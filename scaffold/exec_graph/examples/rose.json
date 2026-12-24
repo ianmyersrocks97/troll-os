@@ -1,0 +1,93 @@
+{
+  "graph_id": "8f4c1e2a-9b3d-4c1a-8e2f-1a2b3c4d5e6f",
+  "schema_version": "1.0.0",
+  "status": "draft",
+  "agent": {
+    "pantheon_id": "golem",
+    "mcp_server": "blender-headless-mcp",
+    "sandbox_root": ""
+  },
+  "intent": {
+    "raw_dialogue": "Hey, I want to make a 3D rose for my mom.",
+    "distilled_prompt": "Generate a procedural 3D rose mesh with configurable petal count and velvet material.",
+    "deliverable_summary": "Finished your 3D rose with {{petal_count}} petals in {{petal_color}} and a curved stem, exported to rose_mom.glb."
+  },
+  "parameters": {
+    "petal_count": {
+      "type": "integer",
+      "value": 14,
+      "default": 12,
+      "label": "Number of Petals",
+      "constraints": {
+        "min": 5,
+        "max": 36,
+        "step": 1
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "slider",
+        "live_preview": true
+      }
+    },
+    "petal_color": {
+      "type": "color_hex",
+      "value": "#C81D25",
+      "default": "#C81D25",
+      "label": "Petal Color",
+      "constraints": {
+        "pattern": "^#[0-9A-Fa-f]{6}$"
+      },
+      "ui_binding": {
+        "pinned": true,
+        "widget_type": "hue_wheel",
+        "live_preview": true
+      }
+    }
+  },
+  "nodes": [
+    {
+      "node_id": "n1_base_petal",
+      "depends_on": [],
+      "layer1_plain_english": "Sculpted a curved base petal and arranged {{petal_count}} copies in a Fibonacci spiral.",
+      "layer2_param_refs": [
+        "petal_count"
+      ],
+      "layer3_execution": {
+        "engine": "mcp_tool",
+        "tool_name": "blender.run_script",
+        "command_template": "create_rose_petals(count={{petal_count}}, golden_angle=137.5)",
+        "deterministic": true
+      }
+    },
+    {
+      "node_id": "n2_apply_material",
+      "depends_on": [
+        "n1_base_petal"
+      ],
+      "layer1_plain_english": "Applied a soft velvet shader colored {{petal_color}} to the petals.",
+      "layer2_param_refs": [
+        "petal_color"
+      ],
+      "layer3_execution": {
+        "engine": "mcp_tool",
+        "tool_name": "blender.set_material",
+        "command_template": "set_principled_bsdf(target='Petals', base_color='{{petal_color}}', roughness=0.72)",
+        "deterministic": true
+      }
+    },
+    {
+      "node_id": "n3_export_glb",
+      "depends_on": [
+        "n2_apply_material"
+      ],
+      "layer1_plain_english": "Exported the final 3D rose for your workspace.",
+      "layer2_param_refs": [],
+      "layer3_execution": {
+        "engine": "mcp_tool",
+        "tool_name": "blender.export_glb",
+        "command_template": "bpy.ops.export_scene.gltf(filepath='rose_mom.glb')",
+        "deterministic": true
+      }
+    }
+  ]
+}

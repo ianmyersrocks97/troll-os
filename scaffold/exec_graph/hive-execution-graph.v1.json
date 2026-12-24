@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hexgenieos.local/schemas/hive-execution-graph.v1.json",
+  "title": "HiveExecutionGraph",
+  "type": "object",
+  "required": ["graph_id", "schema_version", "status", "agent", "intent", "parameters", "nodes"],
+  "properties": {
+    "graph_id": { "type": "string", "format": "uuid" },
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "running", "completed", "failed", "crystallized"]
+    },
+    "agent": {
+      "type": "object",
+      "required": ["pantheon_id", "mcp_server"],
+      "properties": {
+        "pantheon_id": { "type": "string", "description": "e.g., golem, zeus, hephaestus" },
+        "mcp_server": { "type": "string", "description": "Target headless MCP server ID" },
+        "sandbox_root": { "type": "string", "description": "Isolated project directory path" }
+      }
+    },
+    "intent": {
+      "type": "object",
+      "required": ["raw_dialogue", "distilled_prompt", "deliverable_summary"],
+      "properties": {
+        "raw_dialogue": { "type": "string" },
+        "distilled_prompt": { "type": "string" },
+        "deliverable_summary": { "type": "string", "description": "Top-level completion message" }
+      }
+    },
+    "parameters": {
+      "type": "object",
+      "description": "Layer 2 editable variables & Emergent UI widget bindings",
+      "additionalProperties": { "$ref": "#/$defs/Parameter" }
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/ExecutionNode" }
+    },
+    "crystallization": {
+      "type": "object",
+      "description": "Metadata for promoting this graph to a deterministic one-push skill",
+      "properties": {
+        "is_crystallized": { "type": "boolean", "default": false },
+        "skill_id": { "type": "string", "pattern": "^skill\\.[a-z0-9_]+\\.[a-z0-9_]+$" },
+        "display_name": { "type": "string" },
+        "trigger_phrases": { "type": "array", "items": { "type": "string" } },
+        "bypass_llm": { "type": "boolean", "default": false },
+        "compiled_hash": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "Parameter": {
+      "type": "object",
+      "required": ["type", "value", "default", "label"],
+      "properties": {
+        "type": { "type": "string", "enum": ["integer", "number", "string", "color_hex", "boolean", "enum"] },
+        "value": {},
+        "default": {},
+        "label": { "type": "string" },
+        "constraints": {
+          "type": "object",
+          "properties": {
+            "min": { "type": "number" },
+            "max": { "type": "number" },
+            "step": { "type": "number" },
+            "options": { "type": "array", "items": { "type": "string" } },
+            "pattern": { "type": "string" }
+          }
+        },
+        "ui_binding": {
+          "type": "object",
+          "description": "Controls whether this parameter is exposed as a persistent Emergent UI widget",
+          "properties": {
+            "pinned": { "type": "boolean", "default": false },
+            "widget_type": { "type": "string", "enum": ["slider", "hue_wheel", "toggle", "dropdown", "text_input"] },
+            "live_preview": { "type": "boolean", "default": true }
+          }
+        }
+      }
+    },
+    "ExecutionNode": {
+      "type": "object",
+      "required": ["node_id", "depends_on", "layer1_plain_english", "layer2_param_refs", "layer3_execution"],
+      "properties": {
+        "node_id": { "type": "string" },
+        "depends_on": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Upstream node_ids; used for partial DAG invalidation on edit"
+        },
+        "layer1_plain_english": {
+          "type": "string",
+          "description": "Human-readable step for Semantic Zoom L1 and Collapsible Receipt (supports {{param}})"
+        },
+        "layer2_param_refs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Keys in root.parameters that this node reads"
+        },
+        "layer3_execution": {
+          "type": "object",
+          "required": ["engine", "tool_name", "command_template", "deterministic"],
+          "properties": {
+            "engine": { "type": "string", "enum": ["mcp_tool", "python_script", "cli_command"] },
+            "tool_name": { "type": "string" },
+            "command_template": { "type": "string", "description": "Parameterized command shown in [brackets]" },
+            "resolved_command": { "type": "string", "description": "Exact string executed on last run" },
+            "deterministic": { "type": "boolean", "description": "True if safe to run without LLM supervision" }
+          }
+        },
+        "state": {
+          "type": "object",
+          "properties": {
+            "status": { "type": "string", "enum": ["pending", "running", "done", "stale", "error"] },
+            "execution_ms": { "type": "integer" },
+            "artifact_uri": { "type": "string" },
+            "error": { "type": ["string", "null"] }
+          }
+        }
+      }
+    }
+  }
+}
