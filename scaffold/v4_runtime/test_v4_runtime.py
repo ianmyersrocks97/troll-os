@@ -107,7 +107,7 @@ def test_agui_orb_states_and_deterministic_mappings() -> None:
 
 HUB_EVENTS = (
     "task", "proposal", "override", "voice", "intent", "biological_state", "stop", "roles",
-    "presenter", "tile", "flush", "export", "wind_down", "lock",
+    "presenter", "tile", "arena", "flush", "export", "wind_down", "lock",
 )
 
 
@@ -127,7 +127,7 @@ def test_agui_maps_every_live_coordinator_hub_event(name: str) -> None:
 def test_agui_presentation_events_preserve_current_orb_state() -> None:
     gw = AgUiGateway()
     gw.emit("working")
-    for name in ("biological_state", "roles", "presenter", "tile", "export"):
+    for name in ("biological_state", "roles", "presenter", "tile", "export", "arena"):
         env = gw.emit(name)
         assert env["type"] == "CUSTOM"
         assert env["orb_state"] == "working"

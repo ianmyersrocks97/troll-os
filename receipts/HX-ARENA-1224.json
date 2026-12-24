@@ -1,0 +1,89 @@
+{
+  "work_id": "HX-ARENA-1224",
+  "lane": "BUILD",
+  "executor": {
+    "builder": "claude-opus-5-6 (conductor and lanes HIVE, FORGE, HERO)",
+    "verifier": "antigravity gemini-4-neon-high",
+    "class": "A"
+  },
+  "disposition": "EXTEND",
+  "status": "PASS",
+  "scope": "Arcane Arena with Hero City: a new place of the Home Room, at /arena on the Coordinator. Local branch only, not merged, not pushed, no image build.",
+  "source_commit": null,
+  "base_commit": "f1ff82a",
+  "pins_ref": "pins.yaml@ee3de8bc94e5515f9ee4f11c40062afc1d8f7f5ce2ba8a7340ae7d609bab9ccf",
+  "changed_paths": [
+    "scaffold/interface/genesis/arena/**",
+    "scaffold/interface/genesis/spatial/{room.mjs,room.css,kiosk-room.pin.json}",
+    "scaffold/coordinator/{server.py,routes_arena.py,test_arena_coordinator.py}",
+    "scaffold/v4_forge/{arena_tools.py,test_v4_forge.py}",
+    "scaffold/v4_runtime/{agui_gateway.py,test_v4_runtime.py}",
+    "scaffold/v4_governance/{release_archive.py,test_release_archive.py}",
+    "scaffold/config/{apps,tools}.yaml",
+    ".gitignore",
+    ".gitattributes"
+  ],
+  "artifacts": [
+    {
+      "path": "scaffold/interface/genesis/Arena.local.html",
+      "sha256": "c60bdfb9b69f9de7cd248561b72003911a56df8003586bc288a9d4b3c934d093",
+      "tracked": false
+    },
+    {
+      "path": "scaffold/interface/genesis/Pantheon.local.html",
+      "sha256": "2af42b6e0c015237f67b16c26477af8a55d0593c7df0726164a837d5070c33df",
+      "tracked": false
+    }
+  ],
+  "reviews": [
+    {
+      "round": 1,
+      "verdict": "FAIL",
+      "must": 12
+    },
+    {
+      "round": 2,
+      "verdict": "FAIL",
+      "must": 5
+    },
+    {
+      "round": 3,
+      "verdict": "PASS",
+      "note": "After it, not reviewed: the release archive also leaves out arena art, and one line in demoHeavy (main.mjs)."
+    }
+  ],
+  "checks": {
+    "arena node tests": "64 pass, 0 fail",
+    "spatial unit tests": "189 pass, 8 skipped, 0 fail",
+    "hub and kiosk browser tests": "13 pass, 2 skipped, 0 fail",
+    "arena coordinator, v4_forge, v4_runtime": "all pass but test_offline_integrity_gate_passes_on_hexgenie_and_genesis: tracked spatial/emit-schema.mjs holds a json-schema URL (before this work); it also lists licence URLs and an XHTML namespace in the two ignored local pages",
+    "test_vram_swap": "26 pass when the card was free; 9 fail while another session held the GPU lock; folder unchanged here",
+    "release archive art tests": "4 pass",
+    "full coordinator suite after the rebase": "NOT_RUN",
+    "real browser, RTX 5070 Ti": "about 60 fps in arena and city; heavy job gives the card back and returns; live Coordinator run with tools, gpu, chant"
+  },
+  "not_run": [
+    "real hands or body before a webcam",
+    "a person's voice by microphone (a synthetic voice was understood)",
+    "a person playing Hero City",
+    "a real phone",
+    "a heavy job started by real HIVE"
+  ],
+  "inspect_log": null,
+  "routes_used": [],
+  "usage": {
+    "input_tokens": null,
+    "output_tokens": null,
+    "paid_usd": null,
+    "gpu_minutes": null,
+    "wall_minutes": null
+  },
+  "unknowns": [
+    "source_commit: this receipt is part of the commit",
+    "inspect_log: no Inspect task exists for this page",
+    "usage: subscription, not metered per call",
+    "monster models: no source or licence recorded; kept out of release archives"
+  ],
+  "blocker": null,
+  "next_action": "Owner tries webcam, voice and Hero City, then gives or refuses the merge into hx/f21-w1-1220."
+}

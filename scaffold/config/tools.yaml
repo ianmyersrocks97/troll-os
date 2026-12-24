@@ -214,3 +214,70 @@ tools:
     reversible: true
     transport: any
     command: {entrypoint: "scaffold.v4_forge.a2ui_covers:export_tool"}
+  # ---- arcane arena (picture only: asks the running coordinator, starts no job) ----------------------
+  - id: pantheon_set_scene_state
+    version: 1.0.0
+    description: "Arena: set the scene. args {state: live_sandbox|freeze_frame_stills|gearing_up|transition|victory_present, god?}"
+    runner: host
+    fallback: []
+    timeout_s: 10
+    data_class_max: P0
+    risk_tier: 0
+    reversible: true
+    transport: any
+    command: {entrypoint: "scaffold.v4_forge.arena_tools:set_scene_state"}
+  - id: pantheon_play_victory_present
+    version: 1.0.0
+    description: "Arena: play a victory present. args {label: up to 80 characters, god?}"
+    runner: host
+    fallback: []
+    timeout_s: 10
+    data_class_max: P0
+    risk_tier: 0
+    reversible: true
+    transport: any
+    command: {entrypoint: "scaffold.v4_forge.arena_tools:play_victory_present"}
+  - id: pantheon_queue_world_build
+    version: 1.0.0
+    description: "Arena: queue a build. args {item: chair|table|lamp|bench|statue|arch|cottage|tower|well|bridge|hill|pond|meadow, count?, overnight?}"
+    runner: host
+    fallback: []
+    timeout_s: 10
+    data_class_max: P0
+    risk_tier: 0
+    reversible: true
+    transport: any
+    command: {entrypoint: "scaffold.v4_forge.arena_tools:queue_world_build"}
+  - id: pantheon_genie_morph
+    version: 1.0.0
+    description: "Arena: morph the genie. args {form: avatar|bench|anvil|lens|buckler|fork|wheel|hammer|orb}"
+    runner: host
+    fallback: []
+    timeout_s: 10
+    data_class_max: P0
+    risk_tier: 0
+    reversible: true
+    transport: any
+    command: {entrypoint: "scaffold.v4_forge.arena_tools:genie_morph"}
+  - id: pantheon_cast_spell
+    version: 1.0.0
+    description: "Arena: draw a spell. args {spell: like fire.nova, at?: [x,y,z]}"
+    runner: host
+    fallback: []
+    timeout_s: 10
+    data_class_max: P0
+    risk_tier: 0
+    reversible: true
+    transport: any
+    command: {entrypoint: "scaffold.v4_forge.arena_tools:cast_spell"}
+  - id: pantheon_reset_arena
+    version: 1.0.0
+    description: "Arena: reset the picture. No args."
+    runner: host
+    fallback: []
+    timeout_s: 10
+    data_class_max: P0
+    risk_tier: 0
+    reversible: true
+    transport: any
+    command: {entrypoint: "scaffold.v4_forge.arena_tools:reset_arena"}

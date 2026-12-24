@@ -465,7 +465,14 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
       b.dataset.control=c.id
       controls.append(b)
     }
+    controls.append(button('Arcane Arena',openArena,'roomArena'))
     openDialog('All places',list,controls)
+  }
+  // The arena is a place with its own page. The OS kiosk ships one page, so it has no door there.
+  function openArena(){
+    if(stopped||document.documentElement.hasAttribute('data-hg-kiosk'))return false
+    location.href=location.protocol==='file:'?'Arena.local.html':'/arena'
+    return true
   }
   function toRoom(){
     endPerformance()
@@ -502,12 +509,13 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
   function jump(s){
     if(!view||['stop','pause','cancel'].includes(s))return false
     clearNotice()
-    if(stopped&&(['places','notes','room home','backup_history','kernel_drivers'].includes(s)||
+    if(stopped&&(['places','arena','notes','room home','backup_history','kernel_drivers'].includes(s)||
       resolveAlias(model.world,s)||/^[pd]\d\d$/.test(s))){
       R.motion.focus()
       return true
     }
     if(s==='places'){showPlaces();return true}
+    if(s==='arena')return openArena()
     if(s==='notes'){select(MEMORY);return true}
     if(s==='room home'){toRoom();return true}
     const resolved=resolveAlias(model.world,s)
@@ -853,7 +861,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     const aside=el('aside',{className:'roomRail','aria-label':'Guide and workspace'},R.guidePanel,R.location)
     R.panel=block('roomComposition',screen,aside)
     const nav=el('nav',{className:'roomNav','aria-label':'Home Room navigation'},
-      block('roomLeft',R.treeLink,R.places,R.resumeWork),R.modes,block('roomRight',R.connection,R.motion,label(button('Stop',stop,'roomStop'),'Stop')))
+      block('roomLeft',R.treeLink,R.places,button('Arena',openArena,'roomArena'),R.resumeWork),R.modes,block('roomRight',R.connection,R.motion,label(button('Stop',stop,'roomStop'),'Stop')))
     modal=el('dialog',{'aria-labelledby':'roomDialogTitle',className:'roomDialog'})
     modal.onclose=e=>{
       // A dismissed place list can contain household labels. Do not keep it

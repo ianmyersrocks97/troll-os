@@ -350,6 +350,8 @@ HOME_ROOM_ART |= {_SP + f"relief-sprites/{g}.webp" for g in _HOME_GUIDES}
 HOME_ROOM_ART |= {_SP + f"{g}.glb" for g in _HOME_GUIDES}
 HOME_ROOM_ART |= {_SP + f"{g}-lean.glb" for g in _HOME_GUIDES}
 HOME_ROOM_ART |= {_SP + "orchard-scan.jpg"}
+HOME_ROOM_ART |= {f"scaffold/interface/genesis/arena/monsters/{m}.glb" for m in (
+    "brute", "camazotz", "cerberus", "demon", "kraken", "leviathan", "mech", "minotaur", "queen", "shoggoth", "troll", "werewolf")}
 
 
 def _embeds(hay: bytes, b: bytes) -> bool:

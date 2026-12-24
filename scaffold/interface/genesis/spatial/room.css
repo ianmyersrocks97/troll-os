@@ -53,6 +53,7 @@ body[data-page=room] #homeRoom {--hairline:1px solid var(--line);min-width:0;pos
 }
 #homeRoom .roomLeft,#homeRoom .roomRight {gap:1em}
 #homeRoom .roomModes {justify-content:center;gap:.28em}
+html[data-hg-kiosk] .roomArena {display:none}
 #surface #homeRoom .roomLeft button:first-child {color:var(--gold);padding-left:0}
 #surface #homeRoom .roomLeft button:first-child:before {content:'Y ';color:var(--gold);font-size:1.2em}
 #surface #homeRoom .roomLeft button:nth-child(2):before {content:'≡ ';color:var(--muted)}

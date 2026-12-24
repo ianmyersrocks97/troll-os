@@ -43,3 +43,8 @@ apps:
     transport: {kind: stdio}
     tools: [cover_validate, cover_export, image_info, file_digest, file_list, hive_selftest]
     a2ui_catalogs: ["hexGenieOS:covers-v1", "hexGenieOS:research-v1", "hexGenieOS:media-v1"]
+  pantheon_arena:
+    description: Change the Arcane Arena picture on the running coordinator (starts no job).
+    transport: {kind: stdio}
+    tools: [pantheon_set_scene_state, pantheon_play_victory_present, pantheon_queue_world_build, pantheon_genie_morph, pantheon_cast_spell, pantheon_reset_arena]
+    a2ui_catalogs: ["hexGenieOS:showme-v1"]

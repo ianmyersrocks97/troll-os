@@ -1,0 +1,25 @@
+{
+ "note": "What the arena build may embed, by SHA-256. Titans: made from the Haunt monsters by tools/monsters.py. MediaPipe 0.10.14 (Apache-2.0), local copies. Titans licence: the Haunt folder on this PC records no source or licence for them, so clear that before the page is given to anybody else.",
+ "mediapipe": {
+  "mp-module": "e77f281f9619150d937023c355bae170e9120e3b9e43f1e23a2a7bee07197669",
+  "mp-loader": "9440cf0cc0cea21800e31581ec32aeedcc5fbf9df4509796bbc7d3f99e52ab9c",
+  "mp-wasm": "f82a8e6c05e08a44cc9f9e7ec5f845935bcbb1b1500ebe8c2f4812fb4e2917dc",
+  "mp-hand": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+  "mp-pose": "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a",
+  "mp-license": "364aafdc6c88e810a89323e46a2c50b7e5e2e67076c89d20eb9732031fa36a3b"
+ },
+ "titans": {
+  "brute": "bcf6438bc0f8d2a32fc9c478f7e5dcedaee9df95f24c40c2480704e84e8ccd2b",
+  "camazotz": "e541c25723c1025a913512cbeb554df4d0f10052a7f90a527e8beafe433dfcd3",
+  "cerberus": "89ea864c3f9ceb235af8a83a1a94e794ddbd716e845c76b8dd29c16dda647773",
+  "demon": "b7fe45f0bd2ca3309e235cb723cd9cddff4419828c81dc14846c181f68d81a02",
+  "kraken": "20839e7a09f88731bf9ffcdc1788aea7d557b51134781731bcdc7dbe0f688926",
+  "leviathan": "72704956da0176b892898a3864b943f6b69f525825436168a50934a2858a6ee0",
+  "mech": "9b799c547d0f23f20d2a82a45296379b459866e0b9635b9df56a85e3cb4598bf",
+  "minotaur": "f09f19910d94667b64092648db96249710eeb0bf25ed21c50d3827be8eb5e134",
+  "queen": "8e4e2f28b5d6f4ac8410a88dd2b08b7c67b2fca45757c049788862075e791e85",
+  "shoggoth": "bbb1f8d84e7070d3679eb9959565f08985937da99d1781f03c40cf0c49cf5509",
+  "troll": "8df190b1ad8c3b2170fc5f8cf034509d13455a2163d46784c35c6e3caffeae75",
+  "werewolf": "3fab3734751e805e861e33992bf9464a4d9c1b9b560ff20ed8e145d13c23d1d9"
+ }
+}

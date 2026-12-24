@@ -539,8 +539,8 @@ def create_app(
             return not (hdr_actor == "hive" or hdr_actor.startswith("hive:"))
         return False
 
-    @app.get("/", response_class=HTMLResponse)
-    async def serve_genesis_ui(request: Request):
+    def _serve_page(request: Request, page: Path, path: str, not_built: str, live_csp: str, old_meta: re.Pattern):
+        """One gate for every UI page: origin, boot token or session, then the coordinator meta and live CSP."""
         _check_origin(request)
         accept = (request.headers.get("accept") or "").lower()
         if accept and "text/html" not in accept and "*/*" not in accept:
@@ -551,7 +551,7 @@ def create_app(
                 raise HTTPException(status_code=401, detail="Invalid or consumed launch token")
             boot_state["consumed"] = True
             resp = RedirectResponse(
-                url="/",
+                url=path,
                 status_code=303,
                 headers={"Cache-Control": "no-store, private", "Referrer-Policy": "no-referrer"},
             )
@@ -562,28 +562,18 @@ def create_app(
                 status_code=401,
                 detail="Coordinator UI requires authenticated user session or single-use launch token",
             )
-        if not html_file.is_file():
-            raise HTTPException(status_code=404, detail="HexGenieOS.html not built")
-        raw_html = html_file.read_text(encoding="utf-8")
+        if not page.is_file():
+            raise HTTPException(status_code=404, detail=not_built)
+        raw_html = page.read_text(encoding="utf-8")
         base_url = str(request.base_url).rstrip("/")
         parsed_base = urllib.parse.urlparse(base_url)
         if parsed_base.scheme == "http" and parsed_base.hostname in LOOPBACK_HOSTS:
             dynamic_origins.add(base_url)
         cfg = json.dumps({"baseUrl": base_url, "token": session_token}, separators=(",", ":"))
         meta = f'<meta name="hg-coordinator" content="{html_lib.escape(cfg, quote=True)}">'
-        live_csp = (
-            "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
-            "font-src data:; img-src data: blob:; media-src data: blob:; connect-src 'self'; "
-            "base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'"
-        )
-        old_meta = (
-            '<meta http-equiv="Content-Security-Policy" '
-            "content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
-            "font-src data:; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'\">"
-        )
-        if old_meta in raw_html:
-            served = raw_html.replace(old_meta, f'<meta http-equiv="Content-Security-Policy" content="{live_csp}">\n{meta}', 1)
-        else:
+        served, replaced = old_meta.subn(
+            lambda _: f'<meta http-equiv="Content-Security-Policy" content="{live_csp}">\n{meta}', raw_html, count=1)
+        if not replaced:
             served = raw_html.replace("<title>", f"{meta}\n<title>", 1)
         return HTMLResponse(
             content=served,
@@ -593,6 +583,33 @@ def create_app(
                 "X-Frame-Options": "DENY",
                 "Referrer-Policy": "no-referrer",
             },
+        )
+
+    @app.get("/", response_class=HTMLResponse)
+    async def serve_genesis_ui(request: Request):
+        return _serve_page(
+            request, html_file, "/", "HexGenieOS.html not built",
+            "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
+            "font-src data:; img-src data: blob:; media-src data: blob:; connect-src 'self'; "
+            "base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'",
+            re.compile(re.escape(
+                '<meta http-equiv="Content-Security-Policy" '
+                "content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
+                "font-src data:; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'\">"
+            )),
+        )
+
+    @app.get("/arena", response_class=HTMLResponse)
+    async def serve_arena_ui(request: Request):
+        # Arena.local.html sits beside the main page. Its own CSP meta is replaced whole, because a
+        # browser would otherwise enforce the offline meta as well and block the coordinator.
+        return _serve_page(
+            request, html_file.with_name("Arena.local.html"), "/arena", "Arena.local.html not built",
+            "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; "
+            "worker-src blob:; connect-src 'self' blob: data:; font-src data:; img-src data: blob:; "
+            "media-src data: blob: mediastream:; base-uri 'none'; form-action 'none'; frame-src 'none'; "
+            "object-src 'none'",
+            re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">'),
         )
 
     @app.get("/api/health")
@@ -4105,7 +4122,10 @@ def create_app(
         actor = str(getattr(request.state, "actor", "hive") or "hive")
         tok = _v4_actor_var.set(actor)
         try:
-            res = await srv.call(tool_id, args)
+            if app_id == "pantheon_arena":  # its tools call this server back, so they must not hold its loop
+                res = await asyncio.to_thread(lambda: asyncio.run(srv.call(tool_id, args)))
+            else:
+                res = await srv.call(tool_id, args)
         finally:
             _v4_actor_var.reset(tok)
         if not res.get("ok"):
@@ -6427,6 +6447,22 @@ def create_app(
     # Sovereign harness (EXTEND): read-only status of the loopback audit gateway + verifier.
     from scaffold.coordinator.routes_sovereign_harness import build_router as _build_harness_router
     app.include_router(_build_harness_router({k: f13_ctx[k] for k in ("check_origin", "check_token")}))
+
+    def _arena_voice_stop() -> None:
+        m = open_membrane()
+        try:
+            # from_voice=False: a spoken stop is never dropped as mic echo.
+            _voice_transcript("stop", {}, m, from_voice=False)
+        finally:
+            m.close()
+        hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "command": "stop"}})
+
+    from scaffold.coordinator.routes_arena import build_router as _build_arena_router
+    app.include_router(_build_arena_router({
+        **{k: f13_ctx[k] for k in ("require_user_actor", "is_guest", "is_stopped")},
+        "read_json": _read_json_dict, "publish": hub.publish,
+        "voice_ctrl": voice_ctrl, "voice_stop": _arena_voice_stop,
+    }))
 
     return app
 

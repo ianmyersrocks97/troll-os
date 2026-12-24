@@ -34,3 +34,5 @@ __pycache__/
 *.mkv
 *.local.json
 /scaffold/interface/genesis/Pantheon.local.html
+/scaffold/interface/genesis/Arena.local.html
+.claude-flow/

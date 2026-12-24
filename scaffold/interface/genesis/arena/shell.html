@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src blob: data:; font-src data:; img-src data: blob:; media-src data: blob: mediastream:; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
+<title>HexGenieOS · Arcane Arena</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="The arena. W A S D walks Genie, the left mouse button casts, the right one looks around."></canvas>
+<figure id="still" hidden><img alt=""><figcaption></figcaption></figure>
+<div id="cover"><h1>Arcane Arena</h1><p id="cover-line" role="status">Laying the streets</p></div>
+
+<header id="top">
+  <a id="home" href="Pantheon.local.html">← Home Room</a>
+  <p id="truth" title="What drives the scenes"></p>
+  <span class="gap"></span>
+  <button id="reset" type="button" title="R">Reset</button>
+  <button id="stop" type="button" title="Esc">Stop</button>
+  <button id="book" type="button" aria-expanded="false" aria-controls="grimoire" title="G">Grimoire</button>
+</header>
+
+<p id="say" role="status" aria-live="polite"></p>
+<section id="lesson" hidden aria-label="Lesson"><h2></h2><p class="says"></p><p class="how"></p><button type="button" class="quiet">Not now</button></section>
+<aside id="works" aria-label="Being built" hidden></aside>
+<section id="hero" aria-label="Hero City" hidden></section>
+<canvas id="hand" width="160" height="120" hidden aria-label="Your hands, as the page sees them"></canvas>
+<div id="stick" hidden aria-hidden="true"><i></i></div>
+
+<nav id="spells" aria-label="Spells"><button id="who" type="button" aria-haspopup="true"></button><div id="slots"></div>
+  <form id="chant"><label for="word">Say it</label><input id="word" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="thunder"></form></nav>
+
+<aside id="grimoire" aria-label="Grimoire" hidden>
+  <div role="tablist" aria-label="Pages"></div>
+  <div id="page" role="tabpanel" tabindex="-1"></div>
+</aside>
+
+<!--DATA-->
+<noscript>The arena needs JavaScript.</noscript>
+<script type="module">
+/*APP*/
+</script>
+</body>
+</html>
