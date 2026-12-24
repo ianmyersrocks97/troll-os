@@ -61,7 +61,7 @@ class SampleVram(unittest.TestCase):
         proc = SimpleNamespace(returncode=0, stdout="1024, 16376, 15352\n", stderr="")
         with mock.patch.object(vram_swap.subprocess, "run", return_value=proc) as run:
             self.assertEqual(vram_swap.sample_vram_mib(), smi(1024, 16376, 15352))
-        run.assert_called_once_with(vram_swap.SMI_QUERY, capture_output=True, text=True, check=False)
+        run.assert_called_once_with(vram_swap.SMI_QUERY, capture_output=True, text=True, check=False, creationflags=vram_swap.OWN_CONSOLE)
 
     def test_nonzero_exit_raises(self):
         proc = SimpleNamespace(returncode=1, stdout="", stderr="driver gone")
@@ -127,7 +127,7 @@ class LmsCommands(unittest.TestCase):
             vram_swap.restore_lmstudio()
         run.assert_called_once_with(
             [str(Path("lms.exe")), "load", "openai/gpt-oss-20b", "-c", "8192", "--parallel", "4", "-y"],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+            capture_output=True, text=True, encoding="utf-8", errors="replace", check=False, creationflags=vram_swap.OWN_CONSOLE)
 
     def test_lms_failure_raises(self):
         proc = SimpleNamespace(returncode=1, stdout="", stderr="boom")

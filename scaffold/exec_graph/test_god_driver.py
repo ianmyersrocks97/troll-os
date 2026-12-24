@@ -1,4 +1,5 @@
 """The god-maker: stops until the right pictures were looked at, never overwrites a god, keeps off a busy card, and really rigs and packs."""
+import contextlib
 import json
 import os
 import shutil
@@ -218,108 +219,155 @@ def card(tmp_path, monkeypatch):
     """generate_gods.main() with every touch of the card, LM Studio and the ledger written down instead of done."""
     monkeypatch.syspath_prepend(str(D.PIPELINE))
     import generate_gods as gg
-    did, trouble = [], {}
+    did, on, state = [], {}, tmp_path / "state.json"      # on: what else happens at a step, as a list of calls for its 1st, 2nd... time
 
     def step(name, result=None):
         def run(*_, **__):
             did.append(name)
-            if trouble.get(name):
-                raise trouble[name].pop(0) if isinstance(trouble[name], list) else trouble[name]
+            if on.get(name):
+                on[name].pop(0)()
             return result
         return run
+
+    @contextlib.contextmanager
+    def lock(_):
+        step("lock")()
+        yield
+        did.append("unlock")
     monkeypatch.setattr(gg.vram_swap, "_check_lanes", step("lanes"))
-    monkeypatch.setattr(gg.vram_swap, "_check_priority", step("priority"))
+    monkeypatch.setattr(gg.vram_swap, "_check_priority", lambda: None)
     monkeypatch.setattr(gg.lane.big_model, "port_open", lambda _: False)
     monkeypatch.setattr(gg.lane.big_model, "restore_everyday", step("restore"))
     monkeypatch.setattr(gg, "drop_reloaded_model", step("drop", True))
-    monkeypatch.setattr(gg.lane, "_lock", lambda _: __import__("contextlib").nullcontext())
+    monkeypatch.setattr(gg.lane, "_lock", lock)
+    monkeypatch.setattr(gg.lane, "_state_path", lambda _: state)
     monkeypatch.setattr(gg.lane, "_start", step("start"))
-    monkeypatch.setattr(gg.lane, "stop", step("stop"))
+    monkeypatch.setattr(gg.lane, "_stop", step("stop"))
     monkeypatch.setattr(gg.lane, "ENGINES", dict(gg.lane.ENGINES))
     monkeypatch.setattr(gg.lane, "_verify", gg.lane._verify)
+    monkeypatch.setattr(gg.lane, "COMFY", gg.lane.COMFY)
     monkeypatch.setattr(gg, "say", lambda event, detail: did.append((event, detail)))
     monkeypatch.setattr(gg, "GODS", {"testa": {}})
     monkeypatch.setattr(gg, "STAGES", {"meshes": step("work")})
     monkeypatch.setattr(sys, "argv", ["generate_gods.py", "meshes", "--god", "testa"])
     before = signal.getsignal(signal.SIGINT)
-    yield gg, did, trouble
-    signal.signal(signal.SIGINT, before)
+    yield gg, did, on, state
+    assert signal.getsignal(signal.SIGINT) is before and did[-1][0] == "job-done"
 
 
-def test_a_refused_card_is_left_alone(card):
-    gg, did, trouble = card
-    trouble["lanes"] = RuntimeError("somebody is on it")
+def fails(text):
+    def run():
+        raise RuntimeError(text)
+    return run
+
+
+def nothing():
+    pass
+
+
+def ctrl_c():
+    signal.raise_signal(signal.SIGINT)
+
+
+@pytest.mark.parametrize("step", ["lock", "lanes"])
+def test_a_refused_card_is_left_alone(card, step):
+    gg, did, on, _ = card
+    on[step] = [fails("somebody is on it")]
     with pytest.raises(RuntimeError, match="somebody"):
         gg.main()
-    assert did[1:-1] == ["lanes"] and did[-1] == ("job-done", "pantheon meshes finished; nothing was started")
+    assert not {"drop", "start", "stop", "restore"} & set(did[1:-1]) and did[-1][1].endswith("nothing was started")
 
 
-def test_a_failed_start_puts_the_model_back_and_stops_nothing(card):
-    gg, did, trouble = card
-    trouble["start"] = RuntimeError("no")
-    with pytest.raises(RuntimeError):
+def test_a_failed_start_puts_the_model_back_before_it_lets_go(card):
+    gg, did, on, _ = card
+    on["start"] = [fails("no")]
+    with pytest.raises(RuntimeError, match="no"):
         gg.main()
-    assert "stop" not in did and did[-2] == "restore" and did[-1][0] == "job-done"
+    assert did[1:-1] == ["lock", "lanes", "drop", "start", "restore"]
 
 
-@pytest.mark.parametrize("trouble_at_work,code", [(None, 0), (RuntimeError("bad mesh"), 1), ([RuntimeError("memory commit")], 0)])
-def test_the_card_is_given_back_once_for_every_start(card, trouble_at_work, code):
-    gg, did, trouble = card
-    trouble["work"] = trouble_at_work
+@pytest.mark.parametrize("trouble,code", [(nothing, 0), (fails("bad mesh"), 1), (fails("memory commit"), 0)])
+def test_the_card_is_given_back_once_for_every_start(card, trouble, code):
+    gg, did, on, _ = card
+    on["work"] = [trouble]
     with pytest.raises(SystemExit) as end:
         gg.main()
-    assert end.value.code == code and did.count("start") == did.count("stop") and did[-2] == "stop" and "restored" in did[-1][1]
+    assert end.value.code == code and did.count("start") == did.count("stop") and did[-3:-1] == ["stop", "unlock"] and "restored" in did[-1][1]
 
 
-def test_a_failed_restart_does_not_stop_somebody_else(card):
-    gg, did, trouble = card
-    trouble["work"], trouble["start"] = [RuntimeError("memory commit")], None
-    real = gg.take_card
-    gg_starts = []
-
-    def take():
-        gg_starts.append(1)
-        if len(gg_starts) == 2:
-            raise KeyboardInterrupt
-        real()
-    gg.take_card = take
-    try:
-        with pytest.raises(KeyboardInterrupt):
-            gg.main()
-    finally:
-        gg.take_card = real
-    assert did.count("stop") == 1 and did[-1][0] == "job-done"
+def test_a_failed_restart_ends_the_batch_and_stops_nobody_else(card):
+    gg, did, on, _ = card
+    on["work"], on["lanes"] = [fails("memory commit")], [nothing, fails("somebody is on it")]
+    with pytest.raises(RuntimeError, match="somebody"):
+        gg.main()
+    assert did.count("stop") == 1 and did.count("work") == 1 and "restored" in did[-1][1]
 
 
-def test_ctrl_c_and_a_dead_lm_studio_still_give_the_card_back(card):
-    gg, did, trouble = card
-    trouble["work"] = KeyboardInterrupt()
-    real = gg.take_card
-    gg.take_card = lambda: (real(), trouble.update(drop=RuntimeError("lms is gone")))
-    try:
-        with pytest.raises(KeyboardInterrupt):
-            gg.main()
-    finally:
-        gg.take_card = real
-    assert did[-2] == "stop" and did[-1][0] == "job-done"
+@pytest.mark.parametrize("restart", [False, True])
+def test_a_start_that_could_not_be_undone_is_not_called_clean(card, restart):
+    gg, did, on, state = card
+    def stuck():
+        state.write_text("{}")
+        raise RuntimeError("something is still on it")
+    on["work"], on["start"] = [fails("memory commit")], [nothing, stuck] if restart else [stuck]
+    with pytest.raises(gg.NotClean, match="still on it"):
+        gg.main()
+    assert "NOT CLEAN" in did[-1][1]
 
 
 def test_a_card_that_could_not_be_given_back_is_not_called_clean(card):
-    gg, did, trouble = card
-    trouble["stop"] = RuntimeError("stuck")
+    gg, did, on, _ = card
+    on["stop"] = [fails("stuck")]
     with pytest.raises(RuntimeError, match="stuck"):
         gg.main()
-    assert did[-1][0] == "job-done" and "NOT CLEAN" in did[-1][1]
+    assert "NOT CLEAN" in did[-1][1]
+
+
+def test_ctrl_c_at_work_gives_the_card_back_even_when_pressed_again_and_lm_studio_is_gone(card):
+    gg, did, on, _ = card
+    on["work"], on["stop"], on["drop"] = [ctrl_c], [ctrl_c], [nothing, fails("lms is gone")]
+    with pytest.raises(KeyboardInterrupt):
+        gg.main()
+    assert did[-3:-1] == ["stop", "unlock"] and "restored" in did[-1][1]
+
+
+def test_ctrl_c_while_the_engine_starts_counts_once_it_can_be_undone(card):
+    gg, did, on, _ = card
+    on["start"] = [ctrl_c]
+    with pytest.raises(KeyboardInterrupt):
+        gg.main()
+    assert "work" not in did and did[-3:-1] == ["stop", "unlock"]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows sends Ctrl-C to the whole console")
+def test_a_real_ctrl_c_does_not_reach_lms(tmp_path):
+    script = tmp_path / "press.py"
+    script.write_text("""
+import ctypes, signal, subprocess, sys, threading
+from scaffold.gateway import vram_swap
+k = ctypes.windll.kernel32
+k.SetConsoleCtrlHandler(None, False)
+signal.signal(signal.SIGINT, lambda *_: None)
+press = lambda: threading.Timer(1.5, k.GenerateConsoleCtrlEvent, (0, 0)).start()
+vram_swap._lms_or_raise = lambda: sys.executable
+nap = ("-c", "import time; time.sleep(3); print('done')")
+press(); print(vram_swap._run_lms(*nap))
+press(); print(subprocess.run([sys.executable, *nap], capture_output=True).returncode != 0)      # so the key press was real
+""")
+    done = subprocess.run([sys.executable, "-B", str(script)], capture_output=True, text=True, cwd=D.PIPELINE.parents[1], creationflags=subprocess.CREATE_NO_WINDOW,
+                          env={**os.environ, "PYTHONPATH": str(D.PIPELINE.parents[1])})
+    assert done.stdout.split() == ["done", "True"], done.stderr
 
 
 def test_on_card_starts_nothing_while_somebody_is_busy(card, tmp_path, monkeypatch):
-    gg, did, _ = card
+    gg, did, *_ = card
     monkeypatch.setattr(gg, "COORDINATION", tmp_path / "ledger.ndjson")
     gg.COORDINATION.write_text(json.dumps({"ts": datetime.now(timezone.utc).isoformat(), "agent": "modly", "event": "job-start"}))
     monkeypatch.setitem(sys.modules, "generate_gods", gg)
     with pytest.raises(SystemExit, match="modly"):
         make_god.on_card(ORDER, tmp_path, "meshes")
     assert not did
+    did.append(("job-done", ""))                         # what the fixture looks for after a real run
 
 
 @pytest.mark.skipif(not os.environ.get("HIVE_GOD_REAL"), reason="set HIVE_GOD_REAL to a folder with work/<god> and assets: a real rig, face and pack, some minutes")

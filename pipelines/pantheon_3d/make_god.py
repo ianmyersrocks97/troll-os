@@ -66,7 +66,8 @@ def busy(ledger, now=None):
         if what in ("job-start", "start"):
             last[who, kind] = (now - when).total_seconds() / 3600
         elif what in ("job-done", "done", "stop"):
-            last.pop((who, kind), None)
+            for ended in (("job", "server") if what == "done" else (kind,)):
+                last.pop((who, ended), None)
     return sorted({who for (who, _), hours in last.items() if hours < LEDGER_HOURS})
 
 
@@ -115,8 +116,10 @@ def pictures(job, root):
     refs = root / "refs" / job["name"]
     refs.mkdir(parents=True, exist_ok=True)
     shutil.copy(Path(os.environ["HIVE_PANTHEON_ART"]) / job["body"] / "front.png", root / "pose.png")
-    on_card(job, root, "pictures")
-    (root / "pose.png").unlink()                         # another god's private picture does not travel with the result
+    try:
+        on_card(job, root, "pictures")
+    finally:
+        (root / "pose.png").unlink()                     # another god's private picture does not travel with the result
     sheet(root, [refs / f"{v}.png" for v in VIEWS] + [refs / "items" / f"{job['item']}.png"])
 
 

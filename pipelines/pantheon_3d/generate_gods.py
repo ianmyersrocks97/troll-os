@@ -66,30 +66,59 @@ def drop_reloaded_model():
     return False
 
 
+class NotClean(Exception):
+    """The card or the everyday model could not be put back; somebody has to."""
+
+
 def take_card():
     """Start our engine, or raise with the card and the everyday model as they were. It ends with this process, however that ends."""
-    vram_swap._check_lanes()                # before anything is unloaded: another lane may hold the card without a ledger entry
-    vram_swap._check_priority()
-    if lane.big_model.port_open(lane.COMFY_PORT):
-        raise lane.big_model.Refused(f"port {lane.COMFY_PORT} is already in use")
-    dropped = drop_reloaded_model()
-    try:
-        with lane._lock(ENGINE):
+    with lane._lock(ENGINE):                    # held from the first look to the last repair: nobody can take the card in between
+        vram_swap._check_lanes()
+        vram_swap._check_priority()
+        if lane.big_model.port_open(lane.COMFY_PORT):
+            raise lane.big_model.Refused(f"port {lane.COMFY_PORT} is already in use")
+        dropped = drop_reloaded_model()
+        try:
             lane._start(ENGINE, tied=True)
-    except BaseException:
-        if dropped:
-            vram_swap._check_lanes()        # somebody else took it in between: then the model stays out of their way
-            lane.big_model.restore_everyday()
-        raise
+        except BaseException as e:
+            if lane._state_path(ENGINE).exists():       # none was there a moment ago, so it is ours and its own clean-up failed
+                raise NotClean(str(e)) from e
+            if dropped:
+                try:
+                    lane.big_model.restore_everyday()
+                except Exception as again:
+                    raise NotClean(str(again)) from e
+            raise
 
 
 def leave_card():
-    """Only after take_card succeeded: lane.stop ends whichever engine the state file names."""
-    try:
-        drop_reloaded_model()
-    except Exception as e:                  # tidying up only; stopping our engine matters more
-        print(f"  could not check for a reloaded model: {e}", file=sys.stderr, flush=True)
-    lane.stop(ENGINE)
+    """Only after take_card succeeded: _stop ends whichever engine the state file names."""
+    with lane._lock(ENGINE):
+        try:
+            drop_reloaded_model()
+        except Exception as e:                  # tidying up only; stopping our engine matters more
+            print(f"  could not check for a reloaded model: {e}", file=sys.stderr, flush=True)
+        lane._stop(ENGINE)
+
+
+class CtrlC:
+    """Ctrl-C ends the work, never the taking or giving back of the card: pressed then, it counts as soon as that is done."""
+    working = pressed = False
+
+    def __call__(self, *_):
+        self.pressed = True
+        if self.working:
+            self.working = False
+            raise KeyboardInterrupt
+
+    def work(self, job, *args):
+        self.working = True
+        try:
+            if self.pressed:
+                raise KeyboardInterrupt
+            job(*args)
+        finally:
+            self.working = False
 
 
 def fix_mirrored_back(front, back):
@@ -337,29 +366,31 @@ def main():
     lane.ENGINES[ENGINE] = ("comfy", True, True)
     lane._verify = lambda engine: None      # setup_env.py checked every hash before the files got their final names
     gods = a.god or list(GODS)
-    failed, held, end = [], False, "nothing was started"
+    failed, held, end, ctrl_c = [], False, "nothing was started", CtrlC()
+    before = signal.signal(signal.SIGINT, ctrl_c)
     say("job-start", f"pantheon {a.stage} for {', '.join(gods)}; everyday model offline until job-done")
     try:
         take_card()
         held, end = True, "everyday model restored"
         for god in gods:
-            try:
+            for last in (False, True):
                 try:
-                    STAGES[a.stage](god, GODS[god], a.seed, a.force)
-                except RuntimeError as e:
-                    if "memory commit" not in str(e):
-                        raise
-                    print("  the engine had filled the memory: restarting it", flush=True)      # it keeps some after every mesh
-                    leave_card()
-                    held = False
-                    take_card()
-                    held = True
-                    STAGES[a.stage](god, GODS[god], a.seed, a.force)
-            except RuntimeError as e:       # one bad god must not stop the batch
-                failed.append(god)
-                print(f"{god} FAILED: {e}", file=sys.stderr, flush=True)
+                    ctrl_c.work(STAGES[a.stage], god, GODS[god], a.seed, a.force)
+                    break
+                except RuntimeError as e:       # one bad god must not stop the batch
+                    if last or "memory commit" not in str(e):
+                        failed.append(god)
+                        print(f"{god} FAILED: {e}", file=sys.stderr, flush=True)
+                        break
+                print("  the engine had filled the memory: restarting it", flush=True)      # it keeps some after every mesh
+                leave_card()                    # no god to blame when these two fail: that ends the batch
+                held = False
+                take_card()
+                held = True
+    except NotClean as e:
+        end = f"NOT CLEAN, run media_lane stop: {e}"
+        raise
     finally:
-        signal.signal(signal.SIGINT, signal.SIG_IGN)      # a second Ctrl-C must not cut the clean-up short
         try:
             if held:
                 leave_card()
@@ -368,7 +399,8 @@ def main():
             raise
         finally:
             say("job-done", f"pantheon {a.stage} finished; {end}")
-    sys.exit(bool(failed))
+            signal.signal(signal.SIGINT, before)
+    sys.exit(bool(failed or ctrl_c.pressed))
 
 
 if __name__ == "__main__":
