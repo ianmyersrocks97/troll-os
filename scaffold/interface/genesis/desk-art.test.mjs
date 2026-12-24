@@ -25,9 +25,9 @@ function found(html, bytes) {
   return false
 }
 
-test('Home Room art set is the expected 21 files', () => {
+test('Home Room art set is the expected 121 files', () => {
   ran++
-  assert.equal(art.length, 21)
+  assert.equal(art.length, 121)
 })
 
 test('normal desk HexGenieOS.html embeds none of the Home Room art', () => {

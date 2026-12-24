@@ -5,10 +5,11 @@ import {dirname, join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {cityRequire} from '../../grid05a/build.mjs'
 import {createTemple} from './temple.mjs'
+import {GUIDES} from './boards.mjs'
 
 const threeModule = join(dirname(cityRequire.resolve('three')), 'three.module.js')
 const THREE = await import(pathToFileURL(threeModule))
-const gods = ['poseidon', 'daedalus', 'hermes', 'athena', 'hephaestus', 'apollo']
+const gods = ['poseidon', 'daedalus', 'hermes', 'athena', 'hephaestus', 'apollo', 'hera', 'loki']
 
 function readMeshes(root) {
   const meshes = []
@@ -22,7 +23,7 @@ function triangles(meshes) {
   return meshes.reduce((sum, mesh) => sum + mesh.geometry.index.count / 3, 0)
 }
 
-test('the six guides have distinct 3D relics with the same room and book framing', () => {
+test('the eight guides have distinct 3D relics with the same room and book framing', () => {
   const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 100)
   camera.position.set(0, 3.5, 10.5)
   camera.lookAt(0, 2.8, 0)
@@ -47,12 +48,25 @@ test('the six guides have distinct 3D relics with the same room and book framing
       }
       signatures.add(hash.digest('hex'))
       names.add(scene.root.userData.relic)
+      assert.equal(GUIDES.find(g => g.id === god).carries, scene.root.userData.relic, 'the label names what stands there')
     } finally {
       scene.dispose()
     }
   }
   assert.equal(signatures.size, gods.length)
   assert.equal(names.size, gods.length)
+})
+
+test('a guide without a carved relic gets an empty pedestal to stand the real item on', () => {
+  const carved = createTemple(THREE, {god: 'loki'}), empty = createTemple(THREE, {god: 'genie'})
+  try {
+    assert.equal(empty.root.userData.relic, null)
+    assert.deepEqual(empty.pedestal, carved.pedestal)
+    assert.ok(triangles(readMeshes(empty.root)) < triangles(readMeshes(carved.root)))
+  } finally {
+    carved.dispose()
+    empty.dispose()
+  }
 })
 
 test('lean room keeps anchors and reduces geometry with the same five surface batches', () => {
@@ -76,7 +90,7 @@ test('the room disposes owned GPU resources exactly once and detaches', () => {
   const temple = createTemple(THREE, {god: 'constructor', lean: true})
   const host = new THREE.Scene()
   host.add(temple.root)
-  assert.equal(temple.root.userData.relic, 'Trident')
+  assert.equal(temple.root.userData.relic, null)
   const meshes = readMeshes(temple.root)
   const counts = {geometry: 0, material: 0}
   for (const mesh of meshes) {

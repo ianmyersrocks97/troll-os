@@ -165,6 +165,13 @@ body[data-page=room] #homeRoom {--hairline:1px solid var(--line);min-width:0;pos
 #homeRoom .roomPoseNote {display:block;font-size:.75em;color:var(--muted)}
 #surface #homeRoom .roomMood .roomPlay {min-height:36px;font-size:.81em;padding:.3em .3em .3em .6em;color:var(--room-light)}
 #surface #homeRoom .roomPlay[aria-pressed=true] {color:var(--gold);background:#2b1c31}
+#homeRoom .roomShow button {flex:1;white-space:nowrap}
+#surface #homeRoom .roomMood .roomShow .roomPlay {min-height:44px;padding-inline:.5em;background:#1a1224;border:1px solid var(--edge)}
+#surface #homeRoom .roomShow button:disabled {opacity:.45}
+#homeRoom .roomShowNote {position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:5;width:max-content;max-width:94%;
+  pointer-events:none;color:var(--gold);background:#06050de6;border:1px solid var(--edge);padding:.3em .7em;font-size:.83em;text-align:center}
+#homeRoom .roomShowNote:empty {display:none}
+#homeRoom[data-showing=hand] .roomAnchors {visibility:hidden}
 #surface #homeRoom .roomOpen {background:#28192d;color:var(--gold);width:100%}
 #surface #homeRoom .roomOpen:hover {background:var(--gold);color:var(--void)}
 #homeRoom .roomFilm {gap:1.3em;margin-top:.72em;max-width:100%;border-block:var(--hairline);padding:.62em 0}
@@ -357,3 +364,8 @@ html[data-hg-contrast=high] #homeRoom .roomBeacon span:last-child {color:#fff;ba
 #homeRoom .roomWait .roomTruth {white-space:normal}
 #homeRoom .roomResumeWork[hidden] {display:none}
 #homeRoom .roomAlert .roomWait {flex:1 1 100%;margin-block:.3em;color:var(--ink)}
+
+/* The god slice repeats the guide already standing in the room, so neither it nor its status covers
+   the picture. It keeps running for the render-path check, and its status stays readable to
+   assistive technology. The stage caption names any 3D fallback on screen. */
+#homeRoom :is(#godSlice,#godSliceLabel) {opacity:0}

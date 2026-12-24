@@ -7,7 +7,7 @@
     "bytes": 324345,
     "sha256": "87e940b843c5c7d45309243695dfd1adf2a1f9382b2db2b46700d889ccd08830",
     "source": "pantheon-boards-all.zip/17_anubis_emotions.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "anubis",
@@ -17,7 +17,7 @@
     "bytes": 520900,
     "sha256": "924921b9fb658e2f55ff33d2e1be2eb2e0e491bda71fad6e5cdda29e46e9c1ff",
     "source": "pantheon-boards-all.zip/17_anubis_scenes.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "apollo",
@@ -67,7 +67,7 @@
     "bytes": 395391,
     "sha256": "05357dc5640d86875986178635fb8e666b9850fd4e05e9da5b39f4d19d16c80e",
     "source": "pantheon-boards-all.zip/21_atlas_emotions.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "atlas",
@@ -77,7 +77,7 @@
     "bytes": 528797,
     "sha256": "fa407a5940e86f7b0903810d48e03b035f97f8896a0cf8af5c57ffe57e7bcf65",
     "source": "pantheon-boards-all.zip/21_atlas_scenes.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "brigid",
@@ -87,7 +87,7 @@
     "bytes": 424094,
     "sha256": "26f84731fd5a2d9eeb24722991fce5d81eb2e72301ed48f2ea78be745a3b9686",
     "source": "pantheon-boards-all.zip/06_brigid_emotions.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "brigid",
@@ -97,7 +97,7 @@
     "bytes": 477692,
     "sha256": "622bc7c596cef653455cbfb2f480ca744aeeffb93b933a9a48d2d8a975f76de3",
     "source": "pantheon-boards-all.zip/06_brigid_scenes.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "cerberus",
@@ -107,7 +107,7 @@
     "bytes": 361957,
     "sha256": "698e833680bf23ffb984030b906d679b2cc164395fe5ef620989881a3ac9a5b2",
     "source": "pantheon-boards-all.zip/18_cerberus_emotions.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "cerberus",
@@ -117,7 +117,7 @@
     "bytes": 460622,
     "sha256": "8be0d288ad2d62f97801350c04d72e8108d3aab5e0b6d37f23c6ac39556fb83a",
     "source": "pantheon-boards-all.zip/18_cerberus_scenes.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "daedalus",
@@ -147,7 +147,7 @@
     "bytes": 379832,
     "sha256": "b34c9d4bb6516e22567958acbafe175c181db3e86a34df39bfa9f4ddd90eb5b3",
     "source": "pantheon-boards-all.zip/20_gaia_emotions.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "gaia",
@@ -157,7 +157,7 @@
     "bytes": 528225,
     "sha256": "3ba91fbd033f719c282c7fb42afa75f83257cc4f97ee38f9f7ffe986bc67ab42",
     "source": "pantheon-boards-all.zip/20_gaia_scenes.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "ganesh",
@@ -167,7 +167,7 @@
     "bytes": 398516,
     "sha256": "ab93621f1734e487ced2ad740922a9d091a156896bd62e4e94ebd575bdd6cb7c",
     "source": "pantheon-boards-all.zip/07_ganesh_emotions.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "ganesh",
@@ -177,7 +177,7 @@
     "bytes": 504161,
     "sha256": "840ee04bf61fdd20fcca324f074e39c12e20e5a9b58802baff1a1ab0cd969b1b",
     "source": "pantheon-boards-all.zip/07_ganesh_scenes.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "genie",
@@ -187,7 +187,7 @@
     "bytes": 391017,
     "sha256": "977c5bae9d4f86875eceb33808709140db24d103bec2d446e258f4599febb052",
     "source": "pantheon-boards-all.zip/01_genie_emotions.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "genie",
@@ -197,7 +197,7 @@
     "bytes": 519221,
     "sha256": "c855c42f1798a92fc9cc2a4e36b3ab377767a7948566525b62fe2ea8ac0e20e3",
     "source": "pantheon-boards-all.zip/01_genie_scenes.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "golem",
@@ -207,7 +207,7 @@
     "bytes": 369645,
     "sha256": "b56e637c3c2c2a361cba51382b6d82a297755e0e600a369182b7c62d25824d88",
     "source": "pantheon-boards-all.zip/10_golem_emotions.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "golem",
@@ -217,7 +217,7 @@
     "bytes": 493644,
     "sha256": "ed16781fc78b5798f01b550ba86798b89528968417d916abb98a127d1abe948d",
     "source": "pantheon-boards-all.zip/10_golem_scenes.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "hephaestus",
@@ -247,7 +247,7 @@
     "bytes": 384989,
     "sha256": "51d937e1ff31fb7b84eb6a77a3d78cdf5d7cf45218c306023e125e03e7318b65",
     "source": "pantheon-boards-all.zip/03_hera_emotions.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "hera",
@@ -257,7 +257,7 @@
     "bytes": 504544,
     "sha256": "3e4d5c3dee86ba44efe21483d0e3b7ecd53652e50dc253371068f419bf4357cd",
     "source": "pantheon-boards-all.zip/03_hera_scenes.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "hermes",
@@ -287,7 +287,7 @@
     "bytes": 502202,
     "sha256": "ec306bca092797dfe21e0a194ae87962515bc000e99fe6a1d9c3c2c139c5640b",
     "source": "pantheon-boards-all.zip/13_iris_emotions.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "iris",
@@ -297,7 +297,7 @@
     "bytes": 537430,
     "sha256": "b3eb69494678c1b6ce98811d998a6333378e1af3958f4eb186f6d7c833ab829f",
     "source": "pantheon-boards-all.zip/13_iris_scenes.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "loki",
@@ -311,6 +311,16 @@
   },
   {
     "god": "loki",
+    "group": "emotions",
+    "width": 1280,
+    "height": 720,
+    "bytes": 114389,
+    "sha256": "abf66c42f3fe4f11465f8dd83f78d129cc2b5314b384b2e5331f40a602d40119",
+    "source": "bake-pack-art.mjs/loki_emotions.jpg",
+    "usage": "local launch"
+  },
+  {
+    "god": "loki",
     "group": "scenes",
     "width": 1280,
     "height": 720,
@@ -320,6 +330,16 @@
     "usage": "hold for redesign"
   },
   {
+    "god": "loki",
+    "group": "scenes",
+    "width": 1280,
+    "height": 720,
+    "bytes": 380054,
+    "sha256": "02f29ef1392716a94ab91fd931a6135a713221edc77298b987ef1a663d488e53",
+    "source": "bake-pack-art.mjs/loki_scenes.jpg",
+    "usage": "local launch"
+  },
+  {
     "god": "merlin",
     "group": "emotions",
     "width": 1280,
@@ -327,7 +347,7 @@
     "bytes": 422182,
     "sha256": "a86e0e749d52ce2e4dafbfcc80f4c9ef748ce2ab4f1499fcc7299fe285459790",
     "source": "pantheon-boards-all.zip/12_merlin_emotions.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "merlin",
@@ -337,7 +357,7 @@
     "bytes": 470666,
     "sha256": "f0e2d0a837995c01af8bd03a850548f5b1b07c37ddf9e709750ead7ff6296208",
     "source": "pantheon-boards-all.zip/12_merlin_scenes.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "odin",
@@ -347,7 +367,7 @@
     "bytes": 456854,
     "sha256": "1bbe15c5d0c6d24e43615e1acd8b685b33a654698a18e05cb9348e28c2fadc01",
     "source": "pantheon-boards-all.zip/09_odin_emotions.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "odin",
@@ -357,7 +377,7 @@
     "bytes": 454853,
     "sha256": "619a9f9a762364aa69b0c6c83e85d0e2e084f2e6ab10dd01e4525f1f845193b8",
     "source": "pantheon-boards-all.zip/09_odin_scenes.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "pele",
@@ -367,7 +387,7 @@
     "bytes": 455578,
     "sha256": "d015a6d9c8b1cec45b926e5fde21b437b5bf2175eb4338a8150b77967570e35a",
     "source": "pantheon-boards-all.zip/11_pele_emotions.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "pele",
@@ -377,7 +397,7 @@
     "bytes": 528941,
     "sha256": "eee064d54a01ed5f6bc2e40eaa739280223aceefb46ddf3df381351c47bbb84e",
     "source": "pantheon-boards-all.zip/11_pele_scenes.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "poseidon",
@@ -407,7 +427,7 @@
     "bytes": 380349,
     "sha256": "e40c4a48acfc10c4e3e1002831c482933a2930ea625352ee8075637887c0a19b",
     "source": "pantheon-boards-all.zip/19_prometheus_emotions.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "prometheus",
@@ -417,7 +437,7 @@
     "bytes": 545062,
     "sha256": "4554374d08e6a9366aaf06a0e827c6a17108fb3dcb893685be5e1c90175b39ff",
     "source": "pantheon-boards-all.zip/19_prometheus_scenes.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "sun_wukong",
@@ -427,7 +447,7 @@
     "bytes": 435009,
     "sha256": "b55593ec020dd36df46efc5dfd5a3ab8ec49061d4244ef23f8ed67ad7009286f",
     "source": "pantheon-boards-all.zip/16_sun_wukong_emotions.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "sun_wukong",
@@ -437,7 +457,7 @@
     "bytes": 493107,
     "sha256": "c5cc13fbc7d68da9811d447e386a7258e8967e8c20c123c1cabb02f9d0a6a2bb",
     "source": "pantheon-boards-all.zip/16_sun_wukong_scenes.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "thoth",
@@ -447,7 +467,7 @@
     "bytes": 371585,
     "sha256": "ace2593c90c0daaf70b29c2a1e1427b0b8feb6185598aac0a5bba1339c9bf544",
     "source": "pantheon-boards-all.zip/08_thoth_emotions.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "thoth",
@@ -457,7 +477,7 @@
     "bytes": 473165,
     "sha256": "8cf4943cea7b0a3d36801c7c6d8fc91483fc84ab5ce9f5d0f68a248032b40314",
     "source": "pantheon-boards-all.zip/08_thoth_scenes.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "zeus",
@@ -467,7 +487,7 @@
     "bytes": 359074,
     "sha256": "79c0d45c9284c2f730b2a391013193fc2051105595a47dc09554d6371ff6fb07",
     "source": "pantheon-boards-all.zip/02_zeus_emotions.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   },
   {
     "god": "zeus",
@@ -477,6 +497,6 @@
     "bytes": 476304,
     "sha256": "262f91e3ce05f66ea6bf25c6b3c3719e05ce010e57528991e3d7f978dda9efa4",
     "source": "pantheon-boards-all.zip/02_zeus_scenes.jpg",
-    "usage": "reference"
+    "usage": "local launch"
   }
 ]

@@ -71,6 +71,14 @@ export function readShapeFile(value){
     })
     if(!Number.isInteger(fps)||fps<1||fps>12)throw Error('Frames fps is 1 to 12.')
     Object.assign(shape,{field:'frames',frames:freeze(rows),fps})
+    // Optional ASCII face: up to three short rows inside [x0,y0,x1,y1] of the -1..1 frame.
+    const face=own(value,'face')
+    if(face!==undefined){
+      const lines=isObject(face)&&own(face,'rows'),box=isObject(face)&&own(face,'box')
+      if(!Array.isArray(lines)||!lines.length||lines.length>3||lines.some(r=>typeof r!=='string'||!/^[!-~ ]{1,8}$/.test(r)))throw Error('Face: 1 to 3 rows of up to 8 plain characters.')
+      if(!Array.isArray(box)||box.length!==4||box.some(v=>!Number.isFinite(v)||v< -1||v>1)||box[0]>=box[2]||box[1]>=box[3])throw Error('Face box is [left, top, right, bottom] within -1 to 1.')
+      shape.face=freeze({rows:freeze([...lines]),box:freeze([...box])})
+    }
   }
   return freeze(shape)
 }

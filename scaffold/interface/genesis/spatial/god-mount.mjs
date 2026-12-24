@@ -6,21 +6,22 @@ import {admitPack} from './admit.mjs'
 import {reassembleChunks, chunkSource} from './chunks.mjs'
 import {createGodSlice} from './god-slice.mjs'
 import {probeWebGPU} from './webgpu-probe.mjs'
+import lock from './pack-lock.json' with {type: 'json'}
 
 export const FALLBACK_LABEL = 'God slice unavailable · showing existing room'
 export const MOUNT_LABEL = 'God slice · admitted pack'
 export const LOADING_LABEL = 'God slice · loading pack'
 
 export function packTemplateId(guideId, detail) {
-  if (guideId !== 'poseidon') return null
-  return detail === 'Lean' ? 'poseidon-lean' : 'poseidon-full'
+  if (!Object.hasOwn(lock.packs, guideId + '.glb')) return null
+  return guideId + (detail === 'Lean' ? '-lean' : '-full')
 }
 
 export function templatePackBytes(id, doc = globalThis.document) {
   const text = id ? doc?.getElementById(id)?.content?.textContent : ''
   if (!text) return null
   try {
-    const raw = Uint8Array.from(atob(text), c => c.charCodeAt(0))
+    const raw = Uint8Array.fromBase64 ? Uint8Array.fromBase64(text) : Uint8Array.from(atob(text), c => c.charCodeAt(0))
     return raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)
   } catch {
     return null
@@ -79,7 +80,9 @@ export function createGodMount({
     dropSlice()
     probeWebGPU(globalThis.navigator, log)
 
-    const source = asSource(input)
+    // Bytes that are already here need no transport; size, structure and hash are checked all the same.
+    const whole = input instanceof ArrayBuffer ? input : null
+    const source = whole ? chunkSource(whole) : asSource(input)
     if (!source) return showFallback('missing pack')
     state.path = 'fallback'
     state.source = 'none'
@@ -87,7 +90,7 @@ export function createGodMount({
 
     let bytes
     try {
-      bytes = await reassembleChunks(source)
+      bytes = await (whole ?? reassembleChunks(source))
     } catch (error) {
       if (ticket !== token) return {...state}
       return showFallback(String(error?.message ?? error).slice(0, 120))
@@ -100,7 +103,7 @@ export function createGodMount({
     let slice
     try {
       slice = await createSlice({
-        THREE, GLTFLoader, source: chunkSource(bytes), host, log,
+        THREE, GLTFLoader, source: chunkSource(bytes), bytes, host, log,
         fallbackLabel: FALLBACK_LABEL,
       })
     } catch (error) {

@@ -55,7 +55,7 @@ def check():
             dict(god_id="hermes" if item["god_id"] != "hermes" else "poseidon"),
         ]:
             assert not v2.is_valid({**fields, **fault}), fault
-    assert count == 420
+    assert count == len(data["pairs"]) * 7                # every scene pair with every action
     print("Passed v1 and", count, "v2 action bindings, 720 rejections and 103 universal glyph cells")
 
 

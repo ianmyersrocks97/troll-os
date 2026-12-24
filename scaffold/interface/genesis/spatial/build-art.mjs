@@ -1,4 +1,4 @@
-// Only the private Home Room variant carries the six local board pairs and Three.js.
+// Only the private Home Room variant carries the local board pairs, the 3D packs and Three.js.
 // Keep the kiosk and the small transferable page free of raw art.
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
@@ -38,11 +38,10 @@ export function threePlugin(root,stub){
 export function localArt(root){
   const license=check(join(root,'node_modules/three/LICENSE'),digests.LICENSE).toString('utf8')
   const templates=['<template id="three-license">'+license+'</template>']
-  for(const file of ['poseidon.glb','poseidon-lean.glb']){
-    const record=lock.packs[file]
+  for(const [file,record] of Object.entries(lock.packs)){
     const data=check(join(import.meta.dirname,file),record.sha256)
     if(data.length>4194304||data.length!==record.bytes)throw Error('Invalid launch pack size')
-    templates.push('<template id="poseidon-'+record.quality+'">'+data.toString('base64')+'</template>')
+    templates.push('<template id="'+record.god+'-'+record.quality+'">'+data.toString('base64')+'</template>')
   }
   const scan=check(join(import.meta.dirname,'orchard-scan.jpg'),'ad2ca9320ed7d122edd7052337d3fc067184bf6dbdf56efb203623b9d2725fd5')
   templates.push('<template id="room-source">'+scan.toString('base64')+'</template>')
@@ -53,6 +52,7 @@ export function localArt(root){
   let atlasBytes=0
   for(const g of GUIDES){
     const meta=relief.files[g.id]
+    if(meta.pack&&meta.pack!==lock.packs[g.id+'.glb'].sha256)throw Error('Run bake-pack-art.mjs: '+g.id+' changed')
     const data=check(join(import.meta.dirname,'relief-sprites',g.id+'.webp'),meta.sha256)
     atlasBytes+=data.length
     if(data.length!==meta.bytes||atlasBytes>RELIEF_LIMIT||data.toString('ascii',8,12)!=='WEBP')

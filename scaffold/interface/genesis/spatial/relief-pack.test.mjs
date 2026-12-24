@@ -31,7 +31,7 @@ test('the relief atlas declares one unique tile per frozen emotion index', () =>
   assert.throws(() => reliefRect('hermes', '1'), RangeError);
 });
 
-test('the checked local atlases decode in offline Chrome with 66 unique unclipped poses', { timeout: 60_000 }, async () => {
+test('the checked local atlases decode in offline Chrome with 11 unique unclipped poses per guide', { timeout: 60_000 }, async () => {
   const manifest = JSON.parse(await readFile(new URL('inventory.json', art), 'utf8'));
   for (const [key, value] of Object.entries(RELIEF_LAYOUT)) assert.equal(manifest[key], value);
   assert.deepEqual(Object.keys(manifest.files), GUIDES.map(guide => guide.id));
@@ -110,8 +110,8 @@ test('the checked local atlases decode in offline Chrome with 66 unique unclippe
       return { drawings, online: navigator.onLine };
     }, { module: atlasModule.href, inputs });
     assert.equal(proofs.online, false);
-    assert.equal(proofs.drawings.length, 66);
-    assert.equal(new Set(proofs.drawings.map(pose => pose.hash)).size, 66);
+    assert.equal(proofs.drawings.length, GUIDES.length * 11);
+    assert.equal(new Set(proofs.drawings.map(pose => pose.hash)).size, GUIDES.length * 11);
     for (const { id, index, ink, clipped } of proofs.drawings) {
       assert.ok(ink >= 4_000, `${id} pose ${index} has a visible figure`);
       assert.equal(clipped, 0, `${id} pose ${index} fits its baked tile`);

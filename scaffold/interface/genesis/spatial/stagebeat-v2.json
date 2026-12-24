@@ -37,7 +37,25 @@
         "hermes",
         "athena",
         "hephaestus",
-        "apollo"
+        "apollo",
+        "hera",
+        "loki",
+        "genie",
+        "zeus",
+        "brigid",
+        "ganesh",
+        "thoth",
+        "odin",
+        "golem",
+        "pele",
+        "merlin",
+        "iris",
+        "sun_wukong",
+        "anubis",
+        "cerberus",
+        "prometheus",
+        "gaia",
+        "atlas"
       ]
     },
     "room_id": {
@@ -102,7 +120,187 @@
         "apollo_07",
         "apollo_08",
         "apollo_09",
-        "apollo_10"
+        "apollo_10",
+        "hera_01",
+        "hera_02",
+        "hera_03",
+        "hera_04",
+        "hera_05",
+        "hera_06",
+        "hera_07",
+        "hera_08",
+        "hera_09",
+        "hera_10",
+        "loki_01",
+        "loki_02",
+        "loki_03",
+        "loki_04",
+        "loki_05",
+        "loki_06",
+        "loki_07",
+        "loki_08",
+        "loki_09",
+        "loki_10",
+        "genie_01",
+        "genie_02",
+        "genie_03",
+        "genie_04",
+        "genie_05",
+        "genie_06",
+        "genie_07",
+        "genie_08",
+        "genie_09",
+        "genie_10",
+        "zeus_01",
+        "zeus_02",
+        "zeus_03",
+        "zeus_04",
+        "zeus_05",
+        "zeus_06",
+        "zeus_07",
+        "zeus_08",
+        "zeus_09",
+        "zeus_10",
+        "brigid_01",
+        "brigid_02",
+        "brigid_03",
+        "brigid_04",
+        "brigid_05",
+        "brigid_06",
+        "brigid_07",
+        "brigid_08",
+        "brigid_09",
+        "brigid_10",
+        "ganesh_01",
+        "ganesh_02",
+        "ganesh_03",
+        "ganesh_04",
+        "ganesh_05",
+        "ganesh_06",
+        "ganesh_07",
+        "ganesh_08",
+        "ganesh_09",
+        "ganesh_10",
+        "thoth_01",
+        "thoth_02",
+        "thoth_03",
+        "thoth_04",
+        "thoth_05",
+        "thoth_06",
+        "thoth_07",
+        "thoth_08",
+        "thoth_09",
+        "thoth_10",
+        "odin_01",
+        "odin_02",
+        "odin_03",
+        "odin_04",
+        "odin_05",
+        "odin_06",
+        "odin_07",
+        "odin_08",
+        "odin_09",
+        "odin_10",
+        "golem_01",
+        "golem_02",
+        "golem_03",
+        "golem_04",
+        "golem_05",
+        "golem_06",
+        "golem_07",
+        "golem_08",
+        "golem_09",
+        "golem_10",
+        "pele_01",
+        "pele_02",
+        "pele_03",
+        "pele_04",
+        "pele_05",
+        "pele_06",
+        "pele_07",
+        "pele_08",
+        "pele_09",
+        "pele_10",
+        "merlin_01",
+        "merlin_02",
+        "merlin_03",
+        "merlin_04",
+        "merlin_05",
+        "merlin_06",
+        "merlin_07",
+        "merlin_08",
+        "merlin_09",
+        "merlin_10",
+        "iris_01",
+        "iris_02",
+        "iris_03",
+        "iris_04",
+        "iris_05",
+        "iris_06",
+        "iris_07",
+        "iris_08",
+        "iris_09",
+        "iris_10",
+        "sun_wukong_01",
+        "sun_wukong_02",
+        "sun_wukong_03",
+        "sun_wukong_04",
+        "sun_wukong_05",
+        "sun_wukong_06",
+        "sun_wukong_07",
+        "sun_wukong_08",
+        "sun_wukong_09",
+        "sun_wukong_10",
+        "anubis_01",
+        "anubis_02",
+        "anubis_03",
+        "anubis_04",
+        "anubis_05",
+        "anubis_06",
+        "anubis_07",
+        "anubis_08",
+        "anubis_09",
+        "anubis_10",
+        "cerberus_01",
+        "cerberus_02",
+        "cerberus_03",
+        "cerberus_04",
+        "cerberus_05",
+        "cerberus_06",
+        "cerberus_07",
+        "cerberus_08",
+        "cerberus_09",
+        "cerberus_10",
+        "prometheus_01",
+        "prometheus_02",
+        "prometheus_03",
+        "prometheus_04",
+        "prometheus_05",
+        "prometheus_06",
+        "prometheus_07",
+        "prometheus_08",
+        "prometheus_09",
+        "prometheus_10",
+        "gaia_01",
+        "gaia_02",
+        "gaia_03",
+        "gaia_04",
+        "gaia_05",
+        "gaia_06",
+        "gaia_07",
+        "gaia_08",
+        "gaia_09",
+        "gaia_10",
+        "atlas_01",
+        "atlas_02",
+        "atlas_03",
+        "atlas_04",
+        "atlas_05",
+        "atlas_06",
+        "atlas_07",
+        "atlas_08",
+        "atlas_09",
+        "atlas_10"
       ]
     },
     "emotion_index": {
@@ -381,6 +579,510 @@
               "type": "string",
               "enum": [
                 "apollo_02"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "hera"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "hera_01",
+                "hera_02",
+                "hera_03",
+                "hera_04",
+                "hera_05",
+                "hera_06",
+                "hera_07",
+                "hera_08",
+                "hera_09",
+                "hera_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "hera_01"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "loki"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "loki_01",
+                "loki_02",
+                "loki_03",
+                "loki_04",
+                "loki_05",
+                "loki_06",
+                "loki_07",
+                "loki_08",
+                "loki_09",
+                "loki_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "loki_02"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "genie"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "genie_01",
+                "genie_02",
+                "genie_03",
+                "genie_04",
+                "genie_05",
+                "genie_06",
+                "genie_07",
+                "genie_08",
+                "genie_09",
+                "genie_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "genie_01"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "zeus"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "zeus_01",
+                "zeus_02",
+                "zeus_03",
+                "zeus_04",
+                "zeus_05",
+                "zeus_06",
+                "zeus_07",
+                "zeus_08",
+                "zeus_09",
+                "zeus_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "zeus_01"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "brigid"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "brigid_01",
+                "brigid_02",
+                "brigid_03",
+                "brigid_04",
+                "brigid_05",
+                "brigid_06",
+                "brigid_07",
+                "brigid_08",
+                "brigid_09",
+                "brigid_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "brigid_02"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "ganesh"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "ganesh_01",
+                "ganesh_02",
+                "ganesh_03",
+                "ganesh_04",
+                "ganesh_05",
+                "ganesh_06",
+                "ganesh_07",
+                "ganesh_08",
+                "ganesh_09",
+                "ganesh_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "ganesh_02"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "thoth"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "thoth_01",
+                "thoth_02",
+                "thoth_03",
+                "thoth_04",
+                "thoth_05",
+                "thoth_06",
+                "thoth_07",
+                "thoth_08",
+                "thoth_09",
+                "thoth_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "thoth_02"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "odin"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "odin_01",
+                "odin_02",
+                "odin_03",
+                "odin_04",
+                "odin_05",
+                "odin_06",
+                "odin_07",
+                "odin_08",
+                "odin_09",
+                "odin_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "odin_01"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "golem"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "golem_01",
+                "golem_02",
+                "golem_03",
+                "golem_04",
+                "golem_05",
+                "golem_06",
+                "golem_07",
+                "golem_08",
+                "golem_09",
+                "golem_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "golem_01"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "pele"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "pele_01",
+                "pele_02",
+                "pele_03",
+                "pele_04",
+                "pele_05",
+                "pele_06",
+                "pele_07",
+                "pele_08",
+                "pele_09",
+                "pele_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "pele_01"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "merlin"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "merlin_01",
+                "merlin_02",
+                "merlin_03",
+                "merlin_04",
+                "merlin_05",
+                "merlin_06",
+                "merlin_07",
+                "merlin_08",
+                "merlin_09",
+                "merlin_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "merlin_01"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "iris"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "iris_01",
+                "iris_02",
+                "iris_03",
+                "iris_04",
+                "iris_05",
+                "iris_06",
+                "iris_07",
+                "iris_08",
+                "iris_09",
+                "iris_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "iris_01"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "sun_wukong"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "sun_wukong_01",
+                "sun_wukong_02",
+                "sun_wukong_03",
+                "sun_wukong_04",
+                "sun_wukong_05",
+                "sun_wukong_06",
+                "sun_wukong_07",
+                "sun_wukong_08",
+                "sun_wukong_09",
+                "sun_wukong_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "sun_wukong_02"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "anubis"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "anubis_01",
+                "anubis_02",
+                "anubis_03",
+                "anubis_04",
+                "anubis_05",
+                "anubis_06",
+                "anubis_07",
+                "anubis_08",
+                "anubis_09",
+                "anubis_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "anubis_01"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "cerberus"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "cerberus_01",
+                "cerberus_02",
+                "cerberus_03",
+                "cerberus_04",
+                "cerberus_05",
+                "cerberus_06",
+                "cerberus_07",
+                "cerberus_08",
+                "cerberus_09",
+                "cerberus_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "cerberus_01"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "prometheus"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "prometheus_01",
+                "prometheus_02",
+                "prometheus_03",
+                "prometheus_04",
+                "prometheus_05",
+                "prometheus_06",
+                "prometheus_07",
+                "prometheus_08",
+                "prometheus_09",
+                "prometheus_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "prometheus_01"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "gaia"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "gaia_01",
+                "gaia_02",
+                "gaia_03",
+                "gaia_04",
+                "gaia_05",
+                "gaia_06",
+                "gaia_07",
+                "gaia_08",
+                "gaia_09",
+                "gaia_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "gaia_01"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "atlas"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "atlas_01",
+                "atlas_02",
+                "atlas_03",
+                "atlas_04",
+                "atlas_05",
+                "atlas_06",
+                "atlas_07",
+                "atlas_08",
+                "atlas_09",
+                "atlas_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "atlas_01"
               ]
             }
           }

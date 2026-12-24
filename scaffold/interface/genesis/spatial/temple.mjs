@@ -623,6 +623,7 @@ function propPedestal(w, x, z) {
   gem('light', 0xe2ab67, [x, 0.837, z + 0.340], [0.051, 0.08, 0.036])
 }
 
+export const PEDESTAL_TOP = 1.36
 const relics = {
   poseidon: 'Trident',
   daedalus: 'Winged calipers',
@@ -630,11 +631,13 @@ const relics = {
   athena: 'Owl shield',
   hephaestus: 'Hammer and anvil',
   apollo: 'Lyre',
+  hera: 'Royal diadem',
+  loki: 'Prism shards',
 }
 
 function divineRelic(w, god, x, z) {
   const {rod, relief, gem, arc, sweep, block, pearl} = w
-  const y = 1.36
+  const y = PEDESTAL_TOP
   const p = (dx, dy, dz = 0) => [x + dx, y + dy, z + dz]
   const bronze = 0xad7853, gold = 0xd1a265, lit = 0xf6cd83, dark = 0x5c3a50
   const tubed = (tint, path, width, tip = width) => sweep('brass', tint, path.map(v => p(...v)), width, tip, 16)
@@ -786,6 +789,41 @@ function divineRelic(w, god, x, z) {
       gem('light', lit, p(0, 1.80, -0.079), [0.081, 0.094, 0.034])
       return p(0, 1.36, 0.18)
     }
+    case 'hera': {
+      const violet = 0x8a5bd0, teal = 0x5cc2ae
+      block('brass', 0x4b2c63, p(0, 0.10, 0), [0.92, 0.19, 0.62])
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) gem('brass', gold, p(sx * 0.46, 0.09, sz * 0.31), [0.07, 0.11, 0.07])
+      for (const [h, width] of [[0.25, 0.05], [0.44, 0.032]]) arc('brass', gold, p(0, h, 0), 0.40, width, 0, TAU, [Math.PI / 2, 0, 0])
+      for (let i = 0; i < 9; i++) {
+        const a = Math.PI / 2 + i * TAU / 9, dx = Math.cos(a) * 0.40, dz = Math.sin(a) * 0.40
+        const tall = i ? 0.55 - 0.15 * (i % 2) : 0.98        // the front point carries the great stone
+        rod('brass', gold, p(dx, 0.25, dz), p(dx * 1.12, 0.40 + tall, dz * 1.12), 0.040)
+        gem('light', i % 2 ? teal : violet, p(dx * 1.03, 0.345, dz * 1.03), [0.052, 0.066, 0.052])
+        gem('brass', lit, p(dx * 1.12, 0.45 + tall, dz * 1.12), [0.055, 0.085, 0.055])
+      }
+      gem('light', violet, p(0, 0.86, 0.45), [0.11, 0.18, 0.07])
+      // Three peacock feathers fan out behind it.
+      for (const side of [-1, 0, 1]) {
+        tubed(0x4f8f78, [[side * 0.10, 0.28, -0.24], [side * 0.27, 0.95, -0.27], [side * 0.46, 1.52, -0.25]], 0.028, 0.017)
+        gem('brass', 0x3f8a6d, p(side * 0.48, 1.62, -0.25), [0.17, 0.25, 0.04], side * -0.3)
+        gem('light', teal, p(side * 0.48, 1.62, -0.205), [0.095, 0.13, 0.03], side * -0.3)
+        gem('light', violet, p(side * 0.48, 1.60, -0.175), [0.048, 0.068, 0.02], side * -0.3)
+      }
+      return p(0, 1.02, 0.2)
+    }
+    case 'loki': {
+      const crystal = 0xa678f5, pale = 0xd9c4ff, silver = 0x9b97b4
+      for (const side of [-1, 1]) tubed(silver, [[side * 0.34, 0.02, 0.05], [side * 0.27, 0.20, 0.03], [side * 0.08, 0.32, 0]], 0.045, 0.026)
+      arc('brass', silver, p(0, 0.34, 0), 0.12, 0.030, 0, TAU, [Math.PI / 2, 0, 0])
+      gem('light', crystal, p(0, 1.08, 0), [0.20, 0.72, 0.15])
+      gem('light', pale, p(0, 1.10, 0.10), [0.07, 0.48, 0.06])
+      // Shards hang around the great one, none of them touching.
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4, r = 0.40 + 0.05 * (i % 3), size = 0.75 + 0.25 * (i % 4)
+        gem('light', i % 2 ? crystal : pale, p(Math.cos(a) * r, 0.42 + i * 0.165, Math.sin(a) * r * 0.62), [0.055 * size, 0.145 * size, 0.045 * size], Math.cos(a) * -0.42)
+      }
+      return p(0, 1.18, 0.16)
+    }
   }
 }
 
@@ -825,14 +863,16 @@ export function createTemple(THREE, {god = 'poseidon', lean = false} = {}) {
   worldTree(w, lean)
   const propX = 3.11, propZ = 0.43
   propPedestal(w, propX, propZ)
-  const selected = Object.hasOwn(relics, god) ? god : 'poseidon'
-  const relicFocus = divineRelic(w, selected, propX, propZ)
-  root.userData.relic = relics[selected]
+  // A guide without a sculpted relic gets an empty pedestal: space.mjs stands a copy of his own item on it.
+  const carved = Object.hasOwn(relics, god)
+  const relicFocus = carved ? divineRelic(w, god, propX, propZ) : [propX, PEDESTAL_TOP + 0.85, propZ + 0.1]
+  root.userData.relic = carved ? relics[god] : null
   roomLights(THREE, root)
   const disposeSurfaces = w.finish()
   let disposed = false
   return {
     root,
+    pedestal: [propX, PEDESTAL_TOP, propZ],
     anchors: {
       tree: new THREE.Vector3(0.74, 3.12, 0.37),
       book: new THREE.Vector3(0.10, 1.43, 1.10),

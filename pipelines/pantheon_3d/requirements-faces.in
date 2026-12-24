@@ -1,0 +1,2 @@
+# face_marks.py only, in its own venv (Python 3.12, CPU)
+mediapipe==1.5.0

@@ -3,16 +3,18 @@ import lock from './pack-lock.json' with {type: 'json'}
 
 export const GUIDE_FACE_NAME = 'guide-face-uv'
 export const GUIDE_CLIPS = Object.freeze(EMOTION_POSES.map(pose => pose.toUpperCase()))
+export const LIFE_CLIPS = Object.freeze(['BREATHE', 'WALK'])
+export const ACT_CLIPS = Object.freeze(['WORK', 'GIVE', 'TAKE'])
 export const GUIDE_PACK_LIMIT = 4 * 1024 * 1024
 const gltfMagic = 0x46546c67
 const jsonChunk = 0x4e4f534a
 const binChunk = 0x004e4942
 
 function invalid(message) {
-  return new Error(`Poseidon guide pack: ${message}`)
+  return new Error(`Guide pack: ${message}`)
 }
 
-function inspectPack(bytes, metadata) {
+function inspectPack(bytes) {
   const view = new DataView(bytes)
   const binStart = 20 + view.getUint32(12, true)
   if (view.getUint32(0, true) !== gltfMagic || view.getUint32(4, true) !== 2 ||
@@ -23,26 +25,19 @@ function inspectPack(bytes, metadata) {
     throw invalid('invalid binary glTF framing')
   }
   const spec = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(new Uint8Array(bytes, 20, binStart - 20)))
-  const image = spec.images?.[0]
-  const imageView = spec.bufferViews?.[image?.bufferView]
   const binaryLength = view.getUint32(binStart, true)
+  const embeddedJpeg = image => {
+    const at = spec.bufferViews?.[image?.bufferView]
+    return image?.uri === undefined && image?.mimeType === 'image/jpeg' && at?.buffer === 0 &&
+      Number.isInteger(at.byteOffset) && at.byteOffset >= 0 && Number.isInteger(at.byteLength) && at.byteLength >= 24 &&
+      at.byteOffset + at.byteLength <= binaryLength && view.getUint16(binStart + 8 + at.byteOffset) === 0xffd8
+  }
   if (spec.asset?.version !== '2.0' || spec.buffers?.length !== 1 ||
     spec.buffers[0].uri !== undefined || spec.buffers[0].byteLength !== binaryLength ||
-    spec.images?.length !== 1 || spec.textures?.length !== 1 || spec.textures[0].source !== 0 ||
-    image.uri !== undefined || image.mimeType !== 'image/png' ||
-    imageView?.buffer !== 0 || !Number.isInteger(imageView.byteOffset) || imageView.byteOffset < 0 ||
-    !Number.isInteger(imageView.byteLength) || imageView.byteLength < 24 ||
-    imageView.byteOffset + imageView.byteLength > binaryLength ||
+    !(spec.images?.length > 0) || !spec.images.every(embeddedJpeg) ||
     spec.extensionsRequired?.length ||
     spec.extensionsUsed?.some(extension => extension !== 'KHR_materials_emissive_strength')) {
     throw invalid('unsupported embedded resources')
-  }
-  const imageStart = binStart + 8 + imageView.byteOffset
-  if (view.getUint32(imageStart) !== 0x89504e47 || view.getUint32(imageStart + 4) !== 0x0d0a1a0a ||
-    view.getUint32(imageStart + 12) !== 0x49484452 ||
-    view.getUint32(imageStart + 16) !== metadata.texturePixels ||
-    view.getUint32(imageStart + 20) !== metadata.texturePixels) {
-    throw invalid('unsupported embedded PNG')
   }
 }
 
@@ -58,7 +53,7 @@ async function admittedBytes(bytes) {
   const hex = Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('')
   const metadata = matches.find(pin => pin.sha256 === hex)
   if (!metadata) throw invalid('unrecognized file hash')
-  inspectPack(copy, metadata)
+  inspectPack(copy)
   return {copy, metadata}
 }
 
@@ -68,6 +63,7 @@ function disposeTree(tree) {
   const textures = new Set()
   tree?.traverse(node => {
     if (node.geometry) geometries.add(node.geometry)
+    node.skeleton?.dispose()                                    // three keeps the bones in a texture of their own
     for (const material of [node.material].flat()) {
       if (material) materials.add(material)
     }
@@ -83,10 +79,15 @@ function disposeTree(tree) {
 }
 
 /**
- * Open an admitted local Poseidon pack. Embedded PNGs use ImageLoader through
+ * Open the admitted local pack of one god. Embedded pictures use ImageLoader through
  * TextureLoader so img-src blob: is sufficient even when connect-src is none.
- * Call pose with elapsed seconds for the selected expression. dispose owns
- * the loaded GPU resources and removes the guide from its parent.
+ * Call pose with elapsed seconds for the selected expression; life adds breathing
+ * (seconds, 0..1 amount) and walking (strides taken, 0..1 amount) to it. head is
+ * the bone to aim a close-up at. act ({name, time, weight}) plays his task (WORK, a loop)
+ * or a hand-over (GIVE, TAKE) over the expression; walking still wins. work says when the
+ * item does its thing. itemPoint and freeHand answer for the last pose; glow lights the item. An item either belongs to a hand bone or stands
+ * upright in the right fist (extras.stands: how high the fist rides on it). dispose owns the loaded GPU resources and
+ * removes the guide from its parent.
  */
 export async function loadGuidePack(THREE, GLTFLoader, bytes) {
   if (THREE?.REVISION !== '187' || typeof GLTFLoader !== 'function') throw invalid('unsupported loader')
@@ -112,20 +113,37 @@ export async function loadGuidePack(THREE, GLTFLoader, bytes) {
   const root = gltf.scene?.children[0]
   const face = root?.getObjectByName(GUIDE_FACE_NAME)
   const image = face?.material?.map?.image
+  const free = root?.userData.free
+  const [head, hand, elbow, wrist] = ['C_Head', 'R_Hand', 'R_LowerArm', free + '_Hand'].map(name => root?.getObjectByName('J_Bip_' + name))
+  const items = []
+  root?.traverse(node => { if (node.userData.item) items.push(node) })
+  const staff = items.find(node => node.userData.stands > 0)
+  const bones = face?.skeleton?.bones ?? []
+  const wanted = [...GUIDE_CLIPS, ...LIFE_CLIPS, ...ACT_CLIPS]
   const clips = new Map(gltf.animations.map(clip => [clip.name, clip]))
-  if (gltf.scene?.children.length !== 1 || root?.userData?.pantheon_id !== 'poseidon' ||
+  if (gltf.scene?.children.length !== 1 || root?.userData?.pantheon_id !== metadata.god ||
     root.userData.quality !== metadata.quality || !face?.geometry?.getAttribute('uv') ||
     image?.naturalWidth !== metadata.texturePixels || image?.naturalHeight !== metadata.texturePixels ||
-    clips.size !== GUIDE_CLIPS.length || gltf.animations.length !== GUIDE_CLIPS.length ||
-    GUIDE_CLIPS.some(name => !(clips.get(name)?.duration > 0))) {
+    !face.isSkinnedMesh || !(face.morphTargetInfluences?.length > 0) || !head || !hand || !elbow || !wrist || !items.length || !(root.userData.girth > 0) ||
+    clips.size !== wanted.length || gltf.animations.length !== wanted.length ||
+    wanted.some(name => !(clips.get(name)?.duration > 0)) || !(root.userData.work?.hit?.length > 0) || items[0].userData.tip?.length !== 3) {
     disposeTree(gltf.scene)
     throw invalid('missing rig, animation, or decoded face texture')
   }
 
   const mixer = new THREE.AnimationMixer(root)
-  let action = null
+  THREE.AnimationUtils.makeClipAdditive(clips.get('BREATHE'))   // it is all small turns away from rest, added to any pose
+  face.frustumCulled = false                                    // three measures the resting body, not the posed one
+  const [breath, stride] = LIFE_CLIPS.map(name => mixer.clipAction(clips.get(name)).play())
+  const palm = new THREE.Vector3(), bend = new THREE.Vector3()
+  let action = null, doing = null
   let disposed = false
-  function pose(emotionIndex, seconds = 0) {
+  const set = (act, weight, time) => {
+    act.setEffectiveWeight(weight)
+    act.time = Number.isFinite(time) ? Math.max(0, time) : 0
+  }
+  const wrap = (time, length) => ((time % length) + length) % length
+  function pose(emotionIndex, seconds = 0, {breathing = 0, breathe = 0, strides = 0, walk = 0, act} = {}) {
     if (disposed) return
     const name = Number.isInteger(emotionIndex) ? GUIDE_CLIPS[emotionIndex] : undefined
     const clip = clips.get(name ?? GUIDE_CLIPS[0])
@@ -133,9 +151,53 @@ export async function loadGuidePack(THREE, GLTFLoader, bytes) {
       action?.stop()
       action = mixer.clipAction(clip).reset().play()
     }
-    const elapsed = Number.isFinite(seconds) ? Math.max(0, seconds) : 0
-    mixer.setTime(elapsed % clip.duration)
+    const part = act && ACT_CLIPS.includes(act.name) && act.weight > 0 ? Math.min(1, act.weight) : 0
+    const deed = part ? clips.get(act.name) : null
+    if ((doing?.getClip() ?? null) !== deed) {
+      doing?.stop()
+      doing = deed && mixer.clipAction(deed).reset().play()
+    }
+    if (doing) set(doing, (1 - walk) * part, act.name === 'WORK' ? wrap(act.time, deed.duration) : Math.min(act.time, deed.duration))
+    set(action, (1 - walk) * (1 - part), Math.min(seconds, clip.duration))
+    set(stride, walk, strides % stride.getClip().duration)
+    set(breath, breathe, breathing % breath.getClip().duration)
+    mixer.update(0)
+    face.morphTargetInfluences.forEach((v, i, all) => { all[i] = Math.min(1, Math.max(0, v)) })   // a blink on half-closed eyes only closes them
+    root.updateMatrixWorld(true)
+    if (!staff) return
+    // A staff stands upright in the fist, its foot on the ground unless it is lifted.
+    root.worldToLocal(hand.getWorldPosition(palm))
+    root.worldToLocal(elbow.getWorldPosition(bend))
+    palm.add(bend.subVectors(palm, bend).setLength(.12))
+    bend.set(0, staff.userData.stands, 0).applyQuaternion(staff.quaternion)          // at work it tips and turns about the fist
+    staff.position.set(palm.x - bend.x, Math.max(0, palm.y - bend.y) + .04 * walk, palm.z - bend.z)
+    staff.updateMatrixWorld(true)
   }
+  const corners = items.flatMap(node => {
+    const {min, max} = new THREE.Box3().setFromBufferAttribute(node.geometry.attributes.position)
+    return [0, .25, .5, .75, 1].flatMap(t => [[min.x, min.z], [min.x, max.z], [max.x, min.z], [max.x, max.z]]
+      .map(([x, z]) => [node, x, min.y + t * (max.y - min.y), z]))
+  })
+  // Points that span the god and the item as they are now, each with the radius around it, in room units.
+  function* outline(point) {
+    const size = root.scale.y
+    for (const bone of bones) yield [bone.getWorldPosition(point), root.userData.girth * size]
+    for (const [node, x, y, z] of corners) yield [node.localToWorld(point.set(x, y, z)), .04 * size]
+  }
+  const skin = items[0]?.material
+  const unlit = {emissive: skin.emissive.clone(), strength: skin.emissiveIntensity}
+  function glow(amount = 0, colour = 0xffffff) {
+    if (disposed) return
+    skin.emissive.copy(unlit.emissive)
+    skin.emissiveIntensity = unlit.strength
+    if (!(amount > 0)) return
+    skin.emissive.set(colour)
+    skin.emissiveIntensity = amount
+  }
+  const {hit, kind} = root.userData.work
+  const itemPoint = point => items[0].localToWorld(point.fromArray(items[0].userData.tip))
+  const reach = 1 + .1 / wrist.position.length()               // from the elbow through the wrist to the palm
+  const freeHand = point => wrist.parent.localToWorld(point.copy(wrist.position).multiplyScalar(reach))
   function dispose() {
     if (disposed) return
     disposed = true
@@ -146,5 +208,8 @@ export async function loadGuidePack(THREE, GLTFLoader, bytes) {
   }
   root.removeFromParent()
   pose(0)
-  return {root, pose, dispose}
+  return {
+    root, pose, outline, headPosition: point => head.getWorldPosition(point), dispose,
+    work: Object.freeze({hit: Object.freeze([...hit]), kind, duration: clips.get('WORK').duration}), itemPoint, freeHand, glow,
+  }
 }

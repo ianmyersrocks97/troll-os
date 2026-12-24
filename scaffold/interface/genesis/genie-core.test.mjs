@@ -6,7 +6,7 @@ import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {readShapeFile,toFile,createLibrary,readEvent,nextState,createBus,readScript,play,splitAllowed,
   MOTIONS,STATES,TRIGGERS,LOW_CONFIDENCE} from './genie-core.mjs'
-import {ringLayout,lobes,buds,split,motionPick,frameField,FIELDS,RING} from './fields.mjs'
+import {ringLayout,lobes,buds,split,motionPick,frameField,faceMarks,FIELDS,RING} from './fields.mjs'
 
 const json=path=>JSON.parse(readFileSync(new URL(path,import.meta.url)))
 const forms=json('shapes.json')
@@ -197,4 +197,22 @@ test('SF-4: the bus resets to idle',()=>{
   bus.reset()
   assert.equal(bus.state,'idle')
   assert.equal(bus.emit({type:'explain'},'device').ok,true)
+})
+
+test('the forty Genie sheet forms load, keep their ASCII faces, and never shadow a built-in trigger',()=>{
+  const sheet=json('genie-forms.json').map(readShapeFile),lib=createLibrary(forms)
+  assert.equal(sheet.length,40)
+  assert.equal(new Set(sheet.map(s=>s.id)).size,40)
+  for(const s of sheet){
+    assert.ok(!lib.trigger(s.on)&&!STATES.includes(s.on),s.on)
+    assert.deepEqual(readShapeFile(toFile(s)),s)
+    const marks=faceMarks(s.face)
+    assert.equal(marks.map(m=>m.g).join(''),s.face.rows.join('').replaceAll(' ',''),s.id)
+    for(const m of marks)assert.ok(Math.abs(m.x)<1&&Math.abs(m.y)<1,s.id)
+    const ink=s.frames[0].join('').replaceAll(' ','').length
+    assert.ok(ink>250,s.id+' has a body')
+  }
+  const joy=toFile(sheet[0])
+  assert.throws(()=>readShapeFile({...joy,face:{rows:['<img onerror>'],box:[0,0,1,1]}}),/Face/)
+  assert.throws(()=>readShapeFile({...joy,face:{rows:['^ ^'],box:[1,0,0,1]}}),/box/)
 })

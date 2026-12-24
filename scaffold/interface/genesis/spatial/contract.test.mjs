@@ -9,11 +9,12 @@ import {offlineWorld} from './world.mjs'
 import {visualSchema} from './emit-schema.mjs'
 import schema from './stagebeat-v2.json' with {type:'json'}
 
-test('all sixty scene pairs generate the checked schema and bind only to their own role and relic',()=>{
+test('all 240 scene pairs generate the checked schema and bind only to their own role and relic',()=>{
   assert.deepEqual(visualSchema(LOCAL_PACK),schema)
-  assert.equal(LOCAL_PACK.length,60)
-  assert.equal(new Set(LOCAL_PACK.map(s=>s.room_id)).size,60)
-  assert.deepEqual(new Set(GUIDES.map(g=>g.role)),new Set(LAUNCH_ROLES.map(r=>r.id)))
+  assert.equal(LOCAL_PACK.length,240)
+  assert.equal(new Set(LOCAL_PACK.map(s=>s.room_id)).size,240)
+  assert.deepEqual(new Set(GUIDES.map(g=>g.role).filter(Boolean)),new Set(LAUNCH_ROLES.map(r=>r.id)))
+  assert.deepEqual(GUIDES.filter(g=>g.role===null).length,18)
   const base={version:2,dialogue:'',camera_shot:'DESK_MEDIUM',emotion_index:0}
   for(const {god_id,room_id,props} of LOCAL_PACK){
     const opts={pack:LOCAL_PACK,currentRoom:room_id}

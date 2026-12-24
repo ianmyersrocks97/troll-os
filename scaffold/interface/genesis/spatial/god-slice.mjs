@@ -7,7 +7,7 @@ import {loadGuidePack, GUIDE_FACE_NAME} from './pack.mjs'
 import {probeWebGPU} from './webgpu-probe.mjs'
 import {bindContextRecovery} from '../powervr-agui-adapter.mjs'
 
-export async function createGodSlice({THREE, GLTFLoader, source, host, size = [320, 240], log = () => {}, fallbackLabel = 'pack unavailable'}) {
+export async function createGodSlice({THREE, GLTFLoader, source, bytes, host, size = [320, 240], log = () => {}, fallbackLabel = 'pack unavailable'}) {
   const [W, H] = size
   const gpu = probeWebGPU(globalThis.navigator, log)
   const glCanvas = document.createElement('canvas')
@@ -18,11 +18,12 @@ export async function createGodSlice({THREE, GLTFLoader, source, host, size = [3
   flat.dataset.path = 'canvas2d'
 
   const loaded = await admitOrFallback(
-    reassembleChunks(source),
+    bytes ?? reassembleChunks(source),
     bytes => loadGuidePack(THREE, GLTFLoader, bytes),
     () => null)
   const actor = loaded.asset
   const face = actor?.root.getObjectByName(GUIDE_FACE_NAME) ?? null
+  let snapped = false   // flat holds a copy of the last good frame: his picture is cut into pieces, so it cannot stand in for a face
   let renderer = null, active = null, lost = false, frames = 0, disposed = false
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(22, W / H, 0.1, 100)
@@ -34,7 +35,7 @@ export async function createGodSlice({THREE, GLTFLoader, source, host, size = [3
     scene.add(sun)
     actor.root.updateWorldMatrix(true, true)
     const head = new THREE.Vector3()
-    face.getWorldPosition(head)
+    actor.headPosition(head)
     camera.position.set(head.x, head.y + 0.1, head.z + 5.2)
     camera.lookAt(head)
   }
@@ -47,6 +48,9 @@ export async function createGodSlice({THREE, GLTFLoader, source, host, size = [3
     }
   } catch { renderer = null }
 
+  // Let the driver build the programs in the background: the first drawing would otherwise wait for them.
+  if (actor && renderer) try { await renderer.compileAsync(scene, camera) } catch {}
+
   function activate(path) {
     if (active === path) return
     active = path
@@ -57,18 +61,13 @@ export async function createGodSlice({THREE, GLTFLoader, source, host, size = [3
     host.dataset.path = path
   }
   function drawFlat() {
+    if (snapped) return
     const c = flat.getContext('2d')
     c.fillStyle = '#102030'
     c.fillRect(0, 0, W, H)
-    const image = face?.material?.map?.image
-    if (image) {
-      const s = Math.min(W, H) * 0.9
-      c.drawImage(image, (W - s) / 2, (H - s) / 2, s, s)
-    } else {
-      c.fillStyle = '#c8d8e8'
-      c.font = '14px sans-serif'
-      c.fillText(fallbackLabel, 12, 24)
-    }
+    c.fillStyle = '#c8d8e8'
+    c.font = '14px sans-serif'
+    c.fillText(fallbackLabel, 12, 24)
   }
   function render() {
     if (disposed) return
@@ -77,6 +76,8 @@ export async function createGodSlice({THREE, GLTFLoader, source, host, size = [3
       activate('webgl2')
       actor?.pose(0, 0)
       renderer.render(scene, camera)
+      flat.getContext('2d').drawImage(glCanvas, 0, 0)
+      snapped = true
     } else {
       activate('canvas2d')
       drawFlat()
@@ -104,7 +105,7 @@ export async function createGodSlice({THREE, GLTFLoader, source, host, size = [3
     const gl = renderer.getContext()
     const out = points.map(([x, y]) => {
       const px = new Uint8Array(4)
-      gl.readPixels(x, n - 1 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)   // image row y is v-flipped on screen
+      gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)   // glTF pictures are not flipped: GL row y is image row y
       return Array.from(px)
     })
     quad.children[0].geometry.dispose()

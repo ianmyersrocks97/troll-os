@@ -284,7 +284,8 @@ check('twelve intents map to their owner and first permitted result; nothing bef
 check('six Forge role bindings hold and visual keys never grant a role', () => {
   const pairs = {craft: 'Hephaestus', image: 'Poseidon', model3d: 'Daedalus', plan: 'Athena', device: 'Hermes', sound: 'Apollo'}
   assert.deepEqual(Object.fromEntries(LAUNCH_ROLES.map(r => [r.id, r.display_name])), pairs)
-  assert.deepEqual(Object.fromEntries(GUIDES.map(g => [g.role, g.name])), pairs)
+  assert.deepEqual(Object.fromEntries(GUIDES.filter(g => g.role).map(g => [g.role, g.name])), pairs)
+  for (const g of GUIDES.filter(g => !g.role)) assert.equal(createRoleRegistry().get(g.name.toLowerCase()), null, 'a guide without a role stays without one')
   const registry = createRoleRegistry()
   const visual = [...new Set([...GUIDES.map(g => g.id), ...LOCAL_PACK.flatMap(p => [p.god_id, p.room_id, ...p.props]),
     ...v1.properties.god_id.enum, ...WORLD_THEMES, ...Object.values(pairs)])]
