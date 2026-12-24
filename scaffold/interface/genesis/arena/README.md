@@ -10,7 +10,7 @@ Open `Arena.local.html`, or `/arena` on the Coordinator. Only with the Coordinat
 | File | What |
 |---|---|
 | main | connects everything, player input |
-| stage, post, titan | drawing, bloom and tone, the character pass for monsters, giving the graphics card back |
+| stage, post, titan | drawing, corner shading from depth, bloom and tone, monsters as characters, and last the whole picture engraved in characters (the look of `spatial/ink.mjs`); giving the graphics card back |
 | world, layout, pieces | land, blocks, destruction, `R` puts everything back |
 | cast, brawler, genie-morph | gods as actors, 27 moves over their skeletons, Genie's forms |
 | spell-fx, spell-fsm, gesture, senses | spells, prime / channel / release, hands, voice |
