@@ -165,6 +165,16 @@ def test_nothing_is_restored_while_something_is_still_on_the_card(card):
     assert not card["gpt"] and m.status("sdxl-base-1.0")["started"]
 
 
+@pytest.mark.parametrize("stop", [["stop"], ["stop", "sdxl-base-1.0"]])
+def test_an_engine_only_its_pipeline_lists_can_be_seen_and_stopped(card, tmp_path, stop, capsys):
+    card["gpt"] = False
+    state = tmp_path / m.GPU_STATE
+    big_model._save(state, {"model": "pantheon3d", "owner": None, "procs": []})
+    assert m.main(["status"]) == 1 and '"started": true' in capsys.readouterr().out      # 1: its server is gone, which is what happened here
+    assert m.status("sdxl-base-1.0")["problems"] == ["this helper holds pantheon3d, not sdxl-base-1.0"]
+    assert m.main(stop) == 0 and card["gpt"] and not state.exists()
+
+
 def test_only_run_ties_the_engine_to_this_process(card, monkeypatch):
     def made(engine, job, out):
         assert card["tied"] is True

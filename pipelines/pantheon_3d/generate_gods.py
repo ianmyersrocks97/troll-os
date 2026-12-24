@@ -385,17 +385,19 @@ def main():
                 print("  the engine had filled the memory: restarting it", flush=True)      # it keeps some after every mesh
                 leave_card()                    # no god to blame when these two fail: that ends the batch
                 held = False
+                if ctrl_c.pressed:
+                    raise KeyboardInterrupt
                 take_card()
                 held = True
     except NotClean as e:
-        end = f"NOT CLEAN, run media_lane stop: {e}"
+        end = f"NOT CLEAN, run `python -m scaffold.gateway.media_lane stop` in {HERE.parents[1].as_posix()}: {e}"
         raise
     finally:
         try:
             if held:
                 leave_card()
         except BaseException as e:
-            end = f"NOT CLEAN, run media_lane stop: {e}"
+            end = f"NOT CLEAN, run `python -m scaffold.gateway.media_lane stop` in {HERE.parents[1].as_posix()}: {e}"
             raise
         finally:
             say("job-done", f"pantheon {a.stage} finished; {end}")
