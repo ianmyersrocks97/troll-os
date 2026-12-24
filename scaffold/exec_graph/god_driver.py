@@ -12,6 +12,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -24,7 +25,6 @@ HANDSFREE_LEVEL = "H0"
 DATA_CLASS_MAX = "P1"
 PIPELINE = Path(__file__).resolve().parents[2] / "pipelines/pantheon_3d"
 ART = Path(os.environ.get("HIVE_PANTHEON_ART", "D:/Repos/hexgenie-pantheon-sources/assets/pantheon_refs"))      # private: never in this repo
-MAKER = Path(json.loads((PIPELINE / "pins.json").read_text("utf8"))["comfyui"]["home"]) / ".venv/Scripts/python.exe"
 FACES = Path(os.environ.get("HIVE_PANTHEON_FACES", "D:/hive-work/pantheon-faces-env/Scripts/python.exe"))       # ADR.md: requirements-faces.lock
 _spec = importlib.util.spec_from_file_location("pantheon_make_god", PIPELINE / "make_god.py")
 make_god = importlib.util.module_from_spec(_spec)
@@ -83,7 +83,7 @@ def pictures(args: dict[str, Any], inputs: list[Path], out: Path) -> Path:
         raise GraphError(f"no picture of {order['body']} in {ART}")
     job = _fresh(out)
     (job / "job.json").write_text(json.dumps(order, indent=1), "utf8")
-    stage("pictures", MAKER, job)
+    stage("pictures", Path(sys.executable), job)
     shutil.copy(job / "sheet.png", out / "LOOK_AT_THIS.png")
     return _zip(job, out / "pictures.zip")
 
@@ -116,5 +116,5 @@ def _later(name: str, python: Path):
 
 def driver() -> dict[str, Action]:
     # Only the check of the code is repeatable. The card, and Blender's photographs taken with it, are not promised to be bit for bit the same.
-    return {"paint_pictures": Action(pictures, False), "approve_pictures": Action(approve, True), "build_meshes": Action(_later("meshes", MAKER), False),
-            "rig_body": Action(_later("body", MAKER), False), "pack_god": Action(_later("pack", FACES), False)}
+    return {"paint_pictures": Action(pictures, False), "approve_pictures": Action(approve, True), "build_meshes": Action(_later("meshes", Path(sys.executable)), False),
+            "rig_body": Action(_later("body", Path(sys.executable)), False), "pack_god": Action(_later("pack", FACES), False)}

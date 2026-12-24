@@ -1,6 +1,6 @@
 """Batch: board crops -> clean four-view references -> game-ready textured mesh, for every god in gods.json.
 
-  <ComfyUI-pantheon3d>/.venv/Scripts/python.exe generate_gods.py refs|item-refs|mesh|item-mesh|face|rig [--god poseidon] [--seed 7] [--force]
+  <HIVE python> generate_gods.py refs|item-refs|mesh|item-mesh|face|rig [--god poseidon] [--seed 7] [--force]
 
 `refs` writes assets/pantheon_refs/<god>/{front,left,back,right}.png. Look at them before `mesh`: it copies their mistakes.
 Views you painted yourself can be dropped there instead. `mesh` writes work/<god>/mesh.glb. Existing outputs are skipped.
@@ -22,6 +22,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1])]
 from PIL import Image, ImageChops, ImageOps, ImageStat  # noqa: E402
 from scaffold.gateway import media_lane as lane, vram_swap  # noqa: E402
+from scaffold.sandbox import runner  # noqa: E402, F401  (ties the engine to us: a Python without it must fail here, before the card is touched)
 
 import setup_env  # noqa: E402
 

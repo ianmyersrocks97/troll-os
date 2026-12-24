@@ -1,7 +1,7 @@
 """One stage of making a new god in a private folder. scaffold/exec_graph/god_driver.py runs this; the 24 gods and the Home Room are never touched.
 
-  <ComfyUI-pantheon3d python> make_god.py pictures|meshes|body <job folder>
-  <face_marks.py python>      make_god.py pack                 <job folder>
+  <HIVE python>          make_god.py pictures|meshes|body <job folder>
+  <face_marks.py python> make_god.py pack                 <job folder>
 
 job.json in the job folder is the whole order; check() reads it again before every stage. "body" is one of the 24 gods: the new one gets that
 god's pose, proportions, joints, gestures, grip and task, so the item must be the kind that god holds (HOLDS).

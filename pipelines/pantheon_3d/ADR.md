@@ -37,7 +37,7 @@ pack_home.py                                    # -> the Home Room packs, with m
 `uv pip install --python <dir>/Scripts/python.exe --require-hashes --no-build -r requirements-faces.lock`. Its model is pinned by SHA-256;
 the script names the download. Nothing else needs it: `faces.json` is kept with the code.
 
-Run `generate_gods.py` with `D:/External Tools/ComfyUI-pantheon3d/.venv/Scripts/python.exe`. `gods.json` holds each god's crops,
+Run `generate_gods.py` with HIVE's Python (it starts the engine in its own). `gods.json` holds each god's crops,
 description, items, height and system. Look at the views before meshing: a wrong view makes a wrong model.
 
 ## At work, and handing over (24 December)
