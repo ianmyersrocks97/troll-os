@@ -84,13 +84,14 @@ void main(){
  uv+=(vec2(n2(vec2(uTime*31.,3.)),n2(vec2(7.,uTime*29.)))-.5)*.022*uHeat;
  vec3 c=vec3(0.);float text=0.;
  if(uWarp>.001){for(int i=0;i<10;i++){float k=1.-uWarp*.085*float(i)*(.6+r);c+=texture2D(tScene,.5+(uv-.5)*k).rgb;}c*=.1;}
- else{c=texture2D(tScene,uv).rgb;float e=relief(uv);c*=e>0.?1./(1.+e*2.6):1.-e*.45;}
+ else c=texture2D(tScene,uv).rgb;
+ if(uWarp<.15){float e=relief(uv)*(1.-uWarp/.15);c*=e>0.?1./(1.+e*2.6):1.-e*.45;}
  vec2 px=uv*uRes,id=floor(px/uCell),q=fract(px/uCell);vec4 t=texture2D(tTitan,(id+.5)*uCell/uRes);
  if(t.a>.4){float lum=max(t.r,max(t.g,t.b)),broken=clamp((1.-t.a)*2.,0.,1.);vec3 tint=t.rgb/max(lum,.001);
   float ink=h(id+floor(uTime*3.+h(id)*7.));float level=pow(clamp(lum,0.,1.),.7)*${RAMP.length - 1}.;float pick=clamp(floor(level+ink*.7),1.,${RAMP.length - 1}.);
   if(ink>.975-broken*.7)pick=${RAMP.length}.+floor(h(id+.7)*${BROKEN.length}.);
   text=1.;float g=glyph(pick,vec2(q.x,1.-q.y));vec4 body=texture2D(tTitan,uv);float shade=max(body.r,max(body.g,body.b));
-  c=mix(mix(min(c,1.)*.06,tint*(.008+pow(shade,2.2)*.85),smoothstep(.2,.45,body.a)),tint*(.1+pow(lum,1.6)*3.),g*step(broken,h(id+3.3)+.12));}
+  c=mix(mix(min(c,1.)*.06,tint*(.008+pow(max(shade,.0001),2.2)*.85),smoothstep(.2,.45,body.a)),tint*(.1+pow(max(lum,.0001),1.6)*3.),g*step(broken,h(id+3.3)+.12));}
  c+=texture2D(tGlow,uv).rgb*.42;
  if(uWarp>.001){float a=atan(mid.y*asp.y,mid.x*asp.x),k=a*70.;float id2=floor(k),s=h(vec2(id2,1.)),v=fract(s*7.-uTime*(1.2+s*2.)*uWarp+log(r+.02)*.35);
   float line=smoothstep(.5,.0,abs(fract(k)-.5))*step(.35,s)*smoothstep(.0,.35,v)*smoothstep(1.,.5,v)*smoothstep(.02,.3,r);
@@ -101,7 +102,7 @@ void main(){
  float grey=dot(c,vec3(.3,.55,.15));c=mix(c,mix(vec3(grey),c,.55)*vec3(.86,.93,1.22),uSlow*.7);
  c*=1.-smoothstep(.45,1.05,r)*(.42+uSlow*.3);c+=uFlash*vec3(1.,.95,.88);
  c=tone(c);c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));
- gl_FragColor=vec4(c+(h(px+fract(uTime))-.5)/180.,1.-text);}`,
+ gl_FragColor=vec4(c+(h(px)-.5)/180.,1.-text);}`,
   {tScene: {value: scene.texture}, tTitan: {value: titans.texture}, tGlow: {value: (up[0] ?? down[0]).texture}, tAtlas: {value: atlas}, tDepth: {value: scene.depthTexture}, uLens, uRes, uTime, uDomain, uDomainColor, ...look})
   // The last step. Every pixel keeps its own colour; the character of its cell cuts deep into the dark and hardly marks what is lit.
   // Titans are characters already (alpha 0) and stay as they are.
@@ -110,19 +111,18 @@ varying vec2 vUv;uniform sampler2D tDone,tInk;uniform vec2 uRes,uInk;uniform vec
 float light(vec3 c){return dot(c,vec3(.3,.6,.1));}
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 void main(){
- vec2 px=floor(vUv*uRes),id=floor(px/uInk),q=px-id*uInk;vec4 own=texelFetch(tDone,ivec2(px),0);
+ ivec2 at=min(ivec2(vUv*uRes),ivec2(uRes)-1),cell=ivec2(uInk),nth=at/cell,in1=at-nth*cell;vec2 id=vec2(nth);vec4 own=texelFetch(tDone,at,0);   // whole numbers: phones round a divided float down
  if(own.a<.5){gl_FragColor=vec4(own.rgb,1.);return;}
- vec3 mean=vec3(0.);float hi=0.,lo=1.,l[8];
- for(int i=0;i<8;i++){vec3 s=textureLod(tDone,(id+vec2(.25+.5*float(i%2),(float(i/2)+.5)*.25))*uInk/uRes,0.).rgb;float v=light(s);l[i]=v;hi=max(hi,v);lo=min(lo,v);mean+=s*.125;}
+ vec3 mean=vec3(0.);float hi=0.,lo=1.,dx=0.,dy=0.;
+ for(int i=0;i<8;i++){vec3 s=textureLod(tDone,(id+vec2(.25+.5*float(i%2),(float(i/2)+.5)*.25))*uInk/uRes,0.).rgb;float v=light(s);dx+=i%2==0?v:-v;dy+=i<2?v*2.:i>5?-v*2.:0.;hi=max(hi,v);lo=min(lo,v);mean+=s*.125;}
  float base=light(mean),edge=hi-lo,key=h(id),v=clamp(((base*.76+hi*.24)*1.15-.02)/.9,0.,1.);
  float pick=floor(clamp(sqrt(v)*1.02+(key-.5)*.16,.035,.999)*95.);
- if(edge>.17&&edge>base*.6){float dx=l[0]-l[1]+l[2]-l[3]+l[4]-l[5]+l[6]-l[7],dy=2.*(l[0]+l[1]-l[6]-l[7]);
-  pick=abs(dx)>abs(dy)*1.85?uStroke.x:abs(dy)>abs(dx)*1.85?uStroke.y:dx*dy>0.?uStroke.w:uStroke.z;}
- float ink=texelFetch(tInk,ivec2(q.x,pick*uInk.y+uInk.y-1.-q.y),0).r;
- vec3 c=max(vec3(0.),mean+(own.rgb-mean)*1.2);float L=min(1.,light(c)*1.06),lit=min(1.,L*1.25);
+ if(edge>.17&&edge>base*.6)pick=abs(dx)>abs(dy)*1.85?uStroke.x:abs(dy)>abs(dx)*1.85?uStroke.y:dx*dy>0.?uStroke.w:uStroke.z;
+ float ink=texelFetch(tInk,ivec2(in1.x,(int(pick)+1)*cell.y-1-in1.y),0).r;
+ vec3 c=max(vec3(0.),mean+(own.rgb-mean)*1.2);float L=clamp(light(c)*1.06,.0001,1.),lit=min(1.,L*1.25);
  float gain=(1.-exp(-2.3*pow(L,1.3)))/.9/max(L,.004)*1.02;
  float a=gain*(1.-(.86-.56*lit)*(1.-ink))*min(1.25,1.+max(0.,edge-.13)*.8);
- if(q.y<.5||q.x>uInk.x-1.5)a*=.5+.34*lit+.16*lit*lit;
+ if(in1.y==0||in1.x==cell.x-1)a*=.5+.34*lit+.16*lit*lit;
  gl_FragColor=vec4(vec3(.024,.02,.043)+(c*.86+light(c)*vec3(.18,.15,.21))*a,1.);}`,
   {tDone: {value: done.texture}, tInk: {value: null}, uRes, uInk: {value: new THREE.Vector2()}, uStroke: {value: null}})
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), final), flat = new THREE.Scene(), eye = new THREE.Camera()
