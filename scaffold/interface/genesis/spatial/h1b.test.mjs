@@ -31,6 +31,8 @@ function rebuild(spec, bin) {
 }
 const mutate = fn => { const {spec, bin} = parts(lean); fn(spec); return rebuild(spec, bin) }
 const faceNode = s => s.nodes.find(n => n.name === 'guide-face-uv')
+const rootNode = s => s.nodes[s.scenes[s.scene ?? 0].nodes[0]]
+const faceTexture = s => s.textures[s.materials[s.meshes[faceNode(s).mesh].primitives[0].material].pbrMetallicRoughness.baseColorTexture.index]
 const reason = bytes => { const v = admitPack(bytes); assert.equal(v.ok, false); return v.reason }
 
 // ---- chunk transport
@@ -74,11 +76,11 @@ check('chunks: the announced count is capped at 1024, and a full 4 MiB pack stil
 })
 
 // ---- admission
-check('admit: both shipped packs pass and expose extras and face UV', () => {
-  for (const name of ['poseidon.glb', 'poseidon-lean.glb']) {
+check('admit: every shipped pack passes and expose extras and face UV', () => {
+  for (const [name, pin] of Object.entries(lock.packs)) {
     const v = admitPack(file(name))
     assert.equal(v.ok, true, name)
-    assert.equal(v.info.extras.pantheon_id, 'poseidon')
+    assert.equal(v.info.extras.pantheon_id, pin.god)
     assert.equal(v.info.frontUV.length, 4)
   }
 })
@@ -118,20 +120,20 @@ check('admit: unsafe paths and names are rejected', () => {
 })
 check('admit: disallowed formats and extensions are rejected', () => {
   assert.match(reason(mutate(s => { s.images[0].mimeType = 'image/webp' })), /format not allowed/)
-  assert.match(reason(mutate(s => { s.images[0].mimeType = 'image/jpeg' })), /do not match/)
+  assert.match(reason(mutate(s => { s.images[0].mimeType = 'image/png' })), /do not match/)
   assert.match(reason(mutate(s => { s.extensionsUsed = ['KHR_texture_basisu'] })), /extension not allowed/)
   assert.match(reason(mutate(s => { s.extensionsRequired = ['KHR_draco_mesh_compression'] })), /required extensions/)
 })
 check('admit: a missing required map or UV set is rejected', () => {
   const prim = s => s.meshes[faceNode(s).mesh].primitives[0]
   assert.match(reason(mutate(s => { delete s.materials[prim(s).material].pbrMetallicRoughness.baseColorTexture })), /base-colour map/)
-  assert.match(reason(mutate(s => { s.textures[0].source = 99 })), /base-colour map/)
+  assert.match(reason(mutate(s => { faceTexture(s).source = 99 })), /base-colour map/)
   assert.match(reason(mutate(s => { delete prim(s).attributes.TEXCOORD_0 })), /no UV set/)
   assert.match(reason(mutate(s => { delete faceNode(s).extras })), /face UV extras/)
   assert.match(reason(mutate(s => { faceNode(s).extras.frontUV = [0, 0, 2, 1] })), /face UV extras/)
 })
 check('admit: missing required extras are rejected one by one', () => {
-  for (const key of ADMIT_POLICY.requiredExtras) assert.match(reason(mutate(s => { delete s.nodes[0].extras[key] })), /extras missing/, key)
+  for (const key of ADMIT_POLICY.requiredExtras) assert.match(reason(mutate(s => { delete rootNode(s).extras[key] })), /extras missing/, key)
 })
 check('admit: image view out of range and mime mismatch are rejected', () => {
   assert.match(reason(mutate(s => { s.bufferViews[s.images[0].bufferView].byteLength = 1 << 30 })), /out of range/)
@@ -145,7 +147,7 @@ check('admit: malformed glTF shapes return ok:false with a reason and never thro
     [s => { s.nodes = 'abc' }, /nodes missing/],
     [s => { s.nodes[1] = null }, /nodes is not an array of objects/],
     [s => { faceNode(s).mesh = 999 }, /no UV set/],
-    [s => { s.textures[0].source = 99 }, /base-colour map/],
+    [s => { faceTexture(s).source = 99 }, /base-colour map/],
   ]
   for (const [edit, pattern] of cases) assert.match(reason(mutate(edit)), pattern)
 })
@@ -181,7 +183,7 @@ check('fallback: bad packs choose the fallback with a reason, good packs load', 
   const fb = async () => 'fallback'
   const good = await admitOrFallback(Promise.resolve(lean), load, fb)
   assert.deepEqual([good.source, good.asset, loaded.length], ['pack', 'asset', 1])
-  for (const bytes of [new ArrayBuffer(8), mutate(s => { delete s.nodes[0].extras.quality })]) {
+  for (const bytes of [new ArrayBuffer(8), mutate(s => { delete rootNode(s).extras.quality })]) {
     const r = await admitOrFallback(Promise.resolve(bytes), load, fb)
     assert.deepEqual([r.source, r.asset, Boolean(r.reason)], ['fallback', 'fallback', true])
   }

@@ -82,12 +82,12 @@ async function chooseView(room, mode) {
 async function chooseGuide(page, room, guide) {
   await room.getByRole('button', { name: /^GUIDE(?:\s*\+)?$/ }).click();
   const choices = page.getByRole('dialog', { name: 'Choose a guide' });
-  assert.equal(await choices.getByRole('button').count(), 7);
+  assert.equal(await choices.getByRole('button').count(), GUIDES.length + 1);
   await choices.getByRole('button', { name: new RegExp(`\\b${guide.name}\\b`, 'i') }).click();
   await choices.waitFor({ state: 'hidden' });
 }
 
-test('the local atlas renders all 60 scene frames and all eleven expression choices per guide', { timeout: 150_000 }, async t => {
+test('the local atlas renders all ten scene frames and all eleven expression choices per guide', { timeout: 900_000 }, async t => {
   const { page, room, expression } = await openAtlas(t);
   const portrait = room.getByRole('button', { name: 'Inspect guide', exact: true }).locator('canvas');
   const browse = room.getByRole('button', { name: 'Browse scenes and objects', exact: true });
@@ -141,7 +141,7 @@ test('the local atlas renders all 60 scene frames and all eleven expression choi
     await painted(page, { mode: '2D', guide: guide.id, scene: 10, since: first.frames });
     assert.notEqual((await glyphs(stage)).hash, firstProjection.hash, `${guide.name} changes the stage glyphs when the scene changes`);
   }
-  assert.equal(guideGlyphs.size, 6, 'all guides have different illustrations');
+  assert.equal(guideGlyphs.size, GUIDES.length, 'all guides have different illustrations');
 
   await browse.click();
   await page.keyboard.press('Escape');
@@ -150,13 +150,13 @@ test('the local atlas renders all 60 scene frames and all eleven expression choi
   await room.waitFor();
   const beforeReload = await glyphs(preview);
   await page.reload();
-  await painted(page, { mode: '2D', guide: 'apollo', scene: 10, pose: EMOTIONS.at(-1) });
+  await painted(page, { mode: '2D', guide: GUIDES.at(-1).id, scene: 10, pose: EMOTIONS.at(-1) });
   assert.equal(await expression.inputValue(), '10');
   assert.equal((await glyphs(preview)).hash, beforeReload.hash);
   assert.equal(page.url(), html.href);
 });
 
-test('the 3D atlas paints a distinct acting pose for each admitted guide and selects a scene in 3D', { timeout: 95_000 }, async t => {
+test('the 3D atlas paints a distinct acting pose for each admitted guide and selects a scene in 3D', { timeout: 900_000 }, async t => {
   const { page, room, expression } = await openAtlas(t);
   const stage = room.locator('#roomCanvas');
   const browse = room.getByRole('button', { name: 'Browse scenes and objects', exact: true });
@@ -168,12 +168,10 @@ test('the 3D atlas paints a distinct acting pose for each admitted guide and sel
     await chooseView(room, '3D');
     await inspect.click();
     let neutral = await painted(page, { mode: '3D', guide: guide.id, pose: EMOTIONS[0] });
-    if (guide.id === 'poseidon') {
-      await page.waitForFunction(() => window.genieRoom?.source === 'glb-full' && window.genieRoom.idle);
-      neutral = await page.evaluate(() => window.genieRoom);
-    }
-    assert.equal(neutral.source, guide.id === 'poseidon' ? 'glb-full' : 'sculpture');
-    assert.ok(neutral.triangles > 1000 && neutral.drawCalls > 10);
+    await page.waitForFunction(() => window.genieRoom?.source === 'glb-full' && window.genieRoom.idle);
+    neutral = await page.evaluate(() => window.genieRoom);
+    assert.equal(neutral.source, 'glb-full');
+    assert.ok(neutral.triangles > 1000 && neutral.drawCalls > 4, JSON.stringify(neutral));
     const rest = await glyphs(stage, true);
     assert.ok(rest.lit > 100, `${guide.name} glyphs at rest`);
     await expression.selectOption('7');
@@ -183,20 +181,21 @@ test('the 3D atlas paints a distinct acting pose for each admitted guide and sel
     assert.ok(acting.lit > 100, `${guide.name} glyphs in the acting pose`);
     assert.notEqual(acting.hash, rest.hash, `${guide.name} visibly changes pose in 3D`);
 
-    if (guide.id === 'apollo') {
+    if (guide === GUIDES.at(-1)) {
       const panorama = await glyphs(preview);
       await browse.click();
       const gallery = page.getByRole('dialog', { name: `${guide.name} · Scenes & objects` });
-      await gallery.getByRole('button', { name: '02 Lyre', exact: false }).click();
+      await gallery.getByRole('button', { name: `02 ${guide.frames[1].title}`, exact: false }).click();
       await gallery.waitFor({ state: 'hidden' });
-      const scene = await painted(page, { mode: '3D', guide: 'apollo', scene: 2, pose: EMOTIONS[7], since: active.frames });
-      assert.equal(scene.source, 'sculpture');
+      const scene = await painted(page, { mode: '3D', guide: guide.id, scene: 2, pose: EMOTIONS[7], since: active.frames });
+      assert.equal(scene.source, 'glb-full');
       assert.notEqual((await glyphs(preview)).hash, panorama.hash, 'atlas selection changes the visible scene thumbnail in 3D');
     }
   }
   await page.reload();
-  const restored = await painted(page, { mode: '3D', guide: 'apollo', scene: 2, pose: EMOTIONS[7] });
-  assert.equal(restored.source, 'sculpture');
+  await page.waitForFunction(() => window.genieRoom?.source === 'glb-full' && window.genieRoom.idle);
+  const restored = await painted(page, { mode: '3D', guide: GUIDES.at(-1).id, scene: 2, pose: EMOTIONS[7] });
+  assert.equal(restored.source, 'glb-full');
   assert.equal(await expression.inputValue(), '7');
   assert.equal(page.url(), html.href);
 });

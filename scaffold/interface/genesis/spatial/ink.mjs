@@ -1,6 +1,8 @@
 // One fixed-cell compositor for geometry, illustrated planes, and the text export.
-// Input is 2x4 samples per cell. The scene's full-colour buffer is never attached
-// to the page. The final image is made of impressions from a measured glyph atlas.
+// The scene is drawn at the resolution of the page. Each cell's symbol is chosen
+// from a 2x4 reduction of it. The engraved press then inks that symbol with the
+// colour under each pixel, as on Ian's boards; the other palettes use one pigment
+// per cell. The scene's full-colour buffer is never attached to the page.
 import {expand} from '../glyphs.mjs'
 
 const ASCII = "  ..:,-~^+=i!|/\\?rcv)(<>*xzsaoe%#&$8B@"
@@ -10,6 +12,23 @@ const atlasCache = new Map()
 // Read the background word in the host's byte order. All ink is opaque.
 const paperColour = new Uint32Array(Uint8Array.of(6,5,13,255).buffer)[0]
 const clamp = (v,a,b)=>Math.min(Math.max(v,a),b)
+// The look of Ian's boards, as one table over the light of a pixel and the ink of
+// its symbol. Blacks are crushed, the middle opens, highlights roll off. The symbol
+// cuts deep into dark cloth and barely marks a lit face. `gutter` darkens the last
+// row and column of a cell, again least where it is bright. Board art already
+// carries its own engraving, so `plate` cuts it more gently.
+const engraving=(exposure,plate)=>{
+  // Fixed point: cut is in 1/256ths, gutter in 1/64ths.
+  const cut=new Uint16Array(65536),gutter=new Uint8Array(256)
+  for(let i=1;i<256;i++){
+    const v=i/255*exposure,lit=Math.min(1,v*1.25)
+    const gain=236*(1-Math.exp(-2.3*Math.pow(v,1.42)))/(1-Math.exp(-2.3))/i
+    const bite=(.86-.56*lit)*(plate?.55:1)
+    gutter[i]=64*((plate?.72:.5)+(plate?.2:.34)*lit)
+    for(let m=0;m<256;m++)cut[i<<8|m]=256*gain*(1-bite*(1-m/255))
+  }
+  return {cut,gutter}
+}
 const lum=(r,g,b)=>(r*3+g*6+b)*.1
 const step=(arr,t)=>arr[clamp(t*arr.length|0,0,arr.length-1)]
 
@@ -124,45 +143,73 @@ export function createPress(canvas,staged=__GLYPHS__){
   const out=canvas.getContext('2d',{alpha:false})
   const source=document.createElement('canvas')
   const ctx=source.getContext('2d',{willReadFrequently:true})
-  let atlas,frame,paper,background,seen,previous=null,active=null
+  let atlas,frame,paper,scene,counts,background,seen,low,previous=null,active=null,tone=null,toneAt=''
   function resize(size){
     const {cols,rows,cw,ch}=size
     if(frame&&frame.cols===cols&&frame.rows===rows&&frame.cw===cw&&frame.ch===ch)return
     if(![cols,rows,cw,ch].every(k=>Number.isInteger(k)&&k>0)||cols>360||
       cols*rows>36000||cw>12||ch>18)throw Error('Spatial grid out of bounds')
-    source.width=cols*2;source.height=rows*4
-    canvas.width=cols*cw;canvas.height=rows*ch
+    source.width=canvas.width=cols*cw;source.height=canvas.height=rows*ch
+    low=new Uint8ClampedArray(cols*rows*32)
     atlas=makeAtlas(cw,ch,staged)
     frame={...size,ids:new Uint16Array(cols*rows),ascii:new Uint8Array(cols*rows)}
     paper=out.createImageData(canvas.width,canvas.height)
     background=new Uint32Array(paper.data.buffer)
+    scene=counts=null
     seen=new Uint8Array(atlas.chars.length)
     previous=active=null
   }
 
+  // Average the page-resolution scene down to two columns by four rows per cell.
+  function reduce(full,[x0,y0,x1,y1]){
+    const {cols,rows,cw,ch}=frame,W=cols*cw,half=cw>>1
+    const cuts=[0,1,2,3,4].map(i=>Math.round(i*ch/4))
+    for(let y=y0;y<y1;y++)for(let v=0;v<4;v++){
+      const top=y*ch+cuts[v],end=y*ch+cuts[v+1]
+      let o=(y*4+v)*cols*8+x0*8
+      for(let x=x0;x<x1;x++)for(let u=0;u<2;u++,o+=4){
+        const left=x*cw+u*half,right=u?(x+1)*cw:left+half
+        // Red and blue sum side by side in one word, green in another.
+        let rb=0,g=0
+        for(let py=top;py<end;py++)for(let i=py*W+left,e=py*W+right;i<e;i++){const p=full[i];rb+=p&0xff00ff;g+=p>>8&255}
+        const n=(end-top)*(right-left)
+        low[o]=(rb&0xffff)/n;low[o+1]=g/n;low[o+2]=(rb>>>16)/n;low[o+3]=255
+      }
+    }
+    return low
+  }
+
   const l=new Float32Array(8),coverage=new Float64Array(256)
-  function print({palette='Engraved',contrast=false,exposure=1,entrance=0,extreme=false,reuse=false}={}){
+  function print({palette='Engraved',contrast=false,exposure=1,entrance=0,extreme=false,plate=false,reuse=false,area=null,patch=null}={}){
     const {cols,rows,cw,ch,ids,ascii}=frame
-    const src=ctx.getImageData(0,0,cols*2,rows*4).data,stride=cols*8
+    // area [x0,y0,x1,y1] in cells: only that part of the scene has changed since the last print, to the pixels in patch.
+    if(!counts)area=null
+    const box=area??[0,0,cols,rows],[x0,y0,x1,y1]=box,W=cols*cw
+    const part=area?patch:new Uint32Array(ctx.getImageData(0,0,W,rows*ch).data.buffer)
+    if(area)for(let y=0,w=(x1-x0)*cw;y<(y1-y0)*ch;y++)scene.set(part.subarray(y*w,y*w+w),(y0*ch+y)*W+x0*cw)
+    else scene=part
+    const ink=scene,src=reduce(ink,box),stride=cols*8
     const {masks,index,ramp,tile}=atlas
     const pixels=paper.data,dw=canvas.width*4
     const braille=palette==='Braille',mosaic=palette==='Mosaic',classic=palette==='ASCII'
     const enamel=!extreme&&!contrast&&!braille&&!mosaic&&!classic
-    const pigment=enamel?.64:1
-    const wash=contrast?0:mosaic?.05:classic?.065:enamel?.44:.152
+    const pigment=1
+    const wash=contrast?0:mosaic?.05:classic?.065:.152
+    if(enamel&&toneAt!==exposure+'/'+plate){tone=engraving(exposure,plate);toneAt=exposure+'/'+plate}
     for(let i=0;i<coverage.length;i++)coverage[i]=i*(pigment/255)+wash
     // Retain one static stage only. Moving cameras, entrance effects and
     // the tray of small thumbnails always take the full repaint path.
     const keep=reuse&&entrance===0
-    const words=keep?new Uint32Array(src.buffer,src.byteOffset,src.length/4):null
-    const last=keep&&previous&&previous.contrast===contrast&&previous.palette===palette&&
+    const words=keep?new Uint32Array(src.slice().buffer):null
+    // Two engraved scenes can share a reduction and still differ in detail: never reuse those.
+    const last=keep&&!enamel&&previous&&previous.contrast===contrast&&previous.palette===palette&&
       previous.extreme===extreme&&previous.exposure===exposure?previous.words:null
     previous=null
-    if(!last)background.fill(paperColour)
+    if(!last&&!area)background.fill(paperColour)
     if(keep&&!active)active=new Uint8Array(cols*rows)
     seen.fill(0)
     let used=0,distinct=0
-    for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
       const offset=y*stride*4+x*8,n=y*cols+x
       const past=ids[n]
       if(last&&sameCell(words,last,offset/4,cols*2)){
@@ -209,7 +256,7 @@ export function createPress(canvas,staged=__GLYPHS__){
       if(keep)active[n]=mean>15?1:0
       const pix=y*ch*dw+x*cw*4
       if(id===0){
-        if(last&&past)for(let iy=0;iy<ch;iy++){
+        if(area||last&&past)for(let iy=0;iy<ch;iy++){
           const start=(pix+iy*dw)/4
           background.fill(paperColour,start,start+cw)
         }
@@ -218,8 +265,32 @@ export function createPress(canvas,staged=__GLYPHS__){
       // Each impression carries the light of its cell. Reserve a faint tint
       // on the paper so fine features stay readable at phone scale.
       const dissolve=entrance&&key<entrance*195?.47:1
-      const boost=exposure*(contrast?2.18:enamel?1.33:1.56)*clamp((mean-11)/64,.12,1.0)*
+      const boost=exposure*(contrast?2.18:1.56)*clamp((mean-11)/64,.12,1.0)*
         (braille?1.33:mosaic?.81:1)*dissolve
+      if(enamel){
+        // Carve: exaggerate each pixel against its cell, bead the contours, and leave
+        // the gutter between cells dark so the weave stays regular.
+        // One integer pass: this runs for every pixel of the stage.
+        const {cut,gutter}=tone,carve=plate?282:346,flat=(256-carve)/8
+        const mr=r*flat|0,mg=g*flat|0,mb=b*flat|0
+        const bead=(edge>34?Math.min(1.7,1+(edge-34)/110):1)*dissolve*256|0
+        let k=id*tile,at=(y*ch*cols+x)*cw
+        for(let iy=0;iy<ch;iy++,at+=cols*cw){
+          const rim=iy===ch-1
+          for(let ix=0;ix<cw;ix++){
+            const p=ink[at+ix]
+            const pr=mr+carve*(p&255)>>8,pg=mg+carve*(p>>8&255)>>8,pb=mb+carve*(p>>16&255)>>8
+            let L=pr*77+pg*153+pb*26>>8
+            L=L<0?0:L>255?255:L
+            let a=cut[L<<8|masks[k++]]*bead>>8
+            if(rim||ix===cw-1)a=a*gutter[L]>>6
+            let R=6+((pr*205+L*54>>8)*a>>8),G=5+((pg*205+L*44>>8)*a>>8),B=11+((pb*205+L*61>>8)*a>>8)
+            R=R>255?255:R<0?0:R;G=G>255?255:G<0?0:G;B=B>255?255:B<0?0:B
+            background[at+ix]=0xff000000|B<<16|G<<8|R
+          }
+        }
+        continue
+      }
       r=(r*.095+src[peak]*.24)*boost
       g=(g*.095+src[peak+1]*.24)*boost
       b=(b*.095+src[peak+2]*.24)*boost
@@ -238,9 +309,11 @@ export function createPress(canvas,staged=__GLYPHS__){
         }
       }
     }
-    out.putImageData(paper,0,0)
+    if(area)out.putImageData(paper,0,0,x0*cw,y0*ch,(x1-x0)*cw,(y1-y0)*ch)
+    else out.putImageData(paper,0,0)
     if(keep)previous={words,contrast,palette,extreme,exposure}
-    return {cols,rows,used,distinct}
+    counts=area?counts:{used,distinct}
+    return {cols,rows,...counts}
   }
 
   // Lens reads only this frame's chosen symbols and pigments. It never

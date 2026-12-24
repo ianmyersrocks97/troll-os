@@ -4,7 +4,7 @@ import {GLTFLoader} from 'spatial-loader'
 import {GLTFExporter} from 'spatial-exporter'
 import {createGodSlice} from './god-slice.mjs'
 import {reassembleChunks} from './chunks.mjs'
-import {admitPack} from './admit.mjs'
+import {ADMIT_POLICY, admitPack} from './admit.mjs'
 
 async function* fromArray(chunks) { for (const c of chunks) yield c }
 const logs = []
@@ -37,5 +37,7 @@ window.h1b.roundTrip = async function (bytes) {
       uv: Array.from(face.geometry.getAttribute('uv').array), texture: [face.material.map?.image?.naturalWidth ?? 0, face.material.map?.image?.naturalHeight ?? 0],
     }
   }
-  return {a: pick(root), b: pick(second.scene.children[0]), reAdmitted: window.h1b.admitPack(exported), exportedBytes: exported.byteLength, clips: [first.animations.length, second.animations.length]}
+  // GLTFExporter writes the sparse face moves out in full, so this copy alone may pass the 4 MiB limit. The original must not.
+  const verdict = window.h1b.admitPack(bytes), roomy = {...ADMIT_POLICY, maxBytes: 2 * ADMIT_POLICY.maxBytes}
+  return {a: pick(root), b: pick(second.scene.children[0]), admitted: verdict, reAdmitted: window.h1b.admitPack(exported, roomy), exportedBytes: exported.byteLength, clips: [first.animations.length, second.animations.length]}
 }

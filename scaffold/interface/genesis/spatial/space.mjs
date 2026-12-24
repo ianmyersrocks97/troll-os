@@ -5,16 +5,21 @@ import {GLTFLoader} from 'spatial-loader'
 import {bindContextRecovery} from '../powervr-agui-adapter.mjs'
 import {createTemple} from './temple.mjs'
 import {createGuide} from './guide.mjs'
+import {createBoardFigure} from './board-figure.mjs'
 import {createOrrery} from './orrery.mjs'
 import {branchLayout,chartFx} from './navigation.mjs'
 import {chartIdentity, pruneCharts} from './chart-cache.mjs'
 import {progressOf, createFlow, applyStep, glyphAmount} from './tree-fx.mjs'
 import {createReel} from './scene-reel.mjs'
 import {loadGuidePack} from './pack.mjs'
+import {packTemplateId} from './god-mount.mjs'
+import {CARVED} from './relief-pack.mjs'
 import {drawHorizon} from './relief.mjs'
+import {HOME,changePlan,handPlan,taskPlan} from './staging.mjs'
+import {createPropFx} from './prop-fx.mjs'
 
-async function readGuide(lean){
-  const id=lean?'poseidon-lean':'poseidon-full'
+async function readGuide(god,lean){
+  const id=packTemplateId(god,lean?'Lean':'')
   const text=document.getElementById(id)?.content.textContent
   if(!text||text.length>5600000)throw Error('Guide unavailable')
   const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(text):Uint8Array.from(atob(text),c=>c.charCodeAt(0))
@@ -26,7 +31,10 @@ const projected=(pos,camera)=>{
   return [(p.x+1)/2,(1-p.y)/2]
 }
 
-export function createSpace({invalidate,onLost,onRestored}){
+// onTaken(guide, kind): the stage is his from now on; the room must be about him before the next frame.
+// onShow(kind): that performance is over and nobody walks.
+// Both are told after the frame, never inside it.
+export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=()=>{}}){
   const canvas=document.createElement('canvas')
   canvas.dataset.roomStage='3d' // marks the room's own context (a god slice or a test may hold others)
   const caps={alpha:true,antialias:true,depth:true,stencil:false,preserveDrawingBuffer:false,powerPreference:'low-power'}
@@ -38,7 +46,7 @@ export function createSpace({invalidate,onLost,onRestored}){
   const scene=new THREE.Scene()
   const camera=new THREE.PerspectiveCamera(30,16/9,.12,70)
   const eye=new THREE.Vector3(),aim=new THREE.Vector3()
-  const guideAnchor=new THREE.Vector3(-2.33,.86,1.14)
+  const guideAnchor=new THREE.Vector3(-2.33,.86,1.14),pairAim=new THREE.Vector3(-1.95,2.2,1.6)
   const origin=new THREE.Vector3(0,2.28,0)
   const chartScene=new THREE.Scene()
   const chartCamera=new THREE.PerspectiveCamera(30,1.7,.12,40)
@@ -115,58 +123,323 @@ export function createSpace({invalidate,onLost,onRestored}){
     applyStep(step,key=>charts.get(key),id)
     aimChart(tilt,aspect,entrance)
     renderer.render(chartScene,chartCamera)
-    c.fillStyle='#080410bc';c.fillRect(0,0,1200,675)
+    c.fillStyle='#08041078';c.fillRect(0,0,1200,675)
     c.drawImage(canvas,0,0,1200,675)
     glyphNow=glyphAmount(entrance,fx)
     return Object.fromEntries(Object.entries(chart.anchors).map(([id,p])=>[id,projected(p,chartCamera)]))
   }
-  const detach=bindContextRecovery(canvas,{onLost,onRestored})
-  let actor,room,serial=0,key='',source='sculpture',w=0,h=0,closed=false
+  const detach=bindContextRecovery(canvas,{onLost(){end();onLost()},onRestored(){pack=null;held=0;onRestored()}})
+  // The cast. `lead` is the guide the room is about; `other` is the one leaving, or receiving the work.
+  // With the one being loaded there are never more than two packs: `other` goes before a load starts.
+  let lead=null,other=null,play=null           // play: the performance under way, {kind, plan, start, ...}
+  let room=null,nextRoom=null                  // the next guide's room waits here until the pedestal may change
+  let hidden=true,open=false                   // whether he was out of sight; whether the view is one that can show a walk
+  let board=null,key='',source='sculpture',w=0,h=0,closed=false
+  let job=null,loading=false                   // the pack that is wanted now; whether one is being opened
+  const fx=createPropFx(THREE)
+  scene.add(fx.root)
 
-  function putActor(asset){
-    if(actor){scene.remove(actor.root);actor.dispose()}
-    actor=asset
-    actor.root.position.set(-2.32,.18,1.07)
-    actor.root.rotation.y=.11
-    scene.add(actor.root)
+  function join({key,god,lean,light},asset,alive){
+    const skins=new Map()
+    asset.root.traverse(node=>{for(const m of [node.material].flat())if(m?.color)skins.set(m,m.color.clone())})
+    asset.root.visible=false
+    scene.add(asset.root)
+    const tone={h:0,s:0,l:0},ink=new THREE.Color(light)
+    ink.getHSL(tone);ink.setHSL(tone.h,Math.max(.85,tone.s),.5)     // his light prints pale: the effects need its full colour
+    return {key,god,lean,asset,alive,skins,dim:1,light:ink,struck:new Map()}
+  }
+  function leave(member){
+    if(!member)return
+    scene.remove(member.asset.root)
+    member.asset.dispose()
+  }
+  // His item may still stand on the pedestal: that must change before his pictures are thrown away.
+  function sendOff(){
+    dressUp()
+    leave(other);other=null
+  }
+  // The pedestal and the room's own words change together.
+  function dressUp(){
+    if(!nextRoom||nextRoom.key!==lead.key)return
+    useRoom(nextRoom);nextRoom=null
+    if(play?.kind==='change')taken(play)
+  }
+  function dress(member){
+    const made=createTemple(THREE,member),item=member.alive&&!made.root.userData.relic&&showItem(member.asset.root,made)
+    return {...made,key:member.key,dispose(){item&&[item.material].flat().forEach(m=>m.dispose());made.dispose()}}
+  }
+  function useRoom(next){
+    if(next===room)return
+    if(room){scene.remove(room.root);room.dispose()}
+    room=next
+    scene.add(room.root)
+  }
+  // Take over the stage at once, without a walk.
+  function cast(member){
+    board?.dispose();board=null
+    nextRoom?.dispose();nextRoom=null
+    leave(lead);lead=member
+    useRoom(dress(member))
   }
   function prepare({guide,detail}){
-    const god=guide.id,lean=detail==='Lean'
-    const variant=god+'-'+lean
+    const god=guide.id,lean=detail==='Lean',variant=god+'-'+lean
     if(variant===key)return
-    const ticket=++serial
     key=variant
-    room?.dispose()
-    room=createTemple(THREE,{god,lean})
-    scene.add(room.root)
-    putActor(createGuide(THREE,{god,lean}))
-    source='sculpture'
-    if(god==='poseidon'){
-      source='loading'
-      readGuide(lean).then(loaded=>{
-        if(ticket!==serial||closed){loaded.dispose();return}
-        putActor(loaded)
-        source=lean?'glb-lean':'glb-full'
-        invalidate()
-      }).catch(()=>{
-        if(ticket!==serial||closed)return
-        source='local-fallback'
-        invalidate()
-      })
+    if(job&&!job.done&&job.key===variant){job.bring=false;return}      // the room did not wait for him
+    if(lead?.alive&&lead.key===variant){                              // he is here already: the room has caught up
+      if(job&&!job.done&&!job.bring)job=null
+      return
     }
+    if(play?.kind==='hand'&&other?.key===variant){            // he has just taken the work: the room is about him now
+      [lead,other]=[other,lead]
+      return
+    }
+    if(play?.kind!=='change')endPlay()
+    const want={key:variant,god,lean,light:guide.light,guide}
+    if(!lead)cast(join(want,CARVED.includes(god)?createGuide(THREE,{god,lean}):emptyPlace(),false))
+    source='loading'
+    ask(want)
+  }
+  // The user chose `guide`: fetch him while the room stays as it is. The room is told when the stage becomes his.
+  function bring(guide,s){
+    if(closed||!open||hidden||!lead?.alive)return false
+    prepare(s)
+    const lean=s.detail==='Lean',want={key:guide.id+'-'+lean,god:guide.id,lean,light:guide.light,guide,bring:true}
+    if(play?.kind!=='change')endPlay()
+    if(lead.key===want.key){
+      job=null
+      if(play?.told!==undefined||!play)taken({guide})
+    }else if(job&&!job.done&&job.key===want.key)job.bring=true
+    else ask(want)
+    return true
+  }
+  // One pack is opened at a time and only the newest wish counts, so quick clicking opens the first and the last.
+  function ask(want){
+    job=want
+    sendOff()
+    if(!loading)load()
+  }
+  async function load(){
+    loading=true
+    while(job&&!job.done){
+      const now=job
+      let asset=null
+      try{asset=await readGuide(now.god,now.lean)}catch{}
+      if(closed||now!==job){asset?.dispose();continue}
+      now.done=true
+      arrive(now,asset)
+      invalidate()
+    }
+    loading=false
+  }
+  function arrive(want,asset){
+    if(want.hand){
+      if(!asset){taken(play);end();return}                   // the room selects him; his missing pack is reported there
+      other=join(want,asset,true)
+      nextRoom=dress(other)
+      upload(other)
+      // The palms should meet: measure how far each of them really reaches.
+      const reach=member=>{
+        const {root}=member.asset,palm=new THREE.Vector3()
+        root.position.set(0,.02,0);root.rotation.y=0
+        member.asset.pose(0,0,{act:{name:member===lead?'GIVE':'TAKE',time:.8,weight:1}})
+        return member.asset.freeHand(palm).z
+      }
+      Object.assign(play,{giver:lead,taker:other,plan:handPlan({giver:lead.asset.work,taker:asset.work,reach:reach(lead)+reach(other)+.3})})
+      return
+    }
+    if(!asset){
+      const stand=CARVED.includes(want.god)?createGuide(THREE,want):emptyPlace()
+      play=null;cast(join(want,stand,false))
+      source='local-fallback'
+      key=want.key;taken({guide:want.guide})
+      return
+    }
+    source=want.lean?'glb-lean':'glb-full'
+    const fresh=join(want,asset,true)
+    if(open&&lead.alive&&lead.god!==want.god&&!hidden){
+      const {position,rotation}=lead.asset.root
+      other=lead;lead=fresh
+      nextRoom?.dispose();nextRoom=dress(fresh)
+      play={kind:'change',guide:want.guide,plan:changePlan({x:position.x,z:position.z,yaw:rotation.y})}
+    }else{
+      hidden||=!lead.alive
+      play=null;cast(fresh)
+      key=want.key;taken({guide:want.guide})
+    }
+    upload(fresh)
+  }
+  // Pictures and programs reach the graphics card here, before anybody starts to walk.
+  function upload(member){
+    for(const m of member.skins.keys())for(const field of Object.values(m))if(field?.isTexture)renderer.initTexture(field)
+    renderer.compile(scene,camera)
+  }
+  // Finish whatever is going on, now, in a valid state: the selected guide at his place, in his own room, alone.
+  function end(){
+    fade=null
+    endPlay()
+  }
+  function endPlay(){
+    if(job?.hand&&!job.done)job=null
+    const was=play
+    if(!was)return
+    sendOff()
+    play=null
+    nextRoom?.dispose();nextRoom=null
+    lead.struck.clear();fx.draw([])
+    queueMicrotask(()=>closed||onShow(was.kind))
+  }
+  function taken(show){
+    if(!show||show.told)return
+    show.told=true
+    queueMicrotask(()=>closed||onTaken(show.guide,show.kind))
+  }
+  // Show only. 'task': the guide does his work twice. 'hand': he hands it to `guide`, who becomes the lead
+  // when the room selects him. Neither knows of a job.
+  function perform(kind,guide,s){
+    if(!closed&&lead)prepare(s)
+    if(closed||!open||hidden||!lead?.alive||!lead.asset.work||key!==lead.key||job&&!job.done)return false
+    endPlay()
+    if(kind==='task')play={kind,plan:taskPlan(lead.asset.work)}
+    else{
+      play={kind,guide,plan:null}
+      ask({key:guide.id+'-'+lead.lean,god:guide.id,lean:lead.lean,light:guide.light,hand:true})
+    }
+    return true
   }
 
-  function render(c,s,tilt,graph,poseSeconds){
+  // His own item, as large as the pedestal allows. It shares the pack's geometry and pictures, which the guide
+  // disposes, but not its material: he may glow or stand in the dark while the pedestal does not.
+  function showItem(guide,made){
+    let item
+    guide.traverse(node=>{if(node.userData.item)item??=node})
+    const skin=Array.isArray(item.material)?item.material.map(m=>m.clone()):item.material.clone()
+    const copy=new THREE.Mesh(item.geometry,skin)
+    const {min,max}=new THREE.Box3().setFromBufferAttribute(item.geometry.attributes.position),size=max.clone().sub(min)
+    const scale=Math.min(1.75/size.y,1.15/size.x,1/size.z)
+    const [x,y,z]=made.pedestal
+    copy.scale.setScalar(scale)
+    copy.position.set(x-(min.x+max.x)/2*scale,y-min.y*scale,z-(min.z+max.z)/2*scale)
+    made.root.add(copy)
+    return copy
+  }
+
+  // The guides after the first six were never carved: without their pack only the board drawing can stand there.
+  function emptyPlace(){
+    const root=new THREE.Group(),figure=new THREE.Group()
+    figure.name='Figure';root.add(figure)
+    return {root,pose(){},dispose(){root.clear()}}
+  }
+  // Without a usable 3D pack the board drawing takes the sculpture's place once it has
+  // loaded; the sculpture is what remains if it cannot. Poseidon keeps his sculpture.
+  function dressActor(s){
+    if(s.guide.id==='poseidon'||source!=='local-fallback'&&source!=='board-relief')return
+    const image=s.images?.portrait
+    if(image&&board?.image!==image){
+      board?.dispose()
+      board=createBoardFigure(THREE,{guide:s.guide,image})
+      lead.asset.root.add(board.root)
+      source='board-relief'
+    }
+    lead.asset.root.getObjectByName('Figure').visible=!board&&!!s.artError
+    board?.pose(s.emotion)
+  }
+
+  // The painted night behind the temple belongs to the guide. While another guide's picture loads the last one
+  // stays, and then it dissolves into the new one instead of flashing.
+  const FADE_MS=1100
+  let view3d=null,fade=null
+  function nightSky(s,tilt){
+    const night=document.createElement('canvas');night.width=w;night.height=h
+    const c=night.getContext('2d',{willReadFrequently:true})
+    c.setTransform(w/1200,0,0,h/675,0,0)
+    drawHorizon(c,s,tilt.x,tilt.y,true)
+    return night
+  }
+  function backdrop(s,tilt,life){
+    const now={guide:s.guide,scene:s.scene,images:s.images}
+    if(life&&view3d?.images&&!s.images&&!s.artError)return {...s,...view3d}
+    if(life&&view3d?.images&&s.images&&view3d.guide!==s.guide)
+      fade={from:nightSky({...s,...view3d},tilt),to:nightSky(s,tilt),start:life.now,x:tilt.x,y:tilt.y}
+    if(fade&&(!life||life.now-fade.start>=FADE_MS||fade.x!==tilt.x||fade.y!==tilt.y||fade.to.width!==w||fade.to.height!==h))fade=null
+    view3d=now
+    return s
+  }
+  // Put one of the cast where his cue says, in the light and the pose it says.
+  const still={...HOME,walk:0,strides:0,shade:1}
+  function place(member,cue,s,seconds,life){
+    const {root}=member.asset
+    root.visible=!cue.hidden&&cue.shade>.03
+    root.position.set(cue.x,member.alive?.02:.18,cue.z)
+    root.rotation.y=cue.yaw
+    if(member.dim!==cue.shade){
+      member.dim=cue.shade
+      for(const [m,colour] of member.skins)m.color.copy(colour).multiplyScalar(cue.shade)
+    }
+    member.asset.pose(s.emotion,seconds,life?{...life,strides:cue.strides,walk:cue.walk,act:cue.act}:undefined)
+    member.asset.glow?.(.6*(cue.glow??0),member.light)
+  }
+  // The light of this moment: his item's blows, the parcel between two palms, the change on the pedestal.
+  const palms=[new THREE.Vector3(),new THREE.Vector3()],blend=new THREE.Color()
+  function light(cue,pairs){
+    const bursts=[]
+    for(const [member,{blows=[]}={}] of pairs)for(const {id,age} of blows){
+      const {kind}=member.asset.work,follows=kind==='glow'||kind==='orbit'
+      let at=member.struck.get(id)
+      if(!at||follows)member.struck.set(id,at=member.asset.itemPoint(at??new THREE.Vector3()))   // sparks stay where the blow fell
+      if(kind==='ripple')at.y=.1
+      bursts.push({kind,age,at,colour:member.light})
+    }
+    if(cue.parcel){
+      const {way,size,age}=cue.parcel,[a,b]=palms
+      play.giver.asset.freeHand(a);play.taker.asset.freeHand(b)
+      a.lerp(b,way).y+=.16+.22*Math.sin(Math.PI*way)
+      bursts.push({kind:'parcel',age,at:a,size:1.35*size,colour:blend.copy(play.giver.light).lerp(play.taker.light,way)})
+    }
+    if(cue.spark!=null)bursts.push({kind:'veil',age:cue.spark,life:900,at:room.anchors.prop,colour:(play.taker??lead).light})
+    fx.draw(bursts)
+  }
+  // Pose the whole stage for this moment. Returns whether something began or ended, which wakes the guide's breath.
+  function direct(s,isTree,seconds,life){
+    let woke=false
+    if(lead.alive){
+      if(isTree)hidden=true
+      else if(hidden){
+        hidden=false;woke=true
+        if(open&&s.focus==='wide'&&!play)play={kind:'change',plan:changePlan(null)}
+      }
+    }
+    let cue=null
+    if(play?.plan){
+      cue=play.plan.at(life.now-(play.start??=life.now))
+      if(cue.done||play.kind==='hand'&&!cue.giver&&lead===play.giver){endPlay();cue=null;woke=true}
+    }
+    if(!cue){place(lead,still,s,seconds,life);return woke}
+    if(cue.taken)taken(play)
+    if(cue.dress)dressUp()
+    const mine=play.kind!=='hand'?cue.lead:lead===play.taker?cue.taker:cue.giver
+    const theirs=play.kind!=='hand'?cue.other:lead===play.taker?cue.giver:cue.taker
+    place(lead,mine,s,seconds,life)
+    if(theirs&&other)place(other,theirs,s,seconds,life)
+    else sendOff()
+    light(cue,[[lead,mine],...(other?[[other,theirs]]:[])])
+    return woke
+  }
+
+  function render(c,s,tilt,graph,poseSeconds,life=null){
     frame++
     if(closed||gl.isContextLost())throw Error('Renderer offline')
+    const view=s.focus,isTree=graph!==null
+    open=!!life&&!isTree&&!s.workspace&&(view==='wide'||view==='guide')
+    if(play&&(!open||play.kind==='hand'&&view!=='wide'))end()
     prepare(s)
+    dressActor(s)
     const targetW=c.canvas.width,targetH=c.canvas.height
     if(w!==targetW||h!==targetH){
       renderer.setSize(w=targetW,h=targetH,false)
     }
     const aspect=s.aspect
     warmCharts(s.world,aspect)
-    const view=s.focus
     viewingReel=view==='scenes'&&!!s.images
     if(reel&&reel.image!==s.images?.prints){reel.dispose();reel=null}
     if(viewingReel){
@@ -176,7 +449,7 @@ export function createSpace({invalidate,onLost,onRestored}){
       c.drawImage(canvas,0,0,1200,675)
       return {anchors:{},source:'scene-reel',triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}
     }
-    const isTree=graph!==null
+    const woke=direct(s,isTree,poseSeconds,life)
     aim.copy(origin)
     let radius=11.35
     if(isTree){aim.set(.68,3.08,.27);radius=8.7}
@@ -189,6 +462,8 @@ export function createSpace({invalidate,onLost,onRestored}){
       radius=target==='book'?6.2:target==='tree'?8.6:8
       aim.x+=Math.sin(orbit)*.23
     }
+    const near=play?.plan&&play.start!==undefined?play.plan.at(life.now-play.start).near??0:0
+    if(near){aim.lerp(pairAim,near);radius+=(8-radius)*near}      // both guides, from a little closer
     radius+=s.entrance*1.9
     const yaw=tilt.x*(isTree?.23:.33)+(s.workspace?.orbit??0)
     const book=s.workspace?.target==='book'&&!isTree
@@ -200,9 +475,23 @@ export function createSpace({invalidate,onLost,onRestored}){
       Math.max(1,(view==='wide'&&!isTree&&!s.workspace?1.58:1.12)/aspect)))
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
-    actor.pose(s.emotion,poseSeconds)
+    // The World tree shows the living tree behind its chart; the guide steps out of the way.
+    const {alive}=lead
+    if(isTree||!alive&&source==='loading')lead.asset.root.visible=false      // the carved stand-in is for a missing pack only
     renderer.render(scene,camera)
-    drawHorizon(c,s,tilt.x,tilt.y,true)
+    const cells=alive&&!isTree?actorCells(s.cols,s.rows):was=null
+    const drawn={source,triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}
+    const behind=backdrop(s,tilt,isTree?null:life)
+    if(life?.partly){
+      if(cells)readCells(cells,{...behind,tiltX:tilt.x,tiltY:tilt.y},(area,pixels)=>life.partly(area,pixels,drawn))
+      return {alive:true,arrived:woke}
+    }
+    sky=null
+    if(fade){
+      const t=(life.now-fade.start)/FADE_MS
+      c.drawImage(fade.from,0,0,1200,675)
+      c.globalAlpha=t*t*(3-2*t);c.drawImage(fade.to,0,0,1200,675);c.globalAlpha=1
+    }else drawHorizon(c,behind,tilt.x,tilt.y,true)
     c.drawImage(canvas,0,0,1200,675)
     let anchors={guide:projected(guideAnchor,camera)}
     for(const [name,pos] of Object.entries(room.anchors))anchors[name]=projected(pos,camera)
@@ -212,7 +501,73 @@ export function createSpace({invalidate,onLost,onRestored}){
       triangles+=renderer.info.render.triangles
       drawCalls+=renderer.info.render.calls
     }
-    return {anchors,source,triangles,drawCalls,glyph:graph?glyphNow:undefined}
+    return {anchors,source,triangles,drawCalls,glyph:graph?glyphNow:undefined,alive:alive&&!isTree,arrived:woke}
+  }
+
+  // The cells everything that moves covers now or covered last time, as [left, top, right, bottom].
+  const spot=new THREE.Vector3()
+  let was=null
+  function* covered(){
+    for(const member of [lead,other])if(member?.alive&&member.asset.root.visible)yield* member.asset.outline(spot)
+    yield* fx.outline(spot)
+  }
+  function actorCells(cols,rows){
+    let [l,t,r,b]=[1,1,0,0]
+    const tall=.5/Math.tan(THREE.MathUtils.degToRad(camera.fov/2))
+    for(const [point,radius] of covered()){
+      const [x,y]=projected(point,camera),v=radius*tall/point.distanceTo(camera.position),h=v/camera.aspect
+      l=Math.min(l,x-h);r=Math.max(r,x+h);t=Math.min(t,y-v);b=Math.max(b,y+v)
+    }
+    const now=[Math.floor(l*cols),Math.floor(t*rows),Math.ceil(r*cols),Math.ceil(b*rows)].map((v,i)=>Math.max(0,Math.min(i%2?rows:cols,v)))
+    const both=was?now.map((v,i)=>i<2?Math.min(v,was[i]):Math.max(v,was[i])):null
+    was=now
+    return both&&both[2]>both[0]&&both[3]>both[1]?both:null
+  }
+
+  // Fetch just those cells without making the page wait for the graphics card: local models
+  // may be keeping it busy. The answer comes a moment later, laid over the night sky.
+  // Chrome now and then says so a third of a second late, long after the card is done. After LATE_MS we read anyway,
+  // which then costs a millisecond. Should such a read really have to wait, the card is busy: be patient again.
+  const LATE_MS=50
+  let pack=null,held=0,reading=false,sky=null,busy=false
+  function readCells([l,t,r,b],s,done){
+    const cw=w/s.cols,ch=h/s.rows,x=l*cw,y=t*ch,pw=(r-l)*cw,ph=(b-t)*ch,bytes=pw*ph*4
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pack??=gl.createBuffer())
+    if(bytes>held)gl.bufferData(gl.PIXEL_PACK_BUFFER,held=bytes,gl.STREAM_READ)
+    gl.readPixels(x,h-y-ph,pw,ph,gl.RGBA,gl.UNSIGNED_BYTE,0)
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null)
+    const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+    gl.flush()
+    reading=true
+    if(!sky){
+      const back=document.createElement('canvas');back.width=w;back.height=h
+      const c=back.getContext('2d',{willReadFrequently:true})
+      c.setTransform(w/1200,0,0,h/675,0,0);c.fillStyle='#060411';c.fillRect(0,0,1200,675)
+      drawHorizon(c,s,s.tiltX,s.tiltY,true)
+      sky=new Uint32Array(c.getImageData(0,0,w,h).data.buffer)
+    }
+    const under=sky,W=w,asked=performance.now()
+    const look=()=>{
+      if(closed||gl.isContextLost()){reading=false;return}
+      const from=performance.now(),late=from-asked>LATE_MS,ready=gl.clientWaitSync(fence,0,0)!==gl.TIMEOUT_EXPIRED
+      if(!ready&&(busy||!late)){setTimeout(look,2);return}
+      gl.deleteSync(fence)
+      const raw=new Uint32Array(pw*ph),out=new Uint32Array(pw*ph)
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pack)
+      gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,raw)
+      if(!ready)busy=performance.now()-from>20
+      else if(!late)busy=false
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null)
+      reading=false
+      for(let j=0;j<ph;j++)for(let i=0,from=(ph-1-j)*pw,to=j*pw,at=(y+j)*W+x;i<pw;i++){
+        const p=raw[from+i],hole=255-(p>>>24)
+        if(!hole){out[to+i]=p;continue}
+        const q=under[at+i],mix=n=>Math.min(255,(p>>n&255)+((q>>n&255)*hole/255+.5|0))
+        out[to+i]=0xff000000|mix(16)<<16|mix(8)<<8|mix(0)
+      }
+      done([l,t,r,b],out)
+    }
+    setTimeout(look,1)
   }
 
   const ray=new THREE.Raycaster()
@@ -222,10 +577,10 @@ export function createSpace({invalidate,onLost,onRestored}){
     ['tree',new THREE.Box3(new THREE.Vector3(-.88,1.16,-.88),new THREE.Vector3(2.22,5.01,.82))]
   ]
   function pick(x,y){
-    if(!actor||closed)return
+    if(!lead||closed)return
     if(viewingReel)return reel?.pick(x,y)
     ray.setFromCamera({x:x*2-1,y:1-y*2},camera)
-    const hit=ray.intersectObject(actor.root,true)[0]
+    const hit=ray.intersectObject(lead.asset.root,true)[0]
     const point=new THREE.Vector3()
     let best=hit?.distance??Infinity,name=hit?'guide':null
     for(const [id,box] of zones){
@@ -238,10 +593,12 @@ export function createSpace({invalidate,onLost,onRestored}){
   function dispose(){
     if(closed)return
     closed=true
-    serial++
+    job=null
     detach()
-    actor?.dispose()
-    room?.dispose()
+    board?.dispose()
+    leave(lead);leave(other)
+    room?.dispose();nextRoom?.dispose()
+    fx.dispose()
     for(const item of charts.values())item.dispose()
     charts.clear()
     chart=null
@@ -251,5 +608,14 @@ export function createSpace({invalidate,onLost,onRestored}){
     if(!gl.isContextLost())renderer.forceContextLoss()
     canvas.width=canvas.height=1
   }
-  return {render,dispose,pick,retry(){if(source==='local-fallback')key=''}}
+  return {render,dispose,pick,perform,bring,end,
+    get moving(){return !!play?.plan||!!fade},
+    /** Whether more than the guides changes in the next frame. */
+    get fading(){return !!fade},
+    /** Whether the camera itself travels at this moment: only then must the whole view be drawn again. */
+    sweeping:now=>play?.start!==undefined&&!!play.plan.at(now-play.start).sweeping,
+    get offline(){return !closed&&gl.isContextLost()},
+    get alive(){return !!lead?.alive},get reading(){return reading},
+    get held(){return [lead,other].filter(m=>m?.alive).length+loading},
+    retry(){if(source==='local-fallback'||source==='board-relief')key=''}}
 }

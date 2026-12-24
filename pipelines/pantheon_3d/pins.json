@@ -1,0 +1,90 @@
+{
+ "comfyui": {
+  "tag": "v0.47.5",
+  "commit": "fb5f03bf629f7e359afcaa609d041de790beb2c1",
+  "source": "D:/External Tools/ComfyUI",
+  "home": "D:/External Tools/ComfyUI-pantheon3d"
+ },
+ "models": [
+  {
+   "stage": "mesh",
+   "repo": "Comfy-Org/Pixal3D",
+   "revision": "18e1dedea2294d98e81a74897e6e760fb268ac07",
+   "licence": "MIT",
+   "file": "diffusion_models/pixal3d_multiview_int8_convrot.safetensors",
+   "to": "diffusion_models",
+   "size": 5584555824,
+   "sha256": "6b1eb3328930d921d3b57508d9c46cceec1c174dcedeebc14f176ab67d49f477"
+  },
+  {
+   "stage": "mesh",
+   "repo": "Comfy-Org/Pixal3D",
+   "revision": "18e1dedea2294d98e81a74897e6e760fb268ac07",
+   "licence": "MIT",
+   "file": "clip_vision/dino_v3_L_naf_fp32.safetensors",
+   "to": "clip_vision",
+   "size": 1215214176,
+   "sha256": "4ad2ec4e0879a5b5b04cd97325cc37da954a7b6edca5170b86510f17f2b2290f"
+  },
+  {
+   "stage": "mesh",
+   "repo": "Comfy-Org/Pixal3D",
+   "revision": "18e1dedea2294d98e81a74897e6e760fb268ac07",
+   "licence": "MIT",
+   "file": "vae/trellis_2_shape_vae_bf16.safetensors",
+   "to": "vae",
+   "size": 1095844024,
+   "sha256": "de0cb4949a76c59ee5c091a995a69bcc8c51d5aeda939f0c641a50d2a72341f4"
+  },
+  {
+   "stage": "mesh",
+   "repo": "Comfy-Org/Pixal3D",
+   "revision": "18e1dedea2294d98e81a74897e6e760fb268ac07",
+   "licence": "MIT",
+   "file": "vae/trellis_2_texture_vae_bf16.safetensors",
+   "to": "vae",
+   "size": 948461364,
+   "sha256": "714e5ebf094a610e12a8e3b5175c18a62f37f6ea4218acb6073644456b73ab0e"
+  },
+  {
+   "stage": "mesh",
+   "repo": "Comfy-Org/BiRefNet",
+   "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
+   "licence": "MIT",
+   "file": "background_removal/birefnet.safetensors",
+   "to": "background_removal",
+   "size": 444473596,
+   "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154"
+  },
+  {
+   "stage": "refs",
+   "repo": "black-forest-labs/FLUX.2-klein-4b-fp8",
+   "revision": "5b4408e59397a4a37ccb46afe426d8ed86379441",
+   "licence": "Apache-2.0",
+   "file": "flux-2-klein-4b-fp8.safetensors",
+   "to": "diffusion_models",
+   "size": 4070624520,
+   "sha256": "97ed34fe0567e436200f2faee3939b88f2b5d99f8af2a4dc16532c4245c0ccb6"
+  },
+  {
+   "stage": "refs",
+   "repo": "Comfy-Org/Flux-2-Klein-4B",
+   "revision": "5b3abca5c0dc1ecd4eaf3340868d09063fc1c965",
+   "licence": "Apache-2.0",
+   "file": "split_files/text_encoders/qwen_3_4b_fp4_flux2.safetensors",
+   "to": "text_encoders",
+   "size": 3848213998,
+   "sha256": "3eab03a77adb0ee5304a4e677d5c10ac22f9049c1d7c894adca4f8bb39206ca8"
+  },
+  {
+   "stage": "refs",
+   "repo": "Comfy-Org/Flux-2-Klein-4B",
+   "revision": "5b3abca5c0dc1ecd4eaf3340868d09063fc1c965",
+   "licence": "Apache-2.0",
+   "file": "split_files/vae/flux2-vae.safetensors",
+   "to": "vae",
+   "size": 336211292,
+   "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"
+  }
+ ]
+}

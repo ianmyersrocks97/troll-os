@@ -169,10 +169,11 @@ check('absent 3D and context loss fall back with the label', async () => {
   mount2.dispose()
 })
 
-check('pack template ids follow the existing Poseidon fixtures', () => {
+check('pack template ids cover every pinned god and nobody else', () => {
   assert.equal(packTemplateId('poseidon', 'Fine'), 'poseidon-full')
   assert.equal(packTemplateId('poseidon', 'Lean'), 'poseidon-lean')
-  assert.equal(packTemplateId('athena', 'Fine'), null)
+  assert.equal(packTemplateId('loki', 'Fine'), 'loki-full')
+  for (const id of ['nobody', 'constructor', '../poseidon', undefined]) assert.equal(packTemplateId(id, 'Fine'), null)
 })
 
 check('build: plain Genesis omits the mount; the Home Room bundle includes H1b', t => {

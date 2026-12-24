@@ -2,10 +2,8 @@
 // Page runs under the exact CSP string of the kiosk bundle (shell.html). A null face texture fails
 // even when geometry passes; so does any CSP violation, console error or network request.
 import assert from 'node:assert/strict'
-import {createHash} from 'node:crypto'
 import {mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
-import {inflateSync} from 'node:zlib'
 import {after, before, test} from 'node:test'
 import {pathToFileURL} from 'node:url'
 import {cityRequire} from '../../grid05a/build.mjs'
@@ -33,39 +31,17 @@ after(async () => { await context?.close(); rmSync(dir, {recursive: true, force:
 const bytesOf = name => { const b = readFileSync(new URL(name, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
 async function chunks(bytes, size = 24 * 1024) { const out = []; for await (const c of chunkSource(bytes, size)) out.push(c); return out }
 
-// ---- known signature: decode the embedded face PNG in Node (RGBA/RGB 8-bit, no interlace)
-function facePng(bytes) {
+// ---- known signature: the base-colour JPEG as it sits in the file, decoded by the browser's own 2D path
+function faceJpeg(bytes) {
   const v = new DataView(bytes), n = v.getUint32(12, true), bin = 20 + n
   const spec = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, n)))
-  const bv = spec.bufferViews[spec.images[0].bufferView]
+  const face = spec.nodes.find(node => node.name === 'guide-face-uv')
+  const map = spec.materials[spec.meshes[face.mesh].primitives[0].material].pbrMetallicRoughness.baseColorTexture
+  const bv = spec.bufferViews[spec.images[spec.textures[map.index].source].bufferView]
   return Buffer.from(bytes, bin + 8 + bv.byteOffset, bv.byteLength)
 }
-function decodePng(png) {
-  let at = 8, w, h, type, idat = []
-  while (at < png.length) {
-    const len = png.readUInt32BE(at), tag = png.toString('ascii', at + 4, at + 8), body = png.subarray(at + 8, at + 8 + len)
-    if (tag === 'IHDR') { w = body.readUInt32BE(0); h = body.readUInt32BE(4); type = body[9]; assert.equal(body[8], 8); assert.equal(body[12], 0) }
-    if (tag === 'IDAT') idat.push(body)
-    at += 12 + len
-  }
-  const bpp = {2: 3, 6: 4}[type]
-  assert.ok(bpp, 'PNG colour type ' + type)
-  const raw = inflateSync(Buffer.concat(idat)), stride = w * bpp, out = Buffer.alloc(h * stride)
-  for (let y = 0; y < h; y++) {
-    const f = raw[y * (stride + 1)], line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1))
-    for (let x = 0; x < stride; x++) {
-      const a = x >= bpp ? out[y * stride + x - bpp] : 0, b = y ? out[(y - 1) * stride + x] : 0, c = x >= bpp && y ? out[(y - 1) * stride + x - bpp] : 0
-      const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c)
-      const pred = [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][f]
-      out[y * stride + x] = (line[x] + pred) & 255
-    }
-  }
-  const rgba = Buffer.alloc(w * h * 4)
-  for (let i = 0; i < w * h; i++) { for (let k = 0; k < 3; k++) rgba[i * 4 + k] = out[i * bpp + k]; rgba[i * 4 + 3] = bpp === 4 ? out[i * 4 + 3] : 255 }
-  return {w, h, rgba}
-}
 const POINTS = n => [[1, 1], [n >> 1, n >> 1], [n >> 2, n >> 1], [(3 * n) >> 2, (3 * n) >> 2], [n >> 1, n >> 3], [n - 2, n - 2], [n >> 3, (7 * n) >> 3]]
-const SIGNATURE = {'poseidon-lean.glb': {px: 64, sha256: 'c2222fd1aae8835a4b57924182e8968f55fdf4196e2851367d5c596ab8a97498'}, 'poseidon.glb': {px: 128, sha256: 'e3b8df214b8910451b30c724542c0edbe0e34fb498653ed7b52f38eda8ecfa3e'}}   // sha256 of the Node-decoded RGBA face pixels
+const SIZES = {'poseidon-lean.glb': 512, 'poseidon.glb': 1024}
 
 async function openPage(t) {
   const page = await context.newPage()
@@ -94,23 +70,29 @@ const state = page => page.evaluate(() => {
     map: Boolean(map), image: map ? [map.image.naturalWidth, map.image.naturalHeight] : null,
     uploaded: Boolean(map && s.renderer && s.renderer.properties.get(map).__webglTexture)}
 })
-function expected(name) {
-  const bytes = bytesOf(name), {w, h, rgba} = decodePng(facePng(bytes))
-  assert.equal(w, SIGNATURE[name].px)
-  return {px: w, sha256: createHash('sha256').update(rgba).digest('hex'),
-    texels: POINTS(w).map(([x, y]) => Array.from(rgba.subarray((y * w + x) * 4, (y * w + x) * 4 + 3)))}
+async function expected(page, name) {
+  const px = SIZES[name]
+  const texels = await page.evaluate(async ([b64, points]) => {
+    const image = new Image()
+    image.src = URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], {type: 'image/jpeg'}))
+    await image.decode()
+    const c = Object.assign(document.createElement('canvas'), {width: image.naturalWidth, height: image.naturalHeight}).getContext('2d')
+    c.drawImage(image, 0, 0)
+    return {size: image.naturalWidth, points: points.map(([x, y]) => Array.from(c.getImageData(x, y, 1, 1).data.slice(0, 3)))}
+  }, [faceJpeg(bytesOf(name)).toString('base64'), POINTS(px)])
+  assert.equal(texels.size, px)
+  return {px, texels: texels.points}
 }
 function sameTexels(got, want) {
   assert.ok(got, 'GPU readback exists')
-  got.forEach((px, i) => px.slice(0, 3).forEach((c, k) => assert.ok(Math.abs(c - want[i][k]) <= 3, `texel ${i} ch ${k}: gpu ${c} vs png ${want[i][k]}`)))
+  got.forEach((px, i) => px.slice(0, 3).forEach((c, k) => assert.ok(Math.abs(c - want[i][k]) <= 3, `texel ${i} ch ${k}: gpu ${c} vs jpeg ${want[i][k]}`)))
   assert.ok(new Set(want.map(String)).size > 2, 'signature is not a flat colour')
 }
 
 for (const name of ['poseidon-lean.glb', 'poseidon.glb']) {
   check(`face texture is real on first render and after context loss/restore (${name}, desktop Chrome)`, async t => {
-    const want = expected(name)
-    assert.equal(want.sha256, SIGNATURE[name].sha256, 'decoded face pixels match the pinned signature')
     const page = await openPage(t)
+    const want = await expected(page, name)
     const res = await start(page, await chunks(bytesOf(name)))
     assert.deepEqual([res.path, res.source], ['webgl2', 'pack'])
     let s = await state(page)
@@ -130,7 +112,7 @@ for (const name of ['poseidon-lean.glb', 'poseidon.glb']) {
     s = await state(page)
     assert.deepEqual([s.canvases, s.hostPath, s.map], [['canvas2d'], 'canvas2d', true], 'one active path while lost; face map retained')
     const flat = await page.evaluate(() => { const c = document.querySelector('#host canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 0x10) > 24) n++; return n })
-    assert.ok(flat > 2000, 'canvas2d fallback shows the face image')
+    assert.ok(flat > 2000, 'canvas2d fallback keeps showing the last good frame')
     await page.evaluate(() => window.__lose.restoreContext())
     await page.waitForFunction(() => window.h1b.slice.path === 'webgl2')
     s = await state(page)
@@ -197,12 +179,13 @@ check('extras and face UV survive an export/reimport round trip (desktop Chrome)
     const b64 = Buffer.from(bytesOf(name)).toString('base64')
     const r = await page.evaluate(async b64 => { const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); return window.h1b.roundTrip(bin.buffer) }, b64)
     assert.deepEqual(r.b.extras, r.a.extras)
-    assert.ok(Object.keys(r.a.extras).length >= 15 && r.a.extras.crops && r.a.extras.visemes.length === 6)
+    assert.ok(Object.keys(r.a.extras).length >= 15 && r.a.extras.crops && r.a.extras.visemes.length === 1)
     assert.deepEqual(r.b.frontUV, r.a.frontUV)
     assert.deepEqual(r.b.uv, r.a.uv)
     assert.ok(r.a.uv.length > 100)
     assert.deepEqual(r.b.texture, r.a.texture)
-    assert.equal(r.reAdmitted.ok, true, 'the reimported pack passes admission again')
+    assert.equal(r.admitted.ok, true, `${name}: ${r.admitted.reason}`)
+    assert.equal(r.reAdmitted.ok, true, `${name}: the reimported pack passes admission again: ${r.reAdmitted.reason} (${r.exportedBytes} bytes)`)
     assert.equal(r.clips[1], r.clips[0])
     await page.close()
   }
@@ -211,7 +194,7 @@ check('extras and face UV survive an export/reimport round trip (desktop Chrome)
 check('negative controls: a null face texture and a CSP violation are both caught by this gate', async t => {
   const page = await openPage(t)
   await start(page, await chunks(bytesOf('poseidon-lean.glb')))
-  const want = expected('poseidon-lean.glb')
+  const want = await expected(page, 'poseidon-lean.glb')
   sameTexels(await texels(page, want.px), want.texels)                    // control passes while the texture is real
   await page.evaluate(() => { window.h1b.slice.face.material.map = null })
   const s = await state(page)

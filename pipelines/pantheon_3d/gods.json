@@ -1,0 +1,891 @@
+{
+ "poseidon": {
+  "system": "image",
+  "crops": {
+   "calm": [516, 364, 242, 299],
+   "full": [272, 362, 240, 302]
+  },
+  "look": "Poseidon, powerful old Greek sea god, long wavy brown-grey hair, long wavy grey beard, golden coral crown set with small violet shells, bare muscular chest and right shoulder, deep violet-indigo pleated Greek himation with dull gold thread draped over his left shoulder and pinned by a round violet gem brooch, leather bracers on both forearms, knee-length pleated robe, bare calves, simple leather sandals",
+  "items": {
+   "trident": {
+    "board": "scenes",
+    "crop": [262, 27, 122, 157],
+    "look": "bronze trident with three barbed prongs, a long ringed shaft and a pommel",
+    "length": 1.95
+   },
+   "conch": {
+    "board": "emotions",
+    "crop": [452, 222, 54, 80],
+    "look": "large pale lilac spiral conch shell with an open pink mouth",
+    "length": 0.34
+   }
+  },
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "height": 1.9,
+  "face_as_framed": true,
+  "joints": {
+   "neck": 0.8,
+   "head": 0.86,
+   "shoulder": [0.125, 0.76],
+   "elbow": [0.215, 0.655],
+   "wrist": [0.31, 0.55],
+   "hip": [0.06, 0.48],
+   "knee": [0.075, 0.265],
+   "ankle": [0.08, 0.06],
+   "toe": [0.1, 0.02]
+  }
+ },
+ "athena": {
+  "system": "plan",
+  "crops": {
+   "calm": [517, 364, 238, 308],
+   "full": [257, 364, 250, 308]
+  },
+  "look": "Athena, strong young Greek goddess of strategy, long curly brown hair, crested bronze Corinthian helmet pushed up so the whole face shows, bronze scale breastplate with a round medallion, ankle-length pleated bronze-brown gown with a slit so both sandalled feet show, deep violet feathered cloak behind the shoulders, bronze forearm bracers. No owl, no floating symbols",
+  "items": {
+   "spear": {
+    "board": "emotions",
+    "crop": [522, 364, 40, 308],
+    "look": "long spear with a leaf-shaped violet steel blade and a brown leather-wrapped wooden shaft",
+    "length": 2.1
+   },
+   "shield": {
+    "look": "round bronze aegis shield with an owl emblem in the centre, seen exactly from the front",
+    "length": 0.85
+   }
+  },
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "height": 1.85,
+  "face_as_framed": true,
+  "joints": {
+   "neck": 0.76,
+   "head": 0.81,
+   "shoulder": [0.1, 0.735],
+   "elbow": [0.2, 0.645],
+   "wrist": [0.31, 0.55],
+   "hip": [0.055, 0.49],
+   "knee": [0.065, 0.26],
+   "ankle": [0.07, 0.055],
+   "toe": [0.09, 0.02]
+  }
+ },
+ "apollo": {
+  "system": "sound",
+  "crops": {
+   "calm": [517, 364, 238, 296],
+   "full": [272, 364, 236, 296]
+  },
+  "look": "Apollo, athletic young Greek god of music, short curly brown hair, short beard, golden laurel wreath, bare chest, deep violet pleated himation pinned at his left shoulder with a round gem brooch, knee-length pleated robe, bare calves, simple leather sandals",
+  "items": {
+   "lyre": {
+    "board": "scenes",
+    "crop": [861, 47, 147, 135],
+    "look": "golden Greek lyre with two curved arms, a crossbar, seven strings and a rounded sound box",
+    "length": 0.55
+   }
+  },
+  "height": 1.8,
+  "joints": {
+   "neck": 0.8,
+   "head": 0.85,
+   "shoulder": [0.125, 0.76],
+   "elbow": [0.21, 0.65],
+   "wrist": [0.305, 0.54],
+   "hip": [0.06, 0.48],
+   "knee": [0.065, 0.26],
+   "ankle": [0.07, 0.055],
+   "toe": [0.095, 0.02]
+  }
+ },
+ "loki": {
+  "system": "video",
+  "crops": {
+   "body": [517, 452, 238, 208]
+  },
+  "look": "An original trickster god, lean young man with a narrow clever face, pointed chin, short swept-back copper red hair, both eyes clearly visible, completely bare face, no mask, no glasses, a thin silver circlet with one small violet crystal high on the forehead, no helmet and no horns, dark violet and black layered leather long coat with diagonal silver stitching, high collar, a long dark violet cape hanging from both shoulders and covering the whole back down to the knees, fitted trousers, tall dark boots",
+  "keep": "Keep the costume and colours of the reference image; the head, face and hair are new",
+  "items": {
+   "prism": {
+    "look": "single large faceted violet crystal prism dagger with a dark silver grip",
+    "length": 0.45
+   }
+  },
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "height": 1.8,
+  "face": "A flat dark silver fox-shaped half mask is painted like make-up around his left eye only (on the right side of the picture), the eye itself stays visible; his other eye has bare skin.",
+  "joints": {
+   "neck": 0.83,
+   "head": 0.865,
+   "shoulder": [0.13, 0.785],
+   "elbow": [0.18, 0.665],
+   "wrist": [0.27, 0.545],
+   "hip": [0.055, 0.5],
+   "knee": [0.075, 0.28],
+   "ankle": [0.08, 0.07],
+   "toe": [0.1, 0.02]
+  }
+ },
+ "hera": {
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "system": "permissions",
+  "crops": {
+   "calm": [520, 398, 243, 302],
+   "full": [270, 396, 242, 288]
+  },
+  "look": "Hera, regal mature Greek queen goddess with violet-blue skin, long wavy auburn hair, tall golden pointed crown, gold necklace and gold belt, deep violet fitted floor-length gown whose hem stops at the ankles so both feet show, open peacock-feather cape hanging behind the shoulders and clear of the arms",
+  "items": {
+   "scepter": {
+    "board": "emotions",
+    "crop": [1022, 392, 64, 250],
+    "look": "golden royal sceptre with an ornate round head set with a violet gem and a long slim shaft",
+    "length": 1.5
+   }
+  },
+  "height": 1.9,
+  "face_as_framed": true,
+  "joints": {
+   "neck": 0.77,
+   "head": 0.825,
+   "shoulder": [0.085, 0.745],
+   "elbow": [0.185, 0.635],
+   "wrist": [0.275, 0.55],
+   "hip": [0.055, 0.49],
+   "knee": [0.06, 0.27],
+   "ankle": [0.065, 0.06],
+   "toe": [0.075, 0.02]
+  }
+ },
+ "daedalus": {
+  "system": "model3d",
+  "crops": {
+   "calm": [518, 364, 241, 296],
+   "full": [25, 60, 238, 268]
+  },
+  "look": "Daedalus, sturdy middle-aged Greek inventor, tousled brown-grey hair, short grey beard, deep violet knitted tunic with rolled sleeves, long brown leather work apron with straps, tool belt with pouches, brown trousers, sturdy leather boots, a pair of folded violet feathered wings on his back",
+  "items": {
+   "compass": {
+    "board": "emotions",
+    "crop": [50, 96, 44, 96],
+    "look": "pair of steel drafting compasses, two pointed legs joined at a round hinge, opened slightly",
+    "length": 0.4
+   }
+  },
+  "height": 1.75,
+  "face_as_framed": true,
+  "joints": {
+   "neck": 0.8,
+   "head": 0.85,
+   "shoulder": [0.13, 0.76],
+   "elbow": [0.215, 0.625],
+   "wrist": [0.3, 0.52],
+   "hip": [0.065, 0.47],
+   "knee": [0.085, 0.25],
+   "ankle": [0.095, 0.065],
+   "toe": [0.13, 0.02]
+  }
+ },
+ "hermes": {
+  "system": "device",
+  "crops": {
+   "calm": [517, 386, 238, 290],
+   "full": [26, 58, 238, 298]
+  },
+  "look": "Hermes, slim young Greek messenger god, curly brown hair, round grey-violet cap with two small white wings, deep violet short pleated tunic to mid-thigh with a short cape over his left shoulder, leather belt, brown leather satchel on a cross-body strap, bare legs, laced sandals with small white wings at the ankles",
+  "items": {
+   "caduceus": {
+    "board": "scenes",
+    "crop": [873, 43, 137, 140],
+    "look": "golden caduceus staff with two snakes winding around it and a pair of small wings at the top",
+    "length": 0.9
+   }
+  },
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "height": 1.75,
+  "joints": {
+   "neck": 0.8,
+   "head": 0.85,
+   "shoulder": [0.115, 0.755],
+   "elbow": [0.2, 0.635],
+   "wrist": [0.285, 0.53],
+   "hip": [0.06, 0.48],
+   "knee": [0.075, 0.27],
+   "ankle": [0.095, 0.06],
+   "toe": [0.11, 0.02]
+  }
+ },
+ "hephaestus": {
+  "system": "craft",
+  "crops": {
+   "calm": [518, 367, 243, 302],
+   "full": [268, 367, 243, 302]
+  },
+  "look": "Hephaestus, huge broad-shouldered Greek smith god, short curly black hair, thick black beard, sleeveless dark iron-grey leather forge armour with a wide studded belt, ragged knee-length leather kilt, deep violet ragged cloak behind the shoulders, one cybernetic arm only: his left arm (on the right side of the picture) is black metal from elbow to fingertips with glowing orange seams, his other arm is a normal bare human arm with bare skin and no bracer, heavy dark boots",
+  "items": {
+   "hammer": {
+    "board": "scenes",
+    "crop": [221, 42, 292, 137],
+    "look": "heavy square-headed iron forge hammer with a worn leather-wrapped wooden handle",
+    "length": 0.85
+   }
+  },
+  "views": [
+   "front",
+   "back"
+  ],
+  "height": 1.95,
+  "joints": {
+   "neck": 0.8,
+   "head": 0.855,
+   "shoulder": [0.15, 0.75],
+   "elbow": [0.235, 0.63],
+   "wrist": [0.315, 0.53],
+   "hip": [0.07, 0.47],
+   "knee": [0.085, 0.255],
+   "ankle": [0.1, 0.065],
+   "toe": [0.13, 0.02]
+  }
+ },
+ "genie": {
+  "system": "companion",
+  "crops": {
+   "calm": [15, 394, 243, 300],
+   "full": [1020, 394, 240, 300]
+  },
+  "look": "Genie, big cheerful jinn with violet-blue skin, broad chest and strong arms, pointed ears with gold hoop earrings, short black beard, bald head with one curled topknot, open violet vest with gold trim, wide gold belt with a round buckle, gold bracers, no legs: below the belt his body is one thick solid swirl of violet smoke that narrows to a rounded point on the ground",
+  "items": {
+   "lamp": {
+    "look": "antique golden oil lamp from the Arabian Nights: a low wide round bowl on a small foot, one long curved spout pointing to the left, one round loop handle on the right, a small domed lid with a knob on top",
+    "length": 0.42
+   }
+  },
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "height": 2.1,
+  "pose": "Whole figure from the top of the head to the tip of the smoke tail, floating upright and perfectly symmetrical, the smoke tail hanging straight down along the middle, no legs and no feet, arms straight and held away from the body at 40 degrees, both hands empty and open with fingers visible, neutral calm face, mouth closed.",
+  "keep": "Keep the same face, skin colour, vest and gold jewellery as the reference images; no cape",
+  "joints": {
+   "neck": 0.8,
+   "head": 0.85,
+   "shoulder": [0.15, 0.74],
+   "elbow": [0.22, 0.645],
+   "wrist": [0.3, 0.63],
+   "hip": [0.05, 0.49],
+   "knee": [0.045, 0.28],
+   "ankle": [0.03, 0.09],
+   "toe": [0.015, 0.03]
+  }
+ },
+ "zeus": {
+  "system": "orchestration",
+  "crops": {
+   "calm": [1020, 394, 240, 300],
+   "full": [15, 394, 245, 300]
+  },
+  "look": "Zeus, stately king of the gods with violet skin, long golden-brown curly hair and full beard, golden crown, long royal violet robe with golden lightning-bolt embroidery whose hem stops at the ankles so both feet show, wide gold belt with a round buckle, gold bracers, violet cape hanging behind the shoulders and clear of the arms, violet shoes",
+  "items": {
+   "sceptre": {
+    "board": "emotions",
+    "crop": [306, 80, 54, 182],
+    "look": "golden royal sceptre with a large round ornate head and a long slim shaft",
+    "length": 1.1
+   }
+  },
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "height": 2.0,
+  "joints": {
+   "neck": 0.8,
+   "head": 0.85,
+   "shoulder": [0.135, 0.755],
+   "elbow": [0.21, 0.64],
+   "wrist": [0.29, 0.555],
+   "hip": [0.06, 0.49],
+   "knee": [0.075, 0.27],
+   "ankle": [0.09, 0.07],
+   "toe": [0.13, 0.025]
+  }
+ },
+ "brigid": {
+  "system": "writing",
+  "crops": {
+   "calm": [19, 366, 240, 290],
+   "full": [1018, 366, 239, 290]
+  },
+  "look": "Brigid, kind Celtic goddess woman with fair skin, very long wavy violet hair with copper-orange tips, fitted deep violet long-sleeved gown with a woven belt whose hem stops at the ankles so both feet show, violet cape fastened by a round Celtic brooch hanging behind the shoulders and clear of the arms",
+  "items": {
+   "quill": {
+    "board": "emotions",
+    "crop": [26, 84, 70, 105],
+    "look": "large glowing orange feather quill pen with a pointed nib",
+    "length": 0.4
+   }
+  },
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "height": 1.75,
+  "joints": {
+   "neck": 0.8,
+   "head": 0.845,
+   "shoulder": [0.095, 0.755],
+   "elbow": [0.19, 0.64],
+   "wrist": [0.285, 0.54],
+   "hip": [0.055, 0.49],
+   "knee": [0.08, 0.28],
+   "ankle": [0.06, 0.06],
+   "toe": [0.07, 0.02]
+  }
+ },
+ "ganesh": {
+  "system": "finance",
+  "crops": {
+   "calm": [517, 364, 243, 291],
+   "full": [1015, 364, 243, 291]
+  },
+  "look": "Ganesh, dignified gentle Hindu elephant-headed deity, violet skin, elephant head with large ears, short white tusks and a trunk hanging straight down the middle to the chest, ornate golden crown cap, round belly, gold necklace, gold armbands and bracelets, wide gold belt, violet dhoti to the ankles, bare feet with gold anklets, exactly two arms, violet cape behind the shoulders",
+  "items": {
+   "abacus": {
+    "board": "scenes",
+    "crop": [812, 46, 262, 132],
+    "look": "wooden abacus with a sturdy rectangular frame and rows of round golden beads",
+    "length": 0.45
+   }
+  },
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "height": 1.8,
+  "joints": {
+   "neck": 0.71,
+   "head": 0.77,
+   "shoulder": [0.15, 0.71],
+   "elbow": [0.215, 0.595],
+   "wrist": [0.3, 0.505],
+   "hip": [0.065, 0.45],
+   "knee": [0.08, 0.26],
+   "ankle": [0.085, 0.07],
+   "toe": [0.11, 0.02],
+   "snout": true,
+   "head_reach": 1.6
+  },
+  "violet_skin": [0.3, 0.8],
+  "face_by_hand": {
+   "middle": 0.507,
+   "eye": [0.155, 0.702, 0.035, 0.022],
+   "brow": 0.64,
+   "nose": 0.72,
+   "mouth": [0.93, 0.002],
+   "corners": [0.14, 0.9],
+   "chin": 1.1,
+   "side": 0.24
+  }
+ },
+ "thoth": {
+  "system": "knowledge",
+  "crops": {
+   "calm": [517, 365, 243, 295],
+   "full": [15, 51, 245, 279]
+  },
+  "look": "Thoth, Egyptian god with the head of a real ibis bird covered in smooth dark violet feathers, round pale violet bird eyes on the sides of the head, one very long thin dark beak that starts between the eyes and curves down over the chest, silver crescent moon standing upright on top of the head, striped violet nemes headdress falling to the shoulders, bare muscular grey-violet chest, wide belt with a violet stone, long pleated grey-violet kilt to the ankles, sandals, wrist wraps, thin violet cape hanging behind the shoulders and clear of the arms",
+  "items": {
+   "stylus": {
+    "board": "emotions",
+    "crop": [527, 450, 54, 186],
+    "look": "long glowing violet reed stylus, a slim straight rod with a pointed tip and carved bands",
+    "length": 1.2
+   }
+  },
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "height": 2.0,
+  "pose": "Full body from the top of the crescent moon to the soles of the feet, standing upright on both feet in a symmetrical A-pose, arms straight and held away from the body at 40 degrees, both hands empty and open with fingers visible, legs slightly apart. The head is only a bird's head seen from the front: feathers, two bird eyes and the long beak, with no human face, no human nose, no lips and no chin.",
+  "joints": {
+   "neck": 0.77,
+   "head": 0.82,
+   "shoulder": [0.135, 0.72],
+   "elbow": [0.205, 0.6],
+   "wrist": [0.3, 0.51],
+   "hip": [0.06, 0.48],
+   "knee": [0.08, 0.27],
+   "ankle": [0.095, 0.08],
+   "toe": [0.11, 0.025],
+   "snout": true
+  },
+  "violet_skin": [0.16, 0.6],
+  "face_by_hand": {
+   "middle": 0.503,
+   "eye": [0.108, 0.462, 0.02, 0.036],
+   "brow": 0.4,
+   "nose": 0.47,
+   "mouth": [0.74, 0.002],
+   "corners": [0.12, 0.6],
+   "chin": 0.93,
+   "side": 0.2
+  }
+ },
+ "odin": {
+  "system": "memory",
+  "crops": {
+   "calm": [1018, 364, 244, 298],
+   "full": [1018, 58, 244, 271]
+  },
+  "look": "Odin, massive old Norse god, long white beard, one eye closed by an old scar, wide-brimmed dark violet hat, thick fur collar with round brooches on both shoulders, scale-pattern grey-violet tunic to the knees, wide leather belt, leather bracers, boots, long violet cape hanging behind the shoulders and clear of the arms, no birds",
+  "items": {
+   "hammer": {
+    "board": "emotions",
+    "crop": [526, 365, 62, 296],
+    "look": "long war hammer with a big square engraved violet-grey metal head and a long wrapped wooden shaft",
+    "length": 1.6
+   }
+  },
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "height": 2.0,
+  "joints": {
+   "neck": 0.8,
+   "head": 0.85,
+   "shoulder": [0.145, 0.745],
+   "elbow": [0.225, 0.63],
+   "wrist": [0.31, 0.54],
+   "hip": [0.065, 0.47],
+   "knee": [0.095, 0.28],
+   "ankle": [0.115, 0.085],
+   "toe": [0.14, 0.025],
+   "head_reach": 1.4
+  }
+ },
+ "golem": {
+  "system": "making",
+  "crops": {
+   "calm": [517, 371, 243, 289],
+   "full": [1015, 371, 243, 289]
+  },
+  "look": "Golem, huge heavy giant built of stacked violet-grey clay bricks, smooth dome head set low between wide shoulders, one glowing square rune on the forehead, two glowing white-violet eyes, simple straight mouth line, thick block arms and hands, thick block legs, nothing floating around him",
+  "items": {
+   "calipers": {
+    "board": "scenes",
+    "crop": [222, 44, 242, 138],
+    "look": "pair of antique brass calipers with two curved legs and a round hinge with a blue gem",
+    "length": 0.6
+   }
+  },
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "height": 2.15,
+  "joints": {
+   "neck": 0.785,
+   "head": 0.82,
+   "shoulder": [0.215, 0.76],
+   "elbow": [0.28, 0.585],
+   "wrist": [0.325, 0.425],
+   "hip": [0.1, 0.42],
+   "knee": [0.16, 0.27],
+   "ankle": [0.17, 0.09],
+   "toe": [0.185, 0.03],
+   "arm_reach": 1.4,
+   "leg_reach": 1.6,
+   "gap": [
+    [0.155, 0.68],
+    [0.18, 0.55],
+    [0.205, 0.45],
+    [0.212, 0.38],
+    [0.212, 0.31],
+    [0.262, 0.275],
+    [0.5, 0.24]
+   ],
+   "hand_reach": 1.7
+  },
+  "violet_skin": [0.1, 0.6],
+  "face_by_hand": {
+   "middle": 0.49,
+   "eye": [0.12, 0.517, 0.055, 0.02],
+   "brow": 0.475,
+   "nose": 0.67,
+   "mouth": [0.75, 0.09],
+   "chin": 0.84,
+   "side": 0.29
+  }
+ },
+ "pele": {
+  "system": "worlds",
+  "crops": {
+   "calm": [517, 376, 243, 297],
+   "full": [1015, 376, 243, 297]
+  },
+  "look": "Pele, proud Hawaiian volcano goddess woman with brown skin, long wavy dark hair glowing orange like lava at the ends, dark violet pointed crown, sleeveless dark violet gown with glowing orange lava cracks along the hem whose hem stops at the ankles so both feet show, violet arm wraps, bare feet, no fire around her",
+  "items": {
+   "obsidian": {
+    "look": "large faceted black obsidian crystal shard with glowing orange lava veins",
+    "length": 0.4
+   }
+  },
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "height": 1.75,
+  "pose": "Full body from the top of the crown to the soles of the feet, standing upright on both feet in a symmetrical A-pose, both arms hanging straight down and slightly away from the body like the letter A, elbows straight, hands beside the hips, empty and open with the palms facing the body, legs slightly apart, neutral calm face, mouth closed.",
+  "joints": {
+   "neck": 0.8,
+   "head": 0.85,
+   "shoulder": [0.11, 0.76],
+   "elbow": [0.155, 0.61],
+   "wrist": [0.172, 0.48],
+   "hip": [0.055, 0.48],
+   "knee": [0.06, 0.27],
+   "ankle": [0.07, 0.06],
+   "toe": [0.1, 0.02],
+   "gap": [
+    [0.09, 0.76],
+    [0.1, 0.62],
+    [0.112, 0.5],
+    [0.1225, 0.43],
+    [0.131, 0.4],
+    [0.131, 0.33]
+   ]
+  },
+  "cloth": {
+   "z": [0.2, 0.725],
+   "x": 0.09,
+   "colour": [0.13, 0.075, 0.2]
+  },
+  "no_gold": true
+ },
+ "merlin": {
+  "system": "research",
+  "crops": {
+   "calm": [765, 365, 245, 292],
+   "full": [13, 67, 247, 263]
+  },
+  "look": "Merlin, old wizard with a long grey beard and bushy eyebrows, tall pointed bent violet hat, layered dark violet robe with a shaggy mantle on the shoulders and narrow sleeves ending at the wrists, wide ornate belt with a violet stone, robe whose hem stops at the ankles so both feet show, boots",
+  "items": {
+   "staff": {
+    "look": "tall wooden wizard staff with a large glowing violet crystal held in a metal cage at the top",
+    "length": 1.75
+   }
+  },
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "height": 1.95,
+  "joints": {
+   "neck": 0.79,
+   "head": 0.83,
+   "shoulder": [0.13, 0.735],
+   "elbow": [0.22, 0.62],
+   "wrist": [0.29, 0.54],
+   "hip": [0.06, 0.48],
+   "knee": [0.075, 0.27],
+   "ankle": [0.095, 0.07],
+   "toe": [0.12, 0.025],
+   "arm_reach": 1.6
+  }
+ },
+ "iris": {
+  "system": "messages",
+  "crops": {
+   "calm": [516, 364, 244, 314],
+   "full": [10, 49, 250, 287]
+  },
+  "look": "Iris, graceful young rainbow goddess woman with fair skin, long wavy brown hair, small violet winged tiara, fitted violet gown whose hem stops at the ankles so both feet show, violet arm wraps, two large feathered violet wings with a rainbow sheen spread out behind the shoulders and pointing up, clear of the arms, no ribbons",
+  "items": {
+   "scroll": {
+    "board": "scenes",
+    "crop": [278, 50, 110, 92],
+    "look": "cream parchment scroll, partly unrolled, with rolled ends and lines of writing",
+    "length": 0.42
+   }
+  },
+  "views": [
+   "front",
+   "back"
+  ],
+  "height": 1.75,
+  "joints": {
+   "neck": 0.805,
+   "head": 0.85,
+   "shoulder": [0.085, 0.765],
+   "elbow": [0.155, 0.64],
+   "wrist": [0.25, 0.545],
+   "hip": [0.055, 0.49],
+   "knee": [0.055, 0.28],
+   "ankle": [0.05, 0.06],
+   "toe": [0.055, 0.02]
+  }
+ },
+ "sun_wukong": {
+  "system": "code",
+  "crops": {
+   "calm": [1016, 364, 244, 302],
+   "full": [765, 364, 243, 302]
+  },
+  "look": "Sun Wukong the Monkey King, lively monkey face with golden-brown fur, golden circlet with a red gem, red and gold scale armour with shoulder plates, armoured skirt to the knees, wide gold belt, brown trousers, red boots, short red cape hanging behind the shoulders and clear of the arms, no cloud",
+  "items": {
+   "staff": {
+    "look": "long straight golden staff, slim engraved shaft with thick banded golden caps at both ends",
+    "length": 1.6
+   }
+  },
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "height": 1.65,
+  "joints": {
+   "neck": 0.8,
+   "head": 0.835,
+   "shoulder": [0.125, 0.755],
+   "elbow": [0.2, 0.64],
+   "wrist": [0.3, 0.545],
+   "hip": [0.065, 0.46],
+   "knee": [0.09, 0.27],
+   "ankle": [0.12, 0.08],
+   "toe": [0.15, 0.025]
+  }
+ },
+ "anubis": {
+  "system": "evaluation",
+  "crops": {
+   "calm": [522, 365, 233, 294],
+   "full": [32, 51, 230, 279]
+  },
+  "look": "Anubis, Egyptian god with a black-violet jackal head, long upright pointed ears, glowing yellow eyes, striped violet and gold nemes headdress falling to the shoulders, wide golden collar, bare muscular dark violet chest, gold armbands and bracers, wide gold belt with a round buckle, violet and gold kilt to the knees, bare lower legs, sandals",
+  "items": {
+   "scales": {
+    "board": "scenes",
+    "crop": [250, 42, 190, 124],
+    "look": "golden balance scales: a handle at the top, a horizontal beam and two round pans hanging from thick chains",
+    "length": 0.55
+   }
+  },
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "height": 2.05,
+  "joints": {
+   "neck": 0.78,
+   "head": 0.82,
+   "shoulder": [0.12, 0.735],
+   "elbow": [0.185, 0.62],
+   "wrist": [0.28, 0.525],
+   "hip": [0.06, 0.47],
+   "knee": [0.08, 0.28],
+   "ankle": [0.085, 0.06],
+   "toe": [0.105, 0.02],
+   "snout": true
+  },
+  "face_by_hand": {
+   "middle": 0.511,
+   "eye": [0.114, 0.558, 0.045, 0.022],
+   "brow": 0.51,
+   "nose": 0.58,
+   "mouth": [0.743, 0.05],
+   "chin": 0.8,
+   "side": 0.16
+  }
+ },
+ "cerberus": {
+  "system": "security",
+  "crops": {
+   "calm": [1018, 368, 243, 294],
+   "full": [19, 48, 240, 281]
+  },
+  "look": "Cerberus, friendly heavy guard dog standing upright on two legs like a man, three dog heads side by side on one body, grey-violet segmented hide with glowing violet runes, pointed ears, glowing violet eyes, a leather collar with one iron padlock on the middle neck, two strong arms with paws, broad chest, belt, two thick legs with big paws, short tail",
+  "items": {
+   "padlock": {
+    "board": "scenes",
+    "crop": [305, 82, 58, 72],
+    "look": "heavy iron padlock with a thick round shackle and a glowing violet keyhole",
+    "length": 0.36
+   }
+  },
+  "views": [
+   "front",
+   "back"
+  ],
+  "height": 1.9,
+  "pose": "Full body from the tips of the ears to the soles of the feet, standing upright on both hind legs in a symmetrical A-pose, arms straight and held away from the body at 40 degrees, both paws empty and open, legs slightly apart, all three heads facing the camera, calm faces, all mouths closed.",
+  "joints": {
+   "neck": 0.77,
+   "head": 0.82,
+   "shoulder": [0.165, 0.68],
+   "elbow": [0.235, 0.57],
+   "wrist": [0.325, 0.46],
+   "hip": [0.08, 0.43],
+   "knee": [0.145, 0.23],
+   "ankle": [0.145, 0.09],
+   "toe": [0.17, 0.03],
+   "snout": true,
+   "arm_reach": 1.4,
+   "leg_reach": 1.4,
+   "hand_reach": 1.5,
+   "gap": [
+    [0.155, 0.64],
+    [0.18, 0.55],
+    [0.2, 0.48],
+    [0.24, 0.4],
+    [0.25, 0.33],
+    [0.5, 0.305]
+   ]
+  },
+  "face_by_hand": {
+   "middle": 0.513,
+   "eye": [0.15, 0.42, 0.04, 0.02],
+   "brow": 0.37,
+   "nose": 0.46,
+   "mouth": [0.74, 0.12],
+   "chin": 0.83,
+   "side": 0.27
+  }
+ },
+ "prometheus": {
+  "system": "training",
+  "crops": {
+   "calm": [516, 364, 244, 300],
+   "full": [1019, 364, 248, 300]
+  },
+  "look": "Prometheus, strong titan man with short curly brown hair and a short full beard, dark violet draped toga-tunic over one shoulder falling to the knees, leather belt, wrist wraps, bare lower legs, sandals, short violet cape hanging behind the shoulders and clear of the arms, no fire",
+  "items": {
+   "flame": {
+    "board": "emotions",
+    "crop": [22, 70, 84, 140],
+    "look": "solid stylised violet flame shaped like a carved crystal, wide at the bottom with three curling tips, glowing pink core",
+    "length": 0.38
+   }
+  },
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "height": 1.9,
+  "joints": {
+   "neck": 0.82,
+   "head": 0.865,
+   "shoulder": [0.12, 0.77],
+   "elbow": [0.185, 0.65],
+   "wrist": [0.29, 0.555],
+   "hip": [0.06, 0.49],
+   "knee": [0.08, 0.27],
+   "ankle": [0.085, 0.065],
+   "toe": [0.11, 0.02]
+  }
+ },
+ "gaia": {
+  "system": "system",
+  "crops": {
+   "calm": [516, 374, 244, 307],
+   "full": [15, 51, 240, 291]
+  },
+  "look": "Gaia, calm mother earth goddess woman with warm skin, very long wavy golden-brown hair, tall crown of thin roots and crystals, long-sleeved violet gown with golden vine embroidery and green moss along the hem whose hem stops at the ankles so both feet show, violet leaf cape hanging behind the shoulders and clear of the arms, bare feet",
+  "items": {
+   "drive": {
+    "board": "scenes",
+    "crop": [832, 208, 226, 102],
+    "look": "thick square metal data drive like a small stone tablet, glowing violet circuit lines on its face",
+    "length": 0.38
+   }
+  },
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "height": 1.95,
+  "joints": {
+   "neck": 0.79,
+   "head": 0.84,
+   "shoulder": [0.095, 0.745],
+   "elbow": [0.165, 0.62],
+   "wrist": [0.26, 0.525],
+   "hip": [0.055, 0.48],
+   "knee": [0.065, 0.27],
+   "ankle": [0.075, 0.06],
+   "toe": [0.1, 0.02]
+  },
+  "cloth": {
+   "z": [0.62, 0.718],
+   "x": 0.09,
+   "colour": [0.4, 0.23, 0.62]
+  },
+  "no_gold": true
+ },
+ "atlas": {
+  "system": "hardware",
+  "crops": {
+   "calm": [1018, 365, 237, 292],
+   "full": [765, 365, 243, 292]
+  },
+  "look": "Atlas, enormously muscular titan man with short curly brown hair and a full brown beard, violet and bronze sleeveless scale tunic to the knees, wide dark studded belt, dark leather bracers, bare lower legs, leather boots",
+  "items": {
+   "globe": {
+    "board": "scenes",
+    "crop": [270, 46, 118, 108],
+    "look": "solid dark violet glass globe wrapped in thick glowing violet latitude and longitude lines",
+    "length": 0.45
+   }
+  },
+  "views": [
+   "front",
+   "left",
+   "back"
+  ],
+  "height": 2.1,
+  "joints": {
+   "neck": 0.82,
+   "head": 0.865,
+   "shoulder": [0.14, 0.785],
+   "elbow": [0.205, 0.68],
+   "wrist": [0.295, 0.575],
+   "hip": [0.065, 0.48],
+   "knee": [0.09, 0.28],
+   "ankle": [0.115, 0.085],
+   "toe": [0.15, 0.025]
+  }
+ }
+}

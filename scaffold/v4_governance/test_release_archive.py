@@ -339,10 +339,17 @@ def test_real_repo_os_locks_match_git_blob_digests():
 
 # ---- Focus 21 W1A: optional Home Room art stays out of the release archive -------------------------------
 _SP = "scaffold/interface/genesis/spatial/"
-HOME_ROOM_ART = {_SP + f"boards/{g}_{k}.jpg" for g in ("apollo", "athena", "daedalus", "hephaestus", "hermes", "poseidon")
-                 for k in ("emotions", "scenes")}
-HOME_ROOM_ART |= {_SP + f"relief-sprites/{g}.webp" for g in ("apollo", "athena", "daedalus", "hephaestus", "hermes", "poseidon")}
-HOME_ROOM_ART |= {_SP + "poseidon.glb", _SP + "poseidon-lean.glb", _SP + "orchard-scan.jpg"}
+_HOME_GUIDES = (
+    "poseidon", "daedalus", "hermes", "athena", "hephaestus", "apollo",
+    "hera", "loki", "genie", "zeus", "brigid", "ganesh", "thoth", "odin",
+    "golem", "pele", "merlin", "iris", "sun_wukong", "anubis", "cerberus",
+    "prometheus", "gaia", "atlas",
+)
+HOME_ROOM_ART = {_SP + f"boards/{g}_{k}.jpg" for g in _HOME_GUIDES for k in ("emotions", "scenes")}
+HOME_ROOM_ART |= {_SP + f"relief-sprites/{g}.webp" for g in _HOME_GUIDES}
+HOME_ROOM_ART |= {_SP + f"{g}.glb" for g in _HOME_GUIDES}
+HOME_ROOM_ART |= {_SP + f"{g}-lean.glb" for g in _HOME_GUIDES}
+HOME_ROOM_ART |= {_SP + "orchard-scan.jpg"}
 
 
 def _embeds(hay: bytes, b: bytes) -> bool:

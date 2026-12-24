@@ -39,10 +39,10 @@ export function drawHorizon(c,{guide,scene,images},u=0,v=0,gl=false){
   c.translate(-u*32,-v*16)
   if(images){
     const {uv}=guide.frames[scene-1]
-    const span=gl?634:473
+    const span=gl?452:473
     const left=600-span*uv[2]/uv[3]/2
-    c.globalAlpha=gl?.68:.77
-    c.drawImage(images.panorama,...uv,left,gl?15:70,1200-left*2,span)
+    c.globalAlpha=gl?.86:.77
+    c.drawImage(images.panorama,...uv,left,gl?62:70,1200-left*2,span)
     c.globalAlpha=1
   }
   const night=c.createLinearGradient(0,0,0,675)
@@ -325,14 +325,14 @@ export function drawRelief(c,state,tilt,layout){
   const px=279
   orrery(c,px,289,195,guide.shadow)
   stand(c,px,561,155,78)
-  if(state.relief){
+  if(state.relief&&(guide.id==='poseidon'||!images)){
     const [sx,sy,sw,sh]=reliefRect(guide,state.heldPose??emotion)
     const scale=534/sh,w=sw*scale
     c.fillStyle='#020206da';c.beginPath();c.ellipse(px,559,146,27,0,0,TAU);c.fill()
     glow(c,px,298,307,'#0d0515fc')
     c.globalCompositeOperation='screen'
     c.drawImage(state.relief,sx,sy,sw,sh,px-w/2,41+(state.lift??0),w,534)
-  }else portrait(c,images,guide,emotion,px,551,475)
+  }else portrait(c,images,guide,state.heldPose??emotion,px,551+(state.lift??0),475)
   c.restore()
   c.save()
   c.translate(x*75,y*33)

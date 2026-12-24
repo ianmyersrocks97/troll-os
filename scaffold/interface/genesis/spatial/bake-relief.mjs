@@ -9,8 +9,8 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { cityRoot, pinnedThree } from './bake-guide.mjs';
-import { EMOTIONS, GUIDES } from './boards.mjs';
-import { RELIEF_LAYOUT, RELIEF_LIMIT } from './relief-pack.mjs';
+import { EMOTIONS } from './boards.mjs';
+import { CARVED, RELIEF_LAYOUT, RELIEF_LIMIT } from './relief-pack.mjs';
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const folder = new URL('./relief-sprites/', import.meta.url);
@@ -143,7 +143,7 @@ async function main() {
     const source = await readFile(guideModule, 'utf8');
     result = await page.evaluate(renderAtlas, {
       threeUrl: pathToFileURL(resolve(cityRoot, 'node_modules/three/build/three.module.js')).href,
-      guideUrl: guideModule.href, layout: RELIEF_LAYOUT, guides: GUIDES.map(guide => guide.id), emotionNames: EMOTIONS,
+      guideUrl: guideModule.href, layout: RELIEF_LAYOUT, guides: CARVED, emotionNames: EMOTIONS,
     });
     if (problems.length) throw new Error(problems.join('\n'));
     if (await readFile(guideModule, 'utf8') !== source) throw new Error('Guide changed during the bake');
@@ -158,8 +158,11 @@ async function main() {
   if (total > RELIEF_LIMIT) throw new Error(`Relief atlas exceeds budget: ${total}`);
   const inventory = { ...RELIEF_LAYOUT, three: '0.187.0', chrome: browserVersion, sourceSha256, files: {} };
   for (const [god, bytes] of Object.entries(files)) inventory.files[god] = { bytes: bytes.length, sha256: sha256(bytes) };
-  const outputs = { ...Object.fromEntries(Object.entries(files).map(([god, bytes]) => [god + '.webp', bytes])), 'inventory.json': Buffer.from(JSON.stringify(inventory, null, 2) + '\n') };
   const check = process.argv.includes('--check');
+  const saved = JSON.parse(await readFile(new URL('inventory.json', folder), 'utf8'));
+  for (const [god, row] of Object.entries(saved.files)) inventory.files[god] ??= row;
+  if (check) inventory.chrome = saved.chrome; // records who baked it; a Chrome update alone is not stale art
+  const outputs = { ...Object.fromEntries(Object.entries(files).map(([god, bytes]) => [god + '.webp', bytes])), 'inventory.json': Buffer.from(JSON.stringify(inventory, null, 2) + '\n') };
   if (!check) await mkdir(folder, { recursive: true });
   for (const [name, bytes] of Object.entries(outputs)) {
     const output = new URL(name, folder);

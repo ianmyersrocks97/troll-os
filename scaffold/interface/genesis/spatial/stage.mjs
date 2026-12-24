@@ -5,20 +5,35 @@ import {drawRelief} from './relief.mjs'
 import {drawReel} from './scene-reel.mjs'
 import {drawLinks} from './navigation.mjs'
 import {createSpace} from './space.mjs'
-import {createActorClock,cadenceFor,POSE_MS} from './actor-clock.mjs'
+import {createActorClock,cadenceFor,POSE_MS,CADENCE,LIFE_MS} from './actor-clock.mjs'
 import {DOLLY_MS} from './tree-fx.mjs'
 
 const clamp=x=>Math.max(-1,Math.min(1,x))
-export function createStage(canvas,read,report){
+export function createStage(canvas,read,report,cues={}){
   const press=createPress(canvas)
   let space=null, raf=0, frames=0, dead=false, lost=false, failed=false
   let drag=null, reset=null, suspended=false, entering=0
   const actor=createActorClock()
   let previous=0,beatTimer=0,spin=null
+  let born=0,awake=0,lifeTimer=0      // breathing: since when, until when, and its next exposure
   const tilt={x:0,y:0}
   let display=null,dragged=false
+  let quiet=false,settled=false,whole=0,spent=0       // only he moved; the last print was a whole, still 3D view
   function invalidate(){
+    quiet=false
+    request()
+  }
+  function actorMoved(){
+    if(!raf)quiet=true
+    request()
+  }
+  function request(){
     if(!dead&&!raf&&!document.hidden&&!suspended)raf=requestAnimationFrame(paint)
+  }
+  // He breathes for a while after someone was here, then settles so the room can sleep.
+  function wake(now=performance.now()){
+    if(now>=awake)born=now
+    awake=now+LIFE_MS
   }
   // Discrete presses need one frame. Let a drag, held key or continuous
   // camera move coalesce via RAF so it cannot flood the render queue.
@@ -29,17 +44,22 @@ export function createStage(canvas,read,report){
   }
   function fallback(reason){
     failed=true
+    if(space?.offline)lost=true        // the browser's own notice is on its way, and it may restore him
     if(!lost){space?.dispose();space=null}
+    queueMicrotask(()=>dead||cues.onShow?.())       // whatever was playing went with it
     return reason
   }
   function paint(now){
     raf=0
+    const only=quiet
+    quiet=false
     if(dead||document.hidden||suspended||!canvas.isConnected)return
     const box=canvas.getBoundingClientRect()
     if(box.width<1||box.height<1)return
     const start=performance.now(),s=read(),graph=s.nodes
+    if(s.style!=='3D')space?.end()
     if(s.reduced||s.calm||s.stopped){entering=0;reset=null;actor.stop();spin=null}
-    clearTimeout(beatTimer);beatTimer=0
+    clearTimeout(beatTimer);clearTimeout(lifeTimer);beatTimer=lifeTimer=0
     const entrance=entering?Math.pow(Math.max(0,1-Math.max(0,now-entering)/DOLLY_MS),2):0
     if(entrance>0)invalidate()
     else entering=0
@@ -53,7 +73,7 @@ export function createStage(canvas,read,report){
     if(s.style==='3D'){
       if(!space&&!failed&&!lost){
         try{
-          space=createSpace({invalidate,
+          space=createSpace({invalidate,...cues,
             onLost(){lost=true;invalidate()},
             onRestored(){lost=false;failed=false;invalidate()}})
         }catch{reason=fallback('3D unavailable')}
@@ -73,14 +93,14 @@ export function createStage(canvas,read,report){
       else spin=null
     }
     const view={...s,turn,entrance,style:actual,aspect:box.width/box.height}
-    const cadence=cadenceFor(actual)
+    const cadence=cadenceFor(actual),alive=actual==='3D'&&!!space?.alive
     const beat=actor.beat(now,cadence)
     if((actual==='3D'||actual==='2.5D')&&actor.active(now)){
       // Wake only for a new actor exposure. Camera and buttons are never
       // quantized to this clock and may invalidate us at any time. Past the
       // pose window the clock returns no delay and nothing is scheduled.
       const wait=actor.delay(performance.now(),cadence)
-      if(wait!==null)beatTimer=setTimeout(()=>{beatTimer=0;invalidate()},wait)
+      if(wait!==null)beatTimer=setTimeout(()=>{beatTimer=0;alive?actorMoved():invalidate()},wait)
       if(actual==='2.5D'){
         view.heldPose=beat===0?previous:beat===1&&s.emotion!==0?0:s.emotion
         view.lift=[3,6,-9,-4,1,0][beat]??0
@@ -88,16 +108,46 @@ export function createStage(canvas,read,report){
     }
     const stable=actual==='2D'||actual==='Extreme ASCII'
     const angle=stable?{x:0,y:0}:tilt
-    press.resize(sizeFor(box.width,box.height,actual,s.detail))
+    // Same cells, smaller type while the picture moves: under half the pixels. The
+    // frame that ends the move is always printed at full size. A set beatTimer means
+    // the actor has another exposure coming.
+    const still=s.reduced||s.calm||s.stopped
+    const moving=(drag&&dragged)||reset||spin||(beatTimer&&!alive)||entrance>0||alive&&!still&&space.sweeping(now)
+    const size=sizeFor(box.width,box.height,actual,s.detail)
+    view.cols=size.cols;view.rows=size.rows
+    press.resize(moving?{...size,cw:4,ch:6}:size)
+    // When nothing but him has moved, draw and engrave only the part of the view he is in.
+    const partly=only&&settled&&!moving&&alive&&!space.fading
+    if(partly&&space.reading){          // the graphics card is behind: let it finish, then draw his latest pose
+      if(!beatTimer)lifeTimer=setTimeout(()=>{lifeTimer=0;actorMoved()},16)
+      return
+    }
+    settled=partly
+    if(!partly)whole++
+    const view3d=whole
     const c=press.ctx
     c.setTransform(c.canvas.width/1200,0,0,c.canvas.height/675,0,0)
-    c.fillStyle='#060411';c.fillRect(0,0,1200,675)
+    if(!partly){c.fillStyle='#060411';c.fillRect(0,0,1200,675)}
     let anchors,source='illustration',triangles=0,drawCalls=0,glyph
     if(actual==='3D'){
       try{
-        const poseSeconds=s.reduced||s.calm||s.stopped?0:actor.seconds(now)
-        const result=space.render(c,view,angle,graph,poseSeconds)
+        const showPart=(area,pixels,drawn)=>{
+          if(dead||suspended||view3d!==whole)return           // a whole view has been drawn since
+          const from=performance.now(),info=press.print({palette:s.palette,contrast:s.contrast,exposure:1,area,patch:pixels})
+          report({actual:'3D',reason:'',frames:++frames,...info,...drawn,ms:performance.now()-from+spent},display.anchors)
+        }
+        // A still room shows the finished gesture.
+        const result=space.render(c,view,angle,graph,still?.75:actor.seconds(now),still?null:
+          {now,partly:partly&&showPart,breathing:(now-born)/1000,breathe:Math.max(0,Math.min(1,(awake-now)/1500))})
+        if(result.arrived)wake(now)
+        settled=result.alive&&!moving
+        // Neither breathing nor walking in counts as unfinished work: idle ignores this timer.
+        // The exposure after his last breath draws him still; then nothing is scheduled.
+        if(result.alive&&!still&&!beatTimer&&(space.moving||now<awake))
+          lifeTimer=setTimeout(()=>{lifeTimer=0;actorMoved()},Math.max(4,1000/(space.moving?CADENCE.walk:CADENCE['3D'])-(performance.now()-now)))
+        if(partly){spent=performance.now()-start;return}
         ;({anchors,source,triangles,drawCalls,glyph}=result)
+        if(source==='board-relief')reason='Board drawing · pack unavailable'
         if(source==='local-fallback')reason='Local sculpture · pack unavailable'
       }catch{
         reason=fallback('3D interrupted')
@@ -108,7 +158,8 @@ export function createStage(canvas,read,report){
       anchors=drawReel(c,view,angle)
       source='scene-plates'
     }else if(actual!=='3D'){
-      if(actual==='2.5D'&&s.relief)source='baked-pose'
+      if(actual==='2.5D'&&s.images&&s.guide.id!=='poseidon')source='board-portrait'
+      else if(actual==='2.5D'&&s.relief)source='baked-pose'
       // For a detail shot change the virtual framing, never stretch a drawing.
       c.save()
       if(!graph&&(s.focus!=='wide'||s.workspace)){
@@ -123,7 +174,7 @@ export function createStage(canvas,read,report){
       c.restore()
     }
     if(graph&&actual!=='3D')anchors=drawLinks(c,graph,angle)
-    const info=press.print({palette:s.palette,contrast:s.contrast,entrance:glyph??entrance,reuse:stable,extreme:actual==='Extreme ASCII',
+    const info=press.print({palette:s.palette,contrast:s.contrast,entrance:glyph??entrance,reuse:stable,extreme:actual==='Extreme ASCII',plate:actual!=='3D'||reel,
       exposure:reel?1.46:actual==='3D'?1:1.12})
     display={actual,anchors,graph,reel}
     report({actual,reason,source,frames:++frames,...info,triangles,drawCalls,
@@ -139,11 +190,13 @@ export function createStage(canvas,read,report){
   }
   function pause(){
     suspended=true
+    space?.end()
     if(raf)cancelAnimationFrame(raf)
-    clearTimeout(beatTimer);beatTimer=0
+    clearTimeout(beatTimer);clearTimeout(lifeTimer);beatTimer=lifeTimer=0
+    awake=0
     raf=0;drag=null;reset=spin=null;entering=0;actor.stop()
   }
-  function resume(){suspended=false;invalidate()}
+  function resume(){suspended=false;wake();invalidate()}
   function canMove(){
     const s=read()
     return !s.stopped&&(s.style==='3D'||s.style==='2.5D')
@@ -158,7 +211,7 @@ export function createStage(canvas,read,report){
     }else set(0,0)
   }
   canvas.onpointerdown=e=>{
-    dragged=false
+    dragged=false;wake()
     if(!canMove()||e.button!==0||drag)return
     try{canvas.setPointerCapture(e.pointerId)}catch{return}
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,u:tilt.x,v:tilt.y}
@@ -172,7 +225,9 @@ export function createStage(canvas,read,report){
       drag.v+(e.clientY-drag.y)/(canvas.clientHeight*.45))
   }
   canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
-    if(e.pointerId===drag?.id)drag=null
+    if(e.pointerId!==drag?.id)return
+    drag=null
+    if(dragged)invalidate()
   }
   canvas.onkeydown=e=>{
     if(!canMove())return
@@ -222,17 +277,41 @@ export function createStage(canvas,read,report){
       if(s.style==='2D'||s.style==='Extreme ASCII')flushPress()
     },
     visit(){
+      wake()
       spin=null
       centre(false)
       const s=read()
       entering=s.reduced||s.calm||s.stopped?0:performance.now()
     },
     beginPose(from){
+      wake()
       const s=read()
       previous=from
       if(s.reduced||s.calm||s.stopped)actor.stop()
       else actor.begin(performance.now(),s.style==='3D'?POSE_MS['3D']:POSE_MS.other)
       invalidate()
+    },
+    // Show only: 'task', or 'hand' to another guide. False when there is nobody on the stage who could do it.
+    perform(kind,guide){
+      const s=read()
+      if(suspended||s.reduced||s.calm||s.stopped||s.style!=='3D'||!space?.perform(kind,guide,s))return false
+      wake();invalidate()
+      return true
+    },
+    // Let `guide` walk in for the one who stands there. False: nobody can walk, the room changes at once.
+    bring(guide){
+      const s=read()
+      if(suspended||s.reduced||s.calm||s.stopped||s.style!=='3D'||!space?.bring(guide,s))return false
+      wake();invalidate()
+      return true
+    },
+    // End whatever plays and show the settled room now: a Stop may allow no later frame.
+    finish(){
+      if(!space?.moving)return space?.end()
+      space.end()
+      if(raf)cancelAnimationFrame(raf)
+      quiet=false
+      paint(performance.now())
     },
     retry(){
       // A lost context might never emit webglcontextrestored. Keep the same
@@ -243,6 +322,8 @@ export function createStage(canvas,read,report){
       invalidate()
     },
     get idle(){return !raf&&!beatTimer},
+    get cast(){return {held:space?.held??0,moving:!!space?.moving}},   // 3D packs in memory; whether anybody performs
+    get asleep(){return !raf&&!beatTimer&&!lifeTimer&&!space?.reading},
     inspect:press.inspect,
     text:()=>press.frame?press.text():'',
     dispose(){

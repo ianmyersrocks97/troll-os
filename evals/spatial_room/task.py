@@ -19,9 +19,15 @@ SPATIAL = GENESIS / "spatial"
 PACK_LOCK = json.loads((SPATIAL / "pack-lock.json").read_text("utf-8"))
 BOARDS = json.loads((SPATIAL / "boards/inventory.json").read_text("utf-8"))
 RELIEF = json.loads((SPATIAL / "relief-sprites/inventory.json").read_text("utf-8"))
-GUIDES = ("poseidon", "daedalus", "hermes", "athena", "hephaestus", "apollo")
+GUIDES = (
+    "poseidon", "daedalus", "hermes", "athena", "hephaestus", "apollo",
+    "hera", "loki", "genie", "zeus", "brigid", "ganesh", "thoth", "odin",
+    "golem", "pele", "merlin", "iris", "sun_wukong", "anubis", "cerberus",
+    "prometheus", "gaia", "atlas",
+)
 TEMPLATES = (
-    ["three-license", "poseidon-full", "poseidon-lean", "room-source"]
+    ["three-license", "room-source"]
+    + [f"{g}-{q}" for g in GUIDES for q in ("full", "lean")]
     + [f"pose-relief-{g}" for g in GUIDES]
     + [f"relief-{g}-{k}" for g in GUIDES for k in ("emotions", "scenes")]
 )
@@ -34,9 +40,9 @@ CASES = [
     {"id": "maps_bad_theme", "family": "maps.negative", "expect": {"threw": "TypeError"}},
     {"id": "maps_malformed", "family": "maps.malformed", "expect": {"threw": "TypeError"}},
     {"id": "board_pack", "family": "board.positive",
-     "expect": {"guides": 6, "frames": 60, "styles": 4, "palettes": 4}},
+     "expect": {"guides": 24, "frames": 240, "styles": 4, "palettes": 4}},
     {"id": "board_pose", "family": "board.negative", "expect": {"threw": "Error"}},
-    {"id": "board_admit", "family": "board.positive", "expect": {"sheets": 12, "atlases": 6}},
+    {"id": "board_admit", "family": "board.positive", "expect": {"sheets": 48, "atlases": 24}},
     {"id": "pack_admit", "family": "pack.positive", "expect": {"full": True, "lean": True}},
     {"id": "pack_hash", "family": "pack.negative", "expect": {"rejected": True, "loader": False}},
     {"id": "pack_type", "family": "pack.malformed", "expect": {"rejected": True, "loader": False}},
@@ -49,7 +55,7 @@ CASES = [
     {"id": "ascii_print", "family": "ascii.positive", "expect": {"text": "AZaz09 \n"}},
     {"id": "ascii_sub", "family": "ascii.positive", "expect": {"text": "A?B?\n"}},
     {"id": "ascii_bounds", "family": "ascii.malformed", "expect": {"threw": "Error"}},
-    {"id": "built_room", "family": "built.positive", "expect": {"title": True, "templates": 22, "kiosk_clean": True}},
+    {"id": "built_room", "family": "built.positive", "expect": {"title": True, "templates": 122, "kiosk_clean": True}},
     {"id": "built_art", "family": "built.positive", "expect": {"admitted": True}},
     {"id": "built_city", "family": "built.fault", "expect": {"threw": "Error"}},
     {"id": "relief_rect", "family": "board.positive", "expect": {"ok": True, "bad": True}},
@@ -223,17 +229,17 @@ async function run() {
   if (id === 'built_room') {
     const html = readFileSync(join(GEN, 'Pantheon.local.html'), 'utf8')
     const kiosk = readFileSync(join(GEN, 'HexGenieOS.html'), 'utf8')
-    const names = ['three-license', 'poseidon-full', 'poseidon-lean', 'room-source',
-      'pose-relief-poseidon', 'pose-relief-daedalus', 'pose-relief-hermes',
-      'pose-relief-athena', 'pose-relief-hephaestus', 'pose-relief-apollo',
-      'relief-poseidon-emotions', 'relief-poseidon-scenes', 'relief-daedalus-emotions',
-      'relief-daedalus-scenes', 'relief-hermes-emotions', 'relief-hermes-scenes',
-      'relief-athena-emotions', 'relief-athena-scenes', 'relief-hephaestus-emotions',
-      'relief-hephaestus-scenes', 'relief-apollo-emotions', 'relief-apollo-scenes']
+    const names = __TEMPLATES__
     const templates = names.filter(n => template(html, n)).length
     const lock = JSON.parse(readFileSync(join(SP, 'pack-lock.json'), 'utf8'))
-    const full = Buffer.from(template(html, 'poseidon-full') || '', 'base64')
-    const hashOk = full.length === lock.packs['poseidon.glb'].bytes && sha(full) === lock.packs['poseidon.glb'].sha256
+    let hashOk = true
+    for (const g of __GUIDES__) {
+      for (const [quality, file] of [['full', g + '.glb'], ['lean', g + '-lean.glb']]) {
+        const blob = Buffer.from(template(html, g + '-' + quality) || '', 'base64')
+        const pin = lock.packs[file]
+        if (!pin || blob.length !== pin.bytes || sha(blob) !== pin.sha256) hashOk = false
+      }
+    }
     return {title: html.includes('<title>HexGenieOS · Home Room</title>'), templates,
       hashOk, kiosk_clean: !kiosk.includes('poseidon-full') && !kiosk.includes('pose-relief-poseidon') &&
         kiosk.includes('<title>HexGenieOS · Local desk</title>'),
@@ -260,6 +266,7 @@ async function run() {
 
 run().then(out, () => out({error: 'driver'}))
 """
+DRIVER = DRIVER.replace("__GUIDES__", json.dumps(list(GUIDES))).replace("__TEMPLATES__", json.dumps(TEMPLATES))
 
 
 def _sha(data: bytes) -> str:
@@ -341,7 +348,7 @@ def independent(case_id: str) -> tuple[bool, str]:
             meta = RELIEF["files"][gid]
             if len(data) == meta["bytes"] and _sha(data) == meta["sha256"] and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
                 atlases += 1
-        return (sheets == 12 and atlases == 6), "board inventory"
+        return (sheets == 48 and atlases == 24), "board inventory"
     if case_id == "pack_admit":
         for name, pin in PACK_LOCK["packs"].items():
             data = (SPATIAL / name).read_bytes()
@@ -357,11 +364,13 @@ def independent(case_id: str) -> tuple[bool, str]:
             return False, "room shell"
         if any(_template(html, name) is None for name in TEMPLATES):
             return False, "room templates"
-        raw = _template(html, "poseidon-full")
-        blob = __import__("base64").b64decode(raw or "")
-        pin = PACK_LOCK["packs"]["poseidon.glb"]
-        if len(blob) != pin["bytes"] or _sha(blob) != pin["sha256"]:
-            return False, "embedded pack"
+        for gid in GUIDES:
+            for quality, filename in (("full", f"{gid}.glb"), ("lean", f"{gid}-lean.glb")):
+                raw = _template(html, f"{gid}-{quality}")
+                blob = __import__("base64").b64decode(raw or "")
+                pin = PACK_LOCK["packs"][filename]
+                if len(blob) != pin["bytes"] or _sha(blob) != pin["sha256"]:
+                    return False, "embedded pack"
         if "poseidon-full" in kiosk or "pose-relief-poseidon" in kiosk:
             return False, "kiosk boundary"
         if "<title>HexGenieOS · Local desk</title>" not in kiosk:

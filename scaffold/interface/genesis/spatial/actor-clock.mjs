@@ -4,8 +4,9 @@
 // times: no timers, no globals. The stage owns the single wake-up timer and asks
 // this clock how long to sleep. After the pose window `delay` is null, so
 // nothing is scheduled and the room sleeps.
-export const CADENCE = Object.freeze({'3D': 12, other: 10})   // exposures per second
+export const CADENCE = Object.freeze({'3D': 12, other: 10, walk: 24})   // exposures per second
 export const POSE_MS = Object.freeze({'3D': 750, other: 500})
+export const LIFE_MS = 20_000   // how long he keeps breathing after the last visit, touch or gesture
 const MIN_DELAY = 4
 
 export const cadenceFor = style => (style === '3D' ? CADENCE['3D'] : CADENCE.other)

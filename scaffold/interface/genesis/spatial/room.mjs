@@ -47,13 +47,13 @@ function renderPortrait(press,model){
   if(images){
     drawPose(c,images.portrait,guide,emotion,0,0,w,h)
   }
-  press.print({palette:model.palette,exposure:1.58,contrast:model.contrast})
+  press.print({palette:model.palette,exposure:1.58,plate:true,contrast:model.contrast})
 }
 function drawFrame(canvas,image,frame,palette,contrast){
   const press=createPress(canvas)
   press.resize({cols:100,rows:21,cw:6,ch:9})
-  press.ctx.drawImage(image,...frame.print,0,0,200,84)
-  press.print({palette,contrast,exposure:1.37})
+  press.ctx.drawImage(image,...frame.print,0,0,600,189)
+  press.print({palette,contrast,exposure:1.37,plate:true})
 }
 const sourceLine='ORCHARD DELIVERY\nINVOICE 235'
 function pageProof(){
@@ -86,6 +86,9 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
   let lastWork=null,waitDriver=null // H3: the last Z3 cursor, and the read-only wait observer (workspace.mjs)
   let selection=HOME,region=null,zone='Z2',lastFrame=null
   let notice='' // the answer to the last typed command; report() runs every frame and must not wipe it
+  let showing='' // 'task' or 'hand' while the stage demonstrates: a picture of work, never a job
+  let coming=null // the guide chosen last, while he is still on his way: the room is about model.guide until he takes the stage
+  let drawings=null // the pictures of one guide, fetched before the room turns to him
   let playing=false,playTimer=0,stopped=false,pendingTree=false
   // The local view latch contains no identity, task or dialogue. Reopening the
   // panel or reloading this tab cannot implicitly acknowledge the user's Stop.
@@ -113,7 +116,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
   }
   const R={}
   function remember(){
-    const {style,palette,detail,guide,emotion,scene,world}=model
+    const {style,palette,detail,emotion,world}=model,guide=coming??model.guide,scene=coming?.first??model.scene
     options={style,palette,detail,guide:guide.id,emotion,scene,theme:world.theme}
     if(!coordinator.isLive())try{sessionStorage.setItem(viewKey,JSON.stringify(options))}catch{}
   }
@@ -130,6 +133,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
   }
   function report(info,anchors){
     lastFrame=info
+    if(coming&&info.actual!=='3D')queueMicrotask(settle)      // nobody can walk in any more
     view.dataset.mode=info.actual;view.dataset.source=info.source
     view.dataset.frames=String(info.frames)
     const grid=info.cols+' × '+info.rows
@@ -140,6 +144,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
       info.reason+(info.actual!==model.style?' · showing '+info.actual:''):model.artError?'Sheet unavailable · local forms':''
     if(R.status.textContent!==status)R.status.textContent=status
     R.retry.hidden=!info.reason||model.stopped
+    updateShow()
     R.lens.paint()
     layoutMarkers(anchors)
     syncTruth()
@@ -150,6 +155,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     b.append(el('span',{'aria-hidden':'true'},'◇'),text(title))
     return b
   }
+  const propTitle=()=>model.style==='3D'?model.guide.carries:model.guide.frames[model.guide.prop-1].title
   function syncBeacons(){uiDirty=true
     if(model.nodes){
       markers.replaceChildren(...model.nodes.map(n=>beacon(n.id,n.title,
@@ -159,24 +165,34 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     }else{
       markers.replaceChildren(...(R.treeLink.disabled?[]:[beacon('tree','World tree',overview,'Explore World tree')]),
         ...(recordFor(model.world,MEMORY)?[beacon('book','Notes',()=>select(MEMORY),'Open Notes')]:[]),
-        beacon('prop',model.guide.frames[model.guide.prop-1].title,()=>setFocus('prop'),'Inspect '+model.guide.frames[model.guide.prop-1].title),
+        beacon('prop',propTitle(),()=>setFocus('prop'),'Inspect '+propTitle()),
         beacon('guide',model.guide.name,()=>setFocus('guide'),'Focus on '+model.guide.name))
     }
     R.wide.hidden=model.focus==='wide'&&zone!=='Z3'
   }
   function setFocus(which){
     if(model.stopped)return
+    settle()
+    if(showing==='hand'||which!=='guide')endShow()
     model.focus=which
     if(model.nodes||zone==='Z3'){region=null;zone='Z2';selection=HOME;model.nodes=null}
     visit();sync()
   }
+  function fetchDrawings(g){
+    if(drawings?.g===g)return drawings
+    const mine=drawings={g,pair:loadPair(g),relief:loadRelief(g),images:null}
+    mine.pair.then(images=>{mine.images=images},()=>{})
+    mine.relief.catch(()=>{})
+    return mine
+  }
   function loadArtwork(){
     const token=++artToken
-    const g=model.guide
-    model.images=null;model.artError=false;model.relief=null
-    view.dataset.art='loading'
+    const {pair,relief,images:ready}=fetchDrawings(model.guide)
+    drawings=null                    // the room holds them from here
+    model.images=ready;model.artError=false;model.relief=null
+    view.dataset.art=ready?'ready':'loading'
     view.dataset.relief='loading'
-    loadRelief(g).then(image=>{
+    relief.then(image=>{
       if(!view||token!==artToken)return
       model.relief=image
       view.dataset.relief='ready'
@@ -186,8 +202,8 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
       view.dataset.relief='missing'
       if(model.style==='2.5D'||lastFrame?.actual==='2.5D')stage.invalidate()
     })
-    loadPair(g).then(images=>{
-      if(!view||token!==artToken)return
+    pair.then(images=>{
+      if(!view||token!==artToken||ready)return
       model.images=images
       view.dataset.art='ready'
       syncArt();stage.invalidate()
@@ -223,7 +239,78 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     R.play.setAttribute('aria-pressed',String(playing))
     view.dataset.playing=String(playing)
   }
+  // Demonstrations need the 3D guides themselves. Without them the ordinary guide picker is what remains.
+  function updateShow(){
+    const can=model.style==='3D'&&lastFrame?.actual==='3D'&&/^(glb|loading|scene)/.test(lastFrame.source)
+    if(R.showLine.hidden===can)R.showLine.hidden=!can
+    if(!can)return
+    const still=model.reduced||model.calm,words={task:'Show task',hand:'Hand over'}
+    R.task.disabled=model.stopped||still
+    R.hand.disabled=model.stopped
+    R.task.title=still?'Motion is off':'A demonstration. No job is started.'
+    for(const [kind,name] of Object.entries(words)){
+      const b=R[kind],text=showing===kind?'End demo':name
+      if(b.textContent===text&&b.ariaPressed)continue
+      b.textContent=text
+      b.setAttribute('aria-pressed',String(showing===kind))
+    }
+  }
+  function updateShowing(kind){
+    showing=kind
+    view.dataset.showing=kind
+    R.showNote.textContent=kind?'Demonstration · no job is running':''
+    updateShow()
+  }
+  function showOver(kind){
+    if(!view)return
+    if(showing&&(!kind||kind===showing))updateShowing('')
+    offerGodSlice()
+  }
+  // The stage says when it is over; ending it here shows the settled room at once.
+  function endShow(){
+    if(!showing)return
+    if(view)updateShowing('')
+    showing='';stage?.finish()
+  }
+  function perform(kind,guide){
+    if(showing===kind){endShow();return true}
+    endPerformance()
+    if(!stage.perform(kind,guide))return false
+    updateShowing(kind)
+    return true
+  }
+  function showTask(){
+    if(!perform('task')&&!model.stopped){notice='The guide is not ready yet.';stage.invalidate()}
+    else clearNotice()
+  }
+  // Without motion, or without a 3D guide to receive it, handing over is simply choosing the other guide.
+  function handOver(guide){
+    dismiss()
+    if(model.focus!=='wide'||zone!=='Z2')toRoom()
+    if(perform('hand',guide))fetchDrawings(guide)
+    else present(guide,guide.first,model.emotion,'STAGE_INTRO')
+  }
+  // The stage is his now: the name, the pictures and the markers follow in one step.
+  function takeOver(guide,kind){
+    if(!view||kind==='hand'&&showing!=='hand')return
+    if(coming===guide)setComing(null)
+    if(guide!==model.guide)present(guide,guide.first,model.emotion,'STAGE_INTRO',true)
+    remember()
+  }
+  function setComing(guide){
+    coming=guide
+    view.dataset.coming=guide?.id??''
+    R.count.textContent=guide?'→ '+guide.name:pad(GUIDES.indexOf(model.guide)+1)+' / '+pad(GUIDES.length)
+  }
+  // Whatever else the user does now concerns the guide he chose, so the room does not wait for the walk.
+  function settle(){
+    if(coming)takeOver(coming)
+  }
   function endPerformance(){
+    settle();endDemo()
+  }
+  function endDemo(){
+    endShow()
     if(!playing)return
     playing=false
     clearTimeout(playTimer);playTimer=0
@@ -233,6 +320,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
   function previewPoses(){
     if(playing){endPerformance();remember();return}
     if(model.stopped)return
+    settle()
     if(model.reduced||model.calm){
       present(model.guide,model.scene,(model.emotion+1)%EMOTIONS.length,'FACE_SWAP')
       return
@@ -250,7 +338,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     step()
   }
   function present(guide,scene,emotion,action,temporary=false){
-    if(!temporary)endPerformance()
+    if(!temporary)endDemo()
     const result=parseBeat({version:2,action,god_id:guide.id,room_id:guide.frames[scene-1]?.id,
       emotion_index:emotion,camera_shot:'DESK_MEDIUM',dialogue:'',place:zone},
       {pack:LOCAL_PACK})
@@ -269,16 +357,20 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
   }
   function switchGuide(index){
     dismiss()
-    const guide=GUIDES[move(GUIDES.indexOf(model.guide),index,GUIDES.length)]
+    const guide=GUIDES[move(GUIDES.indexOf(coming??model.guide),index,GUIDES.length)]
+    endDemo()
+    if(stage.bring(guide)){setComing(guide);fetchDrawings(guide);remember();return}
+    setComing(null)
     present(guide,guide.first,model.emotion,'STAGE_INTRO')
   }
   function setScene(index){
+    settle()
     const delta=reelDistance(model.scene,index)
     dismiss();present(model.guide,index,model.emotion,'CHANGE_ROOM')
     stage.turn(delta)
   }
   function offerGodSlice(){
-    if(!godMount||!model)return
+    if(!godMount||!model||showing==='hand'||coming||stage.cast.moving)return     // it opens the pack a second time: not while somebody walks
     const key=model.guide.id+'-'+model.detail
     if(key===godKey)return
     godKey=key
@@ -290,12 +382,13 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
   }
   function style(name){
     if(!view||stopped||!STYLES.includes(name))return
+    if(name!==model.style)settle()
     if(name==='3D'){
       stage.retry()
       if(godMount?.state.path!=='webgl2')godKey=''
-    }
+    }else endShow()
     model.style=name
-    remember();sync({navigation:false})
+    remember();sync({navigation:false,beacons:true})
   }
   function palette(name){
     model.palette=name
@@ -320,13 +413,19 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     })
     openDialog(guide.name+' · Scenes & objects',block('roomGallery',...buttons))
   }
-  function showGuides(){
+  function showReceivers(){
+    if(showing==='hand')endShow()
+    else showGuides('Hand the work to',handOver)
+  }
+  function showGuides(title,choose){
+    const giving=typeof choose==='function'
     const buttons=GUIDES.map((g,i)=>{
-      const b=swatch('',g===model.guide,()=>switchGuide(i-GUIDES.indexOf(model.guide)))
+      const b=swatch('',g===model.guide,()=>giving?choose(g):switchGuide(i-GUIDES.indexOf(model.guide)))
+      b.disabled=giving&&g===model.guide
       b.append(text(pad(i+1),'roomEyebrow'),block('roomLine',el('strong',{},g.name),text(g.title)))
       return b
     })
-    openDialog('Choose a guide',block('roomPickers',...buttons))
+    openDialog(giving?title:'Choose a guide',...(giving?[el('p',{},'A demonstration on the stage. No job is started or moved.')]:[]),block('roomPickers',...buttons))
   }
   function showDisplay(){
     const knobs=block('roomKnobs',
@@ -484,7 +583,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     const g=model.guide
     R.name.textContent=g.name
     R.role.textContent=g.title
-    R.count.textContent=pad(GUIDES.indexOf(g)+1)+' / '+pad(GUIDES.length)
+    setComing(coming)
     R.symbol.textContent=model.palette
     view.style.setProperty('--room-light',g.light)
     view.style.setProperty('--room-shadow',g.shadow)
@@ -503,7 +602,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     R.instructions.textContent=model.style==='Extreme ASCII'?'Tap or use arrow keys to inspect symbols':model.style==='2D'?
       'Select a marker to explore':'Drag or use arrow keys to look around'
     if(model.focus==='scenes'&&model.style!=='Extreme ASCII')R.instructions.textContent='Select another scene to bring it forward'
-    R.guideLink.textContent=routes[g.role][1]+' ↗'
+    R.guideLink.textContent=routes[g.role??g.id][1]+' ↗'
     R.guideLink.hidden=R.places.disabled
     syncFrame()
     syncPause()
@@ -559,7 +658,12 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     remember();sync()
   }
   const routes={image:['photo','Photo tool'],model3d:['pipeline3d','3D pipeline'],device:['mesh','Device mesh'],
-    plan:['planning','Planning'],sound:['audio','Audio studio'],craft:['forge','Forge']}
+    plan:['planning','Planning'],sound:['audio','Audio studio'],craft:['forge','Forge'],
+    hera:['controls','Controls'],loki:['nle','Video studio'],
+    genie:['onboarding','Welcome'],zeus:['workorders','Work orders'],brigid:['docs','Notes and docs'],ganesh:['office','Office'],
+    thoth:['learning','Learning'],odin:['memory','Memory'],golem:['studio3d','3D studio'],pele:['gameforge','Game forge'],
+    merlin:['inspect','Inspect'],iris:['comms','Mail and calendar'],sun_wukong:['work','Work'],anubis:['coverage','Coverage'],
+    cerberus:['tiers','Tiers'],prometheus:['models','Model seats'],gaia:['setup','First steps'],atlas:['resources','Resources']}
   function reset(reason){
     endPerformance()
     if(reason==='stop'){pauseView(true);waitDriver?.observe({type:'stop_watching'});clearNotice()}
@@ -574,6 +678,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     if(reason==='stop'){
       model.stopped=true
       R.lens.enable(false)
+      stage.finish()
       stage.pause()
       updatePerformance()
       syncPause()
@@ -692,7 +797,8 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     const strip=block('roomFilm',preview,block('roomFilmText',
       block('roomEyebrow',text('SCENE'),R.sceneNo),R.scene,R.sceneTruth),previous,next)
     R.instructions=el('small',{id:'room-instructions'})
-    const theatre=block('roomTheatre',R.canvas,markers,R.godHost,R.godLabel,R.wide)
+    R.showNote=el('span',{role:'status',className:'roomShowNote'})
+    const theatre=block('roomTheatre',R.canvas,markers,R.godHost,R.godLabel,R.wide,R.showNote)
     R.lensReadout=text('','roomLensReadout')
     R.lensReadout.setAttribute('role','status')
     R.glass=button('Lens',()=>R.lens.toggle())
@@ -737,9 +843,12 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     EMOTIONS.forEach((title,i)=>R.emotion.add(new Option(title,String(i))))
     R.poseNote=text('','roomPoseNote')
     R.play=button('Play poses',previewPoses,'roomPlay')
-    R.guideLink=button('',()=>navigate(routes[model.guide.role][0]),'roomOpen')
+    R.task=button('Show task',showTask,'roomPlay')
+    R.hand=button('Hand over',showReceivers,'roomPlay')
+    R.showLine=block('poseLine roomShow',R.task,R.hand);R.showLine.hidden=true
+    R.guideLink=button('',()=>navigate(routes[model.guide.role??model.guide.id][0]),'roomOpen')
     R.guidePanel=block('roomProfile',portraitButton,who,block('roomMood',
-      el('label',{},text('EXPRESSION','roomEyebrow'),R.emotion),block('poseLine',R.poseNote,R.play)),R.guideLink,R.guideTruth)
+      el('label',{},text('EXPRESSION','roomEyebrow'),R.emotion),block('poseLine',R.poseNote,R.play),R.showLine),R.guideLink,R.guideTruth)
     R.location=block('roomLocation')
     const aside=el('aside',{className:'roomRail','aria-label':'Guide and workspace'},R.guidePanel,R.location)
     R.panel=block('roomComposition',screen,aside)
@@ -758,7 +867,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     }}
     view=el('section',{id:'homeRoom','aria-label':'Pantheon'},
       nav,R.panel,strip,modal)
-    stage=createStage(R.canvas,()=>model,report)
+    stage=createStage(R.canvas,()=>model,report,{onTaken:takeOver,onShow:showOver})
     godMount=createGodMount({host:R.godHost,labelEl:R.godLabel,view,THREE,GLTFLoader,onState:()=>syncTruth()})
     input=createInputStream({world:()=>model?.world??null,onOutput:applyInput})
     view.dataset.proposals='0'
@@ -860,6 +969,6 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
   const api={open,close,reset,refresh,style,overview,jump,
     observe:e=>view&&!stopped?waitDriver.observe(e):false,
     input:(source,kind,value,confidence)=>input?.push(source,kind,value,confidence)??null,
-    get stats(){return lastFrame?{...lastFrame,idle:stage.idle&&!playing,uiPasses,wait:{phase:waitDriver.view().phase,timer:waitDriver.pending}}:null}}
+    get stats(){return lastFrame?{...lastFrame,idle:stage.idle&&!playing,asleep:stage.asleep&&!playing,showing,...stage.cast,uiPasses,wait:{phase:waitDriver.view().phase,timer:waitDriver.pending}}:null}}
   return api
 }

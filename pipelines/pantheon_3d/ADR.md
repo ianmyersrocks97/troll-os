@@ -1,0 +1,77 @@
+# Pantheon 3D: local image-to-GLB pipeline
+
+Status: built 2026-12-23, uncommitted. Everything runs on this PC (RTX 5070 Ti, 16 GB). No API, no credits.
+
+## Decisions
+
+| Step | Choice | Why |
+|---|---|---|
+| Clean A-pose views | FLUX.2 Klein 4B (fp8) edits the board crop | The boards show half-hidden, posed figures; the mesh model needs a full body from several sides |
+| Mesh and PBR | Pixal3D, multi-view, int8, in ComfyUI v0.47.5 | Takes several views and makes colour, metal and roughness maps within 16 GB |
+| Size, origin, triangles, colour fixes | Blender 4.5, headless | Already installed |
+| Skeleton and weights | `blender/skeleton.py`: one 22-bone skeleton, joints marked per god, weights by geometry | Same names and rest pose on every god, so one animation fits all; same result every run; no graphics card |
+| Moving face | `face_marks.py` finds the face with MediaPipe FaceLandmarker (Apache-2.0); `faces.py` cuts the lip line, adds a mouth and teeth, and shapes nine moves | No marking by hand; one set of moves for every god, sized to each face; stays inside the 4 MiB pack limit |
+| Checks | `finish.py` reads the finished GLB bytes | It does not trust what the exporter reported |
+
+## Safety
+- ComfyUI is a pinned copy beside Ian's own install, which is unchanged.
+- Packages come from hash locks. Every model has a pinned SHA-256.
+- The everyday local model is unloaded while a stage uses the card, then put back.
+
+## Use
+
+```
+setup_env.ps1                                   # safe to repeat; --check changes nothing
+generate_gods.py refs       --god loki          # board crop -> assets/pantheon_refs/<god>/{front,left,back}.png
+generate_gods.py item-refs                      # item pictures
+generate_gods.py mesh       --god loki          # -> work/<god>/mesh.glb
+finish.py                   --god loki          # first pass: also renders raw_face.png
+generate_gods.py face       --god loki          # clean face picture, projected on the next finish
+generate_gods.py item-mesh
+finish.py                                       # builds and checks everything -> output/pantheon_glb/
+face_marks.py                                   # work/<god>/shots/face.png -> faces.json; look at work/<god>/marks.png
+pack_home.py                                    # -> the Home Room packs, with moving faces
+```
+
+`face_marks.py` needs its own environment: `uv venv --python 3.12 <dir>`, then
+`uv pip install --python <dir>/Scripts/python.exe --require-hashes --no-build -r requirements-faces.lock`. Its model is pinned by SHA-256;
+the script names the download. Nothing else needs it: `faces.json` is kept with the code.
+
+Run `generate_gods.py` with `D:/External Tools/ComfyUI-pantheon3d/.venv/Scripts/python.exe`. `gods.json` holds each god's crops,
+description, items, height and system. Look at the views before meshing: a wrong view makes a wrong model.
+
+## At work, and handing over (24 December)
+Every Home Room pack has three more clips: `WORK`, his own task as a loop with the item's turning baked in, and `GIVE` and `TAKE`, 1.6 s with the
+free arm. All start and end exactly as he stands. They add 37 to 50 kB to a pack; the largest pack is 2.99 MB.
+- The keys are data: the `WORK` and `HAND_OVER` tables in `pack_home.py`. `act()` draws a smooth line through them, speeds up into a hit and stops there.
+- The arm angles were solved once from where each palm has to be, for that body and that grip. Change a skeleton or a grip and they need another look.
+- Items with `level` keep pointing the same way while the arm moves; the others turn with the hand. `pack.mjs` turns a staff about the fist.
+- Nothing has fingers, so a hand plucks, writes or rubs with the whole palm, and the abacus beads and lyre strings do not move by themselves.
+
+## Limits
+- Faces move (blink, brows, smile, frown, open mouth) only in the Home Room packs, not in the full `god_*.glb` files.
+- The eyes are painted on, so they close but do not look around. Nothing speaks yet, so there is no lip-sync.
+- Cloth is part of the body mesh and follows the bones; it does not simulate.
+- All 24 are in the Home Room build (161 MB, opens in about 3 s). No Draco or Meshopt, because its loader rejects both. If opening ever gets slow,
+  gzip the packs in the page first: about 30% smaller.
+- Hands are one bone each: no fingers.
+
+## Tried and dropped: SkinTokens for the rig
+It gave each god a different number of bones (76, then 40), many predicted joints were outside the body, and its weights tied capes to arms and
+crushed several heads. Given a fixed skeleton it still failed on five of seven gods. The checks in `finish.py` were tightened because of this:
+they test where each bone sits and what it moves, not only its name.
+
+## Adding or changing a god
+Mark the nine joints in `gods.json` on the front view (body heights: x from the middle, z from the floor), run `finish.py`, then look at
+`work/<god>/shots/` from all sides and `posed.png`. Extra geometry in front of or behind the body does not show from the front: Hephaestus first
+came out with a second pair of boots because his side view disagreed with the front. Then run `face_marks.py` and `pack_home.py`.
+
+Optional marks for bodies that are not plain people (all in `gods.json`):
+- `gap`: a line between arm and body, when a hanging arm drags the leg or the dress (golem, pele, cerberus). `arm_reach`, `leg_reach`, `head_reach`,
+  `hand_reach` and `snout` widen or narrow what a bone may move.
+- `violet_skin`, `cloth`, `no_gold`: colour repairs for patches the mesher painted wrong.
+- `face_by_hand`: a few measures for faces MediaPipe cannot find (golem, thoth, ganesh, anubis, cerberus). Only cerberus' middle head moves its face.
+- `tail` in `pack_home.py`: no walking legs, the tail sways instead (genie).
+
+A face shape never moves skin more than 4.8 cm; eyes drawn nearly shut (odin) get a minimum lift so "wide" still shows.
+A long mesh run can fill Windows' memory commit; `generate_gods.py` then restarts the engine once and tries that god again.

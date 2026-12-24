@@ -146,7 +146,7 @@ test('missing or damaged local art keeps the same guide, accessible navigation a
   await p.locator('[data-zoom=Z3][data-slot="slot:place:P05"]').waitFor()
   await btn(p,'Home Room').click()
   await btn(p,'Next guide').click()
-  await wait(p,{actual:'2.5D',source:'baked-pose'})
+  await wait(p,{actual:'2.5D',source:'board-portrait'})
   assert.equal(await room(p).getAttribute('data-guide'),'daedalus')
   assert.equal(await room(p).getAttribute('data-art'),'ready')
   assert.deepEqual(await p.evaluate(()=>window.csp),[])

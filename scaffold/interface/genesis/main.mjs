@@ -9,8 +9,9 @@ import {$,button,restored,simpleClock,store} from './controls.mjs'
 import {progress} from './words.mjs'
 import {savedMeaning,vibrate} from './material-controls.mjs'
 import {selectedTier,selectedTierId} from './tiers.mjs'
-import {createLibrary,createBus,readScript,play,splitAllowed,toFile} from './genie-core.mjs'
+import {createLibrary,createBus,readShapeFile,readScript,play,splitAllowed,toFile} from './genie-core.mjs'
 import forms from './shapes.json'
+import genieForms from './genie-forms.json'
 import {createHold} from './orb-hold.mjs'
 import {createPhoto} from './photo-task.mjs'
 import {createCoordinatorClient} from './coordinator-client.mjs'
@@ -44,6 +45,17 @@ let longPress=0
 // interact() shadows `hold` with its long-press timer.
 const holdTap=()=>hold.tap(),holdPointer=(e,gen)=>hold.pointer(e,gen)
 const bus=createBus(library,{allow:e=>e.type==='split'&&!splitAllowed(selectedTierId())?'One body at this tier.':null})
+// The Genie sheets: emotions, idles, god disguises and bodies, by name ("joy", "as zeus", "lanky").
+const genie=new Map(genieForms.map(raw=>[raw.on,readShapeFile(raw)]))
+const IDLES=['yawn','tapping','juggling','yo-yo','whistle','bubblegum','headstand','snooze','wiping','chasing']
+// A Genie left alone at rest does one idle for a few seconds. The engine's 15 fps means 30 s without input.
+let idleTurn=0
+function idleAct(){
+  if(document.hidden||clockParam||state.page||state.menu||state.reduced||state.calm||cmd.value||bus.state!=='idle'||engine?.shape!=='breathe'||engine.stats.targetFPS!==15)return
+  const shape=genie.get(IDLES[idleTurn++%IDLES.length])
+  engine.signal('custom',{shape})
+  setTimeout(()=>{if(engine.shape===shape.id)engine.signal('rest')},7000)
+}
 const recordings=builtinRecordings.map(readScript)
 const stateLabel={idle:'Ready',listening:'Listening',thinking:'Thinking',speaking:'Speaking',acting:'Working',showing:'Showing',
   unsure:'Unsure',error:'Check input',sleeping:'Resting',waking:'Welcome back'}
@@ -351,6 +363,12 @@ function run(){
     return
   }
   if(!key)return signal('unknown','Type a phrase or “?” for the guide.')
+  const form=genie.get(key.replaceAll(' ','-'))
+  if(form&&!library.trigger(key)){
+    if(state.page)panelState('')
+    if(!replay&&bus.state==='sleeping')bus.reset()
+    return signal('custom','Genie · '+key,{shape:form},{state:'showing'})
+  }
   if(state.page)panelState('')
   $('action').textContent=mode.materialize
   $('response').textContent=typed
@@ -533,6 +551,7 @@ async function start(createRoom){
   reduced.addEventListener('change',refresh)
   document.addEventListener('hexgenie-tier-change',refresh)
   tick();setInterval(tick,1000)
+  setInterval(idleAct,45000)
   document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(longPress);longPress=0}else{tick();engine.wake()}})
   document.body.dataset.ready='true'
   if(waiting)signal('steps',waiting)

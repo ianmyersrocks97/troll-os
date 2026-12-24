@@ -1,5 +1,5 @@
 // God slice in the real Home Room (desktop Chrome, software WebGL2). Uses the test fixture
-// pack that already ships in the room (poseidon.glb / poseidon-lean.glb); no other god has a pack yet.
+// packs that already ship in the room; a missing one is simulated by emptying its template.
 import assert from 'node:assert/strict'
 import {after, test} from 'node:test'
 import {pathToFileURL} from 'node:url'
@@ -59,19 +59,27 @@ check('Poseidon pack is admitted, mounts as a real WebGL canvas, and rest schedu
   assert.equal(await p.locator('#godSlice').evaluate(n => !n.hidden), true)
   assert.equal(await p.locator('#godSlice canvas').count(), 1, 'one active render path')
   assert.equal(await p.locator('#godSlice canvas').getAttribute('data-path'), 'webgl2')
-  // Art, relief and the slice settle, then the room redraws once behind it; let that finish, then watch rest.
+  // Art, relief and the slice settle; he walks in, breathes for LIFE_MS, then the room sleeps. Watch that rest.
   await p.waitForTimeout(3000)
+  await p.waitForFunction(() => window.genieRoom?.asleep, null, {timeout: 60_000})
   const before = await p.evaluate(() => window.rafCalls)
   await p.waitForTimeout(1500)
   assert.equal(await p.evaluate(() => window.rafCalls), before, 'no frames scheduled at rest')
   assert.deepEqual(await p.evaluate(() => window.csp), [])
 })
 
-check('a god with no pack falls back with the visible label, disposes the slice, and the pack returns on revisit', async t => {
+check('a god whose pack is missing falls back to the board drawing with the visible label, disposes the slice, and the pack returns on revisit', async t => {
   const p = await open(t)
+  await settled(p, 'pack')
+  // Daedalus keeps a carved stand-in, Atlas (the last guide, before Poseidon) has none; both must end as their board drawing.
+  await p.evaluate(() => { for (const id of ['daedalus-full', 'atlas-full']) document.getElementById(id).content.textContent = '' })
+  await btn(p, 'Previous guide').click()
+  await p.waitForFunction(() => window.genieRoom?.source === 'board-relief', null, {timeout: 30000})
+  await btn(p, 'Next guide').click()
   await settled(p, 'pack')
   await btn(p, 'Next guide').click()
   await settled(p, 'fallback')
+  await p.waitForFunction(() => window.genieRoom?.source === 'board-relief', null, {timeout: 30000})
   assert.match(await label(p), new RegExp(FALLBACK_LABEL))
   assert.equal(await p.locator('#godSlice').evaluate(n => n.hidden), true)
   assert.equal(await p.locator('#godSlice canvas').count(), 0, 'old asset canvas removed')

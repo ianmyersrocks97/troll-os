@@ -1,7 +1,7 @@
 import {layoutGrid,atlas,stableGlyph,variantOf,ditherOf,edgeId,h01} from 'city/renderer/grid.ts'
 import {palette} from 'city/tokens/index.ts'
 import {Contact,materials,MaterialField} from './touch.mjs'
-import {field,buds,motionPick,frameField,lobes} from './fields.mjs'
+import {field,buds,motionPick,formField,faceMarks,lobes} from './fields.mjs'
 import {readShapeFile} from './genie-core.mjs'
 import {scene} from './scenery.mjs'
 import {flight,sentence,progress,formation,formationMix} from './words.mjs'
@@ -108,7 +108,7 @@ export async function engine(canvas,settings,done,{clock=null,hold=null,calmIdle
   let activeFPS=60,targetFPS=60,lastDrawMs=0,lastDrawShape=null,lastDrawPhase=0
   let lastActivity=performance.now(),needs=true,raf=0,draws=0
   let selected=null,mediaMode='',pressKey='',inkClock='',clockRows=[],detail=1,slow=0
-  let extended=null,disposed=false,wordShape,form,wordInk=[],overlay=[],pageState='measuring'
+  let extended=null,disposed=false,wordShape,form,wordInk=[],overlay=[],faceInk=[],pageState='measuring'
   let queued=null,fray=0,lobeCount=0,labels=[],labelSheet=null,labelKey='',labelInk=''
   // Every queued touch event carries the generation its gesture began in;
   // cancel() bumps it, so nothing from an interrupted gesture is ever applied.
@@ -261,11 +261,11 @@ export async function engine(canvas,settings,done,{clock=null,hold=null,calmIdle
         if(menu)q=buds((col+.5)/cols,(row+.5)/rows,t,ratio,filter,step)
         else if(points)q=0
         else if(shape==='portrait')q=portraitField(selected,a,b+.055*sin(t*1.4))
-        else if(shape==='frames')q=frameField(mode,a,b,t)
+        else if(shape==='frames')q=formField(mode,a,b,t)
         else{
           q=body?sample.q:field(shape,a,b,t,n,speaking,arg(shape),seed)
           if(step<1&&previous.field!=='buds'&&!previous.points){
-            const old=previous.frames?frameField(previous,a,b,t):field(previous.field,a,b,t,n,speaking,arg(previous.field),seed)
+            const old=previous.frames?formField(previous,a,b,t):field(previous.field,a,b,t,n,speaking,arg(previous.field),seed)
             q=q*step+old*(1-step)
           }
         }
@@ -290,7 +290,8 @@ export async function engine(canvas,settings,done,{clock=null,hold=null,calmIdle
         history[i]=id
         let glyph=id
         if(!id)continue
-        if(ramp==='letters')glyph=extended?.choose('letters',light,n)||literal(letters[min(letters.length-1,Math.floor((light*.85+n*.15)*letters.length))])
+        if(mode.face&&ramp==='letters')glyph=literal('XMNHK'[Math.floor(n*4.99)])
+        else if(ramp==='letters')glyph=extended?.choose('letters',light,n)||literal(letters[min(letters.length-1,Math.floor((light*.85+n*.15)*letters.length))])
         else if(ramp==='symbols')glyph=extended?.choose('symbols',light,n)||literal('.:-=+*#%@'[min(8,Math.floor(light*9))])
         else if(ramp!=='symbols'){
           const band=mat.levels[min(3,Math.floor(light*4))]
@@ -301,7 +302,8 @@ export async function engine(canvas,settings,done,{clock=null,hold=null,calmIdle
           else if(n>.72)glyph=literal('HEXiGENieOS'[Math.floor(n*110)%11])
         }
         if(ramp==='mixed'&&!menu&&!points&&!activeWord.length&&sample.glyph)glyph=literal(sample.glyph)
-        cells[i]=item(glyph,Math.floor(light*7.8))
+        // The Genie sheets stay violet; only the face is white.
+        cells[i]=item(glyph,mode.face&&!contrast?min(4,Math.floor(light*4.9)):Math.floor(light*7.8))
       }
     }
     // MENU-04: each lobe's label is spelled in glyphs once it has budded. B-1:
@@ -379,6 +381,18 @@ export async function engine(canvas,settings,done,{clock=null,hold=null,calmIdle
       }
       ctx.globalAlpha=1
     }
+    faceInk=[]
+    if(mode.face&&!marks){
+      ctx.font='bold '+max(8,.118*radius*cw)+'px JetBrains,monospace'
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=contrast?'#ffffff':'#fdf6ff';ctx.globalAlpha=step
+      for(const m of faceMarks(mode.face,t)){
+        // The face bends with the body under a finger.
+        contact.sample(m.x,m.y,t,material,sample)
+        const x=midX+(2*m.x-sample.x)*radius,y=midY+(2*m.y-sample.y)*radius/scale
+        ctx.fillText(m.g,x*cw,y*ch);faceInk.push({g:m.g,x,y})
+      }
+      ctx.globalAlpha=1;ctx.textAlign='start'
+    }
     if(marks){
       ctx.font='bold '+ch+'px JetBrains,monospace'
       ctx.textBaseline='middle';ctx.fillStyle='#fff6db'
@@ -453,6 +467,7 @@ export async function engine(canvas,settings,done,{clock=null,hold=null,calmIdle
         raw[i]=m.g
         if(m.w===2)raw[i+1]=''
       }
+      for(const m of faceInk){const c=Math.floor(m.x),r=Math.floor(m.y);if(c>=0&&c<cols&&r>=0&&r<rows)raw[c+r*cols]=m.g}
       // A label drawn s times larger reads as one word in its top row.
       for(const L of labels){
         const at=L.row*cols+L.col

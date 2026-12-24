@@ -76,6 +76,18 @@ export function frameField(shape,x,y,t){
   const c=frame[j]?.[i]
   return c?FRAME_INK.indexOf(c)/(FRAME_INK.length-1):0
 }
+// A Genie form is traced with air around it, so it is drawn a little larger and floats.
+export const FACE_ZOOM=1.18
+export const formField=(shape,x,y,t)=>shape.face?frameField(shape,x/FACE_ZOOM,(y+.03*sin(t*1.4))/FACE_ZOOM,t):frameField(shape,x,y,t)
+// Where each face character sits, in the same -1..1 space. 'a b' rows keep the sheets' wide-set eyes.
+export function faceMarks({rows,box},t=0){
+  const [x0,y0,x1,y1]=box,mid=(x0+x1)/2,out=[]
+  rows.forEach((row,j)=>{
+    const y=y0+(j+.5)/rows.length*(y1-y0),wide=/^. .$/.test(row)
+    ;[...row].forEach((g,i)=>{if(g!==' ')out.push({g,x:(mid+(i-(row.length-1)/2)*(wide?.108:.06))*FACE_ZOOM,y:y*FACE_ZOOM-.03*sin(t*1.4)})})
+  })
+  return out
+}
 // BLOB-15: one lobe per active position, on a ring, each a small body.
 export function split(x,y,t,count){
   let q=0
