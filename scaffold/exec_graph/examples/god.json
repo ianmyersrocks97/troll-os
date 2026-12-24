@@ -1,0 +1,211 @@
+{
+  "graph_id": "5b0f6a5e-3c1d-4d57-9a43-6e1f0c7d2b94",
+  "schema_version": "1.0.0",
+  "status": "draft",
+  "agent": {
+    "pantheon_id": "daedalus",
+    "mcp_server": "pantheon-3d",
+    "sandbox_root": ""
+  },
+  "intent": {
+    "raw_dialogue": "",
+    "distilled_prompt": "Make one new Pantheon god with an item, a rig, a moving face and all sixteen clips.",
+    "deliverable_summary": "Made {{name}} with a {{item}}: two Home Room packs, tested, not installed."
+  },
+  "parameters": {
+    "name": {
+      "type": "string",
+      "value": "selene",
+      "default": "selene",
+      "label": "Name",
+      "constraints": {
+        "pattern": "[a-z][a-z_]{1,22}[a-z]"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    },
+    "look": {
+      "type": "string",
+      "value": "Selene, Greek goddess of the moon, a woman with long straight silver hair, a thin silver crescent crown, calm pale face, pale violet eyes, floor-length midnight blue gown with silver star embroidery, wide silver belt, bare arms with silver bracers, silver sandals",
+      "default": "Selene, Greek goddess of the moon, a woman with long straight silver hair, a thin silver crescent crown, calm pale face, pale violet eyes, floor-length midnight blue gown with silver star embroidery, wide silver belt, bare arms with silver bracers, silver sandals",
+      "label": "What the god looks like",
+      "constraints": {
+        "pattern": "[^\\x00-\\x1f{}]{12,600}"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    },
+    "item": {
+      "type": "string",
+      "value": "moon_lantern",
+      "default": "moon_lantern",
+      "label": "Item",
+      "constraints": {
+        "pattern": "[a-z][a-z_]{1,22}[a-z]"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    },
+    "item_look": {
+      "type": "string",
+      "value": "round silver lantern shaped like a full moon with a short upright handle on top and a pale glowing glass globe",
+      "default": "round silver lantern shaped like a full moon with a short upright handle on top and a pale glowing glass globe",
+      "label": "What the item looks like",
+      "constraints": {
+        "pattern": "[^\\x00-\\x1f{}]{12,600}"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    },
+    "body": {
+      "type": "enum",
+      "value": "brigid",
+      "default": "brigid",
+      "label": "Borrow pose, build and gestures from",
+      "constraints": {
+        "options": [
+          "athena",
+          "apollo",
+          "hera",
+          "daedalus",
+          "hermes",
+          "hephaestus",
+          "zeus",
+          "brigid",
+          "odin",
+          "merlin",
+          "iris",
+          "sun_wukong",
+          "prometheus",
+          "atlas"
+        ]
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "dropdown",
+        "live_preview": false
+      }
+    },
+    "seed": {
+      "type": "integer",
+      "value": 7,
+      "default": 7,
+      "label": "Seed",
+      "constraints": {
+        "min": 0,
+        "max": 2147483647,
+        "step": 1
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "slider",
+        "live_preview": false
+      }
+    },
+    "seen": {
+      "type": "string",
+      "value": "",
+      "default": "",
+      "label": "Code of the pictures you looked at",
+      "constraints": {
+        "pattern": "[0-9a-f]{0,12}"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    }
+  },
+  "nodes": [
+    {
+      "node_id": "n1_pictures",
+      "depends_on": [],
+      "layer1_plain_english": "Painted {{name}} from the front, side and back, and the {{item}} alone.",
+      "layer2_param_refs": [
+        "name",
+        "look",
+        "item",
+        "item_look",
+        "body",
+        "seed"
+      ],
+      "layer3_execution": {
+        "engine": "python_script",
+        "tool_name": "pantheon.pictures",
+        "command_template": "paint_pictures(name={{name}}, look={{look}}, item={{item}}, item_look={{item_look}}, body={{body}}, seed={{seed}})",
+        "deterministic": false
+      }
+    },
+    {
+      "node_id": "n2_look",
+      "depends_on": [
+        "n1_pictures"
+      ],
+      "layer1_plain_english": "Somebody looked at the pictures and said yes.",
+      "layer2_param_refs": [
+        "seen"
+      ],
+      "layer3_execution": {
+        "engine": "python_script",
+        "tool_name": "pantheon.approve",
+        "command_template": "approve_pictures(seen={{seen}})",
+        "deterministic": true
+      }
+    },
+    {
+      "node_id": "n3_meshes",
+      "depends_on": [
+        "n2_look"
+      ],
+      "layer1_plain_english": "Built the body and the item in 3D.",
+      "layer2_param_refs": [],
+      "layer3_execution": {
+        "engine": "python_script",
+        "tool_name": "pantheon.meshes",
+        "command_template": "build_meshes()",
+        "deterministic": false
+      }
+    },
+    {
+      "node_id": "n4_body",
+      "depends_on": [
+        "n3_meshes"
+      ],
+      "layer1_plain_english": "Gave the body its skeleton and clean face, and checked every bone.",
+      "layer2_param_refs": [],
+      "layer3_execution": {
+        "engine": "python_script",
+        "tool_name": "pantheon.body",
+        "command_template": "rig_body()",
+        "deterministic": false
+      }
+    },
+    {
+      "node_id": "n5_pack",
+      "depends_on": [
+        "n4_body"
+      ],
+      "layer1_plain_english": "Added the moving face and all clips, and packed both sizes for the Home Room.",
+      "layer2_param_refs": [],
+      "layer3_execution": {
+        "engine": "python_script",
+        "tool_name": "pantheon.pack",
+        "command_template": "pack_god()",
+        "deterministic": false
+      }
+    }
+  ]
+}

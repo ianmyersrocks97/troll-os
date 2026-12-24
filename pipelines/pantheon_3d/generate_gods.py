@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), "D:/hive-work/hx-media-1222"]    # ponytail: borrows the media lane worktree until that lane is merged
+sys.path[:0] = [str(HERE), str(HERE.parents[1])]
 from PIL import Image, ImageChops, ImageOps, ImageStat  # noqa: E402
 from scaffold.gateway import media_lane as lane, vram_swap  # noqa: E402
 

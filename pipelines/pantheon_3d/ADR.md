@@ -61,6 +61,16 @@ It gave each god a different number of bones (76, then 40), many predicted joint
 crushed several heads. Given a fixed skeleton it still failed on five of seven gods. The checks in `finish.py` were tightened because of this:
 they test where each bone sits and what it moves, not only its name.
 
+## Letting the hive make one (24 December)
+`python -m scaffold.exec_graph run scaffold/exec_graph/examples/god.json --folder DIR --set name=... --set look=...` runs five steps with
+`scaffold/exec_graph/god_driver.py` and `make_god.py`: pictures, somebody looks, meshes, body, pack. It stops after the pictures and prints a code;
+look at `DIR/steps/n1_pictures/LOOK_AT_THIS.png`, then run `DIR/graph.json` again with `--set seen=CODE`. New words or a new seed need a new look.
+- The new god borrows the pose, build, joints, gestures and grip of one of the 24 (`body`). Bodies with marks of their own cannot be borrowed.
+- It refuses to start while `modly-coordination.ndjson` shows somebody else on the graphics card, and writes its own start and end there.
+- Everything stays in DIR: the result is two packs and their pins, not a change to the Home Room. Putting a god in the room is a reviewed change.
+- `HIVE_PANTHEON_ART` is the folder with the 24 gods' pictures, `HIVE_PANTHEON_FACES` the Python of the face environment, with
+  `face_landmarker.task` in that environment's top folder.
+
 ## Adding or changing a god
 Mark the nine joints in `gods.json` on the front view (body heights: x from the middle, z from the floor), run `finish.py`, then look at
 `work/<god>/shots/` from all sides and `posed.png`. Extra geometry in front of or behind the body does not show from the front: Hephaestus first
