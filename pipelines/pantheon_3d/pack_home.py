@@ -20,6 +20,7 @@ import numpy as np
 from PIL import Image
 
 import faces
+import walk
 from finish import HERE, OUT, read_glb, values
 
 ROOM = HERE.parents[1] / "scaffold/interface/genesis/spatial"
@@ -27,7 +28,6 @@ SIZE = 2.02                                              # room units per metre:
 QUALITY = (("full", "", "", 1024, 512), ("lean", "-lean", "_light", 512, 512))   # name, file ending, source ending, colour px, other pictures px
 ITEM_PX = 512
 STRIDE = 2.3 / SIZE                                      # metres per pair of steps: staging.mjs walks him 2.3 room units per loop
-LIFT_FOOT = .12                                          # how high a planted walk swings its foot, in leg lengths
 LIFT = .66                                               # below 1 opens the darkest colours: the room is dim and the engraving crushes blacks
 
 STAND = {"L_UpperArm": (-3, 0, -24), "L_LowerArm": (-20, 0, 0), "R_UpperArm": (-8, 0, 20), "R_LowerArm": (-78, 32, 0),
@@ -79,23 +79,24 @@ ARM = {
 TROT = {"L_UpperLeg": (-52, 4, 2), "L_LowerLeg": (74, 0, 0), "L_Foot": (14, 0, 0)}
 WIDE = {"L_UpperLeg": (-24, 8, 14), "L_LowerLeg": (26, 0, 0), "R_UpperLeg": (4, -8, -12), "R_LowerLeg": (8, 0, 0)}
 # God -> his system's role in the room (None: a guide without a role), item, and expression -> (left arm, right arm, anything else).
-# "planted": his walk keeps its feet on the floor (planted()). Only gods it clearly suits; long robes balloon.
+# "robe": his long clothes hang from the hips: (where they end, how much they swing), see hung(). "part": legs his mesh grew together
+# are cut apart below this part of his height, see parted().
 # Items: either "stands" (upright in the right fist, foot on the ground; the number is how high the fist rides) or fixed to a hand:
 # "grip" metres up the item, "reach" metres past the wrist, "aim" how it points while he rests. "twin" (from this height up, about this z)
 # replaces the back half of a head by a mirror of its front half: the hammer was generated with a loose metal loop there.
 # "level": at work it keeps pointing along "aim" however the arm turns. "tip": its working end, as parts of its width, height and depth.
 GODS = {
-    "poseidon": {"role": "image", "planted": True, "domain": "D08", "seed": "#81d3e4", "item": {"file": "trident", "name": "Trident", "stands": 1.25, "scale": (.4, .98, .4), "tip": (.5, .97, .5)}},
+    "poseidon": {"role": "image", "domain": "D08", "seed": "#81d3e4", "item": {"file": "trident", "name": "Trident", "stands": 1.25, "scale": (.4, .98, .4), "tip": (.5, .97, .5)}},
     "daedalus": {"role": "model3d", "domain": "D08", "seed": "#f4a862", "item": {"file": "compass", "name": "Compass", "hand": "R", "grip": .33, "reach": .1, "aim": (0, 0, 0), "level": True, "tip": (.5, 0, .5)}, "feel": {
         "NEUTRAL": ("down", "show", {}), "JOY": ("shrug", "raise", {}), "ANGER": ("fist", "show", {}), "SADNESS": ("down", "low", {}), "FEAR": ("ward", "ward", {}), "LOVE": ("heart", "belly", {}),
         "CONFUSION": ("crown", "show", {}), "EXCITEMENT": ("up", "up", {}), "CALM": ("offer", "low", {}), "SHYNESS": ("belly", "low", {}), "PRIDE": ("hip", "raise", {})}},
     "hermes": {"role": "device", "domain": "D09", "seed": "#e9ac69", "item": {"file": "caduceus", "name": "Caduceus", "hand": "R", "grip": .3, "reach": .08, "aim": (0, 0, 8), "level": True, "tip": (.5, .85, .5)}, "feel": {
         "NEUTRAL": ("down", "show", {}), "JOY": ("wave", "raise", {}), "ANGER": ("fist", "show", {}), "SADNESS": ("down", "low", {}), "FEAR": ("ward", "show", {}), "LOVE": ("heart", "show", {}),
         "CONFUSION": ("crown", "show", {}), "EXCITEMENT": ("up", "open", TROT), "CALM": ("offer", "show", {}), "SHYNESS": ("brow", "show", {}), "PRIDE": ("hip", "raise", {})}},
-    "athena": {"role": "plan", "planted": True, "domain": "D07", "seed": "#acb8ff", "legs": .7, "item": {"file": "spear", "name": "Spear", "stands": 1.25, "scale": (.6, 1, .6), "tip": (.5, 1, .5)}, "feel": {
+    "athena": {"role": "plan", "domain": "D07", "seed": "#acb8ff", "legs": .7, "item": {"file": "spear", "name": "Spear", "stands": 1.25, "scale": (.6, 1, .6), "tip": (.5, 1, .5)}, "feel": {
         "NEUTRAL": ("down", "staff", {}), "JOY": ("shrug", "staff", {}), "ANGER": ("command", "staff", WIDE), "SADNESS": ("down", "staff", {}), "FEAR": ("ward", "staff", {}), "LOVE": ("heart", "staff", {}),
         "CONFUSION": ("chin", "staff", {}), "EXCITEMENT": ("up", "raise", {}), "CALM": ("offer", "staff", {}), "SHYNESS": ("belly", "staff", {}), "PRIDE": ("hip", "staff", {})}},
-    "hephaestus": {"role": "craft", "planted": True, "domain": "D08", "seed": "#ff8551", "item": {"file": "hammer", "name": "Hammer", "hand": "R", "grip": .22, "reach": .09, "aim": (0, 50, 10), "twin": (.6, .035), "tip": (.5, .85, .5)}, "feel": {
+    "hephaestus": {"role": "craft", "domain": "D08", "seed": "#ff8551", "item": {"file": "hammer", "name": "Hammer", "hand": "R", "grip": .22, "reach": .09, "aim": (0, 50, 10), "twin": (.6, .035), "tip": (.5, .85, .5)}, "feel": {
         "NEUTRAL": ("down", "show", {}), "JOY": ("open", "raise", {}), "ANGER": ("fist", "strike", WIDE), "SADNESS": ("down", "low", {}), "FEAR": ("ward", "ward", {}), "LOVE": ("heart", "belly", {}),
         "CONFUSION": ("crown", "low", {}), "EXCITEMENT": ("up", "up", TROT), "CALM": ("offer", "low", {}), "SHYNESS": ("brow", "low", {}), "PRIDE": ("hip", "shoulder", {})}},
     "apollo": {"role": "sound", "domain": "D01", "seed": "#efc16e", "item": {"file": "lyre", "name": "Lyre", "hand": "L", "grip": .16, "reach": .1, "aim": (0, -20, 0), "level": True}, "feel": {
@@ -110,49 +111,49 @@ GODS = {
     "genie": {"role": None, "place": "P01", "seed": "#b79aff", "tail": True, "item": {"file": "lamp", "name": "Lamp", "hand": "R", "grip": -0.02, "reach": 0.1, "aim": (0, -25, 0), "level": True}, "feel": {
         "NEUTRAL": ("down", "show", {}), "JOY": ("open", "raise", {}), "ANGER": ("fist", "fist", {}), "SADNESS": ("down", "low", {}), "FEAR": ("ward", "ward", {}), "LOVE": ("heart", "show", {}),
         "CONFUSION": ("shrug", "show", {}), "EXCITEMENT": ("up", "up", {}), "CALM": ("offer", "show", {}), "SHYNESS": ("chin", "show", {}), "PRIDE": ("hip", "shoulder", {})}},
-    "zeus": {"role": None, "place": "P01", "seed": "#f0c35a", "legs": .5, "item": {"file": "sceptre", "name": "Sceptre", "hand": "R", "grip": 0.35, "reach": 0.08, "aim": (0, 0, 10), "level": True, "tip": (.5, .92, .5)}, "feel": {
+    "zeus": {"role": None, "robe": (.085, .5), "place": "P01", "seed": "#f0c35a", "legs": .5, "item": {"file": "sceptre", "name": "Sceptre", "hand": "R", "grip": 0.35, "reach": 0.08, "aim": (0, 0, 10), "level": True, "tip": (.5, .92, .5)}, "feel": {
         "NEUTRAL": ("hip", "show", {}), "JOY": ("open", "show", {}), "ANGER": ("command", "strike", {}), "SADNESS": ("down", "low", {}), "FEAR": ("ward", "show", {}), "LOVE": ("heart", "low", {}),
         "CONFUSION": ("chin", "show", {}), "EXCITEMENT": ("up", "raise", {}), "CALM": ("offer", "low", {}), "SHYNESS": ("belly", "show", {}), "PRIDE": ("command", "raise", {})}},
-    "brigid": {"role": None, "domain": "D02", "seed": "#ff9d5c", "legs": .6, "item": {"file": "quill", "name": "Quill", "hand": "R", "grip": 0.08, "reach": 0.09, "aim": (0, 0, -12), "level": True, "tip": (.5, 0, .5)}, "feel": {
+    "brigid": {"role": None, "robe": (.09, .5), "part": .09, "domain": "D02", "seed": "#ff9d5c", "legs": .6, "item": {"file": "quill", "name": "Quill", "hand": "R", "grip": 0.08, "reach": 0.09, "aim": (0, 0, -12), "level": True, "tip": (.5, 0, .5)}, "feel": {
         "NEUTRAL": ("down", "show", {}), "JOY": ("wave", "show", {}), "ANGER": ("fist", "low", {}), "SADNESS": ("belly", "low", {}), "FEAR": ("ward", "ward", {}), "LOVE": ("heart", "show", {}),
         "CONFUSION": ("brow", "show", {}), "EXCITEMENT": ("up", "open", {}), "CALM": ("offer", "raise", {}), "SHYNESS": ("chin", "low", {}), "PRIDE": ("hip", "show", {})}},
-    "ganesh": {"role": None, "domain": "D07", "seed": "#e8b95e", "item": {"file": "abacus", "name": "Abacus", "hand": "L", "grip": -0.02, "reach": 0.11, "aim": (0, 15, 0), "level": True}, "feel": {
+    "ganesh": {"role": None, "robe": (.1, .5), "domain": "D07", "seed": "#e8b95e", "item": {"file": "abacus", "name": "Abacus", "hand": "L", "grip": -0.02, "reach": 0.11, "aim": (0, 15, 0), "level": True}, "feel": {
         "NEUTRAL": ("cradle", "show", {}), "JOY": ("cradle", "open", {}), "ANGER": ("cradle", "command", {}), "SADNESS": ("cradle", "down", {}), "FEAR": ("raise", "ward", {}), "LOVE": ("cradle", "heart", {}),
         "CONFUSION": ("cradle", "chin", {}), "EXCITEMENT": ("raise", "up", TROT), "CALM": ("cradle", "belly", {}), "SHYNESS": ("cradle", "brow", {}), "PRIDE": ("show", "hip", {})}},
-    "thoth": {"role": None, "place": "P14", "seed": "#b9a4ff", "legs": .5, "item": {"file": "stylus", "name": "Stylus", "hand": "R", "grip": 0.5, "reach": 0.08, "aim": (0, 0, 12), "level": True, "tip": (.5, 1, .5)}, "feel": {
+    "thoth": {"role": None, "robe": (.15, .5), "place": "P14", "seed": "#b9a4ff", "legs": .5, "item": {"file": "stylus", "name": "Stylus", "hand": "R", "grip": 0.5, "reach": 0.08, "aim": (0, 0, 12), "level": True, "tip": (.5, 1, .5)}, "feel": {
         "NEUTRAL": ("belly", "show", {}), "JOY": ("open", "raise", {}), "ANGER": ("fist", "raise", {}), "SADNESS": ("down", "low", {}), "FEAR": ("ward", "ward", {}), "LOVE": ("heart", "show", {}),
         "CONFUSION": ("crown", "show", {}), "EXCITEMENT": ("up", "show", {}), "CALM": ("offer", "show", {}), "SHYNESS": ("brow", "low", {}), "PRIDE": ("hip", "raise", {})}},
     "odin": {"role": None, "place": "P05", "seed": "#a78bff", "item": {"file": "hammer", "name": "Hammer", "stands": 1.1, "scale": (1, 1, 1), "tip": (.5, .85, .5)}, "feel": {
         "NEUTRAL": ("down", "staff", {}), "JOY": ("open", "staff", {}), "ANGER": ("command", "raise", WIDE), "SADNESS": ("belly", "staff", {}), "FEAR": ("ward", "staff", {}), "LOVE": ("heart", "staff", {}),
         "CONFUSION": ("crown", "staff", {}), "EXCITEMENT": ("up", "staff", {}), "CALM": ("offer", "staff", {}), "SHYNESS": ("brow", "staff", {}), "PRIDE": ("hip", "raise", {})}},
-    "golem": {"role": None, "place": "P04", "seed": "#d29bff", "legs": .8, "item": {"file": "calipers", "name": "Calipers", "hand": "R", "grip": 0.12, "reach": 0.13, "aim": (0, 20, 0), "level": True, "tip": (.5, .97, .5)}, "feel": {
+    "golem": {"role": None, "part": .25, "place": "P04", "seed": "#d29bff", "legs": .8, "item": {"file": "calipers", "name": "Calipers", "hand": "R", "grip": 0.12, "reach": 0.13, "aim": (0, 20, 0), "level": True, "tip": (.5, .97, .5)}, "feel": {
         "NEUTRAL": ("down", "low", {}), "JOY": ("shrug", "raise", {}), "ANGER": ("command", "strike", WIDE), "SADNESS": ("down", "down", {}), "FEAR": ("ward", "low", {}), "LOVE": ("heart", "low", {}),
         "CONFUSION": ("shrug", "low", {}), "EXCITEMENT": ("up", "raise", {}), "CALM": ("low", "low", {}), "SHYNESS": ("belly", "low", {}), "PRIDE": ("hip", "low", {})}},
     "pele": {"role": None, "domain": "D06", "seed": "#ff8140", "legs": .4, "item": {"file": "obsidian", "name": "Obsidian", "hand": "R", "grip": -0.04, "reach": 0.1, "aim": (0, 0, 0), "level": True}, "feel": {
         "NEUTRAL": ("hip", "show", {}), "JOY": ("up", "show", {}), "ANGER": ("command", "raise", {}), "SADNESS": ("low", "low", {}), "FEAR": ("ward", "raise", {}), "LOVE": ("heart", "belly", {}),
         "CONFUSION": ("chin", "show", {}), "EXCITEMENT": ("up", "up", {}), "CALM": ("offer", "offer", {}), "SHYNESS": ("belly", "show", {}), "PRIDE": ("hip", "up", {})}},
-    "merlin": {"role": None, "domain": "D04", "seed": "#b083ff", "legs": .4, "item": {"file": "staff", "name": "Staff", "stands": 1.1, "scale": (1, 1, 1), "tip": (.5, .82, .5)}, "feel": {
+    "merlin": {"role": None, "robe": (.12, .5), "domain": "D04", "seed": "#b083ff", "legs": .4, "item": {"file": "staff", "name": "Staff", "stands": 1.1, "scale": (1, 1, 1), "tip": (.5, .82, .5)}, "feel": {
         "NEUTRAL": ("belly", "staff", {}), "JOY": ("wave", "staff", {}), "ANGER": ("command", "staff", {}), "SADNESS": ("low", "staff", {}), "FEAR": ("ward", "raise", {}), "LOVE": ("heart", "staff", {}),
         "CONFUSION": ("brow", "staff", {}), "EXCITEMENT": ("open", "raise", {}), "CALM": ("offer", "staff", {}), "SHYNESS": ("chin", "staff", {}), "PRIDE": ("show", "staff", {})}},
-    "iris": {"role": None, "domain": "D09", "seed": "#c59bff", "legs": .7, "item": {"file": "scroll", "name": "Scroll", "hand": "L", "grip": 0.05, "reach": 0.1, "aim": (0, 10, 0), "level": True}, "feel": {
+    "iris": {"role": None, "part": .27, "domain": "D09", "seed": "#c59bff", "legs": .7, "item": {"file": "scroll", "name": "Scroll", "hand": "L", "grip": 0.05, "reach": 0.1, "aim": (0, 10, 0), "level": True}, "feel": {
         "NEUTRAL": ("show", "down", {}), "JOY": ("show", "wave", {}), "ANGER": ("show", "fist", {}), "SADNESS": ("low", "belly", {}), "FEAR": ("ward", "ward", {}), "LOVE": ("show", "heart", {}),
         "CONFUSION": ("show", "crown", {}), "EXCITEMENT": ("raise", "up", {}), "CALM": ("show", "offer", {}), "SHYNESS": ("show", "chin", {}), "PRIDE": ("show", "open", {})}},
-    "sun_wukong": {"role": None, "planted": True, "domain": "D05", "seed": "#f2b84b", "item": {"file": "staff", "name": "Staff", "stands": 0.95, "scale": (1, 1, 1), "tip": (.5, 1, .5)}, "feel": {
+    "sun_wukong": {"role": None, "domain": "D05", "seed": "#f2b84b", "item": {"file": "staff", "name": "Staff", "stands": 0.95, "scale": (1, 1, 1), "tip": (.5, 1, .5)}, "feel": {
         "NEUTRAL": ("hip", "staff", {}), "JOY": ("wave", "raise", {}), "ANGER": ("fist", "strike", WIDE), "SADNESS": ("down", "staff", {}), "FEAR": ("ward", "ward", {}), "LOVE": ("heart", "staff", {}),
         "CONFUSION": ("crown", "staff", {}), "EXCITEMENT": ("up", "raise", TROT), "CALM": ("offer", "staff", {}), "SHYNESS": ("brow", "staff", {}), "PRIDE": ("open", "shoulder", {})}},
-    "anubis": {"role": None, "place": "P06", "seed": "#e3b355", "item": {"file": "scales", "name": "Scales", "hand": "R", "grip": 0.0, "reach": 0.1, "aim": (0, 0, 0), "level": True, "tip": (.5, .8, .5)}, "feel": {
+    "anubis": {"role": None, "part": .27, "place": "P06", "seed": "#e3b355", "item": {"file": "scales", "name": "Scales", "hand": "R", "grip": 0.0, "reach": 0.1, "aim": (0, 0, 0), "level": True, "tip": (.5, .8, .5)}, "feel": {
         "NEUTRAL": ("down", "show", {}), "JOY": ("open", "show", {}), "ANGER": ("command", "show", WIDE), "SADNESS": ("low", "low", {}), "FEAR": ("ward", "show", {}), "LOVE": ("heart", "show", {}),
         "CONFUSION": ("chin", "show", {}), "EXCITEMENT": ("up", "offer", {}), "CALM": ("offer", "show", {}), "SHYNESS": ("belly", "show", {}), "PRIDE": ("hip", "offer", {})}},
     "cerberus": {"role": None, "place": "P10", "seed": "#b06bff", "item": {"file": "padlock", "name": "Padlock", "hand": "R", "grip": -0.02, "reach": 0.13, "aim": (0, 0, 0), "level": True, "tip": (.5, .35, .5)}, "feel": {
         "NEUTRAL": ("low", "show", {}), "JOY": ("open", "open", {}), "ANGER": ("fist", "strike", WIDE), "SADNESS": ("down", "low", {}), "FEAR": ("ward", "ward", {}), "LOVE": ("belly", "show", {}),
         "CONFUSION": ("shrug", "shrug", {}), "EXCITEMENT": ("up", "up", {}), "CALM": ("low", "low", {}), "SHYNESS": ("chin", "low", {}), "PRIDE": ("hip", "hip", {})}},
-    "prometheus": {"role": None, "place": "P11", "seed": "#d38bff", "item": {"file": "flame", "name": "Flame", "hand": "R", "grip": -0.05, "reach": 0.1, "aim": (0, 0, 0), "level": True}, "feel": {
+    "prometheus": {"role": None, "part": .23, "place": "P11", "seed": "#d38bff", "item": {"file": "flame", "name": "Flame", "hand": "R", "grip": -0.05, "reach": 0.1, "aim": (0, 0, 0), "level": True}, "feel": {
         "NEUTRAL": ("down", "show", {}), "JOY": ("show", "up", {}), "ANGER": ("fist", "raise", {}), "SADNESS": ("low", "low", {}), "FEAR": ("ward", "offer", {}), "LOVE": ("heart", "show", {}),
         "CONFUSION": ("chin", "raise", {}), "EXCITEMENT": ("up", "up", TROT), "CALM": ("offer", "show", {}), "SHYNESS": ("brow", "show", {}), "PRIDE": ("hip", "raise", {})}},
-    "gaia": {"role": None, "place": "P07", "seed": "#8fcf7a", "legs": .4, "item": {"file": "drive", "name": "Drive", "hand": "L", "grip": -0.03, "reach": 0.1, "aim": (0, 15, 0), "level": True}, "feel": {
+    "gaia": {"role": None, "robe": (.065, .5), "place": "P07", "seed": "#8fcf7a", "legs": .4, "item": {"file": "drive", "name": "Drive", "hand": "L", "grip": -0.03, "reach": 0.1, "aim": (0, 15, 0), "level": True}, "feel": {
         "NEUTRAL": ("cradle", "offer", {}), "JOY": ("show", "open", {}), "ANGER": ("cradle", "ward", {}), "SADNESS": ("cradle", "low", {}), "FEAR": ("raise", "ward", {}), "LOVE": ("cradle", "heart", {}),
         "CONFUSION": ("cradle", "shrug", {}), "EXCITEMENT": ("raise", "up", {}), "CALM": ("show", "show", {}), "SHYNESS": ("cradle", "belly", {}), "PRIDE": ("show", "wave", {})}},
-    "atlas": {"role": None, "place": "P12", "seed": "#9a7bff", "item": {"file": "globe", "name": "Globe", "hand": "R", "grip": -0.03, "reach": 0.13, "aim": (0, 0, 0), "level": True}, "feel": {
+    "atlas": {"role": None, "part": .33, "place": "P12", "seed": "#9a7bff", "item": {"file": "globe", "name": "Globe", "hand": "R", "grip": -0.03, "reach": 0.13, "aim": (0, 0, 0), "level": True}, "feel": {
         "NEUTRAL": ("hip", "show", {}), "JOY": ("up", "raise", {}), "ANGER": ("fist", "show", WIDE), "SADNESS": ("down", "low", {}), "FEAR": ("command", "ward", {}), "LOVE": ("heart", "show", {}),
         "CONFUSION": ("crown", "show", {}), "EXCITEMENT": ("up", "up", {}), "CALM": ("offer", "show", {}), "SHYNESS": ("belly", "low", {}), "PRIDE": ("hip", "shoulder", {})}},
 }
@@ -538,90 +539,6 @@ def walking(rest, holds="R", legs=1, tail=False, keys=16):
     return times, rows, dips
 
 
-def fk(doc, local, hips=None):
-    """World turn and place of every bone; local is {bone: matrix}, hips moves the hips' own place."""
-    nodes, turned, at = doc["nodes"], {}, {}
-
-    def go(i, turn_, spot):
-        name = nodes[i].get("name", "").removeprefix("J_Bip_")
-        offset = np.array(nodes[i].get("translation", (0, 0, 0)), float)
-        at[name] = hips if name == "C_Hips" and hips is not None else spot + turn_ @ offset
-        turned[name] = turn_ @ local.get(name, np.eye(3))
-        for child in nodes[i].get("children", []):
-            if nodes[child].get("name", "").startswith("J_Bip_"):
-                go(child, turned[name], at[name])
-    top = next(i for i, n in enumerate(nodes) if n.get("name") == "J_Bip_C_Hips")
-    go(top, np.eye(3), np.zeros(3))
-    return turned, at
-
-
-def swing(a, b):
-    """The smallest turn that takes direction a to direction b."""
-    a, b = a / np.linalg.norm(a), b / np.linalg.norm(b)
-    v = np.cross(a, b)
-    k = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
-    return np.eye(3) + k + k @ k / (1 + a @ b)
-
-
-def planted(doc, rest, holds, stride=STRIDE):
-    """walking() with the legs solved again: the foot on the floor goes back exactly at walking pace, so it stays where it was put."""
-    times, rows, dips = walking(rest, holds, keys=32)
-    standing = {b: matrix(a) for b, a in rest.items()}
-    stand, spot = fk(doc, standing)
-    bone = {s: [np.array(next(n for n in doc["nodes"] if n.get("name") == f"J_Bip_{s}_{part}")["translation"]) for part in ("UpperLeg", "LowerLeg", "Foot")] for s in "LR"}
-    hips = spot["C_Hips"]
-    floor = min(spot["L_Foot"][1], spot["R_Foot"][1])
-    paths, phases = {}, {}
-    for s, strike in (("L", .25), ("R", .75)):                # walking()'s own heel strikes; each foot is down for half a stride
-        u = (np.array(times[:-1]) - strike) % 1
-        q = np.clip(u * 2 - 1, 0, 1)                          # 0..1 while it swings through, 0 while it is down
-        leg = np.linalg.norm(bone[s][1]) + np.linalg.norm(bone[s][2])
-        ahead = np.where(u < .5, stride * (.25 - u), stride * (-.25 + (1 - np.cos(np.pi * q)) / 4))
-        x = .7 * spot[f"{s}_Foot"][0] + .3 * (hips[0] + bone[s][0][0])          # a little under the hips
-        z = (hips[2] + bone[s][0][2] + spot[f"{s}_Foot"][2]) / 2
-        paths[s] = np.stack([np.full(32, x), floor + LIFT_FOOT * leg * np.sin(np.pi * q), z + ahead], 1)
-        phases[s] = q
-    # standing, a leg often slants back to its foot; upright over a foot it is longer than needed, so he rises on it or he would walk squatting
-    top = min(floor + .992 * (np.linalg.norm(bone[s][1]) + np.linalg.norm(bone[s][2])) - bone[s][0][1] for s in "LR")
-    height = top + np.array(dips[:-1]) - max(dips)            # walking()'s bob, lower wherever a leg would not reach
-    for s in "LR":
-        socket, leg = bone[s][0], np.linalg.norm(bone[s][1]) + np.linalg.norm(bone[s][2])
-        flat = np.hypot(paths[s][:, 0] - hips[0] - socket[0], paths[s][:, 2] - hips[2] - socket[2])
-        height = np.minimum(height, paths[s][:, 1] + np.sqrt(np.maximum((.997 * leg) ** 2 - flat ** 2, 0)) - socket[1])
-    for _ in range(3):                                        # round off the kinks without rising above a limit
-        height = np.minimum(height, (np.roll(height, 1) + 2 * height + np.roll(height, -1)) / 4)
-    made = []
-    for f in range(32):
-        local = {b: matrix(a) for b, a in rows[f].items() if "Leg" not in b and "Foot" not in b}
-        pelvis = np.array((hips[0], height[f], hips[2]))
-        turned, at = fk(doc, local, pelvis)
-        row = {b: a for b, a in rows[f].items() if b in local}
-        for s in "LR":
-            _, thigh, shin = bone[s]
-            a, b = np.linalg.norm(thigh), np.linalg.norm(shin)
-            socket = at[f"{s}_UpperLeg"]
-            to = paths[s][f] - socket
-            d = min(max(np.linalg.norm(to), abs(a - b) + 1e-4), a + b - 1e-4)
-            along = to / np.linalg.norm(to)
-            pole = np.array((0, 0, 1.0)) - along * along[2]       # knees bend forward
-            c = np.clip((a * a + d * d - b * b) / (2 * a * d), -1, 1)
-            knee = a * (c * along + math.sqrt(1 - c * c) * pole / np.linalg.norm(pole))
-            upper = swing(stand[f"{s}_UpperLeg"] @ thigh, knee) @ stand[f"{s}_UpperLeg"]
-            lower = swing(upper @ shin, along * d - knee) @ upper
-            foot = matrix((18 * math.sin(2 * math.pi * phases[s][f]), 0, 0)) @ stand[f"{s}_Foot"]      # toes down leaving, up landing
-            row[f"{s}_UpperLeg"] = quaternion(turned["C_Hips"].T @ upper)
-            row[f"{s}_LowerLeg"] = quaternion(upper.T @ lower)
-            row[f"{s}_Foot"] = quaternion(lower.T @ foot)
-        made.append(row)
-    made.append(made[0])
-    for name in (f"{s}_{p}" for s in "LR" for p in ("UpperLeg", "LowerLeg", "Foot")):
-        for f in range(1, len(made)):                         # neighbouring keys on the same side of the quaternion
-            if np.dot(made[f - 1][name], made[f][name]) < 0:
-                made[f] = {**made[f], name: [-v for v in made[f][name]]}
-    moved = [(0.0, float(h - hips[1]), 0.0) for h in height]
-    return times, made, moved + moved[:1]
-
-
 def matrix(angles):
     x, y, z, w = turn(*angles)
     return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
@@ -678,7 +595,7 @@ class Pack:
             channels.append({"sampler": len(samplers), "target": {"node": nodes[bone], "path": path}})
             samplers.append({"input": clock, "output": self.numbers(values_, kind), "interpolation": "LINEAR"})
         ends = None
-        spin = lambda v: v if len(v) == 4 else turn(*v)          # Euler degrees, or a quaternion (planted legs)
+        spin = lambda v: v if len(v) == 4 else turn(*v)          # Euler degrees, or a quaternion (walk.py)
         for bone in rows[0]:
             if name in ACTS and all(r[bone] == rows[0][bone] for r in rows):      # held still: two keys are enough
                 ends = self.numbers([[times[0]], [times[-1]]], "SCALAR") if ends is None else ends
@@ -774,6 +691,35 @@ def drop(doc, gone):
         skin["inverseBindMatrices"] = keep.index(skin["inverseBindMatrices"])
 
 
+def hung(weights, points, bones, hem, sway):
+    """A long robe hangs from the hips and swings a little with each thigh. Tied to knees and shins it balloons at every step.
+    hem: where the cloth ends, in parts of his height; below it are his feet. sway: how much of the thigh's swing the cloth takes."""
+    high = points[:, 1] / points[:, 1].max()
+    cloth = np.clip((high - hem) / .015 + .5, 0, 1)[:, None]
+    out = weights * 1.0
+    for s in "LR":
+        leg = [bones.index(f"{s}_{part}") for part in ("UpperLeg", "LowerLeg", "Foot", "ToeBase")]
+        took = (weights[:, leg] * cloth).sum(1)
+        out[:, leg] -= weights[:, leg] * cloth
+        out[:, leg[0]] += took * sway
+        out[:, bones.index("C_Hips")] += took * (1 - sway)
+    return out
+
+
+def parted(weights, points, triangles, bones, below):
+    """Two legs the mesh grew together stretch like a web at every step. Below this part of his height every point follows
+    one leg only, and what joined them is cut."""
+    out = weights * 1.0
+    left, right = ([bones.index(f"{s}_{part}") for part in ("UpperLeg", "LowerLeg", "Foot", "ToeBase")] for s in "LR")
+    share = weights[:, left].sum(1) - weights[:, right].sum(1)
+    low = points[:, 1] < below * points[:, 1].max()
+    for mine, other, on in ((left, right, low & (share >= 0)), (right, left, low & (share < 0))):
+        out[np.ix_(on, mine)] += out[np.ix_(on, other)]
+        out[np.ix_(on, other)] = 0
+    side = np.where(low, np.where(share >= 0, 1, -1), 0)[triangles]
+    return out, triangles[~((side.max(1) == 1) & (side.min(1) == -1))]
+
+
 def moving_face(new, doc, old, blob, god, quality):
     """Swap the body's skin for the finer one, add the face shapes, and hang the mouth on the head bone."""
     p = old["meshes"][0]["primitives"][0]
@@ -782,8 +728,12 @@ def moving_face(new, doc, old, blob, god, quality):
     bones = [old["nodes"][j]["name"].removeprefix("J_Bip_") for j in old["skins"][0]["joints"]]
     rows["WEIGHTS"] = np.zeros((len(joint), len(bones)))
     np.add.at(rows["WEIGHTS"], (np.arange(len(joint))[:, None], joint.astype(int)), weight)
+    if "robe" in GODS[god]:
+        rows["WEIGHTS"] = hung(rows["WEIGHTS"], rows["POSITION"], bones, *GODS[god]["robe"])
     triangles = np.array(values(old, blob, p["indices"])).astype(int).reshape(-1, 3)
     rows, triangles, moves, (hollow, hollow_faces, teeth, tooth_faces) = faces.build(MARKS[god], rows, triangles, bones.index("C_Head"), FINE[quality])
+    if "part" in GODS[god]:
+        rows["WEIGHTS"], triangles = parted(rows["WEIGHTS"], rows["POSITION"], triangles, bones, GODS[god]["part"])
     best = np.argsort(-rows["WEIGHTS"], axis=1)[:, :4]
     share = np.take_along_axis(rows["WEIGHTS"], best, 1)
     skin = doc["meshes"][0]["primitives"][0]
@@ -877,7 +827,10 @@ def pack(god, quality, source, px, other_px):
         new.clip(clip, *feeling(rest, goal), face=look(clip))
     new.clip("BREATHE", *breathing("tail" in me), face=blinking())
     holds = carry.get("hand", "R")
-    new.clip("WALK", *(planted(doc, rest, holds) if me.get("planted") else walking(rest, holds, me.get("legs", 1), "tail" in me)))
+    if "tail" in me:                                     # no feet to put down
+        new.clip("WALK", *walking(rest, holds, me.get("legs", 1), True))
+    else:
+        new.clip("WALK", *walk.clip(doc, {b: matrix(a) for b, a in rest.items()}, holds, STRIDE))
     legs = 0 if "tail" in me else me.get("legs", 1)
     times, rows, dips, face, own = act(rest, keys, hits, legs)
     moves = {}
