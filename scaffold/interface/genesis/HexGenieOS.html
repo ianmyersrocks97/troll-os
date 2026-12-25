@@ -25022,7 +25022,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	// interface/genesis/ops-panels.mjs
 	var OFFLINE = "Offline on this device — coordinator unavailable.";
 	var LOCAL_ONLY_NOTE = "Strictly local P0 data. No network sync, no automatic posting, and historical workout scores stay untouched.";
-	var HOLD_NOTE = "External apps (Actual, Firefly, Bigcapital, Dolibarr, ERPNext, Twenty, wger) are NOT_PINNED and HOLD for D13 counsel review.";
+	var HOLD_NOTE = "Actual Budget (v26.12.0-alpine) and wger (2.7.0) are PINNED_NOT_PULLED; Bigcapital is kept external (HIVE-488); Firefly III is REJECTED_DUPLICATE; Dolibarr, ERPNext, and Twenty CRM are HOLD_UNTIL_NEEDED; all remain HOLD (D13 counsel).";
 	function localYearMonth() {
 		const d = /* @__PURE__ */ new Date();
 		return String(d.getFullYear()) + "-" + String(d.getMonth() + 1).padStart(2, "0");
@@ -25117,7 +25117,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				holdOut.replaceChildren(textNode("p", HOLD_NOTE, { className: "quiet" }));
 				return;
 			}
-			holdOut.replaceChildren(...list.map((a) => el("div", { className: "hold-frame" }, textNode("strong", String(a?.app ?? "App") + " · " + String(a?.pin ?? "NOT_PINNED")), textNode("p", "Licence: " + String(a?.licence ?? "unknown") + " · Legal: " + String(a?.legal ?? "HOLD (D13)"), { className: "quiet" }))));
+			holdOut.replaceChildren(...list.map((a) => {
+				const portSuffix = a?.port ? " · Port: " + String(a.port) : "";
+				return el("div", { className: "hold-frame" }, textNode("strong", String(a?.app ?? "App") + " · " + String(a?.pin ?? "HOLD_UNTIL_NEEDED")), textNode("p", "Licence: " + String(a?.licence ?? "unknown") + portSuffix + " · Legal: " + String(a?.legal ?? "HOLD (D13)"), { className: "quiet" }));
+			}));
 		}
 		const refreshBtn = button("Refresh local ops", async () => {
 			const myGen = ++scopeGen;
@@ -25156,7 +25159,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		renderPersonal(null, live ? "No local counts loaded yet." : OFFLINE);
 		renderHold([]);
 		function panel() {
-			section.replaceChildren(h("Local P0 Operations"), p(LOCAL_ONLY_NOTE, "quiet"), monthRow, row(refreshBtn), statusEl, h("Finance Envelopes (Local CSV & Exact Cents)"), financeOut, h("Contacts & Private Workout Log"), personalOut, h("External Apps (HOLD / NOT_PINNED)"), holdOut);
+			section.replaceChildren(h("Local P0 Operations"), p(LOCAL_ONLY_NOTE, "quiet"), monthRow, row(refreshBtn), statusEl, h("Finance Envelopes (Local CSV & Exact Cents)"), financeOut, h("Contacts & Private Workout Log"), personalOut, h("External Apps (Pin & HOLD Status)"), holdOut);
 			return [section];
 		}
 		function reset(reason = "") {
@@ -41930,6 +41933,10 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				body
 			}),
 			playWorkPiece: (body) => req("/api/play/work-piece", {
+				method: "POST",
+				body
+			}),
+			playFocusSession: (body) => req("/api/play/focus-session", {
 				method: "POST",
 				body
 			}),

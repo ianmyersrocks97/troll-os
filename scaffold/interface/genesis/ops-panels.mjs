@@ -6,7 +6,7 @@ import { el, p, h, row, button, input, say } from './controls.mjs'
 
 const OFFLINE = 'Offline on this device — coordinator unavailable.'
 const LOCAL_ONLY_NOTE = 'Strictly local P0 data. No network sync, no automatic posting, and historical workout scores stay untouched.'
-const HOLD_NOTE = 'External apps (Actual, Firefly, Bigcapital, Dolibarr, ERPNext, Twenty, wger) are NOT_PINNED and HOLD for D13 counsel review.'
+const HOLD_NOTE = 'Actual Budget (v26.12.0-alpine) and wger (2.7.0) are PINNED_NOT_PULLED; Bigcapital is kept external (HIVE-488); Firefly III is REJECTED_DUPLICATE; Dolibarr, ERPNext, and Twenty CRM are HOLD_UNTIL_NEEDED; all remain HOLD (D13 counsel).'
 
 function localYearMonth() {
   const d = new Date()
@@ -106,9 +106,12 @@ export function buildOpsPanel(opts = {}) {
       holdOut.replaceChildren(textNode('p', HOLD_NOTE, { className: 'quiet' }))
       return
     }
-    holdOut.replaceChildren(...list.map((a) => el('div', { className: 'hold-frame' },
-      textNode('strong', String(a?.app ?? 'App') + ' · ' + String(a?.pin ?? 'NOT_PINNED')),
-      textNode('p', 'Licence: ' + String(a?.licence ?? 'unknown') + ' · Legal: ' + String(a?.legal ?? 'HOLD (D13)'), { className: 'quiet' }))))
+    holdOut.replaceChildren(...list.map((a) => {
+      const portSuffix = a?.port ? ' · Port: ' + String(a.port) : ''
+      return el('div', { className: 'hold-frame' },
+        textNode('strong', String(a?.app ?? 'App') + ' · ' + String(a?.pin ?? 'HOLD_UNTIL_NEEDED')),
+        textNode('p', 'Licence: ' + String(a?.licence ?? 'unknown') + portSuffix + ' · Legal: ' + String(a?.legal ?? 'HOLD (D13)'), { className: 'quiet' }))
+    }))
   }
 
   const refreshBtn = button('Refresh local ops', async () => {
@@ -161,7 +164,7 @@ export function buildOpsPanel(opts = {}) {
       financeOut,
       h('Contacts & Private Workout Log'),
       personalOut,
-      h('External Apps (HOLD / NOT_PINNED)'),
+      h('External Apps (Pin & HOLD Status)'),
       holdOut
     )
     return [section]

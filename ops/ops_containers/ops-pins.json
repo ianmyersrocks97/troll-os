@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "work_id": "HX-ENGINE-WAVE5-20261225",
+  "checked_at": "2026-12-25T21:00:00+00:00",
+  "runtime": "rootless_podman_wsl_hexgenie",
+  "wsl_distro": "hexgenie",
+  "wsl_path": "D:\\WSL\\hexgenie",
+  "containers_pulled": false,
+  "containers_tested_live": false,
+  "d13_counsel_cleared": false,
+  "root_pins_yaml_untouched": true,
+  "note": "Root pins.yaml stays frozen for historical S0-02/A2 hash locks. All digests below were verified on 2026-12-25 via Docker-Content-Digest == SHA-256(raw OCI index bytes). Nothing is pulled or started; live bring-up requires image SBOM/Grype scans and explicit user launch.",
+  "images": {
+    "actual_server": {
+      "ref": "ghcr.io/actualbudget/actual-server@sha256:a846c0e2696fb80ef7778def4997bdc906a85356148d4a38f62293b16d01b8bd",
+      "amd64_digest": "sha256:85fa37b0cd2f5730ad2554210557f31fc650463c415c7bf95303944ed711f7bb",
+      "version": "26.12.0",
+      "source_tag": "26.12.0-alpine",
+      "published_at": "2026-12-01T17:24:32Z",
+      "source_url": "https://github.com/actualbudget/actual/releases/tag/v26.12.0",
+      "license": "MIT",
+      "os_image_allowed": false,
+      "legal_signoff": "HOLD (D13 counsel)",
+      "runtime_status": "PINNED_NOT_PULLED",
+      "loopback_port": 18610,
+      "container_port": 5006,
+      "osv": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "query": {
+          "package": {
+            "name": "@actual-app/sync-server",
+            "ecosystem": "npm"
+          },
+          "version": "26.12.0"
+        },
+        "ids": [],
+        "status": "NO_MATCH",
+        "note": "Image SBOM/Grype scan still required before pull/start."
+      }
+    },
+    "postgres": {
+      "ref": "docker.io/library/postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93",
+      "amd64_digest": "sha256:a21b89cba8b1d2fde2c32d6bf5b50d540ab370ac05e93dfc63ad36a8893341ae",
+      "version": "16.16",
+      "source_tag": "16.16-alpine",
+      "published_at": "2026-12-17T19:08:00Z",
+      "source_url": "https://hub.docker.com/_/postgres",
+      "license": "PostgreSQL",
+      "os_image_allowed": false,
+      "legal_signoff": "HOLD (D13 counsel)",
+      "runtime_status": "PINNED_NOT_PULLED",
+      "loopback_port": null,
+      "container_port": 5432,
+      "bind_policy": "internal_only_no_published_port",
+      "osv": {
+        "status": "IMAGE_SBOM_GRYPE_REQUIRED_BEFORE_START",
+        "ids": []
+      }
+    },
+    "wger_server": {
+      "ref": "docker.io/wger/server@sha256:1c5789b93bfe5eed0b7287255782d9177027b255de2b22b59f511a693a48db04",
+      "amd64_digest": "sha256:112a5a87010d39124c8c31499745184c283f0e5bc56b672d2eda84c7131e8300",
+      "version": "2.7.0",
+      "source_tag": "2.7.0",
+      "published_at": "2026-09-06T14:46:55Z",
+      "source_url": "https://github.com/wger-project/wger/releases/tag/2.7",
+      "license": "AGPL-3.0",
+      "os_image_allowed": false,
+      "legal_signoff": "HOLD (D13 counsel)",
+      "runtime_status": "PINNED_NOT_PULLED",
+      "loopback_port": null,
+      "container_port": 8000,
+      "bind_policy": "internal_only_behind_nginx",
+      "osv": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "query": {
+          "package": {
+            "name": "wger",
+            "ecosystem": "PyPI"
+          },
+          "version": "2.7"
+        },
+        "ids": [
+          "PYSEC-2023-143",
+          "PYSEC-2023-144"
+        ],
+        "aliases": [
+          "CVE-2023-38758",
+          "CVE-2023-38759"
+        ],
+        "status": "REVIEW_REQUIRED_UNBOUNDED_PYPA_RANGE",
+        "note": "PyPA OSV range has introduced=0 with no fixed marker (wger stopped PyPI publishing after 2.1); verify fix status and run Grype image scan before pull/start."
+      }
+    },
+    "valkey": {
+      "ref": "docker.io/valkey/valkey@sha256:c3b7a10e8080c9de0c61791a78c791b293fa440e791d7b67bcd2be968f3446a7",
+      "amd64_digest": "sha256:86178213d8ad9cb6218d948f965315ab5c7e7e7b1286505d413b1968b05d1995",
+      "version": "8.1.12",
+      "source_tag": "8.1.12-alpine",
+      "published_at": "2026-12-05T01:00:18Z",
+      "source_url": "https://hub.docker.com/r/valkey/valkey",
+      "license": "BSD-3-Clause",
+      "os_image_allowed": false,
+      "legal_signoff": "HOLD (D13 counsel)",
+      "runtime_status": "PINNED_NOT_PULLED",
+      "loopback_port": null,
+      "container_port": 6379,
+      "bind_policy": "internal_only_no_published_port",
+      "osv": {
+        "status": "IMAGE_SBOM_GRYPE_REQUIRED_BEFORE_START",
+        "ids": [],
+        "note": "BSD-3-Clause drop-in Redis replacement avoiding Redis 7.4+ RSALv2/SSPLv1 licensing."
+      }
+    },
+    "nginx": {
+      "ref": "docker.io/library/nginx@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce",
+      "amd64_digest": "sha256:e34b30a4e3653605a212b827a52133b54fb40b187547e5899ecd5f0cbe5f9e90",
+      "version": "1.30.9",
+      "source_tag": "1.30.9-alpine",
+      "published_at": "2026-12-14T04:50:46Z",
+      "source_url": "https://hub.docker.com/_/nginx",
+      "license": "BSD-2-Clause",
+      "os_image_allowed": false,
+      "legal_signoff": "HOLD (D13 counsel)",
+      "runtime_status": "PINNED_NOT_PULLED",
+      "loopback_port": 18650,
+      "container_port": 8080,
+      "osv": {
+        "status": "IMAGE_SBOM_GRYPE_REQUIRED_BEFORE_START",
+        "ids": []
+      }
+    }
+  },
+  "dispositions": {
+    "firefly_iii": "REJECTED_DUPLICATE",
+    "bigcapital": "KEEP_EXTERNAL_EXISTING",
+    "dolibarr": "HOLD_UNTIL_NEEDED",
+    "twenty_crm": "HOLD_UNTIL_NEEDED",
+    "erpnext": "HOLD_UNTIL_NEEDED",
+    "mariadb": "DEFERRED_UNLESS_POSTGRES_FAILS_DOLIBARR"
+  }
+}

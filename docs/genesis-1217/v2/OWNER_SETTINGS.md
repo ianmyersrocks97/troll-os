@@ -152,3 +152,22 @@ Conductor's reading, not Ian's words:
   7. Keep physical watch/phone/XR verification honestly marked `hardware_tested: false` / `NOT_RUN` until physical hardware is attached.
 
 Still not lifted (permanent hard limits unless Ian explicitly rules otherwise): `$0` paid spend / paid API keys (`D16`), pushing existing repos or publishing, deploying or changing the live `mominc.online/HexGenieOS/` page, release signing, agent legal sign-off (`D13`), and keeping protected assets untouched (`MOM Inc.`, `MOM-Postiz` WSL, `.wslconfig`, `D:\` drive-root Git repo, `b2/b3/b4`, historical workout scores).
+
+## Owner ruling, 25 Dec 2026 (Master Engine Plan — 8 Owner Decisions)
+
+Ian said (answering the 8 open decisions from `docs/MASTER_ENGINE_PLAN_AUDIT_2026-12-25.md`):
+
+> Yes to all of recommendations
+
+Conductor's reading, not Ian's words (recording each recommended disposition from `docs/MASTER_ENGINE_PLAN_AUDIT_2026-12-25.md` §7):
+
+1. **Patience multiplier — DROPPED:** `X51` stands; permanent world pieces come from finished work only (`PlayStore.record_finished_work`); zero multipliers, credits, coins, or interruption penalties.
+2. **15 / 45 / 90 minute steps — PLAIN HISTORY ONLY:** Plain dated focus-session elapsed history only (`PlayStore.record_focus_session` / `POST /api/play/focus-session`); zero escalating goals, targets, countdowns, or streaks.
+3. **Accounting — KEEP BIGCAPITAL:** Reject Firefly III as duplicate (`REJECTED_DUPLICATE`); keep `BigCapitalAdapter` (`HIVE-488`, external AGPL-3.0 on `127.0.0.1:8085`; live reads require explicit owner go).
+4. **Databases — ONE SHARED POSTGRES SERVER, SEPARATE DATABASE AND ROLE PER APP** (`AGENTS.md:29`; internal network only, zero published host ports).
+5. **MariaDB for Dolibarr — DEFER:** Decide only if PostgreSQL fails testing if/when Dolibarr is un-held.
+6. **Container runtime — ROOTLESS PODMAN IN `D:\WSL\hexgenie`** (`D22`; never Docker Desktop; never touch `MOM-Postiz` or `.wslconfig`).
+7. **Pinning order — ACTUAL BUDGET FIRST, THEN WGER; HOLD DOLIBARR AND TWENTY UNTIL NEEDED:** Pinned by immutable OCI digest in `ops/ops_containers/ops-pins.json` (`PINNED_NOT_PULLED`; root `pins.yaml` left frozen for S0-02/A2 hash-lock compatibility).
+8. **CRM data class — `P0`:** Strictly local per-profile (`scaffold/adapters_factory/ops_contacts.py`, `scaffold/coordinator/routes_ops.py`).
+
+Still not lifted (permanent hard limits unless Ian explicitly rules otherwise): `$0` paid spend / paid API keys (`D16`), pushing existing repos or publishing, deploying or changing the live `mominc.online/HexGenieOS/` page, release signing, agent legal sign-off (`D13` counsel remains `HOLD`), editing `decisions/` (`AGENTS.md:22`), and keeping protected assets untouched (`MOM Inc.`, `MOM-Postiz` WSL, `.wslconfig`, `D:\` drive-root Git repo, `b2/b3/b4`, historical workout scores).

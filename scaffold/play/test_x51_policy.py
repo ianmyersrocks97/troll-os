@@ -126,3 +126,13 @@ def test_ui_panels_and_games_catalog_pass_x51_policy() -> None:
         ops_src = _strip_python_doc_comments_for_play_check(ops_router.read_text(encoding="utf-8"))
         ohit = FORBIDDEN_X51_B21_RE.search(ops_src)
         assert ohit is None, f"routes_ops.py: forbidden term {ohit.group(0)!r}"
+
+    play_router = REPO_ROOT / "scaffold/coordinator/routes_play.py"
+    rp_src = _strip_python_doc_comments_for_play_check(play_router.read_text(encoding="utf-8"))
+    if rp_src.startswith('"""'):
+        end = rp_src.find('"""', 3)
+        if end != -1:
+            rp_src = rp_src[end + 3 :]
+    rp_body = re.sub(r'"""[\s\S]*?"""', "", rp_src)
+    rphit = FORBIDDEN_X51_B21_RE.search(rp_body)
+    assert rphit is None, f"routes_play.py: forbidden term {rphit.group(0)!r}"

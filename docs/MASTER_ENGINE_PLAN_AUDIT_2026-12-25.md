@@ -138,7 +138,9 @@ MyR5 lives in `D:\Repos\coach-app` (`w/r118-recovered`). Historical workout scor
 - **W4-8:** This audit document, `docs/ACQUISITIONS.md` dispositions, and `LOCAL_INVENTORY.md` Bigcapital AGPL-3.0 correction.
 
 ### (b) Blocked / Hold (`NOT_RUN`)
-- Pulling/running Actual, Firefly, Dolibarr, ERPNext, Twenty, or wger containers (needs digest pins, 7-day age, runtime grant).
+- Pulling/running Actual Budget or wger containers in `D:\WSL\hexgenie` (Wave 5 pins both by immutable OCI digest in `ops/ops_containers/ops-pins.json` with `PINNED_NOT_PULLED`; live pull/bring-up, image SBOM/Grype scans, and wger `PYSEC-2023-143`/`PYSEC-2023-144` review remain `NOT_RUN`).
+- Firefly III (`REJECTED_DUPLICATE` per 2026-12-25 owner ruling — keeping Bigcapital `HIVE-488`).
+- Dolibarr, ERPNext, and Twenty CRM (`HOLD_UNTIL_NEEDED` per 2026-12-25 owner ruling; MariaDB deferred unless PostgreSQL fails Dolibarr testing).
 - Container integration tests (`NOT_RUN`).
 - Any copyleft component in an OS image (`D13` counsel & `OD11`).
 - Twenty CRM including Enterprise files (`D13` counsel).
@@ -148,8 +150,22 @@ MyR5 lives in `D:\Repos\coach-app` (`w/r118-recovered`). Historical workout scor
 - Real MyR5 data or writes to wger (explicit grant; historical scores untouched).
 - Bank feeds, payments, invoice sending (separate T2/T3 decisions).
 
-## 7. Decisions for Ian (8 Owner Decisions)
+## 7. Decisions for Ian (8 Owner Decisions — Finalized 2026-12-25)
 
+Ian answered **"Yes to all of recommendations"** on 2026-12-25 (recorded in `docs/genesis-1217/v2/OWNER_SETTINGS.md`; `decisions/` left untouched per `AGENTS.md:22`).
+
+| # | Decision | Finalized Ruling (2026-12-25) | Wave 5 Implementation |
+|---|---|---|---|
+| 1 | Patience multiplier | **DROP IT** (`X51` stands; permanent world pieces on finished work only) | Confirmed; zero multipliers/credits/interruption penalties |
+| 2 | 15 / 45 / 90 minute steps | **PLAIN HISTORY ONLY** (no escalating goals/streaks) | `W5-2`: `PlayStore.record_focus_session` + `POST /api/play/focus-session` |
+| 3 | Accounting | **KEEP BIGCAPITAL** (reject Firefly III) | `Firefly III` = `REJECTED_DUPLICATE`; `Bigcapital` = `KEEP_EXTERNAL (HIVE-488)` |
+| 4 | Databases | **ONE SHARED POSTGRES SERVER**, separate DB & role per app | `W5-4`: `postgres` `16.16-alpine` internal-only + `01-init-apps.sh` (`wger_app` / `wger_db`) |
+| 5 | MariaDB for Dolibarr | **DEFER** (decide only if PostgreSQL fails Dolibarr testing) | `ops-pins.json`: `mariadb` = `DEFERRED_UNLESS_POSTGRES_FAILS_DOLIBARR` |
+| 6 | Container runtime | **ROOTLESS PODMAN IN `D:\WSL\hexgenie`** (`D22`) | `W5-4`: `ops/ops_containers/podman_ops_factory.py` (never Docker Desktop; `MOM-Postiz`/`.wslconfig` untouched) |
+| 7 | First app to pin | **ACTUAL FIRST, THEN WGER; HOLD DOLIBARR & TWENTY** | `W5-4`: Actual `v26.12.0-alpine` (`127.0.0.1:18610`), wger `2.7.0` + Valkey `8.1.12-alpine` + Nginx `1.30.9-alpine` (`127.0.0.1:18650`), root `pins.yaml` left frozen |
+| 8 | CRM data class | **`P0`** (strictly local) | Confirmed in `ops_contacts.py` & `routes_ops.py` |
+
+*Original Wave 4 recommendations retained below for provenance:*
 1. **Patience multiplier:** drop it, or override `X51`? *Recommend: drop it.*
 2. **15 / 45 / 90 minute steps:** plain history or goals? *Recommend: history only.*
 3. **Accounting:** keep Bigcapital or add Firefly III? *Recommend: keep Bigcapital.*
@@ -158,3 +174,5 @@ MyR5 lives in `D:\Repos\coach-app` (`w/r118-recovered`). Historical workout scor
 6. **Container runtime:** rootless Podman in `D:\WSL\hexgenie`, or Docker Desktop? *Recommend: Podman.*
 7. **First app to pin:** *Recommend Actual, then wger. Hold Dolibarr and Twenty until there is a real need.*
 8. **CRM data class:** `P0` or `P1`? *Recommend: `P0`.*
+
+**Wave 5 deliverables (`W5-1`–`W5-4`):** owner decisions recorded (`W5-1`), plain dated focus-session elapsed history (`W5-2`), `R4-m1` stage-lifecycle no-op release fix (`W5-3`), and digest-pinned rootless Podman specs + validator in `ops/ops_containers/` (`W5-4`). Live container pull/start, image SBOM/Grype scans, wger `PYSEC-2023-143`/`PYSEC-2023-144` resolution, and `D13` counsel remain `NOT_RUN` / `HOLD`.
