@@ -112,7 +112,7 @@ export async function createJobs({store, workerSource, onEvent, onLive, mayStart
     }
     const was = j.state, n = steps.filter(s => s.state === 'done').length
     j.steps = steps; j.raw = t; j.progress = state === 'done' ? 1 : steps.length ? n / steps.length : 0; Object.assign(j, {reason, paused, draft})
-    if (state !== was) { j.state = state; if (state !== 'done' && state !== 'failed') j.told = false; if (state === 'running') j.started ??= Date.now(); if (state === 'done') j.ended = Date.now(); tell(j, was ? state : 'ordered', state === 'failed' ? j.reason ?? '' : `${n}/${steps.length} steps`) } else log(j, `event  ${n}/${steps.length} steps`)
+    if (state !== was) { j.state = state; if (state !== 'done' && state !== 'failed') j.told = false; if (state === 'running') j.started ??= Date.now(); if (state === 'done') j.ended = Date.now(); tell(j, was ? state : 'ordered', state === 'failed' ? j.reason ?? '' : `${n}/${steps.length} steps`); if (state === 'cancelled') trim() } else log(j, `event  ${n}/${steps.length} steps`)
   }
   const link = v => { if (v !== live) onLive(live = v) }
   const list = () => client.listTasks().then(r => { for (const t of (Array.isArray(r) ? r : r?.tasks ?? []).filter((t, i) => i < KEEP || seen.has('hive:' + (t?.id ?? t?.task_id))).reverse()) hear(t); link(true) }, () => link(false))
@@ -135,6 +135,7 @@ export async function createJobs({store, workerSource, onEvent, onLive, mayStart
       if (j.source === 'hive') return api.resume(j)
       if (j.state !== 'failed' && j.state !== 'cancelled') return
       mayStart(j)
+      if (!jobs.includes(j)) jobs.push(j)          // long cancelled and dropped from the list, but still open in a panel
       Object.assign(j, {state: 'queued', reason: null, progress: 0, tenth: null, laid: 0, told: false}); j.steps.forEach(s => { s.state = 'queued' })
       tell(j, 'again'); bind(j)
     },

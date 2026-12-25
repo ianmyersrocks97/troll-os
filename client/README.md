@@ -36,7 +36,8 @@ Tests:
 
 ## Good to know
 
-- **Head lean needs one file that is not here:** `face_landmarker.task` (MediaPipe, Google). Put it in `client/models/`, write its SHA-256 into `face-lock.json`, build again. Until then the camera gives fists, guard and palm, and Z and X lean.
+- **Head lean** uses `face_landmarker.task` (MediaPipe, Google, Apache-2.0) in `client/models/`, checked against `face-lock.json`. The file is not in git; the address it came from is in the lock. A build without it still has fists, guard and palm, and Z and X lean.
+- The camera models run in a worker of their own, on the processor. No picture leaves the page.
 - Handoffs are written lines. There are no recorded voices in this build.
 - "Tree diff" is the change in the tree of the world. HIVE publishes no code diffs or token streams; the Events tab shows every raw event it does publish.
 - PRESSURE stops drawing the movement of distant workers and CRITICAL stops everything but the fight. Their jobs go on. This eases the load; it hands no memory back.

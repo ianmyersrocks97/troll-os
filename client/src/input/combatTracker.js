@@ -107,13 +107,14 @@ export function orbit(pos, target, speed, dt) {
   return {x: target.x + x * c + z * s, z: target.z - x * s + z * c}
 }
 
-/** Speed of one point, a little smoothed; a gap in the pictures is no movement. */
+/** Speed of one point, a little smoothed; a gap in the pictures is no movement. On a busy PC two looks at the arms may be half a second apart. */
+const GAP = .6
 export function createSpeed() {
   let last = null, v = 0
   return (p, t) => {
     if (!p) { last = null; return v = 0 }
-    if (last && t > last.t && t - last.t < .3) v += (Math.hypot(p.x - last.x, p.y - last.y, (p.z ?? 0) - (last.z ?? 0)) / (t - last.t) - v) * .6
-    else if (!last || t - last.t >= .3) v = 0
+    if (last && t > last.t && t - last.t < GAP) v += (Math.hypot(p.x - last.x, p.y - last.y, (p.z ?? 0) - (last.z ?? 0)) / (t - last.t) - v) * .6
+    else if (!last || t - last.t >= GAP) v = 0
     if (!last || t > last.t) last = {...p, t}
     return v
   }
@@ -142,31 +143,44 @@ export function readBody({face, pose, hand}, aspect = 4 / 3) {
   return out
 }
 
+/** Runs beside the page, or the models would take half of every picture's time. One picture in, what was found in it out.
+ *  The head every time; body and palm take turns, because each model costs processor time. */
+const DETECTOR = `const models = {}, seen = {}; let turn = 0
+onmessage = async ({data: d}) => {
+  try {
+    if (d.files) {
+      const vision = await import(d.files.module)
+      for (const [key, kind, extra] of d.make) if (d.files[key]) models[key] = await vision[kind].createFromOptions({wasmLoaderPath: d.files.loader, wasmBinaryPath: d.files.wasm}, {baseOptions: {modelAssetPath: d.files[key], delegate: 'CPU'}, runningMode: 'VIDEO', ...extra})
+      return postMessage({ready: Object.keys(models)})
+    }
+    const next = turn++ % 2 ? 'hand' : 'pose'
+    for (const k of ['face', next]) if (models[k]) seen[k] = models[k].detectForVideo(d.picture, d.now)
+    d.picture.close()
+    postMessage({now: d.now, aspect: d.aspect, fresh: next === 'pose', seen: {face: {facialTransformationMatrixes: seen.face?.facialTransformationMatrixes}, pose: {landmarks: seen.pose?.landmarks}, hand: {landmarks: seen.hand?.landmarks}}})
+  } catch (e) { postMessage({error: String(e?.message ?? e)}) }
+}`
+const MAKE = [['face', 'FaceLandmarker', {numFaces: 1, outputFacialTransformationMatrixes: true}], ['pose', 'PoseLandmarker', {numPoses: 1}], ['hand', 'HandLandmarker', {numHands: 1}]]
+
 export const NO_FACE = 'The head model (face_landmarker.task) is not in this build. Lean with Z and X.'
-/** The webcam. files: {module, loader, wasm, face, pose, hand} as URLs. onBody(readBody(), seconds, whether the arms were looked at this time) comes about 20 times a second. */
-export function createCombatCamera({files, onBody, onEnd, importModule = url => import(/* @vite-ignore */ url)}) {
-  let media = null, video = null, loop = 0, last = 0, turn = 0, run = 0
-  const models = {}, seen = {}
+/** The webcam. files: {module, loader, wasm, face, pose, hand} as URLs. onBody(readBody(), seconds, whether the arms were looked at this time) comes at most 20 times a second. */
+export function createCombatCamera({files, onBody, onEnd}) {
+  let media = null, video = null, loop = 0, last = 0, run = 0, worker = null, busy = false, head = false
   function stop() {
-    run++; turn = 0; cancelAnimationFrame(loop)
+    run++; cancelAnimationFrame(loop); busy = head = false
+    worker?.terminate(); worker = null
     media?.getTracks().forEach(t => t.stop()); media = null
     if (video) video.srcObject = null
-    for (const k in models) { models[k].close(); delete models[k]; delete seen[k] }
   }
+  const fail = why => { stop(); onEnd?.(Error(why)) }
   function tick(now) {
     loop = requestAnimationFrame(tick)
-    if (video.readyState < 2 || now - last < 50) return
-    last = now
-    try {
-      // The head every time; body and palm take turns, because each model costs processor time.
-      if (models.face) seen.face = models.face.detectForVideo(video, now)
-      const next = turn++ % 2 ? 'hand' : 'pose'
-      if (models[next]) seen[next] = models[next].detectForVideo(video, now)
-      onBody(readBody(seen, video.videoWidth / Math.max(1, video.videoHeight)), now / 1000, next === 'pose')
-    } catch (e) { stop(); onEnd?.(e) }
+    if (busy || video.readyState < 2 || now - last < 50) return
+    last = now; busy = true
+    const mine = run, aspect = video.videoWidth / Math.max(1, video.videoHeight)
+    createImageBitmap(video).then(picture => { if (mine === run) worker.postMessage({picture, now, aspect}, [picture]); else picture.close() }, () => { if (mine === run) busy = false })
   }
   return {
-    get on() { return !!media }, get head() { return !!models.face }, stop,
+    get on() { return !!media }, get head() { return head }, stop,
     async start() {
       stop()
       const mine = run, late = () => { if (mine !== run) throw Error('Switched off') }
@@ -175,19 +189,17 @@ export function createCombatCamera({files, onBody, onEnd, importModule = url => 
       if (mine !== run) { got.getTracks().forEach(t => t.stop()); return false }
       media = got
       try {
-        const vision = await importModule(files.module), set = {wasmLoaderPath: files.loader, wasmBinaryPath: files.wasm}; late()
-        const make = async (key, kind, extra) => {
-          if (!files[key]) return
-          const m = await vision[kind].createFromOptions(set, {baseOptions: {modelAssetPath: files[key], delegate: 'CPU'}, runningMode: 'VIDEO', ...extra})
-          if (mine !== run) { m.close(); late() }
-          models[key] = m
-        }
-        await make('face', 'FaceLandmarker', {numFaces: 1, outputFacialTransformationMatrixes: true})
-        await make('pose', 'PoseLandmarker', {numPoses: 1})
-        await make('hand', 'HandLandmarker', {numHands: 1})
+        const url = URL.createObjectURL(new Blob([DETECTOR], {type: 'text/javascript'})); worker = new Worker(url)
+        const ready = await new Promise((done, no) => {
+          worker.onmessage = ({data}) => data.ready ? done(data.ready) : no(Error(data.error)); worker.onerror = e => { e.preventDefault(); no(Error(e.message || 'The camera models did not start')) }
+          worker.postMessage({make: MAKE, files: Object.fromEntries(['module', 'loader', 'wasm', 'face', 'pose', 'hand'].map(k => [k, files[k]]))})
+        }).finally(() => URL.revokeObjectURL(url)); late()
+        head = ready.includes('face')
+        worker.onmessage = ({data}) => { if (mine !== run) return; if (data.error) return fail(data.error); busy = false; onBody(readBody(data.seen, data.aspect), data.now / 1000, data.fresh) }
+        worker.onerror = e => { e.preventDefault(); if (mine === run) fail(e.message || 'The camera models stopped') }
         video ??= Object.assign(document.createElement('video'), {muted: true, playsInline: true})
         video.srcObject = media; await video.play(); late()
-        media.getVideoTracks()[0].addEventListener('ended', () => { if (mine === run) { stop(); onEnd?.(Error('The camera was unplugged')) } })
+        media.getVideoTracks()[0].addEventListener('ended', () => { if (mine === run) fail('The camera was unplugged') })
         loop = requestAnimationFrame(tick)
         return true
       } catch (e) { if (mine === run) stop(); throw e }
