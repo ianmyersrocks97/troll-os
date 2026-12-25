@@ -6476,6 +6476,13 @@ def create_app(
         "voice_ctrl": voice_ctrl, "voice_stop": _arena_voice_stop,
     }))
 
+    from scaffold.coordinator.routes_play import build_router as _build_play_router
+    app.include_router(_build_play_router({
+        **{k: f17_ctx[k] for k in (
+            "check_origin", "check_token", "require_user_actor", "is_guest", "is_stopped", "f17_gates", "active_profile_id")},
+        "state_root": state_root,
+    }))
+
     return app
 
 

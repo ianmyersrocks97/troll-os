@@ -1,0 +1,24 @@
+{
+  "needs": {
+    "hand_eye": ["hand-eye", "hand eye", "hand-eye coordination", "aiming", "coordination"],
+    "speed": ["fast", "quick", "reflexes", "reaction", "time pressure"],
+    "reading": ["read", "words", "text"],
+    "maths": ["math", "numbers", "sums"],
+    "hearing": ["sound", "music", "listening"],
+    "moving": ["exercise", "body", "standing", "movement"],
+    "camera": ["webcam"]
+  },
+  "games": [
+    {"id": "lanterns", "name": "Lantern Crossing", "skill": "planning", "needs": [], "at": "genesis:work-game", "work": []},
+    {"id": "goon-2048", "name": "Goon (2048)", "skill": "planning", "needs": [], "at": "site:/play/goon/", "work": []},
+    {"id": "stem", "name": "STEM practice", "skill": "maths", "needs": ["reading", "maths"], "at": "api:/api/tutor/lesson", "work": []},
+    {"id": "misinformation", "name": "Misinformation Machine", "skill": "fact checking", "needs": ["reading", "hand_eye"], "at": "site:/play/misinformation/", "work": []},
+    {"id": "stack", "name": "Build Your Stack", "skill": "building", "needs": [], "at": "site:/play/fuel/", "work": []},
+    {"id": "hand", "name": "Hand Customizer", "skill": "shaping", "needs": [], "at": "site:/apps/hand/", "work": []},
+    {"id": "music-desk", "name": "The Music Desk", "skill": "music", "needs": ["hearing"], "at": "site:/play/djscratch/", "work": []},
+    {"id": "nitro-fuel", "name": "Nitro Fuel", "skill": "reflexes", "needs": ["hand_eye", "speed"], "at": "site:/apps/fuel/", "work": []},
+    {"id": "coach-jump", "name": "Coach Jump", "skill": "reflexes", "needs": ["hand_eye", "speed"], "at": "site:/apps/jump/", "work": []},
+    {"id": "hero-city", "name": "Hero City", "skill": "reflexes", "needs": ["hand_eye", "speed"], "at": "/arena", "work": []},
+    {"id": "coach", "name": "Coach MYR5", "skill": "fitness", "needs": ["moving", "camera"], "at": "site:/apps/coach/", "work": []}
+  ]
+}
