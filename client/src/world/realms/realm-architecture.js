@@ -111,16 +111,37 @@ export function resolveSafePropPositions(props = []) {
  */
 export function isPillarOccludingSightline(px, pz, camX, camZ, targetX = 0, targetZ = 0, clearance = 1.45) {
   const camR = Math.hypot(camX - targetX, camZ - targetZ)
-  if (camR < 6.8) return false
+  if (camR < 6.4) return false
+  // Catch camera sitting right beside/inside a pillar capital box (half-diagonal ~0.98m)
+  if (Math.hypot(px - camX, pz - camZ) < 1.55) return true
   const vx = targetX - camX
   const vz = targetZ - camZ
   const lenSq = vx * vx + vz * vz
   if (lenSq < 1e-4) return false
   const t = ((px - camX) * vx + (pz - camZ) * vz) / lenSq
-  if (t <= 0.04 || t >= 0.90) return false
-  const closestX = camX + vx * t
-  const closestZ = camZ + vz * t
+  if (t <= -0.05 || t >= 0.90) return false
+  const clampedT = Math.max(0, t)
+  const closestX = camX + vx * clampedT
+  const closestZ = camZ + vz * clampedT
   return Math.hypot(px - closestX, pz - closestZ) < clearance
+}
+
+/**
+ * Pure vertical sightline occlusion predicate: returns true when the camera rises high enough
+ * that the front-facing ceiling cornice (y >= 6.24) or ribs cross the sightline to the god/slabs (B4).
+ */
+export function isCeilingOccludingSightline(camPos, targetPos) {
+  if (!camPos) return false
+  const cy = camPos.y
+  if (cy >= 5.95) return true
+  const tx = targetPos?.x ?? 0
+  const tz = targetPos?.z ?? 0
+  const camR = Math.hypot(camPos.x - tx, camPos.z - tz)
+  if (camR <= 8.0) return false
+  // Check where the sightline from camera to god crown (y = 2.8) crosses the cornice ring (r = 8.3)
+  const frac = (camR - 8.3) / camR
+  const yAtCornice = cy + (2.8 - cy) * Math.max(0, frac)
+  return yAtCornice >= 5.95
 }
 
 function buildMythologicalPillars(THREE, pillarStyle, {trackGeo, trackMat, lean, godAccent}) {
@@ -344,9 +365,58 @@ function buildEnclosedCeiling(THREE, ceilingType, {trackGeo, trackMat, lean, acc
 }
 
 /**
- * Create a complete enclosed architectural + lighting + prop installation for a Level 1 Realm god.
+ * Fixed-topology realm light rig (4 non-shadow PointLights + 1 shadow-casting SpotLight) owned once by realm.js.
+ * Eliminates Three.js shader program recompilations across all 24 god transitions and cuts shadow passes to 1x 2D map (I5).
  */
-export function createRealmArchitecture(THREE, godId, {lean = false, godAccent = '#8cf4ff', floorPBRCache = null} = {}) {
+export function createRealmLightRig(THREE, {lean = false} = {}) {
+  const group = new THREE.Group()
+  group.name = 'realm-fixed-light-rig'
+  const pointLights = []
+  for (let i = 0; i < 3; i++) {
+    const p = new THREE.PointLight('#ffffff', 0, 14, 1.18)
+    p.name = `realm-point-${i}`
+    p.castShadow = false
+    group.add(p)
+    pointLights.push(p)
+  }
+  const heroKey = new THREE.PointLight('#e6f4ff', 0, 7.5, 1.15)
+  heroKey.name = 'realm-hero-key'
+  heroKey.castShadow = false
+  group.add(heroKey)
+
+  const spotLight = new THREE.SpotLight('#ffffff', 0, 22, Math.PI * 0.46, 0.68, 1.0)
+  spotLight.name = 'realm-shadow-spot'
+  spotLight.position.set(0, 7.2, -1.5)
+  spotLight.target.position.set(0, 1.0, 0)
+  if (!lean) {
+    spotLight.castShadow = true
+    spotLight.shadow.mapSize.set(512, 512)
+    spotLight.shadow.bias = -0.0012
+    spotLight.shadow.normalBias = 0.04
+    spotLight.shadow.camera.near = 0.4
+    spotLight.shadow.camera.far = 22
+  }
+  group.add(spotLight, spotLight.target)
+
+  let disposed = false
+  return {
+    group,
+    pointLights,
+    heroKey,
+    spotLight,
+    dispose() {
+      if (disposed) return
+      disposed = true
+      spotLight.shadow?.map?.dispose?.()
+    },
+  }
+}
+
+/**
+ * Create a complete enclosed architectural + lighting + prop installation for a Level 1 Realm god.
+ * When `lightRig` is passed (realm.js production path), binds into the fixed-topology rig for 0 shader recompiles (I5).
+ */
+export function createRealmArchitecture(THREE, godId, {lean = false, godAccent = '#8cf4ff', floorPBRCache = null, lightRig = null} = {}) {
   const config = getRealmConfig(godId)
   const group = new THREE.Group()
   group.name = `realm-architecture-${config.id}`
@@ -368,7 +438,7 @@ export function createRealmArchitecture(THREE, godId, {lean = false, godAccent =
   })
   group.add(pillarKit.group)
 
-  // 3. Enclosed mythological ceiling (y >= 6.58, BackSide canopy)
+  // 3. Enclosed mythological ceiling (y >= 6.58, BackSide canopy; hides cleanly when sightline crosses cornice/ribs — B4)
   const ceiling = buildEnclosedCeiling(THREE, config.ceilingType, {
     trackGeo,
     trackMat,
@@ -390,19 +460,29 @@ export function createRealmArchitecture(THREE, godId, {lean = false, godAccent =
   }
   group.add(propsGroup)
 
-  // 5. Localized practical lights (max 1 shadow caster per realm for I5 perf) + hero god rim accent (M7)
+  // 5. Practical lights bound to fixed-topology rig (zero shader recompiles, 1x 2D spot shadow) or standalone fallback for tests
+  const ownsRig = !lightRig
+  const rig = lightRig ?? createRealmLightRig(THREE, {lean})
   const lightsGroup = new THREE.Group()
   lightsGroup.name = `realm-lights-${config.id}`
+  if (ownsRig) lightsGroup.add(rig.group)
+
   const practicalLights = []
   const emberGeo = trackGeo(new THREE.SphereGeometry(0.085, 8, 6))
 
-  // Pick single highest-priority shadow-casting light (prefer spotlight if present, else first castShadow point)
-  let shadowLightIndex = config.practicalLights.findIndex(l => l.castShadow && l.type === 'spot')
-  if (shadowLightIndex < 0) shadowLightIndex = config.practicalLights.findIndex(l => l.castShadow)
+  // Reset all rig slots cleanly before configuring this realm
+  for (const p of rig.pointLights) p.intensity = 0
+  rig.spotLight.intensity = 0
+
+  let spotUsed = false
+  let ptIdx = 0
+  // Prefer an explicit Blueprint spot light for the single shadow-casting spot slot, else first castShadow practical
+  let spotSourceIdx = config.practicalLights.findIndex(l => l.type === 'spot')
+  if (spotSourceIdx < 0) spotSourceIdx = config.practicalLights.findIndex(l => l.castShadow)
+  if (spotSourceIdx < 0) spotSourceIdx = 0
 
   config.practicalLights.forEach((lCfg, idx) => {
     let [lx, ly, lz] = lCfg.position
-    // Match closest shifted ground prop within 0.85m horizontal radius (M6)
     let bestDist = 0.85
     let matchedShift = null
     for (const sp of safeProps) {
@@ -418,29 +498,29 @@ export function createRealmArchitecture(THREE, godId, {lean = false, godAccent =
     }
 
     let light
-    const decay = lCfg.decay ?? (lCfg.type === 'spot' ? 1.0 : 1.18)
-    const baseIntensity = lCfg.intensity * (lCfg.type === 'spot' ? 7.0 : 4.6)
-    if (lCfg.type === 'spot') {
-      light = new THREE.SpotLight(lCfg.color, baseIntensity, lCfg.distance * 1.8, Math.PI * 0.44, 0.68, decay)
-      light.position.set(lx, ly, lz)
+    let baseIntensity
+    if (idx === spotSourceIdx && !spotUsed) {
+      spotUsed = true
+      light = rig.spotLight
+      baseIntensity = lCfg.intensity * (lCfg.type === 'spot' ? 7.0 : 5.4)
+      light.color.set(lCfg.color)
+      light.intensity = baseIntensity
+      light.distance = Math.max(16, lCfg.distance * 1.8)
+      light.decay = lCfg.decay ?? 1.0
+      light.position.set(lx, Math.max(ly, 2.4), lz)
       light.target.position.set(0, 1.0, 0)
-      lightsGroup.add(light.target)
-    } else {
-      light = new THREE.PointLight(lCfg.color, baseIntensity, lCfg.distance * 1.65, decay)
+      light.target.updateMatrixWorld()
+    } else if (ptIdx < rig.pointLights.length) {
+      light = rig.pointLights[ptIdx++]
+      baseIntensity = lCfg.intensity * 4.6
+      light.color.set(lCfg.color)
+      light.intensity = baseIntensity
+      light.distance = lCfg.distance * 1.65
+      light.decay = lCfg.decay ?? 1.18
       light.position.set(lx, ly, lz)
+    } else {
+      return
     }
-    light.name = lCfg.id
-    if (!lean && idx === shadowLightIndex) {
-      light.castShadow = true
-      light.shadow.mapSize.set(512, 512)
-      light.shadow.bias = -0.0012
-      light.shadow.normalBias = 0.04
-      if (light.shadow.camera) {
-        light.shadow.camera.near = 0.3
-        light.shadow.camera.far = Math.max(12, lCfg.distance * 1.4)
-      }
-    }
-    lightsGroup.add(light)
 
     let bead = null
     if (lCfg.type === 'point' && ly < 5.5 && Math.hypot(lx, lz) > 0.5) {
@@ -463,12 +543,12 @@ export function createRealmArchitecture(THREE, godId, {lean = false, godAccent =
     })
   })
 
-  // Dedicated tight hero-figure rim light (non-shadow-casting) so the central god always reads crisply in ASCII (M7)
-  const heroKeyColor = config.practicalLights[0]?.color ?? godAccent
-  const heroKey = new THREE.PointLight(heroKeyColor, 11.5, 6.2, 1.25)
-  heroKey.position.set(0, 2.9, 2.15)
-  heroKey.name = `hero-key-${config.id}`
-  lightsGroup.add(heroKey)
+  // Dedicated high-contrast hero rim/key light so central god pops clearly against floor & dark void (M7)
+  const isPaleFloor = config.floorTexturePolyHavenId === 'marble_01'
+  rig.heroKey.color.set(isPaleFloor ? '#ffcf70' : '#e6f4ff')
+  rig.heroKey.intensity = isPaleFloor ? 16.0 : 18.5
+  rig.heroKey.distance = 7.2
+  rig.heroKey.position.set(0.85, 2.75, 2.35)
 
   group.add(lightsGroup)
 
@@ -487,6 +567,7 @@ export function createRealmArchitecture(THREE, godId, {lean = false, godAccent =
     practicalLights,
     updateOcclusion(camPos, targetPos) {
       if (disposed) return 0
+      ceiling.visible = !isCeilingOccludingSightline(camPos, targetPos)
       return pillarKit.applyOcclusion(camPos, targetPos)
     },
     getOccludedPillarMask() {
@@ -509,9 +590,7 @@ export function createRealmArchitecture(THREE, godId, {lean = false, godAccent =
       disposed = true
       floorPBR.dispose()
       pillarKit.disposeInstanced()
-      for (const item of practicalLights) {
-        item.light.shadow?.map?.dispose?.()
-      }
+      if (ownsRig) rig.dispose()
       for (const g of geos) g.dispose()
       for (const m of mats) m.dispose()
     },

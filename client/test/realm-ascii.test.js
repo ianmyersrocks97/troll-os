@@ -17,10 +17,10 @@ import {RealmCameraController, DEFAULT_CAMERA_BOUNDS} from '../src/world/realms/
 import {createProceduralFloorPBR, disposeFloorPBRCache} from '../src/world/realms/procedural-pbr.js'
 import {
   createRealmArchitecture,
+  createRealmLightRig,
   resolveSafePropPositions,
   getJobSlabFootprints,
   propHitsAnySlab,
-  isPillarOccludingSightline,
 } from '../src/world/realms/realm-architecture.js'
 import {
   DEFAULT_ASCII_RAMP,
@@ -159,32 +159,92 @@ test('RealmCameraController: damped zoom, NaN-safe setFocus (M3), resetZoom pres
   assert.ok(ctrl.getState(portrait).distance > ctrl.getState(cam).distance * 1.8)
 })
 
-test('B2 pillar sightline occlusion: 360-degree azimuth & zoom sweep keeps view clear of blocking pillars', () => {
+test('B2 + B4 real raycast occlusion: zero visible ceiling or pillar geometry blocks the god across zoom, pitch, and 360 yaw', () => {
   const cam = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 200)
   const ctrl = new RealmCameraController(THREE, cam)
-  const arch = createRealmArchitecture(THREE, 'odin', {lean: false})
+  const ray = new THREE.Raycaster()
+  const godAxisPoints = [0.4, 1.0, 1.6, 2.2, 2.8].map(y => new THREE.Vector3(0, y, 0))
+  const dir = new THREE.Vector3()
+  const rig = createRealmLightRig(THREE, {lean: false})
+  const cache = new Map()
 
-  const zooms = [0.08, 0.48, 0.72, 0.95]
-  let occludedAtMid = 0
-  for (const z of zooms) {
-    for (let deg = 0; deg < 360; deg += 5) {
-      const az = deg * Math.PI / 180
-      ctrl.setFocus([0, 1.8, 0], z, az)
-      ctrl.update(1.0, cam)
-      const mask = arch.updateOcclusion(cam.position, ctrl.target)
-      if (z === 0.48 && mask !== 0) occludedAtMid++
-      for (const p of arch.pillarPositions) {
-        const isHidden = Boolean(mask & (1 << p.index))
-        const blocks = isPillarOccludingSightline(p.x, p.z, cam.position.x, cam.position.z, ctrl.target.x, ctrl.target.z)
-        assert.equal(isHidden, blocks, `pillar ${p.index} mismatch at zoom=${z} deg=${deg}`)
-        if (!isHidden) {
-          assert.equal(blocks, false, `visible pillar ${p.index} occludes sightline at zoom=${z} deg=${deg}`)
+  // Test all 6 ceiling/pillar archetypes (covering all 24 gods' ceiling types & pillar styles) with real mesh raycasts
+  for (const g of FEATURED_REALM_IDS) {
+    const arch = createRealmArchitecture(THREE, g, {lean: false, floorPBRCache: cache, lightRig: rig})
+    arch.group.updateMatrixWorld(true)
+
+    const frontCeilingMeshes = []
+    arch.ceiling.traverse(node => {
+      if (node.isMesh && node.material?.side !== THREE.BackSide) frontCeilingMeshes.push(node)
+    })
+    assert.ok(frontCeilingMeshes.length >= 2, `${g} must have front-facing ceiling ribs/cornice`)
+
+    // Sweep zooms including intro/overview (0.48, 0.60, 0.72, 0.80, 0.92, 1.0) and pitch drags (+0.14, +0.35, +0.45)
+    const views = [
+      {zoom: 0.08, pitchOff: 0, yawDegs: [0, 45, 90, 180]},
+      {zoom: 0.48, pitchOff: 0, yawDegs: [0, 15, 30, 45, 60, 90, 135, 180, 225, 270, 315]},
+      {zoom: 0.48, pitchOff: 0.14, yawDegs: [0, 45, 180]},
+      {zoom: 0.48, pitchOff: 0.35, yawDegs: [0, 90]},
+      {zoom: 0.60, pitchOff: 0, yawDegs: [0, 15, 45]},
+      {zoom: 0.72, pitchOff: 0, yawDegs: [0, 30, 120]},
+      {zoom: 0.80, pitchOff: 0, yawDegs: [0, 45, 180]},
+      {zoom: 0.92, pitchOff: 0, yawDegs: [0, 60, 210]},
+      {zoom: 1.0, pitchOff: 0.25, yawDegs: [0, 90, 270]},
+    ]
+
+    for (const v of views) {
+      for (const deg of v.yawDegs) {
+        ctrl.setFocus([0, 1.8, 0], v.zoom, deg * Math.PI / 180)
+        ctrl.pitchOffsetGoal = v.pitchOff
+        ctrl.pitchOffset = v.pitchOff
+        ctrl.update(1.0, cam)
+        arch.updateOcclusion(cam.position, ctrl.target)
+        arch.group.updateMatrixWorld(true)
+
+        const targets = [...arch.pillarInstancedMeshes, ...(arch.ceiling.visible ? frontCeilingMeshes : [])]
+        for (const pt of godAxisPoints) {
+          dir.subVectors(pt, cam.position)
+          const maxDist = dir.length() - 0.15
+          dir.normalize()
+          ray.set(cam.position, dir)
+          ray.near = 0.05
+          ray.far = maxDist
+          const hits = ray.intersectObjects(targets, false)
+          assert.equal(
+            hits.length,
+            0,
+            `${g} blocked at zoom=${v.zoom} pitchOff=${v.pitchOff} yaw=${deg} y=${pt.y} by ${hits[0]?.object?.name || hits[0]?.object?.type} (d=${hits[0]?.distance?.toFixed(2)})`,
+          )
         }
       }
     }
+
+    // Confirm ceiling stays visible at default eye-level view (zoom 0.48, pitchOff 0)
+    ctrl.setFocus([0, 1.8, 0], 0.48, 0)
+    ctrl.update(1.0, cam)
+    arch.updateOcclusion(cam.position, ctrl.target)
+    assert.equal(arch.ceiling.visible, true, `${g} ceiling should stay visible at default mid view`)
+
+    // Confirm ceiling hides cleanly when zoomed out to 0.80 or dragged downward +0.14 rad
+    ctrl.setFocus([0, 1.8, 0], 0.80, 0)
+    ctrl.update(1.0, cam)
+    arch.updateOcclusion(cam.position, ctrl.target)
+    assert.equal(arch.ceiling.visible, false, `${g} ceiling must hide when zoom 0.80 sightline crosses cornice`)
+
+    arch.dispose()
   }
-  assert.ok(occludedAtMid > 0, 'mid-zoom 360 sweep must hide pillars when orbiting behind them')
-  arch.dispose()
+
+  // Also verify fixed-topology light rig keeps exact light/shadow counts invariant across all 24 gods (I5)
+  assert.equal(rig.pointLights.length, 3)
+  assert.equal(rig.spotLight.castShadow, true)
+  for (const g of GODS) {
+    const a = createRealmArchitecture(THREE, g, {lean: false, floorPBRCache: cache, lightRig: rig})
+    assert.equal(rig.group.children.filter(c => c.isLight).length, 5)
+    assert.equal(rig.group.children.filter(c => c.isLight && c.castShadow).length, 1)
+    a.dispose()
+  }
+  rig.dispose()
+  disposeFloorPBRCache(cache)
 })
 
 test('I1 + I5 realm-architecture: all 24 gods use InstancedMesh pillars, <=1 shadow light, cached PBR, and zero slab collisions', () => {

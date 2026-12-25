@@ -6,7 +6,7 @@ import {THEMES, DEFAULT_THEME, normalizeTheme, applyPlaceLighting} from './theme
 import {createThemeMaterials} from './landmarks.js'
 import {createRealmBackdrop, createGodRoomForRealm} from './realms/index.js'
 import {getRealmConfig} from './realms/realm-config.js'
-import {createRealmArchitecture} from './realms/realm-architecture.js'
+import {createRealmArchitecture, createRealmLightRig} from './realms/realm-architecture.js'
 import {RealmCameraController} from './realms/realm-camera.js'
 import {disposeFloorPBRCache} from './realms/procedural-pbr.js'
 
@@ -19,6 +19,8 @@ export function createRealm({lean, initialTheme = DEFAULT_THEME, onAsciiChange =
   let asciiEnabled = true
   let diving = false
   const floorPBRCache = new Map()
+  const lightRig = createRealmLightRig(THREE, {lean})
+  scene.add(lightRig.group)
   const mats = createThemeMaterials(THREE, currentTheme)
   const realmGeos = [], realmMats = [], realmTextures = []
   const trackGeo = g => { realmGeos.push(g); return g }
@@ -90,6 +92,7 @@ float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmis
     return {
       // While dived onto a job slab, switch cleanly to engraved press mode so slab text is crisp & legible (B3)
       enabled: asciiEnabled && !diving,
+      asciiEnabled,
       diving,
       shadowTint: cfg.asciiShadowTint,
       blackThreshold: 0.045,
@@ -207,7 +210,7 @@ float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmis
       }
       activeRoom = createGodRoomForRealm(THREE, id, {mats, lean, theme: currentTheme})
       if (activeRoom) scene.add(activeRoom.group)
-      architecture = createRealmArchitecture(THREE, id, {lean, godAccent: colourOf(id), floorPBRCache})
+      architecture = createRealmArchitecture(THREE, id, {lean, godAccent: colourOf(id), floorPBRCache, lightRig})
       scene.add(architecture.group)
       diving = false
       // Bind procedural PBR maps to floor mesh
@@ -221,7 +224,7 @@ float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmis
       applySunTint()
       onAsciiChange?.(buildAsciiSettings())
       backdrop.setGod(id)
-      cameraController.snapIntro(0.92, 0.48)
+      cameraController.snapIntro(0.62, 0.48)
       const a = await loadGod(id, lean).catch(e => { console.warn(e); return null })
       if (mine !== coming || disposed) { a?.dispose(); return }
       if (a) { a.root.position.set(0, 0, 0); scene.add(a.root) }
@@ -297,6 +300,7 @@ float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmis
         architecture = null
       }
       stone.map = null; stone.normalMap = null; stone.roughnessMap = null
+      lightRig.dispose()
       disposeFloorPBRCache(floorPBRCache)
       backdrop.dispose()
       mats.dispose()

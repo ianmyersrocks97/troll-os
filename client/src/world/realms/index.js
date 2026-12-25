@@ -11,7 +11,7 @@ import {ARCADE_COMMS_ROOTS_ROOMS} from './packs/arcade-comms-roots.js'
 export {validateGodRealmRoom, countGroupTriangles, MAX_TRIANGLES_PER_REALM} from './formula.js'
 export {REALM_CONFIGS, FEATURED_REALM_IDS, CEILING_TYPES, PILLAR_STYLES, FLOOR_TEXTURE_IDS, getRealmConfig} from './realm-config.js'
 export {RealmCameraController, DEFAULT_CAMERA_BOUNDS} from './realm-camera.js'
-export {createRealmArchitecture, resolveSafePropPositions, getJobSlabFootprints, propHitsAnySlab, isPillarOccludingSightline} from './realm-architecture.js'
+export {createRealmArchitecture, createRealmLightRig, resolveSafePropPositions, getJobSlabFootprints, propHitsAnySlab, isPillarOccludingSightline, isCeilingOccludingSightline} from './realm-architecture.js'
 export {createProceduralFloorPBR, disposeFloorPBRCache, buildProceduralProp} from './procedural-pbr.js'
 export {DEFAULT_ASCII_RAMP, EDGE_ASCII_STROKES, FULL_REALM_GLYPHS, DEFAULT_REALM_ASCII_UNIFORMS, LIVE_REALM_PRESS_FRAGMENT, pickRealmEdgeStroke, createAsciiAtlasTexture} from './ascii-shader.js'
 
