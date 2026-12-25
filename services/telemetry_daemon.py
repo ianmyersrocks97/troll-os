@@ -138,11 +138,13 @@ class Room:
             os.replace(self.path, aside)
             self.broken = aside.name
             return None
+        self.broken = None
         return state
 
     @staticmethod
     def valid(state: Any) -> bool:
-        if not (isinstance(state, dict) and state.get("version") == 1 and type(state.get("rev")) is int and state["rev"] >= 0):
+        if not (isinstance(state, dict) and type(state.get("version")) is int and state["version"] == 1
+                and type(state.get("rev")) is int and state["rev"] >= 0):
             return False
         runs = state.get("blocks")          # [count, kind, count, kind, ...]
         if not isinstance(runs, list) or len(runs) % 2 or any(type(v) is not int for v in runs):

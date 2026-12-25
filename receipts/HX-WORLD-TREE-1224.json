@@ -1,0 +1,79 @@
+{
+  "work_id": "HX-WORLD-TREE-1224",
+  "lane": "BUILD",
+  "executor": {
+    "builder": "claude-opus-5-6",
+    "verifier": "antigravity gemini-4-neon",
+    "class": "A"
+  },
+  "disposition": "EXTEND",
+  "status": "PASS",
+  "scope": "World Tree and Box World: client page, telemetry service, head and hand tracking rules; at /world on the Coordinator and a button in the Home Room.",
+  "source_commit": null,
+  "base_commit": "5d124c3 (hx/arcane-arena-1224, on f1ff82a)",
+  "pins_ref": "pins.yaml@ee3de8bc94e5515f9ee4f11c40062afc1d8f7f5ce2ba8a7340ae7d609bab9ccf",
+  "changed_paths": [
+    "client/**",
+    "services/{telemetry_daemon.py,test_telemetry_daemon.py}",
+    "scaffold/coordinator/{server.py,test_arena_coordinator.py}",
+    "scaffold/interface/genesis/arena/{build-arena.mjs,hive.mjs,forge/store.mjs}",
+    "scaffold/interface/genesis/spatial/{room.mjs,kiosk-room.pin.json}",
+    ".gitignore",
+    "receipts/HX-ARENA-1224.json"
+  ],
+  "artifacts": [
+    {
+      "path": "client/WorldTree.local.html",
+      "sha256": "99419fed230fdee71d0816b09dee9ddc0bc274b550e5cf652b9a3f41004753f1",
+      "tracked": false
+    }
+  ],
+  "reviews": [
+    {
+      "round": 1,
+      "commit": "796da59",
+      "verdict": "FAIL",
+      "must": 7,
+      "should": 8,
+      "nit": 6
+    },
+    {
+      "round": 2,
+      "commit": "7ecf69e",
+      "verdict": "PASS",
+      "must": 0,
+      "should": 4,
+      "nit": 3,
+      "note": "All 21 of round 1 fixed. Its 7 smaller findings are fixed in the commit of this receipt; round 3 checks that commit before the merge."
+    }
+  ],
+  "checks": {
+    "client node tests": "36 pass, 0 fail",
+    "service tests": "22 pass, 0 fail",
+    "arena coordinator tests": "76 pass, 0 fail at 7ecf69e",
+    "real browser, RTX 5070 Ti": "about 60 fps at 1080p; saves, two windows, damaged file, memory pressure, Kraken, portal, reload",
+    "live Coordinator": "task made, batch run and finished, second task cancelled"
+  },
+  "not_run": [
+    "a real person before a webcam",
+    "head lean by camera: face_landmarker.task is not on this PC",
+    "a person playing the base",
+    "a real phone"
+  ],
+  "inspect_log": null,
+  "routes_used": [],
+  "usage": {
+    "input_tokens": null,
+    "output_tokens": null,
+    "paid_usd": null,
+    "gpu_minutes": null,
+    "wall_minutes": null
+  },
+  "unknowns": [
+    "source_commit: this receipt is part of the commit",
+    "inspect_log: no Inspect task exists for this page",
+    "usage: subscription, not metered per call"
+  ],
+  "blocker": null,
+  "next_action": "Round 3 PASS, then the local merge into hx/f21-w1-1220 (owner's go, 24 Dec)."
+}

@@ -54,7 +54,7 @@ def test_room_keeps_revisions_and_rescues_a_broken_file(tmp_path):
     assert room.save(state(0))["error"] == "conflict"          # an old tab
     assert room.save(state(1, name="b"))["rev"] == 2
     assert json.loads(room.path.with_suffix(".previous.json").read_text("utf-8"))["rev"] == 1
-    for bad in (None, [], {}, {"version": 2, "rev": 0}, state(True), state(-1),
+    for bad in (None, [], {}, {**state(2), "version": 2}, {**state(2), "version": True}, state(True), state(-1),
                 {"version": 1, "rev": 2}, state(2, blocks=[t.CELLS, t.KINDS]), state(2, blocks=[t.CELLS - 1, 0]),
                 state(2, blocks=[t.CELLS]), state(2, blocks=[t.CELLS + 1, 0, -1, 0]), state(2, blocks=[True, 0, t.CELLS - 1, 0])):
         assert not room.save(bad)["ok"]
@@ -66,6 +66,10 @@ def test_room_keeps_revisions_and_rescues_a_broken_file(tmp_path):
         assert (room.path.parent / room.broken).read_text("utf-8") == text
     assert len(set(kept)) == 3
     assert room.save(state(0))["ok"] and room.broken is None
+    room.path.write_text("{oops", "utf-8")
+    assert room.load() is None and room.broken
+    room.path.write_text(json.dumps(state(4)), "utf-8")                  # he put a good copy back himself
+    assert room.load()["rev"] == 4 and room.broken is None
 
 
 def test_a_save_that_fails_leaves_the_room_in_place(tmp_path, monkeypatch):

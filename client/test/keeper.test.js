@@ -51,17 +51,18 @@ test('keeper: an untouched old window that closes writes over nothing', async ()
   assert.equal((await page(link, local)).opened.state.player.x, 9, 'where he stood is kept without a save')
 })
 test('keeper: work done without the service is saved later, or asked about when the file went on', async () => {
-  const link = service(), local = browser(), a = await page(link, local); a.set(1, 'gold'); await until(() => !a.keeper.dirty)
+  const link = service(), local = browser(), a = await page(link, local); a.set(1, 'gold'); const back = a.keeper.reconcile(); a.keeper.save(); a.keeper.reconcile(); await back; await until(() => !a.keeper.dirty)
+  await new Promise(r => setTimeout(r, 40)); assert.equal(link.saves, 1, 'one change, one save, also when the service has just come back')
   link.up = false; a.set(2, 'gold'); a.keeper.leave(); link.up = true
   const b = await page(link, local); await until(() => has(link.file, 2)); assert.equal(b.asked, 0)
   link.up = false; b.set(3, 'gold'); b.keeper.leave(); link.up = true; link.file.rev = 9
-  const c = await page(link, local); assert.equal(c.asked, 1); assert.ok(c.room.solid(3, 9, 9)); await c.question.mine(); await until(() => link.file.rev === 10 && has(link.file, 3))
+  const c = await page(link, local); assert.equal(c.asked, 1); assert.equal(c.opened.sure, false); assert.ok(c.room.solid(3, 9, 9)); await c.question.mine(); await until(() => link.file.rev === 10 && has(link.file, 3))
   // Saved, but the page closed before it heard so: nothing to ask.
   local.set({dirty: true, state: {...link.file, rev: 9}}); assert.equal((await page(link, local)).asked, 0)
 })
 test('keeper: a damaged file is named, the copy in the browser steps in and is written; a room from a file too', async () => {
   const link = service(), local = browser(), a = await page(link, local); a.set(1, 'gold'); await until(() => !a.keeper.dirty)
   link.file = null; link.broken = 'x.broken.json'
-  const b = await page(link, local); assert.equal(b.opened.broken, 'x.broken.json'); await until(() => link.file && has(link.file, 1))
+  const b = await page(link, local); assert.equal(b.opened.broken, 'x.broken.json'); assert.ok(!b.opened.sure); await until(() => link.file && has(link.file, 1))
   b.keeper.replace(createRoom().state()); await until(() => !has(link.file, 1)); assert.equal(b.asked, 0)
 })

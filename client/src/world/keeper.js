@@ -8,25 +8,24 @@ const bare = s => JSON.stringify({...s, rev: 0, player: null})
 /** link: load() and save(). local: get() and set() of {dirty, state}. ask({theirs, mine}) shows the question and returns what takes it away.
  *  adopt(state) puts another room in place of this one. */
 export function createKeeper({room, file, link, local, ask, adopt, wait = 1200, again = 5000}) {
-  let dirty = false, edits = 0, busy = false, more = false, timer = 0, question = null, apart = false, note = 'Not saved yet.'
+  let dirty = false, edits = 0, busy = false, timer = 0, question = null, apart = false, note = 'Not saved yet.'
   const plan = ms => { clearTimeout(timer); timer = setTimeout(save, ms) }
   // All windows share the browser's copy, so an old one leaves a newer one alone.
   const keep = changed => { const state = file(); return (local.get()?.state?.rev ?? 0) <= state.rev && local.set({dirty: changed, state}) }
   const settle = () => { question?.(); question = null }
   function touched() { dirty = true; edits++; plan(wait) }
-  function take(state) { settle(); adopt(state); dirty = more = false; clearTimeout(timer); local.set({dirty, state: room.state()}) }
+  function take(state) { settle(); adopt(state); dirty = false; clearTimeout(timer); local.set({dirty, state: room.state()}) }
   async function save() {
     clearTimeout(timer)
-    if (question) return
-    if (busy) { more = true; return }
-    busy = true; more = false
+    if (question || busy) return                              // a change during a save leaves `dirty`, and that brings the next one
+    busy = true
     const state = file(), at = edits, kept = keep(true), r = await link.save(state)
     busy = false
     if (r.ok) {
       room.rev = r.rev; dirty = edits !== at
       local.set({dirty, state: dirty ? file() : {...state, rev: r.rev}})
       note = 'Saved in boxworld_state.json, ' + new Date().toLocaleTimeString()
-      if (dirty || more) plan(wait)
+      if (dirty) plan(wait)
     } else if (r.error === 'conflict') clash()
     else {
       note = !kept ? 'This browser could not keep the room. Save it to a file.' : link.open ? 'Kept in this browser. The file could not be written; it is tried again.' : 'Kept in this browser. The telemetry service writes boxworld_state.json when it runs.'
@@ -44,7 +43,7 @@ export function createKeeper({room, file, link, local, ask, adopt, wait = 1200, 
   }
   return {
     save, touched, get note() { return note }, get dirty() { return dirty },
-    /** At the start. {state, broken}: the room to show, and the name of a damaged file that was put aside. */
+    /** At the start. {state, broken, sure}: the room to show, the name of a damaged file that was put aside, and whether this is the room that stays. */
     async open() {
       let mine = local.get()
       if (!mine?.state || createRoom(mine.state).damaged) mine = null
@@ -54,20 +53,19 @@ export function createKeeper({room, file, link, local, ask, adopt, wait = 1200, 
       if (mine?.dirty) {
         const same = bare(mine.state) === bare(r.state)          // it was saved, only the answer never came
         apart = !same && mine.state.rev !== r.state.rev
-        if (!same) { dirty = true; return {state: mine.state} }
+        if (!same) { dirty = true; return {state: mine.state, sure: !apart} }
       }
       const state = mine?.state.player && mine.state.rev <= r.state.rev && bare(mine.state) === bare(r.state) ? {...r.state, player: mine.state.player} : r.state
       local.set({dirty: false, state})
-      return {state}
+      return {state, sure: true}
     },
     /** Once the page can ask. */
     begin() { if (apart) clash(); else if (dirty) save(); apart = false },
     /** The service came back while the page was open. */
     async reconcile() {
-      if (question) return
-      const r = busy ? null : await link.load()
-      if (!r || busy) { more = true; return }
-      if (!r.ok || question) return
+      if (question || busy) return                            // the save under way finds out by itself
+      const r = await link.load()
+      if (!r.ok || question || busy) return
       if (r.state && r.state.rev !== room.rev) {
         if (!dirty) return take(r.state)
         if (bare(r.state) !== bare(file())) return clash()

@@ -38,9 +38,9 @@ export async function createJobs({store, workerSource, onEvent, onLive, mayStart
   function tell(job, what, more) { log(job, what + (more ? '  ' + more : '')); onEvent(job, what); keep() }
   // Open orders survive a reload. The work in flight does not: it starts over.
   function keep() { const now = jobs.filter(j => j.source === 'forge' && !j.extra.again && (isOpen(j) || j.state === 'failed')).map(({order, title, god, site, extra, seed, state, reason}) => ({order, title, god, site, extra, seed, failed: state === 'failed' ? reason : null})); const s = JSON.stringify(now); if (s !== saved) { saved = s; store.put('queue', 'orders', now).catch(() => {}) } }
-  function trim() { const old = jobs.filter(j => !isOpen(j) && j.told); while (jobs.length > KEEP && old.length) { const j = old.shift(); jobs.splice(jobs.indexOf(j), 1); byForge.delete(j.forgeId); seen.delete(j.id) } }
+  function trim() { const old = jobs.filter(j => !isOpen(j) && (j.told || j.state === 'cancelled')); while (jobs.length > KEEP && old.length) { const j = old.shift(); jobs.splice(jobs.indexOf(j), 1); byForge.delete(j.forgeId); seen.delete(j.id) } }
   // The workshop's own list needs no history: the jobs here keep it. Not inside its own callback.
-  const done = j => { const id = j.forgeId; queueMicrotask(() => queue.remove(id)) }
+  const done = j => { const id = j.forgeId; queueMicrotask(() => { queue.remove(id); trim() }) }
 
   function open() {
     if (worker) return worker

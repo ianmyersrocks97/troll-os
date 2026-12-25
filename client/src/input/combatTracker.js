@@ -148,7 +148,7 @@ export function createCombatCamera({files, onBody, onEnd, importModule = url => 
   let media = null, video = null, loop = 0, last = 0, turn = 0, run = 0
   const models = {}, seen = {}
   function stop() {
-    run++; cancelAnimationFrame(loop)
+    run++; turn = 0; cancelAnimationFrame(loop)
     media?.getTracks().forEach(t => t.stop()); media = null
     if (video) video.srcObject = null
     for (const k in models) { models[k].close(); delete models[k]; delete seen[k] }

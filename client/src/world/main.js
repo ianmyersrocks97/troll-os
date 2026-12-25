@@ -151,6 +151,7 @@ async function start() {
     upload() { const i = el('input', {type: 'file', accept: '.json,application/json', onchange: async () => { try { const s = JSON.parse(await i.files[0].text()), test = createRoom(s); if (test.damaged || s?.version !== 1) throw 0; keeper.replace(s); panels.say('Your base is the one from the file.') } catch { panels.say('That file is not a base. Nothing was changed.') } }}); i.click() },
     async camera(on) {
       if (!on) { cam.stop(); cameraOn = false; body = null; head.lost(); panels.paint(); return }
+      faceless = 0
       try { if (await cam.start()) { cameraOn = true; cameraNote = cam.head ? 'On. Hold an open palm for 0.6 s to centre your head.' : 'On: fists, guard and palm. ' + NO_FACE } } catch (e) { cameraOn = false; cameraNote = e.name === 'NotAllowedError' ? 'The browser was not allowed to use the camera.' : e.name === 'NotFoundError' ? 'There is no camera on this PC.' : e.message }
       panels.paint()
     },
@@ -378,10 +379,10 @@ async function start() {
 
   // ---------------------------------------------------------------- first picture
   for (let i = 0; link.possible && !link.open && i < 25; i++) await new Promise(r => setTimeout(r, 80))
-  const {state, broken} = await keeper.open()
+  const {state, broken, sure} = await keeper.open()
   if (state) room.load(state)
-  // Finished things nobody owns any more need no space.
-  for (const id of await store.get('queue', 'built').catch(() => null) ?? []) room.lists.things.some(t => t.id === id) ? made.add(id) : store.remove('builds', id).catch(() => {})
+  // Finished things nobody owns any more need no space; but only once it is certain which room this is.
+  for (const id of await store.get('queue', 'built').catch(() => null) ?? []) !sure || room.lists.things.some(t => t.id === id) ? made.add(id) : store.remove('builds', id).catch(() => {})
   base.changed(null); player.put(room.player); mend()
   await jobs.restore()
   if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, act, keeper, gate, clock, head, link, go, strike, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }}

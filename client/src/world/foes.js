@@ -20,6 +20,7 @@ export function createFoes({scene, titans, lean, onSay, onHurt, onBeaten, burst}
     near: p => [...mobs.values()].some(m => Math.hypot(m.x - p.x, m.z - p.z) < 6) || !!boss && boss.hp > 0 && Math.hypot(boss.spot.x - p.x, boss.spot.z - p.z) < 22,
     async summon(p) {
       wanted = true
+      if (boss && boss.hp <= 0) { boss.t.dispose(); boss = null }   // the last one is still sinking
       if (boss || coming) return
       coming = true
       try {
