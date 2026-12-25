@@ -1,5 +1,7 @@
 """python -m scaffold.exec_graph run GRAPH.json --folder DIR [--set petal_count=9] [--pin-skill skill.daedalus.rose --name "3D Rose" --say "make a rose"]
-python -m scaffold.exec_graph say "make a 3d rose" --folder DIR [--set petal_color=#2040C8]     (skill only, no model)"""
+python -m scaffold.exec_graph say "make a 3d rose" --folder DIR [--set petal_color=#2040C8]     (skill only, no model)
+python -m scaffold.exec_graph run scaffold/exec_graph/examples/god.json --folder DIR    (a new god; stops until somebody has looked at the pictures,
+then: run DIR/graph.json --folder DIR --set seen=CODE)"""
 from __future__ import annotations
 
 import argparse
@@ -7,6 +9,7 @@ import json
 import sys
 from pathlib import Path
 
+from scaffold.exec_graph import god_driver
 from scaffold.exec_graph.blender_driver import Blender
 from scaffold.exec_graph.graph import Skills, receipt, run, set_param, write_json
 
@@ -26,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--say", action="append", default=[])
     a = p.parse_args(argv)
     with Blender() as blender:
-        drivers = {"blender-headless-mcp": blender.driver()}
+        drivers = {"blender-headless-mcp": blender.driver(), "pantheon-3d": god_driver.driver()}
         skills = Skills(a.skills, drivers)
         a.folder.mkdir(parents=True, exist_ok=True)
         saved = a.folder.resolve() / "graph.json"

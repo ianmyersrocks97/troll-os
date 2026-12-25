@@ -1,6 +1,6 @@
 """Batch: board crops -> clean four-view references -> game-ready textured mesh, for every god in gods.json.
 
-  <ComfyUI-pantheon3d>/.venv/Scripts/python.exe generate_gods.py refs|item-refs|mesh|item-mesh|face|rig [--god poseidon] [--seed 7] [--force]
+  <HIVE python> generate_gods.py refs|item-refs|mesh|item-mesh|face|rig [--god poseidon] [--seed 7] [--force]
 
 `refs` writes assets/pantheon_refs/<god>/{front,left,back,right}.png. Look at them before `mesh`: it copies their mistakes.
 Views you painted yourself can be dropped there instead. `mesh` writes work/<god>/mesh.glb. Existing outputs are skipped.
@@ -9,6 +9,7 @@ The GPU goes through HIVE's own swap lane (one owner at a time; the everyday mod
 import argparse
 import json
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -18,9 +19,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), "D:/hive-work/hx-media-1222"]    # ponytail: borrows the media lane worktree until that lane is merged
+sys.path[:0] = [str(HERE), str(HERE.parents[1])]
 from PIL import Image, ImageChops, ImageOps, ImageStat  # noqa: E402
 from scaffold.gateway import media_lane as lane, vram_swap  # noqa: E402
+from scaffold.sandbox import runner  # noqa: E402, F401  (ties the engine to us: a Python without it must fail here, before the card is touched)
 
 import setup_env  # noqa: E402
 
@@ -59,8 +61,65 @@ def http(path, body=None, timeout=60):
 def drop_reloaded_model():
     """A stray API call makes LM Studio reload the everyday model by itself, with an expiry the lane refuses. Unload only that idle copy."""
     rows = json.loads(vram_swap._run_lms("ps", "--json"))
-    if len(rows) == 1 and rows[0]["identifier"] == vram_swap.INCIDENT_MODEL and rows[0]["status"] == "idle" and not rows[0]["queued"] and rows[0]["ttlMs"]:
+    if len(rows) == 1 and rows[0]["identifier"] == vram_swap.INCIDENT_MODEL and rows[0]["status"] == "idle" and not rows[0]["queued"] and rows[0].get("ttlMs"):
         vram_swap._run_lms("unload", vram_swap.INCIDENT_MODEL)
+        return True
+    return False
+
+
+class NotClean(Exception):
+    """The card or the everyday model could not be put back; somebody has to."""
+
+
+def take_card():
+    """Start our engine, or raise with the card and the everyday model as they were. It ends with this process, however that ends."""
+    with lane._lock(ENGINE):                    # held from the first look to the last repair: nobody can take the card in between
+        vram_swap._check_lanes()
+        vram_swap._check_priority()
+        if lane.big_model.port_open(lane.COMFY_PORT):
+            raise lane.big_model.Refused(f"port {lane.COMFY_PORT} is already in use")
+        dropped = drop_reloaded_model()
+        try:
+            lane._start(ENGINE, tied=True)
+        except BaseException as e:
+            if lane._state_path(ENGINE).exists():       # none was there a moment ago, so it is ours and its own clean-up failed
+                raise NotClean(str(e)) from e
+            if dropped:
+                try:
+                    lane.big_model.restore_everyday()
+                except Exception as again:
+                    raise NotClean(str(again)) from e
+            raise
+
+
+def leave_card():
+    """Only after take_card succeeded: _stop ends whichever engine the state file names."""
+    with lane._lock(ENGINE):
+        try:
+            drop_reloaded_model()
+        except Exception as e:                  # tidying up only; stopping our engine matters more
+            print(f"  could not check for a reloaded model: {e}", file=sys.stderr, flush=True)
+        lane._stop(ENGINE)
+
+
+class CtrlC:
+    """Ctrl-C ends the work, never the taking or giving back of the card: pressed then, it counts as soon as that is done."""
+    working = pressed = False
+
+    def __call__(self, *_):
+        self.pressed = True
+        if self.working:
+            self.working = False
+            raise KeyboardInterrupt
+
+    def work(self, job, *args):
+        self.working = True
+        try:
+            if self.pressed:
+                raise KeyboardInterrupt
+            job(*args)
+        finally:
+            self.working = False
 
 
 def fix_mirrored_back(front, back):
@@ -141,6 +200,8 @@ def refs(god, spec, seed, force):
                          f"Remove every hand-held object. {spec.get('keep', 'Keep the same face, hair, outfit and colours as the reference images')}. {CLEAN}",
                          names, seed, 896, 1152), front)
     for view, turn in TURN.items():
+        if view not in spec.get("views", VIEWS):
+            continue
         path = folder / f"{view}.png"
         if force or not path.exists():
             print(god, view, flush=True)
@@ -242,7 +303,9 @@ def head_crop(front, out):
     size = round((bottom - top) * .26)
     x = (left + right) // 2 - size // 2         # the body's centre, not the head's: that is where the mesh is centred too
     y = top + round((bottom - top) * .115) - size // 2
-    image.crop((x, y, x + size, y + size)).resize((1024, 1024), Image.LANCZOS).save(out)
+    head = Image.new("RGB", (size, size), image.getpixel((5, 5)))         # a tall crown puts the window past the top edge: backdrop there, not black
+    head.paste(image, (-x, -y))
+    head.resize((1024, 1024), Image.LANCZOS).save(out)
 
 
 def line_up(picture, raw):
@@ -306,31 +369,43 @@ def main():
     lane.ENGINES[ENGINE] = ("comfy", True, True)
     lane._verify = lambda engine: None      # setup_env.py checked every hash before the files got their final names
     gods = a.god or list(GODS)
-    failed = []
+    failed, held, end, ctrl_c = [], False, "nothing was started", CtrlC()
+    before = signal.signal(signal.SIGINT, ctrl_c)
     say("job-start", f"pantheon {a.stage} for {', '.join(gods)}; everyday model offline until job-done")
     try:
-        drop_reloaded_model()
-        lane.start(ENGINE)
+        take_card()
+        held, end = True, "everyday model restored"
         for god in gods:
-            try:
+            for last in (False, True):
                 try:
-                    STAGES[a.stage](god, GODS[god], a.seed, a.force)
-                except RuntimeError as e:
-                    if "memory commit" not in str(e):
-                        raise
-                    print("  the engine had filled the memory: restarting it", flush=True)      # it keeps some after every mesh
-                    lane.stop(ENGINE)
-                    drop_reloaded_model()
-                    lane.start(ENGINE)
-                    STAGES[a.stage](god, GODS[god], a.seed, a.force)
-            except RuntimeError as e:       # one bad god must not stop the batch
-                failed.append(god)
-                print(f"{god} FAILED: {e}", file=sys.stderr, flush=True)
+                    ctrl_c.work(STAGES[a.stage], god, GODS[god], a.seed, a.force)
+                    break
+                except RuntimeError as e:       # one bad god must not stop the batch
+                    if last or "memory commit" not in str(e):
+                        failed.append(god)
+                        print(f"{god} FAILED: {e}", file=sys.stderr, flush=True)
+                        break
+                print("  the engine had filled the memory: restarting it", flush=True)      # it keeps some after every mesh
+                leave_card()                    # no god to blame when these two fail: that ends the batch
+                held = False
+                if ctrl_c.pressed:
+                    raise KeyboardInterrupt
+                take_card()
+                held = True
+    except NotClean as e:
+        end = f"NOT CLEAN, run `python -m scaffold.gateway.media_lane stop` in {HERE.parents[1].as_posix()}: {e}"
+        raise
     finally:
-        drop_reloaded_model()
-        lane.stop(ENGINE)
-        say("job-done", f"pantheon {a.stage} finished; everyday model restored")
-    sys.exit(bool(failed))
+        try:
+            if held:
+                leave_card()
+        except BaseException as e:
+            end = f"NOT CLEAN, run `python -m scaffold.gateway.media_lane stop` in {HERE.parents[1].as_posix()}: {e}"
+            raise
+        finally:
+            say("job-done", f"pantheon {a.stage} finished; {end}")
+            signal.signal(signal.SIGINT, before)
+    sys.exit(bool(failed or ctrl_c.pressed))
 
 
 if __name__ == "__main__":

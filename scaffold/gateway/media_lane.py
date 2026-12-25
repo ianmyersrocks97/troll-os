@@ -144,6 +144,12 @@ def _read(path):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
+def _holder():
+    """The engine on the card. A pipeline may have started one of its own (pantheon3d) that only it lists: any card engine then stands in for it."""
+    name = (_read(_data_dir() / GPU_STATE) or {}).get("model")
+    return name if name in ENGINES else "sdxl-base-1.0"
+
+
 def _lock(engine):
     return vram_swap.tenant_lock() if _engine(engine)[1] else contextlib.nullcontext()
 
@@ -301,7 +307,7 @@ def _stop(engine):
     if state is None:
         return
     _kill(state.get("procs", []))
-    if _engine(state["model"])[1]:
+    if path.name == GPU_STATE:          # not the engine it names: see _holder
         free = vram_swap._wait_for_free(RESTORE_FREE_MIB)["free_mib"]
         if free < RESTORE_FREE_MIB:
             raise RuntimeError(f"only {free} MiB of the card is free, so something is still on it; everyday model NOT restored, "
@@ -332,7 +338,7 @@ def stop(engine):
 
 def status(engine=None):
     """Read-only. `port_open` = a server is up although this helper has no record of starting it."""
-    engine = engine or (_read(_data_dir() / GPU_STATE) or {}).get("model") or "sdxl-base-1.0"
+    asked, engine = engine, engine or _holder()
     if _engine(engine)[0] == "vision":
         return lms_lane.status(engine)
     saved = _read(_state_path(engine)) or {}
@@ -340,7 +346,7 @@ def status(engine=None):
     pids = [p.pid for p in big_model._tree(saved.get("procs", []))]
     listening = bool(server) and big_model.port_open(server[0])
     problems = []
-    if saved and saved.get("model") != engine:
+    if saved and asked and saved.get("model") != engine:
         problems.append(f"this helper holds {saved.get('model')}, not {engine}")
     elif saved and server and not (pids and listening):
         problems.append("the engine server is not running")
@@ -567,7 +573,7 @@ def main(argv=None):
         if command == "start":
             start(*rest[:2])
         elif command == "stop":
-            stop(rest[0]) if rest else stop((_read(_data_dir() / GPU_STATE) or {}).get("model") or "sdxl-base-1.0")
+            stop(rest[0] if rest else _holder())
         elif command == "run":
             source = Path(rest[1])
             if source.stat().st_size > 100_000:

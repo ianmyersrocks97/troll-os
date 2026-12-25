@@ -37,7 +37,7 @@ pack_home.py                                    # -> the Home Room packs, with m
 `uv pip install --python <dir>/Scripts/python.exe --require-hashes --no-build -r requirements-faces.lock`. Its model is pinned by SHA-256;
 the script names the download. Nothing else needs it: `faces.json` is kept with the code.
 
-Run `generate_gods.py` with `D:/External Tools/ComfyUI-pantheon3d/.venv/Scripts/python.exe`. `gods.json` holds each god's crops,
+Run `generate_gods.py` with HIVE's Python (it starts the engine in its own). `gods.json` holds each god's crops,
 description, items, height and system. Look at the views before meshing: a wrong view makes a wrong model.
 
 ## At work, and handing over (24 December)
@@ -61,6 +61,24 @@ It gave each god a different number of bones (76, then 40), many predicted joint
 crushed several heads. Given a fixed skeleton it still failed on five of seven gods. The checks in `finish.py` were tightened because of this:
 they test where each bone sits and what it moves, not only its name.
 
+## Letting the hive make one (24 December)
+`python -m scaffold.exec_graph run scaffold/exec_graph/examples/god.json --folder DIR --set name=... --set look=...` runs five steps with
+`scaffold/exec_graph/god_driver.py` and `make_god.py`: pictures, somebody looks, meshes, body, pack. It stops after the pictures and prints a code;
+look at `DIR/steps/n1_pictures/LOOK_AT_THIS.png`, then run `DIR/graph.json` again with `--set seen=CODE`. New words or a new seed need a new look.
+- The new god borrows the pose, build, joints, gestures, grip and task of one of the 24 (`body`). So the item must be of the kind that god holds:
+  `HOLDS` in `make_god.py` lists the kinds and bodies, and any other pair is refused. It gets no role and no place in the room.
+- It keeps the colours that were asked for; the violet and gold rules in `optimize_glb.py` are for the 24.
+- The borrowed joints fit him only roughly, so `onto_arm` in `skeleton.py` moves elbow and wrist to the middle of his own arm (first seen on Selene).
+- His face picture is laid on as framed: `line_up` matches edges with a smeared bake and moved Selene's face 48 px down. Under the painted face the bump
+  map is flattened and grey smears stop being metal, because the old face is baked into both. The 24 keep theirs.
+- Leg weights in `skeleton.py`: the right leg used to wipe the left leg's share where both met, so the inner side of a left shoe followed the right foot. This is
+  fixed for everybody; the 24 finished bodies are unchanged until somebody rebuilds one, and then the new body has to be looked at again.
+- Look at `DIR/steps/n5_pack/LOOK_AT_THIS.png` before anybody installs the result: checks measure a god, they do not see him.
+- It refuses to start while `modly-coordination.ndjson` shows somebody else on the graphics card, and writes its own start and end there.
+- Everything stays in DIR: the result is two packs and their pins, not a change to the Home Room. Putting a god in the room is a reviewed change.
+- `HIVE_PANTHEON_ART` is the folder with the 24 gods' pictures, `HIVE_PANTHEON_FACES` the Python of the face environment, with
+  `face_landmarker.task` in that environment's top folder.
+
 ## Adding or changing a god
 Mark the nine joints in `gods.json` on the front view (body heights: x from the middle, z from the floor), run `finish.py`, then look at
 `work/<god>/shots/` from all sides and `posed.png`. Extra geometry in front of or behind the body does not show from the front: Hephaestus first
@@ -75,3 +93,8 @@ Optional marks for bodies that are not plain people (all in `gods.json`):
 
 A face shape never moves skin more than 4.8 cm; eyes drawn nearly shut (odin) get a minimum lift so "wide" still shows.
 A long mesh run can fill Windows' memory commit; `generate_gods.py` then restarts the engine once and tries that god again.
+
+## Planted feet (24 Dec)
+A god marked `planted` in `pack_home.GODS` walks with the same arms and body, but his legs are solved when packing so a foot stays on its spot while it is
+down (`planted()`). Marked: poseidon, athena, hephaestus, sun_wukong. Unmarked packs are unchanged. It does not suit long robes (they balloon), and several
+gods crouch under it because their mesh-guessed bones leave the legs little to spare. Check: `test_planted.py`.
