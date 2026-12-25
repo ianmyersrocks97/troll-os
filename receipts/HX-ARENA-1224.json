@@ -92,7 +92,7 @@
     "source_commit: this receipt is part of the commit",
     "inspect_log: no Inspect task exists for this page",
     "usage: subscription, not metered per call",
-    "monster models: no source or licence recorded; kept out of release archives"
+    "monster models: made by the owner (his word, 24 Dec); like all room art they stay out of release archives"
   ],
   "blocker": null,
   "next_action": "Owner tries webcam, voice and Hero City, then gives or refuses the merge into hx/f21-w1-1220."

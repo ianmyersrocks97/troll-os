@@ -80,7 +80,7 @@ DRIVE_RE = re.compile(r"^[A-Za-z]:")
 RELEASE_DROP = ("scaffold/config/litellm.config.yaml",)
 # Optional Home Room art (boards, relief sprites, GLB packs, embedded scan) is for the local
 # Pantheon.local.html build only (spatial/README.md); every image/model under spatial/ stays out.
-# The same for the Arcane Arena: its monster models have no recorded licence (arena/assets-lock.json).
+# The same for the Arcane Arena: its models are the owner's own (arena/assets-lock.json) and, like the boards, for the local page only.
 PRIVATE_ART_DIR = ("scaffold/interface/genesis/spatial/", "scaffold/interface/genesis/arena/")
 PRIVATE_ART_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".glb", ".gltf", ".bin", ".ktx2")
 PRIVATE_ART_PATHS = ("scaffold/interface/genesis/Pantheon.local.html", "scaffold/interface/genesis/Arena.local.html")

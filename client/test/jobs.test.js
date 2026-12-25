@@ -19,8 +19,9 @@ test('jobs: hours of orders leave no history behind, and a repeat asks first', a
   Bench.hold = true; const j = make(); await until(() => j.state === 'running'); await jobs.cancel(j); assert.equal(j.state, 'cancelled')
   no = 'taken'; await assert.rejects(jobs.retry(j), /taken/); assert.equal(j.state, 'cancelled')
   no = null; Bench.hold = false; await jobs.retry(j); await until(() => j.state === 'done')
-  Bench.hold = true; for (let i = 0; i < 90; i++) await jobs.cancel(make())
-  await until(() => jobs.list.length <= 60); jobs.dispose(); Bench.hold = false
+  Bench.hold = true; const old = make(); await jobs.cancel(old); for (let i = 0; i < 90; i++) await jobs.cancel(make())
+  await until(() => jobs.list.length <= 60); assert.ok(!jobs.list.includes(old))
+  Bench.hold = false; await jobs.retry(old); assert.equal(jobs.list.filter(j => j === old).length, 1, 'tried again, it is in the list again'); await until(() => old.state === 'done'); jobs.dispose()
 })
 test('HIVE: a wire that comes back asks again; what was let go stays gone until it moves; the old is forgotten but not lost', async () => {
   let tasks = [{id: 1, goal: 'one', run: {state: 'running', items: []}}], wire, lists = 0

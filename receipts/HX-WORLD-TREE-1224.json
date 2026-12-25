@@ -19,13 +19,22 @@
     "scaffold/interface/genesis/arena/{build-arena.mjs,hive.mjs,forge/store.mjs}",
     "scaffold/interface/genesis/spatial/{room.mjs,kiosk-room.pin.json}",
     ".gitignore",
-    "receipts/HX-ARENA-1224.json"
+    "receipts/HX-ARENA-1224.json",
+    "receipts/HX-WORLD-TREE-1224.json",
+    "scaffold/v4_governance/release_archive.py (comment)",
+    "scaffold/interface/genesis/arena/assets-lock.json (note)"
   ],
   "artifacts": [
     {
       "path": "client/WorldTree.local.html",
-      "sha256": "99419fed230fdee71d0816b09dee9ddc0bc274b550e5cf652b9a3f41004753f1",
+      "sha256": "6a2bdde112f16e75b67dacf2eba5e019837b8a2283b8968db961c530a75ccaff",
       "tracked": false
+    },
+    {
+      "path": "client/models/face_landmarker.task",
+      "sha256": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
+      "tracked": false,
+      "source": "Google mediapipe-models, float16 version 1; download approved by the owner 24 Dec"
     }
   ],
   "reviews": [
@@ -44,7 +53,16 @@
       "must": 0,
       "should": 4,
       "nit": 3,
-      "note": "All 21 of round 1 fixed. Its 7 smaller findings are fixed in the commit of this receipt; round 3 checks that commit before the merge."
+      "note": "All 21 of round 1 fixed; 7 smaller findings, fixed in f7223f5 but for two rests."
+    },
+    {
+      "round": 3,
+      "commit": "f7223f5",
+      "verdict": "PASS",
+      "must": 0,
+      "should": 1,
+      "nit": 3,
+      "note": "Merged as 21d6cc4. Its findings are fixed in the commit of this receipt, with the head model; round 4 checks it."
     }
   ],
   "checks": {
@@ -52,13 +70,14 @@
     "service tests": "22 pass, 0 fail",
     "arena coordinator tests": "76 pass, 0 fail at 7ecf69e",
     "real browser, RTX 5070 Ti": "about 60 fps at 1080p; saves, two windows, damaged file, memory pressure, Kraken, portal, reload",
-    "live Coordinator": "task made, batch run and finished, second task cancelled"
+    "live Coordinator": "task made, batch run and finished, second task cancelled",
+    "head by camera": "a photograph of a face, turned by known angles, as the camera: 10 degrees gives 7, 20 gives 14 to 15, 30 stops at 15, right sign, 0 without a face; about 60 fps, also through the live Coordinator",
+    "service started after the page": "the page connects by itself"
   },
   "not_run": [
     "a real person before a webcam",
-    "head lean by camera: face_landmarker.task is not on this PC",
     "a person playing the base",
-    "a real phone"
+    "a real phone (owner: head first)"
   ],
   "inspect_log": null,
   "routes_used": [],
@@ -75,5 +94,5 @@
     "usage: subscription, not metered per call"
   ],
   "blocker": null,
-  "next_action": "Round 3 PASS, then the local merge into hx/f21-w1-1220 (owner's go, 24 Dec)."
+  "next_action": "Round 4, then the owner tries his own head."
 }

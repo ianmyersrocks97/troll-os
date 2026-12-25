@@ -33,7 +33,7 @@ async function start() {
   // ---------------------------------------------------------------- the room and where it is kept
   const room = createRoom(null, done => { base?.changed(done.command); keeper.touched() })
   let base = null
-  const link = createLink({onOpen: open => { if (open && handle) keeper.reconcile() }, onData: data => { last = data; T = data?.gpu ? data : null; tide() }})
+  const link = createLink({onOpen: open => { if (open && handle) keeper.reconcile() }, onData: data => { last = data; T = data?.gpu ? data : null; if (handle) tide() }})
   const file = () => { room.player = level === 'base' || player?.moved ? player.state() : room.player; return room.state() }
   const keeper = createKeeper({room, file, link, local,
     adopt(state) { room.load(state); undo.length = 0; base.changed(null); player.put(room.player); mend(); panels.fresh() },
@@ -383,6 +383,7 @@ async function start() {
   if (state) room.load(state)
   // Finished things nobody owns any more need no space; but only once it is certain which room this is.
   for (const id of await store.get('queue', 'built').catch(() => null) ?? []) !sure || room.lists.things.some(t => t.id === id) ? made.add(id) : store.remove('builds', id).catch(() => {})
+  store.put('queue', 'built', [...made]).catch(() => {})
   base.changed(null); player.put(room.player); mend()
   await jobs.restore()
   if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, act, keeper, gate, clock, head, link, go, strike, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }}
