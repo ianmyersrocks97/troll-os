@@ -36,6 +36,20 @@ def middle(tree, x, z, thickest):
     return front + thickest / 2, thickest / 2
 
 
+def onto_arm(tree, x, z, h):
+    """The height nearest z where x is in the middle of the arm. Marks borrowed from another god can miss a raised or lowered arm by a hair."""
+    steps = np.arange(-20, 21) * .004                   # 8 % of the height either way
+    solid = [tree.ray_cast(Vector((x * h, -9, (z + d) * h)), Vector((0, 1, 0)))[0] is not None for d in steps]
+    if not any(solid):
+        return z
+    i = j = min(np.flatnonzero(solid), key=lambda k: abs(k - 20))
+    while i and solid[i - 1]:
+        i -= 1
+    while j < 40 and solid[j + 1]:
+        j += 1
+    return z if i == 0 or j == 40 else z + (steps[i] + steps[j]) / 2      # no edge in sight: a cape or the body is there too, keep the mark
+
+
 def place_joints(tree, marks, h):
     """{bone: position} and the arm radius for each side, in metres."""
     at, radius = {}, {}
@@ -51,6 +65,8 @@ def place_joints(tree, marks, h):
         for bone, mark, thickest in (("UpperArm", "shoulder", .12), ("LowerArm", "elbow", .11), ("Hand", "wrist", .07), ("UpperLeg", "hip", .18), ("LowerLeg", "knee", .16),
                                      ("Foot", "ankle", .1), ("ToeBase", "toe", .3)):
             x, z = marks[mark]
+            if marks.get("borrowed") and mark in ("elbow", "wrist"):
+                z = onto_arm(tree, sign * x, z, h)
             y, half = middle(tree, sign * x * h, z * h, thickest * h)
             at[f"{s}_{bone}"] = np.array([sign * x * h, y, z * h])
         at[f"{s}_ToeBase"][1] = at[f"{s}_Foot"][1] - .055 * h
@@ -97,7 +113,9 @@ def weights(p, edges, at, radius, h, marks={}):
             w[n] += share * part
 
     # legs: skirts follow the thigh in front, much less behind; between the legs both pull
-    share, split = {}, step(-1, 1, x / abs(at["L_LowerLeg"][0]))
+    share, parts = {}, {}
+    # a shoe belongs to one leg only, cloth between the knees to both
+    split = step(-1, 1, x / (abs(at["L_LowerLeg"][0]) * (1 - .7 * step(-.02 * h, .015 * h, at["L_Foot"][2] - z))))
     for s in "LR":
         hip, knee, ankle = (at[f"{s}_{n}"] for n in ("UpperLeg", "LowerLeg", "Foot"))
         d = np.minimum(to_segment(p, hip, knee), to_segment(p, knee, ankle))
@@ -111,15 +129,9 @@ def weights(p, edges, at, radius, h, marks={}):
         low = step(-.03 * h, .03 * h, knee[2] - z)
         foot = step(-.02 * h, .015 * h, ankle[2] - z)
         tip = step(-.012 * h, .012 * h, toe[1] - y) * foot
-        parts = {f"{s}_UpperLeg": 1 - low, f"{s}_LowerLeg": low * (1 - foot), f"{s}_Foot": low * foot * (1 - tip), f"{s}_ToeBase": low * foot * tip}
-        both = np.maximum(share["L"], share["R"]) * side
-        if s == "L":
-            claimed = both
-            claim(both, parts)
-        else:
-            claim(np.divide(both, 1 - claimed, out=np.zeros(len(p)), where=claimed < .9999), {})
-            for n, part in parts.items():
-                w[n] += both * part
+        for n, part in {"UpperLeg": 1 - low, "LowerLeg": low * (1 - foot), "Foot": low * foot * (1 - tip), "ToeBase": low * foot * tip}.items():
+            parts[f"{s}_{n}"] = side * part
+    claim(np.maximum(share["L"], share["R"]), parts)
     # arms
     for s, sign in (("L", 1), ("R", -1)):
         a, b, c = (at[f"{s}_{n}"] for n in ("UpperArm", "LowerArm", "Hand"))

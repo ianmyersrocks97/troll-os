@@ -303,7 +303,9 @@ def head_crop(front, out):
     size = round((bottom - top) * .26)
     x = (left + right) // 2 - size // 2         # the body's centre, not the head's: that is where the mesh is centred too
     y = top + round((bottom - top) * .115) - size // 2
-    image.crop((x, y, x + size, y + size)).resize((1024, 1024), Image.LANCZOS).save(out)
+    head = Image.new("RGB", (size, size), image.getpixel((5, 5)))         # a tall crown puts the window past the top edge: backdrop there, not black
+    head.paste(image, (-x, -y))
+    head.resize((1024, 1024), Image.LANCZOS).save(out)
 
 
 def line_up(picture, raw):

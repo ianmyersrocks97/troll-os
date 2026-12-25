@@ -76,8 +76,8 @@ def store(image, data):
 
 
 me = json.loads(Path(rig_file).read_text(encoding="utf8"))[name.removeprefix("god_")] if rig_file else {}
-colour, packed = image_of("Base Color"), image_of("Metallic")
-c, m = pixels(colour), pixels(packed)
+colour, packed, bumps = image_of("Base Color"), image_of("Metallic"), image_of("Normal")
+c, m, bump = pixels(colour), pixels(packed), pixels(bumps)
 r, g, b = c[:, 0], c[:, 1], c[:, 2]
 # The generator calls dark cloth and skin metal, which renders them near black. Keep metal only where the colour is gold. ("no_gold": brown skin and lava look the same to this rule.)
 metal_before = float(m[:, 2].mean())
@@ -156,6 +156,7 @@ def paint_face():
     uv = mesh.uv_layers.active.data
     tree = BVHTree.FromPolygons([v.co[:] for v in mesh.vertices], [t.vertices[:] for t in mesh.loop_triangles])
     painted = 0
+    relief = bump.reshape(size, size, 4)
     for t in mesh.loop_triangles:
         corners = np.array([mesh.vertices[i].co for i in t.vertices])
         middle = corners.mean(0)
@@ -173,6 +174,8 @@ def paint_face():
         mix = mix * (abs(pic[py, px, :3] - backdrop).max(-1) > .045)        # never paint the picture's background on the model
         mix = mix * ~gold[rows * size + cols]
         tex[rows, cols, :3] = tex[rows, cols, :3] * (1 - mix[:, None]) + pic[py, px, :3] * mix[:, None]
+        if own:                             # the smeared face is pressed into the bump map as well
+            relief[rows, cols, :3] = relief[rows, cols, :3] * (1 - mix[:, None]) + np.array([.5, .5, 1]) * mix[:, None]
         painted += len(rows)
     bpy.data.images.remove(picture)
     return painted
@@ -182,6 +185,10 @@ if "cloth" in me:
     mend_cloth()
 face_texels = paint_face() if face_file else 0
 store(colour, c)
+if own and face_file:                       # skin painted over grey smears is no longer metal
+    m[silver & ~((c[:, :3].min(1) > .35) & (c[:, :3].max(1) - c[:, :3].min(1) < .1)), 2] = 0
+    store(packed, m)
+    store(bumps, bump)
 
 # ---------------------------------------------------------------- skeleton
 armature, bones = None, []

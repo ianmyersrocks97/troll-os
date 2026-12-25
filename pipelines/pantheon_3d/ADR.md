@@ -68,6 +68,11 @@ look at `DIR/steps/n1_pictures/LOOK_AT_THIS.png`, then run `DIR/graph.json` agai
 - The new god borrows the pose, build, joints, gestures, grip and task of one of the 24 (`body`). So the item must be of the kind that god holds:
   `HOLDS` in `make_god.py` lists the kinds and bodies, and any other pair is refused. It gets no role and no place in the room.
 - It keeps the colours that were asked for; the violet and gold rules in `optimize_glb.py` are for the 24.
+- The borrowed joints fit him only roughly, so `onto_arm` in `skeleton.py` moves elbow and wrist to the middle of his own arm (first seen on Selene).
+- His face picture is laid on as framed: `line_up` matches edges with a smeared bake and moved Selene's face 48 px down. Under the painted face the bump
+  map is flattened and grey smears stop being metal, because the old face is baked into both. The 24 keep theirs.
+- Leg weights in `skeleton.py`: the right leg used to wipe the left leg's share where both met, so the inner side of a left shoe followed the right foot. This is
+  fixed for everybody; the 24 finished bodies are unchanged until somebody rebuilds one, and then the new body has to be looked at again.
 - Look at `DIR/steps/n5_pack/LOOK_AT_THIS.png` before anybody installs the result: checks measure a god, they do not see him.
 - It refuses to start while `modly-coordination.ndjson` shows somebody else on the graphics card, and writes its own start and end there.
 - Everything stays in DIR: the result is two packs and their pins, not a change to the Home Room. Putting a god in the room is a reviewed change.

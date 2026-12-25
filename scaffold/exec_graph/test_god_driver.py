@@ -388,3 +388,42 @@ def test_real_rig_face_and_pack_from_a_finished_mesh(tmp_path):
     with zipfile.ZipFile(done) as z:
         pins = json.loads(z.read("pins.json"))
         assert set(pins) == {"testa.glb", "testa-lean.glb"} and all(len(z.read(k)) == p["bytes"] for k, p in pins.items())
+
+
+def test_a_shoe_follows_one_leg_and_a_borrowed_arm_mark_finds_the_arm(monkeypatch):
+    """Both seen on Selene: half a sandal stayed on the floor with the other foot, and Hera's wrist mark lay just above her wrist."""
+    import types
+
+    import numpy as np
+    vectors = types.ModuleType("mathutils")
+    vectors.Vector = tuple
+    monkeypatch.setitem(sys.modules, "mathutils", vectors)
+    monkeypatch.syspath_prepend(str(Path(make_god.__file__).parent / "blender"))
+    monkeypatch.delitem(sys.modules, "skeleton", raising=False)
+    import skeleton
+    at = {n: np.array([0, 0, z]) for n, z in zip(skeleton.NAMES[:6], (1, 1.1, 1.25, 1.4, 1.55, 1.65))}
+    for s, sign in (("L", 1), ("R", -1)):
+        for n, x, z in (("Shoulder", .05, 1.5), ("UpperArm", .2, 1.5), ("LowerArm", .4, 1.25), ("Hand", .55, 1.05), ("UpperLeg", .1, .93), ("LowerLeg", .114, .51), ("Foot", .123, .114), ("ToeBase", .142, .04)):
+            at[f"{s}_{n}"] = np.array([sign * x, -.1 if n == "ToeBase" else 0, z])
+    inner = np.array([[.06, 0, .02], [-.06, 0, .02], [0, 0, .4]])              # inner side of each sandal, cloth between the shins
+    table = skeleton.weights(inner, np.empty((0, 2), int), at, {s: np.array([.08, .08]) for s in "LR"}, 1.9)
+    side = [table[:, [i for i, n in enumerate(skeleton.NAMES) if n.startswith(s)]].sum(1) for s in ("L_", "R_")]
+    assert side[0][0] > .95 and side[1][1] > .95 and abs(side[0][2] - side[1][2]) < .05
+
+    def arm(low, high):
+        return types.SimpleNamespace(ray_cast=lambda origin, _: (origin if low < origin[2] < high else None,))
+    assert abs(skeleton.onto_arm(arm(.48, .52), .3, .53, 1) - .5) < .005        # just above it: moved to its middle
+    assert skeleton.onto_arm(arm(0, 1), .3, .53, 1) == .53                      # no edge in sight: left alone
+    assert skeleton.onto_arm(arm(2, 3), .3, .53, 1) == .53                      # nothing there: the error further on says so
+
+
+def test_the_head_window_past_the_top_edge_is_backdrop(tmp_path):
+    """A tall crown puts it there; black was then taken for the backdrop, and the real one was painted on the crown."""
+    from PIL import Image
+
+    import generate_gods
+    page = Image.new("RGB", (400, 800), (170, 171, 172))
+    page.paste((200, 30, 30), (120, 10, 280, 790))
+    page.save(tmp_path / "front.png")
+    generate_gods.head_crop(tmp_path / "front.png", tmp_path / "head.png")
+    assert Image.open(tmp_path / "head.png").getpixel((512, 2)) == (170, 171, 172)

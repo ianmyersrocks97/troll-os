@@ -209,7 +209,7 @@ def main():
         sys.exit(str(e))
     import pack_home
     base, held = json.loads((HERE / "gods.json").read_text("utf8"))[job["body"]], pack_home.GODS[job["body"]]["item"]["file"]
-    spec = {"system": "made by the hive", "crops": {}, "look": job["look"], "views": list(VIEWS), "height": base.get("height", 1.8), "joints": base["joints"],
+    spec = {"system": "made by the hive", "crops": {}, "look": job["look"], "views": list(VIEWS), "height": base.get("height", 1.8), "joints": {**base["joints"], "borrowed": True}, "face_as_framed": True,
             "items": {job["item"]: {"look": job["item_look"], "length": base["items"][held]["length"]}}}
     (root / "gods.json").write_text(json.dumps({job["name"]: spec}, indent=1), "utf8")      # always from the checked order, never from an earlier step
     {"pictures": pictures, "meshes": meshes, "body": body, "pack": pack}[stage](job, root)
