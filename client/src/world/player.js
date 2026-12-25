@@ -4,7 +4,7 @@ import {walk, look} from './room.js'
 import {pickTarget, orbitSpeed, orbit, clamp} from '../input/combatTracker.js'
 
 const EYE = 1.6, RUN = 4.7
-export function createPlayer({camera, canvas, room, blocked}) {
+export function createPlayer({camera, canvas, room, blocked, worldGround = null, worldBounds = null}) {
   const p = new THREE.Vector3(32, 4, 45), v = new THREE.Vector3(), keys = new Set(), move = {x: 0, z: 0}, forward = new THREE.Vector3(), right = new THREE.Vector3(), eye = new THREE.Vector3(), e = new THREE.Euler(0, 0, 0, 'YXZ')
   let yaw = 0, pitch = -.05, ground = true, on = false, turned = 0, bob = 0, hurt = 0
   const turn = (dx, dy, k = .0022) => { yaw -= dx * k; pitch = clamp(pitch - dy * k, -1.5, 1.5); turned += Math.hypot(dx, dy) * k }
@@ -14,8 +14,16 @@ export function createPlayer({camera, canvas, room, blocked}) {
     p, keys, move, forward, eye, target: null, turn, get yaw() { return yaw }, set yaw(a) { yaw = a }, get pitch() { return pitch }, set pitch(a) { pitch = a },
     get on() { return on }, set on(x) { on = x; keys.clear(); move.x = move.z = 0; if (!x && document.pointerLockElement === canvas) document.exitPointerLock() },
     state: () => ({x: p.x, y: p.y, z: p.z, yaw}),
-    put(s) { p.set(s?.x ?? 32, s?.y ?? 4, s?.z ?? 45); yaw = s?.yaw ?? 0; pitch = -.05; v.set(0, 0, 0); let n = 0; while (n++ < 20 && (room.solid(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)) || room.solid(Math.floor(p.x), Math.floor(p.y + 1), Math.floor(p.z)))) p.y = Math.floor(p.y) + 1 },
-    jump() { if (ground) { v.y = 7.4; ground = false } }, shake() { hurt = 1 }, push(x, z) { walk(room, p, {x, y: 0, z}, 1) },
+    put(s) {
+      p.set(s?.x ?? 32, s?.y ?? 4, s?.z ?? 45); yaw = s?.yaw ?? 0; pitch = s?.pitch ?? -.05; v.set(0, 0, 0)
+      if (p.x >= 0 && p.x < 64 && p.z >= 0 && p.z < 64) {
+        let n = 0
+        while (n++ < 20 && (room.solid(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)) || room.solid(Math.floor(p.x), Math.floor(p.y + 1), Math.floor(p.z)))) p.y = Math.floor(p.y) + 1
+      } else if (worldGround) {
+        p.y = Math.max(p.y, worldGround(p.x, p.z))
+      }
+    },
+    jump() { if (ground) { v.y = 7.4; ground = false } }, shake() { hurt = 1 }, push(x, z) { walk(room, p, {x, y: 0, z}, 1, {worldGround, worldBounds}) },
     /** What the crosshair is on: a block, and how far. */
     aim: (far = 7) => look(room, eye, forward, far),
     /** dt is real time: only what is around him slows down. Returns how fast he moves and turns, for the clock. */
@@ -23,11 +31,11 @@ export function createPlayer({camera, canvas, room, blocked}) {
       const k = n => keys.has(n) ? 1 : 0, strafe = clamp(move.x + k('KeyD') - k('KeyA') + (k('ArrowRight') - k('ArrowLeft')) * 0, -1, 1), ahead = clamp(move.z + k('KeyW') - k('KeyS'), -1, 1)
       if (on) turn((k('ArrowRight') - k('ArrowLeft')) * dt * 700, (k('ArrowDown') - k('ArrowUp')) * dt * 500)
       forward.set(-Math.sin(yaw), 0, -Math.cos(yaw)); right.set(-forward.z, 0, forward.x)
-      const n = Math.max(1, Math.hypot(strafe, ahead)), speed = on && !blocked() ? RUN * (k('ShiftLeft') ? 1.55 : 1) : 0
+      const n = Math.max(1, Math.hypot(strafe, ahead)), speed = on && !blocked() ? RUN * (k('ShiftLeft') ? 1.9 : 1) : 0
       v.x += ((forward.x * ahead + right.x * strafe) / n * speed - v.x) * Math.min(1, dt * 12); v.z += ((forward.z * ahead + right.z * strafe) / n * speed - v.z) * Math.min(1, dt * 12)
       if (on && k('Space')) api.jump()
-      v.y = Math.max(-30, v.y - 20 * dt); ground = walk(room, p, v, dt)
-      if (p.y < 0) api.put(null)
+      v.y = Math.max(-30, v.y - 20 * dt); ground = walk(room, p, v, dt, {worldGround, worldBounds})
+      if (p.y < -12) api.put(null)
       // Soft lock: the nearest enemy near the middle of the view draws the eye. The head turned further than 10 degrees walks round it.
       api.target = combat ? pickTarget(eye, forward3(), enemies) ?? (enemies.includes(api.target) ? pickTarget(eye, forward3(), [api.target], {cone: 60}) : null) : null
       if (api.target) {

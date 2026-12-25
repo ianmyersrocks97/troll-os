@@ -64,14 +64,25 @@ function buildSkyAirship(mats, pos, scale = 1, trackGeo = g => g) {
   return ship
 }
 
+const ASCII_TREE_SKIES = Object.freeze({
+  arcane: ['#02030a', '#070618', '#15102d', '#4d356b'],
+  steampunk: ['#070503', '#120c08', '#24180f', '#6b4728'],
+})
+
 export function createTree({lean, onLoaded, initialTheme = DEFAULT_THEME}) {
   const place = createPlace('tree', lean), {scene} = place, uTime = place.time, uCalm = {value: 1}
   const treeGeos = [], treeMats = []
   const trackGeo = g => { treeGeos.push(g); return g }
   const trackMat = m => { treeMats.push(m); return m }
   let currentTheme = normalizeTheme(initialTheme)
+  let asciiMode = true
   const themeCfg = () => THEMES[currentTheme]
-  setPlaceSky(place, themeCfg().sky, themeCfg().fogDensity)
+  const applyTreeSky = () => {
+    const cfg = themeCfg()
+    if (asciiMode) setPlaceSky(place, ASCII_TREE_SKIES[currentTheme] ?? ASCII_TREE_SKIES.arcane, 0.0036)
+    else setPlaceSky(place, cfg.sky, cfg.fogDensity)
+  }
+  applyTreeSky()
   applyPlaceLighting(place, currentTheme)
 
   const mats = createThemeMaterials(THREE, currentTheme)
@@ -403,7 +414,7 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
     if (clean === currentTheme) return clean
     currentTheme = clean
     const cfg = themeCfg()
-    setPlaceSky(place, cfg.sky, cfg.fogDensity)
+    applyTreeSky()
     applyPlaceLighting(place, clean)
     bark.color.set(cfg.bark)
     bark.roughness = cfg.barkRoughness
@@ -493,6 +504,31 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
     scene, place, eye, gods,
     get theme() { return currentTheme },
     get activeZone() { return activeZoneId },
+    get asciiMode() { return asciiMode },
+    setAsciiMode(enabled) {
+      asciiMode = Boolean(enabled)
+      applyTreeSky()
+      return {
+        enabled: asciiMode,
+        cellWidth: 6.0,
+        cellHeight: 9.0,
+        blackThreshold: 0.055,
+        contrast: 1.32,
+        colorQuantize: 14.0,
+        shadowTint: currentTheme === 'steampunk' ? '#090604' : '#050610',
+      }
+    },
+    getAsciiSettings() {
+      return {
+        enabled: asciiMode,
+        cellWidth: 6.0,
+        cellHeight: 9.0,
+        blackThreshold: 0.055,
+        contrast: 1.32,
+        colorQuantize: 14.0,
+        shadowTint: currentTheme === 'steampunk' ? '#090604' : '#050610',
+      }
+    },
     setTheme,
     focusZone,
     clearZoneFocus: () => setActiveZone(null),

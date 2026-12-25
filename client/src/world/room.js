@@ -157,18 +157,39 @@ export function look(room, o, d, far = 7) {
   return null
 }
 
-/** A box walking among blocks. Moves one axis at a time, so it slides along walls; steps up half a block by itself is not needed: he can jump. */
-export function walk(room, p, v, dt, {half = .3, tall = 1.75} = {}) {
-  const hits = (x, y, z) => { for (let i = Math.floor(x - half); i <= Math.floor(x + half); i++) for (let k = Math.floor(z - half); k <= Math.floor(z + half); k++) for (let j = Math.floor(y); j <= Math.floor(y + tall); j++) if (room.solid(i, j, k)) return true; return false }
+/** A box walking among blocks. Moves one axis at a time, so it slides along walls; outside the 64x64 voxel base, follows worldGround across City & Meadow. */
+export function walk(room, p, v, dt, {half = .3, tall = 1.75, worldGround = null, worldBounds = null} = {}) {
+  const minX = worldBounds ? worldBounds.minX + half : half
+  const maxX = worldBounds ? worldBounds.maxX - half : W - half
+  const minZ = worldBounds ? worldBounds.minZ + half : half
+  const maxZ = worldBounds ? worldBounds.maxZ - half : D - half
+  const inVoxel = (x, z) => x >= 0 && x < W && z >= 0 && z < D
+  const hits = (x, y, z) => {
+    for (let i = Math.floor(x - half); i <= Math.floor(x + half); i++) {
+      for (let k = Math.floor(z - half); k <= Math.floor(z + half); k++) {
+        if (!inVoxel(i, k)) continue
+        for (let j = Math.floor(y); j <= Math.floor(y + tall); j++) if (room.solid(i, j, k)) return true
+      }
+    }
+    return false
+  }
   // Never further than a third of a block between two checks, or a fast fall would go through the floor.
   const n = Math.max(1, Math.ceil(Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)) * dt / .3)), h = dt / n
   let ground = false
   for (let i = 0; i < n; i++) {
-    const x = Math.max(half, Math.min(W - half, p.x + v.x * h)), z = Math.max(half, Math.min(D - half, p.z + v.z * h)), y = p.y + v.y * h
+    const x = Math.max(minX, Math.min(maxX, p.x + v.x * h)), z = Math.max(minZ, Math.min(maxZ, p.z + v.z * h)), y = p.y + v.y * h
     if (!hits(x, p.y, p.z)) p.x = x
     if (!hits(p.x, p.y, z)) p.z = z
-    if (!hits(p.x, y, p.z)) p.y = y
-    else { if (v.y < 0) { p.y = Math.floor(y) + 1; ground = true; if (hits(p.x, p.y, p.z)) p.y += 1 } v.y = 0 }
+    if (worldGround && !inVoxel(p.x, p.z)) {
+      const gy = worldGround(p.x, p.z)
+      if (y <= gy) { p.y = gy; v.y = 0; ground = true }
+      else p.y = y
+    } else if (!hits(p.x, y, p.z)) {
+      p.y = y
+    } else {
+      if (v.y < 0) { p.y = Math.floor(y) + 1; ground = true; if (hits(p.x, p.y, p.z)) p.y += 1 }
+      v.y = 0
+    }
   }
   return ground
 }

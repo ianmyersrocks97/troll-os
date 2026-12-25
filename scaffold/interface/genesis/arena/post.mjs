@@ -89,9 +89,9 @@ if(first>.5){c=min(c,vec3(12.));float l=max(c.r,max(c.g,c.b));c*=smoothstep(.85,
 void main(){vec3 c=texture2D(below,vUv).rgb*4.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)if(x!=0||y!=0)c+=texture2D(below,vUv+vec2(x,y)*px).rgb*(x==0||y==0?2.:1.);
 gl_FragColor=vec4(c/16.*.85+texture2D(t,vUv).rgb*.6,1.);}`, {t: {value: null}, below: {value: null}, px: {value: new THREE.Vector2()}})
   const {uTime, uDomain, uDomainColor} = shared
-  const look = {uWarp: {value: 0}, uHeat: {value: 0}, uHaze: {value: 0}, uSlow: {value: 0}, uFlash: {value: 0}, uCell: {value: new THREE.Vector2(8, 13)}, uSplit: {value: new THREE.Vector4(0, 0, 0, 0)}}
+  const look = {uWarp: {value: 0}, uHeat: {value: 0}, uHaze: {value: 0}, uSlow: {value: 0}, uFlash: {value: 0}, uSpellPullout: {value: 0}, uCell: {value: new THREE.Vector2(8, 13)}, uSplit: {value: new THREE.Vector4(0, 0, 0, 0)}}
   const final = pass(GLYPH + /* glsl */`
-varying vec2 vUv;uniform sampler2D tScene,tTitan,tGlow,tDepth;uniform vec4 uLens;uniform vec2 uRes,uCell;uniform float uTime,uWarp,uHeat,uHaze,uSlow,uFlash,uDomain;uniform vec3 uDomainColor;uniform vec4 uSplit;
+varying vec2 vUv;uniform sampler2D tScene,tTitan,tGlow,tDepth;uniform vec4 uLens;uniform vec2 uRes,uCell;uniform float uTime,uWarp,uHeat,uHaze,uSlow,uFlash,uDomain,uSpellPullout;uniform vec3 uDomainColor;uniform vec4 uSplit;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float near1(vec2 p){return uLens.x-uLens.y*textureLod(tDepth,p,0.).r;}
@@ -117,7 +117,8 @@ void main(){
   if(ink>.975-broken*.7)pick=${RAMP.length}.+floor(h(id+.7)*${BROKEN.length}.);
   text=1.;float g=glyph(pick,vec2(q.x,1.-q.y));vec4 body=texture2D(tTitan,uv);float shade=max(body.r,max(body.g,body.b));
   c=mix(mix(min(c,1.)*.06,tint*(.008+pow(max(shade,.0001),2.2)*.85),smoothstep(.2,.45,body.a)),tint*(.1+pow(max(lum,.0001),1.6)*3.),g*step(broken,h(id+3.3)+.12));}
- c+=texture2D(tGlow,uv).rgb*.42;
+ vec3 glowCol=texture2D(tGlow,uv).rgb;
+ c+=glowCol*.42;
  if(uWarp>.001){float a=atan(mid.y*asp.y,mid.x*asp.x),k=a*70.;float id2=floor(k),s=h(vec2(id2,1.)),v=fract(s*7.-uTime*(1.2+s*2.)*uWarp+log(r+.02)*.35);
   float line=smoothstep(.5,.0,abs(fract(k)-.5))*step(.35,s)*smoothstep(.0,.35,v)*smoothstep(1.,.5,v)*smoothstep(.02,.3,r);
   vec3 hue=mix(vec3(.55,.75,1.),mix(vec3(1.,.6,.9),vec3(.5,1.,.85),h(vec2(id2,4.))),.6);c=mix(c,c*.25,uWarp)+hue*line*uWarp*2.6+vec3(.75,.85,1.)*pow(max(0.,1.-r*2.2),3.)*uWarp*1.6;}
@@ -127,13 +128,15 @@ void main(){
  float grey=dot(c,vec3(.3,.55,.15));c=mix(c,mix(vec3(grey),c,.55)*vec3(.86,.93,1.22),uSlow*.7);
  c*=1.-smoothstep(.45,1.05,r)*(.42+uSlow*.3);c+=uFlash*vec3(1.,.95,.88);
  c=tone(c);c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));
- gl_FragColor=vec4(c+(h(px)-.5)/180.,1.-text);}`,
+ float glowEnergy=clamp(max(glowCol.r,max(glowCol.g,glowCol.b))*1.45,0.,1.);
+ float asciiKeep=text>.5?0.:mix(1.,.06,clamp(glowEnergy*uSpellPullout,0.,1.));
+ gl_FragColor=vec4(c+(h(px)-.5)/180.,asciiKeep);}`,
   {tScene: {value: scene.texture}, tTitan: {value: titans.texture}, tGlow: {value: (up[0] ?? down[0]).texture}, tAtlas: {value: atlas}, tDepth: {value: scene.depthTexture}, uLens, uRes, uTime, uDomain, uDomainColor, ...look})
   // The last step. Every pixel keeps its own colour; the character of its cell cuts deep into the dark and hardly marks what is lit.
   // In Level 1 Realms (uRealmAscii > 0.5), switches cleanly to screen-space locked high-contrast ASCII mode with true black falloff,
   // per-realm shadow tint, luminance-to-glyph ramp (' .:-=+*#%@') + directional edge strokes ('|-/\'), and subtle color quantization.
   // Titans are characters already (alpha 0) and stay as they are.
-  const realmAsciiState = {enabled: false, cellW: 6, cellH: 9}
+  const realmAsciiState = {enabled: false, cellW: 6, cellH: 9, spellPullout: 0}
   let lastRatio = 1
   const press = pass(REALM_PRESS_FRAGMENT, {
     tDone: {value: done.texture},
@@ -172,7 +175,7 @@ void main(){
   }
   return {
     look, depth: scene.depthTexture, size: uRes,
-    setRealmAscii({enabled, shadowTint, blackThreshold, contrast, colorQuantize, cellWidth, cellHeight} = {}) {
+    setRealmAscii({enabled, shadowTint, blackThreshold, contrast, colorQuantize, cellWidth, cellHeight, spellPullout} = {}) {
       if (enabled !== undefined) {
         realmAsciiState.enabled = Boolean(enabled)
         press.uniforms.uRealmAscii.value = realmAsciiState.enabled ? 1 : 0
@@ -183,6 +186,10 @@ void main(){
       if (Number.isFinite(colorQuantize)) press.uniforms.uColorQuantize.value = colorQuantize
       if (Number.isFinite(cellWidth) && cellWidth >= 4) realmAsciiState.cellW = cellWidth
       if (Number.isFinite(cellHeight) && cellHeight >= 6) realmAsciiState.cellH = cellHeight
+      if (Number.isFinite(spellPullout)) {
+        realmAsciiState.spellPullout = Math.max(0, Math.min(1, spellPullout))
+        look.uSpellPullout.value = realmAsciiState.spellPullout
+      }
       if (realmAsciiState.enabled || press.uniforms.tRealmAtlas.value) syncRealmAtlas(lastRatio)
     },
     getRealmAscii() {
@@ -194,6 +201,7 @@ void main(){
         contrast: press.uniforms.uContrast.value,
         colorQuantize: press.uniforms.uColorQuantize.value,
         shadowTint: '#' + press.uniforms.uShadowTint.value.getHexString(),
+        spellPullout: realmAsciiState.spellPullout,
       }
     },
     resize(w, h, ratio) {

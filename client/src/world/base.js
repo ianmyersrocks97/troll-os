@@ -1,7 +1,10 @@
-// The living space: blocks, furniture, portals, pinned instruments, the vault and the workers. It shows; what may change is decided in room.js.
+// The unified living world: Minecraft-style voxel homestead (blocks, furniture, portals, vault, workers)
+// merged seamlessly with the destructible Arena City, Townie Meadow, and full Spell Engine (Cleave, Blue, Purple, Domain & 24-god spells).
 import {THREE, detail, createPlace, label} from './stage.js'
 import {meshOf} from '../../../scaffold/interface/genesis/arena/yard.mjs'
 import {catalogItem} from '../../../scaffold/interface/genesis/arena/forge/catalog.mjs'
+import {createWorld} from '../../../scaffold/interface/genesis/arena/world.mjs'
+import {createSpellFX, SPELLS} from '../../../scaffold/interface/genesis/arena/spell-fx.mjs'
 import {createBlocks} from './blocks3d.js'
 import {createCrew} from './crew.js'
 import {CRATES, DESK, templeSite} from './plans.js'
@@ -10,10 +13,78 @@ import {colourOf} from './gods.js'
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 export const STARS = 5                                          // blows he can take
-export function createBase({lean, room, onState}) {
-  const place = createPlace('base', lean), {scene} = place, blocks = createBlocks({room, lean}), crew = createCrew({scene, room, lean, onState}), cast = o => { o.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = !lean }); return o }
+
+// Maps Arena local (ax, ay, az) -> Base world (ax + 22, ay + 4, az - 20).
+// Voxel 64x64 homestead [0..64, 0..64] sits cleanly in Arena local [-22..+42, +20..+84]:
+// zero overlap with City Plaza buildings (ax <= -24.2), Standing Stones (az <= 7.5), Windmill, Watchtower, or Pond (ax >= 48).
+export const BASE_ARENA_OFFSET = Object.freeze({x: 22, y: FLOOR, z: -20})
+export const BASE_ARENA_CUTOUT = Object.freeze({x0: -22, x1: 42, z0: 20, z1: 84})
+export const BASE_WORLD_BOUNDS = Object.freeze({minX: -90, maxX: 132, minZ: -130, maxZ: 90})
+export const BASE_WORLD_SPOTS = Object.freeze({
+  homestead: {name: 'Homestead', x: 32, y: FLOOR, z: 45, yaw: 0, pitch: -0.05},
+  city: {name: 'City Plaza', x: -40, y: FLOOR, z: -11, yaw: 0.42, pitch: -0.04},
+  meadow: {name: 'Townie Meadow', x: 46, y: FLOOR, z: -14, yaw: -0.55, pitch: -0.04},
+})
+export const BASE_SPELL_LOADOUT = Object.freeze([
+  {id: 'genie.cleave', name: 'Cleave', key: '1', colour: SPELLS['genie.cleave'][0]},
+  {id: 'genie.blue', name: 'Blue', key: '2', colour: SPELLS['genie.blue'][0]},
+  {id: 'genie.purple', name: 'Purple', key: '3', colour: SPELLS['genie.purple'][0]},
+  {id: 'genie.domain', name: 'Domain', key: '4', colour: SPELLS['genie.domain'][0]},
+  {id: 'zeus.keraunos_chain', name: 'Keraunos', key: '5', colour: SPELLS['zeus.keraunos_chain'][0]},
+  {id: 'pele.caldera_forge', name: 'Caldera', key: '6', colour: SPELLS['pele.caldera_forge'][0]},
+  {id: 'poseidon.tidal_surge', name: 'Tidal', key: '7', colour: SPELLS['poseidon.tidal_surge'][0]},
+  {id: 'ganesh.obstacle_breaker', name: 'Breaker', key: '8', colour: SPELLS['ganesh.obstacle_breaker'][0]},
+])
+
+export function createBase({lean, room, onState, stage = null, onSpellHit = null, onShake = null, onSay = null}) {
+  const place = createPlace('base', lean, stage?.shared), {scene} = place, blocks = createBlocks({room, lean}), crew = createCrew({scene, room, lean, onState}), cast = o => { o.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = !lean }); return o }
   place.sun.target.position.set(32, 4, 34); place.sun.position.add(place.sun.target.position)
   scene.add(blocks.group)
+
+  // ---- Merged Destructible City + Townie Meadow + Full Spell Engine
+  const offsetVec = V(BASE_ARENA_OFFSET.x, BASE_ARENA_OFFSET.y, BASE_ARENA_OFFSET.z)
+  const arenaShared = stage?.shared ?? {uTime: place.time, uDomain: {value: 0}, uDomainColor: {value: new THREE.Color('#9f7bff')}}
+  const arenaWorld = createWorld({lean, shared: arenaShared, embed: true, baseCutout: BASE_ARENA_CUTOUT})
+  arenaWorld.group.position.copy(offsetVec)
+  arenaWorld.dawn(0)
+  scene.add(arenaWorld.group)
+
+  const arenaClock = {time: 0}
+  const arenaCamera = stage?.camera ? stage.camera.clone() : new THREE.PerspectiveCamera(72, 16 / 9, 0.1, 700)
+  let spellFX = null
+  if (stage?.post && stage?.atlas) {
+    const arenaStageShim = {
+      scene: arenaWorld.group,
+      world: arenaWorld,
+      shared: arenaShared,
+      post: stage.post,
+      atlas: stage.atlas,
+      clock: arenaClock,
+      camera: arenaCamera,
+      lean,
+    }
+    spellFX = createSpellFX({
+      stage: arenaStageShim,
+      hooks: {
+        hit(h) {
+          const worldAt = h.at.clone().add(offsetVec)
+          onSpellHit?.({...h, at: worldAt, localAt: h.at})
+        },
+        shake: k => onShake?.(k),
+        targets: () => [],
+        slow: () => {},
+        echo: () => null,
+        morph: () => {},
+        still: () => {},
+        sculpt: () => {},
+        mend: () => {},
+        brace: () => onSay?.('Bedrock holds.'),
+        jump: () => {},
+      },
+    })
+  }
+  const worldGround = (wx, wz) => arenaWorld.ground(wx - BASE_ARENA_OFFSET.x, wz - BASE_ARENA_OFFSET.z) + BASE_ARENA_OFFSET.y
+  const localFocus = V(), worldAtTmp = V(), localFrom = V(), localAt = V()
   const lights = Array.from({length: lean ? 1 : 3}, () => { const l = new THREE.PointLight('#ffc27a', 34, 13, 1.7); scene.add(l); return l })
   const metal = new THREE.MeshStandardMaterial({color: '#4a4068', roughness: .45, metalness: .7}), gold = new THREE.MeshStandardMaterial({color: '#e0a93f', roughness: .3, metalness: .85, emissive: '#5a3a08'}), wood = detail(new THREE.MeshStandardMaterial({color: '#a87848', roughness: .85}), {fragment: 'float bd=fract(vIn.y*3.+.5);diffuseColor.rgb*=mix(.4,1.,smoothstep(0.,.1,min(bd,1.-bd)))*(.75+.4*vnoise(vec2(vAt.x*3.+vAt.z*3.,vAt.y*14.)));'})
   const box = new THREE.BoxGeometry(1, 1, 1), stick = (g, m, x, y, z, a, b, c) => { const o = new THREE.Mesh(box, m); o.position.set(x, y, z); o.scale.set(a, b, c); g.add(o); return o }
@@ -81,6 +152,30 @@ export function createBase({lean, room, onState}) {
   let stale = true, lamp = 0
   const api = {
     place, scene, crew, things, pins, portals, burst, wanted,
+    arenaWorld, spellFX, worldGround, worldBounds: BASE_WORLD_BOUNDS,
+    castSpell(spellId, {from, at, power = 1} = {}) {
+      if (!spellFX || !SPELLS[spellId]) return false
+      localFrom.copy(from).sub(offsetVec)
+      localAt.copy(at).sub(offsetVec)
+      spellFX.release(spellId, {from: localFrom.clone(), at: localAt.clone(), power})
+      return true
+    },
+    resetArena() {
+      spellFX?.clear()
+      arenaWorld.reset()
+    },
+    getAsciiSettings(spellPullout = 0) {
+      return {
+        enabled: true,
+        cellWidth: 6.0,
+        cellHeight: 9.0,
+        blackThreshold: 0.048,
+        contrast: 1.30,
+        colorQuantize: 14.0,
+        shadowTint: '#060710',
+        spellPullout,
+      }
+    },
     /** Something in the room changed: only what differs is made anew. */
     changed(command) {
       const kind = command?.cmd.split('.')[0]
@@ -120,10 +215,25 @@ export function createBase({lean, room, onState}) {
     push(p) { for (const t of room.lists.things) { if (t.item === 'arch' || !things.has(t.id) || Math.abs(t.y - p.y) > 1.6) continue; const r = catalogItem(t.item).foot * .7 + .3, dx = p.x - t.x, dz = p.z - t.z, d = Math.hypot(dx, dz); if (d < r && d > .01) { const x = t.x + dx / d * r, z = t.z + dz / d * r; if (!room.solid(Math.floor(x), Math.floor(p.y), Math.floor(z)) && !room.solid(Math.floor(x), Math.floor(p.y + 1.5), Math.floor(z))) { p.x = x; p.z = z } } } },
     /** Through which portal somebody at p steps, if any. */
     through(p) { for (const [g, m] of portals) if (Math.abs(p.y - FLOOR) < 1.2 && Math.hypot(p.x - m.position.x, p.z - m.position.z) < .75) return g; return null },
-    update(dt, eye, {speed, still}) {
+    update(dt, eye, {speed, still, real = dt}) {
       if (stale) { stale = false; blocks.build(); crew.relay() }
       if (still !== 'all') { place.time.value += dt; gem.rotation.y += dt }
       crew.update(dt, {speed, eye, still})
+      if (stage?.camera && eye.x < 5000) {
+        arenaCamera.position.copy(stage.camera.position).sub(offsetVec)
+        arenaCamera.quaternion.copy(stage.camera.quaternion)
+        arenaCamera.fov = stage.camera.fov
+        arenaCamera.aspect = stage.camera.aspect
+        arenaCamera.updateMatrixWorld()
+        arenaCamera.updateProjectionMatrix()
+        place.sun.target.position.set(eye.x, FLOOR, eye.z)
+        place.sun.position.set(eye.x + 40, FLOOR + 56, eye.z + 45)
+        arenaClock.time += dt
+        localFocus.copy(eye).sub(offsetVec)
+        spellFX?.update(dt, real)
+        arenaWorld.update(dt, localFocus)
+        arenaWorld.tread([{x: localFocus.x, z: localFocus.z, r: 1.2}])
+      }
       if ((lamp -= dt) < 0) { lamp = .3; blocks.lanterns.sort((a, b) => a.distanceToSquared(eye) - b.distanceToSquared(eye)); lights.forEach((l, i) => { const at = blocks.lanterns[i]; l.visible = true; l.intensity = at ? 34 : 0; if (at) l.position.copy(at).y -= .7 }) }
       spark.forEach((s, i) => { s.t -= dt; if (s.t > 0) { s.v.y -= 9 * dt; s.p.addScaledVector(s.v, dt) } o3.position.copy(s.p); o3.rotation.set(s.t * 9, s.t * 7, 0); o3.scale.setScalar(s.t > 0 ? s.s : 0); o3.updateMatrix(); bits.setMatrixAt(i, o3.matrix) }); bits.instanceMatrix.needsUpdate = true
     },
