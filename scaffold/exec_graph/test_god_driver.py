@@ -417,13 +417,81 @@ def test_a_shoe_follows_one_leg_and_a_borrowed_arm_mark_finds_the_arm(monkeypatc
     assert skeleton.onto_arm(arm(2, 3), .3, .53, 1) == .53                      # nothing there: the error further on says so
 
 
-def test_the_head_window_past_the_top_edge_is_backdrop(tmp_path):
+def test_the_head_window_past_the_top_edge_is_backdrop(tmp_path, monkeypatch):
     """A tall crown puts it there; black was then taken for the backdrop, and the real one was painted on the crown."""
     from PIL import Image
 
+    monkeypatch.syspath_prepend(str(Path(make_god.__file__).parent))
     import generate_gods
     page = Image.new("RGB", (400, 800), (170, 171, 172))
     page.paste((200, 30, 30), (120, 10, 280, 790))
     page.save(tmp_path / "front.png")
     generate_gods.head_crop(tmp_path / "front.png", tmp_path / "head.png")
     assert Image.open(tmp_path / "head.png").getpixel((512, 2)) == (170, 171, 172)
+
+
+def test_a_blind_portrait_gets_two_pupils_and_a_good_one_stays_as_it_is(monkeypatch):
+    """Selene was painted with pale violet eyes and nothing in them."""
+    import types
+
+    import numpy as np
+    from PIL import Image, ImageDraw
+    for name, has in (("mediapipe", {}), ("mediapipe.tasks", {}), ("mediapipe.tasks.python", {"BaseOptions": None, "vision": None})):      # only main() needs the finder
+        module = types.ModuleType(name)
+        module.__dict__.update(has)
+        monkeypatch.setitem(sys.modules, name, module)
+    monkeypatch.delitem(sys.modules, "face_marks", raising=False)
+    monkeypatch.syspath_prepend(str(Path(make_god.__file__).parent))
+    import face_marks
+    spots = {468: (160, 200), 473: (240, 200)}
+    marks = face_marks.by_hand({"eye": [.1, .5, .05, .025], "nose": .6, "brow": .4, "mouth": [.7, .05], "chin": .8, "side": .2}) * 400
+    for first, (x, y) in spots.items():
+        marks[first:first + 5] = [(x, y), (x + 9, y), (x, y - 9), (x - 9, y), (x, y + 9)]
+
+    def portrait(iris=(170, 140, 210), pupil=None, light=False, skin=(225, 190, 170), only=(468, 473)):
+        page = Image.new("RGB", (400, 400), skin)
+        for first in only:
+            x, y = spots[first]
+            for size, colour in ((9, iris), (4, pupil)):
+                if colour:
+                    ImageDraw.Draw(page).ellipse((x - size, y - size, x + size, y + size), fill=colour)
+            if light:
+                ImageDraw.Draw(page).ellipse((x - 3, y - 3, x, y), fill="white")
+        return page
+
+    blind = portrait()
+    done, drawn = face_marks.draw_eyes(blind, marks)
+    assert drawn and all(sum(done.getpixel((x + 1, y + 1))) < 120 for x, y in spots.values())
+    assert np.array_equal(np.asarray(done)[:185], np.asarray(blind)[:185]) and np.array_equal(np.asarray(done)[215:], np.asarray(blind)[215:])
+    ring = done.getpixel((166, 203))
+    assert ring[2] > ring[1] and ring[2] > ring[0]                      # still violet
+    patch = portrait(only=(468,))
+    ImageDraw.Draw(patch).rectangle((215, 180, 265, 220), fill=(60, 45, 40))
+    shut, edge, tilted = marks.copy(), marks.copy(), marks.copy()
+    shut[[i for lid in face_marks.EYES["L"] for i in lid], 1] = 200
+    edge[473:478, 0] += 170
+    tilted[473:478, 1] += 40
+    for what, page, places in (("drawn before", done, marks), ("a pupil and a spot of light", portrait((90, 130, 200), (12, 10, 14), True), marks),
+                               ("dark brown", portrait((55, 38, 28), (30, 25, 22), True), marks), ("one good eye beside a patch", patch, marks),
+                               ("painted lids", portrait((222, 186, 167)), marks), ("shut", blind, shut), ("at the edge", blind, edge), ("tilted", blind, tilted),
+                               ("glowing on purpose", portrait((250, 240, 100), skin=(70, 60, 82)), marks)):
+        same, drawn = face_marks.draw_eyes(page, places)
+        assert not drawn and np.array_equal(np.asarray(same), np.asarray(page)), what
+
+
+def test_the_body_step_stops_without_the_faces_environment(tmp_path, monkeypatch):
+    import types
+    monkeypatch.syspath_prepend(str(Path(make_god.__file__).parent))
+    import generate_gods
+    finish = types.ModuleType("finish")
+    finish.build = lambda *a: ((tmp_path / "work/testa/shots").mkdir(parents=True, exist_ok=True), (tmp_path / "work/testa/shots/face.png").write_bytes(b""))
+    monkeypatch.setitem(sys.modules, "finish", finish)
+    for name in ("REFS", "WORK"):
+        monkeypatch.setattr(generate_gods, name, None)
+    monkeypatch.setattr(generate_gods, "face", lambda *a: None)
+    order = {**ORDER, "name": "testa"}
+    (tmp_path / "gods.json").write_text(json.dumps({"testa": {"height": 1.8, "items": {order["item"]: {"length": 1}}}}))
+    for value, says in ((None, "HIVE_PANTHEON_FACES"), (sys.executable, "eyes")):              # not set; and a Python without the face finder
+        monkeypatch.delenv("HIVE_PANTHEON_FACES", raising=False) if value is None else monkeypatch.setenv("HIVE_PANTHEON_FACES", value)
+        with pytest.raises(SystemExit, match=says):
+            make_god.body(order, tmp_path)

@@ -1,15 +1,17 @@
 """One stage of making a new god in a private folder. scaffold/exec_graph/god_driver.py runs this; the 24 gods and the Home Room are never touched.
 
   <HIVE python>          make_god.py pictures|meshes|body <job folder>
-  <face_marks.py python> make_god.py pack                 <job folder>
+  <face_marks.py python> make_god.py eyes|pack            <job folder>       (body runs "eyes" itself, with $HIVE_PANTHEON_FACES)
 
 job.json in the job folder is the whole order; check() reads it again before every stage. "body" is one of the 24 gods: the new one gets that
 god's pose, proportions, joints, gestures, grip and task, so the item must be the kind that god holds (HOLDS).
 """
+import functools
 import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -141,6 +143,10 @@ def body(job, root):
     finish.build(folder / "mesh.glb", f"god_{god}", spec["height"], shots)
     shutil.copy(shots / "face.png", folder / "raw_face.png")
     gg.face(god, spec, job["seed"], True)
+    if not os.environ.get("HIVE_PANTHEON_FACES"):
+        sys.exit("set HIVE_PANTHEON_FACES to the Python of the faces environment (ADR.md)")
+    if subprocess.run([os.environ["HIVE_PANTHEON_FACES"], "-B", __file__, "eyes", str(root)], stdin=subprocess.DEVNULL).returncode:
+        sys.exit("the eyes could not be looked at")
     finish.build(folder / "mesh.glb", f"god_{god}", spec["height"], shots, root / "gods.json", folder / "face.png")
     finish.build(folder / "items" / f"{item}.glb", f"item_{god}_{item}", spec["items"][item]["length"], folder / "items" / item)
     for name, rigged in ((f"god_{god}", True), (f"item_{god}_{item}", False)):
@@ -168,26 +174,36 @@ def wrong(doc, god, clips, shapes):
     return bad
 
 
+def look_for_marks(job, root, *extra):
+    import face_marks
+    face_marks.HERE = root                               # gods.json, the face picture and faces.json
+    face_marks.MODEL = Path(sys.prefix) / "face_landmarker.task"     # kept beside its environment; face_marks checks the pin
+    sys.argv = ["face_marks.py", "--god", job["name"], *extra]
+    face_marks.main()
+
+
+def eyes(job, root):
+    look_for_marks(job, root, "--eyes")
+
+
 def pack(job, root):
     import hashlib
 
-    import face_marks
     import faces
     import pack_home as home
     from finish import read_glb
     god, item = job["name"], job["item"]
-    face_marks.HERE = root                               # gods.json, the face picture and faces.json
-    face_marks.MODEL = Path(sys.prefix) / "face_landmarker.task"     # kept beside its environment; face_marks checks the pin
     (root / "faces.json").unlink(missing_ok=True)
-    sys.argv = ["face_marks.py", "--god", god]
-    face_marks.main()
+    look_for_marks(job, root)
     home.OUT, home.MARKS = root / "output", json.loads((root / "faces.json").read_text("utf8"))
     base = {k: v for k, v in home.GODS[job["body"]].items() if k not in ("role", "domain", "place", "seed")}      # those are his job, not his body
     held = {k: v for k, v in base["item"].items() if k not in ("twin", "scale")}     # those two repair or slim one god's own item
     home.GODS[god] = {**base, "role": None, "place": "unassigned", "seed": job["colour"], "item": {**held, "file": item, "name": item.replace("_", " ").title()}}
     home.WORK[god] = home.WORK[job["body"]]
+    home.faces.build = functools.partial(faces.build, arched=True)      # here, so the packer of the 24 stays as it is
     pins = {}
     for quality, ending, *rest in home.QUALITY:
+        rest[1] *= 1 + (quality == "full")               # his skin lies in small pieces, so at 1024 px his pupils blur; there is room for 2048
         data = home.pack(god, quality, *rest)
         path = root / f"{god}{ending}.glb"
         path.write_bytes(data)
@@ -212,7 +228,7 @@ def main():
     spec = {"system": "made by the hive", "crops": {}, "look": job["look"], "views": list(VIEWS), "height": base.get("height", 1.8), "joints": {**base["joints"], "borrowed": True}, "face_as_framed": True,
             "items": {job["item"]: {"look": job["item_look"], "length": base["items"][held]["length"]}}}
     (root / "gods.json").write_text(json.dumps({job["name"]: spec}, indent=1), "utf8")      # always from the checked order, never from an earlier step
-    {"pictures": pictures, "meshes": meshes, "body": body, "pack": pack}[stage](job, root)
+    {"pictures": pictures, "meshes": meshes, "body": body, "eyes": eyes, "pack": pack}[stage](job, root)
     print(f"{stage} done in {time.monotonic() - began:.0f} s")
 
 

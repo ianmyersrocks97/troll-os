@@ -50,6 +50,7 @@ free arm. All start and end exactly as he stands. They add 37 to 50 kB to a pack
 
 ## Limits
 - Faces move (blink, brows, smile, frown, open mouth) only in the Home Room packs, not in the full `god_*.glb` files.
+- A hive god painted without pupils gets them drawn before her face goes onto the mesh (`face_marks.py --eyes`); the 24 were not touched.
 - The eyes are painted on, so they close but do not look around. Nothing speaks yet, so there is no lip-sync.
 - Cloth is part of the body mesh and follows the bones; it does not simulate.
 - All 24 are in the Home Room build (161 MB, opens in about 3 s). No Draco or Meshopt, because its loader rejects both. If opening ever gets slow,
