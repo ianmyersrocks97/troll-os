@@ -57,6 +57,7 @@ export function places(api){
   const studio3DPanel=createStudio3DPanel(api)
   const profilesPanel=createProfilesPanel(api)
   const progressPanel=createProgressPanel(api)
+  api.profilesSeen=progressPanel.seen
   const coversPanel=createCoversPanel(api)
   const planningPanel=createPlanningPanel(api)
   const inspectPanel=createInspectPanel(api)

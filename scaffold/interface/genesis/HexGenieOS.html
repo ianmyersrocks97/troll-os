@@ -9223,6 +9223,108 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		animation.onfinish = animation.oncancel = () => mote.remove();
 	}
+	// interface/genesis/play-progress.mjs
+	var kinds$1 = {
+		hand_eye: "Hand-eye coordination",
+		speed: "Speed",
+		reading: "Reading",
+		maths: "Maths",
+		hearing: "Hearing",
+		moving: "Moving about",
+		camera: "A camera"
+	};
+	var title$1 = (s) => s[0].toUpperCase() + s.slice(1).replaceAll("_", " ");
+	var kiosk$1 = (c) => String(c?.baseUrl ?? "").startsWith("kiosk:");
+	var keeps = (c) => !!c?.isLive?.() && !kiosk$1(c);
+	async function person(coordinator) {
+		const got = await coordinator.profilesList();
+		return got.guest_active ? null : got.active_profile?.id ?? got.active_profile ?? null;
+	}
+	function plainly(error) {
+		if (error?.status === 423) return "HIVE is stopped. Try again when it is running.";
+		if (error?.status === 403) return "Progress is hidden while a guest is here.";
+		if (error?.status === 409) return "Somebody else is signed in now.";
+		return error?.status ? "HIVE could not do that (" + error.status + ")." : "HIVE did not answer.";
+	}
+	function createProgressPanel({ coordinator } = {}) {
+		const box = el("div", { id: "playProgress" });
+		const status = el("p", {
+			id: "playSaid",
+			role: "status",
+			className: "quiet"
+		});
+		let asked = 0, shown;
+		const tell = (text, ...more) => {
+			shown = void 0;
+			box.replaceChildren(p(text, "quiet"), ...more);
+		};
+		async function load() {
+			const mine = ++asked;
+			status.textContent = "";
+			if (!keeps(coordinator)) return tell(kiosk$1(coordinator) ? "Progress is not shown or saved on this screen." : "Progress is kept by HIVE on this computer. It is not running, so nothing is saved.");
+			tell("Loading.");
+			try {
+				const got = await person(coordinator) ? await coordinator.playProgress() : null;
+				if (mine !== asked) return;
+				if (got) paint(got);
+				else {
+					tell("Hidden while a guest is here.");
+					shown = null;
+				}
+			} catch (error) {
+				if (mine === asked) tell(plainly(error), button("Try again", load));
+			}
+		}
+		function paint(got) {
+			shown = got.profile;
+			const fits = p("", "quiet");
+			const listed = (games) => {
+				fits.textContent = "Games that fit you: " + (games.map((g) => g.name).join(", ") || "none") + ". Work can always be done without a game.";
+			};
+			const ticks = got.needs.map((need) => el("input", {
+				type: "checkbox",
+				value: need,
+				checked: got.avoid.includes(need)
+			}));
+			const group = el("fieldset", {}, el("legend", {}, "Leave out games that need"), ...ticks.map((t) => el("label", { className: "line" }, t, kinds$1[t.value] ?? title$1(t.value))));
+			const save = button("Save my choice", async () => {
+				if (group.disabled) return;
+				const mine = ++asked;
+				group.disabled = true;
+				status.textContent = "Saving.";
+				try {
+					await coordinator.playAvoid({
+						profile: got.profile,
+						avoid: ticks.filter((t) => t.checked).map((t) => t.value)
+					});
+					if (mine !== asked) return;
+					status.textContent = "Saved.";
+					const now = await coordinator.playProgress();
+					if (mine !== asked) return;
+					if (now.profile === got.profile) listed(now.games);
+					else load();
+				} catch (error) {
+					if (mine !== asked) return;
+					if (error?.status === 409 || error?.status === 403) await load();
+					status.textContent = (status.textContent === "Saved." ? "Saved, but the list of games is not up to date. " : "Not saved. ") + plainly(error);
+				} finally {
+					group.disabled = false;
+				}
+			}, "primary");
+			listed(got.games);
+			box.replaceChildren(p(got.skills.length ? "XP so far: " + got.xp : "Nothing finished yet. There is no hurry."), ...got.skills.map((s) => p(title$1(s.skill) + ": level " + s.level + " · " + s.xp + " XP · " + s.runs + (s.runs === 1 ? " run" : " runs"))), ...got.best.map((b) => p("Your best at " + b.name + ", level " + b.level + ": " + b.seconds_per_piece.toFixed(1) + " s each", "quiet")), group, save, fits);
+		}
+		coordinator?.onProfileChange?.(load);
+		return {
+			seen(id) {
+				if (shown !== void 0 && id !== shown) load();
+			},
+			panel() {
+				load();
+				return [el("section", { "aria-label": "Your progress" }, h("Your progress"), p("Only you see this. It moves at your pace.", "quiet"), box, status)];
+			}
+		};
+	}
 	// interface/genesis/work-preview.mjs
 	function ticket(value, signal) {
 		const data = parseCard(value);
@@ -9253,29 +9355,65 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		};
 		return [form, p("Edit the five strings in Ticket.json. Ink can be gold, cyan or violet.", "quiet")];
 	}
+	var unhear = null;
 	function crossing(value, signal, coordinator) {
 		const level = parseCourse(value);
 		let state = spawn(level);
 		const previous = [];
 		let attempt = null;
-		async function finished() {
-			if (value !== course || !coordinator?.isLive?.() || attempt.sent) return;
-			const mine = attempt;
+		const counts = value === course && keeps(coordinator);
+		async function finished(mine) {
+			if (!counts || mine.sent) return;
 			mine.sent = true;
+			mine.retry = false;
+			mine.run ??= {
+				run_id: "lanterns:" + crypto.randomUUID(),
+				game: "lanterns",
+				level: 1,
+				tried: level.stars + mine.falls,
+				correct: level.stars,
+				...performance.now() - mine.since < 864e5 ? { seconds: Math.max(.001, (performance.now() - mine.since) / 1e3) } : {}
+			};
 			try {
-				const got = await coordinator.playRun({
-					run_id: mine.id,
-					game: "lanterns",
-					level: 1,
-					tried: level.stars + mine.falls,
-					correct: level.stars,
-					seconds: Math.max(.001, (performance.now() - mine.since) / 1e3)
-				});
-				kept.textContent = "Saved to your progress: " + got.xp + " XP." + (got.opened ? " Level " + got.opened + " of " + got.skill + " is open." : "");
+				const profile = await (mine.who ??= ask());
+				if (!profile) mine.said = "Not kept while a guest is here.";
+				else {
+					const got = await coordinator.playRun({
+						...mine.run,
+						profile
+					});
+					mine.said = "Saved to your progress: " + got.xp + " XP." + (got.opened ? " Level " + got.opened + " of " + got.skill + " is open." : "");
+				}
 			} catch (error) {
+				mine.said = "Not saved. " + plainly(error);
+				mine.retry = error?.status !== 409 && error?.status !== 400;
 				mine.sent = false;
-				kept.textContent = "Not saved: " + (error?.message ?? error);
+				if (!error?.status) mine.who = null;
 			}
+			keptNow();
+		}
+		const ask = () => person(coordinator);
+		function start() {
+			attempt = {
+				falls: 0,
+				since: performance.now(),
+				sent: false,
+				retry: false,
+				said: "",
+				run: null,
+				who: null
+			};
+			if (!counts) return;
+			const mine = attempt;
+			mine.who = ask();
+			mine.who.catch(() => {
+				mine.who = null;
+			});
+		}
+		function keptNow() {
+			const said = state.won && attempt?.said || "";
+			if (kept.textContent !== said) kept.textContent = said;
+			again.hidden = !(state.won && attempt?.retry);
 		}
 		const stage = el("pre", {
 			id: "crossing",
@@ -9288,21 +9426,21 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const kept = p("", "quiet");
 		kept.id = "crossingKept";
 		kept.setAttribute("aria-live", "polite");
+		const again = button("Save again", () => finished(attempt));
 		const undo = button("Undo move", () => {
 			if (previous.length) {
-				state = previous.pop();
+				[state, attempt] = previous.pop();
 				paint();
 			}
 		});
 		const save = () => {
-			previous.push(state);
+			previous.push([state, attempt]);
 			if (previous.length > 80) previous.shift();
 		};
 		const restart = button("Restart", () => {
 			save();
 			state = spawn(level);
 			attempt = null;
-			kept.textContent = "";
 			paint();
 		});
 		const controls = [
@@ -9335,21 +9473,17 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			status.textContent = state.note || (state.vy < 0 ? "Rising." : state.vy > 0 ? "Falling." : "Collect every * and reach >.");
 			undo.disabled = !previous.length;
 			for (const b of controls) b.disabled = state.won;
+			keptNow();
 		}
 		function move(key) {
 			const next = play(level, state, key);
 			if (next === state) return;
+			if (!attempt) start();
 			save();
 			state = next;
 			paint();
-			attempt ??= {
-				id: "lanterns:" + crypto.randomUUID(),
-				falls: 0,
-				since: performance.now(),
-				sent: false
-			};
 			if (next.note === "Back at the start. Jump before the gap.") attempt.falls++;
-			if (next.won) finished();
+			if (next.won) finished(attempt);
 			signal("game", state.won ? "Lantern Crossing complete." : counter.textContent);
 		}
 		stage.onkeydown = (e) => {
@@ -9365,9 +9499,17 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			move(key);
 		};
 		paint();
-		return [el("div", { className: "crossingBox" }, el("strong", {}, "Lantern Crossing"), stage, counter, status, kept, row(...controls), row(undo, restart)), p("Each press moves one turn. Jump before ^, then move right while airborne. Editing restarts the level.", "quiet")];
+		unhear = coordinator?.onProfileChange?.(() => {
+			previous.length = 0;
+			attempt = null;
+			state = spawn(level);
+			paint();
+		});
+		return [el("div", { className: "crossingBox" }, el("strong", {}, "Lantern Crossing"), stage, counter, status, kept, again, row(...controls), row(undo, restart)), p("Each press moves one turn. Jump before ^, then move right while airborne. Editing restarts the level.", "quiet")];
 	}
 	function previewInto(preview, mode, value, signal, toggle, coordinator) {
+		unhear?.();
+		unhear = null;
 		preview.replaceChildren();
 		try {
 			if (mode === "card") return preview.append(...ticket(value, signal));
@@ -10553,56 +10695,6 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			selected = "notes";
 		};
 		return render;
-	}
-	// interface/genesis/play-progress.mjs
-	var kinds$1 = {
-		hand_eye: "Hand-eye coordination",
-		speed: "Speed",
-		reading: "Reading",
-		maths: "Maths",
-		hearing: "Hearing",
-		moving: "Moving about",
-		camera: "A camera"
-	};
-	var offline = "Progress is kept by HIVE on this computer. It is not running, so nothing is saved.";
-	var title$1 = (s) => s[0].toUpperCase() + s.slice(1).replaceAll("_", " ");
-	function createProgressPanel({ coordinator } = {}) {
-		const box = el("div", {
-			id: "playProgress",
-			"aria-live": "polite"
-		});
-		let asked = 0;
-		async function show(request) {
-			const mine = ++asked;
-			try {
-				const got = await request();
-				if (mine === asked) got ? paint(got) : box.replaceChildren(p("Hidden while a guest is here.", "quiet"));
-			} catch (error) {
-				if (mine === asked) box.replaceChildren(p(String(error?.message ?? error), "quiet"), button("Try again", load));
-			}
-		}
-		function load() {
-			box.replaceChildren(p(coordinator?.isLive?.() ? "Loading." : offline, "quiet"));
-			if (coordinator?.isLive?.()) return show(async () => (await coordinator.profilesList()).guest_active ? null : coordinator.playProgress());
-		}
-		function paint(got) {
-			const names = Object.fromEntries(got.games.map((g) => [g.id, g.name]));
-			const ticks = got.needs.map((need) => el("label", { className: "workTask" }, el("input", {
-				type: "checkbox",
-				value: need,
-				checked: got.avoid.includes(need)
-			}), el("span", {}, kinds$1[need] ?? title$1(need))));
-			const save = button("Save my choice", () => show(async () => {
-				await coordinator.playAvoid({ avoid: ticks.map((t) => t.querySelector("input")).filter((t) => t.checked).map((t) => t.value) });
-				return coordinator.playProgress();
-			}), "primary");
-			box.replaceChildren(p(got.skills.length ? "XP so far: " + got.xp : "Nothing finished yet. There is no hurry."), ...got.skills.map((s) => p(title$1(s.skill) + ": level " + s.level + " · " + s.xp + " XP · " + s.runs + (s.runs === 1 ? " run" : " runs"))), ...got.best.map((b) => p("Your best at " + (names[b.game] ?? title$1(b.game)) + ", level " + b.level + ": " + b.seconds_per_piece.toFixed(1) + " s each", "quiet")), h("Leave out games that need"), ...ticks, save, p("Games that fit you: " + (got.games.map((g) => g.name).join(", ") || "none") + ". Work can always be done without a game.", "quiet"));
-		}
-		coordinator?.onProfileChange?.(load);
-		return { panel() {
-			load();
-			return [el("section", { "aria-label": "Your progress" }, h("Your progress"), p("Only you see this. It moves at your pace.", "quiet"), box)];
-		} };
 	}
 	// interface/genesis/instruments.mjs
 	function bezel(cols = 63, rows = 35) {
@@ -13720,6 +13812,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				else if (res && typeof res === "object" && (res.boundary_rules || res.boundaries)) renderRules(profileRulesOf(res));
 				renderBadges();
 				renderProfiles(loadedProfiles);
+				ctx?.profilesSeen?.(guestActive ? null : activeProfileId);
 				if (guestActive) notifyGuestTransition(ctx, true);
 			} catch (e) {
 				renderProfiles([], String(e?.message ?? e));
@@ -21680,6 +21773,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const studio3DPanel = createStudio3DPanel(api);
 		const profilesPanel = createProfilesPanel(api);
 		const progressPanel = createProgressPanel(api);
+		api.profilesSeen = progressPanel.seen;
 		const coversPanel = createCoversPanel(api);
 		const planningPanel = createPlanningPanel(api);
 		const inspectPanel = createInspectPanel(api);

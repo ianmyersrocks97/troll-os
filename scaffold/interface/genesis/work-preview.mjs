@@ -1,5 +1,6 @@
 import {el,p,button,row} from './controls.mjs'
 import {parseCard} from './work-model.mjs'
+import {keeps,person,plainly} from './play-progress.mjs'
 import {course,fell,parseCourse,drawCourse,play,spawn} from './work-game.mjs'
 
 function ticket(value,signal){
@@ -20,25 +21,50 @@ function ticket(value,signal){
   return [form,p('Edit the five strings in Ticket.json. Ink can be gold, cyan or violet.','quiet')]
 }
 
+let unhear=null
 function crossing(value,signal,coordinator){
   const level=parseCourse(value)
   let state=spawn(level)
   const previous=[]
-  // One attempt, from the first move to the gate. Undo stays in the same attempt, so winning again after it adds nothing.
+  // One attempt, from the first move to the gate. It travels with the undo list, so undoing a win or a restart
+  // comes back to the same attempt: winning again adds nothing, and its falls and time still count.
   let attempt=null
-  async function finished(){
-    // Only the course as shipped counts: an edited one can be a single step long.
-    if(value!==course||!coordinator?.isLive?.()||attempt.sent)return
-    const mine=attempt
+  // Only the course as shipped counts: an edited one can be a single step long.
+  const counts=value===course&&keeps(coordinator)
+  async function finished(mine){
+    if(!counts||mine.sent)return
     mine.sent=true
+    mine.retry=false
+    // Fixed at the first win, so a later resend is the same run.
+    mine.run??={run_id:'lanterns:'+crypto.randomUUID(),game:'lanterns',level:1,tried:level.stars+mine.falls,correct:level.stars,
+      ...(performance.now()-mine.since<864e5?{seconds:Math.max(.001,(performance.now()-mine.since)/1000)}:{})}
     try{
-      const got=await coordinator.playRun({run_id:mine.id,game:'lanterns',level:1,tried:level.stars+mine.falls,
-        correct:level.stars,seconds:Math.max(.001,(performance.now()-mine.since)/1000)})
-      kept.textContent='Saved to your progress: '+got.xp+' XP.'+(got.opened?' Level '+got.opened+' of '+got.skill+' is open.':'')
+      const profile=await (mine.who??=ask())
+      if(!profile)mine.said='Not kept while a guest is here.'
+      else{
+        const got=await coordinator.playRun({...mine.run,profile})
+        mine.said='Saved to your progress: '+got.xp+' XP.'+(got.opened?' Level '+got.opened+' of '+got.skill+' is open.':'')
+      }
     }catch(error){
+      mine.said='Not saved. '+plainly(error)
+      mine.retry=error?.status!==409&&error?.status!==400
       mine.sent=false
-      kept.textContent='Not saved: '+(error?.message??error)
+      if(!error?.status)mine.who=null
     }
+    keptNow()
+  }
+  const ask=()=>person(coordinator)
+  function start(){
+    attempt={falls:0,since:performance.now(),sent:false,retry:false,said:'',run:null,who:null}
+    if(!counts)return
+    const mine=attempt
+    mine.who=ask()
+    mine.who.catch(()=>{mine.who=null})  // asked again when the run is saved
+  }
+  function keptNow(){
+    const said=state.won&&attempt?.said||''
+    if(kept.textContent!==said)kept.textContent=said
+    again.hidden=!(state.won&&attempt?.retry)
   }
   const stage=el('pre',{id:'crossing',tabIndex:0,role:'img'})
   stage.style.setProperty('--tiles',level.width)
@@ -47,9 +73,10 @@ function crossing(value,signal,coordinator){
   const kept=p('','quiet')
   kept.id='crossingKept'
   kept.setAttribute('aria-live','polite')
-  const undo=button('Undo move',()=>{if(previous.length){state=previous.pop();paint()}})
-  const save=()=>{previous.push(state);if(previous.length>80)previous.shift()}
-  const restart=button('Restart',()=>{save();state=spawn(level);attempt=null;kept.textContent='';paint()})
+  const again=button('Save again',()=>finished(attempt))
+  const undo=button('Undo move',()=>{if(previous.length){[state,attempt]=previous.pop();paint()}})
+  const save=()=>{previous.push([state,attempt]);if(previous.length>80)previous.shift()}
+  const restart=button('Restart',()=>{save();state=spawn(level);attempt=null;paint()})
   const controls=['Left','Jump','Right','Wait'].map(k=>button(k,()=>move(k.toLowerCase())))
   const mountains=['     .--.          .  ','  __/    \\__      /\\  ',' /   /\\     \\____/  \\_']
   const ink={'*':'gold','>':'cyan','@':'runner','^':'spikes','#':'platform'}
@@ -67,14 +94,15 @@ function crossing(value,signal,coordinator){
     status.textContent=state.note||(state.vy<0?'Rising.':state.vy>0?'Falling.':'Collect every * and reach >.')
     undo.disabled=!previous.length
     for(const b of controls)b.disabled=state.won
+    keptNow()
   }
   function move(key){
     const next=play(level,state,key)
     if(next===state)return
+    if(!attempt)start()
     save();state=next;paint()
-    attempt??={id:'lanterns:'+crypto.randomUUID(),falls:0,since:performance.now(),sent:false}
     if(next.note===fell)attempt.falls++
-    if(next.won)finished()
+    if(next.won)finished(attempt)
     signal('game',state.won?'Lantern Crossing complete.':counter.textContent)
   }
   stage.onkeydown=e=>{
@@ -83,11 +111,15 @@ function crossing(value,signal,coordinator){
     e.preventDefault();e.stopPropagation();move(key)
   }
   paint()
-  return [el('div',{className:'crossingBox'},el('strong',{},'Lantern Crossing'),stage,counter,status,kept,
+  // Somebody else sits down: their own game from the start, and nothing of the last person on it.
+  unhear=coordinator?.onProfileChange?.(()=>{previous.length=0;attempt=null;state=spawn(level);paint()})
+  return [el('div',{className:'crossingBox'},el('strong',{},'Lantern Crossing'),stage,counter,status,kept,again,
     row(...controls),row(undo,restart)),p('Each press moves one turn. Jump before ^, then move right while airborne. Editing restarts the level.','quiet')]
 }
 
 export function previewInto(preview,mode,value,signal,toggle,coordinator){
+  unhear?.()
+  unhear=null
   preview.replaceChildren()
   try{
     if(mode==='card')return preview.append(...ticket(value,signal))
