@@ -610,6 +610,7 @@ test('Wave 3 mesh controls: LAN policy, worker registration, failover, offload a
   const evil = '<script>globalThis.__w3Xss=1</script><img src=x onerror=alert(1)>'
   let registered = null
   let failovered = false
+  let advisedBody = null
   const api = {
     coordinator: {
       isLive: () => true,
@@ -628,7 +629,7 @@ test('Wave 3 mesh controls: LAN policy, worker registration, failover, offload a
       }),
       registerMeshWorker: async (body) => { registered = body; return { ok: true, ...body } },
       failoverMeshJobs: async () => { failovered = true; return { ok: true, reassigned_count: 1, orphaned_count: 0 } },
-      adviseMeshOffload: async () => ({ ok: true, preferred_worker_id: evil, reason: evil }),
+      adviseMeshOffload: async (body) => { advisedBody = body; return { ok: true, preferred_worker_id: evil, reason: evil } },
       getMeshCompanionPreview: async () => ({
         ok: true,
         title: evil,
@@ -655,6 +656,9 @@ test('Wave 3 mesh controls: LAN policy, worker registration, failover, offload a
   assert.ok(collectText(document.getElementById('hgMeshStatus')).includes('1 reassigned'))
 
   await document.getElementById('hgMeshOffloadBtn').click()
+  assert.equal(advisedBody?.data_class, 'P2', 'offload advisor sends public P2 class per Charter §5.1')
+  assert.ok(collectText(document.getElementById('hgMeshOffloadOut')).includes('Private, P0, and speech'))
+  assert.ok(!collectText(document.getElementById('hgMeshOffloadOut')).includes('Private, P2,'))
   await document.getElementById('hgMeshCompanionBtn').click()
   assert.equal(globalThis.__w3Xss, undefined)
   for (const id of ['hgMeshOffloadOut', 'hgMeshCompanionOut']) {
@@ -795,8 +799,17 @@ test('Static policy check (B21 / X51 / offline_integrity_gate): zero innerHTML, 
   // Zero hardcoded hg-coordinator meta tags
   assert.ok(!/hg-coordinator/i.test(src), 'zero hg-coordinator meta tags')
 
-  // B21 / X51 / M7: zero numeric badges, streaks, countdowns, or FOMO words in source & rendered text
-  const forbiddenUiRe = /\bstreak\b|\bcountdown\b|\bbadge\b|\bfomo\b|\bxp\b|\bleaderboard\b|\btrophy\b|\bachievement\b|daily bonus|limited time|act now|don't miss|last chance|hurry/i
+  // B21 / X51 / M7: zero numeric badges, streaks, countdowns, multipliers, credits, coins, kiln timer, lost bonuses, or currency tokens
+  const forbiddenUiRe = /\bstreaks?\b|streakCount|\bcountdowns?\b|\bbadges?\b|\bfomo\b|\bxp\b|\bleaderboards?\b|\btroph(?:y|ies)\b|\bachievements?\b|daily bonus|limited time|act now|don't miss|last chance|hurry|\bmultipliers?\b|patience[_ ]?multiplier|patienceMultiplier|\b(?:patience\s+)?credits?\b|patienceCredits|\bcoins?\b|\bkiln[_ -]?timers?\b|kilnTimer|\blost[_ ]?bonus\b|lostBonus|\bbonus[_ ]?lost\b|\bforfeit(?:ed)?\s+(?:bonus|reward|progress)\b|\binterruption[_ ]?penalt(?:y|ies)\b|interruptionPenalty|(?:reward|bonus|earn(?:ed)?|spend|spent|balance|collect(?:ed)?|award(?:ed)?|patience|game|play|virtual)(?:\s+[\d,]+)?\s+tokens?\b|\btokens?\s+(?:earned|spent|balance|reward|shop|store|wallet|price|cost)\b/i
+
+  // Self-test: W4-5 hardened regex catches §3 plan terms (including plurals/camelCase/snake_case/hyphens/comma-numbers) and allows legitimate auth/model tokens.
+  for (const bad of ['Patience multiplier 2.5x', 'multipliers', 'patience_multiplier', 'patienceMultiplier', 'Patience credits', 'patienceCredits', 'Kiln Timer', 'kilnTimer', 'kiln-timer', 'earn tokens', 'earned 5 tokens', 'earn 1,000 tokens', '100 coins', 'lost bonus', 'lostBonus', 'bonus lost', 'bonus_lost', 'interruption penalty', 'interruptionPenalty', 'streaks', 'streakCount', 'badges']) {
+    assert.ok(forbiddenUiRe.test(bad), 'forbidden X51/B21 regex must catch: ' + bad)
+  }
+  for (const ok of ['X-HG-Token', 'session token', 'lease_token', 'model token budget', 'prompt tokens', 'max_tokens']) {
+    assert.ok(!forbiddenUiRe.test(ok), 'forbidden X51/B21 regex must allow: ' + ok)
+  }
+
   assert.ok(!forbiddenUiRe.test(src), 'zero B21/X51/M7 forbidden words in focus11-panels.mjs source')
 
   const api = { coordinator: { isLive: () => false } }

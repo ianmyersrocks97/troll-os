@@ -524,13 +524,18 @@ def create_app(
 
     @app.middleware("http")
     async def security_gate(request: Request, call_next):
+        is_ops = request.url.path == "/api/ops" or request.url.path.startswith("/api/ops/")
         if request.url.path.startswith("/api/"):
             try:
                 _check_origin(request)
                 _check_token(request)
             except HTTPException as exc:
-                return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
-        return await call_next(request)
+                hdrs = {"Cache-Control": "no-store"} if is_ops else None
+                return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail}, headers=hdrs)
+        resp = await call_next(request)
+        if is_ops:
+            resp.headers.setdefault("Cache-Control", "no-store")
+        return resp
 
     def _has_valid_user_session(request: Request) -> bool:
         cookie_val = request.cookies.get("hg_ui") or ""
@@ -5891,7 +5896,10 @@ def create_app(
         if _is_stop_latched():
             raise HTTPException(status_code=409, detail="STOP is latched; clear stop before dispatching mesh jobs")
         body = await _read_json_dict(request, max_bytes=16_384)
-        allowed = {"job_id", "payload_digest", "required_capability", "lease_ttl_s", "require_fresh_report"}
+        allowed = {
+            "job_id", "payload_digest", "required_capability", "lease_ttl_s",
+            "require_fresh_report", "data_class", "allow_p1_offload",
+        }
         extra_keys = {k for k in body.keys() if k not in allowed}
         if extra_keys:
             raise HTTPException(status_code=400, detail=f"unsupported fields: {[ascii(k) for k in sorted(extra_keys)]}")
@@ -5900,8 +5908,19 @@ def create_app(
         required_capability = body.get("required_capability")
         lease_ttl_raw = body.get("lease_ttl_s", 30.0)
         require_fresh = body.get("require_fresh_report", True)
+        raw_data_class = body.get("data_class")
+        allow_p1 = body.get("allow_p1_offload", False)
         if not all(isinstance(v, str) and v.strip() for v in (job_id, payload_digest, required_capability)):
             raise HTTPException(status_code=400, detail="job_id, payload_digest, and required_capability are required strings")
+        if raw_data_class is not None:
+            if not isinstance(raw_data_class, str):
+                raise HTTPException(status_code=400, detail="data_class must be a string")
+            try:
+                raw_data_class.encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise HTTPException(status_code=400, detail="data_class contains invalid UTF-8") from exc
+        if type(allow_p1) is not bool:
+            raise HTTPException(status_code=400, detail="allow_p1_offload must be a boolean")
         if isinstance(lease_ttl_raw, bool) or not isinstance(lease_ttl_raw, (int, float)):
             raise HTTPException(status_code=400, detail="lease_ttl_s must be a finite positive number")
         try:
@@ -5912,7 +5931,9 @@ def create_app(
             raise HTTPException(status_code=400, detail="lease_ttl_s must be a finite positive number")
         if type(require_fresh) is not bool:
             raise HTTPException(status_code=400, detail="require_fresh_report must be a boolean")
-        from scaffold.v4_runtime.device_mesh import DeviceMeshError, DeviceRevokedError, StopLatchedError
+        from scaffold.v4_runtime.device_mesh import (
+            DataClassPolicyError, DeviceMeshError, DeviceRevokedError, StopLatchedError,
+        )
         try:
             return _get_v4_device_mesh().dispatch_job(
                 job_id,
@@ -5921,10 +5942,12 @@ def create_app(
                 lease_ttl_s=lease_ttl_val,
                 require_fresh_report=require_fresh,
                 stop_latched=False,
+                data_class=raw_data_class,
+                allow_p1_offload=allow_p1,
             )
         except StopLatchedError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
-        except DeviceRevokedError as exc:
+        except (DataClassPolicyError, DeviceRevokedError) as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         except (DeviceMeshError, ValueError, TypeError, OverflowError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -7047,6 +7070,13 @@ def create_app(
 
     from scaffold.coordinator.routes_play import build_router as _build_play_router
     app.include_router(_build_play_router({
+        **{k: f17_ctx[k] for k in (
+            "check_origin", "check_token", "require_user_actor", "is_guest", "is_stopped", "f17_gates", "active_profile_id")},
+        "state_root": state_root,
+    }))
+
+    from scaffold.coordinator.routes_ops import build_router as _build_ops_router
+    app.include_router(_build_ops_router({
         **{k: f17_ctx[k] for k in (
             "check_origin", "check_token", "require_user_actor", "is_guest", "is_stopped", "f17_gates", "active_profile_id")},
         "state_root": state_root,

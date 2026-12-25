@@ -245,3 +245,61 @@ def test_a_broken_store_is_503(tmp_path):
     (tmp_path / "play.sqlite").write_bytes(b"not a database" * 100)
     client, _, _ = _small_app(tmp_path)
     assert client.get("/api/play").status_code == 503
+
+
+def test_world_pieces_idempotent_monotonic_and_guarded(store, c, tmp_path):
+    # Idempotent sequential and concurrent recording: same artifact_id creates exactly 1 permanent piece.
+    with ThreadPoolExecutor(8) as pool:
+        got = list(pool.map(
+            lambda _: store.record_finished_work("ian", artifact_id="art-001", piece_kind="lantern", work_kind="doc"),
+            range(12),
+        ))
+    assert sum(1 for r in got if r["created"]) == 1
+    assert all(r["total_pieces"] == 1 for r in got)
+    second = store.record_finished_work("ian", artifact_id="art-002", piece_kind="bench", work_kind="code")
+    assert second["created"] is True and second["total_pieces"] == 2
+
+    # Weak runs / failing never remove world pieces.
+    run(store, "weak-after", correct=0)
+    prog = store.progress("ian")
+    assert [p["artifact_id"] for p in prog["world_pieces"]] == ["art-001", "art-002"]
+
+    with pytest.raises(ValueError, match="piece_kind"):
+        store.record_finished_work("ian", artifact_id="art-bad", piece_kind="trophy")
+
+    # HTTP route guards: HIVE 403, guest 403, STOP 423, wrong profile 409, forbidden gamified fields 400.
+    prof = me(c)
+    piece_body = {"artifact_id": "art-http-1", "piece_kind": "arch", "work_kind": "build", "profile": prof}
+    assert c.post("/api/play/work-piece", json=piece_body).status_code in (401, 403)
+    assert c.post("/api/play/work-piece", json=piece_body, headers=HIVE).status_code == 403
+    assert c.post("/api/play/work-piece", json={**piece_body, "profile": "p_other"}, headers=USER).status_code == 409
+    for bad_key in ("multiplier", "interrupted", "credits", "tokens", "streak"):
+        assert c.post("/api/play/work-piece", json={**piece_body, bad_key: 1}, headers=USER).status_code == 400
+    assert c.post("/api/play/work-piece", json={**piece_body, "piece_kind": "coin"}, headers=USER).status_code == 400
+
+    first = ok(c.post("/api/play/work-piece", json=piece_body, headers=USER))
+    dup = ok(c.post("/api/play/work-piece", json=piece_body, headers=USER))
+    assert first["created"] is True and dup["created"] is False and dup["total_pieces"] == 1
+    assert len(ok(c.get("/api/play", headers=USER))["world_pieces"]) == 1
+
+    # Guest mode cannot read or write.
+    ok(c.post("/api/profiles/guest/enter", json={}, headers=USER))
+    assert c.post("/api/play/work-piece", json=piece_body, headers=USER).status_code == 403
+    ok(c.post("/api/profiles/guest/exit", json={}, headers=USER))
+
+    # STOP latch returns 423.
+    ok(c.post("/api/stop", headers=USER))
+    assert c.post("/api/play/work-piece", json=piece_body, headers=USER).status_code == 423
+    ok(c.post("/api/system/clear-stop", headers=USER))
+
+    # Profile switch mid-body saves nothing (409).
+    client, gates, _ = _small_app(tmp_path)
+    def switching_body():
+        gates.profile_changing("switch")
+        yield json.dumps({"artifact_id": "art-mid", "piece_kind": "stone", "profile": "p_1"}).encode()
+    assert client.post("/api/play/work-piece", content=switching_body()).status_code == 409
+    assert PlayStore(tmp_path / "play.sqlite").progress("p_1")["world_pieces"] == []
+
+    # DELETE /api/play forgets only the active profile's world pieces.
+    ok(c.delete("/api/play", headers=USER))
+    assert ok(c.get("/api/play", headers=USER))["world_pieces"] == []

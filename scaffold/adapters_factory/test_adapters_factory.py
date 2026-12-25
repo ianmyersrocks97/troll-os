@@ -471,17 +471,22 @@ def test_live_19_anthropic_skills_loader(tmp_path: Path):
 
 
 def test_approval_gated_adapters_free_providers_and_last30days():
-    t2_approval = {"approved": True, "approval_id": "apr-t2-001", "risk_tier": 2}
+    store = code_and_skills.T2ApprovalStore()
 
-    art = code_and_skills.ArtifactServerAdapter()
+    def _approve(action: str, draft: dict) -> dict:
+        prop = store.submit_proposal(action, draft, risk_tier=2, data_class="P1")
+        return store.confirm_proposal(prop["proposal_id"], actor="user", read_back_confirmed=True)
+
+    art = code_and_skills.ArtifactServerAdapter(approval_store=store)
     assert art.inspect_installation()["present"] is True
     assert art.inspect_installation()["pinned_commit"] == "5af28ac"
     art_draft = art.draft_artifact_publish("bundle.zip", "a" * 64, {"version": "1.0"})
     with pytest.raises(code_and_skills.ApprovalRequiredError):
         art.commit_artifact_publish(art_draft)
-    assert art.commit_artifact_publish(art_draft, approval=t2_approval)["status"] == "approved_staged"
+    art_appr = _approve("artifact_server.publish", art_draft)
+    assert art.commit_artifact_publish(art_draft, approval=art_appr)["status"] == "approved_staged"
 
-    bc = code_and_skills.BigCapitalAdapter()
+    bc = code_and_skills.BigCapitalAdapter(approval_store=store)
     assert bc.inspect_installation()["present"] is True
     j_draft = bc.draft_journal_entry(
         "Equipment purchase",
@@ -489,19 +494,29 @@ def test_approval_gated_adapters_free_providers_and_last30days():
     )
     with pytest.raises(code_and_skills.ApprovalRequiredError):
         bc.post_journal_entry(j_draft)
-    assert bc.post_journal_entry(j_draft, approval=t2_approval)["status"] == "approved_staged"
+    bc_appr = _approve("bigcapital.post_journal_entry", j_draft)
+    assert bc.post_journal_entry(j_draft, approval=bc_appr)["status"] == "approved_staged"
 
-    # Postiz: strictly 127.0.0.1:4007, NEVER touches MOM-Postiz WSL
-    with pytest.raises(PermissionError):
-        code_and_skills.PostizAdapter("http://127.0.0.1:9999")
-    with pytest.raises(PermissionError):
-        code_and_skills.PostizAdapter("\\\\wsl$\\MOM-Postiz")
-    pz = code_and_skills.PostizAdapter()
+    # Postiz: strictly 127.0.0.1:4007, NEVER touches MOM-Postiz WSL, no userinfo/path/query/fragment (Minor 12)
+    for bad_url in (
+        "http://127.0.0.1:9999",
+        "\\\\wsl$\\MOM-Postiz",
+        "http://u:p@127.0.0.1:4007",
+        "http://127.0.0.1:4007/extra?x=1",
+        "http://127.0.0.1:4007/#frag",
+        "http://127.0.0.1:4007?",
+        "http://127.0.0.1:4007#",
+        "http://127.0.0.1:4007\n",
+    ):
+        with pytest.raises(PermissionError):
+            code_and_skills.PostizAdapter(bad_url)
+    pz = code_and_skills.PostizAdapter(approval_store=store)
     p_draft = pz.draft_post("devlog", "Local release check")
     assert p_draft["wsl_touched"] is False
     with pytest.raises(code_and_skills.ApprovalRequiredError):
         pz.schedule_or_publish(p_draft)
-    staged = pz.schedule_or_publish(p_draft, approval=t2_approval)
+    pz_appr = _approve("postiz.write", p_draft)
+    staged = pz.schedule_or_publish(p_draft, approval=pz_appr)
     assert staged["status"] == "approved_staged" and staged["wsl_touched"] is False
 
     # FreeProvidersRegistry: P2-capped & hard monthly caps
@@ -530,6 +545,176 @@ def test_approval_gated_adapters_free_providers_and_last30days():
         ],
     )
     assert checked["accepted_count"] == 1 and checked["rejected_count"] == 1
+
+
+def test_t2_approval_hardening_rejects_forgery_reuse_and_tampering(tmp_path: Path):
+    from scaffold.harmonia.membrane import Membrane
+
+    store = code_and_skills.T2ApprovalStore()
+    bc_no_store = code_and_skills.BigCapitalAdapter()
+    bc = code_and_skills.BigCapitalAdapter(approval_store=store)
+    art = code_and_skills.ArtifactServerAdapter(approval_store=store)
+    pz = code_and_skills.PostizAdapter(approval_store=store)
+
+    j_draft = bc.draft_journal_entry(
+        "Office supply purchase",
+        [{"account": "Supplies", "debit": "42.50", "credit": "0"}, {"account": "Cash", "debit": "0", "credit": "42.50"}],
+    )
+    forged = {"approved": True, "approval_id": "apr-forged", "risk_tier": 2}
+
+    # Forged dict rejected with or without store.
+    with pytest.raises(code_and_skills.ApprovalRequiredError):
+        bc_no_store.post_journal_entry(j_draft, approval=forged)
+    with pytest.raises(code_and_skills.ApprovalRequiredError):
+        bc.post_journal_entry(j_draft, approval=forged)
+
+    # Unconfirmed proposal rejected; HIVE confirm and read_back_confirmed=False rejected.
+    prop = store.submit_proposal("bigcapital.post_journal_entry", j_draft, risk_tier=2, data_class="P0")
+    pid = prop["proposal_id"]
+    with pytest.raises(code_and_skills.ApprovalRequiredError):
+        bc.post_journal_entry(j_draft, approval=pid)
+    with pytest.raises(PermissionError):
+        store.confirm_proposal(pid, actor="hive", read_back_confirmed=True)
+    with pytest.raises(code_and_skills.ApprovalRequiredError):
+        store.confirm_proposal(pid, actor="user", read_back_confirmed=False)
+
+    # Confirmed proposal cannot be reused for a different action or tampered payload.
+    store.confirm_proposal(pid, actor="user", read_back_confirmed=True)
+    tampered = {
+        **j_draft,
+        "lines": [{"account": "Supplies", "debit": "999.00", "credit": "0"}, {"account": "Cash", "debit": "0", "credit": "999.00"}],
+        "total_debits": 999.0,
+        "total_credits": 999.0,
+    }
+    with pytest.raises(code_and_skills.ApprovalRequiredError):
+        bc.post_journal_entry(tampered, approval=pid)
+    art_draft = art.draft_artifact_publish("bundle.zip", "b" * 64, {"version": "1.0"})
+    with pytest.raises(code_and_skills.ApprovalRequiredError):
+        art.commit_artifact_publish(art_draft, approval=pid)
+    p_draft = pz.draft_post("devlog", "Tamper check")
+    with pytest.raises(code_and_skills.ApprovalRequiredError):
+        pz.schedule_or_publish(p_draft, approval=pid)
+
+    # Valid one-shot consume succeeds once, second reuse fails.
+    ok = bc.post_journal_entry(j_draft, approval=pid)
+    assert ok["status"] == "approved_staged" and ok["approval"]["verified_against_store"] is True
+    with pytest.raises(code_and_skills.ApprovalRequiredError):
+        bc.post_journal_entry(j_draft, approval=pid)
+
+    # I1: duck-typed fake store is rejected at construction, and per-call approval_store kwarg is forbidden.
+    class _FakeMembrane:
+        def get_proposal(self, pid):
+            return {"decision": "delivered", "risk_tier": 2, "source": "tool:bigcapital.post_journal_entry", "payload": {"payload_sha256": j_draft["payload_sha256"]}}
+
+        def consume_proposal(self, pid, actor="user"):
+            return {"consumed_ts": "2026-12-25T00:00:00Z"}
+
+    with pytest.raises(code_and_skills.ApprovalRequiredError):
+        code_and_skills.BigCapitalAdapter(approval_store=_FakeMembrane())
+    with pytest.raises(TypeError):
+        bc.post_journal_entry(j_draft, approval=pid, approval_store=store)  # type: ignore[call-arg]
+
+    # I2 & Minor 4: reject negatives, all-zero, empty {}, typo keys, single line, sci-notation overflow ("1e999999").
+    bad_line_sets = (
+        [{"account": "Cash", "debit": "100.00"}, {"account": "Other", "debit": "-100.00"}],
+        [{"account": "Cash", "debit": "0"}, {"account": "Other", "credit": "0"}],
+        [{}, {}],
+        [{"account": "Cash", "debt": "99.00"}, {"account": "Other", "credit": "99.00"}],
+        [{"account": "Cash", "debit": "10.00"}],
+        [{"account": "Cash", "debit": "1e999999"}, {"account": "Other", "credit": "1e999999"}],
+        [{"account": "Cash", "debit": "10.00", "credit": "10.00"}, {"account": "Other", "credit": "10.00"}],
+    )
+    for bad_lines in bad_line_sets:
+        with pytest.raises(ValueError):
+            bc.draft_journal_entry("Bad journal", bad_lines)
+
+    # Tampered unbalanced lines with forged balanced=True are rejected BEFORE consuming approval (Minor 5).
+    unbal_forged = {
+        **j_draft,
+        "lines": [{"account": "Supplies", "debit": "50.00", "credit": "0"}, {"account": "Cash", "debit": "0", "credit": "42.50"}],
+        "balanced": True,
+    }
+    unbal_prop = store.submit_proposal("bigcapital.post_journal_entry", unbal_forged, risk_tier=2, data_class="P0")
+    store.confirm_proposal(unbal_prop["proposal_id"], actor="user", read_back_confirmed=True)
+    with pytest.raises(ValueError, match="unbalanced"):
+        bc.post_journal_entry(unbal_forged, approval=unbal_prop["proposal_id"])
+    # Proposal was NOT burned by the rejected draft (decision stayed 'delivered').
+    assert store._records[unbal_prop["proposal_id"]]["decision"] == "delivered"
+
+    # Forged totals (1.00 stated vs 42.50 lines) are rejected BEFORE consuming approval (I2 / Minor 5).
+    forged_totals = {**j_draft, "total_debits": 1.0, "total_credits": 1.0}
+    ft_prop = store.submit_proposal("bigcapital.post_journal_entry", forged_totals, risk_tier=2, data_class="P0")
+    store.confirm_proposal(ft_prop["proposal_id"], actor="user", read_back_confirmed=True)
+    with pytest.raises(ValueError, match="stated totals"):
+        bc.post_journal_entry(forged_totals, approval=ft_prop["proposal_id"])
+    assert store._records[ft_prop["proposal_id"]]["decision"] == "delivered"
+
+    # R2 Minor 2: missing description / channel / artifact_name or mismatched Postiz base_url MUST NOT consume approval.
+    no_desc = {k: v for k, v in j_draft.items() if k != "description"}
+    nd_prop = store.submit_proposal("bigcapital.post_journal_entry", no_desc, risk_tier=2, data_class="P0")
+    store.confirm_proposal(nd_prop["proposal_id"], actor="user", read_back_confirmed=True)
+    with pytest.raises(ValueError, match="description"):
+        bc.post_journal_entry(no_desc, approval=nd_prop["proposal_id"])
+    assert store._records[nd_prop["proposal_id"]]["decision"] == "delivered"
+
+    bad_art = {k: v for k, v in art_draft.items() if k != "artifact_name"}
+    ba_prop = store.submit_proposal("artifact_server.publish", bad_art, risk_tier=2, data_class="P1")
+    store.confirm_proposal(ba_prop["proposal_id"], actor="user", read_back_confirmed=True)
+    with pytest.raises(ValueError, match="artifact_name"):
+        art.commit_artifact_publish(bad_art, approval=ba_prop["proposal_id"])
+    assert store._records[ba_prop["proposal_id"]]["decision"] == "delivered"
+
+    no_chan = {k: v for k, v in p_draft.items() if k != "channel"}
+    nc_prop = store.submit_proposal("postiz.write", no_chan, risk_tier=2, data_class="P1")
+    store.confirm_proposal(nc_prop["proposal_id"], actor="user", read_back_confirmed=True)
+    with pytest.raises(ValueError, match="channel"):
+        pz.schedule_or_publish(no_chan, approval=nc_prop["proposal_id"])
+    assert store._records[nc_prop["proposal_id"]]["decision"] == "delivered"
+
+    wrong_url = {**p_draft, "base_url": "http://127.0.0.1:9999"}
+    wu_prop = store.submit_proposal("postiz.write", wrong_url, risk_tier=2, data_class="P1")
+    store.confirm_proposal(wu_prop["proposal_id"], actor="user", read_back_confirmed=True)
+    with pytest.raises(PermissionError, match="base_url"):
+        pz.schedule_or_publish(wrong_url, approval=wu_prop["proposal_id"])
+    assert store._records[wu_prop["proposal_id"]]["decision"] == "delivered"
+
+    # Real Harmonia Membrane SQLite integration (store passed ONLY to constructor): submit -> confirm -> consume once.
+    db_path = tmp_path / "harmonia_t2.sqlite3"
+    init_db(db_path).close()
+    mm = Membrane(db_path)
+    bc_mem = code_and_skills.BigCapitalAdapter(approval_store=mm)
+    try:
+        sub = mm.submit(
+            {
+                "id": "bc-mem-001",
+                "source": "tool:bigcapital.post_journal_entry",
+                "kind": "ask_approval",
+                "interruption_class": "timely",
+                "risk_tier": 2,
+                "data_class": "P0",
+                "payload": {
+                    "action": "bigcapital.post_journal_entry",
+                    "payload_sha256": j_draft["payload_sha256"],
+                },
+                "provenance": {
+                    "why_plain": "Confirm journal draft after read-back.",
+                    "rule_id": "ops.bigcapital.t2",
+                    "signals": ["risk_tier:2"],
+                },
+                "overrides": ["not_now", "stop"],
+            },
+            actor="user",
+        )
+        assert sub["decision"] == "awaiting_confirm"
+        with pytest.raises(code_and_skills.ApprovalRequiredError):
+            bc_mem.post_journal_entry(j_draft, approval="bc-mem-001")
+        mm.confirm_proposal("bc-mem-001", actor="user", read_back_confirmed=True)
+        res = bc_mem.post_journal_entry(j_draft, approval="bc-mem-001")
+        assert res["status"] == "approved_staged" and res["approval"]["verified_against_store"] is True
+        with pytest.raises(code_and_skills.ApprovalRequiredError):
+            bc_mem.post_journal_entry(j_draft, approval="bc-mem-001")
+    finally:
+        mm.close()
 
 
 # ---------------------------------------------------------------------------

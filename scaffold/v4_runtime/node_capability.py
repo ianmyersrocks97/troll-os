@@ -28,7 +28,7 @@ VALID_VISUAL_MODES = ("headless", "full", "compact", "poses", "still")
 VALID_STILL_PROFILES = ("code_driven_ui", "minimal_glyph")
 VALID_REPORT_ROLES = ("local_host", "worker_node", "phone_companion", "tv_client")
 COMPUTE_ELIGIBLE_ROLES = frozenset({"local_host", "worker_node"})
-DISALLOWED_OFFLOAD_DATA_CLASSES = frozenset({"P2", "speech", "sensor", "private", "secret"})
+DISALLOWED_OFFLOAD_DATA_CLASSES = frozenset({"P0", "speech", "sensor", "private", "secret"})
 ALLOWED_OVERRIDE_KEYS = frozenset({"BRAIN", "BODY", "HEADLESS_BRAIN"})
 
 W_GPU = 0.45
@@ -602,6 +602,33 @@ def _nonneg_finite_or_none(value: Any) -> float | None:
     return fval
 
 
+def is_offload_data_class_allowed(
+    data_class: Any,
+    *,
+    allow_p1_offload: bool = False,
+) -> tuple[bool, str]:
+    """Evaluate Charter §5.1 offload eligibility.
+
+    Binding Charter §5.1 polarity:
+      - P0 (and untagged / empty / non-string): most private — strictly local (NEVER offloaded).
+      - P1 (personal work content): local by default; remote only with explicit owner opt-in.
+      - P2 (public / non-personal): eligible for offload when faster.
+    """
+    if not isinstance(data_class, str) or not data_class.strip():
+        return (False, "disallowed_data_class:untagged_p0")
+    dc = data_class.strip()
+    dc_lower = dc.lower()
+    if dc in DISALLOWED_OFFLOAD_DATA_CLASSES or dc_lower in {"p0", "speech", "sensor", "private", "secret"}:
+        return (False, f"disallowed_data_class:{dc_lower}")
+    if dc_lower == "p1":
+        if allow_p1_offload is True:
+            return (True, "p1_opt_in_allowed")
+        return (False, "p1_offload_not_allowed")
+    if dc_lower == "p2":
+        return (True, "p2_public_allowed")
+    return (False, f"disallowed_data_class:{dc_lower}")
+
+
 def should_offload_task(
     *,
     data_class: str,
@@ -619,7 +646,10 @@ def should_offload_task(
     margin_s: float = 0.05,
     allow_p1_offload: bool = False,
 ) -> dict[str, Any]:
-    """Unit-safe offload decision in seconds and bytes with strict data-class gating.
+    """Unit-safe offload decision in seconds and bytes with Charter §5.1 data-class gating.
+
+    P0 (and untagged / empty / non-string) is strictly local and never offloaded.
+    P1 is local by default unless ``allow_p1_offload=True``. P2 (public) is eligible.
 
     Offload iff data_class permits, bits_per_s > 0, all timing/size terms are known finite
     non-negative values, and:
@@ -636,16 +666,9 @@ def should_offload_task(
         "margin_s": None,
         "saved_s": None,
     }
-    if not isinstance(data_class, str) or not data_class.strip():
-        return {**base, "reason": "disallowed_data_class"}
-    dc = data_class.strip()
-    dc_lower = dc.lower()
-    if dc in DISALLOWED_OFFLOAD_DATA_CLASSES or dc_lower in {"p2", "speech", "sensor", "private", "secret"}:
-        return {**base, "reason": f"disallowed_data_class:{dc_lower}"}
-    if dc_lower == "p1" and not allow_p1_offload:
-        return {**base, "reason": "p1_offload_not_allowed"}
-    if dc_lower not in {"p0", "p1"}:
-        return {**base, "reason": f"disallowed_data_class:{dc_lower}"}
+    allowed, dc_reason = is_offload_data_class_allowed(data_class, allow_p1_offload=allow_p1_offload)
+    if not allowed:
+        return {**base, "reason": dc_reason}
 
     if (
         isinstance(bytes_up, bool)
@@ -728,6 +751,15 @@ def choose_preferred_worker(
     allow_p1_offload: bool = False,
 ) -> dict[str, Any]:
     """Select fastest eligible non-mobile worker for offload, or None ('stay_local')."""
+    allowed, dc_reason = is_offload_data_class_allowed(data_class, allow_p1_offload=allow_p1_offload)
+    if not allowed:
+        return {
+            "preferred_worker_id": None,
+            "reason": dc_reason,
+            "decision": None,
+            "evaluated": [],
+        }
+
     evaluated: list[dict[str, Any]] = []
     winners: list[tuple[float, str, dict[str, Any]]] = []
 
@@ -813,6 +845,7 @@ __all__ = [
     "choose_preferred_worker",
     "compute_inference_score",
     "compute_render_score",
+    "is_offload_data_class_allowed",
     "select_visual_mode",
     "should_offload_task",
     "validate_report_payload",

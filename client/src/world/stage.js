@@ -4,7 +4,8 @@ import {createPost, glyphAtlas} from '../../../scaffold/interface/genesis/arena/
 import {isLean} from '../../../scaffold/interface/genesis/arena/stage.mjs'
 import {NOISE} from '../../../scaffold/interface/genesis/arena/world.mjs'
 import {createFallback2DStage} from './stage2d.js'
-export {THREE, NOISE}
+import {attachStageLifecycle} from './stage-lifecycle.js'
+export {THREE, NOISE, attachStageLifecycle}
 
 export const SUN = new THREE.Vector3(.45, .62, .5).normalize()
 /** Grain, wear and dark joints for anything built by hand. at: where the pattern lives, in metres. */
@@ -75,35 +76,61 @@ export async function createStage({canvas, onFrame, onLost}) {
   renderer.shadowMap.enabled = !lean; renderer.shadowMap.type = THREE.PCFShadowMap
   const shared = {uTime: {value: 0}, uDomain: {value: 0}, uDomainColor: {value: new THREE.Color('#9f7bff')}}
   const camera = new THREE.PerspectiveCamera(55, 1, .08, 700), post = createPost(renderer, {lean, atlas: await glyphAtlas(), shared}), none = new THREE.Scene()
-  let ratio = Math.min(devicePixelRatio || 1, lean ? 1.25 : 1.5), slow = 0, last = 0, fps = 60, settled = false, view = null, titans = null, handle = 0
+  let ratio = Math.min(devicePixelRatio || 1, lean ? 1.25 : 1.5), slow = 0, fps = 60, settled = false, view = null, titans = null
   function resize() {
     const w = Math.max(2, Math.round(innerWidth * ratio)), h = Math.max(2, Math.round(innerHeight * ratio))
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post.resize(w, h, ratio); titans?.resize(w, h)
   }
   const draw = () => { if (view) post.render(view, titans?.scene ?? none, camera) }
-  function frame(now) {
-    handle = requestAnimationFrame(frame)
-    const real = Math.min(.1, Math.max(.001, (now - last) / 1000)); last = now
+  function stepFrame(now, last) {
+    const real = Math.min(.1, Math.max(.001, (now - last) / 1000))
     fps += (1 / real - fps) * .05
     slow = settled && real > 1 / 42 && !document.hidden ? slow + real : Math.max(0, slow - real * 2)
     if (slow > 2 && ratio > .7) { ratio = Math.max(.7, ratio * .85); slow = 0; resize() }
     shared.uTime.value += Math.min(real, .05)
     onFrame(Math.min(real, .05)); draw()
   }
+  function lightPlace(place) {
+    place.envTarget?.dispose?.()
+    const pm = new THREE.PMREMGenerator(renderer), s = new THREE.Scene()
+    s.add(place.sky.clone())
+    place.envTarget = pm.fromScene(s, 0, .1, 400)
+    place.scene.environment = place.envTarget.texture
+    place.scene.environmentIntensity = .45
+    pm.dispose()
+  }
+  const lifecycle = attachStageLifecycle({
+    canvas,
+    gl,
+    renderer,
+    resize,
+    frame: stepFrame,
+    onLost,
+    onLightPlace: lightPlace,
+  })
   addEventListener('resize', () => { if (!gl.isContextLost()) resize() })
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(handle); onLost(true) })
-  canvas.addEventListener('webglcontextrestored', () => { resize(); renderer.shadowMap.needsUpdate = true; onLost(false); last = performance.now(); handle = requestAnimationFrame(frame) })
   resize()
   return {renderer, camera, post, shared, lean, is2D: false, mode: 'webgl2', draw, resize,
     /** While the bodies are still loading, a slow picture says nothing about the card. */
     settle() { settled = true },
     /** A small light room for metal and glass, taken from a place's own sky. */
-    light(place) { place.envTarget?.dispose?.(); const pm = new THREE.PMREMGenerator(renderer), s = new THREE.Scene(); s.add(place.sky.clone()); place.envTarget = pm.fromScene(s, 0, .1, 400); place.scene.environment = place.envTarget.texture; place.scene.environmentIntensity = .45; pm.dispose() },
+    light(place) { lifecycle.trackPlace(place); lightPlace(place) },
     show(scene) { view = scene; renderer.shadowMap.needsUpdate = true }, set titans(t) { titans = t; resize() },
     set2dSnapshot() {},
     pick2d() { return null },
     pick2dRealm() { return null },
-    /** Under memory pressure shadows stand still too. */
-    freeze(on) { renderer.shadowMap.autoUpdate = !on },
-    start() { last = performance.now(); handle = requestAnimationFrame(frame) }, get fps() { return fps }, get ratio() { return ratio }}
+    /** Under memory pressure shadows stand still too (never overrides user's Still choice). */
+    freeze(on) { lifecycle.setPressureFreeze(on) },
+    pause() { lifecycle.pause() },
+    yield() { return lifecycle.yield() },
+    resume() { return lifecycle.resume() },
+    setTier(next) { return lifecycle.setTier(next) },
+    start() { lifecycle.start() },
+    get running() { return lifecycle.running },
+    get yielded() { return lifecycle.yielded },
+    get contextLost() { return lifecycle.contextLost },
+    get tier() { return lifecycle.tier },
+    get back() { return lifecycle.back },
+    get fps() { return fps },
+    get ratio() { return ratio }}
 }

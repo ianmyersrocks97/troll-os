@@ -337,7 +337,7 @@ class TestDeviceMeshProtocol:
         signer, _, _ = _pair_device(store, device_id="node-a", device_role="worker_node", now_ts=100.0)
 
         store.register_worker("worker-a", ["render", "ocr"], device_id="node-a", now_ts=105.0)
-        lease = store.dispatch_job("job-rev-1", "sha256:aaa", "render", lease_ttl_s=60.0, now_ts=110.0)
+        lease = store.dispatch_job("job-rev-1", "sha256:aaa", "render", data_class="P2", lease_ttl_s=60.0, now_ts=110.0)
         assert lease["worker_id"] == "worker-a"
 
         pkt = sign_task_packet(
@@ -377,7 +377,7 @@ class TestDeviceMeshProtocol:
         # Cancelled job MUST NOT be revived even when another healthy worker is available
         store.register_worker("worker-healthy-backup", ["render"], now_ts=125.0)
         with pytest.raises(DeviceRevokedError, match="cancelled"):
-            store.dispatch_job("job-rev-1", "sha256:aaa", "render", now_ts=126.0)
+            store.dispatch_job("job-rev-1", "sha256:aaa", "render", data_class="P2", now_ts=126.0)
 
         # Future task packets from revoked device are refused
         with pytest.raises(DeviceRevokedError):
@@ -404,7 +404,7 @@ class TestDeviceMeshProtocol:
 
         # Stop-latch refuses dispatch and failover
         with pytest.raises(StopLatchedError):
-            store.dispatch_job("job-stop", "sha256:111", "transcribe", stop_latched=True, now_ts=1001.0)
+            store.dispatch_job("job-stop", "sha256:111", "transcribe", data_class="P2", stop_latched=True, now_ts=1001.0)
         with pytest.raises(StopLatchedError):
             store.failover_expired_leases(now_ts=1001.0, stop_latched=True)
 
@@ -413,6 +413,7 @@ class TestDeviceMeshProtocol:
             "job-1",
             "sha256:payload1",
             "transcribe",
+            data_class="P2",
             lease_ttl_s=30.0,
             preferred_worker_id="worker-a",
             now_ts=1000.0,
@@ -460,7 +461,7 @@ class TestDeviceMeshProtocol:
             store.complete_job("job-1", "worker-a", token_a, "sha256:stale_after", now_ts=1061.0)
 
         # 7. Idempotent zero-duplicate dispatch returns existing completion receipt
-        replay = store.dispatch_job("job-1", "sha256:payload1", "transcribe", now_ts=1070.0)
+        replay = store.dispatch_job("job-1", "sha256:payload1", "transcribe", data_class="P2", now_ts=1070.0)
         assert replay["ok"] is True
         assert replay["idempotent_replay"] is True
         assert replay["state"] == "completed"
@@ -469,7 +470,7 @@ class TestDeviceMeshProtocol:
         assert replay["attempt"] == 2
 
         # 8. Single-worker expiry orphans lease and invalidates token
-        solo = store.dispatch_job("job-vision", "sha256:v1", "vision", lease_ttl_s=10.0, now_ts=2000.0)
+        solo = store.dispatch_job("job-vision", "sha256:v1", "vision", data_class="P2", lease_ttl_s=10.0, now_ts=2000.0)
         fo_solo = store.failover_expired_leases(now_ts=2015.0)
         assert fo_solo["orphaned_count"] == 1
         assert fo_solo["orphaned"][0]["job_id"] == "job-vision"
@@ -530,7 +531,7 @@ class TestDeviceMeshProtocol:
         assert verify_task_packet(cross_pkt, pub_hex) is False
 
         store.register_worker("w1", ["cpu"], device_id="offline-dev", now_ts=520.0)
-        lease = store.dispatch_job("job-exp", "sha256:p", "cpu", lease_ttl_s=10.0, now_ts=525.0)
+        lease = store.dispatch_job("job-exp", "sha256:p", "cpu", data_class="P2", lease_ttl_s=10.0, now_ts=525.0)
         # Attempting to complete after expiry (even before failover runs) must raise StaleLeaseError
         with pytest.raises(StaleLeaseError, match="expired"):
             store.complete_job("job-exp", "w1", lease["lease_token"], "sha256:r", now_ts=536.0)
@@ -1586,7 +1587,7 @@ class TestFocus14DeviceMeshRemoteGuardAndUnpairAll:
         ch = store.issue_pairing_challenge("pixel-c", "phone_companion", actor="user", now_ts=2002.0)
 
         store.register_worker("w-a", ["gpu"], device_id="pixel-a", now_ts=2003.0)
-        lease = store.dispatch_job("job-unpair-1", "sha256:abc", "gpu", lease_ttl_s=120.0, now_ts=2004.0)
+        lease = store.dispatch_job("job-unpair-1", "sha256:abc", "gpu", data_class="P2", lease_ttl_s=120.0, now_ts=2004.0)
 
         # M3 enforcement: hive actor and guest_mode refused
         with pytest.raises(PermissionError, match="user_only"):
@@ -1733,7 +1734,7 @@ class TestFocus14DeviceMeshRemoteGuardAndUnpairAll:
 
         # Idle paired worker with fresh report (zero leases, no heartbeat call) stays eligible.
         d1 = store.dispatch_job(
-            "job-fresh-1", "sha256:1", "render", preferred_worker_id="w-a", lease_ttl_s=20.0, now_ts=3020.0
+            "job-fresh-1", "sha256:1", "render", data_class="P2", preferred_worker_id="w-a", lease_ttl_s=20.0, now_ts=3020.0
         )
         assert d1["worker_id"] == "w-a"
 
@@ -1788,7 +1789,7 @@ class TestFocus14DeviceMeshRemoteGuardAndUnpairAll:
         # Once node-a report expires (3090 < 3100), it is excluded from dispatch AND failover,
         # and gets no active FACE duty (I4)!
         d2 = store.dispatch_job(
-            "job-stale-check", "sha256:2", "render", preferred_worker_id="w-a", lease_ttl_s=20.0, now_ts=3100.0
+            "job-stale-check", "sha256:2", "render", data_class="P2", preferred_worker_id="w-a", lease_ttl_s=20.0, now_ts=3100.0
         )
         assert d2["worker_id"] != "w-a"
         st_stale = store.status(now_ts=3100.0)
@@ -1798,7 +1799,7 @@ class TestFocus14DeviceMeshRemoteGuardAndUnpairAll:
 
         # Failover of expired job-fresh-1 (leased to w-a at 3020..3040) moves to w-b (not stale w-a).
         d_local = store.dispatch_job(
-            "job-expire-on-b", "sha256:3", "render", preferred_worker_id="w-b", lease_ttl_s=10.0, now_ts=3100.0
+            "job-expire-on-b", "sha256:3", "render", data_class="P2", preferred_worker_id="w-b", lease_ttl_s=10.0, now_ts=3100.0
         )
         assert d_local["worker_id"] == "w-b"
         fo = store.failover_expired_leases(now_ts=3115.0)
@@ -1808,7 +1809,7 @@ class TestFocus14DeviceMeshRemoteGuardAndUnpairAll:
 
         # Local worker stays eligible even with zero node_reports.
         d_loc = store.dispatch_job(
-            "job-local-only", "sha256:4", "render", preferred_worker_id="w-local", lease_ttl_s=20.0, now_ts=3116.0
+            "job-local-only", "sha256:4", "render", data_class="P2", preferred_worker_id="w-local", lease_ttl_s=20.0, now_ts=3116.0
         )
         assert d_loc["worker_id"] == "w-local"
 
@@ -1974,6 +1975,66 @@ def test_collect_local_host_report_schema_and_fallbacks():
     assert validate_report_payload(rep3) == rep3
     assert rep3["vram_gb"] == 0.0
     assert rep3["thermal_penalty"] == 0.0
+
+
+def test_w4_dispatch_data_class_gating_and_legacy_p0_failover(tmp_path: Path) -> None:
+    from scaffold.v4_runtime.device_mesh import DataClassPolicyError
+
+    db_path = tmp_path / "mesh_dc.sqlite"
+    store = DeviceMeshStore(db_path)
+    store.register_worker("w-a", ["render"], now_ts=100.0)
+    store.register_worker("w-b", ["render"], now_ts=100.0)
+
+    for bad_dc in (None, "", "   ", "P0", "p0", "P1", "speech", "sensor", "private", "secret"):
+        with pytest.raises(DataClassPolicyError):
+            store.dispatch_job(
+                f"job-bad-{bad_dc}", "sha256:aaa", "render", data_class=bad_dc, now_ts=110.0
+            )
+    with pytest.raises(ValueError, match="boolean"):
+        store.dispatch_job("job-bad-bool", "sha256:aaa", "render", data_class="P1", allow_p1_offload="yes", now_ts=110.0)  # type: ignore[arg-type]
+
+    # P1 with explicit opt-in and P2 succeed.
+    p1 = store.dispatch_job(
+        "job-p1", "sha256:bbb", "render", data_class="P1", allow_p1_offload=True, lease_ttl_s=10.0, now_ts=110.0
+    )
+    assert p1["data_class"] == "P1"
+    p2 = store.dispatch_job(
+        "job-p2", "sha256:ccc", "render", data_class="P2", lease_ttl_s=10.0, now_ts=110.0
+    )
+    assert p2["data_class"] == "P2"
+
+    # Active replay with mismatched data_class or allow_p1_offload is refused.
+    with pytest.raises(DeviceMeshError, match="data_class"):
+        store.dispatch_job(
+            "job-p1", "sha256:bbb", "render", data_class="P2", lease_ttl_s=10.0, now_ts=111.0
+        )
+
+    # Simulate legacy DB row without data_class columns defaulting to P0 -> failover MUST orphan, never reassign.
+    legacy_path = tmp_path / "mesh_legacy.sqlite"
+    with sqlite3.connect(str(legacy_path)) as conn:
+        conn.executescript(
+            """
+            CREATE TABLE workers (
+                worker_id TEXT PRIMARY KEY, capabilities_json TEXT NOT NULL, device_id TEXT,
+                status TEXT NOT NULL, registered_at REAL NOT NULL, last_heartbeat_at REAL NOT NULL
+            );
+            CREATE TABLE job_leases (
+                job_id TEXT PRIMARY KEY, payload_digest TEXT NOT NULL, required_capability TEXT NOT NULL,
+                state TEXT NOT NULL, worker_id TEXT, lease_token TEXT, attempt INTEGER NOT NULL DEFAULT 1,
+                lease_ttl_s REAL NOT NULL, leased_at REAL, expires_at REAL, completed_at REAL,
+                result_digest TEXT, cancel_reason TEXT
+            );
+            INSERT INTO workers VALUES ('w-old', '["render"]', NULL, 'healthy', 1.0, 1.0);
+            INSERT INTO workers VALUES ('w-new', '["render"]', NULL, 'healthy', 1.0, 1.0);
+            INSERT INTO job_leases VALUES ('legacy-p0', 'sha256:leg', 'render', 'active', 'w-old', 'lt_old', 1, 10.0, 1.0, 11.0, NULL, NULL, NULL);
+            """
+        )
+    migrated = DeviceMeshStore(legacy_path)
+    fo = migrated.failover_expired_leases(now_ts=20.0)
+    assert fo["reassigned_count"] == 0
+    assert fo["orphaned_count"] == 1
+    assert fo["orphaned"][0]["job_id"] == "legacy-p0"
+    assert fo["orphaned"][0]["reason"] == "disallowed_data_class:p0"
 
 
 def test_register_worker_rejects_lone_surrogates(tmp_path):

@@ -22,16 +22,20 @@ from __future__ import annotations
 import ast
 import copy
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
 import difflib
 import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
 import re
+import secrets
 import subprocess
 import sys
 import tempfile
-from typing import Any, Callable
+import threading
+from typing import Any, Callable, Mapping
 import urllib.parse
 
 import yaml
@@ -847,22 +851,255 @@ def load_anthropic_skills(
 # 4. Approval-Gated Read/Draft Adapters, Free Providers Registry & last30days
 # ---------------------------------------------------------------------------
 
-def _require_t2_approval(action: str, approval: dict[str, Any] | None) -> dict[str, Any]:
-    """Enforce strict T2 user approval receipt before any write/publish action."""
-    if not isinstance(approval, dict):
-        raise ApprovalRequiredError(f"T2 approval required before '{action}'; received none")
-    if approval.get("approved") is not True or not str(approval.get("approval_id") or "").strip():
+_DRAFT_DIGEST_FIELDS: dict[str, tuple[str, ...]] = {
+    "artifact_server.publish": ("artifact_name", "content_sha256", "metadata"),
+    "bigcapital.post_journal_entry": ("description", "lines", "total_debits", "total_credits", "balanced"),
+    "postiz.write": ("base_url", "channel", "body", "schedule_iso"),
+}
+
+
+def _draft_payload_digest(action: str, draft: Mapping[str, Any]) -> str:
+    """Compute canonical SHA-256 digest binding a T2 approval strictly to the exact draft payload."""
+    if not isinstance(draft, Mapping):
+        raise ApprovalRequiredError(f"T2 draft payload for '{action}' must be a mapping")
+    keys = _DRAFT_DIGEST_FIELDS.get(action)
+    if keys is not None:
+        canonical_obj = {k: draft.get(k) for k in keys}
+    else:
+        ignored = {"status", "approval", "payload_sha256", "requires_t2_approval", "posted", "published"}
+        canonical_obj = {k: v for k, v in draft.items() if k not in ignored}
+    try:
+        raw = json.dumps(canonical_obj, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise ApprovalRequiredError(f"T2 draft payload for '{action}' is not canonical JSON: {exc}") from exc
+    return hashlib.sha256(raw).hexdigest()
+
+
+_JOURNAL_DECIMAL_RE = re.compile(r"^[+-]?\d{1,11}(?:\.\d{1,2})?$")
+_JOURNAL_LINE_KEYS = frozenset({"account", "debit", "credit"})
+_MAX_JOURNAL_DOLLARS = 10**9
+
+
+def _parse_journal_cents(raw: Any, field: str) -> int:
+    """Parse monetary amount into exact integer cents (no float drift, no bool/NaN/Inf/Overflow)."""
+    if isinstance(raw, bool):
+        raise ValueError(f"{field} must not be a boolean")
+    if isinstance(raw, int):
+        if abs(raw) > _MAX_JOURNAL_DOLLARS:
+            raise ValueError(f"{field} exceeds supported dollar range")
+        cents = raw * 100
+    elif isinstance(raw, float):
+        if raw != raw or raw in (float("inf"), float("-inf")) or abs(raw) > _MAX_JOURNAL_DOLLARS:
+            raise ValueError(f"{field} must be a finite number within supported dollar range")
+        text = f"{raw:.2f}"
+        if float(text) != raw:
+            raise ValueError(f"{field} has more than 2 decimal places: {raw!r}")
+        cents = int(Decimal(text) * Decimal(100))
+    elif isinstance(raw, str):
+        text = raw.strip()
+        if not _JOURNAL_DECIMAL_RE.fullmatch(text):
+            raise ValueError(f"{field} must be a plain decimal string with at most 2 decimal places")
+        cents = int(Decimal(text) * Decimal(100))
+    else:
+        raise ValueError(f"{field} must be int, float, or plain decimal string")
+    if abs(cents) > 10**11:
+        raise ValueError(f"{field} exceeds supported cent range")
+    return cents
+
+
+def _validate_approval_store(store: Any, action: str) -> Any:
+    """Accept ONLY T2ApprovalStore or the real Harmonia Membrane (reject duck-typed fakes)."""
+    if isinstance(store, T2ApprovalStore):
+        return store
+    from scaffold.harmonia.membrane import Membrane
+
+    if isinstance(store, Membrane):
+        return store
+    raise ApprovalRequiredError(
+        f"T2 approval_store for '{action}' must be a T2ApprovalStore or Harmonia Membrane instance"
+    )
+
+
+class T2ApprovalStore:
+    """Thread-safe one-shot local proposal store backing T2 adapter approvals (F6 hardening)."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._records: dict[str, dict[str, Any]] = {}
+
+    def submit_proposal(
+        self,
+        action: str,
+        draft: Mapping[str, Any],
+        *,
+        risk_tier: int = 2,
+        data_class: str = "P0",
+        why_plain: str = "",
+    ) -> dict[str, Any]:
+        if not isinstance(action, str) or not action.strip():
+            raise ValueError("action must be a non-empty string")
+        if type(risk_tier) is not int or risk_tier < 2:
+            raise ApprovalRequiredError(f"T2 proposal requires integer risk_tier >= 2, got {risk_tier!r}")
+        if data_class not in ("P0", "P1", "P2"):
+            raise ValueError(f"invalid data_class: {data_class!r}")
+        digest = _draft_payload_digest(action, draft)
+        pid = f"t2-{secrets.token_hex(12)}"
+        rec = {
+            "proposal_id": pid,
+            "action": action,
+            "payload_sha256": digest,
+            "risk_tier": risk_tier,
+            "data_class": data_class,
+            "why_plain": str(why_plain or f"Confirm T2 action '{action}' after read-back."),
+            "decision": "awaiting_confirm",
+            "created_at": _utc_now_iso(),
+            "approved_at": None,
+            "consumed_at": None,
+        }
+        with self._lock:
+            self._records[pid] = rec
+            return copy.deepcopy(rec)
+
+    def confirm_proposal(
+        self,
+        proposal_id: str,
+        *,
+        actor: str = "user",
+        read_back_confirmed: bool = False,
+    ) -> dict[str, Any]:
+        if actor != "user":
+            raise PermissionError("M3: only the human user may confirm a T2 proposal")
+        if read_back_confirmed is not True:
+            raise ApprovalRequiredError("T2 confirmation requires read_back_confirmed=True")
+        if not isinstance(proposal_id, str) or not proposal_id.strip():
+            raise ApprovalRequiredError("proposal_id is required")
+        pid = proposal_id.strip()
+        with self._lock:
+            rec = self._records.get(pid)
+            if rec is None:
+                raise ApprovalRequiredError(f"T2 proposal not found: {pid}")
+            if rec["decision"] != "awaiting_confirm":
+                raise ApprovalRequiredError(
+                    f"T2 proposal {pid} cannot be confirmed (state={rec['decision']!r})"
+                )
+            rec["decision"] = "delivered"
+            rec["approved_at"] = _utc_now_iso()
+            return copy.deepcopy(rec)
+
+    def verify_and_consume(
+        self,
+        proposal_id: str,
+        *,
+        action: str,
+        draft: Mapping[str, Any],
+        min_risk_tier: int = 2,
+    ) -> dict[str, Any]:
+        if not isinstance(proposal_id, str) or not proposal_id.strip():
+            raise ApprovalRequiredError("proposal_id is required")
+        pid = proposal_id.strip()
+        expected_digest = _draft_payload_digest(action, draft)
+        with self._lock:
+            rec = self._records.get(pid)
+            if rec is None:
+                raise ApprovalRequiredError(f"T2 proposal not found in store: {pid}")
+            if rec["decision"] != "delivered":
+                raise ApprovalRequiredError(
+                    f"T2 proposal {pid} is not confirmed or was already consumed (state={rec['decision']!r})"
+                )
+            if rec["action"] != action:
+                raise ApprovalRequiredError(
+                    f"T2 proposal {pid} action mismatch: stored {rec['action']!r}, got {action!r}"
+                )
+            if int(rec["risk_tier"]) < min_risk_tier:
+                raise ApprovalRequiredError(
+                    f"T2 proposal {pid} risk_tier {rec['risk_tier']} < required {min_risk_tier}"
+                )
+            if not hmac.compare_digest(str(rec["payload_sha256"]), expected_digest):
+                raise ApprovalRequiredError(
+                    f"T2 proposal {pid} payload digest mismatch; draft changed after confirmation"
+                )
+            consumed_at = _utc_now_iso()
+            rec["decision"] = "consumed"
+            rec["consumed_at"] = consumed_at
+            return {
+                "approved": True,
+                "approval_id": pid,
+                "action": action,
+                "payload_sha256": expected_digest,
+                "risk_tier": int(rec["risk_tier"]),
+                "approved_at": str(rec["approved_at"]),
+                "consumed_at": consumed_at,
+                "verified_against_store": True,
+            }
+
+
+def _require_t2_approval(
+    action: str,
+    approval: dict[str, Any] | str | None,
+    *,
+    draft: Mapping[str, Any],
+    approval_store: Any = None,
+) -> dict[str, Any]:
+    """Enforce verified, stored, user-confirmed T2 approval before any write/publish action.
+
+    Never trusts bare caller-supplied ``{"approved": True, ...}`` dicts without checking an
+    authoritative store (``T2ApprovalStore`` or Harmonia ``Membrane``).
+    """
+    if approval_store is None:
         raise ApprovalRequiredError(
-            f"T2 approval receipt for '{action}' must set approved=True and non-empty approval_id"
+            f"T2 approval store required before '{action}'; bare approval dicts are rejected"
         )
-    tier = int(approval.get("risk_tier", 0))
-    if tier < 2:
-        raise ApprovalRequiredError(f"T2 approval for '{action}' requires risk_tier >= 2, got {tier}")
+    if isinstance(approval, str):
+        proposal_id = approval.strip()
+    elif isinstance(approval, dict):
+        raw_id = approval.get("proposal_id") if approval.get("proposal_id") is not None else approval.get("approval_id")
+        proposal_id = raw_id.strip() if isinstance(raw_id, str) else ""
+    else:
+        raise ApprovalRequiredError(f"T2 approval required before '{action}'; received none")
+    if not proposal_id:
+        raise ApprovalRequiredError(f"T2 approval for '{action}' must supply a non-empty proposal_id/approval_id")
+
+    if isinstance(approval_store, T2ApprovalStore):
+        return approval_store.verify_and_consume(proposal_id, action=action, draft=draft, min_risk_tier=2)
+
+    _validate_approval_store(approval_store, action)
+    expected_digest = _draft_payload_digest(action, draft)
+    row = approval_store.get_proposal(proposal_id)
+    if not isinstance(row, dict):
+        raise ApprovalRequiredError(f"T2 proposal not found in Membrane: {proposal_id}")
+    if row.get("decision") != "delivered":
+        raise ApprovalRequiredError(
+            f"T2 proposal {proposal_id} is not confirmed or was already consumed (state={row.get('decision')!r})"
+        )
+    if int(row.get("risk_tier", 0)) < 2:
+        raise ApprovalRequiredError(
+            f"T2 proposal {proposal_id} requires risk_tier >= 2, got {row.get('risk_tier')!r}"
+        )
+    payload = row.get("payload") if isinstance(row.get("payload"), Mapping) else {}
+    source_ok = row.get("source") == f"tool:{action}"
+    action_ok = payload.get("action") == action
+    if not (source_ok or action_ok):
+        raise ApprovalRequiredError(
+            f"T2 proposal {proposal_id} does not match action '{action}'"
+        )
+    stored_digest = payload.get("payload_sha256")
+    if not isinstance(stored_digest, str) or not hmac.compare_digest(stored_digest, expected_digest):
+        raise ApprovalRequiredError(
+            f"T2 proposal {proposal_id} payload digest does not match requested draft"
+        )
+    try:
+        consumed = approval_store.consume_proposal(proposal_id, actor="user")
+    except PermissionError as exc:
+        raise ApprovalRequiredError(str(exc)) from exc
     return {
         "approved": True,
-        "approval_id": str(approval["approval_id"]),
-        "risk_tier": tier,
-        "approved_at": str(approval.get("approved_at") or _utc_now_iso()),
+        "approval_id": proposal_id,
+        "action": action,
+        "payload_sha256": expected_digest,
+        "risk_tier": int(row["risk_tier"]),
+        "approved_at": str(row.get("decided_ts") or ""),
+        "consumed_at": str((consumed or {}).get("consumed_ts") or _utc_now_iso()),
+        "verified_against_store": True,
     }
 
 
@@ -871,8 +1108,18 @@ class ArtifactServerAdapter:
 
     PINNED_COMMIT = ARTIFACT_SERVER_COMMIT
 
-    def __init__(self, repo_path: str | os.PathLike[str] = ARTIFACT_SERVER_ROOT):
+    def __init__(
+        self,
+        repo_path: str | os.PathLike[str] = ARTIFACT_SERVER_ROOT,
+        *,
+        approval_store: Any = None,
+    ):
         self.repo_path = Path(repo_path)
+        self._approval_store = (
+            _validate_approval_store(approval_store, "artifact_server.publish")
+            if approval_store is not None
+            else None
+        )
 
     def inspect_installation(self) -> dict[str, Any]:
         return {
@@ -885,26 +1132,38 @@ class ArtifactServerAdapter:
         }
 
     def draft_artifact_publish(self, name: str, content_sha256: str, metadata: dict[str, Any]) -> dict[str, Any]:
-        return {
+        draft = {
             "status": "draft",
             "published": False,
             "requires_t2_approval": True,
             "artifact_name": str(name),
             "content_sha256": str(content_sha256),
-            "metadata": dict(metadata),
+            "metadata": copy.deepcopy(dict(metadata)),
         }
+        draft["payload_sha256"] = _draft_payload_digest("artifact_server.publish", draft)
+        return draft
 
     def commit_artifact_publish(
         self,
         draft: dict[str, Any],
         *,
-        approval: dict[str, Any] | None = None,
+        approval: dict[str, Any] | str | None = None,
     ) -> dict[str, Any]:
-        receipt = _require_t2_approval("artifact_server.publish", approval)
+        if not isinstance(draft, Mapping):
+            raise ValueError("artifact draft must be a mapping")
+        artifact_name = draft.get("artifact_name")
+        content_sha256 = draft.get("content_sha256")
+        if not isinstance(artifact_name, str) or not artifact_name.strip():
+            raise ValueError("artifact draft requires a non-empty artifact_name")
+        if not isinstance(content_sha256, str) or not content_sha256.strip():
+            raise ValueError("artifact draft requires a non-empty content_sha256")
+        receipt = _require_t2_approval(
+            "artifact_server.publish", approval, draft=draft, approval_store=self._approval_store
+        )
         return {
             "status": "approved_staged",
-            "artifact_name": draft["artifact_name"],
-            "content_sha256": draft["content_sha256"],
+            "artifact_name": artifact_name,
+            "content_sha256": content_sha256,
             "approval": receipt,
         }
 
@@ -912,8 +1171,18 @@ class ArtifactServerAdapter:
 class BigCapitalAdapter:
     """Approval-gated read/draft adapter for D:\\Repos\\bigcapital-local."""
 
-    def __init__(self, repo_path: str | os.PathLike[str] = BIGCAPITAL_ROOT):
+    def __init__(
+        self,
+        repo_path: str | os.PathLike[str] = BIGCAPITAL_ROOT,
+        *,
+        approval_store: Any = None,
+    ):
         self.repo_path = Path(repo_path)
+        self._approval_store = (
+            _validate_approval_store(approval_store, "bigcapital.post_journal_entry")
+            if approval_store is not None
+            else None
+        )
 
     def inspect_installation(self) -> dict[str, Any]:
         return {
@@ -924,40 +1193,83 @@ class BigCapitalAdapter:
             "write_approval_tier": "T2",
         }
 
+    @staticmethod
+    def _sum_journal_lines(lines: Any) -> tuple[int, int]:
+        if not isinstance(lines, list) or len(lines) < 2:
+            raise ValueError("journal draft lines must be a list of at least 2 entries")
+        debit_cents = 0
+        credit_cents = 0
+        for idx, ln in enumerate(lines):
+            if not isinstance(ln, Mapping):
+                raise ValueError(f"journal line {idx} must be a mapping")
+            extra_keys = set(ln.keys()) - _JOURNAL_LINE_KEYS
+            if extra_keys:
+                raise ValueError(f"journal line {idx} has unexpected keys: {sorted(extra_keys)}")
+            account = ln.get("account")
+            if not isinstance(account, str) or not account.strip():
+                raise ValueError(f"journal line {idx} requires a non-empty account name")
+            d_c = _parse_journal_cents(ln.get("debit", 0), f"lines[{idx}].debit")
+            c_c = _parse_journal_cents(ln.get("credit", 0), f"lines[{idx}].credit")
+            if d_c < 0 or c_c < 0:
+                raise ValueError(f"journal line {idx} must not have negative debit or credit")
+            if (d_c > 0) == (c_c > 0):
+                raise ValueError(f"journal line {idx} must have strictly one positive debit or credit")
+            debit_cents += d_c
+            credit_cents += c_c
+        return debit_cents, credit_cents
+
     def draft_journal_entry(
         self,
         description: str,
         lines: list[dict[str, Any]],
     ) -> dict[str, Any]:
-        debits = round(sum(float(ln.get("debit", 0.0)) for ln in lines), 2)
-        credits = round(sum(float(ln.get("credit", 0.0)) for ln in lines), 2)
-        if abs(debits - credits) > 0.005:
-            raise ValueError(f"Unbalanced journal draft: debits={debits} != credits={credits}")
-        return {
+        debit_cents, credit_cents = self._sum_journal_lines(lines)
+        if debit_cents != credit_cents:
+            raise ValueError(f"Unbalanced journal draft: debit_cents={debit_cents} != credit_cents={credit_cents}")
+        debits = round(debit_cents / 100.0, 2)
+        credits = round(credit_cents / 100.0, 2)
+        draft = {
             "status": "draft",
             "posted": False,
             "requires_t2_approval": True,
             "description": str(description),
-            "lines": list(lines),
+            "lines": copy.deepcopy(list(lines)),
             "total_debits": debits,
             "total_credits": credits,
             "balanced": True,
         }
+        draft["payload_sha256"] = _draft_payload_digest("bigcapital.post_journal_entry", draft)
+        return draft
 
     def post_journal_entry(
         self,
         draft: dict[str, Any],
         *,
-        approval: dict[str, Any] | None = None,
+        approval: dict[str, Any] | str | None = None,
     ) -> dict[str, Any]:
-        receipt = _require_t2_approval("bigcapital.post_journal_entry", approval)
-        if not draft.get("balanced"):
+        if not isinstance(draft, Mapping):
+            raise ValueError("journal draft must be a mapping")
+        desc = draft.get("description")
+        if not isinstance(desc, str) or not desc.strip():
+            raise ValueError("journal draft requires a non-empty description")
+        # Validate draft integrity BEFORE consuming any approval (Minor 5 / I2 / R2 Minor 2).
+        debit_cents, credit_cents = self._sum_journal_lines(draft.get("lines"))
+        if debit_cents != credit_cents:
             raise ValueError("Cannot post unbalanced journal draft")
+        if draft.get("balanced") is not True:
+            raise ValueError("Cannot post journal draft without balanced=True")
+        stated_debits = _parse_journal_cents(draft.get("total_debits"), "draft.total_debits")
+        stated_credits = _parse_journal_cents(draft.get("total_credits"), "draft.total_credits")
+        if stated_debits != debit_cents or stated_credits != credit_cents:
+            raise ValueError("Journal draft stated totals do not match line sums")
+        receipt = _require_t2_approval(
+            "bigcapital.post_journal_entry", approval, draft=draft, approval_store=self._approval_store
+        )
         return {
             "status": "approved_staged",
             "description": draft["description"],
-            "total_debits": draft["total_debits"],
-            "total_credits": draft["total_credits"],
+            "total_debits": round(debit_cents / 100.0, 2),
+            "total_credits": round(credit_cents / 100.0, 2),
             "approval": receipt,
         }
 
@@ -968,24 +1280,43 @@ class PostizAdapter:
     WSL_FORBIDDEN = True
     ALLOWED_BASE_URL = POSTIZ_BASE_URL
 
-    def __init__(self, base_url: str = POSTIZ_BASE_URL):
+    def __init__(self, base_url: str = POSTIZ_BASE_URL, *, approval_store: Any = None):
         self._validate_endpoint(base_url)
         self.base_url = base_url.rstrip("/")
+        self._approval_store = (
+            _validate_approval_store(approval_store, "postiz.write")
+            if approval_store is not None
+            else None
+        )
 
     @classmethod
     def _validate_endpoint(cls, base_url: str) -> None:
         raw = str(base_url or "")
+        if any(ch.isspace() or ord(ch) < 32 for ch in raw) or "?" in raw or "#" in raw or ";" in raw:
+            raise PermissionError(
+                f"PostizAdapter restricted strictly to http://127.0.0.1:4007, got {base_url!r}"
+            )
         lower = raw.lower()
         if "wsl" in lower or "mom-postiz" in lower or "\\\\" in raw:
             raise PermissionError("PostizAdapter NEVER touches MOM-Postiz WSL or UNC paths")
         parsed = urllib.parse.urlparse(raw)
-        if parsed.scheme != "http" or parsed.hostname != "127.0.0.1" or parsed.port != 4007:
+        if (
+            parsed.scheme != "http"
+            or parsed.hostname != "127.0.0.1"
+            or parsed.port != 4007
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.path not in ("", "/")
+            or parsed.params
+            or parsed.query
+            or parsed.fragment
+        ):
             raise PermissionError(
                 f"PostizAdapter restricted strictly to http://127.0.0.1:4007, got {base_url!r}"
             )
 
     def draft_post(self, channel: str, body: str, *, schedule_iso: str | None = None) -> dict[str, Any]:
-        return {
+        draft = {
             "status": "draft",
             "published": False,
             "base_url": self.base_url,
@@ -995,19 +1326,34 @@ class PostizAdapter:
             "body": str(body),
             "schedule_iso": schedule_iso,
         }
+        draft["payload_sha256"] = _draft_payload_digest("postiz.write", draft)
+        return draft
 
     def schedule_or_publish(
         self,
         draft: dict[str, Any],
         *,
-        approval: dict[str, Any] | None = None,
+        approval: dict[str, Any] | str | None = None,
     ) -> dict[str, Any]:
-        receipt = _require_t2_approval("postiz.write", approval)
+        if not isinstance(draft, Mapping):
+            raise ValueError("post draft must be a mapping")
+        channel = draft.get("channel")
+        if not isinstance(channel, str) or not channel.strip():
+            raise ValueError("post draft requires a non-empty channel")
+        if "base_url" in draft:
+            draft_url = draft.get("base_url")
+            if not isinstance(draft_url, str) or draft_url.rstrip("/") != self.base_url:
+                raise PermissionError(
+                    f"post draft base_url {draft_url!r} does not match adapter base_url {self.base_url!r}"
+                )
+        receipt = _require_t2_approval(
+            "postiz.write", approval, draft=draft, approval_store=self._approval_store
+        )
         return {
             "status": "approved_staged",
             "base_url": self.base_url,
             "wsl_touched": False,
-            "channel": draft["channel"],
+            "channel": channel,
             "schedule_iso": draft.get("schedule_iso"),
             "approval": receipt,
         }

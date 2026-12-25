@@ -191,6 +191,11 @@ export function createPanels({act, jobs, get}) {
       const s = get(), keys = (...rows) => el('dl', {}, ...rows.flatMap(([k, t]) => [el('dt', {}, k), el('dd', {}, t)])), flip = (on, name, small, f) => el('label.flip', {}, el('input', {type: 'checkbox', checked: on, onchange: e => f(e.target.checked)}), el('div', {}, name, small && el('small', {}, small)))
       return ['Menu', el('p.now', {}, s.saved), el('div.row', {}, button('Save to a file', act.download), button('Load a file', act.upload), button('Undo', act.undo)),
         el('h3', {}, 'Environment Theme'), el('div.row', {}, ...THEME_IDS.map(id => button(THEMES[id].title, () => { act.theme?.(id); paint() }, {main: s.theme === id}))),
+        el('h3', {}, 'Compute Tier'), el('div.row', {},
+          button('Full 3D', () => act.computeTier?.('full'), {main: s.computeTier === 'full'}),
+          button('Freeze 3D (Still)', () => act.computeTier?.('still'), {main: s.computeTier === 'still'}),
+          button('Release GPU (Headless)', () => act.computeTier?.('headless'), {main: s.computeTier === 'headless'})),
+        s.computeNote && el('p', {}, s.computeNote),
         el('h3', {}, 'Lean and fight with the camera'), flip(s.camera, 'Use the webcam', s.cameraNote, act.camera), flip(s.sound, 'Sound', null, act.sound),
         el('h3', {}, 'Keys'), keys(['T N H', 'Tree, realm, my base'], ['G V', 'Zones inspector, switch theme'], ['W A S D', 'Walk. Shift runs, Space jumps'], ['Mouse', 'Look. Left breaks or strikes, right places'], ['1 to 0', 'Choose a block, or turn the wheel'], ['E', 'Use what you look at'], ['R', 'Take away furniture or a pin'], ['U', 'Undo'], ['Z X', 'Lean left, lean right'], ['F', 'Hold to guard. After 0.3 s you are in a fight'], ['B L M', 'Workshop, wire, menu'], ['Esc', 'Mouse back']),
         el('h3', {}, 'Fights'), el('p', {}, 'In a fight, time runs only as fast as you do. Hold an open palm to the camera for 0.6 s to set where your head rests. Turn your head more than 10° to circle what you are locked on.'),

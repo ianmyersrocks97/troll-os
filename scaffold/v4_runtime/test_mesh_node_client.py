@@ -111,12 +111,12 @@ def test_end_to_end_mesh_node_client_lifecycle_offload_and_companion_preview(tmp
     st_reg, reg_data = node.register_worker("wrk-render-1", ["render", "gpu"])
     assert st_reg == 200 and reg_data["worker_id"] == "wrk-render-1"
 
-    # Offload advisor: P0 fast remote picks wrk-render-1; P2 always stays local.
-    adv_p0 = tc.post(
+    # Charter §5.1 (W4-1): P2 fast remote picks wrk-render-1; P0 and non-opted-in P1 stay local.
+    adv_p2 = tc.post(
         "/api/v4/mesh/offload/advise",
         headers=auth,
         json={
-            "data_class": "P0",
+            "data_class": "P2",
             "bytes_up": 1024,
             "bytes_down": 1024,
             "required_capability": "render",
@@ -126,15 +126,15 @@ def test_end_to_end_mesh_node_client_lifecycle_offload_and_companion_preview(tmp
             "worker_estimates": {"wrk-render-1": {"setup_s": 0.05, "run_remote_s": 0.5}},
         },
     )
-    assert adv_p0.status_code == 200, adv_p0.text
-    assert adv_p0.json()["preferred_worker_id"] == "wrk-render-1"
-    assert adv_p0.json()["hardware_tested"] is False
+    assert adv_p2.status_code == 200, adv_p2.text
+    assert adv_p2.json()["preferred_worker_id"] == "wrk-render-1"
+    assert adv_p2.json()["hardware_tested"] is False
 
-    adv_p2 = tc.post(
+    adv_p0 = tc.post(
         "/api/v4/mesh/offload/advise",
         headers=auth,
         json={
-            "data_class": "P2",
+            "data_class": "P0",
             "bytes_up": 1024,
             "bytes_down": 1024,
             "queue_local_s": 0.5,
@@ -143,12 +143,42 @@ def test_end_to_end_mesh_node_client_lifecycle_offload_and_companion_preview(tmp
             "worker_estimates": {"wrk-render-1": {"setup_s": 0.05, "run_remote_s": 0.5}},
         },
     )
-    assert adv_p2.status_code == 200
-    assert adv_p2.json()["preferred_worker_id"] is None
-    assert adv_p2.json()["reason"] == "stay_local"
-    assert tc.post("/api/v4/mesh/offload/advise", headers=hive_hdr, json={"data_class": "P0", "bytes_up": 0, "bytes_down": 0}).status_code == 403
-    assert tc.post("/api/v4/mesh/offload/advise", headers=auth, json={"data_class": "P0", "bytes_up": 0, "bytes_down": 0, "extra": 1}).status_code == 400
-    assert tc.post("/api/v4/mesh/offload/advise", headers=auth, content=b'{"data_class":"P0","bytes_up":1,"bytes_down":1,"run_local_s":1e400}').status_code == 400
+    assert adv_p0.status_code == 200
+    assert adv_p0.json()["preferred_worker_id"] is None
+    assert adv_p0.json()["reason"] == "disallowed_data_class:p0"
+
+    adv_p1_no = tc.post(
+        "/api/v4/mesh/offload/advise",
+        headers=auth,
+        json={
+            "data_class": "P1",
+            "bytes_up": 1024,
+            "bytes_down": 1024,
+            "queue_local_s": 0.5,
+            "load_local_s": 1.0,
+            "run_local_s": 5.0,
+            "worker_estimates": {"wrk-render-1": {"setup_s": 0.05, "run_remote_s": 0.5}},
+        },
+    )
+    assert adv_p1_no.status_code == 200 and adv_p1_no.json()["preferred_worker_id"] is None
+    adv_p1_yes = tc.post(
+        "/api/v4/mesh/offload/advise",
+        headers=auth,
+        json={
+            "data_class": "P1",
+            "allow_p1_offload": True,
+            "bytes_up": 1024,
+            "bytes_down": 1024,
+            "queue_local_s": 0.5,
+            "load_local_s": 1.0,
+            "run_local_s": 5.0,
+            "worker_estimates": {"wrk-render-1": {"setup_s": 0.05, "run_remote_s": 0.5}},
+        },
+    )
+    assert adv_p1_yes.status_code == 200 and adv_p1_yes.json()["preferred_worker_id"] == "wrk-render-1"
+    assert tc.post("/api/v4/mesh/offload/advise", headers=hive_hdr, json={"data_class": "P2", "bytes_up": 0, "bytes_down": 0}).status_code == 403
+    assert tc.post("/api/v4/mesh/offload/advise", headers=auth, json={"data_class": "P2", "bytes_up": 0, "bytes_down": 0, "extra": 1}).status_code == 400
+    assert tc.post("/api/v4/mesh/offload/advise", headers=auth, content=b'{"data_class":"P2","bytes_up":1,"bytes_down":1,"run_local_s":1e400}').status_code == 400
 
     # Companion preview: watch normal, watch low-battery (<30%), phone, and HIVE/guest refusal.
     cw = tc.get("/api/v4/mesh/companion-preview?form=watch", headers=auth)
@@ -166,10 +196,21 @@ def test_end_to_end_mesh_node_client_lifecycle_offload_and_companion_preview(tmp
     assert tc.get("/api/v4/mesh/companion-preview?form=xr", headers=auth).status_code == 400
 
     # Dispatch -> heartbeat -> complete (forged token rejected 403; real HIVE worker token can complete with valid lease token).
+    # Charter §5.1 (W4-1): P0 and untagged dispatches are refused with 403.
+    assert tc.post(
+        "/api/v4/mesh/jobs/dispatch",
+        headers=auth,
+        json={"job_id": "job-w3-p0", "payload_digest": "a" * 64, "required_capability": "render", "data_class": "P0"},
+    ).status_code == 403
+    assert tc.post(
+        "/api/v4/mesh/jobs/dispatch",
+        headers=auth,
+        json={"job_id": "job-w3-untagged", "payload_digest": "a" * 64, "required_capability": "render"},
+    ).status_code == 403
     dj = tc.post(
         "/api/v4/mesh/jobs/dispatch",
         headers=auth,
-        json={"job_id": "job-w3-1", "payload_digest": "a" * 64, "required_capability": "render", "lease_ttl_s": 30.0},
+        json={"job_id": "job-w3-1", "payload_digest": "a" * 64, "required_capability": "render", "data_class": "P2", "lease_ttl_s": 30.0},
     )
     assert dj.status_code == 200
     lease_tok = dj.json()["lease_token"]
@@ -193,7 +234,7 @@ def test_end_to_end_mesh_node_client_lifecycle_offload_and_companion_preview(tmp
     # Guest mode and STOP latch halt cleanly.
     tc.post("/api/profiles/guest/enter", headers=auth)
     assert tc.get("/api/v4/mesh/companion-preview", headers=auth).status_code == 403
-    assert tc.post("/api/v4/mesh/offload/advise", headers=auth, json={"data_class": "P0", "bytes_up": 0, "bytes_down": 0}).status_code == 403
+    assert tc.post("/api/v4/mesh/offload/advise", headers=auth, json={"data_class": "P2", "bytes_up": 0, "bytes_down": 0}).status_code == 403
     tc.post("/api/profiles/guest/exit", headers=auth)
 
     tc.post("/api/stop", headers=auth)
@@ -221,9 +262,9 @@ def test_end_to_end_mesh_node_client_lifecycle_offload_and_companion_preview(tmp
 
     # I4: lone surrogates in worker_estimates keys, required_capability, and extra fields return 400 (never 500).
     for raw_body in (
-        b'{"data_class":"P0","bytes_up":0,"bytes_down":0,"worker_estimates":{"\\ud800":{"rtt_s":-1}}}',
-        b'{"data_class":"P0","bytes_up":0,"bytes_down":0,"required_capability":"\\ud800"}',
-        b'{"data_class":"P0","bytes_up":0,"bytes_down":0,"\\ud800":1}',
+        b'{"data_class":"P2","bytes_up":0,"bytes_down":0,"worker_estimates":{"\\ud800":{"rtt_s":-1}}}',
+        b'{"data_class":"P2","bytes_up":0,"bytes_down":0,"required_capability":"\\ud800"}',
+        b'{"data_class":"P2","bytes_up":0,"bytes_down":0,"\\ud800":1}',
     ):
         r = tc.post(
             "/api/v4/mesh/offload/advise",

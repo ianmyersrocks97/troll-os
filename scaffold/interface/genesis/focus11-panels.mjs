@@ -833,7 +833,7 @@ export function buildMeshPanel(opts = {}) {
     }
     try {
       const res = await advFn({
-        data_class: 'P0',
+        data_class: 'P2',
         bytes_up: 1024,
         bytes_down: 1024,
         queue_local_s: 0.2,
@@ -845,15 +845,15 @@ export function buildMeshPanel(opts = {}) {
       let detail = ''
       if (res?.preferred_worker_id) {
         heading = 'Offload advice: ' + String(res.preferred_worker_id)
-        detail = 'Reason: ' + String(res?.reason ?? 'faster_remote') + ' · Private, P2, and speech tasks always stay local.'
+        detail = 'Reason: ' + String(res?.reason ?? 'faster_remote') + ' · Private, P0, and speech tasks always stay local.'
       } else if (evaluated.length > 0 && evaluated.every((e) => e?.reason === 'unknown_or_invalid_term')) {
         heading = 'Offload advice: stay_local (not enough measurements)'
-        detail = 'Evaluated ' + String(evaluated.length) + ' worker(s): remote runtime measurements are not reported yet (unknown_or_invalid_term). Private, P2, and speech tasks always stay local.'
+        detail = 'Evaluated ' + String(evaluated.length) + ' worker(s): remote runtime measurements are not reported yet (unknown_or_invalid_term). Private, P0, and speech tasks always stay local.'
       } else if (evaluated.length > 0) {
         const summary = evaluated.map((e) => String(e?.worker_id ?? 'worker') + ': ' + String(e?.reason ?? 'stay_local')).join('; ')
-        detail = 'Reason: ' + String(res?.reason ?? 'stay_local') + ' (' + summary + ') · Private, P2, and speech tasks always stay local.'
+        detail = 'Reason: ' + String(res?.reason ?? 'stay_local') + ' (' + summary + ') · Private, P0, and speech tasks always stay local.'
       } else {
-        detail = 'Reason: ' + String(res?.reason ?? 'stay_local') + ' (no eligible remote workers) · Private, P2, and speech tasks always stay local.'
+        detail = 'Reason: ' + String(res?.reason ?? 'stay_local') + ' (no eligible remote workers) · Private, P0, and speech tasks always stay local.'
       }
       offloadOut.replaceChildren(
         el('div', { className: 'hold-frame' },
@@ -1078,7 +1078,7 @@ export function buildMeshPanel(opts = {}) {
   renderDuties(null, live ? 'Press Refresh mesh & slots to load advisory duties.' : OFFLINE)
   renderDevices([], live ? 'Press Refresh mesh & slots to load paired devices.' : OFFLINE)
   renderLeases([], [], live ? 'Press Refresh mesh & slots to load workers and leases.' : OFFLINE)
-  offloadOut.replaceChildren(textNode('p', live ? 'Private, P2, and speech tasks always stay local.' : OFFLINE, { className: 'quiet' }))
+  offloadOut.replaceChildren(textNode('p', live ? 'Private, P0, and speech tasks always stay local.' : OFFLINE, { className: 'quiet' }))
   companionOut.replaceChildren(textNode('p', live ? 'Emulated preview only; physical watch and phone hardware not run.' : OFFLINE, { className: 'quiet' }))
   slotStatusEl.replaceChildren(
     textNode('p', live ? COSMETIC_SLOT_NOTE : OFFLINE, { className: 'quiet' })

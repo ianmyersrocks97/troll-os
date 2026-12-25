@@ -289,9 +289,10 @@ def test_hysteresis_deadband_and_dwell_prevent_flapping() -> None:
 
 
 def test_offload_unit_safety_and_data_class_gating() -> None:
+    # Charter §5.1 (W4-1): P2 (public) offloads when faster.
     # Exact unit check: 150,000 bytes at 100,000,000 bps = 0.012 s.
     res = should_offload_task(
-        data_class="P0",
+        data_class="P2",
         bytes_up=150_000,
         bytes_down=0,
         bits_per_s=100_000_000.0,
@@ -310,10 +311,10 @@ def test_offload_unit_safety_and_data_class_gating() -> None:
     assert res["t_local_s"] == pytest.approx(0.500)
     assert res["offload"] is True
 
-    # Data classes forbidden from leaving local PC.
-    for cls in ("P2", "speech", "sensor", "private", "secret", "P1"):
+    # Data classes forbidden from leaving local PC (P0, untagged, speech, sensor, private, secret, P1 without opt-in, unknown).
+    for cls in ("P0", "p0", "", "   ", None, "speech", "sensor", "private", "secret", "P1", "unknown"):
         blocked = should_offload_task(
-            data_class=cls,
+            data_class=cls,  # type: ignore[arg-type]
             bytes_up=100,
             bytes_down=100,
             bits_per_s=100_000_000.0,
@@ -326,7 +327,42 @@ def test_offload_unit_safety_and_data_class_gating() -> None:
             load_local_s=0.0,
             run_local_s=10.0,
         )
-        assert blocked["offload"] is False
+        assert blocked["offload"] is False, (cls, blocked)
+
+    # P1 with explicit owner opt-in offloads when faster; P0 never offloads even with allow_p1_offload=True.
+    p1_opt_in = should_offload_task(
+        data_class="P1",
+        bytes_up=100,
+        bytes_down=100,
+        bits_per_s=100_000_000.0,
+        rtt_s=0.001,
+        setup_s=0.001,
+        queue_remote_s=0.0,
+        load_remote_s=0.0,
+        run_remote_s=0.01,
+        queue_local_s=0.0,
+        load_local_s=0.0,
+        run_local_s=10.0,
+        allow_p1_offload=True,
+    )
+    assert p1_opt_in["offload"] is True
+    p0_never = should_offload_task(
+        data_class="P0",
+        bytes_up=100,
+        bytes_down=100,
+        bits_per_s=100_000_000.0,
+        rtt_s=0.001,
+        setup_s=0.001,
+        queue_remote_s=0.0,
+        load_remote_s=0.0,
+        run_remote_s=0.01,
+        queue_local_s=0.0,
+        load_local_s=0.0,
+        run_local_s=10.0,
+        allow_p1_offload=True,
+    )
+    assert p0_never["offload"] is False
+    assert p0_never["reason"] == "disallowed_data_class:p0"
 
     # Unknown / zero / NaN terms must stay local.
     for kw in (
@@ -340,7 +376,7 @@ def test_offload_unit_safety_and_data_class_gating() -> None:
         {"run_local_s": -1.0},
     ):
         params = dict(
-            data_class="P0",
+            data_class="P2",
             bytes_up=1000,
             bytes_down=1000,
             bits_per_s=100_000_000.0,
@@ -358,14 +394,15 @@ def test_offload_unit_safety_and_data_class_gating() -> None:
         assert out["offload"] is False
 
     # Worker selection skips stale/mobile/wearable and breaks ties deterministically by worker_id.
+    cands = [
+        {"worker_id": "w-stale", "fresh": False, "bits_per_s": 1e9, "rtt_s": 0.001, "setup_s": 0.001, "queue_remote_s": 0.0, "load_remote_s": 0.0, "run_remote_s": 0.01},
+        {"worker_id": "w-phone", "is_mobile": True, "device_role": "phone_companion", "bits_per_s": 1e9, "rtt_s": 0.001, "setup_s": 0.001, "queue_remote_s": 0.0, "load_remote_s": 0.0, "run_remote_s": 0.01},
+        {"worker_id": "w-b", "bits_per_s": 1e8, "rtt_s": 0.002, "setup_s": 0.002, "queue_remote_s": 0.0, "load_remote_s": 0.0, "run_remote_s": 0.1},
+        {"worker_id": "w-a", "bits_per_s": 1e8, "rtt_s": 0.002, "setup_s": 0.002, "queue_remote_s": 0.0, "load_remote_s": 0.0, "run_remote_s": 0.1},
+    ]
     pick = choose_preferred_worker(
-        [
-            {"worker_id": "w-stale", "fresh": False, "bits_per_s": 1e9, "rtt_s": 0.001, "setup_s": 0.001, "queue_remote_s": 0.0, "load_remote_s": 0.0, "run_remote_s": 0.01},
-            {"worker_id": "w-phone", "is_mobile": True, "device_role": "phone_companion", "bits_per_s": 1e9, "rtt_s": 0.001, "setup_s": 0.001, "queue_remote_s": 0.0, "load_remote_s": 0.0, "run_remote_s": 0.01},
-            {"worker_id": "w-b", "bits_per_s": 1e8, "rtt_s": 0.002, "setup_s": 0.002, "queue_remote_s": 0.0, "load_remote_s": 0.0, "run_remote_s": 0.1},
-            {"worker_id": "w-a", "bits_per_s": 1e8, "rtt_s": 0.002, "setup_s": 0.002, "queue_remote_s": 0.0, "load_remote_s": 0.0, "run_remote_s": 0.1},
-        ],
-        data_class="P0",
+        cands,
+        data_class="P2",
         bytes_up=10_000,
         bytes_down=10_000,
         queue_local_s=0.0,
@@ -374,3 +411,18 @@ def test_offload_unit_safety_and_data_class_gating() -> None:
     )
     assert pick["preferred_worker_id"] == "w-a"
     assert math.isfinite(pick["decision"]["t_remote_s"])
+
+    # P0 and untagged never select a remote worker.
+    for blocked_cls in ("P0", "", None):
+        stay = choose_preferred_worker(
+            cands,
+            data_class=blocked_cls,  # type: ignore[arg-type]
+            bytes_up=10_000,
+            bytes_down=10_000,
+            queue_local_s=0.0,
+            load_local_s=0.0,
+            run_local_s=1.0,
+            allow_p1_offload=True,
+        )
+        assert stay["preferred_worker_id"] is None
+        assert stay["reason"].startswith("disallowed_data_class:")
