@@ -26,7 +26,7 @@ function createFile(text){
   return {text,undo:[],redo:[],log:[],talk:[],route:[],lastEdit:-Infinity}
 }
 
-export function editor(){
+export function editor(coordinator){
   let index=0,view='compare',selected='notes'
   const docs=Object.fromEntries(Object.entries(files).map(([key,file])=>[key,createFile(file.start)]))
   const saved=restored('draft',readDrafts,{})
@@ -85,7 +85,7 @@ export function editor(){
         run('Toggle task on line '+(line+1),value=>toggleTask(value,line))
         preview.scrollTop=scroll
         preview.querySelector('#task-'+line)?.focus({preventScroll:true})
-      })
+      },coordinator)
     }
     function describe(){
       const done=doc.route.filter(s=>!s.error).length

@@ -1,6 +1,6 @@
 import {el,p,button,row} from './controls.mjs'
 import {parseCard} from './work-model.mjs'
-import {parseCourse,drawCourse,play,spawn} from './work-game.mjs'
+import {course,fell,parseCourse,drawCourse,play,spawn} from './work-game.mjs'
 
 function ticket(value,signal){
   const data=parseCard(value)
@@ -20,17 +20,36 @@ function ticket(value,signal){
   return [form,p('Edit the five strings in Ticket.json. Ink can be gold, cyan or violet.','quiet')]
 }
 
-function crossing(value,signal){
+function crossing(value,signal,coordinator){
   const level=parseCourse(value)
   let state=spawn(level)
   const previous=[]
+  // One attempt, from the first move to the gate. Undo stays in the same attempt, so winning again after it adds nothing.
+  let attempt=null
+  async function finished(){
+    // Only the course as shipped counts: an edited one can be a single step long.
+    if(value!==course||!coordinator?.isLive?.()||attempt.sent)return
+    const mine=attempt
+    mine.sent=true
+    try{
+      const got=await coordinator.playRun({run_id:mine.id,game:'lanterns',level:1,tried:level.stars+mine.falls,
+        correct:level.stars,seconds:Math.max(.001,(performance.now()-mine.since)/1000)})
+      kept.textContent='Saved to your progress: '+got.xp+' XP.'+(got.opened?' Level '+got.opened+' of '+got.skill+' is open.':'')
+    }catch(error){
+      mine.sent=false
+      kept.textContent='Not saved: '+(error?.message??error)
+    }
+  }
   const stage=el('pre',{id:'crossing',tabIndex:0,role:'img'})
   stage.style.setProperty('--tiles',level.width)
   const counter=el('output',{'aria-live':'polite'})
   const status=p('','quiet')
+  const kept=p('','quiet')
+  kept.id='crossingKept'
+  kept.setAttribute('aria-live','polite')
   const undo=button('Undo move',()=>{if(previous.length){state=previous.pop();paint()}})
   const save=()=>{previous.push(state);if(previous.length>80)previous.shift()}
-  const restart=button('Restart',()=>{save();state=spawn(level);paint()})
+  const restart=button('Restart',()=>{save();state=spawn(level);attempt=null;kept.textContent='';paint()})
   const controls=['Left','Jump','Right','Wait'].map(k=>button(k,()=>move(k.toLowerCase())))
   const mountains=['     .--.          .  ','  __/    \\__      /\\  ',' /   /\\     \\____/  \\_']
   const ink={'*':'gold','>':'cyan','@':'runner','^':'spikes','#':'platform'}
@@ -53,6 +72,9 @@ function crossing(value,signal){
     const next=play(level,state,key)
     if(next===state)return
     save();state=next;paint()
+    attempt??={id:'lanterns:'+crypto.randomUUID(),falls:0,since:performance.now(),sent:false}
+    if(next.note===fell)attempt.falls++
+    if(next.won)finished()
     signal('game',state.won?'Lantern Crossing complete.':counter.textContent)
   }
   stage.onkeydown=e=>{
@@ -61,15 +83,15 @@ function crossing(value,signal){
     e.preventDefault();e.stopPropagation();move(key)
   }
   paint()
-  return [el('div',{className:'crossingBox'},el('strong',{},'Lantern Crossing'),stage,counter,status,
+  return [el('div',{className:'crossingBox'},el('strong',{},'Lantern Crossing'),stage,counter,status,kept,
     row(...controls),row(undo,restart)),p('Each press moves one turn. Jump before ^, then move right while airborne. Editing restarts the level.','quiet')]
 }
 
-export function previewInto(preview,mode,value,signal,toggle){
+export function previewInto(preview,mode,value,signal,toggle,coordinator){
   preview.replaceChildren()
   try{
     if(mode==='card')return preview.append(...ticket(value,signal))
-    if(mode==='game')return preview.append(...crossing(value,signal))
+    if(mode==='game')return preview.append(...crossing(value,signal,coordinator))
     if(!value)return preview.append(p('Type a note, open a text file or load a sample.','quiet'))
     const lines=value.split('\n')
     for(const [i,s] of lines.slice(0,160).entries()){
