@@ -1,0 +1,21 @@
+# Override root unanchored `runtime/` ignore so hexgenie-sandbox/runtime/ is tracked in git,
+# while preserving all secret/artifact ignore rules from the repository root .gitignore.
+!runtime/
+
+# Re-assert secret & sensitive file ignores inside hexgenie-sandbox/
+**/.env
+**/.env*
+**/*.pem
+**/*.key
+**/*.local.json
+**/*.gguf
+**/*.safetensors
+**/*.pt
+**/*.bin
+
+# Generated static runtime bundles and local caches
+runtime/dist/
+runtime/node_modules/
+pipeline/**/__pycache__/
+pipeline/**/.pytest_cache/
+*.pyc

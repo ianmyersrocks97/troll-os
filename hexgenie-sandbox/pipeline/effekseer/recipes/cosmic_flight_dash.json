@@ -1,0 +1,18 @@
+{
+  "id": "cosmic_flight_dash",
+  "ability_id": "cosmic_flight_dash",
+  "effect_path": "/assets/vfx/cosmic_flight_dash.efkefc",
+  "attachBone": "Spine",
+  "scale": 2.0,
+  "durationMs": 2200,
+  "fallbackKind": "cosmic_streak",
+  "fallbackColor": "#38bdf8",
+  "emitter": {
+    "kind": "dash_streak",
+    "count": 64,
+    "lifetimeSec": 1.4,
+    "radius": 3.5
+  },
+  "license": "original-hexgenie-recipe",
+  "compile": "awaiting_pinned_effekseer_cli"
+}

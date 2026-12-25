@@ -1,0 +1,351 @@
+/**
+ * Real headless Chromium WebGL2 smoke, state-isolation pixel proof, half-res
+ * brightness parity check, Grimoire & 26-spell pressure test, and static dist/
+ * subpath hosting verification for HexGenieOS Ability Runtime.
+ */
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { createRequire } from 'node:module'
+import { extname, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+const runtimeRoot = resolve(import.meta.dirname, '..')
+const distRoot = resolve(runtimeRoot, 'dist')
+const cityRoot = resolve(process.env.CITY_ROOT || 'D:/hive-work/city-pin-b42edd3')
+const cityReq = createRequire(resolve(cityRoot, 'package.json'))
+
+const vite = await import(pathToFileURL(cityReq.resolve('vite')).href)
+const playwright = cityReq('playwright-core')
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.glsl': 'text/plain; charset=utf-8',
+  '.glb': 'model/gltf-binary',
+  '.png': 'image/png',
+  '.css': 'text/css; charset=utf-8',
+}
+
+function startDistSubpathServer(subpath = '/sub/path') {
+  return new Promise((resolvePromise, reject) => {
+    const httpServer = createServer((req, res) => {
+      const clean = String(req.url || '/').split('?')[0]
+      if (!clean.startsWith(subpath)) {
+        res.statusCode = 404
+        res.end('Not Found')
+        return
+      }
+      let rel = clean.slice(subpath.length)
+      if (!rel || rel === '/') rel = '/index.html'
+      const target = resolve(distRoot, rel.replace(/^\//, ''))
+      if (!target.startsWith(distRoot) || !existsSync(target) || !statSync(target).isFile()) {
+        res.statusCode = 404
+        res.end('Not Found')
+        return
+      }
+      res.statusCode = 200
+      res.setHeader('Content-Type', MIME[extname(target).toLowerCase()] || 'application/octet-stream')
+      res.end(readFileSync(target))
+    })
+    httpServer.on('error', reject)
+    httpServer.listen(0, '127.0.0.1', () => {
+      const { port } = httpServer.address()
+      resolvePromise({ server: httpServer, url: `http://127.0.0.1:${port}${subpath}/` })
+    })
+  })
+}
+
+const server = await vite.createServer({
+  configFile: resolve(runtimeRoot, 'vite.config.js'),
+  server: { host: '127.0.0.1', port: 0 },
+  logLevel: 'error',
+})
+await server.listen()
+const address = server.httpServer.address()
+const devUrl = `http://127.0.0.1:${address.port}/`
+
+let distHost = null
+let browser = null
+try {
+  const executablePath = playwright.chromium.executablePath()
+  if (!existsSync(executablePath)) {
+    throw new Error(`Playwright Chromium executable missing: ${executablePath}`)
+  }
+
+  browser = await playwright.chromium.launch({
+    headless: true,
+    executablePath,
+    args: [
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-webgl',
+      '--enable-unsafe-swiftshader',
+      '--ignore-gpu-blocklist',
+    ],
+  })
+
+  // --- PART A: Live Vite Dev Server Verification ---
+  const consoleErrors = []
+  const pageErrors = []
+  const failedRequests = []
+  const httpErrors = []
+
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  page.on('console', msg => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text())
+  })
+  page.on('pageerror', err => pageErrors.push(String(err)))
+  page.on('requestfailed', req => failedRequests.push(`${req.url()} (${req.failure()?.errorText || 'failed'})`))
+  page.on('response', res => {
+    if (res.status() >= 400) httpErrors.push(`${res.status()} ${res.url()}`)
+  })
+
+  await page.goto(devUrl, { waitUntil: 'networkidle', timeout: 25000 })
+  await page.waitForFunction(() => Boolean(window.__HEXGENIE_ABILITIES__), null, { timeout: 15000 })
+
+  const initial = await page.evaluate(() => ({
+    threeRevision: window.__HEXGENIE_ABILITIES__.threeRevision,
+    abilityCount: window.__HEXGENIE_ABILITIES__.manifest.abilities.length,
+    stateIsolation: window.__HEXGENIE_ABILITIES__.verifyStateIsolation(),
+    telemetry: window.__HEXGENIE_ABILITIES__.getTelemetry(),
+  }))
+
+  if (initial.threeRevision !== '187') throw new Error(`Expected Three.js r187, got r${initial.threeRevision}`)
+  if (initial.abilityCount !== 4) throw new Error(`Expected 4 starter abilities, got ${initial.abilityCount}`)
+  if (!initial.stateIsolation.ok || !initial.stateIsolation.pixelVerified) {
+    throw new Error(`Pixel WebGL2 state isolation check failed: ${JSON.stringify(initial.stateIsolation)}`)
+  }
+
+  // Verify half-res vs full-res shader brightness parity in real WebGL2 pixels
+  const parityCheck = await page.evaluate(() => {
+    const api = window.__HEXGENIE_ABILITIES__
+    const renderer = api.shaderRegistry.renderer
+    const gl = renderer.getContext()
+    const w = gl.drawingBufferWidth
+    const h = gl.drawingBufferHeight
+    const ab = api.manifest.abilities[0]
+
+    function avgBrightness(halfRes) {
+      renderer.setRenderTarget(null)
+      renderer.setClearColor(0x000000, 1)
+      renderer.clear(true, true, true)
+      api.shaderRegistry._activePasses.length = 0
+      const pass = api.shaderRegistry.trigger(ab)
+      pass.halfRes = halfRes
+      pass.scale = halfRes ? 0.5 : 1.0
+      pass.elapsed = pass.duration * 0.35
+      api.shaderRegistry.render(w, h)
+      const buf = new Uint8Array(w * h * 4)
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf)
+      let sum = 0
+      for (let i = 0; i < buf.length; i += 4) sum += buf[i] + buf[i + 1] + buf[i + 2]
+      api.shaderRegistry._activePasses.length = 0
+      return sum / (w * h * 3)
+    }
+
+    const fullAvg = avgBrightness(false)
+    const halfAvg = avgBrightness(true)
+    const ratio = fullAvg > 0 ? halfAvg / fullAvg : 0
+    return { fullAvg: Number(fullAvg.toFixed(2)), halfAvg: Number(halfAvg.toFixed(2)), ratio: Number(ratio.toFixed(3)) }
+  })
+  if (!(parityCheck.fullAvg > 1 && parityCheck.ratio >= 0.88 && parityCheck.ratio <= 1.12)) {
+    throw new Error(`Half-res shader brightness parity failed: ${JSON.stringify(parityCheck)}`)
+  }
+
+  // Verify live rhythmBuffer.tick() fizzles a stalled pose sign in real time
+  await page.evaluate(() => {
+    window.__HEXGENIE_ABILITIES__.pushPoseSign('OPEN_PALM_UP', performance.now(), 0.95)
+  })
+  await page.waitForTimeout(820)
+  const liveFizzleCount = await page.evaluate(() => window.__HEXGENIE_ABILITIES__.getTelemetry().liveFizzleCount)
+  if (liveFizzleCount < 1) {
+    throw new Error(`Expected live rhythmBuffer.tick() to fizzle stalled sign, got liveFizzleCount=${liveFizzleCount}`)
+  }
+
+  // Trigger all 4 tiers via keyboard keys 1..4
+  for (const key of ['1', '2', '3', '4']) {
+    await page.keyboard.press(key)
+    await page.waitForTimeout(220)
+  }
+
+  // Trigger GestureRouter, Grimoire voice phrases, all 16 Grimoire spells, and 26-spell pressure test
+  const gestureRes = await page.evaluate(() => {
+    const api = window.__HEXGENIE_ABILITIES__
+    const direct = api.triggerAbility('street_shockwave_slam', { bypassCooldown: true })
+    const gesture = api.ingestMediaPipeFrame({ pose: 'PALM' })
+    const spoken = api.castSpokenPhrase('freeze breath')
+    const grimoireSpells = api.grimoire?.spells || []
+    const grimoireResults = grimoireSpells.map(s => ({
+      id: s.spell_id,
+      ok: Boolean(api.castGrimoireSpell(s.spell_id)?.result?.ok),
+    }))
+    // Verify R2-3: pending live pose sign must NOT leak into castSpokenPhrase()
+    api.rhythmBuffer.reset()
+    api.pushPoseSign('OPEN_PALM_UP', performance.now(), 0.95)
+    const isolatedSpoken = api.castSpokenPhrase('glacis orb')
+    api.rhythmBuffer.reset()
+
+    const pressure = api.runPressureTest(2)
+    const pressurePassUi = document.getElementById('status-line')?.textContent || ''
+
+    // Verify R2-2: forced pressure test failure MUST report FAIL in both report and HUD status-line
+    const origTrigger = api.abilityManager.triggerCompiledSpell.bind(api.abilityManager)
+    let forcedFailReport = null
+    let forcedFailUi = ''
+    try {
+      api.abilityManager.triggerCompiledSpell = () => ({ ok: false, reason: 'forced_test_failure' })
+      forcedFailReport = api.runPressureTest(1)
+      forcedFailUi = document.getElementById('status-line')?.textContent || ''
+    } finally {
+      api.abilityManager.triggerCompiledSpell = origTrigger
+    }
+
+    return {
+      directOk: direct.ok,
+      gestureMatched: gesture.matched,
+      gestureAbility: gesture.abilityId,
+      spokenStatus: spoken?.status,
+      spokenCompound: spoken?.spell?.composition?.compound_state,
+      isolatedSpokenElements: isolatedSpoken?.spell?.composition?.elements || [],
+      grimoireCount: grimoireSpells.length,
+      grimoireAllOk: grimoireResults.length === 16 && grimoireResults.every(r => r.ok),
+      pressure,
+      pressurePassUi,
+      forcedFailStatus: forcedFailReport?.status,
+      forcedFailViolations: forcedFailReport?.violations?.length ?? 0,
+      forcedFailUi,
+    }
+  })
+
+  await page.waitForTimeout(250)
+
+  const finalTelemetry = await page.evaluate(() => ({
+    telemetry: window.__HEXGENIE_ABILITIES__.getTelemetry(),
+    postIsolation: window.__HEXGENIE_ABILITIES__.verifyStateIsolation(),
+  }))
+
+  const { telemetry, postIsolation } = finalTelemetry
+  if (consoleErrors.length > 0 || pageErrors.length > 0 || failedRequests.length > 0 || httpErrors.length > 0) {
+    throw new Error(
+      `Dev browser errors: console=${JSON.stringify(consoleErrors)} page=${JSON.stringify(pageErrors)} net=${JSON.stringify(failedRequests)} http=${JSON.stringify(httpErrors)}`,
+    )
+  }
+  const nonGlb = Object.entries(telemetry.clipSources || {}).filter(([, src]) => src !== 'glb')
+  if (nonGlb.length > 0) throw new Error(`Expected all .glb clips loaded, got: ${JSON.stringify(telemetry.clipSources)}`)
+  if (telemetry.loadedAtlases < 2) throw new Error(`Expected >= 2 atlases, got ${telemetry.loadedAtlases}`)
+  if (telemetry.glError !== 0) throw new Error(`Non-zero WebGL error: ${telemetry.glError}`)
+  if (telemetry.resetStateCount < 4) throw new Error(`Expected resetStateCount >= 4, got ${telemetry.resetStateCount}`)
+  if (telemetry.manifestCount !== 4 || telemetry.hudCooldownEntries !== 4) {
+    throw new Error(`Manifest/HUD polluted: manifest=${telemetry.manifestCount} hud=${telemetry.hudCooldownEntries}`)
+  }
+  if (telemetry.cachedClipCount > 22) {
+    throw new Error(`MotionController clip cache leaked: cachedClipCount=${telemetry.cachedClipCount}`)
+  }
+  if (telemetry.triggerHistory.length > 100 || telemetry.voxelHistory.length > 100) {
+    throw new Error(`Histories unbounded: triggers=${telemetry.triggerHistory.length} voxels=${telemetry.voxelHistory.length}`)
+  }
+  if (!postIsolation.ok || !postIsolation.pixelVerified) {
+    throw new Error(`Post-trigger pixel state isolation failed: ${JSON.stringify(postIsolation)}`)
+  }
+  if (!gestureRes.directOk || !gestureRes.gestureMatched || gestureRes.gestureAbility !== 'elemental_fireball') {
+    throw new Error(`GestureRouter hook failed: ${JSON.stringify(gestureRes)}`)
+  }
+  if (gestureRes.spokenStatus !== 'CAST_READY' || gestureRes.spokenCompound !== 'COLD_AIR') {
+    throw new Error(`Grimoire voice phrase ("freeze breath") failed: ${JSON.stringify(gestureRes)}`)
+  }
+  if (JSON.stringify(gestureRes.isolatedSpokenElements) !== JSON.stringify(['ICE'])) {
+    throw new Error(`Pending pose sign leaked into spoken phrase: ${JSON.stringify(gestureRes.isolatedSpokenElements)}`)
+  }
+  if (!gestureRes.grimoireAllOk || gestureRes.grimoireCount !== 16) {
+    throw new Error(`Starter Grimoire load/cast failed: count=${gestureRes.grimoireCount}`)
+  }
+  if (gestureRes.pressure?.status !== 'PASS' || gestureRes.pressure.totalSpellsCompiled < 52) {
+    throw new Error(`Modular spell pressure test failed: ${JSON.stringify(gestureRes.pressure)}`)
+  }
+  if (
+    gestureRes.forcedFailStatus !== 'FAIL' ||
+    gestureRes.forcedFailViolations < 26 ||
+    !gestureRes.forcedFailUi.includes('Pressure Test FAIL') ||
+    gestureRes.forcedFailUi.includes('Pressure Test PASS')
+  ) {
+    throw new Error(`Forced pressure test failure UI check failed: ${JSON.stringify({ status: gestureRes.forcedFailStatus, ui: gestureRes.forcedFailUi })}`)
+  }
+
+  // --- PART B: Built static dist/ served from /sub/path/ (mandatory — never silently skip) ---
+  if (!existsSync(resolve(distRoot, 'index.html'))) {
+    throw new Error(`Built static dist/index.html missing at ${distRoot}; run 'npm run build' first`)
+  }
+  distHost = await startDistSubpathServer('/sub/path')
+  const distErrors = []
+  const distPage = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  distPage.on('console', msg => {
+    if (msg.type() === 'error') distErrors.push(`console:${msg.text()}`)
+  })
+  distPage.on('pageerror', err => distErrors.push(`page:${err}`))
+  distPage.on('response', res => {
+    if (res.status() >= 400) distErrors.push(`http:${res.status()} ${res.url()}`)
+  })
+  await distPage.goto(distHost.url, { waitUntil: 'networkidle', timeout: 25000 })
+  await distPage.waitForFunction(() => Boolean(window.__HEXGENIE_ABILITIES__), null, { timeout: 15000 })
+  const distState = await distPage.evaluate(() => ({
+    threeRevision: window.__HEXGENIE_ABILITIES__.threeRevision,
+    grimoireCount: window.__HEXGENIE_ABILITIES__.grimoire?.spells?.length ?? 0,
+    telemetry: window.__HEXGENIE_ABILITIES__.getTelemetry(),
+  }))
+  if (distErrors.length > 0) throw new Error(`dist/ subpath errors: ${JSON.stringify(distErrors)}`)
+  if (distState.grimoireCount !== 16 || distState.telemetry.loadedAtlases < 2) {
+    throw new Error(`dist/ subpath missing assets: ${JSON.stringify(distState)}`)
+  }
+  const distSummary = {
+    tested: true,
+    url: distHost.url,
+    threeRevision: distState.threeRevision,
+    grimoireCount: distState.grimoireCount,
+    loadedAtlases: distState.telemetry.loadedAtlases,
+    clipSources: distState.telemetry.clipSources,
+  }
+  await distPage.close()
+
+  console.log(
+    JSON.stringify(
+      {
+        status: 'PASS',
+        devUrl,
+        threeRevision: initial.threeRevision,
+        stateIsolation: {
+          initial: initial.stateIsolation,
+          post: postIsolation,
+        },
+        halfResParity: parityCheck,
+        liveFizzleCount,
+        grimoireSpellsExecuted: gestureRes.grimoireCount,
+        clipSources: telemetry.clipSources,
+        loadedAtlases: telemetry.loadedAtlases,
+        manifestCount: telemetry.manifestCount,
+        hudCooldownEntries: telemetry.hudCooldownEntries,
+        resetStateCount: telemetry.resetStateCount,
+        totalHits: telemetry.totalHits,
+        glError: telemetry.glError,
+        governor: telemetry.governor,
+        pressureTest: {
+          status: gestureRes.pressure.status,
+          totalSpellsCompiled: gestureRes.pressure.totalSpellsCompiled,
+          uniqueCompoundsCount: gestureRes.pressure.uniqueCompounds.length,
+          tiersExercised: gestureRes.pressure.tiersExercised,
+          voxelOpsExercised: gestureRes.pressure.voxelOpsExercised,
+          fizzlesVerified: gestureRes.pressure.fizzlesVerified,
+          maxActiveParticles: gestureRes.pressure.maxActiveParticles,
+          particleCapRespected: gestureRes.pressure.particleCapRespected,
+        },
+        distSubpathCheck: distSummary,
+      },
+      null,
+      2,
+    ),
+  )
+} finally {
+  if (distHost?.server) distHost.server.close()
+  if (browser) await browser.close()
+  await server.close()
+}

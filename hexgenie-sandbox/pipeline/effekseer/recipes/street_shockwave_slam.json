@@ -1,0 +1,18 @@
+{
+  "id": "street_shockwave_slam",
+  "ability_id": "street_shockwave_slam",
+  "effect_path": "/assets/vfx/street_shockwave_slam.efkefc",
+  "attachBone": "Root",
+  "scale": 1.2,
+  "durationMs": 1200,
+  "fallbackKind": "shockwave_ring",
+  "fallbackColor": "#f59e0b",
+  "emitter": {
+    "kind": "ring_burst",
+    "count": 48,
+    "lifetimeSec": 0.85,
+    "radius": 5.0
+  },
+  "license": "original-hexgenie-recipe",
+  "compile": "awaiting_pinned_effekseer_cli"
+}

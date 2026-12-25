@@ -1,0 +1,44 @@
+{
+  "version": "1.0.0",
+  "kimodo_status": "HOLD",
+  "default_backend": "procedural",
+  "notes": "Kimodo upstream remains HOLD. These prompts are structured batch records for a future cleared sandbox; procedural baking does not call Kimodo.",
+  "clips": [
+    {
+      "ability_id": "street_shockwave_slam",
+      "clip_file": "street_shockwave_slam.glb",
+      "duration_ms": 1200,
+      "tier": 1,
+      "prompt": "A street-tier hero plants both feet, drops the hips, and slams both fists into the pavement, sending a short shockwave ring outward. Recover to a ready stance.",
+      "negative_prompt": "flying, energy beam, projectile throw, looping idle, extra limbs",
+      "attach_emphasis": ["Hips", "LeftHand", "RightHand"]
+    },
+    {
+      "ability_id": "elemental_fireball",
+      "clip_file": "elemental_fireball.glb",
+      "duration_ms": 1600,
+      "tier": 2,
+      "prompt": "A superhuman caster twists the chest, draws the right hand back, then thrusts an open palm forward to launch a fireball. Left hand stays as a counterbalance.",
+      "negative_prompt": "ground slam, flight dash, two-hand beam charge, looping idle",
+      "attach_emphasis": ["RightHand", "Chest"]
+    },
+    {
+      "ability_id": "cosmic_flight_dash",
+      "clip_file": "cosmic_flight_dash.glb",
+      "duration_ms": 2200,
+      "tier": 3,
+      "prompt": "A cosmic hero crouches, then launches into a short forward flight dash with hips rising, spine leaning, and arms trailing, then lands back in stance.",
+      "negative_prompt": "stationary beam charge, ground slam, fireball throw, looping hover",
+      "attach_emphasis": ["Hips", "Spine", "Root"]
+    },
+    {
+      "ability_id": "kaiju_atomic_beam",
+      "clip_file": "titan_beam_charge.glb",
+      "duration_ms": 3200,
+      "tier": 4,
+      "prompt": "A kaiju-scale titan raises both hands beside the head, leans the chest and head back to charge, then thrusts forward as a dorsal atomic beam fires, and recovers.",
+      "negative_prompt": "short jab, flight dash, ground slam, single-hand fireball",
+      "attach_emphasis": ["Head", "Chest", "LeftHand", "RightHand"]
+    }
+  ]
+}

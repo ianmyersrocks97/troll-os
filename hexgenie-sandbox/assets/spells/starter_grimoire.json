@@ -1,0 +1,764 @@
+{
+  "schema_version": "1.0.0",
+  "engine_target": "HexGenieOS_ThreeJS_r187",
+  "spell_schema": "./schema.json",
+  "spell_count": 16,
+  "spells": [
+    {
+      "$schema": "https://hexgenieos.local/schemas/spell-v1.json",
+      "spell_id": "wind_sphere_t1_rasengan",
+      "display_name": "Wind Sphere",
+      "local_aliases": ["Rasengan", "Air Orb", "Palm Cyclone"],
+      "grammar_tokens": ["WIND", "SPHERE", "COAT", "T1_SNAP"],
+      "triggers": {
+        "voice_phrases": ["aero orb snap", "wind sphere"],
+        "mediapipe_sequence": [
+          { "pose": "FLAT_PALM_FLICK", "hold_ms": 120 },
+          { "pose": "CUPPED_HAND", "hold_ms": 180 }
+        ],
+        "aim_source": "palm_vector"
+      },
+      "composition": {
+        "elements": ["WIND"],
+        "compound_state": "WIND",
+        "form": "SPHERE",
+        "category": "DAMAGE",
+        "tier": 1,
+        "behavior": "MELEE_IMPACT"
+      },
+      "mechanics": {
+        "base_damage": 22,
+        "pierce_count": 1,
+        "chain_targets": 0,
+        "aoe_radius_voxels": 1.2,
+        "knockback_impulse": 16.0,
+        "status_effect": { "type": "LAUNCH", "duration_sec": 0.6 },
+        "cast_time_ms": 180,
+        "cooldown_sec": 2.4
+      },
+      "vfx_threejs": {
+        "shader_preset": "sphere_wind_spin",
+        "primary_color": "#C3FFDC",
+        "core_color": "#F4FFF8",
+        "particle_emitter": "spiral_gusts",
+        "point_light_intensity": 1.4,
+        "max_particles": 120
+      },
+      "voxel_op": {
+        "action": "CARVE_SPHERE",
+        "radius": 0.8,
+        "max_range": 2.5
+      }
+    },
+    {
+      "$schema": "https://hexgenieos.local/schemas/spell-v1.json",
+      "spell_id": "lightning_coat_t2_chidori",
+      "display_name": "Lightning Coat Dash",
+      "local_aliases": ["Chidori", "Raikiri", "Shock Thrust"],
+      "grammar_tokens": ["LIGHTNING", "COAT", "MOVE_DASH", "T2_PIERCE"],
+      "triggers": {
+        "voice_phrases": ["volt coat pierce", "lightning dash"],
+        "mediapipe_sequence": [
+          { "pose": "HORNS", "hold_ms": 140 },
+          { "pose": "THUMB_FLICK", "hold_ms": 120 },
+          { "pose": "FORWARD_JAB", "hold_ms": 160 }
+        ],
+        "aim_source": "body_forward"
+      },
+      "composition": {
+        "elements": ["LIGHTNING"],
+        "compound_state": "LIGHTNING",
+        "form": "COAT",
+        "category": "MOVEMENT",
+        "tier": 2,
+        "behavior": "DASH_PIERCE"
+      },
+      "mechanics": {
+        "base_damage": 34,
+        "pierce_count": 4,
+        "chain_targets": 0,
+        "aoe_radius_voxels": 0.6,
+        "knockback_impulse": 8.0,
+        "status_effect": { "type": "SHOCK_STUN", "duration_sec": 1.2 },
+        "cast_time_ms": 220,
+        "cooldown_sec": 4.5
+      },
+      "vfx_threejs": {
+        "shader_preset": "coat_lightning_arc",
+        "primary_color": "#AF6EFF",
+        "core_color": "#F3E8FF",
+        "particle_emitter": "hand_sparks",
+        "point_light_intensity": 2.2,
+        "max_particles": 160
+      },
+      "voxel_op": {
+        "action": "CARVE_CYLINDER",
+        "radius": 0.5,
+        "max_range": 10
+      }
+    },
+    {
+      "$schema": "https://hexgenieos.local/schemas/spell-v1.json",
+      "spell_id": "lightning_bolt_t3_storm_chain",
+      "display_name": "Storm Chain",
+      "local_aliases": ["Chain Lightning", "Storm Arc", "Volt Jump"],
+      "grammar_tokens": ["LIGHTNING", "BOLT", "T3_CHAIN"],
+      "triggers": {
+        "voice_phrases": ["volt dart chain", "chain lightning"],
+        "mediapipe_sequence": [
+          { "pose": "HORNS", "hold_ms": 130 },
+          { "pose": "INDEX_POINT", "hold_ms": 150 },
+          { "pose": "ZIGZAG_FLICK", "hold_ms": 140 }
+        ],
+        "aim_source": "palm_vector"
+      },
+      "composition": {
+        "elements": ["LIGHTNING"],
+        "compound_state": "LIGHTNING",
+        "form": "BOLT",
+        "category": "DAMAGE",
+        "tier": 3,
+        "behavior": "CHAIN"
+      },
+      "mechanics": {
+        "base_damage": 28,
+        "pierce_count": 1,
+        "chain_targets": 6,
+        "aoe_radius_voxels": 0.8,
+        "knockback_impulse": 4.0,
+        "status_effect": { "type": "SHOCK_STUN", "duration_sec": 1.5 },
+        "cast_time_ms": 260,
+        "cooldown_sec": 5.5
+      },
+      "vfx_threejs": {
+        "shader_preset": "bolt_lightning_chain",
+        "primary_color": "#AF6EFF",
+        "core_color": "#E8D6FF",
+        "particle_emitter": "arc_filaments",
+        "point_light_intensity": 2.6,
+        "max_particles": 180
+      },
+      "voxel_op": {
+        "action": "NONE",
+        "radius": 0.4,
+        "max_range": 16
+      }
+    },
+    {
+      "$schema": "https://hexgenieos.local/schemas/spell-v1.json",
+      "spell_id": "lava_block_t4_hazard",
+      "display_name": "Lava Block",
+      "local_aliases": ["Lava Bending", "Magma Hazard", "Molten Tile"],
+      "grammar_tokens": ["EARTH", "FIRE", "BLOCK", "T4_BURST"],
+      "triggers": {
+        "voice_phrases": ["terra ignis cube nova", "lava block"],
+        "mediapipe_sequence": [
+          { "pose": "CLOSED_FIST", "hold_ms": 140 },
+          { "pose": "OPEN_PALM_UP", "hold_ms": 140 },
+          { "pose": "BOX_FRAME", "hold_ms": 180 }
+        ],
+        "aim_source": "ground_target"
+      },
+      "composition": {
+        "elements": ["EARTH", "FIRE"],
+        "compound_state": "LAVA",
+        "form": "BLOCK",
+        "category": "DAMAGE",
+        "tier": 4,
+        "behavior": "HAZARD_DOT"
+      },
+      "mechanics": {
+        "damage_per_sec": 18,
+        "pierce_count": 0,
+        "chain_targets": 0,
+        "aoe_radius_voxels": 2.0,
+        "knockback_impulse": 3.0,
+        "status_effect": { "type": "MOLTEN_DOT", "duration_sec": 6.0 },
+        "cast_time_ms": 420,
+        "cooldown_sec": 8.0
+      },
+      "vfx_threejs": {
+        "shader_preset": "block_lava_glow",
+        "primary_color": "#FF3B00",
+        "core_color": "#FFD27A",
+        "particle_emitter": "magma_bubbles",
+        "point_light_intensity": 3.0,
+        "max_particles": 220
+      },
+      "voxel_op": {
+        "action": "MELT",
+        "radius": 1.5,
+        "max_range": 12,
+        "replace_edge_with": "LAVA_BLOCK"
+      }
+    },
+    {
+      "$schema": "https://hexgenieos.local/schemas/spell-v1.json",
+      "spell_id": "fire_beam_t5_solar_torrent",
+      "display_name": "Solar Torrent",
+      "local_aliases": ["Heat Vision", "Kamehameha", "Fire Beam"],
+      "grammar_tokens": ["FIRE", "BEAM", "T5_SUSTAINED"],
+      "triggers": {
+        "voice_phrases": ["ignis ray realm", "fire beam"],
+        "mediapipe_sequence": [
+          { "pose": "OPEN_PALM_UP", "hold_ms": 150 },
+          { "pose": "TWO_FINGER_POINT", "hold_ms": 200 }
+        ],
+        "aim_source": "gaze_or_palm_vector"
+      },
+      "composition": {
+        "elements": ["FIRE"],
+        "compound_state": "HOT_PLASMA",
+        "form": "BEAM",
+        "category": "DAMAGE",
+        "tier": 5,
+        "behavior": "SUSTAINED_CHANNEL"
+      },
+      "mechanics": {
+        "damage_per_sec": 45,
+        "pierce_count": 99,
+        "chain_targets": 0,
+        "aoe_radius_voxels": 1.5,
+        "knockback_impulse": 12.0,
+        "status_effect": { "type": "BURN", "duration_sec": 4.0 },
+        "cast_time_ms": 350,
+        "cooldown_sec": 8.0
+      },
+      "vfx_threejs": {
+        "shader_preset": "beam_emissive_core",
+        "primary_color": "#FF5500",
+        "core_color": "#FFF3B0",
+        "particle_emitter": "ember_sparks_high",
+        "point_light_intensity": 3.5,
+        "max_particles": 250
+      },
+      "voxel_op": {
+        "action": "CARVE_CYLINDER",
+        "radius": 1.5,
+        "max_range": 24,
+        "replace_edge_with": "SCORCHED_BLOCK"
+      }
+    },
+    {
+      "$schema": "https://hexgenieos.local/schemas/spell-v1.json",
+      "spell_id": "earth_block_t4_wall_launch",
+      "display_name": "Earth Wall Launch",
+      "local_aliases": ["Earth Wall", "Stone Pillar", "Rock Launch"],
+      "grammar_tokens": ["EARTH", "BLOCK", "PROTECT_WALL", "MOVE_LAUNCH", "T4_BURST"],
+      "triggers": {
+        "voice_phrases": ["terra cube wall launch", "earth wall"],
+        "mediapipe_sequence": [
+          { "pose": "CLOSED_FIST", "hold_ms": 150 },
+          { "pose": "BOX_FRAME", "hold_ms": 180 },
+          { "pose": "FOREARM_WARD", "hold_ms": 140 }
+        ],
+        "aim_source": "ground_target"
+      },
+      "composition": {
+        "elements": ["EARTH"],
+        "compound_state": "EARTH",
+        "form": "BLOCK",
+        "category": "PROTECTION",
+        "tier": 4,
+        "behavior": "WALL_OR_LAUNCH"
+      },
+      "mechanics": {
+        "base_damage": 12,
+        "pierce_count": 0,
+        "chain_targets": 0,
+        "aoe_radius_voxels": 3.0,
+        "knockback_impulse": 10.0,
+        "status_effect": { "type": "STAGGER", "duration_sec": 1.0 },
+        "cast_time_ms": 380,
+        "cooldown_sec": 7.0
+      },
+      "vfx_threejs": {
+        "shader_preset": "block_earth_rise",
+        "primary_color": "#8B623C",
+        "core_color": "#D2B48C",
+        "particle_emitter": "dust_chunks",
+        "point_light_intensity": 0.8,
+        "max_particles": 140
+      },
+      "voxel_op": {
+        "action": "PLACE_BLOCK",
+        "radius": 1.5,
+        "max_range": 10,
+        "replace_edge_with": "STONE_BLOCK"
+      }
+    },
+    {
+      "$schema": "https://hexgenieos.local/schemas/spell-v1.json",
+      "spell_id": "force_wave_t2_getsuga",
+      "display_name": "Force Crescent",
+      "local_aliases": ["Getsuga Tensho", "Force Wave", "Crescent Slash"],
+      "grammar_tokens": ["FORCE", "WAVE", "T2_PIERCE"],
+      "triggers": {
+        "voice_phrases": ["kine arc pierce", "force wave"],
+        "mediapipe_sequence": [
+          { "pose": "FLAT_PALM_PUSH", "hold_ms": 140 },
+          { "pose": "VERTICAL_CHOP", "hold_ms": 160 }
+        ],
+        "aim_source": "palm_vector"
+      },
+      "composition": {
+        "elements": ["FORCE"],
+        "compound_state": "FORCE",
+        "form": "WAVE",
+        "category": "DAMAGE",
+        "tier": 2,
+        "behavior": "PIERCE_CRESCENT"
+      },
+      "mechanics": {
+        "base_damage": 36,
+        "pierce_count": 5,
+        "chain_targets": 0,
+        "aoe_radius_voxels": 1.8,
+        "knockback_impulse": 11.0,
+        "status_effect": { "type": "KNOCKBACK", "duration_sec": 0.8 },
+        "cast_time_ms": 240,
+        "cooldown_sec": 4.8
+      },
+      "vfx_threejs": {
+        "shader_preset": "wave_force_crescent",
+        "primary_color": "#FFFFFF",
+        "core_color": "#E8F4FF",
+        "particle_emitter": "slash_trails",
+        "point_light_intensity": 2.0,
+        "max_particles": 150
+      },
+      "voxel_op": {
+        "action": "CARVE_CYLINDER",
+        "radius": 0.6,
+        "max_range": 18
+      }
+    },
+    {
+      "$schema": "https://hexgenieos.local/schemas/spell-v1.json",
+      "spell_id": "wind_force_blink_t1_flash_step",
+      "display_name": "Flash Step",
+      "local_aliases": ["Shunpo", "Blink Clone", "Afterimage Step"],
+      "grammar_tokens": ["WIND", "FORCE", "MOVE_BLINK", "ILLUSION_CLONE", "T1_SNAP"],
+      "triggers": {
+        "voice_phrases": ["aero kine blink clone", "flash step"],
+        "mediapipe_sequence": [
+          { "pose": "FLAT_PALM_FLICK", "hold_ms": 100 },
+          { "pose": "THUMB_FLICK", "hold_ms": 90 },
+          { "pose": "CLONE_SIGN", "hold_ms": 110 }
+        ],
+        "aim_source": "body_forward"
+      },
+      "composition": {
+        "elements": ["WIND", "FORCE"],
+        "compound_state": "HYBRID_FORCE_WIND",
+        "form": "COAT",
+        "category": "MOVEMENT",
+        "tier": 1,
+        "behavior": "BLINK_CLONE"
+      },
+      "mechanics": {
+        "base_damage": 0,
+        "pierce_count": 0,
+        "chain_targets": 0,
+        "aoe_radius_voxels": 0.5,
+        "knockback_impulse": 2.0,
+        "status_effect": { "type": "AFTERIMAGE", "duration_sec": 0.8 },
+        "cast_time_ms": 90,
+        "cooldown_sec": 3.2
+      },
+      "vfx_threejs": {
+        "shader_preset": "coat_flash_afterimage",
+        "primary_color": "#E8FFF4",
+        "core_color": "#FFFFFF",
+        "particle_emitter": "afterimage_wisps",
+        "point_light_intensity": 1.1,
+        "max_particles": 90
+      },
+      "voxel_op": {
+        "action": "NONE",
+        "radius": 0.0,
+        "max_range": 8
+      }
+    },
+    {
+      "$schema": "https://hexgenieos.local/schemas/spell-v1.json",
+      "spell_id": "cold_air_beam_t4_freeze_breath",
+      "display_name": "Freeze Breath",
+      "local_aliases": ["Cold Air Stream", "Frost Cone", "Glacial Breath"],
+      "grammar_tokens": ["WIND", "ICE", "BEAM", "T4_BURST"],
+      "triggers": {
+        "voice_phrases": ["aero glacis ray nova", "freeze breath"],
+        "mediapipe_sequence": [
+          { "pose": "FLAT_PALM_FLICK", "hold_ms": 130 },
+          { "pose": "PINCH_CLAW", "hold_ms": 140 },
+          { "pose": "TWO_FINGER_POINT", "hold_ms": 180 }
+        ],
+        "aim_source": "gaze_or_palm_vector"
+      },
+      "composition": {
+        "elements": ["WIND", "ICE"],
+        "compound_state": "COLD_AIR",
+        "form": "BEAM",
+        "category": "DAMAGE",
+        "tier": 4,
+        "behavior": "FREEZE_STREAM"
+      },
+      "mechanics": {
+        "damage_per_sec": 22,
+        "pierce_count": 8,
+        "chain_targets": 0,
+        "aoe_radius_voxels": 2.2,
+        "knockback_impulse": 5.0,
+        "status_effect": { "type": "FROSTBITE_SLOW", "duration_sec": 3.5 },
+        "cast_time_ms": 300,
+        "cooldown_sec": 7.5
+      },
+      "vfx_threejs": {
+        "shader_preset": "beam_cold_air",
+        "primary_color": "#AEEFFF",
+        "core_color": "#F2FCFF",
+        "particle_emitter": "frost_mist",
+        "point_light_intensity": 1.8,
+        "max_particles": 210
+      },
+      "voxel_op": {
+        "action": "FREEZE",
+        "radius": 1.8,
+        "max_range": 16,
+        "replace_edge_with": "ICE_BLOCK"
+      }
+    },
+    {
+      "$schema": "https://hexgenieos.local/schemas/spell-v1.json",
+      "spell_id": "force_dome_t4_lantern",
+      "display_name": "Force Dome",
+      "local_aliases": ["Lantern Construct", "Hard Light Dome", "Force Shield"],
+      "grammar_tokens": ["FORCE", "BLOCK", "PROTECT_SHIELD", "PROTECT_DOME", "T4_BURST"],
+      "triggers": {
+        "voice_phrases": ["kine cube ward dome", "force dome"],
+        "mediapipe_sequence": [
+          { "pose": "FLAT_PALM_PUSH", "hold_ms": 150 },
+          { "pose": "FOREARM_WARD", "hold_ms": 180 },
+          { "pose": "BOX_FRAME", "hold_ms": 160 }
+        ],
+        "aim_source": "self"
+      },
+      "composition": {
+        "elements": ["FORCE"],
+        "compound_state": "FORCE",
+        "form": "ZONE",
+        "category": "PROTECTION",
+        "tier": 4,
+        "behavior": "DOME_CONSTRUCT"
+      },
+      "mechanics": {
+        "base_damage": 0,
+        "pierce_count": 0,
+        "chain_targets": 0,
+        "aoe_radius_voxels": 3.5,
+        "knockback_impulse": 6.0,
+        "status_effect": { "type": "BARRIER", "duration_sec": 5.0 },
+        "cast_time_ms": 340,
+        "cooldown_sec": 9.0
+      },
+      "vfx_threejs": {
+        "shader_preset": "zone_force_dome",
+        "primary_color": "#7CFFB2",
+        "core_color": "#E9FFF3",
+        "particle_emitter": "hardlight_lattice",
+        "point_light_intensity": 2.4,
+        "max_particles": 200
+      },
+      "voxel_op": {
+        "action": "PLACE_BLOCK",
+        "radius": 3.0,
+        "max_range": 4,
+        "replace_edge_with": "HARDLIGHT_BLOCK"
+      }
+    },
+    {
+      "$schema": "https://hexgenieos.local/schemas/spell-v1.json",
+      "spell_id": "ice_block_t2_glide_slide",
+      "display_name": "Ice Slide",
+      "local_aliases": ["Iceman Slide", "Frost Bridge", "Ice Glide"],
+      "grammar_tokens": ["ICE", "BLOCK", "MOVE_GLIDE", "T2_PIERCE"],
+      "triggers": {
+        "voice_phrases": ["glacis cube glide", "ice slide"],
+        "mediapipe_sequence": [
+          { "pose": "PINCH_CLAW", "hold_ms": 130 },
+          { "pose": "BOX_FRAME", "hold_ms": 150 },
+          { "pose": "THUMB_FLICK", "hold_ms": 120 }
+        ],
+        "aim_source": "ground_target"
+      },
+      "composition": {
+        "elements": ["ICE"],
+        "compound_state": "ICE",
+        "form": "BLOCK",
+        "category": "MOVEMENT",
+        "tier": 2,
+        "behavior": "GLIDE_SLIDE"
+      },
+      "mechanics": {
+        "base_damage": 6,
+        "pierce_count": 0,
+        "chain_targets": 0,
+        "aoe_radius_voxels": 1.0,
+        "knockback_impulse": 1.5,
+        "status_effect": { "type": "CHILL_FREEZE", "duration_sec": 1.4 },
+        "cast_time_ms": 160,
+        "cooldown_sec": 3.0
+      },
+      "vfx_threejs": {
+        "shader_preset": "block_ice_trail",
+        "primary_color": "#8CEBFF",
+        "core_color": "#F0FCFF",
+        "particle_emitter": "frost_crystals",
+        "point_light_intensity": 1.3,
+        "max_particles": 110
+      },
+      "voxel_op": {
+        "action": "PLACE_BLOCK",
+        "radius": 0.8,
+        "max_range": 12,
+        "replace_edge_with": "ICE_BLOCK"
+      }
+    },
+    {
+      "$schema": "https://hexgenieos.local/schemas/spell-v1.json",
+      "spell_id": "force_clone_cloak_t1_mirage",
+      "display_name": "Mirage Cloak",
+      "local_aliases": ["Loki Mirage", "Shadow Veil", "Decoy Cloak"],
+      "grammar_tokens": ["FORCE", "SUMMON", "ILLUSION_CLONE", "ILLUSION_CLOAK", "T1_SNAP"],
+      "triggers": {
+        "voice_phrases": ["kine summon clone veil", "mirage cloak"],
+        "mediapipe_sequence": [
+          { "pose": "FLAT_PALM_PUSH", "hold_ms": 120 },
+          { "pose": "TWO_FINGERS_EYES", "hold_ms": 160 }
+        ],
+        "aim_source": "self"
+      },
+      "composition": {
+        "elements": ["FORCE"],
+        "compound_state": "FORCE",
+        "form": "SUMMON",
+        "category": "ILLUSION",
+        "tier": 1,
+        "behavior": "CLONE_CLOAK"
+      },
+      "mechanics": {
+        "base_damage": 0,
+        "pierce_count": 0,
+        "chain_targets": 0,
+        "aoe_radius_voxels": 1.0,
+        "knockback_impulse": 0.0,
+        "status_effect": { "type": "STEALTH", "duration_sec": 4.0 },
+        "cast_time_ms": 200,
+        "cooldown_sec": 6.0
+      },
+      "vfx_threejs": {
+        "shader_preset": "summon_force_mirage",
+        "primary_color": "#D8D0FF",
+        "core_color": "#FFFFFF",
+        "particle_emitter": "veil_motes",
+        "point_light_intensity": 0.9,
+        "max_particles": 80
+      },
+      "voxel_op": {
+        "action": "NONE",
+        "radius": 0.0,
+        "max_range": 3
+      }
+    },
+    {
+      "$schema": "https://hexgenieos.local/schemas/spell-v1.json",
+      "spell_id": "hot_air_beam_t3_heat_stream",
+      "display_name": "Hot Air Stream",
+      "local_aliases": ["Flame Stream", "Heat Gale", "Scorch Cone"],
+      "grammar_tokens": ["FIRE", "WIND", "BEAM", "T3_CHAIN"],
+      "triggers": {
+        "voice_phrases": ["ignis aero ray chain", "hot air"],
+        "mediapipe_sequence": [
+          { "pose": "OPEN_PALM_UP", "hold_ms": 130 },
+          { "pose": "FLAT_PALM_FLICK", "hold_ms": 130 },
+          { "pose": "TWO_FINGER_POINT", "hold_ms": 170 }
+        ],
+        "aim_source": "palm_vector"
+      },
+      "composition": {
+        "elements": ["FIRE", "WIND"],
+        "compound_state": "HOT_AIR",
+        "form": "BEAM",
+        "category": "DAMAGE",
+        "tier": 3,
+        "behavior": "HEAT_PUSH"
+      },
+      "mechanics": {
+        "damage_per_sec": 26,
+        "pierce_count": 6,
+        "chain_targets": 0,
+        "aoe_radius_voxels": 1.6,
+        "knockback_impulse": 13.0,
+        "status_effect": { "type": "HEAT_PUSH", "duration_sec": 2.0 },
+        "cast_time_ms": 280,
+        "cooldown_sec": 5.8
+      },
+      "vfx_threejs": {
+        "shader_preset": "beam_hot_air",
+        "primary_color": "#FF9A3C",
+        "core_color": "#FFE2B8",
+        "particle_emitter": "heat_wisps",
+        "point_light_intensity": 2.5,
+        "max_particles": 190
+      },
+      "voxel_op": {
+        "action": "NONE",
+        "radius": 1.2,
+        "max_range": 14
+      }
+    },
+    {
+      "$schema": "https://hexgenieos.local/schemas/spell-v1.json",
+      "spell_id": "electric_air_beam_t3_static_arc",
+      "display_name": "Electric Air Arc",
+      "local_aliases": ["Plasma Arc", "Static Stream", "Storm Breath"],
+      "grammar_tokens": ["LIGHTNING", "WIND", "BEAM", "T3_CHAIN"],
+      "triggers": {
+        "voice_phrases": ["volt aero ray chain", "electric air"],
+        "mediapipe_sequence": [
+          { "pose": "HORNS", "hold_ms": 130 },
+          { "pose": "FLAT_PALM_FLICK", "hold_ms": 130 },
+          { "pose": "TWO_FINGER_POINT", "hold_ms": 170 }
+        ],
+        "aim_source": "palm_vector"
+      },
+      "composition": {
+        "elements": ["LIGHTNING", "WIND"],
+        "compound_state": "ELECTRIC_AIR",
+        "form": "BEAM",
+        "category": "DAMAGE",
+        "tier": 3,
+        "behavior": "STATIC_FIELD"
+      },
+      "mechanics": {
+        "damage_per_sec": 24,
+        "pierce_count": 7,
+        "chain_targets": 3,
+        "aoe_radius_voxels": 1.7,
+        "knockback_impulse": 7.0,
+        "status_effect": { "type": "STATIC_FIELD", "duration_sec": 2.2 },
+        "cast_time_ms": 270,
+        "cooldown_sec": 5.6
+      },
+      "vfx_threejs": {
+        "shader_preset": "beam_electric_air",
+        "primary_color": "#C28FFF",
+        "core_color": "#F0E4FF",
+        "particle_emitter": "static_filaments",
+        "point_light_intensity": 2.7,
+        "max_particles": 200
+      },
+      "voxel_op": {
+        "action": "NONE",
+        "radius": 1.1,
+        "max_range": 15
+      }
+    },
+    {
+      "$schema": "https://hexgenieos.local/schemas/spell-v1.json",
+      "spell_id": "plasma_beam_t5_cannon",
+      "display_name": "Plasma Cannon",
+      "local_aliases": ["Plasma Beam", "Voltfire Ray", "Armor Melt"],
+      "grammar_tokens": ["FIRE", "LIGHTNING", "BEAM", "T5_DOMAIN"],
+      "triggers": {
+        "voice_phrases": ["ignis volt ray realm", "plasma cannon"],
+        "mediapipe_sequence": [
+          { "pose": "OPEN_PALM_UP", "hold_ms": 140 },
+          { "pose": "HORNS", "hold_ms": 140 },
+          { "pose": "DOMAIN_SIGN", "hold_ms": 200 }
+        ],
+        "aim_source": "gaze_or_palm_vector"
+      },
+      "composition": {
+        "elements": ["FIRE", "LIGHTNING"],
+        "compound_state": "PLASMA",
+        "form": "BEAM",
+        "category": "DAMAGE",
+        "tier": 5,
+        "behavior": "ARMOR_MELT"
+      },
+      "mechanics": {
+        "damage_per_sec": 52,
+        "pierce_count": 99,
+        "chain_targets": 2,
+        "aoe_radius_voxels": 1.4,
+        "knockback_impulse": 9.0,
+        "status_effect": { "type": "ARMOR_MELT", "duration_sec": 3.0 },
+        "cast_time_ms": 360,
+        "cooldown_sec": 9.5
+      },
+      "vfx_threejs": {
+        "shader_preset": "beam_plasma_core",
+        "primary_color": "#FF4FD8",
+        "core_color": "#FFE6FA",
+        "particle_emitter": "plasma_sparks",
+        "point_light_intensity": 3.8,
+        "max_particles": 280
+      },
+      "voxel_op": {
+        "action": "CARVE_CYLINDER",
+        "radius": 1.2,
+        "max_range": 22,
+        "replace_edge_with": "SCORCHED_BLOCK"
+      }
+    },
+    {
+      "$schema": "https://hexgenieos.local/schemas/spell-v1.json",
+      "spell_id": "permafrost_block_t4_glacier",
+      "display_name": "Permafrost Glacier",
+      "local_aliases": ["Glacier Wall", "Frozen Earth", "Root Shatter"],
+      "grammar_tokens": ["EARTH", "ICE", "BLOCK", "PROTECT_WALL", "T4_BURST"],
+      "triggers": {
+        "voice_phrases": ["terra glacis cube nova", "permafrost"],
+        "mediapipe_sequence": [
+          { "pose": "CLOSED_FIST", "hold_ms": 140 },
+          { "pose": "PINCH_CLAW", "hold_ms": 140 },
+          { "pose": "BOX_FRAME", "hold_ms": 180 }
+        ],
+        "aim_source": "ground_target"
+      },
+      "composition": {
+        "elements": ["EARTH", "ICE"],
+        "compound_state": "PERMAFROST",
+        "form": "BLOCK",
+        "category": "PROTECTION",
+        "tier": 4,
+        "behavior": "ROOT_SHATTER"
+      },
+      "mechanics": {
+        "base_damage": 16,
+        "pierce_count": 0,
+        "chain_targets": 0,
+        "aoe_radius_voxels": 2.8,
+        "knockback_impulse": 4.0,
+        "status_effect": { "type": "ROOT_SHATTER", "duration_sec": 3.2 },
+        "cast_time_ms": 400,
+        "cooldown_sec": 8.2
+      },
+      "vfx_threejs": {
+        "shader_preset": "block_permafrost",
+        "primary_color": "#7DA8B8",
+        "core_color": "#D7EEF4",
+        "particle_emitter": "frost_rubble",
+        "point_light_intensity": 1.5,
+        "max_particles": 170
+      },
+      "voxel_op": {
+        "action": "FREEZE",
+        "radius": 2.0,
+        "max_range": 11,
+        "replace_edge_with": "PERMAFROST_BLOCK"
+      }
+    }
+  ]
+}
