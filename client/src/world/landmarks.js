@@ -3,6 +3,7 @@
 // visibility in O(1) — zero shader recompiles and zero extra lights on Level 0.
 import {THEMES, normalizeTheme} from './themes.js'
 import {createCharacterDiorama} from './diorama.js'
+import {createGeometryTracker, buildPerimeterShell, buildCulturalEntrance} from './shells.js'
 
 const TAU = Math.PI * 2
 const FIXED_TRANSPARENT = new Set(['glass', 'water'])
@@ -56,75 +57,7 @@ export function createThemeMaterials(THREE, initialTheme = 'arcane') {
 }
 
 function makeZoneKit(THREE, root, mats, lean) {
-  const geos = []
-  const localMats = []
-  const arcaneGroups = []
-  const steampunkGroups = []
-  const trackGeo = g => { geos.push(g); return g }
-  const trackMat = m => { localMats.push(m); return m }
-
-  const makeMesh = (geo, mat, parent = root, pos = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1]) => {
-    const m = new THREE.Mesh(geo, mat)
-    m.position.set(pos[0], pos[1], pos[2])
-    m.rotation.set(rot[0], rot[1], rot[2])
-    m.scale.set(scale[0], scale[1], scale[2])
-    m.castShadow = !lean
-    m.receiveShadow = !lean
-    parent.add(m)
-    return m
-  }
-
-  const group = (parent = root, name = '') => {
-    const g = new THREE.Group()
-    if (name) g.name = name
-    parent.add(g)
-    return g
-  }
-
-  const arcaneOnly = (parent = root) => {
-    const g = group(parent, 'arcane-only')
-    arcaneGroups.push(g)
-    return g
-  }
-
-  const steampunkOnly = (parent = root) => {
-    const g = group(parent, 'steampunk-only')
-    steampunkGroups.push(g)
-    return g
-  }
-
-  const box = (mat, size, pos, parent = root, rot = [0, 0, 0]) =>
-    makeMesh(trackGeo(new THREE.BoxGeometry(size[0], size[1], size[2])), mat, parent, pos, rot)
-
-  const cyl = (mat, rTop, rBot, h, segs, pos, parent = root, rot = [0, 0, 0]) =>
-    makeMesh(trackGeo(new THREE.CylinderGeometry(rTop, rBot, h, lean ? Math.max(5, Math.floor(segs * 0.7)) : segs)), mat, parent, pos, rot)
-
-  const sphere = (mat, r, segs, pos, parent = root, scale = [1, 1, 1]) =>
-    makeMesh(trackGeo(new THREE.SphereGeometry(r, lean ? 8 : segs, lean ? 6 : Math.max(6, segs - 4))), mat, parent, pos, [0, 0, 0], scale)
-
-  const oct = (mat, r, pos, parent = root, scale = [1, 1, 1], rot = [0, 0, 0]) =>
-    makeMesh(trackGeo(new THREE.OctahedronGeometry(r, 0)), mat, parent, pos, rot, scale)
-
-  const cone = (mat, r, h, segs, pos, parent = root, rot = [0, 0, 0]) =>
-    makeMesh(trackGeo(new THREE.ConeGeometry(r, h, lean ? Math.max(5, Math.floor(segs * 0.7)) : segs)), mat, parent, pos, rot)
-
-  const torus = (mat, r, tube, segs, pos, parent = root, rot = [0, 0, 0]) =>
-    makeMesh(trackGeo(new THREE.TorusGeometry(r, tube, 6, lean ? Math.max(12, Math.floor(segs * 0.65)) : segs)), mat, parent, pos, rot)
-
-  const setTheme = id => {
-    const isArcane = normalizeTheme(id) === 'arcane'
-    for (const g of arcaneGroups) g.visible = isArcane
-    for (const g of steampunkGroups) g.visible = !isArcane
-  }
-
-  return {
-    mats, lean, trackGeo, trackMat, makeMesh, group, arcaneOnly, steampunkOnly,
-    box, cyl, sphere, oct, cone, torus, setTheme,
-    dispose() {
-      for (const g of geos) g.dispose()
-      for (const m of localMats) m.dispose()
-    },
-  }
+  return createGeometryTracker(THREE, root, mats, lean)
 }
 
 function buildDeck(THREE, k, zone) {
@@ -162,9 +95,15 @@ function buildDeck(THREE, k, zone) {
 
 function buildHiveAi(THREE, k) {
   const anim = {orb: null, rings: [], monoliths: [], pulses: []}
-  // Central dais
+  // Central dais + Arabian girih star ring + Prometheus eternal brazier
   k.cyl(k.mats.stone, 1.55, 1.9, 0.36, 18, [0, 0.36, 0.1])
   k.torus(k.mats.gold, 1.62, 0.07, 28, [0, 0.54, 0.1], undefined, [Math.PI / 2, 0, 0])
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU
+    k.box(k.mats.gold, [0.09, 0.03, 0.85], [Math.sin(a) * 2.15, 0.27, 0.1 + Math.cos(a) * 2.15], undefined, [0, a, 0])
+  }
+  k.cyl(k.mats.brass, 0.34, 0.24, 0.68, 10, [2.15, 0.58, 0.55])
+  k.oct(k.mats.glowForge, 0.22, [2.15, 1.06, 0.55])
 
   const ag = k.arcaneOnly()
   anim.orb = k.sphere(k.mats.glowCrown, 0.78, 16, [0, 2.35, 0.1], ag)
@@ -614,6 +553,12 @@ function buildBackup(THREE, k) {
   k.cone(k.mats.glowCool, 0.28, 0.48, 8, [0, -0.24, 0], glass)
   k.cone(k.mats.glowCool, 0.28, 0.48, 8, [0, 0.24, 0], glass, [Math.PI, 0, 0])
 
+  // Golden Scale of Ma'at flanking the vault
+  k.cyl(k.mats.gold, 0.04, 0.06, 1.15, 6, [-1.45, 0.82, 0.22])
+  const scaleBeam = k.box(k.mats.gold, [0.76, 0.045, 0.045], [-1.45, 1.38, 0.22])
+  k.sphere(k.mats.glowWarm, 0.1, 6, [-1.8, 1.18, 0.22])
+  k.sphere(k.mats.glowWarm, 0.1, 6, [-1.1, 1.18, 0.22])
+
   const sg = k.steampunkOnly()
   for (let i = -1; i <= 1; i++) {
     k.box(k.mats.iron, [0.92, 1.92, 0.65], [i * 1.12, 1.2, -0.72], sg)
@@ -623,12 +568,13 @@ function buildBackup(THREE, k) {
   let flip = 0
   return {
     trigger() { flip = Math.PI },
-    update(dt, _t) {
+    update(dt, t) {
       if (flip > 0.01) {
         const step = Math.min(flip, dt * 4.2)
         glass.rotation.z += step
         flip -= step
       }
+      scaleBeam.rotation.z = Math.sin(t * 0.9) * 0.06
     },
   }
 }
@@ -670,9 +616,20 @@ function buildTerminal(THREE, k) {
   k.box(k.mats.stone, [1.55, 1.5, 0.92], [1.25, 0.98, -0.82])
   k.box(k.mats.glowForge, [0.92, 0.68, 0.14], [1.25, 0.95, -0.32])
 
-  // Anvil + animated hammer
+  // Anvil + quench trough + animated hammer
   k.box(k.mats.iron, [0.92, 0.45, 0.48], [0.1, 0.56, 0.28])
   k.box(k.mats.iron, [1.18, 0.22, 0.42], [0.1, 0.86, 0.28])
+  k.box(k.mats.iron, [0.68, 0.34, 0.44], [-1.85, 0.42, 0.32])
+  k.box(k.mats.water, [0.56, 0.06, 0.32], [-1.85, 0.6, 0.32])
+  // Wukong extensible Ruyi Jingu Bang staff (scales strictly from real finite VRAM ratio)
+  const ruyiStaff = k.cyl(k.mats.gold, 0.06, 0.06, 1.4, 8, [1.75, 0.96, 0.38])
+  ruyiStaff.name = 'ruyi-staff'
+  const ruyiGlow = k.torus(k.mats.glowForge, 0.085, 0.02, 10, [1.75, 0.96, 0.38], undefined, [Math.PI / 2, 0, 0])
+  ruyiGlow.name = 'ruyi-glow-band'
+  ruyiGlow.visible = false
+  // Red fulu talisman markers along furnace edge
+  k.box(k.mats.glowForge, [0.12, 0.34, 0.04], [1.9, 1.42, -0.32], undefined, [0, 0, 0.08])
+  k.box(k.mats.glowForge, [0.12, 0.34, 0.04], [0.62, 1.42, -0.32], undefined, [0, 0, -0.06])
   const hammerPivot = k.group(undefined, 'forge-hammer')
   hammerPivot.position.set(0.75, 1.35, 0.28)
   k.cyl(k.mats.wood, 0.045, 0.05, 0.95, 6, [-0.45, 0, 0], hammerPivot, [0, 0, Math.PI / 2])
@@ -686,9 +643,18 @@ function buildTerminal(THREE, k) {
   let strike = 0
   return {
     trigger() { strike = 1.0 },
-    update(dt, t) {
+    update(dt, t, state = {}) {
       strike = Math.max(0, strike - dt * 1.4)
       hammerPivot.rotation.z = strike > 0 ? Math.sin(strike * Math.PI * 2) * 0.72 : Math.sin(t * 1.1) * 0.08 + 0.3
+      const g = state.telemetry?.gpu
+      const vramFrac = Number.isFinite(g?.vram_total_gb) && g.vram_total_gb > 0 && Number.isFinite(g?.vram_used_gb)
+        ? Math.min(1, Math.max(0, g.vram_used_gb / g.vram_total_gb))
+        : null
+      const staffScale = vramFrac === null ? 1.0 : 0.75 + vramFrac * 0.95
+      ruyiStaff.scale.y += (staffScale - ruyiStaff.scale.y) * Math.min(1, dt * 4)
+      ruyiStaff.position.y = 0.26 + 0.7 * ruyiStaff.scale.y
+      ruyiGlow.visible = vramFrac !== null
+      ruyiGlow.position.y = ruyiStaff.position.y
       sparks.forEach((s, i) => {
         const active = strike > 0.05
         s.visible = active
@@ -724,6 +690,30 @@ export function buildZoneDioramaPlatform(THREE, zone, mats, {lean = false} = {})
 
   const k = makeZoneKit(THREE, group, mats, lean)
   buildDeck(THREE, k, zone)
+
+  // Sculpted 180-degree perimeter architectural shell matching Unified Spec silhouettes
+  if (zone.shellStyle) {
+    buildPerimeterShell(THREE, k, {
+      style: zone.shellStyle,
+      radius: zone.radius * 0.96,
+      height: zone.id === 'hive_ai' ? 2.15 : 1.95,
+      arc: Math.PI * 0.92,
+      lowRail: true,
+      parent: group,
+    })
+  }
+
+  // Distinct animated Cultural Entrance Threshold flanking the deck edge
+  const side = zone.pos[0] >= 0 ? 1 : -1
+  const entrance = zone.entranceId
+    ? buildCulturalEntrance(THREE, k, {
+        entranceId: zone.entranceId,
+        pos: [side * (zone.radius * 0.72), 0.24, 0.35],
+        rotY: -side * 0.42,
+        scale: 0.62,
+        parent: group,
+      })
+    : null
 
   // CharacterDiorama curved backplate displaying this zone's primary god's real *_scenes.jpg art
   const initialAccent = zone.lighting[mats.theme] ?? zone.lighting.arcane
@@ -778,6 +768,7 @@ export function buildZoneDioramaPlatform(THREE, zone, mats, {lean = false} = {})
     trigger(action) {
       if (disposed) return
       pulse = 1.0
+      entrance?.trigger()
       if (action === 'cycle_canvas') {
         const info = diorama.getInfo()
         diorama.setScene((info.sceneIndex % info.total) + 1)
@@ -798,6 +789,7 @@ export function buildZoneDioramaPlatform(THREE, zone, mats, {lean = false} = {})
       hoverRingMat.opacity += (wantOpacity - hoverRingMat.opacity) * Math.min(1, dt * 8)
       if (state.frozen) return
       pulse = Math.max(0, pulse - dt * 0.95)
+      entrance?.update(dt, time, {frozen: false, active: active || pulse > 0.05})
       handler.update?.(dt, time, {...state, pulse})
     },
     dispose() {

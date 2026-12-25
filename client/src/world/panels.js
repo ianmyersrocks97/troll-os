@@ -98,6 +98,15 @@ export function createPanels({act, jobs, get}) {
       const zState = z ? get().zoneState?.(z.id) : null
       const dio = zState?.diorama
       const conns = z ? getConnectionsForZone(z.id) : []
+      let zoneMeta = null
+      if (z && (z.entranceName || z.culture)) {
+        zoneMeta = el('small')
+        const freshZone = () => {
+          const st = get().zoneState?.(z.id)?.interaction
+          zoneMeta.textContent = [z.culture, z.entranceName ? `Entrance: ${z.entranceName}` : '', st?.state].filter(Boolean).join(' · ')
+        }
+        freshZone(); live.push(freshZone)
+      }
       return ['World Tree Zones',
         el('div.row', {},
           button('Overview (Whole Tree)', () => { state.zone = null; act.overview?.(); paint() }, {main: !z}),
@@ -107,6 +116,7 @@ export function createPanels({act, jobs, get}) {
           el('span.stratum-tag', {}, `${stratumOf(z.tier)?.label ?? z.tier} · ${stratumOf(z.tier)?.yLabel ?? ''}`),
           el('h3', {}, `${z.name} — ${z.subtitle}`),
           el('p', {}, z.osFunction),
+          zoneMeta,
           el('small', {}, 'Visual preview only — OS module not connected here.'),
           el('div.row', {}, button(z.hook.label, () => { act.zoneAction?.(z.id, z.hook.action); paint() }, {main: true})),
           dio && el('div.scene-strip', {},
@@ -139,8 +149,30 @@ export function createPanels({act, jobs, get}) {
       ]
     },
     realm() {
-      const g = state.god, r = PANTHEON_ROSTER[g], mine = jobs.of(g), dio = get().realmBackdrop?.()
+      const g = state.god, r = PANTHEON_ROSTER[g], mine = jobs.of(g), dio = get().realmBackdrop?.(), roomInfo = get().realmRoom?.()
+      let roomCard = null
+      if (roomInfo) {
+        const tag = el('span.stratum-tag')
+        const sub = el('small')
+        const freshRoom = () => {
+          const ri = get().realmRoom?.() ?? roomInfo
+          tag.textContent = [ri.culture, ri.interaction?.state].filter(Boolean).join(' · ')
+          sub.textContent = `Entrance: ${ri.entranceName}${ri.interaction?.cue ? ' — ' + ri.interaction.cue : ''}`
+        }
+        freshRoom(); live.push(freshRoom)
+        roomCard = el('div.zone-card', {},
+          tag,
+          el('h3', {}, roomInfo.roomName),
+          sub,
+          el('small', {}, 'Visual preview only — OS module not connected here.'),
+          el('div.row', {},
+            button('Preview Workstation', () => { act.realmAction?.('workstation'); freshRoom() }, {main: true}),
+            button('Trigger Entrance', () => { act.realmAction?.('entrance'); freshRoom() }),
+          ),
+        )
+      }
       return [nameOf(g), el('p', {}, r.epithet ?? r.title ?? r.role ?? ''), el('div.row', {}, button('Fly to the tree', () => act.go('tree', g)), button('My base', () => act.go('base'))),
+        roomCard,
         dio && el('div.scene-strip', {},
           button('Prev', () => { act.realmScene?.(-1); paint() }),
           el('small', {}, `Backdrop: ${dio.title} (${dio.sceneIndex}/${dio.total})`),

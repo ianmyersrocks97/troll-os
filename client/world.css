@@ -3,6 +3,7 @@
 body[data-theme="steampunk"]{--ink:#f7ead4;--dim:#cbb89d;--night:#1b140f;--glass:rgba(34,24,17,.88);--line:rgba(240,184,104,.28);--gold:#f0b868;--mint:#e6c47a;--rose:#e86a4a}
 .zone-card{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0 12px}
 .zone-card h3{margin-top:4px}
+.zone-card small{display:block;color:var(--dim);font-size:13px;margin:3px 0}
 .stratum-tag{display:inline-block;padding:2px 8px;border-radius:99px;font:700 11px var(--mono);background:rgba(255,255,255,.08);color:var(--gold);margin-bottom:4px}
 .scene-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 10px;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.22)}
 .scene-strip small{flex:1;text-align:center;color:var(--ink)}

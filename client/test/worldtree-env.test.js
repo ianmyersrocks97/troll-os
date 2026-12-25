@@ -30,7 +30,10 @@ import {
 import {getScenePanelSpec, computeAspectCrop, createCharacterDiorama} from '../src/world/diorama.js'
 import {createThemeMaterials, buildZoneDioramaPlatform} from '../src/world/landmarks.js'
 import {buildConnectors} from '../src/world/connectors.js'
-import {createRealmBackdrop, REALM_BACKDROP_RADIUS} from '../src/world/realms/index.js'
+import {createRealmBackdrop, REALM_BACKDROP_RADIUS, REALM_ROOMS, createGodRoomForRealm, validateGodRealmRoom} from '../src/world/realms/index.js'
+import {GOD_PROFILES, createGodInteractionController} from '../src/world/god-interaction.js'
+import {createGeometryTracker, buildPerimeterShell} from '../src/world/shells.js'
+import {createRoomAcoustics} from '../src/world/acoustics.js'
 
 const threePath = join(process.env.CITY_ROOT || 'D:/hive-work/city-pin-b42edd3', 'node_modules/three/build/three.module.js')
 const THREE = await import(pathToFileURL(threePath).href)
@@ -303,7 +306,7 @@ test('connectors: spiral staircase, 15 conduits, honest activity-gated orbs, pul
   mats.dispose()
 })
 
-test('realm backdrop: all scenery stays strictly outside column caps (r >= 8.85) and updates title', () => {
+test('realm backdrop: all scenery stays strictly outside column caps (r >= 8.95) and updates title', () => {
   const backdrop = createRealmBackdrop(THREE, {godId: 'poseidon', theme: 'arcane'})
   assert.ok(REALM_BACKDROP_RADIUS >= 9.0)
   backdrop.group.updateMatrixWorld(true)
@@ -315,7 +318,7 @@ test('realm backdrop: all scenery stays strictly outside column caps (r >= 8.85)
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(node.matrixWorld)
       const radial = Math.hypot(v.x, v.z)
-      assert.ok(radial >= 8.85, `realm backdrop mesh ${node.name} intrudes inside r=${radial.toFixed(2)}`)
+      assert.ok(radial >= 8.95, `realm backdrop mesh ${node.name} intrudes inside r=${radial.toFixed(2)}`)
     }
   })
 
@@ -327,4 +330,215 @@ test('realm backdrop: all scenery stays strictly outside column caps (r >= 8.85)
   backdrop.update(2.5, true)
   backdrop.dispose()
   backdrop.dispose()
+})
+
+test('god-interaction: all 24 gods profiled, priority order enforced, and frozen halts phase', () => {
+  for (const g of GODS) {
+    assert.ok(GOD_PROFILES[g], `missing GOD_PROFILES entry for ${g}`)
+    assert.equal(GOD_PROFILES[g].zoneId, getZoneForGod(g).id)
+  }
+  const ix = createGodInteractionController('atlas')
+  assert.equal(ix.step(0.1, {}).state, 'IDLE')
+  assert.equal(ix.step(0.1, {telemetryActive: true}).state, 'TELEMETRY_ACTIVE')
+  assert.equal(ix.step(0.1, {telemetryActive: true, focused: true}).state, 'USER_FOCUS')
+  ix.triggerHandoff('hive_ai')
+  const h = ix.step(0.1, {telemetryActive: true, focused: true})
+  assert.equal(h.state, 'HANDOFF')
+  assert.equal(h.handoffTarget, 'hive_ai')
+  const phaseBefore = h.phase
+  const pulseBefore = h.handoffPulse
+  const f = ix.step(0.5, {frozen: true, focused: true})
+  assert.equal(f.phase, phaseBefore)
+  assert.equal(f.handoffPulse, pulseBefore)
+})
+
+test('shells: wallArc BackSide clones stay color-synchronized on theme swap', () => {
+  const mats = createThemeMaterials(THREE, 'arcane')
+  const group = new THREE.Group()
+  const k = createGeometryTracker(THREE, group, mats, false)
+  buildPerimeterShell(THREE, k, {style: 'curved_library', radius: 9.25, height: 4.0, parent: group})
+  const sideWalls = []
+  group.traverse(node => {
+    if (node.isMesh && node.material?.side === THREE.BackSide) sideWalls.push(node.material)
+  })
+  assert.ok(sideWalls.length >= 4)
+  mats.applyTheme('steampunk')
+  k.setTheme('steampunk')
+  const expectedStone = mats.stone.color.getHexString()
+  const expectedIron = mats.iron.color.getHexString()
+  const expectedWood = mats.wood.color.getHexString()
+  const allowed = new Set([expectedStone, expectedIron, expectedWood])
+  assert.ok(sideWalls.every(m => allowed.has(m.color.getHexString())), `unsynced BackSide wall colors: ${sideWalls.map(m => m.color.getHexString()).join(', ')}`)
+  k.dispose()
+  mats.dispose()
+})
+
+test('realm rooms: all 24 gods validate across both themes and lean modes with zero sub-floor clipping', () => {
+  const effectiveVisible = node => {
+    for (let cur = node; cur; cur = cur.parent) {
+      if (!cur.visible) return false
+    }
+    return true
+  }
+  const missing = GODS.filter(g => !REALM_ROOMS[g])
+  assert.deepEqual(missing, [])
+  assert.equal(Object.keys(REALM_ROOMS).length, 24)
+
+  const mats = createThemeMaterials(THREE, 'arcane')
+  const sample = {gpu: {load_pct: 60, vram_used_gb: 8, vram_total_gb: 16, temp_c: 62}}
+  const pt = new THREE.Vector3()
+
+  for (const g of GODS) {
+    for (const theme of ['arcane', 'steampunk']) {
+      mats.applyTheme(theme)
+      for (const lean of [false, true]) {
+        const room = createGodRoomForRealm(THREE, g, {mats, lean, theme})
+        assert.ok(room, `failed to build room for ${g}`)
+        const pre = validateGodRealmRoom(THREE, room)
+        assert.equal(pre.ok, true, `${g} ${theme} lean=${lean} pre: ${pre.errors.join('; ')}`)
+
+        room.update(0.05, 1.0, {focused: false, working: false, telemetry: null})
+        room.update(0.05, 1.1, {focused: true, working: true, telemetry: sample})
+        room.trigger('workstation')
+        room.trigger('entrance')
+        room.update(0.05, 1.2, {frozen: true, telemetry: null})
+        const nextTheme = theme === 'arcane' ? 'steampunk' : 'arcane'
+        mats.applyTheme(nextTheme)
+        room.setTheme(nextTheme)
+
+        const post = validateGodRealmRoom(THREE, room)
+        assert.equal(post.ok, true, `${g} ${theme} lean=${lean} post: ${post.errors.join('; ')}`)
+
+        room.group.updateMatrixWorld(true)
+        const isShellDescendant = node => {
+          for (let cur = node; cur; cur = cur.parent) {
+            if (cur.name?.startsWith?.('shell-')) return true
+          }
+          return false
+        }
+        room.group.traverse(n => {
+          if (n.name === 'arcane-only') assert.equal(effectiveVisible(n), nextTheme === 'arcane')
+          if (n.name === 'steampunk-only') assert.equal(effectiveVisible(n), nextTheme === 'steampunk')
+          if (!n.isMesh || !n.geometry?.attributes?.position) return
+          const pos = n.geometry.attributes.position
+          const checkShellClear = isShellDescendant(n) && n.material?.side !== THREE.BackSide
+          for (let i = 0; i < pos.count; i++) {
+            pt.fromBufferAttribute(pos, i).applyMatrix4(n.matrixWorld)
+            assert.ok(pt.y >= -0.05, `${g} ${n.name || n.parent?.name} dips below floor: y=${pt.y.toFixed(3)}`)
+            if (checkShellClear) {
+              const ang = Math.abs(Math.atan2(pt.x, -pt.z))
+              assert.ok(ang >= 0.974, `${g} ${theme} lean=${lean} shell mesh ${n.name || n.parent?.name} blocks rear/diorama at ang=${ang.toFixed(3)}`)
+            }
+            if (!lean && pt.y >= 0 && pt.y <= 6.4) {
+              for (let c = 0; c < 12; c++) {
+                const ca = c / 12 * 6.283 + 0.26
+                const cx = Math.sin(ca) * 8.3
+                const cz = Math.cos(ca) * 8.3
+                const cd = Math.hypot(pt.x - cx, pt.z - cz)
+                assert.ok(cd >= 0.52, `${g} ${theme} ${n.name || n.parent?.name} intersects column ${c} (d=${cd.toFixed(3)})`)
+              }
+            }
+          }
+        })
+        room.dispose()
+        room.dispose()
+      }
+    }
+  }
+  mats.dispose()
+})
+
+test('realm telemetry honesty: atlas needles & steam puffs and sun_wukong Ruyi staff honor null telemetry', () => {
+  const effectiveVisible = node => {
+    for (let cur = node; cur; cur = cur.parent) {
+      if (!cur.visible) return false
+    }
+    return true
+  }
+  const mats = createThemeMaterials(THREE, 'arcane')
+  const atlas = createGodRoomForRealm(THREE, 'atlas', {mats, lean: false, theme: 'arcane'})
+  const needles = [0, 1, 2].map(i => atlas.group.getObjectByName(`atlas-needle-${i}`))
+  assert.ok(needles.every(Boolean))
+  assert.equal(effectiveVisible(atlas.group.getObjectByName('steam-puff-0')), false)
+  atlas.group.updateMatrixWorld(true)
+  const wPos = new THREE.Vector3()
+  for (const n of needles) {
+    n.getWorldPosition(wPos)
+    assert.ok(Math.abs(wPos.x) > 0.65, `atlas needle ${n.name} hidden behind god at x=${wPos.x.toFixed(2)}`)
+  }
+  atlas.trigger('workstation')
+  assert.equal(atlas.interaction.getSnapshot().state, 'TELEMETRY_ACTIVE')
+  for (let i = 0; i < 8; i++) atlas.update(0.1, i * 0.1, {telemetry: null})
+  for (const n of needles) {
+    assert.equal(n.visible, false)
+    assert.equal(n.rotation.z, 1.9)
+  }
+  for (let i = 0; i < 20; i++) atlas.update(0.1, i * 0.1, {telemetry: {gpu: {load_pct: 50, vram_used_gb: 4, vram_total_gb: 16, temp_c: 60}}})
+  assert.equal(needles[0].visible, true)
+  assert.equal(needles[1].visible, true)
+  assert.equal(needles[2].visible, true)
+  atlas.setTheme('steampunk')
+  assert.equal(effectiveVisible(atlas.group.getObjectByName('steam-puff-0')), true)
+  atlas.dispose()
+
+  const wukong = createGodRoomForRealm(THREE, 'sun_wukong', {mats, lean: false, theme: 'arcane'})
+  const shaft = wukong.group.getObjectByName('ruyi-staff-extensible')
+  const stripA = wukong.group.getObjectByName('ruyi-glow-strip-a')
+  const stripB = wukong.group.getObjectByName('ruyi-glow-strip-b')
+  assert.ok(shaft && stripA && stripB)
+  assert.equal(stripA.visible, false)
+  assert.equal(stripB.visible, false)
+  for (let i = 0; i < 10; i++) wukong.update(0.1, i * 0.1, {telemetry: null})
+  assert.ok(Math.abs(shaft.scale.y - 1.05) < 1e-4)
+  assert.equal(stripA.visible, false)
+  for (let i = 0; i < 10; i++) wukong.update(0.1, i * 0.1, {telemetry: {gpu: {vram_used_gb: NaN, vram_total_gb: 0}}})
+  assert.ok(Math.abs(shaft.scale.y - 1.05) < 1e-4)
+  assert.equal(stripA.visible, false)
+  for (let i = 0; i < 30; i++) wukong.update(0.1, i * 0.1, {telemetry: {gpu: {vram_used_gb: 12, vram_total_gb: 16}}})
+  assert.ok(Math.abs(shaft.scale.y - 1.8875) < 1e-2, `unexpected staff length: ${shaft.scale.y}`)
+  assert.equal(stripA.visible, true)
+  assert.equal(stripB.visible, true)
+  wukong.dispose()
+  mats.dispose()
+})
+
+test('level 0 upgrades: shells, entrances, terminal ruyi-staff null-honesty, and connector theme meshes', () => {
+  const mats = createThemeMaterials(THREE, 'arcane')
+  for (const z of ZONES) {
+    const ctrl = buildZoneDioramaPlatform(THREE, z, mats, {lean: false})
+    assert.ok(ctrl.group.getObjectByName(`shell-${z.shellStyle}`), `missing shell on ${z.id}`)
+    assert.ok(ctrl.group.getObjectByName(`entrance-${z.entranceId}`), `missing entrance on ${z.id}`)
+    if (z.id === 'terminal') {
+      const staff = ctrl.group.getObjectByName('ruyi-staff')
+      assert.ok(staff)
+      for (let i = 0; i < 10; i++) ctrl.update(0.1, i * 0.1, {telemetry: null})
+      assert.ok(Math.abs(staff.scale.y - 1.0) < 1e-3)
+    }
+    ctrl.dispose()
+  }
+  const conn = buildConnectors(THREE, {mats, initialTheme: 'arcane', lean: false})
+  assert.equal(conn.group.getObjectByName('conduit-vein-nodes').visible, true)
+  assert.equal(conn.group.getObjectByName('conduit-pipe-collars').visible, false)
+  conn.setTheme('steampunk')
+  assert.equal(conn.group.getObjectByName('conduit-vein-nodes').visible, false)
+  assert.equal(conn.group.getObjectByName('conduit-pipe-collars').visible, true)
+  const orbs = conn.group.children.find(c => c.isInstancedMesh)
+  conn.update(0.016, 1.0, {frozen: false, telemetryLive: false})
+  assert.equal(orbs.count, 0)
+  conn.dispose()
+  mats.dispose()
+
+  const realmSrc = readFileSync(join(import.meta.dirname, '../src/world/realm.js'), 'utf8')
+  assert.ok(realmSrc.includes('applyPlaceLighting(place, currentTheme)'), 'realm must apply theme lighting')
+  assert.ok(realmSrc.includes('activeRoom.group.removeFromParent()'), 'realm must detach activeRoom before dispose')
+  const treeSrc = readFileSync(join(import.meta.dirname, '../src/world/tree.js'), 'utf8')
+  assert.match(treeSrc, /if \(!frozen\) \{\s+const baseYaw/, 'tree must freeze god yaw turning')
+})
+
+test('acoustics: silent when disabled and disposes cleanly', () => {
+  const ac = createRoomAcoustics()
+  assert.equal(ac.on, false)
+  assert.equal(ac.playCue('hive_ai'), false)
+  ac.dispose()
+  ac.dispose()
 })

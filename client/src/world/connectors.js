@@ -1,16 +1,94 @@
 // Spatial storytelling connectors: central spiral staircase, structural branch walkways,
-// 15 spline energy/steam/molten conduits, and a fixed-size pool of travelling energy orbs.
+// 15 sculpted Catmull-Rom organic/mechanical splines routed along trunk & roots (no straight lasers),
+// dual-theme copper collar rings (Steampunk) / glowing vein nodes (Arcane), and activity-gated orbs.
 import {CONNECTIONS, ZONE_BY_ID} from './zones.js'
 import {THEMES, normalizeTheme} from './themes.js'
 
 const ORB_POOL_MAX = 96
 const TAU = Math.PI * 2
 
-function midpointArc(THREE, a, b, lift, zBow) {
-  const mid = a.clone().add(b).multiplyScalar(0.5)
-  mid.y += lift
-  mid.z += zBow
-  return new THREE.CatmullRomCurve3([a, mid, b])
+function routedSpline(THREE, conn, zA, zB) {
+  const a = new THREE.Vector3(zA.pos[0], zA.pos[1] + 0.36, zA.pos[2] - 0.32)
+  const b = new THREE.Vector3(zB.pos[0], zB.pos[1] + 0.36, zB.pos[2] - 0.32)
+
+  // Explicit trunk/branch/root routing so conduits hug the World Tree silhouette instead of shooting diagonally.
+  if (conn.id === 'term_kernel') {
+    return new THREE.CatmullRomCurve3([
+      a,
+      new THREE.Vector3(4.6, -3.95, 0.9),
+      new THREE.Vector3(2.2, -3.65, 0.5),
+      b,
+    ])
+  }
+  if (conn.id === 'kernel_telemetry') {
+    return new THREE.CatmullRomCurve3([
+      a,
+      new THREE.Vector3(1.85, -0.6, -0.4),
+      new THREE.Vector3(2.2, 5.2, -0.2),
+      new THREE.Vector3(5.6, 10.6, 0.85),
+      b,
+    ])
+  }
+  if (conn.id === 'telemetry_hive') {
+    return new THREE.CatmullRomCurve3([
+      a,
+      new THREE.Vector3(6.8, 12.2, 0.9),
+      new THREE.Vector3(2.4, 17.6, -0.1),
+      b,
+    ])
+  }
+  if (conn.id === 'kernel_fs') {
+    return new THREE.CatmullRomCurve3([
+      a,
+      new THREE.Vector3(-0.35, 1.4, -0.15),
+      new THREE.Vector3(0.35, 5.6, 0.3),
+      b,
+    ])
+  }
+  if (conn.id === 'fs_hive') {
+    return new THREE.CatmullRomCurve3([
+      a,
+      new THREE.Vector3(-0.4, 13.8, 0.2),
+      new THREE.Vector3(0.4, 17.6, -0.1),
+      b,
+    ])
+  }
+  if (conn.id === 'security_kernel') {
+    return new THREE.CatmullRomCurve3([
+      a,
+      new THREE.Vector3(-6.2, 4.4, 1.0),
+      new THREE.Vector3(-3.0, -0.4, 0.3),
+      b,
+    ])
+  }
+  if (conn.id === 'security_comms') {
+    return new THREE.CatmullRomCurve3([
+      a,
+      new THREE.Vector3(-3.6, 5.4, 0.9),
+      new THREE.Vector3(0, 3.6, -0.75),
+      new THREE.Vector3(5.2, 2.2, 0.9),
+      b,
+    ])
+  }
+  if (conn.id === 'fs_backup') {
+    return new THREE.CatmullRomCurve3([
+      a,
+      new THREE.Vector3(-2.1, 4.2, 0.1),
+      new THREE.Vector3(-4.8, -1.2, 0.7),
+      b,
+    ])
+  }
+  if (conn.kind === 'neural') {
+    const mid = a.clone().add(b).multiplyScalar(0.5)
+    mid.y += 1.35
+    mid.z -= 0.15
+    return new THREE.CatmullRomCurve3([a, mid, b])
+  }
+  // Pneumatic tubes and bridges bow organically near the spine.
+  const sx = Math.abs(zA.pos[0]) < Math.abs(zB.pos[0]) ? zB.pos[0] : zA.pos[0]
+  const low = new THREE.Vector3(sx * 0.42, (zA.pos[1] + zB.pos[1]) * 0.5 - 0.35, 0.55)
+  const high = new THREE.Vector3(sx * 0.72, Math.max(zA.pos[1], zB.pos[1]) - 0.2, 1.15)
+  return new THREE.CatmullRomCurve3(Math.abs(zA.pos[0]) < Math.abs(zB.pos[0]) ? [a, low, high, b] : [a, high, low, b])
 }
 
 export function buildConnectors(THREE, {mats, initialTheme = 'arcane', lean = false} = {}) {
@@ -18,13 +96,18 @@ export function buildConnectors(THREE, {mats, initialTheme = 'arcane', lean = fa
   group.name = 'connectors'
   const geos = []
   const localMats = []
+  const arcaneNodes = new THREE.Group()
+  arcaneNodes.name = 'conduit-vein-nodes'
+  const steampunkCollars = new THREE.Group()
+  steampunkCollars.name = 'conduit-pipe-collars'
+
   const trackGeo = g => { geos.push(g); return g }
   const trackMat = m => { localMats.push(m); return m }
 
   // 1. Central hollowed trunk spiral staircase (Y = 0.2 .. 18.8)
   const stairsGroup = new THREE.Group()
   stairsGroup.name = 'spiral-staircase'
-  const stepCount = lean ? 28 : 42
+  const stepCount = lean ? 28 : 44
   const stepGeo = trackGeo(new THREE.BoxGeometry(0.92, 0.1, 0.42))
   const stairInst = new THREE.InstancedMesh(stepGeo, mats.wood, stepCount)
   const dummy = new THREE.Object3D()
@@ -56,13 +139,16 @@ export function buildConnectors(THREE, {mats, initialTheme = 'arcane', lean = fa
     const sx = z.pos[0] > 0 ? 1.85 : -1.85
     const a = new THREE.Vector3(sx, z.pos[1] - 0.15, 0.4)
     const b = new THREE.Vector3(z.pos[0] + (z.pos[0] > 0 ? -z.radius * 0.78 : z.radius * 0.78), z.pos[1] + 0.06, z.pos[2])
-    const curve = midpointArc(THREE, a, b, 0.45, 0.25)
-    const tubeGeo = trackGeo(new THREE.TubeGeometry(curve, lean ? 10 : 16, 0.2, 6, false))
+    const mid = a.clone().add(b).multiplyScalar(0.5)
+    mid.y += 0.45
+    mid.z += 0.25
+    const curve = new THREE.CatmullRomCurve3([a, mid, b])
+    const tubeGeo = trackGeo(new THREE.TubeGeometry(curve, lean ? 10 : 16, 0.22, 6, false))
     walkways.add(new THREE.Mesh(tubeGeo, mats.wood))
   }
   group.add(walkways)
 
-  // 3. Pulsing storytelling conduits matching CONNECTIONS
+  // 3. Sculpted Catmull-Rom storytelling conduits + dual-theme collars/vein nodes
   const conduitsGroup = new THREE.Group()
   conduitsGroup.name = 'data-conduits'
   const kindMats = {}
@@ -71,28 +157,26 @@ export function buildConnectors(THREE, {mats, initialTheme = 'arcane', lean = fa
     kindMats[kind] = trackMat(new THREE.MeshStandardMaterial({
       color: hex,
       emissive: hex,
-      emissiveIntensity: kind === 'molten' ? 1.65 : kind === 'bridge' ? 0.25 : 0.95,
-      roughness: kind === 'pneumatic' || kind === 'bridge' ? 0.55 : 0.25,
-      metalness: kind === 'pneumatic' ? 0.65 : 0.2,
+      emissiveIntensity: kind === 'molten' ? 1.55 : kind === 'bridge' ? 0.22 : 0.72,
+      roughness: kind === 'pneumatic' || kind === 'bridge' ? 0.55 : 0.28,
+      metalness: kind === 'pneumatic' ? 0.65 : 0.22,
     }))
   }
 
   const curves = []
   const curveByPair = new Map()
+  const collarPoints = []
   for (const conn of CONNECTIONS) {
     const zA = ZONE_BY_ID[conn.from]
     const zB = ZONE_BY_ID[conn.to]
     if (!zA || !zB) continue
-    const a = new THREE.Vector3(zA.pos[0], zA.pos[1] + 0.45, zA.pos[2] - 0.25)
-    const b = new THREE.Vector3(zB.pos[0], zB.pos[1] + 0.45, zB.pos[2] - 0.25)
-    const lift = conn.kind === 'neural' ? 1.2 : conn.kind === 'molten' ? -0.45 : 0.55
-    const zBow = conn.kind === 'ward' ? 1.25 : conn.kind === 'energy' ? -0.35 : 0.45
-    const curve = midpointArc(THREE, a, b, lift, zBow)
-    const radius = conn.kind === 'molten' ? 0.14 : conn.kind === 'pneumatic' ? 0.11 : conn.kind === 'energy' ? 0.1 : 0.075
-    const geo = trackGeo(new THREE.TubeGeometry(curve, lean ? 14 : 22, radius, 6, false))
+    const curve = routedSpline(THREE, conn, zA, zB)
+    const radius = conn.kind === 'molten' ? 0.145 : conn.kind === 'pneumatic' ? 0.115 : conn.kind === 'energy' ? 0.1 : 0.078
+    const geo = trackGeo(new THREE.TubeGeometry(curve, lean ? 18 : 28, radius, 6, false))
     const mesh = new THREE.Mesh(geo, kindMats[conn.kind] ?? kindMats.energy)
     mesh.userData.connection = conn.id
     conduitsGroup.add(mesh)
+    for (const u of [0.28, 0.5, 0.72]) collarPoints.push({pt: curve.getPointAt(u), tan: curve.getTangentAt(u), r: radius})
     const rec = {conn, curve}
     curves.push(rec)
     curveByPair.set(`${conn.from}->${conn.to}`, rec)
@@ -100,7 +184,32 @@ export function buildConnectors(THREE, {mats, initialTheme = 'arcane', lean = fa
   }
   group.add(conduitsGroup)
 
-  // 4. Pooled ambient travelling orbs + event-triggered pulse bursts (<= 96 instances)
+  const collarGeo = trackGeo(new THREE.TorusGeometry(0.16, 0.04, 6, 10))
+  const veinGeo = trackGeo(new THREE.OctahedronGeometry(0.14, 0))
+  const collarInst = new THREE.InstancedMesh(collarGeo, mats.brass, collarPoints.length)
+  const veinInst = new THREE.InstancedMesh(veinGeo, mats.glowNature, collarPoints.length)
+  const up = new THREE.Vector3(0, 0, 1)
+  const quat = new THREE.Quaternion()
+  collarPoints.forEach((cp, i) => {
+    quat.setFromUnitVectors(up, cp.tan)
+    dummy.position.copy(cp.pt)
+    dummy.quaternion.copy(quat)
+    dummy.scale.setScalar(cp.r / 0.11)
+    dummy.updateMatrix()
+    collarInst.setMatrixAt(i, dummy.matrix)
+    dummy.scale.setScalar(0.85)
+    dummy.updateMatrix()
+    veinInst.setMatrixAt(i, dummy.matrix)
+  })
+  collarInst.instanceMatrix.needsUpdate = true
+  veinInst.instanceMatrix.needsUpdate = true
+  steampunkCollars.add(collarInst)
+  arcaneNodes.add(veinInst)
+  arcaneNodes.visible = initTheme.id === 'arcane'
+  steampunkCollars.visible = initTheme.id === 'steampunk'
+  group.add(arcaneNodes, steampunkCollars)
+
+  // 4. Activity-gated pooled orbs (zero orbs when idle/disconnected)
   const orbGeo = trackGeo(new THREE.OctahedronGeometry(0.18, 0))
   const orbMat = trackMat(new THREE.MeshBasicMaterial({color: '#ffffff', toneMapped: false}))
   const orbs = new THREE.InstancedMesh(orbGeo, orbMat, ORB_POOL_MAX)
@@ -133,8 +242,11 @@ export function buildConnectors(THREE, {mats, initialTheme = 'arcane', lean = fa
       if (!zA || !zB) return false
       const a = new THREE.Vector3(zA.pos[0], zA.pos[1] + 0.85, zA.pos[2])
       const b = new THREE.Vector3(zB.pos[0], zB.pos[1] + 0.85, zB.pos[2])
+      const mid = a.clone().add(b).multiplyScalar(0.5)
+      mid.y += 2.1
+      mid.z += 1.4
       activePulses.push({
-        curve: midpointArc(THREE, a, b, 2.1, 1.4),
+        curve: new THREE.CatmullRomCurve3([a, mid, b]),
         reverse: false,
         t: 0,
         speed: 0.65,
@@ -149,6 +261,8 @@ export function buildConnectors(THREE, {mats, initialTheme = 'arcane', lean = fa
     if (disposed) return
     const next = THEMES[normalizeTheme(themeId)]
     currentTheme = next.id
+    arcaneNodes.visible = currentTheme === 'arcane'
+    steampunkCollars.visible = currentTheme === 'steampunk'
     for (const [kind, hex] of Object.entries(next.conduits)) {
       const m = kindMats[kind]
       if (!m) continue
@@ -208,6 +322,10 @@ export function buildConnectors(THREE, {mats, initialTheme = 'arcane', lean = fa
     dispose() {
       if (disposed) return
       disposed = true
+      stairInst.dispose()
+      collarInst.dispose()
+      veinInst.dispose()
+      orbs.dispose()
       for (const g of geos) g.dispose()
       for (const m of localMats) m.dispose()
     },

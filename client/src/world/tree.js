@@ -6,6 +6,7 @@ import {ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, getZoneForGod, seatPositionForGod} f
 import {THEMES, DEFAULT_THEME, normalizeTheme, applyPlaceLighting} from './themes.js'
 import {createThemeMaterials, buildZoneDioramaPlatform} from './landmarks.js'
 import {buildConnectors} from './connectors.js'
+import {createGodInteractionController} from './god-interaction.js'
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
 export const SEATS = (() => {
@@ -204,6 +205,42 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
   rootFloor.receiveShadow = !lean
   scene.add(rootFloor)
 
+  // Arched subterranean root-canopy vault ceiling framing Backup, Kernel, and Terminal caverns
+  for (const vx of [-8.8, 0, 8.8]) {
+    const vaultArch = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(3.55, 0.28, 6, lean ? 12 : 18, Math.PI)), bark)
+    vaultArch.position.set(vx, -3.2, -0.15)
+    scene.add(vaultArch)
+  }
+
+  // Front-facing cutaway trunk core (File System): dark recess, instanced drawer banks & warm half-flight lanterns
+  // Leave y = 9.0..12.2 open for Poseidon's hollowed trunk platform & CharacterDiorama alcove.
+  const recess = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.35, 16.5, 0.45)), mats.iron)
+  recess.position.set(0, 10.1, 1.05)
+  scene.add(recess)
+  const drawerGeo = trackGeo(new THREE.BoxGeometry(0.46, 0.34, 0.14))
+  const drawerPos = []
+  for (let r = 0; r < 13; r++) {
+    const y = 2.4 + r * 1.28
+    if (y > 8.8 && y < 12.4) continue
+    for (let c = 0; c < 3; c++) drawerPos.push([(c - 1) * 0.62, y, 1.28])
+  }
+  const drawers = new THREE.InstancedMesh(drawerGeo, mats.wood, drawerPos.length)
+  const drawerMat = new THREE.Object3D()
+  drawerPos.forEach(([x, y, z], i) => {
+    drawerMat.position.set(x, y, z)
+    drawerMat.rotation.set(0, 0, 0)
+    drawerMat.scale.setScalar(1)
+    drawerMat.updateMatrix()
+    drawers.setMatrixAt(i, drawerMat.matrix)
+  })
+  drawers.instanceMatrix.needsUpdate = true
+  scene.add(drawers)
+  for (const ly of [4.2, 8.2, 13.4, 17.4]) {
+    const lantern = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.16, 8, 6)), mats.glowWarm)
+    lantern.position.set(ly % 8.4 < 4.2 ? -0.92 : 0.92, ly, 1.56)
+    scene.add(lantern)
+  }
+
   // Theme-exclusive sky atmosphere groups
   const arcaneSky = new THREE.Group()
   arcaneSky.name = 'arcane-sky-fx'
@@ -247,8 +284,9 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
   const connectors = buildConnectors(THREE, {mats, initialTheme: currentTheme, lean})
   scene.add(connectors.group)
 
-  // Mount 24 rigged Pantheon 3D avatars on their assigned zone platform seats
+  // Mount 24 rigged Pantheon 3D avatars + 4-state GodInteractionControllers
   const gods = new Map()
+  const interactions = new Map(GODS.map(g => [g, createGodInteractionController(g)]))
   const halo = new THREE.TorusGeometry(0.68, 0.035, 6, 32).rotateX(Math.PI / 2)
   const rings = new Map()
   const godHits = []
@@ -391,6 +429,7 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
     if (!ctrl || !zone) return false
     const act = action ?? zone.hook.action
     ctrl.trigger(act)
+    for (const g of zone.gods) interactions.get(g)?.triggerHandoff(zoneId)
     const accent = zone.lighting[currentTheme]
     if (zoneId === 'terminal') {
       connectors.pulse('terminal', 'kernel', '#ff7020')
@@ -465,12 +504,26 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
     },
     getZoneState(zoneId) {
       const ctrl = zoneControllers.get(zoneId)
-      if (!ctrl) return null
-      return {id: zoneId, active: activeZoneId === zoneId, diorama: ctrl.diorama.getInfo()}
+      const zone = ZONE_BY_ID[zoneId]
+      if (!ctrl || !zone) return null
+      const primary = interactions.get(zone.primaryGod)?.getSnapshot() ?? null
+      return {
+        id: zoneId,
+        active: activeZoneId === zoneId,
+        diorama: ctrl.diorama.getInfo(),
+        entranceName: zone.entranceName ?? '',
+        culture: zone.culture ?? '',
+        interaction: primary,
+      }
+    },
+    getInteractionSnapshot(godId) {
+      return interactions.get(godId)?.getSnapshot() ?? null
     },
     handoff(from, to, colour, done) {
       if (from === to) from = 'genie' === to ? 'zeus' : 'genie'
       const zFrom = getZoneForGod(from), zTo = getZoneForGod(to)
+      interactions.get(from)?.triggerHandoff(zTo?.id ?? null)
+      interactions.get(to)?.triggerHandoff(zFrom?.id ?? null)
       if (zFrom && zTo) connectors.pulse(zFrom.id, zTo.id, colour)
       const a = SEATS[from].clone().setY(SEATS[from].y + 1.25)
       const b = SEATS[to].clone().setY(SEATS[to].y + 1.25)
@@ -544,14 +597,31 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
       connectors.update(dt, uTime.value, {frozen, telemetryLive, activeZones})
 
       let n = 0
-      for (const [g, a] of gods) {
-        const near = a.root.position.distanceTo(camera.position), on = working.has(g)
+      for (const g of GODS) {
+        const z = getZoneForGod(g)
+        const isFocused = Boolean(z && (z.id === activeZoneId || z.id === hoveredZoneId))
+        const on = working.has(g)
+        const snap = interactions.get(g)?.step(dt, {
+          focused: isFocused,
+          working: on,
+          telemetryActive: z?.id === 'telemetry' && telemetryLive,
+          frozen,
+        })
+        const a = gods.get(g)
+        if (!a) continue
+        const near = a.root.position.distanceTo(camera.position)
         a.wait = (a.wait ?? Math.random() * 0.1) + dt
         if (!frozen && a.wait > (near > 16 ? (on ? 0.05 : 0.14) : 0)) {
-          a.pose(a.wait, 'sit', on ? 0.55 : 0)
+          a.pose(a.wait, 'sit', on || snap?.state === 'HANDOFF' ? 0.58 : snap?.state === 'USER_FOCUS' ? 0.25 : 0)
           a.wait = 0
         }
-        rings.get(g).material.color.set(colourOf(g)).multiplyScalar(on ? 1.85 + Math.sin(uTime.value * 5) * 0.7 : busy.has(g) ? 1.25 : 0.52)
+        if (!frozen) {
+          const baseYaw = Math.atan2(SEATS[g].x * 0.25, 4.0)
+          const focusYaw = Math.atan2(camera.position.x - SEATS[g].x, camera.position.z - SEATS[g].z)
+          const yawDelta = Math.atan2(Math.sin(focusYaw - baseYaw), Math.cos(focusYaw - baseYaw))
+          a.root.rotation.y = baseYaw + yawDelta * (snap?.focusWeight ?? 0) * 0.35
+        }
+        rings.get(g).material.color.set(colourOf(g)).multiplyScalar(on ? 1.85 + Math.sin(uTime.value * 5) * 0.7 : isFocused ? 1.55 : busy.has(g) ? 1.25 : 0.52)
       }
       for (let i = parcels.length - 1; i >= 0; i--) {
         const p = parcels[i]
@@ -583,12 +653,16 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
       connectors.dispose()
       mats.dispose()
       bark.dispose()
+      drawers.dispose()
       starGeo.dispose()
+      stars.dispose()
       stars.material.dispose()
       blade.dispose()
+      leaves.dispose()
       leaves.material.dispose()
       halo.dispose()
       box.dispose()
+      sparks.dispose()
       sparks.geometry.dispose()
       sparks.material.dispose()
       for (const g of treeGeos) g.dispose()

@@ -5,6 +5,7 @@ import {GLTFLoader} from 'spatial-loader'
 import {createTitans} from '../../../scaffold/interface/genesis/arena/titan.mjs'
 import {openStore} from '../../../scaffold/interface/genesis/arena/forge/store.mjs'
 import {createSound} from '../../../scaffold/interface/genesis/arena/sound.mjs'
+import {createRoomAcoustics} from './acoustics.js'
 import {catalogItem} from '../../../scaffold/interface/genesis/arena/forge/catalog.mjs'
 import {readCoordinatorMeta} from '../../../scaffold/interface/genesis/coordinator-client.mjs'
 import {GODS, bytesOf, nameOf, colourOf} from './gods.js'
@@ -28,8 +29,9 @@ const local = {get() { try { return JSON.parse(localStorage.getItem(COPY)) } cat
 
 async function start() {
   const canvas = $('view'), stage = await createStage({canvas, onFrame: frame, onLost: lost => panels?.say(lost ? 'The graphics card was taken away. The work goes on; the picture comes back by itself.' : 'The picture is back.')})
-  const {camera, lean} = stage, store = await openStore(globalThis.indexedDB, 'hexgenie-world'), sound = createSound()
-  let panels = null, level = 'tree', T = null, mode = null, handle = null, warp = 0, last = null, shot = null, block = 0, hearts = STARS, hurtAt = 0, pulse = 0, strikeAt = 0, bossArmed = true, tags = [], tagT = 0, readT = 0, cameraOn = false, cameraNote = 'Your head leans and circles, your fists strike. No picture leaves this page.', body = null, bodyAt = 0, faceless = 0, quake = 0
+  const {camera, lean} = stage, store = await openStore(globalThis.indexedDB, 'hexgenie-world'), sound = createSound(), acoustics = createRoomAcoustics()
+  acoustics.on = sound.on
+  let panels = null, level = 'tree', T = null, mode = null, handle = null, warp = 0, last = null, shot = null, block = 0, hearts = STARS, hurtAt = 0, pulse = 0, strikeAt = 0, bossArmed = true, tags = [], tagT = 0, readT = 0, realmFocusT = 0, cameraOn = false, cameraNote = 'Your head leans and circles, your fists strike. No picture leaves this page.', body = null, bodyAt = 0, faceless = 0, quake = 0
   const undo = [], diffs = [], commands = [], blurbs = new Map()
 
   // ---------------------------------------------------------------- the room and where it is kept
@@ -187,8 +189,19 @@ async function start() {
     zoneAction(zoneId, action) {
       if (tree.triggerZoneAction(zoneId, action)) {
         if (action === 'chime_sound') sound.play('gear')
+        acoustics.playCue(zoneId)
         const z = ZONE_BY_ID[zoneId]
         panels.say(`${z?.name ?? zoneId}: ${z?.hook.label ?? 'triggered'} (visual preview).`, 2400)
+      }
+    },
+    realmAction(kind = 'workstation') {
+      if (kind === 'workstation') realmFocusT = 0
+      else if (kind === 'entrance') realmFocusT = 2.0
+      if (realm.triggerRoomAction?.(kind)) {
+        const info = realm.getRoomInfo?.()
+        if (info?.zoneId) acoustics.playCue(info.zoneId)
+        const label = kind === 'entrance' ? (info?.entranceName ?? 'Entrance') : (info?.roomName ?? 'Workstation')
+        panels.say(`${label}: triggered (visual preview).`, 2400)
       }
     },
     zoneScene(zoneId, delta) {
@@ -215,9 +228,9 @@ async function start() {
       try { if (await cam.start()) { cameraOn = true; cameraNote = cam.head ? 'On. Hold an open palm for 0.6 s to centre your head.' : 'On: fists, guard and palm. ' + NO_FACE } } catch (e) { cameraOn = false; cameraNote = e.name === 'NotAllowedError' ? 'The browser was not allowed to use the camera.' : e.name === 'NotFoundError' ? 'There is no camera on this PC.' : e.message }
       panels.paint()
     },
-    sound(on) { sound.on = on },
+    sound(on) { sound.on = on; acoustics.on = on },
   }
-  panels = createPanels({act, jobs, get: () => ({theme, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
+  panels = createPanels({act, jobs, get: () => ({theme, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
 
   // ---------------------------------------------------------------- places
   tree = createTree({lean, initialTheme: theme, onLoaded() { stage.settle() }})
@@ -252,7 +265,8 @@ async function start() {
 
   function go(to, god) {
     const was = level
-    if (to === 'realm') { realm.enter(god ?? realm.god ?? panels.state.god); panels.state.god = realm.god; realm.list(jobs.of(realm.god)) }
+    if (to === 'realm') { realmFocusT = 2.4; realm.enter(god ?? realm.god ?? panels.state.god); panels.state.god = realm.god; realm.list(jobs.of(realm.god)) }
+    else realmFocusT = 0
     if (to === 'tree' && god) tree.look(god); else if (to === 'tree') tree.whole()
     if (to !== 'tree') { tree.clearHover?.(); canvas.style.cursor = '' }
     level = to; if (was !== to) warp = 1
@@ -412,7 +426,7 @@ async function start() {
   // Clicked with the mouse, a button must not keep the space bar. With the keyboard it stays where it is.
   addEventListener('click', e => { if (e.detail) e.target.closest?.('#bar button, [data-panel], #stop')?.blur() })
   $('home').hidden = !readCoordinatorMeta()
-  addEventListener('pagehide', () => { if (handle) keeper.leave() })
+  addEventListener('pagehide', () => { acoustics.dispose(); if (handle) keeper.leave() })
 
   // ---------------------------------------------------------------- one picture
   function frame(dt) {
@@ -437,7 +451,11 @@ async function start() {
     foes.haunt(base.crew.bots); foes.update(here ? slow : 0, player, {guard, real: here ? dt : 0})
     const open = jobs.list.filter(isOpen), working = new Set(open.filter(j => j.state === 'running').map(j => j.god)), busy = new Set(open.map(j => j.god))
     if (level === 'tree') tree.update(dt, camera, {working, busy, frozen, telemetry: T})
-    if (level === 'realm') { realm.list(jobs.of(realm.god)); realm.update(dt, camera, {frozen, working: working.has(realm.god)}) }
+    if (level === 'realm') {
+      if (!frozen && realmFocusT > 0) realmFocusT = Math.max(0, realmFocusT - dt)
+      realm.list(jobs.of(realm.god))
+      realm.update(dt, camera, {frozen, working: working.has(realm.god), telemetry: T, focused: realmFocusT > 0})
+    }
     if (stage.is2D) {
       stage.set2dSnapshot({
         level, realmGod: realm.god, theme,
