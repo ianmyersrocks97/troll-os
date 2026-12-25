@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 
 import pytest
 from fastapi import FastAPI
@@ -101,7 +102,8 @@ def test_forget_is_only_for_oneself_and_history_survives_a_restart(store):
 def test_the_same_run_id_in_two_games_is_two_runs(store):
     run(store, 1)
     assert run(store, 1, game="stem", correct=5) == {"saved": True, "skill": "maths", "xp": 5, "level": 1, "opened": None}
-    assert run(store, 1, game="stem", correct=5)["xp"] == 5
+    again = run(store, 1, game="stem", correct=5)
+    assert again["saved"] is False and again["xp"] == 5
 
 
 def test_good_runs_at_the_same_moment_open_a_level_once(store):
@@ -177,8 +179,9 @@ def _small_app(tmp_path, **more):
     return TestClient(app), gates, state
 
 
+@pytest.mark.parametrize("method,path,sent", [("POST", "/api/play/run", BODY), ("PUT", "/api/play/avoid", {"avoid": ["speed"]})])
 @pytest.mark.parametrize("change,status", [("profile", 409), ("stop", 423)])
-def test_a_change_while_the_body_arrives_saves_nothing(tmp_path, change, status):
+def test_a_change_while_the_body_arrives_saves_nothing(tmp_path, change, status, method, path, sent):
     client, gates, state = _small_app(tmp_path)
 
     def body():
@@ -186,10 +189,35 @@ def test_a_change_while_the_body_arrives_saves_nothing(tmp_path, change, status)
             state["stopped"] = True
         else:
             gates.profile_changing("switch")
-        yield json.dumps(BODY).encode()
+        yield json.dumps(sent).encode()
 
-    assert client.post("/api/play/run", content=body()).status_code == status
+    assert client.request(method, path, content=body()).status_code == status
+    mine = PlayStore(tmp_path / "play.sqlite").progress("p_1")
+    assert mine["xp"] == 0 and mine["avoid"] == []
+
+
+def test_a_profile_change_just_before_the_commit_saves_nothing(tmp_path, monkeypatch):
+    client, gates, _ = _small_app(tmp_path)
+    real = PlayStore._open
+
+    def switch_now(c, profile, skill):  # called inside the open transaction
+        gates.profile_changing("switch")
+        return real(c, profile, skill)
+
+    monkeypatch.setattr(PlayStore, "_open", staticmethod(switch_now))
+    assert client.post("/api/play/run", json=BODY).status_code == 409
+    monkeypatch.undo()
     assert PlayStore(tmp_path / "play.sqlite").progress("p_1")["xp"] == 0
+
+
+def test_a_reader_waiting_for_the_guard_does_not_block_a_save(store):
+    @contextmanager
+    def guard():
+        run(store, 1)  # somebody else commits while this reader is only now getting the guard
+        yield
+
+    assert store.progress("ian", guard=guard())["xp"] == 0
+    assert store.progress("ian")["xp"] == 10
 
 
 @pytest.mark.parametrize("nobody", ["", "__guest__", None])

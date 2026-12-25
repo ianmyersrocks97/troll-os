@@ -70,16 +70,20 @@ class PlayStore:
 
     @contextmanager
     def _tx(self, guard, *, write: bool = True):
-        """One transaction. `guard` is entered once the database is ours and held through the commit, so it can refuse
-        a request whose person has changed meanwhile, without anybody waiting for the database while holding it."""
+        """One transaction. `guard` refuses a request whose person has changed meanwhile. It is a server-wide lock, so it is
+        held only for the commit of a write. A read lets go of the database first: a commit waits for readers, so a reader
+        waiting for `guard` with the database open would block the very commit that holds it."""
         conn = sqlite3.connect(self.path, timeout=10, isolation_level=None)
         conn.row_factory = sqlite3.Row
         try:
             conn.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             try:
-                with guard:
-                    yield conn
+                yield conn
+                if not write:
                     conn.execute("COMMIT")
+                with guard:
+                    if write:
+                        conn.execute("COMMIT")
             except BaseException:
                 if conn.in_transaction:
                     conn.execute("ROLLBACK")
