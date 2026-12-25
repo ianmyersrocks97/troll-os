@@ -19071,6 +19071,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			id: "hgMeshStatus",
 			"aria-live": "polite"
 		});
+		const dutiesOut = el("div", {
+			id: "hgMeshDutiesOut",
+			"aria-live": "polite"
+		});
 		const challengeOut = el("div", {
 			id: "hgMeshChallengeOut",
 			"aria-live": "polite"
@@ -19083,6 +19087,37 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			id: "hgMeshLeasesOut",
 			"aria-live": "polite"
 		});
+		function formatAge(ageSeconds) {
+			if (ageSeconds == null || typeof ageSeconds !== "number" || !Number.isFinite(ageSeconds) || ageSeconds < 0) return "no presence report";
+			const whole = Math.floor(ageSeconds);
+			if (whole < 120) return String(whole) + "s ago";
+			return String(Math.floor(whole / 60)) + "m ago";
+		}
+		function renderDuties(duties, note = "") {
+			if (note) {
+				dutiesOut.replaceChildren(textNode$5("p", note, { className: "quiet" }));
+				return;
+			}
+			const assignments = duties && typeof duties === "object" && duties.assignments && typeof duties.assignments === "object" ? Object.values(duties.assignments) : [];
+			if (!assignments.length) {
+				dutiesOut.replaceChildren(textNode$5("p", "No advisory duties computed yet.", { className: "quiet" }));
+				return;
+			}
+			const headerKids = [textNode$5("strong", "Advisory Duties (" + String(duties?.authority ?? "coordinator_advisory") + ")"), textNode$5("p", "Local PC keeps authority. Physical multi-device hardware is not run.", { className: "quiet" })];
+			if (typeof duties?.advisory_note === "string" && duties.advisory_note.trim()) headerKids.push(textNode$5("p", duties.advisory_note, { className: "quiet" }));
+			const kids = [el("div", { className: "hold-frame" }, ...headerKids)];
+			for (const item of assignments) {
+				const did = String(item?.device_id ?? "device");
+				const dutyList = Array.isArray(item?.duties) && item.duties.length ? item.duties.map(String).join(", ") : "none";
+				const vMode = String(item?.visual_mode ?? "unknown");
+				const prov = String(item?.provenance ?? "paired-device");
+				kids.push(el("div", {
+					className: "hold-frame",
+					"data-duty-device": did
+				}, textNode$5("strong", did + " · " + dutyList), textNode$5("p", "Visual mode: " + vMode + " · Provenance: " + prov + " (advisory label)", { className: "quiet" })));
+			}
+			dutiesOut.replaceChildren(...kids);
+		}
 		let deviceNameDraft = "";
 		const deviceNameRow = input("Pairing device label", "", (val) => {
 			deviceNameDraft = val;
@@ -19132,10 +19167,20 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const cards = list.map((dev, idx) => {
 				const devId = String(dev?.device_id ?? dev?.id ?? "device-" + String(idx + 1));
 				const name = String(dev?.device_name ?? dev?.name ?? dev?.label ?? devId);
-				const role = String(dev?.role ?? dev?.platform ?? "peer");
+				const role = String(dev?.device_role ?? dev?.role ?? dev?.platform ?? "peer");
 				const revoked = dev?.revoked === true || String(dev?.status ?? "").toLowerCase() === "revoked";
 				const st = revoked ? "revoked" : String(dev?.status ?? "paired");
-				const kids = [textNode$5("strong", name + " (" + devId + ") · " + st), textNode$5("p", "Role: " + role + " · Status: " + st, { className: "quiet" })];
+				const freshness = revoked ? "revoked" : dev?.report_fresh === true ? "fresh" : dev?.report_age_s != null ? "stale" : "unreported";
+				const ageLabel = formatAge(dev?.report_age_s);
+				const prov = String(dev?.provenance ?? (revoked ? "revoked-device" : "paired-device"));
+				const dutiesText = Array.isArray(dev?.advised_duties) && dev.advised_duties.length ? dev.advised_duties.map(String).join(", ") : "none";
+				const visualText = dev?.advised_visual_mode ? String(dev.advised_visual_mode) : "unreported";
+				const kids = [
+					textNode$5("strong", name + " (" + devId + ") · " + st),
+					textNode$5("p", "Role: " + role + " · Status: " + st, { className: "quiet" }),
+					textNode$5("p", "Duties: " + dutiesText + " · Visual mode: " + visualText, { className: "quiet" }),
+					textNode$5("p", "Presence: " + freshness + " (" + ageLabel + ") · Provenance: " + prov + " (advisory label)", { className: "quiet" })
+				];
 				if (!revoked) {
 					const revBtn = button("Revoke " + devId, () => handleRevokeDevice(devId));
 					revBtn.setAttribute("data-action", "revoke-device");
@@ -19145,7 +19190,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				return el("div", {
 					className: "hold-frame",
 					"data-device-id": devId,
-					"data-status": st
+					"data-status": st,
+					"data-freshness": freshness,
+					"data-provenance": prov
 				}, ...kids);
 			});
 			devicesOut.replaceChildren(...cards);
@@ -19185,6 +19232,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			currentDevices = Array.isArray(res?.devices) ? res.devices : [];
 			currentWorkers = Array.isArray(res?.workers) ? res.workers : [];
 			currentLeases = Array.isArray(res?.leases) ? res.leases : [];
+			renderDuties(res?.duties);
 			renderDevices(currentDevices);
 			renderLeases(currentWorkers, currentLeases);
 		}
@@ -19239,6 +19287,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const getSlots = resolveMethod$4(client, "getSlotsWorld", "v4SlotsWorld");
 			if (!(isClientLive$4(opts) && (getMesh || getSlots))) {
 				meshStatusEl.replaceChildren(textNode$5("p", OFFLINE$5, { className: "quiet" }));
+				renderDuties(null, OFFLINE$5);
 				renderDevices([], OFFLINE$5);
 				renderLeases([], [], OFFLINE$5);
 				renderSlotsWorld(null, OFFLINE$5);
@@ -19250,10 +19299,12 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				renderMesh(await getMesh());
 			} catch (e) {
 				lastError = String(e?.message ?? e);
+				renderDuties(null, lastError);
 				renderDevices([], lastError);
 				renderLeases([], [], lastError);
 			}
 			else {
+				renderDuties(null, OFFLINE$5);
 				renderDevices([], OFFLINE$5);
 				renderLeases([], [], OFFLINE$5);
 			}
@@ -19331,12 +19382,13 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const live = isClientLive$4(opts);
 		meshStatusEl.replaceChildren(textNode$5("p", live ? "Press Refresh mesh & slots to inspect paired devices, worker leases, and slot labels." : OFFLINE$5, { className: "quiet" }));
 		challengeOut.replaceChildren(textNode$5("p", live ? "No active pairing challenge." : OFFLINE$5, { className: "quiet" }));
+		renderDuties(null, live ? "Press Refresh mesh & slots to load advisory duties." : OFFLINE$5);
 		renderDevices([], live ? "Press Refresh mesh & slots to load paired devices." : OFFLINE$5);
 		renderLeases([], [], live ? "Press Refresh mesh & slots to load workers and leases." : OFFLINE$5);
 		slotStatusEl.replaceChildren(textNode$5("p", live ? COSMETIC_SLOT_NOTE : OFFLINE$5, { className: "quiet" }));
 		renderSlotsWorld(null, live ? "Press Refresh mesh & slots to inspect the slot world catalog." : OFFLINE$5);
 		function panel() {
-			section.replaceChildren(h("Device Mesh & Cosmetic Slot Editor (W14 · W07a)"), hardwareBanner, row(refreshBtn), meshStatusEl, h("Device Pairing (RT-X02 / RT-X04)"), deviceNameRow, row(challengeBtn), challengeOut, h("Paired Devices"), devicesOut, h("Workers & Leases"), leasesOut, h("Cosmetic Slot Label Editor (W07a)"), p(COSMETIC_SLOT_NOTE, "quiet"), slotIdRow, slotLabelRow, row(slotSaveBtn), slotStatusEl, slotsWorldOut);
+			section.replaceChildren(h("Device Mesh & Cosmetic Slot Editor (W14 · W07a)"), hardwareBanner, row(refreshBtn), meshStatusEl, h("Advisory Node Duties"), dutiesOut, h("Device Pairing (RT-X02 / RT-X04)"), deviceNameRow, row(challengeBtn), challengeOut, h("Paired Devices"), devicesOut, h("Workers & Leases"), leasesOut, h("Cosmetic Slot Label Editor (W07a)"), p(COSMETIC_SLOT_NOTE, "quiet"), slotIdRow, slotLabelRow, row(slotSaveBtn), slotStatusEl, slotsWorldOut);
 			return [section];
 		}
 		return { panel };

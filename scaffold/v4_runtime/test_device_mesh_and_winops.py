@@ -1639,3 +1639,279 @@ class TestFocus14DeviceMeshRemoteGuardAndUnpairAll:
                 actor="user",
                 now_ts=2013.0,
             )
+
+    def test_signed_node_report_presence_stale_exclusion_and_migration(
+        self, tmp_path: Path
+    ) -> None:
+        from scaffold.v4_runtime.device_mesh import sign_node_report
+
+        store = DeviceMeshStore(tmp_path / "v4_device_mesh.sqlite")
+        s1, _, _ = _pair_device(store, device_id="node-a", device_role="worker_node", now_ts=3000.0)
+        s2, _, _ = _pair_device(store, device_id="node-b", device_role="worker_node", now_ts=3001.0)
+        sp, _, _ = _pair_device(store, device_id="phone-1", device_role="phone_companion", now_ts=3002.0)
+
+        store.register_worker("w-local", ["render"], device_id=None, now_ts=3003.0)
+        store.register_worker("w-a", ["render"], device_id="node-a", now_ts=3003.0)
+        store.register_worker("w-b", ["render"], device_id="node-b", now_ts=3003.0)
+
+        rep_a = {
+            "vram_gb": 12.0,
+            "ram_gb": 32.0,
+            "cpu_cores": 12,
+            "disk_free_gb": 500.0,
+            "has_screen": True,
+            "is_mobile": False,
+        }
+        rep_b = {
+            "vram_gb": 4.0,
+            "ram_gb": 16.0,
+            "cpu_cores": 8,
+            "disk_free_gb": 1200.0,
+            "has_screen": True,
+            "is_mobile": False,
+        }
+
+        # Valid signed node reports accepted; server clock sets expiry.
+        env_a = sign_node_report(s1, device_id="node-a", report=rep_a, nonce="rep-a-1", ts=3010.0)
+        res_a = store.submit_node_report(env_a, ttl_s=60.0, now_ts=3010.0)
+        assert res_a["ok"] is True
+        assert res_a["expires_at"] == 3070.0
+        assert res_a["hardware_tested"] is False
+
+        env_b = sign_node_report(s2, device_id="node-b", report=rep_b, nonce="rep-b-1", ts=3010.0)
+        store.submit_node_report(env_b, ttl_s=180.0, now_ts=3010.0)
+
+        # Replay rejected.
+        with pytest.raises(PairingError, match="replayed"):
+            store.submit_node_report(env_a, ttl_s=60.0, now_ts=3011.0)
+
+        # Older or equal reported_ts with a fresh nonce rejected (I1).
+        env_older = sign_node_report(
+            s1, device_id="node-a", report={**rep_a, "battery_pct": 90.0}, nonce="rep-a-older", ts=3005.0
+        )
+        with pytest.raises(PairingError, match="not newer"):
+            store.submit_node_report(env_older, ttl_s=60.0, now_ts=3011.0)
+        env_same_ts = sign_node_report(
+            s1, device_id="node-a", report={**rep_a, "battery_pct": 90.0}, nonce="rep-a-same", ts=3010.0
+        )
+        with pytest.raises(PairingError, match="not newer"):
+            store.submit_node_report(env_same_ts, ttl_s=60.0, now_ts=3011.0)
+
+        # Skewed timestamp rejected.
+        env_skew = sign_node_report(s1, device_id="node-a", report=rep_a, nonce="rep-a-skew", ts=2000.0)
+        with pytest.raises(PairingError, match="window"):
+            store.submit_node_report(env_skew, ttl_s=60.0, now_ts=3011.0)
+
+        # Wrong signer / tampered report rejected.
+        env_wrong = sign_node_report(s2, device_id="node-a", report=rep_a, nonce="rep-a-wrong", ts=3011.0)
+        with pytest.raises(BadSignatureError):
+            store.submit_node_report(env_wrong, ttl_s=60.0, now_ts=3011.0)
+
+        env_tampered = sign_node_report(s1, device_id="node-a", report=rep_a, nonce="rep-a-tamp", ts=3011.0)
+        env_tampered["report"] = {**env_tampered["report"], "vram_gb": 100.0}
+        with pytest.raises(BadSignatureError):
+            store.submit_node_report(env_tampered, ttl_s=60.0, now_ts=3011.0)
+
+        # Spoofed device_id inside payload rejected.
+        bad_payload_env = {
+            **sign_node_report(s1, device_id="node-a", report=rep_a, nonce="rep-a-spoof", ts=3011.0)
+        }
+        bad_payload_env["report"] = {**bad_payload_env["report"], "device_id": "node-b"}
+        with pytest.raises(PairingError, match="does not match"):
+            store.submit_node_report(bad_payload_env, ttl_s=60.0, now_ts=3011.0)
+
+        # Phone claiming worker_node role rejected.
+        phone_claim = sign_node_report(
+            sp,
+            device_id="phone-1",
+            report={**rep_b, "device_role": "worker_node", "is_mobile": True},
+            nonce="rep-p-role",
+            ts=3011.0,
+        )
+        with pytest.raises(PairingError, match="paired role"):
+            store.submit_node_report(phone_claim, ttl_s=60.0, now_ts=3011.0)
+
+        # Idle paired worker with fresh report (zero leases, no heartbeat call) stays eligible.
+        d1 = store.dispatch_job(
+            "job-fresh-1", "sha256:1", "render", preferred_worker_id="w-a", lease_ttl_s=20.0, now_ts=3020.0
+        )
+        assert d1["worker_id"] == "w-a"
+
+        # Without local_report (I2): BRAIN/BODY duties withheld so local PC keeps authority.
+        st_no_local = store.status(now_ts=3020.0)
+        assert st_no_local["hardware_tested"] is False
+        assert st_no_local["duties"]["authority"] == "coordinator_advisory"
+        assert st_no_local["duties"]["brain_device_id"] is None
+        assert st_no_local["duties"]["body_device_id"] is None
+        assert "local_report absent" in st_no_local["duties"]["advisory_note"]
+        dev_a_nolocal = next(d for d in st_no_local["devices"] if d["device_id"] == "node-a")
+        assert dev_a_nolocal["report_fresh"] is True
+        assert dev_a_nolocal["report_age_s"] == pytest.approx(10.0)
+        assert dev_a_nolocal["advised_duties"] == ["FACE"]
+        assert dev_a_nolocal["provenance"] == "paired-device"
+
+        # With local_report supplied: BRAIN/BODY/FACE computed cleanly across PC + paired nodes.
+        local_pc = {
+            "vram_gb": 16.0,
+            "ram_gb": 64.0,
+            "cpu_cores": 16,
+            "disk_free_gb": 800.0,
+            "has_screen": True,
+            "is_mobile": False,
+        }
+        st = store.status(local_report=local_pc, now_ts=3020.0)
+        assert st["duties"]["brain_device_id"] == "local-host"
+        assert st["duties"]["body_device_id"] == "node-b"
+
+        # M1: live hysteresis holds prior visual mode across brief dip into deadband/short dwell.
+        env_a_hi = sign_node_report(
+            s1,
+            device_id="node-a",
+            report={**rep_a, "gpu_norm": 0.85, "cpu_norm": 0.85, "mem_headroom_norm": 0.85},
+            nonce="rep-a-hi",
+            ts=3025.0,
+        )
+        store.submit_node_report(env_a_hi, ttl_s=60.0, now_ts=3025.0)
+        assert store.status(now_ts=3025.0)["duties"]["visual_states"]["node-a"]["mode"] == "full"
+        env_a_dip = sign_node_report(
+            s1,
+            device_id="node-a",
+            report={**rep_a, "gpu_norm": 0.68, "cpu_norm": 0.68, "mem_headroom_norm": 0.68},
+            nonce="rep-a-dip",
+            ts=3030.0,
+        )
+        store.submit_node_report(env_a_dip, ttl_s=60.0, now_ts=3030.0)
+        assert store.status(now_ts=3030.0)["duties"]["visual_states"]["node-a"]["mode"] == "full"
+        assert store.status(now_ts=3030.0)["duties"]["visual_states"]["node-a"]["pending_mode"] == "compact"
+        assert store.status(now_ts=3061.0)["duties"]["visual_states"]["node-a"]["mode"] == "compact"
+
+        # Once node-a report expires (3090 < 3100), it is excluded from dispatch AND failover,
+        # and gets no active FACE duty (I4)!
+        d2 = store.dispatch_job(
+            "job-stale-check", "sha256:2", "render", preferred_worker_id="w-a", lease_ttl_s=20.0, now_ts=3100.0
+        )
+        assert d2["worker_id"] != "w-a"
+        st_stale = store.status(now_ts=3100.0)
+        dev_a_stale = next(d for d in st_stale["devices"] if d["device_id"] == "node-a")
+        assert dev_a_stale["report_fresh"] is False
+        assert dev_a_stale["advised_duties"] == []
+
+        # Failover of expired job-fresh-1 (leased to w-a at 3020..3040) moves to w-b (not stale w-a).
+        d_local = store.dispatch_job(
+            "job-expire-on-b", "sha256:3", "render", preferred_worker_id="w-b", lease_ttl_s=10.0, now_ts=3100.0
+        )
+        assert d_local["worker_id"] == "w-b"
+        fo = store.failover_expired_leases(now_ts=3115.0)
+        reassigned_map = {r["job_id"]: r["worker_id"] for r in fo["reassigned"]}
+        assert reassigned_map["job-expire-on-b"] == "w-local"
+        assert reassigned_map["job-fresh-1"] == "w-b"
+
+        # Local worker stays eligible even with zero node_reports.
+        d_loc = store.dispatch_job(
+            "job-local-only", "sha256:4", "render", preferred_worker_id="w-local", lease_ttl_s=20.0, now_ts=3116.0
+        )
+        assert d_loc["worker_id"] == "w-local"
+
+        # M4 + N1: paired devices literally named "local-pc" or "local-host" (reported,
+        # unreported, or revoked) never collide with local_report or steal its duties.
+        s_lp, _, _ = _pair_device(store, device_id="local-pc", device_role="worker_node", now_ts=3117.0)
+        _pair_device(store, device_id="local-host", device_role="worker_node", now_ts=3117.0)
+        store.submit_node_report(
+            sign_node_report(s_lp, device_id="local-pc", report=rep_b, nonce="rep-lp", ts=3118.0),
+            ttl_s=60.0,
+            now_ts=3118.0,
+        )
+        # "local-host" intentionally has NO report yet.
+        st_unreported = store.status(local_report=local_pc, now_ts=3119.0)
+        assert st_unreported["duties"]["brain_device_id"] == "__local_host__"
+        lh_unrep = next(d for d in st_unreported["devices"] if d["device_id"] == "local-host")
+        assert lh_unrep["advised_duties"] == []
+        assert lh_unrep["advised_visual_mode"] is None
+
+        # Revoked "local-host" must also never display the local PC's duties.
+        store.revoke_device("local-host", reason="test_revoke", actor="user", now_ts=3119.5)
+        st_revoked = store.status(local_report=local_pc, now_ts=3119.6)
+        assert st_revoked["duties"]["brain_device_id"] == "__local_host__"
+        lh_rev = next(d for d in st_revoked["devices"] if d["device_id"] == "local-host")
+        assert lh_rev["status"] == "revoked"
+        assert lh_rev["advised_duties"] == []
+        assert lh_rev["advised_visual_mode"] is None
+
+        # N4: mixed-type envelope keys and huge integer overflows raise ValueError.
+        with pytest.raises(ValueError):
+            store.submit_node_report({1: "x"})  # type: ignore[dict-item]
+        for bad_kw in ({"ttl_s": 10**400}, {"max_skew_s": 10**400}):
+            with pytest.raises(ValueError):
+                store.submit_node_report(
+                    sign_node_report(s1, device_id="node-a", report=rep_a, nonce="rep-n4-a", ts=3119.0),
+                    now_ts=3119.0,
+                    **bad_kw,
+                )
+        with pytest.raises(ValueError):
+            store.submit_node_report(
+                {**sign_node_report(s1, device_id="node-a", report=rep_a, nonce="rep-n4-ts", ts=3119.0), "ts": 10**400},
+                now_ts=3119.0,
+            )
+
+        # Revoking node-b deletes its node_reports row and blocks future reports.
+        store.revoke_device("node-b", reason="lost", actor="user", now_ts=3120.0)
+        with sqlite3.connect(str(tmp_path / "v4_device_mesh.sqlite")) as conn:
+            assert conn.execute("SELECT COUNT(*) FROM node_reports WHERE device_id = 'node-b'").fetchone()[0] == 0
+        env_b_after = sign_node_report(s2, device_id="node-b", report=rep_b, nonce="rep-b-after", ts=3121.0)
+        with pytest.raises(DeviceRevokedError):
+            store.submit_node_report(env_b_after, ttl_s=60.0, now_ts=3121.0)
+
+        # Legacy DB migration test: old DB without node_reports opens cleanly and preserves rows.
+        legacy_db = tmp_path / "legacy_mesh.sqlite"
+        with sqlite3.connect(str(legacy_db)) as conn:
+            conn.executescript(
+                """
+                PRAGMA journal_mode=WAL;
+                CREATE TABLE pairing_challenges (
+                    challenge_id TEXT PRIMARY KEY, device_name TEXT NOT NULL,
+                    device_role TEXT NOT NULL CHECK (device_role IN ('phone_companion','tv_client','worker_node')),
+                    nonce TEXT NOT NULL UNIQUE, issued_at REAL NOT NULL, expires_at REAL NOT NULL,
+                    consumed INTEGER NOT NULL DEFAULT 0 CHECK (consumed IN (0, 1)),
+                    consumed_at REAL, consumed_by_device_id TEXT
+                );
+                CREATE TABLE devices (
+                    device_id TEXT PRIMARY KEY, device_name TEXT NOT NULL,
+                    device_role TEXT NOT NULL CHECK (device_role IN ('phone_companion','tv_client','worker_node')),
+                    pubkey_hex TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('paired','revoked')),
+                    paired_at REAL NOT NULL, revoked_at REAL, revoke_reason TEXT
+                );
+                CREATE TABLE workers (
+                    worker_id TEXT PRIMARY KEY, capabilities_json TEXT NOT NULL, device_id TEXT,
+                    status TEXT NOT NULL CHECK (status IN ('healthy','offline','revoked')),
+                    registered_at REAL NOT NULL, last_heartbeat_at REAL NOT NULL
+                );
+                CREATE TABLE job_leases (
+                    job_id TEXT PRIMARY KEY, payload_digest TEXT NOT NULL, required_capability TEXT NOT NULL,
+                    state TEXT NOT NULL CHECK (state IN ('active','completed','cancelled','orphaned')),
+                    worker_id TEXT, lease_token TEXT, attempt INTEGER NOT NULL DEFAULT 1 CHECK (attempt >= 1),
+                    lease_ttl_s REAL NOT NULL CHECK (lease_ttl_s > 0), leased_at REAL, expires_at REAL,
+                    completed_at REAL, result_digest TEXT, cancel_reason TEXT
+                );
+                CREATE TABLE consumed_packets (
+                    packet_id TEXT PRIMARY KEY, device_id TEXT NOT NULL, packet_ts REAL NOT NULL, seen_ts REAL NOT NULL
+                );
+                CREATE TABLE consumed_request_nonces (
+                    nonce TEXT PRIMARY KEY, device_id TEXT NOT NULL, req_ts REAL NOT NULL, seen_ts REAL NOT NULL
+                );
+                """
+            )
+            _, leg_pub = _new_signer()
+            conn.execute(
+                "INSERT INTO devices VALUES ('leg-1','Legacy','worker_node',?,'paired',100.0,NULL,NULL)",
+                (leg_pub,),
+            )
+            conn.execute(
+                "INSERT INTO workers VALUES ('w-leg','[\"render\"]','leg-1','healthy',100.0,100.0)"
+            )
+        migrated = DeviceMeshStore(legacy_db)
+        mst = migrated.status(now_ts=200.0)
+        assert [d["device_id"] for d in mst["devices"]] == ["leg-1"]
+        assert mst["devices"][0]["report_fresh"] is False
+        assert mst["devices"][0]["report_age_s"] is None
+        assert mst["devices"][0]["advised_duties"] == []
+        assert [w["worker_id"] for w in mst["workers"]] == ["w-leg"]

@@ -38,6 +38,12 @@ try:
         _is_link,
         canonical_bytes,
     )
+    from scaffold.v4_runtime.node_capability import (
+        NodeReport,
+        VisualModeState,
+        advise_mesh_duties,
+        validate_report_payload,
+    )
 except ImportError:  # pragma: no cover - fallback for direct script invocation
     from v4_governance.sqlite_ledger import (  # type: ignore
         DEFAULT_BUSY_TIMEOUT_MS,
@@ -50,6 +56,12 @@ except ImportError:  # pragma: no cover - fallback for direct script invocation
         _is_link,
         canonical_bytes,
     )
+    from v4_runtime.node_capability import (  # type: ignore
+        NodeReport,
+        VisualModeState,
+        advise_mesh_duties,
+        validate_report_payload,
+    )
 
 HANDSFREE_LEVEL = "H0"
 DATA_CLASS_MAX = "P1"
@@ -57,11 +69,14 @@ DATA_CLASS_MAX = "P1"
 DOMAIN_DEVICE_PAIR = b"hive.v4.device-pair\x00"
 DOMAIN_TASK_PACKET = b"hive.v4.task-packet\x00"
 DOMAIN_REMOTE_REQUEST = b"hive.v4.remote-request\x00"
+DOMAIN_NODE_REPORT = b"hive.v4.node-report\x00"
 
 DEFAULT_DB_NAME = "v4_device_mesh.sqlite"
 VALID_DEVICE_ROLES = ("phone_companion", "tv_client", "worker_node")
 MIN_CHALLENGE_TTL_S = 1.0
 MAX_CHALLENGE_TTL_S = 600.0
+DEFAULT_REPORT_TTL_S = 120.0
+MAX_REPORT_TTL_S = 3600.0
 CONSUMED_PACKET_RETENTION_S = 3600.0
 MAX_ALLOWED_SKEW_S = 900.0
 DEFAULT_REQUEST_WINDOW_S = 60.0
@@ -148,6 +163,15 @@ CREATE TABLE IF NOT EXISTS consumed_request_nonces (
 );
 
 CREATE INDEX IF NOT EXISTS idx_consumed_request_nonces_ts ON consumed_request_nonces(req_ts);
+
+CREATE TABLE IF NOT EXISTS node_reports (
+    device_id    TEXT PRIMARY KEY,
+    report_json  TEXT NOT NULL,
+    nonce        TEXT NOT NULL,
+    reported_ts  REAL NOT NULL,
+    received_at  REAL NOT NULL,
+    expires_at   REAL NOT NULL
+);
 """
 
 
@@ -206,7 +230,10 @@ def _validate_finite_positive(
 ) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{name} must be a finite positive number (got {type(value).__name__})")
-    fval = float(value)
+    try:
+        fval = float(value)
+    except OverflowError as exc:
+        raise ValueError(f"{name} overflows float") from exc
     if not math.isfinite(fval) or fval <= 0.0:
         raise ValueError(f"{name} must be a finite positive number (got {value!r})")
     if min_val is not None and fval < min_val:
@@ -219,7 +246,10 @@ def _validate_finite_positive(
 def _validate_finite_ts(value: Any, name: str = "now_ts") -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{name} must be a finite number")
-    fval = float(value)
+    try:
+        fval = float(value)
+    except OverflowError as exc:
+        raise ValueError(f"{name} overflows float") from exc
     if not math.isfinite(fval):
         raise ValueError(f"{name} must be finite")
     return fval
@@ -372,6 +402,39 @@ def sign_device_request(
     return {**envelope, "signature_hex": sig_hex}
 
 
+def sign_node_report(
+    signer: Ed25519Signer,
+    *,
+    device_id: str,
+    report: dict[str, Any],
+    nonce: str | None = None,
+    ts: float | None = None,
+) -> dict[str, Any]:
+    """Sign a normalized node presence/capability report under ``DOMAIN_NODE_REPORT``.
+
+    External signers must normalize ``report`` via ``validate_report_payload`` before signing.
+    """
+    if not isinstance(signer, Ed25519Signer):
+        raise TypeError("signer must be an Ed25519Signer")
+    did = _require_nonempty_str(device_id, "device_id")
+    norm_report = validate_report_payload(report)
+    if "device_id" in norm_report and norm_report["device_id"] != did:
+        raise ValueError(
+            f"report device_id {norm_report['device_id']!r} does not match envelope device_id {did!r}"
+        )
+    req_nonce = secrets.token_hex(16) if nonce is None else _validate_request_nonce(nonce)
+    ts_val = time.time() if ts is None else _validate_finite_ts(ts, "ts")
+    envelope: dict[str, Any] = {
+        "device_id": did,
+        "report": norm_report,
+        "nonce": req_nonce,
+        "ts": ts_val,
+    }
+    canonical_bytes(envelope)
+    sig_hex = signer.sign(DOMAIN_NODE_REPORT, envelope)
+    return {**envelope, "signature_hex": sig_hex}
+
+
 def verify_task_packet(packet: Any, pubkey_hex: str) -> bool:
     """Verify a signed task packet against ``pubkey_hex`` under ``DOMAIN_TASK_PACKET``."""
     if not isinstance(packet, dict):
@@ -429,6 +492,7 @@ class DeviceMeshStore:
         self.path = raw_path
         self.busy_timeout_ms = int(busy_timeout_ms)
         self._clock = clock
+        self._visual_states: dict[str, VisualModeState] = {}
 
         conn = self._conn()
         try:
@@ -670,12 +734,14 @@ class DeviceMeshStore:
                             f"WHERE state = 'active' AND worker_id IN ({placeholders})",
                             (f"device_revoked:{why}", now, *target_workers),
                         )
+                    conn.execute("DELETE FROM node_reports WHERE device_id = ?", (did,))
                     conn.execute("COMMIT")
             except BaseException:
                 conn.execute("ROLLBACK")
                 raise
         finally:
             conn.close()
+        self._visual_states.pop(did, None)
 
         return {
             "ok": True,
@@ -754,12 +820,20 @@ class DeviceMeshStore:
                     (now,),
                 )
                 expired_challenges = int(ch_cur.rowcount or 0)
+                if revoked_devices:
+                    dev_placeholders = ",".join("?" for _ in revoked_devices)
+                    conn.execute(
+                        f"DELETE FROM node_reports WHERE device_id IN ({dev_placeholders})",
+                        tuple(revoked_devices),
+                    )
                 conn.execute("COMMIT")
             except BaseException:
                 conn.execute("ROLLBACK")
                 raise
         finally:
             conn.close()
+        for revoked_id in revoked_devices:
+            self._visual_states.pop(revoked_id, None)
 
         return {
             "ok": True,
@@ -1016,6 +1090,241 @@ class DeviceMeshStore:
             "seen_ts": now,
         }
 
+    # ---- RT-X04 Node Presence Reports (in-process, Ed25519-bound) -----------------------
+    def submit_node_report(
+        self,
+        envelope: Any,
+        *,
+        ttl_s: float = DEFAULT_REPORT_TTL_S,
+        max_skew_s: float = DEFAULT_REQUEST_WINDOW_S,
+        now_ts: float | None = None,
+    ) -> dict[str, Any]:
+        """Verify and store an Ed25519-signed node presence report strictly in-process (no sockets)."""
+        if not isinstance(envelope, dict):
+            raise ValueError("node report envelope must be a dict")
+        if any(not isinstance(k, str) for k in envelope.keys()):
+            raise ValueError("node report envelope keys must be strings")
+        allowed_keys = {"device_id", "report", "nonce", "ts", "signature_hex"}
+        extra_keys = sorted(k for k in envelope.keys() if k not in allowed_keys)
+        if extra_keys:
+            raise ValueError(f"unsupported node report envelope keys: {extra_keys}")
+
+        did = _require_nonempty_str(envelope.get("device_id"), "device_id")
+        req_nonce = _validate_request_nonce(envelope.get("nonce"))
+        req_ts = _validate_finite_ts(envelope.get("ts"), "ts")
+        sig_hex = envelope.get("signature_hex")
+        if not isinstance(sig_hex, str) or not sig_hex.strip():
+            raise BadSignatureError("node report missing signature_hex")
+
+        ttl = _validate_finite_positive(
+            ttl_s, "ttl_s", min_val=1.0, max_val=MAX_REPORT_TTL_S
+        )
+        if isinstance(max_skew_s, bool) or not isinstance(max_skew_s, (int, float)):
+            raise ValueError(
+                f"max_skew_s must be a finite number in [0.0, {MAX_REQUEST_WINDOW_S}] (got {max_skew_s!r})"
+            )
+        try:
+            skew = float(max_skew_s)
+        except OverflowError as exc:
+            raise ValueError("max_skew_s overflows float") from exc
+        if not math.isfinite(skew) or skew < 0.0 or skew > MAX_REQUEST_WINDOW_S:
+            raise ValueError(
+                f"max_skew_s must be a finite number in [0.0, {MAX_REQUEST_WINDOW_S}] (got {max_skew_s!r})"
+            )
+
+        norm_report = validate_report_payload(envelope.get("report"))
+        if "device_id" in norm_report and norm_report["device_id"] != did:
+            raise PairingError(
+                f"node report payload device_id {norm_report['device_id']!r} "
+                f"does not match authenticated device {did!r}"
+            )
+        now = self._now(now_ts)
+        expires_at = now + ttl
+        signed_body = {
+            "device_id": did,
+            "report": norm_report,
+            "nonce": req_nonce,
+            "ts": req_ts,
+        }
+
+        conn = self._conn()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                dev = conn.execute(
+                    "SELECT device_id, device_role, pubkey_hex, status FROM devices WHERE device_id = ?",
+                    (did,),
+                ).fetchone()
+                if dev is None:
+                    raise PairingError(f"unknown device_id: {did!r}")
+                if str(dev["status"]) != "paired":
+                    raise DeviceRevokedError(
+                        f"refusing node report from revoked device {did!r} (status={dev['status']!r})"
+                    )
+                paired_role = str(dev["device_role"])
+                if "device_role" in norm_report and norm_report["device_role"] != paired_role:
+                    raise PairingError(
+                        f"node report device_role {norm_report['device_role']!r} "
+                        f"does not match paired role {paired_role!r}"
+                    )
+
+                _, verifier = _normalize_pubkey_hex(str(dev["pubkey_hex"]))
+                verifier.verify(DOMAIN_NODE_REPORT, signed_body, sig_hex.strip())
+
+                if abs(now - req_ts) > skew:
+                    raise PairingError(
+                        f"node report timestamp outside allowed window ({skew}s)"
+                    )
+
+                conn.execute(
+                    "DELETE FROM consumed_request_nonces WHERE req_ts < ?",
+                    (now - CONSUMED_PACKET_RETENTION_S,),
+                )
+                already = conn.execute(
+                    "SELECT 1 FROM consumed_request_nonces WHERE nonce = ?",
+                    (req_nonce,),
+                ).fetchone()
+                if already is not None:
+                    raise PairingError(f"replayed node report nonce: {req_nonce!r}")
+
+                existing_rep = conn.execute(
+                    "SELECT reported_ts FROM node_reports WHERE device_id = ?",
+                    (did,),
+                ).fetchone()
+                if existing_rep is not None and req_ts <= float(existing_rep["reported_ts"]):
+                    raise PairingError(
+                        f"node report timestamp {req_ts} is not newer than last accepted report "
+                        f"{float(existing_rep['reported_ts'])} for {did!r}"
+                    )
+
+                stored_report = {**norm_report, "device_id": did, "device_role": paired_role}
+                conn.execute(
+                    "INSERT INTO consumed_request_nonces(nonce, device_id, req_ts, seen_ts) "
+                    "VALUES (?, ?, ?, ?)",
+                    (req_nonce, did, req_ts, now),
+                )
+                conn.execute(
+                    "INSERT INTO node_reports(device_id, report_json, nonce, reported_ts, received_at, expires_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?) "
+                    "ON CONFLICT(device_id) DO UPDATE SET "
+                    "report_json = excluded.report_json, "
+                    "nonce = excluded.nonce, "
+                    "reported_ts = excluded.reported_ts, "
+                    "received_at = excluded.received_at, "
+                    "expires_at = excluded.expires_at",
+                    (did, json.dumps(stored_report, sort_keys=True), req_nonce, req_ts, now, expires_at),
+                )
+                conn.execute("COMMIT")
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+        finally:
+            conn.close()
+
+        return {
+            "ok": True,
+            "device_id": did,
+            "device_role": paired_role,
+            "received_at": now,
+            "expires_at": expires_at,
+            "ttl_s": ttl,
+            "hardware_tested": HARDWARE_TESTED,
+            "hardware_note": HARDWARE_NOTE,
+        }
+
+    def _compute_duties_locked(
+        self,
+        conn: sqlite3.Connection,
+        *,
+        local_report: dict[str, Any] | None = None,
+        owner_overrides: dict[str, str] | None = None,
+        now_ts: float,
+    ) -> dict[str, Any]:
+        rows = conn.execute(
+            "SELECT d.device_id, d.device_role, d.status, nr.report_json, nr.expires_at "
+            "FROM devices d "
+            "JOIN node_reports nr ON nr.device_id = d.device_id "
+            "ORDER BY d.device_id ASC"
+        ).fetchall()
+        # Include ALL devices (unreported paired AND revoked) so local_report never collides (N1).
+        existing_ids = {
+            str(r["device_id"])
+            for r in conn.execute("SELECT device_id FROM devices").fetchall()
+        }
+        node_models: list[NodeReport] = []
+        if local_report is not None:
+            norm_local = validate_report_payload(local_report)
+            local_id = norm_local.pop("device_id", None) or "local-host"
+            norm_local.pop("device_role", None)
+            if local_id in existing_ids:
+                local_id = "__local_host__"
+                suffix = 1
+                while local_id in existing_ids:
+                    local_id = f"__local_host_{suffix}__"
+                    suffix += 1
+            node_models.append(
+                NodeReport(
+                    device_id=local_id,
+                    device_role="local_host",
+                    fresh=True,
+                    paired=True,
+                    **norm_local,
+                )
+            )
+        for row in rows:
+            raw_rep = json.loads(str(row["report_json"]))
+            norm_rep = validate_report_payload(raw_rep)
+            norm_rep.pop("device_id", None)
+            norm_rep.pop("device_role", None)
+            fresh = float(row["expires_at"]) >= now_ts
+            paired = str(row["status"]) == "paired"
+            node_models.append(
+                NodeReport(
+                    device_id=str(row["device_id"]),
+                    device_role=str(row["device_role"]),
+                    fresh=fresh,
+                    paired=paired,
+                    **norm_rep,
+                )
+            )
+        advisory = advise_mesh_duties(
+            node_models,
+            owner_overrides=owner_overrides,
+            prev_visual_states=self._visual_states,
+            now_s=max(0.0, now_ts),
+            allow_remote_brain_body=(local_report is not None),
+        )
+        # Persist live hysteresis states in-memory across reads, then return JSON-safe dicts.
+        raw_vs = advisory.get("visual_states", {})
+        self._visual_states.update(raw_vs)
+        advisory["visual_states"] = {
+            k: {
+                "mode": v.mode,
+                "still_profile": v.still_profile,
+                "pending_mode": v.pending_mode,
+                "pending_since_s": v.pending_since_s,
+            }
+            for k, v in raw_vs.items()
+        }
+        return advisory
+
+    def advise_duties(
+        self,
+        *,
+        local_report: dict[str, Any] | None = None,
+        owner_overrides: dict[str, str] | None = None,
+        now_ts: float | None = None,
+    ) -> dict[str, Any]:
+        """Compute coordinator-advisory BRAIN/BODY/FACE duties from paired device presence reports."""
+        now = self._now(now_ts)
+        conn = self._conn()
+        try:
+            return self._compute_duties_locked(
+                conn, local_report=local_report, owner_overrides=owner_overrides, now_ts=now
+            )
+        finally:
+            conn.close()
+
     # ---- RT-X04 Two-Worker Lease Dispatch & Crash Failover ------------------------------
     def register_worker(
         self,
@@ -1083,11 +1392,15 @@ class DeviceMeshStore:
         required_capability: str,
         *,
         exclude_worker_id: str | None = None,
+        now_ts: float | None = None,
+        require_fresh_report: bool = False,
     ) -> list[str]:
         rows = conn.execute(
-            "SELECT w.worker_id, w.capabilities_json, w.device_id, d.status AS dev_status "
+            "SELECT w.worker_id, w.capabilities_json, w.device_id, d.status AS dev_status, "
+            "nr.expires_at AS nr_expires_at "
             "FROM workers w "
             "LEFT JOIN devices d ON d.device_id = w.device_id "
+            "LEFT JOIN node_reports nr ON nr.device_id = w.device_id "
             "WHERE w.status = 'healthy' "
             "ORDER BY w.worker_id ASC"
         ).fetchall()
@@ -1096,8 +1409,14 @@ class DeviceMeshStore:
             wid = str(row["worker_id"])
             if exclude_worker_id is not None and wid == exclude_worker_id:
                 continue
-            if row["device_id"] is not None and row["dev_status"] != "paired":
-                continue
+            if row["device_id"] is not None:
+                if row["dev_status"] != "paired":
+                    continue
+                if row["nr_expires_at"] is not None:
+                    if now_ts is not None and float(row["nr_expires_at"]) < now_ts:
+                        continue
+                elif require_fresh_report:
+                    continue
             caps = json.loads(str(row["capabilities_json"]))
             if required_capability in caps:
                 eligible.append(wid)
@@ -1111,6 +1430,7 @@ class DeviceMeshStore:
         *,
         lease_ttl_s: float = 30.0,
         preferred_worker_id: str | None = None,
+        require_fresh_report: bool = False,
         stop_latched: bool = False,
         now_ts: float | None = None,
     ) -> dict[str, Any]:
@@ -1178,7 +1498,9 @@ class DeviceMeshStore:
                             "expires_at": float(existing["expires_at"]),
                         }
 
-                eligible = self._eligible_workers(conn, req_cap)
+                eligible = self._eligible_workers(
+                    conn, req_cap, now_ts=now, require_fresh_report=require_fresh_report
+                )
                 if not eligible:
                     raise DeviceMeshError(
                         f"no healthy worker available for capability {req_cap!r}"
@@ -1302,6 +1624,7 @@ class DeviceMeshStore:
     def failover_expired_leases(
         self,
         *,
+        require_fresh_report: bool = False,
         now_ts: float | None = None,
         stop_latched: bool = False,
     ) -> dict[str, Any]:
@@ -1330,7 +1653,11 @@ class DeviceMeshStore:
                     ttl = float(row["lease_ttl_s"])
 
                     candidates = self._eligible_workers(
-                        conn, req_cap, exclude_worker_id=old_wid
+                        conn,
+                        req_cap,
+                        exclude_worker_id=old_wid,
+                        now_ts=now,
+                        require_fresh_report=require_fresh_report,
                     )
                     if candidates:
                         new_wid = candidates[0]
@@ -1462,14 +1789,23 @@ class DeviceMeshStore:
             "completed_at": now,
         }
 
-    def status(self) -> dict[str, Any]:
-        """Return read-only mesh snapshot with mandatory D-PHONE honesty fields."""
+    def status(
+        self,
+        *,
+        local_report: dict[str, Any] | None = None,
+        now_ts: float | None = None,
+    ) -> dict[str, Any]:
+        """Return read-only mesh snapshot with mandatory D-PHONE honesty fields and advisory duties."""
+        now = self._now(now_ts)
         conn = self._conn()
         try:
             dev_rows = conn.execute(
-                "SELECT device_id, device_name, device_role, pubkey_hex, status, "
-                "paired_at, revoked_at, revoke_reason "
-                "FROM devices ORDER BY device_id ASC"
+                "SELECT d.device_id, d.device_name, d.device_role, d.pubkey_hex, d.status, "
+                "d.paired_at, d.revoked_at, d.revoke_reason, "
+                "nr.received_at AS nr_received_at, nr.expires_at AS nr_expires_at "
+                "FROM devices d "
+                "LEFT JOIN node_reports nr ON nr.device_id = d.device_id "
+                "ORDER BY d.device_id ASC"
             ).fetchall()
             wrk_rows = conn.execute(
                 "SELECT worker_id, capabilities_json, device_id, status, "
@@ -1482,10 +1818,39 @@ class DeviceMeshStore:
                 "result_digest, cancel_reason "
                 "FROM job_leases ORDER BY job_id ASC"
             ).fetchall()
+            duties = self._compute_duties_locked(conn, local_report=local_report, now_ts=now)
         finally:
             conn.close()
 
-        devices = [dict(r) for r in dev_rows]
+        duty_map = duties.get("assignments", {})
+        devices: list[dict[str, Any]] = []
+        for r in dev_rows:
+            did = str(r["device_id"])
+            st = str(r["status"])
+            recv_at = r["nr_received_at"]
+            exp_at = r["nr_expires_at"]
+            has_report = recv_at is not None and exp_at is not None
+            report_age_s = round(max(0.0, now - float(recv_at)), 3) if has_report else None
+            report_fresh = bool(st == "paired" and has_report and float(exp_at) >= now)
+            advice = duty_map.get(did)
+            devices.append(
+                {
+                    "device_id": did,
+                    "device_name": str(r["device_name"]),
+                    "device_role": str(r["device_role"]),
+                    "pubkey_hex": str(r["pubkey_hex"]),
+                    "status": st,
+                    "paired_at": float(r["paired_at"]),
+                    "revoked_at": float(r["revoked_at"]) if r["revoked_at"] is not None else None,
+                    "revoke_reason": r["revoke_reason"],
+                    "report_age_s": report_age_s,
+                    "report_fresh": report_fresh,
+                    "report_expires_at": float(exp_at) if has_report else None,
+                    "advised_duties": list(advice["duties"]) if advice is not None else [],
+                    "advised_visual_mode": advice["visual_mode"] if advice is not None else None,
+                    "provenance": "paired-device" if st == "paired" else "revoked-device",
+                }
+            )
         workers = [
             {
                 "worker_id": str(r["worker_id"]),
@@ -1504,6 +1869,7 @@ class DeviceMeshStore:
             "devices": devices,
             "workers": workers,
             "leases": leases,
+            "duties": duties,
             "hardware_tested": HARDWARE_TESTED,
             "hardware_note": HARDWARE_NOTE,
         }
@@ -1513,7 +1879,9 @@ __all__ = [
     "CONSUMED_PACKET_RETENTION_S",
     "DATA_CLASS_MAX",
     "DEFAULT_DB_NAME",
+    "DEFAULT_REPORT_TTL_S",
     "DOMAIN_DEVICE_PAIR",
+    "DOMAIN_NODE_REPORT",
     "DOMAIN_TASK_PACKET",
     "DeviceMeshError",
     "DeviceMeshStore",
@@ -1523,12 +1891,14 @@ __all__ = [
     "HARDWARE_TESTED",
     "MAX_ALLOWED_SKEW_S",
     "MAX_CHALLENGE_TTL_S",
+    "MAX_REPORT_TTL_S",
     "MIN_CHALLENGE_TTL_S",
     "PairingError",
     "StaleLeaseError",
     "StopLatchedError",
     "UnsafePathError",
     "VALID_DEVICE_ROLES",
+    "sign_node_report",
     "sign_task_packet",
     "verify_task_packet",
 ]

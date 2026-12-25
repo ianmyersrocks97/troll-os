@@ -149,3 +149,61 @@ def test_socket_end_to_end(tmp_path):
             beat.cancel()
 
     asyncio.run(run())
+
+
+def test_governor_hysteresis_and_escalation_parity(tmp_path):
+    # Oscillation around 75%: rises at 75%, holds PRESSURE until strictly below 70%.
+    seq_75 = [
+        (74.0, "NORMAL", {0, 1}),
+        (75.0, "PRESSURE", {2, 3}),
+        (74.0, "PRESSURE", {2, 3}),
+        (71.0, "PRESSURE", {2, 3}),
+        (70.0, "PRESSURE", {2, 3}),
+        (69.9, "NORMAL", {0, 1}),
+    ]
+    prev = None
+    for pct, want_mode, want_tiers in seq_75:
+        mode = t.governor(pct, 100, prev_mode=prev)
+        tier = t.escalation(pct, 100, prev_mode=prev)
+        assert mode == want_mode, (pct, prev, mode)
+        assert tier in want_tiers, (pct, prev, mode, tier)
+        prev = mode
+
+    # Oscillation around 85%: rises above 85%, holds CRITICAL until <= 80%, then PRESSURE, then NORMAL < 70%.
+    seq_85 = [
+        (85.0, "PRESSURE", {2, 3}),
+        (85.5, "CRITICAL", {4}),
+        (84.0, "CRITICAL", {4}),
+        (81.0, "CRITICAL", {4}),
+        (80.1, "CRITICAL", {4}),
+        (80.0, "PRESSURE", {2, 3}),
+        (72.0, "PRESSURE", {2, 3}),
+        (69.9, "NORMAL", {0, 1}),
+    ]
+    prev = None
+    for pct, want_mode, want_tiers in seq_85:
+        mode = t.governor(pct, 100, prev_mode=prev)
+        tier = t.escalation(pct, 100, prev_mode=prev)
+        assert mode == want_mode, (pct, prev, mode)
+        assert tier in want_tiers, (pct, prev, mode, tier)
+        prev = mode
+
+    # Daemon.sample holds state across readings and resets cleanly when card becomes unreadable.
+    d = t.Daemon(t.Room(tmp_path / "boxworld_state.json"))
+    readings = [
+        {"used": 86, "total": 100, "load": 50, "temp": 70},
+        {"used": 82, "total": 100, "load": 40, "temp": 68},
+        None,
+        {"used": 82, "total": 100, "load": 40, "temp": 68},
+    ]
+    it = iter(readings)
+    d.card.read = lambda: next(it)
+
+    m1 = d.sample()["gpu"]
+    assert (m1["vram_governor_mode"], m1["escalation_tier"]) == ("CRITICAL", 4)
+    m2 = d.sample()["gpu"]
+    assert (m2["vram_governor_mode"], m2["escalation_tier"]) == ("CRITICAL", 4)
+    m3 = d.sample()["gpu"]
+    assert (m3["vram_governor_mode"], m3["escalation_tier"]) == (None, 0)
+    m4 = d.sample()["gpu"]
+    assert (m4["vram_governor_mode"], m4["escalation_tier"]) == ("PRESSURE", 3)

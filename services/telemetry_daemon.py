@@ -35,17 +35,35 @@ _HOSTS = re.compile(r"(127\.0\.0\.1|localhost)(:\d{1,5})?")
 log = logging.getLogger("telemetry")
 
 
-def governor(used: float, total: float) -> str | None:
-    """NORMAL below 75 % of the card's memory, PRESSURE from 75 to 85 %, CRITICAL above 85 %."""
+PRESSURE_RISE_PCT = 75.0
+PRESSURE_FALL_PCT = 70.0
+CRITICAL_RISE_PCT = 85.0
+CRITICAL_FALL_PCT = 80.0
+
+
+def governor(used: float, total: float, *, prev_mode: str | None = None) -> str | None:
+    """NORMAL below 75 %, PRESSURE 75–85 %, CRITICAL above 85 %, with 5 % hysteresis when prev_mode is held."""
     if not math.isfinite(total) or total <= 0 or not math.isfinite(used) or used < 0:
         return None
     pct = used * 100 / total
-    return "NORMAL" if pct < 75 else "PRESSURE" if pct <= 85 else "CRITICAL"
+    if prev_mode == "CRITICAL":
+        if pct > CRITICAL_FALL_PCT:
+            return "CRITICAL"
+        return "NORMAL" if pct < PRESSURE_FALL_PCT else "PRESSURE"
+    if prev_mode == "PRESSURE":
+        if pct > CRITICAL_RISE_PCT:
+            return "CRITICAL"
+        return "NORMAL" if pct < PRESSURE_FALL_PCT else "PRESSURE"
+    if prev_mode == "NORMAL":
+        if pct > CRITICAL_RISE_PCT:
+            return "CRITICAL"
+        return "PRESSURE" if pct >= PRESSURE_RISE_PCT else "NORMAL"
+    return "NORMAL" if pct < PRESSURE_RISE_PCT else "PRESSURE" if pct <= CRITICAL_RISE_PCT else "CRITICAL"
 
 
-def escalation(used: float, total: float) -> int:
-    """0 calm, 1 filling, 2 and 3 under pressure, 4 the boss. Follows the governor, so they never disagree."""
-    mode = governor(used, total)
+def escalation(used: float, total: float, *, prev_mode: str | None = None) -> int:
+    """0 calm, 1 filling, 2 and 3 under pressure, 4 the boss. Follows the held governor mode, so they never disagree."""
+    mode = governor(used, total, prev_mode=prev_mode)
     if mode is None:
         return 0
     pct = used * 100 / total
@@ -56,17 +74,26 @@ def clamp(v: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, v))
 
 
-def payload(gpu: dict | None, ram_free: float, cpu_pct: float, disk_pct: float, active_bots: int) -> dict[str, Any]:
+def payload(
+    gpu: dict | None,
+    ram_free: float,
+    cpu_pct: float,
+    disk_pct: float,
+    active_bots: int,
+    *,
+    prev_mode: str | None = None,
+) -> dict[str, Any]:
     """Plain numbers in, the message out. An unreadable card is null, never zero."""
     card: dict[str, Any] = dict.fromkeys(
         ("vram_used_gb", "vram_total_gb", "load_pct", "temp_c", "arcane_heat", "vram_governor_mode"))
     card["escalation_tier"] = 0
     if gpu:
         used, total, temp = gpu["used"], gpu["total"], gpu["temp"]
+        mode = governor(used, total, prev_mode=prev_mode)
         card.update(
             vram_used_gb=round(used / GIB, 2), vram_total_gb=round(total / GIB, 2), load_pct=gpu["load"], temp_c=temp,
             arcane_heat=None if temp is None else round(clamp((temp - 40) / 45, 0, 1), 3),   # 40 °C cold, 85 °C white hot
-            escalation_tier=escalation(used, total), vram_governor_mode=governor(used, total))
+            escalation_tier=escalation(used, total, prev_mode=prev_mode), vram_governor_mode=mode)
     most = int(clamp(ram_free // (GIB_PER_BOT * GIB), 1, MOST_BOTS))
     return {
         "type": "telemetry",
@@ -177,12 +204,21 @@ class Daemon:
     def __init__(self, room: Room, page: Path = PAGE, disk: str | None = None) -> None:
         self.room, self.page, self.disk = room, page, disk or str(Path(__file__).resolve().anchor or "/")
         self.card, self.clients, self.saving = Card(), {}, asyncio.Lock()   # clients: connection -> its working bots
+        self._gov_mode: str | None = None
 
     def sample(self) -> dict[str, Any]:
         import psutil
 
-        return payload(self.card.read(), psutil.virtual_memory().available, psutil.cpu_percent(),
-                       psutil.disk_usage(self.disk).percent, sum(self.clients.values()))
+        msg = payload(
+            self.card.read(),
+            psutil.virtual_memory().available,
+            psutil.cpu_percent(),
+            psutil.disk_usage(self.disk).percent,
+            sum(self.clients.values()),
+            prev_mode=self._gov_mode,
+        )
+        self._gov_mode = msg["gpu"]["vram_governor_mode"]
+        return msg
 
     async def beat(self) -> None:
         from websockets.asyncio.server import broadcast

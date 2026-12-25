@@ -389,6 +389,13 @@ const commands = ['Map','Forge','Skills','Resources','Work orders','Controls']
 
 
 function layout(cols       ,rows       ,plain=false,kind='desktop') {
+  if (kind==='watch') {
+    if (![cols,rows].every(Number.isSafeInteger) || cols<16 || rows<10) throw Error('Minimum watch grid 16 x 10')
+    return {
+      panels:[{label:'Open on PC',id:'open-on-pc',focusable:true,rect:{x:0,y:rows-1,w:cols,h:1}}],
+      body:{x:0,y:0,w:cols,h:rows-1}
+    }
+  }
   if (![cols,rows].every(Number.isSafeInteger) || cols<24 || rows<14) throw Error('Minimum grid 24 x 14')
   const across = plain || kind==='phone' || cols<40 ? 1 : cols<84 ? 3 : 6
   const height = 6/across
@@ -430,7 +437,7 @@ function mirror(nav            ,select                    ) {
 
 
 function direct(snapshot                               ,cursor       ,depth    ,
-  device                                                                         ) {
+  device                                                                                                                      ) {
   const recorded=snapshot.tasks.every(t=>t.source==='HX-MASTER/a2'&&t.run==='Session 15'&&t.truth==='verified')
   if(!recorded&&snapshot.tasks.some(t=>t.truth!=='simulated'))throw Error('Unsupported replay provenance')
   const task=snapshot.tasks.find(t=>t.source===cursor.source && t.run===cursor.run &&
@@ -438,6 +445,9 @@ function direct(snapshot                               ,cursor       ,depth    ,
   if(!task) throw Error('Unknown cursor')
   const grid=layout(device.cols,device.rows,device.plain,device.kind)
   const {truth}=task
+  const poseForm=device.visualMode==='poses'
+    ? (task.state==='blocked'||task.state==='failed'?'blocked':task.state==='done'?'done':task.state==='running'?'work':'idle')
+    : 'idle'
   const rows=(depth===0?snapshot.tasks:[task]).map(t=>({
     cursor:cursorOf(t),selected:t===task,id:t.task,worker:t.role,location:t.kind,state:t.state,urgency:t.urgency??0,truth:t.truth,
     checks:t.checks && {passed:t.checks.passed,total:t.checks.total},
@@ -445,11 +455,12 @@ function direct(snapshot                               ,cursor       ,depth    ,
       t.blocker || t.checks?.failed ? 'Restricted detail' : undefined,
     artifact:depth===3 && device.showsPrivate ? t.artifact:undefined
   }))
-  return {depth,cursor:{...cursor},truth,ageMs:snapshot.ageMs,level:snapshot.level.shown,
-    bodies:[{id:'self',form:'idle',anchor:grid.body,truth,params:{}}],
+  const base={depth,cursor:{...cursor},truth,ageMs:snapshot.ageMs,level:snapshot.level.shown,
+    bodies:[{id:'self',form:poseForm,anchor:grid.body,truth,params:{}}],
     panels:[{id:'detail',widget:depth===0?'minimap':'thread',label:depth===0?'Map':'Work orders',
       rect:grid.body,truth,focusable:true,data:rows},
       ...grid.panels.map(p=>({...p,truth,widget:'command',data:p.label}))],rows}
+  return device.visualMode==='poses' ? {...base,motion:'poses'         } : base
 }
 
 function cursorOf({source,run,task,attempt}       ){return {source,run,task,attempt}}
