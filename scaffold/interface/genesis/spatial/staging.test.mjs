@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {HOME, HIT_MS, STRIDE, blows, changePlan, handPlan, shine, taskPlan, walk} from './staging.mjs'
+import {HOME, HIT_MS, STRIDE, blows, changePlan, handPlan, shine, splitPlan, taskPlan, walk} from './staging.mjs'
 import {KINDS, POOL, pieces} from './prop-fx.mjs'
 
 const near = (a, b, by = 1e-6) => Math.abs(a - b) <= by
@@ -110,4 +110,35 @@ test('every kind of light is bold, bounded, deterministic and over in time', () 
   }
   assert.deepEqual(pieces('constructor', 1), [])
   assert.deepEqual(pieces('strike', -1), [])
+})
+
+test('lightning split: centered on x ~ -1.95, clear of furniture and each other, settles cleanly on godA', () => {
+  for (const reach of [1.4, 2.1, 3.0]) {
+    const plan = splitPlan({reach})
+    assert.ok(plan.total > 4000 && plan.total < 9000, String(plan.total))
+    assert.ok(near(plan.center.x, -1.95, 0.05))
+    let sawBolt = false, sawShock = false, sawMist = false, sawContact = false, dressed = false
+    scan(plan, (cue, ms) => {
+      if (cue.bolt != null) sawBolt = true
+      if (cue.shockwave != null) sawShock = true
+      if (cue.mist != null) sawMist = true
+      if (cue.contact != null) sawContact = true
+      assert.ok(!dressed || cue.dress, 'room changes once')
+      dressed = cue.dress
+      const {godA, godB} = cue
+      if (godA && godB && !godA.hidden && !godB.hidden) {
+        assert.ok(apart(godA, godB) > 1.4, `gods stay apart at ${ms | 0} ms: ${apart(godA, godB)}`)
+      }
+      for (const one of [godA, godB]) if (one && !one.hidden) {
+        assert.ok(apart(one, TABLE) > 1.85, `clear of table at ${ms | 0} ms`)
+        assert.ok(apart(one, PIER) > 1.1 && apart(one, LAMP) > 0.8, `clear of pier and lamp at ${ms | 0} ms`)
+        assert.ok([one.x, one.z, one.yaw, one.walk, one.strides, one.shade].every(Number.isFinite))
+      }
+    })
+    assert.ok(sawBolt && sawShock && sawMist && sawContact)
+    const end = plan.at(plan.total)
+    assert.ok(end.done && end.dress && end.godB === null && end.condense === 0)
+    assert.ok(near(end.godA.x, HOME.x) && near(end.godA.z, HOME.z) && near(end.godA.yaw, HOME.yaw))
+    assert.deepEqual(plan.at(1500), splitPlan({reach}).at(1500))
+  }
 })
