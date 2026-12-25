@@ -124,3 +124,11 @@ Conductor's reading, not Ian's words: the expanded Focus 8 operational text abov
 19 Dec 2026 (evening), Ian, T3 thread ce6bd1c1 (after the Gemini orchestrator hit its quota): "Assume control as orchestrator ... the ginie build hit my usage limit with neon need you to take over with chat gpt as the reviewer". Then, on finishing order: "Yes that works and I'll stop it" (Pantheon art starts right after Focus 20; Ian stops the Gemini thread himself).
 
 Conductor's reading, not Ian's words: the commit gate above ("Gemini (Antigravity) review still gates every commit") is replaced while Gemini is unavailable: Claude conducts, Claude Opus/Sonnet build, and ChatGPT (Codex, gpt-6.3-astra) is the independent reviewer that gates every commit. This keeps builder and reviewer in different model families (AGENTS.md BUILD lane: Claude Code or Codex, verifier the other). Still not lifted: paid spend, pushing, deploying or changing the live page, release signing, privileged installs.
+
+## Owner ruling, 24 Dec 2026 (personal progress; replaces X51 "zero unlocks")
+
+Ian said (T3 thread 9d615676):
+
+> Now it's not zero unlocks. It's just not instant gratification. the time it takes is the time it takes and the unlocks come because the progress is made. ... they're going to progress at the pace that they want to progress at ... And they can be like, hey, don't make any games that are hand-eye coordination-based cuz I suck at that. Right? But they can still do most of their work. ... We're going to let the world tree finish, review it, merge it. Yes. We're going to let the XP and the the run times be all personal tracking and we already have lots of games already built. We don't need to make new ones. We just need to make sure that the the engine is there. And yeah, there's not going to be any tokens or anything like that.
+
+Conductor's reading, not Ian's words: `X51` now allows unlocks earned by real progress, and XP and run times shown to the person they belong to. Still out: tokens or any currency, streaks, countdowns, expiry, pressure to come back, and showing one person's progress to another. Built in `scaffold/play/`.
