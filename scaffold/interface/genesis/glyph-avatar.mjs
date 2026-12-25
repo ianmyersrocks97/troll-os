@@ -71,12 +71,13 @@ function checkFrames(frames) {
   }
 }
 
-export function createGlyphAvatar({ canvas, raf, caf, now } = {}) {
+export function createGlyphAvatar({ canvas, raf, caf, now, render = drawGlyph } = {}) {
   const g = globalThis
   const rafFn = raf ?? g.requestAnimationFrame?.bind(g)
   const cafFn = caf ?? g.cancelAnimationFrame?.bind(g)
   const nowFn = now ?? g.performance?.now?.bind(g.performance)
   const ctx = canvas?.getContext?.('2d') ?? null
+  const paint = typeof render === 'function' ? render : drawGlyph
 
   let destroyed = false
   let speaking = false
@@ -86,7 +87,7 @@ export function createGlyphAvatar({ canvas, raf, caf, now } = {}) {
   let rafId = null
 
   const draw = (v) => {
-    if (ctx) drawGlyph(ctx, v, { width: canvas.width, height: canvas.height })
+    if (ctx) paint(ctx, v, { width: canvas.width, height: canvas.height })
     lastVowel = v
     draws += 1
   }
