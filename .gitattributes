@@ -93,3 +93,6 @@ Containerfile* text eol=lf
 
 # Re-pinned executor manifest (22 Dec): committed bytes must equal the hashed bytes (CRLF as written by --write-manifest).
 /scaffold/durable/executor_dependencies_20261222.json -text
+
+# Pinned by hash in arena/assets-lock.json.
+/scaffold/interface/genesis/arena/mediapipe-LICENSE.txt -text

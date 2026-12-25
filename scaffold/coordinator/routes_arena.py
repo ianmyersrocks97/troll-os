@@ -1,0 +1,215 @@
+"""Arcane Arena routes: a closed set of picture commands, a GPU memory reading and the spell chant.
+
+Nothing here starts a job. `/command` only tells the open arena page what to draw, so the HIVE actor may send it.
+`/chant` is user-only voice: audio and transcript stay in memory, only the words from the caller's list come back.
+"""
+from __future__ import annotations
+
+import asyncio
+import base64
+import binascii
+import io
+import re
+import threading
+import time
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Request
+
+from scaffold.voice import grammar as _grammar
+
+# The 24 ids of interface/genesis/spatial/boards.mjs; test_arena_coordinator fails if they drift.
+GODS = frozenset((
+    "poseidon daedalus hermes athena hephaestus apollo hera loki genie zeus brigid ganesh thoth odin golem pele "
+    "merlin iris sun_wukong anubis cerberus prometheus gaia atlas"
+).split())
+STATES = frozenset("live_sandbox freeze_frame_stills gearing_up transition victory_present".split())
+ITEMS = frozenset("chair table lamp bench statue arch cottage tower well bridge hill pond meadow".split())
+FORMS = frozenset("avatar bench anvil lens buckler fork wheel hammer orb".split())
+_SPELL_RE = re.compile(r"[a-z_]+\.[a-z_]+")
+_WORD_RE = re.compile(r"[a-z']{2,20}")
+_MAX_CHANT_BYTES = 1024 * 1024
+_GPU_EVERY_S = 1.0
+_MAX_CHANT_S = 10
+
+
+def _is_int(v: Any, lo: int, hi: int) -> bool:
+    return type(v) is int and lo <= v <= hi
+
+
+def _text(v: Any, cap: int) -> bool:
+    return isinstance(v, str) and len(v) <= cap and v.isprintable()
+
+
+def _one_of(allowed: frozenset):
+    return lambda v: isinstance(v, str) and v in allowed
+
+
+def _point(v: Any) -> bool:
+    # abs() <= 200 is false for NaN and infinity too, and never overflows on a huge integer.
+    return isinstance(v, list) and len(v) == 3 and all(type(n) in (int, float) and abs(n) <= 200 for n in v)
+
+
+_GOD = _one_of(GODS)
+# tool -> (required, optional); every value has its own check and any other key is refused.
+TOOLS: dict[str, tuple[dict, dict]] = {
+    "pantheon.set_scene_state": ({"state": _one_of(STATES)}, {"god": _GOD}),
+    "pantheon.play_victory_present": ({"label": lambda v: _text(v, 80)}, {"god": _GOD}),
+    "pantheon.queue_world_build": (
+        {"item": _one_of(ITEMS)},
+        {"count": lambda v: _is_int(v, 1, 5), "overnight": lambda v: type(v) is bool},
+    ),
+    "pantheon.genie_morph": ({"form": _one_of(FORMS)}, {}),
+    "pantheon.cast_spell": (
+        {"spell": lambda v: _text(v, 64) and bool(_SPELL_RE.fullmatch(v))},
+        {"at": _point},
+    ),
+    "pantheon.reset_arena": ({}, {}),
+}
+
+
+def check_command(body: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    if set(body) != {"tool", "args"}:
+        raise HTTPException(status_code=400, detail="body must be exactly {tool, args}")
+    tool, args = body["tool"], body["args"]
+    if not isinstance(tool, str) or tool not in TOOLS:
+        raise HTTPException(status_code=400, detail="unknown arena tool")
+    if not isinstance(args, dict):
+        raise HTTPException(status_code=400, detail="args must be an object")
+    required, optional = TOOLS[tool]
+    checks = {**required, **optional}
+    if set(args) - set(checks):
+        raise HTTPException(status_code=400, detail=f"{tool} does not take those arguments")
+    for name, ok in checks.items():
+        if name not in args:
+            if name in required:
+                raise HTTPException(status_code=400, detail=f"{tool} needs '{name}'")
+        elif not ok(args[name]):
+            raise HTTPException(status_code=400, detail=f"{tool}: '{name}' is not an allowed value")
+    return tool, args
+
+
+def check_length(data: bytes, rate: int) -> None:
+    """From the header alone, before anything is unpacked: a small file can claim to be hours long."""
+    if data[:4] == b"RIFF":
+        import soundfile as sf
+
+        info = sf.info(io.BytesIO(data))
+        rate, frames = info.samplerate, info.frames
+        if not 8000 <= rate <= 48000 or info.channels > 2:
+            raise ValueError("not a speech recording")
+    else:
+        frames = len(data) // 2
+    if frames > _MAX_CHANT_S * rate:
+        raise HTTPException(status_code=413, detail=f"audio is longer than {_MAX_CHANT_S} seconds")
+
+
+def build_router(ctx: dict[str, Any]) -> APIRouter:
+    router = APIRouter(prefix="/api/arena", tags=["arena"])
+    read_json = ctx["read_json"]
+    require_user_actor = ctx["require_user_actor"]
+    is_guest = ctx["is_guest"]
+    is_stopped = ctx["is_stopped"]
+    publish = ctx["publish"]
+    voice_ctrl = ctx["voice_ctrl"]
+    voice_stop = ctx["voice_stop"]
+
+    @router.post("/command")
+    async def arena_command(request: Request):
+        body = await read_json(request, max_bytes=4096)
+        if is_stopped():
+            raise HTTPException(status_code=423, detail="STOP is latched")
+        if is_guest():
+            raise HTTPException(status_code=403, detail="Guest session")
+        tool, args = check_command(body)
+        publish({"type": "arena", "tool": tool, "args": args})
+        return {"ok": True, "tool": tool, "args": args}
+
+    gpu_lock, gpu_last = threading.Lock(), {"at": float("-inf"), "answer": {
+        "ok": False, "used_mib": None, "free_mib": None, "total_mib": None, "reason": "GPU memory is being read"}}
+    chant_busy = asyncio.Semaphore(1)
+
+    @router.get("/gpu")
+    def arena_gpu():  # sync: nvidia-smi runs on the threadpool, not the event loop
+        # One reading a second for all pages. While one hangs, the others get the last answer and no thread waits.
+        if time.monotonic() - gpu_last["at"] >= _GPU_EVERY_S and gpu_lock.acquire(blocking=False):
+            try:
+                gpu_last.update(answer=read_gpu(), at=time.monotonic())
+            finally:
+                gpu_lock.release()
+        return gpu_last["answer"]
+
+    def read_gpu() -> dict[str, Any]:
+        from scaffold.gateway.vram_swap import sample_vram_mib
+
+        try:
+            s = sample_vram_mib()
+        except Exception as exc:  # noqa: BLE001 - no GPU tool is an answer, not an error
+            return {"ok": False, "used_mib": None, "free_mib": None, "total_mib": None,
+                    "reason": f"GPU memory is unknown: {type(exc).__name__}: {str(exc)[:160]}"}
+        return {"ok": True, "used_mib": s["used_mib"], "free_mib": s["free_mib"], "total_mib": s["total_mib"],
+                "reason": None}
+
+    @router.post("/chant")
+    async def arena_chant(request: Request):
+        require_user_actor(request, "M3: HIVE cannot submit voice audio")
+        body = await read_json(request, max_bytes=1_500_000)
+        if voice_ctrl.state == "mic_off":
+            raise HTTPException(status_code=409, detail="Microphone is off")
+        if set(body) != {"audio_b64", "sample_rate", "vocabulary"}:
+            raise HTTPException(status_code=400, detail="body must be exactly {audio_b64, sample_rate, vocabulary}")
+        vocab, rate, b64 = body["vocabulary"], body["sample_rate"], body["audio_b64"]
+        if not (isinstance(vocab, list) and 1 <= len(vocab) <= 80
+                and all(isinstance(w, str) and _WORD_RE.fullmatch(w) for w in vocab)):
+            raise HTTPException(status_code=400, detail="vocabulary must be 1-80 words of 2-20 letters")
+        if not _is_int(rate, 8000, 48000):
+            raise HTTPException(status_code=400, detail="sample_rate must be 8000-48000")
+        if not isinstance(b64, str) or not b64:
+            raise HTTPException(status_code=400, detail="audio_b64 is required")
+        try:
+            audio_bytes = base64.b64decode(b64, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise HTTPException(status_code=400, detail="invalid base64 audio_b64") from exc
+        if len(audio_bytes) > _MAX_CHANT_BYTES:
+            raise HTTPException(status_code=413, detail="audio payload exceeds 1 MiB")
+        t0 = time.perf_counter()
+
+        def hear() -> str:
+            from scaffold.voice.stt import FasterWhisperSTT, decode_audio
+
+            try:
+                check_length(audio_bytes, rate)
+                audio, hz = decode_audio(audio_bytes, rate)
+            except HTTPException:
+                raise
+            except Exception as exc:  # noqa: BLE001 - whatever the decoder raises, the audio was bad
+                raise HTTPException(status_code=400, detail="audio could not be decoded") from exc
+            pcm = (audio * 32767.0).clip(-32768, 32767).astype("int16")
+            if not voice_ctrl.vad.contains_speech(pcm):  # Whisper invents words from silence
+                return ""
+            try:
+                voice_ctrl.stt = voice_ctrl.stt or FasterWhisperSTT()  # one model, shared with the voice routes
+                return voice_ctrl.stt.transcribe_bytes(pcm.tobytes(), hz)["text"]
+            except Exception as exc:  # noqa: BLE001 - no detail: it could quote the audio
+                raise HTTPException(status_code=503,
+                                    detail=f"local speech model unavailable ({type(exc).__name__})") from exc
+
+        if chant_busy.locked():  # one phrase at a time: the page sends no second one either
+            raise HTTPException(status_code=429, detail="still listening to the last phrase")
+        async with chant_busy:
+            text = await asyncio.to_thread(hear)
+        heard = re.findall(r"[a-z']+", text.lower())
+        match = _grammar.match_closed_grammar(text) if heard else None
+        stop = "stop" in heard or (match is not None and match.command == "stop")
+        if stop:
+            voice_stop()
+        # A guest, a latched STOP or a mic switched off meanwhile casts nothing; "stop" above still worked.
+        silenced = stop or is_guest() or is_stopped() or voice_ctrl.state == "mic_off"
+        allowed = set() if silenced else set(vocab)
+        out = {"ok": True, "words": [w for w in heard if w in allowed],
+               "ms": round((time.perf_counter() - t0) * 1000.0, 1)}
+        if stop:
+            out["stop"] = True
+        return out
+
+    return router

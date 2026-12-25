@@ -1,0 +1,45 @@
+# World Tree and Box World
+
+One page, three zoom levels over one real queue, and a base of blocks to live in. Runs on this PC only: nothing is fetched, nothing is sent out.
+
+## Run it
+
+    # 1. the telemetry service (it also serves the page and keeps the base)
+    D:/Plans/hexGenieOS/runtime/python/Scripts/python.exe services/telemetry_daemon.py
+    # 2. open http://127.0.0.1:8765/
+
+With HIVE: start the Coordinator as usual and open `/world` there, or Home Room > Places > World Tree. The Coordinator's own port is 8765 too, so the service moves to 8766 when it finds that taken; the page looks there.
+
+Build the page again after a change (writes `client/WorldTree.local.html`, about 72 MB, not in git):
+
+    CITY_ROOT=D:/hive-work/city-pin-b42edd3 node client/build.mjs        # --check compares
+
+Tests:
+
+    python -m pytest services
+    cd client; node --test test/*.test.js
+
+## What is what
+
+| File | What |
+|---|---|
+| `services/telemetry_daemon.py` | once a second: graphics memory, load, heat, free memory, processor, disk. Governor NORMAL below 75 %, PRESSURE to 85 %, CRITICAL above. Reads and saves `boxworld_state.json` (in `%LOCALAPPDATA%/HexGenieOS`, `--state` for another place) with the version before it beside it |
+| `src/input/combatTracker.js` | head lean from the 3D matrix (`YXZ`), 3° dead zone, 15° roll limit, 0.6 s palm, stance gate, 25° lock, orbit past 10°, time scale 0.05 to 1 |
+| `src/world/jobs.js` | the one queue: workshop orders (this processor, in a worker) and HIVE tasks. No clock finishes anything |
+| `townie.js`, `crew.js` | the six states, and the bodies that walk them |
+| `room.js`, `plans.js`, `base.js`, `blocks3d.js` | the base as data and commands with undo; what an order lays; how it is drawn |
+| `tree.js`, `realm.js`, `gods.js` | level 0 and level 1 |
+| `panels.js` | receipts, workshop, console, level 2 (log, events, tree diff, scene commands) |
+| `foes.js`, `player.js` | glitch and Kraken; walking, aiming, circling |
+| `keeper.js` | saves one at a time, asks when two windows went different ways |
+| `link.js`, `stage.js`, `main.js` | the socket, the picture, and the wiring |
+
+## Good to know
+
+- **Head lean needs one file that is not here:** `face_landmarker.task` (MediaPipe, Google). Put it in `client/models/`, write its SHA-256 into `face-lock.json`, build again. Until then the camera gives fists, guard and palm, and Z and X lean.
+- Handoffs are written lines. There are no recorded voices in this build.
+- "Tree diff" is the change in the tree of the world. HIVE publishes no code diffs or token streams; the Events tab shows every raw event it does publish.
+- PRESSURE stops drawing the movement of distant workers and CRITICAL stops everything but the fight. Their jobs go on. This eases the load; it hands no memory back.
+- The room before the last save is `boxworld_state.previous.json`. A damaged file is never written over: it is kept as `boxworld_state.broken-<time>.json`, and the page says so.
+- The service counts the driver's own reserve as used, so it reads about 0.3 GB above `nvidia-smi`.
+- A finished piece of furniture is kept in the browser. Another browser builds it again from its seed, bit for bit the same.

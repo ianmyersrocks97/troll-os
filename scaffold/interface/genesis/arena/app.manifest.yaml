@@ -1,0 +1,19 @@
+# Arcane Arena: a place of the Home Room. The MCP side is registered in scaffold/config/{apps,tools}.yaml as pantheon_arena.
+id: app.pantheon_arena
+name: Arcane Arena
+type: spatial_webgl2
+entry: ../Arena.local.html                # built by build-arena.mjs, served by the Coordinator at /arena
+door: Home Room, button "Arena" or the typed word "arena" (not on the OS kiosk)
+sandbox: {network: none on file, connect: same origin when served, csp: in shell.html}
+gpu:
+  engine: three r187, WebGL2, no compute, no glCopyBufferSubData
+  live: one drawing context, no model weights
+  heavy_job: the context is released and four stills loop until the job ends
+  light_mode: automatic on phones and small chips; no shadow map, no antialiasing, a third of the grass
+permissions:
+  webcam: asked for when "Cast with my hands" is switched on; hand points are read in the page, no picture leaves it
+  microphone: asked for when "Chant out loud" is switched on; sound goes to the local Coordinator only, speech on the processor
+  events: reads task events; starts no job
+  storage: IndexedDB in this browser (builds, fights, stills)
+tools: [pantheon.set_scene_state, pantheon.play_victory_present, pantheon.queue_world_build, pantheon.genie_morph, pantheon.cast_spell, pantheon.reset_arena]
+integrity: every embedded asset is pinned by SHA-256 in assets-lock.json (no signing keys are used)

@@ -123,11 +123,12 @@ SOURCE_EVENT_MAP: dict[str, tuple[str, Optional[str], str]] = {
     "presenter": ("idle", None, "CUSTOM"),
     "tile": ("idle", None, "CUSTOM"),
     "export": ("idle", None, "CUSTOM"),
+    "arena": ("idle", None, "CUSTOM"),
 }
 
 # Events that carry no Orb transition: emit() re-uses the gateway's current (orb_state, outcome).
 STATE_PRESERVING_EVENTS: frozenset[str] = frozenset(
-    {"biological_state", "roles", "presenter", "tile", "export"}
+    {"biological_state", "roles", "presenter", "tile", "export", "arena"}
 )
 
 # Optional namespace prefixes on hub events ("coordinator.task" == "task").

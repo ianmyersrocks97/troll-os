@@ -540,12 +540,12 @@ def test_hive_run_cli_main(cfg):
     out = io.StringIO()
     assert main(["--tools", str(cfg / "tools.yaml"), "run", "hive_selftest"], out=out) == 0
     body = json.loads(out.getvalue())
-    assert body["ok"] and body["runner"] == "host" and json.loads(body["output"])["tools"] == 18
+    assert body["ok"] and body["runner"] == "host" and json.loads(body["output"])["tools"] == 24
     out = io.StringIO()
     assert main(["--tools", str(cfg / "tools.yaml"), "run", "no_such_tool"], out=out) == 2
     assert "no tool called" in json.loads(out.getvalue())["why"]
     out = io.StringIO()
-    assert main(["--tools", str(cfg / "tools.yaml"), "check"], out=out) == 0 and json.loads(out.getvalue())["tools"] == 18
+    assert main(["--tools", str(cfg / "tools.yaml"), "check"], out=out) == 0 and json.loads(out.getvalue())["tools"] == 24
 
 
 def test_hive_run_as_module_process(tmp_path):

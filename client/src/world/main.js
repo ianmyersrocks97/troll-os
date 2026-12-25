@@ -1,0 +1,402 @@
+// The World Tree: three zoom levels over one real queue. Level 0 the tree, level 1 a god's realm, level 2 the wire. The base is where he lives.
+/* global forgeWorkerSource */
+import {THREE, SUN, createStage} from './stage.js'
+import {GLTFLoader} from 'spatial-loader'
+import {createTitans} from '../../../scaffold/interface/genesis/arena/titan.mjs'
+import {openStore} from '../../../scaffold/interface/genesis/arena/forge/store.mjs'
+import {createSound} from '../../../scaffold/interface/genesis/arena/sound.mjs'
+import {catalogItem} from '../../../scaffold/interface/genesis/arena/forge/catalog.mjs'
+import {readCoordinatorMeta} from '../../../scaffold/interface/genesis/coordinator-client.mjs'
+import {GODS, bytesOf, nameOf, colourOf} from './gods.js'
+import {createTree, SEATS} from './tree.js'
+import {createRealm} from './realm.js'
+import {createBase, STARS} from './base.js'
+import {createPlayer} from './player.js'
+import {createFoes} from './foes.js'
+import {createRoom, BLOCKS, METERS} from './room.js'
+import {createJobs, checkOrder, isOpen} from './jobs.js'
+import {createKeeper} from './keeper.js'
+import {createLink, createGovernor} from './link.js'
+import {createPanels, createTags, $, el} from './panels.js'
+import {planOf, templeCells, wingCells} from './plans.js'
+import {createHeadLean, createHold, createStanceGate, createClock, createSpeed, createWrists, createCombatCamera, NO_FACE, PALM_S} from '../input/combatTracker.js'
+
+const COPY = 'hexgenie-world', BAG = BLOCKS.map((b, i) => [b, i]).filter(([b]) => b).slice(0, 10).concat([[BLOCKS[11], 11]]), touch = matchMedia('(pointer: coarse)').matches
+const local = {get() { try { return JSON.parse(localStorage.getItem(COPY)) } catch { return null } }, set(v) { try { localStorage.setItem(COPY, JSON.stringify(v)); return true } catch { return false } }}
+
+async function start() {
+  const canvas = $('view'), stage = await createStage({canvas, onFrame: frame, onLost: lost => panels?.say(lost ? 'The graphics card was taken away. The work goes on; the picture comes back by itself.' : 'The picture is back.')})
+  const {camera, lean} = stage, store = await openStore(globalThis.indexedDB, 'hexgenie-world'), sound = createSound()
+  let panels = null, level = 'tree', T = null, mode = null, handle = null, warp = 0, last = null, shot = null, block = 0, hearts = STARS, hurtAt = 0, pulse = 0, strikeAt = 0, bossArmed = true, tags = [], tagT = 0, readT = 0, cameraOn = false, cameraNote = 'Your head leans and circles, your fists strike. No picture leaves this page.', body = null, bodyAt = 0, faceless = 0, quake = 0
+  const undo = [], diffs = [], commands = [], blurbs = new Map()
+
+  // ---------------------------------------------------------------- the room and where it is kept
+  const room = createRoom(null, done => { base?.changed(done.command); keeper.touched() })
+  let base = null
+  const link = createLink({onOpen: open => { if (open && handle) keeper.reconcile() }, onData: data => { last = data; T = data?.gpu ? data : null; tide() }})
+  const file = () => { room.player = level === 'base' || player?.moved ? player.state() : room.player; return room.state() }
+  const keeper = createKeeper({room, file, link, local,
+    adopt(state) { room.load(state); undo.length = 0; base.changed(null); player.put(room.player); mend(); panels.fresh() },
+    ask({theirs, mine}) {
+      const pick = f => async () => { if (!await f()) panels.say('The telemetry service does not answer. Try again in a moment.') }
+      const li = el('li', {'--c': 'var(--gold)', 'data-keep': '1'}, el('p', {}, 'Your base was also changed somewhere else. Which one should stay?'), el('div.row', {},
+        el('button.main', {type: 'button', onclick: pick(theirs)}, 'The other one'), el('button', {type: 'button', onclick: pick(mine)}, 'This one')))
+      $('receipts').prepend(li)
+      return () => li.remove()
+    }})
+
+  // ---------------------------------------------------------------- jobs
+  const jobs = await createJobs({store, workerSource: forgeWorkerSource, onLive: () => panels?.fresh(), onEvent: heard, mayStart: j => barred(j.order, j.extra.wing, j)})
+  const built = () => new Set(room.lists.trophies.map(t => /^wing-(\d)$/.exec(t.id)).filter(Boolean).map(m => +m[1])), taken = () => new Set([...built(), ...jobs.list.filter(j => j.extra.wing !== undefined && (isOpen(j) || j.state === 'failed')).map(j => j.extra.wing)])
+  const made = new Set(), lookOf = t => [t.item, t.seed, t.detail].join('/')
+  const cellsOf = j => j.cells ??= j.order?.cmd === 'order.temple' ? templeCells(j.god) : j.extra.wing !== undefined ? wingCells(j.extra.wing) : []
+  const blurb = (god, text, colour) => blurbs.set(god, {text, colour, until: performance.now() + 5500})
+  function change(command, by) {
+    const r = room.run(command)
+    if (by !== 'quiet') { commands.push(r.command); if (commands.length > 60) commands.shift(); if (r.diff.length) { diffs.push(r.diff); if (diffs.length > 40) diffs.shift() } }
+    if (by === 'player' && r.undo) { undo.push(r.undo); if (undo.length > 200) undo.shift() }
+    return r
+  }
+  /** As much of it stands as the work is far. */
+  function lay(j, upTo = j.progress) {
+    const cells = cellsOf(j), n = Math.floor(cells.length * upTo), from = j.laid ?? 0
+    if (n <= from) return
+    j.laid = n
+    const r = room.run({cmd: 'blocks.lay', cells: cells.slice(from, n)}); (j.diff ??= []).length < 60 && j.diff.push(...r.diff.slice(0, 12))
+  }
+  function heard(j, what) {
+    if (j.extra.again) { if (what === 'done') finish(j); return panels?.fresh() }
+    if (what === 'ordered') { tree.handoff('genie', j.god, colourOf(j.god), () => blurb(j.god, `Got it: ${j.title}`, colourOf(j.god))); blurb('genie', `${j.title}, for ${nameOf(j.god)}`, '#ffc27a') }
+    if (what === 'running') blurb(j.god, `Working on ${j.title}`, colourOf(j.god))
+    if (what === 'done') { finish(j); tree.handoff(j.god, 'genie', colourOf(j.god), () => blurb('genie', `${j.title} came back`, '#ffc27a')); blurb(j.god, `${j.title} is done`, colourOf(j.god)); sound.play('gear') }
+    if (what === 'failed') { blurb(j.god, `Stuck: ${j.reason ?? j.title}`, '#ff5d7c'); panels.say(`${j.title} failed: ${j.reason ?? 'no reason given'}. The worker waits by it.`) }
+    panels.fresh()
+  }
+  function finish(j) {
+    if (j.source !== 'forge') return
+    const {result} = j, id = j.extra.again ?? j.id
+    const keepIt = () => { made.add(id); store.put('queue', 'built', [...made]).catch(() => {}); store.put('builds', id, {id, look: lookOf({...j, detail: j.order.detail}), result}).catch(() => panels.say('The browser has no space for this one. It is built again after a reload.')) }
+    try {
+      if (!j.extra.again) {
+        lay(j, 1); j.diff ??= []
+        const did = c => j.diff.push(...change(c).diff)
+        const y = j.extra.y ?? 4
+        // The room decides first; what it refuses is not shown either.
+        did({cmd: 'thing.put', id, item: j.item, seed: j.seed, detail: j.order.detail, x: j.site.x, y, z: j.site.z, yaw: j.extra.yaw ?? 0})
+        base.wanted.delete(id); base.putThing(room.lists.things.find(t => t.id === id), result); keepIt()
+        if (j.order.cmd === 'order.temple') { did({cmd: 'temple.open', god: j.god, x: j.site.x, z: j.site.z}); did({cmd: 'trophy.add', id: 'temple-' + j.god, name: 'Temple of ' + nameOf(j.god), when: Date.now()}) }
+        if (j.extra.wing !== undefined) did({cmd: 'trophy.add', id: 'wing-' + j.extra.wing, name: j.title, when: Date.now()})
+      } else { const t = room.lists.things.find(t => t.id === id); if (!t || lookOf(t) !== lookOf({...j, detail: j.order.detail})) return; base.putThing(t, result); keepIt() }
+      base.burst(new THREE.Vector3(j.site.x, 5.5, j.site.z), '#ffd98a', 40, 3)
+    } catch (e) { panels.say(e.message) }
+  }
+  /** Things the room names but this page has no mesh for: from the store, or built again. */
+  async function mend() {
+    for (const id of [...base.wanted]) {
+      base.wanted.delete(id)
+      const kept = await store.get('builds', id).catch(() => null), t = room.lists.things.find(t => t.id === id); if (!t) continue
+      try { if (kept?.look === lookOf(t)) { base.putThing(t, kept.result); continue } } catch { /* a damaged copy is built again */ }
+      if (!jobs.list.some(j => j.extra.again === id && isOpen(j) && lookOf({...j, detail: j.order.detail}) === lookOf(t))) jobs.order({order: {cmd: 'order.furniture', item: t.item, detail: t.detail}, item: t.item, title: catalogItem(t.item).name, god: 'golem', site: {x: t.x, z: t.z}, seed: t.seed, extra: {again: id, item: t.item}}).told = true
+    }
+  }
+  /** What stands in the way of this order. self: the job itself, when it is tried again. */
+  function barred(o, wing, self) {
+    const others = jobs.list.filter(j => j !== self && j.source === 'forge'), held = others.filter(j => isOpen(j) || j.state === 'failed')
+    if (o.cmd === 'order.temple' && (room.lists.temples.some(t => t.god === o.god) || held.some(j => j.order.god === o.god))) throw Error(`The temple of ${nameOf(o.god)} stands or is being built`)
+    if (wing !== undefined && (built().has(wing) || held.some(j => j.extra.wing === wing))) throw Error('This wing stands or is being built')
+    if (!self?.extra.again && room.lists.things.length + others.filter(j => isOpen(j) && !j.extra.again).length >= 80) throw Error('No room for more than 80 things. Take something away first.')
+  }
+  function order(raw) {
+    const o = checkOrder(raw), plan = planOf(o, taken())
+    if (!plan) throw Error('The house has all three wings, or they are being built')
+    barred(o, plan.wing)
+    const spot = plan.site ?? spotAhead(catalogItem(plan.item).foot + 1.2)
+    const j = jobs.order({order: o, item: plan.item, title: plan.title ? (o.god ? `Temple of ${nameOf(o.god)}` : plan.title) : catalogItem(plan.item).name, god: plan.god, site: {x: spot.x, z: spot.z}, extra: {item: plan.item, yaw: plan.site ? plan.yaw : player.yaw, wing: plan.wing, y: plan.site ? 4 : spot.y}})
+    panels.say(`${j.title}: the work has started.`)
+    return j
+  }
+  /** Where the crosshair rests, or a few steps ahead of him. */
+  function spotAhead(least = 2) {
+    const hit = shot && Math.hypot(shot.x + .5 - player.p.x, shot.z + .5 - player.p.z) > least * .7 ? shot.before : null
+    const x = hit ? hit.x + .5 : player.p.x - Math.sin(player.yaw) * (least + 1), z = hit ? hit.z + .5 : player.p.z - Math.cos(player.yaw) * (least + 1), cx = Math.max(1, Math.min(63, x)), cz = Math.max(1, Math.min(63, z))
+    return {x: +cx.toFixed(2), z: +cz.toFixed(2), y: room.top(cx, cz, player.p.y + 1)}
+  }
+  /** Beside the last one, never inside it. */
+  function pinAt() {
+    const at = spotAhead(2), rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw)
+    for (let i = 0; i < 9; i++) { const k = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.8, x = Math.max(1, Math.min(63, at.x + rx * k)), z = Math.max(1, Math.min(63, at.z + rz * k)); if (room.lists.pins.every(p => Math.hypot(p.x - x, p.z - z) > 1.4)) { at.x = +x.toFixed(2); at.z = +z.toFixed(2); at.y = room.top(x, z, player.p.y + 1); break } }
+    return {...at, yaw: +Math.atan2(player.p.x - at.x, player.p.z - at.z).toFixed(3)}
+  }
+
+  // ---------------------------------------------------------------- what a hand can do
+  const act = {
+    run(raw) {
+      if (raw?.cmd?.startsWith?.('order.')) return order(raw)
+      if (raw?.cmd === 'view.go') { if (!['tree', 'realm', 'base'].includes(raw.level) || raw.god !== undefined && !GODS.includes(raw.god)) throw Error('view.go: level is tree, realm or base, god is one of ' + GODS.join(', ')); return void go(raw.level, raw.god) }
+      if (['temple.open', 'trophy.add', 'trophy.remove'].includes(raw?.cmd)) throw Error('That one is earned by real work, not typed')
+      const r = change(raw, 'player')
+      if (raw.cmd === 'thing.put') mend()
+      return r
+    },
+    undo() { const c = undo.pop(); if (!c) return panels.say('Nothing to undo.'); try { change(c); mend(); panels.say('Undone.', 1200) } catch (e) { panels.say(e.message) } },
+    go, opened(on) { const by = on && level !== 'base' && innerWidth > 900 ? 215 : 0; by ? camera.setViewOffset(innerWidth, innerHeight, by, 0, innerWidth, innerHeight) : camera.clearViewOffset(); player.on = level === 'base' && !on; $('aim').hidden = level !== 'base' || on },
+    pin(j, widget) {
+      const again = j.order && ['order.furniture'].includes(j.order.cmd) ? j.order : j.source === 'hive' ? {hive: j.hiveId} : null
+      if (widget === 'button' && !again) { panels.say(`${j.title} exists once, so there is nothing for a button to repeat.`); return false }
+      try { change({cmd: 'pin.put', id: 'pin-' + Date.now().toString(36), widget, source: j.id, title: j.title.replace(/[\p{Cc}]/gu, ' ').slice(0, 60), body: widget === 'button' ? JSON.stringify(again).slice(0, 400) : (j.lines.at(-1) ?? '').replace(/[\p{Cc}]/gu, ' ').slice(0, 400), ...pinAt()}, 'player') } catch (e) { panels.say(e.message); return false }
+      panels.say(level === 'base' ? 'Pinned in front of you. R takes it away.' : 'Pinned in your base.'); return true
+    },
+    meter(source) { change({cmd: 'pin.put', id: 'pin-' + Date.now().toString(36), widget: 'dial', source, title: METER[source][0], body: '', ...pinAt()}, 'player'); panels.say('Pinned in your base.') },
+    download() { const a = el('a', {href: URL.createObjectURL(new Blob([JSON.stringify(file())], {type: 'application/json'})), download: 'boxworld_state.json'}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) },
+    upload() { const i = el('input', {type: 'file', accept: '.json,application/json', onchange: async () => { try { const s = JSON.parse(await i.files[0].text()), test = createRoom(s); if (test.damaged || s?.version !== 1) throw 0; keeper.replace(s); panels.say('Your base is the one from the file.') } catch { panels.say('That file is not a base. Nothing was changed.') } }}); i.click() },
+    async camera(on) {
+      if (!on) { cam.stop(); cameraOn = false; body = null; head.lost(); panels.paint(); return }
+      faceless = 0
+      try { if (await cam.start()) { cameraOn = true; cameraNote = cam.head ? 'On. Hold an open palm for 0.6 s to centre your head.' : 'On: fists, guard and palm. ' + NO_FACE } } catch (e) { cameraOn = false; cameraNote = e.name === 'NotAllowedError' ? 'The browser was not allowed to use the camera.' : e.name === 'NotFoundError' ? 'There is no camera on this PC.' : e.message }
+      panels.paint()
+    },
+    sound(on) { sound.on = on },
+  }
+  panels = createPanels({act, jobs, get: () => ({last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
+
+  // ---------------------------------------------------------------- places
+  const tree = createTree({lean, onLoaded() { stage.settle() }}), realm = createRealm({lean})
+  const player = createPlayer({camera, canvas, room, blocked: () => performance.now() < hurtAt})
+  base = createBase({lean, room, onState: step})
+  const titans = createTitans({GLTFLoader, bytesOf, post: stage.post, sunDirection: SUN, shared: stage.shared}), head = createHeadLean(THREE), gate = createStanceGate(), clock = createClock(), palm = createHold(PALM_S), fists = createWrists(), nod = createSpeed(), show = createTags($('tags')), govern = createGovernor()
+  stage.titans = titans
+  const foes = createFoes({scene: base.scene, titans, lean, burst: base.burst, onSay: t => panels.say(t, 2200),
+    onHurt() { hearts--; player.shake(); sound.play('slam'); quake = 1; if (hearts > 0) return; hearts = STARS; hurtAt = performance.now() + 600; player.put({x: 32, y: 4, z: 45, yaw: 0}); panels.say('You are thrown back to the door. Nothing you own was touched.') },
+    onBeaten(what, bot) {
+      sound.play('win')
+      if (what === 'boss') { change({cmd: 'trophy.add', id: 'kraken-' + Date.now().toString(36), name: 'Socket Kraken', when: Date.now()}); panels.say('The Kraken falls. The memory is still full: close a program to free it.', 7000) }
+      else if (bot.job?.source === 'forge') { const j = bot.job; jobs.retry(j).then(() => panels.say(`The glitch breaks. ${j.title} is tried again.`), e => panels.say(`The glitch breaks. ${e.message}.`)) } else if (bot.job) { panels.say('The glitch breaks. HIVE’s job waits for your word.'); player.on = false; panels.wire(bot.job) }
+    }})
+  for (const p of [tree.place, realm.place, base.place]) stage.light(p)
+
+  function step(bot) {
+    const j = bot.job
+    if (bot.state === 'REPORT') { j.told = true; panels.receipt(j) }
+    if (bot.state === 'BLOCKED') sound.play('hit')
+  }
+  const cam = createCombatCamera({files: models(), onEnd: e => { cameraOn = false; body = null; head.lost(); cameraNote = e?.message ?? 'The camera stopped.'; panels.say(cameraNote); if (panels.open === 'menu') panels.paint() },
+    onBody(b, t, fresh) {
+      const dt = Math.min(.2, t - bodyAt); bodyAt = t; body = b; b.speeds = [...fists(b.wrists, fresh, t), 0]
+      if (b.matrix) { faceless = 0; head.see(b.matrix); b.speeds[2] = nod({x: b.matrix[12] / 100, y: b.matrix[13] / 100, z: b.matrix[14] / 100}, t) }
+      // Out of the picture: a quarter of a second of patience, then the head is back in the middle and nothing goes on turning.
+      else { nod(null, t); if (cam.head && (faceless += dt) > .25) head.lost() }
+      if (fresh && gate.mode === 'COMBAT' && Math.max(b.speeds[0], b.speeds[1]) > 2.2) strike()
+      if (palm(b.palm, dt)) panels.say(head.recalibrate() ? 'Centred. Your head rests here.' : 'Palm seen, but no head yet.', 1800)
+    }})
+
+  function go(to, god) {
+    const was = level
+    if (to === 'realm') { realm.enter(god ?? realm.god ?? panels.state.god); panels.state.god = realm.god; realm.list(jobs.of(realm.god)) }
+    if (to === 'tree' && god) tree.look(god); else if (to === 'tree') tree.whole()
+    level = to; if (was !== to) warp = 1
+    stage.show({tree: tree.scene, realm: realm.scene, base: base.scene}[to]); foes.show(to === 'base')
+    camera.fov = to === 'base' ? 72 : 50; camera.up.set(0, 1, 0); camera.updateProjectionMatrix()
+    document.querySelectorAll('#levels button').forEach(b => b.setAttribute('aria-current', b.dataset.go === to))
+    $('bar').hidden = to !== 'base'; $('stick').hidden = $('thumbs').hidden = !touch || to !== 'base'; $('hint').textContent = ''
+    if (to === 'realm') { if (innerWidth > 900) panels.show('realm'); else panels.close() } else if (panels.open === 'realm') panels.close()
+    act.opened(!!panels.open)
+    if (to === 'base') { player.moved = true; if (mode === 'CRITICAL') arise() }
+    panels.say({tree: 'The World Tree. Click somebody to enter their realm.', realm: `${nameOf(realm.god ?? 'golem')}’s realm. Click a slab to look inside.`, base: touch ? 'Your base.' : 'Your base. Click to look around.'}[to], 3200)
+  }
+
+  // ---------------------------------------------------------------- the card's memory
+  const pct = () => T?.gpu.vram_used_gb / T?.gpu.vram_total_gb
+  function tide() {
+    const now = govern(T?.gpu.vram_governor_mode ?? null), m = $('meter'), g = T?.gpu
+    m.className = now ?? ''; m.textContent = g?.vram_total_gb ? `GPU ${g.vram_used_gb.toFixed(1)} / ${g.vram_total_gb.toFixed(1)} GB${g.temp_c === null ? '' : ` · ${g.temp_c} °C`}${now && now !== 'NORMAL' ? ' · ' + now : ''}` : link.possible ? 'No reading from this PC' : 'Opened as a file: no readings'
+    base?.crates(T ? T.storage.vault_crates_filled : null)
+    if (now === mode) return
+    const was = mode; mode = now
+    stage.freeze(now === 'CRITICAL')
+    if (now === 'PRESSURE') panels?.say('Graphics memory is above 75 %. Distant workers stand still to go easy on it; their work goes on.')
+    if (now === 'CRITICAL') arise()
+    else { bossArmed = true; foes.dismiss(); if (was === 'CRITICAL') panels?.say('Graphics memory is out of danger. The Kraken sinks away.') }
+  }
+  function arise() {
+    if (!bossArmed || !base) return
+    if (level !== 'base') return panels.say('Graphics memory is above 85 %. Something rises at your base.', 6000)
+    bossArmed = false; sound.play('rise'); quake = 1
+    foes.summon(player.p).catch(e => panels.say(e.message)); panels.say('Graphics memory is above 85 %: the Socket Kraken. Guard with F, strike with a click.', 7000)
+  }
+  const METER = {
+    vram: ['Memory', () => [pct(), T && `${Math.round(pct() * 100)} %`]], heat: ['Arcane heat', () => [T?.gpu.arcane_heat, T && `${T.gpu.temp_c} °C`]], load: ['GPU load', () => T?.gpu.load_pct == null ? [null] : [T.gpu.load_pct / 100, `${T.gpu.load_pct} %`]],
+    bots: ['Workers', () => [base.crew.busy() / Math.max(1, slots()), `${base.crew.busy()} of ${slots()}`]], vault: ['Vault', () => [T?.storage.vault_crates_filled / 20, T && `${T.storage.vault_crates_filled} of 20`]], queue: ['Queue', () => { const n = jobs.list.filter(isOpen).length; return [Math.min(1, n / 10), `${n} open`] }],
+  }
+  function reading(p) {
+    if (METERS.includes(p.source)) { const [v, text] = METER[p.source][1](); return {value: Number.isFinite(v) ? v : null, text: Number.isFinite(v) ? text : '?'} }
+    const j = jobs.get(p.source)
+    if (!j) return {value: null, text: 'past', lines: ['no longer in the queue', ...cut(p.body)]}
+    return {value: j.state === 'done' ? 1 : j.progress, text: j.state === 'running' ? Math.round(j.progress * 100) + ' %' : j.state, lines: [j.state, ...j.lines.slice(-3).flatMap(l => cut(l.slice(14)).slice(0, 1))]}
+  }
+  const cut = s => s ? s.match(/.{1,30}/g) : []
+  const slots = () => Math.min(base.crew.bots.length, T?.ram.max_bot_slots ?? 3)
+
+  // ---------------------------------------------------------------- hands
+  const aimed = () => base.look(camera, 5)
+  function strike() {
+    const now = performance.now(); if (now - strikeAt < 420 || level !== 'base') return
+    strikeAt = now; pulse = .25
+    const f = player.target ? new THREE.Vector3(player.target.x - camera.position.x, player.target.y - camera.position.y, player.target.z - camera.position.z).normalize() : player.forward
+    sound.play(foes.strike(camera.position, f) ? 'hit' : 'cast')
+  }
+  function hit() {
+    if (gate.mode === 'COMBAT' || foes.near(player.p) && foes.list().length) return strike()
+    const s = player.aim(6), o = aimed()
+    if (o && (!s || o.t < s.t)) return touch && (o.thing || o.pin) ? remove() : panels.say(o.portal ? 'Walk into it.' : 'R takes it away, E uses it.', 1500)
+    if (!s) return
+    if (s.y < 1) return panels.say('Nothing below this.', 1200)
+    const id = room.blocks[(s.y * 64 + s.z) * 64 + s.x]
+    change({cmd: 'block.set', x: s.x, y: s.y, z: s.z, block: null}, 'player'); base.burst(new THREE.Vector3(s.x + .5, s.y + .5, s.z + .5), BLOCKS[id].colour, 14, 1.8); sound.play('tick')
+  }
+  function put() {
+    if (gate.mode === 'COMBAT') return
+    const s = player.aim(6); if (!s) return
+    const {x, y, z} = s.before, p = player.p
+    if (x + 1 > p.x - .3 && x < p.x + .3 && z + 1 > p.z - .3 && z < p.z + .3 && y + 1 > p.y && y < p.y + 1.75) return
+    try { change({cmd: 'block.set', x, y, z, block: BAG[block][0].id}, 'player'); sound.play('tick') } catch { /* outside the world */ }
+  }
+  function use() {
+    const o = aimed(); if (!o) return
+    if (o.portal) return go('realm', o.portal)
+    if (o.bot?.job) return panels.wire(o.bot.job)
+    if (o.bot) return panels.show('shop')
+    if (o.pin) {
+      const p = room.lists.pins.find(p => p.id === o.pin); if (!p) return
+      if (p.widget !== 'button') { const j = jobs.get(p.source); return j ? panels.wire(j) : METERS.includes(p.source) ? panels.show('wire', {job: null, tab: 'Events'}) : panels.say(p.body || p.title) }
+      const c = base.pins.get(p.id)?.userData.cap; if (c) { c.position.y = .91; setTimeout(() => { c.position.y = .96 }, 180) }
+      sound.play('gear')
+      try { const what = JSON.parse(p.body); if (what.hive) { const j = jobs.get('hive:' + what.hive); if (!j) throw Error('HIVE no longer knows this task'); panels.wire(j) } else order(what) } catch (e) { panels.say(e.message) }
+      return
+    }
+    if (o.thing) { const t = room.lists.things.find(t => t.id === o.thing); panels.say(`${catalogItem(t.item).name}. R takes it away.`, 2000) }
+  }
+  function remove() { const o = aimed(), th = o?.thing && room.lists.things.find(t => t.id === o.thing); if (th && room.lists.temples.some(t => t.x === th.x && t.z === th.z)) return panels.say('This one holds a temple portal.'); if (o?.thing) change({cmd: 'thing.remove', id: o.thing}, 'player'); else if (o?.pin) change({cmd: 'pin.remove', id: o.pin}, 'player') }
+  const choose = n => { block = (n + BAG.length) % BAG.length; $('bar').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === block)) }
+  $('bar').append(...BAG.map(([b], i) => el('button', {type: 'button', onclick: () => choose(i), '--c': b.colour, title: b.name}, el('kbd', {}, i < 10 ? String((i + 1) % 10) : '-'), el('i'), b.name))); choose(0)
+
+  const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)
+  let guardKey = false, tilt = 0
+  addEventListener('keydown', e => {
+    if (typing(e)) { if (e.key === 'Escape') e.target.blur(); return }
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName === 'BUTTON') return
+    const k = e.code, once = {KeyT: () => go('tree'), KeyN: () => go('realm'), KeyH: () => go('base'), KeyB: () => panels.toggle('shop'), KeyL: () => panels.toggle('wire'), KeyM: () => panels.toggle('menu'), Escape: () => { panels.open ? panels.close() : level === 'realm' ? realm.back() : 0 }, KeyU: () => act.undo()}, inBase = {KeyE: use, KeyR: remove, Minus: () => choose(10)}
+    if (!e.repeat && (once[k] ?? (player.on && inBase[k]))) { (once[k] ?? inBase[k])(); return }
+    if (level !== 'base' || !player.on) return
+    if (/^Digit\d$/.test(k)) choose((+k[5] + 9) % 10)
+    if (k === 'KeyF') guardKey = true
+    if (k === 'KeyZ') tilt = -1; if (k === 'KeyX') tilt = 1
+    player.keys.add(k); if (k === 'Space' || k.startsWith('Arrow')) e.preventDefault()
+  })
+  addEventListener('keyup', e => { player.keys.delete(e.code); if (e.code === 'KeyF') guardKey = false; if (e.code === 'KeyZ' && tilt < 0 || e.code === 'KeyX' && tilt > 0) tilt = 0 })
+  addEventListener('blur', () => { guardKey = false; tilt = 0 })
+  canvas.addEventListener('contextmenu', e => e.preventDefault())
+  let drag = null
+  canvas.addEventListener('pointerdown', e => {
+    sound.wake(); canvas.focus()
+    if (level === 'base' && panels.open) panels.close()
+    if (level === 'base' && e.pointerType === 'mouse') {
+      if (document.pointerLockElement !== canvas) { Promise.resolve(canvas.requestPointerLock?.()).catch(() => {}); drag = {id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, lock: true}; return }
+      e.button === 0 ? hit() : e.button === 2 && put(); return
+    }
+    drag = {id: e.pointerId, x: e.clientX, y: e.clientY, far: 0}; canvas.setPointerCapture(e.pointerId)
+  })
+  canvas.addEventListener('pointermove', e => {
+    if (drag?.id !== e.pointerId || document.pointerLockElement === canvas) return
+    if (!e.buttons) { drag = null; return }               // let go outside the page
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.far += Math.hypot(dx, dy)
+    if (level === 'base') player.turn(dx, dy, .005)
+    else { const eye = level === 'tree' ? tree.eye : realm.eye; eye.yaw -= dx * .005; eye.pitch = Math.max(-.25, Math.min(1.1, eye.pitch + dy * .004)) }
+  })
+  const point = e => [(e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2]
+  canvas.addEventListener('pointerup', e => {
+    const d = drag; drag = null; if (!d || d.far > 6) return
+    if (level === 'tree') { const g = tree.pick(...point(e), camera); if (g) go('realm', g); else tree.whole() }
+    if (level === 'realm') { const j = realm.pick(...point(e), camera); if (j) { realm.dive(j); panels.wire(j) } else realm.back() }
+  })
+  canvas.addEventListener('pointercancel', () => { drag = null })
+  canvas.addEventListener('wheel', e => { e.preventDefault(); if (level === 'base') choose(block + Math.sign(e.deltaY)); else { const eye = level === 'tree' ? tree.eye : realm.eye, [lo, hi] = level === 'tree' ? [3.5, 44] : [4, 16]; eye.far = Math.max(lo, Math.min(hi, eye.far * (1 + Math.sign(e.deltaY) * .12))) } }, {passive: false})
+  const stick = $('stick'), knob = stick.firstChild, steer = e => { const r = stick.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const n = Math.max(1, Math.hypot(x, y)); x /= n; y /= n; player.move.x = x; player.move.z = -y; knob.style.translate = `${x * 34}px ${y * 34}px` }, rest = () => { player.move.x = player.move.z = 0; knob.style.translate = '' }
+  stick.addEventListener('pointerdown', e => { stick.setPointerCapture(e.pointerId); steer(e) }); stick.addEventListener('pointermove', e => stick.hasPointerCapture(e.pointerId) && steer(e)); stick.addEventListener('pointerup', rest); stick.addEventListener('pointercancel', rest)
+  $('thumbs').addEventListener('pointerdown', e => { const d = e.target.dataset.do; if (d === 'guard') { guardKey = true; addEventListener('pointerup', () => { guardKey = false }, {once: true}) } else ({use, place: put, hit, jump: () => player.jump()})[d]?.() })
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { go(b.dataset.go); b.blur() }))
+  document.querySelectorAll('[data-panel]').forEach(b => b.addEventListener('click', () => panels.toggle(b.dataset.panel)))
+  $('stop').onclick = () => { jobs.stopAll(); jobs.stopHive().then(() => panels.say('Everything open was stopped.'), e => panels.say('This page’s jobs were stopped. HIVE did not answer: ' + e.message)) }
+  // Clicked with the mouse, a button must not keep the space bar. With the keyboard it stays where it is.
+  addEventListener('click', e => { if (e.detail) e.target.closest?.('#bar button, [data-panel], #stop')?.blur() })
+  $('home').hidden = !readCoordinatorMeta()
+  addEventListener('pagehide', () => { if (handle) keeper.leave() })
+
+  // ---------------------------------------------------------------- one picture
+  function frame(dt) {
+    if (!handle) return
+    const now = performance.now(), still = mode === 'CRITICAL' ? 'all' : mode === 'PRESSURE' ? 'far' : null, frozen = still === 'all'
+    warp = Math.max(0, warp - dt * 1.7); stage.post.look.uWarp.value = warp * warp * .8; quake = Math.max(0, quake - dt * 2); stage.post.look.uFlash.value = quake * .12
+    if (!cameraOn || !cam.head) head.lean(player.on ? tilt : 0)
+    const leaning = head.update(dt)
+    // Fighting happens only where he stands; elsewhere time is always his own.
+    const here = level === 'base', guard = () => guardKey || Math.abs(leaning.roll) > 7 || !!(body?.hands && Number.isFinite(body.shoulders) && body.hands.every(y => y > body.shoulders))
+    const stance = gate.update({hands: body?.hands, shoulders: body?.shoulders, key: here && guardKey, enemy: here && player.on && foes.near(player.p)}, dt)
+    pulse = Math.max(0, pulse - dt)
+    const speeds = [pulse > 0 ? 2.4 : 0, (player.pace?.walk ?? 0) / 2.2, Math.min(2, (player.pace?.spin ?? 0) * .5), ...(body?.speeds ?? [])], pace = clock.update(here ? stance : 'SANDBOX', speeds, dt), slow = dt * pace
+    stage.post.look.uSlow.value += ((here && stance === 'COMBAT' ? 1 - pace : 0) * .55 - stage.post.look.uSlow.value) * Math.min(1, dt * 5)
+    if (here) player.pace = player.update(dt, {lean: leaning, combat: stance === 'COMBAT', enemies: foes.list(), cameraOn: cameraOn && cam.head})
+    if (here) { base.push(player.p); const g = player.on && base.through(player.p); if (g) { player.p.z += player.p.z > 32 ? -2.2 : 2.2; player.p.x += player.p.x > 54 ? -1.5 : player.p.x < 10 ? 1.5 : 0; player.turn(Math.PI / .0022, 0); go('realm', g) } }
+    // The workers go on wherever he looks: they follow the queue, not the picture.
+    base.crew.assign(jobs.list, slots())
+    for (const j of jobs.list) if (isOpen(j) && j.source === 'forge' && !j.extra.again) lay(j)
+    base.sites(jobs.list)
+    base.update(slow, here ? camera.position : FAR, {speed: 2.4 + 2.4 * (T?.cpu.worker_speed_mult ?? 1), still: here ? still : 'all'})
+    foes.haunt(base.crew.bots); foes.update(here ? slow : 0, player, {guard, real: here ? dt : 0})
+    const open = jobs.list.filter(isOpen), working = new Set(open.filter(j => j.state === 'running').map(j => j.god)), busy = new Set(open.map(j => j.god))
+    if (level === 'tree') tree.update(dt, camera, {working, busy, frozen})
+    if (level === 'realm') { realm.list(jobs.of(realm.god)); realm.update(dt, camera, {frozen, working: working.has(realm.god)}) }
+    if (here) { shot = player.on ? player.aim(7) : shot; $('aim').className = player.target ? 'lock' : '' }
+    if ((tagT -= dt) < 0) { tagT = .12; tags = names(working, open); if (here) $('hint').textContent = player.on ? hint().replace(/^[ER]  /, k => touch ? '' : k) : '' ; const boss = foes.boss; panels.fight(here && stance === 'COMBAT' ? {name: boss?.hp > 0 ? 'Socket Kraken' : foes.mobs.size ? 'Glitch' : 'On guard', hp: boss?.hp > 0 ? boss.hp / 12 : null, hearts, pace} : null); if (stance !== 'COMBAT') hearts = STARS }
+    show(tags, camera)
+    if ((readT -= dt) < 0) { readT = .5; if (here) base.read(reading); if (!T) tide(); link.bots(base.crew.busy()) }
+  }
+  const FAR = new THREE.Vector3(1e4, 0, 1e4)
+  function names(working, open) {
+    const now = performance.now(), v = new THREE.Vector3()
+    for (const [g, b] of blurbs) if (b.until < now) blurbs.delete(g)
+    if (level === 'tree') return GODS.map(g => { const b = blurbs.get(g), p = tree.head(g, v); return {x: p.x, y: p.y, z: p.z, text: nameOf(g), small: b?.text ?? (working.has(g) ? open.find(j => j.god === g && j.state === 'running')?.title : null), colour: b?.colour ?? colourOf(g), first: b ? 40 : working.has(g) ? 20 : 0, far: 60} })
+    if (level === 'realm') return realm.tags()
+    return [...base.crew.bots.filter(b => b.job).map(b => ({x: b.root.position.x, y: b.root.position.y + 1.85, z: b.root.position.z, text: b.state === 'BLOCKED' ? `Blocked: ${b.job.title}` : b.job.title, small: b.state === 'BLOCKED' ? b.job.reason : b.state === 'WORK' ? b.moving ? 'on the way' : b.job.state === 'queued' ? 'waits for its turn' : `at work, ${Math.round(b.job.progress * 100)} %` : {FETCH: 'fetches wood', DEPOSIT: 'brings it back', REPORT: 'reports'}[b.state], colour: colourOf(b.job.god), bad: b.state === 'BLOCKED', first: b.state === 'BLOCKED' ? 20 : 0, far: 34})),
+      ...room.lists.temples.map(t => ({x: t.x, y: 8.2, z: t.z, text: nameOf(t.god), colour: colourOf(t.god), far: 16})), ...room.lists.pins.map(p => { const r = p.widget === 'button' ? null : reading(p); return {x: p.x, y: p.y + 2.4, z: p.z, text: p.title, small: r?.text ?? 'press E', far: 7} }),
+      {x: 44.5, y: 6.7, z: 36, text: 'Vault', small: T ? `disk ${T.storage.vault_crates_filled * 5} % full` : 'no reading', far: 12}]
+  }
+  function hint() {
+    if (gate.mode === 'COMBAT') return ''
+    const o = aimed(); if (!o || shot && shot.t < o.t - .1) return ''
+    return o.portal ? `E  enter ${nameOf(o.portal)}’s realm` : o.bot ? o.bot.job ? 'E  look inside' : 'E  give work' : o.pin ? room.lists.pins.find(p => p.id === o.pin)?.widget === 'button' ? 'E  press' : 'E  look inside' : o.thing ? 'R  take away' : ''
+  }
+
+  // ---------------------------------------------------------------- first picture
+  for (let i = 0; link.possible && !link.open && i < 25; i++) await new Promise(r => setTimeout(r, 80))
+  const {state, broken, sure} = await keeper.open()
+  if (state) room.load(state)
+  // Finished things nobody owns any more need no space; but only once it is certain which room this is.
+  for (const id of await store.get('queue', 'built').catch(() => null) ?? []) !sure || room.lists.things.some(t => t.id === id) ? made.add(id) : store.remove('builds', id).catch(() => {})
+  base.changed(null); player.put(room.player); mend()
+  await jobs.restore()
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, act, keeper, gate, clock, head, link, go, strike, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }}
+  handle = 1; keeper.begin(); go('tree'); warp = 0; tide(); stage.start()
+  if (broken) panels.say(`Your saved base was damaged. ${state ? 'This is the copy from this browser' : 'This is a fresh one'}; the damaged file is kept as ${broken}.`, 12_000)
+  $('cover').classList.add('gone'); setTimeout(() => $('cover').remove(), 900)
+  globalThis.ready = true
+}
+/** The camera models, if this build carries them. */
+function models() {
+  const url = (id, type) => { const t = $(id); return t ? URL.createObjectURL(new Blob([bytesOf(id)], {type})) : null }
+  if (!$('mp-module')) return {}
+  let made = null
+  const all = () => made ??= {module: url('mp-module', 'text/javascript'), loader: url('mp-loader', 'text/javascript'), wasm: url('mp-wasm', 'application/wasm'), face: url('mp-face'), pose: url('mp-pose'), hand: url('mp-hand')}
+  return Object.defineProperties({}, Object.fromEntries(['module', 'loader', 'wasm', 'face', 'pose', 'hand'].map(k => [k, {get: () => all()[k]}])))
+}
+start().catch(e => { console.error(e); globalThis.failed = true; $('cover-line').textContent = 'It could not start: ' + e.message })
