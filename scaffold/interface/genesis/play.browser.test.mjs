@@ -125,7 +125,7 @@ test('A crossing counts once whatever is undone, a refused save can be sent agai
 })
 
 test('A run whose save was cut off is never given to the next person',async t=>{
-  const {page:p,navigate}=await liveGenesis(t)
+  const {page:p,navigate,faults}=await liveGenesis(t)
   const action=name=>p.getByRole('button',{name,exact:true}).click()
   const kept=text=>p.locator('#crossingKept').filter({hasText:text}).waitFor()
   const other=(method,path,body)=>p.evaluate(async([method,path,body])=>{
@@ -149,4 +149,5 @@ test('A run whose save was cut off is never given to the next person',async t=>{
   assert.equal((await other('GET','/api/play')).xp,0)
   await other('POST','/api/profiles/switch',{profile_id:first})
   assert.equal((await other('GET','/api/play')).xp,0)
+  assert.deepEqual(faults,[])
 })
