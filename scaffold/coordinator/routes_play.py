@@ -67,6 +67,18 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         body = await read_json(request, max_bytes=4096, allowed=(*_RUN, "profile", "seconds"), required=(*_RUN, "profile"))
         return await run(who, "record", writes=True, **same(who, body))
 
+    @router.post("/work-piece")
+    async def play_work_piece(request: Request):
+        guard_mutating(request, ctx)
+        who = person()
+        body = await read_json(
+            request,
+            max_bytes=4096,
+            allowed=("artifact_id", "piece_kind", "work_kind", "profile"),
+            required=("artifact_id", "piece_kind", "profile"),
+        )
+        return await run(who, "record_finished_work", writes=True, **same(who, body))
+
     @router.put("/avoid")
     async def play_avoid(request: Request):
         guard_mutating(request, ctx)

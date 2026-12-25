@@ -28,7 +28,7 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
 
   let ratio = Math.min((globalThis.devicePixelRatio || 1), 1.5)
   let width = 800, height = 600
-  let handle = 0, running = false, last = 0, fps = 20, frozen = false
+  let handle = 0, running = false, yielded = false, tier = 'full', last = 0, fps = 20, frozen = false, userStill = false, pressureFreeze = false
   let snap = {level: 'tree', realmGod: null, gods: [], jobs: [], room: null, player: null, yaw: 0, telemetry: null, mode: null, frozen: false, theme: 'arcane'}
   let treeHitboxes = []
   let realmHitboxes = []
@@ -259,7 +259,64 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
     light() {},
     show() {},
     set titans(_t) {},
-    freeze(on) { frozen = Boolean(on) },
+    freeze(on) { pressureFreeze = Boolean(on); frozen = userStill || pressureFreeze },
+    pause() {
+      running = false
+      if (handle && typeof globalThis.cancelAnimationFrame === 'function') {
+        globalThis.cancelAnimationFrame(handle)
+        handle = 0
+      }
+    },
+    yield() {
+      if (yielded) return false
+      yielded = true
+      tier = 'headless'
+      running = false
+      if (handle && typeof globalThis.cancelAnimationFrame === 'function') {
+        globalThis.cancelAnimationFrame(handle)
+        handle = 0
+      }
+      return true
+    },
+    resume() {
+      yielded = false
+      tier = userStill ? 'still' : 'full'
+      frozen = userStill || pressureFreeze
+      if (!running) {
+        running = true
+        last = globalThis.performance?.now?.() ?? 0
+        draw()
+        if (typeof globalThis.requestAnimationFrame === 'function') {
+          handle = globalThis.requestAnimationFrame(tick)
+        }
+      }
+      return Promise.resolve(true)
+    },
+    setTier(next) {
+      if (next === 'headless') {
+        yielded = true; tier = 'headless'; running = false
+        if (handle && typeof globalThis.cancelAnimationFrame === 'function') {
+          globalThis.cancelAnimationFrame(handle); handle = 0
+        }
+        return Promise.resolve(false)
+      }
+      if (next !== 'still' && next !== 'full') {
+        throw new Error(`Invalid compute tier: ${String(next)}`)
+      }
+      userStill = next === 'still'
+      frozen = userStill || pressureFreeze
+      yielded = false
+      tier = next
+      if (!running) {
+        running = true
+        last = globalThis.performance?.now?.() ?? 0
+        draw()
+        if (typeof globalThis.requestAnimationFrame === 'function') {
+          handle = globalThis.requestAnimationFrame(tick)
+        }
+      }
+      return Promise.resolve(true)
+    },
     set2dSnapshot(next) { if (next && typeof next === 'object') snap = {...snap, ...next} },
     getTreeHitboxes() { return treeHitboxes.map(h => ({...h})) },
     pick2d(clientX, clientY) {
@@ -298,6 +355,10 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
         onResize = null
       }
     },
+    get running() { return running },
+    get yielded() { return yielded },
+    get tier() { return tier },
+    get back() { return Promise.resolve(running) },
     get fps() { return fps },
     get ratio() { return ratio },
   }

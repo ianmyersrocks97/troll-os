@@ -44,6 +44,7 @@ try:
         NodeReport,
         VisualModeState,
         advise_mesh_duties,
+        is_offload_data_class_allowed,
         validate_report_payload,
     )
 except ImportError:  # pragma: no cover - fallback for direct script invocation
@@ -62,6 +63,7 @@ except ImportError:  # pragma: no cover - fallback for direct script invocation
         NodeReport,
         VisualModeState,
         advise_mesh_duties,
+        is_offload_data_class_allowed,
         validate_report_payload,
     )
 
@@ -145,7 +147,9 @@ CREATE TABLE IF NOT EXISTS job_leases (
     expires_at          REAL,
     completed_at        REAL,
     result_digest       TEXT,
-    cancel_reason       TEXT
+    cancel_reason       TEXT,
+    data_class          TEXT NOT NULL DEFAULT 'P0',
+    allow_p1_offload    INTEGER NOT NULL DEFAULT 0 CHECK (allow_p1_offload IN (0, 1))
 );
 
 CREATE TABLE IF NOT EXISTS consumed_packets (
@@ -179,6 +183,10 @@ CREATE TABLE IF NOT EXISTS node_reports (
 
 class DeviceMeshError(RuntimeError):
     """Base error for device pairing and lease dispatch operations."""
+
+
+class DataClassPolicyError(DeviceMeshError):
+    """Mesh dispatch or failover refused by Charter §5.1 data-class policy."""
 
 
 class PairingError(DeviceMeshError):
@@ -507,6 +515,14 @@ class DeviceMeshStore:
             if str(mode).lower() != "wal":
                 raise DeviceMeshError(f"WAL mode unavailable on {self.path} (got {mode!r})")
             conn.executescript(_SCHEMA)
+            cols = {str(r["name"]) for r in conn.execute("PRAGMA table_info(job_leases)").fetchall()}
+            if "data_class" not in cols:
+                conn.execute("ALTER TABLE job_leases ADD COLUMN data_class TEXT NOT NULL DEFAULT 'P0'")
+            if "allow_p1_offload" not in cols:
+                conn.execute(
+                    "ALTER TABLE job_leases ADD COLUMN allow_p1_offload INTEGER NOT NULL DEFAULT 0 "
+                    "CHECK (allow_p1_offload IN (0, 1))"
+                )
         finally:
             conn.close()
 
@@ -1462,15 +1478,32 @@ class DeviceMeshStore:
         payload_digest: str,
         required_capability: str,
         *,
+        data_class: str | None = None,
+        allow_p1_offload: bool = False,
         lease_ttl_s: float = 30.0,
         preferred_worker_id: str | None = None,
         require_fresh_report: bool = False,
         stop_latched: bool = False,
         now_ts: float | None = None,
     ) -> dict[str, Any]:
-        """Assign a single-owner lease to a healthy capable worker; idempotent on completed jobs."""
+        """Assign a single-owner lease to a healthy capable worker; idempotent on completed jobs.
+
+        Charter §5.1 (W4-1): untagged/None/empty and P0 jobs are strictly local and raise
+        ``DataClassPolicyError``. P1 requires ``allow_p1_offload=True``. P2 is eligible.
+        """
         if stop_latched:
             raise StopLatchedError("dispatch refused: stop_latched is True")
+        if type(allow_p1_offload) is not bool:
+            raise ValueError("allow_p1_offload must be a boolean")
+        allowed_dc, dc_reason = is_offload_data_class_allowed(
+            data_class, allow_p1_offload=allow_p1_offload
+        )
+        if not allowed_dc:
+            raise DataClassPolicyError(
+                f"dispatch refused ({dc_reason}): Charter §5.1 requires P0/untagged work to stay local"
+            )
+        dc_norm = str(data_class).strip().upper()
+        p1_flag = 1 if allow_p1_offload else 0
         jid = _require_nonempty_str(job_id, "job_id")
         pdig = _require_nonempty_str(payload_digest, "payload_digest")
         req_cap = _require_nonempty_str(required_capability, "required_capability")
@@ -1499,6 +1532,7 @@ class DeviceMeshStore:
                             "attempt": int(existing["attempt"]),
                             "result_digest": str(existing["result_digest"]),
                             "completed_at": float(existing["completed_at"]),
+                            "data_class": str(existing["data_class"]),
                         }
                     if state == "cancelled":
                         cancel_reason = str(existing["cancel_reason"] or "")
@@ -1514,9 +1548,11 @@ class DeviceMeshStore:
                         if (
                             str(existing["payload_digest"]) != pdig
                             or str(existing["required_capability"]) != req_cap
+                            or str(existing["data_class"]) != dc_norm
+                            or bool(existing["allow_p1_offload"]) != allow_p1_offload
                         ):
                             raise DeviceMeshError(
-                                f"job_id {jid!r} is already active with different payload/capability"
+                                f"job_id {jid!r} is already active with different payload/capability/data_class"
                             )
                         conn.execute("COMMIT")
                         return {
@@ -1530,6 +1566,7 @@ class DeviceMeshStore:
                             "attempt": int(existing["attempt"]),
                             "leased_at": float(existing["leased_at"]),
                             "expires_at": float(existing["expires_at"]),
+                            "data_class": str(existing["data_class"]),
                         }
 
                 eligible = self._eligible_workers(
@@ -1548,9 +1585,10 @@ class DeviceMeshStore:
                     conn.execute(
                         "INSERT INTO job_leases("
                         "job_id, payload_digest, required_capability, state, worker_id, "
-                        "lease_token, attempt, lease_ttl_s, leased_at, expires_at"
-                        ") VALUES (?, ?, ?, 'active', ?, ?, ?, ?, ?, ?)",
-                        (jid, pdig, req_cap, chosen, lease_token, attempt, ttl, now, expires_at),
+                        "lease_token, attempt, lease_ttl_s, leased_at, expires_at, "
+                        "data_class, allow_p1_offload"
+                        ") VALUES (?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (jid, pdig, req_cap, chosen, lease_token, attempt, ttl, now, expires_at, dc_norm, p1_flag),
                     )
                 else:
                     attempt = int(existing["attempt"]) + 1
@@ -1558,9 +1596,10 @@ class DeviceMeshStore:
                         "UPDATE job_leases "
                         "SET payload_digest = ?, required_capability = ?, state = 'active', "
                         "worker_id = ?, lease_token = ?, attempt = ?, lease_ttl_s = ?, "
-                        "leased_at = ?, expires_at = ?, cancel_reason = NULL "
+                        "leased_at = ?, expires_at = ?, cancel_reason = NULL, "
+                        "data_class = ?, allow_p1_offload = ? "
                         "WHERE job_id = ?",
-                        (pdig, req_cap, chosen, lease_token, attempt, ttl, now, expires_at, jid),
+                        (pdig, req_cap, chosen, lease_token, attempt, ttl, now, expires_at, dc_norm, p1_flag, jid),
                     )
                 conn.execute("COMMIT")
             except BaseException:
@@ -1579,6 +1618,7 @@ class DeviceMeshStore:
             "attempt": attempt,
             "leased_at": now,
             "expires_at": expires_at,
+            "data_class": dc_norm,
         }
 
     def heartbeat(
@@ -1685,6 +1725,26 @@ class DeviceMeshStore:
                     req_cap = str(row["required_capability"])
                     old_attempt = int(row["attempt"])
                     ttl = float(row["lease_ttl_s"])
+
+                    allowed_dc, dc_reason = is_offload_data_class_allowed(
+                        row["data_class"], allow_p1_offload=bool(row["allow_p1_offload"])
+                    )
+                    if not allowed_dc:
+                        conn.execute(
+                            "UPDATE job_leases "
+                            "SET state = 'orphaned', lease_token = NULL, cancel_reason = ? "
+                            "WHERE job_id = ?",
+                            (dc_reason, jid),
+                        )
+                        orphaned.append(
+                            {
+                                "job_id": jid,
+                                "previous_worker_id": old_wid,
+                                "attempt": old_attempt,
+                                "reason": dc_reason,
+                            }
+                        )
+                        continue
 
                     candidates = self._eligible_workers(
                         conn,
@@ -1849,7 +1909,7 @@ class DeviceMeshStore:
             lease_rows = conn.execute(
                 "SELECT job_id, payload_digest, required_capability, state, worker_id, "
                 "attempt, lease_ttl_s, leased_at, expires_at, completed_at, "
-                "result_digest, cancel_reason "
+                "result_digest, cancel_reason, data_class "
                 "FROM job_leases ORDER BY job_id ASC"
             ).fetchall()
             duties = self._compute_duties_locked(conn, local_report=local_report, now_ts=now)

@@ -494,16 +494,36 @@ def test_wave2_mesh_status_local_report_and_authenticated_routes(client_and_stat
     )
     assert rw.status_code == 200, rw.text
 
-    assert client.post("/api/v4/mesh/jobs/dispatch", headers=HIVE_ACTOR, json={"job_id": "j1", "payload_digest": "a" * 64, "required_capability": "render"}).status_code == 403
-    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, json={"job_id": "j1", "payload_digest": "a" * 64, "required_capability": "render", "extra": 1}).status_code == 400
-    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, json={"job_id": "j1", "payload_digest": "a" * 64, "required_capability": "render", "require_fresh_report": "yes"}).status_code == 400
+    assert client.post("/api/v4/mesh/jobs/dispatch", headers=HIVE_ACTOR, json={"job_id": "j1", "payload_digest": "a" * 64, "required_capability": "render", "data_class": "P2"}).status_code == 403
+    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, json={"job_id": "j1", "payload_digest": "a" * 64, "required_capability": "render", "data_class": "P2", "extra": 1}).status_code == 400
+    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, json={"job_id": "j1", "payload_digest": "a" * 64, "required_capability": "render", "data_class": "P2", "require_fresh_report": "yes"}).status_code == 400
+    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, json={"job_id": "j1", "payload_digest": "a" * 64, "required_capability": "render", "data_class": "P2", "allow_p1_offload": "yes"}).status_code == 400
+    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, json={"job_id": "j1", "payload_digest": "a" * 64, "required_capability": "render", "data_class": 123}).status_code == 400
+    assert client.post(
+        "/api/v4/mesh/jobs/dispatch",
+        headers={**AUTH, "Content-Type": "application/json"},
+        content=b'{"job_id":"j1","payload_digest":"' + b"a" * 64 + b'","required_capability":"render","data_class":"\\ud800"}',
+    ).status_code == 400
+    # Charter §5.1 (W4-1): P0, untagged, empty, and non-opted-in P1 MUST be refused (403).
+    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, json={"job_id": "j-untagged", "payload_digest": "a" * 64, "required_capability": "render"}).status_code == 403
+    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, json={"job_id": "j-p0", "payload_digest": "a" * 64, "required_capability": "render", "data_class": "P0"}).status_code == 403
+    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, json={"job_id": "j-empty", "payload_digest": "a" * 64, "required_capability": "render", "data_class": ""}).status_code == 403
+    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, json={"job_id": "j-p1-no", "payload_digest": "a" * 64, "required_capability": "render", "data_class": "P1"}).status_code == 403
+    dj_p1 = client.post(
+        "/api/v4/mesh/jobs/dispatch",
+        headers=AUTH,
+        json={"job_id": "j-p1-ok", "payload_digest": "a" * 64, "required_capability": "render", "data_class": "P1", "allow_p1_offload": True, "lease_ttl_s": 30.0, "require_fresh_report": True},
+    )
+    assert dj_p1.status_code == 200, dj_p1.text
+    assert dj_p1.json()["data_class"] == "P1"
     dj = client.post(
         "/api/v4/mesh/jobs/dispatch",
         headers=AUTH,
-        json={"job_id": "j1", "payload_digest": "a" * 64, "required_capability": "render", "lease_ttl_s": 30.0, "require_fresh_report": True},
+        json={"job_id": "j1", "payload_digest": "a" * 64, "required_capability": "render", "data_class": "P2", "lease_ttl_s": 30.0, "require_fresh_report": True},
     )
     assert dj.status_code == 200, dj.text
     assert dj.json()["worker_id"] == "w1"
+    assert dj.json()["data_class"] == "P2"
 
     assert client.post("/api/v4/mesh/jobs/failover", headers=HIVE_ACTOR, json={}).status_code == 403
     assert client.post("/api/v4/mesh/jobs/failover", headers=AUTH, json={"extra": 1}).status_code == 400
@@ -514,14 +534,14 @@ def test_wave2_mesh_status_local_report_and_authenticated_routes(client_and_stat
     assert client.post("/api/profiles/guest/enter", headers=AUTH).status_code == 200
     assert client.post("/api/v4/mesh/report", headers=AUTH, json={"envelope": _make_env("rep-nonce-g", now + 1.0)}).status_code == 403
     assert client.post("/api/v4/mesh/workers/register", headers=AUTH, json={"worker_id": "w2", "capabilities": ["render"]}).status_code == 403
-    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, json={"job_id": "j2", "payload_digest": "b" * 64, "required_capability": "render"}).status_code == 403
+    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, json={"job_id": "j2", "payload_digest": "b" * 64, "required_capability": "render", "data_class": "P2"}).status_code == 403
     assert client.post("/api/v4/mesh/jobs/failover", headers=AUTH, json={}).status_code == 403
     assert client.post("/api/profiles/guest/exit", headers=AUTH).status_code == 200
 
     assert client.post("/api/stop", headers=AUTH).status_code == 200
     assert client.post("/api/v4/mesh/report", headers=AUTH, json={"envelope": _make_env("rep-nonce-s", now + 1.0)}).status_code == 409
     assert client.post("/api/v4/mesh/workers/register", headers=AUTH, json={"worker_id": "w2", "capabilities": ["render"]}).status_code == 409
-    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, json={"job_id": "j2", "payload_digest": "b" * 64, "required_capability": "render"}).status_code == 409
+    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, json={"job_id": "j2", "payload_digest": "b" * 64, "required_capability": "render", "data_class": "P2"}).status_code == 409
     assert client.post("/api/v4/mesh/jobs/failover", headers=AUTH, json={}).status_code == 409
     assert client.post("/api/system/clear-stop", headers=AUTH).status_code == 200
 

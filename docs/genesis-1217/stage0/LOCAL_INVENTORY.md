@@ -284,7 +284,7 @@ All six target roots live under `D:\Repos\`; none exist under `D:\reference-repo
 | `deer-flow` | `D:\Repos\deer-flow` | MIT (`LICENSE`, Bytedance) | Python 3.12+ + Node 22; FastAPI Gateway + LangGraph + Next.js UI; nginx :2026 | Super agent harness: sub-agents, memory, sandboxes, extensible skills | permissive-embeddable (MIT) |
 | `Kiln` | `D:\Repos\Kiln` | Mixed (`LICENSE.txt`, Chesterfield Laboratories) | uv workspace; Python (FastAPI, pydantic) + Svelte/Tailwind web UI + PyInstaller desktop | App + library to build AI products: evals, synthetic data, fine-tuning, RAG | license-mixed/unverified (per-component) |
 | `Mellow` | `D:\Repos\Mellow` | AGPL-3.0-only (`package.json` `license`) | Tauri 2.x + React v1.5.0; `tauri` dev/build | Pixel-art Windows desktop companion (listens, speaks, helps) | third-party AGPL external-process-only |
-| `bigcapital-local` | `D:\Repos\bigcapital-local` | no license file at root (README only) | Docker Compose; `http://127.0.0.1:8085` | Open-source accounting (QuickBooks/Xero replacement), localhost-only | license-missing/unverified |
+| `bigcapital-local` | `D:\Repos\bigcapital-local` | AGPL-3.0 (`app/LICENSE`; no root LICENSE file) | Docker Compose; `http://127.0.0.1:8085` | Open-source accounting (QuickBooks/Xero replacement), localhost-only | third-party AGPL external-process-only (`HOLD: D13 counsel`) |
 
 `D:\reference-repos\` exists (86 top-level entries, mostly `actual-dj-*` files plus `Codync/`, `JZZ-20261009/`, `BitChord-20261009/`, `sakura-crossing/`, `serato-cli-20261009/`, `WS-MIDI-Server-20261009/`); none of Edge0, laya, deer-flow, Kiln, Mellow, bigcapital-local are there.
 

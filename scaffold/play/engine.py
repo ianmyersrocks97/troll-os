@@ -23,6 +23,7 @@ GOOD_SHARE = 0.8
 MAX_LEVEL = 5
 MAX_PIECES = 10_000
 MAX_SECONDS = 24 * 3600
+PIECE_KINDS = ("lantern", "bench", "arch", "tile", "tree_branch", "monument", "shelf", "stone")
 PLAIN = {"id": "plain", "name": "No game, just the work"}
 _ID = re.compile(r"[A-Za-z0-9._:-]{1,96}")
 _CATALOG = json.loads(Path(__file__).with_name("games.json").read_text("utf-8"))
@@ -36,6 +37,10 @@ CREATE TABLE IF NOT EXISTS runs(
   PRIMARY KEY(profile, game, run_id));
 CREATE TABLE IF NOT EXISTS levels(profile TEXT NOT NULL, skill TEXT NOT NULL, level INTEGER NOT NULL, PRIMARY KEY(profile, skill));
 CREATE TABLE IF NOT EXISTS avoid(profile TEXT NOT NULL, need TEXT NOT NULL, PRIMARY KEY(profile, need));
+CREATE TABLE IF NOT EXISTS world_pieces(
+  profile TEXT NOT NULL, artifact_id TEXT NOT NULL, piece_kind TEXT NOT NULL,
+  work_kind TEXT NOT NULL, created_at REAL NOT NULL,
+  PRIMARY KEY(profile, artifact_id));
 """
 
 
@@ -126,6 +131,45 @@ class PlayStore:
                           (profile, skill, now))
         return {"saved": True, "skill": skill, "xp": xp, "level": now, "opened": now if now > was else None}
 
+    def record_finished_work(
+        self,
+        profile: str,
+        *,
+        artifact_id: Any,
+        piece_kind: Any,
+        work_kind: Any = "work",
+        guard=nullcontext(),
+    ) -> dict[str, Any]:
+        """Grant one permanent world piece per finished artifact_id.
+
+        X51 compliant: idempotent by artifact_id, no multiplier, no interruption flag,
+        no balance/currency, and nothing ever decreases. Leaving, returning, or cancelling
+        work costs nothing.
+        """
+        aid = _id(artifact_id, "artifact_id")
+        if not isinstance(piece_kind, str) or piece_kind not in PIECE_KINDS:
+            raise ValueError("piece_kind must be one of: " + ", ".join(PIECE_KINDS))
+        wk = _id(work_kind, "work_kind")
+        with self._tx(guard) as c:
+            old = c.execute(
+                "SELECT artifact_id, piece_kind, work_kind, created_at FROM world_pieces WHERE profile=? AND artifact_id=?",
+                (profile, aid),
+            ).fetchone()
+            if old:
+                count = c.execute("SELECT COUNT(*) FROM world_pieces WHERE profile=?", (profile,)).fetchone()[0]
+                return {"created": False, "piece": dict(old), "total_pieces": count}
+            now = self._clock()
+            c.execute(
+                "INSERT INTO world_pieces VALUES(?,?,?,?,?)",
+                (profile, aid, piece_kind, wk, now),
+            )
+            count = c.execute("SELECT COUNT(*) FROM world_pieces WHERE profile=?", (profile,)).fetchone()[0]
+        return {
+            "created": True,
+            "piece": {"artifact_id": aid, "piece_kind": piece_kind, "work_kind": wk, "created_at": now},
+            "total_pieces": count,
+        }
+
     def set_avoid(self, profile: str, words: Any, *, guard=nullcontext()) -> list[str]:
         if not isinstance(words, list) or len(words) > 32:
             raise ValueError("avoid must be a list")
@@ -146,7 +190,12 @@ class PlayStore:
                 "SELECT game, level, MIN(seconds/tried) AS seconds_per_piece FROM runs WHERE profile=? AND seconds IS NOT NULL "
                 "AND correct>=tried*? GROUP BY game, level ORDER BY game, level", (profile, GOOD_SHARE))]
             games = self._games(c, profile)
-        return {"avoid": avoid, "xp": sum(s["xp"] for s in skills), "skills": skills, "best": best, "games": games}
+            world_pieces = [dict(r) for r in c.execute(
+                "SELECT artifact_id, piece_kind, work_kind, created_at FROM world_pieces "
+                "WHERE profile=? ORDER BY created_at ASC, artifact_id ASC",
+                (profile,),
+            )]
+        return {"avoid": avoid, "xp": sum(s["xp"] for s in skills), "skills": skills, "best": best, "games": games, "world_pieces": world_pieces}
 
     def _games(self, c: sqlite3.Connection, profile: str, work: str | None = None) -> list[dict[str, Any]]:
         avoid = {r["need"] for r in c.execute("SELECT need FROM avoid WHERE profile=?", (profile,))}
@@ -164,5 +213,5 @@ class PlayStore:
     def forget(self, profile: str, *, guard=nullcontext()) -> None:
         """The person's own history, gone when they ask for it."""
         with self._tx(guard) as c:
-            for table in ("runs", "levels", "avoid"):
+            for table in ("runs", "levels", "avoid", "world_pieces"):
                 c.execute(f"DELETE FROM {table} WHERE profile=?", (profile,))

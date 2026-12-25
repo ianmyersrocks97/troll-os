@@ -270,3 +270,204 @@ test('telemetry WS URL builder, meta reader, and token refresh on daemon restart
     lnk2.close()
   }
 })
+
+import {attachStageLifecycle} from '../src/world/stage-lifecycle.js'
+
+function _makeFakeStageHarness() {
+  const listeners = new Map()
+  const canvas = {
+    addEventListener(type, fn, opts) {
+      if (!listeners.has(type)) listeners.set(type, [])
+      listeners.get(type).push({fn, once: Boolean(opts?.once)})
+    },
+    emit(type, ev = {}) {
+      const list = listeners.get(type) ?? []
+      listeners.set(type, list.filter(item => !item.once))
+      for (const item of list) item.fn(ev)
+    },
+  }
+  let lost = false, lossCalls = 0, restoreCalls = 0, resizes = 0, rafSeq = 0, cancelled = []
+  const rafs = new Map()
+  const events = []
+  const gl = {isContextLost: () => lost}
+  const renderer = {
+    shadowMap: {autoUpdate: true, needsUpdate: false},
+    forceContextLoss() {
+      lossCalls++
+      lost = true
+      canvas.emit('webglcontextlost', {preventDefault() { events.push('preventDefault') }})
+    },
+    forceContextRestore() {
+      restoreCalls++
+      setTimeout(() => {
+        lost = false
+        canvas.emit('webglcontextrestored', {})
+      }, 5)
+    },
+  }
+  const lc = attachStageLifecycle({
+    canvas,
+    gl,
+    renderer,
+    resize: () => resizes++,
+    frame: () => {},
+    onLost: (isLost, info) => events.push({isLost, voluntary: Boolean(info?.voluntary)}),
+    onLightPlace: (p) => { p.relightCount = (p.relightCount ?? 0) + 1; p.envTarget = {dispose() { p.disposed = (p.disposed ?? 0) + 1 }} },
+    raf: (cb) => { const id = ++rafSeq; rafs.set(id, cb); return id },
+    caf: (id) => { cancelled.push(id); rafs.delete(id) },
+    now: () => 100,
+  })
+  return {
+    canvas, gl, renderer, lc, events,
+    get lossCalls() { return lossCalls },
+    get restoreCalls() { return restoreCalls },
+    get resizes() { return resizes },
+    get cancelled() { return cancelled },
+    setLost(v) { lost = v },
+  }
+}
+
+test('world compute dial: yield releases once, resume coalesces, rapid re-yield returns false, saved world unchanged', async () => {
+  const h = _makeFakeStageHarness()
+  const placeA = {scene: {environment: 'envA'}, envTarget: {dispose() { this.gone = true }}}
+  const placeB = {scene: {environment: 'envB'}, envTarget: {dispose() { this.gone = true }}}
+  h.lc.trackPlace(placeA); h.lc.trackPlace(placeB)
+
+  const worldRoom = r.createRoom()
+  worldRoom.run({cmd: 'block.set', x: 10, y: 5, z: 10, block: 'gold'})
+  const beforeJson = JSON.stringify(worldRoom.state())
+
+  assert.equal(h.lc.start(), true)
+  assert.equal(h.lc.running, true)
+
+  // Calling yield() repeatedly releases context at most ONCE and disposes all envTargets.
+  assert.equal(h.lc.yield(), true)
+  assert.equal(h.lc.yield(), false)
+  assert.equal(h.lossCalls, 1)
+  assert.equal(h.lc.running, false)
+  assert.equal(h.lc.yielded, true)
+  assert.equal(h.lc.tier, 'headless')
+  assert.ok(h.cancelled.length >= 1)
+  assert.equal(placeA.scene.environment, null)
+  assert.equal(placeB.scene.environment, null)
+
+  // Concurrent resume() calls coalesce into a single forceContextRestore().
+  const [ok1, ok2] = await Promise.all([h.lc.resume(), h.lc.resume()])
+  assert.equal(ok1, true); assert.equal(ok2, true)
+  assert.equal(h.restoreCalls, 1)
+  assert.equal(h.lc.running, true)
+  assert.equal(h.lc.yielded, false)
+  assert.equal(h.lc.tier, 'full')
+  assert.equal(placeA.relightCount, 1)
+  assert.equal(placeB.relightCount, 1)
+  assert.equal(h.renderer.shadowMap.needsUpdate, true)
+  assert.ok(h.resizes >= 1)
+
+  // Rapid yield() while resume() is in flight re-yields cleanly and resolves false.
+  h.lc.yield()
+  const inflight = h.lc.resume()
+  h.lc.yield()
+  assert.equal(await inflight, false)
+  assert.equal(h.lc.yielded, true)
+  assert.equal(h.lc.running, false)
+  assert.equal(h.lc.tier, 'headless')
+
+  // Involuntary context loss followed by restore recovers automatically.
+  assert.equal(await h.lc.resume(), true)
+  h.setLost(true)
+  h.canvas.emit('webglcontextlost', {preventDefault() {}})
+  assert.equal(h.lc.running, false)
+  h.setLost(false)
+  h.canvas.emit('webglcontextrestored', {})
+  await new Promise(done => setTimeout(done, 15))
+  assert.equal(h.lc.running, true)
+
+  // Still tier pauses shadowMap autoUpdate without losing context.
+  const lossesBeforeStill = h.lossCalls
+  assert.equal(await h.lc.setTier('still'), true)
+  assert.equal(h.lc.tier, 'still')
+  assert.equal(h.renderer.shadowMap.autoUpdate, false)
+  assert.equal(h.lossCalls, lossesBeforeStill)
+
+  assert.equal(JSON.stringify(worldRoom.state()), beforeJson, 'saved world state is byte-identical')
+})
+
+test('world compute dial Round 2 fixes: I3 still vs pressure, I4 driver-lost then yield, Minor 6 timeout, Minor 7 2D fallback', async () => {
+  // I3: user's Still choice persists across pressure freeze toggles; Full 3D never overrides active CRITICAL freeze.
+  const h = _makeFakeStageHarness()
+  h.lc.start()
+  assert.equal(await h.lc.setTier('still'), true)
+  assert.equal(h.renderer.shadowMap.autoUpdate, false)
+  h.lc.setPressureFreeze(true)
+  h.lc.setPressureFreeze(false)
+  assert.equal(h.renderer.shadowMap.autoUpdate, false, 'clearing pressure must not turn off user Still')
+  assert.equal(h.lc.tier, 'still')
+
+  h.lc.setPressureFreeze(true)
+  assert.equal(await h.lc.setTier('full'), true)
+  assert.equal(h.renderer.shadowMap.autoUpdate, false, 'Full 3D must not override active CRITICAL freeze')
+  h.lc.setPressureFreeze(false)
+  assert.equal(h.renderer.shadowMap.autoUpdate, true)
+
+  // I4: driver takes context -> user calls yield() -> browser restores context -> lifecycle re-releases immediately.
+  const h4 = _makeFakeStageHarness()
+  h4.lc.start()
+  h4.setLost(true)
+  h4.canvas.emit('webglcontextlost', {preventDefault() {}})
+  assert.equal(h4.lc.yield(), false)
+  assert.equal(h4.lc.yielded, true)
+  assert.equal(h4.lc.tier, 'headless')
+  const lossesBeforeRestore = h4.lossCalls
+  h4.setLost(false)
+  h4.canvas.emit('webglcontextrestored', {})
+  assert.equal(h4.lossCalls, lossesBeforeRestore + 1, 're-releases context on restore when wantOff is set')
+  assert.equal(h4.lc.yielded, true)
+  assert.equal(h4.lc.tier, 'headless')
+  assert.equal(h4.lc.running, false)
+
+  // Minor 6: missing webglcontextlost event times out instead of hanging resume().
+  const stuckListeners = new Map()
+  const stuckCanvas = {
+    addEventListener(type, fn) { (stuckListeners.get(type) ?? stuckListeners.set(type, []).get(type)).push(fn) },
+    emit() {},
+  }
+  const stuckLc = attachStageLifecycle({
+    canvas: stuckCanvas,
+    gl: {isContextLost: () => true},
+    renderer: {shadowMap: {autoUpdate: true, needsUpdate: false}, forceContextLoss() {}, forceContextRestore() {}},
+    resize() {},
+    frame() {},
+    onLost() {},
+    onLightPlace() {},
+    raf: () => 1,
+    caf() {},
+    now: () => 0,
+    restoreTimeoutMs: 15,
+  })
+  assert.equal(stuckLc.yield(), false)
+  assert.equal(await stuckLc.resume(), false)
+
+  // R3-M1: no-op forceContextLoss() (e.g. missing WEBGL_lose_context) returns false and leaves contextLost false.
+  let noopLost = false
+  const noopLc = attachStageLifecycle({
+    canvas: {addEventListener() {}},
+    gl: {isContextLost: () => noopLost},
+    renderer: {shadowMap: {autoUpdate: true, needsUpdate: false}, forceContextLoss() {}, forceContextRestore() {}},
+    resize() {},
+    frame() {},
+    onLost() {},
+    onLightPlace() {},
+    raf: () => 1,
+    caf() {},
+    now: () => 0,
+  })
+  assert.equal(noopLc.yield(), false)
+  assert.equal(noopLc.contextLost, false)
+
+  // Minor 7: 2D fallback rejects invalid tiers and repeated yield() returns false.
+  const stage2d = createFallback2DStage({canvas: {getContext: () => null}, onFrame() {}, onLost() {}, THREE: _fakeThree()})
+  assert.throws(() => stage2d.setTier('turbo'), /Invalid compute tier/)
+  assert.equal(stage2d.yield(), true)
+  assert.equal(stage2d.yield(), false)
+  stage2d.stop()
+})

@@ -28,10 +28,16 @@ const COPY = 'hexgenie-world', BAG = BLOCKS.map((b, i) => [b, i]).filter(([b]) =
 const local = {get() { try { return JSON.parse(localStorage.getItem(COPY)) } catch { return null } }, set(v) { try { localStorage.setItem(COPY, JSON.stringify(v)); return true } catch { return false } }}
 
 async function start() {
-  const canvas = $('view'), stage = await createStage({canvas, onFrame: frame, onLost: lost => panels?.say(lost ? 'The graphics card was taken away. The work goes on; the picture comes back by itself.' : 'The picture is back.')})
+  const canvas = $('view'), stage = await createStage({canvas, onFrame: frame, onLost: (lost, info) => {
+    if (lost) {
+      panels?.say(info?.voluntary ? 'Graphics context released for workstation compute. Saved world unchanged.' : 'The graphics card was taken away. The work goes on; the picture comes back by itself.')
+    } else {
+      panels?.say('The picture is back.')
+    }
+  }})
   const {camera, lean} = stage, store = await openStore(globalThis.indexedDB, 'hexgenie-world'), sound = createSound(), acoustics = createRoomAcoustics()
   acoustics.on = sound.on
-  let panels = null, level = 'tree', T = null, mode = null, handle = null, warp = 0, last = null, shot = null, block = 0, hearts = STARS, hurtAt = 0, pulse = 0, strikeAt = 0, bossArmed = true, tags = [], tagT = 0, readT = 0, realmFocusT = 0, cameraOn = false, cameraNote = 'Your head leans and circles, your fists strike. No picture leaves this page.', body = null, bodyAt = 0, faceless = 0, quake = 0
+  let panels = null, computeNote = 'Full 3D active. GPU changes only happen when you press a button here.', level = 'tree', T = null, mode = null, handle = null, warp = 0, last = null, shot = null, block = 0, hearts = STARS, hurtAt = 0, pulse = 0, strikeAt = 0, bossArmed = true, tags = [], tagT = 0, readT = 0, realmFocusT = 0, cameraOn = false, cameraNote = 'Your head leans and circles, your fists strike. No picture leaves this page.', body = null, bodyAt = 0, faceless = 0, quake = 0
   const undo = [], diffs = [], commands = [], blurbs = new Map()
 
   // ---------------------------------------------------------------- the room and where it is kept
@@ -229,8 +235,33 @@ async function start() {
       panels.paint()
     },
     sound(on) { sound.on = on; acoustics.on = on },
+    async computeTier(next) {
+      if (next === 'headless') {
+        keeper.touched()
+        const released = stage.yield()
+        if (stage.is2D) {
+          computeNote = '2D fallback view paused (no WebGL2 GPU context was active). Saved world unchanged.'
+        } else if (released) {
+          computeNote = 'GPU context released for workstation compute. Saved world unchanged. Measured VRAM delta: NOT_RUN (browser cannot read hardware VRAM directly).'
+        } else if (stage.contextLost) {
+          computeNote = 'GPU context was already released. Saved world unchanged.'
+        } else {
+          computeNote = '3D loop paused (browser did not release WebGL2 context). Saved world unchanged.'
+        }
+        panels.say(computeNote, 6000)
+      } else if (next === 'still') {
+        const ok = await stage.setTier('still')
+        computeNote = ok ? 'Freeze 3D (Still): shadows paused; saved world unchanged. Note: shadow freeze alone does not free VRAM.' : 'Still waiting for graphics context restore.'
+        panels.say(computeNote, 4500)
+      } else {
+        const ok = await stage.setTier('full')
+        computeNote = ok ? 'Full 3D active. Saved world unchanged.' : 'Still waiting for graphics context restore.'
+        panels.say(computeNote, 3200)
+      }
+      if (panels?.open === 'menu') panels.paint()
+    },
   }
-  panels = createPanels({act, jobs, get: () => ({theme, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
+  panels = createPanels({act, jobs, get: () => ({theme, computeTier: stage.tier ?? 'full', computeNote, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
 
   // ---------------------------------------------------------------- places
   tree = createTree({lean, initialTheme: theme, onLoaded() { stage.settle() }})

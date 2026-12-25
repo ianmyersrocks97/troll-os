@@ -444,6 +444,8 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     playProgress: () => req('/api/play'),
     playRun: body => req('/api/play/run', {method: 'POST', body}),
     playAvoid: body => req('/api/play/avoid', {method: 'PUT', body}),
+    playWorkPiece: body => req('/api/play/work-piece', {method: 'POST', body}),
+    getOpsStatus: (month) => req('/api/ops/status' + (month ? '?month=' + encodeURIComponent(month) : '')),
     aguiSnapshot: () => req('/api/agui/snapshot'),
 
     connectAgUiEvents(onEvent, {lastSeq, onError, reconnectMs = 0} = {}) {
