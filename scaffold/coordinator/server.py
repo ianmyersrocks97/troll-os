@@ -6478,8 +6478,9 @@ def create_app(
 
     from scaffold.coordinator.routes_play import build_router as _build_play_router
     app.include_router(_build_play_router({
-        **{k: f13_ctx[k] for k in ("require_user_actor", "is_guest", "is_stopped", "active_profile_id")},
-        "read_json": _read_json_dict, "state_root": state_root,
+        **{k: f17_ctx[k] for k in (
+            "check_origin", "check_token", "require_user_actor", "is_guest", "is_stopped", "f17_gates", "active_profile_id")},
+        "state_root": state_root,
     }))
 
     return app

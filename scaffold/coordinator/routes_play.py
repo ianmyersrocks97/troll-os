@@ -1,20 +1,26 @@
-"""Personal progress routes. Only the signed-in person reads or writes their own; HIVE and guests get nothing."""
+"""Personal progress routes. Only the signed-in person reads or writes their own; HIVE and guests get nothing.
+
+The person is fixed before the body is read (F17Gates). If the profile changes before the answer is ready: 409, nothing saved.
+"""
 from __future__ import annotations
 
+import asyncio
+import sqlite3
 import threading
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 
+from scaffold.coordinator.f17_http import guard_mutating, guard_user, read_json
 from scaffold.play.engine import NEEDS, PlayStore
 
-_RUN = {"run_id", "game", "level", "tried", "correct"}
+_RUN = ("run_id", "game", "level", "tried", "correct")
 
 
 def build_router(ctx: dict[str, Any]) -> APIRouter:
     router = APIRouter(prefix="/api/play", tags=["play"])
-    lock, made = threading.Lock(), {}
+    gates, lock, made = ctx["f17_gates"], threading.Lock(), {}
 
     def store() -> PlayStore:
         with lock:
@@ -22,46 +28,49 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 made["store"] = PlayStore(Path(ctx["state_root"]) / "play.sqlite")
             return made["store"]
 
-    def person(request: Request, *, writes: bool = False) -> str:
-        ctx["require_user_actor"](request, "Personal progress belongs to the user")
-        if ctx["is_guest"]():
-            raise HTTPException(status_code=403, detail="Guest session keeps no progress")
-        if writes and ctx["is_stopped"]():
-            raise HTTPException(status_code=423, detail="STOP is latched")
-        return ctx["active_profile_id"]()
+    def person() -> tuple[int, str]:
+        return gates.profile_snapshot(ctx["active_profile_id"])
 
-    def answer(call, *args, **kw):
+    async def run(who: tuple[int, str], method: str, *args: Any, writes: bool = False, **kw: Any) -> Any:
+        def work() -> Any:
+            if writes and ctx["is_stopped"]():  # again: STOP may have come while the body was arriving
+                raise HTTPException(status_code=423, detail="STOP is latched")
+            return getattr(store(), method)(who[1], *args, guard=gates.bound_profile(who[0]), **kw)
         try:
-            return call(*args, **kw)
+            return await asyncio.to_thread(work)
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        except sqlite3.Error as exc:
+            raise HTTPException(status_code=503, detail=f"progress store: {type(exc).__name__}") from None
 
     @router.get("")
-    def play(request: Request):
-        who = person(request)
-        return {**store().progress(who), "needs": list(NEEDS), "games": store().choose(who)}
+    async def play(request: Request):
+        guard_user(request, ctx, private=True)
+        return {**await run(person(), "progress"), "needs": list(NEEDS)}
 
     @router.get("/for/{work}")
-    def play_for(request: Request, work: str):
-        return {"games": store().choose(person(request), work=work)}
+    async def play_for(request: Request, work: str):
+        guard_user(request, ctx, private=True)
+        return {"games": await run(person(), "choose", work=work)}
 
     @router.post("/run")
     async def play_run(request: Request):
-        who, body = person(request, writes=True), await ctx["read_json"](request, max_bytes=4096)
-        if not _RUN <= set(body) <= _RUN | {"seconds"}:
-            raise HTTPException(status_code=400, detail="body must be run_id, game, level, tried, correct and maybe seconds")
-        return answer(store().record, who, **body)
+        guard_mutating(request, ctx)
+        who = person()
+        body = await read_json(request, max_bytes=4096, allowed=(*_RUN, "seconds"), required=_RUN)
+        return await run(who, "record", writes=True, **body)
 
     @router.put("/avoid")
     async def play_avoid(request: Request):
-        who, body = person(request, writes=True), await ctx["read_json"](request, max_bytes=4096)
-        if set(body) != {"avoid"}:
-            raise HTTPException(status_code=400, detail="body must be exactly {avoid}")
-        return {"avoid": answer(store().set_avoid, who, body["avoid"])}
+        guard_mutating(request, ctx)
+        who = person()
+        body = await read_json(request, max_bytes=4096, allowed=("avoid",), required=("avoid",))
+        return {"avoid": await run(who, "set_avoid", body["avoid"], writes=True)}
 
     @router.delete("")
-    def play_forget(request: Request):
-        store().forget(person(request, writes=True))
+    async def play_forget(request: Request):
+        guard_mutating(request, ctx)
+        await run(person(), "forget", writes=True)
         return {"ok": True}
 
     return router

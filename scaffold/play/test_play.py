@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import json
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from scaffold.coordinator.f17_http import F17Gates
+from scaffold.coordinator.routes_play import build_router
 from scaffold.coordinator.server import create_app
 from scaffold.play.engine import GAMES, GOOD_RUNS, MAX_LEVEL, NEEDS, PLAIN, PlayStore
 
@@ -94,24 +98,109 @@ def test_forget_is_only_for_oneself_and_history_survives_a_restart(store):
     assert again.progress("ian")["skills"] == [] and again.progress("somebody")["xp"] == 10
 
 
-def test_routes(tmp_path):
+def test_the_same_run_id_in_two_games_is_two_runs(store):
+    run(store, 1)
+    assert run(store, 1, game="stem", correct=5) == {"saved": True, "skill": "maths", "xp": 5, "level": 1, "opened": None}
+    assert run(store, 1, game="stem", correct=5)["xp"] == 5
+
+
+def test_good_runs_at_the_same_moment_open_a_level_once(store):
+    with ThreadPoolExecutor(8) as pool:
+        got = list(pool.map(lambda n: run(store, n), range(16)))
+    assert [g["opened"] for g in got if g["opened"]] == [2] and store.progress("ian")["xp"] == 160
+
+
+BODY = {"run_id": "r1", "game": "lanterns", "level": 1, "tried": 10, "correct": 9, "seconds": 42}
+CALLS = [("GET", "/api/play", None), ("GET", "/api/play/for/sort", None), ("POST", "/api/play/run", BODY),
+         ("PUT", "/api/play/avoid", {"avoid": ["speed"]}), ("DELETE", "/api/play", None)]
+
+
+@pytest.fixture
+def c(tmp_path):
     html = tmp_path / "HexGenieOS.html"
     html.write_text("<title>main</title>", "utf-8")
     app = create_app(tmp_path / "state", token=USER["X-HG-Token"], hive_token=HIVE["X-HG-Token"],
                      boot_token="play-boot", html_path=html, use_dbos=False)
-    body = {"run_id": "r1", "game": "lanterns", "level": 1, "tried": 10, "correct": 9, "seconds": 42}
-    with TestClient(app, base_url="http://127.0.0.1:8765") as c:
-        assert c.get("/api/play").status_code in (401, 403)
-        assert c.get("/api/play", headers=HIVE).status_code == 403
-        assert c.post("/api/play/run", json=body, headers=HIVE).status_code == 403
-        assert c.post("/api/play/run", json=body, headers=USER).json()["xp"] == 9
-        assert c.post("/api/play/run", json={**body, "tokens": 5}, headers=USER).status_code == 400
-        assert c.post("/api/play/run", json={**body, "run_id": "r2", "level": 5}, headers=USER).status_code == 400
-        assert c.put("/api/play/avoid", json={"avoid": ["hand-eye"]}, headers=USER).json() == {"avoid": ["hand_eye"]}
-        mine = c.get("/api/play", headers=USER).json()
-        assert mine["xp"] == 9 and "hero-city" not in {g["id"] for g in mine["games"]}
-        assert c.get("/api/play/for/sort", headers=USER).json() == {"games": [PLAIN]}
-        assert c.post("/api/stop", headers=USER).status_code == 200
-        assert c.post("/api/play/run", json={**body, "run_id": "r3"}, headers=USER).status_code == 423
-        assert c.delete("/api/play", headers=USER).status_code == 423
-        assert c.get("/api/play", headers=USER).json()["xp"] == 9
+    with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+        yield client
+
+
+def ok(answer):
+    assert answer.status_code < 300, answer.text
+    return answer.json()
+
+
+def test_routes(c):
+    for method, path, body in CALLS:
+        assert c.request(method, path, json=body).status_code in (401, 403)
+        assert c.request(method, path, json=body, headers=HIVE).status_code == 403
+    assert ok(c.post("/api/play/run", json=BODY, headers=USER))["xp"] == 9
+    for bad in ({**BODY, "tokens": 5}, {**BODY, "run_id": "r2", "level": 5}, {"game": "lanterns"}):
+        assert c.post("/api/play/run", json=bad, headers=USER).status_code == 400
+    assert c.put("/api/play/avoid", json={"avoid": ["frogs"]}, headers=USER).status_code == 400
+    assert ok(c.put("/api/play/avoid", json={"avoid": ["hand-eye"]}, headers=USER)) == {"avoid": ["hand_eye"]}
+    mine = ok(c.get("/api/play", headers=USER))
+    assert mine["xp"] == 9 and "hero-city" not in {g["id"] for g in mine["games"]}
+    assert ok(c.get("/api/play/for/sort", headers=USER)) == {"games": [PLAIN]}
+    ok(c.post("/api/stop", headers=USER))
+    for method, path, body in CALLS[2:]:
+        assert c.request(method, path, json=body, headers=USER).status_code == 423
+    assert ok(c.get("/api/play", headers=USER))["xp"] == 9
+
+
+def test_guests_and_other_people_see_nothing_of_it(c):
+    ok(c.post("/api/play/run", json=BODY, headers=USER))
+    first = ok(c.get("/api/profiles", headers=USER))
+    ok(c.post("/api/profiles/guest/enter", json={}, headers=USER))
+    for method, path, body in CALLS:
+        assert c.request(method, path, json=body, headers=USER).status_code == 403
+    ok(c.post("/api/profiles/guest/exit", json={}, headers=USER))
+    new = ok(c.post("/api/profiles", json={"name": "Second"}, headers=USER))
+    pid = (new.get("profile") or new)["id"]
+    ok(c.post("/api/profiles/switch", json={"profile_id": pid}, headers=USER))
+    assert ok(c.get("/api/play", headers=USER))["xp"] == 0
+    ok(c.delete("/api/play", headers=USER))
+    old = next(p["id"] for p in first["profiles"] if p["id"] != pid)
+    ok(c.post("/api/profiles/switch", json={"profile_id": old}, headers=USER))
+    assert ok(c.get("/api/play", headers=USER))["xp"] == 9
+    ok(c.delete("/api/play", headers=USER))
+    assert ok(c.get("/api/play", headers=USER))["xp"] == 0
+
+
+def _small_app(tmp_path, **more):
+    gates, state = F17Gates(), {"id": "p_1", "stopped": False}
+    ctx = {"check_origin": lambda r: None, "check_token": lambda r: None, "require_user_actor": lambda r, why: None,
+           "is_guest": lambda: False, "is_stopped": lambda: state["stopped"], "active_profile_id": lambda: state["id"],
+           "f17_gates": gates, "state_root": tmp_path, **more}
+    app = FastAPI()
+    app.include_router(build_router(ctx))
+    return TestClient(app), gates, state
+
+
+@pytest.mark.parametrize("change,status", [("profile", 409), ("stop", 423)])
+def test_a_change_while_the_body_arrives_saves_nothing(tmp_path, change, status):
+    client, gates, state = _small_app(tmp_path)
+
+    def body():
+        if change == "stop":
+            state["stopped"] = True
+        else:
+            gates.profile_changing("switch")
+        yield json.dumps(BODY).encode()
+
+    assert client.post("/api/play/run", content=body()).status_code == status
+    assert PlayStore(tmp_path / "play.sqlite").progress("p_1")["xp"] == 0
+
+
+@pytest.mark.parametrize("nobody", ["", "__guest__", None])
+def test_without_a_person_nothing_is_kept(tmp_path, nobody):
+    client, _, state = _small_app(tmp_path)
+    state["id"] = nobody
+    for method, path, body in CALLS:
+        assert client.request(method, path, json=body).status_code == 403
+
+
+def test_a_broken_store_is_503(tmp_path):
+    (tmp_path / "play.sqlite").write_bytes(b"not a database" * 100)
+    client, _, _ = _small_app(tmp_path)
+    assert client.get("/api/play").status_code == 503

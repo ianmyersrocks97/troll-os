@@ -14,7 +14,7 @@ import json
 import re
 import sqlite3
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from typing import Any, Callable
 
@@ -33,7 +33,7 @@ _SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs(
   profile TEXT NOT NULL, run_id TEXT NOT NULL, game TEXT NOT NULL, skill TEXT NOT NULL, level INTEGER NOT NULL,
   tried INTEGER NOT NULL, correct INTEGER NOT NULL, seconds REAL, xp INTEGER NOT NULL, at REAL NOT NULL,
-  PRIMARY KEY(profile, run_id));
+  PRIMARY KEY(profile, game, run_id));
 CREATE TABLE IF NOT EXISTS levels(profile TEXT NOT NULL, skill TEXT NOT NULL, level INTEGER NOT NULL, PRIMARY KEY(profile, skill));
 CREATE TABLE IF NOT EXISTS avoid(profile TEXT NOT NULL, need TEXT NOT NULL, PRIMARY KEY(profile, need));
 """
@@ -64,21 +64,25 @@ class PlayStore:
     def __init__(self, path: str | Path, *, clock: Callable[[], float] = time.time):
         self.path, self._clock = Path(path), clock
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self._tx() as c:
+        with self._tx(nullcontext()) as c:
             for statement in _SCHEMA.split(";"):
                 c.execute(statement)
 
     @contextmanager
-    def _tx(self):
+    def _tx(self, guard, *, write: bool = True):
+        """One transaction. `guard` is entered once the database is ours and held through the commit, so it can refuse
+        a request whose person has changed meanwhile, without anybody waiting for the database while holding it."""
         conn = sqlite3.connect(self.path, timeout=10, isolation_level=None)
         conn.row_factory = sqlite3.Row
         try:
-            conn.execute("BEGIN IMMEDIATE")
+            conn.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             try:
-                yield conn
-                conn.execute("COMMIT")
+                with guard:
+                    yield conn
+                    conn.execute("COMMIT")
             except BaseException:
-                conn.execute("ROLLBACK")
+                if conn.in_transaction:
+                    conn.execute("ROLLBACK")
                 raise
         finally:
             conn.close()
@@ -88,7 +92,8 @@ class PlayStore:
         row = c.execute("SELECT level FROM levels WHERE profile=? AND skill=?", (profile, skill)).fetchone()
         return row["level"] if row else 1
 
-    def record(self, profile: str, *, run_id: Any, game: Any, level: Any, tried: Any, correct: Any, seconds: Any = None) -> dict[str, Any]:
+    def record(self, profile: str, *, run_id: Any, game: Any, level: Any, tried: Any, correct: Any, seconds: Any = None,
+               guard=nullcontext()) -> dict[str, Any]:
         """Save a finished run. The same run_id again changes nothing, so a page may safely resend."""
         _id(run_id, "run_id")
         if not isinstance(game, str) or game not in GAMES:
@@ -99,9 +104,9 @@ class PlayStore:
         if seconds is not None and (type(seconds) not in (int, float) or not 0 < seconds <= MAX_SECONDS):
             raise ValueError("seconds must be more than 0 and at most a day, or left out")
         skill = GAMES[game]["skill"]
-        with self._tx() as c:
+        with self._tx(guard) as c:
             was = self._open(c, profile, skill)
-            old = c.execute("SELECT xp FROM runs WHERE profile=? AND run_id=?", (profile, run_id)).fetchone()
+            old = c.execute("SELECT xp FROM runs WHERE profile=? AND game=? AND run_id=?", (profile, game, run_id)).fetchone()
             if old:
                 return {"saved": False, "skill": skill, "xp": old["xp"], "level": was, "opened": None}
             if level > was:
@@ -117,18 +122,18 @@ class PlayStore:
                           (profile, skill, now))
         return {"saved": True, "skill": skill, "xp": xp, "level": now, "opened": now if now > was else None}
 
-    def set_avoid(self, profile: str, words: Any) -> list[str]:
+    def set_avoid(self, profile: str, words: Any, *, guard=nullcontext()) -> list[str]:
         if not isinstance(words, list) or len(words) > 32:
             raise ValueError("avoid must be a list")
         needs = sorted({need_of(w) for w in words})
-        with self._tx() as c:
+        with self._tx(guard) as c:
             c.execute("DELETE FROM avoid WHERE profile=?", (profile,))
             c.executemany("INSERT INTO avoid VALUES(?,?)", [(profile, n) for n in needs])
         return needs
 
-    def progress(self, profile: str) -> dict[str, Any]:
+    def progress(self, profile: str, *, guard=nullcontext()) -> dict[str, Any]:
         """Everything about one person, for that person. Times are only ever compared with their own at the same game and level."""
-        with self._tx() as c:
+        with self._tx(guard, write=False) as c:
             avoid = [r["need"] for r in c.execute("SELECT need FROM avoid WHERE profile=? ORDER BY need", (profile,))]
             skills = [{**dict(r), "level": self._open(c, profile, r["skill"])} for r in c.execute(
                 "SELECT skill, SUM(xp) AS xp, COUNT(*) AS runs, SUM(seconds) AS seconds FROM runs WHERE profile=? GROUP BY skill ORDER BY skill",
@@ -136,20 +141,24 @@ class PlayStore:
             best = [dict(r) for r in c.execute(
                 "SELECT game, level, MIN(seconds/tried) AS seconds_per_piece FROM runs WHERE profile=? AND seconds IS NOT NULL "
                 "AND correct>=tried*? GROUP BY game, level ORDER BY game, level", (profile, GOOD_SHARE))]
-        return {"avoid": avoid, "xp": sum(s["xp"] for s in skills), "skills": skills, "best": best}
+            games = self._games(c, profile)
+        return {"avoid": avoid, "xp": sum(s["xp"] for s in skills), "skills": skills, "best": best, "games": games}
 
-    def choose(self, profile: str, *, work: str | None = None) -> list[dict[str, Any]]:
+    def _games(self, c: sqlite3.Connection, profile: str, work: str | None = None) -> list[dict[str, Any]]:
+        avoid = {r["need"] for r in c.execute("SELECT need FROM avoid WHERE profile=?", (profile,))}
+        return [{"id": g["id"], "name": g["name"], "skill": g["skill"], "needs": list(g["needs"]), "at": g["at"],
+                 "level": self._open(c, profile, g["skill"])}
+                for g in GAMES.values() if not avoid & set(g["needs"]) and (work is None or work in g["work"])]
+
+    def choose(self, profile: str, *, work: str | None = None, guard=nullcontext()) -> list[dict[str, Any]]:
         """Games that fit this person, each with the level to start at. With `work`, only games that can carry that kind of work,
         and the plain view last, so there is always a way to get it done."""
-        with self._tx() as c:
-            avoid = {r["need"] for r in c.execute("SELECT need FROM avoid WHERE profile=?", (profile,))}
-            out = [{"id": g["id"], "name": g["name"], "skill": g["skill"], "needs": g["needs"], "at": g["at"],
-                    "level": self._open(c, profile, g["skill"])}
-                   for g in GAMES.values() if not avoid & set(g["needs"]) and (work is None or work in g["work"])]
+        with self._tx(guard, write=False) as c:
+            out = self._games(c, profile, work)
         return out if work is None else [*out, dict(PLAIN)]
 
-    def forget(self, profile: str) -> None:
+    def forget(self, profile: str, *, guard=nullcontext()) -> None:
         """The person's own history, gone when they ask for it."""
-        with self._tx() as c:
+        with self._tx(guard) as c:
             for table in ("runs", "levels", "avoid"):
                 c.execute(f"DELETE FROM {table} WHERE profile=?", (profile,))
