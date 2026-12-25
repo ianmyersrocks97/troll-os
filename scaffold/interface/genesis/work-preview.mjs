@@ -33,7 +33,7 @@ function crossing(value,signal,coordinator){
   const counts=value===course&&keeps(coordinator)
   const keeper=runKeeper(coordinator,()=>keptNow())
   const finished=mine=>counts&&keeper.finish(mine,{game:'lanterns',level:1,tried:level.stars+mine.falls,correct:level.stars})
-  const start=()=>{attempt=Object.assign(keeper.start(),{falls:0})}
+  const start=()=>{attempt=Object.assign(counts?keeper.start():{},{falls:0})}
   function keptNow(){
     const said=state.won&&attempt?.said||''
     if(kept.textContent!==said)kept.textContent=said

@@ -17,6 +17,7 @@ const keysFor={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'
 export function create2048({coordinator,signal=()=>{}}={}){
   const keeper=runKeeper(coordinator,()=>paint())
   let open=1,level=1,wanted=1,game=newGame(),attempt=null,done=false,note='',asked=0
+  let owner,sure=false,turn=0   // whose board this is (null: a guest), whether that was just checked, and a count of resets
   const board=el('div',{id:'board2048',tabIndex:0,role:'img'})
   const aim=p(''),status=el('p',{role:'status',className:'quiet',id:'said2048'}),pick=el('div')
   const again=button('Save again',()=>save())
@@ -43,21 +44,25 @@ export function create2048({coordinator,signal=()=>{}}={}){
     }))
     board.setAttribute('aria-label','2048 board. Use the arrow keys. Rows from the top: '+words(game.board)+'.')
     aim.textContent='Level '+level+'. Reach the tile '+VALUE[goal(level)]+'.'
-    const text=[note,attempt?.said].filter(Boolean).join(' ')
+    const text=[note,sure&&attempt?.said].filter(Boolean).join(' ')
     if(status.textContent!==text)status.textContent=text
     for(const b of moves)b.disabled=done
     again.hidden=!attempt?.retry
+    pick.hidden=!sure
   }
   // The next game follows the highest open level, unless the person chose a lower one.
+  // Levels never drop, so a lower answer is only an older one.
   function opened(now){
-    if(now===open)return
-    if(wanted===open||wanted>now)wanted=now
+    if(now<=open)return
+    if(wanted===open)wanted=now
     open=now
     levels()
+    if(!attempt)begin()
   }
   async function save(){
-    const turn=asked,got=await keeper.finish(attempt,{game:'2048',level,...result(game.board,level)})
-    if(got&&turn===asked)opened(got.level)
+    sure=true   // finished just now, so its message is for whoever is playing
+    const mine=turn,got=await keeper.finish(attempt,{game:'2048',level,...result(game.board,level)})
+    if(got&&mine===turn)opened(got.level)
   }
   function go(direction){
     if(done)return
@@ -67,6 +72,7 @@ export function create2048({coordinator,signal=()=>{}}={}){
     game=next.game
     const reached=best(game.board)>=goal(level)
     done=reached||game.over
+    note='Moved '+direction+'.'+(next.merged.length?' Made '+next.merged.map(([r,c])=>VALUE[game.board[r][c]]).join(' and ')+'.':'')
     if(done){
       note=reached?'You reached '+VALUE[goal(level)]+'.':'The board is full. Your best tile was '+VALUE[best(game.board)]+'.'
       signal('game',note)
@@ -74,19 +80,40 @@ export function create2048({coordinator,signal=()=>{}}={}){
     }
     paint()
   }
+  // Another person gets their own board and their own levels, and nothing of the last one.
+  function reset(){
+    turn++
+    owner=undefined
+    open=wanted=1
+    levels();begin()
+  }
+  // Every visit asks who is here: a switch made in another tab is not announced to this page.
   async function look(){
     const mine=++asked
-    let now=1
+    if(!keeps(coordinator)){sure=true;return paint()}
+    sure=false
+    paint()
+    let got=null
     try{
-      if(keeps(coordinator)&&await person(coordinator))
-        now=(await coordinator.playProgress()).games.find(g=>g.id==='2048')?.level??1
+      if(await person(coordinator))got=await coordinator.playProgress()
     }catch(error){
-      if(mine===asked&&!attempt){note='Your level could not be read. '+plainly(error);paint()}
-      return
+      if(mine!==asked)return
+      if(error?.status!==403){   // 403: a guest came in between the two questions
+        if(!attempt){   // a game under way stays, its last message hidden until we know who is here
+          reset()
+          note='Your level could not be read. '+plainly(error)
+          sure=true
+        }
+        return paint()
+      }
     }
     if(mine!==asked)return
-    opened(now)
-    if(!attempt)begin()
+    const here=got?.profile??null
+    if(owner!==undefined&&owner!==here)reset()
+    owner=here
+    sure=true
+    opened(got?.games.find(g=>g.id==='2048')?.level??1)
+    paint()
   }
   board.onkeydown=e=>{
     const key=Object.hasOwn(keysFor,e.key)?keysFor[e.key]:null
@@ -94,19 +121,23 @@ export function create2048({coordinator,signal=()=>{}}={}){
     e.preventDefault();e.stopPropagation();go(key)
   }
   let from=null
-  board.onpointerdown=e=>{from=[e.clientX,e.clientY];board.setPointerCapture?.(e.pointerId)}
-  board.onpointercancel=()=>{from=null}
+  board.onpointerdown=e=>{
+    if(from||e.button!==0)return
+    from={id:e.pointerId,x:e.clientX,y:e.clientY}
+    try{board.setPointerCapture(e.pointerId)}catch{}
+  }
+  board.onpointercancel=board.onlostpointercapture=e=>{if(from?.id===e.pointerId)from=null}
   board.onpointerup=e=>{
-    if(!from)return
-    const dx=e.clientX-from[0],dy=e.clientY-from[1]
+    if(from?.id!==e.pointerId)return
+    const dx=e.clientX-from.x,dy=e.clientY-from.y
     from=null
     if(Math.max(Math.abs(dx),Math.abs(dy))<24)return
     go(Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down')
   }
-  // Somebody else sits down: their own game and their own levels.
-  coordinator?.onProfileChange?.(()=>{open=wanted=1;levels();begin();look()})
+  const change=()=>{reset();look()}
+  coordinator?.onProfileChange?.(change)
   levels();paint()
-  return {panel(){
+  return {seen(id){if(owner!==undefined&&id!==owner)change()},panel(){
     look()
     return [el('section',{id:'play2048','aria-label':'2048'},aim,board,status,row(...moves),row(again,fresh),pick,
       h('How it works'),p('Slide the tiles with the arrow keys, the buttons or a swipe. Two equal tiles become one of double the value. '

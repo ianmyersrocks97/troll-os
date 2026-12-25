@@ -9433,7 +9433,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			correct: level.stars
 		});
 		const start = () => {
-			attempt = Object.assign(keeper.start(), { falls: 0 });
+			attempt = Object.assign(counts ? keeper.start() : {}, { falls: 0 });
 		};
 		function keptNow() {
 			const said = state.won && attempt?.said || "";
@@ -10848,6 +10848,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	function create2048({ coordinator, signal = () => {} } = {}) {
 		const keeper = runKeeper(coordinator, () => paint());
 		let open = 1, level = 1, wanted = 1, game = newGame(), attempt = null, done = false, note = "", asked = 0;
+		let owner, sure = false, turn = 0;
 		const board = el("div", {
 			id: "board2048",
 			tabIndex: 0,
@@ -10891,24 +10892,27 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}));
 			board.setAttribute("aria-label", "2048 board. Use the arrow keys. Rows from the top: " + words$1(game.board) + ".");
 			aim.textContent = "Level " + level + ". Reach the tile " + VALUE[goal(level)] + ".";
-			const text = [note, attempt?.said].filter(Boolean).join(" ");
+			const text = [note, sure && attempt?.said].filter(Boolean).join(" ");
 			if (status.textContent !== text) status.textContent = text;
 			for (const b of moves) b.disabled = done;
 			again.hidden = !attempt?.retry;
+			pick.hidden = !sure;
 		}
 		function opened(now) {
-			if (now === open) return;
-			if (wanted === open || wanted > now) wanted = now;
+			if (now <= open) return;
+			if (wanted === open) wanted = now;
 			open = now;
 			levels();
+			if (!attempt) begin();
 		}
 		async function save() {
-			const turn = asked, got = await keeper.finish(attempt, {
+			sure = true;
+			const mine = turn, got = await keeper.finish(attempt, {
 				game: "2048",
 				level,
 				...result(game.board, level)
 			});
-			if (got && turn === asked) opened(got.level);
+			if (got && mine === turn) opened(got.level);
 		}
 		function go(direction) {
 			if (done) return;
@@ -10918,6 +10922,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			game = next.game;
 			const reached = best(game.board) >= goal(level);
 			done = reached || game.over;
+			note = "Moved " + direction + "." + (next.merged.length ? " Made " + next.merged.map(([r, c]) => VALUE[game.board[r][c]]).join(" and ") + "." : "");
 			if (done) {
 				note = reached ? "You reached " + VALUE[goal(level)] + "." : "The board is full. Your best tile was " + VALUE[best(game.board)] + ".";
 				signal("game", note);
@@ -10925,21 +10930,42 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 			paint();
 		}
+		function reset() {
+			turn++;
+			owner = void 0;
+			open = wanted = 1;
+			levels();
+			begin();
+		}
 		async function look() {
 			const mine = ++asked;
-			let now = 1;
+			if (!keeps(coordinator)) {
+				sure = true;
+				return paint();
+			}
+			sure = false;
+			paint();
+			let got = null;
 			try {
-				if (keeps(coordinator) && await person(coordinator)) now = (await coordinator.playProgress()).games.find((g) => g.id === "2048")?.level ?? 1;
+				if (await person(coordinator)) got = await coordinator.playProgress();
 			} catch (error) {
-				if (mine === asked && !attempt) {
-					note = "Your level could not be read. " + plainly(error);
-					paint();
+				if (mine !== asked) return;
+				if (error?.status !== 403) {
+					if (!attempt) {
+						reset();
+						note = "Your level could not be read. " + plainly(error);
+						sure = true;
+					}
+					return paint();
 				}
-				return;
 			}
 			if (mine !== asked) return;
-			opened(now);
-			if (!attempt) begin();
+			const here = got?.profile ?? null;
+			if (owner !== void 0 && owner !== here) reset();
+			owner = here;
+			sure = true;
+			opened(got?.games.find((g) => g.id === "2048")?.level ?? 1);
+			paint();
 		}
 		board.onkeydown = (e) => {
 			const key = Object.hasOwn(keysFor, e.key) ? keysFor[e.key] : null;
@@ -10950,34 +10976,45 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		};
 		let from = null;
 		board.onpointerdown = (e) => {
-			from = [e.clientX, e.clientY];
-			board.setPointerCapture?.(e.pointerId);
+			if (from || e.button !== 0) return;
+			from = {
+				id: e.pointerId,
+				x: e.clientX,
+				y: e.clientY
+			};
+			try {
+				board.setPointerCapture(e.pointerId);
+			} catch {}
 		};
-		board.onpointercancel = () => {
-			from = null;
+		board.onpointercancel = board.onlostpointercapture = (e) => {
+			if (from?.id === e.pointerId) from = null;
 		};
 		board.onpointerup = (e) => {
-			if (!from) return;
-			const dx = e.clientX - from[0], dy = e.clientY - from[1];
+			if (from?.id !== e.pointerId) return;
+			const dx = e.clientX - from.x, dy = e.clientY - from.y;
 			from = null;
 			if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
 			go(Math.abs(dx) > Math.abs(dy) ? dx < 0 ? "left" : "right" : dy < 0 ? "up" : "down");
 		};
-		coordinator?.onProfileChange?.(() => {
-			open = wanted = 1;
-			levels();
-			begin();
+		const change = () => {
+			reset();
 			look();
-		});
+		};
+		coordinator?.onProfileChange?.(change);
 		levels();
 		paint();
-		return { panel() {
-			look();
-			return [el("section", {
-				id: "play2048",
-				"aria-label": "2048"
-			}, aim, board, status, row(...moves), row(again, fresh), pick, h("How it works"), p("Slide the tiles with the arrow keys, the buttons or a swipe. Two equal tiles become one of double the value. Five games that reach the goal open the next level. A game that does not still counts, and nothing is lost.", "quiet"))];
-		} };
+		return {
+			seen(id) {
+				if (owner !== void 0 && id !== owner) change();
+			},
+			panel() {
+				look();
+				return [el("section", {
+					id: "play2048",
+					"aria-label": "2048"
+				}, aim, board, status, row(...moves), row(again, fresh), pick, h("How it works"), p("Slide the tiles with the arrow keys, the buttons or a swipe. Two equal tiles become one of double the value. Five games that reach the goal open the next level. A game that does not still counts, and nothing is lost.", "quiet"))];
+			}
+		};
 	}
 	// interface/genesis/instruments.mjs
 	function bezel(cols = 63, rows = 35) {
@@ -22057,8 +22094,11 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const studio3DPanel = createStudio3DPanel(api);
 		const profilesPanel = createProfilesPanel(api);
 		const progressPanel = createProgressPanel(api);
-		api.profilesSeen = progressPanel.seen;
 		const game2048 = create2048(api);
+		api.profilesSeen = (id) => {
+			progressPanel.seen(id);
+			game2048.seen(id);
+		};
 		const coversPanel = createCoversPanel(api);
 		const planningPanel = createPlanningPanel(api);
 		const inspectPanel = createInspectPanel(api);
