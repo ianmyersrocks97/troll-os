@@ -26,9 +26,10 @@ export function runKeeper(coordinator,changed){
   // reason to look again, somebody else may be signed in by then.
   const ask=mine=>mine.who=person(coordinator).catch(error=>{mine.who=null;throw error})
   return {
-    start(){
-      const mine={since:performance.now(),sent:false,retry:false,said:'',run:null,who:null}
-      if(keeps(coordinator))ask(mine).catch(()=>{})
+    // `who` when the game already knows who is playing (null: a guest). Without it, the question is asked now.
+    start(who){
+      const mine={since:performance.now(),sent:false,retry:false,said:'',run:null,who:who===undefined?null:Promise.resolve(who)}
+      if(who===undefined&&keeps(coordinator))ask(mine).catch(()=>{})
       return mine
     },
     // `what` is {game,level,tried,correct}. It is fixed the first time, so a resend is the same run.

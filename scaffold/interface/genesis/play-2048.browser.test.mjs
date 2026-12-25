@@ -29,7 +29,8 @@ test('2048 is kept once per game, five good games open the next tile, and a wait
     }
     return (await p.textContent('#said2048')).startsWith('You reached')
   }
-  await navigate('2048')
+  const visit=async()=>{await navigate('profiles');await navigate('2048');await p.locator('#board2048').waitFor()}
+  await visit()
   assert.match(await p.textContent('#play2048'),/Level 1\. Reach the tile 128\./)
   // A swipe is a move; a tap is not.
   const at=await p.locator('#board2048').boundingBox(),x=at.x+at.width/2,y=at.y+at.height/2
@@ -39,8 +40,7 @@ test('2048 is kept once per game, five good games open the next tile, and a wait
   for(const [dx,dy] of [[0,60],[60,0]]){await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+dx,y+dy);await p.mouse.up()}
   const moved=await cells()
   assert.notDeepEqual(moved,before)
-  await navigate('profiles')
-  await navigate('2048')
+  await visit()
   assert.deepEqual(await cells(),moved,'the game waited')
   let good=0
   for(let g=0;good<5&&g<12;g++){
@@ -89,20 +89,35 @@ test('2048 is kept once per game, five good games open the next tile, and a wait
   await p.route('**/api/profiles',r=>r.request().method()==='GET'?r.abort():r.fallback())
   await navigate('profiles')
   await navigate('2048')
-  await said('Your level could not be read. HIVE did not answer.')
+  await place.getByText('Your game is waiting. HIVE did not answer.').waitFor()
+  assert.equal(await p.locator('#board2048').isVisible(),false,'nobody plays a board without a name on it')
   await p.unroute('**/api/profiles')
+  await action('Try again')
+  await place.getByText('Level 2. Reach the tile 256.').waitFor()
+  await pick.selectOption('1')
   assert.equal(await play(),true)
   await said('Saved to your progress: 7 XP.')
-  await navigate('profiles')
-  await navigate('2048')
+  await visit()
+  await said('Saved to your progress: 7 XP.')   // still the same person
+
+  // The switch happens while the first person's game is under way: it is neither continued nor credited.
   await action('New game')
-  await place.getByText('Level 2. Reach the tile 256.').waitFor()
+  for(const k of ['ArrowDown','ArrowLeft','ArrowDown'])await p.keyboard.press(k)
+  await other('/api/profiles/switch',{profile_id:(made.profile??made).id})
+  await visit()
+  assert.equal(await p.textContent('#said2048'),'')
+  assert.equal((await cells()).filter(Boolean).length,2)
+  assert.equal(await pick.count(),0)
+  assert.equal(await play(),true)
+  await said('Saved to your progress: 7 XP.')
+  assert.equal(posts.at(-1).profile,(made.profile??made).id)
   await other('/api/profiles/guest/enter',{})
   await navigate('profiles')
   await action('Refresh profiles')
   await p.locator('#playProgress').getByText('Hidden while a guest is here.').waitFor()
-  await navigate('2048')
+  await visit()
   await place.getByText('Level 1. Reach the tile 128.').waitFor()
+  assert.equal(await p.textContent('#said2048'),'')
   assert.equal(await pick.count(),0,'a guest sees nothing of the last person')
   assert.deepEqual(faults,[])
 })

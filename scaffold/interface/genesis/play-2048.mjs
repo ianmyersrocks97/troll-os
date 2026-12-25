@@ -17,7 +17,8 @@ const keysFor={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'
 export function create2048({coordinator,signal=()=>{}}={}){
   const keeper=runKeeper(coordinator,()=>paint())
   let open=1,level=1,wanted=1,game=newGame(),attempt=null,done=false,note='',asked=0
-  let owner,sure=false,turn=0   // whose board this is (null: a guest), whether that was just checked, and a count of resets
+  let owner,sure=false,turn=0   // whose board this is (null: a guest), whether that was just checked, and how often it changed
+  const wait=el('div',{role:'status'}),table=el('div')
   const board=el('div',{id:'board2048',tabIndex:0,role:'img'})
   const aim=p(''),status=el('p',{role:'status',className:'quiet',id:'said2048'}),pick=el('div')
   const again=button('Save again',()=>save())
@@ -44,11 +45,12 @@ export function create2048({coordinator,signal=()=>{}}={}){
     }))
     board.setAttribute('aria-label','2048 board. Use the arrow keys. Rows from the top: '+words(game.board)+'.')
     aim.textContent='Level '+level+'. Reach the tile '+VALUE[goal(level)]+'.'
-    const text=[note,sure&&attempt?.said].filter(Boolean).join(' ')
+    const text=[note,attempt?.said].filter(Boolean).join(' ')
     if(status.textContent!==text)status.textContent=text
     for(const b of moves)b.disabled=done
     again.hidden=!attempt?.retry
-    pick.hidden=!sure
+    table.hidden=!sure
+    wait.hidden=sure
   }
   // The next game follows the highest open level, unless the person chose a lower one.
   // Levels never drop, so a lower answer is only an older one.
@@ -60,19 +62,18 @@ export function create2048({coordinator,signal=()=>{}}={}){
     if(!attempt)begin()
   }
   async function save(){
-    sure=true   // finished just now, so its message is for whoever is playing
     const mine=turn,got=await keeper.finish(attempt,{game:'2048',level,...result(game.board,level)})
     if(got&&mine===turn)opened(got.level)
   }
   function go(direction){
-    if(done)return
+    if(done||!sure)return
     const next=move(game,direction)
     if(!next.changed)return
-    attempt??=keeper.start()
+    attempt??=keeper.start(owner)
     game=next.game
     const reached=best(game.board)>=goal(level)
     done=reached||game.over
-    note='Moved '+direction+'.'+(next.merged.length?' Made '+next.merged.map(([r,c])=>VALUE[game.board[r][c]]).join(' and ')+'.':'')
+    note='Move '+game.moves+': '+direction+'.'+(next.merged.length?' Made '+next.merged.map(([r,c])=>VALUE[game.board[r][c]]).join(' and ')+'.':'')
     if(done){
       note=reached?'You reached '+VALUE[goal(level)]+'.':'The board is full. Your best tile was '+VALUE[best(game.board)]+'.'
       signal('game',note)
@@ -80,37 +81,30 @@ export function create2048({coordinator,signal=()=>{}}={}){
     }
     paint()
   }
-  // Another person gets their own board and their own levels, and nothing of the last one.
-  function reset(){
-    turn++
-    owner=undefined
-    open=wanted=1
-    levels();begin()
-  }
-  // Every visit asks who is here: a switch made in another tab is not announced to this page.
+  // Every visit asks who is here, a switch in another tab is not announced to this page. Until the answer the board is
+  // out of sight and cannot be played, so a board always has an owner and is only ever shown to that person.
   async function look(){
     const mine=++asked
-    if(!keeps(coordinator)){sure=true;return paint()}
-    sure=false
+    sure=!keeps(coordinator)
+    wait.replaceChildren(p('Looking up your level.','quiet'))
     paint()
+    if(sure)return
     let got=null
     try{
       if(await person(coordinator))got=await coordinator.playProgress()
     }catch(error){
       if(mine!==asked)return
-      if(error?.status!==403){   // 403: a guest came in between the two questions
-        if(!attempt){   // a game under way stays, its last message hidden until we know who is here
-          reset()
-          note='Your level could not be read. '+plainly(error)
-          sure=true
-        }
-        return paint()
-      }
+      if(error?.status!==403)   // 403: a guest came in between the two questions
+        return wait.replaceChildren(p('Your game is waiting. '+plainly(error)),button('Try again',look))
     }
     if(mine!==asked)return
     const here=got?.profile??null
-    if(owner!==undefined&&owner!==here)reset()
-    owner=here
+    if(owner!==here){
+      turn++
+      owner=here
+      open=wanted=1
+      levels();begin()
+    }
     sure=true
     opened(got?.games.find(g=>g.id==='2048')?.level??1)
     paint()
@@ -134,12 +128,12 @@ export function create2048({coordinator,signal=()=>{}}={}){
     if(Math.max(Math.abs(dx),Math.abs(dy))<24)return
     go(Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down')
   }
-  const change=()=>{reset();look()}
-  coordinator?.onProfileChange?.(change)
+  coordinator?.onProfileChange?.(look)
+  table.append(aim,board,status,row(...moves),row(again,fresh),pick)
   levels();paint()
-  return {seen(id){if(owner!==undefined&&id!==owner)change()},panel(){
+  return {seen(id){if(owner!==undefined&&id!==owner)look()},panel(){
     look()
-    return [el('section',{id:'play2048','aria-label':'2048'},aim,board,status,row(...moves),row(again,fresh),pick,
+    return [el('section',{id:'play2048','aria-label':'2048'},wait,table,
       h('How it works'),p('Slide the tiles with the arrow keys, the buttons or a swipe. Two equal tiles become one of double the value. '
         +'Five games that reach the goal open the next level. A game that does not still counts, and nothing is lost.','quiet'))]
   }}

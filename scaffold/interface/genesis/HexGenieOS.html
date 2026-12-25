@@ -9258,16 +9258,16 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			throw error;
 		});
 		return {
-			start() {
+			start(who) {
 				const mine = {
 					since: performance.now(),
 					sent: false,
 					retry: false,
 					said: "",
 					run: null,
-					who: null
+					who: who === void 0 ? null : Promise.resolve(who)
 				};
-				if (keeps(coordinator)) ask(mine).catch(() => {});
+				if (who === void 0 && keeps(coordinator)) ask(mine).catch(() => {});
 				return mine;
 			},
 			async finish(mine, what) {
@@ -10849,6 +10849,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const keeper = runKeeper(coordinator, () => paint());
 		let open = 1, level = 1, wanted = 1, game = newGame(), attempt = null, done = false, note = "", asked = 0;
 		let owner, sure = false, turn = 0;
+		const wait = el("div", { role: "status" }), table = el("div");
 		const board = el("div", {
 			id: "board2048",
 			tabIndex: 0,
@@ -10892,11 +10893,12 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}));
 			board.setAttribute("aria-label", "2048 board. Use the arrow keys. Rows from the top: " + words$1(game.board) + ".");
 			aim.textContent = "Level " + level + ". Reach the tile " + VALUE[goal(level)] + ".";
-			const text = [note, sure && attempt?.said].filter(Boolean).join(" ");
+			const text = [note, attempt?.said].filter(Boolean).join(" ");
 			if (status.textContent !== text) status.textContent = text;
 			for (const b of moves) b.disabled = done;
 			again.hidden = !attempt?.retry;
-			pick.hidden = !sure;
+			table.hidden = !sure;
+			wait.hidden = sure;
 		}
 		function opened(now) {
 			if (now <= open) return;
@@ -10906,7 +10908,6 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			if (!attempt) begin();
 		}
 		async function save() {
-			sure = true;
 			const mine = turn, got = await keeper.finish(attempt, {
 				game: "2048",
 				level,
@@ -10915,14 +10916,14 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			if (got && mine === turn) opened(got.level);
 		}
 		function go(direction) {
-			if (done) return;
+			if (done || !sure) return;
 			const next = move$2(game, direction);
 			if (!next.changed) return;
-			attempt ??= keeper.start();
+			attempt ??= keeper.start(owner);
 			game = next.game;
 			const reached = best(game.board) >= goal(level);
 			done = reached || game.over;
-			note = "Moved " + direction + "." + (next.merged.length ? " Made " + next.merged.map(([r, c]) => VALUE[game.board[r][c]]).join(" and ") + "." : "");
+			note = "Move " + game.moves + ": " + direction + "." + (next.merged.length ? " Made " + next.merged.map(([r, c]) => VALUE[game.board[r][c]]).join(" and ") + "." : "");
 			if (done) {
 				note = reached ? "You reached " + VALUE[goal(level)] + "." : "The board is full. Your best tile was " + VALUE[best(game.board)] + ".";
 				signal("game", note);
@@ -10930,39 +10931,28 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 			paint();
 		}
-		function reset() {
-			turn++;
-			owner = void 0;
-			open = wanted = 1;
-			levels();
-			begin();
-		}
 		async function look() {
 			const mine = ++asked;
-			if (!keeps(coordinator)) {
-				sure = true;
-				return paint();
-			}
-			sure = false;
+			sure = !keeps(coordinator);
+			wait.replaceChildren(p("Looking up your level.", "quiet"));
 			paint();
+			if (sure) return;
 			let got = null;
 			try {
 				if (await person(coordinator)) got = await coordinator.playProgress();
 			} catch (error) {
 				if (mine !== asked) return;
-				if (error?.status !== 403) {
-					if (!attempt) {
-						reset();
-						note = "Your level could not be read. " + plainly(error);
-						sure = true;
-					}
-					return paint();
-				}
+				if (error?.status !== 403) return wait.replaceChildren(p("Your game is waiting. " + plainly(error)), button("Try again", look));
 			}
 			if (mine !== asked) return;
 			const here = got?.profile ?? null;
-			if (owner !== void 0 && owner !== here) reset();
-			owner = here;
+			if (owner !== here) {
+				turn++;
+				owner = here;
+				open = wanted = 1;
+				levels();
+				begin();
+			}
 			sure = true;
 			opened(got?.games.find((g) => g.id === "2048")?.level ?? 1);
 			paint();
@@ -10996,23 +10986,20 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
 			go(Math.abs(dx) > Math.abs(dy) ? dx < 0 ? "left" : "right" : dy < 0 ? "up" : "down");
 		};
-		const change = () => {
-			reset();
-			look();
-		};
-		coordinator?.onProfileChange?.(change);
+		coordinator?.onProfileChange?.(look);
+		table.append(aim, board, status, row(...moves), row(again, fresh), pick);
 		levels();
 		paint();
 		return {
 			seen(id) {
-				if (owner !== void 0 && id !== owner) change();
+				if (owner !== void 0 && id !== owner) look();
 			},
 			panel() {
 				look();
 				return [el("section", {
 					id: "play2048",
 					"aria-label": "2048"
-				}, aim, board, status, row(...moves), row(again, fresh), pick, h("How it works"), p("Slide the tiles with the arrow keys, the buttons or a swipe. Two equal tiles become one of double the value. Five games that reach the goal open the next level. A game that does not still counts, and nothing is lost.", "quiet"))];
+				}, wait, table, h("How it works"), p("Slide the tiles with the arrow keys, the buttons or a swipe. Two equal tiles become one of double the value. Five games that reach the goal open the next level. A game that does not still counts, and nothing is lost.", "quiet"))];
 			}
 		};
 	}
