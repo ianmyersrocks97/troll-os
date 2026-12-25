@@ -619,16 +619,59 @@ def create_app(
             re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">'),
         )
 
+    def _read_telemetry_session() -> dict[str, Any] | None:
+        try:
+            from scaffold.v4_runtime.mesh_lan_gate import MODEL_SERVER_PORTS
+            from services.telemetry_daemon import default_state as _td_state, read_session_descriptor as _td_read
+            sp = getattr(app.state, "telemetry_state_path", None) or _td_state()
+            td_desc = _td_read(Path(sp))
+            if td_desc is None:
+                return None
+            port = td_desc.get("port")
+            if isinstance(port, bool) or not isinstance(port, int) or not (1024 <= port <= 65535) or port in MODEL_SERVER_PORTS:
+                return None
+            return td_desc
+        except Exception:  # noqa: BLE001 - telemetry daemon is optional for /world
+            return None
+
     @app.get("/world", response_class=HTMLResponse)
     async def serve_world_ui(request: Request):
-        # The World Tree. Besides this server it may reach the telemetry service, and nothing else.
-        return _serve_page(
-            request, Path(__file__).resolve().parents[2] / "client" / "WorldTree.local.html", "/world", "WorldTree.local.html not built",
+        # The World Tree. Besides this server it may reach the telemetry service (never in guest mode), and nothing else.
+        td_desc = None if _is_guest_active() else _read_telemetry_session()
+        ws_sources = ["ws://127.0.0.1:8765", "ws://127.0.0.1:8766"]
+        if td_desc is not None:
+            ws_custom = f"ws://127.0.0.1:{td_desc['port']}"
+            if ws_custom not in ws_sources:
+                ws_sources.append(ws_custom)
+        live_csp = (
             "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; "
-            "worker-src blob:; connect-src 'self' ws://127.0.0.1:8765 ws://127.0.0.1:8766 blob: data:; font-src data:; "
+            f"worker-src blob:; connect-src 'self' {' '.join(ws_sources)} blob: data:; font-src data:; "
             "img-src data: blob:; media-src blob: mediastream:; base-uri 'none'; form-action 'none'; frame-src 'none'; "
-            "object-src 'none'",
+            "object-src 'none'"
+        )
+        resp = _serve_page(
+            request, Path(__file__).resolve().parents[2] / "client" / "WorldTree.local.html", "/world", "WorldTree.local.html not built",
+            live_csp,
             re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">'),
+        )
+        if isinstance(resp, HTMLResponse) and td_desc is not None:
+            td_json = json.dumps(td_desc, separators=(",", ":"))
+            td_meta = f'<meta name="hg-telemetry" content="{html_lib.escape(td_json, quote=True)}">'
+            raw = resp.body.decode("utf-8")
+            patched = raw.replace("<title>", f"{td_meta}\n<title>", 1)
+            if patched != raw:
+                hdrs = {k: v for k, v in resp.headers.items() if k.lower() != "content-length"}
+                return HTMLResponse(content=patched, headers=hdrs)
+        return resp
+
+    @app.get("/api/world/telemetry-session")
+    def world_telemetry_session(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot read local telemetry session token as user")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot access local telemetry session")
+        return JSONResponse(
+            content={"ok": True, "session": _read_telemetry_session()},
+            headers={"Cache-Control": "no-store, private"},
         )
 
     @app.get("/api/health")
@@ -1849,8 +1892,8 @@ def create_app(
             raise HTTPException(status_code=400, detail="JSON body is required")
         try:
             data = json.loads(raw)
-        except (ValueError, json.JSONDecodeError) as exc:
-            raise HTTPException(status_code=400, detail="invalid JSON body") from exc
+        except (ValueError, json.JSONDecodeError, RecursionError) as exc:
+            raise HTTPException(status_code=400, detail="invalid or excessively nested JSON body") from exc
         if not isinstance(data, dict):
             raise HTTPException(status_code=400, detail="JSON body must be an object")
         return data
@@ -5728,9 +5771,191 @@ def create_app(
         _require_user_actor(request, "M3: HIVE cannot inspect device mesh state as user")
         if _is_guest_active():
             raise HTTPException(status_code=403, detail="Guest mode cannot inspect owner device mesh")
+        from scaffold.v4_runtime.device_mesh import collect_local_host_report
+        from scaffold.v4_runtime.mesh_lan_gate import MeshLanConfig, load_mesh_lan_config, policy_snapshot
         try:
-            return _get_v4_device_mesh().status()
+            local_report = collect_local_host_report()
+        except (OSError, RuntimeError, ValueError, TypeError):
+            local_report = None
+        lan_policy_error: str | None = None
+        try:
+            lan_cfg = load_mesh_lan_config()
+            lan_policy = policy_snapshot(lan_cfg)
+        except (ValueError, PermissionError) as exc:
+            lan_policy = policy_snapshot(MeshLanConfig())
+            lan_policy_error = str(exc)
+        try:
+            res = _get_v4_device_mesh().status(local_report=local_report)
+            res["lan_policy"] = lan_policy
+            if lan_policy_error is not None:
+                res["lan_policy_error"] = lan_policy_error
+            return res
         except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"device mesh store error: {type(exc).__name__}") from exc
+
+    @app.get("/api/v4/mesh/lan-policy")
+    async def v4_mesh_lan_policy(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot inspect LAN mesh policy as user")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot inspect LAN mesh policy")
+        from scaffold.v4_runtime.mesh_lan_gate import MeshLanConfig, load_mesh_lan_config, policy_snapshot
+        try:
+            return {"ok": True, **policy_snapshot(load_mesh_lan_config())}
+        except (ValueError, PermissionError) as exc:
+            return {"ok": False, "error": str(exc), **policy_snapshot(MeshLanConfig())}
+
+    @app.post("/api/v4/mesh/report")
+    async def v4_mesh_submit_report(request: Request):
+        # HIVE actor is allowed to relay here because submit_node_report requires a paired
+        # device's Ed25519 signature over DOMAIN_NODE_REPORT; ttl_s is capped to DEFAULT_REPORT_TTL_S
+        # so an untrusted forwarder cannot extend an unsigned TTL beyond 120 s.
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot submit device presence reports")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before accepting node reports")
+        body = await _read_json_dict(request, max_bytes=16_384)
+        extra_keys = {k for k in body.keys() if k not in ("envelope", "ttl_s")}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        envelope = body.get("envelope")
+        if not isinstance(envelope, dict):
+            raise HTTPException(status_code=400, detail="envelope must be an object")
+        from scaffold.v4_governance.trust_ladder import BadSignatureError
+        from scaffold.v4_runtime.device_mesh import (
+            DEFAULT_REPORT_TTL_S,
+            DeviceMeshError,
+            DeviceRevokedError,
+            PairingError,
+            StopLatchedError,
+        )
+        ttl_raw = body.get("ttl_s", DEFAULT_REPORT_TTL_S)
+        if isinstance(ttl_raw, bool) or not isinstance(ttl_raw, (int, float)):
+            raise HTTPException(status_code=400, detail="ttl_s must be a finite number")
+        try:
+            ttl_val = float(ttl_raw)
+        except OverflowError as exc:
+            raise HTTPException(status_code=400, detail="ttl_s overflows float") from exc
+        if not math.isfinite(ttl_val) or ttl_val < 1.0 or ttl_val > DEFAULT_REPORT_TTL_S:
+            raise HTTPException(
+                status_code=400,
+                detail=f"ttl_s must be a finite number in [1.0, {DEFAULT_REPORT_TTL_S}]",
+            )
+        try:
+            return _get_v4_device_mesh().submit_node_report(envelope, ttl_s=ttl_val)
+        except (DeviceRevokedError, PairingError, BadSignatureError, PermissionError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except StopLatchedError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except (DeviceMeshError, ValueError, TypeError, OverflowError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"device mesh store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/mesh/workers/register")
+    async def v4_mesh_register_worker(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot register mesh workers as user")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot register mesh workers")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before registering workers")
+        body = await _read_json_dict(request, max_bytes=16_384)
+        extra_keys = {k for k in body.keys() if k not in ("worker_id", "capabilities", "device_id")}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        worker_id = body.get("worker_id")
+        capabilities = body.get("capabilities")
+        device_id = body.get("device_id")
+        if not isinstance(worker_id, str) or not worker_id.strip():
+            raise HTTPException(status_code=400, detail="worker_id must be a non-empty string")
+        if not isinstance(capabilities, list) or not capabilities or any(not isinstance(c, str) or not c.strip() for c in capabilities):
+            raise HTTPException(status_code=400, detail="capabilities must be a non-empty list of non-empty strings")
+        if device_id is not None and (not isinstance(device_id, str) or not device_id.strip()):
+            raise HTTPException(status_code=400, detail="device_id must be null or a non-empty string")
+        from scaffold.v4_runtime.device_mesh import DeviceMeshError, DeviceRevokedError, PairingError
+        try:
+            return _get_v4_device_mesh().register_worker(
+                worker_id, capabilities, device_id=device_id
+            )
+        except (DeviceRevokedError, PairingError, PermissionError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (DeviceMeshError, ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"device mesh store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/mesh/jobs/dispatch")
+    async def v4_mesh_dispatch_job(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot dispatch mesh jobs as user")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot dispatch mesh jobs")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before dispatching mesh jobs")
+        body = await _read_json_dict(request, max_bytes=16_384)
+        allowed = {"job_id", "payload_digest", "required_capability", "lease_ttl_s", "require_fresh_report"}
+        extra_keys = {k for k in body.keys() if k not in allowed}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        job_id = body.get("job_id")
+        payload_digest = body.get("payload_digest")
+        required_capability = body.get("required_capability")
+        lease_ttl_raw = body.get("lease_ttl_s", 30.0)
+        require_fresh = body.get("require_fresh_report", True)
+        if not all(isinstance(v, str) and v.strip() for v in (job_id, payload_digest, required_capability)):
+            raise HTTPException(status_code=400, detail="job_id, payload_digest, and required_capability are required strings")
+        if isinstance(lease_ttl_raw, bool) or not isinstance(lease_ttl_raw, (int, float)):
+            raise HTTPException(status_code=400, detail="lease_ttl_s must be a finite positive number")
+        try:
+            lease_ttl_val = float(lease_ttl_raw)
+        except OverflowError as exc:
+            raise HTTPException(status_code=400, detail="lease_ttl_s overflows float") from exc
+        if not math.isfinite(lease_ttl_val) or lease_ttl_val <= 0.0:
+            raise HTTPException(status_code=400, detail="lease_ttl_s must be a finite positive number")
+        if type(require_fresh) is not bool:
+            raise HTTPException(status_code=400, detail="require_fresh_report must be a boolean")
+        from scaffold.v4_runtime.device_mesh import DeviceMeshError, DeviceRevokedError, StopLatchedError
+        try:
+            return _get_v4_device_mesh().dispatch_job(
+                job_id,
+                payload_digest,
+                required_capability,
+                lease_ttl_s=lease_ttl_val,
+                require_fresh_report=require_fresh,
+                stop_latched=False,
+            )
+        except StopLatchedError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except DeviceRevokedError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (DeviceMeshError, ValueError, TypeError, OverflowError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"device mesh store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/mesh/jobs/failover")
+    async def v4_mesh_failover_jobs(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot trigger mesh job failover as user")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot trigger mesh job failover")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before failing over mesh jobs")
+        body = await _read_json_dict(request, allow_empty=True, max_bytes=4096)
+        extra_keys = {k for k in body.keys() if k not in ("require_fresh_report",)}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        require_fresh = body.get("require_fresh_report", True)
+        if type(require_fresh) is not bool:
+            raise HTTPException(status_code=400, detail="require_fresh_report must be a boolean")
+        from scaffold.v4_runtime.device_mesh import DeviceMeshError, StopLatchedError
+        try:
+            return _get_v4_device_mesh().failover_expired_leases(
+                require_fresh_report=require_fresh,
+                stop_latched=False,
+            )
+        except StopLatchedError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except (DeviceMeshError, ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
             raise HTTPException(status_code=503, detail=f"device mesh store error: {type(exc).__name__}") from exc
 
     @app.post("/api/v4/mesh/pair/challenge")

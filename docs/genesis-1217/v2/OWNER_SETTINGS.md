@@ -132,3 +132,23 @@ Ian said (T3 thread 9d615676):
 > Now it's not zero unlocks. It's just not instant gratification. the time it takes is the time it takes and the unlocks come because the progress is made. ... they're going to progress at the pace that they want to progress at ... And they can be like, hey, don't make any games that are hand-eye coordination-based cuz I suck at that. Right? But they can still do most of their work. ... We're going to let the world tree finish, review it, merge it. Yes. We're going to let the XP and the the run times be all personal tracking and we already have lots of games already built. We don't need to make new ones. We just need to make sure that the the engine is there. And yeah, there's not going to be any tokens or anything like that.
 
 Conductor's reading, not Ian's words: `X51` now allows unlocks earned by real progress, and XP and run times shown to the person they belong to. Still out: tokens or any currency, streaks, countdowns, expiry, pressure to come back, and showing one person's progress to another. Built in `scaffold/play/`.
+
+## Owner ruling, 25 Dec 2026 (HIVE v4 mesh merge, Wave 2 gaps, secondary Fedora bootc & Kimodo read-only audit)
+
+Ian said:
+
+> Let's continue on the rest I aprove your suggestions
+
+Conductor's reading, not Ian's words:
+
+- **Merge Wave 1:** Merge the Claude-verified `hx/mesh-v4-1224` (`f4fe328`) branch onto `hx/f21-w1-1220` (completed at `fe1c779`).
+- **Wave 2 scope (each item gated by independent different-family PASS review before merging into `hx/f21-w1-1220`):**
+  1. Update stale `AGENTS.md` lines (`## Executors`, `## Execution substrate`, `## Host`) to match rulings `3.1` (LiteLLM `:4000` retired) and `D-OS-BASE` (Debian 13 primary, Fedora `bootc` secondary).
+  2. Wire real local PC capability reporting (`collect_local_host_report()`), strictly authenticated Ed25519 mesh HTTP routes (`/api/v4/mesh/report`, `/api/v4/mesh/workers/register`, `/api/v4/mesh/jobs/dispatch`, `/api/v4/mesh/jobs/failover`, `/api/v4/mesh/lan-policy`), and an opt-in, disabled-by-default OD14 LAN/mDNS gate (`scaffold/v4_runtime/mesh_lan_gate.py`; loopback default, no unauthenticated `0.0.0.0`, no exposed model ports `8080/8081/1234/11434/4000`).
+  3. Add a 2D Canvas fallback to `/world` (`client/src/world/stage2d.js`) when WebGL2 is unavailable.
+  4. Add per-session token authentication to `services/telemetry_daemon.py` and `client/src/world/link.js` while keeping strict Host/Origin checks.
+  5. Build a hardened, digest-pinned secondary Fedora `bootc` factory (`os-image/fedora_bootc/`) alongside primary Debian 13 (zero floating tags, unprivileged hardened systemd unit, loopback-only Quadlets, `nvidia-open`/CDI notes).
+  6. Produce a read-only Kimodo license and custom-code security audit (`docs/KIMODO_LICENSE_AND_CODE_AUDIT_2026-12-25.md`) keeping disposition `HOLD` with zero agent legal sign-off (`D13`).
+  7. Keep physical watch/phone/XR verification honestly marked `hardware_tested: false` / `NOT_RUN` until physical hardware is attached.
+
+Still not lifted (permanent hard limits unless Ian explicitly rules otherwise): `$0` paid spend / paid API keys (`D16`), pushing existing repos or publishing, deploying or changing the live `mominc.online/HexGenieOS/` page, release signing, agent legal sign-off (`D13`), and keeping protected assets untouched (`MOM Inc.`, `MOM-Postiz` WSL, `.wslconfig`, `D:\` drive-root Git repo, `b2/b3/b4`, historical workout scores).

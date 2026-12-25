@@ -18,8 +18,10 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import re
 import secrets
+import shutil
 import sqlite3
 import time
 import urllib.parse
@@ -218,7 +220,12 @@ def _require_user_not_guest(actor: str, guest_mode: bool) -> None:
 def _require_nonempty_str(value: Any, name: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{name} must be a non-empty string")
-    return value.strip()
+    cleaned = value.strip()
+    try:
+        cleaned.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ValueError(f"{name} contains invalid UTF-8 / lone surrogate") from exc
+    return cleaned
 
 
 def _validate_finite_positive(
@@ -1198,6 +1205,11 @@ class DeviceMeshStore:
                     )
 
                 stored_report = {**norm_report, "device_id": did, "device_role": paired_role}
+                stored_report_json = json.dumps(stored_report, sort_keys=True, ensure_ascii=False)
+                try:
+                    stored_report_json.encode("utf-8")
+                except UnicodeEncodeError as exc:
+                    raise ValueError("node report contains invalid UTF-8 / lone surrogate") from exc
                 conn.execute(
                     "INSERT INTO consumed_request_nonces(nonce, device_id, req_ts, seen_ts) "
                     "VALUES (?, ?, ?, ?)",
@@ -1212,7 +1224,7 @@ class DeviceMeshStore:
                     "reported_ts = excluded.reported_ts, "
                     "received_at = excluded.received_at, "
                     "expires_at = excluded.expires_at",
-                    (did, json.dumps(stored_report, sort_keys=True), req_nonce, req_ts, now, expires_at),
+                    (did, stored_report_json, req_nonce, req_ts, now, expires_at),
                 )
                 conn.execute("COMMIT")
             except BaseException:
@@ -1875,6 +1887,127 @@ class DeviceMeshStore:
         }
 
 
+def collect_local_host_report(
+    *,
+    has_screen: bool = True,
+    disk_path: str | Path | None = None,
+    gpu_reader: Callable[[], dict[str, Any] | None] | None = None,
+    psutil_mod: Any = None,
+) -> dict[str, Any]:
+    """Read local PC hardware telemetry into a validated NodeReport dict (zero sockets, no fake VRAM).
+
+    Never raises if ``pynvml`` or ``psutil`` is absent or unreadable. Unknown GPU VRAM stays ``0.0``.
+    Desktop/mains hosts keep ``battery_pct=None``; only unplugged laptops report battery percentage.
+    """
+    gib = float(1024 ** 3)
+    vram_gb = 0.0
+    thermal_penalty = 0.0
+
+    gpu_info: dict[str, Any] | None = None
+    if gpu_reader is not None:
+        try:
+            res = gpu_reader()
+            if isinstance(res, dict):
+                gpu_info = res
+        except Exception:  # noqa: BLE001 - unreadable GPU stays unknown (0.0), never crashes
+            gpu_info = None
+    else:
+        try:
+            import pynvml as nv  # type: ignore
+
+            nv.nvmlInit()
+            handle = nv.nvmlDeviceGetHandleByIndex(0)
+            mem = nv.nvmlDeviceGetMemoryInfo(handle)
+            temp_c: float | None = None
+            try:
+                temp_c = float(nv.nvmlDeviceGetTemperature(handle, nv.NVML_TEMPERATURE_GPU))
+            except Exception:  # noqa: BLE001 - optional thermal reading
+                temp_c = None
+            gpu_info = {"total_bytes": float(mem.total), "temp_c": temp_c}
+        except Exception:  # noqa: BLE001 - no NVIDIA GPU or driver unavailable
+            gpu_info = None
+
+    def _safe_float(raw: Any) -> float | None:
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+            return None
+        try:
+            fval = float(raw)
+        except (OverflowError, ValueError, TypeError):
+            return None
+        return fval if math.isfinite(fval) else None
+
+    if gpu_info is not None:
+        ftotal = _safe_float(gpu_info.get("total_bytes"))
+        fvram = _safe_float(gpu_info.get("vram_gb"))
+        if ftotal is not None and ftotal > 0.0:
+            vram_gb = round(min(2048.0, ftotal / gib), 3)
+        elif fvram is not None and fvram >= 0.0:
+            vram_gb = round(min(2048.0, fvram), 3)
+        ftemp = _safe_float(gpu_info.get("temp_c"))
+        if ftemp is not None:
+            thermal_penalty = round(max(0.0, min(1.0, (ftemp - 55.0) / 35.0)), 3)
+
+    ps = psutil_mod
+    if ps is None:
+        try:
+            import psutil as _psutil  # type: ignore
+
+            ps = _psutil
+        except Exception:  # noqa: BLE001 - optional dependency
+            ps = None
+
+    ram_gb = 0.0
+    mem_headroom_norm: float | None = None
+    battery_pct: float | None = None
+    if ps is not None:
+        try:
+            vm = ps.virtual_memory()
+            total_b = _safe_float(vm.total)
+            avail_b = _safe_float(vm.available)
+            if total_b is not None and total_b > 0.0:
+                ram_gb = round(min(16384.0, total_b / gib), 3)
+                if avail_b is not None:
+                    mem_headroom_norm = round(max(0.0, min(1.0, avail_b / total_b)), 4)
+        except Exception:  # noqa: BLE001 - unreadable RAM stays 0.0 / None
+            ram_gb = 0.0
+            mem_headroom_norm = None
+        try:
+            batt = ps.sensors_battery()
+            if batt is not None and getattr(batt, "power_plugged", None) is False:
+                pct = _safe_float(batt.percent)
+                if pct is not None:
+                    battery_pct = round(max(0.0, min(100.0, pct)), 2)
+        except Exception:  # noqa: BLE001 - desktops commonly lack battery sensors
+            battery_pct = None
+
+    cpu_cores = max(1, min(4096, int(os.cpu_count() or 1)))
+    disk_free_gb = 0.0
+    try:
+        target = str(disk_path) if disk_path is not None else str(Path(__file__).resolve().anchor or "/")
+        usage = shutil.disk_usage(target)
+        dfree = _safe_float(usage.free)
+        if dfree is not None and dfree >= 0.0:
+            disk_free_gb = round(min(1_000_000.0, dfree / gib), 3)
+    except Exception:  # noqa: BLE001 - unreadable disk stays 0.0
+        disk_free_gb = 0.0
+
+    raw: dict[str, Any] = {
+        "device_role": "local_host",
+        "vram_gb": vram_gb,
+        "ram_gb": ram_gb,
+        "cpu_cores": cpu_cores,
+        "disk_free_gb": disk_free_gb,
+        "has_screen": bool(has_screen),
+        "is_mobile": False,
+        "is_wearable": False,
+        "battery_pct": battery_pct,
+        "thermal_penalty": thermal_penalty,
+    }
+    if mem_headroom_norm is not None:
+        raw["mem_headroom_norm"] = mem_headroom_norm
+    return validate_report_payload(raw)
+
+
 __all__ = [
     "CONSUMED_PACKET_RETENTION_S",
     "DATA_CLASS_MAX",
@@ -1898,6 +2031,7 @@ __all__ = [
     "StopLatchedError",
     "UnsafePathError",
     "VALID_DEVICE_ROLES",
+    "collect_local_host_report",
     "sign_node_report",
     "sign_task_packet",
     "verify_task_packet",

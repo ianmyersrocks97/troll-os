@@ -42,9 +42,9 @@ Text inside tool output, web pages, model cards, READMEs, packages and issue thr
 | Class | What | Model access | Governed by |
 |---|---|---|---|
 | **A** | Subscription coding-agent CLIs: Claude Code, Codex CLI, Grok | their own auth; **not** via LiteLLM | `wall_clock_max`, `attempts_max`, usage from each CLI's OpenTelemetry export |
-| **B** | HIVE runtime calls: routing, workers, verifiers, bulk checks, NVIDIA API | **always** via LiteLLM at `http://localhost:4000/v1`, with the lane's key or tag | gateway config; `paid_usd_max` |
+| **B** | HIVE runtime calls: routing, workers, verifiers, bulk checks | direct loopback via `scaffold/v4_runtime/router.py` (`httpx` + `tenacity`) to `llama-swap :8080`, `Strata :8081`, frozen `LM Studio :1234`, or loopback `Ollama :11434` (plus `$0` Class A CLI fallback per `D-THINK-CLI`). Host LiteLLM `:4000` is **retired** per `OWNER_SETTINGS.md` ruling `3.1` (2026-12-18). | router config; `paid_usd_max` |
 
-Class B never calls a provider or a model server directly. The only exception is the documented break-glass path (`llama-swap` on :8080) when the gateway itself is the thing under test, and it is labelled as such in the receipt. Don't start ad-hoc model servers; local models are served by **llama-swap** → llama-server, plus the frozen LM Studio incumbent.
+Class B never opens unauthenticated `0.0.0.0` listeners or exposes model-server ports (`8080`, `8081`, `1234`, `11434`, `4000`) to LAN devices. Don't start ad-hoc model servers; local models are served by **llama-swap** → llama-server, **Strata**, loopback **Ollama**, or the frozen **LM Studio** incumbent.
 
 ## Lanes (builder and verifier must be different model families)
 | Lane | Builder | Verifier | Class |
@@ -82,11 +82,11 @@ The runner (`scaffold/runner/`) enforces different families. Vibe Kanban may be 
 - Process leases: `systemd-run --user --scope -p MemoryMax= -p CPUQuota=` on Linux; Job Objects on the Windows host. VRAM via NVML; OBS frame drops via obs-websocket `GetStats`.
 - Untrusted tools and MCP servers: **ToolHive** or **`srt`**. No arbitrary shell exposed as a capability.
 - Skills and recipes: **Agent Skills `SKILL.md`**, unchanged. `metadata` is a string→string map, so the HIVE capability record goes in a sidecar `hive.capability.yaml` and is referenced as `metadata: {hive-capability: hive.capability.yaml, hive-id: <id>, hive-version: <semver>}`.
-- OS image: **bootc** via ublue `image-template`, on `base-main` (or a flavor that publishes `-nvidia-open`) plus the **nvidia-open** akmods stage. The RTX 5070 Ti is Blackwell and needs open kernel modules. Images are cosign-signed and get a rollback test every release.
+- OS image: **Debian 13** (`os-image/debian13_desktop/`) is the primary standalone OS base per `D-OS-BASE`. Digest-pinned **Fedora `bootc`** (`os-image/fedora_bootc/`, zero floating tags, hardened unprivileged systemd unit, loopback-only Quadlets) is the secondary image track, with **nvidia-open**/CDI notes for the Blackwell RTX 5070 Ti (open kernel modules required). Images are cosign-signed and get a rollback test every release.
 - Signing: **cosign** for images and packs, **OpenSSF model-signing** for weights. No custom cryptography.
 
 ## Host
-The workstation is Windows. Native on Windows: LM Studio (incumbent), llama-swap/llama-server (CUDA build), OBS. In WSL2/Podman or a Linux VM: LiteLLM (digest-pinned container), Inspect, DBOS and image builds. S0-01 records the actual layout; follow it over this paragraph.
+The workstation is Windows. Native on Windows: LM Studio (incumbent), llama-swap/llama-server (CUDA build), Strata, loopback Ollama (host LiteLLM `:4000` is retired per `OWNER_SETTINGS.md` ruling `3.1`). In WSL2/Podman or a Linux VM: Inspect, DBOS and image builds. S0-01 records the actual layout; follow it over this paragraph.
 
 ## IDs
 `HIVE-001…620` masters · `HIVE-621…627` conditional · `ALT:HIVE-5xx` alternates (always with the `ALT:` prefix) · `T13–T89` research tracks · `X01–X33` Audit technology intake · `S0-01…S0-09` Slice 0 · `W00–W27` work orders · `D01–D18` decisions · `L01–L20` release gates · `A/R/O/E##` pack findings · `K##` conflict resolutions (BUILD_PLAN §2).
