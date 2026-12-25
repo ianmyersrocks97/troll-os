@@ -3207,7 +3207,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		"hive"
 	]);
 	var FRAME_INK = " .:-=+*#%@";
-	function pick$2(value, key, list, fallback) {
+	function pick$3(value, key, list, fallback) {
 		const v = own$3(value, key) ?? fallback;
 		if (!list.includes(v)) throw Error("Shape " + key + " must be one of: " + list.join(", ") + ".");
 		return v;
@@ -3216,11 +3216,11 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		if (!isObject(value)) throw Error("A shape file is one JSON object.");
 		const id = own$3(value, "id");
 		if (typeof id !== "string" || !/^[a-z0-9][-a-z0-9.]{0,47}$/.test(id)) throw Error("Shape id: up to 48 lower-case letters, digits, dots or dashes.");
-		const family = pick$2(value, "family", FAMILIES);
-		const source = pick$2(value, "source", SOURCES);
-		const ramp = pick$2(value, "ramp", RAMPS);
-		const motion = pick$2(value, "motion", MOTIONS);
-		const material = pick$2(value, "material", MATERIALS, "inherit");
+		const family = pick$3(value, "family", FAMILIES);
+		const source = pick$3(value, "source", SOURCES);
+		const ramp = pick$3(value, "ramp", RAMPS);
+		const motion = pick$3(value, "motion", MOTIONS);
+		const material = pick$3(value, "material", MATERIALS, "inherit");
 		const hold = own$3(value, "hold") ?? "until-next";
 		if (hold !== "until-next" && !(Number.isInteger(hold) && hold >= 100 && hold <= 6e4)) throw Error("Shape hold is \"until-next\" or 100 to 60000 ms.");
 		const on = own$3(value, "on");
@@ -3461,7 +3461,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	// interface/genesis/scenery.mjs
 	var { min: min$8, max: max$8, floor: floor$5, round: round$5, ceil: ceil$1, abs: abs$5, sin: sin$2, cos: cos$2, sqrt: sqrt$1, PI: PI$1 } = Math;
 	var clamp$6 = (n, a, b) => min$8(b, max$8(a, n));
-	var pick$1 = (s, x, y, salt) => s[floor$5(h01(x, y, salt) * s.length)];
+	var pick$2 = (s, x, y, salt) => s[floor$5(h01(x, y, salt) * s.length)];
 	var pack = (g, tone) => g.charCodeAt(0) | tone << 7;
 	var cache$1 = /* @__PURE__ */ new Map();
 	var moods$1 = [
@@ -3567,7 +3567,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		for (let x = 0; x < w;) {
 			const width = 3 + floor$5(h01(x, 44, 71) * 4);
 			const y = shore - 2 - floor$5(h01(x, 66, 73) * max$8(2, h * .1));
-			for (let j = y; j < shore; j++) for (let i = 0; i < width; i++) put(x + i, j, j === y ? "_" : i === 0 ? "|" : pick$1(".. :", x + i, j, 17), j === y ? 3 : 2);
+			for (let j = y; j < shore; j++) for (let i = 0; i < width; i++) put(x + i, j, j === y ? "_" : i === 0 ? "|" : pick$2(".. :", x + i, j, 17), j === y ? 3 : 2);
 			x += width;
 		}
 		for (const side of [0, 1]) {
@@ -3592,7 +3592,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const source = cells[(shore - 2 * dy + 1) * w + clamp$6(x + shift, 0, w - 1)] >> 7;
 			if (k < .21 + dy / water * .18) continue;
 			const tone = clamp$6(source - floor$5(dy / water * 2) + (k > .74 ? 1 : 0), 1, 5);
-			put(x, shore + dy, k > .92 ? "~" : source >= 4 ? pick$1("=-:", x, dy, 1) : pick$1("..--", x, dy, 2), tone);
+			put(x, shore + dy, k > .92 ? "~" : source >= 4 ? pick$2("=-:", x, dy, 1) : pick$2("..--", x, dy, 2), tone);
 		}
 	}
 	function streams({ w, h, cells }) {
@@ -3647,7 +3647,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const n = h01(x + i, y, 41);
 			const edge = u * u + v * v;
 			if (edge > 1 + .42 * n) continue;
-			const g = pick$1("*+.o#'", x + i, y, 312);
+			const g = pick$2("*+.o#'", x + i, y, 312);
 			put(x + i, y, g, edge > .73 ? 4 : 2 + floor$5(n * 3));
 		}
 		for (let i = 0; i <= base - cy; i++) {
@@ -3709,8 +3709,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const ground = h - clamp$6(round$5(h * .08), 2, 5);
 		for (let x = 0; x < w; x++) {
 			const ridge = ground - round$5((.055 + .031 * sin$2(x * .23) + .02 * cos$2(x * .091)) * h) - 2;
-			put(x, ridge, pick$1(".*'o", x, ridge, 5), 2);
-			for (let y = ground; y < h; y++) put(x, y, y === ground ? "=" : pick$1(".,..  ", x, y, 11), y === ground ? 3 : 1);
+			put(x, ridge, pick$2(".*'o", x, ridge, 5), 2);
+			for (let y = ground; y < h; y++) put(x, y, y === ground ? "=" : pick$2(".,..  ", x, y, 11), y === ground ? 3 : 1);
 			if (x % 3 === 0) {
 				put(x, ground - 2, "+", 4);
 				put(x, ground - 1, "|", 4);
@@ -3737,7 +3737,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const radius = 2 + y - ground;
 			put(gate - radius, y, "/", 3);
 			put(gate + radius, y, "\\", 3);
-			for (let i = 1 - radius; i < radius; i++) put(gate + i, y, pick$1(" .,_", i, y, 101), 2);
+			for (let i = 1 - radius; i < radius; i++) put(gate + i, y, pick$2(" .,_", i, y, 101), 2);
 		}
 	}
 	function planet({ put }, x, y, r, ring, moon) {
@@ -3765,7 +3765,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				else if (pit < .064) tone = 5;
 			}
 			const rim = d > 1 - 1.7 / r;
-			const g = rim ? abs$5(v) > .78 ? "=" : u * v > 0 ? "/" : "\\" : moon ? pick$1("..:;o%#", i, j, 74) : " ..:o#"[tone];
+			const g = rim ? abs$5(v) > .78 ? "=" : u * v > 0 ? "/" : "\\" : moon ? pick$2("..:;o%#", i, j, 74) : " ..:o#"[tone];
 			put(x + i, y + j, g, rim ? max$8(tone, 4) : tone);
 		}
 		if (ring) orbit(true);
@@ -7433,7 +7433,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	var own$2 = (o, k) => Object.hasOwn(o, k);
 	var isObj$1 = (v) => v !== null && typeof v === "object" && !Array.isArray(v) && [Object.prototype, null].includes(Object.getPrototypeOf(v));
 	var exactKeys = (o, keys) => isObj$1(o) && Object.keys(o).length === keys.length && keys.every((k) => own$2(o, k));
-	var pick = (v, list, what) => {
+	var pick$1 = (v, list, what) => {
 		if (!list.includes(v)) throw Error(`Bad ${what}`);
 		return v;
 	};
@@ -7480,10 +7480,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const o = parse(jsonString, 4096, "Look");
 		if (!exactKeys(o, LOOK_KEYS)) throw Error("Look has the wrong fields");
 		return {
-			theme: pick(o.theme, Object.keys(themes), "theme"),
-			mood: pick(o.mood, moods, "mood"),
-			material: pick(o.material, materials, "material"),
-			ramp: pick(o.ramp, ramps, "ramp"),
+			theme: pick$1(o.theme, Object.keys(themes), "theme"),
+			mood: pick$1(o.mood, moods, "mood"),
+			material: pick$1(o.material, materials, "material"),
+			ramp: pick$1(o.ramp, ramps, "ramp"),
 			names: group$1(o.names, ROLE_KEYS, "names"),
 			places: group$1(o.places, PLACE_KEYS, "places")
 		};
@@ -7540,7 +7540,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	};
 	function check$1(p) {
 		if (!isObj$1(p)) throw Error("Bad pack");
-		const kind = pick(p.kind, KINDS$2, "kind");
+		const kind = pick$1(p.kind, KINDS$2, "kind");
 		const local = kind === "local";
 		if (!exactKeys(p, [
 			"id",
@@ -7555,7 +7555,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		if (local && p.keep_limit !== LOCAL_KEEP) throw Error("Bad keep_limit");
 		if (!exactKeys(p.needs, ["vram_gb", "disk_mb"])) throw Error("Bad needs");
 		const items = itemList(p.items, 12, 1);
-		const state = pick(p.state, STATES, "state");
+		const state = pick$1(p.state, STATES, "state");
 		const kept = itemList(p.kept, local ? LOCAL_KEEP : 12);
 		if (!kept.every((i) => items.includes(i))) throw Error("Kept item is not in the pack");
 		if (state === "kept" !== kept.length > 0) throw Error("Pack state does not match what is kept");
@@ -9383,10 +9383,12 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			listed(got.games);
 			box.replaceChildren(p(got.skills.length ? "XP so far: " + got.xp : "Nothing finished yet. There is no hurry."), ...got.skills.map((s) => p(title$1(s.skill) + ": level " + s.level + " · " + s.xp + " XP · " + s.runs + (s.runs === 1 ? " run" : " runs"))), ...got.best.map((b) => p("Your best at " + b.name + ", level " + b.level + ": " + b.seconds_per_piece.toFixed(1) + " s each", "quiet")), group, save, fits);
 		}
-		coordinator?.onProfileChange?.(load);
+		coordinator?.onProfileChange?.(() => {
+			if (box.isConnected) load();
+		});
 		return {
 			seen(id) {
-				if (shown !== void 0 && id !== shown) load();
+				if (box.isConnected && id !== shown) load();
 			},
 			panel() {
 				load();
@@ -10830,7 +10832,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			if (sure && mine === asked) focus();
 		}
 		coordinator?.onProfileChange?.(() => {
-			if (owner !== void 0) look();
+			if (table.isConnected) look();
 		});
 		return {
 			get sure() {
@@ -10850,12 +10852,12 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				this.touch();
 				outcome = result;
 				note = text;
-				signal("game", text);
+				if (table.isConnected) signal("game", text);
 				save();
 				show();
 			},
 			seen(who) {
-				if (owner !== void 0 && who !== owner) look();
+				if (table.isConnected && who !== owner) look();
 			},
 			panel(parts, extra = [], enter = false) {
 				table.replaceChildren(aim, ...parts, status, ...extra, row(again, fresh), pick);
@@ -13118,6 +13120,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	};
 	// interface/genesis/play-games.mjs
 	var at = (list, level) => list[level - 1];
+	var pick = (map, key) => Object.hasOwn(map, key) ? map[key] : null;
 	var PIECES = [
 		30,
 		26,
@@ -13156,16 +13159,18 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			pointerType: "mouse"
 		};
 		cv.setPointerCapture = void 0;
-		cv.dispatchEvent(new PointerEvent("pointerdown", init));
-		cv.dispatchEvent(new PointerEvent("pointerup", init));
-		delete cv.setPointerCapture;
+		try {
+			for (const type of ["pointerdown", "pointerup"]) cv.dispatchEvent(new PointerEvent(type, init));
+		} finally {
+			delete cv.setPointerCapture;
+		}
 	}
 	function paddle(key, { stage, game }) {
 		const cv = stage.querySelector("canvas"), r = cv.getBoundingClientRect();
-		const by = {
+		const by = pick({
 			ArrowLeft: -.07,
 			ArrowRight: .07
-		}[key];
+		}, key);
 		if (by) cv.dispatchEvent(new PointerEvent("pointermove", {
 			pointerType: "mouse",
 			clientX: r.left + (game.state.px + by) * r.width,
@@ -13183,12 +13188,12 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		"Star"
 	];
 	function cursor(key, { stage, game, say, keep }) {
-		const step = {
+		const step = pick({
 			ArrowLeft: [-1, 0],
 			ArrowRight: [1, 0],
 			ArrowUp: [0, -1],
 			ArrowDown: [0, 1]
-		}[key], pressed = key === " " || key === "Enter";
+		}, key), pressed = key === " " || key === "Enter";
 		if (!step && !pressed) return false;
 		const cv = stage.querySelector("canvas"), W = cv.clientWidth, H = cv.clientHeight;
 		const size = Math.max(70, Math.min(W - 8, H - 36)), c = size / 7, left = (W - size) / 2, top = 30 + (H - 30 - size) / 2;
@@ -13251,12 +13256,12 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			score: (f, l) => score(f.lines >= 3 && f.pieces <= at(PIECES, l), Math.min(f.lines, 3), 3),
 			tell: (f) => "Cleared " + f.lines + (f.lines === 1 ? " line with " : " lines with ") + f.pieces + " pieces.",
 			keys(key, { stage }) {
-				const name = {
+				const name = pick({
 					ArrowLeft: "Move left",
 					ArrowRight: "Move right",
 					ArrowUp: "Rotate",
 					ArrowDown: "Drop"
-				}[key];
+				}, key);
 				if (name) stage.querySelector("[aria-label=\"" + name + "\"]").dispatchEvent(new PointerEvent("pointerdown", { cancelable: true }));
 				return !!name;
 			},
@@ -13302,6 +13307,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			},
 			onError() {
 				over = true;
+				playing = false;
 				place.say("This game could not start.");
 			}
 		});
@@ -13328,10 +13334,11 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				run.textContent = playing ? "Pause" : "Play";
 			},
 			focus: () => stage.focus({ preventScroll: true }),
-			rest() {
-				if (g.moving) play(false);
-			}
+			rest: () => rest()
 		});
+		const rest = () => {
+			if (g.moving) play(false);
+		};
 		function play(on) {
 			if (over || on === playing || on && !place.sure) return;
 			playing = on;
@@ -13372,6 +13379,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		};
 		return {
+			rest,
 			seen: place.seen,
 			panel: (enter) => place.panel([stage], g.moving ? [row(run)] : [], enter)
 		};
@@ -13380,7 +13388,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const { coordinator, navigate } = api;
 		const rooms = {}, list = el("div"), table = el("div");
 		let on = null, asked = 0;
+		const rest = () => rooms[on]?.rest();
 		function open(id, enter = false) {
+			rest();
 			on = id;
 			rooms[id] ??= room$1(id, api);
 			table.replaceChildren(...rooms[id].panel(enter));
@@ -13389,31 +13399,36 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		async function offer() {
 			const mine = ++asked;
 			let fits = null;
+			rest();
+			table.replaceChildren();
 			list.replaceChildren(p("Looking up your games.", "quiet"));
 			try {
 				if (keeps(coordinator) && await person(coordinator)) fits = (await coordinator.playProgress()).games.map((g) => g.id);
-			} catch {}
+			} catch (error) {
+				if (mine !== asked) return;
+				if (error?.status !== 403) return list.replaceChildren(p(plainly(error)), button("Try again", offer));
+			}
 			if (mine !== asked) return;
 			const ids = Object.keys(GAMES).filter((id) => !fits || fits.includes(id));
-			if (on && !ids.includes(on)) {
-				on = null;
-				table.replaceChildren();
-			}
 			list.replaceChildren(row(...ids.map((id) => {
 				const b = button(GAMES[id].name, () => open(id, true));
 				b.dataset.game = id;
-				b.setAttribute("aria-pressed", String(id === on));
+				b.setAttribute("aria-pressed", "false");
 				return b;
 			}), ...!fits || fits.includes("2048") ? [button("2048", () => navigate("2048"))] : []), p(fits ? "You choose what to leave out under Profiles & Privacy." : "", "quiet"));
+			if (ids.includes(on)) open(on);
+			else on = null;
 		}
-		coordinator?.onProfileChange?.(offer);
+		coordinator?.onProfileChange?.(() => {
+			if (list.isConnected) offer();
+		});
 		return {
+			rest,
 			seen(id) {
 				for (const r of Object.values(rooms)) r.seen(id);
 			},
 			panel() {
 				offer();
-				if (on) open(on);
 				return [el("section", {
 					id: "playGames",
 					"aria-label": "Games"
@@ -24540,7 +24555,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			professions: createProfessionPanel(api)
 		};
 		let privateShown = null;
-		const resetPrivate = (reason) => Object.values(privatePanels).forEach((p) => p.reset(reason));
+		const resetPrivate = (reason) => {
+			games.rest();
+			Object.values(privatePanels).forEach((p) => p.reset(reason));
+		};
 		api.coordinator?.onProfileChange?.(resetPrivate);
 		const back = [];
 		let number = "", message = restored("message", readText, "");
@@ -25277,6 +25295,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			];
 		}
 		function leave() {
+			games.rest();
 			if (privateShown) {
 				privatePanels[privateShown].dispose();
 				privateShown = null;

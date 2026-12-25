@@ -121,7 +121,7 @@ test('the six games are played, kept once each, wait when left, and follow what 
   await navigate('profiles')
   await p.locator('#playProgress').getByLabel('Hand-eye coordination').check()
   await action('Save my choice')
-  await p.locator('#playSaid').filter({hasText:'Saved.'}).waitFor()
+  await p.locator('#playSaid').filter({hasText:/^Saved\.$/}).waitFor()
   await navigate('games')
   await p.locator('#playGames').getByText('You choose what to leave out').waitFor()
   assert.deepEqual(await p.locator('#playGames button').allTextContents(),['Match 3','Memory','Odd One Out','2048'])
@@ -140,4 +140,73 @@ test('the six games are played, kept once each, wait when left, and follow what 
   await p.locator('#playodd').getByText('Level 1. Find the odd shape on at least 8 of 12 boards.').waitFor()
   assert.equal(await p.locator('#playGames button').count(),7,'what the first person left out is theirs')
   assert.deepEqual(faults,[])
+})
+
+test('a slow or missing answer never shows a left-out game or the last person, and a moving game stops when told',async t=>{
+  const {page:p,navigate}=await liveGenesis(t,{width:420,height:900})
+  const button=name=>p.getByRole('button',{name,exact:true}),games=p.locator('#playGames')
+  const pixels=()=>p.locator('#playpong canvas').evaluate(c=>c.toDataURL())
+  await navigate('games')
+  await games.getByRole('button',{name:'Pong',exact:true}).click()
+  await button('Play').waitFor()
+
+  // Hand-eye games are left out while Pong is open. It does not come back, not even while the answer is on its way.
+  await navigate('profiles')
+  await p.locator('#playProgress').getByLabel('Hand-eye coordination').check()
+  await button('Save my choice').click()
+  await p.locator('#playSaid').filter({hasText:/^Saved\.$/}).waitFor()
+  let open,held=new Promise(r=>open=r)
+  await p.route('**/api/play',async r=>{await held;await r.fallback()})
+  await navigate('games')
+  await games.getByText('Looking up your games.').waitFor()
+  await p.waitForTimeout(300)
+  assert.equal(await p.locator('.playStage').count(),0)
+  open()
+  await games.getByRole('button',{name:'Memory',exact:true}).waitFor()
+  assert.equal(await p.locator('.playStage').count(),0)
+  await p.unroute('**/api/play')
+
+  // No answer: nothing is offered that might be left out.
+  await p.route('**/api/play',r=>r.fulfill({status:503,body:'{}'}))
+  await navigate('profiles')
+  const guest=await button('Enter guest sandbox').elementHandle()   // kept, to let a guest in without leaving the game
+  await navigate('games')
+  await games.getByText('HIVE could not do that (503).').waitFor()
+  assert.deepEqual(await games.getByRole('button').allTextContents(),['Try again'])
+  await p.unroute('**/api/play')
+  await games.getByRole('button',{name:'Try again',exact:true}).click()
+  await games.getByRole('button',{name:'Memory',exact:true}).waitFor()
+  assert.equal(await games.getByRole('button',{name:'Pong',exact:true}).count(),0)
+
+  // A guest comes in on this page while the first look at a game is still out: the old answer is dropped.
+  let first=true,late,go=new Promise(r=>late=r)
+  await p.route('**/api/play',async r=>{
+    if(!first)return r.fallback()
+    first=false
+    const old=await r.fetch()   // answered for the first person, delivered late
+    const body=await old.json()
+    body.games=body.games.map(g=>({...g,level:4}))
+    await go
+    await r.fulfill({response:old,json:body})
+  })
+  await games.getByRole('button',{name:'Memory',exact:true}).click()
+  await p.locator('#playmemory').getByText('Looking up your level.').waitFor()
+  await guest.evaluate(b=>b.click())
+  late()
+  await games.getByRole('button',{name:'Pong',exact:true}).waitFor()   // a guest left nothing out
+  await p.locator('#playmemory').getByText('Level 1. Find all 6 pairs in at most 18 tries.').waitFor()
+  await p.waitForTimeout(300)
+  assert.equal(await p.locator('#playmemory').getByLabel('Level for the next new game').count(),0)
+
+  // "stop" stops the ball, and HIVE with it, so this comes last.
+  await games.getByRole('button',{name:'Pong',exact:true}).click()
+  await button('Play').click()
+  await p.keyboard.press(' ')
+  const from=await pixels()
+  await p.waitForFunction(was=>document.querySelector('#playpong canvas').toDataURL()!==was,from)
+  await p.fill('#command','stop');await p.locator('#go').click()
+  await button('Play').waitFor()
+  const still=await pixels()
+  await p.waitForTimeout(500)
+  assert.equal(await pixels(),still)
 })

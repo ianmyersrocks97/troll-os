@@ -88,7 +88,7 @@ export function places(api){
   // Focus 17: one panel per place; dispose() when show() leaves it, reset() after a profile or guest change.
   const privatePanels={motionstudio:createMotionPanel(api),avatarstudio:createAvatarPanel({...api,avatar:{createGlyphAvatar}}),teachstudio:createTeachPanel(api),professions:createProfessionPanel(api)}
   let privateShown=null
-  const resetPrivate = reason => Object.values(privatePanels).forEach(p=>p.reset(reason))
+  const resetPrivate = reason => {games.rest();Object.values(privatePanels).forEach(p=>p.reset(reason))}
   api.coordinator?.onProfileChange?.(resetPrivate)
   const back=[]
   let number='',message=restored('message',readText,'')
@@ -549,6 +549,7 @@ export function places(api){
     ]
   }
   function leave(){
+    games.rest()
     if(privateShown){privatePanels[privateShown].dispose();privateShown=null}
   }
   function show(key){

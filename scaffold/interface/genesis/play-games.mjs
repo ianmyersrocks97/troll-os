@@ -1,7 +1,7 @@
 // Six games Ian already built for the alarm app, unchanged in ./alarm-games (site repo, 27c7284). Their own rules end a game; the level
 // here only asks for a better ending, so nothing inside them had to change.
 import {el,p,h,button,row} from './controls.mjs'
-import {keeps,person} from './play-progress.mjs'
+import {keeps,person,plainly} from './play-progress.mjs'
 import {playPlace,score} from './play-place.mjs'
 import {createHost} from './alarm-games/host.js'
 import blocks from './alarm-games/blocks.js'
@@ -12,19 +12,19 @@ import odd from './alarm-games/odd.js'
 import pong from './alarm-games/pong.js'
 
 const at=(list,level)=>list[level-1]
+const pick=(map,key)=>Object.hasOwn(map,key)?map[key]:null
 const PIECES=[30,26,22,19,16],SWAPS=[20,17,14,12,10],TRIES=[18,16,14,13,12],RIGHT=[8,9,10,11,12]
 
 // The games listen to the pointer, so a key becomes one. A made-up pointer cannot be captured, hence the shadowed method.
 function tap(cv,x,y){
   const init={bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:1,pointerType:'mouse'}
   cv.setPointerCapture=undefined
-  cv.dispatchEvent(new PointerEvent('pointerdown',init))
-  cv.dispatchEvent(new PointerEvent('pointerup',init))
-  delete cv.setPointerCapture
+  try{for(const type of ['pointerdown','pointerup'])cv.dispatchEvent(new PointerEvent(type,init))}
+  finally{delete cv.setPointerCapture}
 }
 function paddle(key,{stage,game}){
   const cv=stage.querySelector('canvas'),r=cv.getBoundingClientRect()
-  const by={ArrowLeft:-.07,ArrowRight:.07}[key]
+  const by=pick({ArrowLeft:-.07,ArrowRight:.07},key)
   if(by)cv.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',clientX:r.left+(game.state.px+by)*r.width,clientY:r.bottom-2}))
   else if(key===' ')tap(cv,r.left+r.width/2,r.top+2)
   else return false
@@ -32,7 +32,7 @@ function paddle(key,{stage,game}){
 }
 const SHAPES=['Circle','Diamond','Triangle','Square','Star']
 function cursor(key,{stage,game,say,keep}){
-  const step={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[key],pressed=key===' '||key==='Enter'
+  const step=pick({ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]},key),pressed=key===' '||key==='Enter'
   if(!step&&!pressed)return false
   const cv=stage.querySelector('canvas'),W=cv.clientWidth,H=cv.clientHeight
   const size=Math.max(70,Math.min(W-8,H-36)),c=size/SIZE,left=(W-size)/2,top=30+(H-30-size)/2   // the board as match3.js lays it out
@@ -79,7 +79,7 @@ export const GAMES={
     score:(f,l)=>score(f.lines>=3&&f.pieces<=at(PIECES,l),Math.min(f.lines,3),3),
     tell:f=>'Cleared '+f.lines+(f.lines===1?' line with ':' lines with ')+f.pieces+' pieces.',
     keys(key,{stage}){
-      const name={ArrowLeft:'Move left',ArrowRight:'Move right',ArrowUp:'Rotate',ArrowDown:'Drop'}[key]
+      const name=pick({ArrowLeft:'Move left',ArrowRight:'Move right',ArrowUp:'Rotate',ArrowDown:'Drop'},key)
       if(name)stage.querySelector('[aria-label="'+name+'"]').dispatchEvent(new PointerEvent('pointerdown',{cancelable:true}))
       return !!name
     },
@@ -106,7 +106,7 @@ function room(id,{coordinator,signal}){
       const got=g.score(finalState,place.level)
       place.end(got,(got.correct===got.tried?'Goal reached. ':'Not this time. ')+g.tell(finalState))
     },
-    onError(){over=true;place.say('This game could not start.')},
+    onError(){over=true;playing=false;place.say('This game could not start.')},
   })
   const run=button('Play',()=>play(!playing))
   const place=playPlace({coordinator,signal,id,name:g.name,how:g.how,goal:g.goal,top:g.top,
@@ -117,7 +117,8 @@ function room(id,{coordinator,signal}){
     },
     paint(){run.disabled=over;run.textContent=playing?'Pause':'Play'},
     focus:()=>stage.focus({preventScroll:true}),
-    rest(){if(g.moving)play(false)}})
+    rest:()=>rest()})
+  const rest=()=>{if(g.moving)play(false)}
   function play(on){
     if(over||on===playing||on&&!place.sure)return
     playing=on
@@ -141,43 +142,51 @@ function room(id,{coordinator,signal}){
     else used=!!g.keys?.(e.key,{stage,game,keep,say:place.say})
     if(used){e.preventDefault();e.stopPropagation()}
   }
-  return {seen:place.seen,panel:enter=>place.panel([stage],g.moving?[row(run)]:[],enter)}
+  return {rest,seen:place.seen,panel:enter=>place.panel([stage],g.moving?[row(run)]:[],enter)}
 }
 
 export function createGames(api){
   const {coordinator,navigate}=api
   const rooms={},list=el('div'),table=el('div')
   let on=null,asked=0
+  const rest=()=>rooms[on]?.rest()
   function open(id,enter=false){
+    rest()
     on=id
     rooms[id]??=room(id,api)
     table.replaceChildren(...rooms[id].panel(enter))
     for(const b of list.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.game===id))
   }
-  // Only the games that fit: whatever needs something the person left out is not offered here.
+  // Only the games that fit: whatever needs something the person left out is neither offered nor shown, so the open game waits for the answer.
   async function offer(){
     const mine=++asked
     let fits=null
+    rest()
+    table.replaceChildren()
     list.replaceChildren(p('Looking up your games.','quiet'))
     try{if(keeps(coordinator)&&await person(coordinator))fits=(await coordinator.playProgress()).games.map(g=>g.id)}
-    catch{}   // no answer: offer them all, each game says itself what is wrong
+    catch(error){
+      if(mine!==asked)return
+      if(error?.status!==403)return list.replaceChildren(p(plainly(error)),button('Try again',offer))   // 403: a guest came in just now
+    }
     if(mine!==asked)return
     const ids=Object.keys(GAMES).filter(id=>!fits||fits.includes(id))
-    if(on&&!ids.includes(on)){on=null;table.replaceChildren()}
     list.replaceChildren(row(...ids.map(id=>{
       const b=button(GAMES[id].name,()=>open(id,true))
       b.dataset.game=id
-      b.setAttribute('aria-pressed',String(id===on))
+      b.setAttribute('aria-pressed','false')
       return b
     }),...(!fits||fits.includes('2048')?[button('2048',()=>navigate('2048'))]:[])),
     p(fits?'You choose what to leave out under Profiles & Privacy.':'','quiet'))
+    if(ids.includes(on))open(on)
+    else on=null
   }
-  coordinator?.onProfileChange?.(offer)
+  coordinator?.onProfileChange?.(()=>{if(list.isConnected)offer()})
   return {
+    rest,
     seen(id){for(const r of Object.values(rooms))r.seen(id)},
     panel(){
       offer()
-      if(on)open(on)
       return [el('section',{id:'playGames','aria-label':'Games'},h('Pick a game'),list),table]
     },
   }

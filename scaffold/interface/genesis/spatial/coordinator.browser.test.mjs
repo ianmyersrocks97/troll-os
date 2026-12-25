@@ -30,7 +30,7 @@ const privateLabel = 'Workshop Test Fixture ' + randomBytes(5).toString('hex')
 const privateGoal = 'Private Room Task Fixture ' + randomBytes(5).toString('hex')
 const token = randomBytes(32).toString('base64url')
 const reads = new Set(['/api/snapshot', '/api/events', '/api/agui/snapshot', '/api/voice/status',
-  '/api/forge/snapshot', '/api/profiles'])
+  '/api/forge/snapshot', '/api/profiles', '/api/play'])   // play: "Your progress" under Profiles & Privacy
 const actions = new Set(['/api/voice/barge-in', '/api/profiles/guest/enter'])
 let browser, context, child, origin, launchUrl, workDir, stateDir, readyPath, logPath, bundleHash
 const seen = []

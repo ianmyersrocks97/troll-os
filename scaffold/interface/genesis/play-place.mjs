@@ -92,7 +92,8 @@ export function playPlace({coordinator,signal=()=>{},id,name,how,goal,top=5,begi
     await look()
     if(sure&&mine===asked)focus()
   }
-  coordinator?.onProfileChange?.(()=>{if(owner!==undefined)look()})
+  // Off screen there is nothing to hide, and opening the place asks again.
+  coordinator?.onProfileChange?.(()=>{if(table.isConnected)look()})
   return {
     get sure(){return sure},
     get level(){return level},
@@ -102,11 +103,11 @@ export function playPlace({coordinator,signal=()=>{},id,name,how,goal,top=5,begi
       this.touch()
       outcome=result
       note=text
-      signal('game',text)
+      if(table.isConnected)signal('game',text)   // a last animation can end after the person walked off
       save()
       show()
     },
-    seen(who){if(owner!==undefined&&who!==owner)look()},
+    seen(who){if(table.isConnected&&who!==owner)look()},
     // `...parts` is the game itself, `extra` its own buttons, `enter` when the person just picked it.
     panel(parts,extra=[],enter=false){
       table.replaceChildren(aim,...parts,status,...extra,row(again,fresh),pick)

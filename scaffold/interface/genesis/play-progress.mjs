@@ -121,10 +121,10 @@ export function createProgressPanel({coordinator}={}){
       ...got.best.map(b=>p('Your best at '+b.name+', level '+b.level+': '+b.seconds_per_piece.toFixed(1)+' s each','quiet')),
       group,save,fits)
   }
-  coordinator?.onProfileChange?.(load)
+  coordinator?.onProfileChange?.(()=>{if(box.isConnected)load()})   // opening it reads it anyway
   return {
     // The profile list was read again: who is really here may not be who this shows.
-    seen(id){if(shown!==undefined&&id!==shown)load()},
+    seen(id){if(box.isConnected&&id!==shown)load()},
     panel(){
       load()
       return [el('section',{'aria-label':'Your progress'},h('Your progress'),p('Only you see this. It moves at your pace.','quiet'),box,status)]
