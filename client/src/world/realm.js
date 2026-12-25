@@ -1,6 +1,7 @@
 // Level 1, a god's realm: the god at the anvil in the middle, the queue as standing slabs round it, each step of a job a small stone.
 import {THREE, detail, createPlace, label} from './stage.js'
 import {GODS, loadGod, colourOf} from './gods.js'
+import {createScenery} from './realms/index.js'
 
 const SLABS = 7, STONES = 24
 export const FILL = {queued: '#7d6f9c', running: '#ffc27a', done: '#6ff0da', failed: '#ff5d7c', cancelled: '#4c4460'}
@@ -24,7 +25,7 @@ float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmis
     group.add(body, face, bar, steps); scene.add(group)
     return {group, tex, bar, steps, body, was: ''}
   })
-  let actor = null, god = null, coming = 0, shown = []
+  let actor = null, scenery = null, god = null, coming = 0, shown = []
   // The middle place is the god's: slabs stand to the left and right of him.
   const spread = i => (i % 2 ? 1 : -1) * (.42 + Math.floor(i / 2) * .36)
   const eye = {yaw: 0, pitch: .16, far: 9.5}, now = {...eye, far: 15}, o = new THREE.Object3D(), c = new THREE.Color(), ray = new THREE.Raycaster(), at = new THREE.Vector3(0, 1.7, -.8)
@@ -34,7 +35,11 @@ float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmis
       if (id === god && actor) return
       const mine = ++coming
       god = id; actor?.dispose(); actor = null; tint.value.set(colourOf(id)); place.sun.color.set('#ffdcb4').lerp(tint.value, .35)
-      const n = 6 + GODS.indexOf(id) % 4 * 2; columns.forEach(([x, y], i) => { x.visible = y.visible = i % (12 / Math.min(12, n)) < 1 })
+      if (scenery?.god !== id) {
+        scenery?.dispose(); scenery = null
+        try { scenery = createScenery(THREE, id, {lean}); scene.add(scenery.root) } catch (e) { console.warn(e) }
+      }
+      const n = 6 + GODS.indexOf(id) % 4 * 2; columns.forEach(([x, y], i) => { x.visible = y.visible = !scenery && i % (12 / Math.min(12, n)) < 1 })      // the plain columns stand in for scenery that failed
       eye.yaw = 0; eye.far = 9.5; now.far = 17
       const a = await loadGod(id, lean).catch(e => { console.warn(e); return null })
       if (mine !== coming) { a?.dispose(); return }

@@ -19,8 +19,8 @@ const threeModule = join(dirname(cityRequire.resolve('three')), 'three.module.js
 const THREE = await import(pathToFileURL(threeModule))
 
 test('default fallback room conforms to Room Contract v1', () => {
-  assert.deepEqual(Object.keys(GOD_ROOMS), [])
-  const room = resolveGodRoom(THREE, {god: 'poseidon', lean: false})
+  assert.equal(Object.keys(GOD_ROOMS).length, 24)
+  const room = resolveGodRoom(THREE, {god: 'poseidon', lean: false}, {registry: {}})
   try {
     const check = validateRoom(THREE, room)
     assert.equal(check.ok, true, check.errors.join('; '))
