@@ -5,11 +5,14 @@ import {GLTFLoader} from 'spatial-loader'
 import {createTitans} from '../../../scaffold/interface/genesis/arena/titan.mjs'
 import {openStore} from '../../../scaffold/interface/genesis/arena/forge/store.mjs'
 import {createSound} from '../../../scaffold/interface/genesis/arena/sound.mjs'
+import {createRoomAcoustics} from './acoustics.js'
 import {catalogItem} from '../../../scaffold/interface/genesis/arena/forge/catalog.mjs'
 import {readCoordinatorMeta} from '../../../scaffold/interface/genesis/coordinator-client.mjs'
 import {GODS, bytesOf, nameOf, colourOf} from './gods.js'
 import {createTree, SEATS} from './tree.js'
 import {createRealm} from './realm.js'
+import {THEMES, THEME_IDS, nextTheme, normalizeTheme, readSavedTheme, saveTheme} from './themes.js'
+import {ZONE_BY_ID} from './zones.js'
 import {createBase, STARS} from './base.js'
 import {createPlayer} from './player.js'
 import {createFoes} from './foes.js'
@@ -26,8 +29,9 @@ const local = {get() { try { return JSON.parse(localStorage.getItem(COPY)) } cat
 
 async function start() {
   const canvas = $('view'), stage = await createStage({canvas, onFrame: frame, onLost: lost => panels?.say(lost ? 'The graphics card was taken away. The work goes on; the picture comes back by itself.' : 'The picture is back.')})
-  const {camera, lean} = stage, store = await openStore(globalThis.indexedDB, 'hexgenie-world'), sound = createSound()
-  let panels = null, level = 'tree', T = null, mode = null, handle = null, warp = 0, last = null, shot = null, block = 0, hearts = STARS, hurtAt = 0, pulse = 0, strikeAt = 0, bossArmed = true, tags = [], tagT = 0, readT = 0, cameraOn = false, cameraNote = 'Your head leans and circles, your fists strike. No picture leaves this page.', body = null, bodyAt = 0, faceless = 0, quake = 0
+  const {camera, lean} = stage, store = await openStore(globalThis.indexedDB, 'hexgenie-world'), sound = createSound(), acoustics = createRoomAcoustics()
+  acoustics.on = sound.on
+  let panels = null, level = 'tree', T = null, mode = null, handle = null, warp = 0, last = null, shot = null, block = 0, hearts = STARS, hurtAt = 0, pulse = 0, strikeAt = 0, bossArmed = true, tags = [], tagT = 0, readT = 0, realmFocusT = 0, cameraOn = false, cameraNote = 'Your head leans and circles, your fists strike. No picture leaves this page.', body = null, bodyAt = 0, faceless = 0, quake = 0
   const undo = [], diffs = [], commands = [], blurbs = new Map()
 
   // ---------------------------------------------------------------- the room and where it is kept
@@ -129,15 +133,84 @@ async function start() {
   }
 
   // ---------------------------------------------------------------- what a hand can do
+  let theme = readSavedTheme(globalThis.localStorage)
+  if (document.body) document.body.dataset.theme = theme
+  const themeBtn = $('theme')
+  const syncThemeBtn = () => { if (themeBtn) themeBtn.textContent = THEMES[theme].label }
+  syncThemeBtn()
+  let tree = null, realm = null
+  function setTheme(id) {
+    theme = normalizeTheme(id)
+    saveTheme(globalThis.localStorage, theme)
+    if (document.body) document.body.dataset.theme = theme
+    syncThemeBtn()
+    tree?.setTheme?.(theme)
+    realm?.setTheme?.(theme)
+    if (!stage.is2D) {
+      if (tree?.place) stage.light(tree.place)
+      if (realm?.place) stage.light(realm.place)
+    }
+    if (panels?.open === 'menu' || panels?.open === 'zones') panels.paint()
+    else panels?.fresh()
+    return theme
+  }
+  function focusZone(zoneId) {
+    if (!ZONE_BY_ID[zoneId]) return null
+    if (level !== 'tree') go('tree')
+    const z = tree.focusZone(zoneId)
+    if (z) {
+      panels.show('zones', {zone: zoneId})
+      panels.say(`${z.name} — ${z.subtitle}.`, 3000)
+    }
+    return z
+  }
   const act = {
     run(raw) {
       if (raw?.cmd?.startsWith?.('order.')) return order(raw)
-      if (raw?.cmd === 'view.go') { if (!['tree', 'realm', 'base'].includes(raw.level) || raw.god !== undefined && !GODS.includes(raw.god)) throw Error('view.go: level is tree, realm or base, god is one of ' + GODS.join(', ')); return void go(raw.level, raw.god) }
+      if (raw?.cmd === 'view.theme') {
+        if (!THEME_IDS.includes(raw.theme)) throw Error('view.theme: theme must be ' + THEME_IDS.join(' or '))
+        return void setTheme(raw.theme)
+      }
+      if (raw?.cmd === 'view.go') {
+        if (!['tree', 'realm', 'base'].includes(raw.level) || raw.god !== undefined && !GODS.includes(raw.god)) throw Error('view.go: level is tree, realm or base, god is one of ' + GODS.join(', '))
+        if (raw.zone !== undefined && !ZONE_BY_ID[raw.zone]) throw Error('view.go: unknown zone ' + raw.zone)
+        go(raw.level, raw.god)
+        if (raw.level === 'tree' && raw.zone) focusZone(raw.zone)
+        return
+      }
       if (['temple.open', 'trophy.add', 'trophy.remove'].includes(raw?.cmd)) throw Error('That one is earned by real work, not typed')
       const r = change(raw, 'player')
       if (raw.cmd === 'thing.put') mend()
       return r
     },
+    theme: setTheme,
+    focusZone,
+    overview() { if (level !== 'tree') go('tree'); tree.whole() },
+    zoneAction(zoneId, action) {
+      if (tree.triggerZoneAction(zoneId, action)) {
+        if (action === 'chime_sound') sound.play('gear')
+        acoustics.playCue(zoneId)
+        const z = ZONE_BY_ID[zoneId]
+        panels.say(`${z?.name ?? zoneId}: ${z?.hook.label ?? 'triggered'} (visual preview).`, 2400)
+      }
+    },
+    realmAction(kind = 'workstation') {
+      if (kind === 'workstation') realmFocusT = 0
+      else if (kind === 'entrance') realmFocusT = 2.0
+      if (realm.triggerRoomAction?.(kind)) {
+        const info = realm.getRoomInfo?.()
+        if (info?.zoneId) acoustics.playCue(info.zoneId)
+        const label = kind === 'entrance' ? (info?.entranceName ?? 'Entrance') : (info?.roomName ?? 'Workstation')
+        panels.say(`${label}: triggered (visual preview).`, 2400)
+      }
+    },
+    zoneScene(zoneId, delta) {
+      const info = tree.getZoneState(zoneId)?.diorama
+      if (!info) return
+      const next = ((info.sceneIndex - 1 + delta) % info.total + info.total) % info.total + 1
+      tree.setZoneScene(zoneId, next)
+    },
+    realmScene(delta) { realm.nextBackdropScene(delta) },
     undo() { const c = undo.pop(); if (!c) return panels.say('Nothing to undo.'); try { change(c); mend(); panels.say('Undone.', 1200) } catch (e) { panels.say(e.message) } },
     go, opened(on) { const by = on && level !== 'base' && innerWidth > 900 ? 215 : 0; by ? camera.setViewOffset(innerWidth, innerHeight, by, 0, innerWidth, innerHeight) : camera.clearViewOffset(); player.on = level === 'base' && !on; $('aim').hidden = level !== 'base' || on },
     pin(j, widget) {
@@ -155,12 +228,13 @@ async function start() {
       try { if (await cam.start()) { cameraOn = true; cameraNote = cam.head ? 'On. Hold an open palm for 0.6 s to centre your head.' : 'On: fists, guard and palm. ' + NO_FACE } } catch (e) { cameraOn = false; cameraNote = e.name === 'NotAllowedError' ? 'The browser was not allowed to use the camera.' : e.name === 'NotFoundError' ? 'There is no camera on this PC.' : e.message }
       panels.paint()
     },
-    sound(on) { sound.on = on },
+    sound(on) { sound.on = on; acoustics.on = on },
   }
-  panels = createPanels({act, jobs, get: () => ({last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
+  panels = createPanels({act, jobs, get: () => ({theme, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
 
   // ---------------------------------------------------------------- places
-  const tree = createTree({lean, onLoaded() { stage.settle() }}), realm = createRealm({lean})
+  tree = createTree({lean, initialTheme: theme, onLoaded() { stage.settle() }})
+  realm = createRealm({lean, initialTheme: theme})
   const player = createPlayer({camera, canvas, room, blocked: () => performance.now() < hurtAt})
   base = createBase({lean, room, onState: step})
   const titans = createTitans({GLTFLoader, bytesOf, post: stage.post, sunDirection: SUN, shared: stage.shared}), head = createHeadLean(THREE), gate = createStanceGate(), clock = createClock(), palm = createHold(PALM_S), fists = createWrists(), nod = createSpeed(), show = createTags($('tags')), govern = createGovernor()
@@ -191,8 +265,10 @@ async function start() {
 
   function go(to, god) {
     const was = level
-    if (to === 'realm') { realm.enter(god ?? realm.god ?? panels.state.god); panels.state.god = realm.god; realm.list(jobs.of(realm.god)) }
+    if (to === 'realm') { realmFocusT = 2.4; realm.enter(god ?? realm.god ?? panels.state.god); panels.state.god = realm.god; realm.list(jobs.of(realm.god)) }
+    else realmFocusT = 0
     if (to === 'tree' && god) tree.look(god); else if (to === 'tree') tree.whole()
+    if (to !== 'tree') { tree.clearHover?.(); canvas.style.cursor = '' }
     level = to; if (was !== to) warp = 1
     stage.show({tree: tree.scene, realm: realm.scene, base: base.scene}[to]); foes.show(to === 'base')
     camera.fov = to === 'base' ? 72 : 50; camera.up.set(0, 1, 0); camera.updateProjectionMatrix()
@@ -285,7 +361,7 @@ async function start() {
     if (typing(e)) { if (e.key === 'Escape') e.target.blur(); return }
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName === 'BUTTON') return
-    const k = e.code, once = {KeyT: () => go('tree'), KeyN: () => go('realm'), KeyH: () => go('base'), KeyB: () => panels.toggle('shop'), KeyL: () => panels.toggle('wire'), KeyM: () => panels.toggle('menu'), Escape: () => { panels.open ? panels.close() : level === 'realm' ? realm.back() : 0 }, KeyU: () => act.undo()}, inBase = {KeyE: use, KeyR: remove, Minus: () => choose(10)}
+    const k = e.code, once = {KeyT: () => go('tree'), KeyN: () => go('realm'), KeyH: () => go('base'), KeyG: () => panels.toggle('zones'), KeyV: () => setTheme(nextTheme(theme)), KeyB: () => panels.toggle('shop'), KeyL: () => panels.toggle('wire'), KeyM: () => panels.toggle('menu'), Escape: () => { panels.open ? panels.close() : level === 'realm' ? realm.back() : 0 }, KeyU: () => act.undo()}, inBase = {KeyE: use, KeyR: remove, Minus: () => choose(10)}
     if (!e.repeat && (once[k] ?? (player.on && inBase[k]))) { (once[k] ?? inBase[k])(); return }
     if (level !== 'base' || !player.on) return
     if (/^Digit\d$/.test(k)) choose((+k[5] + 9) % 10)
@@ -304,9 +380,15 @@ async function start() {
       if (document.pointerLockElement !== canvas) { Promise.resolve(canvas.requestPointerLock?.()).catch(() => {}); drag = {id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, lock: true}; return }
       e.button === 0 ? hit() : e.button === 2 && put(); return
     }
+    if (level === 'tree') tree.cancelFlight()
     drag = {id: e.pointerId, x: e.clientX, y: e.clientY, far: 0}; canvas.setPointerCapture(e.pointerId)
   })
   canvas.addEventListener('pointermove', e => {
+    if (!drag && level === 'tree' && !stage.is2D) {
+      const hit = tree.hover(...point(e), camera)
+      canvas.style.cursor = hit ? 'pointer' : ''
+      return
+    }
     if (drag?.id !== e.pointerId || document.pointerLockElement === canvas) return
     if (!e.buttons) { drag = null; return }               // let go outside the page
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.far += Math.hypot(dx, dy)
@@ -317,8 +399,15 @@ async function start() {
   canvas.addEventListener('pointerup', e => {
     const d = drag; drag = null; if (!d || d.far > 6) return
     if (level === 'tree') {
-      const g = stage.is2D ? stage.pick2d(e.clientX, e.clientY) : tree.pick(...point(e), camera)
-      if (g) go('realm', g); else tree.whole()
+      if (stage.is2D) {
+        const g = stage.pick2d(e.clientX, e.clientY)
+        if (g) go('realm', g); else tree.whole()
+      } else {
+        const hit = tree.pickTarget(...point(e), camera)
+        if (hit?.kind === 'god') go('realm', hit.id)
+        else if (hit?.kind === 'zone') focusZone(hit.id)
+        else { tree.whole(); if (panels.open === 'zones') { panels.state.zone = null; panels.paint() } }
+      }
     }
     if (level === 'realm') {
       const j = stage.is2D ? stage.pick2dRealm(e.clientX, e.clientY) : realm.pick(...point(e), camera)
@@ -330,13 +419,14 @@ async function start() {
   const stick = $('stick'), knob = stick.firstChild, steer = e => { const r = stick.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const n = Math.max(1, Math.hypot(x, y)); x /= n; y /= n; player.move.x = x; player.move.z = -y; knob.style.translate = `${x * 34}px ${y * 34}px` }, rest = () => { player.move.x = player.move.z = 0; knob.style.translate = '' }
   stick.addEventListener('pointerdown', e => { stick.setPointerCapture(e.pointerId); steer(e) }); stick.addEventListener('pointermove', e => stick.hasPointerCapture(e.pointerId) && steer(e)); stick.addEventListener('pointerup', rest); stick.addEventListener('pointercancel', rest)
   $('thumbs').addEventListener('pointerdown', e => { const d = e.target.dataset.do; if (d === 'guard') { guardKey = true; addEventListener('pointerup', () => { guardKey = false }, {once: true}) } else ({use, place: put, hit, jump: () => player.jump()})[d]?.() })
+  if (themeBtn) themeBtn.addEventListener('click', () => { setTheme(nextTheme(theme)); themeBtn.blur() })
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { go(b.dataset.go); b.blur() }))
   document.querySelectorAll('[data-panel]').forEach(b => b.addEventListener('click', () => panels.toggle(b.dataset.panel)))
   $('stop').onclick = () => { jobs.stopAll(); jobs.stopHive().then(() => panels.say('Everything open was stopped.'), e => panels.say('This page’s jobs were stopped. HIVE did not answer: ' + e.message)) }
   // Clicked with the mouse, a button must not keep the space bar. With the keyboard it stays where it is.
   addEventListener('click', e => { if (e.detail) e.target.closest?.('#bar button, [data-panel], #stop')?.blur() })
   $('home').hidden = !readCoordinatorMeta()
-  addEventListener('pagehide', () => { if (handle) keeper.leave() })
+  addEventListener('pagehide', () => { acoustics.dispose(); if (handle) keeper.leave() })
 
   // ---------------------------------------------------------------- one picture
   function frame(dt) {
@@ -360,11 +450,15 @@ async function start() {
     base.update(slow, here ? camera.position : FAR, {speed: 2.4 + 2.4 * (T?.cpu.worker_speed_mult ?? 1), still: here ? still : 'all'})
     foes.haunt(base.crew.bots); foes.update(here ? slow : 0, player, {guard, real: here ? dt : 0})
     const open = jobs.list.filter(isOpen), working = new Set(open.filter(j => j.state === 'running').map(j => j.god)), busy = new Set(open.map(j => j.god))
-    if (level === 'tree') tree.update(dt, camera, {working, busy, frozen})
-    if (level === 'realm') { realm.list(jobs.of(realm.god)); realm.update(dt, camera, {frozen, working: working.has(realm.god)}) }
+    if (level === 'tree') tree.update(dt, camera, {working, busy, frozen, telemetry: T})
+    if (level === 'realm') {
+      if (!frozen && realmFocusT > 0) realmFocusT = Math.max(0, realmFocusT - dt)
+      realm.list(jobs.of(realm.god))
+      realm.update(dt, camera, {frozen, working: working.has(realm.god), telemetry: T, focused: realmFocusT > 0})
+    }
     if (stage.is2D) {
       stage.set2dSnapshot({
-        level, realmGod: realm.god,
+        level, realmGod: realm.god, theme,
         gods: GODS.map(g => ({id: g, name: nameOf(g), colour: colourOf(g), working: working.has(g), busy: busy.has(g)})),
         jobs: jobs.list, room, player: player.p, yaw: player.yaw, telemetry: T, mode, frozen: still === 'all',
       })
@@ -399,7 +493,7 @@ async function start() {
   store.put('queue', 'built', [...made]).catch(() => {})
   base.changed(null); player.put(room.player); mend()
   await jobs.restore()
-  if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, act, keeper, gate, clock, head, link, go, strike, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }}
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, act, keeper, gate, clock, head, link, go, strike, setTheme, focusZone, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }}
   handle = 1; keeper.begin(); go('tree'); warp = 0; tide(); stage.start()
   if (stage.is2D) panels.say('WebGL2 is unavailable here. Showing 2D view; click gods or job cards, and use Workshop, Wire, and Menu controls.', 7000)
   if (broken) panels.say(`Your saved base was damaged. ${state ? 'This is the copy from this browser' : 'This is a fresh one'}; the damaged file is kept as ${broken}.`, 12_000)

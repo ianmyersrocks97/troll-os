@@ -2,6 +2,8 @@
 import {estimateSec} from '../../../scaffold/interface/genesis/arena/forge/bake.mjs'
 import {catalogItem} from '../../../scaffold/interface/genesis/arena/forge/catalog.mjs'
 import {GODS, PANTHEON_ROSTER, nameOf, colourOf} from './gods.js'
+import {STRATA, ZONES, ZONE_BY_ID, getConnectionsForZone} from './zones.js'
+import {THEMES, THEME_IDS} from './themes.js'
 import {BLOCKS} from './room.js'
 import {isOpen} from './jobs.js'
 
@@ -32,7 +34,7 @@ export function plain(j) {
 }
 
 export function createPanels({act, jobs, get}) {
-  const side = $('side'), state = {open: null, job: null, tab: 'Log', god: 'golem', detail: 'draft', temple: 'zeus', text: '{"cmd": "block.set", "x": 32, "y": 5, "z": 41, "block": "gold"}', answer: ''}
+  const side = $('side'), state = {open: null, job: null, tab: 'Log', god: 'golem', zone: null, detail: 'draft', temple: 'zeus', text: '{"cmd": "block.set", "x": 32, "y": 5, "z": 41, "block": "gold"}', answer: ''}
   let live = [], sayT = 0
   const button = (text, onclick, o = {}) => el('button' + (o.main ? '.main' : ''), {type: 'button', onclick, title: o.title}, text)
   const tidy = p => p?.catch?.(e => api.say(e.message))
@@ -90,9 +92,92 @@ export function createPanels({act, jobs, get}) {
         el('h3', {}, 'Instruments'), el('p', {}, 'Live readings to stand in your base. None is there until you put it there.'), el('div.row', {}, ...have.meters.map(([m, name]) => button(name, () => act.meter(m)))),
         el('h3', {}, 'In the queue'), list(jobs.list.filter(j => j.source === 'forge' && (isOpen(j) || j.state === 'failed')), 'Nothing is being built.')]
     },
+    zones() {
+      const z = state.zone ? ZONE_BY_ID[state.zone] : null
+      const stratumOf = tier => STRATA.find(s => s.id === tier)
+      const zState = z ? get().zoneState?.(z.id) : null
+      const dio = zState?.diorama
+      const conns = z ? getConnectionsForZone(z.id) : []
+      let zoneMeta = null
+      if (z && (z.entranceName || z.culture)) {
+        zoneMeta = el('small')
+        const freshZone = () => {
+          const st = get().zoneState?.(z.id)?.interaction
+          zoneMeta.textContent = [z.culture, z.entranceName ? `Entrance: ${z.entranceName}` : '', st?.state].filter(Boolean).join(' · ')
+        }
+        freshZone(); live.push(freshZone)
+      }
+      return ['World Tree Zones',
+        el('div.row', {},
+          button('Overview (Whole Tree)', () => { state.zone = null; act.overview?.(); paint() }, {main: !z}),
+          ...THEME_IDS.map(id => button(THEMES[id].label, () => { act.theme?.(id); paint() }, {main: get().theme === id})),
+        ),
+        z && el('div.zone-card', {},
+          el('span.stratum-tag', {}, `${stratumOf(z.tier)?.label ?? z.tier} · ${stratumOf(z.tier)?.yLabel ?? ''}`),
+          el('h3', {}, `${z.name} — ${z.subtitle}`),
+          el('p', {}, z.osFunction),
+          zoneMeta,
+          el('small', {}, 'Visual preview only — OS module not connected here.'),
+          el('div.row', {}, button(z.hook.label, () => { act.zoneAction?.(z.id, z.hook.action); paint() }, {main: true})),
+          dio && el('div.scene-strip', {},
+            button('Prev', () => { act.zoneScene?.(z.id, -1); paint() }),
+            el('small', {}, `${dio.title} (${dio.sceneIndex}/${dio.total})`),
+            button('Next', () => { act.zoneScene?.(z.id, 1); paint() }),
+          ),
+          el('h3', {}, 'Mapped Pantheon Gods'),
+          gods(null, x => act.go('realm', x), z.gods),
+          el('h3', {}, 'Connected Locations'),
+          el('div.zones-list', {}, ...conns.map(c => {
+            const otherId = c.from === z.id ? c.to : c.from
+            const other = ZONE_BY_ID[otherId]
+            return button(`${other?.name ?? otherId}`, () => { state.zone = otherId; act.focusZone?.(otherId); paint() }, {title: c.label})
+          })),
+        ),
+        ...STRATA.map(st => {
+          const listInTier = ZONES.filter(item => item.tier === st.id)
+          if (!listInTier.length) return null
+          return el('div', {},
+            el('h3', {}, `${st.label} (${st.yLabel})`),
+            el('div.zones-list', {}, ...listInTier.map(item =>
+              el('button', {type: 'button', 'aria-pressed': item.id === state.zone, onclick: () => { state.zone = item.id; act.focusZone?.(item.id); paint() }},
+                el('span', {}, `${item.name} · ${item.subtitle}`),
+                el('small', {}, item.gods.map(nameOf).join(', ')),
+              ),
+            )),
+          )
+        }),
+      ]
+    },
     realm() {
-      const g = state.god, r = PANTHEON_ROSTER[g], mine = jobs.of(g)
+      const g = state.god, r = PANTHEON_ROSTER[g], mine = jobs.of(g), dio = get().realmBackdrop?.(), roomInfo = get().realmRoom?.()
+      let roomCard = null
+      if (roomInfo) {
+        const tag = el('span.stratum-tag')
+        const sub = el('small')
+        const freshRoom = () => {
+          const ri = get().realmRoom?.() ?? roomInfo
+          tag.textContent = [ri.culture, ri.interaction?.state].filter(Boolean).join(' · ')
+          sub.textContent = `Entrance: ${ri.entranceName}${ri.interaction?.cue ? ' — ' + ri.interaction.cue : ''}`
+        }
+        freshRoom(); live.push(freshRoom)
+        roomCard = el('div.zone-card', {},
+          tag,
+          el('h3', {}, roomInfo.roomName),
+          sub,
+          el('small', {}, 'Visual preview only — OS module not connected here.'),
+          el('div.row', {},
+            button('Preview Workstation', () => { act.realmAction?.('workstation'); freshRoom() }, {main: true}),
+            button('Trigger Entrance', () => { act.realmAction?.('entrance'); freshRoom() }),
+          ),
+        )
+      }
       return [nameOf(g), el('p', {}, r.epithet ?? r.title ?? r.role ?? ''), el('div.row', {}, button('Fly to the tree', () => act.go('tree', g)), button('My base', () => act.go('base'))),
+        roomCard,
+        dio && el('div.scene-strip', {},
+          button('Prev', () => { act.realmScene?.(-1); paint() }),
+          el('small', {}, `Backdrop: ${dio.title} (${dio.sceneIndex}/${dio.total})`),
+          button('Next', () => { act.realmScene?.(1); paint() }),
+        ),
         el('h3', {}, 'Queue and overrides'), el('p', {}, 'What you press here goes straight to the job. ' + (!jobs.hive ? 'HIVE is not connected: this page was not opened by the Coordinator.' : jobs.live ? 'HIVE is connected.' : 'HIVE does not answer.')),
         list(mine, `${nameOf(g)} has nothing to do.`), mine.some(isOpen) && button(`Cancel everything ${nameOf(g)} has open`, () => { for (const j of mine.filter(isOpen)) tidy(jobs.cancel(j)) }),
         el('h3', {}, 'Other realms'), gods(g, x => act.go('realm', x))]
@@ -105,8 +190,9 @@ export function createPanels({act, jobs, get}) {
     menu() {
       const s = get(), keys = (...rows) => el('dl', {}, ...rows.flatMap(([k, t]) => [el('dt', {}, k), el('dd', {}, t)])), flip = (on, name, small, f) => el('label.flip', {}, el('input', {type: 'checkbox', checked: on, onchange: e => f(e.target.checked)}), el('div', {}, name, small && el('small', {}, small)))
       return ['Menu', el('p.now', {}, s.saved), el('div.row', {}, button('Save to a file', act.download), button('Load a file', act.upload), button('Undo', act.undo)),
+        el('h3', {}, 'Environment Theme'), el('div.row', {}, ...THEME_IDS.map(id => button(THEMES[id].title, () => { act.theme?.(id); paint() }, {main: s.theme === id}))),
         el('h3', {}, 'Lean and fight with the camera'), flip(s.camera, 'Use the webcam', s.cameraNote, act.camera), flip(s.sound, 'Sound', null, act.sound),
-        el('h3', {}, 'Keys'), keys(['T N H', 'Tree, realm, my base'], ['W A S D', 'Walk. Shift runs, Space jumps'], ['Mouse', 'Look. Left breaks or strikes, right places'], ['1 to 0', 'Choose a block, or turn the wheel'], ['E', 'Use what you look at'], ['R', 'Take away furniture or a pin'], ['U', 'Undo'], ['Z X', 'Lean left, lean right'], ['F', 'Hold to guard. After 0.3 s you are in a fight'], ['B L M', 'Workshop, wire, menu'], ['Esc', 'Mouse back']),
+        el('h3', {}, 'Keys'), keys(['T N H', 'Tree, realm, my base'], ['G V', 'Zones inspector, switch theme'], ['W A S D', 'Walk. Shift runs, Space jumps'], ['Mouse', 'Look. Left breaks or strikes, right places'], ['1 to 0', 'Choose a block, or turn the wheel'], ['E', 'Use what you look at'], ['R', 'Take away furniture or a pin'], ['U', 'Undo'], ['Z X', 'Lean left, lean right'], ['F', 'Hold to guard. After 0.3 s you are in a fight'], ['B L M', 'Workshop, wire, menu'], ['Esc', 'Mouse back']),
         el('h3', {}, 'Fights'), el('p', {}, 'In a fight, time runs only as fast as you do. Hold an open palm to the camera for 0.6 s to set where your head rests. Turn your head more than 10° to circle what you are locked on.'),
         el('p', {}, 'The Kraken comes when graphics memory is above 85 %. Beating it is for the trophy. Only closing a program frees memory.'),
         el('h3', {}, 'Voices'), el('p', {}, 'Handoffs are written, not spoken: this build has no recorded lines.')]

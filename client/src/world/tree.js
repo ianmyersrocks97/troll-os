@@ -1,16 +1,20 @@
-// Level 0, the World Tree: the agents sit on its branches; a job is a glowing parcel handed from one to another.
-// Conductors in the crown, the crafts on three rings, the foundations low at the roots: a place never moves.
-import {THREE, detail, createPlace} from './stage.js'
+// Level 0, the World Tree: 5 vertical strata + central spine, 13 stylized dual-theme OS zones,
+// 24 rigged Pantheon avatars, spiral staircase, diegetic data-flow conduits, and spline camera rig.
+import {THREE, detail, createPlace, setPlaceSky} from './stage.js'
 import {GODS, PANTHEON_ROSTER, loadGod, colourOf} from './gods.js'
+import {ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, getZoneForGod, seatPositionForGod} from './zones.js'
+import {THEMES, DEFAULT_THEME, normalizeTheme, applyPlaceLighting} from './themes.js'
+import {createThemeMaterials, buildZoneDioramaPlatform} from './landmarks.js'
+import {buildConnectors} from './connectors.js'
+import {createGodInteractionController} from './god-interaction.js'
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
 export const SEATS = (() => {
-  const rings = {CONDUCTOR: [], RING_1: [], RING_2: []}, seats = {}
-  for (const g of GODS) rings[PANTHEON_ROSTER[g].ring].push(g)
-  const put = (list, y, r, turn) => list.forEach((g, i) => { const a = turn + i / list.length * Math.PI * 2; seats[g] = V(Math.sin(a) * r, y + (i % 2) * .7, Math.cos(a) * r) })
-  put(rings.CONDUCTOR, 17.4, 3, 0)
-  for (let k = 0; k < 3; k++) put(rings.RING_1.filter((_, i) => i % 3 === k), 13.6 - k * 3.4, 6 + k * 1.1, k * .42 + .3)
-  put(rings.RING_2, 2.6, 7.2, .1)
+  const seats = {}
+  for (const g of GODS) {
+    const [x, y, z] = seatPositionForGod(g)
+    seats[g] = V(x, y, z)
+  }
   return Object.freeze(seats)
 })()
 
@@ -18,104 +22,651 @@ function limb(path, r0, r1, rough, segments = 26, sides = 10) {
   const g = new THREE.TubeGeometry(path, segments, 1, sides, false), p = g.attributes.position, c = V(), v = V()
   for (let i = 0; i <= segments; i++) {
     path.getPointAt(i / segments, c)
-    const r = r0 + (r1 - r0) * Math.pow(i / segments, .8)
-    for (let j = 0; j <= sides; j++) { const n = i * (sides + 1) + j; v.fromBufferAttribute(p, n).sub(c); const a = j / sides * Math.PI * 2; v.multiplyScalar(r * (1 + rough * (Math.sin(a * 3 + i * .35) * .5 + Math.sin(a * 7 - i * .6) * .3))).add(c); p.setXYZ(n, v.x, v.y, v.z) }
+    const r = r0 + (r1 - r0) * Math.pow(i / segments, 0.8)
+    for (let j = 0; j <= sides; j++) {
+      const n = i * (sides + 1) + j
+      v.fromBufferAttribute(p, n).sub(c)
+      const a = j / sides * Math.PI * 2
+      v.multiplyScalar(r * (1 + rough * (Math.sin(a * 3 + i * 0.35) * 0.5 + Math.sin(a * 7 - i * 0.6) * 0.3))).add(c)
+      p.setXYZ(n, v.x, v.y, v.z)
+    }
   }
   g.computeVertexNormals()
   return g
 }
 
-export function createTree({lean, onLoaded}) {
-  const place = createPlace('tree', lean), {scene} = place, uTime = place.time, uCalm = {value: 1}
-  const bark = detail(new THREE.MeshStandardMaterial({color: '#6d4a3c', roughness: .92}), {uniforms: {uTime, uSap: {value: new THREE.Color('#7af5dc')}}, fragment: `
-float ridge=vnoise(vec2(atan(vAt.z,vAt.x)*9.,vAt.y*.55)+fbm(vAt.xy*1.3)*1.6),fine=vnoise(vAt.xy*7.+vAt.z*5.);
-diffuseColor.rgb*=mix(.34,1.35,smoothstep(.2,.8,ridge))*(.75+.5*fine);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.25,.4,.2),smoothstep(.55,.85,fbm(vAt.xz*.9+vAt.y*.4))*.55);
-float vein=smoothstep(.035,.0,abs(ridge-.32))*smoothstep(.45,.7,fbm(vAt.xy*.6+3.));totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.1;`})
-  const parts = new THREE.Group(), add = g => { const m = new THREE.Mesh(g, bark); m.castShadow = m.receiveShadow = !lean; parts.add(m) }
-  scene.add(parts)
-  add(limb(new THREE.CatmullRomCurve3([V(0, -5, 0), V(.5, 1, .2), V(-.4, 6, -.3), V(.3, 11, .3), V(0, 16.6, 0)]), 3, .7, .22, 70, 40))
-  for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283 + .2, r = 8 + i % 3 * 3; add(limb(new THREE.CatmullRomCurve3([V(Math.sin(a) * .8, 1.6, Math.cos(a) * .8), V(Math.sin(a) * 3, -.4, Math.cos(a) * 3), V(Math.sin(a + .15) * r * .7, -1.6, Math.cos(a + .15) * r * .7), V(Math.sin(a + .3) * r, -3.6, Math.cos(a + .3) * r)]), 1, .12, .2, 24, 9)) }
-  // The end of a branch bends aside, so its leaves do not stand before the one who sits there.
-  const tip = s => { const a = Math.atan2(s.x, s.z) + 1.7 / Math.hypot(s.x, s.z), r = Math.hypot(s.x, s.z) + 1; return V(Math.sin(a) * r, s.y + .35, Math.cos(a) * r) }
-  const seat = new THREE.CylinderGeometry(.95, .7, .3, 9), tips = []
-  for (const g of GODS) {
-    const s = SEATS[g], from = V(0, s.y - 2.2 - s.y * .04, 0)
-    add(limb(new THREE.CatmullRomCurve3([from, V(s.x * .35, s.y - 1.5, s.z * .35), V(s.x * .75, s.y - .55, s.z * .75), V(s.x, s.y - .15, s.z), tip(s)]), .5, .07, .16, 22, 9))
-    add(seat.clone().translate(s.x, s.y - .12, s.z)); tips.push(tip(s), V(s.x * .62, s.y + 2.5, s.z * .62))
+function tintLeaves(leaves, theme, tips, rand) {
+  const c = new THREE.Color()
+  const count = leaves.count
+  for (let i = 0; i < count; i++) {
+    const t = tips[i % tips.length]
+    const crownTint = t.y > 20 && rand() < 0.34
+    const hue = crownTint ? theme.foliageGoldHue : theme.foliageHueBase + rand() * theme.foliageHueSpan
+    c.setHSL(hue, theme.foliageSat, theme.foliageLight + rand() * 0.16)
+    leaves.setColorAt(i, c)
   }
-  // Leaves: small bent blades in clumps round the tips and the crown.
-  const blade = new THREE.PlaneGeometry(.34, .6, 1, 2); { const p = blade.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (Math.abs(p.getY(i)) < .1 ? 1 : .25), p.getY(i), Math.abs(p.getY(i)) < .1 ? .07 : 0); blade.computeVertexNormals() }
-  for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 2 + i % 5 * 1.3; tips.push(V(Math.sin(a) * r, 19.2 + Math.cos(i * 1.7) * 1.3 - r * .16, Math.cos(a) * r)) }
-  const N = lean ? 2600 : 9000, leaves = new THREE.InstancedMesh(blade, detail(new THREE.MeshStandardMaterial({side: THREE.DoubleSide, roughness: .7}), {uniforms: {uTime, uCalm}, vertex: `
-float w=sin(uTime*1.3+vAt.x*.8+vAt.y*1.1)*.05*uCalm;transformed.x+=w;`, fragment: `float mid=smoothstep(.02,.0,abs(vIn.x));diffuseColor.rgb*=.7+.55*vnoise(vAt.xy*3.)-mid*.2;totalEmissiveRadiance+=diffuseColor.rgb*.16;`}), N)
-  const o = new THREE.Object3D(), c = new THREE.Color(), rand = (() => { let s = 7; return () => (s = s * 16807 % 2147483647) / 2147483647 })()
-  for (let i = 0; i < N; i++) {
-    const t = tips[i % tips.length], r = (t.y > 18 ? 1.9 : .95) * Math.cbrt(rand()), a = rand() * 6.283, b = Math.acos(2 * rand() - 1)
-    o.position.set(t.x + Math.sin(b) * Math.sin(a) * r, t.y + Math.cos(b) * r * .6, t.z + Math.sin(b) * Math.cos(a) * r); o.rotation.set(rand() * 6, rand() * 6, rand() * 6); o.scale.setScalar(.6 + rand() * .7); o.updateMatrix()
-    leaves.setMatrixAt(i, o.matrix); leaves.setColorAt(i, c.setHSL(.27 + rand() * .13 + (t.y > 18 ? .5 : 0) * (rand() < .35 ? 1 : 0), .5, .3 + rand() * .2))
-  }
-  leaves.castShadow = !lean; leaves.frustumCulled = false; scene.add(leaves)
-  // An island of turf under the roots, so there is a ground to the picture.
-  const isle = new THREE.Mesh(new THREE.CylinderGeometry(17, 9, 5, 60, 6), detail(new THREE.MeshStandardMaterial({color: '#53733f', roughness: .95}), {fragment: `
-float up=smoothstep(2.3,2.5,vIn.y);diffuseColor.rgb=mix(vec3(.22,.16,.16)*(.6+.8*fbm(vec2(atan(vAt.z,vAt.x)*8.,vAt.y*1.6))),diffuseColor.rgb*(.5+.9*fbm(vAt.xz*1.1))*(.7+.6*vnoise(vAt.xz*9.)),up);`}))
-  { const p = isle.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + .1 * Math.sin(Math.atan2(z, x) * 5) + (y < 2.4 ? .13 * Math.sin(Math.atan2(z, x) * 11 + y * 2) : 0); p.setXYZ(i, x * k, y, z * k) } isle.geometry.computeVertexNormals() }
-  isle.position.y = -4.6; isle.receiveShadow = !lean; scene.add(isle)
+  if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true
+}
 
-  const gods = new Map(), halo = new THREE.TorusGeometry(.98, .035, 6, 40).rotateX(Math.PI / 2), rings = new Map(), hits = []
-  for (const g of GODS) {
-    const m = new THREE.Mesh(halo, new THREE.MeshBasicMaterial({color: colourOf(g)})); m.position.copy(SEATS[g]).y += .08; scene.add(m); rings.set(g, m)
-    const hit = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 2.4, 6), new THREE.MeshBasicMaterial({visible: false})); hit.position.copy(SEATS[g]).y += 1.1; hit.userData.god = g; scene.add(hit); hits.push(hit)
+function buildSkyAirship(mats, pos, scale = 1, trackGeo = g => g) {
+  const ship = new THREE.Group()
+  ship.position.set(pos[0], pos[1], pos[2])
+  ship.scale.setScalar(scale)
+  const hull = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(1.4, 14, 10)), mats.parchment)
+  hull.scale.set(2.05, 0.82, 0.82)
+  const keel = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.5, 0.38, 0.55)), mats.wood)
+  keel.position.set(0, -1.35, 0)
+  const fin = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.9, 0.9, 0.08)), mats.roof)
+  fin.position.set(-2.55, 0.1, 0)
+  const band = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(1.16, 0.08, 6, 20)), mats.brass)
+  band.rotation.y = Math.PI / 2
+  ship.add(hull, keel, fin, band)
+  return ship
+}
+
+export function createTree({lean, onLoaded, initialTheme = DEFAULT_THEME}) {
+  const place = createPlace('tree', lean), {scene} = place, uTime = place.time, uCalm = {value: 1}
+  const treeGeos = [], treeMats = []
+  const trackGeo = g => { treeGeos.push(g); return g }
+  const trackMat = m => { treeMats.push(m); return m }
+  let currentTheme = normalizeTheme(initialTheme)
+  const themeCfg = () => THEMES[currentTheme]
+  setPlaceSky(place, themeCfg().sky, themeCfg().fogDensity)
+  applyPlaceLighting(place, currentTheme)
+
+  const mats = createThemeMaterials(THREE, currentTheme)
+  const uSap = {value: new THREE.Color(themeCfg().barkSap)}
+  const bark = detail(new THREE.MeshStandardMaterial({
+    color: themeCfg().bark,
+    roughness: themeCfg().barkRoughness,
+  }), {
+    uniforms: {uTime, uSap},
+    fragment: `
+float ridge=vnoise(vec2(atan(vAt.z,vAt.x)*9.,vAt.y*.55)+fbm(vAt.xy*1.3)*1.6),fine=vnoise(vAt.xy*7.+vAt.z*5.);
+diffuseColor.rgb*=mix(.36,1.32,smoothstep(.2,.8,ridge))*(.76+.48*fine);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.38,.22),smoothstep(.58,.86,fbm(vAt.xz*.9+vAt.y*.4))*.45);
+float vein=smoothstep(.04,.0,abs(ridge-.32))*smoothstep(.42,.7,fbm(vAt.xy*.6+3.));
+totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
+  })
+
+  // Fixed Level 0 accent PointLights (constant count = 3 across all theme swaps).
+  const ac = themeCfg().accentLights
+  const crownLight = new THREE.PointLight(ac.crown.color, ac.crown.intensity, ac.crown.distance)
+  crownLight.position.set(0, 23.0, 2.2)
+  const spineLight = new THREE.PointLight(ac.spine.color, ac.spine.intensity, ac.spine.distance)
+  spineLight.position.set(0, 10.6, 4.8)
+  const coreLight = new THREE.PointLight(ac.core.color, ac.core.intensity, ac.core.distance)
+  coreLight.position.set(0, -1.6, 4.0)
+  scene.add(crownLight, spineLight, coreLight)
+
+  // Sculpted central trunk, sweeping branches, and arched taproots framing the subterranean vaults.
+  const parts = new THREE.Group()
+  parts.name = 'tree-skeleton'
+  const addLimb = g => { const m = new THREE.Mesh(trackGeo(g), bark); m.castShadow = m.receiveShadow = !lean; parts.add(m) }
+  scene.add(parts)
+
+  addLimb(limb(new THREE.CatmullRomCurve3([V(0, -1.4, -0.4), V(0.35, 3.8, -0.35), V(-0.35, 9.5, -0.65), V(0.25, 15.2, -0.45), V(0, 20.6, -0.2)]), 3.1, 1.35, 0.2, 64, lean ? 18 : 32))
+
+  // Flared roots arching neatly over Backup (L), Kernel (C), and Terminal (R) caverns.
+  const rootPaths = [
+    [V(-1.4, 2.6, 0.2), V(-3.8, 0.5, 0.6), V(-6.4, -1.1, 1.0), V(-11.2, -4.4, 1.4)],
+    [V(-0.8, 2.2, 0.4), V(-2.2, 0.2, 0.7), V(-3.6, -1.4, 0.8), V(-4.2, -4.4, 1.0)],
+    [V(0.8, 2.2, 0.4), V(2.2, 0.2, 0.7), V(3.6, -1.4, 0.8), V(4.2, -4.4, 1.0)],
+    [V(1.4, 2.6, 0.2), V(3.8, 0.5, 0.6), V(6.4, -1.1, 1.0), V(11.2, -4.4, 1.4)],
+    [V(0, 1.8, -1.4), V(0.4, -0.8, -2.5), V(0, -2.8, -3.2), V(0, -5.2, -2.8)],
+  ]
+  for (const pts of rootPaths) addLimb(limb(new THREE.CatmullRomCurve3(pts), 1.05, 0.24, 0.22, 22, lean ? 7 : 10))
+
+  // Main supporting boughs reaching every upper/mid platform and upper crown canopy.
+  const tips = []
+  for (const z of ZONES) {
+    if (z.stratum < 1 || z.id === 'file_system' || z.id === 'hive_ai') continue
+    const sx = z.pos[0] > 0 ? 1.4 : -1.4
+    const from = V(sx, z.pos[1] - 2.3, -0.3)
+    const mid = V(z.pos[0] * 0.48, z.pos[1] - 1.1, z.pos[2] * 0.55)
+    const to = V(z.pos[0] * 0.92, z.pos[1] - 0.15, z.pos[2] - 0.2)
+    addLimb(limb(new THREE.CatmullRomCurve3([from, mid, to]), 0.85, 0.24, 0.18, 20, lean ? 7 : 9))
+    tips.push(V(z.pos[0] * 1.12, z.pos[1] + 2.8, z.pos[2] - 1.6))
   }
+  for (let i = 0; i < 8; i++) {
+    const a = Math.PI * 0.55 + (i / 7) * Math.PI * 0.9 // arc strictly behind and flanking the Crown dais
+    const r = 6.2 + (i % 2) * 2.1
+    const end = V(Math.sin(a) * r, 24.6 + (i % 3) * 0.8, Math.cos(a) * r * 0.65 - 2.6)
+    addLimb(limb(new THREE.CatmullRomCurve3([V(0, 20.0, -1.0), V(Math.sin(a) * r * 0.45, 22.6, Math.cos(a) * r * 0.35 - 1.8), end]), 0.72, 0.15, 0.16, 18, 8))
+    tips.push(end)
+  }
+  for (let i = 0; i < 20; i++) {
+    const a = Math.PI * 0.48 + (i / 19) * Math.PI * 1.04
+    const r = 3.2 + (i % 4) * 1.65
+    tips.push(V(Math.sin(a) * r, 26.2 + Math.cos(i * 1.7) * 1.1 - r * 0.08, Math.cos(a) * r * 0.55 - 3.2))
+  }
+
+  // Instanced canopy foliage, re-tinted instantly on theme swap.
+  const blade = new THREE.PlaneGeometry(0.46, 0.72, 1, 2)
+  {
+    const p = blade.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      p.setXYZ(i, p.getX(i) * (Math.abs(p.getY(i)) < 0.12 ? 1 : 0.28), p.getY(i), Math.abs(p.getY(i)) < 0.12 ? 0.08 : 0)
+    }
+    blade.computeVertexNormals()
+  }
+  const N = lean ? 2200 : 7200
+  const leaves = new THREE.InstancedMesh(blade, detail(new THREE.MeshStandardMaterial({side: THREE.DoubleSide, roughness: 0.72}), {
+    uniforms: {uTime, uCalm},
+    vertex: `float w=sin(uTime*1.3+vAt.x*.8+vAt.y*1.1)*.055*uCalm;transformed.x+=w;`,
+    fragment: `float mid=smoothstep(.02,.0,abs(vIn.x));diffuseColor.rgb*=.72+.52*vnoise(vAt.xy*3.)-mid*.18;totalEmissiveRadiance+=diffuseColor.rgb*.15;`,
+  }), N)
+  const leafObj = new THREE.Object3D()
+  const makeRng = seed => { let s = seed; return () => (s = s * 16807 % 2147483647) / 2147483647 }
+  const rng = makeRng(17)
+  for (let i = 0; i < N; i++) {
+    const t = tips[i % tips.length]
+    const r = (t.y > 21 ? 2.4 : 1.3) * Math.cbrt(rng())
+    const a = rng() * 6.283, b = Math.acos(2 * rng() - 1)
+    leafObj.position.set(t.x + Math.sin(b) * Math.sin(a) * r, t.y + Math.cos(b) * r * 0.58, t.z + Math.sin(b) * Math.cos(a) * r)
+    leafObj.rotation.set(rng() * 6, rng() * 6, rng() * 6)
+    leafObj.scale.setScalar(0.7 + rng() * 0.85)
+    leafObj.updateMatrix()
+    leaves.setMatrixAt(i, leafObj.matrix)
+  }
+  tintLeaves(leaves, themeCfg(), tips, makeRng(91))
+  leaves.castShadow = !lean
+  leaves.frustumCulled = false
+  scene.add(leaves)
+
+  // Ground shore cutaway (strictly behind z = 0.0 so subterranean roots Backup/Kernel/Terminal stay open in front!)
+  const groundBank = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(30, 0.85, 8.2)), mats.stone)
+  groundBank.position.set(0, -0.45, -4.4)
+  groundBank.receiveShadow = !lean
+  scene.add(groundBank)
+
+  const earthTrim = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(30.4, 0.34, 0.65)), mats.wood)
+  earthTrim.position.set(0, -0.05, -0.25)
+  scene.add(earthTrim)
+
+  const waterPlane = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(34, 14).rotateX(-Math.PI / 2)), mats.water)
+  waterPlane.position.set(0, 0.08, -7.2)
+  scene.add(waterPlane)
+
+  // Left & right coastal/river apron pools flanking the cutaway without covering the root vaults
+  for (const sx of [-1, 1]) {
+    const pool = new THREE.Mesh(trackGeo(new THREE.CircleGeometry(4.6, 24).rotateX(-Math.PI / 2)), mats.water)
+    pool.position.set(sx * 10.6, 0.1, 1.4)
+    scene.add(pool)
+  }
+
+  const earthBacking = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(28.5, 5.2, 3.6)), mats.stone)
+  earthBacking.position.set(0, -3.0, -3.2)
+  earthBacking.receiveShadow = !lean
+  scene.add(earthBacking)
+
+  const rootFloor = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(29.5, 0.55, 7.6)), mats.stone)
+  rootFloor.position.set(0, -4.25, -0.2)
+  rootFloor.receiveShadow = !lean
+  scene.add(rootFloor)
+
+  // Arched subterranean root-canopy vault ceiling framing Backup, Kernel, and Terminal caverns
+  for (const vx of [-8.8, 0, 8.8]) {
+    const vaultArch = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(3.55, 0.28, 6, lean ? 12 : 18, Math.PI)), bark)
+    vaultArch.position.set(vx, -3.2, -0.15)
+    scene.add(vaultArch)
+  }
+
+  // Front-facing cutaway trunk core (File System): dark recess, instanced drawer banks & warm half-flight lanterns
+  // Leave y = 9.0..12.2 open for Poseidon's hollowed trunk platform & CharacterDiorama alcove.
+  const recess = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.35, 16.5, 0.45)), mats.iron)
+  recess.position.set(0, 10.1, 1.05)
+  scene.add(recess)
+  const drawerGeo = trackGeo(new THREE.BoxGeometry(0.46, 0.34, 0.14))
+  const drawerPos = []
+  for (let r = 0; r < 13; r++) {
+    const y = 2.4 + r * 1.28
+    if (y > 8.8 && y < 12.4) continue
+    for (let c = 0; c < 3; c++) drawerPos.push([(c - 1) * 0.62, y, 1.28])
+  }
+  const drawers = new THREE.InstancedMesh(drawerGeo, mats.wood, drawerPos.length)
+  const drawerMat = new THREE.Object3D()
+  drawerPos.forEach(([x, y, z], i) => {
+    drawerMat.position.set(x, y, z)
+    drawerMat.rotation.set(0, 0, 0)
+    drawerMat.scale.setScalar(1)
+    drawerMat.updateMatrix()
+    drawers.setMatrixAt(i, drawerMat.matrix)
+  })
+  drawers.instanceMatrix.needsUpdate = true
+  scene.add(drawers)
+  for (const ly of [4.2, 8.2, 13.4, 17.4]) {
+    const lantern = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.16, 8, 6)), mats.glowWarm)
+    lantern.position.set(ly % 8.4 < 4.2 ? -0.92 : 0.92, ly, 1.56)
+    scene.add(lantern)
+  }
+
+  // Theme-exclusive sky atmosphere groups
+  const arcaneSky = new THREE.Group()
+  arcaneSky.name = 'arcane-sky-fx'
+  const starGeo = new THREE.OctahedronGeometry(0.14, 0)
+  const stars = new THREE.InstancedMesh(starGeo, new THREE.MeshBasicMaterial({color: '#e8f4ff', toneMapped: false}), 64)
+  const srng = makeRng(42)
+  for (let i = 0; i < 64; i++) {
+    leafObj.position.set((srng() - 0.5) * 48, 8 + srng() * 24, -10 - srng() * 14)
+    leafObj.rotation.set(0, 0, 0)
+    leafObj.scale.setScalar(0.55 + srng() * 1.1)
+    leafObj.updateMatrix()
+    stars.setMatrixAt(i, leafObj.matrix)
+  }
+  stars.instanceMatrix.needsUpdate = true
+  arcaneSky.add(stars)
+  scene.add(arcaneSky)
+
+  const steampunkSky = new THREE.Group()
+  steampunkSky.name = 'steampunk-sky-ships'
+  const airships = [
+    buildSkyAirship(mats, [-14.5, 22.8, -4.5], 0.92, trackGeo),
+    buildSkyAirship(mats, [15.5, 21.2, -5.8], 1.15, trackGeo),
+    buildSkyAirship(mats, [-12.0, 2.9, -6.5], 0.65, trackGeo),
+  ]
+  for (const s of airships) steampunkSky.add(s)
+  steampunkSky.visible = currentTheme === 'steampunk'
+  arcaneSky.visible = currentTheme === 'arcane'
+  scene.add(steampunkSky)
+
+  // Mount all 13 stylized dual-theme zone diorama platforms
+  const zoneControllers = new Map()
+  const zoneHitMeshes = []
+  for (const zone of ZONES) {
+    const ctrl = buildZoneDioramaPlatform(THREE, zone, mats, {lean})
+    zoneControllers.set(zone.id, ctrl)
+    zoneHitMeshes.push(ctrl.hitMesh)
+    scene.add(ctrl.group)
+  }
+
+  // Mount spiral staircase, branch walkways, and 15 pulsing data-flow conduits
+  const connectors = buildConnectors(THREE, {mats, initialTheme: currentTheme, lean})
+  scene.add(connectors.group)
+
+  // Mount 24 rigged Pantheon 3D avatars + 4-state GodInteractionControllers
+  const gods = new Map()
+  const interactions = new Map(GODS.map(g => [g, createGodInteractionController(g)]))
+  const halo = new THREE.TorusGeometry(0.68, 0.035, 6, 32).rotateX(Math.PI / 2)
+  const rings = new Map()
+  const godHits = []
+  const godHitGeo = trackGeo(new THREE.CylinderGeometry(0.68, 0.68, 2.1, 6))
+  const godHitMat = trackMat(new THREE.MeshBasicMaterial({visible: false}))
+  for (const g of GODS) {
+    const m = new THREE.Mesh(halo, trackMat(new THREE.MeshBasicMaterial({color: colourOf(g)})))
+    m.position.copy(SEATS[g]).y += 0.06
+    scene.add(m)
+    rings.set(g, m)
+    const hit = new THREE.Mesh(godHitGeo, godHitMat)
+    hit.position.copy(SEATS[g]).y += 1.05
+    hit.userData.god = g
+    hit.userData.zone = getZoneForGod(g)?.id ?? null
+    scene.add(hit)
+    godHits.push(hit)
+  }
+
   ;(async () => {
-    // Front of the tree first; one at a time, so the page stays smooth while they arrive.
     for (const g of [...GODS].sort((a, b) => SEATS[b].z - SEATS[a].z)) {
       try {
         const actor = await loadGod(g, lean), s = SEATS[g]
-        actor.root.position.set(s.x, s.y + .03, s.z); actor.root.rotation.y = Math.atan2(s.x, s.z)
-        actor.pose(.01, 'sit'); scene.add(actor.root); gods.set(g, actor)
-      } catch (e) { console.warn('No body for', g, e.message) }
+        actor.root.position.set(s.x, s.y + 0.02, s.z)
+        actor.root.rotation.y = Math.atan2(s.x * 0.25, 4.0)
+        actor.pose(0.01, 'sit')
+        scene.add(actor.root)
+        gods.set(g, actor)
+      } catch (e) {
+        console.warn('No body for', g, e.message)
+      }
       await new Promise(r => setTimeout(r, 16))
     }
     onLoaded?.()
   })()
 
-  // Parcels: only real handoffs fly.
-  const box = new THREE.BoxGeometry(.34, .34, .34), parcels = [], sparks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.05), new THREE.MeshBasicMaterial({color: '#ffe6a8'}), 160)
-  sparks.frustumCulled = false; sparks.count = 0; scene.add(sparks)
-  const eye = {yaw: .35, pitch: .12, far: 31, target: V(0, 9.9, 0)}, now = {yaw: .35, pitch: .12, far: 40, target: V(0, 9.6, 0)}, ray = new THREE.Raycaster()
+  // Parcel handoffs
+  const box = new THREE.BoxGeometry(0.36, 0.36, 0.36)
+  const parcels = []
+  const sparks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.055), new THREE.MeshBasicMaterial({color: '#ffe6a8'}), 160)
+  sparks.frustumCulled = false
+  sparks.count = 0
+  scene.add(sparks)
+
+  // Smooth cubic-eased spline camera rig
+  const eye = {
+    yaw: OVERVIEW_CAMERA.yaw,
+    pitch: OVERVIEW_CAMERA.pitch,
+    far: OVERVIEW_CAMERA.far,
+    target: V(...OVERVIEW_CAMERA.target),
+  }
+  const now = {
+    yaw: OVERVIEW_CAMERA.yaw,
+    pitch: OVERVIEW_CAMERA.pitch,
+    far: OVERVIEW_CAMERA.far + 8,
+    target: V(...OVERVIEW_CAMERA.target),
+  }
+  let flight = null
+  let activeZoneId = null
+  let hoveredZoneId = null
+  const ray = new THREE.Raycaster()
+
+  function startFlight(goal) {
+    flight = {
+      t: 0,
+      dur: 0.85,
+      fromYaw: now.yaw,
+      fromPitch: now.pitch,
+      fromFar: now.far,
+      fromTarget: now.target.clone(),
+      toYaw: goal.yaw,
+      toPitch: goal.pitch,
+      toFar: goal.far,
+      toTarget: V(...goal.target),
+    }
+    eye.yaw = goal.yaw
+    eye.pitch = goal.pitch
+    eye.far = goal.far
+    eye.target.set(goal.target[0], goal.target[1], goal.target[2])
+  }
+
+  function setActiveZone(zoneId) {
+    activeZoneId = zoneId && ZONE_BY_ID[zoneId] ? zoneId : null
+    for (const [id, ctrl] of zoneControllers) ctrl.setActive(id === activeZoneId)
+  }
+
+  function focusZone(zoneId) {
+    const zone = ZONE_BY_ID[zoneId]
+    if (!zone) return null
+    setActiveZone(zoneId)
+    startFlight(zone.cameraFocus)
+    return zone
+  }
+
+  function whole() {
+    setActiveZone(null)
+    startFlight(OVERVIEW_CAMERA)
+  }
+
+  function look(god) {
+    const s = SEATS[god]
+    if (!s) return
+    const z = getZoneForGod(god)
+    setActiveZone(z?.id ?? null)
+    startFlight({
+      yaw: Math.atan2(s.x * 0.25, 6),
+      pitch: 0.1,
+      far: 6.2,
+      target: [s.x, s.y + 1.0, s.z],
+    })
+  }
+
+  function setTheme(themeId) {
+    const clean = normalizeTheme(themeId)
+    if (clean === currentTheme) return clean
+    currentTheme = clean
+    const cfg = themeCfg()
+    setPlaceSky(place, cfg.sky, cfg.fogDensity)
+    applyPlaceLighting(place, clean)
+    bark.color.set(cfg.bark)
+    bark.roughness = cfg.barkRoughness
+    uSap.value.set(cfg.barkSap)
+    crownLight.color.set(cfg.accentLights.crown.color)
+    crownLight.intensity = cfg.accentLights.crown.intensity
+    spineLight.color.set(cfg.accentLights.spine.color)
+    spineLight.intensity = cfg.accentLights.spine.intensity
+    coreLight.color.set(cfg.accentLights.core.color)
+    coreLight.intensity = cfg.accentLights.core.intensity
+    mats.applyTheme(clean)
+    tintLeaves(leaves, cfg, tips, makeRng(91))
+    arcaneSky.visible = clean === 'arcane'
+    steampunkSky.visible = clean === 'steampunk'
+    for (const ctrl of zoneControllers.values()) ctrl.setTheme(clean)
+    connectors.setTheme(clean)
+    return clean
+  }
+
+  function triggerZoneAction(zoneId, action) {
+    const ctrl = zoneControllers.get(zoneId)
+    const zone = ZONE_BY_ID[zoneId]
+    if (!ctrl || !zone) return false
+    const act = action ?? zone.hook.action
+    ctrl.trigger(act)
+    for (const g of zone.gods) interactions.get(g)?.triggerHandoff(zoneId)
+    const accent = zone.lighting[currentTheme]
+    if (zoneId === 'terminal') {
+      connectors.pulse('terminal', 'kernel', '#ff7020')
+      connectors.pulse('kernel', 'telemetry', '#ff9944')
+      connectors.pulse('telemetry', 'hive_ai', '#ffd878')
+    } else if (zoneId === 'kernel') {
+      connectors.pulse('kernel', 'telemetry', accent)
+      connectors.pulse('kernel', 'file_system', accent)
+      connectors.pulse('telemetry', 'hive_ai', accent)
+    } else if (zoneId === 'security') {
+      connectors.pulse('security', 'kernel', accent)
+      connectors.pulse('security', 'comms', accent)
+    } else if (zoneId === 'hive_ai') {
+      connectors.pulse('hive_ai', 'creative', accent)
+      connectors.pulse('hive_ai', 'browser', accent)
+      connectors.pulse('file_system', 'hive_ai', accent)
+    } else if (zoneId === 'notes') {
+      connectors.pulse('notes', 'file_system', accent)
+    } else if (zoneId === 'backup') {
+      connectors.pulse('backup', 'file_system', accent)
+    } else {
+      connectors.pulse(zoneId, 'file_system', accent)
+    }
+    return true
+  }
+
+  function pickTarget(x, y, camera) {
+    ray.setFromCamera({x, y}, camera)
+    const oh = ray.intersectObjects(parts.children, false)[0]
+    const occluderDist = oh ? oh.distance : Infinity
+    const gh = ray.intersectObjects(godHits, false)[0]
+    if (gh?.object.userData.god && gh.distance < occluderDist) {
+      return {kind: 'god', id: gh.object.userData.god, zoneId: gh.object.userData.zone}
+    }
+    const zh = ray.intersectObjects(zoneHitMeshes, false)[0]
+    if (zh?.object.userData.zone && zh.distance < occluderDist) {
+      return {kind: 'zone', id: zh.object.userData.zone}
+    }
+    return null
+  }
+
+  function clearHover() {
+    if (hoveredZoneId) {
+      zoneControllers.get(hoveredZoneId)?.setHovered(false)
+      hoveredZoneId = null
+    }
+  }
+
+  function hover(x, y, camera) {
+    const hit = pickTarget(x, y, camera)
+    const nextHover = hit ? (hit.kind === 'zone' ? hit.id : hit.zoneId) : null
+    if (nextHover !== hoveredZoneId) {
+      if (hoveredZoneId) zoneControllers.get(hoveredZoneId)?.setHovered(false)
+      hoveredZoneId = nextHover
+      if (hoveredZoneId) zoneControllers.get(hoveredZoneId)?.setHovered(true)
+    }
+    return hit
+  }
+
   return {
     scene, place, eye, gods,
+    get theme() { return currentTheme },
+    get activeZone() { return activeZoneId },
+    setTheme,
+    focusZone,
+    clearZoneFocus: () => setActiveZone(null),
+    clearHover,
+    cancelFlight() { flight = null },
+    triggerZoneAction,
+    setZoneScene(zoneId, sceneIndex) {
+      return zoneControllers.get(zoneId)?.diorama?.setScene(sceneIndex) ?? null
+    },
+    getZoneState(zoneId) {
+      const ctrl = zoneControllers.get(zoneId)
+      const zone = ZONE_BY_ID[zoneId]
+      if (!ctrl || !zone) return null
+      const primary = interactions.get(zone.primaryGod)?.getSnapshot() ?? null
+      return {
+        id: zoneId,
+        active: activeZoneId === zoneId,
+        diorama: ctrl.diorama.getInfo(),
+        entranceName: zone.entranceName ?? '',
+        culture: zone.culture ?? '',
+        interaction: primary,
+      }
+    },
+    getInteractionSnapshot(godId) {
+      return interactions.get(godId)?.getSnapshot() ?? null
+    },
     handoff(from, to, colour, done) {
       if (from === to) from = 'genie' === to ? 'zeus' : 'genie'
-      const a = SEATS[from].clone().setY(SEATS[from].y + 1.3), b = SEATS[to].clone().setY(SEATS[to].y + 1.3), mid = a.clone().add(b).multiplyScalar(.5); mid.multiply(V(1.5, 1, 1.5)).y += 2.5
-      const mesh = new THREE.Mesh(box, new THREE.MeshStandardMaterial({color: colour, emissive: colour, emissiveIntensity: 2.2})); scene.add(mesh)
+      const zFrom = getZoneForGod(from), zTo = getZoneForGod(to)
+      interactions.get(from)?.triggerHandoff(zTo?.id ?? null)
+      interactions.get(to)?.triggerHandoff(zFrom?.id ?? null)
+      if (zFrom && zTo) connectors.pulse(zFrom.id, zTo.id, colour)
+      const a = SEATS[from].clone().setY(SEATS[from].y + 1.25)
+      const b = SEATS[to].clone().setY(SEATS[to].y + 1.25)
+      const mid = a.clone().add(b).multiplyScalar(0.5)
+      mid.z += 2.2
+      mid.y += 2.0
+      const mesh = new THREE.Mesh(box, new THREE.MeshStandardMaterial({color: colour, emissive: colour, emissiveIntensity: 2.2}))
+      scene.add(mesh)
       parcels.push({mesh, path: new THREE.QuadraticBezierCurve3(a, mid, b), t: 0, done})
       if (parcels.length > 12) { const p = parcels.shift(); p.mesh.material.dispose(); p.mesh.removeFromParent(); p.done?.() }
     },
-    pick(x, y, camera) { ray.setFromCamera({x, y}, camera); const h = ray.intersectObjects([...hits, parts], true)[0]; return h?.object.userData.god ?? null },
-    head: (g, out) => out.copy(SEATS[g]).setY(SEATS[g].y + 2.15),
-    look(god) { const s = SEATS[god]; eye.yaw = Math.atan2(s.x, s.z); eye.pitch = .1; eye.target.copy(s).setY(s.y + 1); eye.far = 4.5 },
-    whole() { eye.target.set(0, 9.9, 0); eye.far = 31; eye.pitch = .12 },
-    update(dt, camera, {working, frozen, busy}) {
-      uTime.value += frozen ? 0 : dt; uCalm.value = frozen ? 0 : 1
-      let turn = Math.atan2(Math.sin(eye.yaw - now.yaw), Math.cos(eye.yaw - now.yaw))
-      const k = 1 - Math.exp(-dt * 4); now.yaw += turn * k; now.pitch += (eye.pitch - now.pitch) * k; now.far += (eye.far * Math.max(1, .85 / camera.aspect) - now.far) * k; now.target.lerp(eye.target, k)
-      camera.position.set(Math.sin(now.yaw) * Math.cos(now.pitch), Math.sin(now.pitch), Math.cos(now.yaw) * Math.cos(now.pitch)).multiplyScalar(now.far).add(now.target); camera.lookAt(now.target)
+    pickTarget,
+    pick(x, y, camera) {
+      const h = pickTarget(x, y, camera)
+      return h?.kind === 'god' ? h.id : null
+    },
+    hover,
+    head: (g, out) => out.copy(SEATS[g]).setY(SEATS[g].y + 1.95),
+    look,
+    whole,
+    update(dt, camera, {working, frozen, busy, telemetry = null}) {
+      uTime.value += frozen ? 0 : dt
+      uCalm.value = frozen ? 0 : 1
+
+      if (flight) {
+        flight.t = Math.min(1, flight.t + dt / flight.dur)
+        const s = flight.t * flight.t * (3 - 2 * flight.t)
+        const turn = Math.atan2(Math.sin(flight.toYaw - flight.fromYaw), Math.cos(flight.toYaw - flight.fromYaw))
+        now.yaw = flight.fromYaw + turn * s
+        now.pitch = flight.fromPitch + (flight.toPitch - flight.fromPitch) * s
+        now.far = flight.fromFar + (flight.toFar * Math.max(1, 0.85 / camera.aspect) - flight.fromFar) * s
+        now.target.lerpVectors(flight.fromTarget, flight.toTarget, s)
+        // Subtle theatrical arc boost mid-flight for spline feel.
+        now.target.y += Math.sin(flight.t * Math.PI) * 0.45
+        if (flight.t >= 1) flight = null
+      } else {
+        const turn = Math.atan2(Math.sin(eye.yaw - now.yaw), Math.cos(eye.yaw - now.yaw))
+        const k = 1 - Math.exp(-dt * 4.5)
+        now.yaw += turn * k
+        now.pitch += (eye.pitch - now.pitch) * k
+        now.far += (eye.far * Math.max(1, 0.85 / camera.aspect) - now.far) * k
+        now.target.lerp(eye.target, k)
+      }
+
+      camera.position.set(
+        Math.sin(now.yaw) * Math.cos(now.pitch),
+        Math.sin(now.pitch),
+        Math.cos(now.yaw) * Math.cos(now.pitch),
+      ).multiplyScalar(now.far).add(now.target)
+      camera.lookAt(now.target)
+
+      // Ambient drifting airships in Steampunk sky
+      if (!frozen && steampunkSky.visible) {
+        airships.forEach((s, i) => {
+          s.position.y += Math.sin(uTime.value * 0.7 + i * 2.1) * dt * 0.25
+        })
+      }
+
+      const activeZones = new Set()
+      if (working) {
+        for (const g of working) {
+          const z = getZoneForGod(g)
+          if (z) activeZones.add(z.id)
+        }
+      }
+      for (const ctrl of zoneControllers.values()) {
+        ctrl.update(dt, uTime.value, {frozen, telemetry})
+      }
+      const g = telemetry?.gpu
+      const telemetryLive = Boolean(g && (Number.isFinite(g.load_pct) || Number.isFinite(g.vram_used_gb) || Number.isFinite(g.temp_c)))
+      connectors.update(dt, uTime.value, {frozen, telemetryLive, activeZones})
+
       let n = 0
-      for (const [g, a] of gods) {
-        const near = a.root.position.distanceTo(camera.position), on = working.has(g)
-        // Far ones move at a third of the pace of the picture; frozen ones not at all.
-        a.wait = (a.wait ?? Math.random() * .1) + dt
-        if (!frozen && a.wait > (near > 14 ? on ? .05 : .14 : 0)) { a.pose(a.wait, 'sit', on ? .55 : 0); a.wait = 0 }
-        rings.get(g).material.color.set(colourOf(g)).multiplyScalar(on ? 1.8 + Math.sin(uTime.value * 5) * .7 : busy.has(g) ? 1.2 : .45)
+      for (const g of GODS) {
+        const z = getZoneForGod(g)
+        const isFocused = Boolean(z && (z.id === activeZoneId || z.id === hoveredZoneId))
+        const on = working.has(g)
+        const snap = interactions.get(g)?.step(dt, {
+          focused: isFocused,
+          working: on,
+          telemetryActive: z?.id === 'telemetry' && telemetryLive,
+          frozen,
+        })
+        const a = gods.get(g)
+        if (!a) continue
+        const near = a.root.position.distanceTo(camera.position)
+        a.wait = (a.wait ?? Math.random() * 0.1) + dt
+        if (!frozen && a.wait > (near > 16 ? (on ? 0.05 : 0.14) : 0)) {
+          a.pose(a.wait, 'sit', on || snap?.state === 'HANDOFF' ? 0.58 : snap?.state === 'USER_FOCUS' ? 0.25 : 0)
+          a.wait = 0
+        }
+        if (!frozen) {
+          const baseYaw = Math.atan2(SEATS[g].x * 0.25, 4.0)
+          const focusYaw = Math.atan2(camera.position.x - SEATS[g].x, camera.position.z - SEATS[g].z)
+          const yawDelta = Math.atan2(Math.sin(focusYaw - baseYaw), Math.cos(focusYaw - baseYaw))
+          a.root.rotation.y = baseYaw + yawDelta * (snap?.focusWeight ?? 0) * 0.35
+        }
+        rings.get(g).material.color.set(colourOf(g)).multiplyScalar(on ? 1.85 + Math.sin(uTime.value * 5) * 0.7 : isFocused ? 1.55 : busy.has(g) ? 1.25 : 0.52)
       }
       for (let i = parcels.length - 1; i >= 0; i--) {
-        const p = parcels[i]; p.t += dt / 1.9
+        const p = parcels[i]
+        p.t += dt / 1.9
         if (p.t >= 1) { p.mesh.material.dispose(); p.mesh.removeFromParent(); parcels.splice(i, 1); p.done?.(); continue }
-        const e = p.t * p.t * (3 - 2 * p.t); p.path.getPoint(e, p.mesh.position); p.mesh.rotation.set(p.t * 5, p.t * 7, 0)
-        for (let j = 1; j < 12 && n < 160; j++) { p.path.getPoint(Math.max(0, e - j * .014), o.position); o.position.y += Math.sin(j * 9 + uTime.value * 9) * .05; o.rotation.set(j, 0, 0); o.scale.setScalar(1.3 - j * .1); o.updateMatrix(); sparks.setMatrixAt(n++, o.matrix) }
+        const e = p.t * p.t * (3 - 2 * p.t)
+        p.path.getPoint(e, p.mesh.position)
+        p.mesh.rotation.set(p.t * 5, p.t * 7, 0)
+        for (let j = 1; j < 12 && n < 160; j++) {
+          p.path.getPoint(Math.max(0, e - j * 0.014), leafObj.position)
+          leafObj.position.y += Math.sin(j * 9 + uTime.value * 9) * 0.05
+          leafObj.rotation.set(j, 0, 0)
+          leafObj.scale.setScalar(1.3 - j * 0.1)
+          leafObj.updateMatrix()
+          sparks.setMatrixAt(n++, leafObj.matrix)
+        }
       }
-      sparks.count = n; sparks.instanceMatrix.needsUpdate = true
+      sparks.count = n
+      sparks.instanceMatrix.needsUpdate = true
+    },
+    dispose() {
+      place.envTarget?.dispose?.()
+      place.envTarget = null
+      for (const ctrl of zoneControllers.values()) ctrl.dispose()
+      for (const a of gods.values()) a.dispose?.()
+      gods.clear()
+      for (const p of parcels) { p.mesh.material.dispose(); p.mesh.removeFromParent() }
+      parcels.length = 0
+      connectors.dispose()
+      mats.dispose()
+      bark.dispose()
+      drawers.dispose()
+      starGeo.dispose()
+      stars.dispose()
+      stars.material.dispose()
+      blade.dispose()
+      leaves.dispose()
+      leaves.material.dispose()
+      halo.dispose()
+      box.dispose()
+      sparks.dispose()
+      sparks.geometry.dispose()
+      sparks.material.dispose()
+      for (const g of treeGeos) g.dispose()
+      for (const m of treeMats) m.dispose()
     },
   }
 }
