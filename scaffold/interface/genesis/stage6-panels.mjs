@@ -256,6 +256,7 @@ export function createProfilesPanel(ctx = {}) {
       }
       renderBadges()
       renderProfiles(loadedProfiles)
+      ctx?.profilesSeen?.(guestActive ? null : activeProfileId)
       if (guestActive) notifyGuestTransition(ctx, true)
     } catch (e) {
       renderProfiles([], String(e?.message ?? e))

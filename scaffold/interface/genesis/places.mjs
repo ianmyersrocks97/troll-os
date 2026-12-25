@@ -7,6 +7,7 @@ import {createMap,forgeRolesSection} from './pantheon.mjs'
 import {FORGE_WORKSPACES} from './role-registry.mjs'
 import {loadShape} from './words.mjs'
 import {editor} from './work.mjs'
+import {createProgressPanel} from './play-progress.mjs'
 import {phoneKeys,clockFace} from './instruments.mjs'
 import {materialPanel} from './material-controls.mjs'
 import {tierPanel} from './tiers.mjs'
@@ -46,7 +47,7 @@ const readText=s=>{
 export function places(api){
   const {state,refresh,navigate,signal,home,engine,library,saveShapes,recordings,mockPlay,mockStop}=api
   let recording=recordings[0]?.id
-  const work=editor()
+  const work=editor(api.coordinator)
   const studio=createForgeStudio(api)
   const rest=createRest({navigate,appendToWork:work.appendRest})
   const voicePanel=createVoicePanel(api)
@@ -55,6 +56,8 @@ export function places(api){
   const learningPanel=createLearningPanel(api)
   const studio3DPanel=createStudio3DPanel(api)
   const profilesPanel=createProfilesPanel(api)
+  const progressPanel=createProgressPanel(api)
+  api.profilesSeen=progressPanel.seen
   const coversPanel=createCoversPanel(api)
   const planningPanel=createPlanningPanel(api)
   const inspectPanel=createInspectPanel(api)
@@ -587,7 +590,7 @@ export function places(api){
     if(key==='story')return storyPanel.panel()
     if(key==='learning')return learningPanel.panel()
     if(key==='studio3d')return studio3DPanel.panel()
-    if(key==='profiles')return profilesPanel.panel()
+    if(key==='profiles')return [...profilesPanel.panel(),...progressPanel.panel()]
     if(key==='covers')return coversPanel.panel()
     if(key==='planning')return planningPanel.panel()
     if(key==='inspect')return inspectPanel.panel()

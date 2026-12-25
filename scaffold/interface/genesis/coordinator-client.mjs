@@ -429,6 +429,9 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     f17TeachLessonPackage: (body = {}) => req('/api/f17/teach/lesson/package', {method: 'POST', body}),
     sovereignHarnessStatus: () => req('/api/sovereign-harness/status'),
     appsList: () => req('/api/apps'),
+    playProgress: () => req('/api/play'),
+    playRun: body => req('/api/play/run', {method: 'POST', body}),
+    playAvoid: body => req('/api/play/avoid', {method: 'PUT', body}),
     aguiSnapshot: () => req('/api/agui/snapshot'),
 
     connectAgUiEvents(onEvent, {lastSeq, onError, reconnectMs = 0} = {}) {

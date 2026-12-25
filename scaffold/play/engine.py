@@ -142,7 +142,7 @@ class PlayStore:
             skills = [{**dict(r), "level": self._open(c, profile, r["skill"])} for r in c.execute(
                 "SELECT skill, SUM(xp) AS xp, COUNT(*) AS runs, SUM(seconds) AS seconds FROM runs WHERE profile=? GROUP BY skill ORDER BY skill",
                 (profile,))]
-            best = [dict(r) for r in c.execute(
+            best = [{**dict(r), "name": GAMES[r["game"]]["name"] if r["game"] in GAMES else r["game"]} for r in c.execute(
                 "SELECT game, level, MIN(seconds/tried) AS seconds_per_piece FROM runs WHERE profile=? AND seconds IS NOT NULL "
                 "AND correct>=tried*? GROUP BY game, level ORDER BY game, level", (profile, GOOD_SHARE))]
             games = self._games(c, profile)

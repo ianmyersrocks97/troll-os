@@ -64,7 +64,7 @@ def test_times_are_the_persons_own(store):
     run(store, 4)                        # a time is never required
     run(store, 1, who="somebody", seconds=5)
     p = store.progress("ian")
-    assert p["best"] == [{"game": "lanterns", "level": 1, "seconds_per_piece": 3.0}]
+    assert p["best"] == [{"game": "lanterns", "name": "Lantern Crossing", "level": 1, "seconds_per_piece": 3.0}]
     assert p["skills"] == [{"skill": "planning", "xp": 30, "runs": 4, "seconds": 81.0, "level": 1}]
 
 
@@ -132,15 +132,28 @@ def ok(answer):
     return answer.json()
 
 
+def me(c):
+    return ok(c.get("/api/play", headers=USER))["profile"]
+
+
+def test_a_page_of_somebody_else_cannot_save(c):
+    for method, path, body in CALLS[2:4]:
+        assert c.request(method, path, json={**body, "profile": "p_other"}, headers=USER).status_code == 409
+        assert c.request(method, path, json=body, headers=USER).status_code == 400
+    mine = ok(c.get("/api/play", headers=USER))
+    assert mine["xp"] == 0 and mine["avoid"] == []
+
+
 def test_routes(c):
+    BODY = {**globals()["BODY"], "profile": me(c)}
     for method, path, body in CALLS:
         assert c.request(method, path, json=body).status_code in (401, 403)
         assert c.request(method, path, json=body, headers=HIVE).status_code == 403
     assert ok(c.post("/api/play/run", json=BODY, headers=USER))["xp"] == 9
     for bad in ({**BODY, "tokens": 5}, {**BODY, "run_id": "r2", "level": 5}, {"game": "lanterns"}):
         assert c.post("/api/play/run", json=bad, headers=USER).status_code == 400
-    assert c.put("/api/play/avoid", json={"avoid": ["frogs"]}, headers=USER).status_code == 400
-    assert ok(c.put("/api/play/avoid", json={"avoid": ["hand-eye"]}, headers=USER)) == {"avoid": ["hand_eye"]}
+    assert c.put("/api/play/avoid", json={"avoid": ["frogs"], "profile": BODY["profile"]}, headers=USER).status_code == 400
+    assert ok(c.put("/api/play/avoid", json={"avoid": ["hand-eye"], "profile": BODY["profile"]}, headers=USER)) == {"avoid": ["hand_eye"]}
     mine = ok(c.get("/api/play", headers=USER))
     assert mine["xp"] == 9 and "hero-city" not in {g["id"] for g in mine["games"]}
     assert ok(c.get("/api/play/for/sort", headers=USER)) == {"games": [PLAIN]}
@@ -151,7 +164,7 @@ def test_routes(c):
 
 
 def test_guests_and_other_people_see_nothing_of_it(c):
-    ok(c.post("/api/play/run", json=BODY, headers=USER))
+    ok(c.post("/api/play/run", json={**BODY, "profile": me(c)}, headers=USER))
     first = ok(c.get("/api/profiles", headers=USER))
     ok(c.post("/api/profiles/guest/enter", json={}, headers=USER))
     for method, path, body in CALLS:
@@ -189,7 +202,7 @@ def test_a_change_while_the_body_arrives_saves_nothing(tmp_path, change, status,
             state["stopped"] = True
         else:
             gates.profile_changing("switch")
-        yield json.dumps(sent).encode()
+        yield json.dumps({**sent, "profile": "p_1"}).encode()
 
     assert client.request(method, path, content=body()).status_code == status
     mine = PlayStore(tmp_path / "play.sqlite").progress("p_1")
@@ -205,7 +218,7 @@ def test_a_profile_change_just_before_the_commit_saves_nothing(tmp_path, monkeyp
         return real(c, profile, skill)
 
     monkeypatch.setattr(PlayStore, "_open", staticmethod(switch_now))
-    assert client.post("/api/play/run", json=BODY).status_code == 409
+    assert client.post("/api/play/run", json={**BODY, "profile": "p_1"}).status_code == 409
     monkeypatch.undo()
     assert PlayStore(tmp_path / "play.sqlite").progress("p_1")["xp"] == 0
 

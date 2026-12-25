@@ -25,6 +25,7 @@ export function parseCourse(raw){
   return level
 }
 
+export const fell='Back at the start. Jump before the gap.'
 export function spawn(level){
   return {...level.start,vy:0,held:[],turn:0,won:false,note:'Collect every * and reach >.'}
 }
@@ -37,7 +38,7 @@ export function play(level,before,key){
     const tile=level.tiles[next.y]?.[next.x]
     const id=next.y*level.width+next.x
     if(tile==='^'||tile===undefined){
-      Object.assign(next,spawn(level),{turn:next.turn,note:'Back at the start. Jump before the gap.'})
+      Object.assign(next,spawn(level),{turn:next.turn,note:fell})
       return false
     }
     if(tile==='*'&&!next.held.includes(id)){

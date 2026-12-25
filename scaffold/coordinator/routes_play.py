@@ -1,6 +1,7 @@
 """Personal progress routes. Only the signed-in person reads or writes their own; HIVE and guests get nothing.
 
 The person is fixed before the body is read (F17Gates). If the profile changes before the answer is ready: 409, nothing saved.
+A save also names the person the page was showing (`profile`, from GET), so an old page cannot write into somebody else's.
 """
 from __future__ import annotations
 
@@ -31,6 +32,11 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
     def person() -> tuple[int, str]:
         return gates.profile_snapshot(ctx["active_profile_id"])
 
+    def same(who: tuple[int, str], body: dict[str, Any]) -> dict[str, Any]:
+        if body.pop("profile") != who[1]:
+            raise HTTPException(status_code=409, detail="somebody else is signed in now")
+        return body
+
     async def run(who: tuple[int, str], method: str, *args: Any, writes: bool = False, **kw: Any) -> Any:
         def work() -> Any:
             if writes and ctx["is_stopped"]():  # again: STOP may have come while the body was arriving
@@ -46,7 +52,8 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
     @router.get("")
     async def play(request: Request):
         guard_user(request, ctx, private=True)
-        return {**await run(person(), "progress"), "needs": list(NEEDS)}
+        who = person()
+        return {**await run(who, "progress"), "profile": who[1], "needs": list(NEEDS)}
 
     @router.get("/for/{work}")
     async def play_for(request: Request, work: str):
@@ -57,15 +64,15 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
     async def play_run(request: Request):
         guard_mutating(request, ctx)
         who = person()
-        body = await read_json(request, max_bytes=4096, allowed=(*_RUN, "seconds"), required=_RUN)
-        return await run(who, "record", writes=True, **body)
+        body = await read_json(request, max_bytes=4096, allowed=(*_RUN, "profile", "seconds"), required=(*_RUN, "profile"))
+        return await run(who, "record", writes=True, **same(who, body))
 
     @router.put("/avoid")
     async def play_avoid(request: Request):
         guard_mutating(request, ctx)
         who = person()
-        body = await read_json(request, max_bytes=4096, allowed=("avoid",), required=("avoid",))
-        return {"avoid": await run(who, "set_avoid", body["avoid"], writes=True)}
+        body = await read_json(request, max_bytes=4096, allowed=("avoid", "profile"), required=("avoid", "profile"))
+        return {"avoid": await run(who, "set_avoid", same(who, body)["avoid"], writes=True)}
 
     @router.delete("")
     async def play_forget(request: Request):
