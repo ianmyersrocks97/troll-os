@@ -6,6 +6,7 @@
 job.json in the job folder is the whole order; check() reads it again before every stage. "body" is one of the 24 gods: the new one gets that
 god's pose, proportions, joints, gestures, grip and task, so the item must be the kind that god holds (HOLDS).
 """
+import functools
 import json
 import os
 import re
@@ -142,6 +143,8 @@ def body(job, root):
     finish.build(folder / "mesh.glb", f"god_{god}", spec["height"], shots)
     shutil.copy(shots / "face.png", folder / "raw_face.png")
     gg.face(god, spec, job["seed"], True)
+    if not os.environ.get("HIVE_PANTHEON_FACES"):
+        sys.exit("set HIVE_PANTHEON_FACES to the Python of the faces environment (ADR.md)")
     if subprocess.run([os.environ["HIVE_PANTHEON_FACES"], "-B", __file__, "eyes", str(root)], stdin=subprocess.DEVNULL).returncode:
         sys.exit("the eyes could not be looked at")
     finish.build(folder / "mesh.glb", f"god_{god}", spec["height"], shots, root / "gods.json", folder / "face.png")
@@ -195,8 +198,9 @@ def pack(job, root):
     home.OUT, home.MARKS = root / "output", json.loads((root / "faces.json").read_text("utf8"))
     base = {k: v for k, v in home.GODS[job["body"]].items() if k not in ("role", "domain", "place", "seed")}      # those are his job, not his body
     held = {k: v for k, v in base["item"].items() if k not in ("twin", "scale")}     # those two repair or slim one god's own item
-    home.GODS[god] = {**base, "role": None, "place": "unassigned", "seed": job["colour"], "arched_teeth": True, "item": {**held, "file": item, "name": item.replace("_", " ").title()}}
+    home.GODS[god] = {**base, "role": None, "place": "unassigned", "seed": job["colour"], "item": {**held, "file": item, "name": item.replace("_", " ").title()}}
     home.WORK[god] = home.WORK[job["body"]]
+    home.faces.build = functools.partial(faces.build, arched=True)      # here, so the packer of the 24 stays as it is
     pins = {}
     for quality, ending, *rest in home.QUALITY:
         rest[1] *= 1 + (quality == "full")               # his skin lies in small pieces, so at 1024 px his pupils blur; there is room for 2048
