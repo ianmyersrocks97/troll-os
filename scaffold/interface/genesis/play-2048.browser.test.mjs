@@ -19,6 +19,7 @@ test('2048 is kept once per game, five good games open the next tile, and a wait
   const cells=()=>p.locator('#board2048 span').allTextContents()
   const action=name=>p.getByRole('button',{name,exact:true}).click()
   async function play(){
+    await p.locator('#board2048').waitFor()
     await p.locator('#board2048').focus()
     for(let n=0;n<600;n++){
       if(await p.getByRole('button',{name:'Left',exact:true}).isDisabled())break
@@ -102,7 +103,9 @@ test('2048 is kept once per game, five good games open the next tile, and a wait
 
   // The switch happens while the first person's game is under way: it is neither continued nor credited.
   await action('New game')
+  await p.locator('#board2048:focus').waitFor()   // New game brings the person straight to the board
   for(const k of ['ArrowDown','ArrowLeft','ArrowDown'])await p.keyboard.press(k)
+  assert.match(await p.textContent('#said2048'),/^Move /)
   await other('/api/profiles/switch',{profile_id:(made.profile??made).id})
   await visit()
   assert.equal(await p.textContent('#said2048'),'')
@@ -111,6 +114,19 @@ test('2048 is kept once per game, five good games open the next tile, and a wait
   assert.equal(await play(),true)
   await said('Saved to your progress: 7 XP.')
   assert.equal(posts.at(-1).profile,(made.profile??made).id)
+
+  // Now without leaving the place: the running game is refused, and New game belongs to whoever is here now.
+  await action('New game')
+  await p.locator('#board2048').waitFor()
+  await other('/api/profiles/switch',{profile_id:first})
+  await play()
+  await said('Not saved. Somebody else is signed in now.')
+  await action('New game')
+  await place.getByText('Level 2. Reach the tile 256.').waitFor()
+  await pick.selectOption('1')
+  await play()
+  await said('Saved to your progress:')
+  assert.equal(posts.at(-1).profile,first)
   await other('/api/profiles/guest/enter',{})
   await navigate('profiles')
   await action('Refresh profiles')

@@ -1,7 +1,7 @@
 {
  "file": "Pantheon.local.html",
- "bytes": 164081604,
- "sha256": "2e95125b511c941e5b90277332c59ac0559f88bea541628caf848ca33393945b",
+ "bytes": 164081821,
+ "sha256": "c68c2af5d647367fbcd42de33c2ddeaa72f1cf30e16f0990cbc899c49909a5f6",
  "inputs": {
   "audio-panel.mjs": "0b0a1b00f355ab5653e922c94b01aac9b062b43845047dc4beed3597b2f90198",
   "board-2048.mjs": "49a5c804ede22e386603f3ed498e6b062d7c92f1f623e3e96f713731adacc447",
@@ -53,7 +53,7 @@
   "photo-task.mjs": "aa495e2fc3df27a9b8cfea3b503de41d32514644ffd1485a4cdd4511ea55ec1a",
   "photo-view.mjs": "250e770bfff746a70c72d71fd089784fb47b6ed69eaaa12aabc2746204ba1f39",
   "places.mjs": "b7a4c61c42195a99caec7d2a29370f90da15d2cd75df12e26e4dd3b24b128569",
-  "play-2048.mjs": "66aed54f642d8119df0e4c854df3a9bc618c07dd4e82275e37f22135bc048bd1",
+  "play-2048.mjs": "50eda599181bc74fc53964c8c7267afeaa70139fedecf130e3016265adcc8c40",
   "play-progress.mjs": "d9c64b1019757a849ad080ea0113e23642eaaa5edbac07800245d2e3b1183750",
   "portable-forge.css": "5186629d48d6a6be9075c0af30450763caea9d329f59f73eae5b6d9ea5bb9cea",
   "powervr-agui-adapter.mjs": "ed7d1090b11d63cafa28780580dec6ee37b96d6e545a05122e9f4dc50c5d64f5",

@@ -10849,7 +10849,11 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const keeper = runKeeper(coordinator, () => paint());
 		let open = 1, level = 1, wanted = 1, game = newGame(), attempt = null, done = false, note = "", asked = 0;
 		let owner, sure = false, turn = 0;
-		const wait = el("div", { role: "status" }), table = el("div");
+		const waiting = el("p", {
+			role: "status",
+			className: "quiet"
+		}), retry = button("Try again", () => ready());
+		const wait = el("div", {}, waiting, retry), table = el("div");
 		const board = el("div", {
 			id: "board2048",
 			tabIndex: 0,
@@ -10863,7 +10867,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const again = button("Save again", () => save());
 		const fresh = button("New game", () => {
 			begin();
-			board.focus({ preventScroll: true });
+			ready();
 		});
 		const moves = [
 			"Left",
@@ -10934,7 +10938,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		async function look() {
 			const mine = ++asked;
 			sure = !keeps(coordinator);
-			wait.replaceChildren(p("Looking up your level.", "quiet"));
+			waiting.textContent = "Looking up your level.";
+			retry.hidden = true;
 			paint();
 			if (sure) return;
 			let got = null;
@@ -10942,7 +10947,11 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				if (await person(coordinator)) got = await coordinator.playProgress();
 			} catch (error) {
 				if (mine !== asked) return;
-				if (error?.status !== 403) return wait.replaceChildren(p("Your game is waiting. " + plainly(error)), button("Try again", look));
+				if (error?.status !== 403) {
+					waiting.textContent = "Your game is waiting. " + plainly(error);
+					retry.hidden = false;
+					return;
+				}
 			}
 			if (mine !== asked) return;
 			const here = got?.profile ?? null;
@@ -10956,6 +10965,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			sure = true;
 			opened(got?.games.find((g) => g.id === "2048")?.level ?? 1);
 			paint();
+		}
+		async function ready() {
+			await look();
+			if (sure) board.focus({ preventScroll: true });
 		}
 		board.onkeydown = (e) => {
 			const key = Object.hasOwn(keysFor, e.key) ? keysFor[e.key] : null;
