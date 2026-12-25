@@ -13,7 +13,7 @@ import {createTree, SEATS} from './tree.js'
 import {createRealm} from './realm.js'
 import {THEMES, THEME_IDS, nextTheme, normalizeTheme, readSavedTheme, saveTheme} from './themes.js'
 import {ZONE_BY_ID} from './zones.js'
-import {createBase, STARS, BASE_WORLD_SPOTS, BASE_SPELL_LOADOUT} from './base.js'
+import {createBase, STARS, BASE_WORLD_SPOTS, BASE_SPELL_LOADOUT, BIOME_ORDER, getBiomeSpec} from './base.js'
 import {createPlayer} from './player.js'
 import {createFoes} from './foes.js'
 import {createRoom, BLOCKS, METERS} from './room.js'
@@ -265,18 +265,18 @@ async function start() {
   panels = createPanels({act, jobs, get: () => ({theme, computeTier: stage.tier ?? 'full', computeNote, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
 
   // ---------------------------------------------------------------- places
-  let worldAsciiOn = true, spellPullout = 0, spellMode = false, selectedSpell = 0
+  let worldAsciiOn = true, spellPullout = 0.5, heroPullout = 0.5, spellMode = false, selectedSpell = 0
   function syncPostAscii() {
     if (!stage.post?.setRealmAscii) return
     if (level === 'realm') {
       const s = realm.getAsciiSettings()
-      stage.post.setRealmAscii({...s, enabled: s.enabled && worldAsciiOn, spellPullout})
+      stage.post.setRealmAscii({...s, enabled: s.enabled && worldAsciiOn, spellPullout, heroPullout})
     } else if (level === 'tree') {
       const s = tree.setAsciiMode(worldAsciiOn)
-      stage.post.setRealmAscii({...s, spellPullout})
+      stage.post.setRealmAscii({...s, spellPullout, heroPullout})
     } else {
-      const s = base.getAsciiSettings(spellPullout)
-      stage.post.setRealmAscii({...s, enabled: worldAsciiOn, spellPullout})
+      const s = base.getAsciiSettings(spellPullout, heroPullout)
+      stage.post.setRealmAscii({...s, enabled: worldAsciiOn, spellPullout, heroPullout})
     }
   }
   function destroyVoxelsInBlast(at, radius) {
@@ -299,7 +299,7 @@ async function start() {
     return cells.length
   }
   tree = createTree({lean, initialTheme: theme, onLoaded() { stage.settle() }})
-  realm = createRealm({lean, initialTheme: theme, onAsciiChange(opts) { if (level === 'realm') stage.post?.setRealmAscii?.({...opts, enabled: opts.enabled && worldAsciiOn, spellPullout}) }})
+  realm = createRealm({lean, initialTheme: theme, onAsciiChange(opts) { if (level === 'realm') stage.post?.setRealmAscii?.({...opts, enabled: opts.enabled && worldAsciiOn, spellPullout, heroPullout}) }})
   base = createBase({
     lean, room, onState: step, stage,
     onSpellHit(h) {
@@ -433,13 +433,27 @@ async function start() {
   }
   function setSpellPullout(val) {
     spellPullout = Math.max(0, Math.min(1, Number(val) || 0))
+    heroPullout = spellPullout
     syncPostAscii()
     paintWorldBar()
-    panels.say(spellPullout === 0 ? 'ASCII: 100% Pure 6×9 ASCII (world + spells)' : `ASCII Spell Clarity Pull-out: ${Math.round(spellPullout * 100)}%`, 2000)
+    panels.say(spellPullout === 0 ? 'ASCII: 100% Pure 6×9 ASCII (world + spells + cloth)' : `Spell, Cloth & Hero Clarity Pull-out: ${Math.round(spellPullout * 100)}%`, 2000)
+  }
+  function setBiome(biomeId) {
+    const res = base.setBiome(biomeId)
+    if (!stage.is2D) stage.light(base.place)
+    syncPostAscii()
+    paintWorldBar()
+    panels.say(`Biome: ${res.spec.name}${res.toppers ? ` (${res.toppers} topped skyscrapers, ${res.props} alien flora)` : ' (classic cityscape & meadow)'}`, 2600)
+    return res
+  }
+  function cycleBiome() {
+    const idx = BIOME_ORDER.indexOf(base.biomeId)
+    return setBiome(BIOME_ORDER[(idx + 1) % BIOME_ORDER.length])
   }
   function paintWorldBar() {
     const wb = $('world-bar')
     if (!wb) return
+    const curBiome = getBiomeSpec(base.biomeId)
     wb.replaceChildren(
       el('button', {type: 'button', ariaPressed: String(spellMode), onclick: () => setSpellMode(!spellMode), title: 'Switch Build / Spells (Tab)'}, spellMode ? 'Mode: Spells (Tab)' : 'Mode: Build (Tab)'),
       ...BASE_SPELL_LOADOUT.map((s, i) => el('button', {
@@ -451,9 +465,10 @@ async function start() {
       }, `${s.key} ${s.name}`)),
       el('button', {type: 'button', onclick: () => teleportSpot('homestead'), title: 'Jump to Voxel Homestead'}, 'Base'),
       el('button', {type: 'button', onclick: () => teleportSpot('city'), title: 'Jump to Destructible City Plaza'}, 'City'),
-      el('button', {type: 'button', onclick: () => teleportSpot('meadow'), title: 'Jump to Townie Meadow'}, 'Meadow'),
-      el('button', {type: 'button', onclick: () => { base.resetArena(); panels.say('City, Meadow & craters mended.', 1800) }, title: 'Restore destroyed buildings & craters (Shift+R)'}, 'Mend'),
-      el('button', {type: 'button', onclick: () => setSpellPullout(spellPullout < 0.25 ? 0.55 : spellPullout < 0.75 ? 0.90 : 0.0), title: 'Cycle ASCII Spell Clarity Pull-out (O)'}, spellPullout === 0 ? 'Clarity: 0%' : `Clarity: ${Math.round(spellPullout * 100)}%`),
+      el('button', {type: 'button', onclick: () => teleportSpot('meadow'), title: 'Jump to Wilderness'}, 'Wilds'),
+      el('button', {type: 'button', onclick: () => cycleBiome(), title: 'Switch Earth / Alien Wilderness & Topped City Biome (K)'}, `Biome: ${curBiome.name}`),
+      el('button', {type: 'button', onclick: () => { base.resetArena(); panels.say('City, Wilderness & craters mended.', 1800) }, title: 'Restore destroyed buildings & craters (Shift+R)'}, 'Mend'),
+      el('button', {type: 'button', onclick: () => setSpellPullout(spellPullout < 0.25 ? 0.50 : spellPullout < 0.70 ? 0.85 : 0.0), title: 'Cycle Spell, Cloth & Hero Clarity Pull-out (O)'}, spellPullout === 0 ? 'Clarity: 0%' : `Clarity: ${Math.round(spellPullout * 100)}%`),
     )
   }
   paintWorldBar()
@@ -476,7 +491,12 @@ async function start() {
     try { change({cmd: 'block.set', x, y, z, block: BAG[block][0].id}, 'player'); sound.play('tick') } catch { /* outside the world */ }
   }
   function use() {
-    const o = aimed(); if (!o) return
+    const o = aimed()
+    if (!o) {
+      const coach = base.interactNearestCoach(player.p)
+      if (coach) { sound.play('win'); panels.say(coach.message, 3600) }
+      return
+    }
     if (o.portal) return go('realm', o.portal)
     if (o.bot?.job) return panels.wire(o.bot.job)
     if (o.bot) return panels.show('shop')
@@ -519,7 +539,8 @@ async function start() {
           panels.say(worldAsciiOn ? 'High-contrast 6×9 ASCII enabled.' : 'Engraved press mode enabled.', 2000)
         }
       },
-      KeyO: () => setSpellPullout(spellPullout < 0.25 ? 0.55 : spellPullout < 0.75 ? 0.90 : 0.0),
+      KeyO: () => setSpellPullout(spellPullout < 0.25 ? 0.50 : spellPullout < 0.70 ? 0.85 : 0.0),
+      KeyK: () => { if (level === 'base') cycleBiome() },
       KeyB: () => panels.toggle('shop'),
       KeyL: () => panels.toggle('wire'),
       KeyM: () => panels.toggle('menu'),
@@ -668,7 +689,7 @@ async function start() {
   store.put('queue', 'built', [...made]).catch(() => {})
   base.changed(null); player.put(room.player); mend()
   await jobs.restore()
-  if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, act, keeper, gate, clock, head, link, go, strike, setTheme, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setSpellPullout, syncPostAscii, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get spellPullout() { return spellPullout }, get spellMode() { return spellMode }}
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, act, keeper, gate, clock, head, link, go, strike, setTheme, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setSpellPullout, setBiome, cycleBiome, syncPostAscii, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get spellPullout() { return spellPullout }, get heroPullout() { return heroPullout }, get spellMode() { return spellMode }, get biomeId() { return base.biomeId }}
   handle = 1; keeper.begin(); go('tree'); warp = 0; tide(); stage.start()
   if (stage.is2D) panels.say('WebGL2 is unavailable here. Showing 2D view; click gods or job cards, and use Workshop, Wire, and Menu controls.', 7000)
   if (broken) panels.say(`Your saved base was damaged. ${state ? 'This is the copy from this browser' : 'This is a fresh one'}; the damaged file is kept as ${broken}.`, 12_000)

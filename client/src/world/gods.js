@@ -2,7 +2,7 @@
 import {THREE} from './stage.js'
 import {GLTFLoader} from 'spatial-loader'
 import {loadGuidePack} from '../../../scaffold/interface/genesis/spatial/pack.mjs'
-import {createRig, samplePose, keyLight, MOVES} from '../../../scaffold/interface/genesis/arena/brawler.mjs'
+import {createRig, samplePose, keyLight, tagClarityMaterial, MOVES} from '../../../scaffold/interface/genesis/arena/brawler.mjs'
 import {PANTHEON_ROSTER, GODS} from '../../../scaffold/interface/genesis/arena/roster.mjs'
 export {GODS, PANTHEON_ROSTER}
 
@@ -11,7 +11,7 @@ export const colourOf = god => `hsl(${Math.round(GODS.indexOf(god) * 137.5 % 360
 export const nameOf = god => PANTHEON_ROSTER[god].name
 export async function loadGod(id, lean) {
   const pack = await loadGuidePack(THREE, GLTFLoader, bytesOf('god-' + id)), rig = createRig(pack.root)
-  pack.root.traverse(o => { if (o.isMesh) { o.castShadow = !lean; o.frustumCulled = false; [o.material].flat().forEach(m => keyLight(m)) } })
+  pack.root.traverse(o => { if (o.isMesh) { o.castShadow = !lean; o.frustumCulled = false; [o.material].flat().forEach(m => { keyLight(m); tagClarityMaterial(m) }) } })
   pack.root.scale.multiplyScalar(.56)
   let t = Math.random() * 9, busy = 0, mood = 0
   return {id, root: pack.root, dispose: pack.dispose,

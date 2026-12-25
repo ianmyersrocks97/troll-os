@@ -5,7 +5,7 @@ import {NOISE} from './world.mjs'
 import {STONE, TRIM, WALL} from './layout.mjs'
 import {createAdversary, MOVES, samplePose} from './brawler.mjs'
 
-const SPARKS = 7000, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0)
+const SPARKS = 14000, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0)
 const COMMON = 'varying vec2 vUv;varying vec3 vN,vW,vP;uniform vec3 colour,second;uniform float uTime,k,seed,fade;float pw(float a,float b){return pow(max(a,0.),b);}' + NOISE
 const VERT = 'varying vec2 vUv;varying vec3 vN,vW,vP;void main(){vUv=uv;vP=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}'
 // k runs 0..1 over the part's life, fade is its strength.
@@ -63,12 +63,25 @@ vec3 p=position+speed*(1.-exp(-t*1.7))/1.7;p.y-=born.w*t*t*.5;p+=vec3(sin(t*5.+p
     touched = [Math.min(touched[0], i), Math.max(touched[1], i)]
   }
   function burst(at, n, colour, {force = 9, rise = .6, spread = .3, ...rest} = {}) {
-    if (stage.lean) n = Math.ceil(n / 3)
+    const count = stage.lean ? Math.ceil(n * .55) : Math.ceil(n * 1.85)
     const p = V(), v = V()
-    for (let i = 0; i < n; i++) {
-      v.set(Math.random() - .5, (Math.random() - .3) * (1 + rise), Math.random() - .5).normalize().multiplyScalar(force * (.3 + Math.random()))
-      p.copy(at).addScaledVector(v, spread / force)
-      spark(p, v, Math.random() < .25 ? '#ffffff' : colour, {...rest, life: (rest.life ?? 1.2) * (.5 + Math.random())})
+    for (let i = 0; i < count; i++) {
+      v.set(Math.random() - .5, (Math.random() - .3) * (1 + rise), Math.random() - .5).normalize().multiplyScalar(force * (.28 + Math.random() * 1.15))
+      p.copy(at).addScaledVector(v, spread / Math.max(.2, force))
+      const tier = i % 5
+      const sz = tier === 0 ? (rest.size ?? .34) * 1.45 : tier === 1 ? (rest.size ?? .34) * .68 : (rest.size ?? .34)
+      const fall = tier === 2 ? -1.4 : (rest.fall ?? 5)
+      spark(p, v, tier === 0 ? '#ffffff' : colour, {...rest, size: sz, fall, life: (rest.life ?? 1.35) * (.55 + Math.random())})
+    }
+  }
+  function swirl(at, r, n, colour, second = '#ffffff', {rise = 3.2, life = 1.4, size = .38} = {}) {
+    const count = stage.lean ? Math.ceil(n / 2) : n
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + Math.random() * .4
+      const rr = r * (.35 + Math.random() * .75)
+      const p = V(at.x + Math.cos(a) * rr, at.y + (Math.random() - .3) * 1.4, at.z + Math.sin(a) * rr)
+      const v = V(-Math.sin(a) * 6.5, rise * (.4 + Math.random()), Math.cos(a) * 6.5)
+      spark(p, v, i % 3 === 0 ? second : colour, {life: life * (.6 + Math.random() * .7), size: size * (.75 + Math.random() * .55), fall: -1.1})
     }
   }
 
@@ -148,7 +161,7 @@ vec3 p=position+speed*(1.-exp(-t*1.7))/1.7;p.y-=born.w*t*t*.5;p+=vec3(sin(t*5.+p
       p.y = Math.max(ground(p.x, p.z) + 1.4, y)
       hit(p, 4.6 * size * x.power, 13 * x.power, {beam: true})
       world.dig([prev.x, prev.z], [p.x, p.z], 2.6 * size * x.power, 2.4, .3)
-      burst(p, 26, colour, {force: 11}); if (i % 3 === 0) { flash(p, colour, 700); ring(p, 7, colour, .6, {second}) }
+      burst(p, 46, colour, {force: 13, spread: 1.2}); swirl(p, 3.8 * size, 28, colour, second, {rise: 2.5, life: 1.2}); if (i % 2 === 0) { flash(p, colour, 700); ring(p, 7.5, colour, .65, {second}) }
     })
     return end
   }
@@ -164,13 +177,14 @@ vec3 p=position+speed*(1.-exp(-t*1.7))/1.7;p.y-=born.w*t*t*.5;p+=vec3(sin(t*5.+p
       const mid = a.clone().lerp(b, .5)
       const broke = world.pieces.cut([a.x, a.y, a.z], [b.x, b.y, b.z], n.toArray(), 40)
       hooks.hit({at: mid, r: along.length() / 2 + 3, force: 12 * x.power, cut: true, broke}); hooks.shake(.5)
-      for (let i = 0; i < 14; i++) burst(a.clone().lerp(b, i / 13), 9, c, {force: 6})
+      for (let i = 0; i < 18; i++) burst(a.clone().lerp(b, i / 17), 16, c, {force: 8, rise: 1.2, life: 1.5})
+      swirl(mid, 5.5, 44, c, s, {rise: 2.2, life: 1.4})
     },
     'genie.blue'(x, c, s) {
       const at = x.at.clone().setY(Math.max(x.at.y, ground(x.at.x, x.at.z)) + 2.5)
       ball(at, 2.6 * x.power, c, 1, {second: s, grow: k => k < .7 ? 1 - k * .8 : (k - .7) * 14})
-      for (let i = 0; i < 12; i++) later(i * .05, () => world.pieces.pull(at.x, at.y, at.z, 13 * x.power, 60, .05))
-      later(.68, () => { hit(at, 9 * x.power, 17 * x.power); ring(at, 13 * x.power, c, .8, {second: s}); burst(at, 160, c, {force: 17}); flash(at, c, 400); crater(at, 4, 1.4) })
+      for (let i = 0; i < 12; i++) later(i * .05, () => { world.pieces.pull(at.x, at.y, at.z, 13 * x.power, 60, .05); if (i % 2 === 0) swirl(at, 5.2, 22, c, s, {rise: 1.4, life: .85}) })
+      later(.68, () => { hit(at, 9 * x.power, 17 * x.power); ring(at, 13 * x.power, c, .8, {second: s}); burst(at, 220, c, {force: 19, spread: 1.4}); swirl(at, 8, 60, c, s, {rise: 3.8, life: 1.6}); flash(at, c, 400); crater(at, 4, 1.4) })
     },
     'genie.purple': (x, c, s) => purple(x, c, s),
     'genie.domain'(x, c) { shatter(x, c, 8) },
