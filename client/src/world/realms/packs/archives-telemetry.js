@@ -257,6 +257,10 @@ function buildHera(_THREE, k, {accentMat}) {
 
 function buildCerberus(_THREE, k, {accentMat}) {
   const vault = primaryRoot(k, 'cerberus-vault', 1)
+  k.box(k.mats.stone, [0.84, 0.14, 0.36], [0, 0.07, -0.06], vault)
+  k.box(k.mats.iron, [0.14, 0.68, 0.22], [-0.30, 0.44, -0.06], vault)
+  k.box(k.mats.iron, [0.14, 0.68, 0.22], [0.30, 0.44, -0.06], vault)
+  k.box(k.mats.iron, [0.22, 0.40, 0.14], [0, 0.30, -0.02], vault)
   k.cyl(k.mats.iron, 0.42, 0.42, 0.12, 16, [0, 1.05, -0.08], vault, [Math.PI / 2, 0, 0])
   k.torus(k.mats.brass, 0.44, 0.04, 16, [0, 1.05, -0.02], vault)
   const wheel = k.group(vault, 'cerberus-wheel')

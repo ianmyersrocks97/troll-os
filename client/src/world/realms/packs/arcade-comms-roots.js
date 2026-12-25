@@ -23,6 +23,11 @@ function flankPair(k, mat, size, y, z, parent) {
 function buildPele(_THREE, k, {accentMat}) {
   const sanctuary = k.group(undefined, 'pele-sand-table')
   sanctuary.position.set(1.10, 0, 0.42)
+  for (const lx of [-0.32, 0.32]) {
+    for (const lz of [-1.52, -1.84]) {
+      k.cyl(k.mats.stone, 0.055, 0.065, 0.22, 6, [lx, 0.11, lz], sanctuary)
+    }
+  }
   k.box(k.mats.stone, [0.82, 0.12, 0.46], [0, 0.28, -1.68], sanctuary)
   k.box(k.mats.lava, [0.64, 0.03, 0.32], [0, 0.355, -1.68], sanctuary)
   k.box(accentMat, [0.18, 0.04, 0.18], [-0.22, 0.38, -1.78], sanctuary)
@@ -63,10 +68,16 @@ function buildPele(_THREE, k, {accentMat}) {
 function buildAthena(_THREE, k, {accentMat}) {
   const sanctuary = k.group(undefined, 'athena-loom')
   sanctuary.position.set(-1.10, 0, 0.44)
+  for (const lx of [-0.32, 0.32]) {
+    for (const lz of [-1.43, -1.73]) {
+      k.cyl(k.mats.stone, 0.045, 0.055, 0.26, 6, [lx, 0.13, lz], sanctuary)
+    }
+  }
+  k.box(k.mats.stone, [0.76, 0.08, 0.16], [0, 0.04, -1.92], sanctuary)
   k.box(k.mats.stone, [0.78, 0.1, 0.42], [0, 0.3, -1.58], sanctuary)
   k.box(k.mats.parchment, [0.52, 0.02, 0.28], [0, 0.36, -1.58], sanctuary)
-  k.cyl(k.mats.gold, 0.035, 0.04, 0.92, 6, [-0.32, 0.78, -1.92], sanctuary)
-  k.cyl(k.mats.gold, 0.035, 0.04, 0.92, 6, [0.32, 0.78, -1.92], sanctuary)
+  k.cyl(k.mats.gold, 0.035, 0.04, 1.24, 6, [-0.32, 0.62, -1.92], sanctuary)
+  k.cyl(k.mats.gold, 0.035, 0.04, 1.24, 6, [0.32, 0.62, -1.92], sanctuary)
   k.box(k.mats.gold, [0.72, 0.06, 0.08], [0, 1.24, -1.92], sanctuary)
   k.box(accentMat, [0.62, 0.04, 0.04], [0, 0.92, -1.9], sanctuary)
 
@@ -177,8 +188,9 @@ function buildIris(_THREE, k, {accentMat}) {
 function buildOdin(_THREE, k, {accentMat}) {
   const sanctuary = k.group(undefined, 'odin-hourglass')
   sanctuary.position.set(1.10, 0, 0.44)
-  k.cyl(k.mats.brass, 0.05, 0.06, 0.18, 6, [-0.28, 0.42, -1.72], sanctuary)
-  k.cyl(k.mats.brass, 0.05, 0.06, 0.18, 6, [0.28, 0.42, -1.72], sanctuary)
+  k.box(k.mats.stone, [0.72, 0.12, 0.28], [0, 0.06, -1.72], sanctuary)
+  k.cyl(k.mats.brass, 0.04, 0.05, 1.30, 6, [-0.28, 0.77, -1.72], sanctuary)
+  k.cyl(k.mats.brass, 0.04, 0.05, 1.30, 6, [0.28, 0.77, -1.72], sanctuary)
   k.box(k.mats.brass, [0.62, 0.05, 0.12], [0, 0.52, -1.72], sanctuary)
   k.box(k.mats.brass, [0.62, 0.05, 0.12], [0, 1.42, -1.72], sanctuary)
   const glass = k.group(sanctuary, 'odin-hourglass-glass')
@@ -189,15 +201,21 @@ function buildOdin(_THREE, k, {accentMat}) {
   k.torus(accentMat, 0.22, 0.02, 10, [0, 0, 0], glass, [Math.PI / 2, 0, 0])
 
   const ag = k.arcaneOnly()
-  k.cyl(k.mats.stone, 0.28, 0.32, 0.22, 8, [0, 0.22, -7.15], ag)
+  const agRack = k.group(ag, 'odin-archive-rack-arcane')
+  agRack.position.set(6.95, 0, -3.15)
+  agRack.rotation.y = -0.58
+  k.cyl(k.mats.stone, 0.28, 0.32, 0.22, 8, [0, 0.11, 0], agRack)
   for (let i = -2; i <= 2; i++) {
-    k.cyl(k.mats.iron, 0.07, 0.07, 0.55, 6, [i * 0.18, 0.58, -7.15], ag)
-    k.sphere(k.mats.glowWard, 0.04, 6, [i * 0.18, 0.9, -7.15], ag)
+    k.cyl(k.mats.iron, 0.07, 0.07, 0.55, 6, [i * 0.18, 0.49, 0], agRack)
+    k.sphere(k.mats.glowWard, 0.04, 6, [i * 0.18, 0.81, 0], agRack)
   }
 
   const sg = k.steampunkOnly()
-  k.box(k.mats.iron, [0.95, 0.55, 0.28], [0, 0.4, -7.15], sg)
-  for (let i = -2; i <= 2; i++) k.cyl(k.mats.brass, 0.06, 0.06, 0.48, 6, [i * 0.16, 0.78, -7.12], sg)
+  const sgRack = k.group(sg, 'odin-archive-rack-steampunk')
+  sgRack.position.set(6.95, 0, -3.15)
+  sgRack.rotation.y = -0.58
+  k.box(k.mats.iron, [0.95, 0.55, 0.28], [0, 0.275, 0], sgRack)
+  for (let i = -2; i <= 2; i++) k.cyl(k.mats.brass, 0.06, 0.06, 0.48, 6, [i * 0.16, 0.78, 0.03], sgRack)
 
   for (const side of [-1, 1]) {
     const x = side * 7.05

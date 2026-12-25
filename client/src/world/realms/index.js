@@ -64,8 +64,8 @@ export function createRealmBackdrop(THREE, {godId = 'golem', theme = 'arcane', l
   for (const side of [-1, 1]) {
     const a = Math.PI + side * 1.50
     const mesh = new THREE.Mesh(pillarGeo, accentMat)
-    mesh.position.set(Math.sin(a) * 9.45, 2.4, Math.cos(a) * 9.45)
-    mesh.scale.set(0.85, 2.6, 0.85)
+    mesh.position.set(Math.sin(a) * 9.80, 2.4, Math.cos(a) * 9.80)
+    mesh.scale.set(0.55, 2.3, 0.55)
     group.add(mesh)
     pylons.push(mesh)
   }

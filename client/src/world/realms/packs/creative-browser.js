@@ -80,7 +80,7 @@ function buildGolemProps(_THREE, k, {accentMat}) {
   const plinthSpecs = [
     {pos: [-7.05, 0, -0.85], rotY: 0.48, kind: 'bust'},
     {pos: [7.05, 0, -0.85], rotY: -0.48, kind: 'poly'},
-    {pos: [5.75, 0, -4.45], rotY: -0.82, kind: 'golem'},
+    {pos: [6.95, 0, -3.15], rotY: -0.58, kind: 'golem'},
   ]
   for (let i = 0; i < plinthSpecs.length; i++) {
     const spec = plinthSpecs[i]
@@ -258,7 +258,7 @@ function buildDaedalusProps(_THREE, k, {accentMat}) {
   // Secondary flank props B & C: Cretan schematic scroll stand & template rack (opposite entranceSide = 1)
   const sideStands = [
     {pos: [-7.05, 0, -0.85], rotY: 0.45},
-    {pos: [-5.75, 0, -4.45], rotY: 0.78},
+    {pos: [-6.95, 0, -3.15], rotY: 0.58},
   ]
   for (let i = 0; i < sideStands.length; i++) {
     const s = sideStands[i]
@@ -371,7 +371,7 @@ function buildLokiProps(_THREE, k, {accentMat}) {
   const frameSpecs = [
     {pos: [-7.05, 0, -0.85], rotY: 0.46},
     {pos: [7.05, 0, -0.85], rotY: -0.46},
-    {pos: [5.75, 0, -4.45], rotY: -0.82},
+    {pos: [6.95, 0, -3.15], rotY: -0.58},
   ]
   const directorLenses = []
   for (let i = 0; i < frameSpecs.length; i++) {
@@ -522,7 +522,7 @@ function buildMerlinProps(_THREE, k, {accentMat}) {
   // Secondary flank props B & C: Observatory spyglass / astrolabe pillars (opposite entranceSide = 1)
   const spySpecs = [
     {pos: [7.05, 0, -0.85], rotY: -0.52},
-    {pos: [-5.75, 0, -4.45], rotY: 0.78},
+    {pos: [-6.95, 0, -3.15], rotY: 0.58},
   ]
   const spyHeads = []
   for (let i = 0; i < spySpecs.length; i++) {
@@ -633,7 +633,7 @@ function buildThothProps(_THREE, k, {accentMat}) {
   const pylonSpecs = [
     {pos: [-7.05, 0, -0.85], rotY: 0.46},
     {pos: [7.05, 0, -0.85], rotY: -0.46},
-    {pos: [5.75, 0, -4.45], rotY: -0.82},
+    {pos: [6.95, 0, -3.15], rotY: -0.58},
   ]
   const moonDiscs = []
   for (let i = 0; i < pylonSpecs.length; i++) {
@@ -764,7 +764,7 @@ function buildApolloProps(_THREE, k, {accentMat}) {
   const bellSpecs = [
     {pos: [-7.05, 0, -0.85], rotY: 0.48},
     {pos: [7.05, 0, -0.85], rotY: -0.48},
-    {pos: [5.75, 0, -4.45], rotY: -0.82},
+    {pos: [6.95, 0, -3.15], rotY: -0.58},
   ]
   const bells = []
   for (let i = 0; i < bellSpecs.length; i++) {

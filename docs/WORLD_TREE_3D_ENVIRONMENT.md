@@ -101,8 +101,8 @@ God stands at `(0, 0, 0)`, job slabs sit at radius `5.0`, columns at radius `8.3
 - **Outer rim angular layout (zero overlap, every vertex `r >= 8.95`):**
   - Panoramic `CharacterDiorama` backdrop at `r = 9.05`, arc `0.62 * PI` (`±0.974 rad`, `THREE.BackSide` culled from behind).
   - Cultural Entrance Threshold at `r = 9.15`, angle `±1.16 rad` (`[entranceSide * 8.39, 0, -3.66]`, `rotY = -entranceSide * 1.16`).
-  - Flank shell piers (`clearArc: 1.15`) at `r = 9.35`, angle `±1.36 rad` (rear center `±1.15 rad` completely open so rear orbit `yaw = PI` and diorama art stay unobstructed).
-  - Flank accent pylons at `r = 9.45`, angle `±1.50 rad`.
+  - Flank shell piers (`clearArc: 1.15`) at `r = 9.85`, angle `±1.36 rad` (rear center `±1.15 rad` completely open and piers sit outside the default `far = 9.5` camera orbit).
+  - Flank accent pylons at `r = 9.80`, angle `±1.50 rad`.
   - 180° custom perimeter shell at `r = 9.25`, arc `0.88 * PI` (`BackSide` inner walls at staggered radii `radius` / `radius + 0.04` synced on theme swap).
 
 ## 3. 4-Layer Room Formula & 4-State God Interaction FSM

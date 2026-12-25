@@ -126,11 +126,11 @@ export function buildPerimeterShell(THREE, k, {
   const ag = k.arcaneOnly(shell)
   const sg = k.steampunkOnly(shell)
   const postCount = k.lean ? 5 : 7
-  const pScale = clearArc > 0 ? Math.min(height, 3.2) : height
+  const pScale = clearArc > 0 ? Math.min(height, 2.4) : height
   const aStart = Math.PI - arc / 2
   const placeRing = (fn) => {
     if (clearArc > 0) {
-      const postR = radius + 0.10
+      const postR = radius + 0.60
       const offsets = [-1.36, 1.36]
       offsets.forEach((off, idx) => {
         const a = Math.PI + off

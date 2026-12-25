@@ -410,24 +410,18 @@ test('realm rooms: all 24 gods validate across both themes and lean modes with z
         assert.equal(post.ok, true, `${g} ${theme} lean=${lean} post: ${post.errors.join('; ')}`)
 
         room.group.updateMatrixWorld(true)
-        const isShellDescendant = node => {
-          for (let cur = node; cur; cur = cur.parent) {
-            if (cur.name?.startsWith?.('shell-')) return true
-          }
-          return false
-        }
         room.group.traverse(n => {
           if (n.name === 'arcane-only') assert.equal(effectiveVisible(n), nextTheme === 'arcane')
           if (n.name === 'steampunk-only') assert.equal(effectiveVisible(n), nextTheme === 'steampunk')
           if (!n.isMesh || !n.geometry?.attributes?.position) return
           const pos = n.geometry.attributes.position
-          const checkShellClear = isShellDescendant(n) && n.material?.side !== THREE.BackSide
+          const checkOuterClear = n.material?.side !== THREE.BackSide
           for (let i = 0; i < pos.count; i++) {
             pt.fromBufferAttribute(pos, i).applyMatrix4(n.matrixWorld)
             assert.ok(pt.y >= -0.05, `${g} ${n.name || n.parent?.name} dips below floor: y=${pt.y.toFixed(3)}`)
-            if (checkShellClear) {
+            if (checkOuterClear && pt.y > 0.12 && Math.hypot(pt.x, pt.z) >= 6.25) {
               const ang = Math.abs(Math.atan2(pt.x, -pt.z))
-              assert.ok(ang >= 0.974, `${g} ${theme} lean=${lean} shell mesh ${n.name || n.parent?.name} blocks rear/diorama at ang=${ang.toFixed(3)}`)
+              assert.ok(ang >= 0.974, `${g} ${theme} lean=${lean} outer mesh ${n.name || n.parent?.name} blocks rear/diorama at ang=${ang.toFixed(3)}`)
             }
             if (!lean && pt.y >= 0 && pt.y <= 6.4) {
               for (let c = 0; c < 12; c++) {
@@ -510,9 +504,16 @@ test('level 0 upgrades: shells, entrances, terminal ruyi-staff null-honesty, and
     assert.ok(ctrl.group.getObjectByName(`entrance-${z.entranceId}`), `missing entrance on ${z.id}`)
     if (z.id === 'terminal') {
       const staff = ctrl.group.getObjectByName('ruyi-staff')
-      assert.ok(staff)
+      const glowBand = ctrl.group.getObjectByName('ruyi-glow-band')
+      assert.ok(staff && glowBand)
+      assert.equal(glowBand.visible, false)
       for (let i = 0; i < 10; i++) ctrl.update(0.1, i * 0.1, {telemetry: null})
       assert.ok(Math.abs(staff.scale.y - 1.0) < 1e-3)
+      assert.equal(glowBand.visible, false)
+      ctrl.update(0.1, 1.1, {telemetry: {gpu: {vram_used_gb: null, vram_total_gb: 16}}})
+      assert.equal(glowBand.visible, false)
+      ctrl.update(0.1, 1.2, {telemetry: {gpu: {vram_used_gb: 8, vram_total_gb: 16}}})
+      assert.equal(glowBand.visible, true)
     }
     ctrl.dispose()
   }
