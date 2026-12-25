@@ -11,10 +11,13 @@ pace. XP and run times are for that person only. There are no tokens, nothing ca
 from __future__ import annotations
 
 import json
+import math
 import re
 import sqlite3
 import time
+import unicodedata
 from contextlib import contextmanager, nullcontext
+from datetime import date
 from pathlib import Path
 from typing import Any, Callable
 
@@ -26,6 +29,9 @@ MAX_SECONDS = 24 * 3600
 PIECE_KINDS = ("lantern", "bench", "arch", "tile", "tree_branch", "monument", "shelf", "stone")
 PLAIN = {"id": "plain", "name": "No game, just the work"}
 _ID = re.compile(r"[A-Za-z0-9._:-]{1,96}")
+_ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_CTRL_RE = re.compile(r"[\x00-\x1f\x7f]")
+MAX_LABEL_LEN = 120
 _CATALOG = json.loads(Path(__file__).with_name("games.json").read_text("utf-8"))
 NEEDS: dict[str, list[str]] = _CATALOG["needs"]
 GAMES: dict[str, dict[str, Any]] = {g["id"]: g for g in _CATALOG["games"]}
@@ -41,6 +47,10 @@ CREATE TABLE IF NOT EXISTS world_pieces(
   profile TEXT NOT NULL, artifact_id TEXT NOT NULL, piece_kind TEXT NOT NULL,
   work_kind TEXT NOT NULL, created_at REAL NOT NULL,
   PRIMARY KEY(profile, artifact_id));
+CREATE TABLE IF NOT EXISTS focus_sessions(
+  profile TEXT NOT NULL, session_id TEXT NOT NULL, session_date TEXT NOT NULL,
+  elapsed_seconds REAL NOT NULL, label TEXT NOT NULL DEFAULT '', recorded_at REAL NOT NULL,
+  PRIMARY KEY(profile, session_id));
 """
 
 
@@ -170,6 +180,84 @@ class PlayStore:
             "total_pieces": count,
         }
 
+    def record_focus_session(
+        self,
+        profile: str,
+        *,
+        session_id: Any,
+        session_date: Any,
+        elapsed_seconds: Any,
+        label: Any = "",
+        guard=nullcontext(),
+    ) -> dict[str, Any]:
+        """Save one plain dated focus-session elapsed entry (idempotent by session_id).
+
+        Records only date, elapsed seconds, optional label, and timestamp.
+        """
+        sid = _id(session_id, "session_id")
+        if not isinstance(session_date, str):
+            raise ValueError("session_date must be YYYY-MM-DD")
+        sdate = session_date.strip()
+        if not _ISO_DATE.fullmatch(sdate):
+            raise ValueError("session_date must be YYYY-MM-DD")
+        try:
+            parsed_date = date.fromisoformat(sdate)
+        except ValueError as exc:
+            raise ValueError(f"session_date is not a valid calendar date: {sdate}") from exc
+        if not 2000 <= parsed_date.year <= 2100:
+            raise ValueError("session_date year must be between 2000 and 2100")
+        if type(elapsed_seconds) not in (int, float):
+            raise ValueError("elapsed_seconds must be a finite number in (0, 86400]")
+        try:
+            dur = float(elapsed_seconds)
+        except OverflowError:
+            raise ValueError("elapsed_seconds must be a finite number in (0, 86400]") from None
+        if not (math.isfinite(dur) and 0.0 < dur <= MAX_SECONDS):
+            raise ValueError("elapsed_seconds must be a finite number in (0, 86400]")
+        if label is None:
+            cleaned = ""
+        elif not isinstance(label, str):
+            raise ValueError("label must be a string")
+        else:
+            try:
+                label.encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise ValueError("label contains invalid UTF-8") from exc
+            if _CTRL_RE.search(label) or any(
+                unicodedata.category(ch) in ("Cc", "Cf", "Cs", "Zl", "Zp") or ch == "\u034f"
+                for ch in label
+            ):
+                raise ValueError("label contains forbidden control or format characters")
+            cleaned = label.strip()
+            if len(cleaned) > MAX_LABEL_LEN:
+                raise ValueError(f"label exceeds {MAX_LABEL_LEN} characters")
+        with self._tx(guard) as c:
+            old = c.execute(
+                "SELECT session_id, session_date, elapsed_seconds, label, recorded_at "
+                "FROM focus_sessions WHERE profile=? AND session_id=?",
+                (profile, sid),
+            ).fetchone()
+            if old:
+                count = c.execute("SELECT COUNT(*) FROM focus_sessions WHERE profile=?", (profile,)).fetchone()[0]
+                return {"saved": False, "session": dict(old), "total_sessions": count}
+            now = self._clock()
+            c.execute(
+                "INSERT INTO focus_sessions VALUES(?,?,?,?,?,?)",
+                (profile, sid, sdate, dur, cleaned, now),
+            )
+            count = c.execute("SELECT COUNT(*) FROM focus_sessions WHERE profile=?", (profile,)).fetchone()[0]
+        return {
+            "saved": True,
+            "session": {
+                "session_id": sid,
+                "session_date": sdate,
+                "elapsed_seconds": dur,
+                "label": cleaned,
+                "recorded_at": now,
+            },
+            "total_sessions": count,
+        }
+
     def set_avoid(self, profile: str, words: Any, *, guard=nullcontext()) -> list[str]:
         if not isinstance(words, list) or len(words) > 32:
             raise ValueError("avoid must be a list")
@@ -195,7 +283,12 @@ class PlayStore:
                 "WHERE profile=? ORDER BY created_at ASC, artifact_id ASC",
                 (profile,),
             )]
-        return {"avoid": avoid, "xp": sum(s["xp"] for s in skills), "skills": skills, "best": best, "games": games, "world_pieces": world_pieces}
+            focus_sessions = [dict(r) for r in c.execute(
+                "SELECT session_id, session_date, elapsed_seconds, label, recorded_at FROM focus_sessions "
+                "WHERE profile=? ORDER BY session_date DESC, recorded_at DESC, session_id ASC",
+                (profile,),
+            )]
+        return {"avoid": avoid, "xp": sum(s["xp"] for s in skills), "skills": skills, "best": best, "games": games, "world_pieces": world_pieces, "focus_sessions": focus_sessions}
 
     def _games(self, c: sqlite3.Connection, profile: str, work: str | None = None) -> list[dict[str, Any]]:
         avoid = {r["need"] for r in c.execute("SELECT need FROM avoid WHERE profile=?", (profile,))}
@@ -213,5 +306,5 @@ class PlayStore:
     def forget(self, profile: str, *, guard=nullcontext()) -> None:
         """The person's own history, gone when they ask for it."""
         with self._tx(guard) as c:
-            for table in ("runs", "levels", "avoid", "world_pieces"):
+            for table in ("runs", "levels", "avoid", "world_pieces", "focus_sessions"):
                 c.execute(f"DELETE FROM {table} WHERE profile=?", (profile,))

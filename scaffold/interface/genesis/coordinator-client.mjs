@@ -453,6 +453,7 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     playRun: body => req('/api/play/run', {method: 'POST', body}),
     playAvoid: body => req('/api/play/avoid', {method: 'PUT', body}),
     playWorkPiece: body => req('/api/play/work-piece', {method: 'POST', body}),
+    playFocusSession: body => req('/api/play/focus-session', {method: 'POST', body}),
     getOpsStatus: (month) => req('/api/ops/status' + (month ? '?month=' + encodeURIComponent(month) : '')),
     aguiSnapshot: () => req('/api/agui/snapshot'),
 

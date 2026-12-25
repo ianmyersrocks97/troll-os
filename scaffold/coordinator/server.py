@@ -524,16 +524,17 @@ def create_app(
 
     @app.middleware("http")
     async def security_gate(request: Request, call_next):
-        is_ops = request.url.path == "/api/ops" or request.url.path.startswith("/api/ops/")
-        if request.url.path.startswith("/api/"):
+        p = request.url.path
+        is_private_nostore = p in ("/api/ops", "/api/play") or p.startswith(("/api/ops/", "/api/play/"))
+        if p.startswith("/api/"):
             try:
                 _check_origin(request)
                 _check_token(request)
             except HTTPException as exc:
-                hdrs = {"Cache-Control": "no-store"} if is_ops else None
+                hdrs = {"Cache-Control": "no-store"} if is_private_nostore else None
                 return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail}, headers=hdrs)
         resp = await call_next(request)
-        if is_ops:
+        if is_private_nostore:
             resp.headers.setdefault("Cache-Control", "no-store")
         return resp
 

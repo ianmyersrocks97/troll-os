@@ -1,7 +1,7 @@
 {
  "file": "Pantheon.local.html",
- "bytes": 164575535,
- "sha256": "00595206908f8c294427033927d424ba5c0c3e09704b2ffb4abe215be57dd73b",
+ "bytes": 164575853,
+ "sha256": "c360404333f2de580dd310f5ce8b49d256b8877f199bdd425b5d0ef70bd18818",
  "inputs": {
   "alarm-games/blocks.js": "d18a77f8d78b7b15f699e1ca7c742b20ad737c9f5f89108606b33b57247e706b",
   "alarm-games/brick.js": "7df2e1738c6d4a6f90ab223d57d85338c129dc89a4c5fa0f95d5de4ed47bfd12",
@@ -16,7 +16,7 @@
   "build.mjs": "f0e928af7db0d9b5153fcec3111a98e3cfb37372cf07434c5841858fd5219c6a",
   "card-springs.mjs": "1162bf0991210ba1f6773496120e543748e77fa6f6cf96b959b778216ba6f870",
   "controls.mjs": "7928e0f41a5b9cc160e1eaa7ff07026f95bcb028ae0f741355c9f779de13220a",
-  "coordinator-client.mjs": "9912c299f208e9605d65342f0c9ae63e0955a46f38871332be06f7ccf5f6d7d0",
+  "coordinator-client.mjs": "2d0dd835c37aea6f218e72a8ea0b97ac55a7dee3f1a0fde52d7d16728bfb408a",
   "engine.mjs": "70d1131e981ea558ed844f3124f83189fbf4dea826f35c19dc6a8d68f56c48d8",
   "fields.mjs": "1641f813b322607cacf17616e3a959f7284f82930258118f6feeb8351d18295b",
   "focus10-panels.mjs": "0e63fe9c067c1f14831a0260a89078a5b25bb31b173a0a41576c3213a67cdb34",
@@ -49,7 +49,7 @@
   "material-fields.mjs": "af3866517d7bcc0e9c459f4eae9e366c012ee2ff247f34b86c174d965bc7b38c",
   "motion-modes.mjs": "33842cbf4cacd59d7b8568fa416da45786e7ee5436d362e60685961807112682",
   "notes-live.css": "0705e028d97f3002e7982a8436e6900000ae90c8ff2e85c809f4d6490f3f2260",
-  "ops-panels.mjs": "c55fcb2abcee7ff247964536d94b450c7da45ba02352fbf46331769787becc38",
+  "ops-panels.mjs": "c41d7930d0a81dcc425d5a95e2cc62dbcce5c3b934c0f6230f969228dd6bb8ce",
   "orb-hold.css": "793c441a6ade72407bd6deab6f90bee9e08293da60e1a155fb8b0fbcca68731c",
   "orb-hold.mjs": "9d1ca46cb6666747daa75c3ef7284f5c8cc8f5b52ed093285037ead477302575",
   "pack-track.css": "7ecd3ab5183dba880493d4e3c931a2d70ee0f5527af32a8265b8289f417f1f5b",

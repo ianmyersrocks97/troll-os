@@ -185,6 +185,17 @@ def test_ops_http_routes_auth_stop_guest_profile_and_no_store(tmp_path: Path):
         st = client.get("/api/ops/status?month=2026-12", headers=USER)
         assert st.status_code == 200 and st.json()["data_class"] == "P0" and st.json()["month"] == "2026-12"
         assert "no-store" in st.headers.get("cache-control", "")
+        ext = {row["app"]: row for row in st.json()["external_apps"]}
+        assert ext["Actual Budget"]["pin"].startswith("PINNED_NOT_PULLED")
+        assert ext["Actual Budget"]["port"] == "127.0.0.1:18610"
+        assert ext["wger"]["pin"].startswith("PINNED_NOT_PULLED")
+        assert ext["wger"]["port"] == "127.0.0.1:18650"
+        assert ext["Bigcapital"]["pin"].startswith("KEEP_EXTERNAL")
+        assert ext["Firefly III"]["pin"] == "REJECTED_DUPLICATE"
+        assert ext["Dolibarr"]["pin"] == "HOLD_UNTIL_NEEDED"
+        assert ext["ERPNext"]["pin"] == "HOLD_UNTIL_NEEDED"
+        assert ext["Twenty CRM"]["pin"] == "HOLD_UNTIL_NEEDED"
+        assert all(row["legal"] == "HOLD (D13)" for row in ext.values())
         prof = st.json()["profile"]
 
         # Mismatched profile rejected 409 with no-store.

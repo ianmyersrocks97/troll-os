@@ -79,11 +79,15 @@ export function attachStageLifecycle({
       if (typeof renderer.forceContextLoss !== 'function') return false
       clearPlaceEnvs({dispose: true})
       given = true
+      let onGone = null
       gone = new Promise((done) => {
-        canvas.addEventListener('webglcontextlost', () => setTimer(done, 0), {once: true})
+        onGone = () => setTimer(done, 0)
+        canvas.addEventListener('webglcontextlost', onGone, {once: true})
       })
       renderer.forceContextLoss()
       if (!gl.isContextLost()) {
+        if (onGone) canvas.removeEventListener?.('webglcontextlost', onGone)
+        stale = true
         given = false
         gone = null
         return false

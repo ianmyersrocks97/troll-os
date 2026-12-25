@@ -303,3 +303,131 @@ def test_world_pieces_idempotent_monotonic_and_guarded(store, c, tmp_path):
     # DELETE /api/play forgets only the active profile's world pieces.
     ok(c.delete("/api/play", headers=USER))
     assert ok(c.get("/api/play", headers=USER))["world_pieces"] == []
+
+
+def test_focus_sessions_plain_history_idempotent_and_guarded(store, c, tmp_path):
+    # Concurrent recording of the same session_id saves exactly once and preserves the first entry.
+    with ThreadPoolExecutor(8) as pool:
+        got = list(pool.map(
+            lambda _: store.record_focus_session(
+                "ian",
+                session_id="fs-dup",
+                session_date="2026-12-20",
+                elapsed_seconds=900,
+                label="Morning writing",
+            ),
+            range(12),
+        ))
+    assert sum(1 for r in got if r["saved"]) == 1
+    assert all(r["total_sessions"] == 1 for r in got)
+    dup_diff = store.record_focus_session(
+        "ian",
+        session_id="fs-dup",
+        session_date="2026-12-21",
+        elapsed_seconds=2700,
+        label="Overwrite attempt",
+    )
+    assert dup_diff["saved"] is False
+    assert dup_diff["session"]["session_date"] == "2026-12-20"
+    assert dup_diff["session"]["elapsed_seconds"] == 900.0
+    assert dup_diff["session"]["label"] == "Morning writing"
+
+    # Newest date first, isolated per profile, plain elapsed history with zero extra fields.
+    store.record_focus_session("ian", session_id="fs-new", session_date="2026-12-25", elapsed_seconds=2700.5, label="  Design  ")
+    store.record_focus_session("other", session_id="fs-other", session_date="2026-12-25", elapsed_seconds=5400)
+    sessions = store.progress("ian")["focus_sessions"]
+    assert [s["session_id"] for s in sessions] == ["fs-new", "fs-dup"]
+    assert sessions[0]["label"] == "Design"
+    assert set(sessions[0].keys()) == {"session_id", "session_date", "elapsed_seconds", "label", "recorded_at"}
+    assert [s["session_id"] for s in store.progress("other")["focus_sessions"]] == ["fs-other"]
+
+    # Malformed inputs rejected.
+    bad_cases = [
+        {"session_id": "bad id"},
+        {"session_id": ""},
+        {"session_date": "2026-02-30"},
+        {"session_date": "2026-12-25T10:00:00"},
+        {"session_date": "1999-12-31"},
+        {"session_date": "9999-12-31"},
+        {"session_date": 20261225},
+        {"elapsed_seconds": True},
+        {"elapsed_seconds": False},
+        {"elapsed_seconds": 0},
+        {"elapsed_seconds": -5},
+        {"elapsed_seconds": float("nan")},
+        {"elapsed_seconds": float("inf")},
+        {"elapsed_seconds": 10**400},
+        {"elapsed_seconds": 86401},
+        {"elapsed_seconds": "900"},
+        {"label": "line1\nline2"},
+        {"label": "bad\x00char"},
+        {"label": "bad\x85c1"},
+        {"label": "bad\x9bcsi"},
+        {"label": "bad\u2028ls"},
+        {"label": "bad\u2029ps"},
+        {"label": "bad\u202ebidi"},
+        {"label": "bad\u034fcgj"},
+        {"label": "x" * 121},
+        {"label": 123},
+        {"label": "bad\ud800"},
+    ]
+    for bad in bad_cases:
+        kw = {"session_id": "fs-bad", "session_date": "2026-12-25", "elapsed_seconds": 900, **bad}
+        with pytest.raises(ValueError):
+            store.record_focus_session("ian", **kw)
+    # Normal Unicode text stays accepted.
+    assert store.record_focus_session("ian", session_id="fs-uni", session_date="2026-12-25", elapsed_seconds=60, label="Élodie — 日本語")["saved"] is True
+
+    # HTTP route guards and Cache-Control: no-store.
+    get_res = c.get("/api/play", headers=USER)
+    assert get_res.status_code == 200 and "no-store" in get_res.headers.get("cache-control", "")
+    prof = get_res.json()["profile"]
+    fs_body = {"session_id": "fs-http-1", "session_date": "2026-12-25", "elapsed_seconds": 2700, "label": "Deep work", "profile": prof}
+    r_unauth = c.post("/api/play/focus-session", json=fs_body)
+    assert r_unauth.status_code in (401, 403) and "no-store" in r_unauth.headers.get("cache-control", "")
+    r_hive = c.post("/api/play/focus-session", json=fs_body, headers=HIVE)
+    assert r_hive.status_code == 403 and "no-store" in r_hive.headers.get("cache-control", "")
+    r_prof = c.post("/api/play/focus-session", json={**fs_body, "profile": "p_other"}, headers=USER)
+    assert r_prof.status_code == 409 and "no-store" in r_prof.headers.get("cache-control", "")
+    for bad_key in ("goal", "streak", "tier", "target_minutes", "multiplier", "interrupted", "credits", "tokens"):
+        r_bad = c.post("/api/play/focus-session", json={**fs_body, bad_key: 1}, headers=USER)
+        assert r_bad.status_code == 400 and "no-store" in r_bad.headers.get("cache-control", "")
+    r_date = c.post("/api/play/focus-session", json={**fs_body, "session_date": "2026-02-30"}, headers=USER)
+    assert r_date.status_code == 400 and "no-store" in r_date.headers.get("cache-control", "")
+    r_big = c.post("/api/play/focus-session", json={**fs_body, "label": "a" * 5000}, headers=USER)
+    assert r_big.status_code == 413 and "no-store" in r_big.headers.get("cache-control", "")
+    r_405 = c.put("/api/play/focus-session", headers=USER)
+    assert r_405.status_code == 405 and "no-store" in r_405.headers.get("cache-control", "")
+
+    first = c.post("/api/play/focus-session", json=fs_body, headers=USER)
+    assert first.status_code == 200 and first.json()["saved"] is True
+    assert "no-store" in first.headers.get("cache-control", "")
+    dup = ok(c.post("/api/play/focus-session", json=fs_body, headers=USER))
+    assert dup["saved"] is False and dup["total_sessions"] == 1
+    assert len(ok(c.get("/api/play", headers=USER))["focus_sessions"]) == 1
+
+    # Guest mode cannot read or write.
+    ok(c.post("/api/profiles/guest/enter", json={}, headers=USER))
+    r_guest = c.post("/api/play/focus-session", json=fs_body, headers=USER)
+    assert r_guest.status_code == 403 and "no-store" in r_guest.headers.get("cache-control", "")
+    ok(c.post("/api/profiles/guest/exit", json={}, headers=USER))
+
+    # STOP latch returns 423.
+    ok(c.post("/api/stop", headers=USER))
+    r_stop = c.post("/api/play/focus-session", json=fs_body, headers=USER)
+    assert r_stop.status_code == 423 and "no-store" in r_stop.headers.get("cache-control", "")
+    ok(c.post("/api/system/clear-stop", headers=USER))
+
+    # Profile switch mid-body saves nothing (409).
+    client, gates, _ = _small_app(tmp_path)
+    def switching_body():
+        gates.profile_changing("switch")
+        yield json.dumps({"session_id": "fs-mid", "session_date": "2026-12-25", "elapsed_seconds": 900, "profile": "p_1"}).encode()
+    assert client.post("/api/play/focus-session", content=switching_body()).status_code == 409
+    assert PlayStore(tmp_path / "play.sqlite").progress("p_1")["focus_sessions"] == []
+
+    # DELETE /api/play forgets only the active profile's focus_sessions.
+    store.record_focus_session("p_keep", session_id="fs-keep", session_date="2026-12-25", elapsed_seconds=900)
+    ok(c.delete("/api/play", headers=USER))
+    assert ok(c.get("/api/play", headers=USER))["focus_sessions"] == []
+    assert [s["session_id"] for s in store.progress("p_keep")["focus_sessions"]] == ["fs-keep"]

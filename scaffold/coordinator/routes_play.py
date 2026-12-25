@@ -11,16 +11,36 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.routing import APIRoute
 
 from scaffold.coordinator.f17_http import guard_mutating, guard_user, read_json
 from scaffold.play.engine import NEEDS, PlayStore
 
 _RUN = ("run_id", "game", "level", "tried", "correct")
+_NO_STORE = {"Cache-Control": "no-store"}
+
+
+class _NoStoreRoute(APIRoute):
+    """Ensure every /api/play response — including 4xx/5xx HTTPExceptions — carries Cache-Control: no-store."""
+
+    def get_route_handler(self):
+        orig = super().get_route_handler()
+
+        async def handler(request: Request) -> Response:
+            try:
+                resp = await orig(request)
+            except HTTPException as exc:
+                merged = {**(exc.headers or {}), **_NO_STORE}
+                raise HTTPException(status_code=exc.status_code, detail=exc.detail, headers=merged) from exc
+            resp.headers.setdefault("Cache-Control", "no-store")
+            return resp
+
+        return handler
 
 
 def build_router(ctx: dict[str, Any]) -> APIRouter:
-    router = APIRouter(prefix="/api/play", tags=["play"])
+    router = APIRouter(prefix="/api/play", tags=["play"], route_class=_NoStoreRoute)
     gates, lock, made = ctx["f17_gates"], threading.Lock(), {}
 
     def store() -> PlayStore:
@@ -50,8 +70,9 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             raise HTTPException(status_code=503, detail=f"progress store: {type(exc).__name__}") from None
 
     @router.get("")
-    async def play(request: Request):
+    async def play(request: Request, response: Response):
         guard_user(request, ctx, private=True)
+        response.headers["Cache-Control"] = "no-store"
         who = person()
         return {**await run(who, "progress"), "profile": who[1], "needs": list(NEEDS)}
 
@@ -78,6 +99,19 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             required=("artifact_id", "piece_kind", "profile"),
         )
         return await run(who, "record_finished_work", writes=True, **same(who, body))
+
+    @router.post("/focus-session")
+    async def play_focus_session(request: Request, response: Response):
+        guard_mutating(request, ctx)
+        response.headers["Cache-Control"] = "no-store"
+        who = person()
+        body = await read_json(
+            request,
+            max_bytes=4096,
+            allowed=("session_id", "session_date", "elapsed_seconds", "label", "profile"),
+            required=("session_id", "session_date", "elapsed_seconds", "profile"),
+        )
+        return await run(who, "record_focus_session", writes=True, **same(who, body))
 
     @router.put("/avoid")
     async def play_avoid(request: Request):

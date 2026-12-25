@@ -93,18 +93,21 @@ test('ops panel exports, offline behavior, XSS safety, month display, reset(), a
         month: '2026-12',
         envelopes: [{ envelope_id: evil, name: evil, month: '2026-12', monthly_cap_cents: 50000, net_cents: -12345, remaining_cents: 37655 }],
         counts: { contacts: 3, workouts: 2 },
-        external_apps: [{ app: evil, licence: evil, pin: 'NOT_PINNED', legal: 'HOLD (D13)' }],
+        external_apps: [{ app: evil, licence: evil, pin: 'PINNED_NOT_PULLED', port: '127.0.0.1:18610', legal: 'HOLD (D13)' }],
       }),
     },
   }
   const inst = buildOpsPanel(api)
   inst.panel()
-  assert.ok(collectText(document.getElementById('hgOpsHoldOut')).includes('NOT_PINNED'))
+  const initialHold = collectText(document.getElementById('hgOpsHoldOut'))
+  assert.ok(initialHold.includes('PINNED_NOT_PULLED') && initialHold.includes('REJECTED_DUPLICATE') && initialHold.includes('HOLD (D13 counsel)'))
   await document.getElementById('hgOpsRefreshBtn').click()
   assert.equal(globalThis.__opsXss, undefined)
   const finTxt = collectText(document.getElementById('hgOpsFinanceOut'))
   assert.ok(finTxt.includes('$500.00') && finTxt.includes('$376.55') && finTxt.includes('2026-12') && finTxt.includes(evil))
   assert.ok(collectText(document.getElementById('hgOpsPersonalOut')).includes('Contacts: 3'))
+  const refreshedHold = collectText(document.getElementById('hgOpsHoldOut'))
+  assert.ok(refreshedHold.includes('127.0.0.1:18610') && refreshedHold.includes('PINNED_NOT_PULLED') && refreshedHold.includes(evil))
   for (const id of ['hgOpsFinanceOut', 'hgOpsPersonalOut', 'hgOpsHoldOut']) {
     for (const tag of collectTags(document.getElementById(id))) {
       assert.ok(!new Set(['SCRIPT', 'IMG', 'SVG', 'IFRAME', 'A']).has(tag), 'unsafe tag: ' + tag)

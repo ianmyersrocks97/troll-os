@@ -447,22 +447,38 @@ test('world compute dial Round 2 fixes: I3 still vs pressure, I4 driver-lost the
   assert.equal(stuckLc.yield(), false)
   assert.equal(await stuckLc.resume(), false)
 
-  // R3-M1: no-op forceContextLoss() (e.g. missing WEBGL_lose_context) returns false and leaves contextLost false.
+  // R3-M1 & R4-m1: no-op forceContextLoss() (e.g. missing WEBGL_lose_context) returns false,
+  // leaves contextLost false, cleans up the unused listener, marks stale so resume() rebuilds envs.
   let noopLost = false
+  let noopRemoved = 0
+  let noopDisposed = 0
+  let noopRelit = 0
+  const noopPlace = {envTarget: {dispose() { noopDisposed += 1 }}, scene: {environment: 'env'}}
+  const noopRenderer = {shadowMap: {autoUpdate: true, needsUpdate: false}, forceContextLoss() {}, forceContextRestore() {}}
   const noopLc = attachStageLifecycle({
-    canvas: {addEventListener() {}},
+    canvas: {
+      addEventListener() {},
+      removeEventListener(type) { if (type === 'webglcontextlost') noopRemoved += 1 },
+    },
     gl: {isContextLost: () => noopLost},
-    renderer: {shadowMap: {autoUpdate: true, needsUpdate: false}, forceContextLoss() {}, forceContextRestore() {}},
+    renderer: noopRenderer,
     resize() {},
     frame() {},
     onLost() {},
-    onLightPlace() {},
+    onLightPlace(p) { if (p === noopPlace) noopRelit += 1 },
     raf: () => 1,
     caf() {},
     now: () => 0,
   })
+  noopLc.trackPlace(noopPlace)
   assert.equal(noopLc.yield(), false)
   assert.equal(noopLc.contextLost, false)
+  assert.equal(noopDisposed, 1)
+  assert.equal(noopRemoved, 1)
+  assert.equal(await noopLc.resume(), true)
+  assert.equal(noopRelit, 1)
+  assert.equal(noopRenderer.shadowMap.needsUpdate, true)
+  assert.equal(noopLc.running, true)
 
   // Minor 7: 2D fallback rejects invalid tiers and repeated yield() returns false.
   const stage2d = createFallback2DStage({canvas: {getContext: () => null}, onFrame() {}, onLost() {}, THREE: _fakeThree()})
