@@ -115,8 +115,9 @@ export function create2048({coordinator,signal=()=>{}}={}){
     paint()
   }
   async function ready(){
+    const mine=asked+1
     await look()
-    if(sure)board.focus({preventScroll:true})
+    if(sure&&mine===asked)board.focus({preventScroll:true})
   }
   board.onkeydown=e=>{
     const key=Object.hasOwn(keysFor,e.key)?keysFor[e.key]:null
