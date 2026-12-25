@@ -52,7 +52,19 @@ void main(){vec3 n=normalize(d);float y=n.y*.5+.5;vec3 c=mix(low,high,smoothstep
   Object.assign(sun.shadow.camera, {left: -reach, right: reach, top: reach, bottom: -reach, near: 5, far: 200})
   scene.add(sky, sun, sun.target, fill)
   scene.fog = new THREE.FogExp2(new THREE.Color(SKIES[kind][1]), kind === 'base' ? .008 : .005)
-  return {scene, sky, sun, time}
+  return {scene, sky, sun, fill, time, skyUniforms: {zenith, high, low, glow}}
+}
+
+export function setPlaceSky(place, colors, fogDensity) {
+  if (!place?.skyUniforms || !Array.isArray(colors) || colors.length < 4) return
+  place.skyUniforms.zenith.value.set(colors[0])
+  place.skyUniforms.high.value.set(colors[1])
+  place.skyUniforms.low.value.set(colors[2])
+  place.skyUniforms.glow.value.set(colors[3])
+  if (place.scene?.fog) {
+    place.scene.fog.color.set(colors[1])
+    if (Number.isFinite(fogDensity)) place.scene.fog.density = fogDensity
+  }
 }
 
 export async function createStage({canvas, onFrame, onLost}) {
@@ -86,7 +98,7 @@ export async function createStage({canvas, onFrame, onLost}) {
     /** While the bodies are still loading, a slow picture says nothing about the card. */
     settle() { settled = true },
     /** A small light room for metal and glass, taken from a place's own sky. */
-    light(place) { const pm = new THREE.PMREMGenerator(renderer), s = new THREE.Scene(); s.add(place.sky.clone()); place.scene.environment = pm.fromScene(s, 0, .1, 400).texture; place.scene.environmentIntensity = .45; pm.dispose() },
+    light(place) { place.envTarget?.dispose?.(); const pm = new THREE.PMREMGenerator(renderer), s = new THREE.Scene(); s.add(place.sky.clone()); place.envTarget = pm.fromScene(s, 0, .1, 400); place.scene.environment = place.envTarget.texture; place.scene.environmentIntensity = .45; pm.dispose() },
     show(scene) { view = scene; renderer.shadowMap.needsUpdate = true }, set titans(t) { titans = t; resize() },
     set2dSnapshot() {},
     pick2d() { return null },

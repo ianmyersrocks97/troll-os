@@ -1,0 +1,105 @@
+// Level 1 Realm backdrop decorators.
+// Strict clearance contract: god stands at origin, job slabs at r = 5, columns at r = 8.3,
+// camera orbits at 9.5..17. Every object placed here stays strictly outside r >= 9.05 behind -Z.
+import {getZoneForGod} from '../zones.js'
+import {normalizeTheme} from '../themes.js'
+import {createCharacterDiorama} from '../diorama.js'
+
+export const REALM_BACKDROP_RADIUS = 9.05
+
+export function createRealmBackdrop(THREE, {godId = 'golem', theme = 'arcane', lean = false, sceneIndex = null} = {}) {
+  const group = new THREE.Group()
+  group.name = 'realm-backdrop'
+  const zone = getZoneForGod(godId)
+  const initialTheme = normalizeTheme(theme)
+  const initialAccent = zone?.lighting?.[initialTheme] ?? '#8cf4ff'
+
+  const diorama = createCharacterDiorama(THREE, {
+    godId,
+    sceneIndex: sceneIndex ?? zone?.defaultScene ?? 4,
+    radius: REALM_BACKDROP_RADIUS,
+    height: 5.2,
+    arc: Math.PI * 0.68,
+    accent: initialAccent,
+    lean,
+    includeLight: true,
+    title: zone ? `${zone.name} Realm` : godId,
+    subtitle: zone?.subtitle ?? '',
+  })
+  diorama.group.position.set(0, 2.75, 0)
+  group.add(diorama.group)
+
+  // Subtle peripheral pylons strictly at radius >= 9.0 along the flanks of the curved wall.
+  const geos = []
+  const mats = []
+  const pillarGeo = new THREE.OctahedronGeometry(0.45, 0)
+  geos.push(pillarGeo)
+  const accentMat = new THREE.MeshStandardMaterial({
+    color: initialAccent,
+    emissive: initialAccent,
+    emissiveIntensity: 0.72,
+    roughness: 0.25,
+    metalness: 0.35,
+  })
+  mats.push(accentMat)
+
+  const pylons = []
+  for (const side of [-1, 1]) {
+    const a = Math.PI + side * 0.92
+    const mesh = new THREE.Mesh(pillarGeo, accentMat)
+    mesh.position.set(Math.sin(a) * 9.35, 2.4, Math.cos(a) * 9.35)
+    mesh.scale.set(0.85, 2.6, 0.85)
+    group.add(mesh)
+    pylons.push(mesh)
+  }
+
+  let currentGod = godId
+  let currentTheme = initialTheme
+  let disposed = false
+
+  return {
+    group,
+    diorama,
+    radius: REALM_BACKDROP_RADIUS,
+    setGod(nextGodId, nextSceneIndex = null) {
+      if (disposed) return null
+      currentGod = nextGodId
+      const z = getZoneForGod(currentGod)
+      const accent = z?.lighting?.[currentTheme] ?? '#8cf4ff'
+      accentMat.color.set(accent)
+      accentMat.emissive.set(accent)
+      diorama.setAccent(accent)
+      diorama.setTitle(z ? `${z.name} Realm` : currentGod, z?.subtitle ?? '')
+      return diorama.setGod(currentGod, nextSceneIndex ?? z?.defaultScene ?? 4)
+    },
+    setTheme(nextTheme) {
+      if (disposed) return
+      currentTheme = normalizeTheme(nextTheme)
+      const z = getZoneForGod(currentGod)
+      const accent = z?.lighting?.[currentTheme] ?? '#8cf4ff'
+      accentMat.color.set(accent)
+      accentMat.emissive.set(accent)
+      diorama.setAccent(accent)
+    },
+    setScene(index) {
+      return diorama.setScene(index)
+    },
+    getInfo() {
+      return diorama.getInfo()
+    },
+    update(time, frozen) {
+      if (disposed || frozen) return
+      pylons.forEach((p, i) => {
+        p.position.y = 2.4 + Math.sin(time * 1.1 + i * Math.PI) * 0.14
+        p.rotation.y = time * 0.35 * (i ? -1 : 1)
+      })
+    },
+    dispose() {
+      if (disposed) return
+      disposed = true
+      diorama.dispose()
+      for (const g of geos) g.dispose()
+      for (const m of mats) m.dispose()
+    },
+  }
+}

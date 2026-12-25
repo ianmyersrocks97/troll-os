@@ -1,6 +1,8 @@
 // Pure 2D Canvas fallback stage for World Tree when WebGL2 is unavailable.
 // Zero WebGL2 dependency; accepts an optional THREE namespace for PerspectiveCamera/Color parity.
 
+import {THEMES, normalizeTheme} from './themes.js'
+
 const STATUS_COLOUR = {
   queued: '#7d6f9c',
   running: '#ffc27a',
@@ -27,7 +29,7 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
   let ratio = Math.min((globalThis.devicePixelRatio || 1), 1.5)
   let width = 800, height = 600
   let handle = 0, running = false, last = 0, fps = 20, frozen = false
-  let snap = {level: 'tree', realmGod: null, gods: [], jobs: [], room: null, player: null, yaw: 0, telemetry: null, mode: null, frozen: false}
+  let snap = {level: 'tree', realmGod: null, gods: [], jobs: [], room: null, player: null, yaw: 0, telemetry: null, mode: null, frozen: false, theme: 'arcane'}
   let treeHitboxes = []
   let realmHitboxes = []
   let onResize = null
@@ -71,7 +73,8 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
     ]
 
     g.save()
-    g.strokeStyle = 'rgba(159, 123, 255, 0.28)'
+    const hud = THEMES[normalizeTheme(snap.theme)].hud
+    g.strokeStyle = hud.ring
     g.lineWidth = 1.5
     for (const ring of rings) {
       g.beginPath()
@@ -97,7 +100,7 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
 
         g.beginPath()
         g.arc(gx, gy, r, 0, Math.PI * 2)
-        g.fillStyle = '#150a28'
+        g.fillStyle = hud.nodeFill
         g.fill()
         g.lineWidth = god.working ? 4 : god.busy ? 2.5 : 1.5
         g.strokeStyle = god.colour || '#9f7bff'
@@ -206,8 +209,9 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
   function draw() {
     if (!ctx) return
     const grad = ctx.createLinearGradient(0, 0, 0, height)
-    grad.addColorStop(0, '#0c1030')
-    grad.addColorStop(1, '#231a4c')
+    const hud = THEMES[normalizeTheme(snap.theme)].hud
+    grad.addColorStop(0, hud.bgTop)
+    grad.addColorStop(1, hud.bgBottom)
     ctx.save()
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     ctx.fillStyle = grad

@@ -1,5 +1,15 @@
 @font-face{font-family:Glyph;src:url(data:font/ttf;base64,FONT_DATA);font-weight:100 900}
 :root{--ink:#fbf1e4;--dim:#c9b8cf;--night:#120b26;--glass:rgba(20,12,42,.86);--line:rgba(255,206,150,.24);--gold:#ffc27a;--mint:#6ff0da;--rose:#ff5d7c;--r:12px;--sans:"Segoe UI",system-ui,sans-serif;--mono:Glyph,ui-monospace,monospace;--name:"Palatino Linotype",Palatino,Georgia,serif}
+body[data-theme="steampunk"]{--ink:#f7ead4;--dim:#cbb89d;--night:#1b140f;--glass:rgba(34,24,17,.88);--line:rgba(240,184,104,.28);--gold:#f0b868;--mint:#e6c47a;--rose:#e86a4a}
+.zone-card{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0 12px}
+.zone-card h3{margin-top:4px}
+.stratum-tag{display:inline-block;padding:2px 8px;border-radius:99px;font:700 11px var(--mono);background:rgba(255,255,255,.08);color:var(--gold);margin-bottom:4px}
+.scene-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 10px;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.22)}
+.scene-strip small{flex:1;text-align:center;color:var(--ink)}
+.zones-list{display:grid;gap:4px;margin:6px 0}
+.zones-list button{width:100%;justify-content:space-between;text-align:left;min-height:36px;padding:5px 10px;font-size:13.5px}
+.zones-list button[aria-pressed=true]{background:rgba(255,194,122,.18);border-color:var(--gold)}
+.zones-list small{color:var(--dim);font:600 11px var(--mono)}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--ink);font:15px/1.45 var(--sans);overscroll-behavior:none}
 button,input,select,textarea,a{font:inherit;color:inherit}
