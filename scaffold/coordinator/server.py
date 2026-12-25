@@ -6568,9 +6568,11 @@ def create_app(
 
     from scaffold.coordinator.routes_arena import build_router as _build_arena_router
     app.include_router(_build_arena_router({
-        **{k: f13_ctx[k] for k in ("require_user_actor", "is_guest", "is_stopped")},
+        **{k: f13_ctx[k] for k in ("check_origin", "check_token", "require_user_actor", "is_guest", "is_stopped")},
         "read_json": _read_json_dict, "publish": hub.publish,
         "voice_ctrl": voice_ctrl, "voice_stop": _arena_voice_stop,
+        "arena_assets_dir": html_file.parent / "arena-assets",
+        "arena_assets_manifest": html_file.parent / "arena-assets" / "arena-assets.manifest.json",
     }))
 
     from scaffold.coordinator.routes_play import build_router as _build_play_router
@@ -6578,6 +6580,77 @@ def create_app(
         **{k: f17_ctx[k] for k in (
             "check_origin", "check_token", "require_user_actor", "is_guest", "is_stopped", "f17_gates", "active_profile_id")},
         "state_root": state_root,
+    }))
+
+    def _comp_confirm_and_consume_t2_proposal(
+        proposal_id: str,
+        expected_tool_id: str,
+        *,
+        input_modality: str,
+        expected_digest: str | None = None,
+    ) -> dict[str, Any]:
+        mm = open_membrane()
+        try:
+            res = mm.confirm_and_consume_proposal(
+                proposal_id,
+                actor="user",
+                read_back_confirmed=True,
+                input_modality=input_modality,
+                expected_tool_id=expected_tool_id,
+                expected_digest=expected_digest,
+            )
+            hub.publish({"type": "proposal_confirmed", "id": res["id"], "decision": res["decision"]})
+            return res
+        finally:
+            mm.close()
+
+    _comp_vault_lock = threading.Lock()
+    _comp_vault_cache: dict[str, tuple[str | None, bytes | None]] = {}
+
+    def _comp_vault_keys() -> tuple[str | None, bytes | None]:
+        with _comp_vault_lock:
+            if "keys" not in _comp_vault_cache:
+                from scaffold.harmonia.schema import derive_vault_keys, unlock_vault, vault_path
+
+                hdb = state_root / "harmonia.sqlite"
+                if passphrase is None and recovery_code is None and not vault_path(hdb).exists():
+                    _comp_vault_cache["keys"] = (None, None)
+                else:
+                    master = unlock_vault(hdb, passphrase, recovery_code)
+                    _comp_vault_cache["keys"] = derive_vault_keys(master)
+            return _comp_vault_cache["keys"]
+
+    def _comp_plan_key() -> bytes | None:
+        return _comp_vault_keys()[1]
+
+    def _comp_is_stopped() -> bool:
+        from scaffold.harmonia.schema import open_isolated_db_connection
+
+        hdb = state_root / "harmonia.sqlite"
+        if not hdb.exists():
+            return False
+        key_hex = _comp_vault_keys()[0]
+        conn = open_isolated_db_connection(hdb, db_key_hex=key_hex, busy_timeout_ms=150)
+        try:
+            row = conn.execute("SELECT stop_latched FROM control_state ORDER BY id DESC LIMIT 1").fetchone()
+            return bool(row and row[0])
+        except Exception:
+            return True
+        finally:
+            conn.close()
+
+    from scaffold.coordinator.routes_comp import build_router as _build_comp_router
+    app.include_router(_build_comp_router({
+        **{k: f17_ctx[k] for k in (
+            "check_origin", "check_token", "require_user_actor", "is_guest", "is_stopped",
+            "f17_gates", "active_profile_id", "submit_t2_proposal", "verify_confirmed_t2_proposal")},
+        "is_stopped": _comp_is_stopped,
+        "state_root": state_root,
+        "confirm_and_consume_t2_proposal": _comp_confirm_and_consume_t2_proposal,
+        "get_plan_encryption_key": _comp_plan_key,
+        "get_intent_router": _get_v4_router,
+        "passphrase": passphrase,
+        "recovery_code": recovery_code,
     }))
 
     return app

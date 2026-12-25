@@ -10,6 +10,8 @@ bindsym --locked --inhibited $mod+Escape exec /usr/libexec/hexgenie/hardware-sto
 bindsym --locked --inhibited XF86Stop exec /usr/libexec/hexgenie/hardware-stop.sh
 # Non-destructive renderer recovery: reload the WebView; jobs and STOP stay untouched.
 bindsym --locked --inhibited $mod+z exec /usr/libexec/hexgenie/kiosk-reload.sh
+# Focus the Intent Bar inside the kiosk without touching jobs, STOP, or network policy.
+bindsym --locked --inhibited $mod+space exec /usr/libexec/hexgenie/kiosk-focus-intent.sh
 
 # Audio: PipeWire + WirePlumber in this session.
 exec /usr/bin/pipewire

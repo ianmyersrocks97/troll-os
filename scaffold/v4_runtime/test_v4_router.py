@@ -379,3 +379,169 @@ def test_b11_override_word_boundary_local_model_confidence_and_shadow_cap():
         r.route("chapter 12 overview", confidence=0.9, action_id=f"cap-{i}")
     assert len(r.shadow_log) == 500
     assert r.shadow_log[-1]["action_id"] == "cap-509"
+
+
+def test_schema_constrained_output_valid_repair_and_decline():
+    import json
+
+    schema = {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["action", "count"],
+        "properties": {"action": {"type": "string"}, "count": {"type": "integer"}},
+    }
+
+    # 1. Valid structured output passes on first call.
+    t_ok, calls_ok = _transport(lambda req, n: httpx.Response(200, json=_reply('{"action":"trim","count":2}')))
+    r_ok = DirectRouter(transport=t_ok)
+    out_ok = r_ok.route("trim two clips", response_schema=schema, schema_name="clip_op")
+    sent_body = json.loads(calls_ok[0].content)
+    assert out_ok["mode"] == "local-model" and json.loads(out_ok["result"]) == {"action": "trim", "count": 2}
+    assert out_ok["model_calls"] == 1 and r_ok.model_calls == 1
+    assert sent_body["max_tokens"] == 768
+    assert sent_body["response_format"] == {
+        "type": "json_schema",
+        "json_schema": {"name": "clip_op", "strict": True, "schema": schema},
+    }
+
+    # 2. Malformed JSON -> exactly 1 repair call succeeds (model_calls == 2).
+    t_rep, calls_rep = _transport(
+        lambda req, n: httpx.Response(200, json=_reply("not json" if n == 1 else '{"action":"ok","count":1}'))
+    )
+    r_rep = DirectRouter(transport=t_rep)
+    out_rep = r_rep.route("do op", response_schema=schema)
+    assert out_rep["mode"] == "local-model" and json.loads(out_rep["result"]) == {"action": "ok", "count": 1}
+    assert len(calls_rep) == 2 and out_rep["model_calls"] == 2 and r_rep.model_calls == 2
+
+    # 3. Two failures -> decline cleanly with no extra stacked retries (model_calls == 2).
+    t_bad, calls_bad = _transport(lambda req, n: httpx.Response(200, json=_reply('{"action":"bad"}')))
+    r_bad = DirectRouter(transport=t_bad)
+    out_bad = r_bad.route("do op", response_schema=schema)
+    assert out_bad["mode"] == "declined" and out_bad["reason"] == "schema_validation_failed"
+    assert len(calls_bad) == 2 and out_bad["model_calls"] == 2 and r_bad.model_calls == 2
+
+    # 4. NaN constant is rejected strictly and repaired/declined.
+    t_nan, calls_nan = _transport(lambda req, n: httpx.Response(200, json=_reply('{"action":"bad","count":NaN}')))
+    out_nan = DirectRouter(transport=t_nan).route("do op", response_schema=schema)
+    assert out_nan["mode"] == "declined" and len(calls_nan) == 2
+
+
+def test_token_limits_and_caller_schema_beats_request_extra():
+    import contextlib
+    import json
+
+    schema = {"type": "object", "required": ["ok"], "properties": {"ok": {"type": "boolean"}}}
+    seen = []
+
+    def handler(req, n):
+        seen.append(json.loads(req.content))
+        return httpx.Response(200, json=_reply('{"ok": true}'))
+
+    t, _ = _transport(handler)
+    r = DirectRouter(
+        transport=t,
+        resolve_local=lambda: contextlib.nullcontext({
+            "endpoint": "http://127.0.0.1:8080/v1",
+            "model": "local-second",
+            "request_extra": {
+                "max_tokens": 4096,
+                "response_format": {"type": "text"},
+                "temperature": 0,
+            },
+        }),
+    )
+    out = r.route("check", response_schema=schema)
+    assert out["mode"] == "local-model"
+    assert seen[0]["max_tokens"] == 768
+    assert seen[0]["temperature"] == 0
+    assert seen[0]["response_format"]["type"] == "json_schema"
+    assert seen[0]["response_format"]["json_schema"]["schema"] == schema
+
+    # No response_schema leaves request body unchanged apart from token limits.
+    seen.clear()
+    r2 = DirectRouter(transport=_transport(handler)[0])
+    r2.route("plain question")
+    assert seen[0] == {"model": "local-second", "messages": [{"role": "user", "content": "plain question"}], "max_tokens": 768}
+
+    # Input > 2048 estimated tokens is refused without calling the endpoint.
+    t_forbid, calls_forbid = _transport(_forbidden)
+    long_text = "x" * 7000
+    out_long = DirectRouter(transport=t_forbid).route(long_text)
+    assert out_long["mode"] == "declined" and out_long["reason"] == "input_token_limit_exceeded"
+    assert calls_forbid == []
+
+
+def test_repair_checks_input_limit_holds_lease_counts_failed_post_and_is_thread_safe():
+    import contextlib
+    import threading
+
+    schema = {"type": "object", "required": ["ok"], "properties": {"ok": {"type": "boolean"}}}
+
+    # 1. 2047-token prompt whose first reply fails schema must NOT send >2048-token repair prompt.
+    t_lim, calls_lim = _transport(lambda req, n: httpx.Response(200, json=_reply("not json")))
+    r_lim = DirectRouter(transport=t_lim)
+    near_limit = "x" * (2046 * 3)  # len//3 + 1 == 2047
+    out_lim = r_lim.route(near_limit, response_schema=schema)
+    assert out_lim["mode"] == "declined" and out_lim["reason"] == "input_token_limit_exceeded"
+    assert len(calls_lim) == 1 and out_lim["model_calls"] == 1
+
+    # 2. Repair call executes while resolve_local() lease is STILL held.
+    lease_active = [False]
+    lease_states = []
+
+    @contextlib.contextmanager
+    def tracked_lease():
+        lease_active[0] = True
+        try:
+            yield {"endpoint": "http://127.0.0.1:8080/v1", "model": "local-second"}
+        finally:
+            lease_active[0] = False
+
+    def lease_handler(req, n):
+        lease_states.append(lease_active[0])
+        return httpx.Response(200, json=_reply("bad" if n == 1 else '{"ok": true}'))
+
+    t_lease, _ = _transport(lease_handler)
+    r_lease = DirectRouter(transport=t_lease, resolve_local=tracked_lease)
+    out_lease = r_lease.route("check", response_schema=schema)
+    assert out_lease["mode"] == "local-model" and lease_states == [True, True] and lease_active[0] is False
+
+    # 3. Failed repair HTTP post is still counted in declined model_calls and router.model_calls.
+    def fail_repair(req, n):
+        if n == 1:
+            return httpx.Response(200, json=_reply("bad"))
+        return httpx.Response(500)
+
+    t_fail, calls_fail = _transport(fail_repair)
+    r_fail = DirectRouter(transport=t_fail)
+    out_fail = r_fail.route("check", response_schema=schema)
+    assert out_fail["mode"] == "declined" and len(calls_fail) == 2
+    assert out_fail["model_calls"] == 2 and r_fail.model_calls == 2
+
+    # 4. Concurrent route() calls report accurate per-request model_calls == 1.
+    barrier = threading.Barrier(2, timeout=5)
+
+    def conc_handler(req, n):
+        barrier.wait()
+        return httpx.Response(200, json=_reply("ok"))
+
+    t_conc, _ = _transport(conc_handler)
+    r_conc = DirectRouter(transport=t_conc)
+    results = []
+    threads = [threading.Thread(target=lambda: results.append(r_conc.route("hi"))) for _ in range(2)]
+    for th in threads:
+        th.start()
+    for th in threads:
+        th.join(5)
+    assert len(results) == 2
+    assert [res["model_calls"] for res in results] == [1, 1]
+    assert r_conc.model_calls == 2
+
+    # 5. P0 schema failure logs only the exception type in schema_error (never quotes model text).
+    p0_secret = "HIV_RESULT_JANE_ROE_SECRET"
+    t_p0, _ = _transport(lambda req, n: httpx.Response(200, json=_reply(f'{{"ok": "{p0_secret}"}}')))
+    r_p0 = DirectRouter(transport=t_p0)
+    out_p0 = r_p0.route("check", payload_class="P0", response_schema=schema)
+    assert out_p0["mode"] == "declined"
+    assert out_p0["schema_error"] == "ValidationError"
+    assert p0_secret not in str(out_p0)

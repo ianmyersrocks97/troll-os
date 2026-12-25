@@ -21,6 +21,7 @@ import contextlib
 import contextvars
 import json
 import re
+import threading
 import urllib.parse
 import urllib.request
 import uuid
@@ -46,6 +47,30 @@ LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 NEVER_EGRESS_CLASSES = frozenset({"speech", "sensor-derived"})
 DECLINE_OPTIONS = ("think hosted", "teach me", "skip")
 DEFAULT_CONFIDENCE_THRESHOLD = 0.6
+MAX_LOCAL_INPUT_TOKENS = 2048
+MAX_LOCAL_OUTPUT_TOKENS = 768
+
+
+class _InputLimitExceeded(ValueError):
+    """Raised before calling a local endpoint when input exceeds MAX_LOCAL_INPUT_TOKENS."""
+
+
+def _parse_strict_json_object(raw: Any) -> Any:
+    if not isinstance(raw, str):
+        raise ValueError("response content is not a string")
+
+    def _no_const(_name: str) -> Any:
+        raise ValueError("non-finite JSON constant")
+
+    return json.loads(raw, parse_constant=_no_const)
+
+
+def _validate_schema_output(raw: Any, response_schema: dict[str, Any]) -> str:
+    import jsonschema
+
+    parsed = _parse_strict_json_object(raw)
+    jsonschema.validate(instance=parsed, schema=response_schema)
+    return json.dumps(parsed, ensure_ascii=False, allow_nan=False)
 
 # The job of the request being routed, for `resolve_local` (the hive's roster reads it). Plain word rules, no model call; {} = unsure = the everyday role.
 LOCAL_JOB: contextvars.ContextVar[dict] = contextvars.ContextVar("v4_local_job", default={})
@@ -86,6 +111,16 @@ def validate_local_endpoint(endpoint: str) -> str:
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         raise PermissionError(f"refusing redirect from a loopback model endpoint to {newurl!r}")
+
+
+def _got_http_response(exc: BaseException) -> bool:
+    try:
+        import httpx
+    except ImportError:
+        httpx = None
+    if httpx is not None and isinstance(exc, httpx.HTTPStatusError):
+        return True
+    return isinstance(exc, urllib.request.HTTPError)
 
 
 def _is_transient(exc: BaseException) -> bool:
@@ -140,6 +175,7 @@ class DirectRouter:
         self.timeout_s = timeout_s
         self.why_log: list[dict[str, Any]] = []
         self.model_calls = 0
+        self._calls_lock = threading.Lock()
         self.shadow_artifact: Any = shadow_artifact
         self.shadow_log: list[dict[str, Any]] = []
         self._user_overrides: dict[str, str] = {}
@@ -293,6 +329,8 @@ class DirectRouter:
         hosted_approved: bool = False,
         action_id: str | None = None,
         profile_boundaries: dict[str, Any] | None = None,
+        response_schema: dict[str, Any] | None = None,
+        schema_name: str = "hive_response",
     ) -> dict[str, Any]:
         """Tier 0 skills, then Tier 1 local model (confidence >= bar), then Tier 2 only if approved."""
         action_id = action_id or uuid.uuid4().hex
@@ -306,6 +344,8 @@ class DirectRouter:
             confidence=confidence,
             hosted_approved=hosted_approved,
             profile_boundaries=profile_boundaries,
+            response_schema=response_schema,
+            schema_name=schema_name,
         )
         self._record_shadow(action_id, text, out["mode"])
         return out
@@ -319,6 +359,8 @@ class DirectRouter:
         confidence: float,
         hosted_approved: bool,
         profile_boundaries: dict[str, Any] | None,
+        response_schema: dict[str, Any] | None = None,
+        schema_name: str = "hive_response",
     ) -> dict[str, Any]:
         override = self._match_user_override(text)
         if override is not None:
@@ -398,7 +440,8 @@ class DirectRouter:
                     "below_confidence",
                 )
             return self._ask_local(text, action_id, confidence, pc, "Your override asked", override_applied=True,
-                                   override_key=matched_key, override_mode=override_mode)
+                                   override_key=matched_key, override_mode=override_mode,
+                                   response_schema=response_schema, schema_name=schema_name)
 
         if hosted_approved:
             pb = self.profile_boundaries if profile_boundaries is None else profile_boundaries
@@ -412,7 +455,8 @@ class DirectRouter:
                 "below_confidence",
             )
 
-        return self._ask_local(text, action_id, confidence, pc, "I asked")
+        return self._ask_local(text, action_id, confidence, pc, "I asked",
+                               response_schema=response_schema, schema_name=schema_name)
 
     @contextlib.contextmanager
     def _local_choice(self):
@@ -422,14 +466,20 @@ class DirectRouter:
             with self.resolve_local() as choice:
                 yield choice
 
-    def _ask_local(self, text, action_id, confidence, pc, lead, **extra) -> dict:
+    def _ask_local(self, text, action_id, confidence, pc, lead, *,
+                   response_schema: dict[str, Any] | None = None,
+                   schema_name: str = "hive_response", **extra) -> dict:
         job = LOCAL_JOB.set(job_of(text))
         try:
-            return self._ask_chosen(text, action_id, confidence, pc, lead, **extra)
+            return self._ask_chosen(text, action_id, confidence, pc, lead,
+                                    response_schema=response_schema, schema_name=schema_name, **extra)
         finally:
             LOCAL_JOB.reset(job)
 
-    def _ask_chosen(self, text, action_id, confidence, pc, lead, **extra) -> dict:
+    def _ask_chosen(self, text, action_id, confidence, pc, lead, *,
+                    response_schema: dict[str, Any] | None = None,
+                    schema_name: str = "hive_response", **extra) -> dict:
+        req_calls = [0]
         with self._local_choice() as choice:
             model, why = choice.get("model"), choice.get("reason")
             if why:
@@ -445,21 +495,82 @@ class DirectRouter:
                                      "You can say think hosted, teach me, or skip.", f"local_switching:{why}", **extra)
             endpoint = validate_local_endpoint(choice["endpoint"])
             try:
-                reply = self._local_chat(text, endpoint, model, choice.get("request_extra"))
+                reply = self._local_chat(
+                    text, endpoint, model, choice.get("request_extra"),
+                    response_schema=response_schema, schema_name=schema_name,
+                    _req_calls=req_calls,
+                )
+            except _InputLimitExceeded:
+                return self._decline(action_id, confidence, pc,
+                                     f"The request exceeded the {MAX_LOCAL_INPUT_TOKENS}-token local input limit, so I stopped.",
+                                     "input_token_limit_exceeded", **extra)
             except PermissionError:
                 raise
             except Exception as exc:  # noqa: BLE001 - an unreachable local model is a graceful decline
-                return self._decline(action_id, confidence, pc,
-                                     "The local model didn't answer, so I stopped rather than send this anywhere else. "
-                                     "You can say think hosted, teach me, or skip.", f"local_unavailable:{type(exc).__name__}", **extra)
-        content = ((reply.get("choices") or [{}])[0].get("message") or {}).get("content")
+                declined = self._decline(action_id, confidence, pc,
+                                         "The local model didn't answer, so I stopped rather than send this anywhere else. "
+                                         "You can say think hosted, teach me, or skip.",
+                                         f"local_unavailable:{type(exc).__name__}", **extra)
+                declined["model_calls"] = req_calls[0]
+                return declined
+            content = ((reply.get("choices") or [{}])[0].get("message") or {}).get("content")
+            if response_schema is not None:
+                try:
+                    content = _validate_schema_output(content, response_schema)
+                except Exception as exc:  # noqa: BLE001 - one schema-repair call inside lease, no stacked retry
+                    repair_prompt = (
+                        f"{text}\n\n"
+                        f"Your previous reply failed JSON schema validation ({type(exc).__name__}: {str(exc)[:180]}). "
+                        "Return ONLY valid JSON matching the schema."
+                    )
+                    if job_of(repair_prompt)["input_tokens"] > MAX_LOCAL_INPUT_TOKENS:
+                        declined = self._decline(
+                            action_id, confidence, pc,
+                            f"The schema repair prompt exceeded the {MAX_LOCAL_INPUT_TOKENS}-token local input limit, so I stopped.",
+                            "input_token_limit_exceeded",
+                            **extra,
+                        )
+                        declined["model_calls"] = req_calls[0]
+                        return declined
+                    repair_body = self._build_local_body(
+                        repair_prompt, model, choice.get("request_extra"),
+                        response_schema=response_schema, schema_name=schema_name,
+                    )
+                    try:
+                        repair_reply = self._post_once(endpoint + "/chat/completions", repair_body)
+                        req_calls[0] += 1
+                        with self._calls_lock:
+                            self.model_calls += 1
+                        repair_content = ((repair_reply.get("choices") or [{}])[0].get("message") or {}).get("content")
+                        content = _validate_schema_output(repair_content, response_schema)
+                    except PermissionError:
+                        raise
+                    except Exception as repair_exc:  # noqa: BLE001
+                        if _got_http_response(repair_exc):
+                            req_calls[0] += 1
+                            with self._calls_lock:
+                                self.model_calls += 1
+                        err_summary = (
+                            type(repair_exc).__name__
+                            if (pc == "P0" or pc in NEVER_EGRESS_CLASSES)
+                            else f"{type(repair_exc).__name__}: {str(repair_exc)[:180]}"
+                        )
+                        declined = self._decline(
+                            action_id, confidence, pc,
+                            "The local model did not return valid JSON matching the required schema, so I stopped.",
+                            "schema_validation_failed",
+                            schema_error=err_summary,
+                            **extra,
+                        )
+                        declined["model_calls"] = req_calls[0]
+                        return declined
         note = {None: "", "preferred_is_running": " It is the hive's pick.",
                 "running_model_used_no_swap_for_interactive":
                     f" The hive prefers {choice.get('preferred')}, but I do not make you wait for a model swap.",
                 "hive_choice_unavailable": " The hive's choice was unavailable, so this is the built-in default."}.get(why, "")
         e = self._why(action_id, model, "local-model", confidence, pc, endpoint,
                       f"{lead} the local model {model}{f' (role: {role})' if role else ''} on this machine; nothing left the device and it cost $0.{note}", **extra)
-        return {**e, "result": content, "model_calls": 1}
+        return {**e, "result": content, "model_calls": req_calls[0]}
 
     # ---- Tier 1: loopback model ------------------------------------------------------------------
     def _post_once(self, url: str, body: dict) -> dict:
@@ -481,30 +592,68 @@ class DirectRouter:
         with opener.open(req, timeout=self.timeout_s) as resp:
             return json.loads(resp.read())
 
+    def _build_local_body(self, text: str, model: str, request_extra: dict | None = None, *,
+                          response_schema: dict[str, Any] | None = None,
+                          schema_name: str = "hive_response") -> dict:
+        body = {**(request_extra or {}), "model": model, "messages": [{"role": "user", "content": text}]}
+        raw_max = body.get("max_tokens")
+        if raw_max is None or isinstance(raw_max, bool):
+            body["max_tokens"] = MAX_LOCAL_OUTPUT_TOKENS
+        else:
+            body["max_tokens"] = max(1, min(int(raw_max), MAX_LOCAL_OUTPUT_TOKENS))
+        if response_schema is not None:
+            # Caller's schema always beats any response_format supplied in request_extra.
+            body["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": str(schema_name or "hive_response"),
+                    "strict": True,
+                    "schema": response_schema,
+                },
+            }
+        return body
+
     def _local_chat(self, text: str, endpoint: str | None = None, model: str | None = None,
-                    request_extra: dict | None = None) -> dict:
+                    request_extra: dict | None = None, *,
+                    response_schema: dict[str, Any] | None = None,
+                    schema_name: str = "hive_response",
+                    _req_calls: list[int] | None = None) -> dict:
+        if job_of(text)["input_tokens"] > MAX_LOCAL_INPUT_TOKENS:
+            raise _InputLimitExceeded(f"input exceeds {MAX_LOCAL_INPUT_TOKENS} tokens")
         endpoint, model = endpoint or self.endpoint, model or self.model
         url = endpoint + "/chat/completions"
-        body = {**(request_extra or {}), "model": model, "messages": [{"role": "user", "content": text}]}
+        body = self._build_local_body(text, model, request_extra,
+                                      response_schema=response_schema, schema_name=schema_name)
+
+        def _count_and_post() -> dict:
+            try:
+                res = self._post_once(url, body)
+            except Exception as exc:  # noqa: BLE001
+                if _got_http_response(exc):
+                    if _req_calls is not None:
+                        _req_calls[0] += 1
+                    with self._calls_lock:
+                        self.model_calls += 1
+                raise
+            if _req_calls is not None:
+                _req_calls[0] += 1
+            with self._calls_lock:
+                self.model_calls += 1
+            return res
+
         try:
             from tenacity import Retrying, retry_if_exception, stop_after_attempt, wait_none
         except ImportError:
             try:
-                res = self._post_once(url, body)
-                self.model_calls += 1
-                return res
+                return _count_and_post()
             except Exception as exc:  # noqa: BLE001
                 if not _is_transient(exc):
                     raise
-                res = self._post_once(url, body)  # the one retry
-                self.model_calls += 1
-                return res
+                return _count_and_post()  # the one retry
         for attempt in Retrying(stop=stop_after_attempt(2), wait=wait_none(),
                                 retry=retry_if_exception(_is_transient), reraise=True):
             with attempt:
-                res = self._post_once(url, body)
-                self.model_calls += 1
-                return res
+                return _count_and_post()
         raise RuntimeError("unreachable")  # pragma: no cover
 
     # ---- Tier 2: approved $0 hosted CLI ----------------------------------------------------------

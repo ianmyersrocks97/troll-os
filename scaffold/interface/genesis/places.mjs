@@ -36,6 +36,9 @@ import {createProfessionPanel} from './professions.mjs'
 const keyOf=s=>s[0].toUpperCase()+s.slice(1)
 const names={settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',skills:'Skills',resources:'Resources',workorders:'Work orders',controls:'Controls',hold:'Hold the orb',photo:'Photo tool',control:'Local control',packs:'Packs',docs:'Notes & Docs',memory:'Memory',voice:'Voice & Session',audio:'Audio studio',story:'Story timeline',learning:'Learning & Sandbox',studio3d:'3D Studio & Channels',profiles:'Profiles & Privacy',2048:'2048',games:'Games',sort:'Picture sorting',covers:'Covers (M61)',planning:'Planning',inspect:'Inspect & Learning',holding:'30-Day Holding',models:'Local Model Seats',onboarding:'Onboarding (12 Acts)',sensors:'Needs-You & Sensors',projection:'Projection & Calibration',coverage:'Coverage & Schedule',reforge:'Bounded Reforge (W15)',mesh:'Device Mesh & Slots',foundry:'Adapter Foundry & MS3',publish:'W12 Coverage & Publish',sidetask:'Side-Tasks & Milestones',files:'Files & Archives',office:'Office & PDF Studio',comms:'Encrypted Mail & Cal',utils:'Utilities & QR',photo2:'Photo Studio v2',nle:'Video NLE Studio',mediagen:'MediaGen Bridge',gameforge:'Game Forge Studio',pipeline3d:'3D & 4D Pipeline',motionstudio:'Motion & Gestures',avatarstudio:'Speaking Avatar',teachstudio:'Teaching Studio',professions:'Profession Studios',harness:'Sovereign Harness',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view',tiers:'Tiers'}
 export const pageTitle=k=>Object.hasOwn(names,k)?names[k]:undefined
+export const DEV_ONLY_PLACES=new Set(['inspect','holding','models','projection','coverage','reforge','mesh','foundry','publish','sidetask','harness','tiers','covers','onboarding','photo2','nle','mediagen','gameforge','pipeline3d','motionstudio','avatarstudio','teachstudio','professions','story','learning','studio3d'])
+export const ALWAYS_VISIBLE_PLACES=new Set(['photo','voice','audio','files','office','comms','utils','planning','docs','memory','work','2048','games','sort','profiles','sensors','controls','control','inbox','sleep','setup','help'])
+const RESOURCE_PROFILES=[['desk','Desk (Work)'],['create','Create'],['play','Play']]
 const check=(label,checked,fn)=>{
   const c=el('input',{type:'checkbox',checked})
   c.onchange=()=>fn(c.checked)
@@ -104,16 +107,33 @@ export function places(api){
     if(!store('look',look))say('Appearance changed for this session only.')
   }
   function settings(){
-    const pref=(k,v)=>{state[k]=v;refresh();store('access',{motion:state.motion,contrast:state.contrast,size:state.size,calm:state.calm})}
+    const pref=(k,v)=>{state[k]=v;refresh();store('access',{motion:state.motion,contrast:state.contrast,size:state.size,calm:state.calm,devMode:!!state.devMode})}
+    const switchProfile=pName=>{
+      if(!api.coordinator?.isLive?.()){
+        say('Offline mode: resource profiles need the local HIVE Coordinator.')
+        return
+      }
+      api.coordinator.switchCompProfile(pName).then(res=>{
+        say('Resource profile set to '+(res?.profile||pName)+'.')
+      }).catch(err=>{
+        say('Profile switch refused: '+(err?.message||String(err)))
+      })
+    }
+    const coreLinks=[...ALWAYS_VISIBLE_PLACES].filter(k=>Object.hasOwn(names,k)).map(k=>link(k))
+    const devLinks=state.devMode?[link('inspect'),link('holding'),link('models'),link('projection'),link('coverage'),link('reforge'),link('mesh'),link('foundry'),link('publish'),link('sidetask'),link('harness'),link('tiers'),link('covers'),link('onboarding'),link('photo2'),link('nle'),link('mediagen'),link('gameforge'),link('pipeline3d'),link('motionstudio'),link('avatarstudio'),link('teachstudio'),link('professions'),link('story'),link('learning'),link('studio3d')]:[]
     return [
       h('Reading'),
       choice('Motion',state.motion,[['auto','Use system'],['full','Full'],['reduce','Reduced']],v=>pref('motion',v)),
       check('High contrast',state.contrast,v=>pref('contrast',v)),
       choice('Text size',String(state.size),[['1','Standard'],['1.15','Large'],['1.3','Largest']],v=>pref('size',+v)),
       check('Calm mode (0 idle redraw)',state.calm,v=>pref('calm',v)),
+      check('Developer Mode (show inspector panels)',!!state.devMode,v=>{pref('devMode',v);re()}),
       ...api.hold.accessControls(),
+      h('Resource profile'),
+      row(...RESOURCE_PROFILES.map(([id,label])=>button(label,()=>switchProfile(id)))),
       h('Appearance'),row(link('hold'),link('forge'),link('map'),link('packs'),link('text')),
-      h('On this device'),row(link('photo'),link('voice'),link('audio'),link('story'),link('learning'),link('studio3d'),link('profiles'),link('2048'),link('games'),link('sort'),link('covers'),link('planning'),link('inspect'),link('holding'),link('models'),link('onboarding'),link('sensors'),link('projection'),link('coverage'),link('reforge'),link('mesh'),link('foundry'),link('publish'),link('sidetask'),link('files'),link('office'),link('comms'),link('utils'),link('photo2'),link('nle'),link('mediagen'),link('gameforge'),link('pipeline3d'),link('motionstudio'),link('avatarstudio'),link('teachstudio'),link('professions'),link('harness'),link('control'),link('work'),link('tiers'),link('setup'),link('inbox'),link('sleep'),link('help')),
+      h('On this device'),row(...coreLinks),
+      ...(state.devMode?[h('Developer & Inspector'),row(...devLinks)]:[]),
       p('No external accounts, background scans or persistent voice uploads. Voice stays local & opt-in; only files you open are read.','quiet'),
       el('details',{},el('summary',{},'Local storage and permissions'),
         rest.settings(),

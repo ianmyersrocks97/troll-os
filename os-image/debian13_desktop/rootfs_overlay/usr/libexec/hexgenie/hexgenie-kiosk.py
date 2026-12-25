@@ -26,6 +26,8 @@ from kiosk_contract import (  # noqa: E402
     BRIDGE_HANDLER,
     COMMITTED_URI,
     FALLBACK_URI,
+    FOCUS_INTENT_JS_BODY,
+    INTENT_FOCUS_FLAG,
     READY_FILE,
     RELOAD_FLAG,
     SCRIPT_WORLD,
@@ -281,6 +283,17 @@ def build(Gtk, WebKit2, GLib, session, store, coord, fallback_uri=FALLBACK_URI):
             except OSError:
                 pass
             life.recover()
+        if os.path.exists(INTENT_FOCUS_FLAG):
+            try:
+                os.remove(INTENT_FOCUS_FLAG)
+            except OSError:
+                pass
+            try:
+                view.call_async_javascript_function(
+                    FOCUS_INTENT_JS_BODY, -1, None, SCRIPT_WORLD, None, None, None, None
+                )
+            except Exception as exc:
+                _log("kiosk focus-intent failed: " + type(exc).__name__)
         return True
 
     GLib.timeout_add(250, poll_reload)

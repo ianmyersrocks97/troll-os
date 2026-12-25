@@ -239,6 +239,7 @@ def provenance_block(build, firmware, raw_before):
     prov.update({"firmware": firmware, "image_raw_sha256": raw_before, "payload_tar_sha256": pay.get("tar_sha256"),
                  "payload_manifest_sha256": pay.get("manifest_sha256"), "room_html_sha256": pay.get("room_html_sha256"),
                  "build_mode": build.get("build_mode"),
+                 "state_mib": build.get("state_mib", 2048),
                  "include_test_overlay": build.get("include_test_overlay"),
                  "source_commits": pay.get("source_commits")})
     return prov

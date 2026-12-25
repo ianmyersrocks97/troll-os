@@ -55,11 +55,44 @@ export async function build({dev = false, entry = 'main.mjs'} = {}) {
     .replace('<!--DATA-->', () => [...licences(), ...godPacks(), ...Object.keys(TITANS).map(titanPack), handTracking()].join('\n'))
     .replace('/*APP*/', () => (`const forgeWorkerSource=${JSON.stringify(worker)};\n` + app).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--'))
 }
+export async function buildHashedAssets({dev = false, entry = 'main.mjs', outDir} = {}) {
+  pinned('package-lock.json')
+  const {mkdirSync} = await import('node:fs')
+  const dir = resolve(outDir || join(genesis, 'arena-assets'))
+  mkdirSync(dir, {recursive: true})
+  const vite = await import(pathToFileURL(cityRequire.resolve('vite')))
+  const app = await bundle(vite, entry, dev), worker = await bundle(vite, 'forge/worker.mjs', dev)
+  const manifest = {}
+  const emit = (bytes, ext, contentType) => {
+    const buf = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes)
+    const digest = sha(buf)
+    const filename = digest + ext
+    writeFileSync(join(dir, filename), buf)
+    manifest[digest] = {filename, content_type: contentType, bytes: buf.byteLength}
+    return digest
+  }
+  emit(FONT(), '.ttf', 'font/ttf')
+  for (const god of GODS) {
+    emit(verified(join(genesis, 'spatial', god + '-lean.glb'), lock.packs[god + '-lean.glb'].sha256), '.glb', 'model/gltf-binary')
+  }
+  for (const id of Object.keys(TITANS)) {
+    emit(verified(join(here, 'monsters', id + '.glb'), own.titans[id]), '.glb', 'model/gltf-binary')
+  }
+  const appDigest = emit(`const forgeWorkerSource=${JSON.stringify(worker)};\n` + app, '.js', 'application/javascript')
+  const manifestPath = join(dir, 'arena-assets.manifest.json')
+  writeFileSync(manifestPath, JSON.stringify({schema: 'hexgenie.arena_assets.v1', app_sha256: appDigest, assets: manifest}, null, 2) + '\n')
+  return {dir, manifestPath, count: Object.keys(manifest).length, appDigest}
+}
 if (process.argv[1] === import.meta.filename) {
   const option = name => process.argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3)
-  const target = option('out') ?? join(genesis, 'Arena.local.html'), html = await build({dev: process.argv.includes('--dev'), entry: option('entry')})
-  if (process.argv.includes('--check')) {
-    if (readFileSync(target, 'utf8') !== html) throw Error('Rebuild with arena/build-arena.mjs')
-  } else writeFileSync(target, html)
-  console.log('Arcane Arena', target, Buffer.byteLength(html), 'bytes', sha(html))
+  if (process.argv.includes('--hashed-assets')) {
+    const out = await buildHashedAssets({dev: process.argv.includes('--dev'), entry: option('entry'), outDir: option('out-dir')})
+    console.log('Arcane Arena hashed assets', out.manifestPath, out.count, 'files', out.appDigest)
+  } else {
+    const target = option('out') ?? join(genesis, 'Arena.local.html'), html = await build({dev: process.argv.includes('--dev'), entry: option('entry')})
+    if (process.argv.includes('--check')) {
+      if (readFileSync(target, 'utf8') !== html) throw Error('Rebuild with arena/build-arena.mjs')
+    } else writeFileSync(target, html)
+    console.log('Arcane Arena', target, Buffer.byteLength(html), 'bytes', sha(html))
+  }
 }

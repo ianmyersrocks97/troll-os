@@ -1,0 +1,59 @@
+version: 1
+apps:
+  blender:
+    label: Blender
+    spdx: GPL-2.0-or-later
+    executables: ["blender", "blender.exe"]
+    allowed_extensions: [".blend", ".obj", ".glb", ".stl", ".fbx"]
+    embedded_script_risk: true
+    disable_scripts_args: ["--factory-startup", "--disable-autoexec", "--offline-mode"]
+  godot:
+    label: Godot Engine
+    spdx: MIT
+    executables: ["godot", "godot4", "godot.exe"]
+    allowed_extensions: [".tscn", ".tres", ".godot"]
+    embedded_script_risk: true
+    disable_scripts_args: []
+  ffmpeg:
+    label: FFmpeg
+    spdx: GPL-3.0-or-later
+    executables: ["ffmpeg", "ffmpeg.exe"]
+    allowed_extensions: [".mp4", ".mkv", ".mov", ".webm", ".wav", ".flac", ".mp3"]
+    embedded_script_risk: false
+    disable_scripts_args: []
+    supports_direct_open: false
+  libreoffice:
+    label: LibreOffice
+    spdx: MPL-2.0
+    executables: ["soffice", "libreoffice", "soffice.exe"]
+    allowed_extensions: [".odt", ".ods", ".odp", ".docx", ".xlsx", ".pptx", ".pdf", ".csv"]
+    embedded_script_risk: true
+    disable_scripts_args: ["--norestore", "--safe-mode"]
+  vscodium:
+    label: VSCodium
+    spdx: MIT
+    executables: ["codium", "VSCodium.exe", "vscodium"]
+    allowed_extensions: [".py", ".js", ".ts", ".mjs", ".json", ".md", ".yaml", ".yml", ".txt", ".html", ".css"]
+    embedded_script_risk: true
+    disable_scripts_args: ["--disable-extensions"]
+  gimp:
+    label: GIMP
+    spdx: GPL-3.0-or-later
+    executables: ["gimp", "gimp-console", "gimp-2.10.exe"]
+    allowed_extensions: [".xcf", ".png", ".jpg", ".jpeg", ".webp", ".tiff"]
+    embedded_script_risk: false
+    disable_scripts_args: []
+  kdenlive:
+    label: Kdenlive
+    spdx: GPL-3.0-or-later
+    executables: ["kdenlive", "kdenlive.exe"]
+    allowed_extensions: [".kdenlive", ".mp4", ".mov", ".mkv"]
+    embedded_script_risk: false
+    disable_scripts_args: []
+  audacity:
+    label: Audacity
+    spdx: GPL-3.0-or-later
+    executables: ["audacity", "audacity.exe"]
+    allowed_extensions: [".aup3", ".wav", ".flac", ".mp3", ".ogg"]
+    embedded_script_risk: false
+    disable_scripts_args: []

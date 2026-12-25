@@ -67,6 +67,8 @@ READY_FILE = "/run/hexgenie/coordinator.json"
 COORD_SOCK = "/run/hexgenie/coordinator.sock"
 SWAY_SOCK_ENV = "SWAYSOCK"
 RELOAD_FLAG = "/run/hexgenie/kiosk-reload"
+INTENT_FOCUS_FLAG = "/run/hexgenie/kiosk-focus-intent"
+FOCUS_INTENT_JS_BODY = "document.dispatchEvent(new CustomEvent('hg-focus-intent'));"
 
 BRIDGE_HANDLER = "hg"
 SWAY_HANDLER = "hgSway"
@@ -141,6 +143,10 @@ READ_GET_EXACT = frozenset({
     "/api/planning/mom-catalog",
     "/api/factory/catalog",
     "/api/skills/list",
+    "/api/comp/profiles/status",
+    "/api/comp/apps",
+    "/api/comp/models/packs",
+    "/api/comp/folders",
 })
 # Parameterized reads: exactly one extra segment matching READ_GET_SEGMENT.
 READ_GET_SHAPES = (

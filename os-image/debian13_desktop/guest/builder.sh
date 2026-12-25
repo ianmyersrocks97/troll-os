@@ -24,10 +24,20 @@ mkdir -p /opt/hx; for p in gdisk e2fsprogs libext2fs2t64 libcom-err2 libpopt0 li
 export LD_LIBRARY_PATH=/opt/hx/usr/lib/x86_64-linux-gnu PATH=/opt/hx/usr/sbin:/opt/hx/usr/bin:$PATH
 
 CUR=partition; step $CUR
+STATE_MIB=2048
+if [ -f /payload/state_mib.txt ]; then
+  STATE_MIB="$(tr -d '[:space:]' < /payload/state_mib.txt)"
+fi
+case "$STATE_MIB" in ''|*[!0-9]*) echo "HX_STATE_MIB_INVALID:$STATE_MIB" > /dev/console; false ;; esac
+if [ "$STATE_MIB" -lt 2048 ] || [ "$STATE_MIB" -gt 65536 ]; then
+  echo "HX_STATE_MIB_OUT_OF_RANGE:$STATE_MIB" > /dev/console; false
+fi
 sgdisk --zap-all /dev/vda >/dev/null
+# Keep GPT partition numbers/labels stable, but place ESP (p6) physically BEFORE STATE (p5)
+# so virtual-disk STATE expansion is unambiguous and never blocked by p6.
 sgdisk -a 2048 -n1:2048:+2M -t1:ef02 -c1:HEXGENIE_BIOS -n2:0:+256M -t2:8300 -c2:HEXGENIE_BOOT \
   -n3:0:+6G -t3:8300 -c3:HEXGENIE_ROOT_A -n4:0:+6G -t4:8300 -c4:HEXGENIE_ROOT_B \
-  -n5:0:+2G -t5:8300 -c5:HEXGENIE_STATE -n6:0:+256M -t6:ef00 -c6:HEXGENIE_ESP /dev/vda >/dev/null
+  -n6:0:+256M -t6:ef00 -c6:HEXGENIE_ESP -n5:0:+${STATE_MIB}M -t5:8300 -c5:HEXGENIE_STATE /dev/vda >/dev/null
 blockdev --rereadpt /dev/vda; sleep 1
 for n in 2 3 4 5 6; do [ -b /dev/vda$n ]; done
 mkfs.ext4 -q -F -m 0 -L HEXGENIE_BOOT /dev/vda2
