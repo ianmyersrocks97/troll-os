@@ -101,4 +101,4 @@ the foot that is down stays put, he lifts his feet at least .12 leg lengths and 
 `bake_walk.py` makes the json from a lab folder outside the repository, seeded only with our own STAND and walking() poses: NVIDIA's sample clips are
 evaluation-only and must never seed anything that ships.
 A full step showed two faults in the bodies, both mended per god in `pack_home.GODS`: long robes were tied to knee and shin and ballooned (`robe`), and legs
-the mesh had grown together stretched like a web (`part`). Bodies from the god-maker inherit neither mark. Check: `test_walk.py`.
+the mesh had grown together stretched like a web (`part`). Look for the web from the side: from the front it cannot be seen. Bodies from the god-maker inherit neither mark. Check: `test_walk.py`.

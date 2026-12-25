@@ -69,7 +69,7 @@ class Bridge:
         self.leg = leg(*(self.ref_at[at(n)] for n in ("LeftLeg", "LeftShin", "LeftFoot")))
         self.god_leg = np.linalg.norm(self.god["L_LowerLeg"][1]) + np.linalg.norm(self.god["L_Foot"][1])
 
-    def pose(self, angles, forward, dip=0.0):
+    def pose(self, angles, forward):
         """Our bone angles (degrees) -> one model-body frame (J, 7), `forward` metres along +Z."""
         k = self.k
         turned, _ = W.fk(self.god, {b: W.rot_xyz(*a) for b, a in angles.items()})
@@ -107,7 +107,7 @@ class Bridge:
         return out
 
 
-def ours(bridge, phase):
+def ours(phase):
     """Our hand-made walk at a stride phase, both arms swinging so the model sees a natural walk."""
     rest = pack_home.STAND
     a, b = (pack_home.walking(rest, holds) for holds in "RL")
@@ -115,8 +115,7 @@ def ours(bridge, phase):
 
     def at(rows, bone):
         return tuple(np.interp(phase % 1, t, [r[bone][i] for r in rows]) for i in range(3))
-    angles = {bone: at(b[1] if bone in ("R_UpperArm", "R_LowerArm") else a[1], bone) for bone in a[1][0]}
-    return angles, float(np.interp(phase % 1, t, a[2]))
+    return {bone: at(b[1] if bone in ("R_UpperArm", "R_LowerArm") else a[1], bone) for bone in a[1][0]}
 
 
 def mirrored_half(walk):
@@ -136,7 +135,7 @@ def main():
     stride = STRIDE * bridge.leg / bridge.god_leg                                   # the same step for the model's longer legs
     step = stride / PERIOD
     # targets at heel strike, both feet down: aimed at the passing pose instead, the model limps and drifts 13 cm sideways
-    ourframe = lambda f: bridge.pose(ours(bridge, f / PERIOD + HEEL)[0], f * step)
+    ourframe = lambda f: bridge.pose(ours(f / PERIOD + HEEL), f * step)
     engine = mb.Engine(str(LAB / "motionbricks/motionbricks/assets/onnx/soma/mmm_v6_soma_fp32.onnx"), bridge.k, threads=4)
     context = np.stack([ourframe(f) for f in range(-3, 1)])
     cycles = []
@@ -147,7 +146,7 @@ def main():
         cycles.append((frames, contacts))
         context = frames[-4:]
     # the fourth stride, when the walk has settled; what is left between its two ends is spread over all of it
-    (previous, _), (frames, contacts) = cycles[2], cycles[3]
+    frames, contacts = cycles[3]
     loop = bridge.numbers(frames)
     for name, v in loop.items():
         gap = v[PERIOD] - v[0]
@@ -156,7 +155,6 @@ def main():
           "sideways sway", round(float(np.ptp(loop["hips"][:, 0])), 3))
     loop = mirrored_half({k: np.roll(v, round(HEEL * PERIOD), axis=0) for k, v in loop.items()})     # back to walking()'s phase
     loop["hips"][:, 0] -= loop["hips"][:, 0].mean()
-    hand = bridge.numbers(np.stack([bridge.pose(ours(bridge, f / PERIOD)[0], f * step) for f in range(PERIOD)]))
     # how the model's own feet behave before any correction, in the model's body
     k = bridge.k
     at = k.world(frames)[..., :3]
@@ -174,8 +172,7 @@ def main():
                        "model_sha256": PINS["motionbricks/motionbricks/assets/onnx/soma/mmm_v6_soma_fp32.onnx"],
                        "motionbricks_commit": "54fc563aeaaf819a753d72cc9fdc6713989cdd43", "three_motionbricks_commit": "0dfe1929dc513a636643422420fe53a0646e4a1f",
                        "seeds": "STAND and walking() of pack_home.py only; no sample clip of anyone's", "raw_slide_cm": raw}}
-    for name, walk in (("motionbricks", loop), ("hand", hand)):
-        out[name] = {k: np.round(v, 5).tolist() for k, v in walk.items()}
+    out["motionbricks"] = {k: np.round(v, 5).tolist() for k, v in loop.items()}
     (HERE / "walk_motionbricks.json").write_bytes((json.dumps(out, separators=(",", ":")) + "\n").encode())
 
 

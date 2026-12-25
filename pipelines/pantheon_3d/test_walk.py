@@ -43,8 +43,22 @@ def test_feet_stay_and_the_stride_loops(file):
         down = (strike + np.arange(8, 112)) % 240            # the half stride after his heel strikes, less a key at either end
         floor = feet[down, foot, 2] + pack_home.STRIDE * np.arange(8, 112) / 240        # where it is on the floor as he walks on
         assert np.ptp(floor) < .012, f"{file}: a foot slides {np.ptp(floor) * 100:.1f} cm"
-        assert np.ptp(feet[down, foot, 1]) < .015
+        assert np.ptp(feet[down, foot, 1]) < .006, f"{file}: a planted foot rises {np.ptp(feet[down, foot, 1]) * 100:.1f} cm"
         assert np.ptp(feet[:, foot, 1]) > .06, f"{file} shuffles"
+        swing = feet[(strike + np.arange(124, 241, 13)) % 240, foot, 2]           # the lifted half, in nine equal parts
+        assert np.diff(swing).min() > 0 and np.diff(swing).max() < .3 * np.ptp(swing), f"{file}: a lifted foot hangs back, then snaps forward"
+
+
+def test_the_smallest_turn_also_turns_right_round():
+    for a, b in ((0, 1, 0), (0, -1, 0)), ((1, 0, 0), (-1, 0, 0)), ((0, 1, 0), (0, 0, 1)), ((0, 1, 0), (0, 1, 0)):
+        m = walk.swing(np.array(a, float), np.array(b, float))
+        assert np.allclose(m @ a, b) and np.allclose(m @ m.T, np.eye(3)) and np.isclose(np.linalg.det(m), 1)
+
+
+def test_ganesh_and_brigid_are_hung_and_cut():
+    for god in "ganesh", "brigid":
+        me = pack_home.GODS[god]
+        assert me["part"] <= me["robe"][0], "a cut above the hem would open his robe"
 
 
 def test_a_robe_hangs_from_the_hips():
@@ -63,3 +77,7 @@ def test_joined_legs_are_cut():
     out, left = pack_home.parted(row, points, np.array([(0, 1, 2), (0, 1, 4), (2, 3, 4)]), bones, .5)
     assert left.tolist() == [[0, 1, 4], [2, 3, 4]] and np.allclose(out.sum(1), 1)
     assert out[1, 1] == 1 and out[2, 5] == 1 and out[4, 1] == .5
+    row[4] = 0                                                 # low, but on the hips alone: neither leg's
+    points[4, 1] = .1
+    out, left = pack_home.parted(row, points, np.array([(0, 1, 4), (2, 3, 4)]), bones, .5)
+    assert len(left) == 2 and not out[4].any()

@@ -16,113 +16,113 @@
   "packs": {
     "poseidon.glb": {
       "god": "poseidon",
-      "bytes": 2729700,
-      "sha256": "04a7d493f77c12be9e740737e41d2b2e68a2ba22dad73c66516a87430accb7ab",
+      "bytes": 2729696,
+      "sha256": "82c62792c1cc57fbb1e5dc232a377fa516a5aa4db74a95788b572c99f04602bc",
       "quality": "full",
       "texturePixels": 1024
     },
     "poseidon-lean.glb": {
       "god": "poseidon",
-      "bytes": 1194368,
-      "sha256": "78b74a49a723b799be5a2ab247ca41c097cd0a8657a0d7f6052acd203a3dc1c7",
+      "bytes": 1194360,
+      "sha256": "2a1d8b5ff94e935acce2795bed7f7e470b5c7552a067192e600e992f12f84972",
       "quality": "lean",
       "texturePixels": 512
     },
     "daedalus.glb": {
       "god": "daedalus",
-      "bytes": 2897012,
-      "sha256": "45269e376d295ab30740a58a1dcb0a7bc3b1e66894a41ffd31cb91f98886a591",
+      "bytes": 2896748,
+      "sha256": "3b6e57a3acf3792073a570b3eb94a56a657bb03d4c6a03ecd9c89d5c396464d7",
       "quality": "full",
       "texturePixels": 1024
     },
     "daedalus-lean.glb": {
       "god": "daedalus",
-      "bytes": 1283312,
-      "sha256": "91b8db72faf8a352a0b4d6961efff81c8e39a268de01622219b5258f5e647cca",
+      "bytes": 1283188,
+      "sha256": "ca8a0a2fc69c663f92a5d3d50730613f9bf0afb1ecb13d0c2ffc26b3e279937c",
       "quality": "lean",
       "texturePixels": 512
     },
     "hermes.glb": {
       "god": "hermes",
-      "bytes": 2811900,
-      "sha256": "15568637fff62bcb0e4d7ec170a299d85a664f28e2262d0772fb11034cb213a6",
+      "bytes": 2811792,
+      "sha256": "ce460974358e6e456076e496843bad1c670bb974d65314cd0c9ee7a48b035c6e",
       "quality": "full",
       "texturePixels": 1024
     },
     "hermes-lean.glb": {
       "god": "hermes",
-      "bytes": 1271632,
-      "sha256": "7c444a9557f68266ca0a1122ce347bb419a508405f04e19e0027f778f704e31e",
+      "bytes": 1271596,
+      "sha256": "52bb0d1ee34ca8f39bb6704c67e631c4c00aad0e98b61c1e89bd7d111ed71405",
       "quality": "lean",
       "texturePixels": 512
     },
     "athena.glb": {
       "god": "athena",
       "bytes": 2769452,
-      "sha256": "67c922ab3038771b7f031d1a4e72b5b23c9b204d09873dfe79a0884b42314ae3",
+      "sha256": "21a31d010b71ebf3220258f98a7c4a0c9a6a461ee47876ae486f25c5c4017ef2",
       "quality": "full",
       "texturePixels": 1024
     },
     "athena-lean.glb": {
       "god": "athena",
-      "bytes": 1213132,
-      "sha256": "c1307c5060a6b63814e2237ec00b792c80e38bd5c8e5ef8f615271ef6c507383",
+      "bytes": 1213128,
+      "sha256": "9815e2195b13a8b64906b3b6976e0b07153b2f2605e18299d54f411d0fcb59d6",
       "quality": "lean",
       "texturePixels": 512
     },
     "hephaestus.glb": {
       "god": "hephaestus",
-      "bytes": 2799544,
-      "sha256": "e58d957995afabac01e8cba2a80970ee19aa1dfdbce11aa84764c06f4ea2703e",
+      "bytes": 2798760,
+      "sha256": "ff10a73e217ee9fca7cd74216fe5c0053288da9f12c8cfa0e1bd174b9961b309",
       "quality": "full",
       "texturePixels": 1024
     },
     "hephaestus-lean.glb": {
       "god": "hephaestus",
-      "bytes": 1246116,
-      "sha256": "4b01e09cfa500b0001047f1418cc73b311e44228796613ef82635529be4b4023",
+      "bytes": 1245788,
+      "sha256": "d93fdd54cb03a922d3716193a862d7693e8ce886498d08e6c7e87523e2d62d25",
       "quality": "lean",
       "texturePixels": 512
     },
     "apollo.glb": {
       "god": "apollo",
-      "bytes": 2734892,
-      "sha256": "52a3fe23b396f21dd58fb59615913bc33681ab27a2c76a8dfcfd2e8979e45f3e",
+      "bytes": 2734696,
+      "sha256": "8ab3537d2992b04242e4b8a0948539fa8eb67c6b29d4befbf185fc9fa2497e60",
       "quality": "full",
       "texturePixels": 1024
     },
     "apollo-lean.glb": {
       "god": "apollo",
-      "bytes": 1258436,
-      "sha256": "38a5dd7bd7ea919100e7c137ceb75e35c5c5e6ed640e3db3f1cdc1304ca61df7",
+      "bytes": 1258324,
+      "sha256": "69de32896347f267ac4ddc237fc59de231b32abf9eba7dff6855a6858b02162e",
       "quality": "lean",
       "texturePixels": 512
     },
     "hera.glb": {
       "god": "hera",
-      "bytes": 2857848,
-      "sha256": "f0d7a0aea60bf0c5c06109ab03721e0a50ccba93ae819d39311b8adb377e6553",
+      "bytes": 2857840,
+      "sha256": "414334b381b85df1a96e1034143eefb97ccb521bdc6d34b438ae809f8c20eec3",
       "quality": "full",
       "texturePixels": 1024
     },
     "hera-lean.glb": {
       "god": "hera",
-      "bytes": 1267756,
-      "sha256": "43e7adcc0e7e2ed8221125f8cde092bbfbc1f271360326f0351ff3ded08f60c5",
+      "bytes": 1267748,
+      "sha256": "79eb6da626c37fbf8f4b98ab0086c96e71bff45d24201838949af8ae2bbccd6b",
       "quality": "lean",
       "texturePixels": 512
     },
     "loki.glb": {
       "god": "loki",
-      "bytes": 2564600,
-      "sha256": "c374ec45952844d08a95a485cc12e26e16240a4accbe0e49617da00e105e68a1",
+      "bytes": 2563704,
+      "sha256": "1cbdd20f9c09e88ae94bc9eb5e9c08ab0723b0c3ef421638ef50b2168715e55c",
       "quality": "full",
       "texturePixels": 1024
     },
     "loki-lean.glb": {
       "god": "loki",
-      "bytes": 1114528,
-      "sha256": "9db067ce054d138f17dbf488abe5eb1dc5d1c4ac89a31c2fdc65384d7d71a8a6",
+      "bytes": 1114132,
+      "sha256": "02a4e81494c465a7d24f1e0d693c1297f055cd2a9dc1cf4021469b970bae72b6",
       "quality": "lean",
       "texturePixels": 512
     },
@@ -142,217 +142,217 @@
     },
     "zeus.glb": {
       "god": "zeus",
-      "bytes": 2657164,
-      "sha256": "ded4adbb8f022838556d7a6e3041513d8b19d6e04139769da1934900d1acc964",
+      "bytes": 2657172,
+      "sha256": "8788601e30f666ff75fa3cae327281af9cab6cf6a9fe203167587bdf8930487d",
       "quality": "full",
       "texturePixels": 1024
     },
     "zeus-lean.glb": {
       "god": "zeus",
-      "bytes": 1165764,
-      "sha256": "d4cc8cdba232e66b09a71224c95b52d1f68df31b9dc92a57e2a21ce3a2e82944",
+      "bytes": 1165772,
+      "sha256": "883f8e278f948b3273459c5684f8ba7f0cce06377fa45f1891d5a7b15de30796",
       "quality": "lean",
       "texturePixels": 512
     },
     "brigid.glb": {
       "god": "brigid",
-      "bytes": 2805080,
-      "sha256": "74dc3eeec58427ea6075fbbce569af94c53affe5c52780995683c51641c03d3a",
+      "bytes": 2805060,
+      "sha256": "2c44d3eb4c189777e364d3172afcc26cf041d6149c1fd837899bb8a0b818e553",
       "quality": "full",
       "texturePixels": 1024
     },
     "brigid-lean.glb": {
       "god": "brigid",
-      "bytes": 1206312,
-      "sha256": "03def577fd47a570e913b584972614bed867d24e6ca77c5d2051fcd3ee7b396b",
+      "bytes": 1206284,
+      "sha256": "99a9165242e4115eaa8eebc60dbed6049340cb0b7b4437d2d6e07521a7a6b1b1",
       "quality": "lean",
       "texturePixels": 512
     },
     "ganesh.glb": {
       "god": "ganesh",
-      "bytes": 2881456,
-      "sha256": "df02b1b23675276bc5cb0e8767205aabf5d1f16211cdc42b1fcaa3f37a5bec03",
+      "bytes": 2881208,
+      "sha256": "d3a64f3d1b435503c92dadea2fe3de557dae7591d367db4ca1a8260c38dc048c",
       "quality": "full",
       "texturePixels": 1024
     },
     "ganesh-lean.glb": {
       "god": "ganesh",
-      "bytes": 1316756,
-      "sha256": "766137ae8ea8ed69734e2ccb691d3a516b718cb9c16579268a4b3b26ed9735da",
+      "bytes": 1316632,
+      "sha256": "4c4233796375e603c2749aa8fffb8087fa504c853aba847d69835bc75ac10cd2",
       "quality": "lean",
       "texturePixels": 512
     },
     "thoth.glb": {
       "god": "thoth",
       "bytes": 2824688,
-      "sha256": "69cbdc49b9caa330672fbe059f3152d3d79c017fe6d2234d6fd55324feb1fd3f",
+      "sha256": "6c7bc21fc851facfecc178afbce68878134e0dc2bea21a85ba821d00ea4ba51f",
       "quality": "full",
       "texturePixels": 1024
     },
     "thoth-lean.glb": {
       "god": "thoth",
       "bytes": 1177516,
-      "sha256": "a49f74b1fcf5c31c459d646f8355585310a0f08978bd480c144ad5d1a808bfec",
+      "sha256": "89d7d640f945d1283838fcb0093d482abd1930b8606c23c25f916292185b49c0",
       "quality": "lean",
       "texturePixels": 512
     },
     "odin.glb": {
       "god": "odin",
-      "bytes": 2896452,
-      "sha256": "6acfee273a9969f4baf70cee2fa708fd3b835e590f10a3f780290959e969f985",
+      "bytes": 2896068,
+      "sha256": "2e44d77096eeb85f17a7a157a57a296d5aef0fa472186bde4415e411f3cd8b9b",
       "quality": "full",
       "texturePixels": 1024
     },
     "odin-lean.glb": {
       "god": "odin",
-      "bytes": 1269800,
-      "sha256": "a992ec7645631164edbc6c2469070b050dc70ea9061f381c0fb4e773a679db0f",
+      "bytes": 1269652,
+      "sha256": "0ab65c8635b6223ba9040db90cbf9d88f44be2b8742701071edc061510673749",
       "quality": "lean",
       "texturePixels": 512
     },
     "golem.glb": {
       "god": "golem",
-      "bytes": 2598588,
-      "sha256": "48d77790bc4e9138092af80f08e4b54577c3c98b3b9f4638cd00d3a9cfff2f45",
+      "bytes": 2599084,
+      "sha256": "0c07464767de094eefe3d86df2d7663e4956e7bfad10dd6aa94c223fefd907e2",
       "quality": "full",
       "texturePixels": 1024
     },
     "golem-lean.glb": {
       "god": "golem",
-      "bytes": 1236620,
-      "sha256": "ec02dde26d95f84808ad5a17ae83959702b8313ef62ce183db5eeb48dd8ed03a",
+      "bytes": 1236792,
+      "sha256": "63e0c23ed820a1823e538a8dac57d5b5589bede4e409c3e7fc2f6d9175f4f464",
       "quality": "lean",
       "texturePixels": 512
     },
     "pele.glb": {
       "god": "pele",
-      "bytes": 2768128,
-      "sha256": "1d2b9808bd57e12110878b72d4d21a990334b067b05a909fd09e3a5b7776026e",
+      "bytes": 2768136,
+      "sha256": "775a897a838371f3bda2930dab6c5295d16d6e9aa9a8256a72d38313b11ed6ae",
       "quality": "full",
       "texturePixels": 1024
     },
     "pele-lean.glb": {
       "god": "pele",
-      "bytes": 1180552,
-      "sha256": "c9fec237cb7a66a6b14b0eb484a44c4d9178b22ca75ad77cc6356898d38b0f73",
+      "bytes": 1180560,
+      "sha256": "398b317f1878f85d75ecd424a4e410fb79b936c1db5c87de0b16f944a4ab7c8d",
       "quality": "lean",
       "texturePixels": 512
     },
     "merlin.glb": {
       "god": "merlin",
       "bytes": 2993796,
-      "sha256": "8786baa6b05e54c2b3812ba01ffb3f20b0541c5b27f59a93292c2f0a5418e57f",
+      "sha256": "a878ab0a24c6971c2b97228800a2742ba82f41499fe2f4f6c83c3d9d8c61e596",
       "quality": "full",
       "texturePixels": 1024
     },
     "merlin-lean.glb": {
       "god": "merlin",
-      "bytes": 1322348,
-      "sha256": "b75d434103f82ecd8f8fd31de04349a02b2f95fe56de3f7f888826ce83f21606",
+      "bytes": 1322352,
+      "sha256": "f497ab6503e6862daa9f1f8befb684f9b85b633d356be3880bb646685c2f7e32",
       "quality": "lean",
       "texturePixels": 512
     },
     "iris.glb": {
       "god": "iris",
-      "bytes": 2846040,
-      "sha256": "4fc08029e46e9a9ef918ceee2befbc6cc5bb8e7d10aaa91775500d0e09453bed",
+      "bytes": 2846028,
+      "sha256": "edfedd6ab3519e367af4e9257d5522a78195c7c8f1e08f553a94837d538d6846",
       "quality": "full",
       "texturePixels": 1024
     },
     "iris-lean.glb": {
       "god": "iris",
-      "bytes": 1253304,
-      "sha256": "5451fd038afbe73948595280451927fe38584dc28bee53f771f0bd65ef0b93ca",
+      "bytes": 1253292,
+      "sha256": "bc0097a4a994fc9fd8055ef7a79336e6088e478bd8b2047af1e3a870b1971b1b",
       "quality": "lean",
       "texturePixels": 512
     },
     "sun_wukong.glb": {
       "god": "sun_wukong",
-      "bytes": 2820916,
-      "sha256": "c0aae358f5355328b5649f2c9850fa066851e8840d30093456e89636fcfa75a9",
+      "bytes": 2820500,
+      "sha256": "6e9d21910cb08e99e7f462f020cfa319457d7328e23dfb4a974ee95402ae94d4",
       "quality": "full",
       "texturePixels": 1024
     },
     "sun_wukong-lean.glb": {
       "god": "sun_wukong",
-      "bytes": 1222700,
-      "sha256": "e33a24d95a0078d9c34e808e7fef353bb7b3d8edc999f68e633e3af8f36d6ad2",
+      "bytes": 1222532,
+      "sha256": "f82c3dca65a3677cc12989eaf79251bfbc4730d56b6daad584ab1ee15a1ca591",
       "quality": "lean",
       "texturePixels": 512
     },
     "anubis.glb": {
       "god": "anubis",
-      "bytes": 2702696,
-      "sha256": "4b5697463715bb87238dd3809bacb6ec8015b6637ecab8e367b8d95ef6c2a7ad",
+      "bytes": 2702712,
+      "sha256": "2a699930c3943a6cfc8814b5db54fb7cb10b76c8ca34668dc1f0c02cecb92c49",
       "quality": "full",
       "texturePixels": 1024
     },
     "anubis-lean.glb": {
       "god": "anubis",
-      "bytes": 1240156,
-      "sha256": "c8217ad0780cfacce8496d50459f7d80d58c2278e6fe5449c01db7553bceaf22",
+      "bytes": 1240172,
+      "sha256": "14edd9dea0259081003f636c9ec75a13f6cdd67aaa40325cfa142df92dc0c60e",
       "quality": "lean",
       "texturePixels": 512
     },
     "cerberus.glb": {
       "god": "cerberus",
-      "bytes": 2883028,
-      "sha256": "146f9e754b83ad865a97ac4818811da01484076f35939844d0de26d5d8a45d64",
+      "bytes": 2882356,
+      "sha256": "c3f1c9994e2e0ddbfc8a98d59d98e29a2c8ff65f1228a75a0fcc837b2cc5ece3",
       "quality": "full",
       "texturePixels": 1024
     },
     "cerberus-lean.glb": {
       "god": "cerberus",
-      "bytes": 1225672,
-      "sha256": "b721d0e6f3cd04870657f4c81bab632a50649549819d0999b4fc1070caadea83",
+      "bytes": 1225372,
+      "sha256": "63be04d588bbefd8b0784fbe6dc69b80114cb277bb393cac0b27d7685238acdb",
       "quality": "lean",
       "texturePixels": 512
     },
     "prometheus.glb": {
       "god": "prometheus",
-      "bytes": 2587408,
-      "sha256": "aa109a5b95c9ddc78fce3efdd241aaedf10009d029fcbd08bec4172e77d461cf",
+      "bytes": 2587412,
+      "sha256": "6640057690d1393ab2620cc235bac975e09f5afe31fc5dcb76b10cebe2736a22",
       "quality": "full",
       "texturePixels": 1024
     },
     "prometheus-lean.glb": {
       "god": "prometheus",
-      "bytes": 1138152,
-      "sha256": "cf8813c5a5bed8b6e70ff3a9b01b29e8c41970162bbb94ee3c960aa645d9f8e4",
+      "bytes": 1138156,
+      "sha256": "7f58a459956681fa6aca335168bea779d931f74774a471f1836e036fdf884a5f",
       "quality": "lean",
       "texturePixels": 512
     },
     "gaia.glb": {
       "god": "gaia",
       "bytes": 2982868,
-      "sha256": "91dfaa5991f7e8cea4672e54c973323dc0f82f28ddaf0c80bc6c7b83b20dbc40",
+      "sha256": "eec2c7896b64d183a8be4f41d2dae4dd9c1fcc196b04f2d3d4c623e5008b8112",
       "quality": "full",
       "texturePixels": 1024
     },
     "gaia-lean.glb": {
       "god": "gaia",
       "bytes": 1359492,
-      "sha256": "c909f2fed4e2f4b78d4ebc676c740d71dfb0dc8b5db123628a3998e09abfa36f",
+      "sha256": "ebcf0208cb6b648208250c42e2a85a70d1a134343832e5408fdfa8d26f80bc74",
       "quality": "lean",
       "texturePixels": 512
     },
     "atlas.glb": {
       "god": "atlas",
       "bytes": 2935080,
-      "sha256": "7c83b2af1bc9ac5385050126124548e8976c04e9fa117363cfc248f2d639010c",
+      "sha256": "ae5fd742a1bd600350a044069a019d64eb407f7c445ef96deb5a91c3b4c2bcf2",
       "quality": "full",
       "texturePixels": 1024
     },
     "atlas-lean.glb": {
       "god": "atlas",
       "bytes": 1357472,
-      "sha256": "453c60f8783775d78cae5d17281fad2a72a94e25145a88a7eabfea326103b628",
+      "sha256": "d4946bf37085ad7822390ee305a0e17f8905a64cd0781f2ed13a2e11813a49db",
       "quality": "lean",
       "texturePixels": 512
     }
   },
   "source": {
     "file": "../../../../pipelines/pantheon_3d/pack_home.py",
-    "sha256": "c29931bd1c7ab96c2f0783c289c934f96b28d702d91ef5777396b6bd5c3e9703"
+    "sha256": "b1cb2e98a246eb9b24e6cdc0dff4e54838335cf1d2efc12f14b02d9fb53ef07f"
   }
 }
