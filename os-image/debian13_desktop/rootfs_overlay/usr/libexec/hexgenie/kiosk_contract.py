@@ -112,6 +112,8 @@ READ_GET_EXACT = frozenset({
     "/api/v4/recipes/graph",
     "/api/v4/reforge/proposals",
     "/api/v4/mesh/status",
+    "/api/v4/mesh/lan-policy",
+    "/api/v4/mesh/companion-preview",
     "/api/v4/ops/install-status",
     "/api/v4/coverage/w12",
     "/api/v4/publish/preview",
@@ -159,6 +161,7 @@ READ_GET_QUERY = {
     "/api/planning/mom-catalog": frozenset({"query"}),
     "/api/v4/retention": frozenset({"state"}),
     "/api/v4/slots/world": frozenset({"pack"}),
+    "/api/v4/mesh/companion-preview": frozenset({"form", "battery_pct"}),
 }
 # Constant isolated-world reply body. Payload never enters this string.
 REPLY_JS_BODY = "const reply = JSON.parse(replyJson); window.__hgKioskReply(reply);"

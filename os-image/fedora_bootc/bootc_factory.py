@@ -199,9 +199,11 @@ def generate_bootc_bundle(
         "[Unit]\n"
         "Description=HexGenie Persistent State Volume\n"
         "Before=local-fs.target\n"
+        "Requires=systemd-fsck@dev-disk-by\\x2dpartlabel-HEXGENIE_STATE.service\n"
+        "After=systemd-fsck@dev-disk-by\\x2dpartlabel-HEXGENIE_STATE.service\n"
         "\n"
         "[Mount]\n"
-        "What=PARTLABEL=HEXGENIE_STATE\n"
+        "What=/dev/disk/by-partlabel/HEXGENIE_STATE\n"
         "Where=/var/lib/hexgenie\n"
         "Type=ext4\n"
         "Options=rw,nodev,nosuid,noexec\n"
@@ -396,12 +398,23 @@ def audit_bootc_bundle(bundle: Mapping[str, Any]) -> dict[str, Any]:
     expected_hashes = manifest.get("files_sha256")
     if not isinstance(expected_hashes, Mapping):
         errors.append("manifest.files_sha256 missing")
+    elif any(not isinstance(k, str) for k in expected_hashes.keys()):
+        errors.append("manifest.files_sha256 keys must be strings")
     else:
         actual_keys = sorted(k for k in files.keys() if k != "manifest.json")
         if sorted(expected_hashes.keys()) != actual_keys:
             errors.append("manifest.files_sha256 key set mismatch")
         for k, exp in expected_hashes.items():
-            if k not in files or _sha256_text(str(files[k])) != exp:
+            raw_val = files.get(k)
+            if not isinstance(raw_val, str):
+                errors.append(f"file {k} must be a string")
+                continue
+            try:
+                digest = _sha256_text(raw_val)
+            except UnicodeEncodeError:
+                errors.append(f"file {k} contains invalid UTF-8 / lone surrogate")
+                continue
+            if digest != exp:
                 errors.append(f"sha256 mismatch for {k}")
 
     # Line-level defense-in-depth checks (do NOT use ConfigParser(strict=False), which collapses duplicates).
@@ -440,7 +453,7 @@ def audit_bootc_bundle(bundle: Mapping[str, Any]) -> dict[str, Any]:
                     errors.append("Containerfile remote ADD refused")
                 if re.match(r"^ENV\b.*OLLAMA_HOST=", ln, re.IGNORECASE) and "127.0.0.1:" not in ln:
                     errors.append("Containerfile OLLAMA_HOST must be loopback-only")
-        if rel.endswith((".service", ".container", ".conf", ".pod")):
+        if rel.endswith((".service", ".container", ".conf", ".pod", ".mount")):
             for raw_ln in body.splitlines():
                 ln = raw_ln.strip()
                 if not ln or ln.startswith(("#", ";", "[")):
@@ -528,6 +541,111 @@ def write_bootc_bundle(bundle: Mapping[str, Any], out_dir: str | Path) -> Path:
     return root_real
 
 
+def _scan_bundle_tree(root_real: Path) -> tuple[dict[str, str], set[str], list[str]]:
+    """Scan bundle directory without ever descending into symlinks/reparse points."""
+    files: dict[str, str] = {}
+    seen_dirs: set[str] = set()
+    errors: list[str] = []
+
+    def _walk(cur: Path) -> None:
+        with os.scandir(cur) as it:
+            entries = sorted(it, key=lambda e: e.name)
+        for entry in entries:
+            p = Path(entry.path)
+            rel = p.relative_to(root_real).as_posix()
+            if _is_link_or_reparse(p):
+                errors.append(f"refusing symlink/reparse entry: {rel}")
+                return
+            if entry.is_dir(follow_symlinks=False):
+                seen_dirs.add(rel)
+                _walk(p)
+            elif entry.is_file(follow_symlinks=False):
+                try:
+                    files[rel] = p.read_bytes().decode("utf-8")
+                except UnicodeDecodeError as exc:
+                    errors.append(f"non-UTF-8 file {rel}: {exc}")
+            else:
+                errors.append(f"refusing non-regular entry: {rel}")
+
+    _walk(root_real)
+    return files, seen_dirs, errors
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    ap = argparse.ArgumentParser(prog="python -m os-image.fedora_bootc.bootc_factory")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p_gen = sub.add_parser("generate")
+    p_gen.add_argument("--node-name", required=True)
+    p_gen.add_argument("--duties", required=True, help="Comma-separated uppercase duties: BRAIN,BODY,FACE")
+    p_gen.add_argument("--base-key", default="fedora44-minimal")
+    p_gen.add_argument("--gpu-mode", default="cpu_only", choices=VALID_GPU_MODES)
+    p_gen.add_argument("--brain-ollama-image", default=None)
+    p_gen.add_argument("--body-worker-image", default=None)
+    p_gen.add_argument("--out", required=True)
+
+    p_aud = sub.add_parser("audit")
+    p_aud.add_argument("--dir", required=True)
+
+    args = ap.parse_args(argv)
+    try:
+        if args.cmd == "generate":
+            duties = [d.strip() for d in args.duties.split(",") if d.strip()]
+            bundle = generate_bootc_bundle(
+                node_name=args.node_name,
+                duties=duties,
+                base_key=args.base_key,
+                gpu_mode=args.gpu_mode,
+                brain_ollama_image=args.brain_ollama_image,
+                body_worker_image=args.body_worker_image,
+            )
+            out_path = write_bootc_bundle(bundle, args.out)
+            print(json.dumps({"ok": True, "out": str(out_path), "hardware_boot_tested": HARDWARE_BOOT_TESTED}))
+            return 0
+
+        root = Path(args.dir)
+        for anc in (root, *root.parents):
+            if _is_link_or_reparse(anc):
+                print(json.dumps({"ok": False, "errors": [f"refusing symlink/reparse dir: {anc}"]}))
+                return 1
+        if not root.is_dir():
+            print(json.dumps({"ok": False, "errors": [f"bundle dir not found: {root}"]}))
+            return 1
+        root_real = root.resolve()
+        files, seen_dirs, scan_errors = _scan_bundle_tree(root_real)
+        if scan_errors:
+            print(json.dumps({"ok": False, "errors": scan_errors}))
+            return 1
+        raw_manifest = files.get("manifest.json")
+        try:
+            manifest = json.loads(raw_manifest) if isinstance(raw_manifest, str) else None
+        except (ValueError, RecursionError) as exc:
+            print(json.dumps({"ok": False, "errors": [f"invalid manifest.json: {exc}"]}))
+            return 1
+        res = audit_bootc_bundle({"manifest": manifest, "files": files})
+        expected_dirs: set[str] = set()
+        for rel in files.keys():
+            cur_parent = Path(rel).parent
+            while str(cur_parent) not in ("", "."):
+                expected_dirs.add(cur_parent.as_posix())
+                cur_parent = cur_parent.parent
+        extra_dirs = sorted(seen_dirs - expected_dirs)
+        if extra_dirs:
+            res["ok"] = False
+            res["errors"].extend(f"unexpected directory in bundle: {d}" for d in extra_dirs)
+        print(json.dumps(res))
+        return 0 if res["ok"] else 1
+    except (ValueError, PermissionError, OSError, RecursionError) as exc:
+        print(json.dumps({"ok": False, "errors": [str(exc)]}))
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+
 __all__ = [
     "D13_COUNSEL_CLEARED",
     "DATA_CLASS_MAX",
@@ -541,6 +659,7 @@ __all__ = [
     "VERIFIED_BASE_IMAGES",
     "audit_bootc_bundle",
     "generate_bootc_bundle",
+    "main",
     "validate_digest_pinned_image",
     "validate_duties",
     "validate_node_name",

@@ -144,6 +144,8 @@ def test_i2_routes_are_canonical_literal_get_and_shape_matched():
     authorize_coord("GET", "/api/v4/slots/world?pack=p1", None)
     authorize_coord("GET", "/api/f17/teach/courses/c0", None)
     authorize_coord("GET", "/api/memory/search?q=a&project_id=default&limit=10", None)
+    authorize_coord("GET", "/api/v4/mesh/lan-policy", None)
+    authorize_coord("GET", "/api/v4/mesh/companion-preview?form=watch&battery_pct=80", None)
     for path in READ_GET_EXACT:
         authorize_coord("GET", path, None)
         for key in READ_GET_QUERY.get(path, ()):
@@ -160,6 +162,8 @@ def test_i2_routes_are_canonical_literal_get_and_shape_matched():
         ("GET", "/api/health/../health"),
         ("GET", "/api/health\\x"),
         ("GET", "/api/tasks/"),
+        ("GET", "/api/v4/mesh/companion-preview?evil=1"),
+        ("POST", "/api/v4/mesh/offload/advise"),
     ]
     for method, path in refused:
         with pytest.raises(ProtocolError) as err:
