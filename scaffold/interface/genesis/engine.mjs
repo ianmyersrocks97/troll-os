@@ -2,6 +2,7 @@ import {layoutGrid,atlas,stableGlyph,variantOf,ditherOf,edgeId,h01} from 'city/r
 import {palette} from 'city/tokens/index.ts'
 import {Contact,materials,MaterialField} from './touch.mjs'
 import {field,buds,motionPick,formField,faceMarks,lobes} from './fields.mjs'
+import {faceForShape,inFaceMask} from './ascii-face.mjs'
 import {readShapeFile} from './genie-core.mjs'
 import {scene} from './scenery.mjs'
 import {flight,sentence,progress,formation,formationMix} from './words.mjs'
@@ -21,8 +22,199 @@ function portraitField(p,x,y){
 
 // A null-prototype table: an event named after an Object.prototype key finds nothing (SF-1).
 const kinds=Object.assign(Object.create(null),Object.fromEntries(forms.map(s=>[s.on,readShapeFile(s)])))
-const {abs,min,max,round,cos,sin,PI}=Math
+const {abs,min,max,round,cos,sin,exp,sqrt,PI}=Math
 const clamp=x=>max(0,min(1,x))
+const smooth01=x=>{const u=clamp(x);return u*u*(3-2*u)}
+const smin=(a,b,k)=>{const h=max(k-abs(a-b),0)/k;return min(a,b)-h*h*k*.25}
+
+// Flowy interconnected ASCII Genie silhouette (used for default jelly `breathe` state,
+// leaving non-jelly MaterialField bodies untouched per M2). Pure & deterministic in t.
+function genieFlowField(x,y,t,n,seed){
+  const breath=.028*sin(t*1.6)
+  const bob=-.025*sin(t*1.6)
+  const px=x,py=y-bob
+  // Smooth-union SDF in normalized -1..1 space: hood/head + flowing torso + side wisps + sinuous tail.
+  const headD=Math.hypot(px/(.43+breath+seed*.04),(py+.35)/(.37+breath))-.96
+  const torsoX=px-.045*sin(t*1.35)
+  const torsoD=Math.hypot(torsoX/.36,(py-.05)/.34)-.95
+  let sd=smin(headD,torsoD,.32)
+  // Left & right gesturing wisps (connect seamlessly into torso shoulders).
+  for(const side of [-1,1]){
+    const lift=.055*sin(t*1.85+(side>0?1.35:0))
+    const ax=px-side*.49,ay=py+.01-lift
+    const c=cos(side*.46),s=sin(side*.46)
+    const rx=ax*c-ay*s,ry=ax*s+ay*c
+    const armD=Math.hypot(rx/.24,ry/.13)-.95
+    sd=smin(sd,armD,.26)
+  }
+  // Sinuous waving genie tail tapering to a curled tip around y ~ 0.90.
+  if(py>.06&&py<1.06){
+    const u=clamp((py-.12)/.82)
+    const cx=.22*sin(py*4.4-t*2.45)*smooth01(u*1.4)+.11*u*u
+    const halfW=max(.045,.28*Math.pow(1-u,.82))
+    const tailD=abs(px-cx)/halfW-1+max(0,(py-.92)*8)
+    sd=smin(sd,tailD,.28)
+  }
+  // Subtle reflective obsidian floor echo below the tail (inside the Genie's own box).
+  let reflect=0
+  if(y>.98&&y<1.26){
+    const ry=1.96-y
+    const ru=clamp((ry-.12)/.82)
+    const rcx=.22*sin(ry*4.4-t*2.45)*smooth01(ru*1.4)+.11*ru*ru
+    const rdist=abs(x-rcx+.04*sin(y*34+t*4))/(.32*(1-ru*.55))
+    if(rdist<1)reflect=(1-rdist)*(1-(y-.98)/.28)*.34
+  }
+  if(sd>.18)return reflect
+  const body=smooth01((.14-sd)*4.2)
+  // Interconnected internal code-flow currents + soft volumetric highlight.
+  const current=.80+.18*sin(px*7.2-py*5.8-t*2.3)+.10*cos((px+py)*11+t*1.5)
+  const depth=sqrt(max(0,1-clamp((sd+.92)/.96)*clamp((sd+.92)/.96)))
+  const spec=exp(-((px+.16)**2+(py+.46)**2)*7.5)*.32
+  const rim=smooth01(1-abs(sd+.06)*5.5)*.28
+  const q=body*clamp((.24+.46*depth+spec+rim)*current+n*.06)
+  return max(q,reflect)
+}
+
+// Orbiting ASCII symbols (@ # * O) juggling around the flowy Genie, inside its own box (M5).
+const ORBIT_GLYPHS=['@','#','*','O']
+function paintGenieOrbitals(cells,{cols,rows,midX,midY,radius,scale,t}){
+  const ry=radius/scale
+  for(let k=0;k<ORBIT_GLYPHS.length;k++){
+    const a=t*1.25+k*PI/2
+    const ox=cos(a)*.84
+    const oy=-.44+sin(a)*.34+.06*sin(t*2.4+k)
+    const c=round(midX+ox*radius),r=round(midY+oy*ry)
+    if(c>=1&&c<cols-1&&r>=1&&r<rows-1){
+      const id=literal(ORBIT_GLYPHS[k])
+      const shade=6+(sin(t*3.5+k*1.7)>0?1:0)
+      cells[c+r*cols]=item(id,shade)
+      // Subtle 1-cell sparkle halo on alternating neighbors.
+      const halo=item(literal('.'),3)
+      if(!cells[c-1+r*cols])cells[c-1+r*cols]=halo
+      if(!cells[c+1+r*cols])cells[c+1+r*cols]=halo
+    }
+  }
+  // Four gentle drifting code motes strictly inside the Genie box (|x|<=1.1, |y|<=1.0).
+  for(let m=0;m<4;m++){
+    const u=(t*.18+m*.25)%1
+    const mx=(m%2?1:-1)*(.74+.24*sin(t*.9+m*2.1))
+    const my=.78-u*1.55
+    const c=round(midX+mx*radius),r=round(midY+my*ry)
+    if(c>=0&&c<cols&&r>=0&&r<rows&&!cells[c+r*cols]){
+      cells[c+r*cols]=item(literal(m%2?'+':'*'),u<.5?4:3)
+    }
+  }
+}
+
+// Owner-approved (2026-12-25 Q4 override) animated violet chamber ambient layer:
+// floating pulsing amethyst crystal cluster on the right flank, arcane runes on the left,
+// drifting dust motes across the aisles, and subtle obsidian floor shimmer.
+// Runs only for mood==='violet' with motion on, strictly deterministic in t, never overwrites
+// the Genie or menu labels, and halts completely under Calm / reduced motion / Lean 3D.
+function paintVioletChamberAmbient(cells,{cols,rows,midX,midY,radius,scale,t}){
+  if(cols<28||rows<14)return
+  const put=(c,r,ch,shade)=>{
+    if(c<0||c>=cols||r<0||r>=rows)return
+    const i=c+r*cols
+    if(!cells[i])cells[i]=item(literal(ch),shade)
+  }
+  // Right flank floating amethyst crystal cluster (inspired by 9445.mp4).
+  const rx=round(cols*.86),by=round(rows*.72)
+  const bob=round(sin(t*1.6)*1.1)
+  const pulse=sin(t*2.4)>.2?5:4
+  // Main central crystal spire + two smaller flanking shards.
+  const spire=(cx,cy,h,sh)=>{
+    put(cx,cy-h,'^',min(7,sh+1))
+    for(let k=1;k<h;k++){put(cx-1,cy-h+k,'/',sh);put(cx,cy-h+k,k===1?'*':'|',min(7,sh+1));put(cx+1,cy-h+k,'\\',sh)}
+    put(cx-1,cy,'<',sh);put(cx,cy,'+',min(7,sh+1));put(cx+1,cy,'>',sh)
+    for(let k=1;k<h;k++){put(cx-1,cy+k,'\\',max(2,sh-1));put(cx,cy+k,':',sh);put(cx+1,cy+k,'/',max(2,sh-1))}
+    put(cx,cy+h,'v',max(2,sh-1))
+  }
+  if(cols>=48&&rows>=20){
+    spire(rx,by+bob,2,pulse)
+    const sb=round(sin(t*1.9+1.7)*.9)
+    put(rx-4,by+1+sb,'/',pulse-1);put(rx-3,by+1+sb,'\\',pulse-1);put(rx-4,by+2+sb,'\\',pulse-2);put(rx-3,by+2+sb,'/',pulse-2)
+    const sb2=round(sin(t*1.7+3.1)*.9)
+    put(rx+4,by+sb2,'^',pulse);put(rx+4,by+1+sb2,'v',pulse-1)
+    // Obsidian floor crystal reflection directly beneath.
+    for(let dx=-3;dx<=3;dx++){
+      const sh=max(1,3-abs(dx))
+      put(rx+dx,min(rows-1,by+5),sin(t*3+dx)>0?'~':'-',sh)
+    }
+  }
+  // Left flank hovering arcane emblem & soft reflection.
+  if(cols>=48&&rows>=20){
+    const lx=round(cols*.14),ly=round(rows*.72)+round(sin(t*1.4+2.2)*.8)
+    put(lx,ly-1,'+',pulse-1);put(lx-1,ly,'<',pulse-1);put(lx,ly,'*',pulse);put(lx+1,ly,'>',pulse-1);put(lx,ly+1,'+',pulse-2)
+    for(let dx=-2;dx<=2;dx++)put(lx+dx,min(rows-1,by+5),sin(t*2.5-dx)>0?'~':'.',2)
+  }
+  // Drifting chamber dust motes across the left & right aisles (clear of the Genie center).
+  const motes=12
+  for(let m=0;m<motes;m++){
+    const side=m%2?-1:1
+    const u=(t*(.07+(m%3)*.025)+m/motes)%1
+    const fx=.5+side*(.28+((m*17)%19)/100+.03*sin(t*1.1+m*1.7))
+    const fy=.92-u*.84
+    const c=round(fx*cols),r=round(fy*rows)
+    const ch=m%4===0?'*':m%3===0?'+':m%2?'.':':'
+    const sh=u>.15&&u<.82?(m%4===0?4:3):2
+    put(c,r,ch,sh)
+  }
+  // Subtle reflective obsidian floor shimmer along the bottom edge.
+  const floorRow=rows-1
+  for(let k=0;k<cols;k+=5){
+    const wave=sin(t*2.1+k*.4)
+    if(wave>.25)put(k,floorRow,wave>.7?'~':'-',2)
+  }
+}
+
+// 2D lightning cleave + floor shockwave overlay during `pantheon-split` transition (<= 460 ms, M5).
+function paintSplitLightning(cells,{cols,rows,midX,midY,radius,scale,step,lobeCount,t}){
+  const glow=sin(clamp(step/.86)*PI)
+  if(glow<.08)return
+  const ry=radius/scale
+  const put=(c,r,ch,shade)=>{
+    if(c>=0&&c<cols&&r>=0&&r<rows)cells[c+r*cols]=item(literal(ch),shade)
+  }
+  const jag=(k,seed)=>sin(k*2.7+seed*13.1)*2.1+cos(k*5.3-seed*7.7)*1.2
+  if(lobeCount<=2){
+    // Vertical lightning bolt striking dead center from top to floor.
+    const r0=max(0,round(midY-ry*1.08)),r1=min(rows-1,round(midY+ry*1.02))
+    const flick=Math.floor(step*12)
+    for(let r=r0;r<=r1;r++){
+      const off=round(jag(r*.35,flick))
+      const c=round(midX+off)
+      const ch=off>1?'\\':off<-1?'/':'|'
+      put(c,r,ch,7)
+      if(glow>.45){put(c-1,r,':',5);put(c+1,r,':',5)}
+    }
+  }else{
+    // Radial lightning forks from center toward each split lobe (N > 2).
+    const steps=max(8,round(radius*.75))
+    const flick=Math.floor(step*10)
+    for(let i=0;i<lobeCount;i++){
+      const a=-PI/2+i*PI*2/lobeCount
+      const ca=cos(a),sa=sin(a)
+      for(let s=1;s<=steps;s++){
+        const u=s/steps
+        const jitter=jag(u*6,flick+i)*.05*radius
+        const c=round(midX+(ca*u*.65*radius)-sa*jitter)
+        const r=round(midY+(sa*u*.65*ry)+ca*jitter/scale)
+        put(c,r,abs(ca)>abs(sa)?'-':'|',7)
+      }
+    }
+  }
+  // Expanding floor shockwave ring + electric sparks.
+  const ringR=(.22+.88*step)*radius
+  const ringY=midY+ry*(lobeCount<=2?.88:0)
+  const ringRY=ringR*(lobeCount<=2?.22:1)/scale
+  const segs=36
+  for(let i=0;i<segs;i++){
+    const a=i*PI*2/segs+t*.6
+    const c=round(midX+cos(a)*ringR),r=round(ringY+sin(a)*ringRY)
+    put(c,r,i%3===0?'*':i%2?'+':'~',glow>.5?7:5)
+  }
+}
 const letters='iltrxuvncoaeMWHQ'
 const colors={
   violet:['#301945','#673287','#9857c9','#b578e4','#cd92ff','#ecc1ff','#ffdfdc','#fff5df'],
@@ -235,6 +427,9 @@ export async function engine(canvas,settings,done,{clock=null,hold=null,calmIdle
     const seed=h?h[1]/h[0]:.54
     const mat=materials[material]
     const body=shape==='blob'&&material!=='jelly'&&surface.prepare(contact,material,t,cols,rows,radius,scale,detail)
+    const flowyGenie=shape==='blob'&&!body
+    const activeFace=!menu&&!marks?faceForShape(drawShape,{t,calm:!!settings().calm,reduced,speaking,fray,phase}):null
+    const faceMask=activeFace&&!mode.face?activeFace.mask:null
     cells.set(background)
     const points=mode.points
     const p=reduced?1:clamp((now-started)/3400)
@@ -263,9 +458,10 @@ export async function engine(canvas,settings,done,{clock=null,hold=null,calmIdle
         else if(shape==='portrait')q=portraitField(selected,a,b+.055*sin(t*1.4))
         else if(shape==='frames')q=formField(mode,a,b,t)
         else{
-          q=body?sample.q:field(shape,a,b,t,n,speaking,arg(shape),seed)
+          q=body?sample.q:flowyGenie?genieFlowField(a,b,t,n,seed):field(shape,a,b,t,n,speaking,arg(shape),seed)
           if(step<1&&previous.field!=='buds'&&!previous.points){
-            const old=previous.frames?formField(previous,a,b,t):field(previous.field,a,b,t,n,speaking,arg(previous.field),seed)
+            const prevFlowy=previous.field==='blob'&&!body
+            const old=previous.frames?formField(previous,a,b,t):prevFlowy?genieFlowField(a,b,t,n,seed):field(previous.field,a,b,t,n,speaking,arg(previous.field),seed)
             q=q*step+old*(1-step)
           }
         }
@@ -284,12 +480,20 @@ export async function engine(canvas,settings,done,{clock=null,hold=null,calmIdle
         if(!menu&&!points&&sample.exterior>0)q=max(q,sample.exterior)
         if(mix)q=q*(1-mix)+form[i]*mix
         if(fray&&q<.62&&(n*7.31+t*.7)%1<fray*.85)q=0
+        // Fixed-size dark face band written before the 2.5D pose cache so the ASCII
+        // emoticon is always crisp and cache keys never depend on blink/mouth state (M4, T13).
+        if(faceMask&&inFaceMask(faceMask,a,b)){
+          const dx=(a-faceMask.cx)/faceMask.rx,dy=(b-faceMask.cy)/faceMask.ry
+          if(dx*dx+dy*dy<.68){history[i]=-1;continue}
+          q*=.28
+        }
         if(q<.045){history[i]=-1;continue}
         const light=clamp(Math.pow(q,.88)*(.94+.2*n+sample.density))
         const id=stableGlyph(light*10+dither[i]*.49,n,history[i])
         history[i]=id
         let glyph=id
         if(!id)continue
+        const effectiveMotion=flowyGenie?'flow':motion
         if(mode.face&&ramp==='letters')glyph=literal('XMNHK'[Math.floor(n*4.99)])
         else if(ramp==='letters')glyph=extended?.choose('letters',light,n)||literal(letters[min(letters.length-1,Math.floor((light*.85+n*.15)*letters.length))])
         else if(ramp==='symbols')glyph=extended?.choose('symbols',light,n)||literal('.:-=+*#%@'[min(8,Math.floor(light*9))])
@@ -298,7 +502,7 @@ export async function engine(canvas,settings,done,{clock=null,hold=null,calmIdle
           if(activeWord.length&&light>.4)glyph=activeWord[(col+row*7)%activeWord.length]
           else if(extended&&material==='jelly'&&n<.22)glyph=extended.choose(n<.08?'symbols':'letters',light,n*4.5)||id
           else if(light<.25&&n>.28)glyph=edgeId(a,-b)
-          else if(material!=='jelly'||n<.46)glyph=literal(band[motionPick(motion,band.length,n,t,col,row,a,b)])
+          else if(material!=='jelly'||n<.46)glyph=literal(band[motionPick(effectiveMotion,band.length,n,t,col,row,a,b)])
           else if(n>.72)glyph=literal('HEXiGENieOS'[Math.floor(n*110)%11])
         }
         if(ramp==='mixed'&&!menu&&!points&&!activeWord.length&&sample.glyph)glyph=literal(sample.glyph)
@@ -334,6 +538,9 @@ export async function engine(canvas,settings,done,{clock=null,hold=null,calmIdle
       }
     }
     if(bake&&!baked)hold.poses.set(bake,cells)
+    if(mood==='violet'&&!reduced&&!settings().calm&&!hold?.lean&&!menu&&!marks)paintVioletChamberAmbient(cells,{cols,rows,midX,midY,radius,scale,t})
+    if(flowyGenie&&!reduced&&!settings().calm&&!marks)paintGenieOrbitals(cells,{cols,rows,midX,midY,radius,scale,t})
+    if(shape==='split'&&step<.96&&!reduced&&!settings().calm&&!marks)paintSplitLightning(cells,{cols,rows,midX,midY,radius,scale,step,lobeCount,t})
     hold?.paint(cells,{cols,rows,cw,midX,midY,radius,scale,now,reduced,stride:STRIDE,item,literal,textOf:c=>c%STRIDE>=110?extended?.text(c%STRIDE):toText(c%STRIDE)})
     const shift=reduced?null:hold?.shifter({cols,width,midX,midY,radius,scale,now})
     if(!contrast&&mood==='violet'){
@@ -382,7 +589,26 @@ export async function engine(canvas,settings,done,{clock=null,hold=null,calmIdle
       ctx.globalAlpha=1
     }
     faceInk=[]
-    if(mode.face&&!marks){
+    if(activeFace&&!marks){
+      // Canonical horizontal ASCII emoticon (e.g. :), :(, :p, B^{) rendered inside the
+      // Genie's cleared face visor and bent smoothly with pointer contact.
+      const fx=mode.face?(mode.face.box[0]+mode.face.box[2])*.5*1.18:activeFace.x
+      const fy=mode.face?(mode.face.box[1]+mode.face.box[3])*.5*1.18-.03*sin(t*1.4):activeFace.y
+      const fontPx=max(9,round((mode.face?.16:.185)*radius*cw))
+      ctx.font='bold '+fontPx+'px JetBrains,monospace'
+      ctx.textAlign='center';ctx.textBaseline='middle'
+      ctx.fillStyle=contrast?'#ffffff':'#fdf6ff';ctx.globalAlpha=step
+      const chars=[...activeFace.text]
+      const spacing=.092
+      chars.forEach((g,idx)=>{
+        const mx=fx+(idx-(chars.length-1)/2)*spacing,my=fy
+        contact.sample(mx,my,t,material,sample)
+        const x=midX+(2*mx-sample.x)*radius,y=midY+(2*my-sample.y)*radius/scale
+        ctx.fillText(g,x*cw,y*ch)
+        faceInk.push({g,x,y})
+      })
+      ctx.globalAlpha=1;ctx.textAlign='start'
+    }else if(mode.face&&!marks){
       ctx.font='bold '+max(8,.118*radius*cw)+'px JetBrains,monospace'
       ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=contrast?'#ffffff':'#fdf6ff';ctx.globalAlpha=step
       for(const m of faceMarks(mode.face,t)){
@@ -456,7 +682,7 @@ export async function engine(canvas,settings,done,{clock=null,hold=null,calmIdle
     get stats(){return {cols:layout.cols,rows:layout.rows,draws,lastDrawMs,lastDrawShape,lastDrawPhase,targetFPS,calm:!!settings().calm,idleStill:!raf,shape:mode.id,physicsStride:detail,
       glyphPage:pageState,extended:extended?.size||0,
       labels:labels.map(({key,col,row,scale,width,gap,band,lit,focus})=>({key,col,row,scale,width,gap,band,lit,focus})),labelColour:labels.length?labelInk:null,cw:layout.cw,ch:layout.ch,owners:overlay.length,
-      queued:queued?(queued.type==='custom'?queued.data.shape.id:kinds[queued.type].id):null,fray,lobes:mode.field==='split'?lobeCount:0,motion:mode.motion,clock,scene:sceneTime}},
+      queued:queued?(queued.type==='custom'?queued.data.shape.id:kinds[queued.type].id):null,fray,lobes:mode.field==='split'?lobeCount:0,motion:mode.motion,clock,scene:sceneTime,face:faceInk.map(m=>m.g).join('')||null}},
     get portraits(){return portraits.length},
     text(){
       const {cols,rows}=layout

@@ -15,8 +15,11 @@ import {loadGuidePack} from './pack.mjs'
 import {packTemplateId} from './god-mount.mjs'
 import {CARVED} from './relief-pack.mjs'
 import {drawHorizon} from './relief.mjs'
-import {HOME,changePlan,handPlan,taskPlan} from './staging.mjs'
+import {HOME,changePlan,handPlan,splitPlan,taskPlan} from './staging.mjs'
 import {createPropFx} from './prop-fx.mjs'
+import {createFxChoreo} from './fx-choreo.mjs'
+import {createGenieCloud} from './genie-cloud.mjs'
+import {resolveGodRoom} from './room-contract.mjs'
 
 async function readGuide(god,lean){
   const id=packTemplateId(god,lean?'Lean':'')
@@ -132,12 +135,27 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
   // The cast. `lead` is the guide the room is about; `other` is the one leaving, or receiving the work.
   // With the one being loaded there are never more than two packs: `other` goes before a load starts.
   let lead=null,other=null,play=null           // play: the performance under way, {kind, plan, start, ...}
-  let room=null,nextRoom=null                  // the next guide's room waits here until the pedestal may change
+  let room=null,nextRoom=null,roomSwapped=false // the next guide's room waits here until the pedestal may change
   let hidden=true,open=false                   // whether he was out of sight; whether the view is one that can show a walk
   let board=null,key='',source='sculpture',w=0,h=0,closed=false
   let job=null,loading=false                   // the pack that is wanted now; whether one is being opened
   const fx=createPropFx(THREE)
-  scene.add(fx.root)
+  const fxChoreo=createFxChoreo(THREE)
+  const genieCloud=createGenieCloud(THREE)
+  scene.add(fx.root,fxChoreo.root,genieCloud.root)
+  // Pre-upload fxChoreo and genieCloud GPU buffers & face texture once at startup so
+  // first-time Genie / FX visibility never lazily allocates new WebGL buffers (T22).
+  if(genieCloud.faceTexture)renderer.initTexture(genieCloud.faceTexture)
+  {
+    const prevW=canvas.width,prevH=canvas.height
+    renderer.setSize(4,4,false)
+    genieCloud.update({visible:true,anchor:{x:0,y:-99,z:0},t:0,breathe:0,emotion:0})
+    fxChoreo.draw([{kind:'lightning',age:100,at:new THREE.Vector3(0,-99,0),colour:new THREE.Color('#ffffff'),size:.01}],{now:0,reduced:false})
+    renderer.render(scene,camera)
+    genieCloud.update({visible:false})
+    fxChoreo.clear()
+    renderer.setSize(prevW,prevH,false)
+  }
 
   function join({key,god,lean,light},asset,alive){
     const skins=new Map()
@@ -165,13 +183,16 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
     if(play?.kind==='change')taken(play)
   }
   function dress(member){
-    const made=createTemple(THREE,member),item=member.alive&&!made.root.userData.relic&&showItem(member.asset.root,made)
+    const made=resolveGodRoom(THREE,{god:member.god,lean:member.lean,light:member.light})
+    const item=member.alive&&!made.root.userData.relic&&showItem(member.asset.root,made)
     return {...made,key:member.key,dispose(){item&&[item.material].flat().forEach(m=>m.dispose());made.dispose()}}
   }
   function useRoom(next){
     if(next===room)return
+    fxChoreo.clear(room?.lights)
     if(room){scene.remove(room.root);room.dispose()}
     room=next
+    roomSwapped=true
     scene.add(room.root)
   }
   // Take over the stage at once, without a walk.
@@ -194,6 +215,7 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
       [lead,other]=[other,lead]
       return
     }
+    if(play?.kind==='split'&&lead?.key===variant)return       // godA has claimed the room after the split
     if(play?.kind!=='change')endPlay()
     const want={key:variant,god,lean,light:guide.light,guide}
     if(!lead)cast(join(want,CARVED.includes(god)?createGuide(THREE,{god,lean}):emptyPlace(),false))
@@ -233,11 +255,38 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
     loading=false
   }
   function arrive(want,asset){
+    if(want.splitStage==='A'){
+      if(!asset||play?.kind!=='split'){endPlay();return}
+      // M11: dispose Genie's pack BEFORE loading godB so at most 2 packs are ever held.
+      const savedLean=lead.lean
+      leave(lead)
+      lead=join(want,asset,true)
+      nextRoom?.dispose();nextRoom=dress(lead)
+      upload(lead,nextRoom)
+      play.stage='loadB'
+      ask({key:play.godB.id+'-'+savedLean,god:play.godB.id,lean:savedLean,light:play.godB.light,splitStage:'B',guide:play.godB})
+      return
+    }
+    if(want.splitStage==='B'){
+      if(play?.kind!=='split'){asset?.dispose();return}
+      if(!asset){dressUp();taken(play);endPlay();return}
+      other=join(want,asset,true)
+      upload(other)
+      const reach=member=>{
+        const {root}=member.asset,palm=new THREE.Vector3()
+        root.position.set(0,.02,0);root.rotation.y=0
+        member.asset.pose(0,0,{act:{name:member===lead?'TAKE':'GIVE',time:.7,weight:1}})
+        return member.asset.freeHand(palm).z
+      }
+      play.stage='run'
+      play.plan=splitPlan({reach:reach(lead)+reach(other)+.3})
+      return
+    }
     if(want.hand){
       if(!asset){taken(play);end();return}                   // the room selects him; his missing pack is reported there
       other=join(want,asset,true)
       nextRoom=dress(other)
-      upload(other)
+      upload(other,nextRoom)
       // The palms should meet: measure how far each of them really reaches.
       const reach=member=>{
         const {root}=member.asset,palm=new THREE.Vector3()
@@ -267,12 +316,18 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
       play=null;cast(fresh)
       key=want.key;taken({guide:want.guide})
     }
-    upload(fresh)
+    upload(fresh,nextRoom)
   }
   // Pictures and programs reach the graphics card here, before anybody starts to walk.
-  function upload(member){
+  function upload(member,extraRoom=null){
     for(const m of member.skins.keys())for(const field of Object.values(m))if(field?.isTexture)renderer.initTexture(field)
-    renderer.compile(scene,camera)
+    if(extraRoom&&!extraRoom.root.parent){
+      extraRoom.root.visible=false
+      scene.add(extraRoom.root)
+      renderer.compile(scene,camera)
+      scene.remove(extraRoom.root)
+      extraRoom.root.visible=true
+    }else renderer.compile(scene,camera)
   }
   // Finish whatever is going on, now, in a valid state: the selected guide at his place, in his own room, alone.
   function end(){
@@ -280,13 +335,18 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
     endPlay()
   }
   function endPlay(){
-    if(job?.hand&&!job.done)job=null
+    if((job?.hand||job?.splitStage)&&!job.done)job=null
     const was=play
     if(!was)return
+    if(was.kind==='split'&&was.stage!=='loadA'&&lead?.god===was.godA?.id){
+      key=lead.key
+      dressUp()
+      taken(was)
+    }
     sendOff()
     play=null
     nextRoom?.dispose();nextRoom=null
-    lead.struck.clear();fx.draw([])
+    lead?.struck?.clear();fx.draw([]);fxChoreo.clear(room?.lights)
     queueMicrotask(()=>closed||onShow(was.kind))
   }
   function taken(show){
@@ -295,14 +355,22 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
     queueMicrotask(()=>closed||onTaken(show.guide,show.kind))
   }
   // Show only. 'task': the guide does his work twice. 'hand': he hands it to `guide`, who becomes the lead
-  // when the room selects him. Neither knows of a job.
+  // when the room selects him. 'split': Genie splits into [godA, godB] via vertical lightning strike (<= 2 packs held).
   function perform(kind,guide,s){
     if(!closed&&lead)prepare(s)
     if(closed||!open||hidden||!lead?.alive||!lead.asset.work||key!==lead.key||job&&!job.done)return false
+    if(kind==='split'){
+      const [godA,godB]=Array.isArray(guide)?guide:[]
+      if(lead.god!=='genie'||!godA||!godB||godA.id===godB.id||godA.id==='genie'||godB.id==='genie')return false
+      endPlay()
+      play={kind:'split',stage:'loadA',guide:godA,godA,godB,plan:null,struckFlash:false,contactFlash:false}
+      ask({key:godA.id+'-'+lead.lean,god:godA.id,lean:lead.lean,light:godA.light,splitStage:'A',guide:godA})
+      return true
+    }
     endPlay()
     if(kind==='task')play={kind,plan:taskPlan(lead.asset.work)}
     else{
-      play={kind,guide,plan:null}
+      play={kind,guide,plan:null,contactFlash:false}
       ask({key:guide.id+'-'+lead.lean,god:guide.id,lean:lead.lean,light:guide.light,hand:true})
     }
     return true
@@ -379,10 +447,11 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
     member.asset.pose(s.emotion,seconds,life?{...life,strides:cue.strides,walk:cue.walk,act:cue.act}:undefined)
     member.asset.glow?.(.6*(cue.glow??0),member.light)
   }
-  // The light of this moment: his item's blows, the parcel between two palms, the change on the pedestal.
-  const palms=[new THREE.Vector3(),new THREE.Vector3()],blend=new THREE.Color()
-  function light(cue,pairs){
-    const bursts=[]
+  // The light of this moment: his item's blows, the parcel between two palms, the change on the pedestal,
+  // plus promoted choreography FX (lightning cleave, shockwave, mist, high-five convergence).
+  const palms=[new THREE.Vector3(),new THREE.Vector3()],blend=new THREE.Color(),fxSpot=new THREE.Vector3(),violet=new THREE.Color('#b79aff')
+  function light(cue,pairs,life,s,isTree=false){
+    const bursts=[],choreo=[]
     for(const [member,{blows=[]}={}] of pairs)for(const {id,age} of blows){
       const {kind}=member.asset.work,follows=kind==='glow'||kind==='orbit'
       let at=member.struck.get(id)
@@ -396,8 +465,34 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
       a.lerp(b,way).y+=.16+.22*Math.sin(Math.PI*way)
       bursts.push({kind:'parcel',age,at:a,size:1.35*size,colour:blend.copy(play.giver.light).lerp(play.taker.light,way)})
     }
+    if(cue.contact!=null){
+      const mA=play.kind==='split'?lead:play.giver,mB=play.kind==='split'?other:play.taker
+      if(mA?.alive&&mB?.alive){
+        const [a,b]=palms
+        mA.asset.freeHand(a);mB.asset.freeHand(b)
+        a.lerp(b,.5).y+=.22
+        if(life&&!play.contactFlash){play.contactFlash=true;fxChoreo.triggerFlash(life.now,220)}
+        choreo.push({kind:'converge',age:cue.contact,at:a.clone(),colour:blend.copy(mA.light).lerp(mB.light,.5)})
+      }
+    }
+    if(cue.bolt!=null&&play?.plan?.center){
+      const {x,z}=play.plan.center
+      if(life&&!play.struckFlash){play.struckFlash=true;fxChoreo.triggerFlash(life.now,240)}
+      choreo.push({kind:'lightning',age:cue.bolt,at:fxSpot.set(x,0,z).clone(),colour:violet})
+    }
+    if(cue.shockwave!=null&&play?.plan?.center){
+      const {x,z}=play.plan.center
+      choreo.push({kind:'shockwave',age:cue.shockwave,at:fxSpot.set(x,0,z).clone(),colour:violet})
+    }
+    if(cue.mist!=null&&play?.plan?.spots){
+      const {godA,godB}=play.plan.spots
+      choreo.push({kind:'mist',age:cue.mist,at:new THREE.Vector3(godA.x,0,godA.z),colour:lead?.light??violet})
+      choreo.push({kind:'mist',age:cue.mist,at:new THREE.Vector3(godB.x,0,godB.z),colour:other?.light??violet})
+    }
     if(cue.spark!=null)bursts.push({kind:'veil',age:cue.spark,life:900,at:room.anchors.prop,colour:(play.taker??lead).light})
     fx.draw(bursts)
+    const ambient={enabled:!isTree&&!s?.reduced&&!s?.calm&&s?.focus==='wide',t:life?.breathing??0,breathe:life?.breathe??0,lean:s?.detail==='Lean',colour:lead?.light??violet}
+    fxChoreo.draw(choreo,{now:life?.now??0,lights:room?.lights,reduced:!!(s?.reduced||s?.calm),ambient})
   }
   // Pose the whole stage for this moment. Returns whether something began or ended, which wakes the guide's breath.
   function direct(s,isTree,seconds,life){
@@ -409,20 +504,55 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
         if(open&&s.focus==='wide'&&!play)play={kind:'change',plan:changePlan(null)}
       }
     }
+    const ambient={enabled:!isTree&&!s?.reduced&&!s?.calm&&s?.focus==='wide',t:life?.breathing??0,breathe:life?.breathe??0,lean:s?.detail==='Lean',colour:lead?.light??violet}
+    if(play?.kind==='split'&&!play.plan){
+      // Loading godA (stage 'loadA') or godB behind condensed Genie cloud (stage 'loadB').
+      const condensing=play.stage==='loadB'
+      if(condensing){
+        lead.asset.root.visible=false
+        genieCloud.update({visible:!isTree,anchor:{x:-1.95,y:.02,z:1.65},yaw:0,t:life?.breathing??0,breathe:1,condense:1,emotion:s.emotion,calm:s.calm,reduced:s.reduced,splitting:true,colour:violet,lean:s.detail==='Lean'})
+      }else{
+        place(lead,still,s,seconds,life)
+        genieCloud.update({visible:!isTree&&lead.asset.root.visible,anchor:lead.asset.root.position,yaw:lead.asset.root.rotation.y,t:life?.breathing??0,breathe:1,condense:.55,emotion:s.emotion,calm:s.calm,reduced:s.reduced,splitting:true,colour:lead.light,lean:s.detail==='Lean'})
+      }
+      fxChoreo.draw([],{now:life?.now??0,lights:room?.lights,reduced:!!(s?.reduced||s?.calm),ambient})
+      return woke
+    }
     let cue=null
     if(play?.plan){
       cue=play.plan.at(life.now-(play.start??=life.now))
       if(cue.done||play.kind==='hand'&&!cue.giver&&lead===play.giver){endPlay();cue=null;woke=true}
     }
-    if(!cue){place(lead,still,s,seconds,life);return woke}
+    if(!cue){
+      place(lead,still,s,seconds,life)
+      fxChoreo.draw([],{now:life?.now??0,lights:room?.lights,reduced:!!(s?.reduced||s?.calm),ambient})
+      genieCloud.update({
+        visible:!isTree&&lead.alive&&lead.god==='genie'&&lead.asset.root.visible,
+        anchor:lead.asset.root.position,yaw:lead.asset.root.rotation.y,
+        t:life?.breathing??0,breathe:life?.breathe??0,condense:0,
+        emotion:s.emotion,calm:s.calm,reduced:s.reduced,colour:lead.light,lean:s.detail==='Lean',
+      })
+      return woke
+    }
     if(cue.taken)taken(play)
     if(cue.dress)dressUp()
-    const mine=play.kind!=='hand'?cue.lead:lead===play.taker?cue.taker:cue.giver
-    const theirs=play.kind!=='hand'?cue.other:lead===play.taker?cue.giver:cue.taker
+    const mine=play.kind==='split'?cue.godA:play.kind!=='hand'?cue.lead:lead===play.taker?cue.taker:cue.giver
+    const theirs=play.kind==='split'?cue.godB:play.kind!=='hand'?cue.other:lead===play.taker?cue.giver:cue.taker
     place(lead,mine,s,seconds,life)
     if(theirs&&other)place(other,theirs,s,seconds,life)
     else sendOff()
-    light(cue,[[lead,mine],...(other?[[other,theirs]]:[])])
+    const showSplitCloud=play.kind==='split'&&(cue.condense??0)>.04
+    const showGenieAura=!isTree&&(showSplitCloud||(lead.alive&&lead.god==='genie'&&lead.asset.root.visible))
+    genieCloud.update({
+      visible:showGenieAura,
+      anchor:showSplitCloud?{x:play.plan.center.x,y:.02,z:play.plan.center.z}:lead.asset.root.position,
+      yaw:showSplitCloud?0:lead.asset.root.rotation.y,
+      t:life?.breathing??0,breathe:showSplitCloud?1:(life?.breathe??0),
+      condense:showSplitCloud?cue.condense:0,
+      emotion:s.emotion,calm:s.calm,reduced:s.reduced,
+      splitting:showSplitCloud,contact:cue.contact!=null,colour:showSplitCloud?violet:lead.light,lean:s.detail==='Lean',
+    })
+    light(cue,[[lead,mine],...(other?[[other,theirs]]:[])],life,s,isTree)
     return woke
   }
 
@@ -431,7 +561,7 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
     if(closed||gl.isContextLost())throw Error('Renderer offline')
     const view=s.focus,isTree=graph!==null
     open=!!life&&!isTree&&!s.workspace&&(view==='wide'||view==='guide')
-    if(play&&(!open||play.kind==='hand'&&view!=='wide'))end()
+    if(play&&(!open||(play.kind==='hand'||play.kind==='split')&&view!=='wide'))end()
     prepare(s)
     dressActor(s)
     const targetW=c.canvas.width,targetH=c.canvas.height
@@ -479,6 +609,7 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
     const {alive}=lead
     if(isTree||!alive&&source==='loading')lead.asset.root.visible=false      // the carved stand-in is for a missing pack only
     renderer.render(scene,camera)
+    roomSwapped=false
     const cells=alive&&!isTree?actorCells(s.cols,s.rows):was=null
     const drawn={source,triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}
     const behind=backdrop(s,tilt,isTree?null:life)
@@ -510,6 +641,8 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
   function* covered(){
     for(const member of [lead,other])if(member?.alive&&member.asset.root.visible)yield* member.asset.outline(spot)
     yield* fx.outline(spot)
+    yield* fxChoreo.outline(spot)
+    yield* genieCloud.outline(spot)
   }
   function actorCells(cols,rows){
     let [l,t,r,b]=[1,1,0,0]
@@ -571,20 +704,15 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
   }
 
   const ray=new THREE.Raycaster()
-  const zones=[
-    ['book',new THREE.Box3(new THREE.Vector3(-.6,1.17,.5),new THREE.Vector3(.82,1.69,1.76))],
-    ['prop',new THREE.Box3(new THREE.Vector3(2.29,.3,-.13),new THREE.Vector3(4,4.15,1.01))],
-    ['tree',new THREE.Box3(new THREE.Vector3(-.88,1.16,-.88),new THREE.Vector3(2.22,5.01,.82))]
-  ]
   function pick(x,y){
-    if(!lead||closed)return
+    if(!lead||closed||!room)return
     if(viewingReel)return reel?.pick(x,y)
     ray.setFromCamera({x:x*2-1,y:1-y*2},camera)
     const hit=ray.intersectObject(lead.asset.root,true)[0]
     const point=new THREE.Vector3()
     let best=hit?.distance??Infinity,name=hit?'guide':null
-    for(const [id,box] of zones){
-      if(!ray.ray.intersectBox(box,point))continue
+    for(const [id,box] of Object.entries(room.zones||{})){
+      if(!box||!ray.ray.intersectBox(box,point))continue
       const distance=point.distanceTo(ray.ray.origin)
       if(distance<best){best=distance;name=id}
     }
@@ -599,6 +727,8 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
     leave(lead);leave(other)
     room?.dispose();nextRoom?.dispose()
     fx.dispose()
+    fxChoreo.dispose()
+    genieCloud.dispose()
     for(const item of charts.values())item.dispose()
     charts.clear()
     chart=null
@@ -609,11 +739,11 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
     canvas.width=canvas.height=1
   }
   return {render,dispose,pick,perform,bring,end,
-    get moving(){return !!play?.plan||!!fade},
-    /** Whether more than the guides changes in the next frame. */
-    get fading(){return !!fade},
+    get moving(){return !!play?.plan||play?.kind==='split'||!!fade||fxChoreo.flashing},
+    /** Whether more than the guides changes in the next frame (forces full-frame redraw). */
+    get fading(){return !!fade||roomSwapped||fxChoreo.flashing||play?.kind==='split'||(play?.kind==='hand'&&play.start!==undefined&&play.plan?.at(performance.now()-play.start)?.contact!=null)},
     /** Whether the camera itself travels at this moment: only then must the whole view be drawn again. */
-    sweeping:now=>play?.start!==undefined&&!!play.plan.at(now-play.start).sweeping,
+    sweeping:now=>play?.start!==undefined&&!!play.plan?.at(now-play.start)?.sweeping,
     get offline(){return !closed&&gl.isContextLost()},
     get alive(){return !!lead?.alive},get reading(){return reading},
     get held(){return [lead,other].filter(m=>m?.alive).length+loading},

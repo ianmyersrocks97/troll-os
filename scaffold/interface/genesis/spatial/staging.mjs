@@ -121,6 +121,7 @@ export function handPlan({giver: g, taker: t, reach = 2.2}) {
   const place = walk([[T.x, T.z], [HOME.x, HOME.z]], T.yaw, HOME.yaw)
   const RATE = .8, clip = 1600 / RATE, lag = 260                                  // TAKE starts a moment later
   const off = meet + clip * .32, on = meet + lag + clip * .52, taken = meet + lag + clip * .8
+  const hitAt = meet + clip * .42                                                   // palm contact arc cue (M13)
   const going = meet + clip * .9, settling = going + 900, again = settling + place.total
   const total = Math.max(going + leave.total, again + last + HIT_MS), held = {time: 0, weight: 0}
   const act = (name, ms) => ms <= 0 || ms >= clip ? undefined : {...held, name, time: ms * RATE / 1000, weight: weigh(ms, clip)}
@@ -136,6 +137,66 @@ export function handPlan({giver: g, taker: t, reach = 2.2}) {
     return {giver: ms < going + leave.total ? giver : null, taker, near, sweeping: near > 0 && near < 1, taken: ms >= taken,
       // The parcel: 0 in the giver's palm, 1 in the receiver's. It grows out of the one and into the other.
       parcel: ms > meet + 260 && ms < taken + 200 ? {way: ease((ms - off) / (on - off)), size: ease((ms - meet - 260) / 380) * ease((taken + 200 - ms) / 320), age: ms - meet} : null,
+      // Palm-contact convergence arc (M13: adds forked lightning + rising crystal burst without changing duration).
+      contact: ms >= hitAt && ms < hitAt + HIT_MS ? ms - hitAt : null,
       dress: ms >= settling, spark: ms >= settling - 350 ? ms - settling + 350 : null, done: ms >= total}
   }}
+}
+
+/**
+ * Lightning Split choreography (M11, M12): centered on x ~ -1.95 (clear of table, pier, lamp).
+ * Begins once both godA and godB packs are loaded behind the condensed Genie cloud:
+ *   0..320 ms     condensed Genie cloud charges
+ *   320..1220 ms  vertical lightning strike + floor shockwave + violet mist columns; godA & godB materialize
+ *   1220..2650 ms both step into a palm-clasp high-five -> forked convergence lightning + rising shards
+ *   2650..total   godA claims HOME & pedestal; godB walks out behind the arch
+ */
+export function splitPlan({reach = 2.1} = {}) {
+  const D = clamp(reach, 1.7, 2.35), mid = -1.95, open = .32
+  const A = {x: mid - D / 2, z: 1.52, yaw: Math.PI / 2 - open}   // godA (left, becomes selected guide)
+  const B = {x: mid + D / 2, z: 1.78, yaw: -Math.PI / 2 + open}  // godB (right, departs cleanly)
+  const CHARGE = 320, STRIKE = 320, MATERIALIZE = 520, HIGHFIVE = 1280
+  const RATE = .85, clip = 1400 / RATE
+  const contactAt = HIGHFIVE + clip * .42
+  const going = HIGHFIVE + clip * .86
+  const settling = going + 720
+  const toHome = walk([[A.x, A.z], [HOME.x, HOME.z]], A.yaw, HOME.yaw)
+  const leave = walk([[B.x, B.z], [-1.3, .4], BESIDE[1], BESIDE[0]], B.yaw, 0, {out: true})
+  const total = Math.max(settling + toHome.total, going + leave.total) + 200
+  const act = (name, ms) => ms <= 0 || ms >= clip ? undefined : {name, time: ms * RATE / 1000, weight: weigh(ms, clip)}
+  return {
+    total,
+    strikeAt: STRIKE,
+    contactAt,
+    center: {x: mid, z: 1.65},
+    spots: {godA: A, godB: B},
+    at(ms) {
+      const m = clamp(ms, 0, total)
+      const appear = ease((m - MATERIALIZE) / 560)
+      const godA = m < settling
+        ? {...stand(A.x, A.z, A.yaw), shade: appear, hidden: m < MATERIALIZE, act: m >= HIGHFIVE ? act('TAKE', m - HIGHFIVE) : undefined}
+        : toHome.at(m - settling)
+      const godB = m < going
+        ? {...stand(B.x, B.z, B.yaw), shade: appear, hidden: m < MATERIALIZE, act: m >= HIGHFIVE ? act('GIVE', m - HIGHFIVE) : undefined}
+        : m < going + leave.total ? leave.at(m - going) : null
+      const near = ease((m - 120) / 700) * (1 - ease((m - settling) / 1100))
+      return {
+        godA,
+        godB,
+        condense: m < MATERIALIZE + 180 ? 1 - ease((m - MATERIALIZE) / 180) : 0,
+        bolt: m >= STRIKE && m < STRIKE + HIT_MS ? m - STRIKE : null,
+        shockwave: m >= STRIKE + 40 && m < STRIKE + 40 + HIT_MS ? m - STRIKE - 40 : null,
+        mist: m >= STRIKE + 90 && m < STRIKE + 90 + HIT_MS ? m - STRIKE - 90 : null,
+        contact: m >= contactAt && m < contactAt + HIT_MS ? m - contactAt : null,
+        flashStrike: m >= STRIKE && m < STRIKE + 240,
+        flashContact: m >= contactAt && m < contactAt + 240,
+        near,
+        sweeping: near > 0 && near < 1,
+        taken: m >= settling,
+        dress: m >= settling,
+        spark: m >= settling - 320 && m < settling + 580 ? m - settling + 320 : null,
+        done: m >= total,
+      }
+    },
+  }
 }

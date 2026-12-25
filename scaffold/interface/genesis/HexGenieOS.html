@@ -1530,7 +1530,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 	};
 	// interface/genesis/touch-motion.mjs
-	var { min: min$12, max: max$12, abs: abs$9, sqrt: sqrt$4, sin: sin$6, cos: cos$6, floor: floor$8, round: round$8, ceil: ceil$3, exp: exp$3 } = Math;
+	var { min: min$12, max: max$12, abs: abs$9, sqrt: sqrt$5, sin: sin$6, cos: cos$6, floor: floor$8, round: round$8, ceil: ceil$3, exp: exp$4 } = Math;
 	var clip$1 = (n, limit = 1) => max$12(-limit, min$12(limit, n));
 	var unit$1 = (n) => max$12(0, min$12(1, n));
 	var finite$1 = (n) => Number.isFinite(n) ? n : 0;
@@ -1538,7 +1538,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	var ridge$1 = (d, scale) => max$12(0, 1 - abs$9(d) * scale);
 	var bump$1 = (x) => 1 / (1 + x * x);
 	var fold = (x) => abs$9(x - round$8(x));
-	var distance = (x, y) => sqrt$4(x * x + y * y);
+	var distance = (x, y) => sqrt$5(x * x + y * y);
 	var dynamics = {
 		jelly: {
 			spring: 83,
@@ -1708,10 +1708,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			this.tugX = (this.down ? .65 * this.tx + .35 * this.x : this.x) * single;
 			this.tugY = (this.down ? .65 * this.ty + .35 * this.y : this.y) * single;
 			this.pull = unit$1(distance(this.tugX, this.tugY));
-			const throwDistance = this.kick * sin$6(this.age * 8.2) * exp$3(-this.age * 4.7) * .45;
+			const throwDistance = this.kick * sin$6(this.age * 8.2) * exp$4(-this.age * 4.7) * .45;
 			this.rootX = this.tugX * grip + this.launchX * throwDistance;
 			this.rootY = this.tugY * grip + this.launchY * throwDistance;
-			this.force = unit$1(max$12(abs$9(this.press), this.pull, abs$9(this.split), this.release * exp$3(-this.age * 2.7)));
+			this.force = unit$1(max$12(abs$9(this.press), this.pull, abs$9(this.split), this.release * exp$4(-this.age * 2.7)));
 			return this;
 		}
 		sample(x, y, t, kind, out) {
@@ -1765,7 +1765,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 						const d = distance(X - u * px, Y - u * py);
 						const width = .135 + .25 * (1 - u) ** 2 + .12 * u ** 6;
 						const tension = unit$1((this.pull - .23) * 1.8) * (this.down ? 1 : max$12(0, 1 - this.age * 5));
-						const narrow = ease$6(unit$1((dot / sqrt$4(l2) - .07) * 1.85)) * tension * 1.55;
+						const narrow = ease$6(unit$1((dot / sqrt$5(l2) - .07) * 1.85)) * tension * 1.55;
 						dx -= X * narrow;
 						dy -= Y * narrow;
 						extra = max$12(extra, unit$1((width - d) * 13) * tension * (.79 - .09 * u));
@@ -1878,7 +1878,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 	};
 	// interface/genesis/material-fields.mjs
-	var { abs: abs$8, min: min$11, max: max$11, round: round$7, floor: floor$7, ceil: ceil$2, sin: sin$5, cos: cos$5, sqrt: sqrt$3, PI: PI$3 } = Math;
+	var { abs: abs$8, min: min$11, max: max$11, round: round$7, floor: floor$7, ceil: ceil$2, sin: sin$5, cos: cos$5, sqrt: sqrt$4, PI: PI$3 } = Math;
 	var unit = (v) => min$11(1, max$11(0, v));
 	var clip = (v, r) => min$11(r, max$11(-r, v));
 	var bump = (x) => 1 / (1 + x * x);
@@ -1973,7 +1973,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const rows = max$11(1, round$7(r * this.h));
 			for (let j = -rows; j <= rows; j++) {
 				const v = j / rows;
-				const span = max$11(0, round$7(.69 * r * sqrt$3(1 - v * v) * this.w));
+				const span = max$11(0, round$7(.69 * r * sqrt$4(1 - v * v) * this.w));
 				for (let k = -span; k <= span; k++) {
 					const glint = k < 0 && j < 0;
 					const g = glint ? "@" : j === -rows ? "o" : j === rows ? "u" : k === span ? ")" : k === -span ? "(" : "0";
@@ -2003,7 +2003,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					const side = x < center ? -1 : 1;
 					const u = abs$8(x - center) + .018 * bend + .048 * wave;
 					const rx = x - .12 * ax * p;
-					const radial = sqrt$3(rx * rx + pool * pool);
+					const radial = sqrt$4(rx * rx + pool * pool);
 					const edge = unit((1.03 - radial) * 9);
 					let q = 0, g = ".";
 					if (radial < 1.08) {
@@ -2296,7 +2296,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			tx += offset * .8 + .09 * this.tx;
 			by += .11 * p * influence;
 			ty += .46 * p * influence + .12 * this.ty;
-			const dx = tx - bx, dy = ty - by, d = max$11(.01, sqrt$3(dx * dx + dy * dy));
+			const dx = tx - bx, dy = ty - by, d = max$11(.01, sqrt$4(dx * dx + dy * dy));
 			const u = -dy * r / d, v = dx * r / d;
 			this.vertex(0, tx, ty);
 			this.vertex(1, bx + .72 * dx - u, by + .72 * dy - v);
@@ -2455,8 +2455,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 	};
 	// interface/genesis/fields.mjs
-	var { sin: sin$4, cos: cos$4, abs: abs$7, exp: exp$2, sqrt: sqrt$2, atan2, max: max$10, min: min$10, pow: pow$1, PI: PI$2 } = Math;
-	var d = (x, y) => sqrt$2(x * x + y * y);
+	var { sin: sin$4, cos: cos$4, abs: abs$7, exp: exp$3, sqrt: sqrt$3, atan2, max: max$10, min: min$10, pow: pow$1, PI: PI$2 } = Math;
+	var d = (x, y) => sqrt$3(x * x + y * y);
 	var soft = (distance, radius) => max$10(0, min$10(1, (radius - distance) * 10));
 	var orb = (x, y, r) => soft(d(x, y), r) * (.55 + .45 * max$10(0, 1 - d(x + .15 * r, y + .35 * r) / r));
 	var ridge = (x, w) => max$10(0, 1 - abs$7(x) / w);
@@ -2494,7 +2494,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		let intensity = orb(x * ratio, y, .12 + .03 * sin$4(t * 2) + .19 * (1 - k));
 		for (const [id, cx, cy, ring = 0, count = 4] of items) {
 			const X = (cx - .5) * k, Y = (cy - .5) * k;
-			const across = abs$7(X) / (d(X, Y) || 1), small = min$10(1, sqrt$2(4 / count)) * (ring ? .8 : 1);
+			const across = abs$7(X) / (d(X, Y) || 1), small = min$10(1, sqrt$3(4 / count)) * (ring ? .8 : 1);
 			const s = (filter && id.startsWith(filter) ? 1.12 : 1) * small;
 			const rx = (.159 + .02 * across) * s, ry = (.137 - .007 * across) * s;
 			const dx = (x - X) / rx, dy = (y - Y) / ry;
@@ -2503,7 +2503,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const rim = (.33 + ridge(z - .86, .22) * .63 + w) * soft(z, 1);
 			const L = X * X * ratio * ratio + Y * Y;
 			const along = L ? (x * X * ratio * ratio + y * Y) / L : 0;
-			const tube = L ? abs$7(x * ratio * Y - y * X * ratio) / sqrt$2(L) / .039 : 9;
+			const tube = L ? abs$7(x * ratio * Y - y * X * ratio) / sqrt$3(L) / .039 : 9;
 			const neck = along >= 0 && along < 1 ? max$10(0, 1 - tube * (.65 + sin$4(PI$2 * along))) : 0;
 			intensity = max$10(intensity, (filter && !id.startsWith(filter) ? .26 : 1) * rim, .68 * neck);
 		}
@@ -2671,10 +2671,363 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const wave = .112 * sin$4(3 * angle + t * 1.15) + .068 * cos$4(5 * angle - 1.21 * t) + .035 * sin$4(7 * angle + .75 * t);
 		const u = d(q * (.94 + seed * .08), r * (1.07 + .055 * pulse)) / (.852 + .04 * pulse + wave);
 		if (u > 1.07) return 0;
-		const z = sqrt$2(max$10(0, 1 - u * u));
-		const spec = exp$2(-((q + .25) ** 2 + (r + .24) ** 2) * 6.8);
+		const z = sqrt$3(max$10(0, 1 - u * u));
+		const spec = exp$3(-((q + .25) ** 2 + (r + .24) ** 2) * 6.8);
 		const edge = pow$1(1 - z, 2) * .38;
 		return max$10(0, .22 + .49 * z - .16 * r + .38 * spec + edge + .08 * sin$4(11 * q + 4 * r + 2 * t)) * soft(u, 1.045);
+	}
+	Object.freeze({
+		a: ":O",
+		i: ":D",
+		u: ":o",
+		e: ":E",
+		o: ":0",
+		n: ":)"
+	});
+	var EMOTICONS = Object.freeze({
+		happy: ":)",
+		warm: ":-)",
+		blink: ";)",
+		joy: ":D",
+		playful: ":p",
+		confident: "B^{",
+		cool: "B-)",
+		sad: ":(",
+		unsure: ":/",
+		curious: "o_O",
+		surprised: ":O",
+		anger: ">:(",
+		love: ":3",
+		sleep: "-_-",
+		glitch: ":|"
+	});
+	var GENIE_MASK = Object.freeze({
+		cx: 0,
+		cy: -.34,
+		rx: .28,
+		ry: .15
+	});
+	var SHAPE_PROFILES = Object.freeze(Object.assign(Object.create(null), {
+		breathe: {
+			base: ":)",
+			blink: ";)",
+			alt: ":p",
+			mask: GENIE_MASK,
+			blinkEvery: 4.2,
+			altEvery: 12
+		},
+		perk: {
+			base: ":O",
+			blink: ":)",
+			alt: null,
+			mask: {
+				cx: 0,
+				cy: -.22,
+				rx: .25,
+				ry: .14
+			},
+			blinkEvery: 3.6
+		},
+		awake: {
+			base: ":D",
+			blink: ";)",
+			alt: null,
+			mask: {
+				cx: 0,
+				cy: -.22,
+				rx: .25,
+				ry: .14
+			},
+			blinkEvery: 3.8
+		},
+		shrug: {
+			base: ":/",
+			blink: "-_-",
+			alt: null,
+			mask: {
+				cx: 0,
+				cy: -.18,
+				rx: .25,
+				ry: .14
+			},
+			blinkEvery: 4.8
+		},
+		broken: {
+			base: ":(",
+			blink: ":(",
+			alt: null,
+			mask: {
+				cx: 0,
+				cy: -.18,
+				rx: .26,
+				ry: .14
+			},
+			blinkEvery: 0
+		},
+		"laugh-ripple": {
+			base: ":D",
+			blink: ";)",
+			alt: ":O",
+			mask: {
+				cx: 0,
+				cy: -.22,
+				rx: .26,
+				ry: .14
+			},
+			blinkEvery: 3.2
+		},
+		orbit: {
+			base: "o_O",
+			blink: "-_-",
+			alt: ":/",
+			mask: {
+				cx: 0,
+				cy: -.04,
+				rx: .24,
+				ry: .13
+			},
+			blinkEvery: 4.5
+		},
+		weave: {
+			base: "B^{",
+			blink: "B-)",
+			alt: null,
+			mask: {
+				cx: 0,
+				cy: -.02,
+				rx: .26,
+				ry: .14
+			},
+			blinkEvery: 5
+		},
+		sleep: {
+			base: "-_-",
+			blink: "-_-",
+			alt: null,
+			mask: {
+				cx: 0,
+				cy: .18,
+				rx: .26,
+				ry: .13
+			},
+			blinkEvery: 0
+		},
+		"pantheon-split": {
+			base: "B^{",
+			blink: ":O",
+			alt: null,
+			mask: {
+				cx: 0,
+				cy: -.26,
+				rx: .26,
+				ry: .14
+			},
+			blinkEvery: 0
+		},
+		"genie-joy": {
+			base: ":D",
+			blink: ";)",
+			mask: GENIE_MASK,
+			blinkEvery: 3.8
+		},
+		"genie-excitement": {
+			base: ":D",
+			blink: "B)",
+			mask: GENIE_MASK,
+			blinkEvery: 3.2
+		},
+		"genie-anger": {
+			base: ">:(",
+			blink: ">:(",
+			mask: GENIE_MASK,
+			blinkEvery: 0
+		},
+		"genie-sadness": {
+			base: ":(",
+			blink: ":(",
+			mask: GENIE_MASK,
+			blinkEvery: 0
+		},
+		"genie-fear": {
+			base: ":O",
+			blink: "o_O",
+			mask: GENIE_MASK,
+			blinkEvery: 3
+		},
+		"genie-love": {
+			base: ":3",
+			blink: ";)",
+			mask: GENIE_MASK,
+			blinkEvery: 4
+		},
+		"genie-confusion": {
+			base: "o_O",
+			blink: ":/",
+			mask: GENIE_MASK,
+			blinkEvery: 4.2
+		},
+		"genie-calm": {
+			base: ":)",
+			blink: "-_-",
+			mask: GENIE_MASK,
+			blinkEvery: 5.2
+		},
+		"genie-shyness": {
+			base: ":/",
+			blink: "-_-",
+			mask: GENIE_MASK,
+			blinkEvery: 4.4
+		},
+		"genie-pride": {
+			base: "B^{",
+			blink: "B-)",
+			mask: GENIE_MASK,
+			blinkEvery: 4.8
+		},
+		"genie-yawn": {
+			base: ":O",
+			blink: "-_-",
+			mask: GENIE_MASK,
+			blinkEvery: 0
+		},
+		"genie-tapping": {
+			base: ":/",
+			blink: ":/",
+			mask: GENIE_MASK,
+			blinkEvery: 4
+		},
+		"genie-juggling": {
+			base: ":p",
+			blink: ";p",
+			mask: GENIE_MASK,
+			blinkEvery: 3.4
+		},
+		"genie-yo-yo": {
+			base: ":p",
+			blink: ";)",
+			mask: GENIE_MASK,
+			blinkEvery: 4
+		},
+		"genie-whistle": {
+			base: ":3",
+			blink: ";)",
+			mask: GENIE_MASK,
+			blinkEvery: 4.2
+		},
+		"genie-bubblegum": {
+			base: ":o",
+			blink: ":O",
+			mask: GENIE_MASK,
+			blinkEvery: 3.6
+		},
+		"genie-headstand": {
+			base: ":p",
+			blink: ";p",
+			mask: GENIE_MASK,
+			blinkEvery: 3.8
+		},
+		"genie-snooze": {
+			base: "-_-",
+			blink: "-_-",
+			mask: GENIE_MASK,
+			blinkEvery: 0
+		},
+		"genie-wiping": {
+			base: ":)",
+			blink: ";)",
+			mask: GENIE_MASK,
+			blinkEvery: 4
+		},
+		"genie-chasing": {
+			base: ":O",
+			blink: "o_O",
+			mask: GENIE_MASK,
+			blinkEvery: 3.2
+		}
+	}));
+	Object.freeze([
+		":)",
+		":D",
+		"B^{",
+		"o_O",
+		":)",
+		":O",
+		":(",
+		"B-)",
+		"B^{",
+		":/",
+		":p"
+	]);
+	var SPEAK_CYCLE = Object.freeze([
+		":O",
+		":D",
+		":o",
+		":)",
+		":E",
+		":0"
+	]);
+	/**
+	* Return the active ASCII face spec for an engine shape, or null for non-expressive
+	* shapes (charts, keypads, rings, menus, portraits, etc.). Pure & deterministic in t.
+	*/
+	function faceForShape(shapeId, { t = 0, calm = false, reduced = false, speaking = 0, fray = 0, phase = 1 } = {}) {
+		if (typeof shapeId !== "string") return null;
+		let profile = Object.hasOwn(SHAPE_PROFILES, shapeId) ? SHAPE_PROFILES[shapeId] : null;
+		if (!profile && shapeId.startsWith("genie-")) profile = {
+			base: "B^{",
+			blink: ";)",
+			alt: null,
+			mask: GENIE_MASK,
+			blinkEvery: 4.5
+		};
+		if (!profile) return null;
+		const still = !!(calm || reduced);
+		let text = profile.base;
+		let state = "rest";
+		if (shapeId === "pantheon-split") {
+			text = phase < .72 ? "B^{" : ":D";
+			state = phase < .72 ? "charge" : "split";
+		} else if (fray > .25) {
+			text = ":/";
+			state = "unsure";
+		} else if (!still && speaking > .08 && shapeId === "laugh-ripple") {
+			text = SPEAK_CYCLE[Math.floor(Math.max(0, t) * (5 + speaking * 6)) % SPEAK_CYCLE.length];
+			state = "speak";
+		} else if (!still && phase < .2) {
+			text = EMOTICONS.glitch;
+			state = "swap";
+		} else if (!still) {
+			const time = Math.max(0, t);
+			if (profile.alt && profile.altEvery > 0) {
+				const aMod = time % profile.altEvery;
+				if (aMod > profile.altEvery - 1.1 && aMod < profile.altEvery - .15) {
+					text = profile.alt;
+					state = "alt";
+				}
+			}
+			if (state === "rest" && profile.blinkEvery > 0 && profile.blink) {
+				if (time % profile.blinkEvery > profile.blinkEvery - .16) {
+					text = profile.blink;
+					state = "blink";
+				}
+			}
+		}
+		const bobY = still ? 0 : -.025 * Math.sin(t * 1.6);
+		return {
+			text,
+			state,
+			still,
+			x: profile.mask.cx,
+			y: profile.mask.cy + bobY,
+			mask: profile.mask
+		};
+	}
+	/** True when (x, y) in normalized -1..1 space falls inside the fixed face-clearing oval. */
+	function inFaceMask(mask, x, y) {
+		if (!mask) return false;
+		const dx = (x - mask.cx) / mask.rx;
+		const dy = (y - mask.cy) / mask.ry;
+		return dx * dx + dy * dy < 1;
 	}
 	var firebird_default = {
 		id: "firebird",
@@ -3463,7 +3816,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		};
 	}
 	// interface/genesis/scenery.mjs
-	var { min: min$8, max: max$8, floor: floor$5, round: round$5, ceil: ceil$1, abs: abs$5, sin: sin$2, cos: cos$2, sqrt: sqrt$1, PI: PI$1 } = Math;
+	var { min: min$8, max: max$8, floor: floor$5, round: round$5, ceil: ceil$1, abs: abs$5, sin: sin$2, cos: cos$2, sqrt: sqrt$2, PI: PI$1 } = Math;
 	var clamp$6 = (n, a, b) => min$8(b, max$8(a, n));
 	var pick$2 = (s, x, y, salt) => s[floor$5(h01(x, y, salt) * s.length)];
 	var pack = (g, tone) => g.charCodeAt(0) | tone << 7;
@@ -3749,7 +4102,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const n = ceil$1(r * 7);
 			for (let i = -n; i <= n; i++) {
 				const t = i / n, dx = t * r * 1.98;
-				const dy = -dx * .25 + (front ? 1 : -1) * r * .37 * sqrt$1(max$8(0, 1 - t * t));
+				const dy = -dx * .25 + (front ? 1 : -1) * r * .37 * sqrt$2(max$8(0, 1 - t * t));
 				const g = abs$5(t) > .96 ? front === t > 0 ? "/" : "\\" : front ? "=" : "-";
 				put(x + round$5(dx), y + round$5(dy / 1.5), g, front ? 5 : 3);
 				if (front && r > 5) put(x + round$5(dx), y + round$5(dy / 1.5) + 1, ".", 3);
@@ -3759,7 +4112,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		for (let j = -ceil$1(r / 1.5); j <= ceil$1(r / 1.5); j++) for (let i = -r; i <= r; i++) {
 			const u = i / r, v = j * 1.5 / r, d = u * u + v * v;
 			if (d > 1) continue;
-			const z = sqrt$1(1 - d);
+			const z = sqrt$2(1 - d);
 			const light = clamp$6(-.55 * u - .56 * v + .42 * z, 0, 1);
 			const stripe = moon ? h01(i, j, 93) * .3 : .18 * cos$2(j * 1.55 + i * .13);
 			let tone = clamp$6(floor$5(light * 3.4 + stripe * 4.4) + 1, 1, 5);
@@ -3788,7 +4141,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const ax = round$5(w * .153), ay = round$5(h * .23);
 		const r = clamp$6(round$5(min$8(w * .12, h * .28)), 3, 22);
 		for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
-			const u = i / r, v = (1.6 * j + i * .51) / r, d = sqrt$1(u * u + v * v);
+			const u = i / r, v = (1.6 * j + i * .51) / r, d = sqrt$2(u * u + v * v);
 			if (d > 1) continue;
 			const arm = cos$2(2 * Math.atan2(v, u) + 11 * d);
 			const noise = h01(i, j, 75);
@@ -3869,7 +4222,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			let previous = half;
 			for (let j = 0; j <= height; j++) {
 				const y = podium - 1 - j;
-				const stem = round$5(mid - reach * sqrt$1(max$8(0, 1 - (j / height * 1.85 - 1) ** 2)));
+				const stem = round$5(mid - reach * sqrt$2(max$8(0, 1 - (j / height * 1.85 - 1) ** 2)));
 				for (let i = min$8(previous, stem); i <= max$8(previous, stem); i++) both(i, y, stem === previous ? "|" : j < height * .53 ? "\\" : "/", 4);
 				if (j > 0 && j % 2 === 0) {
 					const lower = j < height * .53;
@@ -5031,8 +5384,190 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		return v > 0 ? .3 + .7 * v / 9 : 0;
 	}
 	var kinds$2 = Object.assign(Object.create(null), Object.fromEntries(shapes_default.map((s) => [s.on, readShapeFile(s)])));
-	var { abs: abs$4, min: min$7, max: max$7, round: round$4, cos: cos$1, sin: sin$1, PI } = Math;
+	var { abs: abs$4, min: min$7, max: max$7, round: round$4, cos: cos$1, sin: sin$1, exp: exp$2, sqrt: sqrt$1, PI } = Math;
 	var clamp$5 = (x) => max$7(0, min$7(1, x));
+	var smooth01 = (x) => {
+		const u = clamp$5(x);
+		return u * u * (3 - 2 * u);
+	};
+	var smin = (a, b, k) => {
+		const h = max$7(k - abs$4(a - b), 0) / k;
+		return min$7(a, b) - h * h * k * .25;
+	};
+	function genieFlowField(x, y, t, n, seed) {
+		const breath = .028 * sin$1(t * 1.6);
+		const bob = -.025 * sin$1(t * 1.6);
+		const px = x, py = y - bob;
+		const headD = Math.hypot(px / (.43 + breath + seed * .04), (py + .35) / (.37 + breath)) - .96;
+		const torsoX = px - .045 * sin$1(t * 1.35);
+		let sd = smin(headD, Math.hypot(torsoX / .36, (py - .05) / .34) - .95, .32);
+		for (const side of [-1, 1]) {
+			const lift = .055 * sin$1(t * 1.85 + (side > 0 ? 1.35 : 0));
+			const ax = px - side * .49, ay = py + .01 - lift;
+			const c = cos$1(side * .46), s = sin$1(side * .46);
+			const rx = ax * c - ay * s, ry = ax * s + ay * c;
+			const armD = Math.hypot(rx / .24, ry / .13) - .95;
+			sd = smin(sd, armD, .26);
+		}
+		if (py > .06 && py < 1.06) {
+			const u = clamp$5((py - .12) / .82);
+			const cx = .22 * sin$1(py * 4.4 - t * 2.45) * smooth01(u * 1.4) + .11 * u * u;
+			const halfW = max$7(.045, .28 * Math.pow(1 - u, .82));
+			const tailD = abs$4(px - cx) / halfW - 1 + max$7(0, (py - .92) * 8);
+			sd = smin(sd, tailD, .28);
+		}
+		let reflect = 0;
+		if (y > .98 && y < 1.26) {
+			const ry = 1.96 - y;
+			const ru = clamp$5((ry - .12) / .82);
+			const rdist = abs$4(x - (.22 * sin$1(ry * 4.4 - t * 2.45) * smooth01(ru * 1.4) + .11 * ru * ru) + .04 * sin$1(y * 34 + t * 4)) / (.32 * (1 - ru * .55));
+			if (rdist < 1) reflect = (1 - rdist) * (1 - (y - .98) / .28) * .34;
+		}
+		if (sd > .18) return reflect;
+		const body = smooth01((.14 - sd) * 4.2);
+		const current = .8 + .18 * sin$1(px * 7.2 - py * 5.8 - t * 2.3) + .1 * cos$1((px + py) * 11 + t * 1.5);
+		const depth = sqrt$1(max$7(0, 1 - clamp$5((sd + .92) / .96) * clamp$5((sd + .92) / .96)));
+		const spec = exp$2(-((px + .16) ** 2 + (py + .46) ** 2) * 7.5) * .32;
+		const rim = smooth01(1 - abs$4(sd + .06) * 5.5) * .28;
+		return max$7(body * clamp$5((.24 + .46 * depth + spec + rim) * current + n * .06), reflect);
+	}
+	var ORBIT_GLYPHS = [
+		"@",
+		"#",
+		"*",
+		"O"
+	];
+	function paintGenieOrbitals(cells, { cols, rows, midX, midY, radius, scale, t }) {
+		const ry = radius / scale;
+		for (let k = 0; k < ORBIT_GLYPHS.length; k++) {
+			const a = t * 1.25 + k * PI / 2;
+			const ox = cos$1(a) * .84;
+			const oy = -.44 + sin$1(a) * .34 + .06 * sin$1(t * 2.4 + k);
+			const c = round$4(midX + ox * radius), r = round$4(midY + oy * ry);
+			if (c >= 1 && c < cols - 1 && r >= 1 && r < rows - 1) {
+				const id = literal(ORBIT_GLYPHS[k]);
+				const shade = 6 + (sin$1(t * 3.5 + k * 1.7) > 0 ? 1 : 0);
+				cells[c + r * cols] = item(id, shade);
+				const halo = item(literal("."), 3);
+				if (!cells[c - 1 + r * cols]) cells[c - 1 + r * cols] = halo;
+				if (!cells[c + 1 + r * cols]) cells[c + 1 + r * cols] = halo;
+			}
+		}
+		for (let m = 0; m < 4; m++) {
+			const u = (t * .18 + m * .25) % 1;
+			const mx = (m % 2 ? 1 : -1) * (.74 + .24 * sin$1(t * .9 + m * 2.1));
+			const my = .78 - u * 1.55;
+			const c = round$4(midX + mx * radius), r = round$4(midY + my * ry);
+			if (c >= 0 && c < cols && r >= 0 && r < rows && !cells[c + r * cols]) cells[c + r * cols] = item(literal(m % 2 ? "+" : "*"), u < .5 ? 4 : 3);
+		}
+	}
+	function paintVioletChamberAmbient(cells, { cols, rows, midX, midY, radius, scale, t }) {
+		if (cols < 28 || rows < 14) return;
+		const put = (c, r, ch, shade) => {
+			if (c < 0 || c >= cols || r < 0 || r >= rows) return;
+			const i = c + r * cols;
+			if (!cells[i]) cells[i] = item(literal(ch), shade);
+		};
+		const rx = round$4(cols * .86), by = round$4(rows * .72);
+		const bob = round$4(sin$1(t * 1.6) * 1.1);
+		const pulse = sin$1(t * 2.4) > .2 ? 5 : 4;
+		const spire = (cx, cy, h, sh) => {
+			put(cx, cy - h, "^", min$7(7, sh + 1));
+			for (let k = 1; k < h; k++) {
+				put(cx - 1, cy - h + k, "/", sh);
+				put(cx, cy - h + k, k === 1 ? "*" : "|", min$7(7, sh + 1));
+				put(cx + 1, cy - h + k, "\\", sh);
+			}
+			put(cx - 1, cy, "<", sh);
+			put(cx, cy, "+", min$7(7, sh + 1));
+			put(cx + 1, cy, ">", sh);
+			for (let k = 1; k < h; k++) {
+				put(cx - 1, cy + k, "\\", max$7(2, sh - 1));
+				put(cx, cy + k, ":", sh);
+				put(cx + 1, cy + k, "/", max$7(2, sh - 1));
+			}
+			put(cx, cy + h, "v", max$7(2, sh - 1));
+		};
+		if (cols >= 48 && rows >= 20) {
+			spire(rx, by + bob, 2, pulse);
+			const sb = round$4(sin$1(t * 1.9 + 1.7) * .9);
+			put(rx - 4, by + 1 + sb, "/", pulse - 1);
+			put(rx - 3, by + 1 + sb, "\\", pulse - 1);
+			put(rx - 4, by + 2 + sb, "\\", pulse - 2);
+			put(rx - 3, by + 2 + sb, "/", pulse - 2);
+			const sb2 = round$4(sin$1(t * 1.7 + 3.1) * .9);
+			put(rx + 4, by + sb2, "^", pulse);
+			put(rx + 4, by + 1 + sb2, "v", pulse - 1);
+			for (let dx = -3; dx <= 3; dx++) {
+				const sh = max$7(1, 3 - abs$4(dx));
+				put(rx + dx, min$7(rows - 1, by + 5), sin$1(t * 3 + dx) > 0 ? "~" : "-", sh);
+			}
+		}
+		if (cols >= 48 && rows >= 20) {
+			const lx = round$4(cols * .14), ly = round$4(rows * .72) + round$4(sin$1(t * 1.4 + 2.2) * .8);
+			put(lx, ly - 1, "+", pulse - 1);
+			put(lx - 1, ly, "<", pulse - 1);
+			put(lx, ly, "*", pulse);
+			put(lx + 1, ly, ">", pulse - 1);
+			put(lx, ly + 1, "+", pulse - 2);
+			for (let dx = -2; dx <= 2; dx++) put(lx + dx, min$7(rows - 1, by + 5), sin$1(t * 2.5 - dx) > 0 ? "~" : ".", 2);
+		}
+		const motes = 12;
+		for (let m = 0; m < motes; m++) {
+			const side = m % 2 ? -1 : 1;
+			const u = (t * (.07 + m % 3 * .025) + m / motes) % 1;
+			const fx = .5 + side * (.28 + m * 17 % 19 / 100 + .03 * sin$1(t * 1.1 + m * 1.7));
+			const fy = .92 - u * .84;
+			put(round$4(fx * cols), round$4(fy * rows), m % 4 === 0 ? "*" : m % 3 === 0 ? "+" : m % 2 ? "." : ":", u > .15 && u < .82 ? m % 4 === 0 ? 4 : 3 : 2);
+		}
+		const floorRow = rows - 1;
+		for (let k = 0; k < cols; k += 5) {
+			const wave = sin$1(t * 2.1 + k * .4);
+			if (wave > .25) put(k, floorRow, wave > .7 ? "~" : "-", 2);
+		}
+	}
+	function paintSplitLightning(cells, { cols, rows, midX, midY, radius, scale, step, lobeCount, t }) {
+		const glow = sin$1(clamp$5(step / .86) * PI);
+		if (glow < .08) return;
+		const ry = radius / scale;
+		const put = (c, r, ch, shade) => {
+			if (c >= 0 && c < cols && r >= 0 && r < rows) cells[c + r * cols] = item(literal(ch), shade);
+		};
+		const jag = (k, seed) => sin$1(k * 2.7 + seed * 13.1) * 2.1 + cos$1(k * 5.3 - seed * 7.7) * 1.2;
+		if (lobeCount <= 2) {
+			const r0 = max$7(0, round$4(midY - ry * 1.08)), r1 = min$7(rows - 1, round$4(midY + ry * 1.02));
+			const flick = Math.floor(step * 12);
+			for (let r = r0; r <= r1; r++) {
+				const off = round$4(jag(r * .35, flick));
+				const c = round$4(midX + off);
+				put(c, r, off > 1 ? "\\" : off < -1 ? "/" : "|", 7);
+				if (glow > .45) {
+					put(c - 1, r, ":", 5);
+					put(c + 1, r, ":", 5);
+				}
+			}
+		} else {
+			const steps = max$7(8, round$4(radius * .75));
+			const flick = Math.floor(step * 10);
+			for (let i = 0; i < lobeCount; i++) {
+				const a = -PI / 2 + i * PI * 2 / lobeCount;
+				const ca = cos$1(a), sa = sin$1(a);
+				for (let s = 1; s <= steps; s++) {
+					const u = s / steps;
+					const jitter = jag(u * 6, flick + i) * .05 * radius;
+					put(round$4(midX + ca * u * .65 * radius - sa * jitter), round$4(midY + sa * u * .65 * ry + ca * jitter / scale), abs$4(ca) > abs$4(sa) ? "-" : "|", 7);
+				}
+			}
+		}
+		const ringR = (.22 + .88 * step) * radius;
+		const ringY = midY + ry * (lobeCount <= 2 ? .88 : 0);
+		const ringRY = ringR * (lobeCount <= 2 ? .22 : 1) / scale;
+		const segs = 36;
+		for (let i = 0; i < segs; i++) {
+			const a = i * PI * 2 / segs + t * .6;
+			put(round$4(midX + cos$1(a) * ringR), round$4(ringY + sin$1(a) * ringRY), i % 3 === 0 ? "*" : i % 2 ? "+" : "~", glow > .5 ? 7 : 5);
+		}
+	}
 	var letters = "iltrxuvncoaeMWHQ";
 	var colors = {
 		violet: [
@@ -5355,6 +5890,16 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const seed = h ? h[1] / h[0] : .54;
 			const mat = materials$1[material];
 			const body = shape === "blob" && material !== "jelly" && surface.prepare(contact, material, t, cols, rows, radius, scale, detail);
+			const flowyGenie = shape === "blob" && !body;
+			const activeFace = !menu && !marks ? faceForShape(drawShape, {
+				t,
+				calm: !!settings().calm,
+				reduced,
+				speaking,
+				fray,
+				phase
+			}) : null;
+			const faceMask = activeFace && !mode.face ? activeFace.mask : null;
 			cells.set(background);
 			const points = mode.points;
 			const p = reduced ? 1 : clamp$5((now - started) / 3400);
@@ -5400,9 +5945,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					else if (shape === "portrait") q = portraitField(selected, a, b + .055 * sin$1(t * 1.4));
 					else if (shape === "frames") q = formField(mode, a, b, t);
 					else {
-						q = body ? sample.q : field(shape, a, b, t, n, speaking, arg(shape), seed);
+						q = body ? sample.q : flowyGenie ? genieFlowField(a, b, t, n, seed) : field(shape, a, b, t, n, speaking, arg(shape), seed);
 						if (step < 1 && previous.field !== "buds" && !previous.points) {
-							const old = previous.frames ? formField(previous, a, b, t) : field(previous.field, a, b, t, n, speaking, arg(previous.field), seed);
+							const prevFlowy = previous.field === "blob" && !body;
+							const old = previous.frames ? formField(previous, a, b, t) : prevFlowy ? genieFlowField(a, b, t, n, seed) : field(previous.field, a, b, t, n, speaking, arg(previous.field), seed);
 							q = q * step + old * (1 - step);
 						}
 					}
@@ -5422,6 +5968,14 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					if (!menu && !points && sample.exterior > 0) q = max$7(q, sample.exterior);
 					if (mix) q = q * (1 - mix) + form[i] * mix;
 					if (fray && q < .62 && (n * 7.31 + t * .7) % 1 < fray * .85) q = 0;
+					if (faceMask && inFaceMask(faceMask, a, b)) {
+						const dx = (a - faceMask.cx) / faceMask.rx, dy = (b - faceMask.cy) / faceMask.ry;
+						if (dx * dx + dy * dy < .68) {
+							history[i] = -1;
+							continue;
+						}
+						q *= .28;
+					}
 					if (q < .045) {
 						history[i] = -1;
 						continue;
@@ -5431,6 +5985,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					history[i] = id;
 					let glyph = id;
 					if (!id) continue;
+					const effectiveMotion = flowyGenie ? "flow" : motion;
 					if (mode.face && ramp === "letters") glyph = literal("XMNHK"[Math.floor(n * 4.99)]);
 					else if (ramp === "letters") glyph = extended?.choose("letters", light, n) || literal(letters[min$7(15, Math.floor((light * .85 + n * .15) * 16))]);
 					else if (ramp === "symbols") glyph = extended?.choose("symbols", light, n) || literal(".:-=+*#%@"[min$7(8, Math.floor(light * 9))]);
@@ -5439,7 +5994,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 						if (activeWord.length && light > .4) glyph = activeWord[(col + row * 7) % activeWord.length];
 						else if (extended && material === "jelly" && n < .22) glyph = extended.choose(n < .08 ? "symbols" : "letters", light, n * 4.5) || id;
 						else if (light < .25 && n > .28) glyph = edgeId(a, -b);
-						else if (material !== "jelly" || n < .46) glyph = literal(band[motionPick(motion, band.length, n, t, col, row, a, b)]);
+						else if (material !== "jelly" || n < .46) glyph = literal(band[motionPick(effectiveMotion, band.length, n, t, col, row, a, b)]);
 						else if (n > .72) glyph = literal("HEXiGENieOS"[Math.floor(n * 110) % 11]);
 					}
 					if (ramp === "mixed" && !menu && !points && !activeWord.length && sample.glyph) glyph = literal(sample.glyph);
@@ -5474,6 +6029,35 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				for (let j = -1; j < 2; j++) for (let i = -2; i < 3; i++) if (cx + i >= 0 && cx + i < cols && cy + j >= 0 && cy + j < rows) cells[cx + i + (cy + j) * cols] = item(literal(i === 0 ? "@" : "*"), 7 - abs$4(i) - abs$4(j));
 			}
 			if (bake && !baked) hold.poses.set(bake, cells);
+			if (mood === "violet" && !reduced && !settings().calm && !hold?.lean && !menu && !marks) paintVioletChamberAmbient(cells, {
+				cols,
+				rows,
+				midX,
+				midY,
+				radius,
+				scale,
+				t
+			});
+			if (flowyGenie && !reduced && !settings().calm && !marks) paintGenieOrbitals(cells, {
+				cols,
+				rows,
+				midX,
+				midY,
+				radius,
+				scale,
+				t
+			});
+			if (shape === "split" && step < .96 && !reduced && !settings().calm && !marks) paintSplitLightning(cells, {
+				cols,
+				rows,
+				midX,
+				midY,
+				radius,
+				scale,
+				step,
+				lobeCount,
+				t
+			});
 			hold?.paint(cells, {
 				cols,
 				rows,
@@ -5563,7 +6147,31 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				ctx.globalAlpha = 1;
 			}
 			faceInk = [];
-			if (mode.face && !marks) {
+			if (activeFace && !marks) {
+				const fx = mode.face ? (mode.face.box[0] + mode.face.box[2]) * .5 * 1.18 : activeFace.x;
+				const fy = mode.face ? (mode.face.box[1] + mode.face.box[3]) * .5 * 1.18 - .03 * sin$1(t * 1.4) : activeFace.y;
+				const fontPx = max$7(9, round$4((mode.face ? .16 : .185) * radius * cw));
+				ctx.font = "bold " + fontPx + "px JetBrains,monospace";
+				ctx.textAlign = "center";
+				ctx.textBaseline = "middle";
+				ctx.fillStyle = contrast ? "#ffffff" : "#fdf6ff";
+				ctx.globalAlpha = step;
+				const chars = [...activeFace.text];
+				const spacing = .092;
+				chars.forEach((g, idx) => {
+					const mx = fx + (idx - (chars.length - 1) / 2) * spacing, my = fy;
+					contact.sample(mx, my, t, material, sample);
+					const x = midX + (2 * mx - sample.x) * radius, y = midY + (2 * my - sample.y) * radius / scale;
+					ctx.fillText(g, x * cw, y * ch);
+					faceInk.push({
+						g,
+						x,
+						y
+					});
+				});
+				ctx.globalAlpha = 1;
+				ctx.textAlign = "start";
+			} else if (mode.face && !marks) {
 				ctx.font = "bold " + max$7(8, .118 * radius * cw) + "px JetBrains,monospace";
 				ctx.textAlign = "center";
 				ctx.textBaseline = "middle";
@@ -7192,7 +7800,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					lobes: mode.field === "split" ? lobeCount : 0,
 					motion: mode.motion,
 					clock,
-					scene: sceneTime
+					scene: sceneTime,
+					face: faceInk.map((m) => m.g).join("") || null
 				};
 			},
 			get portraits() {
@@ -23923,6 +24532,55 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		};
 	}
+	var AVATAR_VOWEL_FACES = Object.freeze({
+		a: ":O",
+		i: ":D",
+		u: ":o",
+		e: ":E",
+		o: ":0",
+		n: ":)"
+	});
+	function drawAsciiGenieAvatar(ctx2d, vowel, { width = 128, height = 128 } = {}) {
+		if (!ctx2d) return;
+		const w = Number.isFinite(width) && width > 0 ? width : 128;
+		const h = Number.isFinite(height) && height > 0 ? height : 128;
+		const cx = w / 2, cy = h / 2, r = Math.min(w, h) * .42;
+		const face = Object.hasOwn(AVATAR_VOWEL_FACES, vowel) ? AVATAR_VOWEL_FACES[vowel] : ":)";
+		ctx2d.clearRect(0, 0, w, h);
+		if (typeof ctx2d.fillRect === "function") {
+			ctx2d.fillStyle = "#090711";
+			ctx2d.fillRect(0, 0, w, h);
+		}
+		ctx2d.fillStyle = "#532578";
+		ctx2d.strokeStyle = "#cd92ff";
+		ctx2d.lineWidth = Math.max(1.5, r * .06);
+		ctx2d.beginPath();
+		ctx2d.arc(cx, cy - r * .14, r * .72, Math.PI * .9, Math.PI * .1, false);
+		if (typeof ctx2d.quadraticCurveTo === "function") {
+			ctx2d.quadraticCurveTo(cx + r * .65, cy + r * .55, cx + r * .12, cy + r * .95);
+			ctx2d.quadraticCurveTo(cx - r * .15, cy + r * .75, cx - r * .28, cy + r * .58);
+			ctx2d.quadraticCurveTo(cx - r * .68, cy + r * .35, cx - r * .68, cy + r * .08);
+		}
+		ctx2d.closePath();
+		ctx2d.fill();
+		ctx2d.stroke();
+		ctx2d.fillStyle = "#140a24";
+		ctx2d.beginPath();
+		ctx2d.ellipse(cx, cy - r * .16, r * .52, r * .28, 0, 0, Math.PI * 2);
+		ctx2d.fill();
+		if (typeof ctx2d.fillText === "function") {
+			ctx2d.textAlign = "center";
+			ctx2d.textBaseline = "middle";
+			ctx2d.fillStyle = "#fdf6ff";
+			ctx2d.font = `700 ${Math.max(14, Math.round(r * .48))}px JetBrains, monospace`;
+			ctx2d.fillText(face, cx, cy - r * .14);
+			ctx2d.fillStyle = "#b578e4";
+			ctx2d.font = `700 ${Math.max(9, Math.round(r * .22))}px JetBrains, monospace`;
+			ctx2d.fillText("@", cx - r * .82, cy - r * .58);
+			ctx2d.fillText("#", cx + r * .84, cy - r * .52);
+			ctx2d.fillText("*", cx + r * .76, cy + r * .36);
+		}
+	}
 	function createAvatarPanel(api = {}) {
 		const k = createKit(api);
 		const section = el("section", {
@@ -23961,7 +24619,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					canvas,
 					raf: (cb) => globalThis.requestAnimationFrame(cb),
 					caf: (id) => globalThis.cancelAnimationFrame(id),
-					now: () => globalThis.performance.now()
+					now: () => globalThis.performance.now(),
+					render: api.avatar?.render ?? drawAsciiGenieAvatar
 				});
 				note.textContent = "";
 			} catch {
@@ -24598,12 +25257,13 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		if (!Array.isArray(frames)) throw new TypeError("frames must be an array");
 		for (const f of frames) if (!f || typeof f !== "object" || !isNum(f.t0) || !isNum(f.t1) || !isVowel(f.vowel)) throw new TypeError("each frame needs finite t0, t1 and a known vowel");
 	}
-	function createGlyphAvatar({ canvas, raf, caf, now } = {}) {
+	function createGlyphAvatar({ canvas, raf, caf, now, render = drawGlyph } = {}) {
 		const g = globalThis;
 		const rafFn = raf ?? g.requestAnimationFrame?.bind(g);
 		const cafFn = caf ?? g.cancelAnimationFrame?.bind(g);
 		const nowFn = now ?? g.performance?.now?.bind(g.performance);
 		const ctx = canvas?.getContext?.("2d") ?? null;
+		const paint = typeof render === "function" ? render : drawGlyph;
 		let destroyed = false;
 		let speaking = false;
 		let lastVowel = null;
@@ -24611,7 +25271,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		let pending = null;
 		let rafId = null;
 		const draw = (v) => {
-			if (ctx) drawGlyph(ctx, v, {
+			if (ctx) paint(ctx, v, {
 				width: canvas.width,
 				height: canvas.height
 			});

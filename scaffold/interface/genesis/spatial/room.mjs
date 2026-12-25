@@ -1,6 +1,8 @@
 // H0 presentation only. UI choices cannot execute a beat, change an edition,
 // authorize a role, or start a job. Explicit links use existing Genesis panels.
 import {button,el,choice,download,fileButton} from '../controls.mjs'
+import {selectedTierId} from '../tiers.mjs'
+import {splitAllowed} from '../genie-core.mjs'
 import {EMOTIONS,GUIDES,STYLES,PALETTES,LOCAL_PACK,drawPose,loadPair} from './boards.mjs'
 import {parseBeat} from './beat.mjs'
 import {projectWorld,offlineWorld,resolveAlias,WORLD_THEMES} from './world.mjs'
@@ -244,10 +246,13 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     const can=model.style==='3D'&&lastFrame?.actual==='3D'&&/^(glb|loading|scene)/.test(lastFrame.source)
     if(R.showLine.hidden===can)R.showLine.hidden=!can
     if(!can)return
-    const still=model.reduced||model.calm,words={task:'Show task',hand:'Hand over'}
+    const still=model.reduced||model.calm,words={task:'Show task',hand:'Hand over',split:'Lightning split'}
     R.task.disabled=model.stopped||still
     R.hand.disabled=model.stopped
+    R.split.hidden=model.guide.id!=='genie'&&showing!=='split'
+    R.split.disabled=model.stopped||still||!splitAllowed(selectedTierId())
     R.task.title=still?'Motion is off':'A demonstration. No job is started.'
+    R.split.title=!splitAllowed(selectedTierId())?'One body at this tier.':still?'Motion is off':'Split Genie into two gods via lightning strike.'
     for(const [kind,name] of Object.entries(words)){
       const b=R[kind],text=showing===kind?'End demo':name
       if(b.textContent===text&&b.ariaPressed)continue
@@ -290,9 +295,21 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     if(perform('hand',guide))fetchDrawings(guide)
     else present(guide,guide.first,model.emotion,'STAGE_INTRO')
   }
+  // Lightning Split (M11): Pantheon tier only; splits Genie into two gods (default Loki & Odin, matching 9445.mp4).
+  function splitInto(godA,godB){
+    dismiss()
+    if(!splitAllowed(selectedTierId())){notice='One body at this tier.';stage.invalidate();return false}
+    if(model.focus!=='wide'||zone!=='Z2')toRoom()
+    const a=typeof godA==='string'?GUIDES.find(g=>g.id===godA):godA??GUIDES.find(g=>g.id==='loki')??GUIDES[0]
+    const b=typeof godB==='string'?GUIDES.find(g=>g.id===godB):godB??GUIDES.find(g=>g.id==='odin')??GUIDES[1]
+    if(!a||!b||a.id===b.id)return false
+    if(perform('split',[a,b])){fetchDrawings(a);clearNotice();return true}
+    if(!model.stopped){notice='Select Genie in 3D to demonstrate Lightning split.';stage.invalidate()}
+    return false
+  }
   // The stage is his now: the name, the pictures and the markers follow in one step.
   function takeOver(guide,kind){
-    if(!view||kind==='hand'&&showing!=='hand')return
+    if(!view||(kind==='hand'&&showing!=='hand'))return
     if(coming===guide)setComing(null)
     if(guide!==model.guide)present(guide,guide.first,model.emotion,'STAGE_INTRO',true)
     remember()
@@ -524,6 +541,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     if(s==='world tree')return openWorld()
     if(s==='notes'){select(MEMORY);return true}
     if(s==='room home'){toRoom();return true}
+    if(s==='split'){splitInto();return true}
     const resolved=resolveAlias(model.world,s)
     if(resolved){select(resolved.domainId||resolved.placeId);return true}
     const id=/^p\d\d$/.test(s)?'slot:place:'+s.toUpperCase():/^d\d\d$/.test(s)?'slot:domain:'+s.toUpperCase():''
@@ -859,7 +877,8 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     R.play=button('Play poses',previewPoses,'roomPlay')
     R.task=button('Show task',showTask,'roomPlay')
     R.hand=button('Hand over',showReceivers,'roomPlay')
-    R.showLine=block('poseLine roomShow',R.task,R.hand);R.showLine.hidden=true
+    R.split=button('Lightning split',()=>splitInto(),'roomPlay');R.split.hidden=true
+    R.showLine=block('poseLine roomShow',R.task,R.hand,R.split);R.showLine.hidden=true
     R.guideLink=button('',()=>navigate(routes[model.guide.role??model.guide.id][0]),'roomOpen')
     R.guidePanel=block('roomProfile',portraitButton,who,block('roomMood',
       el('label',{},text('EXPRESSION','roomEyebrow'),R.emotion),block('poseLine',R.poseNote,R.play),R.showLine),R.guideLink,R.guideTruth)
@@ -980,7 +999,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     R.waitDone.hidden=!['chip','aborted','ready'].includes(v.phase)
     R.waitDone.textContent=v.phase==='chip'?'Stop watching':'Dismiss'
   }
-  const api={open,close,reset,refresh,style,overview,jump,
+  const api={open,close,reset,refresh,style,overview,jump,split:splitInto,
     observe:e=>view&&!stopped?waitDriver.observe(e):false,
     input:(source,kind,value,confidence)=>input?.push(source,kind,value,confidence)??null,
     get stats(){return lastFrame?{...lastFrame,idle:stage.idle&&!playing,asleep:stage.asleep&&!playing,showing,...stage.cast,uiPasses,wait:{phase:waitDriver.view().phase,timer:waitDriver.pending}}:null}}

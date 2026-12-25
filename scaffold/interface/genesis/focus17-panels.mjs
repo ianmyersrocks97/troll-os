@@ -314,6 +314,38 @@ export function createMotionPanel(api = {}) {
   }
 }
 
+// ASCII emoticon Genie face renderer for Speaking Avatar (keeps imports restricted to './controls.mjs').
+const AVATAR_VOWEL_FACES = Object.freeze({ a: ':O', i: ':D', u: ':o', e: ':E', o: ':0', n: ':)' })
+function drawAsciiGenieAvatar(ctx2d, vowel, { width = 128, height = 128 } = {}) {
+  if (!ctx2d) return
+  const w = Number.isFinite(width) && width > 0 ? width : 128
+  const h = Number.isFinite(height) && height > 0 ? height : 128
+  const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.42
+  const face = Object.hasOwn(AVATAR_VOWEL_FACES, vowel) ? AVATAR_VOWEL_FACES[vowel] : ':)'
+  ctx2d.clearRect(0, 0, w, h)
+  if (typeof ctx2d.fillRect === 'function') { ctx2d.fillStyle = '#090711'; ctx2d.fillRect(0, 0, w, h) }
+  ctx2d.fillStyle = '#532578'; ctx2d.strokeStyle = '#cd92ff'; ctx2d.lineWidth = Math.max(1.5, r * 0.06)
+  ctx2d.beginPath()
+  ctx2d.arc(cx, cy - r * 0.14, r * 0.72, Math.PI * 0.9, Math.PI * 0.1, false)
+  if (typeof ctx2d.quadraticCurveTo === 'function') {
+    ctx2d.quadraticCurveTo(cx + r * 0.65, cy + r * 0.55, cx + r * 0.12, cy + r * 0.95)
+    ctx2d.quadraticCurveTo(cx - r * 0.15, cy + r * 0.75, cx - r * 0.28, cy + r * 0.58)
+    ctx2d.quadraticCurveTo(cx - r * 0.68, cy + r * 0.35, cx - r * 0.68, cy + r * 0.08)
+  }
+  ctx2d.closePath(); ctx2d.fill(); ctx2d.stroke()
+  ctx2d.fillStyle = '#140a24'
+  ctx2d.beginPath(); ctx2d.ellipse(cx, cy - r * 0.16, r * 0.52, r * 0.28, 0, 0, Math.PI * 2); ctx2d.fill()
+  if (typeof ctx2d.fillText === 'function') {
+    ctx2d.textAlign = 'center'; ctx2d.textBaseline = 'middle'
+    ctx2d.fillStyle = '#fdf6ff'; ctx2d.font = `700 ${Math.max(14, Math.round(r * 0.48))}px JetBrains, monospace`
+    ctx2d.fillText(face, cx, cy - r * 0.14)
+    ctx2d.fillStyle = '#b578e4'; ctx2d.font = `700 ${Math.max(9, Math.round(r * 0.22))}px JetBrains, monospace`
+    ctx2d.fillText('@', cx - r * 0.82, cy - r * 0.58)
+    ctx2d.fillText('#', cx + r * 0.84, cy - r * 0.52)
+    ctx2d.fillText('*', cx + r * 0.76, cy + r * 0.36)
+  }
+}
+
 // ---- Speaking Avatar ----
 export function createAvatarPanel(api = {}) {
   const k = createKit(api)
@@ -336,6 +368,7 @@ export function createAvatarPanel(api = {}) {
         raf: (cb) => globalThis.requestAnimationFrame(cb),
         caf: (id) => globalThis.cancelAnimationFrame(id),
         now: () => globalThis.performance.now(),
+        render: api.avatar?.render ?? drawAsciiGenieAvatar,
       })
       note.textContent = ''
     } catch {

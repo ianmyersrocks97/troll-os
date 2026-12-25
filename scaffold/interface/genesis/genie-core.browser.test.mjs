@@ -392,3 +392,39 @@ test('SF-6 (BLOB-12): low confidence visibly removes edge cells at a fixed clock
   const ink=s=>s.replace(/\s/gu,'').length
   assert.ok(ink(low)<ink(high)*.97,'fray removes cells: '+ink(low)+' vs '+ink(high))
 })
+
+test('B1: the 2D Genie draws finite ASCII emoticon glyphs and visible bright pixels inside its visor',async t=>{
+  const p=await open(t,{query:'?clock=1234'})
+  await p.waitForFunction(()=>genieStats.glyphPage!=='measuring',null,{timeout:23000})
+  await settled(p)
+  const probe=await p.evaluate(async()=>{
+    const calls=[]
+    const orig=CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText=function(text,x,y,...rest){
+      calls.push({text:String(text),x,y,finite:Number.isFinite(x)&&Number.isFinite(y)})
+      return orig.call(this,text,x,y,...rest)
+    }
+    // Wake one frame so the hooked fillText records the live face draw.
+    document.getElementById('heart').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:10,clientY:10}))
+    document.getElementById('heart').dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:10,clientY:10}))
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
+    CanvasRenderingContext2D.prototype.fillText=orig
+    const c=document.querySelector('#stage canvas')
+    const ctx=c.getContext('2d')
+    // Sample a box around the drawn face coordinates to verify bright pixels actually hit the canvas.
+    const faceCalls=calls.filter(k=>k.finite&&/^[:;B^)(pDoO_\-\/\\|]+$/.test(k.text))
+    let maxLuma=0
+    for(const fc of faceCalls){
+      const sx=Math.max(0,Math.floor(fc.x-12)),sy=Math.max(0,Math.floor(fc.y-12))
+      const data=ctx.getImageData(sx,sy,24,24).data
+      for(let i=0;i<data.length;i+=4){
+        const l=data[i]*.3+data[i+1]*.6+data[i+2]*.1
+        if(l>maxLuma)maxLuma=l
+      }
+    }
+    return {face:genieStats.face,total:calls.length,bad:calls.filter(k=>!k.finite).length,drawn:faceCalls.map(k=>k.text).join(''),maxLuma}
+  })
+  assert.equal(probe.bad,0,'no NaN fillText coordinates')
+  assert.ok(probe.drawn.includes(':')&&probe.drawn.includes(')'),'expected :) face drawn, got: '+JSON.stringify(probe))
+  assert.ok(probe.maxLuma>180,'expected bright rendered visor pixels (>180), got '+probe.maxLuma)
+})
