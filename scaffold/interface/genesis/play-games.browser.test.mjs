@@ -179,18 +179,20 @@ test('a slow or missing answer never shows a left-out game or the last person, a
   assert.equal(await games.getByRole('button',{name:'Pong',exact:true}).count(),0)
 
   // A guest comes in on this page while the first look at a game is still out: the old answer is dropped.
-  let first=true,late,go=new Promise(r=>late=r)
+  let first=true,late,go=new Promise(r=>late=r),got,fetched=new Promise(r=>got=r)
   await p.route('**/api/play',async r=>{
     if(!first)return r.fallback()
     first=false
     const old=await r.fetch()   // answered for the first person, delivered late
     const body=await old.json()
     body.games=body.games.map(g=>({...g,level:4}))
+    got()
     await go
     await r.fulfill({response:old,json:body})
   })
   await games.getByRole('button',{name:'Memory',exact:true}).click()
   await p.locator('#playmemory').getByText('Looking up your level.').waitFor()
+  await fetched
   await guest.evaluate(b=>b.click())
   late()
   await games.getByRole('button',{name:'Pong',exact:true}).waitFor()   // a guest left nothing out
