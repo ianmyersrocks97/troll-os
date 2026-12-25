@@ -26,6 +26,8 @@ ROOM = HERE.parents[1] / "scaffold/interface/genesis/spatial"
 SIZE = 2.02                                              # room units per metre: as tall as the carved figures they replace
 QUALITY = (("full", "", "", 1024, 512), ("lean", "-lean", "_light", 512, 512))   # name, file ending, source ending, colour px, other pictures px
 ITEM_PX = 512
+STRIDE = 2.3 / SIZE                                      # metres per pair of steps: staging.mjs walks him 2.3 room units per loop
+LIFT_FOOT = .12                                          # how high a planted walk swings its foot, in leg lengths
 LIFT = .66                                               # below 1 opens the darkest colours: the room is dim and the engraving crushes blacks
 
 STAND = {"L_UpperArm": (-3, 0, -24), "L_LowerArm": (-20, 0, 0), "R_UpperArm": (-8, 0, 20), "R_LowerArm": (-78, 32, 0),
@@ -77,22 +79,23 @@ ARM = {
 TROT = {"L_UpperLeg": (-52, 4, 2), "L_LowerLeg": (74, 0, 0), "L_Foot": (14, 0, 0)}
 WIDE = {"L_UpperLeg": (-24, 8, 14), "L_LowerLeg": (26, 0, 0), "R_UpperLeg": (4, -8, -12), "R_LowerLeg": (8, 0, 0)}
 # God -> his system's role in the room (None: a guide without a role), item, and expression -> (left arm, right arm, anything else).
+# "planted": his walk keeps its feet on the floor (planted()). Only gods it clearly suits; long robes balloon.
 # Items: either "stands" (upright in the right fist, foot on the ground; the number is how high the fist rides) or fixed to a hand:
 # "grip" metres up the item, "reach" metres past the wrist, "aim" how it points while he rests. "twin" (from this height up, about this z)
 # replaces the back half of a head by a mirror of its front half: the hammer was generated with a loose metal loop there.
 # "level": at work it keeps pointing along "aim" however the arm turns. "tip": its working end, as parts of its width, height and depth.
 GODS = {
-    "poseidon": {"role": "image", "domain": "D08", "seed": "#81d3e4", "item": {"file": "trident", "name": "Trident", "stands": 1.25, "scale": (.4, .98, .4), "tip": (.5, .97, .5)}},
+    "poseidon": {"role": "image", "planted": True, "domain": "D08", "seed": "#81d3e4", "item": {"file": "trident", "name": "Trident", "stands": 1.25, "scale": (.4, .98, .4), "tip": (.5, .97, .5)}},
     "daedalus": {"role": "model3d", "domain": "D08", "seed": "#f4a862", "item": {"file": "compass", "name": "Compass", "hand": "R", "grip": .33, "reach": .1, "aim": (0, 0, 0), "level": True, "tip": (.5, 0, .5)}, "feel": {
         "NEUTRAL": ("down", "show", {}), "JOY": ("shrug", "raise", {}), "ANGER": ("fist", "show", {}), "SADNESS": ("down", "low", {}), "FEAR": ("ward", "ward", {}), "LOVE": ("heart", "belly", {}),
         "CONFUSION": ("crown", "show", {}), "EXCITEMENT": ("up", "up", {}), "CALM": ("offer", "low", {}), "SHYNESS": ("belly", "low", {}), "PRIDE": ("hip", "raise", {})}},
     "hermes": {"role": "device", "domain": "D09", "seed": "#e9ac69", "item": {"file": "caduceus", "name": "Caduceus", "hand": "R", "grip": .3, "reach": .08, "aim": (0, 0, 8), "level": True, "tip": (.5, .85, .5)}, "feel": {
         "NEUTRAL": ("down", "show", {}), "JOY": ("wave", "raise", {}), "ANGER": ("fist", "show", {}), "SADNESS": ("down", "low", {}), "FEAR": ("ward", "show", {}), "LOVE": ("heart", "show", {}),
         "CONFUSION": ("crown", "show", {}), "EXCITEMENT": ("up", "open", TROT), "CALM": ("offer", "show", {}), "SHYNESS": ("brow", "show", {}), "PRIDE": ("hip", "raise", {})}},
-    "athena": {"role": "plan", "domain": "D07", "seed": "#acb8ff", "legs": .7, "item": {"file": "spear", "name": "Spear", "stands": 1.25, "scale": (.6, 1, .6), "tip": (.5, 1, .5)}, "feel": {
+    "athena": {"role": "plan", "planted": True, "domain": "D07", "seed": "#acb8ff", "legs": .7, "item": {"file": "spear", "name": "Spear", "stands": 1.25, "scale": (.6, 1, .6), "tip": (.5, 1, .5)}, "feel": {
         "NEUTRAL": ("down", "staff", {}), "JOY": ("shrug", "staff", {}), "ANGER": ("command", "staff", WIDE), "SADNESS": ("down", "staff", {}), "FEAR": ("ward", "staff", {}), "LOVE": ("heart", "staff", {}),
         "CONFUSION": ("chin", "staff", {}), "EXCITEMENT": ("up", "raise", {}), "CALM": ("offer", "staff", {}), "SHYNESS": ("belly", "staff", {}), "PRIDE": ("hip", "staff", {})}},
-    "hephaestus": {"role": "craft", "domain": "D08", "seed": "#ff8551", "item": {"file": "hammer", "name": "Hammer", "hand": "R", "grip": .22, "reach": .09, "aim": (0, 50, 10), "twin": (.6, .035), "tip": (.5, .85, .5)}, "feel": {
+    "hephaestus": {"role": "craft", "planted": True, "domain": "D08", "seed": "#ff8551", "item": {"file": "hammer", "name": "Hammer", "hand": "R", "grip": .22, "reach": .09, "aim": (0, 50, 10), "twin": (.6, .035), "tip": (.5, .85, .5)}, "feel": {
         "NEUTRAL": ("down", "show", {}), "JOY": ("open", "raise", {}), "ANGER": ("fist", "strike", WIDE), "SADNESS": ("down", "low", {}), "FEAR": ("ward", "ward", {}), "LOVE": ("heart", "belly", {}),
         "CONFUSION": ("crown", "low", {}), "EXCITEMENT": ("up", "up", TROT), "CALM": ("offer", "low", {}), "SHYNESS": ("brow", "low", {}), "PRIDE": ("hip", "shoulder", {})}},
     "apollo": {"role": "sound", "domain": "D01", "seed": "#efc16e", "item": {"file": "lyre", "name": "Lyre", "hand": "L", "grip": .16, "reach": .1, "aim": (0, -20, 0), "level": True}, "feel": {
@@ -134,7 +137,7 @@ GODS = {
     "iris": {"role": None, "domain": "D09", "seed": "#c59bff", "legs": .7, "item": {"file": "scroll", "name": "Scroll", "hand": "L", "grip": 0.05, "reach": 0.1, "aim": (0, 10, 0), "level": True}, "feel": {
         "NEUTRAL": ("show", "down", {}), "JOY": ("show", "wave", {}), "ANGER": ("show", "fist", {}), "SADNESS": ("low", "belly", {}), "FEAR": ("ward", "ward", {}), "LOVE": ("show", "heart", {}),
         "CONFUSION": ("show", "crown", {}), "EXCITEMENT": ("raise", "up", {}), "CALM": ("show", "offer", {}), "SHYNESS": ("show", "chin", {}), "PRIDE": ("show", "open", {})}},
-    "sun_wukong": {"role": None, "domain": "D05", "seed": "#f2b84b", "item": {"file": "staff", "name": "Staff", "stands": 0.95, "scale": (1, 1, 1), "tip": (.5, 1, .5)}, "feel": {
+    "sun_wukong": {"role": None, "planted": True, "domain": "D05", "seed": "#f2b84b", "item": {"file": "staff", "name": "Staff", "stands": 0.95, "scale": (1, 1, 1), "tip": (.5, 1, .5)}, "feel": {
         "NEUTRAL": ("hip", "staff", {}), "JOY": ("wave", "raise", {}), "ANGER": ("fist", "strike", WIDE), "SADNESS": ("down", "staff", {}), "FEAR": ("ward", "ward", {}), "LOVE": ("heart", "staff", {}),
         "CONFUSION": ("crown", "staff", {}), "EXCITEMENT": ("up", "raise", TROT), "CALM": ("offer", "staff", {}), "SHYNESS": ("brow", "staff", {}), "PRIDE": ("open", "shoulder", {})}},
     "anubis": {"role": None, "place": "P06", "seed": "#e3b355", "item": {"file": "scales", "name": "Scales", "hand": "R", "grip": 0.0, "reach": 0.1, "aim": (0, 0, 0), "level": True, "tip": (.5, .8, .5)}, "feel": {
@@ -518,9 +521,9 @@ def breathing(tail=False):
     return times, rows, None
 
 
-def walking(rest, holds="R", legs=1, tail=False):
+def walking(rest, holds="R", legs=1, tail=False, keys=16):
     """One stride: left step, right step. The free arm swings, the other keeps the item steady. A tail trails behind instead."""
-    times, rows, dips = [i / 16 for i in range(17)], [], []
+    times, rows, dips = [i / keys for i in range(keys + 1)], [], []
     free, way = ("L", 1) if holds == "R" else ("R", -1)
     x, y, z = rest[holds + "_UpperArm"]
     for t in times:
@@ -533,6 +536,90 @@ def walking(rest, holds="R", legs=1, tail=False):
             rows[-1].update({f"{side_}_{part}": v for side_ in "LR" for part, v in (("UpperLeg", (14 + 2 * c, 0, 3 * s)), ("LowerLeg", (18 + 3 * s, 0, -6 * c)), ("Foot", (0, 0, 0)))}, C_Spine=(8, -2 * s, 0))
         dips.append((-.012 - .024 * abs(s)) * legs)
     return times, rows, dips
+
+
+def fk(doc, local, hips=None):
+    """World turn and place of every bone; local is {bone: matrix}, hips moves the hips' own place."""
+    nodes, turned, at = doc["nodes"], {}, {}
+
+    def go(i, turn_, spot):
+        name = nodes[i].get("name", "").removeprefix("J_Bip_")
+        offset = np.array(nodes[i].get("translation", (0, 0, 0)), float)
+        at[name] = hips if name == "C_Hips" and hips is not None else spot + turn_ @ offset
+        turned[name] = turn_ @ local.get(name, np.eye(3))
+        for child in nodes[i].get("children", []):
+            if nodes[child].get("name", "").startswith("J_Bip_"):
+                go(child, turned[name], at[name])
+    top = next(i for i, n in enumerate(nodes) if n.get("name") == "J_Bip_C_Hips")
+    go(top, np.eye(3), np.zeros(3))
+    return turned, at
+
+
+def swing(a, b):
+    """The smallest turn that takes direction a to direction b."""
+    a, b = a / np.linalg.norm(a), b / np.linalg.norm(b)
+    v = np.cross(a, b)
+    k = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + k + k @ k / (1 + a @ b)
+
+
+def planted(doc, rest, holds, stride=STRIDE):
+    """walking() with the legs solved again: the foot on the floor goes back exactly at walking pace, so it stays where it was put."""
+    times, rows, dips = walking(rest, holds, keys=32)
+    standing = {b: matrix(a) for b, a in rest.items()}
+    stand, spot = fk(doc, standing)
+    bone = {s: [np.array(next(n for n in doc["nodes"] if n.get("name") == f"J_Bip_{s}_{part}")["translation"]) for part in ("UpperLeg", "LowerLeg", "Foot")] for s in "LR"}
+    hips = spot["C_Hips"]
+    floor = min(spot["L_Foot"][1], spot["R_Foot"][1])
+    paths, phases = {}, {}
+    for s, strike in (("L", .25), ("R", .75)):                # walking()'s own heel strikes; each foot is down for half a stride
+        u = (np.array(times[:-1]) - strike) % 1
+        q = np.clip(u * 2 - 1, 0, 1)                          # 0..1 while it swings through, 0 while it is down
+        leg = np.linalg.norm(bone[s][1]) + np.linalg.norm(bone[s][2])
+        ahead = np.where(u < .5, stride * (.25 - u), stride * (-.25 + (1 - np.cos(np.pi * q)) / 4))
+        x = .7 * spot[f"{s}_Foot"][0] + .3 * (hips[0] + bone[s][0][0])          # a little under the hips
+        z = (hips[2] + bone[s][0][2] + spot[f"{s}_Foot"][2]) / 2
+        paths[s] = np.stack([np.full(32, x), floor + LIFT_FOOT * leg * np.sin(np.pi * q), z + ahead], 1)
+        phases[s] = q
+    # standing, a leg often slants back to its foot; upright over a foot it is longer than needed, so he rises on it or he would walk squatting
+    top = min(floor + .992 * (np.linalg.norm(bone[s][1]) + np.linalg.norm(bone[s][2])) - bone[s][0][1] for s in "LR")
+    height = top + np.array(dips[:-1]) - max(dips)            # walking()'s bob, lower wherever a leg would not reach
+    for s in "LR":
+        socket, leg = bone[s][0], np.linalg.norm(bone[s][1]) + np.linalg.norm(bone[s][2])
+        flat = np.hypot(paths[s][:, 0] - hips[0] - socket[0], paths[s][:, 2] - hips[2] - socket[2])
+        height = np.minimum(height, paths[s][:, 1] + np.sqrt(np.maximum((.997 * leg) ** 2 - flat ** 2, 0)) - socket[1])
+    for _ in range(3):                                        # round off the kinks without rising above a limit
+        height = np.minimum(height, (np.roll(height, 1) + 2 * height + np.roll(height, -1)) / 4)
+    made = []
+    for f in range(32):
+        local = {b: matrix(a) for b, a in rows[f].items() if "Leg" not in b and "Foot" not in b}
+        pelvis = np.array((hips[0], height[f], hips[2]))
+        turned, at = fk(doc, local, pelvis)
+        row = {b: a for b, a in rows[f].items() if b in local}
+        for s in "LR":
+            _, thigh, shin = bone[s]
+            a, b = np.linalg.norm(thigh), np.linalg.norm(shin)
+            socket = at[f"{s}_UpperLeg"]
+            to = paths[s][f] - socket
+            d = min(max(np.linalg.norm(to), abs(a - b) + 1e-4), a + b - 1e-4)
+            along = to / np.linalg.norm(to)
+            pole = np.array((0, 0, 1.0)) - along * along[2]       # knees bend forward
+            c = np.clip((a * a + d * d - b * b) / (2 * a * d), -1, 1)
+            knee = a * (c * along + math.sqrt(1 - c * c) * pole / np.linalg.norm(pole))
+            upper = swing(stand[f"{s}_UpperLeg"] @ thigh, knee) @ stand[f"{s}_UpperLeg"]
+            lower = swing(upper @ shin, along * d - knee) @ upper
+            foot = matrix((18 * math.sin(2 * math.pi * phases[s][f]), 0, 0)) @ stand[f"{s}_Foot"]      # toes down leaving, up landing
+            row[f"{s}_UpperLeg"] = quaternion(turned["C_Hips"].T @ upper)
+            row[f"{s}_LowerLeg"] = quaternion(upper.T @ lower)
+            row[f"{s}_Foot"] = quaternion(lower.T @ foot)
+        made.append(row)
+    made.append(made[0])
+    for name in (f"{s}_{p}" for s in "LR" for p in ("UpperLeg", "LowerLeg", "Foot")):
+        for f in range(1, len(made)):                         # neighbouring keys on the same side of the quaternion
+            if np.dot(made[f - 1][name], made[f][name]) < 0:
+                made[f] = {**made[f], name: [-v for v in made[f][name]]}
+    moved = [(0.0, float(h - hips[1]), 0.0) for h in height]
+    return times, made, moved + moved[:1]
 
 
 def matrix(angles):
@@ -591,17 +678,18 @@ class Pack:
             channels.append({"sampler": len(samplers), "target": {"node": nodes[bone], "path": path}})
             samplers.append({"input": clock, "output": self.numbers(values_, kind), "interpolation": "LINEAR"})
         ends = None
+        spin = lambda v: v if len(v) == 4 else turn(*v)          # Euler degrees, or a quaternion (planted legs)
         for bone in rows[0]:
             if name in ACTS and all(r[bone] == rows[0][bone] for r in rows):      # held still: two keys are enough
                 ends = self.numbers([[times[0]], [times[-1]]], "SCALAR") if ends is None else ends
-                track(bone, "rotation", [turn(*rows[0][bone])] * 2, "VEC4", ends)
+                track(bone, "rotation", [spin(rows[0][bone])] * 2, "VEC4", ends)
             else:
-                track(bone, "rotation", [turn(*r[bone]) for r in rows], "VEC4")
+                track(bone, "rotation", [spin(r[bone]) for r in rows], "VEC4")
         for path, values_ in (item or {}).items():
             track(ITEM, path, values_, "VEC4" if path == "rotation" else "VEC3")
         if dips:
             x, y, z = self.doc["nodes"][nodes["C_Hips"]]["translation"]
-            track("C_Hips", "translation", [(x, y + d, z) for d in dips], "VEC3")
+            track("C_Hips", "translation", [(x + d[0], y + d[1], z + d[2]) if isinstance(d, tuple) else (x, y + d, z) for d in dips], "VEC3")
         if face:
             track("guide-face-uv", "weights", [[w] for row in face[1] for w in row], "SCALAR", self.numbers([[t] for t in face[0]], "SCALAR"))
         self.doc.setdefault("animations", []).append({"name": name, "samplers": samplers, "channels": channels})
@@ -788,7 +876,8 @@ def pack(god, quality, source, px, other_px):
     for clip, goal in feel.items():
         new.clip(clip, *feeling(rest, goal), face=look(clip))
     new.clip("BREATHE", *breathing("tail" in me), face=blinking())
-    new.clip("WALK", *walking(rest, carry.get("hand", "R"), me.get("legs", 1), "tail" in me))
+    holds = carry.get("hand", "R")
+    new.clip("WALK", *(planted(doc, rest, holds) if me.get("planted") else walking(rest, holds, me.get("legs", 1), "tail" in me)))
     legs = 0 if "tail" in me else me.get("legs", 1)
     times, rows, dips, face, own = act(rest, keys, hits, legs)
     moves = {}
