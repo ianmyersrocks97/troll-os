@@ -91,9 +91,13 @@ def check_vram_watermark(need_mib=0, *, min_free_mib=2048, sample=None):
     return broker.request_lease("vram_swap_precheck", int(need_mib), heavy=True)
 
 
+# Ctrl-C goes to every program on the console: a restore in progress must not lose its `lms load` to it.
+OWN_CONSOLE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
 def sample_vram_mib():
     """One nvidia-smi reading for the first GPU: {used_mib, total_mib, free_mib}."""
-    proc = subprocess.run(SMI_QUERY, capture_output=True, text=True, check=False)
+    proc = subprocess.run(SMI_QUERY, capture_output=True, text=True, check=False, creationflags=OWN_CONSOLE)
     if proc.returncode != 0:
         detail = (proc.stderr or proc.stdout or "").strip()
         raise RuntimeError(f"nvidia-smi failed ({proc.returncode}): {detail}")
@@ -127,7 +131,7 @@ def _lms_or_raise():
 def _run_lms(*args):
     # lms prints UTF-8 progress glyphs; the Windows ANSI default cannot decode them and leaves stdout None.
     proc = subprocess.run([str(_lms_or_raise()), *args], capture_output=True, text=True,
-                          encoding="utf-8", errors="replace", check=False)
+                          encoding="utf-8", errors="replace", check=False, creationflags=OWN_CONSOLE)
     if proc.returncode != 0:
         detail = (proc.stderr or proc.stdout or "").strip()
         raise RuntimeError(f"lms {' '.join(args)} failed ({proc.returncode}): {detail}")

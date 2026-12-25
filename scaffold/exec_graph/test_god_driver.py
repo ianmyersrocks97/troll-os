@@ -1,0 +1,429 @@
+"""The god-maker: stops until the right pictures were looked at, never overwrites a god, keeps off a busy card, and really rigs and packs."""
+import contextlib
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import zipfile
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+
+from scaffold.adapters_factory.media_3d import sha256_file
+from scaffold.exec_graph import god_driver as D
+from scaffold.exec_graph import graph as G
+
+make_god = D.make_god
+GOD = json.loads((Path(__file__).parent / "examples/god.json").read_text(encoding="utf-8"))
+DRIVERS = {"pantheon-3d": D.driver()}
+ORDER = {k: v["value"] for k, v in GOD["parameters"].items() if k != "seen"}
+
+
+@pytest.fixture
+def god(tmp_path, monkeypatch):
+    """A graph in its own folder, with stages that only leave a file behind."""
+    art = tmp_path / "art" / ORDER["body"]
+    art.mkdir(parents=True)
+    (art / "front.png").write_bytes(b"front")
+    monkeypatch.setattr(D, "ART", tmp_path / "art")
+    ran = []
+
+    def stage(name, python, job):
+        ran.append(name)
+        (job / f"{name}.txt").write_text(json.loads((job / "job.json").read_text())["look"])
+        (job / "sheet.png").write_bytes(b"sheet")
+    monkeypatch.setattr(D, "stage", stage)
+    g = json.loads(json.dumps(GOD))
+    g["agent"]["sandbox_root"] = str(tmp_path / "run")
+    (tmp_path / "run").mkdir()
+    return g, ran, tmp_path / "run"
+
+
+def code(run):
+    return sha256_file(run / "steps/n1_pictures/pictures.zip")[:12]
+
+
+def test_nothing_is_built_before_somebody_looked(god):
+    g, ran, run = god
+    with pytest.raises(RuntimeError, match="LOOK_AT_THIS"):
+        G.run(g, DRIVERS)
+    G.set_param(g, "seen", "0" * 12)
+    with pytest.raises(RuntimeError, match=code(run)):
+        G.run(g, DRIVERS)
+    assert ran == ["pictures"]
+    G.set_param(g, "seen", code(run))
+    assert G.run(g, DRIVERS)["reused"] == ["n1_pictures"]
+    assert ran == ["pictures", "meshes", "body", "pack"] and g["status"] == "completed"
+    with zipfile.ZipFile(run / "steps/n5_pack/pack.zip") as z:
+        assert {"job.json", "pictures.txt", "meshes.txt", "body.txt", "pack.txt"} <= set(z.namelist())
+
+
+def test_an_old_yes_does_not_cover_new_pictures(god):
+    g, ran, run = god
+    with pytest.raises(RuntimeError):
+        G.run(g, DRIVERS)
+    G.set_param(g, "seen", code(run))
+    G.run(g, DRIVERS)
+    G.set_param(g, "look", "a completely different goddess in red")
+    with pytest.raises(RuntimeError, match="LOOK_AT_THIS"):
+        G.run(g, DRIVERS)
+    assert ran == ["pictures", "meshes", "body", "pack", "pictures"]
+
+
+@pytest.mark.parametrize("key,bad", [("name", "../zeus"), ("name", "con"), ("item", "a/b"), ("look", "short"), ("look", "a line\nand another line"), ("body", "golem"),
+                                     ("body", "poseidon"), ("body", "zeus"), ("kind", "scroll"), ("colour", "red"), ("seed", -1), ("seed", 2**31), ("seen", "yes")])
+def test_bad_words_are_refused(god, key, bad):
+    g, ran, _ = god
+    with pytest.raises(G.GraphError):
+        G.set_param(g, key, bad)
+        G.run(g, DRIVERS)
+    assert not ran
+
+
+def test_the_24_gods_cannot_be_replaced(god):
+    g, ran, _ = god
+    G.set_param(g, "name", "zeus")
+    with pytest.raises(G.GraphError, match="already exists"):
+        G.run(g, DRIVERS)
+    assert not ran
+
+
+def test_the_file_cannot_call_the_card_repeatable(god, tmp_path):
+    g, _, run = god
+    with pytest.raises(RuntimeError):
+        G.run(g, DRIVERS)
+    G.set_param(g, "seen", code(run))
+    G.run(g, DRIVERS)
+    for n in g["nodes"]:
+        n["layer3_execution"]["deterministic"] = True
+    with pytest.raises(G.GraphError, match="not repeatable"):
+        G.Skills(tmp_path / "skills", DRIVERS).crystallize(g, "skill.daedalus.god", "New god", ["make a god"])
+
+
+def test_a_failed_stage_says_why_and_the_next_run_starts_clean(tmp_path, monkeypatch):
+    monkeypatch.setattr(D, "PIPELINE", tmp_path)
+    (tmp_path / "make_god.py").write_text("import sys; sys.exit('the graphics card is in use by somebody')")
+    job = tmp_path / "step/job"
+    job.mkdir(parents=True)
+    with pytest.raises(RuntimeError, match="in use by somebody"):
+        D.stage("meshes", Path(sys.executable), job)
+    (job / "half.glb").write_bytes(b"half")
+    assert not list(D._fresh(tmp_path / "step").iterdir())
+
+
+def test_busy_reads_both_ledger_styles(tmp_path):
+    now = datetime(2026, 12, 24, 12, tzinfo=timezone.utc)
+    at = lambda hours: (now - timedelta(hours=hours)).isoformat()
+    rows = [{"ts": at(3), "writer": "done", "action": "job-start"}, {"ts": at(2), "writer": "done", "action": "job-done"},
+            {"ts": at(1), "writer": "old style", "action": "job-start"}, {"ts": at(1).replace("+00:00", "Z"), "agent": "new style", "event": "job-start"},
+            {"ts": at(9), "writer": "forgot to end", "action": "job-start"}, {"ts": at(1), "agent": "talker", "event": "note"}]
+    ledger = tmp_path / "ledger.ndjson"
+    ledger.write_text("not json\n[1]\n" + "\n".join(map(json.dumps, rows)))
+    assert make_god.busy(ledger, now) == ["new style", "old style"]
+
+
+def test_busy_counts_servers_apart_from_jobs_and_survives_odd_times(tmp_path):
+    now = datetime(2026, 12, 24, 12, tzinfo=timezone.utc)
+    at = lambda hours: (now - timedelta(hours=hours)).isoformat()
+    local = (now - timedelta(hours=1)).astimezone().replace(tzinfo=None).isoformat()
+    rows = [{"ts": at(2), "agent": "a", "event": "start"}, {"ts": at(1), "agent": "a", "event": "job-done"}, {"ts": local, "agent": "no zone", "event": "job-start"},
+            {"agent": "no time", "event": "job-start"}, {"ts": 5, "agent": "number", "event": "job-start"}]
+    ledger = tmp_path / "ledger.ndjson"
+    assert make_god.busy(ledger, now) == []
+    ledger.write_text("\n".join(map(json.dumps, rows)))
+    assert make_god.busy(ledger, now) == ["a", "no zone"]
+
+
+def test_every_kind_is_lent_only_by_gods_who_hold_it():
+    gods = json.loads((D.PIPELINE / "gods.json").read_text("utf8"))
+    offered = GOD["parameters"]
+    assert offered["kind"]["constraints"]["options"] == list(make_god.HOLDS)
+    lenders = [b for _, bodies in make_god.HOLDS.values() for b in bodies]
+    assert offered["body"]["constraints"]["options"] == lenders and len(set(lenders)) == len(lenders)
+    plain = set(gods["brigid"]["joints"])
+    for body in lenders:
+        assert set(gods[body]["joints"]) == plain and not {"no_gold", "violet_skin"} & set(gods[body]), body
+    assert make_god.check(ORDER) == ORDER
+
+
+def zipped(path, files):
+    with zipfile.ZipFile(path, "w") as z:
+        for name, data in files.items():
+            z.writestr(name, data)
+    return path
+
+
+@pytest.mark.parametrize("change", [{"name": "../../out"}, {"item": "C:/out"}, {"name": "zeus"}, {"body": "zeus"}, {"extra": 1}])
+def test_a_later_step_checks_the_order_again(god, tmp_path, change):
+    _, ran, _ = god
+    source = zipped(tmp_path / "bad.zip", {"job.json": json.dumps({**ORDER, **change})})
+    (tmp_path / "step").mkdir()
+    for step in ("build_meshes", "rig_body", "pack_god"):
+        with pytest.raises(G.GraphError):
+            DRIVERS["pantheon-3d"][step].fn({}, [source], tmp_path / "step")
+    assert not ran
+
+
+def test_a_crafted_zip_stays_in_its_folder(god, tmp_path):
+    _, ran, _ = god
+    out = tmp_path / "deep/step"
+    out.mkdir(parents=True)
+    source = zipped(tmp_path / "bad.zip", {"job.json": json.dumps(ORDER), "../../escaped.txt": "x", "/escaped.txt": "x", "C:/escaped.txt": "x"})
+    DRIVERS["pantheon-3d"]["build_meshes"].fn({}, [source], out)
+    assert ran == ["meshes"]
+    assert not [p for p in tmp_path.rglob("escaped.txt") if out / "job" not in p.parents] and not Path("C:/escaped.txt").exists()
+
+
+def test_a_stage_refuses_a_bad_order_by_itself(tmp_path):
+    (tmp_path / "job.json").write_text(json.dumps({**ORDER, "name": "../out"}))
+    done = subprocess.run([sys.executable, "-B", str(D.PIPELINE / "make_god.py"), "meshes", str(tmp_path)], capture_output=True, text=True)
+    assert done.returncode == 1 and "name is not allowed" in done.stderr and [p.name for p in tmp_path.iterdir()] == ["job.json"]
+
+
+def test_a_failed_try_leaves_nothing_that_looks_new(god, tmp_path, monkeypatch):
+    out = tmp_path / "step"
+    out.mkdir()
+    for name in ("pictures.zip", "LOOK_AT_THIS.png"):
+        (out / name).write_bytes(b"old")
+    def fail(*_):
+        raise RuntimeError("no")
+    monkeypatch.setattr(D, "stage", fail)
+    with pytest.raises(RuntimeError):
+        D.pictures(ORDER, [], out)
+    assert [p.name for p in out.iterdir()] == ["job"]
+
+
+def test_ctrl_c_waits_for_the_stage_to_clean_up(tmp_path, monkeypatch):
+    waits = []
+
+    class Process:
+        def __init__(self, *_, **__): pass
+
+        def wait(self):
+            waits.append(1)
+            if len(waits) < 3:
+                raise KeyboardInterrupt
+            return 1
+    monkeypatch.setattr(D.subprocess, "Popen", Process)
+    (tmp_path / "job").mkdir()
+    with pytest.raises(KeyboardInterrupt):
+        D.stage("meshes", Path(sys.executable), tmp_path / "job")
+    assert len(waits) == 3
+
+
+@pytest.fixture
+def card(tmp_path, monkeypatch):
+    """generate_gods.main() with every touch of the card, LM Studio and the ledger written down instead of done."""
+    monkeypatch.syspath_prepend(str(D.PIPELINE))
+    import generate_gods as gg
+    did, on, state = [], {}, tmp_path / "state.json"      # on: what else happens at a step, as a list of calls for its 1st, 2nd... time
+
+    def step(name, result=None):
+        def run(*_, **__):
+            did.append(name)
+            if on.get(name):
+                on[name].pop(0)()
+            return result
+        return run
+
+    @contextlib.contextmanager
+    def lock(_):
+        step("lock")()
+        yield
+        did.append("unlock")
+    monkeypatch.setattr(gg.vram_swap, "_check_lanes", step("lanes"))
+    monkeypatch.setattr(gg.vram_swap, "_check_priority", lambda: None)
+    monkeypatch.setattr(gg.lane.big_model, "port_open", lambda _: False)
+    monkeypatch.setattr(gg.lane.big_model, "restore_everyday", step("restore"))
+    monkeypatch.setattr(gg, "drop_reloaded_model", step("drop", True))
+    monkeypatch.setattr(gg.lane, "_lock", lock)
+    monkeypatch.setattr(gg.lane, "_state_path", lambda _: state)
+    monkeypatch.setattr(gg.lane, "_start", step("start"))
+    monkeypatch.setattr(gg.lane, "_stop", step("stop"))
+    monkeypatch.setattr(gg.lane, "ENGINES", dict(gg.lane.ENGINES))
+    monkeypatch.setattr(gg.lane, "_verify", gg.lane._verify)
+    monkeypatch.setattr(gg.lane, "COMFY", gg.lane.COMFY)
+    monkeypatch.setattr(gg, "say", lambda event, detail: did.append((event, detail)))
+    monkeypatch.setattr(gg, "GODS", {"testa": {}})
+    monkeypatch.setattr(gg, "STAGES", {"meshes": step("work")})
+    monkeypatch.setattr(sys, "argv", ["generate_gods.py", "meshes", "--god", "testa"])
+    before = signal.getsignal(signal.SIGINT)
+    yield gg, did, on, state
+    assert signal.getsignal(signal.SIGINT) is before and did[-1][0] == "job-done"
+
+
+def fails(text):
+    def run():
+        raise RuntimeError(text)
+    return run
+
+
+def nothing():
+    pass
+
+
+def ctrl_c():
+    signal.raise_signal(signal.SIGINT)
+
+
+@pytest.mark.parametrize("step", ["lock", "lanes"])
+def test_a_refused_card_is_left_alone(card, step):
+    gg, did, on, _ = card
+    on[step] = [fails("somebody is on it")]
+    with pytest.raises(RuntimeError, match="somebody"):
+        gg.main()
+    assert not {"drop", "start", "stop", "restore"} & set(did[1:-1]) and did[-1][1].endswith("nothing was started")
+
+
+def test_a_failed_start_puts_the_model_back_before_it_lets_go(card):
+    gg, did, on, _ = card
+    on["start"] = [fails("no")]
+    with pytest.raises(RuntimeError, match="no"):
+        gg.main()
+    assert did[1:-1] == ["lock", "lanes", "drop", "start", "restore"]
+
+
+@pytest.mark.parametrize("trouble,code", [(nothing, 0), (fails("bad mesh"), 1), (fails("memory commit"), 0)])
+def test_the_card_is_given_back_once_for_every_start(card, trouble, code):
+    gg, did, on, _ = card
+    on["work"] = [trouble]
+    with pytest.raises(SystemExit) as end:
+        gg.main()
+    assert end.value.code == code and did.count("start") == did.count("stop") and did[-3:-1] == ["stop", "unlock"] and "restored" in did[-1][1]
+
+
+def test_a_failed_restart_ends_the_batch_and_stops_nobody_else(card):
+    gg, did, on, _ = card
+    on["work"], on["lanes"] = [fails("memory commit")], [nothing, fails("somebody is on it")]
+    with pytest.raises(RuntimeError, match="somebody"):
+        gg.main()
+    assert did.count("stop") == 1 and did.count("work") == 1 and "restored" in did[-1][1]
+
+
+@pytest.mark.parametrize("restart", [False, True])
+def test_a_start_that_could_not_be_undone_is_not_called_clean(card, restart):
+    gg, did, on, state = card
+    def stuck():
+        state.write_text("{}")
+        raise RuntimeError("something is still on it")
+    on["work"], on["start"] = [fails("memory commit")], [nothing, stuck] if restart else [stuck]
+    with pytest.raises(gg.NotClean, match="still on it"):
+        gg.main()
+    assert "NOT CLEAN" in did[-1][1]
+
+
+def test_a_card_that_could_not_be_given_back_is_not_called_clean(card):
+    gg, did, on, _ = card
+    on["stop"] = [fails("stuck")]
+    with pytest.raises(RuntimeError, match="stuck"):
+        gg.main()
+    assert "NOT CLEAN" in did[-1][1]
+
+
+def test_ctrl_c_at_work_gives_the_card_back_even_when_pressed_again_and_lm_studio_is_gone(card):
+    gg, did, on, _ = card
+    on["work"], on["stop"], on["drop"] = [ctrl_c], [ctrl_c], [nothing, fails("lms is gone")]
+    with pytest.raises(KeyboardInterrupt):
+        gg.main()
+    assert did[-3:-1] == ["stop", "unlock"] and "restored" in did[-1][1]
+
+
+def test_ctrl_c_while_the_engine_starts_counts_once_it_can_be_undone(card):
+    gg, did, on, _ = card
+    on["start"] = [ctrl_c]
+    with pytest.raises(KeyboardInterrupt):
+        gg.main()
+    assert "work" not in did and did[-3:-1] == ["stop", "unlock"]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows sends Ctrl-C to the whole console")
+def test_a_real_ctrl_c_does_not_reach_lms(tmp_path):
+    script = tmp_path / "press.py"
+    script.write_text("""
+import ctypes, signal, subprocess, sys, threading
+from scaffold.gateway import vram_swap
+k = ctypes.windll.kernel32
+k.SetConsoleCtrlHandler(None, False)
+signal.signal(signal.SIGINT, lambda *_: None)
+press = lambda: threading.Timer(1.5, k.GenerateConsoleCtrlEvent, (0, 0)).start()
+vram_swap._lms_or_raise = lambda: sys.executable
+nap = ("-c", "import time; time.sleep(3); print('done')")
+press(); print(vram_swap._run_lms(*nap))
+press(); print(subprocess.run([sys.executable, *nap], capture_output=True).returncode != 0)      # so the key press was real
+""")
+    done = subprocess.run([sys.executable, "-B", str(script)], capture_output=True, text=True, cwd=D.PIPELINE.parents[1], creationflags=subprocess.CREATE_NO_WINDOW,
+                          env={**os.environ, "PYTHONPATH": str(D.PIPELINE.parents[1])})
+    assert done.stdout.split() == ["done", "True"], done.stderr
+
+
+def test_on_card_starts_nothing_while_somebody_is_busy(card, tmp_path, monkeypatch):
+    gg, did, *_ = card
+    monkeypatch.setattr(gg, "COORDINATION", tmp_path / "ledger.ndjson")
+    gg.COORDINATION.write_text(json.dumps({"ts": datetime.now(timezone.utc).isoformat(), "agent": "modly", "event": "job-start"}))
+    monkeypatch.setitem(sys.modules, "generate_gods", gg)
+    with pytest.raises(SystemExit, match="modly"):
+        make_god.on_card(ORDER, tmp_path, "meshes")
+    assert not did
+    did.append(("job-done", ""))                         # what the fixture looks for after a real run
+
+
+@pytest.mark.skipif(not os.environ.get("HIVE_GOD_REAL"), reason="set HIVE_GOD_REAL to a folder with work/<god> and assets: a real rig, face and pack, some minutes")
+def test_real_rig_face_and_pack_from_a_finished_mesh(tmp_path):
+    """Everything after the card, on Hera's own mesh and scepter under other names."""
+    source, job = Path(os.environ["HIVE_GOD_REAL"]), tmp_path / "in/job"
+    art, work = source / "assets/pantheon_refs/hera", source / "pipelines/pantheon_3d/work/hera"
+    order = {**ORDER, "name": "testa"}
+    (job / "refs/testa").mkdir(parents=True)
+    (job / "work/testa/items").mkdir(parents=True)
+    shutil.copy(art / "front.png", job / "refs/testa/front.png")
+    shutil.copy(work / "mesh.glb", job / "work/testa/mesh.glb")
+    shutil.copy(work / "items/scepter.glb", job / f"work/testa/items/{order['item']}.glb")
+    (job / "job.json").write_text(json.dumps(order))
+    start, body, pack = D._zip(job, tmp_path / "in/approved.zip"), tmp_path / "body", tmp_path / "pack"
+    body.mkdir(), pack.mkdir()
+    done = DRIVERS["pantheon-3d"]["pack_god"].fn({}, [DRIVERS["pantheon-3d"]["rig_body"].fn({}, [start], body)], pack)
+    with zipfile.ZipFile(done) as z:
+        pins = json.loads(z.read("pins.json"))
+        assert set(pins) == {"testa.glb", "testa-lean.glb"} and all(len(z.read(k)) == p["bytes"] for k, p in pins.items())
+
+
+def test_a_shoe_follows_one_leg_and_a_borrowed_arm_mark_finds_the_arm(monkeypatch):
+    """Both seen on Selene: half a sandal stayed on the floor with the other foot, and Hera's wrist mark lay just above her wrist."""
+    import types
+
+    import numpy as np
+    vectors = types.ModuleType("mathutils")
+    vectors.Vector = tuple
+    monkeypatch.setitem(sys.modules, "mathutils", vectors)
+    monkeypatch.syspath_prepend(str(Path(make_god.__file__).parent / "blender"))
+    monkeypatch.delitem(sys.modules, "skeleton", raising=False)
+    import skeleton
+    at = {n: np.array([0, 0, z]) for n, z in zip(skeleton.NAMES[:6], (1, 1.1, 1.25, 1.4, 1.55, 1.65))}
+    for s, sign in (("L", 1), ("R", -1)):
+        for n, x, z in (("Shoulder", .05, 1.5), ("UpperArm", .2, 1.5), ("LowerArm", .4, 1.25), ("Hand", .55, 1.05), ("UpperLeg", .1, .93), ("LowerLeg", .114, .51), ("Foot", .123, .114), ("ToeBase", .142, .04)):
+            at[f"{s}_{n}"] = np.array([sign * x, -.1 if n == "ToeBase" else 0, z])
+    inner = np.array([[.06, 0, .02], [-.06, 0, .02], [0, 0, .4]])              # inner side of each sandal, cloth between the shins
+    table = skeleton.weights(inner, np.empty((0, 2), int), at, {s: np.array([.08, .08]) for s in "LR"}, 1.9)
+    side = [table[:, [i for i, n in enumerate(skeleton.NAMES) if n.startswith(s)]].sum(1) for s in ("L_", "R_")]
+    assert side[0][0] > .95 and side[1][1] > .95 and abs(side[0][2] - side[1][2]) < .05
+
+    def arm(low, high):
+        return types.SimpleNamespace(ray_cast=lambda origin, _: (origin if low < origin[2] < high else None,))
+    assert abs(skeleton.onto_arm(arm(.48, .52), .3, .53, 1) - .5) < .005        # just above it: moved to its middle
+    assert skeleton.onto_arm(arm(0, 1), .3, .53, 1) == .53                      # no edge in sight: left alone
+    assert skeleton.onto_arm(arm(2, 3), .3, .53, 1) == .53                      # nothing there: the error further on says so
+
+
+def test_the_head_window_past_the_top_edge_is_backdrop(tmp_path):
+    """A tall crown puts it there; black was then taken for the backdrop, and the real one was painted on the crown."""
+    from PIL import Image
+
+    import generate_gods
+    page = Image.new("RGB", (400, 800), (170, 171, 172))
+    page.paste((200, 30, 30), (120, 10, 280, 790))
+    page.save(tmp_path / "front.png")
+    generate_gods.head_crop(tmp_path / "front.png", tmp_path / "head.png")
+    assert Image.open(tmp_path / "head.png").getpixel((512, 2)) == (170, 171, 172)

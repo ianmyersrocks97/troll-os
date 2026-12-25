@@ -1,0 +1,220 @@
+"""One stage of making a new god in a private folder. scaffold/exec_graph/god_driver.py runs this; the 24 gods and the Home Room are never touched.
+
+  <HIVE python>          make_god.py pictures|meshes|body <job folder>
+  <face_marks.py python> make_god.py pack                 <job folder>
+
+job.json in the job folder is the whole order; check() reads it again before every stage. "body" is one of the 24 gods: the new one gets that
+god's pose, proportions, joints, gestures, grip and task, so the item must be the kind that god holds (HOLDS).
+"""
+import json
+import os
+import re
+import shutil
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+VIEWS = ("front", "left", "back")
+SLUG = r"(?!(?:con|prn|aux|nul)$)[a-z][a-z_]{1,22}[a-z]"
+TEXT = r"[^\x00-\x1f{}]{12,600}"
+JOB = {"name": SLUG, "look": TEXT, "item": SLUG, "item_look": TEXT, "kind": r"[a-z]+", "body": SLUG, "colour": r"#[0-9A-Fa-f]{6}"}
+# Kind of item -> what it must be like, and the bodies whose grip and task were made for it. Bodies with marks, poses or colour repairs that
+# fit only themselves are left out, and so are Odin and Merlin: their arms and head reach out for a wide hat and wide sleeves.
+HOLDS = {
+    "staff": ("1.5 to 2.1 m, stands upright beside him, one end on the ground", ("athena", "hera", "sun_wukong")),
+    "sceptre": ("about 1 m, held upright by its lower third", ("hermes", "zeus")),
+    "orb": ("about 40 cm, rests on the open palm, nothing below it", ("prometheus", "atlas")),
+    "pen": ("about 40 cm, a thin tool with its working point down", ("daedalus", "brigid")),
+    "hammer": ("about 85 cm, a heavy head on a handle", ("hephaestus",)),
+    "harp": ("about 55 cm, cradled in the left arm and played with the right hand", ("apollo",)),
+    "scroll": ("about 40 cm, held up in the left hand and read from", ("iris",)),
+}
+LEDGER_HOURS = 6                                         # an older start without an end is a forgotten entry, not a running job
+
+
+def check(job):
+    """Refuse an order that could leave its folder, take the name of one of the 24, or put an item in a hand that holds it wrongly."""
+    if not isinstance(job, dict) or set(job) != {*JOB, "seed"}:
+        raise ValueError(f"the order needs exactly: {', '.join(JOB)}, seed")
+    for key, pattern in JOB.items():
+        if not isinstance(job[key], str) or not re.fullmatch(pattern, job[key]):
+            raise ValueError(f"{key} is not allowed: {job[key]!r:.80}")
+    if type(job["seed"]) is not int or not 0 <= job["seed"] < 2**31:
+        raise ValueError("seed must be a whole number from 0 to 2147483647")
+    if job["name"] in json.loads((HERE / "gods.json").read_text("utf8")):
+        raise ValueError(f"{job['name']} already exists")
+    if job["body"] not in HOLDS.get(job["kind"], ("", ()))[1]:
+        raise ValueError(f"{job['body']} does not hold a {job['kind']}; " + "; ".join(f"{k}: {', '.join(b)}" for k, (_, b) in HOLDS.items()))
+    return job
+
+
+def busy(ledger, now=None):
+    """Who says they are using the graphics card. HIVE's swap lane still refuses any other program that is really on it."""
+    now, last = now or datetime.now(timezone.utc), {}
+    if not Path(ledger).exists():
+        return []
+    for line in Path(ledger).read_text("utf8", errors="replace").splitlines():
+        try:
+            row = json.loads(line)
+            who, what = str(row.get("writer") or row.get("agent")), str(row.get("action") or row.get("event"))
+            when = datetime.fromisoformat(row["ts"].replace("Z", "+00:00")).astimezone(timezone.utc)      # without a zone it is this PC's time
+        except (ValueError, KeyError, TypeError, AttributeError):
+            continue                                     # without a time nobody can tell whether it is still running
+        kind = "job" if what.startswith("job-") else "server"
+        if what in ("job-start", "start"):
+            last[who, kind] = (now - when).total_seconds() / 3600
+        elif what in ("job-done", "done", "stop"):
+            for ended in (("job", "server") if what == "done" else (kind,)):
+                last.pop((who, ended), None)
+    return sorted({who for (who, _), hours in last.items() if hours < LEDGER_HOURS})
+
+
+def on_card(job, root, stage):
+    """Run one generate_gods.py stage on the job's own folders, with its swap lane, ledger entries and restart after a full memory."""
+    import generate_gods as gg
+    others = busy(gg.COORDINATION)
+    if others:
+        sys.exit(f"the graphics card is in use by {', '.join(others)}; nothing was started")
+    gg.GODS, gg.REFS, gg.WORK = json.loads((root / "gods.json").read_text("utf8")), root / "refs", root / "work"
+
+    def pictures(god, spec, seed, force):
+        front = gg.REFS / god / "front.png"
+        if not front.exists():
+            guide = gg.upload(root / "pose.png", f"{god}_pose.png")
+            shutil.move(gg.edit(f"Replace the person with a completely different character: {spec['look']}. From the reference image keep only the pose, the body "
+                                f"proportions and the place in the frame; do not keep its face, hair, clothes or colours. Facing the camera exactly. {gg.POSE} {gg.CLEAN}",
+                                [guide], seed, 896, 1152), front)
+        gg.refs(god, spec, seed, force)                  # the front is there, so this paints the other views from it
+        gg.item_refs(god, spec, seed, force)
+
+    def meshes(god, spec, seed, force):
+        gg.mesh(god, spec, seed, force)
+        gg.item_mesh(god, spec, seed, force)
+
+    gg.STAGES = {"pictures": pictures, "meshes": meshes}
+    sys.argv = ["generate_gods.py", stage, "--god", job["name"], "--seed", str(job["seed"])]
+    try:
+        gg.main()
+    except SystemExit as e:
+        if e.code:
+            raise
+
+
+def sheet(root, made):
+    from PIL import Image
+    page = Image.new("RGB", (640 * len(made), 820), "white")
+    for i, path in enumerate(made):
+        picture = Image.open(path).convert("RGB")
+        picture.thumbnail((640, 820))
+        page.paste(picture, (640 * i, 0))
+    page.save(root / "sheet.png")
+
+
+def pictures(job, root):
+    refs = root / "refs" / job["name"]
+    refs.mkdir(parents=True, exist_ok=True)
+    shutil.copy(Path(os.environ["HIVE_PANTHEON_ART"]) / job["body"] / "front.png", root / "pose.png")
+    try:
+        on_card(job, root, "pictures")
+    finally:
+        (root / "pose.png").unlink()                     # another god's private picture does not travel with the result
+    sheet(root, [refs / f"{v}.png" for v in VIEWS] + [refs / "items" / f"{job['item']}.png"])
+
+
+def meshes(job, root):
+    on_card(job, root, "meshes")
+
+
+def body(job, root):
+    """Blender twice, as in ADR.md: the first pass photographs the raw face, which the clean face picture is lined up with."""
+    import finish
+    import generate_gods as gg
+    god, item = job["name"], job["item"]
+    spec = json.loads((root / "gods.json").read_text("utf8"))[god]
+    folder = root / "work" / god
+    os.environ["PANTHEON_OWN_COLOURS"] = "1"
+    finish.OUT, gg.REFS, gg.WORK = root / "output", root / "refs", root / "work"
+    finish.OUT.mkdir(exist_ok=True)
+    shots = folder / "shots"
+    finish.build(folder / "mesh.glb", f"god_{god}", spec["height"], shots)
+    shutil.copy(shots / "face.png", folder / "raw_face.png")
+    gg.face(god, spec, job["seed"], True)
+    finish.build(folder / "mesh.glb", f"god_{god}", spec["height"], shots, root / "gods.json", folder / "face.png")
+    finish.build(folder / "items" / f"{item}.glb", f"item_{god}_{item}", spec["items"][item]["length"], folder / "items" / item)
+    for name, rigged in ((f"god_{god}", True), (f"item_{god}_{item}", False)):
+        for ending in ("", "_light"):
+            try:
+                print(name + ending, finish.verify(finish.OUT / f"{name}{ending}.glb", rigged))
+            except (AssertionError, KeyError) as e:
+                sys.exit(f"{name}{ending}: {e}")
+
+
+def wrong(doc, god, clips, shapes):
+    """What the Home Room would refuse or show badly in a finished pack; empty when it is fine."""
+    extras, bad = doc["nodes"][doc["scenes"][0]["nodes"][0]]["extras"], []
+    front = next(n for n in doc["nodes"] if n.get("name") == "guide-face-uv")
+    moves = [doc["accessors"][t["POSITION"]] for t in doc["meshes"][front["mesh"]]["primitives"][0].get("targets", [])]
+    far = [max(map(abs, a["min"] + a["max"])) for a in moves]
+    for fine, what in ((extras["pantheon_id"] == god and extras["pantheon_role"] is None and extras["slot_id"] == "slot:place:unassigned", "it carries another god's name or place"),
+                       ({a["name"] for a in doc["animations"]} == clips, "clips are missing"),
+                       (.2 < extras["girth"] < 1, f"its reach is {extras['girth']} m"),
+                       (len(doc["images"]) == 6 and all(i["mimeType"] == "image/jpeg" for i in doc["images"]), "pictures are missing"),
+                       (len(front["extras"]["frontUV"]) == 4 and all(0 <= v <= 1 for v in front["extras"]["frontUV"]), "the face is not where it should be"),
+                       (len(far) == shapes and all(0 < v < .05 for v in far), f"the face moves {far} m")):
+        if not fine:
+            bad.append(what)
+    return bad
+
+
+def pack(job, root):
+    import hashlib
+
+    import face_marks
+    import faces
+    import pack_home as home
+    from finish import read_glb
+    god, item = job["name"], job["item"]
+    face_marks.HERE = root                               # gods.json, the face picture and faces.json
+    face_marks.MODEL = Path(sys.prefix) / "face_landmarker.task"     # kept beside its environment; face_marks checks the pin
+    (root / "faces.json").unlink(missing_ok=True)
+    sys.argv = ["face_marks.py", "--god", god]
+    face_marks.main()
+    home.OUT, home.MARKS = root / "output", json.loads((root / "faces.json").read_text("utf8"))
+    base = {k: v for k, v in home.GODS[job["body"]].items() if k not in ("role", "domain", "place", "seed")}      # those are his job, not his body
+    held = {k: v for k, v in base["item"].items() if k not in ("twin", "scale")}     # those two repair or slim one god's own item
+    home.GODS[god] = {**base, "role": None, "place": "unassigned", "seed": job["colour"], "item": {**held, "file": item, "name": item.replace("_", " ").title()}}
+    home.WORK[god] = home.WORK[job["body"]]
+    pins = {}
+    for quality, ending, *rest in home.QUALITY:
+        data = home.pack(god, quality, *rest)
+        path = root / f"{god}{ending}.glb"
+        path.write_bytes(data)
+        bad = wrong(read_glb(path)[0], god, {*home.POSEIDON, "BREATHE", "WALK", *home.ACTS}, len(faces.SHAPES))
+        if bad or len(data) > 4 * 1024 * 1024:
+            sys.exit(f"{path.name}, {len(data)} bytes: {'; '.join(bad) or 'too large'}")
+        pins[path.name] = {"god": god, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "quality": quality, "texturePixels": rest[1]}
+    (root / "pins.json").write_text(json.dumps(pins, indent=2) + "\n", "utf8")
+    work = root / "work" / god
+    sheet(root, [work / "shots" / "posed.png", work / "shots" / "left.png", work / "shots" / "back.png", work / "marks.png", work / "items" / item / "front.png"])
+
+
+def main():
+    stage, root = sys.argv[1], Path(sys.argv[2]).resolve()
+    began = time.monotonic()
+    try:
+        job = check(json.loads((root / "job.json").read_text("utf8")))
+    except ValueError as e:
+        sys.exit(str(e))
+    import pack_home
+    base, held = json.loads((HERE / "gods.json").read_text("utf8"))[job["body"]], pack_home.GODS[job["body"]]["item"]["file"]
+    spec = {"system": "made by the hive", "crops": {}, "look": job["look"], "views": list(VIEWS), "height": base.get("height", 1.8), "joints": {**base["joints"], "borrowed": True}, "face_as_framed": True,
+            "items": {job["item"]: {"look": job["item_look"], "length": base["items"][held]["length"]}}}
+    (root / "gods.json").write_text(json.dumps({job["name"]: spec}, indent=1), "utf8")      # always from the checked order, never from an earlier step
+    {"pictures": pictures, "meshes": meshes, "body": body, "pack": pack}[stage](job, root)
+    print(f"{stage} done in {time.monotonic() - began:.0f} s")
+
+
+if __name__ == "__main__":
+    main()

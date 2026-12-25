@@ -5,6 +5,7 @@ Writes <name>.glb and <name>_light.glb, previews (plus a posed one when rigged) 
 """
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -75,22 +76,24 @@ def store(image, data):
 
 
 me = json.loads(Path(rig_file).read_text(encoding="utf8"))[name.removeprefix("god_")] if rig_file else {}
-colour, packed = image_of("Base Color"), image_of("Metallic")
-c, m = pixels(colour), pixels(packed)
+colour, packed, bumps = image_of("Base Color"), image_of("Metallic"), image_of("Normal")
+c, m, bump = pixels(colour), pixels(packed), pixels(bumps)
 r, g, b = c[:, 0], c[:, 1], c[:, 2]
 # The generator calls dark cloth and skin metal, which renders them near black. Keep metal only where the colour is gold. ("no_gold": brown skin and lava look the same to this rule.)
 metal_before = float(m[:, 2].mean())
 gold = ("no_gold" not in me) & (r > .3) & (r >= g) & (g > .62 * r) & (b < .55 * g)
-m[:, 2] = np.where(gold, m[:, 2], 0)
+own = bool(os.environ.get("PANTHEON_OWN_COLOURS"))      # a god the hive makes keeps the colours that were asked for, and silver
+silver = own & (c[:, :3].min(1) > .35) & (c[:, :3].max(1) - c[:, :3].min(1) < .1)
+m[:, 2] = np.where(gold | silver, m[:, 2], 0)
 store(packed, m)
 # It also washes the boards' violet cloth out to slate blue: pull blue-violet texels back at the same brightness.
 top, bottom = c[:, :3].max(1), c[:, :3].min(1)
 # Bright texels are left alone: that is Hera's skin, not cloth.
-cloth = (g <= bottom + .02) & (b > .82 * r) & (b > 1.12 * g) & (top < .5)
+cloth = (g <= bottom + .02) & (b > .82 * r) & (b > 1.12 * g) & (top < .5) & (not own)
 c[cloth, :3] = np.stack([.68 * top, .4 * top, 1.08 * top], 1)[cloth].clip(0, 1) * .8 + c[cloth, :3] * .2
 
 # Hera's violet-blue skin bakes to sky blue (green above red): bring it back.
-sky = (b >= top - 1e-6) & (g > r) & (b - r > .12) & (top > .25)
+sky = (b >= top - 1e-6) & (g > r) & (b - r > .12) & (top > .25) & (not own)
 c[sky, :3] = (np.array([.62, .53, 1.0]) * top[:, None])[sky]
 
 if "violet_skin" in me:                     # [least brightness, least blue for its red]: lilac skin bakes to grey and sky patches, and the two rules above then split it: one even lilac instead, where those two hold
@@ -153,6 +156,7 @@ def paint_face():
     uv = mesh.uv_layers.active.data
     tree = BVHTree.FromPolygons([v.co[:] for v in mesh.vertices], [t.vertices[:] for t in mesh.loop_triangles])
     painted = 0
+    relief = bump.reshape(size, size, 4)
     for t in mesh.loop_triangles:
         corners = np.array([mesh.vertices[i].co for i in t.vertices])
         middle = corners.mean(0)
@@ -170,6 +174,8 @@ def paint_face():
         mix = mix * (abs(pic[py, px, :3] - backdrop).max(-1) > .045)        # never paint the picture's background on the model
         mix = mix * ~gold[rows * size + cols]
         tex[rows, cols, :3] = tex[rows, cols, :3] * (1 - mix[:, None]) + pic[py, px, :3] * mix[:, None]
+        if own:                             # the smeared face is pressed into the bump map as well
+            relief[rows, cols, :3] = relief[rows, cols, :3] * (1 - mix[:, None]) + np.array([.5, .5, 1]) * mix[:, None]
         painted += len(rows)
     bpy.data.images.remove(picture)
     return painted
@@ -179,6 +185,10 @@ if "cloth" in me:
     mend_cloth()
 face_texels = paint_face() if face_file else 0
 store(colour, c)
+if own and face_file:                       # skin painted over grey smears is no longer metal
+    m[silver & ~((c[:, :3].min(1) > .35) & (c[:, :3].max(1) - c[:, :3].min(1) < .1)), 2] = 0
+    store(packed, m)
+    store(bumps, bump)
 
 # ---------------------------------------------------------------- skeleton
 armature, bones = None, []
