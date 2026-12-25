@@ -111,11 +111,30 @@ def test_socket_end_to_end(tmp_path):
             port = server.sockets[0].getsockname()[1]
             beat = asyncio.create_task(d.beat())
             url, mine = f"ws://127.0.0.1:{port}", f"http://127.0.0.1:{port}"
+            tok = d.session_token
+            tok_url = f"{url}/?token={tok}"
             for origin in (None, "null", "https://example.com", "http://127.0.0.1.example.com:80", "http://127.0.0.1"):
                 with pytest.raises(InvalidStatus):
-                    async with connect(url, origin=origin):
+                    async with connect(tok_url, origin=origin):
                         pass
-            async with connect(url, origin=mine) as ws:
+            # Missing, empty, wrong, duplicate, and conflicting query/header tokens all refused (403).
+            for bad_url, extra_hdrs in (
+                (url, None),
+                (f"{url}/?token=", None),
+                (f"{url}/?token=wrong-token-value-1234", None),
+                (f"{url}/?token={tok}&token=wrong-token-value", None),
+                (f"{url}/?token={tok}", {t.SESSION_TOKEN_HEADER: "wrong-token-value"}),
+            ):
+                with pytest.raises(InvalidStatus):
+                    async with connect(bad_url, origin=mine, additional_headers=extra_hdrs):
+                        pass
+
+            # Header-only token works.
+            async with connect(url, origin=mine, additional_headers={t.SESSION_TOKEN_HEADER: tok}) as ws_hdr:
+                await ws_hdr.send('{"type":"world_load"}')
+                assert json.loads(await asyncio.wait_for(ws_hdr.recv(), 5))["type"] in ("telemetry", "world")
+
+            async with connect(tok_url, origin=mine) as ws:
                 async def hear(kind):
                     while (m := json.loads(await asyncio.wait_for(ws.recv(), 5)))["type"] != kind:
                         pass
@@ -143,12 +162,90 @@ def test_socket_end_to_end(tmp_path):
                 w.close()
                 return text
 
-            assert "<title>tree</title>" in await get("GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+            resp = await get("GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+            assert "<title>tree</title>" in resp
+            assert "Cache-Control: no-store, private" in resp
+            m_meta = re.search(r'<meta name="hg-telemetry" content="([^"]+)">', resp)
+            assert m_meta is not None
+            import html as _html
+            assert json.loads(_html.unescape(m_meta.group(1))) == {"token": tok}
+            body_bytes = resp.split("\r\n\r\n", 1)[1].encode("utf-8")
+            assert f"Content-Length: {len(body_bytes)}" in resp
             assert " 403 " in await get("GET / HTTP/1.1\r\nHost: evil.example\r\n\r\n")
             assert " 404 " in await get("GET /../x HTTP/1.1\r\nHost: localhost\r\n\r\n")
+            assert " 400 " in await get("GET //[ HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+            assert " 400 " in await get(
+                f"GET / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\nUpgrade: websocket\r\n\r\n"
+            )
+            # Raw 0xff in token query fails closed with 403 (no 500 traceback).
+            r_raw, w_raw = await asyncio.open_connection("127.0.0.1", port)
+            port_b = str(port).encode("ascii")
+            w_raw.write(
+                b"GET /?token=\xff\xff HTTP/1.1\r\n"
+                b"Host: 127.0.0.1:" + port_b + b"\r\n"
+                b"Origin: http://127.0.0.1:" + port_b + b"\r\n"
+                b"Connection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\n"
+                b"Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n"
+            )
+            raw_reply = (await r_raw.read()).decode("latin1")
+            w_raw.close()
+            assert " 403 " in raw_reply
+
+            # /session-token is strictly same-origin, zero CORS, no-store.
+            st_ok = await get(f"GET /session-token HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nOrigin: http://127.0.0.1:{port}\r\nSec-Fetch-Site: same-origin\r\n\r\n")
+            assert " 200 " in st_ok and "Access-Control-Allow-Origin" not in st_ok
+            assert json.loads(st_ok.split("\r\n\r\n", 1)[1])["token"] == tok
+            st_xorg = await get(f"GET /session-token HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nOrigin: http://evil.example\r\n\r\n")
+            assert " 403 " in st_xorg
+            st_sfs = await get(f"GET /session-token HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nSec-Fetch-Site: cross-site\r\n\r\n")
+            assert " 403 " in st_sfs
             beat.cancel()
 
     asyncio.run(run())
+
+
+def test_session_token_validation_junction_and_descriptor_ownership(tmp_path, monkeypatch):
+    for bad_tok in ("short", "a" * 20 + "\n", "a" * 20 + "\ud800", "é" * 20):
+        with pytest.raises(ValueError):
+            t.Daemon(t.Room(tmp_path / "boxworld_state.json"), session_token=bad_tok)
+
+    state_file = tmp_path / "boxworld_state.json"
+    tok = "valid_session_token_value_123456"
+    desc = t.write_session_descriptor(state_file, port=8766, token=tok)
+    assert desc.is_file()
+    assert t.read_session_descriptor(state_file) == {"port": 8766, "token": tok}
+
+    # Junction/reparse points refused on both write and read.
+    real_is_link = t._is_link_or_reparse
+    monkeypatch.setattr(t, "_is_link_or_reparse", lambda p: Path(p) == desc or real_is_link(p))
+    assert t.read_session_descriptor(state_file) is None
+    with pytest.raises(ValueError, match="junction|symlink"):
+        t.write_session_descriptor(state_file, port=8766, token=tok)
+    monkeypatch.setattr(t, "_is_link_or_reparse", real_is_link)
+
+    desc.unlink()
+    assert t.read_session_descriptor(state_file) is None
+
+    # Deeply nested JSON inside telemetry_session.json returns None (no RecursionError).
+    desc.write_text("[" * 2500 + "]" * 2500, "utf-8")
+    assert t.read_session_descriptor(state_file) is None
+    desc.unlink()
+
+    # I1: Daemon A exiting must not unlink Daemon B's descriptor.
+    async def run_two():
+        d_a = t.Daemon(t.Room(state_file), session_token="token_daemon_a_1234567890")
+        d_b = t.Daemon(t.Room(state_file), session_token="token_daemon_b_1234567890")
+        task_a = asyncio.create_task(t.serve(d_a, 0))
+        await asyncio.sleep(0.15)
+        t.write_session_descriptor(state_file, port=9101, token=d_b.session_token)
+        task_a.cancel()
+        try:
+            await task_a
+        except asyncio.CancelledError:
+            pass
+        assert t.read_session_descriptor(state_file) == {"port": 9101, "token": d_b.session_token}
+
+    asyncio.run(run_two())
 
 
 def test_governor_hysteresis_and_escalation_parity(tmp_path):

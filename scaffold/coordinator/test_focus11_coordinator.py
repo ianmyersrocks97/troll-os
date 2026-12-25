@@ -413,3 +413,206 @@ def test_rev2_hardening_guest_stop_errors_and_extra_fields(client_and_state):
     ).status_code == 409
     assert client.post("/api/system/clear-stop", headers=AUTH).status_code == 200
 
+
+def test_wave2_mesh_status_local_report_and_authenticated_routes(client_and_state):
+    import time
+    from scaffold.v4_runtime.device_mesh import sign_node_report
+
+    client, _ = client_and_state
+
+    # Status now includes local PC report in duties and loopback-only LAN policy.
+    st0 = client.get("/api/v4/mesh/status", headers=AUTH).json()
+    assert st0["ok"] is True
+    assert st0["lan_policy"]["lan_enabled"] is False
+    assert st0["lan_policy"]["mdns_enabled"] is False
+    assert st0["lan_policy"]["wildcard_bind_allowed"] is False
+    assert st0["duties"].get("advisory_note") is None
+    assert st0["duties"]["assignments"], "local host should receive advisory duties"
+
+    # LAN policy endpoint enforces HIVE actor + guest checks.
+    assert client.get("/api/v4/mesh/lan-policy", headers=HIVE_ACTOR).status_code == 403
+    lp = client.get("/api/v4/mesh/lan-policy", headers=AUTH)
+    assert lp.status_code == 200 and lp.json()["lan_enabled"] is False
+
+    # Pair a worker device.
+    ch = client.post(
+        "/api/v4/mesh/pair/challenge",
+        headers=AUTH,
+        json={"device_name": "worker-box", "device_role": "worker_node"},
+    ).json()
+    signer = Ed25519Signer(Ed25519PrivateKey.generate())
+    pub_hex = signer.verifier.public_bytes.hex()
+    pair_sig = signer.sign(
+        DOMAIN_DEVICE_PAIR,
+        {"challenge_id": ch["challenge_id"], "device_id": "wrk-dev-1", "nonce": ch["nonce"]},
+    )
+    assert client.post(
+        "/api/v4/mesh/pair/confirm",
+        headers=AUTH,
+        json={"challenge_id": ch["challenge_id"], "device_id": "wrk-dev-1", "pubkey_hex": pub_hex, "signature_hex": pair_sig},
+    ).status_code == 200
+
+    # Valid Ed25519-signed node report succeeds.
+    now = time.time()
+    norm_report = {
+        "device_id": "wrk-dev-1",
+        "device_role": "worker_node",
+        "vram_gb": 12.0,
+        "ram_gb": 32.0,
+        "cpu_cores": 8,
+        "disk_free_gb": 200.0,
+        "has_screen": False,
+        "is_mobile": False,
+        "is_wearable": False,
+    }
+    def _make_env(nonce, ts, report=norm_report):
+        return sign_node_report(signer, device_id="wrk-dev-1", report=report, nonce=nonce, ts=ts)
+
+    env1 = _make_env("rep-nonce-1", now)
+    r_ok = client.post("/api/v4/mesh/report", headers=AUTH, json={"envelope": env1, "ttl_s": 120.0})
+    assert r_ok.status_code == 200, r_ok.text
+    assert r_ok.json()["device_id"] == "wrk-dev-1"
+
+    # Replay (403), older timestamp (403), bad signature (403), caller now_ts/extra (400), huge ttl_s (400).
+    assert client.post("/api/v4/mesh/report", headers=AUTH, json={"envelope": env1}).status_code == 403
+    env_old = _make_env("rep-nonce-old", now - 1.0)
+    assert client.post("/api/v4/mesh/report", headers=AUTH, json={"envelope": env_old}).status_code == 403
+    env_bad = {**env1, "nonce": "rep-nonce-bad", "signature_hex": "00" * 64}
+    assert client.post("/api/v4/mesh/report", headers=AUTH, json={"envelope": env_bad}).status_code == 403
+    assert client.post("/api/v4/mesh/report", headers=AUTH, json={"envelope": env1, "now_ts": now}).status_code == 400
+    assert client.post("/api/v4/mesh/report", headers=AUTH, json={"envelope": env1, "max_skew_s": 999}).status_code == 400
+    assert client.post("/api/v4/mesh/report", headers=AUTH, json={"envelope": env1, "ttl_s": True}).status_code == 400
+    assert client.post("/api/v4/mesh/report", headers=AUTH, content=b'{"envelope":{},"ttl_s":1e400}',).status_code == 400
+
+    # Worker registration, dispatch, and failover enforce user actor + extra fields + happy path.
+    assert client.post("/api/v4/mesh/workers/register", headers=HIVE_ACTOR, json={"worker_id": "w1", "capabilities": ["render"]}).status_code == 403
+    assert client.post("/api/v4/mesh/workers/register", headers=AUTH, json={"worker_id": "w1", "capabilities": ["render"], "extra": 1}).status_code == 400
+    rw = client.post(
+        "/api/v4/mesh/workers/register",
+        headers=AUTH,
+        json={"worker_id": "w1", "capabilities": ["render"], "device_id": "wrk-dev-1"},
+    )
+    assert rw.status_code == 200, rw.text
+
+    assert client.post("/api/v4/mesh/jobs/dispatch", headers=HIVE_ACTOR, json={"job_id": "j1", "payload_digest": "a" * 64, "required_capability": "render"}).status_code == 403
+    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, json={"job_id": "j1", "payload_digest": "a" * 64, "required_capability": "render", "extra": 1}).status_code == 400
+    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, json={"job_id": "j1", "payload_digest": "a" * 64, "required_capability": "render", "require_fresh_report": "yes"}).status_code == 400
+    dj = client.post(
+        "/api/v4/mesh/jobs/dispatch",
+        headers=AUTH,
+        json={"job_id": "j1", "payload_digest": "a" * 64, "required_capability": "render", "lease_ttl_s": 30.0, "require_fresh_report": True},
+    )
+    assert dj.status_code == 200, dj.text
+    assert dj.json()["worker_id"] == "w1"
+
+    assert client.post("/api/v4/mesh/jobs/failover", headers=HIVE_ACTOR, json={}).status_code == 403
+    assert client.post("/api/v4/mesh/jobs/failover", headers=AUTH, json={"extra": 1}).status_code == 400
+    fo = client.post("/api/v4/mesh/jobs/failover", headers=AUTH, json={"require_fresh_report": True})
+    assert fo.status_code == 200 and fo.json()["ok"] is True
+
+    # Guest mode and STOP latch refuse mutations and report ingestion.
+    assert client.post("/api/profiles/guest/enter", headers=AUTH).status_code == 200
+    assert client.post("/api/v4/mesh/report", headers=AUTH, json={"envelope": _make_env("rep-nonce-g", now + 1.0)}).status_code == 403
+    assert client.post("/api/v4/mesh/workers/register", headers=AUTH, json={"worker_id": "w2", "capabilities": ["render"]}).status_code == 403
+    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, json={"job_id": "j2", "payload_digest": "b" * 64, "required_capability": "render"}).status_code == 403
+    assert client.post("/api/v4/mesh/jobs/failover", headers=AUTH, json={}).status_code == 403
+    assert client.post("/api/profiles/guest/exit", headers=AUTH).status_code == 200
+
+    assert client.post("/api/stop", headers=AUTH).status_code == 200
+    assert client.post("/api/v4/mesh/report", headers=AUTH, json={"envelope": _make_env("rep-nonce-s", now + 1.0)}).status_code == 409
+    assert client.post("/api/v4/mesh/workers/register", headers=AUTH, json={"worker_id": "w2", "capabilities": ["render"]}).status_code == 409
+    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, json={"job_id": "j2", "payload_digest": "b" * 64, "required_capability": "render"}).status_code == 409
+    assert client.post("/api/v4/mesh/jobs/failover", headers=AUTH, json={}).status_code == 409
+    assert client.post("/api/system/clear-stop", headers=AUTH).status_code == 200
+
+    # Revoking device rejects subsequent node reports.
+    assert client.post("/api/v4/mesh/pair/revoke", headers=AUTH, json={"device_id": "wrk-dev-1"}).status_code == 200
+    env_rev = _make_env("rep-nonce-rev", now + 2.0)
+    assert client.post("/api/v4/mesh/report", headers=AUTH, json={"envelope": env_rev}).status_code == 403
+
+
+def test_wave2_b3_surrogate_deep_json_ttl_cap_hive_relay_and_telemetry_session(client_and_state):
+    import time
+    from scaffold.v4_runtime.device_mesh import sign_node_report
+    from services import telemetry_daemon as td
+
+    client, state_dir = client_and_state
+
+    # B3 persistent 500 regression: lone surrogate refused (400) and status remains 200.
+    bad_w = client.post(
+        "/api/v4/mesh/workers/register",
+        headers=AUTH,
+        content=b'{"worker_id":"w9","capabilities":["\\ud800"]}',
+    )
+    assert bad_w.status_code == 400
+    assert client.get("/api/v4/mesh/status", headers=AUTH).status_code == 200
+
+    # B3 transient 500 regression: deeply nested JSON inside 16 KB returns 400 (never 500).
+    deep = b'{"a":' * 2200 + b"1" + b"}" * 2200
+    assert len(deep) < 16_384
+    assert client.post("/api/v4/mesh/report", headers=AUTH, content=deep).status_code == 400
+    assert client.post("/api/v4/mesh/jobs/dispatch", headers=AUTH, content=deep).status_code == 400
+
+    # Pair device and verify ttl_s cap + HIVE actor relay rules on /api/v4/mesh/report.
+    ch = client.post(
+        "/api/v4/mesh/pair/challenge",
+        headers=AUTH,
+        json={"device_name": "relay-node", "device_role": "worker_node"},
+    ).json()
+    signer = Ed25519Signer(Ed25519PrivateKey.generate())
+    pub_hex = signer.verifier.public_bytes.hex()
+    pair_sig = signer.sign(
+        DOMAIN_DEVICE_PAIR,
+        {"challenge_id": ch["challenge_id"], "device_id": "relay-1", "nonce": ch["nonce"]},
+    )
+    assert client.post(
+        "/api/v4/mesh/pair/confirm",
+        headers=AUTH,
+        json={"challenge_id": ch["challenge_id"], "device_id": "relay-1", "pubkey_hex": pub_hex, "signature_hex": pair_sig},
+    ).status_code == 200
+
+    now = time.time()
+    norm_rep = {
+        "device_id": "relay-1", "device_role": "worker_node", "vram_gb": 8.0, "ram_gb": 16.0,
+        "cpu_cores": 4, "disk_free_gb": 50.0, "has_screen": False, "is_mobile": False, "is_wearable": False,
+    }
+    env = sign_node_report(signer, device_id="relay-1", report=norm_rep, nonce="relay-n1", ts=now)
+    # Forwarding agent cannot extend unsigned ttl_s beyond DEFAULT_REPORT_TTL_S (120 s).
+    assert client.post("/api/v4/mesh/report", headers=AUTH, json={"envelope": env, "ttl_s": 3600.0}).status_code == 400
+    # Real HIVE worker token cannot spoof an unsigned report (403), may relay valid Ed25519-signed report (200).
+    hive_tok_hdr = {"X-HG-Token": client.app.state.hive_token}
+    assert client.post(
+        "/api/v4/mesh/report", headers=hive_tok_hdr,
+        json={"envelope": {**env, "nonce": "relay-bad", "signature_hex": "00" * 64}},
+    ).status_code == 403
+    assert client.post("/api/v4/mesh/report", headers=hive_tok_hdr, json={"envelope": env}).status_code == 200
+
+    # B4 / I3: /api/world/telemetry-session + /world CSP allows custom non-model port 9100 and rejects model port 11434.
+    client.app.state.telemetry_state_path = state_dir / "boxworld_state.json"
+    assert client.get("/api/world/telemetry-session", headers=hive_tok_hdr).status_code == 403
+    tok = "world_session_tok_1234567890"
+    td.write_session_descriptor(client.app.state.telemetry_state_path, port=11434, token=tok)
+    assert client.get("/api/world/telemetry-session", headers=AUTH).json()["session"] is None
+
+    td.write_session_descriptor(client.app.state.telemetry_state_path, port=9100, token=tok)
+    sess = client.get("/api/world/telemetry-session", headers=AUTH)
+    assert sess.status_code == 200 and sess.json()["session"] == {"port": 9100, "token": tok}
+    assert "no-store" in sess.headers.get("cache-control", "")
+
+    world_html = Path(__file__).resolve().parents[2] / "client" / "WorldTree.local.html"
+    client.post("/api/profiles/guest/enter", headers=AUTH)
+    assert client.get("/api/world/telemetry-session", headers=AUTH).status_code == 403
+    if world_html.is_file():
+        wg = client.get("/world", headers=AUTH)
+        assert wg.status_code == 200
+        assert '<meta name="hg-telemetry"' not in wg.text
+        assert tok not in wg.text
+        assert "ws://127.0.0.1:9100" not in wg.headers["content-security-policy"]
+    client.post("/api/profiles/guest/exit", headers=AUTH)
+
+    if world_html.is_file():
+        w = client.get("/world", headers=AUTH)
+        assert w.status_code == 200
+        assert "ws://127.0.0.1:9100" in w.headers["content-security-policy"]
+        assert '<meta name="hg-telemetry"' in w.text
+

@@ -10,14 +10,18 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hmac
+import html as html_lib
 import http
 import json
 import logging
 import math
 import os
 import re
+import secrets
 import shutil
 import time
+import urllib.parse
 from pathlib import Path
 from typing import Any, Callable
 
@@ -32,7 +36,124 @@ CELLS, KINDS = 64 * 20 * 64, 12     # the room of client/src/world/room.js; a te
 PAGE = Path(__file__).resolve().parents[1] / "client" / "WorldTree.local.html"
 _LOCAL = re.compile(r"http://(127\.0\.0\.1|localhost):\d{1,5}")
 _HOSTS = re.compile(r"(127\.0\.0\.1|localhost)(:\d{1,5})?")
+_CTRL_OR_WS_RE = re.compile(r"[\x00-\x1f\x7f\s]")
+_SAFE_TOKEN_RE = re.compile(r"^[A-Za-z0-9._~-]{16,256}$")
+_META_HEAD_SCAN_BYTES = 4096
+SESSION_TOKEN_HEADER = "X-HG-Telemetry-Token"
+SESSION_FILE_NAME = "telemetry_session.json"
+MIN_SESSION_TOKEN_LEN = 16
 log = logging.getLogger("telemetry")
+
+
+def _is_valid_token(value: Any) -> bool:
+    return isinstance(value, str) and bool(_SAFE_TOKEN_RE.fullmatch(value))
+
+
+def _inject_telemetry_meta(body: bytes, token: str, port: int | None = None) -> bytes:
+    """Splice <meta name="hg-telemetry"> into the first 4 KB head slice without decoding the 72 MB bundle."""
+    cfg: dict[str, Any] = {"token": token}
+    if port is not None:
+        cfg["port"] = int(port)
+    escaped = html_lib.escape(json.dumps(cfg, separators=(",", ":")), quote=True)
+    meta_bytes = f'<meta name="hg-telemetry" content="{escaped}">\n'.encode("utf-8")
+    head = body[:_META_HEAD_SCAN_BYTES]
+    head_lower = head.lower()
+    idx = head_lower.find(b"</head>")
+    if idx < 0:
+        idx = head_lower.find(b"<title>")
+    if idx < 0:
+        return meta_bytes + body
+    return body[:idx] + meta_bytes + body[idx:]
+
+
+def _extract_ws_token(request: Any) -> str | None:
+    """Extract a single matching strict ASCII session token from ?token= or X-HG-Telemetry-Token."""
+    raw_path = str(getattr(request, "path", "") or "")
+    try:
+        split = urllib.parse.urlsplit(raw_path)
+    except ValueError:
+        return None
+    qs = urllib.parse.parse_qs(split.query, keep_blank_values=True, strict_parsing=False)
+    q_tok: str | None = None
+    if "token" in qs:
+        vals = qs["token"]
+        if len(vals) != 1 or not _is_valid_token(vals[0]):
+            return None
+        q_tok = vals[0]
+
+    h_tok: str | None = None
+    hdrs = request.headers.get_all(SESSION_TOKEN_HEADER)
+    if hdrs:
+        if len(hdrs) != 1 or not _is_valid_token(hdrs[0]):
+            return None
+        h_tok = hdrs[0]
+
+    if q_tok is not None and h_tok is not None:
+        if not hmac.compare_digest(q_tok, h_tok):
+            return None
+        return q_tok
+    return q_tok if q_tok is not None else h_tok
+
+
+def _is_link_or_reparse(path: Path) -> bool:
+    if path.is_symlink():
+        return True
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    return bool(getattr(st, "st_file_attributes", 0) & 0x0400)
+
+
+def _assert_not_symlink(path: Path) -> None:
+    for p in (path, *path.parents):
+        if _is_link_or_reparse(p):
+            raise ValueError(f"refusing symlink or junction path: {p}")
+
+
+def write_session_descriptor(state_path: Path, *, port: int, token: str) -> Path:
+    """Atomically write the loopback telemetry session descriptor beside boxworld_state.json."""
+    if not _is_valid_token(token):
+        raise ValueError("invalid session token")
+    if isinstance(port, bool) or not isinstance(port, int) or not (1 <= port <= 65535):
+        raise ValueError("invalid port")
+    target = Path(state_path).parent / SESSION_FILE_NAME
+    _assert_not_symlink(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_suffix(".part")
+    _assert_not_symlink(tmp)
+    payload_bytes = json.dumps({"port": port, "token": token, "pid": os.getpid()}, separators=(",", ":")).encode("utf-8")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+    fd = os.open(tmp, flags, 0o600)
+    with os.fdopen(fd, "wb") as f:
+        if os.name != "nt":
+            os.fchmod(f.fileno(), 0o600)
+        f.write(payload_bytes)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, target)
+    return target
+
+
+def read_session_descriptor(state_path: Path) -> dict[str, Any] | None:
+    """Best-effort read of the local telemetry session descriptor (returns None if absent/invalid)."""
+    target = Path(state_path).parent / SESSION_FILE_NAME
+    try:
+        _assert_not_symlink(target)
+        if not target.is_file() or target.stat().st_size > 4096:
+            return None
+        data = json.loads(target.read_text("utf-8"))
+        if not isinstance(data, dict):
+            return None
+        tok = data.get("token")
+        port = data.get("port")
+        if not _is_valid_token(tok):
+            return None
+        if isinstance(port, bool) or not isinstance(port, int) or not (1 <= port <= 65535):
+            return None
+        return {"port": port, "token": tok}
+    except (OSError, ValueError, RecursionError):
+        return None
 
 
 PRESSURE_RISE_PCT = 75.0
@@ -201,10 +322,24 @@ class Room:
 
 
 class Daemon:
-    def __init__(self, room: Room, page: Path = PAGE, disk: str | None = None) -> None:
+    def __init__(
+        self,
+        room: Room,
+        page: Path = PAGE,
+        disk: str | None = None,
+        *,
+        session_token: str | None = None,
+    ) -> None:
         self.room, self.page, self.disk = room, page, disk or str(Path(__file__).resolve().anchor or "/")
         self.card, self.clients, self.saving = Card(), {}, asyncio.Lock()   # clients: connection -> its working bots
         self._gov_mode: str | None = None
+        self.bound_port: int | None = None
+        if session_token is None:
+            self.session_token = secrets.token_urlsafe(24)
+        else:
+            if not _is_valid_token(session_token):
+                raise ValueError(f"session_token must be ASCII [A-Za-z0-9._~-] of length >= {MIN_SESSION_TOKEN_LEN}")
+            self.session_token = session_token
 
     def sample(self) -> dict[str, Any]:
         import psutil
@@ -279,18 +414,47 @@ class Daemon:
         hosts, origins = request.headers.get_all("Host"), request.headers.get_all("Origin")
         if len(hosts) != 1 or not _HOSTS.fullmatch(hosts[0]):
             return plain(http.HTTPStatus.FORBIDDEN, "Not this computer")
-        if request.headers.get("Upgrade", "").lower() == "websocket":
+        upgrades = request.headers.get_all("Upgrade")
+        if len(upgrades) > 1:
+            return plain(http.HTTPStatus.BAD_REQUEST, "Duplicate Upgrade header")
+        if len(upgrades) == 1 and upgrades[0].lower() == "websocket":
             if len(origins) != 1 or not _LOCAL.fullmatch(origins[0]):
                 return plain(http.HTTPStatus.FORBIDDEN, "Only pages served from this computer")
+            supplied = _extract_ws_token(request)
+            if supplied is None or not hmac.compare_digest(supplied, self.session_token):
+                return plain(http.HTTPStatus.FORBIDDEN, "Missing or invalid session token")
             return None
-        if request.path.split("?")[0] != "/":
+        try:
+            clean_path = urllib.parse.urlsplit(str(request.path or "")).path
+        except ValueError:
+            return plain(http.HTTPStatus.BAD_REQUEST, "Malformed request path")
+        if clean_path == "/session-token":
+            if origins and (len(origins) != 1 or origins[0] != f"http://{hosts[0]}"):
+                return plain(http.HTTPStatus.FORBIDDEN, "Same-origin only")
+            sfs = request.headers.get_all("Sec-Fetch-Site")
+            if sfs and (len(sfs) != 1 or sfs[0].lower() not in ("same-origin", "none")):
+                return plain(http.HTTPStatus.FORBIDDEN, "Same-origin only")
+            data: dict[str, Any] = {"token": self.session_token}
+            if self.bound_port is not None:
+                data["port"] = self.bound_port
+            payload_bytes = json.dumps(data, separators=(",", ":")).encode("utf-8")
+            return Response(200, "OK", Headers({
+                "Content-Type": "application/json",
+                "Content-Length": str(len(payload_bytes)),
+                "Cache-Control": "no-store, private",
+                "X-Content-Type-Options": "nosniff",
+                "Vary": "Origin, Sec-Fetch-Site",
+                "Connection": "close",
+            }), payload_bytes)
+        if clean_path != "/":
             return plain(http.HTTPStatus.NOT_FOUND, "Nothing here")
         try:
-            body = await asyncio.to_thread(self.page.read_bytes)
+            raw_body = await asyncio.to_thread(self.page.read_bytes)
         except OSError:
             return plain(http.HTTPStatus.NOT_FOUND, "WorldTree.local.html is not built: node client/build.mjs")
+        body = _inject_telemetry_meta(raw_body, self.session_token, port=self.bound_port)
         return Response(200, "OK", Headers({
-            "Content-Type": "text/html; charset=utf-8", "Content-Length": str(len(body)), "Cache-Control": "no-store",
+            "Content-Type": "text/html; charset=utf-8", "Content-Length": str(len(body)), "Cache-Control": "no-store, private",
             "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
             "Connection": "close"}), body)
 
@@ -299,9 +463,26 @@ async def serve(daemon: Daemon, port: int = PORT) -> None:
     from websockets.asyncio.server import serve as open_socket
 
     async with open_socket(daemon.handle, HOST, port, process_request=daemon.http, max_size=MAX_STATE,
-                           ping_interval=20, ping_timeout=20):
-        log.info("World Tree: http://%s:%d/   room: %s", HOST, port, daemon.room.path)
-        await daemon.beat()
+                           ping_interval=20, ping_timeout=20) as server:
+        bound_port = int(server.sockets[0].getsockname()[1]) if server.sockets else port
+        daemon.bound_port = bound_port
+        desc_path: Path | None = None
+        try:
+            desc_path = write_session_descriptor(daemon.room.path, port=bound_port, token=daemon.session_token)
+        except (OSError, ValueError) as exc:
+            log.warning("telemetry session descriptor not written: %s", exc)
+        try:
+            log.info("World Tree: http://%s:%d/   room: %s", HOST, bound_port, daemon.room.path)
+            await daemon.beat()
+        finally:
+            if desc_path is not None:
+                try:
+                    # Only remove the descriptor if this daemon still owns it (prevents deleting a newer instance's file).
+                    current = read_session_descriptor(daemon.room.path)
+                    if current is not None and hmac.compare_digest(current["token"], daemon.session_token):
+                        desc_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
 
 def main() -> None:

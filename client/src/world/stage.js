@@ -3,6 +3,7 @@ import * as THREE from 'spatial-three'
 import {createPost, glyphAtlas} from '../../../scaffold/interface/genesis/arena/post.mjs'
 import {isLean} from '../../../scaffold/interface/genesis/arena/stage.mjs'
 import {NOISE} from '../../../scaffold/interface/genesis/arena/world.mjs'
+import {createFallback2DStage} from './stage2d.js'
 export {THREE, NOISE}
 
 export const SUN = new THREE.Vector3(.45, .62, .5).normalize()
@@ -24,6 +25,7 @@ export const label = (text, {w = 512, h = 128, size = 44, colour = '#fbf1e4', ba
   t.colorSpace = THREE.SRGBColorSpace
   t.write = (...lines) => {
     const g = c.getContext('2d')
+    if (!g) return
     g.fillStyle = back; g.fillRect(0, 0, w, h); g.fillStyle = colour; g.textBaseline = 'middle'
     lines = lines.filter(Boolean)
     lines.forEach((l, i) => { const s = i ? size * .62 : size; g.font = `700 ${s}px Glyph, monospace`; g.textAlign = middle ? 'center' : 'left'; g.fillText(String(l), middle ? w / 2 : size * .4, h * (i + .5) / lines.length, w - size * .8) })
@@ -55,7 +57,7 @@ void main(){vec3 n=normalize(d);float y=n.y*.5+.5;vec3 c=mix(low,high,smoothstep
 
 export async function createStage({canvas, onFrame, onLost}) {
   const gl = canvas.getContext('webgl2', {antialias: false, alpha: false, powerPreference: 'high-performance'})
-  if (!gl) throw Error('This browser has no WebGL2')
+  if (!gl) return createFallback2DStage({canvas, onFrame, onLost, THREE})
   const lean = isLean(gl, null), renderer = new THREE.WebGLRenderer({canvas, context: gl})
   renderer.autoClear = false; renderer.outputColorSpace = THREE.LinearSRGBColorSpace
   renderer.shadowMap.enabled = !lean; renderer.shadowMap.type = THREE.PCFShadowMap
@@ -80,12 +82,15 @@ export async function createStage({canvas, onFrame, onLost}) {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(handle); onLost(true) })
   canvas.addEventListener('webglcontextrestored', () => { resize(); renderer.shadowMap.needsUpdate = true; onLost(false); last = performance.now(); handle = requestAnimationFrame(frame) })
   resize()
-  return {renderer, camera, post, shared, lean, draw, resize,
+  return {renderer, camera, post, shared, lean, is2D: false, mode: 'webgl2', draw, resize,
     /** While the bodies are still loading, a slow picture says nothing about the card. */
     settle() { settled = true },
     /** A small light room for metal and glass, taken from a place's own sky. */
     light(place) { const pm = new THREE.PMREMGenerator(renderer), s = new THREE.Scene(); s.add(place.sky.clone()); place.scene.environment = pm.fromScene(s, 0, .1, 400).texture; place.scene.environmentIntensity = .45; pm.dispose() },
     show(scene) { view = scene; renderer.shadowMap.needsUpdate = true }, set titans(t) { titans = t; resize() },
+    set2dSnapshot() {},
+    pick2d() { return null },
+    pick2dRealm() { return null },
     /** Under memory pressure shadows stand still too. */
     freeze(on) { renderer.shadowMap.autoUpdate = !on },
     start() { last = performance.now(); handle = requestAnimationFrame(frame) }, get fps() { return fps }, get ratio() { return ratio }}

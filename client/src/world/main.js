@@ -316,8 +316,14 @@ async function start() {
   const point = e => [(e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2]
   canvas.addEventListener('pointerup', e => {
     const d = drag; drag = null; if (!d || d.far > 6) return
-    if (level === 'tree') { const g = tree.pick(...point(e), camera); if (g) go('realm', g); else tree.whole() }
-    if (level === 'realm') { const j = realm.pick(...point(e), camera); if (j) { realm.dive(j); panels.wire(j) } else realm.back() }
+    if (level === 'tree') {
+      const g = stage.is2D ? stage.pick2d(e.clientX, e.clientY) : tree.pick(...point(e), camera)
+      if (g) go('realm', g); else tree.whole()
+    }
+    if (level === 'realm') {
+      const j = stage.is2D ? stage.pick2dRealm(e.clientX, e.clientY) : realm.pick(...point(e), camera)
+      if (j) { if (!stage.is2D) realm.dive(j); panels.wire(j) } else if (!stage.is2D) realm.back()
+    }
   })
   canvas.addEventListener('pointercancel', () => { drag = null })
   canvas.addEventListener('wheel', e => { e.preventDefault(); if (level === 'base') choose(block + Math.sign(e.deltaY)); else { const eye = level === 'tree' ? tree.eye : realm.eye, [lo, hi] = level === 'tree' ? [3.5, 44] : [4, 16]; eye.far = Math.max(lo, Math.min(hi, eye.far * (1 + Math.sign(e.deltaY) * .12))) } }, {passive: false})
@@ -356,9 +362,16 @@ async function start() {
     const open = jobs.list.filter(isOpen), working = new Set(open.filter(j => j.state === 'running').map(j => j.god)), busy = new Set(open.map(j => j.god))
     if (level === 'tree') tree.update(dt, camera, {working, busy, frozen})
     if (level === 'realm') { realm.list(jobs.of(realm.god)); realm.update(dt, camera, {frozen, working: working.has(realm.god)}) }
+    if (stage.is2D) {
+      stage.set2dSnapshot({
+        level, realmGod: realm.god,
+        gods: GODS.map(g => ({id: g, name: nameOf(g), colour: colourOf(g), working: working.has(g), busy: busy.has(g)})),
+        jobs: jobs.list, room, player: player.p, yaw: player.yaw, telemetry: T, mode, frozen: still === 'all',
+      })
+    }
     if (here) { shot = player.on ? player.aim(7) : shot; $('aim').className = player.target ? 'lock' : '' }
     if ((tagT -= dt) < 0) { tagT = .12; tags = names(working, open); if (here) $('hint').textContent = player.on ? hint().replace(/^[ER]  /, k => touch ? '' : k) : '' ; const boss = foes.boss; panels.fight(here && stance === 'COMBAT' ? {name: boss?.hp > 0 ? 'Socket Kraken' : foes.mobs.size ? 'Glitch' : 'On guard', hp: boss?.hp > 0 ? boss.hp / 12 : null, hearts, pace} : null); if (stance !== 'COMBAT') hearts = STARS }
-    show(tags, camera)
+    show(stage.is2D ? [] : tags, camera)
     if ((readT -= dt) < 0) { readT = .5; if (here) base.read(reading); if (!T) tide(); link.bots(base.crew.busy()) }
   }
   const FAR = new THREE.Vector3(1e4, 0, 1e4)
@@ -388,6 +401,7 @@ async function start() {
   await jobs.restore()
   if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, act, keeper, gate, clock, head, link, go, strike, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }}
   handle = 1; keeper.begin(); go('tree'); warp = 0; tide(); stage.start()
+  if (stage.is2D) panels.say('WebGL2 is unavailable here. Showing 2D view; click gods or job cards, and use Workshop, Wire, and Menu controls.', 7000)
   if (broken) panels.say(`Your saved base was damaged. ${state ? 'This is the copy from this browser' : 'This is a fresh one'}; the damaged file is kept as ${broken}.`, 12_000)
   $('cover').classList.add('gone'); setTimeout(() => $('cover').remove(), 900)
   globalThis.ready = true

@@ -1915,3 +1915,72 @@ class TestFocus14DeviceMeshRemoteGuardAndUnpairAll:
         assert mst["devices"][0]["report_age_s"] is None
         assert mst["devices"][0]["advised_duties"] == []
         assert [w["worker_id"] for w in mst["workers"]] == ["w-leg"]
+
+
+def test_collect_local_host_report_schema_and_fallbacks():
+    import types
+    from scaffold.v4_runtime.node_capability import validate_report_payload
+
+    class _FakeVM:
+        total = 64 * (1024 ** 3)
+        available = 32 * (1024 ** 3)
+
+    class _FakeBatt:
+        def __init__(self, pct, plugged):
+            self.percent = pct
+            self.power_plugged = plugged
+
+    fake_psutil_mains = types.SimpleNamespace(
+        virtual_memory=lambda: _FakeVM(),
+        sensors_battery=lambda: _FakeBatt(85.0, True),
+    )
+    rep = device_mesh.collect_local_host_report(
+        has_screen=True,
+        gpu_reader=lambda: {"total_bytes": 16 * (1024 ** 3), "temp_c": 72.5},
+        psutil_mod=fake_psutil_mains,
+    )
+    assert validate_report_payload(rep) == rep
+    assert rep["device_role"] == "local_host"
+    assert rep["vram_gb"] == 16.0
+    assert rep["ram_gb"] == 64.0
+    assert rep["mem_headroom_norm"] == 0.5
+    assert rep["battery_pct"] is None
+    assert rep["is_mobile"] is False
+    assert rep["is_wearable"] is False
+    assert rep["thermal_penalty"] == 0.5
+
+    # Unplugged laptop reports battery percentage; unreadable GPU stays 0.0 (never fake 8 GB).
+    fake_psutil_unplugged = types.SimpleNamespace(
+        virtual_memory=lambda: _FakeVM(),
+        sensors_battery=lambda: _FakeBatt(22.5, False),
+    )
+    def _boom():
+        raise RuntimeError("no nvml")
+
+    rep2 = device_mesh.collect_local_host_report(
+        has_screen=True, gpu_reader=_boom, psutil_mod=fake_psutil_unplugged
+    )
+    assert validate_report_payload(rep2) == rep2
+    assert rep2["vram_gb"] == 0.0
+    assert rep2["thermal_penalty"] == 0.0
+    assert rep2["battery_pct"] == 22.5
+
+    # Huge integer values (10**400) from gpu_reader never raise OverflowError.
+    rep3 = device_mesh.collect_local_host_report(
+        has_screen=True,
+        gpu_reader=lambda: {"total_bytes": 10 ** 400, "temp_c": 10 ** 400},
+        psutil_mod=fake_psutil_mains,
+    )
+    assert validate_report_payload(rep3) == rep3
+    assert rep3["vram_gb"] == 0.0
+    assert rep3["thermal_penalty"] == 0.0
+
+
+def test_register_worker_rejects_lone_surrogates(tmp_path):
+    store = DeviceMeshStore(tmp_path / "mesh_surr.sqlite")
+    with pytest.raises(ValueError, match="UTF-8|surrogate"):
+        store.register_worker("w-bad", ["\ud800"])
+    with pytest.raises(ValueError, match="UTF-8|surrogate"):
+        store.register_worker("w\ud800", ["render"])
+    st = store.status()
+    assert st["ok"] is True and st["workers"] == []

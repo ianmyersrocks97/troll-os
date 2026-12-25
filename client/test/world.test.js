@@ -139,3 +139,134 @@ test('HIVE words and the governor: an unknown word opens nothing, one spike chan
 test('plans: HIVE\'s desk stands on free ground, outside every wing and temple', () => {
   for (const cells of [0, 1, 2].map(plans.wingCells).concat(GODS.map(plans.templeCells))) assert.ok(!cells.some(([x, , z]) => Math.abs(x + .5 - plans.DESK.x) < 1.5 && Math.abs(z + .5 - plans.DESK.z) < 1.5))
 })
+
+import {createFallback2DStage} from '../src/world/stage2d.js'
+import {buildTelemetryWsUrl, readTelemetryMeta, createLink} from '../src/world/link.js'
+
+function _fakeThree() {
+  return {
+    Color: class { constructor(v) { this.value = v } },
+    PerspectiveCamera: class { constructor(fov, aspect, near, far) { Object.assign(this, {fov, aspect, near, far}) } updateProjectionMatrix() { this.updated = true } },
+  }
+}
+
+function _mock2dCtx() {
+  const ops = []
+  const ctx = new Proxy({}, {
+    get(_t, prop) {
+      if (prop === 'createLinearGradient') return () => ({addColorStop() {}})
+      if (prop === 'measureText') return s => ({width: String(s).length * 7})
+      return (...args) => ops.push([String(prop), args])
+    },
+    set(_t, prop, value) { ops.push(['set:' + String(prop), value]); return true },
+  })
+  return {ctx, ops}
+}
+
+test('world 2D fallback stage: zero overlap across all 24 gods, realm card picking, null-ctx safe', () => {
+  const {ctx, ops} = _mock2dCtx()
+  const canvas = {width: 0, height: 0, getContext: kind => kind === '2d' ? ctx : null, getBoundingClientRect: () => ({left: 0, top: 0})}
+  const prevW = globalThis.innerWidth, prevH = globalThis.innerHeight
+  globalThis.innerWidth = 800; globalThis.innerHeight = 600
+  try {
+    const stage = createFallback2DStage({canvas, onFrame() {}, onLost() {}, THREE: _fakeThree()})
+    assert.equal(stage.is2D, true)
+    assert.equal(stage.mode, '2d')
+    assert.equal(stage.post.depth, null)
+    assert.equal(stage.post.look.uWarp.value, 0)
+    stage.light({}); stage.freeze(true); stage.settle(); stage.show({})
+
+    stage.set2dSnapshot({
+      level: 'tree',
+      gods: GODS.map((id, i) => ({id, name: id, colour: '#6ff0da', working: i === 0, busy: i < 2})),
+    })
+    stage.draw()
+    assert.ok(ops.some(([op]) => op === 'fillText'))
+    const boxes = stage.getTreeHitboxes()
+    assert.equal(boxes.length, GODS.length)
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const d = Math.hypot(boxes[i].x - boxes[j].x, boxes[i].y - boxes[j].y)
+        assert.ok(d >= 42, `overlap between ${boxes[i].god} and ${boxes[j].god}: ${d.toFixed(1)}px`)
+      }
+    }
+    assert.equal(stage.pick2d(boxes[0].x, boxes[0].y), boxes[0].god)
+    assert.equal(stage.pick2d(5, 5), null)
+
+    const job0 = {id: 'j1', god: 'golem', title: 'Forge lamp', state: 'running', progress: 0.5}
+    stage.set2dSnapshot({level: 'realm', realmGod: 'golem', jobs: [job0]})
+    stage.draw()
+    assert.equal(stage.pick2d(boxes[0].x, boxes[0].y), null)
+    assert.equal(stage.pick2dRealm(40, 150), job0)
+    assert.equal(stage.pick2dRealm(700, 500), null)
+
+    const room = r.createRoom()
+    stage.set2dSnapshot({level: 'base', room, player: {x: 32, y: 4, z: 45}, yaw: 0})
+    stage.draw()
+    stage.stop()
+
+    const bare = createFallback2DStage({canvas: {getContext: () => null}, onFrame() {}, onLost() {}, THREE: _fakeThree()})
+    bare.draw()
+    assert.equal(bare.is2D, true)
+    assert.equal(bare.pick2d(10, 10), null)
+    assert.equal(bare.pick2dRealm(10, 10), null)
+    bare.stop()
+  } finally {
+    globalThis.innerWidth = prevW; globalThis.innerHeight = prevH
+  }
+})
+
+test('telemetry WS URL builder, meta reader, and token refresh on daemon restart', async () => {
+  const loc = {protocol: 'http:', hostname: '127.0.0.1', host: '127.0.0.1:8765', port: '8765'}
+  assert.equal(buildTelemetryWsUrl({location: loc, coordinatorMeta: null, telemetryMeta: null}), null)
+  assert.equal(buildTelemetryWsUrl({location: {protocol: 'file:', host: ''}, coordinatorMeta: null, telemetryMeta: {token: 'abc+1/2'}}), null)
+  assert.equal(
+    buildTelemetryWsUrl({location: loc, coordinatorMeta: null, telemetryMeta: {token: 'tok+1/='}}),
+    'ws://127.0.0.1:8765/?token=tok%2B1%2F%3D',
+  )
+  assert.equal(
+    buildTelemetryWsUrl({location: loc, coordinatorMeta: {baseUrl: 'http://127.0.0.1:8765'}, telemetryMeta: {token: 'abc', port: 9100}}),
+    'ws://127.0.0.1:9100/?token=abc',
+  )
+  const doc = {querySelector: sel => sel === 'meta[name="hg-telemetry"]' ? {getAttribute: () => JSON.stringify({token: 's3cr3t', port: 8766})} : null}
+  assert.deepEqual(readTelemetryMeta(doc), {token: 's3cr3t', port: 8766})
+  const badDoc = {querySelector: () => ({getAttribute: () => '{bad json'})}
+  assert.equal(readTelemetryMeta(badDoc), null)
+
+  // Daemon-served mode: starts with NO meta, fetches /session-token, refreshes on reconnect.
+  const openedUrls = []
+  let tokN = 0
+  class FakeWS {
+    constructor(url) { openedUrls.push(url); this.readyState = 1; queueMicrotask(() => this.onopen?.()) }
+    close() { this.readyState = 3; this.onclose?.() }
+    send() {}
+  }
+  const lnk = createLink({
+    onData() {}, onOpen() {}, location: loc, doc: {querySelector: () => null}, WS: FakeWS,
+    fetchImpl: async () => ({ok: true, json: async () => ({token: `fresh_token_${++tokN}_abcdef`, port: 8765})}),
+  })
+  try {
+    assert.equal(lnk.possible, true)
+    await new Promise(r => setTimeout(r, 20))
+    assert.equal(openedUrls[0], 'ws://127.0.0.1:8765/?token=fresh_token_1_abcdef')
+    const refreshed = await lnk.refreshMeta()
+    assert.equal(refreshed.token, 'fresh_token_2_abcdef')
+  } finally {
+    lnk.close()
+  }
+
+  // Coordinator mode: refreshes via /api/world/telemetry-session with X-HG-Token header.
+  let seenHeaders = null
+  const coordDoc = {querySelector: sel => sel === 'meta[name="hg-coordinator"]' ? {getAttribute: () => JSON.stringify({baseUrl: 'http://127.0.0.1:8765', token: 'ctok'})} : null}
+  const lnk2 = createLink({
+    onData() {}, onOpen() {}, location: loc, doc: coordDoc, WS: FakeWS,
+    fetchImpl: async (_url, opts) => { seenHeaders = opts.headers; return {ok: true, json: async () => ({ok: true, session: {token: 'coord_tok_1234567890', port: 9100}})} },
+  })
+  try {
+    await new Promise(r => setTimeout(r, 20))
+    assert.equal(seenHeaders?.['X-HG-Token'], 'ctok')
+    assert.equal(openedUrls.at(-1), 'ws://127.0.0.1:9100/?token=coord_tok_1234567890')
+  } finally {
+    lnk2.close()
+  }
+})
