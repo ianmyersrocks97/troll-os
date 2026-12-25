@@ -4,6 +4,7 @@ import {dirname, join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {cityRequire} from '../../grid05a/build.mjs'
 import {CLOUD_POOL, cloudPieces, createGenieCloud} from './genie-cloud.mjs'
+import {LIFE_MS, stepBreathe} from './actor-clock.mjs'
 
 const threeModule = join(dirname(cityRequire.resolve('three')), 'three.module.js')
 const THREE = await import(pathToFileURL(threeModule))
@@ -33,6 +34,22 @@ test('cloudPieces is deterministic, bounded, and settles to zero motion when bre
     prev = cur
   }
   assert.ok(maxStep < 0.06, `expected smooth Genie cloud fade (<0.06/frame), got ${maxStep}`)
+
+  // B4 regression check: sleep-to-wake (t=0) and mid-fade re-wake must not jump on the first frame.
+  let level = 0
+  const born = 50_000, awake = born + LIFE_MS
+  prev = cloudPieces({t: 0, breathe: 0})
+  let maxWakeStep = 0
+  for (let frame = 0; frame <= 24; frame++) {
+    const now = born + frame * (1000 / 24)
+    level = stepBreathe({level, now, born, awake, dtMs: frame === 0 ? 0 : 1000 / 24})
+    const cur = cloudPieces({t: (now - born) / 1000, breathe: level})
+    for (let i = 0; i < cur.length; i++) {
+      maxWakeStep = Math.max(maxWakeStep, Math.hypot(cur[i][0] - prev[i][0], cur[i][1] - prev[i][1], cur[i][2] - prev[i][2]))
+    }
+    prev = cur
+  }
+  assert.ok(maxWakeStep < 0.05, `expected smooth Genie cloud wake (<0.05/frame), got ${maxWakeStep}`)
 })
 
 test('createGenieCloud uses opaque normal blending, reports outline, and disposes cleanly', () => {

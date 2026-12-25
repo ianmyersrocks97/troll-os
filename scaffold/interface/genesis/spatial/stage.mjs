@@ -5,7 +5,7 @@ import {drawRelief} from './relief.mjs'
 import {drawReel} from './scene-reel.mjs'
 import {drawLinks} from './navigation.mjs'
 import {createSpace} from './space.mjs'
-import {createActorClock,cadenceFor,POSE_MS,CADENCE,LIFE_MS} from './actor-clock.mjs'
+import {createActorClock,cadenceFor,POSE_MS,CADENCE,LIFE_MS,stepBreathe} from './actor-clock.mjs'
 import {DOLLY_MS} from './tree-fx.mjs'
 
 const clamp=x=>Math.max(-1,Math.min(1,x))
@@ -15,7 +15,7 @@ export function createStage(canvas,read,report,cues={}){
   let drag=null, reset=null, suspended=false, entering=0
   const actor=createActorClock()
   let previous=0,beatTimer=0,spin=null
-  let born=0,awake=0,lifeTimer=0      // breathing: since when, until when, and its next exposure
+  let born=0,awake=0,lifeTimer=0,breathLevel=0,breathAt=0 // breathing: since when, until when, eased level, next exposure
   const tilt={x:0,y:0}
   let display=null,dragged=false
   let quiet=false,settled=false,whole=0,spent=0       // only he moved; the last print was a whole, still 3D view
@@ -137,8 +137,11 @@ export function createStage(canvas,read,report,cues={}){
           report({actual:'3D',reason:'',frames:++frames,...info,...drawn,ms:performance.now()-from+spent},display.anchors)
         }
         // A still room shows the finished gesture.
+        const breathDt=breathAt?Math.max(0,now-breathAt):0
+        breathAt=now
+        breathLevel=still?0:stepBreathe({level:breathLevel,now,born,awake,dtMs:breathDt})
         const result=space.render(c,view,angle,graph,still?.75:actor.seconds(now),still?null:
-          {now,partly:partly&&showPart,breathing:(now-born)/1000,breathe:Math.max(0,Math.min(1,(awake-now)/1500))})
+          {now,partly:partly&&showPart,breathing:(now-born)/1000,breathe:breathLevel})
         if(result.arrived)wake(now)
         settled=result.alive&&!moving
         // Neither breathing nor walking in counts as unfinished work: idle ignores this timer.
@@ -193,7 +196,7 @@ export function createStage(canvas,read,report,cues={}){
     space?.end()
     if(raf)cancelAnimationFrame(raf)
     clearTimeout(beatTimer);clearTimeout(lifeTimer);beatTimer=lifeTimer=0
-    awake=0
+    awake=0;breathLevel=0;breathAt=0
     raf=0;drag=null;reset=spin=null;entering=0;actor.stop()
   }
   function resume(){suspended=false;wake();invalidate()}

@@ -13,6 +13,7 @@ import {
   createFxChoreo,
 } from './fx-choreo.mjs'
 import {HIT_MS} from './staging.mjs'
+import {LIFE_MS, stepBreathe} from './actor-clock.mjs'
 
 const threeModule = join(dirname(cityRequire.resolve('three')), 'three.module.js')
 const THREE = await import(pathToFileURL(threeModule))
@@ -81,4 +82,27 @@ test('ambientCrystalPieces is deterministic, reduces count in lean mode, freezes
     prev = cur
   }
   assert.ok(maxStep < 0.02, `expected smooth crystal fade (<0.02/frame), got ${maxStep}`)
+
+  // B4 regression check: sleep-to-wake (t=0) and mid-fade re-wake must ease smoothly without jumping.
+  let level = 0
+  let born = 10_000, awake = born + LIFE_MS
+  prev = ambientCrystalPieces({t: 0, breathe: 0, lean: false})
+  let maxWakeStep = 0
+  for (let frame = 0; frame <= 24; frame++) {
+    const now = born + frame * (1000 / 24)
+    level = stepBreathe({level, now, born, awake, dtMs: frame === 0 ? 0 : 1000 / 24})
+    const cur = ambientCrystalPieces({t: (now - born) / 1000, breathe: level, lean: false})
+    for (let i = 0; i < cur.length; i++) {
+      maxWakeStep = Math.max(maxWakeStep, Math.hypot(cur[i][0] - prev[i][0], cur[i][1] - prev[i][1], cur[i][2] - prev[i][2]))
+    }
+    prev = cur
+  }
+  assert.ok(maxWakeStep < 0.02, `expected smooth crystal wake (<0.02/frame), got ${maxWakeStep}`)
+
+  // Mid-fade re-wake (at 0.35 breathe) must ramp up smoothly without jumping to 1.0 in one frame.
+  const midNow = awake - 525
+  const midLevel = stepBreathe({level: 1, now: midNow, born, awake, dtMs: 41.7})
+  const reAwake = midNow + LIFE_MS
+  const nextLevel = stepBreathe({level: midLevel, now: midNow + 41.7, born, awake: reAwake, dtMs: 41.7})
+  assert.ok(nextLevel - midLevel < 0.1, `mid-fade wake jumped too fast: ${midLevel} -> ${nextLevel}`)
 })

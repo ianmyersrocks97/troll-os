@@ -7,7 +7,24 @@
 export const CADENCE = Object.freeze({'3D': 12, other: 10, walk: 24})   // exposures per second
 export const POSE_MS = Object.freeze({'3D': 750, other: 500})
 export const LIFE_MS = 20_000   // how long he keeps breathing after the last visit, touch or gesture
+export const WAKE_MS = 600      // ramp-up time when waking from sleep or mid-fade (B4)
+export const SLEEP_MS = 1500    // fade-out time before settling to rest
 const MIN_DELAY = 4
+
+/**
+ * Pure breath-envelope step (0..1): ramps smoothly UP over WAKE_MS on wake (including
+ * mid-fade re-wakes) and ramps smoothly DOWN over SLEEP_MS before settling at exact 0.
+ */
+export function stepBreathe({level = 0, now = 0, born = 0, awake = 0, dtMs = 0} = {}) {
+  if (now >= awake || awake <= born) return 0
+  const up = Math.min(1, Math.max(0, (now - born) / WAKE_MS))
+  const down = Math.min(1, Math.max(0, (awake - now) / SLEEP_MS))
+  const target = Math.min(up, down)
+  const cur = Math.min(1, Math.max(0, Number.isFinite(level) ? level : 0))
+  if (target <= cur) return target
+  const maxRise = Math.max(0, Math.min(100, dtMs)) / WAKE_MS
+  return Math.min(target, cur + maxRise)
+}
 
 export const cadenceFor = style => (style === '3D' ? CADENCE['3D'] : CADENCE.other)
 

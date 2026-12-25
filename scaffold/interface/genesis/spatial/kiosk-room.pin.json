@@ -1,7 +1,7 @@
 {
  "file": "Pantheon.local.html",
- "bytes": 164609042,
- "sha256": "986bd7675d5c088af6428e1280ac427155a157448a5c51d97255e3941461e7f1",
+ "bytes": 164610005,
+ "sha256": "9a7becb22431e3f53aaa5f570972344a2ebcb46377ef49e677e28fa081caf932",
  "inputs": {
   "alarm-games/blocks.js": "d18a77f8d78b7b15f699e1ca7c742b20ad737c9f5f89108606b33b57247e706b",
   "alarm-games/brick.js": "7df2e1738c6d4a6f90ab223d57d85338c129dc89a4c5fa0f95d5de4ed47bfd12",
@@ -84,7 +84,7 @@
   "shapes.json": "d18326207280b30173357fd1ab33ba53fb3091b5b647ebf904ea2eee49a62dd2",
   "shapes/firebird.json": "5d2c6efc0b3860e465e27b2692c3191dfa1d79e0847c659e863b1ec1ff379461",
   "shell.html": "5399210cbfe4f9800944ce6c3ea08138ea1ab64446ae91e1702535c4bde4aadc",
-  "spatial/actor-clock.mjs": "41b22e65128a321dcb63323fa3578c8c7d806fe67234125e495e60a36bb869c0",
+  "spatial/actor-clock.mjs": "39743d645311c2831cf5614e540edd4cbd3b6aeb2c4718e5d6c1a4d0e24bec9d",
   "spatial/admit.mjs": "203426cbd55018383a8167435ce1c008809ea6b213b93aa900ee0ab47716c256",
   "spatial/beat.mjs": "67693c4b1271a6e97a5f54289c2179b61ab6af033bcd62c561e2a9d243d1d0bf",
   "spatial/board-figure.mjs": "886c7a72c6f4e8fce37f805397f091eee9ac6a7c6579af823701a3d1aedb8fcb",
@@ -118,7 +118,7 @@
   "spatial/scene-reel.mjs": "e392194d6731e7bbc9cf4a89c8285b7336cfbf6754bf54f73e68b8209e40e7c0",
   "spatial/scene.mjs": "f0ca1ed3abed32f76e48fb3575c50f8c0df4908bac3b575787f76ec6efd03ea5",
   "spatial/space.mjs": "cb06b971691a52b2804fc755cb57143712d0574efb3623815acf17173e786ccf",
-  "spatial/stage.mjs": "4bc431e8fdf5f7c437e7f6ee37e50af618a701ea80c59c7f13ddf7a96aa9169e",
+  "spatial/stage.mjs": "bf91f19ab9aea5c2d9b1e261c09dd89cb7c9ff210319a80448440579c7f49602",
   "spatial/stagebeat-v1.json": "5bfa7f42f39b7c9d84e686980a6ffb16daef55e7057cc53a0de37e88cac86fef",
   "spatial/staging.mjs": "ccc6437d559d1da296a202acb3b4cbbe50d03cee9bf5cdef8958efeade4ab5e6",
   "spatial/temple.mjs": "9ec885e9b895c9891a53f51e540507f3567c374b611f78bf7d888e3c6e18365e",
