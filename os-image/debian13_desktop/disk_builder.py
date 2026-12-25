@@ -37,8 +37,72 @@ MIB = 1 << 20
 ROOT_MIB = 6144
 ESP_MIB = 256
 STATE_MIB = 2048
-DISK_MIB = 1 + 2 + 256 + 2 * ROOT_MIB + STATE_MIB + ESP_MIB + 3  # GPT, BIOS, BOOT, A/B, state, ESP, slack
+MIN_STATE_MIB = 2048
+MAX_STATE_MIB = 65536
+DISK_MIB = 1 + 2 + 256 + 2 * ROOT_MIB + STATE_MIB + ESP_MIB + 3  # GPT, BIOS, BOOT, A/B, ESP, STATE, slack
 C_FLOOR_GB = 15  # owner ruling 2026-12-21 (Ian): C: free-space floor for the OS image build is 15 GB, was 50
+
+
+def validate_state_mib(state_mib: int) -> int:
+    if isinstance(state_mib, bool) or not isinstance(state_mib, int):
+        raise ValueError(f"state_mib must be an integer, got {state_mib!r}")
+    if state_mib < MIN_STATE_MIB or state_mib > MAX_STATE_MIB:
+        raise ValueError(f"state_mib {state_mib} out of allowed range [{MIN_STATE_MIB}, {MAX_STATE_MIB}]")
+    return state_mib
+
+
+def compute_disk_mib(state_mib: int = STATE_MIB) -> int:
+    return 1 + 2 + 256 + 2 * ROOT_MIB + validate_state_mib(state_mib) + ESP_MIB + 3
+
+
+def validate_virtual_state_grow_target(
+    path: Path | str,
+    partition_table: list[dict],
+    *,
+    allowed_root: Path | None = None,
+) -> dict:
+    """Validate that a STATE grow target is a virtual disk file with p5 HEXGENIE_STATE physically last.
+
+    Refuses block devices, /dev/* paths, symlinks, wrong labels, or layouts where ESP follows STATE (A2).
+    """
+    raw = str(path)
+    if raw.startswith("/dev/") or raw.lower().startswith("\\\\.\\physicaldrive"):
+        raise PermissionError(f"A2: refusing physical/block device grow target: {raw}")
+    target = Path(path)
+    if target.is_symlink():
+        raise PermissionError(f"refusing symlink grow target: {raw}")
+    if allowed_root is not None:
+        root = Path(allowed_root).resolve()
+        if not target.resolve().is_relative_to(root):
+            raise PermissionError(f"virtual disk target escapes allowed root {root}: {raw}")
+    if not target.is_file():
+        raise PermissionError(f"virtual disk target must be an existing regular file: {raw}")
+
+    if not partition_table:
+        raise ValueError("partition table is empty")
+    state_parts = [p for p in partition_table if p.get("label") == "HEXGENIE_STATE"]
+    if len(state_parts) != 1 or int(state_parts[0].get("number", -1)) != 5:
+        raise ValueError("expected exactly one partition 5 labeled HEXGENIE_STATE")
+    state_part = state_parts[0]
+    esp_parts = [p for p in partition_table if p.get("label") == "HEXGENIE_ESP"]
+    if len(esp_parts) != 1 or int(esp_parts[0].get("number", -1)) != 6:
+        raise ValueError("expected exactly one partition 6 labeled HEXGENIE_ESP")
+    esp_part = esp_parts[0]
+    if int(state_part["start"]) <= int(esp_part["end"]):
+        raise ValueError("HEXGENIE_STATE must be placed physically after HEXGENIE_ESP to grow safely")
+    max_end = max(int(p["end"]) for p in partition_table)
+    if int(state_part["end"]) != max_end:
+        raise ValueError("HEXGENIE_STATE must be physically the last partition on the virtual disk")
+    return {
+        "ok": True,
+        "path": str(target.resolve()),
+        "partition": 5,
+        "label": "HEXGENIE_STATE",
+        "commands": [
+            ["sgdisk", "-e", str(target.resolve())],
+            ["sgdisk", "-d", "5", "-n", f"5:{state_part['start']}:0", "-t", "5:8300", "-c", "5:HEXGENIE_STATE", str(target.resolve())],
+        ],
+    }
 
 
 def c_free_gb() -> float:
@@ -134,8 +198,10 @@ def write_repo_index(lock: dict, vol: Path) -> None:
     (vol / "names.txt").write_text("\n".join(sorted(want)) + "\n", encoding="ascii")
 
 
-def build(product: bool = False):
+def build(product: bool = False, state_mib: int = STATE_MIB):
     guard()
+    state_mib = validate_state_mib(state_mib)
+    disk_mib = compute_disk_mib(state_mib)
     include_test_overlay = not product
     lock = json.loads(LOCK.read_text("utf-8"))
     trixie_pins.verify_cache(lock)
@@ -149,6 +215,7 @@ def build(product: bool = False):
     for p in lock["packages"]:
         shutil.copyfile(DEBS / trixie_pins.deb_name(p), vol / "debs" / trixie_pins.deb_name(p))
     write_repo_index(lock, vol)
+    (vol / "state_mib.txt").write_text(f"{state_mib}\n", encoding="ascii")
     payload = payload_packager.write_tar(payload_packager.entries(test=include_test_overlay), vol / "payload.tar")
     shutil.copyfile(BUILDER8 / "root.cpio.gz", vol / "root.cpio.gz")
     cert_sha = certs(vol / "certs")
@@ -157,7 +224,7 @@ def build(product: bool = False):
     size_mib = int(sum(f.stat().st_size for f in vol.rglob("*") if f.is_file()) / MIB * 1.15) + 64
     subprocess.run(["/usr/sbin/mkfs.ext4", "-q", "-F", "-L", "HX_PAYLOAD", "-d", str(vol), str(vol_img), f"{size_mib}M"],
                    check=True)
-    for path, mib, label in ((RAW, DISK_MIB, None), (ART, 10240, "HX_ARTIFACTS")):
+    for path, mib, label in ((RAW, disk_mib, None), (ART, 10240, "HX_ARTIFACTS")):
         path.unlink(missing_ok=True)
         with open(path, "wb") as f:
             f.truncate(mib * MIB)
@@ -182,7 +249,8 @@ def build(product: bool = False):
                    include_test_overlay=include_test_overlay, qemu_rc=rc, qemu_stderr=err, wall_s=wall, steps=steps,
                    guest=result, failure=marker(console, "HX_BUILD_FAIL:"), payload=payload, certs_sha256=cert_sha,
                    lock_sha256=lock["lock_sha256"], vendor_lock_sha256=vlock["lock_sha256"],
-                   raw=str(RAW), raw_apparent_mib=DISK_MIB, console_sha256=sha256_file(serial) if serial.exists() else None,
+                   raw=str(RAW), raw_apparent_mib=disk_mib, state_mib=state_mib,
+                   console_sha256=sha256_file(serial) if serial.exists() else None,
                    argv=argv, c_free_gb_after=round(c_free_gb(), 1))
     summary["pass"] = bool(result and result.get("pass") and rc == 0)
     if summary["pass"]:
@@ -197,6 +265,11 @@ def build(product: bool = False):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in (["build"], ["build", "--product"]):
-        raise SystemExit(__doc__)
-    sys.exit(build(product=sys.argv[2:] == ["--product"]))
+    import argparse
+
+    ap = argparse.ArgumentParser(description="Build the Debian 13 virtual raw disk.")
+    ap.add_argument("cmd", choices=["build"])
+    ap.add_argument("--product", action="store_true")
+    ap.add_argument("--state-mib", type=int, default=STATE_MIB)
+    ns = ap.parse_args()
+    sys.exit(build(product=ns.product, state_mib=validate_state_mib(ns.state_mib)))

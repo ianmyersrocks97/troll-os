@@ -714,6 +714,7 @@ class Membrane:
         *,
         actor: str = "user",
         read_back_confirmed: bool = False,
+        input_modality: str | None = None,
     ) -> dict[str, Any]:
         """M3 user-only T2/T3 confirmation: transitions awaiting_confirm -> delivered with provenance."""
         if actor != "user":
@@ -727,6 +728,15 @@ class Membrane:
             raise PermissionError(
                 f"proposal {proposal_id} is in state {existing.get('decision')!r}, not awaiting_confirm"
             )
+        payload = existing.get("payload") or {}
+        if payload.get("approval_channel") == "keyboard_or_pointer":
+            if not isinstance(input_modality, str) or input_modality not in ("keyboard", "pointer"):
+                raise PermissionError(
+                    "A9: proposal requires explicit keyboard or pointer confirmation; voice or unspecified modality refused"
+                )
+        signals: dict[str, Any] = {"actor": actor, "read_back_confirmed": True}
+        if input_modality is not None:
+            signals["input_modality"] = input_modality
         now = local_now_iso()
         with self.conn:
             self.conn.execute(
@@ -744,7 +754,7 @@ class Membrane:
                     "proposal:confirmed_by_user",
                     "User explicitly confirmed awaiting proposal after read-back.",
                     "harmonia.t2_confirm",
-                    json.dumps({"actor": actor, "read_back_confirmed": True}),
+                    json.dumps(signals),
                 ),
             )
             prov_id = int(cur.lastrowid)
@@ -799,6 +809,100 @@ class Membrane:
             "decision": "consumed",
             "consumed_ts": now,
             "provenance_id": prov_id,
+        }
+
+    def confirm_and_consume_proposal(
+        self,
+        proposal_id: str,
+        *,
+        actor: str = "user",
+        read_back_confirmed: bool = False,
+        input_modality: str | None = None,
+        expected_tool_id: str | None = None,
+        expected_digest: str | None = None,
+    ) -> dict[str, Any]:
+        """Atomic single-transaction confirm + consume for one-shot A9/T2 approvals."""
+        import hmac as _hmac
+
+        if actor != "user":
+            raise PermissionError("M3: only the human user may confirm and consume an awaiting proposal")
+        if read_back_confirmed is not True:
+            raise PermissionError("T2/T3 confirmation requires explicit read_back_confirmed=True")
+        if not isinstance(proposal_id, str) or not proposal_id.strip():
+            raise PermissionError("proposal_id is required")
+        pid = proposal_id.strip()
+        existing = self.get_proposal(pid)
+        if existing is None:
+            raise KeyError(f"proposal not found: {pid}")
+        if existing.get("decision") != "awaiting_confirm":
+            raise PermissionError(
+                f"proposal {pid} is in state {existing.get('decision')!r}, not awaiting_confirm"
+            )
+        if expected_tool_id is not None and existing.get("source") != f"tool:{expected_tool_id}":
+            raise PermissionError(f"T2 proposal source mismatch: expected tool:{expected_tool_id}")
+        if int(existing.get("risk_tier", 0)) < 2:
+            raise PermissionError("T2 proposal must have risk_tier >= 2")
+        payload = existing.get("payload") or {}
+        if payload.get("approval_channel") == "keyboard_or_pointer":
+            if not isinstance(input_modality, str) or input_modality not in ("keyboard", "pointer"):
+                raise PermissionError(
+                    "A9: proposal requires explicit keyboard or pointer confirmation; voice or unspecified modality refused"
+                )
+        if expected_digest is not None:
+            bound = payload.get("plan_sha256")
+            if not bound or not _hmac.compare_digest(str(bound), str(expected_digest)):
+                raise PermissionError("T2 proposal digest does not match requested plan")
+        confirm_signals: dict[str, Any] = {"actor": actor, "read_back_confirmed": True}
+        if input_modality is not None:
+            confirm_signals["input_modality"] = input_modality
+        now = local_now_iso()
+        with self.conn:
+            cur = self.conn.execute(
+                "UPDATE proposal SET decision = 'consumed', decided_ts = ? WHERE id = ? AND decision = 'awaiting_confirm'",
+                (now, pid),
+            )
+            if cur.rowcount != 1:
+                raise PermissionError(
+                    f"proposal {pid} is no longer in awaiting_confirm state"
+                )
+            p1 = self.conn.execute(
+                """
+                INSERT INTO provenance_log (ts, proposal_id, action, why_plain, rule_id, signals_json)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    now,
+                    pid,
+                    "proposal:confirmed_by_user",
+                    "User explicitly confirmed awaiting proposal after read-back.",
+                    "harmonia.t2_confirm",
+                    json.dumps(confirm_signals),
+                ),
+            )
+            p2 = self.conn.execute(
+                """
+                INSERT INTO provenance_log (ts, proposal_id, action, why_plain, rule_id, signals_json)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    now,
+                    pid,
+                    "proposal:consumed",
+                    "Confirmed T2 proposal consumed by one-shot local execution.",
+                    "harmonia.t2_consume",
+                    json.dumps({"actor": actor, "one_shot": True}),
+                ),
+            )
+        return {
+            "id": pid,
+            "decision": "consumed",
+            "confirmed_ts": now,
+            "consumed_ts": now,
+            "confirm_provenance_id": int(p1.lastrowid),
+            "consume_provenance_id": int(p2.lastrowid),
+            "source": existing["source"],
+            "risk_tier": existing["risk_tier"],
+            "payload": payload,
         }
 
     def flush_transition(self, *, actor: str = "harmonia") -> dict[str, Any]:

@@ -217,3 +217,55 @@ def test_policy_install_has_a_cold_start_budget_and_short_request_bound(monkeypa
         assert argv == ["/usr/sbin/nft", "-f", "-"] and kw["check"] is True
         assert kw["input"].count("offline-hx") == 3 * int(offline)
         assert kw["input"].count("no-grant-hx") == 3
+
+
+def test_comp08_esp_before_state_configurable_size_and_noexec_preserved(tmp_path: Path):
+    builder = (HERE / "guest" / "builder.sh").read_text(encoding="utf-8")
+    # p6 HEXGENIE_ESP must appear before p5 HEXGENIE_STATE in the sgdisk invocation.
+    esp_idx = builder.index("-n6:0:+256M -t6:ef00 -c6:HEXGENIE_ESP")
+    state_idx = builder.index("-n5:0:+${STATE_MIB}M -t5:8300 -c5:HEXGENIE_STATE")
+    assert esp_idx < state_idx
+
+    # State partition stays mounted nodev,nosuid,noexec (A7).
+    fstab = (c.OVERLAY / "etc" / "fstab").read_text(encoding="utf-8")
+    state_line = next(ln for ln in fstab.splitlines() if "HEXGENIE_STATE" in ln)
+    for flag in ("nodev", "nosuid", "noexec"):
+        assert flag in state_line
+
+    # Configurable state_mib calculations and bounds.
+    assert disk.validate_state_mib(2048) == 2048
+    assert disk.compute_disk_mib(8192) == disk.DISK_MIB + (8192 - 2048)
+    for bad in (1024, 100000, True, "4096"):
+        with pytest.raises(ValueError):
+            disk.validate_state_mib(bad)
+
+    # Virtual disk grow validator: accepts virtual file with p6 ESP physically before p5 STATE last.
+    vimg = tmp_path / "disk.raw"
+    vimg.write_bytes(b"")
+    good_pt = [
+        {"number": 6, "label": "HEXGENIE_ESP", "start": 25000000, "end": 25524287},
+        {"number": 5, "label": "HEXGENIE_STATE", "start": 25524288, "end": 29718527},
+    ]
+    res = disk.validate_virtual_state_grow_target(vimg, good_pt, allowed_root=tmp_path)
+    assert res["ok"] is True and res["partition"] == 5 and res["label"] == "HEXGENIE_STATE"
+
+    # Physical/block device paths refused (A2).
+    for dev in ("/dev/nvme0n1", r"\\.\PhysicalDrive0"):
+        with pytest.raises(PermissionError, match="A2"):
+            disk.validate_virtual_state_grow_target(dev, good_pt)
+
+    # Old layout (ESP after STATE) refused.
+    bad_order = [
+        {"number": 5, "label": "HEXGENIE_STATE", "start": 25000000, "end": 29194239},
+        {"number": 6, "label": "HEXGENIE_ESP", "start": 29194240, "end": 29718527},
+    ]
+    with pytest.raises(ValueError, match="after HEXGENIE_ESP"):
+        disk.validate_virtual_state_grow_target(vimg, bad_order, allowed_root=tmp_path)
+
+    # Wrong label refused.
+    wrong_label = [
+        {"number": 6, "label": "HEXGENIE_ESP", "start": 25000000, "end": 25524287},
+        {"number": 5, "label": "OTHER_DATA", "start": 25524288, "end": 29718527},
+    ]
+    with pytest.raises(ValueError, match="HEXGENIE_STATE"):
+        disk.validate_virtual_state_grow_target(vimg, wrong_label, allowed_root=tmp_path)

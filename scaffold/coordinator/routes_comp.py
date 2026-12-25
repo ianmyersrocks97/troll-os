@@ -1,0 +1,676 @@
+"""Competitive upgrade routes (`/api/comp/*`, COMP-09).
+
+Charter §12 / A9 / A11 / M3 invariants:
+- Every write uses `guard_mutating` (auth -> STOP 423 -> guest 403 -> user actor 403).
+- Every read uses `guard_user` (auth -> user actor 403; private reads sealed in guest 403).
+- `/intent/plan` NEVER executes `exec_graph.run()`. Captures `f17_gates.profile_snapshot`
+  before reading the body; re-checks `bound_profile(gen)`, `is_stopped()`, and `is_guest()`
+  after planning; preserves `NEVER_EGRESS_CLASSES` as `data_class="P0"`; encrypts saved plans
+  with AES-256-GCM using the Harmonia vault notes key whenever a vault is configured.
+- `/intent/confirm` enforces A9 (`keyboard`/`pointer` only; `voice` refused with 403), binds
+  to `f17_gates.profile_snapshot` + `bound_profile(gen)`, checks plan TTL, verifies active
+  profile and canonical `plan_sha256`, executes atomic single-tx confirm+consume through
+  Harmonia Membrane, and deletes the saved plan immediately on consume.
+- `/byok/preview` never accepts `api_key`, never sends, and blocks P0/speech/sensor-derived.
+- `/folders/*` and `/undo/{task_id}` are strictly isolated per active profile and run as `actor="user"`.
+"""
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import hashlib
+import hmac
+import json
+import os
+import re
+import tempfile
+import threading
+import time
+from pathlib import Path
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Query, Request
+
+from scaffold.coordinator.f17_http import guard_mutating, guard_user, read_json
+from scaffold.docs_pipeline.folder_index import OptInFolderIndex
+from scaffold.durable.task_undo import JournalSizeError, TaskUndoJournal, UndoConflictError
+from scaffold.exec_graph import graph as eg
+from scaffold.gateway.model_packs import select_pack
+from scaffold.v4_forge.app_bridge import detect_apps, open_in_app
+from scaffold.v4_governance.byok_preview import build_byok_preview
+from scaffold.v4_governance.resource_profiles import ResourceProfileController
+from scaffold.v4_runtime.intent_planner import IntentPlanner
+from scaffold.v4_runtime.router import NEVER_EGRESS_CLASSES, DirectRouter
+
+_PROFILE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+_PROPOSAL_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
+_PLAN_TTL_SECONDS = 3600
+
+
+def _graph_sha256(graph: dict[str, Any]) -> str:
+    canonical = json.dumps(graph, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+
+def _atomic_write_bytes(dest: Path, data: bytes) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=dest.parent, suffix=".comp.tmp")
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+        os.replace(tmp, dest)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
+def _default_drivers() -> eg.Drivers:
+    def _plan_only(args: dict[str, Any], inputs: list[Path], out_dir: Path) -> Path:
+        raise RuntimeError("IntentPlanner routes never execute driver actions directly")
+
+    return {
+        "desk": {
+            "summarize_note": eg.Action(fn=_plan_only, deterministic=True),
+            "compare_docs": eg.Action(fn=_plan_only, deterministic=True),
+            "prepare_brief": eg.Action(fn=_plan_only, deterministic=True),
+        }
+    }
+
+
+def build_router(ctx: dict[str, Any]) -> APIRouter:
+    router = APIRouter(prefix="/api/comp", tags=["comp"])
+    lock = threading.Lock()
+    state_root = Path(ctx["state_root"])
+    explicit_ws_root = Path(ctx["comp_workspace_root"]) if ctx.get("comp_workspace_root") else None
+    cache: dict[str, Any] = {}
+    folder_indexes: dict[str, OptInFolderIndex] = {}
+    undo_journals: dict[str, TaskUndoJournal] = {}
+    folder_read_sem = asyncio.Semaphore(4)
+    folder_write_sem = asyncio.Semaphore(4)
+
+    def _active_profile() -> str:
+        provider = ctx.get("active_profile_id")
+        raw = provider() if callable(provider) else (provider or "default")
+        pid = str(raw).strip()
+        if not _PROFILE_RE.fullmatch(pid):
+            raise HTTPException(status_code=403, detail="invalid active profile id")
+        return pid
+
+    def _snapshot_profile() -> tuple[int | None, str]:
+        gates = ctx.get("f17_gates")
+        provider = ctx.get("active_profile_id")
+        if gates is not None and callable(provider):
+            return gates.profile_snapshot(provider)
+        return None, _active_profile()
+
+    def _bound_profile(gen: int | None):
+        gates = ctx.get("f17_gates")
+        if gates is not None and gen is not None:
+            return gates.bound_profile(gen)
+        return contextlib.nullcontext()
+
+    def _recheck_guest() -> None:
+        if ctx["is_guest"]():
+            raise HTTPException(status_code=403, detail="guest session: changes are sealed")
+
+    def _recheck_live_gates() -> None:
+        if ctx["is_stopped"]():
+            raise HTTPException(status_code=423, detail="STOP is latched")
+        _recheck_guest()
+
+    def _check_bound(gen: int | None) -> None:
+        # Check STOP outside _stage6_lock so SQLite reads never stall STOP or sensor kill.
+        if ctx["is_stopped"]():
+            raise HTTPException(status_code=423, detail="STOP is latched")
+        with _bound_profile(gen):
+            _recheck_guest()
+
+    def _is_stale_or_blocked(gen: int | None) -> bool:
+        if ctx["is_stopped"]() or ctx["is_guest"]():
+            return True
+        gates = ctx.get("f17_gates")
+        return gates is not None and gen is not None and gates.profile_gen != gen
+
+    @contextlib.contextmanager
+    def _commit_guard(gen: int | None):
+        # Check STOP before acquiring _stage6_lock; only check in-memory guest state under _stage6_lock.
+        if ctx["is_stopped"]():
+            raise HTTPException(status_code=423, detail="STOP is latched")
+        with _bound_profile(gen):
+            _recheck_guest()
+            yield
+
+    def _profile_dir(pid: str) -> Path:
+        pdir = state_root / "comp_profiles" / pid
+        pdir.mkdir(parents=True, exist_ok=True)
+        return pdir
+
+    def _workspace_for(pid: str) -> Path:
+        ws = explicit_ws_root if explicit_ws_root is not None else (_profile_dir(pid) / "workspace")
+        ws.mkdir(parents=True, exist_ok=True)
+        return ws
+
+    def _plans_dir(pid: str) -> Path:
+        d = _profile_dir(pid) / "plans"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
+    def _plan_key() -> bytes | None:
+        getter = ctx.get("get_plan_encryption_key")
+        if callable(getter):
+            return getter()
+        return None
+
+    def _sweep_expired_plans(pid: str) -> None:
+        now = time.time()
+        pdir = _plans_dir(pid)
+        for pattern in ("*.enc", "*.json"):
+            for path in pdir.glob(pattern):
+                try:
+                    if now - path.stat().st_mtime > _PLAN_TTL_SECONDS:
+                        path.unlink(missing_ok=True)
+                except OSError:
+                    continue
+
+    def _save_plan(pid: str, prop_id: str, record: dict[str, Any]) -> None:
+        _sweep_expired_plans(pid)
+        payload_rec = {**record, "created_ts": time.time()}
+        raw = json.dumps(payload_rec, indent=2, sort_keys=True).encode("utf-8")
+        key = _plan_key()
+        pdir = _plans_dir(pid)
+        if key is not None:
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+            nonce = os.urandom(12)
+            aad = f"comp-plan-v1:{pid}:{prop_id}".encode("utf-8")
+            ct = AESGCM(key).encrypt(nonce, raw, aad)
+            _atomic_write_bytes(pdir / f"{prop_id}.enc", nonce + ct)
+            (pdir / f"{prop_id}.json").unlink(missing_ok=True)
+        else:
+            _atomic_write_bytes(pdir / f"{prop_id}.json", raw)
+
+    def _delete_plan(pid: str, prop_id: str) -> None:
+        pdir = _plans_dir(pid)
+        (pdir / f"{prop_id}.enc").unlink(missing_ok=True)
+        (pdir / f"{prop_id}.json").unlink(missing_ok=True)
+
+    def _load_plan(pid: str, prop_id: str) -> dict[str, Any]:
+        pdir = _plans_dir(pid)
+        enc_path = pdir / f"{prop_id}.enc"
+        json_path = pdir / f"{prop_id}.json"
+        if enc_path.is_file():
+            key = _plan_key()
+            if key is None:
+                raise HTTPException(status_code=403, detail="encrypted plan requires vault key")
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+            blob = enc_path.read_bytes()
+            if len(blob) < 28:
+                raise HTTPException(status_code=500, detail="encrypted plan corrupted")
+            nonce, ct = blob[:12], blob[12:]
+            aad = f"comp-plan-v1:{pid}:{prop_id}".encode("utf-8")
+            try:
+                raw = AESGCM(key).decrypt(nonce, ct, aad)
+                saved = json.loads(raw.decode("utf-8"))
+            except Exception:
+                raise HTTPException(status_code=403, detail="encrypted plan could not be unlocked") from None
+        elif json_path.is_file():
+            try:
+                saved = json.loads(json_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                raise HTTPException(status_code=500, detail="saved plan unreadable") from None
+        else:
+            raise HTTPException(status_code=403, detail="plan not found for active profile")
+        created_ts = saved.get("created_ts")
+        if isinstance(created_ts, (int, float)) and not isinstance(created_ts, bool):
+            if time.time() - float(created_ts) > _PLAN_TTL_SECONDS:
+                _delete_plan(pid, prop_id)
+                raise HTTPException(status_code=403, detail="plan expired")
+        return saved
+
+    def get_profile_ctrl() -> ResourceProfileController:
+        with lock:
+            if "profile_ctrl" not in cache:
+                cache["profile_ctrl"] = ctx.get("profile_controller") or ResourceProfileController()
+            return cache["profile_ctrl"]
+
+    def get_folder_index(pid: str) -> OptInFolderIndex:
+        with lock:
+            if pid not in folder_indexes:
+                folder_indexes[pid] = OptInFolderIndex(
+                    _profile_dir(pid) / "folder_index.sqlite",
+                    passphrase=ctx.get("passphrase"),
+                    recovery_code=ctx.get("recovery_code"),
+                )
+            return folder_indexes[pid]
+
+    def get_undo_journal(pid: str) -> TaskUndoJournal:
+        with lock:
+            if pid not in undo_journals:
+                undo_journals[pid] = TaskUndoJournal(
+                    _profile_dir(pid) / "undo_journal",
+                    _workspace_for(pid),
+                )
+            return undo_journals[pid]
+
+    def get_planner() -> IntentPlanner:
+        with lock:
+            if "planner" not in cache:
+                if ctx.get("intent_router") is not None:
+                    r = ctx["intent_router"]
+                elif callable(ctx.get("get_intent_router")):
+                    r = ctx["get_intent_router"]()
+                else:
+                    r = DirectRouter()
+                d = ctx.get("intent_drivers") or _default_drivers()
+                cache["planner"] = IntentPlanner(r, d)
+            return cache["planner"]
+
+    @router.post("/intent/plan")
+    async def intent_plan(request: Request):
+        guard_mutating(request, ctx)
+        gen, pid = _snapshot_profile()
+        body = await read_json(
+            request,
+            max_bytes=8192,
+            allowed=("text", "data_class", "confidence"),
+            required=("text",),
+        )
+        conf = body.get("confidence", 1.0)
+        if isinstance(conf, bool) or not isinstance(conf, (int, float)):
+            raise HTTPException(status_code=400, detail="confidence must be a number")
+        out = await asyncio.to_thread(
+            get_planner().plan,
+            str(body["text"]),
+            data_class=body.get("data_class"),
+            confidence=float(conf),
+        )
+        # Re-check profile binding, STOP, and guest after planning before saving, submitting, or returning.
+        with _bound_profile(gen):
+            _recheck_live_gates()
+            if (
+                out.get("status") == "planned"
+                and out.get("requires_approval")
+                and out.get("graph") is not None
+                and "submit_t2_proposal" in ctx
+            ):
+                graph = out["graph"]
+                plan_sha256 = _graph_sha256(graph)
+                steps = [
+                    str(n.get("layer1_plain_english") or n.get("node_id") or "")
+                    for n in (graph.get("nodes") or [])
+                    if isinstance(n, dict)
+                ]
+                raw_dc = out.get("data_class")
+                dc = "P0" if (raw_dc == "P0" or raw_dc in NEVER_EGRESS_CLASSES) else "P1"
+                t2 = ctx["submit_t2_proposal"](
+                    "comp_intent",
+                    "local_write",
+                    out["why_line"],
+                    data_class=dc,
+                    payload={
+                        "graph_id": graph["graph_id"],
+                        "plan_sha256": plan_sha256,
+                        "profile_id": pid,
+                        "steps": steps,
+                        "approval_channel": "keyboard_or_pointer",
+                    },
+                )
+                prop_id = str(t2.get("id") or "")
+                if not _PROPOSAL_ID_RE.fullmatch(prop_id):
+                    raise HTTPException(status_code=500, detail="invalid T2 proposal id")
+                _save_plan(
+                    pid,
+                    prop_id,
+                    {
+                        "proposal_id": prop_id,
+                        "profile_id": pid,
+                        "graph_id": graph["graph_id"],
+                        "plan_sha256": plan_sha256,
+                        "steps": steps,
+                        "graph": graph,
+                    },
+                )
+                out["plan_sha256"] = plan_sha256
+                out["steps"] = steps
+                out["t2_proposal"] = t2
+            return out
+
+    @router.post("/intent/confirm")
+    async def intent_confirm(request: Request):
+        guard_mutating(request, ctx)
+        gen, pid = _snapshot_profile()
+        body = await read_json(
+            request,
+            max_bytes=4096,
+            allowed=("proposal_id", "input_modality", "plan_sha256"),
+            required=("proposal_id", "input_modality", "plan_sha256"),
+        )
+        modality = body["input_modality"]
+        if not isinstance(modality, str) or modality not in ("keyboard", "pointer"):
+            raise HTTPException(
+                status_code=403,
+                detail="A9: voice alone cannot approve T2 actions; confirm with keyboard or pointer",
+            )
+        prop_id = str(body["proposal_id"])
+        if not _PROPOSAL_ID_RE.fullmatch(prop_id):
+            raise HTTPException(status_code=400, detail="invalid proposal_id")
+        with _bound_profile(gen):
+            _recheck_live_gates()
+            saved = _load_plan(pid, prop_id)
+            if saved.get("profile_id") != pid:
+                raise HTTPException(status_code=403, detail="plan does not belong to active profile")
+            expected_sha = str(saved.get("plan_sha256") or "")
+            caller_sha = str(body["plan_sha256"])
+            actual_sha = _graph_sha256(saved["graph"])
+            if (
+                not expected_sha
+                or not hmac.compare_digest(expected_sha, caller_sha)
+                or not hmac.compare_digest(expected_sha, actual_sha)
+            ):
+                raise HTTPException(status_code=403, detail="plan digest mismatch")
+
+            confirm_and_consume = ctx.get("confirm_and_consume_t2_proposal")
+            if callable(confirm_and_consume):
+                try:
+                    row = confirm_and_consume(
+                        prop_id,
+                        "comp_intent",
+                        input_modality=modality,
+                        expected_digest=expected_sha,
+                    )
+                except KeyError as exc:
+                    raise HTTPException(status_code=404, detail=str(exc)) from None
+                except PermissionError as exc:
+                    raise HTTPException(status_code=403, detail=str(exc)) from None
+            else:
+                verify = ctx.get("verify_confirmed_t2_proposal")
+                if verify is None:
+                    raise HTTPException(status_code=503, detail="T2 verifier unavailable")
+                try:
+                    row = verify(prop_id, "comp_intent", expected_digest=expected_sha, consume=True)
+                except PermissionError as exc:
+                    raise HTTPException(status_code=403, detail=str(exc)) from None
+            _delete_plan(pid, prop_id)
+            return {
+                "ok": True,
+                "input_modality": modality,
+                "plan_sha256": expected_sha,
+                "proposal": row,
+                "graph": saved["graph"],
+            }
+
+    @router.get("/profiles/status")
+    async def profiles_status(request: Request):
+        guard_user(request, ctx, private=False)
+        return await asyncio.to_thread(get_profile_ctrl().status)
+
+    @router.post("/profiles/switch")
+    async def profiles_switch(request: Request):
+        guard_mutating(request, ctx)
+        body = await read_json(request, max_bytes=2048, allowed=("profile",), required=("profile",))
+        try:
+            res = await asyncio.to_thread(get_profile_ctrl().switch, body["profile"])
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        if not res.get("ok"):
+            raise HTTPException(status_code=409, detail=res.get("reason", "profile_switch_refused"))
+        return res
+
+    @router.get("/apps")
+    async def list_apps(request: Request):
+        guard_user(request, ctx, private=False)
+        return {"apps": await asyncio.to_thread(detect_apps)}
+
+    @router.post("/apps/open")
+    async def apps_open(request: Request):
+        guard_mutating(request, ctx)
+        gen, pid = _snapshot_profile()
+        body = await read_json(
+            request,
+            max_bytes=4096,
+            allowed=("app_id", "file_path", "dry_run"),
+            required=("app_id", "file_path"),
+        )
+        dry_run = bool(body.get("dry_run", True))
+        _check_bound(gen)
+        try:
+            res = await asyncio.to_thread(
+                open_in_app,
+                str(body["app_id"]),
+                str(body["file_path"]),
+                _workspace_for(pid),
+                actor="user",
+                dry_run=dry_run,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from None
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from None
+        except (ValueError, FileNotFoundError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        _check_bound(gen)
+        return res
+
+    @router.get("/models/packs")
+    async def model_packs(
+        request: Request,
+        ram_gib: float = Query(default=0.0, ge=0.0),
+        vram_gib: float = Query(default=0.0, ge=0.0),
+        free_disk_gib: float | None = Query(default=None, ge=0.0),
+    ):
+        guard_user(request, ctx, private=False)
+        hw: dict[str, Any] = {"ram_gib": ram_gib, "vram_gib": vram_gib}
+        if free_disk_gib is not None:
+            hw["free_disk_gib"] = free_disk_gib
+        return await asyncio.to_thread(select_pack, hw)
+
+    @router.post("/byok/preview")
+    async def byok_preview(request: Request):
+        guard_user(request, ctx, private=True)
+        body = await read_json(
+            request,
+            max_bytes=16384,
+            allowed=("text", "data_class", "provider", "model", "expected_output_tokens"),
+            required=("text",),
+        )
+        exp_out = body.get("expected_output_tokens", 256)
+        if isinstance(exp_out, bool) or not isinstance(exp_out, int) or exp_out < 0:
+            raise HTTPException(status_code=400, detail="expected_output_tokens must be a non-negative int")
+        return build_byok_preview(
+            str(body["text"]),
+            data_class=body.get("data_class"),
+            provider=str(body.get("provider", "unconfigured")),
+            model=str(body.get("model", "unconfigured")),
+            expected_output_tokens=exp_out,
+        )
+
+    def _require_folder_path(body: dict[str, Any]) -> str:
+        raw = body.get("folder_path")
+        if not isinstance(raw, str) or not raw.strip() or "\x00" in raw:
+            raise HTTPException(status_code=400, detail="folder_path must be a non-empty string without NUL bytes")
+        return raw
+
+    @router.get("/folders")
+    async def folders_list(request: Request):
+        guard_user(request, ctx, private=True)
+        pid = _active_profile()
+        async with folder_read_sem:
+            return {"folders": await asyncio.to_thread(lambda: get_folder_index(pid).list_folders())}
+
+    @router.post("/folders/add")
+    async def folders_add(request: Request):
+        guard_mutating(request, ctx)
+        gen, pid = _snapshot_profile()
+        body = await read_json(request, max_bytes=4096, allowed=("folder_path",), required=("folder_path",))
+        _check_bound(gen)
+        folder_path = _require_folder_path(body)
+        try:
+            async with folder_write_sem:
+                return await asyncio.to_thread(
+                    lambda: get_folder_index(pid).add_folder(
+                        folder_path,
+                        actor="user",
+                        commit_guard=lambda: _commit_guard(gen),
+                    )
+                )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from None
+        except (ValueError, FileNotFoundError, OSError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+
+    @router.post("/folders/pause")
+    async def folders_pause(request: Request):
+        guard_mutating(request, ctx)
+        gen, pid = _snapshot_profile()
+        body = await read_json(request, max_bytes=4096, allowed=("folder_path",), required=("folder_path",))
+        _check_bound(gen)
+        folder_path = _require_folder_path(body)
+        try:
+            async with folder_write_sem:
+                return await asyncio.to_thread(
+                    lambda: get_folder_index(pid).pause_folder(
+                        folder_path,
+                        actor="user",
+                        commit_guard=lambda: _commit_guard(gen),
+                    )
+                )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from None
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+
+    @router.post("/folders/resume")
+    async def folders_resume(request: Request):
+        guard_mutating(request, ctx)
+        gen, pid = _snapshot_profile()
+        body = await read_json(request, max_bytes=4096, allowed=("folder_path",), required=("folder_path",))
+        _check_bound(gen)
+        folder_path = _require_folder_path(body)
+        try:
+            async with folder_write_sem:
+                return await asyncio.to_thread(
+                    lambda: get_folder_index(pid).resume_folder(
+                        folder_path,
+                        actor="user",
+                        commit_guard=lambda: _commit_guard(gen),
+                    )
+                )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from None
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+
+    @router.post("/folders/unforget")
+    async def folders_unforget(request: Request):
+        guard_mutating(request, ctx)
+        gen, pid = _snapshot_profile()
+        body = await read_json(request, max_bytes=4096, allowed=("folder_path",), required=("folder_path",))
+        _check_bound(gen)
+        folder_path = _require_folder_path(body)
+        try:
+            async with folder_write_sem:
+                return await asyncio.to_thread(
+                    lambda: get_folder_index(pid).unforget_path(
+                        folder_path,
+                        actor="user",
+                        commit_guard=lambda: _commit_guard(gen),
+                    )
+                )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from None
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+
+    @router.post("/folders/forget")
+    async def folders_forget(request: Request):
+        guard_mutating(request, ctx)
+        gen, pid = _snapshot_profile()
+        body = await read_json(request, max_bytes=4096, allowed=("folder_path",), required=("folder_path",))
+        _check_bound(gen)
+        folder_path = _require_folder_path(body)
+        try:
+            async with folder_write_sem:
+                res = await asyncio.to_thread(
+                    lambda: get_folder_index(pid).forget_folder(
+                        folder_path,
+                        actor="user",
+                        commit_guard=lambda: _commit_guard(gen),
+                    )
+                )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from None
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        if _is_stale_or_blocked(gen):
+            raise HTTPException(
+                status_code=409,
+                detail="active profile or session changed after folder forget committed",
+            )
+        return res
+
+    @router.post("/folders/scan")
+    async def folders_scan(request: Request):
+        guard_mutating(request, ctx)
+        gen, pid = _snapshot_profile()
+        _check_bound(gen)
+        gates = ctx.get("f17_gates")
+        last_gate_check = [float("-inf")]
+
+        def _scan_should_abort() -> bool:
+            # Lock-free profile_gen check every file; throttle DB/guest checks to >= 0.25s.
+            if gates is not None and gen is not None and gates.profile_gen != gen:
+                return True
+            now = time.monotonic()
+            if now - last_gate_check[0] >= 0.25:
+                last_gate_check[0] = now
+                if ctx["is_stopped"]() or ctx["is_guest"]():
+                    return True
+            return False
+
+        async with folder_write_sem:
+            res = await asyncio.to_thread(
+                lambda: get_folder_index(pid).scan_once(should_abort=_scan_should_abort)
+            )
+        _check_bound(gen)
+        return res
+
+    @router.get("/folders/search")
+    async def folders_search(
+        request: Request,
+        q: str = Query(default="", max_length=512),
+        limit: int = Query(default=20, ge=1, le=100),
+    ):
+        guard_user(request, ctx, private=True)
+        pid = _active_profile()
+        async with folder_read_sem:
+            return {"hits": await asyncio.to_thread(lambda: get_folder_index(pid).search(q, limit=limit))}
+
+    @router.post("/undo/{task_id}")
+    async def undo_task(request: Request, task_id: str):
+        guard_mutating(request, ctx)
+        gen, pid = _snapshot_profile()
+        _check_bound(gen)
+        try:
+            res = await asyncio.to_thread(
+                get_undo_journal(pid).undo,
+                task_id,
+                actor="user",
+                before_write=lambda: _check_bound(gen),
+            )
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from None
+        except UndoConflictError as exc:
+            raise HTTPException(status_code=409, detail={"error": str(exc), "conflicts": exc.conflicts}) from None
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from None
+        except (ValueError, RuntimeError, JournalSizeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        if _is_stale_or_blocked(gen):
+            raise HTTPException(
+                status_code=409,
+                detail="active profile or session changed after undo committed",
+            )
+        return res
+
+    return router

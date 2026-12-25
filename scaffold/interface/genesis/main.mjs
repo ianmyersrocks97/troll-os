@@ -21,15 +21,16 @@ import {detectGpuGuardrails,bindContextRecovery,applyAgUiEvent,createInitialAgUi
 
 const html=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion:reduce)')
-const fallback={motion:'auto',contrast:false,size:1,calm:false}
+const fallback={motion:'auto',contrast:false,size:1,calm:false,devMode:false}
 const state={look:restored('look',readLook,makeLook()),page:'',menu:false,meaning:savedMeaning(),activeSelection:null,
   ...restored('access',s=>{
     const a=JSON.parse(s)
-    // Preferences saved before Calm existed must keep their motion, text
-    // size and contrast. Reject a supplied Calm field of the wrong type.
+    // Preferences saved before Calm/devMode existed must keep their motion, text
+    // size and contrast. Reject a supplied Calm or devMode field of the wrong type.
     if(!['reduce','auto','full'].includes(a.motion)||![1,1.15,1.3].includes(a.size)||typeof a.contrast!=='boolean'||
-      (Object.hasOwn(a,'calm')&&typeof a.calm!=='boolean'))return fallback
-    return {motion:a.motion,contrast:a.contrast,size:a.size,calm:a.calm??fallback.calm}
+      (Object.hasOwn(a,'calm')&&typeof a.calm!=='boolean')||
+      (Object.hasOwn(a,'devMode')&&typeof a.devMode!=='boolean'))return fallback
+    return {motion:a.motion,contrast:a.contrast,size:a.size,calm:a.calm??fallback.calm,devMode:a.devMode??fallback.devMode}
   },fallback)}
 let engine,panels,room
 // One shape library: built-ins plus shape files the person loaded (BLOB-08).
@@ -376,6 +377,30 @@ function run(){
   $('action').textContent=mode.materialize
   $('response').textContent=typed
   meter.hidden=true;engine.words(typed)
+  if(coordinator.isLive()&&typeof coordinator.planIntent==='function'){
+    coordinator.planIntent(typed).then(plan=>{
+      if(!plan||plan.status!=='planned'||!plan.t2_proposal?.id)return
+      const pid=plan.t2_proposal.id
+      const planSha=plan.plan_sha256||''
+      const steps=Array.isArray(plan.steps)&&plan.steps.length
+        ?plan.steps
+        :(Array.isArray(plan.graph?.nodes)?plan.graph.nodes.map(n=>n.layer1_plain_english||n.node_id||''):[])
+      const notice=$('notice')
+      const children=[document.createTextNode((plan.why_line||'Plan ready for approval.')+(steps.length?' Steps: '+steps.join(' · ')+' ':''))]
+      children.push(
+        button('Confirm',e=>{
+          const modality=e?.detail===0?'keyboard':'pointer'
+          coordinator.confirmIntent(pid,modality,planSha).then(()=>{
+            notice.textContent='Plan approved ('+modality+').'
+          }).catch(err=>{
+            notice.textContent='Approval refused: '+(err?.message||String(err))
+          })
+        },'primary'),
+        button('Dismiss',()=>{notice.textContent=''})
+      )
+      notice.replaceChildren(...children)
+    }).catch(()=>{})
+  }
 }
 function interact(){
   let held=false,moved=false,start,last,velocity={},multi=false
@@ -456,8 +481,18 @@ function interact(){
   }
   heart.onkeydown=()=>{lastRelease=-Infinity}
   heart.oncontextmenu=e=>e.preventDefault()
+  document.addEventListener('hg-focus-intent',()=>{
+    if(state.menu)panelState('')
+    cmd.focus({preventScroll:true})
+  })
   document.addEventListener('keydown',e=>{
     if(e.isComposing||e.defaultPrevented)return
+    if((e.ctrlKey||e.metaKey)&&e.key===' '){
+      e.preventDefault()
+      if(state.menu)panelState('')
+      cmd.focus({preventScroll:true})
+      return
+    }
     if(e.key==='Escape'||e.key==='F2'){
       e.preventDefault()
       if(e.key==='Escape'||state.menu)home();else menu()

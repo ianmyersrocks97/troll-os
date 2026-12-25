@@ -36,7 +36,8 @@ def test_router_calls_the_chosen_model_and_records_why(sent):
                                             request_extra={"chat_template_kwargs": {"enable_thinking": False}}))
     out = r.route("tell me something")
     assert sent == [("http://127.0.0.1:10102/v1/chat/completions",
-                     {"chat_template_kwargs": {"enable_thinking": False}, "model": BIG, "messages": [{"role": "user", "content": "tell me something"}]})]
+                     {"chat_template_kwargs": {"enable_thinking": False}, "model": BIG,
+                      "messages": [{"role": "user", "content": "tell me something"}], "max_tokens": 768})]
     assert out["target"] == BIG and out["model_choice_reason"] == "preferred_is_running" and out["preferred_model"] == BIG
     assert BIG in r.last_why_spoken() and "hive's pick" in r.last_why_spoken()
 

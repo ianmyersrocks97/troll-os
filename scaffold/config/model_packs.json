@@ -1,0 +1,46 @@
+{
+  "schema": "hive/model-packs-v1",
+  "disk_policy_note": "Live free disk space MUST be probed at runtime; never rely on static 2026-12-17 measurements in hardware_profile.json.",
+  "packs": {
+    "light_8gb_cpu": {
+      "label": "Light 8 GB CPU / iGPU",
+      "description": "Low-memory CPU/iGPU pack for everyday triage and lightweight local tasks.",
+      "min_ram_gib": 8,
+      "min_vram_gib": 0,
+      "min_disk_gib": 4,
+      "seats": ["daily_coexistence", "local_embeddings"],
+      "primary_models": ["Nanbeige4.3-3B-Q4_K_M", "nomic-embed-text-v1.5"]
+    },
+    "creator_16gb_rtx": {
+      "label": "Creator 16 GB RTX",
+      "description": "Workstation pack tuned for 16 GB VRAM cards (one resident heavy tenant at a time).",
+      "min_ram_gib": 32,
+      "min_vram_gib": 12,
+      "min_disk_gib": 32,
+      "seats": [
+        "evicted_on_demand",
+        "daily_coexistence",
+        "heavy_reasoning",
+        "long_context_video",
+        "local_embeddings"
+      ],
+      "primary_models": [
+        "gpt-oss-20b",
+        "Nanbeige4.3-3B-Q4_K_M",
+        "Qwen3.8-27B-Q4_K_M",
+        "Qwen4-35B-A3B",
+        "nomic-embed-text-v1.5"
+      ]
+    },
+    "cloud_byok_hybrid": {
+      "label": "Cloud-BYOK Hybrid (D16 Preview Only)",
+      "description": "Local zero-model/embeddings base paired with opt-in user BYOK preview (D16 keeps live cloud off).",
+      "min_ram_gib": 8,
+      "min_vram_gib": 0,
+      "min_disk_gib": 2,
+      "seats": ["local_embeddings"],
+      "primary_models": ["nomic-embed-text-v1.5"],
+      "requires_byok_grant": true
+    }
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "work_id": "HX-COMPETITIVE-20261225",
+  "lane": "BUILD",
+  "executor": {
+    "builder": "gemini-pro-orchestrator-neon",
+    "verifier": "claude-opus-5-6",
+    "class": "A"
+  },
+  "disposition": "EXTEND",
+  "disposition_note": "Extends existing Harmonia Membrane, V4 DirectRouter, ExecGraph, MaintenanceScheduler, VRAM swap, Genesis Desk/Arena/Spatial shells, and Debian 13 kiosk across 15 competitive upgrade items (COMP-01..COMP-12, COMP-13 /arena half, COMP-15, COMP-16) with zero new third-party dependencies.",
+  "status": "PASS",
+  "source_commit": "fe1c779315eaabf93884f344bd6b604bf86b1ec3",
+  "branch": "hx/competitive-1225",
+  "pins_ref": "pins.yaml@771645c067a5bad2618cd85a266b4ed67f9f3a98ab28e8fde6379dfb61d1bfcc",
+  "changed_paths": [
+    ".gitignore",
+    "docs/COMPETITIVE_UPGRADE_REVISED_PLAN_2026-12-25.md",
+    "evals/flagship_journeys/__init__.py",
+    "evals/flagship_journeys/runner.py",
+    "evals/flagship_journeys/test_flagship_journeys.py",
+    "os-image/debian13_desktop/disk_builder.py",
+    "os-image/debian13_desktop/guest/builder.sh",
+    "os-image/debian13_desktop/kvm_runner.py",
+    "os-image/debian13_desktop/rootfs_overlay/etc/hexgenie/sway/config",
+    "os-image/debian13_desktop/rootfs_overlay/usr/libexec/hexgenie/hexgenie-kiosk.py",
+    "os-image/debian13_desktop/rootfs_overlay/usr/libexec/hexgenie/kiosk-focus-intent.sh",
+    "os-image/debian13_desktop/rootfs_overlay/usr/libexec/hexgenie/kiosk_contract.py",
+    "os-image/debian13_desktop/test_focus19_desktop.py",
+    "os-image/debian13_desktop/test_kiosk_intent_bar.py",
+    "receipts/HX-COMPETITIVE-20261225.json",
+    "scaffold/config/app_bridge.yaml",
+    "scaffold/config/model_packs.json",
+    "scaffold/coordinator/routes_arena.py",
+    "scaffold/coordinator/routes_comp.py",
+    "scaffold/coordinator/server.py",
+    "scaffold/coordinator/test_arena_assets.py",
+    "scaffold/coordinator/test_routes_comp.py",
+    "scaffold/docs_pipeline/folder_index.py",
+    "scaffold/docs_pipeline/test_folder_index.py",
+    "scaffold/durable/task_undo.py",
+    "scaffold/durable/test_task_undo.py",
+    "scaffold/gateway/model_packs.py",
+    "scaffold/gateway/test_model_packs.py",
+    "scaffold/harmonia/membrane.py",
+    "scaffold/interface/genesis/HexGenieOS.html",
+    "scaffold/interface/genesis/arena/build-arena.mjs",
+    "scaffold/interface/genesis/comp-ui.test.mjs",
+    "scaffold/interface/genesis/coordinator-client.mjs",
+    "scaffold/interface/genesis/main.mjs",
+    "scaffold/interface/genesis/places.mjs",
+    "scaffold/interface/genesis/spatial/kiosk-room.pin.json",
+    "scaffold/launcher/portable_companion.py",
+    "scaffold/launcher/test_portable_companion.py",
+    "scaffold/v4_forge/app_bridge.py",
+    "scaffold/v4_forge/test_app_bridge.py",
+    "scaffold/v4_governance/byok_preview.py",
+    "scaffold/v4_governance/resource_profiles.py",
+    "scaffold/v4_governance/test_byok_preview.py",
+    "scaffold/v4_governance/test_resource_profiles.py",
+    "scaffold/v4_runtime/intent_planner.py",
+    "scaffold/v4_runtime/router.py",
+    "scaffold/v4_runtime/test_intent_planner.py",
+    "scaffold/v4_runtime/test_v4_hive_picks.py",
+    "scaffold/v4_runtime/test_v4_router.py"
+  ],
+  "artifacts": [
+    {
+      "path": "scaffold/interface/genesis/HexGenieOS.html",
+      "sha256": "623b515eb71818fe40387f6875d4f200c03ce12944d99a02079318b2320256ea",
+      "bytes": 1983970
+    },
+    {
+      "path": "scaffold/interface/genesis/spatial/kiosk-room.pin.json",
+      "sha256": "c3f2ff7f9e4509dbf937f6217644fbf45f517f6c47b10dec5f0344cec51d71d3"
+    },
+    {
+      "path": "docs/COMPETITIVE_UPGRADE_REVISED_PLAN_2026-12-25.md",
+      "sha256": "fd59eac4aeb26a5ff4e8376dc72e1a15083002096e692b7a18df6c924c166f5d"
+    }
+  ],
+  "inspect_log": null,
+  "routes_used": [
+    "antigravity:gemini-pro-orchestrator-neon (builder)",
+    "claudeAgent:claude-opus-5-6 (audit comp-audit-claude-20261225-01; read-only reviews comp-review-claude-20261225-01..08; final VERDICT: PASS)",
+    "codex:gpt-6.3-astra (comp-review-codex-20261225-01 failed: usage limit until 2026-12-26 14:08; user directed Claude Opus 5.6)"
+  ],
+  "usage": {
+    "input_tokens": null,
+    "output_tokens": null,
+    "paid_usd": null,
+    "gpu_minutes": null,
+    "wall_minutes": null
+  },
+  "verification": {
+    "pytest_19_suites": "368 passed, 4 skipped (symlink tests on Windows host), 0 failed in 141.77s (task-657)",
+    "genesis_bundles_and_ui": "build.mjs, --check, --spatial, --spatial --check (CITY_ROOT=D:/hive-work/city-pin-b42edd3) all exit 0; comp-ui.test.mjs + harness-ui.test.mjs 10/10 passed",
+    "claude_opus_5_6_round_8_review": "VERDICT: PASS (0 Blocking, 1 non-blocking Important I1, 2 non-blocking Minors; 212 passed / 4 skipped / 0 failed across 16 suites; live uvicorn 5000x500w plain/SQLCipher guard hold 0.060-0.095s, kill max 0.089-0.119s, 3721 real repo files 39MB guard hold 0.033-0.124s, kill max 0.047-0.050s)",
+    "repo_checks": "git diff --check exit 0; hx-f21-w1 clean; pinned files untouched"
+  },
+  "follow_ups": [
+    "Round 8 non-blocking I1 (scaffold/coordinator/routes_comp.py): evaluate get_profile_ctrl()/get_planner()/get_undo_journal() inside asyncio.to_thread or isolate folder_indexes lock so one-time post-crash FTS recovery cannot delay those routes on the event loop.",
+    "Round 8 non-blocking Minor 1 (scaffold/docs_pipeline/folder_index.py): run best-effort PRAGMA wal_checkpoint(TRUNCATE) on open so plaintext -wal is flushed after a crash between purge commit and VACUUM/checkpoint.",
+    "Round 8 non-blocking Minor 2 (scaffold/docs_pipeline/folder_index.py): check isinstance(folder_path, (str, os.PathLike)) before os.fspath so non-path inputs raise ValueError instead of TypeError in library calls.",
+    "Merge/rebase with hx-f21-w1 (67b0c68) as a separate reviewed merge step.",
+    "Rebuild and boot-verify the Debian 13 KVM desktop image in WSL2."
+  ],
+  "unknowns": [
+    "usage.paid_usd is null: Class A subscription (not metered per call).",
+    "usage.input_tokens, output_tokens, gpu_minutes, wall_minutes are null: not exported by harness telemetry.",
+    "inspect_log is null: verified via pytest, Node UI tests, Genesis bundle checks, and live uvicorn probes; Inspect AI holdout harness not run.",
+    "Pantheon.local.html (SHA-256 1c30d232a58f5e62641960198bbc68c7d7d5b1c9106b129807b527623faec2c5) and arena-assets/ are gitignored local build outputs, intentionally excluded from git commit.",
+    "COMP-14 (paid/live remote cloud BYOK send) remains preview-only / blocked per D16."
+  ],
+  "blocker": null,
+  "next_action": "Review local commit on hx/competitive-1225; address Round 8 non-blocking follow-ups (I1, Minor 1-2) and reconcile with hx-f21-w1 (67b0c68) in a dedicated follow-up worktree."
+}

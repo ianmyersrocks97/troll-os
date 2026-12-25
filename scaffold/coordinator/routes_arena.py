@@ -8,13 +8,18 @@ from __future__ import annotations
 import asyncio
 import base64
 import binascii
+import hashlib
 import io
+import json
+import os
 import re
+import stat
 import threading
 import time
+from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 
 from scaffold.voice import grammar as _grammar
 
@@ -211,5 +216,59 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         if stop:
             out["stop"] = True
         return out
+
+    _DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
+
+    @router.get("/assets/{digest}")
+    async def arena_asset(request: Request, digest: str):
+        check_origin = ctx.get("check_origin")
+        check_token = ctx.get("check_token")
+        if not callable(check_origin) or not callable(check_token):
+            raise HTTPException(status_code=503, detail="arena asset auth guards not configured")
+        check_origin(request)
+        check_token(request)
+        require_user_actor(request, "M3: HIVE cannot read Arena assets directly")
+        if not _DIGEST_RE.fullmatch(digest):
+            raise HTTPException(status_code=400, detail="asset digest must be 64 lowercase hex characters")
+        assets_dir = ctx.get("arena_assets_dir")
+        manifest_path = ctx.get("arena_assets_manifest")
+        if not assets_dir or not manifest_path:
+            raise HTTPException(status_code=404, detail="hashed arena assets not configured")
+        root = Path(assets_dir).resolve()
+        mpath = Path(manifest_path).resolve()
+        if not mpath.is_file() or not root.is_dir():
+            raise HTTPException(status_code=404, detail="arena assets manifest unavailable")
+        try:
+            manifest = json.loads(mpath.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raise HTTPException(status_code=500, detail="arena assets manifest unreadable") from None
+        entry = (manifest.get("assets") or {}).get(digest)
+        if not isinstance(entry, dict):
+            raise HTTPException(status_code=404, detail="asset not in manifest")
+        fname = str(entry.get("filename", ""))
+        if not fname or "/" in fname or "\\" in fname or ".." in fname:
+            raise HTTPException(status_code=500, detail="invalid manifest filename")
+        fpath = root / fname
+        if fpath.is_symlink():
+            raise HTTPException(status_code=403, detail="symlink asset refused")
+        try:
+            st = os.lstat(fpath)
+            reparse = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x0400)
+            if stat.S_ISLNK(st.st_mode) or (getattr(st, "st_file_attributes", 0) & reparse):
+                raise HTTPException(status_code=403, detail="reparse asset refused")
+            resolved = fpath.resolve(strict=True)
+        except OSError:
+            raise HTTPException(status_code=404, detail="asset file missing") from None
+        if not resolved.is_relative_to(root) or not resolved.is_file():
+            raise HTTPException(status_code=403, detail="asset escapes configured directory")
+        data = await asyncio.to_thread(resolved.read_bytes)
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise HTTPException(status_code=500, detail="asset integrity check failed")
+        content_type = str(entry.get("content_type") or "application/octet-stream")
+        return Response(
+            content=data,
+            media_type=content_type,
+            headers={"Cache-Control": "private, max-age=31536000, immutable"},
+        )
 
     return router
