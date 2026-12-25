@@ -59,5 +59,5 @@ export function create2048({coordinator,signal}={}){
     if(Math.max(Math.abs(dx),Math.abs(dy))<24)return
     go(Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down')
   }
-  return {seen:place.seen,panel:()=>place.panel([board],[row(...moves)])}
+  return {panel:()=>place.panel([board],[row(...moves)])}
 }

@@ -10833,6 +10833,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		coordinator?.onProfileChange?.(() => {
 			if (table.isConnected) look();
+			else asked++;
 		});
 		return {
 			get sure() {
@@ -10855,9 +10856,6 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				if (table.isConnected) signal("game", text);
 				save();
 				show();
-			},
-			seen(who) {
-				if (table.isConnected && who !== owner) look();
 			},
 			panel(parts, extra = [], enter = false) {
 				table.replaceChildren(aim, ...parts, status, ...extra, row(again, fresh), pick);
@@ -11063,10 +11061,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
 			go(Math.abs(dx) > Math.abs(dy) ? dx < 0 ? "left" : "right" : dy < 0 ? "up" : "down");
 		};
-		return {
-			seen: place.seen,
-			panel: () => place.panel([board], [row(...moves)])
-		};
+		return { panel: () => place.panel([board], [row(...moves)]) };
 	}
 	// interface/genesis/alarm-games/host.js
 	function createHost({ onFinish, onSave, onError, doc = document, win = window } = {}) {
@@ -13380,7 +13375,6 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		};
 		return {
 			rest,
-			seen: place.seen,
 			panel: (enter) => place.panel([stage], g.moving ? [row(run)] : [], enter)
 		};
 	}
@@ -13408,7 +13402,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				if (mine !== asked) return;
 				if (error?.status !== 403) return list.replaceChildren(p(plainly(error)), button("Try again", offer));
 			}
-			if (mine !== asked) return;
+			if (mine !== asked || keeps(coordinator) && !list.isConnected) return;
 			const ids = Object.keys(GAMES).filter((id) => !fits || fits.includes(id));
 			list.replaceChildren(row(...ids.map((id) => {
 				const b = button(GAMES[id].name, () => open(id, true));
@@ -13421,12 +13415,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		coordinator?.onProfileChange?.(() => {
 			if (list.isConnected) offer();
+			else asked++;
 		});
 		return {
 			rest,
-			seen(id) {
-				for (const r of Object.values(rooms)) r.seen(id);
-			},
 			panel() {
 				offer();
 				return [el("section", {
@@ -24516,11 +24508,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const profilesPanel = createProfilesPanel(api);
 		const progressPanel = createProgressPanel(api);
 		const game2048 = create2048(api), games = createGames(api);
-		api.profilesSeen = (id) => {
-			progressPanel.seen(id);
-			game2048.seen(id);
-			games.seen(id);
-		};
+		api.profilesSeen = (id) => progressPanel.seen(id);
 		const coversPanel = createCoversPanel(api);
 		const planningPanel = createPlanningPanel(api);
 		const inspectPanel = createInspectPanel(api);

@@ -92,8 +92,8 @@ export function playPlace({coordinator,signal=()=>{},id,name,how,goal,top=5,begi
     await look()
     if(sure&&mine===asked)focus()
   }
-  // Off screen there is nothing to hide, and opening the place asks again.
-  coordinator?.onProfileChange?.(()=>{if(table.isConnected)look()})
+  // Off screen there is nothing to hide, and opening the place asks again: only an answer still on its way is dropped.
+  coordinator?.onProfileChange?.(()=>{if(table.isConnected)look();else asked++})
   return {
     get sure(){return sure},
     get level(){return level},
@@ -107,7 +107,6 @@ export function playPlace({coordinator,signal=()=>{},id,name,how,goal,top=5,begi
       save()
       show()
     },
-    seen(who){if(table.isConnected&&who!==owner)look()},
     // `...parts` is the game itself, `extra` its own buttons, `enter` when the person just picked it.
     panel(parts,extra=[],enter=false){
       table.replaceChildren(aim,...parts,status,...extra,row(again,fresh),pick)

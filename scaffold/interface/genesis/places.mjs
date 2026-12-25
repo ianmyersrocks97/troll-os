@@ -60,7 +60,7 @@ export function places(api){
   const profilesPanel=createProfilesPanel(api)
   const progressPanel=createProgressPanel(api)
   const game2048=create2048(api),games=createGames(api)
-  api.profilesSeen=id=>{progressPanel.seen(id);game2048.seen(id);games.seen(id)}
+  api.profilesSeen=id=>progressPanel.seen(id)
   const coversPanel=createCoversPanel(api)
   const planningPanel=createPlanningPanel(api)
   const inspectPanel=createInspectPanel(api)

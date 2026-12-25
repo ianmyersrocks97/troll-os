@@ -142,7 +142,7 @@ function room(id,{coordinator,signal}){
     else used=!!g.keys?.(e.key,{stage,game,keep,say:place.say})
     if(used){e.preventDefault();e.stopPropagation()}
   }
-  return {rest,seen:place.seen,panel:enter=>place.panel([stage],g.moving?[row(run)]:[],enter)}
+  return {rest,panel:enter=>place.panel([stage],g.moving?[row(run)]:[],enter)}
 }
 
 export function createGames(api){
@@ -169,7 +169,7 @@ export function createGames(api){
       if(mine!==asked)return
       if(error?.status!==403)return list.replaceChildren(p(plainly(error)),button('Try again',offer))   // 403: a guest came in just now
     }
-    if(mine!==asked)return
+    if(mine!==asked||keeps(coordinator)&&!list.isConnected)return   // left meanwhile: opening the page asks again
     const ids=Object.keys(GAMES).filter(id=>!fits||fits.includes(id))
     list.replaceChildren(row(...ids.map(id=>{
       const b=button(GAMES[id].name,()=>open(id,true))
@@ -181,10 +181,9 @@ export function createGames(api){
     if(ids.includes(on))open(on)
     else on=null
   }
-  coordinator?.onProfileChange?.(()=>{if(list.isConnected)offer()})
+  coordinator?.onProfileChange?.(()=>{if(list.isConnected)offer();else asked++})
   return {
     rest,
-    seen(id){for(const r of Object.values(rooms))r.seen(id)},
     panel(){
       offer()
       return [el('section',{id:'playGames','aria-label':'Games'},h('Pick a game'),list),table]
