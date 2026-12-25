@@ -16,15 +16,15 @@
   "packs": {
     "poseidon.glb": {
       "god": "poseidon",
-      "bytes": 2723424,
-      "sha256": "e413de7f5c3ce32a140e83d5e3c1d26145d6381d35bb2cd0c962847012c9b87d",
+      "bytes": 2727784,
+      "sha256": "eb8bc88fed61c3f0a536de89629cb80098e5403a8b946bc417018304a6f8dea4",
       "quality": "full",
       "texturePixels": 1024
     },
     "poseidon-lean.glb": {
       "god": "poseidon",
-      "bytes": 1188092,
-      "sha256": "915e46a94e7b76ade4cd11eca2bbb60cda613140802cff7f4148c236d0c808f4",
+      "bytes": 1192448,
+      "sha256": "95868d32653fc29800d9ae460ff8cbaa8d05bffe5a371246504622115ea2cfc2",
       "quality": "lean",
       "texturePixels": 512
     },
@@ -58,29 +58,29 @@
     },
     "athena.glb": {
       "god": "athena",
-      "bytes": 2763172,
-      "sha256": "6da0cfb5ac6628434b5b095ce8e972d47b2431c717a96450af8370f991ee12b0",
+      "bytes": 2767528,
+      "sha256": "95987eee4804c69734a2f583852319cc21dcc538b03a003bbb08b56b0425fb60",
       "quality": "full",
       "texturePixels": 1024
     },
     "athena-lean.glb": {
       "god": "athena",
-      "bytes": 1206852,
-      "sha256": "7957f44257fbb8b687545150a585b5ea51382e6a35534afedfa49c6ab0522cce",
+      "bytes": 1211208,
+      "sha256": "e18566e71a2681b4e9edda4fc2c90c0229ce1c7ad24d39f8ff4fbe5b5ebd06d2",
       "quality": "lean",
       "texturePixels": 512
     },
     "hephaestus.glb": {
       "god": "hephaestus",
-      "bytes": 2793268,
-      "sha256": "a8fb67274e78735ad1b6490269a0c328e04aec512160ef001b6a86a2bf748720",
+      "bytes": 2797632,
+      "sha256": "7635c03c09442ebb4e1dba18ca1e7808335f5723f391676b5c376bcdd1947622",
       "quality": "full",
       "texturePixels": 1024
     },
     "hephaestus-lean.glb": {
       "god": "hephaestus",
-      "bytes": 1239840,
-      "sha256": "338639f6ee844aced163f6aec2d71b345ba42f0f93db7694135cc1128c626070",
+      "bytes": 1244204,
+      "sha256": "4dff046f12388e64e9258f0ecaa0d7780920b81917d89c36817ed3f0309d6945",
       "quality": "lean",
       "texturePixels": 512
     },
@@ -268,15 +268,15 @@
     },
     "sun_wukong.glb": {
       "god": "sun_wukong",
-      "bytes": 2814632,
-      "sha256": "f245a684a6e393c8c27810f3edc36d79fd3934c60f774562c2fe44f157e9995c",
+      "bytes": 2818992,
+      "sha256": "a30132fd2d1c6dc1e3a55d296e818a84da55fc72aee8417700ffdd7f3d993249",
       "quality": "full",
       "texturePixels": 1024
     },
     "sun_wukong-lean.glb": {
       "god": "sun_wukong",
-      "bytes": 1216420,
-      "sha256": "5bf42875d73e4a84a1169a8f413c175c3bcbfc04b1ceb2b5759d06335feb0b6c",
+      "bytes": 1220780,
+      "sha256": "a509999bd78083367ca0a8754375358fb4267ade1aae222e7e8b0d92e9866266",
       "quality": "lean",
       "texturePixels": 512
     },
@@ -353,6 +353,6 @@
   },
   "source": {
     "file": "../../../../pipelines/pantheon_3d/pack_home.py",
-    "sha256": "f5e94c2ca92f89c1917508ed118b3dfa9998a79946e1c85cb65855d4acf582b3"
+    "sha256": "984f89cffbd519a0653b1ab7f468dac35ae4882b74fe71471a4e48be0145cd64"
   }
 }

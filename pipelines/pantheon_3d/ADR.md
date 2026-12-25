@@ -75,3 +75,8 @@ Optional marks for bodies that are not plain people (all in `gods.json`):
 
 A face shape never moves skin more than 4.8 cm; eyes drawn nearly shut (odin) get a minimum lift so "wide" still shows.
 A long mesh run can fill Windows' memory commit; `generate_gods.py` then restarts the engine once and tries that god again.
+
+## Planted feet (24 Dec)
+A god marked `planted` in `pack_home.GODS` walks with the same arms and body, but his legs are solved when packing so a foot stays on its spot while it is
+down (`planted()`). Marked: poseidon, athena, hephaestus, sun_wukong. Unmarked packs are unchanged. It does not suit long robes (they balloon), and several
+gods crouch under it because their mesh-guessed bones leave the legs little to spare. Check: `test_planted.py`.

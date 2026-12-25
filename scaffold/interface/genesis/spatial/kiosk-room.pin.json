@@ -1,7 +1,7 @@
 {
  "file": "Pantheon.local.html",
- "bytes": 164064027,
- "sha256": "97f7d6ad58dee464b8b226882a884eacabd78fafef963123f85f73efe195aa16",
+ "bytes": 164110527,
+ "sha256": "5a9b1bbb3a667f6b65e32d6f99a27a79439a91f8f355a5153925c314c326e5bb",
  "inputs": {
   "audio-panel.mjs": "0b0a1b00f355ab5653e922c94b01aac9b062b43845047dc4beed3597b2f90198",
   "build.mjs": "f0e928af7db0d9b5153fcec3111a98e3cfb37372cf07434c5841858fd5219c6a",
@@ -88,11 +88,11 @@
   "spatial/lens.mjs": "59137b5bb38a072129df56bf1425a031c5eb59d977772ad7c83148105f76b6dc",
   "spatial/navigation.mjs": "9994cbf5e0ec4ab4a114e1ac1a4f97be66883b351f8b38adcb78ecbec9d3c4de",
   "spatial/orrery.mjs": "370308b999ec435ee3a310e27623792f32f7f0708fbe842f58f7591a007f85a2",
-  "spatial/pack-lock.json": "9a0dad7ed8e1e5eff6c2f988cb8bf323b1b0abda994677ce2b90e9e9ae8cb2c3",
+  "spatial/pack-lock.json": "208b7407866a35d8ffa202481702f4c666895f7cce60a5d4caaf1a9e07e996bd",
   "spatial/pack.mjs": "4f08a9fde4f8cdb9063fd56051bfb64b40317a5976e722b6a42a04a87b6fa988",
   "spatial/prop-fx.mjs": "8a9a62460f8e801e1f314bbe884754b64808535fa009e000d166fe0ab5235153",
   "spatial/relief-pack.mjs": "f00b9e72f2971414485ca992f9a83a15781cf7320ac159a2f8fae7f197692e25",
-  "spatial/relief-sprites/inventory.json": "fb294949582172b4298e108f2174caab1ffba25695c387a58b60402119d3d106",
+  "spatial/relief-sprites/inventory.json": "fdc747077f2fa5c61a16aae75c671555c7ef2c883dae63d218a046a5a546c5ff",
   "spatial/relief.mjs": "f747992fb8c96632ce404a9c9e0f0ebe38570c15216a9c6910339b9e9c05a586",
   "spatial/room.css": "5c9db104cb78a107935def5799e737f1ea3aacccc6de86e2f221ecd598e9efc4",
   "spatial/room.mjs": "12af457b804b80b26ac37177fc1e491e23a7d5e5e4da888ccb002e421ec4a180",
