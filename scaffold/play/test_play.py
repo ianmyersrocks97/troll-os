@@ -26,7 +26,7 @@ def run(s, n, who="ian", game="lanterns", level=1, tried=10, correct=10, **kw):
 
 
 def test_catalog_uses_known_needs():
-    assert len(GAMES) == 17 and all(set(g["needs"]) <= set(NEEDS) for g in GAMES.values())
+    assert len(GAMES) == 18 and all(set(g["needs"]) <= set(NEEDS) for g in GAMES.values())
 
 
 def test_a_level_opens_by_progress_and_weak_runs_cost_nothing(store):
@@ -73,7 +73,7 @@ def test_ruled_out_games_stay_away_and_work_is_always_possible(store):
     ids = {g["id"] for g in store.choose("ian")}
     assert "lanterns" in ids and not ids & {"hero-city", "nitro-fuel", "coach-jump", "misinformation"}
     store.set_avoid("ian", list(NEEDS))
-    assert store.choose("ian") and store.choose("ian", work="sort")[-1] == PLAIN
+    assert store.choose("ian") and [g["id"] for g in store.choose("ian", work="sort-pictures")] == ["picture-sort", PLAIN["id"]]
     assert "hero-city" in {g["id"] for g in store.choose("somebody")}
     with pytest.raises(ValueError, match="choose from"):
         store.set_avoid("ian", ["frogs"])

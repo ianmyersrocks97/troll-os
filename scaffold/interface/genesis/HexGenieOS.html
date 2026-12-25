@@ -375,6 +375,10 @@ body[data-page=forge] #heart{width:95%;height:95%}
 #workTrial li:first-child strong{color:var(--gold)}
 #workTrial li:last-child strong{color:var(--accent)}
 #workTrial li p{margin:.5em 0 0}
+#sortPicture figure{margin:.8em 0;text-align:center}
+#sortPicture img{max-width:100%;max-height:52vh;border:1px solid var(--line);-webkit-user-select:none;user-select:none}
+#sortPiles{position:sticky;bottom:0;background:var(--void);padding:.4em 0}
+#sortPiles button{min-height:3em}
 #board2048{display:grid;grid-template-columns:repeat(4,1fr);gap:.4em;width:min(100%,22em);margin:.8em 0;padding:.4em;border:1px solid var(--line);touch-action:none;user-select:none;cursor:grab}
 #board2048 span{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border:1px solid var(--line);color:var(--ink);font-size:1.3em;font-weight:700}
 #board2048 span[data-tier="0"]{opacity:.45}
@@ -13428,6 +13432,785 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		};
 	}
+	// interface/genesis/photo-settings.mjs
+	var PHOTO = {
+		status: "proposed",
+		input: {
+			maxBytes: 41943040,
+			maxSide: 12e3,
+			maxPixels: 5e7,
+			batchFiles: 200,
+			batchBytes: 629145600
+		},
+		output: {
+			maxSide: 8192,
+			maxPixels: 4e7
+		},
+		limits: {
+			side: [16, 8192],
+			percent: [1, 400],
+			quality: [.5, 1]
+		},
+		defaults: {
+			fit: "long",
+			size: 1600,
+			format: "jpeg",
+			quality: .86,
+			enlarge: false
+		},
+		rub: {
+			cols: 24,
+			maxRows: 48,
+			radius: 1.6
+		},
+		records: {
+			page: 25,
+			maxEvents: 1e3,
+			maxVersions: 20,
+			nameMax: 80,
+			toolNameMax: 60
+		},
+		coverPx: 96,
+		previewDelayMs: 120
+	};
+	// interface/genesis/photo-ops.mjs
+	var { min: min$6, max: max$6, round: round$3, floor: floor$4 } = Math;
+	function sniff(bytes) {
+		const b = bytes, at = (i, ...v) => v.every((x, k) => b[i + k] === x);
+		if (b.length >= 3 && at(0, 255, 216, 255)) return {
+			type: "jpeg",
+			mime: "image/jpeg"
+		};
+		if (b.length >= 8 && at(0, 137, 80, 78, 71, 13, 10, 26, 10)) return {
+			type: "png",
+			mime: "image/png"
+		};
+		if (b.length >= 12 && at(0, 82, 73, 70, 70) && at(8, 87, 69, 66, 80)) return {
+			type: "webp",
+			mime: "image/webp"
+		};
+		if (b.length >= 4 && at(0, 71, 73, 70, 56)) return { refused: "GIF is not opened here. Choose a JPEG, PNG or WebP photo." };
+		if (b.length >= 12 && at(4, 102, 116, 121, 112)) return { refused: "HEIC and other camera formats are not opened in this browser build. Export the photo as JPEG first." };
+		let i = 0;
+		if (at(0, 239, 187, 191)) i = 3;
+		while (i < b.length && i < 512 && (b[i] === 32 || b[i] === 9 || b[i] === 10 || b[i] === 13)) i++;
+		if (b[i] === 60) return { refused: "SVG and web pages are never opened as pictures." };
+		return { refused: "This is not a JPEG, PNG or WebP photo." };
+	}
+	var u16be = (b, i) => b[i] << 8 | b[i + 1];
+	var u32be = (b, i) => (b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]) >>> 0;
+	var u24le = (b, i) => b[i] | b[i + 1] << 8 | b[i + 2] << 16;
+	var has = (b, i, n) => i >= 0 && i + n <= b.length;
+	function readExif(b, start, end) {
+		const out = {
+			orientation: 1,
+			gps: false,
+			exif: true
+		};
+		try {
+			if (!has(b, start, 8) || end > b.length) throw 0;
+			const le = b[start] === 73 && b[start + 1] === 73;
+			if (!le && !(b[start] === 77 && b[start + 1] === 77)) throw 0;
+			const r16 = (i) => {
+				if (i < start || i + 2 > end) throw 0;
+				return le ? b[i] | b[i + 1] << 8 : u16be(b, i);
+			};
+			const r32 = (i) => {
+				if (i < start || i + 4 > end) throw 0;
+				return le ? (b[i] | b[i + 1] << 8 | b[i + 2] << 16 | b[i + 3] << 24) >>> 0 : u32be(b, i);
+			};
+			if (r16(start + 2) !== 42) throw 0;
+			const ifd = start + r32(start + 4), n = r16(ifd);
+			if (n > 512) throw 0;
+			for (let k = 0; k < n; k++) {
+				const e = ifd + 2 + k * 12, tag = r16(e);
+				if (tag === 274) {
+					const v = r16(e + 8);
+					out.orientation = v >= 1 && v <= 8 ? v : 1;
+				} else if (tag === 34853) out.gps = r16(start + r32(e + 8)) > 0;
+			}
+		} catch {
+			return {
+				orientation: 1,
+				gps: false,
+				exif: false
+			};
+		}
+		return out;
+	}
+	function exifBlock(b, start, end) {
+		if (has(b, start, 6) && b[start] === 69 && b[start + 1] === 120 && b[start + 2] === 105 && b[start + 3] === 102 && b[start + 4] === 0 && b[start + 5] === 0) start += 6;
+		return readExif(b, start, end);
+	}
+	function inspect(bytes) {
+		const s = sniff(bytes);
+		if (s.refused) return {
+			ok: false,
+			reason: s.refused
+		};
+		const b = bytes;
+		let width = 0, height = 0, orientation = 1, gps = false, metadata = [];
+		if (s.type === "png") {
+			if (!has(b, 16, 8) || String.fromCharCode(b[12], b[13], b[14], b[15]) !== "IHDR") return {
+				ok: false,
+				reason: "The PNG header is damaged."
+			};
+			width = u32be(b, 16);
+			height = u32be(b, 20);
+			for (let i = 8; has(b, i, 12);) {
+				const len = u32be(b, i), type = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]);
+				if ([
+					"tEXt",
+					"zTXt",
+					"iTXt",
+					"eXIf",
+					"tIME"
+				].includes(type) && !metadata.includes(type)) metadata.push(type);
+				if (type === "eXIf" && has(b, i + 8, len)) {
+					const e = exifBlock(b, i + 8, i + 8 + len);
+					orientation = e.orientation;
+					gps = gps || e.gps;
+				}
+				if (type === "IEND" || len > b.length) break;
+				i += 12 + len;
+			}
+		} else if (s.type === "webp") {
+			const chunk = has(b, 12, 4) && String.fromCharCode(b[12], b[13], b[14], b[15]);
+			if (chunk === "VP8 " && has(b, 26, 4)) {
+				width = (b[26] | b[27] << 8) & 16383;
+				height = (b[28] | b[29] << 8) & 16383;
+			} else if (chunk === "VP8L" && has(b, 21, 4) && b[20] === 47) {
+				width = 1 + (b[21] | (b[22] & 63) << 8);
+				height = 1 + (b[22] >> 6 | b[23] << 2 | (b[24] & 15) << 10);
+			} else if (chunk === "VP8X" && has(b, 24, 6)) {
+				width = 1 + u24le(b, 24);
+				height = 1 + u24le(b, 27);
+				if (b[20] & 8) metadata.push("EXIF");
+				if (b[20] & 4) metadata.push("XMP");
+				for (let i = 12; has(b, i, 8);) {
+					const type = String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]), len = (b[i + 4] | b[i + 5] << 8 | b[i + 6] << 16 | b[i + 7] << 24) >>> 0;
+					if (type === "EXIF" && has(b, i + 8, len)) {
+						gps = gps || exifBlock(b, i + 8, i + 8 + len).gps;
+						break;
+					}
+					if (len > b.length) break;
+					i += 8 + len + (len & 1);
+				}
+			} else return {
+				ok: false,
+				reason: "The WebP header is damaged."
+			};
+		} else {
+			let i = 2;
+			for (;;) {
+				if (!has(b, i, 4)) return {
+					ok: false,
+					reason: "The JPEG has no readable frame header."
+				};
+				if (b[i] !== 255) return {
+					ok: false,
+					reason: "The JPEG is damaged."
+				};
+				const m = b[i + 1];
+				if (m === 255) {
+					i++;
+					continue;
+				}
+				if (m === 216 || m === 1 || m >= 208 && m <= 215) {
+					i += 2;
+					continue;
+				}
+				const len = u16be(b, i + 2);
+				if (len < 2) return {
+					ok: false,
+					reason: "The JPEG is damaged."
+				};
+				const body = i + 4;
+				if (m === 225 && has(b, body, 6) && String.fromCharCode(...b.subarray(body, body + 4)) === "Exif" && b[body + 4] === 0 && b[body + 5] === 0) {
+					const e = readExif(b, body + 6, min$6(b.length, i + 2 + len));
+					orientation = e.orientation;
+					gps = gps || e.gps;
+					if (e.exif && !metadata.includes("EXIF")) metadata.push("EXIF");
+				} else if (m === 225 && !metadata.includes("XMP")) metadata.push("XMP");
+				else if (m === 226 && !metadata.includes("ICC")) metadata.push("ICC");
+				else if (m === 254 && !metadata.includes("comment")) metadata.push("comment");
+				if (m >= 192 && m <= 207 && m !== 196 && m !== 200 && m !== 204) {
+					if (!has(b, i + 5, 4)) return {
+						ok: false,
+						reason: "The JPEG frame header is cut off."
+					};
+					height = u16be(b, i + 5);
+					width = u16be(b, i + 7);
+					break;
+				}
+				if (m === 218) return {
+					ok: false,
+					reason: "The JPEG has no readable frame header."
+				};
+				i += 2 + len;
+			}
+		}
+		if (!width || !height) return {
+			ok: false,
+			reason: "The picture has no size."
+		};
+		if (width > PHOTO.input.maxSide || height > PHOTO.input.maxSide || width * height > PHOTO.input.maxPixels) return {
+			ok: false,
+			reason: "The picture is " + width + " × " + height + ". The limit here is " + PHOTO.input.maxPixels / 1e6 + " megapixels and " + PHOTO.input.maxSide + " px a side."
+		};
+		const swap = orientation >= 5;
+		return {
+			ok: true,
+			type: s.type,
+			mime: s.mime,
+			stored: {
+				width,
+				height
+			},
+			width: swap ? height : width,
+			height: swap ? width : height,
+			orientation,
+			gps,
+			metadata
+		};
+	}
+	var FITS = [
+		"long",
+		"width",
+		"height",
+		"percent"
+	];
+	var FORMATS = [
+		"jpeg",
+		"png",
+		"webp"
+	];
+	var MIME = {
+		jpeg: "image/jpeg",
+		png: "image/png",
+		webp: "image/webp"
+	};
+	var EXT = {
+		jpeg: "jpg",
+		png: "png",
+		webp: "webp"
+	};
+	var own$1 = (o, k) => o !== null && typeof o === "object" && Object.hasOwn(o, k);
+	function readParams(v) {
+		if (v === null || typeof v !== "object" || Array.isArray(v)) throw Error("Invalid settings");
+		for (const k of Object.keys(v)) if (![
+			"fit",
+			"size",
+			"format",
+			"quality",
+			"enlarge",
+			"crop"
+		].includes(k)) throw Error("Unknown setting");
+		const fit = own$1(v, "fit") ? v.fit : null, size = own$1(v, "size") ? v.size : null, format = own$1(v, "format") ? v.format : null;
+		if (!FITS.includes(fit) || !FORMATS.includes(format)) throw Error("Invalid settings");
+		const [lo, hi] = fit === "percent" ? PHOTO.limits.percent : PHOTO.limits.side;
+		if (!Number.isInteger(size) || size < lo || size > hi) throw Error("Size out of range");
+		const quality = own$1(v, "quality") ? v.quality : PHOTO.defaults.quality;
+		if (typeof quality !== "number" || !(quality >= PHOTO.limits.quality[0] && quality <= PHOTO.limits.quality[1])) throw Error("Quality out of range");
+		const enlarge = own$1(v, "enlarge") ? v.enlarge : false;
+		if (typeof enlarge !== "boolean") throw Error("Invalid settings");
+		let crop = own$1(v, "crop") ? v.crop : null;
+		if (crop !== null) {
+			const c = {};
+			for (const k of [
+				"left",
+				"top",
+				"width",
+				"height"
+			]) {
+				const x = own$1(crop, k) ? crop[k] : NaN;
+				if (typeof x !== "number" || !(x >= 0 && x <= 1)) throw Error("Invalid crop");
+				c[k] = x;
+			}
+			if (Object.keys(crop).length !== 4 || c.width <= 0 || c.height <= 0 || c.left + c.width > 1.0000001 || c.top + c.height > 1.0000001) throw Error("Invalid crop");
+			crop = Object.freeze(c);
+		}
+		return Object.freeze({
+			fit,
+			size,
+			format,
+			quality,
+			enlarge,
+			crop
+		});
+	}
+	var defaultParams = () => readParams({
+		...PHOTO.defaults,
+		crop: null
+	});
+	function plan(src, params) {
+		const W = src.width, H = src.height;
+		const c = params.crop;
+		let x = 0, y = 0, w = W, h = H;
+		if (c) {
+			x = min$6(W - 1, round$3(c.left * W));
+			y = min$6(H - 1, round$3(c.top * H));
+			w = max$6(1, min$6(W - x, round$3(c.width * W)));
+			h = max$6(1, min$6(H - y, round$3(c.height * H)));
+		}
+		const s = params.fit === "long" ? params.size / max$6(w, h) : params.fit === "width" ? params.size / w : params.fit === "height" ? params.size / h : params.size / 100;
+		const kept = s > 1 && !params.enlarge;
+		const k = kept ? 1 : s;
+		const width = max$6(1, round$3(w * k)), height = max$6(1, round$3(h * k));
+		const tooBig = width > PHOTO.output.maxSide || height > PHOTO.output.maxSide || width * height > PHOTO.output.maxPixels;
+		return Object.freeze({
+			width,
+			height,
+			scale: k,
+			kept,
+			tooBig,
+			crop: Object.freeze({
+				x,
+				y,
+				w,
+				h
+			})
+		});
+	}
+	function safeBase(name) {
+		const base = String(name ?? "").replace(/\.[^.]{0,8}$/, "").replace(/[\u0000-\u001f\u007f<>:"/\\|?*\u202a-\u202e\u2066-\u2069]/g, "").replace(/^[.\s]+|[.\s]+$/g, "").slice(0, 60);
+		return /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(base) || !base ? "photo" : base;
+	}
+	var outName = (name, p, format) => safeBase(name) + "-" + p.width + "x" + p.height + "." + EXT[format];
+	var CRC = (() => {
+		const t = /* @__PURE__ */ new Uint32Array(256);
+		for (let n = 0; n < 256; n++) {
+			let c = n;
+			for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ c >>> 1 : c >>> 1;
+			t[n] = c >>> 0;
+		}
+		return t;
+	})();
+	function crc32(b) {
+		let c = 0xffffffff;
+		for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ c >>> 8;
+		return (c ^ 0xffffffff) >>> 0;
+	}
+	function zip(files, date = /* @__PURE__ */ new Date()) {
+		const enc = new TextEncoder(), parts = [], central = [], used = /* @__PURE__ */ new Set();
+		const time = date.getHours() << 11 | date.getMinutes() << 5 | floor$4(date.getSeconds() / 2);
+		const day = max$6(0, date.getFullYear() - 1980) << 9 | date.getMonth() + 1 << 5 | date.getDate();
+		let offset = 0;
+		for (const f of files) {
+			let name = f.name, n = 1;
+			while (used.has(name.toLowerCase())) name = f.name.replace(/(\.[^.]*)?$/, (m) => "-" + ++n + m);
+			used.add(name.toLowerCase());
+			const nb = enc.encode(name), data = f.data ?? f.bytes, length = f.size ?? data.length, crc = f.crc ?? crc32(data);
+			const head = /* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(30));
+			head.setUint32(0, 67324752, true);
+			head.setUint16(4, 20, true);
+			head.setUint16(6, 2048, true);
+			head.setUint16(8, 0, true);
+			head.setUint16(10, time, true);
+			head.setUint16(12, day, true);
+			head.setUint32(14, crc, true);
+			head.setUint32(18, length, true);
+			head.setUint32(22, length, true);
+			head.setUint16(26, nb.length, true);
+			head.setUint16(28, 0, true);
+			const dir = /* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(46));
+			dir.setUint32(0, 33639248, true);
+			dir.setUint16(4, 20, true);
+			dir.setUint16(6, 20, true);
+			dir.setUint16(8, 2048, true);
+			dir.setUint16(12, time, true);
+			dir.setUint16(14, day, true);
+			dir.setUint32(16, crc, true);
+			dir.setUint32(20, length, true);
+			dir.setUint32(24, length, true);
+			dir.setUint16(28, nb.length, true);
+			dir.setUint32(42, offset, true);
+			parts.push(new Uint8Array(head.buffer), nb, data);
+			central.push(new Uint8Array(dir.buffer), nb);
+			offset += 30 + nb.length + length;
+		}
+		const size = central.reduce((s, a) => s + a.length, 0);
+		const end = /* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(22));
+		end.setUint32(0, 0x6054b50, true);
+		end.setUint16(8, files.length, true);
+		end.setUint16(10, files.length, true);
+		end.setUint32(12, size, true);
+		end.setUint32(16, offset, true);
+		return [
+			...parts,
+			...central,
+			new Uint8Array(end.buffer)
+		];
+	}
+	async function sha256(bytes) {
+		const d = await crypto.subtle.digest("SHA-256", bytes);
+		return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
+	}
+	var decode = (blob) => createImageBitmap(blob, { imageOrientation: "from-image" });
+	function canvasOf(w, h) {
+		if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(w, h);
+		const c = document.createElement("canvas");
+		c.width = w;
+		c.height = h;
+		return c;
+	}
+	async function render(bitmap, p, params) {
+		if (p.tooBig) throw Error("The result would be larger than this device handles.");
+		const c = canvasOf(p.width, p.height), x = c.getContext("2d");
+		if (params.format === "jpeg") {
+			x.fillStyle = "#fff";
+			x.fillRect(0, 0, p.width, p.height);
+		}
+		x.imageSmoothingEnabled = true;
+		x.imageSmoothingQuality = "high";
+		x.drawImage(bitmap, p.crop.x, p.crop.y, p.crop.w, p.crop.h, 0, 0, p.width, p.height);
+		const type = MIME[params.format];
+		const opts = params.format === "png" ? { type } : {
+			type,
+			quality: params.quality
+		};
+		const blob = c.convertToBlob ? await c.convertToBlob(opts) : await new Promise((r) => c.toBlob(r, opts.type, opts.quality));
+		if (!blob || blob.type !== type) throw Error("This browser cannot write " + params.format.toUpperCase() + ".");
+		return blob;
+	}
+	// interface/genesis/play-sort.mjs
+	var LIMIT = {
+		files: 2e3,
+		bytes: 35e8,
+		piles: 9
+	};
+	var UNSURE = "Not sure";
+	function newSort() {
+		const pictures = [], piles = [], put = [];
+		const clean = (name) => {
+			const said = String(name).trim();
+			return said ? safeBase(said + ".x") : "";
+		};
+		return {
+			pictures,
+			piles,
+			put,
+			get at() {
+				return put.length;
+			},
+			get done() {
+				return pictures.length > 0 && put.length === pictures.length;
+			},
+			get sorted() {
+				return put.filter((i) => i >= 0).length;
+			},
+			count: (pile) => put.filter((i) => i === pile).length,
+			addPile(name) {
+				name = clean(name);
+				if (!name) return "Give the pile a name.";
+				if (piles.length >= LIMIT.piles) return "Nine piles is the most.";
+				if (["Not sure", ...piles].some((n) => n.toLowerCase() === name.toLowerCase())) return "There is a pile called " + name + " already.";
+				piles.push(name);
+				return "";
+			},
+			dropPile(pile) {
+				if (!piles[pile] || put.includes(pile)) return false;
+				piles.splice(pile, 1);
+				put.forEach((i, k) => {
+					if (i > pile) put[k] = i - 1;
+				});
+				return true;
+			},
+			place(pile) {
+				if (put.length >= pictures.length || pile !== -1 && !piles[pile]) return false;
+				put.push(pile);
+				return true;
+			},
+			undo: () => put.length > 0 && (put.pop(), true),
+			rest() {
+				while (put.length < pictures.length) put.push(-1);
+			},
+			folders: () => put.map((pile, k) => ({
+				picture: pictures[k],
+				name: (pile < 0 ? UNSURE : piles[pile]) + "/" + safeBase(pictures[k].file.name) + "." + EXT[pictures[k].type]
+			}))
+		};
+	}
+	function createSort({ coordinator, signal = () => {} } = {}) {
+		const keeper = runKeeper(coordinator, () => tell());
+		let game = newSort(), attempt = null, note = "", owner, sure = false, asked = 0, busy = false, shown = null, url = "", drawn = 0;
+		const status = el("p", {
+			role: "status",
+			className: "quiet",
+			id: "saidsort"
+		});
+		const waiting = el("p", {
+			role: "status",
+			className: "quiet"
+		}), retry = button("Try again", () => look());
+		const wait = el("div", {}, waiting, retry), table = el("div");
+		const where = p(""), frame = el("div", { id: "sortPicture" }), piles = el("div", {
+			className: "row",
+			id: "sortPiles"
+		});
+		const unsure = button("", () => put(-1)), undo = button("Undo", () => back());
+		const rest = button("Put the rest in " + UNSURE, () => {
+			attempt ??= keeper.start(owner);
+			game.rest();
+			say("The rest is in Not sure. Undo takes them back one by one.");
+		});
+		const get = button("Download the piles", () => save(), "primary"), again = button("Save again", () => keep());
+		const fresh = button("Start over", () => {
+			clear();
+			say("Cleared here. Your own files were not touched.");
+		});
+		const name = el("input", {
+			maxLength: 40,
+			placeholder: "New pile, like Family",
+			"aria-label": "Name of a new pile"
+		});
+		const add = () => {
+			const wrong = game.addPile(name.value);
+			if (!wrong) name.value = "";
+			say(wrong || "Pile added.");
+			name.focus();
+		};
+		name.onkeydown = (e) => {
+			if (e.key === "Enter") {
+				e.preventDefault();
+				add();
+			}
+		};
+		const named = el("div", {
+			className: "row",
+			id: "sortNames"
+		});
+		const picker = (label, folder) => {
+			const pick = el("input", {
+				type: "file",
+				multiple: true,
+				hidden: true,
+				"aria-label": label
+			});
+			if (folder) pick.webkitdirectory = true;
+			else pick.accept = "image/jpeg,image/png,image/webp";
+			pick.onchange = () => {
+				const files = [...pick.files];
+				pick.value = "";
+				take(files);
+			};
+			return [button(label, () => pick.click()), pick];
+		};
+		const choose = fileActionsAllowed() ? row(...picker("Choose pictures"), ...picker("Choose a folder", true)) : p("Files cannot be opened in this offline Android build.", "quiet");
+		function tell() {
+			const text = [note, attempt?.said].filter(Boolean).join(" ");
+			if (status.textContent !== text) status.textContent = text;
+			again.hidden = !attempt?.retry;
+		}
+		function say(text) {
+			note = text;
+			paint();
+		}
+		function clear() {
+			game = newSort();
+			attempt = null;
+			note = "";
+			drawn++;
+			shown = null;
+			free();
+		}
+		function free() {
+			if (url) URL.revokeObjectURL(url);
+			url = "";
+			frame.replaceChildren();
+		}
+		async function take(files) {
+			if (busy || !sure) return;
+			busy = true;
+			say("Looking at " + files.length + (files.length === 1 ? " file." : " files."));
+			const mine = game, left = [];
+			let bytes = mine.pictures.reduce((s, x) => s + x.file.size, 0), full = 0;
+			for (const file of files) {
+				if (mine !== game) break;
+				if (mine.pictures.length >= LIMIT.files || bytes + file.size > LIMIT.bytes) {
+					full++;
+					continue;
+				}
+				let kind = {};
+				try {
+					kind = sniff(new Uint8Array(await file.slice(0, 512).arrayBuffer()));
+				} catch {}
+				if (!kind.type) {
+					left.push(file.name);
+					continue;
+				}
+				bytes += file.size;
+				mine.pictures.push({
+					file,
+					type: kind.type,
+					mime: kind.mime
+				});
+			}
+			busy = false;
+			if (mine !== game) return;
+			const got = files.length - left.length - full;
+			say([
+				got + (got === 1 ? " picture added." : " pictures added."),
+				left.length ? left.length + (left.length === 1 ? " file is" : " files are") + " not a JPEG, PNG or WebP picture and stayed out: " + left.slice(0, 5).join(", ") + (left.length > 5 ? " and more." : ".") : "",
+				full ? full + " more did not fit. Sort these first: up to " + LIMIT.files + " pictures or 3.5 GB at a time." : ""
+			].filter(Boolean).join(" "));
+		}
+		async function draw() {
+			const now = game.pictures[game.at] ?? null;
+			if (now === shown) return;
+			shown = now;
+			const mine = ++drawn;
+			free();
+			if (!now) return;
+			const name = el("figcaption", { className: "quiet" }, now.file.name);
+			let said = "", image;
+			try {
+				const info = inspect(new Uint8Array(await now.file.arrayBuffer()));
+				if (!info.ok) said = info.reason;
+			} catch {
+				said = "This file can no longer be read. It may have been moved.";
+			}
+			if (mine !== drawn) return;
+			if (!said) {
+				url = URL.createObjectURL(new Blob([now.file], { type: now.mime }));
+				image = el("img", {
+					alt: "Picture " + (game.at + 1) + ": " + now.file.name,
+					src: url,
+					draggable: false
+				});
+				image.onerror = () => image.replaceWith(p("This picture could not be shown. You can still sort it.", "quiet"));
+			}
+			frame.replaceChildren(el("figure", {}, image ?? p(said + " You can still sort it.", "quiet"), name));
+		}
+		function paint() {
+			const some = game.pictures.length > 0, all = game.done, ready = some && !all && game.piles.length > 0;
+			table.hidden = !sure;
+			wait.hidden = sure;
+			where.textContent = !some ? "Choose the pictures, name your piles, then tap a pile for each picture." : all ? "All " + game.pictures.length + " are sorted." : "Picture " + (game.at + 1) + " of " + game.pictures.length + (ready ? "" : ". Name a pile to begin.");
+			if (piles.dataset.names !== JSON.stringify(game.piles)) {
+				piles.dataset.names = JSON.stringify(game.piles);
+				piles.replaceChildren(...game.piles.map((_, i) => button("", () => put(i))), unsure);
+				named.replaceChildren(...game.piles.map((n, i) => button("Remove " + n, () => {
+					say(game.dropPile(i) ? n + " is gone." : n + " has pictures in it, so it stays.");
+					name.focus();
+				})));
+			}
+			game.piles.forEach((n, i) => {
+				piles.children[i].textContent = i + 1 + " " + n + " (" + game.count(i) + ")";
+			});
+			unsure.textContent = "0 Not sure (" + game.count(-1) + ")";
+			for (const b of piles.children) b.disabled = !ready;
+			piles.hidden = !game.piles.length;
+			undo.disabled = !game.at || busy;
+			rest.hidden = !some || all || !game.at;
+			get.hidden = !all;
+			get.disabled = busy;
+			fresh.hidden = !some;
+			fresh.disabled = busy;
+			tell();
+			draw();
+		}
+		function put(pile) {
+			if (!sure || busy || !game.place(pile)) return;
+			attempt ??= keeper.start(owner);
+			const what = pile < 0 ? UNSURE : game.piles[pile];
+			say(game.done ? "Sorted into " + what + ". That was the last one. Download the piles when you like." : "Sorted into " + what + ".");
+			if (game.done) {
+				signal("game", "All pictures are sorted.");
+				get.focus({ preventScroll: true });
+			}
+		}
+		function back() {
+			if (!sure || busy || !game.undo()) return;
+			say("Taken back.");
+			if (undo.disabled) piles.firstElementChild?.focus({ preventScroll: true });
+		}
+		async function save() {
+			if (busy || !game.done) return;
+			busy = true;
+			say("Packing.");
+			const mine = game, files = [];
+			try {
+				for (const { picture, name } of mine.folders()) {
+					const crc = crc32(new Uint8Array(await picture.file.arrayBuffer()));
+					if (mine !== game) return;
+					files.push({
+						name,
+						data: picture.file,
+						size: picture.file.size,
+						crc
+					});
+				}
+				download("Sorted pictures.zip", new Blob(zip(files), { type: "application/zip" }), "application/zip");
+				note = "Your download has " + files.length + (files.length === 1 ? " picture" : " pictures") + " in folders. These are exact copies; your own files stay where they are.";
+				keep();
+			} catch {
+				if (mine === game) note = "Not packed: " + (mine.folders()[files.length]?.picture.file.name ?? "a file") + " could not be read. Your sorting is still here.";
+			} finally {
+				busy = false;
+				paint();
+			}
+		}
+		async function keep() {
+			const mine = attempt, tried = game.sorted;
+			if (!mine || mine.sent || !tried) return;
+			let level = 1;
+			try {
+				if (owner) level = (await coordinator.playProgress()).games.find((g) => g.id === "picture-sort")?.level ?? 1;
+			} catch {}
+			if (mine === attempt) await keeper.finish(mine, {
+				game: "picture-sort",
+				level,
+				tried,
+				correct: tried
+			});
+		}
+		async function look() {
+			const mine = ++asked;
+			sure = false;
+			waiting.textContent = "One moment.";
+			retry.hidden = true;
+			if (keeps(coordinator)) {
+				paint();
+				let here;
+				try {
+					here = await person(coordinator);
+				} catch (error) {
+					if (mine !== asked) return;
+					waiting.textContent = "Your pictures are waiting. " + plainly(error);
+					retry.hidden = false;
+					return;
+				}
+				if (mine !== asked) return;
+				if (owner !== here) clear();
+				owner = here;
+			} else owner ??= null;
+			sure = true;
+			paint();
+		}
+		coordinator?.onProfileChange?.(() => {
+			if (table.isConnected) look();
+			else asked++;
+		});
+		table.onkeydown = (e) => {
+			if (e.target === name || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+			if (/^[0-9]$/.test(e.key)) {
+				e.preventDefault();
+				put(Number(e.key) - 1);
+			} else if (e.key === "Backspace") {
+				e.preventDefault();
+				back();
+			}
+		};
+		table.append(choose, row(name, button("Add pile", add)), named, where, frame, piles, row(undo, rest, get, again, fresh), status);
+		return { panel() {
+			look();
+			return [el("section", {
+				id: "playsort",
+				"aria-label": "Picture sorting"
+			}, wait, table, h("How it works"), p("Tap a pile, or press its number. 0 is Not sure, Backspace takes the last one back. There is no clock and no wrong answer.", "quiet"), p("Your own files are only read. Nothing leaves this computer, and the download keeps each picture exactly as it is, with any place or date stored in it.", "quiet"))];
+		} };
+	}
 	// interface/genesis/instruments.mjs
 	function bezel(cols = 63, rows = 35) {
 		const cx = (cols - 1) / 2, cy = (rows - 1) / 2;
@@ -13936,8 +14719,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	var cell = (x, y) => y * 13 + x;
 	var col = (i) => i % 13;
 	var rowOf = (i) => Math.floor(i / 13);
-	var own$1 = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-	var exact = (o, keys) => o !== null && typeof o === "object" && !Array.isArray(o) && Object.keys(o).length === keys.length && keys.every((k) => own$1(o, k));
+	var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+	var exact = (o, keys) => o !== null && typeof o === "object" && !Array.isArray(o) && Object.keys(o).length === keys.length && keys.every((k) => own(o, k));
 	var need = (ok, message) => {
 		if (!ok) throw Error(message);
 	};
@@ -23658,447 +24441,6 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			})
 		};
 	}
-	// interface/genesis/photo-settings.mjs
-	var PHOTO = {
-		status: "proposed",
-		input: {
-			maxBytes: 41943040,
-			maxSide: 12e3,
-			maxPixels: 5e7,
-			batchFiles: 200,
-			batchBytes: 629145600
-		},
-		output: {
-			maxSide: 8192,
-			maxPixels: 4e7
-		},
-		limits: {
-			side: [16, 8192],
-			percent: [1, 400],
-			quality: [.5, 1]
-		},
-		defaults: {
-			fit: "long",
-			size: 1600,
-			format: "jpeg",
-			quality: .86,
-			enlarge: false
-		},
-		rub: {
-			cols: 24,
-			maxRows: 48,
-			radius: 1.6
-		},
-		records: {
-			page: 25,
-			maxEvents: 1e3,
-			maxVersions: 20,
-			nameMax: 80,
-			toolNameMax: 60
-		},
-		coverPx: 96,
-		previewDelayMs: 120
-	};
-	// interface/genesis/photo-ops.mjs
-	var { min: min$6, max: max$6, round: round$3, floor: floor$4 } = Math;
-	function sniff(bytes) {
-		const b = bytes, at = (i, ...v) => v.every((x, k) => b[i + k] === x);
-		if (b.length >= 3 && at(0, 255, 216, 255)) return {
-			type: "jpeg",
-			mime: "image/jpeg"
-		};
-		if (b.length >= 8 && at(0, 137, 80, 78, 71, 13, 10, 26, 10)) return {
-			type: "png",
-			mime: "image/png"
-		};
-		if (b.length >= 12 && at(0, 82, 73, 70, 70) && at(8, 87, 69, 66, 80)) return {
-			type: "webp",
-			mime: "image/webp"
-		};
-		if (b.length >= 4 && at(0, 71, 73, 70, 56)) return { refused: "GIF is not opened here. Choose a JPEG, PNG or WebP photo." };
-		if (b.length >= 12 && at(4, 102, 116, 121, 112)) return { refused: "HEIC and other camera formats are not opened in this browser build. Export the photo as JPEG first." };
-		let i = 0;
-		if (at(0, 239, 187, 191)) i = 3;
-		while (i < b.length && i < 512 && (b[i] === 32 || b[i] === 9 || b[i] === 10 || b[i] === 13)) i++;
-		if (b[i] === 60) return { refused: "SVG and web pages are never opened as pictures." };
-		return { refused: "This is not a JPEG, PNG or WebP photo." };
-	}
-	var u16be = (b, i) => b[i] << 8 | b[i + 1];
-	var u32be = (b, i) => (b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]) >>> 0;
-	var u24le = (b, i) => b[i] | b[i + 1] << 8 | b[i + 2] << 16;
-	var has = (b, i, n) => i >= 0 && i + n <= b.length;
-	function readExif(b, start, end) {
-		const out = {
-			orientation: 1,
-			gps: false,
-			exif: true
-		};
-		try {
-			if (!has(b, start, 8) || end > b.length) throw 0;
-			const le = b[start] === 73 && b[start + 1] === 73;
-			if (!le && !(b[start] === 77 && b[start + 1] === 77)) throw 0;
-			const r16 = (i) => {
-				if (i < start || i + 2 > end) throw 0;
-				return le ? b[i] | b[i + 1] << 8 : u16be(b, i);
-			};
-			const r32 = (i) => {
-				if (i < start || i + 4 > end) throw 0;
-				return le ? (b[i] | b[i + 1] << 8 | b[i + 2] << 16 | b[i + 3] << 24) >>> 0 : u32be(b, i);
-			};
-			if (r16(start + 2) !== 42) throw 0;
-			const ifd = start + r32(start + 4), n = r16(ifd);
-			if (n > 512) throw 0;
-			for (let k = 0; k < n; k++) {
-				const e = ifd + 2 + k * 12, tag = r16(e);
-				if (tag === 274) {
-					const v = r16(e + 8);
-					out.orientation = v >= 1 && v <= 8 ? v : 1;
-				} else if (tag === 34853) out.gps = r16(start + r32(e + 8)) > 0;
-			}
-		} catch {
-			return {
-				orientation: 1,
-				gps: false,
-				exif: false
-			};
-		}
-		return out;
-	}
-	function exifBlock(b, start, end) {
-		if (has(b, start, 6) && b[start] === 69 && b[start + 1] === 120 && b[start + 2] === 105 && b[start + 3] === 102 && b[start + 4] === 0 && b[start + 5] === 0) start += 6;
-		return readExif(b, start, end);
-	}
-	function inspect(bytes) {
-		const s = sniff(bytes);
-		if (s.refused) return {
-			ok: false,
-			reason: s.refused
-		};
-		const b = bytes;
-		let width = 0, height = 0, orientation = 1, gps = false, metadata = [];
-		if (s.type === "png") {
-			if (!has(b, 16, 8) || String.fromCharCode(b[12], b[13], b[14], b[15]) !== "IHDR") return {
-				ok: false,
-				reason: "The PNG header is damaged."
-			};
-			width = u32be(b, 16);
-			height = u32be(b, 20);
-			for (let i = 8; has(b, i, 12);) {
-				const len = u32be(b, i), type = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]);
-				if ([
-					"tEXt",
-					"zTXt",
-					"iTXt",
-					"eXIf",
-					"tIME"
-				].includes(type) && !metadata.includes(type)) metadata.push(type);
-				if (type === "eXIf" && has(b, i + 8, len)) {
-					const e = exifBlock(b, i + 8, i + 8 + len);
-					orientation = e.orientation;
-					gps = gps || e.gps;
-				}
-				if (type === "IEND" || len > b.length) break;
-				i += 12 + len;
-			}
-		} else if (s.type === "webp") {
-			const chunk = has(b, 12, 4) && String.fromCharCode(b[12], b[13], b[14], b[15]);
-			if (chunk === "VP8 " && has(b, 26, 4)) {
-				width = (b[26] | b[27] << 8) & 16383;
-				height = (b[28] | b[29] << 8) & 16383;
-			} else if (chunk === "VP8L" && has(b, 21, 4) && b[20] === 47) {
-				width = 1 + (b[21] | (b[22] & 63) << 8);
-				height = 1 + (b[22] >> 6 | b[23] << 2 | (b[24] & 15) << 10);
-			} else if (chunk === "VP8X" && has(b, 24, 6)) {
-				width = 1 + u24le(b, 24);
-				height = 1 + u24le(b, 27);
-				if (b[20] & 8) metadata.push("EXIF");
-				if (b[20] & 4) metadata.push("XMP");
-				for (let i = 12; has(b, i, 8);) {
-					const type = String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]), len = (b[i + 4] | b[i + 5] << 8 | b[i + 6] << 16 | b[i + 7] << 24) >>> 0;
-					if (type === "EXIF" && has(b, i + 8, len)) {
-						gps = gps || exifBlock(b, i + 8, i + 8 + len).gps;
-						break;
-					}
-					if (len > b.length) break;
-					i += 8 + len + (len & 1);
-				}
-			} else return {
-				ok: false,
-				reason: "The WebP header is damaged."
-			};
-		} else {
-			let i = 2;
-			for (;;) {
-				if (!has(b, i, 4)) return {
-					ok: false,
-					reason: "The JPEG has no readable frame header."
-				};
-				if (b[i] !== 255) return {
-					ok: false,
-					reason: "The JPEG is damaged."
-				};
-				const m = b[i + 1];
-				if (m === 255) {
-					i++;
-					continue;
-				}
-				if (m === 216 || m === 1 || m >= 208 && m <= 215) {
-					i += 2;
-					continue;
-				}
-				const len = u16be(b, i + 2);
-				if (len < 2) return {
-					ok: false,
-					reason: "The JPEG is damaged."
-				};
-				const body = i + 4;
-				if (m === 225 && has(b, body, 6) && String.fromCharCode(...b.subarray(body, body + 4)) === "Exif" && b[body + 4] === 0 && b[body + 5] === 0) {
-					const e = readExif(b, body + 6, min$6(b.length, i + 2 + len));
-					orientation = e.orientation;
-					gps = gps || e.gps;
-					if (e.exif && !metadata.includes("EXIF")) metadata.push("EXIF");
-				} else if (m === 225 && !metadata.includes("XMP")) metadata.push("XMP");
-				else if (m === 226 && !metadata.includes("ICC")) metadata.push("ICC");
-				else if (m === 254 && !metadata.includes("comment")) metadata.push("comment");
-				if (m >= 192 && m <= 207 && m !== 196 && m !== 200 && m !== 204) {
-					if (!has(b, i + 5, 4)) return {
-						ok: false,
-						reason: "The JPEG frame header is cut off."
-					};
-					height = u16be(b, i + 5);
-					width = u16be(b, i + 7);
-					break;
-				}
-				if (m === 218) return {
-					ok: false,
-					reason: "The JPEG has no readable frame header."
-				};
-				i += 2 + len;
-			}
-		}
-		if (!width || !height) return {
-			ok: false,
-			reason: "The picture has no size."
-		};
-		if (width > PHOTO.input.maxSide || height > PHOTO.input.maxSide || width * height > PHOTO.input.maxPixels) return {
-			ok: false,
-			reason: "The picture is " + width + " × " + height + ". The limit here is " + PHOTO.input.maxPixels / 1e6 + " megapixels and " + PHOTO.input.maxSide + " px a side."
-		};
-		const swap = orientation >= 5;
-		return {
-			ok: true,
-			type: s.type,
-			mime: s.mime,
-			stored: {
-				width,
-				height
-			},
-			width: swap ? height : width,
-			height: swap ? width : height,
-			orientation,
-			gps,
-			metadata
-		};
-	}
-	var FITS = [
-		"long",
-		"width",
-		"height",
-		"percent"
-	];
-	var FORMATS = [
-		"jpeg",
-		"png",
-		"webp"
-	];
-	var MIME = {
-		jpeg: "image/jpeg",
-		png: "image/png",
-		webp: "image/webp"
-	};
-	var EXT = {
-		jpeg: "jpg",
-		png: "png",
-		webp: "webp"
-	};
-	var own = (o, k) => o !== null && typeof o === "object" && Object.hasOwn(o, k);
-	function readParams(v) {
-		if (v === null || typeof v !== "object" || Array.isArray(v)) throw Error("Invalid settings");
-		for (const k of Object.keys(v)) if (![
-			"fit",
-			"size",
-			"format",
-			"quality",
-			"enlarge",
-			"crop"
-		].includes(k)) throw Error("Unknown setting");
-		const fit = own(v, "fit") ? v.fit : null, size = own(v, "size") ? v.size : null, format = own(v, "format") ? v.format : null;
-		if (!FITS.includes(fit) || !FORMATS.includes(format)) throw Error("Invalid settings");
-		const [lo, hi] = fit === "percent" ? PHOTO.limits.percent : PHOTO.limits.side;
-		if (!Number.isInteger(size) || size < lo || size > hi) throw Error("Size out of range");
-		const quality = own(v, "quality") ? v.quality : PHOTO.defaults.quality;
-		if (typeof quality !== "number" || !(quality >= PHOTO.limits.quality[0] && quality <= PHOTO.limits.quality[1])) throw Error("Quality out of range");
-		const enlarge = own(v, "enlarge") ? v.enlarge : false;
-		if (typeof enlarge !== "boolean") throw Error("Invalid settings");
-		let crop = own(v, "crop") ? v.crop : null;
-		if (crop !== null) {
-			const c = {};
-			for (const k of [
-				"left",
-				"top",
-				"width",
-				"height"
-			]) {
-				const x = own(crop, k) ? crop[k] : NaN;
-				if (typeof x !== "number" || !(x >= 0 && x <= 1)) throw Error("Invalid crop");
-				c[k] = x;
-			}
-			if (Object.keys(crop).length !== 4 || c.width <= 0 || c.height <= 0 || c.left + c.width > 1.0000001 || c.top + c.height > 1.0000001) throw Error("Invalid crop");
-			crop = Object.freeze(c);
-		}
-		return Object.freeze({
-			fit,
-			size,
-			format,
-			quality,
-			enlarge,
-			crop
-		});
-	}
-	var defaultParams = () => readParams({
-		...PHOTO.defaults,
-		crop: null
-	});
-	function plan(src, params) {
-		const W = src.width, H = src.height;
-		const c = params.crop;
-		let x = 0, y = 0, w = W, h = H;
-		if (c) {
-			x = min$6(W - 1, round$3(c.left * W));
-			y = min$6(H - 1, round$3(c.top * H));
-			w = max$6(1, min$6(W - x, round$3(c.width * W)));
-			h = max$6(1, min$6(H - y, round$3(c.height * H)));
-		}
-		const s = params.fit === "long" ? params.size / max$6(w, h) : params.fit === "width" ? params.size / w : params.fit === "height" ? params.size / h : params.size / 100;
-		const kept = s > 1 && !params.enlarge;
-		const k = kept ? 1 : s;
-		const width = max$6(1, round$3(w * k)), height = max$6(1, round$3(h * k));
-		const tooBig = width > PHOTO.output.maxSide || height > PHOTO.output.maxSide || width * height > PHOTO.output.maxPixels;
-		return Object.freeze({
-			width,
-			height,
-			scale: k,
-			kept,
-			tooBig,
-			crop: Object.freeze({
-				x,
-				y,
-				w,
-				h
-			})
-		});
-	}
-	function safeBase(name) {
-		const base = String(name ?? "").replace(/\.[^.]{0,8}$/, "").replace(/[\u0000-\u001f\u007f<>:"/\\|?*\u202a-\u202e\u2066-\u2069]/g, "").replace(/^[.\s]+|[.\s]+$/g, "").slice(0, 60);
-		return /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(base) || !base ? "photo" : base;
-	}
-	var outName = (name, p, format) => safeBase(name) + "-" + p.width + "x" + p.height + "." + EXT[format];
-	var CRC = (() => {
-		const t = /* @__PURE__ */ new Uint32Array(256);
-		for (let n = 0; n < 256; n++) {
-			let c = n;
-			for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ c >>> 1 : c >>> 1;
-			t[n] = c >>> 0;
-		}
-		return t;
-	})();
-	function crc32(b) {
-		let c = 0xffffffff;
-		for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ c >>> 8;
-		return (c ^ 0xffffffff) >>> 0;
-	}
-	function zip(files, date = /* @__PURE__ */ new Date()) {
-		const enc = new TextEncoder(), parts = [], central = [], used = /* @__PURE__ */ new Set();
-		const time = date.getHours() << 11 | date.getMinutes() << 5 | floor$4(date.getSeconds() / 2);
-		const day = max$6(0, date.getFullYear() - 1980) << 9 | date.getMonth() + 1 << 5 | date.getDate();
-		let offset = 0;
-		for (const f of files) {
-			let name = f.name, n = 1;
-			while (used.has(name.toLowerCase())) name = f.name.replace(/(\.[^.]*)?$/, (m) => "-" + ++n + m);
-			used.add(name.toLowerCase());
-			const nb = enc.encode(name), data = f.bytes, crc = crc32(data);
-			const head = /* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(30));
-			head.setUint32(0, 67324752, true);
-			head.setUint16(4, 20, true);
-			head.setUint16(6, 2048, true);
-			head.setUint16(8, 0, true);
-			head.setUint16(10, time, true);
-			head.setUint16(12, day, true);
-			head.setUint32(14, crc, true);
-			head.setUint32(18, data.length, true);
-			head.setUint32(22, data.length, true);
-			head.setUint16(26, nb.length, true);
-			head.setUint16(28, 0, true);
-			const dir = /* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(46));
-			dir.setUint32(0, 33639248, true);
-			dir.setUint16(4, 20, true);
-			dir.setUint16(6, 20, true);
-			dir.setUint16(8, 2048, true);
-			dir.setUint16(12, time, true);
-			dir.setUint16(14, day, true);
-			dir.setUint32(16, crc, true);
-			dir.setUint32(20, data.length, true);
-			dir.setUint32(24, data.length, true);
-			dir.setUint16(28, nb.length, true);
-			dir.setUint32(42, offset, true);
-			parts.push(new Uint8Array(head.buffer), nb, data);
-			central.push(new Uint8Array(dir.buffer), nb);
-			offset += 30 + nb.length + data.length;
-		}
-		const size = central.reduce((s, a) => s + a.length, 0);
-		const end = /* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(22));
-		end.setUint32(0, 0x6054b50, true);
-		end.setUint16(8, files.length, true);
-		end.setUint16(10, files.length, true);
-		end.setUint32(12, size, true);
-		end.setUint32(16, offset, true);
-		return [
-			...parts,
-			...central,
-			new Uint8Array(end.buffer)
-		];
-	}
-	async function sha256(bytes) {
-		const d = await crypto.subtle.digest("SHA-256", bytes);
-		return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
-	}
-	var decode = (blob) => createImageBitmap(blob, { imageOrientation: "from-image" });
-	function canvasOf(w, h) {
-		if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(w, h);
-		const c = document.createElement("canvas");
-		c.width = w;
-		c.height = h;
-		return c;
-	}
-	async function render(bitmap, p, params) {
-		if (p.tooBig) throw Error("The result would be larger than this device handles.");
-		const c = canvasOf(p.width, p.height), x = c.getContext("2d");
-		if (params.format === "jpeg") {
-			x.fillStyle = "#fff";
-			x.fillRect(0, 0, p.width, p.height);
-		}
-		x.imageSmoothingEnabled = true;
-		x.imageSmoothingQuality = "high";
-		x.drawImage(bitmap, p.crop.x, p.crop.y, p.crop.w, p.crop.h, 0, 0, p.width, p.height);
-		const type = MIME[params.format];
-		const opts = params.format === "png" ? { type } : {
-			type,
-			quality: params.quality
-		};
-		const blob = c.convertToBlob ? await c.convertToBlob(opts) : await new Promise((r) => c.toBlob(r, opts.type, opts.quality));
-		if (!blob || blob.type !== type) throw Error("This browser cannot write " + params.format.toUpperCase() + ".");
-		return blob;
-	}
 	// interface/genesis/professions.mjs
 	var modes = [
 		["do", "Do it"],
@@ -24442,6 +24784,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		profiles: "Profiles & Privacy",
 		2048: "2048",
 		games: "Games",
+		sort: "Picture sorting",
 		covers: "Covers (M61)",
 		planning: "Planning",
 		inspect: "Inspect & Learning",
@@ -24507,7 +24850,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const studio3DPanel = createStudio3DPanel(api);
 		const profilesPanel = createProfilesPanel(api);
 		const progressPanel = createProgressPanel(api);
-		const game2048 = create2048(api), games = createGames(api);
+		const game2048 = create2048(api), games = createGames(api), pictureSort = createSort(api);
 		api.profilesSeen = (id) => progressPanel.seen(id);
 		const coversPanel = createCoversPanel(api);
 		const planningPanel = createPlanningPanel(api);
@@ -24596,7 +24939,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				h("Appearance"),
 				row(link("hold"), link("forge"), link("map"), link("packs"), link("text")),
 				h("On this device"),
-				row(link("photo"), link("voice"), link("audio"), link("story"), link("learning"), link("studio3d"), link("profiles"), link("2048"), link("games"), link("covers"), link("planning"), link("inspect"), link("holding"), link("models"), link("onboarding"), link("sensors"), link("projection"), link("coverage"), link("reforge"), link("mesh"), link("foundry"), link("publish"), link("sidetask"), link("files"), link("office"), link("comms"), link("utils"), link("photo2"), link("nle"), link("mediagen"), link("gameforge"), link("pipeline3d"), link("motionstudio"), link("avatarstudio"), link("teachstudio"), link("professions"), link("harness"), link("control"), link("work"), link("tiers"), link("setup"), link("inbox"), link("sleep"), link("help")),
+				row(link("photo"), link("voice"), link("audio"), link("story"), link("learning"), link("studio3d"), link("profiles"), link("2048"), link("games"), link("sort"), link("covers"), link("planning"), link("inspect"), link("holding"), link("models"), link("onboarding"), link("sensors"), link("projection"), link("coverage"), link("reforge"), link("mesh"), link("foundry"), link("publish"), link("sidetask"), link("files"), link("office"), link("comms"), link("utils"), link("photo2"), link("nle"), link("mediagen"), link("gameforge"), link("pipeline3d"), link("motionstudio"), link("avatarstudio"), link("teachstudio"), link("professions"), link("harness"), link("control"), link("work"), link("tiers"), link("setup"), link("inbox"), link("sleep"), link("help")),
 				p("No external accounts, background scans or persistent voice uploads. Voice stays local & opt-in; only files you open are read.", "quiet"),
 				el("details", {}, el("summary", {}, "Local storage and permissions"), rest.settings(), p("Preferences, a saved draft and local packs stay in this browser. File selection grants a single read. The Genie cannot reopen a source file by itself."), button("Forget saved drafts", () => {
 					if (!confirm("Remove both saved message and work drafts from this browser? Open working copies will remain.")) return;
@@ -25378,6 +25721,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			if (key === "profiles") return [...profilesPanel.panel(), ...progressPanel.panel()];
 			if (key === "2048") return game2048.panel();
 			if (key === "games") return games.panel();
+			if (key === "sort") return pictureSort.panel();
 			if (key === "covers") return coversPanel.panel();
 			if (key === "planning") return planningPanel.panel();
 			if (key === "inspect") return inspectPanel.panel();
@@ -41772,6 +42116,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			inbox: ["wake", "Here’s what happened while you were away."],
 			2048: ["explain", "Slide equal tiles together. There is no hurry."],
 			games: ["explain", "Pick one. They wait for you."],
+			sort: ["steps", "One picture at a time. Your files stay where they are."],
 			packs: ["speak", "Your local collection."],
 			forge: ["rest", "Try a material and pull the letters."],
 			hold: ["rest", "Tilt, press and pull the orb."],
@@ -41889,6 +42234,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			profiles: 1,
 			2048: 1,
 			games: 1,
+			sort: 1,
 			covers: 1,
 			planning: 1,
 			inspect: 1,

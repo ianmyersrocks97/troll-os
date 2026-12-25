@@ -17,6 +17,7 @@
     {"id": "blocks", "name": "Blocks", "skill": "reflexes", "needs": ["hand_eye", "speed"], "at": "genesis:play-games", "work": []},
     {"id": "brick", "name": "Brick", "skill": "reflexes", "needs": ["hand_eye", "speed"], "at": "genesis:play-games", "work": []},
     {"id": "pong", "name": "Pong", "skill": "reflexes", "needs": ["hand_eye", "speed"], "at": "genesis:play-games", "work": []},
+    {"id": "picture-sort", "name": "Picture Sorting", "skill": "sorting", "needs": [], "at": "genesis:play-sort", "work": ["sort-pictures"]},
     {"id": "stem", "name": "STEM practice", "skill": "maths", "needs": ["reading", "maths"], "at": "api:/api/tutor/lesson", "work": []},
     {"id": "misinformation", "name": "Misinformation Machine", "skill": "fact checking", "needs": ["reading", "hand_eye"], "at": "site:/play/misinformation/", "work": []},
     {"id": "stack", "name": "Build Your Stack", "skill": "building", "needs": [], "at": "site:/play/fuel/", "work": []},

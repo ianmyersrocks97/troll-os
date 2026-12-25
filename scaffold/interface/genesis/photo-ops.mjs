@@ -187,7 +187,7 @@ export function safeBase(name){
 }
 export const outName=(name,p,format)=>safeBase(name)+'-'+p.width+'x'+p.height+'.'+EXT[format]
 
-// A stored (uncompressed) ZIP, for one download of a batch's results.
+// A stored (uncompressed) ZIP, for one download of a batch's results. A file is {name,bytes}, or {name,data,size,crc} for a Blob that stays on disk.
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^c>>>1:c>>>1;t[n]=c>>>0}return t})()
 export function crc32(b){let c=0xffffffff;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^c>>>8;return (c^0xffffffff)>>>0}
 export function zip(files,date=new Date()){
@@ -200,17 +200,17 @@ export function zip(files,date=new Date()){
     let name=f.name,n=1
     while(used.has(name.toLowerCase()))name=f.name.replace(/(\.[^.]*)?$/,m=>'-'+(++n)+m)
     used.add(name.toLowerCase())
-    const nb=enc.encode(name),data=f.bytes,crc=crc32(data)
+    const nb=enc.encode(name),data=f.data??f.bytes,length=f.size??data.length,crc=f.crc??crc32(data)
     const head=new DataView(new ArrayBuffer(30))
     head.setUint32(0,0x04034b50,true);head.setUint16(4,20,true);head.setUint16(6,0x0800,true);head.setUint16(8,0,true)
     head.setUint16(10,time,true);head.setUint16(12,day,true);head.setUint32(14,crc,true)
-    head.setUint32(18,data.length,true);head.setUint32(22,data.length,true);head.setUint16(26,nb.length,true);head.setUint16(28,0,true)
+    head.setUint32(18,length,true);head.setUint32(22,length,true);head.setUint16(26,nb.length,true);head.setUint16(28,0,true)
     const dir=new DataView(new ArrayBuffer(46))
     dir.setUint32(0,0x02014b50,true);dir.setUint16(4,20,true);dir.setUint16(6,20,true);dir.setUint16(8,0x0800,true)
     dir.setUint16(12,time,true);dir.setUint16(14,day,true);dir.setUint32(16,crc,true)
-    dir.setUint32(20,data.length,true);dir.setUint32(24,data.length,true);dir.setUint16(28,nb.length,true);dir.setUint32(42,offset,true)
+    dir.setUint32(20,length,true);dir.setUint32(24,length,true);dir.setUint16(28,nb.length,true);dir.setUint32(42,offset,true)
     parts.push(new Uint8Array(head.buffer),nb,data);central.push(new Uint8Array(dir.buffer),nb)
-    offset+=30+nb.length+data.length
+    offset+=30+nb.length+length
   }
   const size=central.reduce((s,a)=>s+a.length,0)
   const end=new DataView(new ArrayBuffer(22))

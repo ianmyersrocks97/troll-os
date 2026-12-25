@@ -148,6 +148,10 @@
 #workTrial li:first-child strong{color:var(--gold)}
 #workTrial li:last-child strong{color:var(--accent)}
 #workTrial li p{margin:.5em 0 0}
+#sortPicture figure{margin:.8em 0;text-align:center}
+#sortPicture img{max-width:100%;max-height:52vh;border:1px solid var(--line);-webkit-user-select:none;user-select:none}
+#sortPiles{position:sticky;bottom:0;background:var(--void);padding:.4em 0}
+#sortPiles button{min-height:3em}
 #board2048{display:grid;grid-template-columns:repeat(4,1fr);gap:.4em;width:min(100%,22em);margin:.8em 0;padding:.4em;border:1px solid var(--line);touch-action:none;user-select:none;cursor:grab}
 #board2048 span{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border:1px solid var(--line);color:var(--ink);font-size:1.3em;font-weight:700}
 #board2048 span[data-tier="0"]{opacity:.45}
