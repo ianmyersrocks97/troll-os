@@ -98,8 +98,8 @@ float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmis
       blackThreshold: 0.045,
       contrast: 1.38,
       colorQuantize: 14.0,
-      cellWidth: 8.0,
-      cellHeight: 12.0,
+      cellWidth: 6.0,
+      cellHeight: 9.0,
     }
   }
 

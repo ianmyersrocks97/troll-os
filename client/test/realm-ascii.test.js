@@ -114,6 +114,8 @@ test('B1 + I4 live ASCII shader: diagonal edge strokes map / and \\ accurately o
   assert.equal(FULL_REALM_GLYPHS[pickRealmEdgeStroke(1, 1, rampLen)], '\\')
   assert.equal(FULL_REALM_GLYPHS[pickRealmEdgeStroke(-1, -1, rampLen)], '\\')
   assert.equal(DEFAULT_REALM_ASCII_UNIFORMS.blackThreshold, 0.045)
+  assert.equal(DEFAULT_REALM_ASCII_UNIFORMS.cellWidth, 6.0)
+  assert.equal(DEFAULT_REALM_ASCII_UNIFORMS.cellHeight, 9.0)
 })
 
 test('RealmCameraController: damped zoom, NaN-safe setFocus (M3), resetZoom preserves orbit (M2), portrait aspectPad (M5)', () => {

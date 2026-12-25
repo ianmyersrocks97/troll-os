@@ -133,7 +133,7 @@ void main(){
   // In Level 1 Realms (uRealmAscii > 0.5), switches cleanly to screen-space locked high-contrast ASCII mode with true black falloff,
   // per-realm shadow tint, luminance-to-glyph ramp (' .:-=+*#%@') + directional edge strokes ('|-/\'), and subtle color quantization.
   // Titans are characters already (alpha 0) and stay as they are.
-  const realmAsciiState = {enabled: false, cellW: 8, cellH: 12}
+  const realmAsciiState = {enabled: false, cellW: 6, cellH: 9}
   let lastRatio = 1
   const press = pass(REALM_PRESS_FRAGMENT, {
     tDone: {value: done.texture},
@@ -141,7 +141,7 @@ void main(){
     tRealmAtlas: {value: null},
     uRes,
     uInk: {value: new THREE.Vector2()},
-    uAsciiCell: {value: new THREE.Vector2(8, 12)},
+    uAsciiCell: {value: new THREE.Vector2(6, 9)},
     uStroke: {value: null},
     uRealmAscii: {value: 0},
     uBlackThreshold: {value: 0.045},
@@ -158,8 +158,8 @@ void main(){
   const clear = new THREE.Color(0, 0, 0)
   function syncRealmAtlas(ratio) {
     lastRatio = ratio
-    const aw = Math.max(6, Math.round(realmAsciiState.cellW * ratio))
-    const ah = Math.max(9, Math.round(realmAsciiState.cellH * ratio))
+    const aw = Math.max(4, Math.round(realmAsciiState.cellW * ratio))
+    const ah = Math.max(6, Math.round(realmAsciiState.cellH * ratio))
     const aCell = press.uniforms.uAsciiCell.value
     if (!press.uniforms.tRealmAtlas.value || aCell.x !== aw || aCell.y !== ah) {
       const sheet = realmAsciiSheet(aw, ah)

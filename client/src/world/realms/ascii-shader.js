@@ -15,8 +15,8 @@ export const LIVE_REALM_PRESS_FRAGMENT = REALM_PRESS_FRAGMENT
 export {pickRealmEdgeStroke}
 
 export const DEFAULT_REALM_ASCII_UNIFORMS = Object.freeze({
-  cellWidth: 8.0,
-  cellHeight: 12.0,
+  cellWidth: 6.0,
+  cellHeight: 9.0,
   blackThreshold: 0.045,
   contrast: 1.38,
   colorQuantize: 14.0,
