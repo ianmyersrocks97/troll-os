@@ -13,7 +13,7 @@ import {createTree, SEATS} from './tree.js'
 import {createRealm} from './realm.js'
 import {THEMES, THEME_IDS, nextTheme, normalizeTheme, readSavedTheme, saveTheme} from './themes.js'
 import {ZONE_BY_ID} from './zones.js'
-import {createBase, STARS} from './base.js'
+import {createBase, STARS, BASE_WORLD_SPOTS, BASE_SPELL_LOADOUT} from './base.js'
 import {createPlayer} from './player.js'
 import {createFoes} from './foes.js'
 import {createRoom, BLOCKS, METERS} from './room.js'
@@ -155,6 +155,7 @@ async function start() {
     if (!stage.is2D) {
       if (tree?.place) stage.light(tree.place)
       if (realm?.place) stage.light(realm.place)
+      if (tree && realm && base) syncPostAscii()
     }
     if (panels?.open === 'menu' || panels?.open === 'zones') panels.paint()
     else panels?.fresh()
@@ -264,10 +265,51 @@ async function start() {
   panels = createPanels({act, jobs, get: () => ({theme, computeTier: stage.tier ?? 'full', computeNote, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
 
   // ---------------------------------------------------------------- places
+  let worldAsciiOn = true, spellPullout = 0, spellMode = false, selectedSpell = 0
+  function syncPostAscii() {
+    if (!stage.post?.setRealmAscii) return
+    if (level === 'realm') {
+      const s = realm.getAsciiSettings()
+      stage.post.setRealmAscii({...s, enabled: s.enabled && worldAsciiOn, spellPullout})
+    } else if (level === 'tree') {
+      const s = tree.setAsciiMode(worldAsciiOn)
+      stage.post.setRealmAscii({...s, spellPullout})
+    } else {
+      const s = base.getAsciiSettings(spellPullout)
+      stage.post.setRealmAscii({...s, enabled: worldAsciiOn, spellPullout})
+    }
+  }
+  function destroyVoxelsInBlast(at, radius) {
+    if (!Number.isFinite(radius) || radius <= 0.2) return 0
+    const r = Math.min(7, radius)
+    const x0 = Math.max(0, Math.floor(at.x - r)), x1 = Math.min(63, Math.ceil(at.x + r))
+    const y0 = Math.max(1, Math.floor(at.y - r)), y1 = Math.min(19, Math.ceil(at.y + r))
+    const z0 = Math.max(0, Math.floor(at.z - r)), z1 = Math.min(63, Math.ceil(at.z + r))
+    if (x0 > x1 || y0 > y1 || z0 > z1) return 0
+    const cells = []
+    for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      const id = room.blocks[(y * 64 + z) * 64 + x]
+      if (!id) continue
+      const dx = x + 0.5 - at.x, dy = y + 0.5 - at.y, dz = z + 0.5 - at.z
+      if (dx * dx + dy * dy + dz * dz <= r * r) cells.push([x, y, z, 0])
+    }
+    if (!cells.length) return 0
+    change({cmd: 'blocks.lay', cells}, 'player')
+    base.burst(new THREE.Vector3(at.x, Math.max(4.5, at.y), at.z), '#ff9a55', Math.min(60, 12 + cells.length), 4.5)
+    return cells.length
+  }
   tree = createTree({lean, initialTheme: theme, onLoaded() { stage.settle() }})
-  realm = createRealm({lean, initialTheme: theme, onAsciiChange(opts) { if (level === 'realm') stage.post?.setRealmAscii?.(opts) }})
-  const player = createPlayer({camera, canvas, room, blocked: () => performance.now() < hurtAt})
-  base = createBase({lean, room, onState: step})
+  realm = createRealm({lean, initialTheme: theme, onAsciiChange(opts) { if (level === 'realm') stage.post?.setRealmAscii?.({...opts, enabled: opts.enabled && worldAsciiOn, spellPullout}) }})
+  base = createBase({
+    lean, room, onState: step, stage,
+    onSpellHit(h) {
+      destroyVoxelsInBlast(h.at, Math.min(5.5, (h.r || 4) * 0.6))
+      if (h.force > 0) sound.play(h.force > 14 ? 'slam' : 'hit')
+    },
+    onShake(k) { quake = Math.max(quake, Math.min(1, k || 0.4)) },
+    onSay(t) { panels.say(t, 2400) },
+  })
+  const player = createPlayer({camera, canvas, room, blocked: () => performance.now() < hurtAt, worldGround: base.worldGround, worldBounds: base.worldBounds})
   const titans = createTitans({GLTFLoader, bytesOf, post: stage.post, sunDirection: SUN, shared: stage.shared}), head = createHeadLean(THREE), gate = createStanceGate(), clock = createClock(), palm = createHold(PALM_S), fists = createWrists(), nod = createSpeed(), show = createTags($('tags')), govern = createGovernor()
   stage.titans = titans
   const foes = createFoes({scene: base.scene, titans, lean, burst: base.burst, onSay: t => panels.say(t, 2200),
@@ -302,15 +344,16 @@ async function start() {
     if (to !== 'tree') { tree.clearHover?.(); canvas.style.cursor = '' }
     level = to; if (was !== to) warp = 1
     stage.show({tree: tree.scene, realm: realm.scene, base: base.scene}[to]); foes.show(to === 'base')
-    if (to === 'realm') stage.post?.setRealmAscii?.(realm.getAsciiSettings())
-    else stage.post?.setRealmAscii?.({enabled: false})
+    syncPostAscii()
     camera.fov = to === 'base' ? 72 : 50; camera.up.set(0, 1, 0); camera.updateProjectionMatrix()
     document.querySelectorAll('#levels button').forEach(b => b.setAttribute('aria-current', b.dataset.go === to))
-    $('bar').hidden = to !== 'base'; $('stick').hidden = $('thumbs').hidden = !touch || to !== 'base'; $('hint').textContent = ''
+    $('bar').hidden = to !== 'base' || spellMode
+    $('world-bar').hidden = to !== 'base'
+    $('stick').hidden = $('thumbs').hidden = !touch || to !== 'base'; $('hint').textContent = ''
     if (to === 'realm') { if (innerWidth > 900) panels.show('realm'); else panels.close() } else if (panels.open === 'realm') panels.close()
     act.opened(!!panels.open)
     if (to === 'base') { player.moved = true; if (mode === 'CRITICAL') arise() }
-    panels.say({tree: 'The World Tree. Click somebody to enter their realm.', realm: `${nameOf(realm.god ?? 'golem')}’s realm. Click a slab to look inside.`, base: touch ? 'Your base.' : 'Your base. Click to look around.'}[to], 3200)
+    panels.say({tree: 'The World Tree. Click somebody to enter their realm.', realm: `${nameOf(realm.god ?? 'golem')}’s realm. Click a slab to look inside.`, base: touch ? 'Your world.' : 'Unified World: Build voxels or press Tab / Q to cast spells in Base, City & Meadow.'}[to], 3400)
   }
 
   // ---------------------------------------------------------------- the card's memory
@@ -353,7 +396,70 @@ async function start() {
     const f = player.target ? new THREE.Vector3(player.target.x - camera.position.x, player.target.y - camera.position.y, player.target.z - camera.position.z).normalize() : player.forward
     sound.play(foes.strike(camera.position, f) ? 'hit' : 'cast')
   }
+  function castCurrentSpell(spellId = BASE_SPELL_LOADOUT[selectedSpell].id, power = 1) {
+    if (level !== 'base') return false
+    const from = camera.position.clone().addScaledVector(player.forward, 0.9)
+    from.y -= 0.25
+    const hitVoxel = player.aim(36)
+    let at
+    if (hitVoxel) {
+      at = new THREE.Vector3(hitVoxel.x + 0.5, hitVoxel.y + 0.5, hitVoxel.z + 0.5)
+    } else {
+      const dist = 22
+      at = camera.position.clone().addScaledVector(player.forward, dist)
+      const gy = base.worldGround(at.x, at.z)
+      if (at.y < gy + 0.5) at.y = gy + 0.5
+    }
+    const ok = base.castSpell(spellId, {from, at, power})
+    if (ok) {
+      sound.play('cast')
+      const entry = BASE_SPELL_LOADOUT.find(s => s.id === spellId)
+      panels.say(`Cast ${entry?.name ?? spellId}`, 1600)
+    }
+    return ok
+  }
+  function teleportSpot(spotKey) {
+    const s = BASE_WORLD_SPOTS[spotKey]
+    if (!s) return
+    if (level !== 'base') go('base')
+    player.put(s)
+    panels.say(`${s.name} — walk freely between Homestead, City Plaza & Townie Meadow.`, 2400)
+  }
+  function setSpellMode(next) {
+    spellMode = Boolean(next)
+    if (level === 'base') $('bar').hidden = spellMode
+    paintWorldBar()
+    panels.say(spellMode ? 'Spell Mode: LMB or Q casts spells, 1–8 selects spell, Tab returns to Build.' : 'Build Mode: LMB breaks blocks, RMB places blocks, Q quick-casts spell.', 2200)
+  }
+  function setSpellPullout(val) {
+    spellPullout = Math.max(0, Math.min(1, Number(val) || 0))
+    syncPostAscii()
+    paintWorldBar()
+    panels.say(spellPullout === 0 ? 'ASCII: 100% Pure 6×9 ASCII (world + spells)' : `ASCII Spell Clarity Pull-out: ${Math.round(spellPullout * 100)}%`, 2000)
+  }
+  function paintWorldBar() {
+    const wb = $('world-bar')
+    if (!wb) return
+    wb.replaceChildren(
+      el('button', {type: 'button', ariaPressed: String(spellMode), onclick: () => setSpellMode(!spellMode), title: 'Switch Build / Spells (Tab)'}, spellMode ? 'Mode: Spells (Tab)' : 'Mode: Build (Tab)'),
+      ...BASE_SPELL_LOADOUT.map((s, i) => el('button', {
+        type: 'button',
+        ariaPressed: String(i === selectedSpell),
+        '--c': s.colour,
+        title: `${s.name} (Key ${s.key} in Spell Mode, or click to select & cast)`,
+        onclick: () => { selectedSpell = i; paintWorldBar(); castCurrentSpell(s.id) },
+      }, `${s.key} ${s.name}`)),
+      el('button', {type: 'button', onclick: () => teleportSpot('homestead'), title: 'Jump to Voxel Homestead'}, 'Base'),
+      el('button', {type: 'button', onclick: () => teleportSpot('city'), title: 'Jump to Destructible City Plaza'}, 'City'),
+      el('button', {type: 'button', onclick: () => teleportSpot('meadow'), title: 'Jump to Townie Meadow'}, 'Meadow'),
+      el('button', {type: 'button', onclick: () => { base.resetArena(); panels.say('City, Meadow & craters mended.', 1800) }, title: 'Restore destroyed buildings & craters (Shift+R)'}, 'Mend'),
+      el('button', {type: 'button', onclick: () => setSpellPullout(spellPullout < 0.25 ? 0.55 : spellPullout < 0.75 ? 0.90 : 0.0), title: 'Cycle ASCII Spell Clarity Pull-out (O)'}, spellPullout === 0 ? 'Clarity: 0%' : `Clarity: ${Math.round(spellPullout * 100)}%`),
+    )
+  }
+  paintWorldBar()
+
   function hit() {
+    if (spellMode) return castCurrentSpell()
     if (gate.mode === 'COMBAT' || foes.near(player.p) && foes.list().length) return strike()
     const s = player.aim(6), o = aimed()
     if (o && (!s || o.t < s.t)) return touch && (o.thing || o.pin) ? remove() : panels.say(o.portal ? 'Walk into it.' : 'R takes it away, E uses it.', 1500)
@@ -394,10 +500,45 @@ async function start() {
     if (typing(e)) { if (e.key === 'Escape') e.target.blur(); return }
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName === 'BUTTON') return
-    const k = e.code, once = {KeyT: () => go('tree'), KeyN: () => go('realm'), KeyH: () => go('base'), KeyG: () => panels.toggle('zones'), KeyV: () => setTheme(nextTheme(theme)), KeyP: () => { if (level === 'realm') { const cur = realm.getAsciiSettings(); const s = realm.setAsciiMode(!cur.asciiEnabled); panels.say(s.diving ? (s.asciiEnabled ? 'Realm ASCII preference on (active after leaving slab view).' : 'Engraved press preference on (active after leaving slab view).') : (s.enabled ? 'High-contrast Realm ASCII enabled.' : 'Engraved press mode enabled.'), 2000) } }, KeyB: () => panels.toggle('shop'), KeyL: () => panels.toggle('wire'), KeyM: () => panels.toggle('menu'), Escape: () => { panels.open ? panels.close() : level === 'realm' ? realm.back() : 0 }, KeyU: () => act.undo()}, inBase = {KeyE: use, KeyR: remove, Minus: () => choose(10)}
+    const k = e.code, once = {
+      KeyT: () => go('tree'),
+      KeyN: () => go('realm'),
+      KeyH: () => go('base'),
+      KeyG: () => panels.toggle('zones'),
+      KeyV: () => setTheme(nextTheme(theme)),
+      KeyP: () => {
+        if (level === 'realm') {
+          const cur = realm.getAsciiSettings()
+          const s = realm.setAsciiMode(!cur.asciiEnabled)
+          worldAsciiOn = true
+          syncPostAscii()
+          panels.say(s.diving ? (s.asciiEnabled ? 'Realm ASCII preference on (active after leaving slab view).' : 'Engraved press preference on (active after leaving slab view).') : (s.enabled ? 'High-contrast 6×9 ASCII enabled.' : 'Engraved press mode enabled.'), 2000)
+        } else {
+          worldAsciiOn = !worldAsciiOn
+          syncPostAscii()
+          panels.say(worldAsciiOn ? 'High-contrast 6×9 ASCII enabled.' : 'Engraved press mode enabled.', 2000)
+        }
+      },
+      KeyO: () => setSpellPullout(spellPullout < 0.25 ? 0.55 : spellPullout < 0.75 ? 0.90 : 0.0),
+      KeyB: () => panels.toggle('shop'),
+      KeyL: () => panels.toggle('wire'),
+      KeyM: () => panels.toggle('menu'),
+      Escape: () => { panels.open ? panels.close() : level === 'realm' ? realm.back() : 0 },
+      KeyU: () => act.undo(),
+    }, inBase = {
+      KeyE: use,
+      KeyR: () => { if (e.shiftKey) { base.resetArena(); panels.say('City, Meadow & craters mended.', 1800) } else remove() },
+      KeyQ: () => castCurrentSpell(),
+      Tab: () => { e.preventDefault(); setSpellMode(!spellMode) },
+      Minus: () => choose(10),
+    }
     if (!e.repeat && (once[k] ?? (player.on && inBase[k]))) { (once[k] ?? inBase[k])(); return }
     if (level !== 'base' || !player.on) return
-    if (/^Digit\d$/.test(k)) choose((+k[5] + 9) % 10)
+    if (/^Digit\d$/.test(k)) {
+      const idx = (+k[5] + 9) % 10
+      if (spellMode && idx < BASE_SPELL_LOADOUT.length) { selectedSpell = idx; paintWorldBar() }
+      else choose(idx)
+    }
     if (k === 'KeyF') guardKey = true
     if (k === 'KeyZ') tilt = -1; if (k === 'KeyX') tilt = 1
     player.keys.add(k); if (k === 'Space' || k.startsWith('Arrow')) e.preventDefault()
@@ -481,7 +622,7 @@ async function start() {
     base.crew.assign(jobs.list, slots())
     for (const j of jobs.list) if (isOpen(j) && j.source === 'forge' && !j.extra.again) lay(j)
     base.sites(jobs.list)
-    base.update(slow, here ? camera.position : FAR, {speed: 2.4 + 2.4 * (T?.cpu.worker_speed_mult ?? 1), still: here ? still : 'all'})
+    base.update(slow, here ? camera.position : FAR, {speed: 2.4 + 2.4 * (T?.cpu.worker_speed_mult ?? 1), still: here ? still : 'all', real: dt})
     foes.haunt(base.crew.bots); foes.update(here ? slow : 0, player, {guard, real: here ? dt : 0})
     const open = jobs.list.filter(isOpen), working = new Set(open.filter(j => j.state === 'running').map(j => j.god)), busy = new Set(open.map(j => j.god))
     if (level === 'tree') tree.update(dt, camera, {working, busy, frozen, telemetry: T})
@@ -527,7 +668,7 @@ async function start() {
   store.put('queue', 'built', [...made]).catch(() => {})
   base.changed(null); player.put(room.player); mend()
   await jobs.restore()
-  if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, act, keeper, gate, clock, head, link, go, strike, setTheme, focusZone, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }}
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, act, keeper, gate, clock, head, link, go, strike, setTheme, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setSpellPullout, syncPostAscii, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get spellPullout() { return spellPullout }, get spellMode() { return spellMode }}
   handle = 1; keeper.begin(); go('tree'); warp = 0; tide(); stage.start()
   if (stage.is2D) panels.say('WebGL2 is unavailable here. Showing 2D view; click gods or job cards, and use Workshop, Wire, and Menu controls.', 7000)
   if (broken) panels.say(`Your saved base was damaged. ${state ? 'This is the copy from this browser' : 'This is a fresh one'}; the damaged file is kept as ${broken}.`, 12_000)

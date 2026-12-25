@@ -17,11 +17,12 @@ const LIGHTS = [
   {zenith: '#0b0f2c', high: '#2b3080', low: '#7d6fd0', glow: '#c4e0ff', sun: '#cfd8ff', ambient: '#8a90dc', soil: '#383552', fog: '#454690'},
 ]
 
-export function createWorld({lean = false, shared}) {
+export function createWorld({lean = false, shared, embed = false, baseCutout = null}) {
   const group = new THREE.Group(), place = new THREE.Group(), owned = [], keep = x => { owned.push(x); return x }
   const {uTime, uDomain, uDomainColor} = shared
   let seed = 0, untouched = null, light = LIGHTS[0]
   const heights = new Float32Array(EDGE * EDGE), first = new Float32Array(EDGE * EDGE)
+  const inCutout = (x, z, pad = 0) => Boolean(baseCutout && x >= baseCutout.x0 - pad && x <= baseCutout.x1 + pad && z >= baseCutout.z0 - pad && z <= baseCutout.z1 + pad)
 
   // ---- sky
   const skyUniforms = {uTime, uDomain, uDomainColor, uSun: {value: new THREE.Vector3(.42, .16, -.72).normalize()}, ...Object.fromEntries(['zenith', 'high', 'low', 'glow'].map(k => [k, {value: new THREE.Color()}]))}
@@ -45,18 +46,19 @@ void main(){vec3 n=normalize(d);float y=max(n.y,0.);
   c=mix(c,v,smoothstep(0.,1.,clamp(uDomain*2.2-(1.-n.y)*.6,0.,1.)));}
  gl_FragColor=vec4(c,1.);}`})))
   sky.renderOrder = -10; sky.frustumCulled = false
-  group.add(sky, place)          // the sky and the light stay when another place is shown under them
+  if (embed) group.add(place)
+  else group.add(sky, place)          // the sky and the light stay when another place is shown under them
 
   // ---- light
   const sun = new THREE.DirectionalLight('#fff', 3.1), fill = new THREE.HemisphereLight('#fff', '#000', 1.5)
   sun.position.copy(skyUniforms.uSun.value).multiplyScalar(110).setY(62)
-  sun.castShadow = !lean
-  if (!lean) {
+  sun.castShadow = !lean && !embed
+  if (!lean && !embed) {
     sun.shadow.mapSize.set(2048, 2048)
     Object.assign(sun.shadow.camera, {left: -52, right: 52, top: 52, bottom: -52, near: 10, far: 260})
     sun.shadow.bias = -.0006; sun.shadow.normalBias = .06
   }
-  group.add(sun, sun.target, fill)
+  if (!embed) group.add(sun, sun.target, fill)
   const fog = new THREE.FogExp2('#5b4476', .0062)
 
   // ---- ground
@@ -148,6 +150,7 @@ void main(){h=position.y;k=tuft;float c=cos(tuft.x*6.283),s=sin(tuft.x*6.283);ve
   function sow() {
     const r = rng(seed ^ 0x9e)
     const bare = (x, z) => x < -19 && Math.abs(z) < 60 || Math.hypot(x - POND.x, z - POND.z) < POND.r * .86 || Math.hypot(x - YARD.x, z - YARD.z) < 9 ||
+      inCutout(x, z, 1.5) ||
       Math.abs(z - 6 - Math.sin(x * .09) * 5 * Math.min(1, Math.max(0, (x + 20) / 30))) < 1.2 && x < 58
     for (let i = 0; i < BLADES; i++) {
       let x, z
@@ -257,11 +260,28 @@ col+=glow*pow(max(dot(r,normalize(vec3(.42,.3,-.72))),0.),60.)*1.6;gl_FragColor=
     landUniforms.uSoil.value.set(light.soil)
     grass.material.uniforms.uGrass.value.copy(landUniforms.uGrass.value); grass.material.uniforms.uTip.value.set(light.glow).lerp(new THREE.Color('#9fd08a'), .55); grass.material.uniforms.uSun.value.set(light.sun)
     untouched = groundOf(seed)
-    for (let k = 0; k < EDGE; k++) for (let i = 0; i < EDGE; i++) first[at(i, k)] = untouched(i - HALF, k - HALF)
+    for (let k = 0; k < EDGE; k++) for (let i = 0; i < EDGE; i++) {
+      const wx = i - HALF, wz = k - HALF
+      let y = untouched(wx, wz)
+      if (baseCutout) {
+        const dx = wx < baseCutout.x0 ? baseCutout.x0 - wx : wx > baseCutout.x1 ? wx - baseCutout.x1 : 0
+        const dz = wz < baseCutout.z0 ? baseCutout.z0 - wz : wz > baseCutout.z1 ? wz - baseCutout.z1 : 0
+        const dist = Math.hypot(dx, dz)
+        if (dist === 0) {
+          const inset = Math.min(wx - baseCutout.x0, baseCutout.x1 - wx, wz - baseCutout.z0, baseCutout.z1 - wz)
+          y = inset > 0.6 ? -0.18 : 0
+        } else if (dist < 7) {
+          const t = dist / 7
+          y *= t * t * (3 - 2 * t)
+        }
+      }
+      first[at(i, k)] = y
+    }
     heights.set(first); wound.fill(0); heat.fill(0)
     pieces.rewind({count: 0, structures: 0}); rise.clear()
     const old = meadowBlocks(seed, ground)
-    for (const b of [...cityBlocks(seed), ...old.blocks]) build(b)
+    const keepCluster = list => !baseCutout || !list.some(b => inCutout(b.x, b.z, 2.2))
+    for (const b of [...cityBlocks(seed), ...old.blocks.filter(keepCluster)]) build(b)
     mark = pieces.mark()
     cap.position.set(26, old.mill + 1.1, -42); sails.position.set(26, old.mill - .1, -38.9)
     sow()
@@ -310,8 +330,10 @@ col+=glow*pow(max(dot(r,normalize(vec3(.42,.3,-.72))),0.),60.)*1.6;gl_FragColor=
     reset() { pieces.rewind(mark); pieces.reset(); rise.clear(); healing.length = 0; heights.set(first); wound.fill(0); heat.fill(0); reshape(-HALF, -HALF, HALF, HALF); flush() },
     tread(list) { grass.material.uniforms.uTread.value.forEach((v, i) => { const t = list[i]; t ? v.set(t.x, 0, t.z, t.r) : v.set(0, 0, 0, 0) }) },
     update(dt, focus) {
-      sun.target.position.set(focus.x, 0, focus.z)
-      sun.position.copy(skyUniforms.uSun.value).multiplyScalar(110).setY(70).add(sun.target.position)
+      if (!embed) {
+        sun.target.position.set(focus.x, 0, focus.z)
+        sun.position.copy(skyUniforms.uSun.value).multiplyScalar(110).setY(70).add(sun.target.position)
+      }
       sails.rotation.z -= dt * .38
       sails.visible = cap.visible = true
       if (pieces.moving.size) pieces.step(Math.min(dt, 1 / 30))

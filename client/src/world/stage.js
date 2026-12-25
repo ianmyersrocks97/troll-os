@@ -36,23 +36,32 @@ export const label = (text, {w = 512, h = 128, size = 44, colour = '#fbf1e4', ba
   return t
 }
 
-const SKIES = {tree: ['#0c1030', '#3a2a70', '#c0709a', '#ffbf86'], realm: ['#0a0a20', '#231a4c', '#5a3a80', '#ffd9a0'], base: ['#15245c', '#5a5aa8', '#e09a94', '#ffd9a0']}
-export function createPlace(kind, lean) {
+const SKIES = {tree: ['#0c1030', '#3a2a70', '#c0709a', '#ffbf86'], realm: ['#0a0a20', '#231a4c', '#5a3a80', '#ffd9a0'], base: ['#040714', '#101433', '#2d234a', '#9c6c78']}
+export function createPlace(kind, lean, shared = null) {
   const scene = new THREE.Scene(), [zenith, high, low, glow] = SKIES[kind].map(c => ({value: new THREE.Color(c)})), time = {value: 0}
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 20), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, uniforms: {zenith, high, low, glow, uSun: {value: SUN}, uTime: time},
+  const uDomain = shared?.uDomain ?? {value: 0}
+  const uDomainColor = shared?.uDomainColor ?? {value: new THREE.Color('#9f7bff')}
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(360, 32, 20), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, uniforms: {zenith, high, low, glow, uSun: {value: SUN}, uTime: time, uDomain, uDomainColor},
     vertexShader: 'varying vec3 d;void main(){d=normalize(position);vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-    fragmentShader: NOISE + `varying vec3 d;uniform vec3 zenith,high,low,glow,uSun;uniform float uTime;
+    fragmentShader: NOISE + `varying vec3 d;uniform vec3 zenith,high,low,glow,uSun,uDomainColor;uniform float uTime,uDomain;
 void main(){vec3 n=normalize(d);float y=n.y*.5+.5;vec3 c=mix(low,high,smoothstep(.46,.66,y));c=mix(c,zenith,smoothstep(.6,.95,y));c=mix(c,low*.35,smoothstep(.5,.2,y));
  float s=max(dot(n,uSun),0.);c+=glow*(pow(s,6.)*.4+pow(s,300.)*3.);vec2 p=n.xz/(abs(n.y)+.25);float w=smoothstep(.5,.85,fbm(p*1.7+uTime*.004))*smoothstep(.0,.2,abs(n.y));c=mix(c,mix(low,glow,.4),w*.45);
- vec2 g=n.xz/(1.+abs(n.y))*170.;float st=h21(floor(g)+step(0.,n.y)*9.);c+=step(.972,st)*smoothstep(.2,.0,length(fract(g)-.5))*smoothstep(.55,.8,y)*(1.-w);gl_FragColor=vec4(c,1.);}`}))
+ vec2 g=n.xz/(1.+abs(n.y))*170.;float st=h21(floor(g)+step(0.,n.y)*9.);c+=step(.972,st)*smoothstep(.2,.0,length(fract(g)-.5))*smoothstep(.55,.8,y)*(1.-w);
+ if(uDomain>.001){float a=atan(n.z,n.x),r=acos(clamp(n.y,-1.,1.));vec3 v=vec3(.012,.008,.03)+uDomainColor*.05;
+  for(int i=0;i<5;i++){float f=float(i);float rr=.22+f*.3;float band=smoothstep(.055,.045,abs(r-rr));float k=a*(12.+f*8.)/6.2832+uTime*(mod(f,2.)*2.-1.)*.12;
+   vec2 cell=vec2(fract(k),(r-rr)/.09+.5);float id2=h21(vec2(floor(k),f));vec2 q=floor(cell*5.);float on=step(.45,h21(q+id2*31.))*step(.1,cell.x)*step(cell.x,.9);
+   v+=uDomainColor*band*on*(1.1-f*.14);v+=uDomainColor*smoothstep(.006,.0,abs(abs(r-rr)-.055))*.9;}
+  v+=uDomainColor*pow(max(n.y,0.),6.)*.9+uDomainColor*fbm(n.xz*4.+uTime*.05)*.1;
+  c=mix(c,v,smoothstep(0.,1.,clamp(uDomain*2.2-(1.-n.y)*.6,0.,1.)));}
+ gl_FragColor=vec4(c,1.);}`}))
   sky.renderOrder = -10; sky.frustumCulled = false
   const sun = new THREE.DirectionalLight('#ffdcb4', 2.9), fill = new THREE.HemisphereLight('#b3a4e8', '#3a2c48', 1.5)
   sun.position.copy(SUN).multiplyScalar(90); sun.castShadow = !lean
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .05
-  const reach = kind === 'base' ? 44 : kind === 'tree' ? 26 : 16
-  Object.assign(sun.shadow.camera, {left: -reach, right: reach, top: reach, bottom: -reach, near: 5, far: 200})
+  const reach = kind === 'base' ? 68 : kind === 'tree' ? 26 : 16
+  Object.assign(sun.shadow.camera, {left: -reach, right: reach, top: reach, bottom: -reach, near: 5, far: 240})
   scene.add(sky, sun, sun.target, fill)
-  scene.fog = new THREE.FogExp2(new THREE.Color(SKIES[kind][1]), kind === 'base' ? .008 : .005)
+  scene.fog = new THREE.FogExp2(new THREE.Color(SKIES[kind][1]), kind === 'base' ? .0055 : .005)
   return {scene, sky, sun, fill, time, skyUniforms: {zenith, high, low, glow}}
 }
 
@@ -75,7 +84,8 @@ export async function createStage({canvas, onFrame, onLost}) {
   renderer.autoClear = false; renderer.outputColorSpace = THREE.LinearSRGBColorSpace
   renderer.shadowMap.enabled = !lean; renderer.shadowMap.type = THREE.PCFShadowMap
   const shared = {uTime: {value: 0}, uDomain: {value: 0}, uDomainColor: {value: new THREE.Color('#9f7bff')}}
-  const camera = new THREE.PerspectiveCamera(55, 1, .08, 700), post = createPost(renderer, {lean, atlas: await glyphAtlas(), shared}), none = new THREE.Scene()
+  const atlas = await glyphAtlas()
+  const camera = new THREE.PerspectiveCamera(55, 1, .08, 700), post = createPost(renderer, {lean, atlas, shared}), none = new THREE.Scene()
   let ratio = Math.min(devicePixelRatio || 1, lean ? 1.25 : 1.5), slow = 0, fps = 60, settled = false, view = null, titans = null
   function resize() {
     const w = Math.max(2, Math.round(innerWidth * ratio)), h = Math.max(2, Math.round(innerHeight * ratio))
@@ -110,7 +120,7 @@ export async function createStage({canvas, onFrame, onLost}) {
   })
   addEventListener('resize', () => { if (!gl.isContextLost()) resize() })
   resize()
-  return {renderer, camera, post, shared, lean, is2D: false, mode: 'webgl2', draw, resize,
+  return {renderer, camera, post, atlas, shared, lean, is2D: false, mode: 'webgl2', draw, resize,
     /** While the bodies are still loading, a slow picture says nothing about the card. */
     settle() { settled = true },
     /** A small light room for metal and glass, taken from a place's own sky. */

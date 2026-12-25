@@ -27,8 +27,9 @@ float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.
 void main(){
  ivec2 at=min(ivec2(vUv*uRes),ivec2(uRes)-1);
  vec4 own=texelFetch(tDone,at,0);
- if(own.a<.5){gl_FragColor=vec4(own.rgb,1.);return;}
+ if(own.a<.05){gl_FragColor=vec4(own.rgb,1.);return;}
  if(uRealmAscii>.5){
+  float asciiMix=clamp((own.a-.05)/.95,0.,1.);
   // Screen-space locked high-contrast Realm ASCII pass
   ivec2 aCell=max(ivec2(4,6),ivec2(uAsciiCell+.5));
   ivec2 aNth=at/aCell;
@@ -46,7 +47,7 @@ void main(){
   vec3 boosted=pow(max(sceneColor,0.),vec3(1./max(uContrast,.1)));
   float luma=luma709(boosted);
   // Drop near-black shadows cleanly into negative space
-  if(luma<uBlackThreshold){gl_FragColor=vec4(uShadowTint,1.);return;}
+  if(luma<uBlackThreshold){gl_FragColor=vec4(mix(own.rgb,uShadowTint,asciiMix),1.);return;}
   float normLuma=clamp((luma-uBlackThreshold)/max(1.-uBlackThreshold,.001),0.,1.);
   // Subtle ordered dither keeps smooth falloff gradients crisp across braziers and columns
   float dither=(h(vec2(aNth))-.5)*.05;
@@ -77,7 +78,7 @@ void main(){
   // Subtle cell-glow bleed around bright light pools
   vec3 cellBg=mix(uShadowTint,pigment*.22,smoothstep(.42,1.,normLuma));
   vec3 finalColor=mix(cellBg,pigment,glyphMask);
-  gl_FragColor=vec4(finalColor,1.);
+  gl_FragColor=vec4(mix(own.rgb,finalColor,asciiMix),1.);
   return;
  }
  ivec2 cell=ivec2(uInk),nth=at/cell,in1=at-nth*cell;vec2 id=vec2(nth);   // whole numbers: phones round a divided float down

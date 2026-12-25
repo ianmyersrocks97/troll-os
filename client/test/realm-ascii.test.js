@@ -5,6 +5,8 @@ import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 
 import {GODS} from '../../scaffold/interface/genesis/arena/roster.mjs'
+import {createRoom, walk, FLOOR} from '../src/world/room.js'
+import {cityBlocks, POND} from '../../scaffold/interface/genesis/arena/layout.mjs'
 import {
   REALM_CONFIGS,
   FEATURED_REALM_IDS,
@@ -331,4 +333,38 @@ test('B3 + I2 + M1 + offline integrity: dive readability toggle, no PCFSoftShado
     assert.equal(/https?:\/\//i.test(src), false, `external URL found in ${rel}`)
     assert.equal(/\bfetch\s*\(/i.test(src), false, `fetch() call found in ${rel}`)
   }
+})
+
+test('Unified 6x9 ASCII engine + merged Voxel/City/Meadow world: spell pull-out, zero landmark overlap, seamless cross-border walk', () => {
+  // 1. Shader supports smooth spell clarity pull-out while preserving titan bypass (own.a < .05)
+  assert.ok(LIVE_REALM_PRESS_FRAGMENT.includes('if(own.a<.05)'), 'live shader must preserve titan bypass at alpha < 0.05')
+  assert.ok(LIVE_REALM_PRESS_FRAGMENT.includes('float asciiMix=clamp((own.a-.05)/.95,0.,1.);'), 'live shader must support smooth ASCII pull-out')
+
+  // 2. Voxel base cutout [-22..42, 20..84] has zero overlap with City Plaza buildings, Pond, Standing Stones, Watchtower, or Windmill
+  const cut = {x0: -22, x1: 42, z0: 20, z1: 84}
+  const inCut = (x, z) => x >= cut.x0 && x <= cut.x1 && z >= cut.z0 && z <= cut.z1
+  for (const cluster of cityBlocks(0)) {
+    for (const b of cluster) {
+      assert.equal(inCut(b.x, b.z), false, `City block at (${b.x.toFixed(1)}, ${b.z.toFixed(1)}) overlaps voxel base cutout`)
+    }
+  }
+  assert.equal(inCut(POND.x - POND.r * 0.4, POND.z), false, 'Pond must remain clear of voxel base cutout')
+  assert.equal(inCut(66, -26), false, 'Watchtower must remain clear of voxel base cutout')
+  assert.equal(inCut(26, -42), false, 'Windmill must remain clear of voxel base cutout')
+  assert.equal(inCut(40, -4), false, 'Standing stones must remain clear of voxel base cutout')
+
+  // 3. Seamless walking outside the 64x64 voxel base into City Plaza (x < 0) and Meadow (x > 64)
+  const room = createRoom()
+  const p = {x: 1, y: FLOOR, z: 32}
+  const v = {x: -10, y: 0, z: 0}
+  const worldGround = () => FLOOR + 0.5
+  const worldBounds = {minX: -90, maxX: 132, minZ: -130, maxZ: 90}
+  for (let i = 0; i < 10; i++) walk(room, p, {x: -6, y: -1, z: 0}, 0.1, {worldGround, worldBounds})
+  assert.ok(p.x < 0, `expected player to walk seamlessly west into City Plaza, got x=${p.x}`)
+  assert.ok(Math.abs(p.y - (FLOOR + 0.5)) < 0.05, `expected player grounded on Arena terrain, got y=${p.y}`)
+
+  // Without worldGround, default clamp to [0..64] still holds for backwards compatibility
+  const p2 = {x: 1, y: FLOOR, z: 32}
+  walk(room, p2, v, 0.5)
+  assert.ok(p2.x >= 0.3 && p2.x <= 63.7, `default walk must still clamp inside [0..64], got x=${p2.x}`)
 })
