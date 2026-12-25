@@ -1,0 +1,18 @@
+{
+  "id": "kaiju_atomic_beam",
+  "ability_id": "kaiju_atomic_beam",
+  "effect_path": "/assets/vfx/kaiju_atomic_beam.efkefc",
+  "attachBone": "Head",
+  "scale": 2.5,
+  "durationMs": 3200,
+  "fallbackKind": "atomic_beam",
+  "fallbackColor": "#a855f7",
+  "emitter": {
+    "kind": "beam_column",
+    "count": 80,
+    "lifetimeSec": 2.4,
+    "radius": 4.5
+  },
+  "license": "original-hexgenie-recipe",
+  "compile": "awaiting_pinned_effekseer_cli"
+}

@@ -1,0 +1,190 @@
+{
+  "version": "1.0.0",
+  "metadata": {
+    "schema": "docs/ABILITY_SCHEMA.md",
+    "targetEngine": "Three.js r187 WebGL2",
+    "escalationTiers": [1, 2, 3, 4]
+  },
+  "abilities": [
+    {
+      "id": "street_shockwave_slam",
+      "name": "Street Shockwave Slam",
+      "tier": 1,
+      "hotkey": "1",
+      "gesture": "FIST_SLAM",
+      "cooldownMs": 2500,
+      "durationMs": 1200,
+      "animation": {
+        "clip": "/assets/animations/street_shockwave_slam.glb",
+        "blendInMs": 100,
+        "loop": false
+      },
+      "vfx": {
+        "type": "effekseer",
+        "path": "/assets/vfx/street_shockwave_slam.efkefc",
+        "scale": 1.2,
+        "attachBone": "Root",
+        "fallbackColor": "#f59e0b",
+        "fallbackKind": "shockwave_ring"
+      },
+      "ultimateShader": {
+        "enabled": true,
+        "shaderId": "vfx_forge_shockwave_ring",
+        "shaderPath": "/assets/shaders/vfx_forge_shockwave_ring.glsl",
+        "halfRes": false,
+        "intensity": 0.9
+      },
+      "hud": {
+        "iconSheet": "/assets/sprites/ability_icons.png",
+        "iconAtlas": "/assets/sprites/ability_icons.json",
+        "iconKey": "shockwave_slam_01",
+        "hitSparkSheet": "/assets/sprites/hit_sparks.png",
+        "hitSparkAtlas": "/assets/sprites/hit_sparks.json",
+        "hitSparkKey": "impact_street_01",
+        "accentColor": "#f59e0b"
+      },
+      "combat": {
+        "hitboxType": "ground_sphere",
+        "range": 8,
+        "radius": 5.0,
+        "damagePerTick": 25,
+        "tickIntervalMs": 200
+      }
+    },
+    {
+      "id": "elemental_fireball",
+      "name": "Elemental Fireball",
+      "tier": 2,
+      "hotkey": "2",
+      "gesture": "OPEN_PALM_PUSH",
+      "cooldownMs": 3500,
+      "durationMs": 1600,
+      "animation": {
+        "clip": "/assets/animations/elemental_fireball.glb",
+        "blendInMs": 120,
+        "loop": false
+      },
+      "vfx": {
+        "type": "effekseer",
+        "path": "/assets/vfx/elemental_fireball.efkefc",
+        "scale": 1.5,
+        "attachBone": "RightHand",
+        "fallbackColor": "#ff5722",
+        "fallbackKind": "projectile_orb"
+      },
+      "ultimateShader": {
+        "enabled": true,
+        "shaderId": "vfx_forge_fireball_plasma",
+        "shaderPath": "/assets/shaders/vfx_forge_fireball_plasma.glsl",
+        "halfRes": false,
+        "intensity": 1.1
+      },
+      "hud": {
+        "iconSheet": "/assets/sprites/ability_icons.png",
+        "iconAtlas": "/assets/sprites/ability_icons.json",
+        "iconKey": "elemental_fireball_01",
+        "hitSparkSheet": "/assets/sprites/hit_sparks.png",
+        "hitSparkAtlas": "/assets/sprites/hit_sparks.json",
+        "hitSparkKey": "impact_fire_01",
+        "accentColor": "#ff5722"
+      },
+      "combat": {
+        "hitboxType": "projectile_sphere",
+        "range": 28,
+        "radius": 2.2,
+        "damagePerTick": 35,
+        "tickIntervalMs": 250
+      }
+    },
+    {
+      "id": "cosmic_flight_dash",
+      "name": "Cosmic Flight Dash",
+      "tier": 3,
+      "hotkey": "3",
+      "gesture": "UPWARD_SWIPE",
+      "cooldownMs": 5500,
+      "durationMs": 2200,
+      "animation": {
+        "clip": "/assets/animations/cosmic_flight_dash.glb",
+        "blendInMs": 140,
+        "loop": false
+      },
+      "vfx": {
+        "type": "effekseer",
+        "path": "/assets/vfx/cosmic_flight_dash.efkefc",
+        "scale": 2.0,
+        "attachBone": "Spine",
+        "fallbackColor": "#38bdf8",
+        "fallbackKind": "cosmic_streak"
+      },
+      "ultimateShader": {
+        "enabled": true,
+        "shaderId": "vfx_forge_cosmic_nova",
+        "shaderPath": "/assets/shaders/vfx_forge_cosmic_nova.glsl",
+        "halfRes": true,
+        "intensity": 1.35
+      },
+      "hud": {
+        "iconSheet": "/assets/sprites/ability_icons.png",
+        "iconAtlas": "/assets/sprites/ability_icons.json",
+        "iconKey": "cosmic_dash_01",
+        "hitSparkSheet": "/assets/sprites/hit_sparks.png",
+        "hitSparkAtlas": "/assets/sprites/hit_sparks.json",
+        "hitSparkKey": "impact_cosmic_01",
+        "accentColor": "#38bdf8"
+      },
+      "combat": {
+        "hitboxType": "sweeping_capsule",
+        "range": 48,
+        "radius": 3.5,
+        "damagePerTick": 40,
+        "tickIntervalMs": 150
+      }
+    },
+    {
+      "id": "kaiju_atomic_beam",
+      "name": "Dorsal Atomic Beam",
+      "tier": 4,
+      "hotkey": "4",
+      "gesture": "TWO_HAND_THRUST_HOLD",
+      "cooldownMs": 8000,
+      "durationMs": 3200,
+      "animation": {
+        "clip": "/assets/animations/titan_beam_charge.glb",
+        "blendInMs": 150,
+        "loop": false
+      },
+      "vfx": {
+        "type": "effekseer",
+        "path": "/assets/vfx/kaiju_atomic_beam.efkefc",
+        "scale": 2.5,
+        "attachBone": "Head",
+        "fallbackColor": "#a855f7",
+        "fallbackKind": "atomic_beam"
+      },
+      "ultimateShader": {
+        "enabled": true,
+        "shaderId": "vfx_forge_heat_distortion",
+        "shaderPath": "/assets/shaders/vfx_forge_heat_distortion.glsl",
+        "halfRes": true,
+        "intensity": 1.6
+      },
+      "hud": {
+        "iconSheet": "/assets/sprites/ability_icons.png",
+        "iconAtlas": "/assets/sprites/ability_icons.json",
+        "iconKey": "atomic_beam_01",
+        "hitSparkSheet": "/assets/sprites/hit_sparks.png",
+        "hitSparkAtlas": "/assets/sprites/hit_sparks.json",
+        "hitSparkKey": "impact_kaiju_01",
+        "accentColor": "#a855f7"
+      },
+      "combat": {
+        "hitboxType": "sweeping_cylinder",
+        "range": 120,
+        "radius": 4.5,
+        "damagePerTick": 45,
+        "tickIntervalMs": 120
+      }
+    }
+  ]
+}

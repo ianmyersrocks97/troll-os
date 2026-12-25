@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0.0",
+  "engine_target": "HexGenieOS_ThreeJS_r187",
+  "spell_schema_path": "./spells/schema.json",
+  "reference_ecosystems": [
+    {
+      "name": "Hytale_Modding_Ecosystem",
+      "role": "mechanic_and_vfx_inspiration",
+      "direct_code_import": false,
+      "notes": "Proprietary host API. Local agents may inspect publicly documented mechanics/parameters and translate them into native HexGenieOS spell JSON files."
+    },
+    {
+      "name": "Luanti_Minetest",
+      "role": "open_source_voxel_logic_reference",
+      "direct_code_import": "permissive_only",
+      "api_language": "Lua"
+    },
+    {
+      "name": "Ars_Nouveau_Hexcasting_Grammar",
+      "role": "modular_spell_grammar_reference",
+      "direct_code_import": false,
+      "notes": "Reference for Form -> Element -> Behavior AST composition."
+    }
+  ],
+  "license_policy": {
+    "allow_direct_translation": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "CC0-1.0", "Unlicense"],
+    "isolate_behind_cli_or_port": ["GPL-2.0", "GPL-3.0", "AGPL-3.0", "LGPL-3.0"],
+    "block_import": ["All-Rights-Reserved", "Proprietary", "Unknown"]
+  },
+  "agent_directive": "Never copy-paste raw external mod scripts into the Three.js core. Parse mechanics into grammar_tokens and emit a validated native JSON file under ./spells/local/ while respecting license_policy and VRAM particle caps."
+}

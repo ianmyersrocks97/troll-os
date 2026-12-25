@@ -1,0 +1,337 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hexgenieos.local/schemas/spell-v1.json",
+  "title": "HexGenieOS Native Spell",
+  "description": "Declarative native spell document for HexGenieOS Three.js r187. Grammar tokens, composition, VFX, and voxel ops are validated together; max_particles is capped at 400 for VRAM.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "spell_id",
+    "display_name",
+    "local_aliases",
+    "grammar_tokens",
+    "triggers",
+    "composition",
+    "mechanics",
+    "vfx_threejs",
+    "voxel_op"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "spell_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{3,64}$"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "local_aliases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      }
+    },
+    "grammar_tokens": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "$ref": "#/$defs/grammar_token"
+      }
+    },
+    "triggers": {
+      "$ref": "#/$defs/triggers"
+    },
+    "composition": {
+      "$ref": "#/$defs/composition"
+    },
+    "mechanics": {
+      "$ref": "#/$defs/mechanics"
+    },
+    "vfx_threejs": {
+      "$ref": "#/$defs/vfx_threejs"
+    },
+    "voxel_op": {
+      "$ref": "#/$defs/voxel_op"
+    }
+  },
+  "$defs": {
+    "hex_color": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "element_token": {
+      "type": "string",
+      "enum": ["FIRE", "WATER", "ICE", "EARTH", "WIND", "LIGHTNING", "FORCE"]
+    },
+    "form_token": {
+      "type": "string",
+      "enum": ["BOLT", "SPHERE", "BLOCK", "BEAM", "WAVE", "ZONE", "COAT", "SUMMON"]
+    },
+    "tier_token": {
+      "type": "string",
+      "enum": ["T1_SNAP", "T2_PIERCE", "T3_CHAIN", "T4_BURST", "T5_DOMAIN", "T5_SUSTAINED"]
+    },
+    "utility_token": {
+      "type": "string",
+      "enum": [
+        "PROTECT_SHIELD",
+        "PROTECT_WALL",
+        "PROTECT_DOME",
+        "PROTECT_ARMOR",
+        "PROTECT_REFLECT",
+        "MOVE_DASH",
+        "MOVE_BLINK",
+        "MOVE_LAUNCH",
+        "MOVE_GLIDE",
+        "MOVE_TETHER",
+        "ILLUSION_CLONE",
+        "ILLUSION_CLOAK",
+        "ILLUSION_FLASH",
+        "ILLUSION_DOMAIN",
+        "ILLUSION_MIMIC"
+      ]
+    },
+    "grammar_token": {
+      "oneOf": [
+        { "$ref": "#/$defs/element_token" },
+        { "$ref": "#/$defs/form_token" },
+        { "$ref": "#/$defs/tier_token" },
+        { "$ref": "#/$defs/utility_token" }
+      ]
+    },
+    "mediapipe_step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pose", "hold_ms"],
+      "properties": {
+        "pose": {
+          "type": "string",
+          "pattern": "^[A-Z0-9_]{3,64}$"
+        },
+        "hold_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000
+        }
+      }
+    },
+    "triggers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["voice_phrases", "mediapipe_sequence", "aim_source"],
+      "properties": {
+        "voice_phrases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "mediapipe_sequence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/mediapipe_step"
+          }
+        },
+        "aim_source": {
+          "type": "string",
+          "enum": [
+            "gaze_or_palm_vector",
+            "palm_vector",
+            "gaze",
+            "body_forward",
+            "ground_target",
+            "self"
+          ]
+        }
+      }
+    },
+    "composition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["elements", "compound_state", "form", "category", "tier", "behavior"],
+      "properties": {
+        "elements": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/element_token"
+          }
+        },
+        "compound_state": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "form": {
+          "$ref": "#/$defs/form_token"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["DAMAGE", "PROTECTION", "MOVEMENT", "ILLUSION", "UTILITY"]
+        },
+        "tier": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "behavior": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    },
+    "status_effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "duration_sec"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "duration_sec": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 120
+        }
+      }
+    },
+    "mechanics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pierce_count",
+        "chain_targets",
+        "aoe_radius_voxels",
+        "knockback_impulse",
+        "status_effect",
+        "cast_time_ms",
+        "cooldown_sec"
+      ],
+      "properties": {
+        "damage_per_sec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "base_damage": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pierce_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99
+        },
+        "chain_targets": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16
+        },
+        "aoe_radius_voxels": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 32
+        },
+        "knockback_impulse": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 64
+        },
+        "status_effect": {
+          "$ref": "#/$defs/status_effect"
+        },
+        "cast_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30000
+        },
+        "cooldown_sec": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 120
+        }
+      }
+    },
+    "vfx_threejs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "shader_preset",
+        "primary_color",
+        "core_color",
+        "particle_emitter",
+        "point_light_intensity",
+        "max_particles"
+      ],
+      "properties": {
+        "shader_preset": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "primary_color": {
+          "$ref": "#/$defs/hex_color"
+        },
+        "core_color": {
+          "$ref": "#/$defs/hex_color"
+        },
+        "particle_emitter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "point_light_intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 8
+        },
+        "max_particles": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 400
+        }
+      }
+    },
+    "voxel_op": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "radius", "max_range"],
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": ["NONE", "CARVE_SPHERE", "CARVE_CYLINDER", "PLACE_BLOCK", "MELT", "FREEZE"]
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 16
+        },
+        "max_range": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 64
+        },
+        "replace_edge_with": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    }
+  }
+}

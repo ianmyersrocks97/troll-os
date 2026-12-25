@@ -1,0 +1,14 @@
+{
+  "name": "hexgenie-ability-runtime",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "HexGenieOS Unified Ability Engine — Three.js r187 WebGL2 zero-server static runtime",
+  "scripts": {
+    "dev": "node ./scripts/run-vite.mjs dev",
+    "build": "node ./scripts/run-vite.mjs build",
+    "preview": "node ./scripts/run-vite.mjs preview",
+    "test": "node ./scripts/run-vitest.mjs",
+    "test:e2e": "node ./test/smoke.e2e.mjs"
+  }
+}

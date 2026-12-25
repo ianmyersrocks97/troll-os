@@ -1,0 +1,18 @@
+{
+  "id": "elemental_fireball",
+  "ability_id": "elemental_fireball",
+  "effect_path": "/assets/vfx/elemental_fireball.efkefc",
+  "attachBone": "RightHand",
+  "scale": 1.5,
+  "durationMs": 1600,
+  "fallbackKind": "projectile_orb",
+  "fallbackColor": "#ff5722",
+  "emitter": {
+    "kind": "orb_trail",
+    "count": 36,
+    "lifetimeSec": 1.1,
+    "radius": 2.2
+  },
+  "license": "original-hexgenie-recipe",
+  "compile": "awaiting_pinned_effekseer_cli"
+}

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,2 29,9 29,23 16,30 3,23 3,9' fill='%230ea5e9'/%3E%3C/svg%3E" />
+    <title>HexGenieOS — Infinite Ability Factory Runtime (Three.js r187 WebGL2)</title>
+    <style>
+      :root {
+        --bg: #070914;
+        --panel: rgba(12, 16, 34, 0.84);
+        --border: rgba(148, 163, 184, 0.28);
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      #viewport {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      #sprite-hud {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 4;
+      }
+      #telemetry-bar {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        pointer-events: none;
+        z-index: 10;
+      }
+      .hud-card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 14px;
+        backdrop-filter: blur(8px);
+        pointer-events: auto;
+        font-size: 12px;
+        line-height: 1.45;
+      }
+      .hud-title {
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: #f8fafc;
+        margin-bottom: 4px;
+      }
+      .hud-sub {
+        color: var(--muted);
+      }
+      .pill {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        margin-right: 6px;
+      }
+      .pill-ok {
+        background: rgba(16, 185, 129, 0.18);
+        color: #6ee7b7;
+      }
+      .pill-warn {
+        background: rgba(245, 158, 11, 0.2);
+        color: #fcd34d;
+      }
+      #hotbar {
+        position: fixed;
+        bottom: 18px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 10px;
+        z-index: 10;
+      }
+      .ability-btn {
+        position: relative;
+        width: 164px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        color: var(--text);
+        cursor: pointer;
+        text-align: left;
+        font-family: inherit;
+        transition: transform 0.12s ease, border-color 0.15s ease;
+      }
+      .ability-btn:hover {
+        transform: translateY(-2px);
+        border-color: var(--accent);
+      }
+      .ability-btn.active {
+        border-color: #f8fafc;
+        box-shadow: 0 0 18px rgba(56, 189, 248, 0.4);
+      }
+      .ability-btn.cooldown {
+        opacity: 0.65;
+      }
+      .ability-key {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        line-height: 18px;
+        text-align: center;
+        border-radius: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        font-size: 11px;
+        margin-right: 6px;
+      }
+      .ability-meta {
+        font-size: 10px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .cooldown-bar {
+        margin-top: 6px;
+        height: 4px;
+        width: 100%;
+        background: rgba(255, 255, 255, 0.12);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+      .cooldown-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--accent);
+        transition: width 0.08s linear;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="viewport"></canvas>
+    <canvas id="sprite-hud"></canvas>
+
+    <div id="telemetry-bar">
+      <div class="hud-card">
+        <div class="hud-title">HEXGENIEOS // ABILITY FACTORY + MODULAR SPELL SANDBOX</div>
+        <div class="hud-sub">Keys [1]-[4] or GestureRouter trigger Tiers 1–4 · Code-as-Magic compiles live spells</div>
+        <div id="status-line" style="margin-top: 6px">Booting Three.js r187 WebGL2...</div>
+        <div style="margin-top: 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap">
+          <input
+            id="spell-phrase"
+            type="text"
+            value="terra ignis cube nova"
+            aria-label="Code-as-Magic spoken phrase"
+            style="background: rgba(15, 23, 42, 0.9); color: #f8fafc; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 6px; padding: 4px 8px; font-family: inherit; font-size: 11px; width: 190px"
+          />
+          <button
+            id="cast-phrase-btn"
+            type="button"
+            style="background: rgba(56, 189, 248, 0.2); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 6px; padding: 4px 9px; font-family: inherit; font-size: 11px; cursor: pointer"
+          >
+            Compile &amp; Cast
+          </button>
+          <button
+            id="pressure-btn"
+            type="button"
+            style="background: rgba(168, 85, 247, 0.22); color: #e9d5ff; border: 1px solid rgba(168, 85, 247, 0.5); border-radius: 6px; padding: 4px 9px; font-family: inherit; font-size: 11px; cursor: pointer"
+          >
+            Run 26-Spell Pressure Test
+          </button>
+        </div>
+      </div>
+      <div class="hud-card" id="perf-panel">
+        <div>
+          <span class="pill pill-ok" id="fps-pill">FPS: --</span>
+          <span class="pill pill-ok" id="gov-pill">GOV: NORMAL</span>
+        </div>
+        <div class="hud-sub" id="bridge-line" style="margin-top: 6px">Effekseer: init | resetState(): 0</div>
+        <div class="hud-sub" id="gesture-line">Last Gesture: none</div>
+      </div>
+    </div>
+
+    <div id="hotbar" role="toolbar" aria-label="Ability Hotbar"></div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
