@@ -9287,6 +9287,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				checked: got.avoid.includes(need)
 			}));
 			const group = el("fieldset", {}, el("legend", {}, "Leave out games that need"), ...ticks.map((t) => el("label", { className: "line" }, t, kinds$1[t.value] ?? title$1(t.value))));
+			for (const t of ticks) t.parentElement.style.justifyContent = "flex-start";
 			const save = button("Save my choice", async () => {
 				if (group.disabled) return;
 				const mine = ++asked;

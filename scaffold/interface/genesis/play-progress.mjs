@@ -48,6 +48,7 @@ export function createProgressPanel({coordinator}={}){
     const ticks=got.needs.map(need=>el('input',{type:'checkbox',value:need,checked:got.avoid.includes(need)}))
     const group=el('fieldset',{},el('legend',{},'Leave out games that need'),
       ...ticks.map(t=>el('label',{className:'line'},t,kinds[t.value]??title(t.value))))
+    for(const t of ticks)t.parentElement.style.justifyContent='flex-start'
     // The ticks stay as they are whatever happens to the save. They are locked while it runs, the button keeps the focus.
     const save=button('Save my choice',async()=>{
       if(group.disabled)return
