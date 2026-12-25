@@ -5,31 +5,39 @@ import {GODS, loadGod, colourOf} from './gods.js'
 import {THEMES, DEFAULT_THEME, normalizeTheme, applyPlaceLighting} from './themes.js'
 import {createThemeMaterials} from './landmarks.js'
 import {createRealmBackdrop, createGodRoomForRealm} from './realms/index.js'
+import {getRealmConfig} from './realms/realm-config.js'
+import {createRealmArchitecture, createRealmLightRig} from './realms/realm-architecture.js'
+import {RealmCameraController} from './realms/realm-camera.js'
+import {disposeFloorPBRCache} from './realms/procedural-pbr.js'
 
-const SLABS = 7, STONES = 24
+const SLABS = 7, STONES = 24, REALM_ENV_INTENSITY = 0.10
 export const FILL = {queued: '#7d6f9c', running: '#ffc27a', done: '#6ff0da', failed: '#ff5d7c', cancelled: '#4c4460'}
-export function createRealm({lean, initialTheme = DEFAULT_THEME}) {
+export function createRealm({lean, initialTheme = DEFAULT_THEME, onAsciiChange = null}) {
   const place = createPlace('realm', lean), {scene} = place, tint = {value: new THREE.Color('#fff')}
+  place.envIntensity = REALM_ENV_INTENSITY
   let currentTheme = normalizeTheme(initialTheme)
+  let asciiEnabled = true
+  let diving = false
+  const floorPBRCache = new Map()
+  const lightRig = createRealmLightRig(THREE, {lean})
+  scene.add(lightRig.group)
   const mats = createThemeMaterials(THREE, currentTheme)
   const realmGeos = [], realmMats = [], realmTextures = []
   const trackGeo = g => { realmGeos.push(g); return g }
   const trackMat = m => { realmMats.push(m); return m }
-  const stone = detail(new THREE.MeshStandardMaterial({color: '#8d86a6', roughness: 0.8}), {uniforms: {uTint: tint, uTime: place.time}, fragment: `
+  const stone = detail(new THREE.MeshStandardMaterial({color: '#8d86a6', roughness: 0.85, metalness: 0.08}), {uniforms: {uTint: tint, uTime: place.time}, fragment: `
 float r=length(vAt.xz),a=atan(vAt.z,vAt.x);vec2 tile=vec2(floor(r/1.1),0.);tile.y=floor(a*(tile.x+1.)*1.6);vec2 f=vec2(fract(r/1.1),fract(a*(tile.x+1.)*1.6));
 float joint=smoothstep(.0,.05,min(min(f.x,1.-f.x),min(f.y,1.-f.y)));diffuseColor.rgb*=(.55+.6*h21(tile))*mix(.35,1.,joint)*(.7+.6*fbm(vAt.xz*3.+vAt.y));
 float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmissiveRadiance+=uTint*ring*(.8+.3*sin(a*12.+uTime*2.))*step(-.2,vAt.y);`})
   const mesh = (g, m = stone) => { const x = new THREE.Mesh(g, m); x.castShadow = x.receiveShadow = !lean; scene.add(x); return x }
   const floorGeo = trackGeo(new THREE.CylinderGeometry(9.4, 7, 1.6, 48, 2))
-  mesh(floorGeo).position.y = -0.8
-  const col = trackGeo(new THREE.CylinderGeometry(0.42, 0.52, 6.4, 14, 1)), cap = trackGeo(new THREE.BoxGeometry(1.4, 0.4, 1.4)), columns = []
-  for (let i = 0; i < 12; i++) {
-    const a = i / 12 * 6.283 + 0.26, x = Math.sin(a) * 8.3, z = Math.cos(a) * 8.3
-    const c = mesh(col); c.position.set(x, 3.2, z)
-    const top = mesh(cap); top.position.set(x, 6.6, z); top.rotation.y = a
-    columns.push([c, top])
-  }
+  const floorMesh = mesh(floorGeo)
+  floorMesh.position.y = -0.8
+  floorMesh.castShadow = false
+  floorMesh.receiveShadow = !lean
   const backdrop = createRealmBackdrop(THREE, {godId: 'golem', theme: currentTheme, lean})
+  if (backdrop.diorama?.backplate?.material) backdrop.diorama.backplate.material.emissiveIntensity = 0.56
+  if (backdrop.diorama?.light) backdrop.diorama.light.intensity = 2.4
   scene.add(backdrop.group)
 
   const bodyGeo = trackGeo(new THREE.BoxGeometry(1.5, 2.3, 0.22))
@@ -51,14 +59,73 @@ float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmis
     group.add(body, face, bar, steps); scene.add(group)
     return {group, tex, bar, steps, body, was: ''}
   })
-  let actor = null, god = null, activeRoom = null, coming = 0, shown = [], disposed = false
+  let actor = null, god = null, activeRoom = null, architecture = null, coming = 0, shown = [], disposed = false
   // The middle place is the god's: slabs stand to the left and right of him.
   const spread = i => (i % 2 ? 1 : -1) * (0.42 + Math.floor(i / 2) * 0.36)
-  const eye = {yaw: 0, pitch: 0.16, far: 9.5}, now = {...eye, far: 15}, o = new THREE.Object3D(), c = new THREE.Color(), ray = new THREE.Raycaster(), at = new THREE.Vector3(0, 1.7, -0.8)
+  const cameraController = new RealmCameraController(THREE, null)
+  // Maintain backwards-compatible eye proxy: reads and writes goal values consistently (M4)
+  const eye = {
+    get yaw() { return cameraController.azimuthGoal },
+    set yaw(v) { if (Number.isFinite(v)) cameraController.azimuthGoal = v },
+    get pitch() { return cameraController.getGoalState().pitch },
+    set pitch(v) {
+      if (!Number.isFinite(v)) return
+      const b = cameraController.bounds
+      const base = b.minPitchRad + (b.maxPitchRad - b.minPitchRad) * cameraController.zoomGoal
+      cameraController.pitchOffsetGoal = Math.max(-0.35, Math.min(0.45, v - base))
+    },
+    get far() { return cameraController.getGoalState().unpaddedDistance },
+    set far(v) {
+      if (!Number.isFinite(v)) return
+      const b = cameraController.bounds
+      cameraController.zoomGoal = Math.max(0, Math.min(1, (v - b.minDistance) / (b.maxDistance - b.minDistance)))
+    },
+  }
+  const o = new THREE.Object3D(), c = new THREE.Color(), ray = new THREE.Raycaster()
+
+  function getActiveConfig() {
+    return getRealmConfig(god ?? 'odin')
+  }
+
+  function buildAsciiSettings() {
+    const cfg = getActiveConfig()
+    return {
+      // While dived onto a job slab, switch cleanly to engraved press mode so slab text is crisp & legible (B3)
+      enabled: asciiEnabled && !diving,
+      asciiEnabled,
+      diving,
+      shadowTint: cfg.asciiShadowTint,
+      blackThreshold: 0.045,
+      contrast: 1.38,
+      colorQuantize: 14.0,
+      cellWidth: 8.0,
+      cellHeight: 12.0,
+    }
+  }
 
   function applySunTint() {
     applyPlaceLighting(place, currentTheme)
+    const cfg = getActiveConfig()
+    // True Dark Falloff (Blueprint §1.1): keep global ambient/hemisphere very low (0.06-0.12)
+    // and dial directional fill down to a moody key rim so localized practical lights drive the ASCII glyph ramp.
+    const isSteampunk = currentTheme === 'steampunk'
+    place.fill.color.set(cfg.ambientLight.color)
+    place.fill.groundColor.set(cfg.asciiShadowTint)
+    place.fill.intensity = cfg.ambientLight.intensity * (isSteampunk ? 1.15 : 1.0)
+    place.sun.color.set(cfg.practicalLights[0]?.color ?? THEMES[currentTheme].sunColor)
     if (god) place.sun.color.lerp(tint.value, 0.32)
+    place.sun.intensity = isSteampunk ? 0.52 : 0.44
+    scene.environmentIntensity = REALM_ENV_INTENSITY
+    if (scene.fog) {
+      scene.fog.color.set(cfg.fog.color)
+      scene.fog.density = cfg.fog.density
+    }
+    if (place.skyUniforms) {
+      place.skyUniforms.zenith.value.set(cfg.asciiShadowTint)
+      place.skyUniforms.high.value.set(cfg.fog.color)
+      place.skyUniforms.low.value.set(cfg.ambientLight.color)
+      place.skyUniforms.glow.value.set(cfg.practicalLights[0]?.color ?? cfg.ambientLight.color)
+    }
   }
 
   function applyTheme(themeId) {
@@ -67,7 +134,7 @@ float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmis
     const cfg = THEMES[currentTheme]
     setPlaceSky(place, cfg.sky, cfg.fogDensity)
     applySunTint()
-    stone.color.set(currentTheme === 'steampunk' ? '#8c7e70' : '#8d86a6')
+    stone.color.set(currentTheme === 'steampunk' ? '#c8beb2' : '#d6d2df')
     mats.applyTheme(currentTheme)
     activeRoom?.setTheme?.(currentTheme)
     backdrop.setTheme(currentTheme)
@@ -75,11 +142,31 @@ float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmis
   applyTheme(currentTheme)
 
   return {
-    scene, place, eye,
+    scene, place, eye, cameraController,
     get god() { return god },
     get jobs() { return shown },
     get theme() { return currentTheme },
     setTheme: applyTheme,
+    getRealmConfig: getActiveConfig,
+    getAsciiSettings: buildAsciiSettings,
+    setAsciiMode(enabled) {
+      asciiEnabled = Boolean(enabled)
+      const s = buildAsciiSettings()
+      onAsciiChange?.(s)
+      return s
+    },
+    onWheel(deltaY, sensitivity = 0.0008) {
+      return cameraController.onWheel(deltaY, sensitivity)
+    },
+    orbit(deltaYaw, deltaPitch) {
+      cameraController.orbit(deltaYaw, deltaPitch)
+    },
+    setFocus(worldTarget, zoomLevel, azimuthOffset = 0) {
+      cameraController.setFocus(worldTarget, zoomLevel, azimuthOffset)
+    },
+    getCameraState() {
+      return cameraController.getState()
+    },
     setBackdropScene(index) { return backdrop.setScene(index) },
     nextBackdropScene(delta = 1) {
       const info = backdrop.getInfo()
@@ -89,12 +176,16 @@ float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmis
     getBackdropInfo() { return backdrop.getInfo() },
     getRoomInfo() {
       if (!activeRoom) return null
+      const rCfg = getActiveConfig()
       return {
         id: activeRoom.id,
         zoneId: activeRoom.zoneId,
         roomName: activeRoom.roomName,
         entranceName: activeRoom.entranceName,
         culture: activeRoom.culture,
+        ceilingType: rCfg.ceilingType,
+        pillarStyle: rCfg.pillarStyle,
+        asciiShadowTint: rCfg.asciiShadowTint,
         interaction: activeRoom.interaction.getSnapshot(),
       }
     },
@@ -112,13 +203,28 @@ float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmis
         activeRoom.dispose()
         activeRoom = null
       }
+      if (architecture) {
+        architecture.group.removeFromParent()
+        architecture.dispose()
+        architecture = null
+      }
       activeRoom = createGodRoomForRealm(THREE, id, {mats, lean, theme: currentTheme})
       if (activeRoom) scene.add(activeRoom.group)
+      architecture = createRealmArchitecture(THREE, id, {lean, godAccent: colourOf(id), floorPBRCache, lightRig})
+      scene.add(architecture.group)
+      diving = false
+      // Bind procedural PBR maps to floor mesh
+      stone.map = architecture.floorPBR.diffuse
+      stone.normalMap = architecture.floorPBR.normal
+      stone.roughnessMap = architecture.floorPBR.roughness
+      stone.metalness = architecture.floorPBR.metalness
+      stone.roughness = architecture.floorPBR.roughnessScalar
+      stone.needsUpdate = true
       tint.value.set(colourOf(id))
       applySunTint()
+      onAsciiChange?.(buildAsciiSettings())
       backdrop.setGod(id)
-      const n = 6 + GODS.indexOf(id) % 4 * 2; columns.forEach(([x, y], i) => { x.visible = y.visible = i % (12 / Math.min(12, n)) < 1 })
-      eye.yaw = 0; eye.far = 9.5; now.far = 17
+      cameraController.snapIntro(0.62, 0.48)
       const a = await loadGod(id, lean).catch(e => { console.warn(e); return null })
       if (mine !== coming || disposed) { a?.dispose(); return }
       if (a) { a.root.position.set(0, 0, 0); scene.add(a.root) }
@@ -143,13 +249,26 @@ float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmis
     },
     pick(x, y, camera) { ray.setFromCamera({x, y}, camera); const h = ray.intersectObjects(slabs.filter(s => s.group.visible).map(s => s.body))[0]; return h ? shown[slabs.findIndex(s => s.body === h.object)] : null },
     tags: () => shown.map((j, i) => { const g = slabs[i].group.position; return {x: g.x, y: 2.75, z: g.z, text: j.title, small: j.state === 'running' ? `${Math.round(j.progress * 100)} %` : j.state, colour: FILL[j.state], bad: j.state === 'failed', far: 60} }),
-    dive(job) { const i = shown.indexOf(job); if (i >= 0) { eye.yaw = -spread(i) * 0.5; eye.far = 6 } },
-    back() { eye.far = 9.5 },
+    dive(job) {
+      const i = shown.indexOf(job)
+      if (i >= 0) {
+        diving = true
+        const g = slabs[i].group.position
+        cameraController.setFocus(new THREE.Vector3(g.x * 0.45, 1.55, g.z * 0.45), 0.14, -spread(i) * 0.5)
+        onAsciiChange?.(buildAsciiSettings())
+      }
+    },
+    back() {
+      const wasDiving = diving
+      diving = false
+      cameraController.resetZoom(0.48)
+      if (wasDiving) onAsciiChange?.(buildAsciiSettings())
+    },
     update(dt, camera, {frozen, working, telemetry = null, focused = false}) {
       if (disposed) return
       place.time.value += frozen ? 0 : dt
-      const k = 1 - Math.exp(-dt * 4); now.yaw += (eye.yaw - now.yaw) * k; now.pitch += (eye.pitch - now.pitch) * k; now.far += (eye.far * Math.max(1, 0.9 / camera.aspect) - now.far) * k
-      camera.position.set(Math.sin(now.yaw) * Math.cos(now.pitch), Math.sin(now.pitch), Math.cos(now.yaw) * Math.cos(now.pitch)).multiplyScalar(now.far).add(at); camera.lookAt(at)
+      cameraController.update(dt, camera)
+      architecture?.updateOcclusion?.(camera?.position, cameraController.target)
       if (!frozen) actor?.pose(dt, working ? null : 'meditate', working ? 1 : 0)
       const g = telemetry?.gpu
       const telemetryLive = Boolean(g && (Number.isFinite(g.load_pct) || Number.isFinite(g.vram_used_gb) || Number.isFinite(g.temp_c)))
@@ -160,6 +279,7 @@ float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmis
         telemetry,
         telemetryActive: Boolean(activeRoom?.zoneId === 'telemetry' && telemetryLive),
       })
+      architecture?.update?.(place.time.value, frozen)
       backdrop.update(place.time.value, frozen)
     },
     dispose() {
@@ -174,6 +294,14 @@ float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmis
         activeRoom.dispose()
         activeRoom = null
       }
+      if (architecture) {
+        architecture.group.removeFromParent()
+        architecture.dispose()
+        architecture = null
+      }
+      stone.map = null; stone.normalMap = null; stone.roughnessMap = null
+      lightRig.dispose()
+      disposeFloorPBRCache(floorPBRCache)
       backdrop.dispose()
       mats.dispose()
       stone.dispose()

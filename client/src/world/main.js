@@ -265,7 +265,7 @@ async function start() {
 
   // ---------------------------------------------------------------- places
   tree = createTree({lean, initialTheme: theme, onLoaded() { stage.settle() }})
-  realm = createRealm({lean, initialTheme: theme})
+  realm = createRealm({lean, initialTheme: theme, onAsciiChange(opts) { if (level === 'realm') stage.post?.setRealmAscii?.(opts) }})
   const player = createPlayer({camera, canvas, room, blocked: () => performance.now() < hurtAt})
   base = createBase({lean, room, onState: step})
   const titans = createTitans({GLTFLoader, bytesOf, post: stage.post, sunDirection: SUN, shared: stage.shared}), head = createHeadLean(THREE), gate = createStanceGate(), clock = createClock(), palm = createHold(PALM_S), fists = createWrists(), nod = createSpeed(), show = createTags($('tags')), govern = createGovernor()
@@ -302,6 +302,8 @@ async function start() {
     if (to !== 'tree') { tree.clearHover?.(); canvas.style.cursor = '' }
     level = to; if (was !== to) warp = 1
     stage.show({tree: tree.scene, realm: realm.scene, base: base.scene}[to]); foes.show(to === 'base')
+    if (to === 'realm') stage.post?.setRealmAscii?.(realm.getAsciiSettings())
+    else stage.post?.setRealmAscii?.({enabled: false})
     camera.fov = to === 'base' ? 72 : 50; camera.up.set(0, 1, 0); camera.updateProjectionMatrix()
     document.querySelectorAll('#levels button').forEach(b => b.setAttribute('aria-current', b.dataset.go === to))
     $('bar').hidden = to !== 'base'; $('stick').hidden = $('thumbs').hidden = !touch || to !== 'base'; $('hint').textContent = ''
@@ -392,7 +394,7 @@ async function start() {
     if (typing(e)) { if (e.key === 'Escape') e.target.blur(); return }
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName === 'BUTTON') return
-    const k = e.code, once = {KeyT: () => go('tree'), KeyN: () => go('realm'), KeyH: () => go('base'), KeyG: () => panels.toggle('zones'), KeyV: () => setTheme(nextTheme(theme)), KeyB: () => panels.toggle('shop'), KeyL: () => panels.toggle('wire'), KeyM: () => panels.toggle('menu'), Escape: () => { panels.open ? panels.close() : level === 'realm' ? realm.back() : 0 }, KeyU: () => act.undo()}, inBase = {KeyE: use, KeyR: remove, Minus: () => choose(10)}
+    const k = e.code, once = {KeyT: () => go('tree'), KeyN: () => go('realm'), KeyH: () => go('base'), KeyG: () => panels.toggle('zones'), KeyV: () => setTheme(nextTheme(theme)), KeyP: () => { if (level === 'realm') { const cur = realm.getAsciiSettings(); const s = realm.setAsciiMode(!cur.asciiEnabled); panels.say(s.diving ? (s.asciiEnabled ? 'Realm ASCII preference on (active after leaving slab view).' : 'Engraved press preference on (active after leaving slab view).') : (s.enabled ? 'High-contrast Realm ASCII enabled.' : 'Engraved press mode enabled.'), 2000) } }, KeyB: () => panels.toggle('shop'), KeyL: () => panels.toggle('wire'), KeyM: () => panels.toggle('menu'), Escape: () => { panels.open ? panels.close() : level === 'realm' ? realm.back() : 0 }, KeyU: () => act.undo()}, inBase = {KeyE: use, KeyR: remove, Minus: () => choose(10)}
     if (!e.repeat && (once[k] ?? (player.on && inBase[k]))) { (once[k] ?? inBase[k])(); return }
     if (level !== 'base' || !player.on) return
     if (/^Digit\d$/.test(k)) choose((+k[5] + 9) % 10)
@@ -424,7 +426,8 @@ async function start() {
     if (!e.buttons) { drag = null; return }               // let go outside the page
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.far += Math.hypot(dx, dy)
     if (level === 'base') player.turn(dx, dy, .005)
-    else { const eye = level === 'tree' ? tree.eye : realm.eye; eye.yaw -= dx * .005; eye.pitch = Math.max(-.25, Math.min(1.1, eye.pitch + dy * .004)) }
+    else if (level === 'realm') realm.orbit(-dx * .005, dy * .004)
+    else { tree.eye.yaw -= dx * .005; tree.eye.pitch = Math.max(-.25, Math.min(1.1, tree.eye.pitch + dy * .004)) }
   })
   const point = e => [(e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2]
   canvas.addEventListener('pointerup', e => {
@@ -446,7 +449,7 @@ async function start() {
     }
   })
   canvas.addEventListener('pointercancel', () => { drag = null })
-  canvas.addEventListener('wheel', e => { e.preventDefault(); if (level === 'base') choose(block + Math.sign(e.deltaY)); else { const eye = level === 'tree' ? tree.eye : realm.eye, [lo, hi] = level === 'tree' ? [3.5, 44] : [4, 16]; eye.far = Math.max(lo, Math.min(hi, eye.far * (1 + Math.sign(e.deltaY) * .12))) } }, {passive: false})
+  canvas.addEventListener('wheel', e => { e.preventDefault(); if (level === 'base') choose(block + Math.sign(e.deltaY)); else if (level === 'realm') realm.onWheel(e.deltaY); else { tree.eye.far = Math.max(3.5, Math.min(44, tree.eye.far * (1 + Math.sign(e.deltaY) * .12))) } }, {passive: false})
   const stick = $('stick'), knob = stick.firstChild, steer = e => { const r = stick.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const n = Math.max(1, Math.hypot(x, y)); x /= n; y /= n; player.move.x = x; player.move.z = -y; knob.style.translate = `${x * 34}px ${y * 34}px` }, rest = () => { player.move.x = player.move.z = 0; knob.style.translate = '' }
   stick.addEventListener('pointerdown', e => { stick.setPointerCapture(e.pointerId); steer(e) }); stick.addEventListener('pointermove', e => stick.hasPointerCapture(e.pointerId) && steer(e)); stick.addEventListener('pointerup', rest); stick.addEventListener('pointercancel', rest)
   $('thumbs').addEventListener('pointerdown', e => { const d = e.target.dataset.do; if (d === 'guard') { guardKey = true; addEventListener('pointerup', () => { guardKey = false }, {once: true}) } else ({use, place: put, hit, jump: () => player.jump()})[d]?.() })

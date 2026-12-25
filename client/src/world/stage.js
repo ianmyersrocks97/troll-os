@@ -96,7 +96,7 @@ export async function createStage({canvas, onFrame, onLost}) {
     s.add(place.sky.clone())
     place.envTarget = pm.fromScene(s, 0, .1, 400)
     place.scene.environment = place.envTarget.texture
-    place.scene.environmentIntensity = .45
+    place.scene.environmentIntensity = place.envIntensity ?? .45
     pm.dispose()
   }
   const lifecycle = attachStageLifecycle({
