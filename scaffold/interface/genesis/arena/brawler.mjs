@@ -1,6 +1,8 @@
 // Bodies that fight. A move is a few key poses for hips, chest, hands and feet; two-bone reach works out the elbows and knees,
 // so the same move fits every god and the chrome adversary. All poses are fixed tables: nothing is simulated.
 import * as THREE from 'spatial-three'
+import {tagClarityMaterial} from './realm-ascii-shader.mjs'
+export {tagClarityMaterial}
 
 // Hands: from the middle of the shoulders, in arm lengths (x to the body's own left, y up, z forward).
 // Feet: from where the foot stands at rest, in leg lengths. hips: offset in leg lengths. turn/lean/tilt: the trunk, in radians.

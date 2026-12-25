@@ -1,6 +1,7 @@
 // The place itself: sky, ground that can be cut and mended, grass, blocks, water, light. Built from a seed, so another seed is another world.
 import * as THREE from 'spatial-three'
 import {createPieces} from './pieces.mjs'
+import {tagClarityMaterial} from './brawler.mjs'
 import {HALF, CELLS, EDGE, YARD, POND, LEAF, cityBlocks, meadowBlocks, groundOf} from './layout.mjs'
 import {rng} from './clips.mjs'
 
@@ -227,7 +228,7 @@ if(k==7.){diffuseColor.rgb*=.8+.3*step(.5,fract(uv.x*1.4))*.5;}`)
   }
 
   // ---- the mill's sails, the pond, fireflies
-  const sails = new THREE.Group(), cloth = keep(new THREE.MeshStandardMaterial({color: '#d9c7ae', roughness: .9, side: THREE.DoubleSide})), timber = keep(new THREE.MeshStandardMaterial({color: '#5d4335', roughness: .9}))
+  const sails = new THREE.Group(), cloth = tagClarityMaterial(keep(new THREE.MeshStandardMaterial({color: '#d9c7ae', roughness: .9, side: THREE.DoubleSide}))), timber = keep(new THREE.MeshStandardMaterial({color: '#5d4335', roughness: .9}))
   for (let i = 0; i < 4; i++) {
     const arm = new THREE.Group(), spar = new THREE.Mesh(keep(new THREE.BoxGeometry(.18, 6.6, .18)), timber), sheet = new THREE.Mesh(keep(new THREE.PlaneGeometry(1.35, 5, 3, 8)), cloth)
     spar.position.y = 3.3; sheet.position.set(.75, 3.9, .02); sheet.rotation.y = .22
@@ -250,7 +251,7 @@ col+=glow*pow(max(dot(r,normalize(vec3(.42,.3,-.72))),0.),60.)*1.6;gl_FragColor=
   pond.position.set(POND.x, -1.35, POND.z)
   place.add(sails, cap, pond)
 
-  let mark = null
+  let mark = null, cityTowers = []
   function dawn(next) {                          // a whole world from a number
     seed = next >>> 0
     light = LIGHTS[seed % LIGHTS.length]
@@ -281,7 +282,20 @@ col+=glow*pow(max(dot(r,normalize(vec3(.42,.3,-.72))),0.),60.)*1.6;gl_FragColor=
     pieces.rewind({count: 0, structures: 0}); rise.clear()
     const old = meadowBlocks(seed, ground)
     const keepCluster = list => !baseCutout || !list.some(b => inCutout(b.x, b.z, 2.2))
-    for (const b of [...cityBlocks(seed), ...old.blocks.filter(keepCluster)]) build(b)
+    cityTowers = []
+    for (const b of cityBlocks(seed)) {
+      const ids = build(b)
+      if (b.length >= 24 && ids.length) {
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, maxY = -Infinity
+        for (const blk of b) {
+          minX = Math.min(minX, blk.x - blk.w / 2); maxX = Math.max(maxX, blk.x + blk.w / 2)
+          minZ = Math.min(minZ, blk.z - blk.d / 2); maxZ = Math.max(maxZ, blk.z + blk.d / 2)
+          if (blk.kind !== 5 && blk.kind !== 4) maxY = Math.max(maxY, blk.y + blk.h / 2)
+        }
+        if (maxY >= 5.5) cityTowers.push({cx: (minX + maxX) / 2, cz: (minZ + maxZ) / 2, w: maxX - minX, d: maxZ - minZ, topY: maxY, sampleIdx: ids[Math.floor(ids.length / 2)]})
+      }
+    }
+    for (const b of old.blocks.filter(keepCluster)) build(b)
     mark = pieces.mark()
     cap.position.set(26, old.mill + 1.1, -42); sails.position.set(26, old.mill - .1, -38.9)
     sow()
@@ -352,6 +366,14 @@ col+=glow*pow(max(dot(r,normalize(vec3(.42,.3,-.72))),0.),60.)*1.6;gl_FragColor=
       flush()
     },
     stats: () => ({blocks: pieces.count, standing: pieces.standing(), moving: pieces.moving.size}),
+    getCitySkyscrapers: () => cityTowers.map(t => ({...t})),
+    setBiomeColors({grass: gCol, tip, soil: sCol, heat: hCol, fog: fCol} = {}) {
+      if (gCol) { landUniforms.uGrass.value.set(gCol); grass.material.uniforms.uGrass.value.set(gCol) }
+      if (tip) grass.material.uniforms.uTip.value.set(tip)
+      if (sCol) landUniforms.uSoil.value.set(sCol)
+      if (hCol) landUniforms.uHeat.value.set(hCol)
+      if (fCol) fog.color.set(fCol)
+    },
     dispose() { for (const o of owned) o.dispose(); for (const mesh of draw) mesh.dispose(); sun.shadow.map?.dispose(); group.removeFromParent() },
   }
 }

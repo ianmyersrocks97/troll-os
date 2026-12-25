@@ -1,7 +1,7 @@
 // The gods as actors: they walk, turn, take a pose, throw a punch and hold what they own. At most a few are in memory at once.
 import * as THREE from 'spatial-three'
 import {loadGuidePack} from '../spatial/pack.mjs'
-import {createRig, keyLight, createAdversary, samplePose, mixPose, MOVES} from './brawler.mjs'
+import {createRig, keyLight, tagClarityMaterial, createAdversary, samplePose, mixPose, MOVES} from './brawler.mjs'
 
 // The packs stand about 3.3 tall; here a god is as tall as a tall person, and the giants are giants.
 const SIZE = .56, STRIDE = 1.5, turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k
@@ -52,7 +52,7 @@ export function createCast({GLTFLoader, bytesOf, stage}) {
     actors.set(id, slot)
     slot.ready = (async () => {
       const pack = await loadGuidePack(THREE, GLTFLoader, bytesOf('god-' + id)), items = []
-      pack.root.traverse(o => { if (o.isMesh) { o.castShadow = !stage.lean; o.frustumCulled = false; [o.material].flat().forEach(m => keyLight(m)) } if (o.userData.item) items.push(o) })
+      pack.root.traverse(o => { if (o.isMesh) { o.castShadow = !stage.lean; o.frustumCulled = false; [o.material].flat().forEach(m => { keyLight(m); tagClarityMaterial(m) }) } if (o.userData.item) items.push(o) })
       pack.root.scale.multiplyScalar(SIZE)
       const b = body(pack.root, world.ground), rig = createRig(pack.root)
       const actor = Object.assign(b, {id, pack, rig, emotion: 0, mood: 0, task: null, armed: true, shown: 1,

@@ -1,6 +1,7 @@
 // The unified living world: Minecraft-style voxel homestead (blocks, furniture, portals, vault, workers)
 // merged seamlessly with the destructible Arena City, Townie Meadow, and full Spell Engine (Cleave, Blue, Purple, Domain & 24-god spells).
-import {THREE, detail, createPlace, label} from './stage.js'
+import {THREE, detail, createPlace, setPlaceSky, label} from './stage.js'
+import {GLTFLoader} from 'spatial-loader'
 import {meshOf} from '../../../scaffold/interface/genesis/arena/yard.mjs'
 import {catalogItem} from '../../../scaffold/interface/genesis/arena/forge/catalog.mjs'
 import {createWorld} from '../../../scaffold/interface/genesis/arena/world.mjs'
@@ -9,7 +10,13 @@ import {createBlocks} from './blocks3d.js'
 import {createCrew} from './crew.js'
 import {CRATES, DESK, templeSite} from './plans.js'
 import {FLOOR} from './room.js'
-import {colourOf} from './gods.js'
+import {colourOf, bytesOf} from './gods.js'
+import {createCoachNPCs} from './sandbox/coach-npcs.js'
+import {createRetroNPCCrowd} from './sandbox/retro-npcs.js'
+import {createGodCitizenNPCs} from './sandbox/god-citizens.js'
+import {createBiomeLayer} from './sandbox/skyscraper-toppers.js'
+import {BIOME_ORDER, getBiomeSpec} from './sandbox/biome-specs.js'
+export {BIOME_ORDER, getBiomeSpec}
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 export const STARS = 5                                          // blows he can take
@@ -84,7 +91,24 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     })
   }
   const worldGround = (wx, wz) => arenaWorld.ground(wx - BASE_ARENA_OFFSET.x, wz - BASE_ARENA_OFFSET.z) + BASE_ARENA_OFFSET.y
-  const localFocus = V(), worldAtTmp = V(), localFrom = V(), localAt = V()
+  const localFocus = V(), localFrom = V(), localAt = V()
+
+  // ---- Phase 1-3 Sandbox Expansion: Alien Biomes + Skyscraper Toppers, MyR5 3D Coach NPCs, 64-bit Retro NPCs & Recolored God Citizens
+  const biomeLayer = createBiomeLayer({THREE, parentGroup: arenaWorld.group, arenaWorld, lean})
+  const coaches = createCoachNPCs({THREE, GLTFLoader, bytesOf, scene, ground: worldGround, lean})
+  const retroCrowd = createRetroNPCCrowd({THREE, scene, ground: worldGround, count: 32, seed: 2026, lean})
+  const godCitizens = createGodCitizenNPCs({THREE, GLTFLoader, bytesOf, scene, ground: worldGround, lean})
+  let currentBiomeId = 'classic'
+  function setBiome(biomeId) {
+    const spec = getBiomeSpec(biomeId)
+    currentBiomeId = spec.id
+    const res = biomeLayer.applyBiome(spec.id)
+    setPlaceSky(place, [spec.sky.zenith, spec.sky.high, spec.sky.low, spec.sky.glow], spec.sky.fogDensity)
+    place.sun.color.set(spec.sky.sun)
+    place.fill.color.set(spec.sky.ambient)
+    place.fill.groundColor.set(spec.sky.soil)
+    return {...res, spec}
+  }
   const lights = Array.from({length: lean ? 1 : 3}, () => { const l = new THREE.PointLight('#ffc27a', 34, 13, 1.7); scene.add(l); return l })
   const metal = new THREE.MeshStandardMaterial({color: '#4a4068', roughness: .45, metalness: .7}), gold = new THREE.MeshStandardMaterial({color: '#e0a93f', roughness: .3, metalness: .85, emissive: '#5a3a08'}), wood = detail(new THREE.MeshStandardMaterial({color: '#a87848', roughness: .85}), {fragment: 'float bd=fract(vIn.y*3.+.5);diffuseColor.rgb*=mix(.4,1.,smoothstep(0.,.1,min(bd,1.-bd)))*(.75+.4*vnoise(vec2(vAt.x*3.+vAt.z*3.,vAt.y*14.)));'})
   const box = new THREE.BoxGeometry(1, 1, 1), stick = (g, m, x, y, z, a, b, c) => { const o = new THREE.Mesh(box, m); o.position.set(x, y, z); o.scale.set(a, b, c); g.add(o); return o }
@@ -153,6 +177,16 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   const api = {
     place, scene, crew, things, pins, portals, burst, wanted,
     arenaWorld, spellFX, worldGround, worldBounds: BASE_WORLD_BOUNDS,
+    biomeLayer, coaches, retroCrowd, godCitizens,
+    get biomeId() { return currentBiomeId },
+    setBiome,
+    interactNearestCoach(pos) {
+      const near = coaches.nearest(pos, 5.0)
+      if (!near) return null
+      const res = coaches.interact(near.id)
+      if (res?.at) burst(res.at.clone().add(V(0, 1.4, 0)), '#6ff0da', 26, 3.2)
+      return res
+    },
     castSpell(spellId, {from, at, power = 1} = {}) {
       if (!spellFX || !SPELLS[spellId]) return false
       localFrom.copy(from).sub(offsetVec)
@@ -163,17 +197,20 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     resetArena() {
       spellFX?.clear()
       arenaWorld.reset()
+      biomeLayer.applyBiome(currentBiomeId)
     },
-    getAsciiSettings(spellPullout = 0) {
+    getAsciiSettings(spellPullout = 0.5, heroPullout = 0.5) {
+      const spec = getBiomeSpec(currentBiomeId)
       return {
         enabled: true,
         cellWidth: 6.0,
         cellHeight: 9.0,
-        blackThreshold: 0.048,
-        contrast: 1.30,
-        colorQuantize: 14.0,
-        shadowTint: '#060710',
+        blackThreshold: spec.ascii.blackThreshold,
+        contrast: spec.ascii.contrast,
+        colorQuantize: spec.ascii.colorQuantize,
+        shadowTint: spec.ascii.shadowTint,
         spellPullout,
+        heroPullout,
       }
     },
     /** Something in the room changed: only what differs is made anew. */
@@ -233,6 +270,10 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         spellFX?.update(dt, real)
         arenaWorld.update(dt, localFocus)
         arenaWorld.tread([{x: localFocus.x, z: localFocus.z, r: 1.2}])
+        biomeLayer.update(place.time.value)
+        coaches.update(dt, eye, still === 'all')
+        retroCrowd.update(dt, eye, still === 'all')
+        godCitizens.update(dt, eye, still === 'all')
       }
       if ((lamp -= dt) < 0) { lamp = .3; blocks.lanterns.sort((a, b) => a.distanceToSquared(eye) - b.distanceToSquared(eye)); lights.forEach((l, i) => { const at = blocks.lanterns[i]; l.visible = true; l.intensity = at ? 34 : 0; if (at) l.position.copy(at).y -= .7 }) }
       spark.forEach((s, i) => { s.t -= dt; if (s.t > 0) { s.v.y -= 9 * dt; s.p.addScaledVector(s.v, dt) } o3.position.copy(s.p); o3.rotation.set(s.t * 9, s.t * 7, 0); o3.scale.setScalar(s.t > 0 ? s.s : 0); o3.updateMatrix(); bits.setMatrixAt(i, o3.matrix) }); bits.instanceMatrix.needsUpdate = true
