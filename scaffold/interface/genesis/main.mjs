@@ -212,6 +212,7 @@ function navigate(key,focus=true){
     setup:['steps','Let’s take it one step at a time.'],
     sleep:['sleep','Resting locally.'],
     inbox:['wake','Here’s what happened while you were away.'],
+    2048:['explain','Slide equal tiles together. There is no hurry.'],
     packs:['speak','Your local collection.'],
     forge:['rest','Try a material and pull the letters.'],
     hold:['rest','Tilt, press and pull the orb.'],
@@ -288,7 +289,7 @@ function run(){
   }
   if(state.page==='room'&&room?.jump(key))return
   if(key==='?'||key==='guide')return navigate('help')
-  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1,voice:1,audio:1,story:1,learning:1,studio3d:1,profiles:1,covers:1,planning:1,inspect:1,holding:1,models:1,onboarding:1,sensors:1,projection:1,coverage:1,reforge:1,mesh:1,foundry:1,publish:1,sidetask:1,files:1,office:1,comms:1,utils:1,photo2:1,nle:1,mediagen:1,gameforge:1,pipeline3d:1,motionstudio:1,avatarstudio:1,teachstudio:1,professions:1},key))return navigate(key)
+  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1,voice:1,audio:1,story:1,learning:1,studio3d:1,profiles:1,2048:1,covers:1,planning:1,inspect:1,holding:1,models:1,onboarding:1,sensors:1,projection:1,coverage:1,reforge:1,mesh:1,foundry:1,publish:1,sidetask:1,files:1,office:1,comms:1,utils:1,photo2:1,nle:1,mediagen:1,gameforge:1,pipeline3d:1,motionstudio:1,avatarstudio:1,teachstudio:1,professions:1},key))return navigate(key)
   // Charter §3.3 closed-grammar commands (works offline; wired to HIVE + Membrane when live).
   if(key==='stop'||key==='cancel'||key==='pause'){
     room?.reset('stop')

@@ -148,3 +148,9 @@
 #workTrial li:first-child strong{color:var(--gold)}
 #workTrial li:last-child strong{color:var(--accent)}
 #workTrial li p{margin:.5em 0 0}
+#board2048{display:grid;grid-template-columns:repeat(4,1fr);gap:.4em;width:min(100%,22em);margin:.8em 0;padding:.4em;border:1px solid var(--line);touch-action:none;user-select:none;cursor:grab}
+#board2048 span{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border:1px solid var(--line);color:var(--ink);font-size:1.3em;font-weight:700}
+#board2048 span[data-tier="0"]{opacity:.45}
+#board2048 span:is([data-tier="5"],[data-tier="6"],[data-tier="7"]){border-color:var(--accent);color:var(--accent)}
+#board2048 span:is([data-tier="8"],[data-tier="9"],[data-tier="10"]){border-color:var(--gold);color:var(--gold)}
+#board2048 span:is([data-tier="11"],[data-tier="12"]){background:var(--gold);color:var(--void)}

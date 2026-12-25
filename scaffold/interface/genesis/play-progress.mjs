@@ -20,6 +20,46 @@ export function plainly(error){
   return error?.status?'HIVE could not do that ('+error.status+').':'HIVE did not answer.'
 }
 
+// One finished game, saved once for the person who played it. `changed` runs whenever an attempt's message changes.
+export function runKeeper(coordinator,changed){
+  // Whose attempt this is, asked once. Only a question that got no answer is asked again: a failed save never is a
+  // reason to look again, somebody else may be signed in by then.
+  const ask=mine=>mine.who=person(coordinator).catch(error=>{mine.who=null;throw error})
+  return {
+    // `who` when the game already knows who is playing (null: a guest). Without it, the question is asked now.
+    start(who){
+      const mine={since:performance.now(),sent:false,retry:false,said:'',run:null,who:who===undefined?null:Promise.resolve(who)}
+      if(who===undefined&&keeps(coordinator))ask(mine).catch(()=>{})
+      return mine
+    },
+    // `what` is {game,level,tried,correct}. It is fixed the first time, so a resend is the same run.
+    async finish(mine,what){
+      if(!keeps(coordinator)||mine.sent)return null
+      mine.sent=true
+      mine.retry=false
+      mine.said='Saving.'
+      changed()
+      const seconds=(performance.now()-mine.since)/1000
+      mine.run??={run_id:what.game+':'+crypto.randomUUID(),...what,...(seconds<86400?{seconds:Math.max(.001,seconds)}:{})}
+      let got=null
+      try{
+        const profile=await (mine.who??ask(mine))
+        if(!profile)mine.said='Not kept while a guest is here.'
+        else{
+          got=await coordinator.playRun({...mine.run,profile})
+          mine.said='Saved to your progress: '+got.xp+' XP.'+(got.opened?' Level '+got.opened+' of '+got.skill+' is open.':'')
+        }
+      }catch(error){
+        mine.said='Not saved. '+plainly(error)
+        mine.retry=error?.status!==409&&error?.status!==400
+        mine.sent=false
+      }
+      changed()
+      return got
+    },
+  }
+}
+
 export function createProgressPanel({coordinator}={}){
   const box=el('div',{id:'playProgress'})
   const status=el('p',{id:'playSaid',role:'status',className:'quiet'})

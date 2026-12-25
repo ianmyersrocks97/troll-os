@@ -1,6 +1,6 @@
 import {el,p,button,row} from './controls.mjs'
 import {parseCard} from './work-model.mjs'
-import {keeps,person,plainly} from './play-progress.mjs'
+import {keeps,runKeeper} from './play-progress.mjs'
 import {course,fell,parseCourse,drawCourse,play,spawn} from './work-game.mjs'
 
 function ticket(value,signal){
@@ -31,38 +31,9 @@ function crossing(value,signal,coordinator){
   let attempt=null
   // Only the course as shipped counts: an edited one can be a single step long.
   const counts=value===course&&keeps(coordinator)
-  async function finished(mine){
-    if(!counts||mine.sent)return
-    mine.sent=true
-    mine.retry=false
-    mine.said='Saving.'
-    keptNow()
-    const seconds=(performance.now()-mine.since)/1000
-    // Fixed at the first win, so a later resend is the same run.
-    mine.run??={run_id:'lanterns:'+crypto.randomUUID(),game:'lanterns',level:1,tried:level.stars+mine.falls,correct:level.stars,
-      ...(seconds<86400?{seconds:Math.max(.001,seconds)}:{})}
-    try{
-      const profile=await (mine.who??ask(mine))
-      if(!profile)mine.said='Not kept while a guest is here.'
-      else{
-        const got=await coordinator.playRun({...mine.run,profile})
-        mine.said='Saved to your progress: '+got.xp+' XP.'+(got.opened?' Level '+got.opened+' of '+got.skill+' is open.':'')
-      }
-    }catch(error){
-      mine.said='Not saved. '+plainly(error)
-      mine.retry=error?.status!==409&&error?.status!==400
-      mine.sent=false
-    }
-    keptNow()
-  }
-  // Whose attempt this is, asked once. Only a question that got no answer is asked again: a failed save never is a
-  // reason to look again, somebody else may be signed in by then.
-  const ask=mine=>mine.who=person(coordinator).catch(error=>{mine.who=null;throw error})
-  function start(){
-    attempt={falls:0,since:performance.now(),sent:false,retry:false,said:'',run:null,who:null}
-    if(!counts)return
-    ask(attempt).catch(()=>{})
-  }
+  const keeper=runKeeper(coordinator,()=>keptNow())
+  const finished=mine=>counts&&keeper.finish(mine,{game:'lanterns',level:1,tried:level.stars+mine.falls,correct:level.stars})
+  const start=()=>{attempt=Object.assign(counts?keeper.start():{},{falls:0})}
   function keptNow(){
     const said=state.won&&attempt?.said||''
     if(kept.textContent!==said)kept.textContent=said
