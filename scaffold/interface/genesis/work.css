@@ -154,3 +154,9 @@
 #board2048 span:is([data-tier="5"],[data-tier="6"],[data-tier="7"]){border-color:var(--accent);color:var(--accent)}
 #board2048 span:is([data-tier="8"],[data-tier="9"],[data-tier="10"]){border-color:var(--gold);color:var(--gold)}
 #board2048 span:is([data-tier="11"],[data-tier="12"]){background:var(--gold);color:var(--void)}
+.playStage{position:relative;width:min(100%,24em);height:min(65vh,32em);margin:.8em 0;border:1px solid var(--line);overflow:hidden;
+  --gc-1:var(--void);--gc-1-ink:var(--ink);--gc-1-edge:var(--edge);--gc-2:var(--panel);--gc-2-ink:var(--ink);--gc-2-edge:var(--edge);--gc-3:var(--gold);--gc-3-ink:var(--void);--gc-3-edge:var(--gold)}
+.playStage:is([data-game=brick],[data-game=pong],[data-game=memory]){--gc-2:var(--accent);--gc-2-ink:var(--void)}
+.playStage:is([data-game=memory],[data-game=odd]){--gc-3:var(--edge)}
+.playStage[data-game=blocks]{--gc-3:var(--panel);--gc-3-ink:var(--ink);--gc-3-edge:var(--edge)}
+.playCursor{position:absolute;border:3px solid var(--ink);box-sizing:border-box;pointer-events:none}

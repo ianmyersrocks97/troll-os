@@ -26,7 +26,7 @@ def run(s, n, who="ian", game="lanterns", level=1, tried=10, correct=10, **kw):
 
 
 def test_catalog_uses_known_needs():
-    assert len(GAMES) == 11 and all(set(g["needs"]) <= set(NEEDS) for g in GAMES.values())
+    assert len(GAMES) == 17 and all(set(g["needs"]) <= set(NEEDS) for g in GAMES.values())
 
 
 def test_a_level_opens_by_progress_and_weak_runs_cost_nothing(store):
