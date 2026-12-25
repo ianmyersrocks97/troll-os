@@ -1,18 +1,36 @@
 // HV4-09 Calm zero-idle-redraw contract. Node-only: mocks Canvas/DOM and the
 // City renderer imports so the real engine.mjs can be exercised offline.
-import {test} from 'node:test'
+import {after, test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync, writeFileSync, mkdtempSync, rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 
-const GEN = 'D:/hive-work/unified-v3/scaffold/interface/genesis'
+const GEN = import.meta.dirname
 const fileUrl = (p) => 'file:///' + p.replace(/\\/g, '/')
 const TMP = mkdtempSync(join(tmpdir(), 'hg-calm-'))
+after(() => rmSync(TMP, { recursive: true, force: true }))
 
-writeFileSync(join(TMP, 'mock-grid.mjs'), readFileSync(join('C:/Users/ianmy/AppData/Local/Temp/opencode/mock-grid.mjs'), 'utf8'))
-writeFileSync(join(TMP, 'mock-tokens.mjs'), readFileSync(join('C:/Users/ianmy/AppData/Local/Temp/opencode/mock-tokens.mjs'), 'utf8'))
-writeFileSync(join(TMP, 'mock-materials.mjs'), readFileSync(join('C:/Users/ianmy/AppData/Local/Temp/opencode/mock-materials.mjs'), 'utf8'))
+writeFileSync(join(TMP, 'mock-grid.mjs'), `
+export const layoutGrid = () => ({width:400,height:400,cw:10,ch:10,cols:40,rows:40})
+export const atlas = {width:8,height:8,cols:1,rows:1,ramp:[],edges:[]}
+export const stableGlyph = () => 1
+export const variantOf = () => 0.1
+export const ditherOf = () => 0.1
+export const edgeId = () => 1
+export const h01 = () => 0
+`)
+writeFileSync(join(TMP, 'mock-tokens.mjs'), `export const palette = { void: '#0a0a0a' }\n`)
+writeFileSync(join(TMP, 'mock-materials.mjs'), `
+export const MATERIALS = {
+  jelly:{levels:['.:','o0','Q8','M@W']},
+  water:{levels:['.:','-+','/\\\\','%#M']},
+  paper:{levels:['.:','-+','/\\\\','%#M']},
+  cloth:{levels:['.:','o0','Q8','M@W']},
+  fire:{levels:['.:','o0','Q8','M@W']},
+  crystal:{levels:['.:','o0','Q8','M@W']},
+}
+`)
 const mock = (name) => fileUrl(join(TMP, 'mock-' + name + '.mjs'))
 
 const CITY = [
@@ -68,7 +86,8 @@ const ctx = {
   drawImage(){}, getImageData(){ return { data: new Uint8ClampedArray(4) } }, putImageData(){},
   createLinearGradient(){ return { addColorStop(){} } },
   fillStyle:'', fillRect(){}, globalCompositeOperation:'', imageSmoothingQuality:'high',
-  font:'', textBaseline:'', fillText(){}, measureText(){ return { width: 0 } },
+  font:'', textBaseline:'', textAlign:'start', globalAlpha:1, shadowColor:'transparent', shadowBlur:0,
+  fillText(){}, measureText(){ return { width: 0 } },
   createRadialGradient(){ return { addColorStop(){} } },
   save(){}, restore(){}, translate(){}, rotate(){}, scale(){}, setTransform(){}, transform(){},
   beginPath(){}, moveTo(){}, lineTo(){}, arc(){}, rect(){}, fill(){}, stroke(){}, clip(){},
