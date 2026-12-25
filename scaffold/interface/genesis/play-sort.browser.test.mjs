@@ -25,8 +25,10 @@ test('pictures are sorted into piles, downloaded unchanged, counted once, and hi
   await image(1).waitFor()
   await p.waitForFunction(()=>document.querySelector('#sortPicture img')?.naturalWidth===1200)
   if(process.env.HG_SHOT)await p.screenshot({path:process.env.HG_SHOT})
-  await pile(0).click()
+  await p.locator('#sortPicture img').click()     // leaves the text box, so the focus is on nothing
+  await p.keyboard.press('1')
   await image(2).waitFor()
+  assert.equal(await p.locator('#command').inputValue(),'')
   await p.keyboard.press('2')
   await image(3).waitFor()
   await p.keyboard.press('1')
@@ -38,7 +40,15 @@ test('pictures are sorted into piles, downloaded unchanged, counted once, and hi
   await navigate('profiles');await navigate('sort')
   await image(4).waitFor()
   assert.equal(await pile(1).textContent(),'2 Work (2)')
+  await p.keyboard.press('Backspace')     // straight after walking in
+  await image(3).waitFor()
+  await pile(1).click()
+  await image(4).waitFor()
   await press('Put the rest in Not sure')
+  await place.getByText('All 4 are sorted.').waitFor()
+  await p.keyboard.press('Backspace')
+  await image(4).waitFor()
+  await p.keyboard.press('0')
   await place.getByText('All 4 are sorted.').waitFor()
   const wait=p.waitForEvent('download')
   await press('Download the piles')
@@ -55,6 +65,15 @@ test('pictures are sorted into piles, downloaded unchanged, counted once, and hi
   assert.equal(posts.length,1,'the same job counts once')
   assert.deepEqual([posts[0].game,posts[0].level,posts[0].tried,posts[0].correct],['picture-sort',1,3,3])
   assert.ok(!JSON.stringify(posts).includes('photo'),'no file name leaves the page')
+  // More pictures after that are a run of their own; the first ones are not counted twice.
+  await p.getByLabel('Choose pictures').setInputFiles([at('orient3.jpg'),at('orient8.jpg')])
+  await image(5).waitFor()
+  await p.keyboard.press('1');await image(6).waitFor();await p.keyboard.press('1')
+  const more=p.waitForEvent('download')
+  await press('Download the piles');await more
+  await said('Saved to your progress: 2 XP.')
+  assert.deepEqual(posts.map(r=>r.tried),[3,2])
+  await place.getByLabel('Name of a new pile').fill('Medical bills')
   // Somebody else signs in from another tab.
   const other=(path,body)=>p.evaluate(async([path,body])=>{
     const {token}=JSON.parse(document.querySelector('meta[name="hg-coordinator"]').content)
@@ -63,7 +82,23 @@ test('pictures are sorted into piles, downloaded unchanged, counted once, and hi
     return r.json()
   },[path,body])
   const made=await other('/api/profiles',{name:'Second'})
+  // While the pictures are being packed: nothing comes out, and everything is gone.
+  let downloads=0
+  p.on('download',()=>downloads++)
+  await p.evaluate(()=>{
+    const read=File.prototype.arrayBuffer
+    window.go=()=>{}
+    File.prototype.arrayBuffer=async function(){await new Promise(r=>{window.go=r});File.prototype.arrayBuffer=read;return read.call(this)}
+  })
+  await press('Download the piles')
+  await said('Packing.')
+  assert.equal(await place.getByRole('button',{name:'Choose pictures',exact:true}).isDisabled(),true)
   await other('/api/profiles/switch',{profile_id:(made.profile??made).id})
+  await p.evaluate(()=>window.go())
+  await place.getByText('Choose the pictures, name your piles').waitFor()
+  assert.equal(await place.getByLabel('Name of a new pile').inputValue(),'','not even a half typed name is left')
+  assert.equal(downloads,0)
+  assert.equal(posts.length,2)
   await navigate('profiles');await navigate('sort')
   await place.getByText('Choose the pictures, name your piles').waitFor()
   assert.equal(await p.locator('#sortPicture img').count(),0)

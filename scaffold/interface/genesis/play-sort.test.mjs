@@ -23,7 +23,7 @@ test('pile names stay safe, and a pile with pictures stays',()=>{
   assert.equal(g.addPile(' Mr. Smith '),'')
   assert.equal(g.addPile('a/b\\c:..'),'')
   assert.deepEqual(g.piles,['Mr. Smith','abc'])
-  for(const bad of ['','  ','ABC','not SURE'])assert.notEqual(g.addPile(bad),'')
+  for(const bad of ['','  ','ABC','not SURE','...','???','CON'])assert.notEqual(g.addPile(bad),'')
   g.pictures.push(picture('a.jpg'));g.place(1)
   assert.equal(g.dropPile(1),false)
   assert.equal(g.dropPile(0),true)

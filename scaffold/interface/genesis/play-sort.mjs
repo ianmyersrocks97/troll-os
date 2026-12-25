@@ -12,8 +12,8 @@ export const UNSURE='Not sure'
 export function newSort(){
   const pictures=[],piles=[],put=[]
   const clean=name=>{
-    const said=String(name).trim()
-    return said?safeBase(said+'.x'):''      // safeBase drops an ending, so "Mr. Smith" is given one to lose
+    const said=String(name).trim(),safe=safeBase(said+'.x')      // safeBase drops an ending, so "Mr. Smith" is given one to lose
+    return safe==='photo'&&said.toLowerCase()!=='photo'?'':safe    // that is its word for a name with nothing usable in it
   }
   return {
     pictures,piles,put,
@@ -24,7 +24,7 @@ export function newSort(){
     // Why this name cannot be used, or '' when the pile is there now.
     addPile(name){
       name=clean(name)
-      if(!name)return 'Give the pile a name.'
+      if(!name)return 'Give the pile a name that can be a folder.'
       if(piles.length>=LIMIT.piles)return 'Nine piles is the most.'
       if([UNSURE,...piles].some(n=>n.toLowerCase()===name.toLowerCase()))return 'There is a pile called '+name+' already.'
       piles.push(name)
@@ -50,13 +50,20 @@ export function newSort(){
 
 export function createSort({coordinator,signal=()=>{}}={}){
   const keeper=runKeeper(coordinator,()=>tell())
-  let game=newSort(),attempt=null,note='',owner,sure=false,asked=0,busy=false,shown=null,url='',drawn=0
+  let game=newSort(),attempt=null,note='',owner,sure=false,asked=0,shown=null,url='',drawn=0
+  let job=null       // what is being read right now; clearing drops it, and it may not touch anything after that
+  let counted=0      // pictures that already belong to a saved run
   const status=el('p',{role:'status',className:'quiet',id:'saidsort'})
   const waiting=el('p',{role:'status',className:'quiet'}),retry=button('Try again',()=>look())
   const wait=el('div',{},waiting,retry),table=el('div')
   const where=p(''),frame=el('div',{id:'sortPicture'}),piles=el('div',{className:'row',id:'sortPiles'})
   const unsure=button('',()=>put(-1)),undo=button('Undo',()=>back())
-  const rest=button('Put the rest in '+UNSURE,()=>{attempt??=keeper.start(owner);game.rest();say('The rest is in '+UNSURE+'. Undo takes them back one by one.')})
+  const rest=button('Put the rest in '+UNSURE,()=>{
+    if(!sure||job)return
+    game.rest()
+    say('The rest is in '+UNSURE+'. Undo takes them back one by one.')
+    get.focus({preventScroll:true})
+  })
   const get=button('Download the piles',()=>save(),'primary'),again=button('Save again',()=>keep())
   const fresh=button('Start over',()=>{clear();say('Cleared here. Your own files were not touched.')})
   const name=el('input',{maxLength:40,placeholder:'New pile, like Family','aria-label':'Name of a new pile'})
@@ -68,12 +75,15 @@ export function createSort({coordinator,signal=()=>{}}={}){
   }
   name.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}}
   const named=el('div',{className:'row',id:'sortNames'})
+  const pickers=[]
   const picker=(label,folder)=>{
     const pick=el('input',{type:'file',multiple:true,hidden:true,'aria-label':label})
     if(folder)pick.webkitdirectory=true
     else pick.accept='image/jpeg,image/png,image/webp'
     pick.onchange=()=>{const files=[...pick.files];pick.value='';take(files)}
-    return [button(label,()=>pick.click()),pick]
+    const open=button(label,()=>pick.click())
+    pickers.push(open)
+    return [open,pick]
   }
   const choose=fileActionsAllowed()?row(...picker('Choose pictures'),...picker('Choose a folder',true)):p('Files cannot be opened in this offline Android build.','quiet')
 
@@ -83,31 +93,32 @@ export function createSort({coordinator,signal=()=>{}}={}){
     again.hidden=!attempt?.retry
   }
   function say(text){note=text;paint()}
-  function clear(){game=newSort();attempt=null;note='';drawn++;shown=null;free()}
+  function clear(){game=newSort();attempt=null;note='';name.value='';job=null;counted=0;drawn++;shown=null;free()}
   function free(){if(url)URL.revokeObjectURL(url);url='';frame.replaceChildren()}
 
   async function take(files){
-    if(busy||!sure)return
-    busy=true
+    if(job||!sure||!files.length)return
+    const mine=game,left=[],now=job={},from=document.activeElement
     say('Looking at '+files.length+(files.length===1?' file.':' files.'))
-    const mine=game,left=[]
     let bytes=mine.pictures.reduce((s,x)=>s+x.file.size,0),full=0
     for(const file of files){
-      if(mine!==game)break
-      if(mine.pictures.length>=LIMIT.files||bytes+file.size>LIMIT.bytes){full++;continue}
       let kind={}
       try{kind=sniff(new Uint8Array(await file.slice(0,512).arrayBuffer()))}catch{}
+      if(job!==now)return
       if(!kind.type){left.push(file.name);continue}
+      if(mine.pictures.length>=LIMIT.files||bytes+file.size>LIMIT.bytes){full++;continue}
       bytes+=file.size
       mine.pictures.push({file,type:kind.type,mime:kind.mime})
     }
-    busy=false
-    if(mine!==game)return
+    job=null
     const got=files.length-left.length-full
     say([got+(got===1?' picture added.':' pictures added.'),
       left.length?left.length+(left.length===1?' file is':' files are')+' not a JPEG, PNG or WebP picture and stayed out: '+left.slice(0,5).join(', ')+(left.length>5?' and more.':'.'):'',
       full?full+' more did not fit. Sort these first: up to '+LIMIT.files+' pictures or 3.5 GB at a time.':''].filter(Boolean).join(' '))
+    refocus(from)
   }
+  // A button that was locked for a while lost the focus. It gets it back, unless the person went on.
+  function refocus(to){if(document.activeElement===document.body&&to?.isConnected)to.focus({preventScroll:true})}
   // One picture is read at a time. A picture that cannot be shown keeps its place and can still be sorted by its name.
   async function draw(){
     const now=game.pictures[game.at]??null
@@ -147,54 +158,82 @@ export function createSort({coordinator,signal=()=>{}}={}){
     }
     game.piles.forEach((n,i)=>{piles.children[i].textContent=(i+1)+' '+n+' ('+game.count(i)+')'})
     unsure.textContent='0 '+UNSURE+' ('+game.count(-1)+')'
-    for(const b of piles.children)b.disabled=!ready
+    for(const b of piles.children)b.disabled=!ready||!!job
+    for(const b of pickers)b.disabled=!!job
     piles.hidden=!game.piles.length
-    undo.disabled=!game.at||busy
+    undo.disabled=!game.at||!!job
     rest.hidden=!some||all||!game.at
+    rest.disabled=!!job
     get.hidden=!all
-    get.disabled=busy
+    get.disabled=!!job
     fresh.hidden=!some
-    fresh.disabled=busy
     tell()
     draw()
   }
   function put(pile){
-    if(!sure||busy||!game.place(pile))return
-    attempt??=keeper.start(owner)
+    if(!sure||job||!game.place(pile))return
+    if(!attempt||attempt.sent&&game.sorted>counted)attempt=keeper.start(owner)
     const what=pile<0?UNSURE:game.piles[pile]
     say(game.done?'Sorted into '+what+'. That was the last one. Download the piles when you like.':'Sorted into '+what+'.')
     if(game.done){signal('game','All pictures are sorted.');get.focus({preventScroll:true})}
   }
   function back(){
-    if(!sure||busy||!game.undo())return
+    if(!sure||job||!game.undo())return
     say('Taken back.')
     if(undo.disabled)piles.firstElementChild?.focus({preventScroll:true})
   }
   async function save(){
-    if(busy||!game.done)return
-    busy=true
+    if(!sure||job||!game.done)return
+    const mine=game,files=[],now=job={}
+    let reading=true
     say('Packing.')
-    const mine=game,files=[]
     try{
       // Read one at a time for its checksum; the ZIP then points at the files themselves, so it never sits in memory whole.
       for(const {picture,name} of mine.folders()){
-        const crc=crc32(new Uint8Array(await picture.file.arrayBuffer()))
-        if(mine!==game)return
-        files.push({name,data:picture.file,size:picture.file.size,crc})
+        const bytes=new Uint8Array(await picture.file.arrayBuffer())
+        if(job!==now)return
+        if(bytes.length!==picture.file.size)throw Error('changed')
+        files.push({name,data:picture.file,size:bytes.length,crc:crc32(bytes)})
+      }
+      reading=false
+      // Packing can take a while. Nobody else gets these pictures, so it asks once more who is here.
+      if(keeps(coordinator)){
+        const here=await person(coordinator)
+        if(job!==now)return
+        if(here!==owner){
+          clear()
+          return
+        }
       }
       download('Sorted pictures.zip',new Blob(zip(files),{type:'application/zip'}),'application/zip')
       note='Your download has '+files.length+(files.length===1?' picture':' pictures')+' in folders. These are exact copies; your own files stay where they are.'
       keep()
-    }catch{if(mine===game)note='Not packed: '+(mine.folders()[files.length]?.picture.file.name??'a file')+' could not be read. Your sorting is still here.'}
-    finally{busy=false;paint()}
+    }catch(error){
+      if(job===now)note=(reading?'Not packed: '+mine.folders()[files.length].picture.file.name+' could not be read.':'Not packed. '+plainly(error))+' Your sorting is still here.'
+    }finally{
+      if(job===now)job=null
+      if(!job)table.isConnected&&mine!==game?look():paint()
+      refocus(get)
+    }
   }
   // The job counts once, when it is taken home. The level only says how much practice there was: it locks nothing here.
   async function keep(){
-    const mine=attempt,tried=game.sorted
-    if(!mine||mine.sent||!tried)return
-    let level=1
-    try{if(owner)level=(await coordinator.playProgress()).games.find(g=>g.id==='picture-sort')?.level??1}catch{}
-    if(mine===attempt)await keeper.finish(mine,{game:'picture-sort',level,tried,correct:tried})
+    const mine=attempt
+    if(!mine||mine.sent||mine.keeping)return
+    if(!mine.tried){
+      mine.tried=game.sorted-counted
+      if(mine.tried<1)return
+      counted+=mine.tried
+    }
+    mine.keeping=true
+    try{
+      // Level 1 is open to everybody, so it is right whenever there is no answer about this very person.
+      const got=owner?await coordinator.playProgress().catch(()=>null):null
+      const level=got?.profile===owner?got?.games.find(g=>g.id==='picture-sort')?.level??1:1
+      await keeper.finish(mine,{game:'picture-sort',level,tried:mine.tried,correct:mine.tried})
+    }finally{mine.keeping=false}
+    // Pictures that were added while the first ones could not be saved.
+    if(mine===attempt&&mine.sent&&game.sorted>counted){attempt=keeper.start(owner);await keep()}
   }
   // Every visit asks who is here. Until the answer the pictures are out of sight, and somebody else never sees them.
   async function look(){
@@ -220,11 +259,16 @@ export function createSort({coordinator,signal=()=>{}}={}){
     paint()
   }
   coordinator?.onProfileChange?.(()=>{if(table.isConnected)look();else asked++})
-  table.onkeydown=e=>{
-    if(e.target===name||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return
-    if(/^[0-9]$/.test(e.key)){e.preventDefault();put(Number(e.key)-1)}
-    else if(e.key==='Backspace'){e.preventDefault();back()}
-  }
+  // The keys work wherever the focus is on this place's page, except where text is typed. They come before the page's own, which
+  // would take a digit as the start of a command.
+  globalThis.addEventListener?.('keydown',e=>{
+    if(!table.isConnected||!sure||!game.pictures.length||!game.piles.length||e.metaKey||e.ctrlKey||e.altKey)return
+    if(e.target.closest?.('input,textarea,select,[contenteditable]')||!/^([0-9]|Backspace)$/.test(e.key))return
+    e.preventDefault();e.stopPropagation()
+    if(e.repeat)return
+    if(e.key==='Backspace')back()
+    else put(Number(e.key)-1)
+  },true)
   table.append(choose,row(name,button('Add pile',add)),named,where,frame,piles,row(undo,rest,get,again,fresh),status)
   return {
     panel(){
