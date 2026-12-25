@@ -52,7 +52,7 @@ export function createSort({coordinator,signal=()=>{}}={}){
   const keeper=runKeeper(coordinator,()=>tell())
   let game=newSort(),attempt=null,note='',owner,sure=false,asked=0,shown=null,url='',drawn=0
   let job=null       // what is being read right now; clearing drops it, and it may not touch anything after that
-  let counted=0      // pictures that already belong to a saved run
+  let taken=0,counted=0      // pictures in named piles: the most that were ever downloaded, and how many of those are saved
   const status=el('p',{role:'status',className:'quiet',id:'saidsort'})
   const waiting=el('p',{role:'status',className:'quiet'}),retry=button('Try again',()=>look())
   const wait=el('div',{},waiting,retry),table=el('div')
@@ -93,7 +93,7 @@ export function createSort({coordinator,signal=()=>{}}={}){
     again.hidden=!attempt?.retry
   }
   function say(text){note=text;paint()}
-  function clear(){game=newSort();attempt=null;note='';name.value='';job=null;counted=0;drawn++;shown=null;free()}
+  function clear(){game=newSort();attempt=null;note='';name.value='';job=null;taken=counted=0;drawn++;shown=null;free()}
   function free(){if(url)URL.revokeObjectURL(url);url='';frame.replaceChildren()}
 
   async function take(files){
@@ -172,7 +172,7 @@ export function createSort({coordinator,signal=()=>{}}={}){
   }
   function put(pile){
     if(!sure||job||!game.place(pile))return
-    if(!attempt||attempt.sent&&game.sorted>counted)attempt=keeper.start(owner)
+    if(!attempt||attempt.saved&&game.sorted===counted+1)attempt=keeper.start(owner)
     const what=pile<0?UNSURE:game.piles[pile]
     say(game.done?'Sorted into '+what+'. That was the last one. Download the piles when you like.':'Sorted into '+what+'.')
     if(game.done){signal('game','All pictures are sorted.');get.focus({preventScroll:true})}
@@ -202,38 +202,44 @@ export function createSort({coordinator,signal=()=>{}}={}){
         if(job!==now)return
         if(here!==owner){
           clear()
+          look()
           return
         }
       }
       download('Sorted pictures.zip',new Blob(zip(files),{type:'application/zip'}),'application/zip')
       note='Your download has '+files.length+(files.length===1?' picture':' pictures')+' in folders. These are exact copies; your own files stay where they are.'
+      taken=Math.max(taken,mine.sorted)
       keep()
     }catch(error){
       if(job===now)note=(reading?'Not packed: '+mine.folders()[files.length].picture.file.name+' could not be read.':'Not packed. '+plainly(error))+' Your sorting is still here.'
     }finally{
-      if(job===now)job=null
-      if(!job)table.isConnected&&mine!==game?look():paint()
-      refocus(get)
+      // Whoever dropped this job has painted already.
+      if(job===now){job=null;paint();refocus(get)}
     }
   }
   // The job counts once, when it is taken home. The level only says how much practice there was: it locks nothing here.
+  // An attempt stays the current one until it is saved, so a failed save is never lost behind a newer one.
   async function keep(){
-    const mine=attempt
-    if(!mine||mine.sent||mine.keeping)return
-    if(!mine.tried){
-      mine.tried=game.sorted-counted
-      if(mine.tried<1)return
-      counted+=mine.tried
+    const who=owner
+    if(attempt?.saved&&taken>counted){
+      attempt=keeper.start(who)
+      attempt.since=-Infinity      // sorted while the last run was still being saved; how long it took is not known
     }
+    const mine=attempt
+    if(!mine||mine.saved||mine.keeping)return
+    mine.tried||=taken-counted
+    if(!mine.tried)return
     mine.keeping=true
-    try{
-      // Level 1 is open to everybody, so it is right whenever there is no answer about this very person.
-      const got=owner?await coordinator.playProgress().catch(()=>null):null
-      const level=got?.profile===owner?got?.games.find(g=>g.id==='picture-sort')?.level??1:1
-      await keeper.finish(mine,{game:'picture-sort',level,tried:mine.tried,correct:mine.tried})
-    }finally{mine.keeping=false}
-    // Pictures that were added while the first ones could not be saved.
-    if(mine===attempt&&mine.sent&&game.sorted>counted){attempt=keeper.start(owner);await keep()}
+    // Level 1 is open to everybody, so it is right whenever there is no answer about this very person.
+    const got=who?await coordinator.playProgress().catch(()=>null):null
+    if(mine!==attempt)return
+    const level=got?.profile===who?got?.games.find(g=>g.id==='picture-sort')?.level??1:1
+    await keeper.finish(mine,{game:'picture-sort',level,tried:mine.tried,correct:mine.tried})
+    mine.keeping=false
+    if(mine!==attempt||!mine.sent)return
+    mine.saved=true
+    counted+=mine.tried
+    if(taken>counted)await keep()
   }
   // Every visit asks who is here. Until the answer the pictures are out of sight, and somebody else never sees them.
   async function look(){
@@ -259,10 +265,10 @@ export function createSort({coordinator,signal=()=>{}}={}){
     paint()
   }
   coordinator?.onProfileChange?.(()=>{if(table.isConnected)look();else asked++})
-  // The keys work wherever the focus is on this place's page, except where text is typed. They come before the page's own, which
+  // The keys work wherever the focus is while this place can be seen (the menu only hides it), except where text is typed. They come before the page's own, which
   // would take a digit as the start of a command.
   globalThis.addEventListener?.('keydown',e=>{
-    if(!table.isConnected||!sure||!game.pictures.length||!game.piles.length||e.metaKey||e.ctrlKey||e.altKey)return
+    if(!table.checkVisibility?.()||!sure||!game.pictures.length||!game.piles.length||e.metaKey||e.ctrlKey||e.altKey)return
     if(e.target.closest?.('input,textarea,select,[contenteditable]')||!/^([0-9]|Backspace)$/.test(e.key))return
     e.preventDefault();e.stopPropagation()
     if(e.repeat)return

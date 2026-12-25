@@ -13774,7 +13774,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	}
 	function safeBase(name) {
 		const base = String(name ?? "").replace(/\.[^.]{0,8}$/, "").replace(/[\u0000-\u001f\u007f<>:"/\\|?*\u202a-\u202e\u2066-\u2069]/g, "").replace(/^[.\s]+|[.\s]+$/g, "").slice(0, 60);
-		return /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(base) || !base ? "photo" : base;
+		return /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(base) || !base ? "photo" : base;
 	}
 	var outName = (name, p, format) => safeBase(name) + "-" + p.width + "x" + p.height + "." + EXT[format];
 	var CRC = (() => {
@@ -13935,7 +13935,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const keeper = runKeeper(coordinator, () => tell());
 		let game = newSort(), attempt = null, note = "", owner, sure = false, asked = 0, shown = null, url = "", drawn = 0;
 		let job = null;
-		let counted = 0;
+		let taken = 0, counted = 0;
 		const status = el("p", {
 			role: "status",
 			className: "quiet",
@@ -14018,7 +14018,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			note = "";
 			name.value = "";
 			job = null;
-			counted = 0;
+			taken = counted = 0;
 			drawn++;
 			shown = null;
 			free();
@@ -14124,7 +14124,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		function put(pile) {
 			if (!sure || job || !game.place(pile)) return;
-			if (!attempt || attempt.sent && game.sorted > counted) attempt = keeper.start(owner);
+			if (!attempt || attempt.saved && game.sorted === counted + 1) attempt = keeper.start(owner);
 			const what = pile < 0 ? UNSURE : game.piles[pile];
 			say(game.done ? "Sorted into " + what + ". That was the last one. Download the piles when you like." : "Sorted into " + what + ".");
 			if (game.done) {
@@ -14160,45 +14160,49 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					if (job !== now) return;
 					if (here !== owner) {
 						clear();
+						look();
 						return;
 					}
 				}
 				download("Sorted pictures.zip", new Blob(zip(files), { type: "application/zip" }), "application/zip");
 				note = "Your download has " + files.length + (files.length === 1 ? " picture" : " pictures") + " in folders. These are exact copies; your own files stay where they are.";
+				taken = Math.max(taken, mine.sorted);
 				keep();
 			} catch (error) {
 				if (job === now) note = (reading ? "Not packed: " + mine.folders()[files.length].picture.file.name + " could not be read." : "Not packed. " + plainly(error)) + " Your sorting is still here.";
 			} finally {
-				if (job === now) job = null;
-				if (!job) table.isConnected && mine !== game ? look() : paint();
-				refocus(get);
+				if (job === now) {
+					job = null;
+					paint();
+					refocus(get);
+				}
 			}
 		}
 		async function keep() {
+			const who = owner;
+			if (attempt?.saved && taken > counted) {
+				attempt = keeper.start(who);
+				attempt.since = -1e400;
+			}
 			const mine = attempt;
-			if (!mine || mine.sent || mine.keeping) return;
-			if (!mine.tried) {
-				mine.tried = game.sorted - counted;
-				if (mine.tried < 1) return;
-				counted += mine.tried;
-			}
+			if (!mine || mine.saved || mine.keeping) return;
+			mine.tried ||= taken - counted;
+			if (!mine.tried) return;
 			mine.keeping = true;
-			try {
-				const got = owner ? await coordinator.playProgress().catch(() => null) : null;
-				const level = got?.profile === owner ? got?.games.find((g) => g.id === "picture-sort")?.level ?? 1 : 1;
-				await keeper.finish(mine, {
-					game: "picture-sort",
-					level,
-					tried: mine.tried,
-					correct: mine.tried
-				});
-			} finally {
-				mine.keeping = false;
-			}
-			if (mine === attempt && mine.sent && game.sorted > counted) {
-				attempt = keeper.start(owner);
-				await keep();
-			}
+			const got = who ? await coordinator.playProgress().catch(() => null) : null;
+			if (mine !== attempt) return;
+			const level = got?.profile === who ? got?.games.find((g) => g.id === "picture-sort")?.level ?? 1 : 1;
+			await keeper.finish(mine, {
+				game: "picture-sort",
+				level,
+				tried: mine.tried,
+				correct: mine.tried
+			});
+			mine.keeping = false;
+			if (mine !== attempt || !mine.sent) return;
+			mine.saved = true;
+			counted += mine.tried;
+			if (taken > counted) await keep();
 		}
 		async function look() {
 			const mine = ++asked;
@@ -14228,7 +14232,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			else asked++;
 		});
 		globalThis.addEventListener?.("keydown", (e) => {
-			if (!table.isConnected || !sure || !game.pictures.length || !game.piles.length || e.metaKey || e.ctrlKey || e.altKey) return;
+			if (!table.checkVisibility?.() || !sure || !game.pictures.length || !game.piles.length || e.metaKey || e.ctrlKey || e.altKey) return;
 			if (e.target.closest?.("input,textarea,select,[contenteditable]") || !/^([0-9]|Backspace)$/.test(e.key)) return;
 			e.preventDefault();
 			e.stopPropagation();

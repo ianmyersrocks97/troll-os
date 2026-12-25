@@ -183,7 +183,7 @@ export function plan(src,params){
 export function safeBase(name){
   const base=String(name??'').replace(/\.[^.]{0,8}$/,'')
     .replace(/[\u0000-\u001f\u007f<>:"/\\|?*\u202a-\u202e\u2066-\u2069]/g,'').replace(/^[.\s]+|[.\s]+$/g,'').slice(0,60)
-  return /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(base)||!base?'photo':base
+  return /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(base)||!base?'photo':base
 }
 export const outName=(name,p,format)=>safeBase(name)+'-'+p.width+'x'+p.height+'.'+EXT[format]
 

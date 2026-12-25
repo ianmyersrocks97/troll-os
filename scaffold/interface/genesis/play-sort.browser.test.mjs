@@ -115,3 +115,104 @@ test('pictures are sorted into piles, downloaded unchanged, counted once, and hi
   await image(1).waitFor()
   assert.deepEqual(faults,[])
 })
+
+test('a save that fails, is slow or belongs to somebody else never costs or moves a point',async t=>{
+  const {page:p,navigate,faults}=await liveGenesis(t,{width:420,height:900})
+  const place=p.locator('#playsort'),said=text=>p.locator('#saidsort').filter({hasText:text}).waitFor()
+  const press=name=>place.getByRole('button',{name,exact:true}).click()
+  const at1=n=>place.getByText('Picture '+n+' of').waitFor()
+  const load=async(...names)=>p.getByLabel('Choose pictures').setInputFiles(names.map(at))
+  const take=async()=>{const d=p.waitForEvent('download');await press('Download the piles');await d}
+  const key=k=>p.keyboard.press(k)
+  const posts=[]
+  let hold=null,fail=false
+  await p.route('**/api/play/run',async r=>{
+    posts.push(r.request().postDataJSON())
+    if(hold)await hold
+    return fail?r.abort():r.fallback()
+  })
+  const gate=()=>{let go;hold=new Promise(r=>{go=r});return ()=>{hold=null;go()}}
+  await navigate('sort')
+  await place.getByText('Choose the pictures, name your piles').waitFor()
+  await load('orient1.jpg','orient6.jpg','orient3.jpg')
+  await said('3 pictures added.')
+  await place.getByLabel('Name of a new pile').fill('Family');await key('Enter')
+  await p.locator('#sortPicture img').click()
+  // The menu only hides this place: the keys belong to the menu then.
+  await key('F2')
+  await place.waitFor({state:'hidden'})
+  await key('1')
+  assert.equal(await p.locator('#sortPiles button').first().textContent(),'1 Family (0)')
+  await navigate('profiles');await navigate('sort')
+  await at1(1)
+  await key('1');await key('1');await key('1')
+  // The save is slow, another picture is sorted meanwhile, and then the save fails.
+  fail=true
+  let go=gate()
+  await take()
+  await said('Saving.')
+  await load('orient8.jpg');await at1(4)
+  await key('1')
+  go()
+  await said('Not saved.')
+  fail=false
+  await press('Save again')
+  await said('Saved to your progress: 3 XP.')
+  assert.equal(posts[0].run_id,posts[1].run_id,'a resend is the same run')
+  await take()
+  await said('Saved to your progress: 1 XP.')
+  assert.equal('seconds' in posts[2],false,'no made up time')
+  // Fewer than were counted, then more again.
+  await load('plain-300x200.png');await at1(5)
+  await key('1');await key('Backspace');await key('Backspace');await key('0');await key('0')
+  await take()
+  await said('Your download has 5 pictures')
+  await key('Backspace');await key('Backspace');await key('1');await key('1')
+  await take()
+  await said('Saved to your progress: 1 XP.')
+  assert.deepEqual(posts.map(r=>r.tried),[3,3,1,1])
+  // Start over while packing: the new start is left alone.
+  await p.evaluate(()=>{
+    const read=File.prototype.arrayBuffer
+    File.prototype.arrayBuffer=async function(){await new Promise(r=>{window.go=r});File.prototype.arrayBuffer=read;return read.call(this)}
+  })
+  await press('Download the piles')
+  await said('Packing.')
+  await press('Start over')
+  const name=place.getByLabel('Name of a new pile')
+  await name.fill('Trips')
+  let asked=0
+  p.on('request',r=>{if(r.url().endsWith('/api/profiles'))asked++})
+  await p.evaluate(()=>window.go())
+  await p.waitForTimeout(200)
+  assert.equal(asked,0)
+  assert.equal(await name.inputValue(),'Trips')
+  assert.equal(await name.evaluate(n=>n===document.activeElement),true)
+  // The answer about the level is somebody else's: level 1. If they are here by then, nothing is sent.
+  await key('Enter')
+  let progress={profile:'somebody',games:[{id:'picture-sort',level:3}]},wait=null
+  await p.route('**/api/play',async r=>{if(wait)await wait;return r.fulfill({json:progress})})
+  await load('orient1.jpg');await at1(1);await p.locator('#sortPicture img').click();await key('1')
+  await take()
+  await said('Saved to your progress: 1 XP.')
+  assert.equal(posts.at(-1).level,1)
+  await load('orient6.jpg');await at1(2);await key('1')
+  const slow=p.waitForRequest('**/api/play')
+  let answer;wait=new Promise(r=>{answer=r})
+  await take();await slow
+  const second=await p.evaluate(async()=>{
+    const {token}=JSON.parse(document.querySelector('meta[name="hg-coordinator"]').content)
+    const post=async(path,body)=>(await fetch(path,{method:'POST',headers:{'X-HG-Token':token,'Content-Type':'application/json'},body:JSON.stringify(body)})).json()
+    const made=await post('/api/profiles',{name:'Second'}),id=(made.profile??made).id
+    await post('/api/profiles/switch',{profile_id:id})
+    return id
+  })
+  await navigate('profiles');await navigate('sort')
+  await place.getByText('Choose the pictures, name your piles').waitFor()
+  progress={profile:second,games:[{id:'picture-sort',level:3}]}
+  const before=posts.length
+  answer()
+  await p.waitForTimeout(200)
+  assert.equal(posts.length,before)
+  assert.deepEqual(faults.filter(f=>!/play\/run|ERR_FAILED/.test(String(f?.text??f))),[])
+})

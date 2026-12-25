@@ -1,7 +1,7 @@
 {
  "file": "Pantheon.local.html",
- "bytes": 164551510,
- "sha256": "db4823d4659898c4a75681efe4f7de55a05761f3cdc61e51701f5625bea6e6c1",
+ "bytes": 164551635,
+ "sha256": "5a1b2e30e978ca752febc8e324bcd000e38fb58b9bf61610515b40b45d90a8dd",
  "inputs": {
   "alarm-games/blocks.js": "d18a77f8d78b7b15f699e1ca7c742b20ad737c9f5f89108606b33b57247e706b",
   "alarm-games/brick.js": "7df2e1738c6d4a6f90ab223d57d85338c129dc89a4c5fa0f95d5de4ed47bfd12",
@@ -55,7 +55,7 @@
   "pack-track.mjs": "440c6789f56be3bbb24d2b00a16bf4c6bb3f55ab5a39e0915bb4d321002d3837",
   "pantheon.css": "11d56f9707c021d8cb6b447a91db4e85403f4b256b1b33ae80e525ac8f10c253",
   "pantheon.mjs": "7019c3ea791c467c46b5bb17781d85511f7db02c43c48416c126a14ac809e885",
-  "photo-ops.mjs": "a0d28ef10e1887f81c5adebd9cff918b505ffe46816d811e853eb9d0e8945508",
+  "photo-ops.mjs": "b61e8b395d40b83b5665adaf13e9b606dd919709e3a7af448e015ea78ea6e6c9",
   "photo-settings.mjs": "32dbb7fc1201be8c8bffaee6194cd51a8e896d125c34b5c2a9cd34fae91778e0",
   "photo-task.css": "76c3cb2823bddfb1446a1d7be808d4f8e27a58dfbf26b4917ed0e9d50cfb0a8a",
   "photo-task.mjs": "aa495e2fc3df27a9b8cfea3b503de41d32514644ffd1485a4cdd4511ea55ec1a",
@@ -65,7 +65,7 @@
   "play-games.mjs": "35d55d535d0d72547a9c83647937d56f9b674c58634038014494a43bb20528e2",
   "play-place.mjs": "dcc9a79b70792dfc5cabcb4c85b3cb291684607c0f6994500d3e68e525640714",
   "play-progress.mjs": "e856527f02f3103bb90ad2ddd949b3285237aae06e9115afea2490dcca5a92f3",
-  "play-sort.mjs": "03b2831571ee69246ffa9d33c9a379fd3e1342787c543a0ffd40acfdeec9db3c",
+  "play-sort.mjs": "63d0d2f5c713c2ad712a6f688af6364dec059ded331c0cc215502272106c490d",
   "portable-forge.css": "5186629d48d6a6be9075c0af30450763caea9d329f59f73eae5b6d9ea5bb9cea",
   "powervr-agui-adapter.mjs": "ed7d1090b11d63cafa28780580dec6ee37b96d6e545a05122e9f4dc50c5d64f5",
   "professions.css": "6d46fee8f5630c2e0d5ae1fd23b754b971e537a2f06be57ebf8bfae4f81484a7",
