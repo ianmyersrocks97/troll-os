@@ -37,7 +37,7 @@ def stage(name: str, python: Path, job: Path) -> None:
     log, stopped = job.parent / "log.txt", None
     with open(log, "w", encoding="utf-8") as out:
         process = subprocess.Popen([str(python), "-B", str(PIPELINE / "make_god.py"), name, str(job)], stdout=out, stderr=subprocess.STDOUT,
-                                   stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONIOENCODING": "utf-8", "HIVE_PANTHEON_ART": str(ART)})
+                                   stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONIOENCODING": "utf-8", "HIVE_PANTHEON_ART": str(ART), "HIVE_PANTHEON_FACES": str(FACES)})
         while True:
             try:
                 code = process.wait()

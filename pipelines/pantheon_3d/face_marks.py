@@ -20,7 +20,7 @@ from pathlib import Path
 import mediapipe as mp
 import numpy as np
 from mediapipe.tasks.python import BaseOptions, vision
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 from faces import BROWS, CHIN, CORNERS, EYES, LIPS, NOSE, SIDES
 
@@ -50,15 +50,54 @@ def by_hand(k):
     return m
 
 
+def draw_eyes(picture, m):
+    """The painter sometimes leaves an eye without a pupil: pale and blind from a step away. Draw a pupil, a dark rim and a spot of light between
+    the lids, in the eye's own colour. m: the 478 places in pixels. Returns the picture and whether it needed that; both eyes or neither."""
+    v, eyes = np.asarray(picture.convert("RGB")).astype(float), []
+    yy, xx = np.mgrid[:v.shape[0], :v.shape[1]].astype(float)
+    for side, first in (("R", 468), ("L", 473)):
+        x, y = m[first]
+        r = np.hypot(*(m[first + 1:first + 5] - m[first]).T).mean()
+        d = np.hypot(xx - x, yy - y) / r
+        ring = (d > .5) & (d < .85) & (yy > y - .3 * r)                    # below the lashes
+        own = v[ring].mean(0)
+        eyes.append((side, x, y, r, d, own, r > 4 and v[d < .3].mean() > .55 * own.mean()))      # too small to matter, or it has a pupil
+    if not any(e[-1] for e in eyes):
+        return picture, False
+    for side, x, y, r, d, own, _ in eyes:
+        lids = Image.new("L", picture.size)
+        up, low = (m[list(lid)] for lid in EYES[side])
+        ImageDraw.Draw(lids).polygon([tuple(p) for p in [*up, *low[::-1]]], fill=255)
+        inside = np.asarray(lids.filter(ImageFilter.GaussianBlur(float(r) * .08))) / 255
+        soft = lambda edge, wide=.16: np.clip((edge - d) / wide + .5, 0, 1)
+        colour = v.mean(2, keepdims=True) + (v - v.mean(2, keepdims=True)) * .4              # the white of the eye is not violet
+        for amount, paint in ((soft(1.08), own * (.75 - .45 * np.clip((d - .55) / .5, 0, 1))[..., None]), (soft(.46), own * .08),
+                              (np.clip((.2 - np.hypot(xx - x + .34 * r, yy - y + .34 * r) / r) / .12 + .5, 0, 1), np.full(3, 250.))):
+            colour = colour * (1 - amount[..., None]) + paint * amount[..., None]
+        v = v * (1 - inside[..., None]) + colour * inside[..., None]
+    return Image.fromarray(v.clip(0, 255).astype("uint8")), True
+
+
 def main():
     gods = json.loads((HERE / "gods.json").read_text("utf8"))
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--god", action="append", choices=gods)
+    p.add_argument("--eyes", action="store_true", help="only give work/<god>/face.png pupils if it has none, before it goes onto the mesh")
     a = p.parse_args()
     if not MODEL.exists() or hashlib.sha256(MODEL.read_bytes()).hexdigest() != SHA:
         sys.exit(f"{MODEL} is missing or not the pinned file: download it from the address above")
     finder = vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(
         base_options=BaseOptions(model_asset_path=str(MODEL)), min_face_detection_confidence=.1, min_face_presence_confidence=.1))
+    if a.eyes:
+        for god in a.god or gods:
+            path = HERE / f"work/{god}/face.png"
+            picture = Image.open(path).convert("RGB")
+            found = finder.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=np.asarray(picture))).face_landmarks
+            if found:                                        # a muzzle or a mask keeps the eyes it was painted with
+                picture, drawn = draw_eyes(picture, np.array([(q.x * picture.width, q.y * picture.height) for q in found[0]]))
+                picture.save(path)
+                print(god, "pupils drawn:", drawn)
+        return
     path = HERE / "faces.json"
     made = json.loads(path.read_text("utf8")) if path.exists() else {}
     for god in a.god or gods:

@@ -417,13 +417,41 @@ def test_a_shoe_follows_one_leg_and_a_borrowed_arm_mark_finds_the_arm(monkeypatc
     assert skeleton.onto_arm(arm(2, 3), .3, .53, 1) == .53                      # nothing there: the error further on says so
 
 
-def test_the_head_window_past_the_top_edge_is_backdrop(tmp_path):
+def test_the_head_window_past_the_top_edge_is_backdrop(tmp_path, monkeypatch):
     """A tall crown puts it there; black was then taken for the backdrop, and the real one was painted on the crown."""
     from PIL import Image
 
+    monkeypatch.syspath_prepend(str(Path(make_god.__file__).parent))
     import generate_gods
     page = Image.new("RGB", (400, 800), (170, 171, 172))
     page.paste((200, 30, 30), (120, 10, 280, 790))
     page.save(tmp_path / "front.png")
     generate_gods.head_crop(tmp_path / "front.png", tmp_path / "head.png")
     assert Image.open(tmp_path / "head.png").getpixel((512, 2)) == (170, 171, 172)
+
+
+def test_a_blind_portrait_gets_two_pupils_and_a_good_one_stays_as_it_is(monkeypatch):
+    """Selene was painted with pale violet eyes and nothing in them."""
+    import types
+
+    import numpy as np
+    from PIL import Image, ImageDraw
+    for name, has in (("mediapipe", {}), ("mediapipe.tasks", {}), ("mediapipe.tasks.python", {"BaseOptions": None, "vision": None})):      # only main() needs the finder
+        module = types.ModuleType(name)
+        module.__dict__.update(has)
+        monkeypatch.setitem(sys.modules, name, module)
+    monkeypatch.delitem(sys.modules, "face_marks", raising=False)
+    monkeypatch.syspath_prepend(str(Path(make_god.__file__).parent))
+    import face_marks
+    marks = face_marks.by_hand({"eye": [.1, .5, .05, .025], "nose": .6, "brow": .4, "mouth": [.7, .05], "chin": .8, "side": .2}) * 400
+    page, spots = Image.new("RGB", (400, 400), (220, 180, 160)), {468: (160, 200), 473: (240, 200)}
+    for first, (x, y) in spots.items():
+        marks[first:first + 5] = [(x, y), (x + 9, y), (x, y - 9), (x - 9, y), (x, y + 9)]
+        ImageDraw.Draw(page).ellipse((x - 9, y - 9, x + 9, y + 9), fill=(180, 160, 230))
+    done, drawn = face_marks.draw_eyes(page, marks)
+    assert drawn and all(sum(done.getpixel((x + 1, y + 1))) < 120 for x, y in spots.values())
+    assert done.getpixel((200, 200)) == page.getpixel((200, 200)) and done.getpixel((160, 180)) == page.getpixel((160, 180))      # nose and lid
+    ring = done.getpixel((166, 203))
+    assert ring[2] > ring[1] and ring[2] > ring[0]                      # still violet
+    again, drawn = face_marks.draw_eyes(done, marks)
+    assert not drawn and np.array_equal(np.asarray(again), np.asarray(done))

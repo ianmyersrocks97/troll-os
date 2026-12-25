@@ -783,7 +783,7 @@ def moving_face(new, doc, old, blob, god, quality):
     rows["WEIGHTS"] = np.zeros((len(joint), len(bones)))
     np.add.at(rows["WEIGHTS"], (np.arange(len(joint))[:, None], joint.astype(int)), weight)
     triangles = np.array(values(old, blob, p["indices"])).astype(int).reshape(-1, 3)
-    rows, triangles, moves, (hollow, hollow_faces, teeth, tooth_faces) = faces.build(MARKS[god], rows, triangles, bones.index("C_Head"), FINE[quality])
+    rows, triangles, moves, (hollow, hollow_faces, teeth, tooth_faces) = faces.build(MARKS[god], rows, triangles, bones.index("C_Head"), FINE[quality], GODS[god].get("arched_teeth", False))
     best = np.argsort(-rows["WEIGHTS"], axis=1)[:, :4]
     share = np.take_along_axis(rows["WEIGHTS"], best, 1)
     skin = doc["meshes"][0]["primitives"][0]

@@ -155,7 +155,7 @@ def split(rows, faces, where):
     return new, np.array(out)
 
 
-def build(marks, rows, faces, head_joint, fine):
+def build(marks, rows, faces, head_joint, fine, arched=False):
     """rows: POSITION, NORMAL, TEXCOORD_0 and WEIGHTS (one column per bone). fine: longest edge near the eyes and mouth, in eye spans.
     Returns the finer skin, its triangles, shape -> movement, and the mouth behind the lips (points, triangles, first tooth triangle)."""
     face = Face(marks, rows, rows["WEIGHTS"][:, head_joint])
@@ -230,7 +230,8 @@ def build(marks, rows, faces, head_joint, fine):
     curve = np.polyval(np.polyfit(xs - face.mouth, face.depth(np.stack([xs, face.lip(xs)], 1)), 2), xs - face.mouth)
     hollow = np.concatenate([under([(face.mouth + (x - face.mouth) * wide, face.lip(face.mouth) + dy * s, z) for x, z in zip(xs, curve)], .1)
                              for dy, wide in ((.12, 1), (0, 1), (-.16, 1), (-.3, .9), (-.42, .7))])
-    teeth = np.concatenate([under([(face.mouth + (x - face.mouth) * .84, face.lip(x) + dy * s, z) for x, z in zip(xs, curve)], .03) for dy in (.07, -.07)])
+    drop = .14 * np.sqrt(1 - np.linspace(-1, 1, 9) ** 2) if arched else np.full(9, .14)      # straight across, the end teeth can hang out of a small mouth like fangs
+    teeth = np.concatenate([under([(face.mouth + (x - face.mouth) * (.66 if arched else .84), face.lip(x) + (.07 - d) * s, z) for x, z, d in zip(xs, curve, row)], .03) for row in (0 * drop, drop)])
     teeth[:, 2] = np.tile(teeth.reshape(2, 9, 3)[:, :, 2].min(0), 2)
     hollow[:, 2] = np.minimum(hollow[:, 2], np.tile(teeth[:9, 2], 5) - .05 * s)
     grid = lambda r: [t for j in range(r - 1) for i in range(8) for a in [j * 9 + i] for t in ((a, a + 9, a + 10), (a, a + 10, a + 1))]
