@@ -541,9 +541,52 @@ export function buildMeshPanel(opts = {}) {
     textNode('p', HARDWARE_STATUS_NOTE, { className: 'quiet' }))
 
   const meshStatusEl = el('div', { id: 'hgMeshStatus', 'aria-live': 'polite' })
+  const dutiesOut = el('div', { id: 'hgMeshDutiesOut', 'aria-live': 'polite' })
   const challengeOut = el('div', { id: 'hgMeshChallengeOut', 'aria-live': 'polite' })
   const devicesOut = el('div', { id: 'hgMeshDevicesOut', 'aria-live': 'polite' })
   const leasesOut = el('div', { id: 'hgMeshLeasesOut', 'aria-live': 'polite' })
+
+  function formatAge(ageSeconds) {
+    if (ageSeconds == null || typeof ageSeconds !== 'number' || !Number.isFinite(ageSeconds) || ageSeconds < 0) {
+      return 'no presence report'
+    }
+    const whole = Math.floor(ageSeconds)
+    if (whole < 120) return String(whole) + 's ago'
+    return String(Math.floor(whole / 60)) + 'm ago'
+  }
+
+  function renderDuties(duties, note = '') {
+    if (note) {
+      dutiesOut.replaceChildren(textNode('p', note, { className: 'quiet' }))
+      return
+    }
+    const assignments = (duties && typeof duties === 'object' && duties.assignments && typeof duties.assignments === 'object')
+      ? Object.values(duties.assignments)
+      : []
+    if (!assignments.length) {
+      dutiesOut.replaceChildren(textNode('p', 'No advisory duties computed yet.', { className: 'quiet' }))
+      return
+    }
+    const authority = String(duties?.authority ?? 'coordinator_advisory')
+    const headerKids = [
+      textNode('strong', 'Advisory Duties (' + authority + ')'),
+      textNode('p', 'Local PC keeps authority. Physical multi-device hardware is not run.', { className: 'quiet' }),
+    ]
+    if (typeof duties?.advisory_note === 'string' && duties.advisory_note.trim()) {
+      headerKids.push(textNode('p', duties.advisory_note, { className: 'quiet' }))
+    }
+    const kids = [el('div', { className: 'hold-frame' }, ...headerKids)]
+    for (const item of assignments) {
+      const did = String(item?.device_id ?? 'device')
+      const dutyList = Array.isArray(item?.duties) && item.duties.length ? item.duties.map(String).join(', ') : 'none'
+      const vMode = String(item?.visual_mode ?? 'unknown')
+      const prov = String(item?.provenance ?? 'paired-device')
+      kids.push(el('div', { className: 'hold-frame', 'data-duty-device': did },
+        textNode('strong', did + ' · ' + dutyList),
+        textNode('p', 'Visual mode: ' + vMode + ' · Provenance: ' + prov + ' (advisory label)', { className: 'quiet' })))
+    }
+    dutiesOut.replaceChildren(...kids)
+  }
 
   let deviceNameDraft = ''
   const deviceNameRow = input('Pairing device label', '', (val) => { deviceNameDraft = val }, 64)
@@ -593,12 +636,23 @@ export function buildMeshPanel(opts = {}) {
     const cards = list.map((dev, idx) => {
       const devId = String(dev?.device_id ?? dev?.id ?? 'device-' + String(idx + 1))
       const name = String(dev?.device_name ?? dev?.name ?? dev?.label ?? devId)
-      const role = String(dev?.role ?? dev?.platform ?? 'peer')
+      const role = String(dev?.device_role ?? dev?.role ?? dev?.platform ?? 'peer')
       const revoked = dev?.revoked === true || String(dev?.status ?? '').toLowerCase() === 'revoked'
       const st = revoked ? 'revoked' : String(dev?.status ?? 'paired')
+      const freshness = revoked
+        ? 'revoked'
+        : (dev?.report_fresh === true ? 'fresh' : (dev?.report_age_s != null ? 'stale' : 'unreported'))
+      const ageLabel = formatAge(dev?.report_age_s)
+      const prov = String(dev?.provenance ?? (revoked ? 'revoked-device' : 'paired-device'))
+      const dutiesText = Array.isArray(dev?.advised_duties) && dev.advised_duties.length
+        ? dev.advised_duties.map(String).join(', ')
+        : 'none'
+      const visualText = dev?.advised_visual_mode ? String(dev.advised_visual_mode) : 'unreported'
       const kids = [
         textNode('strong', name + ' (' + devId + ') · ' + st),
         textNode('p', 'Role: ' + role + ' · Status: ' + st, { className: 'quiet' }),
+        textNode('p', 'Duties: ' + dutiesText + ' · Visual mode: ' + visualText, { className: 'quiet' }),
+        textNode('p', 'Presence: ' + freshness + ' (' + ageLabel + ') · Provenance: ' + prov + ' (advisory label)', { className: 'quiet' }),
       ]
       if (!revoked) {
         const revBtn = button('Revoke ' + devId, () => handleRevokeDevice(devId))
@@ -610,6 +664,8 @@ export function buildMeshPanel(opts = {}) {
         className: 'hold-frame',
         'data-device-id': devId,
         'data-status': st,
+        'data-freshness': freshness,
+        'data-provenance': prov,
       }, ...kids)
     })
     devicesOut.replaceChildren(...cards)
@@ -659,6 +715,7 @@ export function buildMeshPanel(opts = {}) {
     currentDevices = Array.isArray(res?.devices) ? res.devices : []
     currentWorkers = Array.isArray(res?.workers) ? res.workers : []
     currentLeases = Array.isArray(res?.leases) ? res.leases : []
+    renderDuties(res?.duties)
     renderDevices(currentDevices)
     renderLeases(currentWorkers, currentLeases)
   }
@@ -725,6 +782,7 @@ export function buildMeshPanel(opts = {}) {
     const getSlots = resolveMethod(client, 'getSlotsWorld', 'v4SlotsWorld')
     if (!(isClientLive(opts) && (getMesh || getSlots))) {
       meshStatusEl.replaceChildren(textNode('p', OFFLINE, { className: 'quiet' }))
+      renderDuties(null, OFFLINE)
       renderDevices([], OFFLINE)
       renderLeases([], [], OFFLINE)
       renderSlotsWorld(null, OFFLINE)
@@ -737,10 +795,12 @@ export function buildMeshPanel(opts = {}) {
         renderMesh(await getMesh())
       } catch (e) {
         lastError = String(e?.message ?? e)
+        renderDuties(null, lastError)
         renderDevices([], lastError)
         renderLeases([], [], lastError)
       }
     } else {
+      renderDuties(null, OFFLINE)
       renderDevices([], OFFLINE)
       renderLeases([], [], OFFLINE)
     }
@@ -831,6 +891,7 @@ export function buildMeshPanel(opts = {}) {
   challengeOut.replaceChildren(
     textNode('p', live ? 'No active pairing challenge.' : OFFLINE, { className: 'quiet' })
   )
+  renderDuties(null, live ? 'Press Refresh mesh & slots to load advisory duties.' : OFFLINE)
   renderDevices([], live ? 'Press Refresh mesh & slots to load paired devices.' : OFFLINE)
   renderLeases([], [], live ? 'Press Refresh mesh & slots to load workers and leases.' : OFFLINE)
   slotStatusEl.replaceChildren(
@@ -844,6 +905,8 @@ export function buildMeshPanel(opts = {}) {
       hardwareBanner,
       row(refreshBtn),
       meshStatusEl,
+      h('Advisory Node Duties'),
+      dutiesOut,
       h('Device Pairing (RT-X02 / RT-X04)'),
       deviceNameRow,
       row(challengeBtn),

@@ -2,6 +2,13 @@ export const commands = ['Map','Forge','Skills','Resources','Work orders','Contr
 export type Command = typeof commands[number]
 export type Rect = {x:number;y:number;w:number;h:number}
 export function layout(cols:number,rows:number,plain=false,kind='desktop') {
+  if (kind==='watch') {
+    if (![cols,rows].every(Number.isSafeInteger) || cols<16 || rows<10) throw Error('Minimum watch grid 16 x 10')
+    return {
+      panels:[{label:'Open on PC',id:'open-on-pc',focusable:true,rect:{x:0,y:rows-1,w:cols,h:1}}],
+      body:{x:0,y:0,w:cols,h:rows-1}
+    }
+  }
   if (![cols,rows].every(Number.isSafeInteger) || cols<24 || rows<14) throw Error('Minimum grid 24 x 14')
   const across = plain || kind==='phone' || cols<40 ? 1 : cols<84 ? 3 : 6
   const height = 6/across

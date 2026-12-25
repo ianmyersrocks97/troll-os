@@ -520,8 +520,90 @@ test('offline file:// dormancy, missing optional methods, and rejected calls nev
   assert.ok(collectText(document.getElementById('hgCovScheduleOut')).includes('coordinator busy'))
   assert.ok(collectText(document.getElementById('hgCovRecipesOut')).includes('coordinator busy'))
   assert.ok(collectText(document.getElementById('hgReforgeProposalsOut')).includes('coordinator busy'))
+  assert.ok(collectText(document.getElementById('hgMeshDutiesOut')).includes('coordinator busy'))
   assert.ok(collectText(document.getElementById('hgMeshChallengeOut')).includes('coordinator busy'))
   assert.ok(collectText(document.getElementById('hgSlotStatus')).includes('coordinator busy'))
+})
+
+test('Device mesh renders advisory duties, presence freshness/age, and provenance labels safely (K6)', async () => {
+  const evil = '<img src=x onerror=alert(1)>'
+  const api = {
+    coordinator: {
+      isLive: () => true,
+      getMeshStatus: async () => ({
+        ok: true,
+        hardware_tested: false,
+        duties: {
+          authority: 'coordinator_advisory',
+          advisory_note: 'local_report absent; ' + evil,
+          assignments: {
+            'dev-fresh': { device_id: 'dev-fresh', duties: ['BRAIN', 'FACE'], visual_mode: 'full', provenance: 'paired-device' },
+            'dev-xss': { device_id: 'dev-xss', duties: [evil], visual_mode: evil, provenance: evil },
+          },
+        },
+        devices: [
+          {
+            device_id: 'dev-fresh',
+            device_name: 'Workstation',
+            device_role: 'worker_node',
+            status: 'paired',
+            report_fresh: true,
+            report_age_s: 12,
+            advised_duties: ['BRAIN', 'FACE'],
+            advised_visual_mode: 'full',
+            provenance: 'paired-device',
+          },
+          {
+            device_id: 'dev-stale',
+            device_name: 'Old Laptop',
+            device_role: 'worker_node',
+            status: 'paired',
+            report_fresh: false,
+            report_age_s: 185,
+            advised_duties: [],
+            advised_visual_mode: 'poses',
+            provenance: 'paired-device',
+          },
+          {
+            device_id: 'dev-revoked',
+            device_name: 'Lost Phone',
+            device_role: 'phone_companion',
+            status: 'revoked',
+            revoked: true,
+            report_fresh: false,
+            report_age_s: null,
+            advised_duties: [],
+            advised_visual_mode: null,
+            provenance: 'revoked-device',
+          },
+        ],
+        workers: [],
+        leases: [],
+      }),
+    },
+  }
+
+  buildMeshPanel(api).panel()
+  await document.getElementById('hgMeshRefreshBtn').click()
+
+  const dutiesTxt = collectText(document.getElementById('hgMeshDutiesOut'))
+  assert.ok(dutiesTxt.includes('coordinator_advisory'))
+  assert.ok(dutiesTxt.includes('local_report absent'))
+  assert.ok(dutiesTxt.includes('BRAIN, FACE'))
+  assert.ok(dutiesTxt.includes(evil))
+
+  const cards = document.getElementById('hgMeshDevicesOut')._children
+  assert.equal(cards[0].getAttribute('data-freshness'), 'fresh')
+  assert.equal(cards[0].getAttribute('data-provenance'), 'paired-device')
+  assert.ok(collectText(cards[0]).includes('12s ago'))
+  assert.equal(cards[1].getAttribute('data-freshness'), 'stale')
+  assert.ok(collectText(cards[1]).includes('3m ago'))
+  assert.ok(collectText(cards[1]).includes('poses'))
+  assert.equal(cards[2].getAttribute('data-freshness'), 'revoked')
+  assert.equal(cards[2].getAttribute('data-provenance'), 'revoked-device')
+  assert.equal(findButtons(cards[2]).length, 0, 'revoked card has no revoke button')
+  assert.equal(findButtons(cards[0]).length, 1, 'fresh paired card keeps revoke button')
+  assert.equal(findButtons(cards[1]).length, 1, 'stale paired card keeps revoke button')
 })
 
 test('XSS safety: adversarial HTML/script strings render strictly as literal textContent', async () => {
