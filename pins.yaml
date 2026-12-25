@@ -4,6 +4,42 @@
   "checked_at": "2026-12-13T00:04:59.158404+00:00",
   "disposition": "ADOPT: upstream tools; NEW: standard-library model admission because no listed upstream tool enforces this project pin and storage contract",
   "tools": {
+    "ruflo": {
+      "version": "3.88.1",
+      "source_url": "https://www.npmjs.com/package/ruflo/v/3.88.1",
+      "url": "https://registry.npmjs.org/ruflo/-/ruflo-3.88.1.tgz",
+      "integrity": "sha512-oQqC8+R/W06XdaEBH7LLsXWn8DowiYK8Kkck6SP3qxXJBG7wzHAi+BlxZj0RkTQS8pR30eDgO6kLdyphsEvA9Q==",
+      "license": "MIT",
+      "checked_at": "2026-12-23T01:49:45.498817+00:00",
+      "lock": {
+        "path": "scaffold/config/ruflo/package-lock.json",
+        "sha256_lf": "7880b592afcd6745bdb151a1c6585a26ab1a813517654c7b154c36fc2adc0a68",
+        "manifest": "scaffold/config/ruflo/package.json",
+        "packages": 743
+      },
+      "entry_sha256": "a8b15bf4ef582a5263c9594d1364e589249ad742ddd0143b1384ee7e81eee3e9",
+      "node": {
+        "version": "24.19.0",
+        "path": "C:\\Program Files\\nodejs\\node.exe",
+        "sha256": "3602f2bb1a10f2cbab4c36886218a33c1ab3db87290e73b033c46c77147d0237"
+      },
+      "verification": "Copy lock and manifest into runtime_path, then: npm ci --ignore-scripts --registry https://registry.npmjs.org/ (npm checks each sha512 integrity). Five bundled packages are covered by the @claude-flow/cli archive integrity.",
+      "evidence": "evidence/ruflo-3.88.1/osv-and-licences.json",
+      "status": "INSTALLED_SCRIPTS_DISABLED_LOCAL_USE_ONLY",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "ids": [
+          "GHSA-rfgr-cjwv-66j6"
+        ],
+        "status": "ONE_MATCH_semver@7.7.3_range_parsing_ReDoS; no untrusted ranges are passed in"
+      },
+      "open_gaps": [
+        "LICENCE_REVIEW (not cleared to ship): LGPL-3.0-or-later (sharp/libvips) and MPL-2.0 packages in the tree; 5 entries declare no licence: @claude-flow/mcp 3.1.9, @claude-flow/security 3.0.8 (x2), @claude-flow/memory 3.4.3, @claude-flow/shared 3.0.11",
+        "install scripts were not run; native addons without a prebuilt package stay unbuilt",
+        "earlier overseer hold HI-03 (installed npx copy of Ruflo, isolation unproven) is not closed by this pin"
+      ],
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\tools\\ruflo\\3.88.1"
+    },
     "uv": {
       "version": "0.13.15",
       "source_url": "https://github.com/astral-sh/uv/releases/tag/0.13.15",

@@ -1,0 +1,58 @@
+{
+ "checked_at": "2026-12-23T01:49:45.498817+00:00",
+ "source": "https://api.osv.dev/v1/querybatch",
+ "queried": 661,
+ "hits": {
+  "semver@7.7.3": [
+   "GHSA-rfgr-cjwv-66j6"
+  ]
+ },
+ "licences": {
+  "MIT": 485,
+  "Apache-2.0": 119,
+  "MIT OR Apache-2.0": 41,
+  "ISC": 26,
+  "LGPL-3.0-or-later": 17,
+  "BSD-3-Clause": 17,
+  "MPL-2.0": 10,
+  "BlueOak-1.0.0": 7,
+  "None": 5,
+  "Apache-2.0 AND LGPL-3.0-or-later": 4,
+  "BSD-2-Clause": 2,
+  "(MIT OR CC0-1.0)": 2,
+  "SEE LICENSE IN README.md": 1,
+  "Apache-2.0 AND LGPL-3.0-or-later AND MIT": 1,
+  "(MIT OR WTFPL)": 1,
+  "(Zlib OR MIT OR Apache-2.0)": 1,
+  "Unlicense": 1,
+  "(BSD-2-Clause OR MIT OR Apache-2.0)": 1,
+  "0BSD": 1,
+  "http://geraintluff.github.io/tv4/LICENSE.txt": 1
+ },
+ "no_declared_licence": [
+  "node_modules/@claude-flow/cli/node_modules/@claude-flow/mcp@3.1.9",
+  "node_modules/@claude-flow/cli/node_modules/@claude-flow/security@3.0.8",
+  "node_modules/@claude-flow/memory@3.4.3",
+  "node_modules/@claude-flow/security@3.0.8",
+  "node_modules/@claude-flow/shared@3.0.11"
+ ],
+ "bundled_without_own_integrity": [
+  "node_modules/@claude-flow/cli/node_modules/@claude-flow/codex",
+  "node_modules/@claude-flow/cli/node_modules/@claude-flow/mcp",
+  "node_modules/@claude-flow/cli/node_modules/@claude-flow/plugin-agent-federation",
+  "node_modules/@claude-flow/cli/node_modules/@claude-flow/security",
+  "node_modules/@claude-flow/cli/node_modules/@claude-flow/security/node_modules/zod"
+ ],
+ "install_scripts_not_run": [
+  "node_modules/@claude-flow/cli",
+  "node_modules/@google/genai",
+  "node_modules/agentdb",
+  "node_modules/agentic-flow",
+  "node_modules/agentic-flow/node_modules/better-sqlite3",
+  "node_modules/argon2",
+  "node_modules/better-sqlite3",
+  "node_modules/hnswlib-node",
+  "node_modules/onnxruntime-node",
+  "node_modules/protobufjs"
+ ]
+}

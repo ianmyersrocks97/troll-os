@@ -128,6 +128,12 @@ def test_server_passes_the_label_to_the_hive_and_still_never_swaps(server, sent,
     assert jobs[0]["task_type"] == "hard-reasoning" and out["mode"] == "local-model" and sent[0][1]["model"] == GPT
 
 
+def test_server_request_treats_an_unreadable_lane_file_as_held(server, sent):
+    tmp, _, ask = server
+    (tmp / "hexgenie-lms-lane.json").write_text("{", encoding="utf-8")
+    assert ask()[0]["mode"] == "declined" and sent == []
+
+
 def test_server_request_during_a_load_returns_at_once(server, sent):
     tmp, swap, ask = server
     (swap / "swap.json").write_text(json.dumps({"backend": BIG, "phase": "loading", "jobs": 0}), encoding="utf-8")
