@@ -1,0 +1,137 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createTownie, assign, REPORT_S} from '../src/world/townie.js'
+import * as r from '../src/world/room.js'
+
+const job = (o = {}) => ({id: 'j1', state: 'running', progress: 0, site: {x: 5, z: 5}, ...o})
+const walkIn = n => { let left = n; return {crates: {x: 0, z: 0}, go: () => --left <= 0 && ((left = n), true)} }
+const now = {crates: {}, go: () => true}
+
+test('townie: all six states, in order, and the work lasts exactly as long as the job', () => {
+  const seen = [], b = createTownie({id: 1, onState: x => seen.push(x.state)}), j = job()
+  assert.equal(b.step(1, now), 'IDLE'); assert.ok(b.take(j)); assert.equal(b.take(job({id: 'j2'})), false)
+  const way = walkIn(3)
+  b.step(.1, way); b.step(.1, way); assert.equal(b.state, 'FETCH'); b.step(.1, way); assert.equal(b.state, 'WORK'); assert.ok(b.carrying)
+  for (let i = 0; i < 1000; i++) b.step(1, now)
+  assert.equal(b.state, 'WORK', 'no timer ends the work')
+  j.state = 'done'; b.step(.1, now); assert.equal(b.state, 'DEPOSIT'); b.step(.1, now); assert.equal(b.state, 'REPORT')
+  b.step(REPORT_S - .1, now); assert.equal(b.state, 'REPORT'); b.step(.2, now)
+  assert.equal(b.job, null); assert.deepEqual(seen, ['FETCH', 'WORK', 'DEPOSIT', 'REPORT', 'IDLE'])
+})
+test('townie: a job done before he arrives is still delivered', () => {
+  const b = createTownie({id: 1}), j = job({state: 'done'})
+  b.take(j); assert.deepEqual([1, 2, 3].map(() => b.step(.1, now)), ['WORK', 'DEPOSIT', 'REPORT'])
+})
+for (const when of ['FETCH', 'WORK']) test(`townie: a failure while in ${when} blocks, a retry starts again from the crates`, () => {
+  const b = createTownie({id: 1}), j = job({reason: 'disk full'})
+  b.take(j); if (when === 'WORK') b.step(.1, now)
+  assert.equal(b.state, when)
+  j.state = 'failed'; b.step(.1, now); assert.equal(b.state, 'BLOCKED'); assert.equal(b.carrying, false)
+  for (let i = 0; i < 100; i++) b.step(9, now)
+  assert.equal(b.state, 'BLOCKED', 'it does not free itself')
+  assert.equal(b.retry(), false, 'the same dead job is no retry'); assert.equal(b.retry(job({state: 'cancelled'})), false)
+  const again = job({id: 'j2'})
+  assert.ok(b.retry(again)); assert.equal(b.state, 'FETCH'); assert.equal(b.job, again)
+  again.state = 'done'; for (let i = 0; i < 3; i++) b.step(.1, now)
+  assert.equal(b.state, 'REPORT')
+})
+test('townie: blocked, then the job was restarted elsewhere, let go, or cancelled', () => {
+  const start = () => { const b = createTownie({id: 1}), j = job({state: 'failed'}); b.take(j); b.step(.1, now); return [b, j] }
+  let [b, j] = start(); j.state = 'running'; assert.equal(b.step(.1, now), 'FETCH')
+  ;[b, j] = start(); assert.ok(b.letGo()); assert.equal(b.state, 'IDLE'); assert.equal(b.job, null); assert.equal(b.letGo(), false)
+  ;[b, j] = start(); j.state = 'cancelled'; assert.equal(b.step(.1, now), 'IDLE')
+})
+test('assign: one bot a job, never more than the slots, nothing that was already told', () => {
+  const bots = [1, 2, 3].map(id => createTownie({id})), jobs = ['a', 'b', 'c'].map(id => job({id}))
+  assign(bots, [job({id: 'x', state: 'cancelled'}), job({id: 'y', told: true}), ...jobs], 2)
+  assert.deepEqual(bots.map(b => b.job?.id), ['a', 'b', undefined])
+  assign(bots, jobs, 2); assert.equal(bots[2].job, null); assign(bots, jobs, 3); assert.equal(bots[2].job.id, 'c')
+  bots[0].job.state = 'failed'; bots[0].step(.1, now); bots[2].job.state = 'cancelled'; bots[2].step(.1, now)
+  assign(bots, [job({id: 'd', state: 'done'})], 2); assert.equal(bots[2].job.id, 'd', 'a blocked one holds no slot, a finished job is still told')
+})
+
+test('room: blocks survive the trip to the file and back', () => {
+  const a = r.createRoom()
+  a.run({cmd: 'block.set', x: 5, y: 6, z: 7, block: 'gold'}); a.run({cmd: 'thing.put', id: 't1', item: 'lamp', seed: 4, detail: 'draft', x: 9, y: 4, z: 9, yaw: 0})
+  a.run({cmd: 'pin.put', id: 'p1', widget: 'dial', source: 'vram', title: 'Memory', body: '', x: 9, y: 4, z: 9, yaw: 0}); a.run({cmd: 'temple.open', god: 'golem', x: 50, z: 10})
+  a.player = {x: 31, y: 4, z: 40, yaw: 0}
+  const file = JSON.stringify(a.state()), b = r.createRoom(JSON.parse(file))
+  assert.equal(JSON.stringify(b.state()), file); assert.equal(b.damaged, false); assert.ok(file.length < 40_000)
+})
+test('room: every command can be undone, and tells what it changed', () => {
+  const a = r.createRoom(), before = () => JSON.stringify(a.state())
+  for (const c of [{cmd: 'block.set', x: 30, y: 8, z: 30, block: 'crystal'}, {cmd: 'block.fill', x0: 1, y0: 5, z0: 1, x1: 4, y1: 1, z1: 3, block: 'brick'},
+    {cmd: 'temple.open', god: 'zeus', x: 3, z: 3}, {cmd: 'trophy.add', id: 'k', name: 'Kraken', when: 5}]) {
+    const was = before(), {undo, diff} = a.run(c)
+    assert.notEqual(before(), was); assert.ok(diff.length)
+    a.run(undo); assert.equal(before(), was, c.cmd)
+  }
+  a.run({cmd: 'trophy.add', id: 'k', name: 'Kraken', when: 5}); const was = before()
+  a.run(a.run({cmd: 'trophy.remove', id: 'k'}).undo); assert.equal(before(), was)
+  assert.equal(a.run({cmd: 'block.set', x: 30, y: 15, z: 30, block: null}).undo, null, 'nothing changed, nothing to undo')
+})
+test('room: commands from outside are checked', () => {
+  const a = r.createRoom(), was = JSON.stringify(a.state())
+  for (const bad of [null, [], 'x', {}, {cmd: 'constructor'}, {cmd: 'block.set', x: 1, y: 1, z: 1}, {cmd: 'block.set', x: 64, y: 1, z: 1, block: 'gold'}, {cmd: 'block.set', x: 1, y: 0, z: 1, block: null},
+    {cmd: 'block.set', x: 1, y: 1, z: 1, block: 'toString'}, {cmd: 'block.set', x: 1, y: 1, z: 1, block: 'gold', extra: 1}, {cmd: 'block.fill', x0: 0, y0: 1, z0: 0, x1: 63, y1: 19, z1: 63, block: null},
+    {cmd: 'thing.put', id: 'a b', item: 'lamp', seed: 1, detail: 'draft', x: 1, y: 1, z: 1, yaw: 0}, {cmd: 'temple.open', god: '__proto__', x: 1, z: 1}, {cmd: 'pin.remove', id: 'none'}]) assert.throws(() => a.run(bad), JSON.stringify(bad))
+  assert.equal(JSON.stringify(a.state()), was)
+})
+test('room: a damaged file gives a fresh room and says so; one bad entry is only left out', () => {
+  const good = r.createRoom().state()
+  for (const bad of [{}, {version: 1}, {...good, blocks: [1, 1]}, {...good, blocks: [80000, 99, 1920, 0]}, {...good, blocks: [-5, 0]}]) assert.equal(r.createRoom(bad).damaged, true)
+  const room = r.createRoom({...good, pins: [{id: 'x', widget: 'bomb'}, null], player: {x: 1e9, y: 0, z: 0, yaw: 0}})
+  assert.equal(room.damaged, false); assert.equal(room.lists.pins.length, 0); assert.equal(room.player, null)
+})
+test('look and walk: a ray finds the block and the cell before it; nobody falls through or walks into walls', () => {
+  const a = r.createRoom(), hit = r.look(a, {x: 10.5, y: 5.6, z: 10.5}, {x: 0, y: -1, z: 0})
+  assert.deepEqual([hit.x, hit.y, hit.z, hit.before.y], [10, 3, 10, 4]); assert.equal(r.look(a, {x: 10.5, y: 5.6, z: 10.5}, {x: 0, y: 1, z: 0}), null)
+  const p = {x: 10, y: 15, z: 10}, v = {x: 0, y: -60, z: 0}; let down = false
+  for (let i = 0; i < 40; i++) down = r.walk(a, p, {...v}, .1) || down
+  assert.ok(down); assert.equal(p.y, 4)
+  const q = {x: 22, y: 4, z: 27}; for (let i = 0; i < 100; i++) r.walk(a, q, {x: 9, y: 0, z: 0}, .1)
+  assert.ok(q.x < 23.8, 'the house wall holds')
+  const e = {x: 1, y: 4, z: 1}; for (let i = 0; i < 50; i++) r.walk(a, e, {x: -9, y: 0, z: 0}, .1); assert.ok(e.x >= .3)
+})
+
+import * as plans from '../src/world/plans.js'
+import {checkOrder, hiveState, readTask} from '../src/world/jobs.js'
+import {createGovernor} from '../src/world/link.js'
+import {GODS} from '../../scaffold/interface/genesis/arena/roster.mjs'
+test('plans: every temple and wing fits, no two temples touch, each has its way in', () => {
+  const taken = new Map()
+  for (const g of GODS) {
+    const cells = plans.templeCells(g), {x, z, facing} = plans.templeSite(g), a = r.createRoom()
+    a.run({cmd: 'blocks.lay', cells})
+    for (const [cx, , cz] of cells) { const k = cx + ',' + cz; assert.ok(!taken.has(k) || taken.get(k) === g, g + ' stands on ' + taken.get(k)); taken.set(k, g) }
+    for (const s of [0, 1, 2]) for (const y of [4, 5]) assert.equal(a.solid(x + facing[0] * s, y, z + facing[1] * s), false, g + ': the portal is walled up')
+    assert.equal(a.solid(x, 3, z), true)
+  }
+  for (let n = 0; plans.wingCells(n); n++) { const cells = plans.wingCells(n), a = r.createRoom(); a.run({cmd: 'blocks.lay', cells}); for (const [x, , z] of cells) assert.ok(!taken.has(x + ',' + z)) }
+  assert.equal(plans.wingCells(3), null)
+  const c = plans.CRATES; assert.equal(r.createRoom().solid(Math.floor(c.x), 4, Math.floor(c.z)), false)
+})
+test('plans: three wings, then no more', () => {
+  const room = {cmd: 'order.room'}
+  assert.deepEqual([[], [0], [0, 2], [0, 1, 2]].map(b => plans.planOf(room, new Set(b))?.wing), [0, 1, 1, undefined])
+  assert.equal(plans.planOf({cmd: 'order.temple', god: 'iris'}, new Set()).item, 'arch')
+})
+test('orders from outside are checked', () => {
+  assert.deepEqual(checkOrder({cmd: 'order.furniture', item: 'lamp'}), {cmd: 'order.furniture', item: 'lamp', detail: 'draft'})
+  for (const bad of [null, {}, {cmd: 'order.furniture'}, {cmd: 'order.furniture', item: 'tower'}, {cmd: 'order.temple', god: 'thor'}, {cmd: 'order.room', x: 1}, {cmd: 'order.room', detail: 'huge'}]) assert.throws(() => checkOrder(bad))
+})
+test('HIVE records: the shapes task_store.py really writes', () => {
+  const ok = [{action: 'read-file', revoked: null}], items = [{name: 'a.png', status: 'done'}, {name: 'b.png', status: 'pending'}]
+  const see = t => { const {steps, state, paused, draft} = readTask(t); return [state, paused, draft, steps.map(s => s.state).join()] }
+  assert.deepEqual(see({authorized: ok, inputs: {}}), ['queued', false, true, ''])
+  assert.deepEqual(see({authorized: ok, run: {state: 'running', items}}), ['running', false, false, 'done,queued'])
+  assert.deepEqual(see({authorized: ok, run: {state: 'paused', items}}), ['queued', true, false, 'done,queued'])
+  assert.deepEqual(see({authorized: [{action: 'read-file', revoked: 5}]}), ['cancelled', false, true, ''])
+  assert.deepEqual(see({authorized: ok, run: {state: 'revoked', items}}).slice(0, 1), ['cancelled'])
+  assert.equal(readTask({run: {items: 'junk'}}).steps.length, 0)
+})
+test('HIVE words and the governor: an unknown word opens nothing, one spike changes nothing', () => {
+  assert.deepEqual(['done', 'revoked', 'RUNNING', 'paused', 'error', '??'].map(hiveState), ['done', 'cancelled', 'running', 'queued', 'failed', 'queued'])
+  const g = createGovernor()
+  assert.deepEqual(['NORMAL', 'NORMAL', 'CRITICAL', 'NORMAL', 'CRITICAL', 'CRITICAL', null, null].map(g), [null, 'NORMAL', 'NORMAL', 'NORMAL', 'NORMAL', 'CRITICAL', 'CRITICAL', null])
+})

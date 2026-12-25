@@ -36,3 +36,5 @@ __pycache__/
 /scaffold/interface/genesis/Pantheon.local.html
 /scaffold/interface/genesis/Arena.local.html
 .claude-flow/
+/client/WorldTree.local.html
+/client/models/

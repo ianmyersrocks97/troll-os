@@ -1,0 +1,133 @@
+// The living space: blocks, furniture, portals, pinned instruments, the vault and the workers. It shows; what may change is decided in room.js.
+import {THREE, detail, createPlace, label} from './stage.js'
+import {meshOf} from '../../../scaffold/interface/genesis/arena/yard.mjs'
+import {catalogItem} from '../../../scaffold/interface/genesis/arena/forge/catalog.mjs'
+import {createBlocks} from './blocks3d.js'
+import {createCrew} from './crew.js'
+import {CRATES, templeSite} from './plans.js'
+import {FLOOR} from './room.js'
+import {colourOf} from './gods.js'
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
+export const STARS = 5                                          // blows he can take
+export function createBase({lean, room, onState}) {
+  const place = createPlace('base', lean), {scene} = place, blocks = createBlocks({room, lean}), crew = createCrew({scene, room, lean, onState}), cast = o => { o.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = !lean }); return o }
+  place.sun.target.position.set(32, 4, 34); place.sun.position.add(place.sun.target.position)
+  scene.add(blocks.group)
+  const lights = Array.from({length: lean ? 1 : 3}, () => { const l = new THREE.PointLight('#ffc27a', 34, 13, 1.7); scene.add(l); return l })
+  const metal = new THREE.MeshStandardMaterial({color: '#4a4068', roughness: .45, metalness: .7}), gold = new THREE.MeshStandardMaterial({color: '#e0a93f', roughness: .3, metalness: .85, emissive: '#5a3a08'}), wood = detail(new THREE.MeshStandardMaterial({color: '#a87848', roughness: .85}), {fragment: 'float bd=fract(vIn.y*3.+.5);diffuseColor.rgb*=mix(.4,1.,smoothstep(0.,.1,min(bd,1.-bd)))*(.75+.4*vnoise(vec2(vAt.x*3.+vAt.z*3.,vAt.y*14.)));'})
+  const box = new THREE.BoxGeometry(1, 1, 1), stick = (g, m, x, y, z, a, b, c) => { const o = new THREE.Mesh(box, m); o.position.set(x, y, z); o.scale.set(a, b, c); g.add(o); return o }
+
+  // ---- the vault: twenty crates, as many whole ones as the disk is full
+  const vault = new THREE.Group(), crates = []; scene.add(vault); vault.position.set(CRATES.x, FLOOR, CRATES.z)
+  for (let i = 0; i < 20; i++) { const c = stick(vault, wood, (i % 5 - 2) * .95, Math.floor(i / 10) * .92 + .45, -1.9 - Math.floor(i % 10 / 5) * .95, .86, .86, .86); const l = new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({color: '#8f7bd0'})); l.position.copy(c.position); l.scale.copy(c.scale); vault.add(l); crates.push([c, l]) }
+  cast(vault)
+  // ---- where HIVE's own tasks are worked at
+  const desk = new THREE.Group(); desk.position.set(50.5, FLOOR, 34.5); stick(desk, metal, 0, .45, 0, 1.5, .9, 1); const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.42), new THREE.MeshStandardMaterial({color: '#6ff0da', emissive: '#6ff0da', emissiveIntensity: 1.6, roughness: .2})); gem.position.y = 1.7; desk.add(gem); cast(desk); scene.add(desk)
+
+  // ---- portals
+  const portals = new Map(), sheet = new THREE.PlaneGeometry(1.9, 2.9)
+  function portal(god) {
+    const {x, z, facing} = templeSite(god), m = new THREE.Mesh(sheet, new THREE.ShaderMaterial({side: THREE.DoubleSide, uniforms: {c: {value: new THREE.Color(colourOf(god))}, t: place.time}, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'varying vec2 u;uniform vec3 c;uniform float t;void main(){vec2 p=(u-.5)*vec2(1.,1.5);float r=length(p),a=atan(p.y,p.x);float s=sin(a*3.+r*22.-t*3.)*.5+.5;gl_FragColor=vec4(mix(c*.25,c*2.2,pow(s,3.)*smoothstep(.75,.05,r))+c*smoothstep(.1,.0,r),1.);}'}))
+    m.position.set(x + .5, FLOOR + 1.45, z + .5); m.rotation.y = Math.atan2(facing[0], facing[1]); m.userData.portal = god; scene.add(m)
+    portals.set(god, m)
+  }
+  // ---- things from the workshop
+  const things = new Map(), wanted = new Set()
+  function putThing(t, result) {
+    drop(things, t.id)
+    const m = meshOf(result); cast(m); m.position.set(t.x, t.y - .03, t.z); m.rotation.y = t.yaw; if (t.item === 'arch') m.scale.setScalar(.92)
+    m.userData.thing = t.id; m.geometry.computeBoundingBox(); scene.add(m); things.set(t.id, m)
+  }
+  function drop(map, id) { const m = map.get(id); if (!m) return; m.traverse(o => { if (o.isMesh && o.geometry !== box && o.geometry !== sheet) o.geometry.dispose(); if (o.userData.own) { o.material.map?.dispose(); o.material.dispose() } }); m.removeFromParent(); map.delete(id) }
+  // ---- pinned instruments
+  const pins = new Map(), cap = new THREE.CylinderGeometry(.24, .26, .12, 20), ring = new THREE.TorusGeometry(.5, .05, 8, 40), hand = new THREE.BoxGeometry(.045, .42, .03).translate(0, .19, 0)
+  function putPin(p) {
+    drop(pins, p.id)
+    const g = new THREE.Group(); g.position.set(p.x, p.y, p.z); g.rotation.y = p.yaw; g.userData.pin = p.id
+    if (p.widget === 'button') { stick(g, metal, 0, .45, 0, .55, .9, .55); const b = new THREE.Mesh(cap, new THREE.MeshStandardMaterial({color: '#ff3b5c', emissive: '#ff3b5c', emissiveIntensity: .8, roughness: .35})); b.position.y = .96; g.add(b); g.userData.cap = b }
+    else {
+      stick(g, metal, 0, .6, 0, .12, 1.2, .12); stick(g, metal, 0, .05, 0, .6, .1, .5)
+      const tex = label(p.title, p.widget === 'dial' ? {w: 256, h: 256, size: 64, middle: true} : {w: 512, h: 320, size: 40}), face = new THREE.Mesh(p.widget === 'dial' ? new THREE.CircleGeometry(.5, 40) : new THREE.PlaneGeometry(1.5, .94), new THREE.MeshBasicMaterial({map: tex, toneMapped: false}))
+      face.position.set(0, 1.62, .07); face.userData.own = true; g.add(face); g.userData.tex = tex; g.userData.was = ''
+      if (p.widget === 'dial') { const r = new THREE.Mesh(ring, gold); r.position.copy(face.position); g.add(r); const h = new THREE.Mesh(hand, new THREE.MeshBasicMaterial({color: '#ffc27a'})); h.position.set(0, 1.62, .1); g.add(h); g.userData.hand = h }
+      else stick(g, metal, 0, 1.62, 0, 1.62, 1.06, .1)
+    }
+    cast(g); scene.add(g); pins.set(p.id, g)
+  }
+  // ---- trophies on a shelf along the back wall of the house
+  const shelf = new THREE.Group(), cup = new THREE.LatheGeometry([[0, 0], [.14, 0], [.13, .04], [.04, .08], [.04, .18], [.13, .24], [.17, .42], [.15, .42], [.1, .26], [0, .22]].map(([x, y]) => new THREE.Vector2(x, y)), 16); scene.add(shelf)
+  stick(shelf, wood, 31.5, 5.35, 23.25, 11, .08, .5); stick(shelf, wood, 31.5, 6.25, 23.25, 11, .08, .5); cast(shelf)
+  const cups = new THREE.InstancedMesh(cup, gold, 40); cups.castShadow = !lean; cups.frustumCulled = false; scene.add(cups)
+
+  // ---- building sites: poles as big as the thing, and inside it as many cubes as the work is far
+  const sites = new Map(), CUBES = 160, glow = new THREE.MeshStandardMaterial({color: '#8d7bd6', emissive: '#6f5ae0', emissiveIntensity: .6, roughness: .5})
+  function site(j) {
+    const [w, h, d] = catalogItem(j.item).size, g = new THREE.Group(), y = crew.ground(j.site.x, j.site.z), A = w / 2 + .3, B = d / 2 + .3, H = h + .4
+    for (const x of [-A, A]) for (const z of [-B, B]) stick(g, wood, x, H / 2, z, .09, H, .09)
+    for (let i = 1; i <= Math.ceil(H / 1.6); i++) for (const z of [-B, B]) stick(g, wood, 0, H * i / Math.ceil(H / 1.6) - .05, z, A * 2 + .3, .07, .16)
+    const n = Math.cbrt(w * h * d / CUBES), a = Math.max(1, Math.round(w / n)), c = Math.max(1, Math.round(d / n)), cubes = new THREE.InstancedMesh(box, glow, CUBES), o = new THREE.Object3D(), rows = Math.ceil(CUBES / a / c)
+    for (let i = 0; i < CUBES; i++) { o.position.set((i % a + .5) / a * w - w / 2, (Math.floor(i / a / c) + .5) / rows * h, (Math.floor(i / a) % c + .5) / c * d - d / 2); o.scale.set(w / a * .8, h / rows * .8, d / c * .8); o.updateMatrix(); cubes.setMatrixAt(i, o.matrix) }
+    cubes.count = 0; cubes.frustumCulled = false; g.add(cubes); g.userData.cubes = cubes; g.position.set(j.site.x, y, j.site.z); g.rotation.y = j.extra.yaw ?? 0; g.userData.job = j; cast(g); scene.add(g); sites.set(j.id, g)
+  }
+
+  // ---- sparks for blows, breaking and finishing
+  const S = 260, bits = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial(), S), spark = Array.from({length: S}, () => ({t: 0, p: V(), v: V(), s: .1})), o3 = new THREE.Object3D(), tint = new THREE.Color(); let next = 0
+  bits.frustumCulled = false; bits.setColorAt(0, tint); scene.add(bits)
+  const burst = (at, colour, n = 24, force = 3) => { for (let i = 0; i < n; i++) { const k = next++ % S, s = spark[k]; s.t = .5 + Math.random() * .6; s.p.copy(at); s.v.set(Math.random() - .5, Math.random() * .9, Math.random() - .5).multiplyScalar(force * 2); s.s = .05 + Math.random() * .09; bits.setColorAt(k, tint.set(colour)) } bits.instanceColor.needsUpdate = true }
+
+  const near = [], ray = new THREE.Raycaster()
+  let stale = true, lamp = 0
+  const api = {
+    place, scene, crew, things, pins, portals, burst, wanted,
+    /** Something in the room changed: only what differs is made anew. */
+    changed(command) {
+      const kind = command?.cmd.split('.')[0]
+      if (!command || kind.startsWith('block')) stale = true
+      if (!command || kind === 'thing') { for (const id of [...things.keys()]) if (!room.lists.things.some(t => t.id === id)) drop(things, id); for (const t of room.lists.things) { const m = things.get(t.id); if (m) { m.position.set(t.x, t.y - .03, t.z); m.rotation.y = t.yaw } else wanted.add(t.id) } }
+      if (!command || kind === 'pin') { for (const id of [...pins.keys()]) if (!room.lists.pins.some(p => p.id === id)) drop(pins, id); for (const p of room.lists.pins) if (!pins.has(p.id) || command?.id === p.id) putPin(p) }
+      if (!command || kind === 'temple') { for (const [g, m] of portals) if (!room.lists.temples.some(t => t.god === g)) { m.material.dispose(); m.removeFromParent(); portals.delete(g) } for (const t of room.lists.temples) if (!portals.has(t.god)) portal(t.god) }
+      if (!command || kind === 'trophy') { const list = room.lists.trophies.slice(-40); list.forEach((_, i) => { o3.position.set(26.6 + i % 20 * .52, i < 20 ? 6.3 : 5.4, 23.25); o3.rotation.set(0, 0, 0); o3.scale.setScalar(1); o3.updateMatrix(); cups.setMatrixAt(i, o3.matrix) }); cups.count = list.length; cups.instanceMatrix.needsUpdate = true }
+    },
+    putThing,
+    crates(n) { crates.forEach(([c, l], i) => { c.visible = n !== null && i < n; l.visible = !c.visible }) },
+    /** reading: what a dial or a monitor shows. {value: 0..1 | null, text, lines} */
+    read(reading) {
+      for (const p of room.lists.pins) {
+        const g = pins.get(p.id); if (!g?.userData.tex) continue
+        const r = reading(p), mark = r.text + (r.lines ?? []).join()
+        if (g.userData.hand) g.userData.hand.rotation.z = r.value === null ? 2.4 : 2.2 - 4.4 * r.value
+        if (mark !== g.userData.was) { g.userData.was = mark; p.widget === 'dial' ? g.userData.tex.write(' ', ' ', r.text) : g.userData.tex.write(p.title, ...(r.lines ?? [r.text])) }
+      }
+    },
+    sites(jobs) {
+      const open = jobs.filter(j => j.source === 'forge' && (j.state === 'queued' || j.state === 'running') && !j.extra.again)
+      for (const [id, g] of sites) if (!open.includes(g.userData.job)) { g.userData.cubes.dispose(); g.removeFromParent(); sites.delete(id) }
+      for (const j of open) { if (!sites.has(j.id)) site(j); sites.get(j.id).userData.cubes.count = Math.round(j.progress * CUBES) }
+    },
+    /** What he looks at and could use, nearest first; blocks are asked separately. */
+    look(camera, far) {
+      ray.set(camera.position, camera.getWorldDirection(V())); ray.near = 0; ray.far = far; near.length = 0
+      near.push(...things.values(), ...pins.values(), ...portals.values(), ...crew.bots.map(b => b.hit))
+      // Broad test first: a baked thing has many triangles.
+      const hit = ray.intersectObjects(near.filter(m => m.getWorldPosition(o3.position).distanceTo(camera.position) < far + 3), true)[0]
+      let o = hit?.object
+      while (o && !(o.userData.thing || o.userData.pin || o.userData.portal || o.userData.bot)) o = o.parent
+      return o ? {...o.userData, t: hit.distance, at: hit.point} : null
+    },
+    /** Furniture stands in the way. */
+    push(p) { for (const t of room.lists.things) { if (t.item === 'arch' || !things.has(t.id) || Math.abs(t.y - p.y) > 1.6) continue; const r = catalogItem(t.item).foot * .7 + .3, dx = p.x - t.x, dz = p.z - t.z, d = Math.hypot(dx, dz); if (d < r && d > .01) { const x = t.x + dx / d * r, z = t.z + dz / d * r; if (!room.solid(Math.floor(x), Math.floor(p.y), Math.floor(z)) && !room.solid(Math.floor(x), Math.floor(p.y + 1.5), Math.floor(z))) { p.x = x; p.z = z } } } },
+    /** Through which portal somebody at p steps, if any. */
+    through(p) { for (const [g, m] of portals) if (Math.abs(p.y - FLOOR) < 1.2 && Math.hypot(p.x - m.position.x, p.z - m.position.z) < .75) return g; return null },
+    update(dt, eye, {speed, still}) {
+      if (stale) { stale = false; blocks.build(); crew.relay() }
+      if (still !== 'all') { place.time.value += dt; gem.rotation.y += dt }
+      crew.update(dt, {speed, eye, still})
+      if ((lamp -= dt) < 0) { lamp = .3; blocks.lanterns.sort((a, b) => a.distanceToSquared(eye) - b.distanceToSquared(eye)); lights.forEach((l, i) => { const at = blocks.lanterns[i]; l.visible = true; l.intensity = at ? 34 : 0; if (at) l.position.copy(at).y -= .7 }) }
+      spark.forEach((s, i) => { s.t -= dt; if (s.t > 0) { s.v.y -= 9 * dt; s.p.addScaledVector(s.v, dt) } o3.position.copy(s.p); o3.rotation.set(s.t * 9, s.t * 7, 0); o3.scale.setScalar(s.t > 0 ? s.s : 0); o3.updateMatrix(); bits.setMatrixAt(i, o3.matrix) }); bits.instanceMatrix.needsUpdate = true
+    },
+  }
+  crew.relay(); api.crates(null)
+  return api
+}

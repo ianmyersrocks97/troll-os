@@ -1,0 +1,167 @@
+// Everything that is text: receipts, the workshop, a realm's console, the wire (level 2) and the menu. It decides nothing; it calls `act`.
+import {estimateSec} from '../../../scaffold/interface/genesis/arena/forge/bake.mjs'
+import {catalogItem} from '../../../scaffold/interface/genesis/arena/forge/catalog.mjs'
+import {GODS, PANTHEON_ROSTER, nameOf, colourOf} from './gods.js'
+import {BLOCKS} from './room.js'
+import {isOpen} from './jobs.js'
+
+export const $ = id => document.getElementById(id)
+/** el('button.main', {onclick}, 'text', child…): text is always text, never markup. */
+export function el(what, props = {}, ...kids) {
+  const [tag, ...cls] = what.split('.'), n = document.createElement(tag)
+  if (cls.length) n.className = cls.join(' ')
+  for (const [k, v] of Object.entries(props)) {
+    if (v === undefined || v === null) continue
+    if (k.startsWith('--')) n.style.setProperty(k, v)
+    else if (/^(aria|role|data)/.test(k)) n.setAttribute(k, v)
+    else n[k] = v
+  }
+  n.append(...kids.flat().filter(k => k !== null && k !== undefined && k !== false))
+  return n
+}
+const time = s => s === null || s === undefined ? 'not measured yet' : s < 1 ? 'under a second' : s < 90 ? `about ${Math.round(s)} s` : s < 5400 ? `about ${Math.round(s / 60)} min` : `about ${(s / 3600).toFixed(1)} h`
+const diffLines = list => el('pre', {}, ...(list?.length ? list : ['nothing changed']).map(l => el(l[0] === '+' ? 'ins' : l[0] === '-' ? 'del' : 'span', {}, l + '\n')))
+const num = n => (n ?? 0).toLocaleString('en')
+/** What happened, for somebody who writes no code. */
+export function plain(j) {
+  const who = nameOf(j.god)
+  if (j.state === 'failed') return `${who} could not finish ${j.title}: ${j.reason || 'no reason was given'}.`
+  if (j.source === 'hive') return `HIVE finished “${j.title}”${j.steps.length ? `, ${j.steps.length} steps` : ''}.`
+  const s = (j.ms / 1000).toFixed(1)
+  return `${j.title} is ${j.order.cmd === 'order.temple' ? `open. Walk through it to reach ${who}` : j.order.cmd === 'order.room' ? 'built, with a lantern inside' : 'finished and stands where you wanted it'}. This PC worked ${s} seconds on it.`
+}
+
+export function createPanels({act, jobs, get}) {
+  const side = $('side'), state = {open: null, job: null, tab: 'Log', god: 'golem', detail: 'draft', temple: 'zeus', text: '{"cmd": "block.set", "x": 32, "y": 5, "z": 41, "block": "gold"}', answer: ''}
+  let live = [], sayT = 0
+  const button = (text, onclick, o = {}) => el('button' + (o.main ? '.main' : ''), {type: 'button', onclick, title: o.title}, text)
+  const tidy = p => p?.catch?.(e => api.say(e.message))
+  function controls(j) {
+    const b = [], does = f => () => tidy(Promise.resolve().then(f).then(paint))
+    if (j.source === 'hive' && isOpen(j) && !j.draft) b.push(j.paused ? button('Resume', does(() => jobs.resume(j))) : button('Pause', does(() => jobs.pause(j)), {title: 'HIVE stops after the step it is on'}))
+    if (j.state === 'failed' || j.state === 'cancelled' && j.source === 'forge') b.push(button('Try again', does(() => jobs.retry(j)), {main: true}))
+    if (isOpen(j)) b.push(button('Cancel', does(() => jobs.cancel(j))))
+    if (j.state === 'failed') b.push(button('Let it go', does(() => jobs.forget(j))))
+    return b
+  }
+  const line = j => {
+    const bar = el('progress', {max: 1}), small = el('small')
+    const fresh = () => {
+      bar.value = j.state === 'done' ? 1 : j.progress; bar.hidden = !isOpen(j)
+      small.textContent = [`${j.draft && isOpen(j) ? 'not started yet' : j.paused ? 'paused' : j.state}${j.state === 'running' ? ` ${Math.round(j.progress * 100)} %` : ''}`, isOpen(j) && j.source === 'forge' ? time(j.eta) : '', j.reason ?? '', j.source === 'hive' ? 'HIVE' : 'workshop'].filter(Boolean).join(' · ')
+    }
+    fresh(); live.push(fresh)
+    return el('li', {}, el('b', {}, j.title), small, bar, el('div.row', {}, ...controls(j), button('Look inside', () => api.wire(j))))
+  }
+  const list = (some, none) => some.length ? el('ul', {}, ...some.map(line)) : el('p', {}, none)
+  const gods = (now, pick, only = GODS) => el('ul.gods', {}, ...only.map(g => el('li', {}, el('button', {type: 'button', '--c': colourOf(g), 'aria-pressed': g === now, onclick: () => pick(g)}, nameOf(g)))))
+  /** Text that keeps growing; the page follows it only while he is at its end. */
+  const follow = f => {
+    const pre = el('pre')
+    let was = null
+    const fresh = () => { const t = f(); if (t === was) return; const low = was !== null && side.scrollHeight - side.scrollTop - side.clientHeight < 90; was = pre.textContent = t; if (low) side.scrollTop = side.scrollHeight }
+    fresh(); live.push(fresh)
+    return pre
+  }
+  const LOGS = {
+    Log: j => [follow(() => (j ? j.lines : jobs.list.flatMap(x => x.lines.map(l => [l, x.title])).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-120).map(([l, t]) => `${l.slice(0, 12)}  [${t}]${l.slice(12)}`)).join('\n') || 'No job has run yet.')],
+    Events: j => [el('p', {}, 'Raw messages as they arrive: this PC’s telemetry, and HIVE’s event stream while it is connected.'),
+      follow(() => [j?.raw && JSON.stringify(j.raw, null, 1).slice(0, 6000), jobs.stream.slice(-30).join('\n') || '(no HIVE events)', get().last ? JSON.stringify(get().last, null, 1) : '(no telemetry)'].filter(Boolean).join('\n\n'))],
+    'Tree diff': j => [el('p', {}, j ? 'What this job changed in the tree of the world.' : 'The last changes in the tree of the world.'), diffLines(j ? j.diff : get().diffs.flat().slice(-80))],
+    Scene: () => {
+      const box = el('textarea', {value: state.text, spellcheck: false, 'aria-label': 'Scene command', oninput: e => { state.text = e.target.value }}), out = el('pre', {}, state.answer)
+      const run = () => { try { const r = act.run(JSON.parse(state.text)); state.answer = r?.diff ? r.diff.slice(0, 12).join('\n') || 'Nothing to change.' : 'Done.' } catch (e) { state.answer = e.message } out.textContent = state.answer }
+      return [el('p', {}, 'One JSON command. The world changes at once, and it can be undone.'), box, el('div.row', {}, button('Run', run, {main: true}), button('Undo', act.undo)), out,
+        el('h3', {}, 'What was run'), follow(() => get().commands.slice(-14).map(c => JSON.stringify(c).slice(0, 220)).join('\n') || '(nothing yet)'),
+        el('h3', {}, 'Commands'), el('pre', {}, 'block.set  block.fill\nthing.put  thing.remove\npin.put  pin.remove\ntemple.close\norder.furniture  order.temple  order.room\nview.go {"level": "tree|realm|base", "god": "golem"}\n\nblocks: ' + BLOCKS.filter(Boolean).map(b => b.id).join(' '))]
+    },
+  }
+  const PAGES = {
+    shop() {
+      const have = get(), detail = el('select', {'aria-label': 'Detail', onchange: e => { state.detail = e.target.value; e.target.blur(); paint() }}, ...['draft', 'fine', 'museum'].map(d => el('option', {value: d, selected: d === state.detail}, d)))
+      const cost = item => time(jobs.speed ? estimateSec({id: item, detail: state.detail}, jobs.speed) : null), order = o => () => act.run({...o, detail: state.detail})
+      const good = (name, item, o) => el('li.good', {}, el('div', {}, el('b', {}, name), el('small', {}, cost(item))), button('Build', order(o)))
+      if (have.closed.length && !have.closed.includes(state.temple)) state.temple = have.closed[0]
+      return ['Workshop', el('p', {}, 'This PC computes everything here while you watch. It is finished when the work is, not when a clock runs out.'), el('div.row', {}, 'Detail', detail),
+        el('h3', {}, 'Furniture'), el('p', {}, 'It goes where the crosshair last was.'), el('ul', {}, ...['chair', 'table', 'lamp', 'bench', 'statue'].map(i => good(catalogItem(i).name, i, {cmd: 'order.furniture', item: i}))),
+        el('h3', {}, 'Another room'), have.wing ? el('ul', {}, good(have.wing, 'lamp', {cmd: 'order.room'})) : el('p', {}, 'The house has all three wings, or they are being built.'),
+        el('h3', {}, 'Temple portals'), el('p', {}, 'Walk through one and you are in that god’s realm.'),
+        ...(have.closed.length ? [gods(state.temple, g => { state.temple = g; paint() }, have.closed), el('ul', {}, good(`Temple of ${nameOf(state.temple)}`, 'arch', {cmd: 'order.temple', god: state.temple}))] : [el('p', {}, 'All 24 stand.')]),
+        el('h3', {}, 'Instruments'), el('p', {}, 'Live readings to stand in your base. None is there until you put it there.'), el('div.row', {}, ...have.meters.map(([m, name]) => button(name, () => act.meter(m)))),
+        el('h3', {}, 'In the queue'), list(jobs.list.filter(j => j.source === 'forge' && (isOpen(j) || j.state === 'failed')), 'Nothing is being built.')]
+    },
+    realm() {
+      const g = state.god, r = PANTHEON_ROSTER[g], mine = jobs.of(g)
+      return [nameOf(g), el('p', {}, r.epithet ?? r.title ?? r.role ?? ''), el('div.row', {}, button('Fly to the tree', () => act.go('tree', g)), button('My base', () => act.go('base'))),
+        el('h3', {}, 'Queue and overrides'), el('p', {}, 'What you press here goes straight to the job. ' + (!jobs.hive ? 'HIVE is not connected: this page was not opened by the Coordinator.' : jobs.live ? 'HIVE is connected.' : 'HIVE does not answer.')),
+        list(mine, `${nameOf(g)} has nothing to do.`), mine.some(isOpen) && button(`Cancel everything ${nameOf(g)} has open`, () => { for (const j of mine.filter(isOpen)) tidy(jobs.cancel(j)) }),
+        el('h3', {}, 'Other realms'), gods(g, x => act.go('realm', x))]
+    },
+    wire() {
+      const j = state.job
+      return [j ? j.title : 'The wire', el('p', {}, j ? 'The raw view of one job.' : 'The raw view of every job.'), j && el('div.row', {}, ...controls(j), button('Every job', () => api.wire(null))),
+        el('div', {role: 'tablist'}, ...Object.keys(LOGS).map(t => el('button', {type: 'button', role: 'tab', 'aria-selected': t === state.tab, onclick: () => { state.tab = t; paint() }}, t))), el('div', {role: 'tabpanel'}, ...LOGS[state.tab](j))]
+    },
+    menu() {
+      const s = get(), keys = (...rows) => el('dl', {}, ...rows.flatMap(([k, t]) => [el('dt', {}, k), el('dd', {}, t)])), flip = (on, name, small, f) => el('label.flip', {}, el('input', {type: 'checkbox', checked: on, onchange: e => f(e.target.checked)}), el('div', {}, name, small && el('small', {}, small)))
+      return ['Menu', el('p.now', {}, s.saved), el('div.row', {}, button('Save to a file', act.download), button('Load a file', act.upload), button('Undo', act.undo)),
+        el('h3', {}, 'Lean and fight with the camera'), flip(s.camera, 'Use the webcam', s.cameraNote, act.camera), flip(s.sound, 'Sound', null, act.sound),
+        el('h3', {}, 'Keys'), keys(['T N H', 'Tree, realm, my base'], ['W A S D', 'Walk. Shift runs, Space jumps'], ['Mouse', 'Look. Left breaks or strikes, right places'], ['1 to 0', 'Choose a block, or turn the wheel'], ['E', 'Use what you look at'], ['R', 'Take away furniture or a pin'], ['U', 'Undo'], ['Z X', 'Lean left, lean right'], ['F', 'Hold to guard. After 0.3 s you are in a fight'], ['B L M', 'Workshop, wire, menu'], ['Esc', 'Mouse back']),
+        el('h3', {}, 'Fights'), el('p', {}, 'In a fight, time runs only as fast as you do. Hold an open palm to the camera for 0.6 s to set where your head rests. Turn your head more than 10° to circle what you are locked on.'),
+        el('p', {}, 'The Kraken comes when graphics memory is above 85 %. Beating it is for the trophy. Only closing a program frees memory.'),
+        el('h3', {}, 'Voices'), el('p', {}, 'Handoffs are written, not spoken: this build has no recorded lines.')]
+    },
+  }
+  const fields = () => [...side.querySelectorAll('button,select,input,textarea')]
+  function paint() {
+    if (!state.open) return
+    const top = side.scrollTop, focus = fields().indexOf(document.activeElement)
+    live = []
+    const [title, ...body] = PAGES[state.open]()
+    side.replaceChildren(el('button.shut', {type: 'button', 'aria-label': 'Close', onclick: () => api.close()}, '×'), el('h2', {}, title), ...body.filter(Boolean))
+    side.scrollTop = top; if (focus >= 0) fields()[focus]?.focus({preventScroll: true})
+  }
+  const mark = () => document.querySelectorAll('[data-panel]').forEach(b => b.setAttribute('aria-expanded', b.dataset.panel === state.open))
+  setInterval(() => live.forEach(f => f()), 250)
+  const api = {
+    state, paint, get open() { return state.open },
+    show(name, o = {}) { Object.assign(state, o); state.open = name; side.hidden = false; side.scrollTop = 0; paint(); side.focus(); act.opened(true); mark() },
+    toggle(name) { state.open === name ? api.close() : api.show(name, name === 'wire' ? {job: null} : {}) },
+    close() { if (!state.open) return; state.open = null; side.hidden = true; live = []; act.opened(false); mark() },
+    wire(j) { api.show('wire', {job: j}) },
+    /** The queue changed: the page that shows it is laid anew, but never under somebody's typing. */
+    fresh() { if (state.open && state.open !== 'menu' && !(state.open === 'wire' && state.tab === 'Scene') && document.activeElement?.tagName !== 'SELECT') paint() },
+    say(text, ms = 4200) { const s = $('say'); s.textContent = text; s.classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => s.classList.remove('on'), ms) },
+    receipt(j) {
+      const li = el('li', {'--c': j.state === 'failed' ? 'var(--rose)' : colourOf(j.god)}), off = () => li.remove(), pin = (w, t) => button(t, () => { if (act.pin(j, w)) off() })
+      const raw = j.source === 'hive' ? `[HIVE task ${j.hiveId}]` : `[worker bake ${j.item} --seed ${j.seed} --detail ${j.order.detail}]\n[${num(j.samples)} samples, ${num(j.triangles)} triangles]`
+      li.append(el('details', {}, el('summary', {}, plain(j)), el('pre', {}, raw), diffLines(j.diff), el('div.row', {}, el('small', {}, 'Pin to base:'), pin('dial', 'Dial'), pin('monitor', 'Monitor'), pin('button', 'Button')), el('div.row', {}, button('Look inside', () => api.wire(j)))), el('button.shut', {type: 'button', 'aria-label': 'Put this receipt away', onclick: off}, '×'))
+      const all = $('receipts'); all.prepend(li); while (all.children.length > 3) all.lastChild.remove()
+    },
+    fight(f) {
+      $('fight').hidden = !f; if (!f) return
+      const [name, bar] = $('fight').children
+      name.textContent = f.name; bar.hidden = f.hp === null; bar.value = f.hp ?? 0; $('hearts').textContent = '♥'.repeat(f.hearts); $('pace').textContent = `time ×${f.pace.toFixed(2)}`
+    },
+  }
+  mark()
+  return api
+}
+
+/** Names floating over things: at most seven, the nearest. */
+export function createTags(root) {
+  const pool = Array.from({length: 7}, () => { const d = el('div', {hidden: true}, el('span'), el('small')); root.append(d); return d })
+  let p = null
+  return (list, camera) => {
+    p ??= camera.position.clone()
+    const seen = []
+    for (const t of list) { const d = p.set(t.x, t.y, t.z).distanceTo(camera.position); p.project(camera); if (p.z < 1 && Math.abs(p.x) < .98 && Math.abs(p.y) < .9 && d < (t.far ?? 40)) seen.push([d - (t.first ?? 0), p.x, p.y, t]) }
+    seen.sort((a, b) => a[0] - b[0])
+    pool.forEach((d, i) => {
+      d.hidden = !seen[i]; if (!seen[i]) return
+      const [, x, y, t] = seen[i], text = [t.text, t.small, t.bad].join('|')
+      if (d.was !== text) { d.was = text; d.firstChild.textContent = t.text; d.lastChild.textContent = t.small ?? ''; d.lastChild.hidden = !t.small; d.className = t.bad ? 'bad' : ''; d.style.setProperty('--c', t.colour ?? 'var(--line)') }
+      d.style.transform = `translate(${((x * .5 + .5) * innerWidth).toFixed(1)}px,${((-y * .5 + .5) * innerHeight).toFixed(1)}px) translate(-50%,-100%)`
+    })
+  }
+}

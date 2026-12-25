@@ -92,6 +92,18 @@ def test_page_same_gate_as_root(client, tmp_path):
     assert client.get("/arena?boot=arena-boot").status_code == 401  # single use
 
 
+def test_world_page_has_the_same_gate_and_reaches_only_the_telemetry_service(client):
+    assert client.get("/world").status_code == 401
+    assert client.get("/world", headers=HIVE).status_code == 401
+    assert client.get("/world", headers={**USER, "Origin": "http://evil.example"}).status_code == 403
+    r = client.get("/world", headers=USER)
+    assert r.status_code in (200, 404)  # 404 until client/build.mjs has run
+    if r.status_code == 200:
+        csp = r.headers["content-security-policy"]
+        assert "connect-src 'self' ws://127.0.0.1:8765 ws://127.0.0.1:8766 blob: data:;" in csp
+        assert r.text.count('http-equiv="Content-Security-Policy"') == 1 and 'name="hg-coordinator"' in r.text
+
+
 # ---- POST /api/arena/command --------------------------------------------------------------------
 GOOD = [
     ("pantheon.set_scene_state", {"state": "gearing_up", "god": "sun_wukong"}),

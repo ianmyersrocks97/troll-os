@@ -36,7 +36,7 @@ export function createJobWatch() {
     const was = known.get(id)
     known.set(id, state)
     if (known.size > 400) known.delete(known.keys().next().value)
-    const items = Array.isArray(task.items) ? task.items : [], done = items.filter(i => DONE.has(i?.state ?? i?.status)).length
+    const items = [task.run?.items, task.items].find(Array.isArray) ?? [], done = items.filter(i => DONE.has(i?.state ?? i?.status)).length
     const job = {id: String(id), text: String(task.goal ?? task.title ?? task.kind ?? 'A job').slice(0, 80), kind: String(task.kind ?? ''), progress: items.length ? done / items.length : null}
     if (state === 'running') return {...job, what: was === 'running' ? 'progress' : 'start'}
     // A job that had already ended before this page opened is history, not news.

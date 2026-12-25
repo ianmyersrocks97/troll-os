@@ -8,10 +8,10 @@ const request = req => new Promise((resolve, reject) => {
   req.onerror = () => reject(req.error)
 })
 
-function openDatabase(idb) {
+function openDatabase(idb, name) {
   if (!idb) return Promise.reject(new Error('IndexedDB is not available'))
   return new Promise((resolve, reject) => {
-    const req = idb.open('hexgenie-arena', 1)
+    const req = idb.open(name, 1)
     req.onupgradeneeded = () => { for (const name of STORES) if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name) }
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
@@ -31,11 +31,12 @@ function memory(reason) {
   }
 }
 
-/** -> {persistent, reason, put(store,key,value), get(store,key), all(store), remove(store,key)} */
+/** openStore(idb?, name?): another place keeps its own things under another name.
+ *  -> {persistent, reason, put(store,key,value), get(store,key), all(store), remove(store,key)} */
 export async function openStore(...given) {
   let db
   // Even reading globalThis.indexedDB throws in some locked-down frames.
-  try { db = await openDatabase(given.length ? given[0] : globalThis.indexedDB) } catch (error) { return memory(String(error?.message || error)) }
+  try { db = await openDatabase(given.length ? given[0] : globalThis.indexedDB, given[1] ?? 'hexgenie-arena') } catch (error) { return memory(String(error?.message || error)) }
   const transact = (name, mode, act) => new Promise((resolve, reject) => {
     if (!STORES.includes(name)) return reject(new Error(`unknown store: ${name}`))
     const tx = db.transaction(name, mode)

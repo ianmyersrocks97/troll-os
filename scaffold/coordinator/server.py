@@ -612,6 +612,18 @@ def create_app(
             re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">'),
         )
 
+    @app.get("/world", response_class=HTMLResponse)
+    async def serve_world_ui(request: Request):
+        # The World Tree. Besides this server it may reach the telemetry service, and nothing else.
+        return _serve_page(
+            request, Path(__file__).resolve().parents[2] / "client" / "WorldTree.local.html", "/world", "WorldTree.local.html not built",
+            "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; "
+            "worker-src blob:; connect-src 'self' ws://127.0.0.1:8765 ws://127.0.0.1:8766 blob: data:; font-src data:; "
+            "img-src data: blob:; media-src blob: mediastream:; base-uri 'none'; form-action 'none'; frame-src 'none'; "
+            "object-src 'none'",
+            re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">'),
+        )
+
     @app.get("/api/health")
     def health():
         return {
