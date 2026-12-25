@@ -196,7 +196,7 @@ def pack(job, root):
     (root / "faces.json").unlink(missing_ok=True)
     look_for_marks(job, root)
     home.OUT, home.MARKS = root / "output", json.loads((root / "faces.json").read_text("utf8"))
-    base = {k: v for k, v in home.GODS[job["body"]].items() if k not in ("role", "domain", "place", "seed", "robe", "part")}      # his job, his clothes: not his body
+    base = {k: v for k, v in home.GODS[job["body"]].items() if k not in ("role", "domain", "place", "seed", "robe")}      # his job, his clothes: not his body
     held = {k: v for k, v in base["item"].items() if k not in ("twin", "scale")}     # those two repair or slim one god's own item
     home.GODS[god] = {**base, "role": None, "place": "unassigned", "seed": job["colour"], "item": {**held, "file": item, "name": item.replace("_", " ").title()}}
     home.WORK[god] = home.WORK[job["body"]]

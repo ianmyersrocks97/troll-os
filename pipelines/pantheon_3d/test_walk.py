@@ -55,12 +55,6 @@ def test_the_smallest_turn_also_turns_right_round():
         assert np.allclose(m @ a, b) and np.allclose(m @ m.T, np.eye(3)) and np.isclose(np.linalg.det(m), 1)
 
 
-def test_ganesh_and_brigid_are_hung_and_cut():
-    for god in "ganesh", "brigid":
-        me = pack_home.GODS[god]
-        assert me["part"] <= me["robe"][0], "a cut above the hem would open his robe"
-
-
 def test_a_robe_hangs_from_the_hips():
     bones = ["C_Hips"] + [f"{s}_{p}" for s in "LR" for p in ("UpperLeg", "LowerLeg", "Foot", "ToeBase")]
     points = np.array([(0, .05, 0), (0, .5, 0), (0, 1.0, 0)])
@@ -70,14 +64,22 @@ def test_a_robe_hangs_from_the_hips():
     assert np.allclose(out[1, :2], .5) and out[1, 2] == 0
 
 
-def test_joined_legs_are_cut():
-    bones = [f"{s}_{p}" for s in "LR" for p in ("UpperLeg", "LowerLeg", "Foot", "ToeBase")]
-    points = np.array([(1, 0, 0), (.1, 0, 0), (-.1, 0, 0), (-1, 0, 0), (0, 1.0, 0)])
-    row = np.zeros((5, 8)); row[:, 1] = (1, .6, .4, 0, .5); row[:, 5] = 1 - row[:, 1]
-    out, left = pack_home.parted(row, points, np.array([(0, 1, 2), (0, 1, 4), (2, 3, 4)]), bones, .5)
-    assert left.tolist() == [[0, 1, 4], [2, 3, 4]] and np.allclose(out.sum(1), 1)
-    assert out[1, 1] == 1 and out[2, 5] == 1 and out[4, 1] == .5
-    row[4] = 0                                                 # low, but on the hips alone: neither leg's
-    points[4, 1] = .1
-    out, left = pack_home.parted(row, points, np.array([(0, 1, 4), (2, 3, 4)]), bones, .5)
-    assert len(left) == 2 and not out[4].any()
+def test_each_leg_moves_only_its_own_side():
+    bones = ["C_Hips"] + [f"{s}_{p}" for s in "LR" for p in ("UpperLeg", "LowerLeg", "Foot", "ToeBase")]
+    points = np.array([(.05, .02, 0), (-.05, .02, 0), (0, .5, 0), (.2, .5, 0), (0, 1.0, 0)])
+    row = np.zeros((5, 9)); row[:4, 7] = .8; row[:4, 0] = .2; row[4, 0] = 1             # everything on the right foot, some on the hips
+    out = pack_home.own_legs(row, points, bones, {"L_LowerLeg": (.1, .5, 0)})
+    assert np.allclose(out.sum(1), 1) and np.allclose(out[:, 0], row[:, 0])
+    assert np.allclose(out[:, 3], (.8, 0, .4, .8, 0))
+
+
+@pytest.mark.parametrize("file", [g + end for g in WALKERS for end in ("", "-lean")])
+def test_no_foot_has_points_of_the_other(file):
+    doc, blob = pack_home.read_glb(pack_home.ROOM / f"{file}.glb")
+    where = doc["meshes"][0]["primitives"][0]["attributes"]
+    points, joints, weights = (np.array(pack_home.values(doc, blob, where[k])) for k in ("POSITION", "JOINTS_0", "WEIGHTS_0"))
+    names = np.array([doc["nodes"][j]["name"].removeprefix("J_Bip_")[:2] for j in doc["skins"][0]["joints"]])[joints.astype(int)]
+    knee = walk.fk(walk.skeleton(doc), {})[1]["L_LowerLeg"][0]
+    low = points[:, 1] < .05 * points[:, 1].max()
+    for mine, other in ((points[:, 0] > .31 * knee, "R_"), (points[:, 0] < -.31 * knee, "L_")):
+        assert (low & mine).any() and (weights * (names == other))[low & mine].sum() < 1e-3

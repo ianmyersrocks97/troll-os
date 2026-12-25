@@ -138,7 +138,7 @@ def clip(doc, rest, holds, stride):
         chest = rot(take["chest"][f])
         half = rot(np.add(quat(world["C_Hips"].T @ chest), (0, 0, 0, 1)))       # half way from pelvis to chest
         world["C_Spine"] = world["C_Hips"] @ half
-        world["C_Chest"] = world["C_UpperChest"] = chest
+        world["C_Chest"] = chest
         world["C_Head"] = rot(take["head"][f])
         world["C_Neck"] = rot(np.add(quat(chest), quat(world["C_Head"]) if np.dot(quat(chest), quat(world["C_Head"])) >= 0 else np.negative(quat(world["C_Head"]))))
         local = {"C_Hips": world["C_Hips"]}

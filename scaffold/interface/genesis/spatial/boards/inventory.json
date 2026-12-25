@@ -314,8 +314,8 @@
     "group": "emotions",
     "width": 1280,
     "height": 720,
-    "bytes": 115089,
-    "sha256": "9232339206f69992d1541525fe4d9587dee62b4e75d93b900eb7a2c15a42edcb",
+    "bytes": 114490,
+    "sha256": "83fb0acec77c3df74a943120542002b1d9c69348bb79207e1878ef882cc9c9eb",
     "source": "bake-pack-art.mjs/loki_emotions.jpg",
     "usage": "local launch"
   },
