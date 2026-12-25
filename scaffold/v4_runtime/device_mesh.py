@@ -1360,6 +1360,28 @@ class DeviceMeshStore:
         try:
             conn.execute("BEGIN IMMEDIATE")
             try:
+                prev = conn.execute(
+                    "SELECT device_id, status FROM workers WHERE worker_id = ?",
+                    (wid,),
+                ).fetchone()
+                if prev is not None and prev["device_id"] is not None:
+                    prev_did = str(prev["device_id"])
+                    prev_dev = conn.execute(
+                        "SELECT status FROM devices WHERE device_id = ?",
+                        (prev_did,),
+                    ).fetchone()
+                    if prev_dev is not None and str(prev_dev["status"]) != "paired":
+                        raise DeviceRevokedError(
+                            f"cannot re-register worker {wid!r}: bound to revoked device {prev_did!r}"
+                        )
+                    if did is None:
+                        raise PairingError(
+                            f"cannot unbind worker {wid!r} from paired device {prev_did!r}"
+                        )
+                    if did != prev_did:
+                        raise PairingError(
+                            f"cannot rebind worker {wid!r} from device {prev_did!r} to {did!r}"
+                        )
                 if did is not None:
                     dev = conn.execute(
                         "SELECT status FROM devices WHERE device_id = ?",
@@ -1885,6 +1907,64 @@ class DeviceMeshStore:
             "hardware_tested": HARDWARE_TESTED,
             "hardware_note": HARDWARE_NOTE,
         }
+
+    def list_offload_candidates(
+        self,
+        *,
+        required_capability: str | None = None,
+        now_ts: float | None = None,
+    ) -> list[dict[str, Any]]:
+        """Return read-only remote offload candidates joined with paired devices and presence reports.
+
+        Workers without a bound ``device_id`` are treated as local-only and excluded from remote offload.
+        """
+        req_cap = _require_nonempty_str(required_capability, "required_capability") if required_capability is not None else None
+        now = self._now(now_ts)
+        conn = self._conn()
+        try:
+            rows = conn.execute(
+                "SELECT w.worker_id, w.capabilities_json, w.device_id, w.status AS worker_status, "
+                "d.device_role, d.status AS dev_status, nr.report_json, nr.expires_at "
+                "FROM workers w "
+                "LEFT JOIN devices d ON d.device_id = w.device_id "
+                "LEFT JOIN node_reports nr ON nr.device_id = w.device_id "
+                "WHERE w.status = 'healthy' AND w.device_id IS NOT NULL "
+                "ORDER BY w.worker_id ASC"
+            ).fetchall()
+        finally:
+            conn.close()
+
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            caps = json.loads(str(row["capabilities_json"]))
+            if req_cap is not None and req_cap not in caps:
+                continue
+            paired = str(row["dev_status"]) == "paired"
+            exp_at = row["expires_at"]
+            fresh = bool(paired and exp_at is not None and float(exp_at) >= now)
+            rep: dict[str, Any] = {}
+            if row["report_json"] is not None:
+                try:
+                    parsed = json.loads(str(row["report_json"]))
+                    if isinstance(parsed, dict):
+                        rep = parsed
+                except ValueError:
+                    rep = {}
+            out.append(
+                {
+                    "worker_id": str(row["worker_id"]),
+                    "device_id": str(row["device_id"]),
+                    "device_role": str(row["device_role"] or ""),
+                    "paired": paired,
+                    "fresh": fresh,
+                    "is_mobile": bool(rep.get("is_mobile", False)),
+                    "is_wearable": bool(rep.get("is_wearable", False)),
+                    "bits_per_s": rep.get("bandwidth_bps"),
+                    "rtt_s": rep.get("rtt_s"),
+                    "capabilities": caps,
+                }
+            )
+        return out
 
 
 def collect_local_host_report(

@@ -237,8 +237,20 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     getReforgeProposals: () => req('/api/v4/reforge/proposals'),
     rollbackReforge: (proposalId) => req('/api/v4/reforge/rollback', {method: 'POST', body: typeof proposalId === 'object' ? proposalId : {proposal_id: proposalId}}),
     getMeshStatus: () => req('/api/v4/mesh/status'),
+    getMeshLanPolicy: () => req('/api/v4/mesh/lan-policy'),
     createPairingChallenge: (body = {}) => req('/api/v4/mesh/pair/challenge', {method: 'POST', body}),
     revokeMeshDevice: (deviceId) => req('/api/v4/mesh/pair/revoke', {method: 'POST', body: typeof deviceId === 'object' ? deviceId : {device_id: deviceId}}),
+    registerMeshWorker: (body = {}) => req('/api/v4/mesh/workers/register', {method: 'POST', body}),
+    dispatchMeshJob: (body = {}) => req('/api/v4/mesh/jobs/dispatch', {method: 'POST', body}),
+    failoverMeshJobs: (body = {}) => req('/api/v4/mesh/jobs/failover', {method: 'POST', body}),
+    adviseMeshOffload: (body = {}) => req('/api/v4/mesh/offload/advise', {method: 'POST', body}),
+    getMeshCompanionPreview: (params = {}) => {
+      const qp = new URLSearchParams()
+      if (params?.form != null) qp.set('form', String(params.form))
+      if (params?.battery_pct != null) qp.set('battery_pct', String(params.battery_pct))
+      const q = qp.toString()
+      return req('/api/v4/mesh/companion-preview' + (q ? '?' + q : ''))
+    },
     getSlotsWorld: (pack) => req('/api/v4/slots/world' + (pack ? '?pack=' + encodeURIComponent(pack) : '')),
     setSlotLabel: (slotId, label) => req('/api/v4/slots/label', {method: 'POST', body: typeof slotId === 'object' ? slotId : {slot_id: slotId, label}}),
     getOpsInstallStatus: () => req('/api/v4/ops/install-status'),

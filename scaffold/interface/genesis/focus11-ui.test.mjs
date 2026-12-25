@@ -606,6 +606,104 @@ test('Device mesh renders advisory duties, presence freshness/age, and provenanc
   assert.equal(findButtons(cards[1]).length, 1, 'stale paired card keeps revoke button')
 })
 
+test('Wave 3 mesh controls: LAN policy, worker registration, failover, offload advisor, companion preview, XSS safe', async () => {
+  const evil = '<script>globalThis.__w3Xss=1</script><img src=x onerror=alert(1)>'
+  let registered = null
+  let failovered = false
+  const api = {
+    coordinator: {
+      isLive: () => true,
+      getMeshStatus: async () => ({
+        ok: true,
+        lan_policy: {
+          lan_enabled: false,
+          mdns_enabled: false,
+          bind_host: '127.0.0.1',
+          port: 8765,
+          blocked_model_ports: [4000, 8080, 8081, 11434, 1234],
+        },
+        devices: [],
+        workers: registered ? [{ worker_id: registered.worker_id, status: 'healthy', capabilities: registered.capabilities }] : [],
+        leases: [{ job_id: 'job-real-1', required_capability: 'render', worker_id: 'wrk-1', state: 'active' }],
+      }),
+      registerMeshWorker: async (body) => { registered = body; return { ok: true, ...body } },
+      failoverMeshJobs: async () => { failovered = true; return { ok: true, reassigned_count: 1, orphaned_count: 0 } },
+      adviseMeshOffload: async () => ({ ok: true, preferred_worker_id: evil, reason: evil }),
+      getMeshCompanionPreview: async () => ({
+        ok: true,
+        title: evil,
+        subtitle: evil,
+        visual_mode: 'still',
+        still_profile: 'code_driven_ui',
+        actions: [{ id: 'open_on_pc', label: 'Open on PC' }],
+      }),
+    },
+  }
+  buildMeshPanel(api).panel()
+  await document.getElementById('hgMeshRefreshBtn').click()
+  assert.ok(collectText(document.getElementById('hgMeshLanPolicyOut')).includes('loopback-only'))
+  assert.ok(collectText(document.getElementById('hgMeshLeasesOut')).includes('job-real-1'))
+
+  document.getElementById('hgMeshWorkerIdInput').value = 'wrk-1'
+  document.getElementById('hgMeshWorkerCapsInput').value = 'render, gpu'
+  document.getElementById('hgMeshWorkerDeviceIdInput').value = 'dev-office-1'
+  await document.getElementById('hgMeshWorkerRegisterBtn').click()
+  assert.deepEqual(registered, { worker_id: 'wrk-1', capabilities: ['render', 'gpu'], device_id: 'dev-office-1' })
+
+  await document.getElementById('hgMeshFailoverBtn').click()
+  assert.equal(failovered, true)
+  assert.ok(collectText(document.getElementById('hgMeshStatus')).includes('1 reassigned'))
+
+  await document.getElementById('hgMeshOffloadBtn').click()
+  await document.getElementById('hgMeshCompanionBtn').click()
+  assert.equal(globalThis.__w3Xss, undefined)
+  for (const id of ['hgMeshOffloadOut', 'hgMeshCompanionOut']) {
+    const node = document.getElementById(id)
+    assert.ok(collectText(node).includes(evil))
+    for (const tag of collectTags(node)) {
+      assert.ok(!new Set(['SCRIPT', 'IMG', 'SVG', 'IFRAME', 'A']).has(tag), 'unexpected tag ' + tag)
+    }
+  }
+})
+
+test('Wave 3 R2 fixes: lan_policy_error visible and missing remote runtime measurements reported honestly', async () => {
+  const api = {
+    coordinator: {
+      isLive: () => true,
+      getMeshStatus: async () => ({
+        ok: true,
+        lan_policy: {
+          lan_enabled: false,
+          mdns_enabled: false,
+          bind_host: '127.0.0.1',
+          port: 8765,
+          blocked_model_ports: [4000, 8080, 8081, 11434, 1234],
+        },
+        lan_policy_error: 'bad HEXGENIE_MESH_LAN_BIND value',
+        devices: [],
+        workers: [],
+        leases: [],
+      }),
+      adviseMeshOffload: async () => ({
+        ok: true,
+        preferred_worker_id: null,
+        reason: 'stay_local',
+        evaluated: [{ worker_id: 'wrk-render-1', offload: false, reason: 'unknown_or_invalid_term' }],
+      }),
+    },
+  }
+  buildMeshPanel(api).panel()
+  await document.getElementById('hgMeshRefreshBtn').click()
+  const lanTxt = collectText(document.getElementById('hgMeshLanPolicyOut'))
+  assert.ok(lanTxt.includes('Config error'))
+  assert.ok(lanTxt.includes('bad HEXGENIE_MESH_LAN_BIND value'))
+
+  await document.getElementById('hgMeshOffloadBtn').click()
+  const offTxt = collectText(document.getElementById('hgMeshOffloadOut'))
+  assert.ok(offTxt.includes('not enough measurements'))
+  assert.ok(offTxt.includes('unknown_or_invalid_term'))
+})
+
 test('XSS safety: adversarial HTML/script strings render strictly as literal textContent', async () => {
   const evil = '<img src=x onerror=alert(1)><script>globalThis.__f11Xss=1</script>'
   const api = {

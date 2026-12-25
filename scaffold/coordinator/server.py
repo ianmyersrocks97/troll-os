@@ -5450,7 +5450,7 @@ def create_app(
         allowed = {"recipe_id", "template_id", "nodes", "edges", "initial_state", "policy_epoch", "hardware_regime"}
         extra_keys = {k for k in body.keys() if k not in allowed}
         if extra_keys:
-            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {[ascii(k) for k in sorted(extra_keys)]}")
         from scaffold.learning.recipe_graph import (
             ComponentNode,
             CyclicGraphError,
@@ -5568,7 +5568,7 @@ def create_app(
         allowed = {"adaptation_class", "title", "rationale", "target_paths", "diff_text", "file_updates"}
         extra_keys = {k for k in body.keys() if k not in allowed}
         if extra_keys:
-            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {[ascii(k) for k in sorted(extra_keys)]}")
         from scaffold.v4_governance.reforge_gate import ReforgeRefused
         adaptation_class = body.get("adaptation_class")
         title = body.get("title")
@@ -5861,7 +5861,7 @@ def create_app(
         body = await _read_json_dict(request, max_bytes=16_384)
         extra_keys = {k for k in body.keys() if k not in ("worker_id", "capabilities", "device_id")}
         if extra_keys:
-            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {[ascii(k) for k in sorted(extra_keys)]}")
         worker_id = body.get("worker_id")
         capabilities = body.get("capabilities")
         device_id = body.get("device_id")
@@ -5894,7 +5894,7 @@ def create_app(
         allowed = {"job_id", "payload_digest", "required_capability", "lease_ttl_s", "require_fresh_report"}
         extra_keys = {k for k in body.keys() if k not in allowed}
         if extra_keys:
-            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {[ascii(k) for k in sorted(extra_keys)]}")
         job_id = body.get("job_id")
         payload_digest = body.get("payload_digest")
         required_capability = body.get("required_capability")
@@ -5957,6 +5957,253 @@ def create_app(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except (sqlite3.Error, OSError) as exc:
             raise HTTPException(status_code=503, detail=f"device mesh store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/mesh/jobs/heartbeat")
+    async def v4_mesh_heartbeat_job(request: Request):
+        # Allowed for user token or HIVE worker token: DeviceMeshStore.heartbeat verifies
+        # constant-time lease_token ownership on an active unexpired lease of a healthy paired worker.
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot send mesh job heartbeats")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before heartbeating mesh jobs")
+        body = await _read_json_dict(request, max_bytes=16_384)
+        extra_keys = {k for k in body.keys() if k not in ("job_id", "worker_id", "lease_token", "extend_s")}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {[ascii(k) for k in sorted(extra_keys)]}")
+        job_id = body.get("job_id")
+        worker_id = body.get("worker_id")
+        lease_token = body.get("lease_token")
+        extend_raw = body.get("extend_s", 30.0)
+        if not all(isinstance(v, str) and v.strip() for v in (job_id, worker_id, lease_token)):
+            raise HTTPException(status_code=400, detail="job_id, worker_id, and lease_token are required strings")
+        if isinstance(extend_raw, bool) or not isinstance(extend_raw, (int, float)):
+            raise HTTPException(status_code=400, detail="extend_s must be a finite positive number")
+        try:
+            extend_val = float(extend_raw)
+        except OverflowError as exc:
+            raise HTTPException(status_code=400, detail="extend_s overflows float") from exc
+        if not math.isfinite(extend_val) or extend_val < 0.1 or extend_val > 3600.0:
+            raise HTTPException(status_code=400, detail="extend_s must be a finite number in [0.1, 3600.0]")
+        from scaffold.v4_runtime.device_mesh import DeviceMeshError, DeviceRevokedError, StaleLeaseError
+        try:
+            return _get_v4_device_mesh().heartbeat(job_id, worker_id, lease_token, extend_s=extend_val)
+        except (StaleLeaseError, DeviceRevokedError, PermissionError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (DeviceMeshError, ValueError, TypeError, OverflowError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"device mesh store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/mesh/jobs/complete")
+    async def v4_mesh_complete_job(request: Request):
+        # Allowed for user token or HIVE worker token: DeviceMeshStore.complete_job enforces
+        # constant-time lease_token match on the active unexpired lease owner.
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot complete mesh jobs")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before completing mesh jobs")
+        body = await _read_json_dict(request, max_bytes=16_384)
+        extra_keys = {k for k in body.keys() if k not in ("job_id", "worker_id", "lease_token", "result_digest")}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {[ascii(k) for k in sorted(extra_keys)]}")
+        job_id = body.get("job_id")
+        worker_id = body.get("worker_id")
+        lease_token = body.get("lease_token")
+        result_digest = body.get("result_digest")
+        if not all(isinstance(v, str) and v.strip() for v in (job_id, worker_id, lease_token, result_digest)):
+            raise HTTPException(
+                status_code=400,
+                detail="job_id, worker_id, lease_token, and result_digest are required strings",
+            )
+        from scaffold.v4_runtime.device_mesh import DeviceMeshError, DeviceRevokedError, StaleLeaseError
+        try:
+            return _get_v4_device_mesh().complete_job(job_id, worker_id, lease_token, result_digest)
+        except (StaleLeaseError, DeviceRevokedError, PermissionError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (DeviceMeshError, ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"device mesh store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/mesh/offload/advise")
+    async def v4_mesh_offload_advise(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot query offload advice as user")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot query mesh offload advice")
+        body = await _read_json_dict(request, max_bytes=16_384)
+        allowed = {
+            "data_class", "bytes_up", "bytes_down", "required_capability",
+            "queue_local_s", "load_local_s", "run_local_s", "margin_s",
+            "allow_p1_offload", "worker_estimates",
+        }
+        extra_keys = {k for k in body.keys() if k not in allowed}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {[ascii(k) for k in sorted(extra_keys)]}")
+
+        def _req_nonneg_float(raw: Any, name: str, *, allow_none: bool = False) -> float | None:
+            if raw is None and allow_none:
+                return None
+            if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+                raise HTTPException(status_code=400, detail=f"{name} must be a finite non-negative number")
+            try:
+                fval = float(raw)
+            except OverflowError as exc:
+                raise HTTPException(status_code=400, detail=f"{name} overflows float") from exc
+            if not math.isfinite(fval) or fval < 0.0:
+                raise HTTPException(status_code=400, detail=f"{name} must be a finite non-negative number")
+            return fval
+
+        data_class = body.get("data_class")
+        if not isinstance(data_class, str) or not data_class.strip():
+            raise HTTPException(status_code=400, detail="data_class must be a non-empty string")
+        try:
+            data_class.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise HTTPException(status_code=400, detail="data_class contains invalid UTF-8") from exc
+        bytes_up = body.get("bytes_up")
+        bytes_down = body.get("bytes_down")
+        if type(bytes_up) is not int or bytes_up < 0 or type(bytes_down) is not int or bytes_down < 0:
+            raise HTTPException(status_code=400, detail="bytes_up and bytes_down must be non-negative integers")
+        req_cap = body.get("required_capability")
+        if req_cap is not None and (not isinstance(req_cap, str) or not req_cap.strip()):
+            raise HTTPException(status_code=400, detail="required_capability must be null or a non-empty string")
+        if req_cap is not None:
+            try:
+                req_cap.encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise HTTPException(status_code=400, detail="required_capability contains invalid UTF-8") from exc
+        allow_p1 = body.get("allow_p1_offload", False)
+        if type(allow_p1) is not bool:
+            raise HTTPException(status_code=400, detail="allow_p1_offload must be a boolean")
+        q_loc = _req_nonneg_float(body.get("queue_local_s"), "queue_local_s", allow_none=True)
+        l_loc = _req_nonneg_float(body.get("load_local_s"), "load_local_s", allow_none=True)
+        r_loc = _req_nonneg_float(body.get("run_local_s"), "run_local_s", allow_none=True)
+        margin_s = _req_nonneg_float(body.get("margin_s", 0.05), "margin_s")
+
+        raw_ests = body.get("worker_estimates", {})
+        if not isinstance(raw_ests, dict):
+            raise HTTPException(status_code=400, detail="worker_estimates must be an object")
+        est_allowed = {"setup_s", "queue_remote_s", "load_remote_s", "run_remote_s", "bits_per_s", "rtt_s"}
+        clean_ests: dict[str, dict[str, float | None]] = {}
+        for wid, est in raw_ests.items():
+            if not isinstance(wid, str) or not wid.strip() or not isinstance(est, dict):
+                raise HTTPException(status_code=400, detail="worker_estimates must map worker_id strings to objects")
+            try:
+                wid.encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise HTTPException(status_code=400, detail="worker_estimates key contains invalid UTF-8") from exc
+            ek_extra = {k for k in est.keys() if k not in est_allowed}
+            if ek_extra:
+                raise HTTPException(status_code=400, detail=f"unsupported worker_estimates fields: {[ascii(k) for k in sorted(ek_extra)]}")
+            clean_ests[wid] = {k: _req_nonneg_float(v, f"worker_estimates.{ascii(wid)}.{k}", allow_none=True) for k, v in est.items()}
+
+        from scaffold.v4_runtime.node_capability import HARDWARE_NOTE, HARDWARE_TESTED, choose_preferred_worker
+        try:
+            candidates = _get_v4_device_mesh().list_offload_candidates(required_capability=req_cap)
+            merged_candidates = []
+            for cand in candidates:
+                est = clean_ests.get(cand["worker_id"], {})
+                merged_candidates.append(
+                    {
+                        **cand,
+                        "bits_per_s": est.get("bits_per_s") if est.get("bits_per_s") is not None else cand.get("bits_per_s"),
+                        "rtt_s": est.get("rtt_s") if est.get("rtt_s") is not None else cand.get("rtt_s"),
+                        "setup_s": est.get("setup_s", 0.0),
+                        "queue_remote_s": est.get("queue_remote_s", 0.0),
+                        "load_remote_s": est.get("load_remote_s", 0.0),
+                        "run_remote_s": est.get("run_remote_s"),
+                    }
+                )
+            decision = choose_preferred_worker(
+                merged_candidates,
+                data_class=data_class.strip(),
+                bytes_up=bytes_up,
+                bytes_down=bytes_down,
+                queue_local_s=q_loc,
+                load_local_s=l_loc,
+                run_local_s=r_loc,
+                margin_s=margin_s if margin_s is not None else 0.05,
+                allow_p1_offload=allow_p1,
+            )
+            return {
+                "ok": True,
+                "authority": "coordinator_advisory",
+                "data_class": data_class.strip(),
+                "hardware_tested": HARDWARE_TESTED,
+                "hardware_note": HARDWARE_NOTE,
+                **decision,
+            }
+        except (ValueError, TypeError, OverflowError) as exc:
+            safe_detail = str(exc).encode("utf-8", errors="backslashreplace").decode("utf-8")
+            raise HTTPException(status_code=400, detail=safe_detail) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"device mesh store error: {type(exc).__name__}") from exc
+
+    @app.get("/api/v4/mesh/companion-preview")
+    async def v4_mesh_companion_preview(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot read companion preview as user")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot access companion preview")
+        form = (request.query_params.get("form") or "watch").strip().lower()
+        if form not in ("watch", "phone"):
+            raise HTTPException(status_code=400, detail="form must be 'watch' or 'phone'")
+        batt_raw = request.query_params.get("battery_pct")
+        battery_pct: float | None = None
+        if batt_raw is not None and batt_raw != "":
+            try:
+                battery_pct = float(batt_raw)
+            except (ValueError, OverflowError) as exc:
+                raise HTTPException(status_code=400, detail="battery_pct must be a finite number in [0, 100]") from exc
+            if not math.isfinite(battery_pct) or battery_pct < 0.0 or battery_pct > 100.0:
+                raise HTTPException(status_code=400, detail="battery_pct must be a finite number in [0, 100]")
+        from scaffold.v4_runtime.device_mesh import collect_local_host_report
+        from scaffold.v4_runtime.mesh_lan_gate import MeshLanConfig, load_mesh_lan_config
+        from scaffold.v4_runtime.node_capability import LOW_BATTERY_PCT
+        try:
+            local_report = collect_local_host_report()
+        except (OSError, RuntimeError, ValueError, TypeError):
+            local_report = None
+        try:
+            lan_enabled = load_mesh_lan_config().lan_enabled
+        except (ValueError, PermissionError):
+            lan_enabled = MeshLanConfig().lan_enabled
+        try:
+            snap = _get_v4_device_mesh().status(local_report=local_report)
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"device mesh store error: {type(exc).__name__}") from exc
+        devices = snap.get("devices") or []
+        leases = snap.get("leases") or []
+        paired_count = sum(1 for d in devices if d.get("status") == "paired")
+        fresh_count = sum(1 for d in devices if d.get("report_fresh") is True)
+        active_leases = sum(1 for ls in leases if ls.get("state") == "active")
+        low_battery = battery_pct is not None and battery_pct < LOW_BATTERY_PCT
+        if low_battery:
+            visual_mode, still_profile = "still", "minimal_glyph"
+        elif form == "watch":
+            visual_mode, still_profile = "still", "code_driven_ui"
+        else:
+            visual_mode, still_profile = "compact", None
+        brain_id = (snap.get("duties") or {}).get("brain_device_id")
+        brain_scope = "local" if brain_id == "local_host" else ("paired" if brain_id else "none")
+        payload = {
+            "ok": True,
+            "form": form,
+            "visual_mode": visual_mode,
+            "still_profile": still_profile,
+            "title": "HexGenie Mesh",
+            "subtitle": f"{paired_count} paired · {fresh_count} fresh · {active_leases} active",
+            "actions": [{"id": "open_on_pc", "label": "Open on PC"}],
+            "redacted": True,
+            "paired_count": paired_count,
+            "fresh_count": fresh_count,
+            "active_leases": active_leases,
+            "brain_scope": brain_scope,
+            "lan_enabled": bool(lan_enabled),
+            "battery_pct": battery_pct,
+            "hardware_tested": False,
+            "hardware_note": "emulated companion preview only; physical watch/phone hardware NOT_RUN",
+        }
+        return JSONResponse(content=payload, headers={"Cache-Control": "no-store, private"})
 
     @app.post("/api/v4/mesh/pair/challenge")
     async def v4_mesh_pair_challenge(request: Request):
@@ -6235,7 +6482,7 @@ def create_app(
         }
         extra_keys = {k for k in body.keys() if k not in allowed}
         if extra_keys:
-            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {[ascii(k) for k in sorted(extra_keys)]}")
         from scaffold.gateway.adapter_foundry import (
             AdapterAdmissionError,
             AdapterFoundryError,
@@ -6367,7 +6614,7 @@ def create_app(
         allowed = {"domain", "origin_mode", "target_mode", "min_pass_rate", "incumbent_recipe", "candidate_recipe"}
         extra_keys = {k for k in body.keys() if k not in allowed}
         if extra_keys:
-            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {[ascii(k) for k in sorted(extra_keys)]}")
         from scaffold.learning.compounding_harness import (
             CompoundingRefused,
             builtin_unseen_date_normalization_cases,
@@ -6490,7 +6737,7 @@ def create_app(
         allowed = {"domain", "title", "note", "parent_id", "state", "shared_with"}
         extra_keys = {k for k in body.keys() if k not in allowed}
         if extra_keys:
-            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {[ascii(k) for k in sorted(extra_keys)]}")
         domain = body.get("domain")
         title = body.get("title")
         note = body.get("note", "")

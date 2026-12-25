@@ -541,10 +541,41 @@ export function buildMeshPanel(opts = {}) {
     textNode('p', HARDWARE_STATUS_NOTE, { className: 'quiet' }))
 
   const meshStatusEl = el('div', { id: 'hgMeshStatus', 'aria-live': 'polite' })
+  const lanPolicyOut = el('div', { id: 'hgMeshLanPolicyOut', 'aria-live': 'polite' })
   const dutiesOut = el('div', { id: 'hgMeshDutiesOut', 'aria-live': 'polite' })
   const challengeOut = el('div', { id: 'hgMeshChallengeOut', 'aria-live': 'polite' })
   const devicesOut = el('div', { id: 'hgMeshDevicesOut', 'aria-live': 'polite' })
   const leasesOut = el('div', { id: 'hgMeshLeasesOut', 'aria-live': 'polite' })
+  const offloadOut = el('div', { id: 'hgMeshOffloadOut', 'aria-live': 'polite' })
+  const companionOut = el('div', { id: 'hgMeshCompanionOut', 'aria-live': 'polite' })
+
+  function renderLanPolicy(policy, note = '', policyError = '') {
+    if (note) {
+      lanPolicyOut.replaceChildren(textNode('p', note, { className: 'quiet' }))
+      return
+    }
+    if (!policy || typeof policy !== 'object') {
+      lanPolicyOut.replaceChildren(textNode('p', 'No LAN policy reported.', { className: 'quiet' }))
+      return
+    }
+    const errText = typeof policyError === 'string' ? policyError.trim() : ''
+    const mode = errText
+      ? 'Config error (fallback loopback-only)'
+      : (policy.lan_enabled === true ? 'opt-in private LAN' : 'loopback-only (default)')
+    const mdns = policy.mdns_enabled === true ? 'enabled' : 'disabled'
+    const ports = Array.isArray(policy.blocked_model_ports) ? policy.blocked_model_ports.map(String).join(', ') : 'none'
+    const kids = [
+      textNode('strong', 'OD14 Transport Policy · ' + mode),
+    ]
+    if (errText) {
+      kids.push(textNode('p', 'Policy error: ' + errText))
+    }
+    kids.push(
+      textNode('p', 'Bind: ' + String(policy.bind_host ?? '127.0.0.1') + ':' + String(policy.port ?? 8765) + ' · mDNS: ' + mdns, { className: 'quiet' }),
+      textNode('p', 'Wildcard bind refused · Blocked model ports: ' + ports + ' · Hardware tested: false', { className: 'quiet' })
+    )
+    lanPolicyOut.replaceChildren(el('div', { className: 'hold-frame' }, ...kids))
+  }
 
   function formatAge(ageSeconds) {
     if (ageSeconds == null || typeof ageSeconds !== 'number' || !Number.isFinite(ageSeconds) || ageSeconds < 0) {
@@ -698,13 +729,13 @@ export function buildMeshPanel(opts = {}) {
       kids.push(textNode('p', 'No active worker leases.', { className: 'quiet' }))
     } else {
       for (const ls of lList) {
-        const lid = String(ls?.lease_id ?? ls?.id ?? 'lease')
+        const lid = String(ls?.job_id ?? ls?.lease_id ?? ls?.id ?? 'lease')
         const wid = String(ls?.worker_id ?? 'unassigned')
-        const task = String(ls?.task_id ?? ls?.work_order_id ?? 'none')
+        const task = String(ls?.required_capability ?? ls?.task_id ?? ls?.work_order_id ?? 'none')
         const st = String(ls?.state ?? ls?.status ?? 'active')
         kids.push(el('div', { className: 'hold-frame', 'data-lease-id': lid },
           textNode('strong', 'Lease ' + lid + ' · ' + st),
-          textNode('p', 'Worker: ' + wid + ' · Task: ' + task, { className: 'quiet' })))
+          textNode('p', 'Worker: ' + wid + ' · Capability/Task: ' + task, { className: 'quiet' })))
       }
     }
     kids.push(textNode('p', 'End of device mesh.', { className: 'quiet' }))
@@ -715,10 +746,159 @@ export function buildMeshPanel(opts = {}) {
     currentDevices = Array.isArray(res?.devices) ? res.devices : []
     currentWorkers = Array.isArray(res?.workers) ? res.workers : []
     currentLeases = Array.isArray(res?.leases) ? res.leases : []
+    renderLanPolicy(res?.lan_policy, '', res?.lan_policy_error)
     renderDuties(res?.duties)
     renderDevices(currentDevices)
     renderLeases(currentWorkers, currentLeases)
   }
+
+  // Worker Registration & Lease Failover Controls
+  let workerIdDraft = ''
+  const workerIdRow = input('Worker ID', '', (val) => { workerIdDraft = val }, 64)
+  const workerIdInput = attachFieldId(workerIdRow, 'hgMeshWorkerIdInput', { placeholder: 'e.g. wrk-office-1' })
+
+  let workerCapsDraft = 'render'
+  const workerCapsRow = input('Capabilities (comma-separated)', 'render', (val) => { workerCapsDraft = val }, 128)
+  const workerCapsInput = attachFieldId(workerCapsRow, 'hgMeshWorkerCapsInput', { placeholder: 'render, gpu' })
+
+  let workerDeviceIdDraft = ''
+  const workerDeviceIdRow = input('Paired device ID (optional)', '', (val) => { workerDeviceIdDraft = val }, 64)
+  const workerDeviceIdInput = attachFieldId(workerDeviceIdRow, 'hgMeshWorkerDeviceIdInput', { placeholder: 'e.g. dev-office-1' })
+
+  const workerRegBtn = button('Register worker', async () => {
+    const client = getClient(opts)
+    const regFn = resolveMethod(client, 'registerMeshWorker', 'v4MeshRegisterWorker')
+    if (!(isClientLive(opts) && regFn)) {
+      meshStatusEl.replaceChildren(textNode('p', OFFLINE, { className: 'quiet' }))
+      notify(opts, OFFLINE)
+      return
+    }
+    const wid = String(workerIdInput?.value ?? workerIdDraft ?? '').trim()
+    const caps = String(workerCapsInput?.value ?? workerCapsDraft ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+    const did = String(workerDeviceIdInput?.value ?? workerDeviceIdDraft ?? '').trim()
+    if (!wid || !caps.length) {
+      const msg = 'Enter a worker ID and at least one capability.'
+      meshStatusEl.replaceChildren(textNode('p', msg, { className: 'quiet' }))
+      notify(opts, msg)
+      return
+    }
+    try {
+      const body = did
+        ? { worker_id: wid, capabilities: caps, device_id: did }
+        : { worker_id: wid, capabilities: caps }
+      await regFn(body)
+      const getMesh = resolveMethod(client, 'getMeshStatus', 'v4MeshStatus')
+      if (getMesh) renderMesh(await getMesh())
+      const msg = 'Registered worker ' + wid + '.'
+      meshStatusEl.replaceChildren(textNode('p', msg, { className: 'quiet' }))
+      notify(opts, msg)
+    } catch (e) {
+      const msg = String(e?.message ?? e)
+      meshStatusEl.replaceChildren(textNode('p', msg))
+      notify(opts, msg)
+    }
+  })
+  workerRegBtn.id = 'hgMeshWorkerRegisterBtn'
+
+  const failoverBtn = button('Failover expired leases', async () => {
+    const client = getClient(opts)
+    const foFn = resolveMethod(client, 'failoverMeshJobs', 'v4MeshFailoverJobs')
+    if (!(isClientLive(opts) && foFn)) {
+      meshStatusEl.replaceChildren(textNode('p', OFFLINE, { className: 'quiet' }))
+      notify(opts, OFFLINE)
+      return
+    }
+    try {
+      const res = await foFn({ require_fresh_report: true })
+      const getMesh = resolveMethod(client, 'getMeshStatus', 'v4MeshStatus')
+      if (getMesh) renderMesh(await getMesh())
+      const msg = 'Failover checked: ' + String(res?.reassigned_count ?? 0) + ' reassigned, ' + String(res?.orphaned_count ?? 0) + ' orphaned.'
+      meshStatusEl.replaceChildren(textNode('p', msg, { className: 'quiet' }))
+      notify(opts, msg)
+    } catch (e) {
+      const msg = String(e?.message ?? e)
+      meshStatusEl.replaceChildren(textNode('p', msg))
+      notify(opts, msg)
+    }
+  })
+  failoverBtn.id = 'hgMeshFailoverBtn'
+
+  const offloadBtn = button('Check offload advice', async () => {
+    const client = getClient(opts)
+    const advFn = resolveMethod(client, 'adviseMeshOffload', 'v4MeshOffloadAdvise')
+    if (!(isClientLive(opts) && advFn)) {
+      offloadOut.replaceChildren(textNode('p', OFFLINE, { className: 'quiet' }))
+      notify(opts, OFFLINE)
+      return
+    }
+    try {
+      const res = await advFn({
+        data_class: 'P0',
+        bytes_up: 1024,
+        bytes_down: 1024,
+        queue_local_s: 0.2,
+        load_local_s: 0.3,
+        run_local_s: 1.5,
+      })
+      const evaluated = Array.isArray(res?.evaluated) ? res.evaluated : []
+      let heading = 'Offload advice: stay_local'
+      let detail = ''
+      if (res?.preferred_worker_id) {
+        heading = 'Offload advice: ' + String(res.preferred_worker_id)
+        detail = 'Reason: ' + String(res?.reason ?? 'faster_remote') + ' · Private, P2, and speech tasks always stay local.'
+      } else if (evaluated.length > 0 && evaluated.every((e) => e?.reason === 'unknown_or_invalid_term')) {
+        heading = 'Offload advice: stay_local (not enough measurements)'
+        detail = 'Evaluated ' + String(evaluated.length) + ' worker(s): remote runtime measurements are not reported yet (unknown_or_invalid_term). Private, P2, and speech tasks always stay local.'
+      } else if (evaluated.length > 0) {
+        const summary = evaluated.map((e) => String(e?.worker_id ?? 'worker') + ': ' + String(e?.reason ?? 'stay_local')).join('; ')
+        detail = 'Reason: ' + String(res?.reason ?? 'stay_local') + ' (' + summary + ') · Private, P2, and speech tasks always stay local.'
+      } else {
+        detail = 'Reason: ' + String(res?.reason ?? 'stay_local') + ' (no eligible remote workers) · Private, P2, and speech tasks always stay local.'
+      }
+      offloadOut.replaceChildren(
+        el('div', { className: 'hold-frame' },
+          textNode('strong', heading),
+          textNode('p', detail, { className: 'quiet' }))
+      )
+      notify(opts, 'Offload advice updated.')
+    } catch (e) {
+      const msg = String(e?.message ?? e)
+      offloadOut.replaceChildren(textNode('p', msg))
+      notify(opts, msg)
+    }
+  })
+  offloadBtn.id = 'hgMeshOffloadBtn'
+
+  const companionBtn = button('Preview watch view', async () => {
+    const client = getClient(opts)
+    const prevFn = resolveMethod(client, 'getMeshCompanionPreview', 'v4MeshCompanionPreview')
+    if (!(isClientLive(opts) && prevFn)) {
+      companionOut.replaceChildren(textNode('p', OFFLINE, { className: 'quiet' }))
+      notify(opts, OFFLINE)
+      return
+    }
+    try {
+      const res = await prevFn({ form: 'watch' })
+      const title = String(res?.title ?? 'HexGenie Mesh')
+      const subtitle = String(res?.subtitle ?? '')
+      const vMode = String(res?.visual_mode ?? 'still')
+      const profile = res?.still_profile ? ' / ' + String(res.still_profile) : ''
+      const actions = Array.isArray(res?.actions) ? res.actions.map((a) => String(a?.label ?? a?.id ?? '')).filter(Boolean).join(', ') : 'Open on PC'
+      companionOut.replaceChildren(
+        el('div', { className: 'hold-frame' },
+          textNode('strong', title),
+          textNode('p', subtitle, { className: 'quiet' }),
+          textNode('p', 'Mode: ' + vMode + profile + ' · Action: ' + actions, { className: 'quiet' }),
+          textNode('p', 'Emulated preview only; physical watch and phone hardware not run.', { className: 'quiet' }))
+      )
+      notify(opts, 'Companion preview refreshed.')
+    } catch (e) {
+      const msg = String(e?.message ?? e)
+      companionOut.replaceChildren(textNode('p', msg))
+      notify(opts, msg)
+    }
+  })
+  companionBtn.id = 'hgMeshCompanionBtn'
 
   // Cosmetic Slot Label Editor (W07a)
   let slotIdDraft = 'slot:position:S01'
@@ -782,6 +962,7 @@ export function buildMeshPanel(opts = {}) {
     const getSlots = resolveMethod(client, 'getSlotsWorld', 'v4SlotsWorld')
     if (!(isClientLive(opts) && (getMesh || getSlots))) {
       meshStatusEl.replaceChildren(textNode('p', OFFLINE, { className: 'quiet' }))
+      renderLanPolicy(null, OFFLINE)
       renderDuties(null, OFFLINE)
       renderDevices([], OFFLINE)
       renderLeases([], [], OFFLINE)
@@ -795,11 +976,13 @@ export function buildMeshPanel(opts = {}) {
         renderMesh(await getMesh())
       } catch (e) {
         lastError = String(e?.message ?? e)
+        renderLanPolicy(null, lastError)
         renderDuties(null, lastError)
         renderDevices([], lastError)
         renderLeases([], [], lastError)
       }
     } else {
+      renderLanPolicy(null, OFFLINE)
       renderDuties(null, OFFLINE)
       renderDevices([], OFFLINE)
       renderLeases([], [], OFFLINE)
@@ -891,9 +1074,12 @@ export function buildMeshPanel(opts = {}) {
   challengeOut.replaceChildren(
     textNode('p', live ? 'No active pairing challenge.' : OFFLINE, { className: 'quiet' })
   )
+  renderLanPolicy(null, live ? 'Press Refresh mesh & slots to inspect OD14 transport policy.' : OFFLINE)
   renderDuties(null, live ? 'Press Refresh mesh & slots to load advisory duties.' : OFFLINE)
   renderDevices([], live ? 'Press Refresh mesh & slots to load paired devices.' : OFFLINE)
   renderLeases([], [], live ? 'Press Refresh mesh & slots to load workers and leases.' : OFFLINE)
+  offloadOut.replaceChildren(textNode('p', live ? 'Private, P2, and speech tasks always stay local.' : OFFLINE, { className: 'quiet' }))
+  companionOut.replaceChildren(textNode('p', live ? 'Emulated preview only; physical watch and phone hardware not run.' : OFFLINE, { className: 'quiet' }))
   slotStatusEl.replaceChildren(
     textNode('p', live ? COSMETIC_SLOT_NOTE : OFFLINE, { className: 'quiet' })
   )
@@ -905,6 +1091,8 @@ export function buildMeshPanel(opts = {}) {
       hardwareBanner,
       row(refreshBtn),
       meshStatusEl,
+      h('OD14 Transport Policy'),
+      lanPolicyOut,
       h('Advisory Node Duties'),
       dutiesOut,
       h('Device Pairing (RT-X02 / RT-X04)'),
@@ -914,7 +1102,17 @@ export function buildMeshPanel(opts = {}) {
       h('Paired Devices'),
       devicesOut,
       h('Workers & Leases'),
+      workerIdRow,
+      workerCapsRow,
+      workerDeviceIdRow,
+      row(workerRegBtn, failoverBtn),
       leasesOut,
+      h('Offload Advisor'),
+      row(offloadBtn),
+      offloadOut,
+      h('Emulated Companion View'),
+      row(companionBtn),
+      companionOut,
       h('Cosmetic Slot Label Editor (W07a)'),
       p(COSMETIC_SLOT_NOTE, 'quiet'),
       slotIdRow,

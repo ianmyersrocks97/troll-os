@@ -85,7 +85,8 @@ def test_valid_minimal_and_standard_bundles_match_live_linux_genie_and_loopback_
     assert "ReadWritePaths=/var/lib/hexgenie/work /run/user/1000" in svc
     assert "RestrictAddressFamilies=AF_UNIX" in svc
     mnt = b_cpu["files"]["etc/systemd/system/var-lib-hexgenie.mount"]
-    assert "What=PARTLABEL=HEXGENIE_STATE" in mnt
+    assert "What=/dev/disk/by-partlabel/HEXGENIE_STATE" in mnt
+    assert "systemd-fsck@dev-disk-by\\x2dpartlabel-HEXGENIE_STATE.service" in mnt
     assert "Where=/var/lib/hexgenie" in mnt
     tmpf = b_cpu["files"]["etc/tmpfiles.d/hexgenie.conf"]
     assert "d /var/lib/hexgenie 0750 root hexgenie -" in tmpf
@@ -188,10 +189,100 @@ def test_audit_catches_all_b1_bypasses_even_with_recomputed_hashes(tmp_path, mon
     with pytest.raises(ValueError, match="symlink"):
         bf.write_bootc_bundle(base, target_sym)
 
-    # Deeply nested JSON in manifest.json and non-string file keys fail cleanly (no RecursionError/TypeError).
+    # Deeply nested JSON in manifest.json, non-string keys, and lone surrogates fail cleanly (no raise).
     deep_m = copy.deepcopy(base)
     deep_m["files"]["manifest.json"] = "[" * 2500 + "]" * 2500
     assert bf.audit_bootc_bundle(deep_m)["ok"] is False
     bad_key = copy.deepcopy(base)
     bad_key["files"][123] = "x"  # type: ignore[index]
     assert bf.audit_bootc_bundle(bad_key)["ok"] is False
+    bad_mkey = copy.deepcopy(base)
+    bad_mkey["manifest"]["files_sha256"][42] = "0" * 64  # type: ignore[index]
+    assert bf.audit_bootc_bundle(bad_mkey)["ok"] is False
+    bad_surr = copy.deepcopy(base)
+    bad_surr["files"]["Containerfile"] = "FROM \ud800\n"
+    assert bf.audit_bootc_bundle(bad_surr)["ok"] is False
+
+    # .mount strict INI check executes explicitly (duplicate key inside [Mount]).
+    bad_mnt = copy.deepcopy(base)
+    mk = "etc/systemd/system/var-lib-hexgenie.mount"
+    bad_mnt["files"][mk] = bad_mnt["files"][mk].replace("[Mount]\n", "[Mount]\nWhat=/dev/dup\n")
+    bad_mnt = _rehash(bad_mnt)
+    res_mnt = bf.audit_bootc_bundle(bad_mnt)
+    assert res_mnt["ok"] is False
+    assert any("invalid strict INI" in e for e in res_mnt["errors"]), res_mnt["errors"]
+
+
+def test_cli_generate_and_audit_roundtrip(tmp_path):
+    out_dir = tmp_path / "bundle"
+    rc = bf.main(["generate", "--node-name", "cli-node-1", "--duties", "FACE", "--out", str(out_dir)])
+    assert rc == 0
+    assert bf.main(["audit", "--dir", str(out_dir)]) == 0
+    (out_dir / "Containerfile").write_text("FROM evil:latest\n", encoding="utf-8")
+    assert bf.main(["audit", "--dir", str(out_dir)]) == 1
+
+
+def test_cli_audit_refuses_dir_symlink_junction_extra_dir_and_bad_args(tmp_path, capsys):
+    import json as _json
+    import os as _os
+    import subprocess as _subprocess
+
+    out_dir = tmp_path / "bundle_sec"
+    assert bf.main(["generate", "--node-name", "cli-sec-1", "--duties", "FACE", "--out", str(out_dir)]) == 0
+    capsys.readouterr()
+
+    # Extra empty directory must fail audit.
+    extra_dir = out_dir / "etc" / "extra-empty"
+    extra_dir.mkdir(parents=True)
+    assert bf.main(["audit", "--dir", str(out_dir)]) == 1
+    res_extra = _json.loads(capsys.readouterr().out.strip())
+    assert res_extra["ok"] is False
+    assert any("unexpected directory" in e for e in res_extra["errors"]), res_extra
+    extra_dir.rmdir()
+
+    # Directory symlink/junction must fail audit (never descend into it).
+    attacker = tmp_path / "attacker"
+    attacker.mkdir()
+    (attacker / "x.conf").write_text("bad\n", encoding="utf-8")
+    link_dir = out_dir / "etc" / "systemd" / "system" / "hexgenie-mesh-node.service.d"
+    link_dir.parent.mkdir(parents=True, exist_ok=True)
+    if _os.name == "nt":
+        _subprocess.run(["cmd", "/c", "mklink", "/J", str(link_dir), str(attacker)], check=True, capture_output=True)
+    else:
+        _os.symlink(attacker, link_dir, target_is_directory=True)
+    try:
+        assert bf.main(["audit", "--dir", str(out_dir)]) == 1
+        res_link = _json.loads(capsys.readouterr().out.strip())
+        assert res_link["ok"] is False
+        assert any("symlink/reparse" in e for e in res_link["errors"]), res_link
+    finally:
+        if _os.name == "nt":
+            _os.rmdir(link_dir)
+        else:
+            link_dir.unlink()
+
+    # M4: bad CLI args emit clean JSON errors (no raw Python traceback).
+    for argv in (
+        ["generate", "--node-name", "BAD NAME!", "--duties", "FACE", "--out", str(tmp_path / "bad1")],
+        ["generate", "--node-name", "ok-node", "--duties", "UNKNOWN", "--out", str(tmp_path / "bad2")],
+    ):
+        assert bf.main(argv) == 1
+        parsed = _json.loads(capsys.readouterr().out.strip())
+        assert parsed["ok"] is False and parsed.get("errors"), parsed
+
+
+def test_cli_audit_handles_recursion_error_as_json(tmp_path, capsys, monkeypatch):
+    import json as _json
+
+    out_dir = tmp_path / "bundle_rec"
+    assert bf.main(["generate", "--node-name", "cli-rec-1", "--duties", "FACE", "--out", str(out_dir)]) == 0
+    capsys.readouterr()
+
+    def _boom(_root):
+        raise RecursionError("maximum recursion depth exceeded")
+
+    monkeypatch.setattr(bf, "_scan_bundle_tree", _boom)
+    assert bf.main(["audit", "--dir", str(out_dir)]) == 1
+    parsed = _json.loads(capsys.readouterr().out.strip())
+    assert parsed["ok"] is False
+    assert any("recursion" in e.lower() for e in parsed["errors"]), parsed
