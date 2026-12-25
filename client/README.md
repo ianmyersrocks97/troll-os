@@ -31,6 +31,7 @@ Tests:
 | `tree.js`, `realm.js`, `gods.js` | level 0 and level 1 |
 | `panels.js` | receipts, workshop, console, level 2 (log, events, tree diff, scene commands) |
 | `foes.js`, `player.js` | glitch and Kraken; walking, aiming, circling |
+| `keeper.js` | saves one at a time, asks when two windows went different ways |
 | `link.js`, `stage.js`, `main.js` | the socket, the picture, and the wiring |
 
 ## Good to know
@@ -39,5 +40,6 @@ Tests:
 - Handoffs are written lines. There are no recorded voices in this build.
 - "Tree diff" is the change in the tree of the world. HIVE publishes no code diffs or token streams; the Events tab shows every raw event it does publish.
 - PRESSURE stops drawing the movement of distant workers and CRITICAL stops everything but the fight. Their jobs go on. This eases the load; it hands no memory back.
+- The room before the last save is `boxworld_state.previous.json`. A damaged file is never written over: it is kept as `boxworld_state.broken-<time>.json`, and the page says so.
 - The service counts the driver's own reserve as used, so it reads about 0.3 GB above `nvidia-smi`.
 - A finished piece of furniture is kept in the browser. Another browser builds it again from its seed, bit for bit the same.

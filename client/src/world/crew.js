@@ -43,12 +43,12 @@ export function createCrew({scene, room, lean, onState}) {
     const rest = {x: 27 + i % 4 * 2.6, z: 38.5 + Math.floor(i / 4) * 2.4}
     root.position.set(rest.x, 4, rest.z); scene.add(root)
     const hit = new THREE.Mesh(box(.9, 1.7, .9), new THREE.MeshBasicMaterial({visible: false})); hit.position.y = .85; hit.userData.bot = bot; root.add(hit)
-    return Object.assign(bot, {root, legs, arms, tool, crate, alarm, hat, hit, rest, stride: 0, moving: false, stand: {x: Math.cos(i * 2.4) * 1.5, z: Math.sin(i * 2.4) * 1.5}})
+    return Object.assign(bot, {root, pos: root.position.clone(), legs, arms, tool, crate, alarm, hat, hit, rest, stride: 0, moving: false, stand: {x: Math.cos(i * 2.4) * 1.5, z: Math.sin(i * 2.4) * 1.5}})
   })
   const ground = (x, z) => { const n = Math.min(D - 1, Math.max(0, Math.floor(z))) * W + Math.min(W - 1, Math.max(0, Math.floor(x))); return heights[n] < 0 ? 4 : heights[n] }
   /** One step towards a place; true once there. No way through the blocks: straight on, over them. */
   function go(bot, to, dt, speed) {
-    const p = bot.root.position, dx = to.x - p.x, dz = to.z - p.z, d = Math.hypot(dx, dz)
+    const p = bot.pos, dx = to.x - p.x, dz = to.z - p.z, d = Math.hypot(dx, dz)
     if (d < .35) { bot.moving = false; return true }
     const key = Math.floor(to.x) + ',' + Math.floor(to.z)
     if (!ways.has(key)) { if (ways.size > 40) ways.clear(); ways.set(key, wayTo(room, to, heights)) }
@@ -69,11 +69,12 @@ export function createCrew({scene, room, lean, onState}) {
         const at = p => ({x: p.x + b.stand.x * (p === CRATES ? .4 : 1), z: p.z + b.stand.z * (p === CRATES ? .4 : 1)})
         b.step(dt, {crates: CRATES, go: (p, h) => go(b, at(p), h, speed)})
         if (b.state === 'IDLE') go(b, b.rest, dt, speed * .6)
-        const p = b.root.position, y = ground(p.x, p.z), d = p.distanceTo(eye)
+        const p = b.pos, y = ground(p.x, p.z), d = p.distanceTo(eye)
         p.y += (y - p.y) * Math.min(1, dt * 14)
         b.crate.visible = b.carrying && (b.state === 'DEPOSIT' || b.moving); b.alarm.visible = b.state === 'BLOCKED'
-        // Under memory pressure a distant one goes on working but is not drawn moving.
+        // Under memory pressure a distant one goes on working (pos) but is not drawn moving (root).
         if (still === 'all' || still === 'far' && d > 12) continue
+        b.root.position.copy(p)
         const works = b.state === 'WORK' && !b.moving && b.job.state === 'running'
         b.stride += dt * (b.moving ? speed * 3.4 : 1.6)
         if (!b.moving && b.job && b.state === 'WORK') b.turn = Math.atan2(b.job.site.x - p.x, b.job.site.z - p.z)

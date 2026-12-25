@@ -15,10 +15,11 @@ import {createPlayer} from './player.js'
 import {createFoes} from './foes.js'
 import {createRoom, BLOCKS, METERS} from './room.js'
 import {createJobs, checkOrder, isOpen} from './jobs.js'
+import {createKeeper} from './keeper.js'
 import {createLink, createGovernor} from './link.js'
 import {createPanels, createTags, $, el} from './panels.js'
 import {planOf, templeCells, wingCells} from './plans.js'
-import {createHeadLean, createHold, createStanceGate, createClock, createSpeed, createCombatCamera, NO_FACE, PALM_S} from '../input/combatTracker.js'
+import {createHeadLean, createHold, createStanceGate, createClock, createSpeed, createWrists, createCombatCamera, NO_FACE, PALM_S} from '../input/combatTracker.js'
 
 const COPY = 'hexgenie-world', BAG = BLOCKS.map((b, i) => [b, i]).filter(([b]) => b).slice(0, 10).concat([[BLOCKS[11], 11]]), touch = matchMedia('(pointer: coarse)').matches
 const local = {get() { try { return JSON.parse(localStorage.getItem(COPY)) } catch { return null } }, set(v) { try { localStorage.setItem(COPY, JSON.stringify(v)); return true } catch { return false } }}
@@ -26,50 +27,28 @@ const local = {get() { try { return JSON.parse(localStorage.getItem(COPY)) } cat
 async function start() {
   const canvas = $('view'), stage = await createStage({canvas, onFrame: frame, onLost: lost => panels?.say(lost ? 'The graphics card was taken away. The work goes on; the picture comes back by itself.' : 'The picture is back.')})
   const {camera, lean} = stage, store = await openStore(globalThis.indexedDB, 'hexgenie-world'), sound = createSound()
-  let panels = null, level = 'tree', T = null, mode = null, handle = null, warp = 0, last = null, shot = null, dirty = false, saving = 0, conflict = false, note = 'Not saved yet.', block = 0, hearts = STARS, hurtAt = 0, pulse = 0, strikeAt = 0, bossArmed = true, tags = [], tagT = 0, readT = 0, cameraOn = false, cameraNote = 'Your head leans and circles, your fists strike. No picture leaves this page.', body = null, bodyAt = 0, quake = 0
+  let panels = null, level = 'tree', T = null, mode = null, handle = null, warp = 0, last = null, shot = null, block = 0, hearts = STARS, hurtAt = 0, pulse = 0, strikeAt = 0, bossArmed = true, tags = [], tagT = 0, readT = 0, cameraOn = false, cameraNote = 'Your head leans and circles, your fists strike. No picture leaves this page.', body = null, bodyAt = 0, faceless = 0, quake = 0
   const undo = [], diffs = [], commands = [], blurbs = new Map()
 
   // ---------------------------------------------------------------- the room and where it is kept
-  const room = createRoom(null, done => { base?.changed(done.command); dirty = true; clearTimeout(saving); saving = setTimeout(save, 1200) })
+  const room = createRoom(null, done => { base?.changed(done.command); keeper.touched() })
   let base = null
-  const link = createLink({onOpen: open => { if (open && handle) reconcile() }, onData: data => { last = data; T = data?.gpu ? data : null; tide() }})
+  const link = createLink({onOpen: open => { if (open && handle) keeper.reconcile() }, onData: data => { last = data; T = data?.gpu ? data : null; tide() }})
   const file = () => { room.player = level === 'base' || player?.moved ? player.state() : room.player; return room.state() }
-  async function save() {
-    const state = file(), kept = local.set({dirty: true, state})
-    if (conflict) return
-    const r = await link.save(state)
-    if (r.ok) { room.rev = r.rev; dirty = false; local.set({dirty: false, state: {...state, rev: r.rev}}); note = 'Saved in boxworld_state.json, ' + new Date().toLocaleTimeString() }
-    else if (r.error === 'conflict') clash()
-    else note = kept ? 'Kept in this browser. The telemetry service writes boxworld_state.json when it runs.' : 'This browser has no space to keep the room. Save it to a file.'
-  }
-  function clash() {
-    conflict = true
-    const li = el('li', {'--c': 'var(--gold)'}, el('p', {}, 'Your base was changed in another window. Which one should stay?'), el('div.row', {},
-      el('button.main', {type: 'button', onclick: async () => { const r = await link.load(); if (r.ok) { conflict = false; adopt(r.state); li.remove() } }}, 'The other one'),
-      el('button', {type: 'button', onclick: async () => { const r = await link.load(); if (r.ok) { conflict = false; room.rev = r.state?.rev ?? 0; li.remove(); save() } }}, 'This one')))
-    $('receipts').prepend(li)
-  }
-  function adopt(state) { room.load(state); undo.length = 0; dirty = false; base.changed(null); player.put(room.player); mend(); local.set({dirty: false, state: room.state()}); panels.fresh() }
-  /** At the start: the file, unless this browser holds changes made on top of that very file. */
-  async function kept() {
-    const mine = local.get()
-    for (let i = 0; link.possible && !link.open && i < 25; i++) await new Promise(r => setTimeout(r, 80))
-    const r = await link.load()
-    if (!r.ok || !r.state || mine?.dirty && mine.state?.rev === r.state.rev) { dirty = !!mine?.state; return mine?.state ?? null }
-    if (mine?.dirty) try { localStorage.setItem(COPY + '-copy', JSON.stringify(mine.state)) } catch { /* no space for a second copy */ }
-    return r.state
-  }
-  /** The service came back while the page was open. */
-  async function reconcile() {
-    const r = await link.load()
-    if (!r.ok || conflict) return
-    if ((r.state?.rev ?? 0) !== room.rev) return dirty ? clash() : r.state && adopt(r.state)
-    if (dirty) save()
-  }
+  const keeper = createKeeper({room, file, link, local,
+    adopt(state) { room.load(state); undo.length = 0; base.changed(null); player.put(room.player); mend(); panels.fresh() },
+    ask({theirs, mine}) {
+      const pick = f => async () => { if (!await f()) panels.say('The telemetry service does not answer. Try again in a moment.') }
+      const li = el('li', {'--c': 'var(--gold)', 'data-keep': '1'}, el('p', {}, 'Your base was also changed somewhere else. Which one should stay?'), el('div.row', {},
+        el('button.main', {type: 'button', onclick: pick(theirs)}, 'The other one'), el('button', {type: 'button', onclick: pick(mine)}, 'This one')))
+      $('receipts').prepend(li)
+      return () => li.remove()
+    }})
 
   // ---------------------------------------------------------------- jobs
-  const jobs = await createJobs({store, workerSource: forgeWorkerSource, onLive: () => panels?.fresh(), onEvent: heard})
+  const jobs = await createJobs({store, workerSource: forgeWorkerSource, onLive: () => panels?.fresh(), onEvent: heard, mayStart: j => barred(j.order, j.extra.wing, j)})
   const built = () => new Set(room.lists.trophies.map(t => /^wing-(\d)$/.exec(t.id)).filter(Boolean).map(m => +m[1])), taken = () => new Set([...built(), ...jobs.list.filter(j => j.extra.wing !== undefined && (isOpen(j) || j.state === 'failed')).map(j => j.extra.wing)])
+  const made = new Set(), lookOf = t => [t.item, t.seed, t.detail].join('/')
   const cellsOf = j => j.cells ??= j.order?.cmd === 'order.temple' ? templeCells(j.god) : j.extra.wing !== undefined ? wingCells(j.extra.wing) : []
   const blurb = (god, text, colour) => blurbs.set(god, {text, colour, until: performance.now() + 5500})
   function change(command, by) {
@@ -96,18 +75,18 @@ async function start() {
   function finish(j) {
     if (j.source !== 'forge') return
     const {result} = j, id = j.extra.again ?? j.id
-    store.put('builds', id, {id, result}).catch(() => panels.say('The browser has no space for this one. It is built again after a reload.'))
+    const keepIt = () => { made.add(id); store.put('queue', 'built', [...made]).catch(() => {}); store.put('builds', id, {id, look: lookOf({...j, detail: j.order.detail}), result}).catch(() => panels.say('The browser has no space for this one. It is built again after a reload.')) }
     try {
       if (!j.extra.again) {
         lay(j, 1); j.diff ??= []
         const did = c => j.diff.push(...change(c).diff)
         const y = j.extra.y ?? 4
-        base.wanted.delete(id); base.putThing({id, item: j.item, ...j.site, y, yaw: j.extra.yaw ?? 0}, result)
+        // The room decides first; what it refuses is not shown either.
         did({cmd: 'thing.put', id, item: j.item, seed: j.seed, detail: j.order.detail, x: j.site.x, y, z: j.site.z, yaw: j.extra.yaw ?? 0})
-        base.wanted.delete(id)
+        base.wanted.delete(id); base.putThing(room.lists.things.find(t => t.id === id), result); keepIt()
         if (j.order.cmd === 'order.temple') { did({cmd: 'temple.open', god: j.god, x: j.site.x, z: j.site.z}); did({cmd: 'trophy.add', id: 'temple-' + j.god, name: 'Temple of ' + nameOf(j.god), when: Date.now()}) }
         if (j.extra.wing !== undefined) did({cmd: 'trophy.add', id: 'wing-' + j.extra.wing, name: j.title, when: Date.now()})
-      } else { const t = room.lists.things.find(t => t.id === id); if (t) base.putThing(t, result) }
+      } else { const t = room.lists.things.find(t => t.id === id); if (!t || lookOf(t) !== lookOf({...j, detail: j.order.detail})) return; base.putThing(t, result); keepIt() }
       base.burst(new THREE.Vector3(j.site.x, 5.5, j.site.z), '#ffd98a', 40, 3)
     } catch (e) { panels.say(e.message) }
   }
@@ -115,17 +94,22 @@ async function start() {
   async function mend() {
     for (const id of [...base.wanted]) {
       base.wanted.delete(id)
-      const t = room.lists.things.find(t => t.id === id); if (!t) continue
-      const kept = await store.get('builds', id).catch(() => null)
-      try { if (kept) { base.putThing(t, kept.result); continue } } catch { /* a damaged copy is built again */ }
-      if (!jobs.list.some(j => j.extra.again === id && isOpen(j))) jobs.order({order: {cmd: 'order.furniture', item: t.item, detail: t.detail}, item: t.item, title: catalogItem(t.item).name, god: 'golem', site: {x: t.x, z: t.z}, seed: t.seed, extra: {again: id, item: t.item}}).told = true
+      const kept = await store.get('builds', id).catch(() => null), t = room.lists.things.find(t => t.id === id); if (!t) continue
+      try { if (kept?.look === lookOf(t)) { base.putThing(t, kept.result); continue } } catch { /* a damaged copy is built again */ }
+      if (!jobs.list.some(j => j.extra.again === id && isOpen(j) && lookOf({...j, detail: j.order.detail}) === lookOf(t))) jobs.order({order: {cmd: 'order.furniture', item: t.item, detail: t.detail}, item: t.item, title: catalogItem(t.item).name, god: 'golem', site: {x: t.x, z: t.z}, seed: t.seed, extra: {again: id, item: t.item}}).told = true
     }
+  }
+  /** What stands in the way of this order. self: the job itself, when it is tried again. */
+  function barred(o, wing, self) {
+    const others = jobs.list.filter(j => j !== self && j.source === 'forge'), held = others.filter(j => isOpen(j) || j.state === 'failed')
+    if (o.cmd === 'order.temple' && (room.lists.temples.some(t => t.god === o.god) || held.some(j => j.order.god === o.god))) throw Error(`The temple of ${nameOf(o.god)} stands or is being built`)
+    if (wing !== undefined && (built().has(wing) || held.some(j => j.extra.wing === wing))) throw Error('This wing stands or is being built')
+    if (!self?.extra.again && room.lists.things.length + others.filter(j => isOpen(j) && !j.extra.again).length >= 80) throw Error('No room for more than 80 things. Take something away first.')
   }
   function order(raw) {
     const o = checkOrder(raw), plan = planOf(o, taken())
     if (!plan) throw Error('The house has all three wings, or they are being built')
-    if (o.cmd === 'order.temple' && (room.lists.temples.some(t => t.god === o.god) || jobs.list.some(j => j.order?.god === o.god && (isOpen(j) || j.state === 'failed')))) throw Error(`The temple of ${nameOf(o.god)} stands or is being built`)
-    if (room.lists.things.length + jobs.list.filter(j => j.source === 'forge' && isOpen(j)).length >= 80) throw Error('No room for more than 80 things. Take something away first.')
+    barred(o, plan.wing)
     const spot = plan.site ?? spotAhead(catalogItem(plan.item).foot + 1.2)
     const j = jobs.order({order: o, item: plan.item, title: plan.title ? (o.god ? `Temple of ${nameOf(o.god)}` : plan.title) : catalogItem(plan.item).name, god: plan.god, site: {x: spot.x, z: spot.z}, extra: {item: plan.item, yaw: plan.site ? plan.yaw : player.yaw, wing: plan.wing, y: plan.site ? 4 : spot.y}})
     panels.say(`${j.title}: the work has started.`)
@@ -164,7 +148,7 @@ async function start() {
     },
     meter(source) { change({cmd: 'pin.put', id: 'pin-' + Date.now().toString(36), widget: 'dial', source, title: METER[source][0], body: '', ...pinAt()}, 'player'); panels.say('Pinned in your base.') },
     download() { const a = el('a', {href: URL.createObjectURL(new Blob([JSON.stringify(file())], {type: 'application/json'})), download: 'boxworld_state.json'}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) },
-    upload() { const i = el('input', {type: 'file', accept: '.json,application/json', onchange: async () => { try { const s = JSON.parse(await i.files[0].text()), test = createRoom(s); if (test.damaged || s?.version !== 1) throw 0; const rev = room.rev; adopt(s); room.rev = rev; dirty = true; save(); panels.say('Your base is the one from the file.') } catch { panels.say('That file is not a base. Nothing was changed.') } }}); i.click() },
+    upload() { const i = el('input', {type: 'file', accept: '.json,application/json', onchange: async () => { try { const s = JSON.parse(await i.files[0].text()), test = createRoom(s); if (test.damaged || s?.version !== 1) throw 0; keeper.replace(s); panels.say('Your base is the one from the file.') } catch { panels.say('That file is not a base. Nothing was changed.') } }}); i.click() },
     async camera(on) {
       if (!on) { cam.stop(); cameraOn = false; body = null; head.lost(); panels.paint(); return }
       try { if (await cam.start()) { cameraOn = true; cameraNote = cam.head ? 'On. Hold an open palm for 0.6 s to centre your head.' : 'On: fists, guard and palm. ' + NO_FACE } } catch (e) { cameraOn = false; cameraNote = e.name === 'NotAllowedError' ? 'The browser was not allowed to use the camera.' : e.name === 'NotFoundError' ? 'There is no camera on this PC.' : e.message }
@@ -172,20 +156,20 @@ async function start() {
     },
     sound(on) { sound.on = on },
   }
-  panels = createPanels({act, jobs, get: () => ({last, diffs, commands, saved: note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
+  panels = createPanels({act, jobs, get: () => ({last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
 
   // ---------------------------------------------------------------- places
   const tree = createTree({lean, onLoaded() { stage.settle() }}), realm = createRealm({lean})
   const player = createPlayer({camera, canvas, room, blocked: () => performance.now() < hurtAt})
   base = createBase({lean, room, onState: step})
-  const titans = createTitans({GLTFLoader, bytesOf, post: stage.post, sunDirection: SUN, shared: stage.shared}), head = createHeadLean(THREE), gate = createStanceGate(), clock = createClock(), palm = createHold(PALM_S), fists = [createSpeed(), createSpeed()], nod = createSpeed(), show = createTags($('tags')), govern = createGovernor()
+  const titans = createTitans({GLTFLoader, bytesOf, post: stage.post, sunDirection: SUN, shared: stage.shared}), head = createHeadLean(THREE), gate = createStanceGate(), clock = createClock(), palm = createHold(PALM_S), fists = createWrists(), nod = createSpeed(), show = createTags($('tags')), govern = createGovernor()
   stage.titans = titans
   const foes = createFoes({scene: base.scene, titans, lean, burst: base.burst, onSay: t => panels.say(t, 2200),
     onHurt() { hearts--; player.shake(); sound.play('slam'); quake = 1; if (hearts > 0) return; hearts = STARS; hurtAt = performance.now() + 600; player.put({x: 32, y: 4, z: 45, yaw: 0}); panels.say('You are thrown back to the door. Nothing you own was touched.') },
     onBeaten(what, bot) {
       sound.play('win')
       if (what === 'boss') { change({cmd: 'trophy.add', id: 'kraken-' + Date.now().toString(36), name: 'Socket Kraken', when: Date.now()}); panels.say('The Kraken falls. The memory is still full: close a program to free it.', 7000) }
-      else if (bot.job?.source === 'forge') { jobs.retry(bot.job); panels.say(`The glitch breaks. ${bot.job.title} is tried again.`) } else if (bot.job) { panels.say('The glitch breaks. HIVE’s job waits for your word.'); player.on = false; panels.wire(bot.job) }
+      else if (bot.job?.source === 'forge') { const j = bot.job; jobs.retry(j).then(() => panels.say(`The glitch breaks. ${j.title} is tried again.`), e => panels.say(`The glitch breaks. ${e.message}.`)) } else if (bot.job) { panels.say('The glitch breaks. HIVE’s job waits for your word.'); player.on = false; panels.wire(bot.job) }
     }})
   for (const p of [tree.place, realm.place, base.place]) stage.light(p)
 
@@ -195,10 +179,12 @@ async function start() {
     if (bot.state === 'BLOCKED') sound.play('hit')
   }
   const cam = createCombatCamera({files: models(), onEnd: e => { cameraOn = false; body = null; head.lost(); cameraNote = e?.message ?? 'The camera stopped.'; panels.say(cameraNote); if (panels.open === 'menu') panels.paint() },
-    onBody(b, t) {
-      const dt = Math.min(.2, t - bodyAt); bodyAt = t; body = b; b.speeds = [0, 0, 0]
-      if (b.matrix) { head.see(b.matrix); b.speeds[2] = nod({x: b.matrix[12] / 100, y: b.matrix[13] / 100, z: b.matrix[14] / 100}, t) } else nod(null, t)
-      b.wrists?.forEach((w, i) => { b.speeds[i] = fists[i](w, t); if (gate.mode === 'COMBAT' && b.speeds[i] > 2.2) strike() })
+    onBody(b, t, fresh) {
+      const dt = Math.min(.2, t - bodyAt); bodyAt = t; body = b; b.speeds = [...fists(b.wrists, fresh, t), 0]
+      if (b.matrix) { faceless = 0; head.see(b.matrix); b.speeds[2] = nod({x: b.matrix[12] / 100, y: b.matrix[13] / 100, z: b.matrix[14] / 100}, t) }
+      // Out of the picture: a quarter of a second of patience, then the head is back in the middle and nothing goes on turning.
+      else { nod(null, t); if (cam.head && (faceless += dt) > .25) head.lost() }
+      if (fresh && gate.mode === 'COMBAT' && Math.max(b.speeds[0], b.speeds[1]) > 2.2) strike()
       if (palm(b.palm, dt)) panels.say(head.recalibrate() ? 'Centred. Your head rests here.' : 'Palm seen, but no head yet.', 1800)
     }})
 
@@ -213,7 +199,7 @@ async function start() {
     $('bar').hidden = to !== 'base'; $('stick').hidden = $('thumbs').hidden = !touch || to !== 'base'; $('hint').textContent = ''
     if (to === 'realm') { if (innerWidth > 900) panels.show('realm'); else panels.close() } else if (panels.open === 'realm') panels.close()
     act.opened(!!panels.open)
-    if (to === 'base') { room.player ?? player.put(null); player.moved = true; if (mode === 'CRITICAL') arise() }
+    if (to === 'base') { player.moved = true; if (mode === 'CRITICAL') arise() }
     panels.say({tree: 'The World Tree. Click somebody to enter their realm.', realm: `${nameOf(realm.god ?? 'golem')}’s realm. Click a slab to look inside.`, base: touch ? 'Your base.' : 'Your base. Click to look around.'}[to], 3200)
   }
 
@@ -237,7 +223,7 @@ async function start() {
     foes.summon(player.p).catch(e => panels.say(e.message)); panels.say('Graphics memory is above 85 %: the Socket Kraken. Guard with F, strike with a click.', 7000)
   }
   const METER = {
-    vram: ['Memory', () => [pct(), T && `${Math.round(pct() * 100)} %`]], heat: ['Arcane heat', () => [T?.gpu.arcane_heat, T && `${T.gpu.temp_c} °C`]], load: ['GPU load', () => [T?.gpu.load_pct / 100, T && `${T.gpu.load_pct} %`]],
+    vram: ['Memory', () => [pct(), T && `${Math.round(pct() * 100)} %`]], heat: ['Arcane heat', () => [T?.gpu.arcane_heat, T && `${T.gpu.temp_c} °C`]], load: ['GPU load', () => T?.gpu.load_pct == null ? [null] : [T.gpu.load_pct / 100, `${T.gpu.load_pct} %`]],
     bots: ['Workers', () => [base.crew.busy() / Math.max(1, slots()), `${base.crew.busy()} of ${slots()}`]], vault: ['Vault', () => [T?.storage.vault_crates_filled / 20, T && `${T.storage.vault_crates_filled} of 20`]], queue: ['Queue', () => { const n = jobs.list.filter(isOpen).length; return [Math.min(1, n / 10), `${n} open`] }],
   }
   function reading(p) {
@@ -288,7 +274,7 @@ async function start() {
     }
     if (o.thing) { const t = room.lists.things.find(t => t.id === o.thing); panels.say(`${catalogItem(t.item).name}. R takes it away.`, 2000) }
   }
-  function remove() { const o = aimed(); if (o?.thing?.length && room.lists.temples.some(t => t.x === room.lists.things.find(x => x.id === o.thing)?.x)) return panels.say('This one holds a temple portal.'); if (o?.thing) change({cmd: 'thing.remove', id: o.thing}, 'player'); else if (o?.pin) change({cmd: 'pin.remove', id: o.pin}, 'player') }
+  function remove() { const o = aimed(), th = o?.thing && room.lists.things.find(t => t.id === o.thing); if (th && room.lists.temples.some(t => t.x === th.x && t.z === th.z)) return panels.say('This one holds a temple portal.'); if (o?.thing) change({cmd: 'thing.remove', id: o.thing}, 'player'); else if (o?.pin) change({cmd: 'pin.remove', id: o.pin}, 'player') }
   const choose = n => { block = (n + BAG.length) % BAG.length; $('bar').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === block)) }
   $('bar').append(...BAG.map(([b], i) => el('button', {type: 'button', onclick: () => choose(i), '--c': b.colour, title: b.name}, el('kbd', {}, i < 10 ? String((i + 1) % 10) : '-'), el('i'), b.name))); choose(0)
 
@@ -321,6 +307,7 @@ async function start() {
   })
   canvas.addEventListener('pointermove', e => {
     if (drag?.id !== e.pointerId || document.pointerLockElement === canvas) return
+    if (!e.buttons) { drag = null; return }               // let go outside the page
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.far += Math.hypot(dx, dy)
     if (level === 'base') player.turn(dx, dy, .005)
     else { const eye = level === 'tree' ? tree.eye : realm.eye; eye.yaw -= dx * .005; eye.pitch = Math.max(-.25, Math.min(1.1, eye.pitch + dy * .004)) }
@@ -339,8 +326,10 @@ async function start() {
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { go(b.dataset.go); b.blur() }))
   document.querySelectorAll('[data-panel]').forEach(b => b.addEventListener('click', () => panels.toggle(b.dataset.panel)))
   $('stop').onclick = () => { jobs.stopAll(); jobs.stopHive().then(() => panels.say('Everything open was stopped.'), e => panels.say('This page’s jobs were stopped. HIVE did not answer: ' + e.message)) }
+  // Clicked with the mouse, a button must not keep the space bar. With the keyboard it stays where it is.
+  addEventListener('click', e => { if (e.detail) e.target.closest?.('#bar button, [data-panel], #stop')?.blur() })
   $('home').hidden = !readCoordinatorMeta()
-  addEventListener('pagehide', () => local.set({dirty: true, state: file()}))
+  addEventListener('pagehide', () => { if (handle) keeper.leave() })
 
   // ---------------------------------------------------------------- one picture
   function frame(dt) {
@@ -388,12 +377,16 @@ async function start() {
   }
 
   // ---------------------------------------------------------------- first picture
-  const state = await kept()
-  if (state) { const ok = room.load(state); if (!ok) panels.say('The saved base could not be read. A fresh one was made; the damaged file was kept.') }
+  for (let i = 0; link.possible && !link.open && i < 25; i++) await new Promise(r => setTimeout(r, 80))
+  const {state, broken} = await keeper.open()
+  if (state) room.load(state)
+  // Finished things nobody owns any more need no space.
+  for (const id of await store.get('queue', 'built').catch(() => null) ?? []) room.lists.things.some(t => t.id === id) ? made.add(id) : store.remove('builds', id).catch(() => {})
   base.changed(null); player.put(room.player); mend()
   await jobs.restore()
-  if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, act, gate, clock, head, link, go, strike, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }}
-  handle = 1; if (dirty) save(); go('tree'); warp = 0; tide(); stage.start()
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, act, keeper, gate, clock, head, link, go, strike, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }}
+  handle = 1; keeper.begin(); go('tree'); warp = 0; tide(); stage.start()
+  if (broken) panels.say(`Your saved base was damaged. ${state ? 'This is the copy from this browser' : 'This is a fresh one'}; the damaged file is kept as ${broken}.`, 12_000)
   $('cover').classList.add('gone'); setTimeout(() => $('cover').remove(), 900)
   globalThis.ready = true
 }

@@ -4,7 +4,7 @@ import {meshOf} from '../../../scaffold/interface/genesis/arena/yard.mjs'
 import {catalogItem} from '../../../scaffold/interface/genesis/arena/forge/catalog.mjs'
 import {createBlocks} from './blocks3d.js'
 import {createCrew} from './crew.js'
-import {CRATES, templeSite} from './plans.js'
+import {CRATES, DESK, templeSite} from './plans.js'
 import {FLOOR} from './room.js'
 import {colourOf} from './gods.js'
 
@@ -23,7 +23,7 @@ export function createBase({lean, room, onState}) {
   for (let i = 0; i < 20; i++) { const c = stick(vault, wood, (i % 5 - 2) * .95, Math.floor(i / 10) * .92 + .45, -1.9 - Math.floor(i % 10 / 5) * .95, .86, .86, .86); const l = new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({color: '#8f7bd0'})); l.position.copy(c.position); l.scale.copy(c.scale); vault.add(l); crates.push([c, l]) }
   cast(vault)
   // ---- where HIVE's own tasks are worked at
-  const desk = new THREE.Group(); desk.position.set(50.5, FLOOR, 34.5); stick(desk, metal, 0, .45, 0, 1.5, .9, 1); const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.42), new THREE.MeshStandardMaterial({color: '#6ff0da', emissive: '#6ff0da', emissiveIntensity: 1.6, roughness: .2})); gem.position.y = 1.7; desk.add(gem); cast(desk); scene.add(desk)
+  const desk = new THREE.Group(); desk.position.set(DESK.x, FLOOR, DESK.z); stick(desk, metal, 0, .45, 0, 1.5, .9, 1); const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.42), new THREE.MeshStandardMaterial({color: '#6ff0da', emissive: '#6ff0da', emissiveIntensity: 1.6, roughness: .2})); gem.position.y = 1.7; desk.add(gem); cast(desk); scene.add(desk)
 
   // ---- portals
   const portals = new Map(), sheet = new THREE.PlaneGeometry(1.9, 2.9)
@@ -34,24 +34,24 @@ export function createBase({lean, room, onState}) {
     portals.set(god, m)
   }
   // ---- things from the workshop
-  const things = new Map(), wanted = new Set()
+  const things = new Map(), wanted = new Set(), lookOf = t => [t.item, t.seed, t.detail].join('/')
   function putThing(t, result) {
     drop(things, t.id)
     const m = meshOf(result); cast(m); m.position.set(t.x, t.y - .03, t.z); m.rotation.y = t.yaw; if (t.item === 'arch') m.scale.setScalar(.92)
-    m.userData.thing = t.id; m.geometry.computeBoundingBox(); scene.add(m); things.set(t.id, m)
+    m.userData.thing = t.id; m.userData.own = true; m.userData.look = lookOf(t); m.geometry.computeBoundingBox(); scene.add(m); things.set(t.id, m)
   }
-  function drop(map, id) { const m = map.get(id); if (!m) return; m.traverse(o => { if (o.isMesh && o.geometry !== box && o.geometry !== sheet) o.geometry.dispose(); if (o.userData.own) { o.material.map?.dispose(); o.material.dispose() } }); m.removeFromParent(); map.delete(id) }
+  function drop(map, id) { const m = map.get(id); if (!m) return; m.traverse(o => { if (o.isMesh && !shared.has(o.geometry)) o.geometry.dispose(); if (o.userData.own) { o.material.map?.dispose(); o.material.dispose() } }); m.removeFromParent(); map.delete(id) }
   // ---- pinned instruments
-  const pins = new Map(), cap = new THREE.CylinderGeometry(.24, .26, .12, 20), ring = new THREE.TorusGeometry(.5, .05, 8, 40), hand = new THREE.BoxGeometry(.045, .42, .03).translate(0, .19, 0)
+  const pins = new Map(), cap = new THREE.CylinderGeometry(.24, .26, .12, 20), ring = new THREE.TorusGeometry(.5, .05, 8, 40), hand = new THREE.BoxGeometry(.045, .42, .03).translate(0, .19, 0), shared = new Set([box, sheet, cap, ring, hand])
   function putPin(p) {
     drop(pins, p.id)
     const g = new THREE.Group(); g.position.set(p.x, p.y, p.z); g.rotation.y = p.yaw; g.userData.pin = p.id
-    if (p.widget === 'button') { stick(g, metal, 0, .45, 0, .55, .9, .55); const b = new THREE.Mesh(cap, new THREE.MeshStandardMaterial({color: '#ff3b5c', emissive: '#ff3b5c', emissiveIntensity: .8, roughness: .35})); b.position.y = .96; g.add(b); g.userData.cap = b }
+    if (p.widget === 'button') { stick(g, metal, 0, .45, 0, .55, .9, .55); const b = new THREE.Mesh(cap, new THREE.MeshStandardMaterial({color: '#ff3b5c', emissive: '#ff3b5c', emissiveIntensity: .8, roughness: .35})); b.position.y = .96; b.userData.own = true; g.add(b); g.userData.cap = b }
     else {
       stick(g, metal, 0, .6, 0, .12, 1.2, .12); stick(g, metal, 0, .05, 0, .6, .1, .5)
       const tex = label(p.title, p.widget === 'dial' ? {w: 256, h: 256, size: 64, middle: true} : {w: 512, h: 320, size: 40}), face = new THREE.Mesh(p.widget === 'dial' ? new THREE.CircleGeometry(.5, 40) : new THREE.PlaneGeometry(1.5, .94), new THREE.MeshBasicMaterial({map: tex, toneMapped: false}))
       face.position.set(0, 1.62, .07); face.userData.own = true; g.add(face); g.userData.tex = tex; g.userData.was = ''
-      if (p.widget === 'dial') { const r = new THREE.Mesh(ring, gold); r.position.copy(face.position); g.add(r); const h = new THREE.Mesh(hand, new THREE.MeshBasicMaterial({color: '#ffc27a'})); h.position.set(0, 1.62, .1); g.add(h); g.userData.hand = h }
+      if (p.widget === 'dial') { const r = new THREE.Mesh(ring, gold); r.position.copy(face.position); g.add(r); const h = new THREE.Mesh(hand, new THREE.MeshBasicMaterial({color: '#ffc27a'})); h.position.set(0, 1.62, .1); h.userData.own = true; g.add(h); g.userData.hand = h }
       else stick(g, metal, 0, 1.62, 0, 1.62, 1.06, .1)
     }
     cast(g); scene.add(g); pins.set(p.id, g)
@@ -85,7 +85,7 @@ export function createBase({lean, room, onState}) {
     changed(command) {
       const kind = command?.cmd.split('.')[0]
       if (!command || kind.startsWith('block')) stale = true
-      if (!command || kind === 'thing') { for (const id of [...things.keys()]) if (!room.lists.things.some(t => t.id === id)) drop(things, id); for (const t of room.lists.things) { const m = things.get(t.id); if (m) { m.position.set(t.x, t.y - .03, t.z); m.rotation.y = t.yaw } else wanted.add(t.id) } }
+      if (!command || kind === 'thing') { for (const id of [...things.keys()]) if (!room.lists.things.some(t => t.id === id)) drop(things, id); for (const t of room.lists.things) { const m = things.get(t.id); if (m) { m.position.set(t.x, t.y - .03, t.z); m.rotation.y = t.yaw } if (m?.userData.look !== lookOf(t)) wanted.add(t.id) } }
       if (!command || kind === 'pin') { for (const id of [...pins.keys()]) if (!room.lists.pins.some(p => p.id === id)) drop(pins, id); for (const p of room.lists.pins) if (!pins.has(p.id) || command?.id === p.id) putPin(p) }
       if (!command || kind === 'temple') { for (const [g, m] of portals) if (!room.lists.temples.some(t => t.god === g)) { m.material.dispose(); m.removeFromParent(); portals.delete(g) } for (const t of room.lists.temples) if (!portals.has(t.god)) portal(t.god) }
       if (!command || kind === 'trophy') { const list = room.lists.trophies.slice(-40); list.forEach((_, i) => { o3.position.set(26.6 + i % 20 * .52, i < 20 ? 6.3 : 5.4, 23.25); o3.rotation.set(0, 0, 0); o3.scale.setScalar(1); o3.updateMatrix(); cups.setMatrixAt(i, o3.matrix) }); cups.count = list.length; cups.instanceMatrix.needsUpdate = true }

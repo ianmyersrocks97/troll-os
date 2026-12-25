@@ -5,7 +5,7 @@ const REACH = 3.4, BOSS_REACH = 8.5, BODY = 5, KRAKEN = 12
 
 export function createFoes({scene, titans, lean, onSay, onHurt, onBeaten, burst}) {
   const box = new THREE.BoxGeometry(1, 1, 1), mobs = new Map(), v = new THREE.Vector3()
-  let boss = null, coming = false
+  let boss = null, coming = false, wanted = false, visible = true
   const mob = bot => {
     const n = 34, mesh = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({color: '#ff3b5c', emissive: '#ff2a50', emissiveIntensity: .7, roughness: .4}), n), cells = Array.from({length: n}, () => new THREE.Vector3((Math.random() - .5) * .9, Math.random() * 1.2, (Math.random() - .5) * .9))
     mesh.castShadow = !lean; mesh.frustumCulled = false; scene.add(mesh)
@@ -19,16 +19,19 @@ export function createFoes({scene, titans, lean, onSay, onHurt, onBeaten, burst}
     list: () => [...mobs.values(), ...(boss && boss.hp > 0 ? [boss.spot] : [])],
     near: p => [...mobs.values()].some(m => Math.hypot(m.x - p.x, m.z - p.z) < 6) || !!boss && boss.hp > 0 && Math.hypot(boss.spot.x - p.x, boss.spot.z - p.z) < 22,
     async summon(p) {
+      wanted = true
       if (boss || coming) return
       coming = true
       try {
-        const t = await titans.summon('kraken', 'critical'), x = p.x > 32 ? p.x - 13 : p.x + 13, z = Math.max(9, Math.min(55, p.z + 7))
-        t.tall *= .52; t.root.scale.setScalar(t.tall); t.root.position.set(x, FLOOR, z); t.now.grow = 0; scene.add(t.blob)
+        const t = await titans.summon('kraken', 'critical')
+        if (!wanted) return t.dispose()                       // the danger passed while it was still being read
+        const x = p.x > 32 ? p.x - 13 : p.x + 13, z = Math.max(9, Math.min(55, p.z + 7))
+        t.tall *= .52; t.root.scale.setScalar(t.tall); t.root.position.set(x, FLOOR, z); t.now.grow = 0; scene.add(t.blob); t.root.visible = visible
         boss = {t, hp: KRAKEN, wait: 3, act: null, k: 0, spot: {x, y: FLOOR + 2.8, z}}
       } finally { coming = false }
     },
-    dismiss() { if (boss && boss.hp > 0) { boss.hp = 0; boss.left = true } },
-    show(on) { if (boss) boss.t.root.visible = on },
+    dismiss() { wanted = false; if (boss && boss.hp > 0) { boss.hp = 0; boss.left = true } },
+    show(on) { visible = on; if (boss) boss.t.root.visible = on },
     /** One blow from p along f. Returns true when it met something. */
     strike(p, f) {
       let best = null

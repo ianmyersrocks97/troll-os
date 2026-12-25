@@ -79,3 +79,11 @@ test('speed: a gap in the pictures is not a punch', () => {
   const s = c.createSpeed()
   s({x: 0, y: 0}, 0); assert.ok(s({x: .1, y: 0}, .05) > 1); assert.equal(s({x: 5, y: 0}, 2), 0); assert.equal(s(null, 2.1), 0)
 })
+
+test('wrists: a tick that looked at the palm changes no arm; speed is measured from look to look', () => {
+  const w = c.createWrists(), at = x => [{x, y: 0}, null]
+  w(at(0), true, 0)
+  let v; for (let i = 1; i <= 20; i++) v = w(at(Math.floor(i / 2) * .1), i % 2 === 0, i * .05)
+  assert.ok(Math.abs(v[0] - 1) < .01, String(v)); assert.equal(v[1], 0)
+  assert.deepEqual(w(null, true, 1.05), [0, 0])
+})

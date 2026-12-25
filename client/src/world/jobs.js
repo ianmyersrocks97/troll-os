@@ -5,6 +5,7 @@ import {estimateSec, speedFrom} from '../../../scaffold/interface/genesis/arena/
 import {CATALOG, catalogItem} from '../../../scaffold/interface/genesis/arena/forge/catalog.mjs'
 import {castIssue} from '../../../scaffold/interface/genesis/arena/clips.mjs'
 import {createCoordinatorClient} from '../../../scaffold/interface/genesis/coordinator-client.mjs'
+import {DESK} from './plans.js'
 import {GODS} from '../../../scaffold/interface/genesis/arena/roster.mjs'
 
 export const FORGE = {QUEUED: 'queued', BUILDING: 'running', COMPLETED: 'done', FAILED: 'failed', CANCELLED: 'cancelled'}
@@ -30,14 +31,16 @@ export function checkOrder(o) {
   return {cmd, detail: 'draft', ...a}
 }
 
-export async function createJobs({store, workerSource, onEvent, onLive}) {
+export async function createJobs({store, workerSource, onEvent, onLive, mayStart = () => {}}) {
   const jobs = [], byForge = new Map(), url = URL.createObjectURL(new Blob([workerSource], {type: 'text/javascript'})), client = createCoordinatorClient(), seen = new Map()
   let worker = null, speed = await store.get('speed', 'here').catch(() => null), task = null, live = false, count = 0, saved = ''
   const log = (job, text) => { job.lines.push(`${new Date().toISOString().slice(11, 23)}  ${text}`); if (job.lines.length > EVENTS) job.lines.shift() }
   function tell(job, what, more) { log(job, what + (more ? '  ' + more : '')); onEvent(job, what); keep() }
   // Open orders survive a reload. The work in flight does not: it starts over.
   function keep() { const now = jobs.filter(j => j.source === 'forge' && !j.extra.again && (isOpen(j) || j.state === 'failed')).map(({order, title, god, site, extra, seed, state, reason}) => ({order, title, god, site, extra, seed, failed: state === 'failed' ? reason : null})); const s = JSON.stringify(now); if (s !== saved) { saved = s; store.put('queue', 'orders', now).catch(() => {}) } }
-  function trim() { const old = jobs.filter(j => !isOpen(j) && j.told); while (jobs.length > KEEP && old.length) { const j = old.shift(); jobs.splice(jobs.indexOf(j), 1); byForge.delete(j.forgeId) } }
+  function trim() { const old = jobs.filter(j => !isOpen(j) && j.told); while (jobs.length > KEEP && old.length) { const j = old.shift(); jobs.splice(jobs.indexOf(j), 1); byForge.delete(j.forgeId); seen.delete(j.id) } }
+  // The workshop's own list needs no history: the jobs here keep it. Not inside its own callback.
+  const done = j => { const id = j.forgeId; queueMicrotask(() => queue.remove(id)) }
 
   function open() {
     if (worker) return worker
@@ -69,7 +72,7 @@ export async function createJobs({store, workerSource, onEvent, onLive}) {
         for (let k = 0; k < 4; k++) j.steps[k].state = next === 'done' || i.progress >= (k + 1) / 4 ? 'done' : next === 'running' && i.progress >= k / 4 ? 'running' : next === 'failed' ? 'failed' : 'queued'
         if (next === was || next === 'done') continue          // done is told by onCompleted, with the finished thing in hand
         j.state = next
-        if (next === 'running') j.started = Date.now()
+        if (next === 'running') j.started = Date.now(); else if (next !== 'queued') done(j)
         tell(j, next, next === 'failed' ? j.reason : next === 'running' ? `worker bake ${i.catalogId} --seed ${i.seed} --detail ${i.detail}` : '')
       }
     },
@@ -78,7 +81,7 @@ export async function createJobs({store, workerSource, onEvent, onLive}) {
       const j = byForge.get(i.id); if (!j) return
       Object.assign(j, {state: 'done', progress: 1, ended: Date.now(), ms: result.ms, samples: result.samples, triangles: result.indices.length / 3, result}); j.steps.forEach(s => { s.state = 'done' })
       tell(j, 'done', `${(result.ms / 1000).toFixed(1)} s of processor work, ${result.samples.toLocaleString('en')} samples, ${j.triangles.toLocaleString('en')} triangles`)
-      j.result = null; trim()
+      j.result = null; done(j); trim()
     }})
   if (!speed) open().postMessage({type: 'measure'})
   const beat = setInterval(() => queue.tick(), 30_000)
@@ -97,11 +100,13 @@ export async function createJobs({store, workerSource, onEvent, onLive}) {
   function hear(t) {
     const id = t?.id ?? t?.task_id
     if (id === undefined) return
-    const key = 'hive:' + id, text = String(t.goal ?? t.title ?? t.kind ?? 'A task').slice(0, 60), {steps, state, paused, draft, reason} = readTask(t)
+    const key = 'hive:' + id, text = String(t.goal ?? t.title ?? t.kind ?? 'A task').slice(0, 60), {steps, state: now, paused, draft, reason} = readTask(t)
     let j = seen.get(key)
+    if (j?.let && now !== 'failed') j.let = false
+    const state = j?.let ? 'cancelled' : now                // let go by him: the same failure is no news
     if (!j) {
-      j = {id: key, hiveId: String(id), source: 'hive', title: text, god: castIssue({text, kind: String(t.kind ?? '')}).god, site: {x: 44, z: 28}, extra: {}, state: null, progress: 0, eta: null, lines: [], steps, told: false, created: t.created ?? Date.now(), order: null}
-      seen.set(key, j); jobs.push(j)
+      j = {id: key, hiveId: String(id), source: 'hive', title: text, god: castIssue({text, kind: String(t.kind ?? '')}).god, site: {x: DESK.x, z: DESK.z}, extra: {}, state: null, progress: 0, eta: null, lines: [], steps, told: false, created: t.created ?? Date.now(), order: null}
+      seen.set(key, j); jobs.push(j); trim()
       // What had ended before this page opened is history, not news.
       if (!['queued', 'running'].includes(state)) { j.state = state; j.progress = state === 'done' ? 1 : 0; j.told = true; j.raw = t; log(j, state + '  (before this page was opened)'); trim(); return }
     }
@@ -110,11 +115,12 @@ export async function createJobs({store, workerSource, onEvent, onLive}) {
     if (state !== was) { j.state = state; if (state !== 'done' && state !== 'failed') j.told = false; if (state === 'running') j.started ??= Date.now(); if (state === 'done') j.ended = Date.now(); tell(j, was ? state : 'ordered', state === 'failed' ? j.reason ?? '' : `${n}/${steps.length} steps`) } else log(j, `event  ${n}/${steps.length} steps`)
   }
   const link = v => { if (v !== live) onLive(live = v) }
-  const list = () => client.listTasks().then(r => { for (const t of (Array.isArray(r) ? r : r?.tasks ?? []).slice(0, KEEP).reverse()) hear(t); link(true) }, () => link(false))
+  const list = () => client.listTasks().then(r => { for (const t of (Array.isArray(r) ? r : r?.tasks ?? []).filter((t, i) => i < KEEP || seen.has('hive:' + (t?.id ?? t?.task_id))).reverse()) hear(t); link(true) }, () => link(false))
   let close = () => {}, retryHive = 0
   if (client.isLive()) {
     list(); retryHive = setInterval(() => { if (!live) list() }, 5000)
-    close = client.connectEvents(e => { api.stream.push(JSON.stringify(e).slice(0, 600)); if (api.stream.length > EVENTS) api.stream.shift(); if (e?.type === 'task' && e.task) hear(e.task); if (e?.type === 'stop') api.stopAll() }, {reconnectMs: 3000, onError: () => link(false)})
+    close = client.connectEvents(e => { api.stream.push(JSON.stringify(e).slice(0, 600)); if (api.stream.length > EVENTS) api.stream.shift(); if (e?.type === 'ready') list(); if (e?.type === 'task' && e.task) hear(e.task);          // ready: connected, perhaps again
+      if (e?.type === 'stop') api.stopAll() }, {reconnectMs: 3000, onError: () => link(false)})
   }
   const mustHive = j => { if (!client.isLive()) throw Error('HIVE is not connected'); return j.hiveId }
   const api = {
@@ -128,10 +134,11 @@ export async function createJobs({store, workerSource, onEvent, onLive}) {
     async retry(j) {
       if (j.source === 'hive') return api.resume(j)
       if (j.state !== 'failed' && j.state !== 'cancelled') return
-      Object.assign(j, {state: 'queued', reason: null, progress: 0, tenth: null, told: false}); j.steps.forEach(s => { s.state = 'queued' })
+      mayStart(j)
+      Object.assign(j, {state: 'queued', reason: null, progress: 0, tenth: null, laid: 0, told: false}); j.steps.forEach(s => { s.state = 'queued' })
       tell(j, 'again'); bind(j)
     },
-    forget(j) { if (isOpen(j)) return; j.told = true; j.state = 'cancelled'; keep(); trim() },
+    forget(j) { if (isOpen(j)) return; j.told = true; j.let = j.source === 'hive'; j.state = 'cancelled'; keep(); trim() },
     stopAll: () => queue.stopAll(), async stopHive() { if (client.isLive()) await client.stopNow() },
     async restore() { for (const o of await store.get('queue', 'orders').catch(() => null) ?? []) { try { checkOrder(o.order); if (catalogItem(o.extra?.item ?? 'chair')) order({...o, item: o.extra.item}) } catch { /* an old order of another shape */ } } },
     /** Tests only: the workshop fails as if the disk or the worker had. */

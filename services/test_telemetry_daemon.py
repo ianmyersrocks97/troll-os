@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -9,6 +10,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import telemetry_daemon as t  # noqa: E402
 
 G = t.GIB
+BLOCKS = [t.CELLS - 5, 0, 5, t.KINDS - 1]
+
+
+def state(rev, **more):
+    return {"version": 1, "rev": rev, "blocks": BLOCKS, **more}
 
 
 @pytest.mark.parametrize("used,mode,tier", [
@@ -19,7 +25,7 @@ def test_governor_thresholds(used, mode, tier):
     assert (t.governor(used, 100), t.escalation(used, 100)) == (mode, tier)
 
 
-@pytest.mark.parametrize("used,total", [(1, 0), (1, -1), (-1, 100), (float("nan"), 100)])
+@pytest.mark.parametrize("used,total", [(1, 0), (1, -1), (-1, 100), (float("nan"), 100), (1, float("nan")), (1, float("inf"))])
 def test_governor_does_not_guess(used, total):
     assert t.governor(used, total) is None and t.escalation(used, total) == 0
 
@@ -43,15 +49,47 @@ def test_unreadable_card_is_unknown_not_zero():
 def test_room_keeps_revisions_and_rescues_a_broken_file(tmp_path):
     room = t.Room(tmp_path / "deep" / "boxworld_state.json")
     assert room.load() is None
-    assert room.save({"version": 1, "rev": 0, "name": "Höhle"}) == {"ok": True, "rev": 1}
+    assert room.save(state(0, name="Höhle")) == {"ok": True, "rev": 1}
     assert room.load()["name"] == "Höhle"
-    assert room.save({"version": 1, "rev": 0})["error"] == "conflict"          # an old tab
-    assert room.save({"version": 1, "rev": 1, "name": "b"})["rev"] == 2
+    assert room.save(state(0))["error"] == "conflict"          # an old tab
+    assert room.save(state(1, name="b"))["rev"] == 2
     assert json.loads(room.path.with_suffix(".previous.json").read_text("utf-8"))["rev"] == 1
-    for bad in (None, [], {}, {"version": 2, "rev": 0}, {"version": 1, "rev": True}, {"version": 1, "rev": -1}):
+    for bad in (None, [], {}, {"version": 2, "rev": 0}, state(True), state(-1),
+                {"version": 1, "rev": 2}, state(2, blocks=[t.CELLS, t.KINDS]), state(2, blocks=[t.CELLS - 1, 0]),
+                state(2, blocks=[t.CELLS]), state(2, blocks=[t.CELLS + 1, 0, -1, 0]), state(2, blocks=[True, 0, t.CELLS - 1, 0])):
         assert not room.save(bad)["ok"]
-    room.path.write_text("{oops", "utf-8")
-    assert room.load() is None and room.path.with_suffix(".broken.json").read_text("utf-8") == "{oops"
+    kept = []
+    for text in ("{oops", json.dumps(state(7, blocks="gone")), "{oops again"):        # each one is kept, also in the same second
+        room.path.write_text(text, "utf-8")
+        assert room.load() is None and room.load() is None
+        kept.append(room.broken)
+        assert (room.path.parent / room.broken).read_text("utf-8") == text
+    assert len(set(kept)) == 3
+    assert room.save(state(0))["ok"] and room.broken is None
+
+
+def test_a_save_that_fails_leaves_the_room_in_place(tmp_path, monkeypatch):
+    room = t.Room(tmp_path / "boxworld_state.json")
+    room.save(state(0))
+    real = t.os.replace
+
+    def refuse(a, b):
+        assert room.path.exists()
+        if Path(b) == room.path:
+            raise PermissionError("held by another program")
+        real(a, b)
+
+    monkeypatch.setattr(t.os, "replace", refuse)
+    with pytest.raises(PermissionError):
+        room.save(state(1))
+    assert room.load()["rev"] == 1
+
+
+def test_page_and_service_mean_the_same_room():
+    text = (Path(t.__file__).resolve().parents[1] / "client/src/world/room.js").read_text("utf-8")
+    w, h, d = map(int, re.search(r"W = (\d+), H = (\d+), D = (\d+)", text).groups())
+    table = re.search(r"BLOCKS = Object\.freeze\(\[null,(.*?)\]\)", text, re.S)[1]
+    assert (w * h * d, table.count("{id:") + 1) == (t.CELLS, t.KINDS)
 
 
 def test_socket_end_to_end(tmp_path):
@@ -87,7 +125,7 @@ def test_socket_end_to_end(tmp_path):
                 await hear("error")
                 await ws.send('[1]')
                 await hear("error")
-                await ws.send('{"type":"world_save","state":{"version":1,"rev":0}}')
+                await ws.send(json.dumps({"type": "world_save", "state": state(0)}))
                 assert (await hear("world_saved"))["rev"] == 1
                 await ws.send('{"type":"world_load"}')
                 assert (await hear("world"))["state"]["rev"] == 1

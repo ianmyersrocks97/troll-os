@@ -16,6 +16,8 @@ import logging
 import math
 import os
 import re
+import shutil
+import time
 from pathlib import Path
 from typing import Any, Callable
 
@@ -26,6 +28,7 @@ CRATES = 20                 # the vault shows how full the disk is, in twenty cr
 GIB_PER_BOT = 2.0           # free memory one worker may count on
 MOST_BOTS = 16
 MAX_STATE = 2 * 1024 * 1024
+CELLS, KINDS = 64 * 20 * 64, 12     # the room of client/src/world/room.js; a test keeps the two equal
 PAGE = Path(__file__).resolve().parents[1] / "client" / "WorldTree.local.html"
 _LOCAL = re.compile(r"http://(127\.0\.0\.1|localhost):\d{1,5}")
 _HOSTS = re.compile(r"(127\.0\.0\.1|localhost)(:\d{1,5})?")
@@ -34,7 +37,7 @@ log = logging.getLogger("telemetry")
 
 def governor(used: float, total: float) -> str | None:
     """NORMAL below 75 % of the card's memory, PRESSURE from 75 to 85 %, CRITICAL above 85 %."""
-    if not total or total <= 0 or not math.isfinite(used) or used < 0:
+    if not math.isfinite(total) or total <= 0 or not math.isfinite(used) or used < 0:
         return None
     pct = used * 100 / total
     return "NORMAL" if pct < 75 else "PRESSURE" if pct <= 85 else "CRITICAL"
@@ -118,6 +121,7 @@ class Room:
 
     def __init__(self, path: Path) -> None:
         self.path = path
+        self.broken: str | None = None      # the damaged file that was put aside, until a new room is saved
 
     def load(self) -> dict | None:
         try:
@@ -128,13 +132,22 @@ class Room:
             state = None
         if not self.valid(state):
             # Kept for a rescue, never written over.
-            os.replace(self.path, self.path.with_suffix(".broken.json"))
+            stamp, n = time.strftime("%Y%m%d-%H%M%S"), 0
+            while (aside := self.path.with_name(f"{self.path.stem}.broken-{stamp}-{n}.json")).exists():
+                n += 1
+            os.replace(self.path, aside)
+            self.broken = aside.name
             return None
         return state
 
     @staticmethod
     def valid(state: Any) -> bool:
-        return isinstance(state, dict) and state.get("version") == 1 and type(state.get("rev")) is int and state["rev"] >= 0
+        if not (isinstance(state, dict) and state.get("version") == 1 and type(state.get("rev")) is int and state["rev"] >= 0):
+            return False
+        runs = state.get("blocks")          # [count, kind, count, kind, ...]
+        if not isinstance(runs, list) or len(runs) % 2 or any(type(v) is not int for v in runs):
+            return False
+        return all(n > 0 for n in runs[::2]) and sum(runs[::2]) == CELLS and all(0 <= k < KINDS for k in runs[1::2])
 
     def save(self, state: Any) -> dict:
         if not self.valid(state):
@@ -145,10 +158,16 @@ class Room:
         fresh = {**state, "rev": state["rev"] + 1}
         self.path.parent.mkdir(parents=True, exist_ok=True)
         part = self.path.with_suffix(".part")
-        part.write_text(json.dumps(fresh, ensure_ascii=False, allow_nan=False), "utf-8")
-        if have:
-            os.replace(self.path, self.path.with_suffix(".previous.json"))
+        with part.open("w", encoding="utf-8") as f:
+            f.write(json.dumps(fresh, ensure_ascii=False, allow_nan=False))
+            f.flush()
+            os.fsync(f.fileno())
+        if have:                            # a copy: the room itself is never away from its place
+            before = self.path.with_suffix(".previous.part")
+            shutil.copyfile(self.path, before)
+            os.replace(before, self.path.with_suffix(".previous.json"))
         os.replace(part, self.path)
+        self.broken = None
         return {"ok": True, "rev": fresh["rev"]}
 
 
@@ -193,7 +212,8 @@ class Daemon:
             async with self.saving:
                 try:
                     if kind == "world_load":
-                        return {"type": "world", "ok": True, "state": await asyncio.to_thread(self.room.load)}
+                        state = await asyncio.to_thread(self.room.load)
+                        return {"type": "world", "ok": True, "state": state, "broken": self.room.broken}
                     return {"type": "world_saved", **await asyncio.to_thread(self.room.save, message.get("state"))}
                 except (OSError, ValueError) as exc:
                     log.warning("room: %s", exc)
@@ -210,7 +230,7 @@ class Daemon:
         finally:
             self.clients.pop(connection, None)
 
-    def http(self, connection: Any, request: Any) -> Any:
+    async def http(self, connection: Any, request: Any) -> Any:
         """Before a socket is opened: only pages of this computer, by origin and by host name."""
         from websockets.datastructures import Headers
         from websockets.http11 import Response
@@ -228,7 +248,7 @@ class Daemon:
         if request.path.split("?")[0] != "/":
             return plain(http.HTTPStatus.NOT_FOUND, "Nothing here")
         try:
-            body = self.page.read_bytes()
+            body = await asyncio.to_thread(self.page.read_bytes)
         except OSError:
             return plain(http.HTTPStatus.NOT_FOUND, "WorldTree.local.html is not built: node client/build.mjs")
         return Response(200, "OK", Headers({

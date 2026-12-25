@@ -135,3 +135,7 @@ test('HIVE words and the governor: an unknown word opens nothing, one spike chan
   const g = createGovernor()
   assert.deepEqual(['NORMAL', 'NORMAL', 'CRITICAL', 'NORMAL', 'CRITICAL', 'CRITICAL', null, null].map(g), [null, 'NORMAL', 'NORMAL', 'NORMAL', 'NORMAL', 'CRITICAL', 'CRITICAL', null])
 })
+
+test('plans: HIVE\'s desk stands on free ground, outside every wing and temple', () => {
+  for (const cells of [0, 1, 2].map(plans.wingCells).concat(GODS.map(plans.templeCells))) assert.ok(!cells.some(([x, , z]) => Math.abs(x + .5 - plans.DESK.x) < 1.5 && Math.abs(z + .5 - plans.DESK.z) < 1.5))
+})

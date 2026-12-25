@@ -24,7 +24,7 @@ export function createBlocks({room, lean}) {
   let size = 12_000, mesh = null, kinds = null
   const group = new THREE.Group(), box = new THREE.BoxGeometry(1, 1, 1), material = blockMaterial(), m = new THREE.Matrix4(), lanterns = []
   function make() {
-    mesh?.dispose(); mesh?.removeFromParent()
+    mesh?.geometry.dispose(); mesh?.dispose(); mesh?.removeFromParent()
     const g = box.clone(); kinds = new THREE.InstancedBufferAttribute(new Float32Array(size), 1); g.setAttribute('aKind', kinds)
     mesh = new THREE.InstancedMesh(g, material, size); mesh.castShadow = mesh.receiveShadow = !lean; mesh.frustumCulled = false
     mesh.setColorAt(0, COLOURS[1]); group.add(mesh)

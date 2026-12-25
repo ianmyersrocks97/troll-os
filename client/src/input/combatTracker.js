@@ -119,6 +119,13 @@ export function createSpeed() {
   }
 }
 
+/** Both wrists. Only a fresh look at the body counts: the same picture twice is no stillness, and the next no punch. */
+export function createWrists() {
+  const each = [createSpeed(), createSpeed()]
+  let v = [0, 0]
+  return (wrists, fresh, t) => fresh ? v = each.map((s, i) => s(wrists?.[i] ?? null, t)) : v
+}
+
 /** What the page needs from one look at the body. Results of the three landmarkers in, no picture and no face points out. */
 export function readBody({face, pose, hand}, aspect = 4 / 3) {
   const out = {matrix: face?.facialTransformationMatrixes?.[0]?.data ?? null, hands: null, shoulders: null, wrists: null, palm: false}
@@ -136,7 +143,7 @@ export function readBody({face, pose, hand}, aspect = 4 / 3) {
 }
 
 export const NO_FACE = 'The head model (face_landmarker.task) is not in this build. Lean with Z and X.'
-/** The webcam. files: {module, loader, wasm, face, pose, hand} as URLs. onBody hears readBody() about 20 times a second. */
+/** The webcam. files: {module, loader, wasm, face, pose, hand} as URLs. onBody(readBody(), seconds, whether the arms were looked at this time) comes about 20 times a second. */
 export function createCombatCamera({files, onBody, onEnd, importModule = url => import(/* @vite-ignore */ url)}) {
   let media = null, video = null, loop = 0, last = 0, turn = 0, run = 0
   const models = {}, seen = {}
@@ -155,7 +162,7 @@ export function createCombatCamera({files, onBody, onEnd, importModule = url => 
       if (models.face) seen.face = models.face.detectForVideo(video, now)
       const next = turn++ % 2 ? 'hand' : 'pose'
       if (models[next]) seen[next] = models[next].detectForVideo(video, now)
-      onBody(readBody(seen, video.videoWidth / Math.max(1, video.videoHeight)), now / 1000)
+      onBody(readBody(seen, video.videoWidth / Math.max(1, video.videoHeight)), now / 1000, next === 'pose')
     } catch (e) { stop(); onEnd?.(e) }
   }
   return {

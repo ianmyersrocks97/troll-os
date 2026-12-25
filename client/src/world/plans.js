@@ -1,7 +1,7 @@
 // What a job lays, block by block, from the bottom up. Block numbers are those of room.js.
 import {FLOOR, W, D} from './room.js'
 import {GODS} from '../../../scaffold/interface/genesis/arena/roster.mjs'
-export const CRATES = Object.freeze({x: 44.5, z: 38.5})
+export const CRATES = Object.freeze({x: 44.5, z: 38.5}), DESK = Object.freeze({x: 50.5, z: 34.5})          // the wood store, and where HIVE's own tasks are worked at
 
 /** Every god has one place on the way round the edge, always the same. facing: the direction out of the portal. */
 export function templeSite(god) {

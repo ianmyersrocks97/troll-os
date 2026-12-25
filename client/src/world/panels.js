@@ -136,7 +136,7 @@ export function createPanels({act, jobs, get}) {
       const li = el('li', {'--c': j.state === 'failed' ? 'var(--rose)' : colourOf(j.god)}), off = () => li.remove(), pin = (w, t) => button(t, () => { if (act.pin(j, w)) off() })
       const raw = j.source === 'hive' ? `[HIVE task ${j.hiveId}]` : `[worker bake ${j.item} --seed ${j.seed} --detail ${j.order.detail}]\n[${num(j.samples)} samples, ${num(j.triangles)} triangles]`
       li.append(el('details', {}, el('summary', {}, plain(j)), el('pre', {}, raw), diffLines(j.diff), el('div.row', {}, el('small', {}, 'Pin to base:'), pin('dial', 'Dial'), pin('monitor', 'Monitor'), pin('button', 'Button')), el('div.row', {}, button('Look inside', () => api.wire(j)))), el('button.shut', {type: 'button', 'aria-label': 'Put this receipt away', onclick: off}, '×'))
-      const all = $('receipts'); all.prepend(li); while (all.children.length > 3) all.lastChild.remove()
+      const all = $('receipts'); all.prepend(li); [...all.children].filter(c => !c.dataset.keep).slice(3).forEach(c => c.remove())          // an open question stays
     },
     fight(f) {
       $('fight').hidden = !f; if (!f) return
