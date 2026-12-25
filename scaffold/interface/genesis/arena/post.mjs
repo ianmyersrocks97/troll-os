@@ -3,6 +3,8 @@
 // Ported from Ian's AsciiTitanPass.ts: one lookup per cell, no buffer copies, nothing PowerVR dislikes.
 // Added: titans are hidden by what stands in front of them (the draft drew them over everything).
 import * as THREE from 'spatial-three'
+import {REALM_ASCII_RAMP, REALM_EDGE_STROKES, REALM_ASCII_GLYPHS, REALM_PRESS_FRAGMENT, pickRealmEdgeStroke} from './realm-ascii-shader.mjs'
+export {REALM_ASCII_RAMP, REALM_EDGE_STROKES, REALM_ASCII_GLYPHS, REALM_PRESS_FRAGMENT, pickRealmEdgeStroke}
 
 // Dark to light, then the broken ones, then what spells throw about.
 export const RAMP = ' .:-=+*#%@', BROKEN = '01xF!#', LOOSE = '{}[]<>/\\&$?01+*'
@@ -46,6 +48,29 @@ function inkSheet(cw, ch) {
   t.unpackAlignment = 1; t.needsUpdate = true
   const at = ch => cells.findIndex(cell => cell.i === ch.charCodeAt(0) - 32)
   return {texture: t, strokes: new THREE.Vector4(at('|'), at('-'), at('/'), at('\\'))}
+}
+function realmAsciiSheet(cw, ch) {
+  const SS = 4, w = cw * SS, h = ch * SS, N = REALM_ASCII_GLYPHS.length
+  const c = document.createElement('canvas'), g = c.getContext('2d', {willReadFrequently: true})
+  c.width = w * N; c.height = h
+  g.fillStyle = '#000'; g.fillRect(0, 0, c.width, h)
+  g.fillStyle = '#fff'; g.font = `700 ${Math.round(h * .9)}px Glyph, "JetBrains Mono", monospace`
+  g.textAlign = 'center'; g.textBaseline = 'middle'
+  for (let i = 0; i < N; i++) g.fillText(REALM_ASCII_GLYPHS[i], (i + .5) * w, h * .53, w * .94)
+  const from = g.getImageData(0, 0, c.width, h).data
+  const data = new Uint8Array(cw * ch * N)
+  for (let i = 0; i < N; i++) {
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      let a = 0
+      for (let v = 0; v < SS; v++) for (let u = 0; u < SS; u++) {
+        a += from[((y * SS + v) * c.width + i * w + x * SS + u) * 4]
+      }
+      data[y * (cw * N) + i * cw + x] = Math.min(255, Math.round(a / (SS * SS) * 1.42))
+    }
+  }
+  const t = new THREE.DataTexture(data, cw * N, ch, THREE.RedFormat)
+  t.unpackAlignment = 1; t.minFilter = THREE.NearestFilter; t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true
+  return {texture: t, count: N, rampCount: REALM_ASCII_RAMP.length}
 }
 export const looseGlyph = n => RAMP.length + BROKEN.length + Math.floor(n * LOOSE.length)
 
@@ -105,38 +130,78 @@ void main(){
  gl_FragColor=vec4(c+(h(px)-.5)/180.,1.-text);}`,
   {tScene: {value: scene.texture}, tTitan: {value: titans.texture}, tGlow: {value: (up[0] ?? down[0]).texture}, tAtlas: {value: atlas}, tDepth: {value: scene.depthTexture}, uLens, uRes, uTime, uDomain, uDomainColor, ...look})
   // The last step. Every pixel keeps its own colour; the character of its cell cuts deep into the dark and hardly marks what is lit.
+  // In Level 1 Realms (uRealmAscii > 0.5), switches cleanly to screen-space locked high-contrast ASCII mode with true black falloff,
+  // per-realm shadow tint, luminance-to-glyph ramp (' .:-=+*#%@') + directional edge strokes ('|-/\'), and subtle color quantization.
   // Titans are characters already (alpha 0) and stay as they are.
-  const press = pass(/* glsl */`
-varying vec2 vUv;uniform sampler2D tDone,tInk;uniform vec2 uRes,uInk;uniform vec4 uStroke;
-float light(vec3 c){return dot(c,vec3(.3,.6,.1));}
-float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-void main(){
- ivec2 at=min(ivec2(vUv*uRes),ivec2(uRes)-1),cell=ivec2(uInk),nth=at/cell,in1=at-nth*cell;vec2 id=vec2(nth);vec4 own=texelFetch(tDone,at,0);   // whole numbers: phones round a divided float down
- if(own.a<.5){gl_FragColor=vec4(own.rgb,1.);return;}
- vec3 mean=vec3(0.);float hi=0.,lo=1.,dx=0.,dy=0.;
- for(int i=0;i<8;i++){vec3 s=textureLod(tDone,(id+vec2(.25+.5*float(i%2),(float(i/2)+.5)*.25))*uInk/uRes,0.).rgb;float v=light(s);dx+=i%2==0?v:-v;dy+=i<2?v*2.:i>5?-v*2.:0.;hi=max(hi,v);lo=min(lo,v);mean+=s*.125;}
- float base=light(mean),edge=hi-lo,key=h(id),v=clamp(((base*.76+hi*.24)*1.15-.02)/.9,0.,1.);
- float pick=floor(clamp(sqrt(v)*1.02+(key-.5)*.16,.035,.999)*95.);
- if(edge>.17&&edge>base*.6)pick=abs(dx)>abs(dy)*1.85?uStroke.x:abs(dy)>abs(dx)*1.85?uStroke.y:dx*dy>0.?uStroke.w:uStroke.z;
- float ink=texelFetch(tInk,ivec2(in1.x,(int(pick)+1)*cell.y-1-in1.y),0).r;
- vec3 c=max(vec3(0.),mean+(own.rgb-mean)*1.2);float L=clamp(light(c)*1.06,.0001,1.),lit=min(1.,L*1.25);
- float gain=(1.-exp(-2.3*pow(L,1.3)))/.9/max(L,.004)*1.02;
- float a=gain*(1.-(.86-.56*lit)*(1.-ink))*min(1.25,1.+max(0.,edge-.13)*.8);
- if(in1.y==0||in1.x==cell.x-1)a*=.5+.34*lit+.16*lit*lit;
- gl_FragColor=vec4(vec3(.024,.02,.043)+(c*.86+light(c)*vec3(.18,.15,.21))*a,1.);}`,
-  {tDone: {value: done.texture}, tInk: {value: null}, uRes, uInk: {value: new THREE.Vector2()}, uStroke: {value: null}})
+  const realmAsciiState = {enabled: false, cellW: 8, cellH: 12}
+  let lastRatio = 1
+  const press = pass(REALM_PRESS_FRAGMENT, {
+    tDone: {value: done.texture},
+    tInk: {value: null},
+    tRealmAtlas: {value: null},
+    uRes,
+    uInk: {value: new THREE.Vector2()},
+    uAsciiCell: {value: new THREE.Vector2(8, 12)},
+    uStroke: {value: null},
+    uRealmAscii: {value: 0},
+    uBlackThreshold: {value: 0.045},
+    uContrast: {value: 1.25},
+    uColorQuantize: {value: 12.0},
+    uGlyphCount: {value: REALM_ASCII_RAMP.length},
+    uAtlasTotal: {value: REALM_ASCII_GLYPHS.length},
+    uShadowTint: {value: new THREE.Color(0x07060c)},
+  })
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), final), flat = new THREE.Scene(), eye = new THREE.Camera()
   mesh.frustumCulled = false
   flat.add(mesh)
   function draw(material, into) { mesh.material = material; renderer.setRenderTarget(into); renderer.render(flat, eye) }
   const clear = new THREE.Color(0, 0, 0)
+  function syncRealmAtlas(ratio) {
+    lastRatio = ratio
+    const aw = Math.max(6, Math.round(realmAsciiState.cellW * ratio))
+    const ah = Math.max(9, Math.round(realmAsciiState.cellH * ratio))
+    const aCell = press.uniforms.uAsciiCell.value
+    if (!press.uniforms.tRealmAtlas.value || aCell.x !== aw || aCell.y !== ah) {
+      const sheet = realmAsciiSheet(aw, ah)
+      press.uniforms.tRealmAtlas.value?.dispose()
+      press.uniforms.tRealmAtlas.value = sheet.texture
+      press.uniforms.uGlyphCount.value = sheet.rampCount
+      press.uniforms.uAtlasTotal.value = sheet.count
+      aCell.set(aw, ah)
+    }
+  }
   return {
     look, depth: scene.depthTexture, size: uRes,
+    setRealmAscii({enabled, shadowTint, blackThreshold, contrast, colorQuantize, cellWidth, cellHeight} = {}) {
+      if (enabled !== undefined) {
+        realmAsciiState.enabled = Boolean(enabled)
+        press.uniforms.uRealmAscii.value = realmAsciiState.enabled ? 1 : 0
+      }
+      if (shadowTint) press.uniforms.uShadowTint.value.set(shadowTint)
+      if (Number.isFinite(blackThreshold)) press.uniforms.uBlackThreshold.value = blackThreshold
+      if (Number.isFinite(contrast)) press.uniforms.uContrast.value = contrast
+      if (Number.isFinite(colorQuantize)) press.uniforms.uColorQuantize.value = colorQuantize
+      if (Number.isFinite(cellWidth) && cellWidth >= 4) realmAsciiState.cellW = cellWidth
+      if (Number.isFinite(cellHeight) && cellHeight >= 6) realmAsciiState.cellH = cellHeight
+      if (realmAsciiState.enabled || press.uniforms.tRealmAtlas.value) syncRealmAtlas(lastRatio)
+    },
+    getRealmAscii() {
+      return {
+        enabled: realmAsciiState.enabled,
+        cellWidth: realmAsciiState.cellW,
+        cellHeight: realmAsciiState.cellH,
+        blackThreshold: press.uniforms.uBlackThreshold.value,
+        contrast: press.uniforms.uContrast.value,
+        colorQuantize: press.uniforms.uColorQuantize.value,
+        shadowTint: '#' + press.uniforms.uShadowTint.value.getHexString(),
+      }
+    },
     resize(w, h, ratio) {
       uRes.value.set(w, h)
       look.uCell.value.set(Math.round((lean ? 7 : 6.5) * ratio), Math.round((lean ? 11 : 10.5) * ratio))
       const cw = Math.max(5, Math.round((lean ? 4.2 : 5.5) * ratio)), ch = Math.max(8, Math.round((lean ? 6.5 : 8.5) * ratio)), cell = press.uniforms.uInk.value
       if (cell.x !== cw || cell.y !== ch) { const sheet = inkSheet(cw, ch); press.uniforms.tInk.value?.dispose(); press.uniforms.tInk.value = sheet.texture; press.uniforms.uStroke.value = sheet.strokes; cell.set(cw, ch) }
+      syncRealmAtlas(ratio)
       done.setSize(w, h); scene.setSize(w, h); titans.setSize(Math.ceil(w / 2), Math.ceil(h / 2))
       down.forEach((t, i) => t.setSize(Math.max(2, w >> i + 1), Math.max(2, h >> i + 1)))
       up.forEach((t, i) => t.setSize(Math.max(2, w >> i + 1), Math.max(2, h >> i + 1)))
@@ -157,6 +222,6 @@ void main(){
       uLens.value.set(1 / near, (far - near) / (near * far), camera.projectionMatrix.elements[5] * h0 * .5 * .9, 1 / (far * .98))   // .9 m around each point
       draw(final, done); draw(press, into)
     },
-    dispose() { press.uniforms.tInk.value?.dispose(); for (const t of [scene, titans, done, ...down, ...up]) t.dispose(); scene.depthTexture.dispose(); for (const m of [bright, spread, final, press]) m.dispose(); mesh.geometry.dispose() },
+    dispose() { press.uniforms.tInk.value?.dispose(); press.uniforms.tRealmAtlas.value?.dispose(); for (const t of [scene, titans, done, ...down, ...up]) t.dispose(); scene.depthTexture.dispose(); for (const m of [bright, spread, final, press]) m.dispose(); mesh.geometry.dispose() },
   }
 }
