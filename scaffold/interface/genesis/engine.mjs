@@ -540,7 +540,7 @@ export async function engine(canvas,settings,done,{clock=null,hold=null,calmIdle
     if(bake&&!baked)hold.poses.set(bake,cells)
     if(mood==='violet'&&!reduced&&!settings().calm&&!hold?.lean&&!menu&&!marks)paintVioletChamberAmbient(cells,{cols,rows,midX,midY,radius,scale,t})
     if(flowyGenie&&!reduced&&!settings().calm&&!marks)paintGenieOrbitals(cells,{cols,rows,midX,midY,radius,scale,t})
-    if(shape==='split'&&step<.96&&!reduced&&!marks)paintSplitLightning(cells,{cols,rows,midX,midY,radius,scale,step,lobeCount,t})
+    if(shape==='split'&&step<.96&&!reduced&&!settings().calm&&!marks)paintSplitLightning(cells,{cols,rows,midX,midY,radius,scale,step,lobeCount,t})
     hold?.paint(cells,{cols,rows,cw,midX,midY,radius,scale,now,reduced,stride:STRIDE,item,literal,textOf:c=>c%STRIDE>=110?extended?.text(c%STRIDE):toText(c%STRIDE)})
     const shift=reduced?null:hold?.shifter({cols,width,midX,midY,radius,scale,now})
     if(!contrast&&mood==='violet'){
@@ -600,12 +600,12 @@ export async function engine(canvas,settings,done,{clock=null,hold=null,calmIdle
       ctx.fillStyle=contrast?'#ffffff':'#fdf6ff';ctx.globalAlpha=step
       const chars=[...activeFace.text]
       const spacing=.092
-      chars.forEach((ch,idx)=>{
+      chars.forEach((g,idx)=>{
         const mx=fx+(idx-(chars.length-1)/2)*spacing,my=fy
         contact.sample(mx,my,t,material,sample)
         const x=midX+(2*mx-sample.x)*radius,y=midY+(2*my-sample.y)*radius/scale
-        ctx.fillText(ch,x*cw,y*ch)
-        faceInk.push({g:ch,x,y})
+        ctx.fillText(g,x*cw,y*ch)
+        faceInk.push({g,x,y})
       })
       ctx.globalAlpha=1;ctx.textAlign='start'
     }else if(mode.face&&!marks){

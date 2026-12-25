@@ -60,8 +60,9 @@ export function countRoomTriangles(root) {
     if (!node.isMesh || !node.geometry) return
     const idx = node.geometry.index
     const pos = node.geometry.attributes?.position
-    if (idx) total += idx.count / 3
-    else if (pos) total += pos.count / 3
+    const perMesh = idx ? idx.count / 3 : pos ? pos.count / 3 : 0
+    const instances = node.isInstancedMesh ? Math.max(0, Number.isFinite(node.count) ? Math.floor(node.count) : 0) : 1
+    total += perMesh * instances
   })
   return total
 }
@@ -87,9 +88,11 @@ export function normalizeRoom(THREE, raw) {
   }
   let disposed = false
   const innerDispose = typeof raw.dispose === 'function' ? raw.dispose : () => {}
+  // Preserve explicit raw version so validateRoom catches mismatches (B3); default only when omitted (e.g. createTemple).
+  const version = raw.version === undefined ? ROOM_CONTRACT_VERSION : raw.version
   return {
     ...raw,
-    version: ROOM_CONTRACT_VERSION,
+    version,
     root: raw.root,
     pedestal: Array.isArray(raw.pedestal) && raw.pedestal.length === 3 ? raw.pedestal : [...DEFAULT_PEDESTAL],
     anchors: raw.anchors,
@@ -138,11 +141,14 @@ export function resolveGodRoom(THREE, {god = 'poseidon', lean = false, light = n
   if (registry && Object.hasOwn(registry, god) && typeof registry[god] === 'function') {
     let custom = null
     try {
-      custom = normalizeRoom(THREE, registry[god](THREE, {god, lean, light}))
+      const raw = registry[god](THREE, {god, lean, light})
+      custom = normalizeRoom(THREE, raw)
       const check = validateRoom(THREE, custom)
       if (check.ok) return custom
+      console.warn?.(`Room contract rejected custom room for "${god}": ${check.errors.join('; ')}`)
       custom.dispose()
-    } catch {
+    } catch (err) {
+      console.warn?.(`Room contract error building custom room for "${god}":`, err?.message ?? err)
       custom?.dispose?.()
     }
   }

@@ -6047,7 +6047,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				scale,
 				t
 			});
-			if (shape === "split" && step < .96 && !reduced && !marks) paintSplitLightning(cells, {
+			if (shape === "split" && step < .96 && !reduced && !settings().calm && !marks) paintSplitLightning(cells, {
 				cols,
 				rows,
 				midX,
@@ -6158,13 +6158,13 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				ctx.globalAlpha = step;
 				const chars = [...activeFace.text];
 				const spacing = .092;
-				chars.forEach((ch, idx) => {
+				chars.forEach((g, idx) => {
 					const mx = fx + (idx - (chars.length - 1) / 2) * spacing, my = fy;
 					contact.sample(mx, my, t, material, sample);
 					const x = midX + (2 * mx - sample.x) * radius, y = midY + (2 * my - sample.y) * radius / scale;
-					ctx.fillText(ch, x * cw, y * ch);
+					ctx.fillText(g, x * cw, y * ch);
 					faceInk.push({
-						g: ch,
+						g,
 						x,
 						y
 					});

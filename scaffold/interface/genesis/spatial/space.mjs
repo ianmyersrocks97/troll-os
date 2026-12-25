@@ -510,10 +510,10 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
       const condensing=play.stage==='loadB'
       if(condensing){
         lead.asset.root.visible=false
-        genieCloud.update({visible:!isTree,anchor:{x:-1.95,y:.02,z:1.65},yaw:0,t:life?.breathing??0,breathe:1,condense:1,emotion:s.emotion,calm:s.calm,reduced:s.reduced,splitting:true,colour:violet})
+        genieCloud.update({visible:!isTree,anchor:{x:-1.95,y:.02,z:1.65},yaw:0,t:life?.breathing??0,breathe:1,condense:1,emotion:s.emotion,calm:s.calm,reduced:s.reduced,splitting:true,colour:violet,lean:s.detail==='Lean'})
       }else{
         place(lead,still,s,seconds,life)
-        genieCloud.update({visible:!isTree&&lead.asset.root.visible,anchor:lead.asset.root.position,yaw:lead.asset.root.rotation.y,t:life?.breathing??0,breathe:1,condense:.55,emotion:s.emotion,calm:s.calm,reduced:s.reduced,splitting:true,colour:lead.light})
+        genieCloud.update({visible:!isTree&&lead.asset.root.visible,anchor:lead.asset.root.position,yaw:lead.asset.root.rotation.y,t:life?.breathing??0,breathe:1,condense:.55,emotion:s.emotion,calm:s.calm,reduced:s.reduced,splitting:true,colour:lead.light,lean:s.detail==='Lean'})
       }
       fxChoreo.draw([],{now:life?.now??0,lights:room?.lights,reduced:!!(s?.reduced||s?.calm),ambient})
       return woke
@@ -530,7 +530,7 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
         visible:!isTree&&lead.alive&&lead.god==='genie'&&lead.asset.root.visible,
         anchor:lead.asset.root.position,yaw:lead.asset.root.rotation.y,
         t:life?.breathing??0,breathe:life?.breathe??0,condense:0,
-        emotion:s.emotion,calm:s.calm,reduced:s.reduced,colour:lead.light,
+        emotion:s.emotion,calm:s.calm,reduced:s.reduced,colour:lead.light,lean:s.detail==='Lean',
       })
       return woke
     }
@@ -550,7 +550,7 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
       t:life?.breathing??0,breathe:showSplitCloud?1:(life?.breathe??0),
       condense:showSplitCloud?cue.condense:0,
       emotion:s.emotion,calm:s.calm,reduced:s.reduced,
-      splitting:showSplitCloud,contact:cue.contact!=null,colour:showSplitCloud?violet:lead.light,
+      splitting:showSplitCloud,contact:cue.contact!=null,colour:showSplitCloud?violet:lead.light,lean:s.detail==='Lean',
     })
     light(cue,[[lead,mine],...(other?[[other,theirs]]:[])],life,s,isTree)
     return woke

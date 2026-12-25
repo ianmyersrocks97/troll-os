@@ -61,11 +61,24 @@ test('flash gate enforces <= 3 flashes per second and restores room lights exact
   fx.dispose()
 })
 
-test('ambientCrystalPieces is deterministic, reduces count in lean mode, and freezes when breathe=0', () => {
+test('ambientCrystalPieces is deterministic, reduces count in lean mode, freezes when breathe=0, and fades smoothly without rewinding', () => {
   const full = ambientCrystalPieces({t: 2.3, breathe: 1, lean: false})
   const lean = ambientCrystalPieces({t: 2.3, breathe: 1, lean: true})
   assert.equal(full.length, 8)
   assert.equal(lean.length, 4)
   assert.deepEqual(full, ambientCrystalPieces({t: 2.3, breathe: 1, lean: false}))
   assert.deepEqual(ambientCrystalPieces({t: 1.0, breathe: 0}), ambientCrystalPieces({t: 9.0, breathe: 0}))
+
+  // B2 regression check: after 5 minutes awake, fading breathe 1 -> 0 over 1.5 s at 24 fps must not whip/rewind.
+  let prev = ambientCrystalPieces({t: 300, breathe: 1, lean: false})
+  let maxStep = 0
+  for (let frame = 1; frame <= 36; frame++) {
+    const dt = frame / 24
+    const cur = ambientCrystalPieces({t: 300 + dt, breathe: Math.max(0, 1 - dt / 1.5), lean: false})
+    for (let i = 0; i < cur.length; i++) {
+      maxStep = Math.max(maxStep, Math.hypot(cur[i][0] - prev[i][0], cur[i][1] - prev[i][1], cur[i][2] - prev[i][2]))
+    }
+    prev = cur
+  }
+  assert.ok(maxStep < 0.02, `expected smooth crystal fade (<0.02/frame), got ${maxStep}`)
 })

@@ -26,31 +26,34 @@ export function cloudPieces({t = 0, breathe = 1, condense = 0, lean = false} = {
   const motion = Math.max(0, Math.min(1, breathe))
   const c = Math.max(0, Math.min(1, condense))
   const swirlCount = lean ? 14 : CLOUD_SWIRL
-  const phase = t * motion
 
   // Sinuous interconnected glyph-stream ribbons spiraling around torso & tail.
+  // Phase stays anchored to `t` and only displacement amplitude scales with `breathe`
+  // so fading to sleep never rewinds elapsed phase (B2).
   for (let i = 0; i < swirlCount; i++) {
     const u = i / swirlCount
-    const a = u * TAU * 2.5 + phase * (1.8 + (i % 3) * 0.35) + i * GOLDEN * 0.15
+    const baseAngle = u * TAU * 2.5 + i * GOLDEN * 0.15
+    const a = baseAngle + Math.sin(t * (1.05 + (i % 3) * 0.18) + i * 0.7) * 0.45 * motion
     const baseR = (0.58 - u * 0.34) * (1 - c * 0.72) + c * 0.14
-    const baseY = (0.18 + u * 1.95) * (1 - c * 0.42) + c * 1.25
-    const wave = Math.sin(u * 5.0 - phase * 2.4) * 0.14 * (1 - c)
+    const baseY = (0.18 + u * 1.95) * (1 - c * 0.42) + c * 1.25 + Math.sin(t * 1.2 + i * 0.9) * 0.06 * motion
+    const wave = Math.sin(u * 5.0 - t * 2.1) * 0.14 * (1 - c) * motion
     const x = Math.cos(a) * baseR + wave
     const z = Math.sin(a) * baseR * 0.75 + 0.12
     const s = (0.065 + 0.025 * (i % 3)) * (0.85 + 0.35 * c)
     const heat = (i % 5 === 0 ? 0.85 : 0.25) + c * 0.35
-    rows.push([x, baseY, z, s * 0.85, s * 1.5, s * 0.85, a * 0.4, Math.min(1, heat)])
+    rows.push([x, baseY, z, s * 0.85, s * 1.5, s * 0.85, baseAngle * 0.4 + 0.25 * Math.sin(t + i) * motion, Math.min(1, heat)])
   }
 
   // Four glowing orbital ASCII beacons (@ # * O) juggling above the shoulders.
   for (let k = 0; k < CLOUD_ORBIT; k++) {
-    const a = phase * 1.45 + k * TAU / CLOUD_ORBIT
+    const baseAngle = k * TAU / CLOUD_ORBIT + 0.35
+    const a = baseAngle + Math.sin(t * 0.95 + k * 1.57) * 0.38 * motion
     const r = 0.82 * (1 - c * 0.78) + c * 0.16
     const x = Math.cos(a) * r
-    const y = (2.15 + Math.sin(a * 2) * 0.18) * (1 - c * 0.35) + c * 1.32
+    const y = (2.15 + Math.sin(t * 1.5 + k * 1.7) * 0.16 * motion) * (1 - c * 0.35) + c * 1.32
     const z = Math.sin(a) * r * 0.52 + 0.28
     const s = 0.105 * (1 + 0.25 * c)
-    rows.push([x, y, z, s, s * 1.2, s, phase * 1.2 + k, 0.92])
+    rows.push([x, y, z, s, s * 1.2, s, k + Math.sin(t * 1.1 + k) * 0.45 * motion, 0.92])
   }
   return rows
 }
@@ -95,6 +98,7 @@ export function createGenieCloud(THREE, {lean = false} = {}) {
   const violet = new THREE.Color('#b79aff')
   const white = new THREE.Color('#fdf6ff')
   const tint = new THREE.Color()
+  const moteColor = new THREE.Color()
   const live = []
   let closed = false
 
@@ -115,6 +119,7 @@ export function createGenieCloud(THREE, {lean = false} = {}) {
       splitting = false,
       contact = false,
       colour = null,
+      lean: leanOverride = lean,
     } = {}) {
       live.length = 0
       if (!visible || closed) {
@@ -125,7 +130,7 @@ export function createGenieCloud(THREE, {lean = false} = {}) {
       }
       root.visible = true
       const baseColor = colour ? tint.copy(colour) : violet
-      const rows = cloudPieces({t, breathe: calm || reduced ? 0 : breathe, condense, lean})
+      const rows = cloudPieces({t, breathe: calm || reduced ? 0 : breathe, condense, lean: leanOverride})
       const ax = anchor.x ?? -2.32
       const ay = anchor.y ?? 0.02
       const az = anchor.z ?? 1.07
@@ -135,8 +140,8 @@ export function createGenieCloud(THREE, {lean = false} = {}) {
         pos.set(ax + ox, Math.max(0.06, ay + oy), az + oz)
         matrix.compose(pos, quat.setFromAxisAngle(zAxis, tilt), scale.set(sx, sy, sz))
         motes.setMatrixAt(i, matrix)
-        const c = new THREE.Color().copy(baseColor).lerp(white, Math.min(1, heat * 0.85))
-        motes.setColorAt(i, c)
+        moteColor.copy(baseColor).lerp(white, Math.min(1, heat * 0.85))
+        motes.setColorAt(i, moteColor)
         live.push([pos.x, pos.y, pos.z, Math.max(sx, sy, sz) * 1.35])
       }
       motes.count = rows.length

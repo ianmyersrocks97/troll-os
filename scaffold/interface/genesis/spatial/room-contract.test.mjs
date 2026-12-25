@@ -92,7 +92,7 @@ test('resolveGodRoom uses a valid custom god room and falls back safely on inval
   fallbackRoom.dispose()
 })
 
-test('validateRoom rejects missing Vector3 anchors and over-budget geometry', () => {
+test('validateRoom rejects missing Vector3 anchors, wrong version, and over-budget InstancedMesh geometry', () => {
   const room = normalizeRoom(THREE, {
     root: new THREE.Group(),
     pedestal: [0, 1.36, 0],
@@ -103,4 +103,51 @@ test('validateRoom rejects missing Vector3 anchors and over-budget geometry', ()
   assert.equal(check.ok, false)
   assert.ok(check.errors.some(e => e.includes('anchors.tree')))
   assert.ok(check.errors.some(e => e.includes('hemisphere')))
+
+  // B3: version mismatch must NOT be overwritten before validation.
+  const makeShell = (version = 1) => {
+    const root = new THREE.Group()
+    root.add(
+      new THREE.HemisphereLight(0xffffff, 0x221133, 1),
+      new THREE.DirectionalLight(0xffddaa, 2),
+      new THREE.DirectionalLight(0x99aaff, 1),
+      new THREE.DirectionalLight(0xaa88ff, 1.2),
+      new THREE.PointLight(0xffbb77, 4, 4),
+      new THREE.PointLight(0xffe0bb, 10, 4),
+      new THREE.PointLight(0xbfa1ff, 8, 4),
+    )
+    return {
+      version,
+      root,
+      pedestal: [3.11, 1.36, 0.43],
+      anchors: {
+        tree: new THREE.Vector3(0.74, 3.12, 0.37),
+        book: new THREE.Vector3(0.1, 1.43, 1.1),
+        prop: new THREE.Vector3(3.11, 2.2, 0.43),
+      },
+      zones: defaultZones(THREE),
+      dispose() {},
+    }
+  }
+  const wrongVer = normalizeRoom(THREE, makeShell(99))
+  assert.equal(wrongVer.version, 99)
+  const verCheck = validateRoom(THREE, wrongVer)
+  assert.equal(verCheck.ok, false)
+  assert.ok(verCheck.errors.some(e => e.includes('version')))
+  const fallbackVer = resolveGodRoom(THREE, {god: 'zeus'}, {registry: {zeus: () => makeShell(99)}})
+  assert.equal(fallbackVer.root.name, 'Twilight rotunda')
+  fallbackVer.dispose()
+
+  // B3: InstancedMesh triangles must be multiplied by instance count.
+  const heavy = makeShell(1)
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1) // 12 triangles per instance
+  const boxMat = new THREE.MeshStandardMaterial()
+  const inst = new THREE.InstancedMesh(boxGeo, boxMat, 100_000) // 1,200,000 triangles
+  heavy.root.add(inst)
+  const heavyNorm = normalizeRoom(THREE, heavy)
+  const heavyCheck = validateRoom(THREE, heavyNorm, {maxTriangles: ROOM_MAX_TRIANGLES})
+  assert.equal(heavyCheck.ok, false)
+  assert.ok(heavyCheck.errors.some(e => e.includes('triangle count')))
+  boxGeo.dispose()
+  boxMat.dispose()
 })

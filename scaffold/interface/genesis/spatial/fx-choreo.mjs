@@ -109,8 +109,9 @@ export function choreoPieces(kind, age, life = HIT_MS) {
  * zero with `breathe` so the room still sleeps at 0 frames, and stays within CHOREO_POOL.
  */
 export function ambientCrystalPieces({t = 0, breathe = 1, lean = false} = {}) {
-  const phase = t * clamp(breathe)
+  const m = clamp(breathe)
   // Right pedestal amethyst cluster (5 shards) + left alcove drifting shards (3 shards).
+  // Phase stays on `t` while amplitude scales by `breathe` so settling to sleep never rewinds (B2).
   const specs = lean
     ? [
         [3.11, 2.35, 0.43, 0.14, 0.34, 0.12, 0.0],
@@ -129,9 +130,9 @@ export function ambientCrystalPieces({t = 0, breathe = 1, lean = false} = {}) {
         [-3.25, 2.78, 0.05, 0.07, 0.17, 0.07, 5.1],
       ]
   return specs.map(([x, y, z, w, h, d, offset], i) => {
-    const bob = Math.sin(phase * 1.45 + offset) * 0.12
-    const tilt = Math.sin(phase * 0.9 + offset) * 0.22
-    const heat = 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(phase * 2.1 + offset)) + (i === 0 ? 0.2 : 0)
+    const bob = m ? Math.sin(t * 1.45 + offset) * 0.12 * m : 0
+    const tilt = m ? Math.sin(t * 0.9 + offset) * 0.22 * m : 0
+    const heat = 0.35 + (m ? 0.35 * (0.5 + 0.5 * Math.sin(t * 2.1 + offset)) * m : 0) + (i === 0 ? 0.2 : 0)
     return [x, y + bob, z, w, h, d, tilt, clamp(heat)]
   })
 }

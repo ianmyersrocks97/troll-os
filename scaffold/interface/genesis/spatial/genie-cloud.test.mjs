@@ -20,6 +20,19 @@ test('cloudPieces is deterministic, bounded, and settles to zero motion when bre
   // Condense pulls motes inward toward the core.
   const meanR = rows => rows.reduce((s, r) => s + Math.hypot(r[0], r[2]), 0) / rows.length
   assert.ok(meanR(cloudPieces({t: 1.0, condense: 1})) < meanR(cloudPieces({t: 1.0, condense: 0})))
+
+  // B2 regression check: fading breathe 1 -> 0 over 1.5 s after 5 min awake must not rewind.
+  let prev = cloudPieces({t: 300, breathe: 1})
+  let maxStep = 0
+  for (let frame = 1; frame <= 36; frame++) {
+    const dt = frame / 24
+    const cur = cloudPieces({t: 300 + dt, breathe: Math.max(0, 1 - dt / 1.5)})
+    for (let i = 0; i < cur.length; i++) {
+      maxStep = Math.max(maxStep, Math.hypot(cur[i][0] - prev[i][0], cur[i][1] - prev[i][1], cur[i][2] - prev[i][2]))
+    }
+    prev = cur
+  }
+  assert.ok(maxStep < 0.06, `expected smooth Genie cloud fade (<0.06/frame), got ${maxStep}`)
 })
 
 test('createGenieCloud uses opaque normal blending, reports outline, and disposes cleanly', () => {
