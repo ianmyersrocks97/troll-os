@@ -450,7 +450,7 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
   // The light of this moment: his item's blows, the parcel between two palms, the change on the pedestal,
   // plus promoted choreography FX (lightning cleave, shockwave, mist, high-five convergence).
   const palms=[new THREE.Vector3(),new THREE.Vector3()],blend=new THREE.Color(),fxSpot=new THREE.Vector3(),violet=new THREE.Color('#b79aff')
-  function light(cue,pairs,life,s){
+  function light(cue,pairs,life,s,isTree=false){
     const bursts=[],choreo=[]
     for(const [member,{blows=[]}={}] of pairs)for(const {id,age} of blows){
       const {kind}=member.asset.work,follows=kind==='glow'||kind==='orbit'
@@ -491,7 +491,8 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
     }
     if(cue.spark!=null)bursts.push({kind:'veil',age:cue.spark,life:900,at:room.anchors.prop,colour:(play.taker??lead).light})
     fx.draw(bursts)
-    fxChoreo.draw(choreo,{now:life?.now??0,lights:room?.lights,reduced:!!(s?.reduced||s?.calm)})
+    const ambient={enabled:!isTree&&!s?.reduced&&!s?.calm&&s?.focus==='wide',t:life?.breathing??0,breathe:life?.breathe??0,lean:s?.detail==='Lean',colour:lead?.light??violet}
+    fxChoreo.draw(choreo,{now:life?.now??0,lights:room?.lights,reduced:!!(s?.reduced||s?.calm),ambient})
   }
   // Pose the whole stage for this moment. Returns whether something began or ended, which wakes the guide's breath.
   function direct(s,isTree,seconds,life){
@@ -503,6 +504,7 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
         if(open&&s.focus==='wide'&&!play)play={kind:'change',plan:changePlan(null)}
       }
     }
+    const ambient={enabled:!isTree&&!s?.reduced&&!s?.calm&&s?.focus==='wide',t:life?.breathing??0,breathe:life?.breathe??0,lean:s?.detail==='Lean',colour:lead?.light??violet}
     if(play?.kind==='split'&&!play.plan){
       // Loading godA (stage 'loadA') or godB behind condensed Genie cloud (stage 'loadB').
       const condensing=play.stage==='loadB'
@@ -513,7 +515,7 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
         place(lead,still,s,seconds,life)
         genieCloud.update({visible:!isTree&&lead.asset.root.visible,anchor:lead.asset.root.position,yaw:lead.asset.root.rotation.y,t:life?.breathing??0,breathe:1,condense:.55,emotion:s.emotion,calm:s.calm,reduced:s.reduced,splitting:true,colour:lead.light})
       }
-      fxChoreo.draw([],{now:life?.now??0,lights:room?.lights,reduced:!!(s?.reduced||s?.calm)})
+      fxChoreo.draw([],{now:life?.now??0,lights:room?.lights,reduced:!!(s?.reduced||s?.calm),ambient})
       return woke
     }
     let cue=null
@@ -523,7 +525,7 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
     }
     if(!cue){
       place(lead,still,s,seconds,life)
-      fxChoreo.draw([],{now:life?.now??0,lights:room?.lights,reduced:!!(s?.reduced||s?.calm)})
+      fxChoreo.draw([],{now:life?.now??0,lights:room?.lights,reduced:!!(s?.reduced||s?.calm),ambient})
       genieCloud.update({
         visible:!isTree&&lead.alive&&lead.god==='genie'&&lead.asset.root.visible,
         anchor:lead.asset.root.position,yaw:lead.asset.root.rotation.y,
@@ -550,7 +552,7 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
       emotion:s.emotion,calm:s.calm,reduced:s.reduced,
       splitting:showSplitCloud,contact:cue.contact!=null,colour:showSplitCloud?violet:lead.light,
     })
-    light(cue,[[lead,mine],...(other?[[other,theirs]]:[])],life,s)
+    light(cue,[[lead,mine],...(other?[[other,theirs]]:[])],life,s,isTree)
     return woke
   }
 

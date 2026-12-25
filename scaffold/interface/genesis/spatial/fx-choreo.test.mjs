@@ -7,6 +7,7 @@ import {
   CHOREO_KINDS,
   CHOREO_POOL,
   MIN_FLASH_GAP_MS,
+  ambientCrystalPieces,
   choreoPieces,
   createFlashGate,
   createFxChoreo,
@@ -58,4 +59,13 @@ test('flash gate enforces <= 3 flashes per second and restores room lights exact
   assert.equal(key.intensity, 2.0)
   assert.equal(rim.intensity, 8.0)
   fx.dispose()
+})
+
+test('ambientCrystalPieces is deterministic, reduces count in lean mode, and freezes when breathe=0', () => {
+  const full = ambientCrystalPieces({t: 2.3, breathe: 1, lean: false})
+  const lean = ambientCrystalPieces({t: 2.3, breathe: 1, lean: true})
+  assert.equal(full.length, 8)
+  assert.equal(lean.length, 4)
+  assert.deepEqual(full, ambientCrystalPieces({t: 2.3, breathe: 1, lean: false}))
+  assert.deepEqual(ambientCrystalPieces({t: 1.0, breathe: 0}), ambientCrystalPieces({t: 9.0, breathe: 0}))
 })

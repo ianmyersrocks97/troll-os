@@ -106,6 +106,68 @@ function paintGenieOrbitals(cells,{cols,rows,midX,midY,radius,scale,t}){
   }
 }
 
+// Owner-approved (2026-12-25 Q4 override) animated violet chamber ambient layer:
+// floating pulsing amethyst crystal cluster on the right flank, arcane runes on the left,
+// drifting dust motes across the aisles, and subtle obsidian floor shimmer.
+// Runs only for mood==='violet' with motion on, strictly deterministic in t, never overwrites
+// the Genie or menu labels, and halts completely under Calm / reduced motion / Lean 3D.
+function paintVioletChamberAmbient(cells,{cols,rows,midX,midY,radius,scale,t}){
+  if(cols<28||rows<14)return
+  const put=(c,r,ch,shade)=>{
+    if(c<0||c>=cols||r<0||r>=rows)return
+    const i=c+r*cols
+    if(!cells[i])cells[i]=item(literal(ch),shade)
+  }
+  // Right flank floating amethyst crystal cluster (inspired by 9445.mp4).
+  const rx=round(cols*.86),by=round(rows*.72)
+  const bob=round(sin(t*1.6)*1.1)
+  const pulse=sin(t*2.4)>.2?5:4
+  // Main central crystal spire + two smaller flanking shards.
+  const spire=(cx,cy,h,sh)=>{
+    put(cx,cy-h,'^',min(7,sh+1))
+    for(let k=1;k<h;k++){put(cx-1,cy-h+k,'/',sh);put(cx,cy-h+k,k===1?'*':'|',min(7,sh+1));put(cx+1,cy-h+k,'\\',sh)}
+    put(cx-1,cy,'<',sh);put(cx,cy,'+',min(7,sh+1));put(cx+1,cy,'>',sh)
+    for(let k=1;k<h;k++){put(cx-1,cy+k,'\\',max(2,sh-1));put(cx,cy+k,':',sh);put(cx+1,cy+k,'/',max(2,sh-1))}
+    put(cx,cy+h,'v',max(2,sh-1))
+  }
+  if(cols>=48&&rows>=20){
+    spire(rx,by+bob,2,pulse)
+    const sb=round(sin(t*1.9+1.7)*.9)
+    put(rx-4,by+1+sb,'/',pulse-1);put(rx-3,by+1+sb,'\\',pulse-1);put(rx-4,by+2+sb,'\\',pulse-2);put(rx-3,by+2+sb,'/',pulse-2)
+    const sb2=round(sin(t*1.7+3.1)*.9)
+    put(rx+4,by+sb2,'^',pulse);put(rx+4,by+1+sb2,'v',pulse-1)
+    // Obsidian floor crystal reflection directly beneath.
+    for(let dx=-3;dx<=3;dx++){
+      const sh=max(1,3-abs(dx))
+      put(rx+dx,min(rows-1,by+5),sin(t*3+dx)>0?'~':'-',sh)
+    }
+  }
+  // Left flank hovering arcane emblem & soft reflection.
+  if(cols>=48&&rows>=20){
+    const lx=round(cols*.14),ly=round(rows*.72)+round(sin(t*1.4+2.2)*.8)
+    put(lx,ly-1,'+',pulse-1);put(lx-1,ly,'<',pulse-1);put(lx,ly,'*',pulse);put(lx+1,ly,'>',pulse-1);put(lx,ly+1,'+',pulse-2)
+    for(let dx=-2;dx<=2;dx++)put(lx+dx,min(rows-1,by+5),sin(t*2.5-dx)>0?'~':'.',2)
+  }
+  // Drifting chamber dust motes across the left & right aisles (clear of the Genie center).
+  const motes=12
+  for(let m=0;m<motes;m++){
+    const side=m%2?-1:1
+    const u=(t*(.07+(m%3)*.025)+m/motes)%1
+    const fx=.5+side*(.28+((m*17)%19)/100+.03*sin(t*1.1+m*1.7))
+    const fy=.92-u*.84
+    const c=round(fx*cols),r=round(fy*rows)
+    const ch=m%4===0?'*':m%3===0?'+':m%2?'.':':'
+    const sh=u>.15&&u<.82?(m%4===0?4:3):2
+    put(c,r,ch,sh)
+  }
+  // Subtle reflective obsidian floor shimmer along the bottom edge.
+  const floorRow=rows-1
+  for(let k=0;k<cols;k+=5){
+    const wave=sin(t*2.1+k*.4)
+    if(wave>.25)put(k,floorRow,wave>.7?'~':'-',2)
+  }
+}
+
 // 2D lightning cleave + floor shockwave overlay during `pantheon-split` transition (<= 460 ms, M5).
 function paintSplitLightning(cells,{cols,rows,midX,midY,radius,scale,step,lobeCount,t}){
   const glow=sin(clamp(step/.86)*PI)
@@ -476,6 +538,7 @@ export async function engine(canvas,settings,done,{clock=null,hold=null,calmIdle
       }
     }
     if(bake&&!baked)hold.poses.set(bake,cells)
+    if(mood==='violet'&&!reduced&&!settings().calm&&!hold?.lean&&!menu&&!marks)paintVioletChamberAmbient(cells,{cols,rows,midX,midY,radius,scale,t})
     if(flowyGenie&&!reduced&&!settings().calm&&!marks)paintGenieOrbitals(cells,{cols,rows,midX,midY,radius,scale,t})
     if(shape==='split'&&step<.96&&!reduced&&!marks)paintSplitLightning(cells,{cols,rows,midX,midY,radius,scale,step,lobeCount,t})
     hold?.paint(cells,{cols,rows,cw,midX,midY,radius,scale,now,reduced,stride:STRIDE,item,literal,textOf:c=>c%STRIDE>=110?extended?.text(c%STRIDE):toText(c%STRIDE)})

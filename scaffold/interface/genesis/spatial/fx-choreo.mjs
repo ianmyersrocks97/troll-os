@@ -103,6 +103,39 @@ export function choreoPieces(kind, age, life = HIT_MS) {
   return shapes[kind](age / life).filter(row => row[3] > 0.005)
 }
 
+/**
+ * Owner-approved (2026-12-25 Q4 override) floating ambient amethyst crystal clusters &
+ * drifting arcane motes in the 3D Home Room. Pure & deterministic in t, fades motion to
+ * zero with `breathe` so the room still sleeps at 0 frames, and stays within CHOREO_POOL.
+ */
+export function ambientCrystalPieces({t = 0, breathe = 1, lean = false} = {}) {
+  const phase = t * clamp(breathe)
+  // Right pedestal amethyst cluster (5 shards) + left alcove drifting shards (3 shards).
+  const specs = lean
+    ? [
+        [3.11, 2.35, 0.43, 0.14, 0.34, 0.12, 0.0],
+        [2.65, 1.95, 0.65, 0.09, 0.22, 0.08, 1.4],
+        [3.55, 2.05, 0.25, 0.09, 0.22, 0.08, 2.8],
+        [-3.55, 2.25, 0.35, 0.10, 0.24, 0.09, 4.1],
+      ]
+    : [
+        [3.11, 2.38, 0.43, 0.15, 0.36, 0.13, 0.0],
+        [2.62, 1.92, 0.68, 0.10, 0.24, 0.09, 1.1],
+        [3.58, 2.04, 0.24, 0.10, 0.25, 0.09, 2.2],
+        [2.85, 2.75, 0.18, 0.08, 0.18, 0.08, 3.3],
+        [3.42, 1.68, 0.72, 0.08, 0.19, 0.08, 4.4],
+        [-3.52, 2.30, 0.35, 0.11, 0.26, 0.10, 1.8],
+        [-3.82, 1.88, 0.72, 0.08, 0.19, 0.08, 3.6],
+        [-3.25, 2.78, 0.05, 0.07, 0.17, 0.07, 5.1],
+      ]
+  return specs.map(([x, y, z, w, h, d, offset], i) => {
+    const bob = Math.sin(phase * 1.45 + offset) * 0.12
+    const tilt = Math.sin(phase * 0.9 + offset) * 0.22
+    const heat = 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(phase * 2.1 + offset)) + (i === 0 ? 0.2 : 0)
+    return [x, y + bob, z, w, h, d, tilt, clamp(heat)]
+  })
+}
+
 /** Pure rate limiter enforcing at most 3 chamber flashes per second (M9). */
 export function createFlashGate(minGapMs = MIN_FLASH_GAP_MS) {
   let lastTrigger = -Infinity
@@ -159,8 +192,8 @@ export function createFxChoreo(THREE) {
     root,
     get flashing() { return isFlashing },
     triggerFlash(now, durationMs = 240) { return gate.trigger(now, durationMs) },
-    /** Draw active bursts and apply rate-limited light scaling to room.lights without adding lights. */
-    draw(bursts, {now = 0, lights = null, reduced = false} = {}) {
+    /** Draw active bursts + optional ambient chamber crystals and apply rate-limited light scaling. */
+    draw(bursts, {now = 0, lights = null, reduced = false, ambient = null} = {}) {
       live.length = 0
       if (lastScaledLights && lastScaledLights !== lights) restoreLights(lastScaledLights)
       lastScaledLights = lights
@@ -184,6 +217,17 @@ export function createFxChoreo(THREE) {
             root.setMatrixAt(live.length, matrix)
             root.setColorAt(live.length, tint.copy(colour).lerp(white, 0.8 * clamp(heat)))
             live.push([place.x, place.y, place.z, Math.max(w, h, d) * big * 1.2])
+          }
+        }
+        if (ambient?.enabled) {
+          const base = ambient.colour ?? white
+          for (const [x, y, z, w, h, d, tilt, heat] of ambientCrystalPieces(ambient)) {
+            if (live.length === CHOREO_POOL) break
+            place.set(x, Math.max(0.05, y), z)
+            matrix.compose(place, turn.setFromAxisAngle(front, tilt), size.set(w, h, d))
+            root.setMatrixAt(live.length, matrix)
+            root.setColorAt(live.length, tint.copy(base).lerp(white, 0.72 * clamp(heat)))
+            live.push([place.x, place.y, place.z, Math.max(w, h, d) * 1.3])
           }
         }
       }
