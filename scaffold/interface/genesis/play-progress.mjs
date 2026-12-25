@@ -55,9 +55,11 @@ export function createProgressPanel({coordinator}={}){
       const mine=++asked
       group.disabled=true
       status.textContent='Saving.'
+      let saved=false
       try{
         await coordinator.playAvoid({profile:got.profile,avoid:ticks.filter(t=>t.checked).map(t=>t.value)})
         if(mine!==asked)return
+        saved=true
         status.textContent='Saved.'
         const now=await coordinator.playProgress()
         if(mine!==asked)return
@@ -65,8 +67,11 @@ export function createProgressPanel({coordinator}={}){
         else load()
       }catch(error){
         if(mine!==asked)return
-        if(error?.status===409||error?.status===403)await load()
-        status.textContent=(status.textContent==='Saved.'?'Saved, but the list of games is not up to date. ':'Not saved. ')+plainly(error)
+        if(error?.status===409||error?.status===403){
+          await load()
+          if(asked!==mine+1)return
+        }
+        status.textContent=(saved?'Saved, but the list of games is not up to date. ':'Not saved. ')+plainly(error)
       }finally{group.disabled=false}
     },'primary')
     listed(got.games)

@@ -35,11 +35,14 @@ function crossing(value,signal,coordinator){
     if(!counts||mine.sent)return
     mine.sent=true
     mine.retry=false
+    mine.said='Saving.'
+    keptNow()
+    const seconds=(performance.now()-mine.since)/1000
     // Fixed at the first win, so a later resend is the same run.
     mine.run??={run_id:'lanterns:'+crypto.randomUUID(),game:'lanterns',level:1,tried:level.stars+mine.falls,correct:level.stars,
-      ...(performance.now()-mine.since<864e5?{seconds:Math.max(.001,(performance.now()-mine.since)/1000)}:{})}
+      ...(seconds<86400?{seconds:Math.max(.001,seconds)}:{})}
     try{
-      const profile=await (mine.who??=ask())
+      const profile=await (mine.who??ask(mine))
       if(!profile)mine.said='Not kept while a guest is here.'
       else{
         const got=await coordinator.playRun({...mine.run,profile})
@@ -49,17 +52,16 @@ function crossing(value,signal,coordinator){
       mine.said='Not saved. '+plainly(error)
       mine.retry=error?.status!==409&&error?.status!==400
       mine.sent=false
-      if(!error?.status)mine.who=null
     }
     keptNow()
   }
-  const ask=()=>person(coordinator)
+  // Whose attempt this is, asked once. Only a question that got no answer is asked again: a failed save never is a
+  // reason to look again, somebody else may be signed in by then.
+  const ask=mine=>mine.who=person(coordinator).catch(error=>{mine.who=null;throw error})
   function start(){
     attempt={falls:0,since:performance.now(),sent:false,retry:false,said:'',run:null,who:null}
     if(!counts)return
-    const mine=attempt
-    mine.who=ask()
-    mine.who.catch(()=>{mine.who=null})  // asked again when the run is saved
+    ask(attempt).catch(()=>{})
   }
   function keptNow(){
     const said=state.won&&attempt?.said||''

@@ -9293,12 +9293,14 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				const mine = ++asked;
 				group.disabled = true;
 				status.textContent = "Saving.";
+				let saved = false;
 				try {
 					await coordinator.playAvoid({
 						profile: got.profile,
 						avoid: ticks.filter((t) => t.checked).map((t) => t.value)
 					});
 					if (mine !== asked) return;
+					saved = true;
 					status.textContent = "Saved.";
 					const now = await coordinator.playProgress();
 					if (mine !== asked) return;
@@ -9306,8 +9308,11 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					else load();
 				} catch (error) {
 					if (mine !== asked) return;
-					if (error?.status === 409 || error?.status === 403) await load();
-					status.textContent = (status.textContent === "Saved." ? "Saved, but the list of games is not up to date. " : "Not saved. ") + plainly(error);
+					if (error?.status === 409 || error?.status === 403) {
+						await load();
+						if (asked !== mine + 1) return;
+					}
+					status.textContent = (saved ? "Saved, but the list of games is not up to date. " : "Not saved. ") + plainly(error);
 				} finally {
 					group.disabled = false;
 				}
@@ -9367,16 +9372,19 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			if (!counts || mine.sent) return;
 			mine.sent = true;
 			mine.retry = false;
+			mine.said = "Saving.";
+			keptNow();
+			const seconds = (performance.now() - mine.since) / 1e3;
 			mine.run ??= {
 				run_id: "lanterns:" + crypto.randomUUID(),
 				game: "lanterns",
 				level: 1,
 				tried: level.stars + mine.falls,
 				correct: level.stars,
-				...performance.now() - mine.since < 864e5 ? { seconds: Math.max(.001, (performance.now() - mine.since) / 1e3) } : {}
+				...seconds < 86400 ? { seconds: Math.max(.001, seconds) } : {}
 			};
 			try {
-				const profile = await (mine.who ??= ask());
+				const profile = await (mine.who ?? ask(mine));
 				if (!profile) mine.said = "Not kept while a guest is here.";
 				else {
 					const got = await coordinator.playRun({
@@ -9389,11 +9397,13 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				mine.said = "Not saved. " + plainly(error);
 				mine.retry = error?.status !== 409 && error?.status !== 400;
 				mine.sent = false;
-				if (!error?.status) mine.who = null;
 			}
 			keptNow();
 		}
-		const ask = () => person(coordinator);
+		const ask = (mine) => mine.who = person(coordinator).catch((error) => {
+			mine.who = null;
+			throw error;
+		});
 		function start() {
 			attempt = {
 				falls: 0,
@@ -9405,11 +9415,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				who: null
 			};
 			if (!counts) return;
-			const mine = attempt;
-			mine.who = ask();
-			mine.who.catch(() => {
-				mine.who = null;
-			});
+			ask(attempt).catch(() => {});
 		}
 		function keptNow() {
 			const said = state.won && attempt?.said || "";

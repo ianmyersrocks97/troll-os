@@ -1,7 +1,7 @@
 {
  "file": "Pantheon.local.html",
- "bytes": 164071683,
- "sha256": "baa56cd833e79c78f4cb8138547e9806e59c5eb096cc26a84cb913ba340b7c89",
+ "bytes": 164071767,
+ "sha256": "15613d3ffe399ff6be71c092cdc83c5073bba5ec4fc040e6a937a568b09bfbfd",
  "inputs": {
   "audio-panel.mjs": "0b0a1b00f355ab5653e922c94b01aac9b062b43845047dc4beed3597b2f90198",
   "build.mjs": "f0e928af7db0d9b5153fcec3111a98e3cfb37372cf07434c5841858fd5219c6a",
@@ -52,7 +52,7 @@
   "photo-task.mjs": "aa495e2fc3df27a9b8cfea3b503de41d32514644ffd1485a4cdd4511ea55ec1a",
   "photo-view.mjs": "250e770bfff746a70c72d71fd089784fb47b6ed69eaaa12aabc2746204ba1f39",
   "places.mjs": "fa836f3eaeb97feb5293bc5db222181c6c0c49974eeba2f790fe33ea02f87169",
-  "play-progress.mjs": "db3edbf0ec175fd286b54ae3ca713f2e39c3ffda5aabccbb9f21aa5849aee174",
+  "play-progress.mjs": "8fcf3e9d8d00c6b3cda856e4679e7dd375db20950670602523ef2599ababa60f",
   "portable-forge.css": "5186629d48d6a6be9075c0af30450763caea9d329f59f73eae5b6d9ea5bb9cea",
   "powervr-agui-adapter.mjs": "ed7d1090b11d63cafa28780580dec6ee37b96d6e545a05122e9f4dc50c5d64f5",
   "professions.css": "6d46fee8f5630c2e0d5ae1fd23b754b971e537a2f06be57ebf8bfae4f81484a7",
@@ -142,7 +142,7 @@
   "work-handoff.mjs": "00c613aee9dd57a3bfe8243302cc9043a971350da11c274247c9592b6e6cce1e",
   "work-ink.mjs": "c853c1c38b34a65275d1a37d5335b41a655c87bcc28b2626d385e9f082de8cfa",
   "work-model.mjs": "fc9f2bef8770eb0b8057613326a7da008d0d27078c89e318d520c5e30955ffbd",
-  "work-preview.mjs": "4cbfb861fbab284ee47d7bbcd0fd8f3d3b1692c20f1edc5a084516c3750ddc9d",
+  "work-preview.mjs": "4d18b1f2a071d7168ef2fa60e07e0d524c768adde07f21e45d445aa613f499c2",
   "work-trials.mjs": "6aa281f35b6b802230b2953d047e9f61e5d4a6608d3f1e8cd557c2f00586447b",
   "work.css": "3cae9c6b5b46d11e389227fe4e214d874ac1bb787294481a779666d4c4d751ee",
   "work.mjs": "85d90d739124948a6f4934907f8662411ae82a7655678269970da896b9e6a8b3",
