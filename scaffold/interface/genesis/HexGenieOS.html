@@ -375,6 +375,12 @@ body[data-page=forge] #heart{width:95%;height:95%}
 #workTrial li:first-child strong{color:var(--gold)}
 #workTrial li:last-child strong{color:var(--accent)}
 #workTrial li p{margin:.5em 0 0}
+#board2048{display:grid;grid-template-columns:repeat(4,1fr);gap:.4em;width:min(100%,22em);margin:.8em 0;padding:.4em;border:1px solid var(--line);touch-action:none;user-select:none;cursor:grab}
+#board2048 span{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border:1px solid var(--line);color:var(--ink);font-size:1.3em;font-weight:700}
+#board2048 span[data-tier="0"]{opacity:.45}
+#board2048 span:is([data-tier="5"],[data-tier="6"],[data-tier="7"]){border-color:var(--accent);color:var(--accent)}
+#board2048 span:is([data-tier="8"],[data-tier="9"],[data-tier="10"]){border-color:var(--gold);color:var(--gold)}
+#board2048 span:is([data-tier="11"],[data-tier="12"]){background:var(--gold);color:var(--void)}
 
 /* The tier preview always uses the active desk palette and type scale. */
 .tierPanel{min-width:0;container-type:inline-size;overflow-wrap:anywhere}
@@ -8453,7 +8459,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		return level;
 	}
 	var fell = "Back at the start. Jump before the gap.";
-	function spawn(level) {
+	function spawn$1(level) {
 		return {
 			...level.start,
 			vy: 0,
@@ -8479,7 +8485,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const tile = level.tiles[next.y]?.[next.x];
 			const id = next.y * level.width + next.x;
 			if (tile === "^" || tile === void 0) {
-				Object.assign(next, spawn(level), {
+				Object.assign(next, spawn$1(level), {
 					turn: next.turn,
 					note: fell
 				});
@@ -8694,7 +8700,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		};
 	}
 	// interface/genesis/work-compare.mjs
-	var words$1 = new Intl.Segmenter("en", { granularity: "word" });
+	var words$2 = new Intl.Segmenter("en", { granularity: "word" });
 	var maxSteps = 256;
 	var maxGroups = 64;
 	var tooLarge = "File is too large. Choose up to 32,000 characters.";
@@ -8809,10 +8815,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			whole: true,
 			groups: [group(base, 0, base.length, mine, file)]
 		});
-		const a = Array.from(words$1.segment(base));
-		const left = edits(a, Array.from(words$1.segment(mine)), base, mine);
+		const a = Array.from(words$2.segment(base));
+		const left = edits(a, Array.from(words$2.segment(mine)), base, mine);
 		if (!left) return all();
-		const right = edits(a, Array.from(words$1.segment(file)), base, file);
+		const right = edits(a, Array.from(words$2.segment(file)), base, file);
 		if (!right) return all();
 		const editsByPosition = [...left.map((e) => ({
 			...e,
@@ -9246,6 +9252,57 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		if (error?.status === 409) return "Somebody else is signed in now.";
 		return error?.status ? "HIVE could not do that (" + error.status + ")." : "HIVE did not answer.";
 	}
+	function runKeeper(coordinator, changed) {
+		const ask = (mine) => mine.who = person(coordinator).catch((error) => {
+			mine.who = null;
+			throw error;
+		});
+		return {
+			start() {
+				const mine = {
+					since: performance.now(),
+					sent: false,
+					retry: false,
+					said: "",
+					run: null,
+					who: null
+				};
+				if (keeps(coordinator)) ask(mine).catch(() => {});
+				return mine;
+			},
+			async finish(mine, what) {
+				if (!keeps(coordinator) || mine.sent) return null;
+				mine.sent = true;
+				mine.retry = false;
+				mine.said = "Saving.";
+				changed();
+				const seconds = (performance.now() - mine.since) / 1e3;
+				mine.run ??= {
+					run_id: what.game + ":" + crypto.randomUUID(),
+					...what,
+					...seconds < 86400 ? { seconds: Math.max(.001, seconds) } : {}
+				};
+				let got = null;
+				try {
+					const profile = await (mine.who ?? ask(mine));
+					if (!profile) mine.said = "Not kept while a guest is here.";
+					else {
+						got = await coordinator.playRun({
+							...mine.run,
+							profile
+						});
+						mine.said = "Saved to your progress: " + got.xp + " XP." + (got.opened ? " Level " + got.opened + " of " + got.skill + " is open." : "");
+					}
+				} catch (error) {
+					mine.said = "Not saved. " + plainly(error);
+					mine.retry = error?.status !== 409 && error?.status !== 400;
+					mine.sent = false;
+				}
+				changed();
+				return got;
+			}
+		};
+	}
 	function createProgressPanel({ coordinator } = {}) {
 		const box = el("div", { id: "playProgress" });
 		const status = el("p", {
@@ -9364,59 +9421,20 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	var unhear = null;
 	function crossing(value, signal, coordinator) {
 		const level = parseCourse(value);
-		let state = spawn(level);
+		let state = spawn$1(level);
 		const previous = [];
 		let attempt = null;
 		const counts = value === course && keeps(coordinator);
-		async function finished(mine) {
-			if (!counts || mine.sent) return;
-			mine.sent = true;
-			mine.retry = false;
-			mine.said = "Saving.";
-			keptNow();
-			const seconds = (performance.now() - mine.since) / 1e3;
-			mine.run ??= {
-				run_id: "lanterns:" + crypto.randomUUID(),
-				game: "lanterns",
-				level: 1,
-				tried: level.stars + mine.falls,
-				correct: level.stars,
-				...seconds < 86400 ? { seconds: Math.max(.001, seconds) } : {}
-			};
-			try {
-				const profile = await (mine.who ?? ask(mine));
-				if (!profile) mine.said = "Not kept while a guest is here.";
-				else {
-					const got = await coordinator.playRun({
-						...mine.run,
-						profile
-					});
-					mine.said = "Saved to your progress: " + got.xp + " XP." + (got.opened ? " Level " + got.opened + " of " + got.skill + " is open." : "");
-				}
-			} catch (error) {
-				mine.said = "Not saved. " + plainly(error);
-				mine.retry = error?.status !== 409 && error?.status !== 400;
-				mine.sent = false;
-			}
-			keptNow();
-		}
-		const ask = (mine) => mine.who = person(coordinator).catch((error) => {
-			mine.who = null;
-			throw error;
+		const keeper = runKeeper(coordinator, () => keptNow());
+		const finished = (mine) => counts && keeper.finish(mine, {
+			game: "lanterns",
+			level: 1,
+			tried: level.stars + mine.falls,
+			correct: level.stars
 		});
-		function start() {
-			attempt = {
-				falls: 0,
-				since: performance.now(),
-				sent: false,
-				retry: false,
-				said: "",
-				run: null,
-				who: null
-			};
-			if (!counts) return;
-			ask(attempt).catch(() => {});
-		}
+		const start = () => {
+			attempt = Object.assign(keeper.start(), { falls: 0 });
+		};
 		function keptNow() {
 			const said = state.won && attempt?.said || "";
 			if (kept.textContent !== said) kept.textContent = said;
@@ -9446,7 +9464,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		};
 		const restart = button("Restart", () => {
 			save();
-			state = spawn(level);
+			state = spawn$1(level);
 			attempt = null;
 			paint();
 		});
@@ -9509,7 +9527,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		unhear = coordinator?.onProfileChange?.(() => {
 			previous.length = 0;
 			attempt = null;
-			state = spawn(level);
+			state = spawn$1(level);
 			paint();
 		});
 		return [el("div", { className: "crossingBox" }, el("strong", {}, "Lantern Crossing"), stage, counter, status, kept, again, row(...controls), row(undo, restart)), p("Each press moves one turn. Jump before ^, then move right while airborne. Editing restarts the level.", "quiet")];
@@ -10702,6 +10720,264 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			selected = "notes";
 		};
 		return render;
+	}
+	var VALUE = {
+		1: 1,
+		2: 2,
+		3: 4,
+		4: 8,
+		5: 16,
+		6: 32,
+		7: 64,
+		8: 128,
+		9: 256,
+		10: 512,
+		11: 1024,
+		12: 2048
+	};
+	function mergeRow(row, toStart) {
+		const v = (toStart ? [...row] : [...row].reverse()).filter((x) => x !== 0), out = [], merged = [];
+		for (let i = 0; i < v.length;) if (i + 1 < v.length && v[i + 1] === v[i]) {
+			merged.push(out.length);
+			out.push(v[i] + 1);
+			i += 2;
+		} else {
+			out.push(v[i]);
+			i++;
+		}
+		while (out.length < 4) out.push(0);
+		return {
+			row: toStart ? out : out.reverse(),
+			merged
+		};
+	}
+	var eq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+	var empty$1 = () => Array.from({ length: 4 }, () => Array(4).fill(0));
+	/** Pure slide. Returns {board, changed, merged:[[r,c]...], gained} (gained = score added from merges, via VALUE). */
+	function slide(board, dir) {
+		const b = board.map((r) => [...r]), merged = [];
+		let changed = false, gained = 0;
+		const horiz = dir === "left" || dir === "right", toStart = dir === "left" || dir === "up";
+		for (let k = 0; k < 4; k++) {
+			const line = horiz ? b[k] : b.map((r) => r[k]);
+			const res = mergeRow(line, toStart);
+			if (!eq(line, res.row)) changed = true;
+			for (const p of res.merged) {
+				const idx = toStart ? p : 3 - p;
+				merged.push(horiz ? [k, idx] : [idx, k]);
+				gained += VALUE[res.row[idx]];
+			}
+			if (horiz) b[k] = res.row;
+			else for (let r = 0; r < 4; r++) b[r][k] = res.row[r];
+		}
+		return {
+			board: b,
+			changed,
+			merged,
+			gained
+		};
+	}
+	function spawn(board, rnd = Math.random) {
+		const cells = [];
+		for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (board[r][c] === 0) cells.push([r, c]);
+		if (!cells.length) return board;
+		const [r, c] = cells[Math.floor(rnd() * cells.length)], b = board.map((x) => [...x]);
+		b[r][c] = rnd() < .9 ? 2 : 3;
+		return b;
+	}
+	function hasLegalMove(board) {
+		return [
+			"left",
+			"right",
+			"up",
+			"down"
+		].some((d) => slide(board, d).changed);
+	}
+	function newGame(rnd = Math.random) {
+		return {
+			board: spawn(spawn(empty$1(), rnd), rnd),
+			score: 0,
+			moves: 0,
+			over: false
+		};
+	}
+	/** One move. `won` is true ONLY when this very move merged two tier-11 tiles into tier >= WIN_TIER. */
+	function move$2(game, dir, rnd = Math.random) {
+		if (game.over) return {
+			game,
+			changed: false,
+			won: false
+		};
+		const s = slide(game.board, dir);
+		if (!s.changed) return {
+			game,
+			changed: false,
+			won: false
+		};
+		const won = s.merged.some(([r, c]) => s.board[r][c] >= 12);
+		const board = spawn(s.board, rnd);
+		return {
+			game: {
+				board,
+				score: game.score + s.gained,
+				moves: game.moves + 1,
+				over: !won && !hasLegalMove(board)
+			},
+			changed: true,
+			won,
+			merged: s.merged
+		};
+	}
+	// interface/genesis/play-2048.mjs
+	var goal = (level) => 7 + level;
+	var best = (board) => Math.max(...board.flat());
+	function result(board, level) {
+		const tried = goal(level) - 1, made = best(board) - 1;
+		return {
+			tried,
+			correct: made >= tried ? tried : Math.min(made, Math.ceil(tried * .8) - 1)
+		};
+	}
+	var words$1 = (board) => board.map((r) => r.map((t) => t ? VALUE[t] : "empty").join(", ")).join(". ");
+	var keysFor = {
+		ArrowLeft: "left",
+		ArrowRight: "right",
+		ArrowUp: "up",
+		ArrowDown: "down"
+	};
+	function create2048({ coordinator, signal = () => {} } = {}) {
+		const keeper = runKeeper(coordinator, () => paint());
+		let open = 1, level = 1, wanted = 1, game = newGame(), attempt = null, done = false, note = "", asked = 0;
+		const board = el("div", {
+			id: "board2048",
+			tabIndex: 0,
+			role: "img"
+		});
+		const aim = p(""), status = el("p", {
+			role: "status",
+			className: "quiet",
+			id: "said2048"
+		}), pick = el("div");
+		const again = button("Save again", () => save());
+		const fresh = button("New game", () => {
+			begin();
+			board.focus({ preventScroll: true });
+		});
+		const moves = [
+			"Left",
+			"Up",
+			"Down",
+			"Right"
+		].map((k) => button(k, () => go(k.toLowerCase())));
+		function begin() {
+			level = Math.min(wanted, open);
+			game = newGame();
+			attempt = null;
+			done = false;
+			note = "";
+			paint();
+		}
+		function levels() {
+			pick.replaceChildren(open > 1 ? choice("Level for the next new game", String(wanted), Array.from({ length: open }, (_, i) => [String(i + 1), "Level " + (i + 1) + ": reach " + VALUE[goal(i + 1)]]), (v) => {
+				wanted = Number(v);
+				if (!attempt) begin();
+			}) : "");
+		}
+		function paint() {
+			board.replaceChildren(...game.board.flat().map((t) => {
+				const cell = el("span", {}, t ? String(VALUE[t]) : "");
+				cell.dataset.tier = t;
+				return cell;
+			}));
+			board.setAttribute("aria-label", "2048 board. Use the arrow keys. Rows from the top: " + words$1(game.board) + ".");
+			aim.textContent = "Level " + level + ". Reach the tile " + VALUE[goal(level)] + ".";
+			const text = [note, attempt?.said].filter(Boolean).join(" ");
+			if (status.textContent !== text) status.textContent = text;
+			for (const b of moves) b.disabled = done;
+			again.hidden = !attempt?.retry;
+		}
+		function opened(now) {
+			if (now === open) return;
+			if (wanted === open || wanted > now) wanted = now;
+			open = now;
+			levels();
+		}
+		async function save() {
+			const turn = asked, got = await keeper.finish(attempt, {
+				game: "2048",
+				level,
+				...result(game.board, level)
+			});
+			if (got && turn === asked) opened(got.level);
+		}
+		function go(direction) {
+			if (done) return;
+			const next = move$2(game, direction);
+			if (!next.changed) return;
+			attempt ??= keeper.start();
+			game = next.game;
+			const reached = best(game.board) >= goal(level);
+			done = reached || game.over;
+			if (done) {
+				note = reached ? "You reached " + VALUE[goal(level)] + "." : "The board is full. Your best tile was " + VALUE[best(game.board)] + ".";
+				signal("game", note);
+				save();
+			}
+			paint();
+		}
+		async function look() {
+			const mine = ++asked;
+			let now = 1;
+			try {
+				if (keeps(coordinator) && await person(coordinator)) now = (await coordinator.playProgress()).games.find((g) => g.id === "2048")?.level ?? 1;
+			} catch (error) {
+				if (mine === asked && !attempt) {
+					note = "Your level could not be read. " + plainly(error);
+					paint();
+				}
+				return;
+			}
+			if (mine !== asked) return;
+			opened(now);
+			if (!attempt) begin();
+		}
+		board.onkeydown = (e) => {
+			const key = Object.hasOwn(keysFor, e.key) ? keysFor[e.key] : null;
+			if (!key || e.metaKey || e.ctrlKey || e.altKey) return;
+			e.preventDefault();
+			e.stopPropagation();
+			go(key);
+		};
+		let from = null;
+		board.onpointerdown = (e) => {
+			from = [e.clientX, e.clientY];
+			board.setPointerCapture?.(e.pointerId);
+		};
+		board.onpointercancel = () => {
+			from = null;
+		};
+		board.onpointerup = (e) => {
+			if (!from) return;
+			const dx = e.clientX - from[0], dy = e.clientY - from[1];
+			from = null;
+			if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+			go(Math.abs(dx) > Math.abs(dy) ? dx < 0 ? "left" : "right" : dy < 0 ? "up" : "down");
+		};
+		coordinator?.onProfileChange?.(() => {
+			open = wanted = 1;
+			levels();
+			begin();
+			look();
+		});
+		levels();
+		paint();
+		return { panel() {
+			look();
+			return [el("section", {
+				id: "play2048",
+				"aria-label": "2048"
+			}, aim, board, status, row(...moves), row(again, fresh), pick, h("How it works"), p("Slide the tiles with the arrow keys, the buttons or a swipe. Two equal tiles become one of double the value. Five games that reach the goal open the next level. A game that does not still counts, and nothing is lost.", "quiet"))];
+		} };
 	}
 	// interface/genesis/instruments.mjs
 	function bezel(cols = 63, rows = 35) {
@@ -21715,6 +21991,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		learning: "Learning & Sandbox",
 		studio3d: "3D Studio & Channels",
 		profiles: "Profiles & Privacy",
+		2048: "2048",
 		covers: "Covers (M61)",
 		planning: "Planning",
 		inspect: "Inspect & Learning",
@@ -21781,6 +22058,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const profilesPanel = createProfilesPanel(api);
 		const progressPanel = createProgressPanel(api);
 		api.profilesSeen = progressPanel.seen;
+		const game2048 = create2048(api);
 		const coversPanel = createCoversPanel(api);
 		const planningPanel = createPlanningPanel(api);
 		const inspectPanel = createInspectPanel(api);
@@ -21865,7 +22143,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				h("Appearance"),
 				row(link("hold"), link("forge"), link("map"), link("packs"), link("text")),
 				h("On this device"),
-				row(link("photo"), link("voice"), link("audio"), link("story"), link("learning"), link("studio3d"), link("profiles"), link("covers"), link("planning"), link("inspect"), link("holding"), link("models"), link("onboarding"), link("sensors"), link("projection"), link("coverage"), link("reforge"), link("mesh"), link("foundry"), link("publish"), link("sidetask"), link("files"), link("office"), link("comms"), link("utils"), link("photo2"), link("nle"), link("mediagen"), link("gameforge"), link("pipeline3d"), link("motionstudio"), link("avatarstudio"), link("teachstudio"), link("professions"), link("harness"), link("control"), link("work"), link("tiers"), link("setup"), link("inbox"), link("sleep"), link("help")),
+				row(link("photo"), link("voice"), link("audio"), link("story"), link("learning"), link("studio3d"), link("profiles"), link("2048"), link("covers"), link("planning"), link("inspect"), link("holding"), link("models"), link("onboarding"), link("sensors"), link("projection"), link("coverage"), link("reforge"), link("mesh"), link("foundry"), link("publish"), link("sidetask"), link("files"), link("office"), link("comms"), link("utils"), link("photo2"), link("nle"), link("mediagen"), link("gameforge"), link("pipeline3d"), link("motionstudio"), link("avatarstudio"), link("teachstudio"), link("professions"), link("harness"), link("control"), link("work"), link("tiers"), link("setup"), link("inbox"), link("sleep"), link("help")),
 				p("No external accounts, background scans or persistent voice uploads. Voice stays local & opt-in; only files you open are read.", "quiet"),
 				el("details", {}, el("summary", {}, "Local storage and permissions"), rest.settings(), p("Preferences, a saved draft and local packs stay in this browser. File selection grants a single read. The Genie cannot reopen a source file by itself."), button("Forget saved drafts", () => {
 					if (!confirm("Remove both saved message and work drafts from this browser? Open working copies will remain.")) return;
@@ -22644,6 +22922,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			if (key === "learning") return learningPanel.panel();
 			if (key === "studio3d") return studio3DPanel.panel();
 			if (key === "profiles") return [...profilesPanel.panel(), ...progressPanel.panel()];
+			if (key === "2048") return game2048.panel();
 			if (key === "covers") return coversPanel.panel();
 			if (key === "planning") return planningPanel.panel();
 			if (key === "inspect") return inspectPanel.panel();
@@ -39036,6 +39315,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			setup: ["steps", "Let’s take it one step at a time."],
 			sleep: ["sleep", "Resting locally."],
 			inbox: ["wake", "Here’s what happened while you were away."],
+			2048: ["explain", "Slide equal tiles together. There is no hurry."],
 			packs: ["speak", "Your local collection."],
 			forge: ["rest", "Try a material and pull the letters."],
 			hold: ["rest", "Tilt, press and pull the orb."],
@@ -39151,6 +39431,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			learning: 1,
 			studio3d: 1,
 			profiles: 1,
+			2048: 1,
 			covers: 1,
 			planning: 1,
 			inspect: 1,

@@ -10,7 +10,7 @@
   },
   "games": [
     {"id": "lanterns", "name": "Lantern Crossing", "skill": "planning", "needs": [], "at": "genesis:work-game", "work": []},
-    {"id": "goon-2048", "name": "Goon (2048)", "skill": "planning", "needs": [], "at": "site:/play/goon/", "work": []},
+    {"id": "2048", "name": "2048", "skill": "planning", "needs": [], "at": "genesis:play-2048", "work": []},
     {"id": "stem", "name": "STEM practice", "skill": "maths", "needs": ["reading", "maths"], "at": "api:/api/tutor/lesson", "work": []},
     {"id": "misinformation", "name": "Misinformation Machine", "skill": "fact checking", "needs": ["reading", "hand_eye"], "at": "site:/play/misinformation/", "work": []},
     {"id": "stack", "name": "Build Your Stack", "skill": "building", "needs": [], "at": "site:/play/fuel/", "work": []},
