@@ -425,7 +425,7 @@ def create_app(
         reversible: bool = True,
     ):
         prop = ActionProposal(
-            id=f"ap-{secrets.token_hex(8)}",
+            id=str((metadata or {}).get("proposal_id") or f"ap-{secrets.token_hex(8)}"),
             task_id=str((metadata or {}).get("task_id") or "coordinator"),
             source=actor,
             tool_id=tool_id,
@@ -1208,18 +1208,38 @@ def create_app(
         try:
             res = m.override(body.get("kind", ""), body.get("provenance_id"), rule_id=body.get("rule_id"), actor=actor)
             if body.get("kind") == "stop":
-                # M4: Stop halts active running batches immediately as well.
-                ts = open_tasks()
+                stage_errors: list[str] = []
+                # M4: Stop halts active running batches immediately; never skip phone shutdown on earlier failures.
                 try:
-                    for t in ts.list_tasks():
-                        if (t.get("run") or {}).get("state") == "running":
-                            ts.pause_batch(t["id"])
-                finally:
-                    ts.close()
+                    ts = open_tasks()
+                    try:
+                        for t in ts.list_tasks():
+                            if (t.get("run") or {}).get("state") == "running":
+                                ts.pause_batch(t["id"])
+                    finally:
+                        ts.close()
+                except Exception as exc:
+                    stage_errors.append(f"pause_tasks: {type(exc).__name__}: {exc}")
                 _kill_sensors_safe("harmonia_stop")
                 _lock_f13_vaults_safe("harmonia_stop")
                 phone_stop_res = _run_phone_stop_hooks()
-                res = {**res, "phone_stop": phone_stop_res}
+                all_errors = [*stage_errors, *list(phone_stop_res.get("errors") or [])]
+                incomplete = bool(all_errors)
+                res = {
+                    **res,
+                    "ok": not incomplete,
+                    "incomplete": incomplete,
+                    "errors": all_errors,
+                    "phone_stop": {**phone_stop_res, "incomplete": incomplete, "errors": all_errors},
+                }
+                hub.publish({"type": "override", "result": res})
+                if incomplete:
+                    return JSONResponse(
+                        status_code=503,
+                        content={**res, "error_code": "incomplete_stop", "detail": "Harmonia STOP latched but shutdown was incomplete"},
+                        headers={"Cache-Control": "no-store"},
+                    )
+                return res
             hub.publish({"type": "override", "result": res})
             return res
         except PermissionError as exc:
@@ -1315,12 +1335,39 @@ def create_app(
 
     def _execute_global_stop() -> dict[str, Any]:
         _f17_gates.close_motion("global_stop")  # F17 B17: before _do_stop, which can raise
-        res = _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl)
-        sm_res = _get_v4_safe_mode().enter_safe_mode(reason="user_stop", actor="user")
+        stage_errors: list[str] = []
+        res: dict[str, Any] = {"ok": False, "override": "stop", "stopped": False}
+        sm_res: dict[str, Any] | None = None
+        try:
+            res = _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl)
+        except Exception as exc:
+            stage_errors.append(f"do_stop: {type(exc).__name__}: {exc}")
+            try:
+                m_fb = open_membrane()
+                try:
+                    res = {**res, **m_fb.override("stop", actor="user")}
+                finally:
+                    m_fb.close()
+            except Exception as fb_exc:
+                stage_errors.append(f"latch_stop: {type(fb_exc).__name__}: {fb_exc}")
+        try:
+            sm_res = _get_v4_safe_mode().enter_safe_mode(reason="user_stop", actor="user")
+        except Exception as exc:
+            stage_errors.append(f"safe_mode: {type(exc).__name__}: {exc}")
         sensor_res = _kill_sensors_safe("global_stop")
         _lock_f13_vaults_safe("global_stop")
         phone_stop_res = _run_phone_stop_hooks()
-        return {**res, "safe_mode": sm_res, "sensors": sensor_res, "phone_stop": phone_stop_res}
+        all_errors = [*stage_errors, *list(phone_stop_res.get("errors") or [])]
+        incomplete = bool(all_errors)
+        return {
+            **res,
+            "ok": not incomplete,
+            "incomplete": incomplete,
+            "errors": all_errors,
+            "safe_mode": sm_res,
+            "sensors": sensor_res,
+            "phone_stop": {**phone_stop_res, "incomplete": incomplete, "errors": all_errors},
+        }
 
     @app.post("/api/stop")
     async def immediate_stop(request: Request):
@@ -1328,7 +1375,14 @@ def create_app(
         actor = getattr(request.state, "actor", "hive")
         if actor != "user":
             raise HTTPException(status_code=403, detail="M3: HIVE cannot invoke user stop endpoint")
-        return _execute_global_stop()
+        out = _execute_global_stop()
+        if out.get("incomplete"):
+            return JSONResponse(
+                status_code=503,
+                content={**out, "error_code": "incomplete_stop", "detail": "Global STOP latched but shutdown was incomplete"},
+                headers={"Cache-Control": "no-store"},
+            )
+        return out
 
     # ---- Focus 3 / HV4 Firewall, Memory, Docs/Spreadsheets/Deck & System routes ----
 

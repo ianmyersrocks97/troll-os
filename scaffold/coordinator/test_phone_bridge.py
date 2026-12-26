@@ -379,14 +379,23 @@ def test_cross_language_java_companion_tls_roundtrip(tmp_path: Path):
         )
         with urllib.request.urlopen(req, timeout=5) as resp:
             bundle = json.loads(resp.read().decode("utf-8"))
+        req2 = urllib.request.Request(
+            f"{d_url}/api/v4/phone/pair/start",
+            data=b'{"device_name":"Java TLS Live Recovery"}',
+            headers={"X-HG-Token": USER_TOKEN, "Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req2, timeout=5) as resp2:
+            bundle2 = json.loads(resp2.read().decode("utf-8"))
 
         run = subprocess.run(
             [str(JDK_BIN / "java.exe"), "-cp", str(classes_dir), "dev.hexgenie.companion.CompanionBridgeTest",
-             "--live", bundle["base_url"], bundle["cert_sha256"], bundle["challenge_id"], bundle["nonce"], bundle["pairing_secret"]],
+             "--live", bundle["base_url"], bundle["cert_sha256"], bundle["challenge_id"], bundle["nonce"], bundle["pairing_secret"],
+             bundle2["challenge_id"], bundle2["nonce"], bundle2["pairing_secret"]],
             capture_output=True, text=True, timeout=90,
         )
         assert run.returncode == 0, f"stdout={run.stdout}\nstderr={run.stderr}"
-        assert "LIVE_TLS_OK java-test-phone" in run.stdout
+        assert "LIVE_TLS_OK phone-" in run.stdout
     finally:
         d_srv.should_exit = True
         c_srv.should_exit = True

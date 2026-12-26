@@ -97,25 +97,16 @@ class PhoneCompanionStore:
             try:
                 conn.executescript(_SCHEMA)
                 cols = {str(r["name"]) for r in conn.execute("PRAGMA table_info(phone_tasks)").fetchall()}
-                if "coordinator_task_id" not in cols:
-                    conn.execute("ALTER TABLE phone_tasks ADD COLUMN coordinator_task_id TEXT")
-                if "progress" not in cols:
-                    conn.execute("ALTER TABLE phone_tasks ADD COLUMN progress REAL")
-                if "firewall_proposal_id" not in cols:
-                    conn.execute("ALTER TABLE phone_tasks ADD COLUMN firewall_proposal_id TEXT")
-                if "sync_pending" not in cols:
-                    conn.execute("ALTER TABLE phone_tasks ADD COLUMN sync_pending INTEGER NOT NULL DEFAULT 0")
-                if "last_decision" not in cols:
-                    conn.execute("ALTER TABLE phone_tasks ADD COLUMN last_decision TEXT")
-                if "promoted_task_id" not in cols:
-                    conn.execute("ALTER TABLE phone_tasks ADD COLUMN promoted_task_id TEXT")
-            finally:
-                conn.close()
-        except PhoneStorageError:
-            raise
+                for col, ddl in (
+                    ("coordinator_task_id", "TEXT"), ("progress", "REAL"), ("firewall_proposal_id", "TEXT"),
+                    ("sync_pending", "INTEGER NOT NULL DEFAULT 0"), ("last_decision", "TEXT"), ("promoted_task_id", "TEXT"),
+                ):
+                    if col not in cols:
+                        conn.execute(f"ALTER TABLE phone_tasks ADD COLUMN {col} {ddl}")
+            finally: conn.close()
+        except PhoneStorageError: raise
         except BaseException as exc:
-            if is_db_error(exc):
-                raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+            if is_db_error(exc): raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
             raise
 
     def _check_plaintext_header_once(self) -> None:
@@ -172,7 +163,8 @@ class PhoneCompanionStore:
             "progress": float(prog) if prog is not None else None,
             "coordinator_task_id": row["coordinator_task_id"],
             "firewall_proposal_id": row["firewall_proposal_id"],
-            "sync_pending": bool(row["sync_pending"]),
+            "sync_pending": int(row["sync_pending"]) == 1,
+            "sync_failed": int(row["sync_pending"]) < 0,
             "last_decision": row["last_decision"],
             "promoted_task_id": row["promoted_task_id"],
             "result_digest": row["result_digest"],
@@ -374,15 +366,11 @@ class PhoneCompanionStore:
             conn.execute("COMMIT")
             return stopped
         except BaseException as exc:
-            try:
-                conn.execute("ROLLBACK")
-            except BaseException:
-                pass
-            if is_db_error(exc):
-                raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+            try: conn.execute("ROLLBACK")
+            except BaseException: pass
+            if is_db_error(exc): raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
             raise
-        finally:
-            conn.close()
+        finally: conn.close()
 
     def _promote_next_locked(self, conn: Any, now: float) -> str | None:
         if int(conn.execute("SELECT COUNT(*) FROM phone_tasks WHERE state IN ('active', 'waiting_approval')").fetchone()[0]) > 0:
@@ -436,17 +424,29 @@ class PhoneCompanionStore:
             raise
         finally: conn.close()
 
+    def mark_sync_failed(self, task_id: str, expected_revision: int, reason: str) -> None:
+        clean_reason = str(reason or "invalid task").strip()[:180]
+        conn = self._conn()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute("UPDATE phone_tasks SET sync_pending = -1, result_summary = COALESCE(NULLIF(result_summary, ''), ?) WHERE task_id = ? AND revision = ?", (clean_reason, task_id, expected_revision))
+            conn.execute("COMMIT")
+        except BaseException as exc:
+            try: conn.execute("ROLLBACK")
+            except BaseException: pass
+            if is_db_error(exc): raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+            raise
+        finally: conn.close()
+
     def get_task(self, task_id: str) -> dict[str, Any] | None:
         conn = self._conn()
         try:
             row = conn.execute("SELECT * FROM phone_tasks WHERE task_id = ?", (task_id,)).fetchone()
             return self._row_to_task(row) if row is not None else None
         except BaseException as exc:
-            if is_db_error(exc):
-                raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+            if is_db_error(exc): raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
             raise
-        finally:
-            conn.close()
+        finally: conn.close()
 
     def state_snapshot(self, *, stop_latched: bool, paired_devices_count: int, device_id: str | None) -> dict[str, Any]:
         conn = self._conn()

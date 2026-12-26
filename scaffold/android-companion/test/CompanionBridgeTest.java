@@ -214,11 +214,23 @@ public final class CompanionBridgeTest {
             } catch (IOException ex) { pinRejected = true; }
             check(pinRejected, "Wrong TLS cert pin must fail handshake");
 
-            // 2) Correct pinned TLS cert succeeds end-to-end
+            // 2) Post-server-acceptance superseded pairing with bundle1 must NOT persist credentials; fresh bundle2 recovers cleanly
             MemKeyStore ks = new MemKeyStore();
             CoordinatorBridge br = new CoordinatorBridge(ks);
-            String pairResp = br.pair(baseUrl, certSha, chId, nonce, secret, "java-test-phone");
+            String liveCh = chId, liveNonce = nonce, liveSecret = secret;
+            if (args.length >= 9) {
+                final int[] calls = {0};
+                boolean sup = false;
+                try {
+                    br.pairWithFence(baseUrl, certSha, chId, nonce, secret, null, () -> (++calls[0]) == 1);
+                } catch (CoordinatorBridge.SupersededException ex) { sup = true; }
+                check(sup, "post-accept superseded pair must throw SupersededException");
+                check(!br.isPaired() && ks.load("base_url") == null && ks.load("device_id") == null, "superseded pair must not persist credentials");
+                liveCh = args[6]; liveNonce = args[7]; liveSecret = args[8];
+            }
+            String pairResp = br.pair(baseUrl, certSha, liveCh, liveNonce, liveSecret, args.length >= 9 ? null : "java-test-phone");
             check(pairResp.contains("\"paired\""), "pair failed: " + pairResp);
+            check(br.getState().contains("\"ok\":true"), "getState after recovery pair must succeed");
             String cmdResp = br.sendCommand("Draft notes from Java", "java-cmd-1");
             @SuppressWarnings("unchecked")
             Map<String, Object> taskObj = (Map<String, Object>) MiniJson.parseObject(cmdResp).get("task");

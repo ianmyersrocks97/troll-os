@@ -6,7 +6,7 @@ import {createRoom, BLOCKS, walk} from './room.js'
 import {templeSite} from './plans.js'
 import {nextTheme, normalizeTheme, readSavedTheme, saveTheme} from './themes.js'
 import {GODS, PANTHEON_ROSTER} from '../../../scaffold/interface/genesis/arena/roster.mjs'
-import {VIEW_LABELS, normalizeViewMode} from './fp25d-renderer.js'
+import {VIEW_LABELS, normalizeViewMode, effectiveViewYaw} from './fp25d-renderer.js'
 
 const SAVE_KEY = 'hexgenie-world-lite-v1'
 const MINI_THREE = {
@@ -165,8 +165,9 @@ function startLite() {
   function doAction(kind) {
     if (level !== 'base') return
     if (kind === 'build' && buildMode) {
-      const bx = Math.max(1, Math.min(62, Math.floor(player.x - Math.sin(yaw) * 2)))
-      const bz = Math.max(1, Math.min(62, Math.floor(player.z - Math.cos(yaw) * 2)))
+      const aimYaw = effectiveViewYaw(yaw, stage.viewMode)
+      const bx = Math.max(1, Math.min(62, Math.floor(player.x - Math.sin(aimYaw) * 2)))
+      const bz = Math.max(1, Math.min(62, Math.floor(player.z - Math.cos(aimYaw) * 2)))
       const cur = room.blocks[(4 * 64 + bz) * 64 + bx]
       const res = room.run({cmd: 'block.set', x: bx, y: 4, z: bz, block: cur ? null : BLOCKS[9].id})
       if (res.undo) undoStack.push(res.undo)
@@ -332,7 +333,7 @@ function startLite() {
   updateHud()
   stage.start()
   say(`${VIEW_LABELS[stage.viewMode]} ready — zero WebGL, CPU-only Canvas2D.`)
-  globalThis.liteDev = {stage, room, player, bots, get jobs() { return jobs }, get yaw() { return yaw }, get level() { return level }, setLevel, cycleView, doAction, handleStep}
+  globalThis.liteDev = {stage, room, player, bots, get jobs() { return jobs }, get yaw() { return yaw }, get level() { return level }, setYaw(y) { yaw = Number(y) || 0; syncSnapshot(); stage.draw() }, setLevel, cycleView, doAction, handleStep}
   globalThis.ready = true
 }
 

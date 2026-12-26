@@ -26,6 +26,7 @@ from scaffold.coordinator.phone_auth import (
     verify_phone_request,
 )
 from scaffold.coordinator.phone_store import APPROVAL_HINT_RE, HARDWARE_NOTE_FALLBACK, PhoneCompanionStore, is_db_error
+from scaffold.coordinator.task_store import _clean_name
 
 _MAX_TEXT_LEN = 480
 _IDEMP_RE = re.compile(r"^[A-Za-z0-9._:-]{1,96}$")
@@ -82,12 +83,13 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
     def _run_global_stop(dev_id: str | None) -> JSONResponse:
         stopped = ctx["do_stop"]()
         ps = stopped.get("phone_stop") or {}
-        if ps.get("incomplete"):
+        if stopped.get("incomplete") or ps.get("incomplete"):
+            errs = list(stopped.get("errors") or ps.get("errors") or [])
             return _resp({
                 "ok": False,
                 "error_code": "incomplete_stop",
-                "detail": "Global STOP latched but phone task shutdown was incomplete",
-                "errors": list(ps.get("errors") or []),
+                "detail": "Global STOP latched but shutdown was incomplete",
+                "errors": errs,
                 "stop_result": stopped,
             }, status_code=503)
         try:
@@ -209,8 +211,8 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
     async def phone_command(request: Request):
         body = _read_json_obj(_raw_body(request))
         text = str(body.get("text") or "").strip()
-        if not text or len(text) > _MAX_TEXT_LEN:
-            raise PhoneHttpError(400, f"text must be 1..{_MAX_TEXT_LEN} chars", "invalid_request")
+        if not text or len(text) > _MAX_TEXT_LEN or not _clean_name(text, 80):
+            raise PhoneHttpError(400, f"text must contain 1..{_MAX_TEXT_LEN} printable characters", "invalid_request")
         idemp = str(body.get("idempotency_key") or "").strip()
         if not _IDEMP_RE.fullmatch(idemp):
             raise PhoneHttpError(400, "idempotency_key must match [A-Za-z0-9._:-]{1,96}", "invalid_request")
@@ -229,7 +231,7 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
                 snap = store.state_snapshot(stop_latched=False, paired_devices_count=_paired_count(), device_id=dev_id)
                 return _resp({**snap, "disposition": "duplicate", "queue_position": qpos, "task": task, "firewall_verdict": "ESCALATE" if task.get("firewall_proposal_id") else "ALLOW"})
             reconcile_pending_tasks(ctx, store)
-            fw_info = evaluate_command_firewall(ctx, text, needs_appr)
+            fw_info = evaluate_command_firewall(ctx, text, needs_appr, idempotency_key=idemp)
             effective_needs_appr = bool(needs_appr or fw_info["verdict"] == "ESCALATE")
             task, disposition, qpos = store.enqueue_command(
                 text=text,

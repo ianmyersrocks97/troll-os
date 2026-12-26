@@ -1,7 +1,9 @@
 """Authentication, machine error codes, Harmonia firewall binding, and TaskStore reconciliation for `/api/v4/phone/*`."""
 from __future__ import annotations
 
+import hashlib
 import ipaddress
+import json
 import math
 from pathlib import Path
 from typing import Any
@@ -189,7 +191,13 @@ def verify_phone_request(
     return {"mode": "loopback_user", "device_id": "pc_loopback"}
 
 
-def evaluate_command_firewall(ctx: dict[str, Any], text: str, needs_appr: bool) -> dict[str, Any]:
+def evaluate_command_firewall(
+    ctx: dict[str, Any],
+    text: str,
+    needs_appr: bool,
+    *,
+    idempotency_key: str | None = None,
+) -> dict[str, Any]:
     """Evaluate FULL command text through Harmonia EffectFirewall; guarantee awaiting_confirm on ESCALATE."""
     open_membrane = ctx.get("open_membrane")
     firewall_check = ctx.get("firewall_check")
@@ -197,6 +205,20 @@ def evaluate_command_firewall(ctx: dict[str, Any], text: str, needs_appr: bool) 
         return {"verdict": "ALLOW", "rule_id": "none", "proposal_id": None}
     m = open_membrane()
     try:
+        meta: dict[str, Any] = {"command_text": text}
+        if idempotency_key:
+            det_ap_id = f"ap-ph-{hashlib.sha256(f'phone:{idempotency_key}:{text}'.encode('utf-8')).hexdigest()[:16]}"
+            meta["proposal_id"] = det_ap_id
+            for cand_id in (f"phone-fw-{det_ap_id}", f"fw-{det_ap_id}"):
+                prev = m.get_proposal(cand_id)
+                if prev is not None and prev.get("decision") == "awaiting_confirm":
+                    return {"verdict": "ESCALATE", "rule_id": "firewall.reused", "proposal_id": cand_id}
+                if prev is not None and prev.get("decision") in ("batched", "dropped"):
+                    raise PhoneHttpError(
+                        409,
+                        f"Harmonia Membrane deferred interactive approval ({prev.get('decision')}); adjust focus or rotation before approving",
+                        "approval_deferred",
+                    )
         try:
             dec = firewall_check(
                 m,
@@ -207,7 +229,7 @@ def evaluate_command_firewall(ctx: dict[str, Any], text: str, needs_appr: bool) 
                 risk_tier=2 if needs_appr else 1,
                 data_class="P1",
                 preview_plain=f"Record phone companion task: {text}",
-                metadata={"command_text": text},
+                metadata=meta,
             )
         except HTTPException as exc:
             raise PhoneHttpError(exc.status_code, str(exc.detail), "firewall_blocked") from exc
@@ -310,18 +332,68 @@ def consume_firewall_approval_if_delivered(ctx: dict[str, Any], proposal_id: str
         m.close()
 
 
+def close_firewall_approval_on_terminal(ctx: dict[str, Any], proposal_id: str, reason: str) -> None:
+    """Close awaiting_confirm or delivered Membrane proposals when their bound phone task terminates (reject/stop)."""
+    open_membrane = ctx.get("open_membrane")
+    if open_membrane is None:
+        return
+    from scaffold.harmonia.schema import local_now_iso
+
+    m = open_membrane()
+    try:
+        existing = m.get_proposal(proposal_id)
+        if existing is None or existing.get("decision") not in ("awaiting_confirm", "delivered"):
+            return
+        now = local_now_iso()
+        with m.conn:
+            cur = m.conn.execute(
+                "UPDATE proposal SET decision = 'dropped', decided_ts = ? WHERE id = ? AND decision IN ('awaiting_confirm', 'delivered')",
+                (now, proposal_id),
+            )
+            if cur.rowcount == 1:
+                m.conn.execute(
+                    "INSERT INTO provenance_log (ts, proposal_id, action, why_plain, rule_id, signals_json) VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        now,
+                        proposal_id,
+                        f"proposal:{reason}",
+                        f"Phone approval closed because task was {reason}.",
+                        "harmonia.phone_cleanup",
+                        json.dumps({"actor": "user", "reason": reason, "prev_decision": existing["decision"]}),
+                    ),
+                )
+    except BaseException as exc:
+        if is_db_error(exc):
+            raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+        raise
+    finally:
+        m.close()
+
+
 def reconcile_pending_tasks(ctx: dict[str, Any], store: Any, *, collect_errors: bool = False) -> list[str]:
-    """Reconcile all sync_pending=1 phone_tasks rows into Membrane (consume) and canonical TaskStore."""
+    """Reconcile all sync_pending=1 phone_tasks rows into Membrane and canonical TaskStore."""
     errors: list[str] = []
     for row in store.list_unsynced_tasks():
         try:
-            if row.get("firewall_proposal_id") and row["state"] in ("active", "completed"):
-                consume_firewall_approval_if_delivered(ctx, str(row["firewall_proposal_id"]))
+            pid = row.get("firewall_proposal_id")
+            if pid:
+                if row["state"] in ("active", "completed"):
+                    consume_firewall_approval_if_delivered(ctx, str(pid))
+                elif row["state"] in ("rejected", "stopped"):
+                    close_firewall_approval_on_terminal(ctx, str(pid), row["state"])
             last_dec = row.get("last_decision")
             event_kind = "phone_stopped" if row["state"] == "stopped" else ("phone_decision" if last_dec else "phone_task_sync")
             detail = {"state": row["state"], "revision": row["revision"], **({"decision": last_dec} if last_dec else {})}
             reconcile_coordinator_task(ctx, store, row, row.get("device_id"), event_kind=event_kind, detail=detail)
             store.mark_synced(row["task_id"], row["revision"])
+        except ValueError as exc:
+            if not is_db_error(exc):
+                store.mark_sync_failed(row["task_id"], row["revision"], str(exc))
+                continue
+            if collect_errors:
+                errors.append(f"{type(exc).__name__}: {exc}")
+                continue
+            raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
         except Exception as exc:
             if collect_errors:
                 errors.append(f"{type(exc).__name__}: {exc}")
@@ -380,9 +452,10 @@ def reconcile_coordinator_task(
             return coord_tid
 
         summary = dict(rec.get("summary") or {})
-        prev = (summary.get("state"), summary.get("revision"), summary.get("result_digest"))
-        curr = (task["state"], task["revision"], task.get("result_digest"))
-        if prev != curr or detail:
+        dec_val = detail.get("decision") if detail and "decision" in detail else summary.get("decision")
+        prev = (summary.get("state"), summary.get("revision"), summary.get("result_digest"), summary.get("result_summary"), summary.get("progress"), summary.get("decision"))
+        curr = (task["state"], task["revision"], task.get("result_digest"), task.get("result_summary"), task.get("progress"), dec_val)
+        if prev != curr:
             summary.update({
                 "state": task["state"],
                 "revision": task["revision"],
@@ -395,7 +468,7 @@ def reconcile_coordinator_task(
                 summary["decision"] = detail["decision"]
             rec["summary"] = summary
             ts._append_event(rec, event_kind, detail or {"state": task["state"], "revision": task["revision"]})
-            ts.store.set(f"task/{coord_tid}", rec)
+            ts._save_task(rec)
         return coord_tid
     except BaseException as exc:
         if is_db_error(exc):

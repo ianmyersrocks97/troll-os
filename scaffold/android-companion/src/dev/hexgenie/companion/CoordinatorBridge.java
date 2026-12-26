@@ -56,27 +56,15 @@ public final class CoordinatorBridge {
         public final String responseBody;
         public HttpStatusException(int statusCode, String responseBody) {
             super("Coordinator HTTP " + statusCode + ": " + responseBody);
-            this.statusCode = statusCode;
-            this.responseBody = responseBody;
+            this.statusCode = statusCode; this.responseBody = responseBody;
         }
         public String errorCode() {
-            try {
-                Map<String, Object> obj = MiniJson.parseObject(responseBody);
-                Object ec = obj.get("error_code");
-                return ec instanceof String ? (String) ec : "";
-            } catch (Exception ignored) {
-                return "";
-            }
+            try { Object ec = MiniJson.parseObject(responseBody).get("error_code"); return ec instanceof String ? (String) ec : ""; }
+            catch (Exception ignored) { return ""; }
         }
     }
-
-    public static final class SupersededException extends IOException {
-        public SupersededException(String msg) { super(msg); }
-    }
-
-    public interface CommitFence {
-        boolean isCurrent();
-    }
+    public static final class SupersededException extends IOException { public SupersededException(String msg) { super(msg); } }
+    public interface CommitFence { boolean isCurrent(); }
 
     private final KeyStore store;
     private final Object sessionLock = new Object();
@@ -260,18 +248,18 @@ public final class CoordinatorBridge {
         String validBase = validateEndpoint(rawBaseUrl);
         String validPin = validateCertFingerprint(rawCertSha256);
         final long myEpoch;
-        final Ed25519Mini kp;
         synchronized (sessionLock) {
             if (fence != null && !fence.isCurrent()) throw new SupersededException("Pairing superseded before send");
             myEpoch = ++this.sessionEpoch;
-            kp = this.keypair;
         }
+        // Generate an ephemeral keypair per attempt so a server-accepted superseded pairing cannot collide on retry.
+        final Ed25519Mini attemptKp = Ed25519Mini.generate();
         String devId = (requestedDeviceId == null || requestedDeviceId.trim().isEmpty())
-                ? "phone-" + Ed25519Mini.toHex(Arrays.copyOf(kp.publicKey, 6))
+                ? "phone-" + Ed25519Mini.toHex(Arrays.copyOf(attemptKp.publicKey, 6))
                 : requestedDeviceId.trim();
-        String sigHex = signPairingCanonical(kp, challengeId, devId, nonce);
+        String sigHex = signPairingCanonical(attemptKp, challengeId, devId, nonce);
         String body = "{\"challenge_id\":" + jsonEscape(challengeId) + ",\"device_id\":" + jsonEscape(devId)
-                + ",\"pubkey_hex\":" + jsonEscape(kp.publicKeyHex()) + ",\"signature_hex\":" + jsonEscape(sigHex)
+                + ",\"pubkey_hex\":" + jsonEscape(attemptKp.publicKeyHex()) + ",\"signature_hex\":" + jsonEscape(sigHex)
                 + ",\"pairing_secret\":" + jsonEscape(pairingSecret) + "}";
         HttpResult res = rawHttps(validBase + "/api/v4/phone/pair/complete", validPin, "POST", body.getBytes(StandardCharsets.UTF_8), null);
         synchronized (sessionLock) {
@@ -279,12 +267,10 @@ public final class CoordinatorBridge {
                 throw new SupersededException("Pairing superseded before credential commit");
             }
             if (res.code < 200 || res.code >= 300) throw new HttpStatusException(res.code, res.body);
-            this.baseUrl = validBase;
-            this.deviceId = devId;
-            this.certSha256 = validPin;
-            store.save("base_url", validBase);
-            store.save("device_id", devId);
-            store.save("cert_sha256", validPin);
+            this.keypair = attemptKp;
+            this.baseUrl = validBase; this.deviceId = devId; this.certSha256 = validPin;
+            store.save("ed25519_seed", Ed25519Mini.toHex(attemptKp.seed));
+            store.save("base_url", validBase); store.save("device_id", devId); store.save("cert_sha256", validPin);
         }
         return res.body;
     }

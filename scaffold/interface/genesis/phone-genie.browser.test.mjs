@@ -142,7 +142,7 @@ test('PhoneGenie.local.html: Android async bridge states (Unpaired, Paired, Revo
   await p.addInitScript(() => {
     let mode = 'unpaired'
     const held = {}
-    const heldByOp = {pair: [], stop: [], sendCommand: [], getState: []}
+    const heldByOp = {pair: [], unpair: [], stop: [], sendCommand: [], approve: [], resume: [], getState: []}
     globalThis.__setMockMode = m => { mode = m }
     globalThis.__heldByOp = heldByOp
     globalThis.__resolveId = (id, resp) => globalThis.__genieBridgeResolve?.(id, JSON.stringify(resp))
@@ -254,6 +254,47 @@ test('PhoneGenie.local.html: Android async bridge states (Unpaired, Paired, Revo
   assert.equal(await p.textContent('#conn-pill'), 'STOPPED', 'old poll must never overwrite typed STOP')
   assert.notEqual(await p.textContent('#caption'), 'STALE_POLL')
 
+  // Delayed mutations (sendCommand, approve, resume) started BEFORE STOP must ALL be rejected as stale [P1-1]
+  const mutChecks = await p.evaluate(async () => {
+    const staleResp = label => ({ok: true, single_body: true, active_form: 'tool-desk', tool_form: 'desk', queue_depth: 0, stop_latched: false, active_task: {task_id: label, effect_id: 'e', revision: 1, text: label, tool_form: 'desk', active_form: 'tool-desk', state: 'active'}})
+    const results = {}
+    for (const op of ['sendCommand', 'resume', 'approve']) {
+      globalThis.__heldByOp[op] = []
+      globalThis.__heldByOp.stop = []
+      globalThis.__heldByOp.getState = []
+      if (op === 'sendCommand') {
+        globalThis.phoneGenie.sendText('Draft after stop')
+      } else if (op === 'resume') {
+        globalThis.phoneGenie.resumeQueue()
+      } else {
+        const pr = globalThis.phoneGenie.refresh()
+        globalThis.__resolveId(globalThis.__heldByOp.getState.shift(), {ok: true, single_body: true, active_form: 'tool-orb', tool_form: 'desk', queue_depth: 0, stop_latched: false, active_task: {task_id: 't-dom', effect_id: 'e1', revision: 1, text: 'Approve me', tool_form: 'desk', active_form: 'tool-orb', state: 'waiting_approval'}})
+        await pr
+        document.querySelector('#card-actions button.primary').click()
+      }
+      const oldId = globalThis.__heldByOp[op].shift()
+      document.getElementById('btn-stop').click()
+      const stopId = globalThis.__heldByOp.stop.shift()
+      globalThis.__resolveId(stopId, {ok: true, single_body: true, disposition: 'stopped', active_form: 'tool-shield', queue_depth: 0, stop_latched: true, active_task: null})
+      const label = 'STALE_' + op.toUpperCase()
+      if (oldId) globalThis.__resolveId(oldId, staleResp(label))
+      await new Promise(r => setTimeout(r, 25))
+      results[op] = {
+        pill: document.getElementById('conn-pill').textContent,
+        form: document.getElementById('form-pill').textContent,
+        cap: document.getElementById('caption').textContent,
+        hadOldId: Boolean(oldId),
+      }
+    }
+    return results
+  })
+  for (const op of ['sendCommand', 'resume', 'approve']) {
+    assert.equal(mutChecks[op].hadOldId, true, `${op} must have been issued`)
+    assert.equal(mutChecks[op].pill, 'STOPPED', `delayed ${op} must never overwrite STOPPED`)
+    assert.equal(mutChecks[op].form, 'tool-shield', `delayed ${op} must keep tool-shield`)
+    assert.notEqual(mutChecks[op].cap, 'STALE_' + op.toUpperCase())
+  }
+
   // Late poll response arriving AFTER unpair() MUST NOT revert Unpaired back to PC Paired [H5]
   await p.evaluate(() => {
     globalThis.__setMockMode('hold_poll')
@@ -275,10 +316,11 @@ test('PhoneGenie.local.html: Android async bridge states (Unpaired, Paired, Revo
     globalThis.__setMockMode('manual')
     globalThis.__heldByOp.pair = []
     globalThis.__heldByOp.unpair = []
-    const bundle = '{"base_url":"https://192.168.1.10:8843","cert_sha256":"' + 'b'.repeat(64) + '","challenge_id":"c1","nonce":"n1","pairing_secret":"s1"}'
-    document.getElementById('pair-input').value = bundle
+    const b1 = '{"base_url":"https://192.168.1.10:8843","cert_sha256":"' + 'b'.repeat(64) + '","challenge_id":"c1","nonce":"n1","pairing_secret":"s1"}'
+    const b2 = '{"base_url":"https://192.168.1.10:8843","cert_sha256":"' + 'b'.repeat(64) + '","challenge_id":"c2","nonce":"n2","pairing_secret":"s2"}'
+    document.getElementById('pair-input').value = b1
     document.getElementById('btn-pair-go').click()
-    document.getElementById('pair-input').value = bundle
+    document.getElementById('pair-input').value = b2
     document.getElementById('btn-pair-go').click()
     const [p1, p2] = globalThis.__heldByOp.pair
     globalThis.__resolveId(p2, {ok: true, status: 'paired', device: {device_id: 'new-dev'}})
@@ -288,7 +330,7 @@ test('PhoneGenie.local.html: Android async bridge states (Unpaired, Paired, Revo
 
     // Now start pair() then immediately unpair(); late pair() resolution must stay Unpaired
     globalThis.__heldByOp.pair = []
-    document.getElementById('pair-input').value = bundle
+    document.getElementById('pair-input').value = '{"base_url":"https://192.168.1.10:8843","cert_sha256":"' + 'b'.repeat(64) + '","challenge_id":"c3","nonce":"n3","pairing_secret":"s3"}'
     document.getElementById('btn-pair-go').click()
     document.getElementById('btn-pair-reset').click()
     const uId = globalThis.__heldByOp.unpair.shift()

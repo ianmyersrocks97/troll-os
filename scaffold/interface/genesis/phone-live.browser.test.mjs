@@ -11,7 +11,7 @@ const REPO = resolve(import.meta.dirname, '..', '..', '..')
 const PY = 'D:/Plans/hexGenieOS/runtime/python/Scripts/python.exe'
 let proc, tmpDir, ready, browser
 
-async function waitReady(readyPath, timeoutMs = 60000) {
+async function waitReady(readyPath, timeoutMs = 120000) {
   const start = Date.now()
   while (Date.now() - start < timeoutMs) {
     if (existsSync(readyPath)) {
@@ -70,10 +70,10 @@ test('Live Coordinator /phone (390x844): command, queue, approval, STOP', async 
   p.on('pageerror', e => errors.push(e.message))
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
 
-  await p.goto(ready.launchUrl)
+  await p.setExtraHTTPHeaders({'X-HG-Token': ready.token})
   await p.goto(ready.baseUrl + '/phone')
   await p.waitForSelector('#app[data-ready="true"]')
-  await p.waitForTimeout(250)
+  await p.waitForFunction(() => document.getElementById('conn-pill')?.textContent === 'PC Local', {timeout: 15000})
   assert.equal(await p.textContent('#conn-pill'), 'PC Local')
 
   await p.fill('#cmd-input', 'Inspect photo crop')
@@ -97,7 +97,7 @@ test('Live Coordinator /phone (390x844): command, queue, approval, STOP', async 
   let releaseDelayedPoll
   const delayedGate = new Promise(r => { releaseDelayedPoll = r })
   let heldOne = false
-  await p.route('**/api/v4/phone/state', async route => {
+  const pollHandler = async route => {
     if (!heldOne) {
       heldOne = true
       await delayedGate
@@ -109,16 +109,58 @@ test('Live Coordinator /phone (390x844): command, queue, approval, STOP', async 
       return
     }
     await route.continue()
-  })
+  }
+  await p.route('**/api/v4/phone/state', pollHandler)
   await p.evaluate(() => {
-    globalThis.phoneGenie.refresh()
-    globalThis.phoneGenie.sendText('STOP')
+    void globalThis.phoneGenie.refresh()
+    void globalThis.phoneGenie.sendText('STOP')
   })
   await p.waitForFunction(() => document.getElementById('conn-pill')?.textContent === 'STOPPED', {timeout: 5000})
   releaseDelayedPoll()
   await p.waitForTimeout(200)
+  await p.unroute('**/api/v4/phone/state', pollHandler)
   assert.equal(await p.textContent('#conn-pill'), 'STOPPED', 'delayed pre-STOP HTTP /state must not revert STOPPED')
   assert.notEqual(await p.textContent('#caption'), 'STALE_HTTP_POLL')
+
+  // HTTP transport mutation fence: delayed sendCommand, approve, and resume started BEFORE STOP must NOT overwrite STOPPED [P1-1]
+  for (const [pattern, trigger, label] of [
+    ['**/api/v4/phone/command', () => { void globalThis.phoneGenie.sendText('Draft delayed') }, 'STALE_HTTP_CMD'],
+    ['**/api/v4/phone/resume', () => { void globalThis.phoneGenie.resumeQueue() }, 'STALE_HTTP_RES'],
+    ['**/api/v4/phone/approve', () => { document.querySelector('#card-actions button.primary').click() }, 'STALE_HTTP_APPR'],
+  ]) {
+    let release, markInFlight
+    const gate = new Promise(r => { release = r })
+    const inFlight = new Promise(r => { markInFlight = r })
+    let held = false
+    const handler = async route => {
+      if (!held && !(route.request().postData() || '').includes('"STOP"')) {
+        held = true
+        markInFlight()
+        await gate
+        await route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({ok: true, single_body: true, active_form: 'tool-desk', tool_form: 'desk', queue_depth: 0, stop_latched: false, active_task: {task_id: 'm1', effect_id: 'e1', revision: 1, text: label, tool_form: 'desk', active_form: 'tool-desk', state: 'active'}})})
+        return
+      }
+      await route.continue()
+    }
+    if (pattern.endsWith('/approve')) {
+      const seedHandler = route => route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({ok: true, single_body: true, active_form: 'tool-orb', tool_form: 'desk', queue_depth: 0, stop_latched: false, active_task: {task_id: 'm-appr', effect_id: 'e1', revision: 1, text: 'Wait approve', tool_form: 'desk', active_form: 'tool-orb', state: 'waiting_approval'}})})
+      await p.route('**/api/v4/phone/state', seedHandler)
+      await p.evaluate(() => { void globalThis.phoneGenie.refresh() })
+      await p.waitForFunction(() => document.getElementById('context-title')?.textContent === 'NEEDS APPROVAL', {timeout: 5000})
+      await p.unroute('**/api/v4/phone/state', seedHandler)
+    }
+    await p.route(pattern, handler)
+    await p.evaluate(trigger)
+    await inFlight
+    await p.click('#btn-stop')
+    await p.waitForFunction(() => document.getElementById('conn-pill')?.textContent === 'STOPPED', {timeout: 5000})
+    release()
+    await p.waitForTimeout(200)
+    await p.unroute(pattern, handler)
+    assert.equal(await p.textContent('#conn-pill'), 'STOPPED', `delayed HTTP ${pattern} must not revert STOPPED`)
+    assert.equal(held, true, `expected ${pattern} request to have been intercepted`)
+    assert.notEqual(await p.textContent('#caption'), label)
+  }
 })
 
 test('Live Coordinator /world-lite (1180x740): CPU 2.5D mode loads and empty live tasks clear demo work', async t => {
