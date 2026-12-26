@@ -385,7 +385,8 @@ function buildArticulatedHand(THREE, sideSign, mats, trackGeo) {
 export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9} = {}) {
   const scene = new THREE.Scene()
   scene.name = 'fp-viewmodel-overlay'
-  const camera = new THREE.PerspectiveCamera(fov, aspect, 0.02, 10)
+  // Match main camera near/far (0.08..700) so depth-buffer values match 1:1 in linearDepthAt() for ultra-detailed FP hand LOD!
+  const camera = new THREE.PerspectiveCamera(fov, aspect, 0.08, 700)
   camera.position.set(0, 0, 0)
 
   // Dedicated studio key + rim lights for crisp sculpted ASCII hand silhouettes

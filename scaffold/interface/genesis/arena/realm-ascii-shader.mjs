@@ -103,12 +103,11 @@ void main(){
  ivec2 at=ivec2(gl_FragCoord.xy);
  if(uRealmAscii>.5){
   float asciiMix=clamp((own.a-.05)/.95,0.,1.);
-  // Depth-driven Multi-LOD cell size tuned for First-Person detail:
-  // - Caps max character size smaller (<= 0.95x ~ 6x8px, never bloated to 8x11px)
-  // - Ultra-close first-person hands (< 2.2m) use high-detail 0.78x (~5x7px) so individual fingers & hand signs read crisply
-  // - Near world (< depthNear) uses 0.95x (~6x8px), mid uses 0.80x (~5x7px), far dissolves into 0.62x (~4x6px) micro-symbols!
+  // Depth-driven Multi-LOD cell size:
+  // - Strictly ultra-tight high detail (0.72x ~ 4x6px) ONLY on first-person hands & looking down at feet (< 2.2m)
+  // - Rest of the world keeps the bold near/mid/far depth hierarchy: Near 1.25x -> Mid 1.0x -> Far 0.68x!
   float pixDepth=linearDepthAt(vUv);
-  float lodScale=pixDepth<2.2?0.78:(pixDepth<uDepthLod.x?0.95:(pixDepth<uDepthLod.y?0.80:0.62));
+  float lodScale=pixDepth<2.2?0.72:(pixDepth<uDepthLod.x?1.25:(pixDepth<uDepthLod.y?1.0:0.68));
   ivec2 aCell=max(ivec2(3,5),ivec2(floor(uAsciiCell*lodScale+.5)));
   ivec2 aNth=at/aCell,aIn=at-aNth*aCell;
   vec2 cellOrigin=vec2(aNth*aCell)/uRes;
