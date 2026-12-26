@@ -1,7 +1,9 @@
-// Pure 2D Canvas fallback stage for World Tree when WebGL2 is unavailable. It is written in characters, like the 3D one.
+// Pure 2D / 2.5D Canvas fallback stage for World Tree when WebGL2 is unavailable (or ?cpu=1).
 // Zero WebGL2 dependency; accepts an optional THREE namespace for PerspectiveCamera/Color parity.
 
 import {normalizeTheme} from './themes.js'
+import {normalizeViewMode, cycleViewMode as nextViewMode, VIEW_LABELS, renderFp25D, renderFp2D, renderTopDown, stepGridMove, pickCenterEntity} from './fp25d-renderer.js'
+import {spriteHasActionMotion, steppedFrame, SPRITE_CADENCE} from './fp25d-sprites.js'
 
 const STATUS_COLOUR = {
   queued: '#7d6f9c',
@@ -17,7 +19,7 @@ const LOOK = {
   steampunk: {back: '#1b1410', dim: '#7a6450', leaves: ['#6a4426', '#96622f', '#cc9048'], wood: '#8a6a4a'},
 }
 
-export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE}) {
+export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, initialViewMode = 'fp25d'}) {
   const ctx = canvas?.getContext?.('2d') ?? null
   const shared = {
     uTime: {value: 0},
@@ -35,9 +37,14 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
   let ratio = Math.min((globalThis.devicePixelRatio || 1), 1.5)
   let width = 800, height = 600
   let handle = 0, running = false, yielded = false, tier = 'full', last = 0, fps = 20, frozen = false, userStill = false, pressureFreeze = false
-  let snap = {level: 'tree', realmGod: null, gods: [], jobs: [], room: null, player: null, yaw: 0, telemetry: null, mode: null, frozen: false, theme: 'arcane'}
+  let viewMode = normalizeViewMode(initialViewMode)
+  let action = 'idle', actionTimer = 0
+  let dirty = true, redrawCount = 0, sleeping = false, lastAnimBeat = -1, lastPoseKey = ''
+  let fpMeta = {viewMode, visibleEntities: 0, targetEntity: null, zBufCols: 0}
+  let snap = {level: 'tree', realmGod: null, gods: [], jobs: [], room: null, player: null, yaw: 0, pitch: 0, bots: [], foes: [], telemetry: null, mode: null, frozen: false, theme: 'arcane'}
   let treeHitboxes = []
   let realmHitboxes = []
+  let viewToggleBox = null
   let onResize = null
 
   function size() {
@@ -49,9 +56,9 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
     camera.aspect = w / h
     camera.updateProjectionMatrix()
     post.resize(w, h, ratio)
+    dirty = true
   }
 
-  // ---- everything is written, nothing is painted: the page is a sheet of characters
   let cw = 7, ch = 14, cols = 1, rows = 1, cells = [], inks = []
   const noise = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n) }
   function sheet(g) {
@@ -61,7 +68,6 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
   }
   const put = (c, r, char, ink) => { if (c >= 0 && r >= 0 && c < cols && r < rows) { cells[r * cols + c] = char; inks[r * cols + c] = ink } }
   const write = (c, r, text, ink) => [...String(text)].forEach((char, i) => put(c + i, r, char, ink))
-  /** A framed box with lines of text; it wipes what lies under it. */
   function box(c, r, w, lines, ink, inkOf = () => INK) {
     write(c, r, '+' + '-'.repeat(w - 2) + '+', ink); write(c, r + lines.length + 1, '+' + '-'.repeat(w - 2) + '+', ink)
     lines.forEach((l, i) => { write(c, r + 1 + i, '|' + ' '.repeat(w - 2) + '|', ink); write(c + 1, r + 1 + i, l.slice(0, w - 2), inkOf(i)) })
@@ -70,7 +76,6 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
     const n = Math.max(Math.abs(c1 - c0), Math.abs(r1 - r0), 1), flat = Math.abs(r1 - r0) / Math.max(1, Math.abs(c1 - c0)), char = flat < .3 ? '_' : flat > 3 ? '|' : (c1 - c0) * (r1 - r0) > 0 ? '\\' : '/'
     for (let i = 0; i <= n; i++) put(Math.round(c0 + (c1 - c0) * i / n), Math.round(r0 + (r1 - r0) * i / n), char, ink)
   }
-  /** Runs of one colour go out as one piece of text. */
   function print(g) {
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols;) {
       const ink = inks[r * cols + c]; let e = c + 1
@@ -81,14 +86,26 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
   }
   function stars(to, ink) { for (let r = 0; r < to; r++) for (let c = 0; c < cols; c++) { const n = noise(c, r); if (n > .985) put(c, r, n > .996 ? '*' : '.', ink) } }
   const look = () => LOOK[normalizeTheme(snap.theme)]
+  const sheetApi = {get cols() { return cols }, get rows() { return rows }, put, write, box, stars}
 
   function drawHeader() {
-    write(2, 1, frozen || snap.frozen ? '[ 2D view: memory pressure ]' : '[ 2D view: this browser gives no 3D ]', look().dim)
+    const tag = frozen || snap.frozen
+      ? '[ CPU view: memory pressure ]'
+      : snap.level === 'base'
+        ? `[ ${VIEW_LABELS[viewMode]} · O view · WASD/Arrows · E/Q ]`
+        : '[ 2D view: this browser gives no 3D ]'
+    write(2, 1, tag, look().dim)
+    viewToggleBox = null
+    if (snap.level === 'base') {
+      const btn = `[ ${VIEW_LABELS[viewMode]} ]`, bc = Math.max(tag.length + 4, cols - btn.length - 2)
+      write(bc, 1, btn, '#6ff0da')
+      viewToggleBox = {x: bc * cw, y: ch, w: btn.length * cw, h: ch * 1.4}
+    }
   }
 
   function drawTree() {
     const gods = Array.isArray(snap.gods) ? snap.gods : [], ink = look(), beat = Math.floor(shared.uTime.value * 2)
-    treeHitboxes = []; realmHitboxes = []
+    treeHitboxes = []; realmHitboxes = []; viewToggleBox = null
     const per = Math.max(3, Math.min(6, Math.floor(width / 92))), lines = Math.ceil(gods.length / per) || 1, ground = rows - Math.max(4, Math.min(10, Math.round(rows * .17))), top = 4, step = (ground - top - 1) / lines
     const mid = Math.floor(cols / 2), wide = Math.min(cols / per, 21), narrow = wide < 14, crown = [mid, (top + ground - 3) / 2, wide * per / 2 + 2, (ground - top) / 2 + 1]
     stars(ground, ink.dim)
@@ -108,10 +125,9 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
   }
 
   function drawRealm() {
-    treeHitboxes = []; realmHitboxes = []
+    treeHitboxes = []; realmHitboxes = []; viewToggleBox = null
     const realmGod = snap.realmGod, ink = look(), all = Array.isArray(snap.jobs) ? snap.jobs.filter(j => !realmGod || j.god === realmGod) : [], jobs = all.slice(0, 10), floor = rows - 5
     stars(floor, ink.dim)
-    // His temple: pillars at both sides, a floor.
     for (const c of [...new Set([0, 4, cols - 5, cols - 1].map(Math.floor))]) for (let r = 5; r < floor; r++) for (let i = -1; i < 2; i++) put(c + i, r, r === 5 ? 'T' : i ? '|' : ':', ink.wood)
     for (let r = floor; r < rows; r++) for (let c = 0; c < cols; c++) put(c, r, (c + r * 3) % 8 ? '_' : '/', ink.dim)
     write(Math.ceil(24 / cw), 7, `== ${realmGod ?? 'all'} == ${jobs.length < all.length ? `${jobs.length} of ${all.length}` : all.length} job${all.length === 1 ? '' : 's'} ==`, INK)
@@ -126,26 +142,18 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
 
   function drawBase() {
     treeHitboxes = []; realmHitboxes = []
-    const ink = look(), side = Math.max(128, Math.min(width - 48, height - 160, 560)), w = Math.floor(side / cw), h = Math.floor(side / ch), c0 = Math.round((cols - w) / 2), r0 = Math.max(5, Math.round((rows - h) / 2) - 1), blocks = snap.room?.blocks
-    stars(rows, ink.dim)
-    const c = x => c0 + Math.floor(Math.max(0, Math.min(63.9, x)) / 64 * w), r = z => r0 + Math.floor(Math.max(0, Math.min(63.9, z)) / 64 * h)
-    // One character stands for a few blocks: a wall anywhere in them is a wall.
-    for (let i = 0; i < h; i++) for (let k = 0; k < w; k++) {
-      let wall = false
-      if (blocks?.length >= 64 * 64 * 5) for (let z = Math.floor(i / h * 64); z < (i + 1) / h * 64 && !wall; z++) for (let x = Math.floor(k / w * 64); x < (k + 1) / w * 64; x++) if (blocks[(4 * 64 + z) * 64 + x]) { wall = true; break }
-      put(c0 + k, r0 + i, wall ? '#' : (i + k) % 2 ? ' ' : '.', wall ? ink.leaves[2] : ink.dim)
-    }
-    for (const t of snap.room?.lists?.things ?? []) put(c(t.x), r(t.z), '&', '#ffc27a')
-    for (const t of snap.room?.lists?.temples ?? []) put(c(t.x), r(t.z), 'O', '#c9a2ff')
-    if (snap.player) {
-      const yaw = Number(snap.yaw) || 0, x = -Math.sin(yaw), z = -Math.cos(yaw), pc = c(snap.player.x), pr = r(snap.player.z)
-      put(pc, pr, '@', '#6ff0da'); put(pc + Math.round(x), pr + Math.round(z), Math.abs(x) > Math.abs(z) ? x > 0 ? '>' : '<' : z > 0 ? 'v' : '^', '#6ff0da')
-    }
-    write(Math.max(1, c0), r0 - 1, '@ you   # wall   & things   O temples'.slice(0, cols - 2), INK)
+    const reduced = Boolean(frozen || snap.frozen || userStill)
+    const renderState = {timeSec: shared.uTime.value, action, actionTimer, reduced}
+    if (viewMode === 'topdown') fpMeta = renderTopDown(sheetApi, snap, {cols, rows, width, height, cw, ch})
+    else if (viewMode === 'fp2d') fpMeta = renderFp2D(sheetApi, snap, renderState)
+    else fpMeta = renderFp25D(sheetApi, snap, renderState)
   }
 
   function draw() {
+    dirty = false
+    sleeping = false
     if (!ctx) return
+    redrawCount++
     ctx.save()
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     ctx.fillStyle = look().back
@@ -159,19 +167,36 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
     ctx.restore()
   }
 
+  function poseSignature() {
+    const p = snap.player
+    return [snap.level, viewMode, snap.theme, snap.realmGod || '', action,
+      p ? p.x.toFixed(2) : '', p ? p.z.toFixed(2) : '', (Number(snap.yaw) || 0).toFixed(2), (Number(snap.pitch) || 0).toFixed(2),
+      snap.room?.lists?.things?.length ?? 0, snap.room?.lists?.temples?.length ?? 0, snap.bots?.length ?? 0, snap.foes?.length ?? 0].join('|')
+  }
+
   function tick(now) {
     if (!running) return
-    if (typeof globalThis.requestAnimationFrame === 'function') {
-      handle = globalThis.requestAnimationFrame(tick)
-    }
+    if (typeof globalThis.requestAnimationFrame === 'function') handle = globalThis.requestAnimationFrame(tick)
     if (globalThis.document?.hidden) return
     const elapsed = last ? (now - last) / 1000 : 0.05
-    if (last && elapsed < 0.05) return // cap 2D redraw cadence at ~20 fps
+    if (last && elapsed < 0.05) return
     const dt = Math.min(0.1, Math.max(0.001, elapsed))
     last = now
     fps += (1 / dt - fps) * 0.1
-    shared.uTime.value += Math.min(dt, 0.05)
+    if (actionTimer > 0) { actionTimer = Math.max(0, actionTimer - dt); dirty = true; if (actionTimer === 0 && action !== 'guard') action = 'idle' }
+    if (!frozen && !userStill) shared.uTime.value += Math.min(dt, 0.05)
     onFrame?.(Math.min(dt, 0.05))
+    const sig = poseSignature()
+    const changed = dirty || sig !== lastPoseKey
+    const activeEntities = snap.level === 'base' && ((snap.bots ?? []).some(b => b.state === 'WORK' || b.state === 'FETCH' || b.state === 'DEPOSIT' || b.moving) || (snap.foes?.length ?? 0) > 0)
+    const shouldAnimate = !frozen && !userStill && (snap.level !== 'base' || viewMode !== 'fp2d' || spriteHasActionMotion(action, activeEntities ? [{kind: 'foe'}] : []))
+    const beat = Math.floor(shared.uTime.value * (action === 'idle' ? SPRITE_CADENCE.idle : SPRITE_CADENCE.hands))
+    if (!changed && (!shouldAnimate || (snap.level === 'base' && viewMode === 'fp2d' && beat === lastAnimBeat))) {
+      sleeping = true
+      return
+    }
+    lastPoseKey = sig
+    lastAnimBeat = beat
     draw()
   }
 
@@ -182,84 +207,75 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
   size()
 
   return {
-    renderer: null,
-    camera,
-    post,
-    shared,
-    lean: true,
-    is2D: true,
-    mode: '2d',
-    draw,
-    resize: size,
-    settle() {},
-    light() {},
-    show() {},
-    set titans(_t) {},
-    freeze(on) { pressureFreeze = Boolean(on); frozen = userStill || pressureFreeze },
+    renderer: null, camera, post, shared, lean: true, is2D: true, mode: '2d',
+    draw, resize: size, settle() {}, light() {}, show() {}, set titans(_t) {},
+    get viewMode() { return viewMode },
+    setViewMode(next) {
+      const m = normalizeViewMode(next)
+      if (m !== viewMode) { viewMode = m; dirty = true; if (running) draw() }
+      return viewMode
+    },
+    cycleViewMode() { viewMode = nextViewMode(viewMode); dirty = true; if (running) draw(); return viewMode },
+    stepGrid(dir, opts) {
+      const res = stepGridMove(snap.room, snap.player, snap.yaw, dir, opts)
+      snap = {...snap, player: {...(snap.player || {}), x: res.x, z: res.z}, yaw: res.yaw}
+      dirty = true
+      return res
+    },
+    triggerAction(kind, {duration = 0.42} = {}) {
+      action = kind || 'idle'
+      actionTimer = kind === 'idle' ? 0 : duration
+      dirty = true
+    },
+    pickCenterEntity(opts) { return pickCenterEntity(snap, opts) },
+    getFpState() {
+      return {
+        ...fpMeta,
+        stopMotionFrame: steppedFrame(shared.uTime.value, action === 'idle' ? SPRITE_CADENCE.idle : SPRITE_CADENCE.hands, 4, frozen || userStill),
+        redrawCount,
+        sleeping,
+        action,
+      }
+    },
+    freeze(on) { pressureFreeze = Boolean(on); frozen = userStill || pressureFreeze; dirty = true },
     pause() {
       running = false
-      if (handle && typeof globalThis.cancelAnimationFrame === 'function') {
-        globalThis.cancelAnimationFrame(handle)
-        handle = 0
-      }
+      if (handle && typeof globalThis.cancelAnimationFrame === 'function') { globalThis.cancelAnimationFrame(handle); handle = 0 }
     },
     yield() {
       if (yielded) return false
-      yielded = true
-      tier = 'headless'
-      running = false
-      if (handle && typeof globalThis.cancelAnimationFrame === 'function') {
-        globalThis.cancelAnimationFrame(handle)
-        handle = 0
-      }
+      yielded = true; tier = 'headless'; running = false
+      if (handle && typeof globalThis.cancelAnimationFrame === 'function') { globalThis.cancelAnimationFrame(handle); handle = 0 }
       return true
     },
     resume() {
-      yielded = false
-      tier = userStill ? 'still' : 'full'
-      frozen = userStill || pressureFreeze
+      yielded = false; tier = userStill ? 'still' : 'full'; frozen = userStill || pressureFreeze
       if (!running) {
-        running = true
-        last = globalThis.performance?.now?.() ?? 0
-        draw()
-        if (typeof globalThis.requestAnimationFrame === 'function') {
-          handle = globalThis.requestAnimationFrame(tick)
-        }
+        running = true; last = globalThis.performance?.now?.() ?? 0; dirty = true; draw()
+        if (typeof globalThis.requestAnimationFrame === 'function') handle = globalThis.requestAnimationFrame(tick)
       }
       return Promise.resolve(true)
     },
     setTier(next) {
       if (next === 'headless') {
         yielded = true; tier = 'headless'; running = false
-        if (handle && typeof globalThis.cancelAnimationFrame === 'function') {
-          globalThis.cancelAnimationFrame(handle); handle = 0
-        }
+        if (handle && typeof globalThis.cancelAnimationFrame === 'function') { globalThis.cancelAnimationFrame(handle); handle = 0 }
         return Promise.resolve(false)
       }
-      if (next !== 'still' && next !== 'full') {
-        throw new Error(`Invalid compute tier: ${String(next)}`)
-      }
-      userStill = next === 'still'
-      frozen = userStill || pressureFreeze
-      yielded = false
-      tier = next
+      if (next !== 'still' && next !== 'full') throw new Error(`Invalid compute tier: ${String(next)}`)
+      userStill = next === 'still'; frozen = userStill || pressureFreeze; yielded = false; tier = next; dirty = true
       if (!running) {
-        running = true
-        last = globalThis.performance?.now?.() ?? 0
-        draw()
-        if (typeof globalThis.requestAnimationFrame === 'function') {
-          handle = globalThis.requestAnimationFrame(tick)
-        }
+        running = true; last = globalThis.performance?.now?.() ?? 0; draw()
+        if (typeof globalThis.requestAnimationFrame === 'function') handle = globalThis.requestAnimationFrame(tick)
       }
       return Promise.resolve(true)
     },
-    set2dSnapshot(next) { if (next && typeof next === 'object') snap = {...snap, ...next} },
+    set2dSnapshot(next) { if (next && typeof next === 'object') { snap = {...snap, ...next}; dirty = true } },
     getTreeHitboxes() { return treeHitboxes.map(h => ({...h})) },
     pick2d(clientX, clientY) {
       if (snap.level !== 'tree') return null
       const rect = canvas?.getBoundingClientRect?.() ?? {left: 0, top: 0}
-      const x = clientX - rect.left
-      const y = clientY - rect.top
+      const x = clientX - rect.left, y = clientY - rect.top
       for (const h of treeHitboxes) {
         if (Math.abs(x - h.x) <= Math.max(h.r, h.w / 2) && Math.abs(y - h.y) <= h.r) return h.god
       }
@@ -268,28 +284,30 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
     pick2dRealm(clientX, clientY) {
       if (snap.level !== 'realm') return null
       const rect = canvas?.getBoundingClientRect?.() ?? {left: 0, top: 0}
-      const x = clientX - rect.left
-      const y = clientY - rect.top
+      const x = clientX - rect.left, y = clientY - rect.top
       for (const h of realmHitboxes) {
         if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h.job
       }
       return null
     },
-    start() {
-      running = true
-      last = globalThis.performance?.now?.() ?? 0
-      draw()
-      if (typeof globalThis.requestAnimationFrame === 'function') {
-        handle = globalThis.requestAnimationFrame(tick)
+    pick2dBase(clientX, clientY) {
+      if (snap.level !== 'base') return null
+      const rect = canvas?.getBoundingClientRect?.() ?? {left: 0, top: 0}
+      const x = clientX - rect.left, y = clientY - rect.top
+      if (viewToggleBox && x >= viewToggleBox.x && x <= viewToggleBox.x + viewToggleBox.w && y >= viewToggleBox.y && y <= viewToggleBox.y + viewToggleBox.h) {
+        return {kind: 'toggleView'}
       }
+      const ent = pickCenterEntity(snap)
+      return ent ? {kind: 'entity', entity: ent} : null
+    },
+    start() {
+      running = true; last = globalThis.performance?.now?.() ?? 0; dirty = true; draw()
+      if (typeof globalThis.requestAnimationFrame === 'function') handle = globalThis.requestAnimationFrame(tick)
     },
     stop() {
       running = false
       if (handle && typeof globalThis.cancelAnimationFrame === 'function') globalThis.cancelAnimationFrame(handle)
-      if (onResize && typeof globalThis.removeEventListener === 'function') {
-        globalThis.removeEventListener('resize', onResize)
-        onResize = null
-      }
+      if (onResize && typeof globalThis.removeEventListener === 'function') { globalThis.removeEventListener('resize', onResize); onResize = null }
     },
     get running() { return running },
     get yielded() { return yielded },

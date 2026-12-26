@@ -1,0 +1,188 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createRoom} from '../src/world/room.js'
+import {createFallback2DStage} from '../src/world/stage2d.js'
+import {
+  raycastColumn,
+  computeFogFactor,
+  normalizeViewMode,
+  cycleViewMode,
+  stepGridMove,
+  pickCenterEntity,
+  renderFp25D,
+  renderFp2D,
+} from '../src/world/fp25d-renderer.js'
+import {
+  relativeFacingOctant,
+  steppedFrame,
+  getEntitySprite,
+  getHandFrame,
+  getSpellRingFrame,
+  getAcousticCue,
+} from '../src/world/fp25d-sprites.js'
+
+function fakeThree() {
+  return {
+    Color: class { constructor(v) { this.value = v } },
+    PerspectiveCamera: class { constructor(fov, aspect, near, far) { Object.assign(this, {fov, aspect, near, far}) } updateProjectionMatrix() {} },
+  }
+}
+
+function makeSheet(cols = 100, rows = 34) {
+  const buf = Array.from({length: rows}, () => Array(cols).fill(' '))
+  const inks = Array.from({length: rows}, () => Array(cols).fill(''))
+  return {
+    cols, rows, buf, inks,
+    put(c, r, ch, ink) { if (c >= 0 && r >= 0 && c < cols && r < rows) { buf[r][c] = ch; inks[r][c] = ink } },
+    write(c, r, text, ink) { [...String(text)].forEach((ch, i) => this.put(c + i, r, ch, ink)) },
+    stars() {},
+    text() { return buf.map(row => row.join('')).join('\n') },
+  }
+}
+
+test('fp25d-sprites: 8-directional octants and stepped stop-motion frames', () => {
+  // Camera at (0, 5) looking at sprite at (0, 0) facing yaw=0 (+Z toward camera)
+  const front = relativeFacingOctant(0, 0, 5, 0, 0)
+  assert.equal(front.facing, 'front')
+  const back = relativeFacingOctant(Math.PI, 0, 5, 0, 0)
+  assert.equal(back.facing, 'back')
+  const right = relativeFacingOctant(-Math.PI / 2, 0, 5, 0, 0)
+  assert.equal(right.facing, 'side_r')
+  const left = relativeFacingOctant(Math.PI / 2, 0, 5, 0, 0)
+  assert.equal(left.facing, 'side_l')
+
+  assert.equal(steppedFrame(0.0, 8, 4), 0)
+  assert.equal(steppedFrame(0.13, 8, 4), 1)
+  assert.equal(steppedFrame(0.5, 8, 4), 0)
+  assert.equal(steppedFrame(0.37, 8, 4, true), 0, 'reduced motion holds frame 0')
+
+  const sp = getEntitySprite({kind: 'bot', x: 0, z: 0, yaw: 0, state: 'WORK'}, {timeSec: 0.25, camX: 0, camZ: 4})
+  assert.equal(sp.facing, 'front')
+  assert.ok(sp.rows.length >= 3)
+  assert.equal(getHandFrame('punch', 0.12).action, 'punch')
+  assert.ok(getSpellRingFrame(0.1).rows.length === 3)
+  assert.equal(getAcousticCue({kind: 'foe', isBoss: false}, 5), '[WARN]')
+  assert.equal(getAcousticCue({kind: 'bot', state: 'WORK'}, 5), '[WORK]')
+  assert.equal(getAcousticCue({kind: 'bot', state: 'WORK'}, 30), null)
+})
+
+test('fp25d-renderer: exponential fog monotonicity, raycast wall hit vs doorway', () => {
+  assert.ok(computeFogFactor(0, 0.09) === 1)
+  assert.ok(computeFogFactor(5, 0.09) > computeFogFactor(15, 0.09))
+  assert.ok(computeFogFactor(15, 0.09) > computeFogFactor(40, 0.09))
+
+  const room = createRoom()
+  // Looking straight north at solid house wall (x=26.5, z=33) from (26.5, 38.5)
+  const wallHit = raycastColumn(room, 26.5, 38.5, 0, -1)
+  assert.equal(wallHit.hit, true)
+  assert.ok(wallHit.dist > 4 && wallHit.dist < 6, `expected ~4.5m wall hit, got ${wallHit.dist}`)
+
+  // Looking through the front window (x=28.5, z=33 is open at y=5..6 with sill/lintel)
+  const winRay = raycastColumn(room, 28.5, 38.5, 0, -1)
+  assert.equal(winRay.hit, true)
+  assert.ok(winRay.dist > 14 && winRay.lintel !== null, `window ray should pass through to back wall with lintel, got dist=${winRay.dist}`)
+
+  // Looking through the open front doorway (x=31.5, z=33 is air, back wall at z=22)
+  const doorRay = raycastColumn(room, 31.5, 38.5, 0, -1)
+  assert.equal(doorRay.hit, true)
+  assert.ok(doorRay.dist > 14, `doorway ray should pass through to back wall (~15.5m), got ${doorRay.dist}`)
+})
+
+test('fp25d-renderer: Z-buffer clips billboard behind wall and draws billboard in front', () => {
+  const room = createRoom()
+  // Solid house wall stands at z=33 (x=24..29). Place player at (26.5, 37.5) looking north (yaw=0).
+  const behindSnap = {
+    room, theme: 'arcane', player: {x: 26.5, z: 37.5}, yaw: 0, pitch: 0,
+    bots: [{id: 1, state: 'WORK', x: 26.5, z: 28.5, yaw: 0, job: {title: 'Hidden', progress: 0.5}}],
+    foes: [],
+  }
+  const sheetBehind = makeSheet(100, 34)
+  const metaBehind = renderFp25D(sheetBehind, behindSnap, {timeSec: 0, action: 'idle', actionTimer: 0, reduced: true})
+  assert.equal(metaBehind.visibleEntities, 0, 'sprite behind wall must be occluded by Z-buffer')
+
+  const frontSnap = {
+    ...behindSnap,
+    bots: [{id: 2, state: 'WORK', x: 26.5, z: 34.5, yaw: 0, job: {title: 'Visible', progress: 0.75}}],
+  }
+  const sheetFront = makeSheet(100, 34)
+  const metaFront = renderFp25D(sheetFront, frontSnap, {timeSec: 0, action: 'cast', actionTimer: 0.3, reduced: false})
+  assert.equal(metaFront.visibleEntities, 1, 'sprite in front of wall must render')
+  assert.ok(sheetFront.text().includes('[###.]'), 'spatial progress bar should render above visible bot')
+  assert.ok(sheetFront.text().includes('[E] Visible'), 'interaction prompt should render for target entity')
+})
+
+test('fp2d: step-grid movement blocks at walls, walks through doorway, and sleeps when idle', () => {
+  const room = createRoom()
+  // Facing north at doorway (31.5, 34.5) -> can step into house
+  const intoDoor = stepGridMove(room, {x: 31.5, z: 34.5}, 0, 'forward')
+  assert.equal(intoDoor.moved, true)
+  assert.equal(intoDoor.blocked, false)
+  assert.equal(Math.floor(intoDoor.z), 33)
+
+  // Facing north at solid wall (26.5, 34.5) -> blocked by z=33 wall
+  const hitWall = stepGridMove(room, {x: 26.5, z: 34.5}, 0, 'forward')
+  assert.equal(hitWall.moved, false)
+  assert.equal(hitWall.blocked, true)
+  assert.equal(hitWall.z, 34.5)
+
+  // Turn left 90 deg and 45 deg
+  assert.ok(Math.abs(stepGridMove(room, {x: 31.5, z: 34.5}, 0, 'turnLeft').yaw - Math.PI / 2) < 1e-6)
+  assert.ok(Math.abs(stepGridMove(room, {x: 31.5, z: 34.5}, 0, 'turnRight', {fineTurn: true}).yaw + Math.PI / 4) < 1e-6)
+
+  // Mode normalization & cycling
+  assert.equal(normalizeViewMode('2.5d'), 'fp25d')
+  assert.equal(normalizeViewMode('2d'), 'fp2d')
+  assert.equal(normalizeViewMode('map'), 'topdown')
+  assert.equal(cycleViewMode('fp25d'), 'fp2d')
+  assert.equal(cycleViewMode('fp2d'), 'topdown')
+  assert.equal(cycleViewMode('topdown'), 'fp25d')
+
+  // Render fp2d
+  const sheet = makeSheet(100, 34)
+  const meta = renderFp2D(sheet, {room, theme: 'steampunk', player: {x: 31.5, z: 36.5}, yaw: 0, bots: [], foes: []}, {timeSec: 0, action: 'idle', actionTimer: 0, reduced: true})
+  assert.equal(meta.viewMode, 'fp2d')
+  assert.equal(meta.zBufCols, 0)
+
+  // Idle sleep check in stage2d
+  const ops = []
+  const ctx = new Proxy({}, {
+    get(_t, p) {
+      if (p === 'measureText') return s => ({width: String(s).length * 7})
+      return (...a) => ops.push([String(p), a])
+    },
+    set() { return true },
+  })
+  let rafCb = null
+  const prevRaf = globalThis.requestAnimationFrame, prevCaf = globalThis.cancelAnimationFrame
+  globalThis.requestAnimationFrame = cb => { rafCb = cb; return 1 }
+  globalThis.cancelAnimationFrame = () => { rafCb = null }
+  try {
+    const stage = createFallback2DStage({
+      canvas: {width: 0, height: 0, getContext: () => ctx, getBoundingClientRect: () => ({left: 0, top: 0})},
+      THREE: fakeThree(),
+      initialViewMode: 'fp2d',
+    })
+    stage.set2dSnapshot({level: 'base', room, player: {x: 31.5, z: 38.5}, yaw: 0, bots: [], foes: []})
+    stage.start()
+    const first = stage.getFpState().redrawCount
+    const t0 = performance.now()
+    // Pump frames with no movement / idle action -> should sleep cleanly after initial paint
+    rafCb?.(t0 + 100); rafCb?.(t0 + 200); rafCb?.(t0 + 300); rafCb?.(t0 + 400)
+    const afterIdle = stage.getFpState()
+    assert.equal(afterIdle.sleeping, true, 'idle fp2d should sleep instead of repainting')
+    assert.ok(afterIdle.redrawCount <= first + 1, `expected <= ${first + 1} redraws while idle, got ${afterIdle.redrawCount}`)
+    stage.stop()
+  } finally {
+    globalThis.requestAnimationFrame = prevRaf
+    globalThis.cancelAnimationFrame = prevCaf
+  }
+})
+
+test('decoupled 2D-plane pickCenterEntity works identically across views', () => {
+  const room = createRoom()
+  const snap = {room, player: {x: 31.5, z: 40.5}, yaw: 0, bots: [{id: 7, state: 'WORK', x: 31.5, z: 36.5, job: {title: 'Target Bot'}}], foes: []}
+  const ent = pickCenterEntity(snap)
+  assert.ok(ent && ent.name === 'Target Bot')
+  assert.ok(Math.abs(ent.dist - 4) < 0.01)
+  assert.equal(pickCenterEntity({...snap, yaw: Math.PI}), null)
+})

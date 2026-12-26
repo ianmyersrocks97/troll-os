@@ -29,7 +29,8 @@ export function createBlobMenuRegistry({act, get, open}) {
         {id: 'time', label: s.night ? '☾ Moon' : '☀ Sun', key: 'J', hint: s.night ? 'Bring the sun out' : 'Bring the moon out', stay: true, quip: 'I can do that. I know a guy. It is me.', run: act.time},
         {id: 'wanted', label: s.wanted, hint: s.mobs ? `${s.mobs} after you. Clear it` : 'Nobody is after you', on: s.stars > 0, stay: true, quip: 'I saw nothing. I am an excellent liar.', run: act.calm},
         {id: 'build', label: s.building ? 'Build: on' : 'Build: off', hint: 'Lay and break blocks', on: s.building, quip: 'Blocks! Do not eat them. I checked.', run: act.build},
-        {id: 'mend', label: 'Mend', key: 'Shift R', hint: 'Put the city back together', stay: true, quip: 'We were never here.', run: act.mend}]},
+        {id: 'mend', label: 'Mend', key: 'Shift R', hint: 'Put the city back together', stay: true, quip: 'We were never here.', run: act.mend},
+        s.is2D && {id: 'view-mode', label: 'View: ' + (s.viewMode === 'fp2d' ? '2D Step' : s.viewMode === 'topdown' ? 'Map' : '2.5D FP'), key: 'O', hint: 'Cycle 2.5D FP / 2D Step / Map', stay: true, quip: 'Same world, fewer triangles.', run: act.viewMode}].filter(Boolean)},
     ]} },
     arcane: () => { const s = get(); return {title: 'Arcane', groups: [
       {title: 'Style', key: 'V', items: s.themes.map(t => ({id: 'theme-' + t.id, label: t.label, on: t.id === s.theme, stay: true, quip: 'Ooh. Does it come in purple?', run: () => act.theme(t.id)}))},

@@ -244,6 +244,13 @@ async function start() {
     calm() { base.gtaMonsters.reset(); paintWorldBar(); panels.say('Wanted cleared — peaceful city restored.', 1800); genie.react('calm') },
     build() { if (level !== 'base') go('base'); setBuildMode(!buildMode) },
     mend() { base.resetArena(); paintWorldBar(); panels.say('City, Meadow, citizens & Wanted heat reset.', 1800) },
+    viewMode() {
+      if (!stage.is2D) return panels.say('CPU view modes apply when running in 2D / ?cpu=1 mode.', 2200)
+      const next = stage.cycleViewMode()
+      const label = next === 'fp2d' ? '2D Step-Grid FP' : next === 'topdown' ? 'Top-Down Map' : '2.5D First-Person'
+      panels.say(`View: ${label}`, 1800)
+      if (panels?.open === 'menu') panels.paint()
+    },
     print: setPrint,
     chat(v) { genie.setChat(v) },
     stopAll() { jobs.stopAll(); jobs.stopHive().then(() => panels.say('Everything open was stopped.'), e => panels.say('This page’s jobs were stopped. HIVE did not answer: ' + e.message)) },
@@ -275,7 +282,7 @@ async function start() {
   }
   const menus = createBlobMenuRegistry({act, open: name => panels.show(name), get: () => ({
     level, theme, themes: THEME_IDS.map(id => ({id, label: THEMES[id].label})), realmName: nameOf(realm?.god ?? panels.state.god), biomes: BIOME_ORDER.map(id => ({id, name: getBiomeSpec(id).name})), biome: base.biomeId, night: base.isNight,
-    stars: base.gtaMonsters.stars, mobs: base.gtaMonsters.count, wanted: formatWantedStars(base.gtaMonsters.stars), building: buildMode, ascii: level === 'realm' ? realm.getAsciiSettings().asciiEnabled : worldAsciiOn, chat: genie.chat})})
+    stars: base.gtaMonsters.stars, mobs: base.gtaMonsters.count, wanted: formatWantedStars(base.gtaMonsters.stars), building: buildMode, ascii: level === 'realm' ? realm.getAsciiSettings().asciiEnabled : worldAsciiOn, chat: genie.chat, is2D: Boolean(stage.is2D), viewMode: stage.viewMode ?? 'fp25d'})})
   genie = createGenie({place: 'tree', menu: {title: 'World Tree', own: () => menus.page('genie').groups[0].items, stop: act.stopAll, live: !!readCoordinatorMeta()}, live: $('say'), lean, about: () => meter, spot: stage.is2D ? {side: 'right', get k() { return level === 'base' ? .4 : .88 }} : null,
     onPoke(page) { sound.wake(); genie.react('poke'); panels.toggle(page ?? 'genie') }, onRing: on => panels.ring(on), rect: () => $('side').getBoundingClientRect(),
     busy: () => level === 'base' && (gate.mode === 'COMBAT' || base.gtaMonsters.count > 0),
@@ -490,6 +497,7 @@ async function start() {
     if (now - punchAt < 240 || level !== 'base') return {hit: false}
     punchAt = now
     pulse = 0.25
+    if (stage.is2D) stage.triggerAction('punch')
     const res = base.punch(camera.position, player.forward)
     if (res.hit) {
       sound.play(res.ko || res.killed || res.combo >= 3 ? 'slam' : 'hit')
@@ -527,6 +535,7 @@ async function start() {
       if (at.y < gy + 0.5) at.y = gy + 0.5
     }
     const ok = base.castSpell(spellId, {from, at, power})
+    if (stage.is2D) stage.triggerAction('cast', {duration: 0.55})
     if (ok) {
       sound.play('cast'); genie.react('cast')
       paintWorldBar()
@@ -702,6 +711,7 @@ async function start() {
       KeyP: () => setPrint(!(level === 'realm' ? realm.getAsciiSettings().asciiEnabled : worldAsciiOn)),
       KeyK: () => { if (level === 'base') cycleBiome() },
       KeyJ: () => { if (level === 'base') setTimeOfDay(base.isNight ? 'day' : 'night') },
+      KeyO: () => { if (stage.is2D && level === 'base') act.viewMode() },
       KeyB: () => panels.toggle('shop'),
       KeyL: () => panels.toggle('wire'),
       KeyM: () => panels.open ? panels.close(true) : panels.show('genie'),
@@ -717,6 +727,16 @@ async function start() {
     }
     if (!e.repeat && (once[k] ?? (player.on && inBase[k]))) { (once[k] ?? inBase[k])(); return }
     if (level !== 'base' || !player.on) return
+    if (stage.is2D && stage.viewMode === 'fp2d') {
+      const stepMap = {KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', KeyD: 'right', ArrowLeft: 'turnLeft', ArrowRight: 'turnRight'}
+      if (stepMap[k]) {
+        e.preventDefault()
+        const moved = stage.stepGrid(stepMap[k], {fineTurn: e.shiftKey})
+        player.p.x = moved.x; player.p.z = moved.z; player.yaw = moved.yaw
+        if (moved.blocked) panels.say('Wall blocks the way.', 900)
+        return
+      }
+    }
     if (/^Digit\d$/.test(k)) {
       const idx = (+k[5] + 9) % 10
       if (!buildMode && idx < BASE_SPELL_LOADOUT.length) weaveSpellSign(idx, {castImmediately: false})
@@ -733,7 +753,7 @@ async function start() {
   canvas.addEventListener('pointerdown', e => {
     sound.wake(); canvas.focus()
     if (level === 'base' && panels.open) panels.close()
-    if (level === 'base' && e.pointerType === 'mouse') {
+    if (level === 'base' && e.pointerType === 'mouse' && !stage.is2D) {
       if (document.pointerLockElement !== canvas) { Promise.resolve(canvas.requestPointerLock?.()).catch(() => {}); drag = {id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, lock: true}; return }
       e.button === 0 ? hit() : e.button === 2 && put(); return
     }
@@ -771,6 +791,12 @@ async function start() {
     if (level === 'realm') {
       const j = stage.is2D ? stage.pick2dRealm(e.clientX, e.clientY) : realm.pick(...point(e), camera)
       if (j) { if (!stage.is2D) realm.dive(j); panels.wire(j) } else { panels.close(); if (!stage.is2D) realm.back() }
+    }
+    if (level === 'base' && stage.is2D) {
+      const picked = stage.pick2dBase?.(e.clientX, e.clientY)
+      if (picked?.kind === 'toggleView') act.viewMode()
+      else if (picked?.kind === 'entity') panels.say(`${picked.entity.name} (${picked.entity.dist.toFixed(1)}m)`, 1600)
+      else hit()
     }
   })
   canvas.addEventListener('pointercancel', () => { drag = null })
@@ -817,10 +843,14 @@ async function start() {
       realm.update(dt, camera, {frozen, working: working.has(realm.god), telemetry: T, focused: realmFocusT > 0})
     }
     if (stage.is2D) {
+      const botSnaps = base.crew.bots.map(b => ({id: b.id, state: b.state, moving: Boolean(b.moving), job: b.job, yaw: b.root?.rotation?.y ?? 0, root: {position: {x: b.root?.position?.x ?? 44, z: b.root?.position?.z ?? 38}}}))
+      const foeSnaps = foes.list().map((f, idx) => ({id: f.id ?? (f === foes.boss?.spot ? 'kraken' : 'glitch-' + idx), isBoss: f === foes.boss?.spot, hp: f.hp, x: f.x ?? f.spot?.x, z: f.z ?? f.spot?.z}))
       stage.set2dSnapshot({
         level, realmGod: realm.god, theme,
         gods: GODS.map(g => ({id: g, name: nameOf(g), colour: colourOf(g), working: working.has(g), busy: busy.has(g)})),
-        jobs: jobs.list, room, player: player.p, yaw: player.yaw, telemetry: T, mode, frozen: still === 'all',
+        jobs: jobs.list, room, player: player.p, yaw: player.yaw, pitch: player.pitch,
+        bots: botSnaps, foes: foeSnaps, isNight: base.isNight, biome: base.biomeId, hearts, stars: base.gtaMonsters.stars,
+        telemetry: T, mode, frozen: still === 'all',
       })
     }
     if (here) { shot = player.on ? player.aim(7) : shot; $('aim').className = player.target ? 'lock' : '' }

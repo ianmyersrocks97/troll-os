@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Private LAN / Tailscale HTTP transport is allowed at the OS network layer because
+  CoordinatorBridge strictly enforces RFC1918/Tailscale/loopback-only IPs, refuses
+  model-server ports (8080/8081/1234/11434/4000), and signs every request with Ed25519.
+  The WebView itself blocks all network loads.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

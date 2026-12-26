@@ -144,6 +144,14 @@ def validate_bind_host(host: str) -> str:
     return host
 
 
+def validate_coordinator_bind_host(host: str, *, allow_lan: bool = False) -> str:
+    """Default strictly to loopback; opt-in OD14 private LAN/Tailscale only when allow_lan=True."""
+    if not allow_lan:
+        return validate_bind_host(host)
+    from scaffold.v4_runtime.mesh_lan_gate import validate_mesh_bind_host
+    return validate_mesh_bind_host(host, lan_enabled=True)
+
+
 class EventHub:
     """Thread-safe SSE subscriber hub."""
 
@@ -522,11 +530,20 @@ def create_app(
     app.state.encrypted = passphrase is not None or recovery_code is not None
     app.state.recovery_code = hive_recovery_code
 
+    phone_auth_ctx: dict[str, Any] = {}
+
     @app.middleware("http")
     async def security_gate(request: Request, call_next):
         p = request.url.path
-        is_private_nostore = p in ("/api/ops", "/api/play") or p.startswith(("/api/ops/", "/api/play/"))
-        if p.startswith("/api/"):
+        is_private_nostore = p in ("/api/ops", "/api/play") or p.startswith(("/api/ops/", "/api/play/", "/api/v4/phone/"))
+        if p.startswith("/api/v4/phone/"):
+            try:
+                from scaffold.coordinator.routes_phone import verify_phone_request
+                raw_body = await request.body()
+                verify_phone_request(request, phone_auth_ctx, raw_body)
+            except HTTPException as exc:
+                return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail}, headers={"Cache-Control": "no-store, private"})
+        elif p.startswith("/api/"):
             try:
                 _check_origin(request)
                 _check_token(request)
@@ -669,6 +686,20 @@ def create_app(
                 hdrs = {k: v for k, v in resp.headers.items() if k.lower() != "content-length"}
                 return HTMLResponse(content=patched, headers=hdrs)
         return resp
+
+    @app.get("/world-lite", response_class=HTMLResponse)
+    async def serve_world_lite_ui(request: Request):
+        # Stripped-down zero-WebGL CPU-only 2.5D / 2D World Tree.
+        live_csp = (
+            "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
+            "connect-src 'self'; font-src data:; img-src data: blob:; "
+            "base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'"
+        )
+        return _serve_page(
+            request, Path(__file__).resolve().parents[2] / "client" / "WorldTree.lite.html", "/world-lite", "WorldTree.lite.html not built",
+            live_csp,
+            re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">'),
+        )
 
     @app.get("/api/world/telemetry-session")
     def world_telemetry_session(request: Request):
@@ -7170,6 +7201,23 @@ def create_app(
         "recovery_code": recovery_code,
     }))
 
+    from scaffold.coordinator.routes_phone import build_router as _build_phone_router
+    phone_auth_ctx.update({
+        "state_root": state_root,
+        "genesis_dir": _REPO_ROOT / "scaffold" / "interface" / "genesis",
+        "check_origin": _check_origin,
+        "check_token": _check_token,
+        "is_guest": _is_guest_active,
+        "is_stopped": _comp_is_stopped,
+        "get_device_mesh": _get_v4_device_mesh,
+        "do_stop": lambda: _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl),
+        "publish_event": hub.publish_threadsafe,
+        "serve_page": _serve_page,
+        "lan_enabled": bool(os.environ.get("HIVE_MESH_LAN_ENABLED", "").strip().lower() in ("1", "true")),
+        "listen_port": int(ready_info.get("port") or 8765) if isinstance(ready_info, dict) else 8765,
+    })
+    app.include_router(_build_phone_router(phone_auth_ctx))
+
     return app
 
 
@@ -7219,6 +7267,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--token", default=None)
     ap.add_argument("--ready-file", default=None, help="Optional JSON path written with {baseUrl, token}")
     ap.add_argument("--no-dbos", action="store_true")
+    ap.add_argument("--allow-lan", action="store_true", help="Opt-in OD14 private LAN/Tailscale bind (requires HIVE_MESH_LAN_ENABLED=1)")
     ap.add_argument("--passphrase-env", default=None, help="Optional env var holding SQLCipher vault passphrase")
     args = ap.parse_args(argv)
 
@@ -7240,7 +7289,10 @@ def main(argv: list[str] | None = None) -> int:
         uvicorn.run(app, uds=args.uds, log_level="warning")
         return 0
 
-    host = validate_bind_host(args.host)
+    lan_flag = bool(args.allow_lan and os.environ.get("HIVE_MESH_LAN_ENABLED", "").strip().lower() in ("1", "true"))
+    if args.allow_lan and not lan_flag:
+        raise PermissionError("OD14: --allow-lan requires HIVE_MESH_LAN_ENABLED=1")
+    host = validate_coordinator_bind_host(args.host, allow_lan=lan_flag)
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     sock.bind((host, args.port))
