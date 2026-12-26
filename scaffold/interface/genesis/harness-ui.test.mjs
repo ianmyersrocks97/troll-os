@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import {names} from './genie/pages.mjs'
 
 const elements = {}
 function textOf(k) {
@@ -166,7 +167,8 @@ test('static policy and wiring: controls-only import, no sinks/fetch/URLs/timers
   assert.ok(src.split('\n').length < 500)
   const places = readFileSync(resolve(here, 'places.mjs'), 'utf8')
   assert.ok(places.includes("import {createHarnessPanel} from './harness-panel.mjs'"))
-  assert.ok(places.includes("harness:'Sovereign Harness'") && places.includes("if(key==='harness')return harnessPanel.panel()"))
+  assert.equal(names.harness, 'Sovereign Harness')
+  assert.ok(places.includes("if(key==='harness')return harnessPanel.panel()"))
   assert.ok(places.includes("link('harness')"))
   const client = readFileSync(resolve(here, 'coordinator-client.mjs'), 'utf8')
   assert.ok(client.includes("sovereignHarnessStatus: () => req('/api/sovereign-harness/status')"))

@@ -2,7 +2,7 @@
 // A line is [text, mood], or [text, mood, page] when he offers something. He never promises, never scolds, and never claims to see you.
 const ALL = {
   hello: [['Oh! You opened me. Best tab you have.', 'yay'], ['Hi! I am the menu. Also your friend. Mostly your friend.', 'grin'], ['You again! I was just... floating. Professionally.', 'happy']],
-  hint: [['Press M or poke me. I turn into the menu. It tickles.', 'cheeky'], ['Lost? Press M. I become whatever you need.', 'happy']],
+  hint: [['Press M or poke me. I turn into the menu. It tickles.', 'cheeky'], ['Lost? Press M. I become whatever you need.', 'happy'], ['Hold me down for your favourite. You pick it. I guard it.', 'proud'], ['Too close? Drag me to any edge.', 'side']],
   // Questions, the most of his small talk. The third part is the page he turns into when you click him while he asks.
   // What he cannot do yet he only wishes for, and says so.
   ask: [

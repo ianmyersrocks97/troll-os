@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { buildOpsPanel, createOpsPanel } from './ops-panels.mjs'
+import {names} from './genie/pages.mjs'
 
 const elements = {}
 function makeElement(tag = 'div') {
@@ -167,7 +168,8 @@ test('ops-panels.mjs wired & reachable in places.mjs/main.mjs/coordinator-client
   const main = readFileSync(resolve(import.meta.dirname, 'main.mjs'), 'utf8')
   const client = readFileSync(resolve(import.meta.dirname, 'coordinator-client.mjs'), 'utf8')
   assert.ok(places.includes("import {createOpsPanel} from './ops-panels.mjs'"))
-  assert.ok(places.includes("ops:'Local P0 Ops'") && places.includes('ops:createOpsPanel(api)'))
+  assert.equal(names.ops, 'Local P0 Ops')
+  assert.ok(places.includes('ops:createOpsPanel(api)'))
   assert.ok(places.includes("link('ops')"), 'R2-I1: Settings row links to ops panel')
   assert.ok(main.includes('ops:1'), 'R2-I1: typed command allowlist includes ops')
   assert.ok(client.includes("getOpsStatus:") && client.includes('/api/ops/status'))
