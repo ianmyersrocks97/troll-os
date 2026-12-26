@@ -112,6 +112,7 @@ inspect_log:
   - "performance.mjs --smoke at 40be3c43: all checks pass on desktop, phone and watch."
   - "os-image test_h1a_harness.py: 52 pass, no image was built or booted."
   - "git reset -q -- scaffold/interface/genesis/arena was used once in this worktree to unstage a folder, though the brief says never reset; no change was lost."
+  - "Review 1 (Grok, 41b080c8): FAIL, three faults: the Arena fight and the World Tree fight ran on under the open ring, and the Genie lay on Inspect Trident on a phone. All three fixed after it. hold.mjs: both fights stop and go on; free.mjs: no room button under him on seven screen sizes; 159/159 client and arena tests, 23/23 genie-core and room browser tests, four build checks. Second review: NOT_RUN at the time of this line."
 routes_used: [subscription]
 usage:
   paid_usd: null

@@ -409,7 +409,7 @@ async function main() {
       {id: 'set', label: 'Arena settings', hint: 'Sound, camera, voice', run: turn('set')},
       {id: 'reset', label: 'Reset', key: 'R', hint: 'Every brick back in its place', quip: 'We were never here.', off: hero ? 'Not in Hero City.' : undefined, run: () => app.reset()}]},
     onPoke(page) { helper.react('poke'); page ? turn(page)() : helper.openRing() },
-    onRing(on) { keys.clear(); if (on) { book.hide(); fsm.cancel(performance.now()) } }})
+    onRing(on) { clock.still = on; keys.clear(); if (on) { book.hide(); fsm.cancel(performance.now()) } }})
   const fingers = new Map()
   let turning = null, casting = false, pinch = 0
   const at = e => ({x: e.clientX / innerWidth, y: e.clientY / innerHeight})

@@ -1,7 +1,7 @@
 {
  "file": "Pantheon.local.html",
- "bytes": 164893949,
- "sha256": "93879a6291a5fcc44f7e8a1ea63739bea0c4c75df71b6d9ed8cd44e3b5e6911d",
+ "bytes": 164894040,
+ "sha256": "e8bea85053e1c2f5061bede3612dd53df3302667583c8d9e50b854c3033030b2",
  "inputs": {
   "alarm-games/blocks.js": "d18a77f8d78b7b15f699e1ca7c742b20ad737c9f5f89108606b33b57247e706b",
   "alarm-games/brick.js": "7df2e1738c6d4a6f90ab223d57d85338c129dc89a4c5fa0f95d5de4ed47bfd12",
@@ -56,7 +56,7 @@
   "kiosk-bridge.mjs": "bb1379aa768c3755ab8d653e131dfd5d526b189a08f8fd1b0056e32eea122ff0",
   "kiosk-perf.mjs": "c8ec5c5533e9411d998217fbb3c3bba37dc24c4c88ae903053f66982698d2679",
   "living-window.mjs": "0e4b31ac67ae2cf0bb73889015dcaba90d06274a0ca45acb23aa81a76f7884f6",
-  "main.mjs": "822c45d7f960adcdafd0aecb33f43226fa698545932e01bee92399a57d0d62d4",
+  "main.mjs": "8f37272f6748d92d04e7fc3905611aaed13dea9cf8bdd720683cbbda672b4bbb",
   "material-controls.mjs": "a85daf4bf09d5db03f5727b62491f10caa8bf171f29f1719c67d4cf8b1cbe2df",
   "material-fields.mjs": "af3866517d7bcc0e9c459f4eae9e366c012ee2ff247f34b86c174d965bc7b38c",
   "motion-modes.mjs": "33842cbf4cacd59d7b8568fa416da45786e7ee5436d362e60685961807112682",

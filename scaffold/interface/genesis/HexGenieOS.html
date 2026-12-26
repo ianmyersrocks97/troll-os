@@ -46124,9 +46124,14 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		helper = createGenie({
 			place: "home",
 			lean: matchMedia("(pointer:coarse)").matches,
-			spot: {
+			spot: room ? {
+				side: "left",
+				get k() {
+					return innerWidth > innerHeight ? .54 : .32;
+				}
+			} : {
 				side: "right",
-				k: room ? .34 : .8
+				k: .8
 			},
 			size: () => {
 				const m = Math.min(innerWidth, innerHeight);

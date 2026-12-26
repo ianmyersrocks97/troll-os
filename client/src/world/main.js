@@ -794,7 +794,7 @@ async function start() {
     const here = level === 'base', guard = () => guardKey || Math.abs(leaning.roll) > 7 || !!(body?.hands && Number.isFinite(body.shoulders) && body.hands.every(y => y > body.shoulders))
     const stance = gate.update({hands: body?.hands, shoulders: body?.shoulders, key: here && guardKey, enemy: here && player.on && foes.near(player.p)}, dt)
     pulse = Math.max(0, pulse - dt)
-    const speeds = [pulse > 0 ? 2.4 : 0, (player.pace?.walk ?? 0) / 2.2, Math.min(2, (player.pace?.spin ?? 0) * .5), ...(body?.speeds ?? [])], pace = clock.update(here ? stance : 'SANDBOX', speeds, dt), slow = dt * pace
+    const speeds = [pulse > 0 ? 2.4 : 0, (player.pace?.walk ?? 0) / 2.2, Math.min(2, (player.pace?.spin ?? 0) * .5), ...(body?.speeds ?? [])], pace = clock.update(here ? stance : 'SANDBOX', speeds, dt), held = here && genie.ring.open, slow = held ? 0 : dt * pace   // under the open ring the fight waits for him
     stage.post.look.uSlow.value += ((here && stance === 'COMBAT' ? 1 - pace : 0) * .55 - stage.post.look.uSlow.value) * Math.min(1, dt * 5)
     if (here) player.pace = player.update(dt, {lean: leaning, combat: stance === 'COMBAT', enemies: foes.list(), cameraOn: cameraOn && cam.head})
     const heading = here ? player.yaw : level === 'tree' ? tree.eye.yaw : 0, walk = here ? player.pace?.walk ?? 0 : 0, spun = Math.atan2(Math.sin(heading - facing), Math.cos(heading - facing)); facing = heading
@@ -807,8 +807,8 @@ async function start() {
     if (here && body?.handLandmarks) {
       handSigns.update(body.handLandmarks, dt, {stanceMode: buildMode ? 'SANDBOX' : 'COMBAT'})
     }
-    base.update(slow, here ? camera.position : FAR, {speed: 2.4 + 2.4 * (T?.cpu.worker_speed_mult ?? 1), still: here ? still : 'all', real: dt, guard, walkSpeed: player.pace?.walk ?? 0, yaw: player.yaw ?? 0, pitch: player.pitch ?? 0, headLean: leaning})
-    foes.haunt(base.crew.bots); foes.update(here ? slow : 0, player, {guard, real: here ? dt : 0})
+    base.update(slow, here ? camera.position : FAR, {speed: 2.4 + 2.4 * (T?.cpu.worker_speed_mult ?? 1), still: here && !held ? still : 'all', real: held ? 0 : dt, guard, walkSpeed: player.pace?.walk ?? 0, yaw: player.yaw ?? 0, pitch: player.pitch ?? 0, headLean: leaning})
+    foes.haunt(base.crew.bots); foes.update(here ? slow : 0, player, {guard, real: here && !held ? dt : 0})
     const open = jobs.list.filter(isOpen), working = new Set(open.filter(j => j.state === 'running').map(j => j.god)), busy = new Set(open.map(j => j.god))
     if (level === 'tree') tree.update(dt, camera, {working, busy, frozen, telemetry: T})
     if (level === 'realm') {
