@@ -71,7 +71,7 @@ check('Poseidon pack is admitted, mounts as a real WebGL canvas, and rest schedu
 check('a god whose pack is missing falls back to the board drawing with the visible label, disposes the slice, and the pack returns on revisit', async t => {
   const p = await open(t)
   await settled(p, 'pack')
-  // Daedalus keeps a carved stand-in, Atlas (the last guide, before Poseidon) has none; both must end as their board drawing.
+  // Neither has a stand-in of any older model: both must end as their board drawing.
   await p.evaluate(() => { for (const id of ['daedalus-full', 'atlas-full']) document.getElementById(id).content.textContent = '' })
   await btn(p, 'Previous guide').click()
   await p.waitForFunction(() => window.genieRoom?.source === 'board-relief', null, {timeout: 30000})

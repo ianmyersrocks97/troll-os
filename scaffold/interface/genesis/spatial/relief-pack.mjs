@@ -2,8 +2,7 @@ import { EMOTIONS, GUIDES } from './boards.mjs';
 
 export const RELIEF_LAYOUT = Object.freeze({ width: 224, height: 256, columns: 4, rows: 3, poses: EMOTIONS.length });
 export const RELIEF_LIMIT = 2_500_000;
-// Drawn by guide.mjs and baked by bake-relief.mjs. The other guides' poses are baked from their 3D packs by bake-pack-art.mjs.
-export const CARVED = Object.freeze(['poseidon', 'daedalus', 'hermes', 'athena', 'hephaestus', 'apollo']);
+// Every guide's poses are photographs of their own 3D pack, taken by bake-pack-art.mjs.
 const guideIds = new Set(GUIDES.map(guide => guide.id));
 
 export function reliefTemplate(guide) {
