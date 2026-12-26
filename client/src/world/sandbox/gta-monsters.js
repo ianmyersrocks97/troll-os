@@ -122,7 +122,7 @@ totalEmissiveRadiance+=uEye*(eyeBand*1.8+chestSeam*0.55);`)
   mat.customProgramCacheKey = () => 'monster-multitone'
   applyAsciiKeyLight(mat, 0.56)
   tagAsciiMaterial(mat, arch.finish.includes('metal') ? 'metal' : 'character')
-  if (!arch.finish.includes('metal')) printBody(mat, {lean})
+  printBody(mat, {lean})
   return mat
 }
 
@@ -137,6 +137,7 @@ export const SPELL_HEAT_COST = Object.freeze({
   'pele.caldera_forge': 18,
   'poseidon.tidal_surge': 16,
   'ganesh.obstacle_breaker': 17,
+  'genie.sky_fist': 14,
 })
 
 export function wantedTierForHeat(heat) {
@@ -201,6 +202,18 @@ export function createGtaMonsters({
     return p
   }
 
+  function matOf(id) {
+    if (!matCache.has(id)) matCache.set(id, createMonsterShadedMaterial(THREE, MONSTER_ARCHETYPES[id] ?? MONSTER_ARCHETYPES.werewolf, undefined, false, lean))
+    return matCache.get(id)
+  }
+  /** Everybody of this biome drawn once, a speck, while the city loads: the first one to turn up in a fight no longer stops the picture. */
+  function warm() {
+    for (const id of Object.keys(MONSTER_ARCHETYPES)) if (MONSTER_ARCHETYPES[id].biome === biome && !geoCache.has(id)) loadMonsterGeo(id).then(geo => {
+      const speck = new THREE.Mesh(geo, matOf(id)); speck.scale.setScalar(1e-4); speck.castShadow = !lean; speck.frustumCulled = false
+      speck.onAfterRender = () => queueMicrotask(() => speck.removeFromParent()); group.add(speck)
+    })
+  }
+
   function spawnOne(kindId, aroundPos) {
     const arch = MONSTER_ARCHETYPES[kindId] ?? MONSTER_ARCHETYPES.werewolf
     const angle = Math.random() * Math.PI * 2
@@ -210,11 +223,7 @@ export function createGtaMonsters({
     const z = Math.max(-115, Math.min(78, basePos.z + Math.sin(angle) * dist))
     const y = ground(x, z)
 
-    let mat = matCache.get(kindId)
-    if (!mat) {
-      mat = createMonsterShadedMaterial(THREE, arch, undefined, false, lean)
-      matCache.set(kindId, mat)
-    }
+    const mat = matOf(kindId)
 
     const root = new THREE.Group()
     root.position.set(x, y, z)
@@ -329,7 +338,7 @@ export function createGtaMonsters({
 
     /** The enemies of another biome: whoever is still here from the last one leaves. */
     setBiome(id) {
-      biome = id
+      biome = id; warm()
       for (const m of active) if (!m.dying && m.arch.biome !== id) { m.dying = true; m.dieT = 0 }
     },
 
@@ -358,6 +367,9 @@ export function createGtaMonsters({
       quietTimer = 0
       return {hit: true, uid: m.uid, kind: m.kind, name: m.arch.name, killed, hp: m.hp, at: new THREE.Vector3(m.x, m.y + Math.min(2.0, m.arch.height * 0.5), m.z)}
     },
+
+    /** One blow from the air fight, which does its own throwing. True when it fell. */
+    strike(m, damage) { quietTimer = 0; const {vx, vy, vz} = m, fell = damageMonster(m, damage, 0, 1, 0, 0); m.vx = vx; m.vy = vy; m.vz = vz; return fell },
 
     /** Spell detonation AoE damage against monsters. */
     blast(at, radius = 7, force = 14, damage = 4) {
@@ -400,7 +412,7 @@ export function createGtaMonsters({
       syncStars('reset')
     },
 
-    update(dt, playerPos, {frozen = false, guard = null} = {}) {
+    update(dt, playerPos, {frozen = false, guard = null, pilot = null} = {}) {
       if (frozen) return
       const tier = wantedTierForHeat(heat)
       const cap = lean ? Math.max(0, Math.ceil(tier.maxActive * 0.7)) : tier.maxActive
@@ -438,9 +450,10 @@ export function createGtaMonsters({
 
         if (m.dying) {
           m.dieT += dt
-          const k = Math.max(0, 1 - m.dieT * 1.4)
+          const k = m.fling ? Math.min(1, Math.max(0, .72 - m.dieT) * 4) : Math.max(0, 1 - m.dieT * 1.4)
           m.root.scale.setScalar(m.arch.height * k)
           m.root.rotation.y += dt * 4.5
+          if (m.fling) { m.x += m.fling.x * dt; m.y = Math.max(ground(m.x, m.z), m.y + m.fling.y * dt); m.z += m.fling.z * dt; m.fling.y -= 14 * dt; m.root.rotation.x -= dt * 9; m.root.position.x = m.x; m.root.position.z = m.z }
           m.root.position.y = m.y + m.dieT * 0.6
           if (m.dieT >= 0.72) removeMonster(m)
           continue
@@ -449,8 +462,12 @@ export function createGtaMonsters({
         m.grow = Math.min(1, m.grow + dt * 1.8)
         const gy = ground(m.x, m.z)
 
+        // While he flies they come up after him; the air fight moves them (sky-fight.js).
+        const aloft = pilot?.(m, dt) ?? false
+        if (m.dying) continue
+
         // Knockback & gravity
-        if (Math.abs(m.vx) > 0.04 || Math.abs(m.vz) > 0.04 || m.y > gy + 0.02 || m.vy > 0) {
+        if (aloft) { /* moved already */ } else if (Math.abs(m.vx) > 0.04 || Math.abs(m.vz) > 0.04 || m.y > gy + 0.02 || m.vy > 0) {
           m.x += m.vx * dt
           m.z += m.vz * dt
           m.vy -= 18 * dt
@@ -484,7 +501,7 @@ export function createGtaMonsters({
         let swayRoll = 0
         let bob = 0
         let walking = 0
-        if (playerPos) {
+        if (aloft) { leanPitch = m.pose.pitch; swayRoll = m.pose.roll } else if (playerPos) {
           const dx = playerPos.x - m.x, dz = playerPos.z - m.z
           const d = Math.hypot(dx, dz) || 0.01
           const wantYaw = Math.atan2(dx, dz)

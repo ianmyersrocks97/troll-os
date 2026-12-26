@@ -47,6 +47,8 @@ export const LINES = {
   ko: [['And they are airborne! Beautiful form!', 'yay'], ['They will be fine. They are mostly commas.', 'shock']],
   kill: [['You turned it back into the alphabet!', 'yay'], ['Bye-bye, big guy! Champion right here!', 'grin']],
   cast: [['Ooooh, sparkly. Do it again!', 'yay'], ['That one tickled my eyebrows.', 'shock'], ['Magic! From your fingers! In a browser!', 'grin'], ['Ten points for style.', 'cool']],
+  fly: [['You are FLYING! I taught you nothing! Look at you!', 'yay'], ['Up, up and... what is the next bit? AWAY!', 'cool']],
+  land: [['Ten out of ten landing. Knees and everything.', 'proud'], ['The ground missed you. It told me.', 'happy']],
   hurt: [['Hey! That is MY human!', 'angry'], ['Ow. I felt that in my font.', 'effort'], ['Shake it off! Guard with F, you have got this.', 'effort']],
   down: [['We call that a tactical nap. Up you get!', 'cry'], ['Round two is where legends start.', 'proud']],
   wanted: [['Uh oh. You are famous.', 'shock'], ['Stars! The bad kind! Run in a cool way!', 'dizzy']],

@@ -13,9 +13,12 @@ import {createTree, SEATS} from './tree.js'
 import {createRealm} from './realm.js'
 import {THEMES, THEME_IDS, nextTheme, normalizeTheme, readSavedTheme, saveTheme} from './themes.js'
 import {ZONE_BY_ID} from './zones.js'
-import {createBase, STARS, BASE_WORLD_SPOTS, BASE_SPELL_LOADOUT, BIOME_ORDER, getBiomeSpec, formatWantedStars} from './base.js'
+import {createBase, STARS, BASE_WORLD_SPOTS, BASE_SPELL_LOADOUT, SKY_SPELL, BIOME_ORDER, getBiomeSpec, heatForSpell, formatWantedStars} from './base.js'
 import {createPlayer} from './player.js'
 import {createFoes} from './foes.js'
+import {createSkyFight} from './sandbox/sky-fight.js'
+import {createCastCamera, tierFor} from './sandbox/cast-camera.js'
+import {HITSTOP} from './sandbox/arm-moves.js'
 import {createRoom, BLOCKS, METERS} from './room.js'
 import {createJobs, checkOrder, isOpen} from './jobs.js'
 import {createKeeper} from './keeper.js'
@@ -25,7 +28,7 @@ import {createGenie} from './genie/index.js'
 import {createBlobMenuRegistry} from './genie/menus.js'
 import {planOf, templeCells, wingCells} from './plans.js'
 import {createHeadLean, createHold, createStanceGate, createClock, createSpeed, createWrists, createCombatCamera, NO_FACE, PALM_S} from '../input/combatTracker.js'
-import {createHandSignTracker, SIGN_CATALOG, SPELL_TO_SIGN} from '../input/handSigns.js'
+import {createHandSignTracker, SIGN_CATALOG, SPELL_TO_SIGN, isLandingSign} from '../input/handSigns.js'
 
 const COPY = 'hexgenie-world', BAG = BLOCKS.map((b, i) => [b, i]).filter(([b]) => b).slice(0, 10).concat([[BLOCKS[11], 11]]), touch = matchMedia('(pointer: coarse)').matches
 const local = {get() { try { return JSON.parse(localStorage.getItem(COPY)) } catch { return null } }, set(v) { try { localStorage.setItem(COPY, JSON.stringify(v)); return true } catch { return false } }}
@@ -363,7 +366,51 @@ async function start() {
         genie.react('calm')
       }
     },
-    onPlayerHit({kind, name, damage}) {
+    onPlayerHit: blow => blowTaken(blow),
+    onMonsterDefeated(m) {
+      lastBlow(m)
+      sound.play('win')
+      paintWorldBar()
+      if (sky.on) hearts = Math.min(STARS, hearts + 1)                       // a win in the air gives him a heart back
+      panels.say(`${m.arch.name} shattered!`, 1800)
+      genie.react('kill')
+    },
+  })
+  // ---------------------------------------------------------------- what a blow does to the picture, and the camera that steps back
+  const film = createCastCamera({clear: (a, b) => base.sightClear(a, b)}), kick = {roll: 0, pitch: 0, fov: 0}, still3 = () => matchMedia('(prefers-reduced-motion: reduce)').matches, eyeQ = new THREE.Quaternion(), filmM = new THREE.Matrix4(), filmV = new THREE.Vector3(), filmT = new THREE.Vector3()
+  let bite = 0, own3 = 72, slowed = 1
+  /** The fist is there: everything stands still for three frames, the head goes along with it. side: -1 left hand. */
+  function impact(side, power = 1) {
+    bite = Math.max(bite, HITSTOP * power); base.viewmodel.hold(HITSTOP * power)
+    if (!still3()) { kick.roll = -side * .024 * power; kick.pitch = .014 * power; kick.fov = 3 * power }
+  }
+  /** It fell. The last one standing, or a giant, falls in slow motion, and flies further. */
+  function lastBlow(m) {
+    const mid = {get x() { return m.x }, get y() { return m.y + m.arch.height * .4 }, get z() { return m.z }}, dx = m.x - player.p.x, dz = m.z - player.p.z, d = Math.hypot(dx, dz) || 1
+    const last = m.arch.kind === 'kaiju' || !foes.list().length && !base.gtaMonsters.active.some(o => o !== m && !o.dying)
+    const shown = level === 'base' && player.on && !still3() && base.himself.loaded && film.kill(mid, m.arch.height, last), push = shown ? 17 : 9
+    m.fling = {x: dx / d * push, y: shown ? 12 : 3, z: dz / d * push}
+    if (!shown) return
+    base.himself.act(sky.on ? 'cross' : 'thrust'); warp = Math.max(warp, .3)
+    base.skyFx('boom', mid, {dir: {x: dx / d, y: .2, z: dz / d}, power: 5, foe: m}); base.skyFx('through', mid)
+  }
+  /** Moves the camera out of his eyes and back. Real time; what is around him slows down. */
+  function filming(dt) {
+    own3 = camera.fov
+    for (const k of ['roll', 'pitch', 'fov']) kick[k] *= Math.exp(-dt * 13)
+    camera.rotateZ(kick.roll); camera.rotateX(kick.pitch)
+    const s = level === 'base' ? film.step(dt, player.eye, player.forward) : (film.stop(), null)
+    slowed = s?.time ?? 1; sound.deep = slowed
+    if (s) {
+      eyeQ.copy(camera.quaternion); filmV.set(s.pos.x, s.pos.y, s.pos.z); filmT.set(s.to.x, s.to.y, s.to.z)
+      camera.quaternion.setFromRotationMatrix(filmM.lookAt(filmV, filmT, camera.up)); camera.quaternion.slerpQuaternions(eyeQ, camera.quaternion.clone(), s.k); camera.position.lerpVectors(player.eye, filmV, s.k)
+    }
+    base.viewmodel.hands = !s?.body
+    base.himself.show(!!s?.body, player.p, player.yaw, dt * slowed)
+    camera.fov = own3 + kick.fov + (s ? (s.fov - own3) * s.k : 0); camera.updateProjectionMatrix()
+  }
+  function blowTaken({kind, name, damage}) {
+      if (film.tier >= 2) return                                             // nobody hits him while he is not in his own eyes
       if (performance.now() < hurtAt) return
       hurtAt = performance.now() + 550
       player.shake()
@@ -372,22 +419,16 @@ async function start() {
       hearts -= damage
       genie.react(hearts > 0 ? 'hurt' : 'down')
       if (hearts > 0) {
-        panels.say(`${name} hit you! Guard with F, punch back, or blast with spells.`, 1800)
+        panels.say(sky.on ? `${name} got you! Dash to catch yourself.` : `${name} hit you! Guard with F, punch back, or blast with spells.`, 1800)
         return
       }
       hearts = STARS
+      setFlight(false)
       base.gtaMonsters.reset()
       paintWorldBar()
       player.put(BASE_WORLD_SPOTS.city)
       panels.say('Knocked out! Wanted stars cleared — back in City Plaza.', 3000)
-    },
-    onMonsterDefeated(m) {
-      sound.play('win')
-      paintWorldBar()
-      panels.say(`${m.arch.name} shattered!`, 1800)
-      genie.react('kill')
-    },
-  })
+  }
   const player = createPlayer({camera, canvas, room, blocked: () => performance.now() < hurtAt, worldGround: base.worldGround, worldBounds: base.worldBounds})
   const titans = createTitans({GLTFLoader, bytesOf, post: stage.post, sunDirection: SUN, shared: stage.shared}), head = createHeadLean(THREE), gate = createStanceGate(), clock = createClock(), palm = createHold(PALM_S), fists = createWrists(), nod = createSpeed(), show = createTags($('tags')), govern = createGovernor()
   stage.titans = titans
@@ -397,7 +438,8 @@ async function start() {
   const handSigns = createHandSignTracker({
     onSignConfirmed(evt) {
       base.viewmodel.addRingFactor(evt.side, evt.signId)
-      if (evt.spellId) {
+      if (evt.spellId === SKY_SPELL.id) setFlight(true)
+      else if (evt.spellId) {
         const idx = BASE_SPELL_LOADOUT.findIndex(s => s.id === evt.spellId)
         if (idx >= 0) selectedSpell = idx
       }
@@ -414,6 +456,61 @@ async function start() {
     }})
   for (const p of [tree.place, realm.place, base.place]) stage.light(p)
 
+  // ---------------------------------------------------------------- Sky Fist: lifts off with the spell, ends with the landing sign
+  const SKY_SOUND = {takeoff: 'launch', hit: 'hit', boom: 'slam', vanish: 'tick', dash: 'cast', shot: 'cast', beam: 'slam', foebeam: 'slam', block: 'gear', crater: 'slam', full: 'gear', lock: 'tick', sense: 'prime', pop: 'hit'}
+  const landing = createHold(.4)
+  let heavy = false, thumb = {}
+  const waiting = []
+  const sky = createSkyFight({
+    p: player.p, ground: base.worldGround, smash: base.smash,
+    enemies: () => [...base.gtaMonsters.active.filter(m => !m.dying), ...foes.list()],
+    // A foe with a cause of its own (glitch, Kraken) keeps its own rules; a monster takes the blow and is thrown by the fight.
+    hurt: (f, damage, d) => { if (f.arch) return base.gtaMonsters.strike(f, damage); foes.strike(player.eye, d); return !foes.list().includes(f) },
+    fits: (x, y, z) => x > base.worldBounds.minX + 1 && x < base.worldBounds.maxX - 1 && z > base.worldBounds.minZ + 1 && z < base.worldBounds.maxZ - 1 && [0, 1, 1.7].every(h => !room.solid(Math.floor(x), Math.floor(y + h), Math.floor(z))),
+    onHit(f, damage) { if (f.arch) blowTaken({kind: 'monster', name: f.arch.name, damage}) },
+    say: t => panels.say(t, 1400),
+    fx: skyShow,
+  })
+  function skyShow(name, at, o) {
+      if (name === 'hands') {
+        if (o.ready) return
+        const land = waiting.splice(0), power = o.heavy ? 1.5 : 1
+        base.viewmodel.triggerPunch(o.n, o.heavy ? 1.3 : 1, () => { for (const f of land) f(); if (land.length) impact(o.n === 2 ? -1 : 1, power) })
+        return
+      }
+      // A hit is seen and heard when the fist is there, not when the key goes down.
+      if (['hit', 'boom', 'block'].includes(name) && !o?.shown) { waiting.push(() => skyShow(name, at, {...o, shown: true})); return }
+      base.skyFx(name, at, o)
+      if (SKY_SOUND[name]) sound.play(SKY_SOUND[name])
+      if (['boom', 'crater', 'knock', 'beam'].includes(name)) quake = Math.max(quake, .55)
+      if (name === 'hit') genie.react('punch')
+  }
+  function setFlight(up) {
+    if (up === sky.on) return false
+    if (up) {
+      if (level !== 'base' || !player.on) return false
+      if (stage.is2D || !base.spellFX) { panels.say('Flying needs the 3D picture. This page runs without it.'); return false }
+      setSpellMode(false); if (buildMode) setBuildMode(false)
+      sky.takeOff()
+      player.fly = (dt, hand) => sky.step(dt, {...hand, dash: hand.dash || !!thumb.use, rise: hand.rise || (thumb.jump ? 1 : 0), heavy: heavy || !!thumb.place, guard: handsUp(), lean: Math.abs(head.now.roll) > 9 ? -Math.sign(head.now.roll) : 0})
+      base.viewmodel.addRingFactor('right', 'cast_sky_t1'); base.viewmodel.triggerCastRelease('both')
+      base.gtaMonsters.addHeat(heatForSpell(SKY_SPELL.id), 'spell:' + SKY_SPELL.id, player.eye)
+      panels.say(touch ? 'Sky Fist! Dash, Smash, Punch. Land when you are done.' : 'Sky Fist! Punch, right button smashes, Shift dashes. 0 lands.', 3600); genie.react('fly')
+    } else {
+      sky.land(); player.fly = null; player.target = null; player.pitch *= .15; heavy = false; thumb = {}
+      camera.fov = own3 = level === 'base' ? 72 : 50; camera.updateProjectionMatrix()
+      for (const s of ['left', 'right']) { handSigns.lockSign(s, 'idle_open', {emitEvent: false}); base.viewmodel.setHandSign(s, 'land_palms') }
+      setTimeout(() => { if (!sky.on) for (const s of ['left', 'right']) base.viewmodel.setHandSign(s, 'idle_open', {confirmPop: false}) }, 900)
+      panels.say('Back to the ground. Nothing is locked on.', 1800); genie.react('land')
+    }
+    const names = up ? {use: 'Dash', place: 'Smash', hit: 'Punch', guard: 'Guard', jump: 'Rise'} : {use: 'Use', place: 'Place', hit: 'Break', guard: 'Guard', jump: 'Jump'}
+    for (const b of $('thumbs').children) b.textContent = names[b.dataset.do]
+    paintWorldBar()
+    return true
+  }
+  /** A blow of his in the air. Nobody to fight: whoever is in front of him, as on the ground. */
+  function skyAttack() { if (film.cancel()) return null; const what = sky.attack(); if (what === 'air') punchAction(); return what }
+
   function step(bot) {
     const j = bot.job
     if (bot.state === 'REPORT') { j.told = true; panels.receipt(j) }
@@ -425,12 +522,14 @@ async function start() {
       if (b.matrix) { faceless = 0; head.see(b.matrix); b.speeds[2] = nod({x: b.matrix[12] / 100, y: b.matrix[13] / 100, z: b.matrix[14] / 100}, t) }
       // Out of the picture: a quarter of a second of patience, then the head is back in the middle and nothing goes on turning.
       else { nod(null, t); if (cam.head && (faceless += dt) > .25) head.lost() }
-      if (fresh && gate.mode === 'COMBAT' && Math.max(b.speeds[0], b.speeds[1]) > 2.2) strike()
+      if (fresh && (sky.on || gate.mode === 'COMBAT') && Math.max(b.speeds[0], b.speeds[1]) > 2.2) sky.on ? skyAttack() : strike()
+      if (landing(sky.on && isLandingSign(b.handLandmarks), dt)) setFlight(false)
       if (palm(b.palm, dt)) panels.say(head.recalibrate() ? 'Centred. Your head rests here.' : 'Palm seen, but no head yet.', 1800)
     }})
 
   function go(to, god) {
     const was = level
+    if (to !== 'base') setFlight(false)
     if (to === 'realm') { realmFocusT = 2.4; realm.enter(god ?? realm.god ?? panels.state.god); panels.state.god = realm.god; realm.list(jobs.of(realm.god)) }
     else realmFocusT = 0
     if (to === 'tree' && god) tree.look(god); else if (to === 'tree') tree.whole()
@@ -439,7 +538,7 @@ async function start() {
     stage.show({tree: tree.scene, realm: realm.scene, base: base.scene}[to]); foes.show(to === 'base')
     base.viewmodel.visible = to === 'base'
     syncPostAscii()
-    camera.fov = to === 'base' ? 72 : 50; camera.up.set(0, 1, 0); camera.updateProjectionMatrix()
+    film.stop(); slowed = 1; sound.deep = 1; base.viewmodel.hands = true; base.himself.show(false); camera.fov = own3 = to === 'base' ? 72 : 50; camera.up.set(0, 1, 0); camera.updateProjectionMatrix()
     $('bar').hidden = to !== 'base' || !buildMode
     $('world-bar').hidden = to !== 'base'
     $('stick').hidden = $('thumbs').hidden = !touch || to !== 'base'; $('hint').textContent = ''
@@ -490,8 +589,18 @@ async function start() {
     if (now - punchAt < 240 || level !== 'base') return {hit: false}
     punchAt = now
     pulse = 0.25
-    const res = base.punch(camera.position, player.forward)
+    if (film.cancel()) return {hit: false}
+    const combo = base.swing(() => landed(combo))
+    return {hit: base.hasPunchTarget(player.eye, player.forward), combo}
+  }
+  /** His fist is out: a glitch or the Kraken first, then whoever stands before him. */
+  function landed(combo) {
+    if (level !== 'base') return
+    const side = combo === 2 ? -1 : 1, t = player.target, f = t ? new THREE.Vector3(t.x - player.eye.x, t.y - player.eye.y, t.z - player.eye.z).normalize() : player.forward
+    if (foes.strike(player.eye, f)) { impact(side); sound.play('hit'); genie.react('punch'); return }
+    const res = base.punch(player.eye, player.forward)
     if (res.hit) {
+      impact(side, res.ko || res.killed || combo >= 3 ? 1.6 : 1)
       sound.play(res.ko || res.killed || res.combo >= 3 ? 'slam' : 'hit')
       paintWorldBar()
       genie.react(res.killed ? 'kill' : res.ko ? 'ko' : 'punch')
@@ -503,31 +612,33 @@ async function start() {
     } else {
       sound.play('cast'); genie.react('miss')
     }
-    return res
   }
   function strike() {
     const now = performance.now(); if (now - strikeAt < 320 || level !== 'base') return
     strikeAt = now; pulse = .25
-    const f = player.target ? new THREE.Vector3(player.target.x - camera.position.x, player.target.y - camera.position.y, player.target.z - camera.position.z).normalize() : player.forward
-    if (foes.strike(camera.position, f)) { sound.play('hit'); genie.react('punch'); return }
     punchAction()
   }
   function castCurrentSpell(spellId = BASE_SPELL_LOADOUT[selectedSpell].id, power = 1) {
     if (level !== 'base') return false
-    const from = camera.position.clone().addScaledVector(player.forward, 0.9)
+    film.cancel()
+    const signs = base.viewmodel.getSequence('right').length + base.viewmodel.getSequence('left').filter(s => SIGN_CATALOG[s.signId]?.hand_requirement !== 'two_handed').length
+    const from = player.eye.clone().addScaledVector(player.forward, 0.9)
     from.y -= 0.25
     const hitVoxel = player.aim(36)
     let at
-    if (hitVoxel) {
+    if (sky.on && sky.lock) at = new THREE.Vector3(sky.lock.x, sky.lock.y + (sky.lock.arch?.height ?? 0) * .5, sky.lock.z)
+    else if (hitVoxel) {
       at = new THREE.Vector3(hitVoxel.x + 0.5, hitVoxel.y + 0.5, hitVoxel.z + 0.5)
     } else {
       const dist = 22
-      at = camera.position.clone().addScaledVector(player.forward, dist)
+      at = player.eye.clone().addScaledVector(player.forward, dist)
       const gy = base.worldGround(at.x, at.z)
       if (at.y < gy + 0.5) at.y = gy + 0.5
     }
     const ok = base.castSpell(spellId, {from, at, power})
     if (ok) {
+      const tier = player.on && !still3() && base.himself.loaded ? film.cast(signs, {at}) : 0
+      if (tier) base.himself.act(tier > 1 ? 'raise' : 'thrust')
       sound.play('cast'); genie.react('cast')
       paintWorldBar()
       const entry = BASE_SPELL_LOADOUT.find(s => s.id === spellId)
@@ -540,6 +651,7 @@ async function start() {
     const s = BASE_WORLD_SPOTS[spotKey]
     if (!s) return
     if (level !== 'base') go('base')
+    setFlight(false)
     player.put(s)
     panels.say(`${s.name} — walk freely between Homestead, City Plaza & Townie Meadow.`, 2400)
     genie.react('travel', {topic: spotKey})
@@ -626,6 +738,7 @@ async function start() {
         title: `Key ${s.key}: Add ${s.name} (${SPELL_SIGIL_GLYPHS[i]}) to Time-Stone hand rings`,
         onclick: () => weaveSpellSign(i, {castImmediately: false}),
       }, `${s.key}${SPELL_SIGIL_GLYPHS[i]}`)),
+      el('button', {type: 'button', ariaPressed: String(sky.on), '--c': SKY_SPELL.colour, onclick: () => setFlight(!sky.on), title: sky.on ? 'Land (0, or both open hands pressed down)' : 'Sky Fist: fly and fight (9, or thumb and little finger out)'}, sky.on ? '0▽ Land' : '9✦ Fly'),
       el('button', {type: 'button', '--c': '#68ff9e', onclick: () => castCurrentSpell(), title: 'Release chained Time-Stone spell (Q)'}, 'Cast Q'),
       el('button', {
         type: 'button',
@@ -640,9 +753,10 @@ async function start() {
 
   function hit() {
     if (spellMode) return castCurrentSpell()
+    if (sky.on) return skyAttack()
     if (gate.mode === 'COMBAT' || foes.near(player.p) && foes.list().length) return strike()
     // GTA Punch priority: punch whenever a citizen or monster is in reach, OR whenever not actively in Build Mode!
-    if (!buildMode || base.hasPunchTarget(camera.position, player.forward)) return punchAction()
+    if (!buildMode || base.hasPunchTarget(player.eye, player.forward)) return punchAction()
     const s = player.aim(6), o = aimed()
     if (o && (!s || o.t < s.t)) return touch && (o.thing || o.pin) ? remove() : panels.say(o.portal ? 'Walk into it.' : 'R takes it away, E uses it.', 1500)
     if (!s) return punchAction()
@@ -651,6 +765,7 @@ async function start() {
     change({cmd: 'block.set', x: s.x, y: s.y, z: s.z, block: null}, 'player'); base.burst(new THREE.Vector3(s.x + .5, s.y + .5, s.z + .5), BLOCKS[id].colour, 14, 1.8); sound.play('tick'); genie.react('crack')
   }
   function put() {
+    if (sky.on) { heavy = true; return }
     if (gate.mode === 'COMBAT') return
     if (!buildMode) {
       // Right-click in First-Person mode clears active Time-Stone spell rings cleanly
@@ -689,6 +804,8 @@ async function start() {
 
   const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)
   let guardKey = false, tilt = 0
+  /** The guard key, or both fists over the shoulders. */
+  function handsUp() { return guardKey || !!(body?.hands && Number.isFinite(body.shoulders) && body.hands.every(y => y > body.shoulders)) }
   addEventListener('keydown', e => {
     if (typing(e)) { if (e.key === 'Escape') e.target.blur(); return }
     if (e.ctrlKey || e.metaKey || e.altKey) return
@@ -715,11 +832,13 @@ async function start() {
       Tab: () => { e.preventDefault(); setSpellMode(!spellMode) },
       Minus: () => choose(10),
     }
+    if (level === 'base' && player.on && sky.on && ['KeyE', 'KeyC', 'KeyX', 'KeyR', 'Space'].includes(k) && !(k === 'KeyR' && e.shiftKey)) { if (k === 'KeyR' && !e.repeat) sky.next(); player.keys.add(k); e.preventDefault(); return }
     if (!e.repeat && (once[k] ?? (player.on && inBase[k]))) { (once[k] ?? inBase[k])(); return }
     if (level !== 'base' || !player.on) return
     if (/^Digit\d$/.test(k)) {
       const idx = (+k[5] + 9) % 10
-      if (!buildMode && idx < BASE_SPELL_LOADOUT.length) weaveSpellSign(idx, {castImmediately: false})
+      if (!buildMode && idx > 7) setFlight(idx === 8)
+      else if (!buildMode && idx < BASE_SPELL_LOADOUT.length) weaveSpellSign(idx, {castImmediately: false})
       else choose(idx)
     }
     if (k === 'KeyF') guardKey = true
@@ -727,7 +846,8 @@ async function start() {
     player.keys.add(k); if (k === 'Space' || k.startsWith('Arrow')) e.preventDefault()
   })
   addEventListener('keyup', e => { player.keys.delete(e.code); if (e.code === 'KeyF') guardKey = false; if (e.code === 'KeyZ' && tilt < 0 || e.code === 'KeyX' && tilt > 0) tilt = 0 })
-  addEventListener('blur', () => { guardKey = false; tilt = 0 })
+  addEventListener('blur', () => { guardKey = heavy = false; thumb = {}; tilt = 0 })
+  addEventListener('pointerup', e => { if (e.button === 2) heavy = false })
   canvas.addEventListener('contextmenu', e => e.preventDefault())
   let drag = null
   canvas.addEventListener('pointerdown', e => {
@@ -777,7 +897,7 @@ async function start() {
   canvas.addEventListener('wheel', e => { e.preventDefault(); if (level === 'base') choose(block + Math.sign(e.deltaY)); else if (level === 'realm') realm.onWheel(e.deltaY); else { tree.eye.far = Math.max(3.5, Math.min(44, tree.eye.far * (1 + Math.sign(e.deltaY) * .12))) } }, {passive: false})
   const stick = $('stick'), knob = stick.firstChild, steer = e => { const r = stick.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const n = Math.max(1, Math.hypot(x, y)); x /= n; y /= n; player.move.x = x; player.move.z = -y; knob.style.translate = `${x * 34}px ${y * 34}px` }, rest = () => { player.move.x = player.move.z = 0; knob.style.translate = '' }
   stick.addEventListener('pointerdown', e => { stick.setPointerCapture(e.pointerId); steer(e) }); stick.addEventListener('pointermove', e => stick.hasPointerCapture(e.pointerId) && steer(e)); stick.addEventListener('pointerup', rest); stick.addEventListener('pointercancel', rest)
-  $('thumbs').addEventListener('pointerdown', e => { const d = e.target.dataset.do; if (d === 'guard') { guardKey = true; addEventListener('pointerup', () => { guardKey = false }, {once: true}) } else ({use, place: put, hit, jump: () => player.jump()})[d]?.() })
+  $('thumbs').addEventListener('pointerdown', e => { const d = e.target.dataset.do; if (sky.on && ['use', 'place', 'jump'].includes(d)) { thumb[d] = true; addEventListener('pointerup', () => { thumb[d] = false }, {once: true}) } else if (d === 'guard') { guardKey = true; addEventListener('pointerup', () => { guardKey = false }, {once: true}) } else ({use, place: put, hit, jump: () => player.jump()})[d]?.() })
   // Clicked with the mouse, a button must not keep the space bar. With the keyboard it stays where it is.
   addEventListener('click', e => { if (e.detail) e.target.closest?.('#bar button, #genie')?.blur() })
   addEventListener('pagehide', () => { acoustics.dispose(); if (handle) keeper.leave() })
@@ -790,16 +910,19 @@ async function start() {
     warp = Math.max(0, warp - dt * 1.7); stage.post.look.uWarp.value = warp * warp * .8; quake = Math.max(0, quake - dt * 2); stage.post.look.uFlash.value = quake * .12
     if (!cameraOn || !cam.head) head.lean(player.on ? tilt : 0)
     const leaning = head.update(dt)
+    const held = sky.on ? sky.pace(dt) : 1, own = dt * held * (bite > 0 ? .03 : 1) * slowed                   // a heavy blow stops the picture for a few frames
     // Fighting happens only where he stands; elsewhere time is always his own.
-    const here = level === 'base', guard = () => guardKey || Math.abs(leaning.roll) > 7 || !!(body?.hands && Number.isFinite(body.shoulders) && body.hands.every(y => y > body.shoulders))
+    const here = level === 'base', guard = () => handsUp() || Math.abs(leaning.roll) > 7
     const stance = gate.update({hands: body?.hands, shoulders: body?.shoulders, key: here && guardKey, enemy: here && player.on && foes.near(player.p)}, dt)
     pulse = Math.max(0, pulse - dt)
-    const speeds = [pulse > 0 ? 2.4 : 0, (player.pace?.walk ?? 0) / 2.2, Math.min(2, (player.pace?.spin ?? 0) * .5), ...(body?.speeds ?? [])], pace = clock.update(here ? stance : 'SANDBOX', speeds, dt), slow = dt * pace
-    stage.post.look.uSlow.value += ((here && stance === 'COMBAT' ? 1 - pace : 0) * .55 - stage.post.look.uSlow.value) * Math.min(1, dt * 5)
-    if (here) player.pace = player.update(dt, {lean: leaning, combat: stance === 'COMBAT', enemies: foes.list(), cameraOn: cameraOn && cam.head})
+    const speeds = [pulse > 0 ? 2.4 : 0, (player.pace?.walk ?? 0) / 2.2, Math.min(2, (player.pace?.spin ?? 0) * .5), ...(body?.speeds ?? [])], pace = clock.update(here && !sky.on ? stance : 'SANDBOX', speeds, dt), slow = own * pace
+    stage.post.look.uSlow.value += ((here && !sky.on && stance === 'COMBAT' ? 1 - pace : 0) * .55 - stage.post.look.uSlow.value) * Math.min(1, dt * 5)
+    bite = Math.max(0, bite - dt); if (here && camera.fov !== own3) camera.fov = own3
+    if (here) player.pace = player.update(own, {lean: leaning, combat: stance === 'COMBAT', enemies: foes.list(), cameraOn: cameraOn && cam.head})
+    if (here) filming(dt); for (const f of waiting.splice(0)) f()
     const heading = here ? player.yaw : level === 'tree' ? tree.eye.yaw : 0, walk = here ? player.pace?.walk ?? 0 : 0, spun = Math.atan2(Math.sin(heading - facing), Math.cos(heading - facing)); facing = heading
     if (Math.abs(spun) > .0004 || walk > .1) genie.drift(Math.abs(spun) < .5 ? spun * 240 : 0, Math.sin(now * .009) * walk * .7)
-    if (here) { base.push(player.p); const g = player.on && base.through(player.p); if (g) { player.p.z += player.p.z > 32 ? -2.2 : 2.2; player.p.x += player.p.x > 54 ? -1.5 : player.p.x < 10 ? 1.5 : 0; player.turn(Math.PI / .0022, 0); go('realm', g) } }
+    if (here) { base.push(player.p); const g = player.on && !sky.on && base.through(player.p); if (g) { player.p.z += player.p.z > 32 ? -2.2 : 2.2; player.p.x += player.p.x > 54 ? -1.5 : player.p.x < 10 ? 1.5 : 0; player.turn(Math.PI / .0022, 0); go('realm', g) } }
     // The workers go on wherever he looks: they follow the queue, not the picture.
     base.crew.assign(jobs.list, slots())
     for (const j of jobs.list) if (isOpen(j) && j.source === 'forge' && !j.extra.again) lay(j)
@@ -807,7 +930,7 @@ async function start() {
     if (here && body?.handLandmarks) {
       handSigns.update(body.handLandmarks, dt, {stanceMode: buildMode ? 'SANDBOX' : 'COMBAT'})
     }
-    base.update(slow, here ? camera.position : FAR, {speed: 2.4 + 2.4 * (T?.cpu.worker_speed_mult ?? 1), still: here ? still : 'all', real: dt, guard, walkSpeed: player.pace?.walk ?? 0, yaw: player.yaw ?? 0, pitch: player.pitch ?? 0, headLean: leaning})
+    base.update(slow, here ? player.eye : FAR, {speed: 2.4 + 2.4 * (T?.cpu.worker_speed_mult ?? 1), still: here ? still : 'all', real: dt, guard, walkSpeed: player.pace?.walk ?? 0, yaw: player.yaw ?? 0, pitch: player.pitch ?? 0, headLean: leaning, pilot: sky.on ? sky.pilot : null, flying: sky.on ? sky.charge > .05 ? -1 : ['home', 'chase', 'snap'].includes(sky.mode) ? 1 : 0 : null, strafe: player.pace?.side ?? 0})
     foes.haunt(base.crew.bots); foes.update(here ? slow : 0, player, {guard, real: here ? dt : 0})
     const open = jobs.list.filter(isOpen), working = new Set(open.filter(j => j.state === 'running').map(j => j.god)), busy = new Set(open.map(j => j.god))
     if (level === 'tree') tree.update(dt, camera, {working, busy, frozen, telemetry: T})
@@ -823,8 +946,8 @@ async function start() {
         jobs: jobs.list, room, player: player.p, yaw: player.yaw, telemetry: T, mode, frozen: still === 'all',
       })
     }
-    if (here) { shot = player.on ? player.aim(7) : shot; $('aim').className = player.target ? 'lock' : '' }
-    if ((tagT -= dt) < 0) { tagT = .12; tags = names(working, open); if (here) $('hint').textContent = player.on ? hint().replace(/^[ER]  /, k => touch ? '' : k) : '' ; const boss = foes.boss; panels.fight(here && stance === 'COMBAT' ? {name: boss?.hp > 0 ? 'Socket Kraken' : foes.mobs.size ? 'Glitch' : 'On guard', hp: boss?.hp > 0 ? boss.hp / 12 : null, hearts, pace} : null); if (stance !== 'COMBAT') hearts = STARS }
+    if (here) { shot = player.on ? player.aim(7) : shot; $('aim').className = player.target || sky.lock ? 'lock' : '' }
+    if ((tagT -= dt) < 0) { tagT = .12; tags = names(working, open); if (here) $('hint').textContent = player.on ? hint().replace(/^[ER]  /, k => touch ? '' : k) : '' ; const boss = foes.boss; panels.fight(here && sky.on ? skyBoard() : here && stance === 'COMBAT' ? {name: boss?.hp > 0 ? 'Socket Kraken' : foes.mobs.size ? 'Glitch' : 'On guard', hp: boss?.hp > 0 ? boss.hp / 12 : null, hearts, pace} : null); if (stance !== 'COMBAT' && !sky.on) hearts = STARS }
     show(stage.is2D ? [] : tags, camera)
     if ((readT -= dt) < 0) { readT = .5; if (here) base.read(reading); if (!T) tide(); link.bots(base.crew.busy()) }
   }
@@ -834,11 +957,20 @@ async function start() {
     for (const [g, b] of blurbs) if (b.until < now) blurbs.delete(g)
     if (level === 'tree') return GODS.map(g => { const b = blurbs.get(g), p = tree.head(g, v); return {x: p.x, y: p.y, z: p.z, text: nameOf(g), small: b?.text ?? (working.has(g) ? open.find(j => j.god === g && j.state === 'running')?.title : null), colour: b?.colour ?? colourOf(g), first: b ? 40 : working.has(g) ? 20 : 0, far: 60} })
     if (level === 'realm') return realm.tags()
+    // In the air names are the radar.
+    if (sky.on) return base.gtaMonsters.active.filter(m => !m.dying).map(m => ({x: m.x, y: m.y + m.arch.height + .5, z: m.z, text: (m === sky.lock ? '◎ ' : '') + m.arch.name, small: `${'■'.repeat(Math.ceil(m.hp / m.maxHp * 6))}${'□'.repeat(6 - Math.ceil(m.hp / m.maxHp * 6))} ${Math.round(Math.hypot(m.x - player.p.x, m.y - player.p.y, m.z - player.p.z))} m`, colour: m === sky.lock ? SKY_SPELL.colour : m.sky?.mode === 'aim' ? '#ff7a5c' : m.arch.eye, first: m === sky.lock ? 99 : 0, far: 80}))
     return [...base.crew.bots.filter(b => b.job).map(b => ({x: b.root.position.x, y: b.root.position.y + 1.85, z: b.root.position.z, text: b.state === 'BLOCKED' ? `Blocked: ${b.job.title}` : b.job.title, small: b.state === 'BLOCKED' ? b.job.reason : b.state === 'WORK' ? b.moving ? 'on the way' : b.job.state === 'queued' ? 'waits for its turn' : `at work, ${Math.round(b.job.progress * 100)} %` : {FETCH: 'fetches wood', DEPOSIT: 'brings it back', REPORT: 'reports'}[b.state], colour: colourOf(b.job.god), bad: b.state === 'BLOCKED', first: b.state === 'BLOCKED' ? 20 : 0, far: 34})),
       ...room.lists.temples.map(t => ({x: t.x, y: 8.2, z: t.z, text: nameOf(t.god), colour: colourOf(t.god), far: 16})), ...room.lists.pins.map(p => { const r = p.widget === 'button' ? null : reading(p); return {x: p.x, y: p.y + 2.4, z: p.z, text: p.title, small: r?.text ?? 'press E', far: 7} }),
       {x: 44.5, y: 6.7, z: 36, text: 'Vault', small: T ? `disk ${T.storage.vault_crates_filled * 5} % full` : 'no reading', far: 12}]
   }
+  const meterOf = (k, n = 12) => '▮'.repeat(Math.round(k * n)) + '▯'.repeat(n - Math.round(k * n))
+  function skyBoard() {
+    const f = sky.lock, c = sky.clash
+    if (c) return {name: c.kind === 'beam' ? 'Beam clash! Punch!' : 'Fist clash! Punch!', hp: Math.max(0, Math.min(1, c.power)), hearts, pace: 1, note: 'KI ' + meterOf(sky.ki / 100)}
+    return {name: f ? f.arch?.name ?? 'Glitch' : sky.lost ? 'Lost sight: R to sense' : 'Clear skies', hp: f?.arch ? f.hp / f.maxHp : null, hearts, pace: 1, note: 'KI ' + meterOf(sky.ki / 100)}
+  }
   function hint() {
+    if (sky.on) { const m = sky.lock?.sky?.mode; return sky.clash ? 'Punch as fast as you can' : sky.mode === 'knock' ? 'Dash or rise to catch yourself' : sky.prey ? 'Punch: vanish behind it. Dash: chase' : m === 'aim' ? 'It takes aim: sidestep, or answer with a held C' : m === 'wind' ? 'Now: guard to vanish, punch to counter' : m === 'coil' ? 'It is coming: sidestep' : m === 'guard' ? 'It guards: hold and let go a smash' : sky.ki < 15 ? 'Low ki: hold E' : '' }
     if (gate.mode === 'COMBAT') return ''
     const o = aimed(); if (!o || shot && shot.t < o.t - .1) return ''
     return o.portal ? `E  enter ${nameOf(o.portal)}’s realm` : o.bot ? o.bot.job ? 'E  look inside' : 'E  give work' : o.pin ? room.lists.pins.find(p => p.id === o.pin)?.widget === 'button' ? 'E  press' : 'E  look inside' : o.thing ? 'R  take away' : ''
@@ -853,7 +985,7 @@ async function start() {
   store.put('queue', 'built', [...made]).catch(() => {})
   base.changed(null); player.put(room.player); mend()
   await jobs.restore()
-  if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {film, sky, setFlight, stage, room, jobs, tree, realm, base, player, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
   handle = 1; keeper.begin(); go('tree'); warp = 0; tide(); stage.start()
   if (stage.is2D) panels.say('WebGL2 is unavailable here. Showing 2D view; click gods or job cards, and press M or click me for everything else.', 7000)
   if (broken) panels.say(`Your saved base was damaged. ${state ? 'This is the copy from this browser' : 'This is a fresh one'}; the damaged file is kept as ${broken}.`, 12_000)

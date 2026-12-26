@@ -11,10 +11,11 @@ import {createRig, samplePose} from '../../../scaffold/interface/genesis/arena/b
 import {createBlocks} from './blocks3d.js'
 import {createCrew} from './crew.js'
 import {CRATES, DESK, templeSite} from './plans.js'
-import {FLOOR} from './room.js'
+import {FLOOR, look} from './room.js'
 import {colourOf, bytesOf} from './gods.js'
 import {createMyr5Material} from './sandbox/myr5-shading.js'
 import {createCityCitizens} from './sandbox/city-citizens.js'
+import {createPlayerBody} from './sandbox/player-body.js'
 import {createGtaMonsters, createMonsterShadedMaterial, heatForSpell, formatWantedStars} from './sandbox/gta-monsters.js'
 import {createFirstPersonViewmodel} from './sandbox/fp-viewmodel.js'
 import {createDistantPixelCritters, createAmbientBugs} from './sandbox/ambient-critters.js'
@@ -41,6 +42,8 @@ export const BASE_WORLD_SPOTS = Object.freeze({
   city: {name: 'City Plaza', x: -40, y: FLOOR, z: -11, yaw: 0.42, pitch: -0.04},
   meadow: {name: 'Townie Meadow', x: 46, y: FLOOR, z: -14, yaw: -0.55, pitch: -0.04},
 })
+/** Not in the row below: it does not go off somewhere, it changes how he moves (sandbox/sky-fight.js). 9 lifts off, 0 sets him down. */
+export const SKY_SPELL = Object.freeze({id: 'genie.sky_fist', name: 'Sky Fist', key: '9', colour: '#ffb347'})
 export const BASE_SPELL_LOADOUT = Object.freeze([
   {id: 'genie.cleave', name: 'Cleave', key: '1', colour: SPELLS['genie.cleave'][0]},
   {id: 'genie.blue', name: 'Blue', key: '2', colour: SPELLS['genie.blue'][0]},
@@ -135,6 +138,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     scene, ground: worldGround, burst, lean,
     onCitizenStrikePlayer: c => onPlayerHit?.({kind: 'citizen', name: c.spec.name, damage: 1}),
   })
+  const himself = createPlayerBody({THREE, GLTFLoader, bytesOf, createRig, samplePose, scene, cloth, lean})
   const coaches = createCoaches({THREE, GLTFLoader, bytesOf, makeMaterial: createMonsterShadedMaterial, scene, ground: worldGround, burst, lean})
   const gtaMonsters = createGtaMonsters({
     THREE, GLTFLoader, bytesOf,
@@ -252,11 +256,64 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     cubes.count = 0; cubes.frustumCulled = false; g.add(cubes); g.userData.cubes = cubes; g.position.set(j.site.x, y, j.site.z); g.rotation.y = j.extra.yaw ?? 0; g.userData.job = j; cast(g); scene.add(g); sites.set(j.id, g)
   }
 
+  // ---- the air fight, seen: shock rings, pressure lines, symbol trails, craters
+  const here = o => V(o.x - offsetVec.x, o.y - offsetVec.y, o.z - offsetVec.z), SKY = SKY_SPELL.colour, UP = V(0, 1, 0), inYard = (x, z) => x > -3 && x < 67 && z > -3 && z < 67
+  function shock(at, dir, r, colour, secs = .38) {
+    const g = new THREE.CylinderGeometry(1, 1, .22, 48, 1, true), turn = new THREE.Quaternion().setFromUnitVectors(UP, V(dir.x, dir.y, dir.z).normalize())
+    spellFX.part(g, 'wave', colour, secs, (k, m) => { const s = r * (1 - (1 - k) ** 3) + .1; m.position.copy(at); m.quaternion.copy(turn); m.scale.set(s, r * .5, s) }, {second: '#ffffff', fade: k => 1.5 * (1 - k)})
+  }
+  const often = (dt, rate) => Math.random() < dt * rate
+  function skyFx(name, at, o = {}) {
+    if (!spellFX) return
+    const p = at && here(at), tint = o.foe?.arch?.color ?? SKY
+    switch (name) {
+      case 'takeoff': spellFX.ring(p, 11, SKY, .8); shock(p, UP, 7, SKY, .6); spellFX.burst(p, 90, SKY, {force: 13}); spellFX.flash(p, SKY, 700); dust(at, 26); break
+      case 'land': spellFX.ring(p, 6, '#9fe8c0', .8); break
+      case 'hit': spellFX.burst(p, 16, '#fff1c8', {force: 9, life: .5}); break
+      case 'boom': shock(p, o.dir, 4 + o.power * 1.6, '#ffe6b0'); spellFX.burst(p, 40 + o.power * 16, tint, {force: 12 + o.power * 2, life: .9}); spellFX.flash(p, '#ffd9a0', 300 + o.power * 160); cloth.impulse(V(at.x, at.y, at.z), 7, 10); break
+      case 'vanish': spellFX.burst(p, 34, '#dfe6ff', {force: 3, life: .4, fall: 0}); break
+      case 'dash': shock(p, UP, 3, '#ffffff', .25); break
+      case 'speed': if (often(o.dt, 90)) { const n = Math.hypot(o.v.x, o.v.y, o.v.z) || 1, d = V(o.v.x / n, o.v.y / n, o.v.z / n), a = V(Math.random() - .5, Math.random() - .5, Math.random() - .5).cross(d).normalize().multiplyScalar(2 + Math.random() * 4); spellFX.spark(p.clone().addScaledVector(d, 13).add(a), d.multiplyScalar(-14), Math.random() < .5 ? '#ffffff' : SKY, {life: .5, size: .3, fall: 0}) } break
+      case 'dust': if (air.inPool(at.x, at.z)) air.stir(at.x, at.z, 1.6); else dust(at, 3); break
+      case 'aura': if (often(o.dt, 70)) { const a = Math.random() * 6.28, r = 1.3 + Math.random(); spellFX.spark(p.clone().add(V(Math.cos(a) * r, -1.4, Math.sin(a) * r)), V(0, 5 + Math.random() * 5, 0), Math.random() < .3 ? '#ffffff' : SKY, {life: .6, size: .34, fall: -2}) } break
+      case 'full': spellFX.flash(p, '#ffffff', 900); shock(p, UP, 3.4, '#fff4c8', .3); break
+      case 'gather': if (often(o.dt, 46)) { const a = Math.random() * 6.28, r = 2 + o.foe.arch.height * .5, q = V(Math.cos(a) * r, (Math.random() - .5) * r, Math.sin(a) * r); spellFX.spark(p.clone().add(q), q.multiplyScalar(-2.2), o.beam ? '#ff7a5c' : tint, {life: .45, size: .4, fall: 0}) } break
+      case 'swing': spellFX.burst(p, 8, tint, {force: 5, life: .4}); break
+      case 'shot': spellFX.ball(p, .55, SKY, Math.max(.08, o.secs), {second: '#ffffff', path: k => p.clone().lerp(here(o.to()), k), grow: () => 1}); break
+      case 'pop': spellFX.burst(p, 22, SKY, {force: 8, life: .6}); spellFX.flash(p, SKY, 260); break
+      case 'beam': case 'foebeam': { const to = here(o.to), c = name === 'beam' ? SKY : '#ff7a5c'; spellFX.beam(p.clone().add(V(0, -.5, 0)), to, name === 'beam' ? 1.1 : .8, c, .55, {second: '#ffffff'}); spellFX.burst(to, 60, c, {force: 13}); spellFX.flash(to, c, 800); break }
+      case 'clash': if (often(1, .5)) { spellFX.burst(p, 10, '#fff4c8', {force: 11, life: .4}); if (o.kind === 'beam' && often(1, .5)) { spellFX.beam(here(o.from), p, .8, SKY, .16, {grow: .01}); spellFX.beam(here(o.to), p, .8, '#ff7a5c', .16, {grow: .01}) } } break
+      case 'block': shock(p, UP, 2.4, '#bfe4ff', .25); spellFX.burst(p, 14, '#bfe4ff', {force: 6, life: .4}); break
+      case 'through': dust(at, 8); spellFX.burst(p, 26, '#d8c8b0', {force: 12, fall: 12}); break
+      case 'crater': { const r = 2.6 + o.power * 2.6; if (!inYard(at.x, at.z)) arenaWorld.crater(p.x, p.z, r, r * .3, .3); smash({x: at.x, y: at.y + 1, z: at.z}, r + 1, 12 * o.power); spellFX.ring(p, r * 2.6, '#ffe6b0', .8); spellFX.burst(p, 90, '#c8b08c', {force: 15}); dust(at, 24); break }
+      case 'sense': spellFX.ring(p, 30, '#8fe8ff', 1.1, {height: 5}); break
+      case 'knock': case 'recover': spellFX.burst(p, 18, '#ffffff', {force: 7, life: .4}); break
+      case 'empty': spellFX.burst(p, 4, '#777788', {force: 2, life: .4}); break
+    }
+  }
+  function dust(at, n) { const p = here(at); for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = 1.5 + Math.random() * 4; spellFX.spark(p.clone().add(V(Math.cos(a), .2, Math.sin(a))), V(Math.cos(a) * r, .6 + Math.random() * 1.6, Math.sin(a) * r), '#b8a68c', {life: 1.2 + Math.random(), size: .5, fall: -.2, dust: 1}) } }
+  /** How far, 0..1, one sees from a to b: ground, the room's blocks and the buildings stand in the way. */
+  function sightClear(a, b) {
+    const d = {x: b.x - a.x, y: b.y - a.y, z: b.z - a.z}, far = Math.hypot(d.x, d.y, d.z) || 1, P = arenaWorld.pieces; let free = 1
+    const wall = look(room, a, {x: d.x / far, y: d.y / far, z: d.z / far}, far); if (wall) free = wall.t / far
+    for (let k = .1; k < free; k += .1) if (a.y + d.y * k < worldGround(a.x + d.x * k, a.z + d.z * k) + .15) free = k - .1
+    const o = here(a), inv = [1 / (d.x || 1e-9), 1 / (d.y || 1e-9), 1 / (d.z || 1e-9)], from = [o.x, o.y, o.z]
+    for (let i = 0; i < P.count; i++) {
+      if (P.state[i] % 2) continue                                              // what flies about does not count
+      let lo = 0, hi = free
+      for (let n = 0; n < 3 && lo <= hi; n++) { const h = P.size[i * 3 + n] / 2 + .1, c = P.pos[i * 3 + n] - from[n], u = (c - h) * inv[n], w = (c + h) * inv[n]; lo = Math.max(lo, Math.min(u, w)); hi = Math.min(hi, Math.max(u, w)) }
+      if (lo <= hi && lo > 0) free = lo
+    }
+    return Math.max(0, free)
+  }
+  /** Buildings give way. World measures in, broken blocks out. */
+  function smash(at, r, force) { const p = here(at), n = arenaWorld.pieces.blast(p.x, p.y, p.z, r, force); if (n) onShake?.(Math.min(.5, .12 + n * .03)); return n }
+
   const near = [], ray = new THREE.Raycaster()
   let stale = true, lamp = 0
   const api = {
     place, scene, crew, things, pins, portals, burst, wanted,
-    arenaWorld, spellFX, worldGround, worldBounds: BASE_WORLD_BOUNDS,
+    arenaWorld, spellFX, skyFx, smash, himself, sightClear, worldGround, worldBounds: BASE_WORLD_BOUNDS,
     biomeLayer, cityNeon, cloth, air, billboards, coaches, citizens, gtaMonsters, viewmodel, critters, bugs,
     get biomeId() { return currentBiomeId },
     get isNight() { return isNightMode },
@@ -265,11 +322,16 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     hasPunchTarget(origin, forward) {
       return gtaMonsters.hasTargetNear(origin, forward) || citizens.hasTargetNear(origin, forward) || coaches.hasTargetNear(origin, forward)
     },
-    punch(origin, forward) {
+    /** The arm goes out; onContact when the fist is there. */
+    swing(onContact) {
       const now = performance.now()
       punchAnim.combo = (now - punchAnim.lastAt < 950) ? (punchAnim.combo % 3) + 1 : 1
       punchAnim.lastAt = now
-      viewmodel.triggerPunch(punchAnim.combo)
+      viewmodel.triggerPunch(punchAnim.combo, 1, onContact)
+      return punchAnim.combo
+    },
+    /** The fist is there: whom does it meet? */
+    punch(origin, forward) {
       cloth.impulse(localAt.copy(origin).addScaledVector(forward, 1.4), 1.9, 5.5)
       air.stir(origin.x + forward.x * 1.8, origin.z + forward.z * 1.8, 1)
       const mobHit = gtaMonsters.punch(origin, forward, {combo: punchAnim.combo})
@@ -360,7 +422,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     push(p) { for (const t of room.lists.things) { if (t.item === 'arch' || !things.has(t.id) || Math.abs(t.y - p.y) > 1.6) continue; const r = catalogItem(t.item).foot * .7 + .3, dx = p.x - t.x, dz = p.z - t.z, d = Math.hypot(dx, dz); if (d < r && d > .01) { const x = t.x + dx / d * r, z = t.z + dz / d * r; if (!room.solid(Math.floor(x), Math.floor(p.y), Math.floor(z)) && !room.solid(Math.floor(x), Math.floor(p.y + 1.5), Math.floor(z))) { p.x = x; p.z = z } } } },
     /** Through which portal somebody at p steps, if any. */
     through(p) { for (const [g, m] of portals) if (Math.abs(p.y - FLOOR) < 1.2 && Math.hypot(p.x - m.position.x, p.z - m.position.z) < .75) return g; return null },
-    update(dt, eye, {speed, still, real = dt, guard = null, walkSpeed = 0, yaw = 0, pitch = 0, headLean = null}) {
+    update(dt, eye, {speed, still, real = dt, guard = null, walkSpeed = 0, yaw = 0, pitch = 0, headLean = null, pilot = null, flying = null, strafe = 0}) {
       if (stale) { stale = false; blocks.build(); crew.relay() }
       if (still !== 'all') { place.time.value += dt; gem.rotation.y += dt }
       crew.update(dt, {speed, eye, still})
@@ -383,7 +445,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         citizens.update(dt, eye, {frozen: still === 'all', guard})
         coaches.update(dt, eye, {frozen: still === 'all'})
         billboards.update(still === 'all' ? 0 : dt, localFocus, stage.camera.projectionMatrix.elements[5] * (stage.post?.size?.value.y ?? 720) / 2)
-        gtaMonsters.update(dt, eye, {frozen: still === 'all', guard})
+        gtaMonsters.update(dt, eye, {frozen: still === 'all', guard, pilot})
         const walkers = [{x: eye.x, y: eye.y - .3, z: eye.z, r: .62}, {x: eye.x, y: eye.y - 1.1, z: eye.z, r: .5}]
         for (const a of citizens.agents) if (a.root) walkers.push({x: a.x, y: a.y + 1.1, z: a.z, r: .42})
         for (const a of coaches.agents) walkers.push({x: a.x, y: a.y + a.height * .5, z: a.z, r: a.legs === 4 ? .8 : .45})
@@ -399,14 +461,14 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         for (const l of billboards.heads) if (l.on) lampsNear.push({x: l.x + offsetVec.x, y: l.y + offsetVec.y, z: l.z + offsetVec.z, power: l.power * (isNightMode ? 1 : .4), colour: l.colour})
         for (const l of blocks.lanterns) lampsNear.push({x: l.x, y: l.y, z: l.z, power: .4, colour: '#ffc27a'})
         lampsNear.sort((a, b) => (a.x - eye.x) ** 2 + (a.z - eye.z) ** 2 - (b.x - eye.x) ** 2 - (b.z - eye.z) ** 2); air.lamps(lampsNear)
-        cloth.update(dt, eye, {walkers, frozen: still === 'all', ratio: stage.ratio ?? 1, pxPerMetreAtOne: stage.camera.projectionMatrix.elements[5] * (stage.post?.size?.value.y ?? 720) / 2})
+        cloth.update(dt, stage.camera.position, {walkers, frozen: still === 'all', ratio: stage.ratio ?? 1, pxPerMetreAtOne: stage.camera.projectionMatrix.elements[5] * (stage.post?.size?.value.y ?? 720) / 2})
         critters.update(dt, eye, still === 'all')
         bugs.update(dt, still === 'all')
         playerLantern.position.set(eye.x, eye.y + 0.35, eye.z)
 
         const yawDelta = yaw - prevYaw, pitchDelta = pitch - prevPitch
         prevYaw = yaw; prevPitch = pitch
-        viewmodel.update(real, {walkSpeed, yawDelta, pitchDelta, headLean, guarding: Boolean(typeof guard === 'function' && guard())})
+        viewmodel.update(real, {walkSpeed, yawDelta, pitchDelta, headLean, flying, strafe, guarding: Boolean(typeof guard === 'function' && guard())})
       }
       if ((lamp -= dt) < 0) { lamp = .3; blocks.lanterns.sort((a, b) => a.distanceToSquared(eye) - b.distanceToSquared(eye)); lights.forEach((l, i) => { const at = blocks.lanterns[i]; l.visible = true; l.intensity = at ? 34 : 0; if (at) l.position.copy(at).y -= .7 }) }
     },

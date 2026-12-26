@@ -1,11 +1,11 @@
 // Every sound is made here from noise and a few tones; there are no recordings. Silent until the first tap, and off when he says so.
 export function createSound() {
-  let ctx = null, out = null, hiss = null, on = true, last = {}, due = []
+  let ctx = null, out = null, veil = null, deep = 1, hiss = null, on = true, last = {}, due = []
   const soon = (f, ms) => { due.push(setTimeout(f, ms)) }
   function open() {
     if (ctx || !on) return
     ctx = new AudioContext(); out = ctx.createGain(); out.gain.value = .5
-    const press = ctx.createDynamicsCompressor(); out.connect(press).connect(ctx.destination)
+    const press = ctx.createDynamicsCompressor(); veil = ctx.createBiquadFilter(); veil.type = 'lowpass'; veil.frequency.value = 20000; out.connect(veil).connect(press).connect(ctx.destination)
     hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
     const d = hiss.getChannelData(0)
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
@@ -19,7 +19,7 @@ export function createSound() {
   }
   function tone(peak, attack, fall, from, to = from, type = 'sine') {
     const o = ctx.createOscillator(), t = ctx.currentTime
-    o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + attack + fall)
+    from *= deep; to *= deep; o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + attack + fall)
     o.connect(env(peak, attack, fall)); o.start(t); o.stop(t + attack + fall + .05)
   }
   const PLAY = {
@@ -41,6 +41,8 @@ export function createSound() {
     hush() { due.forEach(clearTimeout); due = [] },
     wake() { open(); ctx?.resume() },
     set on(v) { on = v; if (!v) ctx?.suspend(); else { open(); ctx?.resume() } }, get on() { return on },
+    /** 1: as ever. Below, in slow motion: deeper and duller. */
+    set deep(time) { const d = .65 + .35 * Math.min(1, Math.max(0, time)); if (d === deep) return; deep = d; veil?.frequency.setTargetAtTime(d >= 1 ? 20000 : 500 * 40 ** ((d - .65) / .35), ctx.currentTime, .05) },
     close() { ctx?.close(); ctx = null },
   }
 }

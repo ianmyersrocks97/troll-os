@@ -11,7 +11,7 @@ export function createPlayer({camera, canvas, room, blocked, worldGround = null,
   addEventListener('mousemove', m => { if (on && document.pointerLockElement === canvas) turn(clamp(m.movementX, -200, 200), clamp(m.movementY, -200, 200)) })
   addEventListener('blur', () => keys.clear())
   const api = {
-    p, keys, move, forward, eye, target: null, turn, get yaw() { return yaw }, set yaw(a) { yaw = a }, get pitch() { return pitch }, set pitch(a) { pitch = a },
+    p, keys, move, forward, eye, target: null, fly: null, turn, get yaw() { return yaw }, set yaw(a) { yaw = a }, get pitch() { return pitch }, set pitch(a) { pitch = a },
     get on() { return on }, set on(x) { on = x; keys.clear(); move.x = move.z = 0; if (!x && document.pointerLockElement === canvas) document.exitPointerLock() },
     state: () => ({x: p.x, y: p.y, z: p.z, yaw}),
     put(s) {
@@ -32,6 +32,7 @@ export function createPlayer({camera, canvas, room, blocked, worldGround = null,
       if (on) turn((k('ArrowRight') - k('ArrowLeft')) * dt * 700, (k('ArrowDown') - k('ArrowUp')) * dt * 500)
       forward.set(-Math.sin(yaw), 0, -Math.cos(yaw)); right.set(-forward.z, 0, forward.x)
       const n = Math.max(1, Math.hypot(strafe, ahead)), speed = on && !blocked() ? RUN * (k('ShiftLeft') ? 1.9 : 1) : 0
+      if (api.fly) return aloft(dt, {strafe, ahead, rise: k('Space') - k('KeyX'), dash: !!k('ShiftLeft'), charge: !!k('KeyE'), shot: !!k('KeyC')}, lean, cameraOn)
       v.x += ((forward.x * ahead + right.x * strafe) / n * speed - v.x) * Math.min(1, dt * 12); v.z += ((forward.z * ahead + right.z * strafe) / n * speed - v.z) * Math.min(1, dt * 12)
       if (on && k('Space')) api.jump()
       v.y = Math.max(-30, v.y - 20 * dt); ground = walk(room, p, v, dt, {worldGround, worldBounds})
@@ -39,7 +40,7 @@ export function createPlayer({camera, canvas, room, blocked, worldGround = null,
       // Soft lock: the nearest enemy near the middle of the view draws the eye. The head turned further than 10 degrees walks round it.
       api.target = combat ? pickTarget(eye, forward3(), enemies) ?? (enemies.includes(api.target) ? pickTarget(eye, forward3(), [api.target], {cone: 60}) : null) : null
       if (api.target) {
-        const t = api.target, want = Math.atan2(eye.x - t.x, eye.z - t.z), up = Math.atan2(t.y - eye.y, Math.hypot(t.x - eye.x, t.z - eye.z)), s = Math.min(1, dt * 5)
+        const t = api.target, want = Math.atan2(eye.x - t.x, eye.z - t.z), up = Math.atan2(t.y - eye.y, Math.hypot(t.x - eye.x, t.z - eye.z)), s = Math.min(1, dt * (turned > .0005 ? 0 : 1.3))   // on foot only a nudge, and none while he looks round himself: the hard lock is for the air (sky-fight.js)
         yaw += Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)) * s; pitch += (up - pitch) * s
         const w = cameraOn ? orbitSpeed(lean.yaw) : 0
         if (w && on) { const to = orbit(p, t, w, dt); walk(room, p, {x: (to.x - p.x) / dt, y: 0, z: (to.z - p.z) / dt}, dt) }
@@ -53,9 +54,30 @@ export function createPlayer({camera, canvas, room, blocked, worldGround = null,
       eye.set(p.x + right.x * out, p.y + EYE + (ground ? Math.abs(Math.sin(bob)) * .05 * still : 0), p.z + right.z * out)
       camera.position.copy(eye); forward.set(0, 0, -1).applyQuaternion(camera.quaternion)
       const spin = turned / Math.max(dt, .001); turned = 0
-      return {walk: Math.hypot(v.x, v.z), spin}
+      return {walk: Math.hypot(v.x, v.z), spin, side: (v.x * right.x + v.z * right.z) / RUN}
     },
   }
+  /** In the air (sky-fight.js decides): six directions, and the eye stays on whom he fights. */
+  function aloft(dt, hand, lean, cameraOn) {
+    const f = forward3(), flat = Math.hypot(f.x, f.z) || 1, look = {x: f.x, y: f.y, z: f.z}
+    right.set(-f.z / flat, 0, f.x / flat)
+    if (cameraOn && !hand.strafe) hand.strafe = clamp(-orbitSpeed(lean.yaw) / 1.6, -1, 1)
+    const s = api.fly(dt, {...hand, ...(on ? {} : {strafe: 0, ahead: 0, rise: 0}), look, right: {x: right.x, y: 0, z: right.z}})
+    v.set(s.v.x, s.v.y, s.v.z); walk(room, p, v, dt, {worldGround, worldBounds}); ground = false
+    eye.set(p.x, p.y + EYE, p.z)
+    if (s.look) {
+      const x = s.look.x - eye.x, y = s.look.y - eye.y, z = s.look.z - eye.z, k = s.fast ? 1 : 1 - Math.exp(-dt * 11), want = Math.atan2(-x, -z)
+      yaw += Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)) * k; pitch += (clamp(Math.atan2(y, Math.hypot(x, z)), -1.45, 1.45) - pitch) * k
+    }
+    const rad = Math.PI / 180, calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+    hurt = Math.max(0, hurt - dt * 2.5); bank += ((calm ? 0 : s.bank) - bank) * Math.min(1, dt * 9)
+    camera.quaternion.setFromEuler(e.set(pitch, yaw, (lean.roll + bank) * rad + (calm ? 0 : Math.sin(hurt * 40) * hurt * .05)))
+    camera.position.copy(eye); forward.set(0, 0, -1).applyQuaternion(camera.quaternion)
+    if (!calm) { const fov = camera.fov + (s.fov - camera.fov) * Math.min(1, dt * 7); if (Math.abs(fov - camera.fov) > .02) { camera.fov = fov; camera.updateProjectionMatrix() } }
+    turned = 0
+    return {walk: 0, spin: 0, side: clamp((v.x * right.x + v.z * right.z) / 11, -1, 1)}
+  }
+  let bank = 0
   const f3 = new THREE.Vector3()
   function forward3() { f3.set(0, 0, -1).applyEuler(e.set(pitch, yaw, 0)); forward.copy(f3); return f3 }
   return api

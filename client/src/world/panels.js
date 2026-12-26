@@ -208,6 +208,9 @@ export function createPanels({act, jobs, get, genie, menus}) {
         el('h3', {}, 'Keys'), keys(['T N H', 'Tree, realm, my base'], ['M', 'Me. Open and close'], ['G V P', 'Travel and zones, switch theme, symbols or engraved'], ['K J', 'In your base: next biome, sun or moon'], ['Tab Q C', 'Punch or spells, cast, punch'], ['W A S D', 'Walk. Shift runs, Space jumps'], ['Mouse', 'Look. Left breaks or strikes, right places'], ['1 to 0', 'Choose a block, or turn the wheel'], ['E', 'Use what you look at'], ['R', 'Take away furniture or a pin'], ['U', 'Undo'], ['Z X', 'Lean left, lean right'], ['F', 'Hold to guard. After 0.3 s you are in a fight'], ['B L', 'Workshop, wire'], ['Esc', 'Close me, mouse back']),
         el('h3', {}, 'Fights'), el('p', {}, 'In a fight, time runs only as fast as you do. Hold an open palm to the camera for 0.6 s to set where your head rests. Turn your head more than 10° to circle what you are locked on.'),
         el('p', {}, 'The Kraken comes when graphics memory is above 85 %. Beating it is for the trophy. Only closing a program frees memory.'),
+        el('h3', {}, 'The camera'), el('p', {}, 'Weave three or four signs and you see yourself from behind; five or more, and the camera goes up over the spell. The last enemy falls in slow motion. Punch again to be back in your own eyes. Reduced motion in your system settings keeps it all in first person.'),
+        el('h3', {}, 'Flying and fighting: Sky Fist'), el('p', {}, 'Press 9, or show one hand with thumb and little finger out. In the air you are locked on to whoever you fight. Press 0, or press both open hands down with the fingers pointing at the floor, and you land: then nothing is locked on.'),
+        keys(['W A S D', 'Fly where you look, circle your target'], ['Space X', 'Up, down'], ['Shift', 'With A S D: sidestep, shakes off a blow. Held: rocket at the target. Twice: round to its back'], ['Left', 'Punch. Fourth blow throws: Space up, X down, A stuns, D sweeps. Again while it flies: vanish behind it'], ['Right', 'Hold and let go: smash, breaks a guard'], ['C', 'Energy shot. Held: beam'], ['E', 'Hold to charge ki'], ['F', 'Guard. In the last moment: vanish behind it'], ['R', 'Next target']),
         el('h3', {}, 'Voices'), el('p', {}, 'Handoffs are written, not spoken: this build has no recorded lines.')]
     },
   }
@@ -240,7 +243,7 @@ export function createPanels({act, jobs, get, genie, menus}) {
     fight(f) {
       $('fight').hidden = !f; if (!f) return
       const [name, bar] = $('fight').children
-      name.textContent = f.name; bar.hidden = f.hp === null; bar.value = f.hp ?? 0; $('hearts').textContent = '♥'.repeat(f.hearts); $('pace').textContent = `time ×${f.pace.toFixed(2)}`
+      name.textContent = f.name; $('fight').classList.toggle('sky', !!f.note); bar.hidden = f.hp === null; bar.value = f.hp ?? 0; $('hearts').textContent = '♥'.repeat(f.hearts); $('pace').textContent = f.note ?? `time ×${f.pace.toFixed(2)}`
     },
   }
   return api

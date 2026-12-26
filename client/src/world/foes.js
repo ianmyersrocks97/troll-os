@@ -28,7 +28,7 @@ export function createFoes({scene, titans, lean, onSay, onHurt, onBeaten, burst}
         if (!wanted) return t.dispose()                       // the danger passed while it was still being read
         const x = p.x > 32 ? p.x - 13 : p.x + 13, z = Math.max(9, Math.min(55, p.z + 7))
         t.tall *= .52; t.root.scale.setScalar(t.tall); t.root.position.set(x, FLOOR, z); t.now.grow = 0; scene.add(t.blob); t.root.visible = visible
-        boss = {t, hp: KRAKEN, wait: 3, act: null, k: 0, spot: {x, y: FLOOR + 2.8, z}}
+        boss = {t, hp: KRAKEN, wait: 3, act: null, k: 0, spot: {x, y: FLOOR + 2.8, z, tall: true}}
       } finally { coming = false }
     },
     dismiss() { wanted = false; if (boss && boss.hp > 0) { boss.hp = 0; boss.left = true } },

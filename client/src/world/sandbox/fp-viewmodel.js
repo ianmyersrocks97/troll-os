@@ -5,6 +5,7 @@
 //   120 ms confirmation pop, GTA 1-2-3 punch combo & defensive guard.
 // - Time-Stone Spell Rings & the symbols around each hand are printed like the spells (arena/ink.mjs): bands of runes,
 //   solid bright lines and a boiling halo. The press leaves them alone, so there is no clarity setting.
+import {blowPose, guardOf, counter, CONTACT} from './arm-moves.js'
 import {SIGN_CATALOG} from '../../input/handSigns.js'
 import {createMyr5Material} from './myr5-shading.js'
 import {printBody} from './printed-body.js'
@@ -17,6 +18,7 @@ export const FACTOR_SYMBOL_SHAPES = Object.freeze({
   cast_cleave_t1: 'cross_blade',   // Casting / Slash (twin crossed blades)
   cast_blue_t1: 'vortex',          // Movement / Pull (converging spiral arc)
   cast_breaker_t1: 'diamond_ward', // Protection / Ward (shield diamond)
+  cast_sky_t1: 'triangle_up',      // Flight & Fist
   cast_domain_t1: 'hex_eye',       // Illusion / Domain (Eye of Agamotto hexagram)
   fist_guard: 'octagon_fist',      // Melee Guard sigil
 })
@@ -348,9 +350,9 @@ function buildArticulatedHand(THREE, sideSign, mats, trackGeo) {
   root.add(wrist)
 
   // Sculpted matte forearm sleeve & metallic gauntlet bracer
-  const forearm = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.058, 0.072, 0.34, 10)), mats.sleeve)
+  const forearm = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.092, 0.058, 0.9, 10)), mats.sleeve)
   forearm.rotation.x = Math.PI / 2
-  forearm.position.set(0, -0.02, 0.24)
+  forearm.position.set(0, -0.02, 0.52)
   wrist.add(forearm)
 
   const cuff = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.062, 0.012, 8, 16)), mats.metal)
@@ -464,7 +466,7 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, in
       confirmPop: 0, // 0..1 decays over 120ms
       castPop: 0,
       punchT: -1,
-      punchUpper: false,
+      punchKind: 'cross', punchPower: 1, punchFrom: undefined, onContact: null, at: null,
       phaseOffset: side === 'left' ? 0.0 : 1.85, // offset phases so L & R feel organic, never mirrored!
     }
   }
@@ -474,6 +476,7 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, in
   let time = 0
   let walkCycle = 0
   let guardBlend = 0
+  let flyBlend = 0, readyBlend = 0, readyT = 0, held = 0, tilt = 0
   let visible = true
 
   /** Applies a static freeze-frame pose snapshot to a hand (zero baked AnimationClips -> zero extra VRAM). */
@@ -512,6 +515,8 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, in
     slots,
     get visible() { return visible },
     set visible(v) { visible = Boolean(v) },
+    /** Off while the camera looks at him from outside. The overlay itself stays, for the picture's depth is made with it. */
+    set hands(on) { slots.left.rig.root.visible = slots.right.rig.root.visible = on }, get hands() { return slots.left.rig.root.visible },
 
     resize(newAspect) {
       if (Number.isFinite(newAspect) && newAspect > 0.2) {
@@ -552,11 +557,16 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, in
     },
 
     /** Drives GTA 1-2-3 melee punch directly on the Skyrim left/right hands. */
-    triggerPunch(combo = 1) {
+    /** onContact: called when the fist is all the way out. held(): the arms stand still while the blow bites. */
+    hold(secs) { held = Math.max(held, secs) },
+    triggerPunch(combo = 1, power = 1, onContact = null) {
       const side = combo === 2 ? 'left' : 'right'
       const slot = slots[side]
-      slot.punchT = 0
-      slot.punchUpper = combo >= 3
+      slot.onContact?.()                                                   // the last one landed, even if the next came sooner
+      slot.punchFrom = slot.at ?? undefined
+      slot.punchT = 0; readyT = 3
+      slot.punchPower = power; slot.onContact = onContact
+      slot.punchKind = combo >= 3 ? 'upper' : combo === 2 ? 'hook' : 'cross'
       applyFreezePose(slot, 'fist_guard')
     },
 
@@ -571,11 +581,15 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, in
     },
 
     /** Updates zero-VRAM procedural sway, walk bob, damped head-lean/turn lag, punches, guard & Time-Stone rings. */
-    update(dt, {walkSpeed = 0, yawDelta = 0, pitchDelta = 0, headLean = null, guarding = false} = {}) {
-      if (!visible) return
+    update(dt, {walkSpeed = 0, yawDelta = 0, pitchDelta = 0, headLean = null, guarding = false, flying = null, strafe = 0} = {}) {
+      if (!visible) { for (const s of [slots.left, slots.right]) { s.punchT = -1; s.at = null; const land = s.onContact; s.onContact = null; land?.() } return }
+      held = Math.max(0, held - dt); readyT = Math.max(0, readyT - dt)
+      readyBlend += ((flying !== null || readyT > 0 ? 1 : 0) - readyBlend) * Math.min(1, dt * (flying !== null || readyT > 0 ? 14 : 4))
+      tilt += (strafe - tilt) * Math.min(1, dt * 7)                       // the hands lean against the way he goes
       time += dt; clock.value = time % 600
       walkCycle += dt * (2.5 + walkSpeed * 2.2)
       guardBlend += ((guarding ? 1 : 0) - guardBlend) * Math.min(1, dt * 12)
+      flyBlend += ((flying ?? 0) - flyBlend) * Math.min(1, dt * 10)          // -1 fists drawn back, 1 fists ahead
 
       // Damped spring lag against camera rotation & THREE.Euler('YXZ') head-lean
       const leanRoll = headLean ? -(headLean.roll || 0) * (Math.PI / 180) * 0.45 : 0
@@ -611,29 +625,27 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, in
         slot.castPop = Math.max(0, slot.castPop - dt * 4.2)
         const castThrust = Math.sin(slot.castPop * Math.PI)
 
-        // GTA punch swing interpolation
-        let punchX = 0, punchY = 0, punchZ = 0, punchRx = 0, punchRz = 0
+        // A blow of this hand, or the pull of the other one's (arm-moves.js)
+        let m = null
         if (slot.punchT >= 0) {
-          slot.punchT += dt * 4.6
-          if (slot.punchT >= 1) {
-            slot.punchT = -1
-            applyFreezePose(slot, slot.signId) // restore freeze-frame pose cleanly after punch
-          } else {
-            const k = Math.sin(slot.punchT * Math.PI)
-            punchX = -s * 0.24 * k
-            punchY = (slot.punchUpper ? 0.26 : 0.07) * k
-            punchZ = -0.34 * k
-            punchRx = (slot.punchUpper ? 0.55 : -0.18) * k
-            punchRz = -s * 0.25 * k
-          }
+          slot.punchT += held > 0 ? 0 : dt
+          m = blowPose(slot.punchKind, slot.punchT, slot.punchPower, slot.punchFrom)
+          if (slot.punchT >= CONTACT && slot.onContact) { const land = slot.onContact; slot.onContact = null; land() }
+          if (!m) { slot.punchT = -1; applyFreezePose(slot, slot.signId) }
         }
+        slot.at = m
+        const other = slot.side === 'left' ? slots.right : slots.left, pull = m || other.punchT < 0 ? 0 : counter(other.punchT)
+        const punchX = m ? s * m.x : s * .035 * pull, punchY = m ? m.y : .02 * pull, punchZ = m ? m.z : .05 * pull
+        const punchRx = m?.rx ?? 0, punchRy = m ? s * m.ry : 0, punchRz = m ? s * m.rz : 0
 
         // Guard defensive pose blend (both hands raise inward)
-        const gX = -s * 0.15 * guardBlend
-        const gY = 0.12 * guardBlend
-        const gZ = -0.06 * guardBlend
-        if (guardBlend > 0.45 && slot.punchT < 0) applyFreezePose(slot, 'fist_guard')
-        else if (guardBlend <= 0.45 && guardBlend > 0.05 && slot.punchT < 0) applyFreezePose(slot, slot.signId)
+        const ahead = Math.max(0, flyBlend), back = Math.max(0, -flyBlend)
+        const up = guardOf(s), ready = readyBlend * (1 - guardBlend) * (1 - ahead)
+        const gX = -s * (0.15 * guardBlend + 0.16 * ahead - 0.05 * back) + s * up.x * ready
+        const gY = 0.12 * guardBlend + 0.15 * ahead - 0.05 * back + up.y * ready
+        const gZ = -0.06 * guardBlend - 0.2 * ahead + 0.12 * back + up.z * ready
+        if ((guardBlend > 0.45 || readyBlend > 0.45) && slot.punchT < 0) applyFreezePose(slot, 'fist_guard')      // in the air his hands stay fists
+        else if (guardBlend + readyBlend > 0.05 && slot.punchT < 0) applyFreezePose(slot, slot.signId)
 
         // Raise hand slightly into view when Time-Stone rings are actively weaving
         const ringLift = slot.rings.sequence.length > 0 ? 0.055 : 0
@@ -646,8 +658,8 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, in
         )
         slot.rig.root.rotation.set(
           0.16 + lag.pitch * 1.6 + punchRx + castThrust * 0.22,
-          -s * 0.22 + lag.yaw * 1.4,
-          s * 0.10 + lag.roll + punchRz - s * 0.35 * guardBlend
+          -s * 0.22 + lag.yaw * 1.4 + punchRy,
+          s * 0.10 + lag.roll + punchRz - s * 0.35 * guardBlend + s * up.rz * ready - tilt * .16
         )
 
         // Wrist sigil glow flare on confirmation pop

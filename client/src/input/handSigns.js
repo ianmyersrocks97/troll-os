@@ -254,7 +254,56 @@ export const SIGN_CATALOG = Object.freeze({
       confidence_exit: 0.55,
     },
   }),
+  // Thumb and little finger out, the rest closed: two small wings. Held longer than a spell, for it changes everything.
+  cast_sky_t1: Object.freeze({
+    sign_id: 'cast_sky_t1',
+    label: 'SKY FIST',
+    spell_id: 'genie.sky_fist',
+    spell_variable: 'flight',
+    tier: 2,
+    hand_requirement: 'either',
+    color: '#ffb347',
+    pose_freeze_frame: {
+      finger_curl_mask: [0.0, 0.92, 0.95, 0.92, 0.0],
+      finger_spread: 0.5,
+      wrist_euler: [0.24, 0.0, 0.3],
+      idle_swing_amp: [0.018, 0.026],
+      idle_swing_hz: 1.4,
+      confirm_impulse_z: -0.09,
+    },
+    detection: {
+      finger_curl_mask: [0.0, 0.90, 0.92, 0.90, 0.0],
+      palm_facing: 'forward',
+      hold_ms: 350,
+      confidence_enter: 0.80,
+      confidence_exit: 0.55,
+    },
+  }),
+  // Only shown, never read here: isLandingSign() needs both hands and counts in the air alone.
+  land_palms: Object.freeze({
+    sign_id: 'land_palms',
+    label: 'LAND',
+    spell_id: null,
+    spell_variable: 'flight',
+    tier: 0,
+    hand_requirement: 'two_handed',
+    color: '#9fe8c0',
+    pose_freeze_frame: {
+      finger_curl_mask: [0.1, 0.02, 0.02, 0.04, 0.06],
+      finger_spread: 0.3,
+      wrist_euler: [-0.4, 0.0, 0.0],
+      idle_swing_amp: [0.01, 0.014],
+      idle_swing_hz: 0.8,
+      confirm_impulse_z: 0.03,
+    },
+    detection: null,
+  }),
 })
+
+/** Both hands open, fingers down, as if pressing the air to the floor: the one sign that ends a flight. */
+export function isLandingSign({left = null, right = null} = {}) {
+  return [left, right].every(h => { const n = h && normalizeHandLandmarks(h); return !!n && !n.deadzone && n.palmFacing === 'down' && n.curls.slice(1).every(c => c < .45) })
+}
 
 export const SPELL_TO_SIGN = Object.freeze(
   Object.fromEntries(
