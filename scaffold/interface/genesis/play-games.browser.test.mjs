@@ -95,6 +95,13 @@ test('the six games are played, kept once each, wait when left, and follow what 
   await p.locator('#playblocks .playStage').focus()
   await p.keyboard.press(' ')
   await p.getByRole('button',{name:'Pause',exact:true}).waitFor()
+  // Nothing moves on behind the ring.
+  await p.keyboard.press('F2')
+  await p.locator('#genie-ring').waitFor()
+  await p.locator('button:text-is("Play")').waitFor()
+  await p.keyboard.press('Escape')
+  await p.getByRole('button',{name:'Play',exact:true}).click()
+  await p.getByRole('button',{name:'Pause',exact:true}).waitFor()
   await p.getByRole('button',{name:'Drop',exact:true}).focus()
   for(let n=0;n<30&&!(await p.textContent('#saidblocks'));n++)await p.keyboard.press('Enter')   // the button itself, by keyboard
   await said('blocks','Not this time. Cleared 0 lines with')

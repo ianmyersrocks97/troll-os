@@ -657,5 +657,5 @@ export function places(api){
       h('What is connected'),p(liveCoord?'Local HIVE Coordinator is active on loopback with real DBOS photo batches, Harmonia Membrane provenance, Forge tiles, and all 6 touch boards.':'The editor, appearance tools and local packs work here. HIVE generated the sample reports from fixed test files without a model. Live AI, calls and message delivery are off.'),
       p('Type “compare”, “history”, “code” or “game” for a glyph illustration. No program will be executed.','quiet')]
   }
-  return {show,leave,resetPrivate,get name(){return avatar},get step(){return step},voicePanel}
+  return {show,leave,rest:games.rest,resetPrivate,get name(){return avatar},get step(){return step},voicePanel}
 }

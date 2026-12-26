@@ -14830,7 +14830,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			else asked++;
 		});
 		globalThis.addEventListener?.("keydown", (e) => {
-			if (!table.checkVisibility?.() || !sure || !game.pictures.length || !game.piles.length || e.metaKey || e.ctrlKey || e.altKey) return;
+			if (!table.checkVisibility?.() || document.querySelector("#genie-ring:not([hidden])") || !sure || !game.pictures.length || !game.piles.length || e.metaKey || e.ctrlKey || e.altKey) return;
 			if (e.target.closest?.("input,textarea,select,[contenteditable]") || !/^([0-9]|Backspace)$/.test(e.key)) return;
 			e.preventDefault();
 			e.stopPropagation();
@@ -27220,6 +27220,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		return {
 			show,
 			leave,
+			rest: games.rest,
 			resetPrivate,
 			get name() {
 				return avatar;
@@ -46125,7 +46126,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			lean: matchMedia("(pointer:coarse)").matches,
 			spot: {
 				side: "right",
-				k: .8
+				k: room ? .34 : .8
 			},
 			size: () => {
 				const m = Math.min(innerWidth, innerHeight);
@@ -46184,6 +46185,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			},
 			onRing(on) {
 				state.menu = on;
+				if (on) panels?.rest();
 				heart.setAttribute("aria-expanded", on);
 				if (!state.page) heart.setAttribute("aria-label", on ? "Close menu" : "Open the Genie menu");
 			}

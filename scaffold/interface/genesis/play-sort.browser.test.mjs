@@ -138,9 +138,9 @@ test('a save that fails, is slow or belongs to somebody else never costs or move
   await said('3 pictures added.')
   await place.getByLabel('Name of a new pile').fill('Family');await key('Enter')
   await p.locator('#sortPicture img').click()
-  // The menu only hides this place: the keys belong to the menu then.
+  // The ring lies over this place: the keys belong to the ring then.
   await key('F2')
-  await place.waitFor({state:'hidden'})
+  await p.locator('#genie-ring').waitFor()
   await key('1')
   assert.equal(await p.locator('#sortPiles button').first().textContent(),'1 Family (0)')
   await navigate('profiles');await navigate('sort')

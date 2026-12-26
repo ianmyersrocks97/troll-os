@@ -495,7 +495,8 @@ function interact(){
 }
 function float(){
   const type=words=>()=>{cmd.value=words;run()}
-  helper=createGenie({place:'home',lean:matchMedia('(pointer:coarse)').matches,spot:{side:'right',k:.8},
+  // In the room he waits beside the guide's picture: lower down he would lie on the room's own buttons.
+  helper=createGenie({place:'home',lean:matchMedia('(pointer:coarse)').matches,spot:{side:'right',k:room?.34:.8},
     size:()=>{const m=Math.min(innerWidth,innerHeight);return Math.min(112,m*.25,Math.max(84,m*.15))},
     still:()=>state.reduced||state.calm,
     // Nobody wants jokes while writing.
@@ -508,7 +509,7 @@ function float(){
           {id:'ascii',label:'Extreme ASCII',hint:'The room in symbols',run:type('ascii')}]:[]),
         {id:'type',label:'Type to me',hint:'A sentence or a command',run:()=>cmd.focus({preventScroll:true})}]},
     onPoke(page){helper.react('poke');page?navigate(page):menu()},
-    onRing(on){state.menu=on;heart.setAttribute('aria-expanded',on);if(!state.page)heart.setAttribute('aria-label',on?'Close menu':'Open the Genie menu')}})
+    onRing(on){state.menu=on;if(on)panels?.rest();heart.setAttribute('aria-expanded',on);if(!state.page)heart.setAttribute('aria-label',on?'Close menu':'Open the Genie menu')}})
 }
 async function start(createRoom){
   refresh()

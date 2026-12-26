@@ -320,7 +320,7 @@ test('teach_python_course_not_run_and_lines_plot', async () => {
   const stepPlot = await clickPaired('#hgF17Step-lines-and-slopes-graph-plotBtn', { path: '/api/f17/teach/plot', bodyIs: JSON.stringify({ expr: '2*x+1', x_min: -5, x_max: 5 }), node: '#hgF17Step-lines-and-slopes-graph-plot' })
   await waitSettled(stepPlot)
   const step = page.locator('#hgF17Step-lines-and-slopes-graph-plot')
-  assert.equal(await step.locator('#stage canvas').evaluate(c => {
+  assert.equal(await step.locator('canvas').evaluate(c => {
     const pixels = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
     for (let i = 0; i < pixels.length; i += 4) if (pixels[i + 2] > pixels[i] + 30 && pixels[i + 3]) return true
     return false
@@ -470,14 +470,13 @@ test('test_identical_request_pairing_and_clean_csp', async () => {
   assert.deepEqual(await page.evaluate(() => window.__f17Csp), [], 'the journey page recorded no CSP event')
 })
 
-test('Home, Return, Escape and menu dispose pending uploads and playback on same-studio reentry', async () => {
+test('Home, Return and Escape dispose pending uploads and playback on same-studio reentry', async () => {
   const leave = async action => {
     if (action.startsWith('#')) await page.locator(action).click()
     else await page.keyboard.press(action)
     await page.waitForSelector('body[data-page=""]')
-    if (action === 'F2') await page.keyboard.press('Escape')
   }
-  for (const action of ['#close', '#return', 'Escape', 'F2']) {
+  for (const action of ['#close', '#return', 'Escape']) {
     await navigate('motionstudio')
     await page.evaluate(() => {
       window.__previousText = File.prototype.text
