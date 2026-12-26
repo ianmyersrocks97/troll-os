@@ -3,7 +3,7 @@
 // One solver (Verlet, distance constraints) for capes and banners. post.mjs passes these pixels through because alpha >= CLOTH_ALPHA_MIN.
 import {CLOTH_ALPHA} from '../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 
-export const CLOTH_CELL_PX = 5.4        // tallest a weave character gets, in CSS pixels (a near world cell is 11)
+export const CLOTH_CELL_PX = 7        // tallest a weave character gets, in CSS pixels (a near world cell is 11)
 const LADDER = Math.SQRT2               // character sizes step by this, so they stay put on the cloth while you walk
 const STEP = 1 / 60, ITER = 5, ACTIVE_M = 48, CLOSE_M = 16, DAMP = .982, GRAVITY = 9.8
 
@@ -83,47 +83,62 @@ export function createClothSim({cols, rows, width, height, stiff = 1, gather = 1
 }
 
 const HEAD = /* glsl */`
-varying vec2 vWeave;uniform sampler2D tWeave,tGlyphs;uniform vec2 uClothSize;uniform vec4 uGlyphGrid;uniform float uCell,uBlend;
+varying vec2 vWeave;uniform sampler2D tWeave,tGlyphs;uniform vec2 uClothSize;uniform vec4 uGlyphGrid;uniform float uCell,uBlend,uClothTime;
 float cHash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-// One printed layer. The state of the cloth is read at the middle of the cell, so a character is never cut in half by a shadow.
-vec3 weave(vec2 m,float cell,float facing,out float seed){
- vec2 size=vec2(cell*.6,cell),id=floor(m/size),q=fract(m/size);seed=cHash(id);
- vec4 s=texture2D(tWeave,clamp((id+.5)*size/uClothSize,.001,.999));
- return vec3(s.x*facing,s.y,s.z);}
-float stamp(vec2 m,float cell,float level){
- vec2 size=vec2(cell*.6,cell),q=fract(m/size);float i=clamp(floor(level*uGlyphGrid.z),1.,uGlyphGrid.z-1.);
- vec2 g=(vec2(i,uGlyphGrid.w)+clamp(q,.04,.96))/uGlyphGrid.xy,k=1./(size*uGlyphGrid.xy);
- return min(1.,textureGrad(tGlyphs,g,dFdx(m)*k,dFdy(m)*k).r*1.25);}
-float layer(vec2 m,float cell,float facing,out float swing){float seed;vec3 s=weave(m,cell,facing,seed);swing=s.y;
- return stamp(m,cell,clamp(.30+.42*s.z+.26*s.x+(seed-.5)*.24+s.y*.25,.12,.99));}
+// How lit the cloth is at a point, 0 to 1. Nothing is painted darker or lighter by it: it only decides how many symbols lie there.
+float clothTone(vec4 s,float facing,float lamp){return clamp(.07+smoothstep(-.85,.9,s.x*facing)*(.30+.46*s.z+lamp)+s.y*.12,0.,1.);}
+// One scatter of symbols. Calm cloth keeps them in rows; stirred cloth (s.w) shoves, turns and swaps them until they lie over each other.
+void scatter(inout vec3 c,vec2 m,float cell,float layer,float from,float to,float facing,float lamp,vec3 dye,vec3 lightInk){
+ vec2 size=vec2(cell*.62,cell),p=m/size-.5+layer*vec2(.37,.53),base=floor(p),gx=dFdx(m),gy=dFdy(m);
+ for(int n=0;n<4;n++){
+  vec2 id=base+vec2(float(n&1),float(n>>1)),mid=(id+.5-layer*vec2(.37,.53))*size;
+  float h=cHash(id+layer*17.),h2=cHash(id.yx+layer*31.+3.);
+  vec4 s=texture2D(tWeave,clamp(mid/uClothSize,.001,.999));
+  float tone=clothTone(s,facing,lamp),here=smoothstep(from+(to-from)*h,from+(to-from)*h+.07,tone);
+  if(here<.01)continue;
+  float stir=s.w,a=6.2832*h2+uClothTime*(1.5+3.*h)*step(.05,stir);
+  vec2 off=vec2(cos(a),sin(a)*.8)*stir*.42;
+  float turn=(h-.5)*(.14*layer+4.2*stir),co=cos(turn),si=sin(turn);mat2 r=mat2(co,-si,si,co);
+  vec2 q=r*(m-mid-off*size)/size*(1.06-.22*stir*h2)+.5;
+  if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)continue;
+  float pick=fract(h2*7.3+floor(uClothTime*7.*h+h2*9.)*.37*step(.3,stir));
+  float g=clamp(floor((min(.62,.1+1.1*tone)+.38*pick)*uGlyphGrid.z),1.,uGlyphGrid.z-1.);
+  vec2 k=1./(size*uGlyphGrid.xy);
+  float ink=min(1.,textureGrad(tGlyphs,(vec2(g,uGlyphGrid.w)+clamp(q,.03,.97))/uGlyphGrid.xy,(r*gx)*k,(r*gy)*k).r*1.35)*here;
+  vec3 own=mix(dye*(.62+.5*h),lightInk,clamp(layer*.13+stir*.38*h2*h2+max(0.,tone-.7)*.9,0.,.7));
+  c=mix(c*(1.-.45*here*step(.5,layer)*smoothstep(.75,.3,length(q-.5))),own,ink);
+ }}
+vec3 printed(vec2 m,float cell,float facing,float lamp,vec3 ground,vec3 dye,vec3 lightInk){
+ vec3 c=ground;
+ scatter(c,m,cell,0.,.02,.42,facing,lamp,dye*.62,lightInk);
+ scatter(c,m,cell*1.3,1.,.30,.78,facing,lamp,dye*.95,lightInk);
+#ifndef CLOTH_LEAN
+ scatter(c,m,cell*1.65,2.,.60,1.12,facing,lamp,dye*1.25,lightInk);
+#endif
+ return c;}
 `
 const BODY = /* glsl */`
-{float facing=gl_FrontFacing?1.:-1.;vec2 m=vWeave*uClothSize;vec4 here=texture2D(tWeave,vWeave);float swing,swing2;
- float ink=mix(layer(m,uCell,facing,swing),layer(m,uCell*${LADDER.toFixed(5)},facing,swing2),uBlend);
- float fold=clamp(here.x*facing,-1.,1.),shade=mix(.09,1.1,smoothstep(-.75,.9,fold));
- // The body is plain shaded cloth: velvet, dark face-on and lit along the folds. Symbols cannot carry folds this soft, so the weave is only a hint.
- float graze=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.2);
- vec3 lit=(outgoingLight*.2+diffuseColor.rgb*(.015+.1*here.z*here.z+.2*graze))*shade*mix(1.08,.72,vWeave.y);
- vec3 cloth=lit*mix(.86,1.18,ink);
- // Symbols live where the cloth moves and where it ends: hem first, then the crests of the folds.
- float big=uCell*2.,seed;vec3 s=weave(m,big,facing,seed);float hem=smoothstep(.55,1.,vWeave.y),end=smoothstep(.93,.985,vWeave.y);
- float rise=max(smoothstep(seed*.8+.16,seed*.8+.4,s.y*(.35+.95*hem)+max(fold,0.)*.12*s.y),end*step(.35,seed));
- float mark=stamp(m,big,.5+.49*seed),top=mark*rise;
- if(vWeave.y>.975&&mark<.35)discard;   // frayed: the last row is only symbols
- vec3 pale=mix(lit*3.+diffuseColor.rgb*.55,vec3(luminance(lit)*1.4+.34),.34);
- outgoingLight=mix(cloth*(1.-.2*rise),pale,top);}
+{float facing=gl_FrontFacing?1.:-1.;vec2 m=vWeave*uClothSize;
+ vec3 pigment=diffuseColor.rgb;float lamp=min(.45,luminance(outgoingLight)*1.6);
+ vec3 ground=pigment*.055+outgoingLight*.03,dye=pigment*.62+outgoingLight*.55,lightInk=mix(pigment*1.5,vec3(luminance(pigment)*.6+.5),.5)*(.7+lamp);
+ vec3 c=printed(m,uCell,facing,lamp,ground,dye,lightInk);
+ if(uBlend>.01)c=mix(c,printed(m,uCell*${LADDER.toFixed(5)},facing,lamp,ground,dye,lightInk),uBlend);
+ // Frayed: the last row has no cloth behind its symbols.
+ if(vWeave.y>1.-uCell*1.1/uClothSize.y&&luminance(c)<luminance(ground)*2.2)discard;
+ outgoingLight=c;}
 #include <opaque_fragment>
 gl_FragColor.a=${CLOTH_ALPHA.toFixed(2)};`
 
 /** glyphs: post.glyphSheet() -> {texture, count, rows, rampCount}; row 4 is the cloth and character alphabet. */
-function clothMaterial(THREE, colour, uniforms) {
+function clothMaterial(THREE, colour, uniforms, lean) {
   const m = new THREE.MeshLambertMaterial({color: colour, side: THREE.DoubleSide})
+  if (lean) m.defines = {CLOTH_LEAN: 1}
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 weaveUv;varying vec2 vWeave;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWeave=weaveUv;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <opaque_fragment>', BODY)
   }
-  m.customProgramCacheKey = () => 'printed-cloth-2'
+  m.customProgramCacheKey = () => 'printed-cloth-3' + lean
   m.userData.asciiMaterialKind = 'cloth'
   return m
 }
@@ -137,11 +152,12 @@ export function createClothSystem({THREE, scene, glyphs = null, sunDirection = n
   const sheet = glyphs ?? {texture: blank, count: 1, rows: 1, rampCount: 2}
   const grid = new THREE.Vector4(sheet.count, sheet.rows, sheet.rampCount, Math.min(4, sheet.rows - 1))
   const sun = (sunDirection ?? new THREE.Vector3(.45, .62, .5)).clone().normalize(), wind = [0, 0, 0]
+  const uClothTime = {value: 0}
   let left = 0, clock = 0, turn = 0
 
   function add({cols, rows, width, height, colour, pin, bodies = () => [], visible = () => true, windScale = 1, gather = 1}) {
     const sim = createClothSim({cols, rows, width, height, gather}), n = sim.count, g = new THREE.BufferGeometry()
-    const uv = new Float32Array(n * 2), index = [], state = new Float32Array(n * 4), swing = new Float32Array(n)
+    const uv = new Float32Array(n * 2), index = [], state = new Float32Array(n * 4), swing = new Float32Array(n), stir = new Float32Array(n), push = new Float32Array(n), before = new Float32Array(n * 3)
     for (let i = 0; i < n; i++) { uv[i * 2] = i % cols / (cols - 1); uv[i * 2 + 1] = Math.floor(i / cols) / (rows - 1) }
     for (let y = 0; y + 1 < rows; y++) for (let x = 0; x + 1 < cols; x++) { const a = y * cols + x; index.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1) }
     const normal = new Float32Array(n * 3), position = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)
@@ -149,8 +165,8 @@ export function createClothSystem({THREE, scene, glyphs = null, sunDirection = n
     // Half floats: linear filtering of 32-bit floats is an extension phones often lack.
     const half = new Uint16Array(n * 4), map = new THREE.DataTexture(half, cols, rows, THREE.RGBAFormat, THREE.HalfFloatType)
     map.minFilter = map.magFilter = THREE.LinearFilter
-    const uniforms = {tWeave: {value: map}, tGlyphs: {value: sheet.texture}, uGlyphGrid: {value: grid}, uClothSize: {value: new THREE.Vector2(width, height)}, uCell: {value: .04}, uBlend: {value: 0}}
-    const material = clothMaterial(THREE, colour, uniforms), mesh = new THREE.Mesh(g, material)
+    const uniforms = {tWeave: {value: map}, tGlyphs: {value: sheet.texture}, uGlyphGrid: {value: grid}, uClothSize: {value: new THREE.Vector2(width, height)}, uCell: {value: .04}, uBlend: {value: 0}, uClothTime}
+    const material = clothMaterial(THREE, colour, uniforms, lean), mesh = new THREE.Mesh(g, material)
     mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = !lean; group.add(mesh)
     const item = {sim, mesh, uniforms, state, swing, pin, bodies, visible, windScale, centre: new THREE.Vector3(), ready: false,
       dispose() { mesh.removeFromParent(); g.dispose(); material.dispose(); map.dispose(); all.splice(all.indexOf(item), 1) }}
@@ -168,8 +184,14 @@ export function createClothSystem({THREE, scene, glyphs = null, sunDirection = n
         const want = clamp(speed * .34 + Math.max(0, off - .16) * 1.5, 0, 1)
         swing[i] += (want - swing[i]) * (want > swing[i] ? .35 : .06)
         const light = Math.abs(nn[k] * sun.x + nn[k + 1] * sun.y + nn[k + 2] * sun.z)
-        state[i * 4] = clamp(out * 3.2, -1, 1); state[i * 4 + 1] = swing[i]; state[i * 4 + 2] = light; state[i * 4 + 3] = 1
+        // Stir: a change of speed knocks the symbols loose here, and the knock runs on through the cloth as a wave.
+        const vx = p[k] - q[k], vy = p[k + 1] - q[k + 1], vz = p[k + 2] - q[k + 2], jolt = Math.hypot(vx - before[k], vy - before[k + 1], vz - before[k + 2]) / STEP
+        before[k] = vx; before[k + 1] = vy; before[k + 2] = vz
+        const near = (stir[x ? i - 1 : i] + stir[x + 1 < cols ? i + 1 : i] + stir[y ? i - cols : i] + stir[y + 1 < rows ? i + cols : i]) / 4
+        push[i] = (push[i] + (near - stir[i]) * .42 + Math.max(0, jolt - .3) * .045 - stir[i] * .03) * .95
+        state[i * 4] = clamp(out * 3.2, -1, 1); state[i * 4 + 1] = swing[i]; state[i * 4 + 2] = light
       }
+      for (let i = 0; i < n; i++) { stir[i] = clamp(stir[i] + push[i], -1, 1.2); state[i * 4 + 3] = clamp(Math.abs(stir[i]) * 1.15 - .04 + swing[i] * swing[i] * .5 * (i / n) ** 2, 0, 1) }
       for (let i = 0; i < half.length; i++) half[i] = THREE.DataUtils.toHalfFloat(state[i])
       map.needsUpdate = true
     }
@@ -212,7 +234,7 @@ export function createClothSystem({THREE, scene, glyphs = null, sunDirection = n
     impulse(at, radius = 3, push = 6) { for (const c of all) if (c.ready) c.sim.impulse(at.x, at.y, at.z, radius, push) },
     /** walkers: [{x, y, z, r}] everybody who may brush against a banner. pxPerMetreAtOne: how many pixels one metre covers from one metre away. */
     update(dt, eye, {walkers = [], pxPerMetreAtOne = 600, ratio = 1, frozen = false} = {}) {
-      clock += dt; left = Math.min(left + (frozen ? 0 : dt), STEP * 3)
+      clock += dt; if (!frozen) uClothTime.value = (uClothTime.value + dt) % 600; left = Math.min(left + (frozen ? 0 : dt), STEP * 3)
       const steps = Math.floor(left / STEP + 1e-6); left -= steps * STEP
       const breeze = 1.1 + .8 * Math.sin(clock * .37) + .5 * Math.sin(clock * 1.13 + 2)
       turn++

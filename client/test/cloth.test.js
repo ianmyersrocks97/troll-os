@@ -39,12 +39,12 @@ test('nobody stands inside the cloth and a respawn does not tear it across the c
   s.step([0, 0, 0], [])
   assert.ok(hem(s, 0) > 79)
 })
-test('printed characters stay inside their size band at every distance and at least 3.5 times denser than the near world', () => {
+test('printed characters stay inside their size band at every distance and finer than the near world', () => {
   for (let d = 1; d < 48; d *= 1.07) {
     const {cell, blend} = clothCell(d, 700), px = cell * 700 / d
     assert.ok(px <= CLOTH_CELL_PX + 1e-6 && px > CLOTH_CELL_PX / Math.SQRT2 - 1e-6, d + 'm ' + px)
     assert.ok(blend >= 0 && blend <= 1)
-    assert.ok(8 * 11 / (px * px * .6) > 3.4)
+    assert.ok(8 * 11 / (px * px * .62) > 2.8)
   }
 })
 test('the mark of printed cloth lies above every other material and is passed through', () => {
