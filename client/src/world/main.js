@@ -21,7 +21,7 @@ import {createJobs, checkOrder, isOpen} from './jobs.js'
 import {createKeeper} from './keeper.js'
 import {createLink, createGovernor} from './link.js'
 import {createPanels, createTags, $, el} from './panels.js'
-import {createGenie} from './genie/index.js'
+import {createGenie} from '../../../scaffold/interface/genesis/genie/index.mjs'
 import {createBlobMenuRegistry} from './genie/menus.js'
 import {planOf, templeCells, wingCells} from './plans.js'
 import {createHeadLean, createHold, createStanceGate, createClock, createSpeed, createWrists, createCombatCamera, NO_FACE, PALM_S} from '../input/combatTracker.js'
@@ -157,7 +157,7 @@ async function start() {
       if (realm?.place) stage.light(realm.place)
       if (tree && realm && base) syncPostAscii()
     }
-    if (['menu', 'zones', 'arcane'].includes(panels?.open)) panels.paint()
+    genie?.ring.fresh(); if (['menu', 'zones'].includes(panels?.open)) panels.paint()
     else panels?.fresh()
     genie?.react('theme')
     return theme
@@ -220,7 +220,7 @@ async function start() {
     },
     realmScene(delta) { realm.nextBackdropScene(delta) },
     undo() { const c = undo.pop(); if (!c) return panels.say('Nothing to undo.'); try { change(c); mend(); panels.say('Undone.', 1200) } catch (e) { panels.say(e.message) } },
-    go, opened(on) { const by = on && level !== 'base' && innerWidth > 900 ? 215 : 0; by ? camera.setViewOffset(innerWidth, innerHeight, by, 0, innerWidth, innerHeight) : camera.clearViewOffset(); player.on = level === 'base' && !on; $('aim').hidden = level !== 'base' || on },
+    go, opened(on) { const by = on && panels.open !== 'genie' && level !== 'base' && innerWidth > 900 ? 215 : 0; by ? camera.setViewOffset(innerWidth, innerHeight, by, 0, innerWidth, innerHeight) : camera.clearViewOffset(); player.on = level === 'base' && !on; $('aim').hidden = level !== 'base' || on },
     pin(j, widget) {
       const again = j.order && ['order.furniture'].includes(j.order.cmd) ? j.order : j.source === 'hive' ? {hive: j.hiveId} : null
       if (widget === 'button' && !again) { panels.say(`${j.title} exists once, so there is nothing for a button to repeat.`); return false }
@@ -247,7 +247,6 @@ async function start() {
     print: setPrint,
     chat(v) { genie.setChat(v) },
     stopAll() { jobs.stopAll(); jobs.stopHive().then(() => panels.say('Everything open was stopped.'), e => panels.say('This page’s jobs were stopped. HIVE did not answer: ' + e.message)) },
-    home() { location.href = '/' },
     async computeTier(next) {
       if (next === 'headless') {
         keeper.touched()
@@ -275,9 +274,10 @@ async function start() {
     },
   }
   const menus = createBlobMenuRegistry({act, open: name => panels.show(name), get: () => ({
-    level, theme, themes: THEME_IDS.map(id => ({id, label: THEMES[id].label})), realmName: nameOf(realm?.god ?? panels.state.god), home: !!readCoordinatorMeta(), biomes: BIOME_ORDER.map(id => ({id, name: getBiomeSpec(id).name})), biome: base.biomeId, night: base.isNight,
+    level, theme, themes: THEME_IDS.map(id => ({id, label: THEMES[id].label})), realmName: nameOf(realm?.god ?? panels.state.god), biomes: BIOME_ORDER.map(id => ({id, name: getBiomeSpec(id).name})), biome: base.biomeId, night: base.isNight,
     stars: base.gtaMonsters.stars, mobs: base.gtaMonsters.count, wanted: formatWantedStars(base.gtaMonsters.stars), building: buildMode, ascii: level === 'realm' ? realm.getAsciiSettings().asciiEnabled : worldAsciiOn, chat: genie.chat})})
-  genie = createGenie({canvas: $('genie-ink'), button: $('genie'), bubble: $('genie-says'), live: $('say'), lean, onPoke(page) { sound.wake(); genie.react('poke'); panels.toggle(page ?? 'genie') }, rect: () => $('side').getBoundingClientRect(),
+  genie = createGenie({place: 'tree', menu: {title: 'World Tree', own: () => menus.page('genie').groups[0].items, stop: act.stopAll, live: !!readCoordinatorMeta()}, live: $('say'), lean, about: () => meter,
+    onPoke(page) { sound.wake(); genie.react('poke'); panels.toggle(page ?? 'genie') }, onRing: on => panels.ring(on), rect: () => $('side').getBoundingClientRect(),
     busy: () => level === 'base' && (gate.mode === 'COMBAT' || base.gtaMonsters.count > 0),
     /** Small talk about what is so right now, and only that. */
     facts() {
@@ -321,7 +321,7 @@ async function start() {
       syncPostAscii()
       panels.say(on ? 'High-contrast 6×9 ASCII enabled.' : 'Engraved press mode enabled.', 2000)
     }
-    if (panels.open === 'arcane') panels.paint()
+    genie.ring.fresh()
   }
   function destroyVoxelsInBlast(at, radius) {
     if (!Number.isFinite(radius) || radius <= 0.2) return 0
@@ -602,7 +602,7 @@ async function start() {
   }
   const SPELL_SIGIL_GLYPHS = ['✕', '◌', '◎', '✡', '⚡', '△', '▽', '◇']
   function paintWorldBar() {
-    if (panels.open === 'world') panels.paint()
+    genie.ring.fresh()
     const wb = $('world-bar')
     if (!wb) return
     const snap = handSigns.snapshot()
@@ -704,8 +704,8 @@ async function start() {
       KeyJ: () => { if (level === 'base') setTimeOfDay(base.isNight ? 'day' : 'night') },
       KeyB: () => panels.toggle('shop'),
       KeyL: () => panels.toggle('wire'),
-      KeyM: () => panels.open ? panels.close() : panels.show('genie'),
-      Escape: () => { panels.open ? panels.close() : level === 'realm' ? realm.back() : 0 },
+      KeyM: () => panels.open ? panels.close(true) : panels.show('genie'),
+      Escape: () => { panels.open ? panels.close(true) : level === 'realm' ? realm.back() : 0 },
       KeyU: () => act.undo(),
     }, inBase = {
       KeyE: use,

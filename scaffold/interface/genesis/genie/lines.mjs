@@ -1,6 +1,6 @@
 // What he says. He knows he is in a page, he knows you are out there, and he is on your side.
 // A line is [text, mood], or [text, mood, page] when he offers something. He never promises, never scolds, and never claims to see you.
-export const LINES = {
+const ALL = {
   hello: [['Oh! You opened me. Best tab you have.', 'yay'], ['Hi! I am the menu. Also your friend. Mostly your friend.', 'grin'], ['You again! I was just... floating. Professionally.', 'happy']],
   hint: [['Press M or poke me. I turn into the menu. It tickles.', 'cheeky'], ['Lost? Press M. I become whatever you need.', 'happy']],
   // Questions, the most of his small talk. The third part is the page he turns into when you click him while he asks.
@@ -64,6 +64,7 @@ export const LINES = {
   open: [['Ta-da! I am furniture now!', 'yay'], ['Hold still, I am becoming a rectangle.', 'effort'], ['Menu mode. Please keep hands inside the genie.', 'cheeky'], ['One menu, extra face.', 'cool']],
   zones: [['Where to? I am all map.', 'grin']], world: [['The world. I will just hold it for you.', 'proud']], shop: [['Workshop! I am the shed AND the salesman.', 'grin']], arcane: [['Style advice from a floating blob. Bold.', 'cool']],
   wire: [['Careful, this is what I look like inside.', 'shock']], menu: [['Settings. Please do not turn me off.', 'cry']], realm_desk: [['A god’s desk. Do not touch the lightning.', 'side']],
+  ring: [['Ta-da! Everything. Round me. As it should be.', 'yay'], ['Pick one! They are all my favourite.', 'grin'], ['Look, planets! I am the sun!', 'cool'], ['Whole system, one circle. I do not even get dizzy. Much.', 'dizzy']],
   close: [['Pop! Back to blob.', 'grin'], ['Ahh. Stretchy.', 'happy'], ['I kept your place warm.', 'love']],
   done: [['It is finished! You ordered it and it EXISTS!', 'yay'], ['Fresh out of the workshop! Still warm!', 'grin']],
   fail: [['That one fell over. Happens to the best of us. Try again?', 'cry']],
@@ -74,9 +75,40 @@ export const LINES = {
   wiping: [['You have a smudge. Right... there. Got it.', 'proud']], chasing: [['Come here, little arrow!', 'effort']], love: [['This is my heart. It is also my body. Efficient.', 'love']], confusion: [['I turned into a question. What was the question?', 'dizzy']],
 }
 
+/** About things that only the World Tree has. */
+const TREE = /\btree\b|Mend button|gods upstairs|entire world|fifty tiny gods/i
+/** What he only says on one screen. */
+const HERE = {
+  tree: {},
+  home: {
+    hello: [['Oh! You opened me. Best desk you have.', 'yay'], ['Hi! I am the menu. Also your friend. Mostly your friend.', 'grin'], ['You again! I was just... floating. Professionally.', 'happy']],
+    hint: [['Tap me or press F2. Everything lives in my ring.', 'cheeky'], ['I am in your way? Drag me to any edge. I do not mind. I mind a little.', 'side'], ['Hold me down for your favourite. You pick it. I guard it.', 'proud']],
+    ask: [
+      ['Want to play something? I know where the games are. They are in me.', 'yay', 'games'], ['One round of 2048? For science?', 'cheeky', '2048'], ['Got a mess of pictures? I like messes.', 'grin', 'sort'],
+      ['Shall we write a thing? One line counts as a thing.', 'happy', 'work'], ['Do you want to squeeze an orb? It is allowed here.', 'dizzy', 'hold'], ['Rest a bit? I will hold the screen up.', 'proud', 'sleep'],
+      ['What are we planning? World peace? Lunch?', 'grin', 'planning'], ['Lost? I have a guide. I am also a guide. Read the guide.', 'side', 'help'], ['Too bright? Too small? I have a page of knobs.', 'happy', 'settings'],
+    ],
+    idle: [['This desk is very tidy. I float so I do not leave rings.', 'proud'], ['There was a tiny menu here once. I ate it. Now every page is in me.', 'cheeky'], ['I am made of letters. You type letters. We are basically cousins.', 'side']],
+  },
+  arena: {
+    hello: [['Two genies! One fights. I do the talking.', 'yay'], ['Welcome to the arena! I brought snacks. They are commas.', 'grin']],
+    hint: [['Tap me or press M. The spell book is in my ring.', 'cheeky'], ['Hold me down for your favourite. Or drag me to the edge, ringside.', 'wink']],
+    ask: [['Want to learn a spell? The gods teach. I heckle.', 'yay', 'gods'], ['Shall we set up a fight? Nobody gets hurt. They are letters.', 'grin', 'fights'], ['City, meadow or building yard?', 'happy', 'places'], ['Do you want Golem to build you something?', 'proud', 'build']],
+    idle: [['That one down there also says he is the Genie. We are both right.', 'side'], ['I would fight too, but somebody has to be the button.', 'cool'], ['Reset puts every brick back. I love that about bricks.', 'happy']],
+  },
+  flat: {
+    hello: [['Flat day! No 3D here. I look good in any number of D.', 'cool']],
+    hint: [['The fights need 3D. The gods and their spells you can read right here.', 'happy']],
+    ask: [], idle: [['Two dimensions. Cosy. Less to dust.', 'happy']],
+  },
+}
+export const LINES = ALL, PLACE_LINES = HERE
+
 /** Draws lines without saying the same thing twice in a row, or soon again. */
-export function createLines(rng = Math.random) {
-  const heaps = new Map()
+export function createLines(rng = Math.random, place = 'tree') {
+  // Off the World Tree he does not offer what only stands there, and says what is so where he is.
+  const LINES = {...ALL, ...Object.fromEntries(Object.entries(HERE[place] ?? {}).map(([k, l]) => [k, k === 'ask' || k === 'idle' ? [...(place === 'tree' ? [] : ALL[k].filter(([text, , page]) => (!page || page === 'genie') && !TREE.test(text))), ...l] : l]))}, heaps = new Map()
+  if (place !== 'tree') for (const k of ['meadow', 'base', 'realm', 'zones', 'shop', 'arcane', 'wire', 'menu', 'realm_desk']) delete LINES[k]
   return {
     has: topic => Object.hasOwn(LINES, topic),
     pick(topic) {
