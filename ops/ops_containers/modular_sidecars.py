@@ -199,15 +199,17 @@ def _build_compose_doc(module_id: str, pins: dict[str, Any]) -> tuple[dict[str, 
     services: dict[str, Any] = {}
 
     if module_id == "localai":
+        volumes_top["localai_cfg"] = {}
         services[svc_name] = {
             "image": entry["ref"],
+            "user": "10001:10001",
             "restart": "no",
             "read_only": False,
             "security_opt": ["no-new-privileges:true"],
             "cap_drop": ["ALL"],
             "ports": [f"127.0.0.1:{entry['loopback_port']}:{entry['container_port']}"],
             "environment": dict(_SAFE_ENV_BY_MODULE[module_id]),
-            "volumes": ["/mnt/d/Models/localai:/models:ro"],
+            "volumes": ["/mnt/d/Models/localai:/models:ro", "localai_cfg:/configuration"],
             "networks": ["mod_edge_net", "mod_internal_net"],
             "mem_limit": "4096m",
             "cpus": "2.0",
