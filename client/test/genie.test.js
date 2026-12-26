@@ -50,7 +50,8 @@ test('the old bars and the clarity setting are gone from the page', () => {
 })
 
 test('words: known moods, short, no line twice in a row; shapes: the page, his head and every picture have cells and a place for a face', () => {
-  for (const [topic, list] of Object.entries(LINES)) for (const [line, mood, page] of list) { if (page) assert.ok(['genie', 'zones', 'world', 'shop', 'arcane', 'wire', 'menu'].includes(page), page); assert.ok(mood in FACES, `${topic}: ${mood}`); assert.ok(line.length < 90, line) }
+  const panels = text('src/world/panels.js')
+  for (const [topic, list] of Object.entries(LINES)) for (const [line, mood, page] of list) { if (page) assert.match(panels, new RegExp(`^    ${page}\\(`, 'm'), page); if (/\bapp\b|fella|dressed/.test(line)) { assert.match(line, /cannot/); assert.equal(page, undefined) } assert.ok(mood in FACES, `${topic}: ${mood}`); assert.ok(line.length < 90, line) }
   assert.ok(LINES.ask.length >= 40 && LINES.ask.every(([line]) => line.includes('?')), 'he asks'); assert.equal(createLines(() => .3).pick('ask').page, LINES.ask.find(([line]) => line === createLines(() => .3).pick('ask').text)[2])
   const l = createLines(() => .3); let was = null; for (let i = 0; i < 200; i++) { const {text} = l.pick('idle'); assert.notEqual(text, was); was = text } assert.equal(l.pick('nothing'), null)
   const forms = JSON.parse(text('../scaffold/interface/genesis/genie-forms.json')), ids = new Set(forms.map(f => f.id.replace('genie-', ''))), index = text('src/world/genie/index.js')

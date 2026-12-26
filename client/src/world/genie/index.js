@@ -38,8 +38,8 @@ export function createGenie({canvas, button, bubble, live, lean, onPoke, busy = 
     body.become(act ? formShape(FORM.get(act), tall() * 1.25) : blobShape(tall(), blob))
   }
   const show = (text, secs, mood, important, page) => { said = {text, n: 0, left: secs, important}; offer = page; offerTill = Infinity; bubble.textContent = ''; bubble.classList.add('on'); bubble.classList.toggle('ask', !!page); if (mood) face.flash(mood, Math.min(secs, 3)) }
-  /** Small talk. It waits for real news to finish, and never goes to a screen reader. */
-  function talk(topic, line = lines.pick(topic)) { if (!line) return; if (said?.important) waiting = {...line, till: t + 7}; else show(line.text, 1.8 + line.text.length * .055 + (line.page ? 1.5 : 0), line.mood, false, line.page); nextTalk = t + SECONDS[chat] * (.75 + rng() * .5) }
+  /** Small talk. It waits for real news to finish, and never goes to a screen reader. With only the news on, there is none, whoever asks for it. */
+  function talk(topic, line = lines.pick(topic)) { if (!line || chat === 'news') return; if (said?.important) waiting = {...line, till: t + 7}; else show(line.text, 1.8 + line.text.length * .055 + (line.page ? 1.5 : 0), line.mood, false, line.page); nextTalk = t + SECONDS[chat] * (.75 + rng() * .5) }
   function idle(dt) {
     if ((blobT -= dt) < 0 && !act && !brain.menu && !calm) { blobT = 2.6; blob = (blob + 1) % 7; if (brain.state !== 'COMPANION_REACTIVE') body.become(blobShape(tall(), blob)) }
     if (brain.state !== 'COMPANION_IDLE') return
