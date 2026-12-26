@@ -380,3 +380,54 @@ def import_third_party_skill(src_dir: Path, dest_harness_root: Path, *, harness_
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return {"ok": True, "skill_dir": str(skill_dir), "files": sorted(copied), "shield_report": post_report.to_dict()}
+
+
+ALLOWED_MODULE_KEYS = frozenset({"id", "enabled", "source_refs"})
+FORBIDDEN_MODULE_SELF_CERT_KEYS = frozenset({
+    "risk_tier",
+    "d13_counsel_status",
+    "os_image_allowed",
+    "stop_behavior",
+    "rollback_cmd",
+    "port",
+    "license",
+})
+_MODULE_ID_RE = re.compile(r"^mod\.[a-z0-9][a-z0-9-]{1,62}$")
+_SAFE_SOURCE_REF_RE = re.compile(r"^[A-Za-z0-9._:/@+-]{1,160}$")
+
+
+def validate_capability_module_block(cap_data: dict[str, Any]) -> dict[str, Any] | None:
+    """Validate optional ``module`` block inside ``hive.capability.yaml`` (no self-certification).
+
+    Modules may only declare ``id``, ``enabled`` (default False), and ``source_refs``.
+    Risk tier, licence status, OS-image eligibility, port, rollback command, and Stop
+    behavior are owned strictly by human-reviewed HIVE registries (M3/M4/D13).
+    """
+    if not isinstance(cap_data, dict):
+        raise ValueError("capability metadata must be a mapping")
+    if "module" not in cap_data or cap_data["module"] is None:
+        return None
+    mod = cap_data["module"]
+    if not isinstance(mod, dict):
+        raise ValueError("module block must be a mapping")
+    forbidden_hit = sorted(k for k in mod if k in FORBIDDEN_MODULE_SELF_CERT_KEYS)
+    if forbidden_hit:
+        raise ValueError(f"module self-certification keys refused: {forbidden_hit}")
+    unknown = sorted(k for k in mod if k not in ALLOWED_MODULE_KEYS)
+    if unknown:
+        raise ValueError(f"unknown module block keys: {unknown}")
+    mod_id = mod.get("id")
+    if not isinstance(mod_id, str) or not _MODULE_ID_RE.fullmatch(mod_id):
+        raise ValueError(f"invalid module id: {mod_id!r}")
+    enabled = mod.get("enabled", False)
+    if not isinstance(enabled, bool):
+        raise ValueError("module.enabled must be a boolean")
+    refs = mod.get("source_refs", [])
+    if not isinstance(refs, list) or len(refs) > 32:
+        raise ValueError("module.source_refs must be a list of at most 32 strings")
+    clean_refs: list[str] = []
+    for ref in refs:
+        if not isinstance(ref, str) or not _SAFE_SOURCE_REF_RE.fullmatch(ref) or ".." in ref:
+            raise ValueError(f"unsafe module source_ref: {ref!r}")
+        clean_refs.append(ref)
+    return {"id": mod_id, "enabled": enabled, "source_refs": clean_refs}

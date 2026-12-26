@@ -151,6 +151,23 @@ def test_policy_exceptions_are_narrow():
     assert not ordinary["pass"] and ordinary["forbidden_hits"] >= 1
 
 
+def test_extended_restricted_and_gpl_license_gates():
+    for tok, kind in (
+        ("PolyForm" + "-Noncommercial", "restricted_license"),
+        ("Commons" + "-Clause", "restricted_license"),
+        ("SS" + "PL-1.0", "restricted_license"),
+        ("RSAL" + "v2", "restricted_license"),
+        ("G" + "PL-3.0", "unreviewed_gpl"),
+    ):
+        res = ra.audit_members({"scaffold/pkg/new_mod.py": f"# License: {tok}\n".encode()})
+        assert not res["pass"] and any(f["kind"] == kind for f in res["findings"]), (tok, res)
+    # Tampering app_bridge.yaml by 1 byte breaks its pinned external GPL ref.
+    yaml_path = Path(__file__).resolve().parents[1] / "config" / "app_bridge.yaml"
+    tampered = yaml_path.read_bytes().replace(b"\r\n", b"\n") + b"\n# tamper\n"
+    t_res = ra.audit_members({"scaffold/config/app_bridge.yaml": tampered})
+    assert not t_res["pass"] and any(f["kind"] == "unreviewed_gpl" for f in t_res["findings"])
+
+
 def _evil_tar(path: Path, kind: str) -> Path:
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as t:

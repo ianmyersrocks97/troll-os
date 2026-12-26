@@ -7085,6 +7085,15 @@ def create_app(
         "state_root": state_root,
     }))
 
+    from scaffold.coordinator.routes_hearth import build_router as _build_hearth_router
+    app.include_router(_build_hearth_router({
+        **{k: f17_ctx[k] for k in (
+            "check_origin", "check_token", "require_user_actor", "is_guest", "is_stopped", "f17_gates", "active_profile_id")},
+        "state_root": state_root,
+        "open_membrane": open_membrane,
+        "get_ledger": _get_v4_ledger,
+    }))
+
     def _comp_confirm_and_consume_t2_proposal(
         proposal_id: str,
         expected_tool_id: str,

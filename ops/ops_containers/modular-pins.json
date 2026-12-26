@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "work_id": "HX-WAVE2-MODULAR-20261225",
+  "checked_at": "2026-12-25T23:55:00+00:00",
+  "runtime": "rootless_podman_wsl_hexgenie",
+  "wsl_distro": "hexgenie",
+  "wsl_path": "D:\\WSL\\hexgenie",
+  "owner_c_free_floor_gb": 25,
+  "containers_pulled": false,
+  "containers_tested_live": false,
+  "d13_counsel_cleared": false,
+  "root_pins_yaml_untouched": true,
+  "note": "Real OCI index and linux/amd64 digests fetched anonymously on 2026-12-25 (Docker-Content-Digest == SHA-256 of raw manifest bytes). All pinned releases published >= 7 days before 2026-12-25. Nothing is pulled or started; live bring-up requires SBOM/Grype scans and explicit user launch.",
+  "images": {
+    "localai": {
+      "ref": "docker.io/localai/localai@sha256:a1d7e168f81f4da1ebaf065933c862b0a4377a16cfa5c3e8642c46cafea28a2c",
+      "amd64_digest": "sha256:5121d066508ffe38db341fc4cb1dfdcc4532264afbe3f8ead58b12087467c34c",
+      "version": "5.2.0",
+      "source_tag": "v5.2.0",
+      "published_at": "2026-12-05T09:08:37Z",
+      "source_url": "https://github.com/mudler/LocalAI/releases/tag/v5.2.0",
+      "license": "MIT",
+      "os_image_allowed": false,
+      "legal_signoff": "HOLD (D13 counsel)",
+      "runtime_status": "PINNED_NOT_PULLED",
+      "loopback_port": 18710,
+      "container_port": 8080,
+      "models_volume_host": "D:\\Models\\localai",
+      "osv": {
+        "status": "IMAGE_SBOM_GRYPE_REQUIRED_BEFORE_START",
+        "ids": []
+      }
+    },
+    "open_webui": {
+      "ref": "ghcr.io/open-webui/open-webui@sha256:a26ae0907221c1ad18662a25c4430116c65d53063d43586f9bffbb3e8e528523",
+      "amd64_digest": "sha256:00d2413a400c7d40b6b0494418db2d4fba1c95822e20b9ecf27daa4376161c67",
+      "version": "0.14.1",
+      "source_tag": "v0.14.1",
+      "published_at": "2026-12-17T09:10:47Z",
+      "source_url": "https://github.com/open-webui/open-webui/releases/tag/v0.14.1",
+      "license": "Custom 50-user branding (Open WebUI License)",
+      "os_image_allowed": false,
+      "legal_signoff": "HOLD (D13 counsel)",
+      "runtime_status": "PINNED_NOT_PULLED",
+      "loopback_port": 18720,
+      "container_port": 8080,
+      "osv": {
+        "status": "IMAGE_SBOM_GRYPE_REQUIRED_BEFORE_START",
+        "ids": []
+      }
+    },
+    "khoj": {
+      "ref": "ghcr.io/khoj-ai/khoj@sha256:eb2e44669df44b51cb206b394dc0a00c782ac152dda02c97c9e3dac3d643dbb4",
+      "amd64_digest": "sha256:6edad8f5864aaf8b79f17e642340def031b33550a3ce6f3f5f983e341ee9ffdb",
+      "version": "2.0.0-beta.28",
+      "source_tag": "2.0.0-beta.28",
+      "published_at": "2026-03-26T03:36:04Z",
+      "source_url": "https://github.com/khoj-ai/khoj/releases/tag/2.0.0-beta.28",
+      "license": "AGPL-3.0",
+      "os_image_allowed": false,
+      "legal_signoff": "HOLD (D13 counsel)",
+      "runtime_status": "PINNED_NOT_PULLED",
+      "loopback_port": 18730,
+      "container_port": 42110,
+      "osv": {
+        "status": "IMAGE_SBOM_GRYPE_REQUIRED_BEFORE_START",
+        "ids": []
+      }
+    }
+  }
+}

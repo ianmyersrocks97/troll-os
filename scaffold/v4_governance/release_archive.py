@@ -64,6 +64,20 @@ SECRETS = (
 # Forbidden licence/brand tokens are built from split strings so this file never carries them.
 _TOK_A, _TOK_F, _TOK_M = "a" + "gpl", "aff" + "ero", "mel" + "low"
 FORBIDDEN = re.compile(rf"\b{_TOK_A}(?:-?[0-9.]+)?\b|{_TOK_F}|{_TOK_M}".encode(), re.I)
+_TOK_PF, _TOK_CC, _TOK_SSPL, _TOK_RSAL, _TOK_BUSL, _TOK_EL = (
+    "poly" + "form",
+    "commons" + "[- ]clause",
+    "ss" + "pl",
+    "rsal" + "v2",
+    "bu" + "sl-1\\.1",
+    "elastic" + "-2\\.0",
+)
+RESTRICTED_NONOPEN = re.compile(
+    rf"\b(?:{_TOK_PF}(?:-noncommercial)?|{_TOK_CC}|{_TOK_SSPL}(?:v1|-1\.0)?|{_TOK_RSAL}|{_TOK_BUSL}|{_TOK_EL})\b".encode(),
+    re.I,
+)
+_TOK_G = "g" + "pl"
+COPYLEFT_GPL = re.compile(rf"\b{_TOK_G}-[23]\.0(?:-(?:only|or-later))?\b".encode(), re.I)
 POLICY = re.compile(rb"never[ -]bundl", re.I)
 # Text that polices licences (audit counts, scanners, "external subprocess only") rather than granting one.
 AUDIT_CTX = re.compile(rb"never[ -]bundl|bundl|external|hits?\b|forbidden|\bscan|\bzero\b|\b0\b", re.I)
@@ -71,6 +85,17 @@ PINNED_POLICY_FILES = {
     "scaffold/adapters_factory/media_3d.py": "82bd3fee20bfbb3d5d584a83eedfcd4658395dfb0bdec58908c306c17d35b99d",
     "scaffold/launcher/desktop_launcher.py": "4a0dce76a91c1b019157c15fba60d967bb0b647c58ec8487cb26db111355f0ec",
     "scaffold/v4_forge/app_bridge.py": "1116203fa2e0098aac05313ee48d10bd3355aa624d061ba1b16ae58ea7030240",
+}
+PINNED_EXTERNAL_GPL_REFS = {
+    "scaffold/adapters_factory/f15_mediagen.py": "c76aa22a94bfb8ba9da6f93dbd5dac87b661cec04b98060ff08fb75aa5b5705c",
+    "scaffold/adapters_factory/f15_video_nle.py": "ed3d5adfaa395ceb3c34c6f2e13b1a3694854d361b6a87fe81cfd6785ab8a05a",
+    "scaffold/adapters_factory/f16_3d_pipeline.py": "8a7e98cd8525eb26ba8517db5cec04c734ebe31fd70031f8da37e4c1a0cd3f9a",
+    "scaffold/adapters_factory/media_3d.py": "82bd3fee20bfbb3d5d584a83eedfcd4658395dfb0bdec58908c306c17d35b99d",
+    "scaffold/audio_pipeline/edit_list.py": "38e911535f28d988f1951ec21504e2beaca8e83ea4556692d2907b94f692fb30",
+    "scaffold/audio_pipeline/library.py": "1a89004a10f819751f59f054632180e7e250d0fbe2c08ba121b86f9213d60338",
+    "scaffold/audio_pipeline/narration.py": "40b586694fe2c74c4172e1c54ff20a0ce02e4b250b4f10e097a38ff94b1edaf2",
+    "scaffold/config/app_bridge.yaml": "96bbb49519bf70043a2f7bbf7417accfff5a61a8fdd7b9376cc20fd06ff4ceef",
+    "scaffold/coordinator/routes_ops.py": "d52f027cc6a67604a94a313b936d966475effae1ae4e0274122bc9d34b8d06a2",
 }
 VENDOR_DIR = "scaffold/interface/genesis/vendor/coach-portal/"
 NOTICE_ROW = re.compile(r"(?m)^\| `([^`]+\.mjs)` \| `([^`]+)` \| `([0-9a-f]{64})` \|$")
@@ -174,6 +199,7 @@ def audit_members(files: dict[str, bytes]) -> dict:
     """Scan every member; returns {pass, findings, policy_mentions, ...}. Never raises."""
     findings: list[dict] = []
     mentions: list[dict] = []
+    reviewed_gpl: list[dict] = []
     notice = files.get(VENDOR_DIR + "NOTICE.md", b"").decode("utf-8", "replace")
     owner_pins = {VENDOR_DIR + f: sha for f, _src, sha in NOTICE_ROW.findall(notice)}
     litellm_hits = db_hits = secret_hits = 0
@@ -223,13 +249,34 @@ def audit_members(files: dict[str, bytes]) -> dict:
             else:
                 findings.append({**row, "kind": "forbidden_string",
                                  "context": near.decode("utf-8", "replace").replace("\n", " ")[:200]})
+        for m in RESTRICTED_NONOPEN.finditer(blob):
+            word = m.group(0).decode("utf-8", "replace")
+            near = blob[max(0, m.start() - 120): m.end() + 120]
+            around = blob[max(0, m.start() - 120): m.start()] + b" " + blob[m.end(): m.end() + 120]
+            if name.endswith(".md") and not name.startswith(VENDOR_DIR) and AUDIT_CTX.search(around):
+                mentions.append({"path": name, "match": word, "reason": "audit_mention"})
+            else:
+                findings.append({"path": name, "match": word, "kind": "restricted_license",
+                                 "context": near.decode("utf-8", "replace").replace("\n", " ")[:200]})
+        for m in COPYLEFT_GPL.finditer(blob):
+            word = m.group(0).decode("utf-8", "replace")
+            near = blob[max(0, m.start() - 120): m.end() + 120]
+            around = blob[max(0, m.start() - 120): m.start()] + b" " + blob[m.end(): m.end() + 120]
+            digest = digest or _sha(blob)
+            if PINNED_EXTERNAL_GPL_REFS.get(name) == digest:
+                reviewed_gpl.append({"path": name, "match": word, "reason": "pinned_external_gpl_ref"})
+            elif name.endswith(".md") and not name.startswith(VENDOR_DIR) and AUDIT_CTX.search(around):
+                mentions.append({"path": name, "match": word, "reason": "audit_mention"})
+            else:
+                findings.append({"path": name, "match": word, "kind": "unreviewed_gpl",
+                                 "context": near.decode("utf-8", "replace").replace("\n", " ")[:200]})
         if name == HTML_PATH and HG_META.search(blob):
             findings.append({"path": name, "kind": "hg_coordinator_meta"})
     forbidden = sum(1 for f in findings if f["kind"] == "forbidden_string")
     return {"pass": not findings, "findings": findings, "zero_litellm": litellm_hits == 0,
             "zero_secrets": secret_hits == 0, "zero_dbs": db_hits == 0, "forbidden_hits": forbidden,
             "hg_coordinator_meta": sum(1 for f in findings if f["kind"] == "hg_coordinator_meta"),
-            "policy_mentions": mentions}
+            "policy_mentions": mentions, "reviewed_gpl_mentions": reviewed_gpl}
 
 
 def _write_targz(path: Path, entries: dict[str, tuple[bytes, int]]) -> bytes:
@@ -263,7 +310,7 @@ def build_release_archive(repo_root: Path, out_archive: Path, *, hive_ai_root: P
         "schema": SCHEMA, "source_commits": commits, "agui_protocol": AGUI_PROTOCOL,
         "source_date_epoch": SOURCE_DATE_EPOCH, "lock_digests": lock_digests, "os_evidence_digests": ev,
         "license_audit": {k: audit[k] for k in ("pass", "zero_litellm", "zero_secrets", "zero_dbs",
-                                                "forbidden_hits", "policy_mentions")},
+                                                "forbidden_hits", "policy_mentions", "reviewed_gpl_mentions")},
         "dropped_paths": list(RELEASE_DROP) + sorted(
             p for p in _git(Path(repo_root), "ls-tree", "-r", "--name-only", "HEAD").decode("utf-8").splitlines()
             if private_art(p)), "file_count": len(members), "files": {p: _sha(members[p][0]) for p in sorted(members)},

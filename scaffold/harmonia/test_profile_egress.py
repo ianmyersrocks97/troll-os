@@ -69,3 +69,19 @@ def test_allow_remote_true_or_missing_does_not_block():
 def test_invalid_profile_cap_fails_closed():
     with pytest.raises(ValueError):
         _remote("P2", profile={"data_class_max": "P9"})
+
+
+def test_child_profile_default_blocks_all_remote_egress(tmp_path):
+    from scaffold.stage6 import ProfileManager
+
+    pm = ProfileManager(tmp_path / "st")
+    try:
+        cid = pm.create_profile("Kid", "child")
+        bounds = pm.get_profile(cid)["boundaries"]
+        assert bounds["allow_remote"] is False and bounds["data_class_max"] == "P1"
+        for dc in ("P1", "P2"):
+            with pytest.raises(PermissionError, match="allow_remote=False"):
+                _remote(dc, profile=bounds)
+        assert check_egress("loc", "P0", is_local=True, profile_boundaries=bounds) == "P0"
+    finally:
+        pm.close()

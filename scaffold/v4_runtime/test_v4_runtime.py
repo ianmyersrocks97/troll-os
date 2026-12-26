@@ -1214,6 +1214,32 @@ def test_offline_integrity_arena_backtick_xmlns_and_template_url_fetch_blocked(t
     assert sorted(v["line"] for v in rep["violations"]) == [1, 2, 3]
 
 
+def test_router_yields_to_voice_priority_m6():
+    import httpx
+    from scaffold.gateway.vram_swap import enter_voice_priority
+    from scaffold.v4_runtime.router import DirectRouter
+
+    calls = []
+
+    def handler(request):
+        calls.append(str(request.url))
+        return httpx.Response(200, json={"model": "local-second", "choices": [{"message": {"content": "ok"}}]})
+
+    r = DirectRouter(transport=httpx.MockTransport(handler))
+    with enter_voice_priority():
+        yielded = r.route("background task")
+        assert yielded["mode"] == "declined"
+        assert yielded["reason"] == "voice_priority_yield"
+        assert yielded["model_calls"] == 0
+        assert calls == []
+        # Voice request itself still runs during voice priority.
+        voice_out = r.route("spoken question", voice_request=True)
+        assert voice_out["mode"] == "local-model" and voice_out["result"] == "ok" and len(calls) == 1
+    # Once voice priority exits, background requests proceed normally.
+    after = r.route("background task")
+    assert after["mode"] == "local-model" and len(calls) == 2
+
+
 def test_patch_gate_decodes_git_octal_quoted_paths() -> None:
     diff_text = (
         'diff --git "a/te\\163ts/foo.py" "b/te\\163ts/foo.py"\n'

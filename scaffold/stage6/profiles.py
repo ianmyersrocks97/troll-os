@@ -1,11 +1,16 @@
 """Rank 1: household profiles, editable preferences/boundaries, fail-closed Guest sandbox."""
 from __future__ import annotations
 
+import base64
 import json
+import os
 import re
 import secrets
 import sqlite3
 import time
+
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from . import check_actor, confine
 
@@ -23,6 +28,7 @@ _STRUCT = {
     "work_start": lambda v: isinstance(v, str) and bool(re.match(r"^([01]\d|2[0-3]):[0-5]\d$", v)),
     "work_end": lambda v: isinstance(v, str) and bool(re.match(r"^([01]\d|2[0-3]):[0-5]\d$", v)),
     "accounts_enabled": lambda v: isinstance(v, bool),
+    "allow_remote": lambda v: isinstance(v, bool),
 }
 _MAX_NOTE = 280
 _MAX_NOTES = 50
@@ -48,9 +54,34 @@ def _validate_settings(d: dict) -> dict:
     return out
 
 
+_ENC_PREFIX = "enc:v1:"
+
+
+def _load_or_create_key(state_dir, supplied: bytes | None) -> bytes:
+    if supplied is not None:
+        if not isinstance(supplied, (bytes, bytearray)) or len(supplied) != 32:
+            raise ValueError("encryption_key must be exactly 32 bytes")
+        return bytes(supplied)
+    key_path = confine(state_dir, "profiles.keymat")
+    if key_path.exists():
+        raw = key_path.read_bytes()
+        if len(raw) != 32:
+            raise ValueError("profiles.keymat must contain exactly 32 bytes")
+        return raw
+    key = secrets.token_bytes(32)
+    key_path.write_bytes(key)
+    try:
+        os.chmod(key_path, 0o600)
+    except OSError:
+        pass
+    return key
+
+
 class ProfileManager:
-    def __init__(self, state_dir):
+    def __init__(self, state_dir, *, encryption_key: bytes | None = None):
         self.db_path = confine(state_dir, "profiles.sqlite")
+        self._mem_key = _load_or_create_key(state_dir, encryption_key)
+        self._aead = AESGCM(self._mem_key)
         self._db = sqlite3.connect(self.db_path, check_same_thread=False)
         self._db.executescript(
             """
@@ -86,6 +117,7 @@ class ProfileManager:
         boundaries = _validate_settings(boundaries or {})
         if kind == "child":
             boundaries.setdefault("data_class_max", "P1")
+            boundaries.setdefault("allow_remote", False)
             prefs.setdefault("reading_level", "easy")
         if bootstrap_legacy_comms and (self.list_profiles() or self._meta("legacy_comms_owner")):
             raise ValueError("legacy communications can only be bound on initial setup")
@@ -147,12 +179,28 @@ class ProfileManager:
         self._db.commit()
 
     # ---- memories / tasks (owned per profile) -------------------------
+    def _encrypt_memory(self, profile_id: str, text: str) -> str:
+        nonce = secrets.token_bytes(12)
+        ct = self._aead.encrypt(nonce, text.encode("utf-8"), profile_id.encode("utf-8"))
+        return _ENC_PREFIX + base64.b64encode(nonce + ct).decode("ascii")
+
+    def _decrypt_memory(self, profile_id: str, stored: str) -> str:
+        if not isinstance(stored, str) or not stored.startswith(_ENC_PREFIX):
+            return stored  # legacy plaintext row compatibility
+        raw = base64.b64decode(stored[len(_ENC_PREFIX):].encode("ascii"), validate=True)
+        if len(raw) < 12 + 16:
+            raise ValueError("encrypted profile memory is truncated")
+        try:
+            return self._aead.decrypt(raw[:12], raw[12:], profile_id.encode("utf-8")).decode("utf-8")
+        except InvalidTag as exc:
+            raise PermissionError("profile memory authentication failed") from exc
+
     def add_memory(self, profile_id, text):
         if self._guest is not None and profile_id == self._guest["id"]:
             self._guest["memories"].append(text)
             return
         self.get_profile(profile_id)
-        self._db.execute("INSERT INTO memories VALUES(?,?)", (profile_id, text))
+        self._db.execute("INSERT INTO memories VALUES(?,?)", (profile_id, self._encrypt_memory(profile_id, text)))
         self._db.commit()
 
     def add_task(self, profile_id, title):
@@ -167,7 +215,10 @@ class ProfileManager:
         if self._guest is not None and profile_id == self._guest["id"]:
             return list(self._guest["memories"])
         self.get_profile(profile_id)
-        return [r[0] for r in self._db.execute("SELECT text FROM memories WHERE profile_id=?", (profile_id,))]
+        return [
+            self._decrypt_memory(profile_id, r[0])
+            for r in self._db.execute("SELECT text FROM memories WHERE profile_id=?", (profile_id,))
+        ]
 
     def tasks(self, profile_id):
         if self._guest is not None and profile_id == self._guest["id"]:
@@ -230,6 +281,8 @@ class ProfileManager:
         changes = _validate_settings(changes)
         if "data_class_max" in changes:
             raise PermissionError("guest data_class_max is fixed at P2")
+        if "allow_remote" in changes:
+            raise PermissionError("guest allow_remote cannot be changed")
         if changes.get("accounts_enabled") is True:
             raise PermissionError("guest accounts_enabled is fixed at False")
         self._guest["prefs"].update(changes)

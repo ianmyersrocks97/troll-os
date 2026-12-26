@@ -390,3 +390,25 @@ def test_apply_advisory_tightens_allow_only():
 def test_apply_advisory_unknown_verdict_becomes_block():
     assert JevAdvisor.apply_advisory("MAYBE", {"advisory": "allow"}) == "BLOCK"
     assert JevAdvisor.apply_advisory(None, {"advisory": "allow"}) == "BLOCK"
+
+
+def test_capability_module_block_validation_rejects_self_certification():
+    from scaffold.v4_forge.skill_interop import validate_capability_module_block
+
+    assert validate_capability_module_block({"id": "HIVE-1"}) is None
+    valid = validate_capability_module_block({
+        "id": "HIVE-1",
+        "module": {"id": "mod.hearth-ledger", "enabled": True, "source_refs": ["20-localai@v5.2.0"]},
+    })
+    assert valid == {"id": "mod.hearth-ledger", "enabled": True, "source_refs": ["20-localai@v5.2.0"]}
+    defaults = validate_capability_module_block({"module": {"id": "mod.answer-verify"}})
+    assert defaults == {"id": "mod.answer-verify", "enabled": False, "source_refs": []}
+    for bad_key in ("risk_tier", "stop_behavior", "rollback_cmd", "d13_counsel_status", "os_image_allowed", "port", "license"):
+        with pytest.raises(ValueError, match="self-certification"):
+            validate_capability_module_block({"module": {"id": "mod.bad", bad_key: "x"}})
+    with pytest.raises(ValueError, match="unknown module block keys"):
+        validate_capability_module_block({"module": {"id": "mod.bad", "extra": 1}})
+    with pytest.raises(ValueError, match="invalid module id"):
+        validate_capability_module_block({"module": {"id": "bad_id"}})
+    with pytest.raises(ValueError, match="source_ref"):
+        validate_capability_module_block({"module": {"id": "mod.bad", "source_refs": ["../escape"]}})

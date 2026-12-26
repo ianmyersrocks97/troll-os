@@ -162,12 +162,16 @@ class DirectRouter:
         shadow_artifact: Any = None,
         user_overrides: dict[str, str] | None = None,
         resolve_local: Callable[[], Any] | None = None,
+        voice_priority_check: Callable[[], bool] | None = None,
+        respect_voice_priority: bool = True,
     ):
         self.endpoint = validate_local_endpoint(endpoint)
         self.model = model
         # optional: () -> context manager of {"endpoint","model","reason","preferred",("role"),("request_extra")}; model None = call nothing now.
         # Held open for the whole request, so the chosen model cannot be swapped out under it (hive.gpu_swap.interactive).
         self.resolve_local = resolve_local
+        self.voice_priority_check = voice_priority_check
+        self.respect_voice_priority = bool(respect_voice_priority)
         self.skills: dict[str, Skill] = dict(skills or {})
         self.confidence_threshold = float(confidence_threshold)
         self.hosted_cli = hosted_cli
@@ -335,6 +339,7 @@ class DirectRouter:
         profile_boundaries: dict[str, Any] | None = None,
         response_schema: dict[str, Any] | None = None,
         schema_name: str = "hive_response",
+        voice_request: bool = False,
     ) -> dict[str, Any]:
         """Tier 0 skills, then Tier 1 local model (confidence >= bar), then Tier 2 only if approved."""
         action_id = action_id or uuid.uuid4().hex
@@ -350,9 +355,19 @@ class DirectRouter:
             profile_boundaries=profile_boundaries,
             response_schema=response_schema,
             schema_name=schema_name,
+            voice_request=voice_request,
         )
         self._record_shadow(action_id, text, out["mode"])
         return out
+
+    def _is_voice_priority_active(self) -> bool:
+        if self.voice_priority_check is not None:
+            return bool(self.voice_priority_check())
+        try:
+            from scaffold.gateway.vram_swap import is_voice_priority_active
+        except Exception:  # noqa: BLE001 - optional host module
+            return False
+        return bool(is_voice_priority_active())
 
     def _route_core(
         self,
@@ -365,6 +380,7 @@ class DirectRouter:
         profile_boundaries: dict[str, Any] | None,
         response_schema: dict[str, Any] | None = None,
         schema_name: str = "hive_response",
+        voice_request: bool = False,
     ) -> dict[str, Any]:
         override = self._match_user_override(text)
         if override is not None:
@@ -445,7 +461,8 @@ class DirectRouter:
                 )
             return self._ask_local(text, action_id, confidence, pc, "Your override asked", override_applied=True,
                                    override_key=matched_key, override_mode=override_mode,
-                                   response_schema=response_schema, schema_name=schema_name)
+                                   response_schema=response_schema, schema_name=schema_name,
+                                   voice_request=voice_request)
 
         if hosted_approved:
             pb = self.profile_boundaries if profile_boundaries is None else profile_boundaries
@@ -460,7 +477,8 @@ class DirectRouter:
             )
 
         return self._ask_local(text, action_id, confidence, pc, "I asked",
-                               response_schema=response_schema, schema_name=schema_name)
+                               response_schema=response_schema, schema_name=schema_name,
+                               voice_request=voice_request)
 
     @contextlib.contextmanager
     def _local_choice(self):
@@ -472,17 +490,29 @@ class DirectRouter:
 
     def _ask_local(self, text, action_id, confidence, pc, lead, *,
                    response_schema: dict[str, Any] | None = None,
-                   schema_name: str = "hive_response", **extra) -> dict:
+                   schema_name: str = "hive_response",
+                   voice_request: bool = False, **extra) -> dict:
         job = LOCAL_JOB.set(job_of(text))
         try:
             return self._ask_chosen(text, action_id, confidence, pc, lead,
-                                    response_schema=response_schema, schema_name=schema_name, **extra)
+                                    response_schema=response_schema, schema_name=schema_name,
+                                    voice_request=voice_request, **extra)
         finally:
             LOCAL_JOB.reset(job)
 
     def _ask_chosen(self, text, action_id, confidence, pc, lead, *,
                     response_schema: dict[str, Any] | None = None,
-                    schema_name: str = "hive_response", **extra) -> dict:
+                    schema_name: str = "hive_response",
+                    voice_request: bool = False, **extra) -> dict:
+        if self.respect_voice_priority and not voice_request and self._is_voice_priority_active():
+            return self._decline(
+                action_id,
+                confidence,
+                pc,
+                "Voice has compute priority right now, so I yielded instead of making you wait.",
+                "voice_priority_yield",
+                **extra,
+            )
         req_calls = [0]
         with self._local_choice() as choice:
             model, why = choice.get("model"), choice.get("reason")

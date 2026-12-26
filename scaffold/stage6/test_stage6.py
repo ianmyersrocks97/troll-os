@@ -38,12 +38,19 @@ def test_profile_crud_and_persistence(tmp_path):
     c = m.create_profile("Kid", "child")
     assert [p["kind"] for p in m.list_profiles()] == ["adult", "child"]
     assert m.get_profile(c)["boundaries"]["data_class_max"] == "P1"
+    assert m.get_profile(c)["boundaries"]["allow_remote"] is False
     assert m.get_profile(c)["prefs"]["reading_level"] == "easy"
+    m.update_boundaries(c, {"allow_remote": True})
+    assert m.get_profile(c)["boundaries"]["allow_remote"] is True
+    m.update_boundaries(c, {"allow_remote": False})
+    m.add_memory(a, "SECRET-MEMORY-42")
     m.update_preferences(a, {"motion_reduced": True, "notes": ["short answers at work", "metric units"]})
     m.update_boundaries(a, remove=["quiet_hours"])
     m.switch_active(a)
     m.close()
+    assert b"SECRET-MEMORY-42" not in (tmp_path / "profiles.sqlite").read_bytes()
     m2 = ProfileManager(tmp_path)
+    assert m2.memories(a) == ["SECRET-MEMORY-42"]
     p = m2.get_profile(a)
     assert p["prefs"]["motion_reduced"] is True and "metric units" in p["prefs"]["notes"]
     assert "quiet_hours" not in p["boundaries"]
