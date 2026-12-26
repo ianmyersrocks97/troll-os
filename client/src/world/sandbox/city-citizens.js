@@ -8,6 +8,7 @@ import {loadGuidePack} from '../../../../scaffold/interface/genesis/spatial/pack
 import {applyAsciiKeyLight} from './myr5-shading.js'
 import {printPack} from './printed-body.js'
 import {lifeOf} from './biome-life.js'
+import walkers from './walker-lock.json' with {type: 'json'}
 import {tagAsciiMaterial} from '../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 
 // Which god's body each one wears is the biome's business (biome-life.js): a god walks only in the city that shows his advert.
@@ -131,7 +132,7 @@ export function createCityCitizens({
     for (const [i, agent] of agents.entries()) {
       const god = gods[i % gods.length]
       let pack = null
-      try { pack = await loadGuidePack(THREE, GLTFLoader, bytesOf('god-' + god)) } catch { continue }
+      try { pack = await loadGuidePack(THREE, GLTFLoader, bytesOf('god-' + god), walkers.packs[god + '-lean.glb'] && walkers.packs) } catch { continue }
       if (mine !== round) { pack.dispose(); return }
       pack.root.scale.multiplyScalar(0.55 * (0.96 + 0.02 * (i % 5)))
       agent.god = god

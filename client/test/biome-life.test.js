@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {AD_TEXT, BIOME_LIFE} from '../src/world/sandbox/biome-life.js'
@@ -11,6 +13,8 @@ import {BIOME_SPECS} from '../src/world/sandbox/biome-specs.js'
 import {GODS} from '../../scaffold/interface/genesis/arena/roster.mjs'
 import {TITANS} from '../../scaffold/interface/genesis/arena/clips.mjs'
 import life from '../src/world/sandbox/life-lock.json' with {type: 'json'}
+import walkers from '../src/world/sandbox/walker-lock.json' with {type: 'json'}
+import homeRoom from '../../scaffold/interface/genesis/spatial/pack-lock.json' with {type: 'json'}
 
 const THREE = await import(pathToFileURL(join(process.env.CITY_ROOT || 'D:/hive-work/city-pin-b42edd3', 'node_modules/three/build/three.module.js')).href)
 
@@ -19,11 +23,20 @@ test('seven biomes, and nothing lives in two of them', () => {
   for (const what of ['ads', 'gods', 'herds', 'coaches']) { const all = Object.values(BIOME_LIFE).flatMap(l => l[what]); assert.equal(new Set(all).size, all.length, what + ' shared by two biomes') }
   const ads = Object.values(BIOME_LIFE).flatMap(l => l.ads)
   assert.deepEqual([...ads].sort(), Object.keys(AD_TEXT).sort()); assert.deepEqual([...ads].sort(), Object.keys(life.ads).sort())
+  const bodies = [...GODS, ...Object.values(walkers.packs).map(p => p.god)]
   for (const [id, l] of Object.entries(BIOME_LIFE)) {
-    assert.ok(l.gods.every(g => GODS.includes(g)), id); assert.ok(l.herds.every(c => coachLegs(c) === 4), id + ' herd must have four legs')
+    assert.ok(l.gods.every(g => bodies.includes(g)), id); assert.ok(l.herds.every(c => coachLegs(c) === 4), id + ' herd must have four legs')
     for (const c of [...l.herds, ...l.coaches]) assert.ok(life.bodies['coach-' + c], c)
     // A god walks only in the city that shows his advert: everybody advertised there who has a body, and nobody else.
-    assert.deepEqual([...l.gods].sort(), l.ads.filter(a => GODS.includes(a)).sort(), id); assert.ok(l.gods.length, id)
+    assert.deepEqual([...l.gods].sort(), l.ads.filter(a => bodies.includes(a)).sort(), id); assert.ok(l.gods.length, id)
+  }
+})
+test('a god who only walks has a checked lean pack, and no seat in the tree or the Home Room', () => {
+  for (const [file, pin] of Object.entries(walkers.packs)) {
+    const bytes = readFileSync(new URL('../src/world/sandbox/walkers/' + file, import.meta.url)), json = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12))), root = json.nodes[json.scenes[0].nodes[0]].extras
+    assert.equal(file, pin.god + '-lean.glb'); assert.equal(bytes.length, pin.bytes); assert.equal(createHash('sha256').update(bytes).digest('hex'), pin.sha256); assert.equal(pin.quality, 'lean')
+    assert.equal(root.pantheon_id, pin.god); assert.equal(root.pantheon_role, null); assert.ok(json.animations.some(a => a.name === 'WALK'))
+    assert.ok(!GODS.includes(pin.god) && !homeRoom.packs[file], pin.god); assert.equal(Object.values(BIOME_LIFE).filter(l => l.gods.includes(pin.god) && l.ads.includes(pin.god)).length, 1)
   }
 })
 test('every biome has its own people, beasts, monsters and one kaiju', () => {

@@ -1,0 +1,26 @@
+{
+ "note": "Gods who only walk in the city of their advert, by SHA-256. Made by the hive (pipelines/pantheon_3d/make_god.py), put here by install_walkers.py. No seat at the tree, no role, not in the Home Room.",
+ "packs": {
+  "freya-lean.glb": {
+   "god": "freya",
+   "bytes": 1155052,
+   "sha256": "3911d2988112121238c51cef765a85f9dcfbb86f97fb267beaff7e599a5617de",
+   "quality": "lean",
+   "texturePixels": 512
+  },
+  "hestia-lean.glb": {
+   "god": "hestia",
+   "bytes": 1101844,
+   "sha256": "42e76e0d0cbbd071e1efa21240cf51c656f1d9510143ed48a7c2800d848ddb38",
+   "quality": "lean",
+   "texturePixels": 512
+  },
+  "saraswati-lean.glb": {
+   "god": "saraswati",
+   "bytes": 1279660,
+   "sha256": "0ce3f09c64665ee52fa1dcc4a94730920b2f768e3fca80022a0bbd23b4eb93b3",
+   "quality": "lean",
+   "texturePixels": 512
+  }
+ }
+}

@@ -41,11 +41,11 @@ function inspectPack(bytes) {
   }
 }
 
-async function admittedBytes(bytes) {
+async function admittedBytes(bytes, pins) {
   if (!(bytes instanceof ArrayBuffer) || bytes.byteLength < 32 || bytes.byteLength > GUIDE_PACK_LIMIT) {
     throw invalid('missing, invalid, or oversized bytes')
   }
-  const matches = Object.values(lock.packs).filter(pin => pin.bytes === bytes.byteLength)
+  const matches = Object.values(pins).filter(pin => pin.bytes === bytes.byteLength)
   if (!matches.length) throw invalid('unrecognized size')
   if (!globalThis.crypto?.subtle) throw invalid('file verification unavailable')
   const copy = bytes.slice(0)
@@ -87,11 +87,11 @@ function disposeTree(tree) {
  * or a hand-over (GIVE, TAKE) over the expression; walking still wins. work says when the
  * item does its thing. itemPoint and freeHand answer for the last pose; glow lights the item. An item either belongs to a hand bone or stands
  * upright in the right fist (extras.stands: how high the fist rides on it). dispose owns the loaded GPU resources and
- * removes the guide from its parent.
+ * removes the guide from its parent. pins: which packs are admitted; the Home Room's own unless a caller brings another reviewed lock.
  */
-export async function loadGuidePack(THREE, GLTFLoader, bytes) {
+export async function loadGuidePack(THREE, GLTFLoader, bytes, pins = lock.packs) {
   if (THREE?.REVISION !== '187' || typeof GLTFLoader !== 'function') throw invalid('unsupported loader')
-  const {copy, metadata} = await admittedBytes(bytes)
+  const {copy, metadata} = await admittedBytes(bytes, pins)
   const manager = new THREE.LoadingManager()
   const blobUrls = new Set()
   manager.setURLModifier(url => {
