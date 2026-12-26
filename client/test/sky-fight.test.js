@@ -18,8 +18,8 @@ function arena({foes = 1, at = [0, 20, -12], hp = 30, height = 2.4, random = () 
 test('on the ground nothing is tracked, and landing lets go of everything', () => {
   const a = arena()
   assert.equal(a.s.attack(), null); assert.equal(a.s.pilot(a.m, DT), false); assert.equal(a.s.lock, null)
-  a.start(); assert.equal(a.s.lock, a.m)
-  a.s.land(); assert.equal(a.s.lock, null); assert.equal(a.s.on, false); assert.equal(a.s.pilot(a.m, DT), false); assert.equal(a.m.sky, null); assert.equal(a.s.struck(a.m, 'jab'), 'miss')
+  a.start(); assert.equal(a.s.lock, a.m); a.run(.1); a.m.sky.mode = 'aim'
+  a.s.land(); assert.equal(a.m.sky, null, 'no aim is kept for the next flight'); assert.equal(a.s.lock, null); assert.equal(a.s.on, false); assert.equal(a.s.pilot(a.m, DT), false); assert.equal(a.m.sky, null); assert.equal(a.s.struck(a.m, 'jab'), 'miss')
 })
 test('a punch from afar closes the gap by itself and lands; circling keeps the distance', () => {
   const a = arena(); a.start(); assert.ok(a.far() > REACH + girth(a.m))

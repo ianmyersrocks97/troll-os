@@ -497,7 +497,7 @@ async function start() {
       base.gtaMonsters.addHeat(heatForSpell(SKY_SPELL.id), 'spell:' + SKY_SPELL.id, player.eye)
       panels.say(touch ? 'Sky Fist! Dash, Smash, Punch. Land when you are done.' : 'Sky Fist! Punch, right button smashes, Shift dashes. 0 lands.', 3600); genie.react('fly')
     } else {
-      sky.land(); player.fly = null; player.target = null; player.pitch *= .15; heavy = false; thumb = {}
+      sky.land(); film.stop(); player.fly = null; player.target = null; player.pitch *= .15; heavy = false; thumb = {}
       camera.fov = own3 = level === 'base' ? 72 : 50; camera.updateProjectionMatrix()
       for (const s of ['left', 'right']) { handSigns.lockSign(s, 'idle_open', {emitEvent: false}); base.viewmodel.setHandSign(s, 'land_palms') }
       setTimeout(() => { if (!sky.on) for (const s of ['left', 'right']) base.viewmodel.setHandSign(s, 'idle_open', {confirmPop: false}) }, 900)
