@@ -3,6 +3,7 @@
 // more and more abilities rapidly climbs Wanted Stars (1★..5★) and brings waves of increasingly huge sculpted 3D monsters
 // into the city (all 12 SHA-256 verified monster GLBs from scaffold/interface/genesis/arena/monsters/).
 import {resolveFinishParams, applyAsciiKeyLight} from './myr5-shading.js'
+import {printBody} from './printed-body.js'
 import {tagAsciiMaterial} from '../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 
 export const WANTED_TIERS = Object.freeze([
@@ -73,6 +74,7 @@ totalEmissiveRadiance+=uEye*(eyeBand*1.8+chestSeam*0.55);`)
   mat.customProgramCacheKey = () => `monster-multitone-${arch.finish}`
   applyAsciiKeyLight(mat, 0.56)
   tagAsciiMaterial(mat, arch.finish.includes('metal') ? 'metal' : 'character')
+  if (!arch.finish.includes('metal')) printBody(mat)
   return mat
 }
 

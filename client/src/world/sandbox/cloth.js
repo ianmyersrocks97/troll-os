@@ -1,6 +1,7 @@
 // Cloth whose characters are printed on the cloth itself: they hang, fold, tilt and swing with it instead of sitting on the screen grid.
 // At rest it is a dense dark weave; where it swings out, larger bright characters surface along the hem (Ian's castle clip).
 // One solver (Verlet, distance constraints) for capes and banners. post.mjs passes these pixels through because alpha >= CLOTH_ALPHA_MIN.
+import {printSheetNow} from './printed-body.js'
 import {CLOTH_ALPHA} from '../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 
 export const CLOTH_CELL_PX = 7        // tallest a weave character gets, in CSS pixels (a near world cell is 11)
@@ -30,6 +31,7 @@ export function createClothSim({cols, rows, width, height, stiff = 1, gather = 1
   const count = links.length, A = Int32Array.from(links, l => l[0] * 3), B = Int32Array.from(links, l => l[1] * 3), REST = Float32Array.from(links, l => l[2]), WA = new Float32Array(count), WB = new Float32Array(count)
   links.forEach(([a, b, , s], i) => { const wa = a < cols ? 0 : 1, wb = b < cols ? 0 : 1, sum = wa + wb || 1; WA[i] = wa * s / sum; WB[i] = wb * s / sum })
   const TOP = Math.sqrt(GRAVITY * height) * STEP   // the push that swings a cloth this long out to about 60 degrees; harder blows go no further, so a cape never flies flat
+  const FAST = clamp(TOP * .9, .035, .14)          // nor does a wearer who spins round on his heel
   let time = 0, placed = false
   const sim = {
     cols, rows, width, height, p, q, pins, count: n,
@@ -57,7 +59,7 @@ export function createClothSim({cols, rows, width, height, stiff = 1, gather = 1
         const node = i / 3, u = node % cols / cols, v = Math.floor(node / cols) / rows
         const gust = .55 + .45 * Math.sin(time * 1.7 + u * 3.1 + v * 2.2) + .35 * Math.sin(time * 4.3 - u * 6 + v * 5)
         for (let a = 0; a < 3; a++) {
-          const speed = clamp((p[i + a] - q[i + a]) * DAMP, -.14, .14), acc = wind[a] * gust * (.3 + v) - (a === 1 ? GRAVITY : 0)
+          const speed = clamp((p[i + a] - q[i + a]) * DAMP, -FAST, FAST), acc = wind[a] * gust * (.3 + v) - (a === 1 ? GRAVITY : 0)
           q[i + a] = p[i + a]; p[i + a] += speed + acc * STEP * STEP
         }
       }
@@ -149,7 +151,7 @@ export const pleatDepth = (cols, clothWidth, rail) => Math.sqrt(Math.max(0, clot
 export function createClothSystem({THREE, scene, glyphs = null, sunDirection = null, ground = null, lean = false}) {
   const group = new THREE.Group(), all = [], blank = new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat)
   group.name = 'cloth'; scene.add(group); blank.needsUpdate = true
-  const sheet = glyphs ?? {texture: blank, count: 1, rows: 1, rampCount: 2}
+  const sheet = glyphs ?? printSheetNow() ?? {texture: blank, count: 1, rows: 1, rampCount: 2}
   const grid = new THREE.Vector4(sheet.count, sheet.rows, sheet.rampCount, Math.min(4, sheet.rows - 1))
   const sun = (sunDirection ?? new THREE.Vector3(.45, .62, .5)).clone().normalize(), wind = [0, 0, 0]
   const uClothTime = {value: 0}

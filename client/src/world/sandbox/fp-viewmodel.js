@@ -7,6 +7,7 @@
 //   tagRingClarityMaterial (75% less ASCII obscurity) and grow longer around the hand as more signs are chained!
 import {SIGN_CATALOG} from '../../input/handSigns.js'
 import {createMyr5Material} from './myr5-shading.js'
+import {printBody} from './printed-body.js'
 import {tagRingClarityMaterial} from '../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 
 export const FACTOR_SYMBOL_SHAPES = Object.freeze({
@@ -406,6 +407,8 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9} = 
   const handMat = createMyr5Material(THREE, {primary: '#d8a98a', finish: 'satin', roughness: 0.62, metalness: 0.05, keyStrength: 0.52, clarity: false, asciiMaterial: 'character'})
   const metalMat = createMyr5Material(THREE, {primary: '#b49562', finish: 'brushed-metal', roughness: 0.28, metalness: 0.78, keyStrength: 0.60, clarity: false, asciiMaterial: 'metal'})
   const sleeveMat = createMyr5Material(THREE, {primary: '#2c3246', finish: 'matte', roughness: 0.86, metalness: 0.06, keyStrength: 0.48, clarity: false, asciiMaterial: 'character'})
+
+  printBody(handMat, {skin: 1}); printBody(sleeveMat)
 
   const makeSlot = side => {
     const sideSign = side === 'left' ? -1 : 1

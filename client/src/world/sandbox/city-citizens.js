@@ -6,6 +6,7 @@
 //   skeletal stagger ('reel') & ragdoll launch ('thrown') when punched or blasted by spells, and smooth respawn.
 import {loadGuidePack} from '../../../../scaffold/interface/genesis/spatial/pack.mjs'
 import {applyAsciiKeyLight} from './myr5-shading.js'
+import {printPack} from './printed-body.js'
 import {tagAsciiMaterial} from '../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 
 export const CITY_CITIZEN_SPECS = Object.freeze([
@@ -130,6 +131,7 @@ export function createCityCitizens({
           const pack = await loadGuidePack(THREE, GLTFLoader, bytesOf('god-' + spec.baseGod))
           pack.root.scale.multiplyScalar(0.55)
           const prepStats = prepareCitizenPack(pack.root, lean)
+          printPack(THREE, pack.root, {lean})
           const rig = typeof createRig === 'function' ? createRig(pack.root) : null
           pack.root.traverse(o => { if (o.isMesh && o.visible) o.userData.citizenId = spec.id })
           pack.root.position.set(agent.x, agent.y, agent.z)

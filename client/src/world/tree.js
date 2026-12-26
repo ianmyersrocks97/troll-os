@@ -8,6 +8,8 @@ import {createThemeMaterials, buildZoneDioramaPlatform} from './landmarks.js'
 import {buildConnectors} from './connectors.js'
 import {createGodInteractionController} from './god-interaction.js'
 import {createAmbientBugs} from './sandbox/ambient-critters.js'
+import {createClothSystem} from './sandbox/cloth.js'
+import {PRINT} from './sandbox/printed-body.js'
 import {tagAsciiMaterial} from '../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
@@ -320,6 +322,8 @@ void main(){vec2 p=w.xz*.48;float w1=fbm(p+vec2(uTime*.12,-uTime*.08)),w2=fbm(p*
     zoneHitMeshes.push(ctrl.hitMesh)
     scene.add(ctrl.group)
   }
+  // A banner hangs from the front edge of every platform and swings when something happens there.
+  const cloth = createClothSystem({THREE, scene, lean}), banners = new Map(ZONES.filter(z => z.pos[1] > 1.5).map((zone, i) => [zone.id, cloth.addBanner({x: zone.pos[0], y: zone.pos[1] - .12, z: zone.pos[2] + zone.radius * .98, width: 1.25, height: 2, colour: ['#8a1a26', '#2a4a7c', '#4c3270', '#235a50', '#86602a'][i % 5]})]))
 
   // Mount spiral staircase, branch walkways, and 15 pulsing data-flow conduits
   const connectors = buildConnectors(THREE, {mats, initialTheme: currentTheme, lean})
@@ -465,6 +469,7 @@ void main(){vec2 p=w.xz*.48;float w1=fbm(p+vec2(uTime*.12,-uTime*.08)),w2=fbm(p*
   }
 
   function triggerZoneAction(zoneId, action) {
+    const b = banners.get(zoneId); if (b) cloth.impulse({x: b.centre.x, y: b.centre.y, z: b.centre.z - .8}, 2.5, 7)
     const ctrl = zoneControllers.get(zoneId)
     const zone = ZONE_BY_ID[zoneId]
     if (!ctrl || !zone) return false
@@ -651,6 +656,7 @@ void main(){vec2 p=w.xz*.48;float w1=fbm(p+vec2(uTime*.12,-uTime*.08)),w2=fbm(p*
 
       // Ambient glowing bugs drifting around the World Tree
       treeBugs.update(dt, frozen)
+      cloth.update(dt, camera.position, {frozen, pxPerMetreAtOne: PRINT.uPrintPx.value * camera.projectionMatrix.elements[5]})
 
       // Ambient drifting airships in Steampunk sky
       if (!frozen && steampunkSky.visible) {
@@ -728,7 +734,7 @@ void main(){vec2 p=w.xz*.48;float w1=fbm(p+vec2(uTime*.12,-uTime*.08)),w2=fbm(p*
       for (const p of parcels) { p.mesh.material.dispose(); p.mesh.removeFromParent() }
       parcels.length = 0
       connectors.dispose()
-      treeBugs.dispose()
+      treeBugs.dispose(); cloth.dispose()
       mats.dispose()
       bark.dispose()
       drawers.dispose()
