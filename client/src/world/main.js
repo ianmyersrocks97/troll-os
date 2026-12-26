@@ -762,7 +762,8 @@ async function start() {
         if (g) go('realm', g); else if (panels.open) panels.close(); else tree.whole()
       } else {
         const hit = tree.pickTarget(...point(e), camera)
-        if (hit?.kind === 'god') go('realm', hit.id)
+        if (hit?.kind === 'sandbox') { go('base'); genie.react('place'); panels.say('Entering the Sandbox Fun Realm!', 2400) }
+        else if (hit?.kind === 'god') go('realm', hit.id)
         else if (hit?.kind === 'zone') focusZone(hit.id)
         else if (panels.open) panels.close()
         else tree.whole()
@@ -832,7 +833,10 @@ async function start() {
   function names(working, open) {
     const now = performance.now(), v = new THREE.Vector3()
     for (const [g, b] of blurbs) if (b.until < now) blurbs.delete(g)
-    if (level === 'tree') return GODS.map(g => { const b = blurbs.get(g), p = tree.head(g, v); return {x: p.x, y: p.y, z: p.z, text: nameOf(g), small: b?.text ?? (working.has(g) ? open.find(j => j.god === g && j.state === 'running')?.title : null), colour: b?.colour ?? colourOf(g), first: b ? 40 : working.has(g) ? 20 : 0, far: 60} })
+    if (level === 'tree') return [
+      {x: tree.sandboxPortalPos[0], y: tree.sandboxPortalPos[1] + 2.55, z: tree.sandboxPortalPos[2], text: 'Fun Realm · Sandbox', small: 'Click to play', colour: '#70f5ff', first: 32, far: 65},
+      ...GODS.map(g => { const b = blurbs.get(g), p = tree.head(g, v); return {x: p.x, y: p.y, z: p.z, text: nameOf(g), small: b?.text ?? (working.has(g) ? open.find(j => j.god === g && j.state === 'running')?.title : null), colour: b?.colour ?? colourOf(g), first: b ? 40 : working.has(g) ? 20 : 0, far: 60} }),
+    ]
     if (level === 'realm') return realm.tags()
     return [...base.crew.bots.filter(b => b.job).map(b => ({x: b.root.position.x, y: b.root.position.y + 1.85, z: b.root.position.z, text: b.state === 'BLOCKED' ? `Blocked: ${b.job.title}` : b.job.title, small: b.state === 'BLOCKED' ? b.job.reason : b.state === 'WORK' ? b.moving ? 'on the way' : b.job.state === 'queued' ? 'waits for its turn' : `at work, ${Math.round(b.job.progress * 100)} %` : {FETCH: 'fetches wood', DEPOSIT: 'brings it back', REPORT: 'reports'}[b.state], colour: colourOf(b.job.god), bad: b.state === 'BLOCKED', first: b.state === 'BLOCKED' ? 20 : 0, far: 34})),
       ...room.lists.temples.map(t => ({x: t.x, y: 8.2, z: t.z, text: nameOf(t.god), colour: colourOf(t.god), far: 16})), ...room.lists.pins.map(p => { const r = p.widget === 'button' ? null : reading(p); return {x: p.x, y: p.y + 2.4, z: p.z, text: p.title, small: r?.text ?? 'press E', far: 7} }),

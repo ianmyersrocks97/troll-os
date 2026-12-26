@@ -9,9 +9,10 @@ import {buildConnectors} from './connectors.js'
 import {createGodInteractionController} from './god-interaction.js'
 import {createAmbientBugs} from './sandbox/ambient-critters.js'
 import {createClothSystem} from './sandbox/cloth.js'
-import {createPrintedAir, waterBed} from './sandbox/printed-air.js'
+import {createPrintedAir} from './sandbox/printed-air.js'
 import {PRINT} from './sandbox/printed-body.js'
 import {tagAsciiMaterial} from '../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
+import {SANDBOX_PORTAL_POS, upgradeTreeSkyToCosmos, buildCyberTreeArchitecture} from './cyber-tree.js'
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
 export const SEATS = (() => {
@@ -40,14 +41,21 @@ function limb(path, r0, r1, rough, segments = 26, sides = 10) {
   return g
 }
 
-function tintLeaves(leaves, theme, tips, rand) {
+function tintLeaves(leaves, theme, tips, rand, isSteampunk = false) {
   const c = new THREE.Color()
   const count = leaves.count
   for (let i = 0; i < count; i++) {
     const t = tips[i % tips.length]
-    const crownTint = t.y > 20 && rand() < 0.34
-    const hue = crownTint ? theme.foliageGoldHue : theme.foliageHueBase + rand() * theme.foliageHueSpan
-    c.setHSL(hue, theme.foliageSat, theme.foliageLight + rand() * 0.16)
+    const cyberSide = t.x > 2.2
+    if (cyberSide) {
+      // Right cybernetic-steampunk boughs carry luminous cyan crystal leaves (or warm copper-gold in Steampunk)
+      const hue = isSteampunk ? 0.08 + rand() * 0.06 : 0.51 + rand() * 0.06
+      c.setHSL(hue, isSteampunk ? 0.72 : 0.88, isSteampunk ? 0.50 + rand() * 0.16 : 0.56 + rand() * 0.20)
+    } else {
+      const crownTint = t.y > 23 && rand() < 0.28
+      const hue = crownTint ? theme.foliageGoldHue : theme.foliageHueBase + rand() * theme.foliageHueSpan
+      c.setHSL(hue, theme.foliageSat + 0.08, theme.foliageLight + rand() * 0.18)
+    }
     leaves.setColorAt(i, c)
   }
   if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true
@@ -84,11 +92,12 @@ export function createTree({lean, onLoaded, initialTheme = DEFAULT_THEME}) {
   const themeCfg = () => THEMES[currentTheme]
   const applyTreeSky = () => {
     const cfg = themeCfg()
-    if (asciiMode) setPlaceSky(place, ASCII_TREE_SKIES[currentTheme] ?? ASCII_TREE_SKIES.arcane, 0.0036)
-    else setPlaceSky(place, cfg.sky, cfg.fogDensity)
+    if (asciiMode) setPlaceSky(place, ASCII_TREE_SKIES[currentTheme] ?? ASCII_TREE_SKIES.arcane, 0.0018)
+    else setPlaceSky(place, cfg.sky, Math.min(cfg.fogDensity, 0.0016))
   }
   applyTreeSky()
   applyPlaceLighting(place, currentTheme)
+  const cosmos = upgradeTreeSkyToCosmos({THREE, place, uCalm, lean})
 
   const mats = createThemeMaterials(THREE, currentTheme)
   const uSap = {value: new THREE.Color(themeCfg().barkSap)}
@@ -99,10 +108,16 @@ export function createTree({lean, onLoaded, initialTheme = DEFAULT_THEME}) {
     uniforms: {uTime, uSap},
     fragment: `
 float ridge=vnoise(vec2(atan(vAt.z,vAt.x)*9.,vAt.y*.55)+fbm(vAt.xy*1.3)*1.6),fine=vnoise(vAt.xy*7.+vAt.z*5.);
-diffuseColor.rgb*=mix(.36,1.32,smoothstep(.2,.8,ridge))*(.76+.48*fine);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.38,.22),smoothstep(.58,.86,fbm(vAt.xz*.9+vAt.y*.4))*.45);
-float vein=smoothstep(.04,.0,abs(ridge-.32))*smoothstep(.42,.7,fbm(vAt.xy*.6+3.));
-totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
+float cyber=smoothstep(-.25,1.25,vAt.x);
+vec3 woodCol=diffuseColor.rgb*mix(.36,1.32,smoothstep(.2,.8,ridge))*(.76+.48*fine);
+woodCol=mix(woodCol,vec3(.20,.36,.20),smoothstep(.56,.86,fbm(vAt.xz*.9+vAt.y*.4))*.48);
+vec3 metalCol=mix(vec3(.16,.20,.26),vec3(.44,.32,.22),smoothstep(.35,.75,ridge))*(.78+.42*fine);
+diffuseColor.rgb=mix(woodCol,metalCol,cyber*.72);
+float vein=smoothstep(.045,.0,abs(ridge-.32))*smoothstep(.38,.68,fbm(vAt.xy*.6+3.));
+float circuit=smoothstep(.05,.0,abs(fract(vAt.y*.85+floor(vAt.x*2.2)*.17)-.5))*step(.45,vnoise(floor(vAt.xy*2.4)));
+vec3 orgGlow=vec3(.64,.34,1.0)*vein*(.55+.45*sin(vAt.y*1.4-uTime*1.6));
+vec3 cybGlow=uSap*(vein*.8+circuit*.75)*(.6+.4*sin(vAt.y*2.1-uTime*2.2));
+totalEmissiveRadiance+=mix(orgGlow,cybGlow,cyber)*1.35;`,
   })
 
   // Fixed Level 0 accent PointLights (constant count = 3 across all theme swaps).
@@ -121,19 +136,20 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
   const addLimb = g => { const m = new THREE.Mesh(trackGeo(g), bark); m.castShadow = m.receiveShadow = !lean; parts.add(m) }
   scene.add(parts)
 
-  addLimb(limb(new THREE.CatmullRomCurve3([V(0, -1.4, -0.4), V(0.35, 3.8, -0.35), V(-0.35, 9.5, -0.65), V(0.25, 15.2, -0.45), V(0, 20.6, -0.2)]), 3.1, 1.35, 0.2, 64, lean ? 18 : 32))
+  // Central trunk rooted down into the computer plasma core (y = -5.4 .. 20.8)
+  addLimb(limb(new THREE.CatmullRomCurve3([V(0, -5.4, -0.4), V(-0.15, -1.2, -0.4), V(0.35, 3.8, -0.35), V(-0.35, 9.5, -0.65), V(0.25, 15.2, -0.45), V(0, 20.8, -0.25)]), 3.35, 1.42, 0.2, 72, lean ? 18 : 32))
 
   // Flared roots arching neatly over Backup (L), Kernel (C), and Terminal (R) caverns.
   const rootPaths = [
-    [V(-1.4, 2.6, 0.2), V(-3.8, 0.5, 0.6), V(-6.4, -1.1, 1.0), V(-11.2, -4.4, 1.4)],
-    [V(-0.8, 2.2, 0.4), V(-2.2, 0.2, 0.7), V(-3.6, -1.4, 0.8), V(-4.2, -4.4, 1.0)],
-    [V(0.8, 2.2, 0.4), V(2.2, 0.2, 0.7), V(3.6, -1.4, 0.8), V(4.2, -4.4, 1.0)],
-    [V(1.4, 2.6, 0.2), V(3.8, 0.5, 0.6), V(6.4, -1.1, 1.0), V(11.2, -4.4, 1.4)],
-    [V(0, 1.8, -1.4), V(0.4, -0.8, -2.5), V(0, -2.8, -3.2), V(0, -5.2, -2.8)],
+    [V(-1.4, 2.6, 0.2), V(-3.8, 0.5, 0.6), V(-6.4, -1.1, 1.0), V(-11.2, -4.6, 1.4)],
+    [V(-0.8, 2.2, 0.4), V(-2.2, 0.2, 0.7), V(-3.6, -1.4, 0.8), V(-4.2, -4.8, 1.0)],
+    [V(0.8, 2.2, 0.4), V(2.2, 0.2, 0.7), V(3.6, -1.4, 0.8), V(4.2, -4.8, 1.0)],
+    [V(1.4, 2.6, 0.2), V(3.8, 0.5, 0.6), V(6.4, -1.1, 1.0), V(11.2, -4.6, 1.4)],
+    [V(0, 1.8, -1.4), V(0.4, -0.8, -2.5), V(0, -2.8, -3.2), V(0, -6.2, -2.8)],
   ]
-  for (const pts of rootPaths) addLimb(limb(new THREE.CatmullRomCurve3(pts), 1.05, 0.24, 0.22, 22, lean ? 7 : 10))
+  for (const pts of rootPaths) addLimb(limb(new THREE.CatmullRomCurve3(pts), 1.08, 0.28, 0.22, 22, lean ? 7 : 10))
 
-  // Main supporting boughs reaching every upper/mid platform and upper crown canopy.
+  // Main supporting boughs reaching every upper/mid platform + lush secondary side twigs.
   const tips = []
   for (const z of ZONES) {
     if (z.stratum < 1 || z.id === 'file_system' || z.id === 'hive_ai') continue
@@ -141,123 +157,112 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
     const from = V(sx, z.pos[1] - 2.3, -0.3)
     const mid = V(z.pos[0] * 0.48, z.pos[1] - 1.1, z.pos[2] * 0.55)
     const to = V(z.pos[0] * 0.92, z.pos[1] - 0.15, z.pos[2] - 0.2)
-    addLimb(limb(new THREE.CatmullRomCurve3([from, mid, to]), 0.85, 0.24, 0.18, 20, lean ? 7 : 9))
-    tips.push(V(z.pos[0] * 1.12, z.pos[1] + 2.8, z.pos[2] - 1.6))
+    addLimb(limb(new THREE.CatmullRomCurve3([from, mid, to]), 0.88, 0.26, 0.18, 20, lean ? 7 : 9))
+    // Outward sweeping tree-limb extension behind & beyond each platform for full natural tree silhouette
+    const outTip = V(z.pos[0] * 1.38, z.pos[1] + 2.4 + z.stratum * 0.45, z.pos[2] - 2.4)
+    addLimb(limb(new THREE.CatmullRomCurve3([mid, V(z.pos[0] * 1.08, z.pos[1] + 0.9, z.pos[2] - 1.4), outTip]), 0.44, 0.12, 0.16, 14, 7))
+    tips.push(outTip, V(z.pos[0] * 1.20, z.pos[1] + 2.9, z.pos[2] - 1.8))
   }
-  for (let i = 0; i < 8; i++) {
-    const a = Math.PI * 0.55 + (i / 7) * Math.PI * 0.9 // arc strictly behind and flanking the Crown dais
-    const r = 6.2 + (i % 2) * 2.1
-    const end = V(Math.sin(a) * r, 24.6 + (i % 3) * 0.8, Math.cos(a) * r * 0.65 - 2.6)
-    addLimb(limb(new THREE.CatmullRomCurve3([V(0, 20.0, -1.0), V(Math.sin(a) * r * 0.45, 22.6, Math.cos(a) * r * 0.35 - 1.8), end]), 0.72, 0.15, 0.16, 18, 8))
+  // Grand sweeping upper canopy crown: 14 primary arching boughs + 14 forked upper twigs framing the cosmic sky
+  for (let i = 0; i < 14; i++) {
+    const u = i / 13
+    const a = Math.PI * 0.42 + u * Math.PI * 1.16 // wide overarching tree crown fan strictly behind & above the Crown dais
+    const r = 9.2 + (i % 3) * 3.2
+    const yEnd = 22.8 + Math.sin(u * Math.PI) * 3.8 + (i % 2) * 1.0
+    const start = V(Math.sin(a) * 1.2, 18.8 + (i % 2) * 0.8, -1.1)
+    const mid = V(Math.sin(a) * r * 0.54, 21.4 + Math.sin(u * Math.PI) * 2.0, Math.cos(a) * r * 0.34 - 2.1)
+    const end = V(Math.sin(a) * r, yEnd, Math.cos(a) * r * 0.50 - 3.0)
+    addLimb(limb(new THREE.CatmullRomCurve3([start, mid, end]), 0.84, 0.14, 0.18, 20, lean ? 7 : 9))
     tips.push(end)
+    // Secondary forked sub-branch arching wider & higher so branches read clearly against the stars
+    const forkAng = a + (i % 2 ? 0.22 : -0.22)
+    const forkR = r + 3.2 + (i % 2) * 1.5
+    const forkEnd = V(Math.sin(forkAng) * forkR, yEnd + 1.5 + (i % 3) * 0.5, Math.cos(forkAng) * forkR * 0.46 - 3.4)
+    addLimb(limb(new THREE.CatmullRomCurve3([mid, V((mid.x + forkEnd.x) * 0.52, (mid.y + forkEnd.y) * 0.54, (mid.z + forkEnd.z) * 0.5), forkEnd]), 0.44, 0.08, 0.15, 14, 6))
+    tips.push(forkEnd)
   }
-  for (let i = 0; i < 20; i++) {
-    const a = Math.PI * 0.48 + (i / 19) * Math.PI * 1.04
-    const r = 3.2 + (i % 4) * 1.65
-    tips.push(V(Math.sin(a) * r, 26.2 + Math.cos(i * 1.7) * 1.1 - r * 0.08, Math.cos(a) * r * 0.55 - 3.2))
+  for (let i = 0; i < 24; i++) {
+    const a = Math.PI * 0.40 + (i / 23) * Math.PI * 1.20
+    const r = 5.2 + (i % 4) * 3.2
+    tips.push(V(Math.sin(a) * r, 23.6 + Math.sin((i / 23) * Math.PI) * 3.4 + Math.cos(i * 1.7) * 1.1 - r * 0.06, Math.cos(a) * r * 0.46 - 3.3))
   }
 
-  // Instanced canopy foliage, re-tinted instantly on theme swap.
-  const blade = new THREE.PlaneGeometry(0.46, 0.72, 1, 2)
+  // Instanced lush dual-nature canopy foliage (living emerald/gold left, holographic cyan right), re-tinted on theme swap.
+  const blade = new THREE.PlaneGeometry(0.54, 0.80, 1, 2)
   {
     const p = blade.attributes.position
     for (let i = 0; i < p.count; i++) {
-      p.setXYZ(i, p.getX(i) * (Math.abs(p.getY(i)) < 0.12 ? 1 : 0.28), p.getY(i), Math.abs(p.getY(i)) < 0.12 ? 0.08 : 0)
+      p.setXYZ(i, p.getX(i) * (Math.abs(p.getY(i)) < 0.14 ? 1 : 0.26), p.getY(i), Math.abs(p.getY(i)) < 0.14 ? 0.09 : 0)
     }
     blade.computeVertexNormals()
   }
-  const N = lean ? 2200 : 7200
-  const leaves = new THREE.InstancedMesh(blade, tagAsciiMaterial(detail(new THREE.MeshStandardMaterial({side: THREE.DoubleSide, roughness: 0.72}), {
+  const N = lean ? 4400 : 13200
+  const leaves = new THREE.InstancedMesh(blade, tagAsciiMaterial(detail(new THREE.MeshStandardMaterial({side: THREE.DoubleSide, roughness: 0.68}), {
     uniforms: {uTime, uCalm},
-    vertex: `float w=sin(uTime*1.3+vAt.x*.8+vAt.y*1.1)*.055*uCalm;transformed.x+=w;`,
-    fragment: `float mid=smoothstep(.02,.0,abs(vIn.x));diffuseColor.rgb*=.72+.52*vnoise(vAt.xy*3.)-mid*.18;totalEmissiveRadiance+=diffuseColor.rgb*.15;`,
+    vertex: `float w=sin(uTime*1.3+vAt.x*.8+vAt.y*1.1)*.06*uCalm;transformed.x+=w;`,
+    fragment: `float mid=smoothstep(.02,.0,abs(vIn.x));float cy=smoothstep(1.6,4.2,vAt.x);diffuseColor.rgb*=.74+.52*vnoise(vAt.xy*3.)-mid*.18;totalEmissiveRadiance+=diffuseColor.rgb*mix(.18,.58,cy);`,
   }), 'foliage'), N)
   const leafObj = new THREE.Object3D()
   const makeRng = seed => { let s = seed; return () => (s = s * 16807 % 2147483647) / 2147483647 }
   const rng = makeRng(17)
   for (let i = 0; i < N; i++) {
     const t = tips[i % tips.length]
-    const r = (t.y > 21 ? 2.4 : 1.3) * Math.cbrt(rng())
+    const r = (t.y > 21 ? 2.45 : 1.65) * Math.cbrt(rng())
     const a = rng() * 6.283, b = Math.acos(2 * rng() - 1)
-    leafObj.position.set(t.x + Math.sin(b) * Math.sin(a) * r, t.y + Math.cos(b) * r * 0.58, t.z + Math.sin(b) * Math.cos(a) * r)
+    leafObj.position.set(t.x + Math.sin(b) * Math.sin(a) * r, t.y + Math.cos(b) * r * 0.56, t.z + Math.sin(b) * Math.cos(a) * r)
     leafObj.rotation.set(rng() * 6, rng() * 6, rng() * 6)
-    leafObj.scale.setScalar(0.7 + rng() * 0.85)
+    leafObj.scale.setScalar(0.70 + rng() * 0.88)
     leafObj.updateMatrix()
     leaves.setMatrixAt(i, leafObj.matrix)
   }
-  tintLeaves(leaves, themeCfg(), tips, makeRng(91))
+  tintLeaves(leaves, themeCfg(), tips, makeRng(91), currentTheme === 'steampunk')
   leaves.castShadow = !lean
   leaves.frustumCulled = false
   scene.add(leaves)
 
-  // Ground shore cutaway (strictly behind z = 0.0 so subterranean roots Backup/Kernel/Terminal stay open in front!)
-  const groundBank = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(30, 0.85, 8.2)), mats.stone)
-  groundBank.position.set(0, -0.45, -4.4)
-  groundBank.receiveShadow = !lean
-  scene.add(groundBank)
+  // Cybernetic-steampunk chassis armor, deep computer-connected motherboard roots extending below the screen, and central Fun Realm sandbox portal
+  const cyber = buildCyberTreeArchitecture({THREE, scene, mats, zones: ZONES, uTime, lean})
+  cyber.setTheme(currentTheme)
 
-  const earthTrim = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(30.4, 0.34, 0.65)), mats.wood)
-  earthTrim.position.set(0, -0.05, -0.25)
-  scene.add(earthTrim)
-
-  // River and pools round the roots: a dark bed, the surface itself is loose symbols (printed-air.js)
-  const treeWaterMat = trackMat(waterBed({THREE, sky: place.skyUniforms}))
-  const waterPlane = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(34, 14).rotateX(-Math.PI / 2)), treeWaterMat)
-  waterPlane.position.set(0, 0.08, -7.2)
-  scene.add(waterPlane)
-
-  // Left & right coastal/river apron pools flanking the cutaway without covering the root vaults
-  for (const sx of [-1, 1]) {
-    const pool = new THREE.Mesh(trackGeo(new THREE.CircleGeometry(4.6, 24).rotateX(-Math.PI / 2)), treeWaterMat)
-    pool.position.set(sx * 10.6, 0.1, 1.4)
-    scene.add(pool)
-  }
-
+  // Subtle deep-space stardust mist (no opaque water pools or sky cloud blobs obscuring the rotating cosmic starfield & cyber roots)
   const air = createPrintedAir({THREE, scene, time: uTime, sky: place.skyUniforms, lean,
-    pools: [{x: 0, y: .08, z: -7.2, w: 34, d: 14}, ...[-1, 1].map(s => ({x: s * 10.6, y: .1, z: 1.4, r: 4.6}))],
-    mist: {centre: [0, .1, -1], box: [46, 9, 30], count: 40000, colour: '#4a4a86', lit: '#a9a4e6', dense: .62, wind: [.22, .05], scale: .13, bare: .40}})
-  const airLamps = () => air.lamps([crownLight, spineLight, coreLight].map(l => ({x: l.position.x, y: l.position.y, z: l.position.z, power: .8, colour: l.color})))
+    pools: [], clouds: false,
+    mist: {centre: [0, -3.5, -2], box: [36, 7, 20], count: 14000, colour: '#251e4c', lit: '#6d68ba', dense: .18, wind: [.18, .04], scale: .14, bare: .52}})
+  const airLamps = () => air.lamps([crownLight, spineLight, coreLight].map(l => ({x: l.position.x, y: l.position.y, z: l.position.z, power: .7, colour: l.color})))
   airLamps()
 
-  // Ambient glowing winged bugs drifting around the World Tree canopy & reflecting pools
+  // Ambient glowing winged bugs drifting around the World Tree canopy & cosmos
   const treeBugs = createAmbientBugs({
     THREE, scene, count: 52, lean,
     zones: [
-      {cx: 0, cz: 0, rx: 14, rz: 10, yMin: 1.0, yMax: 23.0},
-      {cx: 0, cz: -6, rx: 14, rz: 5, yMin: 0.4, yMax: 3.5},
+      {cx: 0, cz: 0, rx: 16, rz: 10, yMin: 1.0, yMax: 24.0},
+      {cx: 0, cz: -4, rx: 14, rz: 5, yMin: -4.0, yMax: 3.5},
     ],
-    ground: () => 0,
+    ground: () => -6,
     primary: '#7ff5e0', accent: '#ffd580',
   })
 
-  const earthBacking = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(28.5, 5.2, 3.6)), mats.stone)
-  earthBacking.position.set(0, -3.0, -3.2)
-  earthBacking.receiveShadow = !lean
-  scene.add(earthBacking)
-
-  const rootFloor = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(29.5, 0.55, 7.6)), mats.stone)
-  rootFloor.position.set(0, -4.25, -0.2)
-  rootFloor.receiveShadow = !lean
-  scene.add(rootFloor)
-
-  // Arched subterranean root-canopy vault ceiling framing Backup, Kernel, and Terminal caverns
+  // Individual cyber-iron vault pedestals & root arches framing Backup, Kernel, and Terminal caverns
+  // (keeps spaces between the roots completely open so the central plasma core & descending computer cables shine through)
   for (const vx of [-8.8, 0, 8.8]) {
-    const vaultArch = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(3.55, 0.28, 6, lean ? 12 : 18, Math.PI)), bark)
+    const pedestal = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(3.35, 3.65, 0.36, 18)), mats.iron)
+    pedestal.position.set(vx, -4.25, 0.2)
+    pedestal.receiveShadow = !lean
+    scene.add(pedestal)
+    const vaultArch = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(3.45, 0.26, 6, lean ? 12 : 18, Math.PI)), bark)
     vaultArch.position.set(vx, -3.2, -0.15)
     scene.add(vaultArch)
   }
 
-  // Front-facing cutaway trunk core (File System): dark recess, instanced drawer banks & warm half-flight lanterns
-  // Leave y = 9.0..12.2 open for Poseidon's hollowed trunk platform & CharacterDiorama alcove.
-  const recess = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.35, 16.5, 0.45)), mats.iron)
-  recess.position.set(0, 10.1, 1.05)
+  // Upper front-facing cutaway trunk core (File System, strictly above Poseidon & well clear of the central Fun Realm sandbox portal)
+  const recess = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.15, 5.4, 0.42)), mats.iron)
+  recess.position.set(0, 15.2, 1.05)
   scene.add(recess)
-  const drawerGeo = trackGeo(new THREE.BoxGeometry(0.46, 0.34, 0.14))
+  const drawerGeo = trackGeo(new THREE.BoxGeometry(0.44, 0.32, 0.14))
   const drawerPos = []
-  for (let r = 0; r < 13; r++) {
-    const y = 2.4 + r * 1.28
-    if (y > 8.8 && y < 12.4) continue
-    for (let c = 0; c < 3; c++) drawerPos.push([(c - 1) * 0.62, y, 1.28])
+  for (let r = 0; r < 4; r++) {
+    const y = 13.0 + r * 1.24
+    for (let c = 0; c < 3; c++) drawerPos.push([(c - 1) * 0.58, y, 1.28])
   }
   const drawers = new THREE.InstancedMesh(drawerGeo, mats.wood, drawerPos.length)
   const drawerMat = new THREE.Object3D()
@@ -270,9 +275,9 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
   })
   drawers.instanceMatrix.needsUpdate = true
   scene.add(drawers)
-  for (const ly of [4.2, 8.2, 13.4, 17.4]) {
+  for (const ly of [13.4, 17.2]) {
     const lantern = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.16, 8, 6)), mats.glowWarm)
-    lantern.position.set(ly % 8.4 < 4.2 ? -0.92 : 0.92, ly, 1.56)
+    lantern.position.set(ly < 15 ? -0.88 : 0.88, ly, 1.56)
     scene.add(lantern)
   }
 
@@ -452,7 +457,8 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
     coreLight.color.set(cfg.accentLights.core.color)
     coreLight.intensity = cfg.accentLights.core.intensity
     mats.applyTheme(clean)
-    tintLeaves(leaves, cfg, tips, makeRng(91))
+    tintLeaves(leaves, cfg, tips, makeRng(91), clean === 'steampunk')
+    cyber.setTheme(clean)
     arcaneSky.visible = clean === 'arcane'
     steampunkSky.visible = clean === 'steampunk'
     for (const ctrl of zoneControllers.values()) ctrl.setTheme(clean)
@@ -498,6 +504,10 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
     ray.setFromCamera({x, y}, camera)
     const oh = ray.intersectObjects(parts.children, false)[0]
     const occluderDist = oh ? oh.distance : Infinity
+    const sh = ray.intersectObject(cyber.portalHit, false)[0]
+    if (sh?.object.userData.sandbox) {
+      return {kind: 'sandbox', id: 'base', label: 'Fun Realm · Sandbox'}
+    }
     const gh = ray.intersectObjects(godHits, false)[0]
     if (gh?.object.userData.god && gh.distance < occluderDist) {
       return {kind: 'god', id: gh.object.userData.god, zoneId: gh.object.userData.zone}
@@ -510,6 +520,7 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
   }
 
   function clearHover() {
+    cyber.setHovered(false)
     if (hoveredZoneId) {
       zoneControllers.get(hoveredZoneId)?.setHovered(false)
       hoveredZoneId = null
@@ -518,7 +529,8 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
 
   function hover(x, y, camera) {
     const hit = pickTarget(x, y, camera)
-    const nextHover = hit ? (hit.kind === 'zone' ? hit.id : hit.zoneId) : null
+    cyber.setHovered(hit?.kind === 'sandbox')
+    const nextHover = hit && hit.kind !== 'sandbox' ? (hit.kind === 'zone' ? hit.id : hit.zoneId) : null
     if (nextHover !== hoveredZoneId) {
       if (hoveredZoneId) zoneControllers.get(hoveredZoneId)?.setHovered(false)
       hoveredZoneId = nextHover
@@ -528,7 +540,7 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
   }
 
   return {
-    scene, place, eye, gods,
+    scene, place, eye, gods, sandboxPortalPos: SANDBOX_PORTAL_POS,
     get theme() { return currentTheme },
     get activeZone() { return activeZoneId },
     get asciiMode() { return asciiMode },
@@ -646,6 +658,10 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
       ).multiplyScalar(now.far).add(now.target)
       camera.lookAt(now.target)
 
+      // Rotating starry cosmos + cybernetic-steampunk chassis/portal animations
+      cosmos.update(dt, frozen)
+      cyber.update(dt, uTime.value, frozen)
+
       // Ambient glowing bugs drifting around the World Tree
       treeBugs.update(dt, frozen)
       cloth.update(dt, camera.position, {frozen, pxPerMetreAtOne: PRINT.uPrintPx.value * camera.projectionMatrix.elements[5]})
@@ -726,6 +742,7 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
       for (const p of parcels) { p.mesh.material.dispose(); p.mesh.removeFromParent() }
       parcels.length = 0
       connectors.dispose()
+      cosmos.dispose(); cyber.dispose()
       treeBugs.dispose(); cloth.dispose(); air.dispose()
       mats.dispose()
       bark.dispose()
