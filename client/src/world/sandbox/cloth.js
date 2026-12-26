@@ -100,15 +100,18 @@ float layer(vec2 m,float cell,float facing,out float swing){float seed;vec3 s=we
 const BODY = /* glsl */`
 {float facing=gl_FrontFacing?1.:-1.;vec2 m=vWeave*uClothSize;vec4 here=texture2D(tWeave,vWeave);float swing,swing2;
  float ink=mix(layer(m,uCell,facing,swing),layer(m,uCell*${LADDER.toFixed(5)},facing,swing2),uBlend);
- float fold=clamp(here.x*facing,-1.,1.),shade=mix(.05,1.2,smoothstep(-.6,.85,fold));
- vec3 lit=(outgoingLight*.27+diffuseColor.rgb*(.035+.11*here.z))*shade;
- vec3 cloth=lit*mix(.30,1.75,ink);
- // What swings out surfaces: bigger, brighter characters, first at the hem.
- float big=uCell*2.,seed;vec3 s=weave(m,big,facing,seed);float hem=smoothstep(.45,1.,vWeave.y);
- float rise=smoothstep(seed*.75+.12,seed*.75+.34,s.y*(.55+.85*hem));
- float top=stamp(m,big,.55+.44*seed)*rise;
- vec3 pale=mix(lit*2.6+diffuseColor.rgb*.5,vec3(luminance(lit)*1.5+.36),.4);
- outgoingLight=mix(cloth*(1.-.35*rise),pale,top);}
+ float fold=clamp(here.x*facing,-1.,1.),shade=mix(.09,1.1,smoothstep(-.75,.9,fold));
+ // The body is plain shaded cloth: velvet, dark face-on and lit along the folds. Symbols cannot carry folds this soft, so the weave is only a hint.
+ float graze=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.2);
+ vec3 lit=(outgoingLight*.2+diffuseColor.rgb*(.015+.1*here.z*here.z+.2*graze))*shade*mix(1.08,.72,vWeave.y);
+ vec3 cloth=lit*mix(.86,1.18,ink);
+ // Symbols live where the cloth moves and where it ends: hem first, then the crests of the folds.
+ float big=uCell*2.,seed;vec3 s=weave(m,big,facing,seed);float hem=smoothstep(.55,1.,vWeave.y),end=smoothstep(.93,.985,vWeave.y);
+ float rise=max(smoothstep(seed*.8+.16,seed*.8+.4,s.y*(.35+.95*hem)+max(fold,0.)*.12*s.y),end*step(.35,seed));
+ float mark=stamp(m,big,.5+.49*seed),top=mark*rise;
+ if(vWeave.y>.975&&mark<.35)discard;   // frayed: the last row is only symbols
+ vec3 pale=mix(lit*3.+diffuseColor.rgb*.55,vec3(luminance(lit)*1.4+.34),.34);
+ outgoingLight=mix(cloth*(1.-.2*rise),pale,top);}
 #include <opaque_fragment>
 gl_FragColor.a=${CLOTH_ALPHA.toFixed(2)};`
 
@@ -120,7 +123,7 @@ function clothMaterial(THREE, colour, uniforms) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 weaveUv;varying vec2 vWeave;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWeave=weaveUv;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <opaque_fragment>', BODY)
   }
-  m.customProgramCacheKey = () => 'printed-cloth-1'
+  m.customProgramCacheKey = () => 'printed-cloth-2'
   m.userData.asciiMaterialKind = 'cloth'
   return m
 }

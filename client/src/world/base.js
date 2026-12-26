@@ -114,7 +114,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   const cityNeon = createCityNeonDressing({THREE, parentGroup: arenaWorld.group, arenaWorld, lean})
   // ---- Cloth: capes on some citizens, banners on towers and lamp posts; everybody who walks into it moves it
   const cloth = createClothSystem({THREE, scene, glyphs: stage?.post?.glyphSheet, ground: worldGround, lean})
-  const CAPES = ['#a01228', null, '#1b4f9c', '#8f1024', null, '#57268f', '#0d6e5e', null, '#a8700f']
+  const CAPES = ['#8a1a26', null, '#2a4a7c', '#7a1a24', null, '#4c3270', '#235a50', null, '#86602a']
   for (const b of cityNeon.bannerSpots) cloth.addBanner({...b, x: b.x + offsetVec.x, y: b.y + offsetVec.y, z: b.z + offsetVec.z})
   const citizens = createCityCitizens({
     onReady: (agent, i) => { const colour = CAPES[i % CAPES.length]; if (colour) cloth.addCape(agent.root, {colour}) },
