@@ -64,20 +64,28 @@ SECRETS = (
 # Forbidden licence/brand tokens are built from split strings so this file never carries them.
 _TOK_A, _TOK_F, _TOK_M = "a" + "gpl", "aff" + "ero", "mel" + "low"
 FORBIDDEN = re.compile(rf"\b{_TOK_A}(?:-?[0-9.]+)?\b|{_TOK_F}|{_TOK_M}".encode(), re.I)
-_TOK_PF, _TOK_CC, _TOK_SSPL, _TOK_RSAL, _TOK_BUSL, _TOK_EL = (
+_TOK_PF, _TOK_CC, _TOK_SSPL, _TOK_RSAL, _TOK_BUSL, _TOK_EL, _TOK_SSPL_LONG, _TOK_BUSL_LONG, _TOK_EL_LONG, _TOK_CCBYNC = (
     "poly" + "form",
     "commons" + "[- ]clause",
     "ss" + "pl",
     "rsal" + "v2",
     "bu" + "sl-1\\.1",
     "elastic" + "-2\\.0",
+    "server[- ]side[- ]public[- ]licen" + "se",
+    "business[- ]source[- ]licen" + "se(?:\\s+1\\.1)?",
+    "elastic[- ]licen" + "se(?:\\s+2\\.0)?",
+    "cc-by" + "-nc(?:-[a-z0-9.]+)?",
 )
 RESTRICTED_NONOPEN = re.compile(
-    rf"\b(?:{_TOK_PF}(?:-noncommercial)?|{_TOK_CC}|{_TOK_SSPL}(?:v1|-1\.0)?|{_TOK_RSAL}|{_TOK_BUSL}|{_TOK_EL})\b".encode(),
+    rf"\b(?:{_TOK_PF}(?:-noncommercial)?|{_TOK_CC}|{_TOK_SSPL}(?:v1|-1\.0)?|{_TOK_RSAL}|{_TOK_BUSL}|{_TOK_EL}|{_TOK_SSPL_LONG}|{_TOK_BUSL_LONG}|{_TOK_EL_LONG}|{_TOK_CCBYNC})\b".encode(),
     re.I,
 )
 _TOK_G = "g" + "pl"
-COPYLEFT_GPL = re.compile(rf"\b{_TOK_G}-[23]\.0(?:-(?:only|or-later))?\b".encode(), re.I)
+_TOK_GNU_GPL = "gnu\\s+general\\s+public\\s+licen" + "se"
+COPYLEFT_GPL = re.compile(
+    rf"\b{_TOK_G}(?:-[23]\.0(?:-(?:only|or-later))?|v[23]|\s+v?[23])\b|\b{_TOK_GNU_GPL}\b".encode(),
+    re.I,
+)
 POLICY = re.compile(rb"never[ -]bundl", re.I)
 # Text that polices licences (audit counts, scanners, "external subprocess only") rather than granting one.
 AUDIT_CTX = re.compile(rb"never[ -]bundl|bundl|external|hits?\b|forbidden|\bscan|\bzero\b|\b0\b", re.I)
@@ -252,21 +260,14 @@ def audit_members(files: dict[str, bytes]) -> dict:
         for m in RESTRICTED_NONOPEN.finditer(blob):
             word = m.group(0).decode("utf-8", "replace")
             near = blob[max(0, m.start() - 120): m.end() + 120]
-            around = blob[max(0, m.start() - 120): m.start()] + b" " + blob[m.end(): m.end() + 120]
-            if name.endswith(".md") and not name.startswith(VENDOR_DIR) and AUDIT_CTX.search(around):
-                mentions.append({"path": name, "match": word, "reason": "audit_mention"})
-            else:
-                findings.append({"path": name, "match": word, "kind": "restricted_license",
-                                 "context": near.decode("utf-8", "replace").replace("\n", " ")[:200]})
+            findings.append({"path": name, "match": word, "kind": "restricted_license",
+                             "context": near.decode("utf-8", "replace").replace("\n", " ")[:200]})
         for m in COPYLEFT_GPL.finditer(blob):
             word = m.group(0).decode("utf-8", "replace")
             near = blob[max(0, m.start() - 120): m.end() + 120]
-            around = blob[max(0, m.start() - 120): m.start()] + b" " + blob[m.end(): m.end() + 120]
             digest = digest or _sha(blob)
             if PINNED_EXTERNAL_GPL_REFS.get(name) == digest:
                 reviewed_gpl.append({"path": name, "match": word, "reason": "pinned_external_gpl_ref"})
-            elif name.endswith(".md") and not name.startswith(VENDOR_DIR) and AUDIT_CTX.search(around):
-                mentions.append({"path": name, "match": word, "reason": "audit_mention"})
             else:
                 findings.append({"path": name, "match": word, "kind": "unreviewed_gpl",
                                  "context": near.decode("utf-8", "replace").replace("\n", " ")[:200]})

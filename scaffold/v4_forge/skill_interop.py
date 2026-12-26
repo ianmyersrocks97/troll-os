@@ -175,6 +175,8 @@ class AgentShieldScanner:
             self._scan_text(rel, text, findings)
             if f.name == SKILL_FILE:
                 self._check_skill_md(rel, text, base, findings)
+            if f.name == CAPABILITY_FILE:
+                self._check_capability_file(rel, text, findings)
         if root.is_dir() and not (root / SKILL_FILE).is_file():
             findings.append(_finding("skill.missing_skill_md", "high", SKILL_FILE, "The skill folder has no SKILL.md."))
         return self._report(findings, scanned, digest)
@@ -232,6 +234,28 @@ class AgentShieldScanner:
             m = pat.search(text)
             if m:
                 findings.append(_finding(rule, sev, rel, f"Matched a refused pattern ({rule}).", text.count("\n", 0, m.start()) + 1))
+
+    @staticmethod
+    def _check_capability_file(rel: str, text: str, findings: list[dict[str, Any]]) -> None:
+        try:
+            import yaml
+
+            parsed = yaml.safe_load(text)
+        except Exception:  # noqa: BLE001 - fall back to JSON
+            try:
+                parsed = json.loads(text)
+            except Exception as exc:  # noqa: BLE001
+                findings.append(_finding("skill.capability_invalid", "high", rel, f"{CAPABILITY_FILE} is not valid YAML/JSON ({exc})."))
+                return
+        if parsed is None:
+            return
+        if not isinstance(parsed, dict):
+            findings.append(_finding("skill.capability_invalid", "high", rel, f"{CAPABILITY_FILE} must be a mapping."))
+            return
+        try:
+            validate_capability_module_block(parsed)
+        except ValueError as exc:
+            findings.append(_finding("skill.module_self_cert", "critical", rel, str(exc)))
 
     def _check_skill_md(self, rel: str, text: str, base: Path, findings: list[dict[str, Any]]) -> None:
         try:

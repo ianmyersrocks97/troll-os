@@ -10,8 +10,11 @@ Security discipline matches routes_ops.py / F17Gates:
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 import shutil
+import sqlite3
+import sys
 import threading
 from pathlib import Path
 from typing import Any
@@ -25,6 +28,16 @@ _NO_STORE = {"Cache-Control": "no-store"}
 _NOTE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\.md$")
 _MAX_NOTE_CHARS = 65_536
 OWNER_C_FREE_FLOOR_GB = 25
+_ALLOWED_MODULE_STATUSES = frozenset({
+    "PINNED_NOT_PULLED",
+    "PULLED",
+    "RUNNING",
+    "STOPPED",
+    "DEGRADED",
+    "ADAPTER_READY_DISABLED",
+    "ADAPTER_READY_READ_ONLY",
+    "BLOCKED",
+})
 
 _WAVE2_MODULES = (
     {
@@ -102,6 +115,28 @@ def _confined_note_path(notes_dir: Path, filename: str) -> Path:
     return target
 
 
+def _profile_note_prefix(profile_id: str) -> str:
+    return f"hearth-{profile_id}-"
+
+
+def _load_module_receipt_statuses(receipt_path: Path) -> dict[str, str]:
+    if not receipt_path.is_file():
+        return {}
+    try:
+        data = json.loads(receipt_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict) or not isinstance(data.get("modules"), dict):
+        return {}
+    out: dict[str, str] = {}
+    for mod_id, entry in data["modules"].items():
+        if isinstance(mod_id, str) and isinstance(entry, dict):
+            st = entry.get("status")
+            if isinstance(st, str) and st in _ALLOWED_MODULE_STATUSES:
+                out[mod_id] = st
+    return out
+
+
 def build_router(ctx: dict[str, Any]) -> APIRouter:
     router = APIRouter(prefix="/api/hearth", tags=["hearth"], route_class=_NoStoreRoute)
     gates, lock, made = ctx["f17_gates"], threading.Lock(), {}
@@ -135,11 +170,11 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             m = ctx["open_membrane"]()
             try:
                 latest_why = m.why()
-                digest = m.morning_digest(max_items=50, actor="user")
+                batched = m.list_proposals_bounded("batched", limit=1)
             finally:
                 m.close()
             spend_verified = False
-            total_usd = 0.0
+            total_usd: float | None = None
             try:
                 lg = ctx["get_ledger"]()
                 ver = lg.chain_report()
@@ -147,6 +182,7 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 total_usd = round(float(lg.spend_micro()) / 1_000_000.0, 6)
             except Exception:  # noqa: BLE001 - report unverified cleanly
                 spend_verified = False
+                total_usd = None
             fin = finance_store()
             pers = personal_store()
             envelopes = fin.envelope_summary(who[1], month=month, guard=gates.bound_profile(who[0]))
@@ -162,7 +198,7 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 "read_only": True,
                 "profile": who[1],
                 "provenance_latest": latest_why,
-                "digest_pending_count": len(digest.get("items") or []),
+                "digest_pending_count": int(batched["total"]),
                 "spend_ledger": {"verified": spend_verified, "total_usd": total_usd},
                 "ops_summary": {
                     "month": resolved_month,
@@ -172,7 +208,12 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 },
             }
 
-        return await asyncio.to_thread(work)
+        try:
+            return await asyncio.to_thread(work)
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        except sqlite3.Error as exc:
+            raise HTTPException(status_code=503, detail=f"hearth store error: {type(exc).__name__}") from None
 
     @router.post("/verify-answer")
     async def hearth_verify_answer(request: Request, response: Response):
@@ -200,37 +241,61 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             if domain == "personal":
                 return av.verify_personal_ops_claims(personal_store(), who[1], claims)
             if domain == "sum":
-                items = claims.get("line_items_dollars", [])
-                total = claims.get("claimed_total_dollars", "")
-                return av.verify_sum_claim(items, total)
+                unknown = sorted(set(claims) - {"line_items_dollars", "claimed_total_dollars"})
+                if unknown:
+                    raise ValueError(f"unknown keys in sum claims: {unknown}")
+                if "line_items_dollars" not in claims or "claimed_total_dollars" not in claims:
+                    raise ValueError("sum claims require line_items_dollars and claimed_total_dollars")
+                return av.verify_sum_claim(claims["line_items_dollars"], claims["claimed_total_dollars"])
             raise HTTPException(status_code=400, detail="domain must be finance, personal, or sum")
 
         try:
             res = await asyncio.to_thread(work)
-        except ValueError as exc:
+        except (ValueError, TypeError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from None
+        except sqlite3.Error as exc:
+            raise HTTPException(status_code=503, detail=f"hearth store error: {type(exc).__name__}") from None
         return {"ok": True, **res}
 
     @router.get("/notes")
     async def hearth_notes_list(request: Request, response: Response):
         guard_user(request, ctx, private=True)
         response.headers.update(_NO_STORE)
+        who = person()
+        prefix = _profile_note_prefix(who[1])
 
         def work() -> dict[str, Any]:
             m = ctx["open_membrane"]()
             try:
-                exported = m.export_notes()
-                notes = [{"name": k, "content": v} for k, v in sorted(exported.items())]
-                return {"ok": True, "data_class": "P0", "encrypted": bool(m.encrypted), "notes": notes}
+                with gates.bound_profile(who[0]):
+                    exported = m.export_notes()
+                    notes = [
+                        {"name": k[len(prefix):], "content": v}
+                        for k, v in sorted(exported.items())
+                        if k.startswith(prefix)
+                    ]
+                    return {
+                        "ok": True,
+                        "data_class": "P0",
+                        "profile": who[1],
+                        "encrypted": bool(m.encrypted),
+                        "notes": notes,
+                    }
             finally:
                 m.close()
 
-        return await asyncio.to_thread(work)
+        try:
+            return await asyncio.to_thread(work)
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        except sqlite3.Error as exc:
+            raise HTTPException(status_code=503, detail=f"hearth store error: {type(exc).__name__}") from None
 
     @router.post("/notes")
     async def hearth_notes_save(request: Request, response: Response):
         guard_mutating(request, ctx)
         response.headers.update(_NO_STORE)
+        who = person()
         body = await read_json(
             request,
             max_bytes=128_000,
@@ -241,62 +306,113 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         content = body["content"]
         if not isinstance(content, str) or len(content) > _MAX_NOTE_CHARS:
             raise HTTPException(status_code=400, detail="content must be a string <= 65536 chars")
+        prefix = _profile_note_prefix(who[1])
 
         def work() -> dict[str, Any]:
             if ctx["is_stopped"]():
                 raise HTTPException(status_code=423, detail="STOP is latched")
             m = ctx["open_membrane"]()
             try:
-                disk_name = f"{name}.enc" if m.encrypted else name
-                target = _confined_note_path(m.notes_dir, disk_name)
-                m._write_note(target, content)
-                return {
-                    "ok": True,
-                    "data_class": "P0",
-                    "name": name,
-                    "encrypted": bool(m.encrypted),
-                    "stored_as": disk_name,
-                }
+                if not m.encrypted:
+                    raise HTTPException(
+                        status_code=409,
+                        detail="unlock vault first: private notes require an unlocked encrypted vault",
+                    )
+                with gates.bound_profile(who[0]):
+                    scoped = f"{prefix}{name}"
+                    disk_name = f"{scoped}.enc"
+                    target = _confined_note_path(m.notes_dir, disk_name)
+                    m._write_note(target, content)
+                    plain_twin = _confined_note_path(m.notes_dir, scoped)
+                    if plain_twin.is_file():
+                        plain_twin.unlink(missing_ok=True)
+                    return {
+                        "ok": True,
+                        "data_class": "P0",
+                        "profile": who[1],
+                        "name": name,
+                        "encrypted": True,
+                        "stored_as": disk_name,
+                    }
             finally:
                 m.close()
 
-        return await asyncio.to_thread(work)
+        try:
+            return await asyncio.to_thread(work)
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        except sqlite3.Error as exc:
+            raise HTTPException(status_code=503, detail=f"hearth store error: {type(exc).__name__}") from None
 
     @router.delete("/notes/{name}")
     async def hearth_notes_delete(name: str, request: Request, response: Response):
         guard_mutating(request, ctx)
         response.headers.update(_NO_STORE)
+        who = person()
         clean_name = _validate_note_name(name)
+        prefix = _profile_note_prefix(who[1])
 
         def work() -> dict[str, Any]:
             if ctx["is_stopped"]():
                 raise HTTPException(status_code=423, detail="STOP is latched")
             m = ctx["open_membrane"]()
             try:
-                deleted = False
-                for cand in (f"{clean_name}.enc", clean_name):
-                    target = _confined_note_path(m.notes_dir, cand)
-                    if target.is_file():
-                        target.unlink()
-                        deleted = True
-                return {"ok": True, "data_class": "P0", "name": clean_name, "deleted": deleted}
+                with gates.bound_profile(who[0]):
+                    scoped = f"{prefix}{clean_name}"
+                    deleted = False
+                    for cand in (f"{scoped}.enc", scoped):
+                        target = _confined_note_path(m.notes_dir, cand)
+                        if target.is_file():
+                            target.unlink()
+                            deleted = True
+                    return {
+                        "ok": True,
+                        "data_class": "P0",
+                        "profile": who[1],
+                        "name": clean_name,
+                        "deleted": deleted,
+                    }
             finally:
                 m.close()
 
-        return await asyncio.to_thread(work)
+        try:
+            return await asyncio.to_thread(work)
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        except sqlite3.Error as exc:
+            raise HTTPException(status_code=503, detail=f"hearth store error: {type(exc).__name__}") from None
 
     @router.get("/modules")
     async def hearth_modules(request: Request, response: Response):
         guard_user(request, ctx, private=True)
         response.headers.update(_NO_STORE)
-        free_gb = round(shutil.disk_usage("C:\\").free / (1024 ** 3), 2)
+        reader = ctx.get("c_free_gb_reader")
+        if callable(reader):
+            raw_free = reader()
+            free_gb = round(float(raw_free), 2) if raw_free is not None else None
+        elif sys.platform == "win32":
+            free_gb = round(shutil.disk_usage("C:\\").free / (1024 ** 3), 2)
+        else:
+            free_gb = None
+        receipt_path = (
+            Path(ctx["wave2_receipt_path"])
+            if ctx.get("wave2_receipt_path")
+            else (Path(ctx["state_root"]) / "wave2_modules_receipt.json")
+        )
+        overrides = _load_module_receipt_statuses(receipt_path)
+        modules = []
+        for entry in _WAVE2_MODULES:
+            copy = dict(entry)
+            if copy["id"] in overrides:
+                copy["status"] = overrides[copy["id"]]
+            modules.append(copy)
         return {
             "ok": True,
             "data_class": "P0",
             "c_free_gb": free_gb,
             "c_floor_gb": OWNER_C_FREE_FLOOR_GB,
-            "c_floor_ok": free_gb >= OWNER_C_FREE_FLOOR_GB,
-            "modules": [dict(x) for x in _WAVE2_MODULES],
+            "c_floor_ok": (free_gb >= OWNER_C_FREE_FLOOR_GB) if free_gb is not None else None,
+            "modules": modules,
         }
 
     return router

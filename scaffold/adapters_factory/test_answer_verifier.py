@@ -59,6 +59,30 @@ def test_verify_finance_claims_exact_mismatch_month_and_unverifiable(tmp_path: P
     assert missing["verified"] is False and missing["status"] == "UNVERIFIABLE"
     empty = av.verify_finance_claims(fin, "p1", {}, month="2026-12")
     assert empty["verified"] is False and empty["status"] == "UNVERIFIABLE"
+    no_metrics = av.verify_finance_claims(fin, "p1", {"envelopes": [{"envelope_id": "food"}]}, month="2026-12")
+    assert no_metrics["verified"] is False and no_metrics["status"] == "UNVERIFIABLE"
+
+    # B4: all five exact bypass cases must be rejected or flagged (never VERIFIED).
+    with pytest.raises(ValueError, match="integer"):
+        av.verify_finance_claims(fin, "p1", {"tx_count": 2.9}, month="2026-12")
+    with pytest.raises(ValueError, match="unknown keys"):
+        av.verify_finance_claims(fin, "p1", {"tx_count": 4, "net_worth_cents": 999}, month="2026-12")
+    with pytest.raises(ValueError, match="unknown keys"):
+        av.verify_finance_claims(fin, "p1", {"envelopes": [{"envelope_id": "food", "spent_cents": 10030, "spent": 999}]}, month="2026-12")
+    unbal_null = av.verify_finance_claims(
+        fin,
+        "p1",
+        {"tx_count": 4, "reconciliation": {"account_name": "Checking", "opening_cents": 0, "closing_cents": 1, "expected_balanced": None}},
+        month="2026-12",
+    )
+    assert unbal_null["verified"] is False and unbal_null["status"] == "MISMATCH"
+    with pytest.raises(ValueError, match="boolean"):
+        av.verify_finance_claims(
+            fin,
+            "p1",
+            {"reconciliation": {"account_name": "Checking", "opening_cents": 0, "closing_cents": 85970, "expected_balanced": "false"}},
+            month="2026-12",
+        )
     # Verify check did not write a reconciliation row.
     assert fin.export_profile("p1")["reconciliations"] == []
 

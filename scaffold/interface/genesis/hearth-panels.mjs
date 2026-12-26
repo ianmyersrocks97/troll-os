@@ -28,6 +28,7 @@ function resolveMethod(client, ...names) {
 
 export function buildHearthPanel(opts = {}) {
   let scopeGen = 0
+  let vaultEncrypted = false
   const section = el('section', { id: 'hgHearthSection', className: 'hearth-panel' })
   const statusEl = el('div', { id: 'hgHearthStatus', 'aria-live': 'polite' })
   const ledgerOut = el('div', { id: 'hgHearthLedgerOut' })
@@ -46,9 +47,16 @@ export function buildHearthPanel(opts = {}) {
   const noteBodyInput = el('textarea', {
     id: 'hgHearthNoteBody',
     rows: 5,
-    placeholder: 'Write a private note (stored encrypted inside your HIVE vault, never plain files on disk).',
+    placeholder: 'Write a private note (requires unlocked encrypted vault; stored encrypted per profile).',
     'aria-label': 'Encrypted note body',
   })
+
+  function formatUsd(val) {
+    if (val === null || val === undefined || val === '') return 'Unknown'
+    const num = Number(val)
+    if (!Number.isFinite(num)) return 'Unknown'
+    return '$' + num.toFixed(6).replace(/(\.\d{2})\d*?0+$/, '$1')
+  }
 
   function renderLedger(data, note = '') {
     if (note) {
@@ -62,7 +70,7 @@ export function buildHearthPanel(opts = {}) {
     ledgerOut.replaceChildren(
       el('div', { className: 'hold-frame' },
         textNode('strong', 'Spend Ledger (D16 $0)'),
-        textNode('p', 'Chain verified: ' + (spend.verified ? 'Yes' : 'No') + ' · Total USD: $' + Number(spend.total_usd ?? 0).toFixed(2), { className: 'quiet' })),
+        textNode('p', 'Chain verified: ' + (spend.verified ? 'Yes' : 'No') + ' · Total USD: ' + formatUsd(spend.total_usd), { className: 'quiet' })),
       el('div', { className: 'hold-frame' },
         textNode('strong', 'Latest Provenance & Digest'),
         textNode('p', whyLine + ' · Pending digest items: ' + String(data?.digest_pending_count ?? 0), { className: 'quiet' })),
@@ -73,18 +81,25 @@ export function buildHearthPanel(opts = {}) {
   }
 
   function renderNotesList(notes, encrypted = false, note = '') {
+    vaultEncrypted = Boolean(encrypted)
+    saveNoteBtn.disabled = !vaultEncrypted
     if (note) {
       notesListOut.replaceChildren(textNode('p', note, { className: 'quiet' }))
       return
     }
-    const list = Array.isArray(notes) ? notes : []
-    if (!list.length) {
-      notesListOut.replaceChildren(textNode('p', 'No vault notes saved yet.', { className: 'quiet' }))
+    if (!vaultEncrypted) {
+      notesListOut.replaceChildren(
+        textNode('p', 'Vault locked: restart Coordinator with --passphrase-env to enable encrypted notes.', { className: 'quiet' }),
+      )
       return
     }
-    const modeTag = encrypted ? 'Encrypted at rest (.enc)' : 'Local vault (unlock with passphrase to encrypt)'
+    const list = Array.isArray(notes) ? notes : []
+    if (!list.length) {
+      notesListOut.replaceChildren(textNode('p', 'No encrypted vault notes saved yet for this profile.', { className: 'quiet' }))
+      return
+    }
     notesListOut.replaceChildren(
-      textNode('p', modeTag, { className: 'quiet' }),
+      textNode('p', 'Encrypted at rest (.enc) · scoped to active profile', { className: 'quiet' }),
       ...list.map((n) => el('div', { className: 'hold-frame' },
         textNode('strong', String(n?.name ?? 'note.md')),
         textNode('p', String(n?.content ?? '').slice(0, 160), { className: 'quiet' }),
@@ -94,6 +109,10 @@ export function buildHearthPanel(opts = {}) {
             noteBodyInput.value = String(n?.content ?? '')
           }),
           button('Delete', async () => {
+            const targetName = String(n?.name ?? '')
+            if (typeof globalThis.confirm === 'function' && !globalThis.confirm('Delete vault note ' + targetName + '?')) {
+              return
+            }
             const myGen = scopeGen
             const delFn = resolveMethod(getClient(opts), 'deleteHearthNote')
             if (!(isClientLive(opts) && delFn)) {
@@ -101,9 +120,9 @@ export function buildHearthPanel(opts = {}) {
               return
             }
             try {
-              await delFn(String(n?.name ?? ''))
+              await delFn(targetName)
               if (myGen !== scopeGen) return
-              notesStatusOut.replaceChildren(textNode('p', 'Deleted ' + String(n?.name ?? '') + '.', { className: 'quiet' }))
+              notesStatusOut.replaceChildren(textNode('p', 'Deleted ' + targetName + '.', { className: 'quiet' }))
               await refreshAll()
             } catch (e) {
               if (myGen !== scopeGen) return
@@ -121,7 +140,10 @@ export function buildHearthPanel(opts = {}) {
       return
     }
     const list = Array.isArray(data?.modules) ? data.modules : []
-    const floorLine = 'C: free ' + String(data?.c_free_gb ?? '?') + ' GB · Owner floor: ' + String(data?.c_floor_gb ?? 25) + ' GB · ' + (data?.c_floor_ok ? 'PASS' : 'HOLD')
+    const floorVal = String(data?.c_floor_gb ?? 25)
+    const floorLine = data?.c_free_gb == null
+      ? 'C: free N/A (non-Windows) · Owner floor: ' + floorVal + ' GB'
+      : 'C: free ' + String(data.c_free_gb) + ' GB · Owner floor: ' + floorVal + ' GB · ' + (data?.c_floor_ok ? 'PASS' : 'HOLD')
     modulesOut.replaceChildren(
       textNode('p', floorLine, { className: 'quiet' }),
       ...list.map((m) => el('div', { className: 'hold-frame' },
@@ -144,28 +166,36 @@ export function buildHearthPanel(opts = {}) {
       say(OFFLINE)
       return
     }
-    try {
-      const [ledRes, notesRes, modsRes] = await Promise.all([
-        getLedger(),
-        getNotes ? getNotes() : Promise.resolve({ notes: [], encrypted: false }),
-        getMods ? getMods() : Promise.resolve({ modules: [] }),
-      ])
-      if (myGen !== scopeGen) return
-      renderLedger(ledRes)
-      renderNotesList(notesRes?.notes, Boolean(notesRes?.encrypted))
-      renderModules(modsRes)
-      const msg = 'Hearth Ledger refreshed.'
-      statusEl.replaceChildren(textNode('p', msg, { className: 'quiet' }))
-      say(msg)
-    } catch (e) {
-      if (myGen !== scopeGen) return
-      const msg = String(e?.message ?? e)
-      statusEl.replaceChildren(textNode('p', msg))
-      renderLedger(null, msg)
-      renderNotesList([], false, msg)
-      renderModules(null, msg)
-      say(msg)
+    const [ledRes, notesRes, modsRes] = await Promise.allSettled([
+      getLedger(),
+      getNotes ? getNotes() : Promise.resolve({ notes: [], encrypted: false }),
+      getMods ? getMods() : Promise.resolve({ modules: [] }),
+    ])
+    if (myGen !== scopeGen) return
+    let failures = 0
+    if (ledRes.status === 'fulfilled') {
+      renderLedger(ledRes.value)
+    } else {
+      failures++
+      renderLedger(null, 'Ledger error: ' + String(ledRes.reason?.message ?? ledRes.reason))
     }
+    if (notesRes.status === 'fulfilled') {
+      renderNotesList(notesRes.value?.notes, Boolean(notesRes.value?.encrypted))
+    } else {
+      failures++
+      renderNotesList([], false, 'Notes error: ' + String(notesRes.reason?.message ?? notesRes.reason))
+    }
+    if (modsRes.status === 'fulfilled') {
+      renderModules(modsRes.value)
+    } else {
+      failures++
+      renderModules(null, 'Modules error: ' + String(modsRes.reason?.message ?? modsRes.reason))
+    }
+    const msg = failures === 0
+      ? 'Hearth Ledger refreshed.'
+      : 'Hearth refreshed with ' + String(failures) + ' section error(s).'
+    statusEl.replaceChildren(textNode('p', msg, { className: 'quiet' }))
+    say(msg)
   }
 
   const refreshBtn = button('Refresh Hearth Ledger', refreshAll)
@@ -190,6 +220,12 @@ export function buildHearthPanel(opts = {}) {
 
   const saveNoteBtn = button('Save encrypted note', async () => {
     const myGen = scopeGen
+    if (!vaultEncrypted) {
+      notesStatusOut.replaceChildren(
+        textNode('p', 'Vault locked: restart Coordinator with --passphrase-env to enable encrypted notes.', { className: 'quiet' }),
+      )
+      return
+    }
     const saveFn = resolveMethod(getClient(opts), 'saveHearthNote')
     if (!(isClientLive(opts) && saveFn)) {
       notesStatusOut.replaceChildren(textNode('p', OFFLINE, { className: 'quiet' }))
@@ -198,7 +234,7 @@ export function buildHearthPanel(opts = {}) {
     try {
       const res = await saveFn(String(noteNameInput.value ?? '').trim(), String(noteBodyInput.value ?? ''))
       if (myGen !== scopeGen) return
-      notesStatusOut.replaceChildren(textNode('p', 'Saved ' + String(res?.name ?? '') + (res?.encrypted ? ' (encrypted).' : ' (local vault).'), { className: 'quiet' }))
+      notesStatusOut.replaceChildren(textNode('p', 'Saved ' + String(res?.name ?? '') + ' (encrypted).', { className: 'quiet' }))
       await refreshAll()
     } catch (e) {
       if (myGen !== scopeGen) return
@@ -206,6 +242,7 @@ export function buildHearthPanel(opts = {}) {
     }
   })
   saveNoteBtn.id = 'hgHearthSaveNoteBtn'
+  saveNoteBtn.disabled = true
 
   const live = isClientLive(opts)
   statusEl.replaceChildren(textNode('p', live ? 'Press Refresh Hearth Ledger to load local P0 status.' : OFFLINE, { className: 'quiet' }))
@@ -235,7 +272,10 @@ export function buildHearthPanel(opts = {}) {
   function reset(reason = '') {
     scopeGen++
     const note = reason ? 'Cleared (' + String(reason) + ').' : 'Cleared.'
+    noteNameInput.value = 'hearth-note.md'
     noteBodyInput.value = ''
+    vaultEncrypted = false
+    saveNoteBtn.disabled = true
     statusEl.replaceChildren(textNode('p', note, { className: 'quiet' }))
     renderLedger(null, note)
     renderNotesList([], false, note)

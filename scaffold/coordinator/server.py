@@ -1943,10 +1943,12 @@ def create_app(
         if stopping:
             _f17_gates.close_motion("voice_stop")
         try:
-            res = voice_ctrl.process_transcript(
-                text, from_voice=from_voice, active_selection=_sync_voice_selection(body),
-                membrane=m, free_text_handler=_offline_free_text_reply,
-            )
+            from scaffold.gateway.vram_swap import enter_voice_priority
+            with enter_voice_priority():
+                res = voice_ctrl.process_transcript(
+                    text, from_voice=from_voice, active_selection=_sync_voice_selection(body),
+                    membrane=m, free_text_handler=_offline_free_text_reply,
+                )
         finally:
             if stopping:
                 sensors = _kill_sensors_safe("voice_stop")
@@ -3349,7 +3351,7 @@ def create_app(
                 pdir = (state_root / "stage6_profiles").resolve()
                 pdir.mkdir(parents=True, exist_ok=True)
                 first_setup = not (pdir / "profiles.sqlite").exists()
-                pm = ProfileManager(pdir)
+                pm = ProfileManager(pdir, passphrase=passphrase)
                 if not pm.guest_active and not pm.list_profiles():
                     from scaffold.stage6.comms_vault import comms_vault_path
                     legacy = comms_vault_path(state_root / "f13_comms" / "comms_vault_default.sqlite")
@@ -3440,6 +3442,7 @@ def create_app(
                     ledger=_get_v4_ledger(),
                     profile_boundaries=_active_profile_boundaries(),
                     resolve_local=_v4_local_choice,
+                    respect_voice_priority=True,
                     skills={
                         "echo_status": lambda txt: (
                             {"status": "ready", "mode": "zero-model"}
@@ -4485,6 +4488,7 @@ def create_app(
                 hosted_approved=bool(body.get("hosted_approved", False)),
                 action_id=body.get("action_id"),
                 profile_boundaries=_active_profile_boundaries(),
+                voice_request=bool(body.get("voice_request", False)),
             )
             return {"ok": True, **res}
         except PermissionError as exc:

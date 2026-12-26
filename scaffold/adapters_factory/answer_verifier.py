@@ -22,6 +22,25 @@ HANDSFREE_LEVEL = "H0"
 DATA_CLASS_MAX = "P0"
 NETWORK_ALLOWED = False
 
+_FINANCE_KEYS = frozenset({"envelopes", "reconciliation", "tx_count", "total_amount_cents"})
+_ENVELOPE_METRIC_KEYS = ("monthly_cap_cents", "spent_cents", "remaining_cents", "net_cents")
+_ENVELOPE_ITEM_KEYS = frozenset({"envelope_id", *_ENVELOPE_METRIC_KEYS})
+_RECON_KEYS = frozenset({
+    "account_name",
+    "opening_cents",
+    "closing_cents",
+    "expected_balanced",
+    "expected_difference_cents",
+})
+_PERSONAL_KEYS = frozenset({"contacts_count", "workouts_count", "due_before"})
+_DUE_BEFORE_KEYS = frozenset({"date", "expected_count"})
+
+
+def _reject_unknown_keys(mapping: Mapping[str, Any], allowed: frozenset[str], label: str) -> None:
+    unknown = sorted(str(k) for k in mapping.keys() if k not in allowed)
+    if unknown:
+        raise ValueError(f"unknown keys in {label}: {unknown}")
+
 
 def _result(checks: list[dict[str, Any]], mismatches: list[dict[str, Any]], *, unverifiable: list[dict[str, Any]]) -> dict[str, Any]:
     if mismatches:
@@ -70,6 +89,7 @@ def verify_finance_claims(
     """Verify claimed finance numbers against LocalFinanceStore without mutating SQLite."""
     if not isinstance(claims, Mapping):
         raise ValueError("claims must be a mapping")
+    _reject_unknown_keys(claims, _FINANCE_KEYS, "claims")
     checks: list[dict[str, Any]] = []
     mismatches: list[dict[str, Any]] = []
     unverifiable: list[dict[str, Any]] = []
@@ -82,14 +102,19 @@ def verify_finance_claims(
         for idx, item in enumerate(env_claims):
             if not isinstance(item, Mapping) or "envelope_id" not in item:
                 raise ValueError(f"claims.envelopes[{idx}] must include envelope_id")
+            _reject_unknown_keys(item, _ENVELOPE_ITEM_KEYS, f"claims.envelopes[{idx}]")
             eid = str(item["envelope_id"])
             actual_env = summary_by_id.get(eid)
             if actual_env is None:
                 unverifiable.append({"field": f"envelopes[{eid}]", "reason": "envelope_not_found"})
                 continue
-            for key in ("monthly_cap_cents", "spent_cents", "remaining_cents", "net_cents"):
+            env_checked = 0
+            for key in _ENVELOPE_METRIC_KEYS:
                 if key in item and item[key] is not None:
                     _check_int(checks, mismatches, f"envelopes[{eid}].{key}", item[key], int(actual_env[key]))
+                    env_checked += 1
+            if env_checked == 0:
+                unverifiable.append({"field": f"envelopes[{eid}]", "reason": "no_checkable_fields"})
 
     export_data: dict[str, Any] | None = None
 
@@ -103,6 +128,7 @@ def verify_finance_claims(
         rec_claim = claims["reconciliation"]
         if not isinstance(rec_claim, Mapping):
             raise ValueError("claims.reconciliation must be a mapping")
+        _reject_unknown_keys(rec_claim, _RECON_KEYS, "claims.reconciliation")
         acct_name = str(rec_claim.get("account_name", "")).strip()
         if not acct_name:
             raise ValueError("claims.reconciliation.account_name is required")
@@ -119,22 +145,25 @@ def verify_finance_claims(
             computed = opening + sum(int(tx["amount_cents"]) for tx in txs)
             diff = closing - computed
             balanced = diff == 0
-            if "expected_balanced" in rec_claim and rec_claim["expected_balanced"] is not None:
-                exp_bal = bool(rec_claim["expected_balanced"])
-                ok = exp_bal == balanced
+            raw_bal = rec_claim.get("expected_balanced")
+            raw_diff = rec_claim.get("expected_difference_cents")
+            if raw_bal is not None:
+                if type(raw_bal) is not bool:
+                    raise ValueError("reconciliation.expected_balanced must be a boolean")
+                ok = raw_bal == balanced
                 rec = {
                     "field": f"reconciliation[{acct_name}].balanced",
-                    "expected": exp_bal,
+                    "expected": raw_bal,
                     "actual": balanced,
                     "ok": ok,
                 }
                 checks.append(rec)
                 if not ok:
                     mismatches.append(rec)
-            if "expected_difference_cents" in rec_claim and rec_claim["expected_difference_cents"] is not None:
+            if raw_diff is not None:
                 _check_int(checks, mismatches, f"reconciliation[{acct_name}].difference_cents",
-                           rec_claim["expected_difference_cents"], diff)
-            if "expected_balanced" not in rec_claim and "expected_difference_cents" not in rec_claim:
+                           raw_diff, diff)
+            if raw_bal is None and raw_diff is None:
                 ok = balanced
                 rec = {
                     "field": f"reconciliation[{acct_name}].balanced",
@@ -148,9 +177,10 @@ def verify_finance_claims(
                     mismatches.append(rec)
 
     if "tx_count" in claims and claims["tx_count"] is not None:
-        exp_cnt = int(claims["tx_count"])
-        if isinstance(claims["tx_count"], bool) or exp_cnt < 0:
+        raw_cnt = claims["tx_count"]
+        if type(raw_cnt) is not int or raw_cnt < 0:
             raise ValueError("claims.tx_count must be a non-negative integer")
+        exp_cnt = raw_cnt
         actual_cnt = len(_exported()["transactions"])
         ok = exp_cnt == actual_cnt
         rec = {"field": "tx_count", "expected": exp_cnt, "actual": actual_cnt, "ok": ok}
@@ -173,6 +203,7 @@ def verify_personal_ops_claims(
     """Verify claimed contact and private workout counts against LocalPersonalOpsStore."""
     if not isinstance(claims, Mapping):
         raise ValueError("claims must be a mapping")
+    _reject_unknown_keys(claims, _PERSONAL_KEYS, "claims")
     checks: list[dict[str, Any]] = []
     mismatches: list[dict[str, Any]] = []
     unverifiable: list[dict[str, Any]] = []
@@ -181,7 +212,7 @@ def verify_personal_ops_claims(
     for claim_key, actual_key in (("contacts_count", "contacts"), ("workouts_count", "workouts")):
         if claim_key in claims and claims[claim_key] is not None:
             raw = claims[claim_key]
-            if isinstance(raw, bool) or not isinstance(raw, int) or raw < 0:
+            if type(raw) is not int or raw < 0:
                 raise ValueError(f"claims.{claim_key} must be a non-negative integer")
             actual = int(counts[actual_key])
             ok = raw == actual
@@ -194,8 +225,9 @@ def verify_personal_ops_claims(
         db = claims["due_before"]
         if not isinstance(db, Mapping) or "date" not in db or "expected_count" not in db:
             raise ValueError("claims.due_before requires date and expected_count")
+        _reject_unknown_keys(db, _DUE_BEFORE_KEYS, "claims.due_before")
         exp_due = db["expected_count"]
-        if isinstance(exp_due, bool) or not isinstance(exp_due, int) or exp_due < 0:
+        if type(exp_due) is not int or exp_due < 0:
             raise ValueError("claims.due_before.expected_count must be a non-negative integer")
         actual_due = len(store.list_contacts(profile, due_before=str(db["date"])))
         ok = exp_due == actual_due

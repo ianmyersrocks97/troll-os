@@ -62,6 +62,53 @@ def test_profile_crud_and_persistence(tmp_path):
     m2.close()
 
 
+def test_profile_encryption_passphrase_migration_lost_key_and_legacy_child_i16_i18(tmp_path):
+    import sqlite3
+
+    # Seed legacy plaintext rows + child profile missing allow_remote.
+    db_file = tmp_path / "profiles.sqlite"
+    c = sqlite3.connect(str(db_file))
+    c.executescript(
+        """
+        CREATE TABLE profiles(id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL,
+          prefs TEXT NOT NULL, boundaries TEXT NOT NULL, created REAL NOT NULL);
+        CREATE TABLE memories(profile_id TEXT NOT NULL, text TEXT NOT NULL);
+        CREATE TABLE tasks(profile_id TEXT NOT NULL, title TEXT NOT NULL);
+        CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT);
+        INSERT INTO profiles VALUES('p_kid', 'Kid', 'child', '{}', '{}', 1.0);
+        INSERT INTO memories VALUES('p_kid', 'LEGACY-MEM');
+        INSERT INTO tasks VALUES('p_kid', 'LEGACY-TASK');
+        """
+    )
+    c.commit()
+    c.close()
+
+    # Passphrase mode derives key without creating profiles.keymat and migrates plaintext rows.
+    pm = ProfileManager(tmp_path, passphrase="my-strong-passphrase")
+    try:
+        assert not (tmp_path / "profiles.keymat").exists()
+        assert pm.get_profile("p_kid")["boundaries"]["allow_remote"] is False
+        assert pm.get_profile("p_kid")["boundaries"]["data_class_max"] == "P1"
+        assert pm.memories("p_kid") == ["LEGACY-MEM"]
+        assert pm.tasks("p_kid") == ["LEGACY-TASK"]
+        pm.add_task("p_kid", "NEW-SECRET-TASK")
+    finally:
+        pm.close()
+    raw = db_file.read_bytes()
+    assert b"LEGACY-MEM" not in raw and b"LEGACY-TASK" not in raw and b"NEW-SECRET-TASK" not in raw
+
+    # Lost keymat with enc:v1: rows refuses to silently generate a new key.
+    d2 = tmp_path / "keymat_case"
+    d2.mkdir()
+    pm2 = ProfileManager(d2)
+    a2 = pm2.create_profile("Adult", "adult")
+    pm2.add_memory(a2, "KEEP-ME")
+    pm2.close()
+    (d2 / "profiles.keymat").unlink()
+    with pytest.raises(PermissionError, match="profiles.keymat missing"):
+        ProfileManager(d2)
+
+
 @pytest.mark.parametrize("bad", [
     {"quiet_hours": "25:00-07:00"}, {"data_class_max": "P9"}, {"reading_level": 3},
     {"unknown_key": 1}, {"notes": ["x" * 500]}, {"motion_reduced": "yes"},

@@ -31,9 +31,10 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def _check_strict_loopback(url: str, label: str) -> str:
+def _check_strict_loopback(url: str, label: str, *, allow_internal_dns: frozenset[str] = frozenset()) -> str:
     p = urllib.parse.urlsplit(str(url).strip())
-    if p.scheme != "http" or p.hostname != "127.0.0.1" or p.username or p.password:
+    allowed_hosts = {"127.0.0.1"} | set(allow_internal_dns)
+    if p.scheme != "http" or p.hostname not in allowed_hosts or p.username or p.password:
         raise PermissionError(f"{label} refuses non-loopback endpoint {url!r}")
     if p.port == RETIRED_LITELLM_PORT:
         raise PermissionError(f"{label} refuses retired LiteLLM port :4000")
@@ -47,13 +48,17 @@ class OpenWebUIBridge:
         self,
         base_url: str = DEFAULT_OPEN_WEBUI_URL,
         *,
-        upstream_api_base: str = "http://127.0.0.1:8080/v1",
+        upstream_api_base: str = "http://localai:8080/v1",
         max_users: int = OPEN_WEBUI_MAX_USERS,
         timeout_s: float = 5.0,
         opener: Any = None,
     ):
         self.base_url = _check_strict_loopback(base_url, "OpenWebUIBridge")
-        self.upstream_api_base = _check_strict_loopback(upstream_api_base, "OpenWebUIBridge.upstream")
+        self.upstream_api_base = _check_strict_loopback(
+            upstream_api_base,
+            "OpenWebUIBridge.upstream",
+            allow_internal_dns=frozenset({"localai"}),
+        )
         if type(max_users) is not int or not 1 <= max_users <= OPEN_WEBUI_MAX_USERS:
             raise ValueError(
                 f"OpenWebUIBridge max_users must be 1..{OPEN_WEBUI_MAX_USERS} under custom branding licence"
@@ -67,13 +72,12 @@ class OpenWebUIBridge:
     def safe_env(self) -> dict[str, str]:
         return {
             "OPENAI_API_BASE_URL": self.upstream_api_base,
-            "ENABLE_TELEMETRY": "false",
+            "OFFLINE_MODE": "true",
+            "ENABLE_VERSION_UPDATE_CHECK": "false",
+            "WEBUI_AUTH": "true",
+            "ENABLE_SIGNUP": "false",
             "SCARF_NO_ANALYTICS": "true",
             "DO_NOT_TRACK": "true",
-            "ENABLE_OPENAI_API": "true",
-            "ENABLE_VERSION_UPDATE_CHECK": "false",
-            "OFFLINE_MODE": "true",
-            "WEBUI_AUTH": "true",
         }
 
     def health(self) -> dict[str, Any]:
@@ -118,7 +122,7 @@ class OpenWebUIBridge:
             "os_image_allowed": OS_IMAGE_ALLOWED,
             "d13_counsel_cleared": D13_COUNSEL_CLEARED,
             "license_policy": "custom_50_user_branding_external_only_d13_hold",
-            "telemetry_disabled": True,
+            "telemetry_opt_out_configured": True,
         }
 
 
@@ -142,12 +146,11 @@ class KhojBridge:
 
     def safe_env(self) -> dict[str, str]:
         return {
-            "KHOJ_TELEMETRY_DISABLE": "true",
-            "POSTHOG_DISABLED": "true",
-            "DO_NOT_TRACK": "true",
-            "KHOJ_ALLOW_SIGNUP": "false",
-            "KHOJ_NO_SSL": "true",
+            "KHOJ_TELEMETRY_DISABLE": "True",
+            "KHOJ_NO_HTTPS": "True",
+            "KHOJ_DEBUG": "False",
             "KHOJ_DOMAIN": "127.0.0.1",
+            "KHOJ_ALLOWED_DOMAIN": "127.0.0.1",
         }
 
     def _is_stopped(self) -> bool:

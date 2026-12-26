@@ -75,6 +75,8 @@ class LocalAIAdapter:
         timeout_s: float = 30.0,
         opener: Any = None,
         voice_priority_check: Callable[[], bool] | None = None,
+        membrane: Any = None,
+        gpu_lease_check: Callable[[], bool] | None = None,
     ):
         self.base_url = validate_localai_base_url(base_url)
         self.model_root = validate_localai_model_root(model_root)
@@ -83,6 +85,13 @@ class LocalAIAdapter:
             urllib.request.ProxyHandler({}), _NoRedirect()
         )
         self._voice_priority_check = voice_priority_check
+        self.membrane = membrane
+        self._gpu_lease_check = gpu_lease_check
+
+    def _is_stopped(self) -> bool:
+        if self.membrane is not None and hasattr(self.membrane, "control_state"):
+            return bool(self.membrane.control_state().get("stop_latched", False))
+        return False
 
     def _voice_active(self) -> bool:
         if self._voice_priority_check is not None:
@@ -145,11 +154,28 @@ class LocalAIAdapter:
         max_tokens: int = MAX_LOCAL_OUTPUT_TOKENS,
         voice_request: bool = False,
     ) -> dict[str, Any]:
+        if self._is_stopped():
+            return {
+                "ok": False,
+                "stopped": True,
+                "reason": "stop_latched",
+                "model_calls": 0,
+                "cost_usd": 0.0,
+                "data_class": DATA_CLASS_MAX,
+            }
         if not voice_request and self._voice_active():
             return {
                 "ok": False,
                 "yielded": True,
                 "reason": "voice_priority_yield",
+                "model_calls": 0,
+                "cost_usd": 0.0,
+                "data_class": DATA_CLASS_MAX,
+            }
+        if self._gpu_lease_check is not None and not self._gpu_lease_check():
+            return {
+                "ok": False,
+                "reason": "gpu_lease_unavailable",
                 "model_calls": 0,
                 "cost_usd": 0.0,
                 "data_class": DATA_CLASS_MAX,

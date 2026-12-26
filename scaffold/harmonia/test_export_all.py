@@ -223,3 +223,33 @@ def test_cli_all_exports_coordinator_hive_sqlite3_with_recovery_code(tmp_path, m
     assert code == 0
     assert (dest / "hive_memory_export.sqlite").is_file()
     assert verify_export_roundtrip(dest)["ok"]
+
+
+def test_export_decrypts_profile_memories_and_tasks_and_excludes_keymat(tmp_path):
+    import sqlite3
+    from scaffold.stage6.profiles import ProfileManager
+
+    sd = build_state(tmp_path / "state")
+    pdir = sd / "stage6"
+    (pdir / "profiles.sqlite").unlink(missing_ok=True)
+    pm = ProfileManager(pdir, passphrase="export-profile-pass")
+    pid = pm.create_profile("Ian", "adult")
+    pm.add_memory(pid, "MY-PRIVATE-MEMORY")
+    pm.add_task(pid, "MY-PRIVATE-TASK")
+    pm.close()
+    # Confirm encrypted on disk and no keymat written.
+    assert not (pdir / "profiles.keymat").exists()
+    raw_bytes = (pdir / "profiles.sqlite").read_bytes()
+    assert b"MY-PRIVATE-MEMORY" not in raw_bytes and b"MY-PRIVATE-TASK" not in raw_bytes
+
+    dest = tmp_path / "dec_out"
+    res = run_all(sd, dest, profiles_passphrase="export-profile-pass")
+    assert res["ok"] is True
+    assert not any(f.endswith(".keymat") for f in res["files"])
+    c = sqlite3.connect(str(dest / "stage6_profiles_export.sqlite"))
+    try:
+        assert [r[0] for r in c.execute("SELECT text FROM memories")] == ["MY-PRIVATE-MEMORY"]
+        assert [r[0] for r in c.execute("SELECT title FROM tasks")] == ["MY-PRIVATE-TASK"]
+    finally:
+        c.close()
+    assert verify_export_roundtrip(dest)["ok"]

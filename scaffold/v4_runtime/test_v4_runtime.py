@@ -73,6 +73,25 @@ def test_charter_section_12_module_headers() -> None:
     assert DATA_CLASS_MAX == "P1"
 
 
+def test_intent_planner_forwards_voice_request_under_voice_priority() -> None:
+    from scaffold.gateway.vram_swap import enter_voice_priority
+    from scaffold.v4_runtime.intent_planner import IntentPlanner
+    from scaffold.v4_runtime.router import DirectRouter
+
+    seen: list[bool] = []
+
+    class _SpyRouter(DirectRouter):
+        def route(self, text, **kwargs):
+            seen.append(bool(kwargs.get("voice_request", False)))
+            return {"mode": "declined", "reason": "voice_priority_yield", "model_calls": 0}
+
+    planner = IntentPlanner(_SpyRouter(respect_voice_priority=True), drivers={"fs": {"read": {}}})
+    with enter_voice_priority():
+        planner.plan("read notes", voice_request=False)
+        planner.plan("read notes", voice_request=True)
+    assert seen == [False, True]
+
+
 # ---------------------------------------------------------------------------
 # 1. AG-UI 1.0 Gateway
 # ---------------------------------------------------------------------------

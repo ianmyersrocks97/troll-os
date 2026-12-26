@@ -423,3 +423,19 @@ def test_home_room_art_drop_negative_control(scratch, monkeypatch):
     monkeypatch.setattr(ra, "private_art", lambda path: False)  # control: without the rule the art would ship
     leaked = set(ra.build_release_archive(repo, scratch / "b" / "r.tar.gz")["manifest"]["files"])
     assert {_SP + "boards/x_scenes.jpg", _SP + "relief-sprites/x.webp", _SP + "x.glb"} <= leaked
+
+
+@pytest.mark.parametrize("rel,text,kind", [
+    ("scaffold/pkg/LICENSE.md", "PolyForm Noncommercial License 1.0.0 — 0 exceptions", "restricted_license"),
+    ("scaffold/pkg/CLAUSE.md", "Commons Clause v1.0 — 0 commercial use", "restricted_license"),
+    ("scaffold/pkg/lic1.py", "# GPLv3\n", "unreviewed_gpl"),
+    ("scaffold/pkg/lic2.py", "# GPL v2\n", "unreviewed_gpl"),
+    ("scaffold/pkg/lic3.py", "# GNU General Public License\n", "unreviewed_gpl"),
+    ("scaffold/pkg/lic4.py", "# Business Source License 1.1\n", "restricted_license"),
+    ("scaffold/pkg/lic5.py", "# Elastic License 2.0\n", "restricted_license"),
+    ("scaffold/pkg/lic6.py", "# Server Side Public License\n", "restricted_license"),
+    ("scaffold/pkg/lic7.py", "# CC-BY-NC-4.0\n", "restricted_license"),
+])
+def test_restricted_and_copyleft_md_exemption_closed_i14_i15(rel, text, kind):
+    res = ra.audit_members({rel: text.encode("utf-8")})
+    assert res["pass"] is False and any(f["kind"] == kind for f in res["findings"]), res

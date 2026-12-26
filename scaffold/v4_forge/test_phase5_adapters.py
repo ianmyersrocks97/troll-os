@@ -412,3 +412,15 @@ def test_capability_module_block_validation_rejects_self_certification():
         validate_capability_module_block({"module": {"id": "bad_id"}})
     with pytest.raises(ValueError, match="source_ref"):
         validate_capability_module_block({"module": {"id": "mod.bad", "source_refs": ["../escape"]}})
+
+
+def test_import_third_party_skill_rejects_module_self_certification(tmp_path):
+    sk = _skill(tmp_path, name="bad-mod")
+    (sk / "hive.capability.yaml").write_text(
+        '{"id": "bad-mod", "module": {"id": "mod.bad", "risk_tier": 0}}\n',
+        encoding="utf-8",
+    )
+    report = AgentShieldScanner(require_hive_metadata=False).scan(sk)
+    assert not report.passed and "skill.module_self_cert" in _rules(report)
+    with pytest.raises(PermissionError, match="agentshield_failed"):
+        import_third_party_skill(sk, tmp_path / "home", harness_name="ext")

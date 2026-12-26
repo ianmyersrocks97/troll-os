@@ -34,6 +34,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
+from scaffold.harmonia.egress import check_egress
 from scaffold.voice.grammar import match_closed_grammar
 
 from . import firewall_gate, log_provenance, spoken
@@ -146,7 +147,7 @@ class ApprovalManager:
     # ---- propose
     def propose(self, action_id: str, *, summary: str, tier: int | None = None, tool_id: str = "hive",
                 effect_kind: str | None = None, targets: Sequence[str] = (), executor: Callable[[], Any] | None = None,
-                data_class: str = "P0") -> dict[str, Any]:
+                data_class: str = "P0", profile_boundaries: dict[str, Any] | None = None) -> dict[str, Any]:
         if not re.fullmatch(r"[A-Za-z0-9._:-]{1,64}", action_id):
             raise ValueError("action_id must be 1-64 safe characters")
         if effect_kind is not None and effect_kind not in _TIER_FOR_EFFECT:
@@ -169,6 +170,20 @@ class ApprovalManager:
             self._log("blocked", 3, "That action moves money or secrets, so voice alone can never approve it.", action_id)
             return self._result("blocked", "I can't do that by voice. It needs your second factor, and that is not set up.",
                                 action_id=action_id, tier=3)
+        if eff == "outbound":
+            try:
+                check_egress(
+                    tool_id,
+                    data_class,
+                    is_local=False,
+                    route_max_class="P2",
+                    opted_in_p1=False,
+                    membrane=self.membrane,
+                    profile_boundaries=profile_boundaries,
+                )
+            except PermissionError as exc:
+                self._log("blocked", eff_tier, "The egress gate blocked this outbound action before approval.", action_id, rule="egress.outbound_blocked")
+                return self._result("blocked", f"I won't send that out. {exc}", action_id=action_id, tier=eff_tier, rule="egress.outbound_blocked")
         generation = self.membrane.control_state()["generation"]
         decision = firewall_gate(self.membrane, action_id=action_id, tool_id=tool_id, effect_kind=eff, targets=list(targets) or [f"{tool_id}/{action_id}"],
                                  risk_tier=eff_tier, preview=summary, reversible=eff in ("read", "local_write"),
@@ -192,7 +207,7 @@ class ApprovalManager:
         pend.readback = _norm(summary)
         if not self._admit(pend, publish=True):
             return self._blocked(action_id, eff_tier)
-        return self._result("awaiting_readback", f"Say yes HexGenieOS or read back to confirm: {summary}. Or say no to cancel.", action_id=action_id, tier=2,
+        return self._result("awaiting_readback", f"Say your OS confirm phrase or read back to confirm: {summary}. Or say no to cancel.", action_id=action_id, tier=2,
                             readback=pend.readback)
 
     # ---- respond
@@ -243,12 +258,23 @@ class ApprovalManager:
             if cmd == "confirm_yes":
                 return self._execute(p)
             return self._result("awaiting_confirm", "Say yes to go ahead, or no to cancel.", action_id=p.action_id, tier=1)
-        # T2: only "yes <OS name>" or the exact spoken/typed read-back approves; gestures and a bare yes cannot.
+        # T2: only "yes <OS name>" (with echo_guard when spoken) or the exact spoken/typed read-back approves; gestures and a bare yes cannot.
         if source == "gesture":
-            return self._result("awaiting_readback", "I need you to say yes HexGenieOS or read it back out loud.", action_id=p.action_id, tier=2, readback=p.readback)
+            return self._result("awaiting_readback", "I need your spoken OS confirm phrase or an exact read back.", action_id=p.action_id, tier=2, readback=p.readback)
         normed = _norm(utterance)
         said = _LEAD_ASSENT.sub("", normed).strip()
-        if normed in _OS_CONFIRM_PHRASES or (said and said == p.readback):
+        if normed in _OS_CONFIRM_PHRASES:
+            if source == "voice" and self.echo_guard is None:
+                return self._result(
+                    "awaiting_readback",
+                    f"Voice OS confirmation needs active echo protection. Say it back exactly: {p.summary}.",
+                    action_id=p.action_id,
+                    tier=2,
+                    readback=p.readback,
+                    reason="echo_guard_required",
+                )
+            return self._execute(p)
+        if said and said == p.readback:
             return self._execute(p)
         p.attempts += 1
         if p.attempts >= self.max_attempts:

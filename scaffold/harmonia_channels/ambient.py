@@ -168,6 +168,8 @@ class HomeAssistantAdapter:
         p = urllib.parse.urlsplit(url)
         if p.scheme != "http" or p.hostname != "127.0.0.1" or p.username or p.password:
             raise PermissionError(f"3A: Home Assistant adapter only talks to http://127.0.0.1, refused {url!r}")
+        if p.port == 4000:
+            raise PermissionError("3A: Home Assistant adapter refuses retired LiteLLM port :4000")
         return url
 
     def call_service(self, domain: str, service: str, data: Mapping[str, Any]) -> dict[str, Any]:
@@ -253,6 +255,32 @@ class HomeAssistantAdapter:
             "network_egress_allowed": False,
             "states": states,
         }
+
+
+class ReadOnlyHomeAssistantAdapter:
+    """Strictly read-only loopback P0 Home Assistant sensor client (no call_service or apply)."""
+
+    def __init__(self, base_url: str = "http://127.0.0.1:8123", *, token: str | None = None, timeout: float = 1.5,
+                 entities: Mapping[str, str] | None = None, membrane: Any = None):
+        self._client = HomeAssistantAdapter(
+            base_url=base_url,
+            token=token,
+            timeout=timeout,
+            entities=entities,
+            membrane=membrane,
+        )
+        self.base_url = self._client.base_url
+        self.entities = dict(self._client.entities)
+
+    @staticmethod
+    def _check_loopback(url: str) -> str:
+        return HomeAssistantAdapter._check_loopback(url)
+
+    def read_state(self, entity_id: str) -> dict[str, Any]:
+        return self._client.read_state(entity_id)
+
+    def read_presence_snapshot(self, entity_ids: Sequence[str] | None = None) -> dict[str, Any]:
+        return self._client.read_presence_snapshot(entity_ids)
 
 
 # --------------------------------------------------------------------------- controller

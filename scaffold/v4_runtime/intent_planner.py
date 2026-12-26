@@ -322,6 +322,7 @@ class IntentPlanner:
         *,
         data_class: str | None = None,
         confidence: float = 1.0,
+        voice_request: bool = False,
     ) -> dict[str, Any]:
         """Plan text into a validated graph Proposal. Never executes the graph."""
         if not isinstance(text, str) or not text.strip():
@@ -417,6 +418,7 @@ class IntentPlanner:
             confidence=confidence,
             response_schema=INTENT_GRAPH_SCHEMA,
             schema_name="hive_execution_graph_plan",
+            voice_request=voice_request,
         )
         calls = int(routed.get("model_calls", 0))
         if routed.get("mode") != "local-model":

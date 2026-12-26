@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import re
@@ -55,33 +56,73 @@ def _validate_settings(d: dict) -> dict:
 
 
 _ENC_PREFIX = "enc:v1:"
+_KDF_ITERATIONS = 200_000
 
 
-def _load_or_create_key(state_dir, supplied: bytes | None) -> bytes:
+def _has_encrypted_rows(db: sqlite3.Connection) -> bool:
+    for tbl, col in (("memories", "text"), ("tasks", "title")):
+        row = db.execute(f"SELECT 1 FROM {tbl} WHERE {col} LIKE ? LIMIT 1", (_ENC_PREFIX + "%",)).fetchone()
+        if row is not None:
+            return True
+    return False
+
+
+def _derive_passphrase_key(db: sqlite3.Connection, passphrase: str) -> bytes:
+    row = db.execute("SELECT v FROM meta WHERE k='kdf_salt'").fetchone()
+    if row is not None:
+        salt = base64.b64decode(row[0].encode("ascii"), validate=True)
+    else:
+        salt = secrets.token_bytes(16)
+        db.execute("INSERT OR IGNORE INTO meta VALUES('kdf_salt', ?)", (base64.b64encode(salt).decode("ascii"),))
+        db.commit()
+        salt = base64.b64decode(
+            db.execute("SELECT v FROM meta WHERE k='kdf_salt'").fetchone()[0].encode("ascii"),
+            validate=True,
+        )
+    return hashlib.pbkdf2_hmac("sha256", passphrase.encode("utf-8"), salt, _KDF_ITERATIONS, dklen=32)
+
+
+def _load_or_create_key(
+    state_dir,
+    db: sqlite3.Connection,
+    supplied: bytes | None,
+    passphrase: str | None,
+) -> bytes:
     if supplied is not None:
         if not isinstance(supplied, (bytes, bytearray)) or len(supplied) != 32:
             raise ValueError("encryption_key must be exactly 32 bytes")
         return bytes(supplied)
+    if passphrase is not None:
+        if not isinstance(passphrase, str) or not passphrase:
+            raise ValueError("passphrase must be a non-empty string")
+        return _derive_passphrase_key(db, passphrase)
     key_path = confine(state_dir, "profiles.keymat")
     if key_path.exists():
         raw = key_path.read_bytes()
         if len(raw) != 32:
             raise ValueError("profiles.keymat must contain exactly 32 bytes")
         return raw
+    if _has_encrypted_rows(db):
+        raise PermissionError("profiles.keymat missing while encrypted rows exist; refusing to generate a new key")
     key = secrets.token_bytes(32)
-    key_path.write_bytes(key)
     try:
-        os.chmod(key_path, 0o600)
-    except OSError:
-        pass
-    return key
+        with open(key_path, "xb") as fh:
+            fh.write(key)
+        try:
+            os.chmod(key_path, 0o600)
+        except OSError:
+            pass
+        return key
+    except FileExistsError:
+        raw = key_path.read_bytes()
+        if len(raw) != 32:
+            raise ValueError("profiles.keymat must contain exactly 32 bytes")
+        return raw
 
 
 class ProfileManager:
-    def __init__(self, state_dir, *, encryption_key: bytes | None = None):
+    def __init__(self, state_dir, *, encryption_key: bytes | None = None, passphrase: str | None = None):
         self.db_path = confine(state_dir, "profiles.sqlite")
-        self._mem_key = _load_or_create_key(state_dir, encryption_key)
-        self._aead = AESGCM(self._mem_key)
         self._db = sqlite3.connect(self.db_path, check_same_thread=False)
         self._db.executescript(
             """
@@ -94,6 +135,13 @@ class ProfileManager:
             """
         )
         self._db.commit()
+        try:
+            self._mem_key = _load_or_create_key(state_dir, self._db, encryption_key, passphrase)
+            self._aead = AESGCM(self._mem_key)
+            self._migrate_plaintext_rows()
+        except Exception:
+            self._db.close()
+            raise
         self._guest = None  # ephemeral, in-memory only; never written to disk
 
     def close(self):
@@ -144,8 +192,12 @@ class ProfileManager:
         ).fetchone()
         if not row:
             raise KeyError(profile_id)
+        bounds = json.loads(row[4])
+        if row[2] == "child":
+            bounds.setdefault("data_class_max", "P1")
+            bounds.setdefault("allow_remote", False)
         return {"id": row[0], "name": row[1], "kind": row[2],
-                "prefs": json.loads(row[3]), "boundaries": json.loads(row[4])}
+                "prefs": json.loads(row[3]), "boundaries": bounds}
 
     def list_profiles(self) -> list:
         self._household_guard()
@@ -179,21 +231,56 @@ class ProfileManager:
         self._db.commit()
 
     # ---- memories / tasks (owned per profile) -------------------------
-    def _encrypt_memory(self, profile_id: str, text: str) -> str:
+    def _encrypt_field(self, aad: str, text: str) -> str:
         nonce = secrets.token_bytes(12)
-        ct = self._aead.encrypt(nonce, text.encode("utf-8"), profile_id.encode("utf-8"))
+        ct = self._aead.encrypt(nonce, text.encode("utf-8"), aad.encode("utf-8"))
         return _ENC_PREFIX + base64.b64encode(nonce + ct).decode("ascii")
 
-    def _decrypt_memory(self, profile_id: str, stored: str) -> str:
+    def _decrypt_field(self, aad: str, stored: str) -> str:
         if not isinstance(stored, str) or not stored.startswith(_ENC_PREFIX):
             return stored  # legacy plaintext row compatibility
         raw = base64.b64decode(stored[len(_ENC_PREFIX):].encode("ascii"), validate=True)
         if len(raw) < 12 + 16:
-            raise ValueError("encrypted profile memory is truncated")
+            raise ValueError("encrypted profile value is truncated")
         try:
-            return self._aead.decrypt(raw[:12], raw[12:], profile_id.encode("utf-8")).decode("utf-8")
+            return self._aead.decrypt(raw[:12], raw[12:], aad.encode("utf-8")).decode("utf-8")
         except InvalidTag as exc:
-            raise PermissionError("profile memory authentication failed") from exc
+            raise PermissionError("profile value authentication failed") from exc
+
+    def _encrypt_memory(self, profile_id: str, text: str) -> str:
+        return self._encrypt_field(profile_id, text)
+
+    def _decrypt_memory(self, profile_id: str, stored: str) -> str:
+        return self._decrypt_field(profile_id, stored)
+
+    def _encrypt_task(self, profile_id: str, title: str) -> str:
+        return self._encrypt_field(f"{profile_id}:task", title)
+
+    def _decrypt_task(self, profile_id: str, stored: str) -> str:
+        return self._decrypt_field(f"{profile_id}:task", stored)
+
+    def _migrate_plaintext_rows(self) -> None:
+        mem_rows = self._db.execute(
+            "SELECT rowid, profile_id, text FROM memories WHERE text NOT LIKE ?",
+            (_ENC_PREFIX + "%",),
+        ).fetchall()
+        task_rows = self._db.execute(
+            "SELECT rowid, profile_id, title FROM tasks WHERE title NOT LIKE ?",
+            (_ENC_PREFIX + "%",),
+        ).fetchall()
+        if not mem_rows and not task_rows:
+            return
+        with self._db:
+            for rowid, pid, text in mem_rows:
+                self._db.execute(
+                    "UPDATE memories SET text=? WHERE rowid=?",
+                    (self._encrypt_memory(pid, text), rowid),
+                )
+            for rowid, pid, title in task_rows:
+                self._db.execute(
+                    "UPDATE tasks SET title=? WHERE rowid=?",
+                    (self._encrypt_task(pid, title), rowid),
+                )
 
     def add_memory(self, profile_id, text):
         if self._guest is not None and profile_id == self._guest["id"]:
@@ -208,7 +295,7 @@ class ProfileManager:
             self._guest["tasks"].append(title)
             return
         self.get_profile(profile_id)
-        self._db.execute("INSERT INTO tasks VALUES(?,?)", (profile_id, title))
+        self._db.execute("INSERT INTO tasks VALUES(?,?)", (profile_id, self._encrypt_task(profile_id, title)))
         self._db.commit()
 
     def memories(self, profile_id):
@@ -224,7 +311,10 @@ class ProfileManager:
         if self._guest is not None and profile_id == self._guest["id"]:
             return list(self._guest["tasks"])
         self.get_profile(profile_id)
-        return [r[0] for r in self._db.execute("SELECT title FROM tasks WHERE profile_id=?", (profile_id,))]
+        return [
+            self._decrypt_task(profile_id, r[0])
+            for r in self._db.execute("SELECT title FROM tasks WHERE profile_id=?", (profile_id,))
+        ]
 
     # ---- active profile -----------------------------------------------
     def _meta(self, k):
