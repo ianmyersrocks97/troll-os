@@ -1133,7 +1133,7 @@ def gate_stop_latch():
 PLACE_PROBE = (
     "JSON.stringify({place:document.getElementById('place').textContent,"
     "open:document.getElementById('heart').getAttribute('aria-expanded'),"
-    "buds:document.getElementById('buds').hidden,focus:document.hasFocus(),"
+    "buds:document.getElementById('genie-ring').hidden,focus:document.hasFocus(),"
     "page:document.body.dataset.page||'',room:!!document.getElementById('homeRoom')})"
 )
 
@@ -1157,7 +1157,8 @@ def open_menu():
 
 
 def open_first_bud():
-    page_eval("(function(){var b=document.getElementById('buds').firstElementChild;if(b)b.click();return 1})()")
+    # the Genie's ring: a section, then a page in it
+    page_eval("(function(){['do-daily','do-page-messages'].forEach(function(id){var b=document.getElementById(id);if(b)b.click()});return 1})()")
     time.sleep(0.6)
     return page_json(PLACE_PROBE)
 

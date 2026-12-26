@@ -42,6 +42,7 @@ Run `node --test genie-core.test.mjs`, which is pure. After `node build.mjs`, ru
 
 ## Gate 2 fixes (review `phase1-gate1-antigravity.md`)
 
+- **The ring (26 Dec).** The menu is now the ring in `genie/`; B-1 below describes the four-label shape, which only a recording still shows.
 - **B-1 menu labels.** Each label sits in a cleared band: one empty cell on every side, a clear row above and below, then room for focus. Labels are drawn larger when a cell is under 12 CSS px tall [P] (2× at 1180 and 390 px wide in software Chrome) and tinted at the drawn size. Their colour is not a lobe tone: yellow `#ffff00` in high contrast, otherwise the candidate farthest from the theme's bright tones. Focus and hover are glyph brackets `[ ]` drawn by the blob; `#buds` buttons draw no outline or fill (G-01). `genieStats.labels` gives each label's cell box.
 - **SF-1** `nextState` reads own properties only, the engine's shape table has no prototype, and a shape file may not use an `Object.prototype` name such as `constructor` as its trigger.
 - **SF-2** typed commands use an own-property lookup, so `constructor` reaches the word engine. `pageTitle` does the same.
@@ -58,6 +59,6 @@ Run `node --test genie-core.test.mjs`, which is pure. After `node build.mjs`, ru
 | REN-14 | met in software Chrome | Unmasked snapshot `snapshots/watch-breathe-1234.txt`; the same clock gives the same buffer on two loads. Not checked on a phone. |
 | BLOB-06 | partly met | SF-1 and SF-4 are fixed, but direct UI actions (home, navigate, tapping the blob) still call the engine without moving `bus.state`; only a stopped recording and typed commands bring it back to idle. |
 | BLOB-10 | met | Morphs 85 / 305 / 460 ms; one waiting slot; captions follow the shape that is drawn (SF-3 test). |
-| MENU-04 | partly met | Hold and typed `menu` open the menu and the four labels read in glyphs at 390 and 1180 px in normal, reduced and high contrast. Saying "menu" is not built: voice lands in Stage 2. |
+| MENU-04 | partly met | Hold, F2 and typed `menu` open the Genie's ring (`genie/`), the same one as in the World Tree and the Arena; it replaced the four labels in the blob. Saying "menu" is not built. |
 
 Not changed: REN-04's `motionPick` still has no browser test that fails if it is reverted (review SF-6, second half).

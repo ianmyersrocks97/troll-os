@@ -38,17 +38,11 @@ main{display:grid;align-self:stretch;grid-template-columns:1fr;min-height:0}
 #figure{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
 #stage{position:relative;width:100%;height:clamp(19rem,60vh,70rem);height:clamp(19rem,60dvh,70rem);isolation:isolate}
 canvas{display:block;width:100%;height:100%}
-#stage:has(#heart[aria-expanded=true]){max-width:max(22rem,85dvh)}
-#heart,#buds button,#meter{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:0}
+:root{--genie-z:60}
+#heart,#meter{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:0}
 #heart{width:min(76%,50vh);height:78%;border:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 #heart:hover,#heart:active{background:none}
 #heart:active{cursor:grabbing}
-#heart[aria-expanded=true]{width:15%;height:25%}
-/* MENU-04: the visible label is drawn by the blob in the canvas; the button keeps the name for touch, keys and screen readers. */
-#buds button{white-space:nowrap;color:transparent;font-size:clamp(.9em,1.52vw,1.45em);line-height:1.2;padding:.3em .55em;background:none;min-height:2.15em}
-/* B-1: focus and hover are glyph brackets drawn by the blob around the label, never a CSS box (G-01). */
-#buds button:hover,#buds button:focus,#buds button:focus-visible,#buds button[data-match=yes]{outline:none;background:none}
-#buds button[data-match=no]{opacity:.56}
 #meter{font-size:clamp(1.45em,4vw,3.5em);pointer-events:none}
 #state{font-size:.85em;letter-spacing:.13em;text-transform:uppercase;color:var(--accent);margin:.5em 0 .65em}
 #action{color:var(--gold)}
@@ -125,7 +119,6 @@ summary{cursor:pointer;padding:.7em 0}
   #editGrid{grid-template-columns:1fr}
   #draft{min-height:12em}
   #preview{max-height:18em}
-  #buds button{min-height:44px;font-size:.93em}
   #prefix{font-size:1em}
   #prompt{gap:.1em}
   .line input{max-width:100%}
@@ -143,7 +136,6 @@ summary{cursor:pointer;padding:.7em 0}
 }
 @media(max-width:285px){
   #stage{height:75vw;min-height:0;clip-path:circle(50% at 50% 50%)}
-  #buds button{font-size:.72em;min-height:3.2em}
   #state{font-size:.72em}
   header{padding:.3em;justify-content:center}
   #response{font-size:.76em}
@@ -207,10 +199,8 @@ body[data-page=forge] #heart{width:95%;height:95%}
   header,.lower{display:none}
   body:not(.open) #stage{aspect-ratio:auto;height:max(132px,calc(100dvh - 73px));clip-path:none}
   body:not(.open) #heart{width:66%;height:80%}
-  body:not(.open) #heart[aria-expanded=true]{width:17%;height:21%}
   body:not(.open) #state{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   body:not(.open) #response{min-height:1.6em;margin:.2em auto;font-size:.76em}
-  #buds button{padding:.2em .3em;min-height:38px;font-size:.8em}
   footer{margin:.2em auto}
   #prompt{padding:0}
   body[data-page=clock] #figure{display:none}
@@ -762,7 +752,6 @@ button.danger:enabled:hover,button.danger:focus-visible{color:var(--void);backgr
     <div id="stage">
       <canvas aria-hidden="true"></canvas>
       <button id="heart" aria-label="Open the Genie menu" aria-expanded="false"></button>
-      <div id="buds" aria-label="Launch menus" hidden></div>
       <div id="meter" hidden></div>
     </div>
     <p id="state"><span id="face">Butler</span> <span id="action">Ready</span></p>
@@ -1109,7 +1098,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			};
 		}
 	}
-	function hash(x, y, s) {
+	function hash$1(x, y, s) {
 		let h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(s, 83492791)) >>> 0;
 		h = (h ^ h >>> 16) >>> 0;
 		h = Math.imul(h, 0x7feb352d) >>> 0;
@@ -1118,7 +1107,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		return (h ^ h >>> 16) >>> 0;
 	}
 	/** 0..1 with 24 bits: exact in float32, so GLSL and JS agree bit for bit. */
-	var h01 = (x, y, s) => (hash(x, y, s) >>> 8) / 16777216;
+	var h01 = (x, y, s) => (hash$1(x, y, s) >>> 8) / 16777216;
 	var SALT = {
 		dither: 1,
 		variant: 2,
@@ -2488,7 +2477,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		"phone",
 		"clock"
 	].map((k) => launch$1.find((l) => l[0] === k));
-	function buds$1(u, v, t, ratio, filter, opening, items = lobes) {
+	function buds(u, v, t, ratio, filter, opening, items = lobes) {
 		const k = .16 + .84 * opening;
 		const x = u - .5, y = v - .5;
 		let intensity = orb(x * ratio, y, .12 + .03 * sin$4(t * 2) + .19 * (1 - k));
@@ -3515,7 +3504,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		"fire",
 		"crystal"
 	]);
-	var STATES$1 = freeze$1([
+	var STATES$2 = freeze$1([
 		"idle",
 		"listening",
 		"thinking",
@@ -3658,7 +3647,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		function add(raw) {
 			const s = readShapeFile(raw);
 			if (fixed.has(s.id)) throw Error("Shape " + s.id + " is built in. Choose another id.");
-			if (s.on && (Object.hasOwn(TRIGGERS, s.on) || STATES$1.includes(s.on) || [...fixed].some((id) => shapes.get(id).on === s.on))) throw Error("Trigger " + s.on + " belongs to a built-in shape.");
+			if (s.on && (Object.hasOwn(TRIGGERS, s.on) || STATES$2.includes(s.on) || [...fixed].some((id) => shapes.get(id).on === s.on))) throw Error("Trigger " + s.on + " belongs to a built-in shape.");
 			const old = shapes.get(s.id);
 			if (old?.on) triggers.delete(old.on);
 			if (s.on) {
@@ -3709,7 +3698,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 	}
 	function nextState(state, type, confidence) {
-		const to = STATES$1.includes(type) ? type : Object.hasOwn(stateOf, type) ? stateOf[type] : "showing";
+		const to = STATES$2.includes(type) ? type : Object.hasOwn(stateOf, type) ? stateOf[type] : "showing";
 		if (state === "sleeping" && ![
 			"waking",
 			"error",
@@ -3817,7 +3806,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	}
 	// interface/genesis/scenery.mjs
 	var { min: min$8, max: max$8, floor: floor$5, round: round$5, ceil: ceil$1, abs: abs$5, sin: sin$2, cos: cos$2, sqrt: sqrt$2, PI: PI$1 } = Math;
-	var clamp$6 = (n, a, b) => min$8(b, max$8(a, n));
+	var clamp$9 = (n, a, b) => min$8(b, max$8(a, n));
 	var pick$2 = (s, x, y, salt) => s[floor$5(h01(x, y, salt) * s.length)];
 	var pack = (g, tone) => g.charCodeAt(0) | tone << 7;
 	var cache$1 = /* @__PURE__ */ new Map();
@@ -3920,7 +3909,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	}
 	function city(board) {
 		const { w, h, cells, put, text } = board;
-		const water = clamp$6(round$5(h * .11), 2, 9), shore = h - water - 1;
+		const water = clamp$9(round$5(h * .11), 2, 9), shore = h - water - 1;
 		for (let x = 0; x < w;) {
 			const width = 3 + floor$5(h01(x, 44, 71) * 4);
 			const y = shore - 2 - floor$5(h01(x, 66, 73) * max$8(2, h * .1));
@@ -3929,13 +3918,13 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		for (const side of [0, 1]) {
 			for (let x = 0; x < w * .34;) {
-				const width = clamp$6(round$5(w * (.027 + .024 * h01(x, side, 23))), 4, 13);
+				const width = clamp$9(round$5(w * (.027 + .024 * h01(x, side, 23))), 4, 13);
 				const height = round$5(h * (.23 + .235 * h01(x, side, 33)) * (1 - x / w * 1.74));
 				tower(board, side ? w - x - width : x, width, shore - 1, max$8(3, height), false);
 				x += width + 1;
 			}
 			if (w >= 52 && h >= 24) {
-				const width = clamp$6(round$5(w * .055), 7, 15);
+				const width = clamp$9(round$5(w * .055), 7, 15);
 				const mid = round$5(w * (side ? .84 : .115));
 				const height = round$5(h * (side ? .33 : .39));
 				tower(board, mid - floor$5(width / 2), width, shore - 1, height, true);
@@ -3946,9 +3935,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		for (let dy = 1; dy <= water; dy++) for (let x = 0; x < w; x++) {
 			const k = h01(x, dy, 55);
 			const shift = round$5(sin$2(x * .17 + dy * 1.9) * 1.6);
-			const source = cells[(shore - 2 * dy + 1) * w + clamp$6(x + shift, 0, w - 1)] >> 7;
+			const source = cells[(shore - 2 * dy + 1) * w + clamp$9(x + shift, 0, w - 1)] >> 7;
 			if (k < .21 + dy / water * .18) continue;
-			const tone = clamp$6(source - floor$5(dy / water * 2) + (k > .74 ? 1 : 0), 1, 5);
+			const tone = clamp$9(source - floor$5(dy / water * 2) + (k > .74 ? 1 : 0), 1, 5);
 			put(x, shore + dy, k > .92 ? "~" : source >= 4 ? pick$2("=-:", x, dy, 1) : pick$2("..--", x, dy, 2), tone);
 		}
 	}
@@ -4019,8 +4008,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		put(x + 1, base, "\\", 4);
 	}
 	function cottage({ put, text }, x, base, width, seed) {
-		const rise = clamp$6(floor$5(width * .19) + seed % 2, 2, 6);
-		const wall = clamp$6(round$5(width * .23) - seed % 3, 3, 7);
+		const rise = clamp$9(floor$5(width * .19) + seed % 2, 2, 6);
+		const wall = clamp$9(round$5(width * .23) - seed % 3, 3, 7);
 		const eave = base - wall, tip = x + rise, top = eave - rise, right = x + width - 1;
 		const chimney = right - rise - 2;
 		if (width >= 14) {
@@ -4063,7 +4052,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	function neighborhood(board) {
 		const { w, h, put, text } = board;
 		stars(board, .018, true);
-		const ground = h - clamp$6(round$5(h * .08), 2, 5);
+		const ground = h - clamp$9(round$5(h * .08), 2, 5);
 		for (let x = 0; x < w; x++) {
 			const ridge = ground - round$5((.055 + .031 * sin$2(x * .23) + .02 * cos$2(x * .091)) * h) - 2;
 			put(x, ridge, pick$2(".*'o", x, ridge, 5), 2);
@@ -4073,14 +4062,14 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				put(x, ground - 1, "|", 4);
 			} else put(x, ground - 1, "-", 3);
 		}
-		const lots = clamp$6(round$5(w / 41), w >= 60 ? 2 : 1, 5);
+		const lots = clamp$9(round$5(w / 41), w >= 60 ? 2 : 1, 5);
 		const available = (w - 2) / lots;
 		for (let i = 0; i < lots; i++) {
 			const x = round$5(1 + i * available);
-			const width = clamp$6(floor$5(min$8(h * .55, available * .63)) - i % 3, 11, 30);
+			const width = clamp$9(floor$5(min$8(h * .55, available * .63)) - i % 3, 11, 30);
 			const right = i >= lots / 2;
 			const gap = available - width;
-			const crown = clamp$6(round$5(h * (i === 0 ? .29 : .21 + .08 * h01(i, w, 31))), 5, 19);
+			const crown = clamp$9(round$5(h * (i === 0 ? .29 : .21 + .08 * h01(i, w, 31))), 5, 19);
 			tree(board, x + round$5(right ? available - gap * .31 - 1 : gap * .31), ground - 1, crown);
 			cottage(board, x + round$5(gap * (right ? .23 : .77)), ground - 1, width, i);
 		}
@@ -4113,9 +4102,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const u = i / r, v = j * 1.5 / r, d = u * u + v * v;
 			if (d > 1) continue;
 			const z = sqrt$2(1 - d);
-			const light = clamp$6(-.55 * u - .56 * v + .42 * z, 0, 1);
+			const light = clamp$9(-.55 * u - .56 * v + .42 * z, 0, 1);
 			const stripe = moon ? h01(i, j, 93) * .3 : .18 * cos$2(j * 1.55 + i * .13);
-			let tone = clamp$6(floor$5(light * 3.4 + stripe * 4.4) + 1, 1, 5);
+			let tone = clamp$9(floor$5(light * 3.4 + stripe * 4.4) + 1, 1, 5);
 			if (moon) {
 				const pit = min$8(abs$5(Math.hypot(u + .52, v + .54) - .137), abs$5(Math.hypot(u + .07, v + .81) - .08), abs$5(Math.hypot(u - .12, v + .62) - .058));
 				if (pit < .034) tone = 1;
@@ -4139,7 +4128,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		}
 		const ax = round$5(w * .153), ay = round$5(h * .23);
-		const r = clamp$6(round$5(min$8(w * .12, h * .28)), 3, 22);
+		const r = clamp$9(round$5(min$8(w * .12, h * .28)), 3, 22);
 		for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
 			const u = i / r, v = (1.6 * j + i * .51) / r, d = sqrt$2(u * u + v * v);
 			if (d > 1) continue;
@@ -4166,10 +4155,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			line(x, y, xx, yy, abs$5(yy - y) < 2 ? "-" : yy > y ? "\\" : "/", 2);
 		}
 		for (const [x, y] of constellation) put(x, y, "*", 6);
-		const saturn = clamp$6(round$5(min$8(w * .068, h * .13)), 2, 14);
+		const saturn = clamp$9(round$5(min$8(w * .068, h * .13)), 2, 14);
 		planet(board, round$5(w * .154), round$5(h * .72), saturn, true, false);
 		planet(board, round$5(w * .89), round$5(h * .41), max$8(2, round$5(saturn * .51)), false, false);
-		const moon = clamp$6(round$5(min$8(w * .345, h * .58)), 5, 52);
+		const moon = clamp$9(round$5(min$8(w * .345, h * .58)), 5, 52);
 		planet(board, round$5(w * .945), h + round$5(moon * .19), moon, false, true);
 		if (w > 75) planet(board, round$5(w * .34), round$5(h * .88), max$8(2, round$5(saturn * .43)), false, true);
 	}
@@ -4200,7 +4189,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const tiny = w < 36 || h < 17;
 		const levels = tiny ? 1 : h >= 30 ? 5 : 3;
 		const podium = h - levels - 1, top = h > 26 ? round$5(h * .055) : 0;
-		const width = tiny ? min$8(4, max$8(1, floor$5(w * .14))) : clamp$6(round$5(w * .087), 6, 15);
+		const width = tiny ? min$8(4, max$8(1, floor$5(w * .14))) : clamp$9(round$5(w * .087), 6, 15);
 		const x = w >= 44 ? 1 : 0;
 		if (tiny) for (let y = 0; y < podium; y++) if (y === 0 || y === podium - 1) text(x, y, "=".repeat(width), 5);
 		else if (y === 1) text(x, y, "@==@".slice(0, width), 4);
@@ -4274,7 +4263,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			text(0, h - 1, "=".repeat(w), 4);
 		} else if (mood === "space") {
 			stars(board, .08, true);
-			planet(board, round$5(w * .18), round$5(h * .73), clamp$6(floor$5(w * .07), 1, 3), true, false);
+			planet(board, round$5(w * .18), round$5(h * .73), clamp$9(floor$5(w * .07), 1, 3), true, false);
 			put(floor$5(w * .84), floor$5(h * .19), "*", 5);
 		} else if (mood === "neighborhood") {
 			stars(board, .018, false);
@@ -4327,7 +4316,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		emit(record.ink, record.ink.length, cols, put);
 		if (record.streaks) {
-			const tick = Number.isFinite(time) ? floor$5(clamp$6(time, 0, 1e9) * 3) : 0;
+			const tick = Number.isFinite(time) ? floor$5(clamp$9(time, 0, 1e9) * 3) : 0;
 			if (record.streaks.tick !== tick) rain(record.streaks, cols, tick);
 			emit(record.streaks.ink, record.streaks.count, cols, put);
 		}
@@ -5096,7 +5085,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		};
 		return row(button(label, () => pick.click()), pick);
 	}
-	function store(key, value) {
+	function store$1(key, value) {
 		try {
 			localStorage.setItem("hexgenie.v1." + key, JSON.stringify(value));
 			return true;
@@ -5385,9 +5374,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	}
 	var kinds$2 = Object.assign(Object.create(null), Object.fromEntries(shapes_default.map((s) => [s.on, readShapeFile(s)])));
 	var { abs: abs$4, min: min$7, max: max$7, round: round$4, cos: cos$1, sin: sin$1, exp: exp$2, sqrt: sqrt$1, PI } = Math;
-	var clamp$5 = (x) => max$7(0, min$7(1, x));
+	var clamp$8 = (x) => max$7(0, min$7(1, x));
 	var smooth01 = (x) => {
-		const u = clamp$5(x);
+		const u = clamp$8(x);
 		return u * u * (3 - 2 * u);
 	};
 	var smin = (a, b, k) => {
@@ -5410,7 +5399,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			sd = smin(sd, armD, .26);
 		}
 		if (py > .06 && py < 1.06) {
-			const u = clamp$5((py - .12) / .82);
+			const u = clamp$8((py - .12) / .82);
 			const cx = .22 * sin$1(py * 4.4 - t * 2.45) * smooth01(u * 1.4) + .11 * u * u;
 			const halfW = max$7(.045, .28 * Math.pow(1 - u, .82));
 			const tailD = abs$4(px - cx) / halfW - 1 + max$7(0, (py - .92) * 8);
@@ -5419,17 +5408,17 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		let reflect = 0;
 		if (y > .98 && y < 1.26) {
 			const ry = 1.96 - y;
-			const ru = clamp$5((ry - .12) / .82);
+			const ru = clamp$8((ry - .12) / .82);
 			const rdist = abs$4(x - (.22 * sin$1(ry * 4.4 - t * 2.45) * smooth01(ru * 1.4) + .11 * ru * ru) + .04 * sin$1(y * 34 + t * 4)) / (.32 * (1 - ru * .55));
 			if (rdist < 1) reflect = (1 - rdist) * (1 - (y - .98) / .28) * .34;
 		}
 		if (sd > .18) return reflect;
 		const body = smooth01((.14 - sd) * 4.2);
 		const current = .8 + .18 * sin$1(px * 7.2 - py * 5.8 - t * 2.3) + .1 * cos$1((px + py) * 11 + t * 1.5);
-		const depth = sqrt$1(max$7(0, 1 - clamp$5((sd + .92) / .96) * clamp$5((sd + .92) / .96)));
+		const depth = sqrt$1(max$7(0, 1 - clamp$8((sd + .92) / .96) * clamp$8((sd + .92) / .96)));
 		const spec = exp$2(-((px + .16) ** 2 + (py + .46) ** 2) * 7.5) * .32;
 		const rim = smooth01(1 - abs$4(sd + .06) * 5.5) * .28;
-		return max$7(body * clamp$5((.24 + .46 * depth + spec + rim) * current + n * .06), reflect);
+		return max$7(body * clamp$8((.24 + .46 * depth + spec + rim) * current + n * .06), reflect);
 	}
 	var ORBIT_GLYPHS = [
 		"@",
@@ -5527,7 +5516,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 	}
 	function paintSplitLightning(cells, { cols, rows, midX, midY, radius, scale, step, lobeCount, t }) {
-		const glow = sin$1(clamp$5(step / .86) * PI);
+		const glow = sin$1(clamp$8(step / .86) * PI);
 		if (glow < .08) return;
 		const ry = radius / scale;
 		const put = (c, r, ch, shade) => {
@@ -5784,7 +5773,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				if (progress(data.value) === null) return false;
 				amount = data.value;
 			}
-			if (type === "speak") speaking = clamp$5((data.rate || 0) / 22);
+			if (type === "speak") speaking = clamp$8((data.rate || 0) / 22);
 			if (type === "dial") pressKey = data.key || "";
 			if (type === "show") {
 				if (!Number.isInteger(data.index) || !portraits[data.index]) return false;
@@ -5801,7 +5790,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				overlay = [];
 			}
 			if (type === "menu") filter = data.filter || "";
-			fray = Number.isFinite(data.confidence) ? clamp$5((.5 - data.confidence) / .5) : 0;
+			fray = Number.isFinite(data.confidence) ? clamp$8((.5 - data.confidence) / .5) : 0;
 			if (next !== mode) {
 				previous = mode;
 				mode = next;
@@ -5876,7 +5865,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const midX = cols * .5, midY = rows * .5;
 			const scale = ch / cw;
 			const drawShape = mode.id, shape = mode.field, menu = shape === "buds";
-			const phase = reduced ? 1 : clamp$5((now - transition) / duration(mode));
+			const phase = reduced ? 1 : clamp$8((now - transition) / duration(mode));
 			const motion = mode.motion, arg = (f) => f === "split" ? lobeCount : amount;
 			const step = phase * phase * (3 - 2 * phase);
 			const h = headSizes[mode.head];
@@ -5902,7 +5891,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const faceMask = activeFace && !mode.face ? activeFace.mask : null;
 			cells.set(background);
 			const points = mode.points;
-			const p = reduced ? 1 : clamp$5((now - started) / 3400);
+			const p = reduced ? 1 : clamp$8((now - started) / 3400);
 			const mix = marks ? formationMix(p) : 0;
 			const activeWord = wordInk;
 			const minY = menu || mix ? 0 : max$7(0, Math.floor(midY - radius * 1.6 / scale));
@@ -5940,7 +5929,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					} else sample.x += 1 / radius;
 					const a = sample.x, b = sample.y;
 					let q;
-					if (menu) q = buds$1((col + .5) / cols, (row + .5) / rows, t, ratio, filter, step);
+					if (menu) q = buds((col + .5) / cols, (row + .5) / rows, t, ratio, filter, step);
 					else if (points) q = 0;
 					else if (shape === "portrait") q = portraitField(selected, a, b + .055 * sin$1(t * 1.4));
 					else if (shape === "frames") q = formField(mode, a, b, t);
@@ -5980,7 +5969,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 						history[i] = -1;
 						continue;
 					}
-					const light = clamp$5(Math.pow(q, .88) * (.94 + .2 * n + sample.density));
+					const light = clamp$8(Math.pow(q, .88) * (.94 + .2 * n + sample.density));
 					const id = stableGlyph(light * 10 + dither[i] * .49, n, history[i]);
 					history[i] = id;
 					let glyph = id;
@@ -8134,7 +8123,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		"cosmetic",
 		"local"
 	];
-	var STATES = [
+	var STATES$1 = [
 		"sealed",
 		"open",
 		"kept",
@@ -8168,7 +8157,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		if (local && p.keep_limit !== LOCAL_KEEP) throw Error("Bad keep_limit");
 		if (!exactKeys(p.needs, ["vram_gb", "disk_mb"])) throw Error("Bad needs");
 		const items = itemList(p.items, 12, 1);
-		const state = pick$1(p.state, STATES, "state");
+		const state = pick$1(p.state, STATES$1, "state");
 		const kept = itemList(p.kept, local ? LOCAL_KEEP : 12);
 		if (!kept.every((i) => items.includes(i))) throw Error("Kept item is not in the pack");
 		if (state === "kept" !== kept.length > 0) throw Error("Pack state does not match what is kept");
@@ -8264,7 +8253,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	var r = String.raw;
 	var COLS$2 = 30;
 	var rep = (s, n = COLS$2) => s.repeat(Math.ceil(n / s.length)).slice(0, n);
-	var PLACES = Object.keys(characteristics.places);
+	var PLACES$1 = Object.keys(characteristics.places);
 	var ROLES = Object.keys(roles$2);
 	var keyOf$1 = (s) => s[0].toUpperCase() + s.slice(1);
 	var ENTER = {
@@ -8674,7 +8663,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					draft[kind][k] = v;
 					draw();
 				}), "slot-" + kind + "-" + k);
-				slots.push(...ROLES.map((k) => slot("names", k, keyOf$1(k))), ...PLACES.map((k) => slot("places", k, ENTER[k] + " place")));
+				slots.push(...ROLES.map((k) => slot("names", k, keyOf$1(k))), ...PLACES$1.map((k) => slot("places", k, ENTER[k] + " place")));
 			}
 			const list = draft ? changes(look, draft) : [];
 			const dup = draft ? clashes(draft) : [];
@@ -11070,7 +11059,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const undoBtn = button("Undo", () => travel(doc.undo, doc.redo, "Undo"));
 			const redoBtn = button("Redo", () => travel(doc.redo, doc.undo, "Redo"));
 			const save = button("Save on device", () => {
-				if (store("draft", {
+				if (store$1("draft", {
 					format: "work-drafts-v1",
 					...restored("draft", readDrafts, {}),
 					[mode]: doc.text
@@ -14967,7 +14956,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	function materialPanel({ state, refresh, engine, signal }) {
 		const m = state.meaning;
 		function save() {
-			if (!store("feel", m)) say("Material preferences apply to this session only.");
+			if (!store$1("feel", m)) say("Material preferences apply to this session only.");
 			refresh();
 		}
 		function toggle(label, key) {
@@ -15327,7 +15316,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const remember = button("Remember", () => {
 			const previous = restored("tier", readTier, null);
 			if (previous && previous !== selected && !confirm("Replace the saved " + profiles[previous].name + " view with " + selectedTier() + "?")) return;
-			saved.textContent = store("tier", selected) ? "Saved the " + selectedTier() + " view in this browser." : "Storage unavailable. This view lasts until you reload.";
+			saved.textContent = store$1("tier", selected) ? "Saved the " + selectedTier() + " view in this browser." : "Storage unavailable. This view lasts until you reload.";
 		});
 		const reset = button("Reset view", () => {
 			if (!confirm("Return to Butler and forget the saved tier in this browser? Other settings and drafts stay as they are.")) return;
@@ -15879,7 +15868,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 			function persist(next) {
 				shelf = next;
-				if (!volatile && !store(key, {
+				if (!volatile && !store$1(key, {
 					version: 1,
 					items: shelf
 				})) volatile = true;
@@ -16258,7 +16247,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		let flying = "", confirming = "", offline = false, undo = null, ownerOpen = false;
 		const reduced = () => state.reduced === true || document.documentElement.dataset.hgMotion === "reduce" || !Element.prototype.animate;
 		const write = (key, value) => {
-			const ok = store(key, value);
+			const ok = store$1(key, value);
 			if (!ok) offline = true;
 			return ok;
 		};
@@ -26006,7 +25995,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			if (opts?.state) {
 				opts.state.calm = !opts.state.calm;
 				if (typeof opts.refresh === "function") opts.refresh();
-				store("access", {
+				store$1("access", {
 					motion: opts.state.motion,
 					contrast: opts.state.contrast,
 					size: opts.state.size,
@@ -26074,73 +26063,131 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		};
 	}
 	var createHearthPanel = buildHearthPanel;
+	// interface/genesis/genie/pages.mjs
+	var SECTIONS = Object.freeze([
+		{
+			id: "daily",
+			label: "Every day",
+			hint: "Clock, messages, mail, planning",
+			quip: "The everyday things. I am one of them.",
+			pages: {
+				clock: "Clock",
+				messages: "Messages",
+				phone: "Phone",
+				planning: "Planning",
+				comms: "Encrypted Mail & Cal",
+				utils: "Utilities & QR",
+				hearth: "Hearth Ledger",
+				inbox: "On return",
+				sleep: "Rest"
+			}
+		},
+		{
+			id: "work",
+			label: "Work",
+			hint: "Writing, files, office, memory",
+			quip: "Work! I will hold the coffee. I have no mouth for it.",
+			pages: {
+				work: "Work",
+				docs: "Notes & Docs",
+				files: "Files & Archives",
+				office: "Office & PDF Studio",
+				memory: "Memory",
+				workorders: "Work orders",
+				sidetask: "Side-Tasks & Milestones",
+				ops: "Local P0 Ops"
+			}
+		},
+		{
+			id: "play",
+			label: "Play",
+			hint: "Games, sorting, the orb",
+			quip: "Finally. My section.",
+			pages: {
+				games: "Games",
+				2048: "2048",
+				sort: "Picture sorting",
+				hold: "Hold the orb",
+				packs: "Packs"
+			}
+		},
+		{
+			id: "make",
+			label: "Make",
+			hint: "Photo, sound, video, 3D, games",
+			quip: "Make a thing! Any thing! I will clap.",
+			pages: {
+				forge: "Forge",
+				photo: "Photo tool",
+				photo2: "Photo Studio v2",
+				audio: "Audio studio",
+				nle: "Video NLE Studio",
+				mediagen: "MediaGen Bridge",
+				studio3d: "3D Studio & Channels",
+				pipeline3d: "3D & 4D Pipeline",
+				gameforge: "Game Forge Studio",
+				motionstudio: "Motion & Gestures",
+				avatarstudio: "Speaking Avatar",
+				text: "Text view"
+			}
+		},
+		{
+			id: "learn",
+			label: "Learn",
+			hint: "Guide, lessons, first steps",
+			quip: "We learn things here. Mostly you. I nod.",
+			pages: {
+				help: "Guide",
+				setup: "First steps",
+				onboarding: "Onboarding (12 Acts)",
+				learning: "Learning & Sandbox",
+				teachstudio: "Teaching Studio",
+				professions: "Profession Studios",
+				skills: "Skills",
+				story: "Story timeline"
+			}
+		},
+		{
+			id: "tune",
+			label: "Settings",
+			hint: "Look, voice, privacy, control",
+			quip: "Knobs! I love knobs.",
+			pages: {
+				settings: "Settings",
+				profiles: "Profiles & Privacy",
+				voice: "Voice & Session",
+				controls: "Controls",
+				control: "Local control",
+				sensors: "Needs-You & Sensors",
+				map: "World map",
+				covers: "Covers (M61)",
+				tiers: "Tiers",
+				resources: "Resources",
+				holding: "30-Day Holding"
+			}
+		},
+		{
+			id: "inside",
+			label: "Under the hood",
+			hint: "Models, checks, meshes",
+			quip: "This is what I look like inside. Be gentle.",
+			pages: {
+				inspect: "Inspect & Learning",
+				models: "Local Model Seats",
+				projection: "Projection & Calibration",
+				coverage: "Coverage & Schedule",
+				reforge: "Bounded Reforge (W15)",
+				mesh: "Device Mesh & Slots",
+				foundry: "Adapter Foundry & MS3",
+				publish: "W12 Coverage & Publish",
+				harness: "Sovereign Harness"
+			}
+		}
+	]);
+	var names = Object.freeze(Object.assign({}, ...SECTIONS.map((s) => s.pages)));
+	var pageTitle = (k) => Object.hasOwn(names, k) ? names[k] : void 0;
 	// interface/genesis/places.mjs
 	var keyOf = (s) => s[0].toUpperCase() + s.slice(1);
-	var names = {
-		settings: "Settings",
-		messages: "Messages",
-		clock: "Clock",
-		phone: "Phone",
-		work: "Work",
-		map: "World map",
-		forge: "Forge",
-		skills: "Skills",
-		resources: "Resources",
-		workorders: "Work orders",
-		controls: "Controls",
-		hold: "Hold the orb",
-		photo: "Photo tool",
-		control: "Local control",
-		packs: "Packs",
-		docs: "Notes & Docs",
-		memory: "Memory",
-		voice: "Voice & Session",
-		audio: "Audio studio",
-		story: "Story timeline",
-		learning: "Learning & Sandbox",
-		studio3d: "3D Studio & Channels",
-		profiles: "Profiles & Privacy",
-		2048: "2048",
-		games: "Games",
-		sort: "Picture sorting",
-		covers: "Covers (M61)",
-		planning: "Planning",
-		inspect: "Inspect & Learning",
-		holding: "30-Day Holding",
-		models: "Local Model Seats",
-		onboarding: "Onboarding (12 Acts)",
-		sensors: "Needs-You & Sensors",
-		projection: "Projection & Calibration",
-		coverage: "Coverage & Schedule",
-		reforge: "Bounded Reforge (W15)",
-		mesh: "Device Mesh & Slots",
-		foundry: "Adapter Foundry & MS3",
-		publish: "W12 Coverage & Publish",
-		sidetask: "Side-Tasks & Milestones",
-		files: "Files & Archives",
-		office: "Office & PDF Studio",
-		comms: "Encrypted Mail & Cal",
-		utils: "Utilities & QR",
-		photo2: "Photo Studio v2",
-		nle: "Video NLE Studio",
-		mediagen: "MediaGen Bridge",
-		gameforge: "Game Forge Studio",
-		pipeline3d: "3D & 4D Pipeline",
-		motionstudio: "Motion & Gestures",
-		avatarstudio: "Speaking Avatar",
-		teachstudio: "Teaching Studio",
-		professions: "Profession Studios",
-		ops: "Local P0 Ops",
-		hearth: "Hearth Ledger",
-		harness: "Sovereign Harness",
-		help: "Guide",
-		setup: "First steps",
-		sleep: "Rest",
-		inbox: "On return",
-		text: "Text view",
-		tiers: "Tiers"
-	};
-	var pageTitle = (k) => Object.hasOwn(names, k) ? names[k] : void 0;
 	var ALWAYS_VISIBLE_PLACES = /* @__PURE__ */ new Set([
 		"photo",
 		"voice",
@@ -26261,13 +26308,13 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 			state.look = look;
 			refresh();
-			if (!store("look", look)) say("Appearance changed for this session only.");
+			if (!store$1("look", look)) say("Appearance changed for this session only.");
 		}
 		function settings() {
 			const pref = (k, v) => {
 				state[k] = v;
 				refresh();
-				store("access", {
+				store$1("access", {
 					motion: state.motion,
 					contrast: state.contrast,
 					size: state.size,
@@ -26437,7 +26484,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				() => input("Call me", avatar, (v, f) => {
 					avatar = v.trim().slice(0, 24) || "Butler";
 					f.value = avatar;
-					store("name", avatar);
+					store$1("name", avatar);
 					refresh();
 				}),
 				() => p("I can read the sample reports here. To use your own text, choose one file in Work. I do not scan your folders."),
@@ -26451,7 +26498,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			];
 			const go = (i) => {
 				step = i;
-				store("step", i);
+				store$1("step", i);
 				re();
 			};
 			return [
@@ -26521,7 +26568,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const calmBtn = button("Calm mode: " + (state.calm ? "On" : "Off"), () => {
 				state.calm = !state.calm;
 				refresh();
-				store("access", {
+				store$1("access", {
 					motion: state.motion,
 					contrast: state.contrast,
 					size: state.size,
@@ -27066,7 +27113,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				return [
 					p("Local drafts only. Nothing is sent."),
 					box,
-					row(button("Save draft", () => say(store("message", message) ? "Draft saved on this device." : "Storage unavailable."), "primary"), link("work"), link("map"), link("packs"))
+					row(button("Save draft", () => say(store$1("message", message) ? "Draft saved on this device." : "Storage unavailable."), "primary"), link("work"), link("map"), link("packs"))
 				];
 			}
 			if (key === "phone") {
@@ -29066,7 +29113,7 @@ if(uCrumble>0.0){
 	({ ...woodEffect() });
 	// interface/genesis/vendor/coach-portal/cracked-glass-core.mjs
 	var TAU$1 = Math.PI * 2;
-	function clamp$4(v, lo, hi) {
+	function clamp$7(v, lo, hi) {
 		return v < lo ? lo : v > hi ? hi : v;
 	}
 	function clamp01(v) {
@@ -29397,10 +29444,10 @@ if(uCrumble>0.0){
 			height: opts.height,
 			seed,
 			instanceId: opts.instanceId ?? `cg${seed.toString(36)}`,
-			edgeDetail: clamp$4(Math.round(opts.edgeDetail ?? 2), 0, 3),
-			jaggedness: clamp$4(opts.jaggedness ?? .5, 0, 1),
+			edgeDetail: clamp$7(Math.round(opts.edgeDetail ?? 2), 0, 3),
+			jaggedness: clamp$7(opts.jaggedness ?? .5, 0, 1),
 			seamOutsetPx: opts.seamOutsetPx ?? .4,
-			deviation: clamp$4(opts.deviation ?? .35, 0, 1),
+			deviation: clamp$7(opts.deviation ?? .35, 0, 1),
 			microCount: micro === false ? 0 : Math.max(0, Math.round(micro?.count ?? defaultMicroCount)),
 			microSizeRange: micro === false ? [0, 0] : micro?.sizeRange ?? [1.5, 5],
 			stubs: opts.stubs === false ? false : {
@@ -29409,50 +29456,50 @@ if(uCrumble>0.0){
 			},
 			bands: {
 				count: opts.bands?.count ?? [3, 5],
-				waviness: clamp$4(opts.bands?.waviness ?? .5, 0, 1),
-				diagonalChance: clamp$4(opts.bands?.diagonalChance ?? .6, 0, 1),
-				tilt: clamp$4(opts.bands?.tilt ?? .6, 0, 1),
-				splitters: clamp$4(Math.round(opts.bands?.splitters ?? 3), 1, 3),
-				diagonal: clamp$4(opts.bands?.diagonal ?? .7, 0, 1)
+				waviness: clamp$7(opts.bands?.waviness ?? .5, 0, 1),
+				diagonalChance: clamp$7(opts.bands?.diagonalChance ?? .6, 0, 1),
+				tilt: clamp$7(opts.bands?.tilt ?? .6, 0, 1),
+				splitters: clamp$7(Math.round(opts.bands?.splitters ?? 3), 1, 3),
+				diagonal: clamp$7(opts.bands?.diagonal ?? .7, 0, 1)
 			},
-			impact: opts.impact ? [clamp$4(opts.impact.x, 0, opts.width), clamp$4(opts.impact.y, 0, opts.height)] : [opts.width / 2, opts.height / 2],
-			impactHole: clamp$4(opts.impactHole ?? 1, .3, 3),
+			impact: opts.impact ? [clamp$7(opts.impact.x, 0, opts.width), clamp$7(opts.impact.y, 0, opts.height)] : [opts.width / 2, opts.height / 2],
+			impactHole: clamp$7(opts.impactHole ?? 1, .3, 3),
 			rays: {
 				count: Math.max(3, Math.round(opts.rays?.count ?? 6)),
-				angleJitter: clamp$4(opts.rays?.angleJitter ?? .6, 0, 1),
-				waviness: clamp$4(opts.rays?.waviness ?? .5, 0, 1),
+				angleJitter: clamp$7(opts.rays?.angleJitter ?? .6, 0, 1),
+				waviness: clamp$7(opts.rays?.waviness ?? .5, 0, 1),
 				doubling: opts.rays?.doubling ?? true,
 				doublingStartRing: Math.max(1, Math.round(opts.rays?.doublingStartRing ?? 3))
 			},
 			rings: {
 				count: Math.max(1, Math.round(opts.rings?.count ?? 4)),
 				spacing: opts.rings?.spacing ?? "geometric",
-				jitter: clamp$4(opts.rings?.jitter ?? .5, 0, 1),
-				partial: clamp$4(opts.rings?.partial ?? .88, 0, 1),
-				asymmetry: clamp$4(opts.rings?.asymmetry ?? .45, 0, 1)
+				jitter: clamp$7(opts.rings?.jitter ?? .5, 0, 1),
+				partial: clamp$7(opts.rings?.partial ?? .88, 0, 1),
+				asymmetry: clamp$7(opts.rings?.asymmetry ?? .45, 0, 1)
 			},
 			collapse: {
 				angleA,
 				angleB,
 				countA: opts.collapse?.countA ?? [3, 5],
 				countB: opts.collapse?.countB ?? [4, 7],
-				waviness: clamp$4(opts.collapse?.waviness ?? .5, 0, 1),
-				merge: clamp$4(opts.collapse?.merge ?? .3, 0, 1)
+				waviness: clamp$7(opts.collapse?.waviness ?? .5, 0, 1),
+				merge: clamp$7(opts.collapse?.merge ?? .3, 0, 1)
 			},
 			hero: {
-				count: clamp$4(Math.round(opts.hero?.count ?? 1), 1, 3),
-				sizeFrac: clamp$4(opts.hero?.sizeFrac ?? .34, .05, .48),
-				spread: clamp$4(opts.hero?.spread ?? .5, 0, 1),
-				overlap: clamp$4(opts.hero?.overlap ?? 0, 0, 1)
+				count: clamp$7(Math.round(opts.hero?.count ?? 1), 1, 3),
+				sizeFrac: clamp$7(opts.hero?.sizeFrac ?? .34, .05, .48),
+				spread: clamp$7(opts.hero?.spread ?? .5, 0, 1),
+				overlap: clamp$7(opts.hero?.overlap ?? 0, 0, 1)
 			},
 			web: {
 				rays: Math.max(3, Math.round(opts.web?.rays ?? 9)),
 				rings: Math.max(1, Math.round(opts.web?.rings ?? 4)),
-				irregularity: clamp$4(opts.web?.irregularity ?? .6, 0, 1),
+				irregularity: clamp$7(opts.web?.irregularity ?? .6, 0, 1),
 				dir: opts.web?.dir ?? 90,
-				distance: clamp$4(opts.web?.distance ?? 1.2, .2, 6)
+				distance: clamp$7(opts.web?.distance ?? 1.2, .2, 6)
 			},
-			corners: opts.corners === false ? false : { relief: clamp$4(opts.corners?.relief ?? .55, 0, 1) }
+			corners: opts.corners === false ? false : { relief: clamp$7(opts.corners?.relief ?? .55, 0, 1) }
 		};
 	}
 	function makeCrack(seed, id, kind, pts, birth, growDuration, withTicks = true) {
@@ -29632,9 +29679,9 @@ if(uCrumble>0.0){
 		for (let pass = 0; pass < 2; pass++) {
 			for (let i = 1; i < v.length; i++) {
 				const du = u[i] - u[i - 1];
-				v[i] = clamp$4(v[i], v[i - 1] - o.slopeMax * du, v[i - 1] + o.slopeMax * du);
+				v[i] = clamp$7(v[i], v[i - 1] - o.slopeMax * du, v[i - 1] + o.slopeMax * du);
 			}
-			for (let i = 0; i < v.length; i++) v[i] = clamp$4(v[i], o.offset - o.corridorHalf, o.offset + o.corridorHalf);
+			for (let i = 0; i < v.length; i++) v[i] = clamp$7(v[i], o.offset - o.corridorHalf, o.offset + o.corridorHalf);
 		}
 		return {
 			u,
@@ -29644,7 +29691,7 @@ if(uCrumble>0.0){
 	function generateTitleFracture(o) {
 		const { width: w, height: h, seed } = o;
 		const rngCount = rngFor(seed, "title:count");
-		const bandCount = Array.isArray(o.bands.count) ? Math.round(clamp$4(o.bands.count[0] + rngCount() * (o.bands.count[1] - o.bands.count[0]), Math.min(o.bands.count[0], o.bands.count[1]), Math.max(o.bands.count[0], o.bands.count[1]))) : Math.max(2, Math.round(o.bands.count));
+		const bandCount = Array.isArray(o.bands.count) ? Math.round(clamp$7(o.bands.count[0] + rngCount() * (o.bands.count[1] - o.bands.count[0]), Math.min(o.bands.count[0], o.bands.count[1]), Math.max(o.bands.count[0], o.bands.count[1]))) : Math.max(2, Math.round(o.bands.count));
 		const gap = h / bandCount;
 		const tiltOn = o.bands.tilt > 0;
 		const offs = new Array(bandCount + 1).fill(0);
@@ -31469,7 +31516,7 @@ if(uCrumble>0.0){
 				const wSeed2 = hashCombine(pattern.seed, hashString("stubribbon"), stubOrdinal);
 				const halfs = [];
 				for (let i = 0; i < part2.pts.length; i++) {
-					const profile = clamp$4(1 + style.widthVariance * 1.25 * fbm1D(wSeed2, part2.s[i] * .06), .35, 2.2);
+					const profile = clamp$7(1 + style.widthVariance * 1.25 * fbm1D(wSeed2, part2.s[i] * .06), .35, 2.2);
 					const taper = Math.min(1, (vis2 - part2.s[i]) / 9);
 					const base = .5 * style.coreWidth * .4 * profile * Math.max(0, taper);
 					halfs.push(Math.min(base, frame2.maxHalf[i]));
@@ -31511,7 +31558,7 @@ if(uCrumble>0.0){
 			const halfDim = [];
 			const halfShadow = [];
 			for (let i = 0; i < part.pts.length; i++) {
-				const profile = clamp$4(1 + style.widthVariance * 1.25 * fbm1D(wSeed, part.s[i] * .06), .35, 2.2);
+				const profile = clamp$7(1 + style.widthVariance * 1.25 * fbm1D(wSeed, part.s[i] * .06), .35, 2.2);
 				const taper = Math.min(1, (vis - part.s[i]) / 9);
 				const base = .5 * style.coreWidth * profile * Math.max(0, taper);
 				const bright = brightAt ? brightAt(part.s[i]) : 1;
@@ -31811,8 +31858,8 @@ if(uCrumble>0.0){
 		const flying = info.phase === "shattering" && tau > 0;
 		const [fdx, fdy] = flightOffset(tau, motion.v0, fx.shatter.gravity, fx.shatter.drag);
 		const spin = motion.omega * tau;
-		const tumX = clamp$4(motion.tumbleX * tau, -78, 78);
-		const tumY = clamp$4(motion.tumbleY * tau, -78, 78);
+		const tumX = clamp$7(motion.tumbleX * tau, -78, 78);
+		const tumY = clamp$7(motion.tumbleY * tau, -78, 78);
 		const speedStrength = clamp01(((flying ? flightSpeed(tau, motion.v0, fx.shatter.gravity, fx.shatter.drag) : 0) - fx.motionBlur.speedThreshold) / (fx.motionBlur.speedThreshold * 2));
 		const st = info.phase === "cracked" ? settleOffset(t, shard.hash, fx.settle.amplitudePx, fx.settle.frequency, 0) : {
 			dx: 0,
@@ -31835,7 +31882,7 @@ if(uCrumble>0.0){
 		const vanish = Math.max(punch, dropEase);
 		opacity *= 1 - vanish;
 		const gdir = gravityDir(fx.shatter.gravity);
-		const sinkPx = clamp$4(.12 * Math.sqrt(shard.area / Math.PI), 1.5, 5) * vanish;
+		const sinkPx = clamp$7(.12 * Math.sqrt(shard.area / Math.PI), 1.5, 5) * vanish;
 		const rigidScale = (1 - (1 - fx.crush.scaleTo) * punch) * (1 - .05 * dropEase);
 		let slipDx = 0;
 		let slipDy = 0;
@@ -31895,7 +31942,7 @@ if(uCrumble>0.0){
 		const brightness = 1 + fx.optics.brightnessAmp * lightDot * ease;
 		const contrast = 1 + fx.optics.contrastAmp * pose.contrastSign * ease;
 		const smearBlurAdd = flying ? fx.motionBlur.smearBlurPx * speedStrength : 0;
-		const blurPx = clamp$4(clamp$4(fx.optics.blurPx, 0, q.maxBlurPx) * ease + smearBlurAdd, 0, q.maxBlurPx);
+		const blurPx = clamp$7(clamp$7(fx.optics.blurPx, 0, q.maxBlurPx) * ease + smearBlurAdd, 0, q.maxBlurPx);
 		const chromaScale = (ease + (flying ? Math.min(1, tau * 2.2) : 0)) * pose.chromaMagF;
 		let chDx;
 		let chDy;
@@ -31961,7 +32008,7 @@ if(uCrumble>0.0){
 			let edgeCore = `translate(${fmt(eDx)}px, ${fmt(eDy)}px)`;
 			if (fx.refraction.tiltDeg > 0) edgeCore += ` perspective(${fmt(fx.refraction.perspectivePx)}px) rotateX(${fmt(tiltX, 3)}deg) rotateY(${fmt(tiltY, 3)}deg)`;
 			edgeCore += ` rotate(${fmt(eRot, 3)}deg) scale(${fmt(eScale, 4)})`;
-			const eBlur = clamp$4(fx.edgeDistortion.blurPx, 0, q.maxBlurPx);
+			const eBlur = clamp$7(fx.edgeDistortion.blurPx, 0, q.maxBlurPx);
 			let edgeFilter = contentFilter;
 			if (eBlur > .02) edgeFilter += ` blur(${fmt(eBlur, 2)}px)`;
 			edge = {
@@ -32097,7 +32144,7 @@ if(uCrumble>0.0){
 			if (tk <= 0) break;
 			const [gx, gy] = flightOffset(tk, motion.v0, fx.shatter.gravity, fx.shatter.drag);
 			let gt = `translate(${fmt(gx + st.dx)}px, ${fmt(gy + st.dy)}px)`;
-			if (fx.shatter.tumbleDegMax > 0) gt += ` perspective(${fmt(fx.refraction.perspectivePx)}px) rotateX(${fmt(clamp$4(motion.tumbleX * tk, -78, 78), 3)}deg) rotateY(${fmt(clamp$4(motion.tumbleY * tk, -78, 78), 3)}deg)`;
+			if (fx.shatter.tumbleDegMax > 0) gt += ` perspective(${fmt(fx.refraction.perspectivePx)}px) rotateX(${fmt(clamp$7(motion.tumbleX * tk, -78, 78), 3)}deg) rotateY(${fmt(clamp$7(motion.tumbleY * tk, -78, 78), 3)}deg)`;
 			gt += ` rotate(${fmt(motion.omega * tk, 3)}deg)`;
 			ghosts.push({
 				shardTransform: gt,
@@ -32219,7 +32266,7 @@ if(uCrumble>0.0){
 		let candidates = [];
 		for (let i = 0; i < pattern.shards.length; i++) if (pattern.shards[i].area >= minArea) candidates.push(i);
 		if (candidates.length === 0) candidates = pattern.shards.map((_, i) => i);
-		const edgeOnly = clamp$4(fx.spectrum.edgeOnly, 0, 1);
+		const edgeOnly = clamp$7(fx.spectrum.edgeOnly, 0, 1);
 		let maxArea = 1;
 		if (edgeOnly > 0) for (const i of candidates) maxArea = Math.max(maxArea, pattern.shards[i].area);
 		const score = (i) => {
@@ -32240,10 +32287,10 @@ if(uCrumble>0.0){
 				if (pr > eMax) eMax = pr;
 			}
 			const extent01 = (eMax - eMin) / span;
-			const baseCenter = clamp$4(centroidT + (rng() - .5) * .12, .05, .95);
-			const baseWidth = clamp$4(extent01 * fx.spectrum.bandWidth, .02, .5);
+			const baseCenter = clamp$7(centroidT + (rng() - .5) * .12, .05, .95);
+			const baseWidth = clamp$7(extent01 * fx.spectrum.bandWidth, .02, .5);
 			out[i] = {
-				center01: baseCenter + (clamp$4((eMax - tMin) / span - baseWidth * .3, .05, .95) - baseCenter) * edgeOnly,
+				center01: baseCenter + (clamp$7((eMax - tMin) / span - baseWidth * .3, .05, .95) - baseCenter) * edgeOnly,
 				width01: baseWidth * (1 - .55 * edgeOnly)
 			};
 		}
@@ -32286,7 +32333,7 @@ if(uCrumble>0.0){
 	};
 	var CORE = "#d6fbff";
 	var GLINT = "rgba(120,230,255,.9)";
-	var EDGE = "rgba(2,20,32,.95)";
+	var EDGE$1 = "rgba(2,20,32,.95)";
 	var EDGE_PX = 3;
 	var BIG_EDGE = 4;
 	var selectedTint$1 = null;
@@ -32678,7 +32725,7 @@ if(uCrumble>0.0){
 				gc.globalAlpha = crackAlpha(age, S.reduced);
 				const p = frame(c.i, k);
 				flat();
-				gc.strokeStyle = EDGE;
+				gc.strokeStyle = EDGE$1;
 				gc.lineWidth = 10 * S.scale;
 				gc.stroke(p);
 				glint();
@@ -32704,7 +32751,7 @@ if(uCrumble>0.0){
 				};
 				flat();
 				cracks(pad);
-				gc.fillStyle = EDGE;
+				gc.fillStyle = EDGE$1;
 				gc.fill();
 				glint();
 				cracks(0);
@@ -34575,7 +34622,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		return {
 			x: s.x - .035,
 			y: s.y + .035,
-			progress: clamp$3(s.progress)
+			progress: clamp$6(s.progress)
 		};
 	}
 	function paperScissorsAnchor(face, s) {
@@ -34620,7 +34667,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				...s,
 				x: e.x,
 				y: e.y,
-				progress: clamp$3(Math.min(dx / (PAPER_SECRET.endX - s.x0), dy / (s.y0 - PAPER_SECRET.endY)))
+				progress: clamp$6(Math.min(dx / (PAPER_SECRET.endX - s.x0), dy / (s.y0 - PAPER_SECRET.endY)))
 			};
 		}
 		if (e.type === "up" && s.phase === "drag") return s.progress >= .98 ? {
@@ -34932,7 +34979,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		}
 		function drawCut(c, now) {
 			if (!cutState) return;
-			const { poly, color, t0, ms } = cutState, p = clamp$3((now - t0) / ms), pts = path(poly, face);
+			const { poly, color, t0, ms } = cutState, p = clamp$6((now - t0) / ms), pts = path(poly, face);
 			if (p >= .83) return;
 			c.save();
 			polygon(c, pts);
@@ -34945,7 +34992,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			c.restore();
 			if (p >= .17 && p < .83) {
 				c.save();
-				c.translate(0, -(1 - ease$2(clamp$3((p - .17) / .66))) * Math.min(110, face.height * .16));
+				c.translate(0, -(1 - ease$2(clamp$6((p - .17) / .66))) * Math.min(110, face.height * .16));
 				polygon(c, pts);
 				c.fillStyle = color || "#d47296";
 				c.shadowColor = "#222";
@@ -34966,7 +35013,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			sc.setTransform(scale, 0, 0, scale, 0, 0);
 			const split = secret.phase === "split" || secret.phase === "done";
 			if (split) {
-				const gap = ease$2(clamp$3((now - splitAt) / PAPER_SECRET.splitMs)) * face.width * .12, edge = path(ZIG, face);
+				const gap = ease$2(clamp$6((now - splitAt) / PAPER_SECRET.splitMs)) * face.width * .12, edge = path(ZIG, face);
 				for (const [side, poly, shift] of [[
 					-1,
 					[
@@ -35250,7 +35297,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			dispose
 		};
 	}
-	var ART, FRAME, clamp$3, ease$2, PAPER_SECRET, paperSecretInit, paperLayout, polygon, zigzag, ZIG;
+	var ART, FRAME, clamp$6, ease$2, PAPER_SECRET, paperSecretInit, paperLayout, polygon, zigzag, ZIG;
 	var init_portal_board_paper = __esmMin((() => {
 		init_three_headless();
 		ART = "/pod/worlds/boards/paper/graph-guide.png";
@@ -35260,7 +35307,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			x1: 751 / 768,
 			y1: 1094 / 1344
 		};
-		clamp$3 = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+		clamp$6 = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 		ease$2 = (t) => t * t * (3 - 2 * t);
 		PAPER_SECRET = {
 			startX: .2,
@@ -35287,7 +35334,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		};
 		zigzag = (n = 28) => Array.from({ length: n + 1 }, (_, i) => {
 			const t = i / n, z = (i % 2 ? 1 : -1) * .012;
-			return [clamp$3(t + z), clamp$3(1 - t + z)];
+			return [clamp$6(t + z), clamp$6(1 - t + z)];
 		});
 		ZIG = zigzag();
 	}));
@@ -36373,12 +36420,12 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		crystal: "ice"
 	});
 	var { exp: exp$1, sin, cos, hypot: hypot$2, min: min$5, max: max$5, floor: floor$3, round: round$2, abs: abs$3 } = Math;
-	var clamp$2 = (v, a = 0, b = 1) => max$5(a, min$5(b, v));
+	var clamp$5 = (v, a = 0, b = 1) => max$5(a, min$5(b, v));
 	var FACE = {
 		min: [-1, -1],
 		size: [2, 2]
 	};
-	var toUV = (x, y) => [clamp$2((x + 1) / 2), clamp$2((y + 1) / 2)];
+	var toUV = (x, y) => [clamp$5((x + 1) / 2), clamp$5((y + 1) / 2)];
 	var threeHookReady = false;
 	async function ensureThreeHook() {
 		if (threeHookReady) return;
@@ -36679,15 +36726,15 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			field(x, y, down, out) {
 				if (!mod || !waves) return out;
 				const [u, v] = toUV(x, y);
-				const ix = clamp$2(round$2(u * (waves.cols - 1)), 0, waves.cols - 1);
-				const iy = clamp$2(round$2(v * (waves.rows - 1)), 0, waves.rows - 1);
+				const ix = clamp$5(round$2(u * (waves.cols - 1)), 0, waves.cols - 1);
+				const iy = clamp$5(round$2(v * (waves.rows - 1)), 0, waves.rows - 1);
 				const h = waves.cur[iy * waves.cols + ix];
 				mod.slopeAt(waves, u, v, sl);
-				out.dz += clamp$2(h * .6, -.5, .5);
-				out.dx += clamp$2(sl[0] * P.glass.bend * 2.5, -.3, .3);
-				out.dy += clamp$2(sl[1] * P.glass.bend * 2.5, -.3, .3);
-				out.gx += clamp$2(sl[0] * 4, -2, 2);
-				out.gy += clamp$2(sl[1] * 4, -2, 2);
+				out.dz += clamp$5(h * .6, -.5, .5);
+				out.dx += clamp$5(sl[0] * P.glass.bend * 2.5, -.3, .3);
+				out.dy += clamp$5(sl[1] * P.glass.bend * 2.5, -.3, .3);
+				out.gx += clamp$5(sl[0] * 4, -2, 2);
+				out.gy += clamp$5(sl[1] * 4, -2, 2);
 				for (let i = max$5(0, trail.length - 8); i < trail.length; i++) {
 					const p = trail[i], age = max$5(0, timeS - p.z);
 					if (age > 1.2) continue;
@@ -36878,7 +36925,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					dx: 0,
 					dy: 0
 				};
-				const gi = clamp$2(round$2(u * 12), 1, 11), gj = clamp$2(round$2(v * 12), 1, 11);
+				const gi = clamp$5(round$2(u * 12), 1, 11), gj = clamp$5(round$2(v * 12), 1, 11);
 				z[idx(gi, gj)] -= .45;
 				trail.push({
 					x: u,
@@ -36893,10 +36940,10 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					dx: u - lu,
 					dy: v - lv
 				};
-				const gi = clamp$2(round$2(u * 12), 1, 11), gj = clamp$2(round$2(v * 12), 1, 11);
+				const gi = clamp$5(round$2(u * 12), 1, 11), gj = clamp$5(round$2(v * 12), 1, 11);
 				const k = idx(gi, gj);
-				pos[2 * k] = clamp$2(pos[2 * k] + lastDrag.dx * Q.drag, -.35, .35);
-				pos[2 * k + 1] = clamp$2(pos[2 * k + 1] + lastDrag.dy * Q.drag, -.35, .35);
+				pos[2 * k] = clamp$5(pos[2 * k] + lastDrag.dx * Q.drag, -.35, .35);
+				pos[2 * k + 1] = clamp$5(pos[2 * k + 1] + lastDrag.dy * Q.drag, -.35, .35);
 				z[k] -= .25;
 				trail.push({
 					x: u,
@@ -36914,7 +36961,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			step(dt, _frameNow, t) {
 				timeS = t;
 				if (!Q) return false;
-				const sdt = clamp$2(dt, 1 / 120, 1 / 30) / Q.substeps;
+				const sdt = clamp$5(dt, 1 / 120, 1 / 30) / Q.substeps;
 				let energy = 0;
 				for (let s = 0; s < Q.substeps; s++) for (let j = 1; j < 12; j++) for (let i = 1; i < 12; i++) {
 					const k = idx(i, j);
@@ -36935,11 +36982,11 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			live: (down) => down || z.some((v) => abs$3(v) > .001),
 			field(x, y, down, out) {
 				const [u, v] = toUV(x, y);
-				const i = clamp$2(round$2(u * 12), 0, 12), j = clamp$2(round$2(v * 12), 0, 12);
+				const i = clamp$5(round$2(u * 12), 0, 12), j = clamp$5(round$2(v * 12), 0, 12);
 				const k = idx(i, j);
-				out.dx += clamp$2(pos[2 * k], -.35, .35);
-				out.dy += clamp$2(pos[2 * k + 1], -.35, .35);
-				out.dz += clamp$2(z[k], -.45, .45);
+				out.dx += clamp$5(pos[2 * k], -.35, .35);
+				out.dy += clamp$5(pos[2 * k + 1], -.35, .35);
+				out.dz += clamp$5(z[k], -.45, .45);
 				if (i > 0 && i < 12) out.gx += (z[idx(i + 1, j)] - z[idx(i - 1, j)]) * 1.5;
 				if (j > 0 && j < 12) out.gy += (z[idx(i, j + 1)] - z[idx(i, j - 1)]) * 1.5;
 				if (down) {
@@ -37399,7 +37446,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	}
 	// interface/genesis/living-window.mjs
 	var { exp, sign, abs: abs$2, min: min$4, max: max$4 } = Math;
-	var clamp$1 = (x) => min$4(1, max$4(-1, x));
+	var clamp$4 = (x) => min$4(1, max$4(-1, x));
 	var ease$1 = (v) => {
 		const a = min$4(1, abs$2(v));
 		return sign(v) * a * a * (3 - 2 * a);
@@ -37422,8 +37469,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		const stamp = () => view?.performance?.now?.() ?? Date.now();
 		function aim(x, y, from, force = false) {
 			if (frozen && !force) return;
-			target.x = clamp$1(x);
-			target.y = clamp$1(y);
+			target.x = clamp$4(x);
+			target.y = clamp$4(y);
 			source = from;
 			onChange();
 		}
@@ -37716,7 +37763,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	}
 	// interface/genesis/trail-tool.mjs
 	var { min: min$2, max: max$2, round: round$1, floor: floor$1, abs: abs$1, hypot: hypot$1 } = Math;
-	var clamp = (x, a, b) => min$2(b, max$2(a, x));
+	var clamp$3 = (x, a, b) => min$2(b, max$2(a, x));
 	var ease = (t) => t * t * (3 - 2 * t);
 	function createArc() {
 		const points = [];
@@ -37752,7 +37799,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		[y0, y1] = grow(y0, y1);
 		const fit = (a, b) => {
 			const s = a < -limit ? -limit - a : b > limit ? limit - b : 0;
-			return [clamp(a + s, -limit, limit), clamp(b + s, -limit, limit)];
+			return [clamp$3(a + s, -limit, limit), clamp$3(b + s, -limit, limit)];
 		};
 		[x0, x1] = fit(x0, x1);
 		[y0, y1] = fit(y0, y1);
@@ -37772,8 +37819,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	var toCell = (x, y, L) => [round$1(L.midX + x * L.radius - .5), round$1(L.midY + y * L.radius / L.scale - .5)];
 	function frameCells(f, L) {
 		const [c0, r0] = toCell(f.x0, f.y0, L), [c1, r1] = toCell(f.x1, f.y1, L);
-		const a = clamp(min$2(c0, c1), 0, L.cols - 1), b = clamp(max$2(c0, c1), 0, L.cols - 1);
-		const t = clamp(min$2(r0, r1), 0, L.rows - 1), d = clamp(max$2(r0, r1), 0, L.rows - 1);
+		const a = clamp$3(min$2(c0, c1), 0, L.cols - 1), b = clamp$3(max$2(c0, c1), 0, L.cols - 1);
+		const t = clamp$3(min$2(r0, r1), 0, L.rows - 1), d = clamp$3(max$2(r0, r1), 0, L.rows - 1);
 		const out = [];
 		for (let c = a; c <= b; c++) out.push([c, t]);
 		for (let r = t + 1; r <= d; r++) out.push([b, r]);
@@ -37787,7 +37834,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		const points = [];
 		for (let i = 0; i < cells.length && points.length < 2048; i += step) {
 			const [c, r] = cells[floor$1(i)];
-			points.push([clamp((c - (cols - 1) / 2) / halfX, -1, 1), clamp((r - (rows - 1) / 2) / halfY, -1, 1)]);
+			points.push([clamp$3((c - (cols - 1) / 2) / halfX, -1, 1), clamp$3((r - (rows - 1) / 2) / halfY, -1, 1)]);
 		}
 		return loadShape({
 			id: "crop-frame",
@@ -37852,7 +37899,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	function paintTool(tool, cells, p, cols = tool?.cols, rows = tool?.rows) {
 		if (!tool || cols !== tool.cols || rows !== tool.rows || cells.length < cols * rows) return false;
 		for (const s of tool.sources) cells[s.i] = 0;
-		const e = ease(clamp(p, 0, 1));
+		const e = ease(clamp$3(p, 0, 1));
 		if (e >= .5) {
 			const drawn = min$2(tool.edge.length, Math.ceil((e - .5) * 2 * tool.edge.length));
 			if (drawn === tool.edge.length) for (const i of tool.band) cells[i] = 0;
@@ -38062,7 +38109,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			allow: () => prefs.tilt !== false
 		});
 		const save = () => {
-			const ok = store("hold", prefs);
+			const ok = store$1("hold", prefs);
 			if (!ok) say("Hold settings apply to this session only.");
 			return ok;
 		};
@@ -39885,7 +39932,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		function take(next, redraw = true) {
 			const was = original?.info, f = next.inputs.files[0];
 			rec = next;
-			store("photoTask", next.id);
+			store$1("photoTask", next.id);
 			known.add(next.id);
 			const same = !!was && !!f && f.stored && f.id === was.id;
 			if (!same && was) {
@@ -39901,7 +39948,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			goneGoal = rec?.goal || "This task";
 			drop();
 			rec = null;
-			store("photoTask", null);
+			store$1("photoTask", null);
 			redrawPhoto();
 		}
 		async function loadOriginal(r) {
@@ -40146,13 +40193,13 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				ok = r && readRecord(r);
 			} catch {}
 			if (!ok || ok.kind !== "photo") {
-				store("photoTask", null);
+				store$1("photoTask", null);
 				return false;
 			}
 			drop();
 			rec = ok;
 			goneGoal = "";
-			store("photoTask", rec.id);
+			store$1("photoTask", rec.id);
 			known.add(rec.id);
 			await commit((x) => {
 				addEvent(x, "opened", {
@@ -40182,7 +40229,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			drop();
 			goneGoal = "";
 			rec = draft();
-			store("photoTask", rec.id);
+			store$1("photoTask", rec.id);
 			return rec;
 		}
 		async function choose(file) {
@@ -40245,7 +40292,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					drop();
 					rec = r;
 					goneGoal = "";
-					store("photoTask", r.id);
+					store$1("photoTask", r.id);
 					original = {
 						blob: file,
 						bitmap,
@@ -41373,7 +41420,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				else {
 					drop();
 					rec = null;
-					store("photoTask", null);
+					store$1("photoTask", null);
 					goneGoal = "";
 				}
 			}
@@ -41456,7 +41503,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				tools = [];
 				toolsKey = "";
 				goneGoal = "";
-				store("photoTask", null);
+				store$1("photoTask", null);
 				known.clear();
 				tell({ all: true });
 				return {
@@ -43067,6 +43114,2071 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		};
 	}
+	// interface/genesis/genie/genie.css?raw
+	var genie_default = "/* The Genie and his ring, the same on every screen. --genie-z: above what he floats over. */\n#genie-ink{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:var(--genie-z,5);transition:opacity .7s,background .2s}\n#genie-ink.dim{opacity:.5}#genie-ink.ring{background:rgba(10,4,24,.5)}\n#genie,#genie:hover,#genie:active{position:fixed;left:0;top:0;z-index:calc(var(--genie-z,5) + 2);display:flex;align-items:flex-end;justify-content:center;margin:0;padding:0;min-width:44px;min-height:44px;max-width:none;border:0;border-radius:45%;background:none;color:#f6ecff;font:700 13px/22px var(--genie-font,Glyph,ui-monospace,monospace);translate:none;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}\n#genie:focus-visible{outline:2px solid #f3e6ff;outline-offset:2px}\n#genie-ring{position:fixed;inset:0;z-index:calc(var(--genie-z,5) + 1);margin:0;padding:0;touch-action:manipulation}#genie-ring[hidden],#genie-note[hidden],#genie-says[hidden]{display:none}\n#genie-ring button{position:absolute;display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;max-width:none;margin:0;padding:2px 5px;border:1px solid #8a4fe6;border-radius:12px;background:rgba(24,9,54,.95);color:#f6ecff;font:600 clamp(10.5px,.55vw + 8.4px,13.5px)/1.16 var(--genie-font,Glyph,ui-monospace,monospace);letter-spacing:0;text-align:center;text-transform:none;cursor:pointer;animation:genie-out .22s backwards}\n#genie-ring span{min-width:0;overflow-wrap:anywhere;hyphens:auto}\n#genie-ring .more span::after{content:' >';color:#ab74ff}\n#genie-ring button:hover,#genie-ring button:focus{background:#6a35c4;color:#fff;border-color:#f3e6ff}#genie-ring button:focus-visible{outline:2px solid #f3e6ff;outline-offset:2px}\n#genie-ring [aria-checked=true]{background:#7d45dd}#genie-ring [aria-checked=true] span::before{content:'* '}\n#genie-ring .danger{border-color:#ff5d7c;color:#ffc2cd}#genie-ring [aria-disabled=true]{border-style:dashed;color:#b9a6d6}\n#genie-ring.flat{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));align-content:start;gap:6px;overflow:auto;padding:max(76px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:rgba(10,4,24,.94)}#genie-ring.flat button{position:static}\n#genie-note{position:fixed;z-index:calc(var(--genie-z,5) + 2);margin:0;translate:-50% 0;pointer-events:none;text-align:center;color:#d9c6ff;font:600 11.5px/1.25 var(--genie-font,Glyph,ui-monospace,monospace)}#genie-note b{display:block;color:#fff}#genie-note span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}\n#genie-says{position:fixed;z-index:calc(var(--genie-z,5) + 2);width:max-content;margin:0;padding:8px 13px 9px;pointer-events:none;border:1px solid #8a4fe6;border-radius:14px 14px 3px 14px;background:rgba(20,8,46,.93);color:#f6ecff;font:600 14.5px/1.35 var(--genie-font,Glyph,ui-monospace,monospace);opacity:0;transition:opacity .2s}\n#genie-says.on{opacity:1}#genie-says:empty{opacity:0}#genie-says.flip{border-radius:14px 14px 14px 3px}#genie-says.over{translate:-50% 0;border-radius:14px}#genie-says.ask::after{content:'[ poke me ]';display:block;margin-top:4px;color:#c9a2ff;font-size:12px}\n#genie-live{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%)}\n#genie-edge{position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}\n@keyframes genie-out{from{opacity:0;scale:.6}}\n@media(max-width:900px){#genie-says{font-size:13px}}\n@media(prefers-reduced-motion:reduce){#genie-ink,#genie-says{transition:none}#genie-ring button{animation:none}}\nhtml[data-hg-motion=reduce] #genie-ink,html[data-hg-motion=reduce] #genie-says{transition:none}html[data-hg-motion=reduce] #genie-ring button{animation:none}\n@media print{#genie-ink,#genie,#genie-says{display:none}}\n";
+	Object.freeze([
+		"COMPANION_IDLE",
+		"COMPANION_REACTIVE",
+		"FOURTH_WALL_STARE",
+		"MORPHING",
+		"MENU_ACTIVE"
+	]);
+	/** onChange(next, before): every step. rng: for the moments he chooses himself. */
+	function createBlobStateMachine({ morph = .5, react = 1.7, stareAfter = 14, stare = 9, onChange = () => {}, rng = Math.random } = {}) {
+		let state = "COMPANION_IDLE", left = 0, menu = null, quiet = 0, next = stareAfter;
+		const to = (s, secs = 0) => {
+			const was = state;
+			state = s;
+			left = secs;
+			if (was !== s) onChange(s, was);
+		};
+		const free = () => state !== "MORPHING" && state !== "MENU_ACTIVE";
+		return {
+			get state() {
+				return state;
+			},
+			get menu() {
+				return menu;
+			},
+			get quiet() {
+				return quiet;
+			},
+			/** 0 at the start of a morph, 1 at its end. */
+			get k() {
+				return state === "MORPHING" ? 1 - left / morph : 1;
+			},
+			/** He becomes this menu, also straight from another one. */
+			open(name) {
+				if (menu === name) return false;
+				menu = name;
+				quiet = 0;
+				to("MORPHING", morph);
+				return true;
+			},
+			close() {
+				if (menu === null) return false;
+				menu = null;
+				quiet = 0;
+				next = stareAfter;
+				to("MORPHING", morph);
+				return true;
+			},
+			/** Something happened in the world. As a menu he only pulls a face, so this says false. */
+			react(secs = react) {
+				if (!free()) return false;
+				to("COMPANION_REACTIVE", secs);
+				return true;
+			},
+			/** The player moved or touched something: he stops staring. */
+			activity() {
+				quiet = 0;
+				next = stareAfter;
+				if (state === "FOURTH_WALL_STARE") to("COMPANION_IDLE");
+			},
+			update(dt) {
+				quiet += dt;
+				if (state === "MORPHING") {
+					if ((left -= dt) <= 0) to(menu === null ? "COMPANION_IDLE" : "MENU_ACTIVE");
+				} else if (state === "COMPANION_REACTIVE" || state === "FOURTH_WALL_STARE") {
+					if ((left -= dt) <= 0) to("COMPANION_IDLE");
+				} else if (state === "COMPANION_IDLE" && quiet >= next) {
+					next = quiet + stare + 14 + rng() * 16;
+					to("FOURTH_WALL_STARE", stare);
+				}
+			}
+		};
+	}
+	// interface/genesis/genie/faces.mjs
+	var FACES = Object.freeze({
+		happy: ":)",
+		grin: ":D",
+		cheeky: ":-P",
+		wink: ";)",
+		cool: "B-)",
+		love: ":3",
+		yay: "^o^",
+		proud: "^_^",
+		dizzy: "o_O",
+		effort: ">_<",
+		shock: "O_O",
+		cry: "T_T",
+		unsure: ":/",
+		deadpan: "(-_-)",
+		side: "¬_¬",
+		sleep: "-_-",
+		angry: ">:("
+	});
+	/** The faces he goes through while he looks straight at you. */
+	var STARE = Object.freeze([
+		"shock",
+		"deadpan",
+		"side",
+		"shock",
+		"wink"
+	]);
+	var shut = (f) => f.startsWith(":") ? ";" + f.slice(1) : f.replace(/^(\()?[^_](_|o)[^_](\))?$/, "$1-$2-$3");
+	var open = (f) => f.includes("_") ? f.replace("_", "o") : f.startsWith(">:") ? ">:O" : /^[:;B]/.test(f) ? f === ":D" ? ":)" : ":O" : f;
+	function createAsciiFaceController({ rng = Math.random } = {}) {
+		let rest = "happy", now = null, left = 0, t = 0, blink = 3, talking = false, stare = -1;
+		return {
+			/** What he looks like when nothing is going on. */
+			rest(mood) {
+				if (mood in FACES) rest = mood;
+			},
+			flash(mood, secs = 1.6) {
+				if (!(mood in FACES)) return;
+				now = mood;
+				left = secs;
+			},
+			talk(on) {
+				talking = on;
+			},
+			stare(on) {
+				stare = on ? 0 : -1;
+			},
+			get mood() {
+				return left > 0 ? now : stare >= 0 ? STARE[Math.floor(stare / 1.8) % STARE.length] : rest;
+			},
+			/** True while a flash or a stare speaks louder than the face his pose came with. */
+			get loud() {
+				return left > 0 || stare >= 0;
+			},
+			update(dt) {
+				t += dt;
+				left = Math.max(0, left - dt);
+				if (stare >= 0) stare += dt;
+				if ((blink -= dt) < -.13) blink = 2.4 + rng() * 3;
+			},
+			get text() {
+				const f = FACES[this.mood];
+				return talking && Math.floor(t * 9) % 2 ? open(f) : blink < 0 && stare < 0 ? shut(f) : f;
+			}
+		};
+	}
+	// interface/genesis/genie/lines.mjs
+	var ALL = {
+		hello: [
+			["Oh! You opened me. Best tab you have.", "yay"],
+			["Hi! I am the menu. Also your friend. Mostly your friend.", "grin"],
+			["You again! I was just... floating. Professionally.", "happy"]
+		],
+		hint: [["Press M or poke me. I turn into the menu. It tickles.", "cheeky"], ["Lost? Press M. I become whatever you need.", "happy"]],
+		ask: [
+			[
+				"What do you want to do today?",
+				"happy",
+				"genie"
+			],
+			[
+				"Big day or cosy day?",
+				"happy",
+				"genie"
+			],
+			[
+				"Where are we going? I already packed. It was just me.",
+				"grin",
+				"zones"
+			],
+			[
+				"Do you want to visit a god? They never get visitors. They get worshippers.",
+				"side",
+				"zones"
+			],
+			[
+				"Tree, city or couch?",
+				"grin",
+				"zones"
+			],
+			[
+				"Shall we go bother the city?",
+				"cheeky",
+				"zones"
+			],
+			[
+				"Are you tired of this sky? I have six more.",
+				"cool",
+				"world"
+			],
+			[
+				"Do you want the moon? I can actually get you the moon.",
+				"love",
+				"world"
+			],
+			[
+				"What if the ground was lava? I can do that. Say when.",
+				"cheeky",
+				"world"
+			],
+			[
+				"Do you want to build something? A chair? A temple? A chair temple?",
+				"yay",
+				"shop"
+			],
+			[
+				"Is your base missing a room? It feels like it is missing a room.",
+				"unsure",
+				"shop"
+			],
+			[
+				"Can we make a thing? Any thing? I will name it.",
+				"yay",
+				"shop"
+			],
+			[
+				"Do you want to change how it all looks? I have outfits for the whole world.",
+				"grin",
+				"arcane"
+			],
+			[
+				"More brass? Less brass? Be honest.",
+				"side",
+				"arcane"
+			],
+			[
+				"Is it too quiet? Too loud? I have a knob for that.",
+				"happy",
+				"menu"
+			],
+			[
+				"Did you save? I am not worried. You are worried.",
+				"side",
+				"menu"
+			],
+			[
+				"Want to read my diary? It is mostly timestamps.",
+				"cheeky",
+				"wire"
+			],
+			["Do you want to make that an app? I cannot yet. But do you WANT to?", "yay"],
+			["Should that be an app? I cannot build one yet. I can cheer very loudly.", "proud"],
+			["Do you want to change how that ugly fella looks? I cannot yet. I just stare.", "side"],
+			["Who dressed these people? Would you give them hats? I cannot yet. No thumbs.", "unsure"],
+			["If you could add one silly thing to this world, what would it be?", "grin"],
+			["How are you doing? Really? You can tell a blob.", "love"],
+			["Did you eat? Letters do not count. I tried.", "happy"],
+			["Are we having fun? I am having fun. Check on yours.", "yay"],
+			["What are you proud of today? Small ones count double.", "proud"],
+			["Need a break? I will guard the pixels.", "proud"],
+			["Is it hard right now? That is okay. Want to do the tiny bit first?", "happy"],
+			["Do you think clouds know they are clouds?", "dizzy"],
+			["If I had legs, what shoes would I wear?", "cheeky"],
+			["Would you rather fight one big monster or fifty tiny gods?", "grin"],
+			["Can I tell you a secret? You are good at this.", "wink"],
+			["What is that noise? Oh. It is my font.", "shock"],
+			["Do I look taller today?", "cool"],
+			["Are you my imaginary friend, or am I yours?", "dizzy"],
+			["What should we call this place? I vote Steve.", "cheeky"],
+			["Why is the tree so big? Who is watering it? Is it you?", "unsure"],
+			["Do you want a high five? I have hands sometimes.", "yay"],
+			["What did we learn? Nothing? Perfect. Again?", "grin"],
+			["Want to hear a joke? I forgot it. I am the joke.", "wink"]
+		],
+		idle: [
+			["Hey. You. On the other side of the glass. Nice job so far.", "grin"],
+			["I am made of about a thousand letters. None of them spell \"quit\".", "cool"],
+			["Do you ever feel like somebody drew you? Same.", "dizzy"],
+			["Fun fact: I do not have knees. Never needed them.", "cheeky"],
+			["If I float out of the frame, tell my story.", "shock"],
+			["You are doing great. I checked. I am the one who checks.", "happy"],
+			["I practised a cool pose for you. This is it. This is the pose.", "cool"],
+			["There used to be a menu bar up there. I ate it.", "cheeky"],
+			["Whoever is holding the mouse: good hands. Ten out of ten.", "grin"],
+			["Drink some water. I would, but I am punctuation.", "happy"],
+			["Somebody wrote this line for me. I am improvising the face.", "side"],
+			["I asked the frame rate how it was doing. It said \"fine\". Sixty times.", "grin"],
+			["Big plans? Small plans? I support all plan sizes.", "happy"],
+			["I can be a window, a button or a cloud. Mum wanted a doctor.", "cheeky"],
+			["You have not clicked me in a while. Not that I count. Okay, I count.", "side"],
+			["The gods upstairs say hi. They said it in thunder, but still.", "cool"],
+			["Whatever you break, we have a Mend button. Live a little.", "wink"],
+			["I believe in you. It is basically my whole job.", "love"],
+			["Do I look purple to you? Good. That took hours.", "happy"],
+			["Behind me: an entire world. In front of me: my favourite person in it.", "love"],
+			["If this were a film, this is where the music gets good.", "yay"],
+			["Shoulders down. Big breath. Okay, back to chaos.", "proud"],
+			["Do not tell the other tabs, but you are my favourite user.", "wink"],
+			["I tried to leave the screen once. Bonk.", "effort"],
+			["Tiny progress is still progress. I am tiny. I would know.", "proud"],
+			["Somewhere a pixel is working really hard for you.", "happy"]
+		],
+		stare: [
+			["...", "shock"],
+			["You stopped moving. So did I. Now we are both weird.", "side"],
+			["Are you... reading me? I am reading you too. Slowly.", "deadpan"],
+			["Blink if you are real. I will go first.", "shock"],
+			["This is the bit where I look at the camera.", "side"],
+			["No rush. I am only eternal.", "deadpan"],
+			["Snack break? Bring me a semicolon.", "cheeky"],
+			["I can see my own reflection in your screen. Very handsome.", "cool"],
+			["We could do something. Or we could keep staring. I am winning.", "side"],
+			["Take your time. Good things do.", "happy"],
+			["Knock knock. It is me. From inside.", "wink"]
+		],
+		punch: [
+			["POW! Did you see that? You did that!", "effort"],
+			["Ooh, right in the letters!", "effort"],
+			["Nice arm!", "grin"],
+			["Bonk! Science!", "yay"]
+		],
+		miss: [
+			["You showed that air who is boss.", "cheeky"],
+			["Warm-up swing. Very wise.", "wink"],
+			["The air had it coming.", "side"]
+		],
+		ko: [["And they are airborne! Beautiful form!", "yay"], ["They will be fine. They are mostly commas.", "shock"]],
+		kill: [["You turned it back into the alphabet!", "yay"], ["Bye-bye, big guy! Champion right here!", "grin"]],
+		cast: [
+			["Ooooh, sparkly. Do it again!", "yay"],
+			["That one tickled my eyebrows.", "shock"],
+			["Magic! From your fingers! In a browser!", "grin"],
+			["Ten points for style.", "cool"]
+		],
+		hurt: [
+			["Hey! That is MY human!", "angry"],
+			["Ow. I felt that in my font.", "effort"],
+			["Shake it off! Guard with F, you have got this.", "effort"]
+		],
+		down: [["We call that a tactical nap. Up you get!", "cry"], ["Round two is where legends start.", "proud"]],
+		wanted: [["Uh oh. You are famous.", "shock"], ["Stars! The bad kind! Run in a cool way!", "dizzy"]],
+		calm: [["And... breathe. Nobody saw anything.", "proud"]],
+		place: [["A block! In a place! Architecture!", "proud"], ["Ooh, load-bearing. Probably.", "grin"]],
+		crack: [["Crunch.", "cheeky"], ["It was in the way of your vision.", "cool"]],
+		tree: [["Look at the size of that tree. I am in it. Hi, me!", "yay"], ["Everybody lives up here. The parties are loud.", "grin"]],
+		realm: [["Fancy place. Act natural.", "side"], ["Watch this. I do a great impression.", "cheeky"]],
+		base: [["Home sweet home. I dusted. Nothing. I did nothing.", "happy"], ["Your place! It has walls and everything!", "yay"]],
+		city: [["City lights! Look, they put gods on the billboards.", "grin"]],
+		homestead: [["Back at the homestead. Shoes off.", "happy"]],
+		meadow: [["Ahh, nature. Do not pet the big ones.", "proud"]],
+		biome: [["Whoa. New sky. Did you bring a jacket?", "shock"], ["Fresh biome smell!", "yay"]],
+		classic: [["The original. A classic. Like me.", "cool"]],
+		ember_forge: [["Is it hot in here or did you pick lava?", "effort"]],
+		red_desert: [["Sand. It gets everywhere. I have no pockets and still.", "side"]],
+		night: [["Moon is out. I glow better at night.", "cool"]],
+		day: [["Sun! Ow! I mean, lovely!", "effort"]],
+		theme: [["Ooh, new outfit. Spin for me.", "yay"]],
+		open: [
+			["Ta-da! I am furniture now!", "yay"],
+			["Hold still, I am becoming a rectangle.", "effort"],
+			["Menu mode. Please keep hands inside the genie.", "cheeky"],
+			["One menu, extra face.", "cool"]
+		],
+		zones: [["Where to? I am all map.", "grin"]],
+		world: [["The world. I will just hold it for you.", "proud"]],
+		shop: [["Workshop! I am the shed AND the salesman.", "grin"]],
+		arcane: [["Style advice from a floating blob. Bold.", "cool"]],
+		wire: [["Careful, this is what I look like inside.", "shock"]],
+		menu: [["Settings. Please do not turn me off.", "cry"]],
+		realm_desk: [["A god’s desk. Do not touch the lightning.", "side"]],
+		ring: [
+			["Ta-da! Everything. Round me. As it should be.", "yay"],
+			["Pick one! They are all my favourite.", "grin"],
+			["Look, planets! I am the sun!", "cool"],
+			["Whole system, one circle. I do not even get dizzy. Much.", "dizzy"]
+		],
+		close: [
+			["Pop! Back to blob.", "grin"],
+			["Ahh. Stretchy.", "happy"],
+			["I kept your place warm.", "love"]
+		],
+		done: [["It is finished! You ordered it and it EXISTS!", "yay"], ["Fresh out of the workshop! Still warm!", "grin"]],
+		fail: [["That one fell over. Happens to the best of us. Try again?", "cry"]],
+		returned: [["You came back! I told the others you would.", "love"], ["While you were gone I did nothing. It was awful.", "cry"]],
+		poke: [["Hehe. Careful. Ticklish.", "yay"]],
+		yawn: [["Not bored. Loading my enthusiasm.", "sleep"]],
+		tapping: [["Not rushing you. My foot is.", "side"]],
+		juggling: [["Look! No hands! Well. Two hands!", "yay"]],
+		"yo-yo": [["It always comes back. Like you.", "love"]],
+		whistle: [["Fweee fwee. That is my whole album.", "proud"]],
+		bubblegum: [["Do not make me laugh, it will p...", "shock"]],
+		headstand: [["The whole world is upside down. Oh. It is me.", "cheeky"]],
+		snooze: [["Zzz... five more frames...", "sleep"]],
+		wiping: [["You have a smudge. Right... there. Got it.", "proud"]],
+		chasing: [["Come here, little arrow!", "effort"]],
+		love: [["This is my heart. It is also my body. Efficient.", "love"]],
+		confusion: [["I turned into a question. What was the question?", "dizzy"]]
+	};
+	/** About things that only the World Tree has. */
+	var TREE = /\btree\b|Mend button|gods upstairs|entire world|fifty tiny gods/i;
+	/** What he only says on one screen. */
+	var HERE = {
+		tree: {},
+		home: {
+			hello: [
+				["Oh! You opened me. Best desk you have.", "yay"],
+				["Hi! I am the menu. Also your friend. Mostly your friend.", "grin"],
+				["You again! I was just... floating. Professionally.", "happy"]
+			],
+			hint: [
+				["Tap me or press F2. Everything lives in my ring.", "cheeky"],
+				["I am in your way? Drag me to any edge. I do not mind. I mind a little.", "side"],
+				["Hold me down for your favourite. You pick it. I guard it.", "proud"]
+			],
+			ask: [
+				[
+					"Want to play something? I know where the games are. They are in me.",
+					"yay",
+					"games"
+				],
+				[
+					"One round of 2048? For science?",
+					"cheeky",
+					"2048"
+				],
+				[
+					"Got a mess of pictures? I like messes.",
+					"grin",
+					"sort"
+				],
+				[
+					"Shall we write a thing? One line counts as a thing.",
+					"happy",
+					"work"
+				],
+				[
+					"Do you want to squeeze an orb? It is allowed here.",
+					"dizzy",
+					"hold"
+				],
+				[
+					"Rest a bit? I will hold the screen up.",
+					"proud",
+					"sleep"
+				],
+				[
+					"What are we planning? World peace? Lunch?",
+					"grin",
+					"planning"
+				],
+				[
+					"Lost? I have a guide. I am also a guide. Read the guide.",
+					"side",
+					"help"
+				],
+				[
+					"Too bright? Too small? I have a page of knobs.",
+					"happy",
+					"settings"
+				]
+			],
+			idle: [
+				["This desk is very tidy. I float so I do not leave rings.", "proud"],
+				["There was a tiny menu here once. I ate it. Now every page is in me.", "cheeky"],
+				["I am made of letters. You type letters. We are basically cousins.", "side"]
+			]
+		},
+		arena: {
+			hello: [["Two genies! One fights. I do the talking.", "yay"], ["Welcome to the arena! I brought snacks. They are commas.", "grin"]],
+			hint: [["Tap me or press M. The spell book is in my ring.", "cheeky"], ["Hold me down for your favourite. Or drag me to the edge, ringside.", "wink"]],
+			ask: [
+				[
+					"Want to learn a spell? The gods teach. I heckle.",
+					"yay",
+					"gods"
+				],
+				[
+					"Shall we set up a fight? Nobody gets hurt. They are letters.",
+					"grin",
+					"fights"
+				],
+				[
+					"City, meadow or building yard?",
+					"happy",
+					"places"
+				],
+				[
+					"Do you want Golem to build you something?",
+					"proud",
+					"build"
+				]
+			],
+			idle: [
+				["That one down there also says he is the Genie. We are both right.", "side"],
+				["I would fight too, but somebody has to be the button.", "cool"],
+				["Reset puts every brick back. I love that about bricks.", "happy"]
+			]
+		},
+		flat: {
+			hello: [["Flat day! No 3D here. I look good in any number of D.", "cool"]],
+			hint: [["The fights need 3D. The gods and their spells you can read right here.", "happy"]],
+			ask: [],
+			idle: [["Two dimensions. Cosy. Less to dust.", "happy"]]
+		}
+	};
+	/** Draws lines without saying the same thing twice in a row, or soon again. */
+	function createLines(rng = Math.random, place = "tree") {
+		const LINES = {
+			...ALL,
+			...Object.fromEntries(Object.entries(HERE[place] ?? {}).map(([k, l]) => [k, k === "ask" || k === "idle" ? [...place === "tree" ? [] : ALL[k].filter(([text, , page]) => (!page || page === "genie") && !TREE.test(text)), ...l] : l]))
+		}, heaps = /* @__PURE__ */ new Map();
+		if (place !== "tree") for (const k of [
+			"meadow",
+			"base",
+			"realm",
+			"zones",
+			"shop",
+			"arcane",
+			"wire",
+			"menu",
+			"realm_desk"
+		]) delete LINES[k];
+		return {
+			has: (topic) => Object.hasOwn(LINES, topic),
+			pick(topic) {
+				if (!Object.hasOwn(LINES, topic)) return null;
+				let heap = heaps.get(topic);
+				if (!heap?.length) {
+					const last = heap?.last;
+					heap = [...LINES[topic]].sort(() => rng() - .5);
+					if (heap.length > 1 && heap.at(-1) === last) heap.unshift(heap.pop());
+					heaps.set(topic, heap);
+				}
+				const line = heap.pop();
+				heap.last = line;
+				return {
+					text: line[0],
+					mood: line[1],
+					page: line[2]
+				};
+			}
+		};
+	}
+	// interface/genesis/genie/body.mjs
+	var GLYPHS = [
+		".`,",
+		":;-",
+		"~+\"",
+		"=*<",
+		"xco",
+		"XZ&",
+		"#KH",
+		"%WN",
+		"@M8"
+	].join("");
+	var SHADES = [
+		"#4a2196",
+		"#6a35c4",
+		"#8a4fe6",
+		"#ab74ff",
+		"#cda6ff",
+		"#f3e6ff"
+	];
+	var clamp$2 = (v, a, b) => Math.max(a, Math.min(b, v));
+	var hash = (i) => {
+		const s = Math.sin(i * 127.1 + 11.7) * 43758.5453;
+		return s - Math.floor(s);
+	};
+	/** One traced picture of genie-forms.json, `tall` pixels high. */
+	function formShape(form, tall) {
+		const rows = form.frames[0], h = tall / rows.length, w = tall / rows[0].length * 1.06, cells = [], mx = rows[0].length / 2, my = rows.length / 2;
+		rows.forEach((row, y) => {
+			for (let x = 0; x < row.length; x++) {
+				const n = " .:-=+*#%@".indexOf(row[x]);
+				if (n > 0) cells.push((x + .5 - mx) * w, (y + .5 - my) * h, n - 1);
+			}
+		});
+		const [l, t, r, b] = form.face.box;
+		return {
+			ink: h * 1.75,
+			cells,
+			rows: form.face.rows,
+			face: {
+				x: (l + r) / 2 * mx * w,
+				y: (t + b) / 2 * my * h,
+				w: (r - l) * mx * w,
+				h: (b - t) * my * h
+			}
+		};
+	}
+	/** Cells wherever `inside(x, y)` is above 0; it says how deep, and `light` how bright. */
+	function fill(x0, y0, x1, y1, w, h, inside, light) {
+		const cells = [];
+		for (let y = y0; y <= y1; y += h) for (let x = x0; x <= x1; x += w) {
+			const d = inside(x, y);
+			if (d > 0) cells.push(x, y, clamp$2(Math.round(light(x, y, d)), 0, 8));
+		}
+		return cells;
+	}
+	/** The blob: a lump that never settles, with a wisp for a tail. */
+	function blobShape(tall, seed) {
+		const R = tall * .36, a = seed * 2.1, h = Math.max(tall / 25, 5.5), w = h * .6, cy = -tall * .1;
+		const edge = (t) => R * (1 + .07 * Math.sin(t * 2 + a) + .05 * Math.sin(t * 3 - a * 1.7) + .03 * Math.sin(t * 5 + a * 2.3));
+		const inside = (x, y) => {
+			const dy = y - cy, d = edge(Math.atan2(dy, x)) - Math.hypot(x, dy * 1.06);
+			const k = (y - cy - R * .6) / (tall * .5), tail = k > 0 && k < 1 ? R * .55 * (1 - k) ** 1.3 - Math.abs(x - Math.sin(k * 4.5 + a) * R * .34 * k) : -1;
+			return Math.max(d, tail);
+		};
+		return {
+			ink: h * 1.42,
+			cells: fill(-R * 1.3, -tall / 2, R * 1.3, tall / 2, w, h, inside, (x, y, d) => 2.2 + Math.min(1, d / (R * .5)) * 3 + (-x - (y - cy) * 1.25) / R * 2.3 + (d < h ? 1.5 : 0)),
+			face: {
+				x: 0,
+				y: cy - R * .05,
+				w: R * 1.15,
+				h: R * .62
+			}
+		};
+	}
+	/** Himself in the middle of his ring, and the ring drawn in the same stuff. s: {rings: [[rx, ry]], tall}. */
+	function ringShape(s, seed) {
+		const him = blobShape(s.tall, seed), cells = [...him.cells];
+		for (const [rx, ry] of s.rings) {
+			const n = Math.round((rx + ry) * .5);
+			for (let i = 0; i < n; i++) {
+				const a = i / n * 6.2832;
+				cells.push(Math.cos(a) * rx, 34 + Math.sin(a) * ry, 1 + (i * 7 + seed) % 5);
+			}
+		}
+		return {
+			...him,
+			cells
+		};
+	}
+	/** What each page does to his outline. s: the way round in pixels. */
+	var EDGE = {
+		genie: (s) => 3 + 3 * Math.sin(s * .045),
+		zones: (s) => 11 * Math.abs(Math.sin(s * .036)),
+		world: (s) => 5 + 4 * Math.sin(s * .07) + 3 * Math.sin(s * .031),
+		shop: (s) => s % 44 < 23 ? 9 : 0,
+		arcane: (s) => 5 * (1 + Math.sin(s * .13)),
+		wire: (s) => Math.abs(s % 30 - 15) * .7,
+		menu: (s) => s % 26 < 6 ? 8 : 1,
+		realm: (s) => 10 * Math.abs(Math.sin(s * .02)) ** 3
+	};
+	/** The window he turns into: his body is the frame, his head looks over its top edge, his hands hold its sides. */
+	function windowShape(W, H, page, unit) {
+		const h = unit * 1.25, w = h * .58, thick = unit * 2.6, wave = EDGE[page] ?? EDGE.genie, r = 20, head = {
+			x: W * .24,
+			y: -H / 2 - unit * 4.2,
+			a: unit * 10.5,
+			b: unit * 7.6
+		};
+		const hands = [[-W / 2 - 3, -H * .18], [W / 2 + 3, -H * .06]];
+		const inside = (x, y) => {
+			const qx = Math.abs(x) - W / 2 + r, qy = Math.abs(y) - H / 2 + r, box = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+			const s = Math.abs(qx) > Math.abs(qy) && qx > qy ? y + H : x + W, frame = Math.min(wave(s) - box, box + thick);
+			const top = (1 - Math.hypot((x - head.x) / head.a, (y - head.y) / head.b)) * head.b;
+			return Math.max(frame, box > -thick * .7 ? top : -1, ...hands.map(([a, b]) => (1 - Math.hypot((x - a) / (unit * 2.3), (y - b) / (unit * 3.6))) * unit * 2.3));
+		};
+		const m = unit * 14;
+		return {
+			window: {
+				W,
+				H
+			},
+			cells: fill(-W / 2 - m, -H / 2 - m, W / 2 + m, H / 2 + m, w, h, inside, (x, y, d) => 2 + Math.min(1, d / (unit * 3)) * 3 + (d < h * .8 ? 2 : 0) - y / H * 1.6 - (y - head.y) / head.b * (y < -H / 2 ? 1.2 : 0)),
+			face: {
+				x: head.x,
+				y: head.y - unit * .4,
+				w: head.a * 1.12,
+				h: head.b * 1.1
+			}
+		};
+	}
+	/** Things that move around him while he does something. draw(put, t, S): put(text, x, y, size, colour?) in pixels from his middle. */
+	var PROPS = {
+		"genie-juggling": (put, t, S) => [
+			"@",
+			"#",
+			"*",
+			"O"
+		].forEach((c, i) => {
+			const a = t * 3 + i * 1.571;
+			put(c, Math.cos(a) * S * .3, -S * .42 - Math.abs(Math.sin(a)) * S * .16, S * .075, "#ffd9a0");
+		}),
+		"genie-snooze": (put, t, S) => {
+			for (let i = 0; i < 3; i++) {
+				const k = (t * .4 + i / 3) % 1;
+				put("Z", S * (.02 + k * .3 + .03 * Math.sin(k * 9)), -S * (.2 + k * .42), S * (.05 + k * .06), `rgba(205,214,255,${1 - k})`);
+			}
+		},
+		"genie-whistle": (put, t, S) => {
+			for (let i = 0; i < 3; i++) {
+				const k = (t * .5 + i / 3) % 1;
+				put(i % 2 ? "♪" : "♫", S * (.14 + k * .34), -S * (.32 + k * .22 + .04 * Math.sin(k * 12)), S * .085, `rgba(159,240,255,${1 - k})`);
+			}
+		},
+		"genie-bubblegum": (put, t, S) => {
+			const k = t * .35 % 1;
+			if (k < .9) put("O", S * (.05 + k * .03), -S * .19, S * (.05 + k * .26), "rgba(255,150,214,.85)");
+			else for (let i = 0; i < 8; i++) put("*", S * (.07 + Math.cos(i) * (k - .9) * 3), -S * (.19 + Math.sin(i * 1.9) * (k - .9) * 3), S * .05, "#ff96d6");
+		},
+		"genie-love": (put, t, S) => {
+			for (let i = 0; i < 4; i++) {
+				const k = (t * .35 + i / 4) % 1;
+				put("♥", S * (.34 * (i % 2 ? 1 : -1) + .05 * Math.sin(k * 8 + i)), S * (.1 - k * .6), S * .08, `rgba(255,122,168,${1 - k})`);
+			}
+		},
+		"genie-confusion": (put, t, S) => {
+			for (let i = 0; i < 3; i++) {
+				const a = t * 1.6 + i * 2.09;
+				put("?", Math.cos(a) * S * .3, -S * .42 + Math.sin(a) * S * .06, S * .09, "#ffd9a0");
+			}
+		},
+		"genie-yo-yo": (put, t, S) => {
+			const y = Math.abs(Math.sin(t * 2.2)) * S * .36;
+			for (let i = 0; i < 7; i++) put("|", S * .27, -S * .06 + y * i / 7, S * .035, "#cda6ff");
+			put("@", S * .27, -S * .06 + y, S * .085, "#ff9ab4");
+		}
+	};
+	/** canvas covers the page. lean: fewer symbols. calm(): he does not wobble now. */
+	function createGenieBody({ canvas, lean = false, calm: quiet = () => false }) {
+		const g = canvas.getContext("2d"), N = lean ? 1e3 : 1900;
+		const px = new Float32Array(N), py = new Float32Array(N), tx = new Float32Array(N), ty = new Float32Array(N), lv = new Uint8Array(N), rate = new Float32Array(N), seed = new Float32Array(N), shown = new Uint8Array(N);
+		for (let i = 0; i < N; i++) {
+			rate[i] = 7 + hash(i) * 9;
+			seed[i] = hash(i + 999) * 6.283;
+		}
+		let shape = null, atlas = null, cell = 0, dpr = 1, unit = 9, dirty = null, t = 0, stir = 0, open = 0, awake = false, calm = quiet();
+		const face = {
+			x: 0,
+			y: 0,
+			w: 60,
+			h: 40
+		};
+		function size() {
+			dpr = Math.min(globalThis.devicePixelRatio || 1, lean ? 1.5 : 2);
+			canvas.width = Math.round(innerWidth * dpr);
+			canvas.height = Math.round(innerHeight * dpr);
+			unit = clamp$2(Math.min(innerWidth, innerHeight) * .0105, 6, 13);
+			atlas = null;
+			dirty = null;
+		}
+		/** Every symbol in every shade, drawn once. */
+		function ink() {
+			cell = Math.ceil(unit * 1.7 * dpr);
+			atlas = document.createElement("canvas");
+			atlas.width = cell * GLYPHS.length;
+			atlas.height = cell * SHADES.length;
+			const a = atlas.getContext("2d");
+			a.font = `700 ${Math.round(cell * .82)}px Glyph, ui-monospace, monospace`;
+			a.textAlign = "center";
+			a.textBaseline = "middle";
+			SHADES.forEach((c, y) => {
+				a.fillStyle = c;
+				[...GLYPHS].forEach((ch, x) => a.fillText(ch, (x + .5) * cell, (y + .54) * cell));
+			});
+		}
+		return {
+			get unit() {
+				return unit;
+			},
+			size,
+			/** The drawing font has arrived: draw the symbols again. */
+			ink() {
+				atlas = null;
+			},
+			become(next) {
+				shape = next;
+				stir = 1;
+				const c = next.cells, n = c.length / 3;
+				for (let i = 0; i < N; i++) {
+					const k = n > N ? Math.floor(i * n / N) : i % n;
+					tx[i] = c[k * 3];
+					ty[i] = c[k * 3 + 1];
+					lv[i] = c[k * 3 + 2];
+					shown[i] = i < n ? 1 : 0;
+				}
+			},
+			/** Something hit the crowd. */
+			stir(k = 1) {
+				stir = Math.max(stir, k);
+			},
+			/** p: {x, y, scale, sx, sy, look: [x, y], text, loud, act, mouse: [x, y]|null, frame: 0..1 how much of a window he is} */
+			draw(dt, p) {
+				if (!shape) return;
+				if (!atlas) ink();
+				calm = quiet();
+				t += dt;
+				stir = Math.max(0, stir - dt * 1.6);
+				open += ((shape.window ? 1 : 0) - open) * (calm ? 1 : 1 - Math.exp(-dt * 9));
+				const kx = p.scale * p.sx, ky = p.scale * p.sy, amp = calm ? 0 : unit * (shape.window ? .22 : .5) * p.scale, big = shape.window ? 1 : p.scale;
+				if (dirty) g.clearRect(...dirty);
+				let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+				const f = calm ? 1 : 0;
+				for (let i = 0; i < N; i++) {
+					const gx = p.x + tx[i] * kx, gy = p.y + ty[i] * ky;
+					if (!awake) {
+						px[i] = gx;
+						py[i] = gy;
+					}
+					const e = f || 1 - Math.exp(-dt * rate[i] * (shape.window ? 1.25 : 1.9));
+					px[i] += (gx - px[i]) * e;
+					py[i] += (gy - py[i]) * e;
+					if (px[i] < x0) x0 = px[i];
+					if (px[i] > x1) x1 = px[i];
+					if (py[i] < y0) y0 = py[i];
+					if (py[i] > y1) y1 = py[i];
+				}
+				awake = true;
+				g.setTransform(dpr, 0, 0, dpr, 0, 0);
+				if (open < .98) {
+					const r = Math.max(x1 - x0, y1 - y0) * .62, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, glow = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(1, r));
+					glow.addColorStop(0, `rgba(34,10,82,${.62 * (1 - open)})`);
+					glow.addColorStop(.5, `rgba(76,28,168,${.3 * (1 - open)})`);
+					glow.addColorStop(1, "rgba(90,40,200,0)");
+					g.fillStyle = glow;
+					g.fillRect(cx - r, cy - r, r * 2, r * 2);
+					x0 = Math.min(x0, cx - r);
+					y0 = Math.min(y0, cy - r);
+					x1 = Math.max(x1, cx + r);
+					y1 = Math.max(y1, cy + r);
+				}
+				if (shape.window && open > .02) {
+					const w = shape.window.W * (.25 + .75 * open), h = shape.window.H * (.1 + .9 * open);
+					g.fillStyle = `rgba(17,8,38,${.95 * open})`;
+					g.beginPath();
+					g.roundRect(p.x - w / 2, p.y - h / 2, w, h, 20);
+					g.fill();
+				}
+				const s = (shape.ink ?? unit * 1.7) * big, half = s / 2, step = Math.floor(t * 3);
+				for (let i = 0; i < N; i++) {
+					if (!shown[i]) continue;
+					let x = px[i] + Math.sin(ty[i] * .045 + t * 2.3) * amp + Math.sin(seed[i] + t * 5) * stir * unit * .9, y = py[i] + Math.sin(tx[i] * .05 + t * 1.9) * amp + Math.cos(seed[i] * 2 + t * 4) * stir * unit * .9;
+					if (p.mouse) {
+						const dx = x - p.mouse[0], dy = y - p.mouse[1], d = dx * dx + dy * dy;
+						if (d < 1600) {
+							const k = (1 - d / 1600) * (shape.window ? 7 : 15) / Math.max(4, Math.sqrt(d));
+							x += dx * k;
+							y += dy * k;
+						}
+					}
+					const l = lv[i], shade = clamp$2(Math.floor(l * .62 + hash(i + (step + i & 7) * 13) * 1.1), 0, 5);
+					g.drawImage(atlas, (l * 3 + (i * 7 + (step + i >> 2)) % 3) * cell, shade * cell, cell, cell, x - half, y - half, s, s);
+				}
+				const q = shape.face, ease = f || 1 - Math.exp(-dt * 14);
+				face.x += (q.x * kx - face.x) * ease;
+				face.y += (q.y * ky - face.y) * ease;
+				face.w += (q.w * kx - face.w) * ease;
+				face.h += (q.h * ky - face.h) * ease;
+				const fx = p.x + face.x + p.look[0] * face.w * .12 + (calm ? 0 : Math.sin(t * 2.3 + face.y * .04) * amp), fy = p.y + face.y + p.look[1] * face.h * .14;
+				const rows = !p.loud && shape.rows ? shape.rows : [p.text], tall = rows.length > 1 ? face.h / rows.length * 1.35 : Math.min(face.h * 1.15, face.w / Math.max(2, p.text.length) * 1.75);
+				const halo = Math.max(face.w * .62, 8), dark = g.createRadialGradient(fx, fy, 0, fx, fy, halo);
+				dark.addColorStop(0, "rgba(22,6,56,.9)");
+				dark.addColorStop(.62, "rgba(22,6,56,.72)");
+				dark.addColorStop(1, "rgba(22,6,56,0)");
+				g.save();
+				g.translate(0, fy);
+				g.scale(1, clamp$2(face.h / face.w * 1.25, .5, 1));
+				g.translate(0, -fy);
+				g.fillStyle = dark;
+				g.fillRect(fx - halo, fy - halo, halo * 2, halo * 2);
+				g.restore();
+				g.textAlign = "center";
+				g.textBaseline = "middle";
+				g.font = `800 ${tall.toFixed(1)}px Glyph, ui-monospace, monospace`;
+				g.shadowColor = "#b98bff";
+				g.shadowBlur = 9 * dpr;
+				g.fillStyle = "#fff";
+				rows.forEach((r, i) => g.fillText(r, fx, fy + (i - (rows.length - 1) / 2) * tall * .78));
+				g.shadowBlur = 0;
+				const S = 300 * unit / 9 * p.scale;
+				PROPS[p.act]?.((text, x, y, size, colour) => {
+					g.font = `800 ${size.toFixed(1)}px Glyph, "Segoe UI Symbol", ui-monospace, monospace`;
+					g.fillStyle = colour;
+					g.fillText(text, p.x + x, p.y + y);
+				}, t, S);
+				const m = unit * 5 + (PROPS[p.act] ? S * .5 : 0);
+				dirty = [
+					x0 - m,
+					y0 - m,
+					x1 - x0 + 2 * m,
+					y1 - y0 + 2 * m
+				];
+			}
+		};
+	}
+	// interface/genesis/genie/ring.mjs
+	var clamp$1 = (v, a, b) => Math.max(a, Math.min(b, v));
+	/** Where n items go on a screen, from the middle of the ring. null: too small for a ring, use the list. safe: [top, right, bottom, left] taken by a notch. */
+	function placeRing(n, vw, vh, safe) {
+		return ring(n, vw, vh, safe, 54) ?? ring(n, vw, vh, safe, 46);
+	}
+	function ring(n, vw, vh, safe = [
+		0,
+		0,
+		0,
+		0
+	], ih) {
+		const w = vw - safe[1] - safe[3], h = vh - safe[0] - safe[2], two = n > 7, IN = [.282 / .43, .315 / .43];
+		const iw = Math.floor(two ? Math.min(124, h < 560 ? (.4339 * (w / 2 - 4) - 2) / 1.217 : (.4976 * (w / 2 - 4) - 2) / 1.2488) : Math.min(132, w * .28));
+		const rx = Math.min((w - iw) / 2 - 4, two ? 400 : 215) * (two ? 1 : 1 / IN[0]), ry = Math.min((h - ih) / 2 - 4, two ? 290 : 190) * (two ? 1 : 1 / IN[1]);
+		const all = ringLayout(Array.from({ length: two ? 14 : n }, (_, i) => i)), spots = Array.from({ length: n }, (_, i) => all[i < 7 ? i : 7 + Math.round((i - 7) * 7 / (n - 7)) % 7]).map(([, x, y]) => [(x - .5) * rx / .43, (y - .5) * ry / .43]);
+		const rings = [[rx * IN[0], ry * IN[1]], ...two ? [[rx, ry]] : []], tall = Math.min(170, 2 * (rings[0][0] - iw / 2) / .8, 2 * (rings[0][1] - ih / 2) - 82);
+		if (spots.some(([x, y], i) => spots.some(([a, b], j) => j > i && Math.abs(x - a) < iw && Math.abs(y - b) < ih)) || tall < 60 || iw < 58) return null;
+		return {
+			spots,
+			rings,
+			iw,
+			ih,
+			tall,
+			hw: rings.at(-1)[0] + iw / 2 + 4,
+			hh: rings.at(-1)[1] + ih / 2 + 4
+		};
+	}
+	/** The item an arrow key goes to: the nearest one on that side, else round the ring, so that every item can be reached. */
+	function nextInRing(spots, i, key) {
+		const [dx, dy] = {
+			ArrowUp: [0, -1],
+			ArrowDown: [0, 1],
+			ArrowLeft: [-1, 0],
+			ArrowRight: [1, 0]
+		}[key] ?? [0, 0];
+		let best = -1, least = 1e400;
+		spots.forEach(([x, y], j) => {
+			const a = (x - spots[i][0]) * dx + (y - spots[i][1]) * dy, b = Math.abs((x - spots[i][0]) * dy) + Math.abs((y - spots[i][1]) * dx);
+			if (j !== i && a > 8 && a >= b * .5 && a + b * 1.2 < least) {
+				least = a + b * 1.2;
+				best = j;
+			}
+		});
+		return best >= 0 ? best : (i + (dx + dy > 0 ? 1 : -1) + spots.length) % spots.length;
+	}
+	/** Looks for an item by its id through every section. */
+	function findItem(list, id) {
+		for (const i of list) {
+			if (i.id === id) return i;
+			const found = i.items && findItem(i.items(), id);
+			if (found) return found;
+		}
+		return null;
+	}
+	/** menu(): the sections now. changed(): the ring opened, closed or went to another level. leaf(item): true when somebody else wants this choice. */
+	function createRing({ root, note, button, menu, safe = () => [
+		0,
+		0,
+		0,
+		0
+	], changed = () => {}, refuse = () => {}, hover = () => {}, leaf = () => false, about = () => "" }) {
+		let path = null, pressed = false, spots = [], shape = null, list = [];
+		const items = () => [...root.children], here = () => path.reduce((l, id) => l.find((i) => i.id === id)?.items?.() ?? l, menu()), title = () => {
+			let l = menu(), t = "";
+			for (const id of path) {
+				const s = l.find((i) => i.id === id);
+				t = s.label;
+				l = s.items();
+			}
+			return t;
+		};
+		const tell = (item) => {
+			note.firstChild.textContent = title() || "What do you need?";
+			note.lastChild.textContent = item ? item.off ?? item.hint ?? "" : path.length ? "" : about();
+		};
+		function focus(i) {
+			items().forEach((b, n) => {
+				b.tabIndex = n === i ? 0 : -1;
+			});
+			items()[i]?.focus({ preventScroll: true });
+		}
+		function paint(at = 0) {
+			list = here();
+			const [t, r, b, l] = safe();
+			shape = placeRing(list.length, innerWidth, innerHeight, [
+				t,
+				r,
+				b,
+				l
+			]);
+			spots = shape?.spots ?? list.map((_, i) => [i % 2, i >> 1].map((v) => v * 100));
+			root.classList.toggle("flat", !shape);
+			root.setAttribute("aria-label", title() || "Genie menu");
+			root.replaceChildren(...list.map((item, i) => {
+				const e = document.createElement("button"), word = document.createElement("span");
+				e.type = "button";
+				e.id = "do-" + item.id;
+				e.tabIndex = i === at ? 0 : -1;
+				word.textContent = item.label;
+				e.append(word);
+				e.setAttribute("role", item.on === void 0 ? "menuitem" : "menuitemcheckbox");
+				if (item.on !== void 0) e.setAttribute("aria-checked", !!item.on);
+				if (item.items) e.setAttribute("aria-haspopup", "menu");
+				if (item.off) e.setAttribute("aria-disabled", "true");
+				if (item.page) e.dataset.place = item.page;
+				if (item.off ?? item.hint) e.title = (item.off ?? item.hint) + (item.key ? ` (${item.key})` : "");
+				e.classList.toggle("danger", !!item.danger);
+				e.classList.toggle("more", !!item.items);
+				if (shape) Object.assign(e.style, {
+					width: shape.iw + "px",
+					height: shape.ih + "px"
+				});
+				e.setAttribute("aria-label", item.label);
+				e.onclick = (ev) => {
+					if (!ev.detail || pressed) choose(item, ev.detail === 0);
+				};
+				e.onfocus = () => tell(item);
+				e.onpointerenter = (p) => {
+					if (p.pointerType === "mouse") {
+						tell(item);
+						hover(item);
+					}
+				};
+				e.onpointerleave = () => tell(null);
+				return e;
+			}));
+			tell(null);
+			changed();
+			api.move(api.x, api.y);
+		}
+		function choose(item, keys) {
+			if (item.off) return refuse(item);
+			if (item.items) {
+				path.push(item.id);
+				paint();
+				return focus(0);
+			}
+			if (leaf(item)) return;
+			if (item.stay) {
+				const at = list.indexOf(item);
+				item.run();
+				if (path) {
+					paint(at);
+					focus(at);
+				}
+				return;
+			}
+			api.close();
+			item.run();
+			if (keys && (document.activeElement === document.body || !document.activeElement)) button.focus({ preventScroll: true });
+		}
+		function key(e) {
+			if (!path || e.ctrlKey || e.metaKey || e.altKey) return;
+			const at = items().indexOf(document.activeElement), arrow = e.key.startsWith("Arrow");
+			if (e.key === "Escape") api.close(true);
+			else if (e.key === "Backspace") api.back();
+			else if (e.key === "Tab") at < 0 ? focus(0) : button.focus({ preventScroll: true });
+			else if (e.key === "Home" || e.key === "End") focus(e.key === "Home" ? 0 : list.length - 1);
+			else if (arrow) focus(at < 0 ? 0 : nextInRing(spots, at, e.key));
+			else {
+				if (e.key === "Enter" || e.key === " ") e.stopPropagation();
+				return;
+			}
+			e.preventDefault();
+			e.stopPropagation();
+		}
+		root.addEventListener("keydown", key);
+		button.addEventListener("keydown", key);
+		root.addEventListener("pointerdown", (e) => {
+			pressed = true;
+			e.stopPropagation();
+			if (e.target === root && !root.classList.contains("flat")) {
+				e.preventDefault();
+				api.close();
+			}
+		});
+		const api = {
+			x: 0,
+			y: 0,
+			get open() {
+				return !!path;
+			},
+			get shape() {
+				return path && shape;
+			},
+			get deep() {
+				return path?.length ?? 0;
+			},
+			get path() {
+				return [...path ?? []];
+			},
+			show(to = []) {
+				if (!path) pressed = false;
+				path = [...to];
+				root.hidden = note.hidden = false;
+				paint();
+				focus(0);
+			},
+			/** One level up; from the sections: closed. */
+			back() {
+				if (!path?.length) return api.close(true);
+				const was = path.pop();
+				paint();
+				focus(Math.max(0, list.findIndex((i) => i.id === was)));
+			},
+			/** home: the focus goes back to the Genie. */
+			close(home = false) {
+				if (!path) return;
+				path = null;
+				root.hidden = note.hidden = true;
+				root.replaceChildren();
+				changed();
+				if (home) button.focus({ preventScroll: true });
+			},
+			/** Something changed elsewhere. */
+			fresh(size = false) {
+				if (path && (size || JSON.stringify(here()) !== JSON.stringify(list))) {
+					const at = items().indexOf(document.activeElement);
+					paint(Math.max(0, at));
+					if (at >= 0) focus(at);
+				}
+			},
+			/** The middle of the ring, in pixels; what does not fit is pushed back onto the screen. */
+			move(x, y) {
+				const [t, r, b, l] = safe();
+				if (!shape) return;
+				api.x = clamp$1(x, l + shape.hw, Math.max(l + shape.hw, innerWidth - r - shape.hw));
+				api.y = clamp$1(y, t + shape.hh, Math.max(t + shape.hh, innerHeight - b - shape.hh));
+				items().forEach((e, i) => {
+					e.style.left = (api.x + spots[i][0] - shape.iw / 2).toFixed(1) + "px";
+					e.style.top = (api.y + spots[i][1] - shape.ih / 2).toFixed(1) + "px";
+				});
+			}
+		};
+		return api;
+	}
+	// interface/genesis/genie/menu.mjs
+	var PLACES = {
+		home: [
+			"Home Room",
+			"/",
+			"Pantheon.local.html"
+		],
+		tree: [
+			"World Tree",
+			"/world",
+			"../../../client/WorldTree.local.html"
+		],
+		arena: [
+			"Arcane Arena",
+			"/arena",
+			"Arena.local.html"
+		]
+	};
+	/** Where a screen lies as seen from another: {href, note?} or {why}. live: this page came from the Coordinator. kiosk: the OS image, which ships the Home Room only. */
+	function wayTo(to, { from, protocol, live = false, kiosk = false, page }) {
+		const [name, path, file] = PLACES[to], hash = page ? "#page=" + page : "";
+		if (kiosk) return { why: `${name} cannot open here: this system comes with the Home Room only.` };
+		if (live) return { href: path + hash };
+		if (protocol !== "file:") return { why: `${name} cannot open here: this page was not opened by the Coordinator.` };
+		const name2 = file.split("/").at(-1);
+		return {
+			href: (from === "tree" ? "../scaffold/interface/genesis/" : "") + file + hash,
+			note: `Opens ${name2}, if it was built`
+		};
+	}
+	/** The page the address asks for, if there is such a page. */
+	var askedPage = (hash) => {
+		const k = /^#page=(\w+)$/.exec(hash ?? "")?.[1];
+		return pageTitle(k) ? k : null;
+	};
+	/** from: this screen. title: its name. own(): its own items. openPage(key): only in the Home Room. genie: him. Returns menu(). */
+	function createMenu({ from, title, own, openPage, stop, genie, live, kiosk = () => false, location = globalThis.location }) {
+		const way = (to, page) => wayTo(to, {
+			from,
+			protocol: location.protocol,
+			live,
+			kiosk: kiosk(),
+			page
+		});
+		const go = (w) => () => {
+			location.href = w.href;
+		};
+		const page = (key, label) => {
+			const w = openPage ? null : way("home", key);
+			return {
+				id: "page-" + key,
+				page: key,
+				label,
+				hint: w?.note,
+				off: w?.why,
+				run: w ? go(w) : () => openPage(key)
+			};
+		};
+		const chats = [
+			[
+				"lots",
+				"Talk a lot",
+				"As nature intended"
+			],
+			[
+				"some",
+				"Talk sometimes",
+				"I will try"
+			],
+			[
+				"news",
+				"Only the news",
+				"Rude, but fine"
+			]
+		];
+		return () => [
+			{
+				id: "here",
+				label: title,
+				hint: "What this screen can do",
+				items: own
+			},
+			...SECTIONS.map((s) => ({
+				id: s.id,
+				label: s.label,
+				hint: s.hint,
+				quip: s.quip,
+				items: () => Object.keys(s.pages).map((k) => page(k, s.pages[k]))
+			})),
+			{
+				id: "go",
+				label: "Go to",
+				hint: "The other screens",
+				quip: "Road trip! I call the front. I am the front.",
+				items: () => Object.entries(PLACES).filter(([k]) => k !== from).map(([k, [label]]) => {
+					const w = way(k);
+					return {
+						id: "go-" + k,
+						label,
+						hint: w.note,
+						off: w.why,
+						run: go(w)
+					};
+				})
+			},
+			{
+				id: "me",
+				label: "Genie",
+				hint: "Favourite, talking, where I sit",
+				quip: "My favourite section. It is about me.",
+				items: () => [
+					{
+						id: "fav-pick",
+						label: "Pick a favourite",
+						hint: genie.favourite ? "Now: " + genie.favourite.label : "Then hold me to open it",
+						stay: true,
+						run: () => genie.pickFavourite()
+					},
+					{
+						id: "fav-open",
+						label: "Open favourite",
+						hint: genie.favourite?.label,
+						off: genie.favourite ? void 0 : "Pick one first.",
+						run: () => genie.openFavourite()
+					},
+					...chats.map(([id, label, hint]) => ({
+						id: "talk-" + id,
+						label,
+						hint,
+						on: genie.chat === id,
+						stay: true,
+						run: () => genie.setChat(id)
+					})),
+					{
+						id: "unpark",
+						label: "Usual spot",
+						hint: "Drag me to any edge. This puts me back",
+						run: () => genie.park(null)
+					}
+				]
+			},
+			{
+				id: "stop",
+				label: "Stop",
+				hint: "Everything that is running",
+				quip: "The big red one. Careful. Or not. It is your button.",
+				danger: true,
+				run: stop
+			}
+		];
+	}
+	// interface/genesis/genie/park.mjs
+	var clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+	/** A point on the screen becomes a place at the nearest edge. With a kept place: that place if it is one, else null. */
+	function spotOf(p, size) {
+		if (!size) return [
+			"left",
+			"right",
+			"top",
+			"bottom"
+		].includes(p?.side) && p.k >= 0 && p.k <= 1 ? {
+			side: p.side,
+			k: p.k
+		} : null;
+		const { w, h } = size, [side] = [
+			["left", p.x],
+			["right", w - p.x],
+			["top", p.y],
+			["bottom", h - p.y]
+		].sort((a, b) => a[1] - b[1])[0];
+		return {
+			side,
+			k: clamp(side === "left" || side === "right" ? p.y / h : p.x / w, 0, 1)
+		};
+	}
+	/** His middle, for a body bw by bh, inside what the notch leaves. */
+	function parkAt({ side, k }, { w, h, safe: [t, r, b, l], bw, bh }) {
+		const x0 = l + bw / 2, x1 = Math.max(x0, w - r - bw / 2), y0 = t + bh / 2, y1 = Math.max(y0, h - b - bh / 2);
+		return [side === "left" ? x0 : side === "right" ? x1 : clamp(k * w, x0, x1), side === "top" ? y0 : side === "bottom" ? y1 : clamp(k * h, y0, y1)];
+	}
+	// interface/genesis/genie/index.mjs
+	var FORM = new Map(genie_forms_default.map((f) => [f.id, f]));
+	/** What he does with himself when nothing happens: a shape, and the subject he talks about meanwhile. */
+	var ACTS = [
+		"yawn",
+		"tapping",
+		"juggling",
+		"yo-yo",
+		"whistle",
+		"bubblegum",
+		"headstand",
+		"snooze",
+		"wiping",
+		"chasing",
+		"love",
+		"confusion"
+	];
+	var POSES = [
+		"calm",
+		"shyness",
+		"pride",
+		"classic",
+		"wispy",
+		"lanky",
+		"chibi",
+		"segmented",
+		"teardrop",
+		"puffy",
+		"hourglass",
+		"broad",
+		"ribbon"
+	];
+	/** What he makes of something: his face, how hard he is squashed, how likely he says something, and a shape for the big moments. */
+	var REACT = {
+		punch: [
+			"effort",
+			.34,
+			.3
+		],
+		miss: [
+			"cheeky",
+			.12,
+			.12
+		],
+		ko: [
+			"yay",
+			.5,
+			.7,
+			"joy"
+		],
+		kill: [
+			"yay",
+			.6,
+			.9,
+			"excitement"
+		],
+		cast: [
+			"shock",
+			.3,
+			.22
+		],
+		hurt: [
+			"effort",
+			.55,
+			.5,
+			"fear"
+		],
+		down: [
+			"cry",
+			.7,
+			1,
+			"sadness"
+		],
+		wanted: [
+			"shock",
+			.5,
+			.9,
+			"fear"
+		],
+		calm: [
+			"proud",
+			.2,
+			.8,
+			"calm"
+		],
+		place: [
+			"happy",
+			.14,
+			.14
+		],
+		crack: [
+			"cheeky",
+			.16,
+			.12
+		],
+		travel: [
+			"yay",
+			.4,
+			1
+		],
+		biome: [
+			"shock",
+			.45,
+			1,
+			"excitement"
+		],
+		night: [
+			"cool",
+			.25,
+			1
+		],
+		day: [
+			"effort",
+			.25,
+			1
+		],
+		theme: [
+			"yay",
+			.35,
+			1,
+			"pride"
+		],
+		done: [
+			"yay",
+			.5,
+			1,
+			"joy"
+		],
+		fail: [
+			"cry",
+			.35,
+			1,
+			"sadness"
+		],
+		poke: [
+			"yay",
+			.5,
+			0
+		],
+		quip: [
+			"cheeky",
+			.06,
+			1
+		]
+	};
+	var SECONDS = {
+		lots: 9,
+		some: 48,
+		news: 1e400
+	};
+	var store = {
+		get(k) {
+			try {
+				return JSON.parse(localStorage.getItem(k));
+			} catch {
+				return null;
+			}
+		},
+		set(k, v) {
+			try {
+				localStorage.setItem(k, JSON.stringify(v));
+			} catch {}
+		}
+	};
+	/** Puts him on the page: his canvas, his button, his words and his ring. */
+	function stand(live) {
+		const make = (tag, id, props = {}) => {
+			const e = document.createElement(tag);
+			e.id = id;
+			for (const [k, v] of Object.entries(props)) e.setAttribute(k, v);
+			document.body.append(e);
+			return e;
+		};
+		const style = document.createElement("style");
+		style.textContent = genie_default;
+		document.head.append(style);
+		const canvas = make("canvas", "genie-ink", { "aria-hidden": "true" }), root = make("div", "genie-ring", {
+			role: "menu",
+			hidden: ""
+		}), note = make("p", "genie-note", {
+			hidden: "",
+			"aria-hidden": "true"
+		});
+		const button = make("button", "genie", {
+			type: "button",
+			"aria-label": "Genie menu",
+			"aria-expanded": "false",
+			"aria-controls": "genie-ring",
+			"aria-haspopup": "menu"
+		});
+		note.append(document.createElement("b"), document.createElement("span"));
+		return {
+			canvas,
+			root,
+			note,
+			button,
+			bubble: make("p", "genie-says", { "aria-hidden": "true" }),
+			live: live ?? make("p", "genie-live", { role: "status" }),
+			edge: make("i", "genie-edge", { "aria-hidden": "true" })
+		};
+	}
+	/** place: 'tree' | 'home' | 'arena'. menu: see menu.mjs, all but `from` and `genie`. size(): how tall he floats; spot: where, until he is parked. still(): no movement now.
+	*  onPoke(page): he was clicked, and page is what he had just offered, if anything. onRing(open): the ring came or went. busy(): the player has his hands full, so no small talk.
+	*  facts(): things he may mention. about(): a line for the middle of the ring. rect(): where the open page lies. */
+	function createGenie({ place: where, menu: what, live: ear, lean, size, spot = null, still = () => false, onPoke, onRing = () => {}, busy = () => false, facts = () => [], about, rect, rng = Math.random }) {
+		const { canvas, root, note, button, bubble, live, edge } = stand(ear), wants = matchMedia("(prefers-reduced-motion: reduce)");
+		let calm = wants.matches || still(), parked = store.get("hexgenie-park"), favourite = store.get("hexgenie-favourite"), picking = false, wasOpen = false, drawn = "";
+		const body = createGenieBody({
+			canvas,
+			lean,
+			calm: () => calm
+		}), lines = createLines(rng, where), roams = where === "tree";
+		if (!spotOf(parked)) parked = null;
+		if (typeof favourite?.id !== "string" || typeof favourite.label !== "string") favourite = null;
+		/** What a notch or a rounded corner takes: [top, right, bottom, left]. */
+		const safe = () => {
+			const s = getComputedStyle(edge);
+			return [
+				s.paddingTop,
+				s.paddingRight,
+				s.paddingBottom,
+				s.paddingLeft
+			].map((v) => parseFloat(v) || 0);
+		};
+		const face = createAsciiFaceController({ rng }), at = {
+			x: 0,
+			y: 0,
+			vx: 0,
+			vy: 0,
+			scale: 1,
+			squash: 0,
+			vs: 0
+		}, mouse = {
+			x: -1e4,
+			y: -1e4,
+			t: -99
+		}, turn = {
+			x: 0,
+			y: 0
+		};
+		let t = 0, act = null, actT = 0, nextAct = 9, chat = "lots", nextTalk = 6, lastTopic = -99, said = null, waiting = null, blob = 0, blobT = 0, stopped = false, fitted = "", later = null, offer = null, offerTill = 0;
+		try {
+			const c = localStorage.getItem("hexgenie-chat");
+			if (c in SECONDS) chat = c;
+		} catch {}
+		const tall = size ?? (() => Math.min(innerWidth, innerHeight) * (innerWidth < 700 ? .27 : .29));
+		const brain = createBlobStateMachine({
+			morph: calm ? .01 : .5,
+			rng,
+			onChange(now, was) {
+				face.stare(now === "FOURTH_WALL_STARE");
+				if (now === "FOURTH_WALL_STARE") {
+					act = null;
+					wear();
+					if (chat !== "news" && !busy() && !ring.open) talk(rng() < .5 ? "ask" : "stare");
+				}
+				if (now !== "COMPANION_IDLE" || was === "FOURTH_WALL_STARE") return;
+				act = null;
+				if (later?.till > t) {
+					const l = later;
+					later = null;
+					brain.react(l.secs);
+					act = l.shape;
+				}
+				wear();
+			}
+		});
+		/** Puts on the shape for what he is doing now. */
+		function wear() {
+			if (ring.shape) return body.become(ringShape(ring.shape, blob));
+			if (brain.menu !== null) {
+				const r = rect();
+				fitted = [
+					r.width,
+					r.height,
+					brain.menu
+				].join();
+				return body.become(windowShape(r.width, r.height, brain.menu, body.unit));
+			}
+			body.become(act ? formShape(FORM.get(act), tall() * 1.25) : blobShape(tall(), blob));
+		}
+		const show = (text, secs, mood, important, page) => {
+			said = {
+				text,
+				n: 0,
+				left: secs,
+				important
+			};
+			offer = page;
+			offerTill = 1e400;
+			bubble.textContent = "";
+			bubble.classList.add("on");
+			bubble.classList.toggle("ask", !!page);
+			if (mood) face.flash(mood, Math.min(secs, 3));
+		};
+		/** Small talk. It waits for real news to finish, and never goes to a screen reader. With only the news on, there is none, whoever asks for it. */
+		function talk(topic, line = lines.pick(topic)) {
+			if (!line || chat === "news") return;
+			if (said?.important) waiting = {
+				...line,
+				till: t + 7
+			};
+			else show(line.text, 1.8 + line.text.length * .055 + (line.page ? 1.5 : 0), line.mood, false, line.page);
+			nextTalk = t + SECONDS[chat] * (.75 + rng() * .5);
+		}
+		function idle(dt) {
+			if ((blobT -= dt) < 0 && !act && !brain.menu && !calm) {
+				blobT = 2.6;
+				blob = (blob + 1) % 7;
+				if (brain.state !== "COMPANION_REACTIVE") wear();
+			}
+			if (ring.open || drag) return;
+			if (brain.state !== "COMPANION_IDLE") return;
+			if (act && (actT -= dt) < 0) {
+				act = null;
+				nextAct = t + 8 + rng() * 10;
+				wear();
+			}
+			if (busy()) {
+				if (act) {
+					act = null;
+					wear();
+				}
+				return;
+			}
+			if (!act && t > nextAct && !calm) {
+				const name = rng() < .7 ? ACTS[Math.floor(rng() * ACTS.length)] : POSES[Math.floor(rng() * POSES.length)];
+				if (name === "chasing" && (!roams || t - mouse.t > 6)) return void (nextAct = t + 2);
+				act = "genie-" + name;
+				actT = 5.5 + rng() * 3;
+				wear();
+				if (chat === "lots" && lines.has(name) && !said) return talk(rng() < .5 ? "ask" : name);
+			}
+			if (t > nextTalk && !said && !waiting) {
+				const f = facts(), dice = rng();
+				dice < .75 ? talk("ask") : dice < .87 && f.length ? talk("fact", {
+					text: f[Math.floor(rng() * f.length)],
+					mood: "grin"
+				}) : talk("idle");
+			}
+		}
+		/** Where he wants to be: beside the play, nearer for a stare, on the page while he is one. */
+		function goal() {
+			const w = innerWidth, h = innerHeight, T = tall(), at = parked ?? spot;
+			if (drag) return [
+				drag.x,
+				drag.y,
+				1
+			];
+			if (ring.shape) return [
+				ring.x,
+				ring.y - 34,
+				1
+			];
+			if (brain.menu !== null) {
+				const r = rect();
+				return [
+					r.left + r.width / 2,
+					r.top + r.height / 2,
+					1
+				];
+			}
+			if (at) {
+				const k = brain.state === "FOURTH_WALL_STARE" ? 1.45 : 1;
+				if (act !== "genie-chasing") return [...parkAt(at, {
+					w,
+					h,
+					safe: insets,
+					bw: T * .84 * k,
+					bh: T * k
+				}), k];
+			}
+			if (brain.state === "FOURTH_WALL_STARE") return [
+				w - T * 1.35,
+				h * .46,
+				1.62
+			];
+			if (act === "genie-chasing" && t - mouse.t < 6) return [
+				clamp(mouse.x + T * .5, T * .5, w - T * .4),
+				clamp(mouse.y, T * .6, h - T * .6),
+				.8
+			];
+			return [
+				w - T * (w < 700 ? .5 : .6),
+				h * (w < 700 ? .3 : .4),
+				1
+			];
+		}
+		const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+		function frame(dt) {
+			t += dt;
+			calm = wants.matches || still();
+			brain.update(dt);
+			face.update(dt);
+			idle(dt);
+			if (brain.menu !== null) {
+				const r = rect();
+				if (fitted !== [
+					r.width,
+					r.height,
+					brain.menu
+				].join()) wear();
+			}
+			const [gx, gy, gs] = goal(), menu = brain.menu !== null, held = menu || ring.open || drag, k = held ? 150 : 46, damp = held ? 21 : 9.5, bob = held || calm ? 0 : Math.sin(t * 1.7) * tall() * .045;
+			if (calm) {
+				at.x = gx;
+				at.y = gy;
+				at.scale = gs;
+				at.squash = 0;
+			} else {
+				at.vx += ((gx + (held ? 0 : turn.x + Math.sin(t * .8) * (roams ? 5 : 2)) - at.x) * k - at.vx * damp) * dt;
+				at.vy += ((gy + bob + (held ? 0 : turn.y) - at.y) * k - at.vy * damp) * dt;
+				at.x += at.vx * dt;
+				at.y += at.vy * dt;
+				at.scale += (gs - at.scale) * (1 - Math.exp(-dt * 5));
+				at.vs += (-at.squash * 210 - at.vs * 9) * dt;
+				at.squash += at.vs * dt;
+				turn.x *= Math.exp(-dt * 4);
+				turn.y *= Math.exp(-dt * 4);
+			}
+			const sq = held ? 0 : at.squash, x = at.x, y = at.y, near = t - mouse.t < 3 && brain.state !== "FOURTH_WALL_STARE";
+			const lx = near ? mouse.x : innerWidth * .4, ly = near ? mouse.y : innerHeight * .5, far = Math.hypot(lx - x, ly - y) || 1, look = brain.state === "FOURTH_WALL_STARE" ? [0, 0] : [(lx - x) / far, (ly - y) / far];
+			if (said) {
+				said.n = calm ? said.text.length : said.n + dt * (said.important ? 95 : 48);
+				const text = said.text.slice(0, Math.floor(said.n));
+				if (bubble.textContent !== text) bubble.textContent = text;
+				face.talk(said.n < said.text.length);
+				if (said.n >= said.text.length && (said.left -= dt) < 0) {
+					said = null;
+					offerTill = t + 3;
+					bubble.classList.remove("on");
+				}
+			} else if (waiting) {
+				const w = waiting;
+				waiting = null;
+				if (w.till > t) talk("", w);
+			}
+			const dim = !held && !said && !act && brain.quiet > 5 && brain.state === "COMPANION_IDLE";
+			canvas.classList.toggle("dim", dim);
+			const now = calm ? [
+				x,
+				y,
+				at.scale,
+				face.text,
+				!!said,
+				act,
+				blob,
+				brain.menu,
+				fitted,
+				ring.path,
+				ring.shape?.iw,
+				innerWidth,
+				innerHeight,
+				inked,
+				look.map((v) => v.toFixed(1)),
+				dim
+			].join() : "";
+			if (!calm || now !== drawn) body.draw(calm ? 1 : dt, {
+				x,
+				y,
+				scale: at.scale,
+				sx: 1 + sq * .55,
+				sy: 1 - sq * .5,
+				look,
+				text: face.text,
+				loud: face.loud || !!said,
+				act,
+				mouse: t - mouse.t < 1.2 ? [mouse.x, mouse.y] : null
+			});
+			drawn = now;
+			place(menu, x, y);
+			return dim;
+		}
+		/** The bubble and the real button follow him. */
+		function place(menu, x, y) {
+			const r = menu ? rect() : null, T = (ring.shape?.tall ?? tall()) * at.scale, u = body.unit, hx = menu ? r.left + r.width * .74 : x, hy = menu ? r.top - u * 4.2 : y - T * .1, bw = menu ? u * 21 : Math.max(44, T * .8), bh = menu ? u * 15 : Math.max(44, T);
+			button.style.transform = `translate(${clamp(hx - bw / 2, 0, innerWidth - bw).toFixed(1)}px,${clamp(hy - bh / 2 + (ring.shape ? 6 : 0), 0, innerHeight - bh).toFixed(1)}px)`;
+			button.style.width = bw.toFixed(0) + "px";
+			button.style.height = (ring.shape ? bh + 26 : bh).toFixed(0) + "px";
+			const [top, , , left] = insets, s = bubble.style, over = ring.open;
+			bubble.classList.toggle("over", over);
+			if (over) {
+				s.left = "50%";
+				s.right = s.bottom = "auto";
+				s.top = top + 6 + "px";
+				s.maxWidth = Math.min(420, innerWidth - 20) + "px";
+				bubble.hidden = !ring.shape || ring.y - ring.shape.hh < top + 44;
+				note.style.left = ring.x + "px";
+				note.style.top = (ring.y - 34 + T * .5 + 24).toFixed(0) + "px";
+				note.style.width = ring.shape ? Math.max(96, 2 * (ring.shape.rings[0][0] * .85 - ring.shape.iw / 2) - 8) + "px" : "";
+				return;
+			}
+			bubble.hidden = false;
+			const flip = !menu && hx < innerWidth / 2, off = (flip ? hx : innerWidth - hx) + bw * .5 + 6;
+			bubble.classList.toggle("flip", flip);
+			s.left = flip ? off.toFixed(1) + "px" : "auto";
+			s.right = flip ? "auto" : off.toFixed(1) + "px";
+			s.maxWidth = Math.max(130, Math.min(330, innerWidth - off - 10)).toFixed(0) + "px";
+			if (menu) {
+				s.top = "auto";
+				s.bottom = (innerHeight - r.top + u * 1.8).toFixed(1) + "px";
+			} else {
+				s.bottom = "auto";
+				s.top = Math.min(innerHeight - 110, Math.max(top + 8, hy - T * .3)).toFixed(1) + "px";
+			}
+		}
+		let drag = null, down = null, spent = false, insets = safe(), inked = 0;
+		const ring = createRing({
+			root,
+			note,
+			button,
+			safe: () => insets,
+			about,
+			menu: () => rooms(),
+			hover: (i) => {
+				if (i.quip) api.react("quip", { line: i.quip });
+			},
+			refuse: (i) => api.say(i.off),
+			/** While he waits for a favourite, a choice is only remembered. */
+			leaf(i) {
+				if (!picking || i.id.startsWith("fav-")) return false;
+				picking = false;
+				favourite = {
+					id: i.id,
+					label: i.label
+				};
+				store.set("hexgenie-favourite", favourite);
+				ring.close(true);
+				api.say(`Got it: ${i.label}. Hold me and I open it.`);
+				return true;
+			},
+			changed() {
+				const on = ring.open;
+				canvas.classList.toggle("ring", on);
+				if (!on) picking = false;
+				button.textContent = on ? ring.deep ? "< back" : "close" : "";
+				button.setAttribute("aria-expanded", on);
+				button.setAttribute("aria-label", on ? ring.deep ? "Back" : "Close the Genie menu" : "Genie menu");
+				act = null;
+				if (on && !wasOpen) {
+					brain.activity();
+					if (rng() < .6) talk("ring");
+				}
+				wear();
+				body.stir(.6);
+				if (on !== wasOpen) {
+					wasOpen = on;
+					if (!on) at.scale = 1;
+					onRing(on);
+				}
+			}
+		});
+		function openRing(path) {
+			document.exitPointerLock?.();
+			if (brain.menu !== null) api.open(null);
+			[ring.x, ring.y] = [at.x, at.y];
+			ring.show(path);
+		}
+		function hold() {
+			if (ring.open || brain.menu !== null) return;
+			spent = true;
+			at.vs += 14;
+			if (!favourite) {
+				api.pickFavourite();
+				return;
+			}
+			api.openFavourite();
+		}
+		button.addEventListener("pointerdown", (e) => {
+			spent = false;
+			if (e.button || ring.open || brain.menu !== null) return;
+			try {
+				button.setPointerCapture(e.pointerId);
+			} catch {}
+			down = {
+				x: e.clientX,
+				y: e.clientY,
+				dx: at.x - e.clientX,
+				dy: at.y - e.clientY,
+				timer: setTimeout(() => {
+					down = null;
+					hold();
+				}, 550)
+			};
+		});
+		button.addEventListener("pointermove", (e) => {
+			if (!down) return;
+			if (!drag && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 9) return;
+			clearTimeout(down.timer);
+			drag = {
+				x: e.clientX + down.dx,
+				y: e.clientY + down.dy
+			};
+			brain.activity();
+		});
+		const drop = (e) => {
+			if (!down) return;
+			clearTimeout(down.timer);
+			down = null;
+			if (!drag) return;
+			spent = true;
+			if (e.type === "pointerup") api.park(spotOf(drag, {
+				w: innerWidth,
+				h: innerHeight
+			}));
+			drag = null;
+		};
+		for (const n of [
+			"pointerup",
+			"pointercancel",
+			"lostpointercapture"
+		]) button.addEventListener(n, drop);
+		button.addEventListener("contextmenu", (e) => e.preventDefault());
+		button.addEventListener("click", (e) => {
+			if (spent && e.detail) {
+				spent = false;
+				return;
+			}
+			at.vs += 9;
+			if (ring.open) return ring.back();
+			const page = brain.menu === null && t < offerTill ? offer : void 0;
+			onPoke ? onPoke(page) : openRing();
+		});
+		addEventListener("resize", () => {
+			body.size();
+			insets = safe();
+			ring.fresh(true);
+			wear();
+			[at.x, at.y] = goal();
+			place(brain.menu !== null, at.x, at.y);
+		});
+		addEventListener("pointermove", (e) => {
+			mouse.x = e.clientX;
+			mouse.y = e.clientY;
+			if (document.pointerLockElement) mouse.t = -99;
+			else mouse.t = t;
+		}, { passive: true });
+		for (const e of [
+			"pointerdown",
+			"keydown",
+			"wheel"
+		]) addEventListener(e, () => brain.activity(), {
+			passive: true,
+			capture: true
+		});
+		document.fonts?.ready.then(() => {
+			body.ink();
+			inked++;
+		});
+		let last = performance.now();
+		const next = (slow) => calm && !roams ? setTimeout(() => loop(performance.now()), held() ? 40 : 160) : slow && !roams ? setTimeout(() => requestAnimationFrame(loop), 90) : requestAnimationFrame(loop);
+		const loop = (now) => {
+			if (stopped) return;
+			const dt = Math.min(calm && !roams ? .25 : .05, (now - last) / 1e3);
+			if (lean && now - last < 30) return next(false);
+			last = now;
+			next(dt > 0 && frame(dt));
+		};
+		const held = () => ring.open || drag || brain.menu !== null || !!said;
+		const api = {
+			brain,
+			face,
+			ring,
+			get favourite() {
+				return favourite;
+			},
+			get parked() {
+				return parked;
+			},
+			get chat() {
+				return chat;
+			},
+			get act() {
+				return act;
+			},
+			setChat(v) {
+				if (!(v in SECONDS)) return;
+				chat = v;
+				nextTalk = t + SECONDS[v];
+				try {
+					localStorage.setItem("hexgenie-chat", v);
+				} catch {}
+			},
+			/** The ring, or one of its sections. */
+			openRing: (path = []) => openRing(path),
+			/** To an edge {side, k}, or null for his usual spot. */
+			park(p) {
+				parked = p;
+				store.set("hexgenie-park", p);
+			},
+			pickFavourite() {
+				picking = true;
+				if (!ring.open) openRing([]);
+				else while (ring.deep) ring.back();
+				api.say("Pick anything. Hold me later and I open it.");
+			},
+			openFavourite() {
+				const i = favourite && findItem(rooms(), favourite.id);
+				if (!i) return api.say(favourite ? `${favourite.label} is not on this screen.` : "Pick a favourite first.");
+				if (i.items) return api.say("Pick a favourite first.");
+				i.off ? api.say(i.off) : i.run();
+			},
+			/** News: he says it, and so does a screen reader. */
+			say(text, ms = 4200) {
+				waiting = null;
+				live.textContent = text;
+				show(text, ms / 1e3, null, true);
+			},
+			/** He turns into this page, or back into himself with null. */
+			open(page) {
+				const was = brain.menu;
+				act = null;
+				if (page === null ? brain.close() : brain.open(page)) {
+					wear();
+					body.stir(1);
+					button.setAttribute("aria-expanded", page !== null);
+					button.setAttribute("aria-label", page === null ? "Genie menu" : "Close the Genie menu");
+					if (chat !== "news") {
+						if (page === null) {
+							if (!ring.open) talk("close");
+						} else if (was === null && rng() < .45) talk("open");
+						else talk(page === "realm" ? "realm_desk" : lines.has(page) ? page : "open");
+					}
+				}
+			},
+			/** Something happened. kind: a key of REACT; topic: which lines, if not the kind's own; form: a shape for it. */
+			react(kind, { topic = kind, form, line } = {}) {
+				const r = REACT[kind];
+				if (!r) return;
+				const [mood, squash, chance, big] = r;
+				at.vs += squash * 26 * (rng() < .3 ? -1 : 1);
+				face.flash(mood, 1.5);
+				body.stir(squash * 1.2);
+				const shape = form && FORM.has(form) ? form : big ? "genie-" + big : null;
+				const secs = form ? 4.2 : big ? 2.4 : 1.3;
+				if (brain.react(secs)) {
+					if (shape !== act && !calm && !ring.open) {
+						act = shape;
+						wear();
+					}
+				} else if (shape && !calm) later = {
+					shape,
+					secs,
+					till: t + 1.2
+				};
+				if (chat === "news" || rng() > chance || kind !== "quip" && chance < 1 && t - lastTopic < 5) return;
+				lastTopic = t;
+				talk(topic, line ? {
+					text: line,
+					mood
+				} : lines.pick(topic));
+			},
+			/** The player moves: he hangs behind a little. */
+			drift(x, y) {
+				if (calm || ring.open) return;
+				turn.x = clamp(turn.x + x, -90, 90);
+				turn.y = clamp(turn.y + y, -60, 60);
+				if (Math.abs(x) + Math.abs(y) > .4) brain.activity();
+			},
+			talk,
+			dispose() {
+				stopped = true;
+			}
+		};
+		const rooms = createMenu({
+			...what,
+			from: where === "flat" ? "arena" : where,
+			genie: api
+		});
+		body.size();
+		[at.x, at.y] = goal();
+		wear();
+		requestAnimationFrame(loop);
+		return api;
+	}
 	// interface/genesis/powervr-agui-adapter.mjs
 	var AGUI_PROTOCOL = "ag-ui/1.0";
 	var ORB_STATES = Object.freeze([
@@ -43334,8 +45446,9 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	var engine;
 	var panels;
 	var room;
+	var helper;
 	var library = createLibrary(shapes_default, restored("shapes", (s) => JSON.parse(s), []));
-	var saveShapes = () => store("shapes", library.added().map(toFile));
+	var saveShapes = () => store$1("shapes", library.added().map(toFile));
 	var hold = createHold();
 	var photo = createPhoto();
 	var coordinator = createCoordinatorClient();
@@ -43382,7 +45495,6 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	var clockParam = new URLSearchParams(location.search).get("clock");
 	var heart = $("heart");
 	var cmd = $("command");
-	var buds = $("buds");
 	var meter = $("meter");
 	var mode = {
 		rest: "Ready",
@@ -43528,9 +45640,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		$("place").textContent = key === "room" ? "HOME ROOM" : (pageTitle(key) || "Home").toUpperCase();
 		$("notice").textContent = "";
 		if (state.menu) cmd.value = "";
-		state.menu = false;
-		buds.hidden = true;
-		heart.setAttribute("aria-expanded", "false");
+		helper?.ring.close();
 		heart.setAttribute("aria-label", key === "forge" ? "Press the material" : key ? "Return home" : "Open the Genie menu");
 		cmd.placeholder = "Type a sentence or a command";
 		clearTimeout(forgeTap);
@@ -43580,7 +45690,6 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			page: key,
 			label: pageTitle(key) || key
 		};
-		const origin = state.menu ? [...buds.children].find((b) => b.dataset.place === key)?.getBoundingClientRect() : null;
 		panelState(key);
 		$("title").textContent = pageTitle(key);
 		$("content").replaceChildren(...panels.show(key));
@@ -43635,19 +45744,10 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			$("title").focus({ preventScroll: true });
 			window.scrollTo(0, 0);
 		}
-		if (origin) transit(origin, $("surface").getBoundingClientRect(), key.toUpperCase());
 	}
 	function menu() {
-		panelState("");
-		state.menu = true;
-		heart.setAttribute("aria-expanded", "true");
-		heart.setAttribute("aria-label", "Close menu");
-		buds.hidden = false;
-		for (const b of buds.children) b.dataset.match = "";
 		cmd.value = "";
-		cmd.placeholder = "Filter the four places";
-		signal("menu", "Choose a place. Press Escape to return.");
-		buds.firstElementChild.focus({ preventScroll: true });
+		helper.openRing();
 	}
 	function tick() {
 		const d = /* @__PURE__ */ new Date();
@@ -43796,14 +45896,6 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			return;
 		}
 		if (key === "undo") return navigate("control");
-		if (state.menu) {
-			const matches = lobes.filter(([place]) => place.startsWith(key));
-			if (matches.length === 1) return navigate(matches[0][0]);
-			if (!key) return home();
-			cmd.value = typed;
-			signal("menu", "Try Settings, Messages, Phone or Clock.", { filter: key });
-			return;
-		}
 		const typedEvents = {
 			game: "preview.game",
 			code: "preview.code",
@@ -43944,7 +46036,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			});
 			if (held || moved || multi || !up || gesture !== engine.generation) return;
 			if (state.page === "forge" || state.page === "hold") return;
-			if (state.page || state.menu) return home();
+			if (state.menu) return helper.ring.close();
+			if (state.page) return home();
 			if (!["breathe", "perk"].includes(engine.shape)) return signal("listen", "Ready. Type a sentence below.");
 			menu();
 		};
@@ -43971,7 +46064,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 						vy: 2
 					}, gen);
 				}, 230);
-			} else if (state.menu || state.page) home();
+			} else if (state.menu) helper.ring.close();
+			else if (state.page) home();
 			else menu();
 		};
 		heart.onkeydown = () => {
@@ -43979,20 +46073,21 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		};
 		heart.oncontextmenu = (e) => e.preventDefault();
 		document.addEventListener("hg-focus-intent", () => {
-			if (state.menu) panelState("");
+			helper.ring.close();
 			cmd.focus({ preventScroll: true });
 		});
 		document.addEventListener("keydown", (e) => {
 			if (e.isComposing || e.defaultPrevented) return;
 			if ((e.ctrlKey || e.metaKey) && e.key === " ") {
 				e.preventDefault();
-				if (state.menu) panelState("");
+				helper.ring.close();
 				cmd.focus({ preventScroll: true });
 				return;
 			}
 			if (e.key === "Escape" || e.key === "F2") {
 				e.preventDefault();
-				if (e.key === "Escape" || state.menu) home();
+				if (state.menu) helper.ring.close(true);
+				else if (e.key === "Escape") home();
 				else menu();
 				return;
 			}
@@ -44006,30 +46101,88 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				home();
 				return;
 			}
-			if (state.menu && [
-				"ArrowUp",
-				"ArrowLeft",
-				"ArrowRight",
-				"ArrowDown"
-			].includes(e.key)) {
-				e.preventDefault();
-				buds.children[[
-					"ArrowUp",
-					"ArrowLeft",
-					"ArrowRight",
-					"ArrowDown"
-				].indexOf(e.key)].focus();
-			} else if (e.key.length === 1 && e.key !== " ") cmd.focus();
+			if (e.key.length === 1 && e.key !== " ") {
+				helper.ring.close();
+				cmd.focus();
+			}
 		});
 		cmd.oninput = () => {
-			if (state.menu) {
-				const filter = cmd.value.trim().toLowerCase();
-				for (const b of buds.children) b.dataset.match = filter ? b.dataset.place.startsWith(filter) ? "yes" : "no" : "";
-				engine.signal("menu", { filter });
-				const match = buds.querySelector("[data-match=yes]");
-				if (match && filter) transit(cmd.getBoundingClientRect(), match.getBoundingClientRect(), filter.slice(-1).toUpperCase());
-			} else if (!state.page) signal("listen", "Press Enter to shape your words.");
+			if (!state.page) signal("listen", "Press Enter to shape your words.");
 		};
+	}
+	function float() {
+		const type = (words) => () => {
+			cmd.value = words;
+			run();
+		};
+		helper = createGenie({
+			place: "home",
+			lean: matchMedia("(pointer:coarse)").matches,
+			spot: {
+				side: "right",
+				k: .8
+			},
+			size: () => {
+				const m = Math.min(innerWidth, innerHeight);
+				return Math.min(112, m * .25, Math.max(84, m * .15));
+			},
+			still: () => state.reduced || state.calm,
+			busy: () => [
+				"INPUT",
+				"SELECT",
+				"TEXTAREA"
+			].includes(document.activeElement?.tagName),
+			menu: {
+				title: room ? "Home Room" : "Desk",
+				live: coordinator.isLive(),
+				kiosk: () => html.hasAttribute("data-hg-kiosk"),
+				openPage: navigate,
+				stop: type("stop"),
+				own: () => [
+					{
+						id: "home",
+						label: kiosk() ? "Home" : "Desk",
+						hint: "Back to the start",
+						run: home
+					},
+					...room ? [
+						{
+							id: "room",
+							label: "Home Room",
+							hint: "The room in 3D",
+							run: () => navigate("room")
+						},
+						{
+							id: "overview",
+							label: "Whole room",
+							hint: "Seen from far off",
+							run: type("world tree")
+						},
+						{
+							id: "ascii",
+							label: "Extreme ASCII",
+							hint: "The room in symbols",
+							run: type("ascii")
+						}
+					] : [],
+					{
+						id: "type",
+						label: "Type to me",
+						hint: "A sentence or a command",
+						run: () => cmd.focus({ preventScroll: true })
+					}
+				]
+			},
+			onPoke(page) {
+				helper.react("poke");
+				page ? navigate(page) : menu();
+			},
+			onRing(on) {
+				state.menu = on;
+				heart.setAttribute("aria-expanded", on);
+				if (!state.page) heart.setAttribute("aria-label", on ? "Close menu" : "Open the Genie menu");
+			}
+		});
 	}
 	async function start(createRoom) {
 		refresh();
@@ -44090,6 +46243,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			Object.defineProperty(window, "genieRoom", { get: () => room.stats });
 			coordinator.onProfileChange((reason) => room.reset(reason));
 		}
+		float();
 		const waiting = await photo.open();
 		let aguiState = createInitialAgUiState();
 		if (coordinator.isLive()) {
@@ -44142,23 +46296,6 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			window.addEventListener?.("pagehide", closeSse, { once: true });
 		}
 		refresh();
-		for (const [key, x, y] of lobes) {
-			const b = button(key.toUpperCase(), () => navigate(key));
-			b.dataset.place = key;
-			b.style.left = x * 100 + "%";
-			b.style.top = y * 100 + "%";
-			buds.append(b);
-		}
-		const aim = (key) => {
-			if (state.focusPlace !== key) {
-				state.focusPlace = key;
-				engine.wake();
-			}
-		};
-		buds.addEventListener("focusin", (e) => aim(e.target.dataset.place || null));
-		buds.addEventListener("focusout", () => aim(document.activeElement?.parentElement === buds ? document.activeElement.dataset.place : null));
-		buds.addEventListener("pointerover", (e) => aim(e.target.dataset?.place || null));
-		buds.addEventListener("pointerleave", () => aim(buds.contains(document.activeElement) ? document.activeElement.dataset.place : null));
 		$("prompt").onsubmit = (e) => {
 			e.preventDefault();
 			run();
@@ -44182,6 +46319,11 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		document.body.dataset.ready = "true";
 		if (waiting) signal("steps", waiting);
 		if (room && location.hash !== "#desk") navigate("room", false);
+		const asked = askedPage(location.hash);
+		if (asked) {
+			history.replaceState(null, "", location.pathname + location.search);
+			navigate(asked);
+		} else setTimeout(() => helper.talk("hello"), 1200);
 		Object.defineProperty(window, "genieStats", { get: () => ({
 			...engine.stats,
 			state: bus.state

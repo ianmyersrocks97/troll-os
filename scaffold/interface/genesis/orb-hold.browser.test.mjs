@@ -710,7 +710,7 @@ test('SF-G5-1: on a touch screen a lost capture leaves no stale finger, so the n
   const s=await stats(p)
   assert.deepEqual(genieRest(s),REST_T);assert.equal(s.skin.snaps,snaps+1,'the new finger released and the skin snapped back')
 })
-const menuClosed=p=>p.evaluate(()=>document.getElementById('buds').hidden)
+const menuClosed=p=>p.evaluate(()=>document.getElementById('genie-ring').hidden)
 test('SF-G5-2: Home\'s long press does not open the menu after a page change or while the tab is hidden',async t=>{
   const p=await hold(t,{page:'home'})
   const [x,y]=await centre(p)

@@ -19,5 +19,5 @@
 @keyframes genie-out{from{opacity:0;scale:.6}}
 @media(max-width:900px){#genie-says{font-size:13px}}
 @media(prefers-reduced-motion:reduce){#genie-ink,#genie-says{transition:none}#genie-ring button{animation:none}}
-html[data-hg-motion=reduce] #genie-ink,html[data-hg-motion=reduce] #genie-says{transition:none}
+html[data-hg-motion=reduce] #genie-ink,html[data-hg-motion=reduce] #genie-says{transition:none}html[data-hg-motion=reduce] #genie-ring button{animation:none}
 @media print{#genie-ink,#genie,#genie-says{display:none}}

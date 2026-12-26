@@ -32,7 +32,7 @@ export function findItem(list, id) {
 
 /** menu(): the sections now. changed(): the ring opened, closed or went to another level. leaf(item): true when somebody else wants this choice. */
 export function createRing({root, note, button, menu, safe = () => [0, 0, 0, 0], changed = () => {}, refuse = () => {}, hover = () => {}, leaf = () => false, about = () => ''}) {
-  let path = null, spots = [], shape = null, list = []
+  let path = null, pressed = false, spots = [], shape = null, list = []
   const items = () => [...root.children], here = () => path.reduce((l, id) => l.find(i => i.id === id)?.items?.() ?? l, menu()), title = () => { let l = menu(), t = ''; for (const id of path) { const s = l.find(i => i.id === id); t = s.label; l = s.items() } return t }
   const tell = item => { note.firstChild.textContent = title() || 'What do you need?'; note.lastChild.textContent = item ? item.off ?? item.hint ?? '' : path.length ? '' : about() }
   function focus(i) { items().forEach((b, n) => { b.tabIndex = n === i ? 0 : -1 }); items()[i]?.focus({preventScroll: true}) }
@@ -48,7 +48,9 @@ export function createRing({root, note, button, menu, safe = () => [0, 0, 0, 0],
       if (item.off ?? item.hint) e.title = (item.off ?? item.hint) + (item.key ? ` (${item.key})` : '')
       e.classList.toggle('danger', !!item.danger); e.classList.toggle('more', !!item.items)
       if (shape) Object.assign(e.style, {width: shape.iw + 'px', height: shape.ih + 'px'})
-      e.onclick = ev => choose(item, ev.detail === 0); e.onfocus = () => tell(item)
+      e.setAttribute('aria-label', item.label)
+      // The tap that opened the ring may still send its click, to whatever now lies under the finger.
+      e.onclick = ev => { if (!ev.detail || pressed) choose(item, ev.detail === 0) }; e.onfocus = () => tell(item)
       e.onpointerenter = p => { if (p.pointerType === 'mouse') { tell(item); hover(item) } }; e.onpointerleave = () => tell(null)
       return e
     }))
@@ -73,10 +75,10 @@ export function createRing({root, note, button, menu, safe = () => [0, 0, 0, 0],
     e.preventDefault(); e.stopPropagation()
   }
   root.addEventListener('keydown', key); button.addEventListener('keydown', key)
-  root.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === root && !root.classList.contains('flat')) { e.preventDefault(); api.close() } })
+  root.addEventListener('pointerdown', e => { pressed = true; e.stopPropagation(); if (e.target === root && !root.classList.contains('flat')) { e.preventDefault(); api.close() } })
   const api = {
     x: 0, y: 0, get open() { return !!path }, get shape() { return path && shape }, get deep() { return path?.length ?? 0 }, get path() { return [...path ?? []] },
-    show(to = []) { path = [...to]; root.hidden = note.hidden = false; paint(); focus(0) },
+    show(to = []) { if (!path) pressed = false; path = [...to]; root.hidden = note.hidden = false; paint(); focus(0) },
     /** One level up; from the sections: closed. */
     back() { if (!path?.length) return api.close(true); const was = path.pop(); paint(); focus(Math.max(0, list.findIndex(i => i.id === was))) },
     /** home: the focus goes back to the Genie. */

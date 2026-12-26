@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {cityRequire} from '../grid05a/build.mjs'
 
+import {SECTIONS} from './genie/pages.mjs'
 const html=new URL('HexGenieOS.html',import.meta.url)
 const notes=JSON.parse(readFileSync(new URL('../../../receipts/g1-notes-view.json',import.meta.url)))
 const sha=()=>createHash('sha256').update(readFileSync(html)).digest('hex')
@@ -61,7 +62,11 @@ const button=(p,name)=>p.getByRole('button',{name,exact:true})
 const field=(p,name)=>p.getByLabel(name,{exact:true})
 const click=(p,label)=>button(p,label).click()
 const select=(p,label,value)=>field(p,label).selectOption(value)
-const bud=(p,key)=>p.locator('#buds [data-place="'+key+'"]')
+// The Genie's ring: a section, then the page in it.
+const bud=(p,key)=>p.locator('#do-'+section[key])
+const pick=async(p,key,how='click')=>{await bud(p,key)[how]();await p.locator('#do-page-'+key)[how]()}
+const section=Object.fromEntries(SECTIONS.flatMap(s=>Object.keys(s.pages).map(k=>[k,s.id])))
+const ringOpen=async(p,on=true)=>assert.equal(await p.locator('#genie-ring').isVisible(),on)
 async function command(p,s){
   await p.fill('#command',s)
   await p.press('#command','Enter')
@@ -70,9 +75,9 @@ async function shape(p,id){
   await frames(p)
   const stats=await p.evaluate(()=>window.genieStats)
   assert.equal(stats.shape,id)
-  assert.equal(await p.getAttribute('canvas','data-shape'),id)
+  assert.equal(await p.getAttribute('#stage canvas','data-shape'),id)
   assert.ok(stats.draws>0&&stats.cols>0&&stats.cols<=360&&stats.rows>0&&stats.cols*stats.rows<=36000)
-  assert.ok(await p.locator('canvas').evaluate(canvas=>{
+  assert.ok(await p.locator('#stage canvas').evaluate(canvas=>{
     const {width:w,height:h}=canvas
     const pixels=new Uint32Array(canvas.getContext('2d').getImageData(0,0,w,h).data.buffer)
     return pixels.some(v=>v!==pixels[0])
@@ -119,6 +124,7 @@ desk('One WebView tap opens once, standalone clicks and keyboard still toggle',a
   await heart.tap()
   assert.equal(await heart.getAttribute('aria-expanded'),'true')
   assert.equal(await bud(p,'messages').isVisible(),true)
+  await p.waitForTimeout(700)
   await heart.evaluate(el=>el.click())
   assert.equal(await heart.getAttribute('aria-expanded'),'false')
   await heart.tap()
@@ -137,14 +143,19 @@ desk('The bundled glyph page finishes, with all 928 measured glyphs available',a
   assert.equal(await p.evaluate(()=>window.genieStats.extended),928)
 })
 
-desk('Keyboard menu, focus, filtering and all four places',async p=>{
+desk('Keyboard menu, focus, typing on and four places',async p=>{
   await shape(p,'breathe')
-  for(const [key,arrow] of Object.entries(places)){
+  for(const key of Object.keys(places)){
     await p.keyboard.press('F2')
-    await shape(p,'constellation')
-    await p.keyboard.press(arrow)
-    assert.ok(await bud(p,key).evaluate(el=>el===document.activeElement))
-    await p.keyboard.press('Enter')
+    await ringOpen(p)
+    for(const id of ['do-'+section[key],'do-page-'+key]){
+      // That the arrows reach every item is tested without a browser: client/test/genie.test.js.
+      const was=await p.evaluate(()=>document.activeElement.id)
+      await p.keyboard.press('ArrowDown')
+      assert.notEqual(await p.evaluate(()=>document.activeElement.id),was)
+      await p.focus('#'+id)
+      await p.keyboard.press('Enter')
+    }
     assert.equal((await p.textContent('#title')).toLowerCase(),key)
     assert.equal(await p.evaluate(()=>document.activeElement.id),'title')
     await p.keyboard.press('Escape')
@@ -152,10 +163,10 @@ desk('Keyboard menu, focus, filtering and all four places',async p=>{
     assert.ok(await p.isHidden('#surface'))
   }
   await p.press('#heart','Enter')
-  await p.keyboard.type('pho')
-  assert.equal(await p.inputValue('#command'),'pho')
-  assert.equal(await p.locator('#buds [data-match=yes]').count(),1)
-  assert.equal(await bud(p,'phone').getAttribute('data-match'),'yes')
+  await ringOpen(p)
+  await p.keyboard.type('phone')
+  assert.equal(await p.inputValue('#command'),'phone')
+  await ringOpen(p,false)
   await p.press('#command','Enter')
   assert.match(await p.textContent('#content'),/Calls are unavailable/)
   for(const key of '12*0#')await click(p,key)
@@ -167,15 +178,15 @@ desk('Keyboard menu, focus, filtering and all four places',async p=>{
   await p.click('#close')
   assert.equal(await p.getAttribute('#heart','aria-expanded'),'false')
   await p.keyboard.press('F2')
-  await p.keyboard.type('cl')
   await p.keyboard.press('Escape')
+  await ringOpen(p,false)
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'genie')
   await p.keyboard.type('clock')
   assert.equal(await p.inputValue('#command'),'clock')
   await p.keyboard.press('Enter')
   assert.equal(await p.textContent('#title'),'Clock')
   await p.keyboard.press('F2')
-  await p.keyboard.type('me')
-  await bud(p,'messages').click()
+  await pick(p,'messages')
   assert.equal(await p.inputValue('#command'),'')
 })
 
@@ -188,8 +199,11 @@ for(const viewport of [phone,{width:320,height:568},{width:240,height:240}]){
       await fits(p)
       const target=bud(p,key)
       const box=await target.boundingBox()
-      assert.ok(box.height>=(viewport.width>285?44:24))
+      assert.ok(box.height>=44&&box.width>=44)
       await target.tap()
+      const page=p.locator('#do-page-'+key),size=await page.boundingBox()
+      assert.ok(size.height>=44&&size.width>=44)
+      await page.tap()
       assert.equal((await p.textContent('#title')).toLowerCase(),key)
       await fits(p)
       if(key==='clock'){
@@ -210,11 +224,12 @@ for(const viewport of [phone,{width:320,height:568},{width:240,height:240}]){
       await fits(p)
       if(key==='work'){
         await p.focus('#draft')
+        const was=await p.evaluate(()=>window.scrollY)
         await p.keyboard.press('F2')
-        const box=await bud(p,'settings').boundingBox()
+        const box=await p.locator('#genie-ring button:focus').boundingBox()
         assert.ok(box.y>=0&&box.y+box.height<=viewport.height,'Focused place visible after scrolling Work')
         await p.keyboard.press('Escape')
-        assert.equal(await p.evaluate(()=>window.scrollY),0)
+        assert.equal(await p.evaluate(()=>window.scrollY),was,'the ring comes and goes, the page stays where it was')
       }
     }
   },viewport)
@@ -236,7 +251,7 @@ desk('Two-finger stretch releases cleanly, without firing a menu tap',async p=>{
   await shape(p,'breathe')
   assert.ok(await bud(p,'settings').isHidden())
   await p.tap('#heart')
-  await shape(p,'constellation')
+  await ringOpen(p)
 },phone,'no-preference')
 
 desk('Pointer drag, hold, interrupt, real-time motion and Unicode reassembly',async p=>{
@@ -253,7 +268,7 @@ desk('Pointer drag, hold, interrupt, real-time motion and Unicode reassembly',as
   await p.mouse.down()
   await bud(p,'messages').waitFor()
   await p.mouse.up()
-  await bud(p,'messages').click()
+  await pick(p,'messages')
   await shape(p,'laugh-ripple')
   await p.keyboard.press('Escape')
   await command(p,'interrupt this flight')

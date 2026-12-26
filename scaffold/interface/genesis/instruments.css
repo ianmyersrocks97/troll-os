@@ -36,10 +36,8 @@
   header,.lower{display:none}
   body:not(.open) #stage{aspect-ratio:auto;height:max(132px,calc(100dvh - 73px));clip-path:none}
   body:not(.open) #heart{width:66%;height:80%}
-  body:not(.open) #heart[aria-expanded=true]{width:17%;height:21%}
   body:not(.open) #state{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   body:not(.open) #response{min-height:1.6em;margin:.2em auto;font-size:.76em}
-  #buds button{padding:.2em .3em;min-height:38px;font-size:.8em}
   footer{margin:.2em auto}
   #prompt{padding:0}
   body[data-page=clock] #figure{display:none}

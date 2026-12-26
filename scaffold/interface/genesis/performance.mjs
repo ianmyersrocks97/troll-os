@@ -15,7 +15,7 @@ const screens=[
   {name:'watch',width:240,height:240,dpr:2,touch:true,fps:30}
 ]
 const materials=['water','cloth','fire','crystal']
-const destinations=[['settings','ArrowUp'],['messages','ArrowLeft'],['phone','ArrowRight'],['clock','ArrowDown']]
+const destinations=[['settings','tune'],['messages','daily'],['phone','daily'],['clock','daily']]
 const hash=data=>createHash('sha256').update(data).digest('hex')
 const round=x=>Number.isFinite(x)?Number(x.toFixed(2)):null
 function need(ok,message){if(!ok)throw Error(message)}
@@ -69,7 +69,7 @@ function observe(){
   }
   window.addEventListener('click',e=>{
     if(!opening||opening.activation)return
-    const bud=e.target.closest?.('#buds button')
+    const bud=e.target.closest?.('#genie-ring [data-place]')
     if(!bud)return
     opening.activation=now()
     opening.place=bud.dataset.place
@@ -85,9 +85,9 @@ function observe(){
   }
   function panels(s){
     if(!opening||opening.tail)return
-    if(!opening.menu&&!byId('buds').hidden&&s.shape==='constellation'&&s.draws>opening.draws){
+    if(!opening.menu&&!byId('genie-ring').hidden){
       opening.menu=now()
-      opening.inMenuFocus=byId('buds').contains(document.activeElement)
+      opening.inMenuFocus=byId('genie-ring').contains(document.activeElement)
     }
     if(!opening.dom)return
     if(!opening.usable&&s.draws>opening.beforePanel){
@@ -153,10 +153,12 @@ async function command(page,text){
   await page.press('#command','Enter')
 }
 async function panels(page){
-  for(const [place,direction] of destinations){
+  for(const [place,section] of destinations){
     await page.keyboard.press('F2')
     await wait(page,()=>!!deskProbe.launches.at(-1)?.menu)
-    await page.keyboard.press(direction)
+    await page.focus('#do-'+section)
+    await page.keyboard.press('Enter')
+    await page.focus('#do-page-'+place)
     need(await page.evaluate(()=>document.activeElement.dataset.place)===place,'Cannot focus '+place+' by keyboard')
     await page.keyboard.press('Enter')
     await wait(page,()=>!!deskProbe.launches.at(-1)?.tail)

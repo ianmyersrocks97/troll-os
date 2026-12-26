@@ -320,7 +320,7 @@ test('teach_python_course_not_run_and_lines_plot', async () => {
   const stepPlot = await clickPaired('#hgF17Step-lines-and-slopes-graph-plotBtn', { path: '/api/f17/teach/plot', bodyIs: JSON.stringify({ expr: '2*x+1', x_min: -5, x_max: 5 }), node: '#hgF17Step-lines-and-slopes-graph-plot' })
   await waitSettled(stepPlot)
   const step = page.locator('#hgF17Step-lines-and-slopes-graph-plot')
-  assert.equal(await step.locator('canvas').evaluate(c => {
+  assert.equal(await step.locator('#stage canvas').evaluate(c => {
     const pixels = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
     for (let i = 0; i < pixels.length; i += 4) if (pixels[i + 2] > pixels[i] + 30 && pixels[i + 3]) return true
     return false

@@ -115,7 +115,7 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
   /** The bubble and the real button follow him. */
   function place(menu, x, y) {
     const r = menu ? rect() : null, T = (ring.shape?.tall ?? tall()) * at.scale, u = body.unit, hx = menu ? r.left + r.width * .74 : x, hy = menu ? r.top - u * 4.2 : y - T * .1, bw = menu ? u * 21 : Math.max(44, T * .8), bh = menu ? u * 15 : Math.max(44, T)
-    button.style.transform = `translate(${(hx - bw / 2).toFixed(1)}px,${(hy - bh / 2 + (ring.shape ? 6 : 0)).toFixed(1)}px)`; button.style.width = bw.toFixed(0) + 'px'; button.style.height = (ring.shape ? bh + 26 : bh).toFixed(0) + 'px'
+    button.style.transform = `translate(${clamp(hx - bw / 2, 0, innerWidth - bw).toFixed(1)}px,${clamp(hy - bh / 2 + (ring.shape ? 6 : 0), 0, innerHeight - bh).toFixed(1)}px)`; button.style.width = bw.toFixed(0) + 'px'; button.style.height = (ring.shape ? bh + 26 : bh).toFixed(0) + 'px'
     const [top, , , left] = insets, s = bubble.style, over = ring.open
     bubble.classList.toggle('over', over)
     if (over) { s.left = '50%'; s.right = s.bottom = 'auto'; s.top = top + 6 + 'px'; s.maxWidth = Math.min(420, innerWidth - 20) + 'px'; bubble.hidden = !ring.shape || ring.y - ring.shape.hh < top + 44; note.style.left = ring.x + 'px'; note.style.top = (ring.y - 34 + T * .5 + 24).toFixed(0) + 'px'; note.style.width = ring.shape ? Math.max(96, 2 * (ring.shape.rings[0][0] * .85 - ring.shape.iw / 2) - 8) + 'px' : ''; return }
@@ -167,14 +167,15 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
     const page = brain.menu === null && t < offerTill ? offer : undefined; onPoke ? onPoke(page) : openRing()
   })
 
-  addEventListener('resize', () => { body.size(); insets = safe(); ring.fresh(true); wear() })
+  addEventListener('resize', () => { body.size(); insets = safe(); ring.fresh(true); wear(); [at.x, at.y] = goal(); place(brain.menu !== null, at.x, at.y) })
   addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; if (document.pointerLockElement) mouse.t = -99; else mouse.t = t }, {passive: true})
   for (const e of ['pointerdown', 'keydown', 'wheel']) addEventListener(e, () => brain.activity(), {passive: true, capture: true})
   document.fonts?.ready.then(() => { body.ink(); inked++ })
   // Beside a page that stands still he is drawn less often once he has faded, so an idle desk stays idle.
   let last = performance.now()
-  const next = slow => slow ? setTimeout(() => requestAnimationFrame(loop), 90) : requestAnimationFrame(loop)
-  const loop = now => { if (stopped) return; const dt = Math.min(.05, (now - last) / 1000); if (lean && now - last < 30) return next(false); last = now; next((dt > 0 && frame(dt) || calm && !held()) && !roams) }
+  // Where nothing may move he asks for no picture at all: he only looks, a few times a second, whether something is different.
+  const next = slow => calm && !roams ? setTimeout(() => loop(performance.now()), held() ? 40 : 160) : slow && !roams ? setTimeout(() => requestAnimationFrame(loop), 90) : requestAnimationFrame(loop)
+  const loop = now => { if (stopped) return; const dt = Math.min(calm && !roams ? .25 : .05, (now - last) / 1000); if (lean && now - last < 30) return next(false); last = now; next(dt > 0 && frame(dt)) }
   const held = () => ring.open || drag || brain.menu !== null || !!said
   const api = {
     brain, face, ring, get favourite() { return favourite }, get parked() { return parked }, get chat() { return chat }, get act() { return act },
@@ -208,7 +209,7 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
     drift(x, y) { if (calm || ring.open) return; turn.x = clamp(turn.x + x, -90, 90); turn.y = clamp(turn.y + y, -60, 60); if (Math.abs(x) + Math.abs(y) > .4) brain.activity() },
     talk, dispose() { stopped = true },
   }
-  const rooms = createMenu({...what, from: where, genie: api})
+  const rooms = createMenu({...what, from: where === 'flat' ? 'arena' : where, genie: api})
   body.size(); [at.x, at.y] = goal(); wear(); requestAnimationFrame(loop)
   return api
 }
