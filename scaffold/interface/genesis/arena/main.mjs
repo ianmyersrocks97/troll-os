@@ -349,6 +349,7 @@ async function main() {
   app.camera = camera
   const ear = createEar({send: b => hive.chant(b), onWords: heard, onStop: () => app.stop('Stopped'), onError: e => say('Voice: ' + e.message)})
   const book = createBook({root: $('grimoire'), tabs: document.querySelector('[role=tablist]'), page: $('page'), app})
+  let yardWas = '', touched = performance.now()        // before the yard: a queue kept from last time speaks up while it is still being made
   yard = await createYard({stage, store, fx, workerSource: forgeWorkerSource, say, onQueue(items) {
     const list = items.filter(i => ['QUEUED', 'BUILDING'].includes(i.status)), now = list.find(i => i.status === 'BUILDING')
     $('works').hidden = !now
@@ -362,10 +363,8 @@ async function main() {
     const mesh = result.heights ? null : await yard.copy(item.id)
     director.battle({id: item.id, god: item.assignedGodId, text: item.name, mesh, label: 'Made here'}); const ok = await director.finish(); mesh?.geometry.dispose(); mesh?.material.dispose(); settled(ok)
   }})
-  let yardWas = ''
 
   // ---- the player's hands on keys, mouse and glass
-  let touched = performance.now()
   const keys = new Set(), walk = {x: 0, y: 0}
   const typing = () => /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') && document.activeElement.type !== 'checkbox'
   for (const n of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(n, () => { touched = performance.now(); sound.wake(); if (rehearsing) { rehearsing = false; theatre.stop(); after() } }, {passive: true, capture: true})
