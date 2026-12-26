@@ -43,13 +43,16 @@ TURN = {
 # Marked by eye on finished bodies, where the lending god's marks do not fit: joints as in gods.json, robe as in pack_home.GODS (long clothes that
 # ballooned at the knee: where they end, how much they swing), views the mesh is made from. All three are always painted and looked at, but a side
 # view that still strides is left out, as for Hephaestus himself; without a mark the lending god's own views count;
+# face: how far to move the face picture (x, y in pixels of face.png) when onto_face finds no face, as under Thor's helmet;
+# one_sided: draw only the outside, for white cloth whose inner wall shows in grey patches once the body is thinned out (on boots it opens cracks);
 # mend_back: one more edit of the finished back view, for something there that no words brought out (six tries for Janus' second face).
 MARKS = {
-    "saraswati": {"robe": (.09, .5)},
-    "hestia": {"robe": (.1, .5)},
-    "amun": {"robe": (.14, .5)},
-    "nike": {"robe": (.17, .5)},
+    "saraswati": {"robe": (.09, .5), "one_sided": True},
+    "hestia": {"robe": (.1, .5), "one_sided": True},
+    "amun": {"robe": (.14, .5), "one_sided": True},
+    "nike": {"robe": (.17, .5), "one_sided": True},
     "freya": {"joints": {"shoulder": [.107, .71], "elbow": [.195, .633], "wrist": [.285, .572], "hip": [.055, .46], "knee": [.07, .23], "ankle": [.083, .055], "toe": [.095, .02]}},
+    "thor": {"face": (0, 26)},
     "janus": {"mend_back": "Replace the hair on the back of this man's head with a golden metal mask of a bearded man's face: golden forehead, two eyes, nose, mouth and beard, "
                            "looking straight at the camera, as if he had a second, golden face at the back of his head. Keep the laurel wreath, the body seen from behind, the "
                            "clothes, the pose, the arms, the feet, the size and the plain grey background exactly as they are."},
@@ -227,6 +230,7 @@ def onto_face(job, root):
     pictures = [Image.open(folder / n).convert("RGB") for n in ("raw_face.png", "face.png")]
     found = [finder.detect(fm.mp.Image(image_format=fm.mp.ImageFormat.SRGB, data=np.asarray(p))).face_landmarks for p in pictures]
     x, y = shift(*([(f[0][i].x * p.width, f[0][i].y * p.height) for i in (468, 473, 1, 13)] for f, p in zip(found, pictures))) if all(found) else (0, 0)
+    x, y = MARKS.get(job["name"], {}).get("face", (x, y))
     print(f"{job['name']} face moved {x:+d} {y:+d} px")
     if x or y:
         face = pictures[1]
@@ -252,7 +256,7 @@ def pack(job, root):
     home.OUT, home.MARKS = root / "output", json.loads((root / "faces.json").read_text("utf8"))
     base = {k: v for k, v in home.GODS[job["body"]].items() if k not in ("role", "domain", "place", "seed", "robe")}      # his job, his clothes: not his body
     held = {k: v for k, v in base["item"].items() if k not in ("twin", "scale")}     # those two repair or slim one god's own item
-    home.GODS[god] = {**base, "role": None, "one_sided": True, "place": "unassigned", "seed": job["colour"], "item": {**held, "file": item, "name": item.replace("_", " ").title()}}
+    home.GODS[god] = {**base, "role": None, "one_sided": MARKS.get(god, {}).get("one_sided"), "place": "unassigned", "seed": job["colour"], "item": {**held, "file": item, "name": item.replace("_", " ").title()}}
     if "robe" in MARKS.get(god, {}):
         home.GODS[god]["robe"] = MARKS[god]["robe"]
     home.WORK[god] = home.WORK[job["body"]]

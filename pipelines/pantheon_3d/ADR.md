@@ -86,8 +86,10 @@ The gods of the city adverts were made this way. What the engine cannot see for 
   side view out of the mesh. Borrowers of Hephaestus and Iris get front and back only, like those two.
 - Long clothes balloon at the knee when he walks: `robe`, how high they end and how much they swing. `joints`: where the lender's marks miss (Freya's ankles).
 - Eyes landed on Freya's helmet, because the mesh's head is not where the picture has it. `onto_face` now finds eyes, nose and mouth in both and moves the picture;
-  its log line says by how much. When they disagree it moves nothing, so look at the face.
-- White clothes showed grey patches: cloth has an inner wall, and thinning the body out pushed it through the outer one. A made god is drawn from outside only.
+  its log line says by how much. When they disagree it moves nothing, so look at the face; `face` moves it by hand (Thor's
+  helmet hid his eyes from the finder).
+- White clothes showed grey patches: cloth has an inner wall, and thinning the body out pushed it through the outer one. `one_sided` draws
+  only the outside. Not for everybody: on boots and leather it opens cracks.
 - No words put Janus' second face on the back of his head. `mend_back` edits the finished back view once more.
 - `install_walkers.py GODS_DIR NAME...` puts lean packs in the walkers of the World Tree. That gives no seat, role or place in the Home Room.
 

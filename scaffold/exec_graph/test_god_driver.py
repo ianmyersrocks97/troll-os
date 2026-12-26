@@ -505,5 +505,5 @@ def test_the_face_moves_onto_the_mesh_only_when_eyes_nose_and_mouth_agree():
 
 def test_marks_hold_only_what_the_stages_read():
     for name, marks in make_god.MARKS.items():
-        assert set(marks) <= {"robe", "joints", "views", "mend_back"}, name
+        assert set(marks) <= {"robe", "one_sided", "joints", "views", "face", "mend_back"}, name
         assert set(marks.get("views", ["front"])) <= set(make_god.VIEWS), name
