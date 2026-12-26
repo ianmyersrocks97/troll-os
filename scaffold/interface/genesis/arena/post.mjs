@@ -132,7 +132,7 @@ void main(){
   text=1.;float g=glyph(pick,vec2(q.x,1.-q.y));vec4 body=texture2D(tTitan,uv);float shade=max(body.r,max(body.g,body.b));
   c=mix(mix(min(c,1.)*.06,tint*(.008+pow(max(shade,.0001),2.2)*.85),smoothstep(.2,.45,body.a)),tint*(.1+pow(max(lum,.0001),1.6)*3.),g*step(broken,h(id+3.3)+.12));}
  vec3 glowCol=texture2D(tGlow,uv).rgb;
- c+=glowCol*.42;
+ c+=glowCol*.26;
  if(uWarp>.001){float a=atan(mid.y*asp.y,mid.x*asp.x),k=a*70.;float id2=floor(k),s=h(vec2(id2,1.)),v=fract(s*7.-uTime*(1.2+s*2.)*uWarp+log(r+.02)*.35);
   float line=smoothstep(.5,.0,abs(fract(k)-.5))*step(.35,s)*smoothstep(.0,.35,v)*smoothstep(1.,.5,v)*smoothstep(.02,.3,r);
   vec3 hue=mix(vec3(.55,.75,1.),mix(vec3(1.,.6,.9),vec3(.5,1.,.85),h(vec2(id2,4.))),.6);c=mix(c,c*.25,uWarp)+hue*line*uWarp*2.6+vec3(.75,.85,1.)*pow(max(0.,1.-r*2.2),3.)*uWarp*1.6;}

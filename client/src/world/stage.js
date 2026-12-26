@@ -36,26 +36,45 @@ export const label = (text, {w = 512, h = 128, size = 44, colour = '#fbf1e4', ba
   return t
 }
 
-const SKIES = {tree: ['#0c1030', '#3a2a70', '#c0709a', '#ffbf86'], realm: ['#0a0a20', '#231a4c', '#5a3a80', '#ffd9a0'], base: ['#040714', '#101433', '#2d234a', '#9c6c78']}
+const SKIES = {tree: ['#10153d', '#3e2d82', '#d066a8', '#ffcf86'], realm: ['#0d0d2b', '#281e5c', '#6a3e94', '#ffe0a8'], base: ['#0e1530', '#1d2852', '#384574', '#ffd898']}
 export function createPlace(kind, lean, shared = null) {
   const scene = new THREE.Scene(), [zenith, high, low, glow] = SKIES[kind].map(c => ({value: new THREE.Color(c)})), time = {value: 0}
   const uDomain = shared?.uDomain ?? {value: 0}
   const uDomainColor = shared?.uDomainColor ?? {value: new THREE.Color('#9f7bff')}
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(360, 32, 20), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, uniforms: {zenith, high, low, glow, uSun: {value: SUN}, uTime: time, uDomain, uDomainColor},
+  const nowH = new Date().getHours() + new Date().getMinutes() / 60
+  const uCelestialMode = {value: (nowH < 6 || nowH >= 18.5) ? 1.0 : 0.0} // 0 = Sun (day), 1 = Moon (night)
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(360, 32, 20), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, uniforms: {zenith, high, low, glow, uSun: {value: SUN}, uTime: time, uDomain, uDomainColor, uCelestialMode},
     vertexShader: 'varying vec3 d;void main(){d=normalize(position);vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-    fragmentShader: NOISE + `varying vec3 d;uniform vec3 zenith,high,low,glow,uSun,uDomainColor;uniform float uTime,uDomain;
-void main(){vec3 n=normalize(d);float y=n.y*.5+.5;vec3 c=mix(low,high,smoothstep(.46,.66,y));c=mix(c,zenith,smoothstep(.6,.95,y));c=mix(c,low*.35,smoothstep(.5,.2,y));
- float s=max(dot(n,uSun),0.);c+=glow*(pow(s,6.)*.4+pow(s,300.)*3.);
- // Luminous celestial moon & eclipse corona (Unlit Night atmosphere) tinted by biome glow
- vec3 moonDir=normalize(vec3(-.14,.30,-.94));float md=dot(n,moonDir);
- float moonDisc=smoothstep(.9935,.9955,md);float moonHalo=pow(max(md,0.),48.)*.95+pow(max(md,0.),14.)*.28;
- float crater=fbm(n.xy*42.+3.1);vec3 moonTint=mix(vec3(.82,.92,1.),glow,.48);
- c+=moonTint*(moonHalo*.75+moonDisc*(.68+.45*crater));
- // Layered drifting night clouds & atmospheric horizon mist
+    fragmentShader: NOISE + `varying vec3 d;uniform vec3 zenith,high,low,glow,uSun,uDomainColor;uniform float uTime,uDomain,uCelestialMode;
+void main(){vec3 n=normalize(d);float y=n.y*.5+.5;
+ float isNight=smoothstep(.2,.8,uCelestialMode);
+ // Crisp vibrant Day sky (rich azure blue + warm golden horizon) vs crisp deep-blue Night sky
+ // Keeps regular colors rich & natural while letting physical city neon signs & streetlamps pop as accents!
+ vec3 dayLow=mix(low*1.1,vec3(.48,.76,.96),.75);
+ vec3 dayHigh=mix(high*1.1,vec3(.18,.50,.90),.75);
+ vec3 dayZen=mix(zenith*1.15,vec3(.08,.24,.64),.75);
+ vec3 cLow=mix(dayLow,low*1.05,isNight);
+ vec3 cHigh=mix(dayHigh,high*1.05,isNight);
+ vec3 cZen=mix(dayZen,zenith*1.08,isNight);
+ vec3 c=mix(cLow,cHigh,smoothstep(.44,.66,y));c=mix(c,cZen,smoothstep(.60,.94,y));c=mix(c,cLow*.48,smoothstep(.5,.18,y));
+ // Gentle warm sunset/city horizon glow (no flat neon wash over the sky)
+ float neonBand=exp(-abs(n.y)*9.0);
+ vec3 horizTint=mix(vec3(1.,.78,.46),vec3(.38,.52,.88),isNight);
+ c+=mix(glow,horizTint,.65)*neonBand*(isNight>.5?.10:.14);
+ // Time-of-day Celestial Orb: Golden Sun (day) OR Crisp Luminous Moon (night)
+ vec3 orbDir=normalize(vec3(-.14,.32,-.93));float od=dot(n,orbDir);
+ float orbDisc=smoothstep(.9950,.9966,od);
+ float orbHalo=pow(max(od,0.),64.)*.58+pow(max(od,0.),18.)*.16;
+ float crater=fbm(n.xy*42.+3.1);
+ vec3 sunCol=mix(vec3(1.,.82,.38),vec3(1.,.64,.30),.25);
+ vec3 moonCol=mix(vec3(.78,.92,1.),vec3(.92,.96,1.),.45);
+ vec3 orbColor=mix(sunCol*(1.05+.12*crater),moonCol*(.78+.30*crater),isNight);
+ c+=mix(sunCol,moonCol,isNight)*orbHalo*(isNight>.5?.58:.82)+orbColor*orbDisc*(isNight>.5?.95:1.15);
+ // Layered drifting clouds & clean atmospheric horizon mist
  vec2 p=n.xz/(abs(n.y)+.22);float w=smoothstep(.44,.84,fbm(p*1.7+vec2(uTime*.007,-uTime*.003)))*smoothstep(.0,.22,abs(n.y));
- c=mix(c,mix(low,glow,.48),w*.52);
- float horizonFog=exp(-abs(n.y)*9.5);c=mix(c,mix(low,glow,.35)*.85,horizonFog*.38);
- vec2 g=n.xz/(1.+abs(n.y))*170.;float st=h21(floor(g)+step(0.,n.y)*9.);c+=step(.970,st)*smoothstep(.22,.0,length(fract(g)-.5))*smoothstep(.54,.82,y)*(1.-w)*(.75+.25*sin(uTime*2.+st*40.));
+ c=mix(c,mix(cLow,vec3(.88,.92,1.),isNight>.5?.16:.34),w*.44);
+ vec2 g=n.xz/(1.+abs(n.y))*170.;float st=h21(floor(g)+step(0.,n.y)*9.);
+ c+=step(.968,st)*smoothstep(.22,.0,length(fract(g)-.5))*smoothstep(.54,.82,y)*(1.-w)*(.75+.25*sin(uTime*2.+st*40.))*mix(.25,1.0,isNight);
  if(uDomain>.001){float a=atan(n.z,n.x),r=acos(clamp(n.y,-1.,1.));vec3 v=vec3(.012,.008,.03)+uDomainColor*.05;
   for(int i=0;i<5;i++){float f=float(i);float rr=.22+f*.3;float band=smoothstep(.055,.045,abs(r-rr));float k=a*(12.+f*8.)/6.2832+uTime*(mod(f,2.)*2.-1.)*.12;
    vec2 cell=vec2(fract(k),(r-rr)/.09+.5);float id2=h21(vec2(floor(k),f));vec2 q=floor(cell*5.);float on=step(.45,h21(q+id2*31.))*step(.1,cell.x)*step(cell.x,.9);
@@ -64,14 +83,21 @@ void main(){vec3 n=normalize(d);float y=n.y*.5+.5;vec3 c=mix(low,high,smoothstep
   c=mix(c,v,smoothstep(0.,1.,clamp(uDomain*2.2-(1.-n.y)*.6,0.,1.)));}
  gl_FragColor=vec4(c,0.48);}`}))
   sky.renderOrder = -10; sky.frustumCulled = false
-  const sun = new THREE.DirectionalLight('#ffdcb4', 2.9), fill = new THREE.HemisphereLight('#b3a4e8', '#3a2c48', 1.5)
+  const sun = new THREE.DirectionalLight('#fff2dc', uCelestialMode.value > 0.5 ? 2.45 : 3.35), fill = new THREE.HemisphereLight('#a8d4ff', '#4c4054', uCelestialMode.value > 0.5 ? 1.55 : 2.15)
   sun.position.copy(SUN).multiplyScalar(90); sun.castShadow = !lean
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .05
   const reach = kind === 'base' ? 68 : kind === 'tree' ? 26 : 16
   Object.assign(sun.shadow.camera, {left: -reach, right: reach, top: reach, bottom: -reach, near: 5, far: 240})
   scene.add(sky, sun, sun.target, fill)
-  scene.fog = new THREE.FogExp2(new THREE.Color(SKIES[kind][1]), kind === 'base' ? .0055 : .005)
-  return {scene, sky, sun, fill, time, skyUniforms: {zenith, high, low, glow}}
+  scene.fog = new THREE.FogExp2(new THREE.Color(SKIES[kind][1]), kind === 'base' ? .0042 : .0045)
+  return {scene, sky, sun, fill, time, skyUniforms: {zenith, high, low, glow, uCelestialMode}}
+}
+
+export function setPlaceTimeOfDay(place, isNight) {
+  if (!place?.skyUniforms?.uCelestialMode) return
+  place.skyUniforms.uCelestialMode.value = isNight ? 1.0 : 0.0
+  place.sun.intensity = isNight ? 2.45 : 3.35
+  place.fill.intensity = isNight ? 1.55 : 2.15
 }
 
 export function setPlaceSky(place, colors, fogDensity) {

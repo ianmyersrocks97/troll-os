@@ -1,6 +1,6 @@
 // The unified living world: Minecraft-style voxel homestead (blocks, furniture, portals, vault, workers)
 // merged seamlessly with the destructible Arena City, Townie Meadow, and full Spell Engine (Cleave, Blue, Purple, Domain & 24-god spells).
-import {THREE, detail, createPlace, setPlaceSky, label} from './stage.js'
+import {THREE, detail, createPlace, setPlaceSky, setPlaceTimeOfDay, label} from './stage.js'
 import {GLTFLoader} from 'spatial-loader'
 import {meshOf} from '../../../scaffold/interface/genesis/arena/yard.mjs'
 import {catalogItem} from '../../../scaffold/interface/genesis/arena/forge/catalog.mjs'
@@ -18,6 +18,7 @@ import {createGtaMonsters, heatForSpell, formatWantedStars} from './sandbox/gta-
 import {createFirstPersonViewmodel} from './sandbox/fp-viewmodel.js'
 import {createDistantPixelCritters, createAmbientBugs} from './sandbox/ambient-critters.js'
 import {createBiomeLayer} from './sandbox/skyscraper-toppers.js'
+import {createCityNeonDressing} from './sandbox/city-neon.js'
 import {BIOME_ORDER, getBiomeSpec} from './sandbox/biome-specs.js'
 export {BIOME_ORDER, getBiomeSpec, heatForSpell, formatWantedStars}
 
@@ -106,8 +107,9 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   bits.frustumCulled = false; bits.setColorAt(0, tint); scene.add(bits)
   const burst = (at, colour, n = 24, force = 3) => { for (let i = 0; i < n; i++) { const k = next++ % S, s = spark[k]; s.t = .5 + Math.random() * .6; s.p.copy(at); s.v.set(Math.random() - .5, Math.random() * .9, Math.random() - .5).multiplyScalar(force * 2); s.s = .05 + Math.random() * .09; bits.setColorAt(k, tint.set(colour)) } bits.instanceColor.needsUpdate = true }
 
-  // ---- Sandbox: Alien Biomes + Skyscraper Toppers, Sculpted Untextured Punchable City Citizens & GTA Escalating 3D Monsters
+  // ---- Sandbox: Alien Biomes + Skyscraper Toppers, Physical HexGenieOS City Neon & Streetlamps, Sculpted Citizens & Escalating Monsters
   const biomeLayer = createBiomeLayer({THREE, parentGroup: arenaWorld.group, arenaWorld, lean})
+  const cityNeon = createCityNeonDressing({THREE, parentGroup: arenaWorld.group, arenaWorld, lean})
   const citizens = createCityCitizens({
     THREE, GLTFLoader, bytesOf, createRig, samplePose,
     scene, ground: worldGround, burst, lean,
@@ -126,11 +128,28 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   const punchAnim = {combo: 0, lastAt: 0}
   let prevYaw = 0, prevPitch = 0
 
-  // ---- Distant Pixelated Wildlife Critters (copied from Coach game) + Ambient Winged Bugs + Player Foreground Lantern Light
+  // ---- Distant Pixelated Wildlife Critters (copied from Coach game) + Ambient Winged Bugs + Subtle Player Fill Light
   const critters = createDistantPixelCritters({THREE, scene, ground: worldGround, lean, seed: 2026})
-  const bugs = createAmbientBugs({THREE, scene, ground: worldGround, lean, count: 84})
-  const playerLantern = new THREE.PointLight('#ffd29c', 22, 18, 1.6)
+  const bugs = createAmbientBugs({THREE, scene, ground: worldGround, lean, count: 84, primary: '#00f5ff', accent: '#ff3ce6'})
+  const playerLantern = new THREE.PointLight('#fff0d8', 22, 22, 1.45)
   scene.add(playerLantern)
+
+  // Time-of-day Sun (day: 06:00-18:30) vs Moon (night: 18:30-06:00) driven by local clock or manual toggle
+  const initialHour = new Date().getHours() + new Date().getMinutes() / 60
+  let isNightMode = initialHour < 6 || initialHour >= 18.5
+  function setTimeOfDay(mode = 'auto') {
+    if (mode === 'day' || mode === 'sun') isNightMode = false
+    else if (mode === 'night' || mode === 'moon') isNightMode = true
+    else {
+      const h = new Date().getHours() + new Date().getMinutes() / 60
+      isNightMode = h < 6 || h >= 18.5
+    }
+    setPlaceTimeOfDay(place, isNightMode)
+    arenaWorld.setTimeOfDay?.(isNightMode)
+    cityNeon.setTimeOfDay(isNightMode)
+    return {isNight: isNightMode, label: isNightMode ? 'Moon' : 'Sun'}
+  }
+  setTimeOfDay('auto')
 
   let currentBiomeId = 'classic'
   function setBiome(biomeId) {
@@ -141,7 +160,10 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     place.sun.color.set(spec.sky.sun)
     place.fill.color.set(spec.sky.ambient)
     place.fill.groundColor.set(spec.sky.soil)
-    playerLantern.color.set(spec.sky.glow)
+    setPlaceTimeOfDay(place, isNightMode)
+    arenaWorld.setTimeOfDay?.(isNightMode)
+    cityNeon.setTimeOfDay(isNightMode)
+    playerLantern.color.set(spec.sky.sun)
     critters.setBiomeTint(spec.sky.sun)
     bugs.setPalette(spec.wilderness.accent, spec.city.glow)
     return {...res, spec}
@@ -209,9 +231,11 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   const api = {
     place, scene, crew, things, pins, portals, burst, wanted,
     arenaWorld, spellFX, worldGround, worldBounds: BASE_WORLD_BOUNDS,
-    biomeLayer, citizens, gtaMonsters, viewmodel, critters, bugs,
+    biomeLayer, cityNeon, citizens, gtaMonsters, viewmodel, critters, bugs,
     get biomeId() { return currentBiomeId },
+    get isNight() { return isNightMode },
     setBiome,
+    setTimeOfDay,
     hasPunchTarget(origin, forward) {
       return gtaMonsters.hasTargetNear(origin, forward) || citizens.hasTargetNear(origin, forward)
     },
@@ -329,6 +353,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         arenaWorld.update(dt, localFocus)
         arenaWorld.tread([{x: localFocus.x, z: localFocus.z, r: 1.2}])
         biomeLayer.update(place.time.value)
+        cityNeon.update(place.time.value)
         citizens.update(dt, eye, {frozen: still === 'all', guard})
         gtaMonsters.update(dt, eye, {frozen: still === 'all', guard})
         critters.update(dt, eye, still === 'all')

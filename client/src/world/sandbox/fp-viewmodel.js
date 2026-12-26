@@ -389,12 +389,12 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9} = 
   const camera = new THREE.PerspectiveCamera(fov, aspect, 0.08, 700)
   camera.position.set(0, 0, 0)
 
-  // Dedicated studio key + rim lights for crisp sculpted ASCII hand silhouettes
-  const key = new THREE.DirectionalLight('#fff2e0', 2.4)
+  // Dedicated studio key + subtle cyan/warm rim lights for natural multi-tone sculpted ASCII hands
+  const key = new THREE.DirectionalLight('#ffeed8', 1.45)
   key.position.set(1.2, 2.2, 2.5)
-  const rim = new THREE.DirectionalLight('#86d8ff', 1.35)
+  const rim = new THREE.DirectionalLight('#4ef2ff', 0.95)
   rim.position.set(-2.0, 1.0, -1.5)
-  const amb = new THREE.HemisphereLight('#c4d4f5', '#2a223d', 1.15)
+  const amb = new THREE.HemisphereLight('#b4dcff', '#3a2448', 0.78)
   scene.add(key, rim, amb)
 
   const ownedGeos = []
@@ -402,10 +402,10 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9} = 
   const trackGeo = g => { ownedGeos.push(g); return g }
   const trackMat = m => { ownedMats.push(m); return m }
 
-  // 100% Untextured Shiny vs Matte PBR materials for the hands (unified 6x9 ASCII!)
-  const handMat = createMyr5Material(THREE, {primary: '#d4dce8', finish: 'satin', keyStrength: 0.68, clarity: false})
-  const metalMat = createMyr5Material(THREE, {primary: '#8ea2bc', finish: 'polished-metal', keyStrength: 0.72, clarity: false})
-  const sleeveMat = createMyr5Material(THREE, {primary: '#2c3348', finish: 'matte', keyStrength: 0.55, clarity: false})
+  // Normal multi-tone shaded materials for first-person hands (warm skin/gloves, brushed bronze/steel bracer, dark charcoal sleeve)
+  const handMat = createMyr5Material(THREE, {primary: '#d8a98a', finish: 'satin', roughness: 0.62, metalness: 0.05, keyStrength: 0.52, clarity: false, asciiMaterial: 'character'})
+  const metalMat = createMyr5Material(THREE, {primary: '#b49562', finish: 'brushed-metal', roughness: 0.28, metalness: 0.78, keyStrength: 0.60, clarity: false, asciiMaterial: 'metal'})
+  const sleeveMat = createMyr5Material(THREE, {primary: '#2c3246', finish: 'matte', roughness: 0.86, metalness: 0.06, keyStrength: 0.48, clarity: false, asciiMaterial: 'character'})
 
   const makeSlot = side => {
     const sideSign = side === 'left' ? -1 : 1

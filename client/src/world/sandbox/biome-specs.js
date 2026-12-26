@@ -18,17 +18,17 @@ export const BIOME_ORDER = Object.freeze([
 ])
 
 export const BIOME_SPECS = Object.freeze({
-  // Existing intact Cityscape + Wilderness baseline (never altered)
+  // Classic HexGenieOS Cityscape + Wilderness baseline (clean bright sky so physical city neon & lamps pop!)
   classic: Object.freeze({
     id: 'classic',
-    name: 'Earth Classic',
+    name: 'HexGenie Classic',
     kind: 'classic',
     sky: {
-      zenith: '#040714', high: '#101433', low: '#2d234a', glow: '#9c6c78',
-      fog: '#101433', fogDensity: 0.0055, sun: '#ffdcb4', ambient: '#b3a4e8', soil: '#3a2c48',
+      zenith: '#0e1530', high: '#1d2852', low: '#384574', glow: '#ffd898',
+      fog: '#1c264c', fogDensity: 0.0036, sun: '#fff0d6', ambient: '#b8dcff', soil: '#463854',
     },
-    ascii: {shadowTint: '#060710', blackThreshold: 0.030, contrast: 1.32, colorQuantize: 14.0},
-    terrain: {grass: '#3f7055', tip: '#9fd08a', soil: '#4a3a4c', heat: '#ff7a2c'},
+    ascii: {shadowTint: '#060814', blackThreshold: 0.018, contrast: 1.22, colorQuantize: 18.0},
+    terrain: {grass: '#3d995a', tip: '#8ee682', soil: '#6e5244', heat: '#ff7842'},
     wilderness: {
       propKind: 'none',
       primary: '#5fa873', secondary: '#3a2c48', accent: '#ffd98a',
@@ -49,10 +49,10 @@ export const BIOME_SPECS = Object.freeze({
     name: 'Xenon Crystal',
     kind: 'alien_wilderness',
     sky: {
-      zenith: '#020917', high: '#0a1f3d', low: '#1b3d63', glow: '#5bf5ff',
-      fog: '#091b33', fogDensity: 0.0052, sun: '#9ef5ff', ambient: '#62b6ff', soil: '#14233b',
+      zenith: '#061a38', high: '#12396e', low: '#26659e', glow: '#5bf5ff',
+      fog: '#143866', fogDensity: 0.0042, sun: '#b8fbff', ambient: '#7ce0ff', soil: '#1e355c',
     },
-    ascii: {shadowTint: '#030812', blackThreshold: 0.030, contrast: 1.35, colorQuantize: 14.0},
+    ascii: {shadowTint: '#040b1a', blackThreshold: 0.018, contrast: 1.24, colorQuantize: 18.0},
     terrain: {grass: '#1e6b78', tip: '#6ff0da', soil: '#1c2a48', heat: '#54e8ff'},
     wilderness: {
       propKind: 'crystal_spire',
@@ -74,10 +74,10 @@ export const BIOME_SPECS = Object.freeze({
     name: 'Crimson Mycelia',
     kind: 'alien_wilderness',
     sky: {
-      zenith: '#14030b', high: '#300c1e', low: '#5e1d30', glow: '#ff9654',
-      fog: '#290a18', fogDensity: 0.0056, sun: '#ffb482', ambient: '#d46c8e', soil: '#3b1521',
+      zenith: '#24081a', high: '#52163b', low: '#8c2856', glow: '#ff66cc',
+      fog: '#481432', fogDensity: 0.0044, sun: '#ffc89e', ambient: '#ff8cc8', soil: '#522038',
     },
-    ascii: {shadowTint: '#0d0308', blackThreshold: 0.032, contrast: 1.35, colorQuantize: 14.0},
+    ascii: {shadowTint: '#12040e', blackThreshold: 0.018, contrast: 1.24, colorQuantize: 18.0},
     terrain: {grass: '#7a2b46', tip: '#ff9c6e', soil: '#3d1924', heat: '#ff5d7c'},
     wilderness: {
       propKind: 'mycelium_cap',
@@ -99,10 +99,10 @@ export const BIOME_SPECS = Object.freeze({
     name: 'Aether Reef',
     kind: 'alien_wilderness',
     sky: {
-      zenith: '#031214', high: '#0b2d30', low: '#1b5450', glow: '#8cffcb',
-      fog: '#0a2629', fogDensity: 0.0050, sun: '#c7ffe0', ambient: '#6fd9c4', soil: '#122e30',
+      zenith: '#08242c', high: '#144c54', low: '#26807c', glow: '#8cffcb',
+      fog: '#13464d', fogDensity: 0.0040, sun: '#d4ffe8', ambient: '#84f5df', soil: '#1b474a',
     },
-    ascii: {shadowTint: '#030c0d', blackThreshold: 0.046, contrast: 1.32, colorQuantize: 14.0},
+    ascii: {shadowTint: '#041216', blackThreshold: 0.018, contrast: 1.22, colorQuantize: 18.0},
     terrain: {grass: '#26786a', tip: '#9effc8', soil: '#1a383a', heat: '#6ff0da'},
     wilderness: {
       propKind: 'coral_arch',
@@ -124,10 +124,10 @@ export const BIOME_SPECS = Object.freeze({
     name: 'Obsidian Volt',
     kind: 'alien_wilderness',
     sky: {
-      zenith: '#080314', high: '#190b33', low: '#36165c', glow: '#d966ff',
-      fog: '#140929', fogDensity: 0.0054, sun: '#e0b3ff', ambient: '#9670ff', soil: '#201136',
+      zenith: '#14082e', high: '#321466', low: '#6624a3', glow: '#ff4df0',
+      fog: '#2c1259', fogDensity: 0.0042, sun: '#ecc8ff', ambient: '#b894ff', soil: '#361b5c',
     },
-    ascii: {shadowTint: '#06030d', blackThreshold: 0.048, contrast: 1.36, colorQuantize: 14.0},
+    ascii: {shadowTint: '#090418', blackThreshold: 0.018, contrast: 1.25, colorQuantize: 18.0},
     terrain: {grass: '#3b2663', tip: '#b388ff', soil: '#1d1230', heat: '#ff4df0'},
     wilderness: {
       propKind: 'volt_monolith',

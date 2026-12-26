@@ -179,16 +179,18 @@ void main(){h=position.y;k=tuft;float c=cos(tuft.x*6.283),s=sin(tuft.x*6.283);ve
 #include <color_fragment>
 vec3 af=abs(vFace);vec2 uv=af.x>.7?vBox.zy*vScale.zy:af.y>.7?vBox.xz*vScale.xz:vBox.xy*vScale.xy;vec2 half2=(af.x>.7?vScale.zy:af.y>.7?vScale.xz:vScale.xy)*.5;
 float grain=vnoise(uv*7.+vLit*50.);diffuseColor.rgb*=.8+.34*grain+.12*(vLit-.5);float k=floor(vKind+.5);bool side=af.y<.7;
-if(k==0.&&side){vec2 b=vec2(uv.x/.56+step(.5,fract(uv.y/.52))*.5,uv.y/.26);vec2 f=fract(b);float mortar=max(step(f.x,.05),step(f.y,.09));diffuseColor.rgb*=mix(.86+.28*h21(floor(b)+vLit*9.),.6,mortar);}
+if(k==0.&&side){vec2 b=vec2(uv.x/.56+step(.5,fract(uv.y/.52))*.5,uv.y/.26);vec2 f=fract(b);float mortar=max(step(f.x,.05),step(f.y,.09));diffuseColor.rgb*=mix(.95+.30*h21(floor(b)+vLit*9.),.68,mortar);}
 if(k==1.&&side){vec2 q=abs(uv)-half2*vec2(.56,.7);float in1=max(q.x,q.y);float frame=smoothstep(.0,.03,in1)*smoothstep(.17,.13,in1);
- if(in1<0.){float bars=min(abs(uv.x),abs(uv.y-half2.y*.15));float pane=smoothstep(.02,.045,bars);bool on=vLit>.42;vec3 warm=mix(vec3(1.,.66,.32),vec3(.72,.55,1.),step(.93,vLit));
-  diffuseColor.rgb=mix(vec3(.12,.1,.16),vec3(.1,.13,.24),pane);sheen=pane*.75;if(on){glow=pane*(.55+.45*smoothstep(-half2.y,half2.y,uv.y))*(.75+.25*vnoise(uv*3.+vLit*20.));glowing=warm;}}
- else diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.55,.34),frame);}
-if(k==2.){sheen=.5;float flute=side?smoothstep(.3,.5,abs(fract(uv.x*3.2)-.5)):0.;diffuseColor.rgb*=1.-.35*flute;}
-if(k==6.)diffuseColor.rgb*=.62+.75*vnoise(vBox.xy*9.+vLit*30.)+.25*vBox.y;
-if(k==3.)diffuseColor.rgb*=.78+.5*vnoise(uv*2.3+vLit*30.);
-if(k==4.)diffuseColor.rgb*=.75+.45*vnoise(vec2(uv.x*11.,uv.y*1.4)+vLit*30.);
-if(k==5.){glow=1.6;glowing=vec3(1.,.74,.42);}
+ if(in1<0.){float bars=min(abs(uv.x),abs(uv.y-half2.y*.15));float pane=smoothstep(.02,.045,bars);bool on=vLit>.34;
+  // Mostly warm cozy apartment/office window light (70%), with selective cyan & crimson neon accents (30%)!
+  vec3 winCol=vLit>.86?vec3(.12,.88,.96):vLit>.74?vec3(1.,.26,.46):vec3(1.,.82,.50);
+  diffuseColor.rgb=mix(vec3(.14,.13,.18),vec3(.18,.22,.30),pane);sheen=pane*.85;if(on){glow=pane*(.68+.38*smoothstep(-half2.y,half2.y,uv.y))*(.8+.25*vnoise(uv*3.+vLit*20.));glowing=winCol;}}
+ else{diffuseColor.rgb=mix(diffuseColor.rgb*1.08,vec3(.28,.25,.30),frame*.45);}}
+if(k==2.){sheen=.62;float flute=side?smoothstep(.3,.5,abs(fract(uv.x*3.2)-.5)):0.;diffuseColor.rgb*=1.12-.32*flute;}
+if(k==6.)diffuseColor.rgb*=.78+.75*vnoise(vBox.xy*9.+vLit*30.)+.28*vBox.y;
+if(k==3.)diffuseColor.rgb*=.92+.5*vnoise(uv*2.3+vLit*30.);
+if(k==4.)diffuseColor.rgb*=.88+.45*vnoise(vec2(uv.x*11.,uv.y*1.4)+vLit*30.);
+if(k==5.){glow=1.65;glowing=vLit>.72?vec3(.15,.90,.96):vLit>.52?vec3(1.,.28,.48):vec3(1.,.84,.48);}
 if(k==7.){diffuseColor.rgb*=.8+.3*step(.5,fract(uv.x*1.4))*.5;}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.28,sheen);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=glowing*glow;')
@@ -241,13 +243,15 @@ if(k==7.){diffuseColor.rgb*=.8+.3*step(.5,fract(uv.x*1.4))*.5;}`)
   const cap = new THREE.Mesh(keep(new THREE.ConeGeometry(3.1, 2.7, 16)), keep(new THREE.MeshStandardMaterial({color: '#59406b', roughness: .8})))
   sails.traverse(o => { if (o.isMesh) o.castShadow = !lean })
   cap.castShadow = !lean
-  // ---- upgraded living reflecting water shader (Moon shimmer column, city/sky reflections, concentric ripples & matId=1 Water ASCII glyphs!)
+  // ---- upgraded living reflecting water shader (Neon Cyberpunk reflections, Time-of-Day Sun/Moon shimmer, concentric ripples & matId=1!)
+  const nowH = new Date().getHours() + new Date().getMinutes() / 60
   const waterUniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
     low: {value: new THREE.Color()},
     high: {value: new THREE.Color()},
     glow: {value: new THREE.Color()},
     uRippleCenter: {value: new THREE.Vector3(POND.x, -1.35, POND.z)},
     uRadius: {value: POND.r * 1.1},
+    uCelestialMode: {value: (nowH < 6 || nowH >= 18.5) ? 1.0 : 0.0},
   }])
   const makeWaterMat = radius => {
     const u = THREE.UniformsUtils.clone(waterUniforms)
@@ -256,16 +260,14 @@ if(k==7.){diffuseColor.rgb*=.8+.3*step(.5,fract(uv.x*1.4))*.5;}`)
     return keep(new THREE.ShaderMaterial({
       transparent: false, fog: true, uniforms: u,
       vertexShader: 'varying vec3 w;varying vec2 vLocal;\n#include <fog_pars_vertex>\nvoid main(){vLocal=position.xz;vec4 a=modelMatrix*vec4(position,1.);w=a.xyz;vec4 mvPosition=viewMatrix*a;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
-      fragmentShader: 'uniform vec3 low,high,glow,uRippleCenter;uniform float uTime,uRadius;varying vec3 w;varying vec2 vLocal;\n#include <fog_pars_fragment>\n' + NOISE + /* glsl */`
+      fragmentShader: 'uniform vec3 low,high,glow,uRippleCenter;uniform float uTime,uRadius,uCelestialMode;varying vec3 w;varying vec2 vLocal;\n#include <fog_pars_fragment>\n' + NOISE + /* glsl */`
 void main(){
  vec2 p=w.xz*.65;
- // Layered directional waves + horizontal ripple shimmer
  float e=.10;
  float w1=fbm(p+vec2(uTime*.14,-uTime*.09)),w2=fbm(p*2.1+vec2(-uTime*.18,uTime*.12));
  float a=w1*.65+w2*.35;
  float b=fbm(p+vec2(e,0.)+vec2(uTime*.14,-uTime*.09))*.65+fbm((p+vec2(e,0.))*2.1+vec2(-uTime*.18,uTime*.12))*.35;
  float c=fbm(p+vec2(0.,e)+vec2(uTime*.14,-uTime*.09))*.65+fbm((p+vec2(0.,e))*2.1+vec2(-uTime*.18,uTime*.12))*.35;
- // Concentric expanding circular ripple rings around player tread & ambient rain/splash rings (Unlit Night style!)
  float pd=length(w.xz-uRippleCenter.xz);
  float treadRing=sin(pd*4.8-uTime*6.2)*exp(-pd*.22)*smoothstep(14.,0.,pd);
  float drop1=length(fract(w.xz*.075+vec2(.2,.6))-.5);
@@ -273,25 +275,27 @@ void main(){
  float rip=treadRing*.55+rainRing;
  vec3 n=normalize(vec3((a-b)*2.1+rip*.35,1.,(a-c)*2.1+rip*.35));
  vec3 v=normalize(cameraPosition-w);
- float fres=pow(1.-max(dot(n,v),0.),2.6);
+ float fres=pow(1.-max(dot(n,v),0.),2.3);
  vec3 r=reflect(-v,n);
- // Sky & shimmering reflection column of the celestial moon + distant skyline lights
- vec3 sky=mix(low*1.1,high*.9,smoothstep(0.,.55,max(r.y,0.)));
- vec3 deep=mix(vec3(.02,.04,.09),high*.22,.45);
- vec3 col=mix(deep,sky,.28+.68*fres);
- vec3 moonDir=normalize(vec3(-.14,.30,-.94));
- float moonSpec=pow(max(dot(r,moonDir),0.),26.)*1.95+pow(max(dot(r,moonDir),0.),120.)*2.4;
- // Shimmering moon reflection disc/trail broken by horizontal wave troughs
- float waveBreak=.55+.45*sin(w.z*7.5+w.x*1.2+uTime*3.2+w1*6.);
- col+=mix(vec3(.85,.95,1.),glow,.45)*moonSpec*waveBreak;
- // Subtle vertical reflected city/lantern light columns
- float lightCols=pow(max(0.,sin(w.x*.85+w1*2.4)),12.)*smoothstep(.15,.75,fres)*(.5+.5*sin(w.z*4.5-uTime*2.4));
- col+=glow*lightCols*.48;
- // Bright concentric ripple crest highlights & shoreline foam
+ float isNight=smoothstep(.2,.8,uCelestialMode);
+ // Natural blue-teal mirror water reflecting Sky + Sun/Moon + warm buildings + subtle neon glints!
+ vec3 sky=mix(low*1.25,high*1.15,smoothstep(0.,.55,max(r.y,0.)));
+ vec3 deep=mix(vec3(.05,.18,.34),vec3(.04,.09,.20),isNight);
+ vec3 col=mix(deep,sky,.38+.58*fres);
+ vec3 orbDir=normalize(vec3(-.14,.32,-.93));
+ float orbSpec=pow(max(dot(r,orbDir),0.),40.)*.95+pow(max(dot(r,orbDir),0.),150.)*1.15;
+ float waveBreak=.52+.48*sin(w.z*7.5+w.x*1.2+uTime*3.2+w1*6.);
+ vec3 orbTint=mix(vec3(1.,.78,.34),vec3(.78,.92,1.),isNight);
+ col+=orbTint*orbSpec*waveBreak;
+ // Subtle city window & neon reflections dancing across horizontal waves (not overwhelming!)
+ float colWave=sin(w.x*.65+w1*2.8);
+ float lightCols=pow(max(0.,abs(colWave)),6.)*smoothstep(.08,.68,fres)*(.58+.42*sin(w.z*4.8-uTime*2.6));
+ vec3 cityRefl=mix(vec3(1.,.78,.42),mix(vec3(.15,.88,.96),vec3(1.,.26,.48),step(0.,colWave)),.45);
+ col+=cityRefl*lightCols*.42;
  float crest=smoothstep(.18,.52,abs(rip));
- col+=mix(vec3(.75,.92,1.),glow,.5)*crest*.78;
- float shore=smoothstep(uRadius*.82,uRadius*.99,length(vLocal));
- col+=mix(low,glow,.5)*shore*(.25+.35*w2);
+ col+=mix(vec3(.55,.88,1.),glow,.35)*crest*.55;
+ float shore=smoothstep(uRadius*.80,uRadius*.99,length(vLocal));
+ col+=vec3(.38,.66,.86)*shore*(.22+.28*w2);
  gl_FragColor=vec4(col,1.);
  #include <fog_fragment>
  gl_FragColor.a=0.88;}`
@@ -440,6 +444,11 @@ void main(){
         if (hiCol) wMesh.material.uniforms.high.value.set(hiCol)
         if (glCol) wMesh.material.uniforms.glow.value.set(glCol)
       }
+    },
+    setTimeOfDay(isNight) {
+      const v = isNight ? 1.0 : 0.0
+      pond.material.uniforms.uCelestialMode.value = v
+      cityBasin.material.uniforms.uCelestialMode.value = v
     },
     dispose() { for (const o of owned) o.dispose(); for (const mesh of draw) mesh.dispose(); sun.shadow.map?.dispose(); group.removeFromParent() },
   }

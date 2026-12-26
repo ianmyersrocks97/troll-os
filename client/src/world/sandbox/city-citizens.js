@@ -1,11 +1,12 @@
-// High-Craft Sculpted Regular City Citizens (100% untextured solid-color shiny vs matte, unified 6x9 ASCII).
+// Sculpted Regular City Citizens with normal multi-tone character shading in unified ASCII.
 // Reuses the cleanly-proportioned rigged 3D humanoid packs already embedded in WorldTree.local.html:
 // - Cleanly removes all god-specific held items (userData.item -> hidden) without distorting/squashing geometry.
-// - Strips painted textures completely; dresses each citizen in crisp solid color + shiny or matte finish.
+// - Preserves each character's original normal multi-tone materials (skin, hair, outfits, trim) with key+rim light.
 // - Full GTA street behavior: strolling sidewalks/plazas, panic/flee, tough citizens fighting back,
 //   skeletal stagger ('reel') & ragdoll launch ('thrown') when punched or blasted by spells, and smooth respawn.
 import {loadGuidePack} from '../../../../scaffold/interface/genesis/spatial/pack.mjs'
-import {createMyr5Material} from './myr5-shading.js'
+import {applyAsciiKeyLight} from './myr5-shading.js'
+import {tagAsciiMaterial} from '../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 
 export const CITY_CITIZEN_SPECS = Object.freeze([
   // Right around City Plaza spawn (-40, -11) so the city feels immediately alive
@@ -31,11 +32,12 @@ export const CITY_CITIZEN_SPECS = Object.freeze([
 ])
 
 /**
- * Cleanly converts an embedded god pack into an everyday untextured citizen:
- * hides held weapons/items (userData.item) and replaces painted textures with clean solid color + shiny/matte PBR.
- * Never squashes or distorts mesh vertices.
+ * Cleanly prepares an embedded character pack as a regular city citizen:
+ * hides held weapons/items (userData.item) while preserving each character's original normal multi-tone materials,
+ * adding clean key+rim shading and tagging them for the 'character' ASCII symbol alphabet.
+ * Never flattens characters to a single block color and never squashes/distorts mesh vertices.
  */
-export function prepareCitizenPack(root, material, lean = false) {
+export function prepareCitizenPack(root, lean = false) {
   let itemsHidden = 0
   let meshesStyled = 0
   root.traverse(node => {
@@ -48,7 +50,20 @@ export function prepareCitizenPack(root, material, lean = false) {
       node.castShadow = !lean
       node.receiveShadow = false
       node.frustumCulled = false
-      node.material = material
+      const mats = Array.isArray(node.material) ? node.material : [node.material]
+      for (const m of mats) {
+        if (!m) continue
+        // Embedded glTF character packs default to metalness=1, roughness=1 when metallicRoughnessMap is present,
+        // which kills diffuse Sun/Moon/streetlamp lighting and crushes characters into dark silhouettes.
+        // Clamp metalness/roughness to natural cloth/skin/armor range so characters shade normally under all city lights!
+        if (m.isMeshStandardMaterial) {
+          m.metalness = Math.min(m.metalness ?? 0, m.metalnessMap ? 0.32 : 0.14)
+          m.roughness = Math.min(m.roughness ?? 0.72, 0.72)
+          m.envMapIntensity = Math.max(m.envMapIntensity || 0, 1.0)
+        }
+        applyAsciiKeyLight(m, 0.68)
+        tagAsciiMaterial(m, 'character')
+      }
       meshesStyled++
     }
   })
@@ -79,12 +94,6 @@ export function createCityCitizens({
 
   for (let i = 0; i < specs.length; i++) {
     const spec = specs[i]
-    const mat = createMyr5Material(THREE, {
-      primary: spec.color,
-      finish: spec.finish,
-      keyStrength: 0.62,
-      clarity: false,
-    })
 
     const agent = {
       spec,
@@ -119,7 +128,7 @@ export function createCityCitizens({
         try {
           const pack = await loadGuidePack(THREE, GLTFLoader, bytesOf('god-' + spec.baseGod))
           pack.root.scale.multiplyScalar(0.55)
-          const prepStats = prepareCitizenPack(pack.root, mat, lean)
+          const prepStats = prepareCitizenPack(pack.root, lean)
           const rig = typeof createRig === 'function' ? createRig(pack.root) : null
           pack.root.traverse(o => { if (o.isMesh && o.visible) o.userData.citizenId = spec.id })
           pack.root.position.set(agent.x, agent.y, agent.z)

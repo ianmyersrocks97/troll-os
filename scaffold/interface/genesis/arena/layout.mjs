@@ -35,7 +35,8 @@ export function groundOf(seed) {
   }
 }
 
-const STONES = ['#8a7ba0', '#9786a6', '#767096', '#a08c9c', '#8480a4'], WARM = ['#b58d7c', '#a88078', '#c4a78c']
+// Rich natural regular architectural building tones (warm sandstone, terracotta brick, ochre, slate blue, sage stone)
+const STONES = ['#7c86a8', '#8d82a4', '#6c8a8e', '#9e8878', '#78927c'], WARM = ['#c87c5c', '#ba6856', '#d4a36e', '#c29268']
 /** Every block of the city. Buildings are hollow: they come down like buildings, not like bricks in a box. */
 export function cityBlocks(seed) {
   const r = rng(seed ^ 0x51), out = [], pick = l => l[Math.floor(r() * l.length)]

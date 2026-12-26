@@ -12,7 +12,20 @@ export const colourOf = god => `hsl(${Math.round(GODS.indexOf(god) * 137.5 % 360
 export const nameOf = god => PANTHEON_ROSTER[god].name
 export async function loadGod(id, lean) {
   const pack = await loadGuidePack(THREE, GLTFLoader, bytesOf('god-' + id)), rig = createRig(pack.root)
-  pack.root.traverse(o => { if (o.isMesh) { o.castShadow = !lean; o.frustumCulled = false; [o.material].flat().forEach(m => { keyLight(m); tagAsciiMaterial(m, 'character') }) } })
+  pack.root.traverse(o => {
+    if (o.isMesh) {
+      o.castShadow = !lean; o.frustumCulled = false
+      ;[o.material].flat().forEach(m => {
+        if (m?.isMeshStandardMaterial) {
+          m.metalness = Math.min(m.metalness ?? 0, m.metalnessMap ? 0.35 : 0.16)
+          m.roughness = Math.min(m.roughness ?? 0.72, 0.72)
+          m.envMapIntensity = Math.max(m.envMapIntensity || 0, 1.0)
+        }
+        keyLight(m, .65)
+        tagAsciiMaterial(m, 'character')
+      })
+    }
+  })
   pack.root.scale.multiplyScalar(.56)
   let t = Math.random() * 9, busy = 0, mood = 0
   return {id, root: pack.root, dispose: pack.dispose,

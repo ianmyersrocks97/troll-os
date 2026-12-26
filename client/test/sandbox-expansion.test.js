@@ -21,6 +21,7 @@ import {
 } from '../src/world/sandbox/gta-monsters.js'
 import {BIOME_ORDER, BIOME_SPECS, TOPPER_STYLES, validateBiomeSpec} from '../src/world/sandbox/biome-specs.js'
 import {buildStyleBuildingTopper, createBiomeLayer} from '../src/world/sandbox/skyscraper-toppers.js'
+import {HEXGENIE_NEON_PALETTE, createCityNeonDressing} from '../src/world/sandbox/city-neon.js'
 import {PIXEL_CRITTER_SPECIES, createDistantPixelCritters, createAmbientBugs} from '../src/world/sandbox/ambient-critters.js'
 import {ASCII_MATERIAL_ROWS, ASCII_MATERIAL_ALPHA, tagAsciiMaterial, REALM_PRESS_FRAGMENT} from '../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 import {cityBlocks, groundOf} from '../../scaffold/interface/genesis/arena/layout.mjs'
@@ -52,22 +53,24 @@ test('Clean untextured shiny vs matte PBR shading uses zero textures and stays i
   disposeMyr5ShadingCache()
 })
 
-test('Sculpted City Citizens hide held items without distorting geometry and support full GTA punch & spell beat-up loop', () => {
+test('Sculpted City Citizens preserve normal multi-tone shading, hide held items without distorting geometry, and support full GTA loop', () => {
   assert.ok(CITY_CITIZEN_SPECS.length >= 16)
   const root = new THREE.Group()
   const bodyGeo = new THREE.BoxGeometry(0.6, 1.8, 0.4)
-  const bodyMesh = new THREE.Mesh(bodyGeo, new THREE.MeshStandardMaterial())
+  const origMat = new THREE.MeshStandardMaterial({color: '#d9a484'})
+  const bodyMesh = new THREE.Mesh(bodyGeo, origMat)
   const itemMesh = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.4, 0.1), new THREE.MeshStandardMaterial())
   itemMesh.userData.item = true
   root.add(bodyMesh, itemMesh)
 
-  const mat = createMyr5Material(THREE, {primary: '#4fd1c5', finish: 'matte'})
   const beforeVerts = Float32Array.from(bodyGeo.attributes.position.array)
-  const stats = prepareCitizenPack(root, mat, false)
+  const stats = prepareCitizenPack(root, false)
   assert.equal(itemMesh.visible, false, 'held weapon/item must be hidden')
   assert.equal(stats.itemsHidden, 1)
   assert.equal(stats.meshesStyled, 1)
-  assert.equal(bodyMesh.material, mat)
+  assert.equal(bodyMesh.material, origMat, 'must preserve normal multi-tone character materials rather than flattening to one block color')
+  assert.equal(origMat.userData.asciiMaterialKind, 'character', 'citizen material must be tagged for character ASCII alphabet')
+  assert.equal(origMat.userData.asciiKeyed, true, 'citizen material must get normal ASCII key+rim lighting')
   assert.deepEqual(bodyGeo.attributes.position.array, beforeVerts, 'must never squash or distort sculpted vertices')
 
   // Test GTA punch combo -> stagger -> flee/fight -> KO + spell blast
@@ -203,6 +206,19 @@ test('Alien Biome specs & 12 Skyscraper Toppers align flush on all towers withou
     assert.equal(res.toppers, towers.length)
     assert.ok(res.props >= 12)
   }
+
+  // Physical HexGenieOS city neon tubes, projecting blade signs & kerb streetlamps
+  assert.ok(HEXGENIE_NEON_PALETTE.crimson && HEXGENIE_NEON_PALETTE.cyan && HEXGENIE_NEON_PALETTE.gold)
+  const neon = createCityNeonDressing({THREE, parentGroup: mockWorld.group, arenaWorld: mockWorld, lean: false})
+  assert.equal(neon.towerCount, towers.length, 'must dress every city skyscraper with physical neon tubes & signs')
+  assert.ok(neon.lampCount >= 10, 'must place physical kerb streetlamps around city plaza')
+  assert.ok(neon.lightCount >= 4, 'must attach localized neon PointLights to streetlamps')
+  neon.setTimeOfDay(true)
+  neon.update(1.5)
+  neon.setTimeOfDay(false)
+  neon.update(2.5)
+  neon.dispose()
+
   layer.dispose()
   disposeMyr5ShadingCache()
 })
@@ -249,6 +265,7 @@ test('Unified 100% ASCII defaults & zero external network/fetch violations acros
     '../src/world/sandbox/ambient-critters.js',
     '../src/world/sandbox/biome-specs.js',
     '../src/world/sandbox/skyscraper-toppers.js',
+    '../src/world/sandbox/city-neon.js',
   ]
   for (const rel of files) {
     const src = readFileSync(join(import.meta.dirname, rel), 'utf8')

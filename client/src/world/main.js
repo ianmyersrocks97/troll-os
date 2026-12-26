@@ -546,6 +546,13 @@ async function start() {
     panels.say(`Biome: ${res.spec.name}${res.toppers ? ` (${res.toppers} topped skyscrapers, ${res.props} alien flora)` : ' (classic cityscape & meadow)'}`, 2600)
     return res
   }
+  function setTimeOfDay(mode) {
+    const res = base.setTimeOfDay(mode)
+    if (!stage.is2D) stage.light(base.place)
+    paintWorldBar()
+    panels.say(res.isNight ? 'Time: Neon Night (Moon out)' : 'Time: Neon Day (Sun out)', 1800)
+    return res
+  }
   function cycleBiome() {
     const idx = BIOME_ORDER.indexOf(base.biomeId)
     return setBiome(BIOME_ORDER[(idx + 1) % BIOME_ORDER.length])
@@ -561,7 +568,8 @@ async function start() {
         el('button', {type: 'button', onclick: () => teleportSpot('homestead'), title: 'Jump to Homestead'}, 'Base'),
         el('button', {type: 'button', onclick: () => teleportSpot('city'), title: 'Jump to City Plaza (GTA sandbox)'}, 'City'),
         el('button', {type: 'button', onclick: () => teleportSpot('meadow'), title: 'Jump to Wilderness'}, 'Wilds'),
-        el('button', {type: 'button', onclick: () => cycleBiome(), title: 'Switch Earth / Alien Biome (K)'}, curBiome.name),
+        el('button', {type: 'button', onclick: () => cycleBiome(), title: 'Switch Neon / Alien Biome (K)'}, curBiome.name),
+        el('button', {type: 'button', onclick: () => setTimeOfDay(base.isNight ? 'day' : 'night'), title: 'Toggle Time of Day: Sun (Day) / Moon (Night) (J)'}, base.isNight ? '☾ Moon' : '☀ Sun'),
         el('button', {type: 'button', ariaPressed: String(stars > 0), '--c': stars >= 4 ? '#ff4864' : stars >= 2 ? '#ff9c54' : '#ffe066', onclick: () => { base.gtaMonsters.reset(); paintWorldBar(); panels.say('Wanted cleared — peaceful city restored.', 1800) }, title: 'GTA Wanted Level (click to clear)'}, `${formatWantedStars(stars)}${mobCount ? ` · ${mobCount}` : ''}`),
         el('button', {type: 'button', onclick: () => setBuildMode(!buildMode), ariaPressed: String(buildMode), title: 'Toggle Voxel Build Bar (B / Tab)'}, buildMode ? 'Build: On' : 'Build'),
         el('button', {type: 'button', onclick: () => { base.resetArena(); paintWorldBar(); panels.say('City, rings & Wanted level reset.', 1800) }, title: 'Restore city & clear rings (Shift+R)'}, 'Mend'),
@@ -679,6 +687,7 @@ async function start() {
       },
       KeyO: () => setSpellPullout(spellPullout < 0.25 ? 0.50 : spellPullout < 0.70 ? 0.85 : 0.0),
       KeyK: () => { if (level === 'base') cycleBiome() },
+      KeyJ: () => { if (level === 'base') setTimeOfDay(base.isNight ? 'day' : 'night') },
       KeyB: () => panels.toggle('shop'),
       KeyL: () => panels.toggle('wire'),
       KeyM: () => panels.toggle('menu'),
@@ -831,7 +840,7 @@ async function start() {
   store.put('queue', 'built', [...made]).catch(() => {})
   base.changed(null); player.put(room.player); mend()
   await jobs.restore()
-  if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, act, keeper, gate, clock, head, link, handSigns, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setSpellPullout, setBiome, cycleBiome, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get spellPullout() { return spellPullout }, get heroPullout() { return heroPullout }, get ringPullout() { return ringPullout }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, act, keeper, gate, clock, head, link, handSigns, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setSpellPullout, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get spellPullout() { return spellPullout }, get heroPullout() { return heroPullout }, get ringPullout() { return ringPullout }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
   handle = 1; keeper.begin(); go('tree'); warp = 0; tide(); stage.start()
   if (stage.is2D) panels.say('WebGL2 is unavailable here. Showing 2D view; click gods or job cards, and use Workshop, Wire, and Menu controls.', 7000)
   if (broken) panels.say(`Your saved base was damaged. ${state ? 'This is the copy from this browser' : 'This is a fresh one'}; the damaged file is kept as ${broken}.`, 12_000)

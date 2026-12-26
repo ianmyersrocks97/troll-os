@@ -129,8 +129,8 @@ void main(){
   float mist=fbm2(cellCenter*vec2(4.2,2.6)+vec2(uTime*.035,-uTime*.012));
   float mistVeil=fogAmt*(.45+.55*smoothstep(.28,.76,mist));
   if(cellDepth>320.){matRow=5;} // distant sky uses atmosphere alphabet
-  vec3 luminousFog=mix(uFogColor*1.55,uFogColor*2.25+vec3(.04,.05,.07),mist);
-  sceneColor=mix(sceneColor,luminousFog,mistVeil*.52);
+  vec3 luminousFog=mix(uFogColor*1.15,uFogColor*1.45+vec3(.02,.03,.05),mist);
+  sceneColor=mix(sceneColor,luminousFog,mistVeil*.34);
   vec3 boosted=pow(max(sceneColor,0.),vec3(1./max(uContrast,.1)));
   float luma=luma709(boosted);
   // Subtle eerie mist dots floating in far atmospheric fog shadows (Unlit Night style!)
@@ -168,13 +168,14 @@ void main(){
   int tx=gIdx*gw+clamp((aIn.x*gw)/aCell.x,0,gw-1);
   int ty=safeRow*gh+clamp(((aCell.y-1-aIn.y)*gh)/aCell.y,0,gh-1);
   float glyphMask=texelFetch(tRealmAtlas,ivec2(tx,ty),0).r;
-  // Quantized terminal pigment with depth contrast + specular highlight pop on metal/water
+  // Rich natural color preservation + vibrant terminal pigment (keeps regular world/character hues saturated instead of washing to white!)
   vec3 quantColor=floor(boosted*uColorQuantize+.5)/max(uColorQuantize,1.);
-  float sat=mix(.74,1.16,smoothstep(0.,.35,normLuma));
-  float specBoost=(matRow==1||matRow==3)?(.16*pow(normLuma,2.2)):0.;
-  vec3 pigment=clamp(mix(vec3(luma),quantColor,sat)*(0.98+0.30*normLuma+specBoost),0.,1.);
+  float sat=mix(1.12,1.42,smoothstep(0.,.38,normLuma));
+  float specBoost=(matRow==1||matRow==3)?(.10*pow(normLuma,2.4)):0.;
+  vec3 richColor=clamp(mix(vec3(luma),quantColor,sat),0.,1.);
+  vec3 pigment=clamp(richColor*(0.94+0.18*normLuma+specBoost),0.,1.);
   // Subtle cell-glow bleed around bright reflections, torches & armor highlights
-  vec3 cellBg=mix(uShadowTint,pigment*.22,smoothstep(.40,1.,normLuma));
+  vec3 cellBg=mix(uShadowTint,pigment*.26,smoothstep(.35,1.,normLuma));
   vec3 finalColor=mix(cellBg,pigment,glyphMask);
   gl_FragColor=vec4(mix(own.rgb,finalColor,asciiMix),1.);
   return;

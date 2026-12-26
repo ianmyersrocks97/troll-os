@@ -1,8 +1,9 @@
-// GTA-Style Escalating Wanted Heat & 3D Monster Incursion System (100% untextured shiny vs matte, unified 6x9 ASCII).
+// GTA-Style Escalating Wanted Heat & 3D Monster Incursion System (normal multi-tone 3D shading in unified ASCII).
 // Starts peaceful (0★) so you can GTA around & beat up regular citizens; punching citizens & especially unleashing
 // more and more abilities rapidly climbs Wanted Stars (1★..5★) and brings waves of increasingly huge sculpted 3D monsters
 // into the city (all 12 SHA-256 verified monster GLBs from scaffold/interface/genesis/arena/monsters/).
-import {createMyr5Material} from './myr5-shading.js'
+import {resolveFinishParams, applyAsciiKeyLight} from './myr5-shading.js'
+import {tagAsciiMaterial} from '../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 
 export const WANTED_TIERS = Object.freeze([
   {stars: 0, minHeat: 0, maxActive: 0, spawnInterval: 99, label: 'Calm City', pool: []},
@@ -14,19 +15,66 @@ export const WANTED_TIERS = Object.freeze([
 ])
 
 export const MONSTER_ARCHETYPES = Object.freeze({
-  werewolf:  {name: 'Crash Stalker',  height: 2.7, hp: 4,  speed: 5.4, reach: 2.6, damage: 1, color: '#6b7588', finish: 'matte',          hover: 0},
-  demon:     {name: 'Ember Fiend',    height: 2.9, hp: 5,  speed: 4.9, reach: 2.8, damage: 1, color: '#e84855', finish: 'shiny',          hover: 0},
-  camazotz:  {name: 'Night Wing',     height: 3.0, hp: 4,  speed: 5.8, reach: 3.0, damage: 1, color: '#a26bff', finish: 'shiny',          hover: 1.3},
-  cerberus:  {name: 'Dread Hound',    height: 2.5, hp: 6,  speed: 5.6, reach: 2.8, damage: 1, color: '#c95d3e', finish: 'matte',          hover: 0},
-  brute:     {name: 'Street Crusher', height: 4.2, hp: 9,  speed: 3.8, reach: 3.8, damage: 1, color: '#c99052', finish: 'brushed-metal',  hover: 0},
-  minotaur:  {name: 'Iron Horn',      height: 4.4, hp: 10, speed: 4.3, reach: 3.8, damage: 1, color: '#9c3648', finish: 'matte',          hover: 0},
-  troll:     {name: 'Slab Troll',     height: 4.7, hp: 11, speed: 3.5, reach: 4.1, damage: 1, color: '#588a6e', finish: 'matte',          hover: 0},
-  mech:      {name: 'Siege Mech',     height: 5.8, hp: 14, speed: 3.7, reach: 4.6, damage: 1, color: '#a8c2d8', finish: 'polished-metal', hover: 0},
-  queen:     {name: 'Hive Queen',     height: 5.4, hp: 13, speed: 4.2, reach: 4.4, damage: 1, color: '#e058a8', finish: 'shiny',          hover: 0.4},
-  shoggoth:  {name: 'Void Mass',      height: 5.2, hp: 14, speed: 3.6, reach: 4.5, damage: 1, color: '#42c9b8', finish: 'shiny',          hover: 0},
-  leviathan: {name: 'Sky Leviathan',  height: 9.8, hp: 22, speed: 3.4, reach: 6.8, damage: 2, color: '#58d4ff', finish: 'polished-metal', hover: 0.8},
-  kraken:    {name: 'Abyss Kraken',   height: 10.6, hp: 26, speed: 3.2, reach: 7.2, damage: 2, color: '#ff4864', finish: 'polished-metal', hover: 0},
+  werewolf:  {name: 'Crash Stalker',  height: 2.7, hp: 4,  speed: 5.4, reach: 2.6, damage: 1, color: '#6e7688', underbelly: '#b8a898', crest: '#303444', eye: '#ffba42', finish: 'matte',          hover: 0},
+  demon:     {name: 'Ember Fiend',    height: 2.9, hp: 5,  speed: 4.9, reach: 2.8, damage: 1, color: '#c8424c', underbelly: '#f09468', crest: '#3e1422', eye: '#ffd858', finish: 'satin',          hover: 0},
+  camazotz:  {name: 'Night Wing',     height: 3.0, hp: 4,  speed: 5.8, reach: 3.0, damage: 1, color: '#6b4ba8', underbelly: '#b894e8', crest: '#22143c', eye: '#4ef8ff', finish: 'satin',          hover: 1.3},
+  cerberus:  {name: 'Dread Hound',    height: 2.5, hp: 6,  speed: 5.6, reach: 2.8, damage: 1, color: '#a8523b', underbelly: '#dfb08c', crest: '#381814', eye: '#ff6e42', finish: 'matte',          hover: 0},
+  brute:     {name: 'Street Crusher', height: 4.2, hp: 9,  speed: 3.8, reach: 3.8, damage: 1, color: '#a87a4e', underbelly: '#e0be96', crest: '#3d2c1e', eye: '#ffe066', finish: 'brushed-metal',  hover: 0},
+  minotaur:  {name: 'Iron Horn',      height: 4.4, hp: 10, speed: 4.3, reach: 3.8, damage: 1, color: '#8a3c46', underbelly: '#d6a48e', crest: '#2e161c', eye: '#ff9e4a', finish: 'matte',          hover: 0},
+  troll:     {name: 'Slab Troll',     height: 4.7, hp: 11, speed: 3.5, reach: 4.1, damage: 1, color: '#58826a', underbelly: '#a8c9a0', crest: '#263c30', eye: '#d8ff66', finish: 'matte',          hover: 0},
+  mech:      {name: 'Siege Mech',     height: 5.8, hp: 14, speed: 3.7, reach: 4.6, damage: 1, color: '#7892ac', underbelly: '#c8dceb', crest: '#2b3648', eye: '#00f5ff', finish: 'polished-metal', hover: 0},
+  queen:     {name: 'Hive Queen',     height: 5.4, hp: 13, speed: 4.2, reach: 4.4, damage: 1, color: '#b8488c', underbelly: '#f0a6cc', crest: '#36122c', eye: '#ff52e6', finish: 'shiny',          hover: 0.4},
+  shoggoth:  {name: 'Void Mass',      height: 5.2, hp: 14, speed: 3.6, reach: 4.5, damage: 1, color: '#389e92', underbelly: '#92f0dc', crest: '#14383a', eye: '#68ff9e', finish: 'shiny',          hover: 0},
+  leviathan: {name: 'Sky Leviathan',  height: 9.8, hp: 22, speed: 3.4, reach: 6.8, damage: 2, color: '#469ac8', underbelly: '#b4ecff', crest: '#163656', eye: '#00f5ff', finish: 'polished-metal', hover: 0.8},
+  kraken:    {name: 'Abyss Kraken',   height: 10.6, hp: 26, speed: 3.2, reach: 7.2, damage: 2, color: '#c43e58', underbelly: '#f5a0a8', crest: '#3a1020', eye: '#ffd154', finish: 'polished-metal', hover: 0},
 })
+
+/**
+ * Creates a natural multi-tone shaded 3D monster material (dorsal armor/crest, lighter front chest/underbelly,
+ * sculpted crevice contrast, and luminous head/chest accents) instead of a flat single-color block.
+ */
+function createMonsterShadedMaterial(THREE, arch) {
+  const f = resolveFinishParams(arch.finish)
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(arch.color),
+    roughness: f.roughness,
+    metalness: f.metalness,
+    clearcoat: f.clearcoat,
+    clearcoatRoughness: f.clearcoatRoughness,
+    envMapIntensity: f.envMapIntensity,
+  })
+  const uBelly = {value: new THREE.Color(arch.underbelly || '#d8ccb8')}
+  const uCrest = {value: new THREE.Color(arch.crest || '#262034')}
+  const uEye = {value: new THREE.Color(arch.eye || '#00f5ff')}
+  mat.onBeforeCompile = s => {
+    s.uniforms.uBelly = uBelly
+    s.uniforms.uCrest = uCrest
+    s.uniforms.uEye = uEye
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vMobPos,vMobNorm;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMobPos=position;vMobNorm=normalize(normal);')
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uBelly,uCrest,uEye;\nvarying vec3 vMobPos,vMobNorm;')
+      .replace('#include <color_fragment>', /* glsl */`
+#include <color_fragment>
+float frontMask=smoothstep(0.05,0.68,vMobNorm.z)*smoothstep(0.18,0.45,vMobPos.y)*smoothstep(0.84,0.58,vMobPos.y);
+float dorsalMask=clamp(smoothstep(0.15,0.75,vMobNorm.y)*0.65+smoothstep(-0.05,-0.65,vMobNorm.z)*0.55+smoothstep(0.76,0.98,vMobPos.y)*0.35,0.,1.);
+float footAO=mix(0.68,1.08,smoothstep(0.0,0.32,vMobPos.y));
+float ridge=0.90+0.16*sin(vMobPos.y*28.0+abs(vMobPos.x)*14.0);
+diffuseColor.rgb=mix(diffuseColor.rgb,uBelly,frontMask*0.62);
+diffuseColor.rgb=mix(diffuseColor.rgb,uCrest,dorsalMask*0.56);
+diffuseColor.rgb*=footAO*ridge;`)
+      .replace('#include <emissivemap_fragment>', /* glsl */`
+#include <emissivemap_fragment>
+float eyeBand=smoothstep(0.06,0.0,abs(vMobPos.y-0.83))*smoothstep(0.35,0.72,vMobNorm.z)*smoothstep(0.14,0.02,abs(abs(vMobPos.x)-0.075));
+float chestSeam=smoothstep(0.05,0.0,abs(vMobPos.y-0.56))*smoothstep(0.55,0.88,vMobNorm.z)*smoothstep(0.10,0.0,abs(vMobPos.x));
+totalEmissiveRadiance+=uEye*(eyeBand*1.8+chestSeam*0.55);`)
+  }
+  mat.customProgramCacheKey = () => `monster-multitone-${arch.finish}`
+  applyAsciiKeyLight(mat, 0.56)
+  tagAsciiMaterial(mat, arch.finish.includes('metal') ? 'metal' : 'character')
+  return mat
+}
 
 export const SPELL_HEAT_COST = Object.freeze({
   'genie.cleave': 14,
@@ -73,6 +121,7 @@ export function createGtaMonsters({
 
   const loader = GLTFLoader ? new GLTFLoader() : null
   const geoCache = new Map()
+  const matCache = new Map()
   const fallbackGeos = []
   const active = []
   let heat = 0
@@ -125,12 +174,11 @@ export function createGtaMonsters({
     const z = Math.max(-115, Math.min(78, basePos.z + Math.sin(angle) * dist))
     const y = ground(x, z)
 
-    const mat = createMyr5Material(THREE, {
-      primary: arch.color,
-      finish: arch.finish,
-      keyStrength: 0.68,
-      clarity: false,
-    })
+    let mat = matCache.get(kindId)
+    if (!mat) {
+      mat = createMonsterShadedMaterial(THREE, arch)
+      matCache.set(kindId, mat)
+    }
 
     const root = new THREE.Group()
     root.position.set(x, y, z)
@@ -446,6 +494,8 @@ export function createGtaMonsters({
       for (const m of [...active]) removeMonster(m)
       group.removeFromParent()
       for (const g of fallbackGeos) g.dispose()
+      for (const m of matCache.values()) m.dispose()
+      matCache.clear()
       for (const p of geoCache.values()) p.then(g => g.dispose?.(), () => {})
       geoCache.clear()
     },
