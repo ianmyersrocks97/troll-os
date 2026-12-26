@@ -13,25 +13,29 @@
       "id": "street_shockwave_slam",
       "sidecar": "/assets/vfx/street_shockwave_slam.efkefc.meta.json",
       "effect_path": "/assets/vfx/street_shockwave_slam.efkefc",
-      "binary_status": "awaiting_pinned_effekseer_cli"
+      "binary_status": "awaiting_pinned_effekseer_cli",
+      "binary_present": false
     },
     {
       "id": "elemental_fireball",
       "sidecar": "/assets/vfx/elemental_fireball.efkefc.meta.json",
       "effect_path": "/assets/vfx/elemental_fireball.efkefc",
-      "binary_status": "awaiting_pinned_effekseer_cli"
+      "binary_status": "awaiting_pinned_effekseer_cli",
+      "binary_present": false
     },
     {
       "id": "cosmic_flight_dash",
       "sidecar": "/assets/vfx/cosmic_flight_dash.efkefc.meta.json",
       "effect_path": "/assets/vfx/cosmic_flight_dash.efkefc",
-      "binary_status": "awaiting_pinned_effekseer_cli"
+      "binary_status": "awaiting_pinned_effekseer_cli",
+      "binary_present": false
     },
     {
       "id": "kaiju_atomic_beam",
       "sidecar": "/assets/vfx/kaiju_atomic_beam.efkefc.meta.json",
       "effect_path": "/assets/vfx/kaiju_atomic_beam.efkefc",
-      "binary_status": "awaiting_pinned_effekseer_cli"
+      "binary_status": "awaiting_pinned_effekseer_cli",
+      "binary_present": false
     }
   ]
 }
