@@ -33,9 +33,10 @@ export function plain(j) {
   return `${j.title} is ${j.order.cmd === 'order.temple' ? `open. Walk through it to reach ${who}` : j.order.cmd === 'order.room' ? 'built, with a lantern inside' : 'finished and stands where you wanted it'}. This PC worked ${s} seconds on it.`
 }
 
-export function createPanels({act, jobs, get}) {
+/** genie: he is the window every page is shown in. menus: his own pages (genie/menus.js). */
+export function createPanels({act, jobs, get, genie, menus}) {
   const side = $('side'), state = {open: null, job: null, tab: 'Log', god: 'golem', zone: null, detail: 'draft', temple: 'zeus', text: '{"cmd": "block.set", "x": 32, "y": 5, "z": 41, "block": "gold"}', answer: ''}
-  let live = [], sayT = 0
+  let live = []
   const button = (text, onclick, o = {}) => el('button' + (o.main ? '.main' : ''), {type: 'button', onclick, title: o.title}, text)
   const tidy = p => p?.catch?.(e => api.say(e.message))
   function controls(j) {
@@ -78,7 +79,13 @@ export function createPanels({act, jobs, get}) {
         el('h3', {}, 'Commands'), el('pre', {}, 'block.set  block.fill\nthing.put  thing.remove\npin.put  pin.remove\ntemple.close\norder.furniture  order.temple  order.room\nview.go {"level": "tree|realm|base", "god": "golem"}\n\nblocks: ' + BLOCKS.filter(Boolean).map(b => b.id).join(' '))]
     },
   }
+  /** Pages of the Genie's own menu: groups of buttons. */
+  const offer = groups => groups.flatMap(({title, key, items}) => [title && el('h3', {}, title, key && el('kbd', {}, key)), el('div.offer', {}, ...items.map(i => el('button' + (i.danger ? '.danger' : ''), {type: 'button', id: 'do-' + i.id, 'aria-pressed': i.on === undefined ? undefined : i.on, onpointerenter: i.quip && (e => { if (e.pointerType === 'mouse') genie.react('quip', {line: i.quip}) }),
+    onclick() { const page = state.open; i.run(); if (state.open === page) i.stay ? paint() : api.close() }}, el('b', {}, i.label), i.key && el('kbd', {}, i.key), i.hint && el('small', {}, i.hint))))])
   const PAGES = {
+    genie() { const m = menus.page('genie'), now = el('p.now'), fresh = () => { now.textContent = get().meter }; fresh(); live.push(fresh); return [m.title, ...offer(m.groups), now] },
+    world() { const m = menus.page('world'); return [m.title, ...offer(m.groups)] },
+    arcane() { const m = menus.page('arcane'); return [m.title, ...offer(m.groups)] },
     shop() {
       const have = get(), detail = el('select', {'aria-label': 'Detail', onchange: e => { state.detail = e.target.value; e.target.blur(); paint() }}, ...['draft', 'fine', 'museum'].map(d => el('option', {value: d, selected: d === state.detail}, d)))
       const cost = item => time(jobs.speed ? estimateSec({id: item, detail: state.detail}, jobs.speed) : null), order = o => () => act.run({...o, detail: state.detail})
@@ -107,7 +114,8 @@ export function createPanels({act, jobs, get}) {
         }
         freshZone(); live.push(freshZone)
       }
-      return ['World Tree Zones',
+      return ['Travel', ...offer(menus.page('travel').groups),
+        el('h3', {}, 'World Tree Zones'),
         el('div.row', {},
           button('Overview (Whole Tree)', () => { state.zone = null; act.overview?.(); paint() }, {main: !z}),
           ...THEME_IDS.map(id => button(THEMES[id].label, () => { act.theme?.(id); paint() }, {main: get().theme === id})),
@@ -189,15 +197,15 @@ export function createPanels({act, jobs, get}) {
     },
     menu() {
       const s = get(), keys = (...rows) => el('dl', {}, ...rows.flatMap(([k, t]) => [el('dt', {}, k), el('dd', {}, t)])), flip = (on, name, small, f) => el('label.flip', {}, el('input', {type: 'checkbox', checked: on, onchange: e => f(e.target.checked)}), el('div', {}, name, small && el('small', {}, small)))
-      return ['Menu', el('p.now', {}, s.saved), el('div.row', {}, button('Save to a file', act.download), button('Load a file', act.upload), button('Undo', act.undo)),
+      return ['Settings', el('p.now', {}, s.saved), el('div.row', {}, button('Save to a file', act.download), button('Load a file', act.upload), button('Undo', act.undo)),
         el('h3', {}, 'Environment Theme'), el('div.row', {}, ...THEME_IDS.map(id => button(THEMES[id].title, () => { act.theme?.(id); paint() }, {main: s.theme === id}))),
         el('h3', {}, 'Compute Tier'), el('div.row', {},
           button('Full 3D', () => act.computeTier?.('full'), {main: s.computeTier === 'full'}),
           button('Freeze 3D (Still)', () => act.computeTier?.('still'), {main: s.computeTier === 'still'}),
           button('Release GPU (Headless)', () => act.computeTier?.('headless'), {main: s.computeTier === 'headless'})),
         s.computeNote && el('p', {}, s.computeNote),
-        el('h3', {}, 'Lean and fight with the camera'), flip(s.camera, 'Use the webcam', s.cameraNote, act.camera), flip(s.sound, 'Sound', null, act.sound),
-        el('h3', {}, 'Keys'), keys(['T N H', 'Tree, realm, my base'], ['G V', 'Zones inspector, switch theme'], ['W A S D', 'Walk. Shift runs, Space jumps'], ['Mouse', 'Look. Left breaks or strikes, right places'], ['1 to 0', 'Choose a block, or turn the wheel'], ['E', 'Use what you look at'], ['R', 'Take away furniture or a pin'], ['U', 'Undo'], ['Z X', 'Lean left, lean right'], ['F', 'Hold to guard. After 0.3 s you are in a fight'], ['B L M', 'Workshop, wire, menu'], ['Esc', 'Mouse back']),
+        el('h3', {}, 'Lean and fight with the camera'), flip(s.camera, 'Use the webcam', s.cameraNote, act.camera), flip(s.sound, 'Sound', null, act.sound), ...offer(menus.page('chat').groups),
+        el('h3', {}, 'Keys'), keys(['T N H', 'Tree, realm, my base'], ['M', 'Me. Open and close'], ['G V P', 'Travel and zones, switch theme, symbols or engraved'], ['K J', 'In your base: next biome, sun or moon'], ['Tab Q C', 'Punch or spells, cast, punch'], ['W A S D', 'Walk. Shift runs, Space jumps'], ['Mouse', 'Look. Left breaks or strikes, right places'], ['1 to 0', 'Choose a block, or turn the wheel'], ['E', 'Use what you look at'], ['R', 'Take away furniture or a pin'], ['U', 'Undo'], ['Z X', 'Lean left, lean right'], ['F', 'Hold to guard. After 0.3 s you are in a fight'], ['B L', 'Workshop, wire'], ['Esc', 'Close me, mouse back']),
         el('h3', {}, 'Fights'), el('p', {}, 'In a fight, time runs only as fast as you do. Hold an open palm to the camera for 0.6 s to set where your head rests. Turn your head more than 10° to circle what you are locked on.'),
         el('p', {}, 'The Kraken comes when graphics memory is above 85 %. Beating it is for the trophy. Only closing a program frees memory.'),
         el('h3', {}, 'Voices'), el('p', {}, 'Handoffs are written, not spoken: this build has no recorded lines.')]
@@ -209,20 +217,20 @@ export function createPanels({act, jobs, get}) {
     const top = side.scrollTop, focus = fields().indexOf(document.activeElement)
     live = []
     const [title, ...body] = PAGES[state.open]()
-    side.replaceChildren(el('button.shut', {type: 'button', 'aria-label': 'Close', onclick: () => api.close()}, '×'), el('h2', {}, title), ...body.filter(Boolean))
+    side.replaceChildren(el('button.shut', {type: 'button', 'aria-label': 'Close', onclick: () => api.close()}, '×'), state.open === 'genie' ? '' : el('button.back', {type: 'button', onclick: () => api.show('genie')}, '< back'), el('h2', {}, title), ...body.filter(Boolean))
     side.scrollTop = top; if (focus >= 0) fields()[focus]?.focus({preventScroll: true})
   }
-  const mark = () => document.querySelectorAll('[data-panel]').forEach(b => b.setAttribute('aria-expanded', b.dataset.panel === state.open))
   setInterval(() => live.forEach(f => f()), 250)
   const api = {
     state, paint, get open() { return state.open },
-    show(name, o = {}) { Object.assign(state, o); state.open = name; side.hidden = false; side.scrollTop = 0; paint(); side.focus(); act.opened(true); mark() },
+    show(name, o = {}) { Object.assign(state, o); const fresh = state.open !== name; state.open = name; side.inert = false; side.scrollTop = 0; paint(); if (fresh) { side.classList.remove('on'); void side.offsetWidth } side.classList.add('on'); genie.open(name); side.focus({preventScroll: true}); act.opened(true) },
     toggle(name) { state.open === name ? api.close() : api.show(name, name === 'wire' ? {job: null} : {}) },
-    close() { if (!state.open) return; state.open = null; side.hidden = true; live = []; act.opened(false); mark() },
+    close() { if (!state.open) return; state.open = null; side.inert = true; side.classList.remove('on'); live = []; genie.open(null); act.opened(false) },
     wire(j) { api.show('wire', {job: j}) },
     /** The queue changed: the page that shows it is laid anew, but never under somebody's typing. */
-    fresh() { if (state.open && state.open !== 'menu' && !(state.open === 'wire' && state.tab === 'Scene') && document.activeElement?.tagName !== 'SELECT') paint() },
-    say(text, ms = 4200) { const s = $('say'); s.textContent = text; s.classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => s.classList.remove('on'), ms) },
+    fresh() { if (state.open && !['menu', 'genie', 'world', 'arcane'].includes(state.open) && !(state.open === 'wire' && state.tab === 'Scene') && document.activeElement?.tagName !== 'SELECT') paint() },
+    /** News comes out of the Genie's mouth. */
+    say(text, ms = 4200) { genie.say(text, ms) },
     receipt(j) {
       const li = el('li', {'--c': j.state === 'failed' ? 'var(--rose)' : colourOf(j.god)}), off = () => li.remove(), pin = (w, t) => button(t, () => { if (act.pin(j, w)) off() })
       const raw = j.source === 'hive' ? `[HIVE task ${j.hiveId}]` : `[worker bake ${j.item} --seed ${j.seed} --detail ${j.order.detail}]\n[${num(j.samples)} samples, ${num(j.triangles)} triangles]`
@@ -235,7 +243,6 @@ export function createPanels({act, jobs, get}) {
       name.textContent = f.name; bar.hidden = f.hp === null; bar.value = f.hp ?? 0; $('hearts').textContent = '♥'.repeat(f.hearts); $('pace').textContent = `time ×${f.pace.toFixed(2)}`
     },
   }
-  mark()
   return api
 }
 

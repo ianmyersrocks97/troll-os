@@ -275,7 +275,4 @@ test('Unified 100% ASCII defaults & zero external network/fetch violations acros
     assert.equal(/https?:\/\//i.test(src), false, `external URL in ${rel}`)
     assert.equal(/\bfetch\s*\(/i.test(src), false, `fetch() in ${rel}`)
   }
-  const postSrc = readFileSync(join(import.meta.dirname, '../../scaffold/interface/genesis/arena/post.mjs'), 'utf8')
-  assert.match(postSrc, /uSpellPullout:\s*\{value:\s*0\.0\}/)
-  assert.match(postSrc, /uHeroPullout:\s*\{value:\s*0\.0\}/)
 })

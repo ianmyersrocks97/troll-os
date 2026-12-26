@@ -185,7 +185,7 @@ export function printPack(THREE, root, {lean = false} = {}) {
     // How near the eye is to him: his head or his hips, not his feet.
     eye.setFromMatrixPosition(a[2].matrixWorld)
     stir.value.z = Math.min(at.setFromMatrixPosition(head.matrixWorld).distanceTo(eye), at.setFromMatrixPosition(hips.matrixWorld).distanceTo(eye))
-    const now = PRINT.uPrintTime.value, dt = Math.min(.1, now - last); if (dt <= 0 && last >= 0) return
+    const now = PRINT.uPrintTime.value, dt = now < last ? .016 : Math.min(.1, now - last); if (dt <= 0 && last >= 0) return
     last = now
     at.setFromMatrixPosition(head.matrixWorld); stir.value.x = shakeHead(at.x, at.y, at.z, dt)
     at.setFromMatrixPosition(hips.matrixWorld); stir.value.y = shakeBody(at.x, at.y, at.z, dt)

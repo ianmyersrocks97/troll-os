@@ -335,10 +335,10 @@ test('B3 + I2 + M1 + offline integrity: dive readability toggle, no PCFSoftShado
   }
 })
 
-test('Unified 6x9 ASCII engine + merged Voxel/City/Meadow world: spell pull-out, zero landmark overlap, seamless cross-border walk', () => {
-  // 1. Shader supports smooth spell clarity pull-out while preserving titan bypass (own.a < .05)
+test('Unified 6x9 ASCII engine + merged Voxel/City/Meadow world: zero landmark overlap, seamless cross-border walk', () => {
+  // 1. Shader keeps the titan bypass and leaves printed pixels alone (own.a < .05)
   assert.ok(LIVE_REALM_PRESS_FRAGMENT.includes('if(own.a<.05)'), 'live shader must preserve titan bypass at alpha < 0.05')
-  assert.ok(LIVE_REALM_PRESS_FRAGMENT.includes('float asciiMix=clamp((own.a-.05)/.95,0.,1.);'), 'live shader must support smooth ASCII pull-out')
+  assert.ok(LIVE_REALM_PRESS_FRAGMENT.includes('float asciiMix=clamp((own.a-.05)/.95,0.,1.);'), 'live shader must keep the alpha mix')
 
   // 2. Voxel base cutout [-22..42, 20..84] has zero overlap with City Plaza buildings, Pond, Standing Stones, Watchtower, or Windmill
   const cut = {x0: -22, x1: 42, z0: 20, z1: 84}

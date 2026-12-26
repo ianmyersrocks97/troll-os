@@ -11,25 +11,15 @@
 <canvas id="view" tabindex="0" aria-label="World Tree. T shows the tree, N a realm, H your base. In the base, W A S D walks and the mouse looks."></canvas>
 <div id="tags" aria-hidden="true"></div>
 <div id="cover"><h1>World Tree</h1><p id="cover-line" role="status">Growing the branches</p></div>
-<header id="top">
-  <a id="home" href="/" hidden>← Home Room</a>
-  <nav id="levels" aria-label="Zoom levels"><button type="button" data-go="tree" title="T">Tree</button><button type="button" data-go="realm" title="N">Realm</button><button type="button" data-go="base" title="H">My base</button></nav>
-  <p id="meter" title="Read from this PC once a second"></p>
-  <span class="gap"></span>
-  <button type="button" data-panel="zones" title="G">Zones</button>
-  <button id="theme" type="button" title="Switch Arcane / Steampunk theme (V)">Arcane</button>
-  <button type="button" data-panel="shop" title="B">Workshop</button>
-  <button type="button" data-panel="wire" title="L">Wire</button>
-  <button type="button" data-panel="menu" title="M">Menu</button>
-  <button id="stop" type="button" title="Stops every open job of this page, and HIVE">Stop all</button>
-</header>
+<canvas id="genie-ink" aria-hidden="true"></canvas>
+<button id="genie" type="button" title="Genie menu (M)" aria-label="Genie menu" aria-expanded="false" aria-controls="side"></button>
+<p id="genie-says" aria-hidden="true"></p>
 <p id="say" role="status" aria-live="polite"></p>
 <ol id="receipts" aria-label="Receipts"></ol>
-<aside id="side" tabindex="-1" hidden></aside>
+<aside id="side" tabindex="-1" inert aria-label="Genie menu"></aside>
 <div id="aim" hidden aria-hidden="true"></div>
 <p id="hint"></p>
 <section id="fight" hidden aria-label="Fight"><b></b><progress max="1"></progress><span id="hearts"></span><small id="pace"></small></section>
-<nav id="fp-compass" hidden aria-label="First-Person World Compass"></nav>
 <nav id="world-bar" hidden aria-label="First-Person Hand Signs & Spells"></nav>
 <nav id="bar" hidden aria-label="Blocks"></nav>
 <div id="stick" hidden aria-hidden="true"><i></i></div>

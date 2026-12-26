@@ -79,7 +79,7 @@ export const poolFor = (tier, biome) => tier.kinds.flatMap(kind => Object.keys(M
  * Creates a natural multi-tone shaded 3D monster material (dorsal armor/crest, lighter front chest/underbelly,
  * sculpted crevice contrast, and luminous head/chest accents) instead of a flat single-color block.
  */
-export function createMonsterShadedMaterial(THREE, arch, uGait = {value: new THREE.Vector3()}, painted = false) {
+export function createMonsterShadedMaterial(THREE, arch, uGait = {value: new THREE.Vector3()}, painted = false, lean = false) {
   const f = resolveFinishParams(arch.finish)
   const mat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(arch.color),
@@ -122,7 +122,7 @@ totalEmissiveRadiance+=uEye*(eyeBand*1.8+chestSeam*0.55);`)
   mat.customProgramCacheKey = () => 'monster-multitone'
   applyAsciiKeyLight(mat, 0.56)
   tagAsciiMaterial(mat, arch.finish.includes('metal') ? 'metal' : 'character')
-  if (!arch.finish.includes('metal')) printBody(mat)
+  if (!arch.finish.includes('metal')) printBody(mat, {lean})
   return mat
 }
 
@@ -212,7 +212,7 @@ export function createGtaMonsters({
 
     let mat = matCache.get(kindId)
     if (!mat) {
-      mat = createMonsterShadedMaterial(THREE, arch)
+      mat = createMonsterShadedMaterial(THREE, arch, undefined, false, lean)
       matCache.set(kindId, mat)
     }
 

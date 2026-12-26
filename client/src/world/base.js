@@ -6,6 +6,7 @@ import {meshOf} from '../../../scaffold/interface/genesis/arena/yard.mjs'
 import {catalogItem} from '../../../scaffold/interface/genesis/arena/forge/catalog.mjs'
 import {createWorld} from '../../../scaffold/interface/genesis/arena/world.mjs'
 import {createSpellFX, SPELLS} from '../../../scaffold/interface/genesis/arena/spell-fx.mjs'
+import {INK, INK_BLEND, inkUniforms} from '../../../scaffold/interface/genesis/arena/ink.mjs'
 import {createRig, samplePose} from '../../../scaffold/interface/genesis/arena/brawler.mjs'
 import {createBlocks} from './blocks3d.js'
 import {createCrew} from './crew.js'
@@ -144,7 +145,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   })
 
   // ---- Skyrim-style Dual First-Person Viewmodel Hands + Doctor Strange Time-Stone Rings (depth-cleared overlay)
-  const viewmodel = createFirstPersonViewmodel({THREE, fov: 60, aspect: stage?.camera?.aspect || 16 / 9})
+  const viewmodel = createFirstPersonViewmodel({THREE, lean, ink: stage?.post?.glyphSheet ? {uniforms: inkUniforms(stage.post), INK, INK_BLEND} : null, fov: 60, aspect: stage?.camera?.aspect || 16 / 9})
   const punchAnim = {combo: 0, lastAt: 0}
   let prevYaw = 0, prevPitch = 0
 
@@ -303,7 +304,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
       viewmodel.clearRings()
       biomeLayer.applyBiome(currentBiomeId)
     },
-    getAsciiSettings(spellPullout = 0.0, heroPullout = 0.0, ringPullout = 0.75) {
+    getAsciiSettings() {
       const spec = getBiomeSpec(currentBiomeId)
       return {
         enabled: true,
@@ -317,9 +318,6 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         atmosFog: 0.46,
         depthNear: 14.0,
         depthFar: 42.0,
-        spellPullout,
-        heroPullout,
-        ringPullout,
       }
     },
     /** Something in the room changed: only what differs is made anew. */
@@ -383,7 +381,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         cityNeon.update(place.time.value)
         citizens.update(dt, eye, {frozen: still === 'all', guard})
         coaches.update(dt, eye, {frozen: still === 'all'})
-        billboards.update(still === 'all' ? 0 : dt, localFocus, stage.camera.projectionMatrix.elements[5] * (stage.post?.size.value.y ?? 720) / 2)
+        billboards.update(still === 'all' ? 0 : dt, localFocus, stage.camera.projectionMatrix.elements[5] * (stage.post?.size?.value.y ?? 720) / 2)
         gtaMonsters.update(dt, eye, {frozen: still === 'all', guard})
         const walkers = [{x: eye.x, y: eye.y - .3, z: eye.z, r: .62}, {x: eye.x, y: eye.y - 1.1, z: eye.z, r: .5}]
         for (const a of citizens.agents) if (a.root) walkers.push({x: a.x, y: a.y + 1.1, z: a.z, r: .42})
@@ -400,7 +398,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         for (const l of billboards.heads) if (l.on) lampsNear.push({x: l.x + offsetVec.x, y: l.y + offsetVec.y, z: l.z + offsetVec.z, power: l.power * (isNightMode ? 1 : .4), colour: l.colour})
         for (const l of blocks.lanterns) lampsNear.push({x: l.x, y: l.y, z: l.z, power: .4, colour: '#ffc27a'})
         lampsNear.sort((a, b) => (a.x - eye.x) ** 2 + (a.z - eye.z) ** 2 - (b.x - eye.x) ** 2 - (b.z - eye.z) ** 2); air.lamps(lampsNear)
-        cloth.update(dt, eye, {walkers, frozen: still === 'all', ratio: stage.ratio ?? 1, pxPerMetreAtOne: stage.camera.projectionMatrix.elements[5] * (stage.post?.size.value.y ?? 720) / 2})
+        cloth.update(dt, eye, {walkers, frozen: still === 'all', ratio: stage.ratio ?? 1, pxPerMetreAtOne: stage.camera.projectionMatrix.elements[5] * (stage.post?.size?.value.y ?? 720) / 2})
         critters.update(dt, eye, still === 'all')
         bugs.update(dt, still === 'all')
         playerLantern.position.set(eye.x, eye.y + 0.35, eye.z)
