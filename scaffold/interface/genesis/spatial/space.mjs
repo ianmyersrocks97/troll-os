@@ -4,7 +4,6 @@ import * as THREE from 'spatial-three'
 import {GLTFLoader} from 'spatial-loader'
 import {bindContextRecovery} from '../powervr-agui-adapter.mjs'
 import {createTemple} from './temple.mjs'
-import {createGuide} from './guide.mjs'
 import {createBoardFigure} from './board-figure.mjs'
 import {createOrrery} from './orrery.mjs'
 import {branchLayout,chartFx} from './navigation.mjs'
@@ -13,7 +12,6 @@ import {progressOf, createFlow, applyStep, glyphAmount} from './tree-fx.mjs'
 import {createReel} from './scene-reel.mjs'
 import {loadGuidePack} from './pack.mjs'
 import {packTemplateId} from './god-mount.mjs'
-import {CARVED} from './relief-pack.mjs'
 import {drawHorizon} from './relief.mjs'
 import {HOME,changePlan,handPlan,splitPlan,taskPlan} from './staging.mjs'
 import {createPropFx} from './prop-fx.mjs'
@@ -218,7 +216,7 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
     if(play?.kind==='split'&&lead?.key===variant)return       // godA has claimed the room after the split
     if(play?.kind!=='change')endPlay()
     const want={key:variant,god,lean,light:guide.light,guide}
-    if(!lead)cast(join(want,CARVED.includes(god)?createGuide(THREE,{god,lean}):emptyPlace(),false))
+    if(!lead)cast(join(want,emptyPlace(),false))
     source='loading'
     ask(want)
   }
@@ -298,8 +296,7 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
       return
     }
     if(!asset){
-      const stand=CARVED.includes(want.god)?createGuide(THREE,want):emptyPlace()
-      play=null;cast(join(want,stand,false))
+      play=null;cast(join(want,emptyPlace(),false))
       source='local-fallback'
       key=want.key;taken({guide:want.guide})
       return
@@ -392,16 +389,15 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
     return copy
   }
 
-  // The guides after the first six were never carved: without their pack only the board drawing can stand there.
+  // Without a guide's pack only the board drawing can stand there.
   function emptyPlace(){
     const root=new THREE.Group(),figure=new THREE.Group()
     figure.name='Figure';root.add(figure)
     return {root,pose(){},dispose(){root.clear()}}
   }
-  // Without a usable 3D pack the board drawing takes the sculpture's place once it has
-  // loaded; the sculpture is what remains if it cannot. Poseidon keeps his sculpture.
+  // Without a usable 3D pack the board drawing stands there once it has loaded.
   function dressActor(s){
-    if(s.guide.id==='poseidon'||source!=='local-fallback'&&source!=='board-relief')return
+    if(source!=='local-fallback'&&source!=='board-relief')return
     const image=s.images?.portrait
     if(image&&board?.image!==image){
       board?.dispose()
@@ -607,7 +603,7 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
     camera.updateMatrixWorld()
     // The World tree shows the living tree behind its chart; the guide steps out of the way.
     const {alive}=lead
-    if(isTree||!alive&&source==='loading')lead.asset.root.visible=false      // the carved stand-in is for a missing pack only
+    if(isTree||!alive&&source==='loading')lead.asset.root.visible=false      // the board drawing is for a missing pack only
     renderer.render(scene,camera)
     roomSwapped=false
     const cells=alive&&!isTree?actorCells(s.cols,s.rows):was=null

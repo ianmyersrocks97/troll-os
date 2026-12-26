@@ -33,7 +33,7 @@ function sourceDigests(moduleIds){
   const local=moduleIds.map(id=>relative(here,id.split('?')[0]).replaceAll('\\','/'))
     .filter((name,i)=>!moduleIds[i].startsWith('\0')&&!name.startsWith('..')&&!name.includes('node_modules')&&!name.includes(':'))
   const listed=['build.mjs','shell.html','spatial/room.css','spatial/build-art.mjs','spatial/boards.mjs','spatial/relief-pack.mjs',
-    'spatial/guide.mjs','spatial/pack-lock.json','spatial/boards/inventory.json','spatial/relief-sprites/inventory.json',
+    'spatial/pack-lock.json','spatial/boards/inventory.json','spatial/relief-sprites/inventory.json',
     'words.mjs','genie-core.mjs','heads.mjs','glyphs.mjs','font-ink.mjs',
     ...readdirSync(here).filter(n=>n.endsWith('.css')),
     ...['shapes','recordings'].flatMap(d=>readdirSync(here+'/'+d).filter(n=>n.endsWith('.json')).map(n=>d+'/'+n))]

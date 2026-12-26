@@ -1,7 +1,9 @@
 /**
- * Offline pictures for the guides that were never carved: everyone after the first six.
- *   node scaffold/interface/genesis/spatial/bake-pack-art.mjs      (local Chrome, no network)
- * Their 2.5D poses are photographs of their own 3D packs. Their two boards are copied as they are, except Loki's.
+ * Offline pictures of the guides.
+ *   node scaffold/interface/genesis/spatial/bake-pack-art.mjs [--poses]      (local Chrome, no network)
+ * --poses takes only the 2.5D poses whose 3D pack has changed; the boards and their originals are not needed.
+ * All 2.5D poses are photographs of the guides' own 3D packs. The first six guides' boards are made elsewhere;
+ * the others' two boards are copied as they are, except Loki's.
  * Loki's boards are on hold for redesign (a horned helmet, another studio's look), so his expression sheet is
  * photographed from his own 3D design, and panel 1 of his scenes, the helmet, becomes his prism dagger.
  */
@@ -13,13 +15,17 @@ import {join, resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {cityRoot, pinnedThree} from './bake-guide.mjs'
 import {GUIDES} from './boards.mjs'
-import {CARVED, RELIEF_LAYOUT} from './relief-pack.mjs'
+import {RELIEF_LAYOUT} from './relief-pack.mjs'
 import lock from './pack-lock.json' with {type: 'json'}
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 const near = path => new URL(path, import.meta.url)
 const refs = '../../../../assets/pantheon_refs/'
-const uncarved = GUIDES.map(g => g.id).filter(id => !CARVED.includes(id))
+const reliefPath = near('./relief-sprites/inventory.json'), relief = JSON.parse(await readFile(reliefPath, 'utf8'))
+const posesOnly = process.argv.includes('--poses'), packOf = id => lock.packs[id + '.glb'].sha256
+const gods = GUIDES.map(g => g.id).filter(id => !posesOnly || relief.files[id]?.pack !== packOf(id))
+if (!gods.length) { console.log('Every pose is from the current pack'); process.exit() }
+const copied = posesOnly ? [] : gods.filter(id => !['poseidon', 'daedalus', 'hermes', 'athena', 'hephaestus', 'apollo'].includes(id))
 
 async function photograph({three, loader, packer, layout, packs, scenes}) {
   const THREE = await import(three), {GLTFLoader} = await import(loader), {loadGuidePack} = await import(packer)
@@ -70,7 +76,7 @@ async function photograph({three, loader, packer, layout, packs, scenes}) {
     // One distance for all of a god's poses. The widest gods need the camera a step or two further back.
     try { album(10.6) } catch { try { album(11.7) } catch { album(12.8) } }
     out[god + '.webp'] = atlas.canvas.toDataURL('image/webp', .93).split(',')[1]
-    if (god === 'loki') {
+    if (god === 'loki' && scenes) {
       const sheet = paper(1280, 720)
       for (let i = 0; i < 10; i++) {
         guide.pose(i + 1, 9)
@@ -119,24 +125,25 @@ try {
   await writeFile(blank, `<!doctype html><script type="importmap">${JSON.stringify({imports: {three: pathToFileURL(join(three, 'build/three.module.js')).href}})}</script>`)
   await page.goto(pathToFileURL(blank).href)
   const packs = {}
-  for (const god of uncarved) packs[god] = (await readFile(near(god + '.glb'))).toString('base64')
+  for (const god of gods) packs[god] = (await readFile(near(god + '.glb'))).toString('base64')
   art = await page.evaluate(photograph, {three: 'three', loader: pathToFileURL(join(three, 'examples/jsm/loaders/GLTFLoader.js')).href,
-    packer: near('./pack.mjs').href, layout: RELIEF_LAYOUT, packs, scenes: (await readFile(near(refs + 'loki/board_scenes.jpg'))).toString('base64')})
+    packer: near('./pack.mjs').href, layout: RELIEF_LAYOUT, packs, scenes: posesOnly ? null : (await readFile(near(refs + 'loki/board_scenes.jpg'))).toString('base64')})
 } finally {
   await browser.close()
   await rm(folder, {recursive: true})
 }
 const files = Object.fromEntries(Object.entries(art).map(([name, text]) => [name, Buffer.from(text, 'base64')]))
-for (const god of uncarved) for (const group of ['emotions', 'scenes'])
+for (const god of copied) for (const group of ['emotions', 'scenes'])
   files[`${god}_${group}.jpg`] ??= await readFile(near(`${refs}${god}/board_${group}.jpg`))
 
-const reliefPath = near('./relief-sprites/inventory.json'), boardsPath = near('./boards/inventory.json')
-const relief = JSON.parse(await readFile(reliefPath, 'utf8')), boards = JSON.parse(await readFile(boardsPath, 'utf8'))
-for (const god of uncarved) {
+const boardsPath = near('./boards/inventory.json')
+const boards = JSON.parse(await readFile(boardsPath, 'utf8'))
+delete relief.sourceSha256
+for (const god of gods) {
   const bytes = files[god + '.webp']
-  relief.files[god] = {bytes: bytes.length, sha256: sha256(bytes), pack: lock.packs[god + '.glb'].sha256}
+  relief.files[god] = {bytes: bytes.length, sha256: sha256(bytes), pack: packOf(god)}
   await writeFile(near(`./relief-sprites/${god}.webp`), bytes)
-  for (const group of ['emotions', 'scenes']) {
+  if (copied.includes(god)) for (const group of ['emotions', 'scenes']) {
     const data = files[`${god}_${group}.jpg`], source = boards.find(r => r.god === god && r.group === group && !r.source.startsWith('bake-pack-art'))
     await writeFile(near(`./boards/${god}_${group}.jpg`), data)
     if (god !== 'loki') {

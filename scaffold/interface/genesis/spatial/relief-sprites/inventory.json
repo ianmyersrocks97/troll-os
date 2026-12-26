@@ -6,31 +6,36 @@
   "poses": 11,
   "three": "0.187.0",
   "chrome": "159.0.8154.112",
-  "sourceSha256": "98ee84c783d1998c157647ed8ebd0e1b44fdea329367364e63811a03d86f5242",
   "files": {
     "poseidon": {
-      "bytes": 117288,
-      "sha256": "50aabc1ae3f1c58f2a28d6f226a0ab088a601844db316ce461d81fdeb96160fc"
+      "bytes": 79186,
+      "sha256": "f1debf152799d7db47ffad0f5c525b148f6495f0efda1ad4d83b2f6a47fd3872",
+      "pack": "ab4a18ce874355dde53e26902e70391e393bfdcca3c9d4314cf31dc76fbe30b1"
     },
     "daedalus": {
-      "bytes": 112106,
-      "sha256": "eab373963d4656f8f9aa1aa1a9276ccb6a8cd4e44836b92118047f115da011f6"
+      "bytes": 61304,
+      "sha256": "dde715a33586a11818e0b073c0df5daf64670bffa76bf669a94f658125364245",
+      "pack": "db2ca65b01949a7bb9ba962bbb14f7a5a9375b803347676142a7908063d6f3aa"
     },
     "hermes": {
-      "bytes": 106330,
-      "sha256": "79c7896494bfaf98f826a7b51ce3f495593a9ee4593b2e8df7b1a1e571665756"
+      "bytes": 76414,
+      "sha256": "779b32599bf4eafb43116aeed85d5c1cf8e9d8f29d41ec77fa6d97cdae31d48a",
+      "pack": "e0faef3143299d2c1593b00a0a201a8080988b6a0346a8ab4e13371ef9a49fba"
     },
     "athena": {
-      "bytes": 105248,
-      "sha256": "d6f5986f77e70884b45f37b484f90b455a6a3a88ec26a9439be780d3d6156ca1"
+      "bytes": 68888,
+      "sha256": "d6a4d2776a87c1e0c1119e59b2d65ff6c08328d050c181d40fad9c835cc24103",
+      "pack": "42935fde3c77ba46ed6f4386f4056d829160e51a3291969a08b5407b38b43929"
     },
     "hephaestus": {
-      "bytes": 92912,
-      "sha256": "5ea047f8bae0a1ca94c0157230d1ddd5823e3dc4e408ac606b4098e4b7cc6a2c"
+      "bytes": 70392,
+      "sha256": "d6c7839f759161c383a9704afa9cf00b22d3ec05150d72ebff18bd0f30e56c04",
+      "pack": "95d16857fe7915bcce7e91ea5e5e88c504d86e1346e080baa322be5e72be34c9"
     },
     "apollo": {
-      "bytes": 106684,
-      "sha256": "d8210f75e1e45cf9d173274f322a397abcb0e9f27eed9ba56f1c370b5e2f8871"
+      "bytes": 69184,
+      "sha256": "5c9fbdf37aabd7b3dab692c35bba13254ab20bfa712c5f9af78373c9f84b5221",
+      "pack": "0ff7f1d7027e7b80fc27e87ee64d2da7bd4b0cbfa0b82eff135bbefeb5b9e161"
     },
     "hera": {
       "bytes": 85686,

@@ -35,8 +35,7 @@ test('the checked local atlases decode in offline Chrome with 11 unique unclippe
   const manifest = JSON.parse(await readFile(new URL('inventory.json', art), 'utf8'));
   for (const [key, value] of Object.entries(RELIEF_LAYOUT)) assert.equal(manifest[key], value);
   assert.deepEqual(Object.keys(manifest.files), GUIDES.map(guide => guide.id));
-  const source = await readFile(new URL('./guide.mjs', import.meta.url), 'utf8');
-  assert.equal(manifest.sourceSha256, sha256(source.replaceAll('\r\n', '\n')));
+  const lock = JSON.parse(await readFile(new URL('./pack-lock.json', import.meta.url), 'utf8'));
   assert.equal(manifest.three, '0.187.0');
   const inputs = [];
   let total = 0;
@@ -44,6 +43,7 @@ test('the checked local atlases decode in offline Chrome with 11 unique unclippe
     const bytes = await readFile(new URL(id + '.webp', art));
     assert.equal(bytes.length, manifest.files[id].bytes);
     assert.equal(sha256(bytes), manifest.files[id].sha256);
+    assert.equal(manifest.files[id].pack, lock.packs[id + '.glb'].sha256, id + ' is photographed from the current 3D pack');
     assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
     total += bytes.length;

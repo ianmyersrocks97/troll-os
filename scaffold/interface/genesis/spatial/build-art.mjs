@@ -46,13 +46,10 @@ export function localArt(root){
   const scan=check(join(import.meta.dirname,'orchard-scan.jpg'),'ad2ca9320ed7d122edd7052337d3fc067184bf6dbdf56efb203623b9d2725fd5')
   templates.push('<template id="room-source">'+scan.toString('base64')+'</template>')
   if(Object.keys(RELIEF_LAYOUT).some(k=>relief[k]!==RELIEF_LAYOUT[k]))throw Error('Invalid pose geometry')
-  const rig=readFileSync(join(import.meta.dirname,'guide.mjs'),'utf8').replaceAll('\r\n','\n')
-  if(createHash('sha256').update(rig).digest('hex')!==relief.sourceSha256)
-    throw Error('Rebake the 2.5D poses from the current guide')
   let atlasBytes=0
   for(const g of GUIDES){
     const meta=relief.files[g.id]
-    if(meta.pack&&meta.pack!==lock.packs[g.id+'.glb'].sha256)throw Error('Run bake-pack-art.mjs: '+g.id+' changed')
+    if(meta.pack!==lock.packs[g.id+'.glb'].sha256)throw Error('Run bake-pack-art.mjs: '+g.id+' changed')
     const data=check(join(import.meta.dirname,'relief-sprites',g.id+'.webp'),meta.sha256)
     atlasBytes+=data.length
     if(data.length!==meta.bytes||atlasBytes>RELIEF_LIMIT||data.toString('ascii',8,12)!=='WEBP')
