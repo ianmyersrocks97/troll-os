@@ -495,3 +495,15 @@ def test_the_body_step_stops_without_the_faces_environment(tmp_path, monkeypatch
         monkeypatch.delenv("HIVE_PANTHEON_FACES", raising=False) if value is None else monkeypatch.setenv("HIVE_PANTHEON_FACES", value)
         with pytest.raises(SystemExit, match=says):
             make_god.body(order, tmp_path)
+
+
+def test_the_face_moves_onto_the_mesh_only_when_eyes_nose_and_mouth_agree():
+    picture = [(10, 10), (30, 10), (20, 20), (20, 30)]
+    assert make_god.shift([(x + 2, y + 45) for x, y in picture], picture) == (2, 45)
+    assert make_god.shift([(12, 55), (32, 55), (22, 65), (60, 75)], picture) == (0, 0)
+
+
+def test_marks_hold_only_what_the_stages_read():
+    for name, marks in make_god.MARKS.items():
+        assert set(marks) <= {"robe", "joints", "views", "mend_back"}, name
+        assert set(marks.get("views", ["front"])) <= set(make_god.VIEWS), name

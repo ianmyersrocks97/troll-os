@@ -41,11 +41,18 @@ TURN = {
     "back": "Rotate the same character 180 degrees: seen exactly from behind, showing everything on the back of the head, the back and the heels. The character looks away from the camera.",
 }
 # Marked by eye on finished bodies, where the lending god's marks do not fit: joints as in gods.json, robe as in pack_home.GODS (long clothes that
-# ballooned at the knee: where they end, how much they swing).
+# ballooned at the knee: where they end, how much they swing), views the mesh is made from. All three are always painted and looked at, but a side
+# view that still strides is left out, as for Hephaestus himself; without a mark the lending god's own views count;
+# mend_back: one more edit of the finished back view, for something there that no words brought out (six tries for Janus' second face).
 MARKS = {
     "saraswati": {"robe": (.09, .5)},
     "hestia": {"robe": (.1, .5)},
+    "amun": {"robe": (.14, .5)},
+    "nike": {"robe": (.17, .5)},
     "freya": {"joints": {"shoulder": [.107, .71], "elbow": [.195, .633], "wrist": [.285, .572], "hip": [.055, .46], "knee": [.07, .23], "ankle": [.083, .055], "toe": [.095, .02]}},
+    "janus": {"mend_back": "Replace the hair on the back of this man's head with a golden metal mask of a bearded man's face: golden forehead, two eyes, nose, mouth and beard, "
+                           "looking straight at the camera, as if he had a second, golden face at the back of his head. Keep the laurel wreath, the body seen from behind, the "
+                           "clothes, the pose, the arms, the feet, the size and the plain grey background exactly as they are."},
 }
 LEDGER_HOURS = 6                                         # an older start without an end is a forgotten entry, not a running job
 
@@ -103,11 +110,15 @@ def on_card(job, root, stage):
             shutil.move(gg.edit(f"Replace the person with a completely different character: {spec['look']}. From the reference image keep only the pose, the body "
                                 f"proportions and the place in the frame; do not keep its face, hair, clothes or colours. Facing the camera exactly. {gg.POSE} {gg.CLEAN}",
                                 [guide], seed, 896, 1152), front)
+        back = gg.REFS / god / "back.png"
+        mend = None if back.exists() else MARKS.get(god, {}).get("mend_back")
         gg.refs(god, spec, seed, force)                  # the front is there, so this paints the other views from it
+        if mend:
+            shutil.move(gg.edit(mend, [gg.upload(back, f"{god}_back.png")], seed, 896, 1152), back)
         gg.item_refs(god, spec, seed, force)
 
     def meshes(god, spec, seed, force):
-        gg.mesh(god, spec, seed, force)
+        gg.mesh(god, {**spec, "views": spec["mesh_views"]}, seed, force)
         gg.item_mesh(god, spec, seed, force)
 
     gg.STAGES = {"pictures": pictures, "meshes": meshes}
@@ -241,7 +252,7 @@ def pack(job, root):
     home.OUT, home.MARKS = root / "output", json.loads((root / "faces.json").read_text("utf8"))
     base = {k: v for k, v in home.GODS[job["body"]].items() if k not in ("role", "domain", "place", "seed", "robe")}      # his job, his clothes: not his body
     held = {k: v for k, v in base["item"].items() if k not in ("twin", "scale")}     # those two repair or slim one god's own item
-    home.GODS[god] = {**base, "role": None, "place": "unassigned", "seed": job["colour"], "item": {**held, "file": item, "name": item.replace("_", " ").title()}}
+    home.GODS[god] = {**base, "role": None, "one_sided": True, "place": "unassigned", "seed": job["colour"], "item": {**held, "file": item, "name": item.replace("_", " ").title()}}
     if "robe" in MARKS.get(god, {}):
         home.GODS[god]["robe"] = MARKS[god]["robe"]
     home.WORK[god] = home.WORK[job["body"]]
@@ -270,7 +281,7 @@ def main():
         sys.exit(str(e))
     import pack_home
     base, held = json.loads((HERE / "gods.json").read_text("utf8"))[job["body"]], pack_home.GODS[job["body"]]["item"]["file"]
-    spec = {"system": "made by the hive", "crops": {}, "look": job["look"], "views": list(VIEWS), "height": base.get("height", 1.8), "joints": {**base["joints"], **MARKS.get(job["name"], {}).get("joints", {}), "borrowed": True}, "face_as_framed": True,
+    spec = {"system": "made by the hive", "crops": {}, "look": job["look"], "views": list(VIEWS), "mesh_views": MARKS.get(job["name"], {}).get("views", base.get("views", list(VIEWS))), "height": base.get("height", 1.8), "joints": {**base["joints"], **MARKS.get(job["name"], {}).get("joints", {}), "borrowed": True}, "face_as_framed": True,
             "items": {job["item"]: {"look": job["item_look"], "length": base["items"][held]["length"]}}}
     (root / "gods.json").write_text(json.dumps({job["name"]: spec}, indent=1), "utf8")      # always from the checked order, never from an earlier step
     {"pictures": pictures, "meshes": meshes, "body": body, "eyes": eyes, "pack": pack}[stage](job, root)

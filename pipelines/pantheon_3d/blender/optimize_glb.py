@@ -307,6 +307,10 @@ if armature:                                # a face cannot move once it is fort
     body.modifiers.move(1, 0)
 bpy.context.view_layer.objects.active = body
 bpy.ops.object.modifier_apply(modifier="light")
+for v in body.data.vertices:                # thinning out pushed a corner of Amun's sole 8 mm into the floor
+    spot = body.matrix_world @ v.co
+    if spot.z < 0:
+        v.co = body.matrix_world.inverted() @ Vector((spot.x, spot.y, 0))
 if armature:
     body.vertex_groups.remove(body.vertex_groups["rest"])
 for image in bpy.data.images:
