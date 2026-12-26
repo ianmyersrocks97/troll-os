@@ -4,12 +4,10 @@ import {createPieces} from './pieces.mjs'
 import {tagClarityMaterial} from './brawler.mjs'
 import {HALF, CELLS, EDGE, YARD, POND, LEAF, cityBlocks, meadowBlocks, groundOf} from './layout.mjs'
 import {rng} from './clips.mjs'
+import {NOISE} from './noise.mjs'
+export {NOISE}
 
 const CAPACITY = 9000
-export const NOISE = /* glsl */`
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
-float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vnoise(p);p=p*2.03+7.1;a*=.5;}return s;}`
 // Dusk by default; a friend's world wears other light.
 const LIGHTS = [
   {zenith: '#141033', high: '#3b2a63', low: '#c0668a', glow: '#ffb27a', sun: '#ffc48f', ambient: '#8c7ec8', soil: '#4a3a4c', fog: '#5b4476'},
@@ -432,6 +430,8 @@ void main(){
       flush()
     },
     stats: () => ({blocks: pieces.count, standing: pieces.standing(), moving: pieces.moving.size}),
+    /** The two waters, for whoever draws their surface: flat meshes, y in this world. */
+    waters: [pond, cityBasin],
     getCitySkyscrapers: () => cityTowers.map(t => ({...t})),
     setBiomeColors({grass: gCol, tip, soil: sCol, heat: hCol, fog: fCol, low: lCol, high: hiCol, glow: glCol} = {}) {
       if (gCol) { landUniforms.uGrass.value.set(gCol); grass.material.uniforms.uGrass.value.set(gCol) }

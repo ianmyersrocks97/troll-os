@@ -9,7 +9,7 @@ import {CLOTH_ALPHA} from '../../../../scaffold/interface/genesis/arena/realm-as
 export const BODY_CELL_PX = 8, SKIN_CELL = .64, HAIR_CELL = 1.12
 
 /** One set for all bodies; stage.js fills it in. Without a sheet every symbol is a full block, which only tests ever see. */
-export const PRINT = {tPrint: {value: null}, uPrintGrid: {value: {x: 1, y: 1, z: 2, w: 0}}, uPrintPx: {value: 400}, uPrintTime: {value: 0}}
+export const PRINT = {tPrint: {value: null}, uPrintGrid: {value: {x: 1, y: 1, z: 2, w: 0}}, uPrintPx: {value: 400}, uPrintDev: {value: 400}, uPrintTime: {value: 0}}
 /** The same sheet for cloth. */
 export const printSheetNow = () => sheetNow
 let sheetNow = null

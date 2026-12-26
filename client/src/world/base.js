@@ -20,6 +20,7 @@ import {createDistantPixelCritters, createAmbientBugs} from './sandbox/ambient-c
 import {createBiomeLayer} from './sandbox/skyscraper-toppers.js'
 import {createCityNeonDressing} from './sandbox/city-neon.js'
 import {createClothSystem} from './sandbox/cloth.js'
+import {createPrintedAir, waterBed} from './sandbox/printed-air.js'
 import {BIOME_ORDER, getBiomeSpec} from './sandbox/biome-specs.js'
 export {BIOME_ORDER, getBiomeSpec, heatForSpell, formatWantedStars}
 
@@ -83,6 +84,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
           const blastR = Math.max(4.5, (h.r || 4.5) * 1.15)
           const blastForce = Math.max(10, (h.force || 12) * 0.95)
           cloth.impulse(worldAt, blastR * 1.8, blastForce)
+          air.stir(worldAt.x, worldAt.z, blastForce / 6)
           const citRes = citizens.blast(worldAt, blastR, blastForce)
           const mobRes = gtaMonsters.blast(worldAt, blastR + 1.5, blastForce, Math.max(4, Math.round((h.force || 12) * 0.35)))
           if (citRes.heatDelta > 0) gtaMonsters.addHeat(citRes.heatDelta, 'spell_chaos', stage?.camera?.position ?? worldAt)
@@ -114,6 +116,12 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   const cityNeon = createCityNeonDressing({THREE, parentGroup: arenaWorld.group, arenaWorld, lean})
   // ---- Cloth: capes on some citizens, banners on towers and lamp posts; everybody who walks into it moves it
   const cloth = createClothSystem({THREE, scene, glyphs: stage?.post?.glyphSheet, ground: worldGround, lean})
+  // ---- Water, mist and clouds: loose symbols; lamps lie mirrored in the water and light the mist
+  for (const w of arenaWorld.waters) w.material = waterBed({THREE, sky: place.skyUniforms, keepUniforms: w.material.uniforms})
+  const air = createPrintedAir({THREE, scene, time: place.time, sky: place.skyUniforms, lean, mist: {},
+    pools: arenaWorld.waters.map(w => ({x: w.position.x + offsetVec.x, y: w.position.y + offsetVec.y, z: w.position.z + offsetVec.z, r: w.geometry.parameters.radius}))})
+  const lampsNear = [], wet = []
+  let steps = 0
   const CAPES = ['#8a1a26', null, '#2a4a7c', '#7a1a24', null, '#4c3270', '#235a50', null, '#86602a']
   for (const b of cityNeon.bannerSpots) cloth.addBanner({...b, x: b.x + offsetVec.x, y: b.y + offsetVec.y, z: b.z + offsetVec.z})
   const citizens = createCityCitizens({
@@ -171,6 +179,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     arenaWorld.setTimeOfDay?.(isNightMode)
     cityNeon.setTimeOfDay(isNightMode)
     playerLantern.color.set(spec.sky.sun)
+    air.weather(spec.mist ?? {colour: spec.sky.low, lit: spec.sky.ambient})
     critters.setBiomeTint(spec.sky.sun)
     bugs.setPalette(spec.wilderness.accent, spec.city.glow)
     return {...res, spec}
@@ -238,7 +247,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   const api = {
     place, scene, crew, things, pins, portals, burst, wanted,
     arenaWorld, spellFX, worldGround, worldBounds: BASE_WORLD_BOUNDS,
-    biomeLayer, cityNeon, cloth, citizens, gtaMonsters, viewmodel, critters, bugs,
+    biomeLayer, cityNeon, cloth, air, citizens, gtaMonsters, viewmodel, critters, bugs,
     get biomeId() { return currentBiomeId },
     get isNight() { return isNightMode },
     setBiome,
@@ -252,6 +261,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
       punchAnim.lastAt = now
       viewmodel.triggerPunch(punchAnim.combo)
       cloth.impulse(localAt.copy(origin).addScaledVector(forward, 1.4), 1.9, 5.5)
+      air.stir(origin.x + forward.x * 1.8, origin.z + forward.z * 1.8, 1)
       const mobHit = gtaMonsters.punch(origin, forward, {combo: punchAnim.combo})
       if (mobHit) {
         onShake?.(punchAnim.combo >= 3 ? 0.42 : 0.22)
@@ -366,6 +376,17 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         gtaMonsters.update(dt, eye, {frozen: still === 'all', guard})
         const walkers = [{x: eye.x, y: eye.y - .3, z: eye.z, r: .62}, {x: eye.x, y: eye.y - 1.1, z: eye.z, r: .5}]
         for (const a of citizens.agents) if (a.root) walkers.push({x: a.x, y: a.y + 1.1, z: a.z, r: .42})
+        // Who stands in water or mist: symbols part round him, and a step on the water sends out a ring.
+        wet.length = 0
+        for (const w of walkers) if (w !== walkers[0]) { const d = Math.hypot(w.x - eye.x, w.z - eye.z); if (d < 40) wet.push({x: w.x, y: w.y, z: w.z, r: w.r, d}) }
+        for (const m of gtaMonsters.active) wet.push({x: m.x, y: m.y + m.arch.height * .4, z: m.z, r: m.arch.height * .3, d: Math.hypot(m.x - eye.x, m.z - eye.z)})
+        wet.sort((a, b) => a.d - b.d); air.walkers(wet)
+        if (still !== 'all' && (steps += dt) > .42) { steps = 0; const w = wet[Math.floor(Math.random() * Math.min(4, wet.length))]; if (walkSpeed > .1 && air.inPool(eye.x, eye.z)) air.stir(eye.x, eye.z, .55); else if (w && w.d && air.inPool(w.x, w.z)) air.stir(w.x, w.z, .4) }
+        air.follow(eye.x, worldGround(eye.x, eye.z), eye.z)
+        lampsNear.length = 0
+        for (const l of cityNeon.lampHeads) lampsNear.push({x: l.x + offsetVec.x, y: l.y + offsetVec.y, z: l.z + offsetVec.z, power: isNightMode ? .55 : .2, colour: l.colour})
+        for (const l of blocks.lanterns) lampsNear.push({x: l.x, y: l.y, z: l.z, power: .4, colour: '#ffc27a'})
+        lampsNear.sort((a, b) => (a.x - eye.x) ** 2 + (a.z - eye.z) ** 2 - (b.x - eye.x) ** 2 - (b.z - eye.z) ** 2); air.lamps(lampsNear)
         cloth.update(dt, eye, {walkers, frozen: still === 'all', ratio: stage.ratio ?? 1, pxPerMetreAtOne: stage.camera.projectionMatrix.elements[5] * (stage.post?.size.value.y ?? 720) / 2})
         critters.update(dt, eye, still === 'all')
         bugs.update(dt, still === 'all')

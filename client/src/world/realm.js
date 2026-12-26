@@ -5,6 +5,7 @@ import {GODS, loadGod, colourOf} from './gods.js'
 import {THEMES, DEFAULT_THEME, normalizeTheme, applyPlaceLighting} from './themes.js'
 import {createClothSystem} from './sandbox/cloth.js'
 import {PRINT} from './sandbox/printed-body.js'
+import {createPrintedAir} from './sandbox/printed-air.js'
 import {createThemeMaterials} from './landmarks.js'
 import {createRealmBackdrop, createGodRoomForRealm} from './realms/index.js'
 import {getRealmConfig} from './realms/realm-config.js'
@@ -44,8 +45,10 @@ float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmis
 
   // Four long banners in the god's colour hang down the pillars behind him.
   const cloth = createClothSystem({THREE, scene, lean}), banners = [4, 5, 6, 7].map(i => { const a = i / COLUMN_COUNT * Math.PI * 2 + .26; return cloth.addBanner({x: Math.sin(a) * 7.35, y: 6.3, z: Math.cos(a) * 7.35, yaw: a + Math.PI, width: 1.15, height: 4.6}) })
+  // Mist lies on the floor between the pillars, lit by the god's own lamps.
+  const air = createPrintedAir({THREE, scene, time: place.time, sky: place.skyUniforms, lean, clouds: false, mist: {centre: [0, 0, 0], box: [21, 2.1, 21], count: 60000, size: .62, dense: .75, wind: [.16, .07], scale: .22, bare: .40}})
   const hsl = {}
-  const shove = push => { for (const b of banners) cloth.impulse({x: b.centre.x * .8, y: 2.6, z: b.centre.z * .8}, 3, push) }
+  const shove = push => { air.stir(0, 0, push * .4); for (const b of banners) cloth.impulse({x: b.centre.x * .8, y: 2.6, z: b.centre.z * .8}, 3, push) }
 
   const bodyGeo = trackGeo(new THREE.BoxGeometry(1.5, 2.3, 0.22))
   const faceGeo = trackGeo(new THREE.PlaneGeometry(1.32, 1.65))
@@ -234,6 +237,9 @@ float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmis
       tint.value.set(colourOf(id))
       for (const b of banners) b.mesh.material.color.setHSL(tint.value.getHSL(hsl).h, .52, .2)   // dyed, not lit
       applySunTint()
+      const lit = getActiveConfig()
+      air.weather({colour: new THREE.Color(lit.fog.color).lerp(tint.value, .12), lit: new THREE.Color(lit.ambientLight.color).lerp(tint.value, .15)})
+      air.lamps((lit.practicalLights ?? []).filter(l => l.position).map(l => ({x: l.position[0], y: l.position[1], z: l.position[2], power: .5, colour: l.color})))
       onAsciiChange?.(buildAsciiSettings())
       backdrop.setGod(id)
       cameraController.snapIntro(0.62, 0.48)
@@ -313,7 +319,7 @@ float ring=smoothstep(.05,.0,abs(r-6.1))+smoothstep(.05,.0,abs(r-2.1));totalEmis
         architecture = null
       }
       stone.map = null; stone.normalMap = null; stone.roughnessMap = null
-      lightRig.dispose(); cloth.dispose()
+      lightRig.dispose(); cloth.dispose(); air.dispose()
       disposeFloorPBRCache(floorPBRCache)
       backdrop.dispose()
       mats.dispose()

@@ -126,7 +126,7 @@ export async function createStage({canvas, onFrame, onLost}) {
   let ratio = Math.min(devicePixelRatio || 1, lean ? 1.25 : 1.5), slow = 0, fps = 60, settled = false, view = null, titans = null, viewmodel = null
   function resize() {
     const w = Math.max(2, Math.round(innerWidth * ratio)), h = Math.max(2, Math.round(innerHeight * ratio))
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post.resize(w, h, ratio); PRINT.uPrintPx.value = h / 2 / ratio; titans?.resize(w, h); viewmodel?.resize?.(w / h)
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post.resize(w, h, ratio); PRINT.uPrintPx.value = h / 2 / ratio; PRINT.uPrintDev.value = h / 2; titans?.resize(w, h); viewmodel?.resize?.(w / h)
   }
   const draw = () => { if (view) post.render(view, titans?.scene ?? none, camera, null, viewmodel) }
   function stepFrame(now, last) {

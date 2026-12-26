@@ -171,7 +171,7 @@ export function createCityNeonDressing({THREE, parentGroup, arenaWorld, lean = f
     [-40, -18, 'warm'],    [-40, 14,  'violet'],
     [-84, -18, 'cyan'],    [-84, 14,  'warm'],
   ]
-  const lampPoints = []
+  const lampPoints = [], lampHeads = []
   lampCoords.forEach(([lx, lz, colKey], idx) => {
     const gy = arenaWorld.ground(lx, lz)
     const post = new THREE.Mesh(cylGeo, postMat)
@@ -188,7 +188,7 @@ export function createCityNeonDressing({THREE, parentGroup, arenaWorld, lean = f
     addBar(root, postMat, (lx + hx) * 0.5, gy + 5.75, (lz + hz) * 0.5, 0.14, 0.14, 1.35, armYaw)
     // Glowing neon lamp head (emits real bloom!)
     addBar(root, neonMats[colKey], hx, gy + 5.58, hz, 0.45, 0.22, 1.05, armYaw)
-    lampPoints.push({x: lx, y: gy + 5.8, z: lz})
+    lampPoints.push({x: lx, y: gy + 5.8, z: lz}); lampHeads.push({x: hx, y: gy + 5.5, z: hz, colour: HEXGENIE_NEON_PALETTE[colKey]})
     // Every other post carries a banner low enough to walk into, across the arm so the plaza sees its face
     if (idx % 2 === 0) {
       const px = lx - (dx / d) * 0.85, pz = lz - (dz / d) * 0.85
@@ -245,6 +245,7 @@ export function createCityNeonDressing({THREE, parentGroup, arenaWorld, lean = f
   return {
     root,
     bannerSpots,
+    lampHeads,
     towerCount: towerMounts.length,
     lampCount: lampCoords.length,
     lightCount: streetLights.length,

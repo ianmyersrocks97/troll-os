@@ -173,6 +173,7 @@ void main(){
   const press = pass(REALM_PRESS_FRAGMENT, {
     uWarp: look.uWarp,
     tDone: {value: done.texture},
+    tGlow: {value: (up[0] ?? down[0]).texture},
     tInk: {value: null},
     tRealmAtlas: {value: null},
     tScene: {value: scene.texture},

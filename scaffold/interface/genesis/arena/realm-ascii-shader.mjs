@@ -78,7 +78,7 @@ export function pickRealmEdgeStroke(gx, gy, rampCount = REALM_ASCII_RAMP.length)
 
 export const REALM_PRESS_FRAGMENT = /* glsl */`
 varying vec2 vUv;
-uniform sampler2D tDone,tInk,tRealmAtlas,tScene,tDepth;uniform float uWarp;
+uniform sampler2D tDone,tGlow,tInk,tRealmAtlas,tScene,tDepth;uniform float uWarp;
 uniform vec4 uLens;
 uniform vec2 uRes,uInk,uAsciiCell,uDepthLod;
 uniform vec4 uStroke;
@@ -145,6 +145,8 @@ void main(){
   // Dark robes keep their form: a faint print instead of a hole in the picture.
   if(figure&&matRow==4&&pixDepth>=2.2)boosted=boosted*1.06+vec3(.062,.056,.075);
   float luma=luma709(boosted);
+  // Stone right under a lamp keeps its joints and its colour instead of burning white.
+  if(matRow==0&&luma>.5){float soft=.5+(luma-.5)*.32;boosted*=soft/luma;luma=soft;}
   // Subtle eerie mist dots floating in far atmospheric fog shadows (Unlit Night style!)
   if(luma<uBlackThreshold){
    float mistSpark=step(.92,h(vec2(aNth)+floor(uTime*1.5)*.07))*mistVeil*.55;
@@ -188,7 +190,10 @@ void main(){
   vec3 pigment=clamp(richColor*(0.94+0.18*normLuma+specBoost),0.,1.);
   // Subtle cell-glow bleed around bright reflections, torches & armor highlights
   vec3 cellBg=mix(uShadowTint,pigment*.26,smoothstep(.35,1.,normLuma));
-  vec3 finalColor=mix(cellBg,pigment,glyphMask);
+  // Light itself is soft: what shines out of lamps, windows, fire and screens lies smooth behind the characters.
+  vec3 shine=texture2D(tGlow,vUv).rgb;shine=shine/(1.+luma709(shine));
+  cellBg+=shine*.42*(1.-cellBg);
+  vec3 finalColor=mix(cellBg,max(pigment,cellBg),glyphMask);
   gl_FragColor=vec4(mix(own.rgb,finalColor,asciiMix),1.);
   return;
  }

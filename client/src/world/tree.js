@@ -1,6 +1,6 @@
 // Level 0, the World Tree: 5 vertical strata + central spine, 13 stylized dual-theme OS zones,
 // 24 rigged Pantheon avatars, spiral staircase, diegetic data-flow conduits, and spline camera rig.
-import {THREE, NOISE, detail, createPlace, setPlaceSky} from './stage.js'
+import {THREE, detail, createPlace, setPlaceSky} from './stage.js'
 import {GODS, PANTHEON_ROSTER, loadGod, colourOf} from './gods.js'
 import {ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, getZoneForGod, seatPositionForGod} from './zones.js'
 import {THEMES, DEFAULT_THEME, normalizeTheme, applyPlaceLighting} from './themes.js'
@@ -9,6 +9,7 @@ import {buildConnectors} from './connectors.js'
 import {createGodInteractionController} from './god-interaction.js'
 import {createAmbientBugs} from './sandbox/ambient-critters.js'
 import {createClothSystem} from './sandbox/cloth.js'
+import {createPrintedAir, waterBed} from './sandbox/printed-air.js'
 import {PRINT} from './sandbox/printed-body.js'
 import {tagAsciiMaterial} from '../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 
@@ -199,23 +200,8 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
   earthTrim.position.set(0, -0.05, -0.25)
   scene.add(earthTrim)
 
-  // Reflecting Moon-Mirror Water Shader for World Tree river & coastal apron pools (matId = 1 Water ASCII glyphs!)
-  const treeWaterMat = trackMat(new THREE.ShaderMaterial({
-    transparent: false, side: THREE.DoubleSide,
-    uniforms: {uTime, uLow: place.skyUniforms.low, uHigh: place.skyUniforms.high, uGlow: place.skyUniforms.glow},
-    vertexShader: 'varying vec3 w;void main(){vec4 a=modelMatrix*vec4(position,1.);w=a.xyz;gl_Position=projectionMatrix*viewMatrix*a;}',
-    fragmentShader: NOISE + `varying vec3 w;uniform float uTime;uniform vec3 uLow,uHigh,uGlow;
-void main(){vec2 p=w.xz*.48;float w1=fbm(p+vec2(uTime*.12,-uTime*.08)),w2=fbm(p*2.1-vec2(uTime*.14,uTime*.1));
- float e=.12;float b=fbm(p+vec2(e,0.)+vec2(uTime*.12,-uTime*.08)),c=fbm(p+vec2(0.,e)+vec2(uTime*.12,-uTime*.08));
- float ring=sin(length(w.xz)*2.6-uTime*3.2)*exp(-length(w.xz)*.07)*.42;
- vec3 n=normalize(vec3((w1-b)*2.+ring*.3,1.,(w1-c)*2.+ring*.3));vec3 v=normalize(cameraPosition-w);
- float fres=pow(1.-max(dot(n,v),0.),2.4);vec3 r=reflect(-v,n);
- vec3 col=mix(vec3(.02,.04,.1),mix(uLow*1.1,uHigh,smoothstep(0.,.6,max(r.y,0.))),.3+.68*fres);
- vec3 moonDir=normalize(vec3(-.14,.30,-.94));float ms=pow(max(dot(r,moonDir),0.),24.)*1.85;
- col+=mix(vec3(.82,.94,1.),uGlow,.5)*ms*(.55+.45*sin(w.z*6.+uTime*2.6+w1*5.));
- col+=uGlow*smoothstep(.22,.5,abs(ring))*.65;
- gl_FragColor=vec4(col,0.88);}`,
-  }))
+  // River and pools round the roots: a dark bed, the surface itself is loose symbols (printed-air.js)
+  const treeWaterMat = trackMat(waterBed({THREE, sky: place.skyUniforms}))
   const waterPlane = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(34, 14).rotateX(-Math.PI / 2)), treeWaterMat)
   waterPlane.position.set(0, 0.08, -7.2)
   scene.add(waterPlane)
@@ -226,6 +212,12 @@ void main(){vec2 p=w.xz*.48;float w1=fbm(p+vec2(uTime*.12,-uTime*.08)),w2=fbm(p*
     pool.position.set(sx * 10.6, 0.1, 1.4)
     scene.add(pool)
   }
+
+  const air = createPrintedAir({THREE, scene, time: uTime, sky: place.skyUniforms, lean,
+    pools: [{x: 0, y: .08, z: -7.2, w: 34, d: 14}, ...[-1, 1].map(s => ({x: s * 10.6, y: .1, z: 1.4, r: 4.6}))],
+    mist: {centre: [0, .1, -1], box: [46, 9, 30], count: 40000, colour: '#4a4a86', lit: '#a9a4e6', dense: .62, wind: [.22, .05], scale: .13, bare: .40}})
+  const airLamps = () => air.lamps([crownLight, spineLight, coreLight].map(l => ({x: l.position.x, y: l.position.y, z: l.position.z, power: .8, colour: l.color})))
+  airLamps()
 
   // Ambient glowing winged bugs drifting around the World Tree canopy & reflecting pools
   const treeBugs = createAmbientBugs({
@@ -469,7 +461,7 @@ void main(){vec2 p=w.xz*.48;float w1=fbm(p+vec2(uTime*.12,-uTime*.08)),w2=fbm(p*
   }
 
   function triggerZoneAction(zoneId, action) {
-    const b = banners.get(zoneId); if (b) cloth.impulse({x: b.centre.x, y: b.centre.y, z: b.centre.z - .8}, 2.5, 7)
+    const b = banners.get(zoneId), z = ZONE_BY_ID[zoneId]; if (z) air.stir(z.pos[0], z.pos[2], 2); if (b) cloth.impulse({x: b.centre.x, y: b.centre.y, z: b.centre.z - .8}, 2.5, 7)
     const ctrl = zoneControllers.get(zoneId)
     const zone = ZONE_BY_ID[zoneId]
     if (!ctrl || !zone) return false
@@ -734,7 +726,7 @@ void main(){vec2 p=w.xz*.48;float w1=fbm(p+vec2(uTime*.12,-uTime*.08)),w2=fbm(p*
       for (const p of parcels) { p.mesh.material.dispose(); p.mesh.removeFromParent() }
       parcels.length = 0
       connectors.dispose()
-      treeBugs.dispose(); cloth.dispose()
+      treeBugs.dispose(); cloth.dispose(); air.dispose()
       mats.dispose()
       bark.dispose()
       drawers.dispose()
