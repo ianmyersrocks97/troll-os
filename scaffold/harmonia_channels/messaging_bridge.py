@@ -145,6 +145,7 @@ class MessagingBridge:
             effect_kind="outbound",
             targets=[f"{ch}:{recip}"],
             executor=_execute,
+            data_class=eff_class,
         )
 
     def receive_inbound(self, channel: str, sender_id: str, text: str) -> UntrustedInboundMessage:

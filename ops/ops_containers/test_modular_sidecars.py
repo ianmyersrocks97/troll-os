@@ -46,8 +46,8 @@ def test_modular_pins_and_all_three_sidecar_bundles_validate(tmp_path: Path):
 def test_actual_budget_proof_bundle_and_25gb_floor():
     # Prove existing Podman ops factory Actual Budget profile cleanly validates with 0 errors.
     actual_bundle = ops_factory.generate_ops_bundle(profile="actual")
-    errors = ops_factory.validate_ops_bundle(actual_bundle)
-    assert errors == [], errors
+    report = ops_factory.audit_ops_bundle(actual_bundle)
+    assert report["ok"] is True and report["errors"] == [], report
 
     # Verify Ian's 25 GB C: floor check live and with mocked low disk.
     live = ms.check_c_drive_floor()

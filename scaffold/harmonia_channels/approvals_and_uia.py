@@ -145,7 +145,8 @@ class ApprovalManager:
 
     # ---- propose
     def propose(self, action_id: str, *, summary: str, tier: int | None = None, tool_id: str = "hive",
-                effect_kind: str | None = None, targets: Sequence[str] = (), executor: Callable[[], Any] | None = None) -> dict[str, Any]:
+                effect_kind: str | None = None, targets: Sequence[str] = (), executor: Callable[[], Any] | None = None,
+                data_class: str = "P0") -> dict[str, Any]:
         if not re.fullmatch(r"[A-Za-z0-9._:-]{1,64}", action_id):
             raise ValueError("action_id must be 1-64 safe characters")
         if effect_kind is not None and effect_kind not in _TIER_FOR_EFFECT:
@@ -170,7 +171,8 @@ class ApprovalManager:
                                 action_id=action_id, tier=3)
         generation = self.membrane.control_state()["generation"]
         decision = firewall_gate(self.membrane, action_id=action_id, tool_id=tool_id, effect_kind=eff, targets=list(targets) or [f"{tool_id}/{action_id}"],
-                                 risk_tier=eff_tier, preview=summary, reversible=eff in ("read", "local_write"))
+                                 risk_tier=eff_tier, preview=summary, reversible=eff in ("read", "local_write"),
+                                 data_class=data_class)
         if decision.verdict == "BLOCK":
             self._log("blocked", eff_tier, "The safety firewall blocked this action before it could run.", action_id, rule=decision.rule_id)
             return self._result("blocked", f"I won't do that. {decision.why_plain}", action_id=action_id, tier=eff_tier, rule=decision.rule_id)
