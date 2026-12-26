@@ -320,7 +320,7 @@ export function createSkyFight({p, ground, enemies, hurt, smash = () => 0, fits 
     pace(real) { if (stop <= 0) return 1; stop -= real; return .03 },
     takeOff() { if (on) return false; on = true; ki = KI; set('free'); go({x: 0, y: 1, z: 0}, 24); lock = null; lost = .5; combo = 0; since = 9; was = {}; fx('takeoff', body()); return true },
     /** The only way down. After this nothing tracks anybody. */
-    land() { if (!on) return false; on = false; set('free'); lock = prey = clash = leader = null; lost = preyT = charge = aiming = stop = 0; shots.length = 0; fx('land', body()); return true },
+    land() { if (!on) return false; on = false; for (const f of enemies()) if (f.sky) f.sky = null; set('free'); lock = prey = clash = leader = null; lost = preyT = charge = aiming = stop = 0; shots.length = 0; fx('land', body()); return true },
     attack, step, pilot, next, struck,
   }
 }
