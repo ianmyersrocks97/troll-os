@@ -85,6 +85,21 @@ function realmAsciiSheet(cw, ch) {
   t.unpackAlignment = 1; t.minFilter = THREE.NearestFilter; t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true
   return {texture: t, count: N, rampCount: REALM_ASCII_RAMP.length, rows: R}
 }
+/** One row per material, 12 density characters + 4 edge strokes, large and with mipmaps: for characters printed on moving cloth, which turn and shrink with it. */
+function printSheet() {
+  const w = 40, h = 64, rows = ASCII_MATERIAL_ROWS, N = REALM_ASCII_GLYPHS.length, R = rows.length
+  const c = document.createElement('canvas'), g = c.getContext('2d', {willReadFrequently: true})
+  c.width = w * N; c.height = h * R
+  g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height)
+  g.fillStyle = '#fff'; g.font = `700 ${Math.round(h * .92)}px Glyph, "JetBrains Mono", monospace`
+  g.textAlign = 'center'; g.textBaseline = 'middle'
+  rows.forEach(({ramp, edges}, r) => [...ramp + edges].forEach((ch, i) => g.fillText(ch, (i + .5) * w, (r + .53) * h, w * .92)))
+  const from = g.getImageData(0, 0, c.width, c.height).data, data = new Uint8Array(c.width * c.height)
+  for (let i = 0; i < data.length; i++) data[i] = from[i * 4]
+  const t = new THREE.DataTexture(data, c.width, c.height, THREE.RedFormat)
+  t.unpackAlignment = 1; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true
+  return {texture: t, count: N, rampCount: REALM_ASCII_RAMP.length, rows: R}
+}
 export const looseGlyph = n => RAMP.length + BROKEN.length + Math.floor(n * LOOSE.length)
 
 const quad = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}'
@@ -156,6 +171,7 @@ void main(){
   const realmAsciiState = {enabled: false, cellW: 6, cellH: 9, spellPullout: 0.0, heroPullout: 0.0, ringPullout: 0.75}
   let lastRatio = 1
   const press = pass(REALM_PRESS_FRAGMENT, {
+    uWarp: look.uWarp,
     tDone: {value: done.texture},
     tInk: {value: null},
     tRealmAtlas: {value: null},
@@ -199,8 +215,10 @@ void main(){
       aCell.set(aw, ah)
     }
   }
+  let prints = null
   return {
     look, depth: scene.depthTexture, size: uRes,
+    get glyphSheet() { return prints ??= printSheet() },
     setRealmAscii({enabled, shadowTint, fogColor, atmosFog, depthNear, depthFar, blackThreshold, contrast, colorQuantize, cellWidth, cellHeight, spellPullout, heroPullout, ringPullout} = {}) {
       if (enabled !== undefined) {
         realmAsciiState.enabled = Boolean(enabled)
@@ -274,6 +292,6 @@ void main(){
       uLens.value.set(1 / near, (far - near) / (near * far), camera.projectionMatrix.elements[5] * h0 * .5 * .9, 1 / (far * .98))   // .9 m around each point
       draw(final, done); draw(press, into)
     },
-    dispose() { press.uniforms.tInk.value?.dispose(); press.uniforms.tRealmAtlas.value?.dispose(); for (const t of [scene, titans, done, ...down, ...up]) t.dispose(); scene.depthTexture.dispose(); for (const m of [bright, spread, final, press]) m.dispose(); mesh.geometry.dispose() },
+    dispose() { press.uniforms.tInk.value?.dispose(); press.uniforms.tRealmAtlas.value?.dispose(); prints?.texture.dispose(); for (const t of [scene, titans, done, ...down, ...up]) t.dispose(); scene.depthTexture.dispose(); for (const m of [bright, spread, final, press]) m.dispose(); mesh.geometry.dispose() },
   }
 }

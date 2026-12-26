@@ -80,6 +80,7 @@ export function createCityCitizens({
   ground,
   burst = null,
   onCitizenStrikePlayer = null,
+  onReady = null,
   lean = false,
 }) {
   const group = new THREE.Group()
@@ -139,6 +140,7 @@ export function createCityCitizens({
           agent.rig = rig
           agent.prepStats = prepStats
           disposers.push(() => pack.dispose())
+          onReady?.(agent, i)
         } catch { /* absent in pure Node unit tests */ }
       })()
     }

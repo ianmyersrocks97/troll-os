@@ -63,6 +63,7 @@ export function createCityNeonDressing({THREE, parentGroup, arenaWorld, lean = f
   const boxGeo = trackGeo(new THREE.BoxGeometry(1, 1, 1))
   const cylGeo = trackGeo(new THREE.CylinderGeometry(0.11, 0.14, 1, 7))
 
+  const bannerSpots = [] // where cloth hangs, for cloth.js
   const towerMounts = [] // {group, tower, flickPhase}
   const flickerMeshes = []
   const streetLights = [] // {light, basePower}
@@ -150,6 +151,14 @@ export function createCityNeonDressing({THREE, parentGroup, arenaWorld, lean = f
     }
     if (blade && i % 4 === 0) flickerMeshes.push({group: blade, seed: i * 1.9})
 
+    // Two long banners flank the street door of every third tower
+    if (h > 7 && i % 3 === 0) for (const s of [-1, 1]) {
+      const bx = tw.cx + s * tw.w * 0.3, by = groundY + Math.min(h - 0.8, 6.4), bz = tw.cz + hd + 0.55
+      addBar(mount, postMat, bx, by + 0.03, bz, 1.9, 0.09, 0.09)
+      addBar(mount, postMat, bx, by + 0.03, bz - 0.28, 0.08, 0.08, 0.56)
+      bannerSpots.push({x: bx, y: by, z: bz, yaw: 0, width: 1.6, height: 4.4, colour: s > 0 ? '#a01228' : '#4c2388', visible: () => mount.visible})
+    }
+
     towerMounts.push({group: mount, tower: tw})
   })
 
@@ -180,6 +189,12 @@ export function createCityNeonDressing({THREE, parentGroup, arenaWorld, lean = f
     // Glowing neon lamp head (emits real bloom!)
     addBar(root, neonMats[colKey], hx, gy + 5.58, hz, 0.45, 0.22, 1.05, armYaw)
     lampPoints.push({x: lx, y: gy + 5.8, z: lz})
+    // Every other post carries a banner low enough to walk into, across the arm so the plaza sees its face
+    if (idx % 2 === 0) {
+      const px = lx - (dx / d) * 0.85, pz = lz - (dz / d) * 0.85
+      addBar(root, postMat, px, gy + 4.7, pz, 0.08, 0.08, 1.7, armYaw)
+      bannerSpots.push({x: px, y: gy + 4.66, z: pz, yaw: armYaw + Math.PI / 2, width: 1.3, height: 3.5, colour: idx % 4 ? '#1b4f9c' : '#a01228'})
+    }
 
     // Attach real localized PointLight to key perimeter streetlamps (balanced power so regular building/character colors stay rich!)
     const maxLights = lean ? 4 : 6
@@ -229,6 +244,7 @@ export function createCityNeonDressing({THREE, parentGroup, arenaWorld, lean = f
 
   return {
     root,
+    bannerSpots,
     towerCount: towerMounts.length,
     lampCount: lampCoords.length,
     lightCount: streetLights.length,

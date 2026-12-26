@@ -19,6 +19,7 @@ import {createFirstPersonViewmodel} from './sandbox/fp-viewmodel.js'
 import {createDistantPixelCritters, createAmbientBugs} from './sandbox/ambient-critters.js'
 import {createBiomeLayer} from './sandbox/skyscraper-toppers.js'
 import {createCityNeonDressing} from './sandbox/city-neon.js'
+import {createClothSystem} from './sandbox/cloth.js'
 import {BIOME_ORDER, getBiomeSpec} from './sandbox/biome-specs.js'
 export {BIOME_ORDER, getBiomeSpec, heatForSpell, formatWantedStars}
 
@@ -81,6 +82,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
           const worldAt = h.at.clone().add(offsetVec)
           const blastR = Math.max(4.5, (h.r || 4.5) * 1.15)
           const blastForce = Math.max(10, (h.force || 12) * 0.95)
+          cloth.impulse(worldAt, blastR * 1.8, blastForce)
           const citRes = citizens.blast(worldAt, blastR, blastForce)
           const mobRes = gtaMonsters.blast(worldAt, blastR + 1.5, blastForce, Math.max(4, Math.round((h.force || 12) * 0.35)))
           if (citRes.heatDelta > 0) gtaMonsters.addHeat(citRes.heatDelta, 'spell_chaos', stage?.camera?.position ?? worldAt)
@@ -110,7 +112,12 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   // ---- Sandbox: Alien Biomes + Skyscraper Toppers, Physical HexGenieOS City Neon & Streetlamps, Sculpted Citizens & Escalating Monsters
   const biomeLayer = createBiomeLayer({THREE, parentGroup: arenaWorld.group, arenaWorld, lean})
   const cityNeon = createCityNeonDressing({THREE, parentGroup: arenaWorld.group, arenaWorld, lean})
+  // ---- Cloth: capes on some citizens, banners on towers and lamp posts; everybody who walks into it moves it
+  const cloth = createClothSystem({THREE, scene, glyphs: stage?.post?.glyphSheet, ground: worldGround, lean})
+  const CAPES = ['#a01228', null, '#1b4f9c', '#8f1024', null, '#57268f', '#0d6e5e', null, '#a8700f']
+  for (const b of cityNeon.bannerSpots) cloth.addBanner({...b, x: b.x + offsetVec.x, y: b.y + offsetVec.y, z: b.z + offsetVec.z})
   const citizens = createCityCitizens({
+    onReady: (agent, i) => { const colour = CAPES[i % CAPES.length]; if (colour) cloth.addCape(agent.root, {colour}) },
     THREE, GLTFLoader, bytesOf, createRig, samplePose,
     scene, ground: worldGround, burst, lean,
     onCitizenStrikePlayer: c => onPlayerHit?.({kind: 'citizen', name: c.spec.name, damage: 1}),
@@ -231,7 +238,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   const api = {
     place, scene, crew, things, pins, portals, burst, wanted,
     arenaWorld, spellFX, worldGround, worldBounds: BASE_WORLD_BOUNDS,
-    biomeLayer, cityNeon, citizens, gtaMonsters, viewmodel, critters, bugs,
+    biomeLayer, cityNeon, cloth, citizens, gtaMonsters, viewmodel, critters, bugs,
     get biomeId() { return currentBiomeId },
     get isNight() { return isNightMode },
     setBiome,
@@ -244,6 +251,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
       punchAnim.combo = (now - punchAnim.lastAt < 950) ? (punchAnim.combo % 3) + 1 : 1
       punchAnim.lastAt = now
       viewmodel.triggerPunch(punchAnim.combo)
+      cloth.impulse(localAt.copy(origin).addScaledVector(forward, 1.4), 1.9, 5.5)
       const mobHit = gtaMonsters.punch(origin, forward, {combo: punchAnim.combo})
       if (mobHit) {
         onShake?.(punchAnim.combo >= 3 ? 0.42 : 0.22)
@@ -356,6 +364,9 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         cityNeon.update(place.time.value)
         citizens.update(dt, eye, {frozen: still === 'all', guard})
         gtaMonsters.update(dt, eye, {frozen: still === 'all', guard})
+        const walkers = [{x: eye.x, y: eye.y - .3, z: eye.z, r: .62}, {x: eye.x, y: eye.y - 1.1, z: eye.z, r: .5}]
+        for (const a of citizens.agents) if (a.root) walkers.push({x: a.x, y: a.y + 1.1, z: a.z, r: .42})
+        cloth.update(dt, eye, {walkers, frozen: still === 'all', ratio: stage.ratio ?? 1, pxPerMetreAtOne: stage.camera.projectionMatrix.elements[5] * (stage.post?.size.value.y ?? 720) / 2})
         critters.update(dt, eye, still === 'all')
         bugs.update(dt, still === 'all')
         playerLantern.position.set(eye.x, eye.y + 0.35, eye.z)

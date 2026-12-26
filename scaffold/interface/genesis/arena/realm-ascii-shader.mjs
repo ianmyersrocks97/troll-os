@@ -27,6 +27,11 @@ export const ASCII_MATERIAL_ALPHA = Object.freeze(
   Object.fromEntries(ASCII_MATERIAL_ROWS.map(r => [r.key, r.alpha]))
 )
 
+// Printed cloth (client/src/world/sandbox/cloth.js) carries its own characters: tScene is half float, so its mark lies above every other one.
+export const CLOTH_ALPHA = 2.5, CLOTH_ALPHA_MIN = 1.6
+/** Characters (skin and robes share one mesh) are printed finer than the world around them, like the figure in the castle clip. */
+export const CHARACTER_CELL_SCALE = 0.62
+
 /** Tags an opaque material so post.mjs writes alphaMark into tScene.a with zero extra draw calls. */
 export function tagClarityMaterial(m, alphaMark = .40) {
   if (!m || m.transparent || m.userData?.asciiClarityMarked) return m
@@ -73,7 +78,7 @@ export function pickRealmEdgeStroke(gx, gy, rampCount = REALM_ASCII_RAMP.length)
 
 export const REALM_PRESS_FRAGMENT = /* glsl */`
 varying vec2 vUv;
-uniform sampler2D tDone,tInk,tRealmAtlas,tScene,tDepth;
+uniform sampler2D tDone,tInk,tRealmAtlas,tScene,tDepth;uniform float uWarp;
 uniform vec4 uLens;
 uniform vec2 uRes,uInk,uAsciiCell,uDepthLod;
 uniform vec4 uStroke;
@@ -90,6 +95,7 @@ float linearDepthAt(vec2 uv){
  return inv>0.0004?min(500.,1./inv):500.;
 }
 int decodeMaterialRow(float a){
+ if(a>${CLOTH_ALPHA_MIN.toFixed(2)})return 4;   // printed cloth, only while the arrival rush smears it
  if(a>.93)return 0;   // stone / architecture / terrain
  if(a>.83)return 1;   // water / reflections / ripples
  if(a>.73)return 2;   // foliage / grass / trees
@@ -103,11 +109,15 @@ void main(){
  ivec2 at=ivec2(gl_FragCoord.xy);
  if(uRealmAscii>.5){
   float asciiMix=clamp((own.a-.05)/.95,0.,1.);
+  float ownMark=texelFetch(tScene,at,0).a;
+  if(uWarp<.004&&ownMark>${CLOTH_ALPHA_MIN.toFixed(2)}){gl_FragColor=vec4(max(vec3(0.),mix(vec3(luma709(own.rgb)),own.rgb,1.18)),1.);return;}
   // Depth-driven Multi-LOD cell size:
   // - Strictly ultra-tight high detail (0.72x ~ 4x6px) ONLY on first-person hands & looking down at feet (< 2.2m)
   // - Rest of the world keeps the bold near/mid/far depth hierarchy: Near 1.25x -> Mid 1.0x -> Far 0.68x!
   float pixDepth=linearDepthAt(vUv);
   float lodScale=pixDepth<2.2?0.72:(pixDepth<uDepthLod.x?1.25:(pixDepth<uDepthLod.y?1.0:0.68));
+  bool figure=ownMark>.53&&ownMark<=.63;
+  if(figure&&pixDepth>=2.2)lodScale=max(.55,lodScale*${CHARACTER_CELL_SCALE.toFixed(2)});
   ivec2 aCell=max(ivec2(3,5),ivec2(floor(uAsciiCell*lodScale+.5)));
   ivec2 aNth=at/aCell,aIn=at-aNth*aCell;
   vec2 cellOrigin=vec2(aNth*aCell)/uRes;
@@ -132,6 +142,8 @@ void main(){
   vec3 luminousFog=mix(uFogColor*1.15,uFogColor*1.45+vec3(.02,.03,.05),mist);
   sceneColor=mix(sceneColor,luminousFog,mistVeil*.34);
   vec3 boosted=pow(max(sceneColor,0.),vec3(1./max(uContrast,.1)));
+  // Dark robes keep their form: a faint print instead of a hole in the picture.
+  if(figure&&matRow==4&&pixDepth>=2.2)boosted=boosted*1.06+vec3(.062,.056,.075);
   float luma=luma709(boosted);
   // Subtle eerie mist dots floating in far atmospheric fog shadows (Unlit Night style!)
   if(luma<uBlackThreshold){
