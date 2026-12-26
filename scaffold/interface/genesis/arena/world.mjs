@@ -1,10 +1,11 @@
 // The place itself: sky, ground that can be cut and mended, grass, blocks, water, light. Built from a seed, so another seed is another world.
 import * as THREE from 'spatial-three'
-import {createPieces} from './pieces.mjs'
+import {createPieces, FIXED, MOVING} from './pieces.mjs'
 import {tagClarityMaterial} from './brawler.mjs'
 import {HALF, CELLS, EDGE, YARD, POND, LEAF, cityBlocks, meadowBlocks, groundOf} from './layout.mjs'
 import {rng} from './clips.mjs'
 import {NOISE} from './noise.mjs'
+import {INK} from './ink.mjs'
 export {NOISE}
 
 const CAPACITY = 9000
@@ -167,12 +168,15 @@ void main(){h=position.y;k=tuft;float c=cos(tuft.x*6.283),s=sin(tuft.x*6.283);ve
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + .22 * Math.sin(v.x * 13 + 1) * Math.sin(v.y * 11 + 2) * Math.sin(v.z * 12)); p.setXYZ(i, v.x, v.y, v.z) }
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); puff.attributes.normal.setXYZ(i, v.x, v.y * .8 + .2, v.z) } }
   const kinds = new Float32Array(CAPACITY), lit = new Float32Array(CAPACITY)
+  // loose: 0 a whole block, 1 one that flies and has come apart into its symbols; it closes again where it lands
+  let cell = {value: 9}
+  const loose = new Float32Array(CAPACITY), closing = new Set(), broken = [], ink = {tInk: {value: null}, uInkGrid: {value: new THREE.Vector4(1, 1, 2, 0)}, uInkCell: {get value() { return cell.value }}}
   const dress = keep(new THREE.MeshStandardMaterial({roughness: .82}))
   dress.onBeforeCompile = s => {
-    s.uniforms.uTime = uTime
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind,lit;varying float vKind,vLit;varying vec3 vBox,vFace,vScale;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKind=kind;vLit=lit;vBox=position;vFace=normal;vScale=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime;varying float vKind,vLit;varying vec3 vBox,vFace,vScale;float glow=0.,sheen=0.;vec3 glowing=vec3(0.);' + NOISE)
+    Object.assign(s.uniforms, ink); s.uniforms.uTime = uTime
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind,lit,loose;varying float vKind,vLit,vLoose;varying vec3 vBox,vFace,vScale;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKind=kind;vLit=lit;vLoose=loose;vBox=position;vFace=normal;vScale=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime;varying float vKind,vLit,vLoose;varying vec3 vBox,vFace,vScale;float glow=0.,sheen=0.;vec3 glowing=vec3(0.);' + NOISE + INK)
       .replace('#include <color_fragment>', /* glsl */`
 #include <color_fragment>
 vec3 af=abs(vFace);vec2 uv=af.x>.7?vBox.zy*vScale.zy:af.y>.7?vBox.xz*vScale.xz:vBox.xy*vScale.xy;vec2 half2=(af.x>.7?vScale.zy:af.y>.7?vScale.xz:vScale.xy)*.5;
@@ -192,7 +196,7 @@ if(k==5.){glow=1.65;glowing=vLit>.72?vec3(.15,.90,.96):vLit>.52?vec3(1.,.28,.48)
 if(k==7.){diffuseColor.rgb*=.8+.3*step(.5,fract(uv.x*1.4))*.5;}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.28,sheen);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=glowing*glow;')
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nfloat mKind=floor(vKind+.5);gl_FragColor.a=mKind==6.?0.78:(sheen>.35||mKind==5.)?0.68:0.98;')
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nfloat mKind=floor(vKind+.5);gl_FragColor.a=mKind==6.?0.78:(sheen>.35||mKind==5.)?0.68:0.98;\nif(vLoose>.01)crumble(uv,vLoose,vLit);')
   }
   const draw = [box, puff].map(shape => {
     const mesh = new THREE.InstancedMesh(shape, dress, CAPACITY)
@@ -201,6 +205,7 @@ if(k==7.){diffuseColor.rgb*=.8+.3*step(.5,fract(uv.x*1.4))*.5;}`)
     place.add(mesh)
     return mesh
   })
+  box.setAttribute('loose', new THREE.InstancedBufferAttribute(loose, 1)); puff.setAttribute('loose', box.attributes.loose)
   box.setAttribute('kind', new THREE.InstancedBufferAttribute(kinds, 1)); box.setAttribute('lit', new THREE.InstancedBufferAttribute(lit, 1))
   puff.setAttribute('kind', box.attributes.kind); puff.setAttribute('lit', box.attributes.lit)
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3(), none = new THREE.Matrix4().makeScale(0, 0, 0), colour = new THREE.Color()
@@ -208,6 +213,8 @@ if(k==7.){diffuseColor.rgb*=.8+.3*step(.5,fract(uv.x*1.4))*.5;}`)
   function flush() {
     if (!pieces.dirty.size) return
     for (const i of pieces.dirty) {
+      if (pieces.state[i] === FIXED) { if (loose[i]) { loose[i] = 0; box.attributes.loose.needsUpdate = true } closing.delete(i) }
+      else if (pieces.moving.has(i) && !closing.has(i)) { if (pieces.state[i] === MOVING && broken.length < 600) broken.push(i); closing.add(i) }
       const o = i * 3, leaf = kinds[i] === LEAF, up = rise.get(i)
       m.compose(p3.fromArray(pieces.pos, o), q.fromArray(pieces.rot, i * 4), s3.fromArray(pieces.size, o))
       if (up) m.elements[13] -= up * up * pieces.size[o + 1] * 6
@@ -428,7 +435,16 @@ void main(){
       }
       while (healing[0]?.left <= 0) healing.shift()
       flush()
+      for (const i of closing) {                          // comes apart in a tenth of a second, closes in one
+        const fly = pieces.moving.has(i)
+        loose[i] = fly ? Math.min(1, loose[i] + dt * 9) : Math.max(0, loose[i] - dt)
+        if (!fly && !loose[i]) closing.delete(i)
+        box.attributes.loose.needsUpdate = true
+      }
     },
+    /** Blocks that broke since somebody last looked; the spell effects turn them into flying symbols and empty the list. */
+    broken, tintOf: id => draw[0].getColorAt(id, colour) ?? colour,
+    bindInk(sheet) { ink.tInk.value = sheet.tInk.value; ink.uInkGrid.value = sheet.uInkGrid.value; cell = sheet.uInkCell },
     stats: () => ({blocks: pieces.count, standing: pieces.standing(), moving: pieces.moving.size}),
     /** The two waters, for whoever draws their surface: flat meshes, y in this world. */
     waters: [pond, cityBasin],

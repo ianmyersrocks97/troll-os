@@ -1,6 +1,7 @@
 // Genie folds into tools: a cloud of characters flies from one shape to the next, and the shape turns solid when it has settled.
 import * as THREE from 'spatial-three'
 import {GLYPH, looseGlyph} from './post.mjs'
+import {INK_BLEND} from './ink.mjs'
 import {rng} from './clips.mjs'
 
 const N = 3600
@@ -59,9 +60,9 @@ export function createMorph({stage}) {
   for (let i = 0; i < n; i++) kind.set([looseGlyph(Math.random()), Math.random()], i * 2)
   g.setAttribute('position', a); g.setAttribute('goal', b); g.setAttribute('kind', new THREE.BufferAttribute(kind, 2))
   const u = {uTime, tAtlas: {value: stage.atlas}, k: {value: 1}, show: {value: 0}, tall: stage.post.size}
-  const dots = new THREE.Points(g, new THREE.ShaderMaterial({transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: u,
+  const dots = new THREE.Points(g, new THREE.ShaderMaterial({transparent: true, depthWrite: false, ...INK_BLEND, uniforms: u,
     vertexShader: 'attribute vec3 goal;attribute vec2 kind;uniform float uTime,k,show;uniform vec2 tall;varying float c,s;void main(){c=kind.x;s=kind.y;float t=smoothstep(kind.y*.45,kind.y*.45+.55,k),mid=sin(t*3.1416);vec3 p=mix(position,goal,t);float a=mid*2.6+uTime*.15*0.;p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz*(1.+mid*.7);p.y+=mid*(.35+kind.y*.7);p+=normalize(goal+.001)*sin(uTime*2.+kind.y*40.)*.012;vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=show<.01?0.:clamp((.05+mid*.05)*tall.y/-v.z*1.4,2.,40.);}',
-    fragmentShader: GLYPH + 'uniform float show;varying float c,s;void main(){float g=glyph(floor(c+.5),gl_PointCoord);if(g<.25)discard;gl_FragColor=vec4(mix(vec3(.25,.95,.82),vec3(1.,.78,.4),step(.72,s))*g*show*1.35,1.);}'}))
+    fragmentShader: GLYPH + 'uniform float show;varying float c,s;void main(){float g=glyph(floor(c+.5),gl_PointCoord);if(g<.25)discard;gl_FragColor=vec4(mix(vec3(.25,.95,.82),vec3(1.,.78,.4),step(.72,s))*g*show*1.35,2.5);}'}))
   dots.frustumCulled = false
   const skin = new THREE.MeshStandardMaterial({color: '#1f5b63', emissive: '#1fb7a6', emissiveIntensity: .18, metalness: .65, roughness: .28, transparent: true, opacity: 0})
   skin.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.5);totalEmissiveRadiance+=vec3(1.,.72,.32)*rim*.9;') }

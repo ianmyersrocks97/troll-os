@@ -110,9 +110,8 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   const localFocus = V(), localFrom = V(), localAt = V()
 
   // ---- sparks for blows, breaking and finishing (declared early so citizens & monsters can burst on impact)
-  const S = 320, bits = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), S), spark = Array.from({length: S}, () => ({t: 0, p: V(), v: V(), s: .1})), o3 = new THREE.Object3D(), tint = new THREE.Color(); let next = 0
-  bits.frustumCulled = false; bits.setColorAt(0, tint); scene.add(bits)
-  const burst = (at, colour, n = 24, force = 3) => { for (let i = 0; i < n; i++) { const k = next++ % S, s = spark[k]; s.t = .5 + Math.random() * .6; s.p.copy(at); s.v.set(Math.random() - .5, Math.random() * .9, Math.random() - .5).multiplyScalar(force * 2); s.s = .05 + Math.random() * .09; bits.setColorAt(k, tint.set(colour)) } bits.instanceColor.needsUpdate = true }
+  const o3 = new THREE.Object3D()
+  const burst = (at, colour, n = 24, force = 3) => spellFX?.burst(at.clone().sub(offsetVec), n, colour, {force: force * 2, size: .2, life: .8})
 
   // ---- Sandbox: Alien Biomes + Skyscraper Toppers, Physical HexGenieOS City Neon & Streetlamps, Sculpted Citizens & Escalating Monsters
   const biomeLayer = createBiomeLayer({THREE, parentGroup: arenaWorld.group, arenaWorld, lean})
@@ -411,7 +410,6 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         viewmodel.update(real, {walkSpeed, yawDelta, pitchDelta, headLean, guarding: Boolean(typeof guard === 'function' && guard())})
       }
       if ((lamp -= dt) < 0) { lamp = .3; blocks.lanterns.sort((a, b) => a.distanceToSquared(eye) - b.distanceToSquared(eye)); lights.forEach((l, i) => { const at = blocks.lanterns[i]; l.visible = true; l.intensity = at ? 34 : 0; if (at) l.position.copy(at).y -= .7 }) }
-      spark.forEach((s, i) => { s.t -= dt; if (s.t > 0) { s.v.y -= 9 * dt; s.p.addScaledVector(s.v, dt) } o3.position.copy(s.p); o3.rotation.set(s.t * 9, s.t * 7, 0); o3.scale.setScalar(s.t > 0 ? s.s : 0); o3.updateMatrix(); bits.setMatrixAt(i, o3.matrix) }); bits.instanceMatrix.needsUpdate = true
     },
   }
   crew.relay(); api.crates(null)
