@@ -74,7 +74,7 @@ _TOK_PF, _TOK_CC, _TOK_SSPL, _TOK_RSAL, _TOK_BUSL, _TOK_EL, _TOK_SSPL_LONG, _TOK
     "server[- ]side[- ]public[- ]licen" + "se",
     "business[- ]source[- ]licen" + "se(?:\\s+1\\.1)?",
     "elastic[- ]licen" + "se(?:\\s+2\\.0)?",
-    "cc-by" + "-nc(?:-[a-z0-9.]+)?",
+    "cc[\\s-]by" + "[\\s-]nc(?:[\\s-](?:sa|nd|[0-9.]+))*",
 )
 RESTRICTED_NONOPEN = re.compile(
     rf"\b(?:{_TOK_PF}(?:-noncommercial)?|{_TOK_CC}|{_TOK_SSPL}(?:v1|-1\.0)?|{_TOK_RSAL}|{_TOK_BUSL}|{_TOK_EL}|{_TOK_SSPL_LONG}|{_TOK_BUSL_LONG}|{_TOK_EL_LONG}|{_TOK_CCBYNC})\b".encode(),
@@ -83,7 +83,7 @@ RESTRICTED_NONOPEN = re.compile(
 _TOK_G = "g" + "pl"
 _TOK_GNU_GPL = "gnu\\s+general\\s+public\\s+licen" + "se"
 COPYLEFT_GPL = re.compile(
-    rf"\b{_TOK_G}(?:-[23]\.0(?:-(?:only|or-later))?|v[23]|\s+v?[23])\b|\b{_TOK_GNU_GPL}\b".encode(),
+    rf"\b{_TOK_G}(?:-[23](?:\.0(?:-(?:only|or-later))?)?|v[23]|\s+(?:v|version\s+)?[23])\b|\b{_TOK_GNU_GPL}\b".encode(),
     re.I,
 )
 POLICY = re.compile(rb"never[ -]bundl", re.I)
@@ -104,6 +104,12 @@ PINNED_EXTERNAL_GPL_REFS = {
     "scaffold/audio_pipeline/narration.py": "40b586694fe2c74c4172e1c54ff20a0ce02e4b250b4f10e097a38ff94b1edaf2",
     "scaffold/config/app_bridge.yaml": "96bbb49519bf70043a2f7bbf7417accfff5a61a8fdd7b9376cc20fd06ff4ceef",
     "scaffold/coordinator/routes_ops.py": "d52f027cc6a67604a94a313b936d966475effae1ae4e0274122bc9d34b8d06a2",
+}
+PINNED_RESTRICTED_REFS = {
+    "docs/genesis-1217/stage0/CAPABILITY_LEDGER.md": "808171d44e11e5ad4ef879967f5f293f2ad80bb44c6a48173d8a08f52634b797",
+    "scaffold/interface/genesis/HexGenieOS.html": "df41b5a352ec636fd67b98476f9ceed3f720f3155df16eac2a446a965fa65956",
+    "scaffold/interface/genesis/focus15-panels.mjs": "864fcc0bf339859c675bcf0d0542b965327aa574c20c276b4f6b0b0807306ea0",
+    "scaffold/voice/wakeword.py": "ef94fc639621bd8ca26035d677ddc9216597d20517c0dd0b53548ac01482d6ea",
 }
 VENDOR_DIR = "scaffold/interface/genesis/vendor/coach-portal/"
 NOTICE_ROW = re.compile(r"(?m)^\| `([^`]+\.mjs)` \| `([^`]+)` \| `([0-9a-f]{64})` \|$")
@@ -260,8 +266,12 @@ def audit_members(files: dict[str, bytes]) -> dict:
         for m in RESTRICTED_NONOPEN.finditer(blob):
             word = m.group(0).decode("utf-8", "replace")
             near = blob[max(0, m.start() - 120): m.end() + 120]
-            findings.append({"path": name, "match": word, "kind": "restricted_license",
-                             "context": near.decode("utf-8", "replace").replace("\n", " ")[:200]})
+            digest = digest or _sha(blob)
+            if PINNED_RESTRICTED_REFS.get(name) == digest:
+                mentions.append({"path": name, "match": word, "reason": "pinned_restricted_ref"})
+            else:
+                findings.append({"path": name, "match": word, "kind": "restricted_license",
+                                 "context": near.decode("utf-8", "replace").replace("\n", " ")[:200]})
         for m in COPYLEFT_GPL.finditer(blob):
             word = m.group(0).decode("utf-8", "replace")
             near = blob[max(0, m.start() - 120): m.end() + 120]

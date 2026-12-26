@@ -204,3 +204,30 @@ def test_hearth_modules_injected_reader_non_windows_and_ledger_error_null(tmp_pa
         ctx["open_membrane"] = lambda: Membrane(tmp_path / "m.sqlite", tmp_path / "notes")
         led = client.get("/api/hearth/ledger").json()
         assert led["spend_ledger"] == {"verified": False, "total_usd": None}
+
+
+def test_graceful_exit_route_decrypts_passphrase_profile_memories_n4(tmp_path: Path):
+    import sqlite3
+    from scaffold.stage6.profiles import ProfileManager
+
+    with _make_client(tmp_path, passphrase="exit-pass") as client:
+        p1 = client.get("/api/ops/status?month=2026-12", headers=USER).json()["profile"]
+        pm = ProfileManager(tmp_path / "state" / "stage6_profiles", passphrase="exit-pass")
+        try:
+            pm.add_memory(p1, "ROUTE-EXPORT-MEM")
+            pm.add_task(p1, "ROUTE-EXPORT-TASK")
+        finally:
+            pm.close()
+        resp = client.post(
+            "/api/system/graceful-exit",
+            headers=USER,
+            json={"confirm_t2": True, "readback_phrase": "export all"},
+        )
+        assert resp.status_code == 200, resp.text
+        dest = Path(resp.json()["dest"])
+        db = sqlite3.connect(str(dest / "stage6_profiles_export.sqlite"))
+        try:
+            assert [r[0] for r in db.execute("SELECT text FROM memories")] == ["ROUTE-EXPORT-MEM"]
+            assert [r[0] for r in db.execute("SELECT title FROM tasks")] == ["ROUTE-EXPORT-TASK"]
+        finally:
+            db.close()

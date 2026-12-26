@@ -108,3 +108,19 @@ def test_verify_personal_ops_and_decimal_sum_claims(tmp_path: Path):
     assert av.verify_sum_claim([], "0.00")["status"] == "UNVERIFIABLE"
     with pytest.raises(ValueError):
         av.verify_sum_claim(["$1.00"], "1.00")
+
+    # B4 leftovers: blank due_before.date rejected, and count is NOT capped at 200.
+    for blank in ("", "   "):
+        with pytest.raises(ValueError):
+            av.verify_personal_ops_claims(pers, "p1", {"due_before": {"date": blank, "expected_count": 2}})
+    pers_big = LocalPersonalOpsStore(tmp_path / "personal_big.sqlite")
+    for idx in range(205):
+        pers_big.upsert_contact("p1", contact_id=f"c_{idx}", display_name=f"Person {idx}", follow_up_date="2026-12-20")
+    capped_bad = av.verify_personal_ops_claims(
+        pers_big, "p1", {"due_before": {"date": "2026-12-31", "expected_count": 200}}
+    )
+    assert capped_bad["verified"] is False and capped_bad["status"] == "MISMATCH"
+    capped_ok = av.verify_personal_ops_claims(
+        pers_big, "p1", {"due_before": {"date": "2026-12-31", "expected_count": 205}}
+    )
+    assert capped_ok["verified"] is True and capped_ok["status"] == "VERIFIED"

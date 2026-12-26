@@ -55,7 +55,7 @@ export function buildHearthPanel(opts = {}) {
     if (val === null || val === undefined || val === '') return 'Unknown'
     const num = Number(val)
     if (!Number.isFinite(num)) return 'Unknown'
-    return '$' + num.toFixed(6).replace(/(\.\d{2})\d*?0+$/, '$1')
+    return '$' + num.toFixed(6).replace(/(\.\d{2}\d*?)0+$/, '$1')
   }
 
   function renderLedger(data, note = '') {

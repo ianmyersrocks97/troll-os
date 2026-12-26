@@ -249,6 +249,15 @@ class LocalPersonalOpsStore:
             cur = conn.execute("DELETE FROM contacts WHERE profile=? AND contact_id=?", (profile, cid))
             return cur.rowcount == 1
 
+    def count_contacts_due_before(self, profile: str, due_before: str, *, guard=nullcontext()) -> int:
+        cutoff = _clean_date(due_before, "due_before")
+        with self._tx(guard, write=False) as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) FROM contacts WHERE profile=? AND follow_up_date IS NOT NULL AND follow_up_date <= ?",
+                (profile, cutoff),
+            ).fetchone()
+            return int(row[0])
+
     # ---- Private Workout Log (P0 local; historical scores untouched) -----------------------
     def log_workout(
         self,

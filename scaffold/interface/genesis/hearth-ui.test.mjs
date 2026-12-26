@@ -78,7 +78,7 @@ test('hearth panel XSS safety, calm toggle, encrypted notes save, delete confirm
     coordinator: {
       isLive: () => true,
       getHearthLedger: async () => ({
-        spend_ledger: { verified: true, total_usd: 0.000125 },
+        spend_ledger: { verified: true, total_usd: 0.0015 },
         provenance_latest: { why_plain: evil },
         digest_pending_count: 2,
         ops_summary: { month: '2026-12', envelope_count: 1, contacts: 3, workouts: 4 },
@@ -102,7 +102,7 @@ test('hearth panel XSS safety, calm toggle, encrypted notes save, delete confirm
   assert.equal(document.getElementById('hgHearthSaveNoteBtn').disabled, false)
   const ledText = collectText(document.getElementById('hgHearthLedgerOut'))
   assert.ok(ledText.includes('Chain verified: Yes'))
-  assert.ok(ledText.includes('$0.000125'))
+  assert.ok(ledText.includes('$0.0015'))
   assert.ok(ledText.includes(evil))
   assert.ok(collectText(document.getElementById('hgHearthNotesListOut')).includes('Encrypted at rest'))
   assert.ok(collectText(document.getElementById('hgHearthModulesOut')).includes('N/A (non-Windows)'))
@@ -156,6 +156,39 @@ test('hearth panel handles locked vault, null spend, and partial refresh failure
   assert.equal(document.getElementById('hgHearthSaveNoteBtn').disabled, true)
   assert.ok(collectText(document.getElementById('hgHearthNotesListOut')).includes('Vault locked'))
   assert.ok(collectText(document.getElementById('hgHearthModulesOut')).includes('disk probe failed'))
+})
+
+test('hearth panel formats small and exact dollar totals without dropping digits', async () => {
+  const cases = [
+    [0, '$0.00'],
+    [0.0015, '$0.0015'],
+    [0.00001, '$0.00001'],
+    [0.1234, '$0.1234'],
+    [1.2345, '$1.2345'],
+    [0.000125, '$0.000125'],
+  ]
+  for (const [val, want] of cases) {
+    const api = {
+      coordinator: {
+        isLive: () => true,
+        getHearthLedger: async () => ({
+          spend_ledger: { verified: true, total_usd: val },
+          provenance_latest: null,
+          digest_pending_count: 0,
+          ops_summary: { month: '2026-12', envelope_count: 0, contacts: 0, workouts: 0 },
+        }),
+        getHearthNotes: async () => ({ encrypted: false, notes: [] }),
+        getHearthModules: async () => ({ c_free_gb: 37, c_floor_gb: 25, c_floor_ok: true, modules: [] }),
+      },
+    }
+    const inst = buildHearthPanel(api)
+    inst.panel()
+    await document.getElementById('hgHearthRefreshBtn').click()
+    assert.ok(
+      collectText(document.getElementById('hgHearthLedgerOut')).includes('Total USD: ' + want),
+      `expected ${want} for ${val}`,
+    )
+  }
 })
 
 test('hearth panel drops stale async replies after reset()', async () => {

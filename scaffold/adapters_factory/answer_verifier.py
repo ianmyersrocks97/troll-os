@@ -229,9 +229,13 @@ def verify_personal_ops_claims(
         exp_due = db["expected_count"]
         if type(exp_due) is not int or exp_due < 0:
             raise ValueError("claims.due_before.expected_count must be a non-negative integer")
-        actual_due = len(store.list_contacts(profile, due_before=str(db["date"])))
+        raw_date = db["date"]
+        if not isinstance(raw_date, str) or not raw_date.strip():
+            raise ValueError("claims.due_before.date must be a non-empty YYYY-MM-DD string")
+        clean_date = raw_date.strip()
+        actual_due = store.count_contacts_due_before(profile, clean_date)
         ok = exp_due == actual_due
-        rec = {"field": f"due_before[{db['date']}]", "expected": exp_due, "actual": actual_due, "ok": ok}
+        rec = {"field": f"due_before[{clean_date}]", "expected": exp_due, "actual": actual_due, "ok": ok}
         checks.append(rec)
         if not ok:
             mismatches.append(rec)

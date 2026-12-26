@@ -292,6 +292,7 @@ def _build_compose_doc(module_id: str, pins: dict[str, Any]) -> tuple[dict[str, 
             "security_opt": ["no-new-privileges:true"],
             "cap_drop": ["ALL"],
             "entrypoint": ["/bin/sh", "/usr/local/bin/hexgenie-khoj-entry.sh"],
+            "command": ["python3", "src/khoj/main.py", "--host=0.0.0.0", "--port=42110", "--non-interactive"],
             "ports": [f"127.0.0.1:{entry['loopback_port']}:{entry['container_port']}"],
             "environment": dict(_SAFE_ENV_BY_MODULE[module_id]),
             "secrets": ["khoj_db_password", "khoj_admin_password", "khoj_django_secret_key"],
@@ -484,17 +485,17 @@ def validate_sidecar_bundle(
             free_bytes=100 * (1024 ** 3),
         )
         expected_files = canonical["files"]
-        actual_files: dict[str, str] = {}
+        actual_bytes: dict[str, bytes] = {}
         for p in sorted(root.rglob("*")):
             if p.is_file():
                 rel = p.relative_to(root).as_posix()
-                actual_files[rel] = p.read_text(encoding="utf-8")
-        if sorted(actual_files.keys()) != sorted(expected_files.keys()):
+                actual_bytes[rel] = p.read_bytes()
+        if sorted(actual_bytes.keys()) != sorted(expected_files.keys()):
             errors.append(
-                f"bundle file set mismatch: got {sorted(actual_files.keys())}, expected {sorted(expected_files.keys())}"
+                f"bundle file set mismatch: got {sorted(actual_bytes.keys())}, expected {sorted(expected_files.keys())}"
             )
         for rel, want in expected_files.items():
-            got = actual_files.get(rel)
-            if got is not None and got != want:
+            got = actual_bytes.get(rel)
+            if got is not None and got != want.encode("utf-8"):
                 errors.append(f"canonical byte mismatch for {rel}")
     return errors

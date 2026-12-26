@@ -25895,7 +25895,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			if (val === null || val === void 0 || val === "") return "Unknown";
 			const num = Number(val);
 			if (!Number.isFinite(num)) return "Unknown";
-			return "$" + num.toFixed(6).replace(/(\.\d{2})\d*?0+$/, "$1");
+			return "$" + num.toFixed(6).replace(/(\.\d{2}\d*?)0+$/, "$1");
 		}
 		function renderLedger(data, note = "") {
 			if (note) {

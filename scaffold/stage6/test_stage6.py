@@ -108,6 +108,27 @@ def test_profile_encryption_passphrase_migration_lost_key_and_legacy_child_i16_i
     with pytest.raises(PermissionError, match="profiles.keymat missing"):
         ProfileManager(d2)
 
+    # N3: migrating from profiles.keymat to passphrase re-encrypts all rows, deletes keymat, and rejects wrong passphrase.
+    d3 = tmp_path / "keymat_to_pass"
+    d3.mkdir()
+    pm3 = ProfileManager(d3)
+    a3 = pm3.create_profile("Owner", "adult")
+    pm3.add_memory(a3, "KEYMAT-MEM")
+    pm3.add_task(a3, "KEYMAT-TASK")
+    pm3.close()
+    assert (d3 / "profiles.keymat").exists()
+
+    pm3_pass = ProfileManager(d3, passphrase="upgraded-passphrase")
+    try:
+        assert not (d3 / "profiles.keymat").exists()
+        assert pm3_pass.memories(a3) == ["KEYMAT-MEM"]
+        assert pm3_pass.tasks(a3) == ["KEYMAT-TASK"]
+    finally:
+        pm3_pass.close()
+
+    with pytest.raises(PermissionError, match="wrong profile passphrase"):
+        ProfileManager(d3, passphrase="wrong-passphrase")
+
 
 @pytest.mark.parametrize("bad", [
     {"quiet_hours": "25:00-07:00"}, {"data_class_max": "P9"}, {"reading_level": 3},

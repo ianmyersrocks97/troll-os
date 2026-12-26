@@ -435,6 +435,9 @@ def test_home_room_art_drop_negative_control(scratch, monkeypatch):
     ("scaffold/pkg/lic5.py", "# Elastic License 2.0\n", "restricted_license"),
     ("scaffold/pkg/lic6.py", "# Server Side Public License\n", "restricted_license"),
     ("scaffold/pkg/lic7.py", "# CC-BY-NC-4.0\n", "restricted_license"),
+    ("scaffold/pkg/lic8.py", "# GPL-3\n", "unreviewed_gpl"),
+    ("scaffold/pkg/lic9.py", "# GPL version 3\n", "unreviewed_gpl"),
+    ("scaffold/pkg/lic10.py", "# CC BY-NC 4.0\n", "restricted_license"),
 ])
 def test_restricted_and_copyleft_md_exemption_closed_i14_i15(rel, text, kind):
     res = ra.audit_members({rel: text.encode("utf-8")})

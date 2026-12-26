@@ -44,9 +44,14 @@ def test_modular_pins_and_all_three_sidecar_bundles_validate(tmp_path: Path):
 
     kj = yaml.safe_load((tmp_path / "khoj" / "podman-compose.yml").read_text(encoding="utf-8"))
     assert "khoj-db" in kj["services"] and "ports" not in kj["services"]["khoj-db"]
+    assert kj["services"]["khoj"]["command"][:2] == ["python3", "src/khoj/main.py"]
     assert kj["services"]["khoj"]["environment"]["KHOJ_NO_HTTPS"] == "True"
     assert "POSTHOG_DISABLED" not in kj["services"]["khoj"]["environment"]
-    assert (tmp_path / "khoj" / "khoj" / "entrypoint-secrets.sh").is_file()
+    entry_sh = tmp_path / "khoj" / "khoj" / "entrypoint-secrets.sh"
+    assert entry_sh.is_file()
+    # N6: CRLF line endings must fail byte-for-byte validation.
+    entry_sh.write_bytes(entry_sh.read_bytes().replace(b"\n", b"\r\n"))
+    assert any("canonical byte mismatch" in e for e in ms.validate_sidecar_bundle(tmp_path / "khoj"))
 
     # I5: generate_sidecar_bundle refuses below 25 GB floor.
     with pytest.raises(RuntimeError, match="25"):

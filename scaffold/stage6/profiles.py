@@ -57,6 +57,8 @@ def _validate_settings(d: dict) -> dict:
 
 _ENC_PREFIX = "enc:v1:"
 _KDF_ITERATIONS = 200_000
+_KEY_CHECK_PLAINTEXT = b"hexgenie:profile:keycheck:v1"
+_KEY_CHECK_AAD = b"meta:key_check"
 
 
 def _has_encrypted_rows(db: sqlite3.Connection) -> bool:
@@ -65,6 +67,60 @@ def _has_encrypted_rows(db: sqlite3.Connection) -> bool:
         if row is not None:
             return True
     return False
+
+
+def _make_key_check(aead: AESGCM) -> str:
+    nonce = secrets.token_bytes(12)
+    return _ENC_PREFIX + base64.b64encode(nonce + aead.encrypt(nonce, _KEY_CHECK_PLAINTEXT, _KEY_CHECK_AAD)).decode("ascii")
+
+
+def _verify_key_against_db(db: sqlite3.Connection, aead: AESGCM) -> None:
+    row = db.execute("SELECT v FROM meta WHERE k='key_check'").fetchone()
+    if row is not None:
+        raw = base64.b64decode(row[0][len(_ENC_PREFIX):].encode("ascii"), validate=True)
+        try:
+            pt = aead.decrypt(raw[:12], raw[12:], _KEY_CHECK_AAD)
+        except InvalidTag as exc:
+            raise PermissionError("wrong profile passphrase or key") from exc
+        if pt != _KEY_CHECK_PLAINTEXT:
+            raise PermissionError("wrong profile passphrase or key")
+        return
+    # Legacy DB without key_check: verify by decrypting one existing enc:v1: row if present.
+    for tbl, col, aad_fn in (
+        ("memories", "text", lambda pid: pid.encode("utf-8")),
+        ("tasks", "title", lambda pid: f"{pid}:task".encode("utf-8")),
+    ):
+        sample = db.execute(
+            f"SELECT profile_id, {col} FROM {tbl} WHERE {col} LIKE ? LIMIT 1",
+            (_ENC_PREFIX + "%",),
+        ).fetchone()
+        if sample is not None:
+            raw = base64.b64decode(sample[1][len(_ENC_PREFIX):].encode("ascii"), validate=True)
+            try:
+                aead.decrypt(raw[:12], raw[12:], aad_fn(sample[0]))
+            except InvalidTag as exc:
+                raise PermissionError("wrong profile passphrase or key") from exc
+            return
+
+
+def _reencrypt_with_new_key(db: sqlite3.Connection, old_aead: AESGCM, new_aead: AESGCM) -> None:
+    def _reenc(aad: bytes, stored: str) -> str:
+        if isinstance(stored, str) and stored.startswith(_ENC_PREFIX):
+            raw = base64.b64decode(stored[len(_ENC_PREFIX):].encode("ascii"), validate=True)
+            pt = old_aead.decrypt(raw[:12], raw[12:], aad)
+        else:
+            pt = stored.encode("utf-8")
+        nonce = secrets.token_bytes(12)
+        return _ENC_PREFIX + base64.b64encode(nonce + new_aead.encrypt(nonce, pt, aad)).decode("ascii")
+
+    mem_rows = db.execute("SELECT rowid, profile_id, text FROM memories").fetchall()
+    task_rows = db.execute("SELECT rowid, profile_id, title FROM tasks").fetchall()
+    with db:
+        for rowid, pid, val in mem_rows:
+            db.execute("UPDATE memories SET text=? WHERE rowid=?", (_reenc(pid.encode("utf-8"), val), rowid))
+        for rowid, pid, val in task_rows:
+            db.execute("UPDATE tasks SET title=? WHERE rowid=?", (_reenc(f"{pid}:task".encode("utf-8"), val), rowid))
+        db.execute("INSERT OR REPLACE INTO meta VALUES('key_check', ?)", (_make_key_check(new_aead),))
 
 
 def _derive_passphrase_key(db: sqlite3.Connection, passphrase: str) -> bytes:
@@ -91,16 +147,40 @@ def _load_or_create_key(
     if supplied is not None:
         if not isinstance(supplied, (bytes, bytearray)) or len(supplied) != 32:
             raise ValueError("encryption_key must be exactly 32 bytes")
-        return bytes(supplied)
+        key = bytes(supplied)
+        _verify_key_against_db(db, AESGCM(key))
+        if db.execute("SELECT 1 FROM meta WHERE k='key_check'").fetchone() is None:
+            db.execute("INSERT OR REPLACE INTO meta VALUES('key_check', ?)", (_make_key_check(AESGCM(key)),))
+            db.commit()
+        return key
+    key_path = confine(state_dir, "profiles.keymat")
     if passphrase is not None:
         if not isinstance(passphrase, str) or not passphrase:
             raise ValueError("passphrase must be a non-empty string")
-        return _derive_passphrase_key(db, passphrase)
-    key_path = confine(state_dir, "profiles.keymat")
+        new_key = _derive_passphrase_key(db, passphrase)
+        new_aead = AESGCM(new_key)
+        if key_path.exists():
+            old_key = key_path.read_bytes()
+            if len(old_key) != 32:
+                raise ValueError("profiles.keymat must contain exactly 32 bytes")
+            old_aead = AESGCM(old_key)
+            _verify_key_against_db(db, old_aead)
+            _reencrypt_with_new_key(db, old_aead, new_aead)
+            key_path.unlink(missing_ok=True)
+            return new_key
+        _verify_key_against_db(db, new_aead)
+        if db.execute("SELECT 1 FROM meta WHERE k='key_check'").fetchone() is None:
+            db.execute("INSERT OR REPLACE INTO meta VALUES('key_check', ?)", (_make_key_check(new_aead),))
+            db.commit()
+        return new_key
     if key_path.exists():
         raw = key_path.read_bytes()
         if len(raw) != 32:
             raise ValueError("profiles.keymat must contain exactly 32 bytes")
+        _verify_key_against_db(db, AESGCM(raw))
+        if db.execute("SELECT 1 FROM meta WHERE k='key_check'").fetchone() is None:
+            db.execute("INSERT OR REPLACE INTO meta VALUES('key_check', ?)", (_make_key_check(AESGCM(raw)),))
+            db.commit()
         return raw
     if _has_encrypted_rows(db):
         raise PermissionError("profiles.keymat missing while encrypted rows exist; refusing to generate a new key")
@@ -112,12 +192,15 @@ def _load_or_create_key(
             os.chmod(key_path, 0o600)
         except OSError:
             pass
-        return key
     except FileExistsError:
-        raw = key_path.read_bytes()
-        if len(raw) != 32:
+        key = key_path.read_bytes()
+        if len(key) != 32:
             raise ValueError("profiles.keymat must contain exactly 32 bytes")
-        return raw
+    _verify_key_against_db(db, AESGCM(key))
+    if db.execute("SELECT 1 FROM meta WHERE k='key_check'").fetchone() is None:
+        db.execute("INSERT OR REPLACE INTO meta VALUES('key_check', ?)", (_make_key_check(AESGCM(key)),))
+        db.commit()
+    return key
 
 
 class ProfileManager:

@@ -1836,6 +1836,7 @@ def create_app(
                 confirm_t2=confirm_t2,
                 readback_phrase=readback_phrase,
                 hive_store=ts.store,
+                profiles_passphrase=passphrase,
                 **opt_kw,
             )
             hub.publish({"type": "export", "result": {"exported_ts": res["exported_ts"], "files": res["files"]}})
