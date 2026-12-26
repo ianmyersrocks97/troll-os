@@ -15,6 +15,7 @@ import {colourOf, bytesOf} from './gods.js'
 import {createMyr5Material} from './sandbox/myr5-shading.js'
 import {createCityCitizens} from './sandbox/city-citizens.js'
 import {createGtaMonsters, heatForSpell, formatWantedStars} from './sandbox/gta-monsters.js'
+import {createFirstPersonViewmodel} from './sandbox/fp-viewmodel.js'
 import {createBiomeLayer} from './sandbox/skyscraper-toppers.js'
 import {BIOME_ORDER, getBiomeSpec} from './sandbox/biome-specs.js'
 export {BIOME_ORDER, getBiomeSpec, heatForSpell, formatWantedStars}
@@ -119,20 +120,10 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     onMonsterDefeated,
   })
 
-  // ---- First-person sculpted untextured punch fist (renders in the exact same unified 6x9 ASCII style)
-  const fistGroup = new THREE.Group()
-  fistGroup.visible = false
-  const fistMat = createMyr5Material(THREE, {primary: '#d8dee8', finish: 'polished-metal', keyStrength: 0.72, clarity: false})
-  const cuffMat = createMyr5Material(THREE, {primary: '#3d4659', finish: 'matte', keyStrength: 0.65, clarity: false})
-  const knuckle = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14, 1), fistMat)
-  knuckle.scale.set(1.15, 0.92, 1.25)
-  const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.44, 10), cuffMat)
-  forearm.rotation.x = Math.PI / 2
-  forearm.position.set(0, -0.02, 0.24)
-  fistGroup.add(knuckle, forearm)
-  scene.add(fistGroup)
-  const punchAnim = {active: false, t: 0, side: 1, combo: 0, lastAt: 0}
-  const fistFwd = V(), fistRight = V(), fistUp = V()
+  // ---- Skyrim-style Dual First-Person Viewmodel Hands + Doctor Strange Time-Stone Rings (depth-cleared overlay)
+  const viewmodel = createFirstPersonViewmodel({THREE, fov: 60, aspect: stage?.camera?.aspect || 16 / 9})
+  const punchAnim = {combo: 0, lastAt: 0}
+  let prevYaw = 0, prevPitch = 0
 
   let currentBiomeId = 'classic'
   function setBiome(biomeId) {
@@ -208,7 +199,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   const api = {
     place, scene, crew, things, pins, portals, burst, wanted,
     arenaWorld, spellFX, worldGround, worldBounds: BASE_WORLD_BOUNDS,
-    biomeLayer, citizens, gtaMonsters,
+    biomeLayer, citizens, gtaMonsters, viewmodel,
     get biomeId() { return currentBiomeId },
     setBiome,
     hasPunchTarget(origin, forward) {
@@ -218,9 +209,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
       const now = performance.now()
       punchAnim.combo = (now - punchAnim.lastAt < 950) ? (punchAnim.combo % 3) + 1 : 1
       punchAnim.lastAt = now
-      punchAnim.side = punchAnim.combo === 2 ? -1 : 1
-      punchAnim.active = true
-      punchAnim.t = 0
+      viewmodel.triggerPunch(punchAnim.combo)
       const mobHit = gtaMonsters.punch(origin, forward, {combo: punchAnim.combo})
       if (mobHit) {
         onShake?.(punchAnim.combo >= 3 ? 0.42 : 0.22)
@@ -234,11 +223,14 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
       }
       return {hit: false, combo: punchAnim.combo}
     },
-    castSpell(spellId, {from, at, power = 1} = {}) {
+    castSpell(spellId, {from, at, power = 1, clearRings = true} = {}) {
       if (!spellFX || !SPELLS[spellId]) return false
+      const chainLen = viewmodel.getSequence('right').length + viewmodel.getSequence('left').length
+      const scaledPower = power * (1 + Math.min(4, Math.max(0, chainLen - 1)) * 0.16)
       localFrom.copy(from).sub(offsetVec)
       localAt.copy(at).sub(offsetVec)
-      spellFX.release(spellId, {from: localFrom.clone(), at: localAt.clone(), power})
+      spellFX.release(spellId, {from: localFrom.clone(), at: localAt.clone(), power: scaledPower})
+      viewmodel.triggerCastRelease('both', {clearAfter: clearRings})
       gtaMonsters.addHeat(heatForSpell(spellId), `spell:${spellId}`, from)
       return true
     },
@@ -247,9 +239,10 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
       arenaWorld.reset()
       citizens.reset()
       gtaMonsters.reset()
+      viewmodel.clearRings()
       biomeLayer.applyBiome(currentBiomeId)
     },
-    getAsciiSettings(spellPullout = 0.0, heroPullout = 0.0) {
+    getAsciiSettings(spellPullout = 0.0, heroPullout = 0.0, ringPullout = 0.75) {
       const spec = getBiomeSpec(currentBiomeId)
       return {
         enabled: true,
@@ -261,6 +254,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         shadowTint: spec.ascii.shadowTint,
         spellPullout,
         heroPullout,
+        ringPullout,
       }
     },
     /** Something in the room changed: only what differs is made anew. */
@@ -302,7 +296,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     push(p) { for (const t of room.lists.things) { if (t.item === 'arch' || !things.has(t.id) || Math.abs(t.y - p.y) > 1.6) continue; const r = catalogItem(t.item).foot * .7 + .3, dx = p.x - t.x, dz = p.z - t.z, d = Math.hypot(dx, dz); if (d < r && d > .01) { const x = t.x + dx / d * r, z = t.z + dz / d * r; if (!room.solid(Math.floor(x), Math.floor(p.y), Math.floor(z)) && !room.solid(Math.floor(x), Math.floor(p.y + 1.5), Math.floor(z))) { p.x = x; p.z = z } } } },
     /** Through which portal somebody at p steps, if any. */
     through(p) { for (const [g, m] of portals) if (Math.abs(p.y - FLOOR) < 1.2 && Math.hypot(p.x - m.position.x, p.z - m.position.z) < .75) return g; return null },
-    update(dt, eye, {speed, still, real = dt, guard = null}) {
+    update(dt, eye, {speed, still, real = dt, guard = null, walkSpeed = 0, yaw = 0, pitch = 0, headLean = null}) {
       if (stale) { stale = false; blocks.build(); crew.relay() }
       if (still !== 'all') { place.time.value += dt; gem.rotation.y += dt }
       crew.update(dt, {speed, eye, still})
@@ -324,31 +318,9 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         citizens.update(dt, eye, {frozen: still === 'all', guard})
         gtaMonsters.update(dt, eye, {frozen: still === 'all', guard})
 
-        // Animate first-person sculpted punch gauntlet in camera space
-        if (punchAnim.active) {
-          punchAnim.t += real * 4.4
-          if (punchAnim.t >= 1) {
-            punchAnim.active = false
-            fistGroup.visible = false
-          } else {
-            const thrust = Math.sin(punchAnim.t * Math.PI)
-            const s = punchAnim.side
-            const isUpper = punchAnim.combo >= 3
-            stage.camera.getWorldDirection(fistFwd)
-            fistRight.set(1, 0, 0).applyQuaternion(stage.camera.quaternion)
-            fistUp.set(0, 1, 0).applyQuaternion(stage.camera.quaternion)
-            fistGroup.visible = true
-            fistGroup.position.copy(stage.camera.position)
-              .addScaledVector(fistFwd, 0.42 + thrust * 0.72)
-              .addScaledVector(fistRight, s * (0.34 - thrust * 0.24))
-              .addScaledVector(fistUp, (isUpper ? -0.34 + thrust * 0.44 : -0.22 + thrust * 0.10))
-            fistGroup.quaternion.copy(stage.camera.quaternion)
-            fistGroup.rotateZ(s * -0.25 * thrust)
-            fistGroup.rotateX(isUpper ? 0.5 * thrust : -0.15 * thrust)
-          }
-        }
-      } else {
-        fistGroup.visible = false
+        const yawDelta = yaw - prevYaw, pitchDelta = pitch - prevPitch
+        prevYaw = yaw; prevPitch = pitch
+        viewmodel.update(real, {walkSpeed, yawDelta, pitchDelta, headLean, guarding: Boolean(typeof guard === 'function' && guard())})
       }
       if ((lamp -= dt) < 0) { lamp = .3; blocks.lanterns.sort((a, b) => a.distanceToSquared(eye) - b.distanceToSquared(eye)); lights.forEach((l, i) => { const at = blocks.lanterns[i]; l.visible = true; l.intensity = at ? 34 : 0; if (at) l.position.copy(at).y -= .7 }) }
       spark.forEach((s, i) => { s.t -= dt; if (s.t > 0) { s.v.y -= 9 * dt; s.p.addScaledVector(s.v, dt) } o3.position.copy(s.p); o3.rotation.set(s.t * 9, s.t * 7, 0); o3.scale.setScalar(s.t > 0 ? s.s : 0); o3.updateMatrix(); bits.setMatrixAt(i, o3.matrix) }); bits.instanceMatrix.needsUpdate = true

@@ -138,8 +138,20 @@ export function readBody({face, pose, hand}, aspect = 4 / 3) {
     out.wrists = [15, 16].map(i => sure(i) ? {x: at(i).x / wide * .4, y: at(i).y / wide * .4} : null)      // shoulders are about 0.4 m apart
     if (out.wrists.every(Boolean)) out.hands = [15, 16].map(i => at(i).y / wide)
   }
-  const h = hand?.landmarks?.[0]
-  if (h) out.palm = poseOf(h.map(({x, y, z}) => ({x: 1 - x, y: y / aspect, z: z ?? 0}))).pose === 'PALM'
+  const hList = hand?.landmarks ?? []
+  const hSides = hand?.handednesses ?? []
+  if (hList.length) {
+    out.handLandmarks = {left: null, right: null}
+    for (let i = 0; i < hList.length; i++) {
+      const lm = hList[i]
+      if (!lm?.length) continue
+      const mirrored = lm.map(({x, y, z}) => ({x: 1 - x, y: y / aspect, z: z ?? 0}))
+      const rawSide = String(hSides[i]?.[0]?.categoryName ?? '').toLowerCase()
+      const slot = rawSide === 'left' ? 'left' : rawSide === 'right' ? 'right' : (i === 0 ? 'right' : 'left')
+      out.handLandmarks[slot] = mirrored
+      if (i === 0) out.palm = poseOf(mirrored).pose === 'PALM'
+    }
+  }
   return out
 }
 
@@ -156,10 +168,10 @@ onmessage = async ({data: d}) => {
     const next = turn++ % 2 ? 'hand' : 'pose'
     for (const k of ['face', next]) if (models[k]) seen[k] = models[k].detectForVideo(d.picture, d.now)
     d.picture.close()
-    postMessage({now: d.now, aspect: d.aspect, fresh: next === 'pose', seen: {face: {facialTransformationMatrixes: seen.face?.facialTransformationMatrixes}, pose: {landmarks: seen.pose?.landmarks}, hand: {landmarks: seen.hand?.landmarks}}})
+    postMessage({now: d.now, aspect: d.aspect, fresh: next === 'pose', seen: {face: {facialTransformationMatrixes: seen.face?.facialTransformationMatrixes}, pose: {landmarks: seen.pose?.landmarks}, hand: {landmarks: seen.hand?.landmarks, handednesses: seen.hand?.handednesses}}})
   } catch (e) { postMessage({error: String(e?.message ?? e)}) }
 }`
-const MAKE = [['face', 'FaceLandmarker', {numFaces: 1, outputFacialTransformationMatrixes: true}], ['pose', 'PoseLandmarker', {numPoses: 1}], ['hand', 'HandLandmarker', {numHands: 1}]]
+const MAKE = [['face', 'FaceLandmarker', {numFaces: 1, outputFacialTransformationMatrixes: true}], ['pose', 'PoseLandmarker', {numPoses: 1}], ['hand', 'HandLandmarker', {numHands: 2}]]
 
 export const NO_FACE = 'The head model (face_landmarker.task) is not in this build. Lean with Z and X.'
 /** The webcam. files: {module, loader, wasm, face, pose, hand} as URLs. onBody(readBody(), seconds, whether the arms were looked at this time) comes at most 20 times a second. */

@@ -86,12 +86,12 @@ export async function createStage({canvas, onFrame, onLost}) {
   const shared = {uTime: {value: 0}, uDomain: {value: 0}, uDomainColor: {value: new THREE.Color('#9f7bff')}}
   const atlas = await glyphAtlas()
   const camera = new THREE.PerspectiveCamera(55, 1, .08, 700), post = createPost(renderer, {lean, atlas, shared}), none = new THREE.Scene()
-  let ratio = Math.min(devicePixelRatio || 1, lean ? 1.25 : 1.5), slow = 0, fps = 60, settled = false, view = null, titans = null
+  let ratio = Math.min(devicePixelRatio || 1, lean ? 1.25 : 1.5), slow = 0, fps = 60, settled = false, view = null, titans = null, viewmodel = null
   function resize() {
     const w = Math.max(2, Math.round(innerWidth * ratio)), h = Math.max(2, Math.round(innerHeight * ratio))
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post.resize(w, h, ratio); titans?.resize(w, h)
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post.resize(w, h, ratio); titans?.resize(w, h); viewmodel?.resize?.(w / h)
   }
-  const draw = () => { if (view) post.render(view, titans?.scene ?? none, camera) }
+  const draw = () => { if (view) post.render(view, titans?.scene ?? none, camera, null, viewmodel) }
   function stepFrame(now, last) {
     const real = Math.min(.1, Math.max(.001, (now - last) / 1000))
     fps += (1 / real - fps) * .05
@@ -126,6 +126,8 @@ export async function createStage({canvas, onFrame, onLost}) {
     /** A small light room for metal and glass, taken from a place's own sky. */
     light(place) { lifecycle.trackPlace(place); lightPlace(place) },
     show(scene) { view = scene; renderer.shadowMap.needsUpdate = true }, set titans(t) { titans = t; resize() },
+    set viewmodel(vm) { viewmodel = vm; if (vm) vm.resize?.(camera.aspect || 16 / 9) },
+    get viewmodel() { return viewmodel },
     set2dSnapshot() {},
     pick2d() { return null },
     pick2dRealm() { return null },

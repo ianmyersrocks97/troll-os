@@ -10,7 +10,7 @@ export const REALM_ASCII_GLYPHS = REALM_ASCII_RAMP + REALM_EDGE_STROKES
 export function tagClarityMaterial(m, alphaMark = .40) {
   if (!m || m.transparent || m.userData?.asciiClarityMarked) return m
   const before = m.onBeforeCompile, key = typeof m.customProgramCacheKey === 'function' ? m.customProgramCacheKey() : ''
-  m.userData = {...(m.userData || {}), asciiClarityMarked: true}
+  m.userData = {...(m.userData || {}), asciiClarityMarked: true, asciiClarityAlpha: alphaMark}
   m.onBeforeCompile = function (s, r) {
     before?.call(this, s, r)
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.a=${alphaMark.toFixed(2)};`)
@@ -18,6 +18,11 @@ export function tagClarityMaterial(m, alphaMark = .40) {
   m.customProgramCacheKey = () => key + '|asciiClarity' + alphaMark
   m.needsUpdate = true
   return m
+}
+
+/** Tags Doctor Strange Time-Stone hand rings & spell variable symbols for 75% less ASCII obscurity (a = 0.20). */
+export function tagRingClarityMaterial(m) {
+  return tagClarityMaterial(m, 0.20)
 }
 
 /** Pure edge-stroke selector matching the live GLSL press shader (gx*gy > 0 -> '\\', gx*gy < 0 -> '/'). */

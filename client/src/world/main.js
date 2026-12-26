@@ -23,6 +23,7 @@ import {createLink, createGovernor} from './link.js'
 import {createPanels, createTags, $, el} from './panels.js'
 import {planOf, templeCells, wingCells} from './plans.js'
 import {createHeadLean, createHold, createStanceGate, createClock, createSpeed, createWrists, createCombatCamera, NO_FACE, PALM_S} from '../input/combatTracker.js'
+import {createHandSignTracker, SIGN_CATALOG, SPELL_TO_SIGN} from '../input/handSigns.js'
 
 const COPY = 'hexgenie-world', BAG = BLOCKS.map((b, i) => [b, i]).filter(([b]) => b).slice(0, 10).concat([[BLOCKS[11], 11]]), touch = matchMedia('(pointer: coarse)').matches
 const local = {get() { try { return JSON.parse(localStorage.getItem(COPY)) } catch { return null } }, set(v) { try { localStorage.setItem(COPY, JSON.stringify(v)); return true } catch { return false } }}
@@ -265,18 +266,18 @@ async function start() {
   panels = createPanels({act, jobs, get: () => ({theme, computeTier: stage.tier ?? 'full', computeNote, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
 
   // ---------------------------------------------------------------- places
-  let worldAsciiOn = true, spellPullout = 0.0, heroPullout = 0.0, spellMode = false, selectedSpell = 0
+  let worldAsciiOn = true, spellPullout = 0.0, heroPullout = 0.0, ringPullout = 0.75, spellMode = false, buildMode = false, selectedSpell = 0
   function syncPostAscii() {
     if (!stage.post?.setRealmAscii) return
     if (level === 'realm') {
       const s = realm.getAsciiSettings()
-      stage.post.setRealmAscii({...s, enabled: s.enabled && worldAsciiOn, spellPullout, heroPullout})
+      stage.post.setRealmAscii({...s, enabled: s.enabled && worldAsciiOn, spellPullout, heroPullout, ringPullout})
     } else if (level === 'tree') {
       const s = tree.setAsciiMode(worldAsciiOn)
-      stage.post.setRealmAscii({...s, spellPullout, heroPullout})
+      stage.post.setRealmAscii({...s, spellPullout, heroPullout, ringPullout})
     } else {
-      const s = base.getAsciiSettings(spellPullout, heroPullout)
-      stage.post.setRealmAscii({...s, enabled: worldAsciiOn, spellPullout, heroPullout})
+      const s = base.getAsciiSettings(spellPullout, heroPullout, ringPullout)
+      stage.post.setRealmAscii({...s, enabled: worldAsciiOn, spellPullout, heroPullout, ringPullout})
     }
   }
   function destroyVoxelsInBlast(at, radius) {
@@ -343,6 +344,20 @@ async function start() {
   const player = createPlayer({camera, canvas, room, blocked: () => performance.now() < hurtAt, worldGround: base.worldGround, worldBounds: base.worldBounds})
   const titans = createTitans({GLTFLoader, bytesOf, post: stage.post, sunDirection: SUN, shared: stage.shared}), head = createHeadLean(THREE), gate = createStanceGate(), clock = createClock(), palm = createHold(PALM_S), fists = createWrists(), nod = createSpeed(), show = createTags($('tags')), govern = createGovernor()
   stage.titans = titans
+  stage.viewmodel = base.viewmodel
+  base.viewmodel.visible = false
+  let handChainSide = 'right'
+  const handSigns = createHandSignTracker({
+    onSignConfirmed(evt) {
+      base.viewmodel.addRingFactor(evt.side, evt.signId)
+      if (evt.spellId) {
+        const idx = BASE_SPELL_LOADOUT.findIndex(s => s.id === evt.spellId)
+        if (idx >= 0) selectedSpell = idx
+      }
+      sound.play('tick')
+      paintWorldBar()
+    },
+  })
   const foes = createFoes({scene: base.scene, titans, lean, burst: base.burst, onSay: t => panels.say(t, 2200),
     onHurt() { hearts--; player.shake(); sound.play('slam'); quake = 1; if (hearts > 0) return; hearts = STARS; hurtAt = performance.now() + 600; player.put({x: 32, y: 4, z: 45, yaw: 0}); panels.say('You are thrown back to the door. Nothing you own was touched.') },
     onBeaten(what, bot) {
@@ -375,11 +390,13 @@ async function start() {
     if (to !== 'tree') { tree.clearHover?.(); canvas.style.cursor = '' }
     level = to; if (was !== to) warp = 1
     stage.show({tree: tree.scene, realm: realm.scene, base: base.scene}[to]); foes.show(to === 'base')
+    base.viewmodel.visible = to === 'base'
     syncPostAscii()
     camera.fov = to === 'base' ? 72 : 50; camera.up.set(0, 1, 0); camera.updateProjectionMatrix()
     document.querySelectorAll('#levels button').forEach(b => b.setAttribute('aria-current', b.dataset.go === to))
-    $('bar').hidden = to !== 'base' || spellMode
+    $('bar').hidden = to !== 'base' || !buildMode
     $('world-bar').hidden = to !== 'base'
+    if ($('fp-compass')) $('fp-compass').hidden = to !== 'base'
     $('stick').hidden = $('thumbs').hidden = !touch || to !== 'base'; $('hint').textContent = ''
     if (to === 'realm') { if (innerWidth > 900) panels.show('realm'); else panels.close() } else if (panels.open === 'realm') panels.close()
     act.opened(!!panels.open)
@@ -479,11 +496,40 @@ async function start() {
     player.put(s)
     panels.say(`${s.name} — walk freely between Homestead, City Plaza & Townie Meadow.`, 2400)
   }
+  function weaveSpellSign(spellIndex, {castImmediately = false} = {}) {
+    if (spellIndex < 0 || spellIndex >= BASE_SPELL_LOADOUT.length) return
+    selectedSpell = spellIndex
+    const entry = BASE_SPELL_LOADOUT[spellIndex]
+    const signId = SPELL_TO_SIGN[entry.id] ?? 'elem_fire_t1'
+    const spec = SIGN_CATALOG[signId]
+    if (spec?.hand_requirement === 'two_handed') {
+      handSigns.lockSign('left', signId, {stanceMode: 'COMBAT', emitEvent: false})
+      handSigns.lockSign('right', signId, {stanceMode: 'COMBAT', emitEvent: false})
+      base.viewmodel.addRingFactor('left', signId)
+      base.viewmodel.addRingFactor('right', signId)
+    } else {
+      const side = handChainSide
+      handChainSide = handChainSide === 'right' ? 'left' : 'right'
+      handSigns.lockSign(side, signId, {stanceMode: 'COMBAT', emitEvent: false})
+      base.viewmodel.addRingFactor(side, signId)
+    }
+    sound.play('tick')
+    paintWorldBar()
+    if (castImmediately) castCurrentSpell(entry.id)
+  }
   function setSpellMode(next) {
     spellMode = Boolean(next)
-    if (level === 'base') $('bar').hidden = spellMode
+    if (spellMode) buildMode = false
+    if (level === 'base') $('bar').hidden = !buildMode
     paintWorldBar()
-    panels.say(spellMode ? 'Spell Mode: LMB or Q casts spells, 1–8 selects spell, Tab returns to Build.' : 'Build Mode: LMB breaks blocks, RMB places blocks, Q quick-casts spell.', 2200)
+    panels.say(spellMode ? 'Spell Mode: 1–8 weaves Time-Stone rings, LMB or Q unleashes spell!' : 'First-Person GTA Mode: LMB punches, 1–8 weaves Time-Stone rings, Q casts!', 2200)
+  }
+  function setBuildMode(next) {
+    buildMode = Boolean(next)
+    if (buildMode) spellMode = false
+    if (level === 'base') $('bar').hidden = !buildMode
+    paintWorldBar()
+    panels.say(buildMode ? 'Build Mode: 1–0 picks voxels, LMB breaks / RMB places.' : 'First-Person Mode: clear hands view (LMB punches, 1–8 weaves rings, Q casts).', 2000)
   }
   function setSpellPullout(val) {
     spellPullout = Math.max(0, Math.min(1, Number(val) || 0))
@@ -504,28 +550,55 @@ async function start() {
     const idx = BIOME_ORDER.indexOf(base.biomeId)
     return setBiome(BIOME_ORDER[(idx + 1) % BIOME_ORDER.length])
   }
+  const SPELL_SIGIL_GLYPHS = ['✕', '◌', '◎', '✡', '⚡', '△', '▽', '◇']
   function paintWorldBar() {
-    const wb = $('world-bar')
-    if (!wb) return
     const curBiome = getBiomeSpec(base.biomeId)
     const stars = base.gtaMonsters.stars
     const mobCount = base.gtaMonsters.count
+    const fc = $('fp-compass')
+    if (fc) {
+      fc.replaceChildren(
+        el('button', {type: 'button', onclick: () => teleportSpot('homestead'), title: 'Jump to Homestead'}, 'Base'),
+        el('button', {type: 'button', onclick: () => teleportSpot('city'), title: 'Jump to City Plaza (GTA sandbox)'}, 'City'),
+        el('button', {type: 'button', onclick: () => teleportSpot('meadow'), title: 'Jump to Wilderness'}, 'Wilds'),
+        el('button', {type: 'button', onclick: () => cycleBiome(), title: 'Switch Earth / Alien Biome (K)'}, curBiome.name),
+        el('button', {type: 'button', ariaPressed: String(stars > 0), '--c': stars >= 4 ? '#ff4864' : stars >= 2 ? '#ff9c54' : '#ffe066', onclick: () => { base.gtaMonsters.reset(); paintWorldBar(); panels.say('Wanted cleared — peaceful city restored.', 1800) }, title: 'GTA Wanted Level (click to clear)'}, `${formatWantedStars(stars)}${mobCount ? ` · ${mobCount}` : ''}`),
+        el('button', {type: 'button', onclick: () => setBuildMode(!buildMode), ariaPressed: String(buildMode), title: 'Toggle Voxel Build Bar (B / Tab)'}, buildMode ? 'Build: On' : 'Build'),
+        el('button', {type: 'button', onclick: () => { base.resetArena(); paintWorldBar(); panels.say('City, rings & Wanted level reset.', 1800) }, title: 'Restore city & clear rings (Shift+R)'}, 'Mend'),
+        el('button', {type: 'button', onclick: () => setSpellPullout(spellPullout < 0.25 ? 0.50 : 0.0), title: 'Toggle 100% Pure ASCII vs Spell Clarity (O)'}, spellPullout === 0 ? 'ASCII 100%' : `Clarity ${Math.round(spellPullout * 100)}%`),
+      )
+    }
+    const wb = $('world-bar')
+    if (!wb) return
+    const snap = handSigns.snapshot()
+    const seqL = base.viewmodel.getSequence('left')
+    const seqR = base.viewmodel.getSequence('right')
+    const lColor = SIGN_CATALOG[snap.left.sign]?.color ?? '#68ff9e'
+    const rColor = SIGN_CATALOG[snap.right.sign]?.color ?? '#68ff9e'
     wb.replaceChildren(
-      el('button', {type: 'button', ariaPressed: String(spellMode), onclick: () => setSpellMode(!spellMode), title: 'Switch GTA Punch / Build vs Spells (Tab)'}, spellMode ? 'Mode: Spells (Tab)' : 'Mode: Punch / Build (Tab)'),
+      el('button', {
+        type: 'button',
+        className: 'hand-pill' + (seqL.length ? ' locked' : ''),
+        '--c': lColor,
+        title: 'Left Hand Time-Stone Ring (click to clear)',
+        onclick: () => { base.viewmodel.clearRings('left'); handSigns.lockSign('left', 'idle_open', {emitEvent: false}); base.viewmodel.setHandSign('left', 'idle_open', {confirmPop: false}); paintWorldBar() },
+      }, `L·${snap.left.label}${seqL.length ? ` ×${seqL.length}` : ''}`),
+      el('button', {type: 'button', ariaPressed: String(spellMode), onclick: () => setSpellMode(!spellMode), title: 'Switch Punch vs Spell Cast LMB (Tab)'}, spellMode ? 'Spells' : 'Punch'),
       ...BASE_SPELL_LOADOUT.map((s, i) => el('button', {
         type: 'button',
         ariaPressed: String(i === selectedSpell),
         '--c': s.colour,
-        title: `${s.name} (Key ${s.key} in Spell Mode, or click to cast & raise Wanted Heat)`,
-        onclick: () => { selectedSpell = i; paintWorldBar(); castCurrentSpell(s.id) },
-      }, `${s.key} ${s.name}`)),
-      el('button', {type: 'button', onclick: () => teleportSpot('homestead'), title: 'Jump to Voxel Homestead'}, 'Base'),
-      el('button', {type: 'button', onclick: () => teleportSpot('city'), title: 'Jump to City Plaza (GTA sandbox)'}, 'City'),
-      el('button', {type: 'button', onclick: () => teleportSpot('meadow'), title: 'Jump to Wilderness'}, 'Wilds'),
-      el('button', {type: 'button', onclick: () => cycleBiome(), title: 'Switch Earth / Alien Wilderness & Topped City Biome (K)'}, `Biome: ${curBiome.name}`),
-      el('button', {type: 'button', ariaPressed: String(stars > 0), '--c': stars >= 4 ? '#ff4864' : stars >= 2 ? '#ff9c54' : '#ffe066', onclick: () => { base.gtaMonsters.reset(); paintWorldBar(); panels.say('Wanted stars cleared — peaceful city restored.', 1800) }, title: 'GTA Wanted Level (more abilities = bigger monsters! Click to clear heat)'}, `Wanted: ${formatWantedStars(stars)}${mobCount ? ` (${mobCount})` : ''}`),
-      el('button', {type: 'button', onclick: () => { base.resetArena(); paintWorldBar(); panels.say('City, citizens & Wanted level reset.', 1800) }, title: 'Restore destroyed buildings, citizens & Wanted heat (Shift+R)'}, 'Mend'),
-      el('button', {type: 'button', onclick: () => setSpellPullout(spellPullout < 0.25 ? 0.50 : 0.0), title: 'Toggle Pure 100% ASCII vs Spell Clarity Pull-out (O)'}, spellPullout === 0 ? 'ASCII: 100%' : `Clarity: ${Math.round(spellPullout * 100)}%`),
+        title: `Key ${s.key}: Add ${s.name} (${SPELL_SIGIL_GLYPHS[i]}) to Time-Stone hand rings`,
+        onclick: () => weaveSpellSign(i, {castImmediately: false}),
+      }, `${s.key}${SPELL_SIGIL_GLYPHS[i]}`)),
+      el('button', {type: 'button', '--c': '#68ff9e', onclick: () => castCurrentSpell(), title: 'Release chained Time-Stone spell (Q)'}, 'Cast Q'),
+      el('button', {
+        type: 'button',
+        className: 'hand-pill' + (seqR.length ? ' locked' : ''),
+        '--c': rColor,
+        title: 'Right Hand Time-Stone Ring (click to clear)',
+        onclick: () => { base.viewmodel.clearRings('right'); handSigns.lockSign('right', 'idle_open', {emitEvent: false}); base.viewmodel.setHandSign('right', 'idle_open', {confirmPop: false}); paintWorldBar() },
+      }, `R·${snap.right.label}${seqR.length ? ` ×${seqR.length}` : ''}`),
     )
   }
   paintWorldBar()
@@ -533,9 +606,8 @@ async function start() {
   function hit() {
     if (spellMode) return castCurrentSpell()
     if (gate.mode === 'COMBAT' || foes.near(player.p) && foes.list().length) return strike()
-    // GTA Punch priority: punch whenever a citizen or monster is in reach, OR anywhere outside the 64x64 Homestead voxel lot!
-    const inHomestead = player.p.x >= 0 && player.p.x <= 64 && player.p.z >= 0 && player.p.z <= 64
-    if (base.hasPunchTarget(camera.position, player.forward) || !inHomestead) return punchAction()
+    // GTA Punch priority: punch whenever a citizen or monster is in reach, OR whenever not actively in Build Mode!
+    if (!buildMode || base.hasPunchTarget(camera.position, player.forward)) return punchAction()
     const s = player.aim(6), o = aimed()
     if (o && (!s || o.t < s.t)) return touch && (o.thing || o.pin) ? remove() : panels.say(o.portal ? 'Walk into it.' : 'R takes it away, E uses it.', 1500)
     if (!s) return punchAction()
@@ -545,6 +617,16 @@ async function start() {
   }
   function put() {
     if (gate.mode === 'COMBAT') return
+    if (!buildMode) {
+      // Right-click in First-Person mode clears active Time-Stone spell rings cleanly
+      base.viewmodel.clearRings()
+      handSigns.lockSign('left', 'idle_open', {emitEvent: false})
+      handSigns.lockSign('right', 'idle_open', {emitEvent: false})
+      base.viewmodel.setHandSign('left', 'idle_open', {confirmPop: false})
+      base.viewmodel.setHandSign('right', 'idle_open', {confirmPop: false})
+      paintWorldBar()
+      return
+    }
     const s = player.aim(6); if (!s) return
     const {x, y, z} = s.before, p = player.p
     if (x + 1 > p.x - .3 && x < p.x + .3 && z + 1 > p.z - .3 && z < p.z + .3 && y + 1 > p.y && y < p.y + 1.75) return
@@ -614,7 +696,7 @@ async function start() {
     if (level !== 'base' || !player.on) return
     if (/^Digit\d$/.test(k)) {
       const idx = (+k[5] + 9) % 10
-      if (spellMode && idx < BASE_SPELL_LOADOUT.length) { selectedSpell = idx; paintWorldBar() }
+      if (!buildMode && idx < BASE_SPELL_LOADOUT.length) weaveSpellSign(idx, {castImmediately: false})
       else choose(idx)
     }
     if (k === 'KeyF') guardKey = true
@@ -700,7 +782,10 @@ async function start() {
     base.crew.assign(jobs.list, slots())
     for (const j of jobs.list) if (isOpen(j) && j.source === 'forge' && !j.extra.again) lay(j)
     base.sites(jobs.list)
-    base.update(slow, here ? camera.position : FAR, {speed: 2.4 + 2.4 * (T?.cpu.worker_speed_mult ?? 1), still: here ? still : 'all', real: dt, guard})
+    if (here && body?.handLandmarks) {
+      handSigns.update(body.handLandmarks, dt, {stanceMode: buildMode ? 'SANDBOX' : 'COMBAT'})
+    }
+    base.update(slow, here ? camera.position : FAR, {speed: 2.4 + 2.4 * (T?.cpu.worker_speed_mult ?? 1), still: here ? still : 'all', real: dt, guard, walkSpeed: player.pace?.walk ?? 0, yaw: player.yaw ?? 0, pitch: player.pitch ?? 0, headLean: leaning})
     foes.haunt(base.crew.bots); foes.update(here ? slow : 0, player, {guard, real: here ? dt : 0})
     const open = jobs.list.filter(isOpen), working = new Set(open.filter(j => j.state === 'running').map(j => j.god)), busy = new Set(open.map(j => j.god))
     if (level === 'tree') tree.update(dt, camera, {working, busy, frozen, telemetry: T})
@@ -746,7 +831,7 @@ async function start() {
   store.put('queue', 'built', [...made]).catch(() => {})
   base.changed(null); player.put(room.player); mend()
   await jobs.restore()
-  if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, act, keeper, gate, clock, head, link, go, strike, punch: punchAction, setTheme, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setSpellPullout, setBiome, cycleBiome, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get spellPullout() { return spellPullout }, get heroPullout() { return heroPullout }, get spellMode() { return spellMode }, get biomeId() { return base.biomeId }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, act, keeper, gate, clock, head, link, handSigns, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setSpellPullout, setBiome, cycleBiome, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get spellPullout() { return spellPullout }, get heroPullout() { return heroPullout }, get ringPullout() { return ringPullout }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
   handle = 1; keeper.begin(); go('tree'); warp = 0; tide(); stage.start()
   if (stage.is2D) panels.say('WebGL2 is unavailable here. Showing 2D view; click gods or job cards, and use Workshop, Wire, and Menu controls.', 7000)
   if (broken) panels.say(`Your saved base was damaged. ${state ? 'This is the copy from this browser' : 'This is a fresh one'}; the damaged file is kept as ${broken}.`, 12_000)
