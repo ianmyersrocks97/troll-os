@@ -3,11 +3,13 @@ import { EffekseerBridge } from './abilities/EffekseerBridge.js'
 import { ShaderVFXRegistry } from './abilities/ShaderVFXRegistry.js'
 import { MotionController, createDummyHeroRig } from './abilities/MotionController.js'
 import { SpriteFXLayer } from './abilities/SpriteFXLayer.js'
+import { StageChoreographyRenderer } from './abilities/StageChoreographyRenderer.js'
 import { AbilityManager, resolveAssetUrl } from './abilities/AbilityManager.js'
 import { GestureRouter } from './input/GestureRouter.js'
 import { EscalationGovernor } from './perf/EscalationGovernor.js'
 import { RhythmCastBuffer, SpellMasteryTracker, compileSpell } from './magic/spell_compiler.js'
 import { castSpokenPhrase, mapMediaPipePose } from './magic/code_as_magic.js'
+import { compileNaturalLanguagePower, toNativeGrimoireSpell } from './magic/prompt_compiler.js'
 import { runSpellPressureTest } from './magic/pressure_test.js'
 
 function createArenaScene() {
@@ -49,7 +51,9 @@ function createArenaScene() {
   grid.position.y = 0.01
   scene.add(grid)
 
-  // Training target monolith to verify Three.js PBR lighting/materials remain uncorrupted
+  // Sliceable 6-slab training monolith to verify Three.js PBR lighting/materials AND forward slicing VFX
+  const targetMesh = new THREE.Group()
+  targetMesh.position.set(0, 0, -7.5)
   const targetMat = new THREE.MeshStandardMaterial({
     color: 0x64748b,
     metalness: 0.55,
@@ -57,13 +61,28 @@ function createArenaScene() {
     emissive: 0x000000,
     emissiveIntensity: 0.0,
   })
-  const targetMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 3.0, 1.4), targetMat)
-  targetMesh.position.set(0, 1.5, -7.5)
-  targetMesh.castShadow = true
-  targetMesh.receiveShadow = true
+  const targetSlabs = []
+  const slabCount = 6
+  const slabHeight = 3.0 / slabCount
+  for (let i = 0; i < slabCount; i += 1) {
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(1.4, slabHeight - 0.02, 1.4), targetMat)
+    const baseY = slabHeight * 0.5 + i * slabHeight
+    slab.position.set(0, baseY, 0)
+    slab.castShadow = true
+    slab.receiveShadow = true
+    targetMesh.add(slab)
+    targetSlabs.push({
+      mesh: slab,
+      baseY,
+      dirX: (i % 2 === 0 ? 1 : -1) * (0.45 + i * 0.14),
+      dirZ: -0.35 - (i % 3) * 0.25,
+      tiltZ: (i % 2 === 0 ? -1 : 1) * (0.18 + i * 0.06),
+      twistY: (i % 2 === 0 ? 1 : -1) * (0.28 + i * 0.1),
+    })
+  }
   scene.add(targetMesh)
 
-  return { scene, targetMesh, targetMat, lights: { hemi, sun, rim } }
+  return { scene, targetMesh, targetMat, targetSlabs, lights: { hemi, sun, rim } }
 }
 
 async function boot() {
@@ -94,7 +113,7 @@ async function boot() {
   camera.position.set(0, 3.6, 8.2)
   camera.lookAt(0, 1.35, -1.5)
 
-  const { scene, targetMesh, targetMat } = createArenaScene()
+  const { scene, targetMesh, targetMat, targetSlabs } = createArenaScene()
   const rig = createDummyHeroRig()
   scene.add(rig.root)
 
@@ -103,8 +122,13 @@ async function boot() {
   await effekseerBridge.init()
 
   const shaderRegistry = new ShaderVFXRegistry(renderer)
+  await shaderRegistry.preloadShader(
+    'vfx_forge_stage_choreography',
+    resolveAssetUrl('/assets/shaders/vfx_forge_stage_choreography.glsl'),
+  )
   const motionController = new MotionController(rig)
   const spriteLayer = new SpriteFXLayer(spriteCanvas)
+  const choreographyRenderer = new StageChoreographyRenderer(scene, { vramParticleCap: 400 })
 
   const MAX_HISTORY = 100
   let hitFlash = 0
@@ -158,6 +182,7 @@ async function boot() {
     shaderRegistry,
     motionController,
     spriteLayer,
+    choreographyRenderer,
     governor,
     onHitTick(hit) {
       hitFlash = 1.0
@@ -248,6 +273,24 @@ async function boot() {
   let hudAccum = 0
   let frameCount = 0
 
+  function applyTargetSlicing(stageInfo, deltaSec = 0) {
+    const slice = stageInfo?.sliceStrength || 0
+    for (const s of targetSlabs) {
+      s.mesh.position.set(s.dirX * slice * 1.9, s.baseY + slice * 0.45, s.dirZ * slice * 1.6)
+      s.mesh.rotation.set(slice * 0.22, s.twistY * slice, s.tiltZ * slice)
+    }
+    if (slice > 0.05) {
+      targetMat.emissive.set(stageInfo?.emissiveColor || stageInfo?.primaryColor || '#38bdf8')
+      targetMat.emissiveIntensity = Math.max(targetMat.emissiveIntensity, slice * 1.6)
+    } else if (deltaSec > 0 && hitFlash > 0) {
+      hitFlash = Math.max(0, hitFlash - deltaSec * 3.5)
+      targetMat.emissiveIntensity = hitFlash * 1.4
+      targetMesh.rotation.y += deltaSec * hitFlash * 4.0
+    } else {
+      targetMat.emissiveIntensity = 0
+    }
+  }
+
   function animate(now) {
     requestAnimationFrame(animate)
     const deltaSec = Math.min(0.1, Math.max(0.001, (now - lastTime) / 1000))
@@ -262,12 +305,9 @@ async function boot() {
 
     abilityManager.update(deltaSec, camera)
 
-    // Decay training monolith hit flash & temporary voxel/domain effects
-    if (hitFlash > 0) {
-      hitFlash = Math.max(0, hitFlash - deltaSec * 3.5)
-      targetMat.emissiveIntensity = hitFlash * 1.4
-      targetMesh.rotation.y += deltaSec * hitFlash * 4.0
-    }
+    // Decay training monolith hit flash, apply palette-driven slicing separation, & decay voxel/domain effects
+    const stageInfo = choreographyRenderer.getActiveStageInfo()
+    applyTargetSlicing(stageInfo, deltaSec)
     if (domainTintSec > 0) {
       domainTintSec = Math.max(0, domainTintSec - deltaSec)
       if (domainTintSec === 0) {
@@ -291,8 +331,8 @@ async function boot() {
     // Effekseer draw pass + mandatory renderer.resetState() guard
     effekseerBridge.draw(camera)
 
-    // Ultimate GLSL shader overlay (supports halfRes render target path)
-    shaderRegistry.render(viewportW, viewportH)
+    // Ultimate GLSL shader overlay (supports halfRes render target path & data-driven stage weights)
+    shaderRegistry.render(viewportW, viewportH, choreographyRenderer.getStageWeights())
 
     // 2D OpenFX sprite & radial cooldown HUD
     spriteLayer.render()
@@ -337,7 +377,7 @@ async function boot() {
         abilityManager.update(dt, camera)
         renderer.render(scene, camera)
         effekseerBridge.draw(camera)
-        shaderRegistry.render(viewportW, viewportH)
+        shaderRegistry.render(viewportW, viewportH, choreographyRenderer.getStageWeights())
       },
     })
     statusLine.textContent = formatPressureStatus(report)
@@ -365,6 +405,25 @@ async function boot() {
     })
   }
 
+  const promptInput = document.getElementById('power-prompt')
+  const forgePromptBtn = document.getElementById('forge-prompt-btn')
+  function forgeFromPrompt(rawPrompt) {
+    const compiled = compileNaturalLanguagePower(rawPrompt, { vramParticleCap: 400 })
+    const result = abilityManager.triggerCompiledSpell(compiled, { bypassCooldown: true })
+    gestureLine.textContent = `Forged: ${compiled.display_name} [${compiled.grammar_tokens.join(' > ')}] (${compiled.choreography.stages.length} stages)`
+    statusLine.textContent = `Active Forge: ${compiled.choreography.stages.map(s => s.label).join(' → ')}`
+    return {
+      compiled,
+      nativeSpell: toNativeGrimoireSpell(compiled),
+      result,
+    }
+  }
+  if (forgePromptBtn && promptInput) {
+    forgePromptBtn.addEventListener('click', () => {
+      if (promptInput.value.trim()) forgeFromPrompt(promptInput.value)
+    })
+  }
+
   // Public runtime inspection & MediaPipe/MyR5 hook
   window.__HEXGENIE_ABILITIES__ = {
     threeRevision: THREE.REVISION,
@@ -377,11 +436,28 @@ async function boot() {
     shaderRegistry,
     motionController,
     spriteLayer,
+    choreographyRenderer,
     masteryTracker,
     rhythmBuffer,
     triggerAbility: (id, opts) => abilityManager.trigger(id, opts),
     triggerGesture: (gesture, meta) => gestureRouter.dispatchGesture(gesture, meta),
     ingestMediaPipeFrame: frame => gestureRouter.ingestMediaPipeFrame(frame),
+    forgeFromPrompt,
+    seekChoreography: progress => {
+      const info = choreographyRenderer.seekNormalized(progress)
+      for (const pass of shaderRegistry._activePasses) {
+        pass.elapsed = Math.max(0, Math.min(0.999, progress)) * pass.duration
+      }
+      applyTargetSlicing(info, 0)
+      if (info) {
+        statusLine.textContent = `${info.displayName} | ${info.stageLabel} (${Math.round(info.progress * 100)}%)`
+      }
+      renderer.render(scene, camera)
+      effekseerBridge.draw(camera)
+      shaderRegistry.render(viewportW, viewportH, choreographyRenderer.getStageWeights())
+      spriteLayer.render()
+      return info
+    },
     pushPoseSign: (poseName, timestampMs = performance.now(), confidence = 0.95) => {
       const token = mapMediaPipePose(poseName)
       if (!token) return { status: 'UNRECOGNIZED_POSE', poseName }

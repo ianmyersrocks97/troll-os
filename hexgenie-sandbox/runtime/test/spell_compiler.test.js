@@ -10,6 +10,8 @@ import {
   compiledSpellToAbility,
 } from '../src/magic/spell_compiler.js'
 import { castSpokenPhrase, mapMediaPipePose, matchGrimoirePhrase, parseSpokenSpell } from '../src/magic/code_as_magic.js'
+import { compileNaturalLanguagePower, toNativeGrimoireSpell } from '../src/magic/prompt_compiler.js'
+import { StageChoreographyRenderer } from '../src/abilities/StageChoreographyRenderer.js'
 import { PRESSURE_TEST_SPELLS, runSpellPressureTest } from '../src/magic/pressure_test.js'
 import { EffekseerBridge } from '../src/abilities/EffekseerBridge.js'
 import { ShaderVFXRegistry } from '../src/abilities/ShaderVFXRegistry.js'
@@ -227,6 +229,167 @@ describe('MotionController shared .glb clip cache bound (R2-1)', () => {
     // 1 idle + 4 manifest + <= 16 dynamic LRU = <= 21
     expect(motion.cachedClipCount).toBeLessThanOrEqual(21)
     expect(manager.dynamicCacheSize).toBeLessThanOrEqual(16)
+  })
+})
+
+describe('Generic Natural-Language Multi-Stage Power Compiler & Choreography', () => {
+  it('compiles diverse prompts accurately (B6, N1, N5) without special-casing', () => {
+    // Non-string rejected cleanly (N5)
+    expect(() => compileNaturalLanguagePower({})).toThrow(TypeError)
+    expect(() => compileNaturalLanguagePower(null)).toThrow(TypeError)
+
+    const p1 = compileNaturalLanguagePower(
+      'I want a power that summons pedals around me and then becomes large standing Katana blades. that then turn into millions of cherry blossom petals that are razor sharp and slice everything to pieces and in the direct front of me.',
+    )
+    expect(p1.choreography.stages.length).toBe(3)
+    expect(p1.grammar_tokens).not.toContain('ICE')
+    expect(p1.grammar_tokens).toEqual(expect.arrayContaining(['WIND', 'FORCE', 'SUMMON', 'WAVE', 'T5_DOMAIN']))
+    expect(p1.choreography.stages.map(s => s.kind)).toEqual(['AURA_SWIRL', 'CONSTRUCT_ARRAY', 'DIRECTIONAL_SWARM'])
+    expect(p1.choreography.stages[0].particleShape).toBe('petal')
+    expect(p1.choreography.stages[1].constructShape).toBe('blade')
+    expect(p1.choreography.stages[2].direction).toBe('forward')
+    expect(p1.choreography.stages[2].slicing).toBe(true)
+    expect(p1.choreography.stages[2].shatterPrevious).toBe(true)
+    expect(toNativeGrimoireSpell(p1).vfx_threejs.max_particles).toBeLessThanOrEqual(400)
+
+    // B6 regression cases
+    const beam = compileNaturalLanguagePower('Fire a giant laser beam forward')
+    expect(beam.choreography.stages[0].kind).toBe('BEAM_CHANNEL')
+
+    const wall = compileNaturalLanguagePower('Raise a stone wall in front of me')
+    expect(wall.choreography.stages[0].kind).toBe('CONSTRUCT_ARRAY')
+    expect(wall.choreography.stages[0].spatial).toBe('FORWARD_WALL')
+    expect(wall.voxel_op.action).toBe('PLACE_BLOCK')
+
+    const walk = compileNaturalLanguagePower('I want to walk forward')
+    expect(walk.choreography.stages[0].kind).not.toBe('DIRECTIONAL_SWARM')
+    expect(walk.choreography.stages[0].slicing).toBe(false)
+
+    const flames = compileNaturalLanguagePower('Summon flames around me')
+    const crystals = compileNaturalLanguagePower('Summon crystals around me')
+    const rocks = compileNaturalLanguagePower('Hurl boulders and rocks')
+    expect(flames.choreography.paletteName).toBe('inferno')
+    expect(flames.composition.elements).toContain('FIRE')
+    expect(crystals.choreography.paletteName).toBe('glacial')
+    expect(crystals.composition.elements).toContain('ICE')
+    expect(rocks.choreography.paletteName).toBe('tectonic')
+    expect(rocks.composition.elements).toContain('EARTH')
+    // N1: distinct prompts never collide on spell_id
+    expect(flames.spell_id).not.toBe(crystals.spell_id)
+
+    const plainThen = compileNaturalLanguagePower('Call down thunderbolts, then a black hole')
+    expect(plainThen.choreography.stages.length).toBe(2)
+  })
+
+  it('enforces <= 400 and < 80 caps (B1), disposes InstancedMesh buffers (B2), renders beam/burst/ring (B3), and supports arbitrary stage order (B4, B5)', () => {
+    const pSakura = compileNaturalLanguagePower(
+      'I want a power that summons pedals around me and then becomes large standing Katana blades. that then turn into millions of cherry blossom petals that are razor sharp and slice everything to pieces and in the direct front of me.',
+    )
+
+    // B1 & B2: two overlapping casts stay <= 400 AND fire InstancedMesh dispose event
+    const scene = new THREE.Scene()
+    const choreo = new StageChoreographyRenderer(scene, { vramParticleCap: 400 })
+    const inst1 = choreo.spawn(pSakura, new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1))
+    let disposedCount = 0
+    inst1.instancedParticles.addEventListener('dispose', () => {
+      disposedCount += 1
+    })
+    choreo.spawn(pSakura, new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1))
+    expect(choreo.activeInstanceCount).toBeLessThanOrEqual(400)
+    expect(disposedCount).toBe(1) // first instance evicted & InstancedMesh.dispose() fired!
+
+    // B1 low cap (< 80)
+    const lowCap = new StageChoreographyRenderer(scene, { vramParticleCap: 40 })
+    lowCap.spawn(pSakura, new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1))
+    expect(lowCap.activeInstanceCount).toBeLessThanOrEqual(40)
+    lowCap.dispose()
+
+    // B3 & B5: BEAM_CHANNEL and RADIAL_BURST differ from AURA_SWIRL and never trigger slash weight
+    const pAura = compileNaturalLanguagePower('Summon embers around me')
+    const pBeam = compileNaturalLanguagePower('Unleash a plasma beam from my hands')
+    const pBurst = compileNaturalLanguagePower('Detonate a massive shockwave nova')
+
+    const cAura = new StageChoreographyRenderer(scene, { vramParticleCap: 120 })
+    const cBeam = new StageChoreographyRenderer(scene, { vramParticleCap: 120 })
+    const cBurst = new StageChoreographyRenderer(scene, { vramParticleCap: 120 })
+    const aInst = cAura.spawn(pAura, new THREE.Vector3(0, 1, 0))
+    const bInst = cBeam.spawn(pBeam, new THREE.Vector3(0, 1, 0))
+    const rInst = cBurst.spawn(pBurst, new THREE.Vector3(0, 1, 0))
+    cAura.seekNormalized(0.5)
+    cBeam.seekNormalized(0.5)
+    cBurst.seekNormalized(0.5)
+
+    expect(bInst.beamRig?.group.visible).toBe(true)
+    expect(rInst.burstRig?.group.visible).toBe(true)
+    expect(cBeam.getStageWeights().slash).toBe(0)
+    expect(cBeam.getStageWeights().beam).toBeGreaterThan(0.5)
+    expect(Array.from(bInst.instancedParticles.instanceMatrix.array)).not.toEqual(
+      Array.from(aInst.instancedParticles.instanceMatrix.array),
+    )
+    expect(Array.from(rInst.instancedParticles.instanceMatrix.array)).not.toEqual(
+      Array.from(aInst.instancedParticles.instanceMatrix.array),
+    )
+
+    // R5-1: RADIAL_BURST shockwave ring expands equally along X and Z and never sinks below floor
+    cBurst.seekNormalized(0.2)
+    rInst.burstRig.ringMesh.updateMatrixWorld(true)
+    const boxEarly = new THREE.Box3().setFromObject(rInst.burstRig.ringMesh)
+    const sizeEarly = new THREE.Vector3()
+    boxEarly.getSize(sizeEarly)
+
+    cBurst.seekNormalized(0.75)
+    rInst.burstRig.ringMesh.updateMatrixWorld(true)
+    const boxLate = new THREE.Box3().setFromObject(rInst.burstRig.ringMesh)
+    const sizeLate = new THREE.Vector3()
+    boxLate.getSize(sizeLate)
+
+    expect(Math.abs(sizeEarly.x - sizeEarly.z)).toBeLessThan(0.05)
+    expect(Math.abs(sizeLate.x - sizeLate.z)).toBeLessThan(0.05)
+    expect(sizeLate.x).toBeGreaterThan(sizeEarly.x + 2.0)
+    expect(sizeLate.z).toBeGreaterThan(sizeEarly.z + 2.0)
+    expect(boxLate.min.y).toBeGreaterThan(0)
+
+    cAura.dispose()
+    cBeam.dispose()
+    cBurst.dispose()
+
+    // B3 RING_AROUND_CASTER constructs placed in a 360-degree circle
+    const pRing = compileNaturalLanguagePower('Summon a ring of standing swords around me')
+    expect(pRing.choreography.stages[0].spatial).toBe('RING_AROUND_CASTER')
+    const cRing = new StageChoreographyRenderer(scene, { vramParticleCap: 120 })
+    const ringInst = cRing.spawn(pRing, new THREE.Vector3(0, 1, 0))
+    const xs = ringInst.constructGroups[0].items.map(it => it.x)
+    const zs = ringInst.constructGroups[0].items.map(it => it.z)
+    expect(Math.max(...zs) - Math.min(...zs)).toBeGreaterThan(5.0)
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(5.0)
+    cRing.dispose()
+
+    // B4: Swarm-before-construct shows constructs in Stage 3 (never prematurely shattered!)
+    const pSwarmThenSwords = compileNaturalLanguagePower(
+      'Summon petals around me, then scatter razor petals forward, then raise standing katana blades',
+    )
+    const cOrder = new StageChoreographyRenderer(scene, { vramParticleCap: 120 })
+    cOrder.spawn(pSwarmThenSwords, new THREE.Vector3(0, 1, 0))
+    const stage3Info = cOrder.seekNormalized(0.82)
+    expect(stage3Info.visibleConstructs).toBeGreaterThan(0)
+    cOrder.dispose()
+
+    // B4 & R5-2: Repeated constructs followed by a swarm retract first group before second rises (no overlap!)
+    const pDoubleConstruct = compileNaturalLanguagePower(
+      'Summon swords, turn into stone pillars, then shatter into millions of petals that slice forward',
+    )
+    const cDouble = new StageChoreographyRenderer(scene, { vramParticleCap: 120 })
+    const dInst = cDouble.spawn(pDoubleConstruct, new THREE.Vector3(0, 1, 0))
+    expect(dInst.constructGroups.length).toBe(2)
+    cDouble.seekNormalized(0.55)
+    const firstGroupVisible = dInst.constructGroups[0].items.filter(it => it.mesh.visible).length
+    const secondGroupVisible = dInst.constructGroups[1].items.filter(it => it.mesh.visible).length
+    expect(firstGroupVisible).toBe(0)
+    expect(secondGroupVisible).toBeGreaterThan(0)
+    cDouble.dispose()
+
+    choreo.dispose()
+    expect(choreo.activeCount).toBe(0)
   })
 })
 

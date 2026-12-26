@@ -104,6 +104,7 @@ export class AbilityManager {
     shaderRegistry,
     motionController,
     spriteLayer,
+    choreographyRenderer = null,
     governor,
     onHitTick = null,
     onAbilityTrigger = null,
@@ -116,6 +117,7 @@ export class AbilityManager {
     this.shaderRegistry = shaderRegistry
     this.motionController = motionController
     this.spriteLayer = spriteLayer
+    this.choreographyRenderer = choreographyRenderer
     this.governor = governor
     this.onHitTick = onHitTick
     this.onAbilityTrigger = onAbilityTrigger
@@ -292,21 +294,29 @@ export class AbilityManager {
       ? this.motionController.getBoneWorldPosition(ability.vfx?.attachBone || 'Root')
       : new THREE.Vector3(0, 1, 0)
 
-    // 3. Effekseer 3D VFX (respecting EscalationGovernor emitter & VRAM particle caps)
+    // 3. Effekseer 3D VFX (skip generic fallback mesh when dedicated 3D choreography handles visuals)
+    const hasChoreography = Boolean(this.choreographyRenderer && ability.compiledSpell?.choreography)
     const maxEmitters = this.governor?.maxConcurrentEmitters ?? 8
-    const vfxResult = this.effekseerBridge
-      ? this.effekseerBridge.spawn(
-          ability,
-          origin,
-          direction,
-          { maxEmitters, maxParticles: this.effekseerBridge.vramParticleCap },
-        )
-      : null
+    const vfxResult =
+      this.effekseerBridge && (!hasChoreography || this.effekseerBridge.mode === 'wasm')
+        ? this.effekseerBridge.spawn(
+            ability,
+            origin,
+            direction,
+            { maxEmitters, maxParticles: this.effekseerBridge.vramParticleCap },
+          )
+        : null
 
     // 4. Heavyweight / Ultimate GLSL shader pass
     const shaderResult = this.shaderRegistry
       ? this.shaderRegistry.trigger(ability, { originUv: screenOrigin, governor: this.governor })
       : null
+
+    // 4b. Multi-stage 3D choreography (when compiled from natural-language prompt)
+    const choreoResult =
+      this.choreographyRenderer && ability.compiledSpell?.choreography
+        ? this.choreographyRenderer.spawn(ability.compiledSpell, origin, direction, { governor: this.governor })
+        : null
 
     // 5. OpenFX 2D hit-spark
     if (this.spriteLayer) {
@@ -364,6 +374,7 @@ export class AbilityManager {
       animation: animResult,
       vfxKind: vfxResult?.kind || 'none',
       shaderHalfRes: Boolean(shaderResult?.halfRes),
+      choreographyStages: choreoResult?.stages?.length || 0,
     }
 
     this._syncSpriteCooldowns()
@@ -384,6 +395,7 @@ export class AbilityManager {
     }
     this.motionController?.update(dt)
     this.effekseerBridge?.update(dt, camera)
+    this.choreographyRenderer?.update(dt, this.governor)
     this.shaderRegistry?.update(dt, this.governor)
     this.spriteLayer?.update(dt)
 
