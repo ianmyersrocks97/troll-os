@@ -30,6 +30,8 @@ Tests:
 | `room.js`, `plans.js`, `base.js`, `blocks3d.js` | the base as data and commands with undo; what an order lays; how it is drawn |
 | `tree.js`, `realm.js`, `gods.js` | level 0 and level 1 |
 | `panels.js` | receipts, workshop, console, level 2 (log, events, tree diff, scene commands) |
+| `genie/menus.js` | what the Genie's ring holds here. He himself is the shared `scaffold/interface/genesis/genie/` |
+| `stage2d.js` | the whole world in characters, for a browser without 3D |
 | `foes.js`, `player.js` | glitch and Kraken; walking, aiming, circling |
 | `keeper.js` | saves one at a time, asks when two windows went different ways |
 | `link.js`, `stage.js`, `main.js` | the socket, the picture, and the wiring |

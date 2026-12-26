@@ -276,7 +276,7 @@ async function start() {
   const menus = createBlobMenuRegistry({act, open: name => panels.show(name), get: () => ({
     level, theme, themes: THEME_IDS.map(id => ({id, label: THEMES[id].label})), realmName: nameOf(realm?.god ?? panels.state.god), biomes: BIOME_ORDER.map(id => ({id, name: getBiomeSpec(id).name})), biome: base.biomeId, night: base.isNight,
     stars: base.gtaMonsters.stars, mobs: base.gtaMonsters.count, wanted: formatWantedStars(base.gtaMonsters.stars), building: buildMode, ascii: level === 'realm' ? realm.getAsciiSettings().asciiEnabled : worldAsciiOn, chat: genie.chat})})
-  genie = createGenie({place: 'tree', menu: {title: 'World Tree', own: () => menus.page('genie').groups[0].items, stop: act.stopAll, live: !!readCoordinatorMeta()}, live: $('say'), lean, about: () => meter,
+  genie = createGenie({place: 'tree', menu: {title: 'World Tree', own: () => menus.page('genie').groups[0].items, stop: act.stopAll, live: !!readCoordinatorMeta()}, live: $('say'), lean, about: () => meter, spot: stage.is2D ? {side: 'right', get k() { return level === 'base' ? .4 : .88 }} : null,
     onPoke(page) { sound.wake(); genie.react('poke'); panels.toggle(page ?? 'genie') }, onRing: on => panels.ring(on), rect: () => $('side').getBoundingClientRect(),
     busy: () => level === 'base' && (gate.mode === 'COMBAT' || base.gtaMonsters.count > 0),
     /** Small talk about what is so right now, and only that. */

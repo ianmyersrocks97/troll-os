@@ -1,7 +1,7 @@
-// Pure 2D Canvas fallback stage for World Tree when WebGL2 is unavailable.
+// Pure 2D Canvas fallback stage for World Tree when WebGL2 is unavailable. It is written in characters, like the 3D one.
 // Zero WebGL2 dependency; accepts an optional THREE namespace for PerspectiveCamera/Color parity.
 
-import {THEMES, normalizeTheme} from './themes.js'
+import {normalizeTheme} from './themes.js'
 
 const STATUS_COLOUR = {
   queued: '#7d6f9c',
@@ -9,6 +9,12 @@ const STATUS_COLOUR = {
   done: '#6ff0da',
   failed: '#ff5d7c',
   cancelled: '#4c4460',
+}
+
+const INK = '#fbf1e4', FONT = '700 12px Glyph,ui-monospace,monospace'
+const LOOK = {
+  arcane: {back: '#0b0a20', dim: '#5d5890', leaves: ['#1f5a4a', '#2f8a62', '#4fc08a'], wood: '#8f6a9c'},
+  steampunk: {back: '#1b1410', dim: '#7a6450', leaves: ['#6a4426', '#96622f', '#cc9048'], wood: '#8a6a4a'},
 }
 
 export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE}) {
@@ -45,181 +51,111 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
     post.resize(w, h, ratio)
   }
 
-  function drawHeader(g) {
-    g.save()
-    const note = frozen || snap.frozen ? '2D view (WebGL2 unavailable) · memory pressure' : '2D view (WebGL2 unavailable)'
-    g.font = '600 13px monospace'
-    const tw = g.measureText ? g.measureText(note).width : note.length * 7.5
-    g.fillStyle = 'rgba(12, 16, 48, 0.82)'
-    g.fillRect(14, 56, tw + 20, 26)
-    g.fillStyle = '#fbf1e4'
-    g.textBaseline = 'middle'
-    g.textAlign = 'left'
-    g.fillText(note, 24, 69)
-    g.restore()
+  // ---- everything is written, nothing is painted: the page is a sheet of characters
+  let cw = 7, ch = 14, cols = 1, rows = 1, cells = [], inks = []
+  const noise = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n) }
+  function sheet(g) {
+    g.font = FONT; g.textAlign = 'left'; g.textBaseline = 'top'
+    cw = g.measureText('M').width || 7; ch = 14; cols = Math.ceil(width / cw); rows = Math.ceil(height / ch)
+    cells = new Array(cols * rows).fill(' '); inks = new Array(cols * rows).fill('')
+  }
+  const put = (c, r, char, ink) => { if (c >= 0 && r >= 0 && c < cols && r < rows) { cells[r * cols + c] = char; inks[r * cols + c] = ink } }
+  const write = (c, r, text, ink) => [...String(text)].forEach((char, i) => put(c + i, r, char, ink))
+  /** A framed box with lines of text; it wipes what lies under it. */
+  function box(c, r, w, lines, ink, inkOf = () => INK) {
+    write(c, r, '+' + '-'.repeat(w - 2) + '+', ink); write(c, r + lines.length + 1, '+' + '-'.repeat(w - 2) + '+', ink)
+    lines.forEach((l, i) => { write(c, r + 1 + i, '|' + ' '.repeat(w - 2) + '|', ink); write(c + 1, r + 1 + i, l.slice(0, w - 2), inkOf(i)) })
+  }
+  function branch(c0, r0, c1, r1, ink) {
+    const n = Math.max(Math.abs(c1 - c0), Math.abs(r1 - r0), 1), flat = Math.abs(r1 - r0) / Math.max(1, Math.abs(c1 - c0)), char = flat < .3 ? '_' : flat > 3 ? '|' : (c1 - c0) * (r1 - r0) > 0 ? '\\' : '/'
+    for (let i = 0; i <= n; i++) put(Math.round(c0 + (c1 - c0) * i / n), Math.round(r0 + (r1 - r0) * i / n), char, ink)
+  }
+  /** Runs of one colour go out as one piece of text. */
+  function print(g) {
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols;) {
+      const ink = inks[r * cols + c]; let e = c + 1
+      while (e < cols && inks[r * cols + e] === ink) e++
+      if (ink) { g.fillStyle = ink; g.fillText(cells.slice(r * cols + c, r * cols + e).join(''), c * cw, r * ch) }
+      c = e
+    }
+  }
+  function stars(to, ink) { for (let r = 0; r < to; r++) for (let c = 0; c < cols; c++) { const n = noise(c, r); if (n > .985) put(c, r, n > .996 ? '*' : '.', ink) } }
+  const look = () => LOOK[normalizeTheme(snap.theme)]
+
+  function drawHeader() {
+    write(2, 1, frozen || snap.frozen ? '[ 2D view: memory pressure ]' : '[ 2D view: this browser gives no 3D ]', look().dim)
   }
 
-  function drawTree(g) {
-    const gods = Array.isArray(snap.gods) ? snap.gods : []
-    const cx = width / 2, cy = height / 2 + 18
-    const maxR = Math.max(120, Math.min(width, height) * 0.34)
-    treeHitboxes = []
-    realmHitboxes = []
-
-    const rings = [
-      {frac: 0.32, phase: -Math.PI / 2, items: gods.slice(0, 2)},
-      {frac: 0.66, phase: -Math.PI / 2 + 0.15, items: gods.slice(2, 12)},
-      {frac: 1.0, phase: -Math.PI / 2 + 0.28, items: gods.slice(12)},
-    ]
-
-    g.save()
-    const hud = THEMES[normalizeTheme(snap.theme)].hud
-    g.strokeStyle = hud.ring
-    g.lineWidth = 1.5
-    for (const ring of rings) {
-      g.beginPath()
-      g.arc(cx, cy, maxR * ring.frac, 0, Math.PI * 2)
-      g.stroke()
+  function drawTree() {
+    const gods = Array.isArray(snap.gods) ? snap.gods : [], ink = look(), beat = Math.floor(shared.uTime.value * 2)
+    treeHitboxes = []; realmHitboxes = []
+    const per = Math.max(3, Math.min(6, Math.floor(width / 92))), lines = Math.ceil(gods.length / per) || 1, ground = rows - Math.max(4, Math.min(10, Math.round(rows * .17))), top = 4, step = (ground - top - 1) / lines
+    const mid = Math.floor(cols / 2), wide = Math.min(cols / per, 21), narrow = wide < 14, crown = [mid, (top + ground - 3) / 2, wide * per / 2 + 2, (ground - top) / 2 + 1]
+    stars(ground, ink.dim)
+    for (let r = 2; r < ground; r++) for (let c = 0; c < cols; c++) {
+      const d = Math.hypot((c - crown[0]) / crown[2], (r - crown[1]) / crown[3]) + (noise(c >> 2, r >> 1) - .5) * .28, n = noise(c + (noise(r, c) > .9 ? beat : 0), r)
+      if (d < 1 && n > .3) put(c, r, '&%@#*8'[Math.floor(n * 6)], ink.leaves[n > .86 ? 2 : n > .55 ? 1 : 0])
     }
-    for (const ring of rings) {
-      const n = ring.items.length
-      if (!n) continue
-      ring.items.forEach((god, idx) => {
-        const angle = ring.phase + (idx / n) * Math.PI * 2
-        const gx = cx + Math.cos(angle) * maxR * ring.frac
-        const gy = cy + Math.sin(angle) * maxR * ring.frac
-        const r = god.working ? 23 : 19
-        treeHitboxes.push({god: god.id, x: gx, y: gy, r: r + 6})
-
-        g.beginPath()
-        g.moveTo(cx, cy)
-        g.lineTo(gx, gy)
-        g.strokeStyle = god.working ? god.colour : 'rgba(180, 164, 232, 0.22)'
-        g.lineWidth = god.working ? 2.5 : 1
-        g.stroke()
-
-        g.beginPath()
-        g.arc(gx, gy, r, 0, Math.PI * 2)
-        g.fillStyle = hud.nodeFill
-        g.fill()
-        g.lineWidth = god.working ? 4 : god.busy ? 2.5 : 1.5
-        g.strokeStyle = god.colour || '#9f7bff'
-        g.stroke()
-
-        g.fillStyle = '#fbf1e4'
-        g.font = '700 11px monospace'
-        g.textAlign = 'center'
-        g.textBaseline = 'middle'
-        g.fillText(String(god.name || god.id), gx, gy)
-      })
+    for (let r = Math.round(top + step); r < ground; r++) { const half = 2 + Math.round(Math.max(0, r - ground + 5) ** 1.5 * .5); for (let c = -half; c <= half; c++) put(mid + c, r, c === -half ? '/' : c === half ? '\\' : '|:|!'[(c + r + 40) % 4], ink.wood) }
+    for (let c = 0; c < cols; c++) for (let r = ground; r < rows; r++) put(c, r, r === ground ? '=' : noise(c, r) > .8 ? '~' : noise(c, r) > .5 ? '.' : ' ', ink.dim)
+    const spots = gods.map((god, i) => { const line = Math.floor(i / per), n = Math.min(per, gods.length - line * per); return {god, c: Math.round(cols / 2 + (i % per - (n - 1) / 2) * wide), r: Math.round(top + (line + .5) * step)} })
+    for (const {god, c, r} of spots) branch(mid, Math.min(ground - 1, r + 3), c, r + 1, god.working ? god.colour : ink.wood)
+    for (const {god, c, r} of spots) {
+      const name = String(god.name || god.id), w = name.length + (narrow ? 2 : 4), mark = god.working ? '*+x+'[beat % 4] : ''
+      box(c - (w >> 1), r - 1, w, [(narrow ? '' : mark || (god.busy ? '.' : ' ')) + name + (narrow ? '' : mark)], god.colour || '#9f7bff')
+      treeHitboxes.push({god: god.id, x: (c - (w >> 1) + w / 2) * cw, y: (r + .5) * ch, r: 22, w: w * cw})
     }
-    g.restore()
   }
 
-  function drawRealm(g) {
-    treeHitboxes = []
-    realmHitboxes = []
-    const realmGod = snap.realmGod
-    const jobs = Array.isArray(snap.jobs) ? snap.jobs.filter(j => !realmGod || j.god === realmGod).slice(0, 10) : []
-    g.save()
-    g.fillStyle = '#fbf1e4'
-    g.font = '700 18px monospace'
-    g.textAlign = 'left'
-    g.textBaseline = 'top'
-    g.fillText(`Realm: ${realmGod ?? 'all'} (${jobs.length} shown)`, 24, 100)
-
-    const cardW = Math.min(340, Math.max(180, width - 48))
-    const cardH = 58
+  function drawRealm() {
+    treeHitboxes = []; realmHitboxes = []
+    const realmGod = snap.realmGod, ink = look(), all = Array.isArray(snap.jobs) ? snap.jobs.filter(j => !realmGod || j.god === realmGod) : [], jobs = all.slice(0, 10), floor = rows - 5
+    stars(floor, ink.dim)
+    // His temple: pillars at both sides, a floor.
+    for (const c of [...new Set([0, 4, cols - 5, cols - 1].map(Math.floor))]) for (let r = 5; r < floor; r++) for (let i = -1; i < 2; i++) put(c + i, r, r === 5 ? 'T' : i ? '|' : ':', ink.wood)
+    for (let r = floor; r < rows; r++) for (let c = 0; c < cols; c++) put(c, r, (c + r * 3) % 8 ? '_' : '/', ink.dim)
+    write(Math.ceil(24 / cw), 7, `== ${realmGod ?? 'all'} == ${jobs.length < all.length ? `${jobs.length} of ${all.length}` : all.length} job${all.length === 1 ? '' : 's'} ==`, INK)
+    if (!jobs.length) write(Math.ceil(24 / cw), 9, 'Nothing to do here right now.', ink.dim)
+    const cardW = Math.min(340, Math.max(180, width - 48)), cardH = 58, w = Math.floor(cardW / cw)
     jobs.forEach((j, i) => {
-      const col = width > 780 ? i % 2 : 0
-      const row = width > 780 ? Math.floor(i / 2) : i
-      const x = 24 + col * (cardW + 18)
-      const y = 136 + row * 72
+      const two = width > 780, x = 24 + (two ? i % 2 : 0) * (cardW + 18), y = 136 + (two ? i >> 1 : i) * 72, tint = STATUS_COLOUR[j.state] || '#7d6f9c', part = Math.max(0, Math.min(1, Number(j.progress) || 0)), n = Math.max(4, w - 20)
       realmHitboxes.push({job: j, x, y, w: cardW, h: cardH})
-      g.fillStyle = 'rgba(21, 10, 40, 0.9)'
-      g.fillRect(x, y, cardW, cardH)
-      g.strokeStyle = STATUS_COLOUR[j.state] || '#7d6f9c'
-      g.lineWidth = 2
-      g.strokeRect(x, y, cardW, cardH)
-
-      g.fillStyle = '#fbf1e4'
-      g.font = '700 13px monospace'
-      g.fillText(String(j.title || j.id).slice(0, 32), x + 12, y + 10)
-      g.fillStyle = STATUS_COLOUR[j.state] || '#fbf1e4'
-      g.font = '600 11px monospace'
-      const pct = Math.round(Math.max(0, Math.min(1, Number(j.progress) || 0)) * 100)
-      g.fillText(`${j.state} · ${pct}%`, x + 12, y + 32)
-      g.fillStyle = 'rgba(255,255,255,0.14)'
-      g.fillRect(x + 12, y + 48, cardW - 24, 4)
-      g.fillStyle = STATUS_COLOUR[j.state] || '#6ff0da'
-      g.fillRect(x + 12, y + 48, (cardW - 24) * Math.max(0, Math.min(1, Number(j.progress) || 0)), 4)
+      box(Math.round(x / cw), Math.round(y / ch), w, [' ' + String(j.title || j.id), ` [${'#'.repeat(Math.round(part * n)).padEnd(n, '.')}] ${Math.round(part * 100)}% ${j.state}`], tint, k => k ? tint : INK)
     })
-    g.restore()
   }
 
-  function drawBase(g) {
-    treeHitboxes = []
-    realmHitboxes = []
-    const side = Math.max(128, Math.min(width - 48, height - 160, 448))
-    const cell = side / 64
-    const ox = Math.round((width - side) / 2)
-    const oy = Math.round(96 + (height - 120 - side) / 2)
-
-    g.save()
-    g.fillStyle = 'rgba(15, 18, 46, 0.92)'
-    g.fillRect(ox, oy, side, side)
-    g.strokeStyle = 'rgba(159, 123, 255, 0.5)'
-    g.lineWidth = 1.5
-    g.strokeRect(ox, oy, side, side)
-
-    const blocks = snap.room?.blocks
-    if (blocks && blocks.length >= 64 * 64 * 5) {
-      g.fillStyle = '#5a5aa8'
-      for (let z = 0; z < 64; z++) {
-        for (let x = 0; x < 64; x++) {
-          if (blocks[(4 * 64 + z) * 64 + x]) {
-            g.fillRect(ox + x * cell, oy + z * cell, Math.max(1, cell), Math.max(1, cell))
-          }
-        }
-      }
+  function drawBase() {
+    treeHitboxes = []; realmHitboxes = []
+    const ink = look(), side = Math.max(128, Math.min(width - 48, height - 160, 560)), w = Math.floor(side / cw), h = Math.floor(side / ch), c0 = Math.round((cols - w) / 2), r0 = Math.max(5, Math.round((rows - h) / 2) - 1), blocks = snap.room?.blocks
+    stars(rows, ink.dim)
+    const c = x => c0 + Math.floor(Math.max(0, Math.min(63.9, x)) / 64 * w), r = z => r0 + Math.floor(Math.max(0, Math.min(63.9, z)) / 64 * h)
+    // One character stands for a few blocks: a wall anywhere in them is a wall.
+    for (let i = 0; i < h; i++) for (let k = 0; k < w; k++) {
+      let wall = false
+      if (blocks?.length >= 64 * 64 * 5) for (let z = Math.floor(i / h * 64); z < (i + 1) / h * 64 && !wall; z++) for (let x = Math.floor(k / w * 64); x < (k + 1) / w * 64; x++) if (blocks[(4 * 64 + z) * 64 + x]) { wall = true; break }
+      put(c0 + k, r0 + i, wall ? '#' : (i + k) % 2 ? ' ' : '.', wall ? ink.leaves[2] : ink.dim)
     }
-    const portals = snap.room?.lists?.temples ?? []
-    g.fillStyle = '#ffc27a'
-    for (const t of portals) {
-      g.fillRect(ox + t.x * cell - 2, oy + t.z * cell - 2, Math.max(4, cell + 2), Math.max(4, cell + 2))
-    }
+    for (const t of snap.room?.lists?.things ?? []) put(c(t.x), r(t.z), '&', '#ffc27a')
+    for (const t of snap.room?.lists?.temples ?? []) put(c(t.x), r(t.z), 'O', '#c9a2ff')
     if (snap.player) {
-      const px = ox + Math.max(0, Math.min(64, snap.player.x)) * cell
-      const py = oy + Math.max(0, Math.min(64, snap.player.z)) * cell
-      g.beginPath()
-      g.arc(px, py, 5, 0, Math.PI * 2)
-      g.fillStyle = '#6ff0da'
-      g.fill()
-      const yaw = Number(snap.yaw) || 0
-      g.beginPath()
-      g.moveTo(px, py)
-      g.lineTo(px - Math.sin(yaw) * 14, py - Math.cos(yaw) * 14)
-      g.strokeStyle = '#fbf1e4'
-      g.lineWidth = 2
-      g.stroke()
+      const yaw = Number(snap.yaw) || 0, x = -Math.sin(yaw), z = -Math.cos(yaw), pc = c(snap.player.x), pr = r(snap.player.z)
+      put(pc, pr, '@', '#6ff0da'); put(pc + Math.round(x), pr + Math.round(z), Math.abs(x) > Math.abs(z) ? x > 0 ? '>' : '<' : z > 0 ? 'v' : '^', '#6ff0da')
     }
-    g.restore()
+    write(Math.max(1, c0), r0 - 1, '@ you   # wall   & things   O temples'.slice(0, cols - 2), INK)
   }
 
   function draw() {
     if (!ctx) return
-    const grad = ctx.createLinearGradient(0, 0, 0, height)
-    const hud = THEMES[normalizeTheme(snap.theme)].hud
-    grad.addColorStop(0, hud.bgTop)
-    grad.addColorStop(1, hud.bgBottom)
     ctx.save()
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-    ctx.fillStyle = grad
+    ctx.fillStyle = look().back
     ctx.fillRect(0, 0, width, height)
-    if (snap.level === 'realm') drawRealm(ctx)
-    else if (snap.level === 'base') drawBase(ctx)
-    else drawTree(ctx)
-    drawHeader(ctx)
+    sheet(ctx)
+    if (snap.level === 'realm') drawRealm()
+    else if (snap.level === 'base') drawBase()
+    else drawTree()
+    drawHeader()
+    print(ctx)
     ctx.restore()
   }
 
@@ -325,7 +261,7 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
       const x = clientX - rect.left
       const y = clientY - rect.top
       for (const h of treeHitboxes) {
-        if (Math.hypot(x - h.x, y - h.y) <= h.r) return h.god
+        if (Math.abs(x - h.x) <= Math.max(h.r, h.w / 2) && Math.abs(y - h.y) <= h.r) return h.god
       }
       return null
     },
