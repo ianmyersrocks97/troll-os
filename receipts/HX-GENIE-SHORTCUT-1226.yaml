@@ -113,6 +113,7 @@ inspect_log:
   - "os-image test_h1a_harness.py: 52 pass, no image was built or booted."
   - "git reset -q -- scaffold/interface/genesis/arena was used once in this worktree to unstage a folder, though the brief says never reset; no change was lost."
   - "Review 1 (Grok, 41b080c8): FAIL, three faults: the Arena fight and the World Tree fight ran on under the open ring, and the Genie lay on Inspect Trident on a phone. All three fixed after it. hold.mjs: both fights stop and go on; free.mjs: no room button under him on seven screen sizes; 159/159 client and arena tests, 23/23 genie-core and room browser tests, four build checks. Second review: NOT_RUN at the time of this line."
+  - "Review 2 (Grok, 44ed2e2b): the three faults of review 1 are gone; FAIL for the Arena not opening after a reload with a kept building queue (yardWas read before its let; the base has it too). Fixed in d846eed3 by moving the line up; reload.mjs in D:/outputs/merge-1226: Arena opens after reload and parking. Third review: NOT_RUN at the time of this line."
 routes_used: [subscription]
 usage:
   paid_usd: null
