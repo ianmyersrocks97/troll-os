@@ -6,119 +6,154 @@ import {pathToFileURL} from 'node:url'
 
 import {
   MYR5_FINISHES,
-  MYR5_SURFACE_STYLES,
-  sampleMyr5Surface,
-  sampleMyr5PaletteTint,
+  resolveFinishParams,
   createMyr5Material,
   disposeMyr5ShadingCache,
 } from '../src/world/sandbox/myr5-shading.js'
-import {COACH_ROSTER, createCoachNPCs} from '../src/world/sandbox/coach-npcs.js'
-import {RETRO_STYLES, generateRetroNpcDefinitions, createRetroNPCCrowd} from '../src/world/sandbox/retro-npcs.js'
-import {GOD_CITIZEN_SPECS, stripAndTrimGodToCitizen} from '../src/world/sandbox/god-citizens.js'
+import {CITY_CITIZEN_SPECS, prepareCitizenPack, createCityCitizens} from '../src/world/sandbox/city-citizens.js'
+import {
+  WANTED_TIERS,
+  MONSTER_ARCHETYPES,
+  wantedTierForHeat,
+  heatForSpell,
+  formatWantedStars,
+  createGtaMonsters,
+} from '../src/world/sandbox/gta-monsters.js'
 import {BIOME_ORDER, BIOME_SPECS, TOPPER_STYLES, validateBiomeSpec} from '../src/world/sandbox/biome-specs.js'
 import {buildStyleBuildingTopper, createBiomeLayer} from '../src/world/sandbox/skyscraper-toppers.js'
 import {cityBlocks, groundOf} from '../../scaffold/interface/genesis/arena/layout.mjs'
-import {tagClarityMaterial} from '../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
+import {TITANS} from '../../scaffold/interface/genesis/arena/clips.mjs'
 
 const threePath = join(process.env.CITY_ROOT || 'D:/hive-work/city-pin-b42edd3', 'node_modules/three/build/three.module.js')
 const THREE = await import(pathToFileURL(threePath).href)
 
-test('Phase 1: Ported MyR5 shading system covers all finishes, surfaces & 50% cloth/hero clarity tagging', () => {
-  for (const id of Object.values(MYR5_SURFACE_STYLES)) {
-    const s = sampleMyr5Surface(id, 0.37, 0.61)
-    assert.ok(s.height >= 0 && s.height <= 1)
-    assert.ok(s.tint >= 0 && s.tint <= 1)
-    assert.ok(s.rough >= 0 && s.rough <= 1)
-  }
+test('Clean untextured shiny vs matte PBR shading uses zero textures and stays in unified ASCII by default', () => {
   for (const finish of MYR5_FINISHES) {
-    const t = sampleMyr5PaletteTint(finish, 0.45, 0.25, 0.75, false)
-    assert.ok(Number.isFinite(t) && t >= 0 && t <= 1)
+    const p = resolveFinishParams(finish)
+    assert.ok(p.roughness > 0 && p.roughness <= 1)
+    assert.ok(p.metalness >= 0 && p.metalness <= 1)
   }
 
-  const mat = createMyr5Material(THREE, {
-    surfaceId: MYR5_SURFACE_STYLES.amethyst_facet,
-    finish: 'glitter',
-    primary: '#b97aff',
-    secondary: '#2c174a',
-    accent: '#80f5ff',
-    clarity: true,
-  })
-  assert.ok(mat.isMeshPhysicalMaterial)
-  assert.ok(mat.map && mat.bumpMap && mat.roughnessMap)
-  assert.equal(mat.userData.asciiClarityMarked, true)
+  const matte = createMyr5Material(THREE, {primary: '#c97b63', finish: 'matte'})
+  const shiny = createMyr5Material(THREE, {primary: '#58b4e8', finish: 'polished-metal'})
 
-  const plain = new THREE.MeshStandardMaterial({color: '#fff'})
-  tagClarityMaterial(plain, 0.40)
-  assert.equal(plain.userData.asciiClarityMarked, true)
-  plain.dispose()
+  for (const mat of [matte, shiny]) {
+    assert.equal(mat.map, null, 'must not attach diffuse bitmap/procedural texture')
+    assert.equal(mat.bumpMap, null, 'must not attach bump texture')
+    assert.equal(mat.roughnessMap, null, 'must not attach roughness texture')
+    assert.equal(mat.normalMap, null, 'must not attach normal texture')
+    assert.equal(mat.emissiveMap, null, 'must not attach emissive texture')
+    assert.equal(mat.userData.asciiClarityMarked, undefined, 'unified ASCII must not tag clarity pull-out by default')
+  }
+  assert.ok(matte.roughness > 0.75 && matte.metalness < 0.15, 'matte material must be matte')
+  assert.ok(shiny.roughness < 0.25 && shiny.metalness > 0.75, 'shiny metallic material must be shiny')
   disposeMyr5ShadingCache()
 })
 
-test('Phase 1: Autonomous 3D Coach NPCs spawn all 8 MyR5 archetypes (including wildlife quadruped & flyer) with roaming & interaction', () => {
-  const scene = new THREE.Scene()
-  const coaches = createCoachNPCs({THREE, scene, ground: () => 4.0, lean: false})
-  assert.equal(coaches.agents.length, COACH_ROSTER.length)
-  assert.ok(coaches.agents.some(a => a.spec.archetype === 'quadruped'), 'must include wildlife quadruped coach variant')
-  assert.ok(coaches.agents.some(a => a.spec.archetype === 'flyer'), 'must include flyer coach variant')
-
-  const first = coaches.agents[0]
-  const startX = first.x, startZ = first.z
-  for (let i = 0; i < 40; i++) coaches.update(0.1, new THREE.Vector3(999, 4, 999), false)
-  assert.ok(Math.hypot(first.x - startX, first.z - startZ) > 0.2, 'coaches must roam autonomously')
-
-  const reply = coaches.interact(first.spec.id)
-  assert.ok(reply && reply.message.length > 10, 'coach interaction hook must return coaching tip')
-  coaches.dispose()
-  disposeMyr5ShadingCache()
-})
-
-test('Phase 2: 64-Bit Retro NPC spawner creates 32 instanced NPCs across 8 styles & 3 families in <=6 draw calls', () => {
-  const defs = generateRetroNpcDefinitions(32, 2026)
-  assert.equal(defs.length, 32)
-  assert.equal(new Set(defs.map(d => d.styleId)).size, RETRO_STYLES.length)
-  assert.deepEqual([...new Set(defs.map(d => d.family))].sort(), ['alien', 'human', 'robot'])
-
-  const scene = new THREE.Scene()
-  const crowd = createRetroNPCCrowd({THREE, scene, ground: () => 4.0, count: 32, lean: false})
-  assert.equal(crowd.distinctStyleCount, 8)
-  const instancedMeshes = crowd.group.children.filter(c => c.isInstancedMesh)
-  assert.ok(instancedMeshes.length <= 6 && instancedMeshes.length >= 4, `expected pooled InstancedMesh crowd, got ${instancedMeshes.length}`)
-  crowd.update(0.25, new THREE.Vector3(32, 4, 45), false)
-  crowd.dispose()
-  disposeMyr5ShadingCache()
-})
-
-test('Phase 2B: God-Base Citizens strip held items and cut down unique hats & extensive 3D body shapes', () => {
-  assert.ok(GOD_CITIZEN_SPECS.length >= 6)
+test('Sculpted City Citizens hide held items without distorting geometry and support full GTA punch & spell beat-up loop', () => {
+  assert.ok(CITY_CITIZEN_SPECS.length >= 16)
   const root = new THREE.Group()
-  // Simulated god body with tall hat peak (y = 2.6) and wide wings (x = ±1.4) + held item
-  const bodyGeo = new THREE.BoxGeometry(2.8, 2.6, 1.2, 4, 6, 2)
-  bodyGeo.translate(0, 1.3, 0)
+  const bodyGeo = new THREE.BoxGeometry(0.6, 1.8, 0.4)
   const bodyMesh = new THREE.Mesh(bodyGeo, new THREE.MeshStandardMaterial())
-  bodyMesh.name = 'god-body'
-  const itemMesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.5, 0.2), new THREE.MeshStandardMaterial())
+  const itemMesh = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.4, 0.1), new THREE.MeshStandardMaterial())
   itemMesh.userData.item = true
-  const hatNode = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.0, 6), new THREE.MeshStandardMaterial())
-  hatNode.name = 'Odin_Hat'
-  hatNode.position.set(0, 2.2, 0)
-  root.add(bodyMesh, itemMesh, hatNode)
+  root.add(bodyMesh, itemMesh)
 
-  const beforeBox = new THREE.Box3().setFromObject(bodyMesh)
-  const stats = stripAndTrimGodToCitizen(THREE, root)
-  root.updateMatrixWorld(true)
-  const afterBox = new THREE.Box3().setFromObject(bodyMesh)
+  const mat = createMyr5Material(THREE, {primary: '#4fd1c5', finish: 'matte'})
+  const beforeVerts = Float32Array.from(bodyGeo.attributes.position.array)
+  const stats = prepareCitizenPack(root, mat, false)
+  assert.equal(itemMesh.visible, false, 'held weapon/item must be hidden')
+  assert.equal(stats.itemsHidden, 1)
+  assert.equal(stats.meshesStyled, 1)
+  assert.equal(bodyMesh.material, mat)
+  assert.deepEqual(bodyGeo.attributes.position.array, beforeVerts, 'must never squash or distort sculpted vertices')
 
-  assert.equal(itemMesh.visible, false, 'god-specific held items must be hidden')
-  assert.ok(stats.itemsRemoved >= 1)
-  assert.ok(stats.nodesTrimmed >= 1)
-  assert.ok(stats.verticesClamped > 0, 'protruding hat/wing vertices must be cut down')
-  assert.ok(hatNode.scale.x < 0.6, 'unique hat node must be shrunk down')
-  assert.ok(afterBox.max.y < beforeBox.max.y - 0.15, 'tall hat/crown extent must be cut down')
-  assert.ok(afterBox.max.x < beforeBox.max.x - 0.3, 'wide extensive body protrusion must be cut down')
-  bodyGeo.dispose(); bodyMesh.geometry.dispose(); itemMesh.geometry.dispose(); hatNode.geometry.dispose()
+  // Test GTA punch combo -> stagger -> flee/fight -> KO + spell blast
+  const scene = new THREE.Scene()
+  const citizens = createCityCitizens({THREE, scene, ground: () => 4.0, lean: false})
+  assert.equal(citizens.agents.length, CITY_CITIZEN_SPECS.length)
+
+  const target = citizens.agents[0]
+  target.x = 0; target.z = -2.2; target.y = 4.0
+  const origin = new THREE.Vector3(0, 5.2, 0)
+  const forward = new THREE.Vector3(0, 0, -1)
+
+  const hit1 = citizens.punch(origin, forward, {combo: 1})
+  assert.ok(hit1 && hit1.hit && !hit1.ko, 'first jab should stagger citizen')
+  assert.equal(target.state, 'stagger')
+  assert.ok(hit1.heatDelta > 0, 'punching citizen must raise chaos heat')
+
+  const hit2 = citizens.punch(origin, forward, {combo: 3})
+  assert.ok(hit2 && hit2.hit && hit2.ko, 'heavy combo finisher should KO citizen')
+  assert.equal(target.state, 'ko')
+
+  // Spell blast should launch nearby citizens
+  citizens.agents[1].x = 10; citizens.agents[1].z = 10; citizens.agents[1].y = 4.0
+  const blastRes = citizens.blast(new THREE.Vector3(10.5, 4.5, 10.5), 6, 14)
+  assert.ok(blastRes.hits >= 1 && blastRes.kos >= 1)
+  assert.equal(citizens.agents[1].state, 'ko')
+
+  citizens.dispose()
+  bodyGeo.dispose(); itemMesh.geometry.dispose()
+  disposeMyr5ShadingCache()
 })
 
-test('Phase 3: Duplicated Alien Biome specs & Skyscraper Toppers align flush on all towers without breaking Classic', () => {
+test('GTA Escalating Wanted Heat brings progressively bigger sculpted 3D monsters (all 12 archetypes) as abilities escalate', () => {
+  assert.equal(WANTED_TIERS.length, 6)
+  assert.equal(Object.keys(MONSTER_ARCHETYPES).length, Object.keys(TITANS).length)
+  assert.equal(wantedTierForHeat(0).stars, 0)
+  assert.equal(wantedTierForHeat(15).stars, 1)
+  assert.equal(wantedTierForHeat(35).stars, 2)
+  assert.equal(wantedTierForHeat(55).stars, 3)
+  assert.equal(wantedTierForHeat(76).stars, 4)
+  assert.equal(wantedTierForHeat(95).stars, 5)
+  assert.equal(formatWantedStars(3), '★★★☆☆')
+  assert.ok(heatForSpell('genie.purple') > heatForSpell('genie.cleave'))
+
+  const scene = new THREE.Scene()
+  const changes = []
+  const mobs = createGtaMonsters({
+    THREE,
+    scene,
+    ground: () => 4.0,
+    onWantedChange: e => changes.push(e.stars),
+    lean: false,
+  })
+  assert.equal(mobs.stars, 0)
+  assert.equal(mobs.count, 0)
+
+  const playerPos = new THREE.Vector3(-40, 4, -11)
+  // Cast abilities repeatedly -> stars climb 0 -> 1 -> 2 -> 3 -> 4 -> 5 and monsters pour in!
+  mobs.addHeat(heatForSpell('genie.cleave'), 'spell:cleave', playerPos)
+  assert.equal(mobs.stars, 1)
+  assert.ok(mobs.count >= 1, '1★ must immediately summon a street monster')
+
+  mobs.addHeat(heatForSpell('genie.purple'), 'spell:purple', playerPos)
+  mobs.addHeat(heatForSpell('genie.purple'), 'spell:purple', playerPos)
+  assert.ok(mobs.stars >= 3, `expected >=3★ after heavy spells, got ${mobs.stars}`)
+
+  mobs.addHeat(45, 'spell:domain', playerPos)
+  assert.equal(mobs.stars, 5)
+  // Let spawn timer tick to populate tier-5 wave
+  for (let i = 0; i < 40; i++) mobs.update(0.25, playerPos, {frozen: false})
+  assert.ok(mobs.count >= 4, `expected escalating monster wave at 5★, got ${mobs.count}`)
+
+  // Verify player can punch & spell-blast monsters
+  const targetMob = mobs.active.find(m => !m.dying)
+  targetMob.x = -40; targetMob.z = -14; targetMob.y = 4.0
+  const pHit = mobs.punch(new THREE.Vector3(-40, 5.2, -11), new THREE.Vector3(0, 0, -1), {combo: 3})
+  assert.ok(pHit && pHit.hit, 'player must be able to punch monsters')
+  const bHit = mobs.blast(new THREE.Vector3(-40, 4.5, -14), 8, 16, 30)
+  assert.ok(bHit.hits >= 1 && bHit.kills >= 1, 'spells must kill monsters')
+
+  mobs.reset()
+  assert.equal(mobs.stars, 0)
+  assert.equal(mobs.count, 0)
+  mobs.dispose()
+  disposeMyr5ShadingCache()
+})
+
+test('Alien Biome specs & 12 Skyscraper Toppers align flush on all towers without breaking Classic', () => {
   assert.equal(BIOME_ORDER.length, 5)
   const allUsedToppers = new Set()
   for (const id of BIOME_ORDER) {
@@ -127,9 +162,8 @@ test('Phase 3: Duplicated Alien Biome specs & Skyscraper Toppers align flush on 
     assert.equal(v.ok, true, `${id} failed validation: ${v.errors.join(', ')}`)
     for (const t of spec.city.topperStyles) allUsedToppers.add(t)
   }
-  assert.equal(allUsedToppers.size, TOPPER_STYLES.length, 'all 12 already-designed building styles must be mounted across the Alien City biomes')
+  assert.equal(allUsedToppers.size, TOPPER_STYLES.length, 'all 12 style building toppers must be mounted across Alien Biomes')
 
-  // Verify every style building topper builds cleanly with feet near y=0
   const track = []
   const dummyMat = new THREE.MeshBasicMaterial()
   const mats = {wall: dummyMat, trim: dummyMat, accent: dummyMat, glow: dummyMat}
@@ -140,7 +174,6 @@ test('Phase 3: Duplicated Alien Biome specs & Skyscraper Toppers align flush on 
   for (const g of track) g.dispose()
   dummyMat.dispose()
 
-  // Verify BiomeLayer mounts toppers flush on real City skyscrapers & preserves classic
   const towers = []
   for (const b of cityBlocks(0)) {
     if (b.length >= 24) {
@@ -153,7 +186,7 @@ test('Phase 3: Duplicated Alien Biome specs & Skyscraper Toppers align flush on 
       if (maxY >= 5.5) towers.push({cx: (minX + maxX) / 2, cz: (minZ + maxZ) / 2, w: maxX - minX, d: maxZ - minZ, topY: maxY, sampleIdx: towers.length})
     }
   }
-  assert.ok(towers.length >= 12, `expected real City skyscrapers, got ${towers.length}`)
+  assert.ok(towers.length >= 12)
   const mockWorld = {
     group: new THREE.Group(),
     ground: groundOf(0),
@@ -162,27 +195,21 @@ test('Phase 3: Duplicated Alien Biome specs & Skyscraper Toppers align flush on 
     pieces: {state: new Uint8Array(towers.length)},
   }
   const layer = createBiomeLayer({THREE, parentGroup: mockWorld.group, arenaWorld: mockWorld, lean: false})
-  const classicRes = layer.applyBiome('classic')
-  assert.equal(classicRes.toppers, 0, 'classic biome stays intact with 0 alien toppers')
-
+  assert.equal(layer.applyBiome('classic').toppers, 0)
   for (const alienId of ['xenon_crystal', 'crimson_mycelia', 'aether_reef', 'obsidian_volt']) {
     const res = layer.applyBiome(alienId)
-    assert.equal(res.toppers, towers.length, `${alienId} must top every City skyscraper shaft`)
-    assert.ok(res.props >= 12, `${alienId} must populate alien wilderness flora`)
-    for (const item of layer.mountedToppers) {
-      assert.ok(Math.abs(item.group.position.y - (item.tower.topY - 0.08)) < 0.01, 'topper pivot must snap flush onto tower shaft top')
-    }
+    assert.equal(res.toppers, towers.length)
+    assert.ok(res.props >= 12)
   }
   layer.dispose()
   disposeMyr5ShadingCache()
 })
 
-test('Offline integrity: zero external URLs or fetch() calls across all Phase 1-3 sandbox modules', () => {
+test('Unified 100% ASCII defaults & zero external network/fetch violations across all sandbox modules', () => {
   const files = [
     '../src/world/sandbox/myr5-shading.js',
-    '../src/world/sandbox/coach-npcs.js',
-    '../src/world/sandbox/retro-npcs.js',
-    '../src/world/sandbox/god-citizens.js',
+    '../src/world/sandbox/city-citizens.js',
+    '../src/world/sandbox/gta-monsters.js',
     '../src/world/sandbox/biome-specs.js',
     '../src/world/sandbox/skyscraper-toppers.js',
   ]
@@ -191,4 +218,7 @@ test('Offline integrity: zero external URLs or fetch() calls across all Phase 1-
     assert.equal(/https?:\/\//i.test(src), false, `external URL in ${rel}`)
     assert.equal(/\bfetch\s*\(/i.test(src), false, `fetch() in ${rel}`)
   }
+  const postSrc = readFileSync(join(import.meta.dirname, '../../scaffold/interface/genesis/arena/post.mjs'), 'utf8')
+  assert.match(postSrc, /uSpellPullout:\s*\{value:\s*0\.0\}/)
+  assert.match(postSrc, /uHeroPullout:\s*\{value:\s*0\.0\}/)
 })

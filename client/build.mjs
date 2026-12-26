@@ -7,19 +7,11 @@ import {pathToFileURL} from 'node:url'
 import {cityRequire, pinned} from '../scaffold/interface/grid05a/build.mjs'
 import {FONT, bundle, godPacks, handTracking, licences, root, template, titanPack, verified} from '../scaffold/interface/genesis/arena/build-arena.mjs'
 import {GODS} from '../scaffold/interface/genesis/arena/roster.mjs'
+import {TITANS} from '../scaffold/interface/genesis/arena/clips.mjs'
 import boardInventory from '../scaffold/interface/genesis/spatial/boards/inventory.json' with {type: 'json'}
 
 const here = import.meta.dirname, target = join(here, 'WorldTree.local.html'), text = name => readFileSync(join(here, name), 'utf8').replaceAll('\r', '')
 const boardsDir = join(here, '..', 'scaffold', 'interface', 'genesis', 'spatial', 'boards')
-const cityRootDir = process.env.CITY_ROOT || join(here, '..', '..', 'city-pin-b42edd3')
-const COACH_HEAD_IDS = ['pearo-4', 'quad-4', 'tanka-4', 'flyer-1', 'shellcap-3', 'shard-3', 'wisp-1', 'blob-2']
-function coachPacks() {
-  const dir = join(cityRootDir, 'public', 'assets', 'characters', 'heads')
-  return COACH_HEAD_IDS.flatMap(id => {
-    const file = join(dir, `${id}.glb`)
-    return existsSync(file) ? [template(`coach-${id}`, readFileSync(file))] : []
-  })
-}
 // Embed the 24 SHA-256-verified character scene boards (only 'local launch' rows; preserves Loki's hold).
 function sceneBoards() {
   return GODS.map(god => {
@@ -44,7 +36,7 @@ const vite = await import(pathToFileURL(cityRequire.resolve('vite')))
 const app = await bundle(vite, join(here, 'src/world/main.js')), worker = await bundle(vite, 'forge/worker.mjs')
 const html = text('shell.html')
   .replace('/*STYLE*/', () => text('world.css').replace('FONT_DATA', () => FONT().toString('base64')))
-  .replace('<!--DATA-->', () => [...licences(), ...godPacks(), ...coachPacks(), ...sceneBoards(), titanPack('kraken'), handTracking(), faceModel()].join('\n'))
+  .replace('<!--DATA-->', () => [...licences(), ...godPacks(), ...sceneBoards(), ...Object.keys(TITANS).map(titanPack), handTracking(), faceModel()].join('\n'))
   .replace('/*APP*/', () => (`const forgeWorkerSource=${JSON.stringify(worker)};\n` + app).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--'))
 if (html.includes(root)) throw Error('Build output names a local path')
 if (process.argv.includes('--check')) { if (readFileSync(target, 'utf8') !== html) throw Error('Rebuild with client/build.mjs') } else writeFileSync(target, html)

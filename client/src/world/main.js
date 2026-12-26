@@ -13,7 +13,7 @@ import {createTree, SEATS} from './tree.js'
 import {createRealm} from './realm.js'
 import {THEMES, THEME_IDS, nextTheme, normalizeTheme, readSavedTheme, saveTheme} from './themes.js'
 import {ZONE_BY_ID} from './zones.js'
-import {createBase, STARS, BASE_WORLD_SPOTS, BASE_SPELL_LOADOUT, BIOME_ORDER, getBiomeSpec} from './base.js'
+import {createBase, STARS, BASE_WORLD_SPOTS, BASE_SPELL_LOADOUT, BIOME_ORDER, getBiomeSpec, formatWantedStars} from './base.js'
 import {createPlayer} from './player.js'
 import {createFoes} from './foes.js'
 import {createRoom, BLOCKS, METERS} from './room.js'
@@ -265,7 +265,7 @@ async function start() {
   panels = createPanels({act, jobs, get: () => ({theme, computeTier: stage.tier ?? 'full', computeNote, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
 
   // ---------------------------------------------------------------- places
-  let worldAsciiOn = true, spellPullout = 0.5, heroPullout = 0.5, spellMode = false, selectedSpell = 0
+  let worldAsciiOn = true, spellPullout = 0.0, heroPullout = 0.0, spellMode = false, selectedSpell = 0
   function syncPostAscii() {
     if (!stage.post?.setRealmAscii) return
     if (level === 'realm') {
@@ -308,6 +308,37 @@ async function start() {
     },
     onShake(k) { quake = Math.max(quake, Math.min(1, k || 0.4)) },
     onSay(t) { panels.say(t, 2400) },
+    onWantedChange({stars, prev, tier}) {
+      paintWorldBar()
+      if (stars > prev) {
+        sound.play(stars >= 4 ? 'rise' : 'slam')
+        panels.say(`Wanted ${formatWantedStars(stars)} — ${tier.label}! Monsters are entering the city!`, 3400)
+      } else if (stars === 0 && prev > 0) {
+        panels.say('Wanted cleared — the city calms down.', 2200)
+      }
+    },
+    onPlayerHit({kind, name, damage}) {
+      if (performance.now() < hurtAt) return
+      hurtAt = performance.now() + 550
+      player.shake()
+      quake = Math.max(quake, kind === 'monster' ? 0.75 : 0.35)
+      sound.play(kind === 'monster' ? 'slam' : 'hit')
+      hearts -= damage
+      if (hearts > 0) {
+        panels.say(`${name} hit you! Guard with F, punch back, or blast with spells.`, 1800)
+        return
+      }
+      hearts = STARS
+      base.gtaMonsters.reset()
+      paintWorldBar()
+      player.put(BASE_WORLD_SPOTS.city)
+      panels.say('Knocked out! Wanted stars cleared — back in City Plaza.', 3000)
+    },
+    onMonsterDefeated(m) {
+      sound.play('win')
+      paintWorldBar()
+      panels.say(`${m.arch.name} shattered!`, 1800)
+    },
   })
   const player = createPlayer({camera, canvas, room, blocked: () => performance.now() < hurtAt, worldGround: base.worldGround, worldBounds: base.worldBounds})
   const titans = createTitans({GLTFLoader, bytesOf, post: stage.post, sunDirection: SUN, shared: stage.shared}), head = createHeadLean(THREE), gate = createStanceGate(), clock = createClock(), palm = createHold(PALM_S), fists = createWrists(), nod = createSpeed(), show = createTags($('tags')), govern = createGovernor()
@@ -390,11 +421,32 @@ async function start() {
 
   // ---------------------------------------------------------------- hands
   const aimed = () => base.look(camera, 5)
+  let punchAt = 0
+  function punchAction() {
+    const now = performance.now()
+    if (now - punchAt < 240 || level !== 'base') return {hit: false}
+    punchAt = now
+    pulse = 0.25
+    const res = base.punch(camera.position, player.forward)
+    if (res.hit) {
+      sound.play(res.ko || res.killed || res.combo >= 3 ? 'slam' : 'hit')
+      paintWorldBar()
+      if (res.target === 'citizen') {
+        panels.say(res.ko ? `KO! ${res.name} sent flying!` : `Punch ${res.combo}x → ${res.name}`, 1200)
+      } else if (res.target === 'monster') {
+        panels.say(res.killed ? `${res.name} shattered!` : `Punch ${res.combo}x → ${res.name} (${res.hp} HP)`, 1200)
+      }
+    } else {
+      sound.play('cast')
+    }
+    return res
+  }
   function strike() {
-    const now = performance.now(); if (now - strikeAt < 420 || level !== 'base') return
+    const now = performance.now(); if (now - strikeAt < 320 || level !== 'base') return
     strikeAt = now; pulse = .25
     const f = player.target ? new THREE.Vector3(player.target.x - camera.position.x, player.target.y - camera.position.y, player.target.z - camera.position.z).normalize() : player.forward
-    sound.play(foes.strike(camera.position, f) ? 'hit' : 'cast')
+    if (foes.strike(camera.position, f)) { sound.play('hit'); return }
+    punchAction()
   }
   function castCurrentSpell(spellId = BASE_SPELL_LOADOUT[selectedSpell].id, power = 1) {
     if (level !== 'base') return false
@@ -413,8 +465,10 @@ async function start() {
     const ok = base.castSpell(spellId, {from, at, power})
     if (ok) {
       sound.play('cast')
+      paintWorldBar()
       const entry = BASE_SPELL_LOADOUT.find(s => s.id === spellId)
-      panels.say(`Cast ${entry?.name ?? spellId}`, 1600)
+      const stars = base.gtaMonsters.stars
+      panels.say(`Cast ${entry?.name ?? spellId}${stars > 0 ? ` · Wanted ${formatWantedStars(stars)}` : ''}`, 1600)
     }
     return ok
   }
@@ -454,21 +508,24 @@ async function start() {
     const wb = $('world-bar')
     if (!wb) return
     const curBiome = getBiomeSpec(base.biomeId)
+    const stars = base.gtaMonsters.stars
+    const mobCount = base.gtaMonsters.count
     wb.replaceChildren(
-      el('button', {type: 'button', ariaPressed: String(spellMode), onclick: () => setSpellMode(!spellMode), title: 'Switch Build / Spells (Tab)'}, spellMode ? 'Mode: Spells (Tab)' : 'Mode: Build (Tab)'),
+      el('button', {type: 'button', ariaPressed: String(spellMode), onclick: () => setSpellMode(!spellMode), title: 'Switch GTA Punch / Build vs Spells (Tab)'}, spellMode ? 'Mode: Spells (Tab)' : 'Mode: Punch / Build (Tab)'),
       ...BASE_SPELL_LOADOUT.map((s, i) => el('button', {
         type: 'button',
         ariaPressed: String(i === selectedSpell),
         '--c': s.colour,
-        title: `${s.name} (Key ${s.key} in Spell Mode, or click to select & cast)`,
+        title: `${s.name} (Key ${s.key} in Spell Mode, or click to cast & raise Wanted Heat)`,
         onclick: () => { selectedSpell = i; paintWorldBar(); castCurrentSpell(s.id) },
       }, `${s.key} ${s.name}`)),
       el('button', {type: 'button', onclick: () => teleportSpot('homestead'), title: 'Jump to Voxel Homestead'}, 'Base'),
-      el('button', {type: 'button', onclick: () => teleportSpot('city'), title: 'Jump to Destructible City Plaza'}, 'City'),
+      el('button', {type: 'button', onclick: () => teleportSpot('city'), title: 'Jump to City Plaza (GTA sandbox)'}, 'City'),
       el('button', {type: 'button', onclick: () => teleportSpot('meadow'), title: 'Jump to Wilderness'}, 'Wilds'),
       el('button', {type: 'button', onclick: () => cycleBiome(), title: 'Switch Earth / Alien Wilderness & Topped City Biome (K)'}, `Biome: ${curBiome.name}`),
-      el('button', {type: 'button', onclick: () => { base.resetArena(); panels.say('City, Wilderness & craters mended.', 1800) }, title: 'Restore destroyed buildings & craters (Shift+R)'}, 'Mend'),
-      el('button', {type: 'button', onclick: () => setSpellPullout(spellPullout < 0.25 ? 0.50 : spellPullout < 0.70 ? 0.85 : 0.0), title: 'Cycle Spell, Cloth & Hero Clarity Pull-out (O)'}, spellPullout === 0 ? 'Clarity: 0%' : `Clarity: ${Math.round(spellPullout * 100)}%`),
+      el('button', {type: 'button', ariaPressed: String(stars > 0), '--c': stars >= 4 ? '#ff4864' : stars >= 2 ? '#ff9c54' : '#ffe066', onclick: () => { base.gtaMonsters.reset(); paintWorldBar(); panels.say('Wanted stars cleared — peaceful city restored.', 1800) }, title: 'GTA Wanted Level (more abilities = bigger monsters! Click to clear heat)'}, `Wanted: ${formatWantedStars(stars)}${mobCount ? ` (${mobCount})` : ''}`),
+      el('button', {type: 'button', onclick: () => { base.resetArena(); paintWorldBar(); panels.say('City, citizens & Wanted level reset.', 1800) }, title: 'Restore destroyed buildings, citizens & Wanted heat (Shift+R)'}, 'Mend'),
+      el('button', {type: 'button', onclick: () => setSpellPullout(spellPullout < 0.25 ? 0.50 : 0.0), title: 'Toggle Pure 100% ASCII vs Spell Clarity Pull-out (O)'}, spellPullout === 0 ? 'ASCII: 100%' : `Clarity: ${Math.round(spellPullout * 100)}%`),
     )
   }
   paintWorldBar()
@@ -476,9 +533,12 @@ async function start() {
   function hit() {
     if (spellMode) return castCurrentSpell()
     if (gate.mode === 'COMBAT' || foes.near(player.p) && foes.list().length) return strike()
+    // GTA Punch priority: punch whenever a citizen or monster is in reach, OR anywhere outside the 64x64 Homestead voxel lot!
+    const inHomestead = player.p.x >= 0 && player.p.x <= 64 && player.p.z >= 0 && player.p.z <= 64
+    if (base.hasPunchTarget(camera.position, player.forward) || !inHomestead) return punchAction()
     const s = player.aim(6), o = aimed()
     if (o && (!s || o.t < s.t)) return touch && (o.thing || o.pin) ? remove() : panels.say(o.portal ? 'Walk into it.' : 'R takes it away, E uses it.', 1500)
-    if (!s) return
+    if (!s) return punchAction()
     if (s.y < 1) return panels.say('Nothing below this.', 1200)
     const id = room.blocks[(s.y * 64 + s.z) * 64 + s.x]
     change({cmd: 'block.set', x: s.x, y: s.y, z: s.z, block: null}, 'player'); base.burst(new THREE.Vector3(s.x + .5, s.y + .5, s.z + .5), BLOCKS[id].colour, 14, 1.8); sound.play('tick')
@@ -492,11 +552,7 @@ async function start() {
   }
   function use() {
     const o = aimed()
-    if (!o) {
-      const coach = base.interactNearestCoach(player.p)
-      if (coach) { sound.play('win'); panels.say(coach.message, 3600) }
-      return
-    }
+    if (!o) return
     if (o.portal) return go('realm', o.portal)
     if (o.bot?.job) return panels.wire(o.bot.job)
     if (o.bot) return panels.show('shop')
@@ -548,7 +604,8 @@ async function start() {
       KeyU: () => act.undo(),
     }, inBase = {
       KeyE: use,
-      KeyR: () => { if (e.shiftKey) { base.resetArena(); panels.say('City, Meadow & craters mended.', 1800) } else remove() },
+      KeyC: () => punchAction(),
+      KeyR: () => { if (e.shiftKey) { base.resetArena(); paintWorldBar(); panels.say('City, Meadow, citizens & Wanted heat reset.', 1800) } else remove() },
       KeyQ: () => castCurrentSpell(),
       Tab: () => { e.preventDefault(); setSpellMode(!spellMode) },
       Minus: () => choose(10),
@@ -643,7 +700,7 @@ async function start() {
     base.crew.assign(jobs.list, slots())
     for (const j of jobs.list) if (isOpen(j) && j.source === 'forge' && !j.extra.again) lay(j)
     base.sites(jobs.list)
-    base.update(slow, here ? camera.position : FAR, {speed: 2.4 + 2.4 * (T?.cpu.worker_speed_mult ?? 1), still: here ? still : 'all', real: dt})
+    base.update(slow, here ? camera.position : FAR, {speed: 2.4 + 2.4 * (T?.cpu.worker_speed_mult ?? 1), still: here ? still : 'all', real: dt, guard})
     foes.haunt(base.crew.bots); foes.update(here ? slow : 0, player, {guard, real: here ? dt : 0})
     const open = jobs.list.filter(isOpen), working = new Set(open.filter(j => j.state === 'running').map(j => j.god)), busy = new Set(open.map(j => j.god))
     if (level === 'tree') tree.update(dt, camera, {working, busy, frozen, telemetry: T})
@@ -689,7 +746,7 @@ async function start() {
   store.put('queue', 'built', [...made]).catch(() => {})
   base.changed(null); player.put(room.player); mend()
   await jobs.restore()
-  if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, act, keeper, gate, clock, head, link, go, strike, setTheme, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setSpellPullout, setBiome, cycleBiome, syncPostAscii, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get spellPullout() { return spellPullout }, get heroPullout() { return heroPullout }, get spellMode() { return spellMode }, get biomeId() { return base.biomeId }}
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, act, keeper, gate, clock, head, link, go, strike, punch: punchAction, setTheme, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setSpellPullout, setBiome, cycleBiome, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get spellPullout() { return spellPullout }, get heroPullout() { return heroPullout }, get spellMode() { return spellMode }, get biomeId() { return base.biomeId }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
   handle = 1; keeper.begin(); go('tree'); warp = 0; tide(); stage.start()
   if (stage.is2D) panels.say('WebGL2 is unavailable here. Showing 2D view; click gods or job cards, and use Workshop, Wire, and Menu controls.', 7000)
   if (broken) panels.say(`Your saved base was damaged. ${state ? 'This is the copy from this browser' : 'This is a fresh one'}; the damaged file is kept as ${broken}.`, 12_000)

@@ -6,17 +6,18 @@ import {meshOf} from '../../../scaffold/interface/genesis/arena/yard.mjs'
 import {catalogItem} from '../../../scaffold/interface/genesis/arena/forge/catalog.mjs'
 import {createWorld} from '../../../scaffold/interface/genesis/arena/world.mjs'
 import {createSpellFX, SPELLS} from '../../../scaffold/interface/genesis/arena/spell-fx.mjs'
+import {createRig, samplePose} from '../../../scaffold/interface/genesis/arena/brawler.mjs'
 import {createBlocks} from './blocks3d.js'
 import {createCrew} from './crew.js'
 import {CRATES, DESK, templeSite} from './plans.js'
 import {FLOOR} from './room.js'
 import {colourOf, bytesOf} from './gods.js'
-import {createCoachNPCs} from './sandbox/coach-npcs.js'
-import {createRetroNPCCrowd} from './sandbox/retro-npcs.js'
-import {createGodCitizenNPCs} from './sandbox/god-citizens.js'
+import {createMyr5Material} from './sandbox/myr5-shading.js'
+import {createCityCitizens} from './sandbox/city-citizens.js'
+import {createGtaMonsters, heatForSpell, formatWantedStars} from './sandbox/gta-monsters.js'
 import {createBiomeLayer} from './sandbox/skyscraper-toppers.js'
 import {BIOME_ORDER, getBiomeSpec} from './sandbox/biome-specs.js'
-export {BIOME_ORDER, getBiomeSpec}
+export {BIOME_ORDER, getBiomeSpec, heatForSpell, formatWantedStars}
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 export const STARS = 5                                          // blows he can take
@@ -43,7 +44,7 @@ export const BASE_SPELL_LOADOUT = Object.freeze([
   {id: 'ganesh.obstacle_breaker', name: 'Breaker', key: '8', colour: SPELLS['ganesh.obstacle_breaker'][0]},
 ])
 
-export function createBase({lean, room, onState, stage = null, onSpellHit = null, onShake = null, onSay = null}) {
+export function createBase({lean, room, onState, stage = null, onSpellHit = null, onShake = null, onSay = null, onWantedChange = null, onPlayerHit = null, onMonsterDefeated = null}) {
   const place = createPlace('base', lean, stage?.shared), {scene} = place, blocks = createBlocks({room, lean}), crew = createCrew({scene, room, lean, onState}), cast = o => { o.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = !lean }); return o }
   place.sun.target.position.set(32, 4, 34); place.sun.position.add(place.sun.target.position)
   scene.add(blocks.group)
@@ -75,7 +76,12 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
       hooks: {
         hit(h) {
           const worldAt = h.at.clone().add(offsetVec)
-          onSpellHit?.({...h, at: worldAt, localAt: h.at})
+          const blastR = Math.max(4.5, (h.r || 4.5) * 1.15)
+          const blastForce = Math.max(10, (h.force || 12) * 0.95)
+          const citRes = citizens.blast(worldAt, blastR, blastForce)
+          const mobRes = gtaMonsters.blast(worldAt, blastR + 1.5, blastForce, Math.max(4, Math.round((h.force || 12) * 0.35)))
+          if (citRes.heatDelta > 0) gtaMonsters.addHeat(citRes.heatDelta, 'spell_chaos', stage?.camera?.position ?? worldAt)
+          onSpellHit?.({...h, at: worldAt, localAt: h.at, citizenHits: citRes.hits, monsterHits: mobRes.hits})
         },
         shake: k => onShake?.(k),
         targets: () => [],
@@ -93,11 +99,41 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   const worldGround = (wx, wz) => arenaWorld.ground(wx - BASE_ARENA_OFFSET.x, wz - BASE_ARENA_OFFSET.z) + BASE_ARENA_OFFSET.y
   const localFocus = V(), localFrom = V(), localAt = V()
 
-  // ---- Phase 1-3 Sandbox Expansion: Alien Biomes + Skyscraper Toppers, MyR5 3D Coach NPCs, 64-bit Retro NPCs & Recolored God Citizens
+  // ---- sparks for blows, breaking and finishing (declared early so citizens & monsters can burst on impact)
+  const S = 320, bits = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), S), spark = Array.from({length: S}, () => ({t: 0, p: V(), v: V(), s: .1})), o3 = new THREE.Object3D(), tint = new THREE.Color(); let next = 0
+  bits.frustumCulled = false; bits.setColorAt(0, tint); scene.add(bits)
+  const burst = (at, colour, n = 24, force = 3) => { for (let i = 0; i < n; i++) { const k = next++ % S, s = spark[k]; s.t = .5 + Math.random() * .6; s.p.copy(at); s.v.set(Math.random() - .5, Math.random() * .9, Math.random() - .5).multiplyScalar(force * 2); s.s = .05 + Math.random() * .09; bits.setColorAt(k, tint.set(colour)) } bits.instanceColor.needsUpdate = true }
+
+  // ---- Sandbox: Alien Biomes + Skyscraper Toppers, Sculpted Untextured Punchable City Citizens & GTA Escalating 3D Monsters
   const biomeLayer = createBiomeLayer({THREE, parentGroup: arenaWorld.group, arenaWorld, lean})
-  const coaches = createCoachNPCs({THREE, GLTFLoader, bytesOf, scene, ground: worldGround, lean})
-  const retroCrowd = createRetroNPCCrowd({THREE, scene, ground: worldGround, count: 32, seed: 2026, lean})
-  const godCitizens = createGodCitizenNPCs({THREE, GLTFLoader, bytesOf, scene, ground: worldGround, lean})
+  const citizens = createCityCitizens({
+    THREE, GLTFLoader, bytesOf, createRig, samplePose,
+    scene, ground: worldGround, burst, lean,
+    onCitizenStrikePlayer: c => onPlayerHit?.({kind: 'citizen', name: c.spec.name, damage: 1}),
+  })
+  const gtaMonsters = createGtaMonsters({
+    THREE, GLTFLoader, bytesOf,
+    scene, ground: worldGround, burst, lean,
+    onWantedChange,
+    onMonsterStrikePlayer: m => onPlayerHit?.({kind: 'monster', name: m.arch.name, damage: m.arch.damage}),
+    onMonsterDefeated,
+  })
+
+  // ---- First-person sculpted untextured punch fist (renders in the exact same unified 6x9 ASCII style)
+  const fistGroup = new THREE.Group()
+  fistGroup.visible = false
+  const fistMat = createMyr5Material(THREE, {primary: '#d8dee8', finish: 'polished-metal', keyStrength: 0.72, clarity: false})
+  const cuffMat = createMyr5Material(THREE, {primary: '#3d4659', finish: 'matte', keyStrength: 0.65, clarity: false})
+  const knuckle = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14, 1), fistMat)
+  knuckle.scale.set(1.15, 0.92, 1.25)
+  const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.44, 10), cuffMat)
+  forearm.rotation.x = Math.PI / 2
+  forearm.position.set(0, -0.02, 0.24)
+  fistGroup.add(knuckle, forearm)
+  scene.add(fistGroup)
+  const punchAnim = {active: false, t: 0, side: 1, combo: 0, lastAt: 0}
+  const fistFwd = V(), fistRight = V(), fistUp = V()
+
   let currentBiomeId = 'classic'
   function setBiome(biomeId) {
     const spec = getBiomeSpec(biomeId)
@@ -167,39 +203,53 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     cubes.count = 0; cubes.frustumCulled = false; g.add(cubes); g.userData.cubes = cubes; g.position.set(j.site.x, y, j.site.z); g.rotation.y = j.extra.yaw ?? 0; g.userData.job = j; cast(g); scene.add(g); sites.set(j.id, g)
   }
 
-  // ---- sparks for blows, breaking and finishing
-  const S = 260, bits = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial(), S), spark = Array.from({length: S}, () => ({t: 0, p: V(), v: V(), s: .1})), o3 = new THREE.Object3D(), tint = new THREE.Color(); let next = 0
-  bits.frustumCulled = false; bits.setColorAt(0, tint); scene.add(bits)
-  const burst = (at, colour, n = 24, force = 3) => { for (let i = 0; i < n; i++) { const k = next++ % S, s = spark[k]; s.t = .5 + Math.random() * .6; s.p.copy(at); s.v.set(Math.random() - .5, Math.random() * .9, Math.random() - .5).multiplyScalar(force * 2); s.s = .05 + Math.random() * .09; bits.setColorAt(k, tint.set(colour)) } bits.instanceColor.needsUpdate = true }
-
   const near = [], ray = new THREE.Raycaster()
   let stale = true, lamp = 0
   const api = {
     place, scene, crew, things, pins, portals, burst, wanted,
     arenaWorld, spellFX, worldGround, worldBounds: BASE_WORLD_BOUNDS,
-    biomeLayer, coaches, retroCrowd, godCitizens,
+    biomeLayer, citizens, gtaMonsters,
     get biomeId() { return currentBiomeId },
     setBiome,
-    interactNearestCoach(pos) {
-      const near = coaches.nearest(pos, 5.0)
-      if (!near) return null
-      const res = coaches.interact(near.id)
-      if (res?.at) burst(res.at.clone().add(V(0, 1.4, 0)), '#6ff0da', 26, 3.2)
-      return res
+    hasPunchTarget(origin, forward) {
+      return gtaMonsters.hasTargetNear(origin, forward) || citizens.hasTargetNear(origin, forward)
+    },
+    punch(origin, forward) {
+      const now = performance.now()
+      punchAnim.combo = (now - punchAnim.lastAt < 950) ? (punchAnim.combo % 3) + 1 : 1
+      punchAnim.lastAt = now
+      punchAnim.side = punchAnim.combo === 2 ? -1 : 1
+      punchAnim.active = true
+      punchAnim.t = 0
+      const mobHit = gtaMonsters.punch(origin, forward, {combo: punchAnim.combo})
+      if (mobHit) {
+        onShake?.(punchAnim.combo >= 3 ? 0.42 : 0.22)
+        return {target: 'monster', combo: punchAnim.combo, ...mobHit}
+      }
+      const citHit = citizens.punch(origin, forward, {combo: punchAnim.combo})
+      if (citHit) {
+        gtaMonsters.addHeat(citHit.heatDelta, citHit.ko ? 'citizen_ko' : 'citizen_punch', origin)
+        onShake?.(citHit.ko ? 0.38 : 0.20)
+        return {target: 'citizen', combo: punchAnim.combo, ...citHit}
+      }
+      return {hit: false, combo: punchAnim.combo}
     },
     castSpell(spellId, {from, at, power = 1} = {}) {
       if (!spellFX || !SPELLS[spellId]) return false
       localFrom.copy(from).sub(offsetVec)
       localAt.copy(at).sub(offsetVec)
       spellFX.release(spellId, {from: localFrom.clone(), at: localAt.clone(), power})
+      gtaMonsters.addHeat(heatForSpell(spellId), `spell:${spellId}`, from)
       return true
     },
     resetArena() {
       spellFX?.clear()
       arenaWorld.reset()
+      citizens.reset()
+      gtaMonsters.reset()
       biomeLayer.applyBiome(currentBiomeId)
     },
-    getAsciiSettings(spellPullout = 0.5, heroPullout = 0.5) {
+    getAsciiSettings(spellPullout = 0.0, heroPullout = 0.0) {
       const spec = getBiomeSpec(currentBiomeId)
       return {
         enabled: true,
@@ -252,7 +302,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     push(p) { for (const t of room.lists.things) { if (t.item === 'arch' || !things.has(t.id) || Math.abs(t.y - p.y) > 1.6) continue; const r = catalogItem(t.item).foot * .7 + .3, dx = p.x - t.x, dz = p.z - t.z, d = Math.hypot(dx, dz); if (d < r && d > .01) { const x = t.x + dx / d * r, z = t.z + dz / d * r; if (!room.solid(Math.floor(x), Math.floor(p.y), Math.floor(z)) && !room.solid(Math.floor(x), Math.floor(p.y + 1.5), Math.floor(z))) { p.x = x; p.z = z } } } },
     /** Through which portal somebody at p steps, if any. */
     through(p) { for (const [g, m] of portals) if (Math.abs(p.y - FLOOR) < 1.2 && Math.hypot(p.x - m.position.x, p.z - m.position.z) < .75) return g; return null },
-    update(dt, eye, {speed, still, real = dt}) {
+    update(dt, eye, {speed, still, real = dt, guard = null}) {
       if (stale) { stale = false; blocks.build(); crew.relay() }
       if (still !== 'all') { place.time.value += dt; gem.rotation.y += dt }
       crew.update(dt, {speed, eye, still})
@@ -271,9 +321,34 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         arenaWorld.update(dt, localFocus)
         arenaWorld.tread([{x: localFocus.x, z: localFocus.z, r: 1.2}])
         biomeLayer.update(place.time.value)
-        coaches.update(dt, eye, still === 'all')
-        retroCrowd.update(dt, eye, still === 'all')
-        godCitizens.update(dt, eye, still === 'all')
+        citizens.update(dt, eye, {frozen: still === 'all', guard})
+        gtaMonsters.update(dt, eye, {frozen: still === 'all', guard})
+
+        // Animate first-person sculpted punch gauntlet in camera space
+        if (punchAnim.active) {
+          punchAnim.t += real * 4.4
+          if (punchAnim.t >= 1) {
+            punchAnim.active = false
+            fistGroup.visible = false
+          } else {
+            const thrust = Math.sin(punchAnim.t * Math.PI)
+            const s = punchAnim.side
+            const isUpper = punchAnim.combo >= 3
+            stage.camera.getWorldDirection(fistFwd)
+            fistRight.set(1, 0, 0).applyQuaternion(stage.camera.quaternion)
+            fistUp.set(0, 1, 0).applyQuaternion(stage.camera.quaternion)
+            fistGroup.visible = true
+            fistGroup.position.copy(stage.camera.position)
+              .addScaledVector(fistFwd, 0.42 + thrust * 0.72)
+              .addScaledVector(fistRight, s * (0.34 - thrust * 0.24))
+              .addScaledVector(fistUp, (isUpper ? -0.34 + thrust * 0.44 : -0.22 + thrust * 0.10))
+            fistGroup.quaternion.copy(stage.camera.quaternion)
+            fistGroup.rotateZ(s * -0.25 * thrust)
+            fistGroup.rotateX(isUpper ? 0.5 * thrust : -0.15 * thrust)
+          }
+        }
+      } else {
+        fistGroup.visible = false
       }
       if ((lamp -= dt) < 0) { lamp = .3; blocks.lanterns.sort((a, b) => a.distanceToSquared(eye) - b.distanceToSquared(eye)); lights.forEach((l, i) => { const at = blocks.lanterns[i]; l.visible = true; l.intensity = at ? 34 : 0; if (at) l.position.copy(at).y -= .7 }) }
       spark.forEach((s, i) => { s.t -= dt; if (s.t > 0) { s.v.y -= 9 * dt; s.p.addScaledVector(s.v, dt) } o3.position.copy(s.p); o3.rotation.set(s.t * 9, s.t * 7, 0); o3.scale.setScalar(s.t > 0 ? s.s : 0); o3.updateMatrix(); bits.setMatrixAt(i, o3.matrix) }); bits.instanceMatrix.needsUpdate = true

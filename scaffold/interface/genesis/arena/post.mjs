@@ -89,7 +89,7 @@ if(first>.5){c=min(c,vec3(12.));float l=max(c.r,max(c.g,c.b));c*=smoothstep(.85,
 void main(){vec3 c=texture2D(below,vUv).rgb*4.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)if(x!=0||y!=0)c+=texture2D(below,vUv+vec2(x,y)*px).rgb*(x==0||y==0?2.:1.);
 gl_FragColor=vec4(c/16.*.85+texture2D(t,vUv).rgb*.6,1.);}`, {t: {value: null}, below: {value: null}, px: {value: new THREE.Vector2()}})
   const {uTime, uDomain, uDomainColor} = shared
-  const look = {uWarp: {value: 0}, uHeat: {value: 0}, uHaze: {value: 0}, uSlow: {value: 0}, uFlash: {value: 0}, uSpellPullout: {value: 0.5}, uHeroPullout: {value: 0.5}, uCell: {value: new THREE.Vector2(8, 13)}, uSplit: {value: new THREE.Vector4(0, 0, 0, 0)}}
+  const look = {uWarp: {value: 0}, uHeat: {value: 0}, uHaze: {value: 0}, uSlow: {value: 0}, uFlash: {value: 0}, uSpellPullout: {value: 0.0}, uHeroPullout: {value: 0.0}, uCell: {value: new THREE.Vector2(8, 13)}, uSplit: {value: new THREE.Vector4(0, 0, 0, 0)}}
   const final = pass(GLYPH + /* glsl */`
 varying vec2 vUv;uniform sampler2D tScene,tTitan,tGlow,tDepth;uniform vec4 uLens;uniform vec2 uRes,uCell;uniform float uTime,uWarp,uHeat,uHaze,uSlow,uFlash,uDomain,uSpellPullout,uHeroPullout;uniform vec3 uDomainColor;uniform vec4 uSplit;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -139,7 +139,7 @@ void main(){
   // In Level 1 Realms (uRealmAscii > 0.5), switches cleanly to screen-space locked high-contrast ASCII mode with true black falloff,
   // per-realm shadow tint, luminance-to-glyph ramp (' .:-=+*#%@') + directional edge strokes ('|-/\'), and subtle color quantization.
   // Titans are characters already (alpha 0) and stay as they are.
-  const realmAsciiState = {enabled: false, cellW: 6, cellH: 9, spellPullout: 0.5, heroPullout: 0.5}
+  const realmAsciiState = {enabled: false, cellW: 6, cellH: 9, spellPullout: 0.0, heroPullout: 0.0}
   let lastRatio = 1
   const press = pass(REALM_PRESS_FRAGMENT, {
     tDone: {value: done.texture},

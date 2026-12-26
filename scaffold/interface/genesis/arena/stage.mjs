@@ -20,7 +20,7 @@ export async function createStage({canvas, seed, lean: wanted = null, onFrame, o
   const shared = {uTime: {value: 0}, uDomain: {value: 0}, uDomainColor: {value: new THREE.Color('#9f7bff')}}
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .15, 900)
   const atlas = await glyphAtlas(), world = createWorld({lean, shared}), post = createPost(renderer, {lean, atlas, shared})
-  post.setRealmAscii({enabled: true, cellWidth: 6, cellHeight: 9, blackThreshold: 0.048, contrast: 1.30, colorQuantize: 14, shadowTint: '#060710', spellPullout: 0.5, heroPullout: 0.5})
+  post.setRealmAscii({enabled: true, cellWidth: 6, cellHeight: 9, blackThreshold: 0.048, contrast: 1.30, colorQuantize: 14, shadowTint: '#060710', spellPullout: 0.0, heroPullout: 0.0})
   scene.add(world.group); scene.fog = world.fog
   let env = null, running = false, handle = 0, last = 0, ratio = Math.min(devicePixelRatio || 1, lean ? 1.25 : 1.5), slowFrames = 0, fps = 60, titans = null, wake = null, wantOff = false, back = null, given = false, gone = Promise.resolve(), stale = false
   const clock = {time: 0, scale: 1, want: 1}, monsters = {scene: new THREE.Scene()}
