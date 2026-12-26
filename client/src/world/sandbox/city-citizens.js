@@ -7,29 +7,24 @@
 import {loadGuidePack} from '../../../../scaffold/interface/genesis/spatial/pack.mjs'
 import {applyAsciiKeyLight} from './myr5-shading.js'
 import {printPack} from './printed-body.js'
+import {lifeOf} from './biome-life.js'
 import {tagAsciiMaterial} from '../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 
+// Which god's body each one wears is the biome's business (biome-life.js): a god walks only in the city that shows his advert.
 export const CITY_CITIZEN_SPECS = Object.freeze([
   // Right around City Plaza spawn (-40, -11) so the city feels immediately alive
-  {id: 'cit-01', baseGod: 'hermes', name: 'Street Runner', color: '#4fd1c5', finish: 'matte', home: [-36, -15], roamR: 13, speed: 1.85, tough: false},
-  {id: 'cit-02', baseGod: 'apollo', name: 'Plaza Walker', color: '#e8b058', finish: 'shiny', home: [-44, -14], roamR: 12, speed: 1.55, tough: false},
-  {id: 'cit-03', baseGod: 'athena', name: 'City Commuter', color: '#7ea2e0', finish: 'matte', home: [-38, -21], roamR: 14, speed: 1.60, tough: true},
-  {id: 'cit-04', baseGod: 'brigid', name: 'Corner Local', color: '#e07a68', finish: 'matte', home: [-46, -6], roamR: 12, speed: 1.50, tough: false},
-  {id: 'cit-05', baseGod: 'iris', name: 'Avenue Messenger', color: '#d670a8', finish: 'shiny', home: [-31, -9], roamR: 14, speed: 1.90, tough: false},
-  {id: 'cit-06', baseGod: 'prometheus', name: 'Downtown Tough', color: '#8f9eb8', finish: 'brushed-metal', home: [-42, -26], roamR: 13, speed: 1.65, tough: true},
-  {id: 'cit-07', baseGod: 'hephaestus', name: 'Dock Brawler', color: '#c4845a', finish: 'matte', home: [-52, -18], roamR: 15, speed: 1.45, tough: true},
-  {id: 'cit-08', baseGod: 'daedalus', name: 'District Tinker', color: '#6fd48c', finish: 'matte', home: [-34, -29], roamR: 13, speed: 1.55, tough: false},
-  {id: 'cit-09', baseGod: 'loki', name: 'Alley Loafer', color: '#a884f0', finish: 'shiny', home: [-54, -8], roamR: 14, speed: 1.80, tough: true},
-  {id: 'cit-10', baseGod: 'pele', name: 'Plaza Strider', color: '#f26a5b', finish: 'shiny', home: [-28, -19], roamR: 13, speed: 1.70, tough: false},
-  {id: 'cit-11', baseGod: 'hera', name: 'Uptown Walker', color: '#d8c8b0', finish: 'matte', home: [-48, -30], roamR: 14, speed: 1.50, tough: false},
-  {id: 'cit-12', baseGod: 'gaia', name: 'Park Stroller', color: '#78c972', finish: 'matte', home: [-24, -12], roamR: 13, speed: 1.45, tough: false},
-  // Extended City Avenues + Courtyard + Meadow outskirts
-  {id: 'cit-13', baseGod: 'poseidon', name: 'Harbor Citizen', color: '#58b4e8', finish: 'shiny', home: [-60, -16], roamR: 15, speed: 1.60, tough: true},
-  {id: 'cit-14', baseGod: 'atlas', name: 'Heavy Lifter', color: '#b0b8c8', finish: 'polished-metal', home: [-50, -38], roamR: 14, speed: 1.35, tough: true},
-  {id: 'cit-15', baseGod: 'odin', name: 'Watchman', color: '#7a8ea8', finish: 'matte', home: [26, 40], roamR: 10, speed: 1.45, tough: true},
-  {id: 'cit-16', baseGod: 'merlin', name: 'Courtyard Scholar', color: '#84a8e8', finish: 'matte', home: [37, 40], roamR: 10, speed: 1.40, tough: false},
-  {id: 'cit-17', baseGod: 'hermes', name: 'Meadow Jogger', color: '#64e0c8', finish: 'shiny', home: [46, -16], roamR: 16, speed: 1.95, tough: false},
-  {id: 'cit-18', baseGod: 'apollo', name: 'Hillside Walker', color: '#e6c26c', finish: 'matte', home: [54, -8], roamR: 15, speed: 1.50, tough: false},
+  {id: 'cit-01', name: 'Street Runner', color: '#4fd1c5', finish: 'matte', home: [-36, -15], roamR: 13, speed: 1.85, tough: false},
+  {id: 'cit-02', name: 'Plaza Walker', color: '#e8b058', finish: 'shiny', home: [-44, -14], roamR: 12, speed: 1.55, tough: false},
+  {id: 'cit-03', name: 'City Commuter', color: '#7ea2e0', finish: 'matte', home: [-38, -21], roamR: 14, speed: 1.60, tough: true},
+  {id: 'cit-04', name: 'Corner Local', color: '#e07a68', finish: 'matte', home: [-46, -6], roamR: 12, speed: 1.50, tough: false},
+  {id: 'cit-05', name: 'Avenue Messenger', color: '#d670a8', finish: 'shiny', home: [-31, -9], roamR: 14, speed: 1.90, tough: false},
+  {id: 'cit-06', name: 'Downtown Tough', color: '#8f9eb8', finish: 'brushed-metal', home: [-42, -26], roamR: 13, speed: 1.65, tough: true},
+  {id: 'cit-07', name: 'Dock Brawler', color: '#c4845a', finish: 'matte', home: [-52, -18], roamR: 15, speed: 1.45, tough: true},
+  {id: 'cit-08', name: 'District Tinker', color: '#6fd48c', finish: 'matte', home: [-34, -29], roamR: 13, speed: 1.55, tough: false},
+  {id: 'cit-09', name: 'Alley Loafer', color: '#a884f0', finish: 'shiny', home: [-54, -8], roamR: 14, speed: 1.80, tough: true},
+  {id: 'cit-10', name: 'Plaza Strider', color: '#f26a5b', finish: 'shiny', home: [-28, -19], roamR: 13, speed: 1.70, tough: false},
+  {id: 'cit-11', name: 'Uptown Walker', color: '#d8c8b0', finish: 'matte', home: [-48, -30], roamR: 14, speed: 1.50, tough: false},
+  {id: 'cit-12', name: 'Park Stroller', color: '#78c972', finish: 'matte', home: [-24, -12], roamR: 13, speed: 1.45, tough: false},
 ])
 
 /**
@@ -82,15 +77,16 @@ export function createCityCitizens({
   burst = null,
   onCitizenStrikePlayer = null,
   onReady = null,
+  onGone = null,
   lean = false,
 }) {
   const group = new THREE.Group()
   group.name = 'city-citizens'
   scene.add(group)
 
-  const specs = lean ? CITY_CITIZEN_SPECS.slice(0, 12) : CITY_CITIZEN_SPECS
+  const specs = lean ? CITY_CITIZEN_SPECS.slice(0, 7) : CITY_CITIZEN_SPECS
   const agents = []
-  const disposers = []
+  let round = 0
   const v = new THREE.Vector3()
   const hitPos = new THREE.Vector3()
 
@@ -125,27 +121,39 @@ export function createCityCitizens({
     }
     agents.push(agent)
 
-    if (GLTFLoader && bytesOf) {
-      ;(async () => {
-        try {
-          const pack = await loadGuidePack(THREE, GLTFLoader, bytesOf('god-' + spec.baseGod))
-          pack.root.scale.multiplyScalar(0.55)
-          const prepStats = prepareCitizenPack(pack.root, lean)
-          printPack(THREE, pack.root, {lean})
-          const rig = typeof createRig === 'function' ? createRig(pack.root) : null
-          pack.root.traverse(o => { if (o.isMesh && o.visible) o.userData.citizenId = spec.id })
-          pack.root.position.set(agent.x, agent.y, agent.z)
-          pack.root.rotation.y = agent.yaw
-          group.add(pack.root)
-          agent.root = pack.root
-          agent.pack = pack
-          agent.rig = rig
-          agent.prepStats = prepStats
-          disposers.push(() => pack.dispose())
-          onReady?.(agent, i)
-        } catch { /* absent in pure Node unit tests */ }
-      })()
+  }
+
+  /** Everybody leaves; the gods of this biome take their places, one after another so nothing stutters. */
+  async function setBiome(id) {
+    const mine = ++round, gods = lifeOf(id).gods
+    for (const a of agents) leave(a)
+    if (!GLTFLoader || !bytesOf || typeof document === 'undefined') return
+    for (const [i, agent] of agents.entries()) {
+      const god = gods[i % gods.length]
+      let pack = null
+      try { pack = await loadGuidePack(THREE, GLTFLoader, bytesOf('god-' + god)) } catch { continue }
+      if (mine !== round) { pack.dispose(); return }
+      pack.root.scale.multiplyScalar(0.55 * (0.96 + 0.02 * (i % 5)))
+      agent.god = god
+      agent.prepStats = prepareCitizenPack(pack.root, lean)
+      printPack(THREE, pack.root, {lean})
+      agent.rig = typeof createRig === 'function' ? createRig(pack.root) : null
+      pack.root.traverse(o => { if (o.isMesh && o.visible) o.userData.citizenId = agent.spec.id })
+      respawn(agent, i)
+      pack.root.position.set(agent.x, agent.y, agent.z)
+      pack.root.rotation.y = agent.yaw
+      group.add(pack.root)
+      agent.root = pack.root
+      agent.pack = pack
+      onReady?.(agent, i)
     }
+  }
+  function leave(a) {
+    if (!a.pack) return
+    onGone?.(a)
+    a.root.removeFromParent()
+    a.pack.dispose()
+    a.root = a.pack = a.rig = a.god = null
   }
 
   function alertNearby(atX, atZ, radius = 14) {
@@ -212,6 +220,7 @@ export function createCityCitizens({
   return {
     group,
     agents,
+    setBiome,
     /** Punch cone check from player eye/origin along forward vector. */
     punch(origin, forward, {reach = 4.2, damage = 1, force = 7.5, combo = 1} = {}) {
       let best = null
@@ -426,8 +435,9 @@ export function createCityCitizens({
     },
 
     dispose() {
+      round++
+      for (const a of agents) leave(a)
       group.removeFromParent()
-      for (const fn of disposers) fn()
     },
   }
 }

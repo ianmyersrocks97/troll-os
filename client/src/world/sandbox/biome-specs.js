@@ -15,6 +15,8 @@ export const BIOME_ORDER = Object.freeze([
   'crimson_mycelia',
   'aether_reef',
   'obsidian_volt',
+  'ember_forge',
+  'red_desert',
 ])
 
 export const BIOME_SPECS = Object.freeze({
@@ -140,6 +142,58 @@ export const BIOME_SPECS = Object.freeze({
       primary: '#4f3b80', secondary: '#120a22', accent: '#5df2ff', glow: '#ff52d9',
       surfaceId: MYR5_SURFACE_STYLES.machined_circuit, finish: 'polished-metal',
       topperStyles: ['jukebox', 'containers', 'cabin'],
+    },
+  }),
+
+  // Biome 6: Ember Forge, home of the chest coaches: slag chimneys, iron and embers
+  ember_forge: Object.freeze({
+    id: 'ember_forge',
+    name: 'Ember Forge',
+    kind: 'alien_wilderness',
+    sky: {
+      zenith: '#140a0c', high: '#38161a', low: '#7a3018', glow: '#ff9a3c',
+      fog: '#3a1a14', fogDensity: 0.0046, sun: '#ffc48a', ambient: '#e8a684', soil: '#4a2a20',
+    },
+    ascii: {shadowTint: '#0e0606', blackThreshold: 0.018, contrast: 1.24, colorQuantize: 18.0},
+    terrain: {grass: '#5a4038', tip: '#e08a4a', soil: '#2c1c18', heat: '#ff6a20'},
+    mist: {colour: '#6a3a2a', lit: '#ffb070'},
+    wilderness: {
+      propKind: 'slag_chimney',
+      primary: '#a65a34', secondary: '#241614', accent: '#ffb04a',
+      surfaceId: MYR5_SURFACE_STYLES.basalt_lava, finish: 'matte',
+      propCount: 22,
+    },
+    city: {
+      shaftStyle: 'stepped',
+      primary: '#8a5a48', secondary: '#1e1414', accent: '#d8a05a', glow: '#ff7a2a',
+      surfaceId: MYR5_SURFACE_STYLES.brass_gear, finish: 'brushed-metal',
+      topperStyles: ['containers', 'castle', 'cyberpunk'],
+    },
+  }),
+
+  // Biome 7: Red Desert, home of the martial-arts coaches: obelisks, sandstone and lapis
+  red_desert: Object.freeze({
+    id: 'red_desert',
+    name: 'Red Desert',
+    kind: 'alien_wilderness',
+    sky: {
+      zenith: '#101a3c', high: '#2c3a6a', low: '#b06a4a', glow: '#ffcf7a',
+      fog: '#5a3c38', fogDensity: 0.0038, sun: '#ffe2ae', ambient: '#e0c2a8', soil: '#6a4632',
+    },
+    ascii: {shadowTint: '#0c0a14', blackThreshold: 0.018, contrast: 1.22, colorQuantize: 18.0},
+    terrain: {grass: '#b8804a', tip: '#f0c884', soil: '#7a4c30', heat: '#ffb84a'},
+    mist: {colour: '#b07a52', lit: '#ffdca0'},
+    wilderness: {
+      propKind: 'obelisk',
+      primary: '#c88a52', secondary: '#4a2c22', accent: '#3fb8c8',
+      surfaceId: MYR5_SURFACE_STYLES.ivory_bone, finish: 'matte',
+      propCount: 20,
+    },
+    city: {
+      shaftStyle: 'deco',
+      primary: '#c49a68', secondary: '#3a2620', accent: '#e8c878', glow: '#46d0d8',
+      surfaceId: MYR5_SURFACE_STYLES.reef_stone, finish: 'matte',
+      topperStyles: ['pagoda', 'mansion', 'glassDome'],
     },
   }),
 })

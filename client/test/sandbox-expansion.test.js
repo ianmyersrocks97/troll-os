@@ -54,7 +54,7 @@ test('Clean untextured shiny vs matte PBR shading uses zero textures and stays i
 })
 
 test('Sculpted City Citizens preserve normal multi-tone shading, hide held items without distorting geometry, and support full GTA loop', () => {
-  assert.ok(CITY_CITIZEN_SPECS.length >= 16)
+  assert.ok(CITY_CITIZEN_SPECS.length >= 12)
   const root = new THREE.Group()
   const bodyGeo = new THREE.BoxGeometry(0.6, 1.8, 0.4)
   const origMat = new THREE.MeshStandardMaterial({color: '#d9a484'})
@@ -103,9 +103,9 @@ test('Sculpted City Citizens preserve normal multi-tone shading, hide held items
   disposeMyr5ShadingCache()
 })
 
-test('GTA Escalating Wanted Heat brings progressively bigger sculpted 3D monsters (all 12 archetypes) as abilities escalate', () => {
+test('GTA Escalating Wanted Heat brings progressively bigger sculpted 3D monsters as abilities escalate', () => {
   assert.equal(WANTED_TIERS.length, 6)
-  assert.equal(Object.keys(MONSTER_ARCHETYPES).length, Object.keys(TITANS).length)
+  for (const id of Object.keys(TITANS)) assert.ok(MONSTER_ARCHETYPES[id], id)
   assert.equal(wantedTierForHeat(0).stars, 0)
   assert.equal(wantedTierForHeat(15).stars, 1)
   assert.equal(wantedTierForHeat(35).stars, 2)
@@ -159,7 +159,7 @@ test('GTA Escalating Wanted Heat brings progressively bigger sculpted 3D monster
 })
 
 test('Alien Biome specs & 12 Skyscraper Toppers align flush on all towers without breaking Classic', () => {
-  assert.equal(BIOME_ORDER.length, 5)
+  assert.equal(BIOME_ORDER.length, 7)
   const allUsedToppers = new Set()
   for (const id of BIOME_ORDER) {
     const spec = BIOME_SPECS[id]
@@ -201,7 +201,7 @@ test('Alien Biome specs & 12 Skyscraper Toppers align flush on all towers withou
   }
   const layer = createBiomeLayer({THREE, parentGroup: mockWorld.group, arenaWorld: mockWorld, lean: false})
   assert.equal(layer.applyBiome('classic').toppers, 0)
-  for (const alienId of ['xenon_crystal', 'crimson_mycelia', 'aether_reef', 'obsidian_volt']) {
+  for (const alienId of ['xenon_crystal', 'crimson_mycelia', 'aether_reef', 'obsidian_volt', 'ember_forge', 'red_desert']) {
     const res = layer.applyBiome(alienId)
     assert.equal(res.toppers, towers.length)
     assert.ok(res.props >= 12)
@@ -266,6 +266,9 @@ test('Unified 100% ASCII defaults & zero external network/fetch violations acros
     '../src/world/sandbox/biome-specs.js',
     '../src/world/sandbox/skyscraper-toppers.js',
     '../src/world/sandbox/city-neon.js',
+    '../src/world/sandbox/billboards.js',
+    '../src/world/sandbox/coaches.js',
+    '../src/world/sandbox/biome-life.js',
   ]
   for (const rel of files) {
     const src = readFileSync(join(import.meta.dirname, rel), 'utf8')

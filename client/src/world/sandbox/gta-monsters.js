@@ -1,40 +1,85 @@
 // GTA-Style Escalating Wanted Heat & 3D Monster Incursion System (normal multi-tone 3D shading in unified ASCII).
 // Starts peaceful (0★) so you can GTA around & beat up regular citizens; punching citizens & especially unleashing
 // more and more abilities rapidly climbs Wanted Stars (1★..5★) and brings waves of increasingly huge sculpted 3D monsters
-// into the city (all 12 SHA-256 verified monster GLBs from scaffold/interface/genesis/arena/monsters/).
+// into the city. Each biome has its own people, beasts, monsters and one kaiju (SHA-256 verified GLBs from arena/monsters and arena/bodies).
 import {resolveFinishParams, applyAsciiKeyLight} from './myr5-shading.js'
 import {printBody} from './printed-body.js'
+import {GAIT, loadBody, stepBefore} from './still-body.js'
 import {tagAsciiMaterial} from '../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 
 export const WANTED_TIERS = Object.freeze([
-  {stars: 0, minHeat: 0, maxActive: 0, spawnInterval: 99, label: 'Calm City', pool: []},
-  {stars: 1, minHeat: 12, maxActive: 2, spawnInterval: 4.5, label: 'Street Stalkers', pool: ['werewolf', 'demon']},
-  {stars: 2, minHeat: 30, maxActive: 4, spawnInterval: 3.6, label: 'Monster Pack', pool: ['werewolf', 'demon', 'camazotz', 'cerberus']},
-  {stars: 3, minHeat: 50, maxActive: 6, spawnInterval: 3.0, label: 'Heavy Breakers', pool: ['demon', 'camazotz', 'cerberus', 'brute', 'minotaur', 'troll']},
-  {stars: 4, minHeat: 72, maxActive: 8, spawnInterval: 2.5, label: 'City Siege', pool: ['brute', 'minotaur', 'troll', 'mech', 'queen', 'shoggoth']},
-  {stars: 5, minHeat: 90, maxActive: 10, spawnInterval: 2.2, label: 'Kaiju Apocalypse', pool: ['minotaur', 'mech', 'queen', 'shoggoth', 'leviathan', 'kraken']},
+  {stars: 0, minHeat: 0, maxActive: 0, spawnInterval: 99, label: 'Calm City', kinds: []},
+  {stars: 1, minHeat: 12, maxActive: 2, spawnInterval: 4.5, label: 'Street Stalkers', kinds: ['person']},
+  {stars: 2, minHeat: 30, maxActive: 4, spawnInterval: 3.6, label: 'Monster Pack', kinds: ['person', 'beast']},
+  {stars: 3, minHeat: 50, maxActive: 6, spawnInterval: 3.0, label: 'Heavy Breakers', kinds: ['person', 'beast', 'monster']},
+  {stars: 4, minHeat: 72, maxActive: 8, spawnInterval: 2.5, label: 'City Siege', kinds: ['beast', 'monster']},
+  {stars: 5, minHeat: 90, maxActive: 10, spawnInterval: 2.2, label: 'Kaiju Apocalypse', kinds: ['beast', 'monster', 'kaiju']},
 ])
 
+// Every enemy lives in one biome only. person: about your size. beast: runs or flies. monster: twice you. kaiju: over the roofs.
 export const MONSTER_ARCHETYPES = Object.freeze({
-  werewolf:  {name: 'Crash Stalker',  height: 2.7, hp: 4,  speed: 5.4, reach: 2.6, damage: 1, color: '#6e7688', underbelly: '#b8a898', crest: '#303444', eye: '#ffba42', finish: 'matte',          hover: 0},
-  demon:     {name: 'Ember Fiend',    height: 2.9, hp: 5,  speed: 4.9, reach: 2.8, damage: 1, color: '#c8424c', underbelly: '#f09468', crest: '#3e1422', eye: '#ffd858', finish: 'satin',          hover: 0},
-  camazotz:  {name: 'Night Wing',     height: 3.0, hp: 4,  speed: 5.8, reach: 3.0, damage: 1, color: '#6b4ba8', underbelly: '#b894e8', crest: '#22143c', eye: '#4ef8ff', finish: 'satin',          hover: 1.3},
-  cerberus:  {name: 'Dread Hound',    height: 2.5, hp: 6,  speed: 5.6, reach: 2.8, damage: 1, color: '#a8523b', underbelly: '#dfb08c', crest: '#381814', eye: '#ff6e42', finish: 'matte',          hover: 0},
-  brute:     {name: 'Street Crusher', height: 4.2, hp: 9,  speed: 3.8, reach: 3.8, damage: 1, color: '#a87a4e', underbelly: '#e0be96', crest: '#3d2c1e', eye: '#ffe066', finish: 'brushed-metal',  hover: 0},
-  minotaur:  {name: 'Iron Horn',      height: 4.4, hp: 10, speed: 4.3, reach: 3.8, damage: 1, color: '#8a3c46', underbelly: '#d6a48e', crest: '#2e161c', eye: '#ff9e4a', finish: 'matte',          hover: 0},
-  troll:     {name: 'Slab Troll',     height: 4.7, hp: 11, speed: 3.5, reach: 4.1, damage: 1, color: '#58826a', underbelly: '#a8c9a0', crest: '#263c30', eye: '#d8ff66', finish: 'matte',          hover: 0},
-  mech:      {name: 'Siege Mech',     height: 5.8, hp: 14, speed: 3.7, reach: 4.6, damage: 1, color: '#7892ac', underbelly: '#c8dceb', crest: '#2b3648', eye: '#00f5ff', finish: 'polished-metal', hover: 0},
-  queen:     {name: 'Hive Queen',     height: 5.4, hp: 13, speed: 4.2, reach: 4.4, damage: 1, color: '#b8488c', underbelly: '#f0a6cc', crest: '#36122c', eye: '#ff52e6', finish: 'shiny',          hover: 0.4},
-  shoggoth:  {name: 'Void Mass',      height: 5.2, hp: 14, speed: 3.6, reach: 4.5, damage: 1, color: '#389e92', underbelly: '#92f0dc', crest: '#14383a', eye: '#68ff9e', finish: 'shiny',          hover: 0},
-  leviathan: {name: 'Sky Leviathan',  height: 9.8, hp: 22, speed: 3.4, reach: 6.8, damage: 2, color: '#469ac8', underbelly: '#b4ecff', crest: '#163656', eye: '#00f5ff', finish: 'polished-metal', hover: 0.8},
-  kraken:    {name: 'Abyss Kraken',   height: 10.6, hp: 26, speed: 3.2, reach: 7.2, damage: 2, color: '#c43e58', underbelly: '#f5a0a8', crest: '#3a1020', eye: '#ffd154', finish: 'polished-metal', hover: 0},
+  // Classic: the streets' own
+  werewolf: {biome: 'classic', kind: 'beast', name: 'Crash Stalker', height: 2.7, hp: 4, speed: 5.4, reach: 2.7, damage: 1, color: '#6e7688', underbelly: '#b8a898', crest: '#303444', eye: '#ffba42', finish: 'matte', hover: 0},
+  'm-wolf': {biome: 'classic', kind: 'beast', name: 'Mane Prowler', height: 3, hp: 6, speed: 5, reach: 2.8, damage: 1, color: '#8a7458', underbelly: '#cbb48e', crest: '#3a2c20', eye: '#ffd24a', finish: 'matte', hover: 0},
+  'crimson-jack': {biome: 'classic', kind: 'person', name: 'Crimson Jack', height: 2.2, hp: 4, speed: 4.6, reach: 2.6, damage: 1, color: '#a02834', underbelly: '#d8b8a0', crest: '#2a1016', eye: '#ffb0a0', finish: 'matte', hover: 0},
+  'm-stalker': {biome: 'classic', kind: 'person', name: 'The Butcher', height: 2.4, hp: 6, speed: 3.8, reach: 2.6, damage: 1, color: '#7c6a58', underbelly: '#c8a488', crest: '#3a2a24', eye: '#ff8a5a', finish: 'matte', hover: 0},
+  troll: {biome: 'classic', kind: 'monster', name: 'Slab Troll', height: 4.7, hp: 11, speed: 3.5, reach: 4.2, damage: 1, color: '#58826a', underbelly: '#a8c9a0', crest: '#263c30', eye: '#d8ff66', finish: 'matte', hover: 0},
+  brute: {biome: 'classic', kind: 'monster', name: 'Street Crusher', height: 4.2, hp: 9, speed: 3.8, reach: 4, damage: 1, color: '#a87a4e', underbelly: '#e0be96', crest: '#3d2c1e', eye: '#ffe066', finish: 'brushed-metal', hover: 0},
+  minotaur: {biome: 'classic', kind: 'kaiju', name: 'Iron Horn', height: 9, hp: 20, speed: 4.3, reach: 6.1, damage: 2, color: '#8a3c46', underbelly: '#d6a48e', crest: '#2e161c', eye: '#ff9e4a', finish: 'matte', hover: 0},
+  // Xenon: machines and visitors
+  'm-spiderbot': {biome: 'xenon_crystal', kind: 'beast', name: 'Spider Drone', height: 1.9, hp: 5, speed: 5.6, reach: 2.6, damage: 1, color: '#8aa2bc', underbelly: '#d0e0ee', crest: '#2c3a50', eye: '#4ef8ff', finish: 'brushed-metal', hover: 0},
+  'm-drone': {biome: 'xenon_crystal', kind: 'beast', name: 'Saucer', height: 2, hp: 4, speed: 5.4, reach: 2.6, damage: 1, color: '#9ab0c8', underbelly: '#dcecf8', crest: '#34465c', eye: '#7affea', finish: 'polished-metal', hover: 2.6},
+  mimic: {biome: 'xenon_crystal', kind: 'person', name: 'Mannequin', height: 2.1, hp: 4, speed: 4.4, reach: 2.6, damage: 1, color: '#b8c4d4', underbelly: '#eef4fa', crest: '#4a5870', eye: '#5bf5ff', finish: 'satin', hover: 0},
+  'm-grey': {biome: 'xenon_crystal', kind: 'person', name: 'Grey Visitor', height: 2, hp: 4, speed: 4.8, reach: 2.6, damage: 1, color: '#9aa8a4', underbelly: '#d4e0da', crest: '#465450', eye: '#b8fbff', finish: 'satin', hover: 0},
+  hunter: {biome: 'xenon_crystal', kind: 'monster', name: 'Trophy Hunter', height: 4, hp: 9, speed: 4.4, reach: 3.9, damage: 1, color: '#6a7a5c', underbelly: '#c4b48c', crest: '#2c3428', eye: '#c97dff', finish: 'brushed-metal', hover: 0},
+  mech: {biome: 'xenon_crystal', kind: 'kaiju', name: 'Siege Mech', height: 9.6, hp: 20, speed: 3.7, reach: 6.3, damage: 2, color: '#7892ac', underbelly: '#c8dceb', crest: '#2b3648', eye: '#00f5ff', finish: 'polished-metal', hover: 0},
+  // Crimson: roots, webs and old stories
+  'm-spider': {biome: 'crimson_mycelia', kind: 'beast', name: 'Web Mother', height: 1.8, hp: 5, speed: 5.6, reach: 2.6, damage: 1, color: '#6a3048', underbelly: '#c08a84', crest: '#2a1020', eye: '#ff66cc', finish: 'matte', hover: 0},
+  'm-root': {biome: 'crimson_mycelia', kind: 'beast', name: 'Walking Root', height: 3, hp: 6, speed: 3.8, reach: 2.8, damage: 1, color: '#7a5638', underbelly: '#b89464', crest: '#3a2418', eye: '#ffd166', finish: 'matte', hover: 0},
+  'm-gnome': {biome: 'crimson_mycelia', kind: 'person', name: 'Grim Gnome', height: 1.5, hp: 4, speed: 4.6, reach: 2.6, damage: 1, color: '#b04848', underbelly: '#e0c4a0', crest: '#3c2a4c', eye: '#ffe066', finish: 'matte', hover: 0},
+  scarecrow: {biome: 'crimson_mycelia', kind: 'person', name: 'Scarecrow', height: 2.3, hp: 4, speed: 4.2, reach: 2.6, damage: 1, color: '#b08a4a', underbelly: '#dcc088', crest: '#4a3420', eye: '#ff9c42', finish: 'matte', hover: 0},
+  lamp: {biome: 'crimson_mycelia', kind: 'monster', name: 'Briar Demon', height: 4.2, hp: 9, speed: 4.2, reach: 4, damage: 1, color: '#8a4a5a', underbelly: '#d08a80', crest: '#34141e', eye: '#ff6b8b', finish: 'matte', hover: 0},
+  fairy: {biome: 'crimson_mycelia', kind: 'monster', name: 'Rot Fairy', height: 3, hp: 5, speed: 5.6, reach: 2.8, damage: 1, color: '#c878a0', underbelly: '#f4c8d4', crest: '#5a2448', eye: '#ffc27a', finish: 'pearl', hover: 1.4},
+  queen: {biome: 'crimson_mycelia', kind: 'kaiju', name: 'Hive Queen', height: 9.4, hp: 20, speed: 4.2, reach: 6.2, damage: 2, color: '#b8488c', underbelly: '#f0a6cc', crest: '#36122c', eye: '#ff52e6', finish: 'shiny', hover: 0.4},
+  // Reef: out of the water
+  'deep-one': {biome: 'aether_reef', kind: 'beast', name: 'Deep One', height: 3.2, hp: 7, speed: 4.2, reach: 2.9, damage: 1, color: '#3f8a7a', underbelly: '#a8d8b8', crest: '#173a38', eye: '#d4ff8c', finish: 'shiny', hover: 0},
+  drowned: {biome: 'aether_reef', kind: 'person', name: 'The Drowned', height: 2.2, hp: 4, speed: 3.8, reach: 2.6, damage: 1, color: '#5a8a86', underbelly: '#b0ccc0', crest: '#1c3c40', eye: '#8cffcb', finish: 'shiny', hover: 0},
+  'm-cultist': {biome: 'aether_reef', kind: 'person', name: 'Tide Cultist', height: 2.4, hp: 5, speed: 4.2, reach: 2.6, damage: 1, color: '#3c6a74', underbelly: '#b8c8a8', crest: '#14282e', eye: '#78ffe0', finish: 'matte', hover: 0},
+  llorona: {biome: 'aether_reef', kind: 'monster', name: 'La Llorona', height: 3.4, hp: 7, speed: 5, reach: 3.7, damage: 1, color: '#a8ccc8', underbelly: '#e8f4f0', crest: '#3a5a60', eye: '#d4ffe8', finish: 'satin', hover: 0.6},
+  shoggoth: {biome: 'aether_reef', kind: 'monster', name: 'Void Mass', height: 5.2, hp: 14, speed: 3.6, reach: 4.4, damage: 1, color: '#389e92', underbelly: '#92f0dc', crest: '#14383a', eye: '#68ff9e', finish: 'shiny', hover: 0},
+  kraken: {biome: 'aether_reef', kind: 'kaiju', name: 'Abyss Kraken', height: 11, hp: 26, speed: 3.2, reach: 6.9, damage: 2, color: '#c43e58', underbelly: '#f5a0a8', crest: '#3a1020', eye: '#ffd154', finish: 'polished-metal', hover: 0},
+  // Volt: night people
+  'm-bat': {biome: 'obsidian_volt', kind: 'beast', name: 'Horned Bat', height: 3, hp: 5, speed: 5.6, reach: 2.8, damage: 1, color: '#5a3f96', underbelly: '#a88ae0', crest: '#1e1238', eye: '#ff52d9', finish: 'satin', hover: 1.4},
+  camazotz: {biome: 'obsidian_volt', kind: 'beast', name: 'Night Wing', height: 3, hp: 4, speed: 5.8, reach: 2.8, damage: 1, color: '#6b4ba8', underbelly: '#b894e8', crest: '#22143c', eye: '#4ef8ff', finish: 'satin', hover: 1.3},
+  dracula: {biome: 'obsidian_volt', kind: 'person', name: 'The Count', height: 2.3, hp: 6, speed: 4.8, reach: 2.6, damage: 1, color: '#4a2f5c', underbelly: '#d8c4d0', crest: '#160c20', eye: '#ff4d6a', finish: 'satin', hover: 0},
+  clown: {biome: 'obsidian_volt', kind: 'person', name: 'Hammer Clown', height: 2.6, hp: 6, speed: 4.4, reach: 2.6, damage: 1, color: '#d85a8c', underbelly: '#f4ead8', crest: '#3c4fb0', eye: '#5df2ff', finish: 'glaze', hover: 0},
+  moult: {biome: 'obsidian_volt', kind: 'monster', name: 'Moult', height: 4, hp: 9, speed: 5.2, reach: 3.9, damage: 1, color: '#4c4a72', underbelly: '#9a98c8', crest: '#161528', eye: '#b388ff', finish: 'shiny', hover: 0},
+  darkness: {biome: 'obsidian_volt', kind: 'monster', name: 'Living Dark', height: 3.8, hp: 7, speed: 4.8, reach: 3.8, damage: 1, color: '#3a2c5c', underbelly: '#8c7cc0', crest: '#0e0a1c', eye: '#ff4df0', finish: 'matte', hover: 0.7},
+  'star-spawn': {biome: 'obsidian_volt', kind: 'kaiju', name: 'Star Spawn', height: 10, hp: 24, speed: 3.2, reach: 6.5, damage: 2, color: '#6a48b0', underbelly: '#b8a0f0', crest: '#1c1034', eye: '#5df2ff', finish: 'shiny', hover: 0},
+  // Forge: fire and iron
+  cerberus: {biome: 'ember_forge', kind: 'beast', name: 'Dread Hound', height: 2.5, hp: 6, speed: 5.6, reach: 2.6, damage: 1, color: '#a8523b', underbelly: '#dfb08c', crest: '#381814', eye: '#ff6e42', finish: 'matte', hover: 0},
+  'm-imp': {biome: 'ember_forge', kind: 'beast', name: 'Cinder Imp', height: 2.6, hp: 4, speed: 5.8, reach: 2.6, damage: 1, color: '#b84a2c', underbelly: '#f0a868', crest: '#3a1410', eye: '#ffd858', finish: 'satin', hover: 1.2},
+  'm-thrall': {biome: 'ember_forge', kind: 'person', name: 'Fire Thrall', height: 2.5, hp: 6, speed: 4.6, reach: 2.6, damage: 1, color: '#8a3428', underbelly: '#d89a78', crest: '#2c1212', eye: '#ff9a3c', finish: 'matte', hover: 0},
+  demon: {biome: 'ember_forge', kind: 'person', name: 'Ember Fiend', height: 2.9, hp: 5, speed: 4.9, reach: 2.8, damage: 1, color: '#c8424c', underbelly: '#f09468', crest: '#3e1422', eye: '#ffd858', finish: 'satin', hover: 0},
+  spitter: {biome: 'ember_forge', kind: 'monster', name: 'Slag Spitter', height: 3.8, hp: 9, speed: 3.6, reach: 3.8, damage: 1, color: '#8a6a54', underbelly: '#d0a880', crest: '#38261e', eye: '#ff7a2a', finish: 'matte', hover: 0},
+  talos: {biome: 'ember_forge', kind: 'monster', name: 'Talos', height: 4.8, hp: 13, speed: 3.6, reach: 4.3, damage: 1, color: '#b8864a', underbelly: '#e8c488', crest: '#4a3018', eye: '#ffb04a', finish: 'polished-metal', hover: 0},
+  golem: {biome: 'ember_forge', kind: 'kaiju', name: 'Forge Golem', height: 9.4, hp: 24, speed: 3, reach: 6.2, damage: 2, color: '#6a5a54', underbelly: '#a88c7c', crest: '#2a201e', eye: '#ff6a20', finish: 'matte', hover: 0},
+  // Desert: tombs and sand
+  'm-hound': {biome: 'red_desert', kind: 'beast', name: 'Tomb Hound', height: 2.3, hp: 6, speed: 5.8, reach: 2.6, damage: 1, color: '#a87a48', underbelly: '#e0c08c', crest: '#4a2e1c', eye: '#46d0d8', finish: 'matte', hover: 0},
+  'm-zombie': {biome: 'red_desert', kind: 'person', name: 'Grave Runner', height: 2.2, hp: 4, speed: 4.8, reach: 2.6, damage: 1, color: '#9a8a64', underbelly: '#d0c49c', crest: '#4a3c28', eye: '#ffcf7a', finish: 'matte', hover: 0},
+  sage: {biome: 'red_desert', kind: 'person', name: 'Dune Sage', height: 2.4, hp: 5, speed: 4, reach: 2.6, damage: 1, color: '#b06a3c', underbelly: '#e8d0a4', crest: '#3a2430', eye: '#3fb8c8', finish: 'matte', hover: 0},
+  'm-wraith': {biome: 'red_desert', kind: 'monster', name: 'Sand Bride', height: 3.2, hp: 6, speed: 5.2, reach: 2.9, damage: 1, color: '#d8c09a', underbelly: '#f4e8cc', crest: '#7a5a40', eye: '#ffe2ae', finish: 'satin', hover: 0.6},
+  pharaoh: {biome: 'red_desert', kind: 'monster', name: 'Bone Pharaoh', height: 3.8, hp: 9, speed: 4, reach: 3.8, damage: 1, color: '#d0b070', underbelly: '#f0e4c0', crest: '#2c4a78', eye: '#46d0d8', finish: 'matte', hover: 0},
+  leviathan: {biome: 'red_desert', kind: 'kaiju', name: 'Sky Leviathan', height: 10, hp: 22, speed: 3.4, reach: 6.5, damage: 2, color: '#469ac8', underbelly: '#b4ecff', crest: '#163656', eye: '#00f5ff', finish: 'polished-metal', hover: 0.8},
 })
+/** Who may come at this many stars, smallest first. */
+export const poolFor = (tier, biome) => tier.kinds.flatMap(kind => Object.keys(MONSTER_ARCHETYPES).filter(id => MONSTER_ARCHETYPES[id].biome === biome && MONSTER_ARCHETYPES[id].kind === kind))
 
 /**
  * Creates a natural multi-tone shaded 3D monster material (dorsal armor/crest, lighter front chest/underbelly,
  * sculpted crevice contrast, and luminous head/chest accents) instead of a flat single-color block.
  */
-function createMonsterShadedMaterial(THREE, arch) {
+export function createMonsterShadedMaterial(THREE, arch, uGait = {value: new THREE.Vector3()}, painted = false) {
   const f = resolveFinishParams(arch.finish)
   const mat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(arch.color),
@@ -43,7 +88,9 @@ function createMonsterShadedMaterial(THREE, arch) {
     clearcoat: f.clearcoat,
     clearcoatRoughness: f.clearcoatRoughness,
     envMapIntensity: f.envMapIntensity,
+    vertexColors: painted,
   })
+  mat.userData.uGait = uGait
   const uBelly = {value: new THREE.Color(arch.underbelly || '#d8ccb8')}
   const uCrest = {value: new THREE.Color(arch.crest || '#262034')}
   const uEye = {value: new THREE.Color(arch.eye || '#00f5ff')}
@@ -51,9 +98,10 @@ function createMonsterShadedMaterial(THREE, arch) {
     s.uniforms.uBelly = uBelly
     s.uniforms.uCrest = uCrest
     s.uniforms.uEye = uEye
+    s.uniforms.uGait = uGait
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vMobPos,vMobNorm;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMobPos=position;vMobNorm=normalize(normal);')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vMobPos,vMobNorm;uniform vec3 uGait;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMobPos=position;vMobNorm=normalize(normal);' + GAIT)
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uBelly,uCrest,uEye;\nvarying vec3 vMobPos,vMobNorm;')
       .replace('#include <color_fragment>', /* glsl */`
@@ -71,12 +119,14 @@ float eyeBand=smoothstep(0.06,0.0,abs(vMobPos.y-0.83))*smoothstep(0.35,0.72,vMob
 float chestSeam=smoothstep(0.05,0.0,abs(vMobPos.y-0.56))*smoothstep(0.55,0.88,vMobNorm.z)*smoothstep(0.10,0.0,abs(vMobPos.x));
 totalEmissiveRadiance+=uEye*(eyeBand*1.8+chestSeam*0.55);`)
   }
-  mat.customProgramCacheKey = () => `monster-multitone-${arch.finish}`
+  mat.customProgramCacheKey = () => 'monster-multitone'
   applyAsciiKeyLight(mat, 0.56)
   tagAsciiMaterial(mat, arch.finish.includes('metal') ? 'metal' : 'character')
   if (!arch.finish.includes('metal')) printBody(mat)
   return mat
 }
+
+const TWO_LEGGED = new Set(['werewolf', 'm-wolf', 'm-root', 'deep-one']), NO_LEGS = new Set(['kraken', 'leviathan', 'star-spawn', 'shoggoth', 'm-cultist'])
 
 export const SPELL_HEAT_COST = Object.freeze({
   'genie.cleave': 14,
@@ -131,31 +181,15 @@ export function createGtaMonsters({
   let quietTimer = 0
   let spawnTimer = 1.2
   let seq = 0
+  let biome = 'classic'
   const v = new THREE.Vector3()
   const hitPos = new THREE.Vector3()
 
   function loadMonsterGeo(id) {
     if (geoCache.has(id)) return geoCache.get(id)
     const p = (async () => {
-      if (loader && bytesOf && typeof document !== 'undefined' && document.getElementById('titan-' + id)) {
-        try {
-          const gltf = await loader.parseAsync(bytesOf('titan-' + id), '')
-          let mesh = null
-          gltf.scene.updateMatrixWorld(true)
-          gltf.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o })
-          if (mesh?.geometry) {
-            const g = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld)
-            g.computeBoundingBox()
-            const {min, max} = g.boundingBox
-            const tall = Math.max(0.01, max.y - min.y)
-            g.translate(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2)
-            g.scale(1 / tall, 1 / tall, 1 / tall)
-            g.computeVertexNormals()
-            mesh.material?.dispose?.()
-            return g
-          }
-        } catch { /* fallback below */ }
-      }
+      const page = ['foe-', 'titan-'].map(p => p + id).find(p => typeof document !== 'undefined' && document.getElementById(p))
+      if (loader && bytesOf && page) try { return await loadBody({THREE, loader, bytesOf, id: page}) } catch { /* fallback below */ }
       // Pure Node / headless fallback sculpted silhouette (never used when GLB template is present)
       const g = new THREE.IcosahedronGeometry(0.42, 1)
       g.scale(0.85, 1.18, 0.85)
@@ -203,6 +237,7 @@ export function createGtaMonsters({
       phase: Math.random() * Math.PI * 2,
       attackT: 0,
       attackCd: 1.4 + Math.random() * 1.2,
+      gait: new THREE.Vector3(0, 0, arch.hover ? 0 : arch.kind === 'beast' && !TWO_LEGGED.has(kindId) ? 4 : NO_LEGS.has(kindId) ? 0 : 2),
       struck: false,
       dying: false,
       dieT: 0,
@@ -218,6 +253,7 @@ export function createGtaMonsters({
       mesh.receiveShadow = false
       mesh.frustumCulled = false
       mesh.userData.monsterId = m.uid
+      stepBefore(mesh, mat.userData.uGait, m.gait)
       root.add(mesh)
       m.mesh = mesh
     })
@@ -278,16 +314,23 @@ export function createGtaMonsters({
       quietTimer = 0
       const tier = syncStars(reason)
       // On jumping to a new star tier, spawn a monster right away so escalation feels immediate!
-      if (tier.stars > prevStars && tier.pool.length) {
+      const pool = poolFor(tier, biome)
+      if (tier.stars > prevStars && pool.length) {
         const cap = lean ? Math.max(1, Math.ceil(tier.maxActive * 0.7)) : tier.maxActive
         if (active.filter(m => !m.dying).length < cap) {
           // Prefer the biggest newly unlocked archetype on tier-up!
-          const pickId = tier.pool[tier.pool.length - 1]
+          const pickId = pool[pool.length - 1]
           spawnOne(pickId, playerPos)
           spawnTimer = Math.min(spawnTimer, 1.8)
         }
       }
       return tier
+    },
+
+    /** The enemies of another biome: whoever is still here from the last one leaves. */
+    setBiome(id) {
+      biome = id
+      for (const m of active) if (!m.dying && m.arch.biome !== id) { m.dying = true; m.dieT = 0 }
     },
 
     /** Force-spawn a specific monster kind (useful for testing & boss surges). */
@@ -372,15 +415,14 @@ export function createGtaMonsters({
       }
 
       // Continuous escalating spawns up to active tier cap
-      if (tier.stars > 0 && tier.pool.length && active.filter(m => !m.dying).length < cap) {
+      const pool = poolFor(tier, biome)
+      if (tier.stars > 0 && pool.length && active.filter(m => !m.dying).length < cap) {
         spawnTimer -= dt
         if (spawnTimer <= 0) {
           spawnTimer = tier.spawnInterval
-          // At 5 stars, ensure at least one colossal Kaiju (leviathan/kraken) is prowling!
-          const hasBoss = active.some(m => !m.dying && (m.kind === 'leviathan' || m.kind === 'kraken'))
-          const pickId = (tier.stars >= 5 && !hasBoss)
-            ? (Math.random() < 0.5 ? 'kraken' : 'leviathan')
-            : tier.pool[Math.floor(Math.random() * tier.pool.length)]
+          // At 5 stars this biome's kaiju is always about.
+          const boss = pool.find(id => MONSTER_ARCHETYPES[id].kind === 'kaiju')
+          const pickId = boss && !active.some(m => !m.dying && m.kind === boss) ? boss : pool[Math.floor(Math.random() * pool.length)]
           spawnOne(pickId, playerPos)
         }
       }
@@ -441,6 +483,7 @@ export function createGtaMonsters({
         let leanPitch = 0
         let swayRoll = 0
         let bob = 0
+        let walking = 0
         if (playerPos) {
           const dx = playerPos.x - m.x, dz = playerPos.z - m.z
           const d = Math.hypot(dx, dz) || 0.01
@@ -473,6 +516,7 @@ export function createGtaMonsters({
               const step = m.arch.speed * dt * (m.hurt > 0.2 ? 0.35 : 1)
               m.x += (dx / d) * step
               m.z += (dz / d) * step
+              walking = 1
               swayRoll = Math.sin(m.phase) * 0.08
               bob = Math.abs(Math.sin(m.phase)) * Math.min(0.28, m.arch.height * 0.05)
               leanPitch = 0.08
@@ -483,6 +527,7 @@ export function createGtaMonsters({
           }
         }
 
+        m.gait.x = m.phase; m.gait.y += (walking - m.gait.y) * Math.min(1, dt * 8)
         const hoverLift = m.arch.hover > 0 ? m.arch.hover + Math.sin(m.phase * 0.7) * 0.35 : 0
         const hurtShake = m.hurt > 0 ? Math.sin(m.phase * 9) * 0.16 * m.hurt : 0
         const sc = m.arch.height * m.grow
