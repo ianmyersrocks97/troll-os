@@ -9,7 +9,7 @@ import {CLOTH_ALPHA} from '../../../../scaffold/interface/genesis/arena/realm-as
 export const BODY_CELL_PX = 8, SKIN_CELL = .64, HAIR_CELL = 1.12
 
 /** One set for all bodies; stage.js fills it in. Without a sheet every symbol is a full block, which only tests ever see. */
-export const PRINT = {tPrint: {value: null}, uPrintGrid: {value: {x: 1, y: 1, z: 2, w: 0}}, uPrintPx: {value: 400}, uPrintDev: {value: 400}, uPrintTime: {value: 0}}
+export const PRINT = {tPrint: {value: null}, uPrintGrid: {value: {x: 1, y: 1, z: 2, w: 0}}, uPrintPx: {value: 400}, uPrintDev: {value: 400}, uPrintTime: {value: 0}, uPrintMode: {value: 1}}
 /** The same sheet for cloth. */
 export const printSheetNow = () => sheetNow
 let sheetNow = null
@@ -83,7 +83,7 @@ vPart=vec2(0.,BODY_SKIN);
 `
 const FRAG = /* glsl */`
 varying vec3 vPrintAt,vPrintN;varying vec2 vPart;varying float vPrintCell;
-uniform sampler2D tPrint;uniform vec4 uPrintGrid;uniform float uPrintTime;uniform vec3 uBodyStir;
+uniform sampler2D tPrint;uniform vec4 uPrintGrid;uniform float uPrintTime,uPrintMode;uniform vec3 uBodyStir;
 float pHash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 // One scatter of symbols over the body; returns how much ink lies on this point.
 float strew(inout vec3 c,vec2 m,vec2 gx,vec2 gy,float cell,float layer,float from,float to,float tone,float stir,float hair,vec3 dye,vec3 lit){
@@ -107,7 +107,7 @@ float strew(inout vec3 c,vec2 m,vec2 gx,vec2 gy,float cell,float layer,float fro
  }return sum;}
 `
 const FRAG_BODY = /* glsl */`
-{vec3 pn=abs(vPrintN),ax=dFdx(vPrintAt),ay=dFdy(vPrintAt);vec2 pm=vPrintAt.xy,gx=ax.xy,gy=ay.xy;
+if(uPrintMode>.5){vec3 pn=abs(vPrintN),ax=dFdx(vPrintAt),ay=dFdy(vPrintAt);vec2 pm=vPrintAt.xy,gx=ax.xy,gy=ay.xy;
  // Printed from the front, the side or above, whichever the surface faces most.
  if(pn.z<pn.x*.9||pn.z<pn.y*.8){if(pn.x>=pn.y*.8){pm=vPrintAt.zy+vec2(7.,0.);gx=ax.zy;gy=ay.zy;}else{pm=vPrintAt.xz+vec2(0.,3.);gx=ax.xz;gy=ay.xz;}}
  float hair=step(.5,vPart.x),skin=(1.-hair)*step(.5,vPart.y);   // hard borders: symbols of two sizes cannot be mixed
@@ -141,7 +141,7 @@ export function printBody(m, {parts = false, skin = 0, cellPx = BODY_CELL_PX, le
     Object.assign(s.uniforms, PRINT, {uBodyStir: stir})
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <begin_vertex>', VERT_BODY)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG).replace('#include <opaque_fragment>', FRAG_BODY)
-      .replace('#include <tonemapping_fragment>', `gl_FragColor.a=${CLOTH_ALPHA.toFixed(2)};\n#include <tonemapping_fragment>`)   // after any earlier material mark
+      .replace('#include <tonemapping_fragment>', `if(uPrintMode>.5){gl_FragColor.a=${CLOTH_ALPHA.toFixed(2)};}\n#include <tonemapping_fragment>`)   // after any earlier material mark
   }
   m.customProgramCacheKey = () => key + '|printed-body-1'
   m.needsUpdate = true

@@ -85,7 +85,41 @@ export function createPanels({act, jobs, get, genie, menus}) {
   const PAGES = {
     genie() { const m = menus.page('genie'), now = el('p.now'), fresh = () => { now.textContent = get().meter }; fresh(); live.push(fresh); return [m.title, ...offer(m.groups), now] },
     world() { const m = menus.page('world'); return [m.title, ...offer(m.groups)] },
-    arcane() { const m = menus.page('arcane'); return [m.title, ...offer(m.groups)] },
+    arcane() {
+      const m = menus.page('arcane'), s = get()
+      const amtVal = Number.isFinite(s.lookAmt) ? s.lookAmt : 1
+      const sizeVal = Number.isFinite(s.lookSize) ? s.lookSize : 1
+      const sizeT = Math.max(0, Math.min(1, (Math.log2(Math.max(0.25, Math.min(4, sizeVal))) + 2) / 4))
+      const amtOut = el('small', {}, `Strength: ${Math.round(amtVal * 100)}%`)
+      const sizeOut = el('small', {}, `Material Size: ${sizeVal.toFixed(2)}×`)
+      const tune = el('div.zone-card.look-tune', {},
+        el('div.row', {},
+          el('b', {}, `Active look: ${s.lookName || 'Symbols'}`),
+          button('Prev', () => act.lookStep?.(-1)),
+          button('Next', () => act.lookStep?.(1)),
+          button('Reset', () => act.lookTune?.({amt: 1, size: 1})),
+        ),
+        el('label.slider-row', {},
+          amtOut,
+          el('input', {
+            type: 'range', min: '0', max: '2', step: '0.05', value: String(amtVal),
+            oninput: e => { const v = +e.target.value; amtOut.textContent = `Strength: ${Math.round(v * 100)}%`; act.lookTune?.({amt: v}) },
+          }),
+        ),
+        el('label.slider-row', {},
+          sizeOut,
+          el('input', {
+            type: 'range', min: '0', max: '1', step: '0.01', value: String(sizeT),
+            oninput: e => { const sz = +(2 ** (4 * (+e.target.value) - 2)).toFixed(2); sizeOut.textContent = `Material Size: ${sz.toFixed(2)}×`; act.lookTune?.({size: sz}) },
+          }),
+        ),
+        el('label.flip', {},
+          el('input', {type: 'checkbox', checked: Boolean(s.lookKeepPrint), onchange: e => act.lookKeepPrint?.(e.target.checked)}),
+          el('div', {}, 'Keep ASCII print under filters', el('small', {}, 'Layer dense body/cloth characters underneath LB art filters')),
+        ),
+      )
+      return [m.title, tune, ...offer(m.groups)]
+    },
     shop() {
       const have = get(), detail = el('select', {'aria-label': 'Detail', onchange: e => { state.detail = e.target.value; e.target.blur(); paint() }}, ...['draft', 'fine', 'museum'].map(d => el('option', {value: d, selected: d === state.detail}, d)))
       const cost = item => time(jobs.speed ? estimateSec({id: item, detail: state.detail}, jobs.speed) : null), order = o => () => act.run({...o, detail: state.detail})
@@ -205,7 +239,7 @@ export function createPanels({act, jobs, get, genie, menus}) {
           button('Release GPU (Headless)', () => act.computeTier?.('headless'), {main: s.computeTier === 'headless'})),
         s.computeNote && el('p', {}, s.computeNote),
         el('h3', {}, 'Lean and fight with the camera'), flip(s.camera, 'Use the webcam', s.cameraNote, act.camera), flip(s.sound, 'Sound', null, act.sound), ...offer(menus.page('chat').groups),
-        el('h3', {}, 'Keys'), keys(['T N H', 'Tree, realm, my base'], ['M', 'Me. Open and close'], ['G V P', 'Travel and zones, switch theme, symbols or engraved'], ['K J', 'In your base: next biome, sun or moon'], ['Tab Q C', 'Punch or spells, cast, punch'], ['W A S D', 'Walk. Shift runs, Space jumps'], ['Mouse', 'Look. Left breaks or strikes, right places'], ['1 to 0', 'Choose a block, or turn the wheel'], ['E', 'Use what you look at'], ['R', 'Take away furniture or a pin'], ['U', 'Undo'], ['Z X', 'Lean left, lean right'], ['F', 'Hold to guard. After 0.3 s you are in a fight'], ['B L', 'Workshop, wire'], ['Esc', 'Close me, mouse back']),
+        el('h3', {}, 'Keys'), keys(['T N H', 'Tree, realm, my base'], ['M', 'Me. Open and close'], ['G V P', 'Travel and zones, switch theme, symbols or engraved'], ['[ ] \\', 'Cycle all 27 art filters, or A/B clean vs filter'], ['K J', 'In your base: next biome, sun or moon'], ['Tab Q C', 'Punch or spells, cast, punch'], ['W A S D', 'Walk. Shift runs, Space jumps'], ['Mouse', 'Look. Left breaks or strikes, right places'], ['1 to 0', 'Choose a block, or turn the wheel'], ['E', 'Use what you look at'], ['R', 'Take away furniture or a pin'], ['U', 'Undo'], ['Z X', 'Lean left, lean right'], ['F', 'Hold to guard. After 0.3 s you are in a fight'], ['B L', 'Workshop, wire'], ['Esc', 'Close me, mouse back']),
         el('h3', {}, 'Fights'), el('p', {}, 'In a fight, time runs only as fast as you do. Hold an open palm to the camera for 0.6 s to set where your head rests. Turn your head more than 10° to circle what you are locked on.'),
         el('p', {}, 'The Kraken comes when graphics memory is above 85 %. Beating it is for the trophy. Only closing a program frees memory.'),
         el('h3', {}, 'Voices'), el('p', {}, 'Handoffs are written, not spoken: this build has no recorded lines.')]

@@ -33,12 +33,33 @@ export function createBlobMenuRegistry({act, get, open}) {
         {id: 'build', label: s.building ? 'Build: on' : 'Build: off', hint: 'Lay and break blocks', on: s.building, quip: 'Blocks! Do not eat them. I checked.', run: act.build},
         {id: 'mend', label: 'Mend', key: 'Shift R', hint: 'Put the city back together', stay: true, quip: 'We were never here.', run: act.mend}]},
     ]} },
-    arcane: () => { const s = get(); return {title: 'Arcane', groups: [
-      {title: 'Style', key: 'V', items: s.themes.map(t => ({id: 'theme-' + t.id, label: t.label, on: t.id === s.theme, stay: true, quip: 'Ooh. Does it come in purple?', run: () => act.theme(t.id)}))},
-      {title: 'Print', key: 'P', items: [
-        {id: 'print-on', label: 'Symbols', hint: 'High-contrast ASCII', on: s.ascii, stay: true, quip: 'My people.', run: () => act.print(true)},
-        {id: 'print-off', label: 'Engraved', hint: 'The old press', on: !s.ascii, stay: true, quip: 'Vintage. Like me, but quieter.', run: () => act.print(false)}]},
-    ]} },
+    arcane: () => {
+      const s = get()
+      const looks = Array.isArray(s.looks) ? s.looks : []
+      const groups = Array.isArray(s.lookGroups) ? s.lookGroups : []
+      const activeLook = s.lookId ?? (s.ascii ? 'ascii' : 'engraved')
+      const lookSections = groups.map(g => {
+        const items = looks
+          .filter(l => l.group === g.id && l.id !== 'ascii' && l.id !== 'engraved')
+          .map(l => ({
+            id: 'look-' + l.id,
+            label: l.name,
+            hint: l.hint,
+            on: activeLook === l.id,
+            stay: true,
+            quip: l.id === 'original' ? 'Raw 3D. No filter, all attitude.' : `${l.name} — straight from the filter lab.`,
+            run: () => act.look(l.id),
+          }))
+        return items.length ? {title: g.label, key: g.id === 'native' ? '[ ]' : undefined, items} : null
+      }).filter(Boolean)
+      return {title: 'Arcane', groups: [
+        {title: 'Style', key: 'V', items: s.themes.map(t => ({id: 'theme-' + t.id, label: t.label, on: t.id === s.theme, stay: true, quip: 'Ooh. Does it come in purple?', run: () => act.theme(t.id)}))},
+        {title: 'Print', key: 'P', items: [
+          {id: 'print-on', label: 'Symbols', hint: 'High-contrast ASCII', on: activeLook === 'ascii', stay: true, quip: 'My people.', run: () => act.print(true)},
+          {id: 'print-off', label: 'Engraved', hint: 'The old press', on: activeLook === 'engraved', stay: true, quip: 'Vintage. Like me, but quieter.', run: () => act.print(false)}]},
+        ...lookSections,
+      ]}
+    },
     chat: () => ({groups: [{title: 'How much I talk', items: [['lots', 'A lot', 'As nature intended'], ['some', 'Sometimes', 'I will try'], ['news', 'Only the news', 'Rude, but fine']].map(([id, label, hint]) =>
       ({id: 'chat-' + id, label, hint, on: get().chat === id, stay: true, quip: id === 'news' ? 'Say it to my face. This one :)' : 'Best choice you made all day.', run: () => act.chat(id)}))}]}),
   }

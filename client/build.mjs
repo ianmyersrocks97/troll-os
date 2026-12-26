@@ -8,6 +8,7 @@ import {cityRequire, pinned} from '../scaffold/interface/grid05a/build.mjs'
 import {FONT, bundle, godPacks, handTracking, licences, root, template, titanPack, verified} from '../scaffold/interface/genesis/arena/build-arena.mjs'
 import {GODS} from '../scaffold/interface/genesis/arena/roster.mjs'
 import {TITANS} from '../scaffold/interface/genesis/arena/clips.mjs'
+import {LBF_TEXTURES} from '../scaffold/interface/genesis/arena/materials/lbf-shader-pack.mjs'
 import life from './src/world/sandbox/life-lock.json' with {type: 'json'}
 import boardInventory from '../scaffold/interface/genesis/spatial/boards/inventory.json' with {type: 'json'}
 
@@ -44,6 +45,11 @@ function sceneBoards() {
 // Coaches, enemies and adverts of the seven biomes.
 const bodiesDir = join(here, '..', 'scaffold/interface/genesis/arena/bodies'), adsDir = join(here, 'src/world/sandbox/ads')
 const biomeLife = () => [...Object.entries(life.bodies).map(([id, hash]) => template(id, verified(join(bodiesDir, id + '.glb'), hash))), ...Object.entries(life.ads).map(([id, hash]) => template('ad-' + id, verified(join(adsDir, id + '.jpg'), hash)))]
+const lbfDir = join(here, '..', 'scaffold/interface/genesis/arena/materials')
+const lbfAssets = () => [
+  template('lbf-materials-license', readFileSync(join(lbfDir, 'NOTICE.md'), 'utf8').replaceAll('\r', '').replaceAll('&', '&amp;').replaceAll('<', '&lt;')),
+  ...Object.entries(LBF_TEXTURES).map(([rel, meta]) => template(meta.id, verified(join(lbfDir, rel), meta.sha256))),
+]
 // The head model is not part of the arena's pins. It goes in only as exactly the file named in face-lock.json; until then Z and X lean.
 function faceModel() {
   const {sha256} = JSON.parse(text('face-lock.json')), path = process.env.HX_FACE || join(here, 'models', 'face_landmarker.task')
@@ -55,7 +61,7 @@ const vite = await import(pathToFileURL(cityRequire.resolve('vite')))
 const app = await bundle(vite, join(here, 'src/world/main.js')), worker = await bundle(vite, 'forge/worker.mjs')
 const html = text('shell.html')
   .replace('/*STYLE*/', () => text('world.css').replace('FONT_DATA', () => FONT().toString('base64')))
-  .replace('<!--DATA-->', () => [...licences(), ...godPacks(), ...sceneBoards(), ...Object.keys(TITANS).map(titanPack), ...critterPacks(), ...biomeLife(), handTracking(), faceModel()].join('\n'))
+  .replace('<!--DATA-->', () => [...licences(), ...lbfAssets(), ...godPacks(), ...sceneBoards(), ...Object.keys(TITANS).map(titanPack), ...critterPacks(), ...biomeLife(), handTracking(), faceModel()].join('\n'))
   .replace('/*APP*/', () => (`const forgeWorkerSource=${JSON.stringify(worker)};\n` + app).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--'))
 if (html.includes(root)) throw Error('Build output names a local path')
 if (process.argv.includes('--check')) { if (readFileSync(target, 'utf8') !== html) throw Error('Rebuild with client/build.mjs') } else writeFileSync(target, html)

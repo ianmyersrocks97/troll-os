@@ -21,8 +21,10 @@ void put(vec3 at,float size,float turn,float heavy,vec3 ink){
 void none(){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;vInk=vec3(0.);vTurn=vec2(1.,0.);vGlyph=1.;}
 `
 const FRAG = /* glsl */`
-uniform sampler2D tPrint;uniform vec4 uPrintGrid;uniform float uRow;varying vec3 vInk;varying vec2 vTurn;varying float vGlyph;
-void main(){vec2 q=gl_PointCoord-.5;q=vec2(q.x*vTurn.x-q.y*vTurn.y,q.x*vTurn.y+q.y*vTurn.x);q=q*vec2(1.6,1.)+.5;
+uniform sampler2D tPrint;uniform vec4 uPrintGrid;uniform float uRow,uPrintMode;varying vec3 vInk;varying vec2 vTurn;varying float vGlyph;
+void main(){
+ if(uPrintMode<.5)discard;
+ vec2 q=gl_PointCoord-.5;q=vec2(q.x*vTurn.x-q.y*vTurn.y,q.x*vTurn.y+q.y*vTurn.x);q=q*vec2(1.6,1.)+.5;
  if(q.x<.03||q.y<.03||q.x>.97||q.y>.97)discard;
  float ink=min(1.,texture2D(tPrint,(vec2(vGlyph,uRow)+q)/uPrintGrid.xy).r*1.4);if(ink<.3)discard;
  gl_FragColor=vec4(vInk*ink,${CLOTH_ALPHA.toFixed(2)});}`
@@ -104,7 +106,7 @@ void main(){
 export function createPrintedAir({THREE, scene, time, sky, lean = false, pools = [], mist = null, clouds = true, fallback = null}) {
   const vec = (n, C) => Array.from({length: n}, () => new C()), group = new THREE.Group(); group.name = 'printed-air'; scene.add(group)
   const shared = {
-    tPrint: PRINT.tPrint, uPrintGrid: PRINT.uPrintGrid, uPrintDev: PRINT.uPrintDev, uTime: time,
+    tPrint: PRINT.tPrint, uPrintGrid: PRINT.uPrintGrid, uPrintDev: PRINT.uPrintDev, uPrintMode: PRINT.uPrintMode, uTime: time,
     uStir: {value: vec(STIRS, THREE.Vector4)}, uLampAt: {value: vec(LAMPS, THREE.Vector4)}, uLampCol: {value: vec(LAMPS, THREE.Color)}, uWalk: {value: vec(WALKERS, THREE.Vector4)},
     low: sky.low, high: sky.high, glow: sky.glow, uNight: sky.uCelestialMode,
   }
@@ -150,7 +152,9 @@ export function createPrintedAir({THREE, scene, time, sky, lean = false, pools =
 
 /** The body of the water under its symbols: dark, a little lighter towards the horizon, nothing printed on it. */
 export function waterBed({THREE, sky, keepUniforms = {}}) {
-  return new THREE.ShaderMaterial({side: THREE.DoubleSide, uniforms: {low: sky.low, high: sky.high, uNight: sky.uCelestialMode, ...keepUniforms},
+  return new THREE.ShaderMaterial({side: THREE.DoubleSide, uniforms: {low: sky.low, high: sky.high, uNight: sky.uCelestialMode, uPrintMode: PRINT.uPrintMode, uPrintTime: PRINT.uPrintTime, ...keepUniforms},
     vertexShader: 'varying vec3 w;void main(){vec4 a=modelMatrix*vec4(position,1.);w=a.xyz;gl_Position=projectionMatrix*viewMatrix*a;}',
-    fragmentShader: `varying vec3 w;uniform vec3 low,high;uniform float uNight;void main(){vec3 v=normalize(cameraPosition-w);float f=pow(1.-clamp(v.y,0.,1.),3.);gl_FragColor=vec4(mix(mix(vec3(.012,.045,.085),vec3(.006,.018,.042),uNight),mix(low,high,.6)*.34,f*.7),${CLOTH_ALPHA.toFixed(2)});}`})
+    fragmentShader: `varying vec3 w;uniform vec3 low,high;uniform float uNight,uPrintMode,uPrintTime;void main(){vec3 v=normalize(cameraPosition-w);float f=pow(1.-clamp(v.y,0.,1.),3.);
+      if(uPrintMode<.5){float rip=sin(w.x*2.4+uPrintTime*1.8)*cos(w.z*2.1-uPrintTime*1.4)*.5+.5;vec3 deep=mix(vec3(.07,.24,.40),vec3(.03,.09,.20),uNight);vec3 surf=mix(deep,mix(low,high,.55)*1.15,.22+.58*f)+vec3(.14,.22,.28)*pow(rip,3.)*(.25+.45*(1.-uNight));gl_FragColor=vec4(surf,.88);return;}
+      gl_FragColor=vec4(mix(mix(vec3(.012,.045,.085),vec3(.006,.018,.042),uNight),mix(low,high,.6)*.34,f*.7),${CLOTH_ALPHA.toFixed(2)});}`})
 }
