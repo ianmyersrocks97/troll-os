@@ -678,6 +678,24 @@ async function start() {
     try { change({cmd: 'block.set', x, y, z, block: BAG[block][0].id}, 'player'); sound.play('tick'); genie.react('place') } catch { /* outside the world */ }
   }
   function use() {
+    if (stage.is2D) {
+      const ent = stage.pickCenterEntity?.({maxDist: 6.5})
+      if (!ent) return
+      if (ent.kind === 'temple') return go('realm', ent.god)
+      if (ent.kind === 'bot') {
+        const bot = base.crew.bots.find(b => 'bot-' + b.id === ent.id)
+        return bot?.job ? panels.wire(bot.job) : panels.show('shop')
+      }
+      if (ent.kind === 'pin') {
+        const p = room.lists.pins.find(p => p.id === ent.id); if (!p) return
+        if (p.widget !== 'button') { const j = jobs.get(p.source); return j ? panels.wire(j) : METERS.includes(p.source) ? panels.show('wire', {job: null, tab: 'Events'}) : panels.say(p.body || p.title) }
+        sound.play('gear')
+        try { const what = JSON.parse(p.body); if (what.hive) { const j = jobs.get('hive:' + what.hive); if (!j) throw Error('HIVE no longer knows this task'); panels.wire(j) } else order(what) } catch (e) { panels.say(e.message) }
+        return
+      }
+      if (ent.kind === 'thing') { const t = room.lists.things.find(t => t.id === ent.id); if (t) panels.say(`${catalogItem(t.item).name}. R takes it away.`, 2000) }
+      return
+    }
     const o = aimed()
     if (!o) return
     if (o.portal) return go('realm', o.portal)

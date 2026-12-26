@@ -94,12 +94,16 @@ test('PhoneGenie.local.html: single-Genie queue, approval, STOP, 390x844 touch l
   assert.equal(await p.textContent('#queue-pill'), '0 waiting on PC')
   await p.screenshot({path: `${shotsDir}/phone-approval-orb.png`})
 
-  // STOP button latches tool-shield
+  // STOP button latches tool-shield and offline mode shows Clear STOP & Resume button [L2]
   await p.click('#btn-stop')
   await p.waitForTimeout(200)
   assert.equal(await p.textContent('#form-pill'), 'tool-shield')
   assert.equal(await p.textContent('#conn-pill'), 'STOPPED')
+  assert.equal(await p.textContent('#context-title'), 'OFFLINE STOP')
   await p.screenshot({path: `${shotsDir}/phone-stopped.png`})
+  await p.click('#card-actions button.primary')
+  await p.waitForTimeout(150)
+  assert.equal(await p.textContent('#conn-pill'), 'Offline Demo', 'offline Clear STOP & Resume must clear STOP')
 
   // Offline Mic MUST NEVER invoke SpeechRecognition
   const micRes = await p.evaluate(() => {
@@ -131,24 +135,28 @@ test('PhoneGenie.local.html: Android async bridge states (Unpaired, Paired, Revo
 
   await p.addInitScript(() => {
     let mode = 'unpaired'
+    const held = {}
     globalThis.__setMockMode = m => { mode = m }
+    globalThis.__resolveHeld = (key, resp) => {
+      const id = held[key]
+      if (id) globalThis.__genieBridgeResolve?.(id, JSON.stringify(resp))
+    }
     globalThis.GenieAndroid = {
       getConfig: () => JSON.stringify({ok: true, paired: false, device_id: '', hardware_tested: false}),
       callAsync(reqId, op, _payload) {
+        if (op === 'getState' && mode === 'hold_poll') { held.poll = reqId; return }
         setTimeout(() => {
           let resp
           if (op === 'unpair') { mode = 'unpaired'; resp = {ok: true, status: 'unpaired', paired: false} }
-          else if (op === 'pair' && mode === 'expired') resp = {ok: false, status: 'unpaired', error: 'pairing_secret expired'}
-          else if (mode === 'revoked') resp = {ok: false, status: 'revoked', http_code: 403, error: 'device revoked'}
-          else if (mode === 'disconnected') resp = {ok: false, status: 'disconnected', error: 'offline'}
+          else if (op === 'pair' && mode === 'expired') resp = {ok: false, status: 'unpaired', error_code: 'pairing_expired', error: 'pairing_secret expired'}
+          else if (mode === 'forbidden') resp = {ok: false, status: 'forbidden', error_code: 'guest_mode', http_code: 403, error: 'guest mode'}
+          else if (mode === 'revoked') resp = {ok: false, status: 'revoked', error_code: 'device_revoked', http_code: 403, error: 'device revoked'}
+          else if (mode === 'disconnected') resp = {ok: false, status: 'disconnected', error_code: 'network_error', error: 'offline'}
           else if (mode === 'paired') resp = {
             ok: true, single_body: true, active_form: 'tool-desk', tool_form: 'desk', queue_depth: 0, stop_latched: false,
             active_task: {task_id: 't1', effect_id: 'e1', revision: 1, text: 'Draft report', tool_form: 'desk', active_form: 'tool-desk', state: 'active', progress: null},
           }
-          else if (mode === 'paused_queue') resp = {
-            ok: true, single_body: true, active_form: 'breathe', tool_form: 'idle', queue_depth: 1, stop_latched: false, active_task: null,
-          }
-          else resp = {ok: false, status: 'unpaired', error: 'Not paired'}
+          else resp = {ok: false, status: 'unpaired', error_code: 'unpaired', error: 'Not paired'}
           globalThis.__genieBridgeResolve?.(reqId, JSON.stringify(resp))
         }, 10)
       },
@@ -183,11 +191,30 @@ test('PhoneGenie.local.html: Android async bridge states (Unpaired, Paired, Revo
   await p.waitForTimeout(80)
   assert.equal(await p.evaluate(() => globalThis.phoneGenie.clockStarts), starts1, 'unchanged poll must not restart animation clock')
 
-  // Revoked & Disconnected pills
+  // Forbidden (non-revocation 403), Revoked, and Disconnected pills [M3]
+  await p.evaluate(() => { globalThis.__setMockMode('forbidden'); return globalThis.phoneGenie.refresh() })
+  await p.waitForTimeout(80)
+  assert.equal(await p.textContent('#conn-pill'), 'Forbidden')
   await p.evaluate(() => { globalThis.__setMockMode('revoked'); return globalThis.phoneGenie.refresh() })
   await p.waitForTimeout(80)
   assert.equal(await p.textContent('#conn-pill'), 'Revoked')
   await p.evaluate(() => { globalThis.__setMockMode('disconnected'); return globalThis.phoneGenie.refresh() })
   await p.waitForTimeout(80)
   assert.equal(await p.textContent('#conn-pill'), 'Disconnected')
+
+  // Late poll response arriving AFTER unpair() MUST NOT revert Unpaired back to PC Paired [H5]
+  await p.evaluate(() => {
+    globalThis.__setMockMode('hold_poll')
+    globalThis.phoneGenie.refresh()
+  })
+  await p.click('#btn-pair')
+  await p.click('#btn-pair-reset')
+  await p.waitForTimeout(80)
+  assert.equal(await p.textContent('#conn-pill'), 'Unpaired')
+  await p.evaluate(() => {
+    globalThis.__resolveHeld('poll', {ok: true, single_body: true, active_form: 'tool-desk', queue_depth: 0, stop_latched: false, active_task: {task_id: 'old', effect_id: 'e', revision: 1, text: 'STALE', tool_form: 'desk', active_form: 'tool-desk', state: 'active'}})
+  })
+  await p.waitForTimeout(80)
+  assert.equal(await p.textContent('#conn-pill'), 'Unpaired', 'stale poll must never restore PC Paired after unpair')
+  assert.notEqual(await p.textContent('#caption'), 'STALE', 'stale poll must never overwrite cleared UI')
 })

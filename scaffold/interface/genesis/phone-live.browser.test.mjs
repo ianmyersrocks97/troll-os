@@ -78,23 +78,19 @@ test('Live Coordinator /phone (390x844): command, queue, approval, STOP', async 
 
   await p.fill('#cmd-input', 'Inspect photo crop')
   await p.click('#btn-send')
-  await p.waitForTimeout(350)
-  assert.equal(await p.textContent('#form-pill'), 'tool-lens')
+  await p.waitForFunction(() => document.getElementById('form-pill')?.textContent === 'tool-lens', {timeout: 5000})
   assert.equal(await p.textContent('#queue-pill'), '0 waiting on PC')
 
   await p.fill('#cmd-input', 'Delete old drafts')
   await p.click('#btn-send')
-  await p.waitForTimeout(350)
-  assert.equal(await p.textContent('#queue-pill'), '1 waiting on PC')
+  await p.waitForFunction(() => document.getElementById('queue-pill')?.textContent === '1 waiting on PC', {timeout: 5000})
 
   await p.click('#card-actions button.primary')
-  await p.waitForTimeout(350)
-  assert.equal(await p.textContent('#form-pill'), 'tool-orb')
+  await p.waitForFunction(() => document.getElementById('form-pill')?.textContent === 'tool-orb', {timeout: 5000})
   assert.equal(await p.textContent('#context-title'), 'NEEDS APPROVAL')
 
   await p.click('#btn-stop')
-  await p.waitForTimeout(350)
-  assert.equal(await p.textContent('#conn-pill'), 'STOPPED')
+  await p.waitForFunction(() => document.getElementById('conn-pill')?.textContent === 'STOPPED', {timeout: 5000})
   assert.equal(await p.textContent('#form-pill'), 'tool-shield')
 })
 

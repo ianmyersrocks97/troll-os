@@ -33,6 +33,7 @@ JAVAC = JDK / "bin/javac.exe"
 SYSTEM = Path(os.environ["SystemRoot"]) / "System32"
 SRCS = [
     HERE / "src/dev/hexgenie/companion/Ed25519Mini.java",
+    HERE / "src/dev/hexgenie/companion/MiniJson.java",
     HERE / "src/dev/hexgenie/companion/CoordinatorBridge.java",
     HERE / "src/dev/hexgenie/companion/SingleGenieActivity.java",
     HANDOFF_SRC / "HandoffClient.java",
@@ -94,9 +95,8 @@ def assemble(tmp: Path, html: bytes):
     run(aapt2, "compile", "--dir", HERE / "res", "-o", res_zip)
     run(aapt2, "link", "-I", PLATFORM, "--manifest", HERE / "AndroidManifest.xml",
         "-A", assets, "-o", unsigned, res_zip)
-    dex_bytes = compile_dex(tmp)
     with ZipFile(unsigned, "a") as z:
-        z.writestr(ZipInfo("classes.dex"), dex_bytes)
+        z.writestr(ZipInfo("classes.dex"), compile_dex(tmp))
     run(TOOLS / "zipalign.exe", "-P", "16", "4", unsigned, aligned)
     java("-jar", JAR, "sign", "--ks", KEY, "--ks-key-alias", ALIAS,
          "--ks-pass", "file:" + str(PASS),
@@ -106,27 +106,48 @@ def assemble(tmp: Path, html: bytes):
     return signed
 
 
-def _scoped_element_blocks(tree: str, tag: str) -> list[str]:
-    lines = tree.splitlines()
-    blocks: list[str] = []
-    i = 0
-    pat = re.compile(rf"^(\s*)E: {re.escape(tag)}\b")
-    while i < len(lines):
-        m = pat.match(lines[i])
-        if not m:
-            i += 1
+def _parse_xmltree(tree: str) -> list[dict]:
+    """Parse `aapt dump xmltree` into elements with DIRECT attributes only and child element lists."""
+    root: list[dict] = []
+    stack: list[tuple[int, dict]] = []
+    for raw in tree.splitlines():
+        if not raw.strip():
             continue
-        indent = len(m.group(1))
-        start = i
-        i += 1
-        while i < len(lines):
-            stripped = lines[i].lstrip()
-            cur_indent = len(lines[i]) - len(stripped)
-            if stripped.startswith("E: ") and cur_indent <= indent:
-                break
-            i += 1
-        blocks.append("\n".join(lines[start:i]))
-    return blocks
+        indent = len(raw) - len(raw.lstrip(" "))
+        line = raw.lstrip(" ")
+        if line.startswith("E: "):
+            tag = line[3:].split(" ", 1)[0]
+            node = {"tag": tag, "attrs": {}, "children": []}
+            while stack and stack[-1][0] >= indent:
+                stack.pop()
+            if stack:
+                stack[-1][1]["children"].append(node)
+            else:
+                root.append(node)
+            stack.append((indent, node))
+        elif line.startswith("A: ") and stack and indent == stack[-1][0] + 2:
+            m = re.match(r"A: ([^(=]+)(?:\(0x[0-9a-f]+\))?=(.+)$", line)
+            if m:
+                stack[-1][1]["attrs"][m.group(1).strip()] = m.group(2).strip()
+    return root
+
+
+def _walk_nodes(nodes: list[dict]):
+    for n in nodes:
+        yield n
+        yield from _walk_nodes(n["children"])
+
+
+def _resolve_resource_string(apk: Path, res_ref: str) -> str:
+    m = re.match(r"^@(0x[0-9a-fA-F]+)$", res_ref)
+    if not m:
+        raise ValueError(f"Expected resource reference @0x..., got {res_ref!r}")
+    res_id = m.group(1).lower()
+    dump = run(TOOLS / "aapt.exe", "dump", "--values", "resources", apk).decode("utf-8", "replace")
+    pat = re.search(rf"resource {re.escape(res_id)}\b[^\n]*\n\s*\(string8\)\s+\"([^\"]+)\"", dump)
+    if not pat:
+        raise ValueError(f"Could not resolve string8 value for resource {res_id}")
+    return pat.group(1)
 
 
 def verify(apk: Path, html: bytes, identity: str):
@@ -155,50 +176,64 @@ def verify(apk: Path, html: bytes, identity: str):
     if perms != ["android.permission.INTERNET"]:
         raise ValueError(f"Unexpected permissions: {perms}")
 
-    tree = run(TOOLS / "aapt.exe", "dump", "xmltree", apk, "AndroidManifest.xml").decode("utf-8", "replace")
-    app_blocks = _scoped_element_blocks(tree, "application")
-    if len(app_blocks) != 1:
+    tree_nodes = _parse_xmltree(run(TOOLS / "aapt.exe", "dump", "xmltree", apk, "AndroidManifest.xml").decode("utf-8", "replace"))
+    apps = [n for n in _walk_nodes(tree_nodes) if n["tag"] == "application"]
+    if len(apps) != 1:
         raise ValueError("Manifest must contain exactly one <application>")
-    app_head = "\n".join(ln for ln in app_blocks[0].splitlines() if ln.lstrip().startswith(("E: application", "A: ")))
-    if not re.search(r"android:allowBackup\(0x[0-9a-f]+\)=\(type 0x12\)0x0\s*$", app_head, re.M):
-        raise ValueError("application missing allowBackup=false")
-    if not re.search(r"android:debuggable\(0x[0-9a-f]+\)=\(type 0x12\)0x0\s*$", app_head, re.M):
-        raise ValueError("application must have debuggable=false")
-    if not re.search(r"android:testOnly\(0x[0-9a-f]+\)=\(type 0x12\)0xffffffff\s*$", app_head, re.M):
-        raise ValueError("application must have testOnly=true")
-    if "android:networkSecurityConfig(" not in app_head:
-        raise ValueError("application missing networkSecurityConfig")
+    aa = apps[0]["attrs"]
+    if aa.get("android:allowBackup") != "(type 0x12)0x0":
+        raise ValueError(f"application allowBackup must be false, got {aa.get('android:allowBackup')!r}")
+    if aa.get("android:debuggable") != "(type 0x12)0x0":
+        raise ValueError(f"application debuggable must be false, got {aa.get('android:debuggable')!r}")
+    if aa.get("android:testOnly") != "(type 0x12)0xffffffff":
+        raise ValueError(f"application testOnly must be true, got {aa.get('android:testOnly')!r}")
+    nsc_ref = aa.get("android:networkSecurityConfig")
+    if not nsc_ref:
+        raise ValueError("application missing direct android:networkSecurityConfig reference")
+    nsc_path = _resolve_resource_string(apk, nsc_ref)
+    if nsc_path != "res/xml/network_security_config.xml":
+        raise ValueError(f"networkSecurityConfig resolved to unexpected path: {nsc_path!r}")
 
-    aliases = _scoped_element_blocks(tree, "activity-alias")
-    home_alias = [b for b in aliases if re.search(r'android:name\(0x[0-9a-f]+\)="(\.|dev\.hexgenie\.companion\.)GenieHomeLauncher"', b)]
-    if len(home_alias) != 1:
-        raise ValueError("Manifest must contain exactly one GenieHomeLauncher activity-alias")
-    hb = home_alias[0]
-    if not re.search(r"android:enabled\(0x[0-9a-f]+\)=\(type 0x12\)0x0\s*$", hb, re.M):
-        raise ValueError("GenieHomeLauncher alias itself must have enabled=false")
-    if not re.search(r'android:targetActivity\(0x[0-9a-f]+\)="\.SingleGenieActivity"', hb):
-        raise ValueError("GenieHomeLauncher targetActivity mismatch")
-    if "android.intent.category.HOME" not in hb:
-        raise ValueError("GenieHomeLauncher missing CATEGORY_HOME intent-filter")
+    aliases = [
+        n for n in apps[0]["children"]
+        if n["tag"] == "activity-alias" and any(
+            n["attrs"].get("android:name", "").startswith(f'"{nm}"')
+            for nm in (".GenieHomeLauncher", "dev.hexgenie.companion.GenieHomeLauncher")
+        )
+    ]
+    if len(aliases) != 1:
+        raise ValueError("Manifest must contain exactly one direct GenieHomeLauncher activity-alias")
+    ha = aliases[0]
+    if ha["attrs"].get("android:enabled") != "(type 0x12)0x0":
+        raise ValueError(f"GenieHomeLauncher direct enabled must be false, got {ha['attrs'].get('android:enabled')!r}")
+    if not ha["attrs"].get("android:targetActivity", "").startswith('".SingleGenieActivity"'):
+        raise ValueError(f"GenieHomeLauncher targetActivity mismatch: {ha['attrs'].get('android:targetActivity')!r}")
+    has_home = any(
+        c["tag"] == "category" and c["attrs"].get("android:name", "").startswith('"android.intent.category.HOME"')
+        for f in ha["children"] if f["tag"] == "intent-filter" for c in f["children"]
+    )
+    if not has_home:
+        raise ValueError("GenieHomeLauncher missing direct CATEGORY_HOME category")
 
-    nsc = run(TOOLS / "aapt.exe", "dump", "xmltree", apk, "res/xml/network_security_config.xml").decode("utf-8", "replace")
-    if not re.search(r"cleartextTrafficPermitted=\(type 0x12\)0x0\s*$", nsc, re.M):
-        raise ValueError("network_security_config must set cleartextTrafficPermitted=false")
-    if re.search(r"cleartextTrafficPermitted=\(type 0x12\)0xffffffff", nsc):
+    nsc_nodes = _parse_xmltree(run(TOOLS / "aapt.exe", "dump", "xmltree", apk, nsc_path).decode("utf-8", "replace"))
+    base_cfgs = [n for n in _walk_nodes(nsc_nodes) if n["tag"] == "base-config"]
+    if len(base_cfgs) != 1 or base_cfgs[0]["attrs"].get("cleartextTrafficPermitted") != "(type 0x12)0x0":
+        raise ValueError("network_security_config <base-config> must directly set cleartextTrafficPermitted=false")
+    if any(n["attrs"].get("cleartextTrafficPermitted") == "(type 0x12)0xffffffff" for n in _walk_nodes(nsc_nodes)):
         raise ValueError("network_security_config must never permit cleartext traffic")
 
-    src_digests = {s.name: digest(s.read_bytes()) for s in SRCS}
     return {
         "package": PACKAGE,
         "min_sdk": 26,
         "target_sdk": 35,
         "permissions": perms,
-        "home_launcher_alias": "GenieHomeLauncher (enabled=false scoped check)",
+        "home_launcher_alias": "GenieHomeLauncher (direct enabled=false verified)",
+        "network_security_config": f"{nsc_ref} -> {nsc_path} (cleartext=false)",
         "cleartext_permitted": False,
         "html_bytes": len(html),
         "html_sha256": digest(html),
         "dex_sha256": dex_sha,
-        "source_digests": src_digests,
+        "source_digests": {s.name: digest(s.read_bytes()) for s in SRCS},
         "apk_sha256": digest(apk.read_bytes()),
         "hardware_tested": False,
         "device": "NOT_RUN",
@@ -213,8 +248,7 @@ def main():
     identity = ensure_keystore()
     html = PHONE_HTML.read_bytes()
     if args.check:
-        receipt = verify(APK, html, identity)
-        print(json.dumps(receipt, indent=2))
+        print(json.dumps(verify(APK, html, identity), indent=2))
         return
     with TemporaryDirectory(dir=WORK, prefix="companion-build-") as td:
         built = assemble(Path(td), html)

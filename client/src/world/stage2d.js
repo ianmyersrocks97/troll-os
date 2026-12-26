@@ -38,7 +38,7 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, 
   let width = 800, height = 600
   let handle = 0, running = false, yielded = false, tier = 'full', last = 0, fps = 20, frozen = false, userStill = false, pressureFreeze = false
   let viewMode = normalizeViewMode(initialViewMode)
-  let action = 'idle', actionTimer = 0
+  let action = 'idle', actionTimer = 0, actionHold = false
   let dirty = true, redrawCount = 0, sleeping = false, lastAnimBeat = -1, lastPoseKey = ''
   let fpMeta = {viewMode, visibleEntities: 0, targetEntity: null, zBufCols: 0}
   let snap = {level: 'tree', realmGod: null, gods: [], jobs: [], room: null, player: null, yaw: 0, pitch: 0, bots: [], foes: [], telemetry: null, mode: null, frozen: false, theme: 'arcane'}
@@ -134,9 +134,9 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, 
     if (!jobs.length) write(Math.ceil(24 / cw), 9, 'Nothing to do here right now.', ink.dim)
     const cardW = Math.min(340, Math.max(180, width - 48)), cardH = 58, w = Math.floor(cardW / cw)
     jobs.forEach((j, i) => {
-      const two = width > 780, x = 24 + (two ? i % 2 : 0) * (cardW + 18), y = 136 + (two ? i >> 1 : i) * 72, tint = STATUS_COLOUR[j.state] || '#7d6f9c', part = Math.max(0, Math.min(1, Number(j.progress) || 0)), n = Math.max(4, w - 20)
+      const two = width > 780, x = 24 + (two ? i % 2 : 0) * (cardW + 18), y = 136 + (two ? i >> 1 : i) * 72, tint = STATUS_COLOUR[j.state] || '#7d6f9c', hasProg = typeof j.progress === 'number' && Number.isFinite(j.progress), part = hasProg ? Math.max(0, Math.min(1, j.progress)) : 0, n = Math.max(4, w - 20)
       realmHitboxes.push({job: j, x, y, w: cardW, h: cardH})
-      box(Math.round(x / cw), Math.round(y / ch), w, [' ' + String(j.title || j.id), ` [${'#'.repeat(Math.round(part * n)).padEnd(n, '.')}] ${Math.round(part * 100)}% ${j.state}`], tint, k => k ? tint : INK)
+      box(Math.round(x / cw), Math.round(y / ch), w, [' ' + String(j.title || j.id), hasProg ? ` [${'#'.repeat(Math.round(part * n)).padEnd(n, '.')}] ${Math.round(part * 100)}% ${j.state}` : ` [--] ${j.state}`], tint, k => k ? tint : INK)
     })
   }
 
@@ -191,7 +191,7 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, 
     const dt = Math.min(0.1, Math.max(0.001, elapsed))
     last = now
     fps += (1 / dt - fps) * 0.1
-    if (actionTimer > 0) { actionTimer = Math.max(0, actionTimer - dt); dirty = true; if (actionTimer === 0 && action !== 'guard') action = 'idle' }
+    if (actionTimer > 0) { actionTimer = Math.max(0, actionTimer - dt); dirty = true; if (actionTimer === 0 && !actionHold) action = 'idle' }
     if (!frozen && !userStill) shared.uTime.value += Math.min(dt, 0.05)
     onFrame?.(Math.min(dt, 0.05))
     const sig = poseSignature()
@@ -231,10 +231,14 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, 
       return res
     },
     invalidate() { dirty = true },
-    triggerAction(kind, {duration = 0.42} = {}) {
+    triggerAction(kind, {duration = 0.42, hold = false} = {}) {
       action = kind || 'idle'
-      actionTimer = kind === 'idle' ? 0 : duration
+      actionHold = Boolean(hold) && action !== 'idle'
+      actionTimer = action === 'idle' || actionHold ? 0 : duration
       dirty = true
+    },
+    clearAction(kind) {
+      if (!kind || action === kind) { action = 'idle'; actionHold = false; actionTimer = 0; dirty = true }
     },
     pickCenterEntity(opts) { return pickCenterEntity(snap, opts) },
     getFpState() {

@@ -107,10 +107,16 @@ function startPhoneGenie() {
   function updateConnPill(stopLatched = false) {
     const status = transport.getStatus()
     const connPill = $('conn-pill')
-    connPill.textContent = stopLatched ? 'STOPPED' : (STATUS_LABELS[status] || status)
-    connPill.classList.toggle('stopped', Boolean(stopLatched || status === 'revoked'))
+    let text = STATUS_LABELS[status] || status
+    if (stopLatched) {
+      text = status === 'disconnected' ? 'STOPPED · Disconnected'
+        : (status === 'unpaired' || status === 'revoked' || status === 'auth_error') ? text
+          : 'STOPPED'
+    }
+    connPill.textContent = text
+    connPill.classList.toggle('stopped', Boolean(stopLatched || status === 'revoked' || status === 'forbidden' || status === 'auth_error'))
     const resetBtn = $('btn-pair-reset')
-    if (resetBtn) resetBtn.hidden = !(transport.mode === 'android' && (status === 'paired' || status === 'revoked' || status === 'disconnected'))
+    if (resetBtn) resetBtn.hidden = !(transport.mode === 'android' && (status === 'paired' || status === 'revoked' || status === 'forbidden' || status === 'disconnected'))
   }
 
   function applyState(snap) {
@@ -125,9 +131,22 @@ function startPhoneGenie() {
     actions.replaceChildren()
 
     if (snap.stop_latched) {
-      $('caption').textContent = 'Stopped — waiting for you on PC.'
-      $('sub').textContent = 'Single body halted · clear STOP on PC to resume queued work.'
-      card.hidden = true; progWrap.hidden = true
+      if (transport.mode === 'offline') {
+        $('caption').textContent = 'Stopped — offline demo halted.'
+        $('sub').textContent = 'Tap Clear STOP & Resume to continue.'
+        card.hidden = false; card.classList.remove('approval')
+        $('context-title').textContent = 'OFFLINE STOP'
+        body.textContent = q > 0 ? `${q} waiting task${q === 1 ? '' : 's'} paused in local queue.` : 'Resume offline demo when ready.'
+        const resBtn = document.createElement('button')
+        resBtn.type = 'button'; resBtn.className = 'primary'; resBtn.textContent = 'Clear STOP & Resume'
+        resBtn.onclick = resumeQueue
+        actions.append(resBtn)
+      } else {
+        $('caption').textContent = 'Stopped — waiting for you on PC.'
+        $('sub').textContent = 'Single body halted · clear STOP on PC to resume queued work.'
+        card.hidden = true
+      }
+      progWrap.hidden = true
       return
     }
     const task = snap.active_task
@@ -172,7 +191,11 @@ function startPhoneGenie() {
     }
   }
 
-  function handleError(e) { updateConnPill(Boolean(currentState?.stop_latched)); $('caption').textContent = String(e?.message || e) }
+  function handleError(e) {
+    if (e?.stale) return
+    updateConnPill(Boolean(currentState?.stop_latched))
+    $('caption').textContent = String(e?.message || e)
+  }
   async function decide(task, decision) { try { applyState(await transport.approve(task.task_id, decision, task.revision, task.effect_id)) } catch (e) { handleError(e) } }
   async function resumeQueue() { try { applyState(await transport.resume()) } catch (e) { handleError(e) } }
 
@@ -224,7 +247,8 @@ function startPhoneGenie() {
   $('btn-pair-cancel').addEventListener('click', () => { $('pair-modal').hidden = true })
   $('btn-pair-reset').addEventListener('click', async () => {
     try {
-      await transport.unpair(); $('pair-input').value = ''; currentState = null; updateConnPill(false)
+      await transport.unpair(); $('pair-input').value = ''; currentState = null
+      applyState({ok: true, active_task: null, active_form: 'breathe', queue_depth: 0, stop_latched: false})
       $('pair-status').textContent = 'Unpaired. Paste a fresh PC pairing bundle to re-pair.'
     } catch (e) { $('pair-status').textContent = String(e.message || e) }
   })
@@ -237,8 +261,9 @@ function startPhoneGenie() {
       updateConnPill(false)
       if (!res.pairing_bundle) await refresh()
     } catch (e) {
+      if (e?.stale) return
       const msg = String(e.message || e)
-      if (/expired|used|consumed|invalid pairing_secret/i.test(msg)) $('pair-input').value = ''
+      if (e?.errorCode === 'pairing_expired' || e?.errorCode === 'pairing_invalid' || /expired|used|consumed|invalid pairing_secret/i.test(msg)) $('pair-input').value = ''
       $('pair-status').textContent = msg; updateConnPill(Boolean(currentState?.stop_latched))
     }
   })
@@ -248,7 +273,10 @@ function startPhoneGenie() {
     if (transport.mode === 'android' && transport.getStatus() === 'unpaired') { updateConnPill(false); $('caption').textContent = 'Not paired yet — tap Pair to connect.'; return }
     inFlightRefresh = true
     try { applyState(await transport.getState()) }
-    catch (e) { updateConnPill(Boolean(currentState?.stop_latched)); $('sub').textContent = String(e.message || e) }
+    catch (e) {
+      if (e?.stale) return
+      updateConnPill(Boolean(currentState?.stop_latched)); $('sub').textContent = String(e.message || e)
+    }
     finally { inFlightRefresh = false }
   }
 

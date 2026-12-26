@@ -222,13 +222,23 @@ function startLite() {
       .then(r => (r.ok ? r.json() : null))
       .then(data => {
         if (!Array.isArray(data?.tasks) || !data.tasks.length) return
-        jobs = data.tasks.slice(0, 10).map((t, i) => ({
-          id: t.id || `task-${i}`,
-          god: GODS[i % GODS.length],
-          title: t.goal || t.title || t.id,
-          state: t.run?.state === 'running' ? 'running' : t.run?.state === 'done' ? 'done' : 'queued',
-          progress: t.run?.state === 'done' ? 1 : 0.4,
-        }))
+        jobs = data.tasks.slice(0, 10).map((t, i) => {
+          const sum = t.summary || {}
+          const done = t.run?.state === 'done' || sum.state === 'completed'
+          const progress = done ? 1
+            : (typeof sum.progress === 'number' && Number.isFinite(sum.progress)) ? Math.max(0, Math.min(1, sum.progress))
+              : (t.run?.total > 0) ? Math.max(0, Math.min(1, Number(t.run.done || 0) / t.run.total))
+                : null
+          const state = done ? 'done' : (t.run?.state === 'running' || sum.state === 'active') ? 'running' : (sum.state === 'stopped' || sum.state === 'rejected') ? 'cancelled' : 'queued'
+          return {id: t.id || `task-${i}`, god: GODS[i % GODS.length], title: t.goal || t.title || t.id, state, progress}
+        })
+        // Rebind bots cleanly to live jobs so stale demo jobs never persist.
+        bots.forEach((b, i) => {
+          const liveJob = jobs[i] || null
+          b.job = liveJob
+          b.state = liveJob ? (liveJob.state === 'running' ? 'WORK' : liveJob.state === 'done' ? 'IDLE' : 'FETCH') : 'IDLE'
+          b.moving = Boolean(liveJob && liveJob.state === 'queued')
+        })
         syncSnapshot()
         stage.draw()
       })
@@ -248,7 +258,7 @@ function startLite() {
     if (k === 'KeyE') return doInteract()
     if (k === 'KeyQ') return doAction('cast')
     if (k === 'KeyC') return doAction('punch')
-    if (k === 'KeyF') return doAction('guard')
+    if (k === 'KeyF') { if (!e.repeat) { stage.triggerAction('guard', {hold: true, duration: 0}); syncSnapshot(); stage.draw(); say('Guard raised.') } return }
     if (k === 'KeyB') { buildMode = !buildMode; updateHud(); return say(buildMode ? 'Build mode on (Click/Space toggles block).' : 'Build mode off.') }
     if (k === 'KeyU') return undo()
     if (k === 'Space' && buildMode && level === 'base') { e.preventDefault(); return doAction('build') }
@@ -259,8 +269,11 @@ function startLite() {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(k)) e.preventDefault()
     keys.add(k)
   })
-  addEventListener('keyup', e => keys.delete(e.code))
-  addEventListener('blur', () => keys.clear())
+  addEventListener('keyup', e => {
+    keys.delete(e.code)
+    if (e.code === 'KeyF') { stage.clearAction?.('guard'); syncSnapshot(); stage.draw() }
+  })
+  addEventListener('blur', () => { keys.clear(); stage.clearAction?.('guard') })
 
   // Pointer drag / tap without pointer lock
   let drag = null

@@ -41,20 +41,30 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Locked-down Android WebView hosting PhoneGenie.local.html.
- * All WebView network loads stay blocked; PC Coordinator communication runs asynchronously
- * through a minimal typed bridge backed by pinned-HTTPS CoordinatorBridge (Ed25519).
- * HOME alias mutation is intentionally NOT exposed to JavaScript.
+ * Enforces session-generation fencing, atomic poll ownership, prioritized STOP cancellation,
+ * mandatory effect_id receipt validation, and machine-readable error classification.
  */
 public final class SingleGenieActivity extends Activity {
     private static final String ORIGIN = "https://companion.hexgenie.invalid/";
+    private static final class PollSlot {
+        final String reqId;
+        final long gen;
+        final AtomicBoolean settled = new AtomicBoolean(false);
+        volatile Future<?> future;
+        PollSlot(String reqId, long gen) { this.reqId = reqId; this.gen = gen; }
+    }
+
     private final ExecutorService stopIo = Executors.newSingleThreadExecutor();
     private final ExecutorService cmdIo = Executors.newFixedThreadPool(2);
     private final ScheduledExecutorService timeoutSched = Executors.newSingleThreadScheduledExecutor();
-    private final AtomicReference<Future<?>> activePoll = new AtomicReference<>(null);
+    private final AtomicReference<PollSlot> activePoll = new AtomicReference<>(null);
+    private final AtomicLong sessionGen = new AtomicLong(0);
     private WebView web;
     private CoordinatorBridge bridge;
 
@@ -78,17 +88,25 @@ public final class SingleGenieActivity extends Activity {
         private final SharedPreferences prefs = getSharedPreferences("hexgenie_companion", Context.MODE_PRIVATE);
         @Override public String load(String key) { return prefs.getString(key, null); }
         @Override public void save(String key, String value) { prefs.edit().putString(key, value).apply(); }
-        @Override public HandoffClient.Journal journalFor(UUID jobId) {
-            return new AndroidJournal(SingleGenieActivity.this, jobId);
-        }
+        @Override public HandoffClient.Journal journalFor(UUID jobId) { return new AndroidJournal(SingleGenieActivity.this, jobId); }
     }
 
-    private static String errJson(String status, String msg, int httpCode) {
+    private static String errJson(String status, String errorCode, String msg, int httpCode) {
         StringBuilder sb = new StringBuilder();
         sb.append("{\"ok\":false,\"status\":").append(CoordinatorBridge.jsonEscape(status));
+        if (errorCode != null && !errorCode.isEmpty()) sb.append(",\"error_code\":").append(CoordinatorBridge.jsonEscape(errorCode));
         if (httpCode > 0) sb.append(",\"http_code\":").append(httpCode);
         sb.append(",\"error\":").append(CoordinatorBridge.jsonEscape(msg == null ? "error" : msg)).append('}');
         return sb.toString();
+    }
+
+    private String classifyHttpError(CoordinatorBridge.HttpStatusException hex) {
+        String ec = hex.errorCode();
+        if ("device_revoked".equals(ec)) return "revoked";
+        if ("pairing_expired".equals(ec) || "pairing_invalid".equals(ec)) return bridge.isPaired() ? "forbidden" : "unpaired";
+        if ("guest_mode".equals(ec) || "firewall_blocked".equals(ec) || "policy_forbidden".equals(ec) || "device_role_forbidden".equals(ec)) return "forbidden";
+        if (hex.statusCode == 401) return "auth_error";
+        return "disconnected";
     }
 
     private void resolveJs(final String reqId, final String jsonResult) {
@@ -101,34 +119,41 @@ public final class SingleGenieActivity extends Activity {
         });
     }
 
+    private void cancelActivePoll(String status, String errorCode, String msg) {
+        PollSlot prev = activePoll.getAndSet(null);
+        if (prev != null) {
+            if (prev.future != null) prev.future.cancel(true);
+            if (prev.settled.compareAndSet(false, true)) resolveJs(prev.reqId, errJson(status, errorCode, msg, 0));
+        }
+    }
+
     private String executeOp(String op, String payloadJson) throws Exception {
         JSONObject obj = (payloadJson == null || payloadJson.trim().isEmpty()) ? new JSONObject() : new JSONObject(payloadJson);
         if ("unpair".equals(op)) {
+            sessionGen.incrementAndGet();
+            cancelActivePoll("superseded", "session_changed", "Unpaired while poll was in flight");
             bridge.clearPairing();
             return "{\"ok\":true,\"status\":\"unpaired\",\"paired\":false}";
         }
         if ("pair".equals(op)) {
-            return bridge.pair(
-                    obj.getString("base_url"),
-                    obj.getString("cert_sha256"),
-                    obj.getString("challenge_id"),
-                    obj.getString("nonce"),
-                    obj.getString("pairing_secret"),
-                    null);
+            String resp = bridge.pair(obj.getString("base_url"), obj.getString("cert_sha256"),
+                    obj.getString("challenge_id"), obj.getString("nonce"), obj.getString("pairing_secret"), null);
+            sessionGen.incrementAndGet();
+            cancelActivePoll("superseded", "session_changed", "Paired new session");
+            return resp;
         }
-        if (!bridge.isPaired()) {
-            return errJson("unpaired", "Not paired with PC Coordinator", 0);
-        }
+        if (!bridge.isPaired()) return errJson("unpaired", "unpaired", "Not paired with PC Coordinator", 0);
         switch (op) {
             case "getState": return bridge.getState();
             case "sendCommand": return bridge.sendCommand(obj.getString("text"), obj.getString("idempotency_key"));
             case "approve": {
-                String eff = obj.has("effect_id") && !obj.isNull("effect_id") ? obj.optString("effect_id", "") : "";
-                return bridge.approveAndRecord(obj.getString("task_id"), obj.getString("decision"), obj.getLong("revision"), eff);
+                String eff = obj.getString("effect_id");
+                if (eff == null || eff.trim().isEmpty()) throw new SecurityException("Missing required effect_id");
+                return bridge.approveAndRecord(obj.getString("task_id"), obj.getString("decision"), obj.getLong("revision"), eff.trim());
             }
             case "resume": return bridge.resume();
             case "stop": return bridge.stop();
-            default: return errJson("disconnected", "Unsupported bridge operation: " + op, 0);
+            default: return errJson("disconnected", "unsupported_op", "Unsupported bridge operation: " + op, 0);
         }
     }
 
@@ -145,42 +170,43 @@ public final class SingleGenieActivity extends Activity {
             if (reqId == null || reqId.isEmpty() || op == null) return;
             final boolean isStop = "stop".equals(op);
             final boolean isPoll = "getState".equals(op);
+            final boolean isSessionMut = "pair".equals(op) || "unpair".equals(op);
+            final long reqGen = sessionGen.get();
+            final PollSlot slot = isPoll ? new PollSlot(reqId, reqGen) : null;
             if (isPoll) {
-                Future<?> prev = activePoll.get();
-                if (prev != null && !prev.isDone()) {
-                    resolveJs(reqId, errJson("disconnected", "Poll already in flight", 0));
+                if (!activePoll.compareAndSet(null, slot)) {
+                    resolveJs(reqId, errJson("disconnected", "poll_in_flight", "Poll already in flight", 0));
                     return;
                 }
             }
-            if (isStop) {
-                Future<?> prev = activePoll.getAndSet(null);
-                if (prev != null) prev.cancel(true);
-            }
+            if (isStop) cancelActivePoll("cancelled", "poll_cancelled", "Cancelled by STOP");
             ExecutorService exec = isStop ? stopIo : cmdIo;
             long timeoutS = isStop ? 8L : 10L;
-            final AtomicReference<Boolean> completed = new AtomicReference<>(Boolean.FALSE);
+            final AtomicBoolean settled = isPoll ? slot.settled : new AtomicBoolean(false);
             final Future<?> task = exec.submit(() -> {
                 String out;
                 try {
                     out = executeOp(op, payloadJson);
+                    if (!isSessionMut && reqGen != sessionGen.get()) {
+                        out = errJson("superseded", "session_changed", "Session changed while request was in flight", 0);
+                    }
                 } catch (CoordinatorBridge.HttpStatusException hex) {
-                    String status = hex.statusCode == 403 ? "revoked" : "disconnected";
-                    out = errJson(status, hex.getMessage(), hex.statusCode);
+                    out = errJson(classifyHttpError(hex), hex.errorCode(), hex.getMessage(), hex.statusCode);
                 } catch (IOException ioe) {
-                    out = errJson("disconnected", ioe.getMessage(), 0);
+                    out = errJson("disconnected", "network_error", ioe.getMessage(), 0);
                 } catch (Exception ex) {
-                    out = errJson(bridge.isPaired() ? "disconnected" : "unpaired", ex.getMessage(), 0);
+                    out = errJson(bridge.isPaired() ? "forbidden" : "unpaired", "bridge_error", ex.getMessage(), 0);
                 } finally {
-                    if (isPoll) activePoll.set(null);
+                    if (isPoll) activePoll.compareAndSet(slot, null);
                 }
-                if (completed.compareAndSet(Boolean.FALSE, Boolean.TRUE)) resolveJs(reqId, out);
+                if (settled.compareAndSet(false, true)) resolveJs(reqId, out);
             });
-            if (isPoll) activePoll.set(task);
+            if (isPoll) slot.future = task;
             timeoutSched.schedule(() -> {
-                if (completed.compareAndSet(Boolean.FALSE, Boolean.TRUE)) {
+                if (settled.compareAndSet(false, true)) {
                     task.cancel(true);
-                    if (isPoll) activePoll.set(null);
-                    resolveJs(reqId, errJson("disconnected", "Request timed out", 0));
+                    if (isPoll) activePoll.compareAndSet(slot, null);
+                    resolveJs(reqId, errJson("disconnected", "timeout", "Request timed out", 0));
                 }
             }, timeoutS, TimeUnit.SECONDS);
         }
@@ -196,52 +222,36 @@ public final class SingleGenieActivity extends Activity {
 
         ServiceWorkerController sw = ServiceWorkerController.getInstance();
         ServiceWorkerWebSettings sws = sw.getServiceWorkerWebSettings();
-        sws.setAllowFileAccess(false);
-        sws.setAllowContentAccess(false);
-        sws.setBlockNetworkLoads(true);
-        sw.setServiceWorkerClient(new ServiceWorkerClient() {
-            @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) { return blocked(); }
-        });
+        sws.setAllowFileAccess(false); sws.setAllowContentAccess(false); sws.setBlockNetworkLoads(true);
+        sw.setServiceWorkerClient(new ServiceWorkerClient() { @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) { return blocked(); } });
 
         FrameLayout holder = new FrameLayout(this);
         holder.setBackgroundColor(0xff090711);
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             holder.setOnApplyWindowInsetsListener((view, insets) -> {
-                Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
-                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                Insets safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                 view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
                 return WindowInsets.CONSUMED;
             });
         }
 
         web = new WebView(this);
-        web.setNetworkAvailable(false);
-        web.setBackgroundColor(0xff090711);
-        web.setSaveEnabled(false);
+        web.setNetworkAvailable(false); web.setBackgroundColor(0xff090711); web.setSaveEnabled(false);
         CookieManager.getInstance().setAcceptCookie(false);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         WebSettings s = web.getSettings();
-        s.setAllowFileAccess(false);
-        s.setAllowFileAccessFromFileURLs(false);
-        s.setAllowUniversalAccessFromFileURLs(false);
-        s.setAllowContentAccess(false);
-        s.setGeolocationEnabled(false);
-        s.setBlockNetworkLoads(true);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        s.setJavaScriptCanOpenWindowsAutomatically(false);
-        s.setSupportMultipleWindows(true);
-        s.setDomStorageEnabled(true);
-        s.setJavaScriptEnabled(true);
+        s.setAllowFileAccess(false); s.setAllowFileAccessFromFileURLs(false); s.setAllowUniversalAccessFromFileURLs(false);
+        s.setAllowContentAccess(false); s.setGeolocationEnabled(false); s.setBlockNetworkLoads(true);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW); s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        s.setJavaScriptCanOpenWindowsAutomatically(false); s.setSupportMultipleWindows(true);
+        s.setDomStorageEnabled(true); s.setJavaScriptEnabled(true);
         web.addJavascriptInterface(new GenieJsBridge(), "GenieAndroid");
-
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
             @Override public boolean shouldOverrideUrlLoading(WebView v, String u) { return true; }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
-                if (r.isForMainFrame() && "GET".equals(r.getMethod())
-                        && "data:text/html;charset=utf-8;base64,".equals(r.getUrl().toString())) return null;
+                if (r.isForMainFrame() && "GET".equals(r.getMethod()) && "data:text/html;charset=utf-8;base64,".equals(r.getUrl().toString())) return null;
                 return blocked();
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, String u) { return blocked(); }
@@ -252,23 +262,17 @@ public final class SingleGenieActivity extends Activity {
             @Override public boolean onCreateWindow(WebView v, boolean d, boolean g, Message m) { return false; }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) { cb.onReceiveValue(null); return true; }
         });
-
-        holder.addView(web);
-        setContentView(holder);
+        holder.addView(web); setContentView(holder);
         web.loadDataWithBaseURL(ORIGIN, doc, "text/html", "UTF-8", ORIGIN);
     }
 
     @Override protected void onDestroy() {
-        Future<?> prev = activePoll.getAndSet(null);
-        if (prev != null) prev.cancel(true);
-        stopIo.shutdownNow();
-        cmdIo.shutdownNow();
-        timeoutSched.shutdownNow();
+        cancelActivePoll("cancelled", "destroyed", "Activity destroyed");
+        stopIo.shutdownNow(); cmdIo.shutdownNow(); timeoutSched.shutdownNow();
         if (web != null) {
             web.stopLoading();
             if (web.getParent() instanceof FrameLayout) ((FrameLayout) web.getParent()).removeView(web);
-            web.destroy();
-            web = null;
+            web.destroy(); web = null;
         }
         super.onDestroy();
     }

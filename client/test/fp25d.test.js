@@ -86,6 +86,14 @@ test('fp25d-renderer: exponential fog monotonicity, raycast wall hit vs doorway'
   const doorRay = raycastColumn(room, 31.5, 38.5, 0, -1)
   assert.equal(doorRay.hit, true)
   assert.ok(doorRay.dist > 14, `doorway ray should pass through to back wall (~15.5m), got ${doorRay.dist}`)
+
+  // Outside-base ray looking back west into base must hit base wall instead of exiting immediately [M5]
+  const wallRoom = createRoom()
+  wallRoom.run({cmd: 'block.set', x: 62, y: 5, z: 31, block: 'stone'})
+  const outsideRay = raycastColumn(wallRoom, 66.5, 31.5, -1, 0)
+  assert.equal(outsideRay.hit, true, 'ray from outside base toward base wall must hit wall')
+  assert.equal(outsideRay.mx, 62)
+  assert.equal(outsideRay.mz, 31)
 })
 
 test('fp25d-renderer: Z-buffer clips billboard behind wall and draws billboard in front', () => {
@@ -214,11 +222,30 @@ test('fp2d: step-grid movement blocks at walls, walks through doorway, and sleep
   }
 })
 
-test('decoupled 2D-plane pickCenterEntity works identically across views', () => {
+test('decoupled 2D-plane pickCenterEntity matches renderer frustum and guard resets cleanly', () => {
   const room = createRoom()
   const snap = {room, player: {x: 31.5, z: 40.5}, yaw: 0, bots: [{id: 7, state: 'WORK', x: 31.5, z: 36.5, job: {title: 'Target Bot'}}], foes: []}
   const ent = pickCenterEntity(snap)
   assert.ok(ent && ent.name === 'Target Bot')
   assert.ok(Math.abs(ent.dist - 4) < 0.01)
   assert.equal(pickCenterEntity({...snap, yaw: Math.PI}), null)
+
+  // Exact Codex Round 2 repro [M4]: wide off-center lamp outside frustum must NOT be targeted
+  room.run({cmd: 'thing.put', id: 'side-lamp', item: 'lamp', seed: 1, detail: 'draft', x: 28, y: 4, z: 27.5, yaw: 0})
+  const wideSnap = {room, theme: 'arcane', player: {x: 20.5, z: 35.5}, yaw: 0, pitch: 0, bots: [], foes: []}
+  const m25 = renderFp25D(makeSheet(100, 34), wideSnap, {timeSec: 0, action: 'idle', actionTimer: 0, reduced: true})
+  const m2d = renderFp2D(makeSheet(100, 34), wideSnap, {timeSec: 0, action: 'idle', actionTimer: 0, reduced: true})
+  assert.equal(m25.visibleEntities, 0)
+  assert.equal(m25.targetEntity, null)
+  assert.equal(m2d.visibleEntities, 0)
+  assert.equal(m2d.targetEntity, null)
+  assert.equal(pickCenterEntity(wideSnap), null)
+
+  // Guard hold releases cleanly via clearAction [L3]
+  const ctx = new Proxy({}, {get(_t, p) { return p === 'measureText' ? s => ({width: String(s).length * 7}) : () => {} }, set() { return true }})
+  const stage = createFallback2DStage({canvas: {width: 0, height: 0, getContext: () => ctx, getBoundingClientRect: () => ({left: 0, top: 0})}, THREE: fakeThree(), initialViewMode: 'fp25d'})
+  stage.triggerAction('guard', {hold: true, duration: 0})
+  assert.equal(stage.getFpState().action, 'guard')
+  stage.clearAction('guard')
+  assert.equal(stage.getFpState().action, 'idle')
 })

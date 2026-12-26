@@ -540,9 +540,11 @@ def create_app(
         is_private_nostore = p in ("/api/ops", "/api/play") or p.startswith(("/api/ops/", "/api/play/", "/api/v4/phone/"))
         if p.startswith("/api/v4/phone/"):
             try:
-                from scaffold.coordinator.routes_phone import read_bounded_body, verify_phone_request
+                from scaffold.coordinator.routes_phone import PhoneHttpError, read_bounded_body, verify_phone_request
                 raw_body = await read_bounded_body(request)
                 verify_phone_request(request, phone_auth_ctx, raw_body)
+            except PhoneHttpError as exc:
+                return JSONResponse(status_code=exc.status_code, content={"ok": False, "detail": exc.detail, "error_code": exc.error_code}, headers={"Cache-Control": "no-store, private"})
             except HTTPException as exc:
                 return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail}, headers={"Cache-Control": "no-store, private"})
         elif p.startswith("/api/"):
@@ -1215,6 +1217,8 @@ def create_app(
                     ts.close()
                 _kill_sensors_safe("harmonia_stop")
                 _lock_f13_vaults_safe("harmonia_stop")
+                phone_stop_res = _run_phone_stop_hooks()
+                res = {**res, "phone_stop": phone_stop_res}
             hub.publish({"type": "override", "result": res})
             return res
         except PermissionError as exc:
@@ -1293,18 +1297,24 @@ def create_app(
         finally:
             m.close()
 
+    def _run_phone_stop_hooks() -> dict[str, Any]:
+        stopped_total = 0
+        errors: list[str] = []
+        for _hook in list(_phone_stop_hooks):
+            try:
+                stopped_total += int(_hook() or 0)
+            except Exception as exc:
+                errors.append(f"{type(exc).__name__}: {exc}")
+        return {"stopped_tasks_count": stopped_total, "incomplete": bool(errors), "errors": errors}
+
     def _execute_global_stop() -> dict[str, Any]:
         _f17_gates.close_motion("global_stop")  # F17 B17: before _do_stop, which can raise
         res = _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl)
         sm_res = _get_v4_safe_mode().enter_safe_mode(reason="user_stop", actor="user")
         sensor_res = _kill_sensors_safe("global_stop")
         _lock_f13_vaults_safe("global_stop")
-        for _hook in list(_phone_stop_hooks):
-            try:
-                _hook()
-            except Exception:
-                pass
-        return {**res, "safe_mode": sm_res, "sensors": sensor_res}
+        phone_stop_res = _run_phone_stop_hooks()
+        return {**res, "safe_mode": sm_res, "sensors": sensor_res, "phone_stop": phone_stop_res}
 
     @app.post("/api/stop")
     async def immediate_stop(request: Request):
@@ -7211,8 +7221,19 @@ def create_app(
         "recovery_code": recovery_code,
     }))
 
+    from scaffold.coordinator.phone_auth import PhoneHttpError as _PhoneHttpError, reconcile_coordinator_task as _reconcile_phone_task
+    from scaffold.coordinator.phone_store import PhoneCompanionStore as _PhoneCompanionStore
     from scaffold.coordinator.routes_phone import build_routers as _build_phone_routers, create_companion_app as _create_companion_app
     from scaffold.v4_runtime.mesh_lan_gate import MeshLanConfig as _MeshLanConfig
+
+    app.add_exception_handler(
+        _PhoneHttpError,
+        lambda _req, exc: JSONResponse(
+            status_code=exc.status_code,
+            content={"ok": False, "detail": exc.detail, "error_code": exc.error_code},
+            headers={"Cache-Control": "no-store, private"},
+        ),
+    )
 
     _desktop_bound_port = int(ready_info.get("port") or 8765) if isinstance(ready_info, dict) else 8765
     _desktop_mesh_cfg = _MeshLanConfig(lan_enabled=False, bind_host="127.0.0.1", mdns_enabled=False, port=_desktop_bound_port)
@@ -7227,6 +7248,22 @@ def create_app(
         else None
     )
 
+    _shared_phone_store = _PhoneCompanionStore(
+        state_root / "phone_companion.sqlite",
+        get_db_key_hex=lambda: _comp_vault_keys()[0],
+    )
+
+    def _single_phone_stop_hook() -> int:
+        stopped_rows = _shared_phone_store.stop_active()
+        for _row in stopped_rows:
+            try:
+                _reconcile_phone_task(phone_auth_ctx, _shared_phone_store, _row, _row.get("device_id"), event_kind="phone_stopped", detail={"state": "stopped", "revision": _row["revision"]})
+            except Exception:
+                pass
+        return len(stopped_rows)
+
+    _phone_stop_hooks.append(_single_phone_stop_hook)
+
     phone_auth_ctx.update({
         "state_root": state_root,
         "genesis_dir": _REPO_ROOT / "scaffold" / "interface" / "genesis",
@@ -7236,11 +7273,11 @@ def create_app(
         "is_stopped": _comp_is_stopped,
         "get_device_mesh": _get_v4_device_mesh,
         "get_vault_db_key_hex": lambda: _comp_vault_keys()[0],
+        "phone_store": _shared_phone_store,
         "open_tasks": open_tasks,
         "open_membrane": open_membrane,
         "firewall_check": _firewall_check,
         "do_stop": _execute_global_stop,
-        "register_phone_stop_hook": _phone_stop_hooks.append,
         "publish_event": hub.publish_threadsafe,
         "serve_page": _serve_page,
         "mesh_config": _desktop_mesh_cfg,

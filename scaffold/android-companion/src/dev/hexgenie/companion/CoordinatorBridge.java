@@ -21,6 +21,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import javax.net.ssl.HostnameVerifier;
@@ -57,6 +58,15 @@ public final class CoordinatorBridge {
             super("Coordinator HTTP " + statusCode + ": " + responseBody);
             this.statusCode = statusCode;
             this.responseBody = responseBody;
+        }
+        public String errorCode() {
+            try {
+                Map<String, Object> obj = MiniJson.parseObject(responseBody);
+                Object ec = obj.get("error_code");
+                return ec instanceof String ? (String) ec : "";
+            } catch (Exception ignored) {
+                return "";
+            }
         }
     }
 
@@ -266,29 +276,41 @@ public final class CoordinatorBridge {
     }
 
     /**
-     * Authenticate top-level `checkpoint` object strictly against expected job/effect/revision/state
-     * before writing any receipt into HandoffClient. Zero fallback defaults.
+     * Strictly authenticate the TOP-LEVEL `checkpoint` JSON object using MiniJson (no regex/indexOf).
+     * Requires exact expected job_id, expected effect_id, integer revision == prev+1, state, and digest.
      */
     public boolean verifyAndRecordApproveCheckpoint(String respJson, String expectedTaskId, String expectedDecision, long expectedPrevRevision, String expectedEffectId) {
-        String cpObj = extractJsonObject(respJson, "checkpoint");
-        if (cpObj == null) throw new SecurityException("Rejected malformed checkpoint receipt: missing checkpoint object");
-        String cpJob = extractJsonString(cpObj, "job_id");
-        String cpEff = extractJsonString(cpObj, "effect_id");
-        Long cpRev = extractJsonLong(cpObj, "revision");
-        String cpState = extractJsonString(cpObj, "state");
-        String cpDigest = extractJsonString(cpObj, "result_digest");
+        if (expectedTaskId == null || expectedTaskId.isEmpty() || expectedEffectId == null || expectedEffectId.isEmpty()) {
+            throw new SecurityException("Rejected checkpoint: missing expected job_id or effect_id");
+        }
+        final UUID jobUuid, effUuid;
+        try {
+            jobUuid = UUID.fromString(expectedTaskId);
+            effUuid = UUID.fromString(expectedEffectId);
+        } catch (IllegalArgumentException ex) {
+            throw new SecurityException("Rejected checkpoint: non-UUID expected identifier", ex);
+        }
+        Map<String, Object> root = MiniJson.parseObject(respJson);
+        Object rawCp = root.get("checkpoint");
+        if (!(rawCp instanceof Map<?, ?>)) {
+            throw new SecurityException("Rejected malformed checkpoint receipt: missing top-level checkpoint object");
+        }
+        @SuppressWarnings("unchecked")
+        Map<String, Object> cp = (Map<String, Object>) rawCp;
+        Object cpJob = cp.get("job_id");
+        Object cpEff = cp.get("effect_id");
+        Object cpRev = cp.get("revision");
+        Object cpState = cp.get("state");
+        Object cpDigest = cp.get("result_digest");
 
-        if (cpJob == null || !cpJob.equals(expectedTaskId)) {
+        if (!(cpJob instanceof String) || !expectedTaskId.equals(cpJob)) {
             throw new SecurityException("Rejected checkpoint: job_id mismatch");
         }
-        if (cpEff == null || cpEff.isEmpty()) {
-            throw new SecurityException("Rejected checkpoint: missing effect_id");
-        }
-        if (expectedEffectId != null && !expectedEffectId.isEmpty() && !cpEff.equals(expectedEffectId)) {
+        if (!(cpEff instanceof String) || !expectedEffectId.equals(cpEff)) {
             throw new SecurityException("Rejected checkpoint: effect_id mismatch");
         }
-        if (cpRev == null || cpRev.longValue() != expectedPrevRevision + 1L) {
-            throw new SecurityException("Rejected checkpoint: revision mismatch");
+        if (!(cpRev instanceof Long) || ((Long) cpRev).longValue() != expectedPrevRevision + 1L) {
+            throw new SecurityException("Rejected checkpoint: revision must be exact integer prev+1");
         }
         if ("approve".equals(expectedDecision)) {
             if (!"active".equals(cpState) || cpDigest != null) {
@@ -297,20 +319,13 @@ public final class CoordinatorBridge {
             return false;
         }
         String wantState = "complete".equals(expectedDecision) ? "completed" : "reject".equals(expectedDecision) ? "rejected" : null;
-        if (wantState == null || !wantState.equals(cpState)) {
+        if (wantState == null || !(cpState instanceof String) || !wantState.equals(cpState)) {
             throw new SecurityException("Rejected checkpoint: unexpected terminal state " + cpState);
         }
-        if (cpDigest == null || !cpDigest.matches("^[0-9a-f]{64}$")) {
+        if (!(cpDigest instanceof String) || !((String) cpDigest).matches("^[0-9a-f]{64}$")) {
             throw new SecurityException("Rejected checkpoint: missing/malformed result_digest");
         }
-        UUID jobUuid, effUuid;
-        try {
-            jobUuid = UUID.fromString(cpJob);
-            effUuid = UUID.fromString(cpEff);
-        } catch (IllegalArgumentException ex) {
-            throw new SecurityException("Rejected checkpoint: non-UUID identifier", ex);
-        }
-        return recordCheckpointReceipt(jobUuid, effUuid, cpRev.longValue(), cpDigest);
+        return recordCheckpointReceipt(jobUuid, effUuid, ((Long) cpRev).longValue(), (String) cpDigest);
     }
 
     private String signedCall(String method, String path, String jsonBody) throws IOException {
@@ -421,57 +436,5 @@ public final class CoordinatorBridge {
             }
             return new String(out.toByteArray(), StandardCharsets.UTF_8);
         }
-    }
-
-    static String extractJsonObject(String json, String key) {
-        if (json == null) return null;
-        int idx = json.indexOf("\"" + key + "\"");
-        if (idx < 0) return null;
-        int p = json.indexOf(':', idx + key.length() + 2);
-        if (p < 0) return null;
-        p++;
-        while (p < json.length() && Character.isWhitespace(json.charAt(p))) p++;
-        if (p >= json.length() || json.charAt(p) != '{') return null;
-        int depth = 0; boolean inStr = false, esc = false;
-        for (int i = p; i < json.length(); i++) {
-            char c = json.charAt(i);
-            if (inStr) { if (esc) esc = false; else if (c == '\\') esc = true; else if (c == '"') inStr = false; continue; }
-            if (c == '"') inStr = true;
-            else if (c == '{') depth++;
-            else if (c == '}') { if (--depth == 0) return json.substring(p, i + 1); }
-        }
-        return null;
-    }
-
-    static String extractJsonString(String obj, String key) {
-        int idx = obj.indexOf("\"" + key + "\"");
-        if (idx < 0) return null;
-        int p = obj.indexOf(':', idx + key.length() + 2);
-        if (p < 0) return null;
-        p++;
-        while (p < obj.length() && Character.isWhitespace(obj.charAt(p))) p++;
-        if (p >= obj.length() || obj.charAt(p) != '"') return null;
-        int end = p + 1;
-        while (end < obj.length()) {
-            char c = obj.charAt(end);
-            if (c == '\\') { end += 2; continue; }
-            if (c == '"') return obj.substring(p + 1, end);
-            end++;
-        }
-        return null;
-    }
-
-    static Long extractJsonLong(String obj, String key) {
-        int idx = obj.indexOf("\"" + key + "\"");
-        if (idx < 0) return null;
-        int p = obj.indexOf(':', idx + key.length() + 2);
-        if (p < 0) return null;
-        p++;
-        while (p < obj.length() && Character.isWhitespace(obj.charAt(p))) p++;
-        int end = p;
-        if (end < obj.length() && obj.charAt(end) == '-') end++;
-        while (end < obj.length() && Character.isDigit(obj.charAt(end))) end++;
-        if (end == p) return null;
-        try { return Long.parseLong(obj.substring(p, end)); } catch (NumberFormatException e) { return null; }
     }
 }

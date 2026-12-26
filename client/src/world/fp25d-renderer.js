@@ -13,6 +13,8 @@ const RAMP_FLOOR = ' .:-~='
 const EYE_Y = 5
 const HALF_FOV = Math.tan((66 * Math.PI) / 360)
 const MAX_RAY_DIST = 48
+export const INTERACT_MAX_DIST = 6.5
+export const INTERACT_MIN_DOT = 0.88
 
 const THEME_PAL = Object.freeze({
   arcane: Object.freeze({fog: 0.085, sky: '#28305e', horizon: '#4e4880', floor: '#2b4036', wall: '#6ff0da', wallAlt: '#8f6a9c', ceiling: '#5d5890', hud: '#fbf1e4', dim: '#7a72ad', minimapWall: '#4fc08a'}),
@@ -64,41 +66,58 @@ function forwardFromYaw(yaw) {
 
 /**
  * DDA raycast matching player.js coordinate convention.
- * Captures upper overhangs/lintels AND isolated floor-level blocks/window sills (`lowSpans`).
+ * Clips outside-base rays into [0, W) x [0, D) and captures upper lintels plus isolated lowSpans.
  */
 export function raycastColumn(room, ox, oz, dirX, dirZ, maxDist = MAX_RAY_DIST) {
-  let mx = Math.floor(ox), mz = Math.floor(oz)
   const dx = dirX === 0 ? 1e-9 : dirX, dz = dirZ === 0 ? 1e-9 : dirZ
+  let startX = ox, startZ = oz, tBase = 0, enterSide = 0
+  if (ox < 0 || ox >= W || oz < 0 || oz >= D) {
+    const tx0 = (0 - ox) / dx, tx1 = (W - ox) / dx
+    const tz0 = (0 - oz) / dz, tz1 = (D - oz) / dz
+    const tminX = Math.min(tx0, tx1), tmaxX = Math.max(tx0, tx1)
+    const tminZ = Math.min(tz0, tz1), tmaxZ = Math.max(tz0, tz1)
+    const tEnter = Math.max(tminX, tminZ), tExit = Math.min(tmaxX, tmaxZ)
+    if (tExit < 0 || tEnter > maxDist || tEnter > tExit) {
+      return {hit: false, dist: maxDist, side: 0, id: 0, tall: 0, lintel: null, lowSpans: [], mx: Math.floor(ox), mz: Math.floor(oz)}
+    }
+    tBase = Math.max(0, tEnter)
+    enterSide = tminX >= tminZ ? 0 : 1
+    startX = ox + dx * (tBase + 1e-4)
+    startZ = oz + dz * (tBase + 1e-4)
+  }
+  let mx = Math.floor(startX), mz = Math.floor(startZ)
   const deltaX = Math.abs(1 / dx), deltaZ = Math.abs(1 / dz)
   const stepX = dx < 0 ? -1 : 1, stepZ = dz < 0 ? -1 : 1
-  let sideX = dx < 0 ? (ox - mx) * deltaX : (mx + 1 - ox) * deltaX
-  let sideZ = dz < 0 ? (oz - mz) * deltaZ : (mz + 1 - oz) * deltaZ
-  let side = 0, dist = 0, lintel = null
+  let sideX = dx < 0 ? (startX - mx) * deltaX : (mx + 1 - startX) * deltaX
+  let sideZ = dz < 0 ? (startZ - mz) * deltaZ : (mz + 1 - startZ) * deltaZ
+  let side = enterSide, dist = tBase, lintel = null
   const lowSpans = []
 
+  const checkCell = (cx, cz, d, sd) => {
+    const low = blockAt(room, cx, 4, cz), eye = blockAt(room, cx, EYE_Y, cz)
+    const up = blockAt(room, cx, 6, cz), high = blockAt(room, cx, 7, cz) || blockAt(room, cx, 8, cz)
+    const solidId = eye || (low && up ? low : 0)
+    if (solidId) {
+      return {hit: true, dist: Math.max(0.08, d), side: sd, id: solidId, tall: high ? 4 : up ? 3 : 2, low, eye, up, lintel, lowSpans, mx: cx, mz: cz}
+    }
+    if (low && lowSpans.length < 6) lowSpans.push({dist: Math.max(0.08, d), side: sd, id: low, mx: cx, mz: cz})
+    if ((up || high) && !lintel) lintel = {dist: Math.max(0.08, d), side: sd, id: up || high, high: Boolean(high)}
+    return null
+  }
+
+  if (tBase > 0 && mx >= 0 && mx < W && mz >= 0 && mz < D) {
+    const first = checkCell(mx, mz, tBase, enterSide)
+    if (first) return first
+  }
+
   for (let i = 0; i < 128 && dist < maxDist; i++) {
-    if (sideX < sideZ) { sideX += deltaX; mx += stepX; side = 0; dist = sideX - deltaX }
-    else { sideZ += deltaZ; mz += stepZ; side = 1; dist = sideZ - deltaZ }
+    if (sideX < sideZ) { sideX += deltaX; mx += stepX; side = 0; dist = tBase + (sideX - deltaX) }
+    else { sideZ += deltaZ; mz += stepZ; side = 1; dist = tBase + (sideZ - deltaZ) }
     if (mx < 0 || mx >= W || mz < 0 || mz >= D) {
       return {hit: false, dist: maxDist, side, id: 0, tall: 0, lintel, lowSpans, mx, mz}
     }
-    const low = blockAt(room, mx, 4, mz)
-    const eye = blockAt(room, mx, EYE_Y, mz)
-    const up = blockAt(room, mx, 6, mz)
-    const high = blockAt(room, mx, 7, mz) || blockAt(room, mx, 8, mz)
-    const solidId = eye || (low && up ? low : 0)
-    if (solidId) {
-      let tall = 2
-      if (up) tall = 3
-      if (high) tall = 4
-      return {hit: true, dist: Math.max(0.08, dist), side, id: solidId, tall, low, eye, up, lintel, lowSpans, mx, mz}
-    }
-    if (low && lowSpans.length < 6) {
-      lowSpans.push({dist: Math.max(0.08, dist), side, id: low, mx, mz})
-    }
-    if ((up || high) && !lintel) {
-      lintel = {dist: Math.max(0.08, dist), side, id: up || high, high: Boolean(high)}
-    }
+    const res = checkCell(mx, mz, dist, side)
+    if (res) return res
   }
   return {hit: false, dist: maxDist, side, id: 0, tall: 0, lintel, lowSpans, mx, mz}
 }
@@ -152,17 +171,21 @@ export function collectBaseEntities(snap) {
   return out
 }
 
-/** Decoupled horizontal-plane center-target query enforcing wall line-of-sight occlusion. */
-export function pickCenterEntity(snap, {maxDist = 12, minDot = 0.72} = {}) {
+/** Unified frustum + line-of-sight center-target query shared across renderers and interaction. */
+export function pickCenterEntity(snap, {maxDist = INTERACT_MAX_DIST, minDot = INTERACT_MIN_DOT, allowedIds = null} = {}) {
   const player = snap?.player
   if (!player) return null
-  const {fx, fz} = forwardFromYaw(snap.yaw)
+  const {fx, fz, rx, rz} = forwardFromYaw(snap.yaw)
   let best = null
   for (const ent of collectBaseEntities(snap)) {
+    if (allowedIds && !allowedIds.has(ent.id)) continue
     const dx = ent.x - player.x, dz = ent.z - player.z
     const dist = Math.hypot(dx, dz)
     if (dist < 0.25 || dist > maxDist) continue
-    const dot = (dx * fx + dz * fz) / dist
+    const camZ = dx * fx + dz * fz
+    const camX = dx * rx + dz * rz
+    if (camZ <= 0.35 || Math.abs(camX) > camZ * HALF_FOV) continue
+    const dot = camZ / dist
     if (dot < minDot) continue
     if (!hasLineOfSight(snap.room, player.x, player.z, ent.x, ent.z)) continue
     if (!best || dist < best.dist) best = {...ent, dist, dot}
@@ -285,6 +308,7 @@ export function renderFp25D(sheet, snap, state) {
   visible.sort((a, b) => b.camZ - a.camZ)
 
   let drawnCount = 0
+  const drawnIds = new Set()
   for (const v of visible) {
     const sp = getEntitySprite(v.ent, {timeSec: state.timeSec, camX: p.x, camZ: p.z, reduced: state.reduced})
     const fog = computeFogFactor(v.camZ, pal.fog * 0.8)
@@ -311,6 +335,7 @@ export function renderFp25D(sheet, snap, state) {
     }
     if (!anyUnoccluded) continue
     drawnCount++
+    drawnIds.add(v.ent.id)
     if (v.camZ < 20 && rStart > topRow + 1) {
       const barFrac = v.ent.kind === 'foe' ? (v.ent.hp / Math.max(1, v.ent.maxHp)) : v.ent.progress
       const tag = barFrac != null ? `[${'#'.repeat(Math.round(barFrac * 4)).padEnd(4, '.')}]` : String(v.ent.name).slice(0, 10)
@@ -318,7 +343,7 @@ export function renderFp25D(sheet, snap, state) {
     }
   }
 
-  const target = pickCenterEntity(snap)
+  const target = pickCenterEntity(snap, {allowedIds: drawnIds})
   drawMinimap(sheet, snap, pal, cols, rows, forwardFromYaw)
   drawSpatialOverlay(sheet, {cols, rows, pal, action: state.action, actionTimer: state.actionTimer, timeSec: state.timeSec, reduced: state.reduced, target, entities, zBuf, px: p.x, pz: p.z, fx, fz, rx, rz, halfFov: HALF_FOV})
   return {viewMode: 'fp25d', visibleEntities: drawnCount, targetEntity: target, zBufCols: cols}
@@ -338,7 +363,7 @@ export function renderFp2D(sheet, snap, state) {
     {d: 4, w: 0.36, h: 0.34}, {d: 3, w: 0.46, h: 0.44}, {d: 2, w: 0.60, h: 0.56}, {d: 1, w: 0.78, h: 0.70},
   ]
   const cellInfo = (wx, wz) => {
-    if (wx < 0 || wx >= W || wz < 0 || wz >= D) return {id: 3, lowOnly: false}
+    if (wx < 0 || wx >= W || wz < 0 || wz >= D) return {id: 0, lowOnly: false}
     const low = blockAt(room, wx, 4, wz), eye = blockAt(room, wx, EYE_Y, wz)
     return {id: eye || low, lowOnly: Boolean(low && !eye)}
   }
@@ -365,27 +390,29 @@ export function renderFp2D(sheet, snap, state) {
     }
   }
 
-  // Draw only entities with unobstructed line of sight, sorted back-to-front
+  // Draw only entities inside the shared frustum with unobstructed line of sight, sorted back-to-front
   const entities = collectBaseEntities(snap)
   const vis = []
+  const drawnIds = new Set()
   for (const ent of entities) {
     const dx = ent.x - p.x, dz = ent.z - p.z
     const dist = dx * fx + dz * fz, lat = dx * rx + dz * rz
-    if (dist < 0.6 || dist > 14 || Math.abs(lat) > dist * 0.9) continue
+    if (dist <= 0.35 || dist > 14 || Math.abs(lat) > dist * HALF_FOV) continue
     if (!hasLineOfSight(room, p.x, p.z, ent.x, ent.z)) continue
     vis.push({ent, dist, lat})
+    drawnIds.add(ent.id)
   }
   vis.sort((a, b) => b.dist - a.dist)
   for (const {ent, dist, lat} of vis) {
     const sp = getEntitySprite(ent, {timeSec: state.timeSec, camX: p.x, camZ: p.z, reduced: state.reduced})
     const ink = hexShade(sp.ink, 0.3 + computeFogFactor(dist, pal.fog * 1.1) * 0.9)
-    const sc = Math.round(midC + (lat / dist) * (cols * 0.42)), sr = Math.min(rows - 4, Math.max(4, midR - (sp.rows.length >> 1)))
+    const sc = Math.round(midC + (lat / (dist * HALF_FOV)) * (cols * 0.42)), sr = Math.min(rows - 4, Math.max(4, midR - (sp.rows.length >> 1)))
     for (let r = 0; r < sp.rows.length; r++) {
       const line = sp.rows[r], c0 = sc - (line.length >> 1)
       for (let c = 0; c < line.length; c++) if (line[c] !== ' ') sheet.put(c0 + c, sr + r, line[c], ink)
     }
   }
-  const target = pickCenterEntity(snap)
+  const target = pickCenterEntity(snap, {allowedIds: drawnIds})
   drawMinimap(sheet, snap, pal, cols, rows, forwardFromYaw)
   drawSpatialOverlay(sheet, {cols, rows, pal, action: state.action, actionTimer: state.actionTimer, timeSec: state.timeSec, reduced: state.reduced, target, entities: vis.map(v => v.ent), zBuf: null, px: p.x, pz: p.z, fx, fz, rx, rz, halfFov: HALF_FOV})
   return {viewMode: 'fp2d', visibleEntities: vis.length, targetEntity: target, zBufCols: 0}

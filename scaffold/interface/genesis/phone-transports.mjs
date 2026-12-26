@@ -1,4 +1,5 @@
 // Phone Genie transports: offline demo, async Android native bridge, and loopback PC HTTP.
+// Enforces session-generation fencing, monotonic STOP ordering, and machine error codes.
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]'])
 
@@ -9,6 +10,8 @@ export const STATUS_LABELS = {
   offline: 'Offline Demo',
   disconnected: 'Disconnected',
   revoked: 'Revoked',
+  forbidden: 'Forbidden',
+  auth_error: 'Auth Error',
 }
 
 function readCoordinatorMeta() {
@@ -27,8 +30,17 @@ function readCoordinatorMeta() {
 function makeBridgeError(obj, fallback = 'Bridge error') {
   const err = new Error(obj?.error || obj?.detail || fallback)
   if (obj?.status) err.connStatus = obj.status
+  if (obj?.error_code) err.errorCode = obj.error_code
   if (obj?.http_code) err.httpCode = obj.http_code
+  if (obj?.stale) err.stale = true
   return err
+}
+
+function statusFromHttp(statusCode, errorCode) {
+  if (errorCode === 'device_revoked') return 'revoked'
+  if (errorCode === 'guest_mode' || errorCode === 'firewall_blocked' || errorCode === 'policy_forbidden' || errorCode === 'device_role_forbidden') return 'forbidden'
+  if (statusCode === 401) return 'auth_error'
+  return null
 }
 
 function createOfflineDemoTransport() {
@@ -74,7 +86,7 @@ function createOfflineDemoTransport() {
         if (active) { active.state = 'stopped'; active.active_form = 'tool-shield'; receipts.unshift({...active}); active = null }
         return {...snap(), disposition: 'stopped'}
       }
-      if (stopLatched) throw makeBridgeError({error: 'STOP is latched — resume explicitly after clearing STOP.'})
+      if (stopLatched) throw makeBridgeError({error: 'STOP is latched — tap Clear STOP & Resume first.', error_code: 'stop_latched'})
       const [shapeId, tool] = classify(text)
       const needsAppr = /\b(approve|delete|remove|publish|ship|send)\b/i.test(text)
       const task = {
@@ -84,12 +96,11 @@ function createOfflineDemoTransport() {
         needs_approval: needsAppr, progress: needsAppr ? 0 : null,
       }
       if (!active && !queue.length) { active = task; return {...snap(), disposition: 'active', task} }
-      task.state = 'queued'; task.progress = 0
-      queue.push(task)
+      task.state = 'queued'; task.progress = 0; queue.push(task)
       return {...snap(), disposition: 'queued', queue_position: queue.length, task}
     },
     async approve(taskId, decision, revision) {
-      if (stopLatched && (decision === 'approve' || decision === 'complete')) throw makeBridgeError({error: 'STOP is latched — clear stop first.'})
+      if (stopLatched && (decision === 'approve' || decision === 'complete')) throw makeBridgeError({error: 'STOP is latched — clear stop first.', error_code: 'stop_latched'})
       if (!active || active.task_id !== taskId || active.revision !== revision) throw Error('Task changed — refresh first.')
       if (active.state === 'waiting_approval' && decision === 'complete') throw Error('Approve waiting task before completing.')
       if (active.state === 'active' && decision === 'approve') throw Error('Active task is already approved.')
@@ -116,37 +127,85 @@ function createOfflineDemoTransport() {
 
 function createAndroidTransport(bridge) {
   const pending = new Map()
-  let reqSeq = 0, connStatus = 'unpaired'
+  let reqSeq = 0, sessionGen = 0, stopFloorSeq = 0, connStatus = 'unpaired'
   try {
     const cfg = typeof bridge.getConfig === 'function' ? JSON.parse(bridge.getConfig()) : null
     connStatus = cfg?.paired ? 'paired' : 'unpaired'
   } catch { connStatus = 'unpaired' }
 
+  const rejectStale = (slot, reason = 'Superseded by newer session or STOP') => {
+    slot.reject(makeBridgeError({status: 'superseded', stale: true, error_code: 'session_changed', error: reason}))
+  }
+
   globalThis.__genieBridgeResolve = (reqId, rawJson) => {
     const slot = pending.get(reqId)
     if (!slot) return
     pending.delete(reqId); clearTimeout(slot.timer)
+    // Fence callbacks from superseded pairing sessions OR older than a resolved STOP.
+    if (slot.op !== 'pair' && slot.op !== 'unpair' && slot.gen !== sessionGen) {
+      return rejectStale(slot, 'Callback belonged to previous session')
+    }
+    if (slot.op !== 'stop' && slot.op !== 'unpair' && slot.op !== 'pair' && slot.seq < stopFloorSeq) {
+      return rejectStale(slot, 'Callback superseded by STOP')
+    }
     try {
       const obj = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson
-      if (obj && obj.ok === false) { if (obj.status) connStatus = obj.status; slot.reject(makeBridgeError(obj)) }
-      else { connStatus = obj?.status === 'unpaired' ? 'unpaired' : 'paired'; slot.resolve(obj) }
-    } catch (e) { connStatus = 'disconnected'; slot.reject(e) }
+      if (obj && obj.ok === false) {
+        if (obj.status === 'superseded' || obj.status === 'cancelled') return rejectStale(slot, obj.error)
+        if (obj.status && slot.gen === sessionGen && connStatus !== 'unpaired') connStatus = obj.status
+        else if (slot.op === 'pair' && obj.status) connStatus = obj.status
+        return slot.reject(makeBridgeError(obj))
+      }
+      if (slot.op === 'unpair') {
+        sessionGen += 1
+        connStatus = 'unpaired'
+        return slot.resolve(obj)
+      }
+      if (slot.op === 'pair') {
+        sessionGen += 1
+        connStatus = 'paired'
+        return slot.resolve(obj)
+      }
+      if (slot.op === 'stop') stopFloorSeq = Math.max(stopFloorSeq, slot.seq)
+      if (obj?.status === 'unpaired') connStatus = 'unpaired'
+      else if (slot.gen === sessionGen && connStatus !== 'unpaired') connStatus = 'paired'
+      slot.resolve(obj)
+    } catch (e) {
+      if (slot.gen === sessionGen && connStatus !== 'unpaired') connStatus = 'disconnected'
+      slot.reject(e)
+    }
   }
 
   const invoke = (op, payload = {}, timeoutMs = 12000) => {
+    const mySeq = ++reqSeq
+    if (op === 'unpair') {
+      sessionGen += 1
+      connStatus = 'unpaired'
+      for (const [id, slot] of [...pending.entries()]) {
+        clearTimeout(slot.timer); pending.delete(id); rejectStale(slot)
+      }
+    }
+    const myGen = sessionGen
     if (typeof bridge.callAsync === 'function') {
-      const reqId = `req-${++reqSeq}`
+      const reqId = `req-${mySeq}`
       return new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
-          pending.delete(reqId); connStatus = 'disconnected'
-          reject(makeBridgeError({status: 'disconnected', error: 'Coordinator request timed out'}))
+          const slot = pending.get(reqId)
+          if (!slot) return
+          pending.delete(reqId)
+          if (slot.gen !== sessionGen) return rejectStale(slot)
+          if (connStatus !== 'unpaired') connStatus = 'disconnected'
+          reject(makeBridgeError({status: 'disconnected', error_code: 'timeout', error: 'Coordinator request timed out'}))
         }, timeoutMs)
-        pending.set(reqId, {resolve, reject, timer})
+        pending.set(reqId, {resolve, reject, timer, op, gen: myGen, seq: mySeq})
         try { bridge.callAsync(reqId, op, JSON.stringify(payload)) }
         catch (e) { pending.delete(reqId); clearTimeout(timer); reject(e) }
       })
     }
     return Promise.resolve().then(() => {
+      if (op !== 'pair' && op !== 'unpair' && myGen !== sessionGen) {
+        throw makeBridgeError({status: 'superseded', stale: true, error: 'Session changed'})
+      }
       const raw = op === 'getState' ? bridge.getState()
         : op === 'sendCommand' ? bridge.sendCommand(payload.text, payload.idempotency_key)
           : op === 'approve' ? bridge.approve(payload.task_id, payload.decision, payload.revision, payload.effect_id)
@@ -155,8 +214,10 @@ function createAndroidTransport(bridge) {
                 : op === 'pair' ? bridge.pair(JSON.stringify(payload))
                   : bridge.unpair?.() ?? '{"ok":true,"status":"unpaired"}'
       const obj = typeof raw === 'string' ? JSON.parse(raw) : raw
-      if (obj && obj.ok === false) { if (obj.status) connStatus = obj.status; throw makeBridgeError(obj) }
-      connStatus = op === 'unpair' ? 'unpaired' : 'paired'
+      if (obj && obj.ok === false) { if (obj.status && myGen === sessionGen) connStatus = obj.status; throw makeBridgeError(obj) }
+      if (op === 'unpair') { sessionGen += 1; connStatus = 'unpaired' }
+      else if (op === 'pair') { sessionGen += 1; connStatus = 'paired' }
+      else if (myGen === sessionGen && connStatus !== 'unpaired') connStatus = 'paired'
       return obj
     })
   }
@@ -188,11 +249,12 @@ export function createTransport() {
       if (body !== undefined) { headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(body) }
       let res
       try { res = await fetch(meta.baseUrl + path, init) }
-      catch (e) { connStatus = 'disconnected'; throw makeBridgeError({status: 'disconnected', error: e.message || 'Disconnected from PC'}) }
+      catch (e) { connStatus = 'disconnected'; throw makeBridgeError({status: 'disconnected', error_code: 'network_error', error: e.message || 'Disconnected from PC'}) }
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        if (res.status === 403 && /revoked|guest|role/i.test(String(data?.detail || ''))) connStatus = 'revoked'
-        throw makeBridgeError({status: res.status === 403 ? connStatus : null, http_code: res.status, detail: data?.detail || `HTTP ${res.status}`})
+        const mapped = statusFromHttp(res.status, data?.error_code)
+        if (mapped) connStatus = mapped
+        throw makeBridgeError({status: mapped, error_code: data?.error_code, http_code: res.status, detail: data?.detail || `HTTP ${res.status}`})
       }
       connStatus = 'local'
       return data

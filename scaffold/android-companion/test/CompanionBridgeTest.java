@@ -126,10 +126,25 @@ public final class CompanionBridgeTest {
         check(br.verifyAndRecordApproveCheckpoint(good, job.toString(), "complete", 1, eff.toString()), "valid checkpoint records");
         check(!br.verifyAndRecordApproveCheckpoint(good, job.toString(), "complete", 1, eff.toString()), "duplicate returns false");
 
+        // Task text mentioning "checkpoint" before real top-level checkpoint MUST succeed
+        String withLiteral = "{\"task\":{\"text\":\"checkpoint\"},\"checkpoint\":{\"job_id\":\"" + job + "\",\"effect_id\":\"" + eff
+                + "\",\"revision\":2,\"state\":\"completed\",\"result_digest\":\"" + sha + "\"}}";
+        check(!br.verifyAndRecordApproveCheckpoint(withLiteral, job.toString(), "complete", 1, eff.toString()), "literal text before real checkpoint parses cleanly");
+
+        // Missing/empty expectedEffectId MUST be rejected
+        boolean emptyEffRejected = false;
+        try { br.verifyAndRecordApproveCheckpoint(good, job.toString(), "complete", 1, ""); }
+        catch (SecurityException ex) { emptyEffRejected = true; }
+        check(emptyEffRejected, "empty expectedEffectId must be rejected");
+
         String[] badCases = new String[]{
                 "{\"ok\":true}", // missing checkpoint
+                "{\"task\":{\"checkpoint\":{\"job_id\":\"" + job + "\",\"effect_id\":\"" + eff + "\",\"revision\":2,\"state\":\"completed\",\"result_digest\":\"" + sha + "\"}}}", // nested checkpoint only!
                 "{\"checkpoint\":{\"job_id\":\"" + UUID.randomUUID() + "\",\"effect_id\":\"" + eff + "\",\"revision\":2,\"state\":\"completed\",\"result_digest\":\"" + sha + "\"}}",
                 "{\"checkpoint\":{\"job_id\":\"" + job + "\",\"effect_id\":\"" + UUID.randomUUID() + "\",\"revision\":2,\"state\":\"completed\",\"result_digest\":\"" + sha + "\"}}",
+                "{\"checkpoint\":{\"job_id\":\"" + job + "\",\"effect_id\":\"" + eff + "\",\"revision\":2.0,\"state\":\"completed\",\"result_digest\":\"" + sha + "\"}}", // float revision!
+                "{\"checkpoint\":{\"job_id\":\"" + job + "\",\"effect_id\":\"" + eff + "\",\"revision\":2abc,\"state\":\"completed\",\"result_digest\":\"" + sha + "\"}}", // trailing junk!
+                "{\"checkpoint\":{\"job_id\":\"" + job + "\",\"effect_id\":\"" + eff + "\",\"revision\":2,\"revision\":2,\"state\":\"completed\",\"result_digest\":\"" + sha + "\"}}", // duplicate key!
                 "{\"checkpoint\":{\"job_id\":\"" + job + "\",\"effect_id\":\"" + eff + "\",\"revision\":9,\"state\":\"completed\",\"result_digest\":\"" + sha + "\"}}",
                 "{\"checkpoint\":{\"job_id\":\"" + job + "\",\"effect_id\":\"" + eff + "\",\"revision\":2,\"state\":\"active\",\"result_digest\":\"" + sha + "\"}}",
                 "{\"checkpoint\":{\"job_id\":\"" + job + "\",\"effect_id\":\"" + eff + "\",\"revision\":2,\"state\":\"completed\",\"result_digest\":\"short\"}}",
@@ -138,7 +153,7 @@ public final class CompanionBridgeTest {
             UUID j2 = UUID.randomUUID();
             boolean rejected = false;
             try {
-                br.verifyAndRecordApproveCheckpoint(badCases[i], i == 1 ? j2.toString() : job.toString(), "complete", 1, eff.toString());
+                br.verifyAndRecordApproveCheckpoint(badCases[i], i == 2 ? j2.toString() : job.toString(), "complete", 1, eff.toString());
             } catch (SecurityException ex) { rejected = true; }
             check(rejected, "Bad checkpoint case " + i + " must be rejected");
         }
@@ -175,13 +190,15 @@ public final class CompanionBridgeTest {
             String pairResp = br.pair(baseUrl, certSha, chId, nonce, secret, "java-test-phone");
             check(pairResp.contains("\"paired\""), "pair failed: " + pairResp);
             String cmdResp = br.sendCommand("Draft notes from Java", "java-cmd-1");
-            String taskObj = CoordinatorBridge.extractJsonObject(cmdResp, "task");
-            String taskId = CoordinatorBridge.extractJsonString(taskObj, "task_id");
-            String effId = CoordinatorBridge.extractJsonString(taskObj, "effect_id");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> taskObj = (Map<String, Object>) MiniJson.parseObject(cmdResp).get("task");
+            String taskId = taskObj != null ? (String) taskObj.get("task_id") : null;
+            String effId = taskObj != null ? (String) taskObj.get("effect_id") : null;
             check(taskId != null && effId != null, "missing task/effect ids: " + cmdResp);
             String doneResp = br.approveAndRecord(taskId, "complete", 1, effId);
-            String cpObj = CoordinatorBridge.extractJsonObject(doneResp, "checkpoint");
-            String digest = CoordinatorBridge.extractJsonString(cpObj, "result_digest");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> cpObj = (Map<String, Object>) MiniJson.parseObject(doneResp).get("checkpoint");
+            String digest = cpObj != null ? (String) cpObj.get("result_digest") : null;
             check(digest != null && digest.matches("[0-9a-f]{64}"), "missing digest: " + doneResp);
             check(!br.verifyAndRecordApproveCheckpoint(doneResp, taskId, "complete", 1, effId), "duplicate live receipt ignored");
             String cp = br.checkpoint(taskId);

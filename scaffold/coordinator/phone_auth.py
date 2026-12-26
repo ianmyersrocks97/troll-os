@@ -1,17 +1,26 @@
-"""Authentication, bounded body streaming, and TaskStore sync helpers for `/api/v4/phone/*`."""
+"""Authentication, machine error codes, Harmonia firewall binding, and TaskStore reconciliation for `/api/v4/phone/*`."""
 from __future__ import annotations
 
 import ipaddress
 import math
-import sqlite3
 from pathlib import Path
 from typing import Any
 
 from fastapi import HTTPException, Request
 
+from scaffold.coordinator.phone_store import PhoneStorageError, is_db_error
+
 PHONE_ROUTE_PREFIX = "/api/v4/phone/"
 PAIR_COMPLETE_PATH = "/api/v4/phone/pair/complete"
 MAX_PHONE_BODY_BYTES = 65536
+
+
+class PhoneHttpError(HTTPException):
+    """HTTPException carrying a stable machine-readable `error_code` for clients."""
+
+    def __init__(self, status_code: int, detail: str, error_code: str) -> None:
+        super().__init__(status_code=status_code, detail=detail)
+        self.error_code = error_code
 
 
 def _is_loopback_peer(peer_ip: str) -> bool:
@@ -33,18 +42,18 @@ async def read_bounded_body(request: Request, max_bytes: int = MAX_PHONE_BODY_BY
         try:
             cl = int(cl_raw.strip())
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail="Invalid Content-Length header") from exc
+            raise PhoneHttpError(400, "Invalid Content-Length header", "invalid_request") from exc
         if cl < 0:
-            raise HTTPException(status_code=400, detail="Invalid Content-Length header")
+            raise PhoneHttpError(400, "Invalid Content-Length header", "invalid_request")
         if cl > max_bytes:
-            raise HTTPException(status_code=413, detail=f"Phone request body exceeds {max_bytes} byte limit")
+            raise PhoneHttpError(413, f"Phone request body exceeds {max_bytes} byte limit", "body_too_large")
     buf = bytearray()
     async for chunk in request.stream():
         if not chunk:
             continue
         buf.extend(chunk)
         if len(buf) > max_bytes:
-            raise HTTPException(status_code=413, detail=f"Phone request body exceeds {max_bytes} byte limit")
+            raise PhoneHttpError(413, f"Phone request body exceeds {max_bytes} byte limit", "body_too_large")
     raw = bytes(buf)
     request.state.phone_raw_body = raw
     return raw
@@ -55,16 +64,14 @@ def trusted_mesh_and_port(request: Request, ctx: dict[str, Any]) -> tuple[Any, i
 
     cfg = ctx.get("mesh_config")
     if cfg is None:
-        raise HTTPException(status_code=503, detail="Phone mesh policy not initialized")
+        raise PhoneHttpError(503, "Phone mesh policy not initialized", "storage_unavailable")
     bound_port = int(ctx.get("bound_port") or cfg.port)
     server = request.scope.get("server")
     if isinstance(server, (tuple, list)) and len(server) >= 2 and server[1] is not None:
-        scope_host = str(server[0] or "")
-        if scope_host != "testserver":
-            if int(server[1]) != bound_port:
-                raise HTTPException(status_code=403, detail="OD14: listener port mismatch")
+        if str(server[0] or "") != "testserver" and int(server[1]) != bound_port:
+            raise PhoneHttpError(403, "OD14: listener port mismatch", "policy_forbidden")
     if bound_port in MODEL_SERVER_PORTS:
-        raise HTTPException(status_code=403, detail=f"OD14: refusing model-server port {bound_port}")
+        raise PhoneHttpError(403, f"OD14: refusing model-server port {bound_port}", "policy_forbidden")
     return cfg, bound_port
 
 
@@ -72,11 +79,11 @@ def validate_pair_peer_ip(peer_ip: str, *, lan_enabled: bool) -> None:
     from scaffold.v4_runtime.mesh_lan_gate import validate_mesh_bind_host
 
     if not peer_ip:
-        raise HTTPException(status_code=403, detail="OD14: missing peer IP")
+        raise PhoneHttpError(403, "OD14: missing peer IP", "policy_forbidden")
     try:
         validate_mesh_bind_host(peer_ip, lan_enabled=lan_enabled)
     except (PermissionError, ValueError) as exc:
-        raise HTTPException(status_code=403, detail=str(exc)) from exc
+        raise PhoneHttpError(403, str(exc), "policy_forbidden") from exc
 
 
 def _request_path_with_query(request: Request) -> str:
@@ -97,7 +104,7 @@ def verify_phone_request(
 
     if request.url.path == PAIR_COMPLETE_PATH:
         if ctx["is_guest"]():
-            raise HTTPException(status_code=403, detail="Guest mode cannot complete device pairing")
+            raise PhoneHttpError(403, "Guest mode cannot complete device pairing", "guest_mode")
         request.state.actor = "pair_bootstrap"
         request.state.device_id = None
         return {"mode": "pair_bootstrap"}
@@ -106,14 +113,14 @@ def verify_phone_request(
     has_device_hdr = bool(request.headers.get("x-hg-device-id") and request.headers.get("x-hg-device-sig"))
     if has_device_hdr:
         if ctx["is_guest"]():
-            raise HTTPException(status_code=403, detail="Guest mode cannot access phone companion")
+            raise PhoneHttpError(403, "Guest mode cannot access phone companion", "guest_mode")
         cfg, target_port = trusted_mesh_and_port(request, ctx)
         try:
             ts_val = float(request.headers.get("x-hg-device-ts") or "")
         except ValueError as exc:
-            raise HTTPException(status_code=401, detail="Invalid X-HG-Device-Ts") from exc
+            raise PhoneHttpError(401, "Invalid X-HG-Device-Ts", "auth_invalid") from exc
         if not math.isfinite(ts_val):
-            raise HTTPException(status_code=401, detail="Invalid X-HG-Device-Ts")
+            raise PhoneHttpError(401, "Invalid X-HG-Device-Ts", "auth_invalid")
         try:
             auth = authorize_lan_mesh_request(
                 ctx["get_device_mesh"](),
@@ -131,101 +138,184 @@ def verify_phone_request(
                 headers=dict(request.headers),
                 stop_latched=False,
             )
-        except (DeviceRevokedError, PermissionError, StopLatchedError) as exc:
-            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except DeviceRevokedError as exc:
+            raise PhoneHttpError(403, str(exc), "device_revoked") from exc
+        except (PermissionError, StopLatchedError) as exc:
+            raise PhoneHttpError(403, str(exc), "policy_forbidden") from exc
         except (PairingError, BadSignatureError) as exc:
-            raise HTTPException(status_code=401, detail=str(exc)) from exc
+            raise PhoneHttpError(401, str(exc), "auth_invalid") from exc
         except (ValueError, DeviceMeshError) as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-        except (sqlite3.Error, OSError) as exc:
-            raise HTTPException(status_code=503, detail=f"Device mesh storage error: {type(exc).__name__}") from exc
+            raise PhoneHttpError(400, str(exc), "invalid_request") from exc
+        except BaseException as exc:
+            if is_db_error(exc):
+                raise PhoneHttpError(503, f"Device mesh storage error: {type(exc).__name__}", "storage_unavailable") from exc
+            raise
         if auth.get("device_role") != "phone_companion":
-            raise HTTPException(status_code=403, detail="Device role is not permitted on phone companion routes")
+            raise PhoneHttpError(403, "Device role is not permitted on phone companion routes", "device_role_forbidden")
         request.state.actor = "paired_device"
         request.state.device_id = auth["device_id"]
         request.state.device_role = auth["device_role"]
         return auth
 
     if not allow_user_token:
-        raise HTTPException(status_code=401, detail="Paired Ed25519 device authentication required on companion listener")
+        raise PhoneHttpError(401, "Paired Ed25519 device authentication required on companion listener", "auth_invalid")
     if not _is_loopback_peer(peer_ip):
-        raise HTTPException(status_code=403, detail="Desktop token is restricted to loopback peers")
+        raise PhoneHttpError(403, "Desktop token is restricted to loopback peers", "policy_forbidden")
     ctx["check_origin"](request)
     ctx["check_token"](request)
     if getattr(request.state, "actor", "hive") != "user":
-        raise HTTPException(status_code=403, detail="M3: HIVE actor cannot use phone companion routes as user")
+        raise PhoneHttpError(403, "M3: HIVE actor cannot use phone companion routes as user", "device_role_forbidden")
     if ctx["is_guest"]():
-        raise HTTPException(status_code=403, detail="Guest mode cannot access phone companion")
+        raise PhoneHttpError(403, "Guest mode cannot access phone companion", "guest_mode")
     request.state.device_id = "pc_loopback"
     return {"mode": "loopback_user", "device_id": "pc_loopback"}
 
 
-def sync_coordinator_task_create(ctx: dict[str, Any], task: dict[str, Any], device_id: str | None) -> str | None:
+def evaluate_command_firewall(ctx: dict[str, Any], text: str, needs_appr: bool) -> dict[str, Any]:
+    """Evaluate FULL command text through Harmonia EffectFirewall; guarantee awaiting_confirm on ESCALATE."""
+    open_membrane = ctx.get("open_membrane")
+    firewall_check = ctx.get("firewall_check")
+    if open_membrane is None or firewall_check is None:
+        return {"verdict": "ALLOW", "rule_id": "none", "proposal_id": None}
+    m = open_membrane()
+    try:
+        try:
+            dec = firewall_check(
+                m,
+                actor="user",
+                tool_id="phone.command",
+                effect_kind="local_write",
+                targets=[str(Path(ctx["state_root"]) / "phone_companion.sqlite")],
+                risk_tier=2 if needs_appr else 1,
+                data_class="P1",
+                preview_plain=f"Record phone companion task: {text}",
+                metadata={"command_text": text},
+            )
+        except HTTPException as exc:
+            raise PhoneHttpError(exc.status_code, str(exc.detail), "firewall_blocked") from exc
+        except BaseException as exc:
+            if is_db_error(exc):
+                raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+            raise
+        bound_id: str | None = None
+        if dec.verdict == "ESCALATE":
+            cand = f"fw-{dec.proposal_id}"
+            existing = m.get_proposal(cand)
+            if existing is not None and existing.get("decision") == "awaiting_confirm":
+                bound_id = cand
+            else:
+                bound_id = f"phone-fw-{dec.proposal_id}"
+                m.submit(
+                    {
+                        "id": bound_id,
+                        "source": "harmonia",
+                        "kind": "ask_approval",
+                        "interruption_class": "critical",
+                        "risk_tier": 2,
+                        "data_class": "P1",
+                        "payload": {"say": text, "action_proposal_id": dec.proposal_id, "tool_id": "phone.command", "rule_id": dec.rule_id},
+                        "provenance": {"rule_id": dec.rule_id, "why_plain": dec.why_plain, "signals": [{"effect_kind": "local_write"}]},
+                        "overrides": ["not_now", "undo"],
+                    },
+                    actor="harmonia",
+                )
+        return {"verdict": dec.verdict, "rule_id": dec.rule_id, "proposal_id": bound_id}
+    finally:
+        m.close()
+
+
+def resolve_firewall_approval(ctx: dict[str, Any], proposal_id: str) -> None:
+    """Confirm and consume the matching Harmonia Membrane approval proposal before advancing."""
+    open_membrane = ctx.get("open_membrane")
+    if open_membrane is None:
+        return
+    m = open_membrane()
+    try:
+        existing = m.get_proposal(proposal_id)
+        if existing is None or existing.get("decision") != "awaiting_confirm":
+            raise PhoneHttpError(409, "Matching Harmonia approval proposal is missing or not awaiting confirmation", "approval_mismatch")
+        m.confirm_proposal(proposal_id, actor="user", read_back_confirmed=True)
+        m.consume_proposal(proposal_id, actor="user")
+    except PhoneHttpError:
+        raise
+    except (KeyError, PermissionError, ValueError) as exc:
+        raise PhoneHttpError(409, str(exc), "approval_mismatch") from exc
+    except BaseException as exc:
+        if is_db_error(exc):
+            raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+        raise
+    finally:
+        m.close()
+
+
+def reconcile_coordinator_task(
+    ctx: dict[str, Any],
+    store: Any,
+    task: dict[str, Any],
+    device_id: str | None,
+    *,
+    event_kind: str = "phone_sync",
+    detail: dict[str, Any] | None = None,
+) -> str | None:
+    """Idempotently create or update the canonical TaskStore record matching a phone_tasks row."""
     open_tasks = ctx.get("open_tasks")
     if open_tasks is None:
         return None
     ts = open_tasks()
     try:
-        rec = ts.record_operation_task(
-            kind="v4_route",
-            goal=task["text"],
-            role_id="plan",
-            summary={
-                "source": "phone_companion",
-                "phone_task_id": task["task_id"],
-                "tool_form": task["tool_form"],
-                "state": task["state"],
-                "device_id": device_id,
-                "progress": task["progress"],
-            },
-        )
-        return str(rec["id"])
-    finally:
-        ts.close()
+        coord_tid = task.get("coordinator_task_id")
+        rec = ts.store.get(f"task/{coord_tid}") if coord_tid else None
+        if rec is None:
+            for existing_id in ts._task_ids():
+                cand = ts.store.get(f"task/{existing_id}")
+                if cand and (cand.get("summary") or {}).get("phone_task_id") == task["task_id"]:
+                    rec = cand
+                    coord_tid = str(cand["id"])
+                    store.set_coordinator_task_id(task["task_id"], coord_tid)
+                    task["coordinator_task_id"] = coord_tid
+                    break
+        if rec is None:
+            rec = ts.record_operation_task(
+                kind="v4_route",
+                goal=task["text"],
+                role_id="plan",
+                summary={
+                    "source": "phone_companion",
+                    "phone_task_id": task["task_id"],
+                    "tool_form": task["tool_form"],
+                    "state": task["state"],
+                    "revision": task["revision"],
+                    "device_id": device_id,
+                    "progress": task["progress"],
+                    "firewall_proposal_id": task.get("firewall_proposal_id"),
+                },
+            )
+            coord_tid = str(rec["id"])
+            store.set_coordinator_task_id(task["task_id"], coord_tid)
+            task["coordinator_task_id"] = coord_tid
+            return coord_tid
 
-
-def sync_coordinator_task_update(ctx: dict[str, Any], task: dict[str, Any], decision: str) -> None:
-    coord_tid = task.get("coordinator_task_id")
-    open_tasks = ctx.get("open_tasks")
-    if not coord_tid or open_tasks is None:
-        return
-    ts = open_tasks()
-    try:
-        rec = ts.store.get(f"task/{coord_tid}")
-        if not rec:
-            return
         summary = dict(rec.get("summary") or {})
-        summary.update({
-            "state": task["state"],
-            "decision": decision,
-            "revision": task["revision"],
-            "result_digest": task["result_digest"],
-            "result_summary": task["result_summary"],
-            "progress": task["progress"],
-        })
-        rec["summary"] = summary
-        ts._append_event(rec, "phone_decision", {"decision": decision, "state": task["state"], "revision": task["revision"]})
-        ts.store.set(f"task/{coord_tid}", rec)
+        prev = (summary.get("state"), summary.get("revision"), summary.get("result_digest"))
+        curr = (task["state"], task["revision"], task.get("result_digest"))
+        if prev != curr or detail:
+            summary.update({
+                "state": task["state"],
+                "revision": task["revision"],
+                "result_digest": task.get("result_digest"),
+                "result_summary": task.get("result_summary"),
+                "progress": task.get("progress"),
+                "firewall_proposal_id": task.get("firewall_proposal_id"),
+            })
+            if detail and "decision" in detail:
+                summary["decision"] = detail["decision"]
+            rec["summary"] = summary
+            ts._append_event(rec, event_kind, detail or {"state": task["state"], "revision": task["revision"]})
+            ts.store.set(f"task/{coord_tid}", rec)
+        return coord_tid
+    except BaseException as exc:
+        if is_db_error(exc):
+            raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+        raise
     finally:
         ts.close()
-
-
-def check_command_firewall(ctx: dict[str, Any], text: str, needs_appr: bool) -> None:
-    open_membrane = ctx.get("open_membrane")
-    firewall_check = ctx.get("firewall_check")
-    if open_membrane is None or firewall_check is None:
-        return
-    m = open_membrane()
-    try:
-        firewall_check(
-            m,
-            actor="user",
-            tool_id="phone.command",
-            effect_kind="local_write",
-            targets=[str(Path(ctx["state_root"]) / "phone_companion.sqlite")],
-            risk_tier=2 if needs_appr else 1,
-            data_class="P1",
-            preview_plain=f"Record phone companion task: {text[:80]}",
-        )
-    finally:
-        m.close()

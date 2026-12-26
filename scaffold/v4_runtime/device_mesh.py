@@ -623,6 +623,8 @@ class DeviceMeshStore:
         actor: str = "user",
         guest_mode: bool = False,
         pairing_secret: str | None = None,
+        require_pairing_secret: bool = False,
+        required_device_role: str | None = None,
     ) -> dict[str, Any]:
         """Verify secret + Ed25519 challenge signature, consume challenge (single-use), and persist device atomically."""
         _require_user_not_guest(actor, guest_mode)
@@ -647,7 +649,13 @@ class DeviceMeshStore:
                     raise PairingError(f"pairing challenge already consumed (replay refused): {cid!r}")
                 if now > float(row["expires_at"]):
                     raise PairingError(f"pairing challenge expired: {cid!r}")
+                if required_device_role is not None and str(row["device_role"]) != required_device_role:
+                    raise PairingError(
+                        f"pairing challenge role mismatch: expected {required_device_role!r}, got {row['device_role']!r}"
+                    )
                 expected_hash = row["pairing_secret_hash"]
+                if require_pairing_secret and expected_hash is None:
+                    raise PairingError("pairing challenge was not issued by phone pairing protocol")
                 if expected_hash is not None:
                     if not isinstance(pairing_secret, str) or not pairing_secret:
                         raise PairingError("missing pairing_secret")
