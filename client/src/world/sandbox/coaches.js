@@ -15,7 +15,7 @@ export function createCoaches({THREE, GLTFLoader = null, bytesOf = null, makeMat
 
   function put(id, home, i, roam) {
     const legs = coachLegs(id), a = i * 2.4, x = home[0] + Math.cos(a) * 3.2 * (i % 3), z = home[1] + Math.sin(a) * 3.2 * (i % 3)
-    const it = {id, legs, home, roam, height: (HEIGHT[id] ?? 1.95) * (.9 + .02 * ((i * 37) % 10)), x, y: ground(x, z), z, vx: 0, vy: 0, vz: 0, yaw: i * 1.3, goal: null, wait: 1 + i % 4, state: 'train', t: 0, flee: 0, hp: 4, stride: i, gait: new THREE.Vector3(0, 0, legs), root: new THREE.Group()}
+    const it = {id, legs, home, start: [x, z], roam, height: (HEIGHT[id] ?? 1.95) * (.9 + .02 * ((i * 37) % 10)), x, y: ground(x, z), z, vx: 0, vy: 0, vz: 0, yaw: i * 1.3, goal: null, wait: 1 + i % 4, state: 'train', t: 0, flee: 0, hp: 4, stride: i, gait: new THREE.Vector3(0, 0, legs), root: new THREE.Group()}
     it.root.position.set(it.x, it.y, it.z); it.root.scale.setScalar(it.height); group.add(it.root); agents.push(it)
   }
   function clear() { round++; for (const a of agents) a.root.removeFromParent(); agents.length = 0; for (const o of owned) o.dispose(); owned = [] }
@@ -35,6 +35,8 @@ export function createCoaches({THREE, GLTFLoader = null, bytesOf = null, makeMat
       for (const a of agents) if (a.id === id) { const m = new THREE.Mesh(g, mat); m.castShadow = !lean; m.frustumCulled = false; stepBefore(m, uGait, a.gait); a.root.add(m) }
     })
   }
+  /** Everybody up, unhurt and back where they train. */
+  function reset() { for (const a of agents) { [a.x, a.z] = a.start; a.y = ground(a.x, a.z); a.vx = a.vy = a.vz = 0; a.hp = 4; a.state = 'train'; a.t = a.flee = 0; a.goal = null; a.wait = 1 } }
   function hurt(a, dx, dz, damage, force) {
     a.hp -= damage; const l = Math.hypot(dx, dz) || 1; a.vx = dx / l * force; a.vz = dz / l * force; a.vy = Math.max(2, force * .4)
     burst?.(v.set(a.x, a.y + a.height * .6, a.z), '#ffe69a', 18, 3)
@@ -45,7 +47,7 @@ export function createCoaches({THREE, GLTFLoader = null, bytesOf = null, makeMat
   const inFront = (a, origin, forward) => { v.set(a.x - origin.x, a.y + a.height * .5 - origin.y, a.z - origin.z); const d = v.length(); return a.state !== 'down' && d > .01 && d < 4.2 + a.height * .3 && v.divideScalar(d).dot(forward) > .42 ? d : 0 }
 
   return {
-    group, agents, setBiome,
+    group, agents, setBiome, reset,
     hasTargetNear: (origin, forward) => agents.some(a => inFront(a, origin, forward)),
     punch(origin, forward, {combo = 1} = {}) {
       let best = null, near = 1e9

@@ -22,8 +22,8 @@ test('seven biomes, and nothing lives in two of them', () => {
   for (const [id, l] of Object.entries(BIOME_LIFE)) {
     assert.ok(l.gods.every(g => GODS.includes(g)), id); assert.ok(l.herds.every(c => coachLegs(c) === 4), id + ' herd must have four legs')
     for (const c of [...l.herds, ...l.coaches]) assert.ok(life.bodies['coach-' + c], c)
-    // A god with an advert walks only in the city that shows it.
-    for (const other of Object.keys(BIOME_LIFE)) if (other !== id) assert.ok(!l.ads.some(a => BIOME_LIFE[other].gods.includes(a)), id)
+    // A god walks only in the city that shows his advert: everybody advertised there who has a body, and nobody else.
+    assert.deepEqual([...l.gods].sort(), l.ads.filter(a => GODS.includes(a)).sort(), id); assert.ok(l.gods.length, id)
   }
 })
 test('every biome has its own people, beasts, monsters and one kaiju', () => {
@@ -54,5 +54,7 @@ test('coaches train, run from a blow and get up again', () => {
   assert.ok(coaches.agents.some(a => a.id === 'hound' && a.legs === 4)); const a = coaches.agents[0], origin = new THREE.Vector3(a.x, 1.6, a.z + 2), ahead = new THREE.Vector3(0, 0, -1)
   assert.ok(coaches.hasTargetNear(origin, ahead)); assert.ok(coaches.punch(origin, ahead).hit)
   const from = Math.hypot(a.x - origin.x, a.z - origin.z); for (let i = 0; i < 40; i++) coaches.update(.05, origin); assert.ok(Math.hypot(a.x - origin.x, a.z - origin.z) > from + 3)
-  assert.ok(coaches.blast({x: a.x, z: a.z}, 5, 10).hits); a.hp = 0; a.state = 'down'; a.t = 0; for (let i = 0; i < 160; i++) coaches.update(.05, {x: 500, z: 500}); assert.notEqual(a.state, 'down'); assert.equal(a.hp, 4); coaches.dispose()
+  assert.ok(coaches.blast({x: a.x, z: a.z}, 5, 10).hits); a.hp = 0; a.state = 'down'; a.t = 0; for (let i = 0; i < 160; i++) coaches.update(.05, {x: 500, z: 500}); assert.notEqual(a.state, 'down'); assert.equal(a.hp, 4)
+  const stood = coaches.agents.map(c => c.start.join()); for (let i = 0; i < 2; i++) coaches.blast({x: a.x, z: a.z}, 500, 10); for (let i = 0; i < 20; i++) coaches.update(.05, origin); assert.ok(coaches.agents.every(c => c.state === 'down'))
+  coaches.reset(); assert.ok(coaches.agents.every((c, i) => c.state === 'train' && c.hp === 4 && [c.x, c.z].join() === stood[i])); coaches.dispose()
 })

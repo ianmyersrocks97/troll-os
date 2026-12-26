@@ -300,6 +300,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
       spellFX?.clear()
       arenaWorld.reset()
       citizens.reset()
+      coaches.reset()
       gtaMonsters.reset()
       viewmodel.clearRings()
       biomeLayer.applyBiome(currentBiomeId)

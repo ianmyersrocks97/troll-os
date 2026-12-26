@@ -406,7 +406,7 @@ void main(){
     mend(x, z, r) { healing.push({x, z, r, left: 1.6}); return pieces.mend(x, z, r) },
     /** A ring or row of walls that comes up out of the ground and stays until Reset. */
     raise(blocks) { const ids = build(blocks); ids.forEach((id, i) => rise.set(id, .7 + i % 7 * .06)); return ids },
-    reset() { pieces.rewind(mark); pieces.reset(); rise.clear(); healing.length = 0; heights.set(first); wound.fill(0); heat.fill(0); reshape(-HALF, -HALF, HALF, HALF); flush() },
+    reset() { pieces.rewind(mark); pieces.reset(); rise.clear(); healing.length = broken.length = 0; heights.set(first); wound.fill(0); heat.fill(0); reshape(-HALF, -HALF, HALF, HALF); flush() },
     tread(list) {
       grass.material.uniforms.uTread.value.forEach((v, i) => { const t = list[i]; t ? v.set(t.x, 0, t.z, t.r) : v.set(0, 0, 0, 0) })
       if (list[0]) {
