@@ -230,29 +230,38 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z)
   const trackM = m => { ownMats.push(m); return m }
 
   const steelMat = trackM(tagAsciiMaterial(new THREE.MeshStandardMaterial({
-    color: '#4c5766', metalness: 0.84, roughness: 0.28,
+    color: '#8da2ba', metalness: 0.44, roughness: 0.34, emissive: '#304052', emissiveIntensity: 0.34,
   }), 'metal'))
   const darkPlateMat = trackM(tagAsciiMaterial(new THREE.MeshStandardMaterial({
-    color: '#1e2530', metalness: 0.78, roughness: 0.34,
+    color: '#5d7086', metalness: 0.42, roughness: 0.38, emissive: '#202c3a', emissiveIntensity: 0.32,
   }), 'metal'))
   const copperMat = trackM(tagAsciiMaterial(new THREE.MeshStandardMaterial({
-    color: '#b8723e', metalness: 0.82, roughness: 0.28,
+    color: '#d47c42', metalness: 0.46, roughness: 0.30, emissive: '#4d2810', emissiveIntensity: 0.34,
   }), 'metal'))
   const brassGearMat = trackM(tagAsciiMaterial(new THREE.MeshStandardMaterial({
-    color: '#d8a64e', metalness: 0.86, roughness: 0.22,
+    color: '#e5b658', metalness: 0.48, roughness: 0.26, emissive: '#543c14', emissiveIntensity: 0.34,
   }), 'metal'))
   const organicRootMat = trackM(tagAsciiMaterial(new THREE.MeshStandardMaterial({
-    color: '#342419', roughness: 0.86, metalness: 0.06,
-  }), 'wood'))
+    color: '#88542e', roughness: 0.80, metalness: 0.06, emissive: '#301a0c', emissiveIntensity: 0.30,
+  }), 'stone'))
   const cyanGlowMat = trackM(tagAsciiMaterial(new THREE.MeshStandardMaterial({
-    color: '#5cf4ff', emissive: '#22e2ff', emissiveIntensity: 2.2, roughness: 0.16, metalness: 0.18,
-  }), 'glow'))
+    color: '#5cf4ff', emissive: '#22e2ff', emissiveIntensity: 1.65, roughness: 0.16, metalness: 0.18,
+  }), 'metal'))
   const violetGlowMat = trackM(tagAsciiMaterial(new THREE.MeshStandardMaterial({
-    color: '#ba7eff', emissive: '#8f44ff', emissiveIntensity: 1.9, roughness: 0.20, metalness: 0.14,
-  }), 'glow'))
+    color: '#ba7eff', emissive: '#8f44ff', emissiveIntensity: 1.45, roughness: 0.20, metalness: 0.14,
+  }), 'stone'))
   const amberGlowMat = trackM(tagAsciiMaterial(new THREE.MeshStandardMaterial({
-    color: '#ffc668', emissive: '#ff9628', emissiveIntensity: 1.85, roughness: 0.22, metalness: 0.2,
-  }), 'glow'))
+    color: '#ffc668', emissive: '#ff9628', emissiveIntensity: 1.50, roughness: 0.22, metalness: 0.2,
+  }), 'metal'))
+
+  // Soft front-quarter fill & rim lights (regular warm wood fill on left + crisp steel/brass rim on right, no extra neon)
+  const woodFillLight = new THREE.DirectionalLight('#ffdcb4', 0.78)
+  woodFillLight.position.set(-22, 16, 26)
+  group.add(woodFillLight)
+
+  const metalRimLight = new THREE.DirectionalLight('#cce2ff', 0.88)
+  metalRimLight.position.set(24, 18, 22)
+  group.add(metalRimLight)
 
   // =========================================================================
   // 1) HALF-ORGANIC LEFT BARK RIBS + HALF-CYBERNETIC-STEAMPUNK RIGHT CHASSIS
@@ -617,6 +626,11 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z)
     setTheme(themeId) {
       const sp = themeId === 'steampunk'
       uPortalTheme.value = sp ? 1 : 0
+      metalRimLight.color.set(sp ? '#ffe0ae' : '#cce2ff')
+      steelMat.color.set(sp ? '#a49482' : '#8da2ba')
+      steelMat.emissive.set(sp ? '#3d3228' : '#304052')
+      darkPlateMat.color.set(sp ? '#726252' : '#5d7086')
+      darkPlateMat.emissive.set(sp ? '#2b221a' : '#202c3a')
       cyanGlowMat.color.set(sp ? '#ffd67a' : '#5cf4ff')
       cyanGlowMat.emissive.set(sp ? '#ff9d2e' : '#22e2ff')
       violetGlowMat.color.set(sp ? '#ff9854' : '#ba7eff')
@@ -630,9 +644,9 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z)
       rotatingRing.rotation.z += dt * 0.18
       outerGear.rotation.z += dt * (0.28 + uPortalHover.value * 0.65)
       innerGimbal.rotation.z -= dt * (0.48 + uPortalHover.value * 0.9)
-      const pulse = 1.65 + Math.sin(t * 2.4) * 0.45
-      cyanGlowMat.emissiveIntensity = pulse + uPortalHover.value * 0.85
-      violetGlowMat.emissiveIntensity = 1.55 + Math.cos(t * 2.0) * 0.40
+      const pulse = 1.40 + Math.sin(t * 2.4) * 0.30
+      cyanGlowMat.emissiveIntensity = pulse + uPortalHover.value * 0.65
+      violetGlowMat.emissiveIntensity = 1.25 + Math.cos(t * 2.0) * 0.28
       for (let i = 0; i < plasmaArcs.length; i++) {
         plasmaArcs[i].scale.x = 0.85 + Math.sin(t * 4.5 + i * 1.4) * 0.24
         plasmaArcs[i].scale.z = 0.85 + Math.cos(t * 4.1 + i * 1.7) * 0.24

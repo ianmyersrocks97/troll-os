@@ -101,23 +101,34 @@ export function createTree({lean, onLoaded, initialTheme = DEFAULT_THEME}) {
 
   const mats = createThemeMaterials(THREE, currentTheme)
   const uSap = {value: new THREE.Color(themeCfg().barkSap)}
+  const uBarkTheme = {value: currentTheme === 'steampunk' ? 1 : 0}
   const bark = detail(new THREE.MeshStandardMaterial({
     color: themeCfg().bark,
-    roughness: themeCfg().barkRoughness,
+    roughness: 0.78,
+    metalness: 0.08,
   }), {
-    uniforms: {uTime, uSap},
+    uniforms: {uTime, uSap, uBarkTheme},
     fragment: `
 float ridge=vnoise(vec2(atan(vAt.z,vAt.x)*9.,vAt.y*.55)+fbm(vAt.xy*1.3)*1.6),fine=vnoise(vAt.xy*7.+vAt.z*5.);
 float cyber=smoothstep(-.25,1.25,vAt.x);
-vec3 woodCol=diffuseColor.rgb*mix(.36,1.32,smoothstep(.2,.8,ridge))*(.76+.48*fine);
-woodCol=mix(woodCol,vec3(.20,.36,.20),smoothstep(.56,.86,fbm(vAt.xz*.9+vAt.y*.4))*.48);
-vec3 metalCol=mix(vec3(.16,.20,.26),vec3(.44,.32,.22),smoothstep(.35,.75,ridge))*(.78+.42*fine);
-diffuseColor.rgb=mix(woodCol,metalCol,cyber*.72);
-float vein=smoothstep(.045,.0,abs(ridge-.32))*smoothstep(.38,.68,fbm(vAt.xy*.6+3.));
-float circuit=smoothstep(.05,.0,abs(fract(vAt.y*.85+floor(vAt.x*2.2)*.17)-.5))*step(.45,vnoise(floor(vAt.xy*2.4)));
-vec3 orgGlow=vec3(.64,.34,1.0)*vein*(.55+.45*sin(vAt.y*1.4-uTime*1.6));
-vec3 cybGlow=uSap*(vein*.8+circuit*.75)*(.6+.4*sin(vAt.y*2.1-uTime*2.2));
-totalEmissiveRadiance+=mix(orgGlow,cybGlow,cyber)*1.35;`,
+float grain=smoothstep(.16,.84,ridge);
+vec3 warmBark=mix(vec3(.42,.23,.12),vec3(.74,.44,.22),grain)*(.84+.32*fine);
+warmBark=mix(warmBark,vec3(.30,.40,.20),smoothstep(.60,.88,fbm(vAt.xz*.9+vAt.y*.4))*.30*(1.-uBarkTheme*.65));
+vec3 rightMetal=mix(
+  mix(vec3(.40,.49,.60),vec3(.72,.48,.30),smoothstep(.34,.76,ridge)),
+  mix(vec3(.48,.42,.38),vec3(.78,.56,.28),smoothstep(.34,.76,ridge)),
+  uBarkTheme
+)*(.85+.30*fine);
+diffuseColor.rgb=mix(warmBark,rightMetal,cyber*.84);
+vec3 vDir=normalize(vViewPosition);
+float rim=pow(1.-max(dot(normalize(normal),vDir),0.),2.0);
+float front=max(dot(normalize(normal),normalize(vec3(.12,.34,.93))),0.);
+totalEmissiveRadiance+=diffuseColor.rgb*(.13+.14*front+.22*rim);
+float vein=smoothstep(.045,.0,abs(ridge-.32))*smoothstep(.42,.72,fbm(vAt.xy*.6+3.));
+float circuit=smoothstep(.045,.0,abs(fract(vAt.y*.85+floor(vAt.x*2.2)*.17)-.5))*step(.52,vnoise(floor(vAt.xy*2.4)));
+vec3 orgGlow=vec3(.58,.32,.86)*vein*(.55+.35*sin(vAt.y*1.4-uTime*1.6));
+vec3 cybGlow=uSap*(vein*.55+circuit*.55)*(.6+.35*sin(vAt.y*2.1-uTime*2.2));
+totalEmissiveRadiance+=mix(orgGlow,cybGlow,cyber)*.62;`,
   })
 
   // Fixed Level 0 accent PointLights (constant count = 3 across all theme swaps).
@@ -447,9 +458,11 @@ totalEmissiveRadiance+=mix(orgGlow,cybGlow,cyber)*1.35;`,
     const cfg = themeCfg()
     applyTreeSky()
     applyPlaceLighting(place, clean)
+    cosmos.setTheme(clean)
     bark.color.set(cfg.bark)
-    bark.roughness = cfg.barkRoughness
+    bark.roughness = clean === 'steampunk' ? 0.66 : 0.78
     uSap.value.set(cfg.barkSap)
+    uBarkTheme.value = clean === 'steampunk' ? 1 : 0
     crownLight.color.set(cfg.accentLights.crown.color)
     crownLight.intensity = cfg.accentLights.crown.intensity
     spineLight.color.set(cfg.accentLights.spine.color)
