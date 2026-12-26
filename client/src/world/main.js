@@ -882,7 +882,8 @@ async function start() {
         if (g) go('realm', g); else if (panels.open) panels.close(); else tree.whole()
       } else {
         const hit = tree.pickTarget(...point(e), camera)
-        if (hit?.kind === 'god') go('realm', hit.id)
+        if (hit?.kind === 'sandbox') { go('base'); genie.react('place'); panels.say('Entering the Sandbox Fun Realm!', 2400) }
+        else if (hit?.kind === 'god') go('realm', hit.id)
         else if (hit?.kind === 'zone') focusZone(hit.id)
         else if (panels.open) panels.close()
         else tree.whole()
@@ -956,7 +957,10 @@ async function start() {
   function names(working, open) {
     const now = performance.now(), v = new THREE.Vector3()
     for (const [g, b] of blurbs) if (b.until < now) blurbs.delete(g)
-    if (level === 'tree') return GODS.map(g => { const b = blurbs.get(g), p = tree.head(g, v); return {x: p.x, y: p.y, z: p.z, text: nameOf(g), small: b?.text ?? (working.has(g) ? open.find(j => j.god === g && j.state === 'running')?.title : null), colour: b?.colour ?? colourOf(g), first: b ? 40 : working.has(g) ? 20 : 0, far: 60} })
+    if (level === 'tree') return [
+      {x: tree.sandboxPortalPos[0], y: tree.sandboxPortalPos[1] + 2.55, z: tree.sandboxPortalPos[2], text: 'Fun Realm · Sandbox', small: 'Click to play', colour: '#70f5ff', first: 32, far: 65},
+      ...GODS.map(g => { const b = blurbs.get(g), p = tree.head(g, v); return {x: p.x, y: p.y, z: p.z, text: nameOf(g), small: b?.text ?? (working.has(g) ? open.find(j => j.god === g && j.state === 'running')?.title : null), colour: b?.colour ?? colourOf(g), first: b ? 40 : working.has(g) ? 20 : 0, far: 60} }),
+    ]
     if (level === 'realm') return realm.tags()
     // In the air names are the radar.
     if (sky.on) return base.gtaMonsters.active.filter(m => !m.dying).map(m => ({x: m.x, y: m.y + m.arch.height + .5, z: m.z, text: (m === sky.lock ? '◎ ' : '') + m.arch.name, small: `${'■'.repeat(Math.ceil(m.hp / m.maxHp * 6))}${'□'.repeat(6 - Math.ceil(m.hp / m.maxHp * 6))} ${Math.round(Math.hypot(m.x - player.p.x, m.y - player.p.y, m.z - player.p.z))} m`, colour: m === sky.lock ? SKY_SPELL.colour : m.sky?.mode === 'aim' ? '#ff7a5c' : m.arch.eye, first: m === sky.lock ? 99 : 0, far: 80}))
