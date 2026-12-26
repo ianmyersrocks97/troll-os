@@ -22,6 +22,20 @@
    "quality": "lean",
    "texturePixels": 512
   },
+  "janus-lean.glb": {
+   "god": "janus",
+   "bytes": 1120636,
+   "sha256": "a79e9459cb1016adce977db69ec2012a5a2a8afb74863bd42786c8ffa6495351",
+   "quality": "lean",
+   "texturePixels": 512
+  },
+  "khepri-lean.glb": {
+   "god": "khepri",
+   "bytes": 1203308,
+   "sha256": "b14408fc34be02189484d542c96ef71ed5936ceffcb389f4e8bcfa40808532e8",
+   "quality": "lean",
+   "texturePixels": 512
+  },
   "nike-lean.glb": {
    "god": "nike",
    "bytes": 1096872,
