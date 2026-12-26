@@ -53,7 +53,8 @@ MARKS = {
     "nike": {"robe": (.17, .5), "one_sided": True},
     "freya": {"joints": {"shoulder": [.107, .71], "elbow": [.195, .633], "wrist": [.285, .572], "hip": [.055, .46], "knee": [.07, .23], "ankle": [.083, .055], "toe": [.095, .02]}},
     "thor": {"face": (0, 26)},
-    "janus": {"mend_back": "Replace the hair on the back of this man's head with a golden metal mask of a bearded man's face: golden forehead, two eyes, nose, mouth and beard, "
+    "khepri": {"face": (0, 12), "joints": {"ankle": [.097, .065], "toe": [.117, .02]}},
+    "janus": {"one_sided": True, "mend_back": "Replace the hair on the back of this man's head with a golden metal mask of a bearded man's face: golden forehead, two eyes, nose, mouth and beard, "
                            "looking straight at the camera, as if he had a second, golden face at the back of his head. Keep the laurel wreath, the body seen from behind, the "
                            "clothes, the pose, the arms, the feet, the size and the plain grey background exactly as they are."},
 }
