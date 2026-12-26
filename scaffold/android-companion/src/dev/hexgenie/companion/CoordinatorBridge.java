@@ -70,7 +70,17 @@ public final class CoordinatorBridge {
         }
     }
 
+    public static final class SupersededException extends IOException {
+        public SupersededException(String msg) { super(msg); }
+    }
+
+    public interface CommitFence {
+        boolean isCurrent();
+    }
+
     private final KeyStore store;
+    private final Object sessionLock = new Object();
+    private long sessionEpoch = 0L;
     private Ed25519Mini keypair;
     private String baseUrl;
     private String deviceId;
@@ -91,25 +101,30 @@ public final class CoordinatorBridge {
     }
 
     public boolean isPaired() {
-        return baseUrl != null && baseUrl.startsWith("https://")
-                && deviceId != null && !deviceId.isEmpty()
-                && certSha256 != null && certSha256.matches("^[0-9a-f]{64}$");
+        synchronized (sessionLock) {
+            return baseUrl != null && baseUrl.startsWith("https://")
+                    && deviceId != null && !deviceId.isEmpty()
+                    && certSha256 != null && certSha256.matches("^[0-9a-f]{64}$");
+        }
     }
 
-    public String getDeviceId() { return deviceId; }
-    public String getBaseUrl() { return baseUrl; }
-    public String getCertSha256() { return certSha256; }
-    public String getPublicKeyHex() { return keypair.publicKeyHex(); }
+    public String getDeviceId() { synchronized (sessionLock) { return deviceId; } }
+    public String getBaseUrl() { synchronized (sessionLock) { return baseUrl; } }
+    public String getCertSha256() { synchronized (sessionLock) { return certSha256; } }
+    public String getPublicKeyHex() { synchronized (sessionLock) { return keypair.publicKeyHex(); } }
 
     public void clearPairing() {
-        this.baseUrl = null;
-        this.deviceId = null;
-        this.certSha256 = null;
-        this.keypair = Ed25519Mini.generate();
-        store.save("base_url", "");
-        store.save("device_id", "");
-        store.save("cert_sha256", "");
-        store.save("ed25519_seed", Ed25519Mini.toHex(this.keypair.seed));
+        synchronized (sessionLock) {
+            this.sessionEpoch++;
+            this.baseUrl = null;
+            this.deviceId = null;
+            this.certSha256 = null;
+            this.keypair = Ed25519Mini.generate();
+            store.save("base_url", "");
+            store.save("device_id", "");
+            store.save("cert_sha256", "");
+            store.save("ed25519_seed", Ed25519Mini.toHex(this.keypair.seed));
+        }
     }
 
     public static String validateCertFingerprint(String hex) {
@@ -200,20 +215,32 @@ public final class CoordinatorBridge {
     }
 
     public String signPairingCanonical(String challengeId, String devId, String nonce) {
+        final Ed25519Mini kp;
+        synchronized (sessionLock) { kp = this.keypair; }
+        return signPairingCanonical(kp, challengeId, devId, nonce);
+    }
+
+    private static String signPairingCanonical(Ed25519Mini kp, String challengeId, String devId, String nonce) {
         String canonical = "{\"challenge_id\":" + jsonEscape(challengeId)
                 + ",\"device_id\":" + jsonEscape(devId)
                 + ",\"nonce\":" + jsonEscape(nonce) + "}";
-        return keypair.signHex(concat(DOMAIN_DEVICE_PAIR.getBytes(StandardCharsets.US_ASCII), canonical.getBytes(StandardCharsets.UTF_8)));
+        return kp.signHex(concat(DOMAIN_DEVICE_PAIR.getBytes(StandardCharsets.US_ASCII), canonical.getBytes(StandardCharsets.UTF_8)));
     }
 
     public String signRequestCanonical(String devId, String method, String path, String bodySha256, String nonce, long tsSec) {
+        final Ed25519Mini kp;
+        synchronized (sessionLock) { kp = this.keypair; }
+        return signRequestCanonical(kp, devId, method, path, bodySha256, nonce, tsSec);
+    }
+
+    private static String signRequestCanonical(Ed25519Mini kp, String devId, String method, String path, String bodySha256, String nonce, long tsSec) {
         String canonical = "{\"body_sha256\":" + jsonEscape(bodySha256)
                 + ",\"device_id\":" + jsonEscape(devId)
                 + ",\"method\":" + jsonEscape(method)
                 + ",\"nonce\":" + jsonEscape(nonce)
                 + ",\"path\":" + jsonEscape(path)
                 + ",\"ts\":" + tsSec + ".0}";
-        return keypair.signHex(concat(DOMAIN_REMOTE_REQUEST.getBytes(StandardCharsets.US_ASCII), canonical.getBytes(StandardCharsets.UTF_8)));
+        return kp.signHex(concat(DOMAIN_REMOTE_REQUEST.getBytes(StandardCharsets.US_ASCII), canonical.getBytes(StandardCharsets.UTF_8)));
     }
 
     private static byte[] concat(byte[] a, byte[] b) {
@@ -225,25 +252,40 @@ public final class CoordinatorBridge {
 
     public String pair(String rawBaseUrl, String rawCertSha256, String challengeId, String nonce, String pairingSecret, String requestedDeviceId)
             throws IOException {
+        return pairWithFence(rawBaseUrl, rawCertSha256, challengeId, nonce, pairingSecret, requestedDeviceId, null);
+    }
+
+    public String pairWithFence(String rawBaseUrl, String rawCertSha256, String challengeId, String nonce, String pairingSecret, String requestedDeviceId, CommitFence fence)
+            throws IOException {
         String validBase = validateEndpoint(rawBaseUrl);
         String validPin = validateCertFingerprint(rawCertSha256);
+        final long myEpoch;
+        final Ed25519Mini kp;
+        synchronized (sessionLock) {
+            if (fence != null && !fence.isCurrent()) throw new SupersededException("Pairing superseded before send");
+            myEpoch = ++this.sessionEpoch;
+            kp = this.keypair;
+        }
         String devId = (requestedDeviceId == null || requestedDeviceId.trim().isEmpty())
-                ? "phone-" + Ed25519Mini.toHex(Arrays.copyOf(keypair.publicKey, 6))
+                ? "phone-" + Ed25519Mini.toHex(Arrays.copyOf(kp.publicKey, 6))
                 : requestedDeviceId.trim();
-        String sigHex = signPairingCanonical(challengeId, devId, nonce);
-        String body = "{\"challenge_id\":" + jsonEscape(challengeId)
-                + ",\"device_id\":" + jsonEscape(devId)
-                + ",\"pubkey_hex\":" + jsonEscape(keypair.publicKeyHex())
-                + ",\"signature_hex\":" + jsonEscape(sigHex)
+        String sigHex = signPairingCanonical(kp, challengeId, devId, nonce);
+        String body = "{\"challenge_id\":" + jsonEscape(challengeId) + ",\"device_id\":" + jsonEscape(devId)
+                + ",\"pubkey_hex\":" + jsonEscape(kp.publicKeyHex()) + ",\"signature_hex\":" + jsonEscape(sigHex)
                 + ",\"pairing_secret\":" + jsonEscape(pairingSecret) + "}";
         HttpResult res = rawHttps(validBase + "/api/v4/phone/pair/complete", validPin, "POST", body.getBytes(StandardCharsets.UTF_8), null);
-        if (res.code < 200 || res.code >= 300) throw new HttpStatusException(res.code, res.body);
-        this.baseUrl = validBase;
-        this.deviceId = devId;
-        this.certSha256 = validPin;
-        store.save("base_url", validBase);
-        store.save("device_id", devId);
-        store.save("cert_sha256", validPin);
+        synchronized (sessionLock) {
+            if (this.sessionEpoch != myEpoch || (fence != null && !fence.isCurrent())) {
+                throw new SupersededException("Pairing superseded before credential commit");
+            }
+            if (res.code < 200 || res.code >= 300) throw new HttpStatusException(res.code, res.body);
+            this.baseUrl = validBase;
+            this.deviceId = devId;
+            this.certSha256 = validPin;
+            store.save("base_url", validBase);
+            store.save("device_id", devId);
+            store.save("cert_sha256", validPin);
+        }
         return res.body;
     }
 
@@ -329,20 +371,33 @@ public final class CoordinatorBridge {
     }
 
     private String signedCall(String method, String path, String jsonBody) throws IOException {
-        if (!isPaired()) throw new IllegalStateException("Not paired with PC Coordinator");
+        final String curBase, curDev, curPin;
+        final Ed25519Mini kp;
+        final long startEpoch;
+        synchronized (sessionLock) {
+            if (baseUrl == null || !baseUrl.startsWith("https://") || deviceId == null || deviceId.isEmpty()
+                    || certSha256 == null || !certSha256.matches("^[0-9a-f]{64}$")) {
+                throw new IllegalStateException("Not paired with PC Coordinator");
+            }
+            curBase = this.baseUrl; curDev = this.deviceId; curPin = this.certSha256;
+            kp = this.keypair; startEpoch = this.sessionEpoch;
+        }
         byte[] bodyBytes = jsonBody == null ? new byte[0] : jsonBody.getBytes(StandardCharsets.UTF_8);
         String bodySha = Ed25519Mini.toHex(Ed25519Mini.sha256(bodyBytes));
         String nonce = randomNonce();
         long tsSec = System.currentTimeMillis() / 1000L;
-        String sigHex = signRequestCanonical(deviceId, method, path, bodySha, nonce, tsSec);
+        String sigHex = signRequestCanonical(kp, curDev, method, path, bodySha, nonce, tsSec);
         String[][] headers = new String[][]{
-                {"X-HG-Device-Id", deviceId},
+                {"X-HG-Device-Id", curDev},
                 {"X-HG-Device-Nonce", nonce},
                 {"X-HG-Device-Ts", Long.toString(tsSec)},
                 {"X-HG-Device-Sig", sigHex},
                 {"X-HG-Body-Sha256", bodySha},
         };
-        HttpResult res = rawHttps(baseUrl + path, certSha256, method, bodyBytes, headers);
+        HttpResult res = rawHttps(curBase + path, curPin, method, bodyBytes, headers);
+        synchronized (sessionLock) {
+            if (this.sessionEpoch != startEpoch) throw new SupersededException("Session changed while request was in flight");
+        }
         if (res.code < 200 || res.code >= 300) throw new HttpStatusException(res.code, res.body);
         return res.body;
     }

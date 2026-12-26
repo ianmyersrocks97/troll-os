@@ -61,9 +61,11 @@ public final class SingleGenieActivity extends Activity {
     }
 
     private final ExecutorService stopIo = Executors.newSingleThreadExecutor();
+    private final ExecutorService sessionIo = Executors.newSingleThreadExecutor();
     private final ExecutorService cmdIo = Executors.newFixedThreadPool(2);
     private final ScheduledExecutorService timeoutSched = Executors.newSingleThreadScheduledExecutor();
     private final AtomicReference<PollSlot> activePoll = new AtomicReference<>(null);
+    private final AtomicReference<Future<?>> activeSessionTask = new AtomicReference<>(null);
     private final AtomicLong sessionGen = new AtomicLong(0);
     private WebView web;
     private CoordinatorBridge bridge;
@@ -104,8 +106,9 @@ public final class SingleGenieActivity extends Activity {
         String ec = hex.errorCode();
         if ("device_revoked".equals(ec)) return "revoked";
         if ("pairing_expired".equals(ec) || "pairing_invalid".equals(ec)) return bridge.isPaired() ? "forbidden" : "unpaired";
-        if ("guest_mode".equals(ec) || "firewall_blocked".equals(ec) || "policy_forbidden".equals(ec) || "device_role_forbidden".equals(ec)) return "forbidden";
         if (hex.statusCode == 401) return "auth_error";
+        if (hex.statusCode == 403) return "forbidden";
+        if (hex.statusCode >= 400 && hex.statusCode < 500) return bridge.isPaired() ? "paired" : "unpaired";
         return "disconnected";
     }
 
@@ -127,18 +130,18 @@ public final class SingleGenieActivity extends Activity {
         }
     }
 
-    private String executeOp(String op, String payloadJson) throws Exception {
+    private String executeOp(String op, String payloadJson, final long reqGen) throws Exception {
         JSONObject obj = (payloadJson == null || payloadJson.trim().isEmpty()) ? new JSONObject() : new JSONObject(payloadJson);
         if ("unpair".equals(op)) {
-            sessionGen.incrementAndGet();
+            if (reqGen != sessionGen.get()) throw new CoordinatorBridge.SupersededException("Superseded unpair");
             cancelActivePoll("superseded", "session_changed", "Unpaired while poll was in flight");
             bridge.clearPairing();
             return "{\"ok\":true,\"status\":\"unpaired\",\"paired\":false}";
         }
         if ("pair".equals(op)) {
-            String resp = bridge.pair(obj.getString("base_url"), obj.getString("cert_sha256"),
-                    obj.getString("challenge_id"), obj.getString("nonce"), obj.getString("pairing_secret"), null);
-            sessionGen.incrementAndGet();
+            String resp = bridge.pairWithFence(obj.getString("base_url"), obj.getString("cert_sha256"),
+                    obj.getString("challenge_id"), obj.getString("nonce"), obj.getString("pairing_secret"), null,
+                    () -> reqGen == sessionGen.get());
             cancelActivePoll("superseded", "session_changed", "Paired new session");
             return resp;
         }
@@ -171,8 +174,13 @@ public final class SingleGenieActivity extends Activity {
             final boolean isStop = "stop".equals(op);
             final boolean isPoll = "getState".equals(op);
             final boolean isSessionMut = "pair".equals(op) || "unpair".equals(op);
-            final long reqGen = sessionGen.get();
+            final long reqGen = isSessionMut ? sessionGen.incrementAndGet() : sessionGen.get();
             final PollSlot slot = isPoll ? new PollSlot(reqId, reqGen) : null;
+            if (isSessionMut) {
+                cancelActivePoll("superseded", "session_changed", "Session mutation started");
+                Future<?> prevMut = activeSessionTask.getAndSet(null);
+                if (prevMut != null) prevMut.cancel(true);
+            }
             if (isPoll) {
                 if (!activePoll.compareAndSet(null, slot)) {
                     resolveJs(reqId, errJson("disconnected", "poll_in_flight", "Poll already in flight", 0));
@@ -180,16 +188,18 @@ public final class SingleGenieActivity extends Activity {
                 }
             }
             if (isStop) cancelActivePoll("cancelled", "poll_cancelled", "Cancelled by STOP");
-            ExecutorService exec = isStop ? stopIo : cmdIo;
+            ExecutorService exec = isStop ? stopIo : (isSessionMut ? sessionIo : cmdIo);
             long timeoutS = isStop ? 8L : 10L;
             final AtomicBoolean settled = isPoll ? slot.settled : new AtomicBoolean(false);
             final Future<?> task = exec.submit(() -> {
                 String out;
                 try {
-                    out = executeOp(op, payloadJson);
-                    if (!isSessionMut && reqGen != sessionGen.get()) {
+                    out = executeOp(op, payloadJson, reqGen);
+                    if (reqGen != sessionGen.get()) {
                         out = errJson("superseded", "session_changed", "Session changed while request was in flight", 0);
                     }
+                } catch (CoordinatorBridge.SupersededException sex) {
+                    out = errJson("superseded", "session_changed", sex.getMessage(), 0);
                 } catch (CoordinatorBridge.HttpStatusException hex) {
                     out = errJson(classifyHttpError(hex), hex.errorCode(), hex.getMessage(), hex.statusCode);
                 } catch (IOException ioe) {
@@ -201,6 +211,7 @@ public final class SingleGenieActivity extends Activity {
                 }
                 if (settled.compareAndSet(false, true)) resolveJs(reqId, out);
             });
+            if (isSessionMut) activeSessionTask.set(task);
             if (isPoll) slot.future = task;
             timeoutSched.schedule(() -> {
                 if (settled.compareAndSet(false, true)) {
@@ -268,7 +279,7 @@ public final class SingleGenieActivity extends Activity {
 
     @Override protected void onDestroy() {
         cancelActivePoll("cancelled", "destroyed", "Activity destroyed");
-        stopIo.shutdownNow(); cmdIo.shutdownNow(); timeoutSched.shutdownNow();
+        stopIo.shutdownNow(); sessionIo.shutdownNow(); cmdIo.shutdownNow(); timeoutSched.shutdownNow();
         if (web != null) {
             web.stopLoading();
             if (web.getParent() instanceof FrameLayout) ((FrameLayout) web.getParent()).removeView(web);

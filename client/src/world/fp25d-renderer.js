@@ -64,20 +64,26 @@ function forwardFromYaw(yaw) {
   return {fx: -Math.sin(y), fz: -Math.cos(y), rx: Math.cos(y), rz: -Math.sin(y)}
 }
 
+export function effectiveViewYaw(yaw, viewMode) {
+  const y = Number(yaw) || 0
+  return normalizeViewMode(viewMode) === 'fp2d' ? Math.round(y / (Math.PI / 4)) * (Math.PI / 4) : y
+}
+
 /**
  * DDA raycast matching player.js coordinate convention.
  * Clips outside-base rays into [0, W) x [0, D) and captures upper lintels plus isolated lowSpans.
  */
 export function raycastColumn(room, ox, oz, dirX, dirZ, maxDist = MAX_RAY_DIST) {
   const dx = dirX === 0 ? 1e-9 : dirX, dz = dirZ === 0 ? 1e-9 : dirZ
+  const clippedFromOutside = ox < 0 || ox >= W || oz < 0 || oz >= D
   let startX = ox, startZ = oz, tBase = 0, enterSide = 0
-  if (ox < 0 || ox >= W || oz < 0 || oz >= D) {
+  if (clippedFromOutside) {
     const tx0 = (0 - ox) / dx, tx1 = (W - ox) / dx
     const tz0 = (0 - oz) / dz, tz1 = (D - oz) / dz
     const tminX = Math.min(tx0, tx1), tmaxX = Math.max(tx0, tx1)
     const tminZ = Math.min(tz0, tz1), tmaxZ = Math.max(tz0, tz1)
     const tEnter = Math.max(tminX, tminZ), tExit = Math.min(tmaxX, tmaxZ)
-    if (tExit < 0 || tEnter > maxDist || tEnter > tExit) {
+    if (tExit <= 0 || tEnter > maxDist || tEnter > tExit) {
       return {hit: false, dist: maxDist, side: 0, id: 0, tall: 0, lintel: null, lowSpans: [], mx: Math.floor(ox), mz: Math.floor(oz)}
     }
     tBase = Math.max(0, tEnter)
@@ -105,7 +111,7 @@ export function raycastColumn(room, ox, oz, dirX, dirZ, maxDist = MAX_RAY_DIST) 
     return null
   }
 
-  if (tBase > 0 && mx >= 0 && mx < W && mz >= 0 && mz < D) {
+  if (clippedFromOutside && mx >= 0 && mx < W && mz >= 0 && mz < D) {
     const first = checkCell(mx, mz, tBase, enterSide)
     if (first) return first
   }
@@ -147,7 +153,7 @@ export function collectBaseEntities(snap) {
   for (const b of snap?.bots ?? []) {
     const pos = b.root?.position ?? b
     if (!Number.isFinite(pos?.x) || !Number.isFinite(pos?.z)) continue
-    const progress = b.job ? Math.max(0, Math.min(1, Number(b.job.progress) || 0)) : null
+    const progress = (b.job && typeof b.job.progress === 'number' && Number.isFinite(b.job.progress)) ? Math.max(0, Math.min(1, b.job.progress)) : null
     out.push({
       kind: 'bot', id: 'bot-' + b.id, name: b.job?.title || `Worker ${b.id}`,
       state: b.state || 'IDLE', moving: Boolean(b.moving), progress,
@@ -172,10 +178,10 @@ export function collectBaseEntities(snap) {
 }
 
 /** Unified frustum + line-of-sight center-target query shared across renderers and interaction. */
-export function pickCenterEntity(snap, {maxDist = INTERACT_MAX_DIST, minDot = INTERACT_MIN_DOT, allowedIds = null} = {}) {
+export function pickCenterEntity(snap, {maxDist = INTERACT_MAX_DIST, minDot = INTERACT_MIN_DOT, allowedIds = null, viewMode = null} = {}) {
   const player = snap?.player
   if (!player) return null
-  const {fx, fz, rx, rz} = forwardFromYaw(snap.yaw)
+  const {fx, fz, rx, rz} = forwardFromYaw(effectiveViewYaw(snap.yaw, viewMode))
   let best = null
   for (const ent of collectBaseEntities(snap)) {
     if (allowedIds && !allowedIds.has(ent.id)) continue
@@ -343,17 +349,17 @@ export function renderFp25D(sheet, snap, state) {
     }
   }
 
-  const target = pickCenterEntity(snap, {allowedIds: drawnIds})
+  const target = pickCenterEntity(snap, {allowedIds: drawnIds, viewMode: 'fp25d'})
   drawMinimap(sheet, snap, pal, cols, rows, forwardFromYaw)
   drawSpatialOverlay(sheet, {cols, rows, pal, action: state.action, actionTimer: state.actionTimer, timeSec: state.timeSec, reduced: state.reduced, target, entities, zBuf, px: p.x, pz: p.z, fx, fz, rx, rz, halfFov: HALF_FOV})
-  return {viewMode: 'fp25d', visibleEntities: drawnCount, targetEntity: target, zBufCols: cols}
+  return {viewMode: 'fp25d', visibleEntities: drawnCount, targetEntity: target, zBufCols: cols, drawnIds}
 }
 
 export function renderFp2D(sheet, snap, state) {
   const {cols, rows} = sheet
   const pal = THEME_PAL[normalizeTheme(snap.theme)]
   const room = snap.room, p = snap.player ?? {x: 32, z: 45}
-  const snapped = Math.round((Number(snap.yaw) || 0) / (Math.PI / 4)) * (Math.PI / 4)
+  const snapped = effectiveViewYaw(snap.yaw, 'fp2d')
   const {fx, fz, rx, rz} = forwardFromYaw(snapped)
   const sfx = Math.round(fx), sfz = Math.round(fz), srx = Math.round(rx), srz = Math.round(rz)
   const bx = Math.floor(p.x), bz = Math.floor(p.z), midC = cols >> 1, midR = rows >> 1
@@ -412,10 +418,10 @@ export function renderFp2D(sheet, snap, state) {
       for (let c = 0; c < line.length; c++) if (line[c] !== ' ') sheet.put(c0 + c, sr + r, line[c], ink)
     }
   }
-  const target = pickCenterEntity(snap, {allowedIds: drawnIds})
+  const target = pickCenterEntity(snap, {allowedIds: drawnIds, viewMode: 'fp2d'})
   drawMinimap(sheet, snap, pal, cols, rows, forwardFromYaw)
   drawSpatialOverlay(sheet, {cols, rows, pal, action: state.action, actionTimer: state.actionTimer, timeSec: state.timeSec, reduced: state.reduced, target, entities: vis.map(v => v.ent), zBuf: null, px: p.x, pz: p.z, fx, fz, rx, rz, halfFov: HALF_FOV})
-  return {viewMode: 'fp2d', visibleEntities: vis.length, targetEntity: target, zBufCols: 0}
+  return {viewMode: 'fp2d', visibleEntities: vis.length, targetEntity: target, zBufCols: 0, drawnIds}
 }
 
 export function renderTopDown(sheet, snap, {cols, rows, width, height, cw, ch}) {

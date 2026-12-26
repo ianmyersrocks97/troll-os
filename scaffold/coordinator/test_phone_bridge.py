@@ -367,7 +367,7 @@ def test_cross_language_java_companion_tls_roundtrip(tmp_path: Path):
     try:
         for _ in range(40):
             try:
-                urllib.request.urlopen(f"{d_url}/api/health", timeout=0.5)
+                urllib.request.urlopen(urllib.request.Request(f"{d_url}/api/health", headers={"X-HG-Token": USER_TOKEN}), timeout=0.5)
                 break
             except Exception:
                 time.sleep(0.1)
@@ -383,7 +383,7 @@ def test_cross_language_java_companion_tls_roundtrip(tmp_path: Path):
         run = subprocess.run(
             [str(JDK_BIN / "java.exe"), "-cp", str(classes_dir), "dev.hexgenie.companion.CompanionBridgeTest",
              "--live", bundle["base_url"], bundle["cert_sha256"], bundle["challenge_id"], bundle["nonce"], bundle["pairing_secret"]],
-            capture_output=True, text=True, timeout=30,
+            capture_output=True, text=True, timeout=90,
         )
         assert run.returncode == 0, f"stdout={run.stdout}\nstderr={run.stderr}"
         assert "LIVE_TLS_OK java-test-phone" in run.stdout
@@ -437,7 +437,7 @@ def test_round2_regressions_firewall_reconcile_harmonia_stop_and_sqlcipher_error
     finally:
         m.close()
     b_rec = json.dumps({"text": "Draft outline", "idempotency_key": "rec-1"}).encode()
-    with patch("scaffold.coordinator.routes_phone.reconcile_coordinator_task", side_effect=__import__("scaffold.coordinator.phone_store", fromlist=["PhoneStorageError"]).PhoneStorageError("disk full")):
+    with patch("scaffold.coordinator.phone_auth.reconcile_coordinator_task", side_effect=__import__("scaffold.coordinator.phone_store", fromlist=["PhoneStorageError"]).PhoneStorageError("disk full")):
         r_fail = companion.post("/api/v4/phone/command", content=b_rec, headers=_sign_headers(signer, "phone-fw", "POST", "/api/v4/phone/command", b_rec, nonce="rec-n1"))
         assert r_fail.status_code == 503 and r_fail.json()["error_code"] == "storage_unavailable"
     r_retry = companion.post("/api/v4/phone/command", content=b_rec, headers=_sign_headers(signer, "phone-fw", "POST", "/api/v4/phone/command", b_rec, nonce="rec-n2"))

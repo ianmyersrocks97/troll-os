@@ -55,6 +55,9 @@ CREATE TABLE IF NOT EXISTS phone_tasks (
     progress             REAL,
     coordinator_task_id  TEXT,
     firewall_proposal_id TEXT,
+    sync_pending         INTEGER NOT NULL DEFAULT 1,
+    last_decision        TEXT,
+    promoted_task_id     TEXT,
     result_digest        TEXT,
     result_summary       TEXT,
     device_id            TEXT,
@@ -100,6 +103,12 @@ class PhoneCompanionStore:
                     conn.execute("ALTER TABLE phone_tasks ADD COLUMN progress REAL")
                 if "firewall_proposal_id" not in cols:
                     conn.execute("ALTER TABLE phone_tasks ADD COLUMN firewall_proposal_id TEXT")
+                if "sync_pending" not in cols:
+                    conn.execute("ALTER TABLE phone_tasks ADD COLUMN sync_pending INTEGER NOT NULL DEFAULT 0")
+                if "last_decision" not in cols:
+                    conn.execute("ALTER TABLE phone_tasks ADD COLUMN last_decision TEXT")
+                if "promoted_task_id" not in cols:
+                    conn.execute("ALTER TABLE phone_tasks ADD COLUMN promoted_task_id TEXT")
             finally:
                 conn.close()
         except PhoneStorageError:
@@ -163,6 +172,9 @@ class PhoneCompanionStore:
             "progress": float(prog) if prog is not None else None,
             "coordinator_task_id": row["coordinator_task_id"],
             "firewall_proposal_id": row["firewall_proposal_id"],
+            "sync_pending": bool(row["sync_pending"]),
+            "last_decision": row["last_decision"],
+            "promoted_task_id": row["promoted_task_id"],
             "result_digest": row["result_digest"],
             "result_summary": row["result_summary"],
             "device_id": row["device_id"],
@@ -217,8 +229,8 @@ class PhoneCompanionStore:
                 "INSERT INTO phone_tasks("
                 "task_id, effect_id, revision, idempotency_key, text, tool_form, active_form, "
                 "state, needs_approval, progress, coordinator_task_id, firewall_proposal_id, "
-                "device_id, created_at, updated_at"
-                ") VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "sync_pending, device_id, created_at, updated_at"
+                ") VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)",
                 (
                     task_id, effect_id, idempotency_key, text, tool_name, active_form,
                     state, 1 if needs_appr else 0, progress, coordinator_task_id, firewall_proposal_id,
@@ -300,10 +312,12 @@ class PhoneCompanionStore:
 
             conn.execute(
                 "UPDATE phone_tasks SET state = ?, active_form = ?, revision = ?, progress = ?, "
-                "result_digest = ?, result_summary = ?, updated_at = ? WHERE task_id = ?",
-                (next_state, next_form, cur_rev + 1, progress, digest, res_sum, now, task_id),
+                "sync_pending = 1, last_decision = ?, result_digest = ?, result_summary = ?, updated_at = ? WHERE task_id = ?",
+                (next_state, next_form, cur_rev + 1, progress, decision, digest, res_sum, now, task_id),
             )
             promoted_id = self._promote_next_locked(conn, now) if (next_state in ("completed", "rejected") and not stop_latched) else None
+            if promoted_id is not None:
+                conn.execute("UPDATE phone_tasks SET promoted_task_id = ? WHERE task_id = ?", (promoted_id, task_id))
             updated = conn.execute("SELECT * FROM phone_tasks WHERE task_id = ?", (task_id,)).fetchone()
             promoted_row = conn.execute("SELECT * FROM phone_tasks WHERE task_id = ?", (promoted_id,)).fetchone() if promoted_id else None
             conn.execute("COMMIT")
@@ -353,7 +367,7 @@ class PhoneCompanionStore:
                 ph = ",".join("?" for _ in ids)
                 conn.execute(
                     f"UPDATE phone_tasks SET state = 'stopped', active_form = 'tool-shield', progress = 0.0, "
-                    f"revision = revision + 1, updated_at = ? WHERE task_id IN ({ph})",
+                    f"sync_pending = 1, last_decision = 'stop', revision = revision + 1, updated_at = ? WHERE task_id IN ({ph})",
                     (now, *ids),
                 )
                 stopped = [self._row_to_task(r) for r in conn.execute(f"SELECT * FROM phone_tasks WHERE task_id IN ({ph})", tuple(ids)).fetchall()]
@@ -381,10 +395,46 @@ class PhoneCompanionStore:
         progress = 0.0 if next_state == "waiting_approval" else None
         tid = str(nxt["task_id"])
         conn.execute(
-            "UPDATE phone_tasks SET state = ?, active_form = ?, progress = ?, revision = revision + 1, updated_at = ? WHERE task_id = ?",
+            "UPDATE phone_tasks SET state = ?, active_form = ?, progress = ?, sync_pending = 1, revision = revision + 1, updated_at = ? WHERE task_id = ?",
             (next_state, next_form, progress, now, tid),
         )
         return tid
+
+    def get_by_idempotency_key(self, idempotency_key: str) -> tuple[dict[str, Any], int] | None:
+        conn = self._conn()
+        try:
+            row = conn.execute("SELECT * FROM phone_tasks WHERE idempotency_key = ?", (idempotency_key,)).fetchone()
+            if row is None:
+                return None
+            task = self._row_to_task(row)
+            qpos = int(conn.execute("SELECT COUNT(*) FROM phone_tasks WHERE state = 'queued' AND created_at <= ?", (task["created_at"],)).fetchone()[0]) if task["state"] == "queued" else 0
+            return task, qpos
+        except BaseException as exc:
+            if is_db_error(exc): raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+            raise
+        finally: conn.close()
+
+    def list_unsynced_tasks(self) -> list[dict[str, Any]]:
+        conn = self._conn()
+        try:
+            return [self._row_to_task(r) for r in conn.execute("SELECT * FROM phone_tasks WHERE sync_pending = 1 ORDER BY updated_at ASC, rowid ASC").fetchall()]
+        except BaseException as exc:
+            if is_db_error(exc): raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+            raise
+        finally: conn.close()
+
+    def mark_synced(self, task_id: str, expected_revision: int) -> None:
+        conn = self._conn()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute("UPDATE phone_tasks SET sync_pending = 0 WHERE task_id = ? AND revision = ?", (task_id, expected_revision))
+            conn.execute("COMMIT")
+        except BaseException as exc:
+            try: conn.execute("ROLLBACK")
+            except BaseException: pass
+            if is_db_error(exc): raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+            raise
+        finally: conn.close()
 
     def get_task(self, task_id: str) -> dict[str, Any] | None:
         conn = self._conn()

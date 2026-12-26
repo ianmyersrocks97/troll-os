@@ -94,7 +94,10 @@ test('PhoneGenie.local.html: single-Genie queue, approval, STOP, 390x844 touch l
   assert.equal(await p.textContent('#queue-pill'), '0 waiting on PC')
   await p.screenshot({path: `${shotsDir}/phone-approval-orb.png`})
 
-  // STOP button latches tool-shield and offline mode shows Clear STOP & Resume button [L2]
+  // STOP button latches tool-shield and offline mode shows Clear STOP & Resume button [L2/M4]
+  await p.fill('#cmd-input', 'Draft summary note')
+  await p.click('#btn-send')
+  await p.waitForTimeout(150)
   await p.click('#btn-stop')
   await p.waitForTimeout(200)
   assert.equal(await p.textContent('#form-pill'), 'tool-shield')
@@ -104,6 +107,9 @@ test('PhoneGenie.local.html: single-Genie queue, approval, STOP, 390x844 touch l
   await p.click('#card-actions button.primary')
   await p.waitForTimeout(150)
   assert.equal(await p.textContent('#conn-pill'), 'Offline Demo', 'offline Clear STOP & Resume must clear STOP')
+  const resumed = await p.evaluate(() => ({active: globalThis.phoneGenie.state?.active_task?.text, q: globalThis.phoneGenie.state?.queue_depth}))
+  assert.equal(resumed.active, 'Draft summary note', 'offline resume() must return post-promotion active task immediately')
+  assert.equal(resumed.q, 0, 'offline resume() must decrement queue_depth immediately')
 
   // Offline Mic MUST NEVER invoke SpeechRecognition
   const micRes = await p.evaluate(() => {
@@ -136,7 +142,10 @@ test('PhoneGenie.local.html: Android async bridge states (Unpaired, Paired, Revo
   await p.addInitScript(() => {
     let mode = 'unpaired'
     const held = {}
+    const heldByOp = {pair: [], stop: [], sendCommand: [], getState: []}
     globalThis.__setMockMode = m => { mode = m }
+    globalThis.__heldByOp = heldByOp
+    globalThis.__resolveId = (id, resp) => globalThis.__genieBridgeResolve?.(id, JSON.stringify(resp))
     globalThis.__resolveHeld = (key, resp) => {
       const id = held[key]
       if (id) globalThis.__genieBridgeResolve?.(id, JSON.stringify(resp))
@@ -144,12 +153,14 @@ test('PhoneGenie.local.html: Android async bridge states (Unpaired, Paired, Revo
     globalThis.GenieAndroid = {
       getConfig: () => JSON.stringify({ok: true, paired: false, device_id: '', hardware_tested: false}),
       callAsync(reqId, op, _payload) {
+        if (mode === 'manual') { (heldByOp[op] ||= []).push(reqId); return }
         if (op === 'getState' && mode === 'hold_poll') { held.poll = reqId; return }
         setTimeout(() => {
           let resp
           if (op === 'unpair') { mode = 'unpaired'; resp = {ok: true, status: 'unpaired', paired: false} }
           else if (op === 'pair' && mode === 'expired') resp = {ok: false, status: 'unpaired', error_code: 'pairing_expired', error: 'pairing_secret expired'}
-          else if (mode === 'forbidden') resp = {ok: false, status: 'forbidden', error_code: 'guest_mode', http_code: 403, error: 'guest mode'}
+          else if (mode === 'forbidden') resp = {ok: false, status: 'forbidden', error_code: 'unknown_policy', http_code: 403, error: 'forbidden'}
+          else if (mode === 'logical_409') resp = {ok: false, status: 'paired', error_code: 'stale_revision', http_code: 409, error: 'stale revision'}
           else if (mode === 'revoked') resp = {ok: false, status: 'revoked', error_code: 'device_revoked', http_code: 403, error: 'device revoked'}
           else if (mode === 'disconnected') resp = {ok: false, status: 'disconnected', error_code: 'network_error', error: 'offline'}
           else if (mode === 'paired') resp = {
@@ -191,16 +202,57 @@ test('PhoneGenie.local.html: Android async bridge states (Unpaired, Paired, Revo
   await p.waitForTimeout(80)
   assert.equal(await p.evaluate(() => globalThis.phoneGenie.clockStarts), starts1, 'unchanged poll must not restart animation clock')
 
-  // Forbidden (non-revocation 403), Revoked, and Disconnected pills [M3]
+  // Forbidden (unrecognized 403), logical 409 (stays PC Paired), Revoked, and Disconnected pills [M3/M5]
   await p.evaluate(() => { globalThis.__setMockMode('forbidden'); return globalThis.phoneGenie.refresh() })
   await p.waitForTimeout(80)
   assert.equal(await p.textContent('#conn-pill'), 'Forbidden')
+  await p.evaluate(() => { globalThis.__setMockMode('paired'); return globalThis.phoneGenie.refresh() })
+  await p.waitForTimeout(80)
+  await p.evaluate(() => { globalThis.__setMockMode('logical_409'); return globalThis.phoneGenie.refresh() })
+  await p.waitForTimeout(80)
+  assert.equal(await p.textContent('#conn-pill'), 'PC Paired', 'logical 409 must not report Disconnected')
   await p.evaluate(() => { globalThis.__setMockMode('revoked'); return globalThis.phoneGenie.refresh() })
   await p.waitForTimeout(80)
   assert.equal(await p.textContent('#conn-pill'), 'Revoked')
   await p.evaluate(() => { globalThis.__setMockMode('disconnected'); return globalThis.phoneGenie.refresh() })
   await p.waitForTimeout(80)
   assert.equal(await p.textContent('#conn-pill'), 'Disconnected')
+
+  // Overlapping STOP + poll AND typed STOP + poll fencing [H5]
+  await p.evaluate(() => { globalThis.__setMockMode('paired'); return globalThis.phoneGenie.refresh() })
+  await p.waitForTimeout(80)
+  await p.evaluate(() => {
+    globalThis.__setMockMode('manual')
+    globalThis.__heldByOp.stop = []
+    globalThis.__heldByOp.getState = []
+    globalThis.__heldByOp.sendCommand = []
+  })
+  await p.click('#btn-stop')
+  await p.evaluate(() => { globalThis.phoneGenie.refresh() }) // skipped while STOP in flight
+  await p.evaluate(() => {
+    const sid = globalThis.__heldByOp.stop.shift()
+    globalThis.__resolveId(sid, {ok: true, single_body: true, active_form: 'tool-shield', queue_depth: 0, stop_latched: true, active_task: null})
+  })
+  await p.waitForTimeout(80)
+  assert.equal(await p.textContent('#conn-pill'), 'STOPPED')
+  assert.equal(await p.textContent('#form-pill'), 'tool-shield')
+
+  // Typed STOP supersedes in-flight pre-STOP poll [H5]
+  await p.evaluate(() => {
+    globalThis.__heldByOp.getState = []
+    globalThis.__heldByOp.sendCommand = []
+    globalThis.phoneGenie.refresh()
+    globalThis.phoneGenie.sendText('STOP')
+  })
+  await p.evaluate(() => {
+    const cmdId = globalThis.__heldByOp.sendCommand.shift()
+    globalThis.__resolveId(cmdId, {ok: true, single_body: true, disposition: 'stopped', active_form: 'tool-shield', queue_depth: 0, stop_latched: true, active_task: null})
+    const stalePollId = globalThis.__heldByOp.getState.shift()
+    if (stalePollId) globalThis.__resolveId(stalePollId, {ok: true, single_body: true, active_form: 'tool-desk', queue_depth: 0, stop_latched: false, active_task: {task_id: 'old', effect_id: 'e', revision: 1, text: 'STALE_POLL', tool_form: 'desk', active_form: 'tool-desk', state: 'active'}})
+  })
+  await p.waitForTimeout(80)
+  assert.equal(await p.textContent('#conn-pill'), 'STOPPED', 'old poll must never overwrite typed STOP')
+  assert.notEqual(await p.textContent('#caption'), 'STALE_POLL')
 
   // Late poll response arriving AFTER unpair() MUST NOT revert Unpaired back to PC Paired [H5]
   await p.evaluate(() => {
@@ -217,4 +269,35 @@ test('PhoneGenie.local.html: Android async bridge states (Unpaired, Paired, Revo
   await p.waitForTimeout(80)
   assert.equal(await p.textContent('#conn-pill'), 'Unpaired', 'stale poll must never restore PC Paired after unpair')
   assert.notEqual(await p.textContent('#caption'), 'STALE', 'stale poll must never overwrite cleared UI')
+
+  // Concurrent pair() + pair()-then-unpair() fencing [H6]
+  const pairRace = await p.evaluate(async () => {
+    globalThis.__setMockMode('manual')
+    globalThis.__heldByOp.pair = []
+    globalThis.__heldByOp.unpair = []
+    const bundle = '{"base_url":"https://192.168.1.10:8843","cert_sha256":"' + 'b'.repeat(64) + '","challenge_id":"c1","nonce":"n1","pairing_secret":"s1"}'
+    document.getElementById('pair-input').value = bundle
+    document.getElementById('btn-pair-go').click()
+    document.getElementById('pair-input').value = bundle
+    document.getElementById('btn-pair-go').click()
+    const [p1, p2] = globalThis.__heldByOp.pair
+    globalThis.__resolveId(p2, {ok: true, status: 'paired', device: {device_id: 'new-dev'}})
+    globalThis.__resolveId(p1, {ok: true, status: 'paired', device: {device_id: 'old-dev'}})
+    await new Promise(r => setTimeout(r, 40))
+    const afterConcurrent = globalThis.phoneGenie.connStatus
+
+    // Now start pair() then immediately unpair(); late pair() resolution must stay Unpaired
+    globalThis.__heldByOp.pair = []
+    document.getElementById('pair-input').value = bundle
+    document.getElementById('btn-pair-go').click()
+    document.getElementById('btn-pair-reset').click()
+    const uId = globalThis.__heldByOp.unpair.shift()
+    const latePairId = globalThis.__heldByOp.pair.shift()
+    globalThis.__resolveId(uId, {ok: true, status: 'unpaired', paired: false})
+    globalThis.__resolveId(latePairId, {ok: true, status: 'paired', device: {device_id: 'zombie-dev'}})
+    await new Promise(r => setTimeout(r, 40))
+    return {afterConcurrent, afterUnpair: globalThis.phoneGenie.connStatus}
+  })
+  assert.equal(pairRace.afterConcurrent, 'paired')
+  assert.equal(pairRace.afterUnpair, 'unpaired', 'in-flight pair completing after unpair must never restore PC Paired')
 })

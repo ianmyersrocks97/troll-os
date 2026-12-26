@@ -123,8 +123,9 @@ final class MiniJson {
                     case 't': sb.append('\t'); break;
                     case 'u':
                         if (p + 4 > s.length()) throw new SecurityException("Incomplete \\u escape");
-                        try { sb.append((char) Integer.parseInt(s.substring(p, p + 4), 16)); }
-                        catch (NumberFormatException ex) { throw new SecurityException("Bad \\u escape", ex); }
+                        int cp = (hexDigit(s.charAt(p)) << 12) | (hexDigit(s.charAt(p + 1)) << 8)
+                                | (hexDigit(s.charAt(p + 2)) << 4) | hexDigit(s.charAt(p + 3));
+                        sb.append((char) cp);
                         p += 4;
                         break;
                     default: throw new SecurityException("Invalid escape \\" + e);
@@ -136,17 +137,28 @@ final class MiniJson {
         throw new SecurityException("Unterminated JSON string");
     }
 
+    private static boolean isAsciiDigit(char c) {
+        return c >= '0' && c <= '9';
+    }
+
+    private static int hexDigit(char c) {
+        if (c >= '0' && c <= '9') return c - '0';
+        if (c >= 'a' && c <= 'f') return 10 + (c - 'a');
+        if (c >= 'A' && c <= 'F') return 10 + (c - 'A');
+        throw new SecurityException("Bad \\u escape digit '" + c + "'");
+    }
+
     private Number readNumber() {
         int start = p;
         if (s.charAt(p) == '-') p++;
         if (p >= s.length()) throw new SecurityException("Invalid JSON number");
         if (s.charAt(p) == '0') {
             p++;
-            if (p < s.length() && Character.isDigit(s.charAt(p))) {
+            if (p < s.length() && isAsciiDigit(s.charAt(p))) {
                 throw new SecurityException("Leading zero in JSON number");
             }
         } else if (s.charAt(p) >= '1' && s.charAt(p) <= '9') {
-            while (p < s.length() && Character.isDigit(s.charAt(p))) p++;
+            while (p < s.length() && isAsciiDigit(s.charAt(p))) p++;
         } else {
             throw new SecurityException("Invalid JSON number");
         }
@@ -154,15 +166,15 @@ final class MiniJson {
         if (p < s.length() && s.charAt(p) == '.') {
             isFloat = true;
             p++;
-            if (p >= s.length() || !Character.isDigit(s.charAt(p))) throw new SecurityException("Invalid JSON fraction");
-            while (p < s.length() && Character.isDigit(s.charAt(p))) p++;
+            if (p >= s.length() || !isAsciiDigit(s.charAt(p))) throw new SecurityException("Invalid JSON fraction");
+            while (p < s.length() && isAsciiDigit(s.charAt(p))) p++;
         }
         if (p < s.length() && (s.charAt(p) == 'e' || s.charAt(p) == 'E')) {
             isFloat = true;
             p++;
             if (p < s.length() && (s.charAt(p) == '+' || s.charAt(p) == '-')) p++;
-            if (p >= s.length() || !Character.isDigit(s.charAt(p))) throw new SecurityException("Invalid JSON exponent");
-            while (p < s.length() && Character.isDigit(s.charAt(p))) p++;
+            if (p >= s.length() || !isAsciiDigit(s.charAt(p))) throw new SecurityException("Invalid JSON exponent");
+            while (p < s.length() && isAsciiDigit(s.charAt(p))) p++;
         }
         String token = s.substring(start, p);
         try {

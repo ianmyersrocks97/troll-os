@@ -92,9 +92,36 @@ test('Live Coordinator /phone (390x844): command, queue, approval, STOP', async 
   await p.click('#btn-stop')
   await p.waitForFunction(() => document.getElementById('conn-pill')?.textContent === 'STOPPED', {timeout: 5000})
   assert.equal(await p.textContent('#form-pill'), 'tool-shield')
+
+  // HTTP transport ordering fence: pre-STOP delayed /state must not overwrite STOPPED UI [H5]
+  let releaseDelayedPoll
+  const delayedGate = new Promise(r => { releaseDelayedPoll = r })
+  let heldOne = false
+  await p.route('**/api/v4/phone/state', async route => {
+    if (!heldOne) {
+      heldOne = true
+      await delayedGate
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ok: true, single_body: true, active_form: 'tool-desk', tool_form: 'desk', queue_depth: 0, stop_latched: false, active_task: {task_id: 'old', effect_id: 'e', revision: 1, text: 'STALE_HTTP_POLL', tool_form: 'desk', active_form: 'tool-desk', state: 'active'}}),
+      })
+      return
+    }
+    await route.continue()
+  })
+  await p.evaluate(() => {
+    globalThis.phoneGenie.refresh()
+    globalThis.phoneGenie.sendText('STOP')
+  })
+  await p.waitForFunction(() => document.getElementById('conn-pill')?.textContent === 'STOPPED', {timeout: 5000})
+  releaseDelayedPoll()
+  await p.waitForTimeout(200)
+  assert.equal(await p.textContent('#conn-pill'), 'STOPPED', 'delayed pre-STOP HTTP /state must not revert STOPPED')
+  assert.notEqual(await p.textContent('#caption'), 'STALE_HTTP_POLL')
 })
 
-test('Live Coordinator /world-lite (1180x740): CPU 2.5D mode loads with zero errors', async t => {
+test('Live Coordinator /world-lite (1180x740): CPU 2.5D mode loads and empty live tasks clear demo work', async t => {
   const ctx = await browser.newContext({viewport: {width: 1180, height: 740}})
   const p = await ctx.newPage()
   const errors = []
@@ -102,10 +129,12 @@ test('Live Coordinator /world-lite (1180x740): CPU 2.5D mode loads with zero err
   p.on('pageerror', e => errors.push(e.message))
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
 
-  // Set session cookie via fresh token? Use X-HG-Token header on initial navigation to /world-lite
+  // Mock empty live /api/tasks to verify demo jobs/bots are cleared rather than retained [M3]
+  await p.route('**/api/tasks', route => route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({tasks: []})}))
   await p.setExtraHTTPHeaders({'X-HG-Token': ready.token})
   await p.goto(ready.baseUrl + '/world-lite')
   await p.waitForFunction(() => globalThis.ready === true)
-  await p.waitForTimeout(250)
+  await p.waitForFunction(() => globalThis.liteDev.jobs.length === 0, {timeout: 5000})
   assert.equal(await p.evaluate(() => globalThis.liteDev.stage.viewMode), 'fp25d')
+  assert.equal(await p.evaluate(() => globalThis.liteDev.bots.every(b => b.job === null && b.state === 'IDLE')), true, 'empty live /api/tasks must clear demo jobs from bots')
 })

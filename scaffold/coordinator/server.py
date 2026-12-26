@@ -546,7 +546,8 @@ def create_app(
             except PhoneHttpError as exc:
                 return JSONResponse(status_code=exc.status_code, content={"ok": False, "detail": exc.detail, "error_code": exc.error_code}, headers={"Cache-Control": "no-store, private"})
             except HTTPException as exc:
-                return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail}, headers={"Cache-Control": "no-store, private"})
+                ec = "auth_invalid" if exc.status_code == 401 else "policy_forbidden" if exc.status_code == 403 else "invalid_request" if exc.status_code == 400 else "http_error"
+                return JSONResponse(status_code=exc.status_code, content={"ok": False, "detail": exc.detail, "error_code": ec}, headers={"Cache-Control": "no-store, private"})
         elif p.startswith("/api/"):
             try:
                 _check_origin(request)
@@ -1302,7 +1303,12 @@ def create_app(
         errors: list[str] = []
         for _hook in list(_phone_stop_hooks):
             try:
-                stopped_total += int(_hook() or 0)
+                out = _hook()
+                if isinstance(out, dict):
+                    stopped_total += int(out.get("stopped", 0) or 0)
+                    errors.extend(str(e) for e in (out.get("errors") or []))
+                else:
+                    stopped_total += int(out or 0)
             except Exception as exc:
                 errors.append(f"{type(exc).__name__}: {exc}")
         return {"stopped_tasks_count": stopped_total, "incomplete": bool(errors), "errors": errors}
@@ -7197,15 +7203,17 @@ def create_app(
         hdb = state_root / "harmonia.sqlite"
         if not hdb.exists():
             return False
-        key_hex = _comp_vault_keys()[0]
-        conn = open_isolated_db_connection(hdb, db_key_hex=key_hex, busy_timeout_ms=150)
+        conn = None
         try:
+            key_hex = _comp_vault_keys()[0]
+            conn = open_isolated_db_connection(hdb, db_key_hex=key_hex, busy_timeout_ms=150)
             row = conn.execute("SELECT stop_latched FROM control_state ORDER BY id DESC LIMIT 1").fetchone()
             return bool(row and row[0])
         except Exception:
             return True
         finally:
-            conn.close()
+            if conn is not None:
+                conn.close()
 
     from scaffold.coordinator.routes_comp import build_router as _build_comp_router
     app.include_router(_build_comp_router({
@@ -7221,7 +7229,7 @@ def create_app(
         "recovery_code": recovery_code,
     }))
 
-    from scaffold.coordinator.phone_auth import PhoneHttpError as _PhoneHttpError, reconcile_coordinator_task as _reconcile_phone_task
+    from scaffold.coordinator.phone_auth import PhoneHttpError as _PhoneHttpError, reconcile_pending_tasks as _reconcile_pending_phone_tasks
     from scaffold.coordinator.phone_store import PhoneCompanionStore as _PhoneCompanionStore
     from scaffold.coordinator.routes_phone import build_routers as _build_phone_routers, create_companion_app as _create_companion_app
     from scaffold.v4_runtime.mesh_lan_gate import MeshLanConfig as _MeshLanConfig
@@ -7253,14 +7261,10 @@ def create_app(
         get_db_key_hex=lambda: _comp_vault_keys()[0],
     )
 
-    def _single_phone_stop_hook() -> int:
+    def _single_phone_stop_hook() -> dict[str, Any]:
         stopped_rows = _shared_phone_store.stop_active()
-        for _row in stopped_rows:
-            try:
-                _reconcile_phone_task(phone_auth_ctx, _shared_phone_store, _row, _row.get("device_id"), event_kind="phone_stopped", detail={"state": "stopped", "revision": _row["revision"]})
-            except Exception:
-                pass
-        return len(stopped_rows)
+        errs = _reconcile_pending_phone_tasks(phone_auth_ctx, _shared_phone_store, collect_errors=True)
+        return {"stopped": len(stopped_rows), "errors": errs}
 
     _phone_stop_hooks.append(_single_phone_stop_hook)
 

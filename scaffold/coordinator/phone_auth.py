@@ -90,6 +90,18 @@ def _request_path_with_query(request: Request) -> str:
     return f"{request.url.path}?{request.url.query}" if request.url.query else request.url.path
 
 
+def safe_is_stopped(ctx: dict[str, Any]) -> bool:
+    """Read coordinator STOP latch, normalizing database errors to HTTP 503 storage_unavailable."""
+    try:
+        return bool(ctx["is_stopped"]())
+    except PhoneHttpError:
+        raise
+    except BaseException as exc:
+        if is_db_error(exc):
+            raise PhoneHttpError(503, f"STOP latch storage error: {type(exc).__name__}", "storage_unavailable") from exc
+        raise
+
+
 def verify_phone_request(
     request: Request,
     ctx: dict[str, Any],
@@ -161,8 +173,14 @@ def verify_phone_request(
         raise PhoneHttpError(401, "Paired Ed25519 device authentication required on companion listener", "auth_invalid")
     if not _is_loopback_peer(peer_ip):
         raise PhoneHttpError(403, "Desktop token is restricted to loopback peers", "policy_forbidden")
-    ctx["check_origin"](request)
-    ctx["check_token"](request)
+    try:
+        ctx["check_origin"](request)
+    except HTTPException as exc:
+        raise PhoneHttpError(exc.status_code, str(exc.detail), "origin_forbidden") from exc
+    try:
+        ctx["check_token"](request)
+    except HTTPException as exc:
+        raise PhoneHttpError(exc.status_code, str(exc.detail), "auth_invalid" if exc.status_code == 401 else "device_role_forbidden") from exc
     if getattr(request.state, "actor", "hive") != "user":
         raise PhoneHttpError(403, "M3: HIVE actor cannot use phone companion routes as user", "device_role_forbidden")
     if ctx["is_guest"]():
@@ -193,6 +211,8 @@ def evaluate_command_firewall(ctx: dict[str, Any], text: str, needs_appr: bool) 
             )
         except HTTPException as exc:
             raise PhoneHttpError(exc.status_code, str(exc.detail), "firewall_blocked") from exc
+        except ValueError as exc:
+            raise PhoneHttpError(403, str(exc), "firewall_blocked") from exc
         except BaseException as exc:
             if is_db_error(exc):
                 raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
@@ -203,39 +223,63 @@ def evaluate_command_firewall(ctx: dict[str, Any], text: str, needs_appr: bool) 
             existing = m.get_proposal(cand)
             if existing is not None and existing.get("decision") == "awaiting_confirm":
                 bound_id = cand
+            elif existing is not None and existing.get("decision") in ("batched", "dropped"):
+                raise PhoneHttpError(
+                    409,
+                    f"Harmonia Membrane deferred interactive approval ({existing.get('decision')}); adjust focus or rotation before approving",
+                    "approval_deferred",
+                )
             else:
                 bound_id = f"phone-fw-{dec.proposal_id}"
-                m.submit(
-                    {
-                        "id": bound_id,
-                        "source": "harmonia",
-                        "kind": "ask_approval",
-                        "interruption_class": "critical",
-                        "risk_tier": 2,
-                        "data_class": "P1",
-                        "payload": {"say": text, "action_proposal_id": dec.proposal_id, "tool_id": "phone.command", "rule_id": dec.rule_id},
-                        "provenance": {"rule_id": dec.rule_id, "why_plain": dec.why_plain, "signals": [{"effect_kind": "local_write"}]},
-                        "overrides": ["not_now", "undo"],
-                    },
-                    actor="harmonia",
-                )
+                try:
+                    submitted = m.submit(
+                        {
+                            "id": bound_id,
+                            "source": "harmonia",
+                            "kind": "ask_approval",
+                            "interruption_class": "critical",
+                            "risk_tier": 2,
+                            "data_class": "P1",
+                            "payload": {"say": text, "action_proposal_id": dec.proposal_id, "tool_id": "phone.command", "rule_id": dec.rule_id},
+                            "provenance": {"rule_id": dec.rule_id, "why_plain": dec.why_plain, "signals": [{"effect_kind": "local_write"}]},
+                            "overrides": ["not_now", "undo"],
+                        },
+                        actor="harmonia",
+                    )
+                except ValueError as exc:
+                    raise PhoneHttpError(403, str(exc), "firewall_blocked") from exc
+                except BaseException as exc:
+                    if is_db_error(exc):
+                        raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+                    raise
+                if submitted.get("decision") != "awaiting_confirm":
+                    raise PhoneHttpError(
+                        409,
+                        f"Harmonia Membrane deferred interactive approval ({submitted.get('decision')})",
+                        "approval_deferred",
+                    )
         return {"verdict": dec.verdict, "rule_id": dec.rule_id, "proposal_id": bound_id}
     finally:
         m.close()
 
 
-def resolve_firewall_approval(ctx: dict[str, Any], proposal_id: str) -> None:
-    """Confirm and consume the matching Harmonia Membrane approval proposal before advancing."""
+def confirm_firewall_approval(ctx: dict[str, Any], proposal_id: str) -> None:
+    """Phase 1: transition awaiting_confirm -> delivered (accepts already-delivered for idempotent retry)."""
     open_membrane = ctx.get("open_membrane")
     if open_membrane is None:
         return
     m = open_membrane()
     try:
         existing = m.get_proposal(proposal_id)
-        if existing is None or existing.get("decision") != "awaiting_confirm":
-            raise PhoneHttpError(409, "Matching Harmonia approval proposal is missing or not awaiting confirmation", "approval_mismatch")
-        m.confirm_proposal(proposal_id, actor="user", read_back_confirmed=True)
-        m.consume_proposal(proposal_id, actor="user")
+        if existing is None:
+            raise PhoneHttpError(409, "Matching Harmonia approval proposal is missing", "approval_mismatch")
+        decision = existing.get("decision")
+        if decision == "awaiting_confirm":
+            m.confirm_proposal(proposal_id, actor="user", read_back_confirmed=True)
+        elif decision == "delivered":
+            return
+        else:
+            raise PhoneHttpError(409, f"Harmonia approval proposal is {decision!r}, not awaiting confirmation", "approval_mismatch")
     except PhoneHttpError:
         raise
     except (KeyError, PermissionError, ValueError) as exc:
@@ -246,6 +290,46 @@ def resolve_firewall_approval(ctx: dict[str, Any], proposal_id: str) -> None:
         raise
     finally:
         m.close()
+
+
+def consume_firewall_approval_if_delivered(ctx: dict[str, Any], proposal_id: str) -> None:
+    """Phase 3: consume a confirmed ('delivered') proposal after phone state has durably committed."""
+    open_membrane = ctx.get("open_membrane")
+    if open_membrane is None:
+        return
+    m = open_membrane()
+    try:
+        existing = m.get_proposal(proposal_id)
+        if existing is not None and existing.get("decision") == "delivered":
+            m.consume_proposal(proposal_id, actor="user")
+    except BaseException as exc:
+        if is_db_error(exc):
+            raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+        raise
+    finally:
+        m.close()
+
+
+def reconcile_pending_tasks(ctx: dict[str, Any], store: Any, *, collect_errors: bool = False) -> list[str]:
+    """Reconcile all sync_pending=1 phone_tasks rows into Membrane (consume) and canonical TaskStore."""
+    errors: list[str] = []
+    for row in store.list_unsynced_tasks():
+        try:
+            if row.get("firewall_proposal_id") and row["state"] in ("active", "completed"):
+                consume_firewall_approval_if_delivered(ctx, str(row["firewall_proposal_id"]))
+            last_dec = row.get("last_decision")
+            event_kind = "phone_stopped" if row["state"] == "stopped" else ("phone_decision" if last_dec else "phone_task_sync")
+            detail = {"state": row["state"], "revision": row["revision"], **({"decision": last_dec} if last_dec else {})}
+            reconcile_coordinator_task(ctx, store, row, row.get("device_id"), event_kind=event_kind, detail=detail)
+            store.mark_synced(row["task_id"], row["revision"])
+        except Exception as exc:
+            if collect_errors:
+                errors.append(f"{type(exc).__name__}: {exc}")
+                continue
+            if is_db_error(exc):
+                raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+            raise
+    return errors
 
 
 def reconcile_coordinator_task(

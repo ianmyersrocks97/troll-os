@@ -6,7 +6,7 @@ import {createRoom, BLOCKS, walk} from './room.js'
 import {templeSite} from './plans.js'
 import {nextTheme, normalizeTheme, readSavedTheme, saveTheme} from './themes.js'
 import {GODS, PANTHEON_ROSTER} from '../../../scaffold/interface/genesis/arena/roster.mjs'
-import {VIEW_LABELS, normalizeViewMode, pickCenterEntity} from './fp25d-renderer.js'
+import {VIEW_LABELS, normalizeViewMode} from './fp25d-renderer.js'
 
 const SAVE_KEY = 'hexgenie-world-lite-v1'
 const MINI_THREE = {
@@ -155,7 +155,8 @@ function startLite() {
 
   function doInteract() {
     if (level !== 'base') return
-    const hit = pickCenterEntity({room, player, yaw, bots, foes})
+    syncSnapshot()
+    const hit = stage.pickCenterEntity()
     if (!hit) return say('Nothing in front of you.')
     if (hit.kind === 'temple') return setLevel('realm', hit.god)
     say(`${hit.name} (${hit.dist.toFixed(1)}m) — ${hit.state || hit.kind}.`)
@@ -179,7 +180,7 @@ function startLite() {
     stage.triggerAction(kind, {duration: kind === 'cast' ? 0.55 : 0.42})
     syncSnapshot()
     stage.draw()
-    const hit = pickCenterEntity({room, player, yaw, bots, foes})
+    const hit = stage.pickCenterEntity()
     say(kind === 'cast' ? (hit ? `Cast spell toward ${hit.name}!` : 'Cast spell bolt!') :
       kind === 'guard' ? 'Guard raised.' :
         hit ? `Struck ${hit.name}!` : 'Punched air.')
@@ -216,33 +217,42 @@ function startLite() {
     try { room.run(cmd); stage.invalidate?.(); save(); syncSnapshot(); stage.draw(); say('Undone.') } catch (e) { say(e.message) }
   }
 
+  function applyLiveTasks(list) {
+    jobs = list.slice(0, 10).map((t, i) => {
+      const sum = t.summary || {}
+      const done = t.run?.state === 'done' || sum.state === 'completed'
+      const progress = done ? 1
+        : (typeof sum.progress === 'number' && Number.isFinite(sum.progress)) ? Math.max(0, Math.min(1, sum.progress))
+          : (t.run?.total > 0) ? Math.max(0, Math.min(1, Number(t.run.done || 0) / t.run.total))
+            : null
+      const state = done ? 'done' : (t.run?.state === 'running' || sum.state === 'active') ? 'running' : (sum.state === 'stopped' || sum.state === 'rejected') ? 'cancelled' : 'queued'
+      return {id: t.id || `task-${i}`, god: GODS[i % GODS.length], title: t.goal || t.title || t.id, state, progress}
+    })
+    bots.forEach((b, i) => {
+      const liveJob = jobs[i] || null
+      b.job = liveJob
+      b.state = liveJob ? (liveJob.state === 'running' ? 'WORK' : liveJob.state === 'done' ? 'IDLE' : 'FETCH') : 'IDLE'
+      b.moving = Boolean(liveJob && liveJob.state === 'queued')
+    })
+  }
+
   // Optional loopback Coordinator job sync when served via /world-lite (dormant on file://).
   if (meta) {
     fetch(meta.baseUrl + '/api/tasks', {headers: {'X-HG-Token': meta.token}, cache: 'no-store'})
-      .then(r => (r.ok ? r.json() : null))
+      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() })
       .then(data => {
-        if (!Array.isArray(data?.tasks) || !data.tasks.length) return
-        jobs = data.tasks.slice(0, 10).map((t, i) => {
-          const sum = t.summary || {}
-          const done = t.run?.state === 'done' || sum.state === 'completed'
-          const progress = done ? 1
-            : (typeof sum.progress === 'number' && Number.isFinite(sum.progress)) ? Math.max(0, Math.min(1, sum.progress))
-              : (t.run?.total > 0) ? Math.max(0, Math.min(1, Number(t.run.done || 0) / t.run.total))
-                : null
-          const state = done ? 'done' : (t.run?.state === 'running' || sum.state === 'active') ? 'running' : (sum.state === 'stopped' || sum.state === 'rejected') ? 'cancelled' : 'queued'
-          return {id: t.id || `task-${i}`, god: GODS[i % GODS.length], title: t.goal || t.title || t.id, state, progress}
-        })
-        // Rebind bots cleanly to live jobs so stale demo jobs never persist.
-        bots.forEach((b, i) => {
-          const liveJob = jobs[i] || null
-          b.job = liveJob
-          b.state = liveJob ? (liveJob.state === 'running' ? 'WORK' : liveJob.state === 'done' ? 'IDLE' : 'FETCH') : 'IDLE'
-          b.moving = Boolean(liveJob && liveJob.state === 'queued')
-        })
+        if (!Array.isArray(data?.tasks)) throw new Error('Invalid tasks payload')
+        applyLiveTasks(data.tasks)
         syncSnapshot()
         stage.draw()
+        if (!data.tasks.length) say('Connected to PC Coordinator — no active tasks.')
       })
-      .catch(() => {})
+      .catch(() => {
+        applyLiveTasks([])
+        syncSnapshot()
+        stage.draw()
+        say('PC Coordinator disconnected — live tasks unavailable.')
+      })
   }
 
   // Keyboard bindings
@@ -296,7 +306,10 @@ function startLite() {
       if (g) setLevel('realm', g)
     } else if (level === 'realm') {
       const j = stage.pick2dRealm(e.clientX, e.clientY)
-      if (j) say(`${j.title} — ${j.state} (${Math.round((j.progress || 0) * 100)}%)`)
+      if (j) {
+        const pct = (typeof j.progress === 'number' && Number.isFinite(j.progress)) ? `(${Math.round(j.progress * 100)}%)` : '(progress unknown)'
+        say(`${j.title} — ${j.state} ${pct}`)
+      }
     } else {
       const p = stage.pick2dBase(e.clientX, e.clientY)
       if (p?.kind === 'toggleView') cycleView()
@@ -319,7 +332,7 @@ function startLite() {
   updateHud()
   stage.start()
   say(`${VIEW_LABELS[stage.viewMode]} ready — zero WebGL, CPU-only Canvas2D.`)
-  globalThis.liteDev = {stage, room, player, get yaw() { return yaw }, get level() { return level }, setLevel, cycleView, doAction, handleStep}
+  globalThis.liteDev = {stage, room, player, bots, get jobs() { return jobs }, get yaw() { return yaw }, get level() { return level }, setLevel, cycleView, doAction, handleStep}
   globalThis.ready = true
 }
 

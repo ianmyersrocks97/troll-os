@@ -16,10 +16,11 @@ from scaffold.coordinator.phone_auth import (
     PAIR_COMPLETE_PATH,
     PHONE_ROUTE_PREFIX,
     PhoneHttpError,
+    confirm_firewall_approval,
     evaluate_command_firewall,
     read_bounded_body,
-    reconcile_coordinator_task,
-    resolve_firewall_approval,
+    reconcile_pending_tasks,
+    safe_is_stopped,
     trusted_mesh_and_port,
     validate_pair_peer_ip,
     verify_phone_request,
@@ -108,7 +109,7 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
             raise PhoneHttpError(403, "Pairing must be started from the PC Coordinator user session", "device_role_forbidden")
         if ctx["is_guest"]():
             raise PhoneHttpError(403, "Guest mode cannot start device pairing", "guest_mode")
-        if ctx["is_stopped"]():
+        if safe_is_stopped(ctx):
             raise PhoneHttpError(409, "STOP is latched; clear stop before pairing", "stop_latched")
         companion = ctx.get("companion_config")
         if companion is None:
@@ -156,7 +157,7 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
 
         if ctx["is_guest"]():
             raise PhoneHttpError(403, "Guest mode cannot complete device pairing", "guest_mode")
-        if ctx["is_stopped"]():
+        if safe_is_stopped(ctx):
             raise PhoneHttpError(409, "STOP is latched; clear stop before completing pairing", "stop_latched")
         cfg, _ = trusted_mesh_and_port(request, ctx)
         validate_pair_peer_ip(request.client.host if request.client else "", lan_enabled=cfg.lan_enabled)
@@ -190,11 +191,15 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
     @companion_router.get("/api/v4/phone/state")
     async def phone_state(request: Request):
         try:
+            stop_latched = safe_is_stopped(ctx)
+            reconcile_pending_tasks(ctx, store)
             return _resp(store.state_snapshot(
-                stop_latched=ctx["is_stopped"](),
+                stop_latched=stop_latched,
                 paired_devices_count=_paired_count(),
                 device_id=getattr(request.state, "device_id", None),
             ))
+        except PhoneHttpError:
+            raise
         except BaseException as exc:
             if is_db_error(exc):
                 raise PhoneHttpError(503, f"Phone store error: {type(exc).__name__}", "storage_unavailable") from exc
@@ -212,10 +217,18 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
         dev_id = getattr(request.state, "device_id", None)
         if _STOP_CMD_RE.match(text):
             return _run_global_stop(dev_id)
-        if ctx["is_stopped"]():
+        if safe_is_stopped(ctx):
             raise PhoneHttpError(409, "STOP is latched; clear stop before sending commands", "stop_latched")
         needs_appr = bool(body.get("requires_approval", False) or APPROVAL_HINT_RE.search(text))
         try:
+            dup = store.get_by_idempotency_key(idemp)
+            if dup is not None:
+                task, qpos = dup
+                reconcile_pending_tasks(ctx, store)
+                task = store.get_task(task["task_id"]) or task
+                snap = store.state_snapshot(stop_latched=False, paired_devices_count=_paired_count(), device_id=dev_id)
+                return _resp({**snap, "disposition": "duplicate", "queue_position": qpos, "task": task, "firewall_verdict": "ESCALATE" if task.get("firewall_proposal_id") else "ALLOW"})
+            reconcile_pending_tasks(ctx, store)
             fw_info = evaluate_command_firewall(ctx, text, needs_appr)
             effective_needs_appr = bool(needs_appr or fw_info["verdict"] == "ESCALATE")
             task, disposition, qpos = store.enqueue_command(
@@ -225,9 +238,10 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
                 requires_approval=effective_needs_appr,
                 firewall_proposal_id=fw_info["proposal_id"],
             )
-            coord_tid = reconcile_coordinator_task(ctx, store, task, dev_id, event_kind="phone_task_sync")
+            reconcile_pending_tasks(ctx, store)
+            task = store.get_task(task["task_id"]) or task
             if disposition != "duplicate":
-                ctx["publish_event"]({"type": "phone_task", "disposition": disposition, "task_id": task["task_id"], "tool_form": task["tool_form"], "state": task["state"], "coordinator_task_id": coord_tid})
+                ctx["publish_event"]({"type": "phone_task", "disposition": disposition, "task_id": task["task_id"], "tool_form": task["tool_form"], "state": task["state"], "coordinator_task_id": task.get("coordinator_task_id")})
             snap = store.state_snapshot(stop_latched=False, paired_devices_count=_paired_count(), device_id=dev_id)
         except PhoneHttpError:
             raise
@@ -245,29 +259,39 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
         rev = body.get("revision")
         if not task_id or decision not in ("approve", "reject", "complete") or isinstance(rev, bool) or not isinstance(rev, int) or rev < 1:
             raise PhoneHttpError(400, "task_id, decision ('approve'|'reject'|'complete'), and positive integer revision are required", "invalid_request")
-        stop_latched = bool(ctx["is_stopped"]())
+        stop_latched = safe_is_stopped(ctx)
         dev_id = getattr(request.state, "device_id", None)
         try:
             current = store.get_task(task_id)
             if current is None:
                 raise PhoneHttpError(404, f"unknown task_id: {task_id}", "not_found")
-            if stop_latched and decision in ("approve", "complete"):
-                raise PhoneHttpError(409, "STOP is latched; clear stop before advancing tasks", "stop_latched")
-            if current["revision"] != rev:
-                raise PhoneHttpError(409, f"stale revision: expected {current['revision']}, got {rev}", "stale_revision")
-            if decision == "approve" and current["state"] == "waiting_approval" and current.get("firewall_proposal_id"):
-                resolve_firewall_approval(ctx, str(current["firewall_proposal_id"]))
-            task, promoted = store.decide_task(
-                task_id=task_id,
-                decision=decision,
-                revision=rev,
-                summary=str(body.get("result_summary") or ""),
-                stop_latched=stop_latched,
-            )
-            reconcile_coordinator_task(ctx, store, task, dev_id, event_kind="phone_decision", detail={"decision": decision, "state": task["state"], "revision": task["revision"]})
-            if promoted is not None:
-                reconcile_coordinator_task(ctx, store, promoted, dev_id, event_kind="phone_promoted", detail={"state": promoted["state"], "revision": promoted["revision"]})
-            snap = store.state_snapshot(stop_latched=stop_latched, paired_devices_count=_paired_count(), device_id=dev_id)
+            prom_id = current.get("promoted_task_id")
+            prom_pending = bool(prom_id and (pt := store.get_task(str(prom_id))) and pt.get("sync_pending"))
+            if current["revision"] == rev + 1 and current.get("last_decision") == decision and (current.get("sync_pending") or prom_pending):
+                reconcile_pending_tasks(ctx, store)
+                task = store.get_task(task_id) or current
+                promoted = store.get_task(str(prom_id)) if prom_id else None
+                snap = store.state_snapshot(stop_latched=stop_latched, paired_devices_count=_paired_count(), device_id=dev_id)
+            else:
+                reconcile_pending_tasks(ctx, store)
+                if stop_latched and decision in ("approve", "complete"):
+                    raise PhoneHttpError(409, "STOP is latched; clear stop before advancing tasks", "stop_latched")
+                if current["revision"] != rev:
+                    raise PhoneHttpError(409, f"stale revision: expected {current['revision']}, got {rev}", "stale_revision")
+                if decision == "approve" and current["state"] == "waiting_approval" and current.get("firewall_proposal_id"):
+                    confirm_firewall_approval(ctx, str(current["firewall_proposal_id"]))
+                task, promoted = store.decide_task(
+                    task_id=task_id,
+                    decision=decision,
+                    revision=rev,
+                    summary=str(body.get("result_summary") or ""),
+                    stop_latched=stop_latched,
+                )
+                reconcile_pending_tasks(ctx, store)
+                task = store.get_task(task_id) or task
+                if promoted is not None:
+                    promoted = store.get_task(promoted["task_id"]) or promoted
+                snap = store.state_snapshot(stop_latched=stop_latched, paired_devices_count=_paired_count(), device_id=dev_id)
         except PhoneHttpError:
             raise
         except KeyError as exc:
@@ -285,11 +309,16 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
     async def phone_resume(request: Request):
         dev_id = getattr(request.state, "device_id", None)
         try:
-            promoted = store.resume_queue(stop_latched=bool(ctx["is_stopped"]()))
+            stop_latched = safe_is_stopped(ctx)
+            reconcile_pending_tasks(ctx, store)
+            promoted = store.resume_queue(stop_latched=stop_latched)
             if promoted is not None:
-                reconcile_coordinator_task(ctx, store, promoted, dev_id, event_kind="phone_resumed", detail={"state": promoted["state"], "revision": promoted["revision"]})
+                reconcile_pending_tasks(ctx, store)
+                promoted = store.get_task(promoted["task_id"]) or promoted
                 ctx["publish_event"]({"type": "phone_resume", "task_id": promoted["task_id"], "state": promoted["state"]})
-            snap = store.state_snapshot(stop_latched=bool(ctx["is_stopped"]()), paired_devices_count=_paired_count(), device_id=dev_id)
+            snap = store.state_snapshot(stop_latched=stop_latched, paired_devices_count=_paired_count(), device_id=dev_id)
+        except PhoneHttpError:
+            raise
         except PermissionError as exc:
             raise PhoneHttpError(409, str(exc), "stop_latched") from exc
         except BaseException as exc:

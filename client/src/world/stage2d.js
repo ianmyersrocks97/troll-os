@@ -41,6 +41,7 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, 
   let action = 'idle', actionTimer = 0, actionHold = false
   let dirty = true, redrawCount = 0, sleeping = false, lastAnimBeat = -1, lastPoseKey = ''
   let fpMeta = {viewMode, visibleEntities: 0, targetEntity: null, zBufCols: 0}
+  let fpDrawnIds = null
   let snap = {level: 'tree', realmGod: null, gods: [], jobs: [], room: null, player: null, yaw: 0, pitch: 0, bots: [], foes: [], telemetry: null, mode: null, frozen: false, theme: 'arcane'}
   let treeHitboxes = []
   let realmHitboxes = []
@@ -144,9 +145,11 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, 
     treeHitboxes = []; realmHitboxes = []
     const reduced = Boolean(frozen || snap.frozen || userStill)
     const renderState = {timeSec: shared.uTime.value, action, actionTimer, reduced}
-    if (viewMode === 'topdown') fpMeta = renderTopDown(sheetApi, snap, {cols, rows, width, height, cw, ch})
-    else if (viewMode === 'fp2d') fpMeta = renderFp2D(sheetApi, snap, renderState)
-    else fpMeta = renderFp25D(sheetApi, snap, renderState)
+    const res = viewMode === 'topdown' ? renderTopDown(sheetApi, snap, {cols, rows, width, height, cw, ch})
+      : viewMode === 'fp2d' ? renderFp2D(sheetApi, snap, renderState)
+        : renderFp25D(sheetApi, snap, renderState)
+    fpDrawnIds = res.drawnIds instanceof Set ? res.drawnIds : null
+    fpMeta = {viewMode: res.viewMode, visibleEntities: res.visibleEntities, targetEntity: res.targetEntity, zBufCols: res.zBufCols}
   }
 
   function draw() {
@@ -240,7 +243,11 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, 
     clearAction(kind) {
       if (!kind || action === kind) { action = 'idle'; actionHold = false; actionTimer = 0; dirty = true }
     },
-    pickCenterEntity(opts) { return pickCenterEntity(snap, opts) },
+    pickCenterEntity(opts = {}) {
+      if (snap.level !== 'base') return null
+      const allowedIds = (!dirty && fpMeta.viewMode === viewMode && fpDrawnIds) ? fpDrawnIds : null
+      return pickCenterEntity(snap, {viewMode, allowedIds, ...opts})
+    },
     getFpState() {
       return {
         ...fpMeta,

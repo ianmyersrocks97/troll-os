@@ -9,6 +9,7 @@ import {
   cycleViewMode,
   stepGridMove,
   pickCenterEntity,
+  collectBaseEntities,
   renderFp25D,
   renderFp2D,
 } from '../src/world/fp25d-renderer.js'
@@ -241,6 +242,21 @@ test('decoupled 2D-plane pickCenterEntity matches renderer frustum and guard res
   assert.equal(m2d.targetEntity, null)
   assert.equal(pickCenterEntity(wideSnap), null)
 
+  // Outside-base ray at exact upper boundary x=64 casting west hits cell (63,20) [L1]
+  const edgeRoom = createRoom()
+  edgeRoom.run({cmd: 'block.set', x: 63, y: 5, z: 20, block: 'stone'})
+  const edgeRay = raycastColumn(edgeRoom, 64, 20.5, -1, 0)
+  assert.equal(edgeRay.hit, true, 'ray starting at exact upper boundary x=64 must hit cell (63,20)')
+  assert.equal(edgeRay.mx, 63)
+  assert.equal(edgeRay.mz, 20)
+  const farEdgeRay = raycastColumn(edgeRoom, 65, 20.5, -1, 0)
+  assert.equal(farEdgeRay.hit, true)
+  assert.ok(Math.abs(farEdgeRay.dist - 1) < 0.05)
+
+  // Unknown bot job progress must remain null (never coerced to 0%) [M3]
+  const entsNull = collectBaseEntities({room, bots: [{id: 9, state: 'WORK', x: 31.5, z: 36.5, job: {title: 'Live', progress: null}}], foes: []})
+  assert.equal(entsNull.find(e => e.id === 'bot-9')?.progress, null)
+
   // Guard hold releases cleanly via clearAction [L3]
   const ctx = new Proxy({}, {get(_t, p) { return p === 'measureText' ? s => ({width: String(s).length * 7}) : () => {} }, set() { return true }})
   const stage = createFallback2DStage({canvas: {width: 0, height: 0, getContext: () => ctx, getBoundingClientRect: () => ({left: 0, top: 0})}, THREE: fakeThree(), initialViewMode: 'fp25d'})
@@ -248,4 +264,26 @@ test('decoupled 2D-plane pickCenterEntity matches renderer frustum and guard res
   assert.equal(stage.getFpState().action, 'guard')
   stage.clearAction('guard')
   assert.equal(stage.getFpState().action, 'idle')
+
+  // FP2D snapped-yaw interaction parity: player yaw 20°, bot at bearing 40°, dist 4 -> invisible & untargetable [M2]
+  const emptyRoom = createRoom()
+  for (let z = 20; z <= 45; z++) for (let x = 20; x <= 45; x++) {
+    emptyRoom.blocks[(4 * 64 + z) * 64 + x] = 0
+    emptyRoom.blocks[(5 * 64 + z) * 64 + x] = 0
+  }
+  const yaw20 = (20 * Math.PI) / 180
+  const bear40 = (40 * Math.PI) / 180
+  const fp2dSnap = {
+    room: emptyRoom, theme: 'arcane', player: {x: 32, z: 36}, yaw: yaw20, pitch: 0,
+    bots: [{id: 1, state: 'WORK', x: 32 - Math.sin(bear40) * 4, z: 36 - Math.cos(bear40) * 4, job: {title: 'Off'}}],
+    foes: [],
+  }
+  const mFp2d = renderFp2D(makeSheet(100, 34), fp2dSnap, {timeSec: 0, action: 'idle', actionTimer: 0, reduced: true})
+  assert.equal(mFp2d.visibleEntities, 0)
+  assert.equal(mFp2d.targetEntity, null)
+  assert.equal(pickCenterEntity(fp2dSnap, {viewMode: 'fp2d'}), null)
+  const stage2dFp = createFallback2DStage({canvas: {width: 0, height: 0, getContext: () => ctx, getBoundingClientRect: () => ({left: 0, top: 0})}, THREE: fakeThree(), initialViewMode: 'fp2d'})
+  stage2dFp.set2dSnapshot({level: 'base', ...fp2dSnap})
+  stage2dFp.draw()
+  assert.equal(stage2dFp.pickCenterEntity(), null, 'stage.pickCenterEntity() must match rendered fp2d visibility')
 })

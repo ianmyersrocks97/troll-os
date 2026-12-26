@@ -116,6 +116,19 @@ public final class CompanionBridgeTest {
     }
 
     private static void testStrictCheckpointValidation() {
+        // Strict RFC 8259 escape and ASCII-digit checks (reject signed unicode escape, non-ASCII digits)
+        for (String badJson : new String[]{
+                "{\"a\":\"\\u+061\"}",
+                "{\"a\":\"\\u-061\"}",
+                "{\"a\":\"\\u004g\"}",
+                "{\"n\":\u0660}",
+                "{\"n\":1\u0660}",
+        }) {
+            boolean rejected = false;
+            try { MiniJson.parseObject(badJson); } catch (SecurityException ex) { rejected = true; }
+            check(rejected, "MiniJson must reject malformed RFC 8259 input: " + badJson);
+        }
+
         MemKeyStore ks = new MemKeyStore();
         CoordinatorBridge br = new CoordinatorBridge(ks);
         UUID job = UUID.randomUUID();
@@ -169,11 +182,28 @@ public final class CompanionBridgeTest {
         check(refused, "Oversized response must throw IOException");
     }
 
+    private static void testPairingCommitFence() throws Exception {
+        MemKeyStore ks = new MemKeyStore();
+        CoordinatorBridge br = new CoordinatorBridge(ks);
+        boolean superseded = false;
+        try {
+            br.pairWithFence("https://127.0.0.1:8765",
+                    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                    "ch-1", "nonce-1", "secret-1", "dev-1", () -> false);
+        } catch (CoordinatorBridge.SupersededException ex) {
+            superseded = true;
+        }
+        check(superseded, "pairWithFence with false fence must throw SupersededException");
+        check(!br.isPaired(), "superseded pair must leave bridge unpaired");
+        check(ks.load("base_url") == null && ks.load("device_id") == null, "superseded pair must not persist credentials");
+    }
+
     public static void main(String[] args) throws Exception {
         testRfc8032Vectors();
         testEndpointPolicy();
         testStrictCheckpointValidation();
         testResponseSizeCap();
+        testPairingCommitFence();
         if (args.length >= 6 && "--live".equals(args[0])) {
             String baseUrl = args[1], certSha = args[2], chId = args[3], nonce = args[4], secret = args[5];
             // 1) Wrong certificate pin MUST fail TLS handshake before sending pairing_secret
