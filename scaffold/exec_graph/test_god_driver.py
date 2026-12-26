@@ -503,6 +503,15 @@ def test_the_face_moves_onto_the_mesh_only_when_eyes_nose_and_mouth_agree():
     assert make_god.shift([(12, 55), (32, 55), (22, 65), (60, 75)], picture) == (0, 0)
 
 
+def test_one_sided_changes_the_first_material_and_nothing_else():
+    text, rest = b'{"materials":[{"doubleSided":true},{"doubleSided":true}]} ', b"\x04\x00\x00\x00BIN\x00abcd"
+    text += b" " * (-len(text) % 4)
+    out = make_god.one_sided(b"glTF\x02\x00\x00\x00" + (20 + len(text + rest)).to_bytes(4, "little") + len(text).to_bytes(4, "little") + b"JSON" + text + rest)
+    long = int.from_bytes(out[12:16], "little")
+    assert int.from_bytes(out[8:12], "little") == len(out) and long % 4 == 0 and out[20 + long:] == rest
+    assert [m["doubleSided"] for m in json.loads(out[20:20 + long])["materials"]] == [False, True]
+
+
 def test_marks_hold_only_what_the_stages_read():
     for name, marks in make_god.MARKS.items():
         assert set(marks) <= {"robe", "one_sided", "joints", "views", "face", "mend_back"}, name

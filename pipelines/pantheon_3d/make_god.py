@@ -245,6 +245,15 @@ def eyes(job, root):
     look_for_marks(job, root, "--eyes")
 
 
+def one_sided(glb):
+    """The same GLB with its first material, his skin and cloth, drawn from outside only. Here, because the packer of the 24 is pinned."""
+    end = 20 + int.from_bytes(glb[12:16], "little")
+    text = glb[20:end].rstrip().replace(b'"doubleSided":true', b'"doubleSided":false', 1)
+    text += b" " * (-len(text) % 4)
+    rest = text + glb[end:]
+    return glb[:8] + (20 + len(rest)).to_bytes(4, "little") + len(text).to_bytes(4, "little") + glb[16:20] + rest
+
+
 def pack(job, root):
     import hashlib
 
@@ -257,7 +266,7 @@ def pack(job, root):
     home.OUT, home.MARKS = root / "output", json.loads((root / "faces.json").read_text("utf8"))
     base = {k: v for k, v in home.GODS[job["body"]].items() if k not in ("role", "domain", "place", "seed", "robe")}      # his job, his clothes: not his body
     held = {k: v for k, v in base["item"].items() if k not in ("twin", "scale")}     # those two repair or slim one god's own item
-    home.GODS[god] = {**base, "role": None, "one_sided": MARKS.get(god, {}).get("one_sided"), "place": "unassigned", "seed": job["colour"], "item": {**held, "file": item, "name": item.replace("_", " ").title()}}
+    home.GODS[god] = {**base, "role": None, "place": "unassigned", "seed": job["colour"], "item": {**held, "file": item, "name": item.replace("_", " ").title()}}
     if "robe" in MARKS.get(god, {}):
         home.GODS[god]["robe"] = MARKS[god]["robe"]
     home.WORK[god] = home.WORK[job["body"]]
@@ -266,6 +275,8 @@ def pack(job, root):
     for quality, ending, *rest in home.QUALITY:
         rest[1] *= 1 + (quality == "full")               # his skin lies in small pieces, so at 1024 px his pupils blur; there is room for 2048
         data = home.pack(god, quality, *rest)
+        if MARKS.get(god, {}).get("one_sided"):
+            data = one_sided(data)
         path = root / f"{god}{ending}.glb"
         path.write_bytes(data)
         bad = wrong(read_glb(path)[0], god, {*home.POSEIDON, "BREATHE", "WALK", *home.ACTS}, len(faces.SHAPES))
