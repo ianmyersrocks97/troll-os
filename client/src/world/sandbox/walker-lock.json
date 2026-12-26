@@ -1,24 +1,38 @@
 {
  "note": "Gods who only walk in the city of their advert, by SHA-256. Made by the hive (pipelines/pantheon_3d/make_god.py), put here by install_walkers.py. No seat at the tree, no role, not in the Home Room.",
  "packs": {
+  "amun-lean.glb": {
+   "god": "amun",
+   "bytes": 1065640,
+   "sha256": "cd7c615ed3d551b447d7392be6a91a9c4894dce9cf34e2570e28f1a1c8b5759d",
+   "quality": "lean",
+   "texturePixels": 512
+  },
   "freya-lean.glb": {
    "god": "freya",
    "bytes": 1155052,
-   "sha256": "3911d2988112121238c51cef765a85f9dcfbb86f97fb267beaff7e599a5617de",
+   "sha256": "f2baf827641924f75bb337d92812850091f00d26ca761acb6070a38c67713ce6",
    "quality": "lean",
    "texturePixels": 512
   },
   "hestia-lean.glb": {
    "god": "hestia",
    "bytes": 1101844,
-   "sha256": "42e76e0d0cbbd071e1efa21240cf51c656f1d9510143ed48a7c2800d848ddb38",
+   "sha256": "3a378ca816a1f3c31ccd1125266a806ad40ff0bdeeca8b5fb2f0bbedbfb50fd8",
+   "quality": "lean",
+   "texturePixels": 512
+  },
+  "nike-lean.glb": {
+   "god": "nike",
+   "bytes": 1096872,
+   "sha256": "e19b3cd9d834bd4cca0ff408ab054415e138127840ec1c8fc8104f1aa2c70b28",
    "quality": "lean",
    "texturePixels": 512
   },
   "saraswati-lean.glb": {
    "god": "saraswati",
    "bytes": 1279660,
-   "sha256": "0ce3f09c64665ee52fa1dcc4a94730920b2f768e3fca80022a0bbd23b4eb93b3",
+   "sha256": "d1d4869a7ab9b26b6f82470f05e45fe05f8853aadbf144eb8237fd2b8167ba3d",
    "quality": "lean",
    "texturePixels": 512
   }
