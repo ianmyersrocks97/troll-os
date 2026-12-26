@@ -167,11 +167,19 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, 
     ctx.restore()
   }
 
-  function poseSignature() {
-    const p = snap.player
-    return [snap.level, viewMode, snap.theme, snap.realmGod || '', action,
-      p ? p.x.toFixed(2) : '', p ? p.z.toFixed(2) : '', (Number(snap.yaw) || 0).toFixed(2), (Number(snap.pitch) || 0).toFixed(2),
-      snap.room?.lists?.things?.length ?? 0, snap.room?.lists?.temples?.length ?? 0, snap.bots?.length ?? 0, snap.foes?.length ?? 0].join('|')
+  function poseSignature(s = snap) {
+    const p = s.player
+    const bots = (s.bots ?? []).map(b => {
+      const pos = b.root?.position ?? b
+      return `${b.id}:${b.state}:${b.moving ? 1 : 0}:${Number(pos?.x || 0).toFixed(2)}:${Number(pos?.z || 0).toFixed(2)}:${b.job ? Number(b.job.progress || 0).toFixed(2) : ''}`
+    }).join(',')
+    const foes = (s.foes ?? []).map(f => `${f.id || ''}:${f.hp ?? ''}:${Number(f.x ?? f.spot?.x ?? 0).toFixed(2)}:${Number(f.z ?? f.spot?.z ?? 0).toFixed(2)}`).join(',')
+    const jobs = (s.jobs ?? []).map(j => `${j.id}:${j.state}:${Number(j.progress || 0).toFixed(2)}`).join(',')
+    const gods = (s.gods ?? []).map(g => `${g.id}:${g.working ? 1 : 0}:${g.busy ? 1 : 0}`).join(',')
+    return [s.level, viewMode, s.theme, s.realmGod || '', s.frozen ? 1 : 0, s.isNight ? 1 : 0, action, actionTimer > 0 ? 1 : 0,
+      p ? p.x.toFixed(2) : '', p ? p.z.toFixed(2) : '', (Number(s.yaw) || 0).toFixed(2), (Number(s.pitch) || 0).toFixed(2),
+      s.room?.rev ?? 0, s.room?.lists?.things?.length ?? 0, s.room?.lists?.temples?.length ?? 0, s.room?.lists?.pins?.length ?? 0,
+      gods, jobs, bots, foes].join('|')
   }
 
   function tick(now) {
@@ -191,7 +199,7 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, 
     const activeEntities = snap.level === 'base' && ((snap.bots ?? []).some(b => b.state === 'WORK' || b.state === 'FETCH' || b.state === 'DEPOSIT' || b.moving) || (snap.foes?.length ?? 0) > 0)
     const shouldAnimate = !frozen && !userStill && (snap.level !== 'base' || viewMode !== 'fp2d' || spriteHasActionMotion(action, activeEntities ? [{kind: 'foe'}] : []))
     const beat = Math.floor(shared.uTime.value * (action === 'idle' ? SPRITE_CADENCE.idle : SPRITE_CADENCE.hands))
-    if (!changed && (!shouldAnimate || (snap.level === 'base' && viewMode === 'fp2d' && beat === lastAnimBeat))) {
+    if (!changed && (!shouldAnimate || (snap.level === 'base' && beat === lastAnimBeat))) {
       sleeping = true
       return
     }
@@ -217,11 +225,12 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, 
     },
     cycleViewMode() { viewMode = nextViewMode(viewMode); dirty = true; if (running) draw(); return viewMode },
     stepGrid(dir, opts) {
-      const res = stepGridMove(snap.room, snap.player, snap.yaw, dir, opts)
+      const res = stepGridMove(snap.room, snap.player, snap.yaw, dir, {worldBounds: snap.worldBounds ?? null, ...(opts || {})})
       snap = {...snap, player: {...(snap.player || {}), x: res.x, z: res.z}, yaw: res.yaw}
-      dirty = true
+      if (res.moved || res.yaw !== snap.yaw) dirty = true
       return res
     },
+    invalidate() { dirty = true },
     triggerAction(kind, {duration = 0.42} = {}) {
       action = kind || 'idle'
       actionTimer = kind === 'idle' ? 0 : duration
@@ -270,7 +279,12 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, 
       }
       return Promise.resolve(true)
     },
-    set2dSnapshot(next) { if (next && typeof next === 'object') { snap = {...snap, ...next}; dirty = true } },
+    set2dSnapshot(next) {
+      if (!next || typeof next !== 'object') return
+      const before = poseSignature(snap)
+      snap = {...snap, ...next}
+      if (poseSignature(snap) !== before) dirty = true
+    },
     getTreeHitboxes() { return treeHitboxes.map(h => ({...h})) },
     pick2d(clientX, clientY) {
       if (snap.level !== 'tree') return null

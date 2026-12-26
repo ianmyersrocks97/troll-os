@@ -2,16 +2,19 @@ package dev.hexgenie.companion;
 
 import org.hexgenie.hive.HandoffClient;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * Offline unit tests + live Coordinator Python<->Java round-trip verification.
+ * Offline unit tests + live Coordinator pinned-HTTPS Python<->Java round-trip verification.
  * Usage:
  *   java ... CompanionBridgeTest
- *   java ... CompanionBridgeTest --live <baseUrl> <challengeId> <nonce> <pairingSecret>
+ *   java ... CompanionBridgeTest --live <httpsBaseUrl> <certSha256> <challengeId> <nonce> <pairingSecret>
  */
 public final class CompanionBridgeTest {
     private static final class MemKeyStore implements CoordinatorBridge.KeyStore {
@@ -31,97 +34,161 @@ public final class CompanionBridgeTest {
         if (!cond) throw new AssertionError(msg);
     }
 
-    private static void testRfc8032Vector1() {
+    private static void testRfc8032Vectors() {
         // RFC 8032 Section 7.1 TEST 1 (empty message)
+        checkVector("TEST1",
+                "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+                "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+                "",
+                "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155"
+                        + "5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b");
+        // RFC 8032 Section 7.1 TEST 2 (1-byte 0x72)
+        checkVector("TEST2",
+                "4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb",
+                "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+                "72",
+                "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da"
+                        + "085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00");
+        // RFC 8032 Section 7.1 TEST 3 (2-byte 0xaf82)
+        checkVector("TEST3",
+                "c5aa8df43f9f837bedb7442f31dcb7b166d38535076f094b85ce3a2e0b4458f7",
+                "fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025",
+                "af82",
+                "6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac"
+                        + "18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a");
+
+        // Negative tests: non-canonical y >= P and malleable S >= L must fail
+        byte[] nonCanonicalY = new byte[32];
+        Arrays.fill(nonCanonicalY, (byte) 0xff);
+        nonCanonicalY[31] = 0x7f;
+        check(!Ed25519Mini.verify(nonCanonicalY, new byte[0], new byte[64]), "non-canonical pubkey accepted");
+
         byte[] seed = Ed25519Mini.fromHex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60");
         Ed25519Mini kp = new Ed25519Mini(seed);
-        String expectedPub = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a";
-        String expectedSig = "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155"
-                + "5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b";
-        check(kp.publicKeyHex().equals(expectedPub), "RFC8032 pubkey mismatch: " + kp.publicKeyHex());
-        String sig = kp.signHex(new byte[0]);
-        check(sig.equals(expectedSig), "RFC8032 sig mismatch: " + sig);
-        check(Ed25519Mini.verify(kp.publicKey, new byte[0], Ed25519Mini.fromHex(sig)), "RFC8032 verify failed");
-        check(!Ed25519Mini.verify(kp.publicKey, "x".getBytes(StandardCharsets.UTF_8), Ed25519Mini.fromHex(sig)), "Tampered message accepted");
+        byte[] sig = kp.sign(new byte[0]);
+        byte[] badS = Arrays.copyOf(sig, 64);
+        Arrays.fill(badS, 32, 64, (byte) 0xff);
+        check(!Ed25519Mini.verify(kp.publicKey, new byte[0], badS), "S >= L signature accepted");
+        byte[] badR = Arrays.copyOf(sig, 64);
+        badR[0] ^= 1;
+        check(!Ed25519Mini.verify(kp.publicKey, new byte[0], badR), "flipped R accepted");
+        byte[] badPub = Arrays.copyOf(kp.publicKey, 32);
+        badPub[0] ^= 1;
+        check(!Ed25519Mini.verify(badPub, new byte[0], sig), "flipped pubkey accepted");
+    }
+
+    private static void checkVector(String name, String seedHex, String pubHex, String msgHex, String sigHex) {
+        Ed25519Mini kp = new Ed25519Mini(Ed25519Mini.fromHex(seedHex));
+        byte[] msg = msgHex.isEmpty() ? new byte[0] : Ed25519Mini.fromHex(msgHex);
+        check(kp.publicKeyHex().equals(pubHex), name + " pub mismatch: " + kp.publicKeyHex());
+        String sig = kp.signHex(msg);
+        check(sig.equals(sigHex), name + " sig mismatch: " + sig);
+        check(Ed25519Mini.verify(kp.publicKey, msg, Ed25519Mini.fromHex(sig)), name + " verify failed");
+        check(!Ed25519Mini.verify(kp.publicKey, "x".getBytes(StandardCharsets.UTF_8), Ed25519Mini.fromHex(sig)), name + " tampered accepted");
     }
 
     private static void testEndpointPolicy() throws Exception {
-        check(CoordinatorBridge.validateEndpoint("http://127.0.0.1:8765").equals("http://127.0.0.1:8765"), "loopback ok");
-        check(CoordinatorBridge.validateEndpoint("http://192.168.1.44:9100").equals("http://192.168.1.44:9100"), "rfc1918 ok");
-        check(CoordinatorBridge.validateEndpoint("http://100.80.12.5:8765").equals("http://100.80.12.5:8765"), "tailscale ok");
+        check(CoordinatorBridge.validateEndpoint("https://127.0.0.1:8765").equals("https://127.0.0.1:8765"), "loopback https ok");
+        check(CoordinatorBridge.validateEndpoint("https://192.168.1.44:9100").equals("https://192.168.1.44:9100"), "rfc1918 https ok");
+        check(CoordinatorBridge.validateEndpoint("https://100.80.12.5:8765").equals("https://100.80.12.5:8765"), "tailscale https ok");
         for (String bad : new String[]{
-                "http://0.0.0.0:8765",
-                "http://8.8.8.8:8765",
-                "http://127.0.0.1:11434",
-                "http://127.0.0.1:8080",
+                "http://127.0.0.1:8765",
+                "http://192.168.1.44:9100",
+                "https://0.0.0.0:8765",
+                "https://8.8.8.8:8765",
+                "https://127.0.0.1:11434",
+                "https://127.0.0.1:8080",
                 "https://example.com:8443",
-                "http://user:pass@127.0.0.1:8765",
-                "http://127.0.0.1:8765/api/v4",
-                "http://127.0.0.1:8765?x=1",
-                "http://127.0.0.1:8765#frag",
+                "https://user:pass@127.0.0.1:8765",
+                "https://127.0.0.1:8765/api/v4",
+                "https://127.0.0.1:8765?x=1",
+                "https://127.0.0.1:8765#frag",
+                "https://127.0.0.1",
         }) {
             boolean refused = false;
             try { CoordinatorBridge.validateEndpoint(bad); } catch (SecurityException ex) { refused = true; }
             check(refused, "Should refuse endpoint: " + bad);
         }
         boolean badJobRefused = false;
-        try {
-            new CoordinatorBridge(new MemKeyStore()).checkpoint("../../etc/passwd");
-        } catch (IllegalArgumentException ex) {
-            badJobRefused = true;
-        }
+        try { new CoordinatorBridge(new MemKeyStore()).checkpoint("../../etc/passwd"); }
+        catch (IllegalArgumentException ex) { badJobRefused = true; }
         check(badJobRefused, "checkpoint() must refuse non-UUID jobId");
     }
 
-    private static void testHandoffClientZeroDuplicate() {
+    private static void testStrictCheckpointValidation() {
         MemKeyStore ks = new MemKeyStore();
         CoordinatorBridge br = new CoordinatorBridge(ks);
         UUID job = UUID.randomUUID();
         UUID eff = UUID.randomUUID();
-        StringBuilder sb = new StringBuilder(64);
-        for (int i = 0; i < 64; i++) sb.append('a');
-        String sha = sb.toString();
-        check(br.recordCheckpointReceipt(job, eff, 2, sha), "first receipt should record");
-        check(!br.recordCheckpointReceipt(job, eff, 2, sha), "duplicate receipt must return false");
+        String sha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        String good = "{\"checkpoint\":{\"job_id\":\"" + job + "\",\"effect_id\":\"" + eff
+                + "\",\"revision\":2,\"state\":\"completed\",\"result_digest\":\"" + sha + "\"}}";
+        check(br.verifyAndRecordApproveCheckpoint(good, job.toString(), "complete", 1, eff.toString()), "valid checkpoint records");
+        check(!br.verifyAndRecordApproveCheckpoint(good, job.toString(), "complete", 1, eff.toString()), "duplicate returns false");
+
+        String[] badCases = new String[]{
+                "{\"ok\":true}", // missing checkpoint
+                "{\"checkpoint\":{\"job_id\":\"" + UUID.randomUUID() + "\",\"effect_id\":\"" + eff + "\",\"revision\":2,\"state\":\"completed\",\"result_digest\":\"" + sha + "\"}}",
+                "{\"checkpoint\":{\"job_id\":\"" + job + "\",\"effect_id\":\"" + UUID.randomUUID() + "\",\"revision\":2,\"state\":\"completed\",\"result_digest\":\"" + sha + "\"}}",
+                "{\"checkpoint\":{\"job_id\":\"" + job + "\",\"effect_id\":\"" + eff + "\",\"revision\":9,\"state\":\"completed\",\"result_digest\":\"" + sha + "\"}}",
+                "{\"checkpoint\":{\"job_id\":\"" + job + "\",\"effect_id\":\"" + eff + "\",\"revision\":2,\"state\":\"active\",\"result_digest\":\"" + sha + "\"}}",
+                "{\"checkpoint\":{\"job_id\":\"" + job + "\",\"effect_id\":\"" + eff + "\",\"revision\":2,\"state\":\"completed\",\"result_digest\":\"short\"}}",
+        };
+        for (int i = 0; i < badCases.length; i++) {
+            UUID j2 = UUID.randomUUID();
+            boolean rejected = false;
+            try {
+                br.verifyAndRecordApproveCheckpoint(badCases[i], i == 1 ? j2.toString() : job.toString(), "complete", 1, eff.toString());
+            } catch (SecurityException ex) { rejected = true; }
+            check(rejected, "Bad checkpoint case " + i + " must be rejected");
+        }
+        check(ks.journals.size() == 1, "Only valid checkpoint may write journal");
     }
 
-    private static String extract(String json, String key) {
-        String needle = "\"" + key + "\"";
-        int idx = json.indexOf(needle);
-        if (idx < 0) return null;
-        int colon = json.indexOf(':', idx + needle.length());
-        int p = colon + 1;
-        while (p < json.length() && Character.isWhitespace(json.charAt(p))) p++;
-        if (json.charAt(p) != '"') return null;
-        int end = json.indexOf('"', p + 1);
-        return json.substring(p + 1, end);
+    private static void testResponseSizeCap() {
+        byte[] tooBig = new byte[CoordinatorBridge.MAX_RESPONSE_BYTES + 128];
+        Arrays.fill(tooBig, (byte) 'a');
+        boolean refused = false;
+        try { CoordinatorBridge.readAll(new ByteArrayInputStream(tooBig)); }
+        catch (IOException ex) { refused = true; }
+        check(refused, "Oversized response must throw IOException");
     }
 
     public static void main(String[] args) throws Exception {
-        testRfc8032Vector1();
+        testRfc8032Vectors();
         testEndpointPolicy();
-        testHandoffClientZeroDuplicate();
-        if (args.length >= 5 && "--live".equals(args[0])) {
-            String baseUrl = args[1], chId = args[2], nonce = args[3], secret = args[4];
+        testStrictCheckpointValidation();
+        testResponseSizeCap();
+        if (args.length >= 6 && "--live".equals(args[0])) {
+            String baseUrl = args[1], certSha = args[2], chId = args[3], nonce = args[4], secret = args[5];
+            // 1) Wrong certificate pin MUST fail TLS handshake before sending pairing_secret
+            String badPin = certSha.startsWith("0") ? "f" + certSha.substring(1) : "0" + certSha.substring(1);
+            boolean pinRejected = false;
+            try {
+                new CoordinatorBridge(new MemKeyStore()).pair(baseUrl, badPin, chId, nonce, secret, "java-bad-pin");
+            } catch (IOException ex) { pinRejected = true; }
+            check(pinRejected, "Wrong TLS cert pin must fail handshake");
+
+            // 2) Correct pinned TLS cert succeeds end-to-end
             MemKeyStore ks = new MemKeyStore();
             CoordinatorBridge br = new CoordinatorBridge(ks);
-            String pairResp = br.pair(baseUrl, chId, nonce, secret, "java-test-phone");
+            String pairResp = br.pair(baseUrl, certSha, chId, nonce, secret, "java-test-phone");
             check(pairResp.contains("\"paired\""), "pair failed: " + pairResp);
             String cmdResp = br.sendCommand("Draft notes from Java", "java-cmd-1");
-            String taskId = extract(cmdResp, "task_id");
-            String effId = extract(cmdResp, "effect_id");
+            String taskObj = CoordinatorBridge.extractJsonObject(cmdResp, "task");
+            String taskId = CoordinatorBridge.extractJsonString(taskObj, "task_id");
+            String effId = CoordinatorBridge.extractJsonString(taskObj, "effect_id");
             check(taskId != null && effId != null, "missing task/effect ids: " + cmdResp);
-            String doneResp = br.approve(taskId, "complete", 1);
-            String digest = extract(doneResp, "result_digest");
+            String doneResp = br.approveAndRecord(taskId, "complete", 1, effId);
+            String cpObj = CoordinatorBridge.extractJsonObject(doneResp, "checkpoint");
+            String digest = CoordinatorBridge.extractJsonString(cpObj, "result_digest");
             check(digest != null && digest.matches("[0-9a-f]{64}"), "missing digest: " + doneResp);
-            UUID jid = UUID.fromString(taskId), eid = UUID.fromString(effId);
-            check(br.recordCheckpointReceipt(jid, eid, 2, digest), "first live receipt");
-            check(!br.recordCheckpointReceipt(jid, eid, 2, digest), "duplicate live receipt ignored");
+            check(!br.verifyAndRecordApproveCheckpoint(doneResp, taskId, "complete", 1, effId), "duplicate live receipt ignored");
             String cp = br.checkpoint(taskId);
             check(cp.contains(digest), "checkpoint endpoint missing digest: " + cp);
             String st = br.stop();
             check(st.contains("\"stop_latched\":true"), "stop did not latch: " + st);
-            System.out.println("LIVE_OK " + br.getDeviceId() + " " + taskId);
+            System.out.println("LIVE_TLS_OK " + br.getDeviceId() + " " + taskId);
             return;
         }
         System.out.println("COMPANION_TESTS_OK");

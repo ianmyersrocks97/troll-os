@@ -1,120 +1,35 @@
-"""Paired Single-Genie phone companion HTTP router (`/api/v4/phone/*` + `/phone`).
-
-Security & honesty invariants:
-- Default bind remains loopback-only; opt-in private LAN/Tailscale is gated by OD14 `mesh_lan_gate`.
-- Pairing start requires loopback user session (`X-HG-Token`); refuses guest mode and STOP latch.
-- Pairing completion requires both an allowed peer IP (loopback, or private RFC1918/Tailscale/ULA
-  when `lan_enabled=True`), an atomic single-use `pairing_secret`, and a valid Ed25519 signature.
-- Subsequent off-PC requests authenticate strictly via Ed25519 `X-HG-Device-*` headers through
-  `authorize_lan_mesh_request` (±60s window, nonce replay table, body SHA-256, revocation,
-  model-server port blocking, private IP only, ignores `Tailscale-User-*` headers).
-- Strict Single-Genie slot managed by `PhoneCompanionStore`. Always reports `hardware_tested: False`.
-"""
+"""Paired Single-Genie phone companion HTTP routers (`/api/v4/phone/*` + `/phone`)."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
 import secrets
+import sqlite3
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from scaffold.coordinator.phone_store import HARDWARE_NOTE_FALLBACK, PhoneCompanionStore
+from scaffold.coordinator.phone_auth import (
+    PAIR_COMPLETE_PATH,
+    PHONE_ROUTE_PREFIX,
+    check_command_firewall,
+    read_bounded_body,
+    sync_coordinator_task_create,
+    sync_coordinator_task_update,
+    trusted_mesh_and_port,
+    validate_pair_peer_ip,
+    verify_phone_request,
+)
+from scaffold.coordinator.phone_store import APPROVAL_HINT_RE, HARDWARE_NOTE_FALLBACK, PhoneCompanionStore
 
-PHONE_ROUTE_PREFIX = "/api/v4/phone/"
-PAIR_COMPLETE_PATH = "/api/v4/phone/pair/complete"
 _MAX_TEXT_LEN = 480
 _IDEMP_RE = re.compile(r"^[A-Za-z0-9._:-]{1,96}$")
 _SAFE_SECRET_TTL_MAX_S = 300.0
 _STOP_CMD_RE = re.compile(r"^\s*(?:stop|halt|emergency\s+stop)\s*[!.?]*\s*$", re.IGNORECASE)
-
-
-def _effective_mesh_config(request: Request, ctx: dict[str, Any]) -> tuple[Any, int]:
-    from scaffold.v4_runtime.mesh_lan_gate import MODEL_SERVER_PORTS, MeshLanConfig, load_mesh_lan_config
-    try:
-        cfg = load_mesh_lan_config(default_port=int(ctx.get("listen_port") or 8765))
-    except (ValueError, PermissionError):
-        cfg = MeshLanConfig(lan_enabled=bool(ctx.get("lan_enabled", False)), bind_host="127.0.0.1", port=8765)
-    lan_enabled = bool(ctx.get("lan_enabled", False) or cfg.lan_enabled)
-    req_port = request.url.port
-    target_port = int(req_port) if req_port is not None else int(ctx.get("listen_port") or cfg.port)
-    if target_port in MODEL_SERVER_PORTS:
-        raise HTTPException(status_code=403, detail=f"OD14: refusing model-server port {target_port}")
-    return MeshLanConfig(lan_enabled=lan_enabled, bind_host=cfg.bind_host, mdns_enabled=False, port=target_port), target_port
-
-
-def _validate_pair_peer_ip(peer_ip: str, *, lan_enabled: bool) -> None:
-    from scaffold.v4_runtime.mesh_lan_gate import validate_mesh_bind_host
-    if not peer_ip:
-        raise HTTPException(status_code=403, detail="OD14: missing peer IP")
-    try:
-        validate_mesh_bind_host(peer_ip, lan_enabled=lan_enabled)
-    except (PermissionError, ValueError) as exc:
-        raise HTTPException(status_code=403, detail=str(exc)) from exc
-
-
-def _request_path_with_query(request: Request) -> str:
-    return f"{request.url.path}?{request.url.query}" if request.url.query else request.url.path
-
-
-def verify_phone_request(request: Request, ctx: dict[str, Any], body_bytes: bytes) -> dict[str, Any]:
-    """Authenticate `/api/v4/phone/*` via user loopback token OR paired Ed25519 signature headers."""
-    from scaffold.v4_governance.trust_ladder import BadSignatureError
-    from scaffold.v4_runtime.device_mesh import DeviceMeshError, DeviceRevokedError, PairingError, StopLatchedError
-    from scaffold.v4_runtime.mesh_lan_gate import authorize_lan_mesh_request
-    if request.url.path == PAIR_COMPLETE_PATH:
-        request.state.actor = "pair_bootstrap"
-        request.state.device_id = None
-        return {"mode": "pair_bootstrap"}
-
-    has_device_hdr = bool(request.headers.get("x-hg-device-id") and request.headers.get("x-hg-device-sig"))
-    if has_device_hdr:
-        cfg, target_port = _effective_mesh_config(request, ctx)
-        peer_ip = request.client.host if request.client else ""
-        try:
-            ts_val = float(request.headers.get("x-hg-device-ts") or "")
-        except ValueError as exc:
-            raise HTTPException(status_code=401, detail="Invalid X-HG-Device-Ts") from exc
-        if not math.isfinite(ts_val):
-            raise HTTPException(status_code=401, detail="Invalid X-HG-Device-Ts")
-        try:
-            auth = authorize_lan_mesh_request(
-                ctx["get_device_mesh"](),
-                config=cfg,
-                peer_ip=peer_ip,
-                target_port=target_port,
-                method=request.method,
-                path=_request_path_with_query(request),
-                body_bytes=body_bytes,
-                device_id=request.headers.get("x-hg-device-id") or "",
-                nonce=request.headers.get("x-hg-device-nonce") or "",
-                ts=ts_val,
-                signature_hex=request.headers.get("x-hg-device-sig") or "",
-                body_sha256=request.headers.get("x-hg-body-sha256"),
-                headers=dict(request.headers),
-                stop_latched=False,
-            )
-        except (DeviceRevokedError, PermissionError, StopLatchedError) as exc:
-            raise HTTPException(status_code=403, detail=str(exc)) from exc
-        except (PairingError, BadSignatureError) as exc:
-            raise HTTPException(status_code=401, detail=str(exc)) from exc
-        except (ValueError, DeviceMeshError) as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-        request.state.actor = "paired_device"
-        request.state.device_id = auth["device_id"]
-        return auth
-
-    ctx["check_origin"](request)
-    ctx["check_token"](request)
-    if getattr(request.state, "actor", "hive") != "user":
-        raise HTTPException(status_code=403, detail="M3: HIVE actor cannot use phone companion routes as user")
-    if ctx["is_guest"]():
-        raise HTTPException(status_code=403, detail="Guest mode cannot access phone companion")
-    request.state.device_id = "pc_loopback"
-    return {"mode": "loopback_user", "device_id": "pc_loopback"}
 
 
 def _read_json_obj(raw: bytes) -> dict[str, Any]:
@@ -127,9 +42,29 @@ def _read_json_obj(raw: bytes) -> dict[str, Any]:
     return body
 
 
-def build_router(ctx: dict[str, Any]) -> APIRouter:
-    router = APIRouter()
-    store = PhoneCompanionStore(Path(ctx["state_root"]) / "phone_companion.sqlite")
+def _raw_body(request: Request) -> bytes:
+    cached = getattr(request.state, "phone_raw_body", None)
+    return cached if isinstance(cached, bytes) else b""
+
+
+def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
+    """Return `(companion_api_router, desktop_only_router)` sharing one encrypted phone store."""
+    companion_router = APIRouter()
+    desktop_router = APIRouter()
+    store = PhoneCompanionStore(
+        Path(ctx["state_root"]) / "phone_companion.sqlite",
+        get_db_key_hex=ctx.get("get_vault_db_key_hex"),
+    )
+    last_stop_count = [0]
+
+    def _phone_stop_hook() -> int:
+        cnt = store.stop_active()
+        last_stop_count[0] = cnt
+        return cnt
+
+    reg_hook = ctx.get("register_phone_stop_hook")
+    if callable(reg_hook):
+        reg_hook(_phone_stop_hook)
 
     def _paired_count() -> int:
         try:
@@ -141,7 +76,14 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
     def _resp(payload: dict[str, Any]) -> JSONResponse:
         return JSONResponse(content=payload, headers={"Cache-Control": "no-store, private"})
 
-    @router.post("/api/v4/phone/pair/start")
+    def _run_global_stop() -> tuple[dict[str, Any], int]:
+        last_stop_count[0] = 0
+        stopped = ctx["do_stop"]()
+        if not callable(reg_hook):
+            last_stop_count[0] = store.stop_active()
+        return stopped, last_stop_count[0]
+
+    @desktop_router.post("/api/v4/phone/pair/start")
     async def phone_pair_start(request: Request):
         if getattr(request.state, "actor", None) != "user":
             raise HTTPException(status_code=403, detail="Pairing must be started from the PC Coordinator user session")
@@ -149,61 +91,96 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             raise HTTPException(status_code=403, detail="Guest mode cannot start device pairing")
         if ctx["is_stopped"]():
             raise HTTPException(status_code=409, detail="STOP is latched; clear stop before pairing")
-        body = _read_json_obj(await request.body())
+        companion = ctx.get("companion_config")
+        if companion is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Phone companion HTTPS listener is not configured; start Coordinator with --companion-host",
+            )
+        body = _read_json_obj(_raw_body(request))
         device_name = str(body.get("device_name") or "Single-Genie Phone").strip()[:64] or "Single-Genie Phone"
         raw_ttl = body.get("ttl_s", 120.0)
         if isinstance(raw_ttl, bool) or not isinstance(raw_ttl, (int, float)) or not math.isfinite(float(raw_ttl)):
             raise HTTPException(status_code=400, detail="ttl_s must be a finite number")
         ttl_s = max(10.0, min(_SAFE_SECRET_TTL_MAX_S, float(raw_ttl)))
-        ch = ctx["get_device_mesh"]().issue_pairing_challenge(
-            device_name=device_name, device_role="phone_companion", ttl_s=ttl_s, actor="user", guest_mode=False
-        )
         pairing_secret = secrets.token_urlsafe(24)
-        store.store_pairing_secret(ch["challenge_id"], pairing_secret, ch["expires_at"])
+        secret_hash = hashlib.sha256(pairing_secret.encode("utf-8")).hexdigest()
+        try:
+            ch = ctx["get_device_mesh"]().issue_pairing_challenge(
+                device_name=device_name,
+                device_role="phone_companion",
+                ttl_s=ttl_s,
+                actor="user",
+                guest_mode=bool(ctx["is_guest"]()),
+                pairing_secret_hash=secret_hash,
+            )
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"Pairing storage error: {type(exc).__name__}") from exc
         bundle = {
-            "base_url": str(request.base_url).rstrip("/"),
+            "base_url": companion.base_url,
+            "cert_sha256": companion.cert_sha256,
+            "loopback_only": companion.loopback_only,
             "challenge_id": ch["challenge_id"],
             "nonce": ch["nonce"],
             "expires_at": ch["expires_at"],
             "pairing_secret": pairing_secret,
         }
-        return _resp({"ok": True, **bundle, "pairing_bundle": bundle, "hardware_tested": False, "hardware_note": HARDWARE_NOTE_FALLBACK})
+        return _resp({
+            "ok": True,
+            **bundle,
+            "pairing_bundle": bundle,
+            "hardware_tested": False,
+            "hardware_note": HARDWARE_NOTE_FALLBACK,
+        })
 
-    @router.post("/api/v4/phone/pair/complete")
+    @companion_router.post("/api/v4/phone/pair/complete")
     async def phone_pair_complete(request: Request):
         from scaffold.v4_governance.trust_ladder import BadSignatureError
         from scaffold.v4_runtime.device_mesh import DeviceMeshError, PairingError
+
+        if ctx["is_guest"]():
+            raise HTTPException(status_code=403, detail="Guest mode cannot complete device pairing")
         if ctx["is_stopped"]():
             raise HTTPException(status_code=409, detail="STOP is latched; clear stop before completing pairing")
-        cfg, _ = _effective_mesh_config(request, ctx)
-        _validate_pair_peer_ip(request.client.host if request.client else "", lan_enabled=cfg.lan_enabled)
-        body = _read_json_obj(await request.body())
+        cfg, _ = trusted_mesh_and_port(request, ctx)
+        validate_pair_peer_ip(request.client.host if request.client else "", lan_enabled=cfg.lan_enabled)
+        body = _read_json_obj(_raw_body(request))
         fields = [str(body.get(k) or "").strip() for k in ("challenge_id", "device_id", "pubkey_hex", "signature_hex", "pairing_secret")]
         if not all(fields):
             raise HTTPException(status_code=400, detail="challenge_id, device_id, pubkey_hex, signature_hex, and pairing_secret are required")
         challenge_id, device_id, pubkey_hex, signature_hex, pairing_secret = fields
         try:
-            store.verify_and_consume_secret(challenge_id, pairing_secret)
             dev = ctx["get_device_mesh"]().confirm_pairing(
-                challenge_id=challenge_id, device_id=device_id, pubkey_hex=pubkey_hex,
-                signature_hex=signature_hex, actor="user", guest_mode=False,
+                challenge_id=challenge_id,
+                device_id=device_id,
+                pubkey_hex=pubkey_hex,
+                signature_hex=signature_hex,
+                pairing_secret=pairing_secret,
+                actor="user",
+                guest_mode=bool(ctx["is_guest"]()),
             )
         except (PairingError, BadSignatureError, PermissionError) as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         except (ValueError, DeviceMeshError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"Pairing storage error: {type(exc).__name__}") from exc
         return _resp({"ok": True, "device": dev, "hardware_tested": False, "hardware_note": HARDWARE_NOTE_FALLBACK})
 
-    @router.get("/api/v4/phone/state")
+    @companion_router.get("/api/v4/phone/state")
     async def phone_state(request: Request):
-        return _resp(store.state_snapshot(
-            stop_latched=ctx["is_stopped"](), paired_devices_count=_paired_count(),
-            device_id=getattr(request.state, "device_id", None),
-        ))
+        try:
+            return _resp(store.state_snapshot(
+                stop_latched=ctx["is_stopped"](),
+                paired_devices_count=_paired_count(),
+                device_id=getattr(request.state, "device_id", None),
+            ))
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"Phone store error: {type(exc).__name__}") from exc
 
-    @router.post("/api/v4/phone/command")
+    @companion_router.post("/api/v4/phone/command")
     async def phone_command(request: Request):
-        body = _read_json_obj(await request.body())
+        body = _read_json_obj(_raw_body(request))
         text = str(body.get("text") or "").strip()
         if not text or len(text) > _MAX_TEXT_LEN:
             raise HTTPException(status_code=400, detail=f"text must be 1..{_MAX_TEXT_LEN} chars")
@@ -212,60 +189,95 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             raise HTTPException(status_code=400, detail="idempotency_key must match [A-Za-z0-9._:-]{1,96}")
         dev_id = getattr(request.state, "device_id", None)
         if _STOP_CMD_RE.match(text):
-            stopped = ctx["do_stop"]()
-            store.stop_active()
+            stopped, stopped_count = _run_global_stop()
             snap = store.state_snapshot(stop_latched=True, paired_devices_count=_paired_count(), device_id=dev_id)
-            return _resp({**snap, "disposition": "stopped", "stop_result": stopped})
+            return _resp({**snap, "disposition": "stopped", "stopped_tasks_count": stopped_count, "stop_result": stopped})
         if ctx["is_stopped"]():
             raise HTTPException(status_code=409, detail="STOP is latched; clear stop before sending commands")
-        task, disposition, qpos = store.enqueue_command(
-            text=text, idempotency_key=idemp, device_id=dev_id, requires_approval=bool(body.get("requires_approval", False))
-        )
-        if disposition != "duplicate":
-            ctx["publish_event"]({"type": "phone_task", "disposition": disposition, "task_id": task["task_id"], "tool_form": task["tool_form"], "state": task["state"]})
-        snap = store.state_snapshot(stop_latched=False, paired_devices_count=_paired_count(), device_id=dev_id)
+        needs_appr = bool(body.get("requires_approval", False) or APPROVAL_HINT_RE.search(text))
+        check_command_firewall(ctx, text, needs_appr)
+        try:
+            task, disposition, qpos = store.enqueue_command(
+                text=text, idempotency_key=idemp, device_id=dev_id, requires_approval=bool(body.get("requires_approval", False))
+            )
+            if disposition != "duplicate":
+                coord_tid = sync_coordinator_task_create(ctx, task, dev_id)
+                if coord_tid:
+                    store.set_coordinator_task_id(task["task_id"], coord_tid)
+                    task["coordinator_task_id"] = coord_tid
+                ctx["publish_event"]({"type": "phone_task", "disposition": disposition, "task_id": task["task_id"], "tool_form": task["tool_form"], "state": task["state"], "coordinator_task_id": coord_tid})
+            snap = store.state_snapshot(stop_latched=False, paired_devices_count=_paired_count(), device_id=dev_id)
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"Phone store error: {type(exc).__name__}") from exc
         return _resp({**snap, "disposition": disposition, "queue_position": qpos, "task": task})
 
-    @router.post("/api/v4/phone/approve")
+    @companion_router.post("/api/v4/phone/approve")
     async def phone_approve(request: Request):
-        body = _read_json_obj(await request.body())
+        body = _read_json_obj(_raw_body(request))
         task_id = str(body.get("task_id") or "").strip()
         decision = str(body.get("decision") or "").strip().lower()
         rev = body.get("revision")
         if not task_id or decision not in ("approve", "reject", "complete") or isinstance(rev, bool) or not isinstance(rev, int) or rev < 1:
             raise HTTPException(status_code=400, detail="task_id, decision ('approve'|'reject'|'complete'), and positive integer revision are required")
-        if ctx["is_stopped"]() and decision == "approve":
-            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before approving")
+        stop_latched = bool(ctx["is_stopped"]())
         try:
-            task = store.decide_task(task_id=task_id, decision=decision, revision=rev, summary=str(body.get("result_summary") or ""))
+            task = store.decide_task(
+                task_id=task_id,
+                decision=decision,
+                revision=rev,
+                summary=str(body.get("result_summary") or ""),
+                stop_latched=stop_latched,
+            )
+            sync_coordinator_task_update(ctx, task, decision)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
-        except ValueError as exc:
-            msg = str(exc)
-            raise HTTPException(status_code=409 if "stale revision" in msg or "already terminal" in msg else 400, detail=msg) from exc
+        except (PermissionError, ValueError) as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"Phone store error: {type(exc).__name__}") from exc
         ctx["publish_event"]({"type": "phone_decision", "task_id": task_id, "decision": decision, "state": task["state"]})
-        snap = store.state_snapshot(stop_latched=ctx["is_stopped"](), paired_devices_count=_paired_count(), device_id=getattr(request.state, "device_id", None))
+        snap = store.state_snapshot(stop_latched=stop_latched, paired_devices_count=_paired_count(), device_id=getattr(request.state, "device_id", None))
         return _resp({**snap, "task": task, "checkpoint": {"job_id": task["task_id"], "effect_id": task["effect_id"], "revision": task["revision"], "state": task["state"], "result_digest": task["result_digest"]}})
 
-    @router.get("/api/v4/phone/checkpoint/{job_id}")
+    @companion_router.post("/api/v4/phone/resume")
+    async def phone_resume(request: Request):
+        try:
+            promoted = store.resume_queue(stop_latched=bool(ctx["is_stopped"]()))
+            if promoted is not None:
+                ctx["publish_event"]({"type": "phone_resume", "task_id": promoted["task_id"], "state": promoted["state"]})
+            snap = store.state_snapshot(stop_latched=bool(ctx["is_stopped"]()), paired_devices_count=_paired_count(), device_id=getattr(request.state, "device_id", None))
+        except PermissionError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"Phone store error: {type(exc).__name__}") from exc
+        return _resp({**snap, "promoted_task": promoted})
+
+    @companion_router.get("/api/v4/phone/checkpoint/{job_id}")
     async def phone_checkpoint(job_id: str):
-        task = store.get_task(job_id)
+        try:
+            task = store.get_task(job_id)
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"Phone store error: {type(exc).__name__}") from exc
         if task is None:
             raise HTTPException(status_code=404, detail="unknown job_id")
         return _resp({
-            "ok": True, "job_id": task["task_id"], "effect_id": task["effect_id"],
-            "revision": task["revision"], "state": task["state"], "result_digest": task["result_digest"],
+            "ok": True,
+            "job_id": task["task_id"],
+            "effect_id": task["effect_id"],
+            "revision": task["revision"],
+            "state": task["state"],
+            "result_digest": task["result_digest"],
+            "coordinator_task_id": task["coordinator_task_id"],
             "hardware_tested": False,
         })
 
-    @router.post("/api/v4/phone/stop")
+    @companion_router.post("/api/v4/phone/stop")
     async def phone_stop(request: Request):
-        stopped = ctx["do_stop"]()
-        stopped_count = store.stop_active()
+        stopped, stopped_count = _run_global_stop()
         snap = store.state_snapshot(stop_latched=True, paired_devices_count=_paired_count(), device_id=getattr(request.state, "device_id", None))
         return _resp({**snap, "stopped_tasks_count": stopped_count, "stop_result": stopped})
 
-    @router.get("/phone", response_class=HTMLResponse)
+    @desktop_router.get("/phone", response_class=HTMLResponse)
     async def serve_phone_ui(request: Request):
         page = Path(ctx["genesis_dir"]) / "PhoneGenie.local.html"
         return ctx["serve_page"](
@@ -276,4 +288,31 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">'),
         )
 
-    return router
+    return companion_router, desktop_router
+
+
+def create_companion_app(companion_router: APIRouter, phone_auth_ctx: dict[str, Any]) -> FastAPI:
+    """Build a strictly isolated FastAPI app exposing ONLY `/api/v4/phone/*` device routes."""
+    sub = FastAPI(title="HexGenieOS Phone Companion Listener", docs_url=None, redoc_url=None, openapi_url=None)
+
+    @sub.middleware("http")
+    async def companion_gate(request: Request, call_next):
+        if request.url.path.startswith(PHONE_ROUTE_PREFIX):
+            if request.url.path == "/api/v4/phone/pair/start":
+                return JSONResponse(status_code=404, content={"detail": "Not Found"}, headers={"Cache-Control": "no-store, private"})
+            try:
+                raw_body = await read_bounded_body(request)
+                verify_phone_request(request, phone_auth_ctx, raw_body, allow_user_token=False)
+            except HTTPException as exc:
+                return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail}, headers={"Cache-Control": "no-store, private"})
+        else:
+            return JSONResponse(status_code=404, content={"detail": "Not Found"}, headers={"Cache-Control": "no-store, private"})
+        resp = await call_next(request)
+        resp.headers.setdefault("Cache-Control", "no-store, private")
+        return resp
+
+    sub.include_router(companion_router)
+    return sub
+
+
+__all__ = ["PAIR_COMPLETE_PATH", "PHONE_ROUTE_PREFIX", "build_routers", "create_companion_app", "read_bounded_body", "verify_phone_request"]

@@ -196,6 +196,7 @@ def create_app(
     ready_info: dict[str, Any] | None = None,
     passphrase: str | None = None,
     recovery_code: str | None = None,
+    companion_config: Any = None,
 ) -> FastAPI:
     state_root = Path(state_dir).resolve()
     state_root.mkdir(parents=True, exist_ok=True)
@@ -531,6 +532,7 @@ def create_app(
     app.state.recovery_code = hive_recovery_code
 
     phone_auth_ctx: dict[str, Any] = {}
+    _phone_stop_hooks: list[Any] = []
 
     @app.middleware("http")
     async def security_gate(request: Request, call_next):
@@ -538,8 +540,8 @@ def create_app(
         is_private_nostore = p in ("/api/ops", "/api/play") or p.startswith(("/api/ops/", "/api/play/", "/api/v4/phone/"))
         if p.startswith("/api/v4/phone/"):
             try:
-                from scaffold.coordinator.routes_phone import verify_phone_request
-                raw_body = await request.body()
+                from scaffold.coordinator.routes_phone import read_bounded_body, verify_phone_request
+                raw_body = await read_bounded_body(request)
                 verify_phone_request(request, phone_auth_ctx, raw_body)
             except HTTPException as exc:
                 return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail}, headers={"Cache-Control": "no-store, private"})
@@ -1291,18 +1293,26 @@ def create_app(
         finally:
             m.close()
 
+    def _execute_global_stop() -> dict[str, Any]:
+        _f17_gates.close_motion("global_stop")  # F17 B17: before _do_stop, which can raise
+        res = _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl)
+        sm_res = _get_v4_safe_mode().enter_safe_mode(reason="user_stop", actor="user")
+        sensor_res = _kill_sensors_safe("global_stop")
+        _lock_f13_vaults_safe("global_stop")
+        for _hook in list(_phone_stop_hooks):
+            try:
+                _hook()
+            except Exception:
+                pass
+        return {**res, "safe_mode": sm_res, "sensors": sensor_res}
+
     @app.post("/api/stop")
     async def immediate_stop(request: Request):
         """M4: Immediate user stop without any model in the path."""
         actor = getattr(request.state, "actor", "hive")
         if actor != "user":
             raise HTTPException(status_code=403, detail="M3: HIVE cannot invoke user stop endpoint")
-        _f17_gates.close_motion("global_stop")  # F17 B17: before _do_stop, which can raise
-        res = _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl)
-        sm_res = _get_v4_safe_mode().enter_safe_mode(reason="user_stop", actor="user")
-        sensor_res = _kill_sensors_safe("global_stop")
-        _lock_f13_vaults_safe("global_stop")
-        return {**res, "safe_mode": sm_res, "sensors": sensor_res}
+        return _execute_global_stop()
 
     # ---- Focus 3 / HV4 Firewall, Memory, Docs/Spreadsheets/Deck & System routes ----
 
@@ -7201,7 +7211,22 @@ def create_app(
         "recovery_code": recovery_code,
     }))
 
-    from scaffold.coordinator.routes_phone import build_router as _build_phone_router
+    from scaffold.coordinator.routes_phone import build_routers as _build_phone_routers, create_companion_app as _create_companion_app
+    from scaffold.v4_runtime.mesh_lan_gate import MeshLanConfig as _MeshLanConfig
+
+    _desktop_bound_port = int(ready_info.get("port") or 8765) if isinstance(ready_info, dict) else 8765
+    _desktop_mesh_cfg = _MeshLanConfig(lan_enabled=False, bind_host="127.0.0.1", mdns_enabled=False, port=_desktop_bound_port)
+    _companion_mesh_cfg = (
+        _MeshLanConfig(
+            lan_enabled=bool(companion_config.lan_enabled),
+            bind_host=str(companion_config.host),
+            mdns_enabled=False,
+            port=int(companion_config.port),
+        )
+        if companion_config is not None
+        else None
+    )
+
     phone_auth_ctx.update({
         "state_root": state_root,
         "genesis_dir": _REPO_ROOT / "scaffold" / "interface" / "genesis",
@@ -7210,13 +7235,30 @@ def create_app(
         "is_guest": _is_guest_active,
         "is_stopped": _comp_is_stopped,
         "get_device_mesh": _get_v4_device_mesh,
-        "do_stop": lambda: _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl),
+        "get_vault_db_key_hex": lambda: _comp_vault_keys()[0],
+        "open_tasks": open_tasks,
+        "open_membrane": open_membrane,
+        "firewall_check": _firewall_check,
+        "do_stop": _execute_global_stop,
+        "register_phone_stop_hook": _phone_stop_hooks.append,
         "publish_event": hub.publish_threadsafe,
         "serve_page": _serve_page,
-        "lan_enabled": bool(os.environ.get("HIVE_MESH_LAN_ENABLED", "").strip().lower() in ("1", "true")),
-        "listen_port": int(ready_info.get("port") or 8765) if isinstance(ready_info, dict) else 8765,
+        "mesh_config": _desktop_mesh_cfg,
+        "bound_port": _desktop_bound_port,
+        "companion_config": companion_config,
     })
-    app.include_router(_build_phone_router(phone_auth_ctx))
+    _companion_router, _phone_desktop_router = _build_phone_routers(phone_auth_ctx)
+    app.include_router(_companion_router)
+    app.include_router(_phone_desktop_router)
+    app.state.companion_app = None
+    if companion_config is not None and _companion_mesh_cfg is not None:
+        _companion_ctx = {
+            **phone_auth_ctx,
+            "mesh_config": _companion_mesh_cfg,
+            "bound_port": int(companion_config.port),
+        }
+        _companion_only_router, _ = _build_phone_routers(_companion_ctx)
+        app.state.companion_app = _create_companion_app(_companion_only_router, _companion_ctx)
 
     return app
 
@@ -7267,7 +7309,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--token", default=None)
     ap.add_argument("--ready-file", default=None, help="Optional JSON path written with {baseUrl, token}")
     ap.add_argument("--no-dbos", action="store_true")
-    ap.add_argument("--allow-lan", action="store_true", help="Opt-in OD14 private LAN/Tailscale bind (requires HIVE_MESH_LAN_ENABLED=1)")
+    ap.add_argument("--allow-lan", action="store_true", help="Opt-in OD14 private LAN/Tailscale bind for --companion-host (requires HIVE_MESH_LAN_ENABLED=1)")
+    ap.add_argument("--companion-host", default=None, help="Optional dedicated TLS phone companion listener host (loopback, RFC1918, or Tailscale with --allow-lan)")
+    ap.add_argument("--companion-port", type=int, default=0, help="Port for dedicated TLS phone companion listener (0 picks non-model port)")
     ap.add_argument("--passphrase-env", default=None, help="Optional env var holding SQLCipher vault passphrase")
     args = ap.parse_args(argv)
 
@@ -7289,18 +7333,29 @@ def main(argv: list[str] | None = None) -> int:
         uvicorn.run(app, uds=args.uds, log_level="warning")
         return 0
 
+    from scaffold.coordinator.phone_tls import bind_validated_socket, resolve_companion_config
+
     lan_flag = bool(args.allow_lan and os.environ.get("HIVE_MESH_LAN_ENABLED", "").strip().lower() in ("1", "true"))
     if args.allow_lan and not lan_flag:
         raise PermissionError("OD14: --allow-lan requires HIVE_MESH_LAN_ENABLED=1")
-    host = validate_coordinator_bind_host(args.host, allow_lan=lan_flag)
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    sock.bind((host, args.port))
-    sock.listen(128)
-    bound_port = sock.getsockname()[1]
+    # Desktop Coordinator stays strictly loopback-only; LAN access uses the isolated TLS companion listener.
+    host = validate_bind_host(args.host)
+    sock, host, bound_port = bind_validated_socket(host, args.port, lan_enabled=False)
     base_url = f"http://{host}:{bound_port}"
     localhost_url = f"http://localhost:{bound_port}"
-    info = {"baseUrl": base_url, "port": bound_port, "token": token, "launchUrl": f"{base_url}/?boot={boot_token}"}
+    info: dict[str, Any] = {"baseUrl": base_url, "port": bound_port, "token": token, "launchUrl": f"{base_url}/?boot={boot_token}"}
+    companion_sock = None
+    companion_cfg = None
+    if args.companion_host:
+        companion_sock, valid_chost, c_port = bind_validated_socket(
+            args.companion_host, args.companion_port, lan_enabled=lan_flag
+        )
+        companion_cfg = resolve_companion_config(
+            Path(args.state_dir).resolve(), host=valid_chost, port=c_port, lan_enabled=lan_flag
+        )
+        info["companionUrl"] = companion_cfg.base_url
+        info["companionPort"] = companion_cfg.port
+        info["companionCertSha256"] = companion_cfg.cert_sha256
     app = create_app(
         args.state_dir,
         token=token,
@@ -7311,8 +7366,32 @@ def main(argv: list[str] | None = None) -> int:
         ready_file=args.ready_file,
         ready_info=info,
         passphrase=vault_pass,
+        companion_config=companion_cfg,
     )
     server = uvicorn.Server(uvicorn.Config(app, host=host, port=bound_port, log_level="warning"))
+    if companion_cfg is not None and companion_sock is not None and app.state.companion_app is not None:
+        import ssl
+
+        c_server = uvicorn.Server(
+            uvicorn.Config(
+                app.state.companion_app,
+                host=companion_cfg.host,
+                port=companion_cfg.port,
+                log_level="warning",
+                ssl_certfile=companion_cfg.cert_path,
+                ssl_keyfile=companion_cfg.key_path,
+                ssl_version=ssl.PROTOCOL_TLS_SERVER,
+            )
+        )
+
+        async def _serve_both() -> None:
+            await asyncio.gather(
+                server.serve(sockets=[sock]),
+                c_server.serve(sockets=[companion_sock]),
+            )
+
+        asyncio.run(_serve_both())
+        return 0
     server.run(sockets=[sock])
     return 0
 

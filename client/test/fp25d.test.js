@@ -99,6 +99,23 @@ test('fp25d-renderer: Z-buffer clips billboard behind wall and draws billboard i
   const sheetBehind = makeSheet(100, 34)
   const metaBehind = renderFp25D(sheetBehind, behindSnap, {timeSec: 0, action: 'idle', actionTimer: 0, reduced: true})
   assert.equal(metaBehind.visibleEntities, 0, 'sprite behind wall must be occluded by Z-buffer')
+  assert.equal(metaBehind.targetEntity, null, 'pickCenterEntity must not target hidden entity behind wall')
+  assert.ok(!sheetBehind.text().includes('[E] Hidden'), 'hidden entity prompt must not appear in fp25d')
+
+  const sheetBehind2d = makeSheet(100, 34)
+  const metaBehind2d = renderFp2D(sheetBehind2d, behindSnap, {timeSec: 0, action: 'idle', actionTimer: 0, reduced: true})
+  assert.equal(metaBehind2d.visibleEntities, 0, 'fp2d must not draw entity behind solid wall')
+  assert.equal(metaBehind2d.targetEntity, null, 'fp2d must not target hidden entity behind wall')
+
+  // Single-height gold block at y=4 (air at y=5) must appear in lowSpans and render visibly
+  const goldRoom = createRoom()
+  goldRoom.run({cmd: 'block.set', x: 31, y: 4, z: 39, block: 'gold'})
+  const lowRay = raycastColumn(goldRoom, 31.5, 42.5, 0, -1)
+  assert.ok(lowRay.lowSpans.length >= 1 && lowRay.lowSpans[0].id === 9, 'isolated y=4 gold block must appear in lowSpans')
+  const goldSheet = makeSheet(100, 34)
+  renderFp25D(goldSheet, {room: goldRoom, theme: 'arcane', player: {x: 31.5, z: 42.5}, yaw: 0, pitch: 0, bots: [], foes: []}, {timeSec: 0, action: 'idle', actionTimer: 0, reduced: true})
+  const hasGoldCell = goldSheet.inks.some(row => row.some(ink => ink && ink.startsWith('#') && parseInt(ink.slice(1, 3), 16) > 120 && parseInt(ink.slice(3, 5), 16) > 80 && parseInt(ink.slice(5, 7), 16) < 80))
+  assert.ok(hasGoldCell, 'isolated y=4 gold block must render gold cells in fp25d')
 
   const frontSnap = {
     ...behindSnap,
@@ -128,6 +145,22 @@ test('fp2d: step-grid movement blocks at walls, walks through doorway, and sleep
   // Turn left 90 deg and 45 deg
   assert.ok(Math.abs(stepGridMove(room, {x: 31.5, z: 34.5}, 0, 'turnLeft').yaw - Math.PI / 2) < 1e-6)
   assert.ok(Math.abs(stepGridMove(room, {x: 31.5, z: 34.5}, 0, 'turnRight', {fineTurn: true}).yaw + Math.PI / 4) < 1e-6)
+
+  // Diagonal step-grid must not clip across blocked corner cells
+  const cornerRoom = createRoom()
+  cornerRoom.run({cmd: 'block.set', x: 41, y: 4, z: 40, block: 'stone'})
+  cornerRoom.run({cmd: 'block.set', x: 40, y: 4, z: 39, block: 'stone'})
+  const diag = stepGridMove(cornerRoom, {x: 40.5, z: 40.5}, -Math.PI / 4, 'forward')
+  assert.equal(diag.blocked, true, 'diagonal move across blocked corners must be rejected')
+  assert.equal(diag.moved, false)
+  assert.equal(diag.x, 40.5)
+  assert.equal(diag.z, 40.5)
+
+  // Outside-base player coordinates with worldBounds must NOT teleport back into [1..62]
+  const outside = stepGridMove(room, {x: 80.5, z: 80.5}, 0, 'forward', {worldBounds: {minX: -120, maxX: 180, minZ: -120, maxZ: 180}})
+  assert.equal(outside.moved, true)
+  assert.equal(outside.x, 80.5)
+  assert.equal(outside.z, 79.5)
 
   // Mode normalization & cycling
   assert.equal(normalizeViewMode('2.5d'), 'fp25d')
@@ -166,10 +199,13 @@ test('fp2d: step-grid movement blocks at walls, walks through doorway, and sleep
     stage.start()
     const first = stage.getFpState().redrawCount
     const t0 = performance.now()
-    // Pump frames with no movement / idle action -> should sleep cleanly after initial paint
-    rafCb?.(t0 + 100); rafCb?.(t0 + 200); rafCb?.(t0 + 300); rafCb?.(t0 + 400)
+    // Pump 10 frames resubmitting equivalent snapshots every frame (like main.js does) -> must sleep!
+    for (let i = 1; i <= 10; i++) {
+      stage.set2dSnapshot({level: 'base', room, player: {x: 31.5, z: 38.5}, yaw: 0, bots: [], foes: []})
+      rafCb?.(t0 + i * 100)
+    }
     const afterIdle = stage.getFpState()
-    assert.equal(afterIdle.sleeping, true, 'idle fp2d should sleep instead of repainting')
+    assert.equal(afterIdle.sleeping, true, 'idle fp2d should sleep even with identical per-frame set2dSnapshot calls')
     assert.ok(afterIdle.redrawCount <= first + 1, `expected <= ${first + 1} redraws while idle, got ${afterIdle.redrawCount}`)
     stage.stop()
   } finally {

@@ -169,6 +169,7 @@ function startLite() {
       const cur = room.blocks[(4 * 64 + bz) * 64 + bx]
       const res = room.run({cmd: 'block.set', x: bx, y: 4, z: bz, block: cur ? null : BLOCKS[9].id})
       if (res.undo) undoStack.push(res.undo)
+      stage.invalidate?.()
       save()
       stage.triggerAction('build')
       syncSnapshot()
@@ -212,7 +213,7 @@ function startLite() {
   function undo() {
     const cmd = undoStack.pop()
     if (!cmd) return say('Nothing to undo.')
-    try { room.run(cmd); save(); syncSnapshot(); stage.draw(); say('Undone.') } catch (e) { say(e.message) }
+    try { room.run(cmd); stage.invalidate?.(); save(); syncSnapshot(); stage.draw(); say('Undone.') } catch (e) { say(e.message) }
   }
 
   // Optional loopback Coordinator job sync when served via /world-lite (dormant on file://).
@@ -250,6 +251,7 @@ function startLite() {
     if (k === 'KeyF') return doAction('guard')
     if (k === 'KeyB') { buildMode = !buildMode; updateHud(); return say(buildMode ? 'Build mode on (Click/Space toggles block).' : 'Build mode off.') }
     if (k === 'KeyU') return undo()
+    if (k === 'Space' && buildMode && level === 'base') { e.preventDefault(); return doAction('build') }
     if (level === 'base' && stage.viewMode === 'fp2d') {
       const m = {KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', KeyD: 'right', ArrowLeft: 'turnLeft', ArrowRight: 'turnRight'}
       if (m[k]) { e.preventDefault(); handleStep(m[k], e.shiftKey); return }

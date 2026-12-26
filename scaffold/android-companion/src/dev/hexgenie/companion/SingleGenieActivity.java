@@ -1,15 +1,13 @@
 package dev.hexgenie.companion;
 
 import android.app.Activity;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 import android.graphics.Insets;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Message;
-import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
@@ -26,7 +24,6 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
-import android.net.Uri;
 
 import org.hexgenie.hive.AndroidJournal;
 import org.hexgenie.hive.HandoffClient;
@@ -41,16 +38,23 @@ import java.util.Collections;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Locked-down Android WebView hosting PhoneGenie.local.html.
- * All WebView network loads stay blocked; PC Coordinator communication runs exclusively
- * through the typed GenieAndroid native bridge backed by CoordinatorBridge (Ed25519).
+ * All WebView network loads stay blocked; PC Coordinator communication runs asynchronously
+ * through a minimal typed bridge backed by pinned-HTTPS CoordinatorBridge (Ed25519).
+ * HOME alias mutation is intentionally NOT exposed to JavaScript.
  */
 public final class SingleGenieActivity extends Activity {
     private static final String ORIGIN = "https://companion.hexgenie.invalid/";
-    private static final ExecutorService IO = Executors.newSingleThreadExecutor();
+    private final ExecutorService stopIo = Executors.newSingleThreadExecutor();
+    private final ExecutorService cmdIo = Executors.newFixedThreadPool(2);
+    private final ScheduledExecutorService timeoutSched = Executors.newSingleThreadScheduledExecutor();
+    private final AtomicReference<Future<?>> activePoll = new AtomicReference<>(null);
     private WebView web;
     private CoordinatorBridge bridge;
 
@@ -79,75 +83,106 @@ public final class SingleGenieActivity extends Activity {
         }
     }
 
-    private static String errJson(String msg) {
-        return "{\"ok\":false,\"error\":" + CoordinatorBridge.jsonEscape(msg == null ? "error" : msg) + "}";
+    private static String errJson(String status, String msg, int httpCode) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("{\"ok\":false,\"status\":").append(CoordinatorBridge.jsonEscape(status));
+        if (httpCode > 0) sb.append(",\"http_code\":").append(httpCode);
+        sb.append(",\"error\":").append(CoordinatorBridge.jsonEscape(msg == null ? "error" : msg)).append('}');
+        return sb.toString();
     }
 
-    private String runSerial(CallableStr fn) {
-        try {
-            return IO.submit(fn::call).get(12, TimeUnit.SECONDS);
-        } catch (Exception ex) {
-            Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
-            return errJson(cause.getMessage());
+    private void resolveJs(final String reqId, final String jsonResult) {
+        runOnUiThread(() -> {
+            if (web == null) return;
+            String js = "window.__genieBridgeResolve && window.__genieBridgeResolve("
+                    + CoordinatorBridge.jsonEscape(reqId) + ","
+                    + CoordinatorBridge.jsonEscape(jsonResult) + ")";
+            web.evaluateJavascript(js, null);
+        });
+    }
+
+    private String executeOp(String op, String payloadJson) throws Exception {
+        JSONObject obj = (payloadJson == null || payloadJson.trim().isEmpty()) ? new JSONObject() : new JSONObject(payloadJson);
+        if ("unpair".equals(op)) {
+            bridge.clearPairing();
+            return "{\"ok\":true,\"status\":\"unpaired\",\"paired\":false}";
+        }
+        if ("pair".equals(op)) {
+            return bridge.pair(
+                    obj.getString("base_url"),
+                    obj.getString("cert_sha256"),
+                    obj.getString("challenge_id"),
+                    obj.getString("nonce"),
+                    obj.getString("pairing_secret"),
+                    null);
+        }
+        if (!bridge.isPaired()) {
+            return errJson("unpaired", "Not paired with PC Coordinator", 0);
+        }
+        switch (op) {
+            case "getState": return bridge.getState();
+            case "sendCommand": return bridge.sendCommand(obj.getString("text"), obj.getString("idempotency_key"));
+            case "approve": {
+                String eff = obj.has("effect_id") && !obj.isNull("effect_id") ? obj.optString("effect_id", "") : "";
+                return bridge.approveAndRecord(obj.getString("task_id"), obj.getString("decision"), obj.getLong("revision"), eff);
+            }
+            case "resume": return bridge.resume();
+            case "stop": return bridge.stop();
+            default: return errJson("disconnected", "Unsupported bridge operation: " + op, 0);
         }
     }
 
-    private interface CallableStr { String call() throws Exception; }
-
-    /** Minimal typed bridge exposed to PhoneGenie.local.html. Zero raw URL or shell access. */
+    /** Minimal typed async bridge exposed to PhoneGenie.local.html. Zero raw URL or component mutation. */
     public final class GenieJsBridge {
         @JavascriptInterface public String getConfig() {
             return "{\"ok\":true,\"paired\":" + bridge.isPaired()
                     + ",\"device_id\":" + CoordinatorBridge.jsonEscape(bridge.getDeviceId() == null ? "" : bridge.getDeviceId())
+                    + ",\"base_url\":" + CoordinatorBridge.jsonEscape(bridge.getBaseUrl() == null ? "" : bridge.getBaseUrl())
                     + ",\"hardware_tested\":false}";
         }
-        @JavascriptInterface public String pair(String bundleJson) {
-            return runSerial(() -> {
-                JSONObject obj = new JSONObject(bundleJson);
-                String url = obj.getString("base_url");
-                String ch = obj.getString("challenge_id");
-                String nonce = obj.getString("nonce");
-                String secret = obj.getString("pairing_secret");
-                return bridge.pair(url, ch, nonce, secret, null);
-            });
-        }
-        @JavascriptInterface public String getState() {
-            return runSerial(() -> bridge.isPaired()
-                    ? bridge.getState()
-                    : "{\"ok\":true,\"single_body\":true,\"active_task\":null,\"active_form\":\"breathe\",\"queue_depth\":0,\"stop_latched\":false,\"hardware_tested\":false}");
-        }
-        @JavascriptInterface public String sendCommand(String text, String idempotencyKey) {
-            return runSerial(() -> bridge.sendCommand(text, idempotencyKey));
-        }
-        @JavascriptInterface public String approve(String taskId, String decision, long revision) {
-            return runSerial(() -> {
-                String resp = bridge.approve(taskId, decision, revision);
-                // Persist verified terminal receipt from the top-level checkpoint object (never recent_receipts).
-                JSONObject cp = new JSONObject(resp).optJSONObject("checkpoint");
-                if (cp != null && !cp.isNull("result_digest")) {
-                    String digest = cp.optString("result_digest", "");
-                    String eff = cp.optString("effect_id", "");
-                    long cpRev = cp.optLong("revision", revision + 1);
-                    String cpJob = cp.optString("job_id", taskId);
-                    if (digest.matches("[0-9a-f]{64}") && !eff.isEmpty()) {
-                        try {
-                            bridge.recordCheckpointReceipt(UUID.fromString(cpJob), UUID.fromString(eff), cpRev, digest);
-                        } catch (IllegalArgumentException ignored) { /* non-UUID task id skipped */ }
-                    }
+
+        @JavascriptInterface public void callAsync(final String reqId, final String op, final String payloadJson) {
+            if (reqId == null || reqId.isEmpty() || op == null) return;
+            final boolean isStop = "stop".equals(op);
+            final boolean isPoll = "getState".equals(op);
+            if (isPoll) {
+                Future<?> prev = activePoll.get();
+                if (prev != null && !prev.isDone()) {
+                    resolveJs(reqId, errJson("disconnected", "Poll already in flight", 0));
+                    return;
                 }
-                return resp;
+            }
+            if (isStop) {
+                Future<?> prev = activePoll.getAndSet(null);
+                if (prev != null) prev.cancel(true);
+            }
+            ExecutorService exec = isStop ? stopIo : cmdIo;
+            long timeoutS = isStop ? 8L : 10L;
+            final AtomicReference<Boolean> completed = new AtomicReference<>(Boolean.FALSE);
+            final Future<?> task = exec.submit(() -> {
+                String out;
+                try {
+                    out = executeOp(op, payloadJson);
+                } catch (CoordinatorBridge.HttpStatusException hex) {
+                    String status = hex.statusCode == 403 ? "revoked" : "disconnected";
+                    out = errJson(status, hex.getMessage(), hex.statusCode);
+                } catch (IOException ioe) {
+                    out = errJson("disconnected", ioe.getMessage(), 0);
+                } catch (Exception ex) {
+                    out = errJson(bridge.isPaired() ? "disconnected" : "unpaired", ex.getMessage(), 0);
+                } finally {
+                    if (isPoll) activePoll.set(null);
+                }
+                if (completed.compareAndSet(Boolean.FALSE, Boolean.TRUE)) resolveJs(reqId, out);
             });
-        }
-        @JavascriptInterface public String stop() {
-            return runSerial(() -> bridge.stop());
-        }
-        @JavascriptInterface public String toggleHomeLauncher(boolean enabled) {
-            ComponentName cn = new ComponentName(SingleGenieActivity.this, "dev.hexgenie.companion.GenieHomeLauncher");
-            int state = enabled
-                    ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                    : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-            getPackageManager().setComponentEnabledSetting(cn, state, PackageManager.DONT_KILL_APP);
-            return "{\"ok\":true,\"home_launcher_enabled\":" + enabled + "}";
+            if (isPoll) activePoll.set(task);
+            timeoutSched.schedule(() -> {
+                if (completed.compareAndSet(Boolean.FALSE, Boolean.TRUE)) {
+                    task.cancel(true);
+                    if (isPoll) activePoll.set(null);
+                    resolveJs(reqId, errJson("disconnected", "Request timed out", 0));
+                }
+            }, timeoutS, TimeUnit.SECONDS);
         }
     }
 
@@ -206,9 +241,7 @@ public final class SingleGenieActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v, String u) { return true; }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 if (r.isForMainFrame() && "GET".equals(r.getMethod())
-                        && "data:text/html;charset=utf-8;base64,".equals(r.getUrl().toString())) {
-                    return null;
-                }
+                        && "data:text/html;charset=utf-8;base64,".equals(r.getUrl().toString())) return null;
                 return blocked();
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, String u) { return blocked(); }
@@ -226,6 +259,11 @@ public final class SingleGenieActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        Future<?> prev = activePoll.getAndSet(null);
+        if (prev != null) prev.cancel(true);
+        stopIo.shutdownNow();
+        cmdIo.shutdownNow();
+        timeoutSched.shutdownNow();
         if (web != null) {
             web.stopLoading();
             if (web.getParent() instanceof FrameLayout) ((FrameLayout) web.getParent()).removeView(web);

@@ -1,18 +1,25 @@
-"""SQLite persistence and single-Genie slot scheduler for `/api/v4/phone/*`."""
+"""Encrypted-capable SQLite persistence and strict single-Genie slot scheduler for `/api/v4/phone/*`."""
 from __future__ import annotations
 
 import hashlib
-import hmac
 import json
 import re
 import sqlite3
 import time
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 HARDWARE_NOTE_FALLBACK = "software protocol verified; physical Pixel 10 pairing deferred per D-PHONE"
 APPROVAL_HINT_RE = re.compile(r"\b(?:approve|approval|delete|remove|publish|ship|send|transfer)\b", re.IGNORECASE)
+_SQLITE_MAGIC = b"SQLite format 3\x00"
+
+ALLOWED_TRANSITIONS: dict[tuple[str, str], tuple[str, str]] = {
+    ("waiting_approval", "approve"): ("active", "__tool__"),
+    ("waiting_approval", "reject"): ("rejected", "broken"),
+    ("active", "complete"): ("completed", "joy"),
+    ("active", "reject"): ("rejected", "broken"),
+}
 
 TOOL_KEYWORDS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
     ("tool-lens", "lens", re.compile(r"\b(?:photo|image|pic|crop|inspect|look|scan|zoom)\b", re.IGNORECASE)),
@@ -26,29 +33,23 @@ TOOL_KEYWORDS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
 )
 
 _SCHEMA = """
-CREATE TABLE IF NOT EXISTS phone_pairing_secrets (
-    challenge_id TEXT PRIMARY KEY,
-    secret_hash  TEXT NOT NULL,
-    expires_at   REAL NOT NULL,
-    consumed     INTEGER NOT NULL DEFAULT 0 CHECK (consumed IN (0, 1)),
-    created_at   REAL NOT NULL
-);
-
 CREATE TABLE IF NOT EXISTS phone_tasks (
-    task_id          TEXT PRIMARY KEY,
-    effect_id        TEXT NOT NULL,
-    revision         INTEGER NOT NULL DEFAULT 1,
-    idempotency_key  TEXT NOT NULL UNIQUE,
-    text             TEXT NOT NULL,
-    tool_form        TEXT NOT NULL,
-    active_form      TEXT NOT NULL,
-    state            TEXT NOT NULL CHECK (state IN ('active','waiting_approval','queued','completed','rejected','stopped')),
-    needs_approval   INTEGER NOT NULL DEFAULT 0 CHECK (needs_approval IN (0, 1)),
-    result_digest    TEXT,
-    result_summary   TEXT,
-    device_id        TEXT,
-    created_at       REAL NOT NULL,
-    updated_at       REAL NOT NULL
+    task_id             TEXT PRIMARY KEY,
+    effect_id           TEXT NOT NULL,
+    revision            INTEGER NOT NULL DEFAULT 1,
+    idempotency_key     TEXT NOT NULL UNIQUE,
+    text                TEXT NOT NULL,
+    tool_form           TEXT NOT NULL,
+    active_form         TEXT NOT NULL,
+    state               TEXT NOT NULL CHECK (state IN ('active','waiting_approval','queued','completed','rejected','stopped')),
+    needs_approval      INTEGER NOT NULL DEFAULT 0 CHECK (needs_approval IN (0, 1)),
+    progress            REAL,
+    coordinator_task_id TEXT,
+    result_digest       TEXT,
+    result_summary      TEXT,
+    device_id           TEXT,
+    created_at          REAL NOT NULL,
+    updated_at          REAL NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_phone_tasks_state ON phone_tasks(state, created_at);
@@ -73,72 +74,46 @@ def digest_result(task_id: str, effect_id: str, revision: int, decision: str, su
 
 
 class PhoneCompanionStore:
-    def __init__(self, db_path: Path) -> None:
+    def __init__(self, db_path: Path, *, get_db_key_hex: Callable[[], str | None] | None = None) -> None:
         self.db_path = Path(db_path)
+        self._get_db_key_hex = get_db_key_hex
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         conn = self._conn()
         try:
             conn.executescript(_SCHEMA)
-            conn.commit()
+            cols = {str(r["name"]) for r in conn.execute("PRAGMA table_info(phone_tasks)").fetchall()}
+            if "coordinator_task_id" not in cols:
+                conn.execute("ALTER TABLE phone_tasks ADD COLUMN coordinator_task_id TEXT")
+            if "progress" not in cols:
+                conn.execute("ALTER TABLE phone_tasks ADD COLUMN progress REAL")
         finally:
             conn.close()
 
-    def _conn(self) -> sqlite3.Connection:
+    def _conn(self) -> Any:
+        key_hex = self._get_db_key_hex() if self._get_db_key_hex is not None else None
+        if key_hex is not None:
+            if self.db_path.exists() and self.db_path.read_bytes()[:16] == _SQLITE_MAGIC:
+                raise ValueError("HV4-01: refusing to open plaintext phone_companion.sqlite under encrypted vault")
+            import sqlcipher3.dbapi2 as sqlcipher
+
+            conn = sqlcipher.connect(str(self.db_path), timeout=5.0, isolation_level=None)
+            conn.execute("PRAGMA cipher_log_level = NONE")
+            conn.execute(f"PRAGMA key = \"x'{key_hex}'\"")
+            conn.execute("PRAGMA cipher_compatibility = 4")
+            conn.execute("PRAGMA secure_delete = ON")
+            conn.execute("PRAGMA journal_mode = WAL")
+            conn.execute("PRAGMA busy_timeout = 5000")
+            conn.row_factory = sqlcipher.Row
+            return conn
         conn = sqlite3.connect(str(self.db_path), timeout=5.0, isolation_level=None)
+        conn.execute("PRAGMA secure_delete = ON")
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.execute("PRAGMA busy_timeout = 5000")
         conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("PRAGMA busy_timeout=5000")
         return conn
 
-    def store_pairing_secret(self, challenge_id: str, secret_plain: str, expires_at: float) -> None:
-        secret_hash = hashlib.sha256(secret_plain.encode("utf-8")).hexdigest()
-        now = time.time()
-        conn = self._conn()
-        try:
-            conn.execute("BEGIN IMMEDIATE")
-            conn.execute("DELETE FROM phone_pairing_secrets WHERE expires_at < ?", (now - 600.0,))
-            conn.execute(
-                "INSERT INTO phone_pairing_secrets(challenge_id, secret_hash, expires_at, consumed, created_at) "
-                "VALUES (?, ?, ?, 0, ?)",
-                (challenge_id, secret_hash, float(expires_at), now),
-            )
-            conn.execute("COMMIT")
-        except BaseException:
-            conn.execute("ROLLBACK")
-            raise
-        finally:
-            conn.close()
-
-    def verify_and_consume_secret(self, challenge_id: str, secret_plain: str) -> None:
-        from scaffold.v4_runtime.device_mesh import PairingError
-        if not secret_plain or not isinstance(secret_plain, str):
-            raise PairingError("missing pairing_secret")
-        supplied_hash = hashlib.sha256(secret_plain.encode("utf-8")).hexdigest()
-        now = time.time()
-        conn = self._conn()
-        try:
-            conn.execute("BEGIN IMMEDIATE")
-            row = conn.execute(
-                "SELECT secret_hash, expires_at, consumed FROM phone_pairing_secrets WHERE challenge_id = ?",
-                (challenge_id,),
-            ).fetchone()
-            if row is None:
-                raise PairingError("unknown pairing challenge")
-            if int(row["consumed"]) != 0:
-                raise PairingError("pairing_secret already used")
-            if now > float(row["expires_at"]):
-                raise PairingError("pairing_secret expired")
-            if not hmac.compare_digest(str(row["secret_hash"]), supplied_hash):
-                raise PairingError("invalid pairing_secret")
-            conn.execute("UPDATE phone_pairing_secrets SET consumed = 1 WHERE challenge_id = ?", (challenge_id,))
-            conn.execute("COMMIT")
-        except BaseException:
-            conn.execute("ROLLBACK")
-            raise
-        finally:
-            conn.close()
-
-    def _row_to_task(self, row: sqlite3.Row) -> dict[str, Any]:
+    def _row_to_task(self, row: Any) -> dict[str, Any]:
+        prog = row["progress"]
         return {
             "task_id": str(row["task_id"]),
             "effect_id": str(row["effect_id"]),
@@ -149,9 +124,12 @@ class PhoneCompanionStore:
             "active_form": str(row["active_form"]),
             "state": str(row["state"]),
             "needs_approval": bool(row["needs_approval"]),
+            "progress": float(prog) if prog is not None else None,
+            "coordinator_task_id": row["coordinator_task_id"],
             "result_digest": row["result_digest"],
             "result_summary": row["result_summary"],
             "device_id": row["device_id"],
+            "execution_mode": "governed_task_ledger",
             "created_at": float(row["created_at"]),
             "updated_at": float(row["updated_at"]),
         }
@@ -163,8 +141,9 @@ class PhoneCompanionStore:
         idempotency_key: str,
         device_id: str | None,
         requires_approval: bool = False,
+        coordinator_task_id: str | None = None,
     ) -> tuple[dict[str, Any], str, int]:
-        """Insert or replay command under strict single-Genie slot enforcement."""
+        """Insert or replay command under strict single-Genie FIFO slot enforcement."""
         now = time.time()
         shape_id, tool_name = classify_tool_form(text)
         needs_appr = bool(requires_approval or APPROVAL_HINT_RE.search(text))
@@ -188,28 +167,36 @@ class PhoneCompanionStore:
                 conn.execute("COMMIT")
                 return task, "duplicate", qpos
 
-            busy = conn.execute(
+            busy = int(conn.execute(
                 "SELECT COUNT(*) FROM phone_tasks WHERE state IN ('active', 'waiting_approval')"
-            ).fetchone()[0]
-            if int(busy) == 0:
+            ).fetchone()[0])
+            queued_count = int(conn.execute(
+                "SELECT COUNT(*) FROM phone_tasks WHERE state = 'queued'"
+            ).fetchone()[0])
+            if busy == 0 and queued_count == 0:
                 state = "waiting_approval" if needs_appr else "active"
                 active_form = "tool-orb" if needs_appr else shape_id
+                progress = 0.0 if needs_appr else None
                 disposition = "active"
                 qpos = 0
             else:
                 state = "queued"
                 active_form = "tool-orb" if needs_appr else shape_id
+                progress = 0.0
                 disposition = "queued"
-                qpos = int(conn.execute("SELECT COUNT(*) FROM phone_tasks WHERE state = 'queued'").fetchone()[0]) + 1
+                qpos = queued_count + 1
 
             task_id = str(uuid.uuid4())
             effect_id = str(uuid.uuid4())
             conn.execute(
                 "INSERT INTO phone_tasks("
                 "task_id, effect_id, revision, idempotency_key, text, tool_form, active_form, "
-                "state, needs_approval, device_id, created_at, updated_at"
-                ") VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (task_id, effect_id, idempotency_key, text, tool_name, active_form, state, 1 if needs_appr else 0, device_id, now, now),
+                "state, needs_approval, progress, coordinator_task_id, device_id, created_at, updated_at"
+                ") VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    task_id, effect_id, idempotency_key, text, tool_name, active_form,
+                    state, 1 if needs_appr else 0, progress, coordinator_task_id, device_id, now, now,
+                ),
             )
             row = conn.execute("SELECT * FROM phone_tasks WHERE task_id = ?", (task_id,)).fetchone()
             conn.execute("COMMIT")
@@ -220,7 +207,32 @@ class PhoneCompanionStore:
         finally:
             conn.close()
 
-    def decide_task(self, *, task_id: str, decision: str, revision: int, summary: str = "") -> dict[str, Any]:
+    def set_coordinator_task_id(self, task_id: str, coordinator_task_id: str) -> None:
+        conn = self._conn()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute(
+                "UPDATE phone_tasks SET coordinator_task_id = ? WHERE task_id = ?",
+                (coordinator_task_id, task_id),
+            )
+            conn.execute("COMMIT")
+        except BaseException:
+            conn.execute("ROLLBACK")
+            raise
+        finally:
+            conn.close()
+
+    def decide_task(
+        self,
+        *,
+        task_id: str,
+        decision: str,
+        revision: int,
+        summary: str = "",
+        stop_latched: bool = False,
+    ) -> dict[str, Any]:
+        if stop_latched and decision in ("approve", "complete"):
+            raise PermissionError("STOP is latched; clear stop before advancing tasks")
         now = time.time()
         clean_summary = str(summary or "").strip()[:240]
         conn = self._conn()
@@ -233,36 +245,57 @@ class PhoneCompanionStore:
             if cur_rev != revision:
                 raise ValueError(f"stale revision: expected {cur_rev}, got {revision}")
             cur_state = str(row["state"])
-            if cur_state not in ("active", "waiting_approval", "queued"):
+            if cur_state == "queued":
+                raise ValueError("queued task must await promotion before decision")
+            if cur_state not in ("active", "waiting_approval"):
                 raise ValueError(f"task already terminal: {cur_state}")
 
-            if decision == "approve":
-                if cur_state == "waiting_approval":
-                    next_state, next_form, digest, res_sum = "active", "tool-" + str(row["tool_form"]), None, clean_summary or "Approved by user"
-                else:
-                    next_state, next_form = "completed", "joy"
-                    digest = digest_result(task_id, str(row["effect_id"]), cur_rev + 1, decision, clean_summary)
-                    res_sum = clean_summary or "Completed"
-            elif decision == "complete":
-                next_state, next_form = "completed", "joy"
+            trans = ALLOWED_TRANSITIONS.get((cur_state, decision))
+            if trans is None:
+                raise ValueError(f"invalid transition: cannot {decision!r} task in state {cur_state!r}")
+            next_state, form_spec = trans
+            next_form = "tool-" + str(row["tool_form"]) if form_spec == "__tool__" else form_spec
+            if next_state == "active":
+                digest, progress, res_sum = None, None, clean_summary or "Approved by user"
+            elif next_state == "completed":
                 digest = digest_result(task_id, str(row["effect_id"]), cur_rev + 1, decision, clean_summary)
-                res_sum = clean_summary or "Completed"
-            elif decision == "reject":
-                next_state, next_form = "rejected", "broken"
-                digest = digest_result(task_id, str(row["effect_id"]), cur_rev + 1, decision, clean_summary)
-                res_sum = clean_summary or "Rejected by user"
+                progress, res_sum = 1.0, clean_summary or "Completed"
             else:
-                raise ValueError(f"unsupported decision: {decision!r}")
+                digest = digest_result(task_id, str(row["effect_id"]), cur_rev + 1, decision, clean_summary)
+                progress, res_sum = 0.0, clean_summary or "Rejected by user"
 
             conn.execute(
-                "UPDATE phone_tasks SET state = ?, active_form = ?, revision = ?, result_digest = ?, result_summary = ?, updated_at = ? WHERE task_id = ?",
-                (next_state, next_form, cur_rev + 1, digest, res_sum, now, task_id),
+                "UPDATE phone_tasks SET state = ?, active_form = ?, revision = ?, progress = ?, "
+                "result_digest = ?, result_summary = ?, updated_at = ? WHERE task_id = ?",
+                (next_state, next_form, cur_rev + 1, progress, digest, res_sum, now, task_id),
             )
-            if next_state in ("completed", "rejected"):
+            if next_state in ("completed", "rejected") and not stop_latched:
                 self._promote_next_locked(conn, now)
             updated = conn.execute("SELECT * FROM phone_tasks WHERE task_id = ?", (task_id,)).fetchone()
             conn.execute("COMMIT")
             return self._row_to_task(updated)
+        except BaseException:
+            conn.execute("ROLLBACK")
+            raise
+        finally:
+            conn.close()
+
+    def resume_queue(self, *, stop_latched: bool) -> dict[str, Any] | None:
+        """Explicitly promote the oldest queued task once STOP is cleared."""
+        if stop_latched:
+            raise PermissionError("STOP is latched; clear stop before resuming queue")
+        now = time.time()
+        conn = self._conn()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            promoted_id = self._promote_next_locked(conn, now)
+            row = (
+                conn.execute("SELECT * FROM phone_tasks WHERE task_id = ?", (promoted_id,)).fetchone()
+                if promoted_id is not None
+                else None
+            )
+            conn.execute("COMMIT")
+            return self._row_to_task(row) if row is not None else None
         except BaseException:
             conn.execute("ROLLBACK")
             raise
@@ -275,8 +308,8 @@ class PhoneCompanionStore:
         try:
             conn.execute("BEGIN IMMEDIATE")
             cur = conn.execute(
-                "UPDATE phone_tasks SET state = 'stopped', active_form = 'tool-shield', revision = revision + 1, updated_at = ? "
-                "WHERE state IN ('active', 'waiting_approval')",
+                "UPDATE phone_tasks SET state = 'stopped', active_form = 'tool-shield', progress = 0.0, "
+                "revision = revision + 1, updated_at = ? WHERE state IN ('active', 'waiting_approval')",
                 (now,),
             )
             conn.execute("COMMIT")
@@ -287,18 +320,27 @@ class PhoneCompanionStore:
         finally:
             conn.close()
 
-    def _promote_next_locked(self, conn: sqlite3.Connection, now: float) -> None:
-        if int(conn.execute("SELECT COUNT(*) FROM phone_tasks WHERE state IN ('active', 'waiting_approval')").fetchone()[0]) > 0:
-            return
-        nxt = conn.execute("SELECT * FROM phone_tasks WHERE state = 'queued' ORDER BY created_at ASC, rowid ASC LIMIT 1").fetchone()
+    def _promote_next_locked(self, conn: Any, now: float) -> str | None:
+        busy = int(conn.execute(
+            "SELECT COUNT(*) FROM phone_tasks WHERE state IN ('active', 'waiting_approval')"
+        ).fetchone()[0])
+        if busy > 0:
+            return None
+        nxt = conn.execute(
+            "SELECT * FROM phone_tasks WHERE state = 'queued' ORDER BY created_at ASC, rowid ASC LIMIT 1"
+        ).fetchone()
         if nxt is None:
-            return
+            return None
         next_state = "waiting_approval" if int(nxt["needs_approval"]) else "active"
         next_form = "tool-orb" if next_state == "waiting_approval" else "tool-" + str(nxt["tool_form"])
+        progress = 0.0 if next_state == "waiting_approval" else None
+        tid = str(nxt["task_id"])
         conn.execute(
-            "UPDATE phone_tasks SET state = ?, active_form = ?, revision = revision + 1, updated_at = ? WHERE task_id = ?",
-            (next_state, next_form, now, str(nxt["task_id"])),
+            "UPDATE phone_tasks SET state = ?, active_form = ?, progress = ?, revision = revision + 1, "
+            "updated_at = ? WHERE task_id = ?",
+            (next_state, next_form, progress, now, tid),
         )
+        return tid
 
     def get_task(self, task_id: str) -> dict[str, Any] | None:
         conn = self._conn()
@@ -336,6 +378,7 @@ class PhoneCompanionStore:
         return {
             "ok": True,
             "single_body": True,
+            "execution_mode": "governed_task_ledger",
             "active_task": active_task,
             "active_form": active_form,
             "tool_form": tool_form,

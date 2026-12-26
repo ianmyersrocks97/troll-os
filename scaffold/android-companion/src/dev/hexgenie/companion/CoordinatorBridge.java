@@ -6,28 +6,41 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.security.cert.Certificate;
+import java.security.cert.CertificateException;
+import java.security.cert.X509Certificate;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import javax.net.ssl.HostnameVerifier;
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLSocketFactory;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
 
 /**
- * Paired PC Coordinator client using pure-Java Ed25519 request signing matching device_mesh.py
- * canonical JSON + domain-separated signatures, strict private-IP/port allowlisting, and
- * HandoffClient single-receipt checkpointing.
+ * Paired PC Coordinator client using pinned HTTPS (SHA-256 leaf cert pin + SAN check),
+ * Ed25519 request signing matching device_mesh.py canonical JSON, bounded response reading,
+ * strict checkpoint validation, and HandoffClient single-receipt checkpointing.
  *
- * Honesty note (D-PHONE): software/emulator verified; physical Pixel 10 pairing NOT_RUN.
+ * Honesty note (D-PHONE): software verified; physical Pixel 10 pairing NOT_RUN.
  */
 public final class CoordinatorBridge {
     public static final String DOMAIN_DEVICE_PAIR = "hive.v4.device-pair\0";
     public static final String DOMAIN_REMOTE_REQUEST = "hive.v4.remote-request\0";
+    public static final int MAX_RESPONSE_BYTES = 256 * 1024;
     private static final Set<Integer> MODEL_PORTS = new HashSet<>(Arrays.asList(8080, 8081, 1234, 11434, 4000));
     private static final SecureRandom RNG = new SecureRandom();
 
@@ -37,10 +50,21 @@ public final class CoordinatorBridge {
         HandoffClient.Journal journalFor(UUID jobId);
     }
 
+    public static final class HttpStatusException extends IOException {
+        public final int statusCode;
+        public final String responseBody;
+        public HttpStatusException(int statusCode, String responseBody) {
+            super("Coordinator HTTP " + statusCode + ": " + responseBody);
+            this.statusCode = statusCode;
+            this.responseBody = responseBody;
+        }
+    }
+
     private final KeyStore store;
     private Ed25519Mini keypair;
     private String baseUrl;
     private String deviceId;
+    private String certSha256;
 
     public CoordinatorBridge(KeyStore store) {
         this.store = store;
@@ -53,32 +77,52 @@ public final class CoordinatorBridge {
         }
         this.baseUrl = store.load("base_url");
         this.deviceId = store.load("device_id");
+        this.certSha256 = store.load("cert_sha256");
     }
 
     public boolean isPaired() {
-        return baseUrl != null && !baseUrl.isEmpty() && deviceId != null && !deviceId.isEmpty();
+        return baseUrl != null && baseUrl.startsWith("https://")
+                && deviceId != null && !deviceId.isEmpty()
+                && certSha256 != null && certSha256.matches("^[0-9a-f]{64}$");
     }
 
     public String getDeviceId() { return deviceId; }
     public String getBaseUrl() { return baseUrl; }
+    public String getCertSha256() { return certSha256; }
     public String getPublicKeyHex() { return keypair.publicKeyHex(); }
 
+    public void clearPairing() {
+        this.baseUrl = null;
+        this.deviceId = null;
+        this.certSha256 = null;
+        this.keypair = Ed25519Mini.generate();
+        store.save("base_url", "");
+        store.save("device_id", "");
+        store.save("cert_sha256", "");
+        store.save("ed25519_seed", Ed25519Mini.toHex(this.keypair.seed));
+    }
+
+    public static String validateCertFingerprint(String hex) {
+        if (hex == null) throw new SecurityException("Missing coordinator certificate fingerprint");
+        String norm = hex.trim().toLowerCase(Locale.ROOT);
+        if (!norm.matches("^[0-9a-f]{64}$")) {
+            throw new SecurityException("Coordinator cert_sha256 must be 64 lowercase hex characters");
+        }
+        return norm;
+    }
+
     /**
-     * Validate endpoint strictly under OD14: http:// loopback, RFC1918, or Tailscale CGNAT only.
-     * Unconditionally refuses wildcards, public IPs, and local model-server ports.
+     * Validate endpoint strictly under OD14 + TLS requirement: https:// loopback, RFC1918,
+     * Tailscale CGNAT, or IPv6 ULA only. Refuses http://, wildcards, public IPs, and model ports.
      */
     public static String validateEndpoint(String rawUrl) {
-        if (rawUrl == null || rawUrl.trim().isEmpty()) {
-            throw new SecurityException("Empty Coordinator URL");
-        }
+        if (rawUrl == null || rawUrl.trim().isEmpty()) throw new SecurityException("Empty Coordinator URL");
         URI uri = URI.create(rawUrl.trim());
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
-        if (!scheme.equals("http")) {
-            throw new SecurityException("Only http:// private Coordinator endpoints are supported");
+        if (!scheme.equals("https")) {
+            throw new SecurityException("Only https:// private Coordinator endpoints are allowed");
         }
-        if (uri.getRawUserInfo() != null) {
-            throw new SecurityException("Credentials in URL refused");
-        }
+        if (uri.getRawUserInfo() != null) throw new SecurityException("Credentials in URL refused");
         String rawPath = uri.getRawPath();
         if (rawPath != null && !rawPath.isEmpty() && !rawPath.equals("/")) {
             throw new SecurityException("Endpoint path refused: " + rawPath);
@@ -87,10 +131,8 @@ public final class CoordinatorBridge {
             throw new SecurityException("Endpoint query/fragment refused");
         }
         String host = uri.getHost();
-        if (host == null || host.isEmpty()) {
-            throw new SecurityException("Missing host");
-        }
-        int port = uri.getPort() == -1 ? 80 : uri.getPort();
+        if (host == null || host.isEmpty()) throw new SecurityException("Missing host");
+        int port = uri.getPort();
         if (port < 1024 || port > 65535 || MODEL_PORTS.contains(port)) {
             throw new SecurityException("Refused port: " + port);
         }
@@ -101,7 +143,7 @@ public final class CoordinatorBridge {
         if (!isAllowedHost(h)) {
             throw new SecurityException("Non-private/public Coordinator host refused: " + host);
         }
-        return "http://" + host + ":" + port;
+        return "https://" + host + ":" + port;
     }
 
     private static boolean isAllowedHost(String host) {
@@ -109,18 +151,16 @@ public final class CoordinatorBridge {
             return true;
         }
         String clean = host.startsWith("[") && host.endsWith("]") ? host.substring(1, host.length() - 1) : host;
-        if (!clean.matches("^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$")) {
-            return false;
-        }
         try {
+            if (clean.contains(":")) {
+                byte[] b = InetAddress.getByName(clean).getAddress();
+                return b.length == 16 && ((b[0] & 0xfe) == 0xfc); // IPv6 ULA fc00::/7
+            }
+            if (!clean.matches("^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$")) return false;
             byte[] b = InetAddress.getByName(clean).getAddress();
             int a = b[0] & 0xff, c = b[1] & 0xff;
-            if (a == 127) return true;
-            if (a == 10) return true;
-            if (a == 172 && c >= 16 && c <= 31) return true;
-            if (a == 192 && c == 168) return true;
-            if (a == 100 && c >= 64 && c <= 127) return true; // Tailscale CGNAT 100.64.0.0/10
-            return false;
+            return a == 127 || a == 10 || (a == 172 && c >= 16 && c <= 31)
+                    || (a == 192 && c == 168) || (a == 100 && c >= 64 && c <= 127);
         } catch (Exception e) {
             return false;
         }
@@ -150,37 +190,33 @@ public final class CoordinatorBridge {
     }
 
     public String signPairingCanonical(String challengeId, String devId, String nonce) {
-        // Canonical JSON sorted keys: challenge_id, device_id, nonce
         String canonical = "{\"challenge_id\":" + jsonEscape(challengeId)
                 + ",\"device_id\":" + jsonEscape(devId)
                 + ",\"nonce\":" + jsonEscape(nonce) + "}";
-        byte[] dom = DOMAIN_DEVICE_PAIR.getBytes(StandardCharsets.US_ASCII);
-        byte[] body = canonical.getBytes(StandardCharsets.UTF_8);
-        byte[] msg = new byte[dom.length + body.length];
-        System.arraycopy(dom, 0, msg, 0, dom.length);
-        System.arraycopy(body, 0, msg, dom.length, body.length);
-        return keypair.signHex(msg);
+        return keypair.signHex(concat(DOMAIN_DEVICE_PAIR.getBytes(StandardCharsets.US_ASCII), canonical.getBytes(StandardCharsets.UTF_8)));
     }
 
     public String signRequestCanonical(String devId, String method, String path, String bodySha256, String nonce, long tsSec) {
-        // Canonical JSON sorted keys: body_sha256, device_id, method, nonce, path, ts
         String canonical = "{\"body_sha256\":" + jsonEscape(bodySha256)
                 + ",\"device_id\":" + jsonEscape(devId)
                 + ",\"method\":" + jsonEscape(method)
                 + ",\"nonce\":" + jsonEscape(nonce)
                 + ",\"path\":" + jsonEscape(path)
                 + ",\"ts\":" + tsSec + ".0}";
-        byte[] dom = DOMAIN_REMOTE_REQUEST.getBytes(StandardCharsets.US_ASCII);
-        byte[] body = canonical.getBytes(StandardCharsets.UTF_8);
-        byte[] msg = new byte[dom.length + body.length];
-        System.arraycopy(dom, 0, msg, 0, dom.length);
-        System.arraycopy(body, 0, msg, dom.length, body.length);
-        return keypair.signHex(msg);
+        return keypair.signHex(concat(DOMAIN_REMOTE_REQUEST.getBytes(StandardCharsets.US_ASCII), canonical.getBytes(StandardCharsets.UTF_8)));
     }
 
-    public String pair(String rawBaseUrl, String challengeId, String nonce, String pairingSecret, String requestedDeviceId)
+    private static byte[] concat(byte[] a, byte[] b) {
+        byte[] out = new byte[a.length + b.length];
+        System.arraycopy(a, 0, out, 0, a.length);
+        System.arraycopy(b, 0, out, a.length, b.length);
+        return out;
+    }
+
+    public String pair(String rawBaseUrl, String rawCertSha256, String challengeId, String nonce, String pairingSecret, String requestedDeviceId)
             throws IOException {
         String validBase = validateEndpoint(rawBaseUrl);
+        String validPin = validateCertFingerprint(rawCertSha256);
         String devId = (requestedDeviceId == null || requestedDeviceId.trim().isEmpty())
                 ? "phone-" + Ed25519Mini.toHex(Arrays.copyOf(keypair.publicKey, 6))
                 : requestedDeviceId.trim();
@@ -190,58 +226,91 @@ public final class CoordinatorBridge {
                 + ",\"pubkey_hex\":" + jsonEscape(keypair.publicKeyHex())
                 + ",\"signature_hex\":" + jsonEscape(sigHex)
                 + ",\"pairing_secret\":" + jsonEscape(pairingSecret) + "}";
-        HttpResult res = rawHttp(validBase + "/api/v4/phone/pair/complete", "POST", body.getBytes(StandardCharsets.UTF_8), null);
-        if (res.code < 200 || res.code >= 300) {
-            throw new IOException("Pair HTTP " + res.code + ": " + res.body);
-        }
+        HttpResult res = rawHttps(validBase + "/api/v4/phone/pair/complete", validPin, "POST", body.getBytes(StandardCharsets.UTF_8), null);
+        if (res.code < 200 || res.code >= 300) throw new HttpStatusException(res.code, res.body);
         this.baseUrl = validBase;
         this.deviceId = devId;
+        this.certSha256 = validPin;
         store.save("base_url", validBase);
         store.save("device_id", devId);
+        store.save("cert_sha256", validPin);
         return res.body;
     }
 
-    public String getState() throws IOException {
-        return signedCall("GET", "/api/v4/phone/state", null);
-    }
-
+    public String getState() throws IOException { return signedCall("GET", "/api/v4/phone/state", null); }
     public String sendCommand(String text, String idempotencyKey) throws IOException {
-        String body = "{\"text\":" + jsonEscape(text)
-                + ",\"idempotency_key\":" + jsonEscape(idempotencyKey) + "}";
-        return signedCall("POST", "/api/v4/phone/command", body);
+        return signedCall("POST", "/api/v4/phone/command", "{\"text\":" + jsonEscape(text) + ",\"idempotency_key\":" + jsonEscape(idempotencyKey) + "}");
     }
-
     public String approve(String taskId, String decision, long revision) throws IOException {
-        String body = "{\"task_id\":" + jsonEscape(taskId)
-                + ",\"decision\":" + jsonEscape(decision)
-                + ",\"revision\":" + revision + "}";
-        return signedCall("POST", "/api/v4/phone/approve", body);
+        return signedCall("POST", "/api/v4/phone/approve", "{\"task_id\":" + jsonEscape(taskId) + ",\"decision\":" + jsonEscape(decision) + ",\"revision\":" + revision + "}");
     }
-
-    public String stop() throws IOException {
-        return signedCall("POST", "/api/v4/phone/stop", "{}");
+    public String approveAndRecord(String taskId, String decision, long revision, String expectedEffectId) throws IOException {
+        String resp = approve(taskId, decision, revision);
+        verifyAndRecordApproveCheckpoint(resp, taskId, decision, revision, expectedEffectId);
+        return resp;
     }
-
+    public String resume() throws IOException { return signedCall("POST", "/api/v4/phone/resume", "{}"); }
+    public String stop() throws IOException { return signedCall("POST", "/api/v4/phone/stop", "{}"); }
     public String checkpoint(String jobId) throws IOException {
-        UUID valid = UUID.fromString(jobId);
-        return signedCall("GET", "/api/v4/phone/checkpoint/" + valid.toString(), null);
+        return signedCall("GET", "/api/v4/phone/checkpoint/" + UUID.fromString(jobId).toString(), null);
     }
 
-    /**
-     * Record a verified terminal checkpoint digest into HandoffClient (zero duplicate receipts).
-     * Returns true if newly recorded, false if duplicate ignored.
-     */
     public boolean recordCheckpointReceipt(UUID jobId, UUID effectId, long revision, String sha256) {
         HandoffClient client = new HandoffClient(store.journalFor(jobId), jobId, effectId, revision);
         if (client.isRevoked()) return false;
         if (client.resultDigest() != null) {
-            if (!client.resultDigest().equals(sha256)) {
-                throw new SecurityException("Conflicting checkpoint digest");
+            if (!client.resultDigest().equals(sha256)) throw new SecurityException("Conflicting checkpoint digest");
+            return false;
+        }
+        return client.observe(client.reconnect(), jobId, effectId, revision, sha256);
+    }
+
+    /**
+     * Authenticate top-level `checkpoint` object strictly against expected job/effect/revision/state
+     * before writing any receipt into HandoffClient. Zero fallback defaults.
+     */
+    public boolean verifyAndRecordApproveCheckpoint(String respJson, String expectedTaskId, String expectedDecision, long expectedPrevRevision, String expectedEffectId) {
+        String cpObj = extractJsonObject(respJson, "checkpoint");
+        if (cpObj == null) throw new SecurityException("Rejected malformed checkpoint receipt: missing checkpoint object");
+        String cpJob = extractJsonString(cpObj, "job_id");
+        String cpEff = extractJsonString(cpObj, "effect_id");
+        Long cpRev = extractJsonLong(cpObj, "revision");
+        String cpState = extractJsonString(cpObj, "state");
+        String cpDigest = extractJsonString(cpObj, "result_digest");
+
+        if (cpJob == null || !cpJob.equals(expectedTaskId)) {
+            throw new SecurityException("Rejected checkpoint: job_id mismatch");
+        }
+        if (cpEff == null || cpEff.isEmpty()) {
+            throw new SecurityException("Rejected checkpoint: missing effect_id");
+        }
+        if (expectedEffectId != null && !expectedEffectId.isEmpty() && !cpEff.equals(expectedEffectId)) {
+            throw new SecurityException("Rejected checkpoint: effect_id mismatch");
+        }
+        if (cpRev == null || cpRev.longValue() != expectedPrevRevision + 1L) {
+            throw new SecurityException("Rejected checkpoint: revision mismatch");
+        }
+        if ("approve".equals(expectedDecision)) {
+            if (!"active".equals(cpState) || cpDigest != null) {
+                throw new SecurityException("Rejected checkpoint: invalid approve state/digest");
             }
             return false;
         }
-        UUID token = client.reconnect();
-        return client.observe(token, jobId, effectId, revision, sha256);
+        String wantState = "complete".equals(expectedDecision) ? "completed" : "reject".equals(expectedDecision) ? "rejected" : null;
+        if (wantState == null || !wantState.equals(cpState)) {
+            throw new SecurityException("Rejected checkpoint: unexpected terminal state " + cpState);
+        }
+        if (cpDigest == null || !cpDigest.matches("^[0-9a-f]{64}$")) {
+            throw new SecurityException("Rejected checkpoint: missing/malformed result_digest");
+        }
+        UUID jobUuid, effUuid;
+        try {
+            jobUuid = UUID.fromString(cpJob);
+            effUuid = UUID.fromString(cpEff);
+        } catch (IllegalArgumentException ex) {
+            throw new SecurityException("Rejected checkpoint: non-UUID identifier", ex);
+        }
+        return recordCheckpointReceipt(jobUuid, effUuid, cpRev.longValue(), cpDigest);
     }
 
     private String signedCall(String method, String path, String jsonBody) throws IOException {
@@ -258,52 +327,151 @@ public final class CoordinatorBridge {
                 {"X-HG-Device-Sig", sigHex},
                 {"X-HG-Body-Sha256", bodySha},
         };
-        HttpResult res = rawHttp(baseUrl + path, method, bodyBytes, headers);
-        if (res.code < 200 || res.code >= 300) {
-            throw new IOException("Coordinator HTTP " + res.code + ": " + res.body);
-        }
+        HttpResult res = rawHttps(baseUrl + path, certSha256, method, bodyBytes, headers);
+        if (res.code < 200 || res.code >= 300) throw new HttpStatusException(res.code, res.body);
         return res.body;
     }
 
+    private static SSLSocketFactory pinnedSslFactory(final byte[] expectedPin) throws GeneralSecurityException {
+        X509TrustManager tm = new X509TrustManager() {
+            @Override public void checkClientTrusted(X509Certificate[] c, String a) throws CertificateException {
+                throw new CertificateException("Client certs unsupported");
+            }
+            @Override public void checkServerTrusted(X509Certificate[] chain, String a) throws CertificateException {
+                if (chain == null || chain.length == 0) throw new CertificateException("Empty certificate chain");
+                chain[0].checkValidity();
+                byte[] actual = Ed25519Mini.sha256(chain[0].getEncoded());
+                if (!MessageDigest.isEqual(actual, expectedPin)) {
+                    throw new CertificateException("Coordinator TLS certificate pin mismatch");
+                }
+            }
+            @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
+        };
+        SSLContext ctx = SSLContext.getInstance("TLS");
+        ctx.init(null, new TrustManager[]{tm}, RNG);
+        return ctx.getSocketFactory();
+    }
+
+    private static HostnameVerifier pinnedHostnameVerifier(final String expectedHost, final byte[] expectedPin) {
+        final String cleanHost = expectedHost.startsWith("[") && expectedHost.endsWith("]")
+                ? expectedHost.substring(1, expectedHost.length() - 1) : expectedHost;
+        return (hostname, session) -> {
+            try {
+                Certificate[] certs = session.getPeerCertificates();
+                if (certs == null || certs.length == 0 || !(certs[0] instanceof X509Certificate)) return false;
+                X509Certificate leaf = (X509Certificate) certs[0];
+                if (!MessageDigest.isEqual(Ed25519Mini.sha256(leaf.getEncoded()), expectedPin)) return false;
+                Collection<List<?>> sans = leaf.getSubjectAlternativeNames();
+                if (sans == null) return false;
+                InetAddress wantAddr = cleanHost.equalsIgnoreCase("localhost") ? null : InetAddress.getByName(cleanHost);
+                for (List<?> san : sans) {
+                    int type = ((Integer) san.get(0)).intValue();
+                    String val = String.valueOf(san.get(1));
+                    if (type == 2 && cleanHost.equalsIgnoreCase("localhost") && val.equalsIgnoreCase("localhost")) return true;
+                    if (type == 7 && wantAddr != null && InetAddress.getByName(val).equals(wantAddr)) return true;
+                }
+                return false;
+            } catch (Exception e) {
+                return false;
+            }
+        };
+    }
+
     private static final class HttpResult {
-        final int code;
-        final String body;
+        final int code; final String body;
         HttpResult(int code, String body) { this.code = code; this.body = body; }
     }
 
-    private static HttpResult rawHttp(String urlStr, String method, byte[] body, String[][] headers) throws IOException {
-        HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+    private static HttpResult rawHttps(String urlStr, String certPinHex, String method, byte[] body, String[][] headers) throws IOException {
+        URL url = new URL(urlStr);
+        byte[] pinBytes = Ed25519Mini.fromHex(validateCertFingerprint(certPinHex));
+        HttpsURLConnection conn = (HttpsURLConnection) url.openConnection();
         try {
+            conn.setSSLSocketFactory(pinnedSslFactory(pinBytes));
+            conn.setHostnameVerifier(pinnedHostnameVerifier(url.getHost(), pinBytes));
             conn.setRequestMethod(method);
             conn.setConnectTimeout(5000);
             conn.setReadTimeout(8000);
             conn.setInstanceFollowRedirects(false);
             conn.setUseCaches(false);
-            if (headers != null) {
-                for (String[] kv : headers) conn.setRequestProperty(kv[0], kv[1]);
-            }
+            if (headers != null) for (String[] kv : headers) conn.setRequestProperty(kv[0], kv[1]);
             if (!method.equals("GET") && body != null) {
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/json");
-                try (OutputStream os = conn.getOutputStream()) {
-                    os.write(body);
-                }
+                try (OutputStream os = conn.getOutputStream()) { os.write(body); }
             }
             int code = conn.getResponseCode();
             InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
-            String resp = is == null ? "" : readAll(is);
-            return new HttpResult(code, resp);
+            return new HttpResult(code, is == null ? "" : readAll(is));
+        } catch (GeneralSecurityException ex) {
+            throw new IOException("TLS pin setup failed: " + ex.getMessage(), ex);
         } finally {
             conn.disconnect();
         }
     }
 
-    private static String readAll(InputStream in) throws IOException {
+    public static String readAll(InputStream in) throws IOException {
         try (InputStream stream = in; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] buf = new byte[4096];
-            int n;
-            while ((n = stream.read(buf)) != -1) out.write(buf, 0, n);
+            int n, total = 0;
+            while ((n = stream.read(buf)) != -1) {
+                total += n;
+                if (total > MAX_RESPONSE_BYTES) throw new IOException("Response exceeds 256 KiB limit");
+                out.write(buf, 0, n);
+            }
             return new String(out.toByteArray(), StandardCharsets.UTF_8);
         }
+    }
+
+    static String extractJsonObject(String json, String key) {
+        if (json == null) return null;
+        int idx = json.indexOf("\"" + key + "\"");
+        if (idx < 0) return null;
+        int p = json.indexOf(':', idx + key.length() + 2);
+        if (p < 0) return null;
+        p++;
+        while (p < json.length() && Character.isWhitespace(json.charAt(p))) p++;
+        if (p >= json.length() || json.charAt(p) != '{') return null;
+        int depth = 0; boolean inStr = false, esc = false;
+        for (int i = p; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (inStr) { if (esc) esc = false; else if (c == '\\') esc = true; else if (c == '"') inStr = false; continue; }
+            if (c == '"') inStr = true;
+            else if (c == '{') depth++;
+            else if (c == '}') { if (--depth == 0) return json.substring(p, i + 1); }
+        }
+        return null;
+    }
+
+    static String extractJsonString(String obj, String key) {
+        int idx = obj.indexOf("\"" + key + "\"");
+        if (idx < 0) return null;
+        int p = obj.indexOf(':', idx + key.length() + 2);
+        if (p < 0) return null;
+        p++;
+        while (p < obj.length() && Character.isWhitespace(obj.charAt(p))) p++;
+        if (p >= obj.length() || obj.charAt(p) != '"') return null;
+        int end = p + 1;
+        while (end < obj.length()) {
+            char c = obj.charAt(end);
+            if (c == '\\') { end += 2; continue; }
+            if (c == '"') return obj.substring(p + 1, end);
+            end++;
+        }
+        return null;
+    }
+
+    static Long extractJsonLong(String obj, String key) {
+        int idx = obj.indexOf("\"" + key + "\"");
+        if (idx < 0) return null;
+        int p = obj.indexOf(':', idx + key.length() + 2);
+        if (p < 0) return null;
+        p++;
+        while (p < obj.length() && Character.isWhitespace(obj.charAt(p))) p++;
+        int end = p;
+        if (end < obj.length() && obj.charAt(end) == '-') end++;
+        while (end < obj.length() && Character.isDigit(obj.charAt(end))) end++;
+        if (end == p) return null;
+        try { return Long.parseLong(obj.substring(p, end)); } catch (NumberFormatException e) { return null; }
     }
 }

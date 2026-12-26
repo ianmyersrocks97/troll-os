@@ -7,11 +7,7 @@ import {getEntitySprite} from './fp25d-sprites.js'
 import {drawMinimap, drawSpatialOverlay} from './fp25d-hud.js'
 
 export const VIEW_MODES = Object.freeze(['fp25d', 'fp2d', 'topdown'])
-export const VIEW_LABELS = Object.freeze({
-  fp25d: '2.5D FP',
-  fp2d: '2D Step',
-  topdown: 'Top-Down',
-})
+export const VIEW_LABELS = Object.freeze({fp25d: '2.5D FP', fp2d: '2D Step', topdown: 'Top-Down'})
 const RAMP_WALL = ' .:-=+*#%@'
 const RAMP_FLOOR = ' .:-~='
 const EYE_Y = 5
@@ -19,30 +15,8 @@ const HALF_FOV = Math.tan((66 * Math.PI) / 360)
 const MAX_RAY_DIST = 48
 
 const THEME_PAL = Object.freeze({
-  arcane: Object.freeze({
-    fog: 0.085,
-    sky: '#28305e',
-    horizon: '#4e4880',
-    floor: '#2b4036',
-    wall: '#6ff0da',
-    wallAlt: '#8f6a9c',
-    ceiling: '#5d5890',
-    hud: '#fbf1e4',
-    dim: '#7a72ad',
-    minimapWall: '#4fc08a',
-  }),
-  steampunk: Object.freeze({
-    fog: 0.105,
-    sky: '#3d2d22',
-    horizon: '#7a593d',
-    floor: '#3f3226',
-    wall: '#e6b86a',
-    wallAlt: '#96622f',
-    ceiling: '#7a6450',
-    hud: '#f7ead4',
-    dim: '#9c8266',
-    minimapWall: '#cc9048',
-  }),
+  arcane: Object.freeze({fog: 0.085, sky: '#28305e', horizon: '#4e4880', floor: '#2b4036', wall: '#6ff0da', wallAlt: '#8f6a9c', ceiling: '#5d5890', hud: '#fbf1e4', dim: '#7a72ad', minimapWall: '#4fc08a'}),
+  steampunk: Object.freeze({fog: 0.105, sky: '#3d2d22', horizon: '#7a593d', floor: '#3f3226', wall: '#e6b86a', wallAlt: '#96622f', ceiling: '#7a6450', hud: '#f7ead4', dim: '#9c8266', minimapWall: '#cc9048'}),
 })
 
 export function normalizeViewMode(mode) {
@@ -53,13 +27,11 @@ export function normalizeViewMode(mode) {
 }
 
 export function cycleViewMode(current) {
-  const idx = VIEW_MODES.indexOf(normalizeViewMode(current))
-  return VIEW_MODES[(idx + 1) % VIEW_MODES.length]
+  return VIEW_MODES[(VIEW_MODES.indexOf(normalizeViewMode(current)) + 1) % VIEW_MODES.length]
 }
 
 export function computeFogFactor(dist, density = 0.085) {
-  const d = Math.max(0, Number(dist) || 0)
-  return Math.exp(-d * Math.max(0, Number(density) || 0))
+  return Math.exp(-Math.max(0, Number(dist) || 0) * Math.max(0, Number(density) || 0))
 }
 
 function blockAt(room, x, y, z) {
@@ -82,8 +54,7 @@ function hexShade(hex, k) {
 }
 
 function rampChar(lum, ramp = RAMP_WALL) {
-  const idx = Math.max(0, Math.min(ramp.length - 1, Math.round(Math.max(0, Math.min(1, lum)) * (ramp.length - 1))))
-  return ramp[idx]
+  return ramp[Math.max(0, Math.min(ramp.length - 1, Math.round(Math.max(0, Math.min(1, lum)) * (ramp.length - 1))))]
 }
 
 function forwardFromYaw(yaw) {
@@ -93,23 +64,23 @@ function forwardFromYaw(yaw) {
 
 /**
  * DDA raycast matching player.js coordinate convention.
- * Records optional upper overhang/lintel span so doorways reveal rooms behind them.
+ * Captures upper overhangs/lintels AND isolated floor-level blocks/window sills (`lowSpans`).
  */
 export function raycastColumn(room, ox, oz, dirX, dirZ, maxDist = MAX_RAY_DIST) {
   let mx = Math.floor(ox), mz = Math.floor(oz)
-  const dx = dirX === 0 ? 1e-9 : dirX
-  const dz = dirZ === 0 ? 1e-9 : dirZ
+  const dx = dirX === 0 ? 1e-9 : dirX, dz = dirZ === 0 ? 1e-9 : dirZ
   const deltaX = Math.abs(1 / dx), deltaZ = Math.abs(1 / dz)
   const stepX = dx < 0 ? -1 : 1, stepZ = dz < 0 ? -1 : 1
   let sideX = dx < 0 ? (ox - mx) * deltaX : (mx + 1 - ox) * deltaX
   let sideZ = dz < 0 ? (oz - mz) * deltaZ : (mz + 1 - oz) * deltaZ
   let side = 0, dist = 0, lintel = null
+  const lowSpans = []
 
   for (let i = 0; i < 128 && dist < maxDist; i++) {
     if (sideX < sideZ) { sideX += deltaX; mx += stepX; side = 0; dist = sideX - deltaX }
     else { sideZ += deltaZ; mz += stepZ; side = 1; dist = sideZ - deltaZ }
     if (mx < 0 || mx >= W || mz < 0 || mz >= D) {
-      return {hit: false, dist: maxDist, side, id: 0, tall: 0, lintel, mx, mz}
+      return {hit: false, dist: maxDist, side, id: 0, tall: 0, lintel, lowSpans, mx, mz}
     }
     const low = blockAt(room, mx, 4, mz)
     const eye = blockAt(room, mx, EYE_Y, mz)
@@ -120,18 +91,28 @@ export function raycastColumn(room, ox, oz, dirX, dirZ, maxDist = MAX_RAY_DIST) 
       let tall = 2
       if (up) tall = 3
       if (high) tall = 4
-      return {hit: true, dist: Math.max(0.08, dist), side, id: solidId, tall, low, eye, up, lintel, mx, mz}
+      return {hit: true, dist: Math.max(0.08, dist), side, id: solidId, tall, low, eye, up, lintel, lowSpans, mx, mz}
+    }
+    if (low && lowSpans.length < 6) {
+      lowSpans.push({dist: Math.max(0.08, dist), side, id: low, mx, mz})
     }
     if ((up || high) && !lintel) {
       lintel = {dist: Math.max(0.08, dist), side, id: up || high, high: Boolean(high)}
     }
   }
-  return {hit: false, dist: maxDist, side, id: 0, tall: 0, lintel, mx, mz}
+  return {hit: false, dist: maxDist, side, id: 0, tall: 0, lintel, lowSpans, mx, mz}
 }
 
-/**
- * Collect normalized drawable world entities for billboards, spatial UI, and interaction picks.
- */
+/** Shared horizontal-plane wall line-of-sight check used by both picking and rendering. */
+export function hasLineOfSight(room, ox, oz, tx, tz) {
+  if (!room?.blocks) return true
+  const dx = tx - ox, dz = tz - oz
+  const dist = Math.hypot(dx, dz)
+  if (dist < 0.05) return true
+  const ray = raycastColumn(room, ox, oz, dx / dist, dz / dist, dist)
+  return !ray.hit || ray.dist >= dist - 0.15
+}
+
 export function collectBaseEntities(snap) {
   const out = []
   const lists = snap?.room?.lists
@@ -149,17 +130,9 @@ export function collectBaseEntities(snap) {
     if (!Number.isFinite(pos?.x) || !Number.isFinite(pos?.z)) continue
     const progress = b.job ? Math.max(0, Math.min(1, Number(b.job.progress) || 0)) : null
     out.push({
-      kind: 'bot',
-      id: 'bot-' + b.id,
-      name: b.job?.title || `Worker ${b.id}`,
-      state: b.state || 'IDLE',
-      moving: Boolean(b.moving),
-      progress,
-      x: pos.x,
-      z: pos.z,
-      yaw: b.root?.rotation?.y ?? b.yaw ?? 0,
-      h: 1.8,
-      w: 0.9,
+      kind: 'bot', id: 'bot-' + b.id, name: b.job?.title || `Worker ${b.id}`,
+      state: b.state || 'IDLE', moving: Boolean(b.moving), progress,
+      x: pos.x, z: pos.z, yaw: b.root?.rotation?.y ?? b.yaw ?? 0, h: 1.8, w: 0.9,
       colour: b.state === 'BLOCKED' ? '#ff5d7c' : '#6ff0da',
     })
   }
@@ -168,26 +141,18 @@ export function collectBaseEntities(snap) {
     if (!Number.isFinite(fx) || !Number.isFinite(fz)) continue
     const isBoss = Boolean(f.isBoss || f.spot)
     out.push({
-      kind: 'foe',
-      id: f.id || (isBoss ? 'kraken' : 'glitch'),
-      name: isBoss ? 'Socket Kraken' : 'Glitch',
-      isBoss,
+      kind: 'foe', id: f.id || (isBoss ? 'kraken' : 'glitch'),
+      name: isBoss ? 'Socket Kraken' : 'Glitch', isBoss,
       hp: Number.isFinite(f.hp) ? f.hp : isBoss ? 12 : 3,
       maxHp: Number.isFinite(f.maxHp) ? f.maxHp : isBoss ? 12 : 3,
-      x: fx,
-      z: fz,
-      yaw: 0,
-      h: isBoss ? 3.5 : 1.7,
-      w: isBoss ? 2.6 : 1.2,
+      x: fx, z: fz, yaw: 0, h: isBoss ? 3.5 : 1.7, w: isBoss ? 2.6 : 1.2,
       colour: isBoss ? '#ff8a9c' : '#ff5d7c',
     })
   }
   return out
 }
 
-/**
- * Decoupled 2D horizontal-plane (X, Z) center-target query shared by fp25d, fp2d, and topdown.
- */
+/** Decoupled horizontal-plane center-target query enforcing wall line-of-sight occlusion. */
 export function pickCenterEntity(snap, {maxDist = 12, minDot = 0.72} = {}) {
   const player = snap?.player
   if (!player) return null
@@ -198,22 +163,23 @@ export function pickCenterEntity(snap, {maxDist = 12, minDot = 0.72} = {}) {
     const dist = Math.hypot(dx, dz)
     if (dist < 0.25 || dist > maxDist) continue
     const dot = (dx * fx + dz * fz) / dist
-    if (dot >= minDot && (!best || dist < best.dist)) best = {...ent, dist, dot}
+    if (dot < minDot) continue
+    if (!hasLineOfSight(snap.room, player.x, player.z, ent.x, ent.z)) continue
+    if (!best || dist < best.dist) best = {...ent, dist, dot}
   }
   return best
 }
 
 /**
  * Discrete step-grid movement/turning for 2D Step-Grid First-Person mode.
- * Validates against room.solid() on the horizontal plane so walls never clip.
+ * Prevents diagonal corner-clipping and never teleports players already outside the 64x64 base.
  */
-export function stepGridMove(room, player, yaw, dir, {fineTurn = false} = {}) {
+export function stepGridMove(room, player, yaw, dir, {fineTurn = false, worldBounds = null} = {}) {
   const turnStep = fineTurn ? Math.PI / 4 : Math.PI / 2
   let ny = Number(yaw) || 0
   let nx = Number(player?.x ?? 32), nz = Number(player?.z ?? 45)
-  let moved = false, blocked = false
-  if (dir === 'turnLeft') { ny += turnStep; return {x: nx, z: nz, yaw: ny, moved: true, blocked: false} }
-  if (dir === 'turnRight') { ny -= turnStep; return {x: nx, z: nz, yaw: ny, moved: true, blocked: false} }
+  if (dir === 'turnLeft') return {x: nx, z: nz, yaw: ny + turnStep, moved: true, blocked: false}
+  if (dir === 'turnRight') return {x: nx, z: nz, yaw: ny - turnStep, moved: true, blocked: false}
 
   const snapped = Math.round(ny / (Math.PI / 4)) * (Math.PI / 4)
   const {fx, fz, rx, rz} = forwardFromYaw(snapped)
@@ -224,12 +190,23 @@ export function stepGridMove(room, player, yaw, dir, {fineTurn = false} = {}) {
   else if (dir === 'right') { sx = Math.round(rx); sz = Math.round(rz) }
   else return {x: nx, z: nz, yaw: ny, moved: false, blocked: false}
 
-  const tx = Math.max(1, Math.min(W - 2, Math.floor(nx) + sx + 0.5))
-  const tz = Math.max(1, Math.min(D - 2, Math.floor(nz) + sz + 0.5))
-  const cx = Math.floor(tx), cz = Math.floor(tz)
-  const solid = room?.solid && (room.solid(cx, 4, cz) || room.solid(cx, 5, cz))
-  if (solid) { blocked = true } else { nx = tx; nz = tz; moved = true }
-  return {x: nx, z: nz, yaw: ny, moved, blocked}
+  const bx = Math.floor(nx), bz = Math.floor(nz)
+  const tcx = bx + sx, tcz = bz + sz
+  const tx = tcx + 0.5, tz = tcz + 0.5
+  const startedInBase = bx >= 0 && bx < W && bz >= 0 && bz < D
+  if (worldBounds) {
+    if (tx < worldBounds.minX + 0.5 || tx > worldBounds.maxX - 0.5 || tz < worldBounds.minZ + 0.5 || tz > worldBounds.maxZ - 0.5) {
+      return {x: nx, z: nz, yaw: ny, moved: false, blocked: true}
+    }
+  } else if (startedInBase && (tcx < 1 || tcx > W - 2 || tcz < 1 || tcz > D - 2)) {
+    return {x: nx, z: nz, yaw: ny, moved: false, blocked: true}
+  }
+  const isSolidCell = (cx, cz) => Boolean(room?.solid && inside(cx, 4, cz) && (room.solid(cx, 4, cz) || room.solid(cx, 5, cz)))
+  const blockedDiag = sx !== 0 && sz !== 0 && (isSolidCell(bx + sx, bz) || isSolidCell(bx, bz + sz))
+  if (isSolidCell(tcx, tcz) || blockedDiag) {
+    return {x: nx, z: nz, yaw: ny, moved: false, blocked: true}
+  }
+  return {x: tx, z: tz, yaw: ny, moved: true, blocked: false}
 }
 
 export function renderFp25D(sheet, snap, state) {
@@ -240,29 +217,27 @@ export function renderFp25D(sheet, snap, state) {
   const pitchRows = Math.round(Math.max(-0.45, Math.min(0.45, Number(snap.pitch) || 0)) * rows * 0.45)
   const horizon = Math.max(3, Math.min(rows - 4, (rows >> 1) + pitchRows))
   const zBuf = new Float32Array(cols).fill(MAX_RAY_DIST)
+  const lintelDist = new Float32Array(cols).fill(MAX_RAY_DIST)
+  const lintelBottom = new Int16Array(cols).fill(-1)
+  const lowDist = new Float32Array(cols).fill(MAX_RAY_DIST)
+  const lowTop = new Int16Array(cols).fill(rows)
   const topRow = 2
 
-  // 1) Sky / horizon / perspective floor bands with exponential fog
   for (let r = topRow; r < rows; r++) {
     if (r < horizon) {
       const alt = (horizon - r) / Math.max(1, horizon - topRow)
       for (let c = 0; c < cols; c++) {
-        const star = alt > 0.35 && ((c * 37 + r * 91) % 197 === 0)
-        if (star) sheet.put(c, r, snap.isNight === false ? '.' : '*', pal.hud)
+        if (alt > 0.35 && ((c * 37 + r * 91) % 197 === 0)) sheet.put(c, r, snap.isNight === false ? '.' : '*', pal.hud)
         else if (r === horizon - 1) sheet.put(c, r, '-', pal.horizon)
       }
     } else {
-      const rowDist = (rows * 0.45) / Math.max(0.5, r - horizon + 0.5)
-      const fog = computeFogFactor(rowDist, pal.fog * 0.9)
+      const fog = computeFogFactor((rows * 0.45) / Math.max(0.5, r - horizon + 0.5), pal.fog * 0.9)
       const ch = rampChar(fog * 0.85, RAMP_FLOOR)
       const ink = hexShade(pal.floor, 0.35 + fog * 0.85)
-      for (let c = 0; c < cols; c++) {
-        sheet.put(c, r, ch === ' ' ? ' ' : ((c + r) % 3 === 0 ? ch : ' '), ink)
-      }
+      for (let c = 0; c < cols; c++) sheet.put(c, r, ch === ' ' ? ' ' : ((c + r) % 3 === 0 ? ch : ' '), ink)
     }
   }
 
-  // 2) Raycast wall columns + upper lintels (doorway/window sightlines)
   for (let c = 0; c < cols; c++) {
     const camX = (c / Math.max(1, cols - 1)) * 2 - 1
     const ray = raycastColumn(room, p.x, p.z, fx + rx * camX * HALF_FOV, fz + rz * camX * HALF_FOV)
@@ -272,34 +247,38 @@ export function renderFp25D(sheet, snap, state) {
       const y0 = Math.max(topRow, horizon - (wallH >> 1) - Math.round((ray.tall - 2) * rows * 0.08 / Math.max(0.6, ray.dist)))
       const y1 = Math.min(rows - 1, horizon + (wallH >> 1))
       const fog = computeFogFactor(ray.dist, pal.fog)
-      const sideShade = ray.side === 1 ? 0.78 : 1.0
-      const glow = ray.id === 10 || ray.id === 11 ? 0.3 : 0
-      const lum = Math.max(0.08, Math.min(1, (fog * sideShade) + glow))
+      const lum = Math.max(0.08, Math.min(1, fog * (ray.side === 1 ? 0.78 : 1.0) + (ray.id === 10 || ray.id === 11 ? 0.3 : 0)))
       const ch = ray.id === 10 ? '*' : ray.id === 11 ? '+' : rampChar(lum, RAMP_WALL)
       const ink = hexShade(blockColour(ray.id, ray.side ? pal.wallAlt : pal.wall), 0.25 + lum * 0.95)
-      for (let r = y0; r <= y1; r++) {
-        const edge = r === y0 || r === y1
-        sheet.put(c, r, edge ? (ray.dist < 10 ? '=' : '-') : ch, ink)
-      }
+      for (let r = y0; r <= y1; r++) sheet.put(c, r, (r === y0 || r === y1) ? (ray.dist < 10 ? '=' : '-') : ch, ink)
     }
     if (ray.lintel && ray.lintel.dist < zBuf[c]) {
-      const l = ray.lintel
-      const lFog = computeFogFactor(l.dist, pal.fog)
+      const l = ray.lintel, lFog = computeFogFactor(l.dist, pal.fog)
       const ly1 = Math.max(topRow, horizon - Math.round((rows * 0.26) / Math.max(0.35, l.dist)))
       const ly0 = Math.max(topRow, ly1 - Math.max(1, Math.round((rows * 0.22) / Math.max(0.35, l.dist))))
-      const ink = hexShade(blockColour(l.id, pal.ceiling), 0.25 + lFog * 0.8)
-      const ch = rampChar(lFog * 0.75, RAMP_WALL)
+      const ink = hexShade(blockColour(l.id, pal.ceiling), 0.25 + lFog * 0.8), ch = rampChar(lFog * 0.75, RAMP_WALL)
       for (let r = ly0; r <= ly1; r++) sheet.put(c, r, r === ly1 ? '_' : ch, ink)
+      lintelDist[c] = l.dist; lintelBottom[c] = ly1
+    }
+    for (let i = ray.lowSpans.length - 1; i >= 0; i--) {
+      const ls = ray.lowSpans[i]
+      if (ls.dist >= zBuf[c]) continue
+      const by1 = Math.min(rows - 1, horizon + Math.round((rows * 0.44) / Math.max(0.25, ls.dist)))
+      const by0 = Math.max(horizon, by1 - Math.max(1, Math.round((rows * 0.34) / Math.max(0.25, ls.dist))))
+      const bFog = computeFogFactor(ls.dist, pal.fog)
+      const lum = Math.max(0.12, Math.min(1, bFog * (ls.side === 1 ? 0.8 : 1.0) + (ls.id === 10 || ls.id === 11 ? 0.3 : 0)))
+      const ink = hexShade(blockColour(ls.id, ls.side ? pal.wallAlt : pal.wall), 0.3 + lum * 0.95)
+      const ch = rampChar(lum, RAMP_WALL)
+      for (let r = by0; r <= by1; r++) sheet.put(c, r, r === by0 ? (ls.dist < 10 ? '=' : '-') : ch, ink)
+      lowDist[c] = ls.dist; lowTop[c] = Math.min(lowTop[c], by0)
     }
   }
 
-  // 3) Back-to-front cylindrical alpha-cutout billboards clipped against zBuf
   const entities = collectBaseEntities(snap)
   const visible = []
   for (const ent of entities) {
     const dx = ent.x - p.x, dz = ent.z - p.z
-    const camZ = dx * fx + dz * fz
-    const camX = dx * rx + dz * rz
+    const camZ = dx * fx + dz * fz, camX = dx * rx + dz * rz
     if (camZ <= 0.35 || camZ > 36 || Math.abs(camX) > camZ * HALF_FOV * 1.45) continue
     visible.push({ent, camZ, camX, dist: Math.hypot(dx, dz)})
   }
@@ -324,19 +303,17 @@ export function renderFp25D(sheet, snap, state) {
       for (let sr = 0; sr < spH; sr++) {
         const row = rStart + sr
         if (row < topRow || row >= rows) continue
-        const srcR = Math.floor(sr / spH * sp.rows.length)
-        const ch = sp.rows[srcR][srcC]
+        if (v.camZ > lintelDist[col] && row <= lintelBottom[col]) continue
+        if (v.camZ > lowDist[col] && row >= lowTop[col]) continue
+        const ch = sp.rows[Math.floor(sr / spH * sp.rows.length)][srcC]
         if (ch && ch !== ' ') { sheet.put(col, row, ch, ink); anyUnoccluded = true }
       }
     }
     if (!anyUnoccluded) continue
     drawnCount++
-    // First-person spatial HP / progress bar above unoccluded entity
     if (v.camZ < 20 && rStart > topRow + 1) {
       const barFrac = v.ent.kind === 'foe' ? (v.ent.hp / Math.max(1, v.ent.maxHp)) : v.ent.progress
-      const tag = barFrac != null
-        ? `[${'#'.repeat(Math.round(barFrac * 4)).padEnd(4, '.')}]`
-        : String(v.ent.name).slice(0, 10)
+      const tag = barFrac != null ? `[${'#'.repeat(Math.round(barFrac * 4)).padEnd(4, '.')}]` : String(v.ent.name).slice(0, 10)
       sheet.write(Math.max(0, screenC - (tag.length >> 1)), rStart - 1, tag, v.ent.colour)
     }
   }
@@ -354,76 +331,64 @@ export function renderFp2D(sheet, snap, state) {
   const snapped = Math.round((Number(snap.yaw) || 0) / (Math.PI / 4)) * (Math.PI / 4)
   const {fx, fz, rx, rz} = forwardFromYaw(snapped)
   const sfx = Math.round(fx), sfz = Math.round(fz), srx = Math.round(rx), srz = Math.round(rz)
-  const bx = Math.floor(p.x), bz = Math.floor(p.z)
-  const midC = cols >> 1, midR = rows >> 1
+  const bx = Math.floor(p.x), bz = Math.floor(p.z), midC = cols >> 1, midR = rows >> 1
   const layers = [
-    {d: 10, w: 0.08, h: 0.06},
-    {d: 9, w: 0.10, h: 0.08},
-    {d: 8, w: 0.13, h: 0.11},
-    {d: 7, w: 0.17, h: 0.15},
-    {d: 6, w: 0.22, h: 0.20},
-    {d: 5, w: 0.28, h: 0.26},
-    {d: 4, w: 0.36, h: 0.34},
-    {d: 3, w: 0.46, h: 0.44},
-    {d: 2, w: 0.60, h: 0.56},
-    {d: 1, w: 0.78, h: 0.70},
+    {d: 10, w: 0.08, h: 0.06}, {d: 9, w: 0.10, h: 0.08}, {d: 8, w: 0.13, h: 0.11},
+    {d: 7, w: 0.17, h: 0.15}, {d: 6, w: 0.22, h: 0.20}, {d: 5, w: 0.28, h: 0.26},
+    {d: 4, w: 0.36, h: 0.34}, {d: 3, w: 0.46, h: 0.44}, {d: 2, w: 0.60, h: 0.56}, {d: 1, w: 0.78, h: 0.70},
   ]
-  const solidAt = (wx, wz) => wx < 0 || wx >= W || wz < 0 || wz >= D ? 3 : (blockAt(room, wx, 4, wz) || blockAt(room, wx, EYE_Y, wz))
-  // Perspective ground/horizon lines so open courtyards still read in depth
+  const cellInfo = (wx, wz) => {
+    if (wx < 0 || wx >= W || wz < 0 || wz >= D) return {id: 3, lowOnly: false}
+    const low = blockAt(room, wx, 4, wz), eye = blockAt(room, wx, EYE_Y, wz)
+    return {id: eye || low, lowOnly: Boolean(low && !eye)}
+  }
   for (let r = midR + 1; r < rows - 2; r++) {
-    const ch = (r - midR) % 2 === 0 ? '.' : ' '
-    if (ch !== ' ') for (let c = 0; c < cols; c += 2) sheet.put(c, r, ch, pal.floor)
+    if ((r - midR) % 2 === 0) for (let c = 0; c < cols; c += 2) sheet.put(c, r, '.', pal.floor)
   }
   for (let c = 0; c < cols; c++) sheet.put(c, midR, '-', pal.dim)
   for (const L of layers) {
-    const cx = bx + sfx * L.d, cz = bz + sfz * L.d
-    const fog = computeFogFactor(L.d, pal.fog * 0.95)
-    const ch = rampChar(fog, RAMP_WALL)
-    const halfW = Math.max(4, Math.floor(cols * L.w * 0.5))
-    const halfH = Math.max(2, Math.floor(rows * L.h * 0.5))
-    const cL = Math.max(0, midC - halfW), cR = Math.min(cols - 1, midC + halfW)
-    const rT = Math.max(3, midR - halfH), rB = Math.min(rows - 2, midR + halfH)
-    const leftId = solidAt(cx - srx, cz - srz)
-    const rightId = solidAt(cx + srx, cz + srz)
-    const centerId = solidAt(cx, cz)
-    if (leftId) {
-      const ink = hexShade(blockColour(leftId, pal.wallAlt), 0.3 + fog * 0.85)
-      for (let r = rT; r <= rB; r++) for (let c = Math.max(0, cL - Math.max(2, Math.round(8 / L.d) + 1)); c <= cL; c++) sheet.put(c, r, c === cL ? '|' : ch, ink)
+    const cx = bx + sfx * L.d, cz = bz + sfz * L.d, fog = computeFogFactor(L.d, pal.fog * 0.95)
+    const ch = rampChar(fog, RAMP_WALL), halfW = Math.max(4, Math.floor(cols * L.w * 0.5)), halfH = Math.max(2, Math.floor(rows * L.h * 0.5))
+    const cL = Math.max(0, midC - halfW), cR = Math.min(cols - 1, midC + halfW), rT = Math.max(3, midR - halfH), rB = Math.min(rows - 2, midR + halfH)
+    const left = cellInfo(cx - srx, cz - srz), right = cellInfo(cx + srx, cz + srz), center = cellInfo(cx, cz)
+    if (left.id) {
+      const ink = hexShade(blockColour(left.id, pal.wallAlt), 0.3 + fog * 0.85), top = left.lowOnly ? midR : rT
+      for (let r = top; r <= rB; r++) for (let c = Math.max(0, cL - Math.max(2, Math.round(8 / L.d) + 1)); c <= cL; c++) sheet.put(c, r, c === cL ? '|' : ch, ink)
     }
-    if (rightId) {
-      const ink = hexShade(blockColour(rightId, pal.wallAlt), 0.3 + fog * 0.85)
-      for (let r = rT; r <= rB; r++) for (let c = cR; c <= Math.min(cols - 1, cR + Math.max(2, Math.round(8 / L.d) + 1)); c++) sheet.put(c, r, c === cR ? '|' : ch, ink)
+    if (right.id) {
+      const ink = hexShade(blockColour(right.id, pal.wallAlt), 0.3 + fog * 0.85), top = right.lowOnly ? midR : rT
+      for (let r = top; r <= rB; r++) for (let c = cR; c <= Math.min(cols - 1, cR + Math.max(2, Math.round(8 / L.d) + 1)); c++) sheet.put(c, r, c === cR ? '|' : ch, ink)
     }
-    if (centerId) {
-      const ink = hexShade(blockColour(centerId, pal.wall), 0.35 + fog * 0.9)
-      for (let r = rT; r <= rB; r++) for (let c = cL; c <= cR; c++) {
-        sheet.put(c, r, r === rT || r === rB ? '=' : (c === cL || c === cR ? '|' : ch), ink)
-      }
+    if (center.id) {
+      const ink = hexShade(blockColour(center.id, pal.wall), 0.35 + fog * 0.9), top = center.lowOnly ? midR : rT
+      for (let r = top; r <= rB; r++) for (let c = cL; c <= cR; c++) sheet.put(c, r, r === top || r === rB ? '=' : (c === cL || c === cR ? '|' : ch), ink)
     }
   }
-  // Draw discrete depth-plate entities in front of the player
+
+  // Draw only entities with unobstructed line of sight, sorted back-to-front
   const entities = collectBaseEntities(snap)
-  let drawn = 0
+  const vis = []
   for (const ent of entities) {
     const dx = ent.x - p.x, dz = ent.z - p.z
-    const dist = dx * fx + dz * fz
-    const lat = dx * rx + dz * rz
+    const dist = dx * fx + dz * fz, lat = dx * rx + dz * rz
     if (dist < 0.6 || dist > 14 || Math.abs(lat) > dist * 0.9) continue
+    if (!hasLineOfSight(room, p.x, p.z, ent.x, ent.z)) continue
+    vis.push({ent, dist, lat})
+  }
+  vis.sort((a, b) => b.dist - a.dist)
+  for (const {ent, dist, lat} of vis) {
     const sp = getEntitySprite(ent, {timeSec: state.timeSec, camX: p.x, camZ: p.z, reduced: state.reduced})
-    const fog = computeFogFactor(dist, pal.fog * 1.1)
-    const ink = hexShade(sp.ink, 0.3 + fog * 0.9)
-    const sc = Math.round(midC + (lat / dist) * (cols * 0.42))
-    const sr = Math.min(rows - 4, Math.max(4, midR - (sp.rows.length >> 1)))
+    const ink = hexShade(sp.ink, 0.3 + computeFogFactor(dist, pal.fog * 1.1) * 0.9)
+    const sc = Math.round(midC + (lat / dist) * (cols * 0.42)), sr = Math.min(rows - 4, Math.max(4, midR - (sp.rows.length >> 1)))
     for (let r = 0; r < sp.rows.length; r++) {
       const line = sp.rows[r], c0 = sc - (line.length >> 1)
       for (let c = 0; c < line.length; c++) if (line[c] !== ' ') sheet.put(c0 + c, sr + r, line[c], ink)
     }
-    drawn++
   }
   const target = pickCenterEntity(snap)
   drawMinimap(sheet, snap, pal, cols, rows, forwardFromYaw)
-  drawSpatialOverlay(sheet, {cols, rows, pal, action: state.action, actionTimer: state.actionTimer, timeSec: state.timeSec, reduced: state.reduced, target, entities, zBuf: null, px: p.x, pz: p.z, fx, fz, rx, rz, halfFov: HALF_FOV})
-  return {viewMode: 'fp2d', visibleEntities: drawn, targetEntity: target, zBufCols: 0}
+  drawSpatialOverlay(sheet, {cols, rows, pal, action: state.action, actionTimer: state.actionTimer, timeSec: state.timeSec, reduced: state.reduced, target, entities: vis.map(v => v.ent), zBuf: null, px: p.x, pz: p.z, fx, fz, rx, rz, halfFov: HALF_FOV})
+  return {viewMode: 'fp2d', visibleEntities: vis.length, targetEntity: target, zBufCols: 0}
 }
 
 export function renderTopDown(sheet, snap, {cols, rows, width, height, cw, ch}) {

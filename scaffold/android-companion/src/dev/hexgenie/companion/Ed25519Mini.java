@@ -9,6 +9,9 @@ import java.util.Arrays;
 /**
  * Pure-Java RFC 8032 Ed25519 keygen, signing, and verification for Android API 26-35.
  * Zero external dependencies; matches Python cryptography Ed25519Verifier byte-for-byte.
+ *
+ * Scope warning: BigInteger arithmetic is NOT constant-time; treat as prototype/test-scoped.
+ * Production builds should substitute a vetted constant-time provider (e.g. Tink/BouncyCastle/Conscrypt).
  */
 public final class Ed25519Mini {
     private static final BigInteger ZERO = BigInteger.ZERO;

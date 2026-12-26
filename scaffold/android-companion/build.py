@@ -31,6 +31,13 @@ JAR = TOOLS / "lib/apksigner.jar"
 JAVA = JDK / "bin/java.exe"
 JAVAC = JDK / "bin/javac.exe"
 SYSTEM = Path(os.environ["SystemRoot"]) / "System32"
+SRCS = [
+    HERE / "src/dev/hexgenie/companion/Ed25519Mini.java",
+    HERE / "src/dev/hexgenie/companion/CoordinatorBridge.java",
+    HERE / "src/dev/hexgenie/companion/SingleGenieActivity.java",
+    HANDOFF_SRC / "HandoffClient.java",
+    HANDOFF_SRC / "AndroidJournal.java",
+]
 
 
 def digest(data):
@@ -65,10 +72,21 @@ def ensure_keystore():
     return CERT.read_text(encoding="ascii").strip()
 
 
+def compile_dex(tmp: Path) -> bytes:
+    classes, dex = tmp / "classes", tmp / "dex"
+    classes.mkdir(exist_ok=True)
+    dex.mkdir(exist_ok=True)
+    boot = os.pathsep.join([str(TOOLS / "core-lambda-stubs.jar"), str(PLATFORM)])
+    run(JAVAC, "-encoding", "UTF-8", "-proc:none", "-source", "8", "-target", "8",
+        "-bootclasspath", boot, "-d", classes, *SRCS)
+    java("-cp", TOOLS / "lib/d8.jar", "com.android.tools.r8.D8", "--min-api", "26",
+         "--lib", PLATFORM, "--output", dex, *sorted(classes.rglob("*.class")))
+    return (dex / "classes.dex").read_bytes()
+
+
 def assemble(tmp: Path, html: bytes):
-    assets, classes, dex = tmp / "assets", tmp / "classes", tmp / "dex"
-    for d in (assets, classes, dex):
-        d.mkdir()
+    assets = tmp / "assets"
+    assets.mkdir()
     (assets / PHONE_HTML.name).write_bytes(html)
     res_zip = tmp / "compiled.zip"
     unsigned, aligned, signed = tmp / "base.apk", tmp / "aligned.apk", tmp / "companion.apk"
@@ -76,20 +94,9 @@ def assemble(tmp: Path, html: bytes):
     run(aapt2, "compile", "--dir", HERE / "res", "-o", res_zip)
     run(aapt2, "link", "-I", PLATFORM, "--manifest", HERE / "AndroidManifest.xml",
         "-A", assets, "-o", unsigned, res_zip)
-    boot = os.pathsep.join([str(TOOLS / "core-lambda-stubs.jar"), str(PLATFORM)])
-    srcs = [
-        HERE / "src/dev/hexgenie/companion/Ed25519Mini.java",
-        HERE / "src/dev/hexgenie/companion/CoordinatorBridge.java",
-        HERE / "src/dev/hexgenie/companion/SingleGenieActivity.java",
-        HANDOFF_SRC / "HandoffClient.java",
-        HANDOFF_SRC / "AndroidJournal.java",
-    ]
-    run(JAVAC, "-encoding", "UTF-8", "-proc:none", "-source", "8", "-target", "8",
-        "-bootclasspath", boot, "-d", classes, *srcs)
-    java("-cp", TOOLS / "lib/d8.jar", "com.android.tools.r8.D8", "--min-api", "26",
-         "--lib", PLATFORM, "--output", dex, *sorted(classes.rglob("*.class")))
+    dex_bytes = compile_dex(tmp)
     with ZipFile(unsigned, "a") as z:
-        z.writestr(ZipInfo("classes.dex"), (dex / "classes.dex").read_bytes())
+        z.writestr(ZipInfo("classes.dex"), dex_bytes)
     run(TOOLS / "zipalign.exe", "-P", "16", "4", unsigned, aligned)
     java("-jar", JAR, "sign", "--ks", KEY, "--ks-key-alias", ALIAS,
          "--ks-pass", "file:" + str(PASS),
@@ -99,7 +106,33 @@ def assemble(tmp: Path, html: bytes):
     return signed
 
 
+def _scoped_element_blocks(tree: str, tag: str) -> list[str]:
+    lines = tree.splitlines()
+    blocks: list[str] = []
+    i = 0
+    pat = re.compile(rf"^(\s*)E: {re.escape(tag)}\b")
+    while i < len(lines):
+        m = pat.match(lines[i])
+        if not m:
+            i += 1
+            continue
+        indent = len(m.group(1))
+        start = i
+        i += 1
+        while i < len(lines):
+            stripped = lines[i].lstrip()
+            cur_indent = len(lines[i]) - len(stripped)
+            if stripped.startswith("E: ") and cur_indent <= indent:
+                break
+            i += 1
+        blocks.append("\n".join(lines[start:i]))
+    return blocks
+
+
 def verify(apk: Path, html: bytes, identity: str):
+    activity_src = (HERE / "src/dev/hexgenie/companion/SingleGenieActivity.java").read_text(encoding="utf-8")
+    if "toggleHomeLauncher" in activity_src:
+        raise ValueError("toggleHomeLauncher must not exist in SingleGenieActivity.java")
     run(TOOLS / "zipalign.exe", "-c", "-P", "16", "4", apk)
     sig = java("-jar", JAR, "verify", "--verbose", "--print-certs", apk).decode("utf-8", "replace")
     if re.findall(r"Signer #\d+ certificate SHA-256 digest: ([0-9a-f]+)", sig) != [identity]:
@@ -107,34 +140,65 @@ def verify(apk: Path, html: bytes, identity: str):
     for v in (2, 3):
         if not re.search(rf"Verified using v{v} scheme .*: true", sig):
             raise ValueError(f"Missing v{v} APK signature")
+    with TemporaryDirectory(dir=WORK, prefix="companion-dex-verify-") as td:
+        fresh_dex_sha = digest(compile_dex(Path(td)))
     with ZipFile(apk) as z:
         if z.read(ENTRY) != html:
             raise ValueError("Embedded PhoneGenie.local.html digest mismatch")
         dex_sha = digest(z.read("classes.dex"))
+        if dex_sha != fresh_dex_sha:
+            raise ValueError(f"Stale classes.dex in APK: apk={dex_sha} != source={fresh_dex_sha}")
     badging = run(TOOLS / "aapt.exe", "dump", "badging", apk).decode("utf-8", "replace")
     if f"package: name='{PACKAGE}'" not in badging or "sdkVersion:'26'" not in badging or "targetSdkVersion:'35'" not in badging:
         raise ValueError("Unexpected APK package/SDK")
     perms = re.findall(r"uses-permission: name='([^']+)'", badging)
     if perms != ["android.permission.INTERNET"]:
         raise ValueError(f"Unexpected permissions: {perms}")
+
     tree = run(TOOLS / "aapt.exe", "dump", "xmltree", apk, "AndroidManifest.xml").decode("utf-8", "replace")
-    if not re.search(r"android:allowBackup\(0x[0-9a-f]+\)=\(type 0x12\)0x0\s", tree):
-        raise ValueError("Manifest missing allowBackup=false")
-    if not re.search(r"android:name\(0x[0-9a-f]+\)=\"\.GenieHomeLauncher\"", tree):
-        raise ValueError("Manifest missing GenieHomeLauncher alias")
-    if "android.intent.category.HOME" not in tree:
-        raise ValueError("Manifest missing opt-in CATEGORY_HOME alias")
-    if not re.search(r"android:enabled\(0x[0-9a-f]+\)=\(type 0x12\)0x0\s", tree):
-        raise ValueError("GenieHomeLauncher alias must be disabled by default")
+    app_blocks = _scoped_element_blocks(tree, "application")
+    if len(app_blocks) != 1:
+        raise ValueError("Manifest must contain exactly one <application>")
+    app_head = "\n".join(ln for ln in app_blocks[0].splitlines() if ln.lstrip().startswith(("E: application", "A: ")))
+    if not re.search(r"android:allowBackup\(0x[0-9a-f]+\)=\(type 0x12\)0x0\s*$", app_head, re.M):
+        raise ValueError("application missing allowBackup=false")
+    if not re.search(r"android:debuggable\(0x[0-9a-f]+\)=\(type 0x12\)0x0\s*$", app_head, re.M):
+        raise ValueError("application must have debuggable=false")
+    if not re.search(r"android:testOnly\(0x[0-9a-f]+\)=\(type 0x12\)0xffffffff\s*$", app_head, re.M):
+        raise ValueError("application must have testOnly=true")
+    if "android:networkSecurityConfig(" not in app_head:
+        raise ValueError("application missing networkSecurityConfig")
+
+    aliases = _scoped_element_blocks(tree, "activity-alias")
+    home_alias = [b for b in aliases if re.search(r'android:name\(0x[0-9a-f]+\)="(\.|dev\.hexgenie\.companion\.)GenieHomeLauncher"', b)]
+    if len(home_alias) != 1:
+        raise ValueError("Manifest must contain exactly one GenieHomeLauncher activity-alias")
+    hb = home_alias[0]
+    if not re.search(r"android:enabled\(0x[0-9a-f]+\)=\(type 0x12\)0x0\s*$", hb, re.M):
+        raise ValueError("GenieHomeLauncher alias itself must have enabled=false")
+    if not re.search(r'android:targetActivity\(0x[0-9a-f]+\)="\.SingleGenieActivity"', hb):
+        raise ValueError("GenieHomeLauncher targetActivity mismatch")
+    if "android.intent.category.HOME" not in hb:
+        raise ValueError("GenieHomeLauncher missing CATEGORY_HOME intent-filter")
+
+    nsc = run(TOOLS / "aapt.exe", "dump", "xmltree", apk, "res/xml/network_security_config.xml").decode("utf-8", "replace")
+    if not re.search(r"cleartextTrafficPermitted=\(type 0x12\)0x0\s*$", nsc, re.M):
+        raise ValueError("network_security_config must set cleartextTrafficPermitted=false")
+    if re.search(r"cleartextTrafficPermitted=\(type 0x12\)0xffffffff", nsc):
+        raise ValueError("network_security_config must never permit cleartext traffic")
+
+    src_digests = {s.name: digest(s.read_bytes()) for s in SRCS}
     return {
         "package": PACKAGE,
         "min_sdk": 26,
         "target_sdk": 35,
         "permissions": perms,
-        "home_launcher_alias": "GenieHomeLauncher (enabled=false by default)",
+        "home_launcher_alias": "GenieHomeLauncher (enabled=false scoped check)",
+        "cleartext_permitted": False,
         "html_bytes": len(html),
         "html_sha256": digest(html),
         "dex_sha256": dex_sha,
+        "source_digests": src_digests,
         "apk_sha256": digest(apk.read_bytes()),
         "hardware_tested": False,
         "device": "NOT_RUN",

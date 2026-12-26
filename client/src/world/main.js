@@ -66,6 +66,7 @@ async function start() {
   const blurb = (god, text, colour) => blurbs.set(god, {text, colour, until: performance.now() + 5500})
   function change(command, by) {
     const r = room.run(command)
+    if (stage?.is2D) stage.invalidate?.()
     if (by !== 'quiet') { commands.push(r.command); if (commands.length > 60) commands.shift(); if (r.diff.length) { diffs.push(r.diff); if (diffs.length > 40) diffs.shift() } }
     if (by === 'player' && r.undo) { undo.push(r.undo); if (undo.length > 200) undo.shift() }
     return r
@@ -758,7 +759,7 @@ async function start() {
       e.button === 0 ? hit() : e.button === 2 && put(); return
     }
     if (level === 'tree') tree.cancelFlight()
-    drag = {id: e.pointerId, x: e.clientX, y: e.clientY, far: 0}; canvas.setPointerCapture(e.pointerId)
+    drag = {id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, button: e.button}; canvas.setPointerCapture(e.pointerId)
   })
   canvas.addEventListener('pointermove', e => {
     if (!drag && level === 'tree' && !stage.is2D) {
@@ -794,9 +795,9 @@ async function start() {
     }
     if (level === 'base' && stage.is2D) {
       const picked = stage.pick2dBase?.(e.clientX, e.clientY)
-      if (picked?.kind === 'toggleView') act.viewMode()
-      else if (picked?.kind === 'entity') panels.say(`${picked.entity.name} (${picked.entity.dist.toFixed(1)}m)`, 1600)
-      else hit()
+      if (d.button === 0 && picked?.kind === 'toggleView') act.viewMode()
+      else if (d.button === 2) put()
+      else if (d.button === 0) hit()
     }
   })
   canvas.addEventListener('pointercancel', () => { drag = null })
@@ -844,12 +845,16 @@ async function start() {
     }
     if (stage.is2D) {
       const botSnaps = base.crew.bots.map(b => ({id: b.id, state: b.state, moving: Boolean(b.moving), job: b.job, yaw: b.root?.rotation?.y ?? 0, root: {position: {x: b.root?.position?.x ?? 44, z: b.root?.position?.z ?? 38}}}))
-      const foeSnaps = foes.list().map((f, idx) => ({id: f.id ?? (f === foes.boss?.spot ? 'kraken' : 'glitch-' + idx), isBoss: f === foes.boss?.spot, hp: f.hp, x: f.x ?? f.spot?.x, z: f.z ?? f.spot?.z}))
+      const foeSnaps = foes.list().map((f, idx) => {
+        const isBoss = f === foes.boss?.spot
+        return {id: f.id ?? (isBoss ? 'kraken' : 'glitch-' + idx), isBoss, hp: isBoss ? foes.boss.hp : f.hp, maxHp: isBoss ? 12 : (f.maxHp ?? 3), x: f.x ?? f.spot?.x, z: f.z ?? f.spot?.z}
+      })
       stage.set2dSnapshot({
         level, realmGod: realm.god, theme,
         gods: GODS.map(g => ({id: g, name: nameOf(g), colour: colourOf(g), working: working.has(g), busy: busy.has(g)})),
         jobs: jobs.list, room, player: player.p, yaw: player.yaw, pitch: player.pitch,
         bots: botSnaps, foes: foeSnaps, isNight: base.isNight, biome: base.biomeId, hearts, stars: base.gtaMonsters.stars,
+        worldBounds: base.worldBounds,
         telemetry: T, mode, frozen: still === 'all',
       })
     }

@@ -47,11 +47,12 @@
 <div id="pair-modal" hidden role="dialog" aria-modal="true" aria-label="Pair with PC Coordinator">
   <div class="modal-box">
     <h2 style="margin:0;font-size:15px">Pair with PC Coordinator</h2>
-    <p class="modal-note">Paste the pairing bundle from your PC (<code>POST /api/v4/phone/pair/start</code>). On Android, keys stay native.</p>
-    <textarea id="pair-input" placeholder='{"base_url":"http://192.168.1.10:8765","challenge_id":"...","nonce":"...","pairing_secret":"..."}'></textarea>
+    <p class="modal-note">Paste the TLS pairing bundle from your PC (<code>POST /api/v4/phone/pair/start</code>). On Android, keys and pinned cert stay native.</p>
+    <textarea id="pair-input" placeholder='{"base_url":"https://192.168.1.10:8843","cert_sha256":"...","challenge_id":"...","nonce":"...","pairing_secret":"..."}'></textarea>
     <p id="pair-status" class="modal-note"></p>
     <div class="card-actions">
       <button type="button" id="btn-pair-cancel">Close</button>
+      <button type="button" id="btn-pair-reset" class="warn" hidden>Re-pair / Unpair</button>
       <button type="button" id="btn-pair-go" class="primary">Pair</button>
     </div>
     <p class="modal-note">Physical Pixel 10 pairing deferred per D-PHONE (emulated/software verified).</p>
