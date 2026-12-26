@@ -1,0 +1,231 @@
+{
+ "work_id": "HX-AD-GODS-1226",
+ "lane": "BUILD",
+ "executor": {
+  "builder": "claude-opus-5-6 (Claude Code, builder agent)",
+  "verifier": null,
+  "class": "A"
+ },
+ "disposition": "EXTEND",
+ "status": "NOT_RUN",
+ "status_note": "Built and tested by the builder. Review by another model family: NOT_RUN. Phone: NOT_RUN. Nothing pushed or merged.",
+ "source_commit": "ba30e8b7da277ab8c6619c092881dcd369252709",
+ "base_commit": "4e8b364e",
+ "branch": "hx/ad-gods-1226",
+ "pins_ref": null,
+ "scope": "Nine gods. Skadi and Bastet are reserved for HIVE: no mesh, no seen code, no body here. Drafts in D:/hive-work/gods/_reserved-claude-drafts; their own folders are empty.",
+ "looked_at_by": "A builder agent looked at every picture set and gave every seen code. The owner has not looked.",
+ "seen_codes": {
+  "thor": "761a45d7ec8b",
+  "janus": "73075a54a063",
+  "saraswati": "11af63859d98",
+  "freya": "fa23db72865a",
+  "vulcan": "f3cbf7939a3e",
+  "hestia": "9f34c834a29c",
+  "khepri": "f7863e6db247",
+  "amun": "30383ce41061",
+  "nike": "a37ee6b274f5"
+ },
+ "done": {
+  "thor": "done",
+  "janus": "done",
+  "saraswati": "done",
+  "freya": "done",
+  "vulcan": "done",
+  "hestia": "done",
+  "khepri": "done",
+  "amun": "done",
+  "nike": "done"
+ },
+ "manual_steps_general": [
+  "write the words for look and item, choose the lending body and the seed",
+  "look at the four pictures and give the seen code",
+  "judge the finished walk from the side and from behind, the face and the lifted foot (own viewer outside the repository)",
+  "install with install_walkers.py and add the name to biome-life.js",
+  "once: LM Studio had restarted itself with its server off, so the lane could not restore the everyday model and stayed locked; server started again, model unloaded and restored through generate_gods.leave_card(), note in the shared ledger"
+ ],
+ "manual_steps_per_god": {
+  "thor": [
+   "read the code of approval off the picture sheet",
+   "saw four boots in the first mesh (side view strides); meshed again from front and back only, as his lender Hephaestus",
+   "eyes hidden under the helmet: the face finder found nothing, face moved by hand (0, 26)"
+  ],
+  "vulcan": [
+   "meshed from front and back only, as his lender; face placed by the engine (-4, +179)"
+  ],
+  "janus": [
+   "about nine painted sets in three wordings and seeds 11, 23, 24, 25, 31, 32, 33: three faces, mask on the wrong side, stray hands",
+   "no words put the second face on the back view: mend_back edits that view once more",
+   "one_sided for the white toga"
+  ],
+  "saraswati": [
+   "robe mark after watching the walk",
+   "one_sided for the white sari"
+  ],
+  "freya": [
+   "joint marks read off the front render (the lender Athena's ankles missed)",
+   "eyes had landed on the helmet: led to onto_face, now automatic"
+  ],
+  "hestia": [
+   "robe mark after watching the walk",
+   "one_sided for the plain dress"
+  ],
+  "khepri": [
+   "pictures painted again after the side view strode",
+   "ankle and toe marks (the lender Prometheus' missed)",
+   "face finder disagreed, face moved by hand (0, 12)"
+  ],
+  "amun": [
+   "words changed once (plumes looked like rabbit ears, blond beard), seed 31 chosen over 11 and 32",
+   "robe mark, one_sided",
+   "sole 8 mm under the floor: led to a general repair in optimize_glb.py"
+  ],
+  "nike": [
+   "robe mark after watching the walk",
+   "one_sided for the cream dress"
+  ]
+ },
+ "changed_paths": [
+  "client/build.mjs",
+  "client/src/world/sandbox/biome-life.js",
+  "client/src/world/sandbox/city-citizens.js",
+  "client/src/world/sandbox/walker-lock.json",
+  "client/src/world/sandbox/walkers/amun-lean.glb",
+  "client/src/world/sandbox/walkers/freya-lean.glb",
+  "client/src/world/sandbox/walkers/hestia-lean.glb",
+  "client/src/world/sandbox/walkers/janus-lean.glb",
+  "client/src/world/sandbox/walkers/khepri-lean.glb",
+  "client/src/world/sandbox/walkers/nike-lean.glb",
+  "client/src/world/sandbox/walkers/saraswati-lean.glb",
+  "client/src/world/sandbox/walkers/thor-lean.glb",
+  "client/src/world/sandbox/walkers/vulcan-lean.glb",
+  "client/test/biome-life.test.js",
+  "pipelines/pantheon_3d/ADR.md",
+  "pipelines/pantheon_3d/blender/optimize_glb.py",
+  "pipelines/pantheon_3d/install_walkers.py",
+  "pipelines/pantheon_3d/make_god.py",
+  "scaffold/exec_graph/test_god_driver.py",
+  "scaffold/interface/genesis/spatial/pack.mjs",
+  "receipts/HX-AD-GODS-1226.yaml"
+ ],
+ "artifacts": [
+  {
+   "path": "client/src/world/sandbox/walkers/amun-lean.glb",
+   "sha256": "cd7c615ed3d551b447d7392be6a91a9c4894dce9cf34e2570e28f1a1c8b5759d"
+  },
+  {
+   "path": "client/src/world/sandbox/walkers/freya-lean.glb",
+   "sha256": "3911d2988112121238c51cef765a85f9dcfbb86f97fb267beaff7e599a5617de"
+  },
+  {
+   "path": "client/src/world/sandbox/walkers/hestia-lean.glb",
+   "sha256": "3a378ca816a1f3c31ccd1125266a806ad40ff0bdeeca8b5fb2f0bbedbfb50fd8"
+  },
+  {
+   "path": "client/src/world/sandbox/walkers/janus-lean.glb",
+   "sha256": "a79e9459cb1016adce977db69ec2012a5a2a8afb74863bd42786c8ffa6495351"
+  },
+  {
+   "path": "client/src/world/sandbox/walkers/khepri-lean.glb",
+   "sha256": "b14408fc34be02189484d542c96ef71ed5936ceffcb389f4e8bcfa40808532e8"
+  },
+  {
+   "path": "client/src/world/sandbox/walkers/nike-lean.glb",
+   "sha256": "e19b3cd9d834bd4cca0ff408ab054415e138127840ec1c8fc8104f1aa2c70b28"
+  },
+  {
+   "path": "client/src/world/sandbox/walkers/saraswati-lean.glb",
+   "sha256": "d1d4869a7ab9b26b6f82470f05e45fe05f8853aadbf144eb8237fd2b8167ba3d"
+  },
+  {
+   "path": "client/src/world/sandbox/walkers/thor-lean.glb",
+   "sha256": "a92e29ec8b759ecf8b267e7259cd96aeb61fee8773b9a61d4c6ef47b81e84bde"
+  },
+  {
+   "path": "client/src/world/sandbox/walkers/vulcan-lean.glb",
+   "sha256": "417b7082fe11e872bfdcf9b8eb02e48ec9a5aec043d5b586af7f6abf92240fe6"
+  },
+  {
+   "path": "client/WorldTree.local.html",
+   "sha256": "c892bfaa3fcc5d91f07fca63694d83e827f99a2d7483c9d060087562f4258959"
+  },
+  {
+   "path": "D:/outputs/ad-gods-1226/city-aether_reef.png",
+   "sha256": "22981bb34bc9a7c0c1c88973e72755b7ede32f4676df31d5ba51b87900741717"
+  },
+  {
+   "path": "D:/outputs/ad-gods-1226/city-classic.png",
+   "sha256": "eb4f8e7dcd98ecfb89c211962366102f4fd90018a2d974eb97eae26d4b3401c8"
+  },
+  {
+   "path": "D:/outputs/ad-gods-1226/city-crimson_mycelia.png",
+   "sha256": "2e084f1f85a1736415976dcaa10be78b7eaa2f495358abda79482f670e8c96ea"
+  },
+  {
+   "path": "D:/outputs/ad-gods-1226/city-ember_forge.png",
+   "sha256": "98df05c7fb0838a9daeb3c767352892917e809ff69e2c57946d1dda6102dd114"
+  },
+  {
+   "path": "D:/outputs/ad-gods-1226/city-obsidian_volt.png",
+   "sha256": "32d1d5ae6eb3090b38f97a995d2f00fc94b0b92e8c91b9e0d487dad1502839e7"
+  },
+  {
+   "path": "D:/outputs/ad-gods-1226/city-red_desert.png",
+   "sha256": "b101fd43e48264ae5d6cf1a05b0b5ef0863e30ea375cc60aa43049d9df5df554"
+  },
+  {
+   "path": "D:/outputs/ad-gods-1226/city-xenon_crystal.png",
+   "sha256": "565f0e545d5b32e205eca860897f9a11107a88ef9399e729f72094899fff2d75"
+  },
+  {
+   "path": "D:/outputs/ad-gods-1226/sheet.jpg",
+   "sha256": "666f5b2b678e61f6375e5252b86da08fb61f19d5956b7fdb3d495c81efd71071"
+  }
+ ],
+ "page": {
+  "before_bytes": 106612929,
+  "after_bytes": 120507933,
+  "added_bytes": 13895004,
+  "limit_added": "45 MB"
+ },
+ "checks": {
+  "client/test": "90 pass, 0 fail",
+  "client/build.mjs --check": "same bytes",
+  "scaffold/exec_graph + test_walk.py": "180 pass, 1 skipped. One earlier run failed test_a_real_ctrl_c_does_not_reach_lms while the disk was very busy; it passed in every run after that.",
+  "built page in Chrome": "7 of 7 cities have exactly the expected gods, 12 walkers each, no page errors. For the pictures one walker of each god was placed in front of the camera; the page itself scatters them.",
+  "Home Room (genesis/spatial)": "Full run: 244 pass, 7 numbered failures in the summary (6 also fail on the untouched base: 15, 16, 148, 156, 167, 168; the others, 149, 221, 224, pass alone in both trees, so timing under load).",
+  "Pantheon.local.html": "built once to test: none of the nine is in it"
+ },
+ "for_the_reviewer": [
+  "kiosk-room.pin.json is stale since before this branch (coordinator-client.mjs, main.mjs and others) and pack.mjs changed here too: refresh it with build.mjs --spatial at the merge. Not refreshed here.",
+  "Amun: his calf shows through the back of the kilt at the end of a step.",
+  "Small cracks in the lean bodies, seen only close up; dark eyes on Thor under the helmet.",
+  "Vulcan has a white patch on the upper back and his trousers are short.",
+  "Janus' toga end hangs behind him like a stiff board."
+ ],
+ "deviations": [
+  "One plain git reset -q was run to unstage the builder's own files, although the brief forbids reset. No commit or file changed."
+ ],
+ "routes_used": [
+  "ComfyUI-pantheon3d on 127.0.0.1:8188 through the swap lane (FLUX.2 Klein 4B pictures, the pinned mesher)"
+ ],
+ "inspect_log": null,
+ "usage": {
+  "input_tokens": null,
+  "output_tokens": null,
+  "paid_usd": null,
+  "gpu_minutes": null,
+  "wall_minutes": null
+ },
+ "unknowns": [
+  "verifier: not reviewed yet",
+  "pins_ref: nothing was installed",
+  "inspect_log: no Inspect task for this work",
+  "tokens: not metered in this session",
+  "paid_usd: subscription (not metered per call)",
+  "gpu_minutes, wall_minutes: not added up; per stage times are in D:/hive-work/gods/<name>/steps/*/log.txt"
+ ],
+ "card": "finished: last ledger line of this lane is job-done 2026-12-26T20:12:45Z, no lane state file, gpt-oss-20b is loaded again",
+ "blocker": null,
+ "next_action": "Review by another model family, then the owner on his phone. HIVE may start Skadi and Bastet."
+}
