@@ -12,6 +12,8 @@ import {GODS, bytesOf, nameOf, colourOf} from './gods.js'
 import {createTree, SEATS} from './tree.js'
 import {createRealm} from './realm.js'
 import {THEMES, THEME_IDS, nextTheme, normalizeTheme, readSavedTheme, saveTheme} from './themes.js'
+import {GAME_LOOKS, LOOK_GROUPS, LOOK_IDS, getLook, normalizeLookId, nextLookId, isNativeAsciiLook, clampLookAmt, clampLookSize, defaultLookSize, readSavedLook, saveLook} from '../../../scaffold/interface/genesis/arena/materials/lbf-looks.mjs'
+import {setPrintMode} from './sandbox/printed-body.js'
 import {ZONE_BY_ID} from './zones.js'
 import {createBase, STARS, BASE_WORLD_SPOTS, BASE_SPELL_LOADOUT, SKY_SPELL, BIOME_ORDER, getBiomeSpec, heatForSpell, formatWantedStars} from './base.js'
 import {createPlayer} from './player.js'
@@ -182,6 +184,10 @@ async function start() {
         if (!THEME_IDS.includes(raw.theme)) throw Error('view.theme: theme must be ' + THEME_IDS.join(' or '))
         return void setTheme(raw.theme)
       }
+      if (raw?.cmd === 'view.look') {
+        if (raw.look !== undefined && !LOOK_IDS.includes(raw.look)) throw Error('view.look: look must be one of ' + LOOK_IDS.join(', '))
+        return void setLook(raw.look ?? lookId, {amt: raw.amt, size: raw.size, silent: false})
+      }
       if (raw?.cmd === 'view.go') {
         if (!['tree', 'realm', 'base'].includes(raw.level) || raw.god !== undefined && !GODS.includes(raw.god)) throw Error('view.go: level is tree, realm or base, god is one of ' + GODS.join(', '))
         if (raw.zone !== undefined && !ZONE_BY_ID[raw.zone]) throw Error('view.go: unknown zone ' + raw.zone)
@@ -248,6 +254,11 @@ async function start() {
     build() { if (level !== 'base') go('base'); setBuildMode(!buildMode) },
     mend() { base.resetArena(); paintWorldBar(); panels.say('City, Meadow, citizens & Wanted heat reset.', 1800) },
     print: setPrint,
+    look: id => setLook(id),
+    lookStep: delta => cycleLook(delta),
+    lookTune: opts => setLook(lookId, {...opts, silent: true}),
+    lookReset: () => setLook(lookId, {amt: 1, size: defaultLookSize(lookId), silent: true}),
+    lookKeepPrint(on) { lookKeepPrint = Boolean(on); syncPostAscii(); if (panels?.open === 'looks') panels.paint() },
     chat(v) { genie.setChat(v) },
     stopAll() { jobs.stopAll(); jobs.stopHive().then(() => panels.say('Everything open was stopped.'), e => panels.say('This page’s jobs were stopped. HIVE did not answer: ' + e.message)) },
     async computeTier(next) {
@@ -278,7 +289,7 @@ async function start() {
   }
   const menus = createBlobMenuRegistry({act, open: name => panels.show(name), get: () => ({
     level, theme, themes: THEME_IDS.map(id => ({id, label: THEMES[id].label})), realmName: nameOf(realm?.god ?? panels.state.god), biomes: BIOME_ORDER.map(id => ({id, name: getBiomeSpec(id).name})), biome: base.biomeId, night: base.isNight,
-    stars: base.gtaMonsters.stars, mobs: base.gtaMonsters.count, wanted: formatWantedStars(base.gtaMonsters.stars), building: buildMode, ascii: level === 'realm' ? realm.getAsciiSettings().asciiEnabled : worldAsciiOn, chat: genie.chat})})
+    stars: base.gtaMonsters.stars, mobs: base.gtaMonsters.count, wanted: formatWantedStars(base.gtaMonsters.stars), building: buildMode, ascii: lookId === 'ascii' && (level === 'realm' ? realm.getAsciiSettings().asciiEnabled : worldAsciiOn), lookId, lookName: getLook(lookId).name, lookAmt, lookSize, lookKeepPrint, looks: GAME_LOOKS, lookGroups: LOOK_GROUPS, chat: genie.chat})})
   genie = createGenie({place: 'tree', menu: {title: 'World Tree', own: () => menus.page('genie').groups[0].items, stop: act.stopAll, live: !!readCoordinatorMeta()}, live: $('say'), lean, about: () => meter, spot: stage.is2D ? {side: 'right', get k() { return level === 'base' ? .4 : .88 }} : null,
     onPoke(page) { sound.wake(); genie.react('poke'); panels.toggle(page ?? 'genie') }, onRing: on => panels.ring(on), rect: () => $('side').getBoundingClientRect(),
     busy: () => level === 'base' && (gate.mode === 'COMBAT' || base.gtaMonsters.count > 0),
@@ -295,25 +306,55 @@ async function start() {
       if (level === 'tree') out.push('24 gods on one tree and nobody has asked who waters it.')
       return out
     }})
-  panels = createPanels({act, jobs, genie, menus, get: () => ({meter, theme, computeTier: stage.tier ?? 'full', computeNote, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
+  panels = createPanels({act, jobs, genie, menus, get: () => ({meter, theme, lookId, lookName: getLook(lookId).name, lookAmt, lookSize, lookKeepPrint, computeTier: stage.tier ?? 'full', computeNote, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
 
   // ---------------------------------------------------------------- places
-  let worldAsciiOn = true, spellMode = false, buildMode = false, selectedSpell = 0
+  const savedLook = readSavedLook(globalThis.localStorage)
+  let lookId = savedLook.id, lookAmt = savedLook.amt, lookSize = savedLook.size, lastFilterLook = isNativeAsciiLook(lookId) ? 'anime_cel' : lookId, lookKeepPrint = false
+  let worldAsciiOn = lookId !== 'engraved', spellMode = false, buildMode = false, selectedSpell = 0
   function syncPostAscii() {
+    const native = isNativeAsciiLook(lookId)
+    setPrintMode(native || lookKeepPrint)
+    stage.post?.setLook?.({id: lookId, amt: lookAmt, size: lookSize})
     if (!stage.post?.setRealmAscii) return
+    const asciiActive = lookId === 'ascii' && worldAsciiOn
     if (level === 'realm') {
       const s = realm.getAsciiSettings()
-      stage.post.setRealmAscii({...s, enabled: s.enabled && worldAsciiOn})
+      stage.post.setRealmAscii({...s, enabled: s.enabled && asciiActive})
     } else if (level === 'tree') {
-      const s = tree.setAsciiMode(worldAsciiOn)
+      const s = tree.setAsciiMode(asciiActive)
       stage.post.setRealmAscii(s)
     } else {
       const s = base.getAsciiSettings()
-      stage.post.setRealmAscii({...s, enabled: worldAsciiOn})
+      stage.post.setRealmAscii({...s, enabled: asciiActive})
     }
+  }
+  function setLook(id, {amt, size, silent = false} = {}) {
+    const prevId = lookId
+    lookId = normalizeLookId(id)
+    if (amt !== undefined) lookAmt = clampLookAmt(amt)
+    if (size !== undefined) lookSize = clampLookSize(size)
+    else if (lookId !== prevId) lookSize = defaultLookSize(lookId)
+    if (!isNativeAsciiLook(lookId)) lastFilterLook = lookId
+    if (lookId === 'ascii') worldAsciiOn = true
+    else if (lookId === 'engraved') worldAsciiOn = false
+    saveLook(globalThis.localStorage, {id: lookId, amt: lookAmt, size: lookSize})
+    if (level === 'realm' && isNativeAsciiLook(lookId)) realm.setAsciiMode(lookId === 'ascii')
+    syncPostAscii()
+    if (!silent) {
+      const info = getLook(lookId), idx = LOOK_IDS.indexOf(lookId) + 1
+      panels.say(`Look: ${info.name} (${idx}/${LOOK_IDS.length}) — ${info.hint}.`, 2400)
+    }
+    genie.ring.fresh(); if (panels.open === 'looks') panels.paint()
+    return {id: lookId, amt: lookAmt, size: lookSize}
+  }
+  function cycleLook(delta = 1) {
+    return setLook(nextLookId(lookId, delta))
   }
   /** Symbols, or the engraved press. A realm keeps its own choice. */
   function setPrint(on) {
+    lookId = on ? 'ascii' : 'engraved'
+    saveLook(globalThis.localStorage, {id: lookId, amt: lookAmt, size: lookSize})
     if (level === 'realm') {
       const s = realm.setAsciiMode(on)
       worldAsciiOn = true
@@ -346,7 +387,7 @@ async function start() {
     return cells.length
   }
   tree = createTree({lean, initialTheme: theme, onLoaded() { stage.settle() }})
-  realm = createRealm({lean, initialTheme: theme, onAsciiChange(opts) { if (level === 'realm') stage.post?.setRealmAscii?.({...opts, enabled: opts.enabled && worldAsciiOn}) }})
+  realm = createRealm({lean, initialTheme: theme, onAsciiChange(opts) { if (level === 'realm') stage.post?.setRealmAscii?.({...opts, enabled: opts.enabled && lookId === 'ascii' && worldAsciiOn}) }})
   base = createBase({
     lean, room, onState: step, stage,
     onSpellHit(h) {
@@ -816,7 +857,10 @@ async function start() {
       KeyH: () => go('base'),
       KeyG: () => panels.toggle('zones'),
       KeyV: () => setTheme(nextTheme(theme)),
-      KeyP: () => setPrint(!(level === 'realm' ? realm.getAsciiSettings().asciiEnabled : worldAsciiOn)),
+      KeyP: () => setPrint(!(lookId === 'ascii' && (level === 'realm' ? realm.getAsciiSettings().asciiEnabled : worldAsciiOn))),
+      BracketRight: () => cycleLook(1),
+      BracketLeft: () => cycleLook(-1),
+      Backslash: () => setLook(isNativeAsciiLook(lookId) ? lastFilterLook : 'ascii'),
       KeyK: () => { if (level === 'base') cycleBiome() },
       KeyJ: () => { if (level === 'base') setTimeOfDay(base.isNight ? 'day' : 'night') },
       KeyB: () => panels.toggle('shop'),
@@ -990,7 +1034,7 @@ async function start() {
   store.put('queue', 'built', [...made]).catch(() => {})
   base.changed(null); player.put(room.player); mend()
   await jobs.restore()
-  if (globalThis.location.hash.includes('dev')) globalThis.dev = {film, sky, setFlight, stage, room, jobs, tree, realm, base, player, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {film, sky, setFlight, stage, room, jobs, tree, realm, base, player, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
   handle = 1; keeper.begin(); go('tree'); warp = 0; tide(); stage.start()
   if (stage.is2D) panels.say('WebGL2 is unavailable here. Showing 2D view; click gods or job cards, and press M or click me for everything else.', 7000)
   if (broken) panels.say(`Your saved base was damaged. ${state ? 'This is the copy from this browser' : 'This is a fresh one'}; the damaged file is kept as ${broken}.`, 12_000)

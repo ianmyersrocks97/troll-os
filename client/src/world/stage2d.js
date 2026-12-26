@@ -28,6 +28,8 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE})
   const post = {
     depth: null,
     look: {uWarp: {value: 0}, uFlash: {value: 0}, uSlow: {value: 0}},
+    setLook() { return {id: 'ascii', amt: 1, size: 1} },
+    getLook() { return {id: 'ascii', amt: 1, size: 1} },
     resize() {},
     render() {},
   }

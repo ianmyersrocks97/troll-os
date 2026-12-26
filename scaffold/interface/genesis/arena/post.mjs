@@ -4,6 +4,7 @@
 // Added: titans are hidden by what stands in front of them (the draft drew them over everything).
 import * as THREE from 'spatial-three'
 import {REALM_ASCII_RAMP, REALM_EDGE_STROKES, REALM_ASCII_GLYPHS, ASCII_MATERIAL_ROWS, REALM_PRESS_FRAGMENT, pickRealmEdgeStroke} from './realm-ascii-shader.mjs'
+import {createMaterialLookRunner, DEFAULT_LOOK_ID, LOOK_AMT_DEFAULT, LOOK_SIZE_DEFAULT, normalizeLookId, isNativeAsciiLook, clampLookAmt, clampLookSize, defaultLookSize} from './materials/lbf-looks.mjs'
 export {REALM_ASCII_RAMP, REALM_EDGE_STROKES, REALM_ASCII_GLYPHS, ASCII_MATERIAL_ROWS, REALM_PRESS_FRAGMENT, pickRealmEdgeStroke}
 
 // Dark to light, then the broken ones, then what spells throw about.
@@ -165,6 +166,8 @@ void main(){
   // per-realm shadow tint, luminance-to-glyph ramp (' .:-=+*#%@') + directional edge strokes ('|-/\'), and subtle color quantization.
   // Titans are characters already (alpha 0) and stay as they are.
   const realmAsciiState = {enabled: false, cellW: 6, cellH: 9}
+  const lookState = {id: DEFAULT_LOOK_ID, amt: LOOK_AMT_DEFAULT, size: LOOK_SIZE_DEFAULT}
+  const lookRunner = createMaterialLookRunner(THREE, renderer)
   let lastRatio = 1
   const press = pass(REALM_PRESS_FRAGMENT, {
     uWarp: look.uWarp,
@@ -216,6 +219,18 @@ void main(){
   return {
     look, depth: scene.depthTexture, size: uRes,
     get glyphSheet() { return prints ??= printSheet() },
+    setLook({id, amt, size} = {}) {
+      const prevId = lookState.id
+      if (id !== undefined) {
+        lookState.id = normalizeLookId(id)
+        if (!isNativeAsciiLook(lookState.id)) lookRunner.prepare(lookState.id)
+      }
+      if (amt !== undefined) lookState.amt = clampLookAmt(amt)
+      if (size !== undefined) lookState.size = clampLookSize(size)
+      else if (lookState.id !== prevId) lookState.size = defaultLookSize(lookState.id)
+      return {...lookState}
+    },
+    getLook() { return {...lookState} },
     setRealmAscii({enabled, shadowTint, fogColor, atmosFog, depthNear, depthFar, blackThreshold, contrast, colorQuantize, cellWidth, cellHeight} = {}) {
       if (enabled !== undefined) {
         realmAsciiState.enabled = Boolean(enabled)
@@ -272,8 +287,21 @@ void main(){
       }
       const {near, far} = camera
       uLens.value.set(1 / near, (far - near) / (near * far), camera.projectionMatrix.elements[5] * h0 * .5 * .9, 1 / (far * .98))   // .9 m around each point
-      draw(final, done); draw(press, into)
+      draw(final, done)
+      if (isNativeAsciiLook(lookState.id)) {
+        draw(press, into)
+      } else {
+        lookRunner.render({
+          id: lookState.id,
+          srcTexture: done.texture,
+          width: uRes.value.x,
+          height: uRes.value.y,
+          amt: lookState.amt,
+          size: lookState.size,
+          into,
+        })
+      }
     },
-    dispose() { press.uniforms.tInk.value?.dispose(); press.uniforms.tRealmAtlas.value?.dispose(); prints?.texture.dispose(); for (const t of [scene, titans, done, ...down, ...up]) t.dispose(); scene.depthTexture.dispose(); for (const m of [bright, spread, final, press]) m.dispose(); mesh.geometry.dispose() },
+    dispose() { lookRunner.dispose(); press.uniforms.tInk.value?.dispose(); press.uniforms.tRealmAtlas.value?.dispose(); prints?.texture.dispose(); for (const t of [scene, titans, done, ...down, ...up]) t.dispose(); scene.depthTexture.dispose(); for (const m of [bright, spread, final, press]) m.dispose(); mesh.geometry.dispose() },
   }
 }

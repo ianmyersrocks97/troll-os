@@ -1,7 +1,7 @@
 // Cloth whose characters are printed on the cloth itself: they hang, fold, tilt and swing with it instead of sitting on the screen grid.
 // At rest it is a dense dark weave; where it swings out, larger bright characters surface along the hem (Ian's castle clip).
 // One solver (Verlet, distance constraints) for capes and banners. post.mjs passes these pixels through because alpha >= CLOTH_ALPHA_MIN.
-import {printSheetNow} from './printed-body.js'
+import {PRINT, printSheetNow} from './printed-body.js'
 import {CLOTH_ALPHA} from '../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 
 export const CLOTH_CELL_PX = 7        // tallest a weave character gets, in CSS pixels (a near world cell is 11)
@@ -85,7 +85,7 @@ export function createClothSim({cols, rows, width, height, stiff = 1, gather = 1
 }
 
 const HEAD = /* glsl */`
-varying vec2 vWeave;uniform sampler2D tWeave,tGlyphs;uniform vec2 uClothSize;uniform vec4 uGlyphGrid;uniform float uCell,uBlend,uClothTime;
+varying vec2 vWeave;uniform sampler2D tWeave,tGlyphs;uniform vec2 uClothSize;uniform vec4 uGlyphGrid;uniform float uCell,uBlend,uClothTime,uPrintMode;
 float cHash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 // How lit the cloth is at a point, 0 to 1. Nothing is painted darker or lighter by it: it only decides how many symbols lie there.
 float clothTone(vec4 s,float facing,float lamp){return clamp(.07+smoothstep(-.85,.9,s.x*facing)*(.30+.46*s.z+lamp)+s.y*.12,0.,1.);}
@@ -120,7 +120,7 @@ vec3 printed(vec2 m,float cell,float facing,float lamp,vec3 ground,vec3 dye,vec3
  return c;}
 `
 const BODY = /* glsl */`
-{float facing=gl_FrontFacing?1.:-1.;vec2 m=vWeave*uClothSize;
+if(uPrintMode>.5){float facing=gl_FrontFacing?1.:-1.;vec2 m=vWeave*uClothSize;
  vec3 pigment=diffuseColor.rgb;float lamp=min(.45,luminance(outgoingLight)*1.6);
  vec3 ground=pigment*.055+outgoingLight*.03,dye=pigment*.62+outgoingLight*.55,lightInk=mix(pigment*1.5,vec3(luminance(pigment)*.6+.5),.5)*(.7+lamp);
  vec3 c=printed(m,uCell,facing,lamp,ground,dye,lightInk);
@@ -129,7 +129,7 @@ const BODY = /* glsl */`
  if(vWeave.y>1.-uCell*1.1/uClothSize.y&&luminance(c)<luminance(ground)*2.2)discard;
  outgoingLight=c;}
 #include <opaque_fragment>
-gl_FragColor.a=${CLOTH_ALPHA.toFixed(2)};`
+if(uPrintMode>.5){gl_FragColor.a=${CLOTH_ALPHA.toFixed(2)};}`
 
 /** glyphs: post.glyphSheet() -> {texture, count, rows, rampCount}; row 4 is the cloth and character alphabet. */
 function clothMaterial(THREE, colour, uniforms, lean) {
@@ -167,7 +167,7 @@ export function createClothSystem({THREE, scene, glyphs = null, sunDirection = n
     // Half floats: linear filtering of 32-bit floats is an extension phones often lack.
     const half = new Uint16Array(n * 4), map = new THREE.DataTexture(half, cols, rows, THREE.RGBAFormat, THREE.HalfFloatType)
     map.minFilter = map.magFilter = THREE.LinearFilter
-    const uniforms = {tWeave: {value: map}, tGlyphs: {value: sheet.texture}, uGlyphGrid: {value: grid}, uClothSize: {value: new THREE.Vector2(width, height)}, uCell: {value: .04}, uBlend: {value: 0}, uClothTime}
+    const uniforms = {tWeave: {value: map}, tGlyphs: {value: sheet.texture}, uGlyphGrid: {value: grid}, uClothSize: {value: new THREE.Vector2(width, height)}, uCell: {value: .04}, uBlend: {value: 0}, uClothTime, uPrintMode: PRINT.uPrintMode}
     const material = clothMaterial(THREE, colour, uniforms, lean), mesh = new THREE.Mesh(g, material)
     mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = !lean; group.add(mesh)
     const item = {sim, mesh, uniforms, state, swing, pin, bodies, visible, windScale, centre: new THREE.Vector3(), ready: false,

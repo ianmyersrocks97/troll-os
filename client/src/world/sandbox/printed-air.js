@@ -6,7 +6,7 @@
 // A blow, a spell or a footstep is one `stir`; the graphics card works out from its age where every symbol is now.
 import {CLOTH_ALPHA} from '../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 import {NOISE} from '../../../../scaffold/interface/genesis/arena/noise.mjs'
-import {PRINT} from './printed-body.js'
+import {PRINT, onPrintMode} from './printed-body.js'
 
 export const STIRS = 10, LAMPS = 16, POOLS = 4, WALKERS = 8
 
@@ -21,8 +21,10 @@ void put(vec3 at,float size,float turn,float heavy,vec3 ink){
 void none(){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;vInk=vec3(0.);vTurn=vec2(1.,0.);vGlyph=1.;}
 `
 const FRAG = /* glsl */`
-uniform sampler2D tPrint;uniform vec4 uPrintGrid;uniform float uRow;varying vec3 vInk;varying vec2 vTurn;varying float vGlyph;
-void main(){vec2 q=gl_PointCoord-.5;q=vec2(q.x*vTurn.x-q.y*vTurn.y,q.x*vTurn.y+q.y*vTurn.x);q=q*vec2(1.6,1.)+.5;
+uniform sampler2D tPrint;uniform vec4 uPrintGrid;uniform float uRow,uPrintMode;varying vec3 vInk;varying vec2 vTurn;varying float vGlyph;
+void main(){
+ if(uPrintMode<.5){float r=length(gl_PointCoord-.5);if(r>.48)discard;float soft=smoothstep(.48,.06,r);float alpha=uRow<2.5?soft*.68:soft*.24;gl_FragColor=vec4(vInk,alpha);return;}
+ vec2 q=gl_PointCoord-.5;q=vec2(q.x*vTurn.x-q.y*vTurn.y,q.x*vTurn.y+q.y*vTurn.x);q=q*vec2(1.6,1.)+.5;
  if(q.x<.03||q.y<.03||q.x>.97||q.y>.97)discard;
  float ink=min(1.,texture2D(tPrint,(vec2(vGlyph,uRow)+q)/uPrintGrid.xy).r*1.4);if(ink<.3)discard;
  gl_FragColor=vec4(vInk*ink,${CLOTH_ALPHA.toFixed(2)});}`
@@ -104,14 +106,24 @@ void main(){
 export function createPrintedAir({THREE, scene, time, sky, lean = false, pools = [], mist = null, clouds = true, fallback = null}) {
   const vec = (n, C) => Array.from({length: n}, () => new C()), group = new THREE.Group(); group.name = 'printed-air'; scene.add(group)
   const shared = {
-    tPrint: PRINT.tPrint, uPrintGrid: PRINT.uPrintGrid, uPrintDev: PRINT.uPrintDev, uTime: time,
+    tPrint: PRINT.tPrint, uPrintGrid: PRINT.uPrintGrid, uPrintDev: PRINT.uPrintDev, uPrintMode: PRINT.uPrintMode, uTime: time,
     uStir: {value: vec(STIRS, THREE.Vector4)}, uLampAt: {value: vec(LAMPS, THREE.Vector4)}, uLampCol: {value: vec(LAMPS, THREE.Color)}, uWalk: {value: vec(WALKERS, THREE.Vector4)},
     low: sky.low, high: sky.high, glow: sky.glow, uNight: sky.uCelestialMode,
   }
-  const owned = [], draw = (geometry, vertexShader, uniforms, row, blending) => {
-    const material = new THREE.ShaderMaterial({vertexShader, fragmentShader: FRAG, uniforms: {...shared, uRow: {value: row}, ...uniforms}})
-    const m = new THREE.Points(geometry, material); m.frustumCulled = false; owned.push(geometry, material); group.add(m); return m
+  const owned = [], layers = []
+  const applyMode = (mat, mesh, mode) => {
+    const sym = mode >= 0.5
+    mat.transparent = !sym
+    mat.depthWrite = sym
+    mat.needsUpdate = true
+    mesh.renderOrder = sym ? 0 : 2
   }
+  const draw = (geometry, vertexShader, uniforms, row, blending) => {
+    const material = new THREE.ShaderMaterial({vertexShader, fragmentShader: FRAG, uniforms: {...shared, uRow: {value: row}, ...uniforms}})
+    const m = new THREE.Points(geometry, material); m.frustumCulled = false; applyMode(material, m, PRINT.uPrintMode.value)
+    layers.push([material, m]); owned.push(geometry, material); group.add(m); return m
+  }
+  const offMode = onPrintMode(mode => { for (const [mat, m] of layers) applyMode(mat, m, mode) })
   const points = (n, at) => { const g = new THREE.BufferGeometry(), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(at(i), i * 3); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); return g }
   let water = null, fog = null
   if (pools.length) {
@@ -144,13 +156,15 @@ export function createPrintedAir({THREE, scene, time, sky, lean = false, pools =
     weather({colour, lit, dense, bare} = {}) { const u = fog?.material.uniforms; if (!u) return; if (colour) u.uMist.value.set(colour); if (lit) u.uMistLit.value.set(lit); if (Number.isFinite(dense)) u.uDense.value = dense; if (Number.isFinite(bare)) u.uBank.value.w = bare },
     follow(x, ground, z) { if (fog?.userData.follows) fog.material.uniforms.uCentre.value.set(x, ground, z) },
     inPool: (x, z) => pools.some(p => p.r ? Math.hypot(x - p.x, z - p.z) < p.r : Math.abs(x - p.x) < p.w / 2 && Math.abs(z - p.z) < p.d / 2),
-    dispose() { group.removeFromParent(); for (const o of owned) o.dispose() },
+    dispose() { offMode(); group.removeFromParent(); for (const o of owned) o.dispose() },
   }
 }
 
 /** The body of the water under its symbols: dark, a little lighter towards the horizon, nothing printed on it. */
 export function waterBed({THREE, sky, keepUniforms = {}}) {
-  return new THREE.ShaderMaterial({side: THREE.DoubleSide, uniforms: {low: sky.low, high: sky.high, uNight: sky.uCelestialMode, ...keepUniforms},
+  return new THREE.ShaderMaterial({side: THREE.DoubleSide, uniforms: {low: sky.low, high: sky.high, uNight: sky.uCelestialMode, uPrintMode: PRINT.uPrintMode, uPrintTime: PRINT.uPrintTime, ...keepUniforms},
     vertexShader: 'varying vec3 w;void main(){vec4 a=modelMatrix*vec4(position,1.);w=a.xyz;gl_Position=projectionMatrix*viewMatrix*a;}',
-    fragmentShader: `varying vec3 w;uniform vec3 low,high;uniform float uNight;void main(){vec3 v=normalize(cameraPosition-w);float f=pow(1.-clamp(v.y,0.,1.),3.);gl_FragColor=vec4(mix(mix(vec3(.012,.045,.085),vec3(.006,.018,.042),uNight),mix(low,high,.6)*.34,f*.7),${CLOTH_ALPHA.toFixed(2)});}`})
+    fragmentShader: `varying vec3 w;uniform vec3 low,high;uniform float uNight,uPrintMode,uPrintTime;void main(){vec3 v=normalize(cameraPosition-w);float f=pow(1.-clamp(v.y,0.,1.),3.);
+      if(uPrintMode<.5){float rip=sin(w.x*2.4+uPrintTime*1.8)*cos(w.z*2.1-uPrintTime*1.4)*.5+.5;vec3 deep=mix(vec3(.07,.24,.40),vec3(.03,.09,.20),uNight);vec3 surf=mix(deep,mix(low,high,.55)*1.15,.22+.58*f)+vec3(.14,.22,.28)*pow(rip,3.)*(.25+.45*(1.-uNight));gl_FragColor=vec4(surf,.88);return;}
+      gl_FragColor=vec4(mix(mix(vec3(.012,.045,.085),vec3(.006,.018,.042),uNight),mix(low,high,.6)*.34,f*.7),${CLOTH_ALPHA.toFixed(2)});}`})
 }
