@@ -6,7 +6,7 @@
 // A blow, a spell or a footstep is one `stir`; the graphics card works out from its age where every symbol is now.
 import {CLOTH_ALPHA} from '../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 import {NOISE} from '../../../../scaffold/interface/genesis/arena/noise.mjs'
-import {PRINT} from './printed-body.js'
+import {PRINT, onPrintMode} from './printed-body.js'
 
 export const STIRS = 10, LAMPS = 16, POOLS = 4, WALKERS = 8
 
@@ -23,7 +23,7 @@ void none(){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;vInk=vec3(0.);vTurn=ve
 const FRAG = /* glsl */`
 uniform sampler2D tPrint;uniform vec4 uPrintGrid;uniform float uRow,uPrintMode;varying vec3 vInk;varying vec2 vTurn;varying float vGlyph;
 void main(){
- if(uPrintMode<.5)discard;
+ if(uPrintMode<.5){float r=length(gl_PointCoord-.5);if(r>.48)discard;float soft=smoothstep(.48,.06,r);float alpha=uRow<2.5?soft*.68:soft*.24;gl_FragColor=vec4(vInk,alpha);return;}
  vec2 q=gl_PointCoord-.5;q=vec2(q.x*vTurn.x-q.y*vTurn.y,q.x*vTurn.y+q.y*vTurn.x);q=q*vec2(1.6,1.)+.5;
  if(q.x<.03||q.y<.03||q.x>.97||q.y>.97)discard;
  float ink=min(1.,texture2D(tPrint,(vec2(vGlyph,uRow)+q)/uPrintGrid.xy).r*1.4);if(ink<.3)discard;
@@ -110,10 +110,20 @@ export function createPrintedAir({THREE, scene, time, sky, lean = false, pools =
     uStir: {value: vec(STIRS, THREE.Vector4)}, uLampAt: {value: vec(LAMPS, THREE.Vector4)}, uLampCol: {value: vec(LAMPS, THREE.Color)}, uWalk: {value: vec(WALKERS, THREE.Vector4)},
     low: sky.low, high: sky.high, glow: sky.glow, uNight: sky.uCelestialMode,
   }
-  const owned = [], draw = (geometry, vertexShader, uniforms, row, blending) => {
-    const material = new THREE.ShaderMaterial({vertexShader, fragmentShader: FRAG, uniforms: {...shared, uRow: {value: row}, ...uniforms}})
-    const m = new THREE.Points(geometry, material); m.frustumCulled = false; owned.push(geometry, material); group.add(m); return m
+  const owned = [], layers = []
+  const applyMode = (mat, mesh, mode) => {
+    const sym = mode >= 0.5
+    mat.transparent = !sym
+    mat.depthWrite = sym
+    mat.needsUpdate = true
+    mesh.renderOrder = sym ? 0 : 2
   }
+  const draw = (geometry, vertexShader, uniforms, row, blending) => {
+    const material = new THREE.ShaderMaterial({vertexShader, fragmentShader: FRAG, uniforms: {...shared, uRow: {value: row}, ...uniforms}})
+    const m = new THREE.Points(geometry, material); m.frustumCulled = false; applyMode(material, m, PRINT.uPrintMode.value)
+    layers.push([material, m]); owned.push(geometry, material); group.add(m); return m
+  }
+  const offMode = onPrintMode(mode => { for (const [mat, m] of layers) applyMode(mat, m, mode) })
   const points = (n, at) => { const g = new THREE.BufferGeometry(), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(at(i), i * 3); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); return g }
   let water = null, fog = null
   if (pools.length) {
@@ -146,7 +156,7 @@ export function createPrintedAir({THREE, scene, time, sky, lean = false, pools =
     weather({colour, lit, dense, bare} = {}) { const u = fog?.material.uniforms; if (!u) return; if (colour) u.uMist.value.set(colour); if (lit) u.uMistLit.value.set(lit); if (Number.isFinite(dense)) u.uDense.value = dense; if (Number.isFinite(bare)) u.uBank.value.w = bare },
     follow(x, ground, z) { if (fog?.userData.follows) fog.material.uniforms.uCentre.value.set(x, ground, z) },
     inPool: (x, z) => pools.some(p => p.r ? Math.hypot(x - p.x, z - p.z) < p.r : Math.abs(x - p.x) < p.w / 2 && Math.abs(z - p.z) < p.d / 2),
-    dispose() { group.removeFromParent(); for (const o of owned) o.dispose() },
+    dispose() { offMode(); group.removeFromParent(); for (const o of owned) o.dispose() },
   }
 }
 

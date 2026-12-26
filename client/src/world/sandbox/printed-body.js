@@ -10,6 +10,16 @@ export const BODY_CELL_PX = 8, SKIN_CELL = .64, HAIR_CELL = 1.12
 
 /** One set for all bodies; stage.js fills it in. Without a sheet every symbol is a full block, which only tests ever see. */
 export const PRINT = {tPrint: {value: null}, uPrintGrid: {value: {x: 1, y: 1, z: 2, w: 0}}, uPrintPx: {value: 400}, uPrintDev: {value: 400}, uPrintTime: {value: 0}, uPrintMode: {value: 1}}
+const printModeListeners = new Set()
+/** Subscribe to uPrintMode transitions (1 = symbol print, 0 = smooth 3D for non-ASCII filters). Returns unsubscribe fn. */
+export function onPrintMode(fn) { printModeListeners.add(fn); return () => printModeListeners.delete(fn) }
+/** Switches symbol printing on/off across bodies, cloth, and printed air in sync. */
+export function setPrintMode(on) {
+  const v = on ? 1 : 0
+  if (PRINT.uPrintMode.value === v) return
+  PRINT.uPrintMode.value = v
+  for (const fn of printModeListeners) fn(v)
+}
 /** The same sheet for cloth. */
 export const printSheetNow = () => sheetNow
 let sheetNow = null

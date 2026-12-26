@@ -18,6 +18,7 @@ import {
   isNativeAsciiLook,
   clampLookAmt,
   clampLookSize,
+  defaultLookSize,
   materialCellPx,
   materialGridCount,
   assembleLookFragment,
@@ -80,6 +81,10 @@ test('strength, material size, cell grid math, and localStorage persistence roun
   assert.equal(clampLookSize(0.01), 0.25)
   assert.equal(clampLookSize(99), 4)
   assert.equal(clampLookSize(NaN), 1)
+  assert.equal(defaultLookSize('cardboard'), 0.5)
+  assert.equal(defaultLookSize('corduroy'), 0.5)
+  assert.equal(defaultLookSize('anime_cel'), 1)
+  assert.equal(defaultLookSize('ascii'), 1)
 
   assert.equal(materialCellPx(8, 1080, 1), 8)
   assert.equal(materialCellPx(12, 1080, 1), 12)

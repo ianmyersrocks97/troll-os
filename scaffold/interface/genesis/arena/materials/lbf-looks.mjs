@@ -78,10 +78,15 @@ const HINT_BY_ID = Object.freeze({
   soft_pixel: 'Soft retro pixels',
 })
 
+const DEFAULT_SIZE_BY_ID = Object.freeze({
+  cardboard: 0.5,
+  corduroy: 0.5,
+})
+
 export const NATIVE_LOOKS = Object.freeze([
-  Object.freeze({id: 'ascii', name: 'Symbols', group: 'native', hint: HINT_BY_ID.ascii, kind: 'native-ascii', status: 'ship', passes: [], textures: [], cell: null, surface: null}),
-  Object.freeze({id: 'engraved', name: 'Engraved', group: 'native', hint: HINT_BY_ID.engraved, kind: 'native-engraved', status: 'ship', passes: [], textures: [], cell: null, surface: null}),
-  Object.freeze({id: 'original', name: 'Clean 3D', group: 'native', hint: HINT_BY_ID.original, kind: 'clean-3d', status: 'ship', passes: [], textures: [], cell: null, surface: null}),
+  Object.freeze({id: 'ascii', name: 'Symbols', group: 'native', hint: HINT_BY_ID.ascii, kind: 'native-ascii', status: 'ship', defaultSize: LOOK_SIZE_DEFAULT, passes: [], textures: [], cell: null, surface: null}),
+  Object.freeze({id: 'engraved', name: 'Engraved', group: 'native', hint: HINT_BY_ID.engraved, kind: 'native-engraved', status: 'ship', defaultSize: LOOK_SIZE_DEFAULT, passes: [], textures: [], cell: null, surface: null}),
+  Object.freeze({id: 'original', name: 'Clean 3D', group: 'native', hint: HINT_BY_ID.original, kind: 'clean-3d', status: 'ship', defaultSize: LOOK_SIZE_DEFAULT, passes: [], textures: [], cell: null, surface: null}),
 ])
 
 export const LBF_LOOKS = Object.freeze(
@@ -94,6 +99,7 @@ export const LBF_LOOKS = Object.freeze(
       hint: HINT_BY_ID[m.id] || (m.status === 'candidate' ? 'LB lab filter' : 'LB filter'),
       kind: 'lbf',
       status: m.status || 'ship',
+      defaultSize: DEFAULT_SIZE_BY_ID[m.id] ?? LOOK_SIZE_DEFAULT,
       passes: Object.freeze(m.passes.map(p => Object.freeze({
         frag: p.frag,
         scale: Math.max(0.125, Math.min(1, Number(p.scale) || 1)),
@@ -139,15 +145,20 @@ export function clampLookSize(v) {
   return Number.isFinite(n) ? Math.min(LOOK_SIZE_MAX, Math.max(LOOK_SIZE_MIN, n)) : LOOK_SIZE_DEFAULT
 }
 
+export function defaultLookSize(id) {
+  return getLook(id).defaultSize ?? LOOK_SIZE_DEFAULT
+}
+
 export function readSavedLook(storage) {
   try {
     const raw = storage?.getItem?.(LOOK_STORAGE_KEY)
     if (!raw) return {id: DEFAULT_LOOK_ID, amt: LOOK_AMT_DEFAULT, size: LOOK_SIZE_DEFAULT}
     const parsed = raw.startsWith('{') ? JSON.parse(raw) : {id: raw}
+    const id = normalizeLookId(parsed?.id)
     return {
-      id: normalizeLookId(parsed?.id),
+      id,
       amt: clampLookAmt(parsed?.amt),
-      size: clampLookSize(parsed?.size),
+      size: parsed?.size !== undefined ? clampLookSize(parsed.size) : defaultLookSize(id),
     }
   } catch {
     return {id: DEFAULT_LOOK_ID, amt: LOOK_AMT_DEFAULT, size: LOOK_SIZE_DEFAULT}

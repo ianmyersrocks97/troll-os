@@ -97,7 +97,7 @@ export function createPanels({act, jobs, get, genie, menus}) {
           el('b', {}, `Active look: ${s.lookName || 'Symbols'}`),
           button('Prev', () => act.lookStep?.(-1)),
           button('Next', () => act.lookStep?.(1)),
-          button('Reset', () => act.lookTune?.({amt: 1, size: 1})),
+          button('Reset', () => act.lookReset?.()),
         ),
         el('label.slider-row', {},
           amtOut,

@@ -12,8 +12,8 @@ import {GODS, bytesOf, nameOf, colourOf} from './gods.js'
 import {createTree, SEATS} from './tree.js'
 import {createRealm} from './realm.js'
 import {THEMES, THEME_IDS, nextTheme, normalizeTheme, readSavedTheme, saveTheme} from './themes.js'
-import {GAME_LOOKS, LOOK_GROUPS, LOOK_IDS, getLook, normalizeLookId, nextLookId, isNativeAsciiLook, clampLookAmt, clampLookSize, readSavedLook, saveLook} from '../../../scaffold/interface/genesis/arena/materials/lbf-looks.mjs'
-import {PRINT} from './sandbox/printed-body.js'
+import {GAME_LOOKS, LOOK_GROUPS, LOOK_IDS, getLook, normalizeLookId, nextLookId, isNativeAsciiLook, clampLookAmt, clampLookSize, defaultLookSize, readSavedLook, saveLook} from '../../../scaffold/interface/genesis/arena/materials/lbf-looks.mjs'
+import {setPrintMode} from './sandbox/printed-body.js'
 import {ZONE_BY_ID} from './zones.js'
 import {createBase, STARS, BASE_WORLD_SPOTS, BASE_SPELL_LOADOUT, BIOME_ORDER, getBiomeSpec, formatWantedStars} from './base.js'
 import {createPlayer} from './player.js'
@@ -254,6 +254,7 @@ async function start() {
     look: id => setLook(id),
     lookStep: delta => cycleLook(delta),
     lookTune: opts => setLook(lookId, {...opts, silent: true}),
+    lookReset: () => setLook(lookId, {amt: 1, size: defaultLookSize(lookId), silent: true}),
     lookKeepPrint(on) { lookKeepPrint = Boolean(on); syncPostAscii(); if (panels?.open === 'arcane') panels.paint() },
     chat(v) { genie.setChat(v) },
     stopAll() { jobs.stopAll(); jobs.stopHive().then(() => panels.say('Everything open was stopped.'), e => panels.say('This page’s jobs were stopped. HIVE did not answer: ' + e.message)) },
@@ -310,7 +311,7 @@ async function start() {
   let worldAsciiOn = lookId !== 'engraved', spellMode = false, buildMode = false, selectedSpell = 0
   function syncPostAscii() {
     const native = isNativeAsciiLook(lookId)
-    PRINT.uPrintMode.value = native || lookKeepPrint ? 1 : 0
+    setPrintMode(native || lookKeepPrint)
     stage.post?.setLook?.({id: lookId, amt: lookAmt, size: lookSize})
     if (!stage.post?.setRealmAscii) return
     const asciiActive = lookId === 'ascii' && worldAsciiOn
@@ -326,9 +327,11 @@ async function start() {
     }
   }
   function setLook(id, {amt, size, silent = false} = {}) {
+    const prevId = lookId
     lookId = normalizeLookId(id)
     if (amt !== undefined) lookAmt = clampLookAmt(amt)
     if (size !== undefined) lookSize = clampLookSize(size)
+    else if (lookId !== prevId) lookSize = defaultLookSize(lookId)
     if (!isNativeAsciiLook(lookId)) lastFilterLook = lookId
     if (lookId === 'ascii') worldAsciiOn = true
     else if (lookId === 'engraved') worldAsciiOn = false

@@ -4,7 +4,7 @@
 // Added: titans are hidden by what stands in front of them (the draft drew them over everything).
 import * as THREE from 'spatial-three'
 import {REALM_ASCII_RAMP, REALM_EDGE_STROKES, REALM_ASCII_GLYPHS, ASCII_MATERIAL_ROWS, REALM_PRESS_FRAGMENT, pickRealmEdgeStroke} from './realm-ascii-shader.mjs'
-import {createMaterialLookRunner, DEFAULT_LOOK_ID, LOOK_AMT_DEFAULT, LOOK_SIZE_DEFAULT, normalizeLookId, isNativeAsciiLook, clampLookAmt, clampLookSize} from './materials/lbf-looks.mjs'
+import {createMaterialLookRunner, DEFAULT_LOOK_ID, LOOK_AMT_DEFAULT, LOOK_SIZE_DEFAULT, normalizeLookId, isNativeAsciiLook, clampLookAmt, clampLookSize, defaultLookSize} from './materials/lbf-looks.mjs'
 export {REALM_ASCII_RAMP, REALM_EDGE_STROKES, REALM_ASCII_GLYPHS, ASCII_MATERIAL_ROWS, REALM_PRESS_FRAGMENT, pickRealmEdgeStroke}
 
 // Dark to light, then the broken ones, then what spells throw about.
@@ -220,12 +220,14 @@ void main(){
     look, depth: scene.depthTexture, size: uRes,
     get glyphSheet() { return prints ??= printSheet() },
     setLook({id, amt, size} = {}) {
+      const prevId = lookState.id
       if (id !== undefined) {
         lookState.id = normalizeLookId(id)
         if (!isNativeAsciiLook(lookState.id)) lookRunner.prepare(lookState.id)
       }
       if (amt !== undefined) lookState.amt = clampLookAmt(amt)
       if (size !== undefined) lookState.size = clampLookSize(size)
+      else if (lookState.id !== prevId) lookState.size = defaultLookSize(lookState.id)
       return {...lookState}
     },
     getLook() { return {...lookState} },
