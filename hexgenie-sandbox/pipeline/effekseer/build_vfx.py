@@ -11,6 +11,8 @@ import argparse
 import hashlib
 import json
 import os
+import math
+import re
 import sys
 from pathlib import Path
 
@@ -20,7 +22,8 @@ RECIPE_DIR = Path(__file__).resolve().parent / "recipes"
 if str(PIPELINE_DIR) not in sys.path:
     sys.path.insert(0, str(PIPELINE_DIR))
 
-from path_safety import PathSafetyError, ensure_parent_dir, reject_cli_path, safe_write_path, validate_asset_url
+from path_safety import (PathSafetyError, ensure_parent_dir, local_path, reject_cli_path,
+                         resolve_under_root, safe_write_path)
 
 REQUIRED_IDS = (
     "street_shockwave_slam",
@@ -42,29 +45,45 @@ def load_recipe(path: Path) -> dict:
 
 def validate_recipe(recipe: dict, expected_id: str | None = None) -> list[str]:
     errors: list[str] = []
-    ability_id = str(recipe.get("ability_id") or recipe.get("id") or "")
-    if expected_id and ability_id != expected_id:
-        errors.append(f"recipe id mismatch: {ability_id} != {expected_id}")
-    if ability_id not in REQUIRED_IDS:
-        errors.append(f"unknown ability_id: {ability_id}")
-    try:
-        validate_asset_url(str(recipe.get("effect_path") or ""))
-    except PathSafetyError as exc:
-        errors.append(str(exc))
-    if recipe.get("attachBone") not in ALLOWED_BONES:
-        errors.append(f"invalid attachBone: {recipe.get('attachBone')}")
-    try:
-        scale = float(recipe.get("scale"))
-        if scale <= 0:
-            errors.append("scale must be > 0")
-    except (TypeError, ValueError):
-        errors.append("scale must be a number > 0")
-    color = str(recipe.get("fallbackColor") or "")
-    if len(color) != 7 or not color.startswith("#"):
-        errors.append(f"fallbackColor must be #RRGGBB: {color}")
-    if not str(recipe.get("fallbackKind") or "").strip():
-        errors.append("fallbackKind is required")
+    if not isinstance(recipe, dict):
+        return ["expected recipe object"]
+    ability_id = recipe.get("ability_id")
+    if (ability_id not in REQUIRED_IDS or recipe.get("id") != ability_id
+            or expected_id is not None and ability_id != expected_id):
+        errors.append("recipe id mismatch")
+    if recipe.get("effect_path") != f"/assets/vfx/{ability_id}.efkefc":
+        errors.append("invalid effect_path")
+    if str(recipe.get("attachBone")) not in ALLOWED_BONES:
+        errors.append("invalid attachBone")
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(recipe.get("fallbackColor"))):
+        errors.append("invalid fallbackColor")
+    if not isinstance(recipe.get("fallbackKind"), str) or not recipe["fallbackKind"].strip():
+        errors.append("invalid fallbackKind")
+    duration = recipe.get("durationMs")
+    if type(duration) is not int or not 200 <= duration <= 30000:
+        errors.append("invalid durationMs")
+    emitter = recipe.get("emitter")
+    if not isinstance(emitter, dict):
+        return errors + ["missing emitter"]
+    if not isinstance(emitter.get("kind"), str) or not emitter["kind"].strip():
+        errors.append("invalid emitter kind")
+    if type(emitter.get("count")) is not int or emitter["count"] <= 0:
+        errors.append("invalid emitter count")
+    for obj, field in ((recipe, "scale"), (emitter, "lifetimeSec"), (emitter, "radius")):
+        v = obj.get(field)
+        if type(v) not in (int, float) or not 0 < v < math.inf:
+            errors.append(f"invalid {field}")
     return errors
+
+
+def match_ability(recipe: dict, ability: dict) -> list[str]:
+    errors = validate_recipe(recipe, ability["id"])
+    if errors:
+        return errors
+    vfx = ability["vfx"]
+    expected = {key: vfx.get(key) for key in ("attachBone", "scale", "fallbackKind", "fallbackColor")}
+    expected.update(effect_path=vfx.get("path"), durationMs=ability.get("durationMs"))
+    return [f"recipe mismatch: {key}" for key, value in expected.items() if recipe[key] != value]
 
 
 def _sha256_file(path: Path) -> str:
@@ -78,8 +97,8 @@ def _sha256_file(path: Path) -> str:
 def find_pinned_cli() -> dict:
     env_path = os.environ.get("HEXGENIE_EFFEKSEER_CLI", "").strip()
     env_digest = os.environ.get("HEXGENIE_EFFEKSEER_CLI_SHA256", "").strip().lower()
-    pin_file = Path(__file__).resolve().parent / "pin.json"
-    pinned = None
+    pin_file = resolve_under_root(PIPELINE_DIR / "effekseer", "pin.json")
+    raw = env_path
     expected_digest = ""
     source = None
     if env_path:
@@ -91,26 +110,30 @@ def find_pinned_cli() -> dict:
                 "cli_path": None,
                 "source": "env:HEXGENIE_EFFEKSEER_CLI",
             }
-        pinned = Path(env_path)
         expected_digest = env_digest
         source = "env:HEXGENIE_EFFEKSEER_CLI"
     elif pin_file.is_file():
-        pin = json.loads(pin_file.read_text(encoding="utf-8"))
+        pin = load_recipe(pin_file)
         raw = str(pin.get("cli_path") or "").strip()
         digest = str(pin.get("sha256") or "").strip().lower()
         if raw and len(digest) == 64:
-            pinned = Path(raw)
             expected_digest = digest
             source = "pin.json"
-    if pinned is None:
+    if not raw or not re.fullmatch(r"[a-f0-9]{64}", expected_digest):
         return {
             "status": "NOT_RUN",
             "compile": "BLOCKED",
             "reason": "no pinned local Effekseer CLI",
             "cli_path": None,
         }
-    if ".." in pinned.parts:
-        return {"status": "NOT_RUN", "compile": "BLOCKED", "reason": "pinned CLI path traversal", "cli_path": None}
+    try:
+        pinned = local_path(raw)
+        if not pinned.is_absolute():
+            pinned = pin_file.parent / pinned
+        if pinned.absolute() != pinned.resolve():
+            raise PathSafetyError("pinned CLI must not traverse links")
+    except (PathSafetyError, OSError, RuntimeError) as exc:
+        return {"status": "NOT_RUN", "compile": "BLOCKED", "reason": str(exc), "cli_path": None}
     if not pinned.is_file():
         return {
             "status": "NOT_RUN",
@@ -143,12 +166,15 @@ def write_sidecars(output_dir: Path, recipes: list[dict], cli_info: dict) -> dic
     all_present = True
     effects_meta: list[dict] = []
     for recipe in recipes:
+        errors = validate_recipe(recipe)
+        if errors:
+            raise ValueError(", ".join(errors))
         ability_id = recipe["ability_id"]
-        binary_path = output_dir / f"{ability_id}.efkefc"
+        binary_path = safe_write_path(output_dir, f"{ability_id}.efkefc")
         binary_present = binary_path.is_file() and not binary_path.is_symlink()
         if not binary_present:
             all_present = False
-        effect_status = "compiled" if binary_present else BINARY_STATUS
+        effect_status = "present_unverified" if binary_present else BINARY_STATUS
         sidecar = {
             "id": ability_id,
             "effect_path": recipe["effect_path"],
@@ -173,7 +199,7 @@ def write_sidecars(output_dir: Path, recipes: list[dict], cli_info: dict) -> dic
     catalog = {
         "version": "1.0.0",
         "generator": "hexgenie-effekseer-sidecar",
-        "binary_status": "compiled" if all_present else BINARY_STATUS,
+        "binary_status": "present_unverified" if all_present else BINARY_STATUS,
         "cli": cli_info,
         "effects": effects_meta,
     }
@@ -196,20 +222,25 @@ def main(argv: list[str] | None = None) -> int:
         output_dir = reject_cli_path(args.output_dir, SANDBOX_ROOT)
         recipes = []
         errors: list[str] = []
-        for ability_id in REQUIRED_IDS:
-            path = recipe_dir / f"{ability_id}.json"
+        manifest = load_recipe(resolve_under_root(SANDBOX_ROOT, "assets/manifests/abilities.json"))
+        abilities = manifest["abilities"]
+        if sorted(a["id"] for a in abilities) != sorted(REQUIRED_IDS):
+            raise ValueError("starter manifest and recipe index differ")
+        for ability in abilities:
+            ability_id = ability["id"]
+            path = resolve_under_root(recipe_dir, f"{ability_id}.json")
             if not path.is_file():
                 errors.append(f"missing recipe: {path.name}")
                 continue
             recipe = load_recipe(path)
-            errors.extend(validate_recipe(recipe, ability_id))
+            errors.extend(match_ability(recipe, ability))
             recipes.append(recipe)
         if errors:
             sys.stderr.write("recipe validation failed:\n- " + "\n- ".join(errors) + "\n")
             return 2
         cli_info = find_pinned_cli()
         catalog = write_sidecars(output_dir, recipes, cli_info)
-    except (PathSafetyError, ValueError, OSError, json.JSONDecodeError) as exc:
+    except (ValueError, OSError, KeyError, TypeError, AttributeError) as exc:
         sys.stderr.write(f"build_vfx failed: {exc}\n")
         return 2
     sys.stdout.write(

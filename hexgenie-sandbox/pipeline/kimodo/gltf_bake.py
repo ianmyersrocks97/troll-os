@@ -95,7 +95,7 @@ class _Buffer:
         self.data.extend(packed)
         view_index = len(self.views)
         self.views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(packed)})
-        width = {"SCALAR": 1, "VEC3": 3, "VEC4": 4}[type_name]
+        width = {"SCALAR": 1, "VEC3": 3, "VEC4": 4, "MAT4": 16}[type_name]
         self.accessors.append(
             {
                 "bufferView": view_index,
@@ -170,7 +170,18 @@ def bake_glb(clip_name: str, duration_sec: float, tracks: dict[str, dict]) -> by
     if not channels:
         raise ValueError("clip must contain at least one animation channel")
 
+    # Rest transforms contain only translations. Invert their cumulative
+    # offsets in column-major order, one matrix per joint in skin order.
+    world = {}
+    inverse = []
+    for bone in BONE_ORDER:
+        parent = world.get(BONE_PARENT[bone], (0, 0, 0))
+        world[bone] = tuple(a + b for a, b in zip(parent, BONE_REST_TRANSLATION[bone]))
+        x, y, z = world[bone]
+        inverse.append((1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -x, -y, -z, 1))
+    bind = buf.add_floats([v for row in inverse for v in row], "MAT4", *_minmax_vec(inverse))
     gltf = {
+        "skins": [{"skeleton": 0, "joints": list(range(len(BONE_ORDER))), "inverseBindMatrices": bind}],
         "asset": {"version": "2.0", "generator": "hexgenie-procedural-baker"},
         "scene": 0,
         "scenes": [{"name": "HexGenieClipScene", "nodes": [0]}],
@@ -188,7 +199,9 @@ def bake_glb(clip_name: str, duration_sec: float, tracks: dict[str, dict]) -> by
     bin_chunk = struct.pack("<II", len(bin_bytes), CHUNK_BIN) + bin_bytes
     total = 12 + len(json_chunk) + len(bin_chunk)
     header = struct.pack("<III", GLB_MAGIC, GLB_VERSION, total)
-    return header + json_chunk + bin_chunk
+    payload = header + json_chunk + bin_chunk
+    verify_glb(payload, duration_sec)
+    return payload
 
 
 def clip_tracks_for(clip_stem: str, duration_sec: float) -> dict[str, dict]:
@@ -303,3 +316,80 @@ def clip_tracks_for(clip_stem: str, duration_sec: float) -> dict[str, dict]:
         }
 
     raise ValueError(f"no procedural clip recipe for {clip_stem}")
+
+
+def verify_glb(data: bytes, duration_sec: float | None = None) -> None:
+    """Check the factory's embedded, tightly packed float animation profile."""
+    def require(ok, message):
+        if not ok:
+            raise ValueError(message)
+
+    def index(items, i):
+        require(type(i) is int and 0 <= i < len(items), f"invalid index {i}")
+        return items[i]
+
+    try:
+        require(struct.unpack_from("<III", data) == (GLB_MAGIC, 2, len(data)), "invalid GLB header")
+        size, kind = struct.unpack_from("<II", data, 12)
+        require(kind == CHUNK_JSON and size % 4 == 0 and size + 28 <= len(data), "invalid JSON chunk")
+        doc = json.loads(data[20:20 + size].decode("utf-8"))
+        length, kind = struct.unpack_from("<II", data, 20 + size)
+        binary = memoryview(data)[28 + size:]
+        require(kind == CHUNK_BIN and length == len(binary) and length % 4 == 0, "invalid BIN chunk")
+        require(doc["asset"]["version"] == "2.0" and doc["buffers"] == [{"byteLength": length}],
+                "expected glTF 2.0 with one embedded buffer")
+        require(doc["nodes"] == _nodes() and index(doc["scenes"], doc["scene"])["nodes"] == [0],
+                "invalid seven-bone hierarchy")
+        skin, = doc["skins"]
+        require(skin["skeleton"] == 0 and skin["joints"] == list(range(len(BONE_ORDER))), "invalid joints")
+
+        views = doc["bufferViews"]
+        for view in views:
+            offset, size = view.get("byteOffset", 0), view["byteLength"]
+            require(view["buffer"] == 0 and "byteStride" not in view and
+                    type(offset) is int and type(size) is int and offset >= 0 and size > 0
+                    and offset % 4 == size % 4 == 0 and offset + size <= length, "invalid bufferView")
+        decoded = []
+        for acc in doc["accessors"]:
+            view = index(views, acc["bufferView"])
+            width = {"SCALAR": 1, "VEC3": 3, "VEC4": 4, "MAT4": 16}[acc["type"]]
+            count = acc["count"]
+            require(acc["componentType"] == FLOAT and type(count) is int and count > 0
+                    and acc.get("byteOffset", 0) == 0 and "sparse" not in acc
+                    and count * width * 4 == view["byteLength"], "invalid accessor")
+            start = view.get("byteOffset", 0)
+            rows = list(struct.iter_unpack(f"<{width}f", binary[start:start + view["byteLength"]]))
+            require(all(math.isfinite(v) for row in rows for v in row), "non-finite sample")
+            for key, bound in zip(("min", "max"), _minmax_vec(rows)):
+                require(len(acc[key]) == width and all(math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-7)
+                        for a, b in zip(acc[key], bound)), "invalid accessor bounds")
+            decoded.append(rows)
+
+        matrices = index(decoded, skin["inverseBindMatrices"])
+        require(len(matrices) == len(BONE_ORDER) and len(matrices[0]) == 16, "invalid inverse binds")
+        animation, = doc["animations"]
+        samplers = animation["samplers"]
+        targets = set()
+        used = set()
+        for channel in animation["channels"]:
+            sampler = index(samplers, channel["sampler"])
+            used.add(channel["sampler"])
+            target = channel["target"]
+            index(doc["nodes"], target["node"])
+            key = target["node"], target["path"]
+            require(key not in targets and sampler.get("interpolation", "LINEAR") == "LINEAR",
+                    "duplicate track or invalid interpolation")
+            targets.add(key)
+            times = index(decoded, sampler["input"])
+            rows = index(decoded, sampler["output"])
+            width = {"translation": 3, "rotation": 4}[target["path"]]
+            require(len(times) == len(rows) >= 2 and len(rows[0]) == width and len(times[0]) == 1
+                    and times[0][0] == 0 and all(a < b for a, b in zip(times, times[1:])), "invalid keyframes")
+            if duration_sec is not None:
+                require(math.isclose(times[-1][0], duration_sec, abs_tol=1e-5), "clip duration mismatch")
+            if width == 4:
+                require(all(abs(math.hypot(*row) - 1) < 1e-5 for row in rows), "invalid quaternion")
+        require(len(used) == len(samplers) and {t[1] for t in targets} == {"rotation", "translation"},
+                "invalid animation channels")
+    except (KeyError, TypeError, IndexError, OverflowError, struct.error, AttributeError) as exc:
+        raise ValueError(f"malformed GLB structure: {exc}") from exc
