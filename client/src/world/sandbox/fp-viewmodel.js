@@ -9,6 +9,7 @@ import {blowPose, guardOf, counter, CONTACT} from './arm-moves.js'
 import {SIGN_CATALOG} from '../../input/handSigns.js'
 import {createMyr5Material} from './myr5-shading.js'
 import {printBody} from './printed-body.js'
+import {wearHands} from './player-hands.js'
 
 export const FACTOR_SYMBOL_SHAPES = Object.freeze({
   elem_fire_t1: 'triangle_up',     // Fire Element (alchemical upward flame)
@@ -408,7 +409,7 @@ function buildArticulatedHand(THREE, sideSign, mats, trackGeo) {
     fingers.push({mcp, pip, index: i, isThumb: Boolean(f.isThumb)})
   }
 
-  return {root, wrist, sigilRing, fingers, sideSign}
+  return {root, wrist, forearm, sigilRing, fingers, sideSign}
 }
 
 /**
@@ -517,6 +518,16 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, in
     set visible(v) { visible = Boolean(v) },
     /** Off while the camera looks at him from outside. The overlay itself stays, for the picture's depth is made with it. */
     set hands(on) { slots.left.rig.root.visible = slots.right.rig.root.visible = on }, get hands() { return slots.left.rig.root.visible },
+
+    /** Real hands (player-hands.js) over the built ones, as soon as their pack is read. */
+    wear(gltf) {
+      const plate = createMyr5Material(THREE, {primary: '#d8a98a', finish: 'satin', roughness: .62, metalness: .05, keyStrength: .55, clarity: false, asciiMaterial: 'character'})
+      const joint = createMyr5Material(THREE, {primary: '#3a3f58', finish: 'matte', roughness: .8, metalness: .1, keyStrength: .5, clarity: false, asciiMaterial: 'character'})
+      for (const m of [plate, joint]) { trackMat(m); printBody(m, {skin: 1, cellPx: 5.6, lean}) }
+      wearHands({THREE, gltf, slots, mats: {plate, joint, metal: metalMat}})
+      const sleeve = trackGeo(new THREE.CylinderGeometry(.088, .044, .84, 14))
+      for (const s of [slots.left, slots.right]) { s.rig.forearm.geometry = sleeve; s.rig.forearm.position.set(0, 0, .6); s.anchor.y = -.245; s.rig.root.scale.setScalar(1.1) }
+    },
 
     resize(newAspect) {
       if (Number.isFinite(newAspect) && newAspect > 0.2) {
@@ -661,6 +672,9 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, in
           -s * 0.22 + lag.yaw * 1.4 + punchRy,
           s * 0.10 + lag.roll + punchRz - s * 0.35 * guardBlend + s * up.rz * ready - tilt * .16
         )
+
+        slot.fingers?.update(dt, (slot.punchT >= 0 || guardBlend > .45 || readyBlend > .45 ? SIGN_CATALOG.fist_guard : spec).pose_freeze_frame,
+          slot.signId === 'idle_open' && slot.punchT < 0 && guardBlend < .45 && readyBlend < .45, lag)
 
         // Wrist sigil glow flare on confirmation pop
         slot.rig.sigilRing.scale.setScalar(1 + popCurve * 0.35 + castThrust * 0.25)

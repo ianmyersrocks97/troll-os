@@ -150,6 +150,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
 
   // ---- Skyrim-style Dual First-Person Viewmodel Hands + Doctor Strange Time-Stone Rings (depth-cleared overlay)
   const viewmodel = createFirstPersonViewmodel({THREE, lean, ink: stage?.post?.glyphSheet ? {uniforms: inkUniforms(stage.post), INK, INK_BLEND} : null, fov: 60, aspect: stage?.camera?.aspect || 16 / 9})
+  if (GLTFLoader && typeof document !== 'undefined') Promise.resolve().then(() => new GLTFLoader().parseAsync(bytesOf('player-hands'), '')).then(g => viewmodel.wear(g), () => {})   // without the pack he keeps the built hands
   const punchAnim = {combo: 0, lastAt: 0}
   let prevYaw = 0, prevPitch = 0
 
