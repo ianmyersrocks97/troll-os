@@ -9,6 +9,7 @@ import {FONT, bundle, godPacks, handTracking, licences, root, template, titanPac
 import {GODS} from '../scaffold/interface/genesis/arena/roster.mjs'
 import {TITANS} from '../scaffold/interface/genesis/arena/clips.mjs'
 import life from './src/world/sandbox/life-lock.json' with {type: 'json'}
+import walkers from './src/world/sandbox/walker-lock.json' with {type: 'json'}
 import boardInventory from '../scaffold/interface/genesis/spatial/boards/inventory.json' with {type: 'json'}
 
 const here = import.meta.dirname, target = join(here, 'WorldTree.local.html'), text = name => readFileSync(join(here, name), 'utf8').replaceAll('\r', '')
@@ -44,6 +45,8 @@ function sceneBoards() {
 // Coaches, enemies and adverts of the seven biomes.
 const bodiesDir = join(here, '..', 'scaffold/interface/genesis/arena/bodies'), adsDir = join(here, 'src/world/sandbox/ads')
 const biomeLife = () => [template('hands-license', readFileSync(join(bodiesDir, 'player-hands-LICENSE.txt'), 'utf8').replaceAll('\r', '')), ...Object.entries(life.bodies).map(([id, hash]) => template(id, verified(join(bodiesDir, id + '.glb'), hash))), ...Object.entries(life.ads).map(([id, hash]) => template('ad-' + id, verified(join(adsDir, id + '.jpg'), hash)))]
+// Gods who only walk in the city of their advert: no seat at the tree, no role. Made by the hive (pipelines/pantheon_3d/make_god.py).
+const walkerPacks = () => Object.entries(walkers.packs).map(([file, pin]) => template('god-' + pin.god, verified(join(here, 'src/world/sandbox/walkers', file), pin.sha256)))
 // The head model is not part of the arena's pins. It goes in only as exactly the file named in face-lock.json; until then Z and X lean.
 function faceModel() {
   const {sha256} = JSON.parse(text('face-lock.json')), path = process.env.HX_FACE || join(here, 'models', 'face_landmarker.task')
@@ -55,7 +58,7 @@ const vite = await import(pathToFileURL(cityRequire.resolve('vite')))
 const app = await bundle(vite, join(here, 'src/world/main.js')), worker = await bundle(vite, 'forge/worker.mjs')
 const html = text('shell.html')
   .replace('/*STYLE*/', () => text('world.css').replace('FONT_DATA', () => FONT().toString('base64')))
-  .replace('<!--DATA-->', () => [...licences(), ...godPacks(), ...sceneBoards(), ...Object.keys(TITANS).map(titanPack), ...critterPacks(), ...biomeLife(), handTracking(), faceModel()].join('\n'))
+  .replace('<!--DATA-->', () => [...licences(), ...godPacks(), ...sceneBoards(), ...Object.keys(TITANS).map(titanPack), ...critterPacks(), ...biomeLife(), ...walkerPacks(), handTracking(), faceModel()].join('\n'))
   .replace('/*APP*/', () => (`const forgeWorkerSource=${JSON.stringify(worker)};\n` + app).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--'))
 if (html.includes(root)) throw Error('Build output names a local path')
 if (process.argv.includes('--check')) { if (readFileSync(target, 'utf8') !== html) throw Error('Rebuild with client/build.mjs') } else writeFileSync(target, html)

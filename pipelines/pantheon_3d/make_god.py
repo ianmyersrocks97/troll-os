@@ -33,6 +33,31 @@ HOLDS = {
     "harp": ("about 55 cm, cradled in the left arm and played with the right hand", ("apollo",)),
     "scroll": ("about 40 cm, held up in the left hand and read from", ("iris",)),
 }
+# The 24 had their side views judged one by one. Here a stride in the side view gives the mesh a second pair of shoes (Thor, 26 Dec), and "the face
+# is not visible" wiped Janus' second face off the back of his head.
+TURN = {
+    "left": "Rotate the same character 90 degrees: exact side profile, facing the left edge of the image, showing the left side of the body. Standing still with "
+            "both feet together, no step: the near leg completely hides the far leg, so only one leg and only one shoe can be seen.",
+    "back": "Rotate the same character 180 degrees: seen exactly from behind, showing everything on the back of the head, the back and the heels. The character looks away from the camera.",
+}
+# Marked by eye on finished bodies, where the lending god's marks do not fit: joints as in gods.json, robe as in pack_home.GODS (long clothes that
+# ballooned at the knee: where they end, how much they swing), views the mesh is made from. All three are always painted and looked at, but a side
+# view that still strides is left out, as for Hephaestus himself; without a mark the lending god's own views count;
+# face: how far to move the face picture (x, y in pixels of face.png) when onto_face finds no face, as under Thor's helmet;
+# one_sided: draw only the outside, for white cloth whose inner wall shows in grey patches once the body is thinned out (on boots it opens cracks);
+# mend_back: one more edit of the finished back view, for something there that no words brought out (six tries for Janus' second face).
+MARKS = {
+    "saraswati": {"robe": (.09, .5), "one_sided": True},
+    "hestia": {"robe": (.1, .5), "one_sided": True},
+    "amun": {"robe": (.14, .5), "one_sided": True},
+    "nike": {"robe": (.17, .5), "one_sided": True},
+    "freya": {"joints": {"shoulder": [.107, .71], "elbow": [.195, .633], "wrist": [.285, .572], "hip": [.055, .46], "knee": [.07, .23], "ankle": [.083, .055], "toe": [.095, .02]}},
+    "thor": {"face": (0, 26)},
+    "khepri": {"face": (0, 12), "joints": {"ankle": [.097, .065], "toe": [.117, .02]}},
+    "janus": {"one_sided": True, "mend_back": "Replace the hair on the back of this man's head with a golden metal mask of a bearded man's face: golden forehead, two eyes, nose, mouth and beard, "
+                           "looking straight at the camera, as if he had a second, golden face at the back of his head. Keep the laurel wreath, the body seen from behind, the "
+                           "clothes, the pose, the arms, the feet, the size and the plain grey background exactly as they are."},
+}
 LEDGER_HOURS = 6                                         # an older start without an end is a forgotten entry, not a running job
 
 
@@ -80,6 +105,7 @@ def on_card(job, root, stage):
     if others:
         sys.exit(f"the graphics card is in use by {', '.join(others)}; nothing was started")
     gg.GODS, gg.REFS, gg.WORK = json.loads((root / "gods.json").read_text("utf8")), root / "refs", root / "work"
+    gg.TURN = TURN
 
     def pictures(god, spec, seed, force):
         front = gg.REFS / god / "front.png"
@@ -88,11 +114,15 @@ def on_card(job, root, stage):
             shutil.move(gg.edit(f"Replace the person with a completely different character: {spec['look']}. From the reference image keep only the pose, the body "
                                 f"proportions and the place in the frame; do not keep its face, hair, clothes or colours. Facing the camera exactly. {gg.POSE} {gg.CLEAN}",
                                 [guide], seed, 896, 1152), front)
+        back = gg.REFS / god / "back.png"
+        mend = None if back.exists() else MARKS.get(god, {}).get("mend_back")
         gg.refs(god, spec, seed, force)                  # the front is there, so this paints the other views from it
+        if mend:
+            shutil.move(gg.edit(mend, [gg.upload(back, f"{god}_back.png")], seed, 896, 1152), back)
         gg.item_refs(god, spec, seed, force)
 
     def meshes(god, spec, seed, force):
-        gg.mesh(god, spec, seed, force)
+        gg.mesh(god, {**spec, "views": spec["mesh_views"]}, seed, force)
         gg.item_mesh(god, spec, seed, force)
 
     gg.STAGES = {"pictures": pictures, "meshes": meshes}
@@ -182,7 +212,36 @@ def look_for_marks(job, root, *extra):
     face_marks.main()
 
 
+def shift(raw, picture):
+    """How far to move the face picture (x, y in pixels) so its eyes, nose and mouth lie on those of the mesh. Both: those four places. (0, 0) when they
+    disagree, for then the bake is too smeared to go by, as on Selene."""
+    import numpy as np
+    off = np.asarray(raw, float) - np.asarray(picture, float)
+    return (0, 0) if np.ptp(off, 0).max() > 20 else tuple(int(v) for v in off.mean(0).round())
+
+
+def onto_face(job, root):
+    """The mesh's head is not always where the picture has it: Freya's eyes came out on her helmet, 45 px too high (26 Dec)."""
+    import face_marks as fm
+    import numpy as np
+    from PIL import Image
+    folder = root / "work" / job["name"]
+    finder = fm.vision.FaceLandmarker.create_from_options(fm.vision.FaceLandmarkerOptions(
+        base_options=fm.BaseOptions(model_asset_path=str(Path(sys.prefix) / "face_landmarker.task")), min_face_detection_confidence=.1, min_face_presence_confidence=.1))
+    pictures = [Image.open(folder / n).convert("RGB") for n in ("raw_face.png", "face.png")]
+    found = [finder.detect(fm.mp.Image(image_format=fm.mp.ImageFormat.SRGB, data=np.asarray(p))).face_landmarks for p in pictures]
+    x, y = shift(*([(f[0][i].x * p.width, f[0][i].y * p.height) for i in (468, 473, 1, 13)] for f, p in zip(found, pictures))) if all(found) else (0, 0)
+    x, y = MARKS.get(job["name"], {}).get("face", (x, y))
+    print(f"{job['name']} face moved {x:+d} {y:+d} px")
+    if x or y:
+        face = pictures[1]
+        moved = Image.new("RGB", face.size, face.getpixel((5, 5)))
+        moved.paste(face, (x, y))
+        moved.save(folder / "face.png")
+
+
 def eyes(job, root):
+    onto_face(job, root)
     look_for_marks(job, root, "--eyes")
 
 
@@ -198,7 +257,9 @@ def pack(job, root):
     home.OUT, home.MARKS = root / "output", json.loads((root / "faces.json").read_text("utf8"))
     base = {k: v for k, v in home.GODS[job["body"]].items() if k not in ("role", "domain", "place", "seed", "robe")}      # his job, his clothes: not his body
     held = {k: v for k, v in base["item"].items() if k not in ("twin", "scale")}     # those two repair or slim one god's own item
-    home.GODS[god] = {**base, "role": None, "place": "unassigned", "seed": job["colour"], "item": {**held, "file": item, "name": item.replace("_", " ").title()}}
+    home.GODS[god] = {**base, "role": None, "one_sided": MARKS.get(god, {}).get("one_sided"), "place": "unassigned", "seed": job["colour"], "item": {**held, "file": item, "name": item.replace("_", " ").title()}}
+    if "robe" in MARKS.get(god, {}):
+        home.GODS[god]["robe"] = MARKS[god]["robe"]
     home.WORK[god] = home.WORK[job["body"]]
     home.faces.build = functools.partial(faces.build, arched=True)      # here, so the packer of the 24 stays as it is
     pins = {}
@@ -225,7 +286,7 @@ def main():
         sys.exit(str(e))
     import pack_home
     base, held = json.loads((HERE / "gods.json").read_text("utf8"))[job["body"]], pack_home.GODS[job["body"]]["item"]["file"]
-    spec = {"system": "made by the hive", "crops": {}, "look": job["look"], "views": list(VIEWS), "height": base.get("height", 1.8), "joints": {**base["joints"], "borrowed": True}, "face_as_framed": True,
+    spec = {"system": "made by the hive", "crops": {}, "look": job["look"], "views": list(VIEWS), "mesh_views": MARKS.get(job["name"], {}).get("views", base.get("views", list(VIEWS))), "height": base.get("height", 1.8), "joints": {**base["joints"], **MARKS.get(job["name"], {}).get("joints", {}), "borrowed": True}, "face_as_framed": True,
             "items": {job["item"]: {"look": job["item_look"], "length": base["items"][held]["length"]}}}
     (root / "gods.json").write_text(json.dumps({job["name"]: spec}, indent=1), "utf8")      # always from the checked order, never from an earlier step
     {"pictures": pictures, "meshes": meshes, "body": body, "eyes": eyes, "pack": pack}[stage](job, root)
