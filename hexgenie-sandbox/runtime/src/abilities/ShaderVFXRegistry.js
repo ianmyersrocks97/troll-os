@@ -146,6 +146,11 @@ export class ShaderVFXRegistry {
         uOrigin: { value: new THREE.Vector2(0.5, 0.5) },
         uProgress: { value: 0 },
         uColor: { value: new THREE.Color('#38bdf8') },
+        uStageAura: { value: 0 },
+        uStageConstruct: { value: 0 },
+        uStageSlash: { value: 0 },
+        uStageBeam: { value: 0 },
+        uStageBurst: { value: 0 },
       },
       transparent: true,
       depthTest: false,
@@ -245,7 +250,7 @@ export class ShaderVFXRegistry {
     return rt
   }
 
-  render(viewportWidth, viewportHeight) {
+  render(viewportWidth, viewportHeight, stageWeights = null) {
     if (!this.renderer || this._activePasses.length === 0) return { rendered: 0, halfResPasses: 0 }
 
     const prevAutoClear = this.renderer.autoClear
@@ -272,6 +277,13 @@ export class ShaderVFXRegistry {
         u.uIntensity.value = pass.intensity
         u.uOrigin.value.copy(pass.origin)
         u.uColor.value.copy(pass.color)
+        if (u.uStageAura && stageWeights) {
+          u.uStageAura.value = stageWeights.aura ?? 0
+          u.uStageConstruct.value = stageWeights.construct ?? 0
+          u.uStageSlash.value = stageWeights.slash ?? 0
+          u.uStageBeam.value = stageWeights.beam ?? 0
+          u.uStageBurst.value = stageWeights.burst ?? 0
+        }
 
         this._fxMesh.material = pass.material
 

@@ -459,9 +459,14 @@ export function compiledSpellToAbility(spell) {
     hitboxType = 'ground_sphere'
   }
 
-  const shaderSpec = shaderMap[assetTier]
+  const choreo = spell?.choreography || null
+  const shaderSpec = choreo?.shaderId && choreo?.shaderPath
+    ? { id: choreo.shaderId, path: choreo.shaderPath }
+    : shaderMap[assetTier]
   const cooldownMs = Math.max(250, Math.round((spell?.mechanics?.cooldown_sec ?? 2.0) * 1000))
-  const durationMs = Math.min(3500, Math.max(700, 700 + tier * 420))
+  const durationMs = choreo?.durationMs
+    ? Math.min(6000, Math.max(1200, Math.round(choreo.durationMs)))
+    : Math.min(3500, Math.max(700, 700 + tier * 420))
   const tickIntervalMs = Math.max(100, 240 - tier * 25)
   const tickCount = Math.max(1, Math.floor(durationMs / tickIntervalMs) + 1)
 

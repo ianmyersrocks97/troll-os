@@ -189,6 +189,21 @@ try {
     const pressure = api.runPressureTest(2)
     const pressurePassUi = document.getElementById('status-line')?.textContent || ''
 
+    // Verify live forgeFromPrompt in Chromium WebGL2 (3-stage sakura blade storm + overlapping cast cap + 1-stage beam)
+    const forgedA = api.forgeFromPrompt(
+      'I want a power that summons pedals around me and then becomes large standing Katana blades. that then turn into millions of cherry blossom petals that are razor sharp and slice everything to pieces and in the direct front of me.',
+    )
+    api.forgeFromPrompt(
+      'I want a power that summons pedals around me and then becomes large standing Katana blades. that then turn into millions of cherry blossom petals that are razor sharp and slice everything to pieces and in the direct front of me.',
+    )
+    const overlapInstances = api.choreographyRenderer.activeInstanceCount
+    const s2Info = api.seekChoreography(0.45)
+    const s3Info = api.seekChoreography(0.76)
+
+    const forgedBeam = api.forgeFromPrompt('Fire a giant laser beam forward')
+    const beamInfo = api.seekChoreography(0.5)
+    api.choreographyRenderer.dispose()
+
     // Verify R2-2: forced pressure test failure MUST report FAIL in both report and HUD status-line
     const origTrigger = api.abilityManager.triggerCompiledSpell.bind(api.abilityManager)
     let forcedFailReport = null
@@ -215,6 +230,16 @@ try {
       forcedFailStatus: forcedFailReport?.status,
       forcedFailViolations: forcedFailReport?.violations?.length ?? 0,
       forcedFailUi,
+      forgePromptCheck: {
+        stageCount: forgedA.compiled.choreography.stages.length,
+        hasSpuriousIce: forgedA.compiled.grammar_tokens.includes('ICE'),
+        overlapInstances,
+        stage2Constructs: s2Info?.visibleConstructs ?? 0,
+        stage3Constructs: s3Info?.visibleConstructs ?? -1,
+        stage3Slice: s3Info?.sliceStrength ?? 0,
+        beamStageKind: forgedBeam.compiled.choreography.stages[0]?.kind,
+        beamSlashWeight: beamInfo?.weights?.slash ?? -1,
+      },
     }
   })
 
@@ -270,6 +295,20 @@ try {
     gestureRes.forcedFailUi.includes('Pressure Test PASS')
   ) {
     throw new Error(`Forced pressure test failure UI check failed: ${JSON.stringify({ status: gestureRes.forcedFailStatus, ui: gestureRes.forcedFailUi })}`)
+  }
+  const fpc = gestureRes.forgePromptCheck
+  if (
+    !fpc ||
+    fpc.stageCount !== 3 ||
+    fpc.hasSpuriousIce ||
+    fpc.overlapInstances > 400 ||
+    fpc.stage2Constructs < 8 ||
+    fpc.stage3Constructs !== 0 ||
+    fpc.stage3Slice <= 0.5 ||
+    fpc.beamStageKind !== 'BEAM_CHANNEL' ||
+    fpc.beamSlashWeight !== 0
+  ) {
+    throw new Error(`Live forgeFromPrompt WebGL2 check failed: ${JSON.stringify(fpc)}`)
   }
 
   // --- PART B: Built static dist/ served from /sub/path/ (mandatory — never silently skip) ---
