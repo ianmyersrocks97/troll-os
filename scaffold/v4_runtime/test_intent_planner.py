@@ -215,3 +215,58 @@ def test_p0_raw_text_and_fragments_never_leak_into_emitted_graph():
 
     out_bad_deps = IntentPlanner(router_det, _drivers(), deterministic_planners={"bad_deps": _bad_deps_planner}).plan(secret)
     assert out_bad_deps["status"] == "declined"
+
+
+def _recipe():
+    g = json.loads(json.dumps({"graph_id": "5b0f6a5e-3c1d-4d57-9a43-6e1f0c7d2b94", "schema_version": "1.0.0", "status": "draft", "agent": {"pantheon_id": "daedalus", "mcp_server": "studio"},
+                               "intent": {"raw_dialogue": "", "distilled_prompt": "x", "deliverable_summary": "Made {{title}}"}, "nodes": _valid_model_plan()["nodes"],
+                               "parameters": {"title": {"type": "string", "value": "Hello", "default": "Hello", "label": "Title", "constraints": {"pattern": "[A-Z][a-z]+"}},
+                                              "size": {"type": "enum", "value": "big", "default": "big", "label": "Size", "constraints": {"options": ["big", "small"]}},
+                                              "seen": {"type": "string", "value": "", "default": "", "label": "Code"}}}))
+    g["nodes"][0]["layer2_param_refs"] = ["title", "size", "seen"]
+    g["nodes"][0]["layer3_execution"]["command_template"] = "render_card(title={{title}}, size={{size}}, seen={{seen}})"
+    return g
+
+
+def _answers(*replies):
+    seen, left = [], list(replies)
+
+    def handler(req):
+        seen.append(json.loads(req.content))
+        reply = left.pop(0)
+        return httpx.Response(200, json={"choices": [{"message": {"content": reply if isinstance(reply, str) else json.dumps(reply)}}]})
+    return IntentPlanner(DirectRouter(transport=httpx.MockTransport(handler)), _drivers()), seen
+
+
+def test_fill_puts_the_models_own_answer_in_the_recipe_and_leaves_the_persons_field():
+    planner, seen = _answers({"title": "Moon", "size": "small"})
+    out = planner.fill("a small moon card", _recipe(), data_class="P1", guide="GUIDE", leave=("seen",))
+    values = {k: p["value"] for k, p in out["graph"]["parameters"].items()}
+    assert out["status"] == "planned" and out["requires_approval"] and values == {"title": "Moon", "size": "small", "seen": ""}
+    assert out["graph"]["nodes"] == _recipe()["nodes"] and out["model_calls"] == 1 and out["tries"][0]["refused"] is None
+    asked = seen[0]["response_format"]["json_schema"]["schema"]
+    assert asked["properties"]["size"]["enum"] == ["big", "small"] and "seen" not in asked["properties"]
+    assert "GUIDE" in seen[0]["messages"][0]["content"] and "a small moon card" in seen[0]["messages"][0]["content"]
+
+
+def test_fill_sends_a_refused_order_back_with_the_reason():
+    def no_small_moon(order):
+        if order == {"title": "Moon", "size": "small"}:
+            raise ValueError("a moon is not small")
+    planner, seen = _answers({"title": "moon!", "size": "small"}, {"title": "Moon", "size": "small"}, {"title": "Moon", "size": "big"})
+    out = planner.fill("a moon", _recipe(), data_class="P1", check=no_small_moon, leave=("seen",))
+    assert out["status"] == "planned" and out["order"] == {"title": "Moon", "size": "big"}
+    assert [bool(t["refused"]) for t in out["tries"]] == [True, True, False] and "a moon is not small" in seen[2]["messages"][0]["content"]
+
+
+@pytest.mark.parametrize("bad", ["not json", [1], {"title": "Moon"}, {"title": "Moon", "size": "huge"}, {"title": "Moon", "size": "big", "seen": "yes"}, {"title": 5, "size": "big"}])
+def test_fill_never_accepts_a_malformed_answer(bad):
+    planner, seen = _answers(*[bad] * 6)                 # the router asks once more by itself inside each try
+    out = planner.fill("a moon", _recipe(), data_class="P1", leave=("seen",))
+    assert out["status"] == "declined" and out["graph"] is None and len(out["tries"]) == 3 and len(seen) == 6
+
+
+@pytest.mark.parametrize("text,label", [("a moon", "P0"), ("a moon", "speech"), ("  ", "P1")])
+def test_fill_asks_nobody_about_private_or_empty_words(text, label):
+    planner, seen = _answers()
+    assert planner.fill(text, _recipe(), data_class=label)["status"] == "declined" and not seen

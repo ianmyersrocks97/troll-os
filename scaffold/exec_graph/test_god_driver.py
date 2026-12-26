@@ -516,3 +516,20 @@ def test_marks_hold_only_what_the_stages_read():
     for name, marks in make_god.MARKS.items():
         assert set(marks) <= {"robe", "one_sided", "joints", "views", "face", "mend_back"}, name
         assert set(marks.get("views", ["front"])) <= set(make_god.VIEWS), name
+
+
+def test_a_wish_becomes_an_order_by_the_drivers_own_rule():
+    """The whole question must fit the router's limit, also when the first answer pairs an item with a god who does not hold it."""
+    import httpx
+
+    from scaffold.v4_runtime.intent_planner import IntentPlanner
+    from scaffold.v4_runtime.router import DirectRouter
+    good, asked = {**ORDER, "name": "testa"}, []
+    left = [{**good, "kind": "harp"}, {**good, "name": "zeus"}, good]
+
+    def answer(request):
+        asked.append(json.loads(request.content)["messages"][0]["content"])
+        return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(left.pop(0))}}]})
+    out = IntentPlanner(DirectRouter(transport=httpx.MockTransport(answer)), DRIVERS).fill("Make me Testa. " * 10, GOD, data_class="P1", check=D._order, guide=D.GUIDE, leave=("seen",))
+    assert out["status"] == "planned" and out["order"] == good and out["graph"]["parameters"]["seen"]["value"] == ""
+    assert "does not hold a harp" in asked[1] and "already exists" in asked[2]

@@ -29,6 +29,21 @@ FACES = Path(os.environ.get("HIVE_PANTHEON_FACES", "D:/hive-work/pantheon-faces-
 _spec = importlib.util.spec_from_file_location("pantheon_make_god", PIPELINE / "make_god.py")
 make_god = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(make_god)                       # its check() is the one rule for an order, here and in every stage
+RECIPE = Path(__file__).parent / "examples/god.json"
+# What the painter needs in an order, learned on the first gods. For whoever turns a wish into one: a person, or the local model through IntentPlanner.fill.
+_gods = json.loads((PIPELINE / "gods.json").read_text("utf8"))
+GUIDE = (
+    "The order goes to a painter who knows nothing about gods and paints only what the words name. Keep everything the wish asks for, and fill in the rest from what is known "
+    "of this god: age, build, clothes and colours of the right people and climate.\n"
+    "look: one line, 40 to 80 words, visible things only, in this order: name and whether man or woman; build; head and face; colour of the eyes; hair and what is on the head; "
+    "clothes with material and colour: first what is worn on the body and how long it is, then what lies over it; arms; shoes. Both hands are empty here: never mention the item in look. No action, mood, magic or background. "
+    "If the wish gives the god the head of an animal, say right after the name that the whole head is that of a real animal and which, then its fur or feathers with the colour, its ears, its muzzle or beak "
+    "and its eyes, and where the fur ends on the neck; then no human face and no human hair.\n"
+    "item_look: starts with what the item really is, by its usual name, no article; then its shape from top to bottom, material and colour; exactly one object, nobody holding it.\n"
+    "kind: only says how big the item is and how it is held; it never changes what the item is. body: one of the names behind that kind, of the same sex and build where there is one. They are: "
+    + "; ".join(f"{b}, {_gods[b]['look'].split(', ')[1]}" for _, bodies in make_god.HOLDS.values() for b in bodies) + ".\n"
+    "name: only the god's own name. seed: any number."
+)
 
 
 def stage(name: str, python: Path, job: Path) -> None:

@@ -25,11 +25,11 @@ JOB = {"name": SLUG, "look": TEXT, "item": SLUG, "item_look": TEXT, "kind": r"[a
 # Kind of item -> what it must be like, and the bodies whose grip and task were made for it. Bodies with marks, poses or colour repairs that
 # fit only themselves are left out, and so are Odin and Merlin: their arms and head reach out for a wide hat and wide sleeves.
 HOLDS = {
-    "staff": ("1.5 to 2.1 m, stands upright beside him, one end on the ground", ("athena", "hera", "sun_wukong")),
-    "sceptre": ("about 1 m, held upright by its lower third", ("hermes", "zeus")),
-    "orb": ("about 40 cm, rests on the open palm, nothing below it", ("prometheus", "atlas")),
+    "staff": ("anything as tall as a person or taller, such as a spear, trident, crook or pole: 1.5 to 2.1 m, stands upright beside him, one end on the ground", ("athena", "hera", "sun_wukong")),
+    "sceptre": ("anything with a handle that is held up in one fist, such as a rod, torch, bell or mirror: about 1 m, held upright by its lower third", ("hermes", "zeus")),
+    "orb": ("anything without a handle that lies in one hand, such as a globe, bowl, flame or fruit: about 40 cm, rests on the open palm, nothing below it", ("prometheus", "atlas")),
     "pen": ("about 40 cm, a thin tool with its working point down", ("daedalus", "brigid")),
-    "hammer": ("about 85 cm, a heavy head on a handle", ("hephaestus",)),
+    "hammer": ("anything that strikes, such as a hammer, axe or club: about 85 cm, a heavy head on a handle", ("hephaestus",)),
     "harp": ("about 55 cm, cradled in the left arm and played with the right hand", ("apollo",)),
     "scroll": ("about 40 cm, held up in the left hand and read from", ("iris",)),
 }
