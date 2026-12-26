@@ -35,12 +35,12 @@ _gods = json.loads((PIPELINE / "gods.json").read_text("utf8"))
 GUIDE = (
     "The order goes to a painter who knows nothing about gods and paints only what the words name. Keep everything the wish asks for, and fill in the rest from what is known "
     "of this god: age, build, clothes and colours of the right people and climate.\n"
-    "look: one line, 40 to 80 words, visible things only, in this order: name and whether man or woman; build; head and face; colour of the eyes; hair and what is on the head; "
+    "look: one line, 40 to 80 words, visible things only, in this order: name and whether man or woman; build, with shoulders and arms; head and face; colour of the eyes; hair and what is on the head; "
     "clothes with material and colour: first what is worn on the body and how long it is, then what lies over it; arms; shoes. Both hands are empty here: never mention the item in look. No action, mood, magic or background. "
     "The head and face are human, with hair, unless the WISH itself says the head is an animal's; animals that only belong to the god do not count. Only if it does, say right after the name that the whole head is that of a real animal and which, then its fur or feathers with the colour, its ears, its muzzle or beak "
     "and its eyes, and where the fur ends on the neck; then no human face and no human hair.\n"
     "item_look: the item as this god's own people made and used it. Starts with what it really is, by its usual name, no article; then its shape from top to bottom, material and colour; exactly one object, nobody holding it.\n"
-    "kind: choose it first, by how the real item is held; it never changes what the item is. body: then one of the names behind that kind, and no other name. It lends only a pose, the painter still paints the man or woman you describe; so another sex is fine, a wrong kind is not. They are: "
+    "kind: choose it first, by how the real item is held; it never changes what the item is. body: then one of the names behind that kind, and no other name. It lends the pose, and its build can show through: take the same sex when that kind has one, but never a wrong kind for its sake. They are: "
     + "; ".join(f"{b}, {_gods[b]['look'].split(', ')[1]}" for _, bodies in make_god.HOLDS.values() for b in bodies) + ".\n"
     "name: only the god's own name. seed: any number."
 )

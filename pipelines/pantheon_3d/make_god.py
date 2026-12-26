@@ -111,8 +111,9 @@ def on_card(job, root, stage):
         front = gg.REFS / god / "front.png"
         if not front.exists():
             guide = gg.upload(root / "pose.png", f"{god}_pose.png")
-            shutil.move(gg.edit(f"Replace the person with a completely different character: {spec['look']}. From the reference image keep only the pose, the body "
-                                f"proportions and the place in the frame; do not keep its face, hair, clothes or colours. Facing the camera exactly. {gg.POSE} {gg.CLEAN}",
+            shutil.move(gg.edit(f"Replace the person with a completely different character: {spec['look']}. From the reference image keep only the pose, the size "
+                                f"and the heights of head, shoulders, hands, hips, knees and feet in the frame; do not keep its sex, muscles, build, face, hair, clothes or colours: "
+                                f"the new character has exactly the sex and build described. Facing the camera exactly. {gg.POSE} {gg.CLEAN}",
                                 [guide], seed, 896, 1152), front)
         back = gg.REFS / god / "back.png"
         mend = None if back.exists() else MARKS.get(god, {}).get("mend_back")
