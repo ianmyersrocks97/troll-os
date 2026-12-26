@@ -41,6 +41,7 @@ def load_bridge_config(path: Path = DEFAULT_CONFIG_PATH) -> dict[str, dict[str, 
     apps: dict[str, dict[str, Any]] = {}
     for app_id, spec in data["apps"].items():
         spdx = str(spec.get("spdx", "")).upper()
+        # D13 forbidden licence guard (never bundled).
         if "AGPL" in spdx:
             raise ValueError(f"D13: AGPL app refused in app_bridge.yaml: {app_id}")
         args = [str(a) for a in spec.get("disable_scripts_args", ())]

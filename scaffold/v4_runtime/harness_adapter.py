@@ -27,7 +27,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
-from scaffold.v4_runtime.router import DirectRouter
+from scaffold.v4_runtime.router import AuditRejectedError, DirectRouter
 
 HARNESS_ROOT = Path(__file__).resolve().parents[1] / "sovereign_harness"
 LLAMA_SWAP_YAML = Path(__file__).resolve().parents[1] / "config" / "llama-swap.yaml"
@@ -44,8 +44,8 @@ class HarnessImportError(ImportError):
     """A harness module could not be imported from scaffold/sovereign_harness."""
 
 
-class HarnessAuditRejected(RuntimeError):
-    """Raised inside AuditedRouter._local_chat when a decline_on finding fires (router declines gracefully)."""
+class HarnessAuditRejected(AuditRejectedError):
+    """Raised inside AuditedRouter._local_chat / _local_repair_chat when a decline_on finding fires."""
 
 
 def harness_module(name: str):
@@ -180,9 +180,7 @@ class AuditedRouter(DirectRouter):
                              telemetry_record(report, route="hive-router", upstream=endpoint))
         return report
 
-    def _local_chat(self, text: str, endpoint: str | None = None, model: str | None = None,
-                    request_extra: dict | None = None) -> dict:
-        reply = super()._local_chat(text, endpoint, model, request_extra)
+    def _enforce_audit(self, reply: dict, endpoint: str | None, model: str | None) -> dict:
         report = self._audit_reply(reply, endpoint or self.endpoint, model or self.model)
         hit = self.decline_on & set(report["categories"])
         if hit:
@@ -190,6 +188,28 @@ class AuditedRouter(DirectRouter):
             raise HarnessAuditRejected("harness audit rejected local reply: " + ",".join(sorted(hit)))
         self._pending_audit = report
         return reply
+
+    def _local_chat(self, text: str, endpoint: str | None = None, model: str | None = None,
+                    request_extra: dict | None = None, *,
+                    response_schema: dict[str, Any] | None = None,
+                    schema_name: str = "hive_response",
+                    _req_calls: list[int] | None = None) -> dict:
+        reply = super()._local_chat(
+            text, endpoint, model, request_extra,
+            response_schema=response_schema, schema_name=schema_name, _req_calls=_req_calls,
+        )
+        return self._enforce_audit(reply, endpoint, model)
+
+    def _local_repair_chat(self, repair_prompt: str, endpoint: str, model: str,
+                           request_extra: dict | None = None, *,
+                           response_schema: dict[str, Any] | None = None,
+                           schema_name: str = "hive_response",
+                           _req_calls: list[int] | None = None) -> dict:
+        reply = super()._local_repair_chat(
+            repair_prompt, endpoint, model, request_extra,
+            response_schema=response_schema, schema_name=schema_name, _req_calls=_req_calls,
+        )
+        return self._enforce_audit(reply, endpoint, model)
 
     def _why(self, action_id, target, mode, confidence, payload_class, destination, why_line, **extra) -> dict:
         if mode == "local-model" and self._pending_audit is not None:

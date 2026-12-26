@@ -73,6 +73,25 @@ def test_charter_section_12_module_headers() -> None:
     assert DATA_CLASS_MAX == "P1"
 
 
+def test_intent_planner_forwards_voice_request_under_voice_priority() -> None:
+    from scaffold.gateway.vram_swap import enter_voice_priority
+    from scaffold.v4_runtime.intent_planner import IntentPlanner
+    from scaffold.v4_runtime.router import DirectRouter
+
+    seen: list[bool] = []
+
+    class _SpyRouter(DirectRouter):
+        def route(self, text, **kwargs):
+            seen.append(bool(kwargs.get("voice_request", False)))
+            return {"mode": "declined", "reason": "voice_priority_yield", "model_calls": 0}
+
+    planner = IntentPlanner(_SpyRouter(respect_voice_priority=True), drivers={"fs": {"read": {}}})
+    with enter_voice_priority():
+        planner.plan("read notes", voice_request=False)
+        planner.plan("read notes", voice_request=True)
+    assert seen == [False, True]
+
+
 # ---------------------------------------------------------------------------
 # 1. AG-UI 1.0 Gateway
 # ---------------------------------------------------------------------------
@@ -1186,6 +1205,58 @@ def test_offline_integrity_detects_ws_wss_and_ipv6(tmp_path: Path) -> None:
     assert by_line[1]["host"] == "evil.example.net"
     assert by_line[2]["host"] == "evil.example.org"
     assert by_line[3]["host"] == "2001:db8::1"
+
+
+def test_offline_integrity_arena_backtick_xmlns_and_template_url_fetch_blocked(tmp_path: Path) -> None:
+    ok_bt = tmp_path / "ok_backtick.mjs"
+    ok_bt.write_text('const el = document.createElementNS(`http://www.w3.org/1999/xhtml`, "div");\n', encoding="utf-8")
+    assert audit_offline_integrity(ok_bt)["passed"] is True
+
+    bad_bt = tmp_path / "bad_backtick.mjs"
+    bad_bt.write_text('const el = document.createElementNS(`http://www.w3.org/1999/xhtml${x}`, "div");\n', encoding="utf-8")
+    assert audit_offline_integrity(bad_bt)["passed"] is False
+
+    bad_fetch = tmp_path / "bad_fetch.mjs"
+    bad_fetch.write_text(
+        "\n".join(
+            [
+                'fetch("https://github.com/JetBrains/JetBrainsMono");',
+                'fetch("https://scripts.sil.org/OFL");',
+                'fetch("http://www.apache.org/licenses/LICENSE-2.0");',
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    rep = audit_offline_integrity(bad_fetch)
+    assert rep["passed"] is False
+    assert sorted(v["line"] for v in rep["violations"]) == [1, 2, 3]
+
+
+def test_router_yields_to_voice_priority_m6():
+    import httpx
+    from scaffold.gateway.vram_swap import enter_voice_priority
+    from scaffold.v4_runtime.router import DirectRouter
+
+    calls = []
+
+    def handler(request):
+        calls.append(str(request.url))
+        return httpx.Response(200, json={"model": "local-second", "choices": [{"message": {"content": "ok"}}]})
+
+    r = DirectRouter(transport=httpx.MockTransport(handler))
+    with enter_voice_priority():
+        yielded = r.route("background task")
+        assert yielded["mode"] == "declined"
+        assert yielded["reason"] == "voice_priority_yield"
+        assert yielded["model_calls"] == 0
+        assert calls == []
+        # Voice request itself still runs during voice priority.
+        voice_out = r.route("spoken question", voice_request=True)
+        assert voice_out["mode"] == "local-model" and voice_out["result"] == "ok" and len(calls) == 1
+    # Once voice priority exits, background requests proceed normally.
+    after = r.route("background task")
+    assert after["mode"] == "local-model" and len(calls) == 2
 
 
 def test_patch_gate_decodes_git_octal_quoted_paths() -> None:

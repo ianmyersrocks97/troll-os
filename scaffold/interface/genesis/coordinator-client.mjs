@@ -455,6 +455,12 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     playWorkPiece: body => req('/api/play/work-piece', {method: 'POST', body}),
     playFocusSession: body => req('/api/play/focus-session', {method: 'POST', body}),
     getOpsStatus: (month) => req('/api/ops/status' + (month ? '?month=' + encodeURIComponent(month) : '')),
+    getHearthLedger: (month) => req('/api/hearth/ledger' + (month ? '?month=' + encodeURIComponent(month) : '')),
+    verifyHearthAnswer: (body) => req('/api/hearth/verify-answer', {method: 'POST', body}),
+    getHearthNotes: () => req('/api/hearth/notes'),
+    saveHearthNote: (name, content) => req('/api/hearth/notes', {method: 'POST', body: {name, content}}),
+    deleteHearthNote: (name) => req(`/api/hearth/notes/${encodeURIComponent(String(name))}`, {method: 'DELETE'}),
+    getHearthModules: () => req('/api/hearth/modules'),
     aguiSnapshot: () => req('/api/agui/snapshot'),
 
     connectAgUiEvents(onEvent, {lastSeq, onError, reconnectMs = 0} = {}) {

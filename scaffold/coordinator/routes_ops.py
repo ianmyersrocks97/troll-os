@@ -41,12 +41,12 @@ class _NoStoreRoute(APIRoute):
         return handler
 _EXTERNAL_HOLD = (
     {"app": "Actual Budget", "licence": "MIT", "pin": "PINNED_NOT_PULLED (v26.12.0-alpine)", "port": "127.0.0.1:18610", "legal": "HOLD (D13)"},
-    {"app": "wger", "licence": "AGPL-3.0", "pin": "PINNED_NOT_PULLED (2.7.0)", "port": "127.0.0.1:18650", "legal": "HOLD (D13)"},
-    {"app": "Bigcapital", "licence": "AGPL-3.0", "pin": "KEEP_EXTERNAL (HIVE-488)", "port": "127.0.0.1:8085", "legal": "HOLD (D13)"},
-    {"app": "Firefly III", "licence": "AGPL-3.0", "pin": "REJECTED_DUPLICATE", "legal": "HOLD (D13)"},
+    {"app": "wger", "licence": "Network copyleft (D13 counsel hold)", "pin": "PINNED_NOT_PULLED (2.7.0)", "port": "127.0.0.1:18650", "legal": "HOLD (D13)"},
+    {"app": "Bigcapital", "licence": "Network copyleft (D13 counsel hold)", "pin": "KEEP_EXTERNAL (HIVE-488)", "port": "127.0.0.1:8085", "legal": "HOLD (D13)"},
+    {"app": "Firefly III", "licence": "Network copyleft (D13 counsel hold)", "pin": "REJECTED_DUPLICATE", "legal": "HOLD (D13)"},
     {"app": "Dolibarr", "licence": "GPL-3.0", "pin": "HOLD_UNTIL_NEEDED", "legal": "HOLD (D13)"},
     {"app": "ERPNext", "licence": "GPL-3.0", "pin": "HOLD_UNTIL_NEEDED", "legal": "HOLD (D13)"},
-    {"app": "Twenty CRM", "licence": "Mixed (AGPL-3.0 + Enterprise + MIT)", "pin": "HOLD_UNTIL_NEEDED", "legal": "HOLD (D13)"},
+    {"app": "Twenty CRM", "licence": "Mixed network copyleft + Enterprise + MIT (D13 counsel hold)", "pin": "HOLD_UNTIL_NEEDED", "legal": "HOLD (D13)"},
 )
 
 

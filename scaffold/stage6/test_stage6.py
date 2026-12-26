@@ -38,12 +38,19 @@ def test_profile_crud_and_persistence(tmp_path):
     c = m.create_profile("Kid", "child")
     assert [p["kind"] for p in m.list_profiles()] == ["adult", "child"]
     assert m.get_profile(c)["boundaries"]["data_class_max"] == "P1"
+    assert m.get_profile(c)["boundaries"]["allow_remote"] is False
     assert m.get_profile(c)["prefs"]["reading_level"] == "easy"
+    m.update_boundaries(c, {"allow_remote": True})
+    assert m.get_profile(c)["boundaries"]["allow_remote"] is True
+    m.update_boundaries(c, {"allow_remote": False})
+    m.add_memory(a, "SECRET-MEMORY-42")
     m.update_preferences(a, {"motion_reduced": True, "notes": ["short answers at work", "metric units"]})
     m.update_boundaries(a, remove=["quiet_hours"])
     m.switch_active(a)
     m.close()
+    assert b"SECRET-MEMORY-42" not in (tmp_path / "profiles.sqlite").read_bytes()
     m2 = ProfileManager(tmp_path)
+    assert m2.memories(a) == ["SECRET-MEMORY-42"]
     p = m2.get_profile(a)
     assert p["prefs"]["motion_reduced"] is True and "metric units" in p["prefs"]["notes"]
     assert "quiet_hours" not in p["boundaries"]
@@ -53,6 +60,74 @@ def test_profile_crud_and_persistence(tmp_path):
         m2.get_profile(c)
     assert m2.db_path.name == "profiles.sqlite"
     m2.close()
+
+
+def test_profile_encryption_passphrase_migration_lost_key_and_legacy_child_i16_i18(tmp_path):
+    import sqlite3
+
+    # Seed legacy plaintext rows + child profile missing allow_remote.
+    db_file = tmp_path / "profiles.sqlite"
+    c = sqlite3.connect(str(db_file))
+    c.executescript(
+        """
+        CREATE TABLE profiles(id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL,
+          prefs TEXT NOT NULL, boundaries TEXT NOT NULL, created REAL NOT NULL);
+        CREATE TABLE memories(profile_id TEXT NOT NULL, text TEXT NOT NULL);
+        CREATE TABLE tasks(profile_id TEXT NOT NULL, title TEXT NOT NULL);
+        CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT);
+        INSERT INTO profiles VALUES('p_kid', 'Kid', 'child', '{}', '{}', 1.0);
+        INSERT INTO memories VALUES('p_kid', 'LEGACY-MEM');
+        INSERT INTO tasks VALUES('p_kid', 'LEGACY-TASK');
+        """
+    )
+    c.commit()
+    c.close()
+
+    # Passphrase mode derives key without creating profiles.keymat and migrates plaintext rows.
+    pm = ProfileManager(tmp_path, passphrase="my-strong-passphrase")
+    try:
+        assert not (tmp_path / "profiles.keymat").exists()
+        assert pm.get_profile("p_kid")["boundaries"]["allow_remote"] is False
+        assert pm.get_profile("p_kid")["boundaries"]["data_class_max"] == "P1"
+        assert pm.memories("p_kid") == ["LEGACY-MEM"]
+        assert pm.tasks("p_kid") == ["LEGACY-TASK"]
+        pm.add_task("p_kid", "NEW-SECRET-TASK")
+    finally:
+        pm.close()
+    raw = db_file.read_bytes()
+    assert b"LEGACY-MEM" not in raw and b"LEGACY-TASK" not in raw and b"NEW-SECRET-TASK" not in raw
+
+    # Lost keymat with enc:v1: rows refuses to silently generate a new key.
+    d2 = tmp_path / "keymat_case"
+    d2.mkdir()
+    pm2 = ProfileManager(d2)
+    a2 = pm2.create_profile("Adult", "adult")
+    pm2.add_memory(a2, "KEEP-ME")
+    pm2.close()
+    (d2 / "profiles.keymat").unlink()
+    with pytest.raises(PermissionError, match="profiles.keymat missing"):
+        ProfileManager(d2)
+
+    # N3: migrating from profiles.keymat to passphrase re-encrypts all rows, deletes keymat, and rejects wrong passphrase.
+    d3 = tmp_path / "keymat_to_pass"
+    d3.mkdir()
+    pm3 = ProfileManager(d3)
+    a3 = pm3.create_profile("Owner", "adult")
+    pm3.add_memory(a3, "KEYMAT-MEM")
+    pm3.add_task(a3, "KEYMAT-TASK")
+    pm3.close()
+    assert (d3 / "profiles.keymat").exists()
+
+    pm3_pass = ProfileManager(d3, passphrase="upgraded-passphrase")
+    try:
+        assert not (d3 / "profiles.keymat").exists()
+        assert pm3_pass.memories(a3) == ["KEYMAT-MEM"]
+        assert pm3_pass.tasks(a3) == ["KEYMAT-TASK"]
+    finally:
+        pm3_pass.close()
+
+    with pytest.raises(PermissionError, match="wrong profile passphrase"):
+        ProfileManager(d3, passphrase="wrong-passphrase")
 
 
 @pytest.mark.parametrize("bad", [

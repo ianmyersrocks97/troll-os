@@ -52,13 +52,17 @@ ALLOWED_SCHEMA_URIS: frozenset[str] = frozenset(
     }
 )
 
-# Exact SHA-256 hashes (LF-normalized) of the two bundled static license <template> elements:
+# Exact SHA-256 hashes (LF-normalized) of the bundled static license <template> elements:
 # - JetBrains Mono SIL OFL 1.1 (<template id="license"> in HexGenieOS.html & Pantheon.local.html)
-# - three.js MIT License (<template id="three-license"> in Pantheon.local.html)
+# - three.js MIT License (<template id="three-license"> in Pantheon.local.html & Arena.local.html)
+# - JetBrains Mono SIL OFL 1.1 (<template id="font-license"> in Arena.local.html)
+# - MediaPipe Apache 2.0 (<template id="mp-license"> in Arena.local.html)
 PINNED_LICENSE_TEMPLATE_SHA256: frozenset[str] = frozenset(
     {
         "9dba9f45587f10559722865381a24a2dfa1404cff33e9ae41e012d845b62c367",
         "045a3480f88de950b25ab428edff436abbc64a135f8c787e75452b995231e14e",
+        "6215d143730998718dc252ebcc3cd7b0b42b4684376806e37092af6718465c8e",
+        "8708477965f28419cda2a20849c0cbb29fbd6554fd94e238f63e3a79e1036638",
     }
 )
 
@@ -186,7 +190,7 @@ _PROTO_REL_RE = re.compile(
 )
 _ANY_PROTO_REL_RE = re.compile(r"//" + _PROTO_REL_AUTHORITY, re.IGNORECASE)
 _XMLNS_PREFIX_RE = re.compile(
-    r"""(?:<[A-Za-z][A-Za-z0-9:_-]*(?:\s+[^<>]*)?\s+xmlns(?::[A-Za-z0-9_-]+)?\s*=\s*["']?|\.\s*(?:createElementNS|setAttributeNS)\s*\(\s*["'])$""",
+    r"""(?:<[A-Za-z][A-Za-z0-9:_-]*(?:\s+[^<>]*)?\s+xmlns(?::[A-Za-z0-9_-]+)?\s*=\s*["']?|\.\s*(?:createElementNS|setAttributeNS)\s*\(\s*(?P<nq>["'`]))$""",
     re.IGNORECASE,
 )
 _SCHEMA_PREFIX_RE = re.compile(r"""^\s*["']?\$schema["']?\s*:\s*(?P<sq>["'])$""")
@@ -324,8 +328,12 @@ def scan_file(
                 prefix = line[: m.start()]
 
                 # Permit standard XML namespaces strictly in xmlns="..." attributes or createElementNS/setAttributeNS calls
-                if url in ALLOWED_XMLNS_URIS and _XMLNS_PREFIX_RE.search(prefix):
-                    continue
+                if url in ALLOWED_XMLNS_URIS:
+                    xm = _XMLNS_PREFIX_RE.search(prefix)
+                    if xm is not None:
+                        nq = xm.group("nq")
+                        if nq is None or line[m.end() : m.end() + 1] == nq:
+                            continue
 
                 # Permit JSON Schema identifiers strictly as standalone $schema metadata lines
                 if url in ALLOWED_SCHEMA_URIS:

@@ -24,7 +24,7 @@ HANDSFREE_LEVEL = "H0"  # Typed/button confirmation only
 EXPORT_SCHEMA = "hexgenie.export.all.v2"
 CONFIG_ALLOWLIST = ("tools.yaml", "apps.yaml", "preferences.yaml")  # never litellm.config.yaml / .env
 SKILL_FILES = ("SKILL.md", "hive.capability.yaml")
-_KEY_SUFFIXES = (".key", ".pem")
+_KEY_SUFFIXES = (".key", ".pem", ".keymat")
 _KEY_DIRS = ("v4_keys",)
 _KEY_NAMES = (".env", "litellm.config.yaml")
 _PRIVATE_KEY_RE = re.compile(rb"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")
@@ -75,6 +75,53 @@ def _copy_sqlite_file(src: Path, dest_path: Path) -> None:
         conn.close()
 
 
+def _export_decrypted_profiles_db(
+    profiles_dir: Path,
+    dest_path: Path,
+    *,
+    passphrase: str | None = None,
+) -> None:
+    """Copy profiles.sqlite to dest_path with memories/tasks decrypted for standalone reading."""
+    _copy_sqlite_file(profiles_dir / "profiles.sqlite", dest_path)
+    dst = sqlite3.connect(str(dest_path))
+    try:
+        tables = {
+            r[0]
+            for r in dst.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+        }
+        has_mem = "memories" in tables
+        has_tasks = "tasks" in tables
+        if not has_mem and not has_tasks:
+            return
+        mem_rows = dst.execute("SELECT rowid, profile_id, text FROM memories").fetchall() if has_mem else []
+        task_rows = dst.execute("SELECT rowid, profile_id, title FROM tasks").fetchall() if has_tasks else []
+        needs_decrypt = any(
+            isinstance(val, str) and val.startswith("enc:v1:")
+            for _, _, val in (*mem_rows, *task_rows)
+        )
+        if not needs_decrypt:
+            return
+        from scaffold.stage6.profiles import ProfileManager
+
+        pm = ProfileManager(profiles_dir, passphrase=passphrase)
+        try:
+            with dst:
+                for rowid, pid, raw_text in mem_rows:
+                    dst.execute(
+                        "UPDATE memories SET text=? WHERE rowid=?",
+                        (pm._decrypt_memory(pid, raw_text), rowid),
+                    )
+                for rowid, pid, raw_title in task_rows:
+                    dst.execute(
+                        "UPDATE tasks SET title=? WHERE rowid=?",
+                        (pm._decrypt_task(pid, raw_title), rowid),
+                    )
+        finally:
+            pm.close()
+    finally:
+        dst.close()
+
+
 def graceful_exit_export(
     dest_dir: str | Path,
     *,
@@ -90,6 +137,7 @@ def graceful_exit_export(
     stage6_planning_dir: Path | None = None,
     config_dir: Path | None = None,
     skills_dir: Path | None = None,
+    profiles_passphrase: str | None = None,
 ) -> dict[str, Any]:
     if not confirm_t2 or not readback_phrase.strip():
         raise PermissionError("HV4-11: Graceful Exit is a T2 action; confirm_t2 and a read-back phrase are required")
@@ -140,7 +188,12 @@ def graceful_exit_export(
     add_sqlite(v4_trust_db, "v4_trust_export.sqlite")
     add_sqlite(v4_ledger_db, "v4_ledger_export.sqlite")
     if stage6_profiles_dir is not None:
-        add_sqlite(Path(stage6_profiles_dir) / "profiles.sqlite", "stage6_profiles_export.sqlite")
+        pdir = Path(stage6_profiles_dir)
+        psrc = pdir / "profiles.sqlite"
+        if psrc.is_file():
+            out = dest / "stage6_profiles_export.sqlite"
+            _export_decrypted_profiles_db(pdir, out, passphrase=profiles_passphrase)
+            files.append(out)
     if stage6_planning_dir is not None:
         add_sqlite(Path(stage6_planning_dir) / "projects.sqlite", "stage6_projects_export.sqlite")
         if (Path(stage6_planning_dir) / "meal_plans.json").is_file():
@@ -293,7 +346,8 @@ def main(argv: list[str] | None = None) -> int:
         hive_store = hive_ts.store
     try:
         res = graceful_exit_export(
-            a.dest, membrane=mem, confirm_t2=True, readback_phrase=a.readback, hive_store=hive_store, **kw
+            a.dest, membrane=mem, confirm_t2=True, readback_phrase=a.readback, hive_store=hive_store,
+            profiles_passphrase=passphrase, **kw
         )
     finally:
         mem.close()

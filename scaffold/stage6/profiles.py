@@ -1,11 +1,17 @@
 """Rank 1: household profiles, editable preferences/boundaries, fail-closed Guest sandbox."""
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
+import os
 import re
 import secrets
 import sqlite3
 import time
+
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from . import check_actor, confine
 
@@ -23,6 +29,7 @@ _STRUCT = {
     "work_start": lambda v: isinstance(v, str) and bool(re.match(r"^([01]\d|2[0-3]):[0-5]\d$", v)),
     "work_end": lambda v: isinstance(v, str) and bool(re.match(r"^([01]\d|2[0-3]):[0-5]\d$", v)),
     "accounts_enabled": lambda v: isinstance(v, bool),
+    "allow_remote": lambda v: isinstance(v, bool),
 }
 _MAX_NOTE = 280
 _MAX_NOTES = 50
@@ -48,8 +55,156 @@ def _validate_settings(d: dict) -> dict:
     return out
 
 
+_ENC_PREFIX = "enc:v1:"
+_KDF_ITERATIONS = 200_000
+_KEY_CHECK_PLAINTEXT = b"hexgenie:profile:keycheck:v1"
+_KEY_CHECK_AAD = b"meta:key_check"
+
+
+def _has_encrypted_rows(db: sqlite3.Connection) -> bool:
+    for tbl, col in (("memories", "text"), ("tasks", "title")):
+        row = db.execute(f"SELECT 1 FROM {tbl} WHERE {col} LIKE ? LIMIT 1", (_ENC_PREFIX + "%",)).fetchone()
+        if row is not None:
+            return True
+    return False
+
+
+def _make_key_check(aead: AESGCM) -> str:
+    nonce = secrets.token_bytes(12)
+    return _ENC_PREFIX + base64.b64encode(nonce + aead.encrypt(nonce, _KEY_CHECK_PLAINTEXT, _KEY_CHECK_AAD)).decode("ascii")
+
+
+def _verify_key_against_db(db: sqlite3.Connection, aead: AESGCM) -> None:
+    row = db.execute("SELECT v FROM meta WHERE k='key_check'").fetchone()
+    if row is not None:
+        raw = base64.b64decode(row[0][len(_ENC_PREFIX):].encode("ascii"), validate=True)
+        try:
+            pt = aead.decrypt(raw[:12], raw[12:], _KEY_CHECK_AAD)
+        except InvalidTag as exc:
+            raise PermissionError("wrong profile passphrase or key") from exc
+        if pt != _KEY_CHECK_PLAINTEXT:
+            raise PermissionError("wrong profile passphrase or key")
+        return
+    # Legacy DB without key_check: verify by decrypting one existing enc:v1: row if present.
+    for tbl, col, aad_fn in (
+        ("memories", "text", lambda pid: pid.encode("utf-8")),
+        ("tasks", "title", lambda pid: f"{pid}:task".encode("utf-8")),
+    ):
+        sample = db.execute(
+            f"SELECT profile_id, {col} FROM {tbl} WHERE {col} LIKE ? LIMIT 1",
+            (_ENC_PREFIX + "%",),
+        ).fetchone()
+        if sample is not None:
+            raw = base64.b64decode(sample[1][len(_ENC_PREFIX):].encode("ascii"), validate=True)
+            try:
+                aead.decrypt(raw[:12], raw[12:], aad_fn(sample[0]))
+            except InvalidTag as exc:
+                raise PermissionError("wrong profile passphrase or key") from exc
+            return
+
+
+def _reencrypt_with_new_key(db: sqlite3.Connection, old_aead: AESGCM, new_aead: AESGCM) -> None:
+    def _reenc(aad: bytes, stored: str) -> str:
+        if isinstance(stored, str) and stored.startswith(_ENC_PREFIX):
+            raw = base64.b64decode(stored[len(_ENC_PREFIX):].encode("ascii"), validate=True)
+            pt = old_aead.decrypt(raw[:12], raw[12:], aad)
+        else:
+            pt = stored.encode("utf-8")
+        nonce = secrets.token_bytes(12)
+        return _ENC_PREFIX + base64.b64encode(nonce + new_aead.encrypt(nonce, pt, aad)).decode("ascii")
+
+    mem_rows = db.execute("SELECT rowid, profile_id, text FROM memories").fetchall()
+    task_rows = db.execute("SELECT rowid, profile_id, title FROM tasks").fetchall()
+    with db:
+        for rowid, pid, val in mem_rows:
+            db.execute("UPDATE memories SET text=? WHERE rowid=?", (_reenc(pid.encode("utf-8"), val), rowid))
+        for rowid, pid, val in task_rows:
+            db.execute("UPDATE tasks SET title=? WHERE rowid=?", (_reenc(f"{pid}:task".encode("utf-8"), val), rowid))
+        db.execute("INSERT OR REPLACE INTO meta VALUES('key_check', ?)", (_make_key_check(new_aead),))
+
+
+def _derive_passphrase_key(db: sqlite3.Connection, passphrase: str) -> bytes:
+    row = db.execute("SELECT v FROM meta WHERE k='kdf_salt'").fetchone()
+    if row is not None:
+        salt = base64.b64decode(row[0].encode("ascii"), validate=True)
+    else:
+        salt = secrets.token_bytes(16)
+        db.execute("INSERT OR IGNORE INTO meta VALUES('kdf_salt', ?)", (base64.b64encode(salt).decode("ascii"),))
+        db.commit()
+        salt = base64.b64decode(
+            db.execute("SELECT v FROM meta WHERE k='kdf_salt'").fetchone()[0].encode("ascii"),
+            validate=True,
+        )
+    return hashlib.pbkdf2_hmac("sha256", passphrase.encode("utf-8"), salt, _KDF_ITERATIONS, dklen=32)
+
+
+def _load_or_create_key(
+    state_dir,
+    db: sqlite3.Connection,
+    supplied: bytes | None,
+    passphrase: str | None,
+) -> bytes:
+    if supplied is not None:
+        if not isinstance(supplied, (bytes, bytearray)) or len(supplied) != 32:
+            raise ValueError("encryption_key must be exactly 32 bytes")
+        key = bytes(supplied)
+        _verify_key_against_db(db, AESGCM(key))
+        if db.execute("SELECT 1 FROM meta WHERE k='key_check'").fetchone() is None:
+            db.execute("INSERT OR REPLACE INTO meta VALUES('key_check', ?)", (_make_key_check(AESGCM(key)),))
+            db.commit()
+        return key
+    key_path = confine(state_dir, "profiles.keymat")
+    if passphrase is not None:
+        if not isinstance(passphrase, str) or not passphrase:
+            raise ValueError("passphrase must be a non-empty string")
+        new_key = _derive_passphrase_key(db, passphrase)
+        new_aead = AESGCM(new_key)
+        if key_path.exists():
+            old_key = key_path.read_bytes()
+            if len(old_key) != 32:
+                raise ValueError("profiles.keymat must contain exactly 32 bytes")
+            old_aead = AESGCM(old_key)
+            _verify_key_against_db(db, old_aead)
+            _reencrypt_with_new_key(db, old_aead, new_aead)
+            key_path.unlink(missing_ok=True)
+            return new_key
+        _verify_key_against_db(db, new_aead)
+        if db.execute("SELECT 1 FROM meta WHERE k='key_check'").fetchone() is None:
+            db.execute("INSERT OR REPLACE INTO meta VALUES('key_check', ?)", (_make_key_check(new_aead),))
+            db.commit()
+        return new_key
+    if key_path.exists():
+        raw = key_path.read_bytes()
+        if len(raw) != 32:
+            raise ValueError("profiles.keymat must contain exactly 32 bytes")
+        _verify_key_against_db(db, AESGCM(raw))
+        if db.execute("SELECT 1 FROM meta WHERE k='key_check'").fetchone() is None:
+            db.execute("INSERT OR REPLACE INTO meta VALUES('key_check', ?)", (_make_key_check(AESGCM(raw)),))
+            db.commit()
+        return raw
+    if _has_encrypted_rows(db):
+        raise PermissionError("profiles.keymat missing while encrypted rows exist; refusing to generate a new key")
+    key = secrets.token_bytes(32)
+    try:
+        with open(key_path, "xb") as fh:
+            fh.write(key)
+        try:
+            os.chmod(key_path, 0o600)
+        except OSError:
+            pass
+    except FileExistsError:
+        key = key_path.read_bytes()
+        if len(key) != 32:
+            raise ValueError("profiles.keymat must contain exactly 32 bytes")
+    _verify_key_against_db(db, AESGCM(key))
+    if db.execute("SELECT 1 FROM meta WHERE k='key_check'").fetchone() is None:
+        db.execute("INSERT OR REPLACE INTO meta VALUES('key_check', ?)", (_make_key_check(AESGCM(key)),))
+        db.commit()
+    return key
+
+
 class ProfileManager:
-    def __init__(self, state_dir):
+    def __init__(self, state_dir, *, encryption_key: bytes | None = None, passphrase: str | None = None):
         self.db_path = confine(state_dir, "profiles.sqlite")
         self._db = sqlite3.connect(self.db_path, check_same_thread=False)
         self._db.executescript(
@@ -63,6 +218,13 @@ class ProfileManager:
             """
         )
         self._db.commit()
+        try:
+            self._mem_key = _load_or_create_key(state_dir, self._db, encryption_key, passphrase)
+            self._aead = AESGCM(self._mem_key)
+            self._migrate_plaintext_rows()
+        except Exception:
+            self._db.close()
+            raise
         self._guest = None  # ephemeral, in-memory only; never written to disk
 
     def close(self):
@@ -86,6 +248,7 @@ class ProfileManager:
         boundaries = _validate_settings(boundaries or {})
         if kind == "child":
             boundaries.setdefault("data_class_max", "P1")
+            boundaries.setdefault("allow_remote", False)
             prefs.setdefault("reading_level", "easy")
         if bootstrap_legacy_comms and (self.list_profiles() or self._meta("legacy_comms_owner")):
             raise ValueError("legacy communications can only be bound on initial setup")
@@ -112,8 +275,12 @@ class ProfileManager:
         ).fetchone()
         if not row:
             raise KeyError(profile_id)
+        bounds = json.loads(row[4])
+        if row[2] == "child":
+            bounds.setdefault("data_class_max", "P1")
+            bounds.setdefault("allow_remote", False)
         return {"id": row[0], "name": row[1], "kind": row[2],
-                "prefs": json.loads(row[3]), "boundaries": json.loads(row[4])}
+                "prefs": json.loads(row[3]), "boundaries": bounds}
 
     def list_profiles(self) -> list:
         self._household_guard()
@@ -147,12 +314,63 @@ class ProfileManager:
         self._db.commit()
 
     # ---- memories / tasks (owned per profile) -------------------------
+    def _encrypt_field(self, aad: str, text: str) -> str:
+        nonce = secrets.token_bytes(12)
+        ct = self._aead.encrypt(nonce, text.encode("utf-8"), aad.encode("utf-8"))
+        return _ENC_PREFIX + base64.b64encode(nonce + ct).decode("ascii")
+
+    def _decrypt_field(self, aad: str, stored: str) -> str:
+        if not isinstance(stored, str) or not stored.startswith(_ENC_PREFIX):
+            return stored  # legacy plaintext row compatibility
+        raw = base64.b64decode(stored[len(_ENC_PREFIX):].encode("ascii"), validate=True)
+        if len(raw) < 12 + 16:
+            raise ValueError("encrypted profile value is truncated")
+        try:
+            return self._aead.decrypt(raw[:12], raw[12:], aad.encode("utf-8")).decode("utf-8")
+        except InvalidTag as exc:
+            raise PermissionError("profile value authentication failed") from exc
+
+    def _encrypt_memory(self, profile_id: str, text: str) -> str:
+        return self._encrypt_field(profile_id, text)
+
+    def _decrypt_memory(self, profile_id: str, stored: str) -> str:
+        return self._decrypt_field(profile_id, stored)
+
+    def _encrypt_task(self, profile_id: str, title: str) -> str:
+        return self._encrypt_field(f"{profile_id}:task", title)
+
+    def _decrypt_task(self, profile_id: str, stored: str) -> str:
+        return self._decrypt_field(f"{profile_id}:task", stored)
+
+    def _migrate_plaintext_rows(self) -> None:
+        mem_rows = self._db.execute(
+            "SELECT rowid, profile_id, text FROM memories WHERE text NOT LIKE ?",
+            (_ENC_PREFIX + "%",),
+        ).fetchall()
+        task_rows = self._db.execute(
+            "SELECT rowid, profile_id, title FROM tasks WHERE title NOT LIKE ?",
+            (_ENC_PREFIX + "%",),
+        ).fetchall()
+        if not mem_rows and not task_rows:
+            return
+        with self._db:
+            for rowid, pid, text in mem_rows:
+                self._db.execute(
+                    "UPDATE memories SET text=? WHERE rowid=?",
+                    (self._encrypt_memory(pid, text), rowid),
+                )
+            for rowid, pid, title in task_rows:
+                self._db.execute(
+                    "UPDATE tasks SET title=? WHERE rowid=?",
+                    (self._encrypt_task(pid, title), rowid),
+                )
+
     def add_memory(self, profile_id, text):
         if self._guest is not None and profile_id == self._guest["id"]:
             self._guest["memories"].append(text)
             return
         self.get_profile(profile_id)
-        self._db.execute("INSERT INTO memories VALUES(?,?)", (profile_id, text))
+        self._db.execute("INSERT INTO memories VALUES(?,?)", (profile_id, self._encrypt_memory(profile_id, text)))
         self._db.commit()
 
     def add_task(self, profile_id, title):
@@ -160,20 +378,26 @@ class ProfileManager:
             self._guest["tasks"].append(title)
             return
         self.get_profile(profile_id)
-        self._db.execute("INSERT INTO tasks VALUES(?,?)", (profile_id, title))
+        self._db.execute("INSERT INTO tasks VALUES(?,?)", (profile_id, self._encrypt_task(profile_id, title)))
         self._db.commit()
 
     def memories(self, profile_id):
         if self._guest is not None and profile_id == self._guest["id"]:
             return list(self._guest["memories"])
         self.get_profile(profile_id)
-        return [r[0] for r in self._db.execute("SELECT text FROM memories WHERE profile_id=?", (profile_id,))]
+        return [
+            self._decrypt_memory(profile_id, r[0])
+            for r in self._db.execute("SELECT text FROM memories WHERE profile_id=?", (profile_id,))
+        ]
 
     def tasks(self, profile_id):
         if self._guest is not None and profile_id == self._guest["id"]:
             return list(self._guest["tasks"])
         self.get_profile(profile_id)
-        return [r[0] for r in self._db.execute("SELECT title FROM tasks WHERE profile_id=?", (profile_id,))]
+        return [
+            self._decrypt_task(profile_id, r[0])
+            for r in self._db.execute("SELECT title FROM tasks WHERE profile_id=?", (profile_id,))
+        ]
 
     # ---- active profile -----------------------------------------------
     def _meta(self, k):
@@ -230,6 +454,8 @@ class ProfileManager:
         changes = _validate_settings(changes)
         if "data_class_max" in changes:
             raise PermissionError("guest data_class_max is fixed at P2")
+        if "allow_remote" in changes:
+            raise PermissionError("guest allow_remote cannot be changed")
         if changes.get("accounts_enabled") is True:
             raise PermissionError("guest accounts_enabled is fixed at False")
         self._guest["prefs"].update(changes)

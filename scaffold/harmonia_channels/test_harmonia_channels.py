@@ -666,7 +666,32 @@ def test_t0_acts_t1_previews_then_confirms_t2_needs_exact_readback_t3_is_blocked
     assert ap.respond("yes, delete the old exports.")["status"] == "executed" and ran[-1] == "t2"
     r3 = ap.propose("t3", summary="transfer funds", tier=3, executor=lambda: ran.append("t3"))
     assert r3["status"] == "blocked" and ap.pending is None
-    assert ap.respond("yes")["status"] == "idle" and "t3" not in ran
+    assert ap.respond("yes HexGenieOS")["status"] == "idle" and "t3" not in ran
+
+
+def test_t2_yes_os_name_policy_blocks_bare_yes_gesture_and_echo(mem):
+    ran = []
+    ap = ApprovalManager(mem, echo_guard=lambda _u: False)
+    for idx, bad in enumerate(("yes", "yes please", "yes do it", "yes computer")):
+        ap.propose(f"bad_{idx}", summary="delete the old exports", tier=2, executor=lambda: ran.append(bad))
+        assert ap.respond(bad, source="voice")["status"] == "awaiting_readback" and ran == []
+        ap.respond("no")
+    ap.propose("gest", summary="delete the old exports", tier=2, executor=lambda: ran.append("g"))
+    assert ap.respond("yes HexGenieOS", source="gesture")["status"] == "awaiting_readback" and ran == []
+    ap.respond("no")
+    for idx, phrase in enumerate(("yes HexGenieOS", "Yes, HIVE!", "yes Genie OS")):
+        ap.propose(f"ok_{idx}", summary="delete the old exports", tier=2, executor=lambda p=phrase: ran.append(p))
+        assert ap.respond(phrase, source="voice")["status"] == "executed" and ran[-1] == phrase
+    # I12: without echo_guard, spoken OS confirm phrase is refused.
+    ap_no_guard = ApprovalManager(mem, echo_guard=None)
+    ap_no_guard.propose("ng", summary="delete the old exports", tier=2, executor=lambda: ran.append("ng"))
+    assert ap_no_guard.respond("yes HexGenieOS", source="voice")["reason"] == "echo_guard_required"
+    assert "ng" not in ran
+    ap_no_guard.respond("no")
+    ap_echo = ApprovalManager(mem, echo_guard=lambda u: "hexgenieos" in u.lower())
+    ap_echo.propose("ec", summary="delete the old exports", tier=2, executor=lambda: ran.append("echo"))
+    echo_out = ap_echo.respond("yes HexGenieOS", source="voice")
+    assert echo_out["status"] == "ignored" and echo_out["reason"] == "self_echo" and "echo" not in ran
 
 
 def test_declared_tier_can_only_be_raised_by_the_effect_kind(mem):
