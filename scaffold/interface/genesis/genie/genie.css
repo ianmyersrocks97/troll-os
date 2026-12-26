@@ -1,0 +1,23 @@
+/* The Genie and his ring, the same on every screen. --genie-z: above what he floats over. */
+#genie-ink{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:var(--genie-z,5);transition:opacity .7s,background .2s}
+#genie-ink.dim{opacity:.5}#genie-ink.ring{background:rgba(10,4,24,.5)}
+#genie,#genie:hover,#genie:active{position:fixed;left:0;top:0;z-index:calc(var(--genie-z,5) + 2);display:flex;align-items:flex-end;justify-content:center;margin:0;padding:0;min-width:44px;min-height:44px;max-width:none;border:0;border-radius:45%;background:none;color:#f6ecff;font:700 13px/22px var(--genie-font,Glyph,ui-monospace,monospace);translate:none;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#genie:focus-visible{outline:2px solid #f3e6ff;outline-offset:2px}
+#genie-ring{position:fixed;inset:0;z-index:calc(var(--genie-z,5) + 1);margin:0;padding:0;touch-action:manipulation}#genie-ring[hidden],#genie-note[hidden],#genie-says[hidden]{display:none}
+#genie-ring button{position:absolute;display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;max-width:none;margin:0;padding:2px 5px;border:1px solid #8a4fe6;border-radius:12px;background:rgba(24,9,54,.95);color:#f6ecff;font:600 clamp(10.5px,.55vw + 8.4px,13.5px)/1.16 var(--genie-font,Glyph,ui-monospace,monospace);letter-spacing:0;text-align:center;text-transform:none;cursor:pointer;animation:genie-out .22s backwards}
+#genie-ring span{min-width:0;overflow-wrap:anywhere;hyphens:auto}
+#genie-ring .more span::after{content:' >';color:#ab74ff}
+#genie-ring button:hover,#genie-ring button:focus{background:#6a35c4;color:#fff;border-color:#f3e6ff}#genie-ring button:focus-visible{outline:2px solid #f3e6ff;outline-offset:2px}
+#genie-ring [aria-checked=true]{background:#7d45dd}#genie-ring [aria-checked=true] span::before{content:'* '}
+#genie-ring .danger{border-color:#ff5d7c;color:#ffc2cd}#genie-ring [aria-disabled=true]{border-style:dashed;color:#b9a6d6}
+#genie-ring.flat{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));align-content:start;gap:6px;overflow:auto;padding:max(76px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:rgba(10,4,24,.94)}#genie-ring.flat button{position:static}
+#genie-note{position:fixed;z-index:calc(var(--genie-z,5) + 2);margin:0;translate:-50% 0;pointer-events:none;text-align:center;color:#d9c6ff;font:600 11.5px/1.25 var(--genie-font,Glyph,ui-monospace,monospace)}#genie-note b{display:block;color:#fff}#genie-note span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#genie-says{position:fixed;z-index:calc(var(--genie-z,5) + 2);width:max-content;margin:0;padding:8px 13px 9px;pointer-events:none;border:1px solid #8a4fe6;border-radius:14px 14px 3px 14px;background:rgba(20,8,46,.93);color:#f6ecff;font:600 14.5px/1.35 var(--genie-font,Glyph,ui-monospace,monospace);opacity:0;transition:opacity .2s}
+#genie-says.on{opacity:1}#genie-says:empty{opacity:0}#genie-says.flip{border-radius:14px 14px 14px 3px}#genie-says.over{translate:-50% 0;border-radius:14px}#genie-says.ask::after{content:'[ poke me ]';display:block;margin-top:4px;color:#c9a2ff;font-size:12px}
+#genie-live{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%)}
+#genie-edge{position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@keyframes genie-out{from{opacity:0;scale:.6}}
+@media(max-width:900px){#genie-says{font-size:13px}}
+@media(prefers-reduced-motion:reduce){#genie-ink,#genie-says{transition:none}#genie-ring button{animation:none}}
+html[data-hg-motion=reduce] #genie-ink,html[data-hg-motion=reduce] #genie-says{transition:none}html[data-hg-motion=reduce] #genie-ring button{animation:none}
+@media print{#genie-ink,#genie,#genie-says{display:none}}

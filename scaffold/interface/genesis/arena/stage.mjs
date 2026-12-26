@@ -23,7 +23,7 @@ export async function createStage({canvas, seed, lean: wanted = null, onFrame, o
   post.setRealmAscii({enabled: true, cellWidth: 6, cellHeight: 9, blackThreshold: 0.048, contrast: 1.30, colorQuantize: 14, shadowTint: '#060710'})
   scene.add(world.group); scene.fog = world.fog
   let env = null, running = false, handle = 0, last = 0, ratio = Math.min(devicePixelRatio || 1, lean ? 1.25 : 1.5), slowFrames = 0, fps = 60, titans = null, wake = null, wantOff = false, back = null, given = false, gone = Promise.resolve(), stale = false
-  const clock = {time: 0, scale: 1, want: 1}, monsters = {scene: new THREE.Scene()}
+  const clock = {time: 0, scale: 1, want: 1, still: false}, monsters = {scene: new THREE.Scene()}
   function light() {                                                   // the sky itself lights metal and glass
     env?.dispose()
     const pm = new THREE.PMREMGenerator(renderer), copy = new THREE.Scene(), sky = world.group.children[0].clone()
@@ -48,10 +48,10 @@ export async function createStage({canvas, seed, lean: wanted = null, onFrame, o
     slowFrames = real > 1 / 42 && !document.hidden ? slowFrames + real : Math.max(0, slowFrames - real * 2)
     if (slowFrames > 2 && ratio > .7) { ratio = Math.max(.7, ratio * .85); slowFrames = 0; resize() }
     clock.scale += (clock.want - clock.scale) * (1 - Math.exp(-real * 9))
-    const dt = Math.min(real, .05) * clock.scale
+    const dt = clock.still ? 0 : Math.min(real, .05) * clock.scale
     clock.time += dt; shared.uTime.value = clock.time
     post.look.uSlow.value = 1 - clock.scale
-    onFrame(dt, Math.min(real, .05))
+    onFrame(dt, clock.still ? 0 : Math.min(real, .05))
     draw()
   }
   const api = {

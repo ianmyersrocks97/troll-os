@@ -89,7 +89,7 @@ export function createBook({root, tabs, page, app, onToggle = () => {}}) {
         flip('Show real jobs as fights', app.hive.live ? 'When HIVE starts a job, a god takes it on.' : 'Needs the Coordinator.', s.jobs, v => app.set('jobs', v)),
         el('h3', {}, 'Now'),
         el('dl.nums', {}, m.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
-        el('h3', {}, 'Keys'), el('dl.nums', {}, [['Walk', 'W A S D'], ['Choose a spell', '1 to 6'], ['Cast', 'left mouse, or Space'], ['Look', 'right mouse, or Q E'], ['Nearer, farther', 'wheel'], ['Reset', 'R'], ['Stop', 'Esc']].flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
+        el('h3', {}, 'Keys'), el('dl.nums', {}, [['Walk', 'W A S D'], ['Choose a spell', '1 to 6'], ['Cast', 'left mouse, or Space'], ['Look', 'right mouse, or Q E'], ['Nearer, farther', 'wheel'], ['Genie menu', 'M'], ['Spell book', 'G'], ['Reset', 'R'], ['Stop', 'Esc']].flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
         el('h3', {}, 'Made with'), el('p', {}, 'Three.js (MIT), JetBrains Mono (OFL), $P recogniser (BSD)' + (app.camera.installed ? ', MediaPipe (Apache 2.0)' : '') + '. The licences are inside this file.'),
       ]
     }],

@@ -34,10 +34,10 @@ import {createGlyphAvatar} from './glyph-avatar.mjs'
 import {createProfessionPanel} from './professions.mjs'
 import {createOpsPanel} from './ops-panels.mjs'
 import {createHearthPanel} from './hearth-panels.mjs'
+import {names,pageTitle} from './genie/pages.mjs'
 
 const keyOf=s=>s[0].toUpperCase()+s.slice(1)
-const names={settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',skills:'Skills',resources:'Resources',workorders:'Work orders',controls:'Controls',hold:'Hold the orb',photo:'Photo tool',control:'Local control',packs:'Packs',docs:'Notes & Docs',memory:'Memory',voice:'Voice & Session',audio:'Audio studio',story:'Story timeline',learning:'Learning & Sandbox',studio3d:'3D Studio & Channels',profiles:'Profiles & Privacy',2048:'2048',games:'Games',sort:'Picture sorting',covers:'Covers (M61)',planning:'Planning',inspect:'Inspect & Learning',holding:'30-Day Holding',models:'Local Model Seats',onboarding:'Onboarding (12 Acts)',sensors:'Needs-You & Sensors',projection:'Projection & Calibration',coverage:'Coverage & Schedule',reforge:'Bounded Reforge (W15)',mesh:'Device Mesh & Slots',foundry:'Adapter Foundry & MS3',publish:'W12 Coverage & Publish',sidetask:'Side-Tasks & Milestones',files:'Files & Archives',office:'Office & PDF Studio',comms:'Encrypted Mail & Cal',utils:'Utilities & QR',photo2:'Photo Studio v2',nle:'Video NLE Studio',mediagen:'MediaGen Bridge',gameforge:'Game Forge Studio',pipeline3d:'3D & 4D Pipeline',motionstudio:'Motion & Gestures',avatarstudio:'Speaking Avatar',teachstudio:'Teaching Studio',professions:'Profession Studios',ops:'Local P0 Ops',hearth:'Hearth Ledger',harness:'Sovereign Harness',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view',tiers:'Tiers'}
-export const pageTitle=k=>Object.hasOwn(names,k)?names[k]:undefined
+export {pageTitle}
 export const DEV_ONLY_PLACES=new Set(['inspect','holding','models','projection','coverage','reforge','mesh','foundry','publish','sidetask','harness','tiers','covers','onboarding','photo2','nle','mediagen','gameforge','pipeline3d','motionstudio','avatarstudio','teachstudio','professions','story','learning','studio3d'])
 export const ALWAYS_VISIBLE_PLACES=new Set(['photo','voice','audio','files','office','comms','utils','planning','docs','memory','work','2048','games','sort','profiles','sensors','controls','control','ops','hearth','inbox','sleep','setup','help'])
 const RESOURCE_PROFILES=[['desk','Desk (Work)'],['create','Create'],['play','Play']]
@@ -657,5 +657,5 @@ export function places(api){
       h('What is connected'),p(liveCoord?'Local HIVE Coordinator is active on loopback with real DBOS photo batches, Harmonia Membrane provenance, Forge tiles, and all 6 touch boards.':'The editor, appearance tools and local packs work here. HIVE generated the sample reports from fixed test files without a model. Live AI, calls and message delivery are off.'),
       p('Type “compare”, “history”, “code” or “game” for a glyph illustration. No program will be executed.','quiet')]
   }
-  return {show,leave,resetPrivate,get name(){return avatar},get step(){return step},voicePanel}
+  return {show,leave,rest:games.rest,resetPrivate,get name(){return avatar},get step(){return step},voicePanel}
 }

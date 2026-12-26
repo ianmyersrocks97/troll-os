@@ -1,0 +1,124 @@
+work_id: HX-GENIE-SHORTCUT-1226
+lane: BUILD
+executor:
+  builder: claude-opus-5-6
+  verifier: null
+  class: A
+disposition: EXTEND  # the World Tree's Genie became the shared one
+status: PASS  # builder's own checks only; see reviews and real_phone
+base_commit: 4e8b364e (hx/f21-w1-1220)
+source_commit: 40be3c4337d5b420b9bf57f1c491916a11ba6a74 (hx/genie-shortcut-1226)
+pins_ref: pins.yaml@771645c067a5bad2618cd85a266b4ed67f9f3a98ab28e8fde6379dfb61d1bfcc
+reviews: NOT_RUN
+real_phone: NOT_RUN
+os_image_boot: NOT_RUN
+changed_paths:
+  - client/README.md
+  - client/shell.html
+  - client/src/world/genie/index.js
+  - client/src/world/genie/menus.js
+  - client/src/world/main.js
+  - client/src/world/panels.js
+  - client/src/world/stage2d.js
+  - client/test/genie.test.js
+  - client/world.css
+  - os-image/debian13_desktop/guest/h1a_kiosk_gates.py
+  - scaffold/interface/genesis/HexGenieOS.html
+  - scaffold/interface/genesis/arena/README.md
+  - scaffold/interface/genesis/arena/arena.css
+  - scaffold/interface/genesis/arena/book.mjs
+  - scaffold/interface/genesis/arena/flat.mjs
+  - scaffold/interface/genesis/arena/main.mjs
+  - scaffold/interface/genesis/arena/shell.html
+  - scaffold/interface/genesis/browser.test.mjs
+  - scaffold/interface/genesis/capture.mjs
+  - scaffold/interface/genesis/focus17.browser.test.mjs
+  - scaffold/interface/genesis/genie-core.browser.test.mjs
+  - scaffold/interface/genesis/genie-core.md
+  - scaffold/interface/genesis/genie/body.mjs
+  - scaffold/interface/genesis/genie/faces.mjs
+  - scaffold/interface/genesis/genie/genie.css
+  - scaffold/interface/genesis/genie/index.mjs
+  - scaffold/interface/genesis/genie/lines.mjs
+  - scaffold/interface/genesis/genie/menu.mjs
+  - scaffold/interface/genesis/genie/pages.mjs
+  - scaffold/interface/genesis/genie/park.mjs
+  - scaffold/interface/genesis/genie/ring.mjs
+  - scaffold/interface/genesis/genie/state.mjs
+  - scaffold/interface/genesis/harness-ui.test.mjs
+  - scaffold/interface/genesis/instruments.css
+  - scaffold/interface/genesis/main.mjs
+  - scaffold/interface/genesis/ops-ui.test.mjs
+  - scaffold/interface/genesis/orb-hold.browser.test.mjs
+  - scaffold/interface/genesis/performance.mjs
+  - scaffold/interface/genesis/places.mjs
+  - scaffold/interface/genesis/play-games.browser.test.mjs
+  - scaffold/interface/genesis/play-sort.browser.test.mjs
+  - scaffold/interface/genesis/play-sort.mjs
+  - scaffold/interface/genesis/shell.html
+  - scaffold/interface/genesis/spatial/README.md
+  - scaffold/interface/genesis/spatial/kiosk-home.browser.test.mjs
+  - scaffold/interface/genesis/spatial/kiosk-room.pin.json
+  - scaffold/interface/genesis/spatial/room.browser.test.mjs
+  - scaffold/interface/genesis/surface.css
+artifacts:
+  - path: client/WorldTree.local.html
+    sha256: 0ad3cbe1f31924b61e61ed87b88cbad05c4c358243dd160b7e09af2db96665eb
+  - path: scaffold/interface/genesis/HexGenieOS.html
+    sha256: 92c0efa119e787cdeb6e36ce8ed8ff4ef4933a6e512f595eeecf5c33bedd4bbc
+  - path: scaffold/interface/genesis/Pantheon.local.html
+    sha256: 93879a6291a5fcc44f7e8a1ea63739bea0c4c75df71b6d9ed8cd44e3b5e6911d
+  - path: scaffold/interface/genesis/Arena.local.html
+    sha256: e38d0dae98d89f3c4d86fcacdb7a8517e60ab1bc002d2feee641bae7344b0092
+  - path: scaffold/interface/genesis/spatial/kiosk-room.pin.json
+    sha256: ff0007bc233c2001b4d3371646f23d0569343013301aaa352f697132c77fc710
+  - path: D:/outputs/genie-shortcut-1226/tree-desk-1ring.png
+    sha256: 20aa71f383a995b320e9d9d58802610bc653173961ea09af4a0c9f03656df095
+  - path: D:/outputs/genie-shortcut-1226/tree-desk2d-1ring.png
+    sha256: d2d146e34aea31abd912b22c6bed2452669a4755acfacd6e2ad10dd7af875cd3
+  - path: D:/outputs/genie-shortcut-1226/tree-phone-1ring.png
+    sha256: b5bad3e7291f5f55967c3c383d92084704900296df4a396a51576d34ac4598af
+  - path: D:/outputs/genie-shortcut-1226/tree-phone2d-1ring.png
+    sha256: e7d80962285bb61e1f29caacebb634b9d7d8545f480d025aa0acc413bd6336cd
+  - path: D:/outputs/genie-shortcut-1226/home-desk-1ring.png
+    sha256: a16ca67d5676f9e29a6c25ef990d2af76076d168ac879afaa4cefc0504fd11c0
+  - path: D:/outputs/genie-shortcut-1226/home-desk2d-1ring.png
+    sha256: 2786f324f60175c49c7422553468800d78f47244d6cd6276395bcbe1338854b3
+  - path: D:/outputs/genie-shortcut-1226/home-phone-1ring.png
+    sha256: d5bc3ea782eec7b4601d0c6c49f1c015936499f2affb3fd41a346b468233c169
+  - path: D:/outputs/genie-shortcut-1226/home-phone2d-1ring.png
+    sha256: 168c64071ff376cc2e03c97f3e648222c100fe98200f4d83bf1ec563390c74bf
+  - path: D:/outputs/genie-shortcut-1226/arena-desk-1ring.png
+    sha256: 33a7d393efc14cd6c137aba90da3d11a37f1c16998372b77ad81226ef5ff6a32
+  - path: D:/outputs/genie-shortcut-1226/arena-desk2d-1ring.png
+    sha256: 602e23a425baf6569dd3efaa771c7f839811dfcb47a02b4487a33fa5de764ea9
+  - path: D:/outputs/genie-shortcut-1226/arena-phone-1ring.png
+    sha256: 29d0d1aa1842f277aabca2b86dbbc84a3a9cdafb8e71e69231f39d1958a5cd66
+  - path: D:/outputs/genie-shortcut-1226/arena-phone2d-1ring.png
+    sha256: 947cbc41e6cb42c899c2f0bd9d01515774e0b322568b57a93d7c551a2706bbd0
+  - path: D:/outputs/genie-shortcut-1226/flat-desk2d-tree.png
+    sha256: 04d6b3035dd02f4d2dfa924c2216ad22b99e8ce91e41c289b54002335b59dd5a
+  - path: D:/outputs/genie-shortcut-1226/flat-phone2d-tree.png
+    sha256: 7cb6a61e2b5e64775ce290a48ceee4ad5503f4d143aaaa0ca6c8428a41ffe935
+inspect_log:
+  - "Full suite at d13a0a9d-4ea3c96d, PC under heavy disk load from other work: 1077 tests, 1020 pass, 44 fail, 3 cancelled, 10 skipped. Base run on the same PC: 1080 tests, 1037 pass, 30 fail, 3 cancelled, 10 skipped (part of it ran while files were being moved)."
+  - "Every failing file was run again one at a time. Real faults found and fixed in 40b8d7a2 and 40be3c43: number keys sorted pictures behind the ring, moving games ran on behind the ring, the Genie lay on 'Next scene', two wiring tests looked for page names at the old place, one test locator was wrong."
+  - "The full suite was not run again as a whole after the last two commits; the files concerned were: 164 of 164 and 19 of 19 pass."
+  - "Never passed here, and failing on the base run too: Focus 11, Focus 4 + Charter, Gate 3 matrix of two tabs, kiosk-bridge adapter (5 tests). Focus 11 now stops later than before (stale_count text); Focus 4 at the same line; causes not examined."
+  - "Failed twice and passed once: EXIF orientation on real JPEG bytes (photo-task), not examined further."
+  - "New tests: 4 in client/test/genie.test.js (ring holds every page, ways, geometry and arrow reach, parked place), further checks in the genie-core, room, kiosk-home, play-games and play-sort browser tests."
+  - "Changed expectations: focus17 no longer reads F2 as leaving a page, since the ring opens over it."
+  - "Browser scripts in D:/outputs/genie-shortcut-1226: tree, home, arena, flat, coord, button all ok; 62 of 62 pages open from the ring in six Home Room and Desk set-ups. coord ran at 4ea3c96d, before the last two commits."
+  - "performance.mjs --smoke at 40be3c43: all checks pass on desktop, phone and watch."
+  - "os-image test_h1a_harness.py: 52 pass, no image was built or booted."
+  - "git reset -q -- scaffold/interface/genesis/arena was used once in this worktree to unstage a folder, though the brief says never reset; no change was lost."
+  - "Review 1 (Grok, 41b080c8): FAIL, three faults: the Arena fight and the World Tree fight ran on under the open ring, and the Genie lay on Inspect Trident on a phone. All three fixed after it. hold.mjs: both fights stop and go on; free.mjs: no room button under him on seven screen sizes; 159/159 client and arena tests, 23/23 genie-core and room browser tests, four build checks. Second review: NOT_RUN at the time of this line."
+routes_used: [subscription]
+usage:
+  paid_usd: null
+  reason: subscription (not metered per call)
+unknowns:
+  - How it feels under a thumb on a real phone, and behind a real notch.
+  - Whether the kiosk image's gates pass on a real boot.
+blocker: null
+next_action: Review by a different model family, then a real phone. Not merged, not pushed.

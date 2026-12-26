@@ -33,7 +33,7 @@ export function plain(j) {
   return `${j.title} is ${j.order.cmd === 'order.temple' ? `open. Walk through it to reach ${who}` : j.order.cmd === 'order.room' ? 'built, with a lantern inside' : 'finished and stands where you wanted it'}. This PC worked ${s} seconds on it.`
 }
 
-/** genie: he is the window every page is shown in. menus: his own pages (genie/menus.js). */
+/** genie: he is the window every page is shown in, and his ring is the menu. menus: what is in it (genie/menus.js). */
 export function createPanels({act, jobs, get, genie, menus}) {
   const side = $('side'), state = {open: null, job: null, tab: 'Log', god: 'golem', zone: null, detail: 'draft', temple: 'zeus', text: '{"cmd": "block.set", "x": 32, "y": 5, "z": 41, "block": "gold"}', answer: ''}
   let live = []
@@ -83,9 +83,6 @@ export function createPanels({act, jobs, get, genie, menus}) {
   const offer = groups => groups.flatMap(({title, key, items}) => [title && el('h3', {}, title, key && el('kbd', {}, key)), el('div.offer', {}, ...items.map(i => el('button' + (i.danger ? '.danger' : ''), {type: 'button', id: 'do-' + i.id, 'aria-pressed': i.on === undefined ? undefined : i.on, onpointerenter: i.quip && (e => { if (e.pointerType === 'mouse') genie.react('quip', {line: i.quip}) }),
     onclick() { const page = state.open; i.run(); if (state.open === page) i.stay ? paint() : api.close() }}, el('b', {}, i.label), i.key && el('kbd', {}, i.key), i.hint && el('small', {}, i.hint))))])
   const PAGES = {
-    genie() { const m = menus.page('genie'), now = el('p.now'), fresh = () => { now.textContent = get().meter }; fresh(); live.push(fresh); return [m.title, ...offer(m.groups), now] },
-    world() { const m = menus.page('world'); return [m.title, ...offer(m.groups)] },
-    arcane() { const m = menus.page('arcane'); return [m.title, ...offer(m.groups)] },
     shop() {
       const have = get(), detail = el('select', {'aria-label': 'Detail', onchange: e => { state.detail = e.target.value; e.target.blur(); paint() }}, ...['draft', 'fine', 'museum'].map(d => el('option', {value: d, selected: d === state.detail}, d)))
       const cost = item => time(jobs.speed ? estimateSec({id: item, detail: state.detail}, jobs.speed) : null), order = o => () => act.run({...o, detail: state.detail})
@@ -216,22 +213,27 @@ export function createPanels({act, jobs, get, genie, menus}) {
   }
   const fields = () => [...side.querySelectorAll('button,select,input,textarea')]
   function paint() {
-    if (!state.open) return
+    if (!PAGES[state.open]) return
     const top = side.scrollTop, focus = fields().indexOf(document.activeElement)
     live = []
     const [title, ...body] = PAGES[state.open]()
-    side.replaceChildren(el('button.shut', {type: 'button', 'aria-label': 'Close', onclick: () => api.close()}, '×'), state.open === 'genie' ? '' : el('button.back', {type: 'button', onclick: () => api.show('genie')}, '< back'), el('h2', {}, title), ...body.filter(Boolean))
+    side.replaceChildren(el('button.shut', {type: 'button', 'aria-label': 'Close', onclick: e => api.close(!e.detail)}, '×'), el('button.back', {type: 'button', onclick: () => genie.openRing(['here'])}, '< back'), el('h2', {}, title), ...body.filter(Boolean))
     side.scrollTop = top; if (focus >= 0) fields()[focus]?.focus({preventScroll: true})
   }
   setInterval(() => live.forEach(f => f()), 250)
+  const RINGS = {genie: [], world: ['here', 'world'], arcane: ['here', 'arcane']}, hide = () => { side.inert = true; side.classList.remove('on'); live = [] }
   const api = {
     state, paint, get open() { return state.open },
-    show(name, o = {}) { Object.assign(state, o); const fresh = state.open !== name; state.open = name; side.inert = false; side.scrollTop = 0; paint(); if (fresh) { side.classList.remove('on'); void side.offsetWidth } side.classList.add('on'); genie.open(name); side.focus({preventScroll: true}); act.opened(true) },
+    /** What is in his ring opens there, everything else as a window. */
+    show(name, o = {}) { if (RINGS[name]) return genie.openRing(RINGS[name]); if (genie.ring.open) genie.ring.close(); Object.assign(state, o); const fresh = state.open !== name; state.open = name; side.inert = false; side.scrollTop = 0; paint(); if (fresh) { side.classList.remove('on'); void side.offsetWidth } side.classList.add('on'); genie.open(name); side.focus({preventScroll: true}); act.opened(true) },
+    /** The ring came or went: it takes the place of the window. */
+    ring(on) { if (on) { state.open = 'genie'; hide() } else if (state.open === 'genie') state.open = null; act.opened(!!state.open) },
     toggle(name) { state.open === name ? api.close() : api.show(name, name === 'wire' ? {job: null} : {}) },
-    close() { if (!state.open) return; state.open = null; side.inert = true; side.classList.remove('on'); live = []; genie.open(null); act.opened(false) },
+    /** home: closed with a key, so the focus goes back to him. */
+    close(home = false) { if (!state.open) return; if (genie.ring.open) return genie.ring.close(home); state.open = null; hide(); genie.open(null); act.opened(false); if (home) $('genie').focus({preventScroll: true}) },
     wire(j) { api.show('wire', {job: j}) },
     /** The queue changed: the page that shows it is laid anew, but never under somebody's typing. */
-    fresh() { if (state.open && !['menu', 'genie', 'world', 'arcane'].includes(state.open) && !(state.open === 'wire' && state.tab === 'Scene') && document.activeElement?.tagName !== 'SELECT') paint() },
+    fresh() { if (state.open && !['menu', 'genie'].includes(state.open) && !(state.open === 'wire' && state.tab === 'Scene') && document.activeElement?.tagName !== 'SELECT') paint() },
     /** News comes out of the Genie's mouth. */
     say(text, ms = 4200) { genie.say(text, ms) },
     receipt(j) {

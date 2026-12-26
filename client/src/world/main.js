@@ -24,7 +24,7 @@ import {createJobs, checkOrder, isOpen} from './jobs.js'
 import {createKeeper} from './keeper.js'
 import {createLink, createGovernor} from './link.js'
 import {createPanels, createTags, $, el} from './panels.js'
-import {createGenie} from './genie/index.js'
+import {createGenie} from '../../../scaffold/interface/genesis/genie/index.mjs'
 import {createBlobMenuRegistry} from './genie/menus.js'
 import {planOf, templeCells, wingCells} from './plans.js'
 import {createHeadLean, createHold, createStanceGate, createClock, createSpeed, createWrists, createCombatCamera, NO_FACE, PALM_S} from '../input/combatTracker.js'
@@ -160,7 +160,7 @@ async function start() {
       if (realm?.place) stage.light(realm.place)
       if (tree && realm && base) syncPostAscii()
     }
-    if (['menu', 'zones', 'arcane'].includes(panels?.open)) panels.paint()
+    genie?.ring.fresh(); if (['menu', 'zones'].includes(panels?.open)) panels.paint()
     else panels?.fresh()
     genie?.react('theme')
     return theme
@@ -223,7 +223,7 @@ async function start() {
     },
     realmScene(delta) { realm.nextBackdropScene(delta) },
     undo() { const c = undo.pop(); if (!c) return panels.say('Nothing to undo.'); try { change(c); mend(); panels.say('Undone.', 1200) } catch (e) { panels.say(e.message) } },
-    go, opened(on) { const by = on && level !== 'base' && innerWidth > 900 ? 215 : 0; by ? camera.setViewOffset(innerWidth, innerHeight, by, 0, innerWidth, innerHeight) : camera.clearViewOffset(); player.on = level === 'base' && !on; $('aim').hidden = level !== 'base' || on },
+    go, opened(on) { const by = on && panels.open !== 'genie' && level !== 'base' && innerWidth > 900 ? 215 : 0; by ? camera.setViewOffset(innerWidth, innerHeight, by, 0, innerWidth, innerHeight) : camera.clearViewOffset(); player.on = level === 'base' && !on; $('aim').hidden = level !== 'base' || on },
     pin(j, widget) {
       const again = j.order && ['order.furniture'].includes(j.order.cmd) ? j.order : j.source === 'hive' ? {hive: j.hiveId} : null
       if (widget === 'button' && !again) { panels.say(`${j.title} exists once, so there is nothing for a button to repeat.`); return false }
@@ -250,7 +250,6 @@ async function start() {
     print: setPrint,
     chat(v) { genie.setChat(v) },
     stopAll() { jobs.stopAll(); jobs.stopHive().then(() => panels.say('Everything open was stopped.'), e => panels.say('This page’s jobs were stopped. HIVE did not answer: ' + e.message)) },
-    home() { location.href = '/' },
     async computeTier(next) {
       if (next === 'headless') {
         keeper.touched()
@@ -278,9 +277,10 @@ async function start() {
     },
   }
   const menus = createBlobMenuRegistry({act, open: name => panels.show(name), get: () => ({
-    level, theme, themes: THEME_IDS.map(id => ({id, label: THEMES[id].label})), realmName: nameOf(realm?.god ?? panels.state.god), home: !!readCoordinatorMeta(), biomes: BIOME_ORDER.map(id => ({id, name: getBiomeSpec(id).name})), biome: base.biomeId, night: base.isNight,
+    level, theme, themes: THEME_IDS.map(id => ({id, label: THEMES[id].label})), realmName: nameOf(realm?.god ?? panels.state.god), biomes: BIOME_ORDER.map(id => ({id, name: getBiomeSpec(id).name})), biome: base.biomeId, night: base.isNight,
     stars: base.gtaMonsters.stars, mobs: base.gtaMonsters.count, wanted: formatWantedStars(base.gtaMonsters.stars), building: buildMode, ascii: level === 'realm' ? realm.getAsciiSettings().asciiEnabled : worldAsciiOn, chat: genie.chat})})
-  genie = createGenie({canvas: $('genie-ink'), button: $('genie'), bubble: $('genie-says'), live: $('say'), lean, onPoke(page) { sound.wake(); genie.react('poke'); panels.toggle(page ?? 'genie') }, rect: () => $('side').getBoundingClientRect(),
+  genie = createGenie({place: 'tree', menu: {title: 'World Tree', own: () => menus.page('genie').groups[0].items, stop: act.stopAll, live: !!readCoordinatorMeta()}, live: $('say'), lean, about: () => meter, spot: stage.is2D ? {side: 'right', get k() { return level === 'base' ? .4 : .88 }} : null,
+    onPoke(page) { sound.wake(); genie.react('poke'); panels.toggle(page ?? 'genie') }, onRing: on => panels.ring(on), rect: () => $('side').getBoundingClientRect(),
     busy: () => level === 'base' && (gate.mode === 'COMBAT' || base.gtaMonsters.count > 0),
     /** Small talk about what is so right now, and only that. */
     facts() {
@@ -324,7 +324,7 @@ async function start() {
       syncPostAscii()
       panels.say(on ? 'High-contrast 6×9 ASCII enabled.' : 'Engraved press mode enabled.', 2000)
     }
-    if (panels.open === 'arcane') panels.paint()
+    genie.ring.fresh()
   }
   function destroyVoxelsInBlast(at, radius) {
     if (!Number.isFinite(radius) || radius <= 0.2) return 0
@@ -714,7 +714,7 @@ async function start() {
   }
   const SPELL_SIGIL_GLYPHS = ['✕', '◌', '◎', '✡', '⚡', '△', '▽', '◇']
   function paintWorldBar() {
-    if (panels.open === 'world') panels.paint()
+    genie.ring.fresh()
     const wb = $('world-bar')
     if (!wb) return
     const snap = handSigns.snapshot()
@@ -821,8 +821,8 @@ async function start() {
       KeyJ: () => { if (level === 'base') setTimeOfDay(base.isNight ? 'day' : 'night') },
       KeyB: () => panels.toggle('shop'),
       KeyL: () => panels.toggle('wire'),
-      KeyM: () => panels.open ? panels.close() : panels.show('genie'),
-      Escape: () => { panels.open ? panels.close() : level === 'realm' ? realm.back() : 0 },
+      KeyM: () => panels.open ? panels.close(true) : panels.show('genie'),
+      Escape: () => { panels.open ? panels.close(true) : level === 'realm' ? realm.back() : 0 },
       KeyU: () => act.undo(),
     }, inBase = {
       KeyE: use,
@@ -910,7 +910,8 @@ async function start() {
     warp = Math.max(0, warp - dt * 1.7); stage.post.look.uWarp.value = warp * warp * .8; quake = Math.max(0, quake - dt * 2); stage.post.look.uFlash.value = quake * .12
     if (!cameraOn || !cam.head) head.lean(player.on ? tilt : 0)
     const leaning = head.update(dt)
-    const held = sky.on ? sky.pace(dt) : 1, own = dt * held * (bite > 0 ? .03 : 1) * slowed                   // a heavy blow stops the picture for a few frames
+    const paused = level === 'base' && genie.ring.open                                                                    // under the open ring the fight waits for him
+    const held = paused ? 0 : sky.on ? sky.pace(dt) : 1, own = dt * held * (bite > 0 ? .03 : 1) * slowed                   // a heavy blow stops the picture for a few frames
     // Fighting happens only where he stands; elsewhere time is always his own.
     const here = level === 'base', guard = () => handsUp() || Math.abs(leaning.roll) > 7
     const stance = gate.update({hands: body?.hands, shoulders: body?.shoulders, key: here && guardKey, enemy: here && player.on && foes.near(player.p)}, dt)
@@ -919,7 +920,7 @@ async function start() {
     stage.post.look.uSlow.value += ((here && !sky.on && stance === 'COMBAT' ? 1 - pace : 0) * .55 - stage.post.look.uSlow.value) * Math.min(1, dt * 5)
     bite = Math.max(0, bite - dt); if (here && camera.fov !== own3) camera.fov = own3
     if (here) player.pace = player.update(own, {lean: leaning, combat: stance === 'COMBAT', enemies: foes.list(), cameraOn: cameraOn && cam.head})
-    if (here) filming(dt); for (const f of waiting.splice(0)) f()
+    if (here) filming(paused ? 0 : dt); for (const f of waiting.splice(0)) f()
     const heading = here ? player.yaw : level === 'tree' ? tree.eye.yaw : 0, walk = here ? player.pace?.walk ?? 0 : 0, spun = Math.atan2(Math.sin(heading - facing), Math.cos(heading - facing)); facing = heading
     if (Math.abs(spun) > .0004 || walk > .1) genie.drift(Math.abs(spun) < .5 ? spun * 240 : 0, Math.sin(now * .009) * walk * .7)
     if (here) { base.push(player.p); const g = player.on && !sky.on && base.through(player.p); if (g) { player.p.z += player.p.z > 32 ? -2.2 : 2.2; player.p.x += player.p.x > 54 ? -1.5 : player.p.x < 10 ? 1.5 : 0; player.turn(Math.PI / .0022, 0); go('realm', g) } }
@@ -930,8 +931,8 @@ async function start() {
     if (here && body?.handLandmarks) {
       handSigns.update(body.handLandmarks, dt, {stanceMode: buildMode ? 'SANDBOX' : 'COMBAT'})
     }
-    base.update(slow, here ? player.eye : FAR, {speed: 2.4 + 2.4 * (T?.cpu.worker_speed_mult ?? 1), still: here ? still : 'all', real: dt, guard, walkSpeed: player.pace?.walk ?? 0, yaw: player.yaw ?? 0, pitch: player.pitch ?? 0, headLean: leaning, pilot: sky.on ? sky.pilot : null, flying: sky.on ? sky.charge > .05 ? -1 : ['home', 'chase', 'snap'].includes(sky.mode) ? 1 : 0 : null, strafe: player.pace?.side ?? 0})
-    foes.haunt(base.crew.bots); foes.update(here ? slow : 0, player, {guard, real: here ? dt : 0})
+    base.update(slow, here ? player.eye : FAR, {speed: 2.4 + 2.4 * (T?.cpu.worker_speed_mult ?? 1), still: here && !paused ? still : 'all', real: paused ? 0 : dt, guard, walkSpeed: player.pace?.walk ?? 0, yaw: player.yaw ?? 0, pitch: player.pitch ?? 0, headLean: leaning, pilot: sky.on ? sky.pilot : null, flying: sky.on ? sky.charge > .05 ? -1 : ['home', 'chase', 'snap'].includes(sky.mode) ? 1 : 0 : null, strafe: player.pace?.side ?? 0})
+    foes.haunt(base.crew.bots); foes.update(here ? slow : 0, player, {guard, real: here && !paused ? dt : 0})
     const open = jobs.list.filter(isOpen), working = new Set(open.filter(j => j.state === 'running').map(j => j.god)), busy = new Set(open.map(j => j.god))
     if (level === 'tree') tree.update(dt, camera, {working, busy, frozen, telemetry: T})
     if (level === 'realm') {

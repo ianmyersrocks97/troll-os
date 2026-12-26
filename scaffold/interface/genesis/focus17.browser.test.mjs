@@ -470,14 +470,13 @@ test('test_identical_request_pairing_and_clean_csp', async () => {
   assert.deepEqual(await page.evaluate(() => window.__f17Csp), [], 'the journey page recorded no CSP event')
 })
 
-test('Home, Return, Escape and menu dispose pending uploads and playback on same-studio reentry', async () => {
+test('Home, Return and Escape dispose pending uploads and playback on same-studio reentry', async () => {
   const leave = async action => {
     if (action.startsWith('#')) await page.locator(action).click()
     else await page.keyboard.press(action)
     await page.waitForSelector('body[data-page=""]')
-    if (action === 'F2') await page.keyboard.press('Escape')
   }
-  for (const action of ['#close', '#return', 'Escape', 'F2']) {
+  for (const action of ['#close', '#return', 'Escape']) {
     await navigate('motionstudio')
     await page.evaluate(() => {
       window.__previousText = File.prototype.text

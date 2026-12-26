@@ -20,7 +20,7 @@ function fill(x0, y0, x1, y1, w, h, inside, light) {
 }
 /** The blob: a lump that never settles, with a wisp for a tail. */
 export function blobShape(tall, seed) {
-  const R = tall * .36, a = seed * 2.1, h = tall / 25, w = h * .6, cy = -tall * .1
+  const R = tall * .36, a = seed * 2.1, h = Math.max(tall / 25, 5.5), w = h * .6, cy = -tall * .1
   const edge = t => R * (1 + .07 * Math.sin(t * 2 + a) + .05 * Math.sin(t * 3 - a * 1.7) + .03 * Math.sin(t * 5 + a * 2.3))
   const inside = (x, y) => {
     const dy = y - cy, d = edge(Math.atan2(dy, x)) - Math.hypot(x, dy * 1.06)
@@ -28,6 +28,12 @@ export function blobShape(tall, seed) {
     return Math.max(d, tail)
   }
   return {ink: h * 1.42, cells: fill(-R * 1.3, -tall / 2, R * 1.3, tall / 2, w, h, inside, (x, y, d) => 2.2 + Math.min(1, d / (R * .5)) * 3 + (-x - (y - cy) * 1.25) / R * 2.3 + (d < h ? 1.5 : 0)), face: {x: 0, y: cy - R * .05, w: R * 1.15, h: R * .62}}
+}
+/** Himself in the middle of his ring, and the ring drawn in the same stuff. s: {rings: [[rx, ry]], tall}. */
+export function ringShape(s, seed) {
+  const him = blobShape(s.tall, seed), cells = [...him.cells]
+  for (const [rx, ry] of s.rings) { const n = Math.round((rx + ry) * .5); for (let i = 0; i < n; i++) { const a = i / n * 6.2832; cells.push(Math.cos(a) * rx, 34 + Math.sin(a) * ry, 1 + (i * 7 + seed) % 5) } }
+  return {...him, cells}
 }
 /** What each page does to his outline. s: the way round in pixels. */
 const EDGE = {
@@ -59,12 +65,12 @@ const PROPS = {
   'genie-yo-yo': (put, t, S) => { const y = Math.abs(Math.sin(t * 2.2)) * S * .36; for (let i = 0; i < 7; i++) put('|', S * .27, -S * .06 + y * i / 7, S * .035, '#cda6ff'); put('@', S * .27, -S * .06 + y, S * .085, '#ff9ab4') },
 }
 
-/** canvas covers the page. lean: fewer symbols. calm: he does not wobble. */
-export function createGenieBody({canvas, lean = false, calm = false}) {
+/** canvas covers the page. lean: fewer symbols. calm(): he does not wobble now. */
+export function createGenieBody({canvas, lean = false, calm: quiet = () => false}) {
   const g = canvas.getContext('2d'), N = lean ? 1000 : 1900
   const px = new Float32Array(N), py = new Float32Array(N), tx = new Float32Array(N), ty = new Float32Array(N), lv = new Uint8Array(N), rate = new Float32Array(N), seed = new Float32Array(N), shown = new Uint8Array(N)
   for (let i = 0; i < N; i++) { rate[i] = 7 + hash(i) * 9; seed[i] = hash(i + 999) * 6.283 }
-  let shape = null, atlas = null, cell = 0, dpr = 1, unit = 9, dirty = null, t = 0, stir = 0, open = 0, awake = false
+  let shape = null, atlas = null, cell = 0, dpr = 1, unit = 9, dirty = null, t = 0, stir = 0, open = 0, awake = false, calm = quiet()
   const face = {x: 0, y: 0, w: 60, h: 40}
   function size() {
     dpr = Math.min(globalThis.devicePixelRatio || 1, lean ? 1.5 : 2)
@@ -94,6 +100,7 @@ export function createGenieBody({canvas, lean = false, calm = false}) {
     draw(dt, p) {
       if (!shape) return
       if (!atlas) ink()
+      calm = quiet()
       t += dt; stir = Math.max(0, stir - dt * 1.6); open += ((shape.window ? 1 : 0) - open) * (calm ? 1 : 1 - Math.exp(-dt * 9))
       const kx = p.scale * p.sx, ky = p.scale * p.sy, amp = calm ? 0 : unit * (shape.window ? .22 : .5) * p.scale, big = shape.window ? 1 : p.scale
       if (dirty) g.clearRect(...dirty)

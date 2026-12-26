@@ -30,14 +30,15 @@ async function open(t,kiosk){
   return p
 }
 const at=p=>p.evaluate(()=>({place:document.getElementById('place').textContent,page:document.body.dataset.page,
-  open:document.getElementById('heart').getAttribute('aria-expanded'),buds:document.getElementById('buds').hidden,
+  open:document.getElementById('heart').getAttribute('aria-expanded'),buds:document.getElementById('genie-ring').hidden,
   rooms:document.querySelectorAll('#homeRoom').length}))
 const ROOM={place:'HOME ROOM',page:'room',open:'false',buds:true,rooms:1}
 const typed=async(p,text)=>{await p.locator('#command').fill(text);await p.locator('#go').click()}
 async function inPage(p){
   await p.keyboard.press('F2')
   assert.equal((await at(p)).open,'true','F2 opens the menu')
-  await p.locator('#buds button').first().click()
+  await p.locator('#do-tune').click()
+  await p.locator('#do-page-settings').click()
   const here=await at(p)
   assert.notEqual(here.page,'room');assert.notEqual(here.place,'HOME')
 }

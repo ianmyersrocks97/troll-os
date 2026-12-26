@@ -265,10 +265,10 @@ export function createSort({coordinator,signal=()=>{}}={}){
     paint()
   }
   coordinator?.onProfileChange?.(()=>{if(table.isConnected)look();else asked++})
-  // The keys work wherever the focus is while this place can be seen (the menu only hides it), except where text is typed. They come before the page's own, which
+  // The keys work wherever the focus is while this place can be seen and the ring is not over it, except where text is typed. They come before the page's own, which
   // would take a digit as the start of a command.
   globalThis.addEventListener?.('keydown',e=>{
-    if(!table.checkVisibility?.()||!sure||!game.pictures.length||!game.piles.length||e.metaKey||e.ctrlKey||e.altKey)return
+    if(!table.checkVisibility?.()||document.querySelector('#genie-ring:not([hidden])')||!sure||!game.pictures.length||!game.piles.length||e.metaKey||e.ctrlKey||e.altKey)return
     if(e.target.closest?.('input,textarea,select,[contenteditable]')||!/^([0-9]|Backspace)$/.test(e.key))return
     e.preventDefault();e.stopPropagation()
     if(e.repeat)return

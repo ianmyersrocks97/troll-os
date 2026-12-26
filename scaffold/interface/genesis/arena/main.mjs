@@ -22,6 +22,9 @@ import {estimateSec} from './forge/bake.mjs'
 import {PANTHEON_ROSTER, GODS, loadoutFor, spellById, godOfSpell} from './roster.mjs'
 import {bakeClip, readClip, castIssue, nextRehearsal} from './clips.mjs'
 import {ZONES, YARD} from './layout.mjs'
+import {createGenie} from '../genie/index.mjs'
+import {readCoordinatorMeta} from '../coordinator-client.mjs'
+import {createFlat} from './flat.mjs'
 
 const $ = id => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const bytesOf = id => { const t = $(id); if (!t) throw Error('Missing part: ' + id); return Uint8Array.from(atob(t.innerHTML), c => c.charCodeAt(0)).buffer }
@@ -29,6 +32,7 @@ const recall = (k, otherwise) => { try { return JSON.parse(localStorage.getItem(
 const keep = (k, v) => { try { localStorage.setItem('arena.' + k, JSON.stringify(v)) } catch { /* a private window forgets */ } }
 
 async function main() {
+  if (!document.createElement('canvas').getContext('webgl2')) return createFlat()
   const canvas = $('view'), cover = t => { $('cover-line').textContent = t }
   const settings = {sound: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, rehearse: false, jobs: true, lean: null, ...recall('settings', {})}
   let home = recall('world', 0), trip = null, zone = recall('zone', 'TOWNIE_MEADOW'), hero = null, ready = false
@@ -55,7 +59,7 @@ async function main() {
   function say(text, secs = 3.2) { $('say').textContent = text; $('say').classList.add('on'); clearTimeout(hush); hush = setTimeout(() => $('say').classList.remove('on'), secs * 1000) }
 
   const fx = createSpellFX({stage, hooks: {
-    hit(h) { if (theatre.struck(h) === 'felled') { sound.play('fall'); say('Down it goes.') } yard?.struck(h); if (h.force > 0) sound.play(h.force > 14 ? 'slam' : 'hit') },
+    hit(h) { if (theatre.struck(h) === 'felled') { sound.play('fall'); say('Down it goes.'); helper.react('ko') } yard?.struck(h); if (h.force > 0) sound.play(h.force > 14 ? 'slam' : 'hit') },
     shake: k => eye.shake(k), targets: () => theatre.targets(), slow(k, secs) { if (!settings.calm) { clock.want = k; slowFor = secs } },
     echo: () => lastCast, morph() { const names = [null, ...Object.keys(FORMS)]; theatre.fold(names[(names.indexOf(morph.form) + 1) % names.length]) },
     still: () => app.snapshot(), sculpt() { if (!director.job && !theatre.fighting) { book.show('build') } }, mend() { yard?.reset() }, brace() { say('Atlas holds. Stand behind him.') },
@@ -344,7 +348,7 @@ async function main() {
   }})
   app.camera = camera
   const ear = createEar({send: b => hive.chant(b), onWords: heard, onStop: () => app.stop('Stopped'), onError: e => say('Voice: ' + e.message)})
-  const book = createBook({root: $('grimoire'), tabs: document.querySelector('[role=tablist]'), page: $('page'), app, onToggle(on) { $('book').ariaExpanded = String(on) }})
+  const book = createBook({root: $('grimoire'), tabs: document.querySelector('[role=tablist]'), page: $('page'), app})
   yard = await createYard({stage, store, fx, workerSource: forgeWorkerSource, say, onQueue(items) {
     const list = items.filter(i => ['QUEUED', 'BUILDING'].includes(i.status)), now = list.find(i => i.status === 'BUILDING')
     $('works').hidden = !now
@@ -366,7 +370,7 @@ async function main() {
   const typing = () => /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') && document.activeElement.type !== 'checkbox'
   for (const n of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(n, () => { touched = performance.now(); sound.wake(); if (rehearsing) { rehearsing = false; theatre.stop(); after() } }, {passive: true, capture: true})
   addEventListener('keydown', e => {
-    if (e.key === 'Escape') { if (book.open && !typing()) { book.hide(); $('book').focus() } else halt(); return }
+    if (e.key === 'Escape') { if (helper.ring.open) helper.ring.close(true); else if (book.open && !typing()) { book.hide(); $('genie').focus({preventScroll: true}) } else halt(); return }
     if (typing() || e.ctrlKey || e.metaKey || e.altKey) return
     const k = e.key.toLowerCase()
     if (k === ' ' && document.activeElement?.closest('button,input,select,a')) return   // Space belongs to the control that has the focus
@@ -374,7 +378,8 @@ async function main() {
     keys.add(k)
     if (e.repeat) return
     if (k === 'r') app.reset()
-    if (k === 'g') toggleBook()
+    if (k === 'g') { helper.ring.close(); toggleBook() }
+    if (k === 'm') { keys.clear(); helper.ring.open ? helper.ring.close(true) : helper.openRing() }
     if (k === 'p') {
       const cur = stage.post.getRealmAscii()
       stage.post.setRealmAscii({enabled: !cur.enabled})
@@ -387,9 +392,24 @@ async function main() {
   addEventListener('blur', () => { keys.clear(); hero?.release(); fsm.cancel(performance.now()) })
   function halt() { app.stop('Stopped'); if (hive.live) hive.stop().catch(e => say('HIVE did not hear Stop: ' + e.message)) }
   const toggleBook = () => { book.open ? book.hide() : book.show(); if (book.open) $('page').focus({preventScroll: true}) }
-  $('book').onclick = toggleBook; $('reset').onclick = () => app.reset(); $('stop').onclick = () => halt()
   $('who').onclick = () => book.show('gods')
-  if (location.protocol.startsWith('http')) $('home').href = '/'
+
+  // ---- the Genie who is the menu; the hero called Genie is another one
+  const turn = page => () => { if (hero) app.heroCity(false); book.show(page); $('page').focus({preventScroll: true}) }
+  const helper = createGenie({place: 'arena', lean: stage.lean, spot: {side: 'left', k: .28}, still: () => settings.calm, busy: () => theatre.fighting || !!hero || !!lesson,
+    size: () => { const m = Math.min(innerWidth, innerHeight); return Math.min(140, Math.max(84, m * .17)) },
+    menu: {title: 'Arcane Arena', live: !!readCoordinatorMeta(), stop: halt, own: () => [
+      {id: 'gods', label: 'Spell book', hint: 'Gods, spells, lessons', quip: 'I can read. Mostly the pictures.', run: turn('gods')},
+      {id: 'fights', label: 'Fights', hint: 'Set one up, play one back', quip: 'I will do the commentary.', run: turn('fights')},
+      {id: 'build', label: 'Workshop', hint: 'What Golem can build', quip: 'I will hold the hammer. Emotionally.', run: turn('build')},
+      {id: 'places', label: 'Places', hint: 'Where you stand', items: () => [
+        ...Object.entries(ZONES).map(([k, z]) => ({id: 'zone-' + k, label: z.name, on: !hero && k === zone, run: () => app.goTo(k)})), {id: 'zone-YARD', label: 'Building yard', run: () => app.goTo('YARD')},
+        {id: 'worlds', label: 'Other worlds', hint: 'Jump, or make a new one', run: turn('places')}]},
+      {id: 'city', label: hero ? 'Leave Hero City' : 'Hero City', hint: 'The endless city', quip: 'Capes on!', run: () => app.heroCity(!hero)},
+      {id: 'set', label: 'Arena settings', hint: 'Sound, camera, voice', run: turn('set')},
+      {id: 'reset', label: 'Reset', key: 'R', hint: 'Every brick back in its place', quip: 'We were never here.', off: hero ? 'Not in Hero City.' : undefined, run: () => app.reset()}]},
+    onPoke(page) { helper.react('poke'); page ? turn(page)() : helper.openRing() },
+    onRing(on) { clock.still = on; keys.clear(); if (on) { book.hide(); fsm.cancel(performance.now()) } }})
   const fingers = new Map()
   let turning = null, casting = false, pinch = 0
   const at = e => ({x: e.clientX / innerWidth, y: e.clientY / innerHeight})
@@ -456,9 +476,10 @@ async function main() {
   stage.start()
   // A page script or an MCP host in this page may call the same six tools.
   Object.defineProperty(window, 'pantheon', {value: Object.freeze({call: run, tools: Object.freeze(['set_scene_state', 'play_victory_present', 'queue_world_build', 'genie_morph', 'cast_spell', 'reset_arena'].map(t => 'pantheon.' + t))})})
-  if (location.hash === '#dev') window.dev = {spells: Object.keys(SPELLS), app, stage, theatre, cast, fx, eye, morph, director, world, fsm, bakeClip, genie, titans, heard, get yard() { return yard }, job: onJob}
+  if (location.hash === '#dev') window.dev = {helper, spells: Object.keys(SPELLS), app, stage, theatre, cast, fx, eye, morph, director, world, fsm, bakeClip, genie, titans, heard, get yard() { return yard }, job: onJob}
   $('cover').classList.add('gone'); setTimeout(() => { $('cover').hidden = true }, 1000)
   window.ready = true
+  setTimeout(() => helper.talk('hello'), 7000)
   if (!recall('met', false)) { keep('met', true); say(matchMedia('(pointer: coarse)').matches ? 'Drag a spell to aim it, let go to cast. Slide to look round.' : 'Left mouse casts. Right mouse looks. W A S D walks.', 6) }
 }
 main().catch(e => { console.error(e); $('cover').hidden = false; $('cover').classList.remove('gone'); $('cover-line').textContent = 'The arena could not open: ' + e.message; window.failed = true })

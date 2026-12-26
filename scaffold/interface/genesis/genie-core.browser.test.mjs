@@ -236,19 +236,16 @@ for(const viewport of [desktop,phone]){
 }
 
 const submit=(p,s)=>p.evaluate(s=>{document.getElementById('command').value=s;document.getElementById('prompt').requestSubmit()},s)
-test('MENU-04: the open menu spells its four labels in the blob\'s own cells',async t=>{
-  for(const viewport of [desktop,phone,watch]){
-    const p=await open(t,{viewport,motion:'reduce'})
+test('MENU-04: the ring of the Genie is readable, named and shows its focus on every size and look',async t=>{
+  for(const viewport of [desktop,phone,watch])for(const contrast of [false,true]){
+    const p=await open(t,{viewport,motion:'reduce',storage:{access:{motion:'reduce',contrast,size:1}}})
     await p.keyboard.press('F2')
-    await p.waitForFunction(()=>genieStats.shape==='constellation'&&genieStats.lastDrawPhase===1)
-    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
-    await submit(p,'text')
-    const art=await p.textContent('#plainArt')
-    for(const label of ['SETTINGS','MESSAGES','PHONE','CLOCK'])assert.ok(art.includes(label),label+' at '+viewport.width)
-    // The DOM button keeps the accessible name and draws no second label.
-    await p.keyboard.press('F2')
-    assert.equal(await p.locator('#buds button').first().evaluate(b=>getComputedStyle(b).color),'rgba(0, 0, 0, 0)')
-    assert.equal(await p.getByRole('button',{name:'SETTINGS',exact:true}).count(),1)
+    const seen=await p.evaluate(()=>[...document.querySelectorAll('#genie-ring button')].map(b=>{const c=getComputedStyle(b),r=b.getBoundingClientRect();return {name:b.textContent,colour:c.color,back:c.backgroundColor,w:r.width,h:r.height,focus:b===document.activeElement&&b.matches(':focus-visible')&&c.outlineStyle}}))
+    assert.equal(seen.length,11)
+    for(const b of seen){assert.ok(b.name&&b.w>=44&&b.h>=44,b.name+' '+b.w+'x'+b.h);assert.notEqual(b.colour,b.back)}
+    assert.deepEqual(seen.map(b=>b.focus).filter(Boolean),['solid'])
+    assert.equal(await p.getByRole('menuitem',{name:'Settings',exact:true}).count(),1)
+    assert.equal(await p.getByRole('menu').count(),1)
   }
 })
 
@@ -276,70 +273,6 @@ test('BLOB-05: one personality: the same events read the same on every device cl
 })
 
 // ---- Gate 2 fixes (review phase1-gate1-antigravity.md). Each fails on the old code.
-const menuSizes=[{width:1180,height:820},phone]
-const looks={normal:{motion:'auto',contrast:false,size:1},reduce:{motion:'reduce',contrast:false,size:1},contrast:{motion:'auto',contrast:true,size:1}}
-for(const viewport of menuSizes)for(const [name,access] of Object.entries(looks)){
-  test('B-1: menu labels sit in a cleared band, in their own colour, with glyph focus ('+viewport.width+' px, '+name+')',async t=>{
-    const p=await open(t,{viewport,motion:access.motion==='reduce'?'reduce':'no-preference',storage:{access}})
-    await p.waitForFunction(()=>genieStats.glyphPage!=='measuring',null,{timeout:23000})
-    await p.keyboard.press('F2')
-    await p.waitForFunction(()=>genieStats.shape==='constellation'&&genieStats.lastDrawPhase===1&&genieStats.labels?.length===4)
-    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
-    const s=await p.evaluate(()=>genieStats)
-    // Focus is drawn as glyph brackets by the blob; the DOM button draws no box.
-    assert.deepEqual(s.labels.filter(l=>l.focus).map(l=>l.key),['settings'])
-    const box=await p.locator('#buds button:focus').evaluate(b=>{const c=getComputedStyle(b);return [c.outlineStyle,c.backgroundColor,c.color]})
-    assert.deepEqual(box,['none','rgba(0, 0, 0, 0)','rgba(0, 0, 0, 0)'])
-    if(access.contrast)assert.equal(s.labelColour,'#ffff00')
-    const px=await p.evaluate(({labels,cw,ch,labelColour})=>{
-      const c=document.querySelector('canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data
-      const at=(x,y)=>{const i=4*(y*c.width+x);return [d[i],d[i+1],d[i+2]]}
-      const want=[1,3,5].map(i=>parseInt(labelColour.slice(i,i+2),16))
-      const lum=v=>{const [r,g,b]=v.map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b}
-      return labels.map(L=>{
-        const x0=(L.col-1)*cw,x1=(L.col+L.width+1)*cw,y0=(L.row-1)*ch,y1=(L.row+L.scale+1)*ch
-        let ring=0,ringMax=0,bgLum=0,n=0,ink=0
-        for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
-          const inner=x>=L.col*cw&&x<(L.col+L.width)*cw&&y>=L.row*ch&&y<(L.row+L.scale)*ch
-          const v=at(x,y)
-          if(inner){if(v.every((u,i)=>Math.abs(u-want[i])<48))ink++;continue}
-          ring++;ringMax=Math.max(ringMax,v[0]+v[1]+v[2]);bgLum+=lum(v);n++
-        }
-        const k=(lum(want)+.05)/(bgLum/n+.05)
-        return {key:L.key,ring,ringMax,ink,contrast:k}
-      })
-    },s)
-    for(const r of px){
-      assert.ok(r.ringMax<=130,r.key+': glyph ink in the cleared band ('+r.ringMax+')')
-      assert.ok(r.ink>20,r.key+': label drawn in its colour ('+r.ink+' px)')
-      assert.ok(r.contrast>=7,r.key+': label to band contrast '+r.contrast.toFixed(2))
-    }
-    // The cell buffer: every cell beside a label, and the rows above and below, is empty.
-    await submit(p,'text')
-    const lines=(await p.textContent('#plainArt')).split('\n')
-    const blank=(r,c)=>(lines[r]?.[c]??' ')===' '
-    for(const L of s.labels){
-      const word=L.key.toUpperCase()
-      assert.equal(lines[L.row].slice(L.col,L.col+word.length),word,word+' in the buffer')
-      assert.ok(blank(L.row,L.col-1)&&blank(L.row,L.col+word.length),word+': empty cell left and right')
-      for(let c=L.col-1;c<=L.col+L.width;c++)assert.ok(blank(L.row-1,c)&&blank(L.row+L.scale,c),word+': clear rows above and below')
-    }
-  })
-}
-
-test('PA-SF1: at 390 px only the focused label clears room for brackets; the others keep the lobe edge',async t=>{
-  const p=await open(t,{viewport:phone})
-  await p.waitForFunction(()=>genieStats.glyphPage!=='measuring',null,{timeout:23000})
-  await p.keyboard.press('F2')
-  await p.waitForFunction(()=>genieStats.shape==='constellation'&&genieStats.lastDrawPhase===1&&genieStats.labels?.length===4)
-  const s=await p.evaluate(()=>genieStats)
-  for(const L of s.labels){
-    const want=L.focus?L.width+2*(L.gap+L.scale+1):L.width+2
-    assert.equal(L.band[1]-L.band[0]+1,Math.min(want,s.cols),L.key+' band')
-  }
-  assert.ok(s.labels.some(L=>!L.focus&&L.key==='messages'))
-})
-
 test('SF-2: typing "constructor" reaches the word engine',async t=>{
   const p=await open(t,{motion:'reduce'})
   await submit(p,'constructor')

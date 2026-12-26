@@ -1,19 +1,17 @@
-// BlobMenuRegistry: everything the old top bar and the row under it could do, and where it lives now.
-// An item is {id, label, key?, hint?, quip?, on?, danger?, stay?, run}. quip is what he says when you point at it.
-/** act: what a hand can do. get(): how things stand now. open(page): he turns into that page. */
+// BlobMenuRegistry: what the Genie's ring holds in the World Tree: everything the old top bar and the row under it could do.
+// An item is {id, label, key?, hint?, quip?, on?, danger?, stay?, items? | run}. quip is what he says when you point at it.
+/** act: what a hand can do. get(): how things stand now. open(page): he turns into that window. */
 export function createBlobMenuRegistry({act, get, open}) {
   const spot = (id, label, hint, quip) => ({id: 'spot-' + id, label, hint, quip, run: () => act.spot(id)})
-  const PAGES = {
+  const flat = page => PAGES[page]().groups.flatMap(g => g.items), PAGES = {
     genie: () => ({title: 'What do you need?', groups: [{items: [
-      {id: 'travel', label: 'Travel', key: 'G', hint: 'Tree, realms, base, city', quip: 'Road trip! I call the front. I am the front.', run: () => open('zones')},
-      {id: 'world', label: 'World', hint: 'Biome, sun, Wanted, build', quip: 'Seven biomes. I packed for none of them.', run: () => open('world')},
+      {id: 'travel', label: 'Travel', key: 'G', hint: 'Tree, realms, base, city', quip: 'Road trip! I call the front. I am the front.', items: () => [...flat('travel'), {id: 'zones', label: 'All zones', hint: 'The whole tree, place by place', quip: 'So many doors. I fit through all of them.', run: () => open('zones')}]},
+      {id: 'world', label: 'World', hint: 'Biome, sun, Wanted, build', quip: 'Seven biomes. I packed for none of them.', items: () => flat('world')},
       {id: 'shop', label: 'Workshop', key: 'B', hint: 'Chairs, rooms, temples', quip: 'I will hold the hammer. Emotionally.', run: () => open('shop')},
-      {id: 'arcane', label: 'Arcane', key: 'V', hint: 'The look of everything', quip: 'Makeover time. Not me. I am perfect.', run: () => open('arcane')},
+      {id: 'arcane', label: 'Arcane', key: 'V', hint: 'The look of everything', quip: 'Makeover time. Not me. I am perfect.', items: () => flat('arcane')},
       {id: 'wire', label: 'Wire', key: 'L', hint: 'Logs, events, commands', quip: 'My diary. Mostly numbers.', run: () => open('wire')},
       {id: 'settings', label: 'Settings', hint: 'Save, sound, camera, keys', quip: 'Knobs! I love knobs.', run: () => open('menu')},
       get().level === 'realm' && {id: 'realm', label: get().realmName + '’s desk', hint: 'Queue and overrides', quip: 'Shh. Gods at work.', run: () => open('realm')},
-      get().home && {id: 'home', label: 'Home Room', hint: 'Back to where you came from', quip: 'I live there too. I live everywhere. Rent is wild.', run: act.home},
-      {id: 'stop', label: 'Stop all', hint: 'Every open job, and HIVE', quip: 'The big red one. Careful. Or not. It is your button.', danger: true, stay: true, run: act.stopAll},
     ].filter(Boolean)}]}),
     travel: () => ({groups: [
       {title: 'How far out', items: [

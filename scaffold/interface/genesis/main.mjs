@@ -2,7 +2,6 @@
 // Main entry: boots Genesis engine, local loopback HIVE Coordinator client (dormant on file://),
 // extensible Pantheon RoleRegistry, 6 coach-app touch boards, Focus 4 voice/audio panels, and closed-grammar Charter overrides.
 import {engine as createEngine} from './engine.mjs'
-import {lobes} from './fields.mjs'
 import {places,pageTitle} from './places.mjs'
 import {makeLook,readLook} from './world.mjs'
 import {$,button,restored,simpleClock,store} from './controls.mjs'
@@ -16,6 +15,8 @@ import {createHold} from './orb-hold.mjs'
 import {createPhoto} from './photo-task.mjs'
 import {createCoordinatorClient} from './coordinator-client.mjs'
 import {startFrameHook} from './kiosk-perf.mjs'
+import {createGenie} from './genie/index.mjs'
+import {askedPage} from './genie/menu.mjs'
 import {createRoleRegistry} from './role-registry.mjs'
 import {detectGpuGuardrails,bindContextRecovery,applyAgUiEvent,createInitialAgUiState,connectAgUiStream} from './powervr-agui-adapter.mjs'
 
@@ -33,6 +34,8 @@ const state={look:restored('look',readLook,makeLook()),page:'',menu:false,meanin
     return {motion:a.motion,contrast:a.contrast,size:a.size,calm:a.calm??fallback.calm,devMode:a.devMode??fallback.devMode}
   },fallback)}
 let engine,panels,room
+// The floating Genie and his ring: the same one as in the World Tree and the Arena.
+let helper
 // One shape library: built-ins plus shape files the person loaded (BLOB-08).
 const library=createLibrary(forms,restored('shapes',s=>JSON.parse(s),[]))
 const saveShapes=()=>store('shapes',library.added().map(toFile))
@@ -61,7 +64,7 @@ const recordings=builtinRecordings.map(readScript)
 const stateLabel={idle:'Ready',listening:'Listening',thinking:'Thinking',speaking:'Speaking',acting:'Working',showing:'Showing',
   unsure:'Unsure',error:'Check input',sleeping:'Resting',waking:'Welcome back'}
 const clockParam=new URLSearchParams(location.search).get('clock')
-const heart=$('heart'),cmd=$('command'),buds=$('buds'),meter=$('meter')
+const heart=$('heart'),cmd=$('command'),meter=$('meter')
 const mode={rest:'Ready',listen:'Listening',speak:'Speaking',unknown:'Unsure',progress:'Saved',steps:'Steps',explain:'Explaining',compare:'Comparing',code:'Preview',game:'Preview',materialize:'Word engine',history:'History',navigate:'Guide',menu:'Menu',sleep:'Resting',wake:'Welcome back',failure:'Check input',custom:'Shape'}
 Object.assign(mode,{show:'Showing',think:'Thinking',acting:'Working',watch:'Clock',dial:'Keypad'})
 let flightLayer
@@ -160,9 +163,7 @@ function panelState(key){
   $('place').textContent=key==='room'?'HOME ROOM':(pageTitle(key)||'Home').toUpperCase()
   $('notice').textContent=''
   if(state.menu)cmd.value=''
-  state.menu=false
-  buds.hidden=true
-  heart.setAttribute('aria-expanded','false')
+  helper?.ring.close()
   heart.setAttribute('aria-label',key==='forge'?'Press the material':key?'Return home':'Open the Genie menu')
   cmd.placeholder='Type a sentence or a command'
   clearTimeout(forgeTap);forgeTap=0
@@ -202,7 +203,6 @@ function navigate(key,focus=true){
   }
   if(!pageTitle(key))return
   state.activeSelection={page:key,label:pageTitle(key)||key}
-  const origin=state.menu?[...buds.children].find(b=>b.dataset.place===key)?.getBoundingClientRect():null
   panelState(key)
   $('title').textContent=pageTitle(key)
   $('content').replaceChildren(...panels.show(key))
@@ -251,17 +251,9 @@ function navigate(key,focus=true){
   })[key]||['navigate','Choose a setting or a place.']
   signal(type,phrase,{value:panels.step/4,rate:14})
   if(focus){$('title').focus({preventScroll:true});window.scrollTo(0,0)}
-  if(origin)transit(origin,$('surface').getBoundingClientRect(),key.toUpperCase())
 }
 function menu(){
-  panelState('')
-  state.menu=true
-  heart.setAttribute('aria-expanded','true');heart.setAttribute('aria-label','Close menu')
-  buds.hidden=false
-  for(const b of buds.children)b.dataset.match=''
-  cmd.value='';cmd.placeholder='Filter the four places'
-  signal('menu','Choose a place. Press Escape to return.')
-  buds.firstElementChild.focus({preventScroll:true})
+  cmd.value='';helper.openRing()
 }
 function tick(){
   const d=new Date()
@@ -351,12 +343,6 @@ function run(){
     return
   }
   if(key==='undo')return navigate('control')
-  if(state.menu){
-    const matches=lobes.filter(([place])=>place.startsWith(key))
-    if(matches.length===1)return navigate(matches[0][0])
-    if(!key)return home()
-    cmd.value=typed;signal('menu','Try Settings, Messages, Phone or Clock.',{filter:key});return
-  }
   // SF-2: an own-property lookup, so "constructor" reaches the word engine.
   const typedEvents={game:'preview.game',code:'preview.code',compare:'compare',history:'sequence',explain:'explain',think:'thinking',acting:'acting',unknown:'unsure'}
   if(Object.hasOwn(typedEvents,key)){
@@ -460,7 +446,8 @@ function interact(){
     send({type:up?'up':'cancel',...velocity})
     if(held||moved||multi||!up||gesture!==engine.generation)return
     if(state.page==='forge'||state.page==='hold')return
-    if(state.page||state.menu)return home()
+    if(state.menu)return helper.ring.close()
+    if(state.page)return home()
     if(!['breathe','perk'].includes(engine.shape))return signal('listen','Ready. Type a sentence below.')
     menu()
   }
@@ -477,43 +464,52 @@ function interact(){
       vibrate(state)
       const gen=engine.generation
       clearTimeout(forgeTap);forgeTap=setTimeout(()=>{if(!points.size)engine.contact({type:'up',vy:2},gen)},230)
-    }else if(state.menu||state.page)home();else menu()
+    }else if(state.menu)helper.ring.close();else if(state.page)home();else menu()
   }
   heart.onkeydown=()=>{lastRelease=-Infinity}
   heart.oncontextmenu=e=>e.preventDefault()
   document.addEventListener('hg-focus-intent',()=>{
-    if(state.menu)panelState('')
+    helper.ring.close()
     cmd.focus({preventScroll:true})
   })
   document.addEventListener('keydown',e=>{
     if(e.isComposing||e.defaultPrevented)return
     if((e.ctrlKey||e.metaKey)&&e.key===' '){
       e.preventDefault()
-      if(state.menu)panelState('')
+      helper.ring.close()
       cmd.focus({preventScroll:true})
       return
     }
     if(e.key==='Escape'||e.key==='F2'){
       e.preventDefault()
-      if(e.key==='Escape'||state.menu)home();else menu()
+      if(state.menu)helper.ring.close(true);else if(e.key==='Escape')home();else menu()
       return
     }
     if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return
     if(e.key==='Home'&&kiosk()){e.preventDefault();home();return}
-    if(state.menu&&['ArrowUp','ArrowLeft','ArrowRight','ArrowDown'].includes(e.key)){
-      e.preventDefault()
-      buds.children[['ArrowUp','ArrowLeft','ArrowRight','ArrowDown'].indexOf(e.key)].focus()
-    }else if(e.key.length===1&&e.key!==' '){cmd.focus()}
+    if(e.key.length===1&&e.key!==' '){helper.ring.close();cmd.focus()}
   })
   cmd.oninput=()=>{
-    if(state.menu){
-      const filter=cmd.value.trim().toLowerCase()
-      for(const b of buds.children)b.dataset.match=filter?b.dataset.place.startsWith(filter)?'yes':'no':''
-      engine.signal('menu',{filter})
-      const match=buds.querySelector('[data-match=yes]')
-      if(match&&filter)transit(cmd.getBoundingClientRect(),match.getBoundingClientRect(),filter.slice(-1).toUpperCase())
-    }else if(!state.page)signal('listen','Press Enter to shape your words.')
+    if(!state.page)signal('listen','Press Enter to shape your words.')
   }
+}
+function float(){
+  const type=words=>()=>{cmd.value=words;run()}
+  // In the room he waits at the left edge of the scene, the one place without a button of the room on any screen.
+  helper=createGenie({place:'home',lean:matchMedia('(pointer:coarse)').matches,spot:room?{side:'left',get k(){return innerWidth>innerHeight?.54:.32}}:{side:'right',k:.8},
+    size:()=>{const m=Math.min(innerWidth,innerHeight);return Math.min(112,m*.25,Math.max(84,m*.15))},
+    still:()=>state.reduced||state.calm,
+    // Nobody wants jokes while writing.
+    busy:()=>['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName),
+    menu:{title:room?'Home Room':'Desk',live:coordinator.isLive(),kiosk:()=>html.hasAttribute('data-hg-kiosk'),openPage:navigate,stop:type('stop'),
+      own:()=>[
+        {id:'home',label:kiosk()?'Home':'Desk',hint:'Back to the start',run:home},
+        ...(room?[{id:'room',label:'Home Room',hint:'The room in 3D',run:()=>navigate('room')},
+          {id:'overview',label:'Whole room',hint:'Seen from far off',run:type('world tree')},
+          {id:'ascii',label:'Extreme ASCII',hint:'The room in symbols',run:type('ascii')}]:[]),
+        {id:'type',label:'Type to me',hint:'A sentence or a command',run:()=>cmd.focus({preventScroll:true})}]},
+    onPoke(page){helper.react('poke');page?navigate(page):menu()},
+    onRing(on){state.menu=on;if(on)panels?.rest();heart.setAttribute('aria-expanded',on);if(!state.page)heart.setAttribute('aria-label',on?'Close menu':'Open the Genie menu')}})
 }
 async function start(createRoom){
   refresh()
@@ -530,6 +526,7 @@ async function start(createRoom){
     Object.defineProperty(window,'genieRoom',{get:()=>room.stats})
     coordinator.onProfileChange(reason=>room.reset(reason))
   }
+  float()
   const waiting=await photo.open()
   let aguiState=createInitialAgUiState()
   if(coordinator.isLive()){
@@ -573,16 +570,6 @@ async function start(createRoom){
     window.addEventListener?.('pagehide',closeSse,{once:true})
   }
   refresh()
-  for(const [key,x,y] of lobes){
-    const b=button(key.toUpperCase(),()=>navigate(key))
-    b.dataset.place=key;b.style.left=x*100+'%';b.style.top=y*100+'%';buds.append(b)
-  }
-  // B-1: the blob draws glyph brackets around the focused or hovered label.
-  const aim=key=>{if(state.focusPlace!==key){state.focusPlace=key;engine.wake()}}
-  buds.addEventListener('focusin',e=>aim(e.target.dataset.place||null))
-  buds.addEventListener('focusout',()=>aim(document.activeElement?.parentElement===buds?document.activeElement.dataset.place:null))
-  buds.addEventListener('pointerover',e=>aim(e.target.dataset?.place||null))
-  buds.addEventListener('pointerleave',()=>aim(buds.contains(document.activeElement)?document.activeElement.dataset.place:null))
   $('prompt').onsubmit=e=>{e.preventDefault();run()}
   $('close').onclick=$('return').onclick=home
   interact()
@@ -594,6 +581,10 @@ async function start(createRoom){
   document.body.dataset.ready='true'
   if(waiting)signal('steps',waiting)
   if(room&&location.hash!=='#desk')navigate('room',false)
+  // Another screen's ring asked for a page.
+  const asked=askedPage(location.hash)
+  if(asked){history.replaceState(null,'',location.pathname+location.search);navigate(asked)}
+  else setTimeout(()=>helper.talk('hello'),1200)
   // Public diagnostics expose counts only. Never include user-entered text.
   Object.defineProperty(window,'genieStats',{get:()=>({...engine.stats,state:bus.state})})
   // Stage 1A diagnostics: counts and settings only, never content.
