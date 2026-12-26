@@ -14,18 +14,18 @@ const REACT = {
   punch: ['effort', .34, .3], miss: ['cheeky', .12, .12], ko: ['yay', .5, .7, 'joy'], kill: ['yay', .6, .9, 'excitement'], cast: ['shock', .3, .22], hurt: ['effort', .55, .5, 'fear'], down: ['cry', .7, 1, 'sadness'], wanted: ['shock', .5, .9, 'fear'], calm: ['proud', .2, .8, 'calm'],
   place: ['happy', .14, .14], crack: ['cheeky', .16, .12], travel: ['yay', .4, 1], biome: ['shock', .45, 1, 'excitement'], night: ['cool', .25, 1], day: ['effort', .25, 1], theme: ['yay', .35, 1, 'pride'], done: ['yay', .5, 1, 'joy'], fail: ['cry', .35, 1, 'sadness'], poke: ['yay', .5, 0], quip: ['cheeky', .06, 1],
 }
-const SECONDS = {lots: 15, some: 48, news: Infinity}
+const SECONDS = {lots: 9, some: 48, news: Infinity}
 
-/** onPoke: he was clicked. busy(): the player has his hands full, so no small talk. facts(): things he may mention. rect(): where the open page lies. */
+/** onPoke(page): he was clicked, and page is what he had just offered, if anything. busy(): the player has his hands full, so no small talk. facts(): things he may mention. rect(): where the open page lies. */
 export function createGenie({canvas, button, bubble, live, lean, onPoke, busy = () => false, facts = () => [], rect, rng = Math.random}) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, body = createGenieBody({canvas, lean, calm}), lines = createLines(rng)
   const face = createAsciiFaceController({rng}), at = {x: 0, y: 0, vx: 0, vy: 0, scale: 1, squash: 0, vs: 0}, mouse = {x: -1e4, y: -1e4, t: -99}, turn = {x: 0, y: 0}
-  let t = 0, act = null, actT = 0, nextAct = 9, chat = 'lots', nextTalk = 6, lastTopic = -99, said = null, waiting = null, blob = 0, blobT = 0, stopped = false, fitted = '', later = null
+  let t = 0, act = null, actT = 0, nextAct = 9, chat = 'lots', nextTalk = 6, lastTopic = -99, said = null, waiting = null, blob = 0, blobT = 0, stopped = false, fitted = '', later = null, offer = null, offerTill = 0
   try { const c = localStorage.getItem('hexgenie-chat'); if (c in SECONDS) chat = c } catch { /* no memory here */ }
   const tall = () => Math.min(innerWidth, innerHeight) * (innerWidth < 700 ? .27 : .29)
   const brain = createBlobStateMachine({morph: calm ? .01 : .5, rng, onChange(now, was) {
     face.stare(now === 'FOURTH_WALL_STARE')
-    if (now === 'FOURTH_WALL_STARE') { act = null; wear(); if (chat !== 'news' && !busy()) talk('stare') }
+    if (now === 'FOURTH_WALL_STARE') { act = null; wear(); if (chat !== 'news' && !busy()) talk(rng() < .5 ? 'ask' : 'stare') }
     if (now !== 'COMPANION_IDLE' || was === 'FOURTH_WALL_STARE') return
     act = null
     // What happened while he was still a window, he does now.
@@ -37,9 +37,9 @@ export function createGenie({canvas, button, bubble, live, lean, onPoke, busy = 
     if (brain.menu !== null) { const r = rect(); fitted = [r.width, r.height, brain.menu].join(); return body.become(windowShape(r.width, r.height, brain.menu, body.unit)) }
     body.become(act ? formShape(FORM.get(act), tall() * 1.25) : blobShape(tall(), blob))
   }
-  const show = (text, secs, mood, important) => { said = {text, n: 0, left: secs, important}; bubble.textContent = ''; bubble.classList.add('on'); if (mood) face.flash(mood, Math.min(secs, 3)) }
+  const show = (text, secs, mood, important, page) => { said = {text, n: 0, left: secs, important}; offer = page; offerTill = Infinity; bubble.textContent = ''; bubble.classList.add('on'); bubble.classList.toggle('ask', !!page); if (mood) face.flash(mood, Math.min(secs, 3)) }
   /** Small talk. It waits for real news to finish, and never goes to a screen reader. */
-  function talk(topic, line = lines.pick(topic)) { if (!line) return; if (said?.important) waiting = {...line, till: t + 7}; else show(line.text, 1.8 + line.text.length * .055, line.mood, false); nextTalk = t + SECONDS[chat] * (.75 + rng() * .5) }
+  function talk(topic, line = lines.pick(topic)) { if (!line) return; if (said?.important) waiting = {...line, till: t + 7}; else show(line.text, 1.8 + line.text.length * .055 + (line.page ? 1.5 : 0), line.mood, false, line.page); nextTalk = t + SECONDS[chat] * (.75 + rng() * .5) }
   function idle(dt) {
     if ((blobT -= dt) < 0 && !act && !brain.menu && !calm) { blobT = 2.6; blob = (blob + 1) % 7; if (brain.state !== 'COMPANION_REACTIVE') body.become(blobShape(tall(), blob)) }
     if (brain.state !== 'COMPANION_IDLE') return
@@ -48,9 +48,9 @@ export function createGenie({canvas, button, bubble, live, lean, onPoke, busy = 
     if (!act && t > nextAct && !calm) {
       const name = rng() < .7 ? ACTS[Math.floor(rng() * ACTS.length)] : POSES[Math.floor(rng() * POSES.length)]
       if (name === 'chasing' && t - mouse.t > 6) return void (nextAct = t + 2)
-      act = 'genie-' + name; actT = 5.5 + rng() * 3; wear(); if (chat === 'lots' && lines.has(name) && !said) return talk(name)
+      act = 'genie-' + name; actT = 5.5 + rng() * 3; wear(); if (chat === 'lots' && lines.has(name) && !said) return talk(rng() < .5 ? 'ask' : name)
     }
-    if (t > nextTalk && !said && !waiting) { const f = facts(); f.length && rng() < .35 ? talk('fact', {text: f[Math.floor(rng() * f.length)], mood: 'grin'}) : talk('idle') }
+    if (t > nextTalk && !said && !waiting) { const f = facts(), dice = rng(); dice < .75 ? talk('ask') : dice < .87 && f.length ? talk('fact', {text: f[Math.floor(rng() * f.length)], mood: 'grin'}) : talk('idle') }
   }
   /** Where he wants to be: beside the play, nearer for a stare, on the page while he is one. */
   function goal() {
@@ -74,7 +74,7 @@ export function createGenie({canvas, button, bubble, live, lean, onPoke, busy = 
     const lx = near ? mouse.x : innerWidth * .4, ly = near ? mouse.y : innerHeight * .5, far = Math.hypot(lx - x, ly - y) || 1, look = brain.state === 'FOURTH_WALL_STARE' ? [0, 0] : [(lx - x) / far, (ly - y) / far]
     if (said) {
       said.n = calm ? said.text.length : said.n + dt * (said.important ? 95 : 48); const text = said.text.slice(0, Math.floor(said.n)); if (bubble.textContent !== text) bubble.textContent = text
-      face.talk(said.n < said.text.length); if (said.n >= said.text.length && (said.left -= dt) < 0) { said = null; bubble.classList.remove('on') }
+      face.talk(said.n < said.text.length); if (said.n >= said.text.length && (said.left -= dt) < 0) { said = null; offerTill = t + 3; bubble.classList.remove('on') }
     } else if (waiting) { const w = waiting; waiting = null; if (w.till > t) talk('', w) }
     body.draw(dt, {x, y, scale: at.scale, sx: 1 + sq * .55, sy: 1 - sq * .5, look, text: face.text, loud: face.loud || !!said, act, mouse: t - mouse.t < 1.2 ? [mouse.x, mouse.y] : null})
     place(menu, x, y)
@@ -90,7 +90,7 @@ export function createGenie({canvas, button, bubble, live, lean, onPoke, busy = 
   addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; if (document.pointerLockElement) mouse.t = -99; else mouse.t = t }, {passive: true})
   for (const e of ['pointerdown', 'keydown', 'wheel']) addEventListener(e, () => brain.activity(), {passive: true, capture: true})
   document.fonts?.ready.then(() => body.ink())
-  button.addEventListener('click', () => { at.vs += 9; onPoke() })
+  button.addEventListener('click', () => { at.vs += 9; onPoke(brain.menu === null && t < offerTill ? offer : undefined) })
   body.size(); [at.x, at.y] = goal(); wear()
   let last = performance.now()
   const loop = now => { if (stopped) return; requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); if (lean && now - last < 30) return; last = now; if (dt > 0) frame(dt) }

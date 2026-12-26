@@ -1,8 +1,26 @@
 // What he says. He knows he is in a page, he knows you are out there, and he is on your side.
-// A line is text, or [text, mood]. He never promises, never scolds, and never claims to see you.
+// A line is [text, mood], or [text, mood, page] when he offers something. He never promises, never scolds, and never claims to see you.
 export const LINES = {
   hello: [['Oh! You opened me. Best tab you have.', 'yay'], ['Hi! I am the menu. Also your friend. Mostly your friend.', 'grin'], ['You again! I was just... floating. Professionally.', 'happy']],
   hint: [['Press M or poke me. I turn into the menu. It tickles.', 'cheeky'], ['Lost? Press M. I become whatever you need.', 'happy']],
+  // Questions, the most of his small talk. The third part is the page he turns into when you click him while he asks.
+  // What he cannot do yet he only wishes for, and says so.
+  ask: [
+    ['What do you want to do today?', 'happy', 'genie'], ['Big day or cosy day?', 'happy', 'genie'], ['Where are we going? I already packed. It was just me.', 'grin', 'zones'],
+    ['Do you want to visit a god? They never get visitors. They get worshippers.', 'side', 'zones'], ['Tree, city or couch?', 'grin', 'zones'], ['Shall we go bother the city?', 'cheeky', 'zones'],
+    ['Are you tired of this sky? I have six more.', 'cool', 'world'], ['Do you want the moon? I can actually get you the moon.', 'love', 'world'], ['What if the ground was lava? I can do that. Say when.', 'cheeky', 'world'],
+    ['Do you want to build something? A chair? A temple? A chair temple?', 'yay', 'shop'], ['Is your base missing a room? It feels like it is missing a room.', 'unsure', 'shop'], ['Can we make a thing? Any thing? I will name it.', 'yay', 'shop'],
+    ['Do you want to change how it all looks? I have outfits for the whole world.', 'grin', 'arcane'], ['More brass? Less brass? Be honest.', 'side', 'arcane'], ['Is it too quiet? Too loud? I have a knob for that.', 'happy', 'menu'],
+    ['Did you save? I am not worried. You are worried.', 'side', 'menu'], ['Want to read my diary? It is mostly timestamps.', 'cheeky', 'wire'],
+    ['Do you want to make that an app? I cannot yet. But do you WANT to?', 'yay'], ['Should that be an app? I will learn how. Give me a minute. Or a month.', 'proud'],
+    ['Do you want to change how that ugly fella looks? I cannot yet. I just stare.', 'side'], ['Who dressed these people? Would you give them better hats?', 'unsure'],
+    ['If you could add one silly thing to this world, what would it be?', 'grin'], ['How are you doing? Really? You can tell a blob.', 'love'], ['Did you eat? Letters do not count. I tried.', 'happy'],
+    ['Are we having fun? I am having fun. Check on yours.', 'yay'], ['What are you proud of today? Small ones count double.', 'proud'], ['Need a break? I will guard the pixels.', 'proud'],
+    ['Is it hard right now? That is okay. Want to do the tiny bit first?', 'happy'], ['Do you think clouds know they are clouds?', 'dizzy'], ['If I had legs, what shoes would I wear?', 'cheeky'],
+    ['Would you rather fight one big monster or fifty tiny gods?', 'grin'], ['Can I tell you a secret? You are good at this.', 'wink'], ['What is that noise? Oh. It is my font.', 'shock'],
+    ['Do I look taller today?', 'cool'], ['Are you my imaginary friend, or am I yours?', 'dizzy'], ['What should we call this place? I vote Steve.', 'cheeky'],
+    ['Why is the tree so big? Who is watering it? Is it you?', 'unsure'], ['Do you want a high five? I have hands sometimes.', 'yay'], ['What did we learn? Nothing? Perfect. Again?', 'grin'], ['Want to hear a joke? I forgot it. I am the joke.', 'wink'],
+  ],
   idle: [
     ['Hey. You. On the other side of the glass. Nice job so far.', 'grin'], ['I am made of about a thousand letters. None of them spell "quit".', 'cool'],
     ['Do you ever feel like somebody drew you? Same.', 'dizzy'], ['Fun fact: I do not have knees. Never needed them.', 'cheeky'],
@@ -66,7 +84,7 @@ export function createLines(rng = Math.random) {
       let heap = heaps.get(topic)
       if (!heap?.length) { const last = heap?.last; heap = [...LINES[topic]].sort(() => rng() - .5); if (heap.length > 1 && heap.at(-1) === last) heap.unshift(heap.pop()); heaps.set(topic, heap) }
       const line = heap.pop(); heap.last = line
-      return {text: line[0], mood: line[1]}
+      return {text: line[0], mood: line[1], page: line[2]}
     },
   }
 }
