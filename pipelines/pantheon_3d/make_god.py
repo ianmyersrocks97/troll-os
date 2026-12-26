@@ -254,8 +254,24 @@ def one_sided(glb):
     return glb[:8] + (20 + len(rest)).to_bytes(4, "little") + len(text).to_bytes(4, "little") + glb[16:20] + rest
 
 
+def hem(points, triangles):
+    """How high his clothes end, in parts of his height, when they are long enough to balloon at the knee; else None. Below a hem one can look
+    between his legs; above it cloth closes the middle in front and behind. Right for all nine of 26 December: four long robes, five without.
+    ponytail: a coat open in front, or legs grown together, reads as no robe or as a longer one; a mark in MARKS still wins."""
+    import numpy as np
+    corners = points[triangles] / points[:, 1].max()
+    middle = corners[(corners[:, :, 0].min(1) < 0) & (corners[:, :, 0].max(1) > 0)].mean(1)
+    for low in np.arange(.02, .2, .01):
+        depth = middle[(middle[:, 1] >= low) & (middle[:, 1] < low + .03), 2]
+        if len(depth) > 1 and np.ptp(depth) > .08:
+            return round(float(min(middle[(middle[:, 1] >= low) & (middle[:, 1] < low + .03), 1])), 3)
+    return None
+
+
 def pack(job, root):
     import hashlib
+
+    import numpy as np
 
     import faces
     import pack_home as home
@@ -267,8 +283,13 @@ def pack(job, root):
     base = {k: v for k, v in home.GODS[job["body"]].items() if k not in ("role", "domain", "place", "seed", "robe")}      # his job, his clothes: not his body
     held = {k: v for k, v in base["item"].items() if k not in ("twin", "scale")}     # those two repair or slim one god's own item
     home.GODS[god] = {**base, "role": None, "place": "unassigned", "seed": job["colour"], "item": {**held, "file": item, "name": item.replace("_", " ").title()}}
-    if "robe" in MARKS.get(god, {}):
-        home.GODS[god]["robe"] = MARKS[god]["robe"]
+    doc, blob = read_glb(root / "output" / f"god_{god}.glb")
+    skin = doc["meshes"][0]["primitives"][0]
+    found = hem(np.array(home.values(doc, blob, skin["attributes"]["POSITION"])), np.array(home.values(doc, blob, skin["indices"])).astype(int).reshape(-1, 3))
+    robe = MARKS.get(god, {}).get("robe", found and (found, .5))
+    print(f"{god} robe: {robe}, measured {found}")
+    if robe:
+        home.GODS[god]["robe"] = robe
     home.WORK[god] = home.WORK[job["body"]]
     home.faces.build = functools.partial(faces.build, arched=True)      # here, so the packer of the 24 stays as it is
     pins = {}

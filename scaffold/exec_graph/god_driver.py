@@ -39,8 +39,8 @@ GUIDE = (
     "clothes with material and colour: first what is worn on the body and how long it is, then what lies over it; arms; shoes. Both hands are empty here: never mention the item in look. No action, mood, magic or background. "
     "If the wish gives the god the head of an animal, say right after the name that the whole head is that of a real animal and which, then its fur or feathers with the colour, its ears, its muzzle or beak "
     "and its eyes, and where the fur ends on the neck; then no human face and no human hair.\n"
-    "item_look: starts with what the item really is, by its usual name, no article; then its shape from top to bottom, material and colour; exactly one object, nobody holding it.\n"
-    "kind: only says how big the item is and how it is held; it never changes what the item is. body: one of the names behind that kind, of the same sex and build where there is one. They are: "
+    "item_look: the item as this god's own people made and used it. Starts with what it really is, by its usual name, no article; then its shape from top to bottom, material and colour; exactly one object, nobody holding it.\n"
+    "kind: choose it first, by how the real item is held; it never changes what the item is. body: then one of the names behind that kind, and no other name. It lends only a pose, the painter still paints the man or woman you describe; so another sex is fine, a wrong kind is not. They are: "
     + "; ".join(f"{b}, {_gods[b]['look'].split(', ')[1]}" for _, bodies in make_god.HOLDS.values() for b in bodies) + ".\n"
     "name: only the god's own name. seed: any number."
 )

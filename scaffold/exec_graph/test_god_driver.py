@@ -533,3 +533,21 @@ def test_a_wish_becomes_an_order_by_the_drivers_own_rule():
     out = IntentPlanner(DirectRouter(transport=httpx.MockTransport(answer)), DRIVERS).fill("Make me Testa. " * 10, GOD, data_class="P1", check=D._order, guide=D.GUIDE, leave=("seen",))
     assert out["status"] == "planned" and out["order"] == good and out["graph"]["parameters"]["seen"]["value"] == ""
     assert "does not hold a harp" in asked[1] and "already exists" in asked[2]
+
+
+@pytest.mark.parametrize("ends,found", [(.1, .1), (.17, .17), (.35, None)])
+def test_a_long_robe_is_found_by_the_gap_between_the_feet(ends, found):
+    import numpy as np
+
+    def tube(x, wide, low, high):                        # a square pipe, two metres tall god
+        ring = [(x - wide, -wide), (x + wide, -wide), (x + wide, wide), (x - wide, wide)]
+        heights = np.arange(low, high + .001, .01)
+        points = [(a * 2, y * 2, b * 2) for y in heights for a, b in ring]
+        faces = [t for i in range(len(heights) - 1) for k in range(4) for a, b in [(4 * i + k, 4 * i + (k + 1) % 4)] for t in ((a, b, a + 4), (b, b + 4, a + 4))]
+        return np.array(points), np.array(faces)
+    parts, points, triangles = [tube(.07, .03, 0, .5), tube(-.07, .03, 0, .5), tube(0, .12, ends, 1)], [], []
+    for p, t in parts:
+        triangles.append(t + sum(map(len, points)))
+        points.append(p)
+    got = make_god.hem(np.concatenate(points), np.concatenate(triangles))
+    assert got is None if found is None else abs(got - found) < .012

@@ -31,6 +31,7 @@ def wish(text: str, folder: Path, drivers) -> dict:
 
     class Kept(DirectRouter):
         def _post_once(self, url, body):
+            body = {**body, "reasoning_effort": "low"}       # at its usual level it thought past the router's output limit and answered nothing (26 Dec)
             calls.append({"url": url, "sent": body, "answered": None})
             calls[-1]["answered"] = super()._post_once(url, body)
             return calls[-1]["answered"]

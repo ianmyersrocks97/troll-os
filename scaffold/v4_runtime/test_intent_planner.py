@@ -257,6 +257,8 @@ def test_fill_sends_a_refused_order_back_with_the_reason():
     out = planner.fill("a moon", _recipe(), data_class="P1", check=no_small_moon, leave=("seen",))
     assert out["status"] == "planned" and out["order"] == {"title": "Moon", "size": "big"}
     assert [bool(t["refused"]) for t in out["tries"]] == [True, True, False] and "a moon is not small" in seen[2]["messages"][0]["content"]
+    # its own order goes back instead of the example, which it would copy from
+    assert "different wish" in seen[0]["messages"][0]["content"] and "different wish" not in seen[2]["messages"][0]["content"] and '"title": "Moon"' in seen[2]["messages"][0]["content"]
 
 
 @pytest.mark.parametrize("bad", ["not json", [1], {"title": "Moon"}, {"title": "Moon", "size": "huge"}, {"title": "Moon", "size": "big", "seen": "yes"}, {"title": 5, "size": "big"}])

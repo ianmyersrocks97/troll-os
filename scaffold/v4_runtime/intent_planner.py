@@ -306,12 +306,15 @@ def _fill_schema(parameters: Mapping[str, Any]) -> dict[str, Any]:
     return {"type": "object", "additionalProperties": False, "required": list(fields), "properties": fields}
 
 
-def _fill_prompt(text: str, parameters: Mapping[str, Any], guide: str, refused: str) -> str:
+def _fill_prompt(text: str, parameters: Mapping[str, Any], guide: str, refused: str, last: str | None) -> str:
     lines = [f"- {k} ({p['type']}): {p['label']}. Limits: {json.dumps({x: y for x, y in p.get('constraints', {}).items() if x != 'options'})}" for k, p in parameters.items()]
     example = {k: p["default"] for k, p in parameters.items()}
+    # Shown the example again, the model copied its clothes and colour into the second try (26 Dec); its own order has the form already.
+    shown = (f"Your last order: {last}\nIt was refused: {refused}\nWrite it again. Change only what the refusal names and keep every other field word for word." if last else
+             f"An order for a different wish, only to show the form; do not borrow its content: {json.dumps(example, ensure_ascii=False)}"
+             + (f"\nYour last answer was refused: {refused}" if refused else ""))
     return ("Turn the wish into one filled-in order. Answer with one JSON object holding exactly these fields:\n" + "\n".join(lines) + f"\n{guide}\n"
-            f"An order for a different wish, only to show the form; do not borrow its content: {json.dumps(example, ensure_ascii=False)}\n"
-            f"WISH={json.dumps(text, ensure_ascii=False)}" + (f"\nYour last order was refused: {refused}\nWrite the whole order again with that put right." if refused else ""))
+            f"WISH={json.dumps(text, ensure_ascii=False)}\n{shown}")
 
 
 class IntentPlanner:
@@ -346,9 +349,9 @@ class IntentPlanner:
         if pc in NEVER_EGRESS_CLASSES or pc == "P0":
             return _decline("private_words", "An order keeps the words of the wish, so I do not make one from private text.", data_class=pc, model_calls=0, stage="local_fill")
         wanted = {k: p for k, p in template["parameters"].items() if k not in leave}
-        tries, refused, calls = [], "", 0
+        tries, refused, last, calls = [], "", None, 0
         while len(tries) < FILL_TRIES:
-            prompt = _fill_prompt(text, wanted, guide, refused)
+            prompt = _fill_prompt(text, wanted, guide, refused, last)
             routed = self.router.route(prompt, payload_class=pc, response_schema=_fill_schema(wanted), schema_name="hive_order")
             calls += int(routed.get("model_calls", 0))
             tries.append({"prompt": prompt, "model": routed.get("target"), "answer": routed.get("result"), "refused": None})
@@ -357,6 +360,7 @@ class IntentPlanner:
                 if routed.get("reason") != "schema_validation_failed":
                     break
                 refused = "it was not one JSON object with exactly the asked fields"
+                last = None
                 continue
             graph = copy.deepcopy(dict(template))
             try:
@@ -367,6 +371,7 @@ class IntentPlanner:
                 validate(graph, self.drivers)
             except (ValueError, TypeError, KeyError) as exc:
                 tries[-1]["refused"] = refused = str(exc)[:300]
+                last = routed["result"]
                 continue
             why = f"Filled in the {graph['agent']['mcp_server']} recipe with the local model {routed['target']}, for your approval."
             return {"status": "planned", "stage": "local_fill", "planner": routed["target"], "data_class": pc, "model_calls": calls, "requires_approval": True, "why_line": why,
