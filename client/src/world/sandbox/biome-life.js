@@ -2,11 +2,11 @@
 // the adverts on the screens, the gods who walk under them (only those advertised there who have a body yet), the coaches in the streets, the herds outside. Enemies: gta-monsters.js.
 export const BIOME_LIFE = Object.freeze({
   classic:         {family: 'Stride Citadel',  ads: ['nike', 'hermes', 'janus'],           gods: ['hermes', 'nike'],             herds: ['stomper', 'timber'], coaches: ['orbiter', 'fan', 'taper']},
-  xenon_crystal:   {family: 'Orbit Arsenal',   ads: ['thor', 'odin', 'freya', 'skadi'],    gods: ['odin', 'freya'],              herds: ['strider'],           coaches: ['lifter', 'manyarm', 'shard']},
+  xenon_crystal:   {family: 'Orbit Arsenal',   ads: ['thor', 'odin', 'freya', 'skadi'],    gods: ['thor', 'odin', 'freya'],              herds: ['strider'],           coaches: ['lifter', 'manyarm', 'shard']},
   crimson_mycelia: {family: 'Thrustroot',      ads: ['gaia', 'saraswati'],                 gods: ['gaia', 'saraswati'],             herds: ['grazer'],            coaches: ['honeycomb', 'blob', 'ring']},
   aether_reef:     {family: 'Stillwave',       ads: ['athena', 'iris'],                    gods: ['athena', 'iris'],     herds: ['drifter'],           coaches: ['octopus', 'ghost', 'petal']},
   obsidian_volt:   {family: 'Pulseway',        ads: ['bastet', 'amun', 'apollo'],          gods: ['apollo', 'amun'],             herds: ['hound'],             coaches: ['lume', 'pulse', 'hoop']},
-  ember_forge:     {family: 'Pressforge',      ads: ['hephaestus', 'vulcan', 'hestia'],    gods: ['hephaestus', 'hestia'],     herds: ['ram', 'crawler'],    coaches: ['wedge', 'horned', 'pyramid']},
+  ember_forge:     {family: 'Pressforge',      ads: ['hephaestus', 'vulcan', 'hestia'],    gods: ['hephaestus', 'vulcan', 'hestia'],     herds: ['ram', 'crawler'],    coaches: ['wedge', 'horned', 'pyramid']},
   red_desert:      {family: 'Moltguard',       ads: ['khepri', 'thoth', 'anubis'],         gods: ['thoth', 'anubis'],    herds: ['dragon'],            coaches: ['clay', 'cone', 'anvil']},
 })
 export const lifeOf = biome => BIOME_LIFE[biome] ?? BIOME_LIFE.classic

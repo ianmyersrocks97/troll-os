@@ -11,7 +11,7 @@
   "freya-lean.glb": {
    "god": "freya",
    "bytes": 1155052,
-   "sha256": "f2baf827641924f75bb337d92812850091f00d26ca761acb6070a38c67713ce6",
+   "sha256": "3911d2988112121238c51cef765a85f9dcfbb86f97fb267beaff7e599a5617de",
    "quality": "lean",
    "texturePixels": 512
   },
@@ -33,6 +33,20 @@
    "god": "saraswati",
    "bytes": 1279660,
    "sha256": "d1d4869a7ab9b26b6f82470f05e45fe05f8853aadbf144eb8237fd2b8167ba3d",
+   "quality": "lean",
+   "texturePixels": 512
+  },
+  "thor-lean.glb": {
+   "god": "thor",
+   "bytes": 1215308,
+   "sha256": "a92e29ec8b759ecf8b267e7259cd96aeb61fee8773b9a61d4c6ef47b81e84bde",
+   "quality": "lean",
+   "texturePixels": 512
+  },
+  "vulcan-lean.glb": {
+   "god": "vulcan",
+   "bytes": 1181580,
+   "sha256": "417b7082fe11e872bfdcf9b8eb02e48ec9a5aec043d5b586af7f6abf92240fe6",
    "quality": "lean",
    "texturePixels": 512
   }
