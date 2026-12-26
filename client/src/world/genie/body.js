@@ -1,0 +1,142 @@
+// The Genie's body: a crowd of symbols on one flat canvas over the page. Every symbol has a place in the shape he has now and
+// swims to its place in the next one, so he is the same stuff as a blob, as a genie, as Zeus and as a window.
+// A shape is {cells: [x, y, level, ...], face: {x, y, w, h}, rows?}; x and y in pixels from his middle, level 0..8 from thin to dense.
+const LEVELS = ['.`,', ':;-', '~+"', '=*<', 'xco', 'XZ&', '#KH', '%WN', '@M8'], GLYPHS = LEVELS.join('')
+const SHADES = ['#4a2196', '#6a35c4', '#8a4fe6', '#ab74ff', '#cda6ff', '#f3e6ff']
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hash = i => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s) }
+
+/** One traced picture of genie-forms.json, `tall` pixels high. */
+export function formShape(form, tall) {
+  const rows = form.frames[0], h = tall / rows.length, w = tall / rows[0].length * 1.06, cells = [], mx = rows[0].length / 2, my = rows.length / 2
+  rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const n = ' .:-=+*#%@'.indexOf(row[x]); if (n > 0) cells.push((x + .5 - mx) * w, (y + .5 - my) * h, n - 1) } })
+  const [l, t, r, b] = form.face.box
+  return {ink: h * 1.75, cells, rows: form.face.rows, face: {x: (l + r) / 2 * mx * w, y: (t + b) / 2 * my * h, w: (r - l) * mx * w, h: (b - t) * my * h}}
+}
+/** Cells wherever `inside(x, y)` is above 0; it says how deep, and `light` how bright. */
+function fill(x0, y0, x1, y1, w, h, inside, light) {
+  const cells = []
+  for (let y = y0; y <= y1; y += h) for (let x = x0; x <= x1; x += w) { const d = inside(x, y); if (d > 0) cells.push(x, y, clamp(Math.round(light(x, y, d)), 0, 8)) }
+  return cells
+}
+/** The blob: a lump that never settles, with a wisp for a tail. */
+export function blobShape(tall, seed) {
+  const R = tall * .36, a = seed * 2.1, h = tall / 25, w = h * .6, cy = -tall * .1
+  const edge = t => R * (1 + .07 * Math.sin(t * 2 + a) + .05 * Math.sin(t * 3 - a * 1.7) + .03 * Math.sin(t * 5 + a * 2.3))
+  const inside = (x, y) => {
+    const dy = y - cy, d = edge(Math.atan2(dy, x)) - Math.hypot(x, dy * 1.06)
+    const k = (y - cy - R * .6) / (tall * .5), tail = k > 0 && k < 1 ? R * .55 * (1 - k) ** 1.3 - Math.abs(x - Math.sin(k * 4.5 + a) * R * .34 * k) : -1
+    return Math.max(d, tail)
+  }
+  return {ink: h * 1.42, cells: fill(-R * 1.3, -tall / 2, R * 1.3, tall / 2, w, h, inside, (x, y, d) => 2.2 + Math.min(1, d / (R * .5)) * 3 + (-x - (y - cy) * 1.25) / R * 2.3 + (d < h ? 1.5 : 0)), face: {x: 0, y: cy - R * .05, w: R * 1.15, h: R * .62}}
+}
+/** What each page does to his outline. s: the way round in pixels. */
+const EDGE = {
+  genie: s => 3 + 3 * Math.sin(s * .045), zones: s => 11 * Math.abs(Math.sin(s * .036)), world: s => 5 + 4 * Math.sin(s * .07) + 3 * Math.sin(s * .031),
+  shop: s => s % 44 < 23 ? 9 : 0, arcane: s => 5 * (1 + Math.sin(s * .13)), wire: s => Math.abs(s % 30 - 15) * .7, menu: s => s % 26 < 6 ? 8 : 1, realm: s => 10 * Math.abs(Math.sin(s * .02)) ** 3,
+}
+/** The window he turns into: his body is the frame, his head looks over its top edge, his hands hold its sides. */
+export function windowShape(W, H, page, unit) {
+  const h = unit * 1.25, w = h * .58, thick = unit * 2.6, wave = EDGE[page] ?? EDGE.genie, r = 20, head = {x: W * .24, y: -H / 2 - unit * 4.2, a: unit * 10.5, b: unit * 7.6}
+  const hands = [[-W / 2 - 3, -H * .18], [W / 2 + 3, -H * .06]]
+  const inside = (x, y) => {
+    const qx = Math.abs(x) - W / 2 + r, qy = Math.abs(y) - H / 2 + r, box = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r
+    const s = Math.abs(qx) > Math.abs(qy) && qx > qy ? y + H : x + W, frame = Math.min(wave(s) - box, box + thick)
+    const top = (1 - Math.hypot((x - head.x) / head.a, (y - head.y) / head.b)) * head.b
+    return Math.max(frame, box > -thick * .7 ? top : -1, ...hands.map(([a, b]) => (1 - Math.hypot((x - a) / (unit * 2.3), (y - b) / (unit * 3.6))) * unit * 2.3))
+  }
+  const m = unit * 14
+  return {window: {W, H}, cells: fill(-W / 2 - m, -H / 2 - m, W / 2 + m, H / 2 + m, w, h, inside, (x, y, d) => 2 + Math.min(1, d / (unit * 3)) * 3 + (d < h * .8 ? 2 : 0) - y / H * 1.6 - (y - head.y) / head.b * (y < -H / 2 ? 1.2 : 0)), face: {x: head.x, y: head.y - unit * .4, w: head.a * 1.12, h: head.b * 1.1}}
+}
+
+/** Things that move around him while he does something. draw(put, t, S): put(text, x, y, size, colour?) in pixels from his middle. */
+const PROPS = {
+  'genie-juggling': (put, t, S) => ['@', '#', '*', 'O'].forEach((c, i) => { const a = t * 3 + i * 1.571; put(c, Math.cos(a) * S * .3, -S * .42 - Math.abs(Math.sin(a)) * S * .16, S * .075, '#ffd9a0') }),
+  'genie-snooze': (put, t, S) => { for (let i = 0; i < 3; i++) { const k = (t * .4 + i / 3) % 1; put('Z', S * (.02 + k * .3 + .03 * Math.sin(k * 9)), -S * (.2 + k * .42), S * (.05 + k * .06), `rgba(205,214,255,${1 - k})`) } },
+  'genie-whistle': (put, t, S) => { for (let i = 0; i < 3; i++) { const k = (t * .5 + i / 3) % 1; put(i % 2 ? '♪' : '♫', S * (.14 + k * .34), -S * (.32 + k * .22 + .04 * Math.sin(k * 12)), S * .085, `rgba(159,240,255,${1 - k})`) } },
+  'genie-bubblegum': (put, t, S) => { const k = (t * .35) % 1; if (k < .9) put('O', S * (.05 + k * .03), -S * .19, S * (.05 + k * .26), 'rgba(255,150,214,.85)'); else for (let i = 0; i < 8; i++) put('*', S * (.07 + Math.cos(i) * (k - .9) * 3), -S * (.19 + Math.sin(i * 1.9) * (k - .9) * 3), S * .05, '#ff96d6') },
+  'genie-love': (put, t, S) => { for (let i = 0; i < 4; i++) { const k = (t * .35 + i / 4) % 1; put('♥', S * (.34 * (i % 2 ? 1 : -1) + .05 * Math.sin(k * 8 + i)), S * (.1 - k * .6), S * .08, `rgba(255,122,168,${1 - k})`) } },
+  'genie-confusion': (put, t, S) => { for (let i = 0; i < 3; i++) { const a = t * 1.6 + i * 2.09; put('?', Math.cos(a) * S * .3, -S * .42 + Math.sin(a) * S * .06, S * .09, '#ffd9a0') } },
+  'genie-yo-yo': (put, t, S) => { const y = Math.abs(Math.sin(t * 2.2)) * S * .36; for (let i = 0; i < 7; i++) put('|', S * .27, -S * .06 + y * i / 7, S * .035, '#cda6ff'); put('@', S * .27, -S * .06 + y, S * .085, '#ff9ab4') },
+}
+
+/** canvas covers the page. lean: fewer symbols. calm: he does not wobble. */
+export function createGenieBody({canvas, lean = false, calm = false}) {
+  const g = canvas.getContext('2d'), N = lean ? 1000 : 1900
+  const px = new Float32Array(N), py = new Float32Array(N), tx = new Float32Array(N), ty = new Float32Array(N), lv = new Uint8Array(N), rate = new Float32Array(N), seed = new Float32Array(N), shown = new Uint8Array(N)
+  for (let i = 0; i < N; i++) { rate[i] = 7 + hash(i) * 9; seed[i] = hash(i + 999) * 6.283 }
+  let shape = null, atlas = null, cell = 0, dpr = 1, unit = 9, dirty = null, t = 0, stir = 0, open = 0, awake = false
+  const face = {x: 0, y: 0, w: 60, h: 40}
+  function size() {
+    dpr = Math.min(globalThis.devicePixelRatio || 1, lean ? 1.5 : 2)
+    canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr); unit = clamp(Math.min(innerWidth, innerHeight) * .0105, 6, 13); atlas = null; dirty = null
+  }
+  /** Every symbol in every shade, drawn once. */
+  function ink() {
+    cell = Math.ceil(unit * 1.7 * dpr); atlas = document.createElement('canvas'); atlas.width = cell * GLYPHS.length; atlas.height = cell * SHADES.length
+    const a = atlas.getContext('2d'); a.font = `700 ${Math.round(cell * .82)}px Glyph, ui-monospace, monospace`; a.textAlign = 'center'; a.textBaseline = 'middle'
+    SHADES.forEach((c, y) => { a.fillStyle = c; [...GLYPHS].forEach((ch, x) => a.fillText(ch, (x + .5) * cell, (y + .54) * cell)) })
+  }
+  return {
+    get unit() { return unit }, size,
+    /** The drawing font has arrived: draw the symbols again. */
+    ink() { atlas = null },
+    become(next) {
+      shape = next; stir = 1
+      const c = next.cells, n = c.length / 3
+      for (let i = 0; i < N; i++) {
+        const k = n > N ? Math.floor(i * n / N) : i % n          // too many places: every so-manieth; too few: the rest hide behind the first
+        tx[i] = c[k * 3]; ty[i] = c[k * 3 + 1]; lv[i] = c[k * 3 + 2]; shown[i] = i < n ? 1 : 0
+      }
+    },
+    /** Something hit the crowd. */
+    stir(k = 1) { stir = Math.max(stir, k) },
+    /** p: {x, y, scale, sx, sy, look: [x, y], text, loud, act, mouse: [x, y]|null, frame: 0..1 how much of a window he is} */
+    draw(dt, p) {
+      if (!shape) return
+      if (!atlas) ink()
+      t += dt; stir = Math.max(0, stir - dt * 1.6); open += ((shape.window ? 1 : 0) - open) * (calm ? 1 : 1 - Math.exp(-dt * 9))
+      const kx = p.scale * p.sx, ky = p.scale * p.sy, amp = calm ? 0 : unit * (shape.window ? .22 : .5) * p.scale, big = shape.window ? 1 : p.scale
+      if (dirty) g.clearRect(...dirty)
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9
+      const f = calm ? 1 : 0
+      for (let i = 0; i < N; i++) {
+        const gx = p.x + tx[i] * kx, gy = p.y + ty[i] * ky
+        if (!awake) { px[i] = gx; py[i] = gy }
+        const e = f || 1 - Math.exp(-dt * rate[i] * (shape.window ? 1.25 : 1.9))
+        px[i] += (gx - px[i]) * e; py[i] += (gy - py[i]) * e
+        if (px[i] < x0) x0 = px[i]; if (px[i] > x1) x1 = px[i]; if (py[i] < y0) y0 = py[i]; if (py[i] > y1) y1 = py[i]
+      }
+      awake = true
+      g.setTransform(dpr, 0, 0, dpr, 0, 0)
+      // Behind him: his own glow, and the dark he is seen against. As a window it is what you read on.
+      if (open < .98) {
+        const r = Math.max(x1 - x0, y1 - y0) * .62, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, glow = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(1, r))
+        glow.addColorStop(0, `rgba(34,10,82,${.62 * (1 - open)})`); glow.addColorStop(.5, `rgba(76,28,168,${.3 * (1 - open)})`); glow.addColorStop(1, 'rgba(90,40,200,0)')
+        g.fillStyle = glow; g.fillRect(cx - r, cy - r, r * 2, r * 2); x0 = Math.min(x0, cx - r); y0 = Math.min(y0, cy - r); x1 = Math.max(x1, cx + r); y1 = Math.max(y1, cy + r)
+      }
+      if (shape.window && open > .02) {
+        const w = shape.window.W * (.25 + .75 * open), h = shape.window.H * (.1 + .9 * open); g.fillStyle = `rgba(17,8,38,${.95 * open})`
+        g.beginPath(); g.roundRect(p.x - w / 2, p.y - h / 2, w, h, 20); g.fill()
+      }
+      const s = (shape.ink ?? unit * 1.7) * big, half = s / 2, step = Math.floor(t * 3)
+      for (let i = 0; i < N; i++) {
+        if (!shown[i]) continue
+        let x = px[i] + Math.sin(ty[i] * .045 + t * 2.3) * amp + Math.sin(seed[i] + t * 5) * stir * unit * .9, y = py[i] + Math.sin(tx[i] * .05 + t * 1.9) * amp + Math.cos(seed[i] * 2 + t * 4) * stir * unit * .9
+        if (p.mouse) { const dx = x - p.mouse[0], dy = y - p.mouse[1], d = dx * dx + dy * dy; if (d < 1600) { const k = (1 - d / 1600) * (shape.window ? 7 : 15) / Math.max(4, Math.sqrt(d)); x += dx * k; y += dy * k } }
+        const l = lv[i], shade = clamp(Math.floor(l * .62 + hash(i + (step + i & 7) * 13) * 1.1), 0, 5)
+        g.drawImage(atlas, (l * 3 + (i * 7 + ((step + i) >> 2)) % 3) * cell, shade * cell, cell, cell, x - half, y - half, s, s)
+      }
+      // His face, always the brightest thing on him.
+      const q = shape.face, ease = f || 1 - Math.exp(-dt * 14); face.x += (q.x * kx - face.x) * ease; face.y += (q.y * ky - face.y) * ease; face.w += (q.w * kx - face.w) * ease; face.h += (q.h * ky - face.h) * ease
+      const fx = p.x + face.x + p.look[0] * face.w * .12 + (calm ? 0 : Math.sin(t * 2.3 + face.y * .04) * amp), fy = p.y + face.y + p.look[1] * face.h * .14
+      const rows = !p.loud && shape.rows ? shape.rows : [p.text], tall = rows.length > 1 ? face.h / rows.length * 1.35 : Math.min(face.h * 1.15, face.w / Math.max(2, p.text.length) * 1.75)
+      const halo = Math.max(face.w * .62, 8), dark = g.createRadialGradient(fx, fy, 0, fx, fy, halo); dark.addColorStop(0, 'rgba(22,6,56,.9)'); dark.addColorStop(.62, 'rgba(22,6,56,.72)'); dark.addColorStop(1, 'rgba(22,6,56,0)')
+      g.save(); g.translate(0, fy); g.scale(1, clamp(face.h / face.w * 1.25, .5, 1)); g.translate(0, -fy); g.fillStyle = dark; g.fillRect(fx - halo, fy - halo, halo * 2, halo * 2); g.restore()
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${tall.toFixed(1)}px Glyph, ui-monospace, monospace`; g.shadowColor = '#b98bff'; g.shadowBlur = 9 * dpr; g.fillStyle = '#fff'
+      rows.forEach((r, i) => g.fillText(r, fx, fy + (i - (rows.length - 1) / 2) * tall * .78)); g.shadowBlur = 0
+      const S = 300 * unit / 9 * p.scale
+      PROPS[p.act]?.((text, x, y, size, colour) => { g.font = `800 ${size.toFixed(1)}px Glyph, "Segoe UI Symbol", ui-monospace, monospace`; g.fillStyle = colour; g.fillText(text, p.x + x, p.y + y) }, t, S)
+      const m = unit * 5 + (PROPS[p.act] ? S * .5 : 0); dirty = [x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m]
+    },
+  }
+}

@@ -195,6 +195,15 @@ function buildAlienWildernessProp(THREE, kind, mats, trackGeo, idx) {
   } else if (kind === 'coral_arch') {
     add(new THREE.TorusGeometry(1.8 + (idx % 3) * 0.45, 0.36, 7, 14, P), mats.wall, 0, 0.2, 0)
     add(new THREE.SphereGeometry(0.42, 8, 8), mats.glow, 0, 2.2 + (idx % 3) * 0.4, 0)
+  } else if (kind === 'slag_chimney') {
+    add(new THREE.CylinderGeometry(0.5, 1.15, h, 7), mats.wall, 0, h * 0.5, 0)
+    add(new THREE.CylinderGeometry(0.62, 0.62, 0.3, 7), mats.trim, 0, h, 0)
+    add(new THREE.CylinderGeometry(0.4, 0.4, 0.16, 7), mats.glow, 0, h + 0.16, 0)
+    add(new THREE.DodecahedronGeometry(0.75, 0), mats.trim, 1.2, 0.35, 0.5)
+  } else if (kind === 'obelisk') {
+    add(new THREE.BoxGeometry(1.9, 0.5, 1.9), mats.trim, 0, 0.25, 0)
+    add(new THREE.CylinderGeometry(0.42, 0.78, h * 1.25, 4), mats.wall, 0, 0.5 + h * 0.625, 0)
+    add(new THREE.ConeGeometry(0.42, 0.7, 4), mats.glow, 0, 0.85 + h * 1.25, 0)
   } else {
     // volt_monolith
     add(new THREE.BoxGeometry(1.2, h, 1.2), mats.trim, 0, h * 0.5, 0, [0, idx * 0.4, 0])

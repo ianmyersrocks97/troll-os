@@ -4,6 +4,7 @@ import {GLTFLoader} from 'spatial-loader'
 import {loadGuidePack} from '../../../scaffold/interface/genesis/spatial/pack.mjs'
 import {createRig, samplePose, keyLight, MOVES} from '../../../scaffold/interface/genesis/arena/brawler.mjs'
 import {tagAsciiMaterial} from '../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
+import {printPack} from './sandbox/printed-body.js'
 import {PANTHEON_ROSTER, GODS} from '../../../scaffold/interface/genesis/arena/roster.mjs'
 export {GODS, PANTHEON_ROSTER}
 
@@ -26,6 +27,7 @@ export async function loadGod(id, lean) {
       })
     }
   })
+  printPack(THREE, pack.root, {lean})
   pack.root.scale.multiplyScalar(.56)
   let t = Math.random() * 9, busy = 0, mood = 0
   return {id, root: pack.root, dispose: pack.dispose,

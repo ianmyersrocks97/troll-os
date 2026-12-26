@@ -380,12 +380,6 @@ async function main() {
       stage.post.setRealmAscii({enabled: !cur.enabled})
       say(!cur.enabled ? 'High-contrast 6×9 ASCII enabled.' : 'Engraved press mode enabled.', 2000)
     }
-    if (k === 'o') {
-      const cur = stage.post.getRealmAscii()
-      const next = cur.spellPullout < 0.25 ? 0.55 : cur.spellPullout < 0.75 ? 0.90 : 0.0
-      stage.post.setRealmAscii({spellPullout: next})
-      say(next === 0 ? 'Spell ASCII: 100% pure ASCII' : `Spell clarity pull-out: ${Math.round(next * 100)}%`, 2000)
-    }
     if (/^[1-6]$/.test(k) && loadout()[+k - 1]) select(+k - 1)
     if (k === ' ') { e.preventDefault(); castAt(loadout()[selected].id) }
   })

@@ -1,6 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 
@@ -115,7 +114,7 @@ test('3-stage hysteresis buffer confirms after hold_ms, resists flicker above co
   assert.equal(tracker.hands.right.state, HAND_STATES.IDLE)
 })
 
-test('Skyrim Dual First-Person Viewmodel + Doctor Strange Time-Stone Rings grow symbol sequence at 75% less ASCII obscurity', () => {
+test('Skyrim Dual First-Person Viewmodel + Doctor Strange Time-Stone Rings grow symbol sequence, printed like the spells', () => {
   const vm = createFirstPersonViewmodel({THREE, fov: 60, aspect: 16 / 9})
   assert.equal(vm.camera.fov, 60)
   assert.ok(vm.slots.left.rig.fingers.length === 5 && vm.slots.right.rig.fingers.length === 5)
@@ -131,15 +130,18 @@ test('Skyrim Dual First-Person Viewmodel + Doctor Strange Time-Stone Rings grow 
   for (const g of geos) g.dispose()
   dummyMat.dispose()
 
-  // Time-Stone ring materials must be tagged with a = 0.20 (75% less ASCII obscurity) and zero bitmap textures
+  // Time-Stone ring materials carry no bitmap; with ink they are runes and bright lines, marked as printed, and no clarity setting exists
   let taggedRingMeshes = 0
   vm.slots.right.rings.root.traverse(o => {
-    if (o.isMesh && o.material?.userData?.asciiClarityAlpha === 0.20) {
+    if (o.isMesh) {
       taggedRingMeshes++
-      assert.equal(o.material.map, null, 'ring materials must be untextured')
+      assert.ok(!o.material.map, 'ring materials must be untextured'); assert.equal(o.material.userData.asciiClarityAlpha, undefined)
     }
   })
-  assert.ok(taggedRingMeshes >= 6, `expected Time-Stone concentric rings tagged at 0.20 clarity, got ${taggedRingMeshes}`)
+  assert.ok(taggedRingMeshes >= 6, `expected Time-Stone concentric rings, got ${taggedRingMeshes}`)
+  const inked = createFirstPersonViewmodel({THREE, ink: {uniforms: {}, INK: '/*ink*/', INK_BLEND: {}}}), runes = []
+  inked.slots.right.rings.root.traverse(o => { if (o.isMesh) { assert.match(o.material.fragmentShader, /2\.5\)/); if (o.name === 'runes') runes.push(o) } })
+  assert.equal(runes.length, 4); inked.addRingFactor('right', 'elem_fire_t1'); inked.update(.03); inked.dispose()
 
   // Chain growing spell sequence around the hand: 1 -> 2 -> 4 factors unfurl Rings 1, 2, 3!
   vm.addRingFactor('right', 'elem_fire_t1')
@@ -153,10 +155,6 @@ test('Skyrim Dual First-Person Viewmodel + Doctor Strange Time-Stone Rings grow 
   vm.triggerPunch(1)
   for (let i = 0; i < 12; i++) vm.update(0.03, {walkSpeed: 2.5, yawDelta: 0.02, pitchDelta: -0.01, headLean: {roll: 6}})
   assert.equal(vm.slots.right.rings.root.visible, true)
-
-  // Verify post.mjs sets uRingPullout to 0.75 (exact 75% less obscurity on Time-Stone rings!)
-  const postSrc = readFileSync(join(import.meta.dirname, '../../scaffold/interface/genesis/arena/post.mjs'), 'utf8')
-  assert.match(postSrc, /uRingPullout:\s*\{value:\s*0\.75\}/)
 
   vm.clearRings()
   assert.equal(vm.getSequence('right').length, 0)

@@ -6,6 +6,7 @@ import {meshOf} from '../../../scaffold/interface/genesis/arena/yard.mjs'
 import {catalogItem} from '../../../scaffold/interface/genesis/arena/forge/catalog.mjs'
 import {createWorld} from '../../../scaffold/interface/genesis/arena/world.mjs'
 import {createSpellFX, SPELLS} from '../../../scaffold/interface/genesis/arena/spell-fx.mjs'
+import {INK, INK_BLEND, inkUniforms} from '../../../scaffold/interface/genesis/arena/ink.mjs'
 import {createRig, samplePose} from '../../../scaffold/interface/genesis/arena/brawler.mjs'
 import {createBlocks} from './blocks3d.js'
 import {createCrew} from './crew.js'
@@ -14,11 +15,15 @@ import {FLOOR} from './room.js'
 import {colourOf, bytesOf} from './gods.js'
 import {createMyr5Material} from './sandbox/myr5-shading.js'
 import {createCityCitizens} from './sandbox/city-citizens.js'
-import {createGtaMonsters, heatForSpell, formatWantedStars} from './sandbox/gta-monsters.js'
+import {createGtaMonsters, createMonsterShadedMaterial, heatForSpell, formatWantedStars} from './sandbox/gta-monsters.js'
 import {createFirstPersonViewmodel} from './sandbox/fp-viewmodel.js'
 import {createDistantPixelCritters, createAmbientBugs} from './sandbox/ambient-critters.js'
 import {createBiomeLayer} from './sandbox/skyscraper-toppers.js'
 import {createCityNeonDressing} from './sandbox/city-neon.js'
+import {createBillboards} from './sandbox/billboards.js'
+import {createCoaches} from './sandbox/coaches.js'
+import {createClothSystem} from './sandbox/cloth.js'
+import {createPrintedAir, waterBed} from './sandbox/printed-air.js'
 import {BIOME_ORDER, getBiomeSpec} from './sandbox/biome-specs.js'
 export {BIOME_ORDER, getBiomeSpec, heatForSpell, formatWantedStars}
 
@@ -81,9 +86,12 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
           const worldAt = h.at.clone().add(offsetVec)
           const blastR = Math.max(4.5, (h.r || 4.5) * 1.15)
           const blastForce = Math.max(10, (h.force || 12) * 0.95)
+          cloth.impulse(worldAt, blastR * 1.8, blastForce)
+          air.stir(worldAt.x, worldAt.z, blastForce / 6)
           const citRes = citizens.blast(worldAt, blastR, blastForce)
+          const coachRes = coaches.blast(worldAt, blastR, blastForce)
           const mobRes = gtaMonsters.blast(worldAt, blastR + 1.5, blastForce, Math.max(4, Math.round((h.force || 12) * 0.35)))
-          if (citRes.heatDelta > 0) gtaMonsters.addHeat(citRes.heatDelta, 'spell_chaos', stage?.camera?.position ?? worldAt)
+          if (citRes.heatDelta + coachRes.heatDelta > 0) gtaMonsters.addHeat(citRes.heatDelta + coachRes.heatDelta, 'spell_chaos', stage?.camera?.position ?? worldAt)
           onSpellHit?.({...h, at: worldAt, localAt: h.at, citizenHits: citRes.hits, monsterHits: mobRes.hits})
         },
         shake: k => onShake?.(k),
@@ -103,18 +111,31 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   const localFocus = V(), localFrom = V(), localAt = V()
 
   // ---- sparks for blows, breaking and finishing (declared early so citizens & monsters can burst on impact)
-  const S = 320, bits = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), S), spark = Array.from({length: S}, () => ({t: 0, p: V(), v: V(), s: .1})), o3 = new THREE.Object3D(), tint = new THREE.Color(); let next = 0
-  bits.frustumCulled = false; bits.setColorAt(0, tint); scene.add(bits)
-  const burst = (at, colour, n = 24, force = 3) => { for (let i = 0; i < n; i++) { const k = next++ % S, s = spark[k]; s.t = .5 + Math.random() * .6; s.p.copy(at); s.v.set(Math.random() - .5, Math.random() * .9, Math.random() - .5).multiplyScalar(force * 2); s.s = .05 + Math.random() * .09; bits.setColorAt(k, tint.set(colour)) } bits.instanceColor.needsUpdate = true }
+  const o3 = new THREE.Object3D()
+  const burst = (at, colour, n = 24, force = 3) => spellFX?.burst(at.clone().sub(offsetVec), n, colour, {force: force * 2, size: .2, life: .8})
 
   // ---- Sandbox: Alien Biomes + Skyscraper Toppers, Physical HexGenieOS City Neon & Streetlamps, Sculpted Citizens & Escalating Monsters
   const biomeLayer = createBiomeLayer({THREE, parentGroup: arenaWorld.group, arenaWorld, lean})
   const cityNeon = createCityNeonDressing({THREE, parentGroup: arenaWorld.group, arenaWorld, lean})
+  const billboards = createBillboards({THREE, parentGroup: arenaWorld.group, arenaWorld, bytesOf, lean})
+  // ---- Cloth: capes on some citizens, banners on towers and lamp posts; everybody who walks into it moves it
+  const cloth = createClothSystem({THREE, scene, glyphs: stage?.post?.glyphSheet, ground: worldGround, lean})
+  // ---- Water, mist and clouds: loose symbols; lamps lie mirrored in the water and light the mist
+  for (const w of arenaWorld.waters) w.material = waterBed({THREE, sky: place.skyUniforms, keepUniforms: w.material.uniforms})
+  const air = createPrintedAir({THREE, scene, time: place.time, sky: place.skyUniforms, lean, mist: {},
+    pools: arenaWorld.waters.map(w => ({x: w.position.x + offsetVec.x, y: w.position.y + offsetVec.y, z: w.position.z + offsetVec.z, r: w.geometry.parameters.radius}))})
+  const lampsNear = [], wet = []
+  let steps = 0
+  const CAPES = ['#8a1a26', null, '#2a4a7c', '#7a1a24', null, '#4c3270', '#235a50', null, '#86602a']
+  for (const b of cityNeon.bannerSpots) cloth.addBanner({...b, x: b.x + offsetVec.x, y: b.y + offsetVec.y, z: b.z + offsetVec.z})
   const citizens = createCityCitizens({
+    onReady: (agent, i) => { const colour = CAPES[i % CAPES.length]; if (colour) agent.cape = cloth.addCape(agent.root, {colour}) },
+    onGone: agent => { agent.cape?.dispose(); agent.cape = null },
     THREE, GLTFLoader, bytesOf, createRig, samplePose,
     scene, ground: worldGround, burst, lean,
     onCitizenStrikePlayer: c => onPlayerHit?.({kind: 'citizen', name: c.spec.name, damage: 1}),
   })
+  const coaches = createCoaches({THREE, GLTFLoader, bytesOf, makeMaterial: createMonsterShadedMaterial, scene, ground: worldGround, burst, lean})
   const gtaMonsters = createGtaMonsters({
     THREE, GLTFLoader, bytesOf,
     scene, ground: worldGround, burst, lean,
@@ -124,7 +145,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   })
 
   // ---- Skyrim-style Dual First-Person Viewmodel Hands + Doctor Strange Time-Stone Rings (depth-cleared overlay)
-  const viewmodel = createFirstPersonViewmodel({THREE, fov: 60, aspect: stage?.camera?.aspect || 16 / 9})
+  const viewmodel = createFirstPersonViewmodel({THREE, lean, ink: stage?.post?.glyphSheet ? {uniforms: inkUniforms(stage.post), INK, INK_BLEND} : null, fov: 60, aspect: stage?.camera?.aspect || 16 / 9})
   const punchAnim = {combo: 0, lastAt: 0}
   let prevYaw = 0, prevPitch = 0
 
@@ -147,13 +168,17 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     setPlaceTimeOfDay(place, isNightMode)
     arenaWorld.setTimeOfDay?.(isNightMode)
     cityNeon.setTimeOfDay(isNightMode)
+    billboards.setTimeOfDay(isNightMode)
     return {isNight: isNightMode, label: isNightMode ? 'Moon' : 'Sun'}
   }
   setTimeOfDay('auto')
 
   let currentBiomeId = 'classic'
+  function populate(spec) { citizens.setBiome(spec.id); coaches.setBiome(spec); gtaMonsters.setBiome(spec.id); billboards.setBiome(spec.id) }
+  populate(getBiomeSpec(currentBiomeId))
   function setBiome(biomeId) {
     const spec = getBiomeSpec(biomeId)
+    if (spec.id !== currentBiomeId) populate(spec)
     currentBiomeId = spec.id
     const res = biomeLayer.applyBiome(spec.id)
     setPlaceSky(place, [spec.sky.zenith, spec.sky.high, spec.sky.low, spec.sky.glow], spec.sky.fogDensity)
@@ -164,6 +189,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     arenaWorld.setTimeOfDay?.(isNightMode)
     cityNeon.setTimeOfDay(isNightMode)
     playerLantern.color.set(spec.sky.sun)
+    air.weather(spec.mist ?? {colour: spec.sky.low, lit: spec.sky.ambient})
     critters.setBiomeTint(spec.sky.sun)
     bugs.setPalette(spec.wilderness.accent, spec.city.glow)
     return {...res, spec}
@@ -231,25 +257,27 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   const api = {
     place, scene, crew, things, pins, portals, burst, wanted,
     arenaWorld, spellFX, worldGround, worldBounds: BASE_WORLD_BOUNDS,
-    biomeLayer, cityNeon, citizens, gtaMonsters, viewmodel, critters, bugs,
+    biomeLayer, cityNeon, cloth, air, billboards, coaches, citizens, gtaMonsters, viewmodel, critters, bugs,
     get biomeId() { return currentBiomeId },
     get isNight() { return isNightMode },
     setBiome,
     setTimeOfDay,
     hasPunchTarget(origin, forward) {
-      return gtaMonsters.hasTargetNear(origin, forward) || citizens.hasTargetNear(origin, forward)
+      return gtaMonsters.hasTargetNear(origin, forward) || citizens.hasTargetNear(origin, forward) || coaches.hasTargetNear(origin, forward)
     },
     punch(origin, forward) {
       const now = performance.now()
       punchAnim.combo = (now - punchAnim.lastAt < 950) ? (punchAnim.combo % 3) + 1 : 1
       punchAnim.lastAt = now
       viewmodel.triggerPunch(punchAnim.combo)
+      cloth.impulse(localAt.copy(origin).addScaledVector(forward, 1.4), 1.9, 5.5)
+      air.stir(origin.x + forward.x * 1.8, origin.z + forward.z * 1.8, 1)
       const mobHit = gtaMonsters.punch(origin, forward, {combo: punchAnim.combo})
       if (mobHit) {
         onShake?.(punchAnim.combo >= 3 ? 0.42 : 0.22)
         return {target: 'monster', combo: punchAnim.combo, ...mobHit}
       }
-      const citHit = citizens.punch(origin, forward, {combo: punchAnim.combo})
+      const citHit = citizens.punch(origin, forward, {combo: punchAnim.combo}) ?? coaches.punch(origin, forward, {combo: punchAnim.combo})
       if (citHit) {
         gtaMonsters.addHeat(citHit.heatDelta, citHit.ko ? 'citizen_ko' : 'citizen_punch', origin)
         onShake?.(citHit.ko ? 0.38 : 0.20)
@@ -272,11 +300,12 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
       spellFX?.clear()
       arenaWorld.reset()
       citizens.reset()
+      coaches.reset()
       gtaMonsters.reset()
       viewmodel.clearRings()
       biomeLayer.applyBiome(currentBiomeId)
     },
-    getAsciiSettings(spellPullout = 0.0, heroPullout = 0.0, ringPullout = 0.75) {
+    getAsciiSettings() {
       const spec = getBiomeSpec(currentBiomeId)
       return {
         enabled: true,
@@ -290,9 +319,6 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         atmosFog: 0.46,
         depthNear: 14.0,
         depthFar: 42.0,
-        spellPullout,
-        heroPullout,
-        ringPullout,
       }
     },
     /** Something in the room changed: only what differs is made anew. */
@@ -355,7 +381,25 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         biomeLayer.update(place.time.value)
         cityNeon.update(place.time.value)
         citizens.update(dt, eye, {frozen: still === 'all', guard})
+        coaches.update(dt, eye, {frozen: still === 'all'})
+        billboards.update(still === 'all' ? 0 : dt, localFocus, stage.camera.projectionMatrix.elements[5] * (stage.post?.size?.value.y ?? 720) / 2)
         gtaMonsters.update(dt, eye, {frozen: still === 'all', guard})
+        const walkers = [{x: eye.x, y: eye.y - .3, z: eye.z, r: .62}, {x: eye.x, y: eye.y - 1.1, z: eye.z, r: .5}]
+        for (const a of citizens.agents) if (a.root) walkers.push({x: a.x, y: a.y + 1.1, z: a.z, r: .42})
+        for (const a of coaches.agents) walkers.push({x: a.x, y: a.y + a.height * .5, z: a.z, r: a.legs === 4 ? .8 : .45})
+        // Who stands in water or mist: symbols part round him, and a step on the water sends out a ring.
+        wet.length = 0
+        for (const w of walkers) if (w !== walkers[0]) { const d = Math.hypot(w.x - eye.x, w.z - eye.z); if (d < 40) wet.push({x: w.x, y: w.y, z: w.z, r: w.r, d}) }
+        for (const m of gtaMonsters.active) wet.push({x: m.x, y: m.y + m.arch.height * .4, z: m.z, r: m.arch.height * .3, d: Math.hypot(m.x - eye.x, m.z - eye.z)})
+        wet.sort((a, b) => a.d - b.d); air.walkers(wet)
+        if (still !== 'all' && (steps += dt) > .42) { steps = 0; const w = wet[Math.floor(Math.random() * Math.min(4, wet.length))]; if (walkSpeed > .1 && air.inPool(eye.x, eye.z)) air.stir(eye.x, eye.z, .55); else if (w && w.d && air.inPool(w.x, w.z)) air.stir(w.x, w.z, .4) }
+        air.follow(eye.x, worldGround(eye.x, eye.z), eye.z)
+        lampsNear.length = 0
+        for (const l of cityNeon.lampHeads) lampsNear.push({x: l.x + offsetVec.x, y: l.y + offsetVec.y, z: l.z + offsetVec.z, power: isNightMode ? .55 : .2, colour: l.colour})
+        for (const l of billboards.heads) if (l.on) lampsNear.push({x: l.x + offsetVec.x, y: l.y + offsetVec.y, z: l.z + offsetVec.z, power: l.power * (isNightMode ? 1 : .4), colour: l.colour})
+        for (const l of blocks.lanterns) lampsNear.push({x: l.x, y: l.y, z: l.z, power: .4, colour: '#ffc27a'})
+        lampsNear.sort((a, b) => (a.x - eye.x) ** 2 + (a.z - eye.z) ** 2 - (b.x - eye.x) ** 2 - (b.z - eye.z) ** 2); air.lamps(lampsNear)
+        cloth.update(dt, eye, {walkers, frozen: still === 'all', ratio: stage.ratio ?? 1, pxPerMetreAtOne: stage.camera.projectionMatrix.elements[5] * (stage.post?.size?.value.y ?? 720) / 2})
         critters.update(dt, eye, still === 'all')
         bugs.update(dt, still === 'all')
         playerLantern.position.set(eye.x, eye.y + 0.35, eye.z)
@@ -365,7 +409,6 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         viewmodel.update(real, {walkSpeed, yawDelta, pitchDelta, headLean, guarding: Boolean(typeof guard === 'function' && guard())})
       }
       if ((lamp -= dt) < 0) { lamp = .3; blocks.lanterns.sort((a, b) => a.distanceToSquared(eye) - b.distanceToSquared(eye)); lights.forEach((l, i) => { const at = blocks.lanterns[i]; l.visible = true; l.intensity = at ? 34 : 0; if (at) l.position.copy(at).y -= .7 }) }
-      spark.forEach((s, i) => { s.t -= dt; if (s.t > 0) { s.v.y -= 9 * dt; s.p.addScaledVector(s.v, dt) } o3.position.copy(s.p); o3.rotation.set(s.t * 9, s.t * 7, 0); o3.scale.setScalar(s.t > 0 ? s.s : 0); o3.updateMatrix(); bits.setMatrixAt(i, o3.matrix) }); bits.instanceMatrix.needsUpdate = true
     },
   }
   crew.relay(); api.crates(null)

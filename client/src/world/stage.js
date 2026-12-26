@@ -1,5 +1,6 @@
 // One drawing context for every zoom level. Reuses the arena's last step (corner shading, bloom, the engraving in characters).
 import * as THREE from 'spatial-three'
+import {PRINT, bindPrint} from './sandbox/printed-body.js'
 import {createPost, glyphAtlas} from '../../../scaffold/interface/genesis/arena/post.mjs'
 import {isLean} from '../../../scaffold/interface/genesis/arena/stage.mjs'
 import {NOISE} from '../../../scaffold/interface/genesis/arena/world.mjs'
@@ -121,10 +122,11 @@ export async function createStage({canvas, onFrame, onLost}) {
   const shared = {uTime: {value: 0}, uDomain: {value: 0}, uDomainColor: {value: new THREE.Color('#9f7bff')}}
   const atlas = await glyphAtlas()
   const camera = new THREE.PerspectiveCamera(55, 1, .08, 700), post = createPost(renderer, {lean, atlas, shared}), none = new THREE.Scene()
-  let ratio = Math.min(devicePixelRatio || 1, lean ? 1.25 : 1.5), slow = 0, fps = 60, settled = false, view = null, titans = null, viewmodel = null
+  bindPrint({THREE, sheet: post.glyphSheet})
+  let ratio = Math.min(devicePixelRatio || 1, lean ? 1.25 : 1.5), slow = 0, fps = 60, settled = false, view = null, titans = null, viewmodel = null, frozen = false
   function resize() {
     const w = Math.max(2, Math.round(innerWidth * ratio)), h = Math.max(2, Math.round(innerHeight * ratio))
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post.resize(w, h, ratio); titans?.resize(w, h); viewmodel?.resize?.(w / h)
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post.resize(w, h, ratio); PRINT.uPrintPx.value = h / 2 / ratio; PRINT.uPrintDev.value = h / 2; titans?.resize(w, h); viewmodel?.resize?.(w / h)
   }
   const draw = () => { if (view) post.render(view, titans?.scene ?? none, camera, null, viewmodel) }
   function stepFrame(now, last) {
@@ -132,7 +134,7 @@ export async function createStage({canvas, onFrame, onLost}) {
     fps += (1 / real - fps) * .05
     slow = settled && real > 1 / 42 && !document.hidden ? slow + real : Math.max(0, slow - real * 2)
     if (slow > 2 && ratio > .7) { ratio = Math.max(.7, ratio * .85); slow = 0; resize() }
-    shared.uTime.value += Math.min(real, .05)
+    shared.uTime.value += Math.min(real, .05); if (!frozen) PRINT.uPrintTime.value = (PRINT.uPrintTime.value + Math.min(real, .05)) % 3600
     onFrame(Math.min(real, .05)); draw()
   }
   function lightPlace(place) {
@@ -167,7 +169,7 @@ export async function createStage({canvas, onFrame, onLost}) {
     pick2d() { return null },
     pick2dRealm() { return null },
     /** Under memory pressure shadows stand still too (never overrides user's Still choice). */
-    freeze(on) { lifecycle.setPressureFreeze(on) },
+    freeze(on) { frozen = on; lifecycle.setPressureFreeze(on) },
     pause() { lifecycle.pause() },
     yield() { return lifecycle.yield() },
     resume() { return lifecycle.resume() },
