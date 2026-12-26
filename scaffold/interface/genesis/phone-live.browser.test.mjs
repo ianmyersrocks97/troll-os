@@ -66,9 +66,14 @@ test('Live Coordinator /phone (390x844): command, queue, approval, STOP', async 
   const ctx = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true})
   const p = await ctx.newPage()
   const errors = []
+  let allowExpected503 = false
   t.after(async () => { await ctx.close(); assert.deepEqual(errors, []) })
   p.on('pageerror', e => errors.push(e.message))
-  p.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+  p.on('console', m => {
+    if (m.type() !== 'error') return
+    if (allowExpected503 && m.text().includes('503 (Service Unavailable)')) return
+    errors.push(m.text())
+  })
 
   await p.setExtraHTTPHeaders({'X-HG-Token': ready.token})
   await p.goto(ready.baseUrl + '/phone')
@@ -146,12 +151,16 @@ test('Live Coordinator /phone (390x844): command, queue, approval, STOP', async 
       const seedHandler = route => route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({ok: true, single_body: true, active_form: 'tool-orb', tool_form: 'desk', queue_depth: 0, stop_latched: false, active_task: {task_id: 'm-appr', effect_id: 'e1', revision: 1, text: 'Wait approve', tool_form: 'desk', active_form: 'tool-orb', state: 'waiting_approval'}})})
       await p.route('**/api/v4/phone/state', seedHandler)
       await p.evaluate(() => { void globalThis.phoneGenie.refresh() })
-      await p.waitForFunction(() => document.getElementById('context-title')?.textContent === 'NEEDS APPROVAL', {timeout: 5000})
+      await p.waitForFunction(() => document.getElementById('context-title')?.textContent === 'NEEDS APPROVAL' && Boolean(document.querySelector('#card-actions button.primary')), {timeout: 5000})
+      await p.route(pattern, handler)
+      await p.evaluate(trigger)
+      await inFlight
       await p.unroute('**/api/v4/phone/state', seedHandler)
+    } else {
+      await p.route(pattern, handler)
+      await p.evaluate(trigger)
+      await inFlight
     }
-    await p.route(pattern, handler)
-    await p.evaluate(trigger)
-    await inFlight
     await p.click('#btn-stop')
     await p.waitForFunction(() => document.getElementById('conn-pill')?.textContent === 'STOPPED', {timeout: 5000})
     release()
@@ -161,15 +170,61 @@ test('Live Coordinator /phone (390x844): command, queue, approval, STOP', async 
     assert.equal(held, true, `expected ${pattern} request to have been intercepted`)
     assert.notEqual(await p.textContent('#caption'), label)
   }
+
+  // P1-C: Overlapping mutation started during STOP is rejected, and delayed pre-STOP resume after 503 incomplete_stop is fenced
+  let relRes, markRes, relStop, markStop
+  const gRes = new Promise(r => { relRes = r }), fRes = new Promise(r => { markRes = r })
+  const gStop = new Promise(r => { relStop = r }), fStop = new Promise(r => { markStop = r })
+  let resHits = 0, stopHeld = false
+  const resHandler = async route => {
+    resHits += 1
+    markRes()
+    await gRes
+    await route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({ok: true, single_body: true, active_form: 'tool-desk', tool_form: 'desk', queue_depth: 0, stop_latched: false, active_task: {task_id: 'r5', effect_id: 'e5', revision: 1, text: 'STALE_FAIL_STOP_RES', tool_form: 'desk', active_form: 'tool-desk', state: 'active'}})})
+  }
+  const stopFailHandler = async route => {
+    if (!stopHeld) {
+      stopHeld = true
+      markStop()
+      await gStop
+      await route.fulfill({status: 503, contentType: 'application/json', body: JSON.stringify({ok: false, error_code: 'incomplete_stop', detail: 'boom'})})
+      return
+    }
+    await route.continue()
+  }
+  await p.route('**/api/v4/phone/resume', resHandler)
+  await p.route('**/api/v4/phone/stop', stopFailHandler)
+  await p.evaluate(() => { void globalThis.phoneGenie.resumeQueue() })
+  await fRes
+  await p.click('#btn-stop')
+  await fStop
+  await p.evaluate(async () => { await globalThis.phoneGenie.resumeQueue() })
+  assert.equal(resHits, 1, 'overlapping HTTP resume during STOP must be rejected before reaching fetch')
+  allowExpected503 = true
+  relStop()
+  await p.waitForFunction(() => document.getElementById('conn-pill')?.textContent === 'STOPPED · Disconnected', {timeout: 5000})
+  allowExpected503 = false
+  relRes()
+  await p.waitForTimeout(200)
+  await p.unroute('**/api/v4/phone/resume', resHandler)
+  await p.unroute('**/api/v4/phone/stop', stopFailHandler)
+  assert.equal(resHits, 1, 'overlapping resume must not reach network during STOP')
+  assert.equal(await p.textContent('#conn-pill'), 'STOPPED · Disconnected', 'delayed resume after 503 incomplete_stop must not restore PC Local')
+  assert.notEqual(await p.textContent('#caption'), 'STALE_FAIL_STOP_RES')
 })
 
 test('Live Coordinator /world-lite (1180x740): CPU 2.5D mode loads and empty live tasks clear demo work', async t => {
   const ctx = await browser.newContext({viewport: {width: 1180, height: 740}})
   const p = await ctx.newPage()
   const errors = []
+  let allowExpected503 = false
   t.after(async () => { await ctx.close(); assert.deepEqual(errors, []) })
   p.on('pageerror', e => errors.push(e.message))
-  p.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+  p.on('console', m => {
+    if (m.type() !== 'error') return
+    if (allowExpected503 && m.text().includes('503 (Service Unavailable)')) return
+    errors.push(m.text())
+  })
 
   // Mock empty live /api/tasks to verify demo jobs/bots are cleared rather than retained [M3]
   await p.route('**/api/tasks', route => route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({tasks: []})}))

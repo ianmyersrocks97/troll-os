@@ -131,31 +131,32 @@ public final class SingleGenieActivity extends Activity {
     }
 
     private String executeOp(String op, String payloadJson, final long reqGen) throws Exception {
+        final CoordinatorBridge.CommitFence fence = () -> reqGen == sessionGen.get();
         JSONObject obj = (payloadJson == null || payloadJson.trim().isEmpty()) ? new JSONObject() : new JSONObject(payloadJson);
         if ("unpair".equals(op)) {
-            if (reqGen != sessionGen.get()) throw new CoordinatorBridge.SupersededException("Superseded unpair");
+            if (!fence.isCurrent()) throw new CoordinatorBridge.SupersededException("Superseded unpair");
             cancelActivePoll("superseded", "session_changed", "Unpaired while poll was in flight");
-            bridge.clearPairing();
+            bridge.clearPairingWithFence(fence);
             return "{\"ok\":true,\"status\":\"unpaired\",\"paired\":false}";
         }
         if ("pair".equals(op)) {
             String resp = bridge.pairWithFence(obj.getString("base_url"), obj.getString("cert_sha256"),
-                    obj.getString("challenge_id"), obj.getString("nonce"), obj.getString("pairing_secret"), null,
-                    () -> reqGen == sessionGen.get());
+                    obj.getString("challenge_id"), obj.getString("nonce"), obj.getString("pairing_secret"), null, fence);
             cancelActivePoll("superseded", "session_changed", "Paired new session");
             return resp;
         }
+        if (!fence.isCurrent()) throw new CoordinatorBridge.SupersededException("Session changed before execution");
         if (!bridge.isPaired()) return errJson("unpaired", "unpaired", "Not paired with PC Coordinator", 0);
         switch (op) {
-            case "getState": return bridge.getState();
-            case "sendCommand": return bridge.sendCommand(obj.getString("text"), obj.getString("idempotency_key"));
+            case "getState": return bridge.getState(fence);
+            case "sendCommand": return bridge.sendCommand(obj.getString("text"), obj.getString("idempotency_key"), fence);
             case "approve": {
                 String eff = obj.getString("effect_id");
                 if (eff == null || eff.trim().isEmpty()) throw new SecurityException("Missing required effect_id");
-                return bridge.approveAndRecord(obj.getString("task_id"), obj.getString("decision"), obj.getLong("revision"), eff.trim());
+                return bridge.approveAndRecord(obj.getString("task_id"), obj.getString("decision"), obj.getLong("revision"), eff.trim(), fence);
             }
-            case "resume": return bridge.resume();
-            case "stop": return bridge.stop();
+            case "resume": return bridge.resume(fence);
+            case "stop": return bridge.stop(fence);
             default: return errJson("disconnected", "unsupported_op", "Unsupported bridge operation: " + op, 0);
         }
     }
@@ -194,9 +195,13 @@ public final class SingleGenieActivity extends Activity {
             final Future<?> task = exec.submit(() -> {
                 String out;
                 try {
-                    out = executeOp(op, payloadJson, reqGen);
                     if (reqGen != sessionGen.get()) {
-                        out = errJson("superseded", "session_changed", "Session changed while request was in flight", 0);
+                        out = errJson("superseded", "session_changed", "Session changed before request started", 0);
+                    } else {
+                        out = executeOp(op, payloadJson, reqGen);
+                        if (reqGen != sessionGen.get()) {
+                            out = errJson("superseded", "session_changed", "Session changed while request was in flight", 0);
+                        }
                     }
                 } catch (CoordinatorBridge.SupersededException sex) {
                     out = errJson("superseded", "session_changed", sex.getMessage(), 0);

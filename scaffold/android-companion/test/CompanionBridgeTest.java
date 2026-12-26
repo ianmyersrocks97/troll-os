@@ -4,11 +4,20 @@ import org.hexgenie.hive.HandoffClient;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Offline unit tests + live Coordinator pinned-HTTPS Python<->Java round-trip verification.
@@ -198,12 +207,57 @@ public final class CompanionBridgeTest {
         check(ks.load("base_url") == null && ks.load("device_id") == null, "superseded pair must not persist credentials");
     }
 
+    private static void testQueuedCommandCannotCrossSessions() throws Exception {
+        // P1-D: Occupy both workers, queue a 3rd command with reqGen=1, switch sessionGen to 2 before worker starts it.
+        MemKeyStore ks = new MemKeyStore();
+        ks.save("base_url", "https://127.0.0.1:18443");
+        ks.save("device_id", "dev-b");
+        ks.save("cert_sha256", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+        CoordinatorBridge br = new CoordinatorBridge(ks);
+        AtomicLong gen = new AtomicLong(1L);
+        ExecutorService exec = Executors.newFixedThreadPool(2);
+        CountDownLatch occupied = new CountDownLatch(2);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger reached = new AtomicInteger(0);
+        try (ServerSocket sink = new ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))) {
+            // Re-point bridge to live loopback socket so an unfenced call would actually connect and be counted.
+            int port = sink.getLocalPort();
+            ks.save("base_url", "https://127.0.0.1:" + port);
+            CoordinatorBridge liveBr = new CoordinatorBridge(ks);
+            Thread acceptor = new Thread(() -> {
+                while (!sink.isClosed()) {
+                    try { sink.accept().close(); reached.incrementAndGet(); } catch (IOException ignored) { break; }
+                }
+            });
+            acceptor.setDaemon(true);
+            acceptor.start();
+            for (int i = 0; i < 2; i++) {
+                exec.submit(() -> { occupied.countDown(); try { release.await(5, TimeUnit.SECONDS); } catch (InterruptedException ignored) {} });
+            }
+            check(occupied.await(5, TimeUnit.SECONDS), "workers must be occupied");
+            final long reqGen = gen.get();
+            final CoordinatorBridge.CommitFence fence = () -> reqGen == gen.get();
+            Future<Boolean> queued = exec.submit(() -> {
+                try { liveBr.sendCommand("Cross-session test", "idem-cross", fence); return false; }
+                catch (CoordinatorBridge.SupersededException ex) { return true; }
+            });
+            gen.incrementAndGet(); // Session changed to Coordinator B before queued task starts!
+            release.countDown();
+            check(Boolean.TRUE.equals(queued.get(5, TimeUnit.SECONDS)), "queued command must throw SupersededException before sending");
+            check(reached.get() == 0, "queued command must NOT connect to Coordinator B after session change");
+        } finally {
+            release.countDown();
+            exec.shutdownNow();
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         testRfc8032Vectors();
         testEndpointPolicy();
         testStrictCheckpointValidation();
         testResponseSizeCap();
         testPairingCommitFence();
+        testQueuedCommandCannotCrossSessions();
         if (args.length >= 6 && "--live".equals(args[0])) {
             String baseUrl = args[1], certSha = args[2], chId = args[3], nonce = args[4], secret = args[5];
             // 1) Wrong certificate pin MUST fail TLS handshake before sending pairing_secret

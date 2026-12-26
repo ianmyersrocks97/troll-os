@@ -342,4 +342,39 @@ test('PhoneGenie.local.html: Android async bridge states (Unpaired, Paired, Revo
   })
   assert.equal(pairRace.afterConcurrent, 'paired')
   assert.equal(pairRace.afterUnpair, 'unpaired', 'in-flight pair completing after unpair must never restore PC Paired')
+
+  // P1-C: Overlapping mutation during STOP is rejected, and delayed pre-STOP resume after 503 incomplete_stop is fenced
+  const failStopFence = await p.evaluate(async () => {
+    globalThis.__setMockMode('manual')
+    globalThis.__heldByOp.pair = []
+    globalThis.__heldByOp.resume = []
+    globalThis.__heldByOp.sendCommand = []
+    globalThis.__heldByOp.stop = []
+    document.getElementById('pair-input').value = '{"base_url":"https://192.168.1.10:8843","cert_sha256":"' + 'c'.repeat(64) + '","challenge_id":"c4","nonce":"n4","pairing_secret":"s4"}'
+    document.getElementById('btn-pair-go').click()
+    globalThis.__resolveId(globalThis.__heldByOp.pair.shift(), {ok: true, status: 'paired', device: {device_id: 'dev-c'}})
+    await new Promise(r => setTimeout(r, 20))
+    // 1) Start resume BEFORE STOP, then start STOP, attempt overlapping resume & sendCommand, settle STOP with 503
+    globalThis.phoneGenie.resumeQueue()
+    const preStopResId = globalThis.__heldByOp.resume.shift()
+    document.getElementById('btn-stop').click()
+    const stopId = globalThis.__heldByOp.stop.shift()
+    globalThis.phoneGenie.resumeQueue()
+    globalThis.phoneGenie.sendText('Overlap during stop')
+    const overlapResCount = globalThis.__heldByOp.resume.length
+    const overlapCmdCount = globalThis.__heldByOp.sendCommand.length
+    globalThis.__resolveId(stopId, {ok: false, status: 'disconnected', error_code: 'incomplete_stop', http_code: 503, error: 'incomplete stop'})
+    if (preStopResId) globalThis.__resolveId(preStopResId, {ok: true, single_body: true, active_form: 'tool-desk', tool_form: 'desk', queue_depth: 0, stop_latched: false, active_task: {task_id: 'r5a', effect_id: 'e5a', revision: 1, text: 'STALE_ANDROID_FAIL_STOP', tool_form: 'desk', active_form: 'tool-desk', state: 'active'}})
+    await new Promise(r => setTimeout(r, 40))
+    return {
+      overlapResCount,
+      overlapCmdCount,
+      pill: document.getElementById('conn-pill').textContent,
+      cap: document.getElementById('caption').textContent,
+    }
+  })
+  assert.equal(failStopFence.overlapResCount, 0, 'overlapping resume during STOP must be rejected before bridge call')
+  assert.equal(failStopFence.overlapCmdCount, 0, 'overlapping sendCommand during STOP must be rejected before bridge call')
+  assert.equal(failStopFence.pill, 'Disconnected', 'delayed resume after 503 incomplete_stop must not restore PC Paired')
+  assert.notEqual(failStopFence.cap, 'STALE_ANDROID_FAIL_STOP')
 })

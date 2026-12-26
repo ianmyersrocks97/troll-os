@@ -15,6 +15,7 @@ import {THEMES, THEME_IDS, nextTheme, normalizeTheme, readSavedTheme, saveTheme}
 import {ZONE_BY_ID} from './zones.js'
 import {createBase, STARS, BASE_WORLD_SPOTS, BASE_SPELL_LOADOUT, BIOME_ORDER, getBiomeSpec, formatWantedStars} from './base.js'
 import {createPlayer} from './player.js'
+import {effectiveViewYaw} from './fp25d-renderer.js'
 import {createFoes} from './foes.js'
 import {createRoom, BLOCKS, METERS} from './room.js'
 import {createJobs, checkOrder, isOpen} from './jobs.js'
@@ -525,7 +526,7 @@ async function start() {
     if (level !== 'base') return false
     const from = camera.position.clone().addScaledVector(player.forward, 0.9)
     from.y -= 0.25
-    const hitVoxel = player.aim(36)
+    const hitVoxel = aimBlock(36)
     let at
     if (hitVoxel) {
       at = new THREE.Vector3(hitVoxel.x + 0.5, hitVoxel.y + 0.5, hitVoxel.z + 0.5)
@@ -648,12 +649,13 @@ async function start() {
   }
   paintWorldBar()
 
+  const aimBlock = (far = 6) => player.aim(far, stage.is2D ? effectiveViewYaw(player.yaw, stage.viewMode) : null)
   function hit() {
     if (spellMode) return castCurrentSpell()
     if (gate.mode === 'COMBAT' || foes.near(player.p) && foes.list().length) return strike()
     // GTA Punch priority: punch whenever a citizen or monster is in reach, OR whenever not actively in Build Mode!
     if (!buildMode || base.hasPunchTarget(camera.position, player.forward)) return punchAction()
-    const s = player.aim(6), o = aimed()
+    const s = aimBlock(6), o = aimed()
     if (o && (!s || o.t < s.t)) return touch && (o.thing || o.pin) ? remove() : panels.say(o.portal ? 'Walk into it.' : 'R takes it away, E uses it.', 1500)
     if (!s) return punchAction()
     if (s.y < 1) return panels.say('Nothing below this.', 1200)
@@ -672,7 +674,7 @@ async function start() {
       paintWorldBar()
       return
     }
-    const s = player.aim(6); if (!s) return
+    const s = aimBlock(6); if (!s) return
     const {x, y, z} = s.before, p = player.p
     if (x + 1 > p.x - .3 && x < p.x + .3 && z + 1 > p.z - .3 && z < p.z + .3 && y + 1 > p.y && y < p.y + 1.75) return
     try { change({cmd: 'block.set', x, y, z, block: BAG[block][0].id}, 'player'); sound.play('tick'); genie.react('place') } catch { /* outside the world */ }
@@ -876,7 +878,7 @@ async function start() {
         telemetry: T, mode, frozen: still === 'all',
       })
     }
-    if (here) { shot = player.on ? player.aim(7) : shot; $('aim').className = player.target ? 'lock' : '' }
+    if (here) { shot = player.on ? aimBlock(7) : shot; $('aim').className = player.target ? 'lock' : '' }
     if ((tagT -= dt) < 0) { tagT = .12; tags = names(working, open); if (here) $('hint').textContent = player.on ? hint().replace(/^[ER]  /, k => touch ? '' : k) : '' ; const boss = foes.boss; panels.fight(here && stance === 'COMBAT' ? {name: boss?.hp > 0 ? 'Socket Kraken' : foes.mobs.size ? 'Glitch' : 'On guard', hp: boss?.hp > 0 ? boss.hp / 12 : null, hearts, pace} : null); if (stance !== 'COMBAT') hearts = STARS }
     show(stage.is2D ? [] : tags, camera)
     if ((readT -= dt) < 0) { readT = .5; if (here) base.read(reading); if (!T) tide(); link.bots(base.crew.busy()) }
@@ -906,7 +908,7 @@ async function start() {
   store.put('queue', 'built', [...made]).catch(() => {})
   base.changed(null); player.put(room.player); mend()
   await jobs.restore()
-  if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {stage, room, jobs, tree, realm, base, player, aimBlock, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
   handle = 1; keeper.begin(); go('tree'); warp = 0; tide(); stage.start()
   if (stage.is2D) panels.say('WebGL2 is unavailable here. Showing 2D view; click gods or job cards, and press M or click me for everything else.', 7000)
   if (broken) panels.say(`Your saved base was damaged. ${state ? 'This is the copy from this browser' : 'This is a fresh one'}; the damaged file is kept as ${broken}.`, 12_000)

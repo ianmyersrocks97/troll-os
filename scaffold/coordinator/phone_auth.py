@@ -25,6 +25,19 @@ class PhoneHttpError(HTTPException):
         self.error_code = error_code
 
 
+class InvalidPhoneTaskError(ValueError):
+    """Raised only when a phone_tasks row itself contains invalid canonical task data."""
+
+
+def _proposal_matches(prev: dict[str, Any], cand_id: str, text: str, idempotency_key: str | None) -> bool:
+    pay = prev.get("payload") or {}
+    if pay.get("tool_id") != "phone.command":
+        return False
+    if cand_id.startswith("phone-fw-"):
+        return pay.get("say") == text and (idempotency_key is None or pay.get("idempotency_key") == idempotency_key)
+    return pay.get("say") == f"Record phone companion task: {text}"
+
+
 def _is_loopback_peer(peer_ip: str) -> bool:
     if not peer_ip:
         return False
@@ -207,79 +220,57 @@ def evaluate_command_firewall(
     try:
         meta: dict[str, Any] = {"command_text": text}
         if idempotency_key:
-            det_ap_id = f"ap-ph-{hashlib.sha256(f'phone:{idempotency_key}:{text}'.encode('utf-8')).hexdigest()[:16]}"
+            canon = json.dumps(["phone_cmd_v1", idempotency_key, text], separators=(",", ":"), ensure_ascii=False)
+            det_ap_id = f"ap-ph-{hashlib.sha256(canon.encode('utf-8')).hexdigest()[:32]}"
             meta["proposal_id"] = det_ap_id
+            meta["idempotency_key"] = idempotency_key
             for cand_id in (f"phone-fw-{det_ap_id}", f"fw-{det_ap_id}"):
                 prev = m.get_proposal(cand_id)
-                if prev is not None and prev.get("decision") == "awaiting_confirm":
+                if prev is None or not _proposal_matches(prev, cand_id, text, idempotency_key):
+                    continue
+                if prev.get("decision") == "awaiting_confirm":
                     return {"verdict": "ESCALATE", "rule_id": "firewall.reused", "proposal_id": cand_id}
-                if prev is not None and prev.get("decision") in ("batched", "dropped"):
-                    raise PhoneHttpError(
-                        409,
-                        f"Harmonia Membrane deferred interactive approval ({prev.get('decision')}); adjust focus or rotation before approving",
-                        "approval_deferred",
-                    )
+                if prev.get("decision") in ("batched", "dropped"):
+                    raise PhoneHttpError(409, f"Harmonia Membrane deferred interactive approval ({prev.get('decision')}); adjust focus or rotation before approving", "approval_deferred")
         try:
             dec = firewall_check(
-                m,
-                actor="user",
-                tool_id="phone.command",
-                effect_kind="local_write",
+                m, actor="user", tool_id="phone.command", effect_kind="local_write",
                 targets=[str(Path(ctx["state_root"]) / "phone_companion.sqlite")],
-                risk_tier=2 if needs_appr else 1,
-                data_class="P1",
-                preview_plain=f"Record phone companion task: {text}",
-                metadata=meta,
+                risk_tier=2 if needs_appr else 1, data_class="P1",
+                preview_plain=f"Record phone companion task: {text}", metadata=meta,
             )
         except HTTPException as exc:
             raise PhoneHttpError(exc.status_code, str(exc.detail), "firewall_blocked") from exc
         except ValueError as exc:
             raise PhoneHttpError(403, str(exc), "firewall_blocked") from exc
         except BaseException as exc:
-            if is_db_error(exc):
-                raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+            if is_db_error(exc): raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
             raise
         bound_id: str | None = None
         if dec.verdict == "ESCALATE":
             cand = f"fw-{dec.proposal_id}"
             existing = m.get_proposal(cand)
-            if existing is not None and existing.get("decision") == "awaiting_confirm":
+            if existing is not None and _proposal_matches(existing, cand, text, idempotency_key) and existing.get("decision") == "awaiting_confirm":
                 bound_id = cand
-            elif existing is not None and existing.get("decision") in ("batched", "dropped"):
-                raise PhoneHttpError(
-                    409,
-                    f"Harmonia Membrane deferred interactive approval ({existing.get('decision')}); adjust focus or rotation before approving",
-                    "approval_deferred",
-                )
+            elif existing is not None and _proposal_matches(existing, cand, text, idempotency_key) and existing.get("decision") in ("batched", "dropped"):
+                raise PhoneHttpError(409, f"Harmonia Membrane deferred interactive approval ({existing.get('decision')}); adjust focus or rotation before approving", "approval_deferred")
             else:
                 bound_id = f"phone-fw-{dec.proposal_id}"
                 try:
-                    submitted = m.submit(
-                        {
-                            "id": bound_id,
-                            "source": "harmonia",
-                            "kind": "ask_approval",
-                            "interruption_class": "critical",
-                            "risk_tier": 2,
-                            "data_class": "P1",
-                            "payload": {"say": text, "action_proposal_id": dec.proposal_id, "tool_id": "phone.command", "rule_id": dec.rule_id},
-                            "provenance": {"rule_id": dec.rule_id, "why_plain": dec.why_plain, "signals": [{"effect_kind": "local_write"}]},
-                            "overrides": ["not_now", "undo"],
-                        },
-                        actor="harmonia",
-                    )
+                    submitted = m.submit({
+                        "id": bound_id, "source": "harmonia", "kind": "ask_approval", "interruption_class": "critical",
+                        "risk_tier": 2, "data_class": "P1",
+                        "payload": {"say": text, "idempotency_key": idempotency_key, "action_proposal_id": dec.proposal_id, "tool_id": "phone.command", "rule_id": dec.rule_id},
+                        "provenance": {"rule_id": dec.rule_id, "why_plain": dec.why_plain, "signals": [{"effect_kind": "local_write"}]},
+                        "overrides": ["not_now", "undo"],
+                    }, actor="harmonia")
                 except ValueError as exc:
                     raise PhoneHttpError(403, str(exc), "firewall_blocked") from exc
                 except BaseException as exc:
-                    if is_db_error(exc):
-                        raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+                    if is_db_error(exc): raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
                     raise
                 if submitted.get("decision") != "awaiting_confirm":
-                    raise PhoneHttpError(
-                        409,
-                        f"Harmonia Membrane deferred interactive approval ({submitted.get('decision')})",
-                        "approval_deferred",
-                    )
+                    raise PhoneHttpError(409, f"Harmonia Membrane deferred interactive approval ({submitted.get('decision')})", "approval_deferred")
         return {"verdict": dec.verdict, "rule_id": dec.rule_id, "proposal_id": bound_id}
     finally:
         m.close()
@@ -386,14 +377,9 @@ def reconcile_pending_tasks(ctx: dict[str, Any], store: Any, *, collect_errors: 
             detail = {"state": row["state"], "revision": row["revision"], **({"decision": last_dec} if last_dec else {})}
             reconcile_coordinator_task(ctx, store, row, row.get("device_id"), event_kind=event_kind, detail=detail)
             store.mark_synced(row["task_id"], row["revision"])
-        except ValueError as exc:
-            if not is_db_error(exc):
-                store.mark_sync_failed(row["task_id"], row["revision"], str(exc))
-                continue
-            if collect_errors:
-                errors.append(f"{type(exc).__name__}: {exc}")
-                continue
-            raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+        except InvalidPhoneTaskError as exc:
+            store.mark_sync_failed(row["task_id"], row["revision"], str(exc))
+            continue
         except Exception as exc:
             if collect_errors:
                 errors.append(f"{type(exc).__name__}: {exc}")
@@ -431,25 +417,27 @@ def reconcile_coordinator_task(
                     task["coordinator_task_id"] = coord_tid
                     break
         if rec is None:
-            rec = ts.record_operation_task(
-                kind="v4_route",
-                goal=task["text"],
-                role_id="plan",
-                summary={
-                    "source": "phone_companion",
-                    "phone_task_id": task["task_id"],
-                    "tool_form": task["tool_form"],
-                    "state": task["state"],
-                    "revision": task["revision"],
-                    "device_id": device_id,
-                    "progress": task["progress"],
-                    "firewall_proposal_id": task.get("firewall_proposal_id"),
-                },
-            )
+            from scaffold.coordinator.task_store import _clean_name
+            if not _clean_name(task.get("text"), 80):
+                raise InvalidPhoneTaskError("phone task text has no printable canonical goal")
+            init_dec = detail.get("decision") if detail and "decision" in detail else task.get("last_decision")
+            needs_event = task["revision"] > 1 or task["state"] in ("completed", "rejected", "stopped") or init_dec is not None
+            base_summary = {
+                "source": "phone_companion", "phone_task_id": task["task_id"], "tool_form": task["tool_form"],
+                "state": "recorded" if needs_event else task["state"],
+                "revision": 0 if needs_event else task["revision"],
+                "device_id": device_id,
+                "result_digest": None if needs_event else task.get("result_digest"),
+                "result_summary": None if needs_event else task.get("result_summary"),
+                "progress": None if needs_event else task["progress"],
+                "firewall_proposal_id": task.get("firewall_proposal_id"),
+            }
+            rec = ts.record_operation_task(kind="v4_route", goal=task["text"], role_id="plan", summary=base_summary)
             coord_tid = str(rec["id"])
             store.set_coordinator_task_id(task["task_id"], coord_tid)
             task["coordinator_task_id"] = coord_tid
-            return coord_tid
+            if not needs_event:
+                return coord_tid
 
         summary = dict(rec.get("summary") or {})
         dec_val = detail.get("decision") if detail and "decision" in detail else summary.get("decision")

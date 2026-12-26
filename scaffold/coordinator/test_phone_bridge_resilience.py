@@ -342,6 +342,95 @@ def test_r4_p2_approval_cleanup_enqueue_retry_and_replay_safe_reconcile(tmp_path
     assert len(dec_evts) == 1, f"expected exactly 1 phone_decision event for rev 2, got {dec_evts}"
 
 
+def test_r5_p1_harmonia_latch_sensor_vault_and_quarantine_and_history(tmp_path: Path):
+    """Round 5 regressions: P1-A latch error, P1-B sensor/vault errors, P2-A proposal key encoding, P2-B narrow quarantine, P2-C first-sync history."""
+    from scaffold.coordinator.phone_auth import reconcile_coordinator_task
+    from scaffold.coordinator.phone_store import PhoneCompanionStore
+    from scaffold.coordinator.task_store import TaskStore
+    from scaffold.v4_governance.needs_you_and_sensors import SensorContract
+
+    app, desktop, companion, _, state_dir = _make_app_and_clients(tmp_path, "r5_all")
+    signer, pub_hex = _new_device_key()
+    _pair_device(desktop, companion, signer, pub_hex, "p-r5")
+
+    # P1-A: Membrane.override raising OperationalError during harmonia/override stop MUST still stop phone task
+    b1 = json.dumps({"text": "Inspect latch safety", "idempotency_key": "r5-p1a"}).encode()
+    assert companion.post("/api/v4/phone/command", content=b1, headers=_sign_headers(signer, "p-r5", "POST", "/api/v4/phone/command", b1, nonce="r5-1")).status_code == 200
+    with patch.object(Membrane, "override", side_effect=sqlite3.OperationalError("latch boom")):
+        r_ho = desktop.post("/api/harmonia/override", headers=USER_HDR, json={"kind": "stop"})
+    assert r_ho.status_code == 503 and r_ho.json()["error_code"] == "incomplete_stop", r_ho.text
+    assert any("membrane_stop:" in e for e in r_ho.json()["errors"]), r_ho.json()
+    snap = companion.get("/api/v4/phone/state", headers=_sign_headers(signer, "p-r5", "GET", "/api/v4/phone/state", b"", nonce="r5-s1")).json()
+    assert snap["active_task"] is None, f"phone task must be stopped even when Membrane.override fails: {snap}"
+
+    # P1-B: Sensor kill failure AND throwing vault locker must report 503 ok=False incomplete=True on BOTH STOP routes
+    import scaffold.coordinator.routes_f13_comms as _f13_comms
+    _orig_build_comms = _f13_comms.build_router
+    def _build_comms_with_bad_locker(ctx):
+        ctx["register_vault_locker"](lambda _reason: (_ for _ in ()).throw(RuntimeError("vault lock boom")))
+        return _orig_build_comms(ctx)
+    with patch.object(_f13_comms, "build_router", side_effect=_build_comms_with_bad_locker):
+        _, desktop_v, _, _, _ = _make_app_and_clients(tmp_path, "r5_vault")
+    with patch.object(SensorContract, "kill_switch", side_effect=OSError("sensor boom")):
+        r_gs = desktop_v.post("/api/stop", headers=USER_HDR)
+        r_hs = desktop_v.post("/api/harmonia/override", headers=USER_HDR, json={"kind": "stop"})
+    for lbl, resp in (("global_stop", r_gs), ("harmonia_stop", r_hs)):
+        body = resp.json()
+        assert resp.status_code == 503 and body["ok"] is False and body["incomplete"] is True, f"{lbl}: {body}"
+        assert body["sensors"]["killed"] is False, f"{lbl}: {body}"
+        assert any("sensors:" in e for e in body["errors"]) and any("vault_lock:" in e for e in body["errors"]), f"{lbl}: {body}"
+
+    # Fresh app for P2-A/B/C without test vault locker
+    _, desktop2, companion2, _, state_dir2 = _make_app_and_clients(tmp_path, "r5_part2")
+    signer2, pub_hex2 = _new_device_key()
+    _pair_device(desktop2, companion2, signer2, pub_hex2, "p-r5b")
+
+    # P2-A: Ambiguous colon-delimited (idempotency_key, text) tuples MUST produce distinct proposals
+    bc1 = json.dumps({"text": "send:b:c", "idempotency_key": "a", "requires_approval": True}).encode()
+    bc2 = json.dumps({"text": "b:c", "idempotency_key": "a:send", "requires_approval": True}).encode()
+    rc1 = companion2.post("/api/v4/phone/command", content=bc1, headers=_sign_headers(signer2, "p-r5b", "POST", "/api/v4/phone/command", bc1, nonce="r5-c1"))
+    assert rc1.status_code == 200, rc1.text
+    p1_id = rc1.json()["task"]["firewall_proposal_id"]
+    b_done1 = json.dumps({"task_id": rc1.json()["task"]["task_id"], "decision": "reject", "revision": 1}).encode()
+    assert companion2.post("/api/v4/phone/approve", content=b_done1, headers=_sign_headers(signer2, "p-r5b", "POST", "/api/v4/phone/approve", b_done1, nonce="r5-cr1")).status_code == 200
+    rc2 = companion2.post("/api/v4/phone/command", content=bc2, headers=_sign_headers(signer2, "p-r5b", "POST", "/api/v4/phone/command", bc2, nonce="r5-c2"))
+    assert rc2.status_code == 200, rc2.text
+    p2_id = rc2.json()["task"]["firewall_proposal_id"]
+    assert p1_id and p2_id and p1_id != p2_id, f"distinct command tuples reused proposal: {p1_id} vs {p2_id}"
+    assert _proposal_count(state_dir2) == 2
+
+    # P2-B: ValueError during approval cleanup MUST NOT quarantine task as sync_failed (-1)
+    with patch("scaffold.coordinator.phone_auth.close_firewall_approval_on_terminal", side_effect=ValueError("bad cleanup")):
+        r_ve = companion2.post("/api/v4/phone/stop", content=b"{}", headers=_sign_headers(signer2, "p-r5b", "POST", "/api/v4/phone/stop", b"{}", nonce="r5-ve1"))
+    assert r_ve.status_code == 503 and r_ve.json()["error_code"] == "incomplete_stop", r_ve.text
+    conn = sqlite3.connect(str(state_dir2 / "phone_companion.sqlite"))
+    sp_flag = conn.execute("SELECT sync_pending FROM phone_tasks WHERE task_id = ?", (rc2.json()["task"]["task_id"],)).fetchone()[0]
+    conn.close()
+    assert sp_flag == 1, f"cleanup ValueError must keep sync_pending=1 for retry, got {sp_flag}"
+    r_ve_ok = companion2.post("/api/v4/phone/stop", content=b"{}", headers=_sign_headers(signer2, "p-r5b", "POST", "/api/v4/phone/stop", b"{}", nonce="r5-ve2"))
+    assert r_ve_ok.status_code == 200, r_ve_ok.text
+    assert _proposal_decision(state_dir2, str(p2_id)) == "dropped"
+
+    # P2-C: First canonical sync occurring after STOP preserves stopped decision, phone_stopped event, and replay idempotency
+    m2 = Membrane(state_dir2 / "harmonia.sqlite", state_dir2 / "notes")
+    try: m2.clear_stop(actor="user")
+    finally: m2.close()
+    bh = json.dumps({"text": "Draft history check", "idempotency_key": "r5-hist"}).encode()
+    with patch.object(TaskStore, "record_operation_task", side_effect=sqlite3.OperationalError("ts down")):
+        assert companion2.post("/api/v4/phone/command", content=bh, headers=_sign_headers(signer2, "p-r5b", "POST", "/api/v4/phone/command", bh, nonce="r5-h1")).status_code == 503
+    assert companion2.post("/api/v4/phone/stop", content=b"{}", headers=_sign_headers(signer2, "p-r5b", "POST", "/api/v4/phone/stop", b"{}", nonce="r5-h2")).status_code == 200
+    tasks = desktop2.get("/api/tasks", headers=USER_HDR).json()["tasks"]
+    hrec = next(x for x in tasks if x["goal"] == "Draft history check")
+    assert hrec["summary"]["state"] == "stopped" and hrec["summary"]["revision"] == 2 and hrec["summary"]["decision"] == "stop", hrec["summary"]
+    kinds = [e["kind"] for e in hrec["events"]]
+    assert "recorded" in kinds and "phone_stopped" in kinds, f"expected recorded + phone_stopped events, got {kinds}"
+    ps = PhoneCompanionStore(state_dir2 / "phone_companion.sqlite")
+    row = ps.get_by_idempotency_key("r5-hist")[0]
+    reconcile_coordinator_task({"open_tasks": lambda: TaskStore(state_dir2 / "tasks.sqlite")}, ps, row, "p-r5b", event_kind="phone_stopped", detail={"state": "stopped", "revision": 2, "decision": "stop"})
+    hrec2 = next(x for x in desktop2.get("/api/tasks", headers=USER_HDR).json()["tasks"] if x["id"] == hrec["id"])
+    assert hrec2["rev"] == hrec["rev"] and len(hrec2["events"]) == len(hrec["events"])
+
+
 if __name__ == "__main__":
     import tempfile
 

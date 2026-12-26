@@ -1202,44 +1202,63 @@ def create_app(
     async def harmonia_override(request: Request):
         actor = getattr(request.state, "actor", "hive")
         body = await request.json()
-        if actor == "user" and isinstance(body, dict) and body.get("kind") == "stop":
+        is_stop = isinstance(body, dict) and body.get("kind") == "stop"
+        if is_stop:
+            if actor != "user":
+                raise HTTPException(status_code=403, detail="M3: HIVE cannot invoke user stop override")
             _f17_gates.close_motion("harmonia_stop")  # F17 B17: before override, which can raise
+            stage_errors: list[str] = []
+            res: dict[str, Any] = {"ok": False, "override": "stop", "stopped": False}
+            try:
+                m = open_membrane()
+                try:
+                    res = m.override(body.get("kind", ""), body.get("provenance_id"), rule_id=body.get("rule_id"), actor=actor)
+                finally:
+                    m.close()
+            except PermissionError as exc:
+                raise HTTPException(status_code=403, detail=str(exc))
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc))
+            except Exception as exc:
+                stage_errors.append(f"membrane_stop: {type(exc).__name__}: {exc}")
+            # M4: Stop halts active running batches immediately; never skip phone shutdown on earlier failures.
+            try:
+                ts = open_tasks()
+                try:
+                    for t in ts.list_tasks():
+                        if (t.get("run") or {}).get("state") == "running":
+                            ts.pause_batch(t["id"])
+                finally:
+                    ts.close()
+            except Exception as exc:
+                stage_errors.append(f"pause_tasks: {type(exc).__name__}: {exc}")
+            sensor_res = _kill_sensors_safe("harmonia_stop")
+            if not isinstance(sensor_res, dict) or sensor_res.get("killed") is not True or sensor_res.get("error"):
+                err_msg = sensor_res.get("error") if isinstance(sensor_res, dict) else "invalid sensor response"
+                stage_errors.append(f"sensors: {err_msg or 'sensor kill failed'}")
+            stage_errors.extend(_lock_f13_vaults_safe("harmonia_stop"))
+            phone_stop_res = _run_phone_stop_hooks()
+            all_errors = [*stage_errors, *list(phone_stop_res.get("errors") or [])]
+            incomplete = bool(all_errors)
+            res = {
+                **res,
+                "ok": not incomplete,
+                "incomplete": incomplete,
+                "errors": all_errors,
+                "sensors": sensor_res,
+                "phone_stop": {**phone_stop_res, "incomplete": incomplete, "errors": all_errors},
+            }
+            hub.publish({"type": "override", "result": res})
+            if incomplete:
+                return JSONResponse(
+                    status_code=503,
+                    content={**res, "error_code": "incomplete_stop", "detail": "Harmonia STOP shutdown was incomplete"},
+                    headers={"Cache-Control": "no-store"},
+                )
+            return res
         m = open_membrane()
         try:
             res = m.override(body.get("kind", ""), body.get("provenance_id"), rule_id=body.get("rule_id"), actor=actor)
-            if body.get("kind") == "stop":
-                stage_errors: list[str] = []
-                # M4: Stop halts active running batches immediately; never skip phone shutdown on earlier failures.
-                try:
-                    ts = open_tasks()
-                    try:
-                        for t in ts.list_tasks():
-                            if (t.get("run") or {}).get("state") == "running":
-                                ts.pause_batch(t["id"])
-                    finally:
-                        ts.close()
-                except Exception as exc:
-                    stage_errors.append(f"pause_tasks: {type(exc).__name__}: {exc}")
-                _kill_sensors_safe("harmonia_stop")
-                _lock_f13_vaults_safe("harmonia_stop")
-                phone_stop_res = _run_phone_stop_hooks()
-                all_errors = [*stage_errors, *list(phone_stop_res.get("errors") or [])]
-                incomplete = bool(all_errors)
-                res = {
-                    **res,
-                    "ok": not incomplete,
-                    "incomplete": incomplete,
-                    "errors": all_errors,
-                    "phone_stop": {**phone_stop_res, "incomplete": incomplete, "errors": all_errors},
-                }
-                hub.publish({"type": "override", "result": res})
-                if incomplete:
-                    return JSONResponse(
-                        status_code=503,
-                        content={**res, "error_code": "incomplete_stop", "detail": "Harmonia STOP latched but shutdown was incomplete"},
-                        headers={"Cache-Control": "no-store"},
-                    )
-                return res
             hub.publish({"type": "override", "result": res})
             return res
         except PermissionError as exc:
@@ -1355,7 +1374,10 @@ def create_app(
         except Exception as exc:
             stage_errors.append(f"safe_mode: {type(exc).__name__}: {exc}")
         sensor_res = _kill_sensors_safe("global_stop")
-        _lock_f13_vaults_safe("global_stop")
+        if not isinstance(sensor_res, dict) or sensor_res.get("killed") is not True or sensor_res.get("error"):
+            err_msg = sensor_res.get("error") if isinstance(sensor_res, dict) else "invalid sensor response"
+            stage_errors.append(f"sensors: {err_msg or 'sensor kill failed'}")
+        stage_errors.extend(_lock_f13_vaults_safe("global_stop"))
         phone_stop_res = _run_phone_stop_hooks()
         all_errors = [*stage_errors, *list(phone_stop_res.get("errors") or [])]
         incomplete = bool(all_errors)
@@ -6917,12 +6939,14 @@ def create_app(
     _f13_plan_key = secrets.token_bytes(32)
     _f13_vault_lockers: list[Any] = []
 
-    def _lock_f13_vaults_safe(reason: str) -> None:
+    def _lock_f13_vaults_safe(reason: str) -> list[str]:
+        errs: list[str] = []
         for fn in list(_f13_vault_lockers):
             try:
                 fn(reason)
-            except Exception:
-                pass
+            except Exception as exc:
+                errs.append(f"vault_lock: {type(exc).__name__}: {exc}")
+        return errs
 
     def _f13_register_vault_locker(fn: Any) -> None:
         if callable(fn):

@@ -123,6 +123,25 @@ test('WorldTree.local.html?cpu=1#dev: full world CPU mode, button-specific mouse
   const afterZ = await p.evaluate(() => globalThis.dev.player.p.z)
   assert.ok(afterZ < beforeZ, `expected ArrowUp step forward in fp2d: ${beforeZ} -> ${afterZ}`)
 
+  // P2-D: Full WorldTree FP2D aim/build uses snapped yaw matching the displayed center cell
+  const aimHit = await p.evaluate(() => {
+    globalThis.dev.room.run({cmd: 'block.set', x: 31, y: 5, z: 40, block: 'stone'})
+    globalThis.dev.room.run({cmd: 'block.set', x: 31, y: 5, z: 41, block: null})
+    globalThis.dev.player.put({x: 31.5, y: 4, z: 42.5, yaw: (20 * Math.PI) / 180, pitch: 0})
+    globalThis.dev.setBuildMode(true)
+    const hit = globalThis.dev.aimBlock(6)
+    return hit ? {x: hit.x, y: hit.y, z: hit.z, bx: hit.before.x, by: hit.before.y, bz: hit.before.z} : null
+  })
+  assert.deepEqual(aimHit, {x: 31, y: 5, z: 40, bx: 31, by: 5, bz: 41}, 'full WorldTree fp2d aimBlock at yaw 20° must hit snapped north block (31,5,40)')
+  await p.mouse.click(590, 370, {button: 'right'})
+  await p.waitForTimeout(100)
+  assert.ok((await p.evaluate(() => globalThis.dev.room.blocks[(5 * 64 + 41) * 64 + 31])) > 0, 'right-click build in fp2d must place adjacent at snapped cell (31,5,41)')
+  await p.evaluate(() => {
+    globalThis.dev.room.run({cmd: 'block.set', x: 31, y: 5, z: 40, block: null})
+    globalThis.dev.room.run({cmd: 'block.set', x: 31, y: 5, z: 41, block: null})
+    globalThis.dev.setBuildMode(false)
+  })
+
   await p.keyboard.press('KeyO')
   await p.waitForTimeout(150)
   assert.equal(await p.evaluate(() => globalThis.dev.stage.viewMode), 'topdown')

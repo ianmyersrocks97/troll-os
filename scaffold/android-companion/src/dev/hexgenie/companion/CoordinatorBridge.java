@@ -102,15 +102,15 @@ public final class CoordinatorBridge {
     public String getPublicKeyHex() { synchronized (sessionLock) { return keypair.publicKeyHex(); } }
 
     public void clearPairing() {
+        try { clearPairingWithFence(null); } catch (SupersededException e) { throw new IllegalStateException(e); }
+    }
+    public void clearPairingWithFence(CommitFence fence) throws SupersededException {
         synchronized (sessionLock) {
+            if (fence != null && !fence.isCurrent()) throw new SupersededException("Unpair superseded");
             this.sessionEpoch++;
-            this.baseUrl = null;
-            this.deviceId = null;
-            this.certSha256 = null;
+            this.baseUrl = null; this.deviceId = null; this.certSha256 = null;
             this.keypair = Ed25519Mini.generate();
-            store.save("base_url", "");
-            store.save("device_id", "");
-            store.save("cert_sha256", "");
+            store.save("base_url", ""); store.save("device_id", ""); store.save("cert_sha256", "");
             store.save("ed25519_seed", Ed25519Mini.toHex(this.keypair.seed));
         }
     }
@@ -275,23 +275,28 @@ public final class CoordinatorBridge {
         return res.body;
     }
 
-    public String getState() throws IOException { return signedCall("GET", "/api/v4/phone/state", null); }
-    public String sendCommand(String text, String idempotencyKey) throws IOException {
-        return signedCall("POST", "/api/v4/phone/command", "{\"text\":" + jsonEscape(text) + ",\"idempotency_key\":" + jsonEscape(idempotencyKey) + "}");
+    public String getState() throws IOException { return getState(null); }
+    public String getState(CommitFence f) throws IOException { return signedCall("GET", "/api/v4/phone/state", null, f); }
+    public String sendCommand(String text, String idempotencyKey) throws IOException { return sendCommand(text, idempotencyKey, null); }
+    public String sendCommand(String text, String idempotencyKey, CommitFence f) throws IOException {
+        return signedCall("POST", "/api/v4/phone/command", "{\"text\":" + jsonEscape(text) + ",\"idempotency_key\":" + jsonEscape(idempotencyKey) + "}", f);
     }
-    public String approve(String taskId, String decision, long revision) throws IOException {
-        return signedCall("POST", "/api/v4/phone/approve", "{\"task_id\":" + jsonEscape(taskId) + ",\"decision\":" + jsonEscape(decision) + ",\"revision\":" + revision + "}");
+    public String approve(String taskId, String decision, long revision) throws IOException { return approve(taskId, decision, revision, null); }
+    public String approve(String taskId, String decision, long revision, CommitFence f) throws IOException {
+        return signedCall("POST", "/api/v4/phone/approve", "{\"task_id\":" + jsonEscape(taskId) + ",\"decision\":" + jsonEscape(decision) + ",\"revision\":" + revision + "}", f);
     }
-    public String approveAndRecord(String taskId, String decision, long revision, String expectedEffectId) throws IOException {
-        String resp = approve(taskId, decision, revision);
+    public String approveAndRecord(String taskId, String decision, long revision, String expectedEffectId) throws IOException { return approveAndRecord(taskId, decision, revision, expectedEffectId, null); }
+    public String approveAndRecord(String taskId, String decision, long revision, String expectedEffectId, CommitFence f) throws IOException {
+        String resp = approve(taskId, decision, revision, f);
+        if (f != null && !f.isCurrent()) throw new SupersededException("Session changed before checkpoint");
         verifyAndRecordApproveCheckpoint(resp, taskId, decision, revision, expectedEffectId);
         return resp;
     }
-    public String resume() throws IOException { return signedCall("POST", "/api/v4/phone/resume", "{}"); }
-    public String stop() throws IOException { return signedCall("POST", "/api/v4/phone/stop", "{}"); }
-    public String checkpoint(String jobId) throws IOException {
-        return signedCall("GET", "/api/v4/phone/checkpoint/" + UUID.fromString(jobId).toString(), null);
-    }
+    public String resume() throws IOException { return resume(null); }
+    public String resume(CommitFence f) throws IOException { return signedCall("POST", "/api/v4/phone/resume", "{}", f); }
+    public String stop() throws IOException { return stop(null); }
+    public String stop(CommitFence f) throws IOException { return signedCall("POST", "/api/v4/phone/stop", "{}", f); }
+    public String checkpoint(String jobId) throws IOException { return signedCall("GET", "/api/v4/phone/checkpoint/" + UUID.fromString(jobId).toString(), null, null); }
 
     public boolean recordCheckpointReceipt(UUID jobId, UUID effectId, long revision, String sha256) {
         HandoffClient client = new HandoffClient(store.journalFor(jobId), jobId, effectId, revision);
@@ -356,11 +361,12 @@ public final class CoordinatorBridge {
         return recordCheckpointReceipt(jobUuid, effUuid, ((Long) cpRev).longValue(), (String) cpDigest);
     }
 
-    private String signedCall(String method, String path, String jsonBody) throws IOException {
+    private String signedCall(String method, String path, String jsonBody, CommitFence fence) throws IOException {
         final String curBase, curDev, curPin;
         final Ed25519Mini kp;
         final long startEpoch;
         synchronized (sessionLock) {
+            if (fence != null && !fence.isCurrent()) throw new SupersededException("Session changed before request");
             if (baseUrl == null || !baseUrl.startsWith("https://") || deviceId == null || deviceId.isEmpty()
                     || certSha256 == null || !certSha256.matches("^[0-9a-f]{64}$")) {
                 throw new IllegalStateException("Not paired with PC Coordinator");
@@ -374,15 +380,14 @@ public final class CoordinatorBridge {
         long tsSec = System.currentTimeMillis() / 1000L;
         String sigHex = signRequestCanonical(kp, curDev, method, path, bodySha, nonce, tsSec);
         String[][] headers = new String[][]{
-                {"X-HG-Device-Id", curDev},
-                {"X-HG-Device-Nonce", nonce},
-                {"X-HG-Device-Ts", Long.toString(tsSec)},
-                {"X-HG-Device-Sig", sigHex},
-                {"X-HG-Body-Sha256", bodySha},
+                {"X-HG-Device-Id", curDev}, {"X-HG-Device-Nonce", nonce},
+                {"X-HG-Device-Ts", Long.toString(tsSec)}, {"X-HG-Device-Sig", sigHex}, {"X-HG-Body-Sha256", bodySha},
         };
         HttpResult res = rawHttps(curBase + path, curPin, method, bodyBytes, headers);
         synchronized (sessionLock) {
-            if (this.sessionEpoch != startEpoch) throw new SupersededException("Session changed while request was in flight");
+            if (this.sessionEpoch != startEpoch || (fence != null && !fence.isCurrent())) {
+                throw new SupersededException("Session changed while request was in flight");
+            }
         }
         if (res.code < 200 || res.code >= 300) throw new HttpStatusException(res.code, res.body);
         return res.body;

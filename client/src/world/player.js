@@ -25,7 +25,14 @@ export function createPlayer({camera, canvas, room, blocked, worldGround = null,
     },
     jump() { if (ground) { v.y = 7.4; ground = false } }, shake() { hurt = 1 }, push(x, z) { walk(room, p, {x, y: 0, z}, 1, {worldGround, worldBounds}) },
     /** What the crosshair is on: a block, and how far. */
-    aim: (far = 7) => look(room, eye, forward, far),
+    aim(far = 7, overrideYaw = null) {
+      if (typeof overrideYaw === 'number' && Number.isFinite(overrideYaw)) {
+        aimEye.set(p.x, p.y + EYE, p.z)
+        f3.set(0, 0, -1).applyEuler(aimEuler.set(pitch, overrideYaw, 0))
+        return look(room, aimEye, f3, far)
+      }
+      return look(room, eye, forward, far)
+    },
     /** dt is real time: only what is around him slows down. Returns how fast he moves and turns, for the clock. */
     update(dt, {lean, combat, enemies, cameraOn}) {
       const k = n => keys.has(n) ? 1 : 0, strafe = clamp(move.x + k('KeyD') - k('KeyA') + (k('ArrowRight') - k('ArrowLeft')) * 0, -1, 1), ahead = clamp(move.z + k('KeyW') - k('KeyS'), -1, 1)
@@ -56,7 +63,7 @@ export function createPlayer({camera, canvas, room, blocked, worldGround = null,
       return {walk: Math.hypot(v.x, v.z), spin}
     },
   }
-  const f3 = new THREE.Vector3()
+  const f3 = new THREE.Vector3(), aimEye = new THREE.Vector3(), aimEuler = new THREE.Euler(0, 0, 0, 'YXZ')
   function forward3() { f3.set(0, 0, -1).applyEuler(e.set(pitch, yaw, 0)); forward.copy(f3); return f3 }
   return api
 }
