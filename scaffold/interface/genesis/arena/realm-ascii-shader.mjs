@@ -1,12 +1,33 @@
-// Pure, zero-dependency Realm ASCII shader source & glyph constants shared by
+// Pure, zero-dependency Multi-Material & Depth-LOD ASCII shader source shared by
 // scaffold/interface/genesis/arena/post.mjs (live WebGL2 pass) and client/src/world/realms/ascii-shader.js.
 // Single source of truth so unit tests verify the exact live GLSL fragment compiled by post.mjs.
+//
+// Material IDs encoded into tScene.a (zero extra passes, zero conflict with Time-Stone rings @ 0.20 or hero clarity @ 0.40):
+//   0: Stone / Architecture / Terrain  (a >= 0.94)  -> ' .,:;-=+/#%H' + '|-/\\'
+//   1: Water / Reflections / Ripples   (a ~  0.88)  -> ' ._-~=≈+()@#' + '~-()'
+//   2: Foliage / Grass / Trees / Flora (a ~  0.78)  -> " .,'`;/\\vVYK" + '|/\\v'
+//   3: Shiny Metal / Armor / Chrome    (a ~  0.68)  -> ' .,:;=+x80O@' + '|-/\\'
+//   4: Matte Cloth / Characters / Gods (a ~  0.58)  -> ' .,:;coxe8&@' + '|-/\\'
+//   5: Atmosphere / Sky / Clouds / Fog (a ~  0.48)  -> ' .·:,-~+*oO@' + '--~/'
 
 export const REALM_ASCII_RAMP = ' .,:;-=+*#%@'
 export const REALM_EDGE_STROKES = '|-/\\'
 export const REALM_ASCII_GLYPHS = REALM_ASCII_RAMP + REALM_EDGE_STROKES
 
-/** Tags an opaque cloth or hero-silhouette material so post.mjs writes alphaMark into tScene.a for depth-exact 50% ASCII clarity pull-out with zero extra draw calls. */
+export const ASCII_MATERIAL_ROWS = Object.freeze([
+  {id: 0, key: 'stone',      alpha: 0.98, ramp: ' .,:;-=+/#%H', edges: '|-/\\'},
+  {id: 1, key: 'water',      alpha: 0.88, ramp: ' ._-~==+()@#', edges: '~-()'},
+  {id: 2, key: 'foliage',    alpha: 0.78, ramp: " .,'`;/\\vVYK", edges: '|/\\v'},
+  {id: 3, key: 'metal',      alpha: 0.68, ramp: ' .,:;=+x80O@', edges: '|-/\\'},
+  {id: 4, key: 'character',  alpha: 0.58, ramp: ' .,:;coxe8&@', edges: '|-/\\'},
+  {id: 5, key: 'atmosphere', alpha: 0.48, ramp: ' .::,-~+*oO@', edges: '--~/'},
+])
+
+export const ASCII_MATERIAL_ALPHA = Object.freeze(
+  Object.fromEntries(ASCII_MATERIAL_ROWS.map(r => [r.key, r.alpha]))
+)
+
+/** Tags an opaque material so post.mjs writes alphaMark into tScene.a with zero extra draw calls. */
 export function tagClarityMaterial(m, alphaMark = .40) {
   if (!m || m.transparent || m.userData?.asciiClarityMarked) return m
   const before = m.onBeforeCompile, key = typeof m.customProgramCacheKey === 'function' ? m.customProgramCacheKey() : ''
@@ -15,7 +36,7 @@ export function tagClarityMaterial(m, alphaMark = .40) {
     before?.call(this, s, r)
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.a=${alphaMark.toFixed(2)};`)
   }
-  m.customProgramCacheKey = () => key + '|asciiClarity' + alphaMark
+  m.customProgramCacheKey = () => key + '|asciiAlpha' + alphaMark.toFixed(2)
   m.needsUpdate = true
   return m
 }
@@ -23,6 +44,23 @@ export function tagClarityMaterial(m, alphaMark = .40) {
 /** Tags Doctor Strange Time-Stone hand rings & spell variable symbols for 75% less ASCII obscurity (a = 0.20). */
 export function tagRingClarityMaterial(m) {
   return tagClarityMaterial(m, 0.20)
+}
+
+/** Tags an opaque mesh material with one of the 6 material-specific ASCII symbol alphabets ('stone','water','foliage','metal','character','atmosphere'). */
+export function tagAsciiMaterial(m, kind = 'stone') {
+  const alpha = ASCII_MATERIAL_ALPHA[kind]
+  if (!alpha || !m || m.transparent) return m
+  if (m.userData?.asciiClarityAlpha === 0.20) return m // never override Time-Stone ring clarity tag
+  if (m.userData?.asciiMaterialKind === kind) return m
+  const before = m.onBeforeCompile, key = typeof m.customProgramCacheKey === 'function' ? m.customProgramCacheKey() : ''
+  m.userData = {...(m.userData || {}), asciiMaterialKind: kind, asciiMaterialAlpha: alpha}
+  m.onBeforeCompile = function (s, r) {
+    before?.call(this, s, r)
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.a=${alpha.toFixed(2)};`)
+  }
+  m.customProgramCacheKey = () => key + '|asciiMat_' + kind
+  m.needsUpdate = true
+  return m
 }
 
 /** Pure edge-stroke selector matching the live GLSL press shader (gx*gy > 0 -> '\\', gx*gy < 0 -> '/'). */
@@ -35,43 +73,78 @@ export function pickRealmEdgeStroke(gx, gy, rampCount = REALM_ASCII_RAMP.length)
 
 export const REALM_PRESS_FRAGMENT = /* glsl */`
 varying vec2 vUv;
-uniform sampler2D tDone,tInk,tRealmAtlas;
-uniform vec2 uRes,uInk,uAsciiCell;
+uniform sampler2D tDone,tInk,tRealmAtlas,tScene,tDepth;
+uniform vec4 uLens;
+uniform vec2 uRes,uInk,uAsciiCell,uDepthLod;
 uniform vec4 uStroke;
-uniform float uRealmAscii,uBlackThreshold,uContrast,uColorQuantize,uGlyphCount,uAtlasTotal;
-uniform vec3 uShadowTint;
+uniform float uRealmAscii,uBlackThreshold,uContrast,uColorQuantize,uGlyphCount,uAtlasTotal,uMaterialRows,uTime,uAtmosFog;
+uniform vec3 uShadowTint,uFogColor;
 float light(vec3 c){return dot(c,vec3(.3,.6,.1));}
 float luma709(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+float fbm2(vec2 p){return n2(p)*.55+n2(p*2.05+3.7)*.30+n2(p*4.1+8.3)*.15;}
+float linearDepthAt(vec2 uv){
+ float raw=textureLod(tDepth,uv,0.).r;
+ float inv=uLens.x-uLens.y*raw;
+ return inv>0.0004?min(500.,1./inv):500.;
+}
+int decodeMaterialRow(float a){
+ if(a>.93)return 0;   // stone / architecture / terrain
+ if(a>.83)return 1;   // water / reflections / ripples
+ if(a>.73)return 2;   // foliage / grass / trees
+ if(a>.63)return 3;   // shiny metal / armor / chrome
+ if(a>.53)return 4;   // cloth / characters / citizens / monsters
+ if(a>.44)return 5;   // atmosphere / sky / clouds / mist
+ return 3;            // fallback crisp metal/glyph row
+}
 void main(){
- ivec2 at=min(ivec2(vUv*uRes),ivec2(uRes)-1);
- vec4 own=texelFetch(tDone,at,0);
- if(own.a<.05){gl_FragColor=vec4(own.rgb,1.);return;}
+ vec4 own=texture2D(tDone,vUv);if(own.a<.05){gl_FragColor=vec4(own.rgb,1.);return;}
+ ivec2 at=ivec2(gl_FragCoord.xy);
  if(uRealmAscii>.5){
   float asciiMix=clamp((own.a-.05)/.95,0.,1.);
-  // Screen-space locked high-contrast Realm ASCII pass
-  ivec2 aCell=max(ivec2(4,6),ivec2(uAsciiCell+.5));
-  ivec2 aNth=at/aCell;
-  ivec2 aIn=at-aNth*aCell;
-  vec2 cellF=vec2(aCell);
-  vec2 basePx=vec2(aNth*aCell);
-  // 2x2 sub-cell sampling for anti-aliased luminance + directional Sobel edge detection
-  vec3 s00=textureLod(tDone,(basePx+cellF*vec2(.25,.25))/uRes,0.).rgb;
-  vec3 s10=textureLod(tDone,(basePx+cellF*vec2(.75,.25))/uRes,0.).rgb;
-  vec3 s01=textureLod(tDone,(basePx+cellF*vec2(.25,.75))/uRes,0.).rgb;
-  vec3 s11=textureLod(tDone,(basePx+cellF*vec2(.75,.75))/uRes,0.).rgb;
+  // Depth-driven Multi-LOD cell size: near objects get bold expressive symbols, mid get crisp 6x9, far dissolve into fine dense micro-symbols!
+  float pixDepth=linearDepthAt(vUv);
+  float lodScale=pixDepth<uDepthLod.x?1.25:(pixDepth<uDepthLod.y?1.0:0.68);
+  ivec2 aCell=max(ivec2(3,5),ivec2(floor(uAsciiCell*lodScale+.5)));
+  ivec2 aNth=at/aCell,aIn=at-aNth*aCell;
+  vec2 cellOrigin=vec2(aNth*aCell)/uRes;
+  vec2 cellStep=vec2(aCell)/uRes;
+  vec2 cellCenter=clamp(cellOrigin+cellStep*.5,vec2(.001),vec2(.999));
+  vec3 s00=textureLod(tDone,clamp(cellOrigin+cellStep*vec2(.22,.22),vec2(.001),vec2(.999)),0.).rgb;
+  vec3 s10=textureLod(tDone,clamp(cellOrigin+cellStep*vec2(.78,.22),vec2(.001),vec2(.999)),0.).rgb;
+  vec3 s01=textureLod(tDone,clamp(cellOrigin+cellStep*vec2(.22,.78),vec2(.001),vec2(.999)),0.).rgb;
+  vec3 s11=textureLod(tDone,clamp(cellOrigin+cellStep*vec2(.78,.78),vec2(.001),vec2(.999)),0.).rgb;
   vec3 avgC=(s00+s10+s01+s11)*.25;
   vec3 peakC=max(max(s00,s10),max(s01,s11));
-  vec3 sceneColor=mix(avgC,peakC,.30);
+  vec3 sceneColor=mix(avgC,peakC,.32);
+  // Decode material symbol family from hardware-depth-exact tScene.a
+  float matAlpha=textureLod(tScene,cellCenter,0.).a;
+  int matRow=decodeMaterialRow(matAlpha);
+  // Subtle animated mist & atmospheric distance fog preserving each biome's unique color palette
+  float cellDepth=linearDepthAt(cellCenter);
+  float fogAmt=clamp(smoothstep(uDepthLod.x*1.1,uDepthLod.y*3.0,cellDepth)*uAtmosFog,0.,.72);
+  float mist=fbm2(cellCenter*vec2(4.2,2.6)+vec2(uTime*.035,-uTime*.012));
+  float mistVeil=fogAmt*(.45+.55*smoothstep(.28,.76,mist));
+  if(cellDepth>320.){matRow=5;} // distant sky uses atmosphere alphabet
+  vec3 luminousFog=mix(uFogColor*1.55,uFogColor*2.25+vec3(.04,.05,.07),mist);
+  sceneColor=mix(sceneColor,luminousFog,mistVeil*.52);
   vec3 boosted=pow(max(sceneColor,0.),vec3(1./max(uContrast,.1)));
   float luma=luma709(boosted);
-  // Drop near-black shadows cleanly into negative space
-  if(luma<uBlackThreshold){gl_FragColor=vec4(mix(own.rgb,uShadowTint,asciiMix),1.);return;}
+  // Subtle eerie mist dots floating in far atmospheric fog shadows (Unlit Night style!)
+  if(luma<uBlackThreshold){
+   float mistSpark=step(.92,h(vec2(aNth)+floor(uTime*1.5)*.07))*mistVeil*.55;
+   if(mistSpark>.05&&aIn.x==aCell.x/2&&aIn.y==aCell.y/2){
+    gl_FragColor=vec4(mix(own.rgb,mix(uShadowTint,uFogColor*1.5,mistSpark),asciiMix),1.);return;
+   }
+   gl_FragColor=vec4(mix(own.rgb,uShadowTint,asciiMix),1.);return;
+  }
   float normLuma=clamp((luma-uBlackThreshold)/max(1.-uBlackThreshold,.001),0.,1.);
-  // Subtle ordered dither keeps smooth falloff gradients crisp across braziers and columns
-  float dither=(h(vec2(aNth))-.5)*.05;
-  float glyphIdx=clamp(floor(clamp(pow(normLuma,.86)+dither,0.,.999)*uGlyphCount),1.,uGlyphCount-1.);
-  // Directional edge strokes for sharp architectural silhouettes (gx*gy > 0 -> '\\', gx*gy < 0 -> '/')
+  // Material-specific animated character jitter: water shimmers horizontally, foliage sways organically, stone stays rock-solid
+  float animPhase=matRow==1?floor(uTime*5.0+float(aNth.y)*.7+sin(float(aNth.x)*.25)*1.4):matRow==2?floor(uTime*2.4+float(aNth.x)*.3):0.;
+  float dither=(h(vec2(aNth)+animPhase*.13)-.5)*(matRow==1?.16:matRow==2?.11:.05);
+  float glyphIdx=clamp(floor(clamp(pow(normLuma,.85)+dither,0.,.999)*uGlyphCount),1.,uGlyphCount-1.);
+  // Directional edge strokes for sharp architectural, armor & silhouette contours
   float l00=luma709(pow(max(s00,0.),vec3(1./max(uContrast,.1))));
   float l10=luma709(pow(max(s10,0.),vec3(1./max(uContrast,.1))));
   float l01=luma709(pow(max(s01,0.),vec3(1./max(uContrast,.1))));
@@ -79,23 +152,27 @@ void main(){
   float gx=(l10+l11)-(l00+l01);
   float gy=(l01+l11)-(l00+l10);
   float edge=length(vec2(gx,gy));
-  if(edge>.28&&edge>luma*.88&&normLuma>.16){
+  float edgeThresh=matRow==1?.22:matRow==3?.23:.27;
+  if(edge>edgeThresh&&edge>luma*.82&&normLuma>.14){
    float ax=abs(gx),ay=abs(gy);
    glyphIdx=ax>ay*1.9?uGlyphCount:ay>ax*1.9?uGlyphCount+1.:gx*gy>0.?uGlyphCount+3.:uGlyphCount+2.;
   }
   ivec2 atlasSize=textureSize(tRealmAtlas,0);
   int gIdx=int(clamp(glyphIdx,0.,uAtlasTotal-1.));
+  int rowCount=max(1,int(uMaterialRows+.5));
+  int safeRow=clamp(matRow,0,rowCount-1);
   int gw=max(1,atlasSize.x/int(uAtlasTotal+.5));
-  int gh=max(1,atlasSize.y);
+  int gh=max(1,atlasSize.y/rowCount);
   int tx=gIdx*gw+clamp((aIn.x*gw)/aCell.x,0,gw-1);
-  int ty=clamp(((aCell.y-1-aIn.y)*gh)/aCell.y,0,gh-1);
+  int ty=safeRow*gh+clamp(((aCell.y-1-aIn.y)*gh)/aCell.y,0,gh-1);
   float glyphMask=texelFetch(tRealmAtlas,ivec2(tx,ty),0).r;
-  // Quantized terminal pigment with deep-shadow desaturation + highlight pop
+  // Quantized terminal pigment with depth contrast + specular highlight pop on metal/water
   vec3 quantColor=floor(boosted*uColorQuantize+.5)/max(uColorQuantize,1.);
-  float sat=mix(.72,1.12,smoothstep(0.,.35,normLuma));
-  vec3 pigment=clamp(mix(vec3(luma),quantColor,sat)*(0.98+0.28*normLuma),0.,1.);
-  // Subtle cell-glow bleed around bright light pools
-  vec3 cellBg=mix(uShadowTint,pigment*.22,smoothstep(.42,1.,normLuma));
+  float sat=mix(.74,1.16,smoothstep(0.,.35,normLuma));
+  float specBoost=(matRow==1||matRow==3)?(.16*pow(normLuma,2.2)):0.;
+  vec3 pigment=clamp(mix(vec3(luma),quantColor,sat)*(0.98+0.30*normLuma+specBoost),0.,1.);
+  // Subtle cell-glow bleed around bright reflections, torches & armor highlights
+  vec3 cellBg=mix(uShadowTint,pigment*.22,smoothstep(.40,1.,normLuma));
   vec3 finalColor=mix(cellBg,pigment,glyphMask);
   gl_FragColor=vec4(mix(own.rgb,finalColor,asciiMix),1.);
   return;

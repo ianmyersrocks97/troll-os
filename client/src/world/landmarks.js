@@ -4,6 +4,7 @@
 import {THEMES, normalizeTheme} from './themes.js'
 import {createCharacterDiorama} from './diorama.js'
 import {createGeometryTracker, buildPerimeterShell, buildCulturalEntrance} from './shells.js'
+import {tagAsciiMaterial} from '../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 
 const TAU = Math.PI * 2
 const FIXED_TRANSPARENT = new Set(['glass', 'water'])
@@ -35,6 +36,16 @@ export function createThemeMaterials(THREE, initialTheme = 'arcane') {
       opacity: key === 'water' ? 0.84 : key === 'glass' ? 0.56 : 1,
       side: key === 'water' ? THREE.DoubleSide : THREE.FrontSide,
     })
+    if (!isTransparent) {
+      const asciiKind = /brass|gold|metal|iron|copper|steel|chrome|glow|crystal|ember/i.test(key) || (spec.metalness ?? 0) >= 0.45
+        ? 'metal'
+        : /leaf|foliage|moss|vine|grass/i.test(key)
+          ? 'foliage'
+          : /cloth|parchment|banner|velvet|silk/i.test(key)
+            ? 'character'
+            : 'stone'
+      tagAsciiMaterial(mat, asciiKind)
+    }
     map[key] = mat
   }
 

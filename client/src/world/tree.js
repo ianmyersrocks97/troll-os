@@ -1,12 +1,14 @@
 // Level 0, the World Tree: 5 vertical strata + central spine, 13 stylized dual-theme OS zones,
 // 24 rigged Pantheon avatars, spiral staircase, diegetic data-flow conduits, and spline camera rig.
-import {THREE, detail, createPlace, setPlaceSky} from './stage.js'
+import {THREE, NOISE, detail, createPlace, setPlaceSky} from './stage.js'
 import {GODS, PANTHEON_ROSTER, loadGod, colourOf} from './gods.js'
 import {ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, getZoneForGod, seatPositionForGod} from './zones.js'
 import {THEMES, DEFAULT_THEME, normalizeTheme, applyPlaceLighting} from './themes.js'
 import {createThemeMaterials, buildZoneDioramaPlatform} from './landmarks.js'
 import {buildConnectors} from './connectors.js'
 import {createGodInteractionController} from './god-interaction.js'
+import {createAmbientBugs} from './sandbox/ambient-critters.js'
+import {tagAsciiMaterial} from '../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
 export const SEATS = (() => {
@@ -162,11 +164,11 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
     blade.computeVertexNormals()
   }
   const N = lean ? 2200 : 7200
-  const leaves = new THREE.InstancedMesh(blade, detail(new THREE.MeshStandardMaterial({side: THREE.DoubleSide, roughness: 0.72}), {
+  const leaves = new THREE.InstancedMesh(blade, tagAsciiMaterial(detail(new THREE.MeshStandardMaterial({side: THREE.DoubleSide, roughness: 0.72}), {
     uniforms: {uTime, uCalm},
     vertex: `float w=sin(uTime*1.3+vAt.x*.8+vAt.y*1.1)*.055*uCalm;transformed.x+=w;`,
     fragment: `float mid=smoothstep(.02,.0,abs(vIn.x));diffuseColor.rgb*=.72+.52*vnoise(vAt.xy*3.)-mid*.18;totalEmissiveRadiance+=diffuseColor.rgb*.15;`,
-  }), N)
+  }), 'foliage'), N)
   const leafObj = new THREE.Object3D()
   const makeRng = seed => { let s = seed; return () => (s = s * 16807 % 2147483647) / 2147483647 }
   const rng = makeRng(17)
@@ -195,16 +197,44 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
   earthTrim.position.set(0, -0.05, -0.25)
   scene.add(earthTrim)
 
-  const waterPlane = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(34, 14).rotateX(-Math.PI / 2)), mats.water)
+  // Reflecting Moon-Mirror Water Shader for World Tree river & coastal apron pools (matId = 1 Water ASCII glyphs!)
+  const treeWaterMat = trackMat(new THREE.ShaderMaterial({
+    transparent: false, side: THREE.DoubleSide,
+    uniforms: {uTime, uLow: place.skyUniforms.low, uHigh: place.skyUniforms.high, uGlow: place.skyUniforms.glow},
+    vertexShader: 'varying vec3 w;void main(){vec4 a=modelMatrix*vec4(position,1.);w=a.xyz;gl_Position=projectionMatrix*viewMatrix*a;}',
+    fragmentShader: NOISE + `varying vec3 w;uniform float uTime;uniform vec3 uLow,uHigh,uGlow;
+void main(){vec2 p=w.xz*.48;float w1=fbm(p+vec2(uTime*.12,-uTime*.08)),w2=fbm(p*2.1-vec2(uTime*.14,uTime*.1));
+ float e=.12;float b=fbm(p+vec2(e,0.)+vec2(uTime*.12,-uTime*.08)),c=fbm(p+vec2(0.,e)+vec2(uTime*.12,-uTime*.08));
+ float ring=sin(length(w.xz)*2.6-uTime*3.2)*exp(-length(w.xz)*.07)*.42;
+ vec3 n=normalize(vec3((w1-b)*2.+ring*.3,1.,(w1-c)*2.+ring*.3));vec3 v=normalize(cameraPosition-w);
+ float fres=pow(1.-max(dot(n,v),0.),2.4);vec3 r=reflect(-v,n);
+ vec3 col=mix(vec3(.02,.04,.1),mix(uLow*1.1,uHigh,smoothstep(0.,.6,max(r.y,0.))),.3+.68*fres);
+ vec3 moonDir=normalize(vec3(-.14,.30,-.94));float ms=pow(max(dot(r,moonDir),0.),24.)*1.85;
+ col+=mix(vec3(.82,.94,1.),uGlow,.5)*ms*(.55+.45*sin(w.z*6.+uTime*2.6+w1*5.));
+ col+=uGlow*smoothstep(.22,.5,abs(ring))*.65;
+ gl_FragColor=vec4(col,0.88);}`,
+  }))
+  const waterPlane = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(34, 14).rotateX(-Math.PI / 2)), treeWaterMat)
   waterPlane.position.set(0, 0.08, -7.2)
   scene.add(waterPlane)
 
   // Left & right coastal/river apron pools flanking the cutaway without covering the root vaults
   for (const sx of [-1, 1]) {
-    const pool = new THREE.Mesh(trackGeo(new THREE.CircleGeometry(4.6, 24).rotateX(-Math.PI / 2)), mats.water)
+    const pool = new THREE.Mesh(trackGeo(new THREE.CircleGeometry(4.6, 24).rotateX(-Math.PI / 2)), treeWaterMat)
     pool.position.set(sx * 10.6, 0.1, 1.4)
     scene.add(pool)
   }
+
+  // Ambient glowing winged bugs drifting around the World Tree canopy & reflecting pools
+  const treeBugs = createAmbientBugs({
+    THREE, scene, count: 52, lean,
+    zones: [
+      {cx: 0, cz: 0, rx: 14, rz: 10, yMin: 1.0, yMax: 23.0},
+      {cx: 0, cz: -6, rx: 14, rz: 5, yMin: 0.4, yMax: 3.5},
+    ],
+    ground: () => 0,
+    primary: '#7ff5e0', accent: '#ffd580',
+  })
 
   const earthBacking = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(28.5, 5.2, 3.6)), mats.stone)
   earthBacking.position.set(0, -3.0, -3.2)
@@ -512,10 +542,14 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
         enabled: asciiMode,
         cellWidth: 6.0,
         cellHeight: 9.0,
-        blackThreshold: 0.055,
+        blackThreshold: 0.052,
         contrast: 1.32,
         colorQuantize: 14.0,
         shadowTint: currentTheme === 'steampunk' ? '#090604' : '#050610',
+        fogColor: currentTheme === 'steampunk' ? '#24180f' : '#131032',
+        atmosFog: 0.36,
+        depthNear: 20.0,
+        depthFar: 46.0,
       }
     },
     getAsciiSettings() {
@@ -523,10 +557,14 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
         enabled: asciiMode,
         cellWidth: 6.0,
         cellHeight: 9.0,
-        blackThreshold: 0.055,
+        blackThreshold: 0.052,
         contrast: 1.32,
         colorQuantize: 14.0,
         shadowTint: currentTheme === 'steampunk' ? '#090604' : '#050610',
+        fogColor: currentTheme === 'steampunk' ? '#24180f' : '#131032',
+        atmosFog: 0.36,
+        depthNear: 20.0,
+        depthFar: 46.0,
       }
     },
     setTheme,
@@ -611,6 +649,9 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
       ).multiplyScalar(now.far).add(now.target)
       camera.lookAt(now.target)
 
+      // Ambient glowing bugs drifting around the World Tree
+      treeBugs.update(dt, frozen)
+
       // Ambient drifting airships in Steampunk sky
       if (!frozen && steampunkSky.visible) {
         airships.forEach((s, i) => {
@@ -687,6 +728,7 @@ totalEmissiveRadiance+=uSap*vein*(.5+.5*sin(vAt.y*1.4-uTime*1.5))*1.15;`,
       for (const p of parcels) { p.mesh.material.dispose(); p.mesh.removeFromParent() }
       parcels.length = 0
       connectors.dispose()
+      treeBugs.dispose()
       mats.dispose()
       bark.dispose()
       drawers.dispose()

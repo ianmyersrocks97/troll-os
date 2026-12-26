@@ -21,6 +21,8 @@ import {
 } from '../src/world/sandbox/gta-monsters.js'
 import {BIOME_ORDER, BIOME_SPECS, TOPPER_STYLES, validateBiomeSpec} from '../src/world/sandbox/biome-specs.js'
 import {buildStyleBuildingTopper, createBiomeLayer} from '../src/world/sandbox/skyscraper-toppers.js'
+import {PIXEL_CRITTER_SPECIES, createDistantPixelCritters, createAmbientBugs} from '../src/world/sandbox/ambient-critters.js'
+import {ASCII_MATERIAL_ROWS, ASCII_MATERIAL_ALPHA, tagAsciiMaterial, REALM_PRESS_FRAGMENT} from '../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 import {cityBlocks, groundOf} from '../../scaffold/interface/genesis/arena/layout.mjs'
 import {TITANS} from '../../scaffold/interface/genesis/arena/clips.mjs'
 
@@ -205,11 +207,46 @@ test('Alien Biome specs & 12 Skyscraper Toppers align flush on all towers withou
   disposeMyr5ShadingCache()
 })
 
+test('Multi-material ASCII symbol rows, depth-scaled LOD shader, distant coach pixel critters & ambient bugs', () => {
+  assert.equal(ASCII_MATERIAL_ROWS.length, 6)
+  for (const row of ASCII_MATERIAL_ROWS) {
+    assert.equal(row.ramp.length, 12, `material row ${row.key} must have 12 density glyphs`)
+    assert.equal(row.edges.length, 4, `material row ${row.key} must have 4 edge glyphs`)
+    assert.ok(ASCII_MATERIAL_ALPHA[row.key] > 0.44 && ASCII_MATERIAL_ALPHA[row.key] <= 1.0)
+  }
+  assert.match(REALM_PRESS_FRAGMENT, /linearDepthAt\(/)
+  assert.match(REALM_PRESS_FRAGMENT, /decodeMaterialRow\(/)
+  assert.match(REALM_PRESS_FRAGMENT, /uDepthLod/)
+  assert.match(REALM_PRESS_FRAGMENT, /uFogColor/)
+
+  const m = new THREE.MeshStandardMaterial({color: '#fff'})
+  tagAsciiMaterial(m, 'water')
+  assert.equal(m.userData.asciiMaterialKind, 'water')
+  assert.equal(m.userData.asciiMaterialAlpha, ASCII_MATERIAL_ALPHA.water)
+  m.dispose()
+
+  const scene = new THREE.Scene()
+  const critters = createDistantPixelCritters({THREE, scene, ground: () => 4.0, lean: false})
+  assert.equal(PIXEL_CRITTER_SPECIES.length, 6)
+  assert.ok(critters.agents.length >= 20)
+  critters.update(0.25, new THREE.Vector3(0, 6, 0), false)
+  critters.setBiomeTint('#6ff0da')
+  critters.dispose()
+
+  const bugs = createAmbientBugs({THREE, scene, ground: () => 4.0, count: 60, lean: false})
+  assert.equal(bugs.count, 60)
+  bugs.update(0.25, false)
+  bugs.setPalette('#5bf5ff', '#b87aff')
+  bugs.dispose()
+})
+
 test('Unified 100% ASCII defaults & zero external network/fetch violations across all sandbox modules', () => {
   const files = [
     '../src/world/sandbox/myr5-shading.js',
     '../src/world/sandbox/city-citizens.js',
     '../src/world/sandbox/gta-monsters.js',
+    '../src/world/sandbox/fp-viewmodel.js',
+    '../src/world/sandbox/ambient-critters.js',
     '../src/world/sandbox/biome-specs.js',
     '../src/world/sandbox/skyscraper-toppers.js',
   ]

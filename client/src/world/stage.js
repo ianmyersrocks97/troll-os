@@ -45,15 +45,24 @@ export function createPlace(kind, lean, shared = null) {
     vertexShader: 'varying vec3 d;void main(){d=normalize(position);vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
     fragmentShader: NOISE + `varying vec3 d;uniform vec3 zenith,high,low,glow,uSun,uDomainColor;uniform float uTime,uDomain;
 void main(){vec3 n=normalize(d);float y=n.y*.5+.5;vec3 c=mix(low,high,smoothstep(.46,.66,y));c=mix(c,zenith,smoothstep(.6,.95,y));c=mix(c,low*.35,smoothstep(.5,.2,y));
- float s=max(dot(n,uSun),0.);c+=glow*(pow(s,6.)*.4+pow(s,300.)*3.);vec2 p=n.xz/(abs(n.y)+.25);float w=smoothstep(.5,.85,fbm(p*1.7+uTime*.004))*smoothstep(.0,.2,abs(n.y));c=mix(c,mix(low,glow,.4),w*.45);
- vec2 g=n.xz/(1.+abs(n.y))*170.;float st=h21(floor(g)+step(0.,n.y)*9.);c+=step(.972,st)*smoothstep(.2,.0,length(fract(g)-.5))*smoothstep(.55,.8,y)*(1.-w);
+ float s=max(dot(n,uSun),0.);c+=glow*(pow(s,6.)*.4+pow(s,300.)*3.);
+ // Luminous celestial moon & eclipse corona (Unlit Night atmosphere) tinted by biome glow
+ vec3 moonDir=normalize(vec3(-.14,.30,-.94));float md=dot(n,moonDir);
+ float moonDisc=smoothstep(.9935,.9955,md);float moonHalo=pow(max(md,0.),48.)*.95+pow(max(md,0.),14.)*.28;
+ float crater=fbm(n.xy*42.+3.1);vec3 moonTint=mix(vec3(.82,.92,1.),glow,.48);
+ c+=moonTint*(moonHalo*.75+moonDisc*(.68+.45*crater));
+ // Layered drifting night clouds & atmospheric horizon mist
+ vec2 p=n.xz/(abs(n.y)+.22);float w=smoothstep(.44,.84,fbm(p*1.7+vec2(uTime*.007,-uTime*.003)))*smoothstep(.0,.22,abs(n.y));
+ c=mix(c,mix(low,glow,.48),w*.52);
+ float horizonFog=exp(-abs(n.y)*9.5);c=mix(c,mix(low,glow,.35)*.85,horizonFog*.38);
+ vec2 g=n.xz/(1.+abs(n.y))*170.;float st=h21(floor(g)+step(0.,n.y)*9.);c+=step(.970,st)*smoothstep(.22,.0,length(fract(g)-.5))*smoothstep(.54,.82,y)*(1.-w)*(.75+.25*sin(uTime*2.+st*40.));
  if(uDomain>.001){float a=atan(n.z,n.x),r=acos(clamp(n.y,-1.,1.));vec3 v=vec3(.012,.008,.03)+uDomainColor*.05;
   for(int i=0;i<5;i++){float f=float(i);float rr=.22+f*.3;float band=smoothstep(.055,.045,abs(r-rr));float k=a*(12.+f*8.)/6.2832+uTime*(mod(f,2.)*2.-1.)*.12;
    vec2 cell=vec2(fract(k),(r-rr)/.09+.5);float id2=h21(vec2(floor(k),f));vec2 q=floor(cell*5.);float on=step(.45,h21(q+id2*31.))*step(.1,cell.x)*step(cell.x,.9);
    v+=uDomainColor*band*on*(1.1-f*.14);v+=uDomainColor*smoothstep(.006,.0,abs(abs(r-rr)-.055))*.9;}
   v+=uDomainColor*pow(max(n.y,0.),6.)*.9+uDomainColor*fbm(n.xz*4.+uTime*.05)*.1;
   c=mix(c,v,smoothstep(0.,1.,clamp(uDomain*2.2-(1.-n.y)*.6,0.,1.)));}
- gl_FragColor=vec4(c,1.);}`}))
+ gl_FragColor=vec4(c,0.48);}`}))
   sky.renderOrder = -10; sky.frustumCulled = false
   const sun = new THREE.DirectionalLight('#ffdcb4', 2.9), fill = new THREE.HemisphereLight('#b3a4e8', '#3a2c48', 1.5)
   sun.position.copy(SUN).multiplyScalar(90); sun.castShadow = !lean

@@ -27,7 +27,7 @@ export const BIOME_SPECS = Object.freeze({
       zenith: '#040714', high: '#101433', low: '#2d234a', glow: '#9c6c78',
       fog: '#101433', fogDensity: 0.0055, sun: '#ffdcb4', ambient: '#b3a4e8', soil: '#3a2c48',
     },
-    ascii: {shadowTint: '#060710', blackThreshold: 0.048, contrast: 1.30, colorQuantize: 14.0},
+    ascii: {shadowTint: '#060710', blackThreshold: 0.030, contrast: 1.32, colorQuantize: 14.0},
     terrain: {grass: '#3f7055', tip: '#9fd08a', soil: '#4a3a4c', heat: '#ff7a2c'},
     wilderness: {
       propKind: 'none',
@@ -52,7 +52,7 @@ export const BIOME_SPECS = Object.freeze({
       zenith: '#020917', high: '#0a1f3d', low: '#1b3d63', glow: '#5bf5ff',
       fog: '#091b33', fogDensity: 0.0052, sun: '#9ef5ff', ambient: '#62b6ff', soil: '#14233b',
     },
-    ascii: {shadowTint: '#030812', blackThreshold: 0.046, contrast: 1.34, colorQuantize: 14.0},
+    ascii: {shadowTint: '#030812', blackThreshold: 0.030, contrast: 1.35, colorQuantize: 14.0},
     terrain: {grass: '#1e6b78', tip: '#6ff0da', soil: '#1c2a48', heat: '#54e8ff'},
     wilderness: {
       propKind: 'crystal_spire',
@@ -77,7 +77,7 @@ export const BIOME_SPECS = Object.freeze({
       zenith: '#14030b', high: '#300c1e', low: '#5e1d30', glow: '#ff9654',
       fog: '#290a18', fogDensity: 0.0056, sun: '#ffb482', ambient: '#d46c8e', soil: '#3b1521',
     },
-    ascii: {shadowTint: '#0d0308', blackThreshold: 0.048, contrast: 1.35, colorQuantize: 14.0},
+    ascii: {shadowTint: '#0d0308', blackThreshold: 0.032, contrast: 1.35, colorQuantize: 14.0},
     terrain: {grass: '#7a2b46', tip: '#ff9c6e', soil: '#3d1924', heat: '#ff5d7c'},
     wilderness: {
       propKind: 'mycelium_cap',

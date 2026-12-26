@@ -1,7 +1,7 @@
 // Clean Untextured Solid-Color + Shiny vs Matte PBR Shading for unified 6x9 ASCII readability.
 // Zero noisy bitmap/procedural surface textures — relies purely on sculpted 3D geometry, crisp color choices,
 // shiny vs matte roughness/metalness contrast, and subtle key+rim fill so every character & monster reads sharply in ASCII.
-import {tagClarityMaterial} from '../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
+import {tagClarityMaterial, tagAsciiMaterial} from '../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 
 export const MYR5_SHADING_REVISION = 'clean-untextured-ascii-pbr-v2'
 
@@ -124,13 +124,15 @@ export function createMyr5Material(THREE, {
   emissiveIntensity = 0,
   keyStrength = 0.52,
   clarity = false,
+  asciiMaterial = null,
   side = THREE.FrontSide,
 } = {}) {
   const f = resolveFinishParams(finish)
   const effRough = roughness ?? f.roughness
   const effMetal = metalness ?? f.metalness
   const effEmissive = emissive ?? (emissiveIntensity > 0 ? (accent || primary) : '#000000')
-  const key = [primary, effEmissive, finish, effRough.toFixed(2), effMetal.toFixed(2), emissiveIntensity.toFixed(2), keyStrength.toFixed(2), clarity ? 1 : 0, side].join('|')
+  const effAsciiMat = asciiMaterial ?? (effMetal >= 0.45 || effRough <= 0.25 ? 'metal' : 'character')
+  const key = [primary, effEmissive, finish, effRough.toFixed(2), effMetal.toFixed(2), emissiveIntensity.toFixed(2), keyStrength.toFixed(2), clarity ? 1 : 0, effAsciiMat, side].join('|')
   if (matCache.has(key)) return matCache.get(key)
 
   const mat = new THREE.MeshPhysicalMaterial({
@@ -152,6 +154,7 @@ export function createMyr5Material(THREE, {
   })
   if (keyStrength > 0) applyAsciiKeyLight(mat, keyStrength)
   if (clarity) tagClarityMaterial(mat, 0.40)
+  else tagAsciiMaterial(mat, effAsciiMat)
   matCache.set(key, mat)
   return mat
 }

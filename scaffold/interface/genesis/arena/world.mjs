@@ -134,7 +134,7 @@ void main(){h=position.y;k=tuft;float c=cos(tuft.x*6.283),s=sin(tuft.x*6.283);ve
  vec4 mvPosition=viewMatrix*vec4(root.xyz+p,1.);gl_Position=projectionMatrix*mvPosition;
  #include <fog_vertex>
 }`,
-    fragmentShader: 'uniform vec3 uGrass,uTip,uSun;varying float h;varying vec3 k;\n#include <fog_pars_fragment>\nvoid main(){vec3 c=mix(uGrass*.5,mix(uGrass*1.5,uTip,k.y*k.y*.55),h);c=mix(c,vec3(.72,.42,.78),step(.965,k.z)*smoothstep(.6,.9,h));c=mix(c,vec3(1.,.8,.45),step(.985,k.z)*smoothstep(.6,.9,h));gl_FragColor=vec4(c*(uSun*.75+.35),1.);\n#include <fog_fragment>\n}'})))
+    fragmentShader: 'uniform vec3 uGrass,uTip,uSun;varying float h;varying vec3 k;\n#include <fog_pars_fragment>\nvoid main(){vec3 c=mix(uGrass*.5,mix(uGrass*1.5,uTip,k.y*k.y*.55),h);c=mix(c,vec3(.72,.42,.78),step(.965,k.z)*smoothstep(.6,.9,h));c=mix(c,vec3(1.,.8,.45),step(.985,k.z)*smoothstep(.6,.9,h));gl_FragColor=vec4(c*(uSun*.75+.35),1.);\n#include <fog_fragment>\ngl_FragColor.a=0.78;}'})))
   grass.material.uniforms.uTime = uTime
   grass.frustumCulled = false
   place.add(grass)
@@ -192,6 +192,7 @@ if(k==5.){glow=1.6;glowing=vec3(1.,.74,.42);}
 if(k==7.){diffuseColor.rgb*=.8+.3*step(.5,fract(uv.x*1.4))*.5;}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.28,sheen);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=glowing*glow;')
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nfloat mKind=floor(vKind+.5);gl_FragColor.a=mKind==6.?0.78:(sheen>.35||mKind==5.)?0.68:0.98;')
   }
   const draw = [box, puff].map(shape => {
     const mesh = new THREE.InstancedMesh(shape, dress, CAPACITY)
@@ -240,23 +241,78 @@ if(k==7.){diffuseColor.rgb*=.8+.3*step(.5,fract(uv.x*1.4))*.5;}`)
   const cap = new THREE.Mesh(keep(new THREE.ConeGeometry(3.1, 2.7, 16)), keep(new THREE.MeshStandardMaterial({color: '#59406b', roughness: .8})))
   sails.traverse(o => { if (o.isMesh) o.castShadow = !lean })
   cap.castShadow = !lean
-  const pond = new THREE.Mesh(keep(new THREE.CircleGeometry(POND.r * 1.1, 48).rotateX(-Math.PI / 2)), keep(new THREE.ShaderMaterial({transparent: true, fog: true,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {low: {value: new THREE.Color()}, high: {value: new THREE.Color()}, glow: {value: new THREE.Color()}}]),
-    vertexShader: 'varying vec3 w;\n#include <fog_pars_vertex>\nvoid main(){vec4 a=modelMatrix*vec4(position,1.);w=a.xyz;vec4 mvPosition=viewMatrix*a;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
-    fragmentShader: 'uniform vec3 low,high,glow;uniform float uTime;varying vec3 w;\n#include <fog_pars_fragment>\n' + NOISE + `
-void main(){vec2 p=w.xz*.8;float e=.12;float a=fbm(p+uTime*.12),b=fbm(p+vec2(e,0.)+uTime*.12),c=fbm(p+vec2(0.,e)+uTime*.12);vec3 n=normalize(vec3((a-b)*1.6,1.,(a-c)*1.6));
-vec3 v=normalize(cameraPosition-w);float f=pow(1.-max(dot(n,v),0.),3.);vec3 r=reflect(-v,n);vec3 sky=mix(low,high,smoothstep(0.,.6,r.y));vec3 col=mix(vec3(.05,.09,.16),sky,.25+.7*f);
-col+=glow*pow(max(dot(r,normalize(vec3(.42,.3,-.72))),0.),60.)*1.6;gl_FragColor=vec4(col,.9);\n#include <fog_fragment>\n}`})))
-  pond.material.uniforms.uTime = uTime
+  // ---- upgraded living reflecting water shader (Moon shimmer column, city/sky reflections, concentric ripples & matId=1 Water ASCII glyphs!)
+  const waterUniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+    low: {value: new THREE.Color()},
+    high: {value: new THREE.Color()},
+    glow: {value: new THREE.Color()},
+    uRippleCenter: {value: new THREE.Vector3(POND.x, -1.35, POND.z)},
+    uRadius: {value: POND.r * 1.1},
+  }])
+  const makeWaterMat = radius => {
+    const u = THREE.UniformsUtils.clone(waterUniforms)
+    u.uTime = uTime
+    u.uRadius.value = radius
+    return keep(new THREE.ShaderMaterial({
+      transparent: false, fog: true, uniforms: u,
+      vertexShader: 'varying vec3 w;varying vec2 vLocal;\n#include <fog_pars_vertex>\nvoid main(){vLocal=position.xz;vec4 a=modelMatrix*vec4(position,1.);w=a.xyz;vec4 mvPosition=viewMatrix*a;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
+      fragmentShader: 'uniform vec3 low,high,glow,uRippleCenter;uniform float uTime,uRadius;varying vec3 w;varying vec2 vLocal;\n#include <fog_pars_fragment>\n' + NOISE + /* glsl */`
+void main(){
+ vec2 p=w.xz*.65;
+ // Layered directional waves + horizontal ripple shimmer
+ float e=.10;
+ float w1=fbm(p+vec2(uTime*.14,-uTime*.09)),w2=fbm(p*2.1+vec2(-uTime*.18,uTime*.12));
+ float a=w1*.65+w2*.35;
+ float b=fbm(p+vec2(e,0.)+vec2(uTime*.14,-uTime*.09))*.65+fbm((p+vec2(e,0.))*2.1+vec2(-uTime*.18,uTime*.12))*.35;
+ float c=fbm(p+vec2(0.,e)+vec2(uTime*.14,-uTime*.09))*.65+fbm((p+vec2(0.,e))*2.1+vec2(-uTime*.18,uTime*.12))*.35;
+ // Concentric expanding circular ripple rings around player tread & ambient rain/splash rings (Unlit Night style!)
+ float pd=length(w.xz-uRippleCenter.xz);
+ float treadRing=sin(pd*4.8-uTime*6.2)*exp(-pd*.22)*smoothstep(14.,0.,pd);
+ float drop1=length(fract(w.xz*.075+vec2(.2,.6))-.5);
+ float rainRing=sin(drop1*26.-uTime*4.5)*smoothstep(.45,.04,drop1)*.35;
+ float rip=treadRing*.55+rainRing;
+ vec3 n=normalize(vec3((a-b)*2.1+rip*.35,1.,(a-c)*2.1+rip*.35));
+ vec3 v=normalize(cameraPosition-w);
+ float fres=pow(1.-max(dot(n,v),0.),2.6);
+ vec3 r=reflect(-v,n);
+ // Sky & shimmering reflection column of the celestial moon + distant skyline lights
+ vec3 sky=mix(low*1.1,high*.9,smoothstep(0.,.55,max(r.y,0.)));
+ vec3 deep=mix(vec3(.02,.04,.09),high*.22,.45);
+ vec3 col=mix(deep,sky,.28+.68*fres);
+ vec3 moonDir=normalize(vec3(-.14,.30,-.94));
+ float moonSpec=pow(max(dot(r,moonDir),0.),26.)*1.95+pow(max(dot(r,moonDir),0.),120.)*2.4;
+ // Shimmering moon reflection disc/trail broken by horizontal wave troughs
+ float waveBreak=.55+.45*sin(w.z*7.5+w.x*1.2+uTime*3.2+w1*6.);
+ col+=mix(vec3(.85,.95,1.),glow,.45)*moonSpec*waveBreak;
+ // Subtle vertical reflected city/lantern light columns
+ float lightCols=pow(max(0.,sin(w.x*.85+w1*2.4)),12.)*smoothstep(.15,.75,fres)*(.5+.5*sin(w.z*4.5-uTime*2.4));
+ col+=glow*lightCols*.48;
+ // Bright concentric ripple crest highlights & shoreline foam
+ float crest=smoothstep(.18,.52,abs(rip));
+ col+=mix(vec3(.75,.92,1.),glow,.5)*crest*.78;
+ float shore=smoothstep(uRadius*.82,uRadius*.99,length(vLocal));
+ col+=mix(low,glow,.5)*shore*(.25+.35*w2);
+ gl_FragColor=vec4(col,1.);
+ #include <fog_fragment>
+ gl_FragColor.a=0.88;}`
+    }))
+  }
+  const pond = new THREE.Mesh(keep(new THREE.CircleGeometry(POND.r * 1.12, 56).rotateX(-Math.PI / 2)), makeWaterMat(POND.r * 1.12))
   pond.position.set(POND.x, -1.35, POND.z)
-  place.add(sails, cap, pond)
+  // City Reflecting Plaza Basin — shimmering dark-mirror water right inside the City Plaza so you immediately see reflections & ripples!
+  const cityBasin = new THREE.Mesh(keep(new THREE.CircleGeometry(10.5, 48).rotateX(-Math.PI / 2)), makeWaterMat(10.5))
+  cityBasin.position.set(-62, 0.05, 0)
+  place.add(sails, cap, pond, cityBasin)
 
   let mark = null, cityTowers = []
   function dawn(next) {                          // a whole world from a number
     seed = next >>> 0
     light = LIGHTS[seed % LIGHTS.length]
     for (const k of ['zenith', 'high', 'low', 'glow']) skyUniforms[k].value.set(light[k])
-    for (const k of ['low', 'high', 'glow']) pond.material.uniforms[k].value.set(light[k])
+    for (const k of ['low', 'high', 'glow']) {
+      pond.material.uniforms[k].value.set(light[k])
+      cityBasin.material.uniforms[k].value.set(light[k])
+    }
     sun.color.set(light.sun); fill.color.set(light.ambient); fill.groundColor.set(light.soil); fog.color.set(light.fog)
     landUniforms.uSoil.value.set(light.soil)
     grass.material.uniforms.uGrass.value.copy(landUniforms.uGrass.value); grass.material.uniforms.uTip.value.set(light.glow).lerp(new THREE.Color('#9fd08a'), .55); grass.material.uniforms.uSun.value.set(light.sun)
@@ -342,7 +398,13 @@ col+=glow*pow(max(dot(r,normalize(vec3(.42,.3,-.72))),0.),60.)*1.6;gl_FragColor=
     /** A ring or row of walls that comes up out of the ground and stays until Reset. */
     raise(blocks) { const ids = build(blocks); ids.forEach((id, i) => rise.set(id, .7 + i % 7 * .06)); return ids },
     reset() { pieces.rewind(mark); pieces.reset(); rise.clear(); healing.length = 0; heights.set(first); wound.fill(0); heat.fill(0); reshape(-HALF, -HALF, HALF, HALF); flush() },
-    tread(list) { grass.material.uniforms.uTread.value.forEach((v, i) => { const t = list[i]; t ? v.set(t.x, 0, t.z, t.r) : v.set(0, 0, 0, 0) }) },
+    tread(list) {
+      grass.material.uniforms.uTread.value.forEach((v, i) => { const t = list[i]; t ? v.set(t.x, 0, t.z, t.r) : v.set(0, 0, 0, 0) })
+      if (list[0]) {
+        pond.material.uniforms.uRippleCenter.value.set(list[0].x, 0, list[0].z)
+        cityBasin.material.uniforms.uRippleCenter.value.set(list[0].x, 0, list[0].z)
+      }
+    },
     update(dt, focus) {
       if (!embed) {
         sun.target.position.set(focus.x, 0, focus.z)
@@ -367,12 +429,17 @@ col+=glow*pow(max(dot(r,normalize(vec3(.42,.3,-.72))),0.),60.)*1.6;gl_FragColor=
     },
     stats: () => ({blocks: pieces.count, standing: pieces.standing(), moving: pieces.moving.size}),
     getCitySkyscrapers: () => cityTowers.map(t => ({...t})),
-    setBiomeColors({grass: gCol, tip, soil: sCol, heat: hCol, fog: fCol} = {}) {
+    setBiomeColors({grass: gCol, tip, soil: sCol, heat: hCol, fog: fCol, low: lCol, high: hiCol, glow: glCol} = {}) {
       if (gCol) { landUniforms.uGrass.value.set(gCol); grass.material.uniforms.uGrass.value.set(gCol) }
       if (tip) grass.material.uniforms.uTip.value.set(tip)
       if (sCol) landUniforms.uSoil.value.set(sCol)
       if (hCol) landUniforms.uHeat.value.set(hCol)
       if (fCol) fog.color.set(fCol)
+      for (const wMesh of [pond, cityBasin]) {
+        if (lCol) wMesh.material.uniforms.low.value.set(lCol)
+        if (hiCol) wMesh.material.uniforms.high.value.set(hiCol)
+        if (glCol) wMesh.material.uniforms.glow.value.set(glCol)
+      }
     },
     dispose() { for (const o of owned) o.dispose(); for (const mesh of draw) mesh.dispose(); sun.shadow.map?.dispose(); group.removeFromParent() },
   }

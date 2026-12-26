@@ -228,29 +228,32 @@ export function createBiomeLayer({THREE, parentGroup, arenaWorld, lean = false})
     const spec = getBiomeSpec(biomeId)
     currentBiomeId = spec.id
 
-    // Update underlying Arena terrain & fog palette
+    // Update underlying Arena terrain, water reflections & fog palette
     arenaWorld.setBiomeColors?.({
       grass: spec.terrain.grass,
       tip: spec.terrain.tip,
       soil: spec.terrain.soil,
       heat: spec.terrain.heat,
       fog: spec.sky.fog,
+      low: spec.sky.low,
+      high: spec.sky.high,
+      glow: spec.sky.glow,
     })
 
     if (spec.id === 'classic') return {biome: spec.id, toppers: 0, props: 0}
 
     const trackGeo = g => { ownedGeos.push(g); return g }
     const cityMats = {
-      wall: createMyr5Material(THREE, {surfaceId: spec.city.surfaceId, finish: spec.city.finish, primary: spec.city.primary, secondary: spec.city.secondary, accent: spec.city.accent, clarity: false}),
-      trim: createMyr5Material(THREE, {surfaceId: MYR5_SURFACE_STYLES.mineral_slab, finish: 'brushed-metal', primary: spec.city.secondary, secondary: '#0c0b16', accent: spec.city.accent, clarity: false}),
-      accent: createMyr5Material(THREE, {surfaceId: MYR5_SURFACE_STYLES.ceramic_gold, finish: 'pearl', primary: spec.city.accent, secondary: spec.city.secondary, accent: '#ffffff', clarity: false}),
-      glow: createMyr5Material(THREE, {surfaceId: MYR5_SURFACE_STYLES.machined_circuit, finish: 'glaze', primary: spec.city.glow, secondary: spec.city.primary, accent: spec.city.glow, emissiveIntensity: 1.45, clarity: false}),
+      wall: createMyr5Material(THREE, {surfaceId: spec.city.surfaceId, finish: spec.city.finish, primary: spec.city.primary, secondary: spec.city.secondary, accent: spec.city.accent, clarity: false, asciiMaterial: 'stone'}),
+      trim: createMyr5Material(THREE, {surfaceId: MYR5_SURFACE_STYLES.mineral_slab, finish: 'brushed-metal', primary: spec.city.secondary, secondary: '#0c0b16', accent: spec.city.accent, clarity: false, asciiMaterial: 'metal'}),
+      accent: createMyr5Material(THREE, {surfaceId: MYR5_SURFACE_STYLES.ceramic_gold, finish: 'pearl', primary: spec.city.accent, secondary: spec.city.secondary, accent: '#ffffff', clarity: false, asciiMaterial: 'metal'}),
+      glow: createMyr5Material(THREE, {surfaceId: MYR5_SURFACE_STYLES.machined_circuit, finish: 'glaze', primary: spec.city.glow, secondary: spec.city.primary, accent: spec.city.glow, emissiveIntensity: 1.45, clarity: false, asciiMaterial: 'metal'}),
     }
     const wildMats = {
-      wall: createMyr5Material(THREE, {surfaceId: spec.wilderness.surfaceId, finish: spec.wilderness.finish, primary: spec.wilderness.primary, secondary: spec.wilderness.secondary, accent: spec.wilderness.accent, clarity: false}),
-      trim: createMyr5Material(THREE, {surfaceId: MYR5_SURFACE_STYLES.mineral_slab, finish: 'matte', primary: spec.wilderness.secondary, secondary: '#090910', accent: spec.wilderness.accent, clarity: false}),
-      accent: createMyr5Material(THREE, {surfaceId: MYR5_SURFACE_STYLES.abyssal_pearl, finish: 'pearl', primary: spec.wilderness.accent, secondary: spec.wilderness.secondary, accent: '#ffffff', clarity: false}),
-      glow: createMyr5Material(THREE, {surfaceId: MYR5_SURFACE_STYLES.amethyst_facet, finish: 'glitter', primary: spec.wilderness.accent, secondary: spec.wilderness.primary, accent: spec.wilderness.accent, emissiveIntensity: 1.35, clarity: false}),
+      wall: createMyr5Material(THREE, {surfaceId: spec.wilderness.surfaceId, finish: spec.wilderness.finish, primary: spec.wilderness.primary, secondary: spec.wilderness.secondary, accent: spec.wilderness.accent, clarity: false, asciiMaterial: 'foliage'}),
+      trim: createMyr5Material(THREE, {surfaceId: MYR5_SURFACE_STYLES.mineral_slab, finish: 'matte', primary: spec.wilderness.secondary, secondary: '#090910', accent: spec.wilderness.accent, clarity: false, asciiMaterial: 'stone'}),
+      accent: createMyr5Material(THREE, {surfaceId: MYR5_SURFACE_STYLES.abyssal_pearl, finish: 'pearl', primary: spec.wilderness.accent, secondary: spec.wilderness.secondary, accent: '#ffffff', clarity: false, asciiMaterial: 'foliage'}),
+      glow: createMyr5Material(THREE, {surfaceId: MYR5_SURFACE_STYLES.amethyst_facet, finish: 'glitter', primary: spec.wilderness.accent, secondary: spec.wilderness.primary, accent: spec.wilderness.accent, emissiveIntensity: 1.35, clarity: false, asciiMaterial: 'metal'}),
     }
 
     // 1. Mount Biome-Matched Style Building Toppers flush onto every City Skyscraper Shaft!

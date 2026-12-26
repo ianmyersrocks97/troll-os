@@ -12,6 +12,21 @@ import boardInventory from '../scaffold/interface/genesis/spatial/boards/invento
 
 const here = import.meta.dirname, target = join(here, 'WorldTree.local.html'), text = name => readFileSync(join(here, name), 'utf8').replaceAll('\r', '')
 const boardsDir = join(here, '..', 'scaffold', 'interface', 'genesis', 'spatial', 'boards')
+const coachAssetsDir = process.env.COACH_ASSETS || 'D:/Repos/coach-app/arcade/hold/assets'
+const PIXEL_CRITTERS = [
+  ['bear', 'bear/Bear/Bear_Run.png'],
+  ['boar', 'boar/Boar/Boar_Run.png'],
+  ['deer', 'deer/Deer/Deer_Run.png'],
+  ['fox', 'fox/Fox/Fox_Run.png'],
+  ['rabbit', 'rabbit/Rabbit/Rabbit_Run.png'],
+  ['wolf', 'wolf/Wolf/Wolf_Run.png'],
+]
+function critterPacks() {
+  return PIXEL_CRITTERS.flatMap(([id, rel]) => {
+    const file = join(coachAssetsDir, rel)
+    return existsSync(file) ? [template(`critter-${id}`, readFileSync(file))] : []
+  })
+}
 // Embed the 24 SHA-256-verified character scene boards (only 'local launch' rows; preserves Loki's hold).
 function sceneBoards() {
   return GODS.map(god => {
@@ -36,7 +51,7 @@ const vite = await import(pathToFileURL(cityRequire.resolve('vite')))
 const app = await bundle(vite, join(here, 'src/world/main.js')), worker = await bundle(vite, 'forge/worker.mjs')
 const html = text('shell.html')
   .replace('/*STYLE*/', () => text('world.css').replace('FONT_DATA', () => FONT().toString('base64')))
-  .replace('<!--DATA-->', () => [...licences(), ...godPacks(), ...sceneBoards(), ...Object.keys(TITANS).map(titanPack), handTracking(), faceModel()].join('\n'))
+  .replace('<!--DATA-->', () => [...licences(), ...godPacks(), ...sceneBoards(), ...Object.keys(TITANS).map(titanPack), ...critterPacks(), handTracking(), faceModel()].join('\n'))
   .replace('/*APP*/', () => (`const forgeWorkerSource=${JSON.stringify(worker)};\n` + app).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--'))
 if (html.includes(root)) throw Error('Build output names a local path')
 if (process.argv.includes('--check')) { if (readFileSync(target, 'utf8') !== html) throw Error('Rebuild with client/build.mjs') } else writeFileSync(target, html)

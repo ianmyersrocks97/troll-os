@@ -3,8 +3,8 @@
 // Ported from Ian's AsciiTitanPass.ts: one lookup per cell, no buffer copies, nothing PowerVR dislikes.
 // Added: titans are hidden by what stands in front of them (the draft drew them over everything).
 import * as THREE from 'spatial-three'
-import {REALM_ASCII_RAMP, REALM_EDGE_STROKES, REALM_ASCII_GLYPHS, REALM_PRESS_FRAGMENT, pickRealmEdgeStroke} from './realm-ascii-shader.mjs'
-export {REALM_ASCII_RAMP, REALM_EDGE_STROKES, REALM_ASCII_GLYPHS, REALM_PRESS_FRAGMENT, pickRealmEdgeStroke}
+import {REALM_ASCII_RAMP, REALM_EDGE_STROKES, REALM_ASCII_GLYPHS, ASCII_MATERIAL_ROWS, REALM_PRESS_FRAGMENT, pickRealmEdgeStroke} from './realm-ascii-shader.mjs'
+export {REALM_ASCII_RAMP, REALM_EDGE_STROKES, REALM_ASCII_GLYPHS, ASCII_MATERIAL_ROWS, REALM_PRESS_FRAGMENT, pickRealmEdgeStroke}
 
 // Dark to light, then the broken ones, then what spells throw about.
 export const RAMP = ' .:-=+*#%@', BROKEN = '01xF!#', LOOSE = '{}[]<>/\\&$?01+*'
@@ -50,27 +50,40 @@ function inkSheet(cw, ch) {
   return {texture: t, strokes: new THREE.Vector4(at('|'), at('-'), at('/'), at('\\'))}
 }
 function realmAsciiSheet(cw, ch) {
-  const SS = 4, w = cw * SS, h = ch * SS, N = REALM_ASCII_GLYPHS.length
+  // Multi-row material symbol atlas: 6 material rows x 16 glyphs (12 density ramp + 4 edge strokes)
+  // Supersampled at higher cell resolution so near (1.25x), mid (1.0x), and far (0.68x) depth LODs all render razor-sharp!
+  const cellW = Math.max(8, Math.round(cw * 1.4)), cellH = Math.max(12, Math.round(ch * 1.4))
+  const SS = 3, w = cellW * SS, h = cellH * SS
+  const rows = ASCII_MATERIAL_ROWS
+  const N = REALM_ASCII_GLYPHS.length
+  const R = rows.length
   const c = document.createElement('canvas'), g = c.getContext('2d', {willReadFrequently: true})
-  c.width = w * N; c.height = h
-  g.fillStyle = '#000'; g.fillRect(0, 0, c.width, h)
-  g.fillStyle = '#fff'; g.font = `700 ${Math.round(h * .9)}px Glyph, "JetBrains Mono", monospace`
+  c.width = w * N; c.height = h * R
+  g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height)
+  g.fillStyle = '#fff'; g.font = `700 ${Math.round(h * .88)}px Glyph, "JetBrains Mono", monospace`
   g.textAlign = 'center'; g.textBaseline = 'middle'
-  for (let i = 0; i < N; i++) g.fillText(REALM_ASCII_GLYPHS[i], (i + .5) * w, h * .53, w * .94)
-  const from = g.getImageData(0, 0, c.width, h).data
-  const data = new Uint8Array(cw * ch * N)
-  for (let i = 0; i < N; i++) {
-    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
-      let a = 0
-      for (let v = 0; v < SS; v++) for (let u = 0; u < SS; u++) {
-        a += from[((y * SS + v) * c.width + i * w + x * SS + u) * 4]
-      }
-      data[y * (cw * N) + i * cw + x] = Math.min(255, Math.round(a / (SS * SS) * 1.42))
+  for (let r = 0; r < R; r++) {
+    const glyphs = rows[r].ramp + rows[r].edges
+    for (let i = 0; i < N; i++) {
+      g.fillText(glyphs[i] ?? ' ', (i + .5) * w, (r + .53) * h, w * .94)
     }
   }
-  const t = new THREE.DataTexture(data, cw * N, ch, THREE.RedFormat)
+  const from = g.getImageData(0, 0, c.width, c.height).data
+  const data = new Uint8Array(cellW * N * cellH * R)
+  for (let r = 0; r < R; r++) {
+    for (let i = 0; i < N; i++) {
+      for (let y = 0; y < cellH; y++) for (let x = 0; x < cellW; x++) {
+        let a = 0
+        for (let v = 0; v < SS; v++) for (let u = 0; u < SS; u++) {
+          a += from[(((r * cellH + y) * SS + v) * c.width + (i * cellW + x) * SS + u) * 4]
+        }
+        data[(r * cellH + y) * (cellW * N) + i * cellW + x] = Math.min(255, Math.round(a / (SS * SS) * 1.45))
+      }
+    }
+  }
+  const t = new THREE.DataTexture(data, cellW * N, cellH * R, THREE.RedFormat)
   t.unpackAlignment = 1; t.minFilter = THREE.NearestFilter; t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true
-  return {texture: t, count: N, rampCount: REALM_ASCII_RAMP.length}
+  return {texture: t, count: N, rampCount: REALM_ASCII_RAMP.length, rows: R}
 }
 export const looseGlyph = n => RAMP.length + BROKEN.length + Math.floor(n * LOOSE.length)
 
@@ -146,9 +159,13 @@ void main(){
     tDone: {value: done.texture},
     tInk: {value: null},
     tRealmAtlas: {value: null},
+    tScene: {value: scene.texture},
+    tDepth: {value: scene.depthTexture},
+    uLens,
     uRes,
     uInk: {value: new THREE.Vector2()},
     uAsciiCell: {value: new THREE.Vector2(6, 9)},
+    uDepthLod: {value: new THREE.Vector2(14.0, 44.0)},
     uStroke: {value: null},
     uRealmAscii: {value: 0},
     uBlackThreshold: {value: 0.045},
@@ -156,7 +173,11 @@ void main(){
     uColorQuantize: {value: 12.0},
     uGlyphCount: {value: REALM_ASCII_RAMP.length},
     uAtlasTotal: {value: REALM_ASCII_GLYPHS.length},
+    uMaterialRows: {value: ASCII_MATERIAL_ROWS.length},
+    uTime,
+    uAtmosFog: {value: 0.42},
     uShadowTint: {value: new THREE.Color(0x07060c)},
+    uFogColor: {value: new THREE.Color(0x161b33)},
   })
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), final), flat = new THREE.Scene(), eye = new THREE.Camera()
   mesh.frustumCulled = false
@@ -174,17 +195,22 @@ void main(){
       press.uniforms.tRealmAtlas.value = sheet.texture
       press.uniforms.uGlyphCount.value = sheet.rampCount
       press.uniforms.uAtlasTotal.value = sheet.count
+      press.uniforms.uMaterialRows.value = sheet.rows
       aCell.set(aw, ah)
     }
   }
   return {
     look, depth: scene.depthTexture, size: uRes,
-    setRealmAscii({enabled, shadowTint, blackThreshold, contrast, colorQuantize, cellWidth, cellHeight, spellPullout, heroPullout, ringPullout} = {}) {
+    setRealmAscii({enabled, shadowTint, fogColor, atmosFog, depthNear, depthFar, blackThreshold, contrast, colorQuantize, cellWidth, cellHeight, spellPullout, heroPullout, ringPullout} = {}) {
       if (enabled !== undefined) {
         realmAsciiState.enabled = Boolean(enabled)
         press.uniforms.uRealmAscii.value = realmAsciiState.enabled ? 1 : 0
       }
       if (shadowTint) press.uniforms.uShadowTint.value.set(shadowTint)
+      if (fogColor) press.uniforms.uFogColor.value.set(fogColor)
+      if (Number.isFinite(atmosFog)) press.uniforms.uAtmosFog.value = Math.max(0, Math.min(1, atmosFog))
+      if (Number.isFinite(depthNear) && depthNear > 1) press.uniforms.uDepthLod.value.x = depthNear
+      if (Number.isFinite(depthFar) && depthFar > press.uniforms.uDepthLod.value.x) press.uniforms.uDepthLod.value.y = depthFar
       if (Number.isFinite(blackThreshold)) press.uniforms.uBlackThreshold.value = blackThreshold
       if (Number.isFinite(contrast)) press.uniforms.uContrast.value = contrast
       if (Number.isFinite(colorQuantize)) press.uniforms.uColorQuantize.value = colorQuantize

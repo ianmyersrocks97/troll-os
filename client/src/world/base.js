@@ -16,6 +16,7 @@ import {createMyr5Material} from './sandbox/myr5-shading.js'
 import {createCityCitizens} from './sandbox/city-citizens.js'
 import {createGtaMonsters, heatForSpell, formatWantedStars} from './sandbox/gta-monsters.js'
 import {createFirstPersonViewmodel} from './sandbox/fp-viewmodel.js'
+import {createDistantPixelCritters, createAmbientBugs} from './sandbox/ambient-critters.js'
 import {createBiomeLayer} from './sandbox/skyscraper-toppers.js'
 import {BIOME_ORDER, getBiomeSpec} from './sandbox/biome-specs.js'
 export {BIOME_ORDER, getBiomeSpec, heatForSpell, formatWantedStars}
@@ -125,6 +126,12 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   const punchAnim = {combo: 0, lastAt: 0}
   let prevYaw = 0, prevPitch = 0
 
+  // ---- Distant Pixelated Wildlife Critters (copied from Coach game) + Ambient Winged Bugs + Player Foreground Lantern Light
+  const critters = createDistantPixelCritters({THREE, scene, ground: worldGround, lean, seed: 2026})
+  const bugs = createAmbientBugs({THREE, scene, ground: worldGround, lean, count: 84})
+  const playerLantern = new THREE.PointLight('#ffd29c', 22, 18, 1.6)
+  scene.add(playerLantern)
+
   let currentBiomeId = 'classic'
   function setBiome(biomeId) {
     const spec = getBiomeSpec(biomeId)
@@ -134,6 +141,9 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     place.sun.color.set(spec.sky.sun)
     place.fill.color.set(spec.sky.ambient)
     place.fill.groundColor.set(spec.sky.soil)
+    playerLantern.color.set(spec.sky.glow)
+    critters.setBiomeTint(spec.sky.sun)
+    bugs.setPalette(spec.wilderness.accent, spec.city.glow)
     return {...res, spec}
   }
   const lights = Array.from({length: lean ? 1 : 3}, () => { const l = new THREE.PointLight('#ffc27a', 34, 13, 1.7); scene.add(l); return l })
@@ -199,7 +209,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   const api = {
     place, scene, crew, things, pins, portals, burst, wanted,
     arenaWorld, spellFX, worldGround, worldBounds: BASE_WORLD_BOUNDS,
-    biomeLayer, citizens, gtaMonsters, viewmodel,
+    biomeLayer, citizens, gtaMonsters, viewmodel, critters, bugs,
     get biomeId() { return currentBiomeId },
     setBiome,
     hasPunchTarget(origin, forward) {
@@ -252,6 +262,10 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         contrast: spec.ascii.contrast,
         colorQuantize: spec.ascii.colorQuantize,
         shadowTint: spec.ascii.shadowTint,
+        fogColor: spec.sky.fog,
+        atmosFog: 0.46,
+        depthNear: 14.0,
+        depthFar: 42.0,
         spellPullout,
         heroPullout,
         ringPullout,
@@ -317,6 +331,9 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         biomeLayer.update(place.time.value)
         citizens.update(dt, eye, {frozen: still === 'all', guard})
         gtaMonsters.update(dt, eye, {frozen: still === 'all', guard})
+        critters.update(dt, eye, still === 'all')
+        bugs.update(dt, still === 'all')
+        playerLantern.position.set(eye.x, eye.y + 0.35, eye.z)
 
         const yawDelta = yaw - prevYaw, pitchDelta = pitch - prevPitch
         prevYaw = yaw; prevPitch = pitch
