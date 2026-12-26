@@ -17,6 +17,8 @@ Open `Arena.local.html`, or `/arena` on the Coordinator. Only with the Coordinat
 | director, theatre, clips, camera | which scene is on, how it is played, repeatable fights, shots |
 | forge/, yard | building things on the processor, honest times, scaffolds |
 | hero-city/ | the endless city; HexGenieOS only |
+| ../genie/ | the Genie who is the menu: tap or `M` for his ring, hold for the favourite, drag to park |
+| flat | the page without 3D: gods and spells to read, the ring, and that the fights need 3D |
 | hive, book, sound | the wire to HIVE, the Grimoire, sounds made on the spot |
 
 Same seed, same fight: `.replay.json` holds a god, a foe and a seed, nothing else is trusted from the file. A page script may call `pantheon.call(tool, args)`; the server checks the same rules again.
