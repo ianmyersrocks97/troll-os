@@ -743,8 +743,6 @@ def moving_face(new, doc, old, blob, god, quality):
 
     head = next(i for i, n in enumerate(doc["nodes"]) if n.get("name") == "J_Bip_C_Head")
     at = -np.array(values(old, blob, old["skins"][0]["inverseBindMatrices"])[bones.index("C_Head")])[12:15]
-    if GODS[god].get("one_sided"):
-        doc["materials"][0]["doubleSided"] = False       # cloth has an inner wall, which came through the outer one in grey patches once he was thinned out
     parts = []
     for name, points, tri, colour in (("Mouth", hollow, hollow_faces, (.035, .006, .008, 1)), ("Teeth", teeth, tooth_faces, (.62, .56, .47, 1))):
         doc["materials"].append({"name": name, "doubleSided": True, "pbrMetallicRoughness": {"baseColorFactor": list(colour), "metallicFactor": 0, "roughnessFactor": .7}})
