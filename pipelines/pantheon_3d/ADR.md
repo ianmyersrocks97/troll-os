@@ -80,6 +80,12 @@ look at `DIR/steps/n1_pictures/LOOK_AT_THIS.png`, then run `DIR/graph.json` agai
 - `HIVE_PANTHEON_ART` is the folder with the 24 gods' pictures, `HIVE_PANTHEON_FACES` the Python of the face environment, with
   `face_landmarker.task` in that environment's top folder.
 
+### From a plain wish (26 December)
+`python -m scaffold.exec_graph wish "Make me ..." --folder DIR`: HIVE's local model fills in the order (`IntentPlanner.fill`), `make_god.check` judges it, a refused order goes
+back with the reason (three tries), then the pictures are painted and the run stops for somebody to look. `DIR/wish.json` keeps every question and raw answer. `GUIDE` in
+`god_driver.py` says what a painter needs in an order. Nobody edits an order: when it is no good, improve `GUIDE` or the check and start again from the wish.
+`hem()` measures where a long robe ends, so `robe` in `MARKS` is only needed where it is wrong.
+
 ### What nine more taught us (26 December)
 The gods of the city adverts were made this way. What the engine cannot see for itself goes in `MARKS` in `make_god.py`, by name, after looking:
 - A side view that strides gives the mesh four shoes (Thor). `TURN` asks for feet together, which works for most; where the legs still stride, `views` leaves the
