@@ -193,7 +193,7 @@
   "client/build.mjs --check": "same bytes",
   "scaffold/exec_graph + test_walk.py": "180 pass, 1 skipped. One earlier run failed test_a_real_ctrl_c_does_not_reach_lms while the disk was very busy; it passed in every run after that.",
   "built page in Chrome": "7 of 7 cities have exactly the expected gods, 12 walkers each, no page errors. For the pictures one walker of each god was placed in front of the camera; the page itself scatters them.",
-  "Home Room (genesis/spatial)": "Full run: 244 pass, 7 numbered failures in the summary (6 also fail on the untouched base: 15, 16, 148, 156, 167, 168; the others, 149, 221, 224, pass alone in both trees, so timing under load).",
+  "Home Room (genesis/spatial)": "Full run: 244 pass, 7 fail, 2 cancelled by their time limit, 10 skipped (6 of the 9 also fail on the untouched base: 15, 16, 148, 156, 167, 168; the others, 149, 221, 224, pass alone in both trees, so timing under load).",
   "Pantheon.local.html": "built once to test: none of the nine is in it"
  },
  "for_the_reviewer": [
