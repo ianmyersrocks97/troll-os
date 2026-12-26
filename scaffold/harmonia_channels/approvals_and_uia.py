@@ -1,8 +1,9 @@
 """Charter Step H7: voice-driven approvals by risk tier, read-only window focus reader, HIVE task hand-off.
 
 Charter enforcement (§12 annotations):
-- §3.4 / M1 (Risk tiers): T0 acts, T1 previews then needs a confirm, T2 needs a spoken READ-BACK that matches
-  the exact action text (a bare "yes" is never enough), T3 is strictly blocked and can never be approved here.
+- §3.4 / M1 (Risk tiers): T0 acts, T1 previews then needs a confirm, T2 needs spoken "yes <OS name>" (e.g.
+  "yes HexGenieOS", "yes HIVE") or a spoken/typed READ-BACK matching the exact action text (a bare "yes" or
+  gesture is never enough), T3 is strictly blocked and can never be approved here.
   Declared tiers can only be raised by the effect kind, never lowered (an "irreversible" T0 is a T2).
 - M4 (Stop): "stop" cancels every pending approval and latches Stop through the Membrane, zero model calls.
 - §3.4 echo rule: an injected `echo_guard` lets the voice layer drop the system's own speech before it can approve.
@@ -54,6 +55,16 @@ ALLOWED_WIN32_CALLS = frozenset({"GetForegroundWindow", "GetWindowTextLengthW", 
 _TIER_FOR_EFFECT = {"read": 0, "local_write": 1, "outbound": 2, "irreversible": 2, "money": 3}
 _EFFECT_FOR_TIER = {0: "read", 1: "local_write", 2: "irreversible", 3: "money"}
 _LEAD_ASSENT = re.compile(r"^(?:(?:yes|yeah|yep|confirm|confirmed|ok|okay|do it|go ahead|please)\b[\s,]*)+")
+_OS_CONFIRM_PHRASES = frozenset({
+    "yes hexgenieos",
+    "yes hexgenie os",
+    "yes hexgenie",
+    "yes genieos",
+    "yes genie os",
+    "yes hive",
+    "yes hiveos",
+    "yes hive os",
+})
 MAX_READBACK_WORDS = 14
 
 
@@ -179,7 +190,7 @@ class ApprovalManager:
         pend.readback = _norm(summary)
         if not self._admit(pend, publish=True):
             return self._blocked(action_id, eff_tier)
-        return self._result("awaiting_readback", f"Read back to confirm: {summary}. Or say no to cancel.", action_id=action_id, tier=2,
+        return self._result("awaiting_readback", f"Say yes HexGenieOS or read back to confirm: {summary}. Or say no to cancel.", action_id=action_id, tier=2,
                             readback=pend.readback)
 
     # ---- respond
@@ -230,11 +241,12 @@ class ApprovalManager:
             if cmd == "confirm_yes":
                 return self._execute(p)
             return self._result("awaiting_confirm", "Say yes to go ahead, or no to cancel.", action_id=p.action_id, tier=1)
-        # T2: only the exact spoken/typed read-back approves; gestures and a bare yes cannot.
+        # T2: only "yes <OS name>" or the exact spoken/typed read-back approves; gestures and a bare yes cannot.
         if source == "gesture":
-            return self._result("awaiting_readback", "I need you to say it back out loud.", action_id=p.action_id, tier=2, readback=p.readback)
-        said = _LEAD_ASSENT.sub("", _norm(utterance)).strip()
-        if said and said == p.readback:
+            return self._result("awaiting_readback", "I need you to say yes HexGenieOS or read it back out loud.", action_id=p.action_id, tier=2, readback=p.readback)
+        normed = _norm(utterance)
+        said = _LEAD_ASSENT.sub("", normed).strip()
+        if normed in _OS_CONFIRM_PHRASES or (said and said == p.readback):
             return self._execute(p)
         p.attempts += 1
         if p.attempts >= self.max_attempts:

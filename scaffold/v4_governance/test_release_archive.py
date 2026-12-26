@@ -143,6 +143,12 @@ def test_policy_exceptions_are_narrow():
     assert pinned_ok["pass"] and pinned_ok["policy_mentions"][0]["reason"] == "owner_module_notice_pinned"
     brand = ("mel" + "low").encode()
     assert ra.audit_members({vendor: v + brand, ra.VENDOR_DIR + "NOTICE.md": notice})["forbidden_hits"] >= 1
+    app_bridge = "scaffold/v4_forge/app_bridge.py"
+    tok_upper = "A" + "GPL"
+    guard_line = f'# D13 forbidden licence guard (never bundled).\nif "{tok_upper}" in spdx:\n    raise ValueError("refused")\n'.encode()
+    assert ra.audit_members({app_bridge: guard_line})["forbidden_hits"] >= 1
+    ordinary = ra.audit_members({"scaffold/pkg/other.py": guard_line})
+    assert not ordinary["pass"] and ordinary["forbidden_hits"] >= 1
 
 
 def _evil_tar(path: Path, kind: str) -> Path:

@@ -126,6 +126,47 @@ def test_unauditable_reply_is_recorded_as_api_error():
     assert r.audit_log[-1]["categories"] == ["api_error"]
 
 
+def test_audited_router_declines_on_finding_in_schema_repair_reply():
+    replies = [
+        {"model": "nanbeige4.3-3b", "choices": [{"message": {"content": "not json"}, "finish_reason": "stop"}]},
+        {"model": "nanbeige4.3-3b", "choices": [{"message": {"content": None, "refusal": "no"}, "finish_reason": "content_filter"}]},
+    ]
+    calls = []
+
+    def handler(request):
+        calls.append(str(request.url))
+        return httpx.Response(200, json=replies[len(calls) - 1])
+
+    schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"], "additionalProperties": False}
+    r = ha.AuditedRouter(transport=httpx.MockTransport(handler), decline_on={"refusal"})
+    out = r.route("return ok json", response_schema=schema, schema_name="ok_schema")
+    assert out["mode"] == "declined" and out["result"] is None
+    assert out["reason"] == "local_unavailable:HarnessAuditRejected"
+    assert out["audit_categories"] == ["refusal"]
+    assert out["model_calls"] == 2 and len(r.audit_log) == 2
+
+
+def test_audited_router_attaches_repair_reply_audit_categories_not_first_reply():
+    replies = [
+        {"model": "some-other-model", "choices": [{"message": {"content": "not json"}, "finish_reason": "stop"}]},
+        {"model": "nanbeige4.3-3b", "choices": [{"message": {"content": '{"ok": true}'}, "finish_reason": "stop"}]},
+    ]
+    calls = []
+
+    def handler(request):
+        calls.append(str(request.url))
+        return httpx.Response(200, json=replies[len(calls) - 1])
+
+    schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"], "additionalProperties": False}
+    r = ha.AuditedRouter(transport=httpx.MockTransport(handler))
+    out = r.route("return ok json", response_schema=schema, schema_name="ok_schema")
+    assert out["mode"] == "local-model" and json.loads(out["result"]) == {"ok": True}
+    assert out["audit_categories"] == []
+    assert out["model_calls"] == 2 and len(r.audit_log) == 2
+    assert r.audit_log[0]["categories"] == ["model_mismatch"]
+    assert r.audit_log[1]["categories"] == []
+
+
 # ---- verifier -----------------------------------------------------------------------------------------
 JUNIT_OK = ('<?xml version="1.0"?><testsuite name="t" tests="2" failures="0" errors="0" skipped="0">'
             '<testcase classname="c" name="a"/><testcase classname="c" name="b"/></testsuite>')

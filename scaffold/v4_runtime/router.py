@@ -55,6 +55,10 @@ class _InputLimitExceeded(ValueError):
     """Raised before calling a local endpoint when input exceeds MAX_LOCAL_INPUT_TOKENS."""
 
 
+class AuditRejectedError(RuntimeError):
+    """Raised by audited router subclasses when a reply fails an audit policy check."""
+
+
 def _parse_strict_json_object(raw: Any) -> Any:
     if not isinstance(raw, str):
         raise ValueError("response content is not a string")
@@ -532,24 +536,27 @@ class DirectRouter:
                         )
                         declined["model_calls"] = req_calls[0]
                         return declined
-                    repair_body = self._build_local_body(
-                        repair_prompt, model, choice.get("request_extra"),
-                        response_schema=response_schema, schema_name=schema_name,
-                    )
                     try:
-                        repair_reply = self._post_once(endpoint + "/chat/completions", repair_body)
-                        req_calls[0] += 1
-                        with self._calls_lock:
-                            self.model_calls += 1
+                        repair_reply = self._local_repair_chat(
+                            repair_prompt, endpoint, model, choice.get("request_extra"),
+                            response_schema=response_schema, schema_name=schema_name,
+                            _req_calls=req_calls,
+                        )
                         repair_content = ((repair_reply.get("choices") or [{}])[0].get("message") or {}).get("content")
                         content = _validate_schema_output(repair_content, response_schema)
                     except PermissionError:
                         raise
+                    except AuditRejectedError as audit_exc:
+                        declined = self._decline(
+                            action_id, confidence, pc,
+                            "The local model didn't answer, so I stopped rather than send this anywhere else. "
+                            "You can say think hosted, teach me, or skip.",
+                            f"local_unavailable:{type(audit_exc).__name__}",
+                            **extra,
+                        )
+                        declined["model_calls"] = req_calls[0]
+                        return declined
                     except Exception as repair_exc:  # noqa: BLE001
-                        if _got_http_response(repair_exc):
-                            req_calls[0] += 1
-                            with self._calls_lock:
-                                self.model_calls += 1
                         err_summary = (
                             type(repair_exc).__name__
                             if (pc == "P0" or pc in NEVER_EGRESS_CLASSES)
@@ -655,6 +662,30 @@ class DirectRouter:
             with attempt:
                 return _count_and_post()
         raise RuntimeError("unreachable")  # pragma: no cover
+
+    def _local_repair_chat(self, repair_prompt: str, endpoint: str, model: str,
+                           request_extra: dict | None = None, *,
+                           response_schema: dict[str, Any] | None = None,
+                           schema_name: str = "hive_response",
+                           _req_calls: list[int] | None = None) -> dict:
+        repair_body = self._build_local_body(
+            repair_prompt, model, request_extra,
+            response_schema=response_schema, schema_name=schema_name,
+        )
+        try:
+            res = self._post_once(endpoint + "/chat/completions", repair_body)
+        except Exception as exc:  # noqa: BLE001
+            if _got_http_response(exc):
+                if _req_calls is not None:
+                    _req_calls[0] += 1
+                with self._calls_lock:
+                    self.model_calls += 1
+            raise
+        if _req_calls is not None:
+            _req_calls[0] += 1
+        with self._calls_lock:
+            self.model_calls += 1
+        return res
 
     # ---- Tier 2: approved $0 hosted CLI ----------------------------------------------------------
     def _refuse(self, action_id, confidence, pc, why_line, reason, exc=None):

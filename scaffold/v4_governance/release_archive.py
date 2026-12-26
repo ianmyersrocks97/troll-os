@@ -70,6 +70,7 @@ AUDIT_CTX = re.compile(rb"never[ -]bundl|bundl|external|hits?\b|forbidden|\bscan
 PINNED_POLICY_FILES = {
     "scaffold/adapters_factory/media_3d.py": "82bd3fee20bfbb3d5d584a83eedfcd4658395dfb0bdec58908c306c17d35b99d",
     "scaffold/launcher/desktop_launcher.py": "4a0dce76a91c1b019157c15fba60d967bb0b647c58ec8487cb26db111355f0ec",
+    "scaffold/v4_forge/app_bridge.py": "1116203fa2e0098aac05313ee48d10bd3355aa624d061ba1b16ae58ea7030240",
 }
 VENDOR_DIR = "scaffold/interface/genesis/vendor/coach-portal/"
 NOTICE_ROW = re.compile(r"(?m)^\| `([^`]+\.mjs)` \| `([^`]+)` \| `([0-9a-f]{64})` \|$")

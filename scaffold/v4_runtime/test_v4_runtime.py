@@ -1188,6 +1188,32 @@ def test_offline_integrity_detects_ws_wss_and_ipv6(tmp_path: Path) -> None:
     assert by_line[3]["host"] == "2001:db8::1"
 
 
+def test_offline_integrity_arena_backtick_xmlns_and_template_url_fetch_blocked(tmp_path: Path) -> None:
+    ok_bt = tmp_path / "ok_backtick.mjs"
+    ok_bt.write_text('const el = document.createElementNS(`http://www.w3.org/1999/xhtml`, "div");\n', encoding="utf-8")
+    assert audit_offline_integrity(ok_bt)["passed"] is True
+
+    bad_bt = tmp_path / "bad_backtick.mjs"
+    bad_bt.write_text('const el = document.createElementNS(`http://www.w3.org/1999/xhtml${x}`, "div");\n', encoding="utf-8")
+    assert audit_offline_integrity(bad_bt)["passed"] is False
+
+    bad_fetch = tmp_path / "bad_fetch.mjs"
+    bad_fetch.write_text(
+        "\n".join(
+            [
+                'fetch("https://github.com/JetBrains/JetBrainsMono");',
+                'fetch("https://scripts.sil.org/OFL");',
+                'fetch("http://www.apache.org/licenses/LICENSE-2.0");',
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    rep = audit_offline_integrity(bad_fetch)
+    assert rep["passed"] is False
+    assert sorted(v["line"] for v in rep["violations"]) == [1, 2, 3]
+
+
 def test_patch_gate_decodes_git_octal_quoted_paths() -> None:
     diff_text = (
         'diff --git "a/te\\163ts/foo.py" "b/te\\163ts/foo.py"\n'
