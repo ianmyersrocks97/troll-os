@@ -89,7 +89,7 @@ The runner (`scaffold/runner/`) enforces different families. Vibe Kanban may be 
 The workstation is Windows. Native on Windows: LM Studio (incumbent), llama-swap/llama-server (CUDA build), Strata, loopback Ollama (host LiteLLM `:4000` is retired per `OWNER_SETTINGS.md` ruling `3.1`). In WSL2/Podman or a Linux VM: Inspect, DBOS and image builds. S0-01 records the actual layout; follow it over this paragraph.
 
 ## IDs
-`HIVE-001…620` masters · `HIVE-621…627` conditional · `ALT:HIVE-5xx` alternates (always with the `ALT:` prefix) · `T13–T89` research tracks · `X01–X33` Audit technology intake · `S0-01…S0-09` Slice 0 · `W00–W27` work orders · `D01–D18` decisions · `L01–L20` release gates · `A/R/O/E##` pack findings · `K##` conflict resolutions (BUILD_PLAN §2).
+`HIVE-001…620` masters · `HIVE-621…720` supplement rows (27 Dec 2026) · `COND:HIVE-621…627` the seven older conditional proposals, never activated (records before 27 Dec 2026 write them without the prefix) · `ALT:HIVE-5xx` alternates (always with the `ALT:` prefix) · `T13–T89` research tracks · `X01–X33` Audit technology intake · `S0-01…S0-09` Slice 0 · `W00–W27` work orders · `D01–D18` decisions · `L01–L20` release gates · `A/R/O/E##` pack findings · `K##` conflict resolutions (BUILD_PLAN §2).
 
 ## Receipt (one per work order, `receipts/<work_id>.yaml` or `.json`)
 ```yaml
