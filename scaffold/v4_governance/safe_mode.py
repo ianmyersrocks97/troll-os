@@ -43,6 +43,7 @@ _DEFAULT_STATE: dict[str, Any] = {
     "drain_errors": [],
     "reconciled_writes": 0,
     "entry_token": None,
+    "acks_sup_ids": [],
     "cleared_by": None,
     "cleared_utc": None,
 }
@@ -66,6 +67,10 @@ def _reject_non_finite(val: str) -> Any:
 
 def _has_surrogate(text: str) -> bool:
     return any(0xD800 <= ord(ch) <= 0xDFFF for ch in text)
+
+
+def _is_valid_token(val: Any) -> bool:
+    return isinstance(val, str) and 1 <= len(val) <= 64 and all(c in "0123456789abcdef" for c in val)
 
 
 def _assert_valid_json_tree(root: Any) -> None:
@@ -196,12 +201,11 @@ class SafeModeCoordinator:
             if val is not None and not isinstance(val, str):
                 raise SafeModeCorruptError(f"safe-mode state '{s_key}' must be null or a string")
         et = state.get("entry_token")
-        if et is not None and (
-            not isinstance(et, str)
-            or not (1 <= len(et) <= 64)
-            or not all(c in "0123456789abcdef" for c in et)
-        ):
+        if et is not None and not _is_valid_token(et):
             raise SafeModeCorruptError("safe-mode state 'entry_token' must be null or a 1-64 lowercase hex string")
+        acks = state.get("acks_sup_ids")
+        if not isinstance(acks, list) or len(acks) > 32 or not all(_is_valid_token(x) for x in acks):
+            raise SafeModeCorruptError("safe-mode state 'acks_sup_ids' must be a list of up to 32 valid hex tokens")
         self._max_generation = max(self._max_generation, gen)
         return state
 
@@ -246,13 +250,15 @@ class SafeModeCoordinator:
                         min_generation: int = 0,
                         drain_rev_floor: int = 0,
                         entry_token: str | None = None,
+                        acks_sup_ids: list[str] | None = None,
                         now_utc: float | None = None) -> dict:
-        if entry_token is not None and (
-            not isinstance(entry_token, str)
-            or not (1 <= len(entry_token) <= 64)
-            or not all(c in "0123456789abcdef" for c in entry_token)
-        ):
+        if entry_token is not None and not _is_valid_token(entry_token):
             raise ValueError("entry_token must be a 1-64 lowercase hex string")
+        clean_acks: list[str] = []
+        if acks_sup_ids is not None:
+            if not isinstance(acks_sup_ids, list) or len(acks_sup_ids) > 32 or not all(_is_valid_token(x) for x in acks_sup_ids):
+                raise ValueError("acks_sup_ids must be a list of up to 32 valid hex tokens")
+            clean_acks = list(acks_sup_ids)
         now = time.time() if now_utc is None else float(now_utc)
         with self._lock:
             state = self._load()
@@ -313,6 +319,7 @@ class SafeModeCoordinator:
                 drain_errors=errors,
                 reconciled_writes=reconciled,
                 entry_token=entry_token,
+                acks_sup_ids=clean_acks,
                 cleared_by=None,
                 cleared_utc=None,
             )
@@ -415,6 +422,7 @@ class SafeModeCoordinator:
                 night_jobs_paused=False,
                 drain_errors=[],
                 entry_token=None,
+                acks_sup_ids=[],
                 cleared_by=actor,
                 cleared_utc=now,
             )
