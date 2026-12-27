@@ -14,14 +14,26 @@ def timestamp(value):
 
 
 def observe(path):
+    """A completed trial must include both independent controller checks."""
+    return _measure(path, interrupted=False)
+
+
+def interrupted_report(path):
+    """Bounded observations without fabricating an exit or accepting the trial."""
+    return _measure(path, interrupted=True)
+
+
+def _measure(path, *, interrupted):
     raw=path.read_bytes()
     data=raw.decode("utf16" if raw.startswith(b"\xff\xfe") else "utf-8-sig")
     rows=[json.loads(line) for line in data.splitlines() if line.strip()]
     def all_of(event):
         return [r for r in rows if r["event"]==event]
     def one(event):
-        row,=all_of(event)
-        return row
+        found=all_of(event)
+        if len(found)!=1:
+            raise ValueError("Expected a single "+event+" record")
+        return found[0]
     if all_of("storage_abort"):
         raise ValueError("Recording cancelled to protect available storage")
     if all_of("recording_failed"):
@@ -47,11 +59,18 @@ def observe(path):
     c=one("checking")
     vm=one("vm_end")
     back=one("backing")
+    if interrupted:
+        if all_of("after") or rows[-1]["event"] not in ("obs_end","controller_error","trial_process_exit"):
+            raise ValueError("Only a missing final controller sample can be described")
+    else:
+        if one("after")["rc"]!=0 or all_of("controller_error"):
+            raise ValueError("Unsuccessful final controller check")
+        if all_of("trial_process_exit") and one("trial_process_exit")["rc"]!=0:
+            raise ValueError("Failed controller process")
     if not (vm["completed"] and vm["health"] is True and vm["rc"]==0 and back["unchanged"]
             and back["sha256"]==c["raw"] and guest("boundaries")["root_readonly"] is True
             and guest("services")["ip_links"]==["lo"] and one("launch")["format"]=="qcow2"
-            and {"start","arm_recording","initial","sway_exit","coordinator_exit","restored","finished"}<=events.keys()
-            and one("after")["rc"]==0):
+            and {"start","arm_recording","initial","sway_exit","coordinator_exit","restored","finished"}<=events.keys()):
         raise ValueError("Missing proof, failed VM or backing change")
     initial=guest("initial")
     if not (initial["uds"] is True and initial["sway"]==initial["coordinator"]=="active"
@@ -83,6 +102,13 @@ def observe(path):
     def http(sample,addr):
         page=sample["t3"].get(addr,{})
         return page.get("http")==200 and page.get("html") and page.get("t3")
+    for tag in (("before",) if interrupted else ("before","after")):
+        sample=one(tag)["sample"]
+        start,end=timestamp(sample["utc"]),timestamp(sample["end_utc"])
+        if not (start<=end and (end<lo if tag=="before" else start>hi)
+                and sample["tailscale"].get("online") is True and sample["t3"].get("owner")=="T3 Code (Beta).exe"
+                and http(sample,"loopback") and http(sample,"own_tail_address")):
+            raise ValueError("Unverified "+tag+" controller endpoint")
     results={
       "log_sha256":sha256(raw).hexdigest(),"disk_sha256":c["raw"],"commit":c["commit"],"slot":c["slot"],
       "observed_down_utc":[a,b],"observed_seconds":round(hi-lo,3),
@@ -164,6 +190,10 @@ def observe(path):
                     and restored["sway"]==restored["coordinator"]=="active" and restored["windows"]>0
                     and len(restored["kiosk"])==1),
     }
+    if interrupted:
+        gates["final_controller_sample"]=False
+        results["incomplete"]=True
+        results["scope"]="Interrupted trial. No terminal controller observation. Never a continuity pass."
     results["continuity_checks"]=gates
     results["failed_checks"]=[name for name,ok in gates.items() if not ok]
     results["observed_continuity"]=all(gates.values())
@@ -180,6 +210,8 @@ def summarize(path):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("log",type=Path)
-    report=observe(p.parse_args().log)
+    p.add_argument("--interrupted",action="store_true",help="Inspect a missing final sample. Always fails.")
+    args=p.parse_args()
+    report=interrupted_report(args.log) if args.interrupted else observe(args.log)
     print(json.dumps(report,indent=2))
     raise SystemExit(0 if report["observed_continuity"] else 1)

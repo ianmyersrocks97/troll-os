@@ -33,6 +33,19 @@ def controller_sample():
     return json.loads(run.stdout)
 
 
+def finish_controller(rc):
+    # Preserve the WSL exercise exit even if the separate Windows sample stalls.
+    start=host_probe.utc()
+    log(event="trial_process_exit",rc=rc,utc=start)
+    try:
+        final=controller_sample()
+    except Exception as exc:
+        log(event="controller_error",kind=type(exc).__name__,start_utc=start,utc=host_probe.utc())
+        return rc or 1
+    log(event="after",rc=rc,sample=final)
+    return rc
+
+
 def samples(done):
     while not done.is_set():
         start = host_probe.utc()
@@ -238,8 +251,7 @@ def main():
                     watcher.join(timeout=60)
                 if engine.ident:
                     engine.join()
-    log(event="after",rc=vm.returncode,sample=controller_sample())
-    return vm.returncode
+    return finish_controller(vm.returncode)
 
 
 if __name__ == "__main__":

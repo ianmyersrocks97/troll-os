@@ -55,7 +55,11 @@ def parser_check():
     def add(event,**kw):rows.append(dict(event=event,**kw))
     def guest(tag,s,**kw):
         add('guest',row={'event':tag,'uptime':s,**kw},observed_utc=utc(s),host_arrival_utc=utc(s+.04))
-    add("before",headless_t3=True,obs_seconds=100)
+    def edge(t):
+        page={"http":200,"html":True,"t3":True}
+        return dict(utc=utc(t),end_utc=utc(t+.5),tailscale={"online":True},
+                    t3={"loopback":page.copy(),"own_tail_address":page.copy(),"owner":"T3 Code (Beta).exe"})
+    add("before",headless_t3=True,obs_seconds=100,sample=edge(-3))
     add("checking",slot="fake",commit="f"*40,raw="a"*64)
     add("launch",format="qcow2")
     add("sample_error",start_utc=utc(1),utc=utc(3))  # ends before arming the exercise
@@ -82,9 +86,9 @@ def parser_check():
     add("backing",unchanged=True,sha256="a"*64)
     add("recording_ended",utc=utc(141),decode_rc=0,ffmpeg_rc=0,streams={"format":{"duration":120},"streams":[{"nb_read_frames":3600,"codec_name":"h264"},{"codec_name":"aac"}]})
     add("receiver_ended",rc=0)
-    add("obs_end",rc=0)
     add("obs_engine",row={"event":"content_pass"})
-    add("after",rc=0)
+    add("obs_end",rc=0)
+    add("after",rc=0,sample=edge(143))
     with tempfile.TemporaryDirectory() as tmp:
         p=Path(tmp)/"parsing-only.jsonl"
         p.write_text("".join(json.dumps(r)+"\n" for r in rows),encoding="utf8")
@@ -93,9 +97,30 @@ def parser_check():
         assert out['host_obs']['in_window_samples']==3 and out['host_ffmpeg']['in_window_samples']==3
         assert out["local_receiver"]["matches_recording"] is True
         negative=trial_controls.check(p,"f"*40,"a"*64,"fake")
-        assert len(negative["checks_on_modified_copies"])==30
+        assert len(negative["checks_on_modified_copies"])==38
         assert out["host_t3"]["possible_outage_errors"]==0 and out["host_t3"]["sampling_errors_whole_trial"]==1
         assert negative["baseline_pass"] and "ALREADY_FAILED" not in negative["checks_on_modified_copies"].values()
+        try:
+            trial_summary.interrupted_report(p)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("misclassified a completed run")
+        missing=p.with_name("terminal-timeout.jsonl")
+        missing.write_text("".join(json.dumps(r)+"\n" for r in rows[:-1]),encoding="utf8")
+        for ending in (None,{"event":"trial_process_exit","rc":0},{"event":"controller_error"}):
+            if ending:
+                with missing.open("a",encoding="utf8") as f:
+                    f.write(json.dumps(ending)+"\n")
+            try:
+                trial_summary.observe(missing)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("missing controller accepted")
+            partial=trial_summary.interrupted_report(missing)
+            assert partial["incomplete"] and not partial["observed_continuity"]
+            assert partial["failed_checks"]==["final_controller_sample"]
         with p.open("a",encoding="utf8") as f:
             f.write(json.dumps({"event":"storage_abort"})+"\n")
         try:
@@ -103,7 +128,7 @@ def parser_check():
             raise AssertionError("accepted a storage abort")
         except ValueError as ex:
             assert "storage" in str(ex)
-        print("Parser-only mock. Time margins, storage abort, overlay parameters, wrong-host refusal, and 30 mutations OK. Payload",sum(map(len,args)))
+        print("Parser-only mock. Three interrupted endings refused. 38 modified trials OK. Payload",sum(map(len,args)))
 
 
 def session_check():
@@ -268,6 +293,15 @@ def storage_check():
         p.terminate.assert_called_once()
         assert log.call_args.kwargs["event"]=="storage_abort"
     print("Recorder budget and simulated low-space stop OK")
+    with patch.object(trial,"controller_sample",side_effect=TimeoutError()),patch.object(trial,"log") as log:
+        assert trial.finish_controller(0)==1
+        assert [x.kwargs["event"] for x in log.call_args_list]==["trial_process_exit","controller_error"]
+        assert log.call_args_list[0].kwargs["rc"]==0 and log.call_args_list[-1].kwargs["kind"]=="TimeoutError"
+    with patch.object(trial,"controller_sample",return_value={"test":True}),patch.object(trial,"log") as log:
+        assert trial.finish_controller(9)==9
+        assert [x.kwargs["event"] for x in log.call_args_list]==["trial_process_exit","after"]
+        assert log.call_args_list[-1].kwargs["rc"]==9
+    print("Final sample timeout and nonzero wrapper exit preserved separately")
 
 
 def file_growth_check():

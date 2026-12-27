@@ -51,7 +51,15 @@ def check(log,commit,disk,slot):
       ("health_responded",lambda rows:touch(rows,"still_down",uds=True)),
       ("kiosk_present",lambda rows:touch(rows,"during",kiosk=[42])),
       ("short_outage",lambda rows:touch(rows,"still_down",uptime=marker(rows,"down")["row"]["uptime"]+58)),
-      ("bad_after_status",lambda rows:one(rows,"after").update(rc=1))]
+      ("bad_after_status",lambda rows:one(rows,"after").update(rc=1)),
+      ("no_final_controller",lambda rows:rows.remove(one(rows,"after"))),
+      ("repeated_final_controller",lambda rows:rows.append(one(rows,"after"))),
+      ("final_controller_owner",lambda rows:one(rows,"after")["sample"]["t3"].update(owner="unknown")),
+      ("final_controller_tail",lambda rows:one(rows,"after")["sample"]["t3"]["own_tail_address"].update(http=503)),
+      ("final_controller_loopback",lambda rows:one(rows,"after")["sample"]["t3"]["loopback"].update(t3=False)),
+      ("initial_controller_offline",lambda rows:one(rows,"before")["sample"]["tailscale"].update(online=False)),
+      ("early_final_controller",lambda rows:one(rows,"after")["sample"].update(utc=marker(rows,"down")["observed_utc"])),
+      ("failed_final_probe",lambda rows:rows.append(dict(event="controller_error")))]
     results={}
     with tempfile.TemporaryDirectory(prefix="hx-trial-copy-") as tmp:
         path=Path(tmp)/"copy.jsonl"
