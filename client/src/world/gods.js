@@ -12,7 +12,7 @@ export const bytesOf = id => { const t = document.getElementById(id); if (!t) th
 export const colourOf = god => `hsl(${Math.round(GODS.indexOf(god) * 137.5 % 360)}, 62%, 62%)`
 export const nameOf = god => PANTHEON_ROSTER[god].name
 export async function loadGod(id, lean) {
-  const pack = await loadGuidePack(THREE, GLTFLoader, bytesOf('god-' + id)), rig = createRig(pack.root)
+  const pack = await loadGuidePack(THREE, GLTFLoader, bytesOf('god-' + id), {god: id, quality: 'lean'}), rig = createRig(pack.root)
   pack.root.traverse(o => {
     if (o.isMesh) {
       o.castShadow = !lean; o.frustumCulled = false

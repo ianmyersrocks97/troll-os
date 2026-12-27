@@ -8,7 +8,7 @@ export function createPlayerBody({THREE, GLTFLoader, bytesOf, createRig, sampleP
   let pack = null, rig = null, cape = null, move = 'thrust', t = 0, shown = false
   const ready = (async () => {
     if (!GLTFLoader || !bytesOf || typeof document === 'undefined') return
-    pack = await loadGuidePack(THREE, GLTFLoader, bytesOf('god-' + id))
+    pack = await loadGuidePack(THREE, GLTFLoader, bytesOf('god-' + id), {god: id, quality: 'lean'})
     const root = pack.root; root.scale.multiplyScalar(TALL); root.name = 'player-body'
     prepareCitizenPack(root, lean); printPack(THREE, root, {lean}); rig = createRig(root)
     root.visible = false; scene.add(root)
