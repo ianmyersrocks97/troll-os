@@ -14,7 +14,10 @@
 from __future__ import annotations
 
 import json
+import math
 import os
+import re
+import secrets
 import tempfile
 import threading
 import time
@@ -44,31 +47,109 @@ class SafeModeActiveError(RuntimeError):
     """A new lease was requested while safe mode is active."""
 
 
+class SafeModeAuthorizationError(PermissionError):
+    """M3 actor or Ed25519 grant authorization failure."""
+
+
+class SafeModeCorruptError(ValueError):
+    """Persisted safe-mode state is corrupt, non-finite, excessively nested, or schema-invalid."""
+
+
+def _reject_non_finite(val: str) -> Any:
+    raise SafeModeCorruptError(f"non-finite JSON constant: {val}")
+
+
+def _has_surrogate(text: str) -> bool:
+    return any(0xD800 <= ord(ch) <= 0xDFFF for ch in text)
+
+
+def _assert_valid_json_tree(root: Any) -> None:
+    stack: list[Any] = [root]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if not isinstance(k, str) or _has_surrogate(k):
+                    raise SafeModeCorruptError("invalid or lone-surrogate JSON key")
+                stack.append(v)
+        elif isinstance(node, list):
+            stack.extend(node)
+        elif isinstance(node, float):
+            if not math.isfinite(node):
+                raise SafeModeCorruptError(f"non-finite float in safe-mode state: {node!r}")
+        elif isinstance(node, str):
+            if _has_surrogate(node):
+                raise SafeModeCorruptError("lone surrogate in safe-mode state string")
+
+
 class SafeModeCoordinator:
     def __init__(self, state_path: str | Path):
         self.state_path = Path(state_path)
         self._lock = threading.RLock()
         self._leases: dict[str, Callable[[], Any] | None] = {}
         self._retry_drains: dict[str, Callable[[], Any]] = {}
+        self._max_generation: int = 0
+        self._unpersisted_drain_errors: list[dict[str, str]] = []
+
+    def _extract_generation_floor(self) -> int:
+        floor = self._max_generation
+        try:
+            raw = self.state_path.read_text(encoding="utf-8", errors="ignore")[:262_144]
+            for m in re.findall(r'"generation"\s*:\s*(\d{1,18})', raw):
+                floor = max(floor, int(m))
+        except OSError:
+            pass
+        return floor
+
+    def _next_recovered_generation(self) -> int:
+        floor = self._extract_generation_floor()
+        candidate = (1 << 48) + secrets.randbelow(1 << 48)
+        return max(floor + 1, candidate)
+
+    def unresolved_drain_errors(self) -> list[dict[str, str]]:
+        with self._lock:
+            return [dict(e) for e in self._unpersisted_drain_errors]
 
     # -- persistence ---------------------------------------------------------------------
     def _load(self) -> dict[str, Any]:
         try:
-            data = json.loads(self.state_path.read_text(encoding="utf-8"))
+            raw_text = self.state_path.read_text(encoding="utf-8")
         except FileNotFoundError:
-            data = {}
+            data: Any = {}
+        except UnicodeDecodeError as exc:
+            raise SafeModeCorruptError(f"corrupt UTF-8 in safe-mode state: {exc}") from exc
+        else:
+            try:
+                data = json.loads(raw_text, parse_constant=_reject_non_finite)
+            except (json.JSONDecodeError, RecursionError) as exc:
+                raise SafeModeCorruptError(f"corrupt safe-mode state JSON: {type(exc).__name__}: {exc}") from exc
         if not isinstance(data, dict):
-            raise ValueError(f"safe-mode state at {self.state_path} is not an object")
+            raise SafeModeCorruptError(f"safe-mode state at {self.state_path} is not an object")
+        _assert_valid_json_tree(data)
         state = {**json.loads(json.dumps(_DEFAULT_STATE)), **data}
         if type(state.get("active")) is not bool:
-            raise ValueError("safe-mode state 'active' must be a bool")
+            raise SafeModeCorruptError("safe-mode state 'active' must be a bool")
         if type(state.get("night_jobs_paused")) is not bool:
-            raise ValueError("safe-mode state 'night_jobs_paused' must be a bool")
+            raise SafeModeCorruptError("safe-mode state 'night_jobs_paused' must be a bool")
         if not isinstance(state.get("drain_errors"), list):
-            raise ValueError("safe-mode state 'drain_errors' must be a list")
+            raise SafeModeCorruptError("safe-mode state 'drain_errors' must be a list")
+        if not isinstance(state.get("drained_leases"), list):
+            raise SafeModeCorruptError("safe-mode state 'drained_leases' must be a list")
         gen = state.get("generation")
         if type(gen) is not int or gen < 0:
-            raise ValueError("safe-mode state 'generation' must be a non-negative int")
+            raise SafeModeCorruptError("safe-mode state 'generation' must be a non-negative int")
+        rw = state.get("reconciled_writes")
+        if type(rw) is not int or rw < 0:
+            raise SafeModeCorruptError("safe-mode state 'reconciled_writes' must be a non-negative int")
+        for ts_key in ("entered_utc", "cleared_utc"):
+            val = state.get(ts_key)
+            if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(val)):
+                raise SafeModeCorruptError(f"safe-mode state '{ts_key}' must be null or a finite number")
+        for s_key in ("reason", "cleared_by"):
+            val = state.get(s_key)
+            if val is not None and not isinstance(val, str):
+                raise SafeModeCorruptError(f"safe-mode state '{s_key}' must be null or a string")
+        self._max_generation = max(self._max_generation, gen)
         return state
 
     def _persist(self, state: dict[str, Any]) -> None:
@@ -77,7 +158,7 @@ class SafeModeCoordinator:
                                    dir=str(self.state_path.parent))
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                json.dump(state, fh, sort_keys=True)
+                json.dump(state, fh, sort_keys=True, allow_nan=False, ensure_ascii=True)
                 fh.flush()
                 os.fsync(fh.fileno())
             os.replace(tmp, self.state_path)
@@ -108,12 +189,14 @@ class SafeModeCoordinator:
 
     # -- safe mode -----------------------------------------------------------------------
     def enter_safe_mode(self, *, reason: str = "user_stop", actor: str = "user",
+                        carry_unresolved: list[dict[str, Any]] | None = None,
                         now_utc: float | None = None) -> dict:
         now = time.time() if now_utc is None else float(now_utc)
         with self._lock:
             state = self._load()
             drained: list[str] = []
-            errors: list[dict] = []
+            errors: list[dict[str, str]] = []
+            seen_errs: set[tuple[str, str]] = set()
             reconciled = 0
             succeeded: set[str] = set()
             failed: dict[str, Callable[[], Any]] = {}
@@ -125,24 +208,40 @@ class SafeModeCoordinator:
                         reconciled += result
                     succeeded.add(lease_id)
                 except Exception as exc:  # one bad callback must never stall the drain
-                    errors.append({"lease_id": lease_id, "error": f"{type(exc).__name__}: {exc}"})
+                    item = {"lease_id": lease_id, "error": f"{type(exc).__name__}: {exc}"}
+                    key = (item["lease_id"], item["error"])
+                    if key not in seen_errs:
+                        seen_errs.add(key)
+                        errors.append(item)
                     if on_drain is not None:
                         failed[lease_id] = on_drain
                 drained.append(lease_id)
+            carried_sources: list[Any] = []
             if state.get("active") is True:
-                for prev in state.get("drain_errors") or []:
-                    if isinstance(prev, dict):
-                        prev_lid = str(prev.get("lease_id") or "")
-                        if prev_lid and prev_lid in pending:
-                            continue
-                        errors.append(dict(prev))
-                    else:
-                        errors.append({"lease_id": "unknown", "error": str(prev)})
+                carried_sources.extend(state.get("drain_errors") or [])
+            if carry_unresolved:
+                carried_sources.extend(carry_unresolved)
+            for prev in carried_sources:
+                if isinstance(prev, dict):
+                    prev_lid = str(prev.get("lease_id") or "")
+                    if prev_lid and prev_lid in pending:
+                        continue
+                    item = {"lease_id": prev_lid or "unknown", "error": str(prev.get("error", prev))}
+                else:
+                    item = {"lease_id": "unknown", "error": str(prev)}
+                key = (item["lease_id"], item["error"])
+                if key not in seen_errs:
+                    seen_errs.add(key)
+                    errors.append(item)
             self._retry_drains.update(failed)
-            state.pop("recovered_corrupt_state", None)
-            state.update(
+            self._unpersisted_drain_errors = [dict(e) for e in errors]
+            next_gen = max(int(state["generation"]), self._max_generation) + 1
+            clean_state: dict[str, Any] = {
+                k: json.loads(json.dumps(v)) for k, v in _DEFAULT_STATE.items()
+            }
+            clean_state.update(
                 active=True,
-                generation=int(state["generation"]) + 1,
+                generation=next_gen,
                 entered_utc=now,
                 reason=f"{reason}" if actor == "user" else f"{reason} (by {actor})",
                 night_jobs_paused=True,
@@ -152,55 +251,87 @@ class SafeModeCoordinator:
                 cleared_by=None,
                 cleared_utc=None,
             )
-            self._persist(state)
+            self._persist(clean_state)
+            self._max_generation = max(self._max_generation, next_gen)
+            self._unpersisted_drain_errors = []
             for lease_id in succeeded:
                 self._retry_drains.pop(lease_id, None)
             self._leases.clear()
-            return state
+            return clean_state
+
+    def _prepare_exit_locked(self, *, actor: str, grant_envelope: dict | None,
+                             user_verifier: Any, require_grant: bool,
+                             recover_corrupt: bool) -> tuple[dict[str, Any], bool]:
+        if actor != "user":
+            raise SafeModeAuthorizationError("M3: only the user may clear safe mode")
+        recovered_corrupt = False
+        try:
+            state = self._load()
+        except SafeModeCorruptError as exc:
+            if not recover_corrupt:
+                raise
+            if require_grant or grant_envelope is not None or user_verifier is not None:
+                raise SafeModeAuthorizationError("cannot verify generation-bound grant against corrupt safe-mode state") from exc
+            state = json.loads(json.dumps(_DEFAULT_STATE))
+            state["generation"] = self._next_recovered_generation()
+            recovered_corrupt = True
+        if require_grant or grant_envelope is not None or user_verifier is not None:
+            if grant_envelope is None or user_verifier is None:
+                raise SafeModeAuthorizationError("user grant and verifier required to clear safe mode")
+            try:
+                from .trust_ladder import DOMAIN_USER_GRANT
+            except ImportError:  # imported as a top-level module
+                from trust_ladder import DOMAIN_USER_GRANT  # type: ignore
+            payload = user_verifier.verify_envelope(DOMAIN_USER_GRANT, grant_envelope)
+            bound = {"op": EXIT_GRANT_OP, "generation": state["generation"]}
+            if not isinstance(payload, dict) or {k: payload.get(k) for k in bound} != bound:
+                raise SafeModeAuthorizationError("user grant is not bound to this safe-mode generation")
+        return state, recovered_corrupt
+
+    def verify_exit_authorization(self, *, actor: str = "user", grant_envelope: dict | None = None,
+                                  user_verifier=None, require_grant: bool = False,
+                                  recover_corrupt: bool = False) -> None:
+        with self._lock:
+            self._prepare_exit_locked(
+                actor=actor,
+                grant_envelope=grant_envelope,
+                user_verifier=user_verifier,
+                require_grant=require_grant,
+                recover_corrupt=recover_corrupt,
+            )
 
     def exit_safe_mode(self, *, actor: str = "user", grant_envelope: dict | None = None,
                        user_verifier=None, require_grant: bool = False,
                        recover_corrupt: bool = False,
                        now_utc: float | None = None) -> dict:
-        if actor != "user":
-            raise PermissionError("M3: only the user may clear safe mode")
         now = time.time() if now_utc is None else float(now_utc)
         with self._lock:
-            recovered_corrupt = False
-            try:
-                state = self._load()
-            except (json.JSONDecodeError, ValueError) as exc:
-                if not recover_corrupt:
-                    raise
-                if require_grant or grant_envelope is not None or user_verifier is not None:
-                    raise PermissionError("cannot verify generation-bound grant against corrupt safe-mode state") from exc
-                state = json.loads(json.dumps(_DEFAULT_STATE))
-                recovered_corrupt = True
-            if require_grant or grant_envelope is not None or user_verifier is not None:
-                if grant_envelope is None or user_verifier is None:
-                    raise PermissionError("user grant and verifier required to clear safe mode")
-                try:
-                    from .trust_ladder import DOMAIN_USER_GRANT
-                except ImportError:  # imported as a top-level module
-                    from trust_ladder import DOMAIN_USER_GRANT  # type: ignore
-                payload = user_verifier.verify_envelope(DOMAIN_USER_GRANT, grant_envelope)
-                bound = {"op": EXIT_GRANT_OP, "generation": state["generation"]}
-                if not isinstance(payload, dict) or {k: payload.get(k) for k in bound} != bound:
-                    raise PermissionError("user grant is not bound to this safe-mode generation")
-            state.pop("error", None)
-            state.pop("errors", None)
-            state.update(
+            state, recovered_corrupt = self._prepare_exit_locked(
+                actor=actor,
+                grant_envelope=grant_envelope,
+                user_verifier=user_verifier,
+                require_grant=require_grant,
+                recover_corrupt=recover_corrupt,
+            )
+            gen = int(state["generation"]) if recovered_corrupt else max(int(state["generation"]), self._max_generation)
+            clean_state: dict[str, Any] = {
+                k: state.get(k, json.loads(json.dumps(v))) for k, v in _DEFAULT_STATE.items()
+            }
+            clean_state.update(
                 active=False,
+                generation=gen,
                 night_jobs_paused=False,
                 drain_errors=[],
                 cleared_by=actor,
                 cleared_utc=now,
             )
             if recovered_corrupt:
-                state["recovered_corrupt_state"] = True
-            self._persist(state)
+                clean_state["recovered_corrupt_state"] = True
+            self._persist(clean_state)
+            self._max_generation = max(self._max_generation, gen)
             self._retry_drains.clear()
-            return state
+            self._unpersisted_drain_errors = []
+            return clean_state
 
     def status(self) -> dict:
         with self._lock:
@@ -208,4 +339,4 @@ class SafeModeCoordinator:
 
 
 __all__ = ["DATA_CLASS_MAX", "EXIT_GRANT_OP", "HANDSFREE_LEVEL", "SafeModeActiveError",
-           "SafeModeCoordinator"]
+           "SafeModeAuthorizationError", "SafeModeCoordinator", "SafeModeCorruptError"]

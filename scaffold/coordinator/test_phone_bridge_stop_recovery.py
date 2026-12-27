@@ -305,3 +305,165 @@ def test_r12_malformed_and_corrupt_safe_mode_json_fail_closed_and_recover(tmp_pa
     assert r_ok.status_code == 200 and r_ok.json()["safe_mode"]["recovered_corrupt_state"] is True, r_ok.text
     rc_ok = d_cor.post("/api/v4/phone/command", content=cmd_c, headers=_sign_headers(signer, "p-r12c", "POST", "/api/v4/phone/command", cmd_c, nonce="r12-cor2"))
     assert rc_ok.status_code == 200, rc_ok.text
+
+
+def test_r13_corrupt_recovery_blocks_grant_replay_and_handles_edge_corruptions(tmp_path: Path):
+    from scaffold.v4_governance.trust_ladder import generate_host_key
+
+    _, desktop, companion, _, state_dir = _make_app_and_clients(tmp_path, "r13_corrupt_edge")
+    signer, pub_hex = _new_device_key()
+    _pair_device(desktop, companion, signer, pub_hex, "p-r13c")
+
+    # P1-1: Gen-1 grant must never clear a later STOP after corrupt-state recovery (including across restart).
+    uk = generate_host_key(state_dir / "keys" / "r13_user.pem")
+    sm = SafeModeCoordinator(state_dir / "v4_safe_mode.json")
+    assert sm.enter_safe_mode(reason="g1")["generation"] == 1
+    g1_grant = uk.sign_grant({"op": "exit_safe_mode", "generation": 1})
+    assert sm.exit_safe_mode(actor="user", grant_envelope=g1_grant, user_verifier=uk.verifier)["active"] is False
+    assert sm.enter_safe_mode(reason="g2")["generation"] == 2
+    try:
+        sm.exit_safe_mode(actor="user", grant_envelope=g1_grant, user_verifier=uk.verifier)
+        raise AssertionError("gen-1 grant must fail against gen-2")
+    except PermissionError:
+        pass
+    (state_dir / "v4_safe_mode.json").write_text("{corrupt", encoding="utf-8")
+    _, d_rec = _rebuild_clients(state_dir)
+    assert d_rec.post("/api/system/clear-stop", headers=USER_HDR, json={}).status_code == 200
+    sm2 = SafeModeCoordinator(state_dir / "v4_safe_mode.json")
+    assert sm2.enter_safe_mode(reason="post_recover")["generation"] > 2
+    try:
+        sm2.exit_safe_mode(actor="user", grant_envelope=g1_grant, user_verifier=uk.verifier)
+        raise AssertionError("gen-1 grant must never replay after corrupt recovery")
+    except PermissionError:
+        pass
+    assert d_rec.post("/api/system/clear-stop", headers=USER_HDR, json={}).status_code == 200
+
+    # P2-6a/b: Deep nesting, non-finite metadata, and lone surrogate all fail closed (409) and recover cleanly (200).
+    edge_payloads = [
+        "[" * 1200 + "]" * 1200,
+        '{"active": true, "night_jobs_paused": true, "drain_errors": [], "entered_utc": NaN}',
+        '{"active": true, "night_jobs_paused": true, "drain_errors": [], "reason": "\\ud800"}',
+    ]
+    for i, raw in enumerate(edge_payloads):
+        (state_dir / "stop_health.json").write_text(json.dumps({"incomplete": False, "stage_errors": {}, "errors": []}), encoding="utf-8")
+        (state_dir / "v4_safe_mode.json").write_text(raw, encoding="utf-8")
+        _, d_edge = _rebuild_clients(state_dir)
+        cmd = json.dumps({"text": f"Edge block {i}", "idempotency_key": f"r13-e-{i}"}).encode()
+        rc = d_edge.post("/api/v4/phone/command", content=cmd, headers=_sign_headers(signer, "p-r13c", "POST", "/api/v4/phone/command", cmd, nonce=f"r13-eb{i}"))
+        assert rc.status_code == 409 and rc.json()["error_code"] == "incomplete_stop", (i, rc.text)
+        rcl = d_edge.post("/api/system/clear-stop", headers=USER_HDR, json={})
+        assert rcl.status_code == 200 and rcl.json()["safe_mode"]["recovered_corrupt_state"] is True, (i, rcl.text)
+
+    # P2-6c: Filesystem PermissionError during recovery must return 503, never 403.
+    with patch.object(SafeModeCoordinator, "_persist", side_effect=PermissionError("fs denied")):
+        rp = d_edge.post("/api/system/clear-stop", headers=USER_HDR, json={})
+    assert rp.status_code == 503 and rp.json()["error_code"] == "incomplete_stop", rp.text
+
+
+def test_r13_pending_stop_blocks_live_phone_and_marker_mkdir_error_still_stops(tmp_path: Path):
+    import asyncio
+    import httpx
+
+    app, desktop, companion, _, state_dir = _make_app_and_clients(tmp_path, "r13_pending_live")
+    signer, pub_hex = _new_device_key()
+    _pair_device(desktop, companion, signer, pub_hex, "p-r13p")
+
+    # P1-2a: Held-open barge-in body after marker creation blocks signed phone command on the same event loop.
+    async def _run_held_barge_in():
+        release = asyncio.Event()
+        cmd = json.dumps({"text": "Blocked live pending", "idempotency_key": "r13-live-1"}).encode()
+        hdrs = _sign_headers(signer, "p-r13p", "POST", "/api/v4/phone/command", cmd, nonce="r13-lv1")
+        async def _slow_body():
+            await release.wait()
+            yield b"{}"
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1:8765") as ac:
+            task = asyncio.create_task(ac.post("/api/voice/barge-in", headers={**USER_HDR, "Content-Type": "application/json"}, content=_slow_body()))
+            for _ in range(50):
+                if (state_dir / "stop_pending.json").exists():
+                    break
+                await asyncio.sleep(0.01)
+            assert (state_dir / "stop_pending.json").exists()
+            r_mid = await ac.post("/api/v4/phone/command", content=cmd, headers=hdrs)
+            assert r_mid.status_code == 409 and r_mid.json()["error_code"] == "incomplete_stop", r_mid.text
+            release.set()
+            r_bi = await task
+            assert r_bi.status_code == 200, r_bi.text
+
+    asyncio.run(_run_held_barge_in())
+    assert desktop.post("/api/system/clear-stop", headers=USER_HDR, json={}).status_code == 200
+
+    # P1-2b: Malformed barge-in returns 400 and leaves phone execution blocked live and across restart.
+    rb_bad = desktop.post("/api/voice/barge-in", headers={**USER_HDR, "Content-Type": "application/json"}, content=b"{bad")
+    assert rb_bad.status_code == 400, rb_bad.text
+    cmd_b = json.dumps({"text": "Blocked after malformed barge", "idempotency_key": "r13-malb-1"}).encode()
+    assert companion.post("/api/v4/phone/command", content=cmd_b, headers=_sign_headers(signer, "p-r13p", "POST", "/api/v4/phone/command", cmd_b, nonce="r13-mb1")).status_code == 409
+    _, d2 = _rebuild_clients(state_dir)
+    assert d2.post("/api/v4/phone/command", content=cmd_b, headers=_sign_headers(signer, "p-r13p", "POST", "/api/v4/phone/command", cmd_b, nonce="r13-mb2")).status_code == 409
+    assert d2.post("/api/system/clear-stop", headers=USER_HDR, json={}).status_code == 200
+
+    # P2-5: Marker-directory PermissionError during STOP still latches membrane, returns 503 (never 500), and blocks phone.
+    real_mkdir = Path.mkdir
+    mk_calls = {"n": 0}
+    def _deny_first_mkdir(self, *a, **kw):
+        mk_calls["n"] += 1
+        if mk_calls["n"] <= 2:
+            raise PermissionError("marker mkdir denied")
+        return real_mkdir(self, *a, **kw)
+    with patch.object(Path, "mkdir", _deny_first_mkdir):
+        rm = d2.post("/api/stop", headers=USER_HDR)
+    assert rm.status_code == 503 and rm.json()["stop_latched"] is True and any("stop_pending:" in e for e in rm.json()["errors"]), rm.text
+    assert d2.post("/api/v4/phone/command", content=cmd_b, headers=_sign_headers(signer, "p-r13p", "POST", "/api/v4/phone/command", cmd_b, nonce="r13-mb3")).status_code == 409
+    assert d2.post("/api/system/clear-stop", headers=USER_HDR, json={}).status_code == 200
+    with patch.object(Path, "mkdir", side_effect=PermissionError("mkdir denied")):
+        rm2 = d2.post("/api/stop", headers=USER_HDR)
+    assert rm2.status_code == 503 and any("stop_pending:" in e for e in rm2.json()["errors"]), rm2.text
+    assert d2.post("/api/v4/phone/command", content=cmd_b, headers=_sign_headers(signer, "p-r13p", "POST", "/api/v4/phone/command", cmd_b, nonce="r13-mb4")).status_code == 409
+
+
+def test_r13_failed_sm_persist_preserves_drains_and_failed_clear_stays_blocked(tmp_path: Path):
+    import os
+
+    _, desktop, companion, _, state_dir = _make_app_and_clients(tmp_path, "r13_partial_io")
+    signer, pub_hex = _new_device_key()
+    _pair_device(desktop, companion, signer, pub_hex, "p-r13io")
+
+    # P1-3: Failed drain + denied v4_safe_mode.json replace survives restart on retry STOP.
+    real_replace = os.replace
+    orig_enter = SafeModeCoordinator.enter_safe_mode
+    calls = {"n": 0}
+    def _bad_drain():
+        calls["n"] += 1
+        raise RuntimeError("unpersisted boom")
+    def _enter_seed(self, *a, **kw):
+        if calls["n"] == 0:
+            self.register_lease("lease-unpersisted", on_drain=_bad_drain)
+        return orig_enter(self, *a, **kw)
+    def _deny_sm(src, dst):
+        if "v4_safe_mode" in str(dst):
+            raise OSError("sm replace denied")
+        return real_replace(src, dst)
+
+    with patch.object(SafeModeCoordinator, "enter_safe_mode", _enter_seed), \
+            patch("scaffold.coordinator.server.os.replace", side_effect=_deny_sm):
+        r1 = desktop.post("/api/stop", headers=USER_HDR)
+    assert r1.status_code == 503 and calls["n"] == 1, r1.text
+    _, d2 = _rebuild_clients(state_dir)
+    r2 = d2.post("/api/stop", headers=USER_HDR)
+    assert r2.status_code == 503 and any("safe_mode_drain[lease-unpersisted]:" in e for e in r2.json()["errors"]), r2.text
+    assert d2.post("/api/system/clear-stop", headers=USER_HDR, json={}).status_code == 200
+    assert d2.post("/api/stop", headers=USER_HDR).status_code == 200
+
+    # P1-4: Denied stop_health.json replace during clear-stop keeps execution blocked live and after restart.
+    def _deny_health(src, dst):
+        if "stop_health" in str(dst):
+            raise OSError("health replace denied")
+        return real_replace(src, dst)
+    with patch("scaffold.coordinator.server.os.replace", side_effect=_deny_health):
+        rcl = d2.post("/api/system/clear-stop", headers=USER_HDR, json={})
+    assert rcl.status_code == 503 and rcl.json()["error_code"] == "incomplete_stop", rcl.text
+    cmd = json.dumps({"text": "Blocked after partial clear", "idempotency_key": "r13-pc-1"}).encode()
+    assert d2.post("/api/v4/phone/command", content=cmd, headers=_sign_headers(signer, "p-r13io", "POST", "/api/v4/phone/command", cmd, nonce="r13-pc1")).status_code == 409
+    _, d3 = _rebuild_clients(state_dir)
+    assert d3.post("/api/v4/phone/command", content=cmd, headers=_sign_headers(signer, "p-r13io", "POST", "/api/v4/phone/command", cmd, nonce="r13-pc2")).status_code == 409
+    assert d3.post("/api/system/clear-stop", headers=USER_HDR, json={}).status_code == 200
+    assert d3.post("/api/v4/phone/command", content=cmd, headers=_sign_headers(signer, "p-r13io", "POST", "/api/v4/phone/command", cmd, nonce="r13-pc3")).status_code == 200
