@@ -41,7 +41,7 @@ function inspectPack(bytes) {
   }
 }
 
-async function admittedBytes(bytes) {
+async function admittedBytes(bytes, {god, quality}) {
   if (!(bytes instanceof ArrayBuffer) || bytes.byteLength < 32 || bytes.byteLength > GUIDE_PACK_LIMIT) {
     throw invalid('missing, invalid, or oversized bytes')
   }
@@ -53,6 +53,7 @@ async function admittedBytes(bytes) {
   const hex = Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('')
   const metadata = matches.find(pin => pin.sha256 === hex)
   if (!metadata) throw invalid('unrecognized file hash')
+  if (god && metadata.god !== god || quality && metadata.quality !== quality) throw invalid('belongs to another guide or quality')
   inspectPack(copy)
   return {copy, metadata}
 }
@@ -79,7 +80,7 @@ function disposeTree(tree) {
 }
 
 /**
- * Open the admitted local pack of one god. Embedded pictures use ImageLoader through
+ * Open the admitted local pack of one god; slot ({god, quality}) refuses an admitted pack that is somebody else's. Embedded pictures use ImageLoader through
  * TextureLoader so img-src blob: is sufficient even when connect-src is none.
  * Call pose with elapsed seconds for the selected expression; life adds breathing
  * (seconds, 0..1 amount) and walking (strides taken, 0..1 amount) to it. head is
@@ -89,9 +90,9 @@ function disposeTree(tree) {
  * upright in the right fist (extras.stands: how high the fist rides on it). dispose owns the loaded GPU resources and
  * removes the guide from its parent.
  */
-export async function loadGuidePack(THREE, GLTFLoader, bytes) {
+export async function loadGuidePack(THREE, GLTFLoader, bytes, slot = {}) {
   if (THREE?.REVISION !== '187' || typeof GLTFLoader !== 'function') throw invalid('unsupported loader')
-  const {copy, metadata} = await admittedBytes(bytes)
+  const {copy, metadata} = await admittedBytes(bytes, slot)
   const manager = new THREE.LoadingManager()
   const blobUrls = new Set()
   manager.setURLModifier(url => {

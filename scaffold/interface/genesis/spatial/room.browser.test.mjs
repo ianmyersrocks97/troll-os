@@ -89,7 +89,7 @@ test('verified GLB, actual WebGL loss, same-place recovery, lean rig and unavail
     window.loss.loseContext()
     return true
   }),true)
-  const interrupted=await wait(p,{actual:'2.5D',source:'baked-pose',after:before.frames})
+  const interrupted=await wait(p,{actual:'2.5D',source:'board-portrait',after:before.frames})
   assert.match(interrupted.reason,/interrupt/)
   assert.equal(await p.locator('.roomComposition').getAttribute('data-slot'),'slot:place:P05')
   assert.notEqual((await stamp(p)).checksum,shot.checksum)
@@ -100,7 +100,7 @@ test('verified GLB, actual WebGL loss, same-place recovery, lean rig and unavail
   // This time no restore event is sent. The user's Retry must build a new
   // renderer, retain the selected page and match the previous image.
   const contexts=await p.evaluate(()=>{window.loss.loseContext();return window.roomGL().length})
-  const lostAgain=await wait(p,{actual:'2.5D',source:'baked-pose',after:recovered.frames})
+  const lostAgain=await wait(p,{actual:'2.5D',source:'board-portrait',after:recovered.frames})
   await btn(p,'Retry 3D').click()
   const rebuilt=await wait(p,{actual:'3D',source:'glb-full',after:lostAgain.frames})
   assert.equal(rebuilt.reason,'')
@@ -116,7 +116,7 @@ test('verified GLB, actual WebGL loss, same-place recovery, lean rig and unavail
   assert.deepEqual(await p.evaluate(()=>window.csp),[])
 
   const n=await open(t,{block3D:true})
-  const f=await wait(n,{actual:'2.5D',source:'baked-pose'})
+  const f=await wait(n,{actual:'2.5D',source:'board-portrait'})
   assert.match(f.reason,/unavailable/)
   await btn(n,'Open Notes').click()
   await n.evaluate(()=>{window.noGL=false})
@@ -212,7 +212,7 @@ test('pointer and keyboard move the room, Stop survives hiding, the original men
   await p.keyboard.press('Home')
   const reset=await wait(p,{after:tilted.frames})
   await btn(p,'2.5D').click()
-  const b0=await wait(p,{actual:'2.5D',source:'baked-pose',after:reset.frames})
+  const b0=await wait(p,{actual:'2.5D',source:'board-portrait',after:reset.frames})
   const fixed=await stamp(p)
   await stage(p).press('ArrowRight')
   const b1=await wait(p,{after:b0.frames})
@@ -306,7 +306,7 @@ test('one complete expression preview restores the starting pose, Stop latches a
   const p=await open(t,{reduced:false,width:390,height:844,touch:true})
   await wait(p,{source:'glb-full'})
   await btn(p,'2.5D').tap()
-  await wait(p,{actual:'2.5D',source:'baked-pose'})
+  await wait(p,{actual:'2.5D',source:'board-portrait'})
   await room(p).evaluate(section=>{
     window.played=[]
     new MutationObserver(()=>{
@@ -385,4 +385,116 @@ test('the input stream zooms with + and -, Pause stops, and arrows, Home and typ
   await p.keyboard.type('p-')
   assert.equal(await p.locator('#command').inputValue(),'p-') // other characters still reach the command line
   assert.equal(await zoom(),'Z2')
+})
+
+// Keep every pack from opening until window.release() is called.
+const hold=p=>p.evaluate(()=>{
+  const digest=crypto.subtle.digest.bind(crypto.subtle),gate=new Promise(open=>{window.release=open})
+  crypto.subtle.digest=async(...a)=>{await gate;return digest(...a)}
+})
+const named=(p,anchor)=>p.locator(`#homeRoom [data-anchor=${anchor}]`)
+
+test('a second finger never leaves a quiet stage coarse', {timeout:90_000},async t=>{
+  const p=await open(t,{reduced:false})
+  await wait(p,{actual:'3D',source:'glb-full'})
+  await btn(p,'2.5D').click();await wait(p,{actual:'2.5D'})      // nobody breathes here: no later frame can hide a missing one
+  const width=()=>stage(p).evaluate(c=>c.width),full=await width()
+  const finger=(type,id,x)=>stage(p).evaluate((c,{type,id,x})=>{
+    const b=c.getBoundingClientRect()
+    c.setPointerCapture=()=>{}
+    c.dispatchEvent(new PointerEvent(type,{pointerId:id,button:0,clientX:b.left+b.width*x,clientY:b.top+b.height*.4,bubbles:true}))
+  },{type,id,x})
+  await finger('pointerdown',1,.3);await finger('pointermove',1,.4)
+  await p.waitForFunction(w=>document.getElementById('roomCanvas').width<w,full)
+  await finger('pointerdown',2,.6);await finger('pointerup',2,.6)
+  await p.waitForTimeout(300)
+  assert.ok(await width()<full,'the first finger still holds the stage')
+  await finger('pointerup',1,.4)
+  await p.waitForFunction(w=>document.getElementById('roomCanvas').width===w,full,{timeout:5_000})
+})
+
+test('while a pack opens nobody stands under another name, and coming back ends as loaded', {timeout:90_000},async t=>{
+  const p=await open(t)
+  const first=await wait(p,{actual:'3D',source:'glb-full'})
+  await hold(p)
+  await btn(p,'Next guide').click()
+  const pending=await wait(p,{actual:'3D',source:'loading',after:first.frames})
+  assert.deepEqual(pending.absent,['guide','prop'])
+  assert.equal(await named(p,'guide').count(),0);assert.equal(await named(p,'prop').count(),0)
+  assert.ok(pending.triangles<first.triangles,'Poseidon is not drawn')
+  await btn(p,'Previous guide').click()
+  const back=await wait(p,{actual:'3D',source:'glb-full',after:pending.frames})
+  assert.deepEqual(back.absent,[]);assert.equal(back.reason,'')
+  assert.equal(await named(p,'guide').innerText(),'◇\nPoseidon')
+  await p.evaluate(()=>window.release())
+})
+
+test('switching motion off while the next guide is on his way does not lend his name to the one who stands there', {timeout:90_000},async t=>{
+  const p=await open(t,{reduced:false})
+  await wait(p,{actual:'3D',source:'glb-full'})
+  await p.waitForFunction(()=>window.genieRoom.asleep,null,{timeout:40_000})
+  await hold(p)
+  await btn(p,'Next guide').click()
+  await p.waitForTimeout(300)
+  assert.equal(await room(p).getAttribute('data-guide'),'poseidon')
+  await p.emulateMedia({reducedMotion:'reduce'})
+  await p.waitForFunction(()=>document.getElementById('homeRoom').dataset.guide==='daedalus')
+  const pending=await wait(p,{actual:'3D',source:'loading'})
+  assert.deepEqual(pending.absent,['guide','prop'])
+  await p.evaluate(()=>window.release())
+  const here=await wait(p,{actual:'3D',source:'glb-full',after:pending.frames})
+  assert.deepEqual(here.absent,[]);assert.equal(await named(p,'guide').innerText(),'◇\nDaedalus')
+})
+
+test('choosing a scene while the next guide is on his way empties his place until he walks in', {timeout:90_000},async t=>{
+  const p=await open(t,{reduced:false})
+  await wait(p,{actual:'3D',source:'glb-full'})
+  await p.waitForFunction(()=>window.genieRoom.asleep,null,{timeout:40_000})
+  const full=(await info(p)).triangles
+  await hold(p)
+  await btn(p,'Next guide').click()
+  await btn(p,'Next scene').click()
+  assert.equal(await room(p).getAttribute('data-guide'),'daedalus')
+  await p.waitForFunction(()=>window.genieRoom.source==='loading')
+  const pending=await info(p)
+  assert.deepEqual(pending.absent,['guide','prop']);assert.ok(pending.triangles<full,'Poseidon is not drawn')
+  assert.equal(await btn(p,'Inspect guide').isDisabled(),true)
+  await p.evaluate(()=>window.release())
+  await p.waitForFunction(()=>window.genieRoom.source==='glb-full'&&!window.genieRoom.moving&&window.genieRoom.asleep,null,{timeout:60_000})
+  assert.deepEqual((await info(p)).absent,[]);assert.equal(await named(p,'guide').innerText(),'◇\nDaedalus')
+  assert.equal(await btn(p,'Inspect guide').isDisabled(),false)
+})
+
+test('the pedestal is named for the picture shown', {timeout:90_000},async t=>{
+  const p=await open(t)
+  const first=await wait(p,{actual:'3D',source:'glb-full'})
+  await btn(p,'Next guide').click()
+  await wait(p,{actual:'3D',source:'glb-full',after:first.frames})
+  assert.equal(await named(p,'prop').innerText(),'◇\nWinged calipers')
+  await p.evaluate(()=>window.roomGL().at(-1).getExtension('WEBGL_lose_context').loseContext())
+  await wait(p,{actual:'2.5D'})
+  assert.equal(await named(p,'prop').innerText(),'◇\nFeathered wings')
+})
+
+test('a later guide offers only what is there: no pack, then no drawing, then no pose either', {timeout:120_000},async t=>{
+  const gone=['atlas-full','relief-atlas-scenes','pose-relief-atlas']
+  const expected=[
+    {actual:'3D',source:'board-relief',absent:['prop']},
+    {actual:'2.5D',source:'baked-pose',absent:['prop']},
+    {actual:'2.5D',source:'illustration',absent:['guide','prop']}]
+  for(const [i,want] of expected.entries()){
+    const p=await open(t,{desk:true})
+    assert.equal(await p.evaluate(ids=>ids.filter(id=>{const n=document.getElementById(id);n?.remove();return n}).length,gone.slice(0,i+1)),i+1)
+    await btn(p,'Home Room').click()
+    await wait(p,{actual:'3D',source:'glb-full'})
+    await btn(p,'Previous guide').click()
+    const s=await wait(p,want)
+    assert.deepEqual(s.absent,want.absent)
+    for(const anchor of ['guide','prop'])assert.equal(await named(p,anchor).count(),want.absent.includes(anchor)?0:1,anchor)
+    assert.equal(await btn(p,'Inspect guide').isDisabled(),want.absent.includes('guide'))
+    if(i){
+      assert.equal(s.reason,'Guide figure unavailable')
+      assert.match(await room(p).innerText(),/Guide figure unavailable/)
+    }
+  }
 })

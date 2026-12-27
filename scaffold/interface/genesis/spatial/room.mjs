@@ -134,7 +134,13 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     modal?.replaceChildren()
   }
   function report(info,anchors){
+    const shows=i=>i?.actual+' '+(i?.absent??''),changed=shows(lastFrame)!==shows(info)
     lastFrame=info
+    if(changed){                                              // 3D and the drawings show different things, or nothing
+      const at=markers.contains(document.activeElement)&&document.activeElement.dataset.anchor
+      syncBeacons()
+      if(at)Array.from(markers.children).find(b=>b.dataset.anchor===at)?.focus()
+    }
     if(coming&&info.actual!=='3D')queueMicrotask(settle)      // nobody can walk in any more
     view.dataset.mode=info.actual;view.dataset.source=info.source
     view.dataset.frames=String(info.frames)
@@ -147,6 +153,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     if(R.status.textContent!==status)R.status.textContent=status
     R.retry.hidden=!info.reason||model.stopped
     updateShow()
+    R.portraitButton.disabled=!!info.absent?.includes('guide')
     R.lens.paint()
     layoutMarkers(anchors)
     syncTruth()
@@ -157,7 +164,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     b.append(el('span',{'aria-hidden':'true'},'◇'),text(title))
     return b
   }
-  const propTitle=()=>model.style==='3D'?model.guide.carries:model.guide.frames[model.guide.prop-1].title
+  const propTitle=()=>(lastFrame?.actual??model.style)==='3D'?model.guide.carries:model.guide.frames[model.guide.prop-1].title
   function syncBeacons(){uiDirty=true
     if(model.nodes){
       markers.replaceChildren(...model.nodes.map(n=>beacon(n.id,n.title,
@@ -167,8 +174,8 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     }else{
       markers.replaceChildren(...(R.treeLink.disabled?[]:[beacon('tree','World tree',overview,'Explore World tree')]),
         ...(recordFor(model.world,MEMORY)?[beacon('book','Notes',()=>select(MEMORY),'Open Notes')]:[]),
-        beacon('prop',propTitle(),()=>setFocus('prop'),'Inspect '+propTitle()),
-        beacon('guide',model.guide.name,()=>setFocus('guide'),'Focus on '+model.guide.name))
+        ...(lastFrame?.absent?.includes('prop')?[]:[beacon('prop',propTitle(),()=>setFocus('prop'),'Inspect '+propTitle())]),
+        ...(lastFrame?.absent?.includes('guide')?[]:[beacon('guide',model.guide.name,()=>setFocus('guide'),'Focus on '+model.guide.name)]))
     }
     R.wide.hidden=model.focus==='wide'&&zone!=='Z3'
   }
@@ -392,7 +399,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     if(key===godKey)return
     godKey=key
     const bytes=templatePackBytes(packTemplateId(model.guide.id,model.detail))
-    godMount.offer(bytes).then(state=>{
+    godMount.offer(bytes,{god:model.guide.id,quality:model.detail==='Lean'?'lean':'full'}).then(state=>{
       if(!view||godKey!==key)return
       syncTruth()
     })
@@ -862,7 +869,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
       block('roomAlert',R.status,R.retry,R.waitBox)) // the wait note sits under the stage, in view on a phone too
     R.portrait=el('canvas',{role:'img'})
     portrait=createPress(R.portrait)
-    const portraitButton=label(button('',()=>setFocus('guide'),'roomPortrait'),'Inspect guide')
+    const portraitButton=R.portraitButton=label(button('',()=>setFocus('guide'),'roomPortrait'),'Inspect guide')
     portraitButton.append(R.portrait)
     R.name=button('',showGuides,'roomName')
     R.role=text('','roomRole')

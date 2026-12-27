@@ -43358,11 +43358,12 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		"chasing"
 	];
 	var idleTurn = 0;
+	var idleEnd = 0;
 	function idleAct() {
 		if (document.hidden || clockParam || state.page || state.menu || state.reduced || state.calm || cmd.value || bus.state !== "idle" || engine?.shape !== "breathe" || engine.stats.targetFPS !== 15) return;
 		const shape = genie.get(IDLES[idleTurn++ % IDLES.length]);
 		engine.signal("custom", { shape });
-		setTimeout(() => {
+		idleEnd = setTimeout(() => {
 			if (engine.shape === shape.id) engine.signal("rest");
 		}, 7e3);
 	}
@@ -43459,6 +43460,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		engine?.wake();
 	}
 	function signal(type, message, data = {}, { queue = false, mock = false, state } = {}) {
+		clearTimeout(idleEnd);
 		if (type === "steps" && data.value === void 0) data = { value: panels.step / 4 };
 		const show = () => {
 			meter.hidden = type !== "progress";

@@ -206,7 +206,7 @@ export function createPress(canvas,staged=__GLYPHS__){
       previous.extreme===extreme&&previous.exposure===exposure?previous.words:null
     previous=null
     if(!last&&!area)background.fill(paperColour)
-    if(keep&&!active)active=new Uint8Array(cols*rows)
+    if(!active)active=new Uint8Array(cols*rows)
     seen.fill(0)
     let used=0,distinct=0
     for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
@@ -253,7 +253,7 @@ export function createPress(canvas,staged=__GLYPHS__){
       }
       ids[n]=id
       if(!seen[id]){seen[id]=1;distinct++}
-      if(keep)active[n]=mean>15?1:0
+      active[n]=mean>15?1:0
       const pix=y*ch*dw+x*cw*4
       if(id===0){
         if(area||last&&past)for(let iy=0;iy<ch;iy++){
@@ -312,7 +312,15 @@ export function createPress(canvas,staged=__GLYPHS__){
     if(area)out.putImageData(paper,0,0,x0*cw,y0*ch,(x1-x0)*cw,(y1-y0)*ch)
     else out.putImageData(paper,0,0)
     if(keep)previous={words,contrast,palette,extreme,exposure}
-    counts=area?counts:{used,distinct}
+    if(area){                            // the totals are of the whole view, also when only a part was printed
+      used=distinct=0
+      seen.fill(0)
+      for(let n=0;n<ids.length;n++){
+        used+=active[n]
+        if(!seen[ids[n]]){seen[ids[n]]=1;distinct++}
+      }
+    }
+    counts={used,distinct}
     return {cols,rows,...counts}
   }
 

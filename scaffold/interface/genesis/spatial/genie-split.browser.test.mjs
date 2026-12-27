@@ -129,6 +129,16 @@ test('Lightning split enforces Pantheon tier, holds at most 2 packs, survives ca
   await p.evaluate(() => { window.most = 0 })
   await btn(p, 'Lightning split').click()
   await p.waitForFunction(() => window.genieRoom.showing === 'split')
+  // While both halves are up and the room is still about the Genie, nothing offers to inspect him.
+  const offers = await p.evaluate(async () => {
+    const seen = []
+    while (document.getElementById('homeRoom').dataset.guide === 'genie') {
+      if (window.genieRoom.held === 2) seen.push(!!document.querySelector('#homeRoom [data-anchor=guide]') || !document.querySelector('.roomPortrait').disabled)
+      await new Promise(requestAnimationFrame)
+    }
+    return seen
+  })
+  assert.ok(offers.length > 3 && !offers.slice(2).includes(true), 'offered ' + offers)
   await rest(p, 'loki')
   const done = await info(p)
   assert.ok(done.most <= 2, `full split held <= 2 packs, saw ${done.most}`)

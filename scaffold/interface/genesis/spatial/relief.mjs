@@ -29,7 +29,7 @@ function glow(c,x,y,r,col){
   c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
 }
 
-export function drawHorizon(c,{guide,scene,images},u=0,v=0,gl=false){
+export function drawHorizon(c,{guide,scene,images,focus},u=0,v=0,gl=false){
   c.save()
   const sky=c.createLinearGradient(0,0,0,660)
   sky.addColorStop(0,'#090617');sky.addColorStop(.42,guide.shadow+'4a')
@@ -43,6 +43,11 @@ export function drawHorizon(c,{guide,scene,images},u=0,v=0,gl=false){
     const left=600-span*uv[2]/uv[3]/2
     c.globalAlpha=gl?.86:.77
     c.drawImage(images.panorama,...uv,left,gl?62:70,1200-left*2,span)
+    if(gl&&focus!=='scenes'){             // behind the lit temple a scene needs more light to be told from the next one
+      c.globalCompositeOperation='lighter';c.globalAlpha=.55
+      c.drawImage(images.panorama,...uv,left,62,1200-left*2,span)
+      c.globalCompositeOperation='source-over'
+    }
     c.globalAlpha=1
   }
   const night=c.createLinearGradient(0,0,0,675)
@@ -325,7 +330,7 @@ export function drawRelief(c,state,tilt,layout){
   const px=279
   orrery(c,px,289,195,guide.shadow)
   stand(c,px,561,155,78)
-  if(state.relief&&(guide.id==='poseidon'||!images)){
+  if(state.relief&&!images){
     const [sx,sy,sw,sh]=reliefRect(guide,state.heldPose??emotion)
     const scale=534/sh,w=sw*scale
     c.fillStyle='#020206da';c.beginPath();c.ellipse(px,559,146,27,0,0,TAU);c.fill()
