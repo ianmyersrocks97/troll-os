@@ -17,13 +17,14 @@ def test_master_bytes_are_unchanged():
 def test_supplement_joins_and_is_not_ready():
     rows = registry.load_catalog_rows()
     assert [row["id"] for row in rows] == [f"HIVE-{n:03d}" for n in range(1, 721)]
-    assert len(OPERATIONS) == 620 and catalog_files.size() == 720
-    for row in rows[620:]:
+    built = [row for row in rows if not row["review_flag"].startswith("NOT READY")]
+    assert [row["id"] for row in built] == sorted(OPERATIONS) and catalog_files.size() == 720
+    for row in (row for row in rows if row not in built):
         entry = registry.get_catalog_entry(row["id"])
         assert not entry["operation"] and not entry["live_backed"] and entry["availability"] == "blocked"
         assert entry["blocked_reason"].startswith("NOT READY: not built yet")
     report = registry.verify_catalog_bindings()
-    assert report["gate_passed"] and report["total_catalog_rows"] == 720 and report["verified_count"] == 620
+    assert report["gate_passed"] and report["total_catalog_rows"] == 720 and report["verified_count"] == len(OPERATIONS)
 
 
 def test_asking_for_an_unbuilt_row_gives_the_reason():

@@ -19,6 +19,7 @@ DATA_CLASS_MAX = "P0"
 _PACKS = (
     "office_tools", "productivity", "development", "web_tools", "app_tools",
     "media", "geometry", "interactive", "inference", "knowledge", "devices", "platform_tools",
+    "work_graph", "record_recovery", "code_history",
 )
 
 

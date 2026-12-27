@@ -115,7 +115,7 @@ def test_focus5_story_timeline_and_skills_and_catalog(tmp_path: Path):
              for n in (0, 200, 400, 600)]
     assert all(not page["creator_engines"] for page in pages[1:])
     rows = [row for page in pages for row in page["items"]]
-    assert len({row["id"] for row in rows}) == len(rows) == 620
+    assert len({row["id"] for row in rows}) == len(rows) == len(OPERATIONS)
     for row in rows:
         if row["availability"] == "blocked" or row["id"] not in REQUESTS:
             assert "prompt" not in row and "attachments" not in row
