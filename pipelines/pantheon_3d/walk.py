@@ -79,11 +79,11 @@ def resample(frames, t):
     return a[i] * (1 - f) + a[(i + 1) % len(a)] * f
 
 
-def footfall(z, stride):
+def footfall(z, stride, down=.5):
     """One foot over a looping stride -> (planted flags, forward places, 0..1 rise). Planted, it goes back at exactly walking pace;
     lifted, it comes forward the way the walk brings its own foot from furthest back to furthest front, spread over the whole swing."""
     n = len(z)
-    on, length = int(np.argmax(z)), n // 2                           # down for half the stride: longer, and he reaches out from under his robe
+    on, length = int(np.argmax(z)), int(n * down)                    # a person's half stride: longer, and he reaches out from under his robe
     k = (np.arange(n) - on) % n
     planted, duty = k <= length, length / n
     front = float(np.mean(z)) + stride * duty / 2

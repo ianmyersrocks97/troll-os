@@ -46,7 +46,22 @@ free arm. All start and end exactly as he stands. They add 37 to 50 kB to a pack
 - The keys are data: the `WORK` and `HAND_OVER` tables in `pack_home.py`. `act()` draws a smooth line through them, speeds up into a hit and stops there.
 - The arm angles were solved once from where each palm has to be, for that body and that grip. Change a skeleton or a grip and they need another look.
 - Items with `level` keep pointing the same way while the arm moves; the others turn with the hand. `pack.mjs` turns a staff about the fist.
-- Nothing has fingers, so a hand plucks, writes or rubs with the whole palm, and the abacus beads and lyre strings do not move by themselves.
+- The 24 have no fingers, so a hand plucks, writes or rubs with the whole palm, and the abacus beads and lyre strings do not move by themselves.
+
+## Fingers (27 December)
+`make_god.py pack` ends with `fingers.py` (numpy only): it takes the finished full and lean pack and adds finger bones, so `pack_home.py` and the 48 packs
+stay as they are. What it found is in the job's `fingers.json`.
+- Found on the skin, no marks: how far each point is from the wrist along the skin, and where that map forks. Shortest and lowest fork = thumb; exactly
+  four more = five fingers (`J_Bip_R_Thumb1..3`, `Index`, `Middle`, `Ring`, `Little`), anything else = a mitten (thumb and `Middle1..3`). No thumb to be sure
+  of: the hand stays as it was and the record says why.
+- The grip is the bones' rest pose, so no clip but GIVE and TAKE (free hand) has finger keys. Each joint closes until it touches the shaft, measured on the
+  item 24 cm up or down from where the hand held it; the thumb is laid on from the other side. Skin may go 1.5 mm in.
+- Forearm and wrist turn in every clip so that the fist stands across the shaft (at most 120 and 60 degrees); what is left over, the item gives in.
+- An item without a shaft (orb, book, drive) is held by a slightly curled hand under it.
+- `extras.palm` and `extras.core` tell `pack.mjs` where the fist and the shaft's middle are. A pack without them stands as before.
+- Limits: skin between two fingers that have grown together can go up to 8 mm in (Thor). A thick or twisted thing, like the snakes on Hermes' staff, gets a
+  weak grip. The lean mesh is coarse at the hands and shows cracks, with or without fingers.
+- A cape that has grown onto the elbow in the mesh rises with that arm (Skadi, EXCITEMENT). Tighter arm weights did not help; the mesh would have to be cut there.
 
 ## Limits
 - Faces move (blink, brows, smile, frown, open mouth) only in the Home Room packs, not in the full `god_*.glb` files.
@@ -55,7 +70,7 @@ free arm. All start and end exactly as he stands. They add 37 to 50 kB to a pack
 - Cloth is part of the body mesh and follows the bones; it does not simulate.
 - All 24 are in the Home Room build (161 MB, opens in about 3 s). No Draco or Meshopt, because its loader rejects both. If opening ever gets slow,
   gzip the packs in the page first: about 30% smaller.
-- Hands are one bone each: no fingers.
+- The 24 installed gods still have one bone per hand; new packs get fingers (below).
 
 ## Tried and dropped: SkinTokens for the rig
 It gave each god a different number of bones (76, then 40), many predicted joints were outside the body, and its weights tied capes to arms and
@@ -80,6 +95,15 @@ look at `DIR/steps/n1_pictures/LOOK_AT_THIS.png`, then run `DIR/graph.json` agai
 - `HIVE_PANTHEON_ART` is the folder with the 24 gods' pictures, `HIVE_PANTHEON_FACES` the Python of the face environment, with
   `face_landmarker.task` in that environment's top folder.
 
+### From a plain wish (26 December)
+`python -m scaffold.exec_graph wish "Make me ..." --folder DIR`: the prompt engine (`scaffold/prompt_ir/creation.py`) sorts the wish into must-haves in its own words, facts
+the model adds, and open questions; it picks two or four legs; then HIVE's local model fills in the order (`IntentPlanner.fill`), the check judges it, a refused order goes
+back with the reason (three tries), then the pictures are painted and the run stops for somebody to look. `DIR/wish.json` keeps every question and raw answer. `GUIDE` in
+`god_driver.py` says what a painter needs in an order. Nobody edits an order: when it is no good, improve `GUIDE` or the check and start again from the wish.
+Each prompt is worded for the model that reads it, from `scaffold/prompt_ir/fixtures/models.json`; what the painter was told is in the picture job's `words.json`. `--seed` is for
+comparing two pictures.
+`hem()` measures where a long robe ends, so `robe` in `MARKS` is only needed where it is wrong.
+
 ### What nine more taught us (26 December)
 The gods of the city adverts were made this way. What the engine cannot see for itself goes in `MARKS` in `make_god.py`, by name, after looking:
 - A side view that strides gives the mesh four shoes (Thor). `TURN` asks for feet together, which works for most; where the legs still stride, `views` leaves the
@@ -92,6 +116,21 @@ The gods of the city adverts were made this way. What the engine cannot see for 
   only the outside. Not for everybody: on boots and leather it opens cracks.
 - No words put Janus' second face on the back of his head. `mend_back` edits the finished back view once more.
 - `install_walkers.py GODS_DIR NAME...` puts lean packs in the walkers of the World Tree. That gives no seat, role or place in the Home Room.
+
+## Animals, and photographs of real things (27 December)
+A four-legged animal is made like a god up to the mesh, then goes its own way: `make_god.py animal_mesh` and `animal_body`, `examples/animal.json` for the hive.
+- The mesher wants every view at one scale, but its cutter fills the frame with each. `one_scale()` measures the outlines first and gives the short ones more room.
+- Nobody marks joints: `skeleton_animal.find()` finds them on the mesh or refuses, and then the step photographs the bare mesh so that a person can see why.
+- `animal_pack.py` writes the .glb in numpy, 26 bones with STAND and WALK, both by formula: no captured motion in it. `blender/animal_shots.py` only takes the pictures.
+- scipy is pinned with its hashes in `requirements-animal.lock`; it was already in the runtime.
+- Pictures taken from slightly above give a body that leans: `settled()` puts it on its feet, up to 12 degrees. A tail that hangs to the floor counted as a fifth leg: `hangs_down()`, `part_tail()`.
+- `cast` (0-99) asks for another mesh from the same approved pictures; it is no new picture, so the yes still holds. It cannot mend what the pictures disagree about.
+- `make_god.shaft_in_the_fist()`: a strap on one side of a spear moved it out of the hand, because the packer trusted the bounding box.
+
+The painter does not know every old thing by name. An order's item, or the being itself, may name a photograph: `item_picture`, `look_picture`. It lives outside this
+repository in its own folder with a `source.json`: museum, object, page, licence, SHA-256 and in plain words what it shows. Without a free licence, or when a byte
+differs, the order is refused. The prompt engine tells the painter what to take from the photograph; without one everything is as before.
+On a day when others fill the PC's memory, `HIVE_COMFY_HEADROOM_GB=6` leaves card memory free and reads the models and a mesh's picture features (10 GB) from files. Slower, but it gets through.
 
 ## Adding or changing a god
 Mark the nine joints in `gods.json` on the front view (body heights: x from the middle, z from the floor), run `finish.py`, then look at

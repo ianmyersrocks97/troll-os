@@ -1,0 +1,200 @@
+{
+  "graph_id": "7d4a9f6e-dcdd-4a70-8c94-2989984a82a0",
+  "schema_version": "1.0.0",
+  "status": "draft",
+  "agent": {
+    "pantheon_id": "daedalus",
+    "mcp_server": "pantheon-3d",
+    "sandbox_root": ""
+  },
+  "intent": {
+    "raw_dialogue": "",
+    "distilled_prompt": "Make one new four-legged animal in 3D that stands and walks.",
+    "deliverable_summary": "Made {{name}}: a 3D animal with a skeleton that stands and walks, not installed. It has no blink and no trot."
+  },
+  "parameters": {
+    "name": {
+      "type": "string",
+      "value": "mossback",
+      "default": "mossback",
+      "label": "Name",
+      "constraints": {
+        "pattern": "[a-z][a-z_]{1,22}[a-z]"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    },
+    "animal": {
+      "type": "string",
+      "value": "red deer stag",
+      "default": "red deer stag",
+      "label": "Kind of animal",
+      "constraints": {
+        "pattern": "[a-z][a-z ]{1,30}[a-z]"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    },
+    "look": {
+      "type": "string",
+      "value": "large and heavy, with a deep chest and a lean belly, short russet coat, darker along the spine, cream throat and rump, long narrow head, upright leaf-shaped ears, dark brown eyes, slim legs with black cloven hooves, short cream tail, wide brown antlers with six points each, thick green moss growing on the neck and along the back",
+      "default": "large and heavy, with a deep chest and a lean belly, short russet coat, darker along the spine, cream throat and rump, long narrow head, upright leaf-shaped ears, dark brown eyes, slim legs with black cloven hooves, short cream tail, wide brown antlers with six points each, thick green moss growing on the neck and along the back",
+      "label": "What the animal looks like",
+      "constraints": {
+        "pattern": "[^\\x00-\\x1f{}]{12,600}"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    },
+    "colour": {
+      "type": "color_hex",
+      "value": "#9fd08a",
+      "default": "#9fd08a",
+      "label": "Colour of its light",
+      "constraints": {
+        "pattern": "^#[0-9A-Fa-f]{6}$"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "hue_wheel",
+        "live_preview": false
+      }
+    },
+    "seed": {
+      "type": "integer",
+      "value": 7,
+      "default": 7,
+      "label": "Seed",
+      "constraints": {
+        "min": 0,
+        "max": 2147483647,
+        "step": 1
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "slider",
+        "live_preview": false
+      }
+    },
+    "look_picture": {
+      "type": "string",
+      "value": "",
+      "default": "",
+      "label": "Photograph to paint the being from",
+      "constraints": {
+        "pattern": "|[a-z0-9][a-z0-9_.-]{1,60}"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    },
+    "cast": {
+      "type": "integer",
+      "value": 0,
+      "default": 0,
+      "label": "Another mesh from the same pictures",
+      "constraints": {
+        "min": 0,
+        "max": 99,
+        "step": 1
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "slider",
+        "live_preview": false
+      }
+    },
+    "seen": {
+      "type": "string",
+      "value": "",
+      "default": "",
+      "label": "Code of the pictures you looked at",
+      "constraints": {
+        "pattern": "[0-9a-f]{0,12}"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    }
+  },
+  "nodes": [
+    {
+      "node_id": "n1_pictures",
+      "depends_on": [],
+      "layer1_plain_english": "Painted {{name}}, a {{animal}}, from the side, the front and the back.",
+      "layer2_param_refs": [
+        "name",
+        "animal",
+        "look",
+        "colour",
+        "seed",
+        "look_picture"
+      ],
+      "layer3_execution": {
+        "engine": "python_script",
+        "tool_name": "pantheon.animal",
+        "command_template": "paint_animal(name={{name}}, animal={{animal}}, look={{look}}, colour={{colour}}, seed={{seed}}, look_picture={{look_picture}})",
+        "deterministic": false
+      }
+    },
+    {
+      "node_id": "n2_look",
+      "depends_on": [
+        "n1_pictures"
+      ],
+      "layer1_plain_english": "Somebody looked at the pictures and said yes.",
+      "layer2_param_refs": [
+        "seen"
+      ],
+      "layer3_execution": {
+        "engine": "python_script",
+        "tool_name": "pantheon.approve",
+        "command_template": "approve_pictures(seen={{seen}})",
+        "deterministic": true
+      }
+    },
+    {
+      "node_id": "n3_mesh",
+      "depends_on": [
+        "n2_look"
+      ],
+      "layer1_plain_english": "Built the animal in 3D from its pictures, all brought to one scale.",
+      "layer2_param_refs": [
+        "cast"
+      ],
+      "layer3_execution": {
+        "engine": "python_script",
+        "tool_name": "pantheon.animal_mesh",
+        "command_template": "build_animal(cast={{cast}})",
+        "deterministic": false
+      }
+    },
+    {
+      "node_id": "n4_body",
+      "depends_on": [
+        "n3_mesh"
+      ],
+      "layer1_plain_english": "Found its joints on the mesh, gave it a skeleton, a stand and a walk.",
+      "layer2_param_refs": [],
+      "layer3_execution": {
+        "engine": "python_script",
+        "tool_name": "pantheon.animal_body",
+        "command_template": "rig_animal()",
+        "deterministic": false
+      }
+    }
+  ]
+}

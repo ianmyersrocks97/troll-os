@@ -340,6 +340,8 @@ def restore_everyday():
         mine = None
     if not mine:
         vram_swap.restore_lmstudio()
+    if not port_open(urllib.parse.urlsplit(EVERYDAY_URL).port):      # LM Studio restarted itself meanwhile; its server does not come back alone
+        vram_swap._run_lms("server", "start")
     _complete(EVERYDAY_URL, model, COMPLETION_TIMEOUT_S)
     say(f"everyday model {model} is loaded and answering")
 

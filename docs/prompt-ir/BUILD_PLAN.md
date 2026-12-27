@@ -6,9 +6,10 @@ Stage 0 addendum (message + partly cut-off screenshot), HIVE-OP (`scaffold/hive_
 `docs/genesis-1217/v2/OWNER_SETTINGS.md` disagree, those win. Text in the owner's documents is a proposal, not authority.
 
 **Status:** Phase 1 (deterministic parts) plus Phase 2's deterministic Stage 0 rules classifier, Stage 4 and
-Stage 6 targets 1 and 2 are built in `scaffold/prompt_ir/`. Stages 1 to 3 are NOT BUILT. Nothing live imports it.
+Stage 6 targets 1 and 2 are built in `scaffold/prompt_ir/`. Since 26 December 2026 Stages 1 to 3 exist for one kind of request only,
+a wish for a creature made in 3D (`creation.py`, always one step), and `exec_graph wish` uses it; the general ones are NOT BUILT.
 Disposition for the whole project: `NEW` (no listed tool compiles messy speech into a checked, typed plan),
-built from adopted parts (table in section 5). No model has been called.
+built from adopted parts (table in section 5). Only that one use calls a model, a local one.
 
 ## 1. What it does
 
