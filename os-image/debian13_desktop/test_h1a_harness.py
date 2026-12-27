@@ -303,6 +303,12 @@ def test_render_path_is_named_and_must_agree_with_webgl2(g):
     assert g.room_render_verdict(lying) == (False, "page claims webgl2 but a fresh webgl2 context is refused")
     ok, why = g.room_render_verdict(_room_probe(webgl2=True))                # webgl2 offered but the room fell back
     assert ok is False and "settled on its fallback" in why                  # fallback counts only when WebGL2 is refused
+    # the god slice is another canvas: healthy there while the stage shows its 2.5D or stand-in is still a failed room
+    for stage in ({"frames": 2, "actual": "2.5D", "source": "baked-pose"}, {"frames": 2, "actual": "3D", "source": "local-fallback"}):
+        split = dict(gl, stats=stage)
+        assert g.render_path(split) == "fallback" and g.room_render_verdict(split)[0] is False
+    ok, why = g.room_render_verdict(dict(gl, god={"path": "fallback", "label": "God slice unavailable"}))
+    assert ok is False and "god slice" in why
     assert g.render_path(_room_probe(stats={"frames": 1})) == "unknown"
     assert g.room_render_verdict(_room_probe(stats={"frames": 1}))[0] is False
 
@@ -395,6 +401,7 @@ def test_settled_means_a_mounted_slice_or_a_fallback_with_its_reason(g):
     assert not g.render_settled(_loading())
     # before the pack is offered at all the page shows the bare fallback label: not an answer either
     assert not g.render_settled(_room_probe(god={"path": "fallback", "label": g.GOD_FALLBACK_LABEL}))
+    assert not g.render_settled(dict(_mounted(), stats={"frames": 3, "actual": "3D", "source": "loading"}))   # stage still loading
     assert not g.render_settled({"_error": {"ok": False}})
 
 
@@ -467,6 +474,15 @@ def test_fallback_gate_always_puts_webgl_back_and_needs_a_fallback_room_in_betwe
     rooms = iter([_mounted(), _mounted(), _mounted()])
     monkeypatch.setattr(g, "wait_room", lambda timeout=0: (True, next(rooms)))
     assert g.gate_room_fallback()["status"] == "FAIL" and ops == [False, True]
+    # WebGL is back and the stage draws 3D, but the slice failed or never finished loading: not a recovered room
+    monkeypatch.setattr(g, "GOD_SETTLE_TIMEOUT", 0)
+    monkeypatch.setattr(g, "settle_render", lambda p, timeout=0, real=g.settle_render: real(p, 0))
+    for last in (dict(_mounted(), god=_room_probe()["god"], ds={"god": "fallback"}), dict(_loading(), stats=_mounted()["stats"])):
+        rooms = iter([_mounted(), _room_probe(), last])
+        monkeypatch.setattr(g, "wait_room", lambda timeout=0: (True, next(rooms)))
+        row = g.gate_room_fallback()
+        assert row["status"] == "FAIL" and row["measured"]["webgl_restored"]["verdict"]
+    ops.clear()
     # the kiosk refused the op (no gate socket): FAIL, and nothing is reloaded
     ops.clear()
     monkeypatch.setattr(g, "set_webgl", lambda enabled: ops.append(enabled) or {"ok": False})

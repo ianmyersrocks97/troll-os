@@ -10,6 +10,7 @@ Ornith / Antidoom `admitted: false` while MODEL_SEATS lists Ornith under a clear
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +23,17 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PACKS_PATH = _REPO_ROOT / "scaffold" / "config" / "model_packs.json"
 DEFAULT_PINS_PATH = _REPO_ROOT / "pins.yaml"
 DEFAULT_HW_PROFILE_PATH = _REPO_ROOT / "scaffold" / "config" / "hardware_profile.json"
-ALLOWED_LICENSES = frozenset({"apache-2.0", "mit", "bsd-3-clause", "bsd-2-clause", "isc"})
+ALLOWED_LICENSES = frozenset({"apache-2.0", "mit"})
+_SHA256_RE = re.compile(r"^(?:sha256:)?[0-9a-f]{64}$")
+
+
+def _path_basename(raw_path: str) -> str:
+    parts = [p for p in re.split(r"[/\\]+", raw_path.strip()) if p]
+    return parts[-1] if parts else ""
+
+
+def _is_valid_sha256(value: Any) -> bool:
+    return isinstance(value, str) and bool(_SHA256_RE.fullmatch(value.strip().lower()))
 
 
 def _load_json(path: Path) -> dict[str, Any]:
@@ -61,7 +72,7 @@ def _match_pin(model_name: str, pins_models: dict[str, Any]) -> tuple[str | None
                 candidates.add(_strip_model_ext(val))
         p_val = entry.get("path")
         if isinstance(p_val, str) and p_val.strip():
-            candidates.add(_strip_model_ext(Path(p_val).name))
+            candidates.add(_strip_model_ext(_path_basename(p_val)))
         if low in candidates:
             return key, entry
     return None, None
@@ -73,7 +84,7 @@ def _match_hw_files(model_name: str, hw_files: list[dict[str, Any]]) -> list[dic
     for row in hw_files:
         if not isinstance(row, dict):
             continue
-        stem = _strip_model_ext(Path(str(row.get("path", ""))).name)
+        stem = _strip_model_ext(_path_basename(str(row.get("path", ""))))
         if stem == low or any(stem == f"{low}{suf}" for suf in ("-q4-k-m", "-mxfp4", "-bf16")):
             hits.append(row)
     return hits
@@ -96,7 +107,7 @@ def evaluate_model_availability(
     pin_key, pin = _match_pin(model_name, pins_models)
     hw_hits = _match_hw_files(model_name, hw_files)
 
-    has_hash = bool(pin and isinstance(pin.get("sha256") or pin.get("digest"), str) and (pin.get("sha256") or pin.get("digest")))
+    has_hash = bool(pin and _is_valid_sha256(pin.get("sha256") or pin.get("digest")))
     pin_license = str(pin.get("license", "")).strip().lower() if pin else ""
     pin_license_ok = pin_license in ALLOWED_LICENSES
     pin_admitted = bool(pin and pin.get("status") == "ADMITTED")

@@ -50,6 +50,10 @@ const settled = (p, mode) => p.waitForFunction(m => {
   return room?.dataset.godSlice === m && window.genieRoom?.idle
 }, mode, {timeout: 25_000})
 const label = p => p.locator('#godSliceLabel').innerText()
+// A label can be in the page and still not be on it: count only words the viewer can see.
+const shown = (p, words) => p.locator('#homeRoom').evaluate((room, words) => [...room.querySelectorAll('*')].some(n =>
+  !n.children.length && n.textContent.includes(words) && n.getBoundingClientRect().width > 0 &&
+  n.checkVisibility({opacityProperty: true, visibilityProperty: true})), words)
 const btn = (p, name) => p.getByRole('button', {name, exact: true})
 
 check('Poseidon pack is admitted, mounts as a real WebGL canvas, and rest schedules nothing', async t => {
@@ -81,6 +85,7 @@ check('a god whose pack is missing falls back to the board drawing with the visi
   await settled(p, 'fallback')
   await p.waitForFunction(() => window.genieRoom?.source === 'board-relief', null, {timeout: 30000})
   assert.match(await label(p), new RegExp(FALLBACK_LABEL))
+  assert.ok(await shown(p, 'Board drawing · pack unavailable'), 'the stage says so where it can be read')
   assert.equal(await p.locator('#godSlice').evaluate(n => n.hidden), true)
   assert.equal(await p.locator('#godSlice canvas').count(), 0, 'old asset canvas removed')
   await btn(p, 'Previous guide').click()
@@ -93,14 +98,16 @@ check('no WebGL: fallback label says 3D is unavailable and the room stays usable
   await settled(p, 'fallback')
   assert.match(await label(p), /God slice unavailable · showing existing room/)
   assert.match(await label(p), /3D unavailable/)
+  assert.ok(await shown(p, '3D unavailable'))
   assert.equal(await p.locator('#godSlice canvas').count(), 0)
 })
 
-check('WebGL context loss on the slice falls back with a visible label', async t => {
+check('WebGL context loss on the slice falls back and leaves the visible stage alone', async t => {
   const p = await open(t)
   await settled(p, 'pack')
   await p.locator('#godSlice canvas').evaluate(c => c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
   await settled(p, 'fallback')
-  assert.match(await label(p), /WebGL context lost/)
+  assert.match(await label(p), /WebGL context lost/)      // for diagnosis only: this label is not drawn
+  assert.deepEqual(await p.evaluate(() => [genieRoom.actual, genieRoom.source, genieRoom.reason]), ['3D', 'glb-full', ''], 'the stage people see is another canvas and stays whole')
   assert.equal(await p.locator('#godSlice canvas').count(), 0)
 })

@@ -43043,6 +43043,22 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		};
 	}
+	function createIntentConfirmHandler({ coordinator, proposalId, planSha256, onStatus } = {}) {
+		return (e) => {
+			if (!e || e.isTrusted !== true) {
+				onStatus?.("Approval refused: requires a real keyboard or pointer interaction.");
+				return Promise.resolve(false);
+			}
+			const modality = e.detail === 0 ? "keyboard" : "pointer";
+			return Promise.resolve(coordinator.confirmIntent(proposalId, modality, planSha256)).then(() => {
+				onStatus?.(`Plan approved (${modality}).`);
+				return true;
+			}, (err) => {
+				onStatus?.(`Approval refused: ${err?.message || String(err)}`);
+				return false;
+			});
+		};
+	}
 	// interface/genesis/kiosk-perf.mjs
 	function loafSupported(PO = globalThis.PerformanceObserver) {
 		const types = PO?.supportedEntryTypes;
@@ -45479,11 +45495,12 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		"chasing"
 	];
 	var idleTurn = 0;
+	var idleEnd = 0;
 	function idleAct() {
 		if (document.hidden || clockParam || state.page || state.menu || state.reduced || state.calm || cmd.value || bus.state !== "idle" || engine?.shape !== "breathe" || engine.stats.targetFPS !== 15) return;
 		const shape = genie.get(IDLES[idleTurn++ % IDLES.length]);
 		engine.signal("custom", { shape });
-		setTimeout(() => {
+		idleEnd = setTimeout(() => {
 			if (engine.shape === shape.id) engine.signal("rest");
 		}, 7e3);
 	}
@@ -45579,6 +45596,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		engine?.wake();
 	}
 	function signal(type, message, data = {}, { queue = false, mock = false, state } = {}) {
+		clearTimeout(idleEnd);
 		if (type === "steps" && data.value === void 0) data = { value: panels.step / 4 };
 		const show = () => {
 			meter.hidden = type !== "progress";
@@ -45942,14 +45960,14 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			const steps = Array.isArray(plan.steps) && plan.steps.length ? plan.steps : Array.isArray(plan.graph?.nodes) ? plan.graph.nodes.map((n) => n.layer1_plain_english || n.node_id || "") : [];
 			const notice = $("notice");
 			const children = [document.createTextNode((plan.why_line || "Plan ready for approval.") + (steps.length ? " Steps: " + steps.join(" · ") + " " : ""))];
-			children.push(button("Confirm", (e) => {
-				const modality = e?.detail === 0 ? "keyboard" : "pointer";
-				coordinator.confirmIntent(pid, modality, planSha).then(() => {
-					notice.textContent = "Plan approved (" + modality + ").";
-				}).catch((err) => {
-					notice.textContent = "Approval refused: " + (err?.message || String(err));
-				});
-			}, "primary"), button("Dismiss", () => {
+			children.push(button("Confirm", createIntentConfirmHandler({
+				coordinator,
+				proposalId: pid,
+				planSha256: planSha,
+				onStatus: (msg) => {
+					notice.textContent = msg;
+				}
+			}), "primary"), button("Dismiss", () => {
 				notice.textContent = "";
 			}));
 			notice.replaceChildren(...children);

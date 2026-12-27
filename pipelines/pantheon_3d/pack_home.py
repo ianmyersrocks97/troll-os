@@ -869,7 +869,10 @@ def main():
     made[path] = (json.dumps(lock, indent=2) + "\n").encode()
     for file, data in made.items():
         if a.check:
-            if file.read_bytes().replace(b"\r\n", b"\n") != data.replace(b"\r\n", b"\n"):
+            have = file.read_bytes()
+            if file == path:                    # the lock is text, and git may have given it other line ends; a pack is bytes
+                have = have.replace(b"\r\n", b"\n")
+            if have != data:
                 sys.exit(f"{file.name} differs: run pack_home.py")
         else:
             file.write_bytes(data)

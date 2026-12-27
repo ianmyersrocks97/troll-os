@@ -70,6 +70,16 @@ def _is_link(path: Path) -> bool:
     return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & reparse_flag)
 
 
+def _has_link_in_ancestors(path: Path) -> bool:
+    cur = Path(os.path.abspath(str(path)))
+    while True:
+        if (cur.exists() or cur.is_symlink()) and _is_link(cur):
+            return True
+        if cur == cur.parent:
+            return False
+        cur = cur.parent
+
+
 class PortableCompanion:
     """Non-privileged portable Windows wrapper over PortableInstallManager (no admin/registry/autostart)."""
 
@@ -116,8 +126,13 @@ def import_user_export(
     src_raw = Path(source_file)
     if ".." in src_raw.parts:
         raise PermissionError(f"path traversal refused: {source_file}")
-    if _is_link(src_raw):
+    if _is_link(src_raw) or _has_link_in_ancestors(src_raw):
         raise PermissionError(f"symlink/junction refused: {source_file}")
+    dest_raw = Path(dest_dir)
+    if ".." in dest_raw.parts:
+        raise PermissionError(f"path traversal refused: {dest_dir}")
+    if _is_link(dest_raw) or _has_link_in_ancestors(dest_raw):
+        raise PermissionError(f"symlink/junction refused in dest_dir: {dest_dir}")
     src = src_raw.resolve(strict=True)
     if not src.is_file():
         raise ValueError(f"source must be a regular file: {source_file}")

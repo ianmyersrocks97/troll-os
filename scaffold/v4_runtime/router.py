@@ -88,6 +88,12 @@ _JOB_RULES = (   # first match wins; each is anchored on what the user literally
 )
 
 
+def _count_input_tokens(text: str, token_counter: Callable[[str], int] | None = None) -> int:
+    if callable(token_counter):
+        return int(token_counter(text))
+    return max(len(text.encode("utf-8")) // 3 + 1, len(re.findall(r"\w+|[^\w\s]", text)))
+
+
 def job_of(text: str) -> dict[str, Any]:
     """{"input_tokens", "task_type"?}. A rule with a size limit does not apply to a longer text; the roster itself sends a long input to its long-document role."""
     tokens = len(text.encode("utf-8")) // 3 + 1
@@ -164,6 +170,7 @@ class DirectRouter:
         resolve_local: Callable[[], Any] | None = None,
         voice_priority_check: Callable[[], bool] | None = None,
         respect_voice_priority: bool = True,
+        token_counter: Callable[[str], int] | None = None,
     ):
         self.endpoint = validate_local_endpoint(endpoint)
         self.model = model
@@ -172,6 +179,7 @@ class DirectRouter:
         self.resolve_local = resolve_local
         self.voice_priority_check = voice_priority_check
         self.respect_voice_priority = bool(respect_voice_priority)
+        self.token_counter = token_counter
         self.skills: dict[str, Skill] = dict(skills or {})
         self.confidence_threshold = float(confidence_threshold)
         self.hosted_cli = hosted_cli
@@ -514,6 +522,7 @@ class DirectRouter:
                 **extra,
             )
         req_calls = [0]
+        attempts = [0]
         with self._local_choice() as choice:
             model, why = choice.get("model"), choice.get("reason")
             if why:
@@ -532,7 +541,7 @@ class DirectRouter:
                 reply = self._local_chat(
                     text, endpoint, model, choice.get("request_extra"),
                     response_schema=response_schema, schema_name=schema_name,
-                    _req_calls=req_calls,
+                    _req_calls=req_calls, _attempts=attempts,
                 )
             except _InputLimitExceeded:
                 return self._decline(action_id, confidence, pc,
@@ -552,21 +561,40 @@ class DirectRouter:
                 try:
                     content = _validate_schema_output(content, response_schema)
                 except Exception as exc:  # noqa: BLE001 - one schema-repair call inside lease, no stacked retry
+                    # A13: never stack schema repair on top of an already-spent transient retry (max 2 total attempts).
+                    if attempts[0] >= 2 or req_calls[0] >= 2:
+                        err_summary = (
+                            type(exc).__name__
+                            if (pc == "P0" or pc in NEVER_EGRESS_CLASSES)
+                            else f"{type(exc).__name__}: {str(exc)[:180]}"
+                        )
+                        declined = self._decline(
+                            action_id,
+                            confidence,
+                            pc,
+                            "The local model did not return valid JSON matching the required schema, so I stopped.",
+                            "schema_validation_failed",
+                            schema_error=err_summary,
+                            **extra,
+                        )
+                        declined["model_calls"] = req_calls[0]
+                        return declined
                     repair_prompt = (
                         f"{text}\n\n"
                         f"Your previous reply failed JSON schema validation ({type(exc).__name__}: {str(exc)[:180]}). "
                         "Return ONLY valid JSON matching the schema."
                     )
-                    if job_of(repair_prompt)["input_tokens"] > MAX_LOCAL_INPUT_TOKENS:
-                        declined = self._decline(
-                            action_id, confidence, pc,
-                            f"The schema repair prompt exceeded the {MAX_LOCAL_INPUT_TOKENS}-token local input limit, so I stopped.",
-                            "input_token_limit_exceeded",
-                            **extra,
-                        )
-                        declined["model_calls"] = req_calls[0]
-                        return declined
                     try:
+                        if _count_input_tokens(repair_prompt, self.token_counter) > MAX_LOCAL_INPUT_TOKENS:
+                            declined = self._decline(
+                                action_id, confidence, pc,
+                                f"The schema repair prompt exceeded the {MAX_LOCAL_INPUT_TOKENS}-token local input limit, so I stopped.",
+                                "input_token_limit_exceeded",
+                                **extra,
+                            )
+                            declined["model_calls"] = req_calls[0]
+                            return declined
+                        attempts[0] += 1
                         repair_reply = self._local_repair_chat(
                             repair_prompt, endpoint, model, choice.get("request_extra"),
                             response_schema=response_schema, schema_name=schema_name,
@@ -654,8 +682,9 @@ class DirectRouter:
                     request_extra: dict | None = None, *,
                     response_schema: dict[str, Any] | None = None,
                     schema_name: str = "hive_response",
-                    _req_calls: list[int] | None = None) -> dict:
-        if job_of(text)["input_tokens"] > MAX_LOCAL_INPUT_TOKENS:
+                    _req_calls: list[int] | None = None,
+                    _attempts: list[int] | None = None) -> dict:
+        if _count_input_tokens(text, self.token_counter) > MAX_LOCAL_INPUT_TOKENS:
             raise _InputLimitExceeded(f"input exceeds {MAX_LOCAL_INPUT_TOKENS} tokens")
         endpoint, model = endpoint or self.endpoint, model or self.model
         url = endpoint + "/chat/completions"
@@ -663,6 +692,8 @@ class DirectRouter:
                                       response_schema=response_schema, schema_name=schema_name)
 
         def _count_and_post() -> dict:
+            if _attempts is not None:
+                _attempts[0] += 1
             try:
                 res = self._post_once(url, body)
             except Exception as exc:  # noqa: BLE001

@@ -45,7 +45,8 @@ class VramGuard:
     device_index: int = 0
     nvml_module: Any = None
     _callbacks: list[tuple[str, UnloadCallback]] = field(default_factory=list)
-    _owned_processes: dict[int, subprocess.Popen[Any]] = field(default_factory=dict)
+    allow_terminate_managed: bool = False
+    _owned_processes: dict[int, subprocess.Popen[Any]] = field(default_factory=dict, init=False)
     _nvml_ready: bool = False
     _owns_nvml: bool = False
 
@@ -79,6 +80,8 @@ class VramGuard:
         proc = self._owned_processes.get(pid_i)
         if proc is None:
             return {"terminated": False, "reason": "pid_not_owned_by_guard", "pid": pid_i}
+        if not self.allow_terminate_managed:
+            return {"terminated": False, "reason": "termination_disabled", "pid": pid_i}
         try:
             if proc.poll() is None:
                 proc.terminate()
@@ -103,6 +106,8 @@ class VramGuard:
             total = int(info.total) // BYTES_PER_MIB
             free = int(info.free) // BYTES_PER_MIB
             used = int(info.used) // BYTES_PER_MIB
+            if not (0 <= free <= total and 0 <= used <= total and total > 0):
+                raise ValueError("invalid NVML counters")
             return VramSnapshot(free, used, total, "nvml", self.device_index, True, "")
         except Exception as exc:
             return VramSnapshot(
@@ -146,7 +151,6 @@ class VramGuard:
 
     def check(self, required_mib: int = 0) -> dict[str, Any]:
         required = int(required_mib)
-        snap = self.snapshot()
         ok = True
         error = ""
         try:
@@ -202,7 +206,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_arg_parser().parse_args(argv)
+    parser = build_arg_parser()
+    args = parser.parse_args(argv)
+    if min(args.required_mib, args.safety_floor_mib, args.device_index) < 0:
+        parser.error("budgets and device index must be non-negative")
     guard = VramGuard(
         safety_floor_mib=args.safety_floor_mib,
         device_index=args.device_index,

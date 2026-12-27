@@ -1224,10 +1224,11 @@ def non_blank(p):
 
 
 def render_path(p):
-    """'webgl2' when the page's 3D god slice runs on a WebGL2 context; otherwise 'fallback' (the room's 2.5D baked
-    poses on Canvas2D). A page that names no frame style at all is 'unknown'."""
-    god, st = p.get("god") or {}, p.get("stats") or {}
-    if god.get("path") == "webgl2":
+    """'webgl2' when the room's own stage draws a real 3D pack; otherwise 'fallback' (2.5D baked poses, or the carved
+    stand-in for a missing pack). The god slice is a second, separate canvas: its path is recorded on its own and never
+    speaks for the stage. A page that names no frame style at all is 'unknown'."""
+    st = p.get("stats") or {}
+    if st.get("actual") == "3D" and str(st.get("source") or "").startswith("glb-"):
         return "webgl2"
     return "fallback" if st.get("actual") else "unknown"
 
@@ -1243,8 +1244,12 @@ def room_render_verdict(p):
         return False, "render path not reported by the page"
     if path == "webgl2" and p.get("webgl2") is not True:
         return False, "page claims webgl2 but a fresh webgl2 context is refused"
+    god, st = p.get("god") or {}, p.get("stats") or {}
     if path == "fallback" and p.get("webgl2") is True:
-        return False, "WebGL2 is offered but the room settled on its fallback: %s" % (p.get("god") or {}).get("label")
+        return False, "WebGL2 is offered but the room settled on its fallback: %s / %s (%s); god slice: %s" % (
+            st.get("actual"), st.get("source"), st.get("reason"), god.get("label") or god.get("path"))
+    if path == "webgl2" and god.get("path") != "webgl2":
+        return False, "the room draws 3D but its god slice settled on its fallback: %s" % god.get("label")
     return True, "render path " + path
 
 
@@ -1286,9 +1291,12 @@ GOD_FALLBACK_LABEL = "God slice unavailable \u00b7 showing existing room"  # god
 
 
 def render_settled(p):
-    """The god slice has reached its final answer: a mounted 3D slice, or a fallback that names its reason. Before
-    its pack is offered and while it loads, the page also reads 'fallback', which proves nothing."""
-    god, ds = p.get("god") or {}, p.get("ds") or {}
+    """The stage and the god slice have both reached their final answer: the stage is no longer loading its pack, and
+    the slice is mounted in 3D or is a fallback that names its reason. Before its pack is offered and while it loads,
+    the page also reads 'fallback', which proves nothing."""
+    god, ds, st = p.get("god") or {}, p.get("ds") or {}, p.get("stats") or {}
+    if not st.get("actual") or st.get("source") == "loading":
+        return False
     if god.get("path") == "webgl2":
         return True
     return bool(ds.get("god") == "fallback" and str(god.get("label") or "").startswith(GOD_FALLBACK_LABEL + " \u00b7 "))
@@ -1503,7 +1511,8 @@ def gate_room_fallback():
     back_ok, _g = reload_page() if on.get("ok") else (False, {})
     ready3, p3 = wait_room(90) if back_ok else (False, {})
     ready_s = round(time.monotonic() - t0, 1)
-    p3, settle3, _settled3 = settle_render(p3) if ready3 else (p3, None, False)
+    p3, settle3, settled3 = settle_render(p3) if ready3 else (p3, None, False)
+    ok3, why3 = room_render_verdict(p3) if settled3 else (False, "render path did not settle after WebGL came back")
     st, god = p.get("stats") or {}, p.get("god") or {}
     measured = {"verdict": why, "webgl_off_registered": off.get("ok"), "reloaded": reloaded,
                 "path_before": render_path(before), "engine_style_shown": st.get("actual"),
@@ -1511,11 +1520,11 @@ def gate_room_fallback():
                 "god_slice_path": god.get("path"), "god_slice_label": god.get("label"), "canvas": p.get("px"),
                 "webgl2_context_in_no_webgl_document": p.get("webgl2"), "screenshot": shot,
                 "webgl_restored": {"registered": on.get("ok"), "room_back": ready3, "render_path": render_path(p3) if ready3 else None,
-                                   "reload_to_ready_s": ready_s, "settle_s": settle3},
+                                   "verdict": why3, "reload_to_ready_s": ready_s, "settle_s": settle3},
                 "method": "kiosk gate-socket op 'webgl' registers a main-world document-start script that makes "
                           "HTMLCanvasElement.getContext return null for webgl*; the page is reloaded (location.reload), "
                           "judged, then the script is removed and the page reloaded again"}
-    good = (ok and off.get("ok") is True and reloaded and on.get("ok") is True and ready3
+    good = (ok and off.get("ok") is True and reloaded and on.get("ok") is True and ok3
             and render_path(p3) == "webgl2")
     return emit("room_fallback", "PASS" if good else "FAIL", None if good else {"measured": measured, "probe": p}, measured)
 

@@ -51,7 +51,7 @@ export function createCast({GLTFLoader, bytesOf, stage}) {
     const slot = {used: performance.now(), actor: null}
     actors.set(id, slot)
     slot.ready = (async () => {
-      const pack = await loadGuidePack(THREE, GLTFLoader, bytesOf('god-' + id)), items = []
+      const pack = await loadGuidePack(THREE, GLTFLoader, bytesOf('god-' + id), {god: id, quality: 'lean'}), items = []
       pack.root.traverse(o => { if (o.isMesh) { o.castShadow = !stage.lean; o.frustumCulled = false; [o.material].flat().forEach(m => { keyLight(m); tagClarityMaterial(m) }) } if (o.userData.item) items.push(o) })
       pack.root.scale.multiplyScalar(SIZE)
       const b = body(pack.root, world.ground), rig = createRig(pack.root)

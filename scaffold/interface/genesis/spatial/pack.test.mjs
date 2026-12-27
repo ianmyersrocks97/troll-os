@@ -265,5 +265,8 @@ test('runtime gate rejects absent, oversize, non-ArrayBuffer and corrupted or un
   await assert.rejects(loadGuidePack(THREE, UnreachableLoader, new Uint8Array(bytes)), /invalid/)
   await assert.rejects(loadGuidePack(THREE, UnreachableLoader, copy), /file hash/)
   await assert.rejects(loadGuidePack(THREE, UnreachableLoader, copy.slice(0, -1)), /size/)
+  const {god, quality} = fixtures[0].pin, good = new Uint8Array(bytes).buffer
+  await assert.rejects(loadGuidePack(THREE, UnreachableLoader, good, {god: 'nobody'}), /another guide/)       // an admitted pack in the wrong slot
+  await assert.rejects(loadGuidePack(THREE, UnreachableLoader, good, {god, quality: quality === 'lean' ? 'full' : 'lean'}), /quality/)
   await assert.rejects(loadGuidePack({REVISION: '186'}, UnreachableLoader, copy), /unsupported loader/)
 })

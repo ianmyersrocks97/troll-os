@@ -529,3 +529,62 @@ def test_scheduler_integration_defers_during_voice_priority(tmp_path: Path):
         assert len(idx.search("schedulertoken123")) == 1
     finally:
         idx.close()
+
+
+def test_ancestor_link_refused_and_non_path_inputs_and_open_wal_checkpoint(tmp_path: Path, monkeypatch):
+    import sqlite3
+    from scaffold.docs_pipeline import folder_index as fi
+
+    parent = tmp_path / "anc_parent"
+    child = parent / "sub"
+    child.mkdir(parents=True)
+    db_path = tmp_path / "wal_chk.sqlite"
+
+    idx = OptInFolderIndex(db_path)
+    try:
+        # Claude Round 8 Minor 2: non-path values raise ValueError (never TypeError).
+        for bad in (5, None, ["a"], b"bytes"):
+            with pytest.raises(ValueError):
+                idx.add_folder(bad, actor="user")
+            with pytest.raises(ValueError):
+                idx.pause_folder(bad, actor="user")
+            with pytest.raises(ValueError):
+                idx.resume_folder(bad, actor="user")
+            with pytest.raises(ValueError):
+                idx.unforget_path(bad, actor="user")
+            with pytest.raises(ValueError):
+                idx.forget_folder(bad, actor="user")
+
+        # Codex I1: intermediate ancestor link/reparse point is refused before resolve().
+        orig_is_link = fi._is_link_or_reparse
+        monkeypatch.setattr(fi, "_is_link_or_reparse", lambda p: Path(p) == parent or orig_is_link(p))
+        with pytest.raises(PermissionError, match="folder link"):
+            idx.add_folder(child, actor="user")
+        monkeypatch.setattr(fi, "_is_link_or_reparse", orig_is_link)
+    finally:
+        idx.close()
+
+    # Claude Round 8 Minor 1: best-effort wal_checkpoint(TRUNCATE) on open flushes leftover WAL bytes.
+    import shutil
+
+    wal_path = tmp_path / "wal_chk.sqlite-wal"
+    crash_db = tmp_path / "wal_crash.sqlite"
+    crash_wal = tmp_path / "wal_crash.sqlite-wal"
+    raw_conn = sqlite3.connect(str(db_path))
+    try:
+        raw_conn.execute("PRAGMA wal_autocheckpoint = 0")
+        raw_conn.execute("PRAGMA journal_mode = WAL")
+        raw_conn.execute("INSERT INTO forgotten_subtrees(folder_path) VALUES (?)", ("C:\\leftover_wal_marker",))
+        raw_conn.commit()
+        assert wal_path.exists() and wal_path.stat().st_size > 0
+        shutil.copy2(db_path, crash_db)
+        shutil.copy2(wal_path, crash_wal)
+    finally:
+        raw_conn.close()
+    assert crash_wal.exists() and crash_wal.stat().st_size > 0
+    assert b"leftover_wal_marker" in crash_wal.read_bytes()
+    idx_reopen = OptInFolderIndex(crash_db)
+    try:
+        assert not crash_wal.exists() or crash_wal.stat().st_size == 0
+    finally:
+        idx_reopen.close()

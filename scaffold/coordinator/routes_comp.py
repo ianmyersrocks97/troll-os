@@ -44,6 +44,7 @@ from scaffold.v4_runtime.router import NEVER_EGRESS_CLASSES, DirectRouter
 
 _PROFILE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _PROPOSAL_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
+_SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
 _PLAN_TTL_SECONDS = 3600
 
 
@@ -80,6 +81,7 @@ def _default_drivers() -> eg.Drivers:
 def build_router(ctx: dict[str, Any]) -> APIRouter:
     router = APIRouter(prefix="/api/comp", tags=["comp"])
     lock = threading.Lock()
+    folder_index_lock = threading.Lock()
     state_root = Path(ctx["state_root"])
     explicit_ws_root = Path(ctx["comp_workspace_root"]) if ctx.get("comp_workspace_root") else None
     cache: dict[str, Any] = {}
@@ -117,6 +119,23 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         if ctx["is_stopped"]():
             raise HTTPException(status_code=423, detail="STOP is latched")
         _recheck_guest()
+
+    def _check_private_read_bound(gen: int | None) -> None:
+        with _bound_profile(gen):
+            _recheck_guest()
+
+    def _is_voice_active() -> bool:
+        probe = ctx.get("voice_priority_active")
+        try:
+            if callable(probe):
+                val = probe()
+            else:
+                from scaffold.gateway.vram_swap import is_voice_priority_active
+
+                val = is_voice_priority_active()
+        except Exception:  # noqa: BLE001 - fail closed when voice priority cannot be probed
+            return True
+        return val is not False
 
     def _check_bound(gen: int | None) -> None:
         # Check STOP outside _stage6_lock so SQLite reads never stall STOP or sensor kill.
@@ -235,7 +254,7 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             return cache["profile_ctrl"]
 
     def get_folder_index(pid: str) -> OptInFolderIndex:
-        with lock:
+        with folder_index_lock:
             if pid not in folder_indexes:
                 folder_indexes[pid] = OptInFolderIndex(
                     _profile_dir(pid) / "folder_index.sqlite",
@@ -279,11 +298,15 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         conf = body.get("confidence", 1.0)
         if isinstance(conf, bool) or not isinstance(conf, (int, float)):
             raise HTTPException(status_code=400, detail="confidence must be a number")
+        plan_text = str(body["text"])
+        plan_dc = body.get("data_class")
+        plan_conf = float(conf)
         out = await asyncio.to_thread(
-            get_planner().plan,
-            str(body["text"]),
-            data_class=body.get("data_class"),
-            confidence=float(conf),
+            lambda: get_planner().plan(
+                plan_text,
+                data_class=plan_dc,
+                confidence=plan_conf,
+            )
         )
         # Re-check profile binding, STOP, and guest after planning before saving, submitting, or returning.
         with _bound_profile(gen):
@@ -355,16 +378,18 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         prop_id = str(body["proposal_id"])
         if not _PROPOSAL_ID_RE.fullmatch(prop_id):
             raise HTTPException(status_code=400, detail="invalid proposal_id")
+        caller_sha = body["plan_sha256"]
+        if not isinstance(caller_sha, str) or not _SHA256_HEX_RE.fullmatch(caller_sha):
+            raise HTTPException(status_code=400, detail="plan_sha256 must be 64 lowercase hex characters")
         with _bound_profile(gen):
             _recheck_live_gates()
             saved = _load_plan(pid, prop_id)
             if saved.get("profile_id") != pid:
                 raise HTTPException(status_code=403, detail="plan does not belong to active profile")
             expected_sha = str(saved.get("plan_sha256") or "")
-            caller_sha = str(body["plan_sha256"])
             actual_sha = _graph_sha256(saved["graph"])
             if (
-                not expected_sha
+                not _SHA256_HEX_RE.fullmatch(expected_sha)
                 or not hmac.compare_digest(expected_sha, caller_sha)
                 or not hmac.compare_digest(expected_sha, actual_sha)
             ):
@@ -403,14 +428,15 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
     @router.get("/profiles/status")
     async def profiles_status(request: Request):
         guard_user(request, ctx, private=False)
-        return await asyncio.to_thread(get_profile_ctrl().status)
+        return await asyncio.to_thread(lambda: get_profile_ctrl().status())
 
     @router.post("/profiles/switch")
     async def profiles_switch(request: Request):
         guard_mutating(request, ctx)
         body = await read_json(request, max_bytes=2048, allowed=("profile",), required=("profile",))
         try:
-            res = await asyncio.to_thread(get_profile_ctrl().switch, body["profile"])
+            target_profile = body["profile"]
+            res = await asyncio.to_thread(lambda: get_profile_ctrl().switch(target_profile))
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from None
         if not res.get("ok"):
@@ -432,16 +458,26 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             allowed=("app_id", "file_path", "dry_run"),
             required=("app_id", "file_path"),
         )
-        dry_run = bool(body.get("dry_run", True))
+        raw_dry = body.get("dry_run", True)
+        if not isinstance(raw_dry, bool):
+            raise HTTPException(status_code=400, detail="dry_run must be a boolean")
+        app_id = body["app_id"]
+        file_path = body["file_path"]
+        if not isinstance(app_id, str) or not app_id.strip() or "\x00" in app_id:
+            raise HTTPException(status_code=400, detail="app_id must be a non-empty string without NUL bytes")
+        if not isinstance(file_path, str) or not file_path.strip() or "\x00" in file_path:
+            raise HTTPException(status_code=400, detail="file_path must be a non-empty string without NUL bytes")
         _check_bound(gen)
         try:
             res = await asyncio.to_thread(
-                open_in_app,
-                str(body["app_id"]),
-                str(body["file_path"]),
-                _workspace_for(pid),
-                actor="user",
-                dry_run=dry_run,
+                lambda: open_in_app(
+                    app_id,
+                    file_path,
+                    _workspace_for(pid),
+                    actor="user",
+                    dry_run=raw_dry,
+                    before_launch=lambda: _check_bound(gen),
+                )
             )
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from None
@@ -494,9 +530,12 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
     @router.get("/folders")
     async def folders_list(request: Request):
         guard_user(request, ctx, private=True)
-        pid = _active_profile()
+        gen, pid = _snapshot_profile()
+        _check_private_read_bound(gen)
         async with folder_read_sem:
-            return {"folders": await asyncio.to_thread(lambda: get_folder_index(pid).list_folders())}
+            folders = await asyncio.to_thread(lambda: get_folder_index(pid).list_folders())
+        _check_private_read_bound(gen)
+        return {"folders": folders}
 
     @router.post("/folders/add")
     async def folders_add(request: Request):
@@ -614,17 +653,19 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         guard_mutating(request, ctx)
         gen, pid = _snapshot_profile()
         _check_bound(gen)
+        if _is_voice_active():
+            raise HTTPException(status_code=409, detail="voice_priority_active")
         gates = ctx.get("f17_gates")
         last_gate_check = [float("-inf")]
 
         def _scan_should_abort() -> bool:
-            # Lock-free profile_gen check every file; throttle DB/guest checks to >= 0.25s.
+            # Lock-free profile_gen check every file; throttle DB/guest/voice checks to >= 0.25s.
             if gates is not None and gen is not None and gates.profile_gen != gen:
                 return True
             now = time.monotonic()
             if now - last_gate_check[0] >= 0.25:
                 last_gate_check[0] = now
-                if ctx["is_stopped"]() or ctx["is_guest"]():
+                if ctx["is_stopped"]() or ctx["is_guest"]() or _is_voice_active():
                     return True
             return False
 
@@ -642,9 +683,12 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         limit: int = Query(default=20, ge=1, le=100),
     ):
         guard_user(request, ctx, private=True)
-        pid = _active_profile()
+        gen, pid = _snapshot_profile()
+        _check_private_read_bound(gen)
         async with folder_read_sem:
-            return {"hits": await asyncio.to_thread(lambda: get_folder_index(pid).search(q, limit=limit))}
+            hits = await asyncio.to_thread(lambda: get_folder_index(pid).search(q, limit=limit))
+        _check_private_read_bound(gen)
+        return {"hits": hits}
 
     @router.post("/undo/{task_id}")
     async def undo_task(request: Request, task_id: str):
@@ -653,15 +697,27 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         _check_bound(gen)
         try:
             res = await asyncio.to_thread(
-                get_undo_journal(pid).undo,
-                task_id,
-                actor="user",
-                before_write=lambda: _check_bound(gen),
+                lambda: get_undo_journal(pid).undo(
+                    task_id,
+                    actor="user",
+                    before_write=lambda: _check_bound(gen),
+                )
             )
         except FileNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from None
         except UndoConflictError as exc:
-            raise HTTPException(status_code=409, detail={"error": str(exc), "conflicts": exc.conflicts}) from None
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "error": str(exc),
+                    "conflicts": exc.conflicts,
+                    "partial": exc.partial,
+                    "restored": exc.restored,
+                    "removed": exc.removed,
+                    "rolled_back": exc.rolled_back,
+                    "rollback_errors": exc.rollback_errors,
+                },
+            ) from None
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from None
         except (ValueError, RuntimeError, JournalSizeError) as exc:

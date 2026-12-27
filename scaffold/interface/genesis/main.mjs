@@ -13,7 +13,7 @@ import forms from './shapes.json'
 import genieForms from './genie-forms.json'
 import {createHold} from './orb-hold.mjs'
 import {createPhoto} from './photo-task.mjs'
-import {createCoordinatorClient} from './coordinator-client.mjs'
+import {createCoordinatorClient,createIntentConfirmHandler} from './coordinator-client.mjs'
 import {startFrameHook} from './kiosk-perf.mjs'
 import {createGenie} from './genie/index.mjs'
 import {askedPage} from './genie/menu.mjs'
@@ -53,12 +53,12 @@ const bus=createBus(library,{allow:e=>e.type==='split'&&!splitAllowed(selectedTi
 const genie=new Map(genieForms.map(raw=>[raw.on,readShapeFile(raw)]))
 const IDLES=['yawn','tapping','juggling','yo-yo','whistle','bubblegum','headstand','snooze','wiping','chasing']
 // A Genie left alone at rest does one idle for a few seconds. The engine's 15 fps means 30 s without input.
-let idleTurn=0
+let idleTurn=0,idleEnd=0
 function idleAct(){
   if(document.hidden||clockParam||state.page||state.menu||state.reduced||state.calm||cmd.value||bus.state!=='idle'||engine?.shape!=='breathe'||engine.stats.targetFPS!==15)return
   const shape=genie.get(IDLES[idleTurn++%IDLES.length])
   engine.signal('custom',{shape})
-  setTimeout(()=>{if(engine.shape===shape.id)engine.signal('rest')},7000)
+  idleEnd=setTimeout(()=>{if(engine.shape===shape.id)engine.signal('rest')},7000)
 }
 const recordings=builtinRecordings.map(readScript)
 const stateLabel={idle:'Ready',listening:'Listening',thinking:'Thinking',speaking:'Speaking',acting:'Working',showing:'Showing',
@@ -110,6 +110,7 @@ function refresh(){
   engine?.wake()
 }
 function signal(type,message,data={},{queue=false,mock=false,state}={}){
+  clearTimeout(idleEnd)                // the same shape may now be here because somebody asked for it
   if(type==='steps'&&data.value===undefined)data={value:panels.step/4}
   // SF-3: captions, state and meter change when the shape starts, not when it
   // is only queued; a queued event that gets replaced never shows its text.
@@ -374,14 +375,12 @@ function run(){
       const notice=$('notice')
       const children=[document.createTextNode((plan.why_line||'Plan ready for approval.')+(steps.length?' Steps: '+steps.join(' · ')+' ':''))]
       children.push(
-        button('Confirm',e=>{
-          const modality=e?.detail===0?'keyboard':'pointer'
-          coordinator.confirmIntent(pid,modality,planSha).then(()=>{
-            notice.textContent='Plan approved ('+modality+').'
-          }).catch(err=>{
-            notice.textContent='Approval refused: '+(err?.message||String(err))
-          })
-        },'primary'),
+        button('Confirm',createIntentConfirmHandler({
+          coordinator,
+          proposalId:pid,
+          planSha256:planSha,
+          onStatus:msg=>{notice.textContent=msg},
+        }),'primary'),
         button('Dismiss',()=>{notice.textContent=''})
       )
       notice.replaceChildren(...children)
