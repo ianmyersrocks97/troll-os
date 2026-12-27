@@ -6,7 +6,6 @@ import json
 import math
 import os
 import runpy
-import signal
 import subprocess
 import sys
 import tempfile
@@ -31,16 +30,18 @@ if not ok or sys.argv[1]!="wayland":
     raise SystemExit
 w=Gtk.Window()
 w.set_title("QA pattern")
-css=Gtk.CssProvider()
-css.load_from_data(b"#hxleft {background: #ee1008;} #hxright {background: #0714ee;}")
-Gtk.StyleContext.add_provider_for_screen(w.get_screen(),css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+gi.require_version("GdkPixbuf","2.0")
+from gi.repository import GdkPixbuf
 box=Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL,homogeneous=True)
 sides=[]
-for name in ["hxleft","hxright"]:
-    panel=Gtk.EventBox()
-    panel.set_name(name)
+colors=[]
+for rgba in (0xee1008ff,0x0714eeff):
+    pixbuf=GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB,False,8,256,256)
+    pixbuf.fill(rgba)
+    panel=Gtk.Image.new_from_pixbuf(pixbuf)
     box.pack_start(panel,True,True,0)
     sides.append(panel)
+    colors.append(pixbuf)
 body=Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
 body.pack_start(box,True,True,0)
 entry=Gtk.Entry()
@@ -92,7 +93,9 @@ def check_entry():
             state["first_difference"]=next((i for i,(a,b) in enumerate(zip(actual,text)) if a!=b),
                                            min(len(actual),len(text)))
         vk.close()
-        Gtk.main_quit()
+        entry.hide()
+        w.present()
+        GLib.timeout_add(1400,check)
         return False
     def send():
         try:
@@ -122,7 +125,8 @@ def check():
         cap=subprocess.run(["grim","-t","ppm","-"],stdin=subprocess.DEVNULL,capture_output=True,timeout=12)
         buf=cap.stdout
         m=re.match(rb"P6\s+([0-9]+)\s+([0-9]+)\s+255\s",buf)
-        result={"rc":cap.returncode,"mapped":w.get_mapped(),"fullscreen":bool(w.get_window().get_state() & Gdk.WindowState.FULLSCREEN)}
+        result={"rc":cap.returncode,"mapped":w.get_mapped(),"fullscreen":bool(w.get_window().get_state() & Gdk.WindowState.FULLSCREEN),
+                "active":w.is_active(),"boxes":[[p.get_allocated_width(),p.get_allocated_height()] for p in sides]}
         if m:
             x,y=map(int,m.groups())
             if 0<x<=4096 and 0<y<=4096 and len(buf)==m.end()+3*x*y:
@@ -131,15 +135,21 @@ def check():
                 result["rgb"]=[list(buf[i:i+3]) for i in indexes]
         report["frames"].append(result)
         if len(report["frames"])<2:
-            box.reorder_child(sides[0],1)
+            sides[0].set_from_pixbuf(colors[1])
+            sides[1].set_from_pixbuf(colors[0])
             return True
-        check_entry()
-        return False
     except Exception as ex:
         report["error"]=type(ex).__name__
     Gtk.main_quit()
     return False
-GLib.timeout_add(1500,check)
+def begin():
+    try:
+        check_entry()
+    except Exception as exc:
+        report["key_error"]=type(exc).__name__
+        GLib.timeout_add(1400,check)
+    return False
+GLib.timeout_add(650,begin)
 Gtk.main()
 w.destroy()
 print(json.dumps(report))
@@ -257,33 +267,42 @@ def run_program(g):
                 f.setparams((2,2,48000,0,"NONE","not compressed"))
                 f.writeframes(samples)
             stimulus.chmod(0o644)
-            argv=["pw-record","--target=auto_null","--rate=48000","--format=s16","--channels=2",
-                  "--properties="+json.dumps({"stream.capture.sink":True,"node.dont-reconnect":True,
-                                               "node.name":"hx-sink-monitor"}),str(captured)]
-            # Keep even a hung recorder small. The child inherits the temporary cap.
+            pulse=xdg/"pulse/native"
+            if not pulse.is_socket() or pulse.stat().st_uid!=account.pw_uid or not test_sink(nodes()):
+                g.emit("pipewire_test",attempted=False,reason="no private null monitor")
+                return
+            # Bounded PCM read of the named monitor. Do not open any default or capture device.
+            server="unix:"+str(pulse)
+            argv=["/usr/bin/ffmpeg","-nostdin","-n","-v","error","-xerror","-f","pulse",
+                  "-server",server,"-sample_rate","48000","-channels","2","-wallclock","0",
+                  "-i","auto_null.monitor","-t","5","-ac","2","-ar","48000","-c:a","pcm_s16le",str(captured)]
             old=resource.getrlimit(resource.RLIMIT_FSIZE)
             cap=min(x for x in (8*1024**2,*old) if x!=resource.RLIM_INFINITY)
             resource.setrlimit(resource.RLIMIT_FSIZE,(cap,old[1]))
             try:
-                child=subprocess.Popen(argv,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,**settings)
+                child=subprocess.Popen(argv,env=dict(env,PULSE_SERVER=server),stdout=subprocess.DEVNULL,
+                                       stderr=subprocess.PIPE,**settings)
             finally:
                 resource.setrlimit(resource.RLIMIT_FSIZE,old)
             with child:
                 rc=None
+                diagnostic=b""
+                stopped=False
                 try:
-                    time.sleep(1)
-                    if child.poll() is None:
+                    time.sleep(1.25)
+                    if child.poll() is None and test_sink(nodes()):
                         rc=run(["pw-play","--target=auto_null",str(stimulus)],timeout=16).returncode
-                        time.sleep(.4)
+                    _,diagnostic=child.communicate(timeout=14)
                 finally:
                     if child.poll() is None:
-                        child.send_signal(signal.SIGINT)
-                    try:
-                        child.wait(timeout=5)
-                    except subprocess.TimeoutExpired:
+                        stopped=True
                         child.kill()
                         child.wait(timeout=5)
-            report=dict(attempted=True,tx_rc=rc,rx_rc=child.returncode,source_sha256=hashlib.sha256(samples).hexdigest())
+            report=dict(attempted=True,tx_rc=rc,rx_rc=child.returncode,source_sha256=hashlib.sha256(samples).hexdigest(),
+                        capture="ffmpeg-pulse",monitor="auto_null.monitor",forced_stop=stopped,
+                        error_bytes=len(diagnostic),diagnosis=[i for i in ("Connection refused","No such entity",
+                        "Invalid argument","not found","I/O error","Permission denied","Unknown input format")
+                        if i.encode() in diagnostic])
             if captured.is_file() and not captured.is_symlink() and 44<captured.stat().st_size<=cap:
                 with wave.open(str(captured),"rb") as f:
                     report["format"]=[f.getframerate(),f.getsampwidth(),f.getnchannels()]

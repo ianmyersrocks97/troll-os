@@ -162,7 +162,8 @@ def session_replay(visual):
           dict(event="graph",sinks=1,only_null_sink=True,audio_sources=0),
           dict(event="pipewire_test",attempted=True,tx_rc=0,rx_rc=0,format=[48000,2,2],
                source_sha256=sha256(check.traffic()).hexdigest(),distinct_channels=True,
-               frames=144000,left_right_100ms=[30,30],both_100ms=30),
+               frames=240000,left_right_100ms=[30,30],both_100ms=30,capture="ffmpeg-pulse",
+               monitor="auto_null.monitor",forced_stop=False,error_bytes=0),
           dict(event="session_end",**deepcopy(state)),dict(event="finished")]
     for i,r in enumerate(info):
         r["uptime"]=i+1
@@ -214,10 +215,12 @@ def session_replay(visual):
         invalid(record(bad))
     invalid(record(info[:4]+info[5:]))
     for audio in (dict(event="pipewire_error",uptime=6),dict(event="pipewire_test",uptime=6,attempted=False),
-                  dict(info[5],rx_rc=1),dict(info[5],both_100ms=14,distinct_channels=False)):
+                  dict(info[5],rx_rc=1),dict(info[5],both_100ms=14,distinct_channels=False),
+                  dict(info[5],forced_stop=True),dict(info[5],frames=239999),dict(info[5],error_bytes=1),
+                  dict(info[5],monitor="unverified")):
         assert not read(record(info[:5]+[audio]+info[6:]))["null_monitor_verified"]
     assert not read(record(info[:2]+[dict(event="gtk_wayland",uptime=3,rc=1)]+info[3:]))["wayland_views_verified"]
-    print("Mock session transcript validated. 17 damaged logs rejected and 5 missing or failed results distinguished")
+    print("Mock session transcript validated. 17 damaged logs rejected and 9 missing or failed results distinguished")
 
 
 def console_check():

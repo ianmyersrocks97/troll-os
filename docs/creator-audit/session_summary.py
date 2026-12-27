@@ -95,7 +95,9 @@ def summarize(buf, commit, disk, slot, serial_only=False):
         require(len(channels) == 2 and 0 <= score <= min(channels) <= max(channels) <= audio["frames"] // 4800
                 and audio["distinct_channels"] is (score >= 15), "Contradictory channel counts")
     stereo = (audio.get("attempted") is True and audio.get("tx_rc") == audio.get("rx_rc") == 0
-              and audio.get("format") == [48000, 2, 2] and "frames" in audio and score >= 15)
+              and audio.get("capture") == "ffmpeg-pulse" and audio.get("monitor") == "auto_null.monitor"
+              and audio.get("forced_stop") is False and audio.get("error_bytes") == 0
+              and audio.get("format") == [48000, 2, 2] and audio.get("frames") == 240000 and score >= 15)
     return dict(out, clean_boot=True, same_processes=True, no_physical_devices=True,
                 wayland_views_verified=visual, x11_initialized=x_result, x11_exit=x.get("rc"),
                 gtk_entry_sent=keyboard.get("sent"), gtk_entry_length=keyboard.get("received"),
