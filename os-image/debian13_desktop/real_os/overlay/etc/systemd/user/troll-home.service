@@ -1,0 +1,38 @@
+# Trollie's Home Room on top of the GNOME desktop. The same kiosk code as the safe screen, run as the logged-in person.
+[Unit]
+Description=Trollie home screen
+PartOf=graphical-session.target
+After=graphical-session.target
+# Not on the login screen or in first setup.
+ConditionUser=!@system
+# Four starts in three minutes, then stop trying: GNOME stays and a message says why.
+StartLimitIntervalSec=180
+StartLimitBurst=4
+OnFailure=troll-home-stopped.service
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/hexgenie/troll-home.py
+Restart=on-failure
+RestartForceExitStatus=SIGTERM SIGHUP
+RestartSec=2
+# Skip the failed state between tries, so the message comes once, at the end.
+RestartMode=direct
+RuntimeDirectory=troll-home
+StateDirectory=troll-home
+CacheDirectory=troll-home
+Environment=XDG_DATA_HOME=%S/troll-home XDG_CACHE_HOME=%C/troll-home GDK_BACKEND=wayland
+# No network at all, and no way to ask the desktop or systemd for it. Apps open through troll-open.socket only.
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+InaccessiblePaths=%t/bus
+InaccessiblePaths=-%t/systemd
+InaccessiblePaths=-/run/dbus
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=-%h/Downloads -%t/dconf
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,10 @@
+# Runs again when someone logs in, logs out or switches user, and when the AI core restarts with a new token.
+[Unit]
+Description=Watch who is at the screen
+
+[Path]
+PathChanged=/run/systemd/seats/seat0
+PathChanged=/run/hexgenie/coordinator.json
+
+[Install]
+WantedBy=graphical.target

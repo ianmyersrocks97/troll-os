@@ -1,0 +1,10 @@
+Troll OS wallpaper, login logo and icon
+
+Files: /usr/share/troll-os/wallpaper.png
+       /usr/share/troll-os/login-logo.png
+       /usr/share/icons/hicolor/256x256/apps/troll-os.png
+
+Drawn by os-image/debian13_desktop/real_os/make_art.py from the "genie-joy" symbol frame in
+scaffold/interface/genesis/genie-forms.json, which was made for this project by MOM Inc.
+No outside picture was used. Lettering: the default font built into Pillow (Aileron, CC0 1.0).
+Private MOM Inc. art. Review before giving the image to anyone else.

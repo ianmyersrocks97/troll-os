@@ -1,0 +1,6 @@
+[Unit]
+Description=Say that Trollie could not open
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications --method org.freedesktop.Notifications.Notify "Troll OS" 0 troll-os "Trollie could not open" "Your desktop and apps still work. Press Super+Home to try Trollie again." [] "{'urgency': <byte 2>}" 0

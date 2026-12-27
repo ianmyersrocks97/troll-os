@@ -1,0 +1,60 @@
+# Starting values only. The person can change every one of them in Settings.
+
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/troll-os/wallpaper.png'
+picture-uri-dark='file:///usr/share/troll-os/wallpaper.png'
+picture-options='zoom'
+primary-color='#0d0918'
+
+[org/gnome/desktop/screensaver]
+picture-uri='file:///usr/share/troll-os/wallpaper.png'
+picture-options='zoom'
+primary-color='#0d0918'
+lock-enabled=true
+lock-delay=uint32 0
+
+# The screen turns off and locks after 15 minutes without use. A plugged-in PC does not go to sleep by itself.
+[org/gnome/desktop/session]
+idle-delay=uint32 900
+
+[org/gnome/settings-daemon/plugins/power]
+sleep-inactive-ac-type='nothing'
+
+[org/gnome/desktop/interface]
+color-scheme='prefer-dark'
+
+[org/gnome/shell]
+enabled-extensions=['troll-home@mominc.online']
+welcome-dialog-last-shown-version='999'
+favorite-apps=['troll-home.desktop', 'firefox-esr.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.Settings.desktop']
+
+# Super+Home goes to the first app in the dash, which is Trollie. GNOME does the rest, including starting it.
+[org/gnome/shell/keybindings]
+switch-to-application-1=['<Super>Home', '<Super>1']
+
+[org/gnome/desktop/wm/keybindings]
+switch-to-workspace-1=@as []
+switch-input-source=['<Shift><Super>space', 'XF86Keyboard']
+switch-input-source-backward=['<Shift>XF86Keyboard']
+
+[org/gnome/mutter/wayland/keybindings]
+restore-shortcuts=['<Shift><Super>Escape']
+
+# The three keys the Home Room tells people about.
+[org/gnome/settings-daemon/plugins/media-keys]
+custom-keybindings=['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/troll-ask/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/troll-reload/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/troll-stop/']
+
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/troll-ask]
+name='Ask Trollie'
+command='/usr/libexec/hexgenie/troll-key.sh ask'
+binding='<Super>space'
+
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/troll-reload]
+name='Reload the Home Room'
+command='/usr/libexec/hexgenie/troll-key.sh reload'
+binding='<Super>z'
+
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/troll-stop]
+name='STOP all AI work'
+command='/usr/libexec/hexgenie/hardware-stop.sh'
+binding='<Super>Escape'

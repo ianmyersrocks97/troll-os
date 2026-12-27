@@ -47,7 +47,10 @@ def repo_index(lock, vol):
 
 
 def tree(root):
-    return {p.relative_to(root).as_posix(): (p.read_bytes().replace(b"\r\n", b"\n"), "real-os") for p in root.rglob("*") if p.is_file()}
+    def data(p):
+        raw = p.read_bytes()
+        return raw if p.suffix == ".png" else raw.replace(b"\r\n", b"\n")
+    return {p.relative_to(root).as_posix(): (data(p), "real-os") for p in root.rglob("*") if p.is_file()}
 
 
 def build(proof):
@@ -120,6 +123,56 @@ def colours(ppm):
     return len({raw[i:i + 3] for i in range(0, len(raw) // 3 * 3, 3 * 7)})
 
 
+def keys(line):
+    """'meta_l+home a b' as QEMU key presses, in order."""
+    return [{"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": k} for k in chord.split("+")]}}
+            for chord in line.split()]
+
+
+def home_checks(d):
+    """Trollie as the home screen, judged from one start's facts. A missing fact is a failure."""
+    h = d.get("home") or {}
+    uid, net, token = h.get("uid"), h.get("net") or {}, h.get("token") or {}
+    trollie, settings, screen = "troll-home.desktop", "org.gnome.Settings.desktop", h.get("screen")
+
+    def front(name, app):
+        rows = [w for w in h.get(name) or [] if w.get("has-focus") and not w.get("is-hidden")]
+        return bool(rows) and all(w.get("app-id") == app for w in rows)
+
+    def full(name):
+        return front(name, trollie) and bool(screen) and any(
+            w.get("app-id") == trollie and [w.get("width"), w.get("height")] == screen for w in h[name])
+
+    procs, page = net.get("procs") or [], h.get("page") or {}
+    opened, back = h.get("open") or {}, h.get("after_kill") or {}
+    loop, look = h.get("crash_loop") or {}, h.get("look") or {}
+    return {
+        "trollie_full_screen": full("windows"),
+        "trollie_is_the_person": bool(procs) and bool(uid) and all(p.get("uid") == uid for p in procs)
+        and any("WebKitWebProces" in p.get("comm", "") for p in procs),
+        "trollie_ready_from_core": page.get("room") == "true" and page.get("frames", 0) > 0
+        and page.get("ok") is True and page.get("live") is True and str(page.get("uri")).endswith("/HomeRoom.html"),
+        "trollie_has_no_network": bool(procs) and all(p.get("net") == ["lo"] for p in procs)
+        and net.get("web", 0) not in (0, None) and net.get("bus_hidden") is True,
+        "token_only_for_the_person": token.get("person") == 0 and token.get("other") not in (0, None)
+        and token.get("other_socket") not in (0, None) and token.get("named") == [f"user:{uid}:r--"],
+        "app_opens_by_id": opened.get("listed") == [] and opened.get("reply") == {"ok": True}
+        and front("windows_app", settings),
+        "only_installed_apps_open": len(opened.get("refused") or []) == 4
+        and all(r == {"ok": False, "error": "not_installed"} for r in opened["refused"]),
+        "key_returns_to_trollie": full("windows_key"),
+        "app_opens_from_trollies_menu": front("windows_menu", settings),
+        "trollie_comes_back": bool(back.get("old")) and bool(back.get("new")) and back["old"] != back["new"]
+        and back.get("live") is True and full("windows_back"),
+        "crash_loop_leaves_desktop": loop.get("state") == "failed" and loop.get("notice") == "success"
+        and bool(loop.get("shell")) and loop.get("shell") == h.get("shell") and loop.get("windows") == []
+        and full("windows_again"),
+        "troll_os_look": look.get("name") == "Troll OS" and look.get("id") == "debian"
+        and "troll-os/wallpaper.png" in str(look.get("wallpaper")) and look.get("idle") == "uint32 900"
+        and look.get("lock") == "true",
+    }
+
+
 def boot():
     os.environ.setdefault("HX_BUILD_SLOT", "")
     kvm_runner.WORK = WORK
@@ -143,10 +196,15 @@ def boot():
                  "-netdev", "user,id=n", "-device", "e1000,netdev=n,romfile=", "-qmp", f"unix:{mon},server=on,wait=off"]
         t = time.monotonic()
         p = subprocess.Popen(argv, env=disk.QENV, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=(WORK / "qemu.err").open("w"))
-        shot, shot_at, picture_after = False, 0, None
+        shot, shot_at, picture_after, pressed = False, 0, None, 0
         while p.poll() is None and time.monotonic() - t < 1500:
             time.sleep(3)
             log = serial.read_text("utf8", "replace") if serial.exists() else ""
+            asked = re.findall(r"(?m)^HX_TROLL_KEY:([a-z0-9_+ ]+)\r?$", log)
+            for line in asked[pressed:]:
+                for press in keys(line):
+                    qmp(mon, press); time.sleep(0.4)
+            pressed = len(asked)
             if "HX_TROLL_PROOF:" in log and not shot:
                 shot_at = shot_at or time.monotonic()
                 qmp(mon, {"execute": "screendump", "arguments": {"filename": str(WORK / f"screen{n}.ppm")}})
@@ -175,10 +233,11 @@ def boot():
         "other_drive_unchanged": sha256_file(other) == before,
         "nothing_failed": all(val(d, "failed") == [0, ""] for d in P),
         "network_firmware": all("8125" in val(d, "firmware")[1] and "7961" in val(d, "firmware")[1] for d in P),
+        **{k: all(home_checks(d)[k] for d in P) for k in home_checks({})},
         "nvidia_files_match": all(val(d, "nvidia_files") == [0, "620.70.10\n620.70.10"] for d in P),
     }
     (WORK / "boot-result.json").write_text(json.dumps(dict(checks=checks, runs=runs, firmware=fw, graphics_card="NOT_RUN: no card in a VM"), indent=1))
-    print(json.dumps(checks, indent=1)); print(json.dumps(runs, indent=1)[:7000])
+    print(json.dumps(checks, indent=1)); print(json.dumps(runs, indent=1)[:14000])
     return 0 if all(checks.values()) else 1
 
 

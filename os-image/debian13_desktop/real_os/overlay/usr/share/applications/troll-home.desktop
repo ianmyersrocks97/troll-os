@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Trollie
+Comment=Troll OS home screen
+Icon=troll-os
+Exec=/usr/libexec/hexgenie/troll-key.sh home
+StartupWMClass=troll-home
+StartupNotify=false
+Categories=System;
