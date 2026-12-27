@@ -232,6 +232,7 @@ def boot():
         "files_kept": P[0].get("kept_from_last_start") is False and P[1].get("kept_from_last_start") is True,
         "other_drive_unchanged": sha256_file(other) == before,
         "nothing_failed": all(val(d, "failed") == [0, ""] for d in P),
+        "nothing_turned_itself_on": all(val(d, "extra_services") == [0, ""] for d in P),
         "network_firmware": all("8125" in val(d, "firmware")[1] and "7961" in val(d, "firmware")[1] for d in P),
         **{k: all(home_checks(d)[k] for d in P) for k in home_checks({})},
         "nvidia_files_match": all(val(d, "nvidia_files") == [0, "620.70.10\n620.70.10"] for d in P),

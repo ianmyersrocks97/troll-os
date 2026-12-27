@@ -1,0 +1,4 @@
+# A first start has no machine ID, so systemd applies presets, and Debian's default preset switches every service on.
+# That brought back the sealed kiosk screen beside GNOME (black screen) and a second network manager.
+# builder.sh enables exactly what Troll OS runs; nothing else may turn itself on.
+disable *

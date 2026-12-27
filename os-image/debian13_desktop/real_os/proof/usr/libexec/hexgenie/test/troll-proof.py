@@ -247,6 +247,7 @@ def main():
     r["nvidia_load"] = sh("modprobe nvidia; dmesg | grep -i nvidia | tail -4")
     r["home"] = home()
     r["failed"] = sh("systemctl --failed --no-legend --plain")
+    r["extra_services"] = sh("systemctl list-units --no-legend --plain --state=active,activating hexgenie-sway.service systemd-networkd.service 'podman*'")
     r["firmware"] = sh("ls /lib/firmware/rtl_nic | grep 8125; ls /lib/firmware/mediatek | grep -i 7961")
     r["firefox"] = sh("firefox-esr --version")
     serial("HX_TROLL_PROOF:" + json.dumps(r))
