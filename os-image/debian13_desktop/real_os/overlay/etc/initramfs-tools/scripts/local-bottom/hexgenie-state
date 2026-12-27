@@ -1,0 +1,19 @@
+#!/bin/sh
+# Writable layers over the read-only system slot. Runs before systemd, so logins, Wi-Fi and accounts are saved.
+case "$1" in prereqs) echo; exit 0 ;; esac
+. /scripts/functions
+modprobe overlay || true
+dev=/dev/disk/by-partlabel/HEXGENIE_STATE
+i=0; while [ ! -b "$dev" ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i + 1)); done
+s="${rootmnt}/state"
+if ! mount -t ext4 -o rw,nodev,nosuid "$dev" "$s"; then
+  panic "Troll OS could not open its storage. Your files were not changed. Restart, or choose the other copy at startup."
+fi
+for d in etc var; do
+  mkdir -p "$s/system/$d/upper" "$s/system/$d/work"
+  mount -t overlay overlay -o "lowerdir=${rootmnt}/$d,upperdir=$s/system/$d/upper,workdir=$s/system/$d/work" "${rootmnt}/$d" \
+    || panic "Troll OS could not prepare /$d."
+done
+mkdir -p "$s/home" "$s/hexgenie" "${rootmnt}/var/lib/hexgenie"
+mount -o bind "$s/home" "${rootmnt}/home"
+mount -o bind "$s/hexgenie" "${rootmnt}/var/lib/hexgenie"

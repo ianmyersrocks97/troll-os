@@ -1,0 +1,10 @@
+[Unit]
+Description=Troll OS start check
+After=graphical.target display-manager.service hexgenie-coordinator.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/hexgenie/troll-health.py
+
+[Install]
+WantedBy=graphical.target

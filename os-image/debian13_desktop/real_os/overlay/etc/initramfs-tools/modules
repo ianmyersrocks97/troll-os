@@ -1,0 +1,12 @@
+nvme
+ahci
+sd_mod
+usb_storage
+uas
+xhci_pci
+usbhid
+hid_generic
+virtio_pci
+virtio_blk
+ext4
+overlay

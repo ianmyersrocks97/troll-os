@@ -1,0 +1,7 @@
+[Unit]
+After=troll-health.service
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/hexgenie/test/troll-proof.py
+[Install]
+WantedBy=graphical.target

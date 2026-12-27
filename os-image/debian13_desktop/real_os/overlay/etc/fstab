@@ -1,0 +1,5 @@
+# / is read-only. The initramfs (hexgenie-state) mounts HEXGENIE_STATE on /state and puts writable
+# layers over /etc and /var, with /home and /var/lib/hexgenie from the same partition.
+PARTLABEL=HEXGENIE_BOOT   /boot     ext4   rw,nodev,nosuid,noexec  0 2
+tmpfs                     /tmp      tmpfs  rw,nodev,nosuid,mode=1777  0 0
+tmpfs                     /media    tmpfs  rw,nodev,nosuid,mode=0755  0 0

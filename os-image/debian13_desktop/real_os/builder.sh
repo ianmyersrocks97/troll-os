@@ -1,0 +1,122 @@
+#!/bin/bash
+# Builds the real-PC Troll OS disk. Runs as PID 1 in the disposable, network-less builder VM (see build.py).
+#   vda target disk   vdb payload (read-only)
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LANG=C LC_ALL=C SOURCE_DATE_EPOCH=1797292800
+KVER=6.12.121+deb13-amd64
+step() { CUR=$1; echo "HX_BUILD_STEP:$1" > /dev/console; }
+fail() { echo "HX_BUILD_FAIL:{\"step\":\"${CUR:-?}\",\"line\":$1}" > /dev/console; tail -25 /tmp/log > /dev/console 2>/dev/null || true
+  sync; echo o > /proc/sysrq-trigger; sleep 30; }
+trap 'fail $LINENO' ERR
+
+mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t devtmpfs devtmpfs /dev || true
+mkdir -p /dev/pts /run /tmp /payload /t; mount -t tmpfs tmpfs /run; mount -t tmpfs tmpfs /tmp
+for m in virtio_pci virtio_blk ext4 vfat nls_cp437 nls_ascii; do modprobe $m || true; done
+for i in $(seq 1 50); do [ -b /dev/vdb ] && break; sleep 0.2; done
+mount -o ro /dev/vdb /payload
+
+step tools
+mkdir -p /opt/hx; for p in gdisk e2fsprogs libext2fs2t64 libcom-err2 libpopt0 libss2 dosfstools; do
+  dpkg-deb -x /payload/debs/${p}_*.deb /opt/hx; done
+export LD_LIBRARY_PATH=/opt/hx/usr/lib/x86_64-linux-gnu PATH=/opt/hx/usr/sbin:/opt/hx/usr/bin:$PATH
+
+step partition
+read -r ROOT_MIB STATE_MIB < /payload/sizes
+sgdisk --zap-all /dev/vda >/dev/null
+sgdisk -a 2048 -n1:2048:+2M -t1:ef02 -c1:HEXGENIE_BIOS -n2:0:+512M -t2:8300 -c2:HEXGENIE_BOOT \
+  -n3:0:+${ROOT_MIB}M -t3:8300 -c3:HEXGENIE_ROOT_A -n4:0:+${ROOT_MIB}M -t4:8300 -c4:HEXGENIE_ROOT_B \
+  -n6:0:+512M -t6:ef00 -c6:HEXGENIE_ESP -n5:0:+${STATE_MIB}M -t5:8300 -c5:HEXGENIE_STATE /dev/vda >/dev/null
+blockdev --rereadpt /dev/vda; sleep 1
+mkfs.ext4 -q -F -m 0 -L HEXGENIE_BOOT /dev/vda2; mkfs.ext4 -q -F -m 0 -L HEXGENIE_ROOT_A /dev/vda3
+mkfs.ext4 -q -F -m 0 -L HEXGENIE_STATE /dev/vda5; mkfs.vfat -F 32 -n HX_EFI /dev/vda6 >/dev/null
+
+step base
+mount /dev/vda3 /t
+(cd /t && zcat /payload/root.cpio.gz | cpio -idm --quiet --no-absolute-filenames)
+tar -xpf /payload/payload.tar -C /t --no-same-owner --numeric-owner
+printf '#!/bin/sh\nexit 101\n' > /t/usr/sbin/policy-rc.d; chmod 755 /t/usr/sbin/policy-rc.d
+mkdir -p /t/{proc,sys,dev,run,tmp,state,home,media,mnt/debs,var/tmp}
+mount --bind /dev /t/dev; mount -t devpts devpts /t/dev/pts || true
+mount -t proc proc /t/proc; mount -t sysfs sysfs /t/sys; mount -t tmpfs tmpfs /t/run; mount -t tmpfs tmpfs /t/tmp
+for b in py3compile py3clean; do chroot /t dpkg-divert --local --rename --add /usr/bin/$b >/dev/null
+  printf '#!/bin/sh\nexit 0\n' > /t/usr/bin/$b; chmod 755 /t/usr/bin/$b; done
+chroot /t dpkg-divert --local --rename --add /usr/sbin/make-ssl-cert >/dev/null
+printf '#!/bin/sh\nexit 0\n' > /t/usr/sbin/make-ssl-cert; chmod 755 /t/usr/sbin/make-ssl-cert
+mount --bind /payload /t/mnt/debs
+rm -f /t/etc/apt/sources.list.d/* || true
+echo 'deb [trusted=yes] file:/mnt/debs ./' > /t/etc/apt/sources.list
+
+step packages
+APT="-o APT::Sandbox::User=root -o Acquire::Languages=none -o Dpkg::Use-Pty=0"
+chroot /t apt-get $APT update > /tmp/log 2>&1
+chroot /t /usr/bin/env DEBIAN_FRONTEND=noninteractive DEBCONF_NONINTERACTIVE_SEEN=true \
+  apt-get install -y --no-install-recommends $APT -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-unsafe-io \
+  $(cat /payload/names.txt) > /tmp/log 2>&1
+
+step nvidia
+# Compiled earlier in a separate offline VM for exactly this kernel. Unsigned: they load only once the owner enrols a key,
+# or with Secure Boot off.
+mkdir -p /t/lib/modules/$KVER/updates/nvidia
+cp /payload/nvidia/*.ko /t/lib/modules/$KVER/updates/nvidia/
+chroot /t depmod $KVER
+[ "$(chroot /t modinfo -k $KVER -F version nvidia)" = "$(cat /payload/nvidia/VERSION)" ]
+[ -d "/t/lib/firmware/nvidia/$(cat /payload/nvidia/VERSION)" ]
+
+step configure
+rm /t/usr/sbin/make-ssl-cert; chroot /t dpkg-divert --local --rename --remove /usr/sbin/make-ssl-cert >/dev/null
+chroot /t systemd-sysusers
+cp /payload/certs/dev.cert.pem /t/etc/rauc/keyring.pem; chmod 644 /t/etc/rauc/keyring.pem
+echo uninitialized > /t/etc/machine-id; rm -f /t/var/lib/dbus/machine-id
+echo troll > /t/etc/hostname
+grep -q '127.0.1.1' /t/etc/hosts 2>/dev/null || printf '127.0.0.1 localhost\n127.0.1.1 troll\n::1 localhost\n' > /t/etc/hosts
+echo LANG=C.UTF-8 > /t/etc/default/locale
+ln -sf /run/NetworkManager/resolv.conf /t/etc/resolv.conf
+chmod 755 /t/etc/initramfs-tools/scripts/local-bottom/hexgenie-state
+chroot /t systemctl set-default graphical.target
+chroot /t systemctl mask cups-browsed.service avahi-daemon.service avahi-daemon.socket NetworkManager-wait-online.service \
+  podman.socket podman.service ssl-cert.service systemd-firstboot.service apt-daily.timer apt-daily-upgrade.timer \
+  e2scrub_reap.service hexgenie-healthcheck.service
+chroot /t systemctl disable hexgenie-sway.service 2>/dev/null || true
+chroot /t systemctl enable NetworkManager.service bluetooth.service nftables.service systemd-timesyncd.service gdm3.service \
+  hexgenie-apparmor-load.service hexgenie-coordinator.service hexgenie-host-policy.service troll-health.service
+if [ -f /payload/proof ]; then
+  chroot /t useradd -M -d /home/trolltest -s /bin/bash -G video,audio trolltest
+  chroot /t systemctl enable troll-proof.service troll-proof-home.service
+fi
+chroot /t apparmor_parser -Q -K /etc/apparmor.d/hexgenie-coordinator /etc/apparmor.d/hexgenie-sway /etc/apparmor.d/hexgenie-hosted
+
+step initramfs
+mount -t tmpfs tmpfs /t/var/tmp
+chroot /t update-initramfs -c -k $KVER > /tmp/log 2>&1 || chroot /t update-initramfs -u -k $KVER > /tmp/log 2>&1
+umount /t/var/tmp
+chroot /t lsinitramfs /boot/initrd.img-$KVER > /tmp/initrd
+for m in nvme ahci uas usb-storage xhci-pci overlay; do grep -q "/$m\.ko" /tmp/initrd || { echo "missing $m" > /tmp/log; false; }; done
+grep -q local-bottom/hexgenie-state /tmp/initrd
+rm -f /t/usr/sbin/policy-rc.d
+for b in py3compile py3clean; do rm -f /t/usr/bin/$b; chroot /t dpkg-divert --local --rename --remove /usr/bin/$b >/dev/null; done
+chroot /t apt-get clean; rm -rf /t/var/lib/apt/lists/* /t/var/cache/apt/*.bin; : > /t/etc/apt/sources.list
+if grep -ralE -e '-----BEGIN ([A-Z]+ )*PRIVATE KEY-----[[:space:]]*$' /t/etc /t/usr/lib/hexgenie /t/usr/libexec /t/var/lib /t/root > /tmp/log
+then false; fi
+BAD=$(chroot /t dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | grep -v '^ii' | tr '\n' ' ' || true)
+USED=$(df -m /t | awk 'NR==2{print $3}')
+
+step boot
+mount /dev/vda2 /mnt; mkdir -p /mnt/grub; cp /t/boot/grub/grub.cfg /mnt/grub/grub.cfg
+chroot /t grub-editenv - create >/dev/null 2>&1 || true
+cp /t/usr/bin/grub-editenv /tmp/; chroot /t sh -c 'grub-editenv /tmp/env create; grub-editenv /tmp/env set ORDER="A B" A_OK=1 B_OK=0 A_TRY=0 B_TRY=0'
+cp /t/tmp/env /mnt/grub/grubenv; umount /mnt
+mount -t vfat /dev/vda6 /mnt
+UUID=$(blkid -s UUID -o value /dev/vda2); [[ "$UUID" =~ ^[0-9a-f-]{36}$ ]]
+for d in /mnt/EFI/BOOT /mnt/EFI/debian; do
+  mkdir -p $d; cp /t/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed $d/grubx64.efi
+  cp /t/usr/lib/shim/mmx64.efi.signed $d/mmx64.efi
+  printf 'search --no-floppy --fs-uuid --set=hxboot %s\nset root=$hxboot\nset prefix=($hxboot)/grub\nconfigfile $prefix/grub.cfg\n' "$UUID" > $d/grub.cfg
+done
+cp /t/usr/lib/shim/shimx64.efi.signed /mnt/EFI/BOOT/BOOTX64.EFI; umount /mnt
+
+step finish
+umount /t/mnt/debs /t/tmp /t/run /t/sys /t/proc; umount /t/dev/pts || true; umount /t/dev; umount /t
+e2fsck -fy /dev/vda3 >/dev/null || [ $? -le 1 ]
+sync
+echo "HX_BUILD:{\"pass\":true,\"root_used_mib\":$USED,\"not_installed\":\"$BAD\"}" > /dev/console
+echo o > /proc/sysrq-trigger; sleep 30

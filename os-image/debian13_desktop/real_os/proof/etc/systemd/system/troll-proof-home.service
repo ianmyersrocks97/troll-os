@@ -1,0 +1,7 @@
+[Unit]
+Before=display-manager.service
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c '[ -d /home/trolltest ] || { cp -a /etc/skel /home/trolltest; mkdir -p /home/trolltest/.config; echo yes >/home/trolltest/.config/gnome-initial-setup-done; chown -R trolltest:trolltest /home/trolltest; }'
+[Install]
+WantedBy=graphical.target
