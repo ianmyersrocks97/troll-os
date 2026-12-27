@@ -362,6 +362,9 @@ def prepare(text, body):
 
 def _operation(key, example, args, files):
     if key not in OPERATIONS:
+        flag = _rows().get(key, {}).get("review_flag", "")
+        if flag.startswith("NOT READY:"):
+            raise ActionError(f"{key} is not ready:{flag.partition(':')[2]}")
         raise ActionError("That operation is unavailable in this installation.")
     if reason := unavailable(OPERATIONS[key]):
         raise ActionError(f"{key} is unavailable. {reason}")

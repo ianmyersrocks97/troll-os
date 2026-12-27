@@ -3311,7 +3311,7 @@ def create_app(
         summary = focus5_state["catalog_cache"]
         capped = max(1, min(200, int(limit)))
         matches = search_verified_catalog(q)
-        start = max(0, min(620, offset))
+        start = max(0, offset)
         items = matches[start:start + capped]
         from .creator_catalog import creator_engines
         from .tool_requests import REQUESTS

@@ -102,7 +102,7 @@ def test_focus5_story_timeline_and_skills_and_catalog(tmp_path: Path):
     c_data = cat.json()
     assert c_data["ok"] is True
     assert c_data["count"] >= 160
-    assert c_data["total"] == 620
+    assert c_data["total"] == 720
     assert c_data["gate_passed"] is True
     from scaffold.capabilities.operations import OPERATIONS, unavailable
     assert c_data["blocked_count"] == sum(bool(unavailable(op)) for op in OPERATIONS.values()) > 0

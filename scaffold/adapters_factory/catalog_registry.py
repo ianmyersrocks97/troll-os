@@ -1,7 +1,7 @@
 """HIVE catalog. Binding checks prove imports. Tool results require execution.
 
 Charter enforcement (Charter §12):
-- §3A (On-device state): Parses local HIVE_catalog_620_flagged_v2.csv (620 rows) and
+- §3A (On-device state): Parses the local HIVE catalog CSVs (master + supplement) and
   verifies live Python callables in-process with zero network calls and $0 spend.
 - §3B (Graceful degradation): Standalone verification with zero race conditions against
   parallel lanes (strictly excludes scaffold.sandbox, scaffold.learning,
@@ -13,13 +13,13 @@ Charter enforcement (Charter §12):
 from __future__ import annotations
 
 from collections import Counter
-import csv
 from datetime import datetime, timezone
 import importlib
 import os
 from pathlib import Path
 from typing import Any, Callable
 
+from scaffold.capabilities import catalog_files
 from scaffold.capabilities.operations import MISSING_PACKS, OPERATIONS, reference
 
 CHARTER_SECTION = "§12"
@@ -27,7 +27,7 @@ HANDSFREE_LEVEL = "H2"
 DATA_CLASS_MAX = "P1"
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CATALOG_CSV_PATH = REPO_ROOT / "catalog" / "HIVE_catalog_620_flagged_v2.csv"
+CATALOG_CSV_PATH = catalog_files.BASE_CSV
 
 FORBIDDEN_PARALLEL_PREFIXES: tuple[str, ...] = (
     "scaffold.sandbox",
@@ -294,11 +294,8 @@ def _operation_metadata(hive_id):
 
 
 def load_catalog_rows(csv_path: str | os.PathLike[str] = CATALOG_CSV_PATH) -> list[dict[str, str]]:
-    """Parse HIVE_catalog_620_flagged_v2.csv (620 rows) cleanly."""
-    path = Path(csv_path).resolve(strict=True)
-    with path.open("r", encoding="utf-8-sig", newline="") as fh:
-        rows = [dict(row) for row in csv.DictReader(fh)]
-    return rows
+    """Parse the master catalog CSV and the supplement beside it."""
+    return catalog_files.load_rows(csv_path)
 
 
 def resolve_callable(callable_ref: str) -> Callable[..., Any]:
@@ -330,6 +327,8 @@ def get_catalog_entry(
     row = dict(rows_by_id[hive_id])
     binding = CATALOG_BINDINGS.get(hive_id)
     row.update(_operation_metadata(hive_id))
+    if not row["operation"] and row["review_flag"].startswith("NOT READY"):
+        row["blocked_reason"] = row["limits"] = row["review_flag"]
     row["live_backed"] = binding is not None
     row["callable_ref"] = binding["callable_ref"] if binding else None
     row["focus"] = binding["focus"] if binding else None
@@ -341,7 +340,7 @@ def verify_catalog_bindings(
     csv_path: str | os.PathLike[str] = CATALOG_CSV_PATH,
     min_verified: int = 160,
 ) -> dict[str, Any]:
-    """Parse the 620-row CSV, import every mapped callable_ref, and verify it is callable."""
+    """Parse the catalog, import every mapped callable_ref, and verify it is callable."""
     rows = load_catalog_rows(csv_path)
     rows_by_id = {r["id"]: r for r in rows}
     verified: list[dict[str, Any]] = []
@@ -382,7 +381,8 @@ def verify_catalog_bindings(
     verified_count = len(verified)
     coverage_pct = round((verified_count / total_rows) * 100.0, 2) if total_rows else 0.0
     gate_passed = (
-        total_rows == 620
+        set(rows_by_id) == {f"HIVE-{n:03d}" for n in range(1, total_rows + 1)}
+        and len(rows_by_id) == total_rows
         and len(failed) == 0 and not MISSING_PACKS
         and verified_count >= int(min_verified)
     )
