@@ -28,7 +28,7 @@ SPECS = {
     161: ("run a calculation script|write a numeric function", "Single-input integer expressions. HIVE interprets a closed grammar without shell or file access."),
     162: ("edit a function|navigate source", "Locate one function in a selected Python file and replace its numeric rule. Changes are a separate copy and diff."),
     163: ("compile a native tool|build a native calculator", "Build a fixed multiply-and-add CLI using the installed host Go SDK. Arbitrary compilation is disabled."),
-    164: ("make a local Git history|show a Git diff", "Create a private scratch repository from two selected text revisions and export its history. Does not touch an existing checkout."),
+    164: ("make a local Git history|show a Git diff", "Export two text revisions as a Git bundle, a patch and a history record. Uses a private scratch repository or a fixed two-commit export on Linux without Git. No existing checkout is opened."),
     165: ("format code|lint a function", "One pure numeric Python function. Checks normalized formatting, argument usage and output parity."),
     166: ("lock my software dependencies|build a dependency lock", "Hash-locked private source bundles for supplied single-function modules. No external package manager or runtime installation."),
     167: ("run unit tests|test a numeric function", "Check explicit numeric input and expected-output cases. Does not execute project scripts."),
@@ -73,7 +73,16 @@ def _diff(old, new):
                                         fromfile="before.py", tofile="after.py"))
 
 
+def _portable_history():
+    return sys.platform == "linux" and not Path("/usr/bin/git").is_file()
+
+
 def _history(d, root):
+    if _portable_history():
+        from .revision_bundle import export
+        bundle, patch, info = export(read(root, d["before"]), read(root, d["after"]))
+        return {"files": [write(root, "changes.bundle", bundle), write(root, "changes.diff", patch),
+                          report(root, "history", info)]}
     git = Path("C:/Program Files/Git/cmd/git.exe") if os.name == "nt" else Path("/usr/bin/git")
     if not git.is_file():
         raise Blocked("Install the approved Git client to compare and commit two revisions.")
@@ -416,6 +425,13 @@ def verify(n, d, out, root):
                 and smoke == dict(sha256=_sha(binary), x=17, value=d["multiplier"]*17 + d["offset"]))
     if n == 164:
         info = load(root, "history.json")
+        if _portable_history():
+            from .revision_bundle import export
+            if type(info.get("timestamp")) is not int:
+                return False
+            expected = export(read(root, d["before"]), read(root, d["after"]), timestamp=info["timestamp"])
+            return (out["files"] == ["changes.bundle", "changes.diff", "history.json"]
+                    and (source(root, first).read_bytes(), source(root, "changes.diff").read_bytes(), info) == expected)
         return (info["branch"] == "revision" and info["head"] != info["base"] and
                 info["before"] == _sha(read(root, d["before"])) and info["after"] == _sha(read(root, d["after"]))
                 and info["head"].encode() in source(root, first).read_bytes()[:1024]

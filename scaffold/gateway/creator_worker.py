@@ -33,7 +33,7 @@ def _roster(engine):
 
 def card(root, engine, gpu_swap, required):
     """After pin verification ask the supervising process for a single lease."""
-    from . import vram_swap as vram, lms_lane, media_lane
+    from . import vram_swap as vram, creator_gpu, media_lane
     if gpu_swap.running() or gpu_swap.lanes_held():
         raise Refusal("busy")
     (root / "need-card").touch(exist_ok=False)
@@ -46,12 +46,16 @@ def card(root, engine, gpu_swap, required):
     state = media_lane._read(media_lane._data_dir() / media_lane.GPU_STATE) or {}
     if (not re.fullmatch("creator-[0-9a-f]{32}", owner)
             or state.get("owner") != owner or state.get("model") != engine or state.get("creator_lease") != 1
-            or gpu_swap.running() or lms_lane._loaded() or (root / "cancel").exists()):
+            or gpu_swap.running() or (root / "cancel").exists()):
         raise Refusal("busy")
     try:
+        if creator_gpu.inventory(engine) != []:
+            raise Refusal("busy")
         vram._check_priority()
     except vram.GpuBusy:
         raise Refusal("busy") from None
+    except (RuntimeError, OSError, ValueError):
+        raise Refusal("service") from None
     sample = vram.sample_vram_mib()
     if not sample or sample.get("free_mib", 0) < required + 2048:
         raise Refusal("busy")
@@ -223,6 +227,8 @@ def _work(root, engine, args):
             with server(lane, engine):
                 phase = "run"
                 made = lane.JOBS[kind](engine, args, out)
+    except lane.LowCommit:
+        raise Refusal("memory") from None
     except (RuntimeError, subprocess.SubprocessError):
         raise Refusal(phase) from None
     made = creator.confined(out, made.relative_to(out).as_posix())

@@ -418,7 +418,7 @@ class IntentDialog:
             return False
         if self._poll_job and not self._busy:
             self._work(self._intent.refresh_job, self._result)
-        if not self._checking and (not self._poll_job or self._intent.shortcuts.generation is not None):
+        if not self._checking:
             # A slow action must not leave profile data visible after a switch.
             # The identity check never disables controls or swallows the user's next key press.
             self._checking = True
@@ -437,8 +437,13 @@ class IntentDialog:
                         files.check()
                     elif selection is not None:
                         selection.check(self._intent)
-                    elif self._intent.shortcuts.generation is None:
+                    elif self._stopped:
+                        # The recovery screen itself must stay available during STOP.
                         self._intent.check()
+                    else:
+                        # Ordinary drafts need the same STOP fencing as selections.
+                        # A profile check alone misses STOP and STOP-then-clear.
+                        self._intent.status(live_epoch=True)
                     if self._intent.shortcuts.generation is not None:
                         self._intent.check_shortcuts()
                 except Exception:

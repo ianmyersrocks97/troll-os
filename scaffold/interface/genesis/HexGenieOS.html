@@ -43760,6 +43760,9 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		"coordinator_error",
 		"malformed"
 	]);
+	function canRetryKioskRead(error) {
+		return RETRY_READ.has(error?.code);
+	}
 	function hasKioskBridge(doc = globalThis.document) {
 		return doc?.documentElement?.getAttribute?.("data-hg-kiosk") === "1";
 	}
@@ -43881,7 +43884,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		} catch (err) {
 			if (err?.code === "disconnect" || /Offline mode/.test(String(err?.message || err))) {
 				kiosk.markOffline?.();
-				throw Error("Offline mode: no local HIVE Coordinator");
+				throw Object.assign(Error("Offline mode: no local HIVE Coordinator"), { code: "disconnect" });
 			}
 			throw err;
 		}
@@ -43896,7 +43899,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					received = true;
 				} catch (err) {
 					if (closed) break;
-					const retry = RETRY_READ.has(err?.code);
+					const retry = canRetryKioskRead(err);
 					if (retry) kiosk.markOffline?.();
 					onError?.(err);
 					if (!retry) break;

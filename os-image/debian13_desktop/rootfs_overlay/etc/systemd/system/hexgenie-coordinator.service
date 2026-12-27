@@ -16,6 +16,8 @@ Environment=PYTHONPATH=/usr/lib/hexgenie
 Environment=OTEL_SDK_DISABLED=true
 Environment=HIVE_REPO_ROOT=/usr/lib/hexgenie/hive-ai
 Environment=HEXGENIE_HOST_POLICY=1
+# The note matcher uses no worker pool. Skip the joblib shared-memory probe.
+Environment=JOBLIB_MULTIPROCESSING=0
 Environment=HOME=/var/lib/hexgenie
 Environment=TMPDIR=/run/hexgenie/tmp
 Environment=NUMBA_CACHE_DIR=/var/lib/hexgenie/coordinator/.cache/numba

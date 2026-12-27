@@ -49,6 +49,7 @@ def card(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "_data_dir", lambda: tmp_path)
     monkeypatch.setattr(m, "_spawn", spawn)
     monkeypatch.setattr(m, "_verify", lambda engine: None)
+    monkeypatch.setattr(m, "_commit_free_gib", lambda: 52)
     monkeypatch.setattr(vram_swap, "_wait_for_free", lambda need: {"free_mib": c.get("free", 15000)})
     monkeypatch.setattr(m, "_kill", kill)
     monkeypatch.setattr(m, "_wait_ready", lambda *a: None)
@@ -287,3 +288,37 @@ def test_low_memory_commit_stops_the_engine(monkeypatch, tmp_path):
     monkeypatch.setattr(m, "_commit_free_gib", lambda: 1.0)
     with pytest.raises(RuntimeError, match="memory commit"):
         m._wait(Running(), 60, "engine.log", tmp_path / "none.json", {"procs": []})
+
+
+@pytest.mark.parametrize("free", [None, 32.8, 45.99])
+def test_ltx_commit_before_any_desktop_changes(card, monkeypatch, free):
+    monkeypatch.setattr(m, "_commit_free_gib", lambda: free)
+    with pytest.raises(m.LowCommit, match="46 GiB"):
+        m.start("ltx-2.5-22b-dev-int8")
+    assert card["gpt"] and not m._state_path("ltx-2.5-22b-dev-int8").exists()
+
+
+@pytest.mark.parametrize("video", [True, False])
+def test_low_memory_profile_only_for_ltx(tmp_path, monkeypatch, video):
+    install = tmp_path / "wan"
+    install.mkdir()
+    owner = install / "wgp_config.json"
+    owner.write_bytes(b'{"video_profile":4,"audio_profile":3.5}')
+    saved = owner.read_bytes()
+    out = tmp_path / "job"
+    out.mkdir()
+    monkeypatch.setattr(m, "WAN", install)
+    monkeypatch.setattr(m, "OUT_ROOT", out)
+    monkeypatch.setattr(m, "PRIVATE_ROOT", out)
+    monkeypatch.setattr(m, "_commit_free_gib", lambda: 46)
+    expected = out / ("clip.mp4" if video else "original.wav")
+    def run(engine, cmd, cwd, env, log, timeout):
+        assert cmd[cmd.index("--config")+1] == out / "wan-config"
+        assert ((out / "wan-config") / owner.name).read_bytes() == saved
+        assert cmd[-2:] == ["--profile", "5"] if video else "--profile" not in cmd
+        expected.write_bytes(b"stub")
+    monkeypatch.setattr(m, "_run_cli", run)
+    engine = "ltx-2.5-22b-dev-int8" if video else "ace-step-1.5-turbo"
+    job = {"prompt": "a flower"} if video else {"caption": "piano", "seconds": 10}
+    assert m._job_wan(engine, m.validate(engine, job), out) == expected
+    assert owner.read_bytes() == saved

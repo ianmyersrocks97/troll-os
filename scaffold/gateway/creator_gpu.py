@@ -8,9 +8,13 @@ model. Recovery never targets a PID, model or alias provided in a user prompt.
 from __future__ import annotations
 
 from contextlib import contextmanager
+import csv
+import io
 import json
 import os
+from pathlib import Path
 import re
+import subprocess
 import uuid
 
 from scaffold.capabilities.core import Blocked, RecoveryRequired
@@ -128,6 +132,51 @@ def recover(path, state):
         raise RecoveryRequired(creator.ERRORS["cleanup"]) from None
 
 
+# These renderers do not use LM Studio. They can work with its desktop closed.
+# Never treat an error, an absent port or an empty process list as proof of this.
+_INDEPENDENT = frozenset({"sdxl-base-1.0", "juggernaut-xl", "ltx-2.5-22b-dev-int8", "ace-step-1.5-turbo"})
+
+
+def _desktop_absent():
+    """Corroborate the CLI's explicit stopped state. Keep the snapshot private."""
+    system = Path(os.environ.get("SystemRoot", "")) / "System32"
+    if not system.is_absolute():
+        return False
+    try:
+        result = subprocess.run([str(system / "tasklist.exe"), "/fo", "csv", "/nh"],
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                timeout=6, check=False, creationflags=vram.OWN_CONSOLE)
+        if result.returncode or not 0 < len(result.stdout) < 4 << 20:
+            return False
+        # The program names checked here are ASCII even on localized Windows.
+        found_self = False
+        for row in csv.reader(io.StringIO(result.stdout.decode("latin-1")), strict=True):
+            if len(row) != 5 or not row[0].strip() or not row[1].isdigit():
+                return False
+            if row[0].casefold().startswith(("lm studio", "lmstudio", "llmster", "lms.exe",
+                                               "lms-local", "llama-server")):
+                return False
+            found_self |= row[1] == str(os.getpid())
+        return found_self
+    except (OSError, subprocess.SubprocessError, csv.Error):
+        return False
+
+
+def inventory(engine):
+    """Called under the lease before reservation, before grant and by the worker."""
+    if engine in _INDEPENDENT and not big_model.port_open(media_lane.LMS_PORT):
+        try:
+            status = vram._run_lms("daemon", "status", "--json")
+        except (OSError, RuntimeError):
+            # Older CLIs still have to prove their full inventory via ps.
+            status = None
+        if status == '{"status":"not-running"}':
+            if not _desktop_absent() or big_model.port_open(media_lane.LMS_PORT):
+                raise vram.GpuBusy("Desktop state changed or could not be confirmed")
+            return []
+    return big_model.lms_loaded()
+
+
 @contextmanager
 def lease(engine, stop):
     """Allow only a free card or the admitted, idle, exactly restorable model."""
@@ -144,7 +193,7 @@ def lease(engine, stop):
             if (sample["total_mib"] < need or
                     big_model.available_commit() < creator.COMMIT_GIB[engine] << 30):
                 raise Blocked(creator.ERRORS["memory"])
-            rows = big_model.lms_loaded()
+            rows = inventory(engine)
             if rows == [] and sample["free_mib"] < need:
                 raise Blocked(creator.ERRORS["busy"])
             if rows != [] and not vram.restorable(rows):
@@ -170,7 +219,7 @@ def lease(engine, stop):
                         raise
                 if stop():
                     raise InterruptedError
-                if vram._wait_for_free(need)["free_mib"] < need or big_model.lms_loaded() != []:
+                if vram._wait_for_free(need)["free_mib"] < need or inventory(engine) != []:
                     raise Blocked(creator.ERRORS["busy"])
                 vram._check_priority()
                 _ours(path, state)

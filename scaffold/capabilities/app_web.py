@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import sys
 import tempfile
 
 from .app_base import application_pack, cli_source, config, emit, scale_cases, spec
@@ -23,11 +24,11 @@ HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P0"
 
 SPECS={
-    213:(("make a responsive mockup","build a prototype from a wireframe"),"A typed layout mockup for an offline calculator with palette, title and card width. Screenshot and keyboard interaction in desktop Chrome at phone width. No arbitrary web source."),
+    213:(("make a responsive mockup","build a prototype from a wireframe"),"A typed layout mockup for an offline calculator with palette, title and card width. Screenshot and Enter-key check at phone width in desktop Chrome or isolated Debian WebKitGTK (synthetic DOM events). No arbitrary web source."),
     214:(("convert a desktop utility to mobile","create a mobile calculator"),"Generate a responsive offline page from the HIVE desktop scale specification. Check against the Python utility at a small display size."),
-    215:(("check mobile layouts","test responsive compatibility"),"Render an approved HIVE scale page on up to five Chrome viewport sizes. Check actual controls, pixel color and overflow. No Android, emulator or physical-device coverage."),
+    215:(("check mobile layouts","test responsive compatibility"),"Render an approved HIVE scale page on up to five Chrome or Debian WebKitGTK viewport sizes. Check actual controls, pixel color and overflow. No Android, emulator or physical-device coverage."),
     217:(("build a color classifier","add a local color model"),"Offline nearest-centroid RGB classifier from supplied palette samples. Browser and Python results and timings only. No pretrained weights, device battery or native app claims."),
-    219:(("create a cross platform utility","build a small app suite"),"A Python CLI and a mobile-friendly offline page using one scale contract. Cross-check output on this host in Python and Chrome. No store packaging or remote platform tests."),
+    219:(("create a cross platform utility","build a small app suite"),"A Python CLI and a mobile-friendly offline page using one scale contract. Cross-check output on this host in Python and Chrome or Debian WebKitGTK. No store packaging or remote platform tests."),
 }
 CORE_DIGEST={
     "package.json":"96d8b553749b238389842ba6c1e534bf7956ed4f492910125eb58fb1304ea239",
@@ -381,6 +382,10 @@ def _view(n,data,root):
     return document,cases,screens,_style(mockup),model,cfg
 
 
+def _runtime():
+    return "WebKitGTK" if sys.platform=="linux" else "Chrome"
+
+
 def run(n,data,root):
     document,cases,screens,style,model,cfg=_view(n,data,root)
     checks=[]
@@ -393,8 +398,12 @@ def run(n,data,root):
         parts.extend([emit(root,"scale.py",cli_source(cfg)),put(root,"scale.json",{"template":"scale",**cfg})])
     if n==217:
         parts.append(put(root,"centroids.json",model))
-    layout,outputs=_browser(root,document,cases,screens)
-    body={"browser":"Chrome","views":layout,"theme":style["accent"],"cli":checks,"template":"palette" if n==217 else "scale",
+    if _runtime()=="WebKitGTK":
+        from .app_webkit import check_layout
+        layout,outputs=check_layout(root,document,screens,style,cfg,data)
+    else:
+        layout,outputs=_browser(root,document,cases,screens)
+    body={"browser":_runtime(),"views":layout,"theme":style["accent"],"cli":checks,"template":"palette" if n==217 else "scale",
           "hardware_tested":False,"battery_read":False,"external_requests":0}
     return report(root,body,*parts,*outputs)
 
@@ -423,7 +432,7 @@ def verify(n,d,b,files,root):
     if n==217:
         required+=["centroids.json"]
     required+=[f"layout-{i}.png" for i in range(len(screens))]
-    if (files!=required or b["browser"]!="Chrome" or len(b["views"])!=len(screens) or b["hardware_tested"]
+    if (files!=required or b["browser"]!=_runtime() or len(b["views"])!=len(screens) or b["hardware_tested"]
             or b["battery_read"] or b["external_requests"] or b["theme"]!=style["accent"]
             or b["template"]!=("palette" if n==217 else "scale")):
         return False

@@ -140,7 +140,8 @@ export function createStage(canvas,read,report,cues={}){
         // A still room shows the finished gesture.
         const breathDt=breathAt?Math.max(0,now-breathAt):0
         breathAt=now
-        awake=breathBudget.deadline(now,awake,breathLevel,partly&&!still&&!space.moving&&!actor.active(now))
+        awake=breathBudget.deadline(now,awake,breathLevel,
+          partly&&!still&&!space.moving&&!actor.active(now),document.activeElement?.id==='command')
         breathLevel=still?0:stepBreathe({level:breathLevel,now,born,awake,dtMs:breathDt})
         const result=space.render(c,view,angle,graph,still?.75:actor.seconds(now),still?null:
           {now,partly:partly&&showPart,breathing:(now-born)/1000,breathe:breathLevel})

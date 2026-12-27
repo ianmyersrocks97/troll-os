@@ -555,7 +555,7 @@ def create_app(
     @app.middleware("http")
     async def security_gate(request: Request, call_next):
         p = request.url.path
-        private_tasks = (p in ("/api/snapshot", "/api/tasks")
+        private_tasks = (p in ("/api/health", "/api/snapshot", "/api/tasks")
                          or p.startswith(("/api/tasks/", "/api/comp/intent/")))
         is_private_nostore = (p in ("/api/ops", "/api/play", "/api/circles", "/api/arena/chant", "/api/stop",
                                     "/api/harmonia/rotation", "/api/harmonia/override", "/api/harmonia/wind-down",
@@ -757,7 +757,8 @@ def create_app(
         renderer = request.headers.get("X-HG-Read-Only-Kiosk") == "1"
         user = not renderer and getattr(request.state, "actor", None) == "user" and not _is_guest_active()
         recovery = {}
-        if user and request.headers.get("X-HG-Stop-Status") == "1":
+        stop_request = request.headers.get("X-HG-Stop-Status")
+        if user and stop_request in ("1", "epoch"):
             # The native dialog derives its own marker witness. No marker content, profile
             # name, credential or release authorization is passed to the page.
             profile_gen, stop_gen = _f17_gates.profile_gen, _f17_gates.stop_gen
@@ -770,6 +771,10 @@ def create_app(
                 recovery["native_stop"] = {"profile_generation": profile_gen, "stop_generation": stop_gen,
                                            "control_generation": state["generation"], "hardware": hardware,
                                            "latched": state["stop_latched"]}
+            if stop_request == "epoch":
+                # An open native dialog only needs revocation state. Do not
+                # inspect speech packages or issue microphone generations here.
+                return {"ok": True, **recovery}
         # The voice inventory checkpoints each directory, file and hash chunk.
         # Check the live epochs every time, but avoid a filesystem round-trip
         # per entry. Only this read-only probe coalesces marker reads. Always

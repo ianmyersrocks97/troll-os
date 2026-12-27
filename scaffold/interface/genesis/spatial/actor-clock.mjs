@@ -52,20 +52,21 @@ export function createActorClock() {
  * breathing is scheduled and three consecutive exposures miss the 12 Hz
  * cadence by more than a quarter, start the normal fade from the current
  * amplitude. Camera movement, entrances and requested actions never count.
- * The next interaction gets a fresh budget.
+ * A focused command field takes priority straight away. The next interaction
+ * gets a fresh budget.
  */
 export function createBreathBudget() {
   const lateAfter = 1.25 * 1000 / CADENCE['3D']
   let last = null, misses = 0
   function reset() { last = null; misses = 0 }
-  function deadline(now, awake, level, ambient) {
+  function deadline(now, awake, level, ambient, typing = false) {
     if (!ambient || now >= awake) {
       reset()
       return awake
     }
     misses = last !== null && now - last > lateAfter ? misses + 1 : 0
     last = now
-    return misses < 3 ? awake : Math.min(awake, now + level * SLEEP_MS)
+    return !typing && misses < 3 ? awake : Math.min(awake, now + level * SLEEP_MS)
   }
   return {reset, deadline}
 }

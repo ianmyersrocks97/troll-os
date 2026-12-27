@@ -39,6 +39,7 @@ def machine(tmp_path, monkeypatch):
             return ""
         pytest.fail("unexpected lms operation")
 
+    monkeypatch.setattr(big_model, "port_open", lambda port: True)
     monkeypatch.setattr(vram,"_run_lms",run)
     monkeypatch.setattr(vram,"tenant_lock",nullcontext)
     monkeypatch.setattr(vram,"_check_priority",lambda:None)
@@ -374,3 +375,129 @@ def test_metadata_cleanup_uses_the_private_profile(tmp_path, monkeypatch):
     monkeypatch.setattr(subprocess, "run", examine)
     with pytest.raises(InterruptedError):
         worker._media(tmp_path/"test.wav", "music", {}, tmp_path)
+
+
+def _stopped(monkeypatch, checks):
+    def run(*args):
+        assert args == ("daemon", "status", "--json")
+        checks.append("stopped")
+        return '{"status":"not-running"}'
+    monkeypatch.setattr(big_model, "port_open", lambda port: False)
+    monkeypatch.setattr(vram, "_run_lms", run)
+    monkeypatch.setattr(gpu, "_desktop_absent", lambda: True)
+
+
+@pytest.mark.parametrize("engine", sorted(gpu._INDEPENDENT))
+def test_closed_desktop_requires_confirmation_at_every_grant(machine, monkeypatch, tmp_path, engine):
+    from types import SimpleNamespace
+    checks = []
+    live, events, path = machine
+    live.clear()
+    _stopped(monkeypatch, checks)
+    monkeypatch.setattr(big_model, "available_commit", lambda: 52 << 30)
+    with gpu.lease(engine, lambda: False) as key:
+        assert json.loads(path.read_bytes())["restore"] is False
+        (tmp_path / "grant").write_text(key, "ascii")
+        other = SimpleNamespace(running=lambda: False, lanes_held=lambda: False)
+        assert worker.card(tmp_path, engine, other, creator.CARD_MIB[engine]) == key
+    assert checks == ["stopped"] * 3
+    assert not events and not path.exists()
+
+
+@pytest.mark.parametrize("count", [1, 2, 3])
+def test_ambiguous_or_changed_desktop_refuses_even_for_an_empty_card(machine, monkeypatch, tmp_path, count):
+    from types import SimpleNamespace
+    checks = []
+    live, events, path = machine
+    live.clear()
+    _stopped(monkeypatch, checks)
+    monkeypatch.setattr(gpu, "_desktop_absent", lambda: len(checks) < count)
+    with pytest.raises(Blocked if count < 3 else worker.Refusal):
+        with gpu.lease(IMAGE, lambda: False) as key:
+            assert count == 3
+            (tmp_path / "grant").write_text(key, "ascii")
+            worker.card(tmp_path, IMAGE, SimpleNamespace(running=lambda: False, lanes_held=lambda: False),
+                        creator.CARD_MIB[IMAGE])
+    assert len(checks) == count and not events and not path.exists()
+
+
+@pytest.mark.parametrize("status", [None, "", "{}", "not-running", '{"status":"unknown"}',
+                                    '{"status":"not-running","error":true}', '{"status":"running"}'])
+def test_no_closed_shortcut_from_unknown_status(machine, monkeypatch, status):
+    calls = []
+    def run(*args):
+        calls.append(args)
+        if not status or args[0] == "ps":
+            raise RuntimeError("unavailable")
+        return status
+    monkeypatch.setattr(vram, "_run_lms", run)
+    monkeypatch.setattr(big_model, "port_open", lambda port: False)
+    monkeypatch.setattr(gpu, "_desktop_absent", lambda: pytest.fail("unproven status"))
+    with pytest.raises(Blocked):
+        with gpu.lease(IMAGE, lambda: False):
+            pytest.fail("no inventory")
+    assert calls[-1] == ("ps", "--json")
+    assert not machine[2].exists()
+
+
+def test_desktop_port_opens_during_stopped_check(machine, monkeypatch):
+    checks = []
+    _stopped(monkeypatch, checks)
+    monkeypatch.setattr(big_model, "port_open", lambda port: bool(checks))
+    with pytest.raises(Blocked):
+        with gpu.lease(IMAGE, lambda: False):
+            pytest.fail("newly occupied")
+    assert not machine[1] and not machine[2].exists()
+
+
+def test_stopped_shortcut_never_used_for_vision(machine, monkeypatch):
+    monkeypatch.setattr(big_model, "port_open", lambda port: False)
+    monkeypatch.setattr(gpu, "_desktop_absent", lambda: pytest.fail("not standalone"))
+    assert gpu.inventory(VISION) == machine[0]
+
+
+@pytest.mark.parametrize("case", ["ok", "lm studio.exe", "LLMSTER.EXE", "llama-server.exe", "lms.exe",
+                                  "empty", "malformed", "no-self", "timeout", "error"])
+def test_tasklist_corroborates_the_closed_desktop(monkeypatch, tmp_path, case):
+    monkeypatch.setenv("SystemRoot", str(tmp_path))
+    def run(command, **kw):
+        assert Path(command[0]) == tmp_path / "System32" / "tasklist.exe"
+        assert command[1:] == ["/fo", "csv", "/nh"]
+        assert kw["timeout"] <= 6 and kw["creationflags"] == vram.OWN_CONSOLE
+        assert kw["stdin"] == kw["stderr"] == subprocess.DEVNULL
+        if case == "timeout":
+            raise subprocess.TimeoutExpired("test", 6)
+        row = f'"python.exe","{os.getpid()}","Console","1","24,816 K"\r\n'.encode("ascii")
+        if case == "empty":
+            row = b""
+        elif case == "malformed":
+            row += b'"not csv'
+        elif case == "no-self":
+            row = b'"explorer.exe","99999999","Console","1","1 K"\r\n'
+        elif case.endswith((".exe", ".EXE")):
+            row += f'"{case}","7736","Console","1","18 K"\r\n'.encode("ascii")
+        return subprocess.CompletedProcess(command, 1 if case == "error" else 0, row)
+    monkeypatch.setattr(subprocess, "run", run)
+    assert gpu._desktop_absent() is (case == "ok")
+
+
+def test_video_commit_budget_includes_weights_and_reserve():
+    engine = "ltx-2.5-22b-dev-int8"
+    total = sum(row["size_bytes"] for row in media_lane._pins(engine))
+    assert creator.COMMIT_GIB[engine] << 30 >= total + ((2 + media_lane.COMMIT_FLOOR_GIB) << 30)
+
+
+def test_video_memory_loss_after_grant_reports_memory(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    engine = "ltx-2.5-22b-dev-int8"
+    swap = SimpleNamespace(running=lambda: False, lanes_held=lambda: False)
+    monkeypatch.setattr(worker, "_roster", lambda _: swap)
+    monkeypatch.setattr(worker, "card", lambda *args: "owner")
+    monkeypatch.setattr(media_lane, "_verify", lambda name: None)
+    probes = iter((52, 42))
+    monkeypatch.setattr(media_lane, "_commit_free_gib", lambda: next(probes))
+    for key in ("PRIVATE_ROOT", "OUT_ROOT", "INPUT_ROOT", "COMFY_PORT"):
+        monkeypatch.setattr(media_lane, key, getattr(media_lane, key))
+    with pytest.raises(worker.Refusal, match="^memory$"):
+        worker._work(tmp_path, engine, {"prompt": "roses"})
+    assert not (tmp_path/"local"/"wan-config").exists()

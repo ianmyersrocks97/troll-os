@@ -4,9 +4,11 @@
 const CALL = 'hg-kiosk-call'
 const REPLY = 'hg-kiosk-reply'
 
-// Only fixed, read-only streams retry through a host restart. While the
+// Only fixed, read-only requests retry through a host restart. While the
 // ready file is being replaced, the host may return a token or JSON error.
 const RETRY_READ = new Set(['disconnect', 'not_ready', 'missing_token', 'stale_token', 'coordinator_error', 'malformed'])
+
+export function canRetryKioskRead(error) { return RETRY_READ.has(error?.code) }
 
 export function hasKioskBridge(doc = globalThis.document) {
   return doc?.documentElement?.getAttribute?.('data-hg-kiosk') === '1'
@@ -117,7 +119,7 @@ export async function kioskReq(kiosk, path, {method = 'GET', body, rawResponse =
   } catch (err) {
     if (err?.code === 'disconnect' || /Offline mode/.test(String(err?.message || err))) {
       kiosk.markOffline?.()
-      throw Error('Offline mode: no local HIVE Coordinator')
+      throw Object.assign(Error('Offline mode: no local HIVE Coordinator'), {code: 'disconnect'})
     }
     throw err
   }
@@ -133,7 +135,7 @@ export function pollKiosk(kiosk, fetchOnce, onEvent, {onError, reconnectMs = 0} 
         received = true
       } catch (err) {
         if (closed) break
-        const retry = RETRY_READ.has(err?.code)
+        const retry = canRetryKioskRead(err)
         if (retry) kiosk.markOffline?.()
         onError?.(err)
         if (!retry) break

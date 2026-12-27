@@ -239,11 +239,24 @@ def _remember(path, state):
             big_model._save(path, state)
 
 
+class LowCommit(RuntimeError):
+    """The protected system memory reserve would be lost."""
+
+
+def _check_video_memory(engine):
+    if engine == "ltx-2.5-22b-dev-int8":
+        from .creator import COMMIT_GIB
+        free = _commit_free_gib()
+        need = COMMIT_GIB[engine]
+        if free is None or free < need:
+            raise LowCommit(f"LTX 2.5 needs {need} GiB of free memory commit before starting.")
+
+
 def _check_commit(log):
     """Give up while the PC can still recover: a full commit charge takes other apps down."""
     free = _commit_free_gib()
     if free is not None and free < COMMIT_FLOOR_GIB:
-        raise RuntimeError(f"stopped the engine: only {free:.1f} GiB of memory commit left; see {log}")
+        raise LowCommit(f"stopped the engine: only {free:.1f} GiB of memory commit left; see {log}")
 
 
 def _kill(recorded):
@@ -300,6 +313,7 @@ def _start(engine, tied=False):
         if any(path.with_name(n).exists() for n in (big_model.STATE_NAME, lms_lane.STATE_NAME)):
             raise big_model.Refused("another member holds the card or was not cleanly stopped")
         vram_swap._check_priority()
+        _check_video_memory(engine)
     _verify(engine)
     state = {"model": engine, "owner": os.environ.get("HIVE_SWAP_OWNER"), "procs": []}
     big_model._save(path, state)
@@ -501,14 +515,19 @@ def _wan_settings(engine, job):
 
 
 def _job_wan(engine, job, out):
+    _check_video_memory(engine)
     config = OUT_ROOT / "wan-config"      # our copy: a headless run never rewrites the owner's wgp_config.json
     config.mkdir(parents=True, exist_ok=True)
     if not (config / "wgp_config.json").exists():
         shutil.copyfile(WAN / "wgp_config.json", config / "wgp_config.json")
     settings = out / "settings.json"
     settings.write_text(json.dumps(_wan_settings(engine, job)), encoding="utf-8")
-    _run_cli(engine, [WAN / ".venv/Scripts/python.exe", "wgp.py", "--process", settings, "--output-dir", out, "--config", config],
-             WAN, _child_env(), out / "engine.log", 7200)
+    command = [WAN / ".venv/Scripts/python.exe", "wgp.py", "--process", settings, "--output-dir", out, "--config", config]
+    if engine == "ltx-2.5-22b-dev-int8":
+        # Wan2GP profile 5 streams weights without reserving another pinned
+        # copy in host RAM. A process option never rewrites the user's preset.
+        command.extend(["--profile", "5"])
+    _run_cli(engine, command, WAN, _child_env(), out / "engine.log", 7200)
     suffixes = (".mp4",) if _engine(engine)[0] == "video" else (".wav", ".mp3", ".flac", ".m4a", ".ogg")
     made = sorted((p for p in out.iterdir() if p.suffix.lower() in suffixes), key=lambda p: p.stat().st_mtime)
     if not made:

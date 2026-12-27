@@ -169,7 +169,11 @@ def build(Gtk, WebKit2, GLib, session, store, coord, fallback_uri=FALLBACK_URI):
             nonlocal intent
             intent = None
             win.fullscreen()
-            if reset_document and current():
+            if current() and not reset_document:
+                # Hand the keyboard back to WebKit after the transient closes.
+                # A destroyed or replaced document cannot take focus.
+                view.grab_focus()
+            elif current():
                 # A profile change discards the old draft, selections and document capability.
                 view.load_uri(life.uri)
 

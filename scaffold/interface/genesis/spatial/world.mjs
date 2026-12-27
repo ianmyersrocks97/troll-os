@@ -1,3 +1,4 @@
+import {canRetryKioskRead} from '../kiosk-bridge.mjs'
 import catalog from './world.json' with {type: 'json'}
 
 const reference = catalog.world
@@ -180,4 +181,45 @@ export function resolveAlias(world, alias) {
   if (parent && !world.domains.some(item => item?.id === id && item.parent === parent)) return null
   const placeId = parent ?? id
   return world.places.some(item => item?.id === placeId) ? {placeId, domainId: parent ? id : null} : null
+}
+
+// A marked kiosk can paint before its isolated transport is installed. Never use
+// the offline menu in that interval. Retry only this read, once, on a restart.
+// The transport has its own 8 s deadline per request. Closing or resetting the
+// room revokes the waiter, retry and every late response together.
+export function readLiveWorld(coordinator, theme, receive) {
+  const kiosk = coordinator.isKiosk?.() === true
+  let active = true, unsubscribe, retry
+  const timeout = setTimeout(() => finish(null), kiosk ? 20000 : 4000)
+  function cancel() {
+    active = false
+    clearTimeout(timeout)
+    clearTimeout(retry)
+    unsubscribe?.()
+    unsubscribe = null
+  }
+  function finish(world) {
+    if (!active) return
+    cancel()
+    receive(world)
+  }
+  async function request(first) {
+    if (!active) return
+    let data
+    try {
+      data = await coordinator.getSlotsWorld(theme)
+    } catch (error) {
+      if (kiosk && active && first && canRetryKioskRead(error)) {
+        retry = setTimeout(() => request(false), 1000)
+      } else finish(null)
+      return
+    }
+    if (!active) return
+    let world
+    try { world = projectWorld(data) } catch { finish(null); return }
+    finish(world)
+  }
+  if (kiosk) unsubscribe = coordinator.whenReady(() => request(true))
+  else request(true)
+  return cancel
 }

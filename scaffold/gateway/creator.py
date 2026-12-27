@@ -36,7 +36,9 @@ CARD_MIB = {
 }
 COMMIT_GIB = {
     "sdxl-base-1.0": 13, "juggernaut-xl": 13,
-    "ltx-2.5-22b-dev-int8": 31, "ace-step-1.5-turbo": 15,
+    # LTX's admitted weights and auxiliaries total 38.5 GiB. Reserve 2 GiB
+    # for setup and keep the 5 GiB system floor before displacing a tenant.
+    "ltx-2.5-22b-dev-int8": 46, "ace-step-1.5-turbo": 15,
     "qwen3.5-4b": 10, "gemma-4-e4b-it-qat": 12, "gemma-4-26b-a4b-it-qat": 22,
     "triposr": 11, "voicebox-kokoro-82m": 7, "qwen3-reranker-0.6b": 9,
     "tesseract-5.4-eng": 5,

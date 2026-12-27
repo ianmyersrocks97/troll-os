@@ -165,6 +165,7 @@ class NativeIntent:
         self.profile_kind = None
         self.speech_output = {}
         self._generation = None
+        self._opening_epoch = None
         self._review = None
         self._pending = None
 
@@ -183,7 +184,7 @@ class NativeIntent:
         data = None
         headers = {"X-HG-Token": self._token, "Accept": "application/json"}
         if stop_status and path == "/api/health" and body is None:
-            headers["X-HG-Stop-Status"] = "1"
+            headers["X-HG-Stop-Status"] = "epoch" if stop_status == "epoch" else "1"
         if body is not None:
             recovery = path == "/api/profiles/switch" and set(body) == {"profile_id", "native_recovery"}
             if path != _RELEASE and not recovery and os.path.lexists(HARDWARE_STOP):
@@ -243,7 +244,7 @@ class NativeIntent:
 
     def status(self, *, live_epoch=False):
         profile = self.check()["active_profile"]
-        row = self._exchange("/api/health", stop_status=True)
+        row = self._exchange("/api/health", stop_status="epoch" if live_epoch else True)
         self.check()
         stop = row.get("native_stop")
         if not live_epoch:
@@ -267,7 +268,14 @@ class NativeIntent:
             if profile.get("kind") not in ("adult", "child"):
                 raise IntentError("STOP is active. Use a household profile.")
             return {}, StopReview(self._generation, stop["stop_generation"], stop["control_generation"], marker)
-        return stop["stop_generation"] if live_epoch else (row.get("speech_input") or {}, None)
+        epoch = stop["stop_generation"]
+        if live_epoch:
+            if self._opening_epoch is not None and self._opening_epoch != epoch:
+                raise SessionChanged(_CHANGED)
+            return epoch
+        if self._opening_epoch is None:
+            self._opening_epoch = epoch
+        return row.get("speech_input") or {}, None
 
     def review_stop(self):
         self._review = None

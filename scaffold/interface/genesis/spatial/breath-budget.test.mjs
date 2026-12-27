@@ -38,3 +38,13 @@ test('entrances, gestures, camera moves and new visits break a run of slow breat
   // During a fade a deliberate performance still owns its timing.
   assert.equal(clock.deadline(2800,LIFE_MS,1,false),LIFE_MS)
 })
+
+test('command entry lets the idle pose rest before more keys arrive', () => {
+  const clock = createBreathBudget()
+  const now = 1000
+  assert.equal(clock.deadline(now, LIFE_MS, 0, true, true), now)
+  assert.equal(clock.deadline(now, LIFE_MS, 0.5, true, true), now + SLEEP_MS / 2)
+  assert.equal(clock.deadline(now, now+40, 1, true, true), now+40)
+  assert.equal(clock.deadline(now, LIFE_MS, 1, false, true), LIFE_MS)
+  assert.equal(clock.deadline(now+1, LIFE_MS, 1, true, false), LIFE_MS)
+})

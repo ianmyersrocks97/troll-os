@@ -498,11 +498,13 @@ def test_payload_includes_tracked_runtime_modules_and_excludes_tests(monkeypatch
 
 def test_live_handler_opens_draft_once_and_revokes_on_recovery(rig, monkeypatch):
     opened = []
+    dismiss = []
 
     class Dialog:
         def __init__(self, _gtk, _glib, _owner, text, current, closed):
             self.dialog = SimpleNamespace(destroy=closed)
             opened.append((text, current))
+            dismiss.append(closed)
 
     monkeypatch.setattr(rig.mod, "IntentDialog", Dialog)
     view = rig.view
@@ -530,6 +532,12 @@ def test_live_handler_opens_draft_once_and_revokes_on_recovery(rig, monkeypatch)
     offer(rig.session.capability)
     assert len(opened) == 2 and not rig.coord.calls
     assert rig.win.fullscreen_changes == [False, True, False]
+    assert view.focus_count == 0
+    dismiss[-1]()
+    assert view.focus_count == 1 and rig.win.fullscreen_changes[-1] is True
+    offer(rig.session.capability)
+    dismiss[-1](True)
+    assert view.focus_count == 1  # the old document is being discarded
 
 
 def test_dialog_init_error_restores_fullscreen(rig, monkeypatch):
