@@ -63,16 +63,43 @@ def obs_engine(seconds):
 
 def recording_folder():
     scratch = Path.cwd().resolve()
+    # Initial budget includes 1 GiB each for the qcow and serial output,
+    # 1.75 GiB for MKV, 0.5 GiB for the OBS test and a 5+ GiB reserve.
     if (scratch.drive.lower()!="d:" or not scratch.is_relative_to(Path("D:/outputs"))
-            or shutil.disk_usage(scratch).free<19*1024**3):
-        raise SystemExit("Use a private folder under D:/outputs with at least 19 GiB free.")
+            or shutil.disk_usage(scratch).free<10*1024**3):
+        raise SystemExit("Use a private folder under D:/outputs with at least 10 GiB free.")
     return scratch
+
+
+def recording_limited(free, size):
+    return free < 6*1024**3 or size >= 1792*1024**2
+
+
+def guard_recording(path, p):
+    # Protect unrelated work if something else consumes D: during the test.
+    while p.poll() is None:
+        try:
+            free = shutil.disk_usage(path.parent).free
+            size = path.stat().st_size if path.exists() else 0
+            if recording_limited(free,size):
+                log(event="storage_abort",utc=host_probe.utc(),free=free,size=size)
+                p.terminate()
+                return
+        except OSError as exc:
+            log(event="storage_abort",utc=host_probe.utc(),reason=type(exc).__name__)
+            if p.poll() is None:
+                p.terminate()
+            return
+        try:
+            p.wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            pass
 
 
 def capture(folder):
     # CPU only. NVENC belongs to the independent OBS engine in this trial.
     enc = ["-c:v","libx264","-threads","2","-preset","ultrafast","-crf","23",
-           "-maxrate","8M","-bufsize","16M"]
+           "-maxrate","4M","-bufsize","8M"]
     path = folder/"bars.mkv"
     args = ["ffmpeg","-v","error","-n","-nostats","-stats_period","1","-progress","pipe:2","-re",
         "-readrate_initial_burst","0","-f","lavfi","-i",
@@ -93,7 +120,9 @@ def capture(folder):
         raise
     finally:
         p.stdout.close()
-    threads=[]
+    guard=threading.Thread(target=guard_recording,args=(path,p),daemon=True)
+    guard.start()
+    threads=[guard]
     for queue,event in [(p.stderr,"frame"),(rx.stdout,"received")]:
         t = threading.Thread(target=progress,args=(queue,event),daemon=True)
         t.start()
@@ -175,6 +204,9 @@ def main():
                         watcher.start()
                     # Wait for the audited unit rather than guessing how long cold boot will take.
                     if row["event"] == "guest" and row["row"]["event"] == "arm_recording" and record is None:
+                        if shutil.disk_usage(temp).free < 8*1024**3:
+                            log(event="storage_abort",utc=host_probe.utc(),reason="insufficient space at capture")
+                            continue
                         if a.obs_seconds:
                             engine.start()
                         record = capture(Path(temp))

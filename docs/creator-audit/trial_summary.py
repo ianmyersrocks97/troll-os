@@ -22,6 +22,8 @@ def observe(path):
     def one(event):
         row,=all_of(event)
         return row
+    if all_of("storage_abort"):
+        raise ValueError("Recording cancelled to protect available storage")
     seq=all_of("guest")
     events={r["row"]["event"]:r for r in seq}
     def guest(key):

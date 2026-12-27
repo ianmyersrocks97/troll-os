@@ -134,6 +134,20 @@ def main():
         return run(a)
 
 
+@contextmanager
+def file_limit(limit):
+    # This fresh lab process and its QEMU child write only two large scratch files.
+    # RLIMIT_FSIZE constrains growth, not reads of the much larger backing disk.
+    import resource
+    original = resource.getrlimit(resource.RLIMIT_FSIZE)
+    cap = min(value for value in (limit, *original) if value != resource.RLIM_INFINITY)
+    resource.setrlimit(resource.RLIMIT_FSIZE, (cap, original[1]))
+    try:
+        yield cap
+    finally:
+        resource.setrlimit(resource.RLIMIT_FSIZE, original)
+
+
 def run(a):
     os.environ["HX_BUILD_SLOT"] = a.slot
     sys.path.insert(0,str(IMAGE))
@@ -141,7 +155,7 @@ def run(a):
     import disk_builder as d
     d.guard()
     idle()
-    require(os.statvfs("/mnt/d").f_bavail*os.statvfs("/mnt/d").f_frsize >= 5_000_000_000, "Low D: space")
+    require(os.statvfs("/mnt/d").f_bavail*os.statvfs("/mnt/d").f_frsize >= 10*1024**3, "Low D: space")
     require(k.WORK == Path.home()/("hx-isolated-"+a.slot), "Unexpected workspace")
     doc = k.WORK/"build-result.json"
     for path in (doc,k.RAW):
@@ -158,7 +172,8 @@ def run(a):
     idle()
     d.guard()
     try:
-        with tempfile.TemporaryDirectory(prefix="creator-",dir=k.WORK) as tmp:
+        require(os.statvfs("/mnt/d").f_bavail*os.statvfs("/mnt/d").f_frsize >= 10*1024**3, "Low D: space")
+        with tempfile.TemporaryDirectory(prefix="creator-",dir=k.WORK) as tmp, file_limit(1024**3) as cap:
             folder = Path(tmp)
             trial, serial = folder/"trial.qcow2", folder/"serial.log"
             meta = k.create_trial(trial)
@@ -167,7 +182,7 @@ def run(a):
             require(argv[argv.index("-nic")+1] == "none" and argv.count("-drive")==1
                     and "format=qcow2" in argv[argv.index("-drive")+1] and
                     meta["full-backing-filename"] == str(k.RAW), "unsafe launch")
-            message("launch", format=meta["format"], scripts={n:k.sha256_file(HERE/n)
+            message("launch", format=meta["format"], file_limit=cap, scripts={n:k.sha256_file(HERE/n)
                 for n in ("guest_check.py","media_probe.py","editor_probe.py","mov_probe.py","lab.py")})
             done = threading.Event()
             watcher = threading.Thread(target=relay,args=(serial,done),daemon=True)
@@ -185,6 +200,7 @@ def run(a):
                 if any(p in s for p in ("hx-creator-audit","hx.guest","SMBIOS","Refusing to run",
                     "Failed at step","credential","Traceback","SyntaxError","ImportError")) and len(s)<1024][-14:]
             message("vm_end",rc=rc,wall=wall,health=health.get("pass"),completed=ok,
+                    qcow_bytes=trial.stat().st_size,serial_bytes=serial.stat().st_size,
                     stderr=err[:320] if "io.systemd.credential" not in err else "SMBIOS argument rejected",
                     lab_messages=details,console_sha256=k.sha256_file(serial))
     finally:

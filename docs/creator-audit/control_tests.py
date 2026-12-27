@@ -70,7 +70,54 @@ def parser_check():
         negative=trial_controls.check(p,"f"*40,"a"*64,"fake")
         assert len(negative["checks_on_modified_copies"])==27
         assert negative["baseline_pass"] and "ALREADY_FAILED" not in negative["checks_on_modified_copies"].values()
-        print("Parser-only mock. Time margins, overlay parameters, wrong-host refusal, and 27 mutations OK. Payload",sum(map(len,args)))
+        with p.open("a",encoding="utf8") as f:
+            f.write(json.dumps({"event":"storage_abort"})+"\n")
+        try:
+            trial_summary.observe(p)
+            raise AssertionError("accepted a storage abort")
+        except ValueError as ex:
+            assert "storage" in str(ex)
+        print("Parser-only mock. Time margins, storage abort, overlay parameters, wrong-host refusal, and 27 mutations OK. Payload",sum(map(len,args)))
+
+
+def storage_check():
+    from unittest.mock import Mock, patch
+    # Import only the recorder's pure guard logic, even on the Linux test host.
+    with patch.dict("os.environ",{"LOCALAPPDATA":"unused-test-path"}):
+        import watch_trial as trial
+    assert not trial.recording_limited(6*1024**3,1792*1024**2-1)
+    assert trial.recording_limited(6*1024**3,1792*1024**2)
+    p=Mock()
+    p.poll.return_value=None
+    with tempfile.TemporaryDirectory() as tmp, patch.object(trial.shutil,"disk_usage") as usage, patch.object(trial,"log") as log:
+        usage.return_value.free=6*1024**3-1
+        trial.guard_recording(Path(tmp)/"unused.mkv",p)
+        p.terminate.assert_called_once()
+        assert log.call_args.kwargs["event"]=="storage_abort"
+    print("Recorder budget and simulated low-space stop OK")
+
+
+def file_growth_check():
+    import resource
+    import subprocess
+    original=resource.getrlimit(resource.RLIMIT_FSIZE)
+    with tempfile.TemporaryDirectory(dir="/dev/shm") as d:
+        f=Path(d)/"limited"
+        probe="""import errno, os, signal, sys
+signal.signal(signal.SIGXFSZ,signal.SIG_IGN)
+with open(sys.argv[1],"xb",buffering=0) as target:
+    assert target.write(bytes(4096))==4096
+    try:
+        target.write(b"!")
+        raise AssertionError("missing limit")
+    except OSError as exc:
+        assert exc.errno==errno.EFBIG
+"""
+        with lab.file_limit(4096) as cap:
+            assert cap==4096
+            subprocess.run([sys.executable,"-IB","-c",probe,str(f)],timeout=15,check=True)
+        assert f.stat().st_size==4096 and resource.getrlimit(resource.RLIMIT_FSIZE)==original
+    print("Child inherited size limit, blocked file growth, parent limit restored OK")
 
 
 def lock_check():
@@ -129,6 +176,8 @@ if __name__=="__main__":
     if not (sys.flags.isolated and sys.dont_write_bytecode and __debug__):
         raise SystemExit("Run with -IB and without optimization")
     parser_check()
+    storage_check()
     if sys.platform=="linux":
+        file_growth_check()
         lock_check()
         relay_check()
