@@ -636,6 +636,18 @@ def create_app(
     def _validate_sup_id_list(val: Any) -> bool:
         return isinstance(val, list) and len(val) <= 32 and all(_validate_sup_id(x) for x in val)
 
+    def _dedupe_sup_ids(*seqs: Any) -> list[str]:
+        out: list[str] = []
+        for seq in seqs:
+            if not seq:
+                continue
+            for item in seq:
+                if _validate_sup_id(item):
+                    if item in out:
+                        out.remove(item)
+                    out.append(item)
+        return out[-32:]
+
     def _reconcile_sup_state(
         entries: list[tuple[int, bool, str]],
         acked_ids: set[str],
@@ -650,7 +662,7 @@ def create_app(
             return 0, False, ""
         rev0_unk = [(sr, unk, sid) for sr, unk, sid in active if sr == 0 and unk]
         if rev0_unk:
-            keep_id = "" if any(not sid for _, _, sid in rev0_unk) else rev0_unk[0][2]
+            keep_id = "" if any(not sid for _, _, sid in rev0_unk) else rev0_unk[-1][2]
             return 0, True, keep_id
         max_sr = max(sr for sr, _, _ in active)
         return max_sr, any(unk for sr, unk, _ in active if sr == max_sr), ""
@@ -1030,14 +1042,14 @@ def create_app(
             sup_entries.append((int(hm["sup_rev"]), bool(hm["supersede_active_grant"]), str(hm["sup_id"])))
         if pm["exists"] and not pm["err"]:
             sup_entries.append((int(pm["sup_rev"]), bool(pm["supersede_active_grant"]), str(pm["sup_id"])))
-        raw_sup_ids = {sid for _, _, sid in sup_entries if sid}
-        acked_ids: set[str] = set()
+        raw_sup_ids = _dedupe_sup_ids([sid for _, _, sid in sup_entries if sid])
+        acked_seq: list[str] = []
         if int(_stop_health.get("sup_rev") or 0) > 0 and not _stop_health.get("supersede_active_grant"):
-            acked_ids.update(_stop_health.get("acks_sup_ids") or [])
+            acked_seq.extend(_stop_health.get("acks_sup_ids") or [])
         if hm["exists"] and not hm["err"] and int(hm["sup_rev"]) > 0 and not hm["supersede_active_grant"]:
-            acked_ids.update(hm["acks_sup_ids"])
+            acked_seq.extend(hm["acks_sup_ids"])
         if pm["exists"] and not pm["err"] and int(pm["sup_rev"]) > 0 and not pm["supersede_active_grant"]:
-            acked_ids.update(pm["acks_sup_ids"])
+            acked_seq.extend(pm["acks_sup_ids"])
         if include_sm and smm.get("active_drain_snapshot"):
             sm_g = int(smm["drain_rev"])
             if (
@@ -1048,9 +1060,10 @@ def create_app(
                 and sm_g >= int(pm["entering_generation_min"])
                 and not hm["err"]
             ):
-                acked_ids.update(pm["acks_sup_ids"])
+                acked_seq.extend(pm["acks_sup_ids"])
             sup_entries.append((2 * sm_g, False, ""))
-        cur_sup_rev, cur_sup_unk, cur_sup_id = _reconcile_sup_state(sup_entries, acked_ids)
+        acked_ids_list = _dedupe_sup_ids(acked_seq)
+        cur_sup_rev, cur_sup_unk, cur_sup_id = _reconcile_sup_state(sup_entries, set(acked_ids_list))
         sm_floor = int(smm["drain_rev"]) if (include_sm and smm.get("active_drain_snapshot")) else 0
         cur_floor = max(int(_stop_health.get("generation_floor") or 0), hm["generation_floor"], pm["generation_floor"], sm_floor)
         cur_sup = max(int(_stop_health.get("superseded_generation") or 0), hm["superseded_generation"], pm["superseded_generation"], max(0, sm_floor - 1))
@@ -1059,7 +1072,7 @@ def create_app(
         _stop_health["sup_rev"] = cur_sup_rev
         _stop_health["supersede_active_grant"] = cur_sup_unk
         _stop_health["sup_id"] = cur_sup_id
-        _stop_health["acks_sup_ids"] = [] if cur_sup_unk else sorted(acked_ids)[-32:]
+        _stop_health["acks_sup_ids"] = [] if cur_sup_unk else acked_ids_list
         if drain_sources or unstamped_drains:
             _stop_health["drain_rev"] = cur_drain_rev
             _stop_health["unresolved_drains"] = reconciled_drains
@@ -1069,8 +1082,8 @@ def create_app(
             "drain_rev": cur_drain_rev,
             "sup_rev": cur_sup_rev,
             "sup_id": cur_sup_id,
-            "active_sup_ids": sorted(raw_sup_ids),
-            "acked_sup_ids": sorted(acked_ids)[-32:],
+            "active_sup_ids": raw_sup_ids,
+            "acked_sup_ids": acked_ids_list,
             "generation_floor": cur_floor,
             "superseded_generation": cur_sup,
             "supersede_active_grant": cur_sup_unk,
@@ -1165,7 +1178,7 @@ def create_app(
                 merged_sup_rev = max(int(_stop_health.get("sup_rev") or 0), hm["sup_rev"], pm["sup_rev"], int(sup_rev or 0))
                 merged_sup_unk = False
                 merged_sup_id = ""
-                out_acks = sorted({x for x in (acks_sup_ids or []) if _validate_sup_id(x)})[-32:]
+                out_acks = _dedupe_sup_ids(acks_sup_ids)
             else:
                 sup_entries: list[tuple[int, bool, str]] = [
                     (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant")), str(_stop_health.get("sup_id") or "")),
@@ -1176,16 +1189,19 @@ def create_app(
                     sup_entries.append((int(pm["sup_rev"]), bool(pm["supersede_active_grant"]), str(pm["sup_id"])))
                 if sup_rev is not None or supersede_active_grant:
                     sup_entries.append((int(sup_rev or 0), bool(supersede_active_grant), sup_id))
-                acked_ids: set[str] = set()
+                acked_seq: list[str] = []
                 if int(_stop_health.get("sup_rev") or 0) > 0 and not _stop_health.get("supersede_active_grant"):
-                    acked_ids.update(_stop_health.get("acks_sup_ids") or [])
+                    acked_seq.extend(_stop_health.get("acks_sup_ids") or [])
                 if hm["exists"] and not hm["err"] and int(hm["sup_rev"]) > 0 and not hm["supersede_active_grant"]:
-                    acked_ids.update(hm["acks_sup_ids"])
+                    acked_seq.extend(hm["acks_sup_ids"])
                 if pm["exists"] and not pm["err"] and int(pm["sup_rev"]) > 0 and not pm["supersede_active_grant"]:
-                    acked_ids.update(pm["acks_sup_ids"])
-                merged_sup_rev, merged_sup_unk, merged_sup_id = _reconcile_sup_state(sup_entries, acked_ids)
-                if (entering_generation_min is not None and int(entering_generation_min) > 0) or (merged_sup_rev > 0 and not merged_sup_unk and acks_sup_ids):
-                    out_acks = sorted({x for x in (acks_sup_ids or []) if _validate_sup_id(x)})[-32:]
+                    acked_seq.extend(pm["acks_sup_ids"])
+                acked_list = _dedupe_sup_ids(acked_seq)
+                merged_sup_rev, merged_sup_unk, merged_sup_id = _reconcile_sup_state(sup_entries, set(acked_list))
+                if entering_generation_min is not None and int(entering_generation_min) > 0:
+                    out_acks = _dedupe_sup_ids(acks_sup_ids)
+                elif merged_sup_rev > 0 and not merged_sup_unk:
+                    out_acks = _dedupe_sup_ids(acked_list, acks_sup_ids)
                 else:
                     out_acks = []
         if out_drain_rev > 0:
@@ -1280,18 +1296,20 @@ def create_app(
                     _stop_health["sup_rev"] = max(int(_stop_health.get("sup_rev") or 0), int(sup_rev or 0))
                     _stop_health["supersede_active_grant"] = False
                     _stop_health["sup_id"] = ""
-                    _stop_health["acks_sup_ids"] = sorted({x for x in (acks_sup_ids or []) if _validate_sup_id(x)})[-32:]
+                    _stop_health["acks_sup_ids"] = _dedupe_sup_ids(acks_sup_ids)
                 elif sup_rev is not None or supersede_active_grant:
-                    acked_ids = set(_stop_health.get("acks_sup_ids") or []) if (int(_stop_health.get("sup_rev") or 0) > 0 and not _stop_health.get("supersede_active_grant")) else set()
+                    acked_list = _dedupe_sup_ids(_stop_health.get("acks_sup_ids")) if (int(_stop_health.get("sup_rev") or 0) > 0 and not _stop_health.get("supersede_active_grant")) else []
                     next_sr, next_unk, next_sid = _reconcile_sup_state([
                         (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant")), str(_stop_health.get("sup_id") or "")),
                         (int(sup_rev or 0), bool(supersede_active_grant), sup_id),
-                    ], acked_ids)
+                    ], set(acked_list))
                     _stop_health["sup_rev"] = next_sr
                     _stop_health["supersede_active_grant"] = next_unk
                     _stop_health["sup_id"] = next_sid
                     if next_unk:
                         _stop_health["acks_sup_ids"] = []
+                    elif next_sr > 0 and acks_sup_ids and not (entering_generation_min is not None and int(entering_generation_min) > 0):
+                        _stop_health["acks_sup_ids"] = _dedupe_sup_ids(acked_list, acks_sup_ids)
             gen = int(_stop_pending_state["gen"])
             marker_err = _write_stop_pending_locked(
                 reason,
@@ -1465,15 +1483,15 @@ def create_app(
             unstamped_drains=(unstamped_all or None),
         )
         sup_entries: list[tuple[int, bool, str]] = []
-        acked_ids: set[str] = set()
+        acked_seq: list[str] = []
         if hm_valid:
             sup_entries.append((hm_sup_rev, hm_sup_unk, hm_sup_id))
             if hm_sup_rev > 0 and not hm_sup_unk:
-                acked_ids.update(hm_acks_sup_ids)
+                acked_seq.extend(hm_acks_sup_ids)
         if pm["exists"] and not pm["err"]:
             sup_entries.append((int(pm["sup_rev"]), bool(pm["supersede_active_grant"]), str(pm["sup_id"])))
             if int(pm["sup_rev"]) > 0 and not pm["supersede_active_grant"]:
-                acked_ids.update(pm["acks_sup_ids"])
+                acked_seq.extend(pm["acks_sup_ids"])
         if sm_valid_snap:
             gen_floor = max(gen_floor, sm_drain_rev)
             sup_gen = max(sup_gen, max(0, sm_drain_rev - 1))
@@ -1485,9 +1503,10 @@ def create_app(
                 and sm_drain_rev >= int(pm["entering_generation_min"])
                 and "stop_health" not in stage_map
             ):
-                acked_ids.update(pm["acks_sup_ids"])
+                acked_seq.extend(pm["acks_sup_ids"])
             sup_entries.append((2 * sm_drain_rev, False, ""))
-        sup_rev, sup_unk, sup_id = _reconcile_sup_state(sup_entries, acked_ids)
+        acked_ids_list = _dedupe_sup_ids(acked_seq)
+        sup_rev, sup_unk, sup_id = _reconcile_sup_state(sup_entries, set(acked_ids_list))
         for k, vals in hm_stage_map.items():
             if k == "safe_mode" and hm_valid and hm_drain_rev < drain_rev:
                 vals = [v for v in vals if not v.startswith("safe_mode_drain[")]
@@ -1524,7 +1543,7 @@ def create_app(
             "drain_rev": drain_rev,
             "sup_rev": sup_rev,
             "sup_id": sup_id,
-            "acks_sup_ids": [] if sup_unk else sorted(acked_ids)[-32:],
+            "acks_sup_ids": [] if sup_unk else acked_ids_list,
             "generation_floor": gen_floor,
             "superseded_generation": sup_gen,
             "supersede_active_grant": sup_unk,
@@ -1610,7 +1629,7 @@ def create_app(
                 _stop_health["sup_rev"] = max(int(_stop_health.get("sup_rev") or 0), int(meta["sup_rev"]), int(sup_rev or 0))
                 _stop_health["supersede_active_grant"] = False
                 _stop_health["sup_id"] = ""
-                _stop_health["acks_sup_ids"] = sorted({x for x in (acks_sup_ids or []) if _validate_sup_id(x)})[-32:]
+                _stop_health["acks_sup_ids"] = _dedupe_sup_ids(acks_sup_ids)
             else:
                 sup_entries: list[tuple[int, bool, str]] = [
                     (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant")), str(_stop_health.get("sup_id") or "")),
@@ -1624,6 +1643,8 @@ def create_app(
                 _stop_health["sup_id"] = next_sid
                 if next_unk:
                     _stop_health["acks_sup_ids"] = []
+                elif next_sr > 0:
+                    _stop_health["acks_sup_ids"] = _dedupe_sup_ids(meta["acked_sup_ids"], _stop_health.get("acks_sup_ids"), acks_sup_ids)
             if "safe_mode" not in executed_stages:
                 sources: list[tuple[int, list[dict[str, str]]]] = []
                 if meta["drain_rev"] > 0 or meta["drains"]:
@@ -1684,7 +1705,7 @@ def create_app(
                         sup_rev=int(_stop_health.get("sup_rev") or 0),
                         reset_floors=reset_floors,
                         sup_id=str(_stop_health.get("sup_id") or ""),
-                        acks_sup_ids=(list(_stop_health.get("acks_sup_ids") or []) if auth_clear_sup else None),
+                        acks_sup_ids=(list(_stop_health.get("acks_sup_ids") or []) if (not _stop_health.get("supersede_active_grant") and int(_stop_health.get("sup_rev") or 0) > 0) else None),
                     )
                 return True, list(_stop_health["errors"])
             try:
@@ -1704,7 +1725,7 @@ def create_app(
                         reset_floors=reset_floors,
                         replace_drains=True,
                         sup_id=str(_stop_health.get("sup_id") or ""),
-                        acks_sup_ids=(list(_stop_health.get("acks_sup_ids") or []) if auth_clear_sup else None),
+                        acks_sup_ids=(list(_stop_health.get("acks_sup_ids") or []) if (not _stop_health.get("supersede_active_grant") and int(_stop_health.get("sup_rev") or 0) > 0) else None),
                     )
                     if sync_err:
                         cur["stop_health"] = list(dict.fromkeys([*cur.get("stop_health", []), sync_err]))
@@ -1739,7 +1760,7 @@ def create_app(
                         reset_floors=reset_floors,
                         replace_drains=(unresolved_drains_authoritative and not meta["errs"]),
                         sup_id=str(_stop_health.get("sup_id") or ""),
-                        acks_sup_ids=(list(_stop_health.get("acks_sup_ids") or []) if auth_clear_sup else None),
+                        acks_sup_ids=(list(_stop_health.get("acks_sup_ids") or []) if (not _stop_health.get("supersede_active_grant") and int(_stop_health.get("sup_rev") or 0) > 0) else None),
                     )
             return bool(_stop_health["incomplete"]), list(_stop_health["errors"])
 
@@ -1805,6 +1826,7 @@ def create_app(
                     sup_rev=fallback_sup_rev,
                     reset_floors=reset_floors,
                     sup_id=prev_sup_id,
+                    acks_sup_ids=(prev_acks_sup_ids if (fallback_sup_rev > 0 and not prev_sup_unk) else None),
                 )
                 return [msg]
 
@@ -1835,15 +1857,16 @@ def create_app(
                 if pm["drain_rev"] > 0:
                     drain_sources.append((int(pm["drain_rev"]), list(pm["drains"])))
                 next_rev, merged_drains = _reconcile_drains_by_rev(drain_sources, unstamped_drains=unstamped_pm)
-                acked_ids: set[str] = set()
+                acked_seq: list[str] = []
                 if int(_stop_health.get("sup_rev") or 0) > 0 and not _stop_health.get("supersede_active_grant"):
-                    acked_ids.update(_stop_health.get("acks_sup_ids") or [])
+                    acked_seq.extend(_stop_health.get("acks_sup_ids") or [])
                 if pm["exists"] and not pm["err"] and int(pm["sup_rev"]) > 0 and not pm["supersede_active_grant"]:
-                    acked_ids.update(pm["acks_sup_ids"])
+                    acked_seq.extend(pm["acks_sup_ids"])
+                acked_ids_list = _dedupe_sup_ids(acked_seq)
                 next_sr, next_unk, next_sid = _reconcile_sup_state([
                     (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant")), str(_stop_health.get("sup_id") or "")),
                     (int(pm["sup_rev"]), bool(pm["supersede_active_grant"]), str(pm["sup_id"])),
-                ], acked_ids)
+                ], set(acked_ids_list))
                 _stop_health["drain_rev"] = next_rev
                 _stop_health["unresolved_drains"] = merged_drains
                 _stop_health["generation_floor"] = max(int(_stop_health.get("generation_floor") or 0), pm["generation_floor"])
@@ -1851,7 +1874,7 @@ def create_app(
                 _stop_health["sup_rev"] = next_sr
                 _stop_health["supersede_active_grant"] = next_unk
                 _stop_health["sup_id"] = next_sid
-                _stop_health["acks_sup_ids"] = [] if next_unk else sorted(acked_ids)[-32:]
+                _stop_health["acks_sup_ids"] = [] if next_unk else acked_ids_list
                 cur = {k: list(v) for k, v in (_stop_health.get("stage_errors") or {}).items()}
                 cur["stop_health"] = list(dict.fromkeys([*cur.get("stop_health", []), msg]))
                 _stop_health["stage_errors"] = cur
@@ -2765,14 +2788,19 @@ def create_app(
                 floor_unknown = bool(meta["pending_err"] or meta["health_err"])
                 superseded_gen = max(meta["superseded_generation"], meta["generation_floor"], meta["sm_gen"])
                 sup_unk = bool(meta["supersede_active_grant"] or floor_unknown or meta["sm_err"])
-                observed_sup_ids = sorted({*meta["active_sup_ids"], *meta["acked_sup_ids"]})[-32:] if not floor_unknown else []
+                observed_sup_ids = _dedupe_sup_ids(meta["active_sup_ids"]) if not floor_unknown else []
                 if floor_unknown or (meta["supersede_active_grant"] and int(meta["sup_rev"]) == 0):
                     pre_sup_rev = 0
                 elif sup_unk:
                     pre_sup_rev = max(int(meta["sup_rev"]), 2 * superseded_gen + 1)
                 else:
                     pre_sup_rev = int(meta["sup_rev"])
-                pre_sup_id = (meta["sup_id"] or secrets.token_hex(8)) if (pre_sup_rev == 0 and sup_unk) else ""
+                if floor_unknown:
+                    pre_sup_id = secrets.token_hex(8)
+                elif pre_sup_rev == 0 and sup_unk:
+                    pre_sup_id = meta["sup_id"] or secrets.token_hex(8)
+                else:
+                    pre_sup_id = ""
                 pending_gen, marker_err = _mark_stop_pending(
                     "global_stop",
                     unresolved_drains=carried_drains,
@@ -3601,6 +3629,7 @@ def create_app(
             eff_sup_rev = 0 if corrupt_meta else prev_sup_rev
             effective_sup_unk = prev_sup_unk or corrupt_meta
             eff_sup_id = (meta["sup_id"] or secrets.token_hex(8)) if (eff_sup_rev == 0 and effective_sup_unk) else ""
+            eff_acks_sup_ids = list(meta["acked_sup_ids"]) if (eff_sup_rev > 0 and not effective_sup_unk) else None
             if raw_grant is not None and (corrupt_meta or prev_sup_unk):
                 raise HTTPException(status_code=403, detail="Cannot verify generation-bound grant against corrupt or superseded STOP metadata")
             prev_unresolved = list(meta["drains"])
@@ -3648,6 +3677,7 @@ def create_app(
                     superseded_generation=sup_gen,
                     supersede_active_grant=effective_sup_unk,
                     sup_id=eff_sup_id,
+                    acks_sup_ids=eff_acks_sup_ids,
                     is_stop=False,
                 )
             if mark_err:
@@ -3684,6 +3714,7 @@ def create_app(
                     superseded_generation=sup_gen,
                     supersede_active_grant=effective_sup_unk,
                     sup_id=eff_sup_id,
+                    acks_sup_ids=eff_acks_sup_ids,
                 )
                 raise HTTPException(status_code=403, detail=str(exc)) from exc
             except (OSError, ValueError, OverflowError, json.JSONDecodeError, RecursionError) as exc:
@@ -3699,6 +3730,7 @@ def create_app(
                     superseded_generation=sup_gen,
                     supersede_active_grant=effective_sup_unk,
                     sup_id=eff_sup_id,
+                    acks_sup_ids=eff_acks_sup_ids,
                 )
                 if not meta["pending_err"]:
                     _mark_stop_pending(
@@ -3710,6 +3742,7 @@ def create_app(
                         superseded_generation=sup_gen,
                         supersede_active_grant=effective_sup_unk,
                         sup_id=eff_sup_id,
+                        acks_sup_ids=eff_acks_sup_ids,
                         is_stop=False,
                     )
                 return JSONResponse(
@@ -3776,6 +3809,7 @@ def create_app(
                     superseded_generation=new_sup,
                     reset_floors=reset_floors,
                     sup_id=(eff_sup_id if (not reset_floors and prev_sup_rev == 0 and prev_sup_unk) else ""),
+                    acks_sup_ids=(eff_acks_sup_ids if not reset_floors else None),
                 )
                 if not meta["pending_err"]:
                     _mark_stop_pending(
@@ -3787,6 +3821,7 @@ def create_app(
                         superseded_generation=new_sup,
                         reset_floors=reset_floors,
                         sup_id=(eff_sup_id if (not reset_floors and prev_sup_rev == 0 and prev_sup_unk) else ""),
+                        acks_sup_ids=(eff_acks_sup_ids if not reset_floors else None),
                         is_stop=False,
                     )
                 return JSONResponse(
