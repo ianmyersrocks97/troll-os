@@ -80,6 +80,8 @@ chroot /t systemctl mask cups-browsed.service avahi-daemon.service avahi-daemon.
 ln -sf /dev/null /t/etc/systemd/system/hexgenie-healthcheck.service
 # The desktop session starts its own speech helper; the system-wide copy only fails.
 ln -sf /dev/null /t/etc/systemd/system/speech-dispatcherd.service
+# NetworkManager owns every connection; the kiosk's networkd would only wait for one it does not manage.
+chroot /t systemctl disable systemd-networkd.service systemd-networkd.socket systemd-networkd-wait-online.service
 chroot /t systemctl disable hexgenie-sway.service 2>/dev/null || true
 chroot /t systemctl enable NetworkManager.service bluetooth.service nftables.service systemd-timesyncd.service gdm3.service \
   hexgenie-apparmor-load.service hexgenie-coordinator.service hexgenie-host-policy.service troll-health.service

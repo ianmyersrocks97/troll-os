@@ -143,19 +143,24 @@ def boot():
                  "-netdev", "user,id=n", "-device", "e1000,netdev=n,romfile=", "-qmp", f"unix:{mon},server=on,wait=off"]
         t = time.monotonic()
         p = subprocess.Popen(argv, env=disk.QENV, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=(WORK / "qemu.err").open("w"))
-        shot = False
+        shot, shot_at, picture_after = False, 0, None
         while p.poll() is None and time.monotonic() - t < 1500:
             time.sleep(3)
             log = serial.read_text("utf8", "replace") if serial.exists() else ""
             if "HX_TROLL_PROOF:" in log and not shot:
-                shot = True
+                shot_at = shot_at or time.monotonic()
                 qmp(mon, {"execute": "screendump", "arguments": {"filename": str(WORK / f"screen{n}.ppm")}})
+                time.sleep(1)
+                if colours(WORK / f"screen{n}.ppm") > 50:
+                    shot, picture_after = True, round(time.monotonic() - t)
+                elif time.monotonic() - shot_at > 80:
+                    shot = True
         timed_out = p.poll() is None
         if timed_out:
             qmp(mon, {"execute": "screendump", "arguments": {"filename": str(WORK / f"screen{n}.ppm")}}); time.sleep(1); p.kill()
         p.wait()
         log = serial.read_text("utf8", "replace")
-        runs.append(dict(seconds=round(time.monotonic() - t), timed_out=timed_out, colours=colours(WORK / f"screen{n}.ppm"), health=disk.marker(log, "HX_TROLL_HEALTH:"), proof=disk.marker(log, "HX_TROLL_PROOF:")))
+        runs.append(dict(seconds=round(time.monotonic() - t), timed_out=timed_out, picture_after=picture_after, colours=colours(WORK / f"screen{n}.ppm"), health=disk.marker(log, "HX_TROLL_HEALTH:"), proof=disk.marker(log, "HX_TROLL_PROOF:")))
     P = [r["proof"] or {} for r in runs]
     val = lambda d, k: (d.get(k) or [None, ""])
     checks = {
@@ -170,7 +175,7 @@ def boot():
         "other_drive_unchanged": sha256_file(other) == before,
         "nothing_failed": all(val(d, "failed") == [0, ""] for d in P),
         "network_firmware": all("8125" in val(d, "firmware")[1] and "7961" in val(d, "firmware")[1] for d in P),
-        "nvidia_files_match": all(val(d, "nvidia_files")[1].startswith("620.70.10") for d in P),
+        "nvidia_files_match": all(val(d, "nvidia_files") == [0, "620.70.10\n620.70.10"] for d in P),
     }
     (WORK / "boot-result.json").write_text(json.dumps(dict(checks=checks, runs=runs, firmware=fw, graphics_card="NOT_RUN: no card in a VM"), indent=1))
     print(json.dumps(checks, indent=1)); print(json.dumps(runs, indent=1)[:7000])
