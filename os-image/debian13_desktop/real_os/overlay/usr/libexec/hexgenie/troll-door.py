@@ -42,10 +42,11 @@ def apply(uid, grants=GRANTS):
             continue
         want = [f"user:{uid}:{perm}"] if uid is not None else []
         # A masked entry prints "#effective:" after it, so it never counts as already right.
-        have = [row for row in ask("getfacl", "-cpn", path).splitlines()
+        have = [row for row in ask("getfacl", "-Pcpn", path).splitlines()
                 if row.startswith(("user:", "group:", "default:")) and not row.startswith(("user::", "group::"))]
         if have != want:
-            ask("setfacl", "-b", *(("-m", want[0]) if want else ()), "--", path)
+            # -P: the core owns these names, so a symlink it plants must not lead root to another file.
+            ask("setfacl", "-P", "-b", *(("-m", want[0]) if want else ()), "--", path)
             changed = True
     return changed
 
