@@ -129,7 +129,8 @@ def test_r26_global_stop_with_unreadable_sm_and_no_pending_marker_mints_fresh_id
     sm_doc = json.loads((state_dir / "v4_safe_mode.json").read_text(encoding="utf-8"))
     assert sm_doc["generation"] == 2 and s1 in sm_doc.get("acks_sup_ids", []), sm_doc
     sh_post_crash = json.loads((state_dir / "stop_health.json").read_text(encoding="utf-8"))
-    assert sh_post_crash.get("sup_id") == s1, sh_post_crash
+    s_post = sh_post_crash.get("sup_id", "")
+    assert s_post and s_post in sm_doc.get("acks_sup_ids", []), (sm_doc, sh_post_crash)
 
     def _deny_sm(self, *a, **kw):
         if self.name == "v4_safe_mode.json":
@@ -142,7 +143,7 @@ def test_r26_global_stop_with_unreadable_sm_and_no_pending_marker_mints_fresh_id
     assert r_late.status_code == 503, r_late.text
     sh_after = json.loads((state_dir / "stop_health.json").read_text(encoding="utf-8"))
     assert sh_after.get("sup_rev", 0) == 0 and sh_after.get("supersede_active_grant") is True, sh_after
-    assert sh_after.get("sup_id") and sh_after["sup_id"] != s1, (s1, sh_after)
+    assert sh_after.get("sup_id") and sh_after["sup_id"] != s_post and sh_after["sup_id"] not in sm_doc.get("acks_sup_ids", []), (s_post, sm_doc, sh_after)
 
     uk = _load_or_make_user_key(state_dir)
     g2 = uk.sign_grant({"op": "exit_safe_mode", "generation": 2})

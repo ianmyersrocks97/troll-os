@@ -1347,6 +1347,43 @@ def create_app(
                 acks_sup_ids=acks_sup_ids,
                 entry_token=entry_token,
             )
+            if marker_err and is_stop:
+                hm = _read_health_meta_locked()
+                if hm["err"] is None:
+                    if hm["exists"]:
+                        _stop_health["generation_floor"] = max(int(_stop_health.get("generation_floor") or 0), hm["generation_floor"])
+                        _stop_health["superseded_generation"] = max(int(_stop_health.get("superseded_generation") or 0), hm["superseded_generation"])
+                        d_sources: list[tuple[int, list[dict[str, str]]]] = []
+                        mem_rev = int(_stop_health.get("drain_rev") or 0)
+                        mem_drains = _normalize_drain_items(_stop_health.get("unresolved_drains"))
+                        if mem_rev > 0 or mem_drains:
+                            d_sources.append((mem_rev, mem_drains))
+                        if hm["drain_rev"] > 0 or hm["drains"]:
+                            d_sources.append((hm["drain_rev"], hm["drains"]))
+                        if d_sources:
+                            d_rev, d_items = _reconcile_drains_by_rev(d_sources)
+                            _stop_health["drain_rev"] = d_rev
+                            _stop_health["unresolved_drains"] = d_items
+                        hm_acked = hm["acks_sup_ids"] if (int(hm["sup_rev"]) > 0 and not hm["supersede_active_grant"]) else []
+                        mem_acked = list(_stop_health.get("acks_sup_ids") or []) if (int(_stop_health.get("sup_rev") or 0) > 0 and not _stop_health.get("supersede_active_grant")) else []
+                        acked_ids = _dedupe_sup_ids(hm_acked, mem_acked)
+                        next_sr, next_unk, next_sid = _reconcile_sup_state([
+                            (int(hm["sup_rev"]), bool(hm["supersede_active_grant"]), str(hm["sup_id"])),
+                            (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant")), str(_stop_health.get("sup_id") or "")),
+                        ], set(acked_ids))
+                        _stop_health["sup_rev"] = next_sr
+                        _stop_health["supersede_active_grant"] = next_unk
+                        _stop_health["sup_id"] = next_sid
+                        _stop_health["acks_sup_ids"] = [] if next_unk else acked_ids
+                    cur = {k: list(v) for k, v in (_stop_health.get("stage_errors") or {}).items()}
+                    cur["stop_health"] = list(dict.fromkeys([*(cur.get("stop_health") or []), marker_err]))
+                    _stop_health["stage_errors"] = cur
+                    _stop_health["errors"] = [e for k in sorted(cur) for e in cur[k]]
+                    _stop_health["incomplete"] = True
+                    try:
+                        _persist_stop_health_locked()
+                    except Exception:
+                        pass
             return gen, marker_err
 
     def _clear_stop_pending_locked(*, pending_gen: int | None = None) -> None:
@@ -1650,7 +1687,8 @@ def create_app(
                     _stop_health["generation_floor"] = max(int(_stop_health.get("generation_floor") or 0), meta["generation_floor"], int(generation_floor))
                 if superseded_generation is not None:
                     _stop_health["superseded_generation"] = max(int(_stop_health.get("superseded_generation") or 0), meta["superseded_generation"], int(superseded_generation))
-            auth_clear_sup = bool(clear_supersede_active_grant and not supersede_active_grant)
+            newer_pending = pending_gen is not None and pending_gen != int(_stop_pending_state["gen"])
+            auth_clear_sup = bool(clear_supersede_active_grant and not supersede_active_grant and not newer_pending)
             if reset_floors:
                 _stop_health["sup_rev"] = int(sup_rev or 0)
                 _stop_health["supersede_active_grant"] = bool(supersede_active_grant)
@@ -1668,14 +1706,19 @@ def create_app(
                 ]
                 if sup_rev is not None or supersede_active_grant:
                     sup_entries.append((int(sup_rev or 0), bool(supersede_active_grant), sup_id))
-                next_sr, next_unk, next_sid = _reconcile_sup_state(sup_entries, set(meta["acked_sup_ids"]))
+                acked_ids_eff = (
+                    _dedupe_sup_ids(meta["acked_sup_ids"], acks_sup_ids)
+                    if (clear_supersede_active_grant and not supersede_active_grant)
+                    else meta["acked_sup_ids"]
+                )
+                next_sr, next_unk, next_sid = _reconcile_sup_state(sup_entries, set(acked_ids_eff))
                 _stop_health["sup_rev"] = next_sr
                 _stop_health["supersede_active_grant"] = next_unk
                 _stop_health["sup_id"] = next_sid
                 if next_unk:
                     _stop_health["acks_sup_ids"] = []
                 elif next_sr > 0:
-                    _stop_health["acks_sup_ids"] = _dedupe_sup_ids(meta["acked_sup_ids"], _stop_health.get("acks_sup_ids"), acks_sup_ids)
+                    _stop_health["acks_sup_ids"] = _dedupe_sup_ids(acked_ids_eff, _stop_health.get("acks_sup_ids"), acks_sup_ids)
             if "safe_mode" not in executed_stages:
                 sources: list[tuple[int, list[dict[str, str]]]] = []
                 if meta["drain_rev"] > 0 or meta["drains"]:
@@ -1692,7 +1735,7 @@ def create_app(
                     d_msgs = [f"safe_mode_drain[{d['lease_id']}]: {d['error']}" for d in merged_drains]
                     cur["safe_mode"] = list(dict.fromkeys([*(cur.get("safe_mode") or []), *d_msgs]))
             else:
-                if unresolved_drains is not None and unresolved_drains_authoritative and not meta["errs"]:
+                if unresolved_drains is not None and unresolved_drains_authoritative and not meta["errs"] and not newer_pending:
                     _stop_health["unresolved_drains"] = _normalize_drain_items(unresolved_drains)
                     _stop_health["drain_rev"] = int(drain_rev or 0) if reset_floors else max(int(_stop_health.get("drain_rev") or 0), int(meta["drain_rev"]), int(drain_rev or 0))
                 else:
@@ -1744,10 +1787,16 @@ def create_app(
                 if (
                     not _stop_health["incomplete"]
                     and (stop_latched is None or stop_latched is True)
+                    and not newer_pending
                     and int(_stop_pending_state["in_flight_stops"]) <= 1
                 ):
                     _clear_stop_pending_locked(pending_gen=pending_gen)
-                elif unresolved_drains_authoritative and not meta["errs"] and (bool(_stop_pending_state["active"]) or meta["pending_exists"]):
+                elif (
+                    unresolved_drains_authoritative
+                    and not meta["errs"]
+                    and not newer_pending
+                    and (bool(_stop_pending_state["active"]) or meta["pending_exists"])
+                ):
                     sync_err = _write_stop_pending_locked(
                         str(_stop_pending_state.get("reason") or "stop_incomplete"),
                         unresolved_drains=_stop_health.get("unresolved_drains"),
@@ -1793,7 +1842,7 @@ def create_app(
                         drain_rev=int(_stop_health.get("drain_rev") or 0),
                         sup_rev=int(_stop_health.get("sup_rev") or 0),
                         reset_floors=reset_floors,
-                        replace_drains=(unresolved_drains_authoritative and not meta["errs"]),
+                        replace_drains=(unresolved_drains_authoritative and not meta["errs"] and not newer_pending),
                         sup_id=str(_stop_health.get("sup_id") or ""),
                         acks_sup_ids=(list(_stop_health.get("acks_sup_ids") or []) if (not _stop_health.get("supersede_active_grant") and int(_stop_health.get("sup_rev") or 0) > 0) else None),
                     )
