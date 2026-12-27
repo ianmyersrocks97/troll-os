@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import time
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -27,7 +28,8 @@ JOB = {"name": SLUG, "look": TEXT, "item": SLUG, "item_look": TEXT, "kind": r"[a
 # What an order may leave out: what is seen from behind, what covers the legs (orders from before 26 and 27 December have neither), and photographs to paint from.
 LEGWEAR = ("long dress or skirt", "short skirt or kilt", "trousers", "long robe or gown")
 PHOTO = r"|[a-z0-9][a-z0-9_.-]{1,60}"
-MAY = {"back": TEXT, "legs": "|".join(LEGWEAR), "item_picture": PHOTO, "look_picture": PHOTO}
+MAY = {"back": TEXT, "legs": "|".join(LEGWEAR), "item_picture": PHOTO, "look_picture": PHOTO, "earlier_picture": PHOTO}
+MADE = Path(os.environ.get("HIVE_PANTHEON_MADE", "D:/hive-work/gods"))         # one folder per run: "earlier_picture" names the one whose pictures are kept and only mended
 REFERENCES = Path(os.environ.get("HIVE_PANTHEON_REFERENCES", "D:/hive-work/god-references"))      # one folder per photograph, with its source.json: never in this repo
 SOURCE = ("what", "museum", "object", "page", "licence", "file", "sha256", "shows")
 FREE = ("CC0", "Public Domain")
@@ -80,20 +82,34 @@ MARKS = {
 LEDGER_HOURS = 6                                         # an older start without an end is a forgotten entry, not a running job
 
 
-STANCE = ("The animal stands still and square on level ground, all four legs straight, apart and separate, the head level and looking straight ahead, the mouth closed, the tail "
-          "held out behind, clear of the hind legs. The whole animal is in the picture, from the nose to the tip of the tail and from the highest point to the paws, "
-          "seen from far away through a long lens, flat like a drawing in a zoology book.")
+STANCE = ("The animal stands still and square on level ground, all four legs straight, apart and separate, the head level and looking straight ahead, the mouth closed. The whole animal is "
+          "in the picture, from the nose to the tip of the tail and from the highest point to the paws, seen from far away through a long lens, the camera level at the height of the chest.")
 PHOTO_OF = "{0} is a museum photograph of a real {1}. Outline, parts, where each part sits, proportions and ornament are exactly those of the photograph."
 HUMAN = (" Only the head is an animal's. Everything below the neck is a human being: bare human skin of one even warm colour on neck, arms, hands and feet, human hands with five fingers and short pale nails in that same "
          "skin colour. Behind, the clothes fall smooth and unbroken from the waist over the hips down to their hem.")
 FUR = "Style: finely sculpted 3D game animal render, fur in solid clearly shaped locks. Mood: calm."
-# Side view first: it shows the most of a four-legged body, and the other two are painted from it.
+# Side view first: it shows the most of a four-legged body, and the other two are painted from it. Worded on 27 December 2026 with some forty pictures of one wolf: what no words
+# brought out, a head in exact profile, views.one_ear() mends; and of several pictures views.animal() picks the ones that agree.
+TAIL = "The one tail is lifted and stretched out behind in one line with the back, its whole length in open air far from the hind legs, its tip pointing away from the body."
 ANIMAL_TURN = {
-    "left": "Exact side profile, facing the left edge of the image, showing the left side of the body. All four legs can be counted: the far front leg and the far hind leg each stand "
-            "half a step ahead of the near one, with background showing between them.",
-    "front": "Rotate the same animal 90 degrees: seen exactly from the front, the face and chest towards the camera, the two front legs side by side and apart.",
-    "back": "Rotate the same animal: seen exactly from behind, the rump and tail towards the camera, the two hind legs side by side and apart, only the back of the head and ears visible.",
+    "left": "Exact side profile, facing the left edge of the image, showing the left side of the body. The head too is in exact profile: one ear, one eye. All four legs can be counted: each far leg stands "
+            "half a step ahead of the near one, background showing between them. " + TAIL,
+    "front": "Rotate the same animal 90 degrees: seen exactly from the front, perfectly symmetrical, the left half a mirror image of the right half. The two front legs stand side by side and apart; each one covers the hind leg behind it. The chest covers the belly and the tail.",
+    "back": "The animal of both reference images, turned round: seen exactly from behind, perfectly symmetrical, the left half a mirror image of the right half, with the back of the head and both upright ears above the shoulders. The tail is short from here: it hangs in the middle from the rump "
+            "only down to the knees of the hind legs and ends there in its tip, halfway between belly and ground. Below it the whole space between the two hind legs is open background down to the floor.",
 }
+AGAIN = ("Change only the tail of this animal. " + TAIL + " Legs and paws are covered with short smooth fur only. Keep the animal, its head in profile, the ears and the eye, coat, colours, legs, pose, everything that grows on it, and the plain grey background exactly as they are.")
+TRIES = 6                                                # pictures of each side of an animal, of which the ones that agree are kept
+SLIT, WIDE = r"\b(?:cat|kitten|fox|snake|gecko|crocodile)\b", r"\b(?:horse|pony|donkey|zebra|deer|stag|elk|goat|sheep|ram|cow|bull|ox|antelope|unicorn)\b"
+
+
+def eyes_of(job):
+    """An animal's eyes as its kind has them. Left to itself the painter gives every creature the eyes of a person, with a small iris in white."""
+    kind = job["animal"]
+    pupil = "narrow upright" if re.search(SLIT, kind) else "wide level" if re.search(WIDE, kind) else "round"
+    said = " ".join(re.sub(r"\b(?:softly|glow\w*|shin\w*|bright\w*)\b", "", m[0]).strip() for m in re.finditer(r"[^,;.]*\beyes?\b[^,;.]*", job["look"], re.I))
+    lids = "" if pupil == "wide level" else "narrow, slanting upwards to the outside, the upper lid flat across the top of the iris, "
+    return f"The eyes are those of a real {kind}{f' ({said})' if said else ''}: {lids}the coloured iris fills the whole opening between the lids, with a {pupil} black pupil in its middle, a black rim all around and short smooth fur right up to it"
 
 
 def _wording():
@@ -120,8 +136,14 @@ def words(job, model=PAINTER):
         kind = job["animal"]
         subject = f"One single {kind}, clearly a real {kind} in build, head, coat and tail: {job['look']}"
         same = f"Keep it the same {kind} with the same coat, markings, colours and size"
-        return {"model": model, "known": reader["known"], "item": "", "subject": say(("subject", subject)), "unsaid": unsaid,
-                "views": {v: say(("change", turn if v != "left" else PHOTO_OF.format("The reference image", photo["look"]["what"]) if "look" in photo else ""), ("subject", subject), ("keep", turn if v == "left" else same), ("pose", STANCE), ("light", LIGHT), ("style", FUR)) for v, turn in ANIMAL_TURN.items()}}
+        eyes = eyes_of(job)
+        views = {v: say(("change", turn if v != "left" else PHOTO_OF.format("The reference image", photo["look"]["what"]) if "look" in photo else ""), ("subject", subject), ("keep", f"{turn} {eyes}" if v == "left" else f"{same}. {eyes}"), ("pose", STANCE), ("light", LIGHT), ("style", FUR)) for v, turn in ANIMAL_TURN.items()}
+        if job.get("earlier_picture"):
+            views["left"] = say(("change", AGAIN))
+        return {"model": model, "known": reader["known"], "item": "", "subject": say(("subject", subject)), "unsaid": unsaid, "views": views,
+                "tail": say(("change", f"Shorten the tail of this {kind} to half its length. Its tip ends in the middle of this picture. Between the two lower legs there is open plain grey background and floor"), ("keep", "Keep the legs, the coat, the colours, the light and the background exactly as they are")),
+                **{key: say(("change", f"Change only the {key} of this {kind}. {how}{eyes}"), ("keep", "Keep the head, ears, coat, nose, mouth, colours, everything that grows on it, the light, the size and the background exactly as they are"))
+                   for key, how in (("eyes", ""), ("eye", "The head is in exact profile: one single eye is seen, and the forehead and brow in front of it are plain smooth fur up to the edge. "))}}
     look, item_look = named(job["name"].title(), job["look"]), named(job["item"], job["item_look"])
     keep = ("Keep only the pose of the person in the reference image, the size, and the heights of head, shoulders, hands, hips, knees and feet in the frame. Sex, build, muscles, face, hair, clothes and colours "
             "are all new and exactly as described here")
@@ -167,6 +189,21 @@ def reference(name):
     return {**source, "path": path}
 
 
+def earlier(job):
+    """The zip with the pictures of the earlier run an order names, when they show the same being; else None or ValueError."""
+    if not job.get("earlier_picture"):
+        return None
+    path = MADE / job["earlier_picture"] / "steps/n1_pictures/pictures.zip"
+    try:
+        with zipfile.ZipFile(path) as z:
+            old = json.loads(z.read("job.json"))
+    except (OSError, KeyError, ValueError, zipfile.BadZipFile) as e:
+        raise ValueError(f"earlier picture {job['earlier_picture']}: no pictures in {path.parent}") from e
+    if not isinstance(old, dict) or any(old.get(k) != job.get(k) for k in ("name", "animal", "look", "item", "item_look")):
+        raise ValueError(f"earlier picture {job['earlier_picture']}: that run painted somebody else; an order that keeps pictures keeps their words")
+    return path
+
+
 def is_woman(look):
     said = re.search(r"\b(woman|goddess|man|god)\b", look, re.I)
     return bool(said) and said[1].lower() in ("woman", "goddess")
@@ -183,6 +220,7 @@ def fields(job, needs, may=()):
     for key in ("item_picture", "look_picture"):
         if job.get(key):
             reference(job[key])
+    earlier(job)
     gods = json.loads((HERE / "gods.json").read_text("utf8"))
     if job["name"] in gods:
         raise ValueError(f"{job['name']} already exists")
@@ -191,7 +229,7 @@ def fields(job, needs, may=()):
 
 def check_animal(job):
     """The same for an animal on four legs: no lender, no item. It is always painted standing, so other postures in the words are refused."""
-    fields(job, ANIMAL, ("look_picture",))
+    fields(job, ANIMAL, ("look_picture", "earlier_picture"))
     if said := re.search(POSTURE, job["look"], re.I):
         raise ValueError(f"look must not say {said[0]!r}: it stands still on four legs with its mouth closed, alone")
     return job
@@ -239,6 +277,8 @@ def busy(ledger, now=None):
 def on_card(job, root, stage):
     """Run one generate_gods.py stage on the job's own folders, with its swap lane, ledger entries and restart after a full memory."""
     import generate_gods as gg
+    import views
+    from PIL import Image
     others = busy(gg.COORDINATION)
     if others:
         sys.exit(f"the graphics card is in use by {', '.join(others)}; nothing was started")
@@ -261,10 +301,76 @@ def on_card(job, root, stage):
         (root / f"{key}_picture.json").write_text(json.dumps({**source, "path": str(source["path"])}, indent=1, ensure_ascii=False), "utf8")
         return [gg.upload(source["path"], f"{job['name']}_{key}_photo{source['path'].suffix}")]
 
+    def mask(path):
+        """What the mesher's own cutter sees in a picture, kept beside it."""
+        out = path.with_suffix(".mask.png")
+        if not out.exists():
+            shutil.move(gg.mask(gg.upload(path, f"{job['name']}_{path.name}")), out)
+        return Image.open(out)
+
+    def repaint(path, box, prompt, seed, within=None):
+        """One part of a picture painted again, large; everything outside the box stays as it was, byte for byte."""
+        picture, (x, y, w, h) = Image.open(path).convert("RGB"), box
+        size = [round(n * (1024 * 1024 / (w * h)) ** .5 / 16) * 16 for n in (w, h)]
+        part = root / "work" / job["name"] / "part.png"
+        part.parent.mkdir(parents=True, exist_ok=True)
+        picture.crop((x, y, x + w, y + h)).resize(size, Image.LANCZOS).save(part)
+        paint(prompt, [gg.upload(part, f"{job['name']}_part.png")], seed, size, part)
+        return views.patch(picture, box, Image.open(part), within)
+
     def animal(name, spec, seed, force):
-        folder = gg.REFS / name
-        for view, prompt in said["views"].items():
-            paint(prompt, photo("look") if view == "left" else [gg.upload(folder / "left.png", f"{name}_left.png")], seed, (1152, 896) if view == "left" else (896, 1152), folder / f"{view}.png")
+        """Several pictures of each side; the ones that agree best are kept, and a set that disagrees is refused by animal() below."""
+        folder, tries = gg.REFS / name, root / "work" / name / "tries"
+        tries.mkdir(parents=True, exist_ok=True)
+
+        def best(view, images, judge, size=(896, 1152)):
+            for n in range(seed, seed + TRIES):
+                if not (tries / f"{view}_{n}.png").exists():
+                    paint(said["views"][view], images(), n, size, tries / f"{view}_{n}.png")
+            costs = {}
+            for path in (tries / f"{view}_{n}.png" for n in range(seed, seed + TRIES)):
+                try:
+                    costs[path] = judge(mask(path))
+                except ValueError:                       # hardly anything there
+                    pass
+            if not costs:
+                raise SystemExit(f"nothing to be seen in any {view} picture")
+            print(f"  {view}: " + ", ".join(f"{p.stem} {c:.1f}" for p, c in costs.items()), flush=True)
+            return min(costs, key=costs.get)
+
+        def before():
+            if path := earlier(job):
+                with zipfile.ZipFile(path) as z:
+                    (tries / "earlier.png").write_bytes(z.read(f"refs/{name}/left.png"))
+                (root / "earlier_picture.json").write_text(json.dumps({"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}), "utf8")
+                return [gg.upload(tries / "earlier.png", f"{name}_earlier.png")]
+            return photo("look")
+        left = best("left", before, views.side_cost, (1152, 896))
+        front = best("front", lambda: [gg.upload(left, f"{name}_left.png")], lambda m: views.cost(views.animal(mask(left), m)))
+        back = best("back", lambda: [gg.upload(left, f"{name}_left.png"), gg.upload(front, f"{name}_front.png")], lambda m: views.cost(views.animal(mask(left), mask(front), m)))
+        # From behind the tail always comes out too long, whatever the words (some fifty pictures), so its lower half is painted again until it ends where the side picture has it.
+        hangs = views.side(mask(left))["tail_low"]
+        if hangs is not None and hangs - views.ends(mask(back))["middle_low"] > .04:
+            costs = {back: views.cost(views.animal(mask(left), mask(front), mask(back)))}
+            for n in range(seed, seed + TRIES):
+                path = tries / f"tail_{n}.png"
+                if not path.exists():
+                    repaint(back, views.tail_box(mask(back)), said["tail"], n, mask(back)).save(path)
+                costs[path] = views.cost(views.animal(mask(left), mask(front), mask(path)))
+            print("  tail: " + ", ".join(f"{p.stem} {c:.1f}" for p, c in costs.items()), flush=True)
+            back = min(costs, key=costs.get)
+        for view, path in (("left", left), ("front", front), ("back", back)):
+            shutil.copy(path, folder / f"{view}.png")
+        ear, mended = views.one_ear(Image.open(left).convert("RGB"), mask(left))
+        print(f"  far ear covered: {mended}")
+        ear.save(tries / "one_ear.png")
+        for view, path in (("left", tries / "one_ear.png"), ("front", front)):
+            repaint(path, views.head_box(mask(path), view, Image.open(path).size), said["eye" if view == "left" else "eyes"], seed,
+                    views.inner(mask(path)) if view == "left" else mask(path)).save(folder / f"{view}.png")      # else the far eye peeps out at the brow
+        for view in ANIMAL_TURN:
+            shutil.copy(folder / f"{view}.png", tries / f"final_{view}.png")
+            (tries / f"final_{view}.mask.png").unlink(missing_ok=True)
+            mask(tries / f"final_{view}.png")
 
     def pictures(god, spec, seed, force):
         folder = gg.REFS / god
@@ -324,7 +430,13 @@ def animal(job, root):
     refs = root / "refs" / job["name"]
     refs.mkdir(parents=True, exist_ok=True)
     on_card(job, root, "animal")
+    import views
+    from PIL import Image
     sheet(root, [refs / f"{v}.png" for v in ANIMAL_TURN])
+    bad = views.animal(*(Image.open(root / "work" / job["name"] / "tries" / f"final_{v}.mask.png") for v in ANIMAL_TURN))
+    (root / "views.json").write_text(json.dumps(bad, indent=1), "utf8")
+    if said := views.wrong(bad):
+        sys.exit(f"these pictures do not show the same animal: {'; '.join(said)}")
 
 
 def animal_mesh(job, root):

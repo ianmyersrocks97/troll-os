@@ -225,22 +225,40 @@ def test_an_animal_is_painted_from_the_side_first_and_a_god_gets_his_own_back(tm
     monkeypatch.syspath_prepend(str(D.PIPELINE))
     import generate_gods as gg
     from PIL import Image
-    asked = []
+    from test_views import drawn
+    asked, seen = [], {}
 
     def edit(prompt, images, *_):
+        """A grey picture whose outline is that of the view it was asked for; a repainted part comes back plain."""
         asked.append((prompt, images))
         made = tmp_path / f"{len(asked)}.png"
-        Image.new("RGB", (64, 82), "grey").save(made)
+        view = next((v for v, p in make_god.words(BEAST_ORDER)["views"].items() if p == prompt), None)
+        picture = Image.new("RGB", (64, 82), "grey")
+        if view:
+            outline = drawn(view)
+            picture = Image.composite(Image.new("RGB", outline.size, "navy"), Image.new("RGB", outline.size, "grey"), outline)
+        picture.save(made)
         return made
-    for name, new in (("edit", edit), ("upload", lambda path, name: name), ("COORDINATION", tmp_path / "none"), ("GODS", None), ("REFS", None), ("WORK", None), ("TURN", None), ("STAGES", None), ("SERVED", [make_god.PAINTER]),
+
+    def mask(name):                                      # what is not grey
+        made = tmp_path / f"mask_{len(seen)}_{name}"
+        seen[name] = made
+        Image.open(up[name]).convert("RGB").getchannel("R").point(lambda v: 255 * (v < 64)).save(made)
+        return made
+    up = {}
+    for name, new in (("edit", edit), ("mask", mask), ("upload", lambda path, name: up.update({name: path}) or name), ("COORDINATION", tmp_path / "none"), ("GODS", None), ("REFS", None), ("WORK", None), ("TURN", None), ("STAGES", None), ("SERVED", [make_god.PAINTER]),
                       ("main", lambda: [gg.STAGES[sys.argv[1]](n, s, 1, False) for n, s in gg.GODS.items()])):
         monkeypatch.setattr(gg, name, new)
     monkeypatch.setattr(sys, "argv", [])
     beast = tmp_path / "beast"
     beast.mkdir()
     (beast / "gods.json").write_text(json.dumps({"mossback": {"animal": BEAST_ORDER["animal"], "look": BEAST_ORDER["look"]}}))
+    monkeypatch.setattr("views.wrong", lambda bad: [])   # the plain patches of this painter are no eyes and no fur: test_views.py judges sets
     make_god.animal(BEAST_ORDER, beast)
-    assert [i for _, i in asked] == [[], ["mossback_left.png"], ["mossback_left.png"]] and all(make_god.STANCE in p and BEAST_ORDER["look"] in p and BEAST_ORDER["animal"] in p for p, _ in asked)
+    n = make_god.TRIES
+    assert [i for _, i in asked[:3 * n]] == [[]] * n + [["mossback_left.png"]] * n + [["mossback_left.png", "mossback_front.png"]] * n
+    assert all(make_god.STANCE in p and BEAST_ORDER["look"] in p and BEAST_ORDER["animal"] in p for p, _ in asked[:3 * n])
+    assert [("eye " in p, "eyes " in p) for p, _ in asked[-2:]][0][0] and all(i == ["mossback_part.png"] for _, i in asked[3 * n:]) and (beast / "views.json").exists()
     assert (beast / "sheet.png").exists()
     asked.clear()
     root = tmp_path / "god"

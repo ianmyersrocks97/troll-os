@@ -1,0 +1,64 @@
+"""views.py on drawn animals: a set that agrees passes, and each fault the ice wolf had is named."""
+import numpy as np
+import pytest
+import views
+from PIL import Image, ImageDraw
+
+
+def drawn(view, ear=0, tail=.13, legs=.17, extra=(), tails=1):
+    """The outline of a plain four-legged animal, 600 px tall. ear: how far one ear stands from where it should; tail: how high its tip ends; all in body heights."""
+    T, ground = 600, 700
+    m = Image.new("L", (1152, 896) if view == "left" else (896, 1152), 0)
+    d = ImageDraw.Draw(m)
+
+    def shape(points, x0=200 if view == "left" else 448):
+        d.polygon([(x0 + x * T, ground - y * T) for x, y in points], fill=255)
+    if view == "left":
+        shape([(0, .7), (.3, .85), (1.2, .7), (1.2, .4), (.3, .4), (0, .62)])
+        for x in (.32, .42, 1.0, 1.12):
+            shape([(x, .5), (x + .07, .5), (x + .07, 0), (x, 0)])
+        for x in (.25, *([.25 - ear] if ear else [])):
+            shape([(x - .05, .78), (x, 1), (x + .05, .78)])
+        for n in range(tails):
+            shape([(1.15, .7), (1.5, tail + .25 * n), (1.4, tail + .25 * n), (1.15, .6)])
+    else:
+        shape([(-.18, .85), (.18, .85), (.18, .4), (-.18, .4)])
+        for s in (-1, 1):
+            shape([(s * .05, .8), (s * .1 + (ear if s > 0 else 0), 1), (s * .16, .8)])
+            shape([(s * legs, .5), (s * (legs - .08), .5), (s * (legs - .08), 0), (s * legs, 0)])
+        if view == "back":
+            shape([(-.03, .5), (.03, .5), (.02, tail), (-.02, tail)])
+    for x, y in extra:
+        shape([(x, y), (x + .05, y), (x + .05, y + .05), (x, y + .05)])
+    return m
+
+
+SET = ("left", "front", "back")
+
+
+def test_pictures_of_one_animal_pass():
+    assert views.wrong(views.animal(*map(drawn, SET))) == []
+
+
+@pytest.mark.parametrize("view,change,says", [("left", {"ear": .15}, "both ears"), ("left", {"tails": 2}, "two tails"), ("left", {"extra": [(1.3, .1)]}, "loose in the air in the side"), ("front", {"legs": .3}, "legs stand wider"),
+                                              ("back", {"tail": 0}, "tail hangs lower"), ("back", {"ear": .12}, "ears stand wider"), ("back", {"extra": [(-.5, .05)]}, "loose in the air in the back")])
+def test_each_fault_is_named(view, change, says):
+    said = views.wrong(views.animal(*(drawn(v, **(change if v == view else {})) for v in SET)))
+    assert any(says in s for s in said), said
+
+
+def test_the_far_ear_is_covered_and_nothing_else_changes():
+    mask = drawn("left", ear=.12)
+    picture = Image.composite(Image.new("RGB", mask.size, (60, 90, 160)), Image.new("RGB", mask.size, (185, 186, 190)), mask)
+    out, mended = views.one_ear(picture, mask)
+    after = Image.fromarray(((np.abs(np.asarray(out).astype(int) - (185, 186, 190)).sum(2) > 60) * 255).astype("uint8"))
+    assert mended and len(views.side(after)["ears"]) == 1
+    assert (np.asarray(out)[330:] == np.asarray(picture)[330:]).all()           # everything below the head
+    assert views.one_ear(picture, drawn("left")) == (picture, False)
+
+
+def test_a_patch_leaves_every_other_pixel_alone():
+    old = Image.fromarray(np.random.default_rng(1).integers(0, 255, (300, 200, 3), "uint8"))
+    new = np.asarray(views.patch(old, (50, 60, 80, 100), Image.new("RGB", (512, 640), "red")))
+    same = (new == np.asarray(old)).all(2)
+    assert not same[70:150, 60:120].all() and same[:60].all() and same[160:].all() and same[:, :50].all() and same[:, 130:].all()

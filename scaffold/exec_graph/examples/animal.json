@@ -99,6 +99,20 @@
         "live_preview": false
       }
     },
+    "earlier_picture": {
+      "type": "string",
+      "value": "",
+      "default": "",
+      "label": "Earlier run whose pictures are kept and mended",
+      "constraints": {
+        "pattern": "|[a-z0-9][a-z0-9_.-]{1,60}"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    },
     "cast": {
       "type": "integer",
       "value": 0,
@@ -141,12 +155,13 @@
         "look",
         "colour",
         "seed",
-        "look_picture"
+        "look_picture",
+        "earlier_picture"
       ],
       "layer3_execution": {
         "engine": "python_script",
         "tool_name": "pantheon.animal",
-        "command_template": "paint_animal(name={{name}}, animal={{animal}}, look={{look}}, colour={{colour}}, seed={{seed}}, look_picture={{look_picture}})",
+        "command_template": "paint_animal(name={{name}}, animal={{animal}}, look={{look}}, colour={{colour}}, seed={{seed}}, look_picture={{look_picture}}, earlier_picture={{earlier_picture}})",
         "deterministic": false
       }
     },
