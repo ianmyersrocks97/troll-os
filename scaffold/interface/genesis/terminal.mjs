@@ -18,7 +18,7 @@ const clusterEmoji=/^(?:\p{Extended_Pictographic}[\ufe0e\ufe0f]?\p{Emoji_Modifie
 const unsafe=/[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]|^\p{M}/u
 const hhmm=/^(?:[01]\d|2[0-3]):[0-5]\d$/
 const dial=/^[0-9*#]{1,24}$/
-const title=s=>s.charAt(0).toUpperCase()+s.slice(1)
+const title=s=>s==='genie'?'Trollie':s.charAt(0).toUpperCase()+s.slice(1)
 const fail=()=>{throw Error('Invalid terminal option. Run with --help.')}
 const check=(list,value)=>list.includes(value)?value:fail()
 const segments=text=>Array.from(segmenter.segment(text),part=>part.segment)

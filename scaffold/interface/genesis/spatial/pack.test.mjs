@@ -55,7 +55,8 @@ test('verified full and lean guides are single-resource, textured GLB v2 assets'
     assert.equal(spec.extensionsRequired, undefined)
     assert.ok((spec.extensionsUsed ?? []).every(extension => extension === 'KHR_materials_emissive_strength'))
     assert.equal(spec.images.length, 6)
-    const guide = GUIDES.find(({id}) => id === pin.god), {name} = guide
+    const guide = GUIDES.find(({id}) => id === pin.god)
+    const name = guide.id === 'genie' ? 'Genie' : guide.name   // the packed file keeps its own part names, whatever he is called on screen
     for (const image of spec.images) {
       assert.equal(image.uri, undefined)
       assert.equal(image.mimeType, 'image/jpeg')

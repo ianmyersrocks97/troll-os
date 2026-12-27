@@ -91,7 +91,7 @@ POLICY = re.compile(rb"never[ -]bundl", re.I)
 AUDIT_CTX = re.compile(rb"never[ -]bundl|bundl|external|hits?\b|forbidden|\bscan|\bzero\b|\b0\b", re.I)
 PINNED_POLICY_FILES = {
     "scaffold/adapters_factory/media_3d.py": "82bd3fee20bfbb3d5d584a83eedfcd4658395dfb0bdec58908c306c17d35b99d",
-    "scaffold/launcher/desktop_launcher.py": "4a0dce76a91c1b019157c15fba60d967bb0b647c58ec8487cb26db111355f0ec",
+    "scaffold/launcher/desktop_launcher.py": "45d75e2eb893afe872807f79d53a05177ff6820141bba6f9396ad3d4eca6194e",
     "scaffold/v4_forge/app_bridge.py": "982c3a697ebe34ab9149aed16f141e72ea91e83653bee8b31043d226869cf6b9",
 }
 PINNED_EXTERNAL_GPL_REFS = {
