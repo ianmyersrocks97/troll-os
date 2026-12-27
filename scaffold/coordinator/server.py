@@ -1219,7 +1219,10 @@ def create_app(
                 try:
                     res = m.override(body.get("kind", ""), body.get("provenance_id"), rule_id=body.get("rule_id"), actor=actor)
                 finally:
-                    m.close()
+                    try:
+                        m.close()
+                    except Exception as close_exc:
+                        stage_errors.append(f"membrane_close: {type(close_exc).__name__}: {close_exc}")
             except Exception as exc:
                 stage_errors.append(f"membrane_stop: {type(exc).__name__}: {exc}")
             # M4: Stop halts active running batches immediately; never skip shutdown stages on any membrane failure.
@@ -1358,7 +1361,10 @@ def create_app(
                             except Exception as exc:
                                 stage_errors.append(f"pause_task[{tid}]: {type(exc).__name__}: {exc}")
                 finally:
-                    ts.close()
+                    try:
+                        ts.close()
+                    except Exception as close_exc:
+                        stage_errors.append(f"tasks_close: {type(close_exc).__name__}: {close_exc}")
             except Exception as exc:
                 stage_errors.append(f"pause_tasks: {type(exc).__name__}: {exc}")
         sensor_res = _kill_sensors_safe(reason)
@@ -1394,7 +1400,10 @@ def create_app(
                 try:
                     res = {**res, **m_fb.override("stop", actor="user")}
                 finally:
-                    m_fb.close()
+                    try:
+                        m_fb.close()
+                    except Exception as close_exc:
+                        stage_errors.append(f"membrane_close: {type(close_exc).__name__}: {close_exc}")
             except Exception as fb_exc:
                 stage_errors.append(f"latch_stop: {type(fb_exc).__name__}: {fb_exc}")
         try:
@@ -2134,7 +2143,10 @@ def create_app(
                     pass
             finally:
                 if owned_m is not None:
-                    owned_m.close()
+                    try:
+                        owned_m.close()
+                    except Exception as close_exc:
+                        stage_errors.append(f"membrane_close: {type(close_exc).__name__}: {close_exc}")
             stages = _complete_stop_stages("voice_stop", pause_tasks=True)
             all_errors = [*stage_errors, *stages["errors"]]
             incomplete = bool(all_errors)
@@ -2348,7 +2360,10 @@ def create_app(
             try:
                 res = voice_ctrl.barge_in_stop(membrane=m)
             finally:
-                m.close()
+                try:
+                    m.close()
+                except Exception as close_exc:
+                    stage_errors.append(f"membrane_close: {type(close_exc).__name__}: {close_exc}")
         except Exception as exc:
             stage_errors.append(f"barge_in: {type(exc).__name__}: {exc}")
             try:
@@ -7303,10 +7318,14 @@ def create_app(
     from scaffold.coordinator.routes_sovereign_harness import build_router as _build_harness_router
     app.include_router(_build_harness_router({k: f13_ctx[k] for k in ("check_origin", "check_token")}))
 
-    def _arena_voice_stop() -> None:
+    def _arena_voice_stop() -> dict[str, Any]:
         # from_voice=False: a spoken stop is never dropped as mic echo.
-        _voice_transcript("stop", {}, from_voice=False)
-        hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "command": "stop"}})
+        res = _voice_transcript("stop", {}, from_voice=False)
+        try:
+            hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "command": "stop"}})
+        except Exception:
+            pass
+        return res
 
     from scaffold.coordinator.routes_arena import build_router as _build_arena_router
     app.include_router(_build_arena_router({
@@ -7503,10 +7522,13 @@ def _do_stop(
     try:
         res = m.override("stop", actor="user")
     finally:
-        m.close()
+        try:
+            m.close()
+        except Exception as close_exc:
+            close_errs = [f"membrane_close: {type(close_exc).__name__}: {close_exc}"]
     ts = open_tasks()
     paused: list[str] = []
-    pause_errors: list[str] = []
+    pause_errors: list[str] = list(locals().get("close_errs") or [])
     try:
         for t in ts.list_tasks():
             if (t.get("run") or {}).get("state") == "running":
@@ -7517,7 +7539,10 @@ def _do_stop(
                 except Exception as exc:
                     pause_errors.append(f"pause_task[{tid}]: {type(exc).__name__}: {exc}")
     finally:
-        ts.close()
+        try:
+            ts.close()
+        except Exception as close_exc:
+            pause_errors.append(f"tasks_close: {type(close_exc).__name__}: {close_exc}")
     out = {**res, "paused_tasks": paused}
     if pause_errors:
         out["pause_errors"] = pause_errors

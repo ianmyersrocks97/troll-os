@@ -60,25 +60,34 @@ function validateBridgePayload(obj, {stopOp = false, httpCode = 0} = {}) {
   }
   if (stopOp) {
     const isPlainObj = v => Boolean(v && typeof v === 'object' && !Array.isArray(v))
-    const badShape = ['stop_result', 'phone_stop', 'sensors'].some(k => obj[k] != null && !isPlainObj(obj[k]))
-      || (isPlainObj(obj.stop_result) && ['phone_stop', 'sensors'].some(k => obj.stop_result[k] != null && !isPlainObj(obj.stop_result[k])))
-    const nodes = [obj, obj.phone_stop, obj.stop_result, obj.stop_result?.phone_stop, obj.sensors, obj.stop_result?.sensors].filter(isPlainObj)
+    const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k)
+    const errText = v => {
+      if (typeof v === 'string') return v.trim()
+      if (Array.isArray(v)) return v.length ? errText(v[0]) : ''
+      if (isPlainObj(v)) return errText(v.message ?? v.error ?? v.detail ?? JSON.stringify(v))
+      return v == null ? '' : String(v)
+    }
+    const badShape = ['stop_result', 'phone_stop', 'sensors'].some(k => hasOwn(obj, k) && obj[k] !== undefined && !isPlainObj(obj[k]))
+      || (isPlainObj(obj.stop_result) && ['phone_stop', 'sensors', 'safe_mode'].some(k => hasOwn(obj.stop_result, k) && obj.stop_result[k] !== undefined && !isPlainObj(obj.stop_result[k])))
+    const nodes = [obj, obj.phone_stop, obj.stop_result, obj.stop_result?.phone_stop, obj.sensors, obj.stop_result?.sensors, obj.stop_result?.safe_mode].filter(isPlainObj)
     let firstErr = ''
     const nodeBad = nodes.some(n => {
-      if (n.ok === false || n.incomplete === true || n.stop_latched === false || n.killed === false) {
-        if (!firstErr && typeof n.error === 'string' && n.error.trim()) firstErr = n.error.trim()
-        return true
+      const flagBad = ['ok', 'stop_latched', 'stopped', 'killed'].some(k => hasOwn(n, k) && n[k] !== undefined && n[k] !== true)
+        || ['incomplete', 'stop_incomplete'].some(k => hasOwn(n, k) && n[k] !== undefined && n[k] !== false)
+        || (hasOwn(n, 'error_code') && n.error_code !== undefined && n.error_code !== null && n.error_code !== '')
+      if (flagBad) { firstErr = firstErr || errText(n.error ?? n.errors ?? n.stop_errors ?? n.pause_errors ?? n.detail); return true }
+      if (hasOwn(n, 'error') && n.error !== undefined && n.error !== null && (typeof n.error !== 'string' || n.error.trim().length > 0)) {
+        firstErr = firstErr || errText(n.error); return true
       }
-      if (typeof n.error === 'string' && n.error.trim()) { firstErr = firstErr || n.error.trim(); return true }
-      if (n.errors != null && (!Array.isArray(n.errors) || n.errors.length > 0)) {
-        if (!firstErr) firstErr = Array.isArray(n.errors) ? String(n.errors[0]) : String(n.errors)
-        return true
+      for (const ek of ['errors', 'pause_errors', 'stop_errors']) {
+        if (hasOwn(n, ek) && n[ek] !== undefined && (!Array.isArray(n[ek]) || n[ek].length > 0)) {
+          firstErr = firstErr || errText(n[ek]); return true
+        }
       }
-      if (Array.isArray(n.pause_errors) && n.pause_errors.length > 0) { firstErr = firstErr || String(n.pause_errors[0]); return true }
       return false
     })
     if (obj.ok !== true || obj.stop_latched !== true || badShape || nodeBad) {
-      return {ok: false, status: 'disconnected', error_code: obj.error_code || 'incomplete_stop', http_code: httpCode || obj.http_code, error: obj.detail || obj.error || firstErr || 'Coordinator STOP response did not confirm complete stop_latched'}
+      return {ok: false, status: 'disconnected', error_code: obj.error_code || 'incomplete_stop', http_code: httpCode || obj.http_code, error: errText(obj.detail ?? obj.error) || firstErr || 'Coordinator STOP response did not confirm complete stop_latched'}
     }
   }
   return {valid: true}

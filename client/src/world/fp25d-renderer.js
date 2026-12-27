@@ -1,7 +1,7 @@
 // CPU-only First-Person 2.5D raycaster, 2D step-grid layered-plate FP, and enhanced top-down map.
 // Zero WebGL dependency; operates directly on the 64x64 room.blocks grid and character-cell sheet.
 
-import {BLOCKS, W, D, inside} from './room.js'
+import {BLOCKS, W, H, D, inside} from './room.js'
 import {normalizeTheme} from './themes.js'
 import {getEntitySprite} from './fp25d-sprites.js'
 import {drawMinimap, drawSpatialOverlay} from './fp25d-hud.js'
@@ -74,7 +74,7 @@ export function effectiveViewYaw(yaw, viewMode) {
  * Clips outside-base rays into [0, W) x [0, D) and captures upper lintels plus isolated lowSpans.
  */
 export function raycastColumn(room, ox, oz, dirX, dirZ, maxDist = MAX_RAY_DIST, baseY = 4) {
-  const by = Math.max(1, Math.min(14, Math.floor(Number.isFinite(baseY) ? baseY : 4)))
+  const by = Math.max(0, Math.min(H - 1, Math.floor(Number.isFinite(baseY) ? baseY : 4)))
   const dx = dirX === 0 ? 1e-9 : dirX, dz = dirZ === 0 ? 1e-9 : dirZ
   const clippedFromOutside = ox < 0 || ox >= W || oz < 0 || oz >= D
   let startX = ox, startZ = oz, tBase = 0, enterSide = 0
@@ -358,7 +358,7 @@ export function renderFp25D(sheet, snap, state) {
 }
 
 export function fp2dBaseY(player) {
-  return Math.max(1, Math.min(14, Math.floor(Number.isFinite(player?.y) ? player.y : 4)))
+  return Math.max(0, Math.min(H - 1, Math.floor(Number.isFinite(player?.y) ? player.y : 4)))
 }
 export function fp2dStepSpec(player, yaw) {
   const snapped = effectiveViewYaw(yaw, 'fp2d')
@@ -462,10 +462,10 @@ export function renderTopDown(sheet, snap, {cols, rows, width, height, cw, ch}) 
   const by = fp2dBaseY(snap.player)
   for (let i = 0; i < h; i++) for (let k = 0; k < w; k++) {
     let wall = false
-    if (blocks?.length >= 64 * 64 * (by + 2)) {
+    if (blocks) {
       for (let z = Math.floor(i / h * 64); z < (i + 1) / h * 64 && !wall; z++) {
         for (let x = Math.floor(k / w * 64); x < (k + 1) / w * 64; x++) {
-          if (blocks[(by * 64 + z) * 64 + x] || blocks[((by + 1) * 64 + z) * 64 + x]) { wall = true; break }
+          if (blockAt(snap.room, x, by, z) || blockAt(snap.room, x, by + 1, z)) { wall = true; break }
         }
       }
     }

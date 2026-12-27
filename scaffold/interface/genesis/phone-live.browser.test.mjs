@@ -224,6 +224,11 @@ test('Live Coordinator /phone (390x844): command, queue, approval, STOP', async 
     ['contradictory', JSON.stringify({ok: true, stop_latched: false, disposition: 'stopped', incomplete: true})],
     ['nested_phone_errors', JSON.stringify({ok: true, stop_latched: true, stop_result: {phone_stop: {errors: ['failed']}}})],
     ['nested_ok_false', JSON.stringify({ok: true, stop_latched: true, stop_result: {ok: false}})],
+    ['pause_errors_str', JSON.stringify({ok: true, stop_latched: true, stop_result: {pause_errors: 'stuck'}})],
+    ['phone_error_obj', JSON.stringify({ok: true, stop_latched: true, stop_result: {phone_stop: {error: {message: 'failed'}}}})],
+    ['stop_incomplete_flag', JSON.stringify({ok: true, stop_latched: true, stop_incomplete: true, stop_errors: ['x']})],
+    ['stop_result_null', JSON.stringify({ok: true, stop_latched: true, stop_result: null})],
+    ['stopped_false', JSON.stringify({ok: true, stop_latched: true, stop_result: {stopped: false}})],
   ]) {
     const badStop = route => route.fulfill({status: 200, contentType: 'application/json', body})
     await p.route('**/api/v4/phone/stop', badStop)

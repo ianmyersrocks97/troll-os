@@ -15,6 +15,7 @@ import {
   renderFp2D,
   pickFp2DBlock,
 } from '../src/world/fp25d-renderer.js'
+import {drawMinimap} from '../src/world/fp25d-hud.js'
 import {
   relativeFacingOctant,
   steppedFrame,
@@ -347,5 +348,50 @@ test('decoupled 2D-plane pickCenterEntity matches renderer frustum and guard res
   } finally {
     globalThis.requestAnimationFrame = origRaf
     globalThis.cancelAnimationFrame = origCancel
+  }
+
+  // P2 (Round 9): Full 20-layer elevation (Y=15/Y=16), minimap elevation parity, and 4.999 -> 5.000 floor wake
+  const hiRoom = createRoom()
+  for (let y = 14; y <= 18; y++) for (let z = 36; z <= 45; z++) for (let x = 28; x <= 35; x++) hiRoom.blocks[(y * 64 + z) * 64 + x] = 0
+  hiRoom.run({cmd: 'block.set', x: 31, y: 16, z: 41, block: 'stone'})
+  const hiSnap = {room: hiRoom, theme: 'arcane', player: {x: 31.5, y: 15, z: 42.5}, yaw: 0, pitch: 0, bots: [{id: 8, state: 'WORK', x: 31.5, z: 39.5, job: {title: 'HiBot'}}], foes: []}
+  assert.equal(stepGridMove(hiRoom, hiSnap.player, 0, 'forward').blocked, true, 'Y=16 wall must block stepGridMove at Y=15')
+  assert.deepEqual([pickFp2DBlock(hiRoom, hiSnap.player, 0, 6)?.x, pickFp2DBlock(hiRoom, hiSnap.player, 0, 6)?.y, pickFp2DBlock(hiRoom, hiSnap.player, 0, 6)?.z], [31, 16, 41])
+  assert.equal(hasLineOfSight(hiRoom, 31.5, 42.5, 31.5, 39.5, 15), false)
+  assert.equal(renderFp2D(makeSheet(100, 34), hiSnap, {timeSec: 0, action: 'idle', actionTimer: 0, reduced: true}).visibleEntities, 0)
+  assert.equal(renderFp25D(makeSheet(100, 34), hiSnap, {timeSec: 0, action: 'idle', actionTimer: 0, reduced: true}).visibleEntities, 0)
+
+  const mmRoom = createRoom()
+  for (let y = 4; y <= 7; y++) for (let z = 36; z <= 45; z++) for (let x = 28; x <= 35; x++) mmRoom.blocks[(y * 64 + z) * 64 + x] = 0
+  mmRoom.run({cmd: 'block.set', x: 31, y: 4, z: 41, block: 'stone'})
+  mmRoom.run({cmd: 'block.set', x: 31, y: 6, z: 40, block: 'stone'})
+  const mmSheet = makeSheet(100, 34)
+  const mmBox = drawMinimap(mmSheet, {room: mmRoom, player: {x: 31.5, y: 5, z: 42.5}, yaw: 0}, {dim: '#555', minimapWall: '#0f0'}, 100, 34, () => ({fx: 0, fz: -1}))
+  const mmMidC = mmBox.x + 1 + Math.floor((mmBox.w - 2) / 2), mmMidR = mmBox.y + 1 + Math.floor((mmBox.h - 2) / 2)
+  assert.notEqual(mmSheet.buf[mmMidR - 1]?.[mmMidC], '#', 'Y=4 wall below feet must not appear as wall at Y=5')
+  assert.equal(mmSheet.buf[mmMidR - 2]?.[mmMidC], '#', 'Y=6 wall at eye level must appear as wall at Y=5')
+
+  let rafCb2 = null
+  const origRaf2 = globalThis.requestAnimationFrame, origCancel2 = globalThis.cancelAnimationFrame
+  globalThis.requestAnimationFrame = cb => { rafCb2 = cb; return 2 }
+  globalThis.cancelAnimationFrame = () => { rafCb2 = null }
+  try {
+    const flStage = createFallback2DStage({canvas: {width: 0, height: 0, getContext: () => ctx, getBoundingClientRect: () => ({left: 0, top: 0})}, THREE: fakeThree(), initialViewMode: 'fp2d'})
+    flStage.set2dSnapshot({level: 'base', ...occSnap, player: {x: 31.5, y: 4.999, z: 42.5}, bots: []})
+    flStage.start()
+    const t0 = performance.now()
+    rafCb2?.(t0 + 100); rafCb2?.(t0 + 200)
+    assert.equal(flStage.getFpState().sleeping, true)
+    assert.equal(flStage.getFpState().centerBlock, null)
+    const before = flStage.getFpState().redrawCount
+    flStage.set2dSnapshot({player: {x: 31.5, y: 5.0, z: 42.5}})
+    rafCb2?.(t0 + 300)
+    assert.equal(flStage.getFpState().sleeping, false, '4.999 -> 5.000 must wake FP2D loop')
+    assert.ok(flStage.getFpState().redrawCount > before)
+    assert.deepEqual([flStage.getFpState().centerBlock?.x, flStage.getFpState().centerBlock?.y, flStage.getFpState().centerBlock?.z], [31, 6, 41])
+    flStage.stop()
+  } finally {
+    globalThis.requestAnimationFrame = origRaf2
+    globalThis.cancelAnimationFrame = origCancel2
   }
 })

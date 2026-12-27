@@ -1,10 +1,8 @@
 // HUD overlay helpers (minimap, crosshair, clamped VFX, foreground hands, acoustic cues)
 // for the CPU-only First-Person 2.5D & 2D Step-Grid renderer.
 
-import {W, D, inside} from './room.js'
+import {W, H, D, inside} from './room.js'
 import {getHandFrame, getSpellRingFrame, getAcousticCue} from './fp25d-sprites.js'
-
-const EYE_Y = 5
 
 function blockAt(room, x, y, z) {
   if (!room?.blocks || !inside(x, y, z)) return 0
@@ -17,6 +15,7 @@ export function drawMinimap(sheet, snap, pal, cols, rows, forwardFromYaw) {
   const c0 = cols - mw - 2, r0 = 4
   if (c0 < 10 || rows < mh + 8) return null
   const p = snap.player ?? {x: 32, z: 45}
+  const by = Math.max(0, Math.min(H - 1, Math.floor(Number.isFinite(p?.y) ? p.y : 4)))
   const {fx, fz} = forwardFromYaw(snap.yaw)
   sheet.write(c0, r0 - 1, '+' + '-'.repeat(mw) + '+', pal.dim)
   for (let i = 0; i < mh; i++) {
@@ -27,7 +26,7 @@ export function drawMinimap(sheet, snap, pal, cols, rows, forwardFromYaw) {
       const wx = Math.floor(p.x + (k - Math.floor(mw / 2)))
       let ch = ' ', ink = pal.dim
       if (wx >= 0 && wx < W && wz >= 0 && wz < D) {
-        const wall = blockAt(snap.room, wx, 4, wz) || blockAt(snap.room, wx, EYE_Y, wz)
+        const wall = blockAt(snap.room, wx, by, wz) || blockAt(snap.room, wx, by + 1, wz)
         if (wall) { ch = '#'; ink = pal.minimapWall }
         else if ((wx + wz) % 2 === 0) ch = '.'
       }

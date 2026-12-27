@@ -404,6 +404,11 @@ test('PhoneGenie.local.html: Android async bridge states (Unpaired, Paired, Revo
     const afterContradictory = await tryBadStop({ok: true, stop_latched: false, disposition: 'stopped', incomplete: true})
     const afterNestedErr = await tryBadStop({ok: true, stop_latched: true, stop_result: {phone_stop: {errors: ['failed']}}})
     const afterNestedOkFalse = await tryBadStop({ok: true, stop_latched: true, stop_result: {ok: false}})
+    const afterPauseErrStr = await tryBadStop({ok: true, stop_latched: true, stop_result: {pause_errors: 'stuck'}})
+    const afterErrObj = await tryBadStop({ok: true, stop_latched: true, stop_result: {phone_stop: {error: {message: 'failed'}}}})
+    const afterStopIncomplete = await tryBadStop({ok: true, stop_latched: true, stop_incomplete: true, stop_errors: ['x']})
+    const afterNullResult = await tryBadStop({ok: true, stop_latched: true, stop_result: null})
+    const afterStoppedFalse = await tryBadStop({ok: true, stop_latched: true, stop_result: {stopped: false}})
 
     // Re-poll healthy then return {ok:false} without status -> must become disconnected (never stay paired)
     globalThis.__heldByOp.getState = []
@@ -413,11 +418,14 @@ test('PhoneGenie.local.html: Android async bridge states (Unpaired, Paired, Revo
     const pr2 = globalThis.phoneGenie.refresh()
     globalThis.__resolveId(globalThis.__heldByOp.getState.shift(), {ok: false, error: 'no status'})
     await pr2
-    return {afterContradictory, afterNestedErr, afterNestedOkFalse, afterNoStatusFail: globalThis.phoneGenie.connStatus}
+    return {afterContradictory, afterNestedErr, afterNestedOkFalse, afterPauseErrStr, afterErrObj, afterStopIncomplete, afterNullResult, afterStoppedFalse, afterNoStatusFail: globalThis.phoneGenie.connStatus}
   })
   assert.equal(badStopChecks.afterContradictory, 'disconnected', 'contradictory Android STOP must set disconnected')
   assert.equal(badStopChecks.afterNestedErr, 'disconnected', 'nested phone_stop.errors must set disconnected')
   assert.equal(badStopChecks.afterNestedOkFalse, 'disconnected', 'nested stop_result.ok:false must set disconnected')
+  for (const k of ['afterPauseErrStr', 'afterErrObj', 'afterStopIncomplete', 'afterNullResult', 'afterStoppedFalse']) {
+    assert.equal(badStopChecks[k], 'disconnected', `${k} must set disconnected`)
+  }
   assert.equal(badStopChecks.afterNoStatusFail, 'disconnected', 'Android {ok:false} without status must set disconnected')
 
   // P1-2: Incomplete shutdown warning survives passive state poll until STOP succeeds

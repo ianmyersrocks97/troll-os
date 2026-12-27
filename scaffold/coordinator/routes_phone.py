@@ -80,6 +80,14 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
     def _resp(payload: dict[str, Any], status_code: int = 200) -> JSONResponse:
         return JSONResponse(status_code=status_code, content=payload, headers={"Cache-Control": "no-store, private"})
 
+    def _attach_stop_health(snap: dict[str, Any]) -> dict[str, Any]:
+        if "get_stop_health" in ctx:
+            sh = ctx["get_stop_health"]() or {}
+            if sh.get("incomplete"):
+                snap["stop_incomplete"] = True
+                snap["stop_errors"] = list(sh.get("errors") or [])
+        return snap
+
     def _run_global_stop(dev_id: str | None) -> JSONResponse:
         stopped = ctx["do_stop"]()
         ps = stopped.get("phone_stop") or {}
@@ -200,12 +208,7 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
                 paired_devices_count=_paired_count(),
                 device_id=getattr(request.state, "device_id", None),
             )
-            if stop_latched and "get_stop_health" in ctx:
-                sh = ctx["get_stop_health"]() or {}
-                if sh.get("incomplete"):
-                    snap["stop_incomplete"] = True
-                    snap["stop_errors"] = list(sh.get("errors") or [])
-            return _resp(snap)
+            return _resp(_attach_stop_health(snap))
         except PhoneHttpError:
             raise
         except BaseException as exc:
@@ -341,7 +344,7 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
             if is_db_error(exc):
                 raise PhoneHttpError(503, f"Phone store error: {type(exc).__name__}", "storage_unavailable") from exc
             raise
-        return _resp({**snap, "promoted_task": promoted})
+        return _resp({**_attach_stop_health(snap), "promoted_task": promoted})
 
     @companion_router.get("/api/v4/phone/checkpoint/{job_id}")
     async def phone_checkpoint(job_id: str):

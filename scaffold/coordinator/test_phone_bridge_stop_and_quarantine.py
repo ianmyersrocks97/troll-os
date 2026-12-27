@@ -270,3 +270,91 @@ def test_r8_duplicate_command_quarantined_during_reconcile_returns_zero_qpos(tmp
     jp = rp.json()
     assert rp.status_code == 200 and jp["disposition"] == "duplicate", jp
     assert jp["task"]["sync_failed"] is True and jp["queue_position"] == 0 and jp["queue_depth"] == 1, jp
+
+
+def test_r9_close_failure_prelatch_state_and_arena_stop_503(tmp_path: Path):
+    import base64
+    import numpy as np
+    from scaffold.voice import stt as stt_mod, wakeword
+
+    _, desktop, companion, _, state_dir = _make_app_and_clients(tmp_path, "r9_close_arena")
+    signer, pub_hex = _new_device_key()
+    _pair_device(desktop, companion, signer, pub_hex, "p-r9c")
+    assert desktop.post("/api/f13/comms/vault/unlock", json={"passphrase": "r9-test-passphrase-vault"}, headers=USER_HDR).status_code == 200
+
+    def _seed_running(tag: str) -> str:
+        ts = TaskStore(state_dir)
+        try:
+            r = ts.record_operation_task(kind="v4_route", goal=f"R9 {tag}", role_id="plan", summary={})
+            bid = str(r["id"])
+            rec = ts.store.get(f"task/{bid}")
+            rec["run"] = {"state": "running", "items": [{"id": "it-1", "status": "pending"}]}
+            ts._save_task(rec)
+            return bid
+        finally:
+            ts.close()
+
+    def _seed_phone(key: str) -> None:
+        m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
+        try: m.clear_stop(actor="user")
+        finally: m.close()
+        b = json.dumps({"text": f"Task {key}", "idempotency_key": key}).encode()
+        assert companion.post("/api/v4/phone/command", content=b, headers=_sign_headers(signer, "p-r9c", "POST", "/api/v4/phone/command", b, nonce=f"n-{key}")).status_code == 200
+
+    def _fake_audio(_self, _wav, *, on_transcript=None, **_kw):
+        return on_transcript("stop") if on_transcript else {"command": "stop"}
+
+    class _FakeStt:
+        def transcribe_bytes(self, _pcm, _rate):
+            return {"text": "stop"}
+
+    pcm_b64 = base64.b64encode(np.zeros(1600, dtype=np.int16).tobytes()).decode("ascii")
+    chant_body = {"audio_b64": pcm_b64, "sample_rate": 16000, "vocabulary": ["ignis"]}
+
+    # 1) Membrane.close() failure on voice command, utterance, and Arena chant -> HTTP 503, batch paused, phone stopped
+    for idx, invoke in enumerate((
+        lambda: desktop.post("/api/voice/command", headers=USER_HDR, json={"text": "stop", "from_voice": False}),
+        lambda: desktop.post("/api/voice/utterance", headers=USER_HDR, json={"audio_b64": "AAAA"}),
+        lambda: desktop.post("/api/arena/chant", headers=USER_HDR, json=chant_body),
+    )):
+        bid = _seed_running(f"close-{idx}")
+        _seed_phone(f"r9-cl-{idx}")
+        with patch.object(Membrane, "close", side_effect=OSError("close boom")), \
+             patch.object(VoiceSessionController, "process_audio_wav", _fake_audio), \
+             patch.object(stt_mod, "FasterWhisperSTT", _FakeStt), \
+             patch.object(wakeword.EnergySpectralVAD, "contains_speech", return_value=True):
+            resp = invoke()
+        body = resp.json()
+        assert resp.status_code == 503 and body["ok"] is False and body["incomplete"] is True and body["error_code"] == "incomplete_stop", (idx, body)
+        assert any("membrane_close:" in e and "close boom" in e for e in body["errors"]), (idx, body)
+        assert body["phone_stop"]["stopped_tasks_count"] >= 1, (idx, body)
+        ts_chk = TaskStore(state_dir)
+        try: assert ts_chk.get_task(bid)["run"]["state"] == "paused", idx
+        finally: ts_chk.close()
+
+    # 2) Pre-latch Membrane open failure still surfaces stop_incomplete in /api/v4/phone/state even while stop_latched=False
+    m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
+    try: m.clear_stop(actor="user")
+    finally: m.close()
+    with patch("scaffold.coordinator.server.Membrane", side_effect=OSError("prelatch open boom")):
+        r_pre = desktop.post("/api/voice/command", headers=USER_HDR, json={"text": "stop", "from_voice": False})
+    assert r_pre.status_code == 503
+    st_pre = companion.get("/api/v4/phone/state", headers=_sign_headers(signer, "p-r9c", "GET", "/api/v4/phone/state", b"", nonce="r9-st1")).json()
+    assert st_pre["stop_latched"] is False and st_pre["stop_incomplete"] is True and st_pre["stop_errors"], st_pre
+    r_clean = desktop.post("/api/stop", headers=USER_HDR)
+    assert r_clean.status_code == 200, r_clean.text
+    st_clean = companion.get("/api/v4/phone/state", headers=_sign_headers(signer, "p-r9c", "GET", "/api/v4/phone/state", b"", nonce="r9-st2")).json()
+    assert not st_clean.get("stop_incomplete"), st_clean
+
+    # 3) Arena chant STOP with vault lock failure -> HTTP 503, ok=False, stop=True, vault_lock error preserved
+    m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
+    try: m.clear_stop(actor="user")
+    finally: m.close()
+    assert desktop.post("/api/f13/comms/vault/unlock", json={"passphrase": "r9-test-passphrase-vault"}, headers=USER_HDR).status_code == 200
+    with patch.object(CommsVault, "lock", side_effect=OSError("arena vault boom")), \
+         patch.object(stt_mod, "FasterWhisperSTT", _FakeStt), \
+         patch.object(wakeword.EnergySpectralVAD, "contains_speech", return_value=True):
+        ra = desktop.post("/api/arena/chant", headers=USER_HDR, json=chant_body)
+    ja = ra.json()
+    assert ra.status_code == 503 and ja["ok"] is False and ja["stop"] is True and ja["incomplete"] is True and ja["error_code"] == "incomplete_stop", ja
+    assert any("vault_lock:" in e and "arena vault boom" in e for e in ja["errors"]), ja
