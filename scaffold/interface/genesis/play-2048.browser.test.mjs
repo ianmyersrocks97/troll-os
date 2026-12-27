@@ -115,14 +115,14 @@ test('2048 is kept once per game, five good games open the next tile, and a wait
   await said('Saved to your progress: 7 XP.')
   assert.equal(posts.at(-1).profile,(made.profile??made).id)
 
-  // Now without leaving the place: the running game is refused, and New game belongs to whoever is here now.
+  // Now without leaving the place: the page hears about the switch, drops the running game and shows the new person their own.
   await action('New game')
   await p.locator('#board2048').waitFor()
+  const sent=posts.length
   await other('/api/profiles/switch',{profile_id:first})
-  await play()
-  await said('Not saved. Somebody else is signed in now.')
-  await action('New game')
   await place.getByText('Level 2. Reach the tile 256.').waitFor()
+  assert.equal(await p.textContent('#said2048'),'')
+  assert.equal(posts.length,sent,'the dropped game is saved to nobody')
   await pick.selectOption('1')
   await play()
   await said('Saved to your progress:')
