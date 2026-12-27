@@ -29,6 +29,7 @@ DATA_CLASS_MAX = "P0"
 
 EXIT_GRANT_OP = "exit_safe_mode"
 MAX_GENERATION = 1 << 60
+_GENERATION_RESET_THRESHOLD = MAX_GENERATION - (1 << 20)
 MAX_JSON_INT = 1 << 62
 _RECOVER_RAND_SPAN = 1 << 44
 
@@ -112,7 +113,7 @@ class SafeModeCoordinator:
     def _next_recovered_generation(self, *, min_generation: int = 0) -> int:
         floor = max(self._extract_generation_floor(), int(min_generation))
         rand_low = (1 << 48) + secrets.randbelow(1 << 48)
-        if floor <= MAX_GENERATION - _RECOVER_RAND_SPAN - 16:
+        if floor < _GENERATION_RESET_THRESHOLD and floor <= MAX_GENERATION - _RECOVER_RAND_SPAN - 16:
             above_floor = floor + 1 + secrets.randbelow(_RECOVER_RAND_SPAN)
             return max(above_floor, rand_low)
         return rand_low
@@ -159,8 +160,8 @@ class SafeModeCoordinator:
         if not isinstance(state.get("drained_leases"), list):
             raise SafeModeCorruptError("safe-mode state 'drained_leases' must be a list")
         gen = state.get("generation")
-        if type(gen) is not int or gen < 0 or gen > MAX_GENERATION:
-            raise SafeModeCorruptError("safe-mode state 'generation' must be an int in [0, MAX_GENERATION]")
+        if type(gen) is not int or gen < 0 or gen >= MAX_GENERATION:
+            raise SafeModeCorruptError("safe-mode state 'generation' must be an int in [0, MAX_GENERATION)")
         if state["active"] is True and gen < 1:
             raise SafeModeCorruptError("active safe-mode state must have generation >= 1")
         rw = state.get("reconciled_writes")
@@ -267,7 +268,7 @@ class SafeModeCoordinator:
             self._retry_drains.update(failed)
             self._unpersisted_drain_errors = [dict(e) for e in errors]
             next_gen = max(int(state["generation"]), self._max_generation, int(min_generation)) + 1
-            if next_gen > MAX_GENERATION:
+            if next_gen >= MAX_GENERATION:
                 raise SafeModeCorruptError("safe-mode generation reached upper bound")
             clean_state: dict[str, Any] = {
                 k: json.loads(json.dumps(v)) for k, v in _DEFAULT_STATE.items()
@@ -349,6 +350,7 @@ class SafeModeCoordinator:
                        min_generation: int = 0,
                        superseded_generation: int = 0,
                        clear_retries: bool = True,
+                       force_recover_generation: bool = False,
                        now_utc: float | None = None) -> dict:
         now = time.time() if now_utc is None else float(now_utc)
         with self._lock:
@@ -361,7 +363,17 @@ class SafeModeCoordinator:
                 min_generation=min_generation,
                 superseded_generation=superseded_generation,
             )
-            gen = int(state["generation"]) if recovered_corrupt else max(int(state["generation"]), self._max_generation, int(min_generation))
+            candidate_gen = int(state["generation"]) if recovered_corrupt else max(int(state["generation"]), self._max_generation, int(min_generation))
+            exhausted = (
+                (not recovered_corrupt and (candidate_gen >= _GENERATION_RESET_THRESHOLD or int(min_generation) >= _GENERATION_RESET_THRESHOLD))
+                or (recovered_corrupt and int(min_generation) >= _GENERATION_RESET_THRESHOLD)
+            )
+            if exhausted:
+                gen = (1 << 48) + secrets.randbelow(1 << 48)
+            elif force_recover_generation and not recovered_corrupt and grant_envelope is None:
+                gen = self._next_recovered_generation(min_generation=candidate_gen)
+            else:
+                gen = candidate_gen
             clean_state: dict[str, Any] = {
                 k: state.get(k, json.loads(json.dumps(v))) for k, v in _DEFAULT_STATE.items()
             }
@@ -375,8 +387,13 @@ class SafeModeCoordinator:
             )
             if recovered_corrupt:
                 clean_state["recovered_corrupt_state"] = True
+            if exhausted:
+                clean_state["generation_exhausted_reset"] = True
             self._persist(clean_state)
-            self._max_generation = max(self._max_generation, gen)
+            if exhausted:
+                self._max_generation = gen
+            else:
+                self._max_generation = max(self._max_generation, gen)
             if clear_retries:
                 self._retry_drains.clear()
                 self._unpersisted_drain_errors = []
