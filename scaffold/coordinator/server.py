@@ -1024,7 +1024,7 @@ def create_app(
         except Exception as exc:
             return {**empty, "exists": True, "err": f"stop_health: read failed: {type(exc).__name__}: {exc}", "is_os_err": False}
 
-    def _read_durable_stop_meta_locked(*, include_sm: bool = False) -> dict[str, Any]:
+    def _read_durable_stop_meta_locked(*, include_sm: bool = False, extra_acked_sup_ids: list[str] | None = None) -> dict[str, Any]:
         pm = _read_pending_meta_locked()
         hm = _read_health_meta_locked()
         smm = _read_sm_meta_safe() if include_sm else {"exists": False, "generation": 0, "err": None, "is_os_err": False, "active_drain_snapshot": False, "drain_rev": 0, "drains": [], "unstamped_drains": [], "entry_token": "", "acks_sup_ids": []}
@@ -1048,13 +1048,14 @@ def create_app(
             drain_sources,
             unstamped_drains=(unstamped_drains or None),
         )
-        sup_entries: list[tuple[int, bool, str]] = [
-            (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant")), str(_stop_health.get("sup_id") or "")),
-        ]
+        sup_entries: list[tuple[int, bool, str]] = []
         if hm["exists"] and not hm["err"]:
             sup_entries.append((int(hm["sup_rev"]), bool(hm["supersede_active_grant"]), str(hm["sup_id"])))
         if pm["exists"] and not pm["err"]:
             sup_entries.append((int(pm["sup_rev"]), bool(pm["supersede_active_grant"]), str(pm["sup_id"])))
+        sup_entries.append(
+            (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant")), str(_stop_health.get("sup_id") or ""))
+        )
         raw_sup_ids = _dedupe_sup_ids([sid for _, _, sid in sup_entries if sid])
         acked_seq: list[str] = []
         if int(_stop_health.get("sup_rev") or 0) > 0 and not _stop_health.get("supersede_active_grant"):
@@ -1082,6 +1083,8 @@ def create_app(
             ):
                 acked_seq.extend(pm["acks_sup_ids"])
             sup_entries.append((2 * sm_g, False, ""))
+        if extra_acked_sup_ids:
+            acked_seq.extend(extra_acked_sup_ids)
         acked_ids_list = _dedupe_sup_ids(acked_seq)
         cur_sup_rev, cur_sup_unk, cur_sup_id = _reconcile_sup_state(sup_entries, set(acked_ids_list))
         sm_floor = int(smm["drain_rev"]) if (include_sm and smm.get("active_drain_snapshot")) else 0
@@ -1102,6 +1105,7 @@ def create_app(
             "drain_rev": cur_drain_rev,
             "sup_rev": cur_sup_rev,
             "sup_id": cur_sup_id,
+            "sup_entries": list(sup_entries),
             "active_sup_ids": raw_sup_ids,
             "acked_sup_ids": acked_ids_list,
             "generation_floor": cur_floor,
@@ -1197,13 +1201,14 @@ def create_app(
                 merged_sup_id = ""
                 out_acks = _dedupe_sup_ids(acks_sup_ids)
             else:
-                sup_entries: list[tuple[int, bool, str]] = [
-                    (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant")), str(_stop_health.get("sup_id") or "")),
-                ]
+                sup_entries: list[tuple[int, bool, str]] = []
                 if hm["exists"] and not hm["err"]:
                     sup_entries.append((int(hm["sup_rev"]), bool(hm["supersede_active_grant"]), str(hm["sup_id"])))
                 if pm["exists"] and not pm["err"]:
                     sup_entries.append((int(pm["sup_rev"]), bool(pm["supersede_active_grant"]), str(pm["sup_id"])))
+                sup_entries.append(
+                    (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant")), str(_stop_health.get("sup_id") or ""))
+                )
                 if sup_rev is not None or supersede_active_grant:
                     sup_entries.append((int(sup_rev or 0), bool(supersede_active_grant), sup_id))
                 acked_seq: list[str] = []
@@ -1669,7 +1674,12 @@ def create_app(
         acks_sup_ids: list[str] | None = None,
     ) -> tuple[bool, list[str]]:
         with _stop_health_lock:
-            meta = _read_durable_stop_meta_locked()
+            merge_extra_acks = (
+                list(acks_sup_ids)
+                if (clear_supersede_active_grant and not supersede_active_grant and acks_sup_ids)
+                else None
+            )
+            meta = _read_durable_stop_meta_locked(extra_acked_sup_ids=merge_extra_acks)
             cur: dict[str, list[str]] = {k: list(v) for k, v in (_stop_health.get("stage_errors") or {}).items()}
             for st in executed_stages:
                 errs = [str(e) for e in (stage_errors.get(st) or [])]
@@ -1700,10 +1710,7 @@ def create_app(
                 _stop_health["sup_id"] = ""
                 _stop_health["acks_sup_ids"] = _dedupe_sup_ids(acks_sup_ids)
             else:
-                sup_entries: list[tuple[int, bool, str]] = [
-                    (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant")), str(_stop_health.get("sup_id") or "")),
-                    (int(meta["sup_rev"]), bool(meta["supersede_active_grant"]), str(meta["sup_id"])),
-                ]
+                sup_entries: list[tuple[int, bool, str]] = list(meta["sup_entries"])
                 if sup_rev is not None or supersede_active_grant:
                     sup_entries.append((int(sup_rev or 0), bool(supersede_active_grant), sup_id))
                 acked_ids_eff = (

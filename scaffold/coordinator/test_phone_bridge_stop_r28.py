@@ -299,3 +299,113 @@ def test_r28_harmonia_marker_write_failure_before_crash_persists_supersession_to
     _, d2 = _rebuild_clients(state_dir)
     assert d2.post("/api/system/clear-stop", headers=USER_HDR, json={"grant_envelope": g1}).status_code == 403
     assert d2.post("/api/system/clear-stop", headers=USER_HDR, json={}).status_code == 200
+
+
+def test_r29_combined_g2_unreadable_sm_and_barge_in_health_fallback_preserves_barge_sup_id(tmp_path: Path):
+    _, desktop, _, _, state_dir = _make_app_and_clients(tmp_path, "r29_combined_fallback")
+    assert desktop.post("/api/stop", headers=USER_HDR).status_code == 200
+
+    script = (
+        "import asyncio, json, os, sys, threading\n"
+        "from pathlib import Path\n"
+        "from unittest.mock import patch\n"
+        "import httpx\n"
+        "from fastapi.testclient import TestClient\n"
+        "sys.path.insert(0, sys.argv[2])\n"
+        "from scaffold.coordinator.server import create_app\n"
+        "from scaffold.coordinator.test_phone_bridge import HIVE_TOKEN, USER_HDR, USER_TOKEN\n"
+        "from scaffold.v4_governance.safe_mode import SafeModeCoordinator\n"
+        "sd = Path(sys.argv[1])\n"
+        "app = create_app(sd, token=USER_TOKEN, hive_token=HIVE_TOKEN, use_dbos=False)\n"
+        "d_stop = TestClient(app, raise_server_exceptions=True, client=('127.0.0.1', 50123))\n"
+        "orig_persist = SafeModeCoordinator._persist\n"
+        "real_read_text = Path.read_text\n"
+        "g2_persisted = threading.Event()\n"
+        "barge_marked = threading.Event()\n"
+        "sm_phase = {'mode': 'g2_first'}\n"
+        "pend_reads = {'armed': False, 'n': 0}\n"
+        "stop_box = {}\n"
+        "def pause_after_g2(self, state):\n"
+        "    res = orig_persist(self, state)\n"
+        "    if state.get('generation') == 2 and not g2_persisted.is_set():\n"
+        "        g2_persisted.set()\n"
+        "        assert barge_marked.wait(timeout=10), 'timed out waiting for barge-in fallback'\n"
+        "    return res\n"
+        "def maybe_deny_read(self, *a, **kw):\n"
+        "    if self.name == 'v4_safe_mode.json':\n"
+        "        if sm_phase['mode'] == 'g2_first':\n"
+        "            sm_phase['mode'] = 'off'\n"
+        "            raise PermissionError(13, 'g2 first sm read denied')\n"
+        "        if sm_phase['mode'] == 'barge':\n"
+        "            raise PermissionError(13, 'barge sm read denied')\n"
+        "    if pend_reads['armed'] and self.name == 'stop_pending.json':\n"
+        "        pend_reads['n'] += 1\n"
+        "        if pend_reads['n'] == 2:\n"
+        "            raise PermissionError(13, 'barge second pending read denied')\n"
+        "    return real_read_text(self, *a, **kw)\n"
+        "def stop_worker():\n"
+        "    try:\n"
+        "        stop_box['resp'] = d_stop.post('/api/stop', headers=USER_HDR)\n"
+        "    except BaseException as exc:\n"
+        "        stop_box['err'] = exc\n"
+        "        barge_marked.set()\n"
+        "async def run():\n"
+        "    release = asyncio.Event()\n"
+        "    async def slow_body():\n"
+        "        await release.wait()\n"
+        "        yield b'{}'\n"
+        "    t = threading.Thread(target=stop_worker, daemon=True)\n"
+        "    t.start()\n"
+        "    assert g2_persisted.wait(timeout=10), 'timed out waiting for G2 persist'\n"
+        "    sp_doc = json.loads(real_read_text(sd / 'stop_pending.json', encoding='utf-8'))\n"
+        "    s_g2 = sp_doc.get('sup_id', '')\n"
+        "    assert sp_doc.get('sup_rev', 0) == 0 and sp_doc.get('supersede_active_grant') is True and s_g2, sp_doc\n"
+        "    sm_phase['mode'] = 'barge'\n"
+        "    pend_reads['armed'] = True\n"
+        "    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://127.0.0.1:8765') as ac:\n"
+        "        task = asyncio.create_task(\n"
+        "            ac.post('/api/voice/barge-in', headers={**USER_HDR, 'Content-Type': 'application/json'}, content=slow_body())\n"
+        "        )\n"
+        "        sh_path = sd / 'stop_health.json'\n"
+        "        seen = False\n"
+        "        for _ in range(200):\n"
+        "            if sh_path.exists():\n"
+        "                try:\n"
+        "                    doc = json.loads(real_read_text(sh_path, encoding='utf-8'))\n"
+        "                except Exception:\n"
+        "                    doc = {}\n"
+        "                if doc.get('sup_rev', 0) == 0 and doc.get('supersede_active_grant') is True and doc.get('sup_id') and doc.get('sup_id') != s_g2:\n"
+        "                    seen = True\n"
+        "                    break\n"
+        "            await asyncio.sleep(0.01)\n"
+        "        assert seen, 'barge-in fallback rev-0 sup_id not observed in stop_health.json'\n"
+        "        sm_phase['mode'] = 'off'\n"
+        "        pend_reads['armed'] = False\n"
+        "        barge_marked.set()\n"
+        "        t.join(timeout=15)\n"
+        "        assert not t.is_alive(), 'stop worker hung'\n"
+        "        assert 'err' not in stop_box, repr(stop_box.get('err'))\n"
+        "        r = stop_box['resp']\n"
+        "        assert r.status_code == 200 and r.json()['safe_mode']['generation'] == 2, r.text\n"
+        "        os._exit(99)\n"
+        "with patch.object(SafeModeCoordinator, '_persist', pause_after_g2), patch.object(Path, 'read_text', maybe_deny_read):\n"
+        "    asyncio.run(run())\n"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-u", "-B", "-c", script, str(state_dir), _REPO_ROOT],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert proc.returncode == 99, (proc.returncode, proc.stdout, proc.stderr)
+    sm = json.loads((state_dir / "v4_safe_mode.json").read_text(encoding="utf-8"))
+    sh = json.loads((state_dir / "stop_health.json").read_text(encoding="utf-8"))
+    assert sm["generation"] == 2 and sm.get("acks_sup_ids"), sm
+    assert sh.get("sup_rev", 0) == 0 and sh.get("supersede_active_grant") is True and sh.get("sup_id"), sh
+    assert sh["sup_id"] not in sm["acks_sup_ids"], (sm, sh)
+
+    uk = _load_or_make_user_key(state_dir)
+    g2 = uk.sign_grant({"op": "exit_safe_mode", "generation": 2})
+    _, d2 = _rebuild_clients(state_dir)
+    assert d2.post("/api/system/clear-stop", headers=USER_HDR, json={"grant_envelope": g2}).status_code == 403
+    assert d2.post("/api/system/clear-stop", headers=USER_HDR, json={}).status_code == 200
