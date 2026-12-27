@@ -39,7 +39,7 @@ VOICEBOX = Path(os.environ.get("APPDATA", "")) / "sh.voicebox.app/backends/cuda/
 TESSERACT = Path("C:/Program Files/Tesseract-OCR/tesseract.exe")
 RERANK_DIR = Path("D:/Models/reranker/Qwen3-Reranker-0.6B")
 COMFY_PORT, VOICE_PORT, LMS_PORT = 8188, 17494, 1234      # 17493 is the owner's own Voicebox app: never used
-READY_TIMEOUT_S, STOP_TIMEOUT_S = 900, 30      # cold imports from the D: hard disk take minutes (torch: 245 s under load)
+READY_TIMEOUT_S, STOP_TIMEOUT_S = 1800, 120      # cold imports from the D: hard disk take minutes (26 Dec, disk shared by many jobs: over 900 s to start, over 30 s to end)
 COMMIT_FLOOR_GIB = 5        # an engine is stopped below this much free commit
 RESTORE_FREE_MIB = 10000    # the everyday model goes back only onto a card that is really free
 
@@ -242,8 +242,9 @@ def _server(engine):
     if kind == "comfy":
         out = OUT_ROOT / "comfy"
         (out / "user").mkdir(parents=True, exist_ok=True)      # ComfyUI refuses a missing --user-directory
+        # Pinned copies of the models only save time, and with little memory commit free they are what makes _check_commit stop the engine (26 Dec).
         return (COMFY_PORT, [COMFY / ".venv/Scripts/python.exe", "main.py", "--listen", "127.0.0.1", "--port", str(COMFY_PORT),
-                             "--disable-auto-launch", "--output-directory", out, "--temp-directory", out / "temp",
+                             "--disable-auto-launch", "--disable-pinned-memory", "--output-directory", out, "--temp-directory", out / "temp",
                              "--user-directory", out / "user", "--database-url", "sqlite:///:memory:"],
                 COMFY, _child_env(), f"http://127.0.0.1:{COMFY_PORT}/system_stats")
     if kind == "speech":
