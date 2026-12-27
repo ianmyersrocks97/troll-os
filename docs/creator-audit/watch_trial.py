@@ -35,10 +35,11 @@ def controller_sample():
 
 def samples(done):
     while not done.is_set():
+        start = host_probe.utc()
         try:
             log(event="host",sample=controller_sample(),end_utc=host_probe.utc())
         except Exception as exc:
-            log(event="sample_error",kind=type(exc).__name__)
+            log(event="sample_error",kind=type(exc).__name__,start_utc=start,utc=host_probe.utc())
         done.wait(4)
 
 

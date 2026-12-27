@@ -94,6 +94,15 @@ def relay(serial, finished):
         finished.wait(.25)
 
 
+def health_evidence(health):
+    """Retain only named booleans and the integer mark-good code, including after a failed boot."""
+    keys = ("root_ro","state_rw","no_inject_flag","coordinator_uds","apparmor_coordinator_enforce",
+            "apparmor_sway_enforce","tcp_listeners_zero","sway_stop_bound")
+    checks = health.get("checks")
+    return {"checks": {k:checks[k] for k in keys if type(checks.get(k)) is bool} if isinstance(checks,dict) else {},
+            "mark_good_rc": health["mark_good_rc"] if type(health.get("mark_good_rc")) is int else None}
+
+
 def idle():
     for cmd in Path("/proc").glob("[0-9]*/comm"):
         try:
@@ -209,7 +218,7 @@ def run(a):
             details = [] if ok else [s[:320] for s in content.splitlines()
                 if any(p in s for p in ("hx-creator-audit","hx.guest","SMBIOS","Refusing to run",
                     "Failed at step","credential","Traceback","SyntaxError","ImportError")) and len(s)<1024][-14:]
-            message("vm_end",rc=rc,wall=wall,health=health.get("pass"),completed=ok,
+            message("vm_end",rc=rc,wall=wall,health=health.get("pass"),completed=ok,**health_evidence(health),
                     qcow_bytes=trial.stat().st_size,serial_bytes=serial.stat().st_size,
                     event_bytes=len(events),events_sha256=k.sha256_file(records) if events else None,
                     stderr=err[:320] if "io.systemd.credential" not in err else "SMBIOS argument rejected",

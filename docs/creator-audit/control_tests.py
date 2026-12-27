@@ -18,6 +18,11 @@ import trial_summary
 def parser_check():
     here=HERE
     assert not guest_check.safe_trial()
+    assert lab.health_evidence({})=={"checks":{},"mark_good_rc":None}
+    assert lab.health_evidence({"checks":{"root_ro":True,"coordinator_uds":False,"state_rw":0,
+        "sway_stop_bound":"invalid","extra":True},"mark_good_rc":2,"mark_good":"excluded"})=={
+        "checks":{"root_ro":True,"coordinator_uds":False},"mark_good_rc":2}
+    assert lab.health_evidence({"checks":False,"mark_good_rc":True})=={"checks":{},"mark_good_rc":None}
     args=lab.trial_parameters()
     assert sum(map(len,args))<60000
     b={k:base64.b64decode(s,validate=True) for a in args if a.startswith("type=11,") for k,s in [a.split("binary:",1)[1].split("=",1)]}
