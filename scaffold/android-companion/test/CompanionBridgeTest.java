@@ -291,6 +291,36 @@ public final class CompanionBridgeTest {
         boolean afterDestroy = false;
         try { g.admit("pair", "{}"); } catch (CoordinatorBridge.SupersededException ex) { afterDestroy = true; }
         check(afterDestroy, "admit after destroy must throw SupersededException");
+
+        // P1-3: 3-pair overlap on blocked single-thread session executor releases B's ticket immediately when C cancels B
+        BridgeSessionGate g3 = new BridgeSessionGate();
+        ExecutorService sessionExec = Executors.newSingleThreadExecutor();
+        CountDownLatch pairABlocking = new CountDownLatch(1);
+        CountDownLatch releaseA = new CountDownLatch(1);
+        try {
+            BridgeSessionGate.Ticket tA = g3.admit("pair", "{}");
+            sessionExec.submit(() -> {
+                pairABlocking.countDown();
+                try { releaseA.await(5, TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
+                tA.finish();
+            });
+            check(pairABlocking.await(5, TimeUnit.SECONDS), "Pair A must block session executor");
+            BridgeSessionGate.Ticket tB = g3.admit("pair", "{}");
+            Future<?> fB = sessionExec.submit(() -> { try { tB.isCurrent(); } finally { tB.finish(); } });
+            // Pair C supersedes B BEFORE B starts (cancel fB, B never executes)
+            BridgeSessionGate.Ticket tC = g3.admit("pair", "{}");
+            fB.cancel(true);
+            Future<?> fC = sessionExec.submit(() -> { tC.finish(); });
+            releaseA.countDown();
+            fC.get(5, TimeUnit.SECONDS);
+            BridgeSessionGate.Ticket stopAfter = g3.admit("stop", "{}");
+            stopAfter.finish();
+            BridgeSessionGate.Ticket cmdAfter = g3.admit("sendCommand", "{\"text\":\"ok\"}");
+            cmdAfter.finish();
+        } finally {
+            releaseA.countDown();
+            sessionExec.shutdownNow();
+        }
     }
 
     public static void main(String[] args) throws Exception {

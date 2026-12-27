@@ -139,6 +139,23 @@ test('WorldTree.local.html?cpu=1#dev: full world CPU mode, button-specific mouse
   for (const pitch of ['0', '0.45', '-0.9']) {
     assert.deepEqual(aimHits[pitch], {x: 31, y: 5, z: 40, bx: 31, by: 5, bz: 41}, `fp2d aimBlock at pitch ${pitch} must hit displayed center cell (31,5,40)`)
   }
+  // P2-3 diagonal + elevation parity in live full WorldTree fp2d
+  const parityCheck = await p.evaluate(() => {
+    globalThis.dev.room.run({cmd: 'block.set', x: 31, y: 5, z: 41, block: 'stone'})
+    globalThis.dev.room.run({cmd: 'block.set', x: 30, y: 5, z: 41, block: 'stone'})
+    globalThis.dev.player.put({x: 31.5, y: 4, z: 42.5, yaw: Math.PI / 4, pitch: 0})
+    const diag = globalThis.dev.aimBlock(6)
+    globalThis.dev.room.run({cmd: 'block.set', x: 31, y: 5, z: 41, block: null})
+    globalThis.dev.room.run({cmd: 'block.set', x: 30, y: 5, z: 41, block: null})
+    globalThis.dev.room.run({cmd: 'block.set', x: 31, y: 6, z: 38, block: 'stone'})
+    globalThis.dev.player.put({x: 31.5, y: 5, z: 42.5, yaw: (20 * Math.PI) / 180, pitch: 0})
+    const elev = globalThis.dev.aimBlock(6)
+    globalThis.dev.room.run({cmd: 'block.set', x: 31, y: 6, z: 38, block: null})
+    globalThis.dev.player.put({x: 31.5, y: 4, z: 42.5, yaw: (20 * Math.PI) / 180, pitch: 0})
+    return {diag: diag ? [diag.x, diag.y, diag.z] : null, elev: elev ? [elev.x, elev.y, elev.z] : null}
+  })
+  assert.deepEqual(parityCheck.diag, [30, 5, 41], 'fp2d diagonal aim must match rendered center block (30,5,41)')
+  assert.deepEqual(parityCheck.elev, [31, 5, 40], 'fp2d elevated aim must match rendered center block (31,5,40)')
   await p.mouse.click(590, 370, {button: 'right'})
   await p.waitForTimeout(100)
   assert.ok((await p.evaluate(() => globalThis.dev.room.blocks[(5 * 64 + 41) * 64 + 31])) > 0, 'right-click build in fp2d must place adjacent at snapped cell (31,5,41)')

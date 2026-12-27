@@ -12,6 +12,7 @@ import {
   collectBaseEntities,
   renderFp25D,
   renderFp2D,
+  pickFp2DBlock,
 } from '../src/world/fp25d-renderer.js'
 import {
   relativeFacingOctant,
@@ -286,4 +287,25 @@ test('decoupled 2D-plane pickCenterEntity matches renderer frustum and guard res
   stage2dFp.set2dSnapshot({level: 'base', ...fp2dSnap})
   stage2dFp.draw()
   assert.equal(stage2dFp.pickCenterEntity(), null, 'stage.pickCenterEntity() must match rendered fp2d visibility')
+
+  // P2-3: Shared FP2D grid traversal & elevation parity between renderFp2D and pickFp2DBlock
+  const diagRoom = createRoom()
+  for (let y = 4; y <= 7; y++) for (let z = 36; z <= 45; z++) for (let x = 28; x <= 35; x++) diagRoom.blocks[(y * 64 + z) * 64 + x] = 0
+  diagRoom.run({cmd: 'block.set', x: 31, y: 5, z: 41, block: 'stone'})
+  diagRoom.run({cmd: 'block.set', x: 30, y: 5, z: 41, block: 'stone'})
+  const diagSnap = {room: diagRoom, theme: 'arcane', player: {x: 31.5, y: 4, z: 42.5}, yaw: Math.PI / 4, pitch: 0, bots: [], foes: []}
+  const diagMeta = renderFp2D(makeSheet(100, 34), diagSnap, {timeSec: 0, action: 'idle', actionTimer: 0, reduced: true})
+  const diagPick = pickFp2DBlock(diagRoom, diagSnap.player, diagSnap.yaw, 6)
+  assert.deepEqual({x: diagMeta.centerBlock?.x, y: diagMeta.centerBlock?.y, z: diagMeta.centerBlock?.z}, {x: 30, y: 5, z: 41})
+  assert.deepEqual({x: diagPick?.x, y: diagPick?.y, z: diagPick?.z}, {x: 30, y: 5, z: 41})
+
+  const elevRoom = createRoom()
+  for (let y = 4; y <= 7; y++) for (let z = 36; z <= 45; z++) for (let x = 28; x <= 35; x++) elevRoom.blocks[(y * 64 + z) * 64 + x] = 0
+  elevRoom.run({cmd: 'block.set', x: 31, y: 5, z: 40, block: 'stone'})
+  elevRoom.run({cmd: 'block.set', x: 31, y: 6, z: 38, block: 'stone'})
+  const elevSnap = {room: elevRoom, theme: 'arcane', player: {x: 31.5, y: 5, z: 42.5}, yaw: (20 * Math.PI) / 180, pitch: 0, bots: [], foes: []}
+  const elevMeta = renderFp2D(makeSheet(100, 34), elevSnap, {timeSec: 0, action: 'idle', actionTimer: 0, reduced: true})
+  const elevPick = pickFp2DBlock(elevRoom, elevSnap.player, elevSnap.yaw, 6)
+  assert.deepEqual({x: elevMeta.centerBlock?.x, y: elevMeta.centerBlock?.y, z: elevMeta.centerBlock?.z}, {x: 31, y: 5, z: 40})
+  assert.deepEqual({x: elevPick?.x, y: elevPick?.y, z: elevPick?.z}, {x: 31, y: 5, z: 40})
 })

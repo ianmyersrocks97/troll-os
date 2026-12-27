@@ -60,12 +60,20 @@ public final class SingleGenieActivity extends Activity {
         PollSlot(String reqId, long gen) { this.reqId = reqId; this.gen = gen; }
     }
 
+    private static final class SessionSlot {
+        final String reqId;
+        final BridgeSessionGate.Ticket ticket;
+        final AtomicBoolean settled = new AtomicBoolean(false);
+        volatile Future<?> future;
+        SessionSlot(String reqId, BridgeSessionGate.Ticket ticket) { this.reqId = reqId; this.ticket = ticket; }
+    }
+
     private final ExecutorService stopIo = Executors.newSingleThreadExecutor();
     private final ExecutorService sessionIo = Executors.newSingleThreadExecutor();
     private final ExecutorService cmdIo = Executors.newFixedThreadPool(2);
     private final ScheduledExecutorService timeoutSched = Executors.newSingleThreadScheduledExecutor();
     private final AtomicReference<PollSlot> activePoll = new AtomicReference<>(null);
-    private final AtomicReference<Future<?>> activeSessionTask = new AtomicReference<>(null);
+    private final AtomicReference<SessionSlot> activeSessionSlot = new AtomicReference<>(null);
     private final BridgeSessionGate gate = new BridgeSessionGate();
     private WebView web;
     private CoordinatorBridge bridge;
@@ -181,10 +189,17 @@ public final class SingleGenieActivity extends Activity {
             final boolean isPoll = "getState".equals(op);
             final boolean isSessionMut = ticket.isSessionMut;
             final PollSlot slot = isPoll ? new PollSlot(reqId, ticket.reqGen) : null;
+            final SessionSlot sessSlot = isSessionMut ? new SessionSlot(reqId, ticket) : null;
             if (isSessionMut) {
                 cancelActivePoll("superseded", "session_changed", "Session mutation started");
-                Future<?> prevMut = activeSessionTask.getAndSet(null);
-                if (prevMut != null) prevMut.cancel(true);
+                SessionSlot prevSess = activeSessionSlot.getAndSet(sessSlot);
+                if (prevSess != null) {
+                    prevSess.ticket.finish();
+                    if (prevSess.future != null) prevSess.future.cancel(true);
+                    if (prevSess.settled.compareAndSet(false, true)) {
+                        resolveJs(prevSess.reqId, errJson("superseded", "session_changed", "Superseded by newer session mutation", 0));
+                    }
+                }
             }
             if (isPoll) {
                 if (!activePoll.compareAndSet(null, slot)) {
@@ -196,38 +211,49 @@ public final class SingleGenieActivity extends Activity {
             if (isStop) cancelActivePoll("cancelled", "poll_cancelled", "Cancelled by STOP");
             ExecutorService exec = isStop ? stopIo : (isSessionMut ? sessionIo : cmdIo);
             long timeoutS = isStop ? 8L : 10L;
-            final AtomicBoolean settled = isPoll ? slot.settled : new AtomicBoolean(false);
-            final Future<?> task = exec.submit(() -> {
-                String out;
-                try {
-                    if (!ticket.isCurrent()) {
-                        out = errJson("superseded", "session_changed", "Session or STOP changed before request started", 0);
-                    } else {
-                        out = executeOp(op, payloadJson, ticket);
+            final AtomicBoolean settled = isPoll ? slot.settled : (isSessionMut ? sessSlot.settled : new AtomicBoolean(false));
+            final Future<?> task;
+            try {
+                task = exec.submit(() -> {
+                    String out;
+                    try {
                         if (!ticket.isCurrent()) {
-                            out = errJson("superseded", "session_changed", "Session or STOP changed while request was in flight", 0);
+                            out = errJson("superseded", "session_changed", "Session or STOP changed before request started", 0);
+                        } else {
+                            out = executeOp(op, payloadJson, ticket);
+                            if (!ticket.isCurrent()) {
+                                out = errJson("superseded", "session_changed", "Session or STOP changed while request was in flight", 0);
+                            }
                         }
+                    } catch (CoordinatorBridge.SupersededException sex) {
+                        out = errJson("superseded", "session_changed", sex.getMessage(), 0);
+                    } catch (CoordinatorBridge.HttpStatusException hex) {
+                        out = errJson(classifyHttpError(hex), hex.errorCode(), hex.getMessage(), hex.statusCode);
+                    } catch (IOException ioe) {
+                        out = errJson("disconnected", "network_error", ioe.getMessage(), 0);
+                    } catch (Exception ex) {
+                        out = errJson(bridge.isPaired() ? "forbidden" : "unpaired", "bridge_error", ex.getMessage(), 0);
+                    } finally {
+                        ticket.finish();
+                        if (isSessionMut) activeSessionSlot.compareAndSet(sessSlot, null);
+                        if (isPoll) activePoll.compareAndSet(slot, null);
                     }
-                } catch (CoordinatorBridge.SupersededException sex) {
-                    out = errJson("superseded", "session_changed", sex.getMessage(), 0);
-                } catch (CoordinatorBridge.HttpStatusException hex) {
-                    out = errJson(classifyHttpError(hex), hex.errorCode(), hex.getMessage(), hex.statusCode);
-                } catch (IOException ioe) {
-                    out = errJson("disconnected", "network_error", ioe.getMessage(), 0);
-                } catch (Exception ex) {
-                    out = errJson(bridge.isPaired() ? "forbidden" : "unpaired", "bridge_error", ex.getMessage(), 0);
-                } finally {
-                    ticket.finish();
-                    if (isPoll) activePoll.compareAndSet(slot, null);
-                }
-                if (settled.compareAndSet(false, true)) resolveJs(reqId, out);
-            });
-            if (isSessionMut) activeSessionTask.set(task);
+                    if (settled.compareAndSet(false, true)) resolveJs(reqId, out);
+                });
+            } catch (RuntimeException rex) {
+                ticket.finish();
+                if (isSessionMut) activeSessionSlot.compareAndSet(sessSlot, null);
+                if (isPoll) activePoll.compareAndSet(slot, null);
+                resolveJs(reqId, errJson("disconnected", "executor_rejected", rex.getMessage(), 0));
+                return;
+            }
+            if (isSessionMut) sessSlot.future = task;
             if (isPoll) slot.future = task;
             timeoutSched.schedule(() -> {
                 if (settled.compareAndSet(false, true)) {
                     ticket.invalidateOnTimeout();
                     task.cancel(true);
+                    if (isSessionMut) activeSessionSlot.compareAndSet(sessSlot, null);
                     if (isPoll) activePoll.compareAndSet(slot, null);
                     resolveJs(reqId, errJson("disconnected", "timeout", "Request timed out", 0));
                 }

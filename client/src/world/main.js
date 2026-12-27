@@ -15,7 +15,7 @@ import {THEMES, THEME_IDS, nextTheme, normalizeTheme, readSavedTheme, saveTheme}
 import {ZONE_BY_ID} from './zones.js'
 import {createBase, STARS, BASE_WORLD_SPOTS, BASE_SPELL_LOADOUT, BIOME_ORDER, getBiomeSpec, formatWantedStars} from './base.js'
 import {createPlayer} from './player.js'
-import {effectiveViewYaw} from './fp25d-renderer.js'
+import {effectiveViewYaw, pickFp2DBlock} from './fp25d-renderer.js'
 import {createFoes} from './foes.js'
 import {createRoom, BLOCKS, METERS} from './room.js'
 import {createJobs, checkOrder, isOpen} from './jobs.js'
@@ -649,9 +649,11 @@ async function start() {
   }
   paintWorldBar()
 
-  const aimBlock = (far = 6) => stage.is2D
-    ? player.aim(far, effectiveViewYaw(player.yaw, stage.viewMode), stage.viewMode === 'fp2d' ? 0 : null)
-    : player.aim(far)
+  const aimBlock = (far = 6) => {
+    if (!stage.is2D) return player.aim(far)
+    if (stage.viewMode === 'fp2d') return pickFp2DBlock(room, player.p, player.yaw, far)
+    return player.aim(far, effectiveViewYaw(player.yaw, stage.viewMode))
+  }
   function hit() {
     if (spellMode) return castCurrentSpell()
     if (gate.mode === 'COMBAT' || foes.near(player.p) && foes.list().length) return strike()

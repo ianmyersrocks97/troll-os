@@ -18,6 +18,7 @@ public final class BridgeSessionGate {
     private final AtomicLong stopGen = new AtomicLong(0L);
     private final AtomicInteger stopInFlight = new AtomicInteger(0);
     private final AtomicBoolean destroyed = new AtomicBoolean(false);
+    private Ticket activeSessionTicket = null;
 
     public static boolean isSessionOperation(String op) {
         return "pair".equals(op) || "unpair".equals(op);
@@ -59,7 +60,12 @@ public final class BridgeSessionGate {
 
         public void finish() {
             if (!released.compareAndSet(false, true)) return;
-            if (isSessionMut) decFloor(sessionInFlight);
+            if (isSessionMut) {
+                synchronized (BridgeSessionGate.this) {
+                    if (activeSessionTicket == this) activeSessionTicket = null;
+                }
+                decFloor(sessionInFlight);
+            }
             if (isStop) {
                 stopGen.incrementAndGet();
                 decFloor(stopInFlight);
@@ -84,10 +90,13 @@ public final class BridgeSessionGate {
         boolean isSessionMut = isSessionOperation(op);
         boolean isStop = isStopOperation(op, payloadJson);
         if (isSessionMut) {
+            if (activeSessionTicket != null) activeSessionTicket.finish();
             long g = sessionGen.incrementAndGet();
             long sg = stopGen.incrementAndGet();
             sessionInFlight.incrementAndGet();
-            return new Ticket(g, sg, true, false);
+            Ticket t = new Ticket(g, sg, true, false);
+            activeSessionTicket = t;
+            return t;
         }
         if (sessionInFlight.get() > 0) {
             throw new CoordinatorBridge.SupersededException("Pairing or unpairing in progress");
@@ -106,6 +115,10 @@ public final class BridgeSessionGate {
 
     public synchronized void destroy() {
         destroyed.set(true);
+        if (activeSessionTicket != null) {
+            activeSessionTicket.finish();
+            activeSessionTicket = null;
+        }
         sessionGen.incrementAndGet();
         stopGen.incrementAndGet();
     }

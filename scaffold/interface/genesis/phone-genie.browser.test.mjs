@@ -391,4 +391,25 @@ test('PhoneGenie.local.html: Android async bridge states (Unpaired, Paired, Revo
     return {sentDuringPair}
   })
   assert.equal(pairInFlightCheck.sentDuringPair, 0, 'command during unresolved pair must not reach native bridge')
+
+  // P2-1: Async & contradictory STOP payloads + {ok:false} without status must reject and set Disconnected (never PC Paired)
+  const badStopChecks = await p.evaluate(async () => {
+    globalThis.__heldByOp.stop = []
+    globalThis.__heldByOp.getState = []
+    document.getElementById('btn-stop').click()
+    globalThis.__resolveId(globalThis.__heldByOp.stop.shift(), {ok: true, stop_latched: false, disposition: 'stopped', incomplete: true})
+    await new Promise(r => setTimeout(r, 25))
+    const afterContradictory = globalThis.phoneGenie.connStatus
+
+    // Re-poll healthy then return {ok:false} without status -> must become disconnected (never stay paired)
+    const pr = globalThis.phoneGenie.refresh()
+    globalThis.__resolveId(globalThis.__heldByOp.getState.shift(), {ok: true, single_body: true, active_form: 'breathe', queue_depth: 0, stop_latched: false, active_task: null})
+    await pr
+    const pr2 = globalThis.phoneGenie.refresh()
+    globalThis.__resolveId(globalThis.__heldByOp.getState.shift(), {ok: false, error: 'no status'})
+    await pr2
+    return {afterContradictory, afterNoStatusFail: globalThis.phoneGenie.connStatus}
+  })
+  assert.equal(badStopChecks.afterContradictory, 'disconnected', 'contradictory Android STOP must set disconnected')
+  assert.equal(badStopChecks.afterNoStatusFail, 'disconnected', 'Android {ok:false} without status must set disconnected')
 })

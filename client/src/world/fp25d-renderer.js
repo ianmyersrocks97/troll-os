@@ -355,24 +355,48 @@ export function renderFp25D(sheet, snap, state) {
   return {viewMode: 'fp25d', visibleEntities: drawnCount, targetEntity: target, zBufCols: cols, drawnIds}
 }
 
+export function fp2dBaseY(player) {
+  return Math.max(1, Math.min(14, Math.floor(Number.isFinite(player?.y) ? player.y : 4)))
+}
+export function fp2dStepSpec(player, yaw) {
+  const snapped = effectiveViewYaw(yaw, 'fp2d')
+  const {fx, fz, rx, rz} = forwardFromYaw(snapped)
+  return {
+    snapped, fx, fz, rx, rz,
+    sfx: Math.round(fx), sfz: Math.round(fz), srx: Math.round(rx), srz: Math.round(rz),
+    bx: Math.floor(player?.x ?? 32), bz: Math.floor(player?.z ?? 45), baseY: fp2dBaseY(player),
+  }
+}
+export function fp2dCellInfo(room, wx, wz, baseY = 4) {
+  if (wx < 0 || wx >= W || wz < 0 || wz >= D) return {id: 0, lowOnly: false, hitY: baseY}
+  const low = blockAt(room, wx, baseY, wz), eye = blockAt(room, wx, baseY + 1, wz)
+  return {id: eye || low, lowOnly: Boolean(low && !eye), hitY: eye ? baseY + 1 : baseY}
+}
+export function pickFp2DBlock(room, player, yaw, maxSteps = 6) {
+  const {sfx, sfz, bx, bz, baseY} = fp2dStepSpec(player, yaw)
+  const steps = Math.max(1, Math.min(10, Math.floor(maxSteps)))
+  for (let d = 1; d <= steps; d++) {
+    const cx = bx + sfx * d, cz = bz + sfz * d
+    const info = fp2dCellInfo(room, cx, cz, baseY)
+    if (info.id) {
+      return {x: cx, y: info.hitY, z: cz, before: {x: cx - sfx, y: info.hitY, z: cz - sfz}, t: Math.hypot((cx + 0.5) - (player?.x ?? bx + 0.5), (cz + 0.5) - (player?.z ?? bz + 0.5))}
+    }
+  }
+  return null
+}
+
 export function renderFp2D(sheet, snap, state) {
   const {cols, rows} = sheet
   const pal = THEME_PAL[normalizeTheme(snap.theme)]
   const room = snap.room, p = snap.player ?? {x: 32, z: 45}
-  const snapped = effectiveViewYaw(snap.yaw, 'fp2d')
-  const {fx, fz, rx, rz} = forwardFromYaw(snapped)
-  const sfx = Math.round(fx), sfz = Math.round(fz), srx = Math.round(rx), srz = Math.round(rz)
-  const bx = Math.floor(p.x), bz = Math.floor(p.z), midC = cols >> 1, midR = rows >> 1
+  const {fx, fz, rx, rz, sfx, sfz, srx, srz, bx, bz, baseY} = fp2dStepSpec(p, snap.yaw)
+  const midC = cols >> 1, midR = rows >> 1
   const layers = [
     {d: 10, w: 0.08, h: 0.06}, {d: 9, w: 0.10, h: 0.08}, {d: 8, w: 0.13, h: 0.11},
     {d: 7, w: 0.17, h: 0.15}, {d: 6, w: 0.22, h: 0.20}, {d: 5, w: 0.28, h: 0.26},
     {d: 4, w: 0.36, h: 0.34}, {d: 3, w: 0.46, h: 0.44}, {d: 2, w: 0.60, h: 0.56}, {d: 1, w: 0.78, h: 0.70},
   ]
-  const cellInfo = (wx, wz) => {
-    if (wx < 0 || wx >= W || wz < 0 || wz >= D) return {id: 0, lowOnly: false}
-    const low = blockAt(room, wx, 4, wz), eye = blockAt(room, wx, EYE_Y, wz)
-    return {id: eye || low, lowOnly: Boolean(low && !eye)}
-  }
+  const cellInfo = (wx, wz) => fp2dCellInfo(room, wx, wz, baseY)
   for (let r = midR + 1; r < rows - 2; r++) {
     if ((r - midR) % 2 === 0) for (let c = 0; c < cols; c += 2) sheet.put(c, r, '.', pal.floor)
   }
@@ -421,7 +445,7 @@ export function renderFp2D(sheet, snap, state) {
   const target = pickCenterEntity(snap, {allowedIds: drawnIds, viewMode: 'fp2d'})
   drawMinimap(sheet, snap, pal, cols, rows, forwardFromYaw)
   drawSpatialOverlay(sheet, {cols, rows, pal, action: state.action, actionTimer: state.actionTimer, timeSec: state.timeSec, reduced: state.reduced, target, entities: vis.map(v => v.ent), zBuf: null, px: p.x, pz: p.z, fx, fz, rx, rz, halfFov: HALF_FOV})
-  return {viewMode: 'fp2d', visibleEntities: vis.length, targetEntity: target, zBufCols: 0, drawnIds}
+  return {viewMode: 'fp2d', visibleEntities: vis.length, targetEntity: target, zBufCols: 0, drawnIds, centerBlock: pickFp2DBlock(room, p, snap.yaw, 10)}
 }
 
 export function renderTopDown(sheet, snap, {cols, rows, width, height, cw, ch}) {

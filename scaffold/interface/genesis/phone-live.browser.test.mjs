@@ -116,10 +116,12 @@ test('Live Coordinator /phone (390x844): command, queue, approval, STOP', async 
     await route.continue()
   }
   await p.route('**/api/v4/phone/state', pollHandler)
+  const typedStopResp = p.waitForResponse(r => r.url().includes('/api/v4/phone/command') && r.request().method() === 'POST', {timeout: 10000})
   await p.evaluate(() => {
     void globalThis.phoneGenie.refresh()
     void globalThis.phoneGenie.sendText('STOP')
   })
+  await typedStopResp
   await p.waitForFunction(() => document.getElementById('conn-pill')?.textContent === 'STOPPED', {timeout: 5000})
   releaseDelayedPoll()
   await p.waitForTimeout(200)
@@ -161,7 +163,9 @@ test('Live Coordinator /phone (390x844): command, queue, approval, STOP', async 
       await p.evaluate(trigger)
       await inFlight
     }
+    const loopStopResp = p.waitForResponse(r => r.url().includes('/api/v4/phone/stop') && r.request().method() === 'POST', {timeout: 10000})
     await p.click('#btn-stop')
+    await loopStopResp
     await p.waitForFunction(() => document.getElementById('conn-pill')?.textContent === 'STOPPED', {timeout: 5000})
     release()
     await p.waitForTimeout(200)
@@ -212,17 +216,19 @@ test('Live Coordinator /phone (390x844): command, queue, approval, STOP', async 
   assert.equal(await p.textContent('#conn-pill'), 'STOPPED · Disconnected', 'delayed resume after 503 incomplete_stop must not restore PC Local')
   assert.notEqual(await p.textContent('#caption'), 'STALE_FAIL_STOP_RES')
 
-  // P2-2: HTTP 200 with ok:false, malformed JSON, or missing stop_latched must reject and never report PC Local
+  // P2-2 / P2-1: HTTP 200 with ok:false, malformed JSON, missing stop_latched, or contradictory incomplete STOP must reject
   for (const [label, body] of [
     ['ok_false', JSON.stringify({ok: false, error: 'bad stop'})],
     ['bad_json', 'not-json{'],
     ['missing_latch', JSON.stringify({ok: true})],
+    ['contradictory', JSON.stringify({ok: true, stop_latched: false, disposition: 'stopped', incomplete: true})],
   ]) {
     const badStop = route => route.fulfill({status: 200, contentType: 'application/json', body})
     await p.route('**/api/v4/phone/stop', badStop)
+    const badResp = p.waitForResponse(r => r.url().includes('/api/v4/phone/stop') && r.request().method() === 'POST', {timeout: 5000})
     await p.click('#btn-stop')
-    await p.waitForFunction(() => document.getElementById('conn-pill')?.textContent !== 'PC Local', {timeout: 5000})
-    await p.waitForTimeout(80)
+    await badResp
+    await p.waitForFunction(() => /Disconnected/.test(document.getElementById('conn-pill')?.textContent || ''), {timeout: 5000})
     await p.unroute('**/api/v4/phone/stop', badStop)
     assert.notEqual(await p.textContent('#conn-pill'), 'PC Local', `HTTP 200 STOP (${label}) must never report PC Local`)
     assert.match(await p.textContent('#conn-pill'), /Disconnected/, `HTTP 200 STOP (${label}) must show Disconnected`)

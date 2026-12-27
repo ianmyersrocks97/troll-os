@@ -267,6 +267,8 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
             current = store.get_task(task_id)
             if current is None:
                 raise PhoneHttpError(404, f"unknown task_id: {task_id}", "not_found")
+            if current.get("sync_failed"):
+                raise PhoneHttpError(409, "task is quarantined due to invalid data", "invalid_transition")
             prom_id = current.get("promoted_task_id")
             prom_pending = bool(prom_id and (pt := store.get_task(str(prom_id))) and pt.get("sync_pending"))
             if current["revision"] == rev + 1 and current.get("last_decision") == decision and (current.get("sync_pending") or prom_pending):
@@ -276,6 +278,11 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
                 snap = store.state_snapshot(stop_latched=stop_latched, paired_devices_count=_paired_count(), device_id=dev_id)
             else:
                 reconcile_pending_tasks(ctx, store)
+                current = store.get_task(task_id)
+                if current is None:
+                    raise PhoneHttpError(404, f"unknown task_id: {task_id}", "not_found")
+                if current.get("sync_failed"):
+                    raise PhoneHttpError(409, "task is quarantined due to invalid data", "invalid_transition")
                 if stop_latched and decision in ("approve", "complete"):
                     raise PhoneHttpError(409, "STOP is latched; clear stop before advancing tasks", "stop_latched")
                 if current["revision"] != rev:

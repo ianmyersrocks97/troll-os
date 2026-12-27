@@ -1342,8 +1342,12 @@ def create_app(
                 try:
                     for t in ts.list_tasks():
                         if (t.get("run") or {}).get("state") == "running":
-                            ts.pause_batch(t["id"])
-                            paused.append(t["id"])
+                            tid = str(t.get("id") or "")
+                            try:
+                                ts.pause_batch(tid)
+                                paused.append(tid)
+                            except Exception as exc:
+                                stage_errors.append(f"pause_task[{tid}]: {type(exc).__name__}: {exc}")
                 finally:
                     ts.close()
             except Exception as exc:
@@ -1369,9 +1373,12 @@ def create_app(
         stage_errors: list[str] = []
         res: dict[str, Any] = {"ok": False, "override": "stop", "stopped": False}
         sm_res: dict[str, Any] | None = None
+        do_stop_failed = False
         try:
             res = _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl)
+            stage_errors.extend(str(e) for e in (res.get("pause_errors") or []))
         except Exception as exc:
+            do_stop_failed = True
             stage_errors.append(f"do_stop: {type(exc).__name__}: {exc}")
             try:
                 m_fb = open_membrane()
@@ -1385,7 +1392,7 @@ def create_app(
             sm_res = _get_v4_safe_mode().enter_safe_mode(reason="user_stop", actor="user")
         except Exception as exc:
             stage_errors.append(f"safe_mode: {type(exc).__name__}: {exc}")
-        stages = _complete_stop_stages("global_stop", pause_tasks=bool(stage_errors))
+        stages = _complete_stop_stages("global_stop", pause_tasks=do_stop_failed)
         all_errors = [*stage_errors, *stages["errors"]]
         incomplete = bool(all_errors)
         return {
@@ -2080,10 +2087,10 @@ def create_app(
     def _voice_transcript(text: str, body: dict[str, Any], m: Any, *, from_voice: bool) -> dict[str, Any]:
         # Both recognition paths invalidate outstanding analysis before selection or dispatch can fail.
         match = _voice_grammar.match_closed_grammar(text)
-        stopping = match is not None and match.command == "stop"
+        ignored_mic = from_voice and voice_ctrl.state == "mic_off"
+        stopping = match is not None and match.command == "stop" and not ignored_mic
         if stopping:
             _f17_gates.close_motion("voice_stop")
-        stop_stages_ran = False
         try:
             from scaffold.gateway.vram_swap import enter_voice_priority
             with enter_voice_priority():
@@ -2091,19 +2098,17 @@ def create_app(
                     text, from_voice=from_voice, active_selection=_sync_voice_selection(body),
                     membrane=m, free_text_handler=_offline_free_text_reply,
                 )
-        finally:
-            if stopping and not stop_stages_ran:
+        except BaseException:
+            if stopping:
                 _complete_stop_stages("voice_stop", pause_tasks=True)
-                stop_stages_ran = True
-        if res.get("command") == "stop":
-            stages = _complete_stop_stages("voice_stop", pause_tasks=True) if not stop_stages_ran else None
-            if stages is not None:
-                stop_stages_ran = True
-                res["sensors"] = stages["sensors"]
-                res["paused_tasks"] = stages["paused_tasks"]
-                res["phone_stop"] = stages["phone_stop"]
-                res["incomplete"] = stages["incomplete"]
-                res["errors"] = stages["errors"]
+            raise
+        if res.get("command") == "stop" and res.get("route") != "ignored":
+            stages = _complete_stop_stages("voice_stop", pause_tasks=True)
+            res["sensors"] = stages["sensors"]
+            res["paused_tasks"] = stages["paused_tasks"]
+            res["phone_stop"] = stages["phone_stop"]
+            res["incomplete"] = stages["incomplete"]
+            res["errors"] = stages["errors"]
         return res
 
     @app.post("/api/voice/command")
@@ -2142,8 +2147,9 @@ def create_app(
                     "command": res.get("command"),
                 },
             })
-            payload_out = {"ok": not bool(res.get("incomplete")), **res, "rotation": cs["rotation"], "spoken_summary": spoken_summary}
-            if res.get("incomplete"):
+            incomplete = bool(res.get("incomplete"))
+            payload_out = {**res, "ok": not incomplete, "rotation": cs["rotation"], "spoken_summary": spoken_summary}
+            if incomplete:
                 return JSONResponse(status_code=503, content={**payload_out, "error_code": "incomplete_stop", "detail": "Voice STOP shutdown was incomplete"}, headers={"Cache-Control": "no-store"})
             return payload_out
         finally:
@@ -2173,8 +2179,9 @@ def create_app(
             cs = m.control_state()
             hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "rotation": cs["rotation"],
                                                        "command": res.get("command")}})
-            payload_out = {"ok": not bool(res.get("incomplete")), **res, "persisted_audio": False, "rotation": cs["rotation"]}
-            if res.get("incomplete"):
+            incomplete = bool(res.get("incomplete"))
+            payload_out = {**res, "ok": not incomplete, "persisted_audio": False, "rotation": cs["rotation"]}
+            if incomplete:
                 return JSONResponse(status_code=503, content={**payload_out, "error_code": "incomplete_stop", "detail": "Voice utterance STOP shutdown was incomplete"}, headers={"Cache-Control": "no-store"})
             return payload_out
         except ValueError as exc:
@@ -2277,8 +2284,8 @@ def create_app(
         all_errors = [*stage_errors, *stages["errors"]]
         incomplete = bool(all_errors)
         out = {
-            "ok": not incomplete,
             **res,
+            "ok": not incomplete,
             "paused_tasks": stages["paused_tasks"],
             "sensors": stages["sensors"],
             "phone_stop": {**stages["phone_stop"], "incomplete": incomplete, "errors": all_errors},
@@ -7425,15 +7432,22 @@ def _do_stop(
     finally:
         m.close()
     ts = open_tasks()
-    paused = []
+    paused: list[str] = []
+    pause_errors: list[str] = []
     try:
         for t in ts.list_tasks():
             if (t.get("run") or {}).get("state") == "running":
-                ts.pause_batch(t["id"])
-                paused.append(t["id"])
+                tid = str(t.get("id") or "")
+                try:
+                    ts.pause_batch(tid)
+                    paused.append(tid)
+                except Exception as exc:
+                    pause_errors.append(f"pause_task[{tid}]: {type(exc).__name__}: {exc}")
     finally:
         ts.close()
     out = {**res, "paused_tasks": paused}
+    if pause_errors:
+        out["pause_errors"] = pause_errors
     if voice_res is not None:
         out["cancel_latency_ms"] = voice_res["cancel_latency_ms"]
         out["active_selection"] = voice_res["active_selection"]

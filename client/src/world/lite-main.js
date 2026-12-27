@@ -6,7 +6,7 @@ import {createRoom, BLOCKS, walk} from './room.js'
 import {templeSite} from './plans.js'
 import {nextTheme, normalizeTheme, readSavedTheme, saveTheme} from './themes.js'
 import {GODS, PANTHEON_ROSTER} from '../../../scaffold/interface/genesis/arena/roster.mjs'
-import {VIEW_LABELS, normalizeViewMode, effectiveViewYaw} from './fp25d-renderer.js'
+import {VIEW_LABELS, normalizeViewMode, effectiveViewYaw, fp2dStepSpec} from './fp25d-renderer.js'
 
 const SAVE_KEY = 'hexgenie-world-lite-v1'
 const MINI_THREE = {
@@ -165,11 +165,19 @@ function startLite() {
   function doAction(kind) {
     if (level !== 'base') return
     if (kind === 'build' && buildMode) {
-      const aimYaw = effectiveViewYaw(yaw, stage.viewMode)
-      const bx = Math.max(1, Math.min(62, Math.floor(player.x - Math.sin(aimYaw) * 2)))
-      const bz = Math.max(1, Math.min(62, Math.floor(player.z - Math.cos(aimYaw) * 2)))
-      const cur = room.blocks[(4 * 64 + bz) * 64 + bx]
-      const res = room.run({cmd: 'block.set', x: bx, y: 4, z: bz, block: cur ? null : BLOCKS[9].id})
+      let bx, bz, by = 4
+      if (stage.viewMode === 'fp2d') {
+        const spec = fp2dStepSpec(player, yaw)
+        bx = Math.max(1, Math.min(62, spec.bx + spec.sfx * 2))
+        bz = Math.max(1, Math.min(62, spec.bz + spec.sfz * 2))
+        by = spec.baseY
+      } else {
+        const aimYaw = effectiveViewYaw(yaw, stage.viewMode)
+        bx = Math.max(1, Math.min(62, Math.floor(player.x - Math.sin(aimYaw) * 2)))
+        bz = Math.max(1, Math.min(62, Math.floor(player.z - Math.cos(aimYaw) * 2)))
+      }
+      const cur = room.blocks[(by * 64 + bz) * 64 + bx]
+      const res = room.run({cmd: 'block.set', x: bx, y: by, z: bz, block: cur ? null : BLOCKS[9].id})
       if (res.undo) undoStack.push(res.undo)
       stage.invalidate?.()
       save()

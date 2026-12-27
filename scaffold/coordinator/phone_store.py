@@ -196,7 +196,7 @@ class PhoneCompanionStore:
             if existing is not None:
                 task = self._row_to_task(existing)
                 qpos = 0
-                if task["state"] == "queued" and task.get("sync_pending", 0) >= 0:
+                if task["state"] == "queued" and not task.get("sync_failed"):
                     qpos = int(conn.execute(
                         "SELECT COUNT(*) FROM phone_tasks WHERE state = 'queued' AND sync_pending >= 0 AND created_at <= ?",
                         (task["created_at"],),
@@ -381,7 +381,7 @@ class PhoneCompanionStore:
             if row is None:
                 return None
             task = self._row_to_task(row)
-            qpos = int(conn.execute("SELECT COUNT(*) FROM phone_tasks WHERE state = 'queued' AND sync_pending >= 0 AND created_at <= ?", (task["created_at"],)).fetchone()[0]) if (task["state"] == "queued" and task.get("sync_pending", 0) >= 0) else 0
+            qpos = int(conn.execute("SELECT COUNT(*) FROM phone_tasks WHERE state = 'queued' AND sync_pending >= 0 AND created_at <= ?", (task["created_at"],)).fetchone()[0]) if (task["state"] == "queued" and not task.get("sync_failed")) else 0
             return task, qpos
         except BaseException as exc:
             if is_db_error(exc): raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
