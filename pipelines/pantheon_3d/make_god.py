@@ -86,34 +86,47 @@ ANIMAL_TURN = {
 }
 
 
+def _wording():
+    sys.path[:0] = [p for p in (str(HERE.parents[1]),) if p not in sys.path]
+    from scaffold.prompt_ir import wording
+    return wording
+
+
 def words(job, model=PAINTER):
     """Every prompt an order becomes, worded for the model that reads it: {"model", "known", "views": {view: prompt}, "item", "subject", "unsaid"}. The prompt engine checks
     these same words for the must-haves, and the picture stage paints from them. Raises ValueError when the reader has no room for all of it."""
-    sys.path[:0] = [p for p in (str(HERE.parents[1]),) if p not in sys.path]
-    from scaffold.prompt_ir import wording
+    wording = _wording()
     reader, unsaid = wording.profile(model), []
 
     def say(*parts):
         text, gone = wording.say(reader, list(parts))
         unsaid.extend(g for g in gone if g not in unsaid)
         return text
+    def named(name, text):                               # the order knows who and what it is; the painter should too
+        name = name.replace("_", " ")
+        return text if name.lower() in text.lower() else f"{name}: {text}"
     if "animal" in job:
         kind = job["animal"]
         subject = f"One single {kind}, clearly a real {kind} in build, head, coat and tail: {job['look']}"
         same = f"Keep it the same {kind} with the same coat, markings, colours and size"
         return {"model": model, "known": reader["known"], "item": "", "subject": say(("subject", subject)), "unsaid": unsaid,
                 "views": {v: say(("change", "" if v == "left" else turn), ("subject", subject), ("keep", turn if v == "left" else same), ("pose", STANCE), ("light", LIGHT), ("style", FUR)) for v, turn in ANIMAL_TURN.items()}}
+    look, item_look = named(job["name"].title(), job["look"]), named(job["item"], job["item_look"])
     keep = ("Keep only the pose of the person in the reference image, the size, and the heights of head, shoulders, hands, hips, knees and feet in the frame. Sex, build, muscles, face, hair, clothes and colours "
             "are all new and exactly as described here")
-    views = {"front": say(("change", "Replace the person with a completely different character."), ("subject", job["look"]), ("keep", keep), ("pose", POSE), ("light", LIGHT), ("style", STYLE))}
+    views = {"front": say(("change", "Replace the person with a completely different character."), ("subject", look), ("keep", keep), ("pose", POSE), ("light", LIGHT), ("style", STYLE))}
     for view, turn in TURN.items():
         # What stays comes right after the turn. With the look of the front in between, the side view was the front again (26 Dec).
         change = turn + " Keep the same character in the same A-pose, at the same height in the frame, with the same outfit and the same colours. Full body, both hands empty."
-        views[view] = say(("change", change), ("subject", f"Seen from behind: {job['back']}" if view == "back" and "back" in job else job["look"]), ("light", LIGHT), ("style", STYLE))
+        views[view] = say(("change", change), ("subject", f"Seen from behind: {job['back']}" if view == "back" and "back" in job else look), ("light", LIGHT), ("style", STYLE))
     slim = "Its thin shaft is taller than a person and makes up nearly all of its length; the head at its top is small. " if job["kind"] == "staff" else ""
-    item = say(("subject", f"One single {job['item_look']}"), ("pose", slim + "The object is alone in empty space, upright and centred, whole from end to end, seen straight from the front"), ("light", LIGHT),
+    item = say(("subject", f"One single {item_look}"), ("pose", slim + "The object is alone in empty space, upright and centred, whole from end to end, seen straight from the front"), ("light", LIGHT),
                ("style", "Style: smooth, finely sculpted 3D game object render with natural materials. Mood: calm."))
-    return {"model": model, "known": reader["known"], "views": views, "item": item, "subject": say(("subject", f"{job['look'].rstrip('.')}. {job['item_look']}")), "unsaid": unsaid}
+    return {"model": model, "known": reader["known"], "views": views, "item": item, "subject": say(("subject", f"{look.rstrip('.')}. {item_look}")), "unsaid": unsaid}
+
+
+BEAST = re.compile(r"\breal \w+(?:['\u2019]s)? head\b|\bhead (?:is )?(?:that )?of an? real\b|\b(?:muzzle|snout|whiskers)\b", re.I)
+HAIR = re.compile(r"\b(?:hair|plaits?|braid(?:s|ed)?|ponytail|beard)\b", re.I)
 
 
 def is_woman(look):
@@ -152,6 +165,8 @@ def check(job):
     women = [b for b in lenders if is_woman(gods[b]["look"])]
     if women and is_woman(job["look"]) and job["body"] not in women:      # a man's shoulders and arms show through (26 Dec)
         raise ValueError(f"body: a woman borrows from a woman; for a {job['kind']} that is {' or '.join(women)}")
+    if BEAST.search(job["look"]) and HAIR.search(_wording().positive(f"{job['look']}. {job.get('back', '')}")[0]):      # "no hair" is fine
+        raise ValueError("the head is an animal's: it has fur or feathers all over, also at the back; leave out hair, plaits and beard")
     return job
 
 

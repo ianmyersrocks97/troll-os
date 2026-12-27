@@ -18,12 +18,15 @@ ORDER = {"name": "heather", "animal": "moor pony", "look": "small and sturdy, th
 FOUR = {"choice": "four"}
 
 
-def run(*answers, wish=WISH, data_class="P1", seed=None):
+def run(*answers, wish=WISH, data_class="P1", seed=None, thing={"thing": "", "parts": []}):
     """(result, what was asked). An answer the model's schema check refuses is asked for once more by the router itself."""
     asked, left = [], list(answers)
 
     def reply(request):
-        asked.append(json.loads(request.content)["messages"][0]["content"])
+        question = json.loads(request.content)["messages"][0]["content"]
+        if question.startswith(C.THING):
+            return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(thing)}}]})
+        asked.append(question)
         a = left.pop(0)
         return httpx.Response(200, json={"choices": [{"message": {"content": a if isinstance(a, str) else json.dumps(a)}}]})
     planner = IntentPlanner(DirectRouter(transport=httpx.MockTransport(reply)), {"pantheon-3d": D.driver()})
@@ -43,9 +46,9 @@ def test_a_wish_goes_through_every_stage_and_stops_for_a_look():
 def test_a_lost_must_have_is_sent_back_with_its_words():
     poor = {**ORDER, "look": ORDER["look"].replace("red leather", "leather")}
     out, asked = run(ONE, NONE, FOUR, poor, ORDER)
-    assert out["status"] == "planned" and "red (from 'with a red saddle')" in asked[4] and out["readers"]["look for yourself"] == ["and no horn"]
+    assert out["status"] == "planned" and "about the item: red." in asked[4] and out["readers"]["look for yourself"] == ["and no horn"]
     out, asked = run(ONE, NONE, FOUR, {**ORDER, "look": ORDER["look"].replace("no horn on the head", "one short horn")}, ORDER)
-    assert "no horn" in out["tries"][0]["refused"]
+    assert "must not be there: horn." in out["tries"][0]["refused"]
     out, _ = run(ONE, NONE, FOUR, poor, poor, poor)
     assert out["status"] == "declined" and out["graph"] is None and out["bundle"] is None and "must-have" in out["reason"]
 
@@ -55,7 +58,7 @@ def test_words_are_compared_by_stem_and_a_no_stays_a_no(text, there):
     assert (not C.lost((text,), "gray poni pony, long beard, no horn")) is there
 
 
-@pytest.mark.parametrize("change,says", [({"constraints": ["a grey moor pony", "and no horn"]}, "red, saddl"), ({"constraints": ["a brown moor pony", "with a red saddle", "and no horn"]}, "word for word"),
+@pytest.mark.parametrize("change,says", [({"constraints": ["a grey moor pony", "and no horn"]}, "red, saddle"), ({"constraints": ["a brown moor pony", "with a red saddle", "and no horn"]}, "word for word"),
                                          ({"constraints": []}, "no constraint"), ({"objective": " "}, "exactly the asked fields"), ({"facts": [""]}, "plain sentences")])
 def test_a_stage_1_answer_that_drops_or_changes_a_must_have_is_refused(change, says):
     out, asked = run({**ONE, **change}, ONE, NONE, FOUR, ORDER)
@@ -105,7 +108,7 @@ def test_the_longest_question_fits_the_router():
     one = {**ONE, "constraints": pieces, "facts": ["f" * 149] * 6}
     god = {k: p["default"] for k, p in D.BODIES["two"].template["parameters"].items() if k != "seen"}
     long = {**god, "name": "testo", "look": (god["look"] + ", red cloth" * 60)[:595], "back": (god["back"] + ", red cloth" * 60)[:300]}
-    out, asked = run(one, NONE, {"choice": "two"}, long, long, long, wish="Make me " + ", ".join(pieces) + ".")
+    out, asked = run(one, NONE, {"choice": "two"}, {"choice": "staff"}, {"choice": "woman"}, long, long, long, wish="Make me " + ", ".join(pieces) + ".")
     assert len(out["tries"]) == 3 and max(job_of(q)["input_tokens"] for q in asked) <= MAX_LOCAL_INPUT_TOKENS - 60      # the router adds its own line when it asks again
 
 
@@ -115,7 +118,7 @@ PONY = [("wish", ["a grey moor pony", "with a red saddle"]), ("known", ["The coa
 def test_one_meaning_two_readers_two_wordings():
     must = ("a grey moor pony", "with a red saddle")
     writer, painter = (W.say(W.profile(m), PONY)[0] for m in ("openai/gpt-oss-20b", D.make_god.PAINTER))
-    assert writer != painter and writer.startswith("WISH=[") and painter == "a grey moor pony; with a red saddle. The coat is thick."
+    assert writer != painter and writer.endswith('WISH=["a grey moor pony", "with a red saddle"]') and painter == "a grey moor pony; with a red saddle. The coat is thick."
     assert not C.lost(must, writer) and not C.lost(must, painter)
 
 
@@ -169,3 +172,21 @@ def test_a_given_seed_is_not_asked_for():
 def test_a_refusal_names_whole_words():
     """The order writer copied the stems of an earlier wording into its order."""
     assert C.lost(("four white icy legs",), "a pony") == [("four white icy legs", ["four", "white", "icy", "legs"])]
+
+
+def test_what_it_holds_is_asked_by_itself_and_stays_a_fact_of_the_model():
+    out, asked = run(ONE, NONE, FOUR, ORDER, thing={"thing": "bell", "parts": ["One bronze cup, open below.", "A clapper hangs inside it."]})
+    assert out["stage1"]["facts"][:2] == ["bell: One bronze cup, open below.", "bell: A clapper hangs inside it."] and "bell: A clapper" in asked[1] and "bell: A clapper" in asked[3]
+    for bad in ({"thing": "bell", "parts": [""]}, {"thing": "", "parts": ["x"]}, {"thing": 3}, "nonsense"):
+        out, _ = run(ONE, NONE, FOUR, ORDER, thing=bad)
+        assert out["status"] == "planned" and out["stage1"]["facts"] == ONE["facts"]
+
+
+def test_two_faults_go_back_together():
+    both = {**ORDER, "look": ORDER["look"].replace("red leather", "leather") + ", howling"}
+    out, asked = run(ONE, NONE, FOUR, both, ORDER)
+    assert out["status"] == "planned" and " Also: a must-have got lost" in asked[4] and "item: red." in asked[4]
+
+
+def test_thinking_gets_room_of_its_own():
+    assert W.profile("openai/gpt-oss-20b")["thinking_room"] > 0 and W.profile("somebody/else")["thinking_room"] == 0

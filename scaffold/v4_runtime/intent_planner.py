@@ -307,7 +307,12 @@ def _fill_schema(parameters: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _fill_prompt(text: str, parameters: Mapping[str, Any], guide: str, refused: str, last: str | None, quoted: bool = True) -> str:
-    lines = [f"- {k} ({p['type']}): {p['label']}. Limits: {json.dumps({x: y for x, y in p.get('constraints', {}).items() if x != 'options'})}" for k, p in parameters.items()]
+    def limits(p: Mapping[str, Any]) -> str:
+        rules = {x: y for x, y in p.get("constraints", {}).items() if x != "options"}
+        if free := re.fullmatch(r"\[\^.*\]\{\d+,(\d+)\}", str(rules.get("pattern"))):       # free text: the pattern itself tells the model nothing
+            rules = {"most characters": int(free[1])}
+        return f". Limits: {json.dumps(rules)}" if rules else ""
+    lines = [f"- {k} ({p['type']}): {p['label']}{limits(p)}" for k, p in parameters.items()]
     example = {k: p["default"] for k, p in parameters.items()}
     # Shown the example again, the model copied its clothes and colour into the second try (26 Dec); its own order has the form already.
     shown = (f"Your last order: {last}\nIt was refused: {refused}\nWrite it again. Change only what the refusal names and keep every other field word for word." if last else

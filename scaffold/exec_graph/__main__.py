@@ -34,8 +34,9 @@ def wish(text: str, folder: Path, drivers, seed: int | None = None) -> dict:
 
     class Kept(DirectRouter):
         def _post_once(self, url, body):
-            if thinking := wording.profile(body["model"])["thinking"]:
-                body = {**body, "reasoning_effort": thinking}
+            reader = wording.profile(body["model"])
+            if reader["thinking"]:                       # its thoughts are counted as output, so they get room of their own beside the router's room for the answer
+                body = {**body, "reasoning_effort": reader["thinking"], "max_tokens": body["max_tokens"] + reader["thinking_room"]}
             calls.append({"url": url, "sent": body, "answered": None})
             calls[-1]["answered"] = super()._post_once(url, body)
             if (served := calls[-1]["answered"].get("model")) != body["model"]:

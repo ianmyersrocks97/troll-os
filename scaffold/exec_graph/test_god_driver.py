@@ -637,3 +637,11 @@ def test_a_long_robe_is_found_by_the_gap_between_the_feet(ends, found):
         points.append(p)
     got = make_god.hem(np.concatenate(points), np.concatenate(triangles))
     assert got is None if found is None else abs(got - found) < .012
+
+
+def test_an_animals_head_has_no_human_hair():
+    head = {**ORDER, "look": "a tall god with a real ram's head, white wool, curled horns and long grey hair, a red cloak", "back": "white wool, a red cloak down to the heels"}
+    with pytest.raises(ValueError, match="fur or feathers all over"):
+        make_god.check(head)
+    make_god.check({**head, "look": head["look"].replace(" and long grey hair", ", no human hair")})
+    make_god.check({**head, "look": "a tall god with long grey hair, a white fur hat on the head, a red cloak"})

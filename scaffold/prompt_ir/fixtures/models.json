@@ -1,14 +1,15 @@
 {
- "_note": "How to word a prompt for the model that reads it. Key: the exact id the router or the picture lane reports as serving the call. form: fields (NAME=JSON lines) or prose. order: which part comes first. negation: 'as it is', or 'say what is there' for a reader that ignores a 'no'. max_words: longer is refused, never cut; null = no limit of its own. thinking: sent as reasoning_effort; null = not sent. for_writer: told to whoever writes text for this reader. rules: what this rests on; basis 'guide' (the maker's own words, read 26 December 2026) or 'measured here'.",
- "default": {"form": "prose", "order": [], "negation": "as it is", "max_words": null, "thinking": null, "for_writer": "", "rules": [], "weak_spots": []},
+ "_note": "How to word a prompt for the model that reads it. Key: the exact id the router or the picture lane reports as serving the call. form: fields (NAME=JSON lines) or prose. order: which part comes first. negation: 'as it is', or 'say what is there' for a reader that ignores a 'no'. max_words: longer is refused, never cut; null = no limit of its own. thinking: sent as reasoning_effort; null = not sent. thinking_room: output tokens on top of the router's limit, for the thoughts. for_writer: told to whoever writes text for this reader. rules: what this rests on; basis 'guide' (the maker's own words, read 26 December 2026) or 'measured here'.",
+ "default": {"form": "prose", "order": [], "negation": "as it is", "max_words": null, "thinking": null, "thinking_room": 0, "for_writer": "", "rules": [], "weak_spots": []},
  "models": {
   "openai/gpt-oss-20b": {
    "form": "fields",
-   "order": ["wish", "known"],
+   "order": ["known", "wish", "words that must stand in the order"],
    "thinking": "low",
+   "thinking_room": 768,
    "rules": [
     {"rule": "Thinking is set per call: low, medium or high.", "basis": "guide", "source": "https://huggingface.co/openai/gpt-oss-20b (Reasoning levels)"},
-    {"rule": "Low for filling in an order: at its usual level it used up the router's 768 output tokens and answered nothing.", "basis": "measured here", "source": "run 1, 26 December 2026"},
+    {"rule": "Low for filling in an order, with room for the thoughts on top of the answer.", "basis": "measured here", "source": "26 December 2026, one order question: at high all of 2500 output tokens were thoughts, 4 of 4 times; at low 471 to 961 tokens in all, 12 of 12 answered; with the router's 768 only, 15 of 18 at low or without a setting were cut off"},
     {"rule": "Answers are asked for as JSON under a schema, sent as response_format.", "basis": "guide", "source": "https://github.com/openai/openai-cookbook/blob/main/articles/openai-harmony.md (Structured output)"},
     {"rule": "The must-haves come as a list of their own, before the added facts, both after the example order and not quoted a second time.", "basis": "measured here", "source": "run 2, 26 December 2026: with the wish quoted twice and before the example it wrote an order for another animal"}
    ],
