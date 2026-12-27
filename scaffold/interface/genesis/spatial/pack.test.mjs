@@ -97,7 +97,8 @@ test('every expression, breathing, walking and act move real bones; each express
   for (const {bytes, pin} of fixtures) {
     const {spec, bin} = unpack(bytes)
     const joints = new Set(spec.skins[0].joints)
-    assert.equal(joints.size, 22)
+    const fingers = [...joints].filter(j => /^J_Bip_[LR]_(Thumb|Index|Middle|Ring|Little)[123]$/.test(spec.nodes[j].name)).length
+    assert.equal(joints.size - fingers, 22)
     assert.deepEqual(spec.animations.map(clip => clip.name), [...GUIDE_CLIPS, ...LIFE_CLIPS, ...ACT_CLIPS])
     const thing = spec.nodes.findIndex(node => node.extras?.item)
     const read = index => {
@@ -117,7 +118,7 @@ test('every expression, breathing, walking and act move real bones; each express
         assert.equal(flat.length, times.length * shapes)
         assert.ok(flat.every(v => v >= 0 && v <= 1))
         if (!['WALK', ...ACT_CLIPS].includes(clip.name)) faces.set(clip.name, rows)
-      } else assert.ok(joints.has(channel.target.node) || clip.name === 'WORK' && channel.target.node === thing)
+      } else assert.ok(joints.has(channel.target.node) || (clip.name === 'WORK' || fingers) && channel.target.node === thing)
       assert.equal(times.length, rows.length)
       assert.ok(times.every((time, i) => i ? time > times[i - 1] : time === 0))
       if (channel.target.path === 'rotation') for (const q of rows) assert.ok(Math.abs(Math.hypot(...q) - 1) < 1e-5)
@@ -170,6 +171,30 @@ test('a task is his own, begins and ends as he stands, and hits inside the clip'
     if (pin.quality === 'full') tasks.add(work.channels.map(({sampler}) => { const {bufferView} = spec.accessors[work.samplers[sampler].output]; return createHash('sha1').update(viewData(spec, bin, bufferView)).digest('hex') }).join())
   }
   assert.equal(tasks.size, GUIDES.length, 'no two gods share a task')
+})
+
+test('a fist says where it closes, and there the shaft runs; a pack that says nothing stands as before', async () => {
+  const at = cityRequire.resolve('three').replaceAll('\\', '/').replace(/build\/[^/]*$/, '')
+  const THREE = await import(pathToFileURL(at + 'build/three.module.js'))
+  const {GLTFLoader} = await import(pathToFileURL(at + 'examples/jsm/loaders/GLTFLoader.js'))
+  globalThis.self ??= globalThis
+  const {bytes, pin} = fixtures.find(({file}) => file === 'poseidon-lean.glb')
+  class TextureLoader extends THREE.TextureLoader {
+    load(url, done) { const texture = new THREE.Texture({naturalWidth: pin.texturePixels, naturalHeight: pin.texturePixels}); queueMicrotask(() => done(texture)); return texture }
+  }
+  const god = await loadGuidePack({...THREE, TextureLoader}, GLTFLoader, new Uint8Array(bytes).buffer)
+  let staff
+  god.root.traverse(node => { if (node.userData.item) staff = node })
+  const {stands} = staff.userData, hand = god.root.getObjectByName('J_Bip_R_Hand'), old = staff.position.clone().set(0, 0, 0)
+  god.pose(0, 0, {}); old.copy(staff.position)
+  Object.assign(staff.userData, {palm: [-.1, -.05, .04], core: [.01, -.02], stands: 1})          // held low, so the floor does not push it up
+  god.pose(0, 0, {act: {name: 'WORK', time: god.work.hit[0], weight: 1}})
+  god.root.updateMatrixWorld(true)
+  const fist = hand.localToWorld(new THREE.Vector3(-.1, -.05, .04)), core = staff.localToWorld(new THREE.Vector3(.01, staff.userData.stands, -.02).divide(staff.scale))
+  assert.ok(fist.distanceTo(core) < 1e-4, `${fist.toArray()} ${core.toArray()}`)
+  Object.assign(staff.userData, {palm: undefined, core: undefined, stands})
+  god.pose(0, 0, {})
+  assert.ok(old.distanceTo(staff.position) < 1e-9)
 })
 
 test('an act blends over the expression, leaves no trace, and its light goes out completely', async () => {

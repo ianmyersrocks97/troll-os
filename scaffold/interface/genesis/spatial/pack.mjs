@@ -169,7 +169,9 @@ export async function loadGuidePack(THREE, GLTFLoader, bytes, pins = lock.packs)
     root.worldToLocal(hand.getWorldPosition(palm))
     root.worldToLocal(elbow.getWorldPosition(bend))
     palm.add(bend.subVectors(palm, bend).setLength(.12))
-    bend.set(0, staff.userData.stands, 0).applyQuaternion(staff.quaternion)          // at work it tips and turns about the fist
+    const {palm: fist, core} = staff.userData                                        // a hand with fingers says where they close, and where the shaft runs in the item
+    if (fist) root.worldToLocal(hand.localToWorld(palm.fromArray(fist)))
+    bend.set(core?.[0] ?? 0, staff.userData.stands, core?.[1] ?? 0).applyQuaternion(staff.quaternion)          // at work it tips and turns about the fist
     staff.position.set(palm.x - bend.x, Math.max(0, palm.y - bend.y) + .04 * walk, palm.z - bend.z)
     staff.updateMatrixWorld(true)
   }

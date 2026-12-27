@@ -46,7 +46,22 @@ free arm. All start and end exactly as he stands. They add 37 to 50 kB to a pack
 - The keys are data: the `WORK` and `HAND_OVER` tables in `pack_home.py`. `act()` draws a smooth line through them, speeds up into a hit and stops there.
 - The arm angles were solved once from where each palm has to be, for that body and that grip. Change a skeleton or a grip and they need another look.
 - Items with `level` keep pointing the same way while the arm moves; the others turn with the hand. `pack.mjs` turns a staff about the fist.
-- Nothing has fingers, so a hand plucks, writes or rubs with the whole palm, and the abacus beads and lyre strings do not move by themselves.
+- The 24 have no fingers, so a hand plucks, writes or rubs with the whole palm, and the abacus beads and lyre strings do not move by themselves.
+
+## Fingers (27 December)
+`make_god.py pack` ends with `fingers.py` (numpy only): it takes the finished full and lean pack and adds finger bones, so `pack_home.py` and the 48 packs
+stay as they are. What it found is in the job's `fingers.json`.
+- Found on the skin, no marks: how far each point is from the wrist along the skin, and where that map forks. Shortest and lowest fork = thumb; exactly
+  four more = five fingers (`J_Bip_R_Thumb1..3`, `Index`, `Middle`, `Ring`, `Little`), anything else = a mitten (thumb and `Middle1..3`). No thumb to be sure
+  of: the hand stays as it was and the record says why.
+- The grip is the bones' rest pose, so no clip but GIVE and TAKE (free hand) has finger keys. Each joint closes until it touches the shaft, measured on the
+  item 24 cm up or down from where the hand held it; the thumb is laid on from the other side. Skin may go 1.5 mm in.
+- Forearm and wrist turn in every clip so that the fist stands across the shaft (at most 120 and 60 degrees); what is left over, the item gives in.
+- An item without a shaft (orb, book, drive) is held by a slightly curled hand under it.
+- `extras.palm` and `extras.core` tell `pack.mjs` where the fist and the shaft's middle are. A pack without them stands as before.
+- Limits: skin between two fingers that have grown together can go up to 8 mm in (Thor). A thick or twisted thing, like the snakes on Hermes' staff, gets a
+  weak grip. The lean mesh is coarse at the hands and shows cracks, with or without fingers.
+- A cape that has grown onto the elbow in the mesh rises with that arm (Skadi, EXCITEMENT). Tighter arm weights did not help; the mesh would have to be cut there.
 
 ## Limits
 - Faces move (blink, brows, smile, frown, open mouth) only in the Home Room packs, not in the full `god_*.glb` files.
@@ -55,7 +70,7 @@ free arm. All start and end exactly as he stands. They add 37 to 50 kB to a pack
 - Cloth is part of the body mesh and follows the bones; it does not simulate.
 - All 24 are in the Home Room build (161 MB, opens in about 3 s). No Draco or Meshopt, because its loader rejects both. If opening ever gets slow,
   gzip the packs in the page first: about 30% smaller.
-- Hands are one bone each: no fingers.
+- The 24 installed gods still have one bone per hand; new packs get fingers (below).
 
 ## Tried and dropped: SkinTokens for the rig
 It gave each god a different number of bones (76, then 40), many predicted joints were outside the body, and its weights tied capes to arms and

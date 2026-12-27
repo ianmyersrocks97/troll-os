@@ -486,6 +486,7 @@ def pack(job, root):
     import numpy as np
 
     import faces
+    import fingers
     import pack_home as home
     from finish import read_glb
     god, item = job["name"], job["item"]
@@ -508,18 +509,23 @@ def pack(job, root):
         home.GODS[god]["robe"] = robe
     home.WORK[god] = home.WORK[hands]
     home.faces.build = functools.partial(faces.build, arched=True)      # here, so the packer of the 24 stays as it is
-    pins = {}
-    for quality, ending, *rest in home.QUALITY:
+    made, pixels = {}, {}
+    for quality, _, *rest in home.QUALITY:
         rest[1] *= 1 + (quality == "full")               # his skin lies in small pieces, so at 1024 px his pupils blur; there is room for 2048
-        data = home.pack(god, quality, *rest)
+        made[quality], pixels[quality] = home.pack(god, quality, *rest), rest[1]
         if MARKS.get(god, {}).get("one_sided"):
-            data = one_sided(data)
-        path = root / f"{god}{ending}.glb"
+            made[quality] = one_sided(made[quality])
+    made, grip = fingers.add(made)
+    (root / "fingers.json").write_text(json.dumps(grip, indent=2) + "\n", "utf8")
+    print("hands:", json.dumps(grip["hands"]))
+    pins = {}
+    for quality, ending, *_ in home.QUALITY:
+        data, path = made[quality], root / f"{god}{ending}.glb"
         path.write_bytes(data)
         bad = wrong(read_glb(path)[0], god, {*home.POSEIDON, "BREATHE", "WALK", *home.ACTS}, len(faces.SHAPES))
         if bad or len(data) > 4 * 1024 * 1024:
             sys.exit(f"{path.name}, {len(data)} bytes: {'; '.join(bad) or 'too large'}")
-        pins[path.name] = {"god": god, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "quality": quality, "texturePixels": rest[1]}
+        pins[path.name] = {"god": god, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "quality": quality, "texturePixels": pixels[quality]}
     (root / "pins.json").write_text(json.dumps(pins, indent=2) + "\n", "utf8")
     work = root / "work" / god
     sheet(root, [work / "shots" / "posed.png", work / "shots" / "left.png", work / "shots" / "back.png", work / "marks.png", work / "items" / item / "front.png"])
