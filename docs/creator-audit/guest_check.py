@@ -28,7 +28,7 @@ def safe_trial():
             and Path("/sys/class/dmi/id/product_name").read_text().strip() == "HX-Creator-Proof"
             and (CRED/"hx.guest").is_file() and (
                 all((CRED/("hx."+part)).is_file() for part in ("media","editor","mov")) or
-                (CRED/"hx.recovery").is_file())
+                (CRED/"hx.recovery").is_file() or (CRED/"hx.session").is_file())
             and Path("/etc/systemd/system/hexgenie-focus6-proof.service").is_file()
             and (LIB/"test/focus6_proof.py").is_file()
             and set(os.listdir("/sys/class/net")) == {"lo"}
@@ -437,7 +437,7 @@ def controlled_faults():
 
 
 if __name__ == "__main__":
-    if not safe_trial() or (CRED/"hx.recovery").exists():
+    if not safe_trial() or (CRED/"hx.recovery").exists() or (CRED/"hx.session").exists():
         raise SystemExit("Refusing to run outside the isolated offline proof.")
     try:
         emit("start")

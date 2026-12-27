@@ -106,6 +106,47 @@ def parser_check():
         print("Parser-only mock. Time margins, storage abort, overlay parameters, wrong-host refusal, and 30 mutations OK. Payload",sum(map(len,args)))
 
 
+def session_check():
+    import array
+    import session_probe as probe
+    args=lab.trial_parameters(session=True)
+    payload={k:base64.b64decode(s,validate=True) for a in args if a.startswith("type=11,")
+        for k,s in [a.split("binary:",1)[1].split("=",1)]}
+    assert {k for k in payload if k.startswith("hx.")}=={"hx.guest","hx.session"}
+    assert payload["hx.session"]==(HERE/"session_probe.py").read_bytes()
+    unit=payload["systemd.extra-unit.hx-creator-audit.service"].decode()
+    assert "ExecStart=/usr/bin/python3 -IB %d/hx.session" in unit
+    assert "ImportCredential=hx.guest" in unit and "ImportCredential=hx.session" in unit
+    try:
+        lab.trial_parameters(True,True)
+        raise AssertionError("ambiguous test")
+    except SystemExit as exc:
+        assert "profile" in str(exc)
+    compile(probe.GTK,"<gtk>","exec")
+    sink={"media.class":"Audio/Sink","node.name":"auto_null"}
+    assert probe.test_sink([sink]) and not probe.test_sink([])
+    for graph in ([sink,sink],[sink,{"media.class":"Audio/Source"}],[{**sink,"device.id":0}],
+                  [{**sink,"node.name":"hardware"}],[{**sink,"media.class":"Audio/Source"}]):
+        assert not probe.test_sink(graph)
+    data=array.array("h")
+    data.frombytes(probe.traffic())
+    assert probe.signal_check(data.tobytes())["both_100ms"]==30
+    for samples in (bytes(3*48000*4),data[:4000].tobytes()):
+        assert not probe.signal_check(samples)["distinct_channels"]
+    saved=data[::2]
+    data[::2]=data[1::2]
+    assert not probe.signal_check(data.tobytes())["distinct_channels"]
+    data[1::2]=saved
+    assert not probe.signal_check(data.tobytes())["distinct_channels"]
+    rgb=[[245,12,10],[2,13,224]]
+    frame={"rc":0,"mapped":True,"fullscreen":True,"size":[1280,720],"rgb":rgb}
+    visual={"initialized":True,"backend":"GdkWaylandDisplay","frames":[frame,{**frame,"rgb":rgb[::-1]}]}
+    assert probe.views_ok(visual) and not probe.views_ok({"initialized":False})
+    assert not probe.views_ok({**visual,"frames":[frame,frame]})
+    assert not probe.views_ok({**visual,"backend":"GdkX11Display"})
+    print("Session credentials, nonphysical target, two views and stereo rejection controls OK")
+
+
 def console_check():
     # A kernel message on the first serial channel cannot split a lab record.
     from unittest.mock import patch
@@ -228,6 +269,7 @@ if __name__=="__main__":
     if not (sys.flags.isolated and sys.dont_write_bytecode and __debug__):
         raise SystemExit("Run with -IB and without optimization")
     parser_check()
+    session_check()
     console_check()
     storage_check()
     if sys.platform=="linux":

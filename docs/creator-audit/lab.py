@@ -43,20 +43,23 @@ def message(event, **values):
     print(json.dumps(dict(event=event, observed_utc=stamp, **values)), flush=True)
 
 
-def trial_files(recovery=False):
+def trial_files(recovery=False,session=False):
+    require(not (session and recovery),"Choose one proof profile")
     scripts = {"hx.guest":"guest_check.py"}
     if recovery:
         scripts["hx.recovery"]="desktop_recovery.py"
+    elif session:
+        scripts["hx.session"]="session_probe.py"
     else:
         scripts.update({"hx.media":"media_probe.py","hx.editor":"editor_probe.py","hx.mov":"mov_probe.py"})
     return scripts
 
 
-def trial_parameters(recovery=False):
+def trial_parameters(recovery=False,session=False):
     # systemd 257 accepts transient QA units and data through QEMU SMBIOS type 11.
     # There is no disk edit, login override, host port mapping, or change to the production payload.
-    files=trial_files(recovery)
-    entry="hx.recovery" if recovery else "hx.guest"
+    files=trial_files(recovery,session)
+    entry="hx.recovery" if recovery else "hx.session" if session else "hx.guest"
     unit=UNIT.replace("@IMPORTS@", "\n".join("ImportCredential="+k for k in files)).replace("@ENTRY@",entry)
     data = {"systemd.extra-unit.hx-creator-audit.service": unit.encode(),
             "systemd.unit-dropin.multi-user.target": b"[Unit]\nWants=hx-creator-audit.service\n"}
@@ -149,7 +152,9 @@ def main():
     parser.add_argument("slot")
     parser.add_argument("commit")
     parser.add_argument("sha256")
-    parser.add_argument("--desktop-recovery",action="store_true",help="Only the STOP and session repair drill")
+    modes=parser.add_mutually_exclusive_group()
+    modes.add_argument("--desktop-recovery",action="store_true",help="Only the STOP and session repair drill")
+    modes.add_argument("--session-test",action="store_true",help="Only non-root GTK display and null-sink probes")
     a = parser.parse_args()
     require(sys.platform == "linux" and os.getuid() != 0 and Path.home() == Path("/home/hexgenie"),
             "Use only the unprivileged hexgenie WSL account.")
@@ -204,13 +209,14 @@ def run(a):
             meta = k.create_trial(trial)
             # No RAUC test bundle, network device, shared folder, USB, real GPU or physical disk.
             records = folder/"events.log"
-            argv = audit_channel(k.boot_argv(3,serial,trial=trial),serial,records) + trial_parameters(a.desktop_recovery)
+            profile=(a.desktop_recovery,a.session_test)
+            argv = audit_channel(k.boot_argv(3,serial,trial=trial),serial,records) + trial_parameters(*profile)
             require(argv[argv.index("-nic")+1] == "none" and argv.count("-drive")==1
                     and "format=qcow2" in argv[argv.index("-drive")+1] and
                     meta["full-backing-filename"] == str(k.RAW), "unsafe launch")
             message("launch", format=meta["format"], file_limit=cap,
-                    mode="desktop_recovery" if a.desktop_recovery else "continuity",
-                    scripts={n:k.sha256_file(HERE/n) for n in (*trial_files(a.desktop_recovery).values(),"lab.py")})
+                    mode="desktop_recovery" if a.desktop_recovery else "session_test" if a.session_test else "continuity",
+                    scripts={n:k.sha256_file(HERE/n) for n in (*trial_files(*profile).values(),"lab.py")})
             done = threading.Event()
             watcher = threading.Thread(target=relay,args=(records,done),daemon=True)
             watcher.start()

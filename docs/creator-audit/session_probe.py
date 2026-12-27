@@ -1,0 +1,243 @@
+"""Session readiness in a disposable NIC-less KVM guest. Synthetic content only, no physical devices."""
+from pathlib import Path
+import array
+import hashlib
+import json
+import math
+import os
+import runpy
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import traceback
+from types import SimpleNamespace
+import wave
+
+# Run clients without privileges or access to the test unit's credentials. Only
+# measurements return to the launcher. No screenshot leaves guest memory.
+GTK = r'''
+import gi,json,re,subprocess,sys
+gi.require_version("Gtk","3.0")
+from gi.repository import Gtk,Gdk,GLib
+ok=Gtk.init_check([])[0]
+report={"initialized":ok}
+if ok:
+    display=Gdk.Display.get_default()
+    report["backend"]=display.__gtype__.name
+if not ok or sys.argv[1]!="wayland":
+    print(json.dumps(report))
+    raise SystemExit
+w=Gtk.Window()
+w.set_title("QA pattern")
+css=Gtk.CssProvider()
+css.load_from_data(b"#hxleft {background: #ee1008;} #hxright {background: #0714ee;}")
+Gtk.StyleContext.add_provider_for_screen(w.get_screen(),css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+box=Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL,homogeneous=True)
+sides=[]
+for name in ["hxleft","hxright"]:
+    panel=Gtk.EventBox()
+    panel.set_name(name)
+    box.pack_start(panel,True,True,0)
+    sides.append(panel)
+w.add(box)
+w.fullscreen()
+w.show_all()
+report["frames"]=[]
+def check():
+    try:
+        w.get_display().sync()
+        cap=subprocess.run(["grim","-t","ppm","-"],stdin=subprocess.DEVNULL,capture_output=True,timeout=12)
+        buf=cap.stdout
+        m=re.match(rb"P6\s+([0-9]+)\s+([0-9]+)\s+255\s",buf)
+        result={"rc":cap.returncode,"mapped":w.get_mapped(),"fullscreen":bool(w.get_window().get_state() & Gdk.WindowState.FULLSCREEN)}
+        if m:
+            x,y=map(int,m.groups())
+            if 0<x<=4096 and 0<y<=4096 and len(buf)==m.end()+3*x*y:
+                result["size"]=[x,y]
+                indexes=[m.end()+3*(y//2*x+x*i//4) for i in (1,3)]
+                result["rgb"]=[list(buf[i:i+3]) for i in indexes]
+        report["frames"].append(result)
+        if len(report["frames"])<2:
+            box.reorder_child(sides[0],1)
+            return True
+    except Exception as ex:
+        report["error"]=type(ex).__name__
+    Gtk.main_quit()
+    return False
+GLib.timeout_add(1500,check)
+Gtk.main()
+w.destroy()
+print(json.dumps(report))
+'''
+
+
+def views_ok(row):
+    frames=row.get("frames",[])
+    if not (row.get("initialized") and row.get("backend")=="GdkWaylandDisplay" and len(frames)==2):
+        return False
+    for i,frame in enumerate(frames):
+        if not (frame.get("mapped") and frame.get("fullscreen") and frame.get("rc")==0 and len(frame.get("rgb",[]))==2):
+            return False
+        red,blue=frame["rgb"][::1-2*i]
+        if not (red[0]>red[2]+140 and blue[2]>blue[0]+140):
+            return False
+    return frames[0].get("size")==frames[1].get("size")
+
+
+def traffic():
+    # Non-musical calibration tones in separate channels, in a dummy sink.
+    one=array.array("h",(int(6000*math.sin(2*math.pi*f*n/48000))
+                          for n in range(48000) for f in (710,1570)))
+    return (one*3).tobytes()
+
+
+def signal_check(samples):
+    data=array.array("h")
+    data.frombytes(samples)
+    blocks=0
+    score=[0,0]
+    basis=[[complex(math.cos(a),math.sin(a)) for a in
+            (2*math.pi*hz*i/48000 for i in range(4800))] for hz in (710,1570)]
+    for start in range(0,len(data)-9599,9600):
+        ok=True
+        for side in (0,1):
+            buf=data[start+side:start+9600:2]
+            powers=[int(abs(sum(b*x for b,x in zip(wavelet,buf)))/len(buf)) for wavelet in basis]
+            if powers[side]>100 and powers[side]>10*powers[1-side]:
+                score[side]+=1
+            else:
+                ok=False
+        blocks+=int(ok)
+    return {"frames":len(data)//2,"left_right_100ms":score,"both_100ms":blocks,"distinct_channels":blocks>=15}
+
+
+def test_sink(nodes):
+    # Refuse capture if there is anything other than the null sink for audio.
+    audio=[n for n in nodes if str(n.get("media.class","")).startswith("Audio/")]
+    return (len(audio)==1 and audio[0].get("media.class")=="Audio/Sink"
+            and audio[0].get("node.name")=="auto_null" and "device.id" not in audio[0])
+
+
+def run_program(g):
+    import pwd
+    import resource
+    if not g.safe_trial():
+        raise RuntimeError("proof required")
+    initial=g.snapshot()
+    g.emit("session_start",**initial)
+    if not (initial["uds"] and initial["windows"]>0 and initial["status"].get("loaded")
+            and len(initial["kiosk"])==1 and initial["desktop"]["sway"]==1):
+        raise RuntimeError("desktop missing")
+    account=pwd.getpwnam("hexgenie")
+    xdg=Path(g.RUNTIME)
+    socks=[p for p in xdg.glob("wayland-[0-9]") if p.is_socket()]
+    if not (len(socks)==1 and socks[0].stat().st_uid==account.pw_uid):
+        raise RuntimeError("unexpected Wayland socket")
+    # Only presence flags. Never copy environment values from a running process.
+    keys={v.partition(b"=")[0] for v in (Path("/proc")/str(initial["kiosk"][0])/"environ").read_bytes().split(b"\0")}
+    user_bus=(Path("/run/user")/str(account.pw_uid)/"bus").is_socket()
+    local_bus=(xdg/"bus").is_socket()
+    cards=Path("/proc/asound/cards")
+    no_cards=cards.exists() and cards.read_text().strip()=="--- no soundcards ---"
+    no_devices=not any(Path("/dev").glob("video*")) and not any(Path("/dev/snd").glob("pcm*"))
+    g.emit("session_paths",display=b"DISPLAY" in keys,wayland=b"WAYLAND_DISPLAY" in keys,
+           session_bus_variable=b"DBUS_SESSION_BUS_ADDRESS" in keys,xdg_bus=local_bus,user_bus=user_bus,
+           pulse_socket=(xdg/"pulse/native").is_socket(),native_socket=(xdg/"pipewire-0").is_socket(),
+           x11_sockets=len(list(Path("/tmp/.X11-unix").glob("X*"))),no_soundcards=no_cards,no_devices=no_devices)
+    if not no_devices:
+        raise RuntimeError("devices present")
+    with tempfile.TemporaryDirectory(prefix="hx-test-session-") as td:
+        tmp=Path(td)
+        os.chown(tmp,account.pw_uid,account.pw_gid)
+        env=dict(HOME=td,PATH="/usr/bin:/bin",LANG="C.UTF-8",XDG_RUNTIME_DIR=str(xdg),
+                 WAYLAND_DISPLAY=socks[0].name,GSETTINGS_BACKEND="memory",NO_AT_BRIDGE="1",
+                 XDG_CACHE_HOME=td+"/cache",XDG_CONFIG_HOME=td+"/config")
+        settings=dict(cwd=td,user="hexgenie",group="hexgenie",extra_groups=[],stdin=subprocess.DEVNULL)
+        def run(args,timeout=15,**extra):
+            return subprocess.run(args,capture_output=True,timeout=timeout,env=dict(env,**extra),**settings)
+        for driver in ("wayland","x11"):
+            try:
+                proc=run(["/usr/bin/python3","-IB","-c",GTK,driver],timeout=44,GDK_BACKEND=driver)
+                result=json.loads(proc.stdout) if proc.stdout else {}
+                g.emit("gtk_"+driver,rc=proc.returncode,views_verified=views_ok(result),report=result)
+            except (ValueError,subprocess.SubprocessError,OSError) as exc:
+                g.emit("gtk_"+driver,error=type(exc).__name__)
+        def nodes():
+            result=run(["pw-dump"])
+            if result.returncode:
+                raise RuntimeError("no graph")
+            return [i["info"]["props"] for i in json.loads(result.stdout) if i.get("type","").endswith(":Node")]
+        def audio():
+            graph=nodes()
+            target=test_sink(graph)
+            g.emit("graph",only_null_sink=target,audio_sources=sum(n.get("media.class")=="Audio/Source" for n in graph),
+                   sinks=sum(n.get("media.class")=="Audio/Sink" for n in graph))
+            if not (target and no_cards and no_devices and g.safe_trial()):
+                g.emit("pipewire_test",attempted=False)
+                return
+            stimulus=tmp/"stimulus.wav"
+            captured=tmp/"monitor.wav"
+            samples=traffic()
+            with wave.open(str(stimulus),"wb") as f:
+                f.setparams((2,2,48000,0,"NONE","not compressed"))
+                f.writeframes(samples)
+            stimulus.chmod(0o644)
+            argv=["pw-record","--target=auto_null","--rate=48000","--format=s16","--channels=2",
+                  "--properties="+json.dumps({"stream.capture.sink":True,"node.dont-reconnect":True,
+                                               "node.name":"hx-sink-monitor"}),str(captured)]
+            # Keep even a hung recorder small. The child inherits the temporary cap.
+            old=resource.getrlimit(resource.RLIMIT_FSIZE)
+            cap=min(x for x in (8*1024**2,*old) if x!=resource.RLIM_INFINITY)
+            resource.setrlimit(resource.RLIMIT_FSIZE,(cap,old[1]))
+            try:
+                child=subprocess.Popen(argv,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,**settings)
+            finally:
+                resource.setrlimit(resource.RLIMIT_FSIZE,old)
+            with child:
+                rc=None
+                try:
+                    time.sleep(1)
+                    if child.poll() is None:
+                        rc=run(["pw-play","--target=auto_null",str(stimulus)],timeout=16).returncode
+                        time.sleep(.4)
+                finally:
+                    if child.poll() is None:
+                        child.send_signal(signal.SIGINT)
+                    try:
+                        child.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        child.kill()
+                        child.wait(timeout=5)
+            report=dict(attempted=True,tx_rc=rc,rx_rc=child.returncode,source_sha256=hashlib.sha256(samples).hexdigest())
+            if captured.is_file() and not captured.is_symlink() and 44<captured.stat().st_size<=cap:
+                with wave.open(str(captured),"rb") as f:
+                    report["format"]=[f.getframerate(),f.getsampwidth(),f.getnchannels()]
+                    if report["format"]==[48000,2,2]:
+                        report.update(signal_check(f.readframes(f.getnframes())))
+            g.emit("pipewire_test",**report)
+        try:
+            audio()
+        except (KeyError,OSError,ValueError,RuntimeError,subprocess.SubprocessError,wave.Error) as exc:
+            g.emit("pipewire_error",error=type(exc).__name__,line=traceback.extract_tb(exc.__traceback__)[-1].lineno)
+    g.emit("session_end",**g.snapshot())
+    g.emit("finished")
+
+
+if __name__=="__main__":
+    root=Path("/run/credentials/hx-creator-audit.service")
+    if (sys.platform!="linux" or os.geteuid()!=0 or os.environ.get("CREDENTIALS_DIRECTORY")!=str(root)
+            or Path(__file__)!=root/"hx.session" or not (root/"hx.guest").is_file()):
+        raise SystemExit("Guest proof required")
+    g=SimpleNamespace(**runpy.run_path(str(root/"hx.guest")))
+    if not g.safe_trial():
+        raise SystemExit("Refusing non-proof environment")
+    try:
+        g.wait_for(lambda:g.ready() and g.kiosk_state().get("loaded"),90)
+        run_program(g)
+    except Exception as exc:
+        g.emit("lab_error",error=type(exc).__name__,line=traceback.extract_tb(exc.__traceback__)[-1].lineno)
+    finally:
+        if g.safe_trial():
+            g.command("systemctl","--no-block","poweroff")
