@@ -75,7 +75,9 @@ chmod 755 /t/etc/initramfs-tools/scripts/local-bottom/hexgenie-state
 chroot /t systemctl set-default graphical.target
 chroot /t systemctl mask cups-browsed.service avahi-daemon.service avahi-daemon.socket NetworkManager-wait-online.service \
   podman.socket podman.service ssl-cert.service systemd-firstboot.service apt-daily.timer apt-daily-upgrade.timer \
-  e2scrub_reap.service hexgenie-healthcheck.service
+  e2scrub_reap.service
+# The kiosk health check is a real file in /etc, which `systemctl mask` refuses to replace; troll-health takes its place.
+ln -sf /dev/null /t/etc/systemd/system/hexgenie-healthcheck.service
 chroot /t systemctl disable hexgenie-sway.service 2>/dev/null || true
 chroot /t systemctl enable NetworkManager.service bluetooth.service nftables.service systemd-timesyncd.service gdm3.service \
   hexgenie-apparmor-load.service hexgenie-coordinator.service hexgenie-host-policy.service troll-health.service
