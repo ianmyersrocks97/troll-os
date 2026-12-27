@@ -92,16 +92,16 @@ AUDIT_CTX = re.compile(rb"never[ -]bundl|bundl|external|hits?\b|forbidden|\bscan
 PINNED_POLICY_FILES = {
     "scaffold/adapters_factory/media_3d.py": "82bd3fee20bfbb3d5d584a83eedfcd4658395dfb0bdec58908c306c17d35b99d",
     "scaffold/launcher/desktop_launcher.py": "4a0dce76a91c1b019157c15fba60d967bb0b647c58ec8487cb26db111355f0ec",
-    "scaffold/v4_forge/app_bridge.py": "1116203fa2e0098aac05313ee48d10bd3355aa624d061ba1b16ae58ea7030240",
+    "scaffold/v4_forge/app_bridge.py": "982c3a697ebe34ab9149aed16f141e72ea91e83653bee8b31043d226869cf6b9",
 }
 PINNED_EXTERNAL_GPL_REFS = {
     "scaffold/adapters_factory/f15_mediagen.py": "c76aa22a94bfb8ba9da6f93dbd5dac87b661cec04b98060ff08fb75aa5b5705c",
     "scaffold/adapters_factory/f15_video_nle.py": "ed3d5adfaa395ceb3c34c6f2e13b1a3694854d361b6a87fe81cfd6785ab8a05a",
     "scaffold/adapters_factory/f16_3d_pipeline.py": "8a7e98cd8525eb26ba8517db5cec04c734ebe31fd70031f8da37e4c1a0cd3f9a",
     "scaffold/adapters_factory/media_3d.py": "82bd3fee20bfbb3d5d584a83eedfcd4658395dfb0bdec58908c306c17d35b99d",
-    "scaffold/audio_pipeline/edit_list.py": "38e911535f28d988f1951ec21504e2beaca8e83ea4556692d2907b94f692fb30",
-    "scaffold/audio_pipeline/library.py": "1a89004a10f819751f59f054632180e7e250d0fbe2c08ba121b86f9213d60338",
-    "scaffold/audio_pipeline/narration.py": "40b586694fe2c74c4172e1c54ff20a0ce02e4b250b4f10e097a38ff94b1edaf2",
+    "scaffold/audio_pipeline/edit_list.py": "f50a38044a33b5e97dcff0a9f82762a298d2c78d1ba309fa60ca87ed8a78ed26",
+    "scaffold/audio_pipeline/library.py": "6afd015e4b385b2a5930f5aa59d918ee4a13adadd146a552b38fe87c4ba99dbc",
+    "scaffold/audio_pipeline/narration.py": "117378acfdeaf0299966d1aa68a529b0d7b76f8522df9737ffa5690afacd1e74",
     "scaffold/config/app_bridge.yaml": "96bbb49519bf70043a2f7bbf7417accfff5a61a8fdd7b9376cc20fd06ff4ceef",
     "scaffold/coordinator/routes_ops.py": "d52f027cc6a67604a94a313b936d966475effae1ae4e0274122bc9d34b8d06a2",
 }

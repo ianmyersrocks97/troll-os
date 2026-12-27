@@ -48,7 +48,7 @@ TEXT_SUFFIX = (".py", ".sh", ".json", ".yaml", ".yml", ".toml", ".cfg", ".conf",
 # Keep the exact byte pin even for the docstring that describes that refusal.
 BRIDGE_POLICY = "usr/lib/hexgenie/scaffold/v4_forge/app_bridge.py"
 PINNED_POLICY_FILES = {
-    BRIDGE_POLICY: "1116203fa2e0098aac05313ee48d10bd3355aa624d061ba1b16ae58ea7030240",
+    BRIDGE_POLICY: "982c3a697ebe34ab9149aed16f141e72ea91e83653bee8b31043d226869cf6b9",
     "usr/lib/hexgenie/scaffold/adapters_factory/media_3d.py":
         "82bd3fee20bfbb3d5d584a83eedfcd4658395dfb0bdec58908c306c17d35b99d",
 }
