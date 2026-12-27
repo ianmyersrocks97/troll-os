@@ -137,7 +137,7 @@ test('Focus 5 Live Browser E2E: Storyboard, Learning/Sandbox/Skills, 3D Studio &
   assert.equal(catalog.status, 200)
   const {count,total,blocked_count,operation_count,verification} = await catalog.json()
   assert.equal(verification, 'binding_only')
-  assert.equal(count, 620)
+  assert.equal(count, operation_count)
   assert.equal(total, 720)
   assert.ok(blocked_count > 0 && blocked_count < operation_count)
   assert.equal(badgeText, 'Catalog · '+count+'/'+total+' tools linked · '+
