@@ -108,6 +108,9 @@ A four-legged animal is made like a god up to the mesh, then goes its own way: `
 - Nobody marks joints: `skeleton_animal.find()` finds them on the mesh or refuses, and then the step photographs the bare mesh so that a person can see why.
 - `animal_pack.py` writes the .glb in numpy, 26 bones with STAND and WALK, both by formula: no captured motion in it. `blender/animal_shots.py` only takes the pictures.
 - scipy is pinned with its hashes in `requirements-animal.lock`; it was already in the runtime.
+- Pictures taken from slightly above give a body that leans: `settled()` puts it on its feet, up to 12 degrees. A tail that hangs to the floor counted as a fifth leg: `hangs_down()`, `part_tail()`.
+- `cast` (0-99) asks for another mesh from the same approved pictures; it is no new picture, so the yes still holds. It cannot mend what the pictures disagree about.
+- `make_god.shaft_in_the_fist()`: a strap on one side of a spear moved it out of the hand, because the packer trusted the bounding box.
 
 The painter does not know every old thing by name. An order's item, or the being itself, may name a photograph: `item_picture`, `look_picture`. It lives outside this
 repository in its own folder with a `source.json`: museum, object, page, licence, SHA-256 and in plain words what it shows. Without a free licence, or when a byte
