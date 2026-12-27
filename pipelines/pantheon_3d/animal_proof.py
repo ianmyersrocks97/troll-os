@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
+import animal_pack
 import skeleton_animal as A
 import walk as W
 import walk_animal as G
@@ -19,23 +20,8 @@ TRIED = ("foe-m-hound", "coach-hound", "coach-ram", "coach-grazer", "coach-timbe
 
 
 def body(name):
-    """(points with Z up, faces, colours or None) of a one-mesh .glb."""
-    data = (BODIES / f"{name}.glb").read_bytes()
-    size = int.from_bytes(data[12:16], "little")
-    doc, blob = json.loads(data[20:20 + size]), data[28 + size:]
-
-    def read(i):
-        a = doc["accessors"][i]
-        v, kind = doc["bufferViews"][a["bufferView"]], {5126: "<f4", 5125: "<u4", 5123: "<u2", 5121: "u1"}[a["componentType"]]
-        width = {"SCALAR": 1, "VEC3": 3, "VEC4": 4}[a["type"]]
-        step = v.get("byteStride", width * np.dtype(kind).itemsize)
-        raw = np.frombuffer(blob, "u1", step * (a["count"] - 1) + width * np.dtype(kind).itemsize, v.get("byteOffset", 0) + a.get("byteOffset", 0))
-        rows = np.lib.stride_tricks.as_strided(raw, (a["count"], width * np.dtype(kind).itemsize), (step, 1))
-        return np.ascontiguousarray(rows).view(kind).reshape(-1, width)
-    assert len(doc["meshes"]) == 1 and len(doc["meshes"][0]["primitives"]) == 1
-    prim = doc["meshes"][0]["primitives"][0]
-    p = read(prim["attributes"]["POSITION"]).astype(float)
-    return np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1), read(prim["indices"]).reshape(-1, 3).astype(int)
+    """(points with Z up, faces) of a one-mesh .glb."""
+    return animal_pack.body((BODIES / f"{name}.glb").read_bytes())[:2]
 
 
 def marks(name):

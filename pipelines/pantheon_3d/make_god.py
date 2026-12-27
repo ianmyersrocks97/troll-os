@@ -2,12 +2,13 @@
 
   <HIVE python>          make_god.py pictures|meshes|body <job folder>
   <face_marks.py python> make_god.py eyes|pack            <job folder>       (body runs "eyes" itself, with $HIVE_PANTHEON_FACES)
-  <HIVE python>          make_god.py animal               <job folder>       (pictures of a four-legged one; it has no mesh or body step yet)
+  <HIVE python>          make_god.py animal|animal_mesh|animal_body <job folder>       (a four-legged one: pictures, mesh, then joints, weights, stand and walk)
 
 job.json in the job folder is the whole order; check() reads it again before every stage. "body" is one of the 24 gods: the new one gets that
 god's pose, proportions, joints, gestures, grip and task, so the item must be the kind that god holds (HOLDS).
 """
 import functools
+import hashlib
 import json
 import os
 import re
@@ -23,7 +24,13 @@ VIEWS = ("front", "left", "back")
 SLUG = r"(?!(?:con|prn|aux|nul)$)[a-z][a-z_]{1,22}[a-z]"
 TEXT = r"[^\x00-\x1f{}]{12,600}"
 JOB = {"name": SLUG, "look": TEXT, "item": SLUG, "item_look": TEXT, "kind": r"[a-z]+", "body": SLUG, "colour": r"#[0-9A-Fa-f]{6}"}
-MAY = {"back": TEXT}                                     # what is seen from behind; orders from before 26 December have no such line
+# What an order may leave out: what is seen from behind, what covers the legs (orders from before 26 and 27 December have neither), and photographs to paint from.
+LEGWEAR = ("long dress or skirt", "short skirt or kilt", "trousers", "long robe or gown")
+PHOTO = r"|[a-z0-9][a-z0-9_.-]{1,60}"
+MAY = {"back": TEXT, "legs": "|".join(LEGWEAR), "item_picture": PHOTO, "look_picture": PHOTO}
+REFERENCES = Path(os.environ.get("HIVE_PANTHEON_REFERENCES", "D:/hive-work/god-references"))      # one folder per photograph, with its source.json: never in this repo
+SOURCE = ("what", "museum", "object", "page", "licence", "file", "sha256", "shows")
+FREE = ("CC0", "Public Domain")
 ANIMAL = {"name": SLUG, "animal": r"[a-z][a-z ]{1,30}[a-z]", "look": TEXT, "colour": JOB["colour"]}
 POSTURE = r"\b(sitting|lying|crouch\w*|running(?! (?:along|down|up|from|over|across))|leaping|jumping|rearing|howling|snarling|growling|roaring|bared|open (?:mouth|jaws)|(?:up|stands|standing) on (?:its |two )?hind legs|rider)\b"
 # Kind of item -> what it must be like, and the bodies whose grip and task were made for it. Bodies with marks, poses or colour repairs that
@@ -76,6 +83,9 @@ LEDGER_HOURS = 6                                         # an older start withou
 STANCE = ("The animal stands still and square on level ground, all four legs straight, apart and separate, the head level and looking straight ahead, the mouth closed, the tail "
           "held out behind, clear of the hind legs. The whole animal is in the picture, from the nose to the tip of the tail and from the highest point to the paws, "
           "seen from far away through a long lens, flat like a drawing in a zoology book.")
+PHOTO_OF = "{0} is a museum photograph of a real {1}. Outline, parts, where each part sits, proportions and ornament are exactly those of the photograph."
+HUMAN = (" Only the head is an animal's. Everything below the neck is a human being: bare human skin of one even warm colour on neck, arms, hands and feet, human hands with five fingers and short pale nails in that same "
+         "skin colour. Behind, the clothes fall smooth and unbroken from the waist over the hips down to their hem.")
 FUR = "Style: finely sculpted 3D game animal render, fur in solid clearly shaped locks. Mood: calm."
 # Side view first: it shows the most of a four-legged body, and the other two are painted from it.
 ANIMAL_TURN = {
@@ -105,28 +115,56 @@ def words(job, model=PAINTER):
     def named(name, text):                               # the order knows who and what it is; the painter should too
         name = name.replace("_", " ")
         return text if name.lower() in text.lower() else f"{name}: {text}"
+    photo = {key: reference(job[f"{key}_picture"]) for key in ("item", "look") if job.get(f"{key}_picture")}
     if "animal" in job:
         kind = job["animal"]
         subject = f"One single {kind}, clearly a real {kind} in build, head, coat and tail: {job['look']}"
         same = f"Keep it the same {kind} with the same coat, markings, colours and size"
         return {"model": model, "known": reader["known"], "item": "", "subject": say(("subject", subject)), "unsaid": unsaid,
-                "views": {v: say(("change", "" if v == "left" else turn), ("subject", subject), ("keep", turn if v == "left" else same), ("pose", STANCE), ("light", LIGHT), ("style", FUR)) for v, turn in ANIMAL_TURN.items()}}
+                "views": {v: say(("change", turn if v != "left" else PHOTO_OF.format("The reference image", photo["look"]["what"]) if "look" in photo else ""), ("subject", subject), ("keep", turn if v == "left" else same), ("pose", STANCE), ("light", LIGHT), ("style", FUR)) for v, turn in ANIMAL_TURN.items()}}
     look, item_look = named(job["name"].title(), job["look"]), named(job["item"], job["item_look"])
     keep = ("Keep only the pose of the person in the reference image, the size, and the heights of head, shoulders, hands, hips, knees and feet in the frame. Sex, build, muscles, face, hair, clothes and colours "
             "are all new and exactly as described here")
-    views = {"front": say(("change", "Replace the person with a completely different character."), ("subject", look), ("keep", keep), ("pose", POSE), ("light", LIGHT), ("style", STYLE))}
+    beast = BEAST.search(job["look"]) is not None
+    human = HUMAN if beast else ""                       # beside a black cat's head it painted black hands and a tail (26 Dec)
+    keep += human
+    likeness = " " + PHOTO_OF.format("The second reference image", photo["look"]["what"]) if "look" in photo else ""
+    views = {"front": say(("change", "Replace the person in the first reference image with a completely different character." + likeness if likeness else "Replace the person with a completely different character."), ("subject", look), ("keep", keep), ("pose", POSE), ("light", LIGHT), ("style", STYLE))}
     for view, turn in TURN.items():
         # What stays comes right after the turn. With the look of the front in between, the side view was the front again (26 Dec).
-        change = turn + " Keep the same character in the same A-pose, at the same height in the frame, with the same outfit and the same colours. Full body, both hands empty."
+        change = turn + " Keep the same character in the same A-pose, at the same height in the frame, with the same outfit and the same colours. Full body, both hands empty." + human
         views[view] = say(("change", change), ("subject", f"Seen from behind: {job['back']}" if view == "back" and "back" in job else look), ("light", LIGHT), ("style", STYLE))
     slim = "Its thin shaft is taller than a person and makes up nearly all of its length; the head at its top is small. " if job["kind"] == "staff" else ""
-    item = say(("subject", f"One single {item_look}"), ("pose", slim + "The object is alone in empty space, upright and centred, whole from end to end, seen straight from the front"), ("light", LIGHT),
+    real = PHOTO_OF.format("The reference image", photo["item"]["what"]) + " Paint it as it was on the day it was made: whole, every part in its place, clean and polished." if "item" in photo else ""
+    item = say(("change", real), ("subject", f"One single {item_look}"), ("pose", slim + "The object is alone in empty space, upright and centred, whole from end to end, seen straight from the front"), ("light", LIGHT),
                ("style", "Style: smooth, finely sculpted 3D game object render with natural materials. Mood: calm."))
     return {"model": model, "known": reader["known"], "views": views, "item": item, "subject": say(("subject", f"{look.rstrip('.')}. {item_look}")), "unsaid": unsaid}
 
 
 BEAST = re.compile(r"\breal \w+(?:['\u2019]s)? head\b|\bhead (?:is )?(?:that )?of an? real\b|\b(?:muzzle|snout|whiskers)\b", re.I)
+TROUSERS = re.compile(r"\b(?:trousers|pants|leggings|breeches|jeans|shorts)\b", re.I)
+# fur, or the animal's skin, said of a part below the neck
+FURRY = re.compile(r"\b(?:shoulders?|arms?|hands?|chest|body|legs?|feet)\b[^,;.]{0,30}\b(?:covered|clad) (?:by|in|with)\b[^,;.]{0,30}\bfur\b", re.I)
 HAIR = re.compile(r"\b(?:hair|plaits?|braid(?:s|ed)?|ponytail|beard)\b", re.I)
+
+
+def reference(name):
+    """A photograph an order names: its source.json, with "path". Refused when it, its licence or its hash is missing or wrong. "shows" are the museum's own words."""
+    if not re.fullmatch(PHOTO[1:], name):
+        raise ValueError(f"{name!r:.80} is no name of a reference picture")
+    folder = REFERENCES / name
+    try:
+        source = json.loads((folder / "source.json").read_text("utf8"))
+    except (OSError, ValueError) as e:
+        raise ValueError(f"reference picture {name}: no readable source.json in {folder}") from e
+    if not isinstance(source, dict) or not all(source.get(k) for k in SOURCE) or not isinstance(source["shows"], list):
+        raise ValueError(f"reference picture {name}: source.json needs {', '.join(SOURCE)}")
+    if source["licence"] not in FREE or not str(source["page"]).startswith("https://"):
+        raise ValueError(f"reference picture {name}: its licence must be {' or '.join(FREE)}, stated on the page it names")
+    path = folder / Path(str(source["file"])).name
+    if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != source["sha256"]:
+        raise ValueError(f"reference picture {name}: the file is missing or is not the one its source.json names")
+    return {**source, "path": path}
 
 
 def is_woman(look):
@@ -142,6 +180,9 @@ def fields(job, needs, may=()):
             raise ValueError(f"{key} is not allowed: {job[key]!r:.80}")
     if type(job["seed"]) is not int or not 0 <= job["seed"] < 2**31:
         raise ValueError("seed must be a whole number from 0 to 2147483647")
+    for key in ("item_picture", "look_picture"):
+        if job.get(key):
+            reference(job[key])
     gods = json.loads((HERE / "gods.json").read_text("utf8"))
     if job["name"] in gods:
         raise ValueError(f"{job['name']} already exists")
@@ -150,7 +191,7 @@ def fields(job, needs, may=()):
 
 def check_animal(job):
     """The same for an animal on four legs: no lender, no item. It is always painted standing, so other postures in the words are refused."""
-    fields(job, ANIMAL)
+    fields(job, ANIMAL, ("look_picture",))
     if said := re.search(POSTURE, job["look"], re.I):
         raise ValueError(f"look must not say {said[0]!r}: it stands still on four legs with its mouth closed, alone")
     return job
@@ -167,6 +208,10 @@ def check(job):
         raise ValueError(f"body: a woman borrows from a woman; for a {job['kind']} that is {' or '.join(women)}")
     if BEAST.search(job["look"]) and HAIR.search(_wording().positive(f"{job['look']}. {job.get('back', '')}")[0]):      # "no hair" is fine
         raise ValueError("the head is an animal's: it has fur or feathers all over, also at the back; leave out hair, plaits and beard")
+    if job.get("legs", "trousers") != "trousers" and (said := TROUSERS.search(f"{job['look']}. {job.get('back', '')}")):      # modern on a people who wore none (27 Dec)
+        raise ValueError(f"legs: her or his people wore a {job['legs']}, so write that in look and back in place of {said[0]!r}")
+    if BEAST.search(job["look"]) and (said := FURRY.search(f"{job['look']}. {job.get('back', '')}")):
+        raise ValueError(f"only the head is an animal's: {said[0]!r} would spread its fur over the body; say that the fur ends at the top of the neck, and name the colour of the human skin below it")
     return job
 
 
@@ -198,7 +243,7 @@ def on_card(job, root, stage):
     if others:
         sys.exit(f"the graphics card is in use by {', '.join(others)}; nothing was started")
     gg.GODS, gg.REFS, gg.WORK = json.loads((root / "gods.json").read_text("utf8")), root / "refs", root / "work"
-    said = words(job) if stage != "meshes" else None
+    said = words(job) if stage in ("pictures", "animal") else None
     if said:
         (root / "words.json").write_text(json.dumps(said, indent=1, ensure_ascii=False), "utf8")
 
@@ -208,10 +253,18 @@ def on_card(job, root, stage):
             raise RuntimeError(f"the words were written for {PAINTER}, but the engine painted with {gg.SERVED}")
         shutil.move(made, path)
 
+    def photo(key):
+        """The photograph the order names for this, as the painter's input; it stays in its own folder, its source goes with the result."""
+        if not job.get(f"{key}_picture"):
+            return []
+        source = reference(job[f"{key}_picture"])
+        (root / f"{key}_picture.json").write_text(json.dumps({**source, "path": str(source["path"])}, indent=1, ensure_ascii=False), "utf8")
+        return [gg.upload(source["path"], f"{job['name']}_{key}_photo{source['path'].suffix}")]
+
     def animal(name, spec, seed, force):
         folder = gg.REFS / name
         for view, prompt in said["views"].items():
-            paint(prompt, [] if view == "left" else [gg.upload(folder / "left.png", f"{name}_left.png")], seed, (1152, 896) if view == "left" else (896, 1152), folder / f"{view}.png")
+            paint(prompt, photo("look") if view == "left" else [gg.upload(folder / "left.png", f"{name}_left.png")], seed, (1152, 896) if view == "left" else (896, 1152), folder / f"{view}.png")
 
     def pictures(god, spec, seed, force):
         folder = gg.REFS / god
@@ -220,7 +273,7 @@ def on_card(job, root, stage):
             if path.exists():                            # the engine was restarted in between
                 continue
             guide = gg.upload(root / "pose.png", f"{god}_pose.png") if view == "front" else gg.upload(folder / "front.png", f"{god}_front.png")
-            paint(prompt, [guide], seed, (896, 1152), path)
+            paint(prompt, [guide, *(photo("look") if view == "front" else [])], seed, (896, 1152), path)
             if view == "back":
                 gg.fix_mirrored_back(folder / "front.png", path)
                 if mend := MARKS.get(god, {}).get("mend_back"):
@@ -229,13 +282,13 @@ def on_card(job, root, stage):
             path = folder / "items" / f"{item}.png"
             path.parent.mkdir(exist_ok=True)
             if not path.exists():
-                paint(said["item"], [], seed, (1024, 1024), path)
+                paint(said["item"], photo("item"), seed, (1024, 1024), path)
 
     def meshes(god, spec, seed, force):
         gg.mesh(god, {**spec, "views": spec["mesh_views"]}, seed, force)
         gg.item_mesh(god, spec, seed, force)
 
-    gg.STAGES = {"pictures": pictures, "meshes": meshes, "animal": animal}
+    gg.STAGES = {"pictures": pictures, "meshes": meshes, "animal": animal, "animal_mesh": gg.mesh}
     sys.argv = ["generate_gods.py", stage, "--god", job["name"], "--seed", str(job["seed"])]
     try:
         gg.main()
@@ -270,6 +323,27 @@ def animal(job, root):
     refs.mkdir(parents=True, exist_ok=True)
     on_card(job, root, "animal")
     sheet(root, [refs / f"{v}.png" for v in ANIMAL_TURN])
+
+
+def animal_mesh(job, root):
+    on_card(job, root, "animal_mesh")
+
+
+def animal_body(job, root):
+    """No card but Blender's photographs. A mesh that is no animal on four legs is photographed too, so somebody can see why it was refused."""
+    import animal_pack
+    work, pack = root / "work" / job["name"], root / f"{job['name']}.glb"
+    mesh, refused = work / "mesh.glb", None
+    try:
+        data, facts = animal_pack.build(mesh.read_bytes(), job["name"], job["colour"])
+        pack.write_bytes(data)
+        (root / "facts.json").write_text(json.dumps(facts, indent=1), "utf8")
+        print(json.dumps(facts))
+    except animal_pack.NotAnAnimal as e:
+        refused = str(e)
+    sheet(root, animal_pack.photograph(mesh if refused else pack, work / "shots"))
+    if refused:
+        sys.exit(f"this mesh was refused: {refused}")
 
 
 def meshes(job, root):
@@ -386,8 +460,6 @@ def hem(points, triangles):
 
 
 def pack(job, root):
-    import hashlib
-
     import numpy as np
 
     import faces
@@ -427,16 +499,19 @@ def pack(job, root):
     sheet(root, [work / "shots" / "posed.png", work / "shots" / "left.png", work / "shots" / "back.png", work / "marks.png", work / "items" / item / "front.png"])
 
 
+ANIMAL_STAGES = {"animal": animal, "animal_mesh": animal_mesh, "animal_body": animal_body}
+
+
 def main():
     stage, root = sys.argv[1], Path(sys.argv[2]).resolve()
     began = time.monotonic()
     try:
-        job = (check_animal if stage == "animal" else check)(json.loads((root / "job.json").read_text("utf8")))
+        job = (check_animal if stage in ANIMAL_STAGES else check)(json.loads((root / "job.json").read_text("utf8")))
     except ValueError as e:
         sys.exit(str(e))
-    if stage == "animal":
-        (root / "gods.json").write_text(json.dumps({job["name"]: {"animal": job["animal"], "look": job["look"]}}, indent=1), "utf8")
-        animal(job, root)
+    if stage in ANIMAL_STAGES:
+        (root / "gods.json").write_text(json.dumps({job["name"]: {"animal": job["animal"], "look": job["look"], "views": list(VIEWS), "one_scale": True}}, indent=1), "utf8")
+        ANIMAL_STAGES[stage](job, root)
         return print(f"{stage} done in {time.monotonic() - began:.0f} s")
     import pack_home
     gods, hands = json.loads((HERE / "gods.json").read_text("utf8")), HANDS.get((job["body"], job["kind"]), job["body"])

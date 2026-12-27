@@ -151,3 +151,55 @@ def test_the_gods_step_as_before():
     for n in (32, 45):
         a, b = walk.footfall(walk.resample(z, np.arange(n) / n), 1.3), walk.footfall(walk.resample(z, np.arange(n) / n), 1.3, .5)
         assert all(np.array_equal(x, y) for x, y in zip(a, b)) and a[0].sum() == n // 2 + 1
+
+
+def textured(points, faces):
+    """The made-up body as the mesher writes it: one mesh, one material with a picture."""
+    import io
+
+    from PIL import Image
+
+    import animal_pack as K
+    g, picture = K.Glb(), io.BytesIO()
+    Image.new("RGB", (8, 8), "white").save(picture, "PNG")
+    up = np.stack([points[:, 0], points[:, 2], -points[:, 1]], 1).astype("<f4")
+    skin = {"POSITION": g.add(up, "VEC3", True), "NORMAL": g.add((up / np.linalg.norm(up, axis=1, keepdims=True)).astype("<f4"), "VEC3"),
+            "TEXCOORD_0": g.add(np.zeros((len(up), 2), "<f4"), "VEC2")}
+    g.doc |= {"images": [{"bufferView": g.view(picture.getvalue()), "mimeType": "image/png"}], "textures": [{"source": 0}],
+              "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 1}}],
+              "meshes": [{"primitives": [{"attributes": skin, "indices": g.add(faces.ravel().astype("<u4"), "SCALAR"), "material": 0}]}], "nodes": [{"mesh": 0}], "scenes": [{"nodes": [0]}]}
+    return g.bytes()
+
+
+def test_the_pack_stands_on_the_floor_and_carries_both_clips():
+    import animal_pack as K
+    points, faces = animal()
+    data, facts = K.build(textured(points * 3, faces), "tube", "#ffffff", height=2.0)
+    doc, blob = K.read(data)
+    at = K.values(doc, blob, doc["meshes"][0]["primitives"][0]["attributes"]["POSITION"])
+    share = K.values(doc, blob, doc["meshes"][0]["primitives"][0]["attributes"]["WEIGHTS_0"])
+    assert abs(at[:, 1].min()) < 1e-5 and abs(at[:, 1].max() - 2) < 1e-5 and abs(share.sum(1) - 1).max() < 1e-5
+    assert [a["name"] for a in doc["animations"]] == ["STAND", "WALK"] and len(doc["skins"][0]["joints"]) == 26 == facts["bones"]
+    assert doc["materials"][0]["pbrMetallicRoughness"]["metallicFactor"] == 0 and doc["images"][0]["mimeType"] == "image/jpeg"
+    # the bones' own places undo the inverse bind: a body at rest stays as it is
+    where, todo = {}, [(doc["skins"][0]["skeleton"], np.zeros(3))]
+    while todo:
+        n, base = todo.pop()
+        where[n] = base + doc["nodes"][n]["translation"]
+        todo += [(c, where[n]) for c in doc["nodes"][n].get("children", [])]
+    inverse = K.values(doc, blob, doc["skins"][0]["inverseBindMatrices"]).reshape(-1, 4, 4)
+    assert all(abs(where[n] + m[3, :3]).max() < 1e-5 for n, m in zip(doc["skins"][0]["joints"], inverse))
+    with pytest.raises(A.NotAnAnimal):
+        K.build(textured(*animal(legs=("L_Fore", "R_Fore", "L_Hind"))), "three", "#ffffff")
+
+
+def test_every_view_gets_the_same_scale():
+    pytest.importorskip("psutil")
+    import generate_gods as gg
+    boxes = {"front": (240, 590), "left": (750, 590), "back": (210, 600)}
+    pads = gg.one_scale(boxes)
+    scale = {v: 1 / (max(w, h) * pads[v]) * h for v, (w, h) in boxes.items()}      # how much of the frame its height takes
+    assert pads["left"] == 1.1 and max(scale.values()) - min(scale.values()) < .002
+    assert set(gg.one_scale({"front": (400, 800), "left": (300, 800)}).values()) == {1.1}      # taller than wide: as it always was
+    with pytest.raises(SystemExit):
+        gg.one_scale({"front": (100, 200), "left": (500, 200)})

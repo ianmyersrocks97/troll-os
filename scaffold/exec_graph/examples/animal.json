@@ -9,8 +9,8 @@
   },
   "intent": {
     "raw_dialogue": "",
-    "distilled_prompt": "Paint one new four-legged animal from three sides.",
-    "deliverable_summary": "Painted {{name}} from the side, front and back, and somebody said yes. It has no 3D body yet."
+    "distilled_prompt": "Make one new four-legged animal in 3D that stands and walks.",
+    "deliverable_summary": "Made {{name}}: a 3D animal with a skeleton that stands and walks, not installed. It has no blink and no trot."
   },
   "parameters": {
     "name": {
@@ -85,6 +85,20 @@
         "live_preview": false
       }
     },
+    "look_picture": {
+      "type": "string",
+      "value": "",
+      "default": "",
+      "label": "Photograph to paint the being from",
+      "constraints": {
+        "pattern": "|[a-z0-9][a-z0-9_.-]{1,60}"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    },
     "seen": {
       "type": "string",
       "value": "",
@@ -110,12 +124,13 @@
         "animal",
         "look",
         "colour",
-        "seed"
+        "seed",
+        "look_picture"
       ],
       "layer3_execution": {
         "engine": "python_script",
         "tool_name": "pantheon.animal",
-        "command_template": "paint_animal(name={{name}}, animal={{animal}}, look={{look}}, colour={{colour}}, seed={{seed}})",
+        "command_template": "paint_animal(name={{name}}, animal={{animal}}, look={{look}}, colour={{colour}}, seed={{seed}}, look_picture={{look_picture}})",
         "deterministic": false
       }
     },
@@ -133,6 +148,34 @@
         "tool_name": "pantheon.approve",
         "command_template": "approve_pictures(seen={{seen}})",
         "deterministic": true
+      }
+    },
+    {
+      "node_id": "n3_mesh",
+      "depends_on": [
+        "n2_look"
+      ],
+      "layer1_plain_english": "Built the animal in 3D from its pictures, all brought to one scale.",
+      "layer2_param_refs": [],
+      "layer3_execution": {
+        "engine": "python_script",
+        "tool_name": "pantheon.animal_mesh",
+        "command_template": "build_animal()",
+        "deterministic": false
+      }
+    },
+    {
+      "node_id": "n4_body",
+      "depends_on": [
+        "n3_mesh"
+      ],
+      "layer1_plain_english": "Found its joints on the mesh, gave it a skeleton, a stand and a walk.",
+      "layer2_param_refs": [],
+      "layer3_execution": {
+        "engine": "python_script",
+        "tool_name": "pantheon.animal_body",
+        "command_template": "rig_animal()",
+        "deterministic": false
       }
     }
   ]

@@ -18,7 +18,7 @@ ORDER = {"name": "heather", "animal": "moor pony", "look": "small and sturdy, th
 FOUR = {"choice": "four"}
 
 
-def run(*answers, wish=WISH, data_class="P1", seed=None, thing={"thing": "", "parts": []}):
+def run(*answers, wish=WISH, data_class="P1", seed=None, pictures={}, shown=(), thing={"thing": "", "parts": []}):
     """(result, what was asked). An answer the model's schema check refuses is asked for once more by the router itself."""
     asked, left = [], list(answers)
 
@@ -30,16 +30,16 @@ def run(*answers, wish=WISH, data_class="P1", seed=None, thing={"thing": "", "pa
         a = left.pop(0)
         return httpx.Response(200, json={"choices": [{"message": {"content": a if isinstance(a, str) else json.dumps(a)}}]})
     planner = IntentPlanner(DirectRouter(transport=httpx.MockTransport(reply)), {"pantheon-3d": D.driver()})
-    out = C.Creation(planner, D.BODIES, D.LEGS, lambda: "openai/gpt-oss-20b").compile(wish, data_class=data_class, seed=seed)
+    out = C.Creation(planner, D.BODIES, D.LEGS, lambda: "openai/gpt-oss-20b").compile(wish, data_class=data_class, seed=seed, pictures=pictures, shown=shown)
     assert not left
     return out, asked
 
 
 def test_a_wish_goes_through_every_stage_and_stops_for_a_look():
     out, asked = run(ONE, NONE, FOUR, ORDER)
-    assert out["status"] == "planned" and out["order"] == ORDER and out["graph"]["parameters"]["seen"]["value"] == ""
+    assert out["status"] == "planned" and out["order"] == {**ORDER, "look_picture": ""} and out["graph"]["parameters"]["seen"]["value"] == ""
     step = out["bundle"]["steps"][0]
-    assert out["bundle"]["constraints"] == ONE["constraints"] and step["gate"] == "HUMAN_APPROVAL" and step["binding"]["payload"] == ORDER and len(out["bundle"]["steps"]) == 1
+    assert out["bundle"]["constraints"] == ONE["constraints"] and step["gate"] == "HUMAN_APPROVAL" and step["binding"]["payload"] == {**ORDER, "look_picture": ""} and len(out["bundle"]["steps"]) == 1
     assert asked[3].index("An order for a different wish") < asked[3].index('WISH=["a grey moor pony", "with a red saddle", "and no horn"]') and "KNOWN=[" in asked[3] and out["stage1"]["facts_are"].startswith("added by the model")
 
 
@@ -108,7 +108,7 @@ def test_the_longest_question_fits_the_router():
     one = {**ONE, "constraints": pieces, "facts": ["f" * 149] * 6}
     god = {k: p["default"] for k, p in D.BODIES["two"].template["parameters"].items() if k != "seen"}
     long = {**god, "name": "testo", "look": (god["look"] + ", red cloth" * 60)[:595], "back": (god["back"] + ", red cloth" * 60)[:300]}
-    out, asked = run(one, NONE, {"choice": "two"}, {"choice": "staff"}, {"choice": "woman"}, long, long, long, wish="Make me " + ", ".join(pieces) + ".")
+    out, asked = run(one, NONE, {"choice": "two"}, {"choice": "staff"}, {"choice": "woman"}, {"choice": "long dress or skirt"}, long, long, long, wish="Make me " + ", ".join(pieces) + ".")
     assert len(out["tries"]) == 3 and max(job_of(q)["input_tokens"] for q in asked) <= MAX_LOCAL_INPUT_TOKENS - 60      # the router adds its own line when it asks again
 
 
@@ -166,7 +166,15 @@ def test_the_painter_is_told_only_what_is_there_and_all_of_it():
 
 def test_a_given_seed_is_not_asked_for():
     out, asked = run(ONE, NONE, FOUR, {k: v for k, v in ORDER.items() if k != "seed"}, seed=42)
-    assert out["order"] == {**ORDER, "seed": 42} == out["bundle"]["steps"][0]["binding"]["payload"] and "- seed" not in asked[3]
+    assert out["order"] == {**ORDER, "look_picture": "", "seed": 42} == out["bundle"]["steps"][0]["binding"]["payload"] and "- seed" not in asked[3]
+
+
+def test_a_photograph_brings_its_museums_words_and_the_model_is_not_asked(monkeypatch):
+    monkeypatch.setattr(D.make_god, "reference", lambda name: {"what": "moor pony", "path": None})
+    out, asked = run(ONE, NONE, FOUR, ORDER, pictures={"look_picture": "pony-1"}, shown=("pony: a white star",), thing={"thing": "saddle", "parts": ["made up"]})
+    assert out["status"] == "planned" and out["order"]["look_picture"] == "pony-1" and out["graph"]["parameters"]["look_picture"]["value"] == "pony-1"
+    assert "pony: a white star" in asked[3] and "made up" not in asked[3] and "look_picture" not in asked[3]
+    assert "takes no" in run(ONE, NONE, FOUR, pictures={"item_picture": "pony-1"})[0]["reason"]
 
 
 def test_a_refusal_names_whole_words():

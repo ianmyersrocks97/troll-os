@@ -39,10 +39,10 @@ GUIDE = (
     "look: one line of ten to twelve parts, each with its material, colour and shape, visible things only, seen from the front, in this order: name and whether man or woman; build, with shoulders and arms; head and face; colour of the eyes; "
     "hair and what is on the head; clothes; arms; legs; shoes. Both hands are empty here: never mention the item in look. No action, mood, magic or background.\n"
     "Clothes, in look: the finest that this people wore in the age of its gods, never plain and never modern. The colours and materials the WISH names lead, the others stay small. Name each layer from the skin outwards with its material, colour and length, its woven or embroidered pattern, "
-    "its trim, and the metal ornaments and jewellery; say what covers the legs from hip to ankle, such as trousers or a long skirt, under any armour.\n"
+    "its trim, and the metal ornaments and jewellery; say what covers the legs, as SETTLED tells it, down to where it ends, under any armour.\n"
     "back: the same clothes, hair and headdress as seen from behind, about four short parts, only what shows there: no face, no clasp or buckle of the front.\n"
     "The head and face are human, with hair, unless the WISH itself says the head is an animal's; animals that only belong to the god do not count. Only if it does, say right after the name that the whole head is that of a real animal and which, then its fur or feathers with the colour, its ears, its muzzle or beak "
-    "and its eyes, and where the fur ends on the neck; then no human face and no human hair.\n"
+    "and its eyes, that the fur ends at the top of the neck, and the colour of the bare human skin of neck, arms and hands; then no human face and no human hair.\n"
     "item_look: the item as this god's own people made and used it. Starts with what it really is, by its usual name, no article; then, as KNOWN tells it, its shape from top to bottom with every part that makes it that thing, material and colour; exactly one object, nobody holding it.\n"
     "name: only the god's own name. seed: any number."
 )
@@ -57,13 +57,18 @@ KIND = ("What sort of thing does the being in the WISH hold, by how the real one
 SEX = "Does the being in the WISH have the body of a woman or of a man? A goddess, queen or priestess is a woman, also with an animal's head."
 
 
+LEGS_WORN = ("How were the legs of the being in the WISH covered, by what the WISH says, or else by what its own people really wore, a woman or a man, in the age when that being was worshipped? " +
+             "Trousers only for a people who wore them then, such as riders and peoples of the cold north.")
+
+
 def settle(ask: Callable[[str, tuple[str, ...]], str | None]) -> dict[str, Any] | None:
     """How the item is held, and whose pose is borrowed: a woman's for a woman, because the build shows through."""
     kind, sex = ask(KIND, tuple(make_god.HOLDS)), ask(SEX, ("woman", "man"))
-    if kind is None or sex is None:
+    legs = ask(LEGS_WORN, make_god.LEGWEAR)
+    if kind is None or sex is None or legs is None:
         return None
     lenders = make_god.HOLDS[kind][1]
-    return {"kind": kind, "body": next((b for b in lenders if make_god.is_woman(_gods[b]["look"]) is (sex == "woman")), lenders[0])}
+    return {"kind": kind, "legs": legs, "body": next((b for b in lenders if make_god.is_woman(_gods[b]["look"]) is (sex == "woman")), lenders[0])}
 
 
 # What kind of body a wish asks for -> the recipe, the driver's rule for its order, and the guide. "other" has none yet and is refused.
@@ -133,7 +138,7 @@ def pictures(args: dict[str, Any], inputs: list[Path], out: Path) -> Path:
 
 
 def animal(args: dict[str, Any], inputs: list[Path], out: Path) -> Path:
-    """Three pictures of an animal on four legs. Its graph ends at the look: there is no skeleton for it yet."""
+    """Three pictures of an animal on four legs."""
     order = _order(args, make_god.check_animal)
     if inputs:
         raise GraphError("this is the first step")
@@ -155,17 +160,20 @@ def approve(args: dict[str, Any], inputs: list[Path], out: Path) -> Path:
     return Path(shutil.copy(inputs[0], out / "approved.zip"))
 
 
-def _later(name: str, python: Path):
+def _later(name: str, python: Path, rule: Any = make_god.check):
     def run(args: dict[str, Any], inputs: list[Path], out: Path) -> Path:
         if args:
             raise GraphError("this step takes no words; they were settled with the pictures")
         source, job = _one(inputs), _fresh(out)
         with zipfile.ZipFile(source) as z:
-            _order(json.loads(z.read("job.json")))       # the zip may not be ours: a graph file can be edited by hand
+            _order(json.loads(z.read("job.json")), rule)       # the zip may not be ours: a graph file can be edited by hand
             z.extractall(job)                            # drops drive letters, leading slashes and ".."
-        stage(name, python, job)
-        if name == "pack":
-            shutil.copy(job / "sheet.png", out / "LOOK_AT_THIS.png")
+        (job / "sheet.png").unlink(missing_ok=True)      # the pictures' own sheet: the last step makes a new one
+        try:
+            stage(name, python, job)
+        finally:                                         # also when it was refused: the sheet shows why
+            if (job / "sheet.png").exists():
+                shutil.copy(job / "sheet.png", out / "LOOK_AT_THIS.png")
         return _zip(job, out / f"{name}.zip")
     return run
 
@@ -173,4 +181,5 @@ def _later(name: str, python: Path):
 def driver() -> dict[str, Action]:
     # Only the check of the code is repeatable. The card, and Blender's photographs taken with it, are not promised to be bit for bit the same.
     return {"paint_pictures": Action(pictures, False), "paint_animal": Action(animal, False), "approve_pictures": Action(approve, True), "build_meshes": Action(_later("meshes", Path(sys.executable)), False),
-            "rig_body": Action(_later("body", Path(sys.executable)), False), "pack_god": Action(_later("pack", FACES), False)}
+            "rig_body": Action(_later("body", Path(sys.executable)), False), "pack_god": Action(_later("pack", FACES), False),
+            "build_animal": Action(_later("animal_mesh", Path(sys.executable), make_god.check_animal), False), "rig_animal": Action(_later("animal_body", Path(sys.executable), make_god.check_animal), False)}

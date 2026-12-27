@@ -163,6 +163,53 @@
         "live_preview": false
       }
     },
+    "legs": {
+      "type": "enum",
+      "value": "long dress or skirt",
+      "default": "long dress or skirt",
+      "label": "What covers the legs",
+      "constraints": {
+        "options": [
+          "long dress or skirt",
+          "short skirt or kilt",
+          "trousers",
+          "long robe or gown"
+        ]
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "dropdown",
+        "live_preview": false
+      }
+    },
+    "item_picture": {
+      "type": "string",
+      "value": "",
+      "default": "",
+      "label": "Photograph to paint the item from",
+      "constraints": {
+        "pattern": "|[a-z0-9][a-z0-9_.-]{1,60}"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    },
+    "look_picture": {
+      "type": "string",
+      "value": "",
+      "default": "",
+      "label": "Photograph to paint the being from",
+      "constraints": {
+        "pattern": "|[a-z0-9][a-z0-9_.-]{1,60}"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    },
     "seen": {
       "type": "string",
       "value": "",
@@ -192,12 +239,15 @@
         "kind",
         "body",
         "colour",
-        "seed"
+        "seed",
+        "legs",
+        "item_picture",
+        "look_picture"
       ],
       "layer3_execution": {
         "engine": "python_script",
         "tool_name": "pantheon.pictures",
-        "command_template": "paint_pictures(name={{name}}, look={{look}}, back={{back}}, item={{item}}, item_look={{item_look}}, kind={{kind}}, body={{body}}, colour={{colour}}, seed={{seed}})",
+        "command_template": "paint_pictures(name={{name}}, look={{look}}, back={{back}}, item={{item}}, item_look={{item_look}}, kind={{kind}}, body={{body}}, colour={{colour}}, seed={{seed}}, legs={{legs}}, item_picture={{item_picture}}, look_picture={{look_picture}})",
         "deterministic": false
       }
     },

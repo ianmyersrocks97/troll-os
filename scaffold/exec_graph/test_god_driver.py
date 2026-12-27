@@ -1,5 +1,6 @@
 """The god-maker: stops until the right pictures were looked at, never overwrites a god, keeps off a busy card, and really rigs and packs."""
 import contextlib
+import hashlib
 import json
 import os
 import shutil
@@ -198,6 +199,26 @@ def test_an_animal_graph_stops_until_somebody_looked(god):
     with pytest.raises(RuntimeError, match="LOOK_AT_THIS"):
         G.run(g, DRIVERS)
     assert ran == ["animal"]
+    g["parameters"]["seen"]["value"] = code(run)
+    G.run(g, DRIVERS)
+    assert ran == ["animal", "animal_mesh", "animal_body"] and g["status"] == "completed" and (run / "steps/n4_body/LOOK_AT_THIS.png").exists()
+
+
+def test_a_refused_animal_mesh_can_still_be_looked_at(god, tmp_path, monkeypatch):
+    source = zipped(tmp_path / "mesh.zip", {"job.json": json.dumps(BEAST_ORDER), "sheet.png": "the pictures"})
+
+    def refuse(name, python, job):
+        assert not (job / "sheet.png").exists()
+        (job / "sheet.png").write_bytes(b"five feet")
+        raise RuntimeError("five feet on the floor")
+    monkeypatch.setattr(D, "stage", refuse)
+    out = tmp_path / "step"
+    out.mkdir()
+    with pytest.raises(RuntimeError, match="five feet"):
+        DRIVERS["pantheon-3d"]["rig_animal"].fn({}, [source], out)
+    assert (out / "LOOK_AT_THIS.png").read_bytes() == b"five feet" and not list(out.glob("*.zip"))
+    with pytest.raises(G.GraphError):
+        DRIVERS["pantheon-3d"]["rig_animal"].fn({}, [zipped(tmp_path / "god.zip", {"job.json": json.dumps(ORDER)})], out)
 
 
 def test_an_animal_is_painted_from_the_side_first_and_a_god_gets_his_own_back(tmp_path, monkeypatch):
@@ -637,6 +658,62 @@ def test_a_long_robe_is_found_by_the_gap_between_the_feet(ends, found):
         points.append(p)
     got = make_god.hem(np.concatenate(points), np.concatenate(triangles))
     assert got is None if found is None else abs(got - found) < .012
+
+
+@pytest.fixture
+def photo(tmp_path, monkeypatch):
+    """A library with one photograph; change(...) rewrites its source.json."""
+    folder = tmp_path / "library/lyre-1"
+    folder.mkdir(parents=True)
+    (folder / "p.jpg").write_bytes(b"a photograph")
+    source = {"what": "lyre", "museum": "A museum", "object": "1", "page": "https://museum.example/1", "licence": "CC0", "file": "p.jpg", "sha256": hashlib.sha256(b"a photograph").hexdigest(), "shows": ["seven strings"]}
+
+    def change(**new):
+        (folder / "source.json").write_text(json.dumps({k: v for k, v in {**source, **new}.items() if v is not None}))
+    change()
+    monkeypatch.setattr(make_god, "REFERENCES", tmp_path / "library")
+    return change
+
+
+def test_an_order_may_carry_a_photograph_and_without_one_the_words_are_as_before(photo):
+    plain = make_god.words(ORDER)
+    old = make_god.words({k: v for k, v in ORDER.items() if not k.endswith("_picture") and k != "legs"})
+    assert plain == old and "photograph" not in json.dumps(plain)
+    order = make_god.check({**ORDER, "item_picture": "lyre-1"})
+    said = make_god.words(order)
+    assert "museum photograph of a real lyre" in said["item"] and said["views"] == plain["views"]
+    both = make_god.words({**order, "look_picture": "lyre-1"})["views"]
+    assert "second reference image is a museum photograph" in both["front"] and both["left"] == plain["views"]["left"]
+    beast = make_god.words(make_god.check_animal({**BEAST_ORDER, "look_picture": "lyre-1"}))["views"]
+    assert "museum photograph" in beast["left"] and "museum photograph" not in beast["front"]
+
+
+@pytest.mark.parametrize("new,says", [({"licence": None}, "source.json needs"), ({"licence": "CC-BY-NC"}, "licence"), ({"page": "somewhere"}, "licence"), ({"sha256": "0" * 64}, "not the one"),
+                                      ({"file": "gone.jpg"}, "missing"), ({"file": "../lyre-1/gone.jpg"}, "missing"), ({"shows": "text"}, "source.json needs")])
+def test_a_photograph_without_licence_or_with_another_hash_is_refused(photo, new, says):
+    photo(**new)
+    with pytest.raises(ValueError, match=says):
+        make_god.check({**ORDER, "item_picture": "lyre-1"})
+
+
+@pytest.mark.parametrize("name", ["nowhere", "../library/lyre-1", "C:/x", "LYRE"])
+def test_a_photograph_comes_from_the_library_only(photo, name):
+    for rule, order in ((make_god.check, {**ORDER, "item_picture": name}), (make_god.check_animal, {**BEAST_ORDER, "look_picture": name})):
+        with pytest.raises(ValueError):
+            rule(order)
+
+
+def test_only_the_head_is_an_animals_and_nobody_gets_trousers_they_never_wore():
+    head = "Testa, a goddess, slender woman, the whole head is that of a real lioness with golden fur, fur ending at the top of the neck, warm brown skin, long white linen dress"
+    order = {**ORDER, "look": head, "back": "golden fur on the back of the head, long white linen dress"}
+    assert all("human hands with five fingers" in v for v in make_god.words(make_god.check(order))["views"].values())
+    assert "human hands with five fingers" not in json.dumps(make_god.words(ORDER))
+    for new, says in (({"back": "neck and shoulders covered by a smooth layer of golden fur"}, "only the head"), ({"look": head + ", bronze trousers"}, "trousers")):
+        with pytest.raises(ValueError, match=says):
+            make_god.check({**order, **new})
+    assert make_god.check({**order, "look": head + ", bronze trousers", "legs": "trousers"})
+    with pytest.raises(ValueError):
+        make_god.check({**order, "legs": "socks"})
 
 
 def test_an_animals_head_has_no_human_hair():

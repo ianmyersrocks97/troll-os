@@ -233,7 +233,7 @@ def item_refs(god, spec, seed, force):
                          f"upright, centred, seen straight from the front. {CLEAN}", images, seed, 1024, 1024), path)
 
 
-def mesh_graph(images, seed, faces, texture, prefix, target=1536, grid=768):
+def mesh_graph(images, seed, faces, texture, prefix, target=1536, grid=768, pads={}):
     """Comfy-Org's published Pixal3D multi-view workflow, decimated to game size before the unwrap and bake."""
     g = Graph()
     cut = g.add("LoadBackgroundRemovalModel", bg_removal_name="birefnet.safetensors")
@@ -241,7 +241,7 @@ def mesh_graph(images, seed, faces, texture, prefix, target=1536, grid=768):
     for view, name in images.items():
         pixels = g.add("LoadImage", image=name)
         mask = g.add("RemoveBackground", bg_removal_model=cut(), image=pixels())
-        views[view] = g.add("ImageCropToMask", images=pixels(), masks=mask(), width=1024, height=1024, pad_factor=1.1, grow_mask=0, background="#000000")()
+        views[view] = g.add("ImageCropToMask", images=pixels(), masks=mask(), width=1024, height=1024, pad_factor=pads.get(view, 1.1), grow_mask=0, background="#000000")()
     model = g.add("UNETLoader", unet_name="pixal3d_multiview_int8_convrot.safetensors", weight_dtype="default")
     shape_vae = g.add("VAELoader", vae_name="trellis_2_shape_vae_bf16.safetensors")
     texture_vae = g.add("VAELoader", vae_name="trellis_2_texture_vae_bf16.safetensors")
@@ -275,6 +275,28 @@ def mesh_graph(images, seed, faces, texture, prefix, target=1536, grid=768):
     return g
 
 
+def outlines(images):
+    """{view: (width, height)} of what the mesher's own cutter sees in each picture."""
+    boxes = {}
+    for view, name in images.items():
+        g = Graph()
+        mask = g.add("RemoveBackground", bg_removal_model=g.add("LoadBackgroundRemovalModel", bg_removal_name="birefnet.safetensors")(), image=g.add("LoadImage", image=name)())
+        g.add("SaveImage", images=g.add("MaskToImage", mask=mask())(), filename_prefix="pantheon/outline")
+        x0, y0, x1, y1 = Image.open(run(g)[0]).convert("L").point(lambda v: 255 * (v > 204)).getbbox()
+        boxes[view] = x1 - x0, y1 - y0
+    return boxes
+
+
+def one_scale(boxes):
+    """{view: pad_factor}. The mesher wants the same scale in every view, but its cutter fills the frame with each one: a long animal's side came out smaller
+    than its front. It is equally tall in all of them, so the shorter outlines get more room round them."""
+    widest = max(max(w, h) / h for w, h in boxes.values())
+    pads = {view: round(1.1 * widest * h / max(w, h), 3) for view, (w, h) in boxes.items()}
+    if max(pads.values()) > 2:                  # as far as the cutter goes
+        raise SystemExit(f"it is {widest:.1f} times as long as it is high: the views cannot be brought to one scale")
+    return pads
+
+
 def mesh(god, spec, seed, force):
     out = WORK / god / "mesh.glb"
     if out.exists() and not force:
@@ -284,7 +306,10 @@ def mesh(god, spec, seed, force):
         raise SystemExit(f"{god}: no front.png; run `refs` first")
     print(god, "mesh from", ", ".join(images), flush=True)
     out.parent.mkdir(parents=True, exist_ok=True)
-    shutil.move(run(mesh_graph(images, seed, spec.get("faces", 25000), 2048, f"pantheon/{god}"))[0], out)
+    pads = one_scale(outlines(images)) if spec.get("one_scale") else {}
+    if pads:
+        print(f"  room round each view: {pads}", flush=True)
+    shutil.move(run(mesh_graph(images, seed, spec.get("faces", 25000), 2048, f"pantheon/{god}", pads=pads))[0], out)
 
 
 def item_mesh(god, spec, seed, force):

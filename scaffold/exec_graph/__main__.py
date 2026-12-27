@@ -19,7 +19,7 @@ HANDSFREE_LEVEL = "H0"
 DATA_CLASS_MAX = "P1"
 
 
-def wish(text: str, folder: Path, drivers, seed: int | None = None) -> dict:
+def wish(text: str, folder: Path, drivers, seed: int | None = None, pictures: dict[str, str] | None = None) -> dict:
     """The wish -> through the prompt engine (scaffold/prompt_ir/creation.py) -> a filled-in god or animal recipe. Uses the local model HIVE has running now; everything sent and answered stays in wish.json."""
     from scaffold import hive_root
     from scaffold.gateway import vram_swap
@@ -29,6 +29,7 @@ def wish(text: str, folder: Path, drivers, seed: int | None = None) -> dict:
     from scaffold.v4_runtime.router import LOCAL_JOB, DirectRouter
     sys.path.insert(0, str(hive_root.HIVE_SRC))
     from hive import gpu_swap
+    shown = tuple(f"{source['what']}: {line}" for source in map(god_driver.make_god.reference, (pictures or {}).values()) for line in source["shows"])      # a bad one is refused before anything runs
     vram_swap._check_lanes()                             # nobody's engine is on the card, so "off" below is true
     calls = []
 
@@ -47,7 +48,7 @@ def wish(text: str, folder: Path, drivers, seed: int | None = None) -> dict:
     def writer():
         with gpu_swap.interactive("off") as lane:
             return lane["model"]
-    out = Creation(IntentPlanner(router, drivers), god_driver.BODIES, god_driver.LEGS, writer).compile(text, data_class="P1", seed=seed)
+    out = Creation(IntentPlanner(router, drivers), god_driver.BODIES, god_driver.LEGS, writer).compile(text, data_class="P1", seed=seed, pictures=pictures or {}, shown=shown)
     write_json(folder / "wish.json", {"wish": text, **{k: v for k, v in out.items() if k != "graph"}, "calls": calls})
     if out["status"] != "planned":
         raise RuntimeError(f"{'HIVE has to ask' if out['status'] == 'question' else 'no order'}: {out['reason']}; see {folder / 'wish.json'}")
@@ -62,6 +63,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--skills", type=Path, default=Path(".hive/skills"))
     p.add_argument("--set", action="append", default=[], metavar="NAME=VALUE")
     p.add_argument("--seed", type=int, help="wish only: use this seed, to compare two pictures")
+    p.add_argument("--picture", action="append", default=[], metavar="item|look=NAME", help="wish only: a photograph for the painter, by the name of its folder with source.json (make_god.REFERENCES)")
     p.add_argument("--pin-skill")
     p.add_argument("--name")
     p.add_argument("--say", action="append", default=[])
@@ -80,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
         elif a.action == "wish":
             if saved.exists():
                 raise ValueError(f"{saved} exists already: a new wish needs an empty folder")
-            graph = wish(a.what, saved.parent, drivers, a.seed)
+            graph = wish(a.what, saved.parent, drivers, a.seed, {f"{k}_picture": v for k, _, v in (x.partition("=") for x in a.picture)})
             graph["agent"]["sandbox_root"] = str(saved.parent)
         else:
             graph = json.loads(Path(a.what).read_text(encoding="utf-8"))

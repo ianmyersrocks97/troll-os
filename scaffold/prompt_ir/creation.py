@@ -141,8 +141,9 @@ class Creation:
         except (ValueError, TypeError, KeyError):
             return None, note
 
-    def extract(self, wish: str, pc: str) -> dict[str, Any]:
-        """Stage 1. "facts" are the model's own; those that go against a must-have, or for which there is no room, are in "dropped_facts" with the reason."""
+    def extract(self, wish: str, pc: str, shown: tuple[str, ...] = ()) -> dict[str, Any]:
+        """Stage 1. "facts" are the model's own; those that go against a must-have, or for which there is no room, are in "dropped_facts" with the reason.
+        shown: what a museum says of a photograph that goes with the wish; then the model is not asked how that thing is built."""
         tries, refused = [], ""
         while len(tries) < FILL_TRIES:
             answer, note = self._ask(f"{SORT}\nWISH={json.dumps(wish, ensure_ascii=False)}" + (f"\nYour last answer was refused: {refused}" if refused else ""), SORTED, "hive_stage1", pc)
@@ -154,9 +155,9 @@ class Creation:
         else:
             return {"status": "declined", "reason": refused, "tries": tries}
         # Asked for by itself: among all the clothes the model gets a rare thing wrong (26 Dec).
-        thing, thing_note = self._ask(f"{THING}\nWISH={json.dumps(wish, ensure_ascii=False)}", THINGS, "hive_thing", pc)
+        thing, thing_note = ({}, {"prompt": None, "answer": None, "shown": list(shown)}) if shown else self._ask(f"{THING}\nWISH={json.dumps(wish, ensure_ascii=False)}", THINGS, "hive_thing", pc)
         ok = isinstance(thing, dict) and isinstance(thing.get("thing"), str) and thing["thing"].strip() and isinstance(thing.get("parts"), list) and all(isinstance(x, str) and x.strip() for x in thing["parts"])
-        parts = [f"{thing['thing'].strip()}: {x.strip()}" for x in thing["parts"][:4]] if ok else []
+        parts = [f"{thing['thing'].strip()}: {x.strip()}" for x in thing["parts"][:4]] if ok else list(shown)
         facts, dropped, note = self._own_facts(answer["constraints"], parts + answer["facts"], pc)
         return {"status": "sorted", **answer, "facts": facts, "dropped_facts": dropped, "facts_are": "added by the model, not by the owner", "tries": tries, "thing_asked": thing_note, "facts_check": note}
 
@@ -183,13 +184,14 @@ class Creation:
                 room -= len(fact.encode()) + 2
         return kept, dropped, note
 
-    def compile(self, wish: str, *, data_class: str, seed: int | None = None) -> dict[str, Any]:
+    def compile(self, wish: str, *, data_class: str, seed: int | None = None, pictures: Mapping[str, str] = {}, shown: tuple[str, ...] = ()) -> dict[str, Any]:
         """The wish -> {"status": "planned", "graph", "order", "bundle", ...}, or "declined" or "question" with the reason. Runs nothing.
-        seed: only for comparing two pictures; else the order's own."""
+        seed: only for comparing two pictures; else the order's own. pictures: {order field: name of a photograph} for the painter, chosen by whoever sends the wish,
+        and what its museum says it shows."""
         out: dict[str, Any] = {"status": "declined", "reason": None, "stage1": None, "body": None, "order": None, "tries": [], "graph": None, "bundle": None, "readers": {}}
         if data_class != "P1" or not wish.strip():
             return {**out, "reason": "an order keeps the words of the wish, so it is made from P1 text only, and never from nothing"}
-        one = out["stage1"] = self.extract(wish, data_class)
+        one = out["stage1"] = self.extract(wish, data_class, shown)
         if one["status"] != "sorted":
             return {**out, "reason": f"Stage 1: {one['reason']}"}
         ir = PromptIR(origin=PromptOrigin.STANDALONE, raw_intent_summary=one["objective"], constraints=tuple(one["constraints"]), contradictions_detected=tuple(one["contradictions"]),
@@ -204,6 +206,11 @@ class Creation:
         settled = recipe.settle(lambda question, options: self.planner.choose(wish, question, options, data_class=data_class)["choice"])
         if settled is None:
             return {**out, "reason": "the local model gave no usable answer to a closed question about the wish"}
+        photos = {k: "" for k in recipe.template["parameters"] if k.endswith("_picture")}
+        if set(pictures) - set(photos):
+            return {**out, "reason": f"this recipe takes no {', '.join(set(pictures) - set(photos))}"}
+        told = f"\nSETTLED={json.dumps(settled)}" if settled else ""
+        settled = {**settled, **photos, **pictures}
         if seed is not None:
             settled = {**settled, "seed": seed}
         wanted = {k: p for k, p in recipe.template["parameters"].items() if k != "seen"}
@@ -219,13 +226,13 @@ class Creation:
             except ValueError as exc:
                 wrong.append(str(exc)[:200])
             try:
-                told = recipe.words(order)
+                worded = recipe.words(order)
             except (ValueError, KeyError, TypeError, AttributeError) as exc:
                 raise ValueError(" Also: ".join(wrong) or str(exc)) from exc
             painter.clear()
-            painter.update(told)
-            only_positive = wording.profile(told["model"])["negation"] == "say what is there"
-            if gone := lost(ir.constraints, told["subject"], only_positive):
+            painter.update(worded)
+            only_positive = wording.profile(worded["model"])["negation"] == "say what is there"
+            if gone := lost(ir.constraints, worded["subject"], only_positive):
                 add = [w for _, words in gone for w in words if not w.startswith("no ")]
                 out_with = [w[3:] for _, words in gone for w in words if w.startswith("no ")]
                 wrong.append("a must-have got lost on its way to the painter. " + (f"Work these missing words into look, or into item_look if they are about the item: {', '.join(dict.fromkeys(add))}. " if add else "")
@@ -237,7 +244,7 @@ class Creation:
         if gone := lost(ir.constraints, brief):          # never by our own hand; a new form of wording has to prove it
             return {**out, "reason": f"the wording for the order writer lost {gone}"}
         for_writer = wording.profile(recipe.painter)["for_writer"]
-        filled = self.planner.fill(brief, recipe.template, data_class=data_class, check=check, guide=recipe.guide + "\nKNOWN: true facts for this WISH; work the ones that can be seen into the order." + (f"\n{for_writer}" if for_writer else ""), leave=("seen", *settled),
+        filled = self.planner.fill(brief, recipe.template, data_class=data_class, check=check, guide=recipe.guide + told + "\nKNOWN: true facts for this WISH; work the ones that can be seen into the order." + (f"\n{for_writer}" if for_writer else ""), leave=("seen", *settled),
                                    given=settled, again=wording.say(writer, must[:1])[0], quoted=writer["form"] != "fields")      # its own order holds the facts already, the refusal the missing words
         out["readers"] = {"order writer": {"model": writer["model"], "known": writer["known"], "brief": brief}, "painter": dict(painter),
                           "look for yourself": [c for c in ir.constraints if only_positive and any(w.startswith("no ") for w in _said(c))]}
