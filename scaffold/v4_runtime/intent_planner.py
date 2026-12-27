@@ -236,7 +236,8 @@ def _catalog_prompt(text: str, drivers: Drivers) -> str:
     )
 
 
-def _assemble_graph(candidate: Mapping[str, Any], raw_text: str, pc: str) -> dict[str, Any]:
+def _assemble_graph(candidate: Mapping[str, Any], raw_text: str, pc: str,
+                    private_binding: Callable[[dict], None] | None = None) -> dict[str, Any]:
     if not isinstance(candidate, dict):
         raise GraphError("planner output must be a JSON object")
     if {"graph_id", "schema_version", "status", "agent", "intent", "parameters", "nodes"} <= set(candidate):
@@ -259,7 +260,12 @@ def _assemble_graph(candidate: Mapping[str, Any], raw_text: str, pc: str) -> dic
             "parameters": copy.deepcopy(candidate.get("parameters", {})),
             "nodes": copy.deepcopy(candidate.get("nodes", [])),
         }
-    return _sanitize_for_p0(graph, raw_text, pc)
+    public = _sanitize_for_p0(graph, raw_text, pc)
+    if private_binding is not None:
+        # Only the in-process coordinator may hold the pre-redaction arguments.
+        # Nothing below attaches them to the returned proposal, log or graph.
+        private_binding(graph)
+    return public
 
 
 def _build_proposal(graph: dict[str, Any], *, data_class: str, stage: str, why_line: str) -> dict[str, Any]:
@@ -323,6 +329,7 @@ class IntentPlanner:
         data_class: str | None = None,
         confidence: float = 1.0,
         voice_request: bool = False,
+        private_binding: Callable[[dict], None] | None = None,
     ) -> dict[str, Any]:
         """Plan text into a validated graph Proposal. Never executes the graph."""
         if not isinstance(text, str) or not text.strip():
@@ -338,7 +345,7 @@ class IntentPlanner:
             if candidate is None:
                 continue
             try:
-                graph = _assemble_graph(candidate, text, pc)
+                graph = _assemble_graph(candidate, text, pc, private_binding)
                 validate(graph, self.drivers)
                 self._check_determinism(graph)
             except (GraphError, TypeError, ValueError) as exc:
@@ -369,7 +376,7 @@ class IntentPlanner:
                 continue
             if isinstance(res, dict) and {"nodes", "mcp_server"} <= set(res):
                 try:
-                    graph = _assemble_graph(res, text, pc)
+                    graph = _assemble_graph(res, text, pc, private_binding)
                     validate(graph, self.drivers)
                     self._check_determinism(graph)
                 except (GraphError, TypeError, ValueError) as exc:
@@ -435,7 +442,7 @@ class IntentPlanner:
             parsed = json.loads(raw_result) if isinstance(raw_result, str) else raw_result
             if not isinstance(parsed, dict):
                 raise GraphError("planner output must be an object")
-            graph = _assemble_graph(parsed, text, pc)
+            graph = _assemble_graph(parsed, text, pc, private_binding)
             validate(graph, self.drivers)
             self._check_determinism(graph)
         except (ValueError, GraphError) as exc:

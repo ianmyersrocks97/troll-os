@@ -22,7 +22,8 @@ import common
 import payload_packager
 import trixie_pins
 import vendor_wheels
-from common import DEBS, LOCK, ROOM_INSTALL, RUNTIME, SCAFFOLD, canonical, need, sha256_bytes
+from common import DEBS, ROOM_INSTALL, REPORTS, SCAFFOLD, canonical, need, sha256_bytes
+from common import check_build_slot, checked_output, write_output
 
 Q_H_FILES = ("portal-board-jelly.mjs", "character-phone-sensor.mjs")
 
@@ -189,14 +190,34 @@ def firmware_notice(name, raw):
             "status": "local image only", "redistribution": "requires release review"}
 
 
+_SPEECH_NOTICE = "bf721eede49d50f84bd2c50f96888629ced572b66ad4087c7a224c4a5e1193bb"
+LOCAL_NOTICES = {
+    "pocketsphinx-en-us": "91659750a0e32efdc83de917f3012cff154e1fefabacf48228bb4993becda8d7",
+    "espeak-ng": _SPEECH_NOTICE, "espeak-ng-data": _SPEECH_NOTICE, "libespeak-ng1": _SPEECH_NOTICE,
+    "libpcaudio0": "05fdc049b7fb1b6f1f7013e5c68d0ddff2447cb5afcc215fb8c09155169bc41b",
+    "libsonic0": "c69b1356c1cd6695efdb5562f09e748e89dde311f3b8bf7beb030f46fa09e548",
+    "python3-psutil": "4dcac00171a77778be39f295a97d8471c99e68e77b53eab1445611a9ebb1c6ef",
+}
+
+
+def local_notice(name, raw):
+    need(raw and name in LOCAL_NOTICES and sha256_bytes(raw) == LOCAL_NOTICES[name],
+         "local tools copyright notice changed or missing")
+    need(not scan_agpl(f"deb:{name}/copyright", raw), "local tools notice failed the image licence gate")
+    return {"notice_sha256": LOCAL_NOTICES[name], "notice_path": f"/usr/share/doc/{name}/copyright",
+            "status": "local image only", "redistribution": "requires release review"}
+
+
 def audit_debs(lock: dict, debs: Path = DEBS, with_copyright: bool = True):
     trixie_pins.verify_cache(lock, debs)
     rows, hits = [], []
     for p in lock["packages"]:
         lic = []
         notice = {}
-        if with_copyright or p["component"] == "non-free-firmware":
-            cp = deb_copyright(debs / trixie_pins.deb_name(p))
+        if with_copyright or p["component"] == "non-free-firmware" or p["name"] in trixie_pins.LOCAL_EXTRA:
+            cp = deb_copyright(trixie_pins.package_path(p, debs))
+            if p["name"] in trixie_pins.LOCAL_EXTRA:
+                notice = local_notice(p["name"], cp)
             if p["component"] == "non-free-firmware":
                 notice = firmware_notice(p["name"], cp)
             lic = sorted(set(m.decode("utf-8", "replace").strip() for m in
@@ -210,14 +231,20 @@ def audit_debs(lock: dict, debs: Path = DEBS, with_copyright: bool = True):
 
 
 def run(payload: Path | None, with_copyright=True):
-    lock = json.loads(LOCK.read_text("utf-8"))
+    check_build_slot()
+    lock = trixie_pins.image_lock()
     vlock = json.loads(vendor_wheels.VLOCK.read_text("utf-8"))
     vendor_wheels.check(vlock)
-    if payload and payload.exists():
+    if payload is not None:
+        need(payload.is_file() and not payload.is_symlink() and payload.resolve() == payload.absolute(),
+             "expected a regular payload archive")
         with tarfile.open(payload) as t:
             files = {m.name: t.extractfile(m).read() for m in t.getmembers() if m.isfile()}
     else:
         files = {p: b for p, (b, _s) in payload_packager.entries().items()}
+    local_tools = lock["lock_sha256"] == trixie_pins.LOCAL_LOCK_SHA
+    expected = (trixie_pins.LOCAL_LOCK_SHA + "\n").encode("ascii") if local_tools else None
+    need(files.get(trixie_pins.LOCAL_RECEIPT) == expected, "local tools receipt differs from the selected image")
     policy, stats = [], {}
     agpl, secrets, licences = audit_files(files, policy, stats)
     deb_rows, deb_hits = audit_debs(lock, with_copyright=with_copyright)
@@ -229,9 +256,16 @@ def run(payload: Path | None, with_copyright=True):
         "firmware": [r for r in deb_rows if r["component"] == "non-free-firmware"],
         "wheels": [{k: w[k] for k in ("name", "version", "filename", "sha256", "license")} for w in vlock["wheels"]],
         "wheel_metadata_licenses": licences,
+        "standalone_engines": payload_packager.checked_engines(files),
         "payload": {"files": len(files),
                     "manifest_sha256": sha256_bytes(canonical({p: sha256_bytes(b) for p, b in sorted(files.items())}))},
     }
+    if local_tools:
+        sbom["release_hold"] = {
+            "scope": "local image only", "redistribution": "blocked pending review",
+            "reasons": ["Resolve the libpcaudio0 GPL and LGPL notice discrepancy.",
+                        "The PocketSphinx English exception is only for the private D: test image.",
+                        "Review the corresponding source and GPL source offer before redistribution."]}
     sbom["sbom_sha256"] = sha256_bytes(canonical(sbom))
     result = {"agpl_hits": agpl + deb_hits, "secret_hits": secrets, "hg_coordinator_meta_in_html": meta,
               "debian_packages": len(deb_rows), "wheels": len(vlock["wheels"]), "payload_files": len(files),
@@ -249,11 +283,15 @@ def run(payload: Path | None, with_copyright=True):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--payload", type=Path, default=None)
-    ap.add_argument("--out", type=Path, default=RUNTIME / "focus6-sbom.json")
+    ap.add_argument("--out", type=Path, default=REPORTS / "focus6-sbom.json")
     ap.add_argument("--no-copyright", action="store_true", help="skip per-.deb copyright scan (no dpkg-deb)")
     a = ap.parse_args(argv)
+    checked_output(a.out)
+    if a.out.parent == REPORTS:
+        need(REPORTS.is_dir() and REPORTS.resolve() == REPORTS,
+             "build the fresh isolated slot first, or specify --out for preflight")
     result, sbom = run(a.payload, with_copyright=not a.no_copyright)
-    a.out.write_text(json.dumps(sbom, indent=1, sort_keys=True), encoding="utf-8")
+    write_output(a.out, json.dumps(sbom, indent=1, sort_keys=True).encode("utf-8"))
     result["sbom"] = str(a.out)
     print(json.dumps(result, indent=1, sort_keys=True))
     return 0 if result["pass"] else 1

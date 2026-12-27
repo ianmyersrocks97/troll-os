@@ -33,13 +33,14 @@ import {createHarnessPanel} from './harness-panel.mjs'
 import {createGlyphAvatar} from './glyph-avatar.mjs'
 import {createProfessionPanel} from './professions.mjs'
 import {createOpsPanel} from './ops-panels.mjs'
+import {createCirclesPanel} from './circles.mjs'
 import {createHearthPanel} from './hearth-panels.mjs'
 
 const keyOf=s=>s[0].toUpperCase()+s.slice(1)
-const names={settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',skills:'Skills',resources:'Resources',workorders:'Work orders',controls:'Controls',hold:'Hold the orb',photo:'Photo tool',control:'Local control',packs:'Packs',docs:'Notes & Docs',memory:'Memory',voice:'Voice & Session',audio:'Audio studio',story:'Story timeline',learning:'Learning & Sandbox',studio3d:'3D Studio & Channels',profiles:'Profiles & Privacy',2048:'2048',games:'Games',sort:'Picture sorting',covers:'Covers (M61)',planning:'Planning',inspect:'Inspect & Learning',holding:'30-Day Holding',models:'Local Model Seats',onboarding:'Onboarding (12 Acts)',sensors:'Needs-You & Sensors',projection:'Projection & Calibration',coverage:'Coverage & Schedule',reforge:'Bounded Reforge (W15)',mesh:'Device Mesh & Slots',foundry:'Adapter Foundry & MS3',publish:'W12 Coverage & Publish',sidetask:'Side-Tasks & Milestones',files:'Files & Archives',office:'Office & PDF Studio',comms:'Encrypted Mail & Cal',utils:'Utilities & QR',photo2:'Photo Studio v2',nle:'Video NLE Studio',mediagen:'MediaGen Bridge',gameforge:'Game Forge Studio',pipeline3d:'3D & 4D Pipeline',motionstudio:'Motion & Gestures',avatarstudio:'Speaking Avatar',teachstudio:'Teaching Studio',professions:'Profession Studios',ops:'Local P0 Ops',hearth:'Hearth Ledger',harness:'Sovereign Harness',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view',tiers:'Tiers'}
+const names={create:'Create',circles:'Circles',settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',skills:'Skills',resources:'Resources',workorders:'Work orders',controls:'Controls',hold:'Hold the orb',photo:'Photo tool',control:'Local control',packs:'Packs',docs:'Notes & Docs',memory:'Memory',voice:'Voice & Session',audio:'Audio studio',story:'Story timeline',learning:'Learning & Sandbox',studio3d:'3D Studio & Channels',profiles:'Profiles & Privacy',2048:'2048',games:'Games',sort:'Picture sorting',covers:'Covers (M61)',planning:'Planning',inspect:'Inspect & Learning',holding:'30-Day Holding',models:'Local Model Seats',onboarding:'Onboarding (12 Acts)',sensors:'Needs-You & Sensors',projection:'Projection & Calibration',coverage:'Coverage & Schedule',reforge:'Bounded Reforge (W15)',mesh:'Device Mesh & Slots',foundry:'Adapter Foundry & MS3',publish:'W12 Coverage & Publish',sidetask:'Side-Tasks & Milestones',files:'Files & Archives',office:'Office & PDF Studio',comms:'Encrypted Mail & Cal',utils:'Utilities & QR',photo2:'Photo Studio v2',nle:'Video NLE Studio',mediagen:'MediaGen Bridge',gameforge:'Game Forge Studio',pipeline3d:'3D & 4D Pipeline',motionstudio:'Motion & Gestures',avatarstudio:'Speaking Avatar',teachstudio:'Teaching Studio',professions:'Profession Studios',ops:'Local P0 Ops',hearth:'Hearth Ledger',harness:'Sovereign Harness',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view',tiers:'Tiers'}
 export const pageTitle=k=>Object.hasOwn(names,k)?names[k]:undefined
 export const DEV_ONLY_PLACES=new Set(['inspect','holding','models','projection','coverage','reforge','mesh','foundry','publish','sidetask','harness','tiers','covers','onboarding','photo2','nle','mediagen','gameforge','pipeline3d','motionstudio','avatarstudio','teachstudio','professions','story','learning','studio3d'])
-export const ALWAYS_VISIBLE_PLACES=new Set(['photo','voice','audio','files','office','comms','utils','planning','docs','memory','work','2048','games','sort','profiles','sensors','controls','control','ops','hearth','inbox','sleep','setup','help'])
+export const ALWAYS_VISIBLE_PLACES=new Set(['create','circles','photo','voice','audio','files','office','comms','utils','planning','docs','memory','work','2048','games','sort','profiles','sensors','controls','control','ops','hearth','inbox','sleep','setup','help'])
 const RESOURCE_PROFILES=[['desk','Desk (Work)'],['create','Create'],['play','Play']]
 const check=(label,checked,fn)=>{
   const c=el('input',{type:'checkbox',checked})
@@ -92,9 +93,10 @@ export function places(api){
   const pipeline3DPanel=createPipeline3DPanel(api)
   const harnessPanel=createHarnessPanel(api)
   // Focus 17: one panel per place; dispose() when show() leaves it, reset() after a profile or guest change.
-  const privatePanels={motionstudio:createMotionPanel(api),avatarstudio:createAvatarPanel({...api,avatar:{createGlyphAvatar}}),teachstudio:createTeachPanel(api),professions:createProfessionPanel(api),ops:createOpsPanel(api),hearth:createHearthPanel(api)}
+  const privatePanels={circles:createCirclesPanel(api),motionstudio:createMotionPanel(api),avatarstudio:createAvatarPanel({...api,avatar:{createGlyphAvatar}}),teachstudio:createTeachPanel(api),professions:createProfessionPanel(api),ops:createOpsPanel(api),hearth:createHearthPanel(api)}
   let privateShown=null
-  const resetPrivate = reason => {games.rest();Object.values(privatePanels).forEach(p=>p.reset(reason))}
+  let resetControls=null
+  const resetPrivate = reason => {resetControls?.();games.rest();audioPanel.reset();Object.values(privatePanels).forEach(p=>p.reset(reason))}
   api.coordinator?.onProfileChange?.(resetPrivate)
   const back=[]
   let number='',message=restored('message',readText,'')
@@ -240,10 +242,11 @@ export function places(api){
         items.push(h('Active tasks ('+tasks.length+')'))
         if(!tasks.length)items.push(p('No HIVE tasks yet. Open Photo tool to create one.','quiet'))
         for(const t of tasks){
-          const st=t.run?.state||t.mode
+          const st=t.run?.state||t.state||t.mode
           const rEl=el('div',{className:'hold-frame'},
             el('strong',{},t.goal+' ('+t.id+')'),
             p('Mode: '+t.mode+' · Role: '+t.role_id+' · Outputs: '+(t.outputs?.length||0)+' · State: '+st,'quiet'))
+          if(t.kind==='intent')rEl.append(p(t.message||st,'quiet'),api.genieRunner.taskActions(t))
           items.push(rEl)
         }
         items.push(h('Forge tiles ('+tiles.length+')'))
@@ -282,17 +285,22 @@ export function places(api){
       say(offlineSwitch?'Offline Switch on · no remote routes attempted.':'Offline Switch off.')
     });offlineBtn.id='hgOfflineSwitch'
     const exitPhrase='export my data'
+    let review=null,loadNumber=0
+    const exitOut=el('div',{id:'hgExitOut','aria-live':'polite'})
     const exitInput=el('input',{placeholder:'Type “export my data” to confirm','aria-label':'Graceful exit confirmation',maxLength:80})
     const exitBtn=button('Graceful Exit Export (T2)',async()=>{
       if(!live)return say('Graceful Exit requires the loopback Coordinator.')
-      if(exitInput.value.trim().toLowerCase()!==exitPhrase)return say('Type the confirmation phrase to enable export.')
+      const reviewed=review,phrase=exitInput.value.trim()
+      if(!reviewed||phrase.toLowerCase()!==exitPhrase)return say('Review the export and type the confirmation phrase.')
       try{
-        const res=await coord.gracefulExitExport({confirm_t2:true,readback_phrase:exitInput.value.trim(),data_class:'P0',reason:'user_graceful_exit'})
-        $('hgExitOut').replaceChildren(p('Graceful Exit exported · '+(res&&(res.dest||res.manifest||res.download)||'done'),'quiet'))
+        exitInput.value='';exitBtn.disabled=true
+        const res=await coord.gracefulExitExport({confirm_t2:true,readback_phrase:phrase,...reviewed,data_class:'P0',reason:'user_graceful_exit'})
+        if(review!==reviewed)return
+        exitOut.replaceChildren(p('Graceful Exit exported · '+(res&&(res.dest||res.manifest||res.download)||'done'),'quiet'))
         say('Graceful Exit exported.')
-      }catch(e){$('hgExitOut').replaceChildren(p(e.message));say(e.message)}
+      }catch(e){if(review===reviewed){exitOut.replaceChildren(p(e.message));say(e.message)}}
     },'primary');exitBtn.id='hgGracefulExit';exitBtn.disabled=true
-    exitInput.oninput=()=>{exitBtn.disabled=exitInput.value.trim().toLowerCase()!==exitPhrase}
+    exitInput.oninput=()=>{exitBtn.disabled=!review||exitInput.value.trim().toLowerCase()!==exitPhrase}
     const guild=[{display_name:'The Sentinel'},{display_name:'The Steward'},{display_name:'The Wayfinder'},{display_name:'The Guildmaster'},{display_name:'The Apothecary'},{display_name:'The Chronicler'}]
     const rankLabel=n=>n<2?'Initiate':n<3?'Apprentice':n<4?'Journeyman':'Master'
     const rankBox=p('Rank: '+rankLabel(state.step||0),'')
@@ -317,10 +325,19 @@ export function places(api){
       }catch(e){say(e.message)}
     })
     manualBtn.id='harmoniaManual'
+    const forgetReview=()=>{
+      review=null;activeIntentId=null
+      for(const field of [exitInput,intentInput,doneInput]){field.value='';field.disabled=true}
+      exitOut.replaceChildren()
+      intentStatus.textContent='No active intent anchor.'
+      pinBtn.disabled=closeIntentBtn.disabled=exitBtn.disabled=true
+    }
     const refreshControls=async()=>{
       if(!live)return
+      const load=++loadNumber
       try{
         const snap=await coord.snapshot()
+        if(load!==loadNumber)return
         const bio=snap.biological_state||{}
         manualLock=!!bio.manual_lock
         manualBtn.textContent='Manual mode: '+(manualLock?'On':'Off')
@@ -330,10 +347,18 @@ export function places(api){
           offlineSwitch=!!snap.control_state.offline_switch
           offlineBtn.textContent='Offline Switch: '+(offlineSwitch?'On':'Off')
         }
-        try{
-          const r=await coord.getRank()
-          if(typeof r?.rank==='string')rankBox.textContent='Rank: '+r.rank
-        }catch{}
+        const {profile_generation,stop_generation}=snap
+        if(latched||!Number.isSafeInteger(profile_generation)||!Number.isSafeInteger(stop_generation)){
+          forgetReview()
+          return
+        }
+        if(review?.profile_generation!==profile_generation||review.stop_generation!==stop_generation){
+          forgetReview()
+          review={profile_generation,stop_generation}
+        }
+        for(const field of [exitInput,intentInput,doneInput])field.disabled=false
+        pinBtn.disabled=false
+        exitInput.oninput()
         if(snap.active_intent){
           activeIntentId=snap.active_intent.id
           intentStatus.textContent='Pinned intent #'+activeIntentId+': '+snap.active_intent.intent+(snap.active_intent.done_when?' · Done when: '+snap.active_intent.done_when:'')
@@ -341,9 +366,13 @@ export function places(api){
           activeIntentId=null
           intentStatus.textContent='No active intent anchor.'
         }
-      }catch{}
+        closeIntentBtn.disabled=activeIntentId==null
+        try{
+          const r=await coord.getRank()
+          if(load===loadNumber&&typeof r?.rank==='string')rankBox.textContent='Rank: '+r.rank
+        }catch{}
+      }catch{if(load===loadNumber)forgetReview()}
     }
-    if(live)refreshControls()
     const loadWhy=async()=>{
       if(!live){whyList.replaceChildren(p('Offline mode: local photo/hold operations run purely inside browser code with zero proposals.'));return}
       try{
@@ -356,7 +385,8 @@ export function places(api){
       }catch(e){say(e.message)}
     }
     const stopBtn=button('Stop everything (M4)',async()=>{
-      api.hold?.rest?.('stop')
+      if(api.stopLocal)api.stopLocal()
+      else {resetPrivate('stop');api.hold?.rest?.('stop')}
       if(live){
         const r=await coord.stopNow()
         signal('rest','Stopped immediately.')
@@ -395,21 +425,30 @@ export function places(api){
       say('Flushed queued notices: '+(res.delivered?.length??res.flushed?.length??0)+'.')
     });flushBtn.id='harmoniaFlush'
     const pinBtn=button('Pin intent anchor',async()=>{
-      if(!live)return say('Connect the Coordinator to pin intent anchors.')
+      const reviewed=review
+      if(!live||!reviewed)return say('Select a local profile to pin an intent.')
       try{
-        const res=await coord.harmoniaIntent(intentInput.value,doneInput.value)
+        const res=await coord.harmoniaIntent(intentInput.value,doneInput.value,reviewed)
+        if(review!==reviewed)return
         activeIntentId=res.intent?.id??null
         refreshControls()
         say('Intent pinned.')
-      }catch(e){say(e.message)}
+      }catch(e){if(review===reviewed)say(e.message)}
     });pinBtn.id='harmoniaPinIntent'
     const closeIntentBtn=button('Complete intent',async()=>{
-      if(!live||activeIntentId==null)return say('No active intent to close.')
-      await coord.harmoniaCloseIntent(activeIntentId,'done')
-      activeIntentId=null
-      refreshControls()
-      say('Intent closed.')
+      const reviewed=review
+      if(!live||!reviewed||activeIntentId==null)return say('No active intent to close.')
+      try{
+        await coord.harmoniaCloseIntent(activeIntentId,'done',reviewed)
+        if(review!==reviewed)return
+        activeIntentId=null
+        refreshControls()
+        say('Intent closed.')
+      }catch(e){if(review===reviewed)say(e.message)}
     });closeIntentBtn.id='harmoniaCloseIntent'
+    resetControls=()=>{++loadNumber;forgetReview();whyList.replaceChildren()}
+    forgetReview()
+    if(live)refreshControls()
     return [
       h('Forge workspaces'),
       row(...FORGE_WORKSPACES.map(k=>link(k))),
@@ -424,8 +463,9 @@ export function places(api){
       row(pinBtn,closeIntentBtn),
       h('System controls'),
       row(calmBtn,offlineBtn,exitBtn),
+      p('Graceful Exit creates an unencrypted backup of all local profiles, memories, tasks and notes. Anyone with the folder can read it. An adult profile is required. Profile selection does not verify identity.'),
       el('label',{className:'line'},'Graceful exit confirmation',exitInput),
-      el('div',{id:'hgExitOut','aria-live':'polite'}),
+      exitOut,
       h('Guild Role Pack + Rank (label only · no counters or streaks)'),
       p('Forge: '+(api.roleRegistry?.list?.().map(r=>r.display_name).join(', ')||'—')+' · Guild: '+guild.map(g=>g.display_name).join(', ')),
       rankBox,
@@ -572,11 +612,14 @@ export function places(api){
     ]
   }
   function leave(){
+    resetControls?.()
+    resetControls=null
     games.rest()
     if(privateShown){privatePanels[privateShown].dispose();privateShown=null}
   }
   function show(key){
     if(privateShown!==key)leave()
+    if(key==='create')return api.genieRunner.panel()
     if(Object.hasOwn(privatePanels,key)){privateShown=key;return privatePanels[key].panel()}
     if(key==='settings')return settings()
     if(key==='tiers')return tierPanel(api)

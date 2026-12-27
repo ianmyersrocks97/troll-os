@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import json
-import shutil
+import os
 import subprocess
 import sys
 import tempfile
@@ -14,15 +14,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import DEBS, EVIDENCE, RUNTIME, WORK, canonical, need, sha256_bytes, sha256_file
+import common
+import trixie_pins
+from common import DEBS, EVIDENCE, REPORTS, WORK, canonical, need, sha256_bytes, sha256_file
 from disk_builder import ART, RAW, QENV, QROOT, c_free_gb, guard, marker, qemu_base, run_qemu
 
 BOOT_TIMEOUT = 3600  # boot 1 now also runs the H1a and Home Room kiosk gates (proof only)
 H1A_ROWS = ("roundtrip", "subframe", "wrong_document", "stale_capability", "token_refresh", "forbidden", "effects",
             "restart_resync", "disconnect_offline", "p95", "renderer_wedge", "stop_latch", "escape_home")
-# the 13 H1a rows plus the Home Room kiosk rows (the kiosk page is the 3D room, see guest/h1a_kiosk_gates.py)
+# The 13 H1a rows, eight Home Room rows and the native Genie keyboard journey.
 H1A_GATES = ("room_document", "room_render", "room_csp", "room_fallback") + H1A_ROWS + (
-    "room_recovery", "room_home", "room_load_fallback", "room_crash_fallback")
+    "room_recovery", "room_home", "room_load_fallback", "room_crash_fallback", "native_intent")
 
 
 OVMF_DEB = "ovmf_2025.02-8+deb13u1_all.deb"
@@ -33,11 +35,12 @@ def firmware_files():
     """Verify the Debian test firmware and copy just the two pflash files. Never use host NVRAM."""
     import io
     import tarfile
-    import trixie_pins
 
+    common.check_build_slot()
     entry = trixie_pins.parse_index(trixie_pins.verify_release()[-1])["ovmf"]
     archive = DEBS / OVMF_DEB
-    need(trixie_pins.deb_name({"filename": entry["Filename"]}) == OVMF_DEB
+    need(not archive.is_symlink() and archive.is_file() and archive.resolve() == archive
+         and trixie_pins.deb_name({"filename": entry["Filename"]}) == OVMF_DEB
          and entry["SHA256"] == OVMF_PIN == sha256_file(archive), "OVMF pin mismatch")
     raw = subprocess.run(["/usr/bin/dpkg-deb", "--fsys-tarfile", str(archive)], capture_output=True, check=True).stdout
     hashes = {}
@@ -47,7 +50,7 @@ def firmware_files():
             need(m.isfile() and 0 < m.size <= 4 << 20, "unexpected OVMF file")
             target = WORK / f
             need(not target.is_symlink(), "unexpected firmware target")
-            target.write_bytes(tar.extractfile(m).read())
+            common.write_output(target, tar.extractfile(m).read())
             hashes[f] = sha256_file(target)
     return {"deb_sha256": OVMF_PIN, "files_before_boot": hashes, "secure_boot": "NOT_RUN"}
 
@@ -118,6 +121,9 @@ def valid_provenance(p, firmware) -> bool:
 
 def create_trial(path: Path) -> dict:
     """One private overlay spans all three boots. The pristine RAW backing opens read-only."""
+    common.check_build_slot()
+    need(path.parent.parent == WORK, "trial must use a private slot directory")
+    common.checked_output(path)
     img = QROOT / "usr/bin/qemu-img"
     need(not RAW.is_symlink() and not path.is_symlink() and not path.exists(), "unexpected boot disk path")
     subprocess.run([img, "create", "-q", "-f", "qcow2", "-F", "raw", "-b", RAW, path],
@@ -192,18 +198,41 @@ def judge(b1, b2, b3, firmware=None, provenance=None) -> dict:
     return v
 
 
+def _check_trial_inputs(target, prefix, firmware):
+    """Do not touch a console, firmware copy, trial or report until this slot and lock match."""
+    common.check_build_slot()
+    need((WORK, REPORTS) == common.build_paths(os.environ.get("HX_BUILD_SLOT", "")),
+         "boot outputs must use the selected HX_BUILD_SLOT")
+    need(RAW.parent == ART.parent == WORK and target == REPORTS / f"{prefix}-kvm-evidence.json",
+         "boot inputs and evidence must use the selected slot")
+    result = WORK / "build-result.json"
+    for path in (RAW, ART, result):
+        need(not path.is_symlink() and path.is_file() and path.resolve() == path, "invalid build input")
+    build = json.loads(result.read_text("utf-8"))
+    need(build.get("pass") is True and build.get("raw") == str(RAW), "disk build did not pass for this slot")
+    selected = trixie_pins.image_lock()
+    trixie_pins.check_lock(selected)
+    need(build.get("lock_sha256") == selected["lock_sha256"], "disk build package lock differs from selection")
+    common.checked_output(target)
+    for n in (1, 2, 3):
+        common.checked_output(WORK / f"{firmware}-boot{n}-console.log")
+        common.checked_output(REPORTS / f"{prefix}-boot{n}-console.log")
+    if firmware == "uefi":
+        for name in ("OVMF_CODE_4M.fd", "OVMF_VARS_4M.fd"):
+            common.checked_output(WORK / name)
+    return build
+
+
 def main():
     if sys.argv[1:] not in ([], ["--uefi"]):
         raise SystemExit("kvm_runner.py [--uefi]")
     uefi = "--uefi" in sys.argv
     firmware = "uefi" if uefi else "bios"
     prefix = "focus19-uefi" if uefi else "focus6"
-    target = RUNTIME / "focus19-uefi-kvm-evidence.json" if uefi else EVIDENCE
+    target = REPORTS / "focus19-uefi-kvm-evidence.json" if uefi else EVIDENCE
+    common.check_build_slot()
     guard()
-    need(RAW.exists() and ART.exists(), "run disk_builder.py build first")
-    build = json.loads((WORK / "build-result.json").read_text("utf-8"))
-    need(build.get("pass"), "disk build did not pass")
-    need(not RAW.is_symlink(), "unexpected disk link")
+    build = _check_trial_inputs(target, prefix, firmware)
     raw_before = sha256_file(RAW)
     need(raw_before == build["raw_sha256"], "boot disk differs from completed builder output")
     firmware_inputs = firmware_files() if uefi else {}
@@ -217,15 +246,22 @@ def main():
 
 
 def run_boots(trial, prefix, uefi, firmware):
+    common.check_build_slot()
     boots, markers = [], {}
     for n in (1, 2, 3):
-        serial = WORK / f"{firmware}-boot{n}-console.log"
+        # The emulator opens only a fresh, private scratch file. Publish the
+        # exact bytes atomically after it exits, without following output links.
+        serial = trial.parent / f"{firmware}-boot{n}-console.log"
+        common.checked_output(serial)
+        need(not serial.exists(), "unexpected private boot console")
         argv = boot_argv(n, serial, uefi, trial)
         rc, err, wall, console = run_qemu(argv, serial, BOOT_TIMEOUT)
-        shutil.copyfile(serial, RUNTIME / f"{prefix}-boot{n}-console.log")
+        data = common.checked_output(serial).read_bytes()
+        common.write_output(WORK / serial.name, data)
+        common.write_output(REPORTS / f"{prefix}-boot{n}-console.log", data)
         markers[n] = marker(console, f"HX_FOCUS6_BOOT{n}:")
         boots.append({"boot": n, "qemu_rc": rc, "qemu_stderr": err, "wall_s": wall, "argv": argv,
-                      "console_sha256": sha256_file(serial), "console_bytes": serial.stat().st_size,
+                      "console_sha256": sha256_bytes(data), "console_bytes": len(data),
                       "grub": grub_lines(console), "health": marker(console, "HX_HEALTH:"),
                       "kernel_panic": "Kernel panic" in console, "marker_found": markers[n] is not None})
         if markers[n] is None:
@@ -263,7 +299,7 @@ def report(target, firmware, firmware_inputs, backing, build, raw_before, raw_af
                 "boots": boots, "markers": {f"boot{n}": m for n, m in markers.items()}, "verdict": verdict,
                 "c_free_gb": round(c_free_gb(), 1)}
     evidence["evidence_body_sha256"] = sha256_bytes(canonical(evidence))
-    target.write_text(json.dumps(evidence, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    common.write_output(target, (json.dumps(evidence, indent=1, sort_keys=True) + "\n").encode("utf-8"))
     print(json.dumps({"verdict": verdict, "warnings": evidence["warnings"], "provenance": provenance,
                       "evidence": str(target), "sha256": sha256_file(target),
                       "boots": [{k: b[k] for k in ("boot", "qemu_rc", "wall_s", "marker_found", "grub")} for b in boots]}))

@@ -30,6 +30,9 @@ from scaffold.gateway import big_model, lms_lane, vram_swap
 
 OUT_ROOT = Path("D:/hive-work/media-out")
 INPUT_ROOT = Path("D:/hive-work")          # job input files must live under here
+# Only the dedicated one-job creator subprocess sets PRIVATE_ROOT. Its CLI
+# bookkeeping must never read, append to or stop a persistent media session.
+PRIVATE_ROOT = None
 GPU_STATE = "hexgenie-media-lane.json"    # CPU engines get one state file each
 PINS = Path(__file__).resolve().parents[2] / "pins.yaml"
 EXTERNAL = Path("D:/External Tools")
@@ -137,6 +140,8 @@ def _data_dir():
 
 
 def _state_path(engine):
+    if PRIVATE_ROOT is not None:
+        return PRIVATE_ROOT / "processes.json"
     return _data_dir() / (GPU_STATE if _engine(engine)[1] else f"hexgenie-media-{engine}.json")
 
 
@@ -160,6 +165,22 @@ def _child_env(**extra):
     env = {k: v for k, v in os.environ.items() if k != "HIVE_SWAP_OWNER" and not k.upper().endswith(("_TOKEN", "_KEY", "_SECRET"))}
     env.update(TEMP=str(tmp), TMP=str(tmp), HF_HOME="D:/hf-cache", HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1",
                PYTHONDONTWRITEBYTECODE="1", PYTHONUTF8="1", NO_PROXY="127.0.0.1,localhost", **extra)
+    if PRIVATE_ROOT is not None:
+        # Resolve installed executables before this point; no creator inherits
+        # a writable user profile, application directory or credential cache.
+        home = OUT_ROOT / "home"
+        roaming, local, cache = home / "roaming", home / "local", home / "cache"
+        for path in (roaming, local, cache):
+            path.mkdir(parents=True, exist_ok=True)
+        env.update(HOME=str(home), USERPROFILE=str(home), HOMEDRIVE=home.drive,
+                   HOMEPATH=str(home)[len(home.drive):], APPDATA=str(roaming), LOCALAPPDATA=str(local),
+                   CUDA_CACHE_PATH=str(cache / "cuda"), XDG_CACHE_HOME=str(cache),
+                   XDG_CONFIG_HOME=str(home / "config"), XDG_DATA_HOME=str(home / "data"),
+                   HF_HOME=str(cache / "hf"), HF_HUB_CACHE="D:/hf-cache/hub",
+                   HF_TOKEN_PATH=str(home / "hf-token"), HF_HUB_DISABLE_IMPLICIT_TOKEN="1",
+                   TORCH_HOME=str(cache / "torch"), MPLCONFIGDIR=str(cache / "mpl"),
+                   GRADIO_ANALYTICS_ENABLED="False", HF_HUB_DISABLE_TELEMETRY="1",
+                   DO_NOT_TRACK="1", PIP_NO_INDEX="1", HF_DATASETS_OFFLINE="1")
     return env
 
 
@@ -306,6 +327,9 @@ def _stop(engine):
     state = _read(path)
     if state is None:
         return
+    if path.name == GPU_STATE and state.get("creator_lease") == 1:
+        from scaffold.gateway.creator_gpu import recover
+        return recover(path, state)
     _kill(state.get("procs", []))
     if path.name == GPU_STATE:          # not the engine it names: see _holder
         free = vram_swap._wait_for_free(RESTORE_FREE_MIB)["free_mib"]
@@ -326,10 +350,35 @@ def start(engine, context=None):
         _start(engine)
 
 
-def stop(engine):
-    if _engine(engine)[0] == "vision":
-        return lms_lane.stop()
-    with _lock(engine):
+def _card_state():
+    path = _data_dir() / GPU_STATE
+    if path.is_symlink() or (path.exists() and (not path.is_file() or path.stat().st_size > 64 * 1024)):
+        raise big_model.Refused("Unexpected GPU state file. No recovery attempted.")
+    row = _read(path)
+    if row is None and not path.exists():
+        return {}
+    if not isinstance(row, dict) or not isinstance(row.get("model"), str):
+        raise big_model.Refused("Invalid GPU state. No recovery attempted.")
+    return row
+
+
+def stop(engine=None):
+    # Select the default holder and read any recovery record under a single
+    # lock. An LMS stop must never race a newer creator reservation.
+    gpu = engine is None or _engine(engine)[1]
+    with vram_swap.tenant_lock() if gpu else contextlib.nullcontext():
+        if gpu:
+            state = _card_state()
+            if "creator_lease" in state:
+                from scaffold.gateway.creator_gpu import recover
+                if engine is not None and state.get("model") != engine:
+                    raise big_model.Refused("The active creator changed. Check its status first.")
+                return recover(_data_dir() / GPU_STATE, state)
+            if engine is not None and _engine(engine)[0] == "vision":
+                if state:
+                    raise big_model.Refused("A different media engine holds the card.")
+                return lms_lane._stop_locked(engine)
+        engine = engine or _holder()
         if not _state_path(engine).exists():
             big_model.say("nothing was started by this helper; nothing to stop")
             return None
@@ -337,8 +386,18 @@ def stop(engine):
 
 
 def status(engine=None):
-    """Read-only. `port_open` = a server is up although this helper has no record of starting it."""
-    asked, engine = engine, engine or _holder()
+    """Read-only. A creator reservation is in use or awaiting explicit recovery."""
+    asked = engine
+    if engine is None or _engine(engine)[1]:
+        try:
+            state = _card_state()
+        except (ValueError, OSError, RuntimeError):
+            return {"lane": "media", "started": True, "pids": [], "owner": None, "port_open": False,
+                    "loaded": False, "healthy": False, "problems": ["Invalid GPU state. Recovery is blocked."]}
+        if "creator_lease" in state:
+            from scaffold.gateway.creator_gpu import status as creator_status
+            return creator_status(state)
+    engine = engine or _holder()
     if _engine(engine)[0] == "vision":
         return lms_lane.status(engine)
     saved = _read(_state_path(engine)) or {}
@@ -514,7 +573,8 @@ def _job_rerank(engine, job, out):
     request.write_text(json.dumps(job), encoding="utf-8")
     worker = Path(__file__).with_name("rerank_worker.py")
     _run_cli(engine, [COMFY / ".venv/Scripts/python.exe", "-I", "-B", worker, RERANK_DIR, request, out / "scores.json"],
-             out, _child_env(CUDA_VISIBLE_DEVICES="-1"), out / "engine.log", 1800)
+             out, _child_env(CUDA_VISIBLE_DEVICES="-1", OMP_NUM_THREADS="3", MKL_NUM_THREADS="3"),
+             out / "engine.log", 1800)
     return out / "scores.json"
 
 
@@ -573,7 +633,7 @@ def main(argv=None):
         if command == "start":
             start(*rest[:2])
         elif command == "stop":
-            stop(rest[0] if rest else _holder())
+            stop(rest[0] if rest else None)
         elif command == "run":
             source = Path(rest[1])
             if source.stat().st_size > 100_000:

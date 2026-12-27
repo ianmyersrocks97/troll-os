@@ -470,7 +470,7 @@ def test_hum_to_note_two_distinct_melodies_and_synth_loop(tmp_path: Path) -> Non
 
 
 # ---------------------------------------------------------------------------
-# 4. Narration Pipeline: FFmpeg clean+loudnorm + offline faster-whisper SRT/VTT/JSON
+# 4. Narration Pipeline: FFmpeg clean+loudnorm + installed offline SRT/VTT/JSON
 # ---------------------------------------------------------------------------
 
 
@@ -551,8 +551,11 @@ def test_narration_pipeline_two_sapi5_spoken_tracks_offline_captions(tmp_path: P
         # Validate JSON captions artifact
         cap_json = json.loads(json_file.read_text(encoding="utf-8"))
         assert cap_json["offline"] is True
-        assert cap_json["model"] == "small.en"
-        assert cap_json["compute_type"] == "int8"
+        assert cap_json["model"] == "windows-speech-en-us"
+        assert cap_json["compute_type"] == "system-managed"
+        assert cap_json["timing"] == "audio-window"
+        assert cap_json["recognizer_persisted_audio"] is False
+        assert {"name": "offline_stt_model", "value": "windows-speech-en-us"} in cap_json["provenance"]["signals"]
         assert cap_json["device"] == "cpu"
         assert cap_json["transcript"] == res["transcript"]
 

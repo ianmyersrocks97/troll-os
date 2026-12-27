@@ -39,7 +39,8 @@ CREATE TABLE IF NOT EXISTS intent_anchor (
   done_when TEXT,
   ended_ts TEXT,
   outcome TEXT,                     -- done | paused | abandoned
-  note_path TEXT                    -- Markdown snapshot file
+  note_path TEXT,                   -- Markdown snapshot file
+  profile_scope TEXT                -- NULL only for unassigned legacy notes
 );
 
 CREATE TABLE IF NOT EXISTS proposal (
@@ -296,6 +297,20 @@ def _prepare(conn: Any) -> None:
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA busy_timeout=15000")
     conn.executescript(SCHEMA_SQL)
+
+    # Preserve pre-profile rows in place. Opening the vault must never assign
+    # them to whichever household member happens to use the computer first.
+    def has_intent_scope():
+        return any(r[1] == "profile_scope" for r in conn.execute("PRAGMA table_info(intent_anchor)"))
+
+    if not has_intent_scope():
+        try:
+            conn.execute("ALTER TABLE intent_anchor ADD COLUMN profile_scope TEXT")
+        except Exception:
+            # Another connection can initialize the same old vault concurrently.
+            if not has_intent_scope():
+                raise
+    conn.execute("CREATE INDEX IF NOT EXISTS intent_by_profile ON intent_anchor(profile_scope, ended_ts, id)")
 
     now = local_now_iso()
     if conn.execute("SELECT COUNT(*) FROM biological_state").fetchone()[0] == 0:

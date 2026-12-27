@@ -15,7 +15,9 @@ _real_foreground_busy = vs._foreground_busy
 
 @pytest.fixture
 def calls(tmp_path, monkeypatch):
+    from scaffold.gateway import big_model
     log = []
+    monkeypatch.setattr(big_model, "declaration", lambda: ({"data_path": str(tmp_path)}, {}))
     monkeypatch.setattr(vs, "_foreground_busy", lambda: False)
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
     monkeypatch.setattr(vs, "_GPU_RESOURCE", "HX-test-" + uuid.uuid4().hex)
@@ -56,6 +58,16 @@ def test_second_tenant_cannot_evict_even_during_restore(calls, tmp_path, monkeyp
     assert guarded == [True] and calls.count("restore_lmstudio") == 1
     with vs.tenant_lock():
         pass
+
+
+@pytest.mark.parametrize("lane", vs.LANE_STATES)
+def test_persistent_lane_excludes_batch_before_side_effects(calls, tmp_path, lane):
+    claim = tmp_path / lane
+    claim.write_text("{}", encoding="utf-8")
+    with pytest.raises(vs.GpuBusy, match=lane):
+        with vs.exclusive_gpu_session("another", evidence_dir=tmp_path):
+            pytest.fail("persistent engine displaced")
+    assert not calls and claim.read_text() == "{}"
 
 
 def test_voice_reservation_wins_before_side_effects(calls, tmp_path):

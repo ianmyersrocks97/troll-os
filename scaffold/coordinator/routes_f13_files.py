@@ -53,7 +53,7 @@ from scaffold.adapters_factory.f13_files_ext import (
     validate_restic_restore_params,
     validate_vault_secret,
 )
-from scaffold.adapters_factory.media_3d import UnsafeMediaPathError
+from scaffold.adapters_factory.media_paths import UnsafeMediaPathError
 from scaffold.adapters_factory.utility_suite import UnsafeUtilityPathError
 
 

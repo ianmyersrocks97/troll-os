@@ -1,7 +1,7 @@
 // Live Playwright E2E integration for Focus 5 in real Chrome against the loopback
 // HIVE Coordinator: verifies Story Timeline (End of timeline.), Learning & Sandbox
 // (Optuna optimize + sealed-holdout rollback, traversal refusal, 19 Anthropic skills
-// ending with End of skills., 204/620 catalog badge, SymPy quadratic tutor with zero
+// ending with End of skills., catalog availability badge, SymPy quadratic tutor with zero
 // XP/streaks), and 3D Studio & Channels (Trimesh/Manifold3D cylinder build, Finance
 // T3 coach refusal, ambient dim/undo, and 14/14 H3 offline audit).
 import {after, before, test} from 'node:test'
@@ -131,10 +131,17 @@ test('Focus 5 Live Browser E2E: Storyboard, Learning/Sandbox/Skills, 3D Studio &
   await page.click('#hgSkillsLoadBtn')
   await page.waitForFunction(() => document.querySelector('#hgSkillsOut')?.textContent?.trimEnd().endsWith('End of skills.'))
   await page.click('#hgCatalogBadge')
-  await page.waitForFunction(() => /Catalog:\s+\d+\/\d+\s+verified/.test(document.querySelector('#hgCatalogBadge')?.textContent || ''))
+  await page.waitForFunction(() => document.querySelector('#hgCatalogBadge')?.textContent?.includes('unavailable here'))
   const badgeText = await page.textContent('#hgCatalogBadge')
-  const match = badgeText.match(/Catalog:\s+(\d+)\/(\d+)\s+verified/)
-  assert.ok(match && Number(match[1]) >= 160 && Number(match[2]) === 620, 'catalog badge shows >= 160/620 verified')
+  const catalog = await fetch(srv.baseUrl + '/api/factory/catalog', {headers:{'X-HG-Token': token}})
+  assert.equal(catalog.status, 200)
+  const {count,total,blocked_count,operation_count,verification} = await catalog.json()
+  assert.equal(verification, 'binding_only')
+  assert.equal(count, 620)
+  assert.equal(total, 620)
+  assert.ok(blocked_count > 0 && blocked_count < operation_count)
+  assert.equal(badgeText, 'Catalog · '+count+'/'+total+' tools linked · '+
+    (operation_count-blocked_count)+' checked at run time · '+blocked_count+' unavailable here')
 
   await page.fill('#hgTutorTopicInput', 'quadratic')
   await page.click('#hgTutorBtn')

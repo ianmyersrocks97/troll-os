@@ -78,6 +78,9 @@ async function start() {
     const r = room.run({cmd: 'blocks.lay', cells: cells.slice(from, n)}); (j.diff ??= []).length < 60 && j.diff.push(...r.diff.slice(0, 12))
   }
   function heard(j, what) {
+    // Private job details stay in the current task list, never in a HUD
+    // bubble, pinned block or a receipt that survives a profile switch.
+    if (j.kind === 'intent' || j.kind === 'audio') { j.told = true; return panels?.fresh() }
     if (j.extra.again) { if (what === 'done') finish(j); return panels?.fresh() }
     if (what === 'ordered') { tree.handoff('genie', j.god, colourOf(j.god), () => blurb(j.god, `Got it: ${j.title}`, colourOf(j.god))); blurb('genie', `${j.title}, for ${nameOf(j.god)}`, '#ffc27a') }
     if (what === 'running') blurb(j.god, `Working on ${j.title}`, colourOf(j.god))

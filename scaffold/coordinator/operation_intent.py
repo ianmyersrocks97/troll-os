@@ -1,0 +1,423 @@
+"""Plain-language and typed, file-scoped entry points to HIVE's installed tools.
+
+Plans carry just the action, scope and signature. User settings and input bytes
+stay in the private pending job, never a transferable recipe or model prompt.
+"""
+from __future__ import annotations
+
+import base64
+import binascii
+import functools
+import json
+import re
+import tempfile
+from pathlib import Path, PureWindowsPath
+
+from scaffold.capabilities.capture_policy import require_capture, screen_input
+from scaffold.capabilities.core import Blocked, RecoveryRequired, confined
+from scaffold.capabilities.execution import CheckFailed, deliver, execute, stopped
+from scaffold.capabilities.operations import OPERATIONS, example_requirement, get_tool, unavailable
+from scaffold.creative.design import ActionBlocked, ActionError
+
+HANDSFREE_LEVEL = "H1"
+DATA_CLASS_MAX = "P0"
+INPUT_BYTES = 8 * 1024 * 1024
+MAX_SETTINGS = 65536
+_ID = re.compile(r"\bhive[\s-]*(\d{1,3})\b", re.I)
+_PREFIX = re.compile(r"^(?:hey\s+)?(?:tee|genie|hexgenie|hive(?![- ]*\d))\b[\s,!.:-]*", re.I)
+_EXAMPLE = re.compile(r"^(?:(?:please )?(?:run|show|use|give me|try|test|demonstrate) )?"
+                      r"(?:(?:an?|the) )?(?:isolated |sample )?(?:example|demo)(?: (?:of|for|using|with))?\s+", re.I)
+_NUMBER = r"[+-]?(?:\d+(?:\.\d+)?|\.\d+)"
+_CALC = re.compile(r"^(?:what(?:'s| is)|calculate|compute|evaluate|solve|work out)\s+(.+)$", re.I)
+_UNITS = re.compile(rf"^(?:convert |what(?:'s| is) )?({_NUMBER})\s*°?([a-zA-Z]+)\s+(?:to|in|into)\s+°?([a-zA-Z]+)$")
+_UNIT_NAMES = {
+    "celsius": "C", "fahrenheit": "F", "c": "C", "f": "F", "kelvin": "K",
+    "inches": "in", "inch": "in", "feet": "ft", "foot": "ft", "meters": "m", "metres": "m",
+    "miles": "mi", "mile": "mi", "kilometers": "km", "kilometres": "km",
+    "centimeters": "cm", "millimeters": "mm", "kilograms": "kg", "pounds": "lb", "grams": "g",
+}
+_NAME = re.compile(r"[\w\- ()@+,.'\[\]]{1,114}", re.UNICODE)
+
+
+def attachments(raw):
+    if type(raw) is not list or not 1 <= len(raw) <= 16:
+        raise ActionError("Attach one to sixteen files.")
+    seen, result, total = set(), [], 0
+    for entry in raw:
+        if type(entry) is not dict or set(entry) != {"name", "b64"}:
+            raise ActionError("Attach named files with their contents.")
+        name, value = entry["name"], entry["b64"]
+        if (type(name) is not str or not _NAME.fullmatch(name) or name.startswith((".", " "))
+                or name.endswith((" ", ".")) or PureWindowsPath(name).is_reserved()
+                or len(name.encode("utf-8")) > 220 or name.casefold() in seen):
+            raise ActionError("Choose distinct, plain file names without folders or drive letters.")
+        seen.add(name.casefold())
+        try:
+            if type(value) is not str or not value:
+                raise ValueError
+            data = base64.b64decode(value, validate=True)
+        except (ValueError, binascii.Error):
+            raise ActionError("The attached file contents could not be read.") from None
+        total += len(data)
+        if total > INPUT_BYTES:
+            raise ActionError("Attach at most 8 MiB in total.")
+        result.append({"name": name, "b64": value})
+    return result
+
+
+@functools.lru_cache(maxsize=1)
+def _rows():
+    from scaffold.adapters_factory.catalog_registry import load_catalog_rows
+    return {row["id"]: row for row in load_catalog_rows()}
+
+
+def normalized(s):
+    return " ".join(re.findall(r"[\w]+", s.casefold()))
+
+
+@functools.lru_cache(maxsize=1)
+def _names():
+    index = {}
+    for key, tool in OPERATIONS.items():
+        for phrase in (*tool.aliases, _rows()[key]["capability"]):
+            index.setdefault(normalized(phrase), set()).add(key)
+    return index
+
+
+def _key(words):
+    if match := _ID.fullmatch(words):
+        return f"HIVE-{int(match[1]):03d}"
+    simplified = re.sub(r"^(?:please |could you |can you )?(?:run |use |open )?", "", words, flags=re.I)
+    if match := _ID.fullmatch(simplified):
+        return f"HIVE-{int(match[1]):03d}"
+    keys = _names().get(normalized(simplified), set()) or _names().get(normalized(words), set())
+    if len(keys) == 1:
+        return next(iter(keys))
+    if len(keys) > 1:
+        raise ActionError("Choose a tool by number. Matches include " + ", ".join(sorted(keys)[:4]) + ".")
+    return None
+
+
+def _parse_math(words):
+    unit = _UNITS.fullmatch(words)
+    if unit:
+        a, b = (_UNIT_NAMES.get(x.lower(), x) for x in unit.groups()[1:])
+        return 2, {"value": float(unit[1]), "from": a, "to": b}
+    match = _CALC.fullmatch(words)
+    expression = match[1] if match else words
+    for phrase, symbol in (("multiplied by", "*"), ("divided by", "/"), ("plus", "+"),
+                           ("minus", "-"), ("times", "*"), ("over", "/"), ("squared", "**2")):
+        expression = re.sub(rf"\b{phrase}\b", symbol, expression)
+    expression = expression.replace("×", "*").replace("÷", "/").replace("−", "-")
+    expression = re.sub(r"(?<=\d)\s*x\s*(?=\d)", "*", expression)
+    if (len(expression) <= 240 and re.search(r"\d", expression)
+            and re.fullmatch(r"(?:(?:sin|cos|sqrt|log|exp|abs|pi|tan)|[0-9\s.+*/()\-^])+",
+                             expression) and (match or re.search(r"[\d)]\s*[-+*/^]|[a-z]\(", expression))):
+        return 1, {"expression": expression.replace("^", "**")}
+    return None
+
+
+def _common(text, names):
+    low = text.lower().strip().rstrip("?.!")
+    if not names:
+        if math := _parse_math(low):
+            return math
+        if re.fullmatch(r"(?:please )?(?:check|verify|inspect) (?:the )?(?:hexgenie (?:linux environment|wsl2? distro)|wsl2? filesystem boundary)", low):
+            from scaffold.capabilities.platform_wsl import REQUEST
+            return 232, dict(REQUEST)
+        if qr := re.fullmatch(r"(?:create|make|generate|encode) (?:me )?(?:a )?qr(?: code)?(?: for| of)?\s*:?\s+(.+)", text, re.I):
+            return 10, {"payload": qr[1]}
+        if timer := re.fullmatch(r"(?:set|start) (?:a )?(?:timer for )?(\d{1,3})[\s-]*(?:seconds?|s)(?: timer)?", low):
+            if not 1 <= int(timer[1]) <= 30:
+                raise ActionError("This foreground timer supports one to thirty seconds.")
+            return 4, {"kind": "timer", "name": "Timer", "duration_ms": int(timer[1]) * 1000}
+        if speech := re.fullmatch(r"(?:read (?:this )?aloud|say|make (?:a )?voiceover|narrate)\s*:\s*(.+)", text, re.I | re.S):
+            return 334, {"text": speech[1], "language": "en-us", "wpm": 150}
+        if dates := re.fullmatch(r"(?:(?:calculate|count|compute|how many) )?(?:the )?(?:number of )?"
+                                 r"(?:days between|date duration)\s+(\d{4}-\d\d-\d\d)\s+(?:to|and)\s+(\d{4}-\d\d-\d\d)", low):
+            return 11, {"start": dates[1], "end": dates[2], "zone": "UTC"}
+    return None
+
+
+def _project_choice(words, names):
+    from scaffold.capabilities.development_language import parse as development
+    from scaffold.capabilities.web_language import parse as web
+    return development(words, names) or web(words, names)
+
+
+def _plain_request(words, names):
+    from scaffold.capabilities.media_language import parse as media_choice
+    from scaffold.capabilities.platform_language import parse as platform_choice
+    from scaffold.capabilities.inference_language import parse as model_choice
+    from scaffold.capabilities.office_language import parse as office_choice
+    from scaffold.capabilities.knowledge_language import parse as knowledge_choice
+    from scaffold.capabilities.devices_language import parse as device_choice
+    from scaffold.capabilities.business_language import parse as business_choice
+    from scaffold.capabilities.file_pair_language import parse as pair_choice
+    from scaffold.capabilities.utilities_language import parse as utility_choice
+    return (_project_choice(words, names) or office_choice(words, names)
+            or knowledge_choice(words, names) or device_choice(words, names)
+            or business_choice(words, names) or pair_choice(words, names)
+            or model_choice(words, names) or _common(words, names) or utility_choice(words, names)
+            or platform_choice(words, names) or media_choice(words, names))
+
+
+_FOLLOW_ON = re.compile(
+    r"(?:\b(?:and then|then|and|also|plus|afterwards?|next|followed by)\b|[.,;!?&|\r\n])\s*"
+    r"(?:(?:please|now|just|then|also|go ahead and|[a-z]+ly)\s+)*"
+    r"(?:upload|download|send|e-?mail|publish|post|share|submit|sign|install|execute|overwrite|"
+    r"delete|erase|launch|run|grant|authorize|pay|wire|open|print|forward|tweet|transfer|"
+    r"remove|move|make|create|convert|export|save|edit|encrypt|copy|rename|start|"
+    r"connect|start streaming|go live)\b", re.I)
+# Separate a request from instructions that follow it before matching verbs.
+# A list of allowed filler words never covers all spoken phrasing. Search the
+# entire unquoted remainder once, including across clauses and line breaks.
+_CLAUSE = re.compile(r"[;,!?&|\r\n]|(?<!\d)\.(?!\d)|\b(?:and|then|also|plus|after|afterwards?|next|followed by)\b", re.I)
+_SIDE_EFFECT = re.compile(
+    r"\b(?:upload|download|send|publish|post|submit|install|execute|overwrite|delete|erase|launch|"
+    r"grant|authori[sz]e|wire|forward|tweet|connect|go live|e-?mail (?:it|this|them)|share (?:it|this|them))\b", re.I)
+_LITERAL_JOB = re.compile(
+    r"^(?:(?:can|would|could|will) you )?(?:please )?(?:read aloud|say\b|narrate\b|"
+    r"(?:create|make|generate|write|prepare|draft|encode|turn|convert)(?: me)? (?:a |an |the |my )?"
+    r"(?:word(?: document| file)?|docx|pdf|checklist|qr(?: code)?|voiceover)\b)", re.I)
+
+
+def command_only(text):
+    """Mask quoted data before testing for extra actions or an engine name."""
+    from scaffold.capabilities.office_language import _QUOTES
+    return _QUOTES.sub(lambda m: " " * len(m[0]), text)
+
+
+_CAPTURE_GRANT = re.compile(
+    r"[,;]?\s+i have permission to use (?:the|this) (?:image|screen[ -]?(?:shot|capture|grab)|file)[.!]?\s*$",
+    re.I,
+)
+
+
+def capture_grant(words):
+    match = _CAPTURE_GRANT.search(words)
+    if match and _CAPTURE_GRANT.search(command_only(words)) and not re.search(
+            r"\b(?:not|no|never|don['’]t|without|unless|if)\b", command_only(words[:match.start()]), re.I):
+        return words[:match.start()].rstrip()
+    raise ActionError("Screen captures need permission. If authorized, finish with “I have permission to use this image”.")
+
+
+def check_single_action(text):
+    command = _PREFIX.sub("", command_only(text).strip()).strip()
+    head, sep, tail = command.partition(":")
+    if sep and _ID.fullmatch(head.strip()):
+        command = _PREFIX.sub("", tail.strip()).strip()
+    # The consent prefix modifies the one request that follows it. Strip
+    # it for the chain check only. Each actual tool still validates consent.
+    if re.match(r"^(?:i|these|this|with|please)\b", command, re.I):
+        from scaffold.capabilities.media_language import _prefix as media_prefix
+        from scaffold.capabilities.platform_language import _LOCAL as local_grant
+        command = re.sub(r"^please[,;.!:]\s*", "", command, flags=re.I)
+        command, _, _ = media_prefix(local_grant.sub("", command))
+    if re.search(r'["“”]', command):
+        raise ActionError("Close the quotes around the words you want to use.")
+    literal = _LITERAL_JOB.match(command)
+    boundary = _CLAUSE.search(command)
+    if ((boundary and _SIDE_EFFECT.search(command, boundary.end()))
+            or _FOLLOW_ON.search(command) or re.search(r"\$\(|\b(?:powershell|cmd(?:\.exe)?)\b", command, re.I)
+            or (literal and re.search(r"\b(?:then|without|instead|shell)\b", command, re.I))):
+        raise ActionError("Ask for one action at a time. Put literal text in quotes.")
+
+
+def structured_request(text):
+    """A complete structured request outranks a keyword in its content."""
+    words = _PREFIX.sub("", text.strip()).strip()
+    if _EXAMPLE.match(words):
+        return None
+    # A complete typed request takes precedence over a keyword in a title,
+    # MIDI setting, model timing report or dimensioned CAD description.
+    choice = _plain_request(words, [])
+    if choice and choice[0] == 335 and not re.search(r"\b(?:original|local|procedural)\b", words, re.I):
+        # Keep the editable score workflow for an unqualified music request.
+        return None
+    if choice:
+        number, args = choice
+        return _operation(f"HIVE-{number:03d}", False, args, [])
+    return None
+
+
+def explicit_operation(text):
+    """Make examples and settings authoritative before any prose classifier."""
+    words = _PREFIX.sub("", text.strip()).strip()
+    head, sep, tail = words.partition(":")
+    return bool(_EXAMPLE.match(words) or _ID.search(command_only(words).partition(":")[0])
+                or (sep and tail.lstrip().startswith("{")))
+
+
+def resolve_request(text, body):
+    """Shared entry point for a new typed or dictated request. Never approves a job."""
+    from .engine_intent import prepare as creator
+    from .genie_actions import recognize
+    custom = "input_files" in body or "arguments" in body
+    explicit = explicit_operation(text)
+    recipe = None
+    if not explicit and "arguments" not in body:
+        check_single_action(text)
+        if not custom:
+            recipe = structured_request(text)
+        if recipe is None:
+            recipe = creator(text, body)
+    if recipe is None and not (custom or explicit):
+        recipe = recognize(text)
+    if recipe is None:
+        recipe = prepare(text, body)
+    if explicit and recipe is None:
+        raise ActionError("Name one HIVE tool and supply its settings, or ask for an example.")
+    if recipe is None and not custom:
+        recipe = creator(text, body, generic=True)
+    return recipe
+
+
+def prepare(text, body):
+    """Return a closed recipe, or None to let another local parser handle the request."""
+    words = _PREFIX.sub("", text.strip()).strip()
+    names = []
+    files = attachments(body["input_files"]) if "input_files" in body else []
+    names = [entry["name"] for entry in files]
+    args = body.get("arguments")
+    if "arguments" in body and (type(args) is not dict or not args or len(json.dumps(args, allow_nan=False)) > MAX_SETTINGS):
+        raise ActionError("Supply a small object with the settings for one operation.")
+    example = bool(_EXAMPLE.match(words))
+    query = _EXAMPLE.sub("", words, count=1).strip().rstrip("?!.")
+    head, sep, tail = query.partition(":")
+    key = _key(head.strip())
+    if (not key and re.search(r"\b(?:do not|don['’]t|never|cancel|stop|undo)\b",
+                              command_only(words).partition(":")[0], re.I)):
+        if files or args or example or explicit_operation(text):
+            raise ActionError("Nothing was submitted. Describe one action to perform on the inputs.")
+        return None
+    if example:
+        if files or args or sep:
+            raise ActionError("Examples use isolated sample inputs. Remove personal files and settings first.")
+        if not key:
+            raise ActionError("Name one installed tool or a HIVE number for the example.")
+    elif key and sep and tail.lstrip().startswith("{"):
+        if args:
+            raise ActionError("Provide settings only once.")
+        from .f17_http import parse_strict_json
+        try:
+            args = parse_strict_json(tail.strip().encode("utf-8"))
+        except ValueError:
+            raise ActionError("Check the named settings after the tool name.") from None
+        if type(args) is not dict or not args:
+            raise ActionError("Provide a settings object.")
+    elif sep and tail.lstrip().startswith("{"):
+        raise ActionError("Name the HIVE tool for these settings, or use its number.")
+    elif args is None:
+        check_single_action(words)
+        # A named action can itself provide the verb. Strip only a literal ID.
+        original_tail = words.partition(":")[2].strip()
+        request = _PREFIX.sub("", original_tail).strip() if key and sep and _ID.search(head) else words
+        if key in ("HIVE-414", "HIVE-416") and files and (not sep or not original_tail):
+            request = OPERATIONS[key].aliases[0]
+        choice = _plain_request(request, names)
+        if not choice and key and sep and request != original_tail:
+            choice = _plain_request(original_tail, names)
+        if choice:
+            number, args = choice
+            if key and key != f"HIVE-{number:03d}":
+                raise ActionError("The requested action differs from the selected tool. Choose one tool.")
+            key = f"HIVE-{number:03d}"
+    if not key:
+        if files or args:
+            raise ActionError("Name an installed tool and the action to perform on these inputs.")
+        return None
+    if key in ("HIVE-018", "HIVE-053", "HIVE-076", "HIVE-407") and files:
+        if key == "HIVE-018" or screen_input(words, names, args):
+            if not args or args.get("capture_consent") is not True:
+                if body.get("arguments") is not None or (sep and tail.lstrip().startswith("{")) or not args:
+                    raise ActionError("Confirm permission to read this screen capture before continuing.")
+                capture_grant(words)
+                args = dict(args, capture_consent=True)
+                if key == "HIVE-407" and "question" in args:
+                    args["question"] = capture_grant(args["question"])
+    return _operation(key, example, args, files)
+
+
+def _operation(key, example, args, files):
+    if key not in OPERATIONS:
+        raise ActionError("That operation is unavailable in this installation.")
+    if reason := unavailable(OPERATIONS[key]):
+        raise ActionError(f"{key} is unavailable. {reason}")
+    if example and (requirement := example_requirement(OPERATIONS[key])):
+        raise ActionError(f"{key} example is unavailable. {requirement}")
+    if key in ("HIVE-332", "HIVE-408") and files and (args or {}).get("consent") is not True:
+        raise ActionError("Confirm consent before transcribing a selected recording.")
+    row = _rows()[key]
+    if not args and not example:
+        if requirement := example_requirement(OPERATIONS[key]):
+            raise ActionError(f"{key} needs {row['input']}. {requirement}")
+        raise ActionError(f"{key} needs {row['input']}. Supply the inputs or ask for an example of {key}.")
+    return {"version": 1, "action": "operation", "params": {
+        "key": key, "example": example, "arguments": args, "files": files,
+    }}
+
+
+def describe(p):
+    tool = get_tool(p["key"])
+    caption = _rows()[tool.id]["capability"]
+    kind = "Isolated example" if p["example"] else "Local job"
+    if p["files"]:
+        kind += f" with {len(p['files'])} selected file(s)"
+    parts = [kind, tool.id, caption]
+    if tool.scope == "bounded":
+        parts.append("Limited scope")
+    # Never display free text, filenames, prompt excerpts or untrusted field values here.
+    args = p["arguments"] or {}
+    if args.get("capture_consent") is True:
+        parts.append("Screen capture permission confirmed")
+    if tool.number == 242:
+        size = args.get("size")
+        if type(size) is list and len(size) == 2 and all(type(v) is int and 0 < v <= 8192 for v in size):
+            parts.append(f"{size[0]} × {size[1]} px")
+        if type(args.get("long_edge")) is int and 0 < args["long_edge"] <= 8192:
+            parts.append(f"Long edge {args['long_edge']} px")
+        if type(args.get("rotate")) is int and args["rotate"] in (-270, -180, -90, 90, 180, 270):
+            turn = args["rotate"]
+            parts.append(f"{abs(turn)}° " + ("clockwise" if turn < 0 else "counterclockwise"))
+    if tool.number == 243 and args.get("format") in ("png", "jpeg", "webp"):
+        parts.append(args["format"].upper())
+    if tool.number == 249 and type(args.get("scale")) is int and args["scale"] in (2, 3, 4):
+        parts.append(f"Scale {args['scale']}×")
+    if tool.limits:
+        parts.append(tool.limits)
+    return " · ".join(parts)
+
+
+def run(params, out, stop):
+    tool = get_tool(params["key"])
+    with tempfile.TemporaryDirectory(prefix="inputs-", suffix="-", dir=out) as tmp:
+        root = Path(tmp)
+        try:
+            for entry in params["files"]:
+                stopped(stop)
+                path = confined(root, entry["name"], must_exist=False)
+                with path.open("xb") as stream:
+                    stream.write(base64.b64decode(entry["b64"], validate=True))
+            data = tool.example(root) if params["example"] else params["arguments"]
+            if not params["example"] and tool.number in (18, 53, 76, 407):
+                require_capture(data, [e["name"] for e in params["files"]])
+            if not params["example"] and tool.number in (28, 40, 86):
+                from scaffold.capabilities.file_pair_language import bind
+                data = bind(tool.number, data, root, [e["name"] for e in params["files"]], stop)
+            receipt = execute(tool, data, root, check=stop)
+            return deliver(receipt, root, out, check=stop)
+        except RecoveryRequired:
+            raise
+        except Blocked as e:
+            raise ActionBlocked(str(e)) from None
+        except CheckFailed:
+            raise ActionError("The tool could not verify its output. No file was saved.") from None
+        except InterruptedError:
+            raise
+        except FileNotFoundError:
+            raise ActionError(f"{tool.id} needs a selected file or a local program that is unavailable.") from None
+        except OSError:
+            raise ActionError(f"{tool.id} could not access local storage or its installed components.") from None
+        except (ValueError, KeyError, TypeError):
+            raise ActionError(f"Check the inputs for {tool.id}. It requires {_rows()[tool.id]['input']}.") from None

@@ -14,6 +14,7 @@ import base64
 import hashlib
 import http.client
 import json
+import os
 import socket
 import struct
 import sys
@@ -138,21 +139,81 @@ def j_photo_forge(c):
             "tile_rerun": [r_out["width"], r_out["height"]], "jpeg_sha256": hashlib.sha256(jpeg).hexdigest()}
 
 
+def _verify_spoken_reply(c, output, sp):
+    # The Unix socket proof runs inside the installed image. A damaged package
+    # or a missing binary in an opt-in image must never pass as a stock install.
+    if c.uds:
+        installed = any(os.path.lexists(path) for path in (
+            "/usr/share/hexgenie/local-tools.lock", "/var/lib/dpkg/info/espeak-ng.list",
+            "/usr/bin/espeak-ng", "/usr/lib/x86_64-linux-gnu/espeak-ng-data"))
+        expected = "espeak-ng" if installed else None
+    else:
+        expected = output.get("engine")
+        assert expected in (None, "sapi5", "espeak-ng")
+    assert output.get("ready") is (expected is not None) and output.get("engine") == expected
+    assert sp.get("persisted_audio") is False and sp.get("engine") == expected
+    if expected is None:
+        assert sp.get("spoken_audio") is False and sp.get("skipped") == "voice_unavailable"
+        assert "audio_b64" not in sp
+        return
+    assert sp.get("spoken_audio") is True and sp.get("cancelled") is False
+    data = base64.b64decode(sp["audio_b64"], validate=True)
+    assert data[:4] == b"RIFF" and data[8:16] == b"WAVEfmt " and data[36:40] == b"data"
+    assert struct.unpack_from("<HHIIHH", data, 20) == (1, 1, 16000, 32000, 2, 16)
+    assert len(data) > 16044 and struct.unpack_from("<I", data, 40)[0] == len(data) - 44 and any(data[44:])
+
+
+def _verify_dictation(c):
+    """Proof-only synthetic input. Never record, run or approve a spoken request."""
+    if not c.uds:
+        return {"state": "not a Debian guest"}
+    installed = any(os.path.lexists(path) for path in (
+        "/usr/share/hexgenie/local-tools.lock", "/var/lib/dpkg/info/pocketsphinx-en-us.list",
+        "/usr/share/pocketsphinx/model/en-us", "/usr/bin/espeak-ng"))
+    health = c.ok("GET", "/api/health")
+    voice = health["speech_input"]
+    if not installed:
+        assert health["voice_ready"] is False and voice["ready"] is False
+        assert voice["engine"] is None and "generation" not in voice
+        return {"state": "unavailable"}
+    engine = "debian-pocketsphinx-en-us"
+    assert health["voice_ready"] is True and voice["ready"] is True and voice["engine"] == engine
+    # A reproducible synthetic integration check, separate from open-ended
+    # recognition accuracy. The raw transcript must match the whole sentence.
+    reference = "I would like to write a letter."
+    spoken = c.ok("POST", "/api/voice/speak", {"text": reference})
+    _verify_spoken_reply(c, health["speech_output"], spoken)
+    current = c.ok("GET", "/api/health")["speech_input"]
+    body = {"generation": current["generation"], "sample_rate": 16000, "audio_b64": spoken["audio_b64"]}
+    assert c.call("POST", "/api/voice/utterance", {**body, "mode": "command"})[0] == 503
+    reply = c.ok("POST", "/api/voice/utterance", {**body, "mode": "draft"})
+    assert reply["engine"] == engine and reply["offline"] is True and reply["persisted_audio"] is False
+    assert not {"task_id", "approval", "command", "audio_b64"}.intersection(reply)
+    assert c.ok("GET", "/api/health")["speech_input"]["generation"] == current["generation"]
+    words = reply["text"].lower().split()
+    assert words == reference.rstrip(".").lower().split() and 0 < reply["elapsed_ms"] <= 45000
+    return {"state": "editable draft", "engine": engine, "elapsed_ms": reply["elapsed_ms"],
+            "word_count": len(words), "synthetic": True, "command_refused": True}
+
+
 def j_voice(c):
     c1 = c.ok("POST", "/api/voice/command", {"text": "set intent Focus 6 boot proof done when rollback passes",
                                              "active_selection": {"kind": "doc", "id": "focus6"}})
     assert c1["command"] == "intent_set" and c1["model_calls"] == 0, c1
     c2 = c.ok("POST", "/api/voice/command", {"text": "what was I doing"})
     assert c2["command"] == "intent_readback" and "Focus 6" in (c2.get("spoken_summary") or ""), c2
+    output = c.ok("GET", "/api/health")["speech_output"]
     sp = c.ok("POST", "/api/voice/speak", {"text": "Confirm the rollback drill now. Second sentence. Third.",
                                            "max_sentences": 2, "keep_speaking": True})
-    assert sp["spoken_audio"] is True and sp["persisted_audio"] is False, sp
+    _verify_spoken_reply(c, output, sp)
     t0 = time.perf_counter()
     bi = c.ok("POST", "/api/voice/barge-in", {})
     wall_ms = (time.perf_counter() - t0) * 1000
     assert bi["stopped"] is True and bi["model_calls"] == 0 and bi["cancel_latency_ms"] < 150.0, bi
+    assert bi["was_speaking"] is sp["spoken_audio"]
     c.ok("POST", "/api/system/clear-stop")
     return {"closed_grammar": [c1["command"], c2["command"]], "model_calls": 0, "tts_engine": sp.get("engine"),
+            "speech_output": sp.get("skipped", "verified"), "dictation": _verify_dictation(c),
             "barge_in_cancel_ms": bi["cancel_latency_ms"], "barge_in_roundtrip_ms": round(wall_ms, 2)}
 
 

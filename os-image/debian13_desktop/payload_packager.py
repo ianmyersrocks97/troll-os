@@ -12,6 +12,7 @@ Layout inside the tar (extracted at / of ROOT_A by the offline builder):
 """
 from __future__ import annotations
 
+import csv
 import io
 import os
 import subprocess
@@ -22,17 +23,65 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import check_build_slot, checked_output, write_output
 import common
-from common import host_path, GENESIS_HTML, GUEST, HERE, HIVE_SRC, OVERLAY, ROOM_INSTALL, RUNTIME, SCAFFOLD, canonical, need, sha256_bytes
+from common import host_path, GENESIS_HTML, GUEST, HERE, HIVE_SRC, OVERLAY, ROOM_INSTALL, REPORTS, RUNTIME, SCAFFOLD, canonical, need, sha256_bytes
 
 EPOCH = 1797292800  # 2026-12-16T00:00:00Z, same SOURCE_DATE_EPOCH as builder8
 SKIP_DIRS = {"__pycache__", "node_modules", ".git", ".pytest_cache", ".mypy_cache"}
 SKIP_SUFFIX = (".pyc", ".pyo")
 EXEC_DIRS = ("usr/libexec/hexgenie/",)
-REPO_FILES = ("tools/telemetry.py",)
+CATALOG = "catalog/HIVE_catalog_620_flagged_v2.csv"
+REPO_FILES = ("tools/telemetry.py", CATALOG)
+CATALOG_COLUMNS = ("id", "capability", "level", "resource_tags", "family", "example_route", "input",
+                   "output", "minimum_proof", "research_tracks", "review_flag")
 # Proof-only guest scripts (entries(test=True)); the product payload never carries them.
 PROOF_GUEST_FILES = ("focus6_journeys.py", "focus6_proof.py", "h1a_kiosk_gates.py")
 VLOCK = Path(__file__).resolve().parent / "vendor-wheels.lock.json"
+SCULTA_CLI = "usr/libexec/hexgenie/sculta"
+SCULTA_PIN = "usr/lib/hexgenie/scaffold/creative/sculta/pins.yaml"
+SCULTA_NOTICE = "usr/share/doc/hexgenie-sculta/copyright"
+
+
+def sculta_notice(meta):
+    return (f"Sculta {meta['version']} · https://github.com/wrong-nebula/sculta\n"
+            "Copyright the Sculta contributors\n"
+            f"License: {meta['license']}\n"
+            "This program comes without warranty. See /usr/share/common-licenses/GPL-3 on this system.\n"
+            "The unmodified CLI is a separate executable. No server or MCP service is included.\n"
+            f"Corresponding source at revision {meta['revision']}\n{meta['source_url']}\n"
+            f"SHA-256 {meta['source_sha256']}\n").encode("utf-8")
+
+
+def sculta_assets(cache, raw_lock):
+    """Offline, unmodified, standalone executable. Stage neither an installer nor a daemon."""
+    sys.path.insert(0, str(SCAFFOLD.parent))
+    try:
+        from scaffold.creative.sculta.admission import bundle, lock
+    finally:
+        sys.path.pop(0)
+    verified = bundle(Path(cache), "linux-x86_64", raw_lock)
+    return {SCULTA_CLI: verified["sculta"], SCULTA_NOTICE: sculta_notice(lock(raw_lock))}
+
+
+def checked_engines(files):
+    if SCULTA_CLI not in files and SCULTA_NOTICE not in files:
+        need(not os.environ.get("HX_SCULTA_CACHE"), "requested Sculta missing from image")
+        return []
+    need(all(name in files for name in (SCULTA_CLI, SCULTA_NOTICE, SCULTA_PIN)),
+         "incomplete Sculta executable, copyright or pin")
+    sys.path.insert(0, str(SCAFFOLD.parent))
+    try:
+        from scaffold.creative.sculta.admission import lock
+    finally:
+        sys.path.pop(0)
+    meta = lock(files[SCULTA_PIN])
+    pin = meta["platforms"]["linux-x86_64"]
+    need(sha256_bytes(files[SCULTA_CLI]) == pin["binary_sha256"]
+         and files[SCULTA_NOTICE] == sculta_notice(meta), "Sculta binary or copyright mismatch")
+    return [dict(name="sculta", version=meta["version"], license=meta["license"], executable=SCULTA_CLI,
+                 sha256=pin["binary_sha256"], source=meta["source_url"], source_sha256=meta["source_sha256"],
+                 notice=SCULTA_NOTICE, advisories=meta["advisories"])]
 
 
 def walk(root: Path, prefix: str):
@@ -60,7 +109,10 @@ def git(root: Path, *args) -> bytes:
 
 def git_tree(root: Path, sub: str, prefix: str, drop=()):
     """Committed HEAD files only: untracked work of other agents never reaches the image."""
-    out = git(root, "archive", "--format=tar", "HEAD", sub)
+    # Exclude the bundled interface and launcher at source. The GLBs alone can
+    # otherwise consume hundreds of MiB before the filters below see a member.
+    excluded = [f":(exclude,literal){sub}/{d.rstrip('/')}" for d in drop if d.endswith("/")]
+    out = git(root, "archive", "--format=tar", "HEAD", sub, *excluded)
     with tarfile.open(fileobj=io.BytesIO(out)) as t:
         for m in sorted(t.getmembers(), key=lambda m: m.name):
             rel = m.name[len(sub) + 1:]
@@ -158,6 +210,22 @@ def wheel_members(lock: dict, wheels: Path):
                 yield "usr/lib/hexgenie/vendor/" + name, z.read(info)
 
 
+def runtime_catalog(source: bytes) -> bytes:
+    """Runtime fields only. The authoring sheet's migration commentary stays with the sources."""
+    reader = csv.DictReader(io.StringIO(source.decode("utf-8-sig"), newline=""))
+    need(tuple(reader.fieldnames or ()) == CATALOG_COLUMNS + ("suggested_linux_or_open_route", "v2_change"),
+         "unexpected capability catalog schema")
+    rows = list(reader)
+    need(len(rows) == 620 and {row["id"] for row in rows} == {f"HIVE-{i:03}" for i in range(1, 621)}
+         and all(None not in row and None not in row.values() for row in rows),
+         "expected 620 unique, complete capability catalog rows")
+    out = io.StringIO(newline="")
+    writer = csv.DictWriter(out, fieldnames=CATALOG_COLUMNS, lineterminator="\n", extrasaction="ignore")
+    writer.writeheader()
+    writer.writerows(rows)
+    return out.getvalue().encode("utf-8")
+
+
 def entries(scaffold=SCAFFOLD, hive=HIVE_SRC, html=GENESIS_HTML, overlay=OVERLAY, wheels=RUNTIME / "wheels",
             vlock=VLOCK, test=False, room=None, room_pin=None):
     rows = {}
@@ -174,9 +242,18 @@ def entries(scaffold=SCAFFOLD, hive=HIVE_SRC, html=GENESIS_HTML, overlay=OVERLAY
     put("usr/lib/hexgenie/interface/genesis/HexGenieOS.html", html.read_bytes(), "genesis")
     put(ROOM_INSTALL, room_html(room, room_pin), "genesis-room")
     for rel in REPO_FILES:  # scaffold/gateway/gwenv.py imports ROOT/tools/telemetry.py
-        put("usr/lib/hexgenie/" + rel, (scaffold.parent / rel).read_bytes(), "repo")
+        blob = git(scaffold.parent, "show", "HEAD:" + rel)
+        put("usr/lib/hexgenie/" + rel, runtime_catalog(blob) if rel == CATALOG else blob, "repo")
     for path, blob in walk(overlay, ""):
         put(path, blob, "overlay")
+    if os.environ.get("HX_LOCAL_TOOLS"):
+        import trixie_pins as pins
+        check_build_slot()
+        need(os.environ["HX_LOCAL_TOOLS"] == pins.LOCAL_TOOLS, "unrecognized local tools variant")
+        put(pins.LOCAL_RECEIPT, (pins.LOCAL_LOCK_SHA + "\n").encode("ascii"), "local-tools")
+    if cache := os.environ.get("HX_SCULTA_CACHE"):
+        for path, blob in sculta_assets(cache, rows[SCULTA_PIN][0]).items():
+            put(path, blob, "sculta")
     if test:  # three-boot proof harness; default (product) is test=False, proof builds opt in
         for path, blob in walk(HERE / "test_overlay", ""):
             put(path, blob, "test-overlay")
@@ -193,6 +270,10 @@ def mode_for(path: str) -> int:
 
 
 def write_tar(rows: dict, out: Path) -> dict:
+    checked_output(out)
+    companion = out.with_suffix(".manifest.json")
+    checked_output(companion)
+    need(companion != out, "payload and manifest outputs must be distinct")
     dirs = sorted({"/".join(p.split("/")[:i]) for p in rows for i in range(1, p.count("/") + 1)})
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w", format=tarfile.GNU_FORMAT) as tar:
@@ -206,7 +287,6 @@ def write_tar(rows: dict, out: Path) -> dict:
             ti.size, ti.mode, ti.mtime = len(blob), mode_for(path), EPOCH
             tar.addfile(ti, io.BytesIO(blob))
     data = buf.getvalue()
-    out.write_bytes(data)
     manifest = {p: sha256_bytes(b) for p, (b, _s) in sorted(rows.items())}
     sources = {}
     for _p, (_b, s) in rows.items():
@@ -215,12 +295,18 @@ def write_tar(rows: dict, out: Path) -> dict:
                    manifest_sha256=sha256_bytes(canonical(manifest)), room_html_sha256=manifest.get(ROOM_INSTALL),
                    source_commits={"unified-v3": git_head(SCAFFOLD.parent), "hive-ai": git_head(HIVE_SRC.parents[1])},
                    provenance=tree_provenance(SCAFFOLD.parent))
-    out.with_suffix(".manifest.json").write_text(json.dumps(dict(summary=summary, files=manifest), indent=0,
-                                                            sort_keys=True), encoding="utf-8")
+    write_output(out, data)
+    write_output(companion, json.dumps(dict(summary=summary, files=manifest), indent=0,
+                                       sort_keys=True).encode("utf-8"))
     return summary
 
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if a != "--include-test-overlay"]
-    target = Path(args[0]) if args else RUNTIME / "hexgenie-payload.tar"
+    target = Path(args[0]) if args else REPORTS / "hexgenie-payload.tar"
+    checked_output(target)
+    checked_output(target.with_suffix(".manifest.json"))
+    if not args:
+        need(REPORTS.is_dir() and REPORTS.resolve() == REPORTS,
+             "build the fresh isolated slot first, or specify a separate output path for preflight")
     print(json.dumps(write_tar(entries(test="--include-test-overlay" in sys.argv[1:]), target)))

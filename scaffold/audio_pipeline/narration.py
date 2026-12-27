@@ -1,15 +1,14 @@
-"""Local narration clean, loudness-level, and offline faster-whisper captioning pipeline.
+"""Local narration cleanup, loudness leveling and offline, time-windowed captions.
 
 Charter enforcement:
 - 1A (Finite containers): Caption segment collection is strictly bounded.
-- 3A (On-device state): P0 narration audio and transcripts stay strictly local;
-  forces HF_HUB_OFFLINE=1, TRANSFORMERS_OFFLINE=1, and local_files_only=True.
+- 3A (On-device state): P0 audio and transcripts stay on the device.
 - 3B (Graceful degradation): 100% offline execution; zero remote API calls.
 - 5A (Inspectable triggers): Emits structured provenance with source/output SHA-256,
   exact FFmpeg filter chain, and offline STT model identity.
 - M1 (One door): Never plays audio directly or alters source recordings; outputs
   structured artifact paths and transcripts suitable for membrane delivery.
-- D13 (GPL boundary): External FFmpeg 9.0 runs strictly via subprocess.run(..., shell=False).
+- D13 (GPL boundary): External FFmpeg runs only as a separate process without a shell.
 """
 from __future__ import annotations
 
@@ -18,7 +17,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-# Force offline HuggingFace/Transformers behavior before any faster-whisper import
+# Keep the offline environment contract for existing callers.
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
@@ -27,7 +26,9 @@ from scaffold.audio_pipeline.library import (
     DEFAULT_SUBPROCESS_TIMEOUT,
     EXPORT_AUDIO_EXTS,
     HANDSFREE_LEVEL,
+    check_cancelled as _live,
     find_ffmpeg_binary,
+    private_audio_path,
     run_external_media_tool,
     same_resolved_path,
     sha256_file,
@@ -37,11 +38,11 @@ from scaffold.audio_pipeline.library import (
 )
 
 MAX_CAPTION_SEGMENTS = 2000
-WHISPER_MODEL_NAME = "small.en"
+# Retired compatibility exports. A local path or cache name cannot admit a model.
+WHISPER_MODEL_NAME = None
 WHISPER_DEVICE = "cpu"
-WHISPER_COMPUTE_TYPE = "int8"
-
-_WHISPER_MODEL_CACHE: Any = None
+WHISPER_COMPUTE_TYPE = None
+_WINDOW_SECONDS = 12
 
 REGISTRY_ENTRY: dict[str, Any] = {
     "id": "audio_pipeline.narration",
@@ -57,35 +58,62 @@ REGISTRY_ENTRY: dict[str, Any] = {
             "license": "GPL-3.0-or-later",
             "mode": "external-subprocess-only",
         },
-        "faster-whisper": {
-            "version": "1.2.1",
-            "model": WHISPER_MODEL_NAME,
-            "device": WHISPER_DEVICE,
-            "compute_type": WHISPER_COMPUTE_TYPE,
+        "local-speech": {
+            "provider": "scaffold.voice.local_speech",
+            "device": "cpu",
             "offline": True,
-            "license": "MIT",
-            "mode": "in-process-offline",
+            "mode": "verified-system-recognizer",
         },
     },
 }
 
 
-def _get_offline_whisper_model() -> Any:
-    """Load and cache faster-whisper strictly offline on CPU int8."""
-    global _WHISPER_MODEL_CACHE
-    os.environ["HF_HUB_OFFLINE"] = "1"
-    os.environ["TRANSFORMERS_OFFLINE"] = "1"
+def _media(command, cancelled):
+    return run_external_media_tool(command, timeout=DEFAULT_SUBPROCESS_TIMEOUT, cancelled=cancelled)
 
-    if _WHISPER_MODEL_CACHE is None:
-        from faster_whisper import WhisperModel
 
-        _WHISPER_MODEL_CACHE = WhisperModel(
-            WHISPER_MODEL_NAME,
-            device=WHISPER_DEVICE,
-            compute_type=WHISPER_COMPUTE_TYPE,
-            local_files_only=True,
-        )
-    return _WHISPER_MODEL_CACHE
+def _captions(ffmpeg, path, backend, cancelled):
+    """Decode short mono windows from the new export. No extra audio file or guessed word alignment."""
+    import numpy as np
+    from scaffold.voice import local_speech
+
+    rate = local_speech.RATE
+    offset = 0
+    segments = []
+    for _ in range(MAX_CAPTION_SEGMENTS):
+        result = _media([ffmpeg, "-nostdin", "-v", "error", "-ss", f"{offset / rate:.6f}",
+                         "-i", str(path), "-ac", "1", "-ar", str(rate), "-t", str(_WINDOW_SECONDS),
+                         "-f", "s16le", "pipe:1"], cancelled)
+        raw = result.stdout
+        if result.returncode or len(raw) % 2 or len(raw) > 2 * _WINDOW_SECONDS * rate:
+            raise RuntimeError("The local caption audio could not be decoded.")
+        if not raw:
+            break
+        samples = np.frombuffer(raw, dtype="<i2")
+        last = len(samples) < _WINDOW_SECONDS * rate
+        # Prefer a pause near the end of the window. The following window
+        # starts at exactly this sample, including on a non-integer boundary.
+        if not last:
+            ticks = np.abs(samples.astype("i4")).reshape(-1, rate // 10).max(axis=1)
+            pauses = np.flatnonzero((ticks[-31:-1] < 256) & (ticks[-30:] < 256))
+            if pauses.size:
+                samples = samples[:(len(ticks) - 30 + int(pauses[-1])) * (rate // 10)]
+        end = offset + len(samples)
+        if len(samples) >= rate // 10 and np.abs(samples.astype("i4")).max() >= 64:
+            item = local_speech.transcribe_bytes(samples.tobytes(), rate, cancelled=cancelled)
+            if (item["engine"] != backend or item["offline"] is not True
+                    or item["persisted_audio"] is not False):
+                raise RuntimeError("The local speech engine changed. Review the recording again.")
+            segments.append({"index": len(segments) + 1, "start_s": round(offset / rate, 3),
+                             "end_s": round(end / rate, 3), "text": item["text"]})
+        offset = end
+        if last:
+            break
+    else:
+        raise ValueError("For captions, divide this long recording into shorter clips.")
+    if not segments:
+        raise ValueError("No clear speech was found for captions.")
+    return segments
 
 
 def format_srt_timestamp(seconds: float) -> str:
@@ -147,9 +175,9 @@ def _select_output_audio_path(
     workspace_root: Path,
 ) -> Path:
     stem = source_resolved.stem
-    candidate = out_dir_resolved / f"{stem}_narration.{fmt}"
+    candidate = private_audio_path(out_dir_resolved / f"{stem}_narration.{fmt}", captions=True)
     if same_resolved_path(candidate, source_resolved):
-        candidate = out_dir_resolved / f"{stem}_narration_processed.{fmt}"
+        candidate = private_audio_path(out_dir_resolved / f"{stem}_narration_processed.{fmt}", captions=True)
     validated = validate_audio_path(
         candidate,
         workspace_root,
@@ -170,6 +198,7 @@ def process_narration(
     level: bool = True,
     caption: bool = True,
     export_format: str = "wav",
+    cancelled=None,
 ) -> dict[str, Any]:
     """Clean, loudness-level, and optionally caption a local narration recording.
 
@@ -177,9 +206,8 @@ def process_narration(
     - Runs external FFmpeg 9.0 filter chain (highpass=f=80, afftdn=nf=-25 when
       clean=True; loudnorm=I=-16:TP=-1.5:LRA=11 when level=True) to a NEW file
       inside out_dir, leaving the original source file untouched.
-    - When caption=True, runs offline faster-whisper ('small.en', device='cpu',
-      compute_type='int8', local_files_only=True) and writes valid .srt, .vtt,
-      and .json caption artifacts inside out_dir.
+    - When caption=True, use the installed, admitted recognizer and record
+      approximate audio-window timings in the caption sidecars.
     """
     source_resolved = validate_audio_path(audio_path, workspace_root, must_exist=True)
     ws_root = Path(workspace_root).resolve(strict=True)
@@ -198,6 +226,13 @@ def process_narration(
     ffmpeg_exe = find_ffmpeg_binary("ffmpeg")
     if not ffmpeg_exe:
         raise RuntimeError("external ffmpeg binary not found on host")
+    backend = None
+    if caption:
+        from scaffold.voice import local_speech
+        status = local_speech.readiness(cancelled=cancelled)
+        if not status["ready"]:
+            raise local_speech.SpeechUnavailable(status["reason"])
+        backend = status["engine"]
 
     filters: list[str] = []
     if clean:
@@ -228,7 +263,7 @@ def process_narration(
 
     cmd.append(str(output_audio_path))
 
-    proc = run_external_media_tool(cmd, timeout=DEFAULT_SUBPROCESS_TIMEOUT)
+    proc = _media(cmd, cancelled)
     if proc.returncode != 0 or not output_audio_path.is_file():
         err = proc.stderr.decode("utf-8", errors="replace").strip()
         raise RuntimeError(
@@ -244,27 +279,8 @@ def process_narration(
     captions_json_path: Path | None = None
 
     if caption:
-        model = _get_offline_whisper_model()
-        seg_iter, _info = model.transcribe(
-            str(output_audio_path),
-            language="en",
-            beam_size=1,
-        )
-        for seg in seg_iter:
-            if len(segments) >= MAX_CAPTION_SEGMENTS:
-                break
-            text = str(seg.text).strip()
-            if not text:
-                continue
-            start_s = round(max(0.0, float(seg.start)), 3)
-            end_s = round(max(start_s, float(seg.end)), 3)
-            segments.append({
-                "index": len(segments) + 1,
-                "start_s": start_s,
-                "end_s": end_s,
-                "text": text,
-            })
-
+        segments = _captions(ffmpeg_exe, output_audio_path, backend, cancelled)
+        _live(cancelled)
         transcript = " ".join(s["text"] for s in segments).strip()
 
         base_stem = output_audio_path.stem
@@ -294,7 +310,7 @@ def process_narration(
             f"Processed narration {source_resolved.name} locally via external FFmpeg "
             f"({', '.join(filters) if filters else 'copy'})"
             + (
-                f" and offline faster-whisper ({WHISPER_MODEL_NAME}) captioning."
+                f" and local captions via {backend}. Review the transcript and approximate cue timing."
                 if caption
                 else "."
             )
@@ -306,9 +322,7 @@ def process_narration(
             {"name": "caption_segments", "value": len(segments)},
             {
                 "name": "offline_stt_model",
-                "value": f"faster-whisper:{WHISPER_MODEL_NAME}:{WHISPER_COMPUTE_TYPE}"
-                if caption
-                else None,
+                "value": backend,
             },
         ],
         "ts": utc_now_iso(),
@@ -321,9 +335,11 @@ def process_narration(
             "source_sha256": post_source_sha,
             "output_audio_path": str(output_audio_path),
             "output_sha256": output_sha256,
-            "model": WHISPER_MODEL_NAME,
-            "device": WHISPER_DEVICE,
-            "compute_type": WHISPER_COMPUTE_TYPE,
+            "model": backend,
+            "device": "cpu",
+            "compute_type": "system-managed",
+            "timing": "audio-window",
+            "recognizer_persisted_audio": False,
             "offline": True,
             "transcript": transcript,
             "segments": segments,
@@ -331,6 +347,7 @@ def process_narration(
             "handsfree_level": HANDSFREE_LEVEL,
             "provenance": provenance,
         }
+        _live(cancelled)
         captions_json_path.write_text(
             json.dumps(caption_payload, indent=2),
             encoding="utf-8",

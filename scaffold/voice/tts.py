@@ -1,4 +1,4 @@
-"""Speech output: loopback Voicebox adapter + real offline SAPI5 synthesis into in-memory WAV bytes.
+"""Speech output with the loopback Voicebox adapter and offline Windows or Debian voices.
 
 Charter §3.2 (speech output stage, Voicebox as the local cloned-voice engine), §3.5 (speech budget:
 default replies are one or two sentences, "more" expands), §3.6 / 3A (audio is P0: in memory, never
@@ -11,9 +11,11 @@ proxy can never carry voice traffic off the machine. HANDSFREE_LEVEL = "H3".
 from __future__ import annotations
 
 import hashlib
+from functools import lru_cache
 import io
 import json
 import re
+import sys
 import threading
 import urllib.parse
 import urllib.request
@@ -22,6 +24,9 @@ from pathlib import Path
 from typing import Any, Optional
 
 import numpy as np
+
+from scaffold.voice.local_speech import SpeechUnavailable, _cancel_scope, _checkpoint
+from scaffold.voice.system_voice import espeak_pcm
 
 HANDSFREE_LEVEL = "H3"
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
@@ -118,8 +123,36 @@ def tone_fallback_pcm(text: str, rate: int = SAMPLE_RATE) -> bytes:
     return np.concatenate(out).tobytes()
 
 
+@lru_cache(maxsize=1)
+def _sapi_installed():
+    try:
+        import pythoncom
+        import win32com.client
+        pythoncom.CoInitialize()
+        try:
+            return win32com.client.Dispatch("SAPI.SpVoice").GetVoices().Count > 0
+        finally:
+            pythoncom.CoUninitialize()
+    except Exception:
+        return False
+
+
+def output_readiness(*, cancelled=None):
+    """Check for a real system voice without opening a microphone or playing sound."""
+    from scaffold.voice.system_voice import available
+    with _cancel_scope(cancelled):
+        if sys.platform == "win32" and _sapi_installed():
+            engine = "sapi5"
+        elif sys.platform == "linux" and available():
+            engine = "espeak-ng"
+        else:
+            engine = None
+        return {"ready": bool(engine), "engine": engine,
+                "reason": None if engine else "No verified system voice. Read the text instead."}
+
+
 class LocalOfflineTTS:
-    """Windows SAPI5 into an SpMemoryStream (16 kHz 16-bit mono). Zero disk writes unless out_path is given."""
+    """Local 16 kHz, 16-bit mono speech. No disk writes unless out_path is given."""
 
     def __init__(self, rate: int = 0, force_fallback: bool = False):
         self.rate, self.force_fallback = rate, force_fallback
@@ -142,22 +175,31 @@ class LocalOfflineTTS:
             pythoncom.CoUninitialize()
         return wav_to_pcm(data) if data[:4] == b"RIFF" else data
 
-    def synthesize_pcm(self, text: str) -> bytes:
-        with self._lock:
+    def synthesize_pcm(self, text: str, *, cancelled=None) -> bytes:
+        with _cancel_scope(cancelled), self._lock:
+            self.last_engine = None
+            _checkpoint()
+            if not self.force_fallback and sys.platform == "linux":
+                pcm = espeak_pcm(text, wpm=max(95, min(235, 150 + int(self.rate) * 18)), cancelled=cancelled)
+                _checkpoint()
+                self.last_engine = "espeak-ng"
+                return pcm
             if not self.force_fallback:
                 try:
                     pcm = self._sapi_pcm(text)
                     if pcm:
                         self.last_engine = "sapi5"
                         return pcm
+                except InterruptedError:
+                    raise
                 except Exception:  # noqa: BLE001 - COM missing/blocked: deterministic tone fallback
                     pass
             self.last_engine = "tone-fallback"
             return tone_fallback_pcm(text)
 
-    def synthesize(self, text: str, out_path: Optional[str] = None) -> bytes:
+    def synthesize(self, text: str, out_path: Optional[str] = None, *, cancelled=None) -> bytes:
         """16 kHz mono WAV bytes. Written to disk only if the caller explicitly passes out_path."""
-        wav = pcm_to_wav(self.synthesize_pcm(text))
+        wav = pcm_to_wav(self.synthesize_pcm(text, cancelled=cancelled))
         if out_path:
             Path(out_path).write_bytes(wav)
         return wav
@@ -165,4 +207,10 @@ class LocalOfflineTTS:
     def synthesize_sentences(self, text: str, *, cancel_event: Optional[threading.Event] = None) -> list[tuple[int, str, bytes, float]]:
         """Caller-side sentence-split synthesis via v4_runtime.voice_streaming (barge-in cancellable)."""
         from scaffold.v4_runtime.voice_streaming import stream_synthesize
-        return list(stream_synthesize(text, self.synthesize_pcm, cancel_event=cancel_event))
+        def sentence(chunk):
+            pcm = self.synthesize_pcm(chunk)
+            if not self.force_fallback and self.last_engine not in ("sapi5", "espeak-ng"):
+                raise SpeechUnavailable("The installed speech voice is unavailable. Read the text instead.")
+            return pcm
+
+        return list(stream_synthesize(text, sentence, cancel_event=cancel_event))

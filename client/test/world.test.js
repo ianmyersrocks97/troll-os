@@ -124,6 +124,11 @@ test('HIVE records: the shapes task_store.py really writes', () => {
   const ok = [{action: 'read-file', revoked: null}], items = [{name: 'a.png', status: 'done'}, {name: 'b.png', status: 'pending'}]
   const see = t => { const {steps, state, paused, draft} = readTask(t); return [state, paused, draft, steps.map(s => s.state).join()] }
   assert.deepEqual(see({authorized: ok, inputs: {}}), ['queued', false, true, ''])
+  const recorded = {kind: 'stage6', recovery: {step: 'recorded'}, run: null}
+  assert.deepEqual(see(recorded), ['done', false, false, ''])
+  assert.deepEqual(see({...recorded, kind: 'audio'}), ['done', false, false, ''])
+  assert.deepEqual(see({...recorded, state: 'failed'}), ['failed', false, false, ''])
+  assert.deepEqual(see({...recorded, kind: 'photo'}), ['queued', false, true, ''])
   assert.deepEqual(see({authorized: ok, run: {state: 'running', items}}), ['running', false, false, 'done,queued'])
   assert.deepEqual(see({authorized: ok, run: {state: 'paused', items}}), ['queued', true, false, 'done,queued'])
   assert.deepEqual(see({authorized: [{action: 'read-file', revoked: 5}]}), ['cancelled', false, true, ''])

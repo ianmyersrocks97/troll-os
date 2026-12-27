@@ -8,7 +8,7 @@ Charter enforcement:
   SHA-256 hashes and the exact ordered operation list applied.
 - M1 (One door): Never plays audio directly or overwrites originals; emits structured
   render receipts suitable for membrane delivery.
-- D13 (GPL boundary): External FFmpeg 9.0 runs strictly via subprocess.run(..., shell=False).
+- D13 (GPL boundary): External FFmpeg runs only as a separate process without a shell.
 """
 from __future__ import annotations
 
@@ -25,9 +25,10 @@ import soundfile as sf
 
 from scaffold.audio_pipeline.library import (
     DATA_CLASS_MAX,
-    DEFAULT_SUBPROCESS_TIMEOUT,
     EXPORT_AUDIO_EXTS,
     HANDSFREE_LEVEL,
+    MAX_AUDIO_BYTES,
+    check_cancelled as _live,
     find_ffmpeg_binary,
     load_audio_samples,
     run_external_media_tool,
@@ -139,10 +140,17 @@ def _apply_op(
     op: dict[str, Any],
     *,
     workspace_root: Path,
+    cancelled=None,
 ) -> np.ndarray:
     """Apply a single validated non-destructive DSP operation to float64 2D audio."""
     kind = op["op"]
     n_samples, n_channels = audio.shape
+
+    def check_size(frames, channels=n_channels):
+        # A short, valid stack of loop or slow-down gestures otherwise grows
+        # geometrically before the next cancellation poll can run.
+        if frames * channels * np.dtype(np.float64).itemsize > MAX_AUDIO_BYTES:
+            raise ValueError("The expanded audio would exceed the workspace limit. Shorten the edit.")
 
     if kind == "trim":
         start_idx = int(round(op["start_s"] * sr))
@@ -172,10 +180,12 @@ def _apply_op(
         return out
 
     if kind == "loop":
-        return np.tile(audio, (op["count"], 1)).astype(np.float64)
+        check_size(n_samples * op["count"])
+        return np.tile(audio, (op["count"], 1))
 
     if kind == "speed":
         new_len = max(1, int(round(n_samples / op["rate"])))
+        check_size(new_len)
         if new_len == n_samples:
             return audio.copy()
         from scipy.signal import resample
@@ -184,7 +194,8 @@ def _apply_op(
 
     if kind == "mix":
         other_resolved = validate_audio_path(op["other_path"], workspace_root, must_exist=True)
-        other, other_sr = load_audio_samples(other_resolved, mono=False, target_sr=sr)
+        other, other_sr = load_audio_samples(other_resolved, mono=False, target_sr=sr, cancelled=cancelled)
+        _live(cancelled)
         if other_sr != sr and other.shape[0] > 0:
             from scipy.signal import resample
 
@@ -193,6 +204,7 @@ def _apply_op(
 
         # Match channel counts cleanly
         target_channels = max(n_channels, other.shape[1])
+        check_size(max(n_samples, other.shape[0]), target_channels)
         base = audio
         if base.shape[1] < target_channels:
             base = np.repeat(base, target_channels // base.shape[1], axis=1)
@@ -215,9 +227,12 @@ def _encode_output_via_ffmpeg(
     audio: np.ndarray,
     sr: int,
     output_resolved: Path,
+    *,
+    cancelled=None,
 ) -> str:
     """Export rendered float64 2D audio via external FFmpeg 9.0 subprocess (WAV/FLAC/MP3/OGG)."""
     ext = output_resolved.suffix.lower()
+    _live(cancelled)
     clipped = np.clip(audio, -1.0, 1.0)
     ffmpeg_exe = find_ffmpeg_binary("ffmpeg")
 
@@ -225,6 +240,7 @@ def _encode_output_via_ffmpeg(
         if ext in {".wav", ".flac"}:
             subtype = "PCM_16" if ext == ".wav" else "PCM_16"
             sf.write(str(output_resolved), clipped, sr, subtype=subtype)
+            _live(cancelled)
             return "soundfile"
         raise RuntimeError(
             f"external ffmpeg binary is required to export '{ext}' audio"
@@ -232,7 +248,9 @@ def _encode_output_via_ffmpeg(
 
     with tempfile.TemporaryDirectory(prefix="hx-edit-render-") as tmp_dir:
         tmp_wav = Path(tmp_dir) / "rendered.wav"
+        _live(cancelled)
         sf.write(str(tmp_wav), clipped, sr, subtype="PCM_16")
+        _live(cancelled)
 
         cmd = [
             ffmpeg_exe,
@@ -255,7 +273,7 @@ def _encode_output_via_ffmpeg(
             raise ValueError(f"unsupported export extension: {ext}")
         cmd.append(str(output_resolved))
 
-        proc = run_external_media_tool(cmd, timeout=DEFAULT_SUBPROCESS_TIMEOUT)
+        proc = run_external_media_tool(cmd, cancelled=cancelled)
         if proc.returncode != 0 or not output_resolved.is_file():
             err = proc.stderr.decode("utf-8", errors="replace").strip()
             raise RuntimeError(
@@ -280,42 +298,56 @@ class ReversibleEditList:
         self.source_sha256 = sha256_file(self.source_path)
         self._ops: list[dict[str, Any]] = []
         self._redo_stack: list[dict[str, Any]] = []
+        self._undo_groups: list[int] = []
+        self._redo_groups: list[int] = []
 
         if ops is not None:
             for op in ops:
                 self.add_op(op)
         if redo_stack is not None:
             for op in redo_stack:
-                if len(self._redo_stack) >= MAX_EDIT_OPS:
+                if len(self._ops) + len(self._redo_stack) >= MAX_EDIT_OPS:
                     raise ValueError(f"redo stack exceeds maximum of {MAX_EDIT_OPS} ops")
                 self._redo_stack.append(_validate_op(op, workspace_root=self.workspace_root))
+                self._redo_groups.append(1)
 
     def add_op(self, op: dict[str, Any]) -> dict[str, Any]:
         """Validate and push a non-destructive operation, clearing the redo stack."""
-        if len(self._ops) >= MAX_EDIT_OPS:
+        return self.add_group([op])[0]
+
+    def add_group(self, ops: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Keep a single user gesture reversible even when it expands to several DSP operations."""
+        if not ops or len(self._ops) + len(ops) > MAX_EDIT_OPS:
             raise ValueError(
                 f"ReversibleEditList reached finite limit of {MAX_EDIT_OPS} operations (Charter 1A)"
             )
-        validated = _validate_op(op, workspace_root=self.workspace_root)
-        self._ops.append(validated)
+        validated = [_validate_op(op, workspace_root=self.workspace_root) for op in ops]
+        self._ops.extend(validated)
+        self._undo_groups.append(len(validated))
         self._redo_stack.clear()
+        self._redo_groups.clear()
         return copy.deepcopy(validated)
 
     def undo(self) -> dict[str, Any] | None:
         """Pop the most recent operation onto the redo stack."""
         if not self._ops:
             return None
-        popped = self._ops.pop()
-        self._redo_stack.append(popped)
-        return copy.deepcopy(popped)
+        count = self._undo_groups.pop()
+        group = self._ops[-count:]
+        del self._ops[-count:]
+        self._redo_stack.extend(reversed(group))
+        self._redo_groups.append(count)
+        return copy.deepcopy(group[0] if count == 1 else {"op": "group", "ops": group})
 
     def redo(self) -> dict[str, Any] | None:
         """Re-apply the most recently undone operation."""
         if not self._redo_stack:
             return None
-        restored = self._redo_stack.pop()
-        self._ops.append(restored)
-        return copy.deepcopy(restored)
+        count = self._redo_groups.pop()
+        group = [self._redo_stack.pop() for _ in range(count)]
+        self._ops.extend(group)
+        self._undo_groups.append(count)
+        return copy.deepcopy(group[0] if count == 1 else {"op": "group", "ops": group})
 
     def preview_ops(self) -> list[dict[str, Any]]:
         """Return a detached copy of active operations in application order."""
@@ -329,6 +361,8 @@ class ReversibleEditList:
             "workspace_root": str(self.workspace_root),
             "ops": copy.deepcopy(self._ops),
             "redo_stack": copy.deepcopy(self._redo_stack),
+            "undo_groups": list(self._undo_groups),
+            "redo_groups": list(self._redo_groups),
             "reversible": True,
             "data_class": DATA_CLASS_MAX,
             "handsfree_level": HANDSFREE_LEVEL,
@@ -352,12 +386,20 @@ class ReversibleEditList:
         source_path = data.get("source_path")
         if source_path is None:
             raise ValueError("source_path is required to deserialize ReversibleEditList")
-        return cls(
+        result = cls(
             source_path=source_path,
             workspace_root=ws,
             ops=data.get("ops") or [],
             redo_stack=data.get("redo_stack") or [],
         )
+        for field, widths in (("undo_groups", result._undo_groups), ("redo_groups", result._redo_groups)):
+            if field in data:
+                values = data[field]
+                if (not isinstance(values, list) or len(values) > MAX_EDIT_OPS
+                        or any(type(v) is not int or v < 1 for v in values) or sum(values) != len(widths)):
+                    raise ValueError("Invalid audio edit group boundaries")
+                widths[:] = values
+        return result
 
     @classmethod
     def from_json(
@@ -373,12 +415,15 @@ class ReversibleEditList:
         self,
         output_path: str | os.PathLike[str],
         workspace_root: str | os.PathLike[str],
+        *,
+        cancelled=None,
     ) -> dict[str, Any]:
         """Render the current non-destructive edit stack to a new audio file.
 
         Refuses overwriting source_path or any mix input path, and verifies that
         all input SHA-256 digests remain unchanged after rendering.
         """
+        _live(cancelled)
         ws_root = Path(workspace_root).resolve(strict=True)
         source_resolved = validate_audio_path(self.source_path, ws_root, must_exist=True)
         output_resolved = validate_audio_path(
@@ -397,34 +442,41 @@ class ReversibleEditList:
         # Validate all mix inputs and refuse overwriting any of them
         mix_inputs: list[tuple[Path, str]] = []
         for op in self._ops:
+            _live(cancelled)
             if op["op"] == "mix":
                 mix_resolved = validate_audio_path(op["other_path"], ws_root, must_exist=True)
                 if same_resolved_path(output_resolved, mix_resolved):
                     raise ValueError(
                         f"refusing to overwrite mix input audio file: {mix_resolved}"
                     )
-                mix_inputs.append((mix_resolved, sha256_file(mix_resolved)))
+                mix_inputs.append((mix_resolved, sha256_file(mix_resolved, cancelled=cancelled)))
 
-        pre_source_sha = sha256_file(source_resolved)
-        audio, sr = load_audio_samples(source_resolved, mono=False)
+        pre_source_sha = sha256_file(source_resolved, cancelled=cancelled)
+        _live(cancelled)
+        audio, sr = load_audio_samples(source_resolved, mono=False, cancelled=cancelled)
 
         for op in self._ops:
-            audio = _apply_op(audio, sr, op, workspace_root=ws_root)
+            _live(cancelled)
+            audio = _apply_op(audio, sr, op, workspace_root=ws_root, cancelled=cancelled)
 
+        _live(cancelled)
         output_resolved.parent.mkdir(parents=True, exist_ok=True)
-        encoder = _encode_output_via_ffmpeg(audio, sr, output_resolved)
+        encoder = _encode_output_via_ffmpeg(audio, sr, output_resolved, cancelled=cancelled)
+        _live(cancelled)
 
         # Post-render integrity verification: originals MUST be untouched
-        post_source_sha = sha256_file(source_resolved)
+        post_source_sha = sha256_file(source_resolved, cancelled=cancelled)
         if post_source_sha != pre_source_sha:
             raise RuntimeError("integrity violation: source audio SHA-256 changed during render")
         for mix_resolved, pre_mix_sha in mix_inputs:
-            if sha256_file(mix_resolved) != pre_mix_sha:
+            _live(cancelled)
+            if sha256_file(mix_resolved, cancelled=cancelled) != pre_mix_sha:
                 raise RuntimeError(
                     f"integrity violation: mix input SHA-256 changed during render: {mix_resolved}"
                 )
 
-        output_sha = sha256_file(output_resolved)
+        output_sha = sha256_file(output_resolved, cancelled=cancelled)
+        _live(cancelled)
         duration_s = float(audio.shape[0] / sr) if sr > 0 else 0.0
         ops_snapshot = self.preview_ops()
 

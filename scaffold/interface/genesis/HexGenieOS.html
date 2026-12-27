@@ -76,6 +76,19 @@ h3{font-size:.95em;letter-spacing:.08em;text-transform:uppercase;color:var(--gol
 #content p{margin:.5em 0}
 small,.quiet,summary,.line>span+span{color:var(--muted)}
 #notice{color:var(--alt);margin-top:.8em}
+#genieResult{padding:.9em 1.1em;margin-bottom:.65em;border:1px solid var(--edge);border-left:.25em solid var(--accent);background:var(--panel);max-height:68dvh;overflow:auto;overflow-wrap:anywhere}
+#genieResult strong{color:var(--accent);display:block;margin-bottom:.4em}
+#genieResult .row{margin-top:.4em}
+.geniePreview{margin-top:.7em}
+.geniePreview pre{white-space:pre-wrap;font:inherit}
+.geniePreview :is(audio,img,video){display:block;max-width:100%;max-height:30dvh;margin:auto}
+.geniePreview .modelView{display:block;width:min(100%,51.8dvh);height:auto;aspect-ratio:68/42;margin:auto;touch-action:none;cursor:grab;border-radius:1rem;background:radial-gradient(ellipse at 46% 45%,#283e50 0%,#142436 52%,#08111c 100%)}
+.geniePreview .modelView:active{cursor:grabbing}
+.modelTools{text-align:center}
+.modelTools .row{justify-content:center}
+.modelTools [aria-pressed=true],#genieResult .primary{color:var(--void);background:var(--accent)}
+.modelTools button{min-width:2.75em}
+#genieResult .primary:hover{background:var(--ink)}
 /* A cleared status can still be the keyboard landing point after a deletion.
    Hiding a focused status sends the next Tab back to the top of the desk. */
 #notice:empty:not(:focus){display:none}
@@ -168,6 +181,43 @@ body[data-page=forge] #heart{width:95%;height:95%}
   html:has(body[data-page=forge]){scroll-padding-top:calc(min(52vw,clamp(10rem,25svh,15rem)) + 1.6rem)}
   body[data-page=forge] #figure{position:sticky;top:0;z-index:5;border-bottom:1px dashed var(--line)}
 }
+
+#genieAttach{font-size:1.12em;line-height:1;min-width:2em}
+#genieStart{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;margin:.32em auto 0;gap:.4em;font-size:.88em}
+#genieStart button{border-bottom:1px solid var(--edge);min-height:44px;letter-spacing:.01em}
+#genieStart button:last-child{color:var(--gold)}
+#genieStart button:last-child:hover{color:var(--void)}
+body.open #genieStart,body:has(#genieResult:not([hidden]),#genieFiles:not([hidden]),#heart[aria-expanded=true]) #genieStart{display:none}
+body:not(.open):has(#genieStart) #stage{height:clamp(15rem,52dvh,62rem)}
+body:not(.open):has(#genieResult:not([hidden])) #stage{height:clamp(5rem,13dvh,12rem)}
+body:not(.open):has(#genieResult:not([hidden])) #heart{max-width:15dvh}
+body:not(.open):has(#genieResult:not([hidden])) #response{max-height:3em;overflow:auto}
+body:not(.open):has(#genieResult:not([hidden])) footer{margin-top:.1em}
+body:not(.open):has(#genieResult:not([hidden])) header{padding-top:.55em;padding-bottom:.3em}
+#genieStart.fileTarget,#prompt.fileTarget{outline:2px dashed var(--alt);outline-offset:2px;background:var(--panel)}
+.creationHistory p{margin:.55em 0;overflow-wrap:anywhere}
+.creationHistory .row{gap:.25em 1ch}
+.creationHistory .versionDelta{color:var(--alt)}
+.creationHistory .colorChip{display:inline-block;vertical-align:middle;width:1em;height:1em;border:1px solid var(--ink);margin-left:.4em}
+.creationHistory .versionList{padding-block:.15em}
+.creationHistory .versionEntry .row{margin-bottom:.35em}
+.versionEntry{border-top:1px dashed var(--edge);padding-block:.25em}
+.versionEntry p:first-child{color:var(--gold)}
+@media(max-width:500px){.creationHistory .row button,#genieStart button{padding-inline:.45em}#genieStart{gap:.1em;font-size:.86em}}
+#genieFiles{margin-bottom:.5em;max-height:22dvh;overflow:auto;overflow-wrap:anywhere}
+#genieFiles button{border:1px solid var(--edge);margin:.3em .3em 0 0}
+.toolPicker{margin:1em 0;border-block:1px solid var(--edge)}
+.toolPicker summary{padding:.72em .15em;color:var(--accent);cursor:pointer}
+.toolPicker input{max-width:100%;width:100%;min-height:2.4em}
+.toolMatches{max-height:45dvh;overflow:auto;overscroll-behavior:contain}
+.toolHit{padding:.3em .5em;border-top:1px dashed var(--edge)}
+.toolHit[open]{margin:.25em 0 .6em;border-left:3px solid var(--accent)}
+.toolHit summary{color:var(--fg,inherit)}
+.toolHit .toolPhrase{padding:.7em .85em;border-inline-start:2px solid var(--accent);line-height:1.5;overflow-wrap:anywhere;user-select:text}
+.toolHit .row,.toolPicker>.row{flex-wrap:wrap}
+.toolPicker>.row{margin-block:.6em}
+.geniePreview pre{overflow-wrap:anywhere;max-height:35dvh;overflow:auto}
+@media(max-width:440px){#prompt #go{padding-inline:.25em}#genieAttach{min-width:1.6em;padding-inline:.18em}#prompt #genieSpeak{padding-inline:.32em}}
 
 #dial{width:min(100%,26em);gap:clamp(.16em,1vw,.65em);margin:.6em auto}
 #dial button{display:grid;position:relative;place-items:center;container-type:inline-size;min-height:44px;aspect-ratio:1.18;width:100%;padding:0;color:var(--ink);background:transparent;font-size:1.65em}
@@ -778,8 +828,8 @@ button.danger:enabled:hover,button.danger:focus-visible{color:var(--void);backgr
 <footer>
   <form id="prompt" autocomplete="off">
     <label for="command" id="prefix" aria-label="Local command">&gt;_</label>
-    <input id="command" maxlength="480" autocomplete="off" spellcheck="false" placeholder="Type a sentence or a command" aria-label="Type a sentence or a command">
-    <button type="submit" id="go" aria-label="Run local command">[ Enter ]</button>
+    <input id="command" disabled maxlength="4096" autocomplete="off" spellcheck="false" placeholder="Type a sentence or a command" aria-label="Type a sentence or a command">
+    <button type="submit" disabled id="go" aria-label="Run local command">[ Enter ]</button>
   </form>
   <div class="lower"><span id="keyHelp">F2 Menu · ? Help</span><span id="offline">Offline · Local tools</span></div>
 </footer>
@@ -1884,7 +1934,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	var bump = (x) => 1 / (1 + x * x);
 	var frac = (x) => x - floor$7(x);
 	var finite = (n) => Number.isFinite(n) ? n : 0;
-	var glyphs = Array.from({ length: 128 }, (_, n) => n >= 33 && n <= 126 ? String.fromCharCode(n) : "");
+	var glyphs$1 = Array.from({ length: 128 }, (_, n) => n >= 33 && n <= 126 ? String.fromCharCode(n) : "");
 	var tau = 2 * PI$3;
 	function grain(i) {
 		let h = Math.imul(i + 19, 0x9e3779b1);
@@ -1954,7 +2004,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 			if (i >= 0) {
 				out.q = this.level[i];
-				out.glyph = glyphs[this.glyph[i]];
+				out.glyph = glyphs$1[this.glyph[i]];
 			}
 			out.exterior = extra;
 			if (extra > out.q) out.glyph = this.kind === "water" ? extra > .56 ? "@" : "o" : this.kind === "fire" ? extra > .55 ? "*" : "+" : this.kind === "crystal" ? "/" : "-";
@@ -2586,7 +2636,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		return q;
 	}
-	function field(kind, x, y, t, n, power, amount, seed) {
+	function field$1(kind, x, y, t, n, power, amount, seed) {
 		let q = x, r = y;
 		switch (kind) {
 			case "split": return split(x, y, t, amount);
@@ -3850,7 +3900,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			line
 		};
 	}
-	function quiet(x, y, w, h) {
+	function quiet$1(x, y, w, h) {
 		const a = ((x + .5) / w - .5) / .218, b = ((y + .5) / h - .446) / .2;
 		return a * a + b * b < 1;
 	}
@@ -3961,7 +4011,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			last = x;
 			let end = round$5(h * (.13 + .55 * u) * (.7 + .4 * h01(x, 3, 61)));
 			end = min$8(h, end);
-			for (let y = 0; y < end; y++) if (cells[y * w + x] || quiet(x, y, w, h)) {
+			for (let y = 0; y < end; y++) if (cells[y * w + x] || quiet$1(x, y, w, h)) {
 				end = y;
 				break;
 			}
@@ -4299,7 +4349,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		let count = 0;
 		for (let i = 0; i < b.cells.length; i++) {
 			if (!b.cells[i]) continue;
-			if (quiet(i % w, floor$5(i / w), w, h)) b.cells[i] = 0;
+			if (quiet$1(i % w, floor$5(i / w), w, h)) b.cells[i] = 0;
 			else count++;
 		}
 		const ink = new Uint32Array(count);
@@ -5945,10 +5995,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					else if (shape === "portrait") q = portraitField(selected, a, b + .055 * sin$1(t * 1.4));
 					else if (shape === "frames") q = formField(mode, a, b, t);
 					else {
-						q = body ? sample.q : flowyGenie ? genieFlowField(a, b, t, n, seed) : field(shape, a, b, t, n, speaking, arg(shape), seed);
+						q = body ? sample.q : flowyGenie ? genieFlowField(a, b, t, n, seed) : field$1(shape, a, b, t, n, speaking, arg(shape), seed);
 						if (step < 1 && previous.field !== "buds" && !previous.points) {
 							const prevFlowy = previous.field === "blob" && !body;
-							const old = previous.frames ? formField(previous, a, b, t) : prevFlowy ? genieFlowField(a, b, t, n, seed) : field(previous.field, a, b, t, n, speaking, arg(previous.field), seed);
+							const old = previous.frames ? formField(previous, a, b, t) : prevFlowy ? genieFlowField(a, b, t, n, seed) : field$1(previous.field, a, b, t, n, speaking, arg(previous.field), seed);
 							q = q * step + old * (1 - step);
 						}
 					}
@@ -8540,7 +8590,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const seen = /* @__PURE__ */ new Set();
 		return Object.values(draft[k]).filter((v) => seen.has(v) || !seen.add(v));
 	});
-	var changes = (look, draft) => ["names", "places"].flatMap((k) => Object.keys(draft[k]).filter((s) => draft[k][s] !== look[k][s]).map((s) => ({
+	var changes$1 = (look, draft) => ["names", "places"].flatMap((k) => Object.keys(draft[k]).filter((s) => draft[k][s] !== look[k][s]).map((s) => ({
 		kind: k,
 		slot: s,
 		label: k === "names" ? keyOf$1(s) : ENTER[s] + " place",
@@ -8676,7 +8726,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				}), "slot-" + kind + "-" + k);
 				slots.push(...ROLES.map((k) => slot("names", k, keyOf$1(k))), ...PLACES.map((k) => slot("places", k, ENTER[k] + " place")));
 			}
-			const list = draft ? changes(look, draft) : [];
+			const list = draft ? changes$1(look, draft) : [];
 			const dup = draft ? clashes(draft) : [];
 			const apply = button("Apply names", () => {
 				const bad = clashes(draft);
@@ -10242,7 +10292,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		harbor: "c3ef65b00534a2565e12cc5d654d03bd9aa2394e3beab0f54f299cf199980eed",
 		orchard: "1fbe78adcb63647330022403831618b8b303cb7bd9697253c6fce72dc39edf62"
 	};
-	var labels = {
+	var labels$1 = {
 		harbor: "Harbor workshop",
 		orchard: "Orchard field day"
 	};
@@ -10284,7 +10334,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const change = compare.changes.find((c) => c.id === number);
 		const active = !!change.after, reference = change.after || change.before;
 		const label = number + " " + change.kind;
-		requireMatch(title === labels[name] && compare.markdown.includes("## " + label + "\n") && checklist.selected.includes(number) === active && checklist.markdown.includes("- [ ] " + label + "\n") === active);
+		requireMatch(title === labels$1[name] && compare.markdown.includes("## " + label + "\n") && checklist.selected.includes(number) === active && checklist.markdown.includes("- [ ] " + label + "\n") === active);
 		const refs = [];
 		for (const [side, item] of [["Before", change.before], ["After", change.after]]) {
 			if (!item) continue;
@@ -10701,7 +10751,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		function configure() {
 			const max = scope === "both" ? 6 : 3;
-			const chooseScope = choice("Sample reports", scope, [["both", "Both samples"], ...Object.entries(labels)], (value) => {
+			const chooseScope = choice("Sample reports", scope, [["both", "Both samples"], ...Object.entries(labels$1)], (value) => {
 				scope = value;
 				cap = Math.min(cap, scope === "both" ? 6 : 3);
 				paint();
@@ -10731,7 +10781,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				return root;
 			}
 			const done = s.rows.length;
-			root.append(el("p", { role: "status" }, (s.rechecking ? "Verifying saved results · " : "") + phases[s.phase] + " · " + done + " of " + s.target + " checked."), el("pre", { "aria-hidden": "true" }, "[" + "#".repeat(done) + ".".repeat(s.target - done) + "]"), p((labels[s.scope] || "Both samples") + " · " + (s.remember ? "Remember on this device" : "This page only"), "quiet"));
+			root.append(el("p", { role: "status" }, (s.rechecking ? "Verifying saved results · " : "") + phases[s.phase] + " · " + done + " of " + s.target + " checked."), el("pre", { "aria-hidden": "true" }, "[" + "#".repeat(done) + ".".repeat(s.target - done) + "]"), p((labels$1[s.scope] || "Both samples") + " · " + (s.remember ? "Remember on this device" : "This page only"), "quiet"));
 			if (s.phase === "running" || s.phase === "paused") root.append(row(s.phase === "running" ? press("Pause review", "pause", session.pause) : press("Resume review", "resume", () => {
 				if (!document.hidden) session.resume();
 			}, "primary"), press("Cancel review", "cancel", session.cancel)));
@@ -16906,6 +16956,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		quietToggle.id = "hgQuietToggle";
 		const stopBtn = button("Barge-in Stop", async () => {
 			const selection = api.state?.activeSelection;
+			api.stopLocal?.();
 			try {
 				if (live) await coord.voiceBargeIn(selection);
 				state.voiceState = "idle";
@@ -16920,14 +16971,15 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const cmdInput = el("input", {
 			id: "hgVoiceCmdInput",
 			type: "text",
-			placeholder: "Voice command (closed grammar)"
+			placeholder: "Ask Genie or use a voice control"
 		});
 		const cmdBtn = button("Run voice command", async () => {
+			const text = cmdInput.value.trim();
+			if (/^(?:stop|cancel|pause)[.!]?$/i.test(text)) api.stopLocal?.();
 			if (!live) {
 				say(OFFLINE$12);
 				return;
 			}
-			const text = cmdInput.value.trim();
 			if (!text) return say("Say a command first.");
 			try {
 				state.voiceState = "listening";
@@ -16937,6 +16989,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				if (res?.rotation) state.rotation = res.rotation;
 				refreshBadges();
 				playEarcon("done", { quiet: state.quiet });
+				if (res?.route === "free_text" && api.runIntent) {
+					cmdInput.value = "";
+					return api.runIntent(text, "speech");
+				}
 				intentOut.replaceChildren(p(res?.spoken_summary ?? res?.reply ?? "Command: " + (res?.command ?? text), "quiet"));
 				say("Voice command run: " + text);
 			} catch (e) {
@@ -16990,6 +17046,12 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			try {
 				state.voiceState = "listening";
 				refreshBadges();
+				if (api.speech?.fromFile) try {
+					return await api.speech.fromFile(file);
+				} finally {
+					state.voiceState = "idle";
+					refreshBadges();
+				}
 				const ab = await file.arrayBuffer();
 				const bytes = new Uint8Array(ab);
 				let b64;
@@ -16999,10 +17061,13 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
 					b64 = btoa(bin);
 				}
-				await coord.sendVoiceUtterance(b64, api.state?.activeSelection);
+				const res = await coord.sendVoiceUtterance(b64, api.state?.activeSelection);
 				state.voiceState = "idle";
 				refreshBadges();
 				playEarcon("done", { quiet: state.quiet });
+				if (res?.route === "free_text" && res?.stt?.text && api.runIntent) return api.runIntent(res.stt.text, "speech");
+				if (res?.route === "no_speech") return say("I could not hear speech. Try again closer to the microphone.");
+				if (res?.route === "ignored") return say("Voice input is off or the sound was filtered as an echo.");
 				say("Utterance sent: " + file.name);
 			} catch (e) {
 				state.voiceState = "error";
@@ -17135,7 +17200,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				row(stateBadge, rotationBadge, solarBadge),
 				el("label", { className: "line" }, "Active selection", selectionNote),
 				row(micToggle, quietToggle, stopBtn),
-				h("Voice command bar (closed grammar)"),
+				h("Ask Genie or use a voice control"),
 				row(cmdInput, cmdBtn),
 				row(speakText, speakBtn),
 				el("label", { className: "line" }, "Upload utterance (.wav)", upload),
@@ -17157,6 +17222,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		};
 	}
 	// interface/genesis/audio-panel.mjs
+	var MAX_AUDIO = 33554432;
 	function audioMime(name) {
 		const ext = String(name || "").split(".").pop().toLowerCase();
 		if (ext === "mp3") return "audio/mpeg";
@@ -17173,6 +17239,104 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const queue = [];
 		const edlOps = [];
 		let loopRange = null;
+		let revision = 0, pending = false, ticket = null, trackId = null;
+		const urls = /* @__PURE__ */ new Set();
+		function release(url) {
+			if (urls.delete(url)) try {
+				URL.revokeObjectURL(url);
+			} catch {}
+		}
+		function playable(blob) {
+			const url = URL.createObjectURL(blob);
+			urls.add(url);
+			return url;
+		}
+		function busy(value) {
+			pending = value;
+			for (const node of [
+				fileInput,
+				trimBtn,
+				undoBtn,
+				renderBtn,
+				humBtn,
+				narrationBtn
+			]) node.disabled = value;
+		}
+		function reset() {
+			revision++;
+			busy(false);
+			ticket = trackId = loopRange = null;
+			player.pause();
+			player.loop = false;
+			player.playbackRate = 1;
+			speed.value = "1";
+			if (player.removeAttribute) player.removeAttribute("src");
+			else player.src = "";
+			player.load();
+			for (const url of urls) release(url);
+			fileInput.value = loopStart.value = loopEnd.value = edlStart.value = edlEnd.value = "";
+			edlGain.value = "1.0";
+			queue.length = edlOps.length = 0;
+			queueOut.replaceChildren();
+			edlOut.replaceChildren();
+			humOut.replaceChildren();
+			narrationOut.replaceChildren();
+			resultOut.replaceChildren();
+			resultUrl = null;
+		}
+		async function bind(current) {
+			if (!live) return true;
+			const status = await coord.audioStatus();
+			if (!current()) return false;
+			const { profile_generation, stop_generation } = status;
+			if (!status.can_mutate || !Number.isSafeInteger(profile_generation) || !Number.isSafeInteger(stop_generation) || ticket && (ticket.profile_generation !== profile_generation || ticket.stop_generation !== stop_generation)) {
+				reset();
+				say("Audio session changed. Select your recording again.");
+				return false;
+			}
+			ticket = {
+				profile_generation,
+				stop_generation
+			};
+			return true;
+		}
+		async function act(run, publish, failure, uploading = false) {
+			if (pending) return;
+			if (live && !uploading && !trackId) return say("Select a recording to edit.");
+			const start = revision, current = () => start === revision;
+			busy(true);
+			try {
+				if (!await bind(current) || !current()) return;
+				const response = await run({
+					...ticket,
+					...trackId ? { track_id: trackId } : {}
+				}, current);
+				if (!current()) return;
+				if (response?.ok === false) throw Error("This action needs review.");
+				if (!await bind(current) || !current()) return;
+				publish(response);
+			} catch (e) {
+				if (!current()) return;
+				if ([
+					403,
+					404,
+					409,
+					423
+				].includes(e?.status)) reset();
+				else {
+					failure?.();
+					if (ticket && live) try {
+						if (!await bind(current) || !current()) return;
+					} catch {
+						if (!current()) return;
+						reset();
+					}
+				}
+				say("Audio action did not finish. Check the recording and current session.");
+			} finally {
+				if (current()) busy(false);
+			}
+		}
 		const fileInput = el("input", {
 			id: "hgAudioFileInput",
 			type: "file",
@@ -17236,60 +17400,58 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			items.push(p("End of queue.", "quiet"));
 			queueOut.replaceChildren(...items);
 		}
+		let pickerRevision = null;
+		fileInput.onclick = () => {
+			pickerRevision = revision;
+		};
+		fileInput.oncancel = () => {
+			pickerRevision = null;
+		};
 		fileInput.onchange = async () => {
+			const selected = pickerRevision;
+			pickerRevision = null;
 			const file = fileInput.files?.[0];
-			if (!file) return;
-			if (queue.length >= 64) {
-				const evicted = queue.shift();
-				if (evicted?.url?.startsWith("blob:")) try {
-					URL.revokeObjectURL(evicted.url);
-				} catch {}
-			}
-			const ab = await file.arrayBuffer();
-			let url = null;
+			fileInput.value = "";
+			if (!file || selected !== null && selected !== revision) return;
+			if (file.size === 0 || file.size > MAX_AUDIO) return say("Select a nonempty audio file up to 32 MiB.");
+			let url = null, queued = false;
 			try {
-				url = URL.createObjectURL(new Blob([ab], { type: audioMime(file.name) }));
-			} catch {
-				if (!live) url = "local://" + file.name;
-			}
-			if (!live) {
-				queue.push({
-					name: file.name,
-					url,
-					duration: "local"
-				});
-				renderQueue();
-				player.src = url;
-				say("Offline playback queued: " + file.name);
-				fileInput.value = "";
-				return;
-			}
-			try {
-				const bytes = new Uint8Array(ab);
-				let b64;
-				if (typeof Buffer === "function") b64 = Buffer.from(bytes).toString("base64");
-				else {
-					let bin = "";
-					for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-					b64 = btoa(bin);
-				}
-				const up = await coord.uploadAudio(file.name, b64);
-				const dur = up?.track?.duration_s != null ? Number(up.track.duration_s).toFixed(1) + "s" : "server";
-				queue.push({
-					name: file.name,
-					url,
-					duration: dur
-				});
-				renderQueue();
-				if (url) player.src = url;
-				say("Uploaded: " + file.name);
-			} catch (e) {
-				if (url?.startsWith("blob:")) try {
-					URL.revokeObjectURL(url);
-				} catch {}
-				say(e.message);
+				await act(async (session, current) => {
+					const ab = await file.arrayBuffer();
+					if (!current()) return;
+					if (!ab.byteLength || ab.byteLength > MAX_AUDIO || file.size != null && file.size !== ab.byteLength) throw Error("Recording size changed.");
+					url = playable(new Blob([ab], { type: audioMime(file.name) }));
+					if (!live) return {};
+					const { profile_generation, stop_generation } = session;
+					return coord.uploadAudio(file.name, ab, {
+						profile_generation,
+						stop_generation
+					});
+				}, (up) => {
+					if (live && !up?.track_id) throw Error("Recording was not saved.");
+					if (queue.length >= 64) release(queue.shift().url);
+					const duration = up?.track?.duration_s != null ? Number(up.track.duration_s).toFixed(1) + "s" : "local";
+					queue.push({
+						name: file.name,
+						url,
+						duration
+					});
+					queued = true;
+					trackId = up?.track_id ?? null;
+					edlOps.length = 0;
+					edlOut.replaceChildren();
+					humOut.replaceChildren();
+					narrationOut.replaceChildren();
+					clearResult();
+					loopRange = null;
+					player.loop = false;
+					loopStart.value = loopEnd.value = "";
+					renderQueue();
+					player.src = url;
+					say(live ? "Recording added." : "Recording ready for local playback.");
+				}, null, true);
 			} finally {
-				fileInput.value = "";
+				if (!queued) release(url);
 			}
 		};
 		const edlStart = el("input", {
@@ -17316,116 +17478,160 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		function renderEdl() {
 			edlOut.replaceChildren(...edlOps.map((op, i) => el("div", { className: "hold-frame" }, el("strong", {}, "Op " + (i + 1) + " · " + op.kind), p("start " + op.start + " · end " + op.end + " · gain " + op.gain, "quiet"))), p(edlOps.length ? edlOps.length + " reversible EDL op(s)" : "No EDL ops yet.", "quiet"));
 		}
-		const trimBtn = button("Add trim", async () => {
+		const trimBtn = button("Add trim", () => {
 			const op = {
 				kind: "add_trim",
 				start: Number(edlStart.value),
 				end: Number(edlEnd.value),
 				gain: Number(edlGain.value)
 			};
-			edlOps.push(op);
-			renderEdl();
-			if (live) try {
-				await coord.audioEdl({
-					op: "trim",
-					start: op.start,
-					end: op.end,
-					gain: op.gain
-				});
+			return act((session) => live ? coord.audioEdl({
+				...session,
+				op: "trim",
+				start: op.start,
+				end: op.end,
+				gain: op.gain
+			}) : null, () => {
+				edlOps.push(op);
+				invalidateResult();
 				say("Trim added.");
-			} catch (e) {
-				say(e.message);
-			}
+			});
 		});
 		trimBtn.id = "hgAudioTrimBtn";
-		const undoBtn = button("Undo op", async () => {
+		const undoBtn = button("Undo op", () => act((session) => live ? coord.audioEdl({
+			...session,
+			op: "undo"
+		}) : null, () => {
 			const op = edlOps.pop();
-			renderEdl();
-			if (live) try {
-				await coord.audioEdl({ op: "undo" });
-				say("Undid: " + (op ? op.kind : "nothing"));
-			} catch (e) {
-				say(e.message);
-			}
-			else say(op ? "Undid local op: " + op.kind : "Nothing to undo.");
-		});
+			invalidateResult();
+			say(op ? "Last edit undone." : "Nothing to undo.");
+		}));
 		undoBtn.id = "hgAudioUndoBtn";
-		const renderBtn = button("Render working copy", async () => {
-			if (live) try {
-				const res = await coord.audioEdl({
-					op: "render",
-					ops: edlOps.slice()
-				});
-				const outLabel = res?.download || res?.render?.output_path || "rendered";
-				const outSha = res?.render?.sha256 ? " · sha256 " + res.render.sha256.slice(0, 12) : "";
-				renderEdl();
-				edlOut.append(p("Rendered working copy: " + outLabel + outSha, "quiet"));
-				say("Rendered working copy." + (res && res.download ? " · " + res.download : ""));
-			} catch (e) {
-				say(e.message);
+		const resultOut = el("div", {
+			id: "hgAudioResultOut",
+			"aria-live": "polite"
+		});
+		let resultUrl = null;
+		function clearResult() {
+			if (resultUrl && player.src === resultUrl) {
+				player.pause();
+				if (queue.length) player.src = queue[queue.length - 1].url;
+				else if (player.removeAttribute) player.removeAttribute("src");
+				else player.src = "";
+				player.load();
 			}
-			else say("Offline: " + edlOps.length + " reversible op(s) kept locally (no server render).");
+			release(resultUrl);
+			resultUrl = null;
+			resultOut.replaceChildren();
+		}
+		function invalidateResult() {
+			clearResult();
+			renderEdl();
+			narrationOut.replaceChildren();
+		}
+		async function withOutput(request, current) {
+			const res = await request;
+			if (!current()) return;
+			if (!res?.output_url || typeof res.task_id !== "string" || !res.task_id) throw Error("Missing working copy.");
+			const blob = await coord.audioOutput(res.task_id);
+			if (!blob?.size) throw Error("Empty working copy.");
+			if (current()) return {
+				...res,
+				blob
+			};
+		}
+		function showResult(res) {
+			clearResult();
+			if (!res?.blob) return;
+			resultUrl = playable(res.blob);
+			const name = "hive-audio." + ({
+				"audio/mpeg": "mp3",
+				"audio/flac": "flac",
+				"audio/ogg": "ogg"
+			}[res.blob.type] || "wav");
+			player.src = resultUrl;
+			resultOut.append(el("a", {
+				href: resultUrl,
+				download: name
+			}, "Save the working copy"));
+		}
+		const renderBtn = button("Render working copy", () => {
+			if (!live) return say("Edits are kept locally. Connect to HIVE to render audio.");
+			if (pending) return;
+			invalidateResult();
+			return act((session, current) => withOutput(coord.audioEdl({
+				...session,
+				op: "render",
+				ops: edlOps.slice()
+			}), current), (res) => {
+				showResult(res);
+				renderEdl();
+				edlOut.append(p("Rendered working copy.", "quiet"));
+				say("Rendered working copy.");
+			}, invalidateResult);
 		});
 		renderBtn.id = "hgAudioRenderBtn";
 		const humOut = el("div", {
 			id: "hgAudioHumOut",
 			"aria-live": "polite"
 		});
-		const humBtn = button("Analyze hum -> notes", async () => {
+		const humBtn = button("Analyze hum -> notes", () => {
 			if (!live) {
-				humOut.replaceChildren(p("Offline: hum analysis requires the Coordinator."));
+				humOut.replaceChildren(p("Connect to HIVE to analyze a recording."));
 				return;
 			}
-			try {
+			return act((session) => {
 				humOut.replaceChildren(p("Analyzing hum…", "quiet"));
-				const res = await coord.audioHum({});
+				return coord.audioHum(session);
+			}, (res) => {
 				const notes = Array.isArray(res?.notes) ? res.notes : [];
 				humOut.replaceChildren(...notes.map((n) => el("div", { className: "hold-frame" }, el("strong", {}, n.note_name ?? n.note ?? n.pitch ?? "note"), p(n.hz_median != null ? n.hz_median + " Hz · midi " + n.midi : n.confidence != null ? "confidence " + n.confidence : "", "quiet"))), p("Hum analysis complete (" + notes.length + " note(s))."));
-			} catch (e) {
-				humOut.replaceChildren(p(e.message));
-			}
+			}, () => humOut.replaceChildren());
 		});
 		humBtn.id = "hgAudioHumBtn";
 		const narrationOut = el("div", {
 			id: "hgAudioNarrationOut",
 			"aria-live": "polite"
 		});
-		const narrationBtn = button("Clean, level & caption", async () => {
+		const narrationBtn = button("Clean, level & caption", () => {
 			if (!live) {
-				narrationOut.replaceChildren(p("Offline: narration cleanup requires the Coordinator."));
+				narrationOut.replaceChildren(p("Connect to HIVE for narration cleanup."));
 				return;
 			}
-			try {
+			if (pending) return;
+			invalidateResult();
+			return act((session, current) => {
 				narrationOut.replaceChildren(p("Cleaning, leveling and captioning…", "quiet"));
-				const res = await coord.audioNarration({});
-				const kids = [p("Cleaned: " + (res && res.cleaned ? "yes" : "no") + " · Level: " + ((res && res.level) ?? "normal") + " · Captions: " + (res && res.captions ? res.captions.length : 0))];
+				return withOutput(coord.audioNarration(session), current);
+			}, (res) => {
+				showResult(res);
+				const kids = [p("Cleaned: " + (res?.cleaned ? "yes" : "no") + " · Level: " + (res?.level ?? "normal") + " · Captions: " + (res?.captions?.length ?? 0))];
 				if (res?.srt) kids.push(el("pre", {
 					className: "quiet",
 					style: "white-space:pre-wrap;margin:4px 0"
 				}, String(res.srt).slice(0, 600)));
 				narrationOut.replaceChildren(...kids);
-			} catch (e) {
-				narrationOut.replaceChildren(p(e.message));
-			}
+			}, invalidateResult);
 		});
 		narrationBtn.id = "hgAudioNarrationBtn";
 		function panel() {
 			return [
-				h("Audio Studio Panel (H3 · Rank 31-33)"),
-				p("Music library, A-B loop, reversible EDL, hum-to-note and narration cleanup. Local <audio> playback works fully offline.", "quiet"),
-				h("Music library & playback (Rank 31 · offline)"),
+				h("Audio Studio"),
+				p(live ? "Listen to a recording, edit a copy or turn a hum into notes. Your original stays on this device." : "Listen and set a loop offline. Editing and analysis need the local HIVE connection.", "quiet"),
+				h("Recording and playback"),
 				el("label", { className: "line" }, "Local audio file", fileInput),
 				row(loopStart, loopEnd, applyLoopBtn),
 				row(speed),
 				player,
+				resultOut,
 				queueOut,
-				h("Reversible Audio EDL (Ranks 32-33)"),
+				h("Edit a copy"),
 				el("label", { className: "line" }, "Start (s)", edlStart),
 				el("label", { className: "line" }, "End (s)", edlEnd),
 				el("label", { className: "line" }, "Gain", edlGain),
 				row(trimBtn, undoBtn, renderBtn),
 				edlOut,
-				h("Hum-to-note (Rank 32)"),
+				h("Find notes in a hum"),
 				row(humBtn),
 				humOut,
 				h("Narration clean, level & captions (Rank 33)"),
@@ -17433,7 +17639,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				narrationOut
 			];
 		}
-		return { panel };
+		return {
+			panel,
+			reset
+		};
 	}
 	// interface/genesis/focus5-panels.mjs
 	var OFFLINE$11 = "Offline on this device — coordinator unavailable.";
@@ -17584,8 +17793,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 			try {
 				const res = await coord.factoryCatalog();
-				if (typeof res?.count === "number" && typeof res?.total === "number") catalogBadge.textContent = "Catalog: " + res.count + "/" + res.total + " verified";
-				else {
+				if (typeof res?.count === "number" && typeof res?.total === "number") {
+					const status = typeof res.blocked_count === "number" && typeof res.operation_count === "number" ? " · " + (res.operation_count - res.blocked_count) + " checked at run time · " + res.blocked_count + " unavailable here" : "";
+					catalogBadge.textContent = "Catalog · " + res.count + "/" + res.total + " tools linked" + status;
+				} else {
 					const n = Array.isArray(res?.items) ? res.items.length : (res && res.count) ?? 0;
 					catalogBadge.textContent = "Catalog: " + n + " item(s)";
 				}
@@ -25841,6 +26052,502 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		};
 	}
 	var createOpsPanel = buildOpsPanel;
+	// interface/genesis/circles.mjs
+	var glyphs = {
+		star: "✦",
+		diamond: "◆",
+		hexagon: "⬡",
+		flower: "✿"
+	};
+	var quiet = (text) => p(text, "quiet");
+	var strong = (text) => el("strong", {}, text);
+	var details = (label, ...kids) => el("details", {}, el("summary", {}, label), ...kids);
+	var field = (label, props) => el("input", {
+		"aria-label": label,
+		placeholder: label,
+		autocomplete: "off",
+		...props
+	});
+	var handle = (id) => "@" + id.slice(-8);
+	var select = (label, pairs) => el("select", { "aria-label": label }, ...pairs.map(([value, name]) => el("option", { value }, name)));
+	function badge({ glyph, accent }) {
+		const mark = el("span", { "aria-hidden": "true" }, glyphs[glyph] || "");
+		if (/^#[0-9a-f]{6}$/i.test(accent)) mark.style.color = accent;
+		mark.style.fontSize = "1.65em";
+		return mark;
+	}
+	function createCirclesPanel(api) {
+		const client = api.coordinator;
+		const root = el("section", {
+			id: "hgCircles",
+			"aria-label": "Local circles"
+		});
+		const status = el("div", {
+			role: "status",
+			"aria-live": "polite"
+		});
+		const body = el("div");
+		let epoch = 0, busy = false, model = null, selected = "", tab = "Circles", author = "";
+		function reset() {
+			epoch++;
+			busy = false;
+			model = null;
+			selected = author = "";
+			tab = "Circles";
+			status.replaceChildren();
+			body.replaceChildren();
+			root.replaceChildren();
+		}
+		function fail(error) {
+			if ([
+				401,
+				403,
+				409
+			].includes(error?.status)) {
+				body.replaceChildren();
+				model = null;
+				selected = author = "";
+			}
+			status.replaceChildren(p(String(error?.message || "Could not open Circles.")), button("Reload", () => load()));
+		}
+		async function load(note = "", code = "", hint = null) {
+			const token = ++epoch;
+			busy = true;
+			try {
+				const data = await client.circles();
+				if (token !== epoch) return;
+				if (model && (data.profile !== model.profile || data.profile_generation !== model.profile_generation)) {
+					tab = "Circles";
+					selected = author = note = code = "";
+				}
+				model = data;
+				const focus = hint?.profile === data.profile && hint.profile_generation === data.profile_generation && data.drafts?.find((item) => item.item_id === hint.draft_id);
+				if (focus) {
+					tab = "My tools";
+					author = "";
+					note = "Saved privately. Only this profile can use this draft.";
+				}
+				if (!data.circles.some((g) => g.circle_id === selected)) selected = data.circles[0]?.circle_id || "";
+				status.replaceChildren(...note ? [p(note)] : []);
+				if (code) {
+					const invite = field("Single-use invite", {
+						value: code,
+						readOnly: true,
+						spellcheck: false
+					});
+					status.append(quiet("For one other local profile. Expires after 24 hours."), row(invite, button("Select code", () => invite.select()), button("Hide", () => status.replaceChildren())));
+				}
+				draw();
+				if (focus) [...body.querySelectorAll("[data-circle-draft]")].find((node) => node.dataset.circleDraft === focus.item_id)?.focus();
+			} catch (error) {
+				if (token === epoch) fail(error);
+			} finally {
+				if (token === epoch) busy = false;
+			}
+		}
+		async function act(action, values = {}, note = "", files = null) {
+			if (busy || !model) return;
+			const token = epoch;
+			busy = true;
+			status.replaceChildren();
+			try {
+				const reply = await client.circleAction({
+					profile: model.profile,
+					profile_generation: model.profile_generation,
+					action,
+					...values
+				});
+				if (token !== epoch) return;
+				if (action === "keep") return await load(note, "", reply);
+				if (action === "prepare") {
+					if (reply.recipe?.action === "circle_slot" !== Boolean(files)) throw new Error("The tool changed. Reopen Circles and choose your files again.");
+					await api.runRecipe(reply.recipe, () => {
+						if (token === epoch) return load("Completed. Your output stays in your profile.");
+					}, {
+						circle_use_id: reply.use_id,
+						...files ? { input_files: files } : {}
+					});
+					return;
+				}
+				if (reply.circle_id) selected = reply.circle_id;
+				await load(note, reply.code);
+			} catch (error) {
+				if (token === epoch) fail(error);
+			} finally {
+				if (token === epoch) busy = false;
+			}
+		}
+		function controls(group) {
+			const circle_id = group.circle_id;
+			if (!group.owner) return button("Leave circle", () => {
+				if (globalThis.confirm("Leave this circle and remove your shares here?")) act("leave", { circle_id }, "You left the circle.");
+			});
+			const invite = button(group.invite_active ? "Replace invite" : "Invite a member", () => act("invite", { circle_id }, "Share this code in person. It will only be shown once."));
+			const revoke = button("Revoke invite", () => act("revoke", { circle_id }, "Invite revoked."));
+			return details("Manage members", row(invite, ...group.invite_active ? [revoke] : []), ...group.members.map((member) => line(handle(member), button("Remove member", () => {
+				if (globalThis.confirm("Remove " + handle(member) + " and their shares here?")) act("remove", {
+					circle_id,
+					member
+				}, "Member removed.");
+			}))));
+		}
+		function starter() {
+			const name = field("New circle name", { maxLength: 40 });
+			const code = field("One-time code", {
+				maxLength: 20,
+				spellcheck: false
+			});
+			const box = details("Create or join a circle", row(name, button("Create circle", () => act("create", { name: name.value }, "Private circle created."), "primary")), row(code, button("Join circle", () => act("join", { code: code.value }, "You joined this circle."))), quiet("An owner can invite another profile on this device. Only members see private shares."));
+			box.open = !model.circles.length;
+			return box;
+		}
+		function shareTools(circle_id) {
+			const choices = model.shareable.filter((x) => !x.circle_use_id);
+			const box = details("Share a tool", quiet("Members get the settings below. Your prompt, files, commands and output stay private."));
+			if (!choices.length) box.append(p("Finish a creation or file tool in Genie first. Try “Draw a blue rose with 12 petals” or “Convert this CSV to Excel.”"));
+			else {
+				const pick = select("Verified creation", choices.map((x) => [x.task_id, x.label]));
+				const settings = quiet("");
+				pick.onchange = () => {
+					settings.textContent = pick.selectedOptions[0].textContent;
+				};
+				pick.onchange();
+				box.append(row(pick), settings, row(button("Share settings", () => act("share", {
+					circle_id,
+					task_id: pick.value
+				}, "Members can now review and run this tool."), "primary")));
+			}
+			return [box, badgeDesigner(circle_id)];
+		}
+		function badgeDesigner(circle_id = "") {
+			const glyph = select("Badge shape", Object.entries(glyphs).map(([id, shape]) => [id, shape + " " + id]));
+			const color = field("Badge color", {
+				type: "color",
+				value: "#c595f6"
+			});
+			const preview = el("span");
+			const update = () => preview.replaceChildren(badge({
+				glyph: glyph.value,
+				accent: color.value
+			}));
+			color.oninput = glyph.onchange = update;
+			update();
+			const submit = () => {
+				const style = {
+					glyph: glyph.value,
+					accent: color.value
+				};
+				return circle_id ? act("style", {
+					circle_id,
+					...style
+				}, "Badge shared.") : act("keep_badge", style, "Badge saved privately. Wear it during a run to mark it worn.");
+			};
+			return details(circle_id ? "Design a circle badge" : "Design a private badge", quiet(circle_id ? "Members can wear the badge here. The shape and color are the only shared settings." : "Preview your shape and color. Your badge stays in this profile."), row(preview, glyph, color, button(circle_id ? "Share badge" : "Keep badge", submit)));
+		}
+		function fileControls(item, circle_id) {
+			const { accept, min, max } = item.input_slot;
+			if (![
+				".csv:1:1",
+				".pdf:2:12",
+				".png,.jpg,.jpeg,.webp:1:1",
+				".png,.jpg,.jpeg,.webp:1:12"
+			].includes([
+				accept,
+				min,
+				max
+			].join(":"))) return quiet("The selected tool needs a newer file picker.");
+			let files = [];
+			const suffixes = accept.split(",");
+			const picker = field("Your files for this tool", {
+				type: "file",
+				accept,
+				multiple: max > 1
+			});
+			const list = el("div", { "aria-label": "Selected files in order" });
+			const note = quiet("");
+			note.setAttribute("role", "status");
+			const review = button("Review with my files", () => {
+				if (busy || files.length < min || files.length > max || !list.isConnected) return;
+				const chosen = files;
+				files = [];
+				render();
+				act("prepare", {
+					circle_id,
+					item_id: item.item_id
+				}, "", chosen);
+			}, "primary");
+			const render = () => {
+				list.replaceChildren();
+				note.textContent = "";
+				review.disabled = files.length < min || files.length > max;
+				files.forEach((file, i) => {
+					const before = i > 0 ? [button("Move earlier", () => {
+						files.splice(i - 1, 0, files.splice(i, 1)[0]);
+						render();
+					})] : [];
+					list.append(row(quiet(i + 1 + ". " + file.name), ...before, button("Remove file", () => {
+						files.splice(i, 1);
+						render();
+					})));
+				});
+			};
+			picker.onchange = () => {
+				const added = Array.from(picker.files || []);
+				picker.value = "";
+				if (!added.length) return;
+				const next = max === 1 ? added : [...files, ...added];
+				if (next.length > max || next.some((f) => !f.size || !suffixes.some((s) => f.name.toLowerCase().endsWith(s))) || next.reduce((bytes, f) => bytes + f.size, 0) > 8388608 || new Set(next.map((f) => f.name.normalize().toLowerCase())).size !== next.length) {
+					note.textContent = "Use distinct, nonempty files of the listed types, up to 8 MiB total.";
+					return;
+				}
+				files = next;
+				render();
+			};
+			render();
+			return details("Choose your files", quiet("Choose " + (max === 1 ? "one file" : min + "–" + max + " files") + " · " + suffixes.join(", ") + " · 8 MiB total. Your files and results stay in your profile."), picker, list, note, row(review));
+		}
+		function reviewTool(item, circle_id) {
+			if (typeof api.runRecipe !== "function") return quiet("The local approval screen is unavailable in this build.");
+			return item.input_slot ? fileControls(item, circle_id) : row(button("Review and run", () => act("prepare", {
+				circle_id,
+				item_id: item.item_id
+			}), "primary"));
+		}
+		function privateTools() {
+			const drafts = model.drafts || [];
+			const originals = model.shareable.filter((item) => !item.circle_use_id);
+			body.append(h("My tools"), quiet("Keep reusable settings here without inviting anyone. Each run needs your approval and any new files you choose."));
+			const choices = originals.filter((item) => !item.kept_id);
+			if (choices.length) {
+				const pick = select("Original result", choices.map((item) => [item.task_id, item.label]));
+				body.append(row(pick, button("Keep as tool", () => act("keep", { task_id: pick.value }))));
+			}
+			if (!drafts.length) body.append(quiet(choices.length ? "Choose a finished tool above to keep it privately." : "Ask Genie to draw a rose or convert a CSV to Excel, then choose Keep as tool on the result."));
+			for (const item of drafts) {
+				const item_id = item.item_id;
+				const draft = el("article", {
+					className: "hold-frame",
+					"data-circle-draft": item_id,
+					tabIndex: -1,
+					"aria-label": item.label || "Unavailable private tool"
+				});
+				draft.append(strong(item.label || "Private tool on hold"), quiet("Private draft" + (item.tried ? " · Tried this season" : "")));
+				if (item.available) {
+					draft.append(reviewTool(item, ""));
+					const source = originals.find((entry) => entry.kept_id === item_id);
+					if (source && model.circles.length) {
+						const pick = select("Share with a circle", model.circles.map((group) => [group.circle_id, group.name]));
+						draft.append(details("Share a separate version", quiet("Only the settings go to members. The draft stays private."), row(pick, button("Share settings", () => act("share", {
+							circle_id: pick.value,
+							task_id: source.task_id
+						}, "Shared a separate version. This draft stays private.")))));
+					} else if (!source) draft.append(quiet("A recent original result is required to share these settings."));
+				} else draft.append(quiet("The original settings are paused, under review or no longer accepted."));
+				draft.append(row(button("Remove draft", () => {
+					if (globalThis.confirm("Remove this private draft and cancel its open reviews? Your results and separate shares will remain.")) act("discard", { item_id }, "Private draft removed.");
+				})));
+				body.append(draft);
+			}
+			body.append(h("My badges"), badgeDesigner());
+			for (const item of model.private_badges || []) {
+				const item_id = item.item_id;
+				const card = el("article", {
+					className: "hold-frame",
+					"data-private-badge": item_id
+				});
+				if (item.available) {
+					card.append(row(badge(item), strong(item.glyph + " · " + item.accent)), quiet(item.tried ? "Worn this season" : "Wear during a private tool or free-track run."), row(model.equipped === item_id ? button("Remove badge", () => act("unequip")) : button("Wear badge", () => act("equip", {
+						item_id,
+						circle_id: ""
+					}, "Private badge equipped."))));
+					if (model.circles.length) {
+						const group = select("Share badge with a circle", model.circles.map((g) => [g.circle_id, g.name]));
+						card.append(details("Share a separate badge", row(group, button("Share badge", () => act("style", {
+							circle_id: group.value,
+							glyph: item.glyph,
+							accent: item.accent
+						}, "Shared a separate badge. This one stays private.")))));
+					}
+				} else card.append(quiet("This badge is on hold."));
+				card.append(button("Delete private badge", () => {
+					if (globalThis.confirm("Remove this private badge? Separate shared badges will remain.")) act("discard", { item_id }, "Private badge removed.");
+				}));
+				body.append(card);
+			}
+		}
+		function card(item, circle_id, creator = false) {
+			const { item_id, creator_id } = item;
+			const card = el("article", {
+				className: "hold-frame",
+				"data-circle-item": item_id
+			});
+			const title = item.label || (item.glyph ? item.glyph + " badge " + item.accent : "Shared " + item.type);
+			const who = button(handle(creator_id), () => {
+				author = creator_id;
+				draw();
+			});
+			who.title = "See this creator’s shared work";
+			card.append(row(...item.glyph ? [badge(item)] : [], strong(title)), row(who, quiet((item.mine ? "Yours · " : "") + (item.tier === "communal" ? "Free community" : "Private circle"))));
+			if (item.tried) card.append(quiet(item.type === "tool" ? "Tried this season" : "Worn this season"));
+			if (item.returning) card.append(quiet("In the community since an earlier season"));
+			if (!item.available) card.append(quiet(item.flagged ? "On hold for a safety report." : item.paused ? "Paused by the creator." : "This version failed its integrity or settings check."));
+			else if (!creator && !circle_id && item.tier !== "communal") card.append(quiet("This version has no active share. Choose a group in My creations."));
+			else if (!creator) {
+				if (item.type === "tool") card.append(reviewTool(item, circle_id));
+				else {
+					const here = model.equipped === item_id && model.equipped_circle === circle_id;
+					card.append(row(here ? button("Remove badge", () => act("unequip")) : button("Wear badge", () => act("equip", {
+						item_id,
+						circle_id
+					}, "Badge equipped for this profile."))));
+				}
+			}
+			const report = button(item.reported ? "Withdraw my report" : "Report a safety issue", () => {
+				if (item.reported || globalThis.confirm("This will pause the version for everyone until the report clears.")) act(item.reported ? "unflag" : "flag", { item_id });
+			});
+			card.append(details("Version and safety", quiet("Version " + item.version + " · " + item.license_boundary), quiet(item.content_hash), row(report)));
+			if (creator) card.append(...ownerTools(item));
+			return card;
+		}
+		function ownerTools(item) {
+			const { item_id, metrics: m } = item;
+			const featured = model.tracks[item.type].indexOf(item_id);
+			const toggle = (value, on, off, yes, no) => button(value ? yes : no, () => act(value ? on : off, { item_id }));
+			const where = details("Choose private circles", ...model.circles.map((g) => {
+				const circle_id = g.circle_id, shared = item.circles.includes(circle_id);
+				return line(g.name, button(shared ? "Unshare" : "Share here", () => act(shared ? "unshare" : "extend", {
+					circle_id,
+					item_id
+				})));
+			}));
+			return [
+				quiet(m.circle_adoptions + " active members · " + m.independent_circles + " independent circles · " + Math.round(m.retention_14d * 100) + "% returned · score " + m.active_promotion_score),
+				...featured >= 0 ? [quiet("Featured · " + model.season + " · Slot " + (featured + 1))] : [],
+				where,
+				row(toggle(item.paused, "resume", "pause", "Resume", "Pause everywhere"), toggle(item.discovery, "private", "discover", "Keep in circles", "Allow free discovery"), ...item.type === "cosmetic" ? [toggle(item.in_set, "uncurate", "curate", "Remove from Set Style", "Add to Set Style")] : []),
+				quiet(!item.discovery ? "Discovery is off." : !item.available ? "Discovery is paused." : item.tier === "communal" ? "Listed in the local community library." : "Discovery allowed when the origin and four other independent circles qualify."),
+				...item.store_usage_met ? [quiet("Store usage gates met. Licensing, signed consent and payouts remain disabled.")] : []
+			];
+		}
+		function freeTracks() {
+			const { tool, cosmetic } = model.progress || {
+				tool: 0,
+				cosmetic: 0
+			};
+			body.append(h(model.season + " · Free Battle Pass"), strong("Your season · " + tool + (tool === 1 ? " tool tried" : " tools tried") + " · " + cosmetic + (cosmetic === 1 ? " badge worn" : " badges worn")), quiet("Run a tool to mark it tried. Wear a badge during that run to mark it worn. Your progress is private and every slot is free now."), quiet("Choose both in one circle, or pair a private tool or badge with anything from the free tracks."));
+			const featured = /* @__PURE__ */ new Set();
+			for (const [kind, name] of [["tool", "Community Utility Track"], ["cosmetic", "Cosmetic Track"]]) {
+				const items = model.tracks[kind].map((id) => model.items.find((item) => item.item_id === id)).filter((item) => item?.available && item.type === kind && item.tier === "communal");
+				body.append(h(name));
+				if (!items.length) {
+					body.append(quiet("No creations have met the local promotion requirements yet."));
+					continue;
+				}
+				const count = items.filter((item) => item.tried).length;
+				const label = count + " of " + items.length + (kind === "tool" ? " featured tools tried" : " featured badges worn");
+				body.append(row(el("progress", {
+					max: items.length,
+					value: count,
+					"aria-label": label
+				}), quiet(label)));
+				for (let start = 0; start < items.length; start += 4) {
+					const batch = items.slice(start, start + 4);
+					const done = batch.filter((item) => item.tried).length;
+					const tier = details("Tier " + (start / 4 + 1) + " · " + done + " of " + batch.length);
+					tier.open = start === 0 || done < batch.length;
+					for (const [offset, item] of batch.entries()) {
+						featured.add(item.item_id);
+						tier.append(quiet("Slot " + (start + offset + 1)), card(item, ""));
+					}
+					body.append(tier);
+				}
+			}
+			const other = model.items.filter((item) => item.tier === "communal" && item.available && !featured.has(item.item_id));
+			if (other.length) body.append(h("Community library"), ...other.map((item) => card(item, "")));
+			const held = model.items.filter((item) => item.tier === "communal" && item.reported);
+			if (held.length) body.append(h("Your safety reports"), ...held.map((item) => card(item, "")));
+			if (!featured.size) body.append(row(button("Try a private tool", () => {
+				tab = "My tools";
+				draw();
+			}), button("Open my circles", () => {
+				tab = "Circles";
+				draw();
+			})));
+			body.append(quiet("Each quarter starts fresh. Creator credit and eligible community versions stay in the library."));
+		}
+		function draw() {
+			const equipped = [...model.items, ...model.private_badges || []].find((i) => i.item_id === model.equipped);
+			const nav = [
+				"Circles",
+				"My tools",
+				"Free tracks",
+				"My creations"
+			].map((value) => {
+				const btn = button(value, () => {
+					tab = value;
+					author = "";
+					status.replaceChildren();
+					draw();
+				});
+				btn.setAttribute("aria-pressed", String(value === tab && !author));
+				return btn;
+			});
+			body.replaceChildren(row(...equipped ? [badge(equipped)] : [], strong("On this device"), ...model.actor ? [quiet(handle(model.actor))] : [], ...equipped ? [button("Remove badge", () => act("unequip"))] : []), row(...nav, button("Refresh", () => load())));
+			if (author) {
+				body.append(h("Work by " + handle(author)), button("Back", () => {
+					author = "";
+					draw();
+				}), ...model.items.filter((item) => item.creator_id === author).map((item) => card(item, item.tier === "communal" ? "" : item.circles[0] || "")));
+				return;
+			}
+			if (tab === "Circles") {
+				const group = model.circles.find((g) => g.circle_id === selected);
+				if (group) {
+					const pick = select("Current circle", model.circles.map((g) => [g.circle_id, g.name]));
+					pick.value = selected;
+					pick.onchange = () => {
+						selected = pick.value;
+						status.replaceChildren();
+						draw();
+					};
+					body.append(row(pick, quiet(group.count + (group.count === 1 ? " member" : " members"))), controls(group), ...shareTools(selected), h("Shared here"));
+					const items = model.items.filter((item) => item.circles.includes(selected));
+					body.append(...items.map((item) => card(item, selected)));
+					if (!items.length) body.append(quiet("Share a verified tool or design the first badge for this group."));
+				}
+				body.append(starter());
+			} else if (tab === "My tools") privateTools();
+			else if (tab === "Free tracks") freeTracks();
+			else {
+				const mine = model.items.filter((item) => item.mine);
+				body.append(h("Your shared versions"), quiet("Allow discovery to make eligible work available to other profiles on this device."));
+				if (!mine.length) body.append(quiet("Your versions will appear after you share a tool or a badge."));
+				body.append(...mine.map((item) => card(item, "", true)));
+				const set = mine.filter((item) => item.in_set);
+				if (set.length) body.append(h("Set Style draft"), row(...set.map((item) => item.available ? row(badge(item), quiet(item.glyph + " " + item.accent)) : quiet("Unavailable version"))));
+				body.append(details("Store and payouts", quiet("Store access requires 14 days in the community, then 25 independent circles or top-quarter retention."), quiet("Creator approval, rights checks and verified payout destinations are unavailable. No checkout or balances are connected."), quiet("Tools can only enter a named, fixed bundle. Only cosmetics qualify for random packs.")));
+			}
+			body.append(details("How free discovery works", quiet("Five independent circles, including the original group, and 60% of week-one users returning in week two. Safety reports pause the version."), quiet("Promotion counts a completed approved session of at least " + model.minimum_ms / 1e3 + " seconds from opening review through completion. Waiting or wearing a badge alone earns nothing. Creators cannot promote their own work by running it."), quiet("Only the last 14 days count for promotion. Older records clear on the next change. The group, alias, time and duration stay on this device."), quiet("Private season marks include quick runs and your own creations. Only distinct versions you can still use appear in your counts."), button("Recalculate now", () => act("refresh", {}, "Local discovery updated."))));
+		}
+		function panel() {
+			reset();
+			const hint = api.state?.circleDraft;
+			if (api.state && hint) delete api.state.circleDraft;
+			root.append(status, body);
+			if (client?.baseUrl === "kiosk://native") status.append(h("Open your local circles"), p("Press Super + Space, then choose Circles to join a group or review a shared tool."), quiet("The native approval window keeps your credentials and private profile on this device."));
+			else if (!client?.isLive?.() || !client.circles || !client.circleAction) status.append(quiet("Open the local HIVE Coordinator and choose a private profile to use Circles."));
+			else {
+				status.append(quiet("Opening your circles…"));
+				load("", "", hint);
+			}
+			return [root];
+		}
+		return {
+			panel,
+			reset,
+			dispose: reset
+		};
+	}
 	// interface/genesis/hearth-panels.mjs
 	var OFFLINE = "Offline mode: connect the loopback HIVE Coordinator to view the local P0 Hearth Ledger and encrypted notes.";
 	function textNode(tag, text, attrs = {}) {
@@ -26077,6 +26784,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	// interface/genesis/places.mjs
 	var keyOf = (s) => s[0].toUpperCase() + s.slice(1);
 	var names = {
+		create: "Create",
+		circles: "Circles",
 		settings: "Settings",
 		messages: "Messages",
 		clock: "Clock",
@@ -26142,6 +26851,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	};
 	var pageTitle = (k) => Object.hasOwn(names, k) ? names[k] : void 0;
 	var ALWAYS_VISIBLE_PLACES = /* @__PURE__ */ new Set([
+		"create",
+		"circles",
 		"photo",
 		"voice",
 		"audio",
@@ -26228,6 +26939,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const pipeline3DPanel = createPipeline3DPanel(api);
 		const harnessPanel = createHarnessPanel(api);
 		const privatePanels = {
+			circles: createCirclesPanel(api),
 			motionstudio: createMotionPanel(api),
 			avatarstudio: createAvatarPanel({
 				...api,
@@ -26239,8 +26951,11 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			hearth: createHearthPanel(api)
 		};
 		let privateShown = null;
+		let resetControls = null;
 		const resetPrivate = (reason) => {
+			resetControls?.();
 			games.rest();
+			audioPanel.reset();
 			Object.values(privatePanels).forEach((p) => p.reset(reason));
 		};
 		api.coordinator?.onProfileChange?.(resetPrivate);
@@ -26496,8 +27211,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				items.push(h("Active tasks (" + tasks.length + ")"));
 				if (!tasks.length) items.push(p("No HIVE tasks yet. Open Photo tool to create one.", "quiet"));
 				for (const t of tasks) {
-					const st = t.run?.state || t.mode;
+					const st = t.run?.state || t.state || t.mode;
 					const rEl = el("div", { className: "hold-frame" }, el("strong", {}, t.goal + " (" + t.id + ")"), p("Mode: " + t.mode + " · Role: " + t.role_id + " · Outputs: " + (t.outputs?.length || 0) + " · State: " + st, "quiet"));
+					if (t.kind === "intent") rEl.append(p(t.message || st, "quiet"), api.genieRunner.taskActions(t));
 					items.push(rEl);
 				}
 				items.push(h("Forge tiles (" + tiles.length + ")"));
@@ -26545,6 +27261,11 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			});
 			offlineBtn.id = "hgOfflineSwitch";
 			const exitPhrase = "export my data";
+			let review = null, loadNumber = 0;
+			const exitOut = el("div", {
+				id: "hgExitOut",
+				"aria-live": "polite"
+			});
 			const exitInput = el("input", {
 				placeholder: "Type “export my data” to confirm",
 				"aria-label": "Graceful exit confirmation",
@@ -26552,25 +27273,32 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			});
 			const exitBtn = button("Graceful Exit Export (T2)", async () => {
 				if (!live) return say("Graceful Exit requires the loopback Coordinator.");
-				if (exitInput.value.trim().toLowerCase() !== exitPhrase) return say("Type the confirmation phrase to enable export.");
+				const reviewed = review, phrase = exitInput.value.trim();
+				if (!reviewed || phrase.toLowerCase() !== exitPhrase) return say("Review the export and type the confirmation phrase.");
 				try {
+					exitInput.value = "";
+					exitBtn.disabled = true;
 					const res = await coord.gracefulExitExport({
 						confirm_t2: true,
-						readback_phrase: exitInput.value.trim(),
+						readback_phrase: phrase,
+						...reviewed,
 						data_class: "P0",
 						reason: "user_graceful_exit"
 					});
-					$("hgExitOut").replaceChildren(p("Graceful Exit exported · " + (res && (res.dest || res.manifest || res.download) || "done"), "quiet"));
+					if (review !== reviewed) return;
+					exitOut.replaceChildren(p("Graceful Exit exported · " + (res && (res.dest || res.manifest || res.download) || "done"), "quiet"));
 					say("Graceful Exit exported.");
 				} catch (e) {
-					$("hgExitOut").replaceChildren(p(e.message));
-					say(e.message);
+					if (review === reviewed) {
+						exitOut.replaceChildren(p(e.message));
+						say(e.message);
+					}
 				}
 			}, "primary");
 			exitBtn.id = "hgGracefulExit";
 			exitBtn.disabled = true;
 			exitInput.oninput = () => {
-				exitBtn.disabled = exitInput.value.trim().toLowerCase() !== exitPhrase;
+				exitBtn.disabled = !review || exitInput.value.trim().toLowerCase() !== exitPhrase;
 			};
 			const guild = [
 				{ display_name: "The Sentinel" },
@@ -26613,10 +27341,27 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				}
 			});
 			manualBtn.id = "harmoniaManual";
+			const forgetReview = () => {
+				review = null;
+				activeIntentId = null;
+				for (const field of [
+					exitInput,
+					intentInput,
+					doneInput
+				]) {
+					field.value = "";
+					field.disabled = true;
+				}
+				exitOut.replaceChildren();
+				intentStatus.textContent = "No active intent anchor.";
+				pinBtn.disabled = closeIntentBtn.disabled = exitBtn.disabled = true;
+			};
 			const refreshControls = async () => {
 				if (!live) return;
+				const load = ++loadNumber;
 				try {
 					const snap = await coord.snapshot();
+					if (load !== loadNumber) return;
 					const bio = snap.biological_state || {};
 					manualLock = !!bio.manual_lock;
 					manualBtn.textContent = "Manual mode: " + (manualLock ? "On" : "Off");
@@ -26626,10 +27371,25 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 						offlineSwitch = !!snap.control_state.offline_switch;
 						offlineBtn.textContent = "Offline Switch: " + (offlineSwitch ? "On" : "Off");
 					}
-					try {
-						const r = await coord.getRank();
-						if (typeof r?.rank === "string") rankBox.textContent = "Rank: " + r.rank;
-					} catch {}
+					const { profile_generation, stop_generation } = snap;
+					if (latched || !Number.isSafeInteger(profile_generation) || !Number.isSafeInteger(stop_generation)) {
+						forgetReview();
+						return;
+					}
+					if (review?.profile_generation !== profile_generation || review.stop_generation !== stop_generation) {
+						forgetReview();
+						review = {
+							profile_generation,
+							stop_generation
+						};
+					}
+					for (const field of [
+						exitInput,
+						intentInput,
+						doneInput
+					]) field.disabled = false;
+					pinBtn.disabled = false;
+					exitInput.oninput();
 					if (snap.active_intent) {
 						activeIntentId = snap.active_intent.id;
 						intentStatus.textContent = "Pinned intent #" + activeIntentId + ": " + snap.active_intent.intent + (snap.active_intent.done_when ? " · Done when: " + snap.active_intent.done_when : "");
@@ -26637,9 +27397,15 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 						activeIntentId = null;
 						intentStatus.textContent = "No active intent anchor.";
 					}
-				} catch {}
+					closeIntentBtn.disabled = activeIntentId == null;
+					try {
+						const r = await coord.getRank();
+						if (load === loadNumber && typeof r?.rank === "string") rankBox.textContent = "Rank: " + r.rank;
+					} catch {}
+				} catch {
+					if (load === loadNumber) forgetReview();
+				}
 			};
-			if (live) refreshControls();
 			const loadWhy = async () => {
 				if (!live) {
 					whyList.replaceChildren(p("Offline mode: local photo/hold operations run purely inside browser code with zero proposals."));
@@ -26654,7 +27420,11 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				}
 			};
 			const stopBtn = button("Stop everything (M4)", async () => {
-				api.hold?.rest?.("stop");
+				if (api.stopLocal) api.stopLocal();
+				else {
+					resetPrivate("stop");
+					api.hold?.rest?.("stop");
+				}
 				if (live) {
 					const r = await coord.stopNow();
 					signal("rest", "Stopped immediately.");
@@ -26700,24 +27470,40 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			});
 			flushBtn.id = "harmoniaFlush";
 			const pinBtn = button("Pin intent anchor", async () => {
-				if (!live) return say("Connect the Coordinator to pin intent anchors.");
+				const reviewed = review;
+				if (!live || !reviewed) return say("Select a local profile to pin an intent.");
 				try {
-					activeIntentId = (await coord.harmoniaIntent(intentInput.value, doneInput.value)).intent?.id ?? null;
+					const res = await coord.harmoniaIntent(intentInput.value, doneInput.value, reviewed);
+					if (review !== reviewed) return;
+					activeIntentId = res.intent?.id ?? null;
 					refreshControls();
 					say("Intent pinned.");
 				} catch (e) {
-					say(e.message);
+					if (review === reviewed) say(e.message);
 				}
 			});
 			pinBtn.id = "harmoniaPinIntent";
 			const closeIntentBtn = button("Complete intent", async () => {
-				if (!live || activeIntentId == null) return say("No active intent to close.");
-				await coord.harmoniaCloseIntent(activeIntentId, "done");
-				activeIntentId = null;
-				refreshControls();
-				say("Intent closed.");
+				const reviewed = review;
+				if (!live || !reviewed || activeIntentId == null) return say("No active intent to close.");
+				try {
+					await coord.harmoniaCloseIntent(activeIntentId, "done", reviewed);
+					if (review !== reviewed) return;
+					activeIntentId = null;
+					refreshControls();
+					say("Intent closed.");
+				} catch (e) {
+					if (review === reviewed) say(e.message);
+				}
 			});
 			closeIntentBtn.id = "harmoniaCloseIntent";
+			resetControls = () => {
+				++loadNumber;
+				forgetReview();
+				whyList.replaceChildren();
+			};
+			forgetReview();
+			if (live) refreshControls();
 			return [
 				h("Forge workspaces"),
 				row(...FORGE_WORKSPACES.map((k) => link(k))),
@@ -26732,11 +27518,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				row(pinBtn, closeIntentBtn),
 				h("System controls"),
 				row(calmBtn, offlineBtn, exitBtn),
+				p("Graceful Exit creates an unencrypted backup of all local profiles, memories, tasks and notes. Anyone with the folder can read it. An adult profile is required. Profile selection does not verify identity."),
 				el("label", { className: "line" }, "Graceful exit confirmation", exitInput),
-				el("div", {
-					id: "hgExitOut",
-					"aria-live": "polite"
-				}),
+				exitOut,
 				h("Guild Role Pack + Rank (label only · no counters or streaks)"),
 				p("Forge: " + (api.roleRegistry?.list?.().map((r) => r.display_name).join(", ") || "—") + " · Guild: " + guild.map((g) => g.display_name).join(", ")),
 				rankBox,
@@ -27027,6 +27811,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			];
 		}
 		function leave() {
+			resetControls?.();
+			resetControls = null;
 			games.rest();
 			if (privateShown) {
 				privatePanels[privateShown].dispose();
@@ -27035,6 +27821,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		function show(key) {
 			if (privateShown !== key) leave();
+			if (key === "create") return api.genieRunner.panel();
 			if (Object.hasOwn(privatePanels, key)) {
 				privateShown = key;
 				return privatePanels[key].panel();
@@ -27181,6 +27968,1105 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				return step;
 			},
 			voicePanel
+		};
+	}
+	// interface/genesis/creation-history.mjs
+	var roses = /* @__PURE__ */ new Map([
+		["rose", "3D model"],
+		["illustration", "Illustration"],
+		["film", "Short film"],
+		["game", "3D game"]
+	]);
+	var explanations = {
+		rose: "The model builds each petal separately. Change the color to recolor the petals or change the count to rebuild their arrangement.",
+		illustration: "The color and petal count set the design. The drawing is a PNG you can use in a new request.",
+		film: "The renderer draws the rose frame by frame and encodes a silent MP4. Change its length in seconds.",
+		game: "Your rose becomes the collectible in Night Garden. Save the HTML file and open it in a browser to play offline.",
+		music: "Tempo sets the beat, mood guides the notes and duration sets the length. A new mix leaves this recording intact.",
+		sculta: "Sculta builds the solid from the dimensions you reviewed. Change a measurement in millimeters to make a new version."
+	};
+	var labels = {
+		petal_color: "Color",
+		petal_count: "Petals",
+		seconds: "Seconds",
+		bpm: "BPM",
+		mood: "Mood",
+		width: "Width",
+		depth: "Depth",
+		height: "Height",
+		diameter: "Diameter",
+		wall: "Wall",
+		holes: "Holes",
+		hole_diameter: "Hole diameter",
+		shape: "Shape",
+		color: "Color",
+		format: "Format"
+	};
+	function roseVariant(recipe, action) {
+		if (recipe?.version !== 1 || !roses.has(recipe.action) || !roses.has(action)) throw Error("Choose a saved rose.");
+		const { petal_count, petal_color, seconds } = recipe.params;
+		const params = {
+			petal_count,
+			petal_color
+		};
+		if (action === "film") params.seconds = seconds ?? 5;
+		return {
+			version: 1,
+			action,
+			params
+		};
+	}
+	function changes(before, after) {
+		if (!before || !after) return [];
+		const result = [];
+		if (before.action !== after.action && roses.has(before.action) && roses.has(after.action)) result.push(roses.get(before.action) + " → " + roses.get(after.action));
+		for (const [key, label] of Object.entries(labels)) {
+			const a = before.params[key], b = after.params[key];
+			if (a !== void 0 && b !== void 0 && a !== b) result.push(label + " " + a + " → " + b);
+		}
+		return result;
+	}
+	function personalVersions(source, tasks) {
+		if (!source?.profile_id || !source.recipe || source.circle_use_id) return [];
+		const rows = tasks.filter((t) => t.kind === "intent" && t.state === "done" && t.outputs?.length && t.profile_id === source.profile_id && t.recipe && !t.circle_use_id);
+		if (!rows.some((t) => t.id === source.id)) return [];
+		const edges = new Map(rows.map((t) => [t.id, []]));
+		for (const t of rows) {
+			const a = edges.get(t.parent_task_id);
+			if (a) {
+				a.push(t.id);
+				edges.get(t.id).push(t.parent_task_id);
+			}
+		}
+		const ids = /* @__PURE__ */ new Set([source.id]);
+		for (const id of ids) for (const neighbor of edges.get(id)) ids.add(neighbor);
+		return rows.filter((t) => ids.has(t.id)).sort((a, b) => a.created - b.created || a.id.localeCompare(b.id));
+	}
+	function name(task) {
+		const r = task.recipe;
+		if (roses.has(r.action)) return roses.get(r.action) + " · " + r.params.petal_count + " petals · " + r.params.petal_color;
+		return task.goal;
+	}
+	function withColor(title, task) {
+		const color = task.recipe.params.petal_color || task.recipe.params.color;
+		if (/^#[A-Fa-f0-9]{6}$/.test(color)) {
+			const chip = el("span", {
+				className: "colorChip",
+				"aria-hidden": "true"
+			});
+			chip.style.backgroundColor = color;
+			title.append(chip);
+		}
+		return title;
+	}
+	function versionsView(source, tasks, { open, remake, change, keep, back }) {
+		const versions = personalVersions(source, tasks);
+		const index = versions.findIndex((t) => t.id === source.id);
+		if (index < 0) throw Error("Reopen this result from your own recent work.");
+		const current = versions[index], recipe = current.recipe;
+		const diff = changes(versions.find((t) => t.id === current.parent_task_id)?.recipe, recipe);
+		const view = el("div", { className: "creationHistory" }, withColor(el("strong", { tabIndex: -1 }, "Version " + (index + 1) + " of " + versions.length + " · " + name(current)), current));
+		if (diff.length) view.append(p(diff.join(" · "), "versionDelta"));
+		view.append(p(explanations[recipe.action] || "View the file or review another run.", "quiet"));
+		const actions = row(button("Back to result", back), button("Change it", () => change(current), "primary"), button("Keep as tool", (e) => keep(current, e)));
+		view.append(actions);
+		if (roses.has(recipe.action)) {
+			view.append(p("Use this color and petal count in another format."));
+			const formats = row();
+			for (const [action, label] of roses) if (action !== recipe.action) formats.append(button(label, () => remake(current, roseVariant(recipe, action))));
+			view.append(formats);
+		}
+		if (versions.length > 1) {
+			const past = el("div", { className: "versionList" });
+			for (const [i, t] of [...versions.entries()].reverse()) {
+				if (i === index) continue;
+				const title = "Version " + (i + 1) + " · " + name(t);
+				const differences = changes(recipe, t.recipe);
+				const entry = el("div", { className: "versionEntry" }, withColor(p(title), t));
+				if (differences.length) entry.append(p(differences.join(" · "), "quiet"));
+				entry.append(row(button("View version " + (i + 1), () => open(t)), button("Make a copy", () => remake(t, t.recipe))));
+				past.append(entry);
+			}
+			view.append(p("Compare with this version"), past);
+		}
+		view.append(p("Every new file needs your approval. Existing versions stay saved. Tools keep settings only and start private.", "quiet"));
+		return view;
+	}
+	// interface/genesis/model-view.mjs
+	function requireMesh(ok) {
+		if (!ok) throw Error("This model needs a different preview. The verified file is still available to save.");
+	}
+	function readGeometry(bytes) {
+		requireMesh(bytes instanceof Uint8Array && bytes.length >= 28 && bytes.length <= 33554432);
+		const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), u = (i) => view.getUint32(i, true);
+		const n = u(12), start = n + 28;
+		requireMesh(u(0) === 0x46546c67 && u(4) === 2 && u(8) === bytes.length && u(16) === 0x4e4f534a && n <= 4194304 && start < bytes.length && u(24 + n) === 5130562 && start + u(20 + n) === bytes.length);
+		const doc = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + n)));
+		requireMesh(doc.buffers?.length === 1 && !doc.buffers[0].uri && !doc.images?.length && doc.meshes?.length > 0 && doc.meshes.length <= 256 && !doc.nodes?.some((t) => t.matrix || t.rotation || t.translation || t.scale));
+		function accessor(index, shape) {
+			const a = doc.accessors?.[index], v = doc.bufferViews?.[a?.bufferView];
+			const Type = {
+				5121: Uint8Array,
+				5123: Uint16Array,
+				5125: Uint32Array,
+				5126: Float32Array
+			}[a?.componentType];
+			const lanes = {
+				SCALAR: 1,
+				VEC3: 3,
+				VEC4: 4
+			}[a?.type];
+			requireMesh(Type && lanes && shape.includes(a.type) && Number.isSafeInteger(a.count) && a.count > 0 && !a.sparse && v?.buffer === 0);
+			const at = v.byteOffset ?? 0, delta = a.byteOffset ?? 0, step = lanes * Type.BYTES_PER_ELEMENT, size = step * a.count;
+			requireMesh([
+				at,
+				delta,
+				v.byteLength,
+				size
+			].every((v) => Number.isSafeInteger(v) && v >= 0) && (!v.byteStride || v.byteStride === step) && delta + size <= v.byteLength && start + at + v.byteLength <= bytes.length);
+			return {
+				data: new Type(bytes.buffer, bytes.byteOffset + start + at + delta, a.count * lanes),
+				lanes,
+				count: a.count
+			};
+		}
+		let vertices = 0, triangles = 0;
+		const parts = [], min = [
+			1e400,
+			1e400,
+			1e400
+		], max = [
+			-1e400,
+			-1e400,
+			-1e400
+		];
+		const flower = doc.meshes.some((m) => /^Petal-\d+$/.test(m.name));
+		for (const mesh of doc.meshes) for (const prim of mesh.primitives) {
+			requireMesh((prim.mode ?? 4) === 4 && parts.length < 300);
+			const points = accessor(prim.attributes.POSITION, ["VEC3"]), faces = accessor(prim.indices, ["SCALAR"]);
+			requireMesh(points.data instanceof Float32Array && !(faces.data instanceof Float32Array) && faces.count % 3 === 0);
+			vertices += points.count;
+			triangles += faces.count / 3;
+			requireMesh(vertices <= 55e4 && triangles <= 4e5);
+			const rgb = doc.materials?.[prim.material]?.pbrMetallicRoughness?.baseColorFactor ?? [
+				.65,
+				.55,
+				.34,
+				1
+			];
+			const colors = prim.attributes.COLOR_0 === void 0 ? null : accessor(prim.attributes.COLOR_0, ["VEC3", "VEC4"]);
+			requireMesh(!colors || colors.count === points.count);
+			const pos = new Float32Array(points.data.length), pigment = new Uint8ClampedArray(pos.length);
+			for (let i = 0; i < pos.length; i++) {
+				const axis = i % 3, v = points.data[i];
+				requireMesh(Number.isFinite(v));
+				min[axis] = Math.min(min[axis], v);
+				max[axis] = Math.max(max[axis], v);
+				pos[i] = v;
+				const c = colors ? colors.data[Math.floor(i / 3) * colors.lanes + axis] : rgb[axis];
+				pigment[i] = colors?.data instanceof Uint8Array ? c : 255 * Math.pow(Math.max(0, c), 1 / 2.2);
+			}
+			for (const index of faces.data) requireMesh(index < points.count);
+			parts.push({
+				pos,
+				pigment,
+				indices: faces.data,
+				screen: new Float32Array(pos.length)
+			});
+		}
+		const center = min.map((a, i) => (a + max[i]) / 2);
+		let radius = 0;
+		for (const { pos } of parts) {
+			for (let i = 0; i < pos.length; i++) pos[i] -= center[i % 3];
+			for (let i = 0; i < pos.length; i += 3) radius = Math.max(radius, pos[i] ** 2 + pos[i + 1] ** 2 + pos[i + 2] ** 2);
+		}
+		requireMesh(triangles && radius > 0 && Number.isFinite(radius));
+		return {
+			parts,
+			triangles,
+			radius: Math.sqrt(radius),
+			flower,
+			flat: max[1] - min[1] < .35 * (max[0] - min[0])
+		};
+	}
+	function project(scene, w, h, yaw, pitch, zoom, perspective) {
+		const rgba = new Uint8ClampedArray(w * h * 4), depth = new Float32Array(w * h).fill(-1e400);
+		const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
+		const scale = .44 * Math.min(w, h) * zoom, inv = 1 / scene.radius;
+		let budget = 24e6;
+		for (const { pos, pigment, indices, screen: v } of scene.parts) {
+			for (let i = 0; i < pos.length; i += 3) {
+				const x = pos[i] * inv, y = pos[i + 1] * inv, z = pos[i + 2] * inv;
+				const rx = x * cy + z * sy, rz = z * cy - x * sy, ry = y * cp - rz * sp, d = rz * cp + y * sp;
+				const size = perspective ? scale / (1 - .2 * d) : scale;
+				v[i] = w * .5 + rx * size;
+				v[i + 1] = h * .5 - ry * size;
+				v[i + 2] = d * scale;
+			}
+			for (let i = 0; i < indices.length; i += 3) {
+				const a = indices[i] * 3, b = indices[i + 1] * 3, c = indices[i + 2] * 3;
+				const x = v[a], y = v[a + 1], z = v[a + 2], dx = v[b] - x, dy = v[b + 1] - y, dz = v[b + 2] - z;
+				const ex = v[c] - x, ey = v[c + 1] - y, ez = v[c + 2] - z;
+				const nx = dy * ez - dz * ey, ny = dz * ex - dx * ez, nz = dx * ey - dy * ex;
+				if (Math.abs(nz) < 1e-6) continue;
+				const left = Math.max(0, Math.floor(Math.min(x, v[b], v[c]))), right = Math.min(w - 1, Math.ceil(Math.max(x, v[b], v[c])));
+				const top = Math.max(0, Math.floor(Math.min(y, v[b + 1], v[c + 1]))), bottom = Math.min(h - 1, Math.ceil(Math.max(y, v[b + 1], v[c + 1])));
+				if (left > right || top > bottom) continue;
+				budget -= (right - left + 1) * (bottom - top + 1);
+				requireMesh(budget >= 0);
+				const len = Math.sign(nz) / Math.hypot(nx, ny, nz);
+				const light = Math.max(0, (-.39 * nx - .64 * ny + .66 * nz) * len);
+				const rim = Math.pow(1 - Math.min(1, nz * len), 3) * 80;
+				const lit = .43 + .73 * light, shine = 35 * light ** 8 + rim;
+				const r = lit * (pigment[a] + pigment[b] + pigment[c]) / 3 + shine;
+				const g = lit * (pigment[a + 1] + pigment[b + 1] + pigment[c + 1]) / 3 + shine * .95;
+				const blue = lit * (pigment[a + 2] + pigment[b + 2] + pigment[c + 2]) / 3 + shine * .85;
+				for (let j = top; j <= bottom; j++) for (let k = left; k <= right; k++) {
+					const sx = k + .5 - x, sy = j + .5 - y, u = (sx * ey - sy * ex) / nz, t = (dx * sy - dy * sx) / nz;
+					if (u < 0 || t < 0 || u + t > 1) continue;
+					const p = j * w + k, d = z + u * dz + t * ez;
+					if (d <= depth[p]) continue;
+					depth[p] = d;
+					rgba[4 * p] = r;
+					rgba[4 * p + 1] = g;
+					rgba[4 * p + 2] = blue;
+					rgba[4 * p + 3] = 255;
+				}
+			}
+		}
+		return rgba;
+	}
+	function modelView(bytes) {
+		const scene = readGeometry(bytes);
+		const canvas = el("canvas", {
+			className: "modelView",
+			width: 680,
+			height: 420,
+			tabIndex: 0,
+			"aria-label": "Model preview. Drag to turn, use arrow keys to rotate, plus and minus to zoom."
+		});
+		const ctx = canvas.getContext("2d");
+		let yaw = -.6, pitch = .51, zoom = 1, mode = "3D", drag = null, raf = 0;
+		const caption = el("small", { className: "quiet" }, scene.triangles.toLocaleString() + " triangles · Drag to rotate");
+		function draw() {
+			raf = 0;
+			try {
+				const pixels = project(scene, canvas.width, canvas.height, yaw, pitch, zoom, mode === "3D");
+				ctx.putImageData(new ImageData(pixels, canvas.width, canvas.height), 0, 0);
+			} catch {
+				caption.textContent = "This model is too complex to preview. Save the verified file to keep it.";
+			}
+		}
+		const paint = () => {
+			if (!raf) raf = requestAnimationFrame(draw);
+		};
+		const buttons = [
+			"2D",
+			"2.5D",
+			"3D"
+		].map((name) => button(name, () => select(name)));
+		function select(name) {
+			mode = name;
+			zoom = scene.flower && name === "3D" ? 1.14 : 1;
+			yaw = name === "2D" ? 0 : -.6;
+			pitch = name === "2D" ? scene.flat ? Math.PI / 2 : 0 : name === "2.5D" ? .616 : scene.flower ? .88 : .51;
+			for (const b of buttons) b.setAttribute("aria-pressed", String(b.textContent === mode));
+			paint();
+		}
+		function rotate(x, y) {
+			yaw += x;
+			pitch = Math.min(1.56, Math.max(-1.56, pitch + y));
+			paint();
+		}
+		function resize(v) {
+			zoom = Math.max(.5, Math.min(2.6, zoom * v));
+			paint();
+		}
+		canvas.onpointerdown = (e) => {
+			drag = [e.clientX, e.clientY];
+			canvas.setPointerCapture(e.pointerId);
+		};
+		canvas.onpointermove = (e) => {
+			if (!drag) return;
+			rotate((e.clientX - drag[0]) * .012, (e.clientY - drag[1]) * .012);
+			drag = [e.clientX, e.clientY];
+		};
+		canvas.onlostpointercapture = canvas.onpointercancel = canvas.onpointerup = () => {
+			drag = null;
+		};
+		canvas.onkeydown = (e) => {
+			const cmd = {
+				ArrowLeft: () => rotate(-.15, 0),
+				ArrowRight: () => rotate(.15, 0),
+				ArrowDown: () => rotate(0, .15),
+				ArrowUp: () => rotate(0, -.15),
+				"+": () => resize(1.2),
+				"-": () => resize(.833),
+				Home: () => select(mode)
+			}[e.key];
+			if (cmd) {
+				e.preventDefault();
+				e.stopPropagation();
+				cmd();
+			}
+		};
+		select(mode);
+		return el("div", { className: "modelTools" }, canvas, row(...buttons, button("−", () => resize(.833)), button("+", () => resize(1.2)), button("Reset view", () => select(mode))), caption);
+	}
+	// interface/genesis/tool-picker.mjs
+	function toolPicker(coordinator, choose) {
+		const filter = el("input", {
+			type: "search",
+			placeholder: "Search by name, task or tool number",
+			maxLength: 96,
+			"aria-label": "Search HIVE tools"
+		});
+		const message = p("Search the local catalog. Requests are editable before review.", "quiet");
+		const results = el("div", { className: "toolMatches" });
+		const engines = button("Creator engines", () => {
+			filter.value = "creator engines";
+			limit = 12;
+			list();
+			filter.focus();
+		});
+		const all = button("All tools", () => {
+			filter.value = "";
+			limit = 6;
+			list();
+			filter.focus();
+		});
+		const wrap = el("details", { className: "toolPicker" }, el("summary", {}, "Browse local tools"), filter, row(all, engines), message, results);
+		let tools = null, busy = false, limit = 6;
+		function list() {
+			results.replaceChildren();
+			if (!tools) return;
+			const query = filter.value.toLowerCase().trim();
+			const key = /^(?:hive[- ]?)?([0-9]{1,3})$/.exec(query);
+			const id = key ? "hive-" + key[1].padStart(3, "0") : null;
+			const terms = query.split(/\s+/);
+			const matches = tools.filter((item) => {
+				if (id) return item.id.toLowerCase() === id;
+				const content = [
+					item.id,
+					item.capability,
+					item.family,
+					item.input,
+					item.output,
+					...item.aliases
+				].join(" ").toLowerCase();
+				return terms.every((t) => content.includes(t));
+			});
+			const count = tools.filter((t) => t.engine).length;
+			message.textContent = query ? matches.length + " matching " + (matches.length === 1 ? "entry." : "entries.") : tools.length - count + " tools · " + count + " creator engines. Examples use separate sample files.";
+			for (const item of matches.slice(0, limit)) {
+				const blocked = item.availability === "blocked";
+				const scope = blocked ? "Unavailable here" : item.scope === "bounded" ? "Limited scope" : "Check on use";
+				const details = el("details", { className: "toolHit" }, el("summary", {}, (item.engine ? item.capability + " · Creator engine" : item.capability + " · " + item.id) + " · " + scope), p("Needs " + item.input + " · " + (item.engine ? "" : "Returns ") + item.output), p(item.blocked_reason || item.limits || "This adapter checks the result locally.", "quiet"));
+				if (!blocked) {
+					const actions = row();
+					details.insertBefore(actions, details.children[1]);
+					if (item.prompt) {
+						details.append(p(item.prompt, "toolPhrase"));
+						if (item.attachments?.length) details.append(p("Choose your own files in this order · " + item.attachments.join(" → "), "quiet"));
+						actions.append(button("Edit request", () => choose(item.engine ? item.prompt : item.id + ": " + item.prompt, false), "primary"));
+					}
+					if (!item.engine) {
+						actions.append(button("Use in prompt", () => choose(item.id + ":", false)));
+						if (item.example_requirement) details.append(p(item.example_requirement, "quiet"));
+						else actions.append(button("Try example", () => choose("Run an example of " + item.id, true)));
+					}
+				}
+				if (query && matches.length === 1) details.open = true;
+				results.append(details);
+			}
+			if (matches.length > limit) results.append(button("Show more", () => {
+				limit += 12;
+				list();
+			}));
+			if (!matches.length) results.append(p("Try a short phrase such as “image”, “timer” or “game”."));
+		}
+		filter.oninput = () => {
+			limit = 6;
+			list();
+		};
+		wrap.ontoggle = async () => {
+			if (!wrap.open || busy || tools) return;
+			busy = true;
+			message.textContent = "Reading the local catalog…";
+			try {
+				tools = await coordinator.listLocalTools({ withEngines: true });
+				if (wrap.isConnected) list();
+			} catch (e) {
+				if (wrap.isConnected) message.textContent = e.message;
+			} finally {
+				busy = false;
+			}
+		};
+		return wrap;
+	}
+	function attachmentTray(coordinator, onChange) {
+		let files = [];
+		const tray = el("div", {
+			id: "genieFiles",
+			hidden: true,
+			"aria-live": "polite"
+		});
+		const picker = el("input", {
+			type: "file",
+			multiple: true,
+			hidden: true,
+			"aria-label": "Choose local input files"
+		});
+		const choose = (event) => {
+			if (event.isTrusted) picker.click();
+		};
+		const add = button("+", choose);
+		add.id = "genieAttach";
+		add.title = "Attach a file to the next request";
+		add.setAttribute("aria-label", add.title);
+		const command = $("command");
+		function paint() {
+			tray.replaceChildren();
+			tray.hidden = !files.length;
+			if (!files.length) return;
+			tray.append(p("Only these copies will be used. Up to 8 MiB total.", "quiet"), ...files.map((f, i) => button(f.name + " ×", () => {
+				files.splice(i, 1);
+				paint();
+				onChange();
+			})));
+		}
+		function set(chosen) {
+			if (!chosen.length || chosen.length > 16 || chosen.some((f) => !f.size) || chosen.reduce((n, f) => n + f.size, 0) > 8388608) {
+				tray.hidden = false;
+				tray.replaceChildren(p("Select 1 to 16 non-empty files totaling 8 MiB or less."));
+				files = [];
+				onChange();
+				return;
+			}
+			files = chosen.slice();
+			paint();
+			onChange();
+			command.focus();
+		}
+		if (coordinator.isLive() && coordinator.baseUrl !== "kiosk://native") {
+			command.after(add);
+			$("prompt").before(tray, picker);
+			picker.onchange = () => {
+				const chosen = Array.from(picker.files);
+				picker.value = "";
+				if (chosen.length) set(chosen);
+			};
+			command.placeholder = "Ask Genie";
+		}
+		function clear() {
+			files = [];
+			picker.value = "";
+			paint();
+		}
+		function enableDrop(start) {
+			for (const zone of [start, $("prompt")]) {
+				zone.addEventListener("dragover", (event) => {
+					if (!event.isTrusted || !event.dataTransfer?.types.includes("Files")) return;
+					event.preventDefault();
+					event.dataTransfer.dropEffect = "copy";
+					zone.classList.add("fileTarget");
+				});
+				zone.addEventListener("dragleave", () => zone.classList.remove("fileTarget"));
+				zone.addEventListener("drop", (event) => {
+					zone.classList.remove("fileTarget");
+					if (!event.isTrusted || !event.dataTransfer?.types.includes("Files")) return;
+					event.preventDefault();
+					set(Array.from(event.dataTransfer.files));
+				});
+			}
+		}
+		return {
+			choose,
+			enableDrop,
+			clear,
+			set,
+			take() {
+				const result = files;
+				clear();
+				return result;
+			}
+		};
+	}
+	// interface/genesis/intent-runner.mjs
+	var previewable = /^(text\/(plain|csv)|application\/json|image\/(png|webp|gif|jpeg)|audio\/(wav|mpeg)|video\/mp4|model\/gltf-binary)$/;
+	var examples = [
+		["3D model", "Make a 3D blue rose with 21 petals"],
+		["Illustration", "Draw a 2D coral rose with 18 petals"],
+		["3D part", "Make a blue 120 by 80 by 8 mm mounting plate with four 6 mm holes"],
+		["Film", "Make a 5 second movie of a gold rose"],
+		["Game", "Build a game about a purple rose"],
+		["Music", "Create a dreamy instrumental loop at 88 BPM for 12 seconds"],
+		["Document", "Make a PDF called Garden notes: Three blue roses bloomed this morning."],
+		["Summary", "Summarize this note: Blue petals stay. Gold petals change."]
+	];
+	function createIntentRunner(coordinator, navigate, state = {}) {
+		const box = el("section", {
+			id: "genieResult",
+			hidden: true,
+			"aria-label": "Genie request",
+			"aria-live": "polite"
+		});
+		$("prompt").before(box);
+		let epoch = 0, timer = null, parent = null, previewURL = null;
+		const kiosk = () => coordinator.baseUrl === "kiosk://native";
+		const clearPreview = () => {
+			for (const media of box.querySelectorAll("audio,video")) {
+				media.pause();
+				media.removeAttribute("src");
+				media.load();
+			}
+			if (previewURL) URL.revokeObjectURL(previewURL);
+			previewURL = null;
+		};
+		function close() {
+			epoch++;
+			clearTimeout(timer);
+			clearPreview();
+			box.replaceChildren();
+			box.hidden = true;
+		}
+		let opening = null;
+		function openingInput(token) {
+			opening = token;
+			$("command").readOnly = token !== null;
+			$("prompt").setAttribute("aria-busy", String(token !== null));
+		}
+		const inputs = attachmentTray(coordinator, () => {
+			parent = null;
+			openingInput(null);
+			close();
+		});
+		function reset() {
+			close();
+			parent = null;
+			openingInput(null);
+			inputs.clear();
+			delete state.circleDraft;
+		}
+		coordinator.onProfileChange(reset);
+		$("command").addEventListener("input", () => {
+			if (!box.hidden && !parent) close();
+		});
+		window.addEventListener("pagehide", reset);
+		function show(...children) {
+			clearPreview();
+			box.hidden = false;
+			box.replaceChildren(...children);
+			box.scrollIntoView({ block: "nearest" });
+		}
+		const dismiss = () => button("Dismiss", close);
+		function fail(e) {
+			show(p(e?.message || "Could not reach the local coordinator."), row(dismiss(), button("Work orders", () => navigate("workorders"))));
+		}
+		async function output(task, preview = false) {
+			const token = epoch, item = task.outputs?.[0];
+			if (!item) return;
+			try {
+				const { bytes, type } = await coordinator.intentOutput(task.id);
+				if (token !== epoch) return;
+				if (!preview) {
+					download(item.name, bytes, type);
+					return;
+				}
+				const frame = el("div", { className: "geniePreview" });
+				if (type.startsWith("text/") || type === "application/json") {
+					let text = new TextDecoder().decode(bytes.subarray(0, 65536));
+					if (bytes.length > 65536) text += "\n… Save the file to read the rest.";
+					else if (type === "application/json") try {
+						const data = JSON.parse(text);
+						text = data?.expression && typeof data.value === "number" ? data.expression + " = " + data.value : JSON.stringify(data, null, 2);
+					} catch {}
+					frame.append(el("pre", {}, text));
+				} else if (type === "model/gltf-binary") frame.append(modelView(bytes));
+				else if (previewable.test(type)) {
+					clearPreview();
+					previewURL = URL.createObjectURL(new Blob([bytes], { type }));
+					const media = el(type.startsWith("image") ? "img" : type.startsWith("audio") ? "audio" : "video", {
+						controls: true,
+						alt: task.goal,
+						preload: "metadata"
+					});
+					media.addEventListener(type.startsWith("image") ? "load" : "loadedmetadata", () => {
+						if (token === epoch && media.isConnected) $("prompt").scrollIntoView({ block: "nearest" });
+					}, { once: true });
+					media.src = previewURL;
+					frame.append(media);
+				} else return;
+				box.querySelector(".geniePreview")?.remove();
+				box.append(frame);
+				box.scrollTop = 0;
+				$("prompt").scrollIntoView({ block: "nearest" });
+			} catch (e) {
+				if (token === epoch) fail(e);
+			}
+		}
+		function cancelButton(task) {
+			return button("Cancel job", async (e) => {
+				const token = epoch;
+				e.currentTarget.disabled = true;
+				try {
+					const cancelled = await coordinator.cancelIntent(task.id);
+					if (token === epoch) {
+						close();
+						await watch(cancelled, epoch);
+					}
+				} catch (error) {
+					if (token === epoch) fail(error);
+				}
+			});
+		}
+		function editCopy(task) {
+			reset();
+			parent = task.id;
+			show(p("Editing a copy · " + task.goal), button("New request", reset));
+			$("command").value = "";
+			$("command").focus();
+		}
+		async function keep(task, event) {
+			if (!event.isTrusted || event.currentTarget.disabled) return;
+			const token = epoch, control = event.currentTarget;
+			control.disabled = true;
+			try {
+				const { profile, profile_generation } = await coordinator.circles();
+				if (token !== epoch || !control.isConnected) return;
+				if (profile !== task.profile_id) throw Error("The active profile changed. Reopen your result.");
+				const reply = await coordinator.circleAction({
+					action: "keep",
+					profile,
+					profile_generation,
+					task_id: task.id
+				});
+				if (token !== epoch || !control.isConnected) return;
+				if (!reply.ok || !reply.draft_id || reply.profile !== profile || reply.profile_generation !== profile_generation) throw Error("Reopen My tools in your own profile.");
+				reset();
+				state.circleDraft = {
+					profile,
+					profile_generation,
+					draft_id: reply.draft_id
+				};
+				navigate("circles");
+			} catch (e) {
+				if (token === epoch) fail(e);
+			} finally {
+				control.disabled = false;
+			}
+		}
+		async function resume(task) {
+			reset();
+			const token = epoch;
+			show(p("Opening saved work…"), dismiss());
+			try {
+				if (!task) {
+					const { tasks } = await coordinator.listTasks();
+					if (token !== epoch) return;
+					task = tasks.find((t) => t.kind === "intent" && (["running", "queued"].includes(t.state) || t.state === "done" && t.outputs?.length));
+				}
+				if (!task) {
+					show(p("Your first saved creation will appear here."), row(button("Try a rose", tryRose, "primary"), button("Browse tools", () => {
+						close();
+						navigate("create");
+					}), dismiss()));
+					return;
+				}
+				await watch(await coordinator.intentJob(task.id), token);
+			} catch (e) {
+				if (token === epoch) fail(e);
+			}
+		}
+		async function versions(task) {
+			reset();
+			const token = epoch;
+			show(p("Finding related versions…"), dismiss());
+			try {
+				const { tasks } = await coordinator.listTasks();
+				if (token !== epoch) return;
+				const view = versionsView(task, tasks, {
+					open: resume,
+					back: () => resume(task),
+					change: editCopy,
+					keep,
+					remake: (base, recipe) => runRecipe(recipe, null, { parent_task_id: base.id })
+				});
+				show(view, dismiss());
+				box.scrollTop = 0;
+				view.firstElementChild.focus({ preventScroll: true });
+			} catch (e) {
+				if (token === epoch) fail(e);
+			}
+		}
+		function tryRose() {
+			reset();
+			$("command").value = examples[0][1];
+			$("command").focus();
+		}
+		function starters() {
+			if (!coordinator.isLive() || kiosk()) return;
+			const start = el("nav", {
+				id: "genieStart",
+				"aria-label": "Quick start"
+			}, button("Continue", () => resume()), button("Add a file", inputs.choose), button("Try a rose", tryRose));
+			$("response").after(start);
+			inputs.enableDrop(start);
+		}
+		function taskActions(task) {
+			const controls = row();
+			if (kiosk()) return controls;
+			if (task.state === "done" && task.outputs?.length) {
+				const file = task.outputs[0];
+				if (previewable.test(file.type)) controls.append(button("Preview", () => {
+					close();
+					show(p(task.goal), taskActions(task), dismiss());
+					output(task, true);
+				}));
+				controls.append(button("Save " + file.name, () => output(task), "primary"));
+				if (file.bytes <= 8388608) controls.append(button("Use as input", async (event) => {
+					if (!event.isTrusted) return;
+					if (opening !== null) return;
+					const token = epoch;
+					openingInput(token);
+					const btn = event.currentTarget;
+					btn.disabled = true;
+					btn.textContent = "Attaching…";
+					try {
+						const { bytes, type } = await coordinator.intentOutput(task.id);
+						if (token !== epoch || opening !== token) return;
+						inputs.set([new File([bytes], file.name, { type })]);
+					} catch (e) {
+						if (token === epoch) fail(e);
+					} finally {
+						if (opening === token) openingInput(null);
+						btn.disabled = false;
+						btn.textContent = "Use as input";
+					}
+				}));
+				if (task.circle_use_id) controls.append(button("Open in Circles", () => {
+					close();
+					navigate("circles");
+				}));
+				else if (task.recipe) controls.append(button("Use again", () => runRecipe(task.recipe, null, { parent_task_id: task.id })), button("Change it", () => editCopy(task)), button("Versions", () => versions(task)));
+				else if (task.circle_recipe) controls.append(button("Keep as tool", (e) => keep(task, e)));
+			} else if (["running", "queued"].includes(task.state)) controls.append(button("Follow job", () => {
+				close();
+				watch({ task }, epoch);
+			}), cancelButton(task));
+			return controls;
+		}
+		async function watch(reply, token, onDone) {
+			if (epoch !== token) return;
+			const task = reply?.task;
+			if (!task?.id) throw Error("The coordinator did not return a job.");
+			const heading = el("strong", {}, task.goal);
+			if (["running", "queued"].includes(task.state)) {
+				show(heading, p(task.message || "Working locally…"), row(button("Hide progress", close), cancelButton(task), button("Work orders", () => navigate("workorders"))));
+				timer = setTimeout(async () => {
+					try {
+						await watch(await coordinator.intentJob(task.id), token, onDone);
+					} catch (e) {
+						if (token === epoch) fail(e);
+					}
+				}, 850);
+				return;
+			}
+			const complete = task.state === "done" && task.outputs?.length;
+			const controls = taskActions(task);
+			if (!complete && task.run?.blocked && !task.run.recovery_required) controls.append(button("Browse local tools", () => {
+				reset();
+				navigate("create");
+			}));
+			controls.append(dismiss());
+			show(heading, p(task.message || task.run?.error || task.state, "quiet"), controls);
+			if (complete) {
+				const type = task.outputs[0].type;
+				if (previewable.test(type) && !type.startsWith("audio/") && !type.startsWith("video/")) await output(task, true);
+				if (token === epoch) await onDone?.(task);
+			}
+		}
+		async function plan(request, onDone, files = []) {
+			close();
+			const token = epoch;
+			show(p("Checking local tools…"), dismiss());
+			try {
+				const proposal = await request(() => token === epoch);
+				if (token !== epoch) return;
+				if (proposal?.status !== "planned" || !proposal.t2_proposal?.id) {
+					const text = proposal?.result?.reply || proposal?.result?.text || proposal?.why_line || "I need more detail to choose a local tool.";
+					show(p(String(text)), row(button("See examples", () => {
+						close();
+						navigate("create");
+					}), dismiss()));
+					return;
+				}
+				const confirm = button("Confirm", async (e) => {
+					if (confirm.disabled || token !== epoch || !e.isTrusted) return;
+					confirm.disabled = true;
+					confirm.textContent = "Starting…";
+					confirm.setAttribute("aria-busy", "true");
+					try {
+						await watch(await coordinator.confirmIntent(proposal.t2_proposal.id, e.detail === 0 ? "keyboard" : "pointer", proposal.plan_sha256), token, onDone);
+					} catch (error) {
+						if (token === epoch) fail(error);
+					}
+				}, "primary");
+				confirm.id = "genieConfirm";
+				const steps = proposal.steps?.length ? proposal.steps : [proposal.why_line || "Review this plan."];
+				show(el("strong", {}, "Review before running"), ...steps.map((s) => p(s)), ...files.map((file) => p(file.name + " · " + file.size.toLocaleString() + " bytes", "quiet")), row(confirm, dismiss()));
+			} catch (error) {
+				if (token === epoch) fail(error);
+			}
+		}
+		function runIntent(text, dataClass = "P0") {
+			if (opening !== null) return;
+			if (kiosk()) {
+				document.dispatchEvent(new CustomEvent("hg-kiosk-intent", { detail: text }));
+				return;
+			}
+			if (!coordinator.isLive()) return;
+			const from = parent;
+			parent = null;
+			const files = inputs.take();
+			if (files.length) return plan((current) => coordinator.composeIntent(text, files, current), null, files);
+			return plan(() => coordinator.planIntent(text, dataClass, from));
+		}
+		function runRecipe(recipe, onDone, options = {}) {
+			if (kiosk()) {
+				show(p("Open Genie with Super + Space to review a local request."), dismiss());
+				return;
+			}
+			parent = null;
+			inputs.clear();
+			return plan((current) => coordinator.planRecipe(recipe, options, current), onDone, options.input_files || []);
+		}
+		function panel() {
+			const intro = p("Ask Genie for a file. Review the settings, then confirm with a click or the keyboard.", "quiet");
+			const examplesRow = row(...examples.map(([name, text]) => button(name, () => {
+				reset();
+				$("command").value = text;
+				$("command").focus();
+			})));
+			const recent = el("div", { id: "genieRecent" });
+			if (coordinator.isLive() && !kiosk()) {
+				const token = epoch;
+				coordinator.snapshot().then(({ tasks }) => {
+					if (token !== epoch || !recent.isConnected) return;
+					const jobs = (tasks || []).filter((t) => t.kind === "intent").slice(0, 12);
+					for (const t of jobs) recent.append(el("div", { className: "hold-frame" }, el("strong", {}, t.goal), p(t.message || t.state, "quiet"), taskActions(t)));
+					if (!jobs.length) recent.append(p("Your first completed file will appear here.", "quiet"));
+				}).catch((error) => {
+					if (token === epoch && recent.isConnected) recent.textContent = error.message;
+				});
+			} else if (kiosk()) recent.append(p("Super + Space opens the private Genie dialog."));
+			else recent.append(p("Start the local coordinator to run these tools."));
+			return [
+				h("Try a request"),
+				intro,
+				examplesRow,
+				row(button("Voice", () => navigate("voice")), button("Circles", () => navigate("circles")), button("Work orders", () => navigate("workorders"))),
+				...coordinator.isLive() ? [toolPicker(coordinator, (text, sample) => {
+					if (opening !== null) return;
+					if (sample || kiosk()) {
+						reset();
+						return runIntent(text);
+					}
+					close();
+					parent = null;
+					$("command").value = text + " ";
+					$("command").focus();
+				})] : [],
+				h("Recent work"),
+				recent
+			];
+		}
+		return {
+			runIntent,
+			runRecipe,
+			panel,
+			taskActions,
+			reset,
+			close,
+			starters,
+			resume,
+			tryRose
+		};
+	}
+	// interface/genesis/speech-codec.mjs
+	function wav(samples, rate = 16e3) {
+		const v = new DataView(new ArrayBuffer(44 + samples.length * 2)), put = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+		put(0, "RIFF");
+		v.setUint32(4, 36 + samples.length * 2, true);
+		put(8, "WAVEfmt ");
+		v.setUint32(16, 16, true);
+		v.setUint16(20, 1, true);
+		v.setUint16(22, 1, true);
+		v.setUint32(24, rate, true);
+		v.setUint32(28, rate * 2, true);
+		v.setUint16(32, 2, true);
+		v.setUint16(34, 16, true);
+		put(36, "data");
+		v.setUint32(40, samples.length * 2, true);
+		samples.forEach((s, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 32767, true));
+		return new Uint8Array(v.buffer);
+	}
+	// interface/genesis/speech-input.mjs
+	async function pcm16(blob) {
+		if (!blob.size || blob.size > 8388608) throw Error("Choose a short audio sample under 8 MiB.");
+		const audio = await new OfflineAudioContext(1, 1, 16e3).decodeAudioData(await blob.arrayBuffer());
+		if (audio.duration > 30 || audio.duration < .18) throw Error("Use between 0.2 and 30 seconds of speech.");
+		const render = new OfflineAudioContext(1, Math.ceil(audio.duration * 16e3), 16e3);
+		const input = render.createBufferSource();
+		input.buffer = audio;
+		input.connect(render.destination);
+		input.start();
+		return wav((await render.startRendering()).getChannelData(0));
+	}
+	function attachSpeech(coordinator, runner) {
+		const prompt = $("command");
+		let active = null, epoch = 0, timer = null;
+		const toggle = button("Speak", (e) => {
+			if (e.isTrusted) startOrStop();
+		});
+		toggle.id = "genieSpeak";
+		toggle.setAttribute("aria-pressed", "false");
+		toggle.setAttribute("aria-label", "Speak to Genie on this device");
+		if (!coordinator.isLive()) return {
+			cancel() {},
+			toggle
+		};
+		$("go").before(toggle);
+		const say = (text) => {
+			$("response").textContent = text;
+		};
+		const clean = (session) => {
+			session?.media?.getTracks().forEach((t) => t.stop());
+			if (session !== active) return;
+			active = null;
+			clearTimeout(timer);
+			toggle.textContent = "Speak";
+			toggle.disabled = false;
+			toggle.setAttribute("aria-pressed", "false");
+			toggle.setAttribute("aria-label", "Speak to Genie on this device");
+		};
+		const cancel = () => {
+			++epoch;
+			if (active?.recorder?.state === "recording") active.recorder.stop();
+			clean(active);
+		};
+		async function transcribe(blob, token, generation) {
+			if (!generation) throw Error("This speech session closed. Try again.");
+			const data = await pcm16(blob);
+			if (epoch !== token) return;
+			const reply = await coordinator.voiceDraft(data, generation);
+			if (epoch !== token) return;
+			const text = String(reply?.text || "").trim();
+			if (!text) throw Error("I did not catch that. Try again or type the request.");
+			if (/^(stop|cancel|pause)[.!?]?$/i.test(text)) {
+				cancel();
+				runner.reset();
+				await coordinator.stopNow();
+				say("Stopped.");
+				return;
+			}
+			prompt.value = text;
+			prompt.focus();
+			say("Heard “" + text + "” · edit here or review the plan.");
+			await runner.runIntent(text, "speech");
+		}
+		async function startOrStop() {
+			if (coordinator.baseUrl === "kiosk://native") {
+				document.dispatchEvent(new CustomEvent("hg-kiosk-intent", { detail: prompt.value }));
+				return;
+			}
+			if (active?.recorder?.state === "recording") {
+				toggle.disabled = true;
+				active.recorder.stop();
+				return;
+			}
+			if (active) return;
+			runner.close();
+			const token = ++epoch;
+			const session = active = {};
+			toggle.disabled = true;
+			try {
+				const [health, voice] = await Promise.all([coordinator.health(), coordinator.voiceStatus()]);
+				if (token !== epoch) return;
+				if (!health.speech_input?.ready) throw Error(health.speech_input?.reason || "Local speech recognition is unavailable.");
+				if (voice.mic_off || voice.state === "mic_off") throw Error("Your microphone is off. Enable it under Voice first.");
+				if (!navigator.mediaDevices?.getUserMedia || !globalThis.MediaRecorder) throw Error("No microphone capture is available here.");
+				session.media = await navigator.mediaDevices.getUserMedia({
+					audio: {
+						channelCount: 1,
+						echoCancellation: true,
+						noiseSuppression: true
+					},
+					video: false
+				});
+				if (token !== epoch) {
+					clean(session);
+					return;
+				}
+				const chunks = [], rec = session.recorder = new MediaRecorder(session.media);
+				rec.ondataavailable = (e) => {
+					if (e.data?.size && token === epoch) chunks.push(e.data);
+				};
+				rec.onstop = async () => {
+					clean(session);
+					if (token !== epoch) return;
+					try {
+						say("Transcribing on this device…");
+						await transcribe(new Blob(chunks, { type: rec.mimeType }), token, health.speech_input.generation);
+					} catch (e) {
+						if (token === epoch) say(e.message);
+					} finally {
+						chunks.length = 0;
+					}
+				};
+				rec.onerror = () => {
+					if (token === epoch) {
+						cancel();
+						say("Microphone capture stopped. Try typing instead.");
+					}
+				};
+				rec.start();
+				toggle.disabled = false;
+				toggle.textContent = "Finish";
+				toggle.setAttribute("aria-label", "Finish recording");
+				toggle.setAttribute("aria-pressed", "true");
+				say("Listening · press Finish when ready.");
+				timer = setTimeout(() => {
+					if (token === epoch && rec.state === "recording") rec.stop();
+				}, 2e4);
+			} catch (e) {
+				clean(session);
+				if (token === epoch) say(e.name === "NotAllowedError" ? "Microphone permission is off. Type your request below." : e.message);
+			}
+		}
+		window.addEventListener("pagehide", cancel);
+		document.addEventListener("visibilitychange", () => {
+			if (document.hidden) cancel();
+		});
+		prompt.addEventListener("input", () => {
+			if (active) cancel();
+			epoch++;
+		});
+		coordinator.onProfileChange(() => {
+			cancel();
+			prompt.value = "";
+			say("Ready.");
+		});
+		return {
+			cancel,
+			toggle,
+			async fromFile(blob) {
+				cancel();
+				const token = epoch, health = await coordinator.health();
+				if (token !== epoch) return;
+				if (!health.speech_input?.ready) throw Error(health.speech_input?.reason || "Local speech is unavailable.");
+				return transcribe(blob, token, health.speech_input.generation);
+			}
 		};
 	}
 	// interface/genesis/genie-forms.json
@@ -39682,6 +41568,16 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		"quality",
 		"crop"
 	];
+	var LIVE_INPUT = {
+		maxBytes: 16777216,
+		maxPixels: 2e7
+	};
+	function liveControlAction(task) {
+		if (task.kind === "audio") return null;
+		if (task.kind === "intent") return ["queued", "running"].includes(task.state ?? task.run?.state) ? "cancel" : null;
+		if (task.recovery?.revoked || task.run?.state === "revoked" || task.authorized?.some((a) => a.revoked != null)) return null;
+		return "revoke";
+	}
 	var plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 	var hashOf = (s) => {
 		let x = 0x811c9dc5;
@@ -39697,9 +41593,12 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		if (!Array.isArray(t.editable) || t.editable.some((k) => !EDITABLE.includes(k)) || typeof t.cover !== "boolean") throw Error("Invalid tool");
 		const from = Object.hasOwn(t, "coverFrom") ? t.coverFrom : null;
 		if (from !== null && (typeof from !== "string" || from.length > 64)) throw Error("Invalid tool");
+		const tileId = Object.hasOwn(t, "tileId") ? t.tileId : null;
+		if (tileId !== null && (typeof tileId !== "string" || !/^tile-[a-zA-Z0-9_-]{1,59}$/.test(tileId))) throw Error("Invalid Forge tile ID");
 		return {
 			v: 1,
 			id: t.id,
+			tileId,
 			name: t.name,
 			params: readParams(t.params),
 			editable: [...new Set(t.editable)],
@@ -39737,76 +41636,59 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		const onPhoto = () => api?.state.page === "photo";
 		const reading = () => doc.documentElement.dataset.hgReading === "plain" ? "plain" : "standard";
 		const liveCoord = () => !!api?.coordinator?.isLive?.();
-		let liveTaskId = null, liveTasks = [], liveTiles = [], liveControlBox = null, liveChain = Promise.resolve();
+		let liveTasks = [], liveTiles = [], liveControlBox = null, liveChain = Promise.resolve(), snapshotToken = 0;
+		const liveTaskIds = /* @__PURE__ */ new Map();
 		const serializeLive = (fn) => {
 			liveChain = liveChain.then(fn, fn);
 			return liveChain;
 		};
-		async function ensureLiveTask() {
+		async function ensureLiveTask(source) {
 			if (!liveCoord()) return null;
-			if (liveTaskId) return liveTaskId;
-			liveTaskId = (await api.coordinator.createTask({
-				goal: rec?.goal || "Resize a photo",
-				mode: rec?.mode || "show",
+			if (liveTaskIds.has(source.id)) return liveTaskIds.get(source.id);
+			const linked = liveTasks.find((t) => t.kind === "photo" && t.id === source.coordinatorTaskId);
+			if (linked) return linked.id;
+			const id = (await api.coordinator.createTask({
+				goal: source.goal,
+				mode: source.mode,
 				role_id: "image",
-				params: rec?.inputs?.params || defaultParams(),
+				params: source.inputs.params,
 				kind: "photo"
 			})).task.id;
-			return liveTaskId;
+			if (!await db.update("tasks", source.id, (r) => r && {
+				...r,
+				coordinatorTaskId: id
+			})) throw Error("The photo task was deleted before it could be linked.");
+			liveTaskIds.set(source.id, id);
+			return id;
 		}
+		const mirror = (source, fields) => serializeLive(async () => api.coordinator.patchTask(await ensureLiveTask(source), fields));
 		async function syncLiveSnapshot(redrawTiles = true) {
 			if (!liveCoord()) return;
+			const token = ++snapshotToken;
 			try {
 				const snap = await api.coordinator.snapshot();
+				if (token !== snapshotToken) return;
 				liveTasks = snap.tasks || [];
 				liveTiles = snap.tiles || [];
-				if (!liveTaskId) {
-					const photoTask = liveTasks.find((t) => t.kind === "photo" && !t.recovery?.revoked);
-					if (photoTask) liveTaskId = photoTask.id;
-				}
 				if (onPhoto()) {
 					renderBatches();
-					if (redrawTiles && (shownMode || rec?.mode) === "reuse" && liveTilesContainer?.isConnected) renderLiveTilesInReuse();
+					if (redrawTiles && (shownMode || rec?.mode) === "reuse" && nodes.section?.isConnected) {
+						if (renderedTileIds !== liveTiles.map((t) => t.id).join(",")) renderMode();
+						else updateTileStatus();
+					}
 				}
 				if (liveControlBox?.isConnected) renderLiveControlSection(liveControlBox);
 			} catch {}
 		}
-		let liveTilesContainer = null;
-		function renderLiveTilesInReuse() {
-			if (!liveTilesContainer) return;
-			const tileKey = liveTiles.map((tl) => tl.id).join(",");
-			if (liveTilesContainer.dataset.tileKey === tileKey && liveTilesContainer.children.length) return;
-			liveTilesContainer.dataset.tileKey = tileKey;
-			if (!liveTiles.length) {
-				liveTilesContainer.replaceChildren(p("No Coordinator Forge tiles yet.", "quiet"));
-				return;
+		let renderedTileIds = "";
+		function tileStatus(tile) {
+			return (liveTasks.some((t) => (t.tile_id === tile.id || t.id === tile.source_task_id) && t.run?.state === "done" && t.outputs?.length && t.run.items?.every((item) => item.status === "done") && JSON.stringify(readParams(t.run.params)) === JSON.stringify(readParams(tile.params))) ? "Exported with these saved settings" : "No completed export with these saved settings") + " · " + tile.id;
+		}
+		function updateTileStatus() {
+			for (const node of nodes.section.querySelectorAll("[data-tile-status]")) {
+				const tile = liveTiles.find((t) => t.id === node.dataset.tileStatus);
+				if (tile) node.textContent = tileStatus(tile);
 			}
-			liveTilesContainer.replaceChildren(...liveTiles.map((tl) => {
-				const pick = el("input", {
-					type: "file",
-					multiple: true,
-					accept: "image/jpeg,image/png,image/webp",
-					hidden: true,
-					"aria-label": "Run tile " + tl.name
-				});
-				pick.onchange = async () => {
-					const files = [...pick.files || []];
-					pick.value = "";
-					if (!files.length) return;
-					try {
-						const r = await api.coordinator.runTile(tl.id, files, "Tile: " + tl.name);
-						await syncLiveSnapshot();
-						say("Started Forge tile “" + tl.name + "” on " + files.length + " photo" + (files.length === 1 ? "" : "s") + ".");
-						if (r?.task?.id) liveTasks = [r.task, ...liveTasks.filter((x) => x.id !== r.task.id)];
-					} catch (e) {
-						say(e.message);
-					}
-				};
-				const runBtn = button("Run Forge tile on photos…", () => pick.click(), "primary");
-				const card = el("div", { className: "photo-tool" }, el("strong", {}, tl.name + " (" + tl.id + ")"), p(describeParams(readParams(tl.params)) + " · Role: " + (tl.role_id || "craft"), "quiet"), row(runBtn), pick);
-				card.dataset.tileId = tl.id;
-				return card;
-			}));
 		}
 		let chain = Promise.resolve();
 		const serial = (job) => {
@@ -39966,7 +41848,11 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				ok.push(readTool(t));
 			} catch {}
 			tools = ok.sort((a, b) => b.created - a.created);
-			const k = JSON.stringify(tools.map((t) => [t.id, t.cover]));
+			const k = JSON.stringify(tools.map((t) => [
+				t.id,
+				t.cover,
+				t.tileId
+			]));
 			const changed = k !== toolsKey;
 			toolsKey = k;
 			return changed;
@@ -40260,16 +42146,19 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				bitmap.close?.();
 				return;
 			}
-			if (liveCoord()) await serializeLive(async () => {
-				const tid = await ensureLiveTask();
-				await api.coordinator.patchTask(tid, {
-					goal: rec.goal,
-					mode: rec.mode,
-					params: rec.inputs.params
-				});
-				await api.coordinator.uploadFile(tid, f.name, bytes);
-				await syncLiveSnapshot();
-			}).catch(() => {});
+			if (liveCoord()) {
+				const source = rec;
+				await serializeLive(async () => {
+					const tid = await ensureLiveTask(source);
+					await api.coordinator.patchTask(tid, {
+						goal: source.goal,
+						mode: source.mode,
+						params: source.inputs.params
+					});
+					await api.coordinator.uploadFile(tid, f.name, bytes);
+					await syncLiveSnapshot();
+				}).catch((e) => say("Opened in this browser. Coordinator upload failed. " + e.message));
+			}
 			redrawPhoto();
 			api.signal("steps", "Photo ready. The original stays untouched.", { value: .5 });
 		}
@@ -40508,14 +42397,11 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				if (!rec) fresh();
 				const g = cleanName(name.value);
 				if (g && g !== rec.goal) {
-					await commit((r) => {
+					const source = rec;
+					if (await commit((r) => {
 						addEvent(r, "renamed", {});
 						r.goal = g;
-					});
-					if (liveCoord()) serializeLive(async () => {
-						const tid = await ensureLiveTask();
-						await api.coordinator.patchTask(tid, { goal: g });
-					}).catch(() => {});
+					}) && liveCoord()) mirror(source, { goal: g }).catch((e) => say(e.message));
 				}
 				if (name.isConnected) name.value = rec?.goal ?? "Resize a photo";
 			};
@@ -40599,13 +42485,13 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			if (!rec) fresh();
 			if (!MODES.includes(m)) return;
 			rest("mode");
+			const source = rec;
+			await chain;
+			if (source.id !== rec?.id) return;
 			showMode(m);
 			if (original) schedulePreview();
 			const ok = await commit((r) => r.mode === m ? false : setMode(r, m));
-			if (ok === true && liveCoord()) await serializeLive(async () => {
-				const tid = await ensureLiveTask();
-				await api.coordinator.patchTask(tid, { mode: m });
-			}).catch(() => {});
+			if (ok === true && liveCoord()) await mirror(source, { mode: m }).catch((e) => say(e.message));
 			if (!ok && shownMode === m && rec?.mode !== m) showMode(rec?.mode || "show");
 		}
 		function showMode(m) {
@@ -40617,19 +42503,24 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		}
 		async function change(next) {
 			if (!rec) fresh();
-			let ok;
+			const source = rec;
+			const delta = Object.fromEntries(Object.entries(next).filter(([k, v]) => v !== source.inputs.params[k]));
+			let ok, params;
 			try {
-				ok = await commit((r) => setParams(r, next));
+				ok = await commit((r) => {
+					if (!setParams(r, {
+						...r.inputs.params,
+						...delta
+					})) return false;
+					params = r.inputs.params;
+				});
 			} catch (e) {
 				say(e.message);
 				return renderMode();
 			}
 			if (ok === false) return renderMode();
 			if (!ok) return;
-			if (ok === true && liveCoord()) serializeLive(async () => {
-				const tid = await ensureLiveTask();
-				await api.coordinator.patchTask(tid, { params: next });
-			}).catch(() => {});
+			if (ok === true && liveCoord()) mirror(source, { params }).catch((e) => say(e.message));
 			readouts();
 			schedulePreview();
 		}
@@ -40877,6 +42768,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			const saveTool = async () => {
 				const n = cleanName(name.value, PHOTO.records.toolNameMax);
 				if (!n) return say("Name the tool first.");
+				const source = rec;
 				const t = readTool({
 					v: 1,
 					id: newId("tool"),
@@ -40897,16 +42789,17 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					k: "cover/" + t.id,
 					v: await coverOf(working.bitmap)
 				});
-				if (rec) {
+				if (source) {
 					if (await commit((r) => {
 						addEvent(r, "tool-saved", {
 							tool: t.id,
 							name: n
 						});
 					}, {
+						target: source,
 						extra,
 						what: "The tool was not saved",
-						need: (r) => t.cover && changedPhoto(r, "saved") ? "This task’s photo was removed or replaced in another tab or window, so the tool was not saved. It now shows what is stored." : null
+						need: (r) => changedParams(r, t.params, "saved") || t.cover && changedPhoto(r, "saved")
 					}) !== true) return;
 				} else {
 					try {
@@ -40916,24 +42809,58 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					}
 					tell({ tool: t.id });
 				}
-				if (liveCoord()) try {
-					const tid = await ensureLiveTask();
-					await api.coordinator.patchTask(tid, {
-						goal: rec?.goal || "Resize a photo",
-						mode: "reuse",
-						params: rec?.inputs?.params || q
+				let notice = "Tool “" + n + "” saved on this device.";
+				if (liveCoord() && source) try {
+					const { tile } = await serializeLive(async () => {
+						const tid = await ensureLiveTask(source);
+						await api.coordinator.patchTask(tid, {
+							goal: source.goal,
+							mode: "reuse",
+							params: t.params
+						});
+						return api.coordinator.saveTile(tid, n, t.editable, t.params);
 					});
-					await api.coordinator.saveTile(tid, n, t.editable);
+					if (!tile?.id || JSON.stringify(readParams(tile.params)) !== JSON.stringify(t.params)) throw Error("The Coordinator did not confirm these settings.");
+					await db.update("tools", t.id, (cur) => cur && readTool({
+						...cur,
+						tileId: tile.id
+					}));
+					tell({ tool: t.id });
 					await syncLiveSnapshot(false);
+					notice = "Tool “" + n + "” saved as a HIVE Forge tile.";
 				} catch (e) {
-					return say(e.message);
+					notice += " Could not link a Forge tile. " + e.message;
 				}
 				await refreshTools();
 				renderMode();
-				say("Tool “" + n + "” saved" + (liveCoord() ? " as a HIVE Forge tile." : " on this device."));
+				say(notice);
 			};
-			const hiveTileBox = liveCoord() ? liveTilesContainer = el("div", { id: "hiveForgeTiles" }) : null;
-			if (hiveTileBox) renderLiveTilesInReuse();
+			const save = button("Save tool", async () => {
+				if (save.disabled) return;
+				save.disabled = true;
+				try {
+					await saveTool();
+				} catch (e) {
+					say(e.message);
+				} finally {
+					save.disabled = false;
+				}
+			}, "primary");
+			const linked = new Map(tools.filter((t) => t.tileId).map((t) => [t.tileId, t]));
+			const tiles = liveCoord() ? liveTiles : [];
+			renderedTileIds = tiles.map((t) => t.id).join(",");
+			const rows = tiles.map((tile) => {
+				const local = linked.get(tile.id);
+				return toolRow(local || readTool({
+					...tile,
+					tileId: tile.id,
+					cover: false
+				}), needs, tile, !local);
+			});
+			const ids = new Set(tiles.map((t) => t.id));
+			for (const t of tools) if (!ids.has(t.tileId)) rows.push(toolRow(t, needs));
+			const list = toolList(rows.length ? rows : [p("No tools yet.", "quiet")]);
+			if (liveCoord()) list.id = "hiveForgeTiles";
 			return [
 				p("Turn this edit into a tool you can run on one photo or a whole folder.", "quiet"),
 				el("label", { className: "line photo-name" }, "Tool name", name),
@@ -40941,10 +42868,9 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				preview,
 				el("fieldset", { className: "hold-frame" }, el("legend", {}, "Inputs you can change each run"), ...boxes.map(([k, b]) => el("label", { className: "line" }, k[0].toUpperCase() + k.slice(1), b))),
 				el("label", { className: "line" }, "Use this result as the cover", cover),
-				row(button("Save tool", () => saveTool().catch((e) => say(e.message)), "primary")),
-				...hiveTileBox ? [h("Coordinator Forge tiles"), hiveTileBox] : [],
+				row(save),
 				h("Your tools"),
-				toolList(tools.length ? tools.map((t) => toolRow(t, needs)) : [p("No tools yet.", "quiet")])
+				list
 			];
 		}
 		function toolList(kids) {
@@ -40965,7 +42891,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				}
 			}, { format: "png" });
 		}
-		function toolRow(t, needs) {
+		function toolRow(t, needs, tile = null, remoteOnly = false) {
 			const box = el("div", { className: "photo-tool" });
 			box.dataset.item = t.id;
 			const fields = Object.assign(Object.create(null), { params: t.params });
@@ -40974,6 +42900,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				editBox.replaceChildren(...controls(() => fields.params, (q) => {
 					fields.params = readParams(q);
 					box.querySelector(".photo-tool-sum").textContent = describeParams(fields.params) + " (this run)";
+					if (selection) previewSelection();
 				}, t.editable, build));
 				if (label) editBox.querySelector("[aria-label=\"" + label + "\"]")?.focus();
 			};
@@ -40994,7 +42921,25 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				"aria-label": "Choose a folder for " + t.name
 			});
 			const plans = el("div", { className: "photo-plan" });
-			const chosen = (files) => prepare(t, fields.params, files, plans).catch((e) => say(e.message));
+			let selection = null;
+			const cancel = () => {
+				selection = null;
+				swap(plans, []);
+			};
+			const previewSelection = () => {
+				const { files, name, source } = selection;
+				const pending = el("div", {});
+				swap(plans, [pending]);
+				prepare(t, fields.params, files, pending, name, source, cancel).catch((e) => say(e.message));
+			};
+			const chosen = (files, name = null, source = null) => {
+				selection = {
+					files,
+					name,
+					source
+				};
+				previewSelection();
+			};
 			pickFiles.onchange = () => {
 				const f = [...pickFiles.files || []];
 				pickFiles.value = "";
@@ -41035,11 +42980,41 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				}).catch(() => {});
 				kids.push(cv.canvas);
 			}
-			const del = button("Delete tool", () => askDeleteTool(t, del, renderMode));
-			kids.push(el("b", {}, t.name), el("p", { className: "quiet photo-tool-sum" }, describeParams(t.params)), ...edit, row(needs(button("Run on this photo", () => original && rec ? prepare(t, fields.params, [original.blob], plans, original.info.name, {
+			kids.push(el("b", {}, t.name), el("p", { className: "quiet photo-tool-sum" }, describeParams(t.params)));
+			if (tile) {
+				box.dataset.tileId = tile.id;
+				const status = p(tileStatus(tile), "quiet");
+				status.dataset.tileStatus = tile.id;
+				kids.push(status);
+				if (fileActionsAllowed()) {
+					const pick = el("input", {
+						type: "file",
+						multiple: true,
+						accept: "image/jpeg,image/png,image/webp",
+						hidden: true,
+						"aria-label": "Run tile " + tile.name
+					});
+					pick.onchange = async () => {
+						const files = [...pick.files || []];
+						pick.value = "";
+						if (!files.length) return;
+						try {
+							const params = fields.params === t.params ? void 0 : fields.params;
+							if (!(await api.coordinator.runTile(tile.id, files, "Tile: " + tile.name, params))?.task) throw Error("The Coordinator has not started the batch.");
+							await syncLiveSnapshot();
+							say("Started Forge tile “" + tile.name + "” on " + plural(files.length, "photo") + ".");
+						} catch (e) {
+							say(e.message);
+						}
+					};
+					kids.push(pick, row(button("Run Forge tile on photos…", () => pick.click(), "primary")));
+				}
+			}
+			const del = button(tile ? "Delete browser copy" : "Delete tool", () => askDeleteTool(t, del, renderMode));
+			kids.push(...edit, row(needs(button("Run on this photo", () => original && rec ? chosen([original.blob], original.info.name, {
 				task: rec.id,
 				file: original.info.id
-			}).catch((e) => say(e.message)) : say("Choose a photo first."))), fileActionsAllowed() ? button("Run on photos…", () => pickFiles.click()) : button("Photos · unavailable", () => {}), fileActionsAllowed() ? button("Run on a folder…", () => pickFolder.click()) : button("Folder · unavailable", () => {}), del), pickFiles, pickFolder, plans);
+			}) : say("Choose a photo first."))), fileActionsAllowed() ? button(tile ? "Preview photos…" : "Run on photos…", () => pickFiles.click()) : button("Photos · unavailable", () => {}), fileActionsAllowed() ? button(tile ? "Preview a folder…" : "Run on a folder…", () => pickFolder.click()) : button("Folder · unavailable", () => {}), ...remoteOnly ? [] : [del]), pickFiles, pickFolder, plans);
 			box.append(...kids);
 			return box;
 		}
@@ -41052,19 +43027,24 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				act: () => deleteTool(t.id)
 			});
 		}
-		async function prepare(t, params, files, out, forcedName = null, source = null) {
+		async function prepare(t, params, files, out, forcedName, source, cancel) {
 			const list = files.filter((f) => f && typeof f.size === "number").slice(0, PHOTO.input.batchFiles);
 			const items = [], lines = [];
 			let total = 0;
 			for (const f of list) {
 				const name = cleanName(forcedName || f.webkitRelativePath || f.name, 300) || "photo";
-				if (f.size > PHOTO.input.maxBytes) {
-					lines.push(name + " · refused: larger than " + KB(PHOTO.input.maxBytes));
+				const limits = liveCoord() ? LIVE_INPUT : PHOTO.input;
+				if (f.size > limits.maxBytes) {
+					lines.push(name + " · refused: larger than " + KB(limits.maxBytes));
 					continue;
 				}
 				const info = inspect(new Uint8Array(await f.slice(0, Math.min(f.size, 1 << 20)).arrayBuffer()));
 				if (!info.ok) {
 					lines.push(name + " · refused: " + info.reason);
+					continue;
+				}
+				if (info.width * info.height > limits.maxPixels) {
+					lines.push(name + " · refused: larger than " + limits.maxPixels / 1e6 + " megapixels");
 					continue;
 				}
 				if (total + f.size > PHOTO.input.batchBytes) {
@@ -41090,53 +43070,58 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				lines.push(name + " · " + info.width + " × " + info.height + " → " + pl.width + " × " + pl.height + (pl.kept ? " (kept: no enlarging)" : "") + (info.gps ? " · location removed" : ""));
 			}
 			if (files.length > list.length) lines.push(files.length - list.length + " more not taken: the limit is " + PHOTO.input.batchFiles + " photos.");
+			if (!out.isConnected) return;
 			const start = button("Start batch (" + items.length + ")", async () => {
 				if (start.disabled) return;
 				start.disabled = true;
-				if (!await startBatch(t, params, items, out, source).catch((e) => {
+				const ok = await startBatch(t, params, items, out, source).catch((e) => {
 					say(e.message);
 					return false;
-				}) && start.isConnected) start.disabled = false;
+				});
+				if (ok && out.isConnected) cancel();
+				if (!ok && start.isConnected) start.disabled = false;
 			}, "primary");
 			start.disabled = !items.length;
 			swap(out, [
 				h("Preview of effects"),
 				p(describeParams(params), "quiet"),
 				el("pre", { className: "photo-lines" }, lines.join("\n") || "No photos."),
-				row(start, button("Cancel", () => swap(out, [])))
+				row(start, button("Cancel", cancel))
 			]);
 		}
 		async function startBatch(t, params, items, out, source = null) {
-			if (liveCoord()) {
-				const matchingTile = liveTiles.find((lt) => lt.name === t.name);
-				try {
-					let createdTask;
-					if (matchingTile) {
-						const upFiles = [];
-						for (const it of items) upFiles.push({
-							name: it.name,
-							bytes: new Uint8Array(await it.file.arrayBuffer())
-						});
-						createdTask = (await api.coordinator.runTile(matchingTile.id, upFiles, "Run “" + t.name + "” on " + plural(items.length, "photo"))).task;
-					} else {
-						const tid = (await api.coordinator.createTask({
-							goal: "Run “" + t.name + "” on " + plural(items.length, "photo"),
-							mode: "reuse",
-							role_id: "craft",
-							params,
-							kind: "batch"
-						})).task.id;
-						for (const it of items) await api.coordinator.uploadFile(tid, it.name, new Uint8Array(await it.file.arrayBuffer()));
-						createdTask = (await api.coordinator.startBatch(tid)).task;
-					}
-					swap(out, []);
-					await syncLiveSnapshot();
-					renderBatches();
-					return !!createdTask;
-				} catch (e) {
-					say(e.message);
-					return false;
+			if (liveCoord()) try {
+				if (source) {
+					const file = (await db.get("tasks", source.task))?.inputs?.files?.[0];
+					if (!file?.stored || file.id !== source.file) throw Error("This photo was removed or replaced. Choose it again to start a batch.");
 				}
+				let createdTask;
+				if (t.tileId) {
+					const upFiles = [];
+					for (const it of items) upFiles.push({
+						name: it.name,
+						bytes: new Uint8Array(await it.file.arrayBuffer())
+					});
+					createdTask = (await api.coordinator.runTile(t.tileId, upFiles, "Run “" + t.name + "” on " + plural(items.length, "photo"), params)).task;
+				} else {
+					const tid = (await api.coordinator.createTask({
+						goal: "Run “" + t.name + "” on " + plural(items.length, "photo"),
+						mode: "reuse",
+						role_id: "craft",
+						params,
+						kind: "batch"
+					})).task.id;
+					for (const it of items) await api.coordinator.uploadFile(tid, it.name, new Uint8Array(await it.file.arrayBuffer()));
+					createdTask = (await api.coordinator.startBatch(tid)).task;
+				}
+				if (!createdTask) throw Error("The Coordinator has not started the batch.");
+				swap(out, []);
+				await syncLiveSnapshot();
+				renderBatches();
+				return !!createdTask;
+			} catch (e) {
+				say(e.message);
+				return false;
 			}
 			const r = createRecord({
 				kind: "batch",
@@ -41492,12 +43477,27 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			rows.push(h("HIVE Coordinator tasks (" + liveTasks.length + ")"));
 			if (!liveTasks.length) rows.push(p("No HIVE tasks stored yet.", "quiet"));
 			for (const t of liveTasks) {
-				const actRow = row(...!t.recovery?.revoked ? [button("Revoke task", async () => {
-					await api.coordinator.revokeTask(t.id);
-					await syncLiveSnapshot();
-					say("Revoked " + t.id + ".");
-				})] : []);
-				const elRow = el("div", { className: "hold-frame" }, el("strong", {}, t.goal + " (" + t.id + ")"), p("Mode: " + t.mode + " · Role: " + t.role_id + " · Outputs: " + (t.outputs?.length || 0) + (t.recovery?.revoked ? " · REVOKED" : ""), "quiet"), actRow);
+				const action = liveControlAction(t);
+				const actRow = row();
+				if (action) {
+					const cancel = action === "cancel";
+					const act = button(cancel ? "Cancel creation" : "Revoke task", async () => {
+						if (act.disabled) return;
+						act.disabled = true;
+						try {
+							if (cancel) await api.coordinator.cancelIntent(t.id);
+							else await api.coordinator.revokeTask(t.id);
+							say(cancel ? "Cancellation requested for " + t.id + "." : "Revoked " + t.id + ".");
+						} catch (e) {
+							say(e.message);
+						} finally {
+							await syncLiveSnapshot();
+							act.disabled = false;
+						}
+					});
+					actRow.append(act);
+				}
+				const elRow = el("div", { className: "hold-frame" }, el("strong", {}, t.goal + " (" + t.id + ")"), p("Mode: " + t.mode + " · Role: " + t.role_id + " · Outputs: " + (t.outputs?.length || 0) + (t.kind === "audio" ? " · Completed audio export" : t.kind === "intent" ? " · " + (t.state ?? t.run?.state ?? "unknown") : action ? "" : " · REVOKED"), "quiet"), actRow);
 				elRow.dataset.hiveTask = t.id;
 				rows.push(elRow);
 			}
@@ -41877,6 +43877,31 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		"[::1]",
 		"::1"
 	]);
+	function selectionKey(name) {
+		return Array.from(name, (c) => c === "ı" ? c : c.toLowerCase().toUpperCase().toLowerCase()).join("");
+	}
+	function inputNames(files) {
+		const originals = /* @__PURE__ */ new Set();
+		for (const { name } of files) {
+			if (typeof name !== "string" || !/^[\p{L}\p{N}_\- ()@+,.'\[\]&#%!=;’–—]{1,220}$/u.test(name) || /^[ .]|[ .]$/.test(name) || /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³]) *(?:\.|$)/i.test(name) || new TextEncoder().encode(name).length > 255) throw Error("Choose files with distinct, plain names and no folder paths.");
+			const key = selectionKey(name);
+			if (originals.has(key)) throw Error("Choose files with distinct, plain names and no folder paths.");
+			originals.add(key);
+		}
+		let serial = 0;
+		return files.map(({ name }) => {
+			if (/^[\p{L}\p{N}_\- ()@+,.'\[\]]{1,114}$/u.test(name) && new TextEncoder().encode(name).length <= 220) return name;
+			const ext = name.match(/\.[a-z0-9]{1,16}$/i)?.[0];
+			if (!ext) throw Error("Choose a file with a standard extension.");
+			let alias;
+			const prefix = /(?:screen[ _.-]*(?:shot|capture|grab)|w[iİı]ndow[ _.-]*capture)/iu.test(name) ? "screenshot-" : "selection-";
+			do
+				alias = prefix + ++serial + ext;
+			while (originals.has(selectionKey(alias)));
+			originals.add(selectionKey(alias));
+			return alias;
+		});
+	}
 	function bytesToBase64(input) {
 		const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
 		if (typeof Buffer === "function") return Buffer.from(bytes).toString("base64");
@@ -41945,6 +43970,23 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 			return rawResponse ? res : res.json();
 		}
+		async function selectedInputs(files, current, allowEmpty = false) {
+			if (kiosk || !meta) throw offlineErr();
+			if (!Array.isArray(files) || !files.length && !allowEmpty || files.length > 16 || files.some((f) => !Number.isSafeInteger(f?.size) || f.size <= 0) || files.reduce((n, f) => n + f.size, 0) > 8388608) throw Error("Select up to 16 nonempty files totaling 8 MiB or less.");
+			const inputs = [], names = inputNames(files);
+			for (const [index, file] of files.entries()) {
+				if (!current()) throw Error("Request changed. Select the files again.");
+				const data = await file.arrayBuffer();
+				if (file.size !== data.byteLength) throw Error("The file changed. Select it again.");
+				if (!current()) throw Error("Request changed. Select the files again.");
+				inputs.push({
+					name: names[index],
+					b64: bytesToBase64(data)
+				});
+			}
+			if (!current()) throw Error("Request changed. Try again.");
+			return inputs;
+		}
 		const profileListeners = [];
 		const announce = (reason) => (out) => {
 			for (const fn of profileListeners.slice()) try {
@@ -41988,6 +44030,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			pauseBatch: (id) => req(`/api/tasks/${encodeURIComponent(id)}/batch/pause`, { method: "POST" }),
 			resumeBatch: (id) => req(`/api/tasks/${encodeURIComponent(id)}/batch/resume`, { method: "POST" }),
 			revokeTask: (id) => req(`/api/tasks/${encodeURIComponent(id)}/revoke`, { method: "POST" }),
+			cancelIntent: (id) => req(`/api/tasks/${encodeURIComponent(id)}/revoke`, { method: "POST" }),
 			async downloadOutput(id, itemId) {
 				const res = await req(`/api/tasks/${encodeURIComponent(id)}/outputs/${encodeURIComponent(itemId)}`, { rawResponse: true });
 				const buf = new Uint8Array(await res.arrayBuffer());
@@ -41998,15 +44041,16 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					blob: typeof Blob === "function" ? new Blob([buf], { type }) : null
 				};
 			},
-			saveTile: (id, name, editable = []) => req(`/api/tasks/${encodeURIComponent(id)}/tile`, {
+			saveTile: (id, name, editable, expectedParams) => req(`/api/tasks/${encodeURIComponent(id)}/tile`, {
 				method: "POST",
 				body: {
 					name,
-					editable
+					editable,
+					expected_params: expectedParams
 				}
 			}),
 			listTiles: () => req("/api/tiles"),
-			async runTile(tileId, files, goal) {
+			async runTile(tileId, files, goal, params) {
 				const payloadFiles = [];
 				for (const f of files) {
 					let b64;
@@ -42024,7 +44068,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					method: "POST",
 					body: {
 						goal,
-						files: payloadFiles
+						files: payloadFiles,
+						params
 					}
 				});
 			},
@@ -42041,13 +44086,67 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				method: "POST",
 				body: proposal
 			}),
-			planIntent: (text, dataClass = "P0") => req("/api/comp/intent/plan", {
+			circles: () => req("/api/circles"),
+			circleAction: (body) => req("/api/circles", {
+				method: "POST",
+				body
+			}),
+			composeIntent: async (text, files = [], current = () => true, settings) => {
+				const inputs = await selectedInputs(files, current, Boolean(settings));
+				if (!current()) throw Error("Request changed. Try again.");
+				return req("/api/comp/intent/compose", {
+					method: "POST",
+					body: {
+						text,
+						data_class: "P0",
+						...inputs.length ? { input_files: inputs } : {},
+						...settings ? { arguments: settings } : {}
+					}
+				});
+			},
+			planIntent: (text, dataClass = "P0", parent) => req("/api/comp/intent/plan", {
 				method: "POST",
 				body: {
 					text,
-					data_class: dataClass
+					data_class: dataClass,
+					...parent ? { parent_task_id: parent } : {}
 				}
 			}),
+			async planRecipe(recipe, options = {}, current = () => true) {
+				const { circle_use_id, input_files, parent_task_id } = options;
+				if (parent_task_id && (circle_use_id || recipe?.action === "circle_slot")) throw Error("Reopen this tool in Circles.");
+				if (recipe?.action === "circle_slot") {
+					if (!circle_use_id) throw Error("Reopen this tool in Circles.");
+					const inputs = await selectedInputs(input_files, current);
+					if (!current()) throw Error("Request changed. Try again.");
+					return req("/api/comp/intent/compose", {
+						method: "POST",
+						body: {
+							recipe,
+							circle_use_id,
+							input_files: inputs
+						}
+					});
+				}
+				if (input_files !== void 0) throw Error("The selected tool does not take files.");
+				return req("/api/comp/intent/plan", {
+					method: "POST",
+					body: {
+						recipe,
+						...circle_use_id ? { circle_use_id } : {},
+						...parent_task_id ? { parent_task_id } : {}
+					}
+				});
+			},
+			intentJob: (id) => req("/api/comp/intent/jobs/" + encodeURIComponent(id)),
+			async intentOutput(id) {
+				const res = await req("/api/comp/intent/jobs/" + encodeURIComponent(id) + "/output", { rawResponse: true });
+				const type = (res.headers.get("content-type") || "application/octet-stream").split(";")[0];
+				return {
+					bytes: new Uint8Array(await res.arrayBuffer()),
+					type
+				};
+			},
 			confirmIntent: (proposalId, inputModality, planSha256) => req("/api/comp/intent/confirm", {
 				method: "POST",
 				body: {
@@ -42081,18 +44180,22 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				body: patch
 			}),
 			harmoniaFlush: () => req("/api/harmonia/flush", { method: "POST" }),
-			harmoniaIntent: (intent, doneWhen = "") => req("/api/harmonia/intent", {
+			harmoniaIntent: (intent, doneWhen = "", { profile_generation, stop_generation } = {}) => req("/api/harmonia/intent", {
 				method: "POST",
 				body: {
 					intent,
-					done_when: doneWhen
+					done_when: doneWhen,
+					profile_generation,
+					stop_generation
 				}
 			}),
-			harmoniaCloseIntent: (id, outcome = "done") => req("/api/harmonia/intent/close", {
+			harmoniaCloseIntent: (id, outcome = "done", { profile_generation, stop_generation } = {}) => req("/api/harmonia/intent/close", {
 				method: "POST",
 				body: {
 					id,
-					outcome
+					outcome,
+					profile_generation,
+					stop_generation
 				}
 			}),
 			stopNow: () => req("/api/stop", { method: "POST" }),
@@ -42151,6 +44254,15 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}),
 			getRank: () => req("/api/rank"),
 			voiceStatus: () => req("/api/voice/status"),
+			voiceDraft: (bytes, generation) => req("/api/voice/utterance", {
+				method: "POST",
+				body: {
+					mode: "draft",
+					audio_b64: bytesToBase64(bytes),
+					sample_rate: 16e3,
+					generation
+				}
+			}),
 			sendVoiceCommand: (text, activeSelection = null) => req("/api/voice/command", {
 				method: "POST",
 				body: {
@@ -42196,7 +44308,28 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				body
 			}),
 			harmoniaIntentReadback: () => req("/api/harmonia/intent/readback"),
-			async uploadAudio(name, bytesOrB64) {
+			audioStatus: () => req("/api/audio/status"),
+			async audioOutput(id) {
+				if (typeof id !== "string" || !/^[a-zA-Z0-9_-]{1,96}$/.test(id)) throw Error("Invalid audio result.");
+				const res = await req("/api/audio/results/" + id, { rawResponse: true });
+				const mime = res.headers.get("content-type")?.split(";")[0];
+				if (![
+					"audio/wav",
+					"audio/x-wav",
+					"audio/mpeg",
+					"audio/ogg",
+					"audio/flac"
+				].includes(mime)) throw Error("Unexpected audio format.");
+				const length = Number(res.headers.get("content-length"));
+				const expected = res.headers.get("x-content-sha256");
+				if (!Number.isSafeInteger(length) || length <= 0 || length > 33554432 || !/^[a-f0-9]{64}$/.test(expected)) throw Error("Unverified audio output.");
+				const blob = await res.blob();
+				if (blob.size !== length) throw Error("Unexpected audio size.");
+				const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+				if ([...new Uint8Array(digest)].map((n) => n.toString(16).padStart(2, "0")).join("") !== expected) throw Error("Audio checksum mismatch.");
+				return blob;
+			},
+			async uploadAudio(name, bytesOrB64, ticket = {}) {
 				let b64;
 				if (typeof bytesOrB64 === "string") b64 = bytesOrB64;
 				else if (bytesOrB64 && typeof bytesOrB64.arrayBuffer === "function") b64 = bytesToBase64(await bytesOrB64.arrayBuffer());
@@ -42204,6 +44337,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				return req("/api/audio/upload", {
 					method: "POST",
 					body: {
+						...ticket,
 						name,
 						data_b64: b64
 					}
@@ -42235,6 +44369,14 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				body
 			}),
 			skillsList: () => req("/api/skills/list"),
+			listLocalTools: async ({ withEngines = false } = {}) => {
+				const get = (offset) => req("/api/factory/catalog?offset=" + offset + "&limit=200");
+				const first = await get(0);
+				const items = [...first.items];
+				for (let i = 200; i < Math.min(620, first.matching || 0); i += 200) items.push(...(await get(i)).items);
+				const tools = items.filter((item) => item.operation);
+				return withEngines && Array.isArray(first.creator_engines) ? [...tools, ...first.creator_engines] : tools;
+			},
 			factoryCatalog: (q = "") => req(q ? `/api/factory/catalog?q=${encodeURIComponent(q)}` : "/api/factory/catalog"),
 			tutorLesson: (body = {}) => req("/api/tutor/lesson", {
 				method: "POST",
@@ -42966,7 +45108,9 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 										const jsonStr = line.slice(5).trim();
 										if (!jsonStr) continue;
 										try {
-											onEvent(JSON.parse(jsonStr));
+											const event = JSON.parse(jsonStr);
+											if (event.type === "profile_changed") announce("profile")();
+											onEvent(event);
 										} catch {}
 									}
 								}
@@ -43339,6 +45483,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	var hold = createHold();
 	var photo = createPhoto();
 	var coordinator = createCoordinatorClient();
+	var genieRunner = createIntentRunner(coordinator, navigate, state);
+	var speech = attachSpeech(coordinator, genieRunner);
 	var roleRegistry = createRoleRegistry();
 	var longPress = 0;
 	var holdTap = () => hold.tap();
@@ -43510,6 +45656,14 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			$("notice").textContent = "Mock recording finished · " + results.length + " events, " + refused.length + " refused" + (refused.length ? " (" + [...new Set(refused.map((r) => r.reason))].join(" ") + ")" : "") + ".";
 		});
 	}
+	function stopLocal() {
+		panels?.resetPrivate("stop");
+		speech.cancel();
+		genieRunner.reset();
+		room?.reset("stop");
+		hold.rest?.("stop");
+		mockStop();
+	}
 	function mockStop() {
 		replay?.stop();
 		replay = null;
@@ -43532,7 +45686,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		buds.hidden = true;
 		heart.setAttribute("aria-expanded", "false");
 		heart.setAttribute("aria-label", key === "forge" ? "Press the material" : key ? "Return home" : "Open the Genie menu");
-		cmd.placeholder = "Type a sentence or a command";
+		cmd.placeholder = coordinator.isLive() ? "Ask Genie" : "Type a sentence or a command";
 		clearTimeout(forgeTap);
 		forgeTap = 0;
 		clearTimeout(longPress);
@@ -43661,10 +45815,20 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		}
 	}
 	function run() {
+		speech.cancel();
 		const typed = cmd.value;
 		const key = typed.trim().toLowerCase();
+		if (cmd.readOnly && !["stop", "cancel"].includes(key)) return;
 		cmd.value = "";
 		if (key === "menu") return menu();
+		if (coordinator.isLive() && coordinator.baseUrl !== "kiosk://native" && [
+			"continue my work",
+			"resume my work",
+			"try a rose"
+		].includes(key)) {
+			panelState("");
+			return key === "try a rose" ? genieRunner.tryRose() : genieRunner.resume();
+		}
 		if (key === "home" || key === "close") return home();
 		if (room && [
 			"room",
@@ -43680,6 +45844,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		if (state.page === "room" && room?.jump(key)) return;
 		if (key === "?" || key === "guide") return navigate("help");
 		if (pageTitle(key) && Object.hasOwn({
+			create: 1,
+			circles: 1,
 			settings: 1,
 			messages: 1,
 			phone: 1,
@@ -43743,10 +45909,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			hearth: 1
 		}, key)) return navigate(key);
 		if (key === "stop" || key === "cancel" || key === "pause") {
-			room?.reset("stop");
-			panels?.resetPrivate("stop");
-			hold.rest?.("stop");
-			mockStop?.();
+			stopLocal();
 			if (coordinator.isLive()) coordinator.voiceBargeIn(state.activeSelection).then(() => photo.refreshLive?.()).catch(() => coordinator.stopNow().then(() => photo.refreshLive?.()).catch(() => {}));
 			return signal("rest", "Stopped immediately.");
 		}
@@ -43830,30 +45993,14 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			if (!replay && bus.state === "sleeping") bus.reset();
 			return signal("custom", "Genie · " + key, { shape: form }, { state: "showing" });
 		}
-		if (state.page) panelState("");
-		$("action").textContent = mode.materialize;
-		$("response").textContent = typed;
-		meter.hidden = true;
-		engine.words(typed);
-		if (coordinator.isLive() && typeof coordinator.planIntent === "function") coordinator.planIntent(typed).then((plan) => {
-			if (!plan || plan.status !== "planned" || !plan.t2_proposal?.id) return;
-			const pid = plan.t2_proposal.id;
-			const planSha = plan.plan_sha256 || "";
-			const steps = Array.isArray(plan.steps) && plan.steps.length ? plan.steps : Array.isArray(plan.graph?.nodes) ? plan.graph.nodes.map((n) => n.layer1_plain_english || n.node_id || "") : [];
-			const notice = $("notice");
-			const children = [document.createTextNode((plan.why_line || "Plan ready for approval.") + (steps.length ? " Steps: " + steps.join(" · ") + " " : ""))];
-			children.push(button("Confirm", (e) => {
-				const modality = e?.detail === 0 ? "keyboard" : "pointer";
-				coordinator.confirmIntent(pid, modality, planSha).then(() => {
-					notice.textContent = "Plan approved (" + modality + ").";
-				}).catch((err) => {
-					notice.textContent = "Approval refused: " + (err?.message || String(err));
-				});
-			}, "primary"), button("Dismiss", () => {
-				notice.textContent = "";
-			}));
-			notice.replaceChildren(...children);
-		}).catch(() => {});
+		if (state.page && state.page !== "room") panelState("");
+		if (state.page !== "room") {
+			$("action").textContent = mode.materialize;
+			$("response").textContent = typed;
+			meter.hidden = true;
+			engine.words(typed);
+		}
+		if (coordinator.isLive()) return genieRunner.runIntent(typed);
 	}
 	function interact() {
 		let held = false, moved = false, start, last, velocity = {}, multi = false;
@@ -44038,6 +46185,11 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			hold: hold.hooks
 		});
 		panels = places({
+			genieRunner,
+			speech,
+			stopLocal,
+			runRecipe: genieRunner.runRecipe,
+			runIntent: genieRunner.runIntent,
 			state,
 			refresh,
 			navigate,
@@ -44090,6 +46242,21 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			Object.defineProperty(window, "genieRoom", { get: () => room.stats });
 			coordinator.onProfileChange((reason) => room.reset(reason));
 		}
+		genieRunner.starters();
+		$("keyHelp").after(button("Create", () => navigate("create")), button("Circles", () => navigate("circles")));
+		coordinator.onProfileChange(() => {
+			$("command").value = "";
+			$("response").textContent = "";
+			signal("rest", "Ready for a new request.");
+			if ([
+				"create",
+				"workorders",
+				"circles",
+				"control",
+				"controls",
+				"photo"
+			].includes(state.page)) home();
+		});
 		const waiting = await photo.open();
 		let aguiState = createInitialAgUiState();
 		if (coordinator.isLive()) {
@@ -44107,12 +46274,18 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			window.addEventListener?.("pagehide", () => aguiStream.close(), { once: true });
 			const closeSse = coordinator.connectEvents((ev) => {
 				if (!ev || typeof ev !== "object") return;
+				if (ev.type === "intent_tasks_changed") {
+					photo.refreshLive?.();
+					if (state.page === "workorders") navigate("workorders", false);
+				}
 				if (ev.type === "roles" && ev.roles) roleRegistry.sync(ev.roles);
 				if (ev.type === "proposal" || ev.type === "task" || ev.type === "biological_state" || ev.type === "override" || ev.type === "voice" || ev.type === "wind_down") engine.wake();
 				if (ev.type === "stop" || ev.type === "voice" && ev.payload?.command === "stop" || ev.type === "override" && ev.result?.override === "stop") {
+					genieRunner.reset();
 					panels.resetPrivate("stop");
 					room?.reset("stop");
 				}
+				if (ev.type === "stop" || ev.type === "sensor_kill" || ev.type === "voice" && (ev.payload?.mic_enabled === false || ev.payload?.command === "stop")) speech.cancel();
 				if (ev.type === "voice") panels.voicePanel?.handleVoiceEvent?.(ev);
 				if (ev.type === "task") {
 					photo.refreshLive?.();
@@ -44163,6 +46336,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			e.preventDefault();
 			run();
 		};
+		cmd.disabled = false;
+		$("go").disabled = false;
 		$("close").onclick = $("return").onclick = home;
 		interact();
 		reduced.addEventListener("change", refresh);

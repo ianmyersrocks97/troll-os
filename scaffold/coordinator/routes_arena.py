@@ -157,10 +157,36 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
 
     @router.post("/chant")
     async def arena_chant(request: Request):
+        from scaffold.voice import local_speech
+
         require_user_actor(request, "M3: HIVE cannot submit voice audio")
+        ticket = ctx["voice_ticket"](request)
+        gates = ctx["gates"]
+        session = voice_ctrl.generation
+        generation = f"{ticket[0]}.{session}.{ticket[1]}"
+        disconnected = threading.Event()
+
+        def superseded():
+            # The process lease polls this from a worker. Never perform a DB read there.
+            return (disconnected.is_set() or ticket != (gates.profile_gen, gates.stop_gen)
+                    or voice_ctrl.generation != session or voice_ctrl.state == "mic_off" or voice_ctrl.manual_locked
+                    or ctx["hardware_stop"]())
+
+        async def check_session():
+            if await asyncio.to_thread(is_stopped):
+                raise HTTPException(423, "STOP is latched")
+            with gates.bound_action(*ticket):
+                if is_guest():
+                    raise HTTPException(403, "Guest session")
+                if voice_ctrl.state == "mic_off" or voice_ctrl.manual_locked:
+                    raise HTTPException(409, "Microphone is off")
+                if voice_ctrl.generation != session or disconnected.is_set():
+                    raise HTTPException(409, "The speech session changed.")
+
+        await check_session()
         body = await read_json(request, max_bytes=1_500_000)
-        if voice_ctrl.state == "mic_off":
-            raise HTTPException(status_code=409, detail="Microphone is off")
+        if body.pop("generation", generation) != generation:
+            raise HTTPException(409, "The speech session changed.")
         if set(body) != {"audio_b64", "sample_rate", "vocabulary"}:
             raise HTTPException(status_code=400, detail="body must be exactly {audio_b64, sample_rate, vocabulary}")
         vocab, rate, b64 = body["vocabulary"], body["sample_rate"], body["audio_b64"]
@@ -180,37 +206,48 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         t0 = time.perf_counter()
 
         def hear() -> str:
-            from scaffold.voice.stt import FasterWhisperSTT, decode_audio
+            import numpy as np
 
+            status = local_speech.readiness(cancelled=superseded)
+            # The private Debian exception is limited to editable dictation drafts.
+            if status["ready"] is not True or status["engine"] != local_speech._WIN:
+                raise HTTPException(503, "Chant recognition is unavailable. Type the word instead.")
             try:
                 check_length(audio_bytes, rate)
-                audio, hz = decode_audio(audio_bytes, rate)
+                pcm = np.frombuffer(local_speech._pcm(audio_bytes, rate), dtype="<i2")
             except HTTPException:
                 raise
             except Exception as exc:  # noqa: BLE001 - whatever the decoder raises, the audio was bad
                 raise HTTPException(status_code=400, detail="audio could not be decoded") from exc
-            pcm = (audio * 32767.0).clip(-32768, 32767).astype("int16")
-            if not voice_ctrl.vad.contains_speech(pcm):  # Whisper invents words from silence
+            if not voice_ctrl.vad.contains_speech(pcm):
                 return ""
             try:
-                voice_ctrl.stt = voice_ctrl.stt or FasterWhisperSTT()  # one model, shared with the voice routes
-                return voice_ctrl.stt.transcribe_bytes(pcm.tobytes(), hz)["text"]
+                return local_speech.transcribe_bytes(pcm.tobytes(), local_speech.RATE,
+                                                     cancelled=superseded)["text"]
+            except InterruptedError:
+                raise
             except Exception as exc:  # noqa: BLE001 - no detail: it could quote the audio
                 raise HTTPException(status_code=503,
                                     detail=f"local speech model unavailable ({type(exc).__name__})") from exc
 
+        await check_session()
         if chant_busy.locked():  # one phrase at a time: the page sends no second one either
             raise HTTPException(status_code=429, detail="still listening to the last phrase")
         async with chant_busy:
-            text = await asyncio.to_thread(hear)
+            try:
+                text = await ctx["recognize_connected"](request, hear, disconnected)
+            except InterruptedError:
+                await check_session()
+                raise HTTPException(409, "The speech session changed.") from None
+        await check_session()
         heard = re.findall(r"[a-z']+", text.lower())
         match = _grammar.match_closed_grammar(text) if heard else None
         stop = "stop" in heard or (match is not None and match.command == "stop")
         if stop:
             voice_stop()
-        # A guest, a latched STOP or a mic switched off meanwhile casts nothing; "stop" above still worked.
-        silenced = stop or is_guest() or is_stopped() or voice_ctrl.state == "mic_off"
-        allowed = set() if silenced else set(vocab)
+        else:
+            request.state.audio_ticket = ticket
+        allowed = set() if stop else set(vocab)
         out = {"ok": True, "words": [w for w in heard if w in allowed],
                "ms": round((time.perf_counter() - t0) * 1000.0, 1)}
         if stop:

@@ -70,10 +70,14 @@ def run_wind_down(
     stamp = now.replace(":", "").replace("+", "_")
     suffix = ".md.enc" if membrane.encrypted else ".md"
     path = Path(membrane.notes_dir) / f"winddown-{stamp}-{secrets.token_hex(4)}{suffix}"
+    if membrane._intent_scope is not None:
+        path = Path(membrane.notes_dir) / f"winddown-{secrets.token_hex(12)}{suffix}"
+    membrane._check_intent()
     membrane._write_note(path, text)
 
     if anchor:
         membrane.close_intent(anchor["id"], outcome, actor=actor)
+    membrane._check_intent()
     membrane.set_biological_state(mode="wind_down", actor=actor)  # HV4-05: rotation -> CONSOLIDATING
     prov_id = membrane._log_action(
         "wind_down:snapshot",
@@ -113,13 +117,15 @@ def defer_wind_down(membrane: Any, *, actor: str = "user", now: datetime | None 
 
 def read_latest_snapshot(membrane: Any) -> dict[str, Any] | None:
     """Read (and decrypt) the newest wind-down snapshot; the resume path needs nothing else."""
-    row = membrane.conn.execute(
-        "SELECT id, ts, signals_json FROM provenance_log WHERE rule_id = ? ORDER BY id DESC LIMIT 1", (WIND_DOWN_RULE,)
-    ).fetchone()
-    if row is None:
-        return None
-    signals = {s.get("name"): s.get("value") for s in json.loads(row["signals_json"]) if isinstance(s, dict)}
-    path = Path(str(signals.get("snapshot_path", "")))
-    if not path.is_file():
-        return None
-    return {"path": str(path), "ts": row["ts"], "provenance_id": int(row["id"]), "text": membrane.read_note(path)}
+    rows = membrane.conn.execute(
+        "SELECT id, ts, signals_json FROM provenance_log WHERE rule_id = ? ORDER BY id DESC", (WIND_DOWN_RULE,)
+    )
+    for row in rows:
+        signals = {s.get("name"): s.get("value") for s in json.loads(row["signals_json"]) if isinstance(s, dict)}
+        path = Path(str(signals.get("snapshot_path", "")))
+        if path.parent != membrane.notes_dir or not path.name.startswith("winddown-"):
+            continue
+        if path.is_symlink() or not path.is_file() or path.stat().st_nlink != 1:
+            return None
+        return {"path": str(path), "ts": row["ts"], "provenance_id": int(row["id"]), "text": membrane.read_note(path)}
+    return None

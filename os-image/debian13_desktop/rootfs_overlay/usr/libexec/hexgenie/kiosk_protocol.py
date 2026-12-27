@@ -274,6 +274,13 @@ def canonicalize_path(path: str) -> tuple[str, str]:
 def _query_allowed(bare: str, query: str) -> bool:
     if not query:
         return True
+    # The shared Create page reads the same four fixed catalog pages as the
+    # companion. No renderer-controlled page sizes, other routes or writes.
+    if bare == "/api/factory/catalog" and query in {
+        "offset=0&limit=200", "offset=200&limit=200",
+        "offset=400&limit=200", "offset=600&limit=200",
+    }:
+        return True
     allowed = READ_GET_QUERY.get(bare)
     if not allowed:
         return False

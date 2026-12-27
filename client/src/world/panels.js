@@ -40,9 +40,11 @@ export function createPanels({act, jobs, get, genie, menus}) {
   const button = (text, onclick, o = {}) => el('button' + (o.main ? '.main' : ''), {type: 'button', onclick, title: o.title}, text)
   const tidy = p => p?.catch?.(e => api.say(e.message))
   function controls(j) {
+    if (j.kind === 'audio') return []
     const b = [], does = f => () => tidy(Promise.resolve().then(f).then(paint))
-    if (j.source === 'hive' && isOpen(j) && !j.draft) b.push(j.paused ? button('Resume', does(() => jobs.resume(j))) : button('Pause', does(() => jobs.pause(j)), {title: 'HIVE stops after the step it is on'}))
-    if (j.state === 'failed' || j.state === 'cancelled' && j.source === 'forge') b.push(button('Try again', does(() => jobs.retry(j)), {main: true}))
+    if (j.kind === 'intent' && j.state === 'done' && j.raw?.outputs?.length) b.push(button('Save file', does(() => jobs.save(j)), {main: true}))
+    if (j.kind !== 'intent' && j.source === 'hive' && isOpen(j) && !j.draft) b.push(j.paused ? button('Resume', does(() => jobs.resume(j))) : button('Pause', does(() => jobs.pause(j)), {title: 'HIVE stops after the step it is on'}))
+    if (j.kind !== 'intent' && (j.state === 'failed' || j.state === 'cancelled' && j.source === 'forge')) b.push(button('Try again', does(() => jobs.retry(j)), {main: true}))
     if (isOpen(j)) b.push(button('Cancel', does(() => jobs.cancel(j))))
     if (j.state === 'failed') b.push(button('Let it go', does(() => jobs.forget(j))))
     return b
@@ -214,6 +216,7 @@ export function createPanels({act, jobs, get, genie, menus}) {
   const fields = () => [...side.querySelectorAll('button,select,input,textarea')]
   function paint() {
     if (!state.open) return
+    if (['intent','audio'].includes(state.job?.kind) && !jobs.list.includes(state.job)) state.job = null
     const top = side.scrollTop, focus = fields().indexOf(document.activeElement)
     live = []
     const [title, ...body] = PAGES[state.open]()
@@ -232,6 +235,7 @@ export function createPanels({act, jobs, get, genie, menus}) {
     /** News comes out of the Genie's mouth. */
     say(text, ms = 4200) { genie.say(text, ms) },
     receipt(j) {
+      if (j.kind === 'intent' || j.kind === 'audio') return
       const li = el('li', {'--c': j.state === 'failed' ? 'var(--rose)' : colourOf(j.god)}), off = () => li.remove(), pin = (w, t) => button(t, () => { if (act.pin(j, w)) off() })
       const raw = j.source === 'hive' ? `[HIVE task ${j.hiveId}]` : `[worker bake ${j.item} --seed ${j.seed} --detail ${j.order.detail}]\n[${num(j.samples)} samples, ${num(j.triangles)} triangles]`
       li.append(el('details', {}, el('summary', {}, plain(j)), el('pre', {}, raw), diffLines(j.diff), el('div.row', {}, el('small', {}, 'Pin to base:'), pin('dial', 'Dial'), pin('monitor', 'Monitor'), pin('button', 'Button')), el('div.row', {}, button('Look inside', () => api.wire(j)))), el('button.shut', {type: 'button', 'aria-label': 'Put this receipt away', onclick: off}, '×'))

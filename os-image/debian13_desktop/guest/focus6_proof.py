@@ -145,9 +145,10 @@ def sway_and_stop():
     out["stop_file"] = os.path.exists("/var/lib/hexgenie/STOP")
     snap = journeys_call("GET", "/api/snapshot")
     out["stop_latched"] = (snap or {}).get("control_state", {}).get("stop_latched")
-    journeys_call("POST", "/api/system/clear-stop")
     if out["stop_file"]:
         os.remove("/var/lib/hexgenie/STOP")
+    # The proof user can release the software latch only after the proof-only hardware marker is gone.
+    journeys_call("POST", "/api/system/clear-stop")
     return out
 
 

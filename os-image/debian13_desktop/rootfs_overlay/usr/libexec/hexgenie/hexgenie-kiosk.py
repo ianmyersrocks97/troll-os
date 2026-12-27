@@ -6,7 +6,8 @@ Kiosk engine is WebKitGTK 2.52.6. Navigation is pinned to the exact committed UR
 If the Home Room cannot be shown (cut-off file, load-failed, crash loop) the host re-pins the same rules to the flat
 desk page HexGenieOS.html and says so in a native label above the view; Super+Z tries the room again.
 Typed native messages use window.webkit.messageHandlers.hg (and hgSway); replies
-go through the isolated-world callback. No fetch; CSP is unchanged.
+go through the isolated-world callback. hgIntent offers draft text to GTK only.
+No fetch; CSP is unchanged.
 One inert adapter user script is registered before the first load (top frame, isolated world, document
 start, allow-listed to the exact page URI). kiosk_lifecycle mints a capability only at COMMITTED and hands it
 to that adapter; STARTED, load failure, process end and Super+Z recovery revoke it.
@@ -26,8 +27,8 @@ from kiosk_contract import (  # noqa: E402
     BRIDGE_HANDLER,
     COMMITTED_URI,
     FALLBACK_URI,
-    FOCUS_INTENT_JS_BODY,
     INTENT_FOCUS_FLAG,
+    INTENT_HANDLER,
     READY_FILE,
     RELOAD_FLAG,
     SCRIPT_WORLD,
@@ -35,6 +36,8 @@ from kiosk_contract import (  # noqa: E402
 )
 from kiosk_gate_ipc import start_gate_socket, test_overlay_present  # noqa: E402
 from kiosk_host import CoordinatorNative, dispatch_coord, dispatch_sway, sway_ipc  # noqa: E402
+from kiosk_intent import parse_prefill  # noqa: E402
+from kiosk_intent_ui import IntentDialog  # noqa: E402
 from kiosk_lifecycle import KioskLifecycle  # noqa: E402
 from kiosk_protocol import (  # noqa: E402
     DocumentSession,
@@ -132,6 +135,7 @@ def build(Gtk, WebKit2, GLib, session, store, coord, fallback_uri=FALLBACK_URI):
     if bridge_on:
         register(BRIDGE_HANDLER)
         register(SWAY_HANDLER)
+        register(INTENT_HANDLER)
         add_adapter(URI)
 
     notice = Gtk.Label()
@@ -149,6 +153,26 @@ def build(Gtk, WebKit2, GLib, session, store, coord, fallback_uri=FALLBACK_URI):
 
     def current_uri():
         return view.get_uri() or ""
+
+    intent = None
+
+    def open_intent(text=""):
+        nonlocal intent
+        if intent is not None or life.phase != "live" or life.gate(current_uri()):
+            return
+        ticket = life.ticket()
+
+        def current():
+            return life.phase == "live" and life.ticket_current(ticket) and not life.gate(current_uri())
+
+        def closed(reset_document=False):
+            nonlocal intent
+            intent = None
+            if reset_document and current():
+                # A profile change discards the old draft, selections and document capability.
+                view.load_uri(life.uri)
+
+        intent = IntentDialog(Gtk, GLib, win, text, current, closed)
 
     class Ops:
         """What the lifecycle needs from WebKit and the disk."""
@@ -182,6 +206,8 @@ def build(Gtk, WebKit2, GLib, session, store, coord, fallback_uri=FALLBACK_URI):
                 add_adapter(uri)
 
         def write_state(self, row):
+            if intent is not None and not row["live"]:
+                intent.dialog.destroy()
             row = dict(row)
             row["uri"] = current_uri()
             row["notice"] = notice_text(row)
@@ -227,6 +253,10 @@ def build(Gtk, WebKit2, GLib, session, store, coord, fallback_uri=FALLBACK_URI):
                     raw = val.to_json(0) if hasattr(val, "to_json") else str(val)
                 except Exception:
                     raw = None
+                if handler_name == INTENT_HANDLER:
+                    if life.phase == "live" and not life.gate(current_uri()):
+                        open_intent(parse_prefill(raw, session, current_uri()))
+                    return
                 reply(handle(handler_name, raw, current_uri(), True, coord_request))
             except Exception as exc:
                 _log("kiosk callback contained: " + type(exc).__name__)
@@ -235,6 +265,7 @@ def build(Gtk, WebKit2, GLib, session, store, coord, fallback_uri=FALLBACK_URI):
     if bridge_on:
         manager.connect("script-message-received::" + BRIDGE_HANDLER, on_script(BRIDGE_HANDLER))
         manager.connect("script-message-received::" + SWAY_HANDLER, on_script(SWAY_HANDLER))
+        manager.connect("script-message-received::" + INTENT_HANDLER, on_script(INTENT_HANDLER))
 
     def policy(_view, decision, kind):
         if kind == WebKit2.PolicyDecisionType.NAVIGATION_ACTION:
@@ -289,9 +320,7 @@ def build(Gtk, WebKit2, GLib, session, store, coord, fallback_uri=FALLBACK_URI):
             except OSError:
                 pass
             try:
-                view.call_async_javascript_function(
-                    FOCUS_INTENT_JS_BODY, -1, None, SCRIPT_WORLD, None, None, None, None
-                )
+                open_intent()
             except Exception as exc:
                 _log("kiosk focus-intent failed: " + type(exc).__name__)
         return True
@@ -306,7 +335,15 @@ def build(Gtk, WebKit2, GLib, session, store, coord, fallback_uri=FALLBACK_URI):
         op = req.get("op")
         if op == "ping":
             snap = life.snapshot(current_uri())
+            # Proof image only. Observe native focus and progress, never draft text,
+            # approval credentials or control of the dialog.
+            native = None if intent is None else {
+                "ready": intent._ready, "busy": intent._busy, "length": intent.entry.get_text_length(),
+                "editing": intent.entry.has_focus(), "review": intent._review is not None,
+                "approve_focused": intent._confirm.has_focus(), "task_id": intent.task_id, "state": intent.task_state,
+            }
             return {"ok": True, "bridge": bridge_on, "generation": snap["generation"], "live": snap["live"],
+                    "intent": native,
                     "phase": snap["phase"], "recovering": snap["recovering"], "failure": snap["failure"],
                     "terminate_error": snap["terminate_error"], "termination_reason": snap["termination_reason"],
                     "overlaps_refused": snap["overlaps_refused"], "fallback_reason": snap["fallback_reason"],
