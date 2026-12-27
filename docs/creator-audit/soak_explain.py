@@ -1,4 +1,4 @@
-"""Explain a recording with missed T3 observations without promoting it to a full pass.
+"""Distinguish complete recordings from missed T3 observations or late progress.
 
 The exit code remains 1 when the combined check fails. The per-read diagnostics are
 optional on the original run. No retry is substituted for a missed observation.
@@ -33,7 +33,7 @@ def overlaps(samples, left, right):
 
 
 def explain(r, span):
-    media = review.verify_media(r, span)
+    media = review.verify_recording(r, span)
     period = 15 if span == 1800 else 3
     pages = r["t3"] + [r["post"]]
     duration = r["wall_s"]
@@ -79,18 +79,23 @@ def explain(r, span):
             misses.append({"index": i, "utc": p["utc"], "owner": p["owner"], "seconds": p["seconds"],
                            "reason": failure, "sender": overlaps(r["transfer"][0], a, b),
                            "receiver": overlaps(r["transfer"][1], a, b)})
-    passed = not misses
-    require(r["page_checks_met"] is passed and r["verified"] is passed, "Inconsistent overall result")
+    controller_ok = not misses
+    require(r["page_checks_met"] is controller_ok and r["verified"] is controller_ok,
+            "Inconsistent probe result")
+    passed = controller_ok and media["within_6s"]
     if passed:
         review.verify(r, span)
     else:
         try:
             review.verify(r, span)
         except ValueError as exc:
-            require(str(exc) == "Controller observations incomplete", "Unexpected failure")
+            expected = ("Controller observations incomplete" if media["within_6s"]
+                        else "Progress offset exceeded 6 seconds")
+            require(str(exc) == expected, "Unexpected failure")
         else:
-            raise ValueError("Missed responses passed the strict check")
-    return dict(media=media, media_checks_passed=True, combined_pass=passed,
+            raise ValueError("Incomplete run passed the strict check")
+    return dict(media=media, recording_checks_passed=True, media_checks_passed=media["within_6s"],
+                controller_checks_passed=controller_ok, probe_pass=r["verified"], combined_pass=passed,
                 controller=dict(during=len(r["t3"]), successful_during=sum(p["page"] for p in r["t3"]),
                                 last_page=r["post"]["page"], all_owners_match=all(p["owner"] for p in pages),
                                 first_good_after_miss=next((p["utc"] for p in pages[misses[-1]["index"]+1:]
@@ -112,7 +117,7 @@ def controls(r, span):
             node = node[k]
         node[path[-1]] = replacement
         try:
-            review.verify_media(altered, span)
+            review.verify_recording(altered, span)
         except (RuntimeError, ValueError):
             rejected.append(name)
         else:

@@ -29,7 +29,17 @@ def plausible(d):
     return isinstance(d,str) and re.fullmatch("[a-f0-9]{64}",d) is not None
 
 
-def verify_media(r, span):
+def progress_offset(trace):
+    # The child process reports frames written, not display timestamps or packet latency.
+    offsets = [(t - frames / 30, t, frames) for t, frames in trace]
+    worst, at, frames = max(offsets, key=lambda x: abs(x[0]))
+    outside = [t for offset, t, _ in offsets if abs(offset) > 6]
+    return dict(worst_offset_s=round(worst, 6), observed_s=at, frame=frames,
+                outside_6s=len(outside), first_outside_s=outside[0] if outside else None,
+                last_outside_s=outside[-1] if outside else None)
+
+
+def verify_recording(r, span):
     require(r["bench"] == "windows" and r["removed"] is True and r["requested_s"] == span
             and span in (12,1800), "Wrong run")
     require(r["ffmpeg"] == probe.mix.FF and r["ffprobe"] == probe.mix.PROBE
@@ -42,13 +52,15 @@ def verify_media(r, span):
     start, end = when(r["start"]),when(r["end"])
     require(start.utcoffset().total_seconds() == end.utcoffset().total_seconds() == 0
             and abs((end-start).total_seconds()-duration)<1 and span-1<=duration<=span+10, "Timing")
+    offset = {}
     for trace, name in [(tx,"sender"),(rx,"receiver")]:
         require(all(isinstance(t,(int,float)) and not isinstance(t,bool) and math.isfinite(t)
                     and 0 <= t <= duration+.02 and type(f) is int and 0<=f<=span*30
                     for t,f in trace), "Unexpected timestamp or count")
         value = probe.cadence(trace,span)
-        require(value==r[name] and value["no_long_gap"] and value["last_advance"]>=span-3
-                and max(abs(t-f/30) for t,f in trace)<=6, "Progress gap")
+        require(value==r[name] and value["no_long_gap"] and value["last_advance"]>=span-3,
+                "Progress gap")
+        offset[name] = progress_offset(trace)
     a,b = r["program_live"],r["program_replay"]
     require(r["frames_replayed"] == 30*span and len(a)==2 and len(set(a))==2
             and all(plausible(k) for k in a) and a==b and r["program_hashes_matched"] is True,
@@ -65,10 +77,17 @@ def verify_media(r, span):
                 "Missing channel or marker")
         require(all(s["windows"]==10 and s["decoded_samples"]==48000 and 48000<=s["available"]<=64096
                     for s in m["signals"]), "Signal sample incomplete")
-    return dict(seconds=span,wall_seconds=duration,frames=30*span,bytes=media["size"],max_gap_s={
+    return dict(seconds=span,wall_seconds=duration,frames=30*span,bytes=media["size"],
+        offsets=offset, within_6s=all(v["outside_6s"] == 0 for v in offset.values()), max_gap_s={
         k:r[k]["max_s_between_advances"] for k in ("sender","receiver")},sender_samples=len(tx),
         receiver_samples=len(rx),program_matches=True,
         signal_intervals=sum(c["windows"] for w in windows for c in w["signals"]))
+
+
+def verify_media(r, span):
+    recording = verify_recording(r, span)
+    require(recording["within_6s"], "Progress offset exceeded 6 seconds")
+    return recording
 
 
 def verify(r, span):
