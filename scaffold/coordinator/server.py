@@ -1619,7 +1619,7 @@ def create_app(
                     _stop_health["generation_floor"] = max(int(_stop_health.get("generation_floor") or 0), meta["generation_floor"], int(generation_floor))
                 if superseded_generation is not None:
                     _stop_health["superseded_generation"] = max(int(_stop_health.get("superseded_generation") or 0), meta["superseded_generation"], int(superseded_generation))
-            auth_clear_sup = bool(clear_supersede_active_grant and not meta["errs"] and not supersede_active_grant)
+            auth_clear_sup = bool(clear_supersede_active_grant and not supersede_active_grant)
             if reset_floors:
                 _stop_health["sup_rev"] = int(sup_rev or 0)
                 _stop_health["supersede_active_grant"] = bool(supersede_active_grant)
@@ -2789,13 +2789,18 @@ def create_app(
                 superseded_gen = max(meta["superseded_generation"], meta["generation_floor"], meta["sm_gen"])
                 sup_unk = bool(meta["supersede_active_grant"] or floor_unknown or meta["sm_err"])
                 observed_sup_ids = _dedupe_sup_ids(meta["active_sup_ids"]) if not floor_unknown else []
-                if floor_unknown or (meta["supersede_active_grant"] and int(meta["sup_rev"]) == 0):
+                pending_mutates_sm = bool(
+                    meta["pending_exists"]
+                    and meta["pending_reason"] in ("global_stop", "clearing_stop")
+                )
+                sm_gen_unknown = bool(meta["sm_err"] and (pending_mutates_sm or not meta["health_exists"]))
+                if floor_unknown or sm_gen_unknown or (meta["supersede_active_grant"] and int(meta["sup_rev"]) == 0):
                     pre_sup_rev = 0
                 elif sup_unk:
                     pre_sup_rev = max(int(meta["sup_rev"]), 2 * superseded_gen + 1)
                 else:
                     pre_sup_rev = int(meta["sup_rev"])
-                if floor_unknown:
+                if floor_unknown or sm_gen_unknown:
                     pre_sup_id = secrets.token_hex(8)
                 elif pre_sup_rev == 0 and sup_unk:
                     pre_sup_id = meta["sup_id"] or secrets.token_hex(8)
@@ -2955,7 +2960,7 @@ def create_app(
                     supersede_active_grant=(sup_unk and not sm_entered_fresh),
                     clear_supersede_active_grant=sm_entered_fresh,
                     sup_id=("" if sm_entered_fresh else pre_sup_id),
-                    acks_sup_ids=(observed_sup_ids if sm_entered_fresh else None),
+                    acks_sup_ids=(_dedupe_sup_ids(observed_sup_ids, [pre_sup_id] if pre_sup_id else []) if sm_entered_fresh else None),
                 )
                 with _stop_health_lock:
                     _stop_pending_state["stop_epoch"] = int(_stop_pending_state["stop_epoch"]) + 1
