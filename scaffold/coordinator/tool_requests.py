@@ -453,3 +453,6 @@ from scaffold.capabilities.work_code_language import REQUESTS as _WORK_CODE
 REQUESTS.update(_WORK_CODE)
 from scaffold.capabilities.performance_language import REQUESTS as _PERFORMANCE
 REQUESTS.update(_PERFORMANCE)
+
+from scaffold.capabilities.spatial_language import REQUESTS as _SPATIAL
+REQUESTS.update(_SPATIAL)
