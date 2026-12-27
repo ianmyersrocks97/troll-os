@@ -12,7 +12,7 @@ from scipy import ndimage
 from scipy.optimize import least_squares
 from scipy.sparse import coo_array
 from scipy.sparse.csgraph import connected_components, dijkstra
-from scipy.spatial import ConvexHull, cKDTree
+from scipy.spatial import ConvexHull, QhullError, cKDTree
 from scipy.spatial.transform import Rotation
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "blender"))
@@ -37,7 +37,10 @@ def settled(points, faces):
     tri = points[faces]
     area = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1)
     middle = (tri.mean(1) * area[:, None]).sum(0) / area.sum()
-    hull = ConvexHull(points)
+    try:
+        hull = ConvexHull(points)
+    except (QhullError, ValueError) as e:                # flat, a line, too few points, or not numbers
+        raise NotAnAnimal("the surface has no volume") from e
     down = hull.equations[:, 2] < -math.cos(math.radians(TILT))
     for normal, (a, b, c) in zip(hull.equations[down, :3], points[hull.simplices[down]]):
         t, u = np.linalg.solve(np.stack([b - a, c - a], 1)[:2], (middle - a)[:2])
