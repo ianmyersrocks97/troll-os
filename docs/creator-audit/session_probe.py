@@ -17,7 +17,7 @@ import wave
 # Run clients without privileges or access to the test unit's credentials. Only
 # measurements return to the launcher. No screenshot leaves guest memory.
 GTK = r'''
-import gi,json,re,subprocess,sys
+import gi,json,re,subprocess,sys,threading
 gi.require_version("Gtk","3.0")
 from gi.repository import Gtk,Gdk,GLib
 ok=Gtk.init_check([])[0]
@@ -74,13 +74,30 @@ def check_entry():
         Gtk.main_quit()
         return
     window_pid=os.getpid()
-    def foreground():
+    def foreground(details=None):
         p=subprocess.run(["swaymsg","-s","/run/hexgenie/sway-ipc.sock","-r","-t","get_tree"],
                          stdin=subprocess.DEVNULL,capture_output=True,timeout=4)
-        def owns(node):
-            return bool(node.get("focused") and node.get("pid")==window_pid) or any(
-                owns(k) for kind in ("nodes","floating_nodes") for k in node.get(kind,[]))
-        return p.returncode==0 and owns(json.loads(p.stdout))
+        if p.returncode:
+            return False
+        def views(node):
+            if node.get("pid"):
+                yield node
+            for kind in ("nodes","floating_nodes"):
+                for child in node.get(kind,[]):
+                    yield from views(child)
+        seen=list(views(json.loads(p.stdout)))
+        ours=[v for v in seen if v.get("pid")==window_pid]
+        if len(ours)!=1:
+            return False
+        leaf=ours[0]
+        if details is not None:
+            # No titles, IDs, command lines or tree dumps in diagnostic output.
+            r=leaf.get("rect",{})
+            details.update(visible=leaf.get("visible"),mode=leaf.get("fullscreen_mode"),
+                           rect=[r.get(k) for k in ("x","y","width","height")],
+                           clients=len(seen),other_visible=sum(v.get("visible") is True
+                             for v in seen if v is not leaf))
+        return leaf.get("focused") is True
     def focused():
         return w.is_active() and w.get_mapped() and entry.has_focus() and w.get_focus()==entry
     vk=gate["WaylandKeys"]()
@@ -120,31 +137,64 @@ def check_entry():
         return False
     GLib.timeout_add(1700,ready)
 
-def check():
+def snapshot():
+    w.get_display().sync()
+    tree={}
+    owner=calibration["owner"](tree) if "owner" in calibration else None
+    focused=calibration["focused"]() if "focused" in calibration else None
+    clock=w.get_frame_clock()
+    return {"mapped":w.get_mapped(),"fullscreen":bool(w.get_window().get_state() & Gdk.WindowState.FULLSCREEN),
+            "active":w.is_active(),"owner":owner,"field_focus":focused,"sway":tree,
+            "frame":clock.get_frame_counter() if clock else None}
+
+def collected(result):
     try:
-        w.get_display().sync()
-        owner=calibration["owner"]() if "owner" in calibration else None
-        focused=calibration["focused"]() if "focused" in calibration else None
+        result["end"]=snapshot()
+        report["frames"].append(result)
+        if len(report["frames"])<2:
+            sides[0].set_from_pixbuf(colors[1])
+            sides[1].set_from_pixbuf(colors[0])
+            w.queue_draw()
+            GLib.timeout_add(1200,check)
+            return False
+    except Exception as ex:
+        report["error"]=type(ex).__name__
+    Gtk.main_quit()
+    return False
+
+def capture(result):
+    # Do not block GTK's redraw or Wayland callbacks while grim waits for a frame.
+    # Reduce the PPM to two required samples and grid counts in guest memory.
+    try:
         cap=subprocess.run(["grim","-t","ppm","-"],stdin=subprocess.DEVNULL,capture_output=True,timeout=12)
+        result["rc"]=cap.returncode
         buf=cap.stdout
         m=re.match(rb"P6\s+([0-9]+)\s+([0-9]+)\s+255\s",buf)
-        result={"rc":cap.returncode,"mapped":w.get_mapped(),"fullscreen":bool(w.get_window().get_state() & Gdk.WindowState.FULLSCREEN),
-                "active":w.is_active(),"owner":owner,"field_focus":focused,
-                "boxes":[[p.get_allocated_width(),p.get_allocated_height()] for p in sides]}
         if m:
             x,y=map(int,m.groups())
             if 0<x<=4096 and 0<y<=4096 and len(buf)==m.end()+3*x*y:
                 result["size"]=[x,y]
                 indexes=[m.end()+3*(y//2*x+x*i//4) for i in (1,3)]
                 result["rgb"]=[list(buf[i:i+3]) for i in indexes]
-        report["frames"].append(result)
-        if len(report["frames"])<2:
-            sides[0].set_from_pixbuf(colors[1])
-            sides[1].set_from_pixbuf(colors[0])
-            return True
+                hits=[0,0]
+                for row in range(8,y,16):
+                    for col in range(8,x,16):
+                        i=m.end()+3*(row*x+col)
+                        hits[0]+=buf[i:i+3]==b"\xee\x10\x08"
+                        hits[1]+=buf[i:i+3]==b"\x07\x14\xee"
+                result["grid_red_blue"]=hits
+    except Exception as ex:
+        result["error"]=type(ex).__name__
+    GLib.idle_add(collected,result)
+
+def check():
+    try:
+        result=snapshot()
+        result["boxes"]=[[p.get_allocated_width(),p.get_allocated_height()] for p in sides]
+        threading.Thread(target=capture,args=(result,),daemon=True).start()
     except Exception as ex:
         report["error"]=type(ex).__name__
-    Gtk.main_quit()
+        Gtk.main_quit()
     return False
 def begin():
     try:
@@ -167,8 +217,16 @@ def views_ok(row):
     if not (row.get("initialized") and row.get("backend")=="GdkWaylandDisplay" and len(frames)==2):
         return False
     for i,frame in enumerate(frames):
-        if not (frame.get("mapped") and frame.get("fullscreen") and frame.get("rc")==0 and len(frame.get("rgb",[]))==2
-                and frame.get("owner") is True and frame.get("active") is True and frame.get("field_focus") is True):
+        if not (frame.get("rc")==0 and len(frame.get("rgb",[]))==2):
+            return False
+        for state in (frame,frame.get("end") or {}):
+            if any(state.get(k) is not True for k in ("mapped","fullscreen","active","owner","field_focus")):
+                return False
+            if state.get("sway",{}).get("visible") is False:
+                return False
+        if not (len(frame.get("size",[]))==2 and all(type(n) is int and 0<n<=4096 for n in frame["size"])
+                and all(len(pixel)==3 and all(type(c) is int and 0<=c<=255 for c in pixel)
+                        for pixel in frame["rgb"])):
             return False
         red,blue=frame["rgb"][::1-2*i]
         if not (red[0]>red[2]+140 and blue[2]>blue[0]+140):

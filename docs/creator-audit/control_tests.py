@@ -131,6 +131,45 @@ def parser_check():
         print("Parser-only mock. Three interrupted endings refused. 38 modified trials OK. Payload",sum(map(len,args)))
 
 
+def frame_metrics(program):
+    """Feed only known tree and PPM data to the embedded callbacks. No compositor or camera."""
+    import ast
+    import re
+    from types import SimpleNamespace as NS
+    root=ast.parse(program)
+    queries=[n for n in ast.walk(root) if isinstance(n,ast.FunctionDef) and n.name in ("foreground","capture")]
+    assert len(queries)==2
+    received=[]
+    env=dict(re=re,json=json,window_pid=33,subprocess=NS(DEVNULL=-3),
+             GLib=NS(idle_add=lambda fn,r: fn(r)),collected=received.append)
+    exec(compile(ast.Module(body=queries,type_ignores=[]),"<probe callbacks>","exec"),env)
+    one=dict(pid=33,name="never recorded",focused=True,visible=True,fullscreen_mode=1,
+             rect=dict(x=0,y=0,width=64,height=32))
+    tree={"nodes":[dict(pid=28,visible=False)],"floating_nodes":[one]}
+    def fixture(payload):
+        env["subprocess"].run=lambda *a,**kw:NS(stdout=payload,returncode=0)
+    fixture(json.dumps(tree).encode())
+    d={}
+    assert env["foreground"](d) and d==dict(visible=True,mode=1,rect=[0,0,64,32],clients=2,other_visible=0)
+    one["focused"]=False
+    fixture(json.dumps(tree).encode())
+    assert env["foreground"]() is False
+    one["focused"]=True
+    tree["nodes"].append(one)
+    fixture(json.dumps(tree).encode())
+    assert env["foreground"]() is False
+    for a,b in ((b"\xee\x10\x08",b"\x07\x14\xee"),(b"\x07\x14\xee",b"\xee\x10\x08")):
+        buf=b"P6\n64 32\n255\n"+(a*32+b*32)*32
+        fixture(buf)
+        env["capture"]({})
+        assert received.pop()==dict(rc=0,size=[64,32],rgb=[list(a),list(b)],grid_red_blue=[4,4])
+        for damaged in (buf[:-1],buf+b"X",b"P6\n9000 32\n255\n",b""):
+            fixture(damaged)
+            env["capture"]({})
+            assert received.pop()=={"rc":0}
+    print("Synthetic Sway ownership, color samples and malformed PPM controls OK")
+
+
 def session_check():
     import array
     import session_probe as probe
@@ -148,6 +187,7 @@ def session_check():
     except SystemExit as exc:
         assert "profile" in str(exc)
     compile(probe.GTK,"<gtk>","exec")
+    frame_metrics(probe.GTK)
     sink={"media.class":"Audio/Sink","node.name":"auto_null"}
     assert probe.test_sink([sink]) and not probe.test_sink([])
     for graph in ([sink,sink],[sink,{"media.class":"Audio/Source"}],[{**sink,"device.id":0}],
@@ -164,14 +204,22 @@ def session_check():
     data[1::2]=saved
     assert not probe.signal_check(data.tobytes())["distinct_channels"]
     rgb=[[245,12,10],[2,13,224]]
-    frame={"rc":0,"mapped":True,"fullscreen":True,"size":[1280,720],"rgb":rgb,
-           "active":True,"field_focus":True,"owner":True}
+    state=dict(mapped=True,fullscreen=True,active=True,field_focus=True,owner=True,sway={"visible":True})
+    frame={**state,"rc":0,"size":[1280,720],"rgb":rgb,"end":state.copy()}
     visual={"initialized":True,"backend":"GdkWaylandDisplay","frames":[frame,{**frame,"rgb":rgb[::-1]}]}
     assert probe.views_ok(visual) and not probe.views_ok({"initialized":False})
     assert not probe.views_ok({**visual,"frames":[frame,frame]})
-    for key in ("active","field_focus","owner"):
-        for value in (False,None):
-            assert not probe.views_ok({**visual,"frames":[{**frame,key:value},visual["frames"][1]]})
+    def rejected(**changes):
+        assert not probe.views_ok({**visual,"frames":[{**frame,**changes},visual["frames"][1]]})
+    for key in state:
+        for value in (({"visible":False},) if key=="sway" else (False,None)):
+            rejected(**{key:value})
+            rejected(end={**state,key:value})
+    rejected(end=None)
+    for bad in ([0,720],[-1,720],[1280,720,2],[4097,720],[]):
+        rejected(size=bad)
+    for bad in ([[345,12,10],rgb[1]],[[True,12,10],rgb[1]],[[],rgb[1]]):
+        rejected(rgb=bad)
     assert not probe.views_ok({**visual,"backend":"GdkX11Display"})
     print("Session credentials, nonphysical target, two views and stereo rejection controls OK")
     session_replay(visual)
