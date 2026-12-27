@@ -18,17 +18,17 @@ HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P0"
 
 _NAMES = {
-    "sdxl-base-1.0": r"sd[ -]?xl(?:[ -]base(?:[ -]1\.0)?)?|stable diffusion xl",
-    "juggernaut-xl": r"juggernaut(?:[ -]?xl)?",
-    "ltx-2.5-22b-dev-int8": r"ltx(?:[ -]?(?:video|2(?:\.5)?)(?:-22b-dev-int8)?)?",
+    "sdxl-base-1.0": r"sd[ -]?xl(?:[ -]base(?:[ -]1\.0)?)?|s d x l|stable diffusion x ?l",
+    "juggernaut-xl": r"juggernaut(?:[ -]?x ?l)?",
+    "ltx-2.5-22b-dev-int8": r"(?:ltx|l t x)(?:[ -]?(?:video|2(?:\.5)?)(?:-22b-dev-int8)?)?",
     "ace-step-1.5-turbo": r"ace[ -]?step(?:[ -]?1\.5(?:[ -]turbo)?)?",
-    "triposr": r"tripo[ -]?sr",
-    "voicebox-kokoro-82m": r"(?:voicebox[ -])?kokoro(?:[ -]82m)?|voicebox",
+    "triposr": r"tripo[ -]?s ?r",
+    "voicebox-kokoro-82m": r"(?:voice[ -]?box[ -])?kokoro(?:[ -]82m)?|voice[ -]?box",
     "tesseract-5.4-eng": r"tesseract(?:-5\.4-eng)?",
-    "qwen3.5-4b": r"qwen[ -]?3\.5(?:[ -]?4b)?",
-    "gemma-4-e4b-it-qat": r"gemma[ -]?4[ -]?e4b(?:-it-qat)?",
-    "gemma-4-26b-a4b-it-qat": r"gemma[ -]?4[ -]?26b(?:-a4b-it-qat)?",
-    "qwen3-reranker-0.6b": r"(?:qwen[ -]?3[ -]?)?reranker(?:-0\.6b)?",
+    "qwen3.5-4b": r"qwen[ -]?(?:3\.5|three point five)(?:[ -]?(?:4|four) ?b)?",
+    "gemma-4-e4b-it-qat": r"gemma[ -]?(?:4|four)[ -]?e ?(?:4|four) ?b(?:-it-qat)?",
+    "gemma-4-26b-a4b-it-qat": r"gemma[ -]?(?:4|four)[ -]?(?:26|twenty[ -]six) ?b(?:-a4b-it-qat)?",
+    "qwen3-reranker-0.6b": r"(?:qwen[ -]?3[ -]?)?re[ -]?ranker(?:-0\.6b)?",
 }
 _KEYWORDS = {name: re.compile(r"\b(?:" + term + r")\b", re.I) for name, term in _NAMES.items()}
 _IMAGE = {".jpg", ".jpeg", ".png", ".webp"}
@@ -115,7 +115,7 @@ def _pick(head, image, *, generic):
             return None
         if re.search(r"\b(?:ocr|extract (?:the )?(?:printed )?(?:text|words|lettering)|read (?:the )?(?:text|words|sign|label))\b", head):
             return "tesseract-5.4-eng"
-        if (re.search(r"\b(?:mesh|glb|3[ -]?d|three[ -]d)\b", head)
+        if (re.search(r"\b(?:mesh|glb|3[ -]?d|three[ -]d(?:imensional)?)\b", head)
                 and re.search(r"\b(?:make|model|reconstruct|convert|build|turn|create|transform|generate|into)\b", head)):
             return "triposr"
         if re.search(r"\b(?:describe|what(?:'s| (?:text |words? )?(?:is|are)| does| can)|which|how many|identify|tell me about)\b", head):
@@ -172,9 +172,18 @@ def prepare(text, body, *, generic=False):
     elif kind == "speech":
         args["text"] = content.strip() if sep else _spoken_content(words, pattern)
     elif kind == "rerank":
-        if not sep or not content.strip():
-            raise ActionError("Put a question after a colon and separate at least two passages with |.")
-        values = [part.strip() for part in content.split("|")]
+        if sep:
+            values = [part.strip() for part in content.split("|")]
+        else:
+            # Dictation needs spoken separators. Only explicit, ordered labels
+            # delimit passages. Never split ordinary text at 'and' or pauses.
+            items = re.split(r"\b(first passage|next passage)\b", prompt, flags=re.I)
+            lead = re.fullmatch(r"(?:the\s+)?(?:query|question)\s+(.+)", items[0].strip(), re.I)
+            if (not lead or "|" in prompt or len(items) < 5 or items[1].lower() != "first passage"
+                    or any(mark.lower() != "next passage" for mark in items[3::2])):
+                raise ActionError("Say ‘Reranker question … first passage … next passage …’ or type "
+                                  "‘Reranker: question | first passage | second passage’.")
+            values = [lead[1].strip(), *(part.strip() for part in items[2::2])]
         if not 3 <= len(values) <= 17 or not all(values):
             raise ActionError("Supply one query and two to sixteen passages separated by |.")
         args.update(query=values[0], documents=values[1:])

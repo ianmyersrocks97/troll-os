@@ -277,13 +277,28 @@ def _pcm(audio: bytes, sample_rate: int) -> bytes:
     return data.astype("<i2", copy=False).tobytes()
 
 
+def _windows_result(pcm: bytes, *args: str) -> str:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wav:
+        wav.setparams((1, 2, RATE, 0, "NONE", ""))
+        wav.writeframes(pcm)
+    return _run(_windows(*args), buf.getvalue(), timeout=40).decode("utf-8-sig").strip()
+
+
+def _windows_draft(pcm: bytes) -> tuple[str, bool]:
+    try:
+        draft = json.loads(_windows_result(pcm, "-RequestDraft"))
+    except (ValueError, RecursionError):
+        draft = None
+    if (not isinstance(draft, dict) or set(draft) != {"text", "review"}
+            or not isinstance(draft["text"], str) or type(draft["review"]) is not bool):
+        raise SpeechUnavailable("The offline recognizer could not return a draft.")
+    return draft["text"], draft["review"]
+
+
 def _dictate(engine: str, pcm: bytes) -> str:
     if engine == _WIN:
-        buf = io.BytesIO()
-        with wave.open(buf, "wb") as wav:
-            wav.setparams((1, 2, RATE, 0, "NONE", ""))
-            wav.writeframes(pcm)
-        return _run(_windows(), buf.getvalue(), timeout=40).decode("utf-8-sig").strip()
+        return _windows_result(pcm)
     if engine != _LINUX:
         raise SpeechUnavailable("No local speech recognizer is available.")
     # FFmpeg's built-in offline PocketSphinx filter emits text at the end of an utterance.
@@ -296,10 +311,10 @@ def _dictate(engine: str, pcm: bytes) -> str:
     return " ".join(s.split("=", 1)[1] for s in lines if s.startswith("lavfi.asr.text="))
 
 
-def transcribe_bytes(audio: bytes, sample_rate: int = RATE, *, cancelled=None, guided=False) -> dict:
+def transcribe_bytes(audio: bytes, sample_rate: int = RATE, *, cancelled=None, guided=False, request_draft=False) -> dict:
     """One bounded CPU job. No fallback to a remote service or unadmitted user cache."""
     with _cancel_scope(cancelled):
-        return _transcribe(audio, sample_rate, guided)
+        return _transcribe(audio, sample_rate, guided, request_draft)
 
 
 def _guided(pcm):
@@ -310,7 +325,7 @@ def _guided(pcm):
     return creator_guide.suggestion(_run(["/usr/bin/python3.13", "-ISB", str(worker)], pcm, timeout=15))
 
 
-def _transcribe(audio, sample_rate, guided):
+def _transcribe(audio, sample_rate, guided, request_draft):
     if not _BUSY.acquire(blocking=False):
         raise SpeechUnavailable("The local speech recognizer is busy. Try again shortly.")
     try:
@@ -320,16 +335,23 @@ def _transcribe(audio, sample_rate, guided):
         if not backend["ready"]:
             raise SpeechUnavailable(backend["reason"])
         _checkpoint()
+        review = False
         if guided:
             if backend["engine"] != _LINUX or backend.get("creator_guide") is not True:
                 raise SpeechUnavailable("Guided speech is unavailable. Try Dictate or type your request.")
             text = _guided(pcm)
+        elif request_draft and backend["engine"] == _WIN:
+            # Only the editable TEE request uses creator hints. Preserve ordinary
+            # transcription for files, voice commands, and Arena.
+            text, review = _windows_draft(pcm)
         else:
-            text = " ".join(_dictate(backend["engine"], pcm).split())
+            text = _dictate(backend["engine"], pcm)
+        text = " ".join(text.split())
         if not text or len(text) > 4096:
             raise ValueError("I couldn't hear a clear request. Try again or type it.")
         return {"text": text, "engine": backend["engine"], "offline": True, "persisted_audio": False,
                 **({"guide": "creator"} if guided else {}),
+                **({"review_before_plan": True} if review else {}),
                 "duration_s": round(len(pcm) / (2 * RATE), 3),
                 "elapsed_ms": round((time.monotonic() - started) * 1000, 1)}
     finally:

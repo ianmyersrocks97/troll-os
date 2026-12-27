@@ -211,7 +211,7 @@ def test_draft_is_private_does_not_dispatch_and_checks_mic_guest_stop(tmp_path, 
 
     seen = []
     monkeypatch.setattr(speech, "_probe", lambda: (speech._WIN, None))
-    monkeypatch.setattr(speech, "_dictate", lambda *_: seen.append("called") or "stop")
+    monkeypatch.setattr(speech, "_windows_draft", lambda _: seen.append("called") or ("stop", False))
     monkeypatch.setattr(VoiceSessionController, "process_audio_wav",
                         lambda *a, **k: pytest.fail("draft reached the command path"))
     html = tmp_path / "desk.html"

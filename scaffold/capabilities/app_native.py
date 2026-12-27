@@ -16,7 +16,7 @@ DATA_CLASS_MAX = "P0"
 
 SPECS = {
     201:(("make a command line utility","create a cli calculator"),"Portable Python scale-and-offset utility with help, input bounds and isolated known-answer tests."),
-    202:(("create a desktop calculator","build a desktop gui"),"Local Python Tk desktop calculator. Tests actual controls in a hidden window, including labels, keyboard bindings and error recovery. Requires Tk and a desktop session."),
+    202:(("create a desktop calculator","build a desktop gui"),"Python desktop calculator. Tests labels, keyboard controls and error recovery in a hidden window. Uses Debian 13 GTK with a private software display on Linux, or a Tk desktop elsewhere."),
     203:(("build a windows executable","package an exe"),"Windows Go SDK only. Compiles a fixed scale-and-offset utility and tests locally. No clean-VM or installer certification."),
     204:(("build a windows installer","make a reversible portable installer"),"Portable Python installer for a HIVE-built Windows utility, limited to a new sibling folder. Install and uninstall tested only in disposable scratch, no registry changes or machine-wide installation."),
     216:(("diagnose an app crash","repair a numeric input crash"),"Reproduce and repair the known invalid-integer crash in a HIVE calculator template using a structured, sanitized incident. No imported code execution or private logs."),
@@ -97,6 +97,9 @@ if __name__ == "__main__":
 
 def gui_source(cfg):
     prelude=cli_source(cfg).split('if __name__')[0].replace("Run with --help for usage.","Desktop edition.")
+    if sys.platform == 'linux':
+        from .app_gtk import CONTROLS
+        return prelude+CONTROLS
     return prelude+'''import json
 import tkinter as tk
 from tkinter import ttk
@@ -191,7 +194,11 @@ def _desktop(cfg,root):
     with tempfile.TemporaryDirectory(dir=root,prefix=".gui-") as tmp:
         scratch=Path(tmp)
         (scratch/"desktop.py").write_bytes(program.encode())
-        proc=_python(scratch,"desktop.py","--self-test")
+        if sys.platform == "linux":
+            from .app_gtk import smoke
+            proc=smoke(scratch)
+        else:
+            proc=_python(scratch,"desktop.py","--self-test")
         if proc.returncode:
             if b"tkinter" in proc.stderr or b"TclError" in proc.stderr or b"Tcl/Tk" in proc.stderr:
                 raise Blocked("The current Python runtime needs an available Tk desktop session.")

@@ -313,7 +313,8 @@ def test_running_decoder_is_revoked(voice_client, monkeypatch, path, how):
     if how == "profile":
         target = client.post("/api/profiles", json={"name": "Second", "kind": "adult"}).json()["profile"]["id"]
 
-    def decode(*_):
+    def decode(pcm, *options):
+        assert pcm and options == (("-RequestDraft",) if path == DRAFT else ())
         entered.set()
         try:
             for _ in range(1500):
@@ -323,7 +324,7 @@ def test_running_decoder_is_revoked(voice_client, monkeypatch, path, how):
         finally:
             released.set()
 
-    monkeypatch.setattr(speech, "_dictate", decode)
+    monkeypatch.setattr(speech, "_windows_result", decode)
     result = []
     worker = threading.Thread(target=lambda: result.append(client.post(path, json=_body(path))))
     worker.start()

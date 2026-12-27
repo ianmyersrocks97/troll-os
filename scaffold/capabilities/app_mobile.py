@@ -14,6 +14,7 @@ from .app_base import application_pack, emit
 from .buildkit import isolated, offline_env
 from .core import Blocked, confined
 from .media_base import items, number, target, text
+from .permission_guard import _GUARD, _PERMISSION_TEST
 from .platform_base import approved, canonical, label, labels, report, tag
 
 HANDSFREE_LEVEL = "H1"
@@ -21,7 +22,7 @@ DATA_CLASS_MAX = "P0"
 
 SPECS={
     209:(("make local calendar alarms","generate a reminder file"),"Generate a portable ICS with display alarms from named-zone local times. Does not schedule on a device or claim Android Doze or reboot behavior."),
-    210:(("add camera permission handling","test microphone revocation"),"A local JavaScript permission guard and transition tests using supplied permission events. No system permission prompts, hardware streams or device access."),
+    210:(("add camera permission handling","test microphone revocation"),"A JavaScript guard tested with simulated events in Node or Debian JavaScriptCore. The exported test.mjs runs in Node. No system permission prompts, hardware streams or device access."),
     211:(("build an offline mobile database","create a local sqlite app store"),"Local SQLite notes database with a versioned migration, newer-revision merge and conflict queue. No remote sync or device deployment."),
 }
 
@@ -40,70 +41,6 @@ def _alarms(data,root):
     return report(root,{"alarms_utc":times,"zone":data["zone"],"scheduled_on_device":False},emit(root,"reminders.ics",calendar))
 
 
-# A caller can connect real PermissionStatus records. The guard itself cannot ask for permission
-# or obtain hardware. Any transition invalidates in-flight authorizations, even grant after revoke.
-_GUARD='''export class MediaPermissionGuard {
-  #current = new Map();
-  #epoch = 0;
-  #stop;
-  #cleanup = [];
-  constructor(records, onStop) {
-    if (typeof onStop !== "function") throw new TypeError("Provide a stop callback");
-    const entries = Object.entries(records);
-    if (!entries.length || entries.some(([key]) => !["camera","microphone"].includes(key)))
-      throw new Error("Choose camera or microphone status objects");
-    this.#stop = onStop;
-    for (const [key, status] of entries) {
-      const update = () => {
-        this.#epoch += 1;
-        this.#current.set(key, status.state === "granted");
-        if (!this.allowed) this.#stop();
-      };
-      this.#current.set(key, status.state === "granted");
-      status.addEventListener("change", update);
-      this.#cleanup.push(() => status.removeEventListener("change", update));
-    }
-    if (!this.allowed) this.#stop();
-  }
-  get allowed() {
-    return this.#current.size > 0 && [...this.#current.values()].every(Boolean);
-  }
-  request() {
-    return this.allowed ? this.#epoch : null;
-  }
-  valid(ticket) {
-    return this.allowed && ticket !== null && ticket === this.#epoch;
-  }
-  close() {
-    for (const detach of this.#cleanup.splice(0)) detach();
-    this.#current.clear();
-    this.#epoch += 1;
-    this.#stop();
-  }
-}
-'''
-
-_PERMISSION_TEST='''import {readFileSync} from "node:fs";
-import {MediaPermissionGuard} from "./permission-guard.mjs";
-const input=JSON.parse(readFileSync("permissions.json","utf8"));
-const records=Object.fromEntries(input.targets.map(key=>[key,Object.assign(new EventTarget(),{state:"prompt"})]));
-let stops=0;
-const guard=new MediaPermissionGuard(records,()=>{stops++});
-let lastTicket=null;
-const trace=[];
-for(const [key,state] of input.events){
-  const status=records[key];
-  status.state=state;
-  status.dispatchEvent(new Event("change"));
-  const oldValid=guard.valid(lastTicket);
-  lastTicket=guard.request();
-  trace.push({allowed:guard.allowed,old_valid:oldValid,new_valid:guard.valid(lastTicket),stops});
-}
-guard.close();
-process.stdout.write(JSON.stringify({trace,closed:!guard.allowed&&!guard.valid(lastTicket),device_opened:false}));
-'''
-
-
 def _permissions(data,root):
     approved(data)
     targets=labels(data.get("targets"),hi=2)
@@ -118,14 +55,23 @@ def _permissions(data,root):
     settings={"targets":targets,"events":events}
     # Windows paths are relative on POSIX. Never search for a runtime in the job tree.
     node=Path("C:/Program Files/nodejs/node.exe" if os.name=="nt" else "/usr/bin/node")
-    if not node.is_file():
-        raise Blocked("The local JavaScript runtime is unavailable.")
     with tempfile.TemporaryDirectory(dir=root,prefix=".permissions-") as tmp:
         scratch=Path(tmp)
-        (scratch/"permission-guard.mjs").write_bytes(_GUARD.encode())
-        (scratch/"permissions.json").write_bytes(canonical(settings))
-        (scratch/"test.mjs").write_bytes(_PERMISSION_TEST.encode())
-        result=isolated([node,"test.mjs"],scratch,offline_env(scratch),15)
+        env=offline_env(scratch)
+        if node.is_file():
+            (scratch/"permission-guard.mjs").write_bytes(_GUARD.encode())
+            (scratch/"permissions.json").write_bytes(canonical(settings))
+            (scratch/"test.mjs").write_bytes(_PERMISSION_TEST.encode())
+            result=isolated([node,"test.mjs"],scratch,env,15)
+        elif os.name=="posix" and Path("/usr/bin/python3.13").is_file():
+            runner=Path(__file__).with_name("permission_guard.py").resolve(strict=True)
+            env.update(JSC_useJIT="false", GIO_USE_VFS="local", XDG_CACHE_HOME=str(scratch),
+                       GI_TYPELIB_PATH="/usr/lib/x86_64-linux-gnu/girepository-1.0")
+            result=isolated(["/usr/bin/python3.13","-ISB",runner],scratch,env,15,data=canonical(settings))
+            if result.returncode==69:
+                raise Blocked("The installed Debian JavaScriptCore runtime did not match the desktop image.")
+        else:
+            raise Blocked("The local JavaScript runtime is unavailable.")
         if result.returncode:
             raise ValueError("The on-device permission guard did not complete its transition test.")
         evidence=json.loads(result.stdout)

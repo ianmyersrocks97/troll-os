@@ -55,8 +55,13 @@ export function attachSpeech(coordinator,runner){
       cancel();runner.reset();await coordinator.stopNow();say('Stopped.')
       return
     }
+    runner.close()
     prompt.value=text
     prompt.focus()
+    if(reply.review_before_plan===true){
+      say('I may have misheard part of that. Check the words and numbers, then press Enter to review.')
+      return
+    }
     say('Heard “'+text+'” · edit here or review the plan.')
     await runner.runIntent(text,'speech')
   }
