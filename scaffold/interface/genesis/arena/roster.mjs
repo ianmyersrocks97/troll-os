@@ -801,7 +801,7 @@ const ROSTER = {
 
 // Genie's own kit: the four spells of the Small Magic remixes. Always there, whoever he mimics.
 export const GENIE_KIT = [
-  {id: 'genie.cleave', name: 'Cleave', primeGesture: 'PINCH_DRAG', releaseGesture: 'PINCH_OPEN', chantKeywords: ['cleave', 'dismantle'], boost: 1.75, slow: true,
+  {id: 'genie.cleave', name: 'Troll Cleave', primeGesture: 'PINCH_DRAG', releaseGesture: 'PINCH_OPEN', chantKeywords: ['cleave', 'dismantle'], boost: 1.75, slow: true,
     description: 'Pinch, drag a line across the world, let go. Everything on the line is cut.'},
   {id: 'genie.blue', name: 'Blue', primeGesture: 'INDEX_POINT', releaseGesture: 'PALM_PUSH_OUT', chantKeywords: ['blue'], boost: 1.5, slow: false,
     description: 'Point to steer a pulling star, then push with an open palm to burst it.'},
