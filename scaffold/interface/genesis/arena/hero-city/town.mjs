@@ -8,8 +8,8 @@ import {HOUSES, fracture, mesh as faces} from './blocks.mjs'
 import {parts, INK} from './kit.mjs'
 import {wallMaterial, rubbleMaterial, streetMaterial, PIECES} from './street.mjs'
 
-const BLADES = ['GENIE', 'NOODLE', 'ARCADE', 'HOTEL', 'WISHES', 'RAMEN', 'KARAOKE', 'LAMPS', 'HIVE', 'PAWN', 'TACOS', 'CINEMA', 'GYM 24H', 'BAR', 'HEX', 'ROBOTS'], SHOPS = ['HEX COLA', 'GENIE MART', 'NOODLE BAR', 'OPEN 24H', 'WISH & GO', 'SQUARE MEALS', 'ALIEN DINER', 'LAMP REPAIR']
-const BOARDS = [['DRIVE', 'FOREVER'], ['3 WISHES', 'FOR 2'], ['HEX COLA', 'NOW WITH HEX'], ['KAIJU COVER?', 'ASK US FIRST'], ['STAY', 'SQUARE'], ['ALIENS WELCOME', 'FEES APPLY'], ['SMASHED?', 'WE REBUILD'], ['HERO GARAGE', 'NO QUESTIONS']]
+const BLADES = ['TROLL', 'NOODLE', 'ARCADE', 'HOTEL', 'SNACKS', 'RAMEN', 'KARAOKE', 'LAMPS', 'HIVE', 'PAWN', 'TACOS', 'CINEMA', 'GYM 24H', 'BAR', 'HEX', 'ROBOTS'], SHOPS = ['HEX COLA', 'TROLL MART', 'NOODLE BAR', 'OPEN 24H', 'TROLL & GO', 'SQUARE MEALS', 'ALIEN DINER', 'LAMP REPAIR']
+const BOARDS = [['DRIVE', 'FOREVER'], ['3 TROLLS', 'FOR 2'], ['HEX COLA', 'NOW WITH HEX'], ['KAIJU COVER?', 'ASK US FIRST'], ['STAY', 'SQUARE'], ['TROLLS WELCOME', 'FEES APPLY'], ['SMASHED?', 'WE REBUILD'], ['HERO GARAGE', 'NO QUESTIONS']]
 const GLOW = [INK.cyan, INK.pink, INK.gold, INK.crimson, INK.lime, INK.violet, INK.orange]
 const SKINS = ['#5b2f27', '#6d4436', '#3f3047', '#4c4a5e', '#6b5a4c', '#2f4148', '#59424f', '#39324c', '#73604f']
 

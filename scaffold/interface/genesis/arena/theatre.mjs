@@ -231,7 +231,7 @@ export function createTheatre({stage, cast, titans, fx, eye, morph, say, sound, 
     const words = String(label).split(/\s+/), lines = ['']
     for (const w of words) { const next = (lines.at(-1) + ' ' + w).trim(); if (g.measureText(next).width > 420) lines.push(w); else lines[lines.length - 1] = next }
     lines.slice(0, 7).forEach((l, i, all) => g.fillText(l, 256, 330 + (i - (all.length - 1) / 2) * 56, 430))
-    g.font = '700 30px Glyph, monospace'; g.fillText('* DONE *', 256, 96); g.fillText('hexGenieOS', 256, 582)
+    g.font = '700 30px Glyph, monospace'; g.fillText('* DONE *', 256, 96); g.fillText('Troll OS', 256, 582)
     const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4
     const m = new THREE.Mesh(new THREE.PlaneGeometry(.31, .39), new THREE.MeshStandardMaterial({map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .35, side: THREE.DoubleSide, roughness: .7}))
     m.userData.mine = true
@@ -249,7 +249,7 @@ export function createTheatre({stage, cast, titans, fx, eye, morph, say, sound, 
       eye.show((t, e, l) => { e.set(x + 3.4 - t * .12, ground(x, z) + 1.5, z + 5.6); l.set(x, ground(x, z) + 1, z); return 44 }, {now: true})
       await Promise.all([a.go(x + .5, z + .32), b.go(x - .55, z + .95)]); guard(mine)
       a.look = null; a.yaw = .35; a.stance = 'sit'; a.feel(8); b.face(V(x + .5, 0, z)); b.feel(1)
-      say?.(`${PANTHEON_ROSTER[ids[0]].name} takes the weight off. Genie does not mind.`)
+      say?.(`${PANTHEON_ROSTER[ids[0]].name} takes the weight off. Trollie does not mind.`)
       await wait(1.6); guard(mine); await b.act('stretch'); guard(mine); b.feel(7)
       await wait(3); guard(mine)
     } else if (kind === 'five') {

@@ -174,7 +174,7 @@ export function frame({state=initial(),cols=80,rows=24,seed=1,phase=1,time='00:0
   check(worlds,state.world)
   if(state.digits!==''&&!(typeof state.digits==='string'&&dial.test(state.digits)))fail()
   const g=grid(cols,rows)
-  const heading='HEXGENIEOS   /   '+title(tier)+'   /   '+page.toUpperCase()+'   /   OFFLINE'
+  const heading='TROLL OS   /   '+title(tier)+'   /   '+page.toUpperCase()+'   /   OFFLINE'
   const top=rows>=9?2:1,h=Math.max(0,rows-top-(rows>=9?3:1))
   let pagination=''
   function body(lines,clear=false){
@@ -248,7 +248,7 @@ export function frame({state=initial(),cols=80,rows=24,seed=1,phase=1,time='00:0
 }
 
 const help=[
-  'HexGenieOS / local terminal',
+  'Troll OS / local terminal',
   'node terminal.mjs                    Interactive on a TTY',
   'node terminal.mjs --snapshot menu    One ANSI frame',
   'node terminal.mjs --plain --snapshot map --world roman --size 62x20',

@@ -34,7 +34,7 @@ class FilesPanel:
             self._setup_model(Gtk)
         self.box.pack_start(scroll, True, True, 0)
         actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        self.back = Gtk.Button(label="Back to Genie")
+        self.back = Gtk.Button(label="Back to Trollie")
         self.show = Gtk.Button(label="Add to request" if picking else "Preview")
         self.review = Gtk.Button(label="Use selected files" if picking else "Review save")
         self.confirm = Gtk.Button(label="Confirm save", sensitive=False)

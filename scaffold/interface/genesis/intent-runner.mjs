@@ -19,7 +19,7 @@ const examples=[
 ]
 
 export function createIntentRunner(coordinator,navigate,state={}){
-  const box=el('section',{id:'genieResult',hidden:true,'aria-label':'Genie request','aria-live':'polite'})
+  const box=el('section',{id:'genieResult',hidden:true,'aria-label':'Trollie request','aria-live':'polite'})
   $('prompt').before(box)
   let epoch=0,timer=null,parent=null,previewURL=null
   const kiosk=()=>coordinator.baseUrl==='kiosk://native'
@@ -289,12 +289,12 @@ export function createIntentRunner(coordinator,navigate,state={}){
     return plan(()=>coordinator.planIntent(text,dataClass,from))
   }
   function runRecipe(recipe,onDone,options={}){
-    if(kiosk()){show(p('Open Genie with Super + Space to review a local request.'),dismiss());return}
+    if(kiosk()){show(p('Open Trollie with Super + Space to review a local request.'),dismiss());return}
     parent=null;inputs.clear()
     return plan(current=>coordinator.planRecipe(recipe,options,current),onDone,options.input_files||[])
   }
   function panel(){
-    const intro=p('Ask Genie for a file. Review the settings, then confirm with a click or the keyboard.','quiet')
+    const intro=p('Ask Trollie for a file. Review the settings, then confirm with a click or the keyboard.','quiet')
     const examplesRow=row(...examples.map(([name,text])=>button(name,()=>{
       reset();$('command').value=text;$('command').focus()
     })))
@@ -308,7 +308,7 @@ export function createIntentRunner(coordinator,navigate,state={}){
           el('strong',{},t.goal),p(t.message||t.state,'quiet'),taskActions(t)))
         if(!jobs.length)recent.append(p('Your first completed file will appear here.','quiet'))
       }).catch(error=>{if(token===epoch&&recent.isConnected)recent.textContent=error.message})
-    }else if(kiosk())recent.append(p('Super + Space opens the private Genie dialog.'))
+    }else if(kiosk())recent.append(p('Super + Space opens the private Trollie dialog.'))
     else recent.append(p('Start the local coordinator to run these tools.'))
     return [h('Try a request'),intro,examplesRow,row(button('Voice',()=>navigate('voice')),
       button('Circles',()=>navigate('circles')),button('Work orders',()=>navigate('workorders'))),

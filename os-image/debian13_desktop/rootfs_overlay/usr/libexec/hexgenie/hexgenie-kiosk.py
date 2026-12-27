@@ -80,7 +80,7 @@ def notice_text(row):
     if not row.get("fallback_reason"):
         return None
     if row.get("phase") == "failed":
-        return "HexGenieOS cannot show the Home Room or the flat desk. Press Super+Z to retry."
+        return "Troll OS cannot show the Home Room or the flat desk. Press Super+Z to retry."
     return "Home Room unavailable: showing the flat desk. Press Super+Z to retry the room."
 
 
@@ -109,7 +109,7 @@ def _arguments_variant(GLib, arguments):
 
 
 def build(Gtk, WebKit2, GLib, session, store, coord, fallback_uri=FALLBACK_URI):
-    win = Gtk.Window(title="HexGenieOS")
+    win = Gtk.Window(title="Troll OS")
     # Console messages (CSP refusals included) go to the journal only on the proof image, so the guest gates can
     # count them; the product image (no test overlay) keeps them off.
     settings = WebKit2.Settings(enable_developer_extras=False, enable_write_console_messages_to_stdout=test_overlay_present(),

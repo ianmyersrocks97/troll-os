@@ -27,7 +27,7 @@ function stand(live) {
   const make = (tag, id, props = {}) => { const e = document.createElement(tag); e.id = id; for (const [k, v] of Object.entries(props)) e.setAttribute(k, v); document.body.append(e); return e }
   const style = document.createElement('style'); style.textContent = CSS; document.head.append(style)
   const canvas = make('canvas', 'genie-ink', {'aria-hidden': 'true'}), root = make('div', 'genie-ring', {role: 'menu', hidden: ''}), note = make('p', 'genie-note', {hidden: '', 'aria-hidden': 'true'})
-  const button = make('button', 'genie', {type: 'button', 'aria-label': 'Genie menu', 'aria-expanded': 'false', 'aria-controls': 'genie-ring', 'aria-haspopup': 'menu'})
+  const button = make('button', 'genie', {type: 'button', 'aria-label': 'Pocket Troll Menu', 'aria-expanded': 'false', 'aria-controls': 'genie-ring', 'aria-haspopup': 'menu'})
   note.append(document.createElement('b'), document.createElement('span'))
   return {canvas, root, note, button, bubble: make('p', 'genie-says', {'aria-hidden': 'true'}), live: live ?? make('p', 'genie-live', {role: 'status'}), edge: make('i', 'genie-edge', {'aria-hidden': 'true'})}
 }
@@ -137,7 +137,7 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
     },
     changed() {
       const on = ring.open; canvas.classList.toggle('ring', on); if (!on) picking = false
-      button.textContent = on ? ring.deep ? '< back' : 'close' : ''; button.setAttribute('aria-expanded', on); button.setAttribute('aria-label', on ? ring.deep ? 'Back' : 'Close the Genie menu' : 'Genie menu')
+      button.textContent = on ? ring.deep ? '< back' : 'close' : ''; button.setAttribute('aria-expanded', on); button.setAttribute('aria-label', on ? ring.deep ? 'Back' : 'Close the Pocket Troll Menu' : 'Pocket Troll Menu')
       act = null; if (on && !wasOpen) { brain.activity(); if (rng() < .6) talk('ring') } wear(); body.stir(.6)
       if (on !== wasOpen) { wasOpen = on; if (!on) at.scale = 1; onRing(on) }
     }})
@@ -194,7 +194,7 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
     /** News: he says it, and so does a screen reader. */
     say(text, ms = 4200) { waiting = null; live.textContent = text; show(text, ms / 1000, null, true) },
     /** He turns into this page, or back into himself with null. */
-    open(page) { const was = brain.menu; act = null; if (page === null ? brain.close() : brain.open(page)) { wear(); body.stir(1); button.setAttribute('aria-expanded', page !== null); button.setAttribute('aria-label', page === null ? 'Genie menu' : 'Close the Genie menu'); if (chat !== 'news') { if (page === null) { if (!ring.open) talk('close') } else if (was === null && rng() < .45) talk('open'); else talk(page === 'realm' ? 'realm_desk' : lines.has(page) ? page : 'open') } } },
+    open(page) { const was = brain.menu; act = null; if (page === null ? brain.close() : brain.open(page)) { wear(); body.stir(1); button.setAttribute('aria-expanded', page !== null); button.setAttribute('aria-label', page === null ? 'Pocket Troll Menu' : 'Close the Pocket Troll Menu'); if (chat !== 'news') { if (page === null) { if (!ring.open) talk('close') } else if (was === null && rng() < .45) talk('open'); else talk(page === 'realm' ? 'realm_desk' : lines.has(page) ? page : 'open') } } },
     /** Something happened. kind: a key of REACT; topic: which lines, if not the kind's own; form: a shape for it. */
     react(kind, {topic = kind, form, line} = {}) {
       const r = REACT[kind]; if (!r) return

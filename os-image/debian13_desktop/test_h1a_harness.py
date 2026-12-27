@@ -265,7 +265,7 @@ def test_tree_provenance_reports_commit_dirty_state_and_hashes(tmp_path):
 # ---- Home Room kiosk gates (Focus 21 H1b kiosk room) ------------------------------------------------------------
 
 def _room_probe(**over):
-    p = {"href": "file:///usr/lib/hexgenie/interface/genesis/HomeRoom.html", "title": "HexGenieOS · Home Room",
+    p = {"href": "file:///usr/lib/hexgenie/interface/genesis/HomeRoom.html", "title": "Troll OS · Home Room",
          "page": "room", "ready": "true", "room": True,
          "stats": {"frames": 3, "actual": "2.5D", "source": "baked-pose", "idle": True, "reason": "3D unavailable"},
          "ds": {"mode": "2.5D", "art": "ready", "relief": "ready", "god": "fallback"},
@@ -320,7 +320,7 @@ def test_csp_row_needs_the_console_capture_control(g):
 
 
 def test_room_gates_fail_a_page_that_is_not_the_room(g, monkeypatch):
-    monkeypatch.setattr(g, "wait_room", lambda timeout=0: (False, {"href": g.COMMITTED_URI, "title": "HexGenieOS · Local desk"}))
+    monkeypatch.setattr(g, "wait_room", lambda timeout=0: (False, {"href": g.COMMITTED_URI, "title": "Troll OS · Local desk"}))
     monkeypatch.setattr(g, "ping", lambda: {"ok": True, "generation": 1, "live": True})
     monkeypatch.setattr(g, "capture_screenshot", lambda tag: {"captured": False})
     assert g.gate_room_document()["status"] == "FAIL"
@@ -339,7 +339,7 @@ def test_room_document_passes_only_with_every_check(g, monkeypatch):
         monkeypatch.setattr(g, "KIOSK_STATE", str(state))
         row = g.gate_room_document()
         assert row["status"] == "PASS" and all(row["measured"]["checks"].values())
-        monkeypatch.setattr(g, "wait_room", lambda timeout=0: (True, _room_probe(title="HexGenieOS · Local desk", room=False)))
+        monkeypatch.setattr(g, "wait_room", lambda timeout=0: (True, _room_probe(title="Troll OS · Local desk", room=False)))
         assert g.gate_room_document()["status"] == "FAIL"      # the flat desk document is not the Home Room
     finally:
         state.unlink()

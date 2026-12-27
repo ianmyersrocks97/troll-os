@@ -53,7 +53,7 @@ _PRINCIPLE = {cmd: p for cmd, (p, _) in COMMANDS.items()}
 _PRINCIPLE["intent_set"] = "1A"
 _PHRASE_INDEX: dict[str, str] = {ph: cmd for cmd, (_, phs) in COMMANDS.items() for ph in phs}
 
-_FILLER = {"um", "uh", "uhh", "umm", "erm", "hmm", "please", "okay", "ok", "hey", "genie", "so", "well",
+_FILLER = {"um", "uh", "uhh", "umm", "erm", "hmm", "please", "okay", "ok", "hey", "genie", "trollie", "troll", "so", "well",
            "just", "kindly", "like", "right", "alright", "thanks"}
 _LEAD_RE = re.compile(r"^(?:(?:can|could|would|will) you|i want you to|id like you to|i would like you to|"
                       r"lets|let us|go ahead and)\s+", re.I)

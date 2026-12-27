@@ -134,7 +134,7 @@ class WyomingServer:
 
 def _info(kind: str, name: str) -> WyomingEvent:
     return WyomingEvent("info", {kind: [{"name": name, "installed": True, "local": True,
-                                          "description": f"HexGenieOS local {kind} (loopback only)"}]})
+                                          "description": f"Troll OS local {kind} (loopback only)"}]})
 
 
 def _audio_session(event: WyomingEvent, session: dict) -> bool:

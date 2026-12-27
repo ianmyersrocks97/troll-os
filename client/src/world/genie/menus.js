@@ -4,7 +4,7 @@
 export function createBlobMenuRegistry({act, get, open}) {
   const spot = (id, label, hint, quip) => ({id: 'spot-' + id, label, hint, quip, run: () => act.spot(id)})
   const flat = page => PAGES[page]().groups.flatMap(g => g.items), PAGES = {
-    genie: () => ({title: 'What do you need?', groups: [{items: [
+    genie: () => ({title: 'Pocket Troll Menu', groups: [{items: [
       {id: 'travel', label: 'Travel', key: 'G', hint: 'Tree, realms, base, city', quip: 'Road trip! I call the front. I am the front.', items: () => [...flat('travel'), {id: 'zones', label: 'All zones', hint: 'The whole tree, place by place', quip: 'So many doors. I fit through all of them.', run: () => open('zones')}]},
       {id: 'world', label: 'World', hint: 'Biome, sun, Wanted, build', quip: 'Seven biomes. I packed for none of them.', items: () => flat('world')},
       {id: 'shop', label: 'Workshop', key: 'B', hint: 'Chairs, rooms, temples', quip: 'I will hold the hammer. Emotionally.', run: () => open('shop')},
@@ -20,8 +20,8 @@ export function createBlobMenuRegistry({act, get, open}) {
         {id: 'base', label: 'My base', key: 'H', hint: 'Home', on: get().level === 'base', quip: 'Home! I left the lights on. All of them.', run: () => act.go('base')}]},
       {title: 'Around your base', items: [
         spot('homestead', 'Base', 'The homestead', 'Your couch misses you.'),
-        spot('city', 'City', 'City Plaza', 'City! Look both ways. Then look at me.'),
-        spot('meadow', 'Wilds', 'The wilderness', 'Four-legged coaches out there. They count reps in hooves.')]},
+        spot('city', 'Troll City', 'Troll City Plaza', 'Troll City! Look both ways. Then look at me.'),
+        spot('meadow', 'Wilds', 'The wilderness', 'Four-legged Space Trolls out there. They count reps in hooves.')]},
     ]}),
     world: () => { const s = get(); return {title: 'World', groups: [
       {title: 'Biome', key: 'K', items: s.biomes.map(b => ({id: 'biome-' + b.id, label: b.name, on: b.id === s.biome, stay: true, quip: 'New sky, who dis.', run: () => act.biome(b.id)}))},
@@ -45,7 +45,7 @@ export function createBlobMenuRegistry({act, get, open}) {
             hint: l.hint,
             on: activeLook === l.id,
             stay: true,
-            quip: l.id === 'original' ? 'Raw 3D. No filter, all attitude.' : `${l.name} — straight from the filter lab.`,
+            quip: l.id === 'original' ? 'Raw 3D. No filter, all attitude.' : `${l.name}, straight from the filter lab.`,
             run: () => act.look(l.id),
           }))
         return items.length ? {title: g.label, key: g.id === 'native' ? '[ ]' : undefined, items} : null

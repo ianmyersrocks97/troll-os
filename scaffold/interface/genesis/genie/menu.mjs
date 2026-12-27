@@ -27,7 +27,7 @@ export function createMenu({from, title, own, openPage, stop, genie, live, kiosk
     {id: 'here', label: title, hint: 'What this screen can do', items: own},
     ...SECTIONS.map(s => ({id: s.id, label: s.label, hint: s.hint, quip: s.quip, items: () => Object.keys(s.pages).map(k => page(k, s.pages[k]))})),
     {id: 'go', label: 'Go to', hint: 'The other screens', quip: 'Road trip! I call the front. I am the front.', items: () => Object.entries(PLACES).filter(([k]) => k !== from).map(([k, [label]]) => { const w = way(k); return {id: 'go-' + k, label, hint: w.note, off: w.why, run: go(w)} })},
-    {id: 'me', label: 'Genie', hint: 'Favourite, talking, where I sit', quip: 'My favourite section. It is about me.', items: () => [
+    {id: 'me', label: 'Trollie', hint: 'Favourite, talking, where I sit', quip: 'My favourite section. It is about me.', items: () => [
       {id: 'fav-pick', label: 'Pick a favourite', hint: genie.favourite ? 'Now: ' + genie.favourite.label : 'Then hold me to open it', stay: true, run: () => genie.pickFavourite()},
       {id: 'fav-open', label: 'Open favourite', hint: genie.favourite?.label, off: genie.favourite ? undefined : 'Pick one first.', run: () => genie.openFavourite()},
       ...chats.map(([id, label, hint]) => ({id: 'talk-' + id, label, hint, on: genie.chat === id, stay: true, run: () => genie.setChat(id)})),

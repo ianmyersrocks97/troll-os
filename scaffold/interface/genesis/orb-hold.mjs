@@ -29,13 +29,13 @@ export function readHoldPrefs(s){
 const COPY={
   standard:{
     intro:'Tilt the phone, or move the pointer on a computer, to look around the orb. Press, pull and release it; the jelly answers at once and snaps back with one tick.',
-    keys:'Keyboard: focus the Genie. Arrow keys press and pull, Shift with an arrow flings, Enter releases. Every gesture also has a button below.',
+    keys:'Keyboard: focus Trollie. Arrow keys press and pull, Shift with an arrow flings, Enter releases. Every gesture also has a button below.',
     trace:'Trace an arc through the orb. Its letters leave along the arc and line up as a crop frame.',
     cards:'Pull a card. Its neighbours give a little and every card springs home when you let go. Arrow keys pull a focused card.',
     modes:'Motion modes change how the orb moves, never which controls you have.'},
   plain:{
     intro:'Tip the phone or move the mouse to look around the ball. Press it, pull it, let go.',
-    keys:'Keys: pick the Genie. Arrows pull. Shift and an arrow throws. Enter lets go. Buttons below do the same.',
+    keys:'Keys: pick Trollie. Arrows pull. Shift and an arrow throws. Enter lets go. Buttons below do the same.',
     trace:'Draw a line across the ball. Its letters make a frame for cropping.',
     cards:'Pull a card. The ones next to it move too. Let go and they go back.',
     modes:'Pick how much the ball moves. The buttons stay the same.'}
@@ -172,7 +172,7 @@ export function createHold({doc=globalThis.document,view=globalThis,skin:given=n
     Math.round(s.width*100)+'% × '+Math.round(s.height*100)+'% of the stage · '+n+' letters from the orb.'
   let readout=null,traceButton=null
   function refreshReadout(note=null){if(readout)readout.textContent=note||(shares?describe(shares,tool?.flights.length??0):'No tool yet.')}
-  function syncTrace(){if(traceButton){traceButton.setAttribute('aria-pressed',String(tracing));traceButton.textContent=tracing?'Tracing… drag on the Genie':'Trace a crop frame'}}
+  function syncTrace(){if(traceButton){traceButton.setAttribute('aria-pressed',String(tracing));traceButton.textContent=tracing?'Tracing… drag on Trollie':'Trace a crop frame'}}
   function makeTool(points){arc.clear();for(const [x,y] of points)arc.add(x,y);planPending=true;engine?.wake()}
 
   // The Genie has one owner at a time: idle, pointer, keys or tap. Every

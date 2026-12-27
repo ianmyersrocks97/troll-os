@@ -6,7 +6,7 @@
 // Offline-first on file://; zero remote assets, zero raw HTML injection, calm plain-text copy.
 import { el, p, h, row, button, input, say } from './controls.mjs'
 
-const OFFLINE = 'Offline on this device — coordinator unavailable.'
+const OFFLINE = 'Offline on this device: coordinator unavailable.'
 const PACK_OPTIONS = [
   ['plain', 'Plain'],
   ['greek', 'Greek'],
@@ -14,7 +14,7 @@ const PACK_OPTIONS = [
 ]
 const EDITION_OPTIONS = [
   ['edition.butler', 'Butler (simple)'],
-  ['edition.genie', 'Genie (guided)'],
+  ['edition.genie', 'Trollie (guided)'],
   ['edition.pantheon', 'Pantheon (full)'],
 ]
 const SENSOR_KINDS = ['camera', 'microphone', 'hand_pose', 'room_sensor']

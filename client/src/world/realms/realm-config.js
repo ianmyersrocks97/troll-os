@@ -348,7 +348,7 @@ export const REALM_CONFIGS = Object.freeze({
 
   // ── Remaining 18 Pantheon Realms (complete 24-god coverage) ──────────────────
   genie: freezeConfig({
-    id: 'genie', deity: 'Genie', title: 'Crown Sanctum', mythology: 'Arabian Celestial',
+    id: 'genie', deity: 'Trollie', title: 'Crown Sanctum', mythology: 'Space Troll',
     backdropImage: 'genie_scenes.jpg', ceilingType: 'celestial_dome', pillarStyle: 'fluted_gold_marble',
     floorTexturePolyHavenId: 'dark_marble_01', ambientLight: {color: '#142038', intensity: 0.09},
     fog: {color: '#070a18', density: 0.028}, asciiShadowTint: '#050712',

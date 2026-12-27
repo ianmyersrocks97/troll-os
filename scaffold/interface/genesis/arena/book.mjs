@@ -32,7 +32,7 @@ export function createBook({root, tabs, page, app}) {
         el('h2', {}, g.name), el('p', {}, g.osDomain + '.'),
         el('ul.list', {}, (god === 'genie' ? [...loadoutFor('genie'), ...g.abilities] : g.abilities).map(s => el('li', {}, [el('b', {}, s.name), el('small', {}, s.description), el('small', {}, `By hand: ${gestureText(s)}. By voice: ${s.chantKeywords.join(', ')}.`)]))),
         el('div.row', {}, [
-          mine ? el('button.main', {type: 'button', onclick: () => app.wear(god)}, god === 'genie' ? 'Use Genie’s own spells' : `Let Genie cast as ${g.name}`) : el('button.main', {type: 'button', onclick: () => app.teach(god)}, 'Teach me'),
+          mine ? el('button.main', {type: 'button', onclick: () => app.wear(god)}, god === 'genie' ? 'Use Trollie’s own spells' : `Let Trollie cast as ${g.name}`) : el('button.main', {type: 'button', onclick: () => app.teach(god)}, 'Teach me'),
           god !== 'genie' && el('button', {type: 'button', onclick: () => app.gear(god)}, 'Watch the arming'),
           mine && god !== 'genie' && el('button', {type: 'button', onclick: () => app.teach(god)}, 'Lesson again'),
         ]),
@@ -89,7 +89,7 @@ export function createBook({root, tabs, page, app}) {
         flip('Show real jobs as fights', app.hive.live ? 'When HIVE starts a job, a god takes it on.' : 'Needs the Coordinator.', s.jobs, v => app.set('jobs', v)),
         el('h3', {}, 'Now'),
         el('dl.nums', {}, m.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
-        el('h3', {}, 'Keys'), el('dl.nums', {}, [['Walk', 'W A S D'], ['Choose a spell', '1 to 6'], ['Cast', 'left mouse, or Space'], ['Look', 'right mouse, or Q E'], ['Nearer, farther', 'wheel'], ['Genie menu', 'M'], ['Spell book', 'G'], ['Reset', 'R'], ['Stop', 'Esc']].flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
+        el('h3', {}, 'Keys'), el('dl.nums', {}, [['Walk', 'W A S D'], ['Choose a spell', '1 to 6'], ['Cast', 'left mouse, or Space'], ['Look', 'right mouse, or Q E'], ['Nearer, farther', 'wheel'], ['Pocket Troll Menu', 'M'], ['Spell book', 'G'], ['Reset', 'R'], ['Stop', 'Esc']].flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
         el('h3', {}, 'Made with'), el('p', {}, 'Three.js (MIT), JetBrains Mono (OFL), $P recogniser (BSD)' + (app.camera.installed ? ', MediaPipe (Apache 2.0)' : '') + '. The licences are inside this file.'),
       ]
     }],

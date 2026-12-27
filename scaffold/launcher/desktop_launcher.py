@@ -849,7 +849,7 @@ def build_debian13_spec(
     systemd_unit = "\n".join(
         [
             "[Unit]",
-            "Description=HexGenieOS Genesis/Pantheon Local Coordinator (UDS)",
+            "Description=Troll OS Genesis/Pantheon Local Coordinator (UDS)",
             "After=local-fs.target",
             "",
             "[Service]",
@@ -877,7 +877,7 @@ def build_debian13_spec(
 
     sway_kiosk_config = "\n".join(
         [
-            "# HexGenieOS Debian 13 Sway Kiosk + Hardware Stop Contract",
+            "# Troll OS Debian 13 Sway Kiosk + Hardware Stop Contract",
             f"set $hg_stop_cmd {' '.join(stop_argv)}",
             "bindsym Mod4+Escape exec $hg_stop_cmd",
             "bindsym XF86Stop exec $hg_stop_cmd",
@@ -1890,9 +1890,9 @@ def build_linux_desktop_entry(
             "[Desktop Entry]",
             "Type=Application",
             "Version=1.0",
-            "Name=HexGenieOS Genesis",
+            "Name=Troll OS Genesis",
             "GenericName=Pantheon Genesis Desktop",
-            "Comment=Local offline HexGenieOS Genesis and Pantheon converged desktop",
+            "Comment=Local offline Troll OS Genesis and Pantheon converged desktop",
             "Path=/usr/lib/hexgenie",
             f"Exec={' '.join(exec_parts)}",
             "Icon=hexgenie-genesis",

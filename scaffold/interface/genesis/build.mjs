@@ -96,7 +96,7 @@ export async function build({desktop=false,spatial=false,inputs=null}={}){
   const recordings=files('recordings').map(raw=>{readScript(raw);return raw})
   const styles=['surface.css','instruments.css','work.css',...(desktop?['notes-live.css']:[]),'tiers.css','pantheon.css','rest.css','pack-track.css','forge-studio.css','orb-hold.css','photo-task.css','professions.css'].map(read).join('\n')
   const shell=spatial?read('shell.html').replace('<noscript>',()=>art.localArt(root)+'\n<noscript>')
-    .replace('HexGenieOS · Local desk','HexGenieOS · Home Room'):read('shell.html')
+    .replace('Troll OS · Local desk','Troll OS · Home Room'):read('shell.html')
   return shell.replace('/*STYLE*/',()=>styles.replace('FONT_DATA',()=>font.toString('base64'))+(spatial?'\n'+read('spatial/room.css'):''))
     .replace('/*APP*/',()=>('const builtinPoints='+JSON.stringify(shapes)+';\nconst builtinRecordings='+JSON.stringify(recordings)+';\n'+code).replace(/<\/script/gi,'<\\/script'))
     .replace('FONT_LICENSE',()=>notice.replaceAll('&','&amp;').replaceAll('<','&lt;'))
