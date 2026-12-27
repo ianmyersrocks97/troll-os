@@ -13,12 +13,12 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from effekseer.build_vfx import find_pinned_cli, write_sidecars
+from effekseer.build_vfx import find_pinned_cli, validate_recipe, write_sidecars
 from kimodo.batch_generate import HOLD_MESSAGE, KimodoHoldError, enforce_kimodo_hold, main as bake_main
 from kimodo.gltf_bake import BONE_ORDER, bake_glb, clip_tracks_for, normalize_quat
 from openfx.export_sprites import ICON_KEYS, SPARK_KEYS, export_sprites
 from path_safety import PathSafetyError, reject_cli_path, validate_asset_url
-from validate_manifest import inspect_glb, validate_manifest
+from validate_manifest import inspect_atlas, inspect_glb, inspect_png, inspect_shader, validate_manifest
 from vram_guard import VramBudgetError, VramGuard, build_arg_parser
 
 PIPELINE_DIR = Path(__file__).resolve().parents[1]
@@ -176,6 +176,7 @@ def test_vram_cli_json_and_owned_popen_only_policy():
     assert denied["reason"] == "pid_not_owned_by_guard"
 
     # A child Popen spawned directly by this guard CAN be cleanly terminated
+    guard.allow_terminate_managed = True
     child = guard.spawn_managed([PYTHON, "-c", "import time; time.sleep(10)"])
     try:
         term = guard.terminate_owned(child.pid)
@@ -271,6 +272,12 @@ def test_procedural_glb_header_structure_and_quaternions(tmp_path):
         gltf = parsed["gltf"]
         names = [node["name"] for node in gltf["nodes"]]
         assert names == list(BONE_ORDER)
+        skin, = gltf["skins"]
+        assert skin["joints"] == list(range(7)) and skin["skeleton"] == 0
+        bind = gltf["accessors"][skin["inverseBindMatrices"]]
+        assert bind["type"] == "MAT4" and bind["count"] == 7
+        assert blob == (out / f"{stem}.glb").read_bytes()
+        assert 28 + parsed["json_len"] + parsed["bin_len"] == len(blob)
         assert gltf["scenes"] and gltf["animations"] and gltf["accessors"]
         paths = {ch["target"]["path"] for ch in gltf["animations"][0]["channels"]}
         assert "translation" in paths and "rotation" in paths
@@ -370,3 +377,131 @@ def test_prompts_cover_four_starter_abilities():
         "kaiju_atomic_beam",
     ]
     assert prompts["kimodo_status"] == "HOLD"
+
+
+@pytest.fixture
+def starter_manifest():
+    return json.loads((SANDBOX_ROOT / "assets/manifests/abilities.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("id", 123), ("tier", True), ("tier", 1.0), ("hotkey", 1), ("gesture", "SLAM\n"),
+    ("hotkey", "2"), ("cooldownMs", 249), ("durationMs", 30001), ("name", " "),
+    ("animation", {}), ("vfx", {}), ("hud", {}), ("ultimateShader", {}), ("combat", {}),
+    ("combat.hitboxType", []), ("combat.tickIntervalMs", 49), ("combat.radius", float("inf")),
+    ("vfx.attachBone", {}), ("vfx.scale", float("nan")), ("vfx.fallbackKind", 1),
+    ("hud.iconAtlas", "/assets/sprites/hit_sparks.json"), ("hud.hitSparkKey", ["no"]),
+    ("animation.loop", 0), ("animation.clip", "/assets/animations/missing.glb"),
+    ("ultimateShader.shaderPath", "/assets/shaders/bad.glsl#x"), ("ultimateShader.enabled", 1),
+])
+def test_bad_manifest_entry(starter_manifest, field, value):
+    obj = starter_manifest["abilities"][0]
+    keys = field.split(".")
+    for key in keys[:-1]:
+        obj = obj[key]
+    obj[keys[-1]] = value
+    result = validate_manifest(starter_manifest, SANDBOX_ROOT)
+    assert not result["valid"] and result["errors"]
+
+
+@pytest.mark.parametrize("damage", [
+    "magic", "version", "total", "json_alignment", "bin_length", "bin_type",
+    "skin", "joints", "view", "accessor", "sampler", "node", "times", "quaternion",
+])
+def test_reject_broken_animation(tmp_path, damage):
+    data = bytearray((SANDBOX_ROOT / "assets/animations/street_shockwave_slam.glb").read_bytes())
+    parsed = _parse_glb(data)
+    doc = parsed["gltf"]
+    offset = 20 + parsed["json_len"]
+    headers = {"magic": 0, "version": 4, "total": 8, "json_alignment": 12,
+               "bin_length": offset, "bin_type": offset + 4}
+    if damage in headers:
+        data[headers[damage]] ^= 1
+    elif damage in ("times", "quaternion"):
+        accessor = doc["accessors"][0 if damage == "times" else 2]
+        start = offset + 8 + doc["bufferViews"][accessor["bufferView"]]["byteOffset"]
+        struct.pack_into("<f", data, start + 4, 0.0 if damage == "times" else 2.0)
+    else:
+        if damage == "skin":
+            del doc["skins"]
+        elif damage == "joints":
+            doc["skins"][0]["joints"][1] = 99
+        elif damage == "view":
+            doc["bufferViews"][1]["byteOffset"] = 3
+        elif damage == "accessor":
+            doc["accessors"][0]["count"] = 123
+        elif damage == "sampler":
+            doc["animations"][0]["samplers"][0]["input"] = -1
+        else:
+            doc["animations"][0]["channels"][0]["target"]["node"] = 7
+        encoded = json.dumps(doc).encode()
+        encoded += b" " * (-len(encoded) % 4)
+        data = bytearray(data[:20] + encoded + data[offset:])
+        struct.pack_into("<II", data, 8, len(data), len(encoded))
+    path = tmp_path / "broken.glb"
+    path.write_bytes(data)
+    assert inspect_glb(path)
+
+
+def test_baker_refuses_unverified_gpu_budget(monkeypatch, tmp_path):
+    from kimodo import batch_generate
+    guard = VramGuard(nvml_module=FakeNvml(0, fail_init=True))
+    monkeypatch.setattr(batch_generate, "VramGuard", lambda: guard)
+    with pytest.raises(VramBudgetError):
+        batch_generate.bake_procedural(tmp_path, 1)
+    assert not list(tmp_path.iterdir())
+
+
+def test_no_implicit_termination():
+    guard = VramGuard(nvml_module=FakeNvml(0))
+    child = guard.spawn_managed([PYTHON, "-c", "import sys; sys.stdin.read()"], stdin=subprocess.PIPE)
+    try:
+        assert guard.terminate_owned(child.pid)["reason"] == "termination_disabled"
+        guard.close()
+        assert child.poll() is None
+    finally:
+        child.communicate(timeout=10)
+
+
+def test_hold_cannot_be_bypassed(tmp_path):
+    pin = tmp_path / "pin.json"
+    pin.write_text(json.dumps({"kimodo_commit": "a"*40, "adapter_commit": "b"*40, "weights_sha256": "c"*64}))
+    with pytest.raises(KimodoHoldError, match="D13"):
+        enforce_kimodo_hold(True, pin)
+    assert bake_main(["--backend", "kimodo", "--bake-procedural"]) == 4
+
+
+def test_reject_invalid_shader_and_sprite_files(tmp_path):
+    shader = tmp_path / "test.glsl"
+    shader.write_text("uniform float uTime; void main() { /* uTime */ }")
+    assert any("uTime" in problem for problem in inspect_shader(shader))
+    image, atlas, *_ = export_sprites(tmp_path)
+    image.write_bytes(image.read_bytes()[:32])
+    assert inspect_png(image)
+    doc = json.loads(atlas.read_text())
+    doc["frames"][ICON_KEYS[0]]["frame"]["x"] = "bad"
+    doc["meta"]["image"] = "/assets/../escape.png"
+    atlas.write_text(json.dumps(doc))
+    assert len(inspect_atlas(atlas, set(ICON_KEYS))) == 2
+
+
+def test_vfx_recipe_and_fallback_binding(starter_manifest, tmp_path):
+    from validate_manifest import inspect_vfx
+    ability = starter_manifest["abilities"][0]
+    recipe = json.loads((PIPELINE_DIR / "effekseer/recipes/street_shockwave_slam.json").read_text())
+    binary = tmp_path / "street_shockwave_slam.efkefc"
+    errors, warnings, status = [], [], {"vfx": []}
+    write_sidecars(tmp_path, [recipe], {})
+    inspect_vfx(binary, ability, errors, warnings, status)
+    assert not errors and status["vfx"][0]["vfx_binary_status"] == "placeholder_fallback"
+    ability["vfx"]["fallbackColor"] = "#123456"
+    inspect_vfx(binary, ability, errors, warnings, status)
+    assert errors
+    recipe["emitter"]["count"] = -1
+    assert validate_recipe(recipe)
+
+
+@pytest.mark.parametrize("bad", ["D:relative", "dir\\name", "//share/file", "a:stream", "x/../y", "x#y"])
+def test_reject_unsafe_cli_inputs(tmp_path, bad):
+    with pytest.raises(PathSafetyError):
+        reject_cli_path(bad, tmp_path)

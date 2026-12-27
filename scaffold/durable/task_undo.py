@@ -10,6 +10,8 @@ Charter §12 invariants:
 """
 from __future__ import annotations
 
+import ctypes
+import errno
 import hashlib
 import json
 import os
@@ -17,6 +19,7 @@ import re
 import shutil
 import stat
 import tempfile
+import threading
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
@@ -33,11 +36,32 @@ _PROTECTED_MARKERS = ("mom-postiz", "apps/alarm")
 
 
 class UndoConflictError(RuntimeError):
-    """Raised when one or more files changed after the task finished; nothing was overwritten."""
+    """Raised when one or more files changed after the task finished.
 
-    def __init__(self, message: str, conflicts: list[dict[str, Any]]) -> None:
+    When detected before Phase 3 writes, nothing is overwritten. When detected
+    mid-Phase-3 after earlier writes, applied writes are best-effort rolled back
+    if still matching what undo wrote, and partial/restored/removed/rolled_back/
+    rollback_errors report the exact outcome.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        conflicts: list[dict[str, Any]],
+        *,
+        partial: bool = False,
+        restored: list[str] | None = None,
+        removed: list[str] | None = None,
+        rolled_back: list[str] | None = None,
+        rollback_errors: list[dict[str, Any]] | None = None,
+    ) -> None:
         super().__init__(message)
         self.conflicts = conflicts
+        self.partial = bool(partial)
+        self.restored = list(restored) if restored is not None else []
+        self.removed = list(removed) if removed is not None else []
+        self.rolled_back = list(rolled_back) if rolled_back is not None else []
+        self.rollback_errors = list(rollback_errors) if rollback_errors is not None else []
 
 
 class JournalSizeError(RuntimeError):
@@ -80,6 +104,438 @@ def _atomic_write_bytes(dest: Path, data: bytes, *, mode: int | None = None) -> 
         raise
 
 
+def _stage_move(src: Path) -> Path | None:
+    fd, staged_str = tempfile.mkstemp(dir=src.parent, prefix=".undo-stage-", suffix=".tmp")
+    os.close(fd)
+    staged = Path(staged_str)
+    try:
+        os.replace(src, staged)
+    except FileNotFoundError:
+        staged.unlink(missing_ok=True)
+        return None
+    except BaseException:
+        staged.unlink(missing_ok=True)
+        raise
+    return staged
+
+
+def _atomic_unlink_if_inode(target: Path, expected_dev: int, expected_ino: int) -> None:
+    if expected_ino == 0:
+        return
+    try:
+        st = os.lstat(target)
+    except OSError:
+        return
+    if (st.st_dev, st.st_ino) != (expected_dev, expected_ino):
+        return
+    staged = _stage_move(target)
+    if staged is None:
+        return
+    try:
+        sst = os.lstat(staged)
+    except FileNotFoundError:
+        return
+    if (sst.st_dev, sst.st_ino) == (expected_dev, expected_ino):
+        staged.unlink(missing_ok=True)
+    else:
+        try:
+            os.link(staged, target)
+            staged.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def _place_no_clobber(staged: Path, dest: Path, *, allow_copy_fallback: bool = True) -> bool:
+    try:
+        os.link(staged, dest)
+    except FileExistsError:
+        return False
+    except OSError:
+        if not allow_copy_fallback:
+            return False
+        flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0)
+        try:
+            mode = stat.S_IMODE(staged.stat().st_mode)
+            data = staged.read_bytes()
+            fd = os.open(dest, flags)
+        except FileExistsError:
+            return False
+        fst = os.fstat(fd)
+        fd_dev, fd_ino = fst.st_dev, fst.st_ino
+        wrote_ok = False
+        try:
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(data)
+                if hasattr(os, "fchmod"):
+                    try:
+                        os.fchmod(fh.fileno(), mode)
+                    except OSError:
+                        pass
+            wrote_ok = True
+        except BaseException:
+            if not wrote_ok:
+                try:
+                    _atomic_unlink_if_inode(dest, fd_dev, fd_ino)
+                except OSError:
+                    pass
+            raise
+        if not hasattr(os, "fchmod"):
+            try:
+                os.chmod(dest, mode)
+            except OSError:
+                pass
+    staged.unlink(missing_ok=True)
+    return True
+
+
+def _restore_staged_or_preserve(staged: Path, target: Path) -> Path | None:
+    try:
+        if _place_no_clobber(staged, target, allow_copy_fallback=False):
+            return None
+    except OSError:
+        pass
+    except BaseException as exc:
+        if os.path.lexists(staged):
+            try:
+                setattr(exc, "preserved_path", str(staged))
+            except AttributeError:
+                pass
+        raise
+    return staged if os.path.lexists(staged) else None
+
+
+def _recover_staged_on_error(staged: Path, target: Path, exc: BaseException) -> None:
+    preserved = _restore_staged_or_preserve(staged, target)
+    if preserved is not None:
+        try:
+            setattr(exc, "preserved_path", str(preserved))
+        except AttributeError:
+            pass
+
+
+def _write_recovery_file(parent: Path, data: bytes, *, mode: int | None = None) -> Path:
+    fd, rec_str = tempfile.mkstemp(dir=parent, prefix=".undo-recovered-", suffix=".tmp")
+    rec = Path(rec_str)
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(data)
+    if mode is not None:
+        try:
+            os.chmod(rec, mode)
+        except OSError:
+            pass
+    return rec
+
+
+def _win32_verify_and_consume_staged(
+    staged: Path,
+    expected_sha256: str,
+    on_verified: Callable[[], str],
+) -> str:
+    from ctypes import wintypes
+
+    class _FILETIME(ctypes.Structure):
+        _fields_ = [("dwLowDateTime", wintypes.DWORD), ("dwHighDateTime", wintypes.DWORD)]
+
+    class _BY_HANDLE_FILE_INFORMATION(ctypes.Structure):
+        _fields_ = [
+            ("dwFileAttributes", wintypes.DWORD),
+            ("ftCreationTime", _FILETIME),
+            ("ftLastAccessTime", _FILETIME),
+            ("ftLastWriteTime", _FILETIME),
+            ("dwVolumeSerialNumber", wintypes.DWORD),
+            ("nFileSizeHigh", wintypes.DWORD),
+            ("nFileSizeLow", wintypes.DWORD),
+            ("nNumberOfLinks", wintypes.DWORD),
+            ("nFileIndexHigh", wintypes.DWORD),
+            ("nFileIndexLow", wintypes.DWORD),
+        ]
+
+    class _FILE_DISPOSITION_INFO(ctypes.Structure):
+        _fields_ = [("DeleteFile", wintypes.BOOL)]
+
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.CreateFileW.argtypes = [
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.HANDLE,
+    ]
+    k32.CreateFileW.restype = wintypes.HANDLE
+    k32.GetFileInformationByHandle.argtypes = [wintypes.HANDLE, ctypes.POINTER(_BY_HANDLE_FILE_INFORMATION)]
+    k32.GetFileInformationByHandle.restype = wintypes.BOOL
+    k32.ReadFile.argtypes = [
+        wintypes.HANDLE,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+        ctypes.POINTER(wintypes.DWORD),
+        wintypes.LPVOID,
+    ]
+    k32.ReadFile.restype = wintypes.BOOL
+    k32.SetFileInformationByHandle.argtypes = [wintypes.HANDLE, wintypes.INT, wintypes.LPVOID, wintypes.DWORD]
+    k32.SetFileInformationByHandle.restype = wintypes.BOOL
+    k32.CloseHandle.argtypes = [wintypes.HANDLE]
+    k32.CloseHandle.restype = wintypes.BOOL
+
+    win_path = os.path.abspath(os.fspath(staged))
+    if len(win_path) >= 240 and not win_path.startswith(("\\\\?\\", "\\\\")):
+        win_path = "\\\\?\\" + win_path
+    generic_read = 0x80000000
+    delete_access = 0x00010000
+    open_existing = 3
+    file_attribute_normal = 0x80
+    file_flag_open_reparse_point = 0x00200000
+    file_attribute_directory = 0x10
+    file_attribute_reparse_point = 0x400
+    invalid_handle_value = wintypes.HANDLE(-1).value
+    file_disposition_info_class = 4
+
+    h = k32.CreateFileW(
+        win_path,
+        generic_read | delete_access,
+        0,  # dwShareMode=0: exclusive access rejects any open handle (even FILE_SHARE_DELETE) and blocks new opens.
+        None,
+        open_existing,
+        file_attribute_normal | file_flag_open_reparse_point,
+        None,
+    )
+    if h == invalid_handle_value:
+        err = ctypes.get_last_error()
+        if err in (32, 33):  # ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION
+            return "busy"
+        if err == 2:  # ERROR_FILE_NOT_FOUND
+            return "already_absent"
+        raise ctypes.WinError(err)
+    try:
+        info = _BY_HANDLE_FILE_INFORMATION()
+        if not k32.GetFileInformationByHandle(h, ctypes.byref(info)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        if info.dwFileAttributes & (file_attribute_directory | file_attribute_reparse_point):
+            return "mismatch"
+        hasher = hashlib.sha256()
+        buf = ctypes.create_string_buffer(65536)
+        read_n = wintypes.DWORD(0)
+        while True:
+            if not k32.ReadFile(h, buf, 65536, ctypes.byref(read_n), None):
+                raise ctypes.WinError(ctypes.get_last_error())
+            if read_n.value == 0:
+                break
+            hasher.update(buf.raw[: read_n.value])
+        if hasher.hexdigest() != expected_sha256:
+            return "mismatch"
+        result = on_verified()
+        disp = _FILE_DISPOSITION_INFO(True)
+        if not k32.SetFileInformationByHandle(h, file_disposition_info_class, ctypes.byref(disp), ctypes.sizeof(disp)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        return result
+    finally:
+        k32.CloseHandle(h)
+
+
+def _posix_verify_and_consume_staged(
+    staged: Path,
+    target: Path,
+    expected_sha256: str,
+    on_verified: Callable[[], str],
+) -> tuple[str, Path | None]:
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        sfd = os.open(staged, flags)
+    except FileNotFoundError:
+        return "already_absent", None
+    closed = False
+    try:
+        st = os.fstat(sfd)
+        if not stat.S_ISREG(st.st_mode):
+            return "mismatch", None
+        if st.st_nlink != 1:
+            return "busy", None
+        try:
+            import fcntl
+        except ImportError:
+            return "lease_unavailable", None
+        if not (hasattr(fcntl, "F_SETLEASE") and hasattr(fcntl, "F_GETLEASE") and hasattr(fcntl, "F_RDLCK")):
+            return "lease_unavailable", None
+        try:
+            fcntl.fcntl(sfd, fcntl.F_SETLEASE, fcntl.F_RDLCK)
+        except OSError as lease_exc:
+            if lease_exc.errno in (errno.EAGAIN, errno.EWOULDBLOCK):
+                return "busy", None
+            if lease_exc.errno in (
+                errno.EACCES,
+                errno.EPERM,
+                errno.EINVAL,
+                errno.ENOSYS,
+                errno.EOPNOTSUPP,
+            ):
+                return "lease_unavailable", None
+            raise
+        os.lseek(sfd, 0, os.SEEK_SET)
+        hasher = hashlib.sha256()
+        while True:
+            chunk = os.read(sfd, 65536)
+            if not chunk:
+                break
+            hasher.update(chunk)
+        if hasher.hexdigest() != expected_sha256:
+            return "mismatch", None
+        staged.unlink(missing_ok=True)
+        post_lease = fcntl.fcntl(sfd, fcntl.F_GETLEASE)
+        post_st = os.fstat(sfd)
+        os.lseek(sfd, 0, os.SEEK_SET)
+        chunks: list[bytes] = []
+        post_hasher = hashlib.sha256()
+        while True:
+            chunk = os.read(sfd, 65536)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            post_hasher.update(chunk)
+        os.close(sfd)
+        closed = True
+        if post_lease != fcntl.F_RDLCK or post_st.st_nlink != 0 or post_hasher.hexdigest() != expected_sha256:
+            post_bytes = b"".join(chunks)
+            file_mode = stat.S_IMODE(st.st_mode)
+            if _atomic_create_exclusive(target, post_bytes, mode=file_mode):
+                return "modified_recovered", None
+            return "modified_recovered", _write_recovery_file(target.parent, post_bytes, mode=file_mode)
+        return on_verified(), None
+    finally:
+        if not closed:
+            os.close(sfd)
+
+
+def _verify_and_consume_staged(
+    staged: Path,
+    target: Path,
+    expected_sha256: str,
+    on_verified: Callable[[], str],
+) -> tuple[str, Path | None]:
+    if os.name == "nt":
+        return _win32_verify_and_consume_staged(staged, expected_sha256, on_verified), None
+    return _posix_verify_and_consume_staged(staged, target, expected_sha256, on_verified)
+
+
+def _atomic_unlink_if_sha256(target: Path, expected_sha256: str) -> tuple[str, Path | None]:
+    if not os.path.lexists(target):
+        return "already_absent", None
+    if _is_link(target) or not target.is_file():
+        return "modified", None
+    try:
+        if _sha256_file(target) != expected_sha256:
+            return "modified", None
+    except FileNotFoundError:
+        return "already_absent", None
+    staged = _stage_move(target)
+    if staged is None:
+        return "already_absent", None
+    try:
+        status, recovered = _verify_and_consume_staged(
+            staged,
+            target,
+            expected_sha256,
+            lambda: "removed",
+        )
+    except BaseException as exc:
+        _recover_staged_on_error(staged, target, exc)
+        raise
+    if status == "already_absent":
+        return "already_absent", None
+    if status == "removed":
+        if os.path.lexists(target):
+            return "recreated", None
+        return "removed", None
+    if status == "modified_recovered":
+        return "modified", recovered
+    if status == "lease_unavailable":
+        return "lease_unavailable", _restore_staged_or_preserve(staged, target)
+    return "modified", _restore_staged_or_preserve(staged, target)
+
+
+def _atomic_replace_if_sha256(
+    target: Path,
+    expected_sha256: str,
+    data: bytes,
+    *,
+    mode: int | None = None,
+) -> tuple[str, Path | None]:
+    if not os.path.lexists(target) or _is_link(target) or not target.is_file():
+        return "modified", None
+    try:
+        if _sha256_file(target) != expected_sha256:
+            return "modified", None
+    except FileNotFoundError:
+        return "modified", None
+    fd, new_tmp_str = tempfile.mkstemp(dir=target.parent, prefix=".undo-rb-", suffix=".tmp")
+    new_tmp = Path(new_tmp_str)
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+        if mode is not None:
+            try:
+                os.chmod(new_tmp, mode)
+            except OSError:
+                pass
+        staged = _stage_move(target)
+    except BaseException:
+        new_tmp.unlink(missing_ok=True)
+        raise
+    if staged is None:
+        new_tmp.unlink(missing_ok=True)
+        return "modified", None
+
+    def _on_verified() -> str:
+        if _place_no_clobber(new_tmp, target):
+            return "replaced"
+        new_tmp.unlink(missing_ok=True)
+        return "recreated"
+
+    try:
+        status, recovered = _verify_and_consume_staged(
+            staged,
+            target,
+            expected_sha256,
+            _on_verified,
+        )
+    except BaseException as exc:
+        new_tmp.unlink(missing_ok=True)
+        _recover_staged_on_error(staged, target, exc)
+        raise
+    if status in ("replaced", "recreated"):
+        return status, None
+    new_tmp.unlink(missing_ok=True)
+    if status == "already_absent":
+        return "modified", None
+    if status == "modified_recovered":
+        return "modified", recovered
+    if status == "lease_unavailable":
+        return "lease_unavailable", _restore_staged_or_preserve(staged, target)
+    return "modified", _restore_staged_or_preserve(staged, target)
+
+
+def _atomic_create_exclusive(target: Path, data: bytes, *, mode: int | None = None) -> bool:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, new_tmp_str = tempfile.mkstemp(dir=target.parent, prefix=".undo-rb-", suffix=".tmp")
+    new_tmp = Path(new_tmp_str)
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+        if mode is not None:
+            try:
+                os.chmod(new_tmp, mode)
+            except OSError:
+                pass
+        if _place_no_clobber(new_tmp, target):
+            return True
+        new_tmp.unlink(missing_ok=True)
+        return False
+    except BaseException:
+        new_tmp.unlink(missing_ok=True)
+        raise
+
+
 class TaskUndoJournal:
     """Content-verified multi-file snapshot and rollback journal for T2+ tasks."""
 
@@ -96,6 +552,7 @@ class TaskUndoJournal:
             raise ValueError(f"workspace_root is not a directory: {self.workspace_root}")
         self.max_journal_bytes = int(max_journal_bytes)
         self.journal_dir.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.RLock()
 
     def _task_dir(self, task_id: str) -> Path:
         if not isinstance(task_id, str) or not _TASK_ID_RE.fullmatch(task_id):
@@ -142,6 +599,22 @@ class TaskUndoJournal:
         external_effects: Iterable[str] = (),
     ) -> dict[str, Any]:
         """Hash and back up target_paths before a T2+ task mutates them."""
+        with self._lock:
+            return self._snapshot_before_locked(
+                task_id,
+                target_paths,
+                created_paths=created_paths,
+                external_effects=external_effects,
+            )
+
+    def _snapshot_before_locked(
+        self,
+        task_id: str,
+        target_paths: Iterable[str | Path],
+        *,
+        created_paths: Iterable[str | Path] = (),
+        external_effects: Iterable[str] = (),
+    ) -> dict[str, Any]:
         tdir = self._task_dir(task_id)
         if tdir.exists():
             raise ValueError(f"snapshot already exists for task_id={task_id!r}")
@@ -228,6 +701,15 @@ class TaskUndoJournal:
         created_paths: Iterable[str | Path] = (),
     ) -> dict[str, Any]:
         """Record post-task SHA-256 values after the task finishes."""
+        with self._lock:
+            return self._commit_after_locked(task_id, created_paths=created_paths)
+
+    def _commit_after_locked(
+        self,
+        task_id: str,
+        *,
+        created_paths: Iterable[str | Path] = (),
+    ) -> dict[str, Any]:
         tdir = self._task_dir(task_id)
         mpath = tdir / "manifest.json"
         manifest = json.loads(mpath.read_text(encoding="utf-8"))
@@ -262,6 +744,25 @@ class TaskUndoJournal:
         """Restore pre-task bytes and delete created files if no post-task user edits occurred."""
         if actor != "user":
             raise PermissionError(f"M3: only actor='user' may undo a task journal, got {actor!r}")
+        with self._lock:
+            return self._undo_locked(task_id, before_write=before_write)
+
+    def _check_entry_state(self, entry: dict[str, Any]) -> tuple[Path, str | None, bool]:
+        target = self._confine(entry["rel_path"], must_exist=False)
+        expected_post = entry.get("post_sha256")
+        current_sha = _sha256_file(target) if target.is_file() else None
+        if entry["kind"] == "modify":
+            already_undone = current_sha == entry.get("pre_sha256")
+        else:
+            already_undone = current_sha is None
+        return target, current_sha, (current_sha != expected_post and not already_undone)
+
+    def _undo_locked(
+        self,
+        task_id: str,
+        *,
+        before_write: Callable[[], None] | None = None,
+    ) -> dict[str, Any]:
         tdir = self._task_dir(task_id)
         mpath = tdir / "manifest.json"
         if not mpath.is_file():
@@ -325,23 +826,213 @@ class TaskUndoJournal:
         if callable(before_write):
             before_write()
 
-        # Phase 3: apply verified restores and remove created files.
+        # Final pre-write verification pass after before_write() so concurrent edits never get clobbered.
+        final_conflicts: list[dict[str, Any]] = []
+        final_states: list[tuple[dict[str, Any], Path, str | None]] = []
+        for entry, _target, _prev_sha in current_states:
+            target, current_sha, is_conflict = self._check_entry_state(entry)
+            if is_conflict:
+                final_conflicts.append({
+                    "rel_path": entry["rel_path"],
+                    "expected_post_sha256": entry.get("post_sha256"),
+                    "current_sha256": current_sha,
+                })
+            final_states.append((entry, target, current_sha))
+        if final_conflicts:
+            raise UndoConflictError(
+                f"undo refused: {len(final_conflicts)} file(s) changed concurrently before write for task {task_id}",
+                final_conflicts,
+            )
+
+        # Phase 3: apply verified restores and remove created files, re-verifying each target immediately before write.
         restored: list[str] = []
         removed: list[str] = []
-        for entry, target, current_sha in current_states:
-            if entry["kind"] == "modify":
-                if current_sha == entry["pre_sha256"]:
-                    restored.append(entry["rel_path"])
-                    continue
-                _atomic_write_bytes(target, verified_blobs[entry["rel_path"]], mode=entry.get("pre_mode"))
-                actual = _sha256_file(target)
-                if actual != entry["pre_sha256"]:
-                    raise RuntimeError(f"restored hash mismatch for {entry['rel_path']}")
-                restored.append(entry["rel_path"])
-            elif entry["kind"] == "create":
+        applied: list[tuple[dict[str, Any], bytes | None, int | None]] = []
+
+        def _rollback_applied() -> tuple[list[str], list[str], list[str], list[dict[str, Any]]]:
+            rolled_back: list[str] = []
+            rollback_errors: list[dict[str, Any]] = []
+            for prev_entry, prev_bytes, prev_mode in reversed(applied):
+                prev_rel = prev_entry["rel_path"]
+                try:
+                    confined_prev = self._confine(prev_rel, must_exist=False)
+                    if prev_entry["kind"] == "modify":
+                        if prev_bytes is None:
+                            status, preserved = _atomic_unlink_if_sha256(confined_prev, prev_entry["pre_sha256"])
+                            if status in ("removed", "already_absent"):
+                                rolled_back.append(prev_rel)
+                            else:
+                                err: dict[str, Any] = {
+                                    "rel_path": prev_rel,
+                                    "reason": (
+                                        "lease_unavailable_for_rollback"
+                                        if status == "lease_unavailable"
+                                        else ("recreated_before_rollback" if status == "recreated" else "modified_before_rollback")
+                                    ),
+                                }
+                                if preserved is not None:
+                                    err["preserved_path"] = str(preserved)
+                                rollback_errors.append(err)
+                        else:
+                            status, preserved = _atomic_replace_if_sha256(
+                                confined_prev,
+                                prev_entry["pre_sha256"],
+                                prev_bytes,
+                                mode=prev_mode,
+                            )
+                            if status == "replaced":
+                                rolled_back.append(prev_rel)
+                            else:
+                                err = {
+                                    "rel_path": prev_rel,
+                                    "reason": (
+                                        "lease_unavailable_for_rollback"
+                                        if status == "lease_unavailable"
+                                        else ("recreated_before_rollback" if status == "recreated" else "modified_before_rollback")
+                                    ),
+                                }
+                                if preserved is not None:
+                                    err["preserved_path"] = str(preserved)
+                                rollback_errors.append(err)
+                    elif prev_entry["kind"] == "create":
+                        if prev_bytes is not None and _atomic_create_exclusive(confined_prev, prev_bytes, mode=prev_mode):
+                            rolled_back.append(prev_rel)
+                        else:
+                            rollback_errors.append({
+                                "rel_path": prev_rel,
+                                "reason": "recreated_before_rollback",
+                            })
+                except Exception as rb_exc:  # noqa: BLE001 - report best-effort rollback failure
+                    err = {
+                        "rel_path": prev_rel,
+                        "reason": f"{type(rb_exc).__name__}: {rb_exc}",
+                    }
+                    preserved_attr = getattr(rb_exc, "preserved_path", None)
+                    if preserved_attr is not None:
+                        err["preserved_path"] = str(preserved_attr)
+                    rollback_errors.append(err)
+            rolled_back_set = set(rolled_back)
+            remaining_restored = [r for r in restored if r not in rolled_back_set]
+            remaining_removed = [r for r in removed if r not in rolled_back_set]
+            return remaining_restored, remaining_removed, rolled_back, rollback_errors
+
+        for entry, _target, _prev_sha in final_states:
+            try:
+                target = self._confine(entry["rel_path"], must_exist=False)
+                live_bytes: bytes | None = None
+                live_mode: int | None = None
                 if target.is_file():
-                    target.unlink()
-                    removed.append(entry["rel_path"])
+                    live_mode = stat.S_IMODE(target.stat().st_mode)
+                    live_bytes = target.read_bytes()
+                    current_sha = hashlib.sha256(live_bytes).hexdigest()
+                else:
+                    current_sha = None
+                expected_post = entry.get("post_sha256")
+                if entry["kind"] == "modify":
+                    already_undone = current_sha == entry.get("pre_sha256")
+                else:
+                    already_undone = current_sha is None
+                is_conflict = current_sha != expected_post and not already_undone
+                if is_conflict:
+                    remaining_restored, remaining_removed, rolled_back, rollback_errors = _rollback_applied()
+                    raise UndoConflictError(
+                        f"undo aborted: {entry['rel_path']} changed concurrently during undo for task {task_id}",
+                        [{
+                            "rel_path": entry["rel_path"],
+                            "expected_post_sha256": expected_post,
+                            "current_sha256": current_sha,
+                        }],
+                        partial=bool(remaining_restored or remaining_removed),
+                        restored=remaining_restored,
+                        removed=remaining_removed,
+                        rolled_back=rolled_back,
+                        rollback_errors=rollback_errors,
+                    )
+                if entry["kind"] == "modify":
+                    if current_sha == entry["pre_sha256"]:
+                        restored.append(entry["rel_path"])
+                        continue
+                    _atomic_write_bytes(target, verified_blobs[entry["rel_path"]], mode=entry.get("pre_mode"))
+                    try:
+                        actual = _sha256_file(target) if target.is_file() else None
+                    except FileNotFoundError:
+                        actual = None
+                    if actual != entry["pre_sha256"]:
+                        remaining_restored, remaining_removed, rolled_back, rollback_errors = _rollback_applied()
+                        raise UndoConflictError(
+                            f"undo aborted: {entry['rel_path']} changed concurrently during restore verification for task {task_id}",
+                            [{
+                                "rel_path": entry["rel_path"],
+                                "expected_post_sha256": expected_post,
+                                "expected_pre_sha256": entry["pre_sha256"],
+                                "current_sha256": actual,
+                            }],
+                            partial=bool(remaining_restored or remaining_removed),
+                            restored=remaining_restored,
+                            removed=remaining_removed,
+                            rolled_back=rolled_back,
+                            rollback_errors=rollback_errors,
+                        )
+                    applied.append((entry, live_bytes, live_mode))
+                    restored.append(entry["rel_path"])
+                elif entry["kind"] == "create":
+                    if target.is_file() and isinstance(expected_post, str):
+                        try:
+                            status, preserved = _atomic_unlink_if_sha256(target, expected_post)
+                        except Exception as unlink_exc:
+                            preserved_attr = getattr(unlink_exc, "preserved_path", None)
+                            if preserved_attr is None:
+                                raise
+                            remaining_restored, remaining_removed, rolled_back, rollback_errors = _rollback_applied()
+                            raise UndoConflictError(
+                                f"undo aborted: {entry['rel_path']} failed during removal for task {task_id}",
+                                [{
+                                    "rel_path": entry["rel_path"],
+                                    "expected_post_sha256": expected_post,
+                                    "reason": f"{type(unlink_exc).__name__}: {unlink_exc}",
+                                    "preserved_path": str(preserved_attr),
+                                }],
+                                partial=bool(remaining_restored or remaining_removed),
+                                restored=remaining_restored,
+                                removed=remaining_removed,
+                                rolled_back=rolled_back,
+                                rollback_errors=rollback_errors,
+                            ) from unlink_exc
+                        if status == "removed":
+                            applied.append((entry, live_bytes, live_mode))
+                            removed.append(entry["rel_path"])
+                        elif status == "already_absent":
+                            continue
+                        else:
+                            try:
+                                latest_sha = _sha256_file(target) if target.is_file() else None
+                            except FileNotFoundError:
+                                latest_sha = None
+                            remaining_restored, remaining_removed, rolled_back, rollback_errors = _rollback_applied()
+                            conflict: dict[str, Any] = {
+                                "rel_path": entry["rel_path"],
+                                "expected_post_sha256": expected_post,
+                                "current_sha256": latest_sha,
+                            }
+                            if status == "lease_unavailable":
+                                conflict["reason"] = "lease_unavailable"
+                            if preserved is not None:
+                                conflict["preserved_path"] = str(preserved)
+                            raise UndoConflictError(
+                                f"undo aborted: {entry['rel_path']} changed concurrently during removal for task {task_id}",
+                                [conflict],
+                                partial=bool(remaining_restored or remaining_removed),
+                                restored=remaining_restored,
+                                removed=remaining_removed,
+                                rolled_back=rolled_back,
+                                rollback_errors=rollback_errors,
+                            )
+            except UndoConflictError:
+                raise
+            except Exception:
+                if applied:
+                    _rollback_applied()
+                raise
 
         manifest["undone"] = True
         _atomic_write_bytes(mpath, json.dumps(manifest, indent=2, sort_keys=True).encode("utf-8"))
@@ -359,8 +1050,9 @@ class TaskUndoJournal:
         """Explicitly discard an old journal entry after user approval."""
         if actor != "user":
             raise PermissionError(f"M3: only actor='user' may prune a task journal, got {actor!r}")
-        tdir = self._task_dir(task_id)
-        if not tdir.exists():
-            return False
-        shutil.rmtree(tdir)
-        return True
+        with self._lock:
+            tdir = self._task_dir(task_id)
+            if not tdir.exists():
+                return False
+            shutil.rmtree(tdir)
+            return True

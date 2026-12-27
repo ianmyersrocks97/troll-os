@@ -7,7 +7,7 @@ import {loadGuidePack, GUIDE_FACE_NAME} from './pack.mjs'
 import {probeWebGPU} from './webgpu-probe.mjs'
 import {bindContextRecovery} from '../powervr-agui-adapter.mjs'
 
-export async function createGodSlice({THREE, GLTFLoader, source, bytes, host, size = [320, 240], log = () => {}, fallbackLabel = 'pack unavailable'}) {
+export async function createGodSlice({THREE, GLTFLoader, source, bytes, wanted, host, size = [320, 240], log = () => {}, fallbackLabel = 'pack unavailable'}) {
   const [W, H] = size
   const gpu = probeWebGPU(globalThis.navigator, log)
   const glCanvas = document.createElement('canvas')
@@ -19,7 +19,7 @@ export async function createGodSlice({THREE, GLTFLoader, source, bytes, host, si
 
   const loaded = await admitOrFallback(
     bytes ?? reassembleChunks(source),
-    bytes => loadGuidePack(THREE, GLTFLoader, bytes),
+    bytes => loadGuidePack(THREE, GLTFLoader, bytes, wanted),
     () => null)
   const actor = loaded.asset
   const face = actor?.root.getObjectByName(GUIDE_FACE_NAME) ?? null

@@ -132,7 +132,7 @@ export function createCityCitizens({
     for (const [i, agent] of agents.entries()) {
       const god = gods[i % gods.length]
       let pack = null
-      try { pack = await loadGuidePack(THREE, GLTFLoader, bytesOf('god-' + god), walkers.packs[god + '-lean.glb'] && walkers.packs) } catch { continue }
+      try { pack = await loadGuidePack(THREE, GLTFLoader, bytesOf('god-' + god), {god, quality: 'lean', ...(walkers.packs[god + '-lean.glb'] && {pins: walkers.packs})}) } catch { continue }
       if (mine !== round) { pack.dispose(); return }
       pack.root.scale.multiplyScalar(0.55 * (0.96 + 0.02 * (i % 5)))
       agent.god = god

@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import binascii
+import errno
 import hashlib
 import io
 import json
@@ -234,12 +235,63 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         manifest_path = ctx.get("arena_assets_manifest")
         if not assets_dir or not manifest_path:
             raise HTTPException(status_code=404, detail="hashed arena assets not configured")
-        root = Path(assets_dir).resolve()
-        mpath = Path(manifest_path).resolve()
+        def _has_link_or_reparse_in_ancestors(target: Path, *, stop_at: Path | None = None) -> bool:
+            reparse = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x0400)
+            cur = Path(os.path.abspath(str(target)))
+            stop = Path(os.path.abspath(str(stop_at))) if stop_at is not None else None
+            while True:
+                try:
+                    st = os.lstat(cur)
+                except FileNotFoundError:
+                    pass
+                else:
+                    if stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & reparse):
+                        return True
+                if stop is not None and cur == stop:
+                    return False
+                if cur == cur.parent:
+                    return False
+                cur = cur.parent
+
+        def _read_regular_no_link(target: Path, *, root_dir: Path | None = None) -> bytes:
+            if _has_link_or_reparse_in_ancestors(target, stop_at=root_dir):
+                raise PermissionError("symlink or reparse asset refused")
+            resolved_target = target.resolve(strict=True)
+            if root_dir is not None and not resolved_target.is_relative_to(root_dir):
+                raise PermissionError("asset escapes configured directory")
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+            try:
+                fd = os.open(str(resolved_target), flags)
+            except OSError as exc:
+                if exc.errno == getattr(errno, "ELOOP", None):
+                    raise PermissionError("symlink asset refused") from None
+                raise
+            try:
+                st_fd = os.fstat(fd)
+                if not stat.S_ISREG(st_fd.st_mode):
+                    raise PermissionError("asset is not a regular file")
+                with os.fdopen(fd, "rb") as fh:
+                    fd = -1
+                    return fh.read()
+            finally:
+                if fd >= 0:
+                    os.close(fd)
+
+        raw_root = Path(assets_dir)
+        raw_manifest = Path(manifest_path)
+        if _has_link_or_reparse_in_ancestors(raw_root) or _has_link_or_reparse_in_ancestors(raw_manifest):
+            raise HTTPException(status_code=403, detail="symlink or reparse arena asset path refused")
+        root = raw_root.resolve()
+        mpath = raw_manifest.resolve()
         if not mpath.is_file() or not root.is_dir():
             raise HTTPException(status_code=404, detail="arena assets manifest unavailable")
         try:
-            manifest = json.loads(mpath.read_text(encoding="utf-8"))
+            manifest_bytes = await asyncio.to_thread(_read_regular_no_link, mpath)
+            manifest = json.loads(manifest_bytes.decode("utf-8"))
+        except PermissionError:
+            raise HTTPException(status_code=403, detail="symlink or reparse arena manifest refused") from None
+        except FileNotFoundError:
+            raise HTTPException(status_code=404, detail="arena assets manifest unavailable") from None
         except (OSError, ValueError):
             raise HTTPException(status_code=500, detail="arena assets manifest unreadable") from None
         entry = (manifest.get("assets") or {}).get(digest)
@@ -249,19 +301,14 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         if not fname or "/" in fname or "\\" in fname or ".." in fname:
             raise HTTPException(status_code=500, detail="invalid manifest filename")
         fpath = root / fname
-        if fpath.is_symlink():
-            raise HTTPException(status_code=403, detail="symlink asset refused")
         try:
-            st = os.lstat(fpath)
-            reparse = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x0400)
-            if stat.S_ISLNK(st.st_mode) or (getattr(st, "st_file_attributes", 0) & reparse):
-                raise HTTPException(status_code=403, detail="reparse asset refused")
-            resolved = fpath.resolve(strict=True)
+            data = await asyncio.to_thread(_read_regular_no_link, fpath, root_dir=root)
+        except PermissionError:
+            raise HTTPException(status_code=403, detail="symlink or reparse asset refused") from None
+        except FileNotFoundError:
+            raise HTTPException(status_code=404, detail="asset file missing") from None
         except OSError:
             raise HTTPException(status_code=404, detail="asset file missing") from None
-        if not resolved.is_relative_to(root) or not resolved.is_file():
-            raise HTTPException(status_code=403, detail="asset escapes configured directory")
-        data = await asyncio.to_thread(resolved.read_bytes)
         if hashlib.sha256(data).hexdigest() != digest:
             raise HTTPException(status_code=500, detail="asset integrity check failed")
         content_type = str(entry.get("content_type") or "application/octet-stream")

@@ -88,6 +88,8 @@ def normalize_profile(name: str) -> str:
 def _default_snapshot_incumbent() -> dict[str, Any]:
     return {
         "model": INCIDENT_MODEL,
+        "model_key": INCIDENT_MODEL,
+        "selected_variant": INCIDENT_MODEL + "@mxfp4",
         "context_length": INCIDENT_CONTEXT,
         "parallel": INCIDENT_PARALLEL,
     }
@@ -126,6 +128,8 @@ def _default_evict() -> dict[str, Any]:
         incumbent = (
             {
                 "model": INCIDENT_MODEL,
+                "model_key": INCIDENT_MODEL,
+                "selected_variant": INCIDENT_MODEL + "@mxfp4",
                 "context_length": INCIDENT_CONTEXT,
                 "parallel": INCIDENT_PARALLEL,
             }
@@ -156,8 +160,12 @@ def _default_restore(snapshot: dict[str, Any]) -> Any:
             row = rows[0]
             if (
                 row.get("identifier") == snapshot["model"]
+                and row.get("modelKey") == snapshot.get("model_key", snapshot["model"])
+                and row.get("selectedVariant") == snapshot.get("selected_variant", snapshot["model"] + "@mxfp4")
                 and row.get("contextLength") == snapshot["context_length"]
                 and row.get("parallel") == snapshot["parallel"]
+                and row.get("ttlMs") is None
+                and row.get("engineConfigFileEnabled") is False
             ):
                 return "already_loaded"
             raise GpuBusy("LM Studio already holds a different tenant; refusing duplicate load")
@@ -239,19 +247,37 @@ class ResourceProfileController:
                     "reason": "already_active",
                 }
 
-            # M6: voice has priority over every profile swap.
-            if self._voice_active():
+            # M6: voice has priority over every profile swap (fail closed on unknown/error).
+            try:
+                voice_val = self._voice_active()
+            except Exception:  # noqa: BLE001
+                voice_val = None
+            if voice_val is not False:
                 return {
                     "ok": False,
                     "changed": False,
                     "profile": self._current,
                     "requested_profile": goal,
-                    "reason": "voice_priority_active",
+                    "reason": "voice_priority_active" if voice_val is True else "voice_priority_unknown",
                     "guidance": "Wait until voice finishes before switching resource profiles.",
                 }
 
-            # Refuse if another lane currently owns the GPU.
-            lanes = list(self._held_lanes() or [])
+            # Refuse if another lane currently owns the GPU (fail closed on unknown/error).
+            try:
+                raw_lanes = self._held_lanes()
+            except Exception:  # noqa: BLE001
+                raw_lanes = None
+            if not isinstance(raw_lanes, (list, tuple, set, frozenset)):
+                return {
+                    "ok": False,
+                    "changed": False,
+                    "profile": self._current,
+                    "requested_profile": goal,
+                    "reason": "gpu_lane_held",
+                    "held_lanes": ["lane_probe_unknown"],
+                    "guidance": "Finish or release active GPU lanes before switching profiles.",
+                }
+            lanes = list(raw_lanes)
             if lanes:
                 return {
                     "ok": False,
@@ -263,16 +289,19 @@ class ResourceProfileController:
                     "guidance": "Finish or release active GPU lanes before switching profiles.",
                 }
 
-            # Fullscreen True or unknown (None / "unknown", e.g. Debian) -> refuse swaps fail-closed.
-            fs = self._fullscreen_state()
-            if fs is True or fs is None or fs == "unknown":
+            # Fullscreen True or unknown (None / "unknown", e.g. Debian) or error -> refuse swaps fail-closed.
+            try:
+                fs = self._fullscreen_state()
+            except Exception:  # noqa: BLE001
+                fs = None
+            if fs is not False:
                 return {
                     "ok": False,
                     "changed": False,
                     "profile": self._current,
                     "requested_profile": goal,
                     "reason": "fullscreen_active_or_unknown",
-                    "fullscreen_state": "unknown" if (fs is None or fs == "unknown") else True,
+                    "fullscreen_state": True if fs is True else "unknown",
                     "guidance": "Apply Play mode before opening a fullscreen app (or on a host supporting fullscreen checks).",
                 }
 

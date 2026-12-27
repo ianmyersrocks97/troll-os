@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {silhouette,depthOf} from './board-figure.mjs'
+import {silhouette,depthOf,firstShown} from './board-figure.mjs'
 
 test('the cut-out drops the ground, keeps black cloth inside the outline, and swells toward the middle',()=>{
   const w=40,h=40,data=new Uint8ClampedArray(w*h*4)
@@ -15,4 +15,13 @@ test('the cut-out drops the ground, keeps black cloth inside the outline, and sw
   const d=depthOf(mask,w,h)
   assert.equal(d[at(1,1)],0)
   assert.ok(d[at(20,24)]>d[at(9,24)]&&d[at(20,24)]<=16)
+})
+
+test('a click passes through a hidden figure and the clear parts of a cut-out to what can be seen',()=>{
+  const thing=(visible,parent=null,solid)=>({visible,parent,userData:{solid}})
+  const root=thing(true),hidden={object:thing(true,thing(false,root))}
+  const clear={object:thing(true,root,({x})=>x>.5),uv:{x:.2}},cloth={...clear,uv:{x:.7}},stone={object:thing(true,root)}
+  assert.equal(firstShown([hidden,clear,cloth,stone]),cloth)
+  assert.equal(firstShown([hidden,clear,stone]),stone)
+  assert.equal(firstShown([hidden,clear]),undefined)
 })

@@ -581,3 +581,21 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     },
   }
 }
+
+export function createIntentConfirmHandler({coordinator, proposalId, planSha256, onStatus} = {}) {
+  // Note: e?.isTrusted === true is a client-side interaction guard, not server-side attestation.
+  return e => {
+    if (!e || e.isTrusted !== true) {
+      onStatus?.('Approval refused: requires a real keyboard or pointer interaction.')
+      return Promise.resolve(false)
+    }
+    const modality = e.detail === 0 ? 'keyboard' : 'pointer'
+    return Promise.resolve(coordinator.confirmIntent(proposalId, modality, planSha256)).then(() => {
+      onStatus?.(`Plan approved (${modality}).`)
+      return true
+    }, err => {
+      onStatus?.(`Approval refused: ${err?.message || String(err)}`)
+      return false
+    })
+  }
+}

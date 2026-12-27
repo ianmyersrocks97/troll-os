@@ -545,3 +545,46 @@ def test_repair_checks_input_limit_holds_lease_counts_failed_post_and_is_thread_
     assert out_p0["mode"] == "declined"
     assert out_p0["schema_error"] == "ValidationError"
     assert p0_secret not in str(out_p0)
+
+
+def test_transient_retry_blocks_third_schema_repair_and_conservative_token_counter():
+    schema = {"type": "object", "required": ["ok"], "properties": {"ok": {"type": "boolean"}}}
+
+    # 1. Transient 503 on call 1 + bad JSON on retry (call 2) must NOT stack a 3rd schema-repair call.
+    def _503_then_bad(req, n):
+        if n == 1:
+            return httpx.Response(503)
+        return httpx.Response(200, json=_reply("not-json"))
+
+    t_stack, calls_stack = _transport(_503_then_bad)
+    r_stack = DirectRouter(transport=t_stack)
+    out_stack = r_stack.route("do op", response_schema=schema)
+    assert out_stack["mode"] == "declined" and out_stack["reason"] == "schema_validation_failed"
+    assert len(calls_stack) == 2 and out_stack["model_calls"] == 2 and r_stack.model_calls == 2
+
+    # 2. Dense symbol string exceeds 2048 tokens under conservative token estimate (no network call).
+    t_sym, calls_sym = _transport(_forbidden)
+    out_sym = DirectRouter(transport=t_sym).route("{}" * 1500)
+    assert out_sym["mode"] == "declined" and out_sym["reason"] == "input_token_limit_exceeded"
+    assert calls_sym == []
+
+    # 3. Custom token_counter hook is enforced.
+    t_cnt, calls_cnt = _transport(_forbidden)
+    out_cnt = DirectRouter(transport=t_cnt, token_counter=lambda _t: 2500).route("short")
+    assert out_cnt["mode"] == "declined" and out_cnt["reason"] == "input_token_limit_exceeded"
+    assert calls_cnt == []
+
+    # 4. Token counter raising on schema-repair prompt declines gracefully and preserves model_calls.
+    def _bad_json_once(req, n):
+        return httpx.Response(200, json=_reply("not-json"))
+
+    def _raise_on_repair(prompt: str) -> int:
+        if "previous reply failed JSON schema validation" in prompt:
+            raise ValueError("bad tokenizer")
+        return 10
+
+    t_err, calls_err = _transport(_bad_json_once)
+    r_err = DirectRouter(transport=t_err, token_counter=_raise_on_repair)
+    out_err = r_err.route("do op", response_schema=schema)
+    assert out_err["mode"] == "declined" and out_err["reason"] == "schema_validation_failed"
+    assert len(calls_err) == 1 and out_err["model_calls"] == 1 and r_err.model_calls == 1
