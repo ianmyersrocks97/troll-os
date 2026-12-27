@@ -990,10 +990,8 @@ def test_first_card_survives_profile_initialization(tmp_path, monkeypatch):
         assert b.entered.wait(15)  # the add is inside _get_stage6_profiles, at the first switch_active
         b.release()
         r = joined(*add)
-        assert (r.status_code, r.json()) == (409, {"detail": PROFILE_CHANGED_DETAIL})
-        assert rows(race / "state" / "f17_teach.sqlite") == []
-        r2 = c.post(ADD, json=CARD, headers=U)
-        assert r2.status_code == 200
+        # The gate finishes first setup before binding, so the add lands once, under the real profile.
+        assert r.status_code == 200, r.text
         pid2 = c.get("/api/profiles", headers=U).json()["active_profile"]["id"]
         assert [r[0] for r in rows(race / "state" / "f17_teach.sqlite")] == [pid2] and pid2 != "default"
 

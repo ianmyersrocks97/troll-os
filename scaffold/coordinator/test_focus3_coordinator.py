@@ -195,8 +195,8 @@ def test_encrypted_coordinator_vault_memory_and_m3_isolation(tmp_path):
     # Verify at-rest encryption & zero plaintext leaks across SQLite DBs, artifacts, and notes
     assert _stock_sqlite_refuses(state_dir / "harmonia.sqlite")
     assert _stock_sqlite_refuses(state_dir / "hive.sqlite3")
-    assert not list((state_dir / "notes").glob("*.md"))
-    assert list((state_dir / "notes").glob("*.md.enc"))
+    assert not list((state_dir / "notes").rglob("*.md"))
+    assert list((state_dir / "notes").glob("session-*/*.md.enc"))  # one private folder per profile
     assert not list((state_dir / "artifacts").glob("*.json"))
     for p in state_dir.rglob("*"):
         if p.is_file():
