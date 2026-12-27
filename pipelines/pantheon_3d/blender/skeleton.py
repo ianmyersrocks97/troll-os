@@ -4,7 +4,10 @@ Joints are marked by eye on each god's front view (gods.json "joints", in body h
 depth from the mesh. Arms and legs hold what is close around them; everything else, capes, wings and bags included, follows the torso.
 """
 import numpy as np
-from mathutils import Vector
+try:
+    from mathutils import Vector
+except ImportError:                             # outside Blender only step() and to_segment() are of use
+    Vector = None
 
 PARENTS = {"C_Hips": None, "C_Spine": "C_Hips", "C_Chest": "C_Spine", "C_UpperChest": "C_Chest", "C_Neck": "C_UpperChest", "C_Head": "C_Neck"}
 for _s in "LR":

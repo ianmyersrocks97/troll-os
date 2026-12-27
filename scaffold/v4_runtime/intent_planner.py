@@ -22,7 +22,7 @@ import re
 import uuid
 from typing import Any, Callable, Mapping
 
-from scaffold.exec_graph.graph import Drivers, GraphError, validate
+from scaffold.exec_graph.graph import Drivers, GraphError, set_param, validate
 from scaffold.harmonia.egress import normalize_data_class
 from scaffold.v4_runtime.router import DECLINE_OPTIONS, NEVER_EGRESS_CLASSES, DirectRouter
 
@@ -301,6 +301,33 @@ def _decline(reason: str, why_line: str, *, data_class: str, model_calls: int, s
     }
 
 
+FILL_TRIES = 3
+_JSON_TYPES = {"integer": "integer", "number": "number", "boolean": "boolean"}
+
+
+def _fill_schema(parameters: Mapping[str, Any]) -> dict[str, Any]:
+    """Types and choices only. Lengths, patterns and pairs are checked afterwards: a local server's grammar does not take every pattern."""
+    fields = {k: {"type": _JSON_TYPES.get(p["type"], "string"), **({"enum": p["constraints"]["options"]} if "options" in p.get("constraints", {}) else {})}
+              for k, p in parameters.items()}
+    return {"type": "object", "additionalProperties": False, "required": list(fields), "properties": fields}
+
+
+def _fill_prompt(text: str, parameters: Mapping[str, Any], guide: str, refused: str, last: str | None, quoted: bool = True) -> str:
+    def limits(p: Mapping[str, Any]) -> str:
+        rules = {x: y for x, y in p.get("constraints", {}).items() if x != "options"}
+        if free := re.fullmatch(r"\[\^.*\]\{\d+,(\d+)\}", str(rules.get("pattern"))):       # free text: the pattern itself tells the model nothing
+            rules = {"most characters": int(free[1])}
+        return f". Limits: {json.dumps(rules)}" if rules else ""
+    lines = [f"- {k} ({p['type']}): {p['label']}{limits(p)}" for k, p in parameters.items()]
+    example = {k: p["default"] for k, p in parameters.items()}
+    # Shown the example again, the model copied its clothes and colour into the second try (26 Dec); its own order has the form already.
+    shown = (f"Your last order: {last}\nIt was refused: {refused}\nWrite it again. Change only what the refusal names and keep every other field word for word." if last else
+             f"An order for a different wish, only to show the form; do not borrow its content: {json.dumps(example, ensure_ascii=False)}"
+             + (f"\nYour last answer was refused: {refused}" if refused else ""))
+    return ("Turn the wish into one filled-in order. Answer with one JSON object holding exactly these fields:\n" + "\n".join(lines) + f"\n{guide}\n"
+            + ("" if last else f"{shown}\n") + (f"WISH={json.dumps(text, ensure_ascii=False)}" if quoted else text) + (f"\n{shown}" if last else "\nNow write the order for this WISH."))
+
+
 class IntentPlanner:
     """Two-stage deterministic-first intent planner. Validates graphs; never calls run()."""
 
@@ -321,6 +348,67 @@ class IntentPlanner:
             tool = node["layer3_execution"]["tool_name"]
             if tool not in actions:
                 raise GraphError(f"{node['node_id']}: {server} has no action {tool}")
+
+    def choose(self, text: str, question: str, options: tuple[str, ...], *, data_class: str) -> dict[str, Any]:
+        """One closed question about a wish: "choice" is one of the options, or None when the model gave no usable answer. Private text is never asked about."""
+        pc = data_class.strip().lower() if data_class.strip().lower() in NEVER_EGRESS_CLASSES else normalize_data_class(data_class)
+        out = {"choice": None, "prompt": None, "model": None, "answer": None, "model_calls": 0}
+        if not text.strip() or pc in NEVER_EGRESS_CLASSES or pc == "P0":
+            return out
+        out["prompt"] = f"{question}\nWISH={json.dumps(text, ensure_ascii=False)}\nAnswer with one JSON object: {{\"choice\": one of {json.dumps(options)}}}"
+        schema = {"type": "object", "additionalProperties": False, "required": ["choice"], "properties": {"choice": {"type": "string", "enum": list(options)}}}
+        routed = self.router.route(out["prompt"], payload_class=pc, response_schema=schema, schema_name="hive_choice")
+        out.update(model=routed.get("target"), answer=routed.get("result"), model_calls=int(routed.get("model_calls", 0)))
+        if routed.get("mode") == "local-model":
+            try:
+                choice = json.loads(routed["result"])["choice"]
+            except (ValueError, TypeError, KeyError):
+                return out
+            out["choice"] = choice if choice in options else None
+        return out
+
+    def fill(self, text: str, template: Mapping[str, Any], *, data_class: str, check: Callable[[dict[str, Any]], Any] = lambda order: None,
+             guide: str = "", leave: tuple[str, ...] = (), given: Mapping[str, Any] | None = None, again: str | None = None, quoted: bool = True) -> dict[str, Any]:
+        """A wish and a finished recipe -> the same recipe with its parameters filled in by the local model. Steps and commands stay as they are,
+        and nothing runs. `check` is the driver's own rule for an order; `leave` names parameters the model is not asked for;
+        `given` holds the values of those that are settled already; `again` is the shorter text used once its own last order goes back with it;
+        `quoted=False` says the text is WISH=[...] with every part of it quoted already.
+        A refused answer goes back with the reason, at most FILL_TRIES times; every try is in "tries"."""
+        pc = data_class.strip().lower() if data_class.strip().lower() in NEVER_EGRESS_CLASSES else normalize_data_class(data_class)
+        if not text.strip():
+            return _decline("empty_request", "The request was empty, so I made no plan.", data_class=pc, model_calls=0, stage="local_fill")
+        if pc in NEVER_EGRESS_CLASSES or pc == "P0":
+            return _decline("private_words", "An order keeps the words of the wish, so I do not make one from private text.", data_class=pc, model_calls=0, stage="local_fill")
+        wanted = {k: p for k, p in template["parameters"].items() if k not in leave}
+        tries, refused, last, calls = [], "", None, 0
+        while len(tries) < FILL_TRIES:
+            prompt = _fill_prompt(again if again and last else text, wanted, guide, refused, last, quoted)
+            routed = self.router.route(prompt, payload_class=pc, response_schema=_fill_schema(wanted), schema_name="hive_order")
+            calls += int(routed.get("model_calls", 0))
+            tries.append({"prompt": prompt, "model": routed.get("target"), "answer": routed.get("result"), "refused": None})
+            if routed.get("mode") != "local-model":
+                tries[-1]["refused"] = routed.get("schema_error") or routed.get("reason")
+                if routed.get("reason") != "schema_validation_failed":
+                    break
+                refused = "it was not one JSON object with exactly the asked fields"
+                last = None
+                continue
+            graph = copy.deepcopy(dict(template))
+            try:
+                order = {**json.loads(routed["result"]), **(given or {})}
+                for key, value in order.items():
+                    set_param(graph, key, value)
+                check(order)
+                validate(graph, self.drivers)
+            except (ValueError, TypeError, KeyError) as exc:
+                tries[-1]["refused"] = refused = str(exc)[:300]
+                last = routed["result"]
+                continue
+            why = f"Filled in the {graph['agent']['mcp_server']} recipe with the local model {routed['target']}, for your approval."
+            return {"status": "planned", "stage": "local_fill", "planner": routed["target"], "data_class": pc, "model_calls": calls, "requires_approval": True, "why_line": why,
+                    "order": order, "tries": tries, "graph": graph, "proposal": _build_proposal(graph, data_class=pc, stage="local_fill", why_line=why)}
+        return {**_decline(f"no_usable_order:{tries[-1]['refused']}", "The local model gave no usable order, so nothing was scheduled.",
+                           data_class=pc, model_calls=calls, stage="local_fill"), "tries": tries}
 
     def plan(
         self,

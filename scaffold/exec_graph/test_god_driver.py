@@ -1,5 +1,6 @@
 """The god-maker: stops until the right pictures were looked at, never overwrites a god, keeps off a busy card, and really rigs and packs."""
 import contextlib
+import hashlib
 import json
 import os
 import shutil
@@ -19,7 +20,7 @@ from scaffold.exec_graph import graph as G
 make_god = D.make_god
 GOD = json.loads((Path(__file__).parent / "examples/god.json").read_text(encoding="utf-8"))
 DRIVERS = {"pantheon-3d": D.driver()}
-ORDER = {k: v["value"] for k, v in GOD["parameters"].items() if k != "seen"}
+ORDER = {k: v["value"] for k, v in GOD["parameters"].items() if k not in ("seen", "cast")}
 
 
 @pytest.fixture
@@ -141,12 +142,117 @@ def test_every_kind_is_lent_only_by_gods_who_hold_it():
     gods = json.loads((D.PIPELINE / "gods.json").read_text("utf8"))
     offered = GOD["parameters"]
     assert offered["kind"]["constraints"]["options"] == list(make_god.HOLDS)
-    lenders = [b for _, bodies in make_god.HOLDS.values() for b in bodies]
-    assert offered["body"]["constraints"]["options"] == lenders and len(set(lenders)) == len(lenders)
+    lenders = list(dict.fromkeys(b for _, bodies in make_god.HOLDS.values() for b in bodies))
+    assert offered["body"]["constraints"]["options"] == lenders
     plain = set(gods["brigid"]["joints"])
     for body in lenders:
-        assert set(gods[body]["joints"]) == plain and not {"no_gold", "violet_skin"} & set(gods[body]), body
+        assert set(gods[body]["joints"]) == plain and "violet_skin" not in gods[body], body
     assert make_god.check(ORDER) == ORDER
+    assert make_god.check({k: v for k, v in ORDER.items() if k != "back"})      # orders from before there was such a line
+
+
+def test_who_lends_a_pose_for_another_gods_grip_stands_as_that_god_does():
+    gods = json.loads((D.PIPELINE / "gods.json").read_text("utf8"))
+    for (body, kind), hands in make_god.HANDS.items():
+        lenders = make_god.HOLDS[kind][1]
+        assert body in lenders and hands in lenders and (hands, kind) not in make_god.HANDS
+        a, b = gods[body]["joints"], gods[hands]["joints"]
+        assert all(abs(x - y) <= .04 for k in ("shoulder", "elbow", "wrist", "hip", "knee") for x, y in zip(a[k], b[k])), body      # in body heights
+
+
+def test_a_woman_is_lent_a_womans_body_where_there_is_one():
+    woman, man = "Testa, a tall woman in a red gown", "Testo, a tall man who serves the goddess"
+    order = {**ORDER, "look": woman, "kind": "sceptre", "body": "gaia"}
+    assert make_god.check(order) and make_god.check({**order, "look": man, "body": "hermes"})
+    for kind, body, says in (("sceptre", "hermes", "gaia"), ("orb", "atlas", "gaia"), ("pen", "daedalus", "brigid"), ("staff", "sun_wukong", "athena or hera")):
+        with pytest.raises(ValueError, match=says):
+            make_god.check({**order, "kind": kind, "body": body})
+    assert make_god.check({**order, "kind": "hammer", "body": "hephaestus"})      # no woman holds one
+
+
+BEAST = json.loads((Path(__file__).parent / "examples/animal.json").read_text(encoding="utf-8"))
+BEAST_ORDER = {k: v["value"] for k, v in BEAST["parameters"].items() if k not in ("seen", "cast")}
+
+
+@pytest.mark.parametrize("change", [{"name": "../out"}, {"name": "zeus"}, {"animal": "Ice, wolf!"}, {"look": "short"}, {"look": "a large grey horse rearing on its hind legs"}, {"look": "a brown bear with open mouth and white teeth"},
+                                    {"colour": "red"}, {"seed": -1}, {"seed": True}, {"body": "gaia"}, {"look": None}])
+def test_a_bad_animal_order_is_refused(change):
+    with pytest.raises(G.GraphError):
+        D._order({**BEAST_ORDER, **change}, make_god.check_animal)
+
+
+def test_animal_and_god_orders_are_never_mixed_up(tmp_path):
+    assert make_god.check_animal(BEAST_ORDER) == BEAST_ORDER
+    assert make_god.check_animal({**BEAST_ORDER, "look": "a grey horse, white socks on its hind legs, a stripe running along the back"})
+    for order, rule in ((ORDER, make_god.check_animal), (BEAST_ORDER, make_god.check), ([1], make_god.check_animal), ({}, make_god.check_animal)):
+        with pytest.raises(ValueError):
+            rule(order)
+    (tmp_path / "job.json").write_text(json.dumps(ORDER))
+    done = subprocess.run([sys.executable, "-B", str(D.PIPELINE / "make_god.py"), "animal", str(tmp_path)], capture_output=True, text=True)
+    assert done.returncode == 1 and "exactly" in done.stderr
+
+
+def test_an_animal_graph_stops_until_somebody_looked(god):
+    _, ran, run = god
+    g = json.loads(json.dumps(BEAST))
+    g["agent"]["sandbox_root"] = str(run)
+    with pytest.raises(RuntimeError, match="LOOK_AT_THIS"):
+        G.run(g, DRIVERS)
+    assert ran == ["animal"]
+    g["parameters"]["seen"]["value"] = code(run)
+    G.run(g, DRIVERS)
+    assert ran == ["animal", "animal_mesh", "animal_body"] and g["status"] == "completed" and (run / "steps/n4_body/LOOK_AT_THIS.png").exists()
+
+
+def test_a_refused_animal_mesh_can_still_be_looked_at(god, tmp_path, monkeypatch):
+    source = zipped(tmp_path / "mesh.zip", {"job.json": json.dumps(BEAST_ORDER), "sheet.png": "the pictures"})
+
+    def refuse(name, python, job):
+        assert not (job / "sheet.png").exists()
+        (job / "sheet.png").write_bytes(b"five feet")
+        raise RuntimeError("five feet on the floor")
+    monkeypatch.setattr(D, "stage", refuse)
+    out = tmp_path / "step"
+    out.mkdir()
+    with pytest.raises(RuntimeError, match="five feet"):
+        DRIVERS["pantheon-3d"]["rig_animal"].fn({}, [source], out)
+    assert (out / "LOOK_AT_THIS.png").read_bytes() == b"five feet" and not list(out.glob("*.zip"))
+    with pytest.raises(G.GraphError):
+        DRIVERS["pantheon-3d"]["rig_animal"].fn({}, [zipped(tmp_path / "god.zip", {"job.json": json.dumps(ORDER)})], out)
+
+
+def test_an_animal_is_painted_from_the_side_first_and_a_god_gets_his_own_back(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(D.PIPELINE))
+    import generate_gods as gg
+    from PIL import Image
+    asked = []
+
+    def edit(prompt, images, *_):
+        asked.append((prompt, images))
+        made = tmp_path / f"{len(asked)}.png"
+        Image.new("RGB", (64, 82), "grey").save(made)
+        return made
+    for name, new in (("edit", edit), ("upload", lambda path, name: name), ("COORDINATION", tmp_path / "none"), ("GODS", None), ("REFS", None), ("WORK", None), ("TURN", None), ("STAGES", None), ("SERVED", [make_god.PAINTER]),
+                      ("main", lambda: [gg.STAGES[sys.argv[1]](n, s, 1, False) for n, s in gg.GODS.items()])):
+        monkeypatch.setattr(gg, name, new)
+    monkeypatch.setattr(sys, "argv", [])
+    beast = tmp_path / "beast"
+    beast.mkdir()
+    (beast / "gods.json").write_text(json.dumps({"mossback": {"animal": BEAST_ORDER["animal"], "look": BEAST_ORDER["look"]}}))
+    make_god.animal(BEAST_ORDER, beast)
+    assert [i for _, i in asked] == [[], ["mossback_left.png"], ["mossback_left.png"]] and all(make_god.STANCE in p and BEAST_ORDER["look"] in p and BEAST_ORDER["animal"] in p for p, _ in asked)
+    assert (beast / "sheet.png").exists()
+    asked.clear()
+    root = tmp_path / "god"
+    (root / "refs" / ORDER["name"]).mkdir(parents=True)
+    (root / "gods.json").write_text(json.dumps({ORDER["name"]: {"crops": {}, "look": ORDER["look"], "items": {}}}))
+    Image.new("RGB", (64, 82), "grey").save(root / "refs" / ORDER["name"] / "front.png")
+    make_god.on_card(ORDER, root, "pictures")
+    assert [ORDER["back"] in p for p, _ in asked] == [False, True] and len(json.loads((root / "words.json").read_text("utf8"))["views"]) == 3
+    monkeypatch.setattr(gg, "SERVED", ["another-painter.safetensors"])
+    (root / "refs" / ORDER["name"] / "left.png").unlink()
+    with pytest.raises(RuntimeError, match="another-painter"):
+        make_god.on_card(ORDER, root, "pictures")
 
 
 def zipped(path, files):
@@ -165,6 +271,21 @@ def test_a_later_step_checks_the_order_again(god, tmp_path, change):
         with pytest.raises(G.GraphError):
             DRIVERS["pantheon-3d"][step].fn({}, [source], tmp_path / "step")
     assert not ran
+
+
+def test_another_mesh_comes_from_the_same_pictures(god, tmp_path):
+    source = zipped(tmp_path / "ok.zip", {"job.json": json.dumps(ORDER)})
+    build = DRIVERS["pantheon-3d"]["build_meshes"].fn
+    for cast, there in ((0, False), (2, True)):
+        out = tmp_path / str(cast)
+        out.mkdir()
+        build({"cast": cast}, [source], out)
+        assert (out / "job/cast.json").exists() is there and json.loads((out / "job/job.json").read_text()) == ORDER
+    for wrong in ({"cast": -1}, {"cast": "2"}, {"cast": True}, {"name": "x"}):
+        with pytest.raises(G.GraphError):
+            build(wrong, [source], tmp_path / "0")
+    with pytest.raises(G.GraphError):
+        DRIVERS["pantheon-3d"]["rig_body"].fn({"cast": 1}, [source], tmp_path / "0")
 
 
 def test_a_crafted_zip_stays_in_its_folder(god, tmp_path):
@@ -503,6 +624,21 @@ def test_the_face_moves_onto_the_mesh_only_when_eyes_nose_and_mouth_agree():
     assert make_god.shift([(12, 55), (32, 55), (22, 65), (60, 75)], picture) == (0, 0)
 
 
+def test_a_strap_on_one_side_does_not_push_the_shaft_out_of_the_fist():
+    np = pytest.importorskip("numpy")
+    ring = np.array([(x, 0, z) for x in (-.02, .02) for z in (-.02, .02)])
+    rows = np.concatenate([ring + (-.03, y, .01) for y in np.linspace(0, 2, 41)] + [[(.05, .2, .03)]]).astype("<f4")
+    blob = rows.tobytes()
+    text = json.dumps({"meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}], "bufferViews": [{"buffer": 0, "byteLength": len(blob)}],
+                       "accessors": [{"bufferView": 0, "componentType": 5126, "count": len(rows), "type": "VEC3", "min": [0, 0, 0], "max": [0, 0, 0]}]}).encode()
+    text += b" " * (-len(text) % 4)
+    glb = b"glTF\x02\0\0\0" + (28 + len(text) + len(blob)).to_bytes(4, "little") + len(text).to_bytes(4, "little") + b"JSON" + text + len(blob).to_bytes(4, "little") + b"BIN\0" + blob
+    out = make_god.shaft_in_the_fist(glb, 1.25)
+    moved = np.frombuffer(out[-len(blob):], "<f4").reshape(-1, 3)
+    assert np.allclose(moved, rows - (-.03, 0, .01), atol=1e-6) and int.from_bytes(out[8:12], "little") == len(out)
+    assert make_god.shaft_in_the_fist(glb, 9) == glb
+
+
 def test_one_sided_changes_the_first_material_and_nothing_else():
     text, rest = b'{"materials":[{"doubleSided":true},{"doubleSided":true}]} ', b"\x04\x00\x00\x00BIN\x00abcd"
     text += b" " * (-len(text) % 4)
@@ -516,3 +652,103 @@ def test_marks_hold_only_what_the_stages_read():
     for name, marks in make_god.MARKS.items():
         assert set(marks) <= {"robe", "one_sided", "joints", "views", "face", "mend_back"}, name
         assert set(marks.get("views", ["front"])) <= set(make_god.VIEWS), name
+
+
+def test_a_wish_becomes_an_order_by_the_drivers_own_rule():
+    """The whole question must fit the router's limit, also when the first answer pairs an item with a god who does not hold it."""
+    import httpx
+
+    from scaffold.v4_runtime.intent_planner import IntentPlanner
+    from scaffold.v4_runtime.router import DirectRouter
+    good, asked = {**ORDER, "name": "testa"}, []
+    long = {**good, "look": (good["look"] + ", red cloth" * 60)[:595], "back": (good["back"] + ", red cloth" * 60)[:300]}
+    left = [{**long, "kind": "harp"}, {**good, "name": "zeus"}, good]
+
+    def answer(request):
+        asked.append(json.loads(request.content)["messages"][0]["content"])
+        return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(left.pop(0))}}]})
+    out = IntentPlanner(DirectRouter(transport=httpx.MockTransport(answer)), DRIVERS).fill("Make me Testa. " * 10, GOD, data_class="P1", check=D._order, guide=D.GUIDE, leave=("seen", "cast"))
+    assert out["status"] == "planned" and out["order"] == good and out["graph"]["parameters"]["seen"]["value"] == ""
+    assert "does not hold a harp" in asked[1] and "already exists" in asked[2]
+
+
+@pytest.mark.parametrize("ends,found", [(.1, .1), (.17, .17), (.35, None)])
+def test_a_long_robe_is_found_by_the_gap_between_the_feet(ends, found):
+    import numpy as np
+
+    def tube(x, wide, low, high):                        # a square pipe, two metres tall god
+        ring = [(x - wide, -wide), (x + wide, -wide), (x + wide, wide), (x - wide, wide)]
+        heights = np.arange(low, high + .001, .01)
+        points = [(a * 2, y * 2, b * 2) for y in heights for a, b in ring]
+        faces = [t for i in range(len(heights) - 1) for k in range(4) for a, b in [(4 * i + k, 4 * i + (k + 1) % 4)] for t in ((a, b, a + 4), (b, b + 4, a + 4))]
+        return np.array(points), np.array(faces)
+    parts, points, triangles = [tube(.07, .03, 0, .5), tube(-.07, .03, 0, .5), tube(0, .12, ends, 1)], [], []
+    for p, t in parts:
+        triangles.append(t + sum(map(len, points)))
+        points.append(p)
+    got = make_god.hem(np.concatenate(points), np.concatenate(triangles))
+    assert got is None if found is None else abs(got - found) < .012
+
+
+@pytest.fixture
+def photo(tmp_path, monkeypatch):
+    """A library with one photograph; change(...) rewrites its source.json."""
+    folder = tmp_path / "library/lyre-1"
+    folder.mkdir(parents=True)
+    (folder / "p.jpg").write_bytes(b"a photograph")
+    source = {"what": "lyre", "museum": "A museum", "object": "1", "page": "https://museum.example/1", "licence": "CC0", "file": "p.jpg", "sha256": hashlib.sha256(b"a photograph").hexdigest(), "shows": ["seven strings"]}
+
+    def change(**new):
+        (folder / "source.json").write_text(json.dumps({k: v for k, v in {**source, **new}.items() if v is not None}))
+    change()
+    monkeypatch.setattr(make_god, "REFERENCES", tmp_path / "library")
+    return change
+
+
+def test_an_order_may_carry_a_photograph_and_without_one_the_words_are_as_before(photo):
+    plain = make_god.words(ORDER)
+    old = make_god.words({k: v for k, v in ORDER.items() if not k.endswith("_picture") and k != "legs"})
+    assert plain == old and "photograph" not in json.dumps(plain)
+    order = make_god.check({**ORDER, "item_picture": "lyre-1"})
+    said = make_god.words(order)
+    assert "museum photograph of a real lyre" in said["item"] and said["views"] == plain["views"]
+    both = make_god.words({**order, "look_picture": "lyre-1"})["views"]
+    assert "second reference image is a museum photograph" in both["front"] and both["left"] == plain["views"]["left"]
+    beast = make_god.words(make_god.check_animal({**BEAST_ORDER, "look_picture": "lyre-1"}))["views"]
+    assert "museum photograph" in beast["left"] and "museum photograph" not in beast["front"]
+
+
+@pytest.mark.parametrize("new,says", [({"licence": None}, "source.json needs"), ({"licence": "CC-BY-NC"}, "licence"), ({"page": "somewhere"}, "licence"), ({"sha256": "0" * 64}, "not the one"),
+                                      ({"file": "gone.jpg"}, "missing"), ({"file": "../lyre-1/gone.jpg"}, "missing"), ({"shows": "text"}, "source.json needs")])
+def test_a_photograph_without_licence_or_with_another_hash_is_refused(photo, new, says):
+    photo(**new)
+    with pytest.raises(ValueError, match=says):
+        make_god.check({**ORDER, "item_picture": "lyre-1"})
+
+
+@pytest.mark.parametrize("name", ["nowhere", "../library/lyre-1", "C:/x", "LYRE"])
+def test_a_photograph_comes_from_the_library_only(photo, name):
+    for rule, order in ((make_god.check, {**ORDER, "item_picture": name}), (make_god.check_animal, {**BEAST_ORDER, "look_picture": name})):
+        with pytest.raises(ValueError):
+            rule(order)
+
+
+def test_only_the_head_is_an_animals_and_nobody_gets_trousers_they_never_wore():
+    head = "Testa, a goddess, slender woman, the whole head is that of a real lioness with golden fur, fur ending at the top of the neck, warm brown skin, long white linen dress"
+    order = {**ORDER, "look": head, "back": "golden fur on the back of the head, long white linen dress"}
+    assert all("human hands with five fingers" in v for v in make_god.words(make_god.check(order))["views"].values())
+    assert "human hands with five fingers" not in json.dumps(make_god.words(ORDER))
+    for new, says in (({"back": "neck and shoulders covered by a smooth layer of golden fur"}, "only the head"), ({"look": head + ", bronze trousers"}, "trousers")):
+        with pytest.raises(ValueError, match=says):
+            make_god.check({**order, **new})
+    assert make_god.check({**order, "look": head + ", bronze trousers", "legs": "trousers"})
+    with pytest.raises(ValueError):
+        make_god.check({**order, "legs": "socks"})
+
+
+def test_an_animals_head_has_no_human_hair():
+    head = {**ORDER, "look": "a tall god with a real ram's head, white wool, curled horns and long grey hair, a red cloak", "back": "white wool, a red cloak down to the heels"}
+    with pytest.raises(ValueError, match="fur or feathers all over"):
+        make_god.check(head)
+    make_god.check({**head, "look": head["look"].replace(" and long grey hair", ", no human hair")})
+    make_god.check({**head, "look": "a tall god with long grey hair, a white fur hat on the head, a red cloak"})
