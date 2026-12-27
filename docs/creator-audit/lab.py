@@ -1,6 +1,7 @@
 """Boot only a disposable qcow2 child of a hash-identified, networkless HIVE proof image."""
 import argparse
 import base64
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
 import os
@@ -99,6 +100,26 @@ def idle():
         require(not name.startswith("qemu-system"),"Wait for the other VM to finish.")
 
 
+@contextmanager
+def proof_lock(path):
+    """Share the builder's lock, including during slow backing-file verification."""
+    import fcntl
+    require(path.is_file() and not path.is_symlink() and path.resolve() == path,
+            "Expected the existing private proof lock")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        st = os.fstat(fd)
+        require(stat.S_ISREG(st.st_mode) and st.st_uid == os.getuid() and st.st_nlink == 1
+                and os.path.samestat(st, path.lstat()), "Unexpected proof lock identity")
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit("A private image job holds the proof lock. Wait for it to finish.")
+        yield
+    finally:
+        os.close(fd)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("slot")
@@ -109,6 +130,11 @@ def main():
             "Use only the unprivileged hexgenie WSL account.")
     require(re.fullmatch("[a-z][a-z0-9-]{1,63}",a.slot) and re.fullmatch("[a-f0-9]{40}",a.commit)
             and re.fullmatch("[a-f0-9]{64}",a.sha256), "Invalid slot, commit or SHA-256")
+    with proof_lock(Path.home()/".hx-os-first-1226-proof.flock"):
+        return run(a)
+
+
+def run(a):
     os.environ["HX_BUILD_SLOT"] = a.slot
     sys.path.insert(0,str(IMAGE))
     import kvm_runner as k

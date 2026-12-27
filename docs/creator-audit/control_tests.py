@@ -73,6 +73,30 @@ def parser_check():
         print("Parser-only mock. Time margins, overlay parameters, wrong-host refusal, and 27 mutations OK. Payload",sum(map(len,args)))
 
 
+def lock_check():
+    # Never open the real builder's lock in a test.
+    with tempfile.TemporaryDirectory(dir="/dev/shm") as d:
+        p = Path(d)/"trial.lock"
+        p.write_bytes(b"unchanged")
+        alias = Path(d)/"alias"
+        alias.symlink_to(p)
+        with lab.proof_lock(p):
+            try:
+                with lab.proof_lock(p):
+                    raise AssertionError("two owners")
+            except SystemExit as ex:
+                assert "holds the proof lock" in str(ex)
+        for invalid in (alias, Path(d)/"missing", Path(d)):
+            try:
+                with lab.proof_lock(invalid):
+                    raise AssertionError("invalid path")
+            except SystemExit as ex:
+                assert "existing private proof lock" in str(ex)
+        with lab.proof_lock(p):
+            assert p.read_bytes()==b"unchanged"
+    print("Proof lock contention, invalid paths, release and unchanged contents OK")
+
+
 def relay_check():
     import t3_trial as t
     begin=threading.Event()
@@ -106,4 +130,5 @@ if __name__=="__main__":
         raise SystemExit("Run with -IB and without optimization")
     parser_check()
     if sys.platform=="linux":
+        lock_check()
         relay_check()
