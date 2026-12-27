@@ -225,3 +225,41 @@ def patch(picture, box, painted, mask=None):
     out = picture.convert("RGB")
     out.paste(Image.fromarray((old * (1 - soft) + new * soft).clip(0, 255).astype("uint8")), (x, y))
     return out
+
+
+def parts(mask):
+    """Where the parts of a standing person are that painters get wrong, front or back view, arms held out: {"hand 1", "hand 2", "shoulder 1", "shoulder 2", "neck"} -> x, y, width, height.
+    1 is on the left of the picture. ponytail: a hat, wings or a wide cape can hide a hand or a neck from this; what does not look like one is left out."""
+    m = np.asarray(mask.convert("L")) > 204
+    x0, y0, tall = box_of(mask)
+    wide = [m[y0 + round(f * tall)].sum() for f in np.arange(.1, .24, .01)]
+    neck = y0 + round((.1 + .01 * int(np.argmin(wide))) * tall)
+    row = np.flatnonzero(m[neck])
+    middle, half = (row[0] + row[-1]) / 2, max(np.ptp(row) / 2, .03 * tall)
+    out = {"neck": (middle - 1.6 * half, neck - .08 * tall, 3.2 * half, .13 * tall)}
+    arms = m[y0 + round(.3 * tall):y0 + round(.75 * tall)]
+    columns = np.flatnonzero(arms.sum(0) > 1)
+    for n, end, way in ((1, columns[0], 1), (2, columns[-1], -1)):
+        near = np.flatnonzero(arms[:, min(end, end + way * round(.09 * tall)):max(end, end + way * round(.09 * tall))].any(1))
+        if np.ptp(near) < .2 * tall:                     # else a cape or a wing reaches further than the hand
+            centre, size = y0 + round(.3 * tall) + (near[0] + near[-1]) / 2, .17 * tall
+            out[f"hand {n}"] = (end - .02 * tall if n == 1 else end + .02 * tall - size, centre - size / 2, size, size)
+        shoulder = neck + .03 * tall
+        out[f"shoulder {n}"] = (middle - way * .01 * tall - (.17 * tall if n == 1 else 0), shoulder, .17 * tall, .19 * tall)
+    high, width = m.shape
+    fit = {}
+    for name, (x, y, w, h) in out.items():
+        x, y = max(0, round(x)), max(0, round(y))
+        fit[name] = (x, y, min(round(w), width - x), min(round(h), high - y))
+    return fit
+
+
+def plain(picture):
+    """The outline of whatever stands on a painter's plain grey background, without the cutter and so without the card. The shadow at the feet may be in it: good enough for parts()."""
+    v = np.asarray(picture.convert("RGB")).astype(float)
+    side = max(4, v.shape[1] // 40)
+    ground = ndimage.gaussian_filter1d(np.median(np.concatenate([v[:, :side], v[:, -side:]], 1), 1), 12, axis=0)[:, None]
+    pieces, n = ndimage.label(ndimage.binary_opening(np.abs(v - ground).max(2) > 26, iterations=2))
+    if not n:
+        raise ValueError("there is nothing in the picture")
+    return Image.fromarray(((pieces == np.bincount(pieces.ravel())[1:].argmax() + 1) * 255).astype("uint8"))
