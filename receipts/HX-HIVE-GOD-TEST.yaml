@@ -1,0 +1,156 @@
+{
+ "work_id": "HX-HIVE-GOD-TEST",
+ "lane": "BUILD",
+ "executor": {
+  "builder": "claude-opus-5-6 (Claude Code): wiring and watching; HIVE (openai/gpt-oss-20b) wrote the orders",
+  "verifier": null,
+  "class": "A"
+ },
+ "disposition": "EXTEND",
+ "status": "NOT_RUN",
+ "status_note": "Part 1 of the test is done; it stops for the owner's look. The whole test (steps 3 to 9) is NOT_RUN. Another model family has not reviewed this. Nothing pushed or merged.",
+ "source_commit": "d841342445fca44f2cafbbc286f5068439ff489c",
+ "base_commit": "d17afe44",
+ "branch": "hx/hive-gods-1226",
+ "pins_ref": null,
+ "steps": {
+  "skadi": {
+   "1_wish_to_order": "PASS",
+   "2_pictures": "PASS",
+   "3_owner_looks": "NOT_RUN",
+   "4_meshes": "NOT_RUN",
+   "5_body": "NOT_RUN",
+   "6_face": "NOT_RUN",
+   "7_pack": "NOT_RUN",
+   "8_customize": "NOT_RUN",
+   "9_world_tree": "NOT_RUN"
+  },
+  "bastet": {
+   "1_wish_to_order": "FAIL",
+   "2_pictures": "PASS",
+   "3_owner_looks": "NOT_RUN",
+   "4_meshes": "NOT_RUN",
+   "5_body": "NOT_RUN",
+   "6_face": "NOT_RUN",
+   "7_pack": "NOT_RUN",
+   "8_customize": "NOT_RUN",
+   "9_world_tree": "NOT_RUN"
+  }
+ },
+ "step_notes": {
+  "skadi": "4 tries from the wish; the first three are kept as findings.",
+  "bastet": "3 tries from the wish. The order is valid and the cat's head is right, but the rattle is a jewelled tube: the model does not know her instrument (a sistrum, a loop with bars on a handle) and never came up with it. 2_pictures: they show what the order says; builder's look only."
+ },
+ "findings": [
+  {
+   "try": "skadi_try1",
+   "why": "spear 1 m long, lent by Hermes (a man): the list of kinds did not say where a spear belongs"
+  },
+  {
+   "try": "skadi_try2",
+   "why": "second answer copied the example order's gown, belt, sandals and colour"
+  },
+  {
+   "try": "skadi_try3",
+   "why": "reindeer head: the general advice for animal heads was applied to a wish that names none"
+  },
+  {
+   "try": "bastet_try1",
+   "why": "rattle became a spiked ball of the kind 'pen', chosen to get a woman as lender"
+  },
+  {
+   "try": "bastet_try2",
+   "why": "lender Prometheus' muscular man's body showed through"
+  },
+  {
+   "try": "all",
+   "why": "at normal thinking the model used up the router's 768 output tokens and answered nothing; the call now asks for low effort (whether the server honours it was not measured)"
+  },
+  {
+   "try": "bastet_try2",
+   "why": "picture engine did not start within 900 s twice while the PC was at 100 % CPU; the same order was painted at the third start"
+  }
+ ],
+ "open_problems": [
+  "No woman lends a sceptre or an orb, so a goddess with such an item gets a man's pose. Gaia holds her item that way but was left out by an earlier review because of her colour repairs; make_god does not carry those over. Needs a reviewer's yes.",
+  "An animal head still stops the last step (no face found) and gets no 'snout' mark: PROPOSAL-face-and-joints.md.",
+  "The guide for orders was improved on these two gods, so it is not proven on others. The advice for animal heads, the example objects per kind and 'the head is human unless...' were written because of what these runs showed; no name, look or mark of the two is in it.",
+  "hem() was compared with bodies already finished; no pack was built with it. Selene would now get a robe mark."
+ ],
+ "deviations": [
+  "Over the default limits: about 3.3 hours, 4 tries for Skadi.",
+  "LM Studio's server was off at the start with no model loaded; the server was started and the everyday model put back with big_model.restore_everyday()."
+ ],
+ "changed_paths": [
+  "pipelines/pantheon_3d/ADR.md",
+  "pipelines/pantheon_3d/make_god.py",
+  "scaffold/exec_graph/__main__.py",
+  "scaffold/exec_graph/examples/god.json",
+  "scaffold/exec_graph/god_driver.py",
+  "scaffold/exec_graph/test_god_driver.py",
+  "scaffold/v4_runtime/intent_planner.py",
+  "scaffold/v4_runtime/test_intent_planner.py",
+  "receipts/HX-HIVE-GOD-TEST.yaml"
+ ],
+ "artifacts": [
+  {
+   "path": "D:/outputs/hive-god-test/skadi-pictures.jpg",
+   "sha256": "5db16ff339f989b7415d15b16165f22530889e97daaad7d8df1c7583c6923531"
+  },
+  {
+   "path": "D:/outputs/hive-god-test/skadi-all-tries.jpg",
+   "sha256": "86d9434d69f6e97b439a3a56b44d9fef26437c4dc88a886a2fcf7a56eb57a379"
+  },
+  {
+   "path": "D:/outputs/hive-god-test/skadi-wish.json",
+   "sha256": "7cc6da9756c9e199384406920b33605a187bd7407adbaecb97c26f91298b97d3"
+  },
+  {
+   "path": "D:/outputs/hive-god-test/bastet-pictures.jpg",
+   "sha256": "0c28da3c81ceb9726f06d1fcc153dd7f7e4c5744009398638cc6cd70f46d029c"
+  },
+  {
+   "path": "D:/outputs/hive-god-test/bastet-all-tries.jpg",
+   "sha256": "0578bcd265e97611da99f6aa3cb73a3db0f91de92f5eb0bda0e10acc6b926f55"
+  },
+  {
+   "path": "D:/outputs/hive-god-test/bastet-wish.json",
+   "sha256": "9e2257faf0df196467a83aeb74ac729857d529e365dea79d50cae9ac2e7b777e"
+  },
+  {
+   "path": "D:/outputs/hive-god-test/LOG.md",
+   "sha256": "f2bd3ed0890d58980c986b1cf01e3ca8527d1dd77d5ba765fb487bf50807a31d"
+  },
+  {
+   "path": "D:/outputs/hive-god-test/PROPOSAL-face-and-joints.md",
+   "sha256": "35ff6efae41341973be2dae9d42b4992ed22ad4866ccd8bdda540be26ce4563e"
+  }
+ ],
+ "checks": {
+  "planner, all of exec_graph, walk": "199 pass, 1 skipped, on source_commit",
+  "router tests": "passed before the last commit, which did not touch the router",
+  "hem against hand marks": "saraswati .093/.09, hestia .106/.10, amun .124/.14, nike .168/.17; none found on the five without a robe"
+ },
+ "routes_used": [
+  "openai/gpt-oss-20b on 127.0.0.1:1234 through DirectRouter and hive.gpu_swap.interactive",
+  "ComfyUI-pantheon3d on 127.0.0.1:8188 through the swap lane (FLUX.2 Klein 4B)"
+ ],
+ "inspect_log": null,
+ "usage": {
+  "input_tokens": null,
+  "output_tokens": null,
+  "paid_usd": null,
+  "gpu_minutes": null,
+  "wall_minutes": 200
+ },
+ "unknowns": [
+  "verifier: not reviewed yet",
+  "pins_ref: nothing was installed",
+  "inspect_log: no Inspect task for this work",
+  "tokens, gpu_minutes: not added up",
+  "paid_usd: subscription (not metered per call)"
+ ],
+ "card": "given back; last ledger line of this lane is job-done 2026-12-27T00:34:29Z; gpt-oss-20b is loaded",
+ "blocker": "needs: the owner's look at both sheets",
+ "next_action": "The owner looks at skadi-pictures.jpg and bastet-pictures.jpg and says yes or no per god."
+}
