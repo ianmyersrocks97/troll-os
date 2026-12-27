@@ -45,7 +45,7 @@ Answer with one JSON object:
 - objective: what is to be made, in one short sentence.
 - constraints: everything the WISH asks for: who or what it is, each part of its body, its clothes, colours, things it holds. Each is a piece of the WISH copied word for word, in order, without changing or skipping a word. Together they hold the whole WISH.
 - leftover: pieces copied word for word that say nothing about the creature, such as an order to a computer. Usually [].
-- facts: 5 or 6 things you know that the WISH does not say and the painter needs, each concrete, true, under 20 words, and something the eye sees in a still picture: a shape, a material, a colour, where it sits. No weight, size in numbers, habit, sense, movement or effect. For a being from myth: what its people really wore in its age for battle or feast, layer by layer, with materials, woven or embroidered patterns, trim and metal ornaments; what they wore on legs, feet and head. For a thing it holds: how the real one is built, part by part, from top to bottom. For an animal: how the real one is built and how it differs from its nearest relatives: skull, muzzle, ears, neck, chest, coat, legs, paws, tail. Never against the WISH.
+- facts: 5 or 6 things you know that the WISH does not say and the painter needs, each concrete, true, short, and something the eye sees in a still picture: a shape, a material, a colour, where it sits. No weight, size in numbers, habit, sense, movement or effect. For a being from myth: what its people really wore in its age for battle or feast, layer by layer, with materials, woven or embroidered patterns, trim and metal ornaments; what they wore on legs, feet and head. For a thing it holds: how the real one is built, part by part, from top to bottom. For an animal: how the real one is built and how it differs from its nearest relatives: skull, muzzle, ears, neck, chest, coat, legs, paws, tail. Never against the WISH.
 - contradictions: two things in the WISH that cannot both be true. Usually [].
 - missing: a question, only when nobody could tell what creature is meant or a contradiction leaves no choice. Everything else you settle yourself with a fact. Usually []."""
 _LIST = {"type": "array", "items": {"type": "string"}}
@@ -53,9 +53,9 @@ SORTED = {"type": "object", "additionalProperties": False, "required": ["objecti
           "properties": {"objective": {"type": "string"}, **{k: _LIST for k in ("constraints", "leftover", "facts", "contradictions", "missing")}}}
 AGAINST = {"type": "object", "additionalProperties": False, "required": ["against"], "properties": {"against": {"type": "array", "items": {"type": "integer"}}}}
 
-# Words that carry no wish of their own, so an order may leave them out.
+# Words that carry no wish of their own, so an order may leave them out; every order has a body and clothes in it anyway.
 _EMPTY = set("a an the of with and or but her his its their our your my me i we you she he it they them him this that these those which who is are be been was were in on at to for from as by into "
-             "has have had having make made making want wish would like please give put create dress dressed wear wearing wears hold holding holds carry carrying detail details also so very some s".split())
+             "has have had having make made making want wish would like please give put create dress dressed wear wearing wears hold holding holds carry carrying detail details body clothes clothing outfit also so very some s".split())
 _NOT = {"no", "not", "without", "never"}
 
 

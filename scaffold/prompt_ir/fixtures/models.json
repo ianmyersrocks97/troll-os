@@ -13,6 +13,7 @@
     {"rule": "The must-haves come as a list of their own, before the added facts, both after the example order and not quoted a second time.", "basis": "measured here", "source": "run 2, 26 December 2026: with the wish quoted twice and before the example it wrote an order for another animal"}
    ],
    "weak_spots": [
+    {"spot": "Given a number of words to keep to, it counts them one by one while thinking, also at low, and has no output left to answer with; so ask for a number of short parts.", "basis": "measured here", "source": "run 2, 26 December 2026: up to 765 of 768 output tokens were thinking"},
     {"spot": "Shown the example order again after a refusal, it copies the example's clothes and colour; so its own last order goes back instead.", "basis": "measured here", "source": "run 1, 26 December 2026"},
     {"spot": "It copies the words of a refusal letter by letter; so a refusal names whole words, never word stems.", "basis": "measured here", "source": "run 2, 26 December 2026: 'ic' and 'whit' came back in the order"},
     {"spot": "The input limit of 2048 tokens is the router's, not the model's.", "basis": "measured here", "source": "scaffold/v4_runtime/router.py"}

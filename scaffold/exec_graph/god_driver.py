@@ -36,11 +36,11 @@ _gods = json.loads((PIPELINE / "gods.json").read_text("utf8"))
 GUIDE = (
     "The order goes to a painter who knows nothing about gods and paints only what the words name. Keep everything the WISH asks for, in its own words, and fill in the rest from what is known "
     "of this god: age, build, clothes and colours of the right people and climate.\n"
-    "look: one line, 60 to 85 words, under 600 characters, visible things only, seen from the front, in this order: name and whether man or woman; build, with shoulders and arms; head and face; colour of the eyes; "
+    "look: one line of about ten short parts, visible things only, seen from the front, in this order: name and whether man or woman; build, with shoulders and arms; head and face; colour of the eyes; "
     "hair and what is on the head; clothes; arms; legs; shoes. Both hands are empty here: never mention the item in look. No action, mood, magic or background.\n"
     "Clothes, in look: the finest that this people wore in the age of its gods, never plain and never modern. The colours and materials the WISH names lead, the others stay small. Name each layer from the skin outwards with its material, colour and length, its woven or embroidered pattern, "
     "its trim, and the metal ornaments and jewellery; say what covers the legs from hip to ankle, such as trousers or a long skirt; greaves alone leave the thighs bare.\n"
-    "back: the same clothes, hair and headdress as seen from behind, 20 to 40 words, only what shows there: no face, no clasp or buckle of the front.\n"
+    "back: the same clothes, hair and headdress as seen from behind, about four short parts, only what shows there: no face, no clasp or buckle of the front.\n"
     "The head and face are human, with hair, unless the WISH itself says the head is an animal's; animals that only belong to the god do not count. Only if it does, say right after the name that the whole head is that of a real animal and which, then its fur or feathers with the colour, its ears, its muzzle or beak "
     "and its eyes, and where the fur ends on the neck; then no human face and no human hair.\n"
     "item_look: the item as this god's own people made and used it. Starts with what it really is, by its usual name, no article; then its shape from top to bottom with every part that makes it that thing, material and colour; exactly one object, nobody holding it.\n"
@@ -51,7 +51,7 @@ GUIDE = (
 )
 ANIMAL_GUIDE = (
     "The order goes to a painter who paints only what the words name. Keep everything the WISH asks for, in its own words, and fill in the rest from the real animal.\n"
-    "look: one line, 50 to 80 words, under 600 characters, visible things only, no name: its size and build; its coat with colour, length and thickness as the real animal has it; head, ears, muzzle and colour of the eyes; "
+    "look: one line of about eight short parts, visible things only, no name: its size and build; its coat with colour, length and thickness as the real animal has it; head, ears, muzzle and colour of the eyes; "
     "legs and paws or hooves; the tail, as long and as full as the real one; last whatever makes it special, with its size, shape and colour and exactly where on the body it grows: on head, neck, shoulders, back or tail, firmly attached, "
     "never loose in the air, never on or between the legs. It has exactly four legs, one head and one tail. No posture, action, mood, person, second animal or background.\n"
     "animal: the kind of animal the WISH names, by its plain usual name only, without magic, material or colour. name: a short name of its own for this creature. colour: of the light around it. seed: any number."
