@@ -36,6 +36,7 @@
    ],
    "weak_spots": [
     {"spot": "In a side view turned from a front view it paints a stride, so the mesh gets a second pair of shoes; say that the feet stand together.", "basis": "measured here", "source": "pipelines/pantheon_3d/make_god.py TURN, 26 December 2026"},
+    {"spot": "Told the look of the front right after 'rotate', it paints the front again; so what stays comes right after the turn, and the view from behind is told only what shows from behind.", "basis": "measured here", "source": "run 2, 26 December 2026"},
     {"spot": "The build of the person in the reference picture shows through, whatever the words say; so a woman's pose for a woman.", "basis": "measured here", "source": "run 1, 26 December 2026"},
     {"spot": "Without the name of the animal it painted something between a dog and a jackal.", "basis": "measured here", "source": "run 2, 26 December 2026"}
    ]

@@ -156,7 +156,8 @@ def test_the_painter_is_told_only_what_is_there_and_all_of_it():
         assert told["known"] and set(told["views"]) == {"front", "left", "back"}
         for prompt in (*told["views"].values(), told["item"] or "Style: x. Mood: calm."):
             assert not W.NEGATION.search(prompt) and re.search(r"Style: .* Mood: calm\.$", prompt)
-        assert all(look in prompt for prompt in told["views"].values())
+        behind = W.positive(order["back"])[0].rstrip(".") if "back" in order else look
+            assert all((behind if view == "back" else look) in prompt for view, prompt in told["views"].items())
     assert god["back"] in told["views"]["back"] and god["back"] not in told["views"]["front"] and god["item_look"] in told["item"]
 
 
