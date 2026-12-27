@@ -184,3 +184,166 @@ def test_r14_key_load_permission_error_and_pending_stat_error_fail_closed(tmp_pa
         cmd = json.dumps({"text": "Blocked on stat error", "idempotency_key": "r14-st-1"}).encode()
         rc = d_stat.post("/api/v4/phone/command", content=cmd, headers=_sign_headers(signer, "p-r14fs", "POST", "/api/v4/phone/command", cmd, nonce="r14-st1"))
         assert rc.status_code == 409 and rc.json()["error_code"] == "incomplete_stop", rc.text
+
+
+def test_r15_concurrent_stop_blocks_held_clear_stop(tmp_path: Path):
+    import asyncio
+    import httpx
+
+    app, desktop, companion, _, _ = _make_app_and_clients(tmp_path, "r15_conc_stop")
+    signer, pub_hex = _new_device_key()
+    _pair_device(desktop, companion, signer, pub_hex, "p-r15s")
+    assert desktop.post("/api/stop", headers=USER_HDR).status_code == 200
+
+    async def _run():
+        entered = asyncio.Event()
+        release = asyncio.Event()
+        async def _slow_body():
+            entered.set()
+            await release.wait()
+            yield b"{}"
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1:8765") as ac:
+            clr_task = asyncio.create_task(ac.post("/api/system/clear-stop", headers={**USER_HDR, "Content-Type": "application/json"}, content=_slow_body()))
+            await entered.wait()
+            r_stop = await ac.post("/api/v4/phone/stop", content=b"{}", headers=_sign_headers(signer, "p-r15s", "POST", "/api/v4/phone/stop", b"{}", nonce="r15-st1"))
+            assert r_stop.status_code == 200, r_stop.text
+            release.set()
+            r_clr = await clr_task
+            assert r_clr.status_code == 409 and r_clr.json()["error_code"] == "stop_intervened", r_clr.text
+            cmd = json.dumps({"text": "Must stay stopped", "idempotency_key": "r15-c1"}).encode()
+            r_cmd = await ac.post("/api/v4/phone/command", content=cmd, headers=_sign_headers(signer, "p-r15s", "POST", "/api/v4/phone/command", cmd, nonce="r15-c1"))
+            assert r_cmd.status_code == 409 and r_cmd.json()["error_code"] == "stop_latched", r_cmd.text
+
+    asyncio.run(_run())
+
+
+def test_r15_generation_floor_survives_state_loss_repeated_corrupt_and_failed_second_stop(tmp_path: Path):
+    # P1-2: Consumed gen-1 grant must not clear after v4_safe_mode.json deletion + restart + STOP.
+    _, desktop, _, _, state_dir = _make_app_and_clients(tmp_path, "r15_gen_loss")
+    assert desktop.post("/api/stop", headers=USER_HDR).status_code == 200
+    kp = state_dir / "v4_keys" / "user_ed25519.key"
+    kp.parent.mkdir(exist_ok=True)
+    uk = load_host_key(kp) if kp.exists() else generate_host_key(kp)
+    g1 = uk.sign_grant({"op": "exit_safe_mode", "generation": 1})
+    assert desktop.post("/api/system/clear-stop", headers=USER_HDR, json={"grant_envelope": g1}).status_code == 200
+    (state_dir / "v4_safe_mode.json").unlink()
+    _, d2 = _rebuild_clients(state_dir)
+    rs = d2.post("/api/stop", headers=USER_HDR)
+    assert rs.status_code == 200 and rs.json()["safe_mode"]["generation"] >= 2, rs.text
+    assert d2.post("/api/system/clear-stop", headers=USER_HDR, json={"grant_envelope": g1}).status_code == 403
+
+    # P1-3: Repeated recovery of identical truncated 18-digit generation produces distinct generations.
+    p = tmp_path / "r15_trunc.json"
+    k = generate_host_key(tmp_path / "r15_k.pem")
+    p.write_text('{"generation":999999999999999999,', encoding="utf-8")
+    r1 = SafeModeCoordinator(p).exit_safe_mode(recover_corrupt=True)
+    nxt1 = SafeModeCoordinator(p).enter_safe_mode()["generation"]
+    g_rec = k.sign_grant({"op": "exit_safe_mode", "generation": nxt1})
+    assert SafeModeCoordinator(p).exit_safe_mode(grant_envelope=g_rec, user_verifier=k.verifier)["active"] is False
+    p.write_text('{"generation":999999999999999999,', encoding="utf-8")
+    r2 = SafeModeCoordinator(p).exit_safe_mode(recover_corrupt=True)
+    nxt2 = SafeModeCoordinator(p).enter_safe_mode()["generation"]
+    assert nxt2 != nxt1 and r2["generation"] != r1["generation"]
+    try:
+        SafeModeCoordinator(p).exit_safe_mode(grant_envelope=g_rec, user_verifier=k.verifier)
+        raise AssertionError("consumed recovery grant must not replay")
+    except PermissionError:
+        pass
+
+    # P1-4: Active gen-1 followed by failed second STOP supersedes gen-1 grant across restart.
+    _, da, ca, _, sda = _make_app_and_clients(tmp_path, "r15_active_superseded")
+    sk, pk = _new_device_key()
+    _pair_device(da, ca, sk, pk, "p-r15a")
+    assert da.post("/api/stop", headers=USER_HDR).status_code == 200
+    kpa = sda / "v4_keys" / "user_ed25519.key"
+    kpa.parent.mkdir(exist_ok=True)
+    uka = load_host_key(kpa) if kpa.exists() else generate_host_key(kpa)
+    ga1 = uka.sign_grant({"op": "exit_safe_mode", "generation": 1})
+    with patch.object(SafeModeCoordinator, "_persist", side_effect=PermissionError("denied")):
+        assert da.post("/api/stop", headers=USER_HDR).status_code == 503
+    _, da2 = _rebuild_clients(sda)
+    assert da2.post("/api/system/clear-stop", headers=USER_HDR, json={"grant_envelope": ga1}).status_code == 403
+    cmd = json.dumps({"text": "Still stopped", "idempotency_key": "r15-a1"}).encode()
+    assert da2.post("/api/v4/phone/command", content=cmd, headers=_sign_headers(sk, "p-r15a", "POST", "/api/v4/phone/command", cmd, nonce="r15-a1")).status_code == 409
+
+
+def test_r15_pending_drains_survive_failed_unlink_and_startup_read_denial(tmp_path: Path):
+    real_replace = os.replace
+    orig_enter = SafeModeCoordinator.enter_safe_mode
+    def _deny_both(src, dst):
+        if Path(dst).name in ("v4_safe_mode.json", "stop_health.json"):
+            raise PermissionError("denied")
+        return real_replace(src, dst)
+    def _seed(self, **kw):
+        self.register_lease("lease15", on_drain=lambda: 1 / 0)
+        return orig_enter(self, **kw)
+    def _mk(name: str):
+        _, d, _, _, s = _make_app_and_clients(tmp_path, name)
+        with patch.object(SafeModeCoordinator, "enter_safe_mode", _seed), patch("os.replace", _deny_both):
+            assert d.post("/api/stop", headers=USER_HDR).status_code == 503
+        assert "lease15" in (s / "stop_pending.json").read_text(encoding="utf-8")
+        return s, _rebuild_clients(s)[1]
+
+    # P1-5a: Failed final stop_pending.json unlink keeps drain error for next STOP.
+    sa, da = _mk("r15_unlink_fail")
+    real_unlink = Path.unlink
+    def _deny_unlink(self, *a, **kw):
+        if self.name == "stop_pending.json":
+            raise PermissionError("unlink denied")
+        return real_unlink(self, *a, **kw)
+    with patch.object(Path, "unlink", _deny_unlink):
+        assert da.post("/api/system/clear-stop", headers=USER_HDR, json={}).status_code == 503
+    rs = da.post("/api/stop", headers=USER_HDR)
+    assert rs.status_code == 503 and any("safe_mode_drain[lease15]:" in e for e in rs.json()["errors"]), rs.text
+
+    # P1-5b: Transient startup read denial on stop_pending.json still preserves drain on next STOP.
+    sb, _ = _mk("r15_read_deny")
+    real_read_text = Path.read_text
+    def _deny_pend_read(self, *a, **kw):
+        if self.name == "stop_pending.json":
+            raise PermissionError("read denied")
+        return real_read_text(self, *a, **kw)
+    with patch.object(Path, "read_text", _deny_pend_read):
+        _, db = _rebuild_clients(sb)
+    rs2 = db.post("/api/stop", headers=USER_HDR)
+    assert rs2.status_code == 503 and any("safe_mode_drain[lease15]:" in e for e in rs2.json()["errors"]), rs2.text
+
+
+def test_r15_retry_callback_survives_membrane_clear_fail_int_bounds_safe_mode_503_and_empty_health(tmp_path: Path):
+    # P2-6: Retry callback stays registered when Membrane.clear_stop fails after exit_safe_mode.
+    _, d, c, _, s = _make_app_and_clients(tmp_path, "r15_misc")
+    sk, pk = _new_device_key()
+    _pair_device(d, c, sk, pk, "p-r15m")
+    orig_enter = SafeModeCoordinator.enter_safe_mode
+    calls = {"n": 0}
+    def _flaky():
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("transient drain")
+        return 1
+    def _seed_flaky(self, **kw):
+        if calls["n"] == 0:
+            self.register_lease("lease-flaky", on_drain=_flaky)
+        return orig_enter(self, **kw)
+    with patch.object(SafeModeCoordinator, "enter_safe_mode", _seed_flaky):
+        assert d.post("/api/stop", headers=USER_HDR).status_code == 503 and calls["n"] == 1
+        with patch.object(Membrane, "clear_stop", side_effect=OSError("mem clear fail")):
+            assert d.post("/api/system/clear-stop", headers=USER_HDR, json={}).status_code == 503
+        r_ok = d.post("/api/stop", headers=USER_HDR)
+    assert r_ok.status_code == 200 and calls["n"] == 2, r_ok.text
+    assert d.post("/api/system/clear-stop", headers=USER_HDR, json={}).status_code == 200
+
+    # P2-7: generation == 2^63 and {} fail GET /api/v4/safe-mode with 503 (never 500) and block STOP.
+    for raw in (json.dumps({"active": True, "generation": 1 << 63, "night_jobs_paused": True, "drain_errors": []}), "{}"):
+        (s / "v4_safe_mode.json").write_text(raw, encoding="utf-8")
+        _, dm = _rebuild_clients(s, raise_server_exceptions=False)
+        assert dm.get("/api/v4/safe-mode", headers=USER_HDR).status_code == 503
+        assert dm.post("/api/stop", headers=USER_HDR).status_code == 503
+        assert dm.post("/api/system/clear-stop", headers=USER_HDR, json={}).status_code == 200
+
+    # P2-8: Empty stop_health.json ({}) fails closed across restart.
+    (s / "stop_health.json").write_text("{}", encoding="utf-8")
+    _, dh = _rebuild_clients(s)
+    cmd = json.dumps({"text": "Blocked empty health", "idempotency_key": "r15-eh-1"}).encode()
+    rc = dh.post("/api/v4/phone/command", content=cmd, headers=_sign_headers(sk, "p-r15m", "POST", "/api/v4/phone/command", cmd, nonce="r15-eh1"))
+    assert rc.status_code == 409 and rc.json()["error_code"] == "incomplete_stop", rc.text
