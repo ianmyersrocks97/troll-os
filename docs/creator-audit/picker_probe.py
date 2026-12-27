@@ -11,6 +11,8 @@ import sys
 from tempfile import TemporaryDirectory
 
 SOURCE = "06e33c90fbd01d540c2800b1a55a00dfd8ee83f4"
+RECOVERY = "736929ee22f4ce1f1edb6d9826e8c0c024e5a602"
+RECOVERY_INTENT = "8e20a15244d95e9a85db081d2792fe33da89943cc90531e2549077841c4124f7"
 MANIFEST = "d0119c630a8a9a5ebbc7f02385f2236e515b5164e0f177d492805f3fa5c20d34"
 MODULES = {
     "kiosk_contract.py": "4df57b2439aa1e2974682b5bb185fc5720fa64a7df0fc4b1e5edd3205a298d5e",
@@ -125,7 +127,11 @@ def main():
     ap.add_argument("tree", type=Path)
     ap.add_argument("fixtures", type=Path)
     ap.add_argument("work", type=Path)
+    ap.add_argument("--revision", choices=[SOURCE, RECOVERY], default=SOURCE)
     args = ap.parse_args()
+    pins = MODULES.copy()
+    if args.revision == RECOVERY:
+        pins["kiosk_intent.py"] = RECOVERY_INTENT
     src = args.tree.resolve(strict=True) / "os-image/debian13_desktop/rootfs_overlay/usr/libexec/hexgenie"
     fixtures = args.fixtures.resolve(strict=True)
     manifest = checked(fixtures / "manifest.json", MANIFEST, 16384)
@@ -136,7 +142,7 @@ def main():
         home, code = root / "home", root / "code"
         home.mkdir(mode=0o700)
         code.mkdir(mode=0o700)
-        for name, digest in MODULES.items():
+        for name, digest in pins.items():
             with (code / name).open("xb") as target:
                 target.write(checked(src / name, digest, 1048576))
         sys.path.insert(0, str(code))
@@ -147,14 +153,14 @@ def main():
 
         sys.addaudithook(restrict)
         import kiosk_files
-        for name in MODULES:
+        for name in pins:
             assert Path(sys.modules[name[:-3]].__file__).resolve() == code / name
         result = exercise(kiosk_files, home, fixtures, digests)
     assert not root.exists()
     for name, digest in digests.items():
         checked(fixtures / name, digest, 8 << 20)
     assert checked(fixtures / "manifest.json", MANIFEST, 16384) == manifest
-    print(json.dumps(dict(result, source=SOURCE, source_files=MODULES, manifest=MANIFEST,
+    print(json.dumps(dict(result, source=args.revision, source_files=pins, manifest=MANIFEST,
                           platform=sys.platform, utc=datetime.now(timezone.utc).isoformat(),
                           scope="Native picker source only. Synthetic profile and epoch. No service, actual export, codec, UI or GPU."), indent=2))
 
