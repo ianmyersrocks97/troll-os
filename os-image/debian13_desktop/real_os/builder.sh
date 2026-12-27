@@ -121,4 +121,5 @@ umount /t/mnt/debs /t/tmp /t/run /t/sys /t/proc; umount /t/dev/pts || true; umou
 e2fsck -fy /dev/vda3 >/dev/null || [ $? -le 1 ]
 sync
 echo "HX_BUILD:{\"pass\":true,\"root_used_mib\":$USED,\"not_installed\":\"$BAD\"}" > /dev/console
+sleep 3 # let the line above reach the serial port before the kernel writes its own
 echo o > /proc/sysrq-trigger; sleep 30
