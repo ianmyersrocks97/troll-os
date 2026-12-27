@@ -49,6 +49,7 @@ class SafeModeCoordinator:
         self.state_path = Path(state_path)
         self._lock = threading.RLock()
         self._leases: dict[str, Callable[[], Any] | None] = {}
+        self._retry_drains: dict[str, Callable[[], Any]] = {}
 
     # -- persistence ---------------------------------------------------------------------
     def _load(self) -> dict[str, Any]:
@@ -89,6 +90,7 @@ class SafeModeCoordinator:
     def release_lease(self, lease_id: str) -> None:
         with self._lock:
             self._leases.pop(str(lease_id), None)
+            self._retry_drains.pop(str(lease_id), None)
 
     def active_leases(self) -> list[str]:
         with self._lock:
@@ -103,13 +105,17 @@ class SafeModeCoordinator:
             drained: list[str] = []
             errors: list[dict] = []
             reconciled = 0
-            for lease_id, on_drain in sorted(self._leases.items()):
+            pending = {**self._retry_drains, **self._leases}
+            for lease_id, on_drain in sorted(pending.items()):
                 try:
                     result = on_drain() if on_drain is not None else None
                     if isinstance(result, int) and not isinstance(result, bool) and result > 0:
                         reconciled += result
+                    self._retry_drains.pop(lease_id, None)
                 except Exception as exc:  # one bad callback must never stall the drain
                     errors.append({"lease_id": lease_id, "error": f"{type(exc).__name__}: {exc}"})
+                    if on_drain is not None:
+                        self._retry_drains[lease_id] = on_drain
                 drained.append(lease_id)
             self._leases.clear()
             state.update(
@@ -146,6 +152,7 @@ class SafeModeCoordinator:
                 bound = {"op": EXIT_GRANT_OP, "generation": state["generation"]}
                 if not isinstance(payload, dict) or {k: payload.get(k) for k in bound} != bound:
                     raise PermissionError("user grant is not bound to this safe-mode generation")
+            self._retry_drains.clear()
             state.update(active=False, night_jobs_paused=False, cleared_by=actor, cleared_utc=now)
             self._persist(state)
             return state

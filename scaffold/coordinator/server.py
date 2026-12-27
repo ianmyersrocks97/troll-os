@@ -26,6 +26,7 @@ import re
 import secrets
 import sqlite3
 import sys
+import tempfile
 import threading
 import urllib.parse
 import uuid
@@ -533,11 +534,114 @@ def create_app(
 
     phone_auth_ctx: dict[str, Any] = {}
     _phone_stop_hooks: list[Any] = []
-    _stop_health: dict[str, Any] = {"incomplete": False, "errors": []}
+    _stop_health_lock = threading.Lock()
+    _stop_health_path = state_root / "stop_health.json"
 
-    def _record_stop_health(incomplete: bool, errors: list[str]) -> None:
-        _stop_health["incomplete"] = bool(incomplete)
-        _stop_health["errors"] = [str(e) for e in errors] if incomplete else []
+    def _load_stop_health() -> dict[str, Any]:
+        stage_map: dict[str, list[str]] = {}
+        if _stop_health_path.exists():
+            try:
+                raw = json.loads(_stop_health_path.read_text(encoding="utf-8"))
+                if not isinstance(raw, dict):
+                    raise ValueError("stop_health.json is not an object")
+                if "incomplete" in raw and not isinstance(raw["incomplete"], bool):
+                    raise ValueError("invalid stop_health.json schema: incomplete must be a bool")
+                stage_raw = raw.get("stage_errors")
+                if "stage_errors" in raw and stage_raw is not None and not isinstance(stage_raw, dict):
+                    raise ValueError("invalid stop_health.json schema: stage_errors must be an object")
+                errs_raw = raw.get("errors")
+                if "errors" in raw and errs_raw is not None and not isinstance(errs_raw, list):
+                    raise ValueError("invalid stop_health.json schema: errors must be a list")
+                if isinstance(stage_raw, dict):
+                    for k, v in stage_raw.items():
+                        vals = [str(e) for e in v] if isinstance(v, list) else ([str(v)] if v else [])
+                        if vals:
+                            stage_map[str(k)] = vals
+                if not stage_map and (raw.get("incomplete") is True or (isinstance(errs_raw, list) and len(errs_raw) > 0)):
+                    stage_map["stop_health"] = (
+                        [str(e) for e in errs_raw]
+                        if isinstance(errs_raw, list) and errs_raw
+                        else ["stop_health: incomplete STOP"]
+                    )
+            except Exception as exc:
+                msg = f"stop_health: corrupt stop_health.json: {type(exc).__name__}: {exc}"
+                stage_map["stop_health"] = [msg]
+        sm_path = state_root / "v4_safe_mode.json"
+        if sm_path.exists():
+            try:
+                sm_raw = json.loads(sm_path.read_text(encoding="utf-8"))
+                if not isinstance(sm_raw, dict):
+                    raise ValueError("v4_safe_mode.json is not an object")
+                if sm_raw.get("active") is True:
+                    d_errs = sm_raw.get("drain_errors")
+                    if not isinstance(d_errs, list) or len(d_errs) > 0:
+                        msgs = [f"safe_mode_drain: {d_errs}"] if not isinstance(d_errs, list) else [
+                            f"safe_mode_drain[{d.get('lease_id', 'unknown')}]: {d.get('error', d)}" if isinstance(d, dict) else f"safe_mode_drain: {d}"
+                            for d in d_errs
+                        ]
+                        if "safe_mode" not in stage_map:
+                            stage_map["safe_mode"] = msgs
+            except Exception as exc:
+                stage_map.setdefault("safe_mode", [f"safe_mode: corrupt v4_safe_mode.json: {type(exc).__name__}: {exc}"])
+        flat = [e for k in sorted(stage_map) for e in stage_map[k]]
+        return {"incomplete": bool(flat), "errors": flat, "stage_errors": stage_map}
+
+    _stop_health: dict[str, Any] = _load_stop_health()
+
+    def _persist_stop_health_locked() -> None:
+        _stop_health_path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(prefix="stop_health.", suffix=".tmp", dir=str(_stop_health_path.parent))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                json.dump(_stop_health, fh, indent=2)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp, _stop_health_path)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
+
+    def _merge_stop_health(*, executed_stages: set[str], stage_errors: dict[str, list[str]]) -> tuple[bool, list[str]]:
+        with _stop_health_lock:
+            cur: dict[str, list[str]] = {k: list(v) for k, v in (_stop_health.get("stage_errors") or {}).items()}
+            for st in executed_stages:
+                errs = [str(e) for e in (stage_errors.get(st) or [])]
+                if errs:
+                    cur[st] = errs
+                else:
+                    cur.pop(st, None)
+            flat = [e for k in sorted(cur) for e in cur[k]]
+            _stop_health["stage_errors"] = cur
+            _stop_health["errors"] = flat
+            _stop_health["incomplete"] = bool(flat)
+            try:
+                _persist_stop_health_locked()
+            except Exception as exc:
+                msg = f"stop_health: persist failed: {type(exc).__name__}: {exc}"
+                cur["stop_health"] = [*cur.get("stop_health", []), msg]
+                flat = [e for k in sorted(cur) for e in cur[k]]
+                _stop_health["stage_errors"] = cur
+                _stop_health["errors"] = flat
+                _stop_health["incomplete"] = True
+            return bool(_stop_health["incomplete"]), list(_stop_health["errors"])
+
+    def _clear_stop_health() -> list[str]:
+        with _stop_health_lock:
+            _stop_health["stage_errors"] = {}
+            _stop_health["errors"] = []
+            _stop_health["incomplete"] = False
+            try:
+                _persist_stop_health_locked()
+                return []
+            except Exception as exc:
+                msg = f"stop_health: clear persist failed: {type(exc).__name__}: {exc}"
+                _stop_health["stage_errors"] = {"stop_health": [msg]}
+                _stop_health["errors"] = [msg]
+                _stop_health["incomplete"] = True
+                return [msg]
 
     @app.middleware("http")
     async def security_gate(request: Request, call_next):
@@ -1227,9 +1331,11 @@ def create_app(
                 stage_errors.append(f"membrane_stop: {type(exc).__name__}: {exc}")
             # M4: Stop halts active running batches immediately; never skip shutdown stages on any membrane failure.
             stages = _complete_stop_stages("harmonia_stop", pause_tasks=True)
-            all_errors = [*stage_errors, *stages["errors"]]
-            incomplete = bool(all_errors)
-            _record_stop_health(incomplete, all_errors)
+            s_map = {"membrane": stage_errors, **stages["stage_errors_map"]}
+            incomplete, all_errors = _merge_stop_health(
+                executed_stages={"membrane", "pause_tasks", "sensors", "vault_lock", "phone_stop", "stop_health"},
+                stage_errors=s_map,
+            )
             res = {
                 **res,
                 "ok": not incomplete,
@@ -1344,7 +1450,9 @@ def create_app(
         return {"stopped_tasks_count": stopped_total, "incomplete": bool(errors), "errors": errors}
 
     def _complete_stop_stages(reason: str, *, pause_tasks: bool = True) -> dict[str, Any]:
-        stage_errors: list[str] = []
+        pause_errs: list[str] = []
+        sensor_errs: list[str] = []
+        vault_errs: list[str] = []
         paused: list[str] = []
         if pause_tasks:
             try:
@@ -1357,42 +1465,53 @@ def create_app(
                                 ts.pause_batch(tid)
                                 paused.append(tid)
                             except Exception as exc:
-                                stage_errors.append(f"pause_task[{tid}]: {type(exc).__name__}: {exc}")
+                                pause_errs.append(f"pause_task[{tid}]: {type(exc).__name__}: {exc}")
                 finally:
                     try:
                         ts.close()
                     except Exception as close_exc:
-                        stage_errors.append(f"tasks_close: {type(close_exc).__name__}: {close_exc}")
+                        pause_errs.append(f"tasks_close: {type(close_exc).__name__}: {close_exc}")
             except Exception as exc:
-                stage_errors.append(f"pause_tasks: {type(exc).__name__}: {exc}")
+                pause_errs.append(f"pause_tasks: {type(exc).__name__}: {exc}")
         sensor_res = _kill_sensors_safe(reason)
         if not isinstance(sensor_res, dict) or sensor_res.get("killed") is not True or sensor_res.get("error"):
             err_msg = sensor_res.get("error") if isinstance(sensor_res, dict) else "invalid sensor response"
-            stage_errors.append(f"sensors: {err_msg or 'sensor kill failed'}")
-        stage_errors.extend(_lock_f13_vaults_safe(reason))
+            sensor_errs.append(f"sensors: {err_msg or 'sensor kill failed'}")
+        vault_errs.extend(_lock_f13_vaults_safe(reason))
         phone_stop_res = _run_phone_stop_hooks()
-        all_errors = [*stage_errors, *list(phone_stop_res.get("errors") or [])]
+        phone_errs = [str(e) for e in (phone_stop_res.get("errors") or [])]
+        stage_map = {
+            "pause_tasks": pause_errs,
+            "sensors": sensor_errs,
+            "vault_lock": vault_errs,
+            "phone_stop": phone_errs,
+        }
+        all_errors = [*pause_errs, *sensor_errs, *vault_errs, *phone_errs]
         incomplete = bool(all_errors)
         return {
             "paused_tasks": paused,
             "sensors": sensor_res,
             "phone_stop": {**phone_stop_res, "incomplete": incomplete, "errors": all_errors},
+            "stage_errors_map": stage_map,
             "incomplete": incomplete,
             "errors": all_errors,
         }
 
     def _execute_global_stop() -> dict[str, Any]:
         _f17_gates.close_motion("global_stop")  # F17 B17: before _do_stop, which can raise
-        stage_errors: list[str] = []
+        mem_errs: list[str] = []
+        pause_errs: list[str] = []
+        sm_errs: list[str] = []
         res: dict[str, Any] = {"ok": False, "override": "stop", "stopped": False}
         sm_res: dict[str, Any] | None = None
         do_stop_failed = False
         try:
             res = _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl)
-            stage_errors.extend(str(e) for e in (res.get("pause_errors") or []))
+            mem_errs.extend(str(e) for e in (res.get("membrane_errors") or []))
+            pause_errs.extend(str(e) for e in (res.get("pause_errors") or []))
         except Exception as exc:
             do_stop_failed = True
-            stage_errors.append(f"do_stop: {type(exc).__name__}: {exc}")
+            mem_errs.append(f"do_stop: {type(exc).__name__}: {exc}")
             try:
                 m_fb = open_membrane()
                 try:
@@ -1401,41 +1520,67 @@ def create_app(
                     try:
                         m_fb.close()
                     except Exception as close_exc:
-                        stage_errors.append(f"membrane_close: {type(close_exc).__name__}: {close_exc}")
+                        mem_errs.append(f"membrane_close: {type(close_exc).__name__}: {close_exc}")
             except Exception as fb_exc:
-                stage_errors.append(f"latch_stop: {type(fb_exc).__name__}: {fb_exc}")
+                mem_errs.append(f"latch_stop: {type(fb_exc).__name__}: {fb_exc}")
+        if not res.get("stop_latched"):
+            try:
+                m_chk = open_membrane()
+                try:
+                    if m_chk.control_state().get("stop_latched"):
+                        res["stop_latched"] = True
+                finally:
+                    try:
+                        m_chk.close()
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+        if not res.get("stop_latched"):
+            mem_errs.append("membrane: stop latch not confirmed")
         try:
             sm_res = _get_v4_safe_mode().enter_safe_mode(reason="user_stop", actor="user")
             if not isinstance(sm_res, dict):
-                stage_errors.append("safe_mode: invalid safe_mode response")
+                sm_errs.append("safe_mode: invalid safe_mode response")
             else:
                 if sm_res.get("active") is not True:
-                    stage_errors.append("safe_mode: safe mode did not activate")
+                    sm_errs.append("safe_mode: safe mode did not activate")
                 if sm_res.get("night_jobs_paused") is not True:
-                    stage_errors.append("safe_mode: night jobs not paused")
+                    sm_errs.append("safe_mode: night jobs not paused")
                 drain_errs = sm_res.get("drain_errors")
-                if drain_errs is not None:
-                    if not isinstance(drain_errs, list):
-                        stage_errors.append(f"safe_mode_drain: {drain_errs}")
-                    else:
-                        for de in drain_errs:
-                            if isinstance(de, dict):
-                                stage_errors.append(f"safe_mode_drain[{de.get('lease_id', 'unknown')}]: {de.get('error', de)}")
-                            else:
-                                stage_errors.append(f"safe_mode_drain: {de}")
+                if not isinstance(drain_errs, list):
+                    sm_errs.append(f"safe_mode_drain: invalid drain_errors ({drain_errs!r})")
+                else:
+                    for de in drain_errs:
+                        if isinstance(de, dict):
+                            sm_errs.append(f"safe_mode_drain[{de.get('lease_id', 'unknown')}]: {de.get('error', de)}")
+                        else:
+                            sm_errs.append(f"safe_mode_drain: {de}")
                 if sm_res.get("error"):
-                    stage_errors.append(f"safe_mode: {sm_res['error']}")
-                sm_errs = sm_res.get("errors")
-                if sm_errs:
-                    for se in (sm_errs if isinstance(sm_errs, list) else [sm_errs]):
-                        stage_errors.append(f"safe_mode: {se}")
+                    sm_errs.append(f"safe_mode: {sm_res['error']}")
+                if "errors" in sm_res and sm_res["errors"] is not None:
+                    se_val = sm_res["errors"]
+                    if not isinstance(se_val, list):
+                        sm_errs.append(f"safe_mode: {se_val}")
+                    else:
+                        for se in se_val:
+                            sm_errs.append(f"safe_mode: {se}")
         except Exception as exc:
-            stage_errors.append(f"safe_mode: {type(exc).__name__}: {exc}")
+            sm_errs.append(f"safe_mode: {type(exc).__name__}: {exc}")
         stages = _complete_stop_stages("global_stop", pause_tasks=do_stop_failed)
-        all_errors = [*stage_errors, *stages["errors"]]
-        incomplete = bool(all_errors)
+        s_map = {
+            "membrane": mem_errs,
+            "pause_tasks": [*pause_errs, *stages["stage_errors_map"]["pause_tasks"]],
+            "safe_mode": sm_errs,
+            "sensors": stages["stage_errors_map"]["sensors"],
+            "vault_lock": stages["stage_errors_map"]["vault_lock"],
+            "phone_stop": stages["stage_errors_map"]["phone_stop"],
+        }
+        incomplete, all_errors = _merge_stop_health(
+            executed_stages={"membrane", "pause_tasks", "safe_mode", "sensors", "vault_lock", "phone_stop", "stop_health"},
+            stage_errors=s_map,
+        )
         latched = bool(res.get("stop_latched"))
-        _record_stop_health(incomplete, all_errors)
         merged_paused = list(dict.fromkeys([*(res.get("paused_tasks") or []), *stages["paused_tasks"]]))
         return {
             **res,
@@ -2070,7 +2215,21 @@ def create_app(
         m = open_membrane()
         try:
             cs = m.clear_stop(actor="user")
-            _record_stop_health(False, [])
+            clear_errs = _clear_stop_health()
+            if clear_errs:
+                return JSONResponse(
+                    status_code=503,
+                    content={
+                        "ok": False,
+                        "error_code": "incomplete_stop",
+                        "detail": "Failed to persist cleared STOP health",
+                        "errors": clear_errs,
+                        "stop_latched": cs["stop_latched"],
+                        "control_state": cs,
+                        "safe_mode": sm_res,
+                    },
+                    headers={"Cache-Control": "no-store"},
+                )
             hub.publish({"type": "override", "kind": "clear_stop", "control_state": cs})
             return {"ok": True, "stop_latched": cs["stop_latched"], "control_state": cs, "safe_mode": sm_res}
         finally:
@@ -2174,9 +2333,11 @@ def create_app(
                     except Exception as close_exc:
                         stage_errors.append(f"membrane_close: {type(close_exc).__name__}: {close_exc}")
             stages = _complete_stop_stages("voice_stop", pause_tasks=True)
-            all_errors = [*stage_errors, *stages["errors"]]
-            incomplete = bool(all_errors)
-            _record_stop_health(incomplete, all_errors)
+            s_map = {"membrane": stage_errors, **stages["stage_errors_map"]}
+            incomplete, all_errors = _merge_stop_health(
+                executed_stages={"membrane", "pause_tasks", "sensors", "vault_lock", "phone_stop", "stop_health"},
+                stage_errors=s_map,
+            )
             res["sensors"] = stages["sensors"]
             res["paused_tasks"] = stages["paused_tasks"]
             res["phone_stop"] = {**stages["phone_stop"], "incomplete": incomplete, "errors": all_errors}
@@ -2203,13 +2364,15 @@ def create_app(
                 owned_m.close()
         if res.get("command") == "stop" and res.get("route") != "ignored":
             stages = _complete_stop_stages("voice_stop", pause_tasks=True)
-            incomplete = bool(stages["incomplete"])
-            _record_stop_health(incomplete, stages["errors"])
+            incomplete, all_errors = _merge_stop_health(
+                executed_stages={"membrane", "pause_tasks", "sensors", "vault_lock", "phone_stop", "stop_health"},
+                stage_errors=stages["stage_errors_map"],
+            )
             res["sensors"] = stages["sensors"]
             res["paused_tasks"] = stages["paused_tasks"]
-            res["phone_stop"] = stages["phone_stop"]
+            res["phone_stop"] = {**stages["phone_stop"], "incomplete": incomplete, "errors": all_errors}
             res["incomplete"] = incomplete
-            res["errors"] = stages["errors"]
+            res["errors"] = all_errors
             res["ok"] = not incomplete
         return res
 
@@ -2397,9 +2560,11 @@ def create_app(
             except Exception:
                 pass
         stages = _complete_stop_stages("barge_in_stop", pause_tasks=True)
-        all_errors = [*stage_errors, *stages["errors"]]
-        incomplete = bool(all_errors)
-        _record_stop_health(incomplete, all_errors)
+        s_map = {"membrane": stage_errors, **stages["stage_errors_map"]}
+        incomplete, all_errors = _merge_stop_health(
+            executed_stages={"membrane", "pause_tasks", "sensors", "vault_lock", "phone_stop", "stop_health"},
+            stage_errors=s_map,
+        )
         out = {
             **res,
             "ok": not incomplete,
@@ -7545,38 +7710,47 @@ def _do_stop(
     if voice_ctrl is not None:
         voice_res = voice_ctrl.barge_in_stop()
     m = open_membrane()
+    membrane_errors: list[str] = []
     try:
         res = m.override("stop", actor="user")
     finally:
         try:
             m.close()
         except Exception as close_exc:
-            close_errs = [f"membrane_close: {type(close_exc).__name__}: {close_exc}"]
-    ts = open_tasks()
+            membrane_errors.append(f"membrane_close: {type(close_exc).__name__}: {close_exc}")
     paused: list[str] = []
-    pause_errors: list[str] = list(locals().get("close_errs") or [])
+    pause_errors: list[str] = []
     try:
-        for t in ts.list_tasks():
-            if (t.get("run") or {}).get("state") == "running":
-                tid = str(t.get("id") or "")
-                try:
-                    ts.pause_batch(tid)
-                    paused.append(tid)
-                except Exception as exc:
-                    pause_errors.append(f"pause_task[{tid}]: {type(exc).__name__}: {exc}")
-    finally:
+        ts = open_tasks()
         try:
-            ts.close()
-        except Exception as close_exc:
-            pause_errors.append(f"tasks_close: {type(close_exc).__name__}: {close_exc}")
+            for t in ts.list_tasks():
+                if (t.get("run") or {}).get("state") == "running":
+                    tid = str(t.get("id") or "")
+                    try:
+                        ts.pause_batch(tid)
+                        paused.append(tid)
+                    except Exception as exc:
+                        pause_errors.append(f"pause_task[{tid}]: {type(exc).__name__}: {exc}")
+        finally:
+            try:
+                ts.close()
+            except Exception as close_exc:
+                pause_errors.append(f"tasks_close: {type(close_exc).__name__}: {close_exc}")
+    except Exception as exc:
+        pause_errors.append(f"pause_tasks: {type(exc).__name__}: {exc}")
     out = {**res, "paused_tasks": paused}
+    if membrane_errors:
+        out["membrane_errors"] = membrane_errors
     if pause_errors:
         out["pause_errors"] = pause_errors
     if voice_res is not None:
         out["cancel_latency_ms"] = voice_res["cancel_latency_ms"]
         out["active_selection"] = voice_res["active_selection"]
         out["voice_state"] = voice_res["state"]
-    hub.publish({"type": "stop", "result": out})
+    try:
+        hub.publish({"type": "stop", "result": out})
+    except Exception:
+        pass
     return out
 
 

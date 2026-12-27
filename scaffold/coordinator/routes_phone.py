@@ -179,8 +179,9 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
 
         if ctx["is_guest"]():
             raise PhoneHttpError(403, "Guest mode cannot complete device pairing", "guest_mode")
-        if safe_is_stopped(ctx):
-            raise PhoneHttpError(409, "STOP is latched; clear stop before completing pairing", "stop_latched")
+        stop_latched = safe_is_stopped(ctx)
+        if stop_latched or _is_stop_incomplete():
+            raise _stop_block_error(stop_latched)
         cfg, _ = trusted_mesh_and_port(request, ctx)
         validate_pair_peer_ip(request.client.host if request.client else "", lan_enabled=cfg.lan_enabled)
         body = _read_json_obj(_raw_body(request))
@@ -331,6 +332,8 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
         except KeyError as exc:
             raise PhoneHttpError(404, str(exc), "not_found") from exc
         except (PermissionError, ValueError) as exc:
+            if not stop_latched and stop_inc and isinstance(exc, PermissionError):
+                raise _stop_block_error(False) from exc
             raise PhoneHttpError(409, str(exc), "stop_latched" if stop_latched else ("incomplete_stop" if stop_inc else "invalid_transition")) from exc
         except BaseException as exc:
             if is_db_error(exc):
@@ -344,10 +347,11 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
         dev_id = getattr(request.state, "device_id", None)
         stop_latched = safe_is_stopped(ctx)
         stop_inc = _is_stop_incomplete()
-        stop_blocked = bool(stop_latched or stop_inc)
+        if stop_latched or stop_inc:
+            raise _stop_block_error(stop_latched)
         try:
             reconcile_pending_tasks(ctx, store)
-            promoted = store.resume_queue(stop_latched=stop_blocked)
+            promoted = store.resume_queue(stop_latched=False)
             if promoted is not None:
                 reconcile_pending_tasks(ctx, store)
                 promoted = store.get_task(promoted["task_id"]) or promoted
