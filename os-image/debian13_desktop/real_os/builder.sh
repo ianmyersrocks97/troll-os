@@ -78,6 +78,8 @@ chroot /t systemctl mask cups-browsed.service avahi-daemon.service avahi-daemon.
   e2scrub_reap.service
 # The kiosk health check is a real file in /etc, which `systemctl mask` refuses to replace; troll-health takes its place.
 ln -sf /dev/null /t/etc/systemd/system/hexgenie-healthcheck.service
+# The desktop session starts its own speech helper; the system-wide copy only fails.
+ln -sf /dev/null /t/etc/systemd/system/speech-dispatcherd.service
 chroot /t systemctl disable hexgenie-sway.service 2>/dev/null || true
 chroot /t systemctl enable NetworkManager.service bluetooth.service nftables.service systemd-timesyncd.service gdm3.service \
   hexgenie-apparmor-load.service hexgenie-coordinator.service hexgenie-host-policy.service troll-health.service

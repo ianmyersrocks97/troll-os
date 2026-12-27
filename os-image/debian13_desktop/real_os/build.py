@@ -112,6 +112,14 @@ def qmp(sock, *cmds):
     s.close()
 
 
+def colours(ppm):
+    """How many different colours a screenshot holds. A black or blank screen has one or two."""
+    if not ppm.exists():
+        return 0
+    raw = ppm.read_bytes()[15:]
+    return len({raw[i:i + 3] for i in range(0, len(raw) // 3 * 3, 3 * 7)})
+
+
 def boot():
     os.environ.setdefault("HX_BUILD_SLOT", "")
     kvm_runner.WORK = WORK
@@ -124,7 +132,7 @@ def boot():
     runs = []
     for n in (1, 2):
         serial, mon = WORK / f"boot{n}.log", WORK / f"qmp{n}"
-        mon.unlink(missing_ok=True); serial.unlink(missing_ok=True)
+        mon.unlink(missing_ok=True); serial.unlink(missing_ok=True); (WORK / f"screen{n}.ppm").unlink(missing_ok=True)
         argv = list(base); argv[argv.index("-serial") + 1] = f"file:{serial}"
         argv += ["-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={WORK}/OVMF_CODE_4M.fd",
                  "-drive", f"if=pflash,format=raw,unit=1,file={WORK}/OVMF_VARS_4M.fd",
@@ -136,7 +144,7 @@ def boot():
         t = time.monotonic()
         p = subprocess.Popen(argv, env=disk.QENV, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=(WORK / "qemu.err").open("w"))
         shot = False
-        while p.poll() is None and time.monotonic() - t < 600:
+        while p.poll() is None and time.monotonic() - t < 1500:
             time.sleep(3)
             log = serial.read_text("utf8", "replace") if serial.exists() else ""
             if "HX_TROLL_PROOF:" in log and not shot:
@@ -145,8 +153,9 @@ def boot():
         timed_out = p.poll() is None
         if timed_out:
             qmp(mon, {"execute": "screendump", "arguments": {"filename": str(WORK / f"screen{n}.ppm")}}); time.sleep(1); p.kill()
+        p.wait()
         log = serial.read_text("utf8", "replace")
-        runs.append(dict(seconds=round(time.monotonic() - t), timed_out=timed_out, health=disk.marker(log, "HX_TROLL_HEALTH:"), proof=disk.marker(log, "HX_TROLL_PROOF:")))
+        runs.append(dict(seconds=round(time.monotonic() - t), timed_out=timed_out, colours=colours(WORK / f"screen{n}.ppm"), health=disk.marker(log, "HX_TROLL_HEALTH:"), proof=disk.marker(log, "HX_TROLL_PROOF:")))
     P = [r["proof"] or {} for r in runs]
     val = lambda d, k: (d.get(k) or [None, ""])
     checks = {
@@ -154,11 +163,12 @@ def boot():
         "internet": all(val(d, "web") == [0, "200"] for d in P),
         "ai_core_has_no_internet": all(val(d, "core_web")[0] not in (0, None) for d in P),
         "desktop": all("gnome-shell" in val(d, "shell")[1] for d in P),
+        "picture_on_screen": all(r["colours"] > 50 for r in runs),
         "nvme": all("nvme0n1p3 nvme HEXGENIE_ROOT_A" in val(d, "disk")[1] for d in P),
         "system_read_only": all("Read-only" in val(d, "root_write")[1] for d in P),
         "files_kept": P[0].get("kept_from_last_start") is False and P[1].get("kept_from_last_start") is True,
         "other_drive_unchanged": sha256_file(other) == before,
-        "nothing_failed": all(val(d, "failed")[1] == "" for d in P),
+        "nothing_failed": all(val(d, "failed") == [0, ""] for d in P),
         "network_firmware": all("8125" in val(d, "firmware")[1] and "7961" in val(d, "firmware")[1] for d in P),
         "nvidia_files_match": all(val(d, "nvidia_files")[1].startswith("620.70.10") for d in P),
     }

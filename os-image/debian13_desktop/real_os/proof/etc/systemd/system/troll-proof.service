@@ -1,5 +1,5 @@
 [Unit]
-After=troll-health.service
+After=graphical.target troll-health.service
 [Service]
 Type=oneshot
 ExecStart=/usr/libexec/hexgenie/test/troll-proof.py
