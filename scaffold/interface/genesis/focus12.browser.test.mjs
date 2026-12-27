@@ -128,7 +128,7 @@ test('Focus 12 Live Browser E2E: Foundry (W13/W08a), Publish (W12/W07c) & Side-T
   )
   const grantNoticeText = await page.textContent('#hgFoundryGrantNotice')
   assert.ok(
-    grantNoticeText.includes('Adapter & compounding promotions require an explicit user-signed Ed25519 grant — HIVE never auto-promotes.'),
+    grantNoticeText.includes('Adapter & compounding promotions require an explicit user-signed Ed25519 grant: HIVE never auto-promotes.'),
     'renders D10 Ed25519 grant banner'
   )
 
@@ -157,7 +157,7 @@ test('Focus 12 Live Browser E2E: Foundry (W13/W08a), Publish (W12/W07c) & Side-T
 
   const noDeployText = await page.textContent('#hgPublishNoDeployNotice')
   assert.ok(
-    noDeployText.includes('Local staging preview only — HIVE never pushes or deploys to public websites automatically.'),
+    noDeployText.includes('Local staging preview only: HIVE never pushes or deploys to public websites automatically.'),
     'renders local staging boundary notice'
   )
 
@@ -194,7 +194,7 @@ test('Focus 12 Live Browser E2E: Foundry (W13/W08a), Publish (W12/W07c) & Side-T
 
   const mailNoticeText = await page.textContent('#hgMailOfflineNotice')
   assert.ok(
-    mailNoticeText.includes('Email accounts are off by default (R2) — local draft grouping only; nothing is sent.'),
+    mailNoticeText.includes('Email accounts are off by default (R2): local draft grouping only; nothing is sent.'),
     'renders R2 offline mail notice'
   )
 

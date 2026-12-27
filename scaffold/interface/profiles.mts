@@ -5,7 +5,7 @@ export const roles = {
 }
 export const profiles={
  butler:{name:'Butler',bodyText:'name',voice:'one',maxLobes:1,canMorph:false,canSplit:false},
- genie:{name:'Genie',bodyText:'live',voice:'one',maxLobes:4,canMorph:true,canSplit:true},
+ genie:{name:'Trollie',bodyText:'live',voice:'one',maxLobes:4,canMorph:true,canSplit:true},
  pantheon:{name:'Pantheon',bodyText:'own-name',voice:'per-character',maxLobes:6,canMorph:true,canSplit:true}
 }
 for(const value of [...Object.values(roles),...Object.values(profiles)])Object.freeze(value)

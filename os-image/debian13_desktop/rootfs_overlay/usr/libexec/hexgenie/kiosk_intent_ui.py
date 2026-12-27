@@ -46,7 +46,7 @@ class IntentDialog:
         self._recovery = None
         self._recording = None
         self._record_button = None
-        self.dialog = Gtk.Dialog(title="Ask Genie", transient_for=parent, modal=True, destroy_with_parent=True)
+        self.dialog = Gtk.Dialog(title="Ask Trollie", transient_for=parent, modal=True, destroy_with_parent=True)
         self.dialog.set_default_size(640, 380)
         self.dialog.set_border_width(16)
         self._stack = Gtk.Stack()
@@ -54,7 +54,7 @@ class IntentDialog:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         self._stack.add_named(box, "ask")
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        title = Gtk.Label(label="Ask Genie   ·   Private on this device", xalign=0)
+        title = Gtk.Label(label="Ask Trollie   ·   Private on this device", xalign=0)
         self._circles = Gtk.Button(label="Circles", sensitive=False)
         self._profiles = Gtk.Button(label="Profiles", sensitive=False)
         self._results = Gtk.Button(label="Results", sensitive=False)

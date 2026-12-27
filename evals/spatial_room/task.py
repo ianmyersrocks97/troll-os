@@ -240,9 +240,9 @@ async function run() {
         if (!pin || blob.length !== pin.bytes || sha(blob) !== pin.sha256) hashOk = false
       }
     }
-    return {title: html.includes('<title>HexGenieOS · Home Room</title>'), templates,
+    return {title: html.includes('<title>Troll OS · Home Room</title>'), templates,
       hashOk, kiosk_clean: !kiosk.includes('poseidon-full') && !kiosk.includes('pose-relief-poseidon') &&
-        kiosk.includes('<title>HexGenieOS · Local desk</title>'),
+        kiosk.includes('<title>Troll OS · Local desk</title>'),
       csp: html.includes("default-src 'none'")}
   }
   if (id === 'built_art') {
@@ -360,7 +360,7 @@ def independent(case_id: str) -> tuple[bool, str]:
     if case_id == "built_room":
         html = (GENESIS / "Pantheon.local.html").read_text("utf-8")
         kiosk = (GENESIS / "HexGenieOS.html").read_text("utf-8")
-        if "<title>HexGenieOS · Home Room</title>" not in html or "default-src 'none'" not in html:
+        if "<title>Troll OS · Home Room</title>" not in html or "default-src 'none'" not in html:
             return False, "room shell"
         if any(_template(html, name) is None for name in TEMPLATES):
             return False, "room templates"
@@ -373,7 +373,7 @@ def independent(case_id: str) -> tuple[bool, str]:
                     return False, "embedded pack"
         if "poseidon-full" in kiosk or "pose-relief-poseidon" in kiosk:
             return False, "kiosk boundary"
-        if "<title>HexGenieOS · Local desk</title>" not in kiosk:
+        if "<title>Troll OS · Local desk</title>" not in kiosk:
             return False, "kiosk title"
         return True, "built files"
     return True, "node"

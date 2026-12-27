@@ -25,8 +25,8 @@ _LIMIT = 1 << 20
 _SPEECH = "/api/voice/utterance"
 _COMPOSE = "/api/comp/intent/compose"
 _RELEASE = "/api/system/clear-stop"
-_CHANGED = "The active profile or session changed. Reopen Genie."
-_INVALID = "Genie could not verify the local plan. No action was approved."
+_CHANGED = "The active profile or session changed. Reopen Trollie."
+_INVALID = "Trollie could not verify the local plan. No action was approved."
 
 
 class IntentError(Exception):
@@ -127,7 +127,7 @@ def _job_result(row: dict, profile: str, digest: str, expected: str | None = Non
     if (not isinstance(tid, str) or not _ID.fullmatch(tid) or tid != row.get("task_id") or
             task.get("profile_id") != profile or task.get("plan_sha256") != digest or
             (expected is not None and tid != expected)):
-        raise IntentError("Genie could not verify the task. Check your tasks before retrying.")
+        raise IntentError("Trollie could not verify the task. Check your tasks before retrying.")
     state = task.get("state")
     run = task.get("run")
     if (state not in ("done", "failed", "cancelled", "queued", "running") or
@@ -211,9 +211,9 @@ class NativeIntent:
             if resp.status in (401, 403, 409):
                 raise SessionChanged(_CHANGED)
             if resp.status == 423:
-                raise IntentError("STOP is active. Genie cannot start a job.")
+                raise IntentError("STOP is active. Trollie cannot start a job.")
             if path == _RELEASE and resp.status != 200:
-                raise IntentError("I couldn't verify that STOP was cleared. Reopen Genie to check.")
+                raise IntentError("I couldn't verify that STOP was cleared. Reopen Trollie to check.")
             if path == "/api/circles" and resp.status == 400:
                 raise IntentError("The request was refused. Check your invite code, access and tool version.")
             if path == _COMPOSE and resp.status in (400, 413):
@@ -223,7 +223,7 @@ class NativeIntent:
             if path == _SPEECH and resp.status in (400, 503):
                 raise CaptureError("I couldn't get a clear transcript. Try again or type your request.")
             if resp.status != 200:
-                raise IntentError(f"Genie could not complete the request (HTTP {resp.status}). Check your tasks.")
+                raise IntentError(f"Trollie could not complete the request (HTTP {resp.status}). Check your tasks.")
             # The signed-in task index can contain hundreds of private, metadata-only rows.
             limit = 8 << 20 if path == "/api/tasks" and body is None else _LIMIT
             raw = resp.read(limit + 1)
@@ -264,7 +264,7 @@ class NativeIntent:
                 or any(type(stop.get(k)) is not int or stop[k] < 0
                        for k in ("profile_generation", "stop_generation", "control_generation"))
                 or stop["profile_generation"] != self._generation):
-            raise IntentError("Genie could not verify the current STOP state.")
+            raise IntentError("Trollie could not verify the current STOP state.")
         try:
             st = os.lstat(HARDWARE_STOP)
         except FileNotFoundError:
@@ -272,7 +272,7 @@ class NativeIntent:
         else:
             marker = f"{st.st_dev}:{st.st_ino}:{st.st_mtime_ns}:{st.st_size}"
         if (marker is not None) != stop["hardware"]:
-            raise IntentError("STOP changed. Reopen Genie to review it.")
+            raise IntentError("STOP changed. Reopen Trollie to review it.")
         if marker is not None or stop["latched"]:
             if live_epoch:
                 raise SessionChanged(_CHANGED)
@@ -294,7 +294,7 @@ class NativeIntent:
         if self.profile_kind != "adult":
             raise IntentError("An adult must review STOP.")
         if stop is None:
-            raise IntentError("STOP has already changed. Reopen Genie.")
+            raise IntentError("STOP has already changed. Reopen Trollie.")
         self._review = stop
         source = "Hardware STOP" if stop.hardware_stamp else "STOP"
         return Outcome(f"Clear {source} for this device? New work will be allowed. "
@@ -308,7 +308,7 @@ class NativeIntent:
         if (row.get("ok") is not True or row.get("stop_latched") is not False or
                 (row.get("control_state") or {}).get("generation") != review.control_generation or
                 (row.get("safe_mode") or {}).get("active") is not False or self.status()[1] is not None):
-            raise IntentError("I couldn't verify that STOP was cleared. Reopen Genie to check.")
+            raise IntentError("I couldn't verify that STOP was cleared. Reopen Trollie to check.")
         return Outcome("STOP cleared. No job was restarted.")
 
     def switch_for_recovery(self, review, profile, modality):

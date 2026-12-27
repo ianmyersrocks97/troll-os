@@ -4,7 +4,7 @@
 // Offline-first on file://; zero remote assets, zero raw HTML injection, zero idle timers.
 import { el, p, h, row, button, input, say } from './controls.mjs'
 
-const OFFLINE = 'Offline on this device — coordinator unavailable.'
+const OFFLINE = 'Offline on this device: coordinator unavailable.'
 const PHOTO_NOTICE = 'Allowlisted models only (u2net, isnet, birefnet); CC BY-NC models refused; auto-download disabled.'
 const VIDEO_NOTICE = 'External FFmpeg subprocess (source SHA-256 immutable); live broadcasting is BLOCKED pending owner grant.'
 const GEN_NOTICE = 'A6.7 consent hash required for person/voice likeness; Wan2GP is host-only; separate-process bridge keeps Coordinator sockets at 0.'

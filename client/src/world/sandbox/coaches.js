@@ -54,7 +54,7 @@ export function createCoaches({THREE, GLTFLoader = null, bytesOf = null, makeMat
       for (const a of agents) { const d = inFront(a, origin, forward); if (d && d < near) { near = d; best = a } }
       if (!best) return null
       const ko = hurt(best, best.x - origin.x, best.z - origin.z, combo >= 3 ? 2 : 1, combo >= 3 ? 9 : 5)
-      return {hit: true, id: best.id, name: 'Coach', ko, hp: Math.max(0, best.hp), at: new THREE.Vector3(best.x, best.y + best.height * .55, best.z), heatDelta: ko ? 8 : 5}
+      return {hit: true, id: best.id, name: 'Space Troll', ko, hp: Math.max(0, best.hp), at: new THREE.Vector3(best.x, best.y + best.height * .55, best.z), heatDelta: ko ? 8 : 5}
     },
     blast(at, radius = 6, force = 12) {
       let hits = 0

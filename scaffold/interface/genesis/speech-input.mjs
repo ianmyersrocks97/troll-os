@@ -19,7 +19,7 @@ export function attachSpeech(coordinator,runner){
   const toggle=button('Speak',e=>{if(e.isTrusted)startOrStop()})
   toggle.id='genieSpeak'
   toggle.setAttribute('aria-pressed','false')
-  toggle.setAttribute('aria-label','Speak to Genie on this device')
+  toggle.setAttribute('aria-label','Speak to Trollie on this device')
   if(coordinator.isKiosk?.()){
     // Microphone access and speech approval stay in the native dialog.
     const cancelInstall=coordinator.whenReady(()=>$('go').before(toggle))
@@ -36,7 +36,7 @@ export function attachSpeech(coordinator,runner){
     toggle.textContent='Speak'
     toggle.disabled=false
     toggle.setAttribute('aria-pressed','false')
-    toggle.setAttribute('aria-label','Speak to Genie on this device')
+    toggle.setAttribute('aria-label','Speak to Trollie on this device')
   }
   const cancel=()=>{
     ++epoch

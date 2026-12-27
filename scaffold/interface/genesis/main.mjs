@@ -103,7 +103,7 @@ function showConnection(){
   const live=coordinator.isLive()
   const label=(live?'HIVE Coordinator · ':'Local tools · ')+selectedTier()
   if($('offline').textContent!==label)$('offline').textContent=label
-  const hint=live?'Ask Genie':'Type a sentence or a command'
+  const hint=live?'Ask Trollie':'Type a sentence or a command'
   if(cmd.placeholder!==hint)cmd.placeholder=hint
 }
 function refresh(){
@@ -185,7 +185,7 @@ function panelState(key){
   $('notice').textContent=''
   if(state.menu)cmd.value=''
   helper?.ring.close()
-  heart.setAttribute('aria-label',key==='forge'?'Press the material':key?'Return home':'Open the Genie menu')
+  heart.setAttribute('aria-label',key==='forge'?'Press the material':key?'Return home':'Open the Pocket Troll Menu')
   showConnection()
   clearTimeout(forgeTap);forgeTap=0
   clearTimeout(longPress);longPress=0
@@ -207,7 +207,7 @@ function leave(){
   const label=state.page==='room'?'HOME ROOM':$('place').textContent
   panelState('');$('content').replaceChildren()
   if(origin)transit(origin,heart.getBoundingClientRect(),label)
-  signal('rest','Hold the Genie or type “menu” to begin.')
+  signal('rest','Hold Trollie or type “menu” to begin.')
   heart.focus({preventScroll:true})
 }
 function navigate(key,focus=true){
@@ -383,7 +383,7 @@ function run(){
   if(form&&!library.trigger(key)){
     if(state.page)panelState('')
     if(!replay&&bus.state==='sleeping')bus.reset()
-    return signal('custom','Genie · '+key,{shape:form},{state:'showing'})
+    return signal('custom','Trollie · '+key,{shape:form},{state:'showing'})
   }
   if(state.page && state.page!=='room')panelState('')
   if(state.page!=='room'){
@@ -515,7 +515,7 @@ function float(){
           {id:'ascii',label:'Extreme ASCII',hint:'The room in symbols',run:type('ascii')}]:[]),
         {id:'type',label:'Type to me',hint:'A sentence or a command',run:()=>cmd.focus({preventScroll:true})}]},
     onPoke(page){helper.react('poke');page?navigate(page):menu()},
-    onRing(on){state.menu=on;if(on)panels?.rest();heart.setAttribute('aria-expanded',on);if(!state.page)heart.setAttribute('aria-label',on?'Close menu':'Open the Genie menu')}})
+    onRing(on){state.menu=on;if(on)panels?.rest();heart.setAttribute('aria-expanded',on);if(!state.page)heart.setAttribute('aria-label',on?'Close menu':'Open the Pocket Troll Menu')}})
 }
 async function start(createRoom){
   refresh()

@@ -176,7 +176,7 @@ async function start() {
     const z = tree.focusZone(zoneId)
     if (z) {
       panels.show('zones', {zone: zoneId})
-      panels.say(`${z.name} — ${z.subtitle}.`, 3000)
+      panels.say(`${z.name}: ${z.subtitle}.`, 3000)
     }
     return z
   }
@@ -253,7 +253,7 @@ async function start() {
     spot: teleportSpot,
     biome: id => setBiome(id),
     time() { setTimeOfDay(base.isNight ? 'day' : 'night') },
-    calm() { base.gtaMonsters.reset(); paintWorldBar(); panels.say('Wanted cleared — peaceful city restored.', 1800); genie.react('calm') },
+    calm() { base.gtaMonsters.reset(); paintWorldBar(); panels.say('Wanted cleared: peaceful city restored.', 1800); genie.react('calm') },
     build() { if (level !== 'base') go('base'); setBuildMode(!buildMode) },
     mend() { base.resetArena(); paintWorldBar(); panels.say('City, Meadow, citizens & Wanted heat reset.', 1800) },
     print: setPrint,
@@ -346,7 +346,7 @@ async function start() {
     syncPostAscii()
     if (!silent) {
       const info = getLook(lookId), idx = LOOK_IDS.indexOf(lookId) + 1
-      panels.say(`Look: ${info.name} (${idx}/${LOOK_IDS.length}) — ${info.hint}.`, 2400)
+      panels.say(`Look: ${info.name} (${idx}/${LOOK_IDS.length}): ${info.hint}.`, 2400)
     }
     genie.ring.fresh(); if (panels.open === 'looks') panels.paint()
     return {id: lookId, amt: lookAmt, size: lookSize}
@@ -403,10 +403,10 @@ async function start() {
       paintWorldBar()
       if (stars > prev) {
         sound.play(stars >= 4 ? 'rise' : 'slam')
-        panels.say(`Wanted ${formatWantedStars(stars)} — ${tier.label}! Monsters are entering the city!`, 3400)
+        panels.say(`Wanted ${formatWantedStars(stars)}: ${tier.label}! Monsters are entering the city!`, 3400)
         genie.react('wanted')
       } else if (stars === 0 && prev > 0) {
-        panels.say('Wanted cleared — the city calms down.', 2200)
+        panels.say('Wanted cleared: the city calms down.', 2200)
         genie.react('calm')
       }
     },
@@ -471,7 +471,7 @@ async function start() {
       base.gtaMonsters.reset()
       paintWorldBar()
       player.put(BASE_WORLD_SPOTS.city)
-      panels.say('Knocked out! Wanted stars cleared — back in City Plaza.', 3000)
+      panels.say('Knocked out! Wanted stars cleared: back in Troll City.', 3000)
   }
   const player = createPlayer({camera, canvas, room, blocked: () => performance.now() < hurtAt, worldGround: base.worldGround, worldBounds: base.worldBounds})
   const titans = createTitans({GLTFLoader, bytesOf, post: stage.post, sunDirection: SUN, shared: stage.shared}), head = createHeadLean(THREE), gate = createStanceGate(), clock = createClock(), palm = createHold(PALM_S), fists = createWrists(), nod = createSpeed(), show = createTags($('tags')), govern = createGovernor()
@@ -697,7 +697,7 @@ async function start() {
     if (level !== 'base') go('base')
     setFlight(false)
     player.put(s)
-    panels.say(`${s.name} — walk freely between Homestead, City Plaza & Townie Meadow.`, 2400)
+    panels.say(`${s.name}: walk freely between Homestead, Troll City & Townie Meadow.`, 2400)
     genie.react('travel', {topic: spotKey})
   }
   function weaveSpellSign(spellIndex, {castImmediately = false} = {}) {
@@ -740,7 +740,7 @@ async function start() {
     if (!stage.is2D) stage.light(base.place)
     syncPostAscii()
     paintWorldBar()
-    panels.say(`Biome: ${res.spec.name}${res.toppers ? ` (${res.toppers} topped skyscrapers, ${res.props} alien flora)` : ' (classic cityscape & meadow)'}`, 2600)
+    panels.say(`Biome: ${res.spec.name}${res.toppers ? ` (${res.toppers} topped skyscrapers, ${res.props} Space Troll flora)` : ' (classic cityscape & meadow)'}`, 2600)
     genie.react('biome', {topic: ['classic', 'ember_forge', 'red_desert'].includes(biomeId) ? biomeId : 'biome'})
     return res
   }

@@ -141,7 +141,7 @@ export function places(api){
       p('No external accounts, background scans or persistent voice uploads. Voice stays local & opt-in; only files you open are read.','quiet'),
       el('details',{},el('summary',{},'Local storage and permissions'),
         rest.settings(),
-        p('Preferences, a saved draft and local packs stay in this browser. File selection grants a single read. The Genie cannot reopen a source file by itself.'),
+        p('Preferences, a saved draft and local packs stay in this browser. File selection grants a single read. Trollie cannot reopen a source file by itself.'),
         button('Forget saved drafts',()=>{
           if(!confirm('Remove both saved message and work drafts from this browser? Open working copies will remain.'))return
           try{localStorage.removeItem('hexgenie.v1.draft');localStorage.removeItem('hexgenie.v1.message');say('Saved drafts removed.')}catch{say('Could not clear local storage.')}
@@ -157,7 +157,7 @@ export function places(api){
       choice('Material',l.material,materials,update('material')),
       choice('Mood',l.mood,moods,update('mood')),
       choice('Glyphs',l.ramp,ramps,update('ramp')),
-      p('Press the Genie, drag and release. Stretch with two fingers or hold Shift while dragging.','quiet'),
+      p('Press Trollie, drag and release. Stretch with two fingers or hold Shift while dragging.','quiet'),
       ...materialPanel(api),
       h('Shape rack'),
       row(...builtinPoints.map(s=>button(keyOf(s.id),()=>signal('custom','Showing '+s.id+'.',{shape:s}))),
@@ -690,11 +690,11 @@ export function places(api){
     if(key==='harness')return harnessPanel.panel()
     const liveCoord=!!api.coordinator?.isLive?.()
     return [
-      h('Try a sentence'),p('Type a phrase below. Watch the letters gather and return. Tap the Genie to interrupt.'),
+      h('Try a sentence'),p('Type a phrase below. Watch the letters gather and return. Tap Trollie to interrupt.'),
       h('Local commands'),p('Hold or press F2 for the menu. Type the name of a place or select one here. Typed Harmonia commands: stop, why, too much, not now, manual mode, auto mode, show me how, undo. Escape returns home.'),
       row(...Object.keys(names).filter(k=>!['help','sleep','inbox','text'].includes(k)).map(k=>link(k))),
       h(liveCoord?'HIVE Coordinator (live loopback)':'Mock coordinator'),
-      p(liveCoord?'Connected to the local loopback HIVE Coordinator + HIVE SQLite Store + DBOS runtime with zero external egress. You can still replay sample recordings below.':'Recorded events from a mock coordinator drive the Genie the way HIVE events will. HIVE is not connected: nothing here is a real result.','quiet'),
+      p(liveCoord?'Connected to the local loopback HIVE Coordinator + HIVE SQLite Store + DBOS runtime with zero external egress. You can still replay sample recordings below.':'Recorded events from a mock coordinator drive Trollie the way HIVE events will. HIVE is not connected: nothing here is a real result.','quiet'),
       choice('Recording',recording,recordings.map(r=>[r.id,r.label]),v=>{recording=v}),
       row(button('Play mock events',()=>mockPlay(recording)),button('Stop mock events',mockStop)),
       h('What is connected'),p(liveCoord?'Local HIVE Coordinator is active on loopback with real DBOS photo batches, Harmonia Membrane provenance, Forge tiles, and all 6 touch boards.':'The editor, appearance tools and local packs work here. HIVE generated the sample reports from fixed test files without a model. Live AI, calls and message delivery are off.'),

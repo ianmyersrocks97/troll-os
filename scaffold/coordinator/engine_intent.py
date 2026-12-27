@@ -33,7 +33,7 @@ _NAMES = {
 _KEYWORDS = {name: re.compile(r"\b(?:" + term + r")\b", re.I) for name, term in _NAMES.items()}
 _IMAGE = {".jpg", ".jpeg", ".png", ".webp"}
 _REQUEST = re.compile(
-    r"^(?:(?:hello |hey )?(?:tee|genie|hive|hexgenie)\b[\s,.!:-]*)?"
+    r"^(?:(?:hello |hey )?(?:trollie|troll os|tee|genie|hive|hexgenie)\b[\s,.!:-]*)?"
     r"(?:(?:could|can|would) you )?(?:please )?", re.I
 )
 _NEGATION = re.compile(r"\b(?:don['’]t|do not|never|cancel|stop|undo|without|instead of)\b", re.I)

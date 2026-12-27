@@ -102,7 +102,7 @@ test('strength, material size, cell grid math, and localStorage persistence roun
   assert.deepEqual(readSavedLook(store), {id: 'ascii', amt: 1, size: 1})
 })
 
-test('Genie Arcane menu exposes all 27 looks with unique ids and invokes act.look / act.print', () => {
+test('Trollie Arcane menu exposes all 27 looks with unique ids and invokes act.look / act.print', () => {
   const calls = []
   const act = new Proxy({}, {get: (_, k) => (...a) => calls.push([k, ...a].join(' '))})
   const state = {

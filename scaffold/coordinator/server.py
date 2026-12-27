@@ -542,7 +542,7 @@ def create_app(
                 if use_dbos and photo_workflow.HAS_DBOS:
                     photo_workflow.shutdown_dbos()
 
-    app = FastAPI(title="HexGenieOS HIVE Coordinator", lifespan=lifespan)
+    app = FastAPI(title="Troll OS HIVE Coordinator", lifespan=lifespan)
     app.state.token = session_token
     app.state.hive_token = worker_token
     app.state.boot_token = launch_secret
@@ -4271,7 +4271,7 @@ def create_app(
             if pm.guest_active:
                 raise HTTPException(403, "Exit guest mode first.")
             if type(expected) is not int or expected != _f17_gates.profile_gen:
-                raise HTTPException(409, "The active profile changed. Reopen Genie.")
+                raise HTTPException(409, "The active profile changed. Reopen Trollie.")
 
     @app.post("/api/profiles")
     async def profiles_create(request: Request):
@@ -4319,7 +4319,7 @@ def create_app(
             raise HTTPException(423, "The Stop marker cannot be verified.") from None
         if (state["generation"] != review["control_generation"] or witness != review["hardware_stamp"]
                 or not state["stop_latched"] and witness is None):
-            raise HTTPException(409, "Stop changed. Reopen Genie.")
+            raise HTTPException(409, "Stop changed. Reopen Trollie.")
         _hardware_stop()
         return epoch
 
@@ -6865,7 +6865,7 @@ def create_app(
             "form": form,
             "visual_mode": visual_mode,
             "still_profile": still_profile,
-            "title": "HexGenie Mesh",
+            "title": "Troll OS Mesh",
             "subtitle": f"{paired_count} paired · {fresh_count} fresh · {active_leases} active",
             "actions": [{"id": "open_on_pc", "label": "Open on PC"}],
             "redacted": True,

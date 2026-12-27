@@ -160,7 +160,7 @@ test('Focus 11 Live Browser E2E: Coverage (W09c/U07/U04), Reforge (W15) & Device
 
   const grantNoticeText = await page.textContent('#hgReforgeGrantNotice')
   assert.ok(
-    grantNoticeText.includes('R3 Reforge code changes require an explicit user-signed Ed25519 grant — HIVE never auto-grants'),
+    grantNoticeText.includes('R3 Reforge code changes require an explicit user-signed Ed25519 grant: HIVE never auto-grants'),
     'renders explicit R3 Ed25519 grant notice'
   )
 

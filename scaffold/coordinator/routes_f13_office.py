@@ -313,7 +313,7 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 lines=lines,
                 output_path=str(output_path),
                 workspace_root=_get_workspace_root(),
-                author=str(body.get("author", "HexGenieOS")),
+                author=str(body.get("author", "Troll OS")),
             )
             return {"ok": True, "result": result}
         except Exception as exc:

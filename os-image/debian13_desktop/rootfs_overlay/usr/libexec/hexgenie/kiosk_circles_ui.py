@@ -36,7 +36,7 @@ class LibraryPanel:
         scroll.add(self.summary)
         self.box.pack_start(scroll, True, True, 0)
         actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        self.back = Gtk.Button(label="Back to Genie")
+        self.back = Gtk.Button(label="Back to Trollie")
         self.review = Gtk.Button(label="Review change")
         self.confirm = Gtk.Button(label="Confirm change", sensitive=False)
         owner._bind(self.back, lambda _: owner._leave_library())

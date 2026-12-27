@@ -175,17 +175,17 @@ test('all required Focus 12 exports, section IDs, control IDs, and invariant not
   )
   assert.ok(
     collectText(document.getElementById('hgFoundryGrantNotice'))
-      .includes('Adapter & compounding promotions require an explicit user-signed Ed25519 grant — HIVE never auto-promotes.'),
+      .includes('Adapter & compounding promotions require an explicit user-signed Ed25519 grant: HIVE never auto-promotes.'),
     'displays D10 Ed25519 grant notice'
   )
   assert.ok(
     collectText(document.getElementById('hgPublishNoDeployNotice'))
-      .includes('Local staging preview only — HIVE never pushes or deploys to public websites automatically.'),
+      .includes('Local staging preview only: HIVE never pushes or deploys to public websites automatically.'),
     'displays local staging only notice'
   )
   assert.ok(
     collectText(document.getElementById('hgMailOfflineNotice'))
-      .includes('Email accounts are off by default (R2) — local draft grouping only; nothing is sent.'),
+      .includes('Email accounts are off by default (R2): local draft grouping only; nothing is sent.'),
     'displays R2 offline mail notice'
   )
 })
@@ -468,7 +468,7 @@ test('offline file:// dormancy, missing optional methods, and rejected calls nev
     document.getElementById('notice').textContent = ''
     await document.getElementById(id).click()
     assert.ok(
-      document.getElementById('notice').textContent.includes('Offline on this device — coordinator unavailable.'),
+      document.getElementById('notice').textContent.includes('Offline on this device: coordinator unavailable.'),
       'offline notice for ' + id
     )
   }

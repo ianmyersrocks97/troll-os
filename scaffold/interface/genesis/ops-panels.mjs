@@ -4,7 +4,7 @@
 // Offline-first on file://; zero remote assets, zero raw HTML injection, calm plain-text copy.
 import { el, p, h, row, button, input, say } from './controls.mjs'
 
-const OFFLINE = 'Offline on this device — coordinator unavailable.'
+const OFFLINE = 'Offline on this device: coordinator unavailable.'
 const LOCAL_ONLY_NOTE = 'Strictly local P0 data. No network sync, no automatic posting, and historical workout scores stay untouched.'
 const HOLD_NOTE = 'Actual Budget (v26.12.0-alpine) and wger (2.7.0) are PINNED_NOT_PULLED; Bigcapital is kept external (HIVE-488); Firefly III is REJECTED_DUPLICATE; Dolibarr, ERPNext, and Twenty CRM are HOLD_UNTIL_NEEDED; all remain HOLD (D13 counsel).'
 

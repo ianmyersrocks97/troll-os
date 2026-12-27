@@ -39,13 +39,13 @@ export const BASE_ARENA_CUTOUT = Object.freeze({x0: -22, x1: 42, z0: 20, z1: 84}
 export const BASE_WORLD_BOUNDS = Object.freeze({minX: -90, maxX: 132, minZ: -130, maxZ: 90})
 export const BASE_WORLD_SPOTS = Object.freeze({
   homestead: {name: 'Homestead', x: 32, y: FLOOR, z: 45, yaw: 0, pitch: -0.05},
-  city: {name: 'City Plaza', x: -40, y: FLOOR, z: -11, yaw: 0.42, pitch: -0.04},
+  city: {name: 'Troll City', x: -40, y: FLOOR, z: -11, yaw: 0.42, pitch: -0.04},
   meadow: {name: 'Townie Meadow', x: 46, y: FLOOR, z: -14, yaw: -0.55, pitch: -0.04},
 })
 /** Not in the row below: it does not go off somewhere, it changes how he moves (sandbox/sky-fight.js). 9 lifts off, 0 sets him down. */
 export const SKY_SPELL = Object.freeze({id: 'genie.sky_fist', name: 'Sky Fist', key: '9', colour: '#ffb347'})
 export const BASE_SPELL_LOADOUT = Object.freeze([
-  {id: 'genie.cleave', name: 'Cleave', key: '1', colour: SPELLS['genie.cleave'][0]},
+  {id: 'genie.cleave', name: 'Troll Cleave', key: '1', colour: SPELLS['genie.cleave'][0]},
   {id: 'genie.blue', name: 'Blue', key: '2', colour: SPELLS['genie.blue'][0]},
   {id: 'genie.purple', name: 'Purple', key: '3', colour: SPELLS['genie.purple'][0]},
   {id: 'genie.domain', name: 'Domain', key: '4', colour: SPELLS['genie.domain'][0]},

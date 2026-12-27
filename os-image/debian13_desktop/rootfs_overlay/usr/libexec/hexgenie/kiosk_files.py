@@ -33,7 +33,7 @@ _LOCAL_NAME = re.compile(r"[\w\- ()@+,.'\[\]&#%!=;’–—]{1,220}")
 _CAPTURE = re.compile(r"(?:screen[ _.-]*(?:shot|capture|grab)|window[ _.-]*capture)", re.I)
 _PROFILE = re.compile(r"p_[0-9a-f]{12}")
 _INVALID = "This result failed verification. Check the task before trying again."
-_CHANGED = "This session changed. Reopen Genie."
+_CHANGED = "This session changed. Reopen Trollie."
 _PICK = "Choose up to 16 distinct, regular files totaling at most 8 MiB in your profile's Downloads folder."
 _MAX_INPUT = 8 << 20
 _MAX_OUTPUT = 32 << 20
