@@ -331,10 +331,12 @@ def test_file_conversion_keeps_text_only_and_never_runs_markup(tmp_path):
     with pytest.raises(ValueError):
         BY_ID[49].run({"source": "plan.md", "markdown": "# Surprise"}, tmp_path)
     assert _run(43, tmp_path, {"source": doc, "format": "pdf"})[0].endswith(".pdf")
-    (tmp_path / "wide.md").write_text("# 日本", encoding="utf-8")
-    wide = _run(42, tmp_path, {"template": "document", "source": "wide.md"})[0]
+    other = tmp_path / "wide"
+    other.mkdir()
+    (other / "wide.md").write_text("# 日本", encoding="utf-8")
+    wide = _run(42, other, {"template": "document", "source": "wide.md"})[0]
     with pytest.raises(Blocked):  # outside the PDF writer's Western character set
-        BY_ID[43].run({"source": wide, "format": "pdf"}, tmp_path)
+        BY_ID[43].run({"source": wide, "format": "pdf"}, other)
 
 
 def test_read_inputs_and_make_plain_text_pdf(tmp_path):
