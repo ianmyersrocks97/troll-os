@@ -213,6 +213,13 @@ def test_the_pack_stands_on_the_floor_and_carries_both_clips():
         K.build(textured(*animal(legs=("L_Fore", "R_Fore", "L_Hind"))), "three", "#ffffff")
 
 
+def test_a_shape_without_volume_is_refused_with_a_reason():
+    points, faces = animal()
+    for squash in ([1, 1, 0], [0, 1, 1], [1, 0, 0], [0, 0, 0], [np.nan, 1, 1]):
+        with np.errstate(all="ignore"), pytest.raises(A.NotAnAnimal, match="no volume"):
+            A.find(points * squash, faces)
+
+
 def test_every_view_gets_the_same_scale():
     pytest.importorskip("psutil")
     import generate_gods as gg

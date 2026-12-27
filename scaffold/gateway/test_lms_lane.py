@@ -92,3 +92,44 @@ def test_drop_only_unloads_the_named_member(lms):
     assert set(rows) == {GPT}
     with pytest.raises(big_model.Refused):
         lms_lane.drop(GPT)
+
+
+@pytest.mark.parametrize("failure", ["card", "commit", "reserve", "post_commit", None])
+def test_direct_vision_cannot_skip_card_or_commit_checks(lms, monkeypatch, failure):
+    model = "gemma-4-26b-a4b-it-qat"
+    rows, _ = lms
+    calls = []
+    def run(*args):
+        calls.append(args)
+        if args[0] == "ls":
+            # Even an inventory excluding the mmproj cannot reduce the floor.
+            return json.dumps([{"modelKey":model, "sizeBytes": 12 << 30}])
+        if args[0] == "load":
+            rows[model] = {"identifier":model}
+        elif args[0] == "unload":
+            del rows[args[1]]
+        return ""
+    def commit():
+        return (21 if failure == "commit" or (failure == "post_commit" and GPT not in rows) else 22) << 30
+    def capacity():
+        return {"total_mib": 14847 if failure == "card" else 16384,
+                "free_mib": 2047 if failure == "reserve" and model in rows else 8192}
+    monkeypatch.setattr(big_model, "available_commit", commit)
+    monkeypatch.setattr(vram_swap, "_run_lms", run)
+    monkeypatch.setattr(vram_swap, "sample_vram_mib", capacity)
+    monkeypatch.setattr(vram_swap, "_wait_for_free", lambda n: {"free_mib": n})
+    original = rows[GPT]
+    if failure:
+        with pytest.raises(big_model.Refused):
+            lms_lane.start(model, 4096)
+        assert set(rows) == {GPT} and not lms_lane._state_path().exists()
+        if failure in ("commit", "card"):
+            assert rows[GPT] is original
+        if failure != "reserve":
+            assert not any(c[0] == "load" for c in calls)
+    else:
+        lms_lane.start(model, 4096)
+        assert set(rows) == {model}
+        assert next(c for c in calls if c[0] == "load")[-2:] == ("--gpu", "0.4")
+        lms_lane.stop()
+        assert set(rows) == {GPT}

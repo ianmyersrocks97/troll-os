@@ -27,7 +27,7 @@ from scaffold.adapters_factory.f15_photo_v2 import (
     photo_v2_status,
     remove_background,
 )
-from scaffold.adapters_factory.media_3d import UnsafeMediaPathError
+from scaffold.adapters_factory.media_paths import UnsafeMediaPathError
 
 
 def _resolve_callable_or_val(val: Any, default: Any = None) -> Any:

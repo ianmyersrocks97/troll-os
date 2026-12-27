@@ -9,6 +9,7 @@ name="hg-coordinator"> tag inside the on-disk HexGenieOS.html; drift of any pinn
 from __future__ import annotations
 
 import argparse
+import base64
 import io
 import json
 import re
@@ -22,7 +23,8 @@ import common
 import payload_packager
 import trixie_pins
 import vendor_wheels
-from common import DEBS, LOCK, ROOM_INSTALL, RUNTIME, SCAFFOLD, canonical, need, sha256_bytes
+from common import DEBS, ROOM_INSTALL, REPORTS, SCAFFOLD, canonical, need, sha256_bytes
+from common import check_build_slot, checked_output, write_output
 
 Q_H_FILES = ("portal-board-jelly.mjs", "character-phone-sensor.mjs")
 
@@ -42,8 +44,11 @@ TEXT_SUFFIX = (".py", ".sh", ".json", ".yaml", ".yml", ".toml", ".cfg", ".conf",
                ".service", ".pth", ".ini", ".env", "")
 
 
-# Only exact SHA-256-pinned policy files may route "never-bundled" AGPL mentions out of agpl_hits.
+# The bridge only checks the policy and rejects a disallowed application.
+# Keep the exact byte pin even for the docstring that describes that refusal.
+BRIDGE_POLICY = "usr/lib/hexgenie/scaffold/v4_forge/app_bridge.py"
 PINNED_POLICY_FILES = {
+    BRIDGE_POLICY: "982c3a697ebe34ab9149aed16f141e72ea91e83653bee8b31043d226869cf6b9",
     "usr/lib/hexgenie/scaffold/adapters_factory/media_3d.py":
         "82bd3fee20bfbb3d5d584a83eedfcd4658395dfb0bdec58908c306c17d35b99d",
 }
@@ -58,7 +63,7 @@ MPL_SECONDARY = re.compile(
 )
 
 
-def scan_agpl(name: str, blob: bytes, policy: list | None = None):
+def scan_agpl(name: str, blob: bytes, policy: list | None = None, *, origin: int | None = None):
     hits = []
     pinned_ok = (
         policy is not None
@@ -69,7 +74,11 @@ def scan_agpl(name: str, blob: bytes, policy: list | None = None):
         ctx_b = blob[max(0, m.start() - 60): m.end() + 60]
         row = {"path": name, "match": m.group(0).decode("utf-8", "replace"),
                "context": ctx_b.decode("utf-8", "replace").replace("\n", " ")}
-        if pinned_ok and b"mellow" not in m.group(0).lower() and POLICY.search(blob[max(0, m.start() - 120): m.end() + 120]):
+        if origin is not None:
+            row["offset"] = origin + m.start()
+        bridge_doc = name == BRIDGE_POLICY and b"Zero AGPL entries in app_bridge.yaml (D13)." in ctx_b
+        if (pinned_ok and b"mellow" not in m.group(0).lower()
+                and (bridge_doc or POLICY.search(blob[max(0, m.start() - 120): m.end() + 120]))):
             policy.append(row)
         else:
             hits.append(row)
@@ -109,13 +118,60 @@ CHUNK = 4 << 20
 OVERLAP = 4096  # longer than any AGPL / secret match plus the 60-byte context window
 
 
-def scan_chunked(name: str, blob: bytes, policy: list | None = None):
+# A line of Base64 in Home Room spells a licence abbreviation by chance.
+# These three canonical payloads were identified in spatial/pack-lock.json
+# and spatial/boards/inventory.json. Keep scanning *all* the HTML including
+# those bytes, scan the decoded files too, and report the exact collisions.
+_ROOM_ASSETS = {
+    "loki-full": (2564600, "7faa9eeadfa8975442d11bcb19ad9f858187561b6267c08748ba6d01bf5d6932", b"AGpL2"),
+    "loki-lean": (1114532, "6d120447552cacf44de668b919d0f10478df47ee8aa30f4ba74c0d36d9af08ef", b"AGpL2"),
+    "relief-hera-scenes": (504544, "3e4d5c3dee86ba44efe21483d0e3b7ecd53652e50dc253371068f419bf4357cd", b"AGpl"),
+}
+
+
+def _room_collisions(blob):
+    reviewed = {}
+    for asset, (size, digest, expected) in _ROOM_ASSETS.items():
+        tag = f'<template id="{asset}">'.encode("ascii")
+        at = blob.find(tag)
+        if at < 0 or blob.find(tag, at + 1) >= 0:
+            continue
+        start = at + len(tag)
+        end = start + 4 * ((size + 2) // 3)
+        if not blob.startswith(b"</template>", end):
+            continue
+        encoded = blob[start:end]
+        try:
+            raw = base64.b64decode(encoded, validate=True)
+        except ValueError:
+            continue
+        if len(raw) != size or sha256_bytes(raw) != digest or base64.b64encode(raw) != encoded:
+            continue
+        if scan_agpl(asset, raw) or scan_secrets(asset, raw):
+            continue  # The original encoded hit stays blocking.
+        matches = list(AGPL.finditer(encoded))
+        if len(matches) == 1 and matches[0].group() == expected:
+            offset = start + matches[0].start()
+            reviewed[offset] = {"asset": asset, "sha256": digest, "bytes": size,
+                                "match": expected.decode("ascii"), "offset": offset}
+    return reviewed
+
+
+def scan_chunked(name: str, blob: bytes, policy: list | None = None, *, stats=None):
     """Scan every byte of a large blob in bounded overlapping chunks (no size-based skip)."""
     agpl, secrets, seen = [], [], set()
+    reviewed = _room_collisions(blob) if name == ROOM_INSTALL and stats is not None else {}
     for off in range(0, len(blob), CHUNK):
-        part = blob[max(0, off - OVERLAP): off + CHUNK + OVERLAP]
-        for h in scan_agpl(name, part, policy):
-            key = (h["match"], h["context"])
+        origin = max(0, off - OVERLAP)
+        part = blob[origin:off + CHUNK + OVERLAP]
+        for h in scan_agpl(name, part, policy, origin=origin):
+            offset = h.pop("offset")
+            if offset in reviewed and reviewed[offset]["match"] == h["match"]:
+                row = reviewed[offset]
+                if row not in stats.setdefault("room_encoding_matches", []):
+                    stats["room_encoding_matches"].append(row)
+                continue
+            key = (offset, h["match"])
             if key not in seen:
                 seen.add(key)
                 agpl.append(h)
@@ -129,7 +185,7 @@ def audit_files(files: dict[str, bytes], policy: list | None = None, stats: dict
     agpl, secrets, licences = [], [], {}
     for name, blob in sorted(files.items()):
         if len(blob) >= CHUNK:  # large files are scanned too (chunked), never skipped
-            a, s = scan_chunked(name, blob, policy)
+            a, s = scan_chunked(name, blob, policy, stats=stats)
             agpl += a
             secrets += s
             if stats is not None:
@@ -189,14 +245,34 @@ def firmware_notice(name, raw):
             "status": "local image only", "redistribution": "requires release review"}
 
 
+_SPEECH_NOTICE = "bf721eede49d50f84bd2c50f96888629ced572b66ad4087c7a224c4a5e1193bb"
+LOCAL_NOTICES = {
+    "pocketsphinx-en-us": "91659750a0e32efdc83de917f3012cff154e1fefabacf48228bb4993becda8d7",
+    "espeak-ng": _SPEECH_NOTICE, "espeak-ng-data": _SPEECH_NOTICE, "libespeak-ng1": _SPEECH_NOTICE,
+    "libpcaudio0": "05fdc049b7fb1b6f1f7013e5c68d0ddff2447cb5afcc215fb8c09155169bc41b",
+    "libsonic0": "c69b1356c1cd6695efdb5562f09e748e89dde311f3b8bf7beb030f46fa09e548",
+    "python3-psutil": "4dcac00171a77778be39f295a97d8471c99e68e77b53eab1445611a9ebb1c6ef",
+}
+
+
+def local_notice(name, raw):
+    need(raw and name in LOCAL_NOTICES and sha256_bytes(raw) == LOCAL_NOTICES[name],
+         "local tools copyright notice changed or missing")
+    need(not scan_agpl(f"deb:{name}/copyright", raw), "local tools notice failed the image licence gate")
+    return {"notice_sha256": LOCAL_NOTICES[name], "notice_path": f"/usr/share/doc/{name}/copyright",
+            "status": "local image only", "redistribution": "requires release review"}
+
+
 def audit_debs(lock: dict, debs: Path = DEBS, with_copyright: bool = True):
     trixie_pins.verify_cache(lock, debs)
     rows, hits = [], []
     for p in lock["packages"]:
         lic = []
         notice = {}
-        if with_copyright or p["component"] == "non-free-firmware":
-            cp = deb_copyright(debs / trixie_pins.deb_name(p))
+        if with_copyright or p["component"] == "non-free-firmware" or p["name"] in trixie_pins.LOCAL_EXTRA:
+            cp = deb_copyright(trixie_pins.package_path(p, debs))
+            if p["name"] in trixie_pins.LOCAL_EXTRA:
+                notice = local_notice(p["name"], cp)
             if p["component"] == "non-free-firmware":
                 notice = firmware_notice(p["name"], cp)
             lic = sorted(set(m.decode("utf-8", "replace").strip() for m in
@@ -210,14 +286,25 @@ def audit_debs(lock: dict, debs: Path = DEBS, with_copyright: bool = True):
 
 
 def run(payload: Path | None, with_copyright=True):
-    lock = json.loads(LOCK.read_text("utf-8"))
+    check_build_slot()
+    lock = trixie_pins.image_lock()
     vlock = json.loads(vendor_wheels.VLOCK.read_text("utf-8"))
     vendor_wheels.check(vlock)
-    if payload and payload.exists():
+    if payload is not None:
+        need(payload.is_file() and not payload.is_symlink() and payload.resolve() == payload.absolute(),
+             "expected a regular payload archive")
         with tarfile.open(payload) as t:
             files = {m.name: t.extractfile(m).read() for m in t.getmembers() if m.isfile()}
     else:
         files = {p: b for p, (b, _s) in payload_packager.entries().items()}
+    local_tools = lock["lock_sha256"] == trixie_pins.LOCAL_LOCK_SHA
+    expected = (trixie_pins.LOCAL_LOCK_SHA + "\n").encode("ascii") if local_tools else None
+    need(files.get(trixie_pins.LOCAL_RECEIPT) == expected, "local tools receipt differs from the selected image")
+    filters = files.get(payload_packager.DPKG_FILTER, b"")
+    if local_tools:
+        need(filters.endswith(payload_packager.SPEECH_DOC), "incomplete speech package file filter")
+    else:
+        need(payload_packager.SPEECH_DOC not in filters, "unexpected private speech package file filter")
     policy, stats = [], {}
     agpl, secrets, licences = audit_files(files, policy, stats)
     deb_rows, deb_hits = audit_debs(lock, with_copyright=with_copyright)
@@ -229,15 +316,23 @@ def run(payload: Path | None, with_copyright=True):
         "firmware": [r for r in deb_rows if r["component"] == "non-free-firmware"],
         "wheels": [{k: w[k] for k in ("name", "version", "filename", "sha256", "license")} for w in vlock["wheels"]],
         "wheel_metadata_licenses": licences,
+        "standalone_engines": payload_packager.checked_engines(files),
         "payload": {"files": len(files),
                     "manifest_sha256": sha256_bytes(canonical({p: sha256_bytes(b) for p, b in sorted(files.items())}))},
     }
+    if local_tools:
+        sbom["release_hold"] = {
+            "scope": "local image only", "redistribution": "blocked pending review",
+            "reasons": ["Resolve the libpcaudio0 GPL and LGPL notice discrepancy.",
+                        "The PocketSphinx English exception is only for the private D: test image.",
+                        "Review the corresponding source and GPL source offer before redistribution."]}
     sbom["sbom_sha256"] = sha256_bytes(canonical(sbom))
     result = {"agpl_hits": agpl + deb_hits, "secret_hits": secrets, "hg_coordinator_meta_in_html": meta,
               "debian_packages": len(deb_rows), "wheels": len(vlock["wheels"]), "payload_files": len(files),
               "sbom_sha256": sbom["sbom_sha256"], "agpl_policy_mentions": policy,
               "mellow_hits": sum("mellow" in h["match"].lower() for h in agpl + deb_hits),
               "owner_agpl_exception": owner_exceptions(files),
+              "room_encoding_matches": stats.get("room_encoding_matches", []),
               "large_files_scanned": stats.get("large_files_scanned", 0),
               "room_matches_pin": room_matches_pin(files)}
     result["copyright_scanned"] = with_copyright  # --no-copyright can never certify a pass
@@ -249,11 +344,15 @@ def run(payload: Path | None, with_copyright=True):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--payload", type=Path, default=None)
-    ap.add_argument("--out", type=Path, default=RUNTIME / "focus6-sbom.json")
+    ap.add_argument("--out", type=Path, default=REPORTS / "focus6-sbom.json")
     ap.add_argument("--no-copyright", action="store_true", help="skip per-.deb copyright scan (no dpkg-deb)")
     a = ap.parse_args(argv)
+    checked_output(a.out)
+    if a.out.parent == REPORTS:
+        need(REPORTS.is_dir() and REPORTS.resolve() == REPORTS,
+             "build the fresh isolated slot first, or specify --out for preflight")
     result, sbom = run(a.payload, with_copyright=not a.no_copyright)
-    a.out.write_text(json.dumps(sbom, indent=1, sort_keys=True), encoding="utf-8")
+    write_output(a.out, json.dumps(sbom, indent=1, sort_keys=True).encode("utf-8"))
     result["sbom"] = str(a.out)
     print(json.dumps(result, indent=1, sort_keys=True))
     return 0 if result["pass"] else 1

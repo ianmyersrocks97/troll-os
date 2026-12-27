@@ -5,7 +5,7 @@ import {selectedTierId} from '../tiers.mjs'
 import {splitAllowed} from '../genie-core.mjs'
 import {EMOTIONS,GUIDES,STYLES,PALETTES,LOCAL_PACK,drawPose,loadPair} from './boards.mjs'
 import {parseBeat} from './beat.mjs'
-import {projectWorld,offlineWorld,resolveAlias,WORLD_THEMES} from './world.mjs'
+import {readLiveWorld,offlineWorld,resolveAlias,WORLD_THEMES} from './world.mjs'
 import {HOME,MEMORY,keyOf,regionNote,labelFor,recordFor,parentOf,description,routesFor,branchLayout,workspaceShot,placeMarkers} from './navigation.mjs'
 import {createStage} from './stage.mjs'
 import {createPress} from './ink.mjs'
@@ -78,12 +78,13 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
   // Keep the offline view in this tab. A different tab, or an authenticated
   // room, must not inherit durable device preferences from an older build.
   const viewKey='hexgenie.room.view'
+  const liveMap=()=>coordinator.isKiosk?.()===true||coordinator.isLive()
   let options=initial
-  if(!coordinator.isLive())try{
+  if(!liveMap())try{
     const raw=sessionStorage.getItem(viewKey)
     if(raw)options=readOptions(raw)
   }catch{}
-  let model,view,stage,modal,markers,portrait,liveTimer,input,artToken=0,worldToken=0
+  let model,view,stage,modal,markers,portrait,cancelMap,input,artToken=0
   let godMount=null,godKey='',uiKey='',uiDirty=true,uiPasses=0,lastWheel=0 // marker pass state, see layoutMarkers
   let lastWork=null,waitDriver=null // H3: the last Z3 cursor, and the read-only wait observer (workspace.mjs)
   let selection=HOME,region=null,zone='Z2',lastFrame=null
@@ -120,7 +121,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
   function remember(){
     const {style,palette,detail,emotion,world}=model,guide=coming??model.guide,scene=coming?.first??model.scene
     options={style,palette,detail,guide:guide.id,emotion,scene,theme:world.theme}
-    if(!coordinator.isLive())try{sessionStorage.setItem(viewKey,JSON.stringify(options))}catch{}
+    if(!liveMap())try{sessionStorage.setItem(viewKey,JSON.stringify(options))}catch{}
   }
   function openDialog(title,...content){
     endPerformance()
@@ -134,7 +135,13 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     modal?.replaceChildren()
   }
   function report(info,anchors){
+    const shows=i=>i?.actual+' '+(i?.absent??''),changed=shows(lastFrame)!==shows(info)
     lastFrame=info
+    if(changed){                                              // 3D and the drawings show different things, or nothing
+      const at=markers.contains(document.activeElement)&&document.activeElement.dataset.anchor
+      syncBeacons()
+      if(at)Array.from(markers.children).find(b=>b.dataset.anchor===at)?.focus()
+    }
     if(coming&&info.actual!=='3D')queueMicrotask(settle)      // nobody can walk in any more
     view.dataset.mode=info.actual;view.dataset.source=info.source
     view.dataset.frames=String(info.frames)
@@ -147,6 +154,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     if(R.status.textContent!==status)R.status.textContent=status
     R.retry.hidden=!info.reason||model.stopped
     updateShow()
+    R.portraitButton.disabled=!!info.absent?.includes('guide')
     R.lens.paint()
     layoutMarkers(anchors)
     syncTruth()
@@ -157,7 +165,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     b.append(el('span',{'aria-hidden':'true'},'◇'),text(title))
     return b
   }
-  const propTitle=()=>model.style==='3D'?model.guide.carries:model.guide.frames[model.guide.prop-1].title
+  const propTitle=()=>(lastFrame?.actual??model.style)==='3D'?model.guide.carries:model.guide.frames[model.guide.prop-1].title
   function syncBeacons(){uiDirty=true
     if(model.nodes){
       markers.replaceChildren(...model.nodes.map(n=>beacon(n.id,n.title,
@@ -167,8 +175,8 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     }else{
       markers.replaceChildren(...(R.treeLink.disabled?[]:[beacon('tree','World tree',overview,'Explore World tree')]),
         ...(recordFor(model.world,MEMORY)?[beacon('book','Notes',()=>select(MEMORY),'Open Notes')]:[]),
-        beacon('prop',propTitle(),()=>setFocus('prop'),'Inspect '+propTitle()),
-        beacon('guide',model.guide.name,()=>setFocus('guide'),'Focus on '+model.guide.name))
+        ...(lastFrame?.absent?.includes('prop')?[]:[beacon('prop',propTitle(),()=>setFocus('prop'),'Inspect '+propTitle())]),
+        ...(lastFrame?.absent?.includes('guide')?[]:[beacon('guide',model.guide.name,()=>setFocus('guide'),'Focus on '+model.guide.name)]))
     }
     R.wide.hidden=model.focus==='wide'&&zone!=='Z3'
   }
@@ -392,7 +400,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     if(key===godKey)return
     godKey=key
     const bytes=templatePackBytes(packTemplateId(model.guide.id,model.detail))
-    godMount.offer(bytes).then(state=>{
+    godMount.offer(bytes,{god:model.guide.id,quality:model.detail==='Lean'?'lean':'full'}).then(state=>{
       if(!view||godKey!==key)return
       syncTruth()
     })
@@ -648,20 +656,18 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     R.connection.setAttribute('aria-label',s)
     R.connection.dataset.truth=s;syncTruth()
   }
-  async function refreshWorld(theme){
-    const request=++worldToken
-    clearTimeout(liveTimer)
-    if(!coordinator.isLive()){
+  function refreshWorld(theme){
+    cancelMap?.()
+    if(!liveMap()){
       model.world=offlineWorld(theme||options.theme)
       status('Local map')
-    }else{
-      status('Connecting')
-      let done=false
-      const fail=()=>{
-        if(!view||request!==worldToken||done)return
-        done=true
-        // Never substitute a complete Pantheon menu for a failed authorized
-        // read. Keep only the local Home view and retry affordance.
+      showWorld()
+      return
+    }
+    status('Connecting')
+    cancelMap=readLiveWorld(coordinator,theme,world=>{
+      if(!world){
+        // Keep only Home and the retry button after a failed authorized read.
         const basic=offlineWorld('plain','butler')
         model.world={...basic,places:basic.places.filter(p=>p.id===HOME),
           domains:[],positions:[],controls:{}}
@@ -669,17 +675,14 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
         status('Map unavailable')
         R.places.disabled=R.treeLink.disabled=true
         toRoom()
+        return
       }
-      liveTimer=setTimeout(fail,4000)
-      try{
-        const data=await coordinator.getSlotsWorld(theme)
-        if(!view||request!==worldToken||done)return
-        model.world=projectWorld(data)
-        done=true
-        clearTimeout(liveTimer)
-        status('HIVE connected')
-      }catch{fail();return}
-    }
+      model.world=world
+      status('HIVE connected')
+      showWorld()
+    })
+  }
+  function showWorld(){
     R.places.disabled=R.treeLink.disabled=false
     if(!recordFor(model.world,selection)){
       selection=HOME
@@ -700,7 +703,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     endPerformance()
     if(reason==='stop'){pauseView(true);waitDriver?.observe({type:'stop_watching'});clearNotice()}
     pendingTree=false
-    ++worldToken;clearTimeout(liveTimer)
+    cancelMap?.()
     if(reason!=='stop'){
       options=initial;lastWork=null
       selection=HOME;region=null;zone='Z2'
@@ -730,8 +733,8 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     endPerformance();waitDriver?.stop();waitDriver=null
     pendingTree=false
     document.removeEventListener('visibilitychange',onVisibility)
-    ++artToken;++worldToken
-    clearTimeout(liveTimer);dismiss();clearNotice()
+    ++artToken
+    cancelMap?.();dismiss();clearNotice()
     godMount?.dispose();godMount=null;godKey=''
     stage?.dispose();stage=null;model=null;observeSink?.(null)
     view=null;markers=null;modal=null;lastFrame=null;portrait=null;input=null
@@ -742,7 +745,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     if(!view||!stopped)return
     pauseView(false)
     model.stopped=false
-    stage.resume();sync();refreshWorld(coordinator.isLive()&&R.places.disabled?undefined:model.world.theme)
+    stage.resume();sync();refreshWorld(liveMap()&&R.places.disabled?undefined:model.world.theme)
   }
   // H4 input side: the InputSignal stream reaches the room only as view events
   // through the same navigation functions as the buttons. Proposals are counted
@@ -776,7 +779,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
   }
   function open(){
     if(view)return view
-    const live=coordinator.isLive()
+    const live=liveMap()
     const world=offlineWorld(options.theme,live?'butler':'pantheon')
     selection=HOME;zone='Z2';region=null
     if(live){
@@ -862,7 +865,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
       block('roomAlert',R.status,R.retry,R.waitBox)) // the wait note sits under the stage, in view on a phone too
     R.portrait=el('canvas',{role:'img'})
     portrait=createPress(R.portrait)
-    const portraitButton=label(button('',()=>setFocus('guide'),'roomPortrait'),'Inspect guide')
+    const portraitButton=R.portraitButton=label(button('',()=>setFocus('guide'),'roomPortrait'),'Inspect guide')
     portraitButton.append(R.portrait)
     R.name=button('',showGuides,'roomName')
     R.role=text('','roomRole')

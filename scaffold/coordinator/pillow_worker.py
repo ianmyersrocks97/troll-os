@@ -129,6 +129,33 @@ def plan_dimensions(src_w: int, src_h: int, params: dict[str, Any]) -> dict[str,
     return {"width": out_w, "height": out_h, "crop": (x, y, x + w, y + h)}
 
 
+def validate_still(raw_bytes: bytes, params: dict[str, Any]) -> None:
+    """Check a complete, decodable source and the output geometry before a tile stores any bytes."""
+    if not raw_bytes or len(raw_bytes) > MAX_INPUT_BYTES:
+        raise ValueError("Input photo empty or exceeds 16 MiB limit")
+    if not HAS_PIL:
+        # The isolated worker uses the same decoder and bounds on a host without Pillow.
+        resize_still(raw_bytes, params)
+        return
+    formats = ("PNG", "JPEG", "WEBP")
+    try:
+        with Image.open(io.BytesIO(raw_bytes), formats=formats) as im:
+            if im.width * im.height > MAX_INPUT_PIXELS or getattr(im, "is_animated", False):
+                raise ValueError("Choose a single still image up to 20 megapixels")
+            # A decoder can recover a prefix even when the final block was never received.
+            if ((im.format == "PNG" and not raw_bytes.endswith(b"\x00\x00\x00\x00IEND\xaeB\x60\x82"))
+                    or (im.format == "JPEG" and b"\xff\xd9" not in raw_bytes[-16:])
+                    or (im.format == "WEBP" and int.from_bytes(raw_bytes[4:8], "little") + 8 != len(raw_bytes))):
+                raise ValueError("Incomplete photo")
+            im.verify()
+        with Image.open(io.BytesIO(raw_bytes), formats=formats) as im:
+            im.load()
+            size = ImageOps.exif_transpose(im).size
+    except (Image.DecompressionBombError, OSError, SyntaxError, EOFError, ValueError) as exc:
+        raise ValueError("Select complete JPEG, PNG or WebP still photos up to 20 megapixels") from exc
+    plan_dimensions(*size, validate_params(params))
+
+
 def _resize_in_process(raw_bytes: bytes, params: dict[str, Any]) -> dict[str, Any]:
     if not HAS_PIL:
         raise RuntimeError("Pillow is not installed in this Python environment")

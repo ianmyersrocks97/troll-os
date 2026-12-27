@@ -61,7 +61,7 @@ class SampleVram(unittest.TestCase):
         proc = SimpleNamespace(returncode=0, stdout="1024, 16376, 15352\n", stderr="")
         with mock.patch.object(vram_swap.subprocess, "run", return_value=proc) as run:
             self.assertEqual(vram_swap.sample_vram_mib(), smi(1024, 16376, 15352))
-        run.assert_called_once_with(vram_swap.SMI_QUERY, capture_output=True, text=True, check=False, creationflags=vram_swap.OWN_CONSOLE)
+        run.assert_called_once_with(vram_swap.SMI_QUERY, capture_output=True, text=True, check=False, creationflags=vram_swap.OWN_CONSOLE, timeout=15)
 
     def test_nonzero_exit_raises(self):
         proc = SimpleNamespace(returncode=1, stdout="", stderr="driver gone")
@@ -127,7 +127,20 @@ class LmsCommands(unittest.TestCase):
             vram_swap.restore_lmstudio()
         run.assert_called_once_with(
             [str(Path("lms.exe")), "load", "openai/gpt-oss-20b", "-c", "8192", "--parallel", "4", "-y"],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", check=False, creationflags=vram_swap.OWN_CONSOLE)
+            capture_output=True, text=True, encoding="utf-8", errors="replace", check=False, creationflags=vram_swap.OWN_CONSOLE,
+            timeout=360)
+
+    def test_bounded_inventory_and_telemetry(self):
+        with mock.patch.object(vram_swap, "find_lms", return_value=Path("lms.exe")), \
+                mock.patch.object(vram_swap.subprocess, "run",
+                                  side_effect=vram_swap.subprocess.TimeoutExpired("probe", 5)) as run:
+            for action, expected in (("ps", 30), ("ls", 45), ("unload", 90), ("load", 360)):
+                with self.assertRaises(RuntimeError):
+                    vram_swap._run_lms(action)
+                self.assertEqual(run.call_args.kwargs["timeout"], expected)
+            with self.assertRaises(RuntimeError):
+                vram_swap.sample_vram_mib()
+            self.assertEqual(run.call_args.kwargs["timeout"], 15)
 
     def test_lms_failure_raises(self):
         proc = SimpleNamespace(returncode=1, stdout="", stderr="boom")
@@ -158,12 +171,22 @@ class LoopbackGuard(unittest.TestCase):
             opener.assert_called_once_with(base.rstrip("/") + "/unload", timeout=60)
 
 
+def private_machine(test):
+    """Keep simulated swaps on their own lock and lane directory, even during a live render."""
+    from scaffold.gateway import big_model
+    test.enterContext(mock.patch.object(vram_swap, "_GPU_RESOURCE", "HX-test-" + test.evidence.name))
+    test.enterContext(mock.patch.object(big_model, "declaration",
+                                        return_value=({"data_path": str(test.evidence)}, {})))
+    test.enterContext(mock.patch.dict(os.environ, XDG_RUNTIME_DIR=str(test.evidence)))
+
+
 class ExclusiveSession(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.evidence = Path(tmp.name)
         self.calls = []
+        private_machine(self)
 
         def lmstudio_unload():
             self.calls.append("lmstudio-unload")
@@ -283,6 +306,7 @@ class WatermarkIntegration(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.evidence = Path(tmp.name)
         self.calls = []
+        private_machine(self)
         for name, ret in (("unload_lmstudio", ""), ("unload_llama_swap", b""), ("restore_lmstudio", "")):
             patch = mock.patch.object(vram_swap, name, side_effect=lambda *a, _n=name, _r=ret, **k:
                                       self.calls.append(_n) or _r)
@@ -345,9 +369,20 @@ class Status(unittest.TestCase):
         self.assertEqual(out["vram"], smi(1200, 16376, 15176))
         self.assertEqual(out["lmstudio"]["ps"], [{"model": "openai/gpt-oss-20b"}])
         run.assert_called_once_with([str(Path("lms.exe")), "ps", "--json"],
-                                    capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+                                    capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
+                                    timeout=30, creationflags=vram_swap.OWN_CONSOLE)
         unload.assert_not_called()
         restore.assert_not_called()
+
+    def test_status_inventory_timeout_returns_partial_snapshot(self):
+        with mock.patch.object(vram_swap, "sample_vram_mib", return_value={"free_mib": 4321}), \
+                mock.patch.object(vram_swap, "find_lms", return_value=Path("lms.exe")), \
+                mock.patch.object(vram_swap.subprocess, "run",
+                                  side_effect=vram_swap.subprocess.TimeoutExpired("ps", 30)):
+            out = vram_swap.status()
+        self.assertIsNone(out["lmstudio"]["ps"])
+        self.assertIn("ps_error", out["lmstudio"])
+        self.assertEqual(out["vram"]["free_mib"], 4321)
 
     def test_status_tolerates_missing_smi(self):
         with mock.patch.object(vram_swap, "sample_vram_mib", side_effect=RuntimeError("no gpu")), \

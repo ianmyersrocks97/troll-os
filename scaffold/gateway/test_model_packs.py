@@ -71,3 +71,29 @@ def test_unpinned_model_version_not_matched_by_substring():
 
     pinned = mp.evaluate_model_availability("Nanbeige4.3-3B-Q4_K_M", "daily_coexistence", pins_models=pins_models, hw_files=[])
     assert pinned["available"] is True and pinned["pin_key"] == "nanbeige"
+
+
+def test_bsd_isc_and_invalid_hash_refused_and_windows_paths_match_on_posix():
+    for lic in ("bsd-3-clause", "bsd-2-clause", "isc"):
+        out = mp.evaluate_model_availability(
+            "m-bsd",
+            "daily_coexistence",
+            pins_models={"m-bsd": {"sha256": "a" * 64, "license": lic, "status": "ADMITTED"}},
+            hw_files=[],
+        )
+        assert out["available"] is False and "license_not_cleared" in out["reasons"]
+
+    for bad_hash in ("not-a-hash", "1234", "g" * 64):
+        out = mp.evaluate_model_availability(
+            "m-badhash",
+            "daily_coexistence",
+            pins_models={"m-badhash": {"sha256": bad_hash, "license": "apache-2.0", "status": "ADMITTED"}},
+            hw_files=[],
+        )
+        assert out["available"] is False and "missing_hash_pin" in out["reasons"]
+
+    # Windows backslash path from hardware_profile.json must match regardless of host OS path parser.
+    assert mp._path_basename(r"D:\Models\lmstudio\Ornith-1.0-9B-Q4_K_M.gguf") == "Ornith-1.0-9B-Q4_K_M.gguf"
+    hw_win = [{"path": r"D:\Models\Ornith-1.0-9B-Q4_K_M.gguf", "admitted": False}]
+    hits = mp._match_hw_files("ornith-1.0-9b", hw_win)
+    assert len(hits) == 1 and hits[0]["admitted"] is False

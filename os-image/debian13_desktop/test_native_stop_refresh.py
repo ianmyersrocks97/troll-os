@@ -1,0 +1,158 @@
+"""Live STOP revocation of an already-open GTK draft through the native client."""
+from pathlib import Path
+from queue import Queue
+import sys
+from types import SimpleNamespace
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parents[1]), str(HERE / "rootfs_overlay/usr/libexec/hexgenie")]
+
+
+@pytest.fixture
+def local(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    import kiosk_intent as native
+    from scaffold.coordinator import native_stop
+    from scaffold.coordinator.server import create_app
+    from scaffold.voice import local_speech, tts
+
+    marker = tmp_path / "STOP"
+    monkeypatch.setattr(native_stop, "marker_for", lambda _: marker)
+    monkeypatch.setattr(native, "HARDWARE_STOP", str(marker))
+    probes = []
+
+    def probe(**_):
+        probes.append(1)
+        return {"ready": False, "engine": None}
+
+    monkeypatch.setattr(local_speech, "readiness", probe)
+    monkeypatch.setattr(tts, "output_readiness", probe)
+    html = tmp_path / "desk.html"
+    html.write_text("<title>Test</title>", encoding="utf-8")
+    app = create_app(tmp_path / "state", html_path=html, token="user-test", hive_token="worker-test",
+                     use_dbos=False)
+    with TestClient(app, base_url="http://127.0.0.1:8765", headers={"X-HG-Token": "user-test"}) as client:
+        reads = []
+
+        class Pipe:
+            def __init__(self, sock, timeout):
+                assert sock == native.COORD_SOCK
+
+            def request(self, method, path, body, headers):
+                assert method == "GET" and body is None
+                reads.append((path, headers.get("X-HG-Stop-Status")))
+                self.reply = client.get(path, headers=headers)
+
+            def getresponse(self):
+                return SimpleNamespace(status=self.reply.status_code, read=lambda n: self.reply.content[:n])
+
+            def close(self):
+                pass
+
+        monkeypatch.setattr(native, "UnixHTTPConnection", Pipe)
+        intent = native.NativeIntent()
+        intent._store = SimpleNamespace(refresh=lambda: "user-test", uds=native.COORD_SOCK)
+        yield SimpleNamespace(client=client, intent=intent, reads=reads, marker=marker, probes=probes)
+        intent.close()
+
+
+def test_stop_monitor_no_inventory_and_no_renderer_or_worker_authority(local):
+    def health(**extra):
+        reply = local.client.get("/api/health", headers={"X-HG-Stop-Status": "epoch", **extra})
+        assert reply.status_code == 200 and "no-store" in reply.headers["Cache-Control"]
+        return reply.json()
+
+    first = health()
+    assert set(first) == {"ok", "native_stop"} and not first["native_stop"]["latched"]
+    assert "native_stop" not in health(**{"X-HG-Read-Only-Kiosk": "1"})
+    assert "native_stop" not in health(**{"X-HG-Token": "worker-test"})
+    assert not local.probes
+    assert local.client.post("/api/stop", json={}).status_code == 200
+    second = health()["native_stop"]
+    assert second["latched"] and second["stop_generation"] > first["native_stop"]["stop_generation"]
+    assert not local.probes
+
+
+@pytest.mark.parametrize("mode", ["unchanged", "hardware", "software", "cleared", "pending", "recovery"])
+def test_open_dialog_rejects_revoked_drafts_without_clearing_stop(local, mode):
+    from kiosk_intent_ui import IntentDialog
+
+    if mode == "recovery":
+        assert local.client.post("/api/stop", json={}).status_code == 200
+    _, review = local.intent.status()
+    assert (review is not None) == (mode == "recovery")
+    assert ("/api/health", "1") in local.reads
+    local.reads.clear()
+    local.probes.clear()
+    if mode == "hardware":
+        local.marker.write_bytes(b"test marker")
+        local.marker.chmod(0o600)
+    elif mode in {"software", "cleared", "pending"}:
+        assert local.client.post("/api/stop", json={}).status_code == 200
+        if mode == "cleared":
+            assert local.client.post("/api/system/clear-stop", json={}).json()["stop_latched"] is False
+
+    idle = Queue()
+    ui = IntentDialog.__new__(IntentDialog)
+    ui._ready = True
+    ui._current = lambda: True
+    ui._intent = local.intent
+    ui._checking = ui._reset_document = False
+    ui._busy = ui._poll_job = mode == "pending"
+    ui._library = ui._selection = ui._version = None
+    ui._stopped = review is not None
+    ui._idle = lambda fn, *args: idle.put((fn, args))
+    ui.dialog = SimpleNamespace(destroy=local.intent.close)
+    assert ui._refresh() is True
+    callback, args = idle.get(timeout=12)
+    assert callback(*args) is False
+    assert not ui._checking
+    assert local.intent.closed.is_set() == ui._reset_document == (mode not in {"unchanged", "recovery"})
+    assert not local.probes
+    if review is None:
+        assert ("/api/health", "epoch") in local.reads
+    if mode in {"software", "recovery", "pending"}:
+        assert local.client.get("/api/health", headers={"X-HG-Stop-Status": "epoch"}).json()["native_stop"]["latched"]
+    if mode == "hardware":
+        assert local.marker.read_bytes() == b"test marker"
+
+
+@pytest.mark.parametrize("mode", ["busy", "stale", "unreadable", "recovery", "closed"])
+def test_marker_revokes_without_waiting_for_coordinator(local, monkeypatch, mode):
+    from kiosk_intent_ui import IntentDialog
+    import kiosk_intent as native
+
+    ui = IntentDialog.__new__(IntentDialog)
+    ui._intent = local.intent
+    ui._busy = ui._checking = True
+    ui._ready = mode != "stale"
+    ui._reset_document = ui._stopped = False
+    shutdowns = []
+
+    def destroy():
+        shutdowns.append("closed")
+        local.intent.close()
+
+    ui.dialog = SimpleNamespace(destroy=destroy)
+    local.reads.clear()
+    assert ui._watch_stop() is True
+    if mode == "closed":
+        local.intent.close()
+    ui._stopped = mode == "recovery"
+    if mode == "unreadable":
+        def unreadable(_):
+            raise PermissionError()
+        # Replace only the client's binding, never the shared os module.
+        monkeypatch.setattr(native, "os", SimpleNamespace(lstat=unreadable))
+    else:
+        local.marker.write_bytes(b"local marker")
+    assert ui._watch_stop() is False
+    assert ui._watch_stop() is False
+    revoke = mode not in ("closed", "recovery")
+    assert ui._reset_document is revoke
+    assert len(shutdowns) == int(revoke)
+    assert not local.reads
+    if mode != "unreadable":
+        assert local.marker.read_bytes() == b"local marker"

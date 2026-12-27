@@ -75,7 +75,7 @@ export function createGodMount({
     return {...state}
   }
 
-  async function offer(input) {
+  async function offer(input, wanted) {
     const ticket = ++token
     dropSlice()
     probeWebGPU(globalThis.navigator, log)
@@ -103,7 +103,7 @@ export function createGodMount({
     let slice
     try {
       slice = await createSlice({
-        THREE, GLTFLoader, source: chunkSource(bytes), bytes, host, log,
+        THREE, GLTFLoader, source: chunkSource(bytes), bytes, wanted, host, log,
         fallbackLabel: FALLBACK_LABEL,
       })
     } catch (error) {

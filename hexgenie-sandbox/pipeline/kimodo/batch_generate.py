@@ -71,11 +71,7 @@ def enforce_kimodo_hold(sandbox_override: bool, pinned_manifest: Path | None) ->
 def bake_procedural(output_dir: Path, required_mib: int = 0) -> list[Path]:
     guard = VramGuard()
     try:
-        snap = guard.snapshot()
-        if snap.available:
-            guard.require_budget(required_mib)
-    except VramBudgetError:
-        raise
+        guard.require_budget(required_mib)
     finally:
         guard.close()
 
@@ -106,15 +102,21 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    backend = "procedural" if args.bake_procedural else args.backend
     try:
         prompts_path = reject_cli_path(args.prompts, SANDBOX_ROOT, must_exist=True)
-        load_json(prompts_path)
+        prompts = load_json(prompts_path)
+        clips = prompts.get("clips")
+        if not isinstance(clips, list) or len(clips) != len(CLIP_JOBS):
+            raise ValueError("expected one prompt per starter clip")
+        for clip, job in zip(clips, CLIP_JOBS):
+            fields = ("ability_id", "clip_file", "duration_ms")
+            if not isinstance(clip, dict) or tuple(clip.get(k) for k in fields) != job:
+                raise ValueError(f"invalid prompt binding for {job[0]}")
         output_dir = reject_cli_path(args.output_dir, SANDBOX_ROOT)
         pinned = None
         if args.pinned_manifest:
             pinned = reject_cli_path(args.pinned_manifest, SANDBOX_ROOT, must_exist=False)
-        if backend == "kimodo":
+        if args.backend == "kimodo":
             enforce_kimodo_hold(bool(args.sandbox_override), pinned)
         written = bake_procedural(output_dir, required_mib=args.required_mib)
     except KimodoHoldError as exc:

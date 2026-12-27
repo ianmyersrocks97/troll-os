@@ -40,14 +40,13 @@ test('coordinator-client exposes /api/comp/* methods and stays dormant offline',
   await assert.rejects(() => client.planIntent('hello'), /Offline mode/)
 })
 
-test('main.mjs keeps closed-grammar STOP before planIntent and enforces keyboard/pointer modality (A9)', () => {
-  const mainSrc = readFileSync(join(here, 'main.mjs'), 'utf8')
+test('main.mjs keeps closed-grammar STOP before the intent runner; approval needs a trusted key or pointer (A9)', () => {
+  const mainSrc = readFileSync(join(here, 'main.mjs'), 'utf8'), runner = readFileSync(join(here, 'intent-runner.mjs'), 'utf8')
   const stopIdx = mainSrc.indexOf("if(key==='stop'||key==='cancel'||key==='pause')")
-  const planIdx = mainSrc.indexOf('coordinator.planIntent(typed)')
-  assert.ok(stopIdx > 0 && planIdx > stopIdx, 'closed STOP command must execute before planIntent')
-  assert.match(mainSrc, /const modality=e\?\.detail===0\?'keyboard':'pointer'/)
-  assert.match(mainSrc, /confirmIntent\(pid,modality,planSha\)/)
-  assert.match(mainSrc, /Steps: '/)
-  assert.doesNotMatch(mainSrc, /confirmIntent\([^)]*'voice'/)
+  const planIdx = mainSrc.indexOf('genieRunner.runIntent(typed)')
+  assert.ok(stopIdx > 0 && planIdx > stopIdx, 'closed STOP command must execute before the runner plans')
+  assert.match(runner, /if\(confirm\.disabled\|\|token!==epoch\|\|!e\.isTrusted\)return/)
+  assert.match(runner, /confirmIntent\(proposal\.t2_proposal\.id,e\.detail===0\?'keyboard':'pointer',proposal\.plan_sha256\)/)
+  assert.doesNotMatch(mainSrc + runner, /confirmIntent\([^)]*'voice'/)
   assert.match(mainSrc, /hg-focus-intent/)
 })

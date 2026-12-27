@@ -4,6 +4,12 @@
 const CALL = 'hg-kiosk-call'
 const REPLY = 'hg-kiosk-reply'
 
+// Only fixed, read-only requests retry through a host restart. While the
+// ready file is being replaced, the host may return a token or JSON error.
+const RETRY_READ = new Set(['disconnect', 'not_ready', 'missing_token', 'stale_token', 'coordinator_error', 'malformed'])
+
+export function canRetryKioskRead(error) { return RETRY_READ.has(error?.code) }
+
 export function hasKioskBridge(doc = globalThis.document) {
   return doc?.documentElement?.getAttribute?.('data-hg-kiosk') === '1'
 }
@@ -26,15 +32,23 @@ export function createKioskTransport({
     pending.delete(msg.id)
     wait(msg)
   }
+  const waiting = new Set()
+  function onReady() {
+    if (!hasKioskBridge(doc)) return
+    live = true
+    const handlers = [...waiting]
+    waiting.clear()
+    for (const fn of handlers) fn()
+  }
+  doc?.addEventListener?.('hg-kiosk-ready', onReady)
   doc?.addEventListener?.(REPLY, onReply)
 
   function call(payload) {
-    if (!live && !hasKioskBridge(doc)) {
+    if (!hasKioskBridge(doc)) {
       const err = Error('Offline mode: no local HIVE Coordinator')
       err.code = 'disconnect'
       return Promise.reject(err)
     }
-    live = true
     const id = 'k' + (++seq)
     const body = {...payload, id}
     return new Promise((resolve, reject) => {
@@ -54,6 +68,7 @@ export function createKioskTransport({
           reject(err)
           return
         }
+        live = true
         resolve(msg.result)
       })
       // Prefer the isolated-world adapter. Tests may post through a fake handler
@@ -73,6 +88,11 @@ export function createKioskTransport({
 
   return {
     isLive: () => live && hasKioskBridge(doc),
+    whenReady(fn) {
+      if (hasKioskBridge(doc)) fn()
+      else waiting.add(fn)
+      return () => waiting.delete(fn)
+    },
     markOffline() { live = false },
     req(path, {method = 'GET', body} = {}) {
       return call({handler: 'hg', method, path, body: body === undefined ? null : body})
@@ -84,7 +104,9 @@ export function createKioskTransport({
       return call({handler: 'hg', method: 'GET', path: '/api/kiosk/resync', body: null})
     },
     close() {
+      doc?.removeEventListener?.('hg-kiosk-ready', onReady)
       doc?.removeEventListener?.(REPLY, onReply)
+      waiting.clear()
       pending.clear()
     },
   }
@@ -97,7 +119,7 @@ export async function kioskReq(kiosk, path, {method = 'GET', body, rawResponse =
   } catch (err) {
     if (err?.code === 'disconnect' || /Offline mode/.test(String(err?.message || err))) {
       kiosk.markOffline?.()
-      throw Error('Offline mode: no local HIVE Coordinator')
+      throw Object.assign(Error('Offline mode: no local HIVE Coordinator'), {code: 'disconnect'})
     }
     throw err
   }
@@ -107,15 +129,21 @@ export function pollKiosk(kiosk, fetchOnce, onEvent, {onError, reconnectMs = 0} 
   let closed = false
   const tick = async () => {
     while (!closed) {
+      let event, received = false
       try {
-        onEvent(await fetchOnce())
+        event = await fetchOnce()
+        received = true
       } catch (err) {
         if (closed) break
+        const retry = canRetryKioskRead(err)
+        if (retry) kiosk.markOffline?.()
         onError?.(err)
-        kiosk.markOffline?.()
-        break
+        if (!retry) break
       }
-      if (!(reconnectMs > 0)) break
+      if (received && !closed) {
+        try { onEvent(event) } catch (err) { onError?.(err); break }
+      }
+      if (closed || !(reconnectMs > 0)) break
       await new Promise(r => setTimeout(r, reconnectMs))
     }
   }

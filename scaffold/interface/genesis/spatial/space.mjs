@@ -4,7 +4,7 @@ import * as THREE from 'spatial-three'
 import {GLTFLoader} from 'spatial-loader'
 import {bindContextRecovery} from '../powervr-agui-adapter.mjs'
 import {createTemple} from './temple.mjs'
-import {createBoardFigure} from './board-figure.mjs'
+import {createBoardFigure,firstShown} from './board-figure.mjs'
 import {createOrrery} from './orrery.mjs'
 import {branchLayout,chartFx} from './navigation.mjs'
 import {chartIdentity, pruneCharts} from './chart-cache.mjs'
@@ -24,7 +24,7 @@ async function readGuide(god,lean){
   const text=document.getElementById(id)?.content.textContent
   if(!text||text.length>5600000)throw Error('Guide unavailable')
   const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(text):Uint8Array.from(atob(text),c=>c.charCodeAt(0))
-  return loadGuidePack(THREE,GLTFLoader,bytes.buffer)
+  return loadGuidePack(THREE,GLTFLoader,bytes.buffer,{god,quality:lean?'lean':'full'})
 }
 
 const projected=(pos,camera)=>{
@@ -183,7 +183,7 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
   function dress(member){
     const made=resolveGodRoom(THREE,{god:member.god,lean:member.lean,light:member.light})
     const item=member.alive&&!made.root.userData.relic&&showItem(member.asset.root,made)
-    return {...made,key:member.key,dispose(){item&&[item.material].flat().forEach(m=>m.dispose());made.dispose()}}
+    return {...made,key:member.key,god:member.god,item,dispose(){item&&[item.material].flat().forEach(m=>m.dispose());made.dispose()}}
   }
   function useRoom(next){
     if(next===room)return
@@ -204,9 +204,14 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
     const god=guide.id,lean=detail==='Lean',variant=god+'-'+lean
     if(variant===key)return
     key=variant
-    if(job&&!job.done&&job.key===variant){job.bring=false;return}      // the room did not wait for him
+    if(job&&!job.done&&job.key===variant){                             // the room did not wait for him
+      job.bring=false
+      if(!job.hand&&!job.splitStage)source='loading'
+      return
+    }
     if(lead?.alive&&lead.key===variant){                              // he is here already: the room has caught up
       if(job&&!job.done&&!job.bring)job=null
+      source=lean?'glb-lean':'glb-full'                               // whatever was being fetched meanwhile
       return
     }
     if(play?.kind==='hand'&&other?.key===variant){            // he has just taken the work: the room is about him now
@@ -431,9 +436,20 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
   }
   // Put one of the cast where his cue says, in the light and the pose it says.
   const still={...HOME,walk:0,strides:0,shade:1}
+  // The room is about the next guide already and his pack still opens: he who was here must not stand, or glow, under that name.
+  const stranger=s=>source==='loading'&&lead.god!==s.guide.id
+  // What the room would name but does not show: a pedestal nobody's thing stands on, or a place where the guide is missing.
+  function absent(s){
+    const figure=lead.asset.root,none=[]
+    // On a walk he may be out of sight for a moment. A split is still named after the Genie when only his two halves are left.
+    const here=play?.plan?play.kind!=='split'||lead.god===s.guide.id:figure.visible
+    if(!here||stranger(s)||!lead.alive&&!board)none.push('guide')
+    if(room.god!==s.guide.id||!room.item&&!room.root.userData.relic)none.push('prop')
+    return none
+  }
   function place(member,cue,s,seconds,life){
     const {root}=member.asset
-    root.visible=!cue.hidden&&cue.shade>.03
+    root.visible=!cue.hidden&&cue.shade>.03&&!(member===lead&&stranger(s))
     root.position.set(cue.x,member.alive?.02:.18,cue.z)
     root.rotation.y=cue.yaw
     if(member.dim!==cue.shade){
@@ -494,7 +510,7 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
   function direct(s,isTree,seconds,life){
     let woke=false
     if(lead.alive){
-      if(isTree)hidden=true
+      if(isTree||stranger(s))hidden=true
       else if(hidden){
         hidden=false;woke=true
         if(open&&s.focus==='wide'&&!play)play={kind:'change',plan:changePlan(null)}
@@ -607,7 +623,7 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
     renderer.render(scene,camera)
     roomSwapped=false
     const cells=alive&&!isTree?actorCells(s.cols,s.rows):was=null
-    const drawn={source,triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}
+    const drawn={source,absent:isTree?[]:absent(s),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}
     const behind=backdrop(s,tilt,isTree?null:life)
     if(life?.partly){
       if(cells)readCells(cells,{...behind,tiltX:tilt.x,tiltY:tilt.y},(area,pixels)=>life.partly(area,pixels,drawn))
@@ -628,7 +644,7 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
       triangles+=renderer.info.render.triangles
       drawCalls+=renderer.info.render.calls
     }
-    return {anchors,source,triangles,drawCalls,glyph:graph?glyphNow:undefined,alive:alive&&!isTree,arrived:woke}
+    return {anchors,source,absent:drawn.absent,triangles,drawCalls,glyph:graph?glyphNow:undefined,alive:alive&&!isTree,arrived:woke}
   }
 
   // The cells everything that moves covers now or covered last time, as [left, top, right, bottom].
@@ -704,7 +720,7 @@ export function createSpace({invalidate,onLost,onRestored,onTaken=()=>{},onShow=
     if(!lead||closed||!room)return
     if(viewingReel)return reel?.pick(x,y)
     ray.setFromCamera({x:x*2-1,y:1-y*2},camera)
-    const hit=ray.intersectObject(lead.asset.root,true)[0]
+    const hit=firstShown(ray.intersectObject(lead.asset.root,true))
     const point=new THREE.Vector3()
     let best=hit?.distance??Infinity,name=hit?'guide':null
     for(const [id,box] of Object.entries(room.zones||{})){

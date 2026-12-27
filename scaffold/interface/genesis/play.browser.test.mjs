@@ -111,11 +111,9 @@ test('A crossing counts once whatever is undone, a refused save can be sent agai
   await said.filter({hasText:'Saved.'}).waitFor()
   assert.equal(await p.evaluate(()=>document.activeElement.textContent),'Save my choice')
 
-  // Somebody else signs in from elsewhere. This page still shows the first person.
+  // Somebody else signs in from elsewhere. This page hears about it and shows them their own.
   const made=await other('/api/profiles',{name:'Second'})
   await other('/api/profiles/switch',{profile_id:(made.profile??made).id})
-  await action('Save my choice')
-  await said.filter({hasText:'Somebody else is signed in now.'}).waitFor()
   await box.getByText('Nothing finished yet').waitFor()
   assert.equal(await speed.isChecked(),false)
   await other('/api/profiles/guest/enter',{})
@@ -144,8 +142,7 @@ test('A run whose save was cut off is never given to the next person',async t=>{
   await p.unroute('**/api/play/run')
   const made=await other('POST','/api/profiles',{name:'Second'})
   await other('POST','/api/profiles/switch',{profile_id:(made.profile??made).id})
-  await action('Save again')
-  await kept('Not saved. Somebody else is signed in now.')
+  await p.getByRole('button',{name:'Save again',exact:true}).waitFor({state:'hidden'})
   assert.equal((await other('GET','/api/play')).xp,0)
   await other('POST','/api/profiles/switch',{profile_id:first})
   assert.equal((await other('GET','/api/play')).xp,0)

@@ -33,10 +33,22 @@ def test_sway_binds_mod_space_and_preserves_stop_and_reload():
 def test_focus_intent_helper_never_calls_nft_or_network_manager():
     helper = (OVERLAY / "usr" / "libexec" / "hexgenie" / "kiosk-focus-intent.sh").read_text(encoding="utf-8")
     assert helper.startswith("#!/bin/sh")
-    assert "/run/hexgenie/kiosk-focus-intent" in helper
+    assert "/run/hexgenie" in helper
+    assert "kiosk-focus-intent" in helper
+    assert "mktemp" in helper and 'mv -f "$tmp" "$flag"' in helper
+    assert '[ ! -L "$dir" ]' in helper
+    assert '> "$flag"' not in helper
     low = helper.lower()
     for forbidden in ("nft", "nmcli", "networkmanager", "systemctl", "sudo"):
         assert forbidden not in low
+
+
+def test_kiosk_host_checks_lexists_islink_and_dispatches_only_on_remove():
+    kiosk_src = (OVERLAY / "usr" / "libexec" / "hexgenie" / "hexgenie-kiosk.py").read_text(encoding="utf-8")
+    assert "os.path.lexists(INTENT_FOCUS_FLAG)" in kiosk_src
+    assert "is_link = os.path.islink(INTENT_FOCUS_FLAG)" in kiosk_src
+    assert "if not is_link:" in kiosk_src
+    assert "else:" in kiosk_src
 
 
 def test_kiosk_contract_allows_comp_reads_and_refuses_comp_effects():

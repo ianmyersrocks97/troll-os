@@ -9,25 +9,26 @@ Charter enforcement (Charter §12):
 """
 from __future__ import annotations
 
-from scaffold.adapters_factory import (
-    catalog_registry,
-    code_and_skills,
-    media_3d,
-    story_and_handoff,
-    utility_suite,
-)
+from importlib import import_module
 
 CHARTER_SECTION = "§12"
 HANDSFREE_LEVEL = "H2"
 DATA_CLASS_MAX = "P1"
 
-REGISTRY_ENTRIES = (
-    media_3d.REGISTRY_ENTRY,
-    code_and_skills.REGISTRY_ENTRY,
-    story_and_handoff.REGISTRY_ENTRY,
-    utility_suite.REGISTRY_ENTRY,
-    catalog_registry.REGISTRY_ENTRY,
-)
+_MODULES = ("media_3d", "code_and_skills", "story_and_handoff", "utility_suite", "catalog_registry")
+
+
+def __getattr__(name: str):
+    """Keep optional media dependencies out of catalog lookup and document jobs."""
+    if name == "REGISTRY_ENTRIES":
+        value = tuple(import_module(f".{item}", __name__).REGISTRY_ENTRY for item in _MODULES)
+    elif name in _MODULES:
+        value = import_module(f".{name}", __name__)
+    else:
+        raise AttributeError(name)
+    globals()[name] = value
+    return value
+
 
 __all__ = [
     "CHARTER_SECTION",

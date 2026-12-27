@@ -409,7 +409,8 @@ def test_judge_h1a_gate_keys_match_guest_script_and_focus19_keys_stay_required()
     spec = importlib.util.spec_from_file_location("h1a_gates_for_judge", HERE / "guest/h1a_kiosk_gates.py")
     gates = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(gates)
-    assert tuple(gates.GATES) == tuple(kvm_runner.H1A_GATES) and len(set(gates.GATES)) == 21
+    assert tuple(gates.GATES) == tuple(kvm_runner.H1A_GATES) and len(set(gates.GATES)) == 22
+    assert gates.GATES[-1] == "native_intent"
     assert tuple(gates.H1A_ROWS) == tuple(kvm_runner.H1A_ROWS) and len(kvm_runner.H1A_ROWS) == 13
     v = kvm_runner.judge(*_good_markers())
     assert v["pass"] is True and {"h1a_" + g for g in gates.GATES} <= set(v)
@@ -1449,6 +1450,32 @@ def test_room_is_shipped_only_if_it_matches_the_pin(tmp_path):
     rows = payload_packager.entries(vlock=None, room=room, room_pin=pin)
     assert rows[common.ROOM_INSTALL] == (blob, "genesis-room")
     assert rows["usr/lib/hexgenie/interface/genesis/HexGenieOS.html"][1] == "genesis"  # the flat page still ships
+
+
+def test_isolated_build_slot():
+    baseline = common.build_paths("")
+    assert baseline[0].name == "hx-focus19-work" and baseline[1] == common.RUNTIME
+    work, reports = common.build_paths("proof-a12")
+    assert work.parent == baseline[0].parent and work != baseline[0]
+    assert reports == common.RUNTIME / "proofs" / "proof-a12"
+    for bad in ("..", "x/../proof", "D:/owner", " slot", "x" * 100, "a\\b", "job,extra"):
+        try:
+            common.build_paths(bad)
+        except ValueError:
+            continue
+        raise AssertionError("A directory escape was accepted")
+
+
+def test_partial_sculta_staging_refused():
+    pack = payload_packager
+    for missing in (pack.SCULTA_PIN, pack.SCULTA_CLI, pack.SCULTA_NOTICE):
+        files = {p: b"partial" for p in (pack.SCULTA_PIN, pack.SCULTA_CLI, pack.SCULTA_NOTICE) if p != missing}
+        try:
+            pack.checked_engines(files)
+        except ValueError as exc:
+            assert "incomplete Sculta" in str(exc)
+        else:
+            raise AssertionError("An incomplete Sculta image was accepted")
 
 
 @pytest.mark.skipif(not (HERE.parents[1] / "scaffold/interface/genesis/Pantheon.local.html").exists(),

@@ -97,7 +97,11 @@ OWN_CONSOLE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 def sample_vram_mib():
     """One nvidia-smi reading for the first GPU: {used_mib, total_mib, free_mib}."""
-    proc = subprocess.run(SMI_QUERY, capture_output=True, text=True, check=False, creationflags=OWN_CONSOLE)
+    try:
+        proc = subprocess.run(SMI_QUERY, capture_output=True, text=True, check=False,
+                              creationflags=OWN_CONSOLE, timeout=15)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("GPU telemetry did not respond") from None
     if proc.returncode != 0:
         detail = (proc.stderr or proc.stdout or "").strip()
         raise RuntimeError(f"nvidia-smi failed ({proc.returncode}): {detail}")
@@ -130,12 +134,27 @@ def _lms_or_raise():
 
 def _run_lms(*args):
     # lms prints UTF-8 progress glyphs; the Windows ANSI default cannot decode them and leaves stdout None.
-    proc = subprocess.run([str(_lms_or_raise()), *args], capture_output=True, text=True,
-                          encoding="utf-8", errors="replace", check=False, creationflags=OWN_CONSOLE)
+    limit = {"load": 360, "unload": 90, "ls": 45}.get(args[0], 30)
+    try:
+        proc = subprocess.run([str(_lms_or_raise()), *args], capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", check=False, creationflags=OWN_CONSOLE,
+                              timeout=limit)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("LM Studio did not confirm the requested operation in time") from None
     if proc.returncode != 0:
         detail = (proc.stderr or proc.stdout or "").strip()
         raise RuntimeError(f"lms {' '.join(args)} failed ({proc.returncode}): {detail}")
     return proc.stdout.strip()
+
+
+def restorable(rows):
+    """True only when this exact idle inventory can be restored without changing settings."""
+    return bool(isinstance(rows, list) and len(rows) == 1 and isinstance(rows[0], dict)
+                and rows[0].get("identifier") == INCIDENT_MODEL and rows[0].get("modelKey") == INCIDENT_MODEL
+                and rows[0].get("contextLength") == INCIDENT_CONTEXT and rows[0].get("parallel") == INCIDENT_PARALLEL
+                and rows[0].get("selectedVariant") == INCIDENT_MODEL + "@mxfp4"
+                and rows[0].get("status") == "idle" and rows[0].get("queued") == 0
+                and rows[0].get("ttlMs") is None and rows[0].get("engineConfigFileEnabled") is False)
 
 
 def unload_lmstudio():
@@ -146,12 +165,7 @@ def unload_lmstudio():
         raise GpuBusy("LM Studio inventory is unavailable") from exc
     if rows == []:
         return False
-    if (not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict)
-            or rows[0].get("identifier") != INCIDENT_MODEL or rows[0].get("modelKey") != INCIDENT_MODEL
-            or rows[0].get("contextLength") != INCIDENT_CONTEXT or rows[0].get("parallel") != INCIDENT_PARALLEL
-            or rows[0].get("selectedVariant") != INCIDENT_MODEL + "@mxfp4"
-            or rows[0].get("status") != "idle" or rows[0].get("queued") != 0
-            or rows[0].get("ttlMs") is not None or rows[0].get("engineConfigFileEnabled") is not False):
+    if not restorable(rows):
         raise GpuBusy("LM Studio has a different tenant or configuration")
     _check_priority()
     return _run_lms("unload", INCIDENT_MODEL)
@@ -493,7 +507,13 @@ def status():
     lms = find_lms()
     out["lmstudio"]["lms"] = str(lms) if lms else None
     if lms is not None:
-        proc = subprocess.run([str(lms), "ps", "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+        try:
+            proc = subprocess.run([str(lms), "ps", "--json"], capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace", check=False, timeout=30,
+                                  creationflags=OWN_CONSOLE)
+        except (subprocess.TimeoutExpired, OSError):
+            out["lmstudio"]["ps_error"] = "Cannot read the local model inventory."
+            return out
         if proc.returncode == 0:
             try:
                 out["lmstudio"]["ps"] = json.loads(proc.stdout)

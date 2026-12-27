@@ -16,6 +16,7 @@ model, network or cloud SDK imports.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -214,6 +215,8 @@ class Membrane:
         self.db_path = Path(db_path)
         self.notes_dir = Path(notes_dir) if notes_dir is not None else self.db_path.parent / "notes"
         self.notes_dir.mkdir(parents=True, exist_ok=True)
+        self._intent_scope: str | None = None
+        self._check_intent: Callable[[], None] = lambda: None
         self.critical_rules: frozenset[str] = critical_rules if critical_rules is not None else OWNER_CRITICAL_RULES
         # HV4-01: with a passphrase/recovery code (or an existing vault) the DB is SQLCipher-encrypted
         # and Markdown notes are AES-GCM `.md.enc` files; otherwise legacy plaintext behaviour.
@@ -227,8 +230,36 @@ class Membrane:
     def close(self) -> None:
         self.conn.close()
 
+    def for_intents(self, profile: str, check: Callable[[], None] | None = None) -> None:
+        """Bind this connection once. A bare connection sees only unassigned legacy anchors."""
+        if self._intent_scope is not None or not isinstance(profile, str) or not profile.strip() or profile in (
+                "__guest__", "default"):
+            raise PermissionError("An active local profile is required.")
+        scope = hashlib.sha256(("harmonia-intent-v1\0" + profile).encode()).hexdigest()
+        self._intent_scope = scope
+        if check is not None:
+            self._check_intent = check
+        self.notes_dir = self.notes_dir / ("session-" + scope[:32])
+
+    @staticmethod
+    def _real_folder(folder: Path):
+        if folder.resolve() != folder.absolute() or folder.is_symlink():
+            raise PermissionError("A private note folder is unavailable.")
+
+    def _private_note(self, path: Path, *, create: bool = False):
+        if self._intent_scope is None:
+            return
+        self._real_folder(self.notes_dir)
+        if path.parent != self.notes_dir or path.is_symlink() or path.exists() and (
+                not path.is_file() or path.stat().st_nlink != 1):
+            raise PermissionError("A private note is unavailable.")
+        if create:
+            self.notes_dir.mkdir(mode=0o700, exist_ok=True)
+            self._real_folder(self.notes_dir)
+
     # --- HV4-01 encrypted notes -------------------------------------------------------------
     def _write_note(self, path: Path, text: str) -> None:
+        self._private_note(path, create=True)
         if self._notes_key is None:
             path.write_text(text, encoding="utf-8")
             return
@@ -237,6 +268,7 @@ class Membrane:
 
     def read_note(self, path: str | Path) -> str:
         p = Path(path)
+        self._private_note(p)
         if p.suffix != ".enc":
             return p.read_text(encoding="utf-8")
         if self._notes_key is None:
@@ -252,9 +284,23 @@ class Membrane:
     def export_notes(self) -> dict[str, str]:
         """Return {plain_filename: text} for every note on disk (decrypted when encrypted)."""
         out: dict[str, str] = {}
-        for p in sorted(self.notes_dir.iterdir()):
-            if p.suffix == ".enc" or p.suffix == ".md":
-                out[p.name[:-4] if p.suffix == ".enc" else p.name] = self.read_note(p)
+        if not self.notes_dir.exists():
+            return out
+        self._real_folder(self.notes_dir)
+        folders = [self.notes_dir]
+        if self._intent_scope is None:
+            # Graceful Exit is an explicit whole-vault operation. Only these
+            # namespaced note folders belong to it, never arbitrary subtrees.
+            folders += sorted(p for p in self.notes_dir.iterdir() if re.fullmatch(r"session-[a-f0-9]{32}", p.name))
+        for folder in folders:
+            self._real_folder(folder)
+            for p in sorted(folder.iterdir()):
+                if p.suffix not in (".enc", ".md"):
+                    continue
+                name = p.name[:-4] if p.suffix == ".enc" else p.name
+                if name in out or p.is_symlink() or not p.is_file() or p.stat().st_nlink != 1:
+                    raise PermissionError("Cannot export a linked or ambiguous note.")
+                out[name] = self.read_note(p)
         return out
 
     # --- HV4-04/11 control state ------------------------------------------------------------
@@ -337,9 +383,10 @@ class Membrane:
         return self._write_control(offline_switch=bool(enabled),
                                    validate_release=None if enabled else validate_release)
 
-    def clear_stop(self, actor: str = "user") -> dict[str, Any]:
+    def clear_stop(self, actor: str = "user", *,
+                   validate_release: Callable[[bool, int], None] | None = None) -> dict[str, Any]:
         self._require_non_hive_actor(actor)
-        return self._write_control(stop_latched=False)
+        return self._write_control(stop_latched=False, validate_release=validate_release)
 
     @contextmanager
     def prepare_isolated_stop(self, *, busy_timeout_ms: int):
@@ -1049,6 +1096,9 @@ class Membrane:
             return None
         d = dict(row)
         d["signals"] = json.loads(d.pop("signals_json"))
+        if d["rule_id"] == "harmonia.wind_down":
+            # The public explanation must not reveal another member's local note path.
+            d["signals"] = [s for s in d["signals"] if s.get("name") != "snapshot_path"]
         return d
 
     def override(
@@ -1150,20 +1200,26 @@ class Membrane:
         clean_done = " ".join(done_when.split()).strip()
         now = local_now_iso()
         stamp = now.replace(":", "").replace("+", "_")
-        if self.encrypted:
+        if self._intent_scope is not None:
+            suffix = ".md.enc" if self.encrypted else ".md"
+            note_file = self.notes_dir / f"intent-{secrets.token_hex(12)}{suffix}"
+            self._private_note(note_file, create=True)
+        elif self.encrypted:
             note_file = self.notes_dir / f"intent-{stamp}-{secrets.token_hex(6)}.md.enc"
         else:
             slug = re.sub(r"[^a-z0-9]+", "-", clean_intent.lower()).strip("-")[:32] or "session"
             note_file = self.notes_dir / f"intent-{stamp}-{slug}.md"
+        self._check_intent()
         with self.conn:
             cur = self.conn.execute(
                 """
-                INSERT INTO intent_anchor (started_ts, intent, done_when, ended_ts, outcome, note_path)
-                VALUES (?, ?, ?, NULL, NULL, ?)
+                INSERT INTO intent_anchor (started_ts, intent, done_when, ended_ts, outcome, note_path, profile_scope)
+                VALUES (?, ?, ?, NULL, NULL, ?, ?)
                 """,
-                (now, clean_intent, clean_done or None, str(note_file)),
+                (now, clean_intent, clean_done or None, str(note_file), self._intent_scope),
             )
             intent_id = int(cur.lastrowid)
+            self._check_intent()
         self._write_note(
             note_file,
             f"# Session Intent #{intent_id}\n\n"
@@ -1172,13 +1228,23 @@ class Membrane:
             f"- Done when: {clean_done or 'User marks complete'}\n"
             f"- Status: active\n",
         )
-        return self.active_intent()  # type: ignore[return-value]
+        return self._intent_by_id(intent_id)
+
+    def _intent_by_id(self, intent_id: int) -> dict[str, Any]:
+        row = self.conn.execute(
+            "SELECT * FROM intent_anchor WHERE id = ? AND profile_scope IS ?",
+            (intent_id, self._intent_scope),
+        ).fetchone()
+        if not row:
+            raise KeyError("Unknown session intent.")
+        return {k: row[k] for k in row.keys() if k != "profile_scope"}
 
     def active_intent(self) -> dict[str, Any] | None:
         row = self.conn.execute(
-            "SELECT * FROM intent_anchor WHERE ended_ts IS NULL ORDER BY id DESC LIMIT 1"
+            "SELECT * FROM intent_anchor WHERE ended_ts IS NULL AND profile_scope IS ? ORDER BY id DESC LIMIT 1",
+            (self._intent_scope,),
         ).fetchone()
-        return dict(row) if row else None
+        return {k: row[k] for k in row.keys() if k != "profile_scope"} if row else None
 
     def readback_intent(self) -> dict[str, Any]:
         """1A / Step H3: answer "What was I doing?" from the active intent anchor."""
@@ -1199,16 +1265,18 @@ class Membrane:
         self._require_non_hive_actor(actor)
         if outcome not in VALID_OUTCOMES:
             raise ValueError(f"1A: invalid outcome {outcome!r}")
+        record = self._intent_by_id(intent_id)
+        if record.get("note_path"):
+            self._private_note(Path(record["note_path"]))
         now = local_now_iso()
+        self._check_intent()
         with self.conn:
             self.conn.execute(
-                "UPDATE intent_anchor SET ended_ts = ?, outcome = ? WHERE id = ?",
-                (now, outcome, intent_id),
+                "UPDATE intent_anchor SET ended_ts = ?, outcome = ? WHERE id = ? AND profile_scope IS ?",
+                (now, outcome, intent_id, self._intent_scope),
             )
-        row = self.conn.execute("SELECT * FROM intent_anchor WHERE id = ?", (intent_id,)).fetchone()
-        if not row:
-            raise KeyError(f"unknown intent_anchor {intent_id}")
-        rec = dict(row)
+            self._check_intent()
+        rec = self._intent_by_id(intent_id)
         note_path = Path(rec["note_path"]) if rec.get("note_path") else None
         if note_path and note_path.exists():
             self._write_note(note_path, self.read_note(note_path) + f"- Ended: {now}\n- Outcome: {outcome}\n")

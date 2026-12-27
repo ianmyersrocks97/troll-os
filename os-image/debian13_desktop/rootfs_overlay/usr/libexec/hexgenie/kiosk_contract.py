@@ -41,7 +41,8 @@ navigation or recovery. The coordinator token stays native: the host reads
 the ready file and never injects the token into the page.
 
 Read-only until H4: GET coordinator routes and read-only Sway IPC ops only.
-Any effects route is refused.
+Any effects route is refused. The separate hgIntent handler only offers draft text
+to the native dialog. It cannot ask the Coordinator to plan, confirm or run a job.
 """
 from __future__ import annotations
 
@@ -65,6 +66,7 @@ COMMITTED_URI = "file:///usr/lib/hexgenie/interface/genesis/HomeRoom.html"
 FALLBACK_URI = "file:///usr/lib/hexgenie/interface/genesis/HexGenieOS.html"
 READY_FILE = "/run/hexgenie/coordinator.json"
 COORD_SOCK = "/run/hexgenie/coordinator.sock"
+HARDWARE_STOP = "/var/lib/hexgenie/STOP"
 SWAY_SOCK_ENV = "SWAYSOCK"
 RELOAD_FLAG = "/run/hexgenie/kiosk-reload"
 INTENT_FOCUS_FLAG = "/run/hexgenie/kiosk-focus-intent"
@@ -72,6 +74,7 @@ FOCUS_INTENT_JS_BODY = "document.dispatchEvent(new CustomEvent('hg-focus-intent'
 
 BRIDGE_HANDLER = "hg"
 SWAY_HANDLER = "hgSway"
+INTENT_HANDLER = "hgIntent"
 SCRIPT_WORLD = "hgkiosk"
 REPLY_CALLBACK = "__hgKioskReply"
 

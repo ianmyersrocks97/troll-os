@@ -204,17 +204,19 @@ def test_gpu_known_unknown_unauthorised(client, monkeypatch):
 # ---- POST /api/arena/chant ----------------------------------------------------------------------
 @pytest.fixture
 def stt(monkeypatch):
-    """Stands in for faster-whisper and the VAD: the route's handling is under test, not recognition."""
-    from scaffold.voice import stt as module, wakeword
+    """Stand in for the local recognizer and VAD while exercising the route."""
+    from scaffold.voice import local_speech as module, wakeword
 
     said = {"text": "", "calls": 0, "speech": True}
 
     class Fake:
-        def transcribe_bytes(self, pcm, rate):
+        def transcribe_bytes(self, pcm, rate, *, cancelled):
+            assert not cancelled()
             said["calls"] += 1
             return {"text": said["text"]}
 
-    monkeypatch.setattr(module, "FasterWhisperSTT", Fake)
+    monkeypatch.setattr(module, "_probe", lambda: (module._WIN, None))
+    monkeypatch.setattr(module, "transcribe_bytes", Fake().transcribe_bytes)
     monkeypatch.setattr(wakeword.EnergySpectralVAD, "contains_speech", lambda self, pcm: said["speech"])
     return said
 
@@ -253,14 +255,40 @@ def test_chant_stop_still_stops(client, stt, text):
     assert any(e.get("type") == "voice" and e["payload"].get("command") == "stop" for e in client.events)
 
 
-def test_chant_guest_and_latched_stop_cast_nothing_but_stop_works(client, stt):
-    for enter in (_guest, _stop):
-        enter(client)
-        stt["text"] = "ignis nova"
-        r = _chant(client).json()
-        assert r["words"] == [] and "stop" not in r
-        stt["text"] = "stop"
-        assert _chant(client).json()["stop"] is True
+@pytest.mark.parametrize("enter,code", [(_guest, 403), (_stop, 423)])
+def test_chant_disabled_sessions_do_not_decode_and_dedicated_stop_works(client, stt, enter, code):
+    enter(client)
+    for text in ("ignis nova", "stop"):
+        stt["text"] = text
+        r = _chant(client)
+        assert r.status_code == code and "words" not in r.json()
+        assert "no-store" in r.headers["cache-control"] and stt["calls"] == 0
+    _stop(client)
+    assert any(event.get("type") == "stop" for event in client.events)
+
+
+def test_chant_debian_is_draft_only_and_refused_before_audio_handling(client, stt, monkeypatch):
+    from scaffold.voice import local_speech
+
+    monkeypatch.setattr(local_speech, "_probe", lambda: (local_speech._LINUX, None))
+    monkeypatch.setattr(local_speech, "_pcm", lambda *_: pytest.fail("should not decode this audio"))
+    r = _chant(client)
+    assert r.status_code == 503 and "no-store" in r.headers["cache-control"] and stt["calls"] == 0
+
+
+def test_chant_health_generation_binds_before_post_even_after_guest_exit(client, stt):
+    from scaffold.voice import local_speech
+
+    initial = client.get("/api/health", headers=USER).json()["speech_input"]
+    assert initial["engine"] == local_speech._WIN
+    stt["text"] = "nova"
+    valid = _chant(client, generation=initial["generation"])
+    assert valid.json()["words"] == ["nova"] and "no-store" in valid.headers["cache-control"]
+    _guest(client)
+    assert client.post("/api/profiles/guest/exit", headers=USER).status_code == 200
+    for stale in (initial["generation"], None, 0):
+        assert _chant(client, generation=stale).status_code == 409
+    assert stt["calls"] == 1
 
 
 def test_chant_mic_off(client, stt):
@@ -270,8 +298,9 @@ def test_chant_mic_off(client, stt):
 
 
 def test_chant_unauthorised(client, stt):
-    assert _chant(client, headers={}).status_code == 401
-    assert _chant(client, headers=HIVE).status_code == 403
+    for headers, status in [({}, 401), (HIVE, 403)]:
+        r = _chant(client, headers=headers)
+        assert r.status_code == status and "no-store" in r.headers["cache-control"]
     assert stt["calls"] == 0
 
 
@@ -292,12 +321,12 @@ def test_chant_malformed(client, stt, change, status):
 
 
 def test_chant_without_a_local_model(client, stt, monkeypatch):
-    from scaffold.voice import stt as module
+    from scaffold.voice import local_speech as module
 
-    def missing(self, pcm, rate):
+    def missing(pcm, rate, *, cancelled):
         raise OSError("model cache is missing")
 
-    monkeypatch.setattr(module.FasterWhisperSTT, "transcribe_bytes", missing)
+    monkeypatch.setattr(module, "transcribe_bytes", missing)
     r = _chant(client)
     assert r.status_code == 503 and r.json()["detail"] == "local speech model unavailable (OSError)"
 

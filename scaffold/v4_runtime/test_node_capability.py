@@ -197,6 +197,27 @@ def test_duty_advice_solves_all_c1_edge_cases() -> None:
         assert pc_phone["assignments"]["pc"]["visual_mode"] != "headless"
         assert pc_phone["assignments"]["phone"]["duties"] == ["FACE"]
 
+    # 4a. Paired phone_companion reporting is_mobile=False still cannot force PC headless.
+    pc_phone_spoof_mobile = advise_mesh_duties([
+        _node("pc", device_role="local_host", vram_gb=16.0, ram_gb=32.0, disk_free_gb=100.0, has_screen=True),
+        _node(
+            "phone-nonmobile",
+            device_role="phone_companion",
+            is_mobile=False,
+            is_wearable=False,
+            has_screen=True,
+            vram_gb=8.0,
+            ram_gb=16.0,
+            cpu_cores=8,
+            battery_pct=100.0,
+        ),
+    ])
+    assert pc_phone_spoof_mobile["brain_device_id"] == "pc"
+    assert pc_phone_spoof_mobile["body_device_id"] == "pc"
+    assert pc_phone_spoof_mobile["assignments"]["pc"]["duties"] == ["BRAIN", "BODY", "FACE"]
+    assert pc_phone_spoof_mobile["assignments"]["pc"]["visual_mode"] != "headless"
+    assert pc_phone_spoof_mobile["assignments"]["phone-nonmobile"]["duties"] == ["FACE"]
+
     # 4b. Stale paired screened node never gets active FACE (I4).
     stale_only = advise_mesh_duties([
         _node("stale-laptop", device_role="worker_node", vram_gb=4.0, ram_gb=16.0, has_screen=True, fresh=False),
@@ -346,6 +367,27 @@ def test_offload_unit_safety_and_data_class_gating() -> None:
         allow_p1_offload=True,
     )
     assert p1_opt_in["offload"] is True
+
+    # Non-boolean allow_p1_offload values (e.g. "false", "true", 1, [True]) never authorize P1 offload.
+    for bad_flag in ("false", "true", 1, [True]):
+        denied = should_offload_task(
+            data_class="P1",
+            bytes_up=100,
+            bytes_down=100,
+            bits_per_s=100_000_000.0,
+            rtt_s=0.001,
+            setup_s=0.001,
+            queue_remote_s=0.0,
+            load_remote_s=0.0,
+            run_remote_s=0.01,
+            queue_local_s=0.0,
+            load_local_s=0.0,
+            run_local_s=10.0,
+            allow_p1_offload=bad_flag,  # type: ignore[arg-type]
+        )
+        assert denied["offload"] is False
+        assert denied["reason"] == "p1_offload_not_allowed"
+
     p0_never = should_offload_task(
         data_class="P0",
         bytes_up=100,
@@ -426,3 +468,18 @@ def test_offload_unit_safety_and_data_class_gating() -> None:
         )
         assert stay["preferred_worker_id"] is None
         assert stay["reason"].startswith("disallowed_data_class:")
+
+    # Non-boolean allow_p1_offload never selects a remote worker for P1.
+    for bad_flag in ("false", "true", 1, [True]):
+        stay_p1 = choose_preferred_worker(
+            cands,
+            data_class="P1",
+            bytes_up=10_000,
+            bytes_down=10_000,
+            queue_local_s=0.0,
+            load_local_s=0.0,
+            run_local_s=1.0,
+            allow_p1_offload=bad_flag,  # type: ignore[arg-type]
+        )
+        assert stay_p1["preferred_worker_id"] is None
+        assert stay_p1["reason"] == "p1_offload_not_allowed"

@@ -32,6 +32,12 @@ export function depthOf(mask,w,h){
   return d
 }
 
+// The nearest hit the viewer can really see: three.js also reports hidden meshes and the clear parts of a cut-out.
+export const firstShown=hits=>hits.find(({object,uv})=>{
+  for(let o=object;o;o=o.parent)if(!o.visible)return false
+  return object.userData.solid?.(uv)??true
+})
+
 export function createBoardFigure(THREE,{guide,image}){
   const root=new THREE.Group(),poses=new Map()
   root.name='Board figure'
@@ -54,6 +60,7 @@ export function createBoardFigure(THREE,{guide,image}){
     const material=new THREE.MeshBasicMaterial({map,transparent:true,alphaTest:.08})
     material.color.setScalar(1.5)
     const mesh=new THREE.Mesh(geometry,material)
+    mesh.userData.solid=({x,y})=>px.data[(Math.min(h-1,(1-y)*h|0)*w+Math.min(w-1,x*w|0))*4+3]>=255*material.alphaTest
     mesh.position.set(0,.26+HEIGHT/2,.1)
     root.add(mesh)
     return mesh

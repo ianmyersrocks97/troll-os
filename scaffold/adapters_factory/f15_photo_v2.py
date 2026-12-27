@@ -43,7 +43,7 @@ import warnings
 import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter, UnidentifiedImageError
 
-from scaffold.adapters_factory.media_3d import (
+from scaffold.adapters_factory.media_paths import (
     UnsafeMediaPathError,
     confine_path,
     sha256_file,

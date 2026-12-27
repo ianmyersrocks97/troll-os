@@ -1,4 +1,4 @@
-"""Focus 4 Lane 2 tests: Charter §3 / Step H2 voice loop. Real offline SAPI5 -> faster-whisper small.en.
+"""Focus 4 Lane 2 tests: Charter §3 / Step H2 voice loop. Real SAPI5 to installed offline recognition.
 
 Enforces: §3.2 (Wyoming bus, STT/TTS), §3.3 (closed grammar), §3.4 (echo guard, T2 confirm), §3.5 (earcons,
 speech budget), §3.6 / 3A (no audio on disk, loopback only), §3.8 (latency targets), M4 (stop, no model),
@@ -83,7 +83,7 @@ def test_sapi_to_faster_whisper_roundtrip(stt, say, phrase, expect_in_text, comm
     out = stt.transcribe_bytes(wav)
     MEASURED[f"stt:{phrase}"] = {"text": out["text"], "elapsed_ms": out["elapsed_ms"]}
     assert expect_in_text in _norm(out["text"]), out
-    assert out["engine"] == "faster-whisper-small.en" and out["offline"] is True
+    assert out["engine"] == "windows-speech-en-us" and out["offline"] is True
     assert out["persisted_audio"] is False and out["language"] == "en"
     assert set(out) >= {"text", "segments", "language", "duration_s", "elapsed_ms"}
     m = grammar.match_closed_grammar(out["text"])
@@ -93,7 +93,7 @@ def test_sapi_to_faster_whisper_roundtrip(stt, say, phrase, expect_in_text, comm
 def test_stt_forces_offline_and_cpu_int8(stt):
     import os
     assert os.environ["HF_HUB_OFFLINE"] == "1" and os.environ["TRANSFORMERS_OFFLINE"] == "1"
-    assert stt._model is not None
+    assert stt.engine == "windows-speech-en-us"
 
 
 def test_decode_raw_pcm_and_wav_agree(say):

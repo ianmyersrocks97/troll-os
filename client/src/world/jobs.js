@@ -14,9 +14,12 @@ export const hiveState = word => Object.keys(WORDS).find(k => WORDS[k].split(' '
 /** A task record of the Coordinator (task_store.py) as this page needs it. A draft has no run yet: nothing works on it. */
 export function readTask(t) {
   const items = t.run?.items ?? t.items ?? [], steps = (Array.isArray(items) ? items : []).map((i, k) => ({name: String(i?.name ?? 'step ' + (k + 1)).slice(0, 60), state: hiveState(i?.status ?? i?.state)}))
-  const word = t.run?.state ?? t.state, revoked = Array.isArray(t.authorized) && t.authorized.length > 0 && t.authorized.every(a => a?.revoked), state = hiveState(word)
+  const recorded = !t.run && t.recovery?.step === 'recorded' && ['stage6', 'v4_route', 'learning', 'retention', 'audio'].includes(t.kind)
+  const word = t.run?.state ?? t.state ?? (recorded ? 'done' : undefined)
+  const revoked = Array.isArray(t.authorized) && t.authorized.length > 0 && t.authorized.every(a => a?.revoked), state = hiveState(word)
   return {steps, state: revoked && state !== 'done' ? 'cancelled' : state, paused: String(word).toLowerCase() === 'paused', draft: !word, reason: t.run?.error ? String(t.run.error).slice(0, 200) : null}
 }
+export const privateTask = j => j?.kind === 'intent' || j?.kind === 'audio'
 export const isOpen = j => j.state === 'queued' || j.state === 'running'
 const EVENTS = 200, KEEP = 60
 
@@ -105,7 +108,7 @@ export async function createJobs({store, workerSource, onEvent, onLive, mayStart
     if (j?.let && now !== 'failed') j.let = false
     const state = j?.let ? 'cancelled' : now                // let go by him: the same failure is no news
     if (!j) {
-      j = {id: key, hiveId: String(id), source: 'hive', title: text, god: castIssue({text, kind: String(t.kind ?? '')}).god, site: {x: DESK.x, z: DESK.z}, extra: {}, state: null, progress: 0, eta: null, lines: [], steps, told: false, created: t.created ?? Date.now(), order: null}
+      j = {id: key, hiveId: String(id), source: 'hive', kind: t.kind, title: text, god: castIssue({text, kind: String(t.kind ?? '')}).god, site: {x: DESK.x, z: DESK.z}, extra: {}, state: null, progress: 0, eta: null, lines: [], steps, told: false, created: t.created ?? Date.now(), order: null, reason, paused, draft}
       seen.set(key, j); jobs.push(j); trim()
       // What had ended before this page opened is history, not news.
       if (!['queued', 'running'].includes(state)) { j.state = state; j.progress = state === 'done' ? 1 : 0; j.told = true; j.raw = t; log(j, state + '  (before this page was opened)'); trim(); return }
@@ -115,11 +118,35 @@ export async function createJobs({store, workerSource, onEvent, onLive, mayStart
     if (state !== was) { j.state = state; if (state !== 'done' && state !== 'failed') j.told = false; if (state === 'running') j.started ??= Date.now(); if (state === 'done') j.ended = Date.now(); tell(j, was ? state : 'ordered', state === 'failed' ? j.reason ?? '' : `${n}/${steps.length} steps`); if (state === 'cancelled') trim() } else log(j, `event  ${n}/${steps.length} steps`)
   }
   const link = v => { if (v !== live) onLive(live = v) }
-  const list = () => client.listTasks().then(r => { for (const t of (Array.isArray(r) ? r : r?.tasks ?? []).filter((t, i) => i < KEEP || seen.has('hive:' + (t?.id ?? t?.task_id))).reverse()) hear(t); link(true) }, () => link(false))
+  let epoch = 0, latest = 0
+  function clearPrivate(keep = new Set()) {
+    for (const j of jobs.slice()) if (privateTask(j) && !keep.has(j.hiveId)) {
+      seen.delete(j.id)
+      jobs.splice(jobs.indexOf(j), 1)
+      Object.assign(j, {title: 'Private job', raw: null, lines: [], reason: null, told: true, state: 'cancelled'})
+    }
+  }
+  async function list() {
+    const seq = ++latest
+    try {
+      const r = await client.listTasks()
+      if (seq !== latest) return
+      const tasks = Array.isArray(r) ? r : r?.tasks ?? []
+      clearPrivate(new Set(tasks.filter(privateTask).map(t => t.id)))
+      for (const t of tasks.filter((t, i) => i < KEEP || seen.has('hive:' + (t?.id ?? t?.task_id))).reverse()) hear(t)
+      link(true)
+    } catch { if (seq === latest) { clearPrivate(); link(false) } }
+  }
   let close = () => {}, retryHive = 0
   if (client.isLive()) {
     list(); retryHive = setInterval(() => { if (!live) list() }, 5000)
-    close = client.connectEvents(e => { api.stream.push(JSON.stringify(e).slice(0, 600)); if (api.stream.length > EVENTS) api.stream.shift(); if (e?.type === 'ready') list(); if (e?.type === 'task' && e.task) hear(e.task);          // ready: connected, perhaps again
+    close = client.connectEvents(e => {
+      if (e?.type === 'profile_changed') {
+        epoch++; clearPrivate(); api.stream.length = 0; onLive(live)
+      }
+      api.stream.push(JSON.stringify(e).slice(0, 600)); if (api.stream.length > EVENTS) api.stream.shift()
+      if (['ready', 'intent_tasks_changed', 'profile_changed', 'stop'].includes(e?.type)) list()
+      if (e?.type === 'task' && e.task && !privateTask(e.task)) hear(e.task)
       if (e?.type === 'stop') api.stopAll() }, {reconnectMs: 3000, onError: () => link(false)})
   }
   const mustHive = j => { if (!client.isLive()) throw Error('HIVE is not connected'); return j.hiveId }
@@ -127,7 +154,23 @@ export async function createJobs({store, workerSource, onEvent, onLive, mayStart
     list: jobs, stream: [], order, get live() { return live }, get hive() { return client.isLive() }, get speed() { return speed },
     of: god => jobs.filter(j => j.god === god).sort((a, b) => isOpen(b) - isOpen(a) || b.created - a.created),
     get: id => jobs.find(j => j.id === id) ?? null,
-    async cancel(j) { if (j.source === 'hive') return hear((await client.revokeTask(mustHive(j))).task); queue.cancel(j.forgeId) },
+    async cancel(j) {
+      if (j.source !== 'hive') return queue.cancel(j.forgeId)
+      const token = epoch
+      const {task} = await client.revokeTask(mustHive(j))
+      if (token === epoch && jobs.includes(j)) hear(task)
+    },
+    async save(j) {
+      const token = epoch, file = j.raw?.outputs?.[0]
+      if (!file || !jobs.includes(j) || j.kind !== 'intent' || j.state !== 'done') return
+      const {bytes, type} = await client.intentOutput(mustHive(j))
+      if (token !== epoch || !jobs.includes(j)) return
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(new Blob([bytes], {type}))
+      a.download = file.name
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    },
     async pause(j) { hear((await client.pauseBatch(mustHive(j))).task) },
     async resume(j) { hear((await client.resumeBatch(mustHive(j))).task) },
     /** The same order again, in the same job: whoever stands blocked in front of it goes on. */

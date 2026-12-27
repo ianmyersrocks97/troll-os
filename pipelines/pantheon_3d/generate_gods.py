@@ -7,6 +7,7 @@ Views you painted yourself can be dropped there instead. `mesh` writes work/<god
 The GPU goes through HIVE's own swap lane (one owner at a time; the everyday model is unloaded, then restored even on error).
 """
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -70,6 +71,14 @@ def drop_reloaded_model():
 
 class NotClean(Exception):
     """The card or the everyday model could not be put back; somebody has to."""
+
+
+def verify_models(engine=None):
+    """Every pinned model file, by SHA-256: in full the first time, then only when the file is no longer the one that was checked."""
+    for m in setup_env.PINS["models"]:
+        path = str(setup_env.target(m))
+        lane.big_model._verify_pack({"path": path, "size_bytes": m["size"], "sha256": m["sha256"]},
+                                    lane._data_dir() / "media-hashes" / f"{hashlib.sha256(path.encode()).hexdigest()[:24]}.json")
 
 
 def take_card():
@@ -404,7 +413,8 @@ def main():
         raise SystemExit("models are missing: run setup_env.py")
     lane.COMFY = HOME
     lane.ENGINES[ENGINE] = ("comfy", True, True)
-    lane._verify = lambda engine: None      # setup_env.py checked every hash before the files got their final names
+    verify_models()                         # before anything is unloaded: a changed file must not cost the everyday model
+    lane._verify = verify_models
     gods = a.god or list(GODS)
     failed, held, end, ctrl_c = [], False, "nothing was started", CtrlC()
     before = signal.signal(signal.SIGINT, ctrl_c)

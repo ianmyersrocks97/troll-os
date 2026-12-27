@@ -152,6 +152,17 @@ const badPayloads: unknown[] = [
   {...valid, subtitle: 'sub\u009bx'},
   {...valid, subtitle: 'sub\ud800x'},
   {...valid, subtitle: 'sub\u2066x'},
+  // Watch display-text guard: refuse remote approve, destructive shell commands, engagement triggers, and mailto/email.
+  {...valid, title: 'Approve now'},
+  {...valid, subtitle: 'Tap to approve release'},
+  {...valid, subtitle: 'Run rm -rf /tmp/x'},
+  {...valid, subtitle: 'sh -c id'},
+  {...valid, title: '3 day streak'},
+  {...valid, subtitle: '5 unread badge'},
+  {...valid, subtitle: 'Countdown timer 5m'},
+  {...valid, subtitle: 'Offer expires soon'},
+  {...valid, subtitle: 'mailto:ops@example.com'},
+  {...valid, subtitle: 'ops@example.com'},
 ]
 for (const bad of badPayloads) {
   assert.throws(() => validateWatchPayload(bad), `expected rejection for ${typeof bad === 'string' ? bad : Object.prototype.toString.call(bad)}`)

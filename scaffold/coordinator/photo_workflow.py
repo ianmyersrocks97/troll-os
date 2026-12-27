@@ -288,11 +288,17 @@ def start_batch_async(state_dir: str | Path, task_id: str) -> str:
     ts = TaskStore(state_dir)
     try:
         rec = ts.prepare_batch_run(task_id)
-        wf_id = rec["run"]["workflow_id"]
-        # Always pass all item_ids in fixed order so DBOS deterministic replay preserves step indices.
-        item_ids = [it["id"] for it in rec["run"]["items"]]
     finally:
         ts.close()
+    return launch_prepared_batch(state_dir, rec)
+
+
+def launch_prepared_batch(state_dir: str | Path, rec: dict[str, Any]) -> str:
+    """Dispatch a committed run without re-preparing it or replacing its recovery ID."""
+    init_dbos(state_dir)
+    task_id, wf_id = rec["id"], rec["run"]["workflow_id"]
+    # Always pass all item_ids in fixed order so DBOS deterministic replay preserves step indices.
+    item_ids = [it["id"] for it in rec["run"]["items"]]
     _emit({"type": "task", "task": rec})
     with SetWorkflowID(wf_id):
         DBOS.start_workflow(photo_batch_workflow, str(Path(state_dir).resolve()), task_id, item_ids)
