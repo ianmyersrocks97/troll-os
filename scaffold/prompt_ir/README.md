@@ -20,6 +20,9 @@ Plan and stack dispositions: `docs/prompt-ir/BUILD_PLAN.md`.
 - `creation.py`: **Stages 1 to 3, for one kind of request only**: a wish for a creature made in 3D.
   Stage 1 is a model answer that code checks: must-haves are copied word for word and together hold every word that matters; facts
   are the model's own, marked so, and one that goes against a must-have is dropped with the reason; a real gap becomes a question.
+  Small closed questions come first (two legs or four; what kind of thing it holds; a woman or a man), so code, not the model, picks the
+  recipe, the kind and the lending body; one more question asks how the held thing is built. The model gets output room for its thoughts
+  on top of the router's limit (`thinking_room` in `fixtures/models.json`).
   Stage 2 is always one step and Stage 3 binds it to the god or the animal recipe, whose payload `IntentPlanner.fill()` writes.
   **There is no general decomposer and no general binder.** Stages 4 and 5 are used as they are; the approval is the owner's look at the pictures.
   An order whose final wording lost a must-have goes back with the reason, within the same three tries. The check compares words, not meaning.

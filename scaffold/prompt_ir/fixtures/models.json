@@ -1,5 +1,5 @@
 {
- "_note": "How to word a prompt for the model that reads it. Key: the exact id the router or the picture lane reports as serving the call. form: fields (NAME=JSON lines) or prose. order: which part comes first. negation: 'as it is', or 'say what is there' for a reader that ignores a 'no'. max_words: longer is refused, never cut; null = no limit of its own. thinking: sent as reasoning_effort; null = not sent. thinking_room: output tokens on top of the router's limit, for the thoughts. for_writer: told to whoever writes text for this reader. rules: what this rests on; basis 'guide' (the maker's own words, read 26 December 2026) or 'measured here'.",
+ "_note": "How to word a prompt for the model that reads it. Key: the exact id the router or the picture lane reports as serving the call. form: fields (NAME=JSON lines) or prose. order: which part comes first. negation: 'as it is', or 'say what is there' for a reader that ignores a 'no'. max_words: longer is refused, never cut; null = no limit of its own. It is our own guard, neither the maker's limit nor measured. thinking: sent as reasoning_effort; null = not sent. thinking_room: output tokens on top of the router's limit, for the thoughts. for_writer: told to whoever writes text for this reader. rules: what this rests on; basis 'guide' (the maker's own words, read 26 December 2026) or 'measured here'.",
  "default": {"form": "prose", "order": [], "negation": "as it is", "max_words": null, "thinking": null, "thinking_room": 0, "for_writer": "", "rules": [], "weak_spots": []},
  "models": {
   "openai/gpt-oss-20b": {
@@ -34,7 +34,7 @@
     {"rule": "What comes first counts most: main subject, action, style, surroundings.", "basis": "guide", "source": "https://docs.bfl.ai/guides/prompting_guide_flux2.md (written for FLUX.2 pro and max)"},
     {"rule": "An edit names what changes and into what, then what stays.", "basis": "guide", "source": "https://docs.bfl.ml/guides/prompting_editing_single_reference.md (written for FLUX 3, with FLUX.2 examples; the klein notes link to it)"},
     {"rule": "At most 4 reference pictures.", "basis": "guide", "source": "https://docs.bfl.ml/guides/prompting_unified_reference.md (FLUX.2 [klein])"},
-    {"rule": "340 words is the longest wording used here; the maker calls 80 and more long, for complex scenes, and names no upper limit for klein.", "basis": "measured here", "source": "our own ceiling, not a limit of the model"}
+    {"rule": "The maker calls 80 words and more long, for complex scenes, and names no upper limit for klein.", "basis": "guide", "source": "https://docs.bfl.ml/guides/prompting_unified_reference.md (FLUX.2 [klein])"}
    ],
    "weak_spots": [
     {"spot": "In a side view turned from a front view it paints a stride, so the mesh gets a second pair of shoes; say that the feet stand together.", "basis": "measured here", "source": "pipelines/pantheon_3d/make_god.py TURN, 26 December 2026"},
