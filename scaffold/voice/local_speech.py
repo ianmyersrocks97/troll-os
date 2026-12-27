@@ -242,7 +242,11 @@ def readiness(*, cancelled=None) -> dict:
             raise
         except (SpeechUnavailable, OSError, UnicodeError, tarfile.TarError) as exc:
             engine, reason = None, str(exc) if isinstance(exc, SpeechUnavailable) else "The speech pack cannot be verified."
-        return {"ready": engine is not None, "engine": engine, "reason": reason}
+        status = {"ready": engine is not None, "engine": engine, "reason": reason}
+        if engine == _LINUX:
+            from . import creator_guide
+            status["creator_guide"] = creator_guide.installed()
+        return status
 
 
 def _pcm(audio: bytes, sample_rate: int) -> bytes:
@@ -292,13 +296,21 @@ def _dictate(engine: str, pcm: bytes) -> str:
     return " ".join(s.split("=", 1)[1] for s in lines if s.startswith("lavfi.asr.text="))
 
 
-def transcribe_bytes(audio: bytes, sample_rate: int = RATE, *, cancelled=None) -> dict:
+def transcribe_bytes(audio: bytes, sample_rate: int = RATE, *, cancelled=None, guided=False) -> dict:
     """One bounded CPU job. No fallback to a remote service or unadmitted user cache."""
     with _cancel_scope(cancelled):
-        return _transcribe(audio, sample_rate)
+        return _transcribe(audio, sample_rate, guided)
 
 
-def _transcribe(audio, sample_rate):
+def _guided(pcm):
+    from . import creator_guide
+    if len(pcm) > 15 * RATE * 2:
+        raise ValueError("Use up to 15 seconds for a guided draft.")
+    worker = Path(__file__).with_name("creator_guide.py")
+    return creator_guide.suggestion(_run(["/usr/bin/python3.13", "-ISB", str(worker)], pcm, timeout=15))
+
+
+def _transcribe(audio, sample_rate, guided):
     if not _BUSY.acquire(blocking=False):
         raise SpeechUnavailable("The local speech recognizer is busy. Try again shortly.")
     try:
@@ -308,10 +320,16 @@ def _transcribe(audio, sample_rate):
         if not backend["ready"]:
             raise SpeechUnavailable(backend["reason"])
         _checkpoint()
-        text = " ".join(_dictate(backend["engine"], pcm).split())
+        if guided:
+            if backend["engine"] != _LINUX or backend.get("creator_guide") is not True:
+                raise SpeechUnavailable("Guided speech is unavailable. Try Dictate or type your request.")
+            text = _guided(pcm)
+        else:
+            text = " ".join(_dictate(backend["engine"], pcm).split())
         if not text or len(text) > 4096:
             raise ValueError("I couldn't hear a clear request. Try again or type it.")
         return {"text": text, "engine": backend["engine"], "offline": True, "persisted_audio": False,
+                **({"guide": "creator"} if guided else {}),
                 "duration_s": round(len(pcm) / (2 * RATE), 3),
                 "elapsed_ms": round((time.monotonic() - started) * 1000, 1)}
     finally:

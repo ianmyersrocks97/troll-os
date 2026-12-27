@@ -350,27 +350,35 @@ class NativeIntent:
             self.shortcuts.clear()
             raise
 
-    def dictate(self, finished) -> tuple[str | None, str]:
+    def dictate(self, finished, *, guided=False) -> tuple[str | None, str]:
         """Only a native button starts capture. Even a successful transcript is an editable draft."""
         self._review = None
         status = self.speech_status()
         generation = status.get("generation")
         if status.get("ready") is not True or not isinstance(generation, str):
             return None, "Speech input is disabled. Type your request instead."
+        if guided and status.get("creator_guide") is not True:
+            return None, "Guided speech is unavailable. Try Dictate instead."
 
         def allowed():
             current = self.speech_status()
-            return current.get("ready") is True and current.get("generation") == generation
+            return (current.get("ready") is True and current.get("generation") == generation
+                    and (not guided or current.get("creator_guide") is True))
 
         try:
             pcm = record(finished, self.closed, allowed)
             result = self._exchange(_SPEECH, {"mode": "draft", "generation": generation,
+                                             **({"guide": "creator"} if guided else {}),
                                              "sample_rate": 16000, "audio_b64": base64.b64encode(pcm).decode("ascii")})
             if not allowed():
                 raise SessionChanged(_CHANGED)
             if (result.get("ok") is not True or result.get("persisted_audio") is not False
                     or result.get("offline") is not True):
                 raise CaptureError("The speech result could not be verified. Try typing your request.")
+            if guided:
+                if result.get("guide") != "creator" or result.get("engine") != "debian-pocketsphinx-en-us":
+                    raise CaptureError("The guided result could not be verified.")
+                return draft(result.get("text")), "Guided guess. Check the words and numbers before choosing Review plan."
             return draft(result.get("text")), "Check what I heard, then choose Review plan."
         except CaptureError as exc:
             return None, str(exc)

@@ -184,9 +184,55 @@ def draw_frame(p, bg, opening=1., angle=-1.24, fine=True, stop=lambda: False):
     return image
 
 
+def _encode(command, folder, env, frames, stop):
+    """Stream one frame at a time. Keep STOP responsive even with a full pipe."""
+    from concurrent.futures import ThreadPoolExecutor, wait
+    from contextlib import suppress
+    import time
+    from scaffold.capabilities.execution import stopped
+    from scaffold.capabilities.process_lease import launch
+
+    def transfer(fn, *args):
+        stopped(stop)
+        future = io.submit(fn, *args)
+        deadline = time.monotonic() + 25
+        while not wait((future,), timeout=.1).done:
+            stopped(stop)
+            if time.monotonic() >= deadline:
+                raise subprocess.TimeoutExpired(command, 25)
+        stopped(stop)
+        return future.result()
+
+    pipe = None
+    stopped(stop)
+    try:
+        # Reaping must precede joining the I/O thread to unblock a stalled write.
+        with ThreadPoolExecutor(max_workers=1) as io, launch(
+            command, folder, env, max_mib=2048, max_processes=4, stdin=subprocess.PIPE,
+        ) as child:
+            pipe = child.stdin
+            for data in frames:
+                if transfer(pipe.write, data) != len(data):
+                    raise ActionError("The local video encoder stopped accepting frames.")
+            transfer(pipe.close)
+            if transfer(child.wait):
+                raise ActionError("The local H.264 encoder could not complete this video.")
+    finally:
+        if pipe is not None:
+            with suppress(OSError):
+                pipe.close()
+
+
 def film(p, out, stop):
-    """Bloom the 3D source over time. Stream RGB frames directly to the local encoder."""
+    """Bloom the 3D source over time. Only expose a checked, complete clip."""
+    import os
+    import tempfile
     from scaffold.adapters_factory.media_paths import find_ffmpeg_binary
+    from scaffold.capabilities.buildkit import offline_env
+    from scaffold.capabilities.execution import stopped
+    from scaffold.capabilities.process_lease import captured
+
+    stopped(stop)
     try:
         ffmpeg, probe = find_ffmpeg_binary(), find_ffmpeg_binary("ffprobe")
     except FileNotFoundError:
@@ -194,36 +240,40 @@ def film(p, out, stop):
     fps = 24
     total = p["seconds"] * fps
     dest = out / "bloom.mp4"
-    command = [str(ffmpeg), "-nostdin", "-loglevel", "error", "-n", "-f", "rawvideo", "-s", "720x720",
-               "-framerate", str(fps), "-pix_fmt", "rgb24", "-i", "pipe:0", "-an", "-c:v", "libx264",
-               "-threads", "2", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", "-movflags",
-               "+faststart", str(dest)]
-    bg = backdrop(720, stop)
-    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
-                          stderr=subprocess.DEVNULL, creationflags=flags) as child:
+
+    def frames():
+        bg = backdrop(720, stop)
+        for frame in range(total):
+            stopped(stop)
+            progress = frame / (total - 1)
+            t = min(1., 1.15 * progress)
+            angle = -2.18 + .94 * (.5 - .5 * math.cos(math.pi * progress))
+            yield draw_frame(p, bg, t*t*(3-2*t), angle, fine=False, stop=stop).tobytes()
+
+    with tempfile.TemporaryDirectory(prefix=".bloom-", dir=out) as scratch:
+        stage = Path(scratch).resolve()
+        env = offline_env(stage)
+        clip = stage / dest.name
+        command = [str(ffmpeg), "-nostdin", "-loglevel", "error", "-n", "-f", "rawvideo", "-s", "720x720",
+                   "-framerate", str(fps), "-pix_fmt", "rgb24", "-i", "pipe:0", "-an", "-c:v", "libx264",
+                   "-threads", "2", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", "-movflags",
+                   "+faststart", str(clip)]
         try:
-            for frame in range(total):
-                if stop():
-                    raise ActionError("Video stopped before export.")
-                progress = frame / (total - 1)
-                t = min(1., 1.15 * progress)
-                angle = -2.18 + .94 * (.5 - .5 * math.cos(math.pi * progress))
-                child.stdin.write(draw_frame(p, bg, t*t*(3-2*t), angle, fine=False, stop=stop).tobytes())
-            child.stdin.close()
-            if child.wait(timeout=25):
-                raise ActionError("The local H.264 encoder could not complete this video.")
-        except BaseException:
-            if child.poll() is None:
-                child.kill()
-            child.wait()
+            _encode(command, stage, env, frames(), stop)
+            check = captured([str(probe), "-v", "error", "-select_streams", "v:0", "-show_entries",
+                              "stream=width,height,nb_frames", "-of", "json", str(clip)],
+                             stage, env, 20, check=stop, max_mib=1024, max_processes=4)
+            check.check_returncode()
+            stream = json.loads(check.stdout)["streams"][0]
+            if int(stream["nb_frames"]) != total or stream["width"] != 720 or stream["height"] != 720:
+                raise ActionError("The exported clip is incomplete. No video was saved.")
+        except InterruptedError:
             raise
-    check = subprocess.run([str(probe), "-v", "error", "-select_streams", "v:0", "-show_entries",
-                            "stream=width,height,nb_frames", "-of", "json", str(dest)],
-                           capture_output=True, check=True, timeout=20, creationflags=flags)
-    stream = json.loads(check.stdout)["streams"][0]
-    if int(stream["nb_frames"]) != total or stream["width"] != 720 or stream["height"] != 720:
-        raise ActionError("The exported clip is incomplete. No video was saved.")
+        except (subprocess.SubprocessError, OSError, ValueError, TypeError, KeyError, IndexError):
+            stopped(stop)
+            raise ActionError("The local video tools could not verify a complete clip.") from None
+        stopped(stop)
+        os.link(clip, dest)
     return dest
 
 

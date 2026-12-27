@@ -59,6 +59,13 @@ class FakeGLib:
 class FakeWindow:
     def __init__(self, title=""):
         self.child = None
+        self.fullscreen_changes = []
+
+    def fullscreen(self):
+        self.fullscreen_changes.append(True)
+
+    def unfullscreen(self):
+        self.fullscreen_changes.append(False)
 
     def add(self, w):
         self.child = w

@@ -377,5 +377,34 @@ def test_h1a_wayland_virtual_keyboard_wire_format_and_chords():
     assert "$mod+Escape exec /usr/libexec/hexgenie/hardware-stop.sh" in sway and "XF86Stop exec" in sway and "$mod+z exec" in sway
 
 
+def test_renderer_health_always_requests_read_only_status(monkeypatch):
+    from types import SimpleNamespace
+    import kiosk_host
+
+    seen = []
+
+    class Wire:
+        def __init__(self, path):
+            assert path == "test.sock"
+
+        def request(self, method, path, *, body, headers):
+            assert method == "GET" and body is None
+            seen.append((path, headers))
+
+        def getresponse(self):
+            return SimpleNamespace(status=200, read=lambda: b'{"ok":true}')
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(kiosk_host, "UnixHTTPConnection", Wire)
+    client = kiosk_host.CoordinatorNative(SimpleNamespace(uds="test.sock", current=lambda: "test-token"))
+    for path in ("/api/health", "/api/snapshot"):
+        assert client.request("GET", path) == {"ok": True}
+    assert seen[0][1]["X-HG-Read-Only-Kiosk"] == "1"
+    assert all("X-HG-Stop-Status" not in headers for _, headers in seen)
+    assert "X-HG-Read-Only-Kiosk" not in seen[1][1]
+
+
 def test_zero_collected_guard_is_this_file():
     assert Path(__file__).name == "test_kiosk_fixes.py"

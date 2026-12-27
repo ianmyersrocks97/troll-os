@@ -125,6 +125,105 @@ def test_legacy_user_and_actor_guards_preserved(sandbox):
     assert m.clear_stop(actor="user")["stop_latched"] is False
 
 
+def test_guest_task_wal_open_failure_unwinds_startup(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from scaffold.coordinator import host_policy, server
+    from scaffold.stage6.profiles import ProfileManager
+
+    monkeypatch.setattr(host_policy, "required", lambda: True)
+    monkeypatch.setattr(host_policy, "apply", lambda offline: None)
+    root = tmp_path / "state"
+    ready = tmp_path / "ready.json"
+    app = server.create_app(root, token="local-user", hive_token="local-worker", use_dbos=False,
+                            ready_file=ready, ready_info={"status": "ready"})
+    closed = []
+    shutdown = app.state.intent_jobs.shutdown
+    close = ProfileManager.close
+
+    def fail_open(*args, **kwargs):
+        raise OSError("task database unavailable")
+
+    def stop_jobs():
+        shutdown()
+        closed.append("jobs")
+
+    def close_profile(manager):
+        close(manager)
+        closed.append("profiles")
+
+    monkeypatch.setattr(server, "TaskStore", fail_open)
+    monkeypatch.setattr(app.state.intent_jobs, "shutdown", stop_jobs)
+    monkeypatch.setattr(ProfileManager, "close", close_profile)
+    with pytest.raises(OSError, match="task database unavailable"):
+        with TestClient(app):
+            pytest.fail("the guest cannot serve requests without its task store")
+    assert closed == ["jobs", "profiles"]
+    assert not ready.exists()
+    assert not (root / "harmonia.sqlite-wal").exists()
+
+
+def test_guest_task_wal_allows_independent_readers_and_reopens_after_exit(tmp_path, monkeypatch):
+    from contextlib import closing
+    from fastapi.testclient import TestClient
+    from scaffold.coordinator import host_policy
+    from scaffold.coordinator.server import create_app
+    from scaffold.coordinator.task_store import TaskStore
+
+    monkeypatch.setattr(host_policy, "required", lambda: True)
+    monkeypatch.setattr(host_policy, "apply", lambda offline: None)
+    root = tmp_path / "state"
+    wal = root / "hive.sqlite3-wal"
+    app = create_app(root, token="local-user", hive_token="local-worker", use_dbos=False)
+    with TestClient(app):
+        with closing(TaskStore(root)) as writer:
+            assert writer.store.db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+            assert writer.store.db.execute("PRAGMA synchronous").fetchone()[0] >= 2
+            writer.store.set("test/guest_wal", {"committed": True})
+        assert wal.stat().st_size > 0
+        with closing(TaskStore(root)) as reader:
+            assert reader.store.get("test/guest_wal") == {"committed": True}
+            busy, frames, saved = reader.store.db.execute("PRAGMA wal_checkpoint(PASSIVE)").fetchone()
+            assert busy == 0 and frames == saved and frames > 0
+    assert not wal.exists()
+    with closing(TaskStore(root)) as reopened:
+        assert reopened.store.get("test/guest_wal") == {"committed": True}
+
+
+def test_guest_stop_commit_visible_before_shutdown_and_durable_on_restart(tmp_path, monkeypatch):
+    from contextlib import closing
+    import sqlite3
+    from fastapi.testclient import TestClient
+    from scaffold.coordinator import host_policy
+    from scaffold.coordinator.server import create_app
+
+    # Use only a temporary profile and an inert stand-in for the guest policy socket.
+    monkeypatch.setattr(host_policy, "required", lambda: True)
+    monkeypatch.setattr(host_policy, "apply", lambda offline: None)
+    root = tmp_path / "state"
+    db = root / "harmonia.sqlite"
+    wal = root / "harmonia.sqlite-wal"
+
+    def client():
+        app = create_app(root, token="local-user", hive_token="local-worker", use_dbos=False)
+        return TestClient(app, base_url="http://127.0.0.1:8765", headers={"X-HG-Token": "local-user"})
+
+    with client() as first:
+        assert first.post("/api/stop", json={}).status_code == 200
+        assert wal.stat().st_size > 0
+        with closing(sqlite3.connect(db)) as reader:
+            assert reader.execute("PRAGMA journal_mode").fetchone() == ("wal",)
+            assert reader.execute("SELECT stop_latched FROM control_state ORDER BY id DESC LIMIT 1").fetchone() == (1,)
+            # A passive checkpoint can complete because the keeper has no read transaction.
+            busy, frames, saved = reader.execute("PRAGMA wal_checkpoint(PASSIVE)").fetchone()
+            assert busy == 0 and frames == saved and frames > 0
+        assert first.get("/api/snapshot").json()["control_state"]["stop_latched"] is True
+    assert not wal.exists()
+    with client() as restarted:
+        assert restarted.get("/api/snapshot").json()["control_state"]["stop_latched"] is True
+        assert restarted.post("/api/system/clear-stop", json={}).json()["stop_latched"] is False
+    assert not wal.exists()
+
+
 def test_authenticated_native_recovery_rejects_stale_or_wrong_actor(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
     from scaffold.coordinator.server import create_app

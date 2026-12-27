@@ -34,8 +34,7 @@ _MISSING = "The verified Debian speech voice is unavailable. Read the text inste
 _LANGUAGES = ("en-us", "en-gb", "fr", "de", "es", "it", "pt-br")
 
 
-def _trusted(path, kind):
-    info = path.lstat()
+def _trusted(info, kind):
     if info.st_uid != 0 or info.st_mode & 0o022 or not kind(info.st_mode):
         raise SpeechUnavailable(_MISSING)
     return info
@@ -46,7 +45,7 @@ def _inventory():
     data = arch / "espeak-ng-data"
     _checkpoint()
     for folder in (_ROOT, _ROOT / "usr", _ROOT / "usr/bin", _ROOT / "usr/lib", arch, data):
-        _trusted(folder, stat.S_ISDIR)
+        _trusted(folder.lstat(), stat.S_ISDIR)
     links = []
     for link, name in _LINKS.items():
         alias = arch / link
@@ -54,34 +53,38 @@ def _inventory():
         if info.st_uid != 0 or not stat.S_ISLNK(info.st_mode) or os.readlink(alias) != name:
             raise SpeechUnavailable(_MISSING)
         links.append((alias.relative_to(_ROOT).as_posix(), name))
-    files = [_ROOT / _BIN, *(arch / name for name in _LINKS.values())]
-    dirs, pending = [data], [data]
+    files = []
+    directories = [data.relative_to(_ROOT).as_posix()]
+
+    def add(name, info):
+        _trusted(info, stat.S_ISREG)
+        files.append((name, info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns))
+
+    for name in (_BIN, *(_ARCH + "/" + target for target in _LINKS.values())):
+        _checkpoint()
+        add(name, (_ROOT / name).lstat())
+    # Record each directory entry once, without following links. Keep the
+    # whole-tree bounds and file identities used by the digest cache.
+    pending = [directories[0]]
     while pending:
         _checkpoint()
-        with os.scandir(pending.pop()) as entries:
+        folder = pending.pop()
+        with os.scandir(_ROOT / folder) as entries:
             for entry in entries:
                 _checkpoint()
-                path = Path(entry.path)
-                if entry.is_dir(follow_symlinks=False):
-                    _trusted(path, stat.S_ISDIR)
-                    dirs.append(path)
-                    pending.append(path)
+                name = folder + "/" + entry.name
+                info = Path(entry.path).lstat()
+                if stat.S_ISDIR(info.st_mode):
+                    _trusted(info, stat.S_ISDIR)
+                    directories.append(name)
+                    pending.append(name)
                 else:
-                    files.append(path)
-                if len(dirs) > _COUNTS[1] or len(files) > _COUNTS[0]:
+                    add(name, info)
+                if len(directories) > _COUNTS[1] or len(files) > _COUNTS[0]:
                     raise SpeechUnavailable(_MISSING)
-    if (len(files), len(dirs)) != _COUNTS[:2]:
+    if (len(files), len(directories), sum(f[3] for f in files)) != _COUNTS:
         raise SpeechUnavailable(_MISSING)
-    result = []
-    for path in sorted(files):
-        _checkpoint()
-        info = _trusted(path, stat.S_ISREG)
-        result.append((path.relative_to(_ROOT).as_posix(), info.st_dev, info.st_ino, info.st_size,
-                       info.st_mtime_ns, info.st_ctime_ns))
-    if sum(f[3] for f in result) != _COUNTS[2]:
-        raise SpeechUnavailable(_MISSING)
-    return (tuple(result), tuple(sorted(path.relative_to(_ROOT).as_posix() for path in dirs)),
-            tuple(sorted(links)))
+    return tuple(sorted(files)), tuple(sorted(directories)), tuple(sorted(links))
 
 
 @lru_cache(maxsize=1)

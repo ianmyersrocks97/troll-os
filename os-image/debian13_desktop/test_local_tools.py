@@ -235,6 +235,25 @@ def test_refuse_unsafe_output_before_writing_other_files(tmp_path, base, monkeyp
         assert not (reports / "payload.tar").exists()
 
 
+def test_only_private_image_preserves_the_complete_signed_speech_package(base, tmp_path, monkeypatch):
+    def filters():
+        return {path: data for path, data, _ in payload_packager.image_overlay(common.OVERLAY)}
+
+    stock = filters()
+    path = payload_packager.DPKG_FILTER
+    assert stock[path] == (common.OVERLAY / path).read_bytes()
+    assert pins.LOCAL_RECEIPT not in stock
+    assert b"path-exclude=/usr/share/doc/*" in stock[path] and b"pocketsphinx-en-us" not in stock[path]
+    isolated(monkeypatch, tmp_path)
+    local = filters()
+    assert local.pop(pins.LOCAL_RECEIPT) == (pins.LOCAL_LOCK_SHA + "\n").encode("ascii")
+    assert local.pop(path) == stock.pop(path) + b"path-include=/usr/share/doc/pocketsphinx-en-us/changelog.Debian.gz\n"
+    assert local == stock
+    monkeypatch.setattr(payload_packager, "walk", lambda *_: iter(()))
+    with pytest.raises(ValueError, match="missing dpkg"):
+        filters()
+
+
 def test_no_copyright_still_requires_every_local_notice_and_shows_release_hold(archives, tmp_path, monkeypatch):
     stock, _, lock = archives
     isolated(monkeypatch, tmp_path)
@@ -257,6 +276,9 @@ def test_no_copyright_still_requires_every_local_notice_and_shows_release_hold(a
     with pytest.raises(ValueError, match="receipt"):
         image_audit.run(None, with_copyright=False)
     rows[pins.LOCAL_RECEIPT] = ((pins.LOCAL_LOCK_SHA + "\n").encode(), "local-tools")
+    with pytest.raises(ValueError, match="speech package file filter"):
+        image_audit.run(None, with_copyright=False)
+    rows[payload_packager.DPKG_FILTER] = (payload_packager.SPEECH_DOC, "overlay")
     result, sbom = image_audit.run(None, with_copyright=False)
     assert not result["pass"] and not result["copyright_scanned"]
     assert sorted(checked) == sorted(pins.LOCAL_EXTRA)

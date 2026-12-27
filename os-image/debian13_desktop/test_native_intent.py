@@ -318,6 +318,55 @@ def test_unfinished_job_displays_true_result_instead_of_unknown(api, state):
         assert "Aborted." in result.message
 
 
+def test_guided_recording_loses_permission_when_the_pack_disappears(api, monkeypatch):
+    status = {"ready": True, "generation": "3.1.0", "engine": "debian-pocketsphinx-en-us",
+              "creator_guide": True}
+    api.replies["/api/health"] = 200, {"speech_input": status}
+
+    def revoke(finished, closed, allowed):
+        assert allowed()
+        status["creator_guide"] = False
+        assert not allowed()
+        raise native.CaptureError("Capture no longer available.")
+
+    monkeypatch.setattr(native, "record", revoke)
+    assert api.client.dictate(threading.Event(), guided=True) == (None, "Capture no longer available.")
+    assert not writes(api)
+
+
+def test_guided_draft_requires_verified_guide_and_separate_review(api, monkeypatch):
+    status = {"ready": True, "generation": "3.1.0", "engine": "debian-pocketsphinx-en-us"}
+    api.replies["/api/health"] = 200, {"speech_input": status}
+    captured = []
+
+    def capture(finished, closed, allowed):
+        assert allowed() and not closed.is_set()
+        captured.append(finished)
+        return b"\x00\x01" * 2048
+
+    monkeypatch.setattr(native, "record", capture)
+    assert api.client.dictate(threading.Event(), guided=True)[0] is None
+    assert not captured and not writes(api)
+    status["creator_guide"] = True
+    response = {"ok": True, "persisted_audio": False, "offline": True, "guide": "creator",
+                "engine": status["engine"], "text": "make a game with a blue rose"}
+    api.replies["/api/voice/utterance"] = 200, response
+    old_review = api.client.plan("a note").review
+    finished = threading.Event()
+    text, message = api.client.dictate(finished, guided=True)
+    assert captured == [finished] and text == response["text"] and "Guided guess" in message
+    assert writes(api)[-1] == ("POST", "/api/voice/utterance", {
+        "mode": "draft", "generation": "3.1.0", "guide": "creator", "sample_rate": 16000,
+        "audio_b64": base64.b64encode(b"\x00\x01" * 2048).decode(),
+    })
+    with pytest.raises(IntentError):
+        api.client.confirm(old_review, "keyboard")
+    for change in [{"engine": "other"}, {"guide": None}, {"offline": False}, {"persisted_audio": True}]:
+        api.replies["/api/voice/utterance"] = 200, {**response, **change}
+        assert api.client.dictate(threading.Event(), guided=True)[0] is None
+    assert all(write[1] == "/api/voice/utterance" for write in writes(api)[1:])
+
+
 def test_dictation_is_only_an_editable_draft(api, monkeypatch):
     api.replies["/api/health"] = 200, {"speech_input": {"ready": True, "generation": "3.1"}}
     api.replies["/api/voice/utterance"] = 200, {"ok": True, "persisted_audio": False, "offline": True,
@@ -465,17 +514,34 @@ def test_live_handler_opens_draft_once_and_revokes_on_recovery(rig, monkeypatch)
         msg = json.dumps({"v": 1, "cap": cap, "text": "animate a rose"})
         handler(view.manager, SimpleNamespace(to_json=lambda _: msg))
 
+    rig.win.fullscreen_changes.clear()
     offer("stale")
-    assert not opened
+    assert not opened and not rig.win.fullscreen_changes
     old = rig.session.capability
     offer(old)
     offer(old)
     assert len(opened) == 1 and opened[0][0] == "animate a rose" and opened[0][1]()
-    assert not rig.coord.calls
+    assert not rig.coord.calls and rig.win.fullscreen_changes == [False]
     view.emit("web-process-terminated", _Enum("crashed"))
-    assert not opened[0][1]()
+    assert not opened[0][1]() and rig.win.fullscreen_changes == [False, True]
     view.full_load()
     offer(old)
     assert len(opened) == 1
     offer(rig.session.capability)
     assert len(opened) == 2 and not rig.coord.calls
+    assert rig.win.fullscreen_changes == [False, True, False]
+
+
+def test_dialog_init_error_restores_fullscreen(rig, monkeypatch):
+    def failed(*args):
+        raise RuntimeError("dialog unavailable")
+
+    monkeypatch.setattr(rig.mod, "IntentDialog", failed)
+    view = rig.view
+    view.load_uri(COMMITTED_URI)
+    view.full_load()
+    rig.win.fullscreen_changes.clear()
+    handler, = view.manager.signals["script-message-received::" + INTENT_HANDLER]
+    msg = json.dumps({"v": 1, "cap": rig.session.capability, "text": "draw a flower"})
+    handler(view.manager, SimpleNamespace(to_json=lambda _: msg))
+    assert rig.win.fullscreen_changes == [False, True] and not rig.coord.calls

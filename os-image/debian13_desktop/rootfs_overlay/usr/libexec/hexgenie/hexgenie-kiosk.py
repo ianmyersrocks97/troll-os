@@ -168,11 +168,20 @@ def build(Gtk, WebKit2, GLib, session, store, coord, fallback_uri=FALLBACK_URI):
         def closed(reset_document=False):
             nonlocal intent
             intent = None
+            win.fullscreen()
             if reset_document and current():
                 # A profile change discards the old draft, selections and document capability.
                 view.load_uri(life.uri)
 
-        intent = IntentDialog(Gtk, GLib, win, text, current, closed)
+        # On Sway, a transient over a fullscreen surface may be visible
+        # while keyboard focus stays in WebKit. Keep the borderless parent
+        # tiled until the native modal, including any file pickers, closes.
+        win.unfullscreen()
+        try:
+            intent = IntentDialog(Gtk, GLib, win, text, current, closed)
+        except Exception:
+            win.fullscreen()
+            raise
 
     class Ops:
         """What the lifecycle needs from WebKit and the disk."""

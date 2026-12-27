@@ -29,7 +29,7 @@ import sys
 import threading
 import urllib.parse
 import uuid
-from contextlib import asynccontextmanager, closing
+from contextlib import ExitStack, asynccontextmanager, closing
 from contextvars import ContextVar
 from datetime import datetime, timezone
 from functools import cache
@@ -506,33 +506,41 @@ def create_app(
             photo_workflow.init_dbos(state_root)
             # Recover any unfinished DBOS workflows without duplicating completed items.
             await asyncio.to_thread(photo_workflow.resume_unfinished_workflows, state_root)
-        if ready_info is not None:
-            if ready_file:
-                rf = Path(ready_file)
-                rf.write_text(json.dumps(ready_info), encoding="utf-8")
-                if os.name == "posix":
-                    os.chmod(rf, 0o600)
-            redacted_ready = {
-                k: v for k, v in ready_info.items() if k not in ("token", "boot_token", "launchUrl")
-            }
-            print("COORDINATOR_READY " + json.dumps(redacted_ready), flush=True)
-        try:
-            yield
-        finally:
-            _f17_gates.close_motion("shutdown")  # F17 B17: first, never raises, no I/O
-            await asyncio.to_thread(app.state.intent_jobs.shutdown)
-            for _, cancel, _thread in list(_ruflo_runs.values()):  # end any swarm before the coordinator exits
-                cancel.set()
-            for _, _cancel, thread in list(_ruflo_runs.values()):
-                await asyncio.to_thread(thread.join, 20)
-            # Startup now opens the profile DB eagerly (F17 r3 I18); close it so the state dir can be removed.
-            with _stage6_lock:
-                _pm, _lazy["profiles"] = _lazy["profiles"], None
-            if _pm is not None:
-                _pm.close()
-            photo_workflow.set_event_hook(None)
-            if use_dbos and photo_workflow.HAS_DBOS:
-                photo_workflow.shutdown_dbos()
+        # Keep idle handles to the two guest WALs. Short-lived writers still
+        # commit at full durability but no longer checkpoint and remove the WAL
+        # after each STOP, job transition or file publication. No transaction,
+        # app state or handle is shared with a worker thread.
+        with ExitStack() as guest_wals:
+            try:
+                if host_policy.required():
+                    guest_wals.enter_context(closing(open_membrane()))
+                    guest_wals.enter_context(closing(open_tasks()))
+                if ready_info is not None:
+                    if ready_file:
+                        rf = Path(ready_file)
+                        rf.write_text(json.dumps(ready_info), encoding="utf-8")
+                        if os.name == "posix":
+                            os.chmod(rf, 0o600)
+                    redacted_ready = {
+                        k: v for k, v in ready_info.items() if k not in ("token", "boot_token", "launchUrl")
+                    }
+                    print("COORDINATOR_READY " + json.dumps(redacted_ready), flush=True)
+                yield
+            finally:
+                _f17_gates.close_motion("shutdown")  # F17 B17: first, never raises, no I/O
+                await asyncio.to_thread(app.state.intent_jobs.shutdown)
+                for _, cancel, _thread in list(_ruflo_runs.values()):  # end any swarm before the coordinator exits
+                    cancel.set()
+                for _, _cancel, thread in list(_ruflo_runs.values()):
+                    await asyncio.to_thread(thread.join, 20)
+                # Startup now opens the profile DB eagerly (F17 r3 I18); close it so the state dir can be removed.
+                with _stage6_lock:
+                    _pm, _lazy["profiles"] = _lazy["profiles"], None
+                if _pm is not None:
+                    _pm.close()
+                photo_workflow.set_event_hook(None)
+                if use_dbos and photo_workflow.HAS_DBOS:
+                    photo_workflow.shutdown_dbos()
 
     app = FastAPI(title="HexGenieOS HIVE Coordinator", lifespan=lifespan)
     app.state.token = session_token
@@ -743,7 +751,11 @@ def create_app(
 
         hardware = _hardware_stop()
         ticket, session = _profile_ticket(), voice_ctrl.generation
-        user = getattr(request.state, "actor", None) == "user" and not _is_guest_active()
+        # WebKit can display status but cannot capture audio or review STOP.
+        # The native GTK client has its own UDS connection. Let the renderer
+        # request less information, never microphone or recovery credentials.
+        renderer = request.headers.get("X-HG-Read-Only-Kiosk") == "1"
+        user = not renderer and getattr(request.state, "actor", None) == "user" and not _is_guest_active()
         recovery = {}
         if user and request.headers.get("X-HG-Stop-Status") == "1":
             # The native dialog derives its own marker witness. No marker content, profile
@@ -758,11 +770,26 @@ def create_app(
                 recovery["native_stop"] = {"profile_generation": profile_gen, "stop_generation": stop_gen,
                                            "control_generation": state["generation"], "hardware": hardware,
                                            "latched": state["stop_latched"]}
-        def superseded():
-            return (ticket != (_f17_gates.profile_gen, _f17_gates.stop_gen)
-                    or session != voice_ctrl.generation or _hardware_stop())
+        # The voice inventory checkpoints each directory, file and hash chunk.
+        # Check the live epochs every time, but avoid a filesystem round-trip
+        # per entry. Only this read-only probe coalesces marker reads. Always
+        # sample the marker at the start and end, even for very short probes.
+        from time import monotonic
 
-        disabled = {"ready": False, "engine": None, "reason": "Speech is disabled in this session."}
+        poll_after = 0.0
+
+        def superseded(*, final=False):
+            nonlocal poll_after
+            if ticket != (_f17_gates.profile_gen, _f17_gates.stop_gen) or session != voice_ctrl.generation:
+                return True
+            now = monotonic()
+            if final or now >= poll_after:
+                poll_after = now + 0.005
+                return _hardware_stop()
+            return False
+
+        reason = "Use Super+Space for voice controls." if renderer else "Speech is disabled in this session."
+        disabled = {"ready": False, "engine": None, "reason": reason}
         speech = output = disabled
         if user and not hardware and voice_ctrl.state != "mic_off" and not voice_ctrl.manual_locked:
             stopped = recovery["native_stop"]["latched"] if recovery else _comp_is_stopped()
@@ -770,7 +797,7 @@ def create_app(
                 try:
                     speech = readiness(cancelled=superseded)
                     output = output_readiness(cancelled=superseded)
-                    if superseded():
+                    if superseded(final=True):
                         raise InterruptedError()
                     # A manual native shortcut is an in-memory comparison, never dictation.
                     speech["shortcut_generation"] = f"{ticket[0]}.{session}.{ticket[1]}"
@@ -2391,6 +2418,9 @@ def create_app(
         mode = body.get("mode", "command")
         if mode not in ("command", "draft"):
             raise HTTPException(status_code=400, detail="Unknown speech input mode.")
+        if "guide" in body and (mode != "draft" or body["guide"] != "creator"
+                                or not isinstance(body.get("generation"), str)):
+            raise HTTPException(status_code=400, detail="Choose a current guided draft session.")
         raw_b64 = body.get("audio_b64")
         if not isinstance(raw_b64, str) or not raw_b64.strip():
             raise HTTPException(status_code=400, detail="audio_b64 is required")
@@ -2426,6 +2456,8 @@ def create_app(
         def recognize():
             with local_speech._cancel_scope(superseded):
                 if mode == "draft":
+                    if "guide" in body:
+                        return local_speech.transcribe_bytes(wav_bytes, sample_rate, guided=True)
                     return local_speech.transcribe_bytes(wav_bytes, sample_rate)
                 if local_speech.readiness()["engine"] == local_speech._LINUX:
                     raise local_speech.SpeechUnavailable("Use an editable draft for Debian speech input.")
@@ -2435,7 +2467,7 @@ def create_app(
 
         if mode == "draft":
             # Never send dictation through command dispatch, events, selection or task history.
-            if set(body) - {"mode", "audio_b64", "sample_rate", "generation"}:
+            if set(body) - {"mode", "audio_b64", "sample_rate", "generation", "guide"}:
                 raise HTTPException(status_code=400, detail="Unsupported speech draft fields.")
         check_capture()
         try:

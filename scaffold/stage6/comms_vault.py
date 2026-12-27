@@ -1275,7 +1275,11 @@ class CommsVault:
             mode = conn.execute("PRAGMA journal_mode = WAL").fetchone()[0]
             if str(mode).lower() != "wal":
                 raise RuntimeError(f"WAL mode unavailable on {self.db_path} (got {mode!r})")
-            conn.executescript(_COMMS_SCHEMA)
+            # A first status request creates six tables and eight indexes.
+            # One transaction keeps this atomic and avoids fourteen separate
+            # durability barriers on a cold guest disk. Closing on error
+            # rolls the whole schema back. Keep WAL and synchronous intact.
+            conn.executescript("BEGIN IMMEDIATE;\n" + _COMMS_SCHEMA)
             conn.commit()
         finally:
             conn.close()

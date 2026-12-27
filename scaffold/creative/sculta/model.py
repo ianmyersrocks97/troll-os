@@ -117,9 +117,17 @@ def interpret(text, prior=None):
     if re.search(r"\b(?:import|load|file|script|exec|python|blender|blend|fbx|http|javascript|shell command)\b|[/\\;{}]|-\d", text):
         raise ActionError("Describe a local part using positive lengths, a color and a shape.")
     shape = found or prior["shape"]
+    # A solid has no wall setting. Use the existing open box and show
+    # that choice on the plan. Do not silently discard the dimensions.
+    if shape == "box" and re.search(r"\bwalls?\b", text):
+        if re.search(r"\b(?:closed|lidded|sealed|solid)\b", text):
+            raise ActionError("For wall thickness, choose an open box or tray.")
+        shape = "tray"
     p = {"shape": shape, "format": "glb", "color": "#5084A5", **DEFAULTS[shape]}
     if prior and prior["shape"] == shape:
         p.update(prior)
+    elif prior and prior["shape"] == "box" and shape == "tray":
+        p.update({k: v for k, v in prior.items() if k != "shape" and k in p})
     if re.search(r"\b(?:2[ -]?d|png|preview|picture|illustration|draw|drawing|render)\b", text):
         p["format"] = "png"
     elif explicit:

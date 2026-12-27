@@ -28932,6 +28932,14 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		toggle.id = "genieSpeak";
 		toggle.setAttribute("aria-pressed", "false");
 		toggle.setAttribute("aria-label", "Speak to Genie on this device");
+		if (coordinator.isKiosk?.()) {
+			const cancelInstall = coordinator.whenReady(() => $("go").before(toggle));
+			window.addEventListener("pagehide", cancelInstall, { once: true });
+			return {
+				cancel() {},
+				toggle
+			};
+		}
 		if (!coordinator.isLive()) return {
 			cancel() {},
 			toggle
@@ -28976,8 +28984,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			await runner.runIntent(text, "speech");
 		}
 		async function startOrStop() {
-			if (coordinator.baseUrl === "kiosk://native") {
-				document.dispatchEvent(new CustomEvent("hg-kiosk-intent", { detail: prompt.value }));
+			if (coordinator.isKiosk?.() || coordinator.baseUrl === "kiosk://native") {
+				if (coordinator.baseUrl === "kiosk://native") document.dispatchEvent(new CustomEvent("hg-kiosk-intent", { detail: prompt.value }));
 				return;
 			}
 			if (active?.recorder?.state === "recording") {
@@ -43739,6 +43747,14 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	// interface/genesis/kiosk-bridge.mjs
 	var CALL = "hg-kiosk-call";
 	var REPLY = "hg-kiosk-reply";
+	var RETRY_READ = /* @__PURE__ */ new Set([
+		"disconnect",
+		"not_ready",
+		"missing_token",
+		"stale_token",
+		"coordinator_error",
+		"malformed"
+	]);
 	function hasKioskBridge(doc = globalThis.document) {
 		return doc?.documentElement?.getAttribute?.("data-hg-kiosk") === "1";
 	}
@@ -43759,14 +43775,22 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			pending.delete(msg.id);
 			wait(msg);
 		}
+		const waiting = /* @__PURE__ */ new Set();
+		function onReady() {
+			if (!hasKioskBridge(doc)) return;
+			live = true;
+			const handlers = [...waiting];
+			waiting.clear();
+			for (const fn of handlers) fn();
+		}
+		doc?.addEventListener?.("hg-kiosk-ready", onReady);
 		doc?.addEventListener?.(REPLY, onReply);
 		function call(payload) {
-			if (!live && !hasKioskBridge(doc)) {
+			if (!hasKioskBridge(doc)) {
 				const err = Error("Offline mode: no local HIVE Coordinator");
 				err.code = "disconnect";
 				return Promise.reject(err);
 			}
-			live = true;
 			const id = "k" + ++seq;
 			const body = {
 				...payload,
@@ -43789,6 +43813,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 						reject(err);
 						return;
 					}
+					live = true;
 					resolve(msg.result);
 				});
 				if (doc?.dispatchEvent) doc.dispatchEvent(new CustomEvent(CALL, { detail: JSON.stringify(body) }));
@@ -43803,6 +43828,11 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		}
 		return {
 			isLive: () => live && hasKioskBridge(doc),
+			whenReady(fn) {
+				if (hasKioskBridge(doc)) fn();
+				else waiting.add(fn);
+				return () => waiting.delete(fn);
+			},
 			markOffline() {
 				live = false;
 			},
@@ -43829,7 +43859,9 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				});
 			},
 			close() {
+				doc?.removeEventListener?.("hg-kiosk-ready", onReady);
 				doc?.removeEventListener?.(REPLY, onReply);
+				waiting.clear();
 				pending.clear();
 			}
 		};
@@ -43853,15 +43885,24 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		let closed = false;
 		const tick = async () => {
 			while (!closed) {
+				let event, received = false;
 				try {
-					onEvent(await fetchOnce());
+					event = await fetchOnce();
+					received = true;
 				} catch (err) {
 					if (closed) break;
+					const retry = RETRY_READ.has(err?.code);
+					if (retry) kiosk.markOffline?.();
 					onError?.(err);
-					kiosk.markOffline?.();
+					if (!retry) break;
+				}
+				if (received && !closed) try {
+					onEvent(event);
+				} catch (err) {
+					onError?.(err);
 					break;
 				}
-				if (!(reconnectMs > 0)) break;
+				if (closed || !(reconnectMs > 0)) break;
 				await new Promise((r) => setTimeout(r, reconnectMs));
 			}
 		};
@@ -43937,7 +43978,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	}
 	function createCoordinatorClient({ doc = globalThis.document, loc = globalThis.location, fetchImpl, kioskTransport } = {}) {
 		const meta = readCoordinatorMeta(doc, loc);
-		const kiosk = kioskTransport ?? (hasKioskBridge(doc) ? createKioskTransport({ doc }) : null);
+		const marked = !meta && ["0", "1"].includes(doc?.documentElement?.getAttribute?.("data-hg-kiosk"));
+		const kiosk = kioskTransport ?? (marked ? createKioskTransport({ doc }) : null);
 		const offlineErr = () => Error("Offline mode: no local HIVE Coordinator");
 		async function req(path, { method = "GET", body, rawResponse = false } = {}) {
 			if (kiosk) return kioskReq(kiosk, path, {
@@ -43996,8 +44038,14 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		};
 		return {
 			isLive: () => meta !== null || !!kiosk?.isLive?.(),
+			isKiosk: () => !!kiosk,
+			whenReady(fn) {
+				if (kiosk?.whenReady) return kiosk.whenReady(fn);
+				if (meta || kiosk?.isLive?.()) fn();
+				return () => {};
+			},
 			get baseUrl() {
-				return meta?.baseUrl ?? (kiosk?.isLive?.() ? "kiosk://native" : null);
+				return meta?.baseUrl ?? (kiosk && (hasKioskBridge(doc) || kiosk.isLive?.()) ? "kiosk://native" : null);
 			},
 			kioskResync: () => kiosk ? kiosk.resync() : Promise.reject(offlineErr()),
 			health: () => req("/api/health"),
@@ -45590,6 +45638,13 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		}
 		Promise.allSettled(promises).then(() => layer.remove());
 	}
+	function showConnection() {
+		const live = coordinator.isLive();
+		const label = (live ? "HIVE Coordinator · " : "Local tools · ") + selectedTier();
+		if ($("offline").textContent !== label) $("offline").textContent = label;
+		const hint = live ? "Ask Genie" : "Type a sentence or a command";
+		if (cmd.placeholder !== hint) cmd.placeholder = hint;
+	}
 	function refresh() {
 		state.reduced = hold.still || state.motion === "reduce" || state.motion === "auto" && reduced.matches;
 		html.dataset.hgMotion = state.reduced ? "reduce" : "full";
@@ -45597,7 +45652,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		html.dataset.mood = state.look.mood;
 		html.style.setProperty("--size", state.size);
 		$("face").textContent = panels?.name || "Butler";
-		$("offline").textContent = (coordinator.isLive() ? "HIVE Coordinator · " : "Local tools · ") + selectedTier();
+		showConnection();
 		if (state.reduced) flightLayer?.remove();
 		hold.sync();
 		photo.sync();
@@ -45686,7 +45741,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		buds.hidden = true;
 		heart.setAttribute("aria-expanded", "false");
 		heart.setAttribute("aria-label", key === "forge" ? "Press the material" : key ? "Return home" : "Open the Genie menu");
-		cmd.placeholder = coordinator.isLive() ? "Ask Genie" : "Type a sentence or a command";
+		showConnection();
 		clearTimeout(forgeTap);
 		forgeTap = 0;
 		clearTimeout(longPress);
@@ -45804,6 +45859,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		buds.firstElementChild.focus({ preventScroll: true });
 	}
 	function tick() {
+		if (coordinator.isKiosk()) showConnection();
 		const d = /* @__PURE__ */ new Date();
 		const hhmm = d.toTimeString().slice(0, 5);
 		if ($("clock").textContent !== hhmm) $("clock").textContent = hhmm;
@@ -46000,7 +46056,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			meter.hidden = true;
 			engine.words(typed);
 		}
-		if (coordinator.isLive()) return genieRunner.runIntent(typed);
+		return genieRunner.runIntent(typed);
 	}
 	function interact() {
 		let held = false, moved = false, start, last, velocity = {}, multi = false;
@@ -46259,21 +46315,29 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		});
 		const waiting = await photo.open();
 		let aguiState = createInitialAgUiState();
-		if (coordinator.isLive()) {
-			try {
-				const snap = await coordinator.snapshot();
-				if (snap?.roles) roleRegistry.sync(snap.roles);
-			} catch {}
-			const aguiStream = connectAgUiStream(coordinator, {
-				initialState: aguiState,
-				reconnectMs: 1e3,
-				onState: (next) => {
-					aguiState = next;
-				}
-			});
-			window.addEventListener?.("pagehide", () => aguiStream.close(), { once: true });
+		if (coordinator.isLive() && !coordinator.isKiosk()) try {
+			const snap = await coordinator.snapshot();
+			if (snap?.roles) roleRegistry.sync(snap.roles);
+		} catch {}
+		const cancelInstall = coordinator.whenReady(() => {
+			let aguiStream;
+			function connectAgUi() {
+				if (!aguiStream && coordinator.isLive()) aguiStream = connectAgUiStream(coordinator, {
+					initialState: aguiState,
+					reconnectMs: 1e3,
+					onState: (next) => {
+						aguiState = next;
+					}
+				});
+			}
+			showConnection();
+			connectAgUi();
 			const closeSse = coordinator.connectEvents((ev) => {
 				if (!ev || typeof ev !== "object") return;
+				if (ev.type === "snapshot" && coordinator.isKiosk()) {
+					connectAgUi();
+					if (ev.snapshot?.roles) roleRegistry.sync(ev.snapshot.roles);
+				}
 				if (ev.type === "intent_tasks_changed") {
 					photo.refreshLive?.();
 					if (state.page === "workorders") navigate("workorders", false);
@@ -46312,8 +46376,12 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					if (state.page === "controls") navigate("controls", false);
 				}
 			}, { reconnectMs: 1e3 });
-			window.addEventListener?.("pagehide", closeSse, { once: true });
-		}
+			window.addEventListener?.("pagehide", () => {
+				closeSse();
+				aguiStream?.close();
+			}, { once: true });
+		});
+		window.addEventListener?.("pagehide", cancelInstall, { once: true });
 		refresh();
 		for (const [key, x, y] of lobes) {
 			const b = button(key.toUpperCase(), () => navigate(key));

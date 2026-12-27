@@ -8,7 +8,7 @@ For the isolated D: test image, use a fresh named slot and a separate directory 
 export HX_BUILD_SLOT=resources-speech-01
 export HX_LOCAL_TOOLS=resources-speech
 export HX_LOCAL_DEBS=/mnt/d/outputs/hive-os-first-20261226/os-path/proposed-debs
-python3 -IB trixie_pins.py verify
+python3 -B trixie_pins.py verify
 ```
 
 Use these same variables for packaging, the disk build, the SBOM and the proof. Choose a new slot if a previous build created the slot. For a preflight before the build, give the packager and audit explicit output paths in a separate scratch directory. The final audit must include copyright scanning. These tools never fetch the opt-in archives.
@@ -17,6 +17,29 @@ The resolver verifies the signed Debian 13 main index and recomputes the complet
 
 The trusted base covers the Debian Python interpreter, standard library, dynamic loader, shared dependencies, and root-generated Python caches in the read-only system image. The two resource capabilities additionally verify the package's 30 source and native files, owner, permissions, installed version and import location. The speech path checks the signed binary, libraries, voice data, directory names and SONAME links before use. These checks assume trusted boot and a trusted, read-only system volume. They do not authenticate the rest of an arbitrary Linux installation.
 
-The [private image ruling](../../decisions/OWNER_2026-12-26_debian_speech.md) permits only Debian’s signed `pocketsphinx-en-us` `0.8+5prealpha+1-15` in the isolated D: proof image. `--product` is refused. Dictation uses the pinned English files under `/usr/share/pocketsphinx/model/en-us` and supplies editable text only. Clearing the apt archive cache leaves the installed-file checks intact. The offline recognizer can mishear requests. Always check the draft before reviewing its plan. Native voice shortcuts retain only acoustic features and their editable drafts while the user keeps Genie open. Every recording requires a direct button press. No recording can approve work. A missing or damaged optional voice fails the optional-image boot journey. The base-image boot journey checks for an explicit unavailable response and no audio.
+The [private image ruling](../../decisions/OWNER_2026-12-26_debian_speech.md) permits only Debian’s signed `pocketsphinx-en-us` `0.8+5prealpha+1-15` in the isolated D: proof image. `--product` is refused. Dictation uses the pinned English files under `/usr/share/pocketsphinx/model/en-us` and supplies editable text only. Only the private overlay retains this package’s 2,644-byte Debian changelog alongside its copyright. The builder and the installed service both require a clean `dpkg --verify pocketsphinx-en-us`. Clearing the apt archive cache leaves the installed-file checks intact. The offline recognizer can mishear requests. Always check the draft before reviewing its plan. Native voice shortcuts retain only acoustic features and their editable drafts while the user keeps Genie open. Every recording requires a direct button press. No recording can approve work. A missing or damaged optional voice fails the optional-image boot journey. The base-image boot journey checks for an explicit unavailable response and no audio.
+
+## Speaking one request
+
+On the private Debian image, choose **Guided** to try a short request with a small vocabulary. Choose **Finish speaking** within 15 seconds. Correct the editable draft, choose **Review plan**, and check its format and settings before **Approve and run**. A microphone recording cannot grant approval.
+
+- “Draw a two dimensional coral rose with twenty petals.”
+- “Make a game with a blue rose.”
+- “Create a movie of a violet rose.”
+- “Make some gentle music at one hundred and five beats per minute for twelve seconds.”
+- “Run an example of tool number two hundred forty two.”
+
+A numbered example uses sample data. To work on your own files, select them and use **Dictate** or type the request. Use those same options for open questions and edits to earlier results. A tool may still need a device or engine that this image does not have.
+
+Guided uses a fixed English grammar with the same approved acoustic data and a short-lived, offline decoder. It can confuse similar words, substitute numbers or decline a valid phrase. If the draft is wrong, edit it before review or close to discard. The fit check has only been exercised with synthetic speech. In particular, Guided declined the test phrases spoken by eSpeak NG. This is a limitation of the recognizer, independent of whether eSpeak NG can read text aloud.
+
+
+## Verifying the private test image
+
+The three-boot test uses the native keyboard path for a drawing, a game, a WAV track, a movie, a numbered tool example and a Word document. It reads back each file and checks its contents, size and digest. On fallback, the probe reopens the original task IDs and requires the same bytes.
+
+For a synthetic dictation check, set `HX_GUIDED_TEST_SAMPLES` to a dedicated D: directory when building the private **test** image. Only the three exact synthetic Windows English voice files pinned in `payload_packager.py` are accepted. The probe requires two exact drafts and refusal of a similar but unsupported phrase. It never approves a transcript. This option does not accept personal recordings. If the samples are omitted, the returned `synthetic` map is empty and no Guided speech accuracy result can be inferred.
+
+Review `markers.boot1.creation_proof` and `markers.boot3.creation_proof` separately in each firmware report. Check both `pass` values, the matching six artifacts, and all three synthetic results when samples were supplied. These extra checks are separate from the standard guest verdict.
 
 **Local testing only.** The seven signed notices are checked even in partial audits. Distribution is on hold pending resolution of the libpcaudio0 GPL and LGPL notice discrepancy and a review of corresponding source and GPL source-offer obligations. A successful local image audit does not remove that hold.

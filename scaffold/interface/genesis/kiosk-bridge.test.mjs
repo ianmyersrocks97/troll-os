@@ -38,9 +38,10 @@ function fakeDoc() {
 function installAdapter(doc, handlers, cap) {
   const window = {webkit: {messageHandlers: handlers}, __hgKioskReply: null}
   const src = readFileSync(new URL('../../../os-image/debian13_desktop/rootfs_overlay/usr/libexec/hexgenie/kiosk_inject.js', import.meta.url), 'utf8')
-    .replace('__HG_CAP__', cap)
   const fn = new Function('window', 'document', 'CustomEvent', src)
   fn(window, doc, CustomEvent)
+  assert.equal(hasKioskBridge(doc), false)
+  if (cap) assert.equal(window.__hgKioskInstall(cap, 1), true)
   return window
 }
 
@@ -184,4 +185,157 @@ check('resync asks the host for broker snapshot plus task state', async () => {
   assert.deepEqual(got.steps, ['agui_snapshot', 'authenticated_task_state'])
   assert.equal(got.authenticated_task_state.tasks[0].id, 'pre-1')
   transport.close()
+})
+
+check('a late install and a failed snapshot leave native drafts separate from approval', async () => {
+  const doc = fakeDoc()
+  const drafts = [], calls = []
+  const win = installAdapter(doc, {
+    hg: {postMessage(msg) { calls.push(msg) }},
+    hgIntent: {postMessage(msg) { drafts.push(msg) }},
+  })
+  const client = createCoordinatorClient({doc, loc: {protocol: 'file:'}, fetchImpl: assert.fail})
+  assert.equal(client.isLive(), false)
+  await assert.rejects(() => client.health(), /Offline mode/)
+  assert.equal(calls.length, 0)
+  assert.equal(win.__hgKioskInstall('native-cap', 1), true)
+  assert.equal(client.isLive(), true)
+  const pending = client.snapshot()
+  win.__hgKioskReply({v: 1, id: calls[0].id, cap: 'native-cap', ok: false, error: 'disconnect'})
+  await assert.rejects(() => pending, /Offline mode/)
+  assert.equal(client.isLive(), false)
+  assert.equal(client.baseUrl, 'kiosk://native')
+  const offer = () => doc.dispatchEvent(new CustomEvent('hg-kiosk-intent', {detail: 'a private draft'}))
+  offer()
+  doc.dispatchEvent({type: 'keydown', key: 'Enter', isTrusted: false})
+  offer()
+  assert.equal(drafts.length, 0)
+  // Simulated event targets exercise the isolated adapter. The guest uses real WebKit.
+  doc.dispatchEvent({type: 'keydown', key: 'Enter', isTrusted: true})
+  offer()
+  offer()
+  assert.deepEqual(drafts, [{v: 1, cap: 'native-cap', text: 'a private draft'}])
+  assert.equal(calls.length, 1)
+  assert.equal(client.isLive(), false)
+  const next = client.health()
+  assert.equal(client.isLive(), false)
+  win.__hgKioskReply({v: 1, id: calls[1].id, cap: 'native-cap', ok: true, result: {ok: true}})
+  assert.deepEqual(await next, {ok: true})
+  assert.equal(client.isLive(), true)
+  doc.documentElement.setAttribute('data-hg-kiosk', '0')
+  assert.equal(client.baseUrl, null)
+  await assert.rejects(() => client.snapshot(), /Offline mode/)
+  assert.equal(calls.length, 2)
+})
+
+check('read-only polling resumes after a transport error and drops replies after close', async () => {
+  const doc = fakeDoc(), events = [], errors = []
+  let second, third
+  const resumed = new Promise(resolve => { second = resolve })
+  const inflight = new Promise(resolve => { third = resolve })
+  let calls = 0
+  const win = installAdapter(doc, {hg: {postMessage(msg) {
+    calls++
+    const reply = () => win.__hgKioskReply({...msg, ok: calls > 1, error: calls === 1 ? 'disconnect' : null, result: {n: calls}})
+    if (calls === 3) third(reply)
+    else reply()
+  }}}, 'local')
+  const client = createCoordinatorClient({doc, loc: {protocol: 'file:'}, fetchImpl: assert.fail})
+  const close = client.connectEvents(event => { events.push(event); second() },
+    {reconnectMs: 5, onError: err => errors.push(err.code)})
+  try {
+    await resumed
+    assert.equal(client.isLive(), true)
+    assert.deepEqual(errors, ['disconnect'])
+    const finish = await inflight
+    close()
+    finish()
+    await new Promise(r => setTimeout(r, 15))
+    assert.equal(calls, 3)
+    assert.deepEqual(events, [{type: 'snapshot', snapshot: {n: 2}}])
+  } finally { close() }
+}, {timeout: 2000})
+
+check('late installation starts speech and both read streams once, even through a host restart', async () => {
+  const {attachSpeech} = await import('./speech-input.mjs')
+  const oldDocument = globalThis.document, oldWindow = globalThis.window
+  const doc = fakeDoc(), prompt = {value: 'a private draft'}, calls = [], toggles = [], drafts = []
+  const responses = [], errors = [], closes = []
+  let started = 0, finish
+  const seen = new Promise(resolve => { finish = resolve })
+  const retry = ['missing_token', 'stale_token', 'coordinator_error', 'malformed', 'not_ready']
+  const win = installAdapter(doc, {
+    hg: {postMessage(msg) {
+      calls.push(msg)
+      const attempt = calls.filter(c => c.path === msg.path).length
+      const error = retry[attempt - 1] || null
+      const result = {attempt}
+      win.__hgKioskReply({...msg, ok: !error, result, error})
+    }},
+    hgIntent: {postMessage(msg) { drafts.push(msg) }},
+  })
+  try {
+    globalThis.document = doc
+    globalThis.window = fakeDoc()
+    doc.createElement = () => ({append() {}, setAttribute() {}})
+    doc.getElementById = id => id === 'go' ? {before(t) { toggles.push(t) }} : prompt
+    const c = createCoordinatorClient({doc, loc: {protocol: 'file:'}, fetchImpl: assert.fail})
+    const speech = attachSpeech(c, {})
+    assert.equal(c.isKiosk(), true)
+    assert.equal(c.isLive(), false)
+    assert.equal(speech.fromFile, undefined)
+    const receive = (kind, data) => {
+      if (!responses.some(row => row.kind === kind)) responses.push({kind, data})
+      if (responses.length === 2) finish()
+    }
+    const options = {reconnectMs: 5, onError: e => errors.push(e.code)}
+    c.whenReady(assert.fail)()
+    c.whenReady(() => {
+      started++
+      closes.push(c.connectEvents(ev => receive('snap', ev.snapshot), options))
+      closes.push(c.connectAgUiEvents(ev => receive('agui', ev), options))
+    })
+    doc.dispatchEvent({type: 'hg-kiosk-ready'})
+    assert.equal(started, 0)
+    assert.equal(toggles.length + calls.length, 0)
+    assert.equal(win.__hgKioskInstall('private', 1), true)
+    doc.dispatchEvent({type: 'hg-kiosk-ready'})
+    assert.equal(started, 1)
+    assert.deepEqual(toggles, [speech.toggle])
+    assert.equal(calls.length, 2)
+    await seen
+    assert.equal(c.isLive(), true)
+    assert.deepEqual(errors.sort(), retry.concat(retry).sort())
+    assert.ok(responses.every(row => row.data.attempt === retry.length + 1))
+    assert.ok(calls.every(m => m.method === 'GET' && ['/api/snapshot', '/api/kiosk/resync'].includes(m.path)))
+    doc.dispatchEvent({type: 'click', isTrusted: true, button: 0})
+    speech.toggle.onclick({isTrusted: true})
+    assert.deepEqual(drafts, [{v: 1, cap: 'private', text: prompt.value}])
+    doc.documentElement.setAttribute('data-hg-kiosk', '0')
+    speech.toggle.onclick({isTrusted: true})
+    assert.equal(drafts.length, 1)
+  } finally {
+    closes.forEach(fn => fn())
+    if (oldWindow === undefined) delete globalThis.window
+    else globalThis.window = oldWindow
+    if (oldDocument === undefined) delete globalThis.document
+    else globalThis.document = oldDocument
+  }
+}, {timeout: 3000})
+
+check('policy denials and consumer exceptions stop polling without retry', async () => {
+  const {pollKiosk} = await import('./kiosk-bridge.mjs')
+  for (const denied of [true, false]) {
+    let reads = 0, failures = 0
+    const error = Object.assign(new Error(), {code: denied ? 'forbidden' : 'disconnect'})
+    const close = pollKiosk({markOffline: assert.fail}, async () => {
+      reads++
+      if (denied) throw error
+      return {}
+    }, () => { throw error }, {reconnectMs: 2, onError: err => { assert.equal(err, error); failures++ }})
+    await new Promise(resolve => setTimeout(resolve, 20))
+    close()
+    assert.equal(reads, 1)
+    assert.equal(failures, 1)
+  }
 })

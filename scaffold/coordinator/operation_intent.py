@@ -145,7 +145,7 @@ def _project_choice(words, names):
     return development(words, names) or web(words, names)
 
 
-def _plain_request(words, names):
+def _plain_request(words, names, *, prefer_studio=False):
     from scaffold.capabilities.media_language import parse as media_choice
     from scaffold.capabilities.platform_language import parse as platform_choice
     from scaffold.capabilities.inference_language import parse as model_choice
@@ -159,7 +159,7 @@ def _plain_request(words, names):
             or knowledge_choice(words, names) or device_choice(words, names)
             or business_choice(words, names) or pair_choice(words, names)
             or model_choice(words, names) or _common(words, names) or utility_choice(words, names)
-            or platform_choice(words, names) or media_choice(words, names))
+            or platform_choice(words, names) or media_choice(words, names, prefer_studio=prefer_studio))
 
 
 _FOLLOW_ON = re.compile(
@@ -231,10 +231,7 @@ def structured_request(text):
         return None
     # A complete typed request takes precedence over a keyword in a title,
     # MIDI setting, model timing report or dimensioned CAD description.
-    choice = _plain_request(words, [])
-    if choice and choice[0] == 335 and not re.search(r"\b(?:original|local|procedural)\b", words, re.I):
-        # Keep the editable score workflow for an unqualified music request.
-        return None
+    choice = _plain_request(words, [], prefer_studio=True)
     if choice:
         number, args = choice
         return _operation(f"HIVE-{number:03d}", False, args, [])
@@ -273,6 +270,20 @@ def resolve_request(text, body):
     return recipe
 
 
+def _example_number(heading):
+    """Spoken tool numbers select isolated examples only. No owner files or settings."""
+    match = re.fullmatch(r"(?:hive|tool)\s+(?:number\s+)?(.+)", heading, re.I)
+    if not match:
+        return None
+    from scaffold.capabilities.media_language import spoken_integer
+    raw = match[1]
+    try:
+        n = int(raw) if re.fullmatch(r"[0-9]{1,3}", raw) else spoken_integer(raw)
+    except ValueError:
+        return None
+    return f"HIVE-{n:03d}"
+
+
 def prepare(text, body):
     """Return a closed recipe, or None to let another local parser handle the request."""
     words = _PREFIX.sub("", text.strip()).strip()
@@ -286,6 +297,8 @@ def prepare(text, body):
     query = _EXAMPLE.sub("", words, count=1).strip().rstrip("?!.")
     head, sep, tail = query.partition(":")
     key = _key(head.strip())
+    if example and key is None:
+        key = _example_number(head.strip())
     if (not key and re.search(r"\b(?:do not|don['’]t|never|cancel|stop|undo)\b",
                               command_only(words).partition(":")[0], re.I)):
         if files or args or example or explicit_operation(text):

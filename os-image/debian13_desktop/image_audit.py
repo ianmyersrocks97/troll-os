@@ -9,6 +9,7 @@ name="hg-coordinator"> tag inside the on-disk HexGenieOS.html; drift of any pinn
 from __future__ import annotations
 
 import argparse
+import base64
 import io
 import json
 import re
@@ -43,8 +44,11 @@ TEXT_SUFFIX = (".py", ".sh", ".json", ".yaml", ".yml", ".toml", ".cfg", ".conf",
                ".service", ".pth", ".ini", ".env", "")
 
 
-# Only exact SHA-256-pinned policy files may route "never-bundled" AGPL mentions out of agpl_hits.
+# The bridge only checks the policy and rejects a disallowed application.
+# Keep the exact byte pin even for the docstring that describes that refusal.
+BRIDGE_POLICY = "usr/lib/hexgenie/scaffold/v4_forge/app_bridge.py"
 PINNED_POLICY_FILES = {
+    BRIDGE_POLICY: "1116203fa2e0098aac05313ee48d10bd3355aa624d061ba1b16ae58ea7030240",
     "usr/lib/hexgenie/scaffold/adapters_factory/media_3d.py":
         "82bd3fee20bfbb3d5d584a83eedfcd4658395dfb0bdec58908c306c17d35b99d",
 }
@@ -59,7 +63,7 @@ MPL_SECONDARY = re.compile(
 )
 
 
-def scan_agpl(name: str, blob: bytes, policy: list | None = None):
+def scan_agpl(name: str, blob: bytes, policy: list | None = None, *, origin: int | None = None):
     hits = []
     pinned_ok = (
         policy is not None
@@ -70,7 +74,11 @@ def scan_agpl(name: str, blob: bytes, policy: list | None = None):
         ctx_b = blob[max(0, m.start() - 60): m.end() + 60]
         row = {"path": name, "match": m.group(0).decode("utf-8", "replace"),
                "context": ctx_b.decode("utf-8", "replace").replace("\n", " ")}
-        if pinned_ok and b"mellow" not in m.group(0).lower() and POLICY.search(blob[max(0, m.start() - 120): m.end() + 120]):
+        if origin is not None:
+            row["offset"] = origin + m.start()
+        bridge_doc = name == BRIDGE_POLICY and b"Zero AGPL entries in app_bridge.yaml (D13)." in ctx_b
+        if (pinned_ok and b"mellow" not in m.group(0).lower()
+                and (bridge_doc or POLICY.search(blob[max(0, m.start() - 120): m.end() + 120]))):
             policy.append(row)
         else:
             hits.append(row)
@@ -110,13 +118,60 @@ CHUNK = 4 << 20
 OVERLAP = 4096  # longer than any AGPL / secret match plus the 60-byte context window
 
 
-def scan_chunked(name: str, blob: bytes, policy: list | None = None):
+# A line of Base64 in Home Room spells a licence abbreviation by chance.
+# These three canonical payloads were identified in spatial/pack-lock.json
+# and spatial/boards/inventory.json. Keep scanning *all* the HTML including
+# those bytes, scan the decoded files too, and report the exact collisions.
+_ROOM_ASSETS = {
+    "loki-full": (2564600, "7faa9eeadfa8975442d11bcb19ad9f858187561b6267c08748ba6d01bf5d6932", b"AGpL2"),
+    "loki-lean": (1114532, "6d120447552cacf44de668b919d0f10478df47ee8aa30f4ba74c0d36d9af08ef", b"AGpL2"),
+    "relief-hera-scenes": (504544, "3e4d5c3dee86ba44efe21483d0e3b7ecd53652e50dc253371068f419bf4357cd", b"AGpl"),
+}
+
+
+def _room_collisions(blob):
+    reviewed = {}
+    for asset, (size, digest, expected) in _ROOM_ASSETS.items():
+        tag = f'<template id="{asset}">'.encode("ascii")
+        at = blob.find(tag)
+        if at < 0 or blob.find(tag, at + 1) >= 0:
+            continue
+        start = at + len(tag)
+        end = start + 4 * ((size + 2) // 3)
+        if not blob.startswith(b"</template>", end):
+            continue
+        encoded = blob[start:end]
+        try:
+            raw = base64.b64decode(encoded, validate=True)
+        except ValueError:
+            continue
+        if len(raw) != size or sha256_bytes(raw) != digest or base64.b64encode(raw) != encoded:
+            continue
+        if scan_agpl(asset, raw) or scan_secrets(asset, raw):
+            continue  # The original encoded hit stays blocking.
+        matches = list(AGPL.finditer(encoded))
+        if len(matches) == 1 and matches[0].group() == expected:
+            offset = start + matches[0].start()
+            reviewed[offset] = {"asset": asset, "sha256": digest, "bytes": size,
+                                "match": expected.decode("ascii"), "offset": offset}
+    return reviewed
+
+
+def scan_chunked(name: str, blob: bytes, policy: list | None = None, *, stats=None):
     """Scan every byte of a large blob in bounded overlapping chunks (no size-based skip)."""
     agpl, secrets, seen = [], [], set()
+    reviewed = _room_collisions(blob) if name == ROOM_INSTALL and stats is not None else {}
     for off in range(0, len(blob), CHUNK):
-        part = blob[max(0, off - OVERLAP): off + CHUNK + OVERLAP]
-        for h in scan_agpl(name, part, policy):
-            key = (h["match"], h["context"])
+        origin = max(0, off - OVERLAP)
+        part = blob[origin:off + CHUNK + OVERLAP]
+        for h in scan_agpl(name, part, policy, origin=origin):
+            offset = h.pop("offset")
+            if offset in reviewed and reviewed[offset]["match"] == h["match"]:
+                row = reviewed[offset]
+                if row not in stats.setdefault("room_encoding_matches", []):
+                    stats["room_encoding_matches"].append(row)
+                continue
+            key = (offset, h["match"])
             if key not in seen:
                 seen.add(key)
                 agpl.append(h)
@@ -130,7 +185,7 @@ def audit_files(files: dict[str, bytes], policy: list | None = None, stats: dict
     agpl, secrets, licences = [], [], {}
     for name, blob in sorted(files.items()):
         if len(blob) >= CHUNK:  # large files are scanned too (chunked), never skipped
-            a, s = scan_chunked(name, blob, policy)
+            a, s = scan_chunked(name, blob, policy, stats=stats)
             agpl += a
             secrets += s
             if stats is not None:
@@ -245,6 +300,11 @@ def run(payload: Path | None, with_copyright=True):
     local_tools = lock["lock_sha256"] == trixie_pins.LOCAL_LOCK_SHA
     expected = (trixie_pins.LOCAL_LOCK_SHA + "\n").encode("ascii") if local_tools else None
     need(files.get(trixie_pins.LOCAL_RECEIPT) == expected, "local tools receipt differs from the selected image")
+    filters = files.get(payload_packager.DPKG_FILTER, b"")
+    if local_tools:
+        need(filters.endswith(payload_packager.SPEECH_DOC), "incomplete speech package file filter")
+    else:
+        need(payload_packager.SPEECH_DOC not in filters, "unexpected private speech package file filter")
     policy, stats = [], {}
     agpl, secrets, licences = audit_files(files, policy, stats)
     deb_rows, deb_hits = audit_debs(lock, with_copyright=with_copyright)
@@ -272,6 +332,7 @@ def run(payload: Path | None, with_copyright=True):
               "sbom_sha256": sbom["sbom_sha256"], "agpl_policy_mentions": policy,
               "mellow_hits": sum("mellow" in h["match"].lower() for h in agpl + deb_hits),
               "owner_agpl_exception": owner_exceptions(files),
+              "room_encoding_matches": stats.get("room_encoding_matches", []),
               "large_files_scanned": stats.get("large_files_scanned", 0),
               "room_matches_pin": room_matches_pin(files)}
     result["copyright_scanned"] = with_copyright  # --no-copyright can never certify a pass

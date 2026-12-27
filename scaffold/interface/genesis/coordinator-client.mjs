@@ -69,7 +69,9 @@ export function readCoordinatorMeta(doc = globalThis.document, loc = globalThis.
 
 export function createCoordinatorClient({doc = globalThis.document, loc = globalThis.location, fetchImpl, kioskTransport} = {}) {
   const meta = readCoordinatorMeta(doc, loc)
-  const kiosk = kioskTransport ?? (hasKioskBridge(doc) ? createKioskTransport({doc}) : null)
+  // The isolated adapter is initially inert and may be armed after the page starts.
+  const marked = !meta && ['0', '1'].includes(doc?.documentElement?.getAttribute?.('data-hg-kiosk'))
+  const kiosk = kioskTransport ?? (marked ? createKioskTransport({doc}) : null)
   const offlineErr = () => Error('Offline mode: no local HIVE Coordinator')
 
   async function req(path, {method = 'GET', body, rawResponse = false} = {}) {
@@ -125,7 +127,16 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
 
   return {
     isLive: () => meta !== null || !!kiosk?.isLive?.(),
-    get baseUrl() { return meta?.baseUrl ?? (kiosk?.isLive?.() ? 'kiosk://native' : null) },
+    isKiosk: () => !!kiosk,
+    // Install a consumer once, even if WebKit arms the document after startup.
+    whenReady(fn) {
+      if (kiosk?.whenReady) return kiosk.whenReady(fn)
+      if (meta || kiosk?.isLive?.()) fn()
+      return () => {}
+    },
+    // A slow read cannot remove the native draft dialog. Only the installed
+    // adapter can forward a fresh gesture, and GTK checks its own connection.
+    get baseUrl() { return meta?.baseUrl ?? (kiosk && (hasKioskBridge(doc) || kiosk.isLive?.()) ? 'kiosk://native' : null) },
     kioskResync: () => (kiosk ? kiosk.resync() : Promise.reject(offlineErr())),
     health: () => req('/api/health'),
     snapshot: () => req('/api/snapshot'),

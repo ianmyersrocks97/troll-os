@@ -33,6 +33,68 @@ def voice_client(tmp_path, monkeypatch):
     assert not list(tmp_path.rglob("*.wav"))
 
 
+def test_read_only_page_gets_live_health_without_native_voice_tickets(voice_client, monkeypatch):
+    from scaffold.voice import tts
+
+    def unexpected_probe(*args, **kwargs):
+        pytest.fail("the read-only renderer must not probe the local voice")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(speech, "readiness", unexpected_probe)
+        patch.setattr(tts, "output_readiness", unexpected_probe)
+        response = voice_client.get("/api/health", headers={
+            "X-HG-Read-Only-Kiosk": "1", "X-HG-Stop-Status": "1",
+        })
+        assert response.status_code == 200
+        view = response.json()
+        assert view["ok"] and view["mode"] == "live"
+        assert "native_stop" not in view and view["voice_ready"] is False
+        for key in ("speech_input", "speech_output"):
+            assert view[key]["ready"] is False and view[key]["engine"] is None
+            assert "Super+Space" in view[key]["reason"]
+            assert not {"generation", "shortcut_generation", "creator_guide"}.intersection(view[key])
+    native = voice_client.get("/api/health", headers={"X-HG-Stop-Status": "1"}).json()
+    assert "native_stop" in native and native["voice_ready"]
+    assert native["speech_input"]["generation"]
+
+
+def test_health_never_reuses_stop_clearance_across_voice_inventory(voice_client, tmp_path, monkeypatch):
+    """A last-file Stop must suppress both voice flags even inside the polling interval."""
+    from scaffold.coordinator import native_stop
+    from scaffold.voice import tts
+
+    marker = tmp_path / "STOP"
+    monkeypatch.setattr(native_stop, "marker_for", lambda _root: marker)
+    original = native_stop.stamp
+    reads = []
+
+    def count(path):
+        reads.append(path)
+        return original(path)
+
+    def check(*, cancelled):
+        before = len(reads)
+        for _ in range(1024):
+            assert not cancelled()
+        # A status read can observe every generation without restatting the
+        # disk for every file. The threshold allows a slow or preempted run.
+        assert len(reads) - before < 512
+        marker.write_bytes(b"stop")
+        marker.chmod(0o600)
+        return {"ready": True, "engine": "espeak-ng", "reason": None}
+
+    monkeypatch.setattr(native_stop, "stamp", count)
+    monkeypatch.setattr(tts, "output_readiness", check)
+    reply = voice_client.get("/api/health")
+    assert reply.status_code == 200 and marker.exists()
+    assert reply.json()["voice_ready"] is False
+    assert not reply.json()["speech_output"]["ready"] and not reply.json()["speech_input"]["ready"]
+    assert "generation" not in reply.json()["speech_input"]
+    marker.unlink()
+    monkeypatch.setattr(tts, "output_readiness", lambda **kw: {"ready": True, "engine": "espeak-ng"})
+    assert voice_client.get("/api/health").json()["voice_ready"]
+
+
 @pytest.mark.parametrize("stop", USER_STOP)
 def test_guest_cannot_read_or_replace_selection_even_via_emergency_stop(voice_client, stop):
     client = voice_client
@@ -65,6 +127,76 @@ def test_guest_cannot_read_or_replace_selection_even_via_emergency_stop(voice_cl
 def _body(path):
     args = {"mode": "draft"} if path == DRAFT else {"vocabulary": ["nova"]}
     return {"audio_b64": base64.b64encode(bytes(16000)).decode(), "sample_rate": 16000, **args}
+
+
+def _guided_draft(client, monkeypatch):
+    from scaffold.voice import creator_guide
+    monkeypatch.setattr(speech, "_probe", lambda: (speech._LINUX, None))
+    monkeypatch.setattr(creator_guide, "installed", lambda: True)
+    session = client.get("/api/health").json()["speech_input"]
+    assert session["ready"] and session["creator_guide"] and session["engine"] == speech._LINUX
+    return {**_body(DRAFT), "generation": session["generation"], "guide": "creator"}
+
+
+def test_guided_utterance_is_an_editable_draft_only(voice_client, monkeypatch):
+    client = voice_client
+    body = _guided_draft(client, monkeypatch)
+    phrase = "run an example of tool number two hundred forty two"
+    decoded = []
+
+    def worker(args, pcm, timeout):
+        assert pcm == bytes(16000)
+        decoded.append(args)
+        return json.dumps([phrase, -1500, 100]).encode()
+
+    monkeypatch.setattr(speech, "_run", worker)
+    for change, expected in [({"mode": "command"}, 400), ({"guide": "other"}, 400), ({"generation": None}, 400),
+                             ({"generation": "0.0.0.invalid"}, 409), ({"approve": True}, 400)]:
+        assert client.post(DRAFT, json={**body, **change}).status_code == expected
+    assert client.post(DRAFT, json={k: v for k, v in body.items() if k != "generation"}).status_code == 400
+    assert client.post(DRAFT, json=body, headers={"X-HG-Token": "voice-worker"}).status_code == 403
+    assert not decoded
+    before = client.get("/api/tasks").json()
+    response = client.post(DRAFT, json=body)
+    assert response.status_code == 200, response.text
+    assert "no-store" in response.headers["cache-control"] and "private" in response.headers["cache-control"]
+    draft = response.json()
+    assert draft["text"] == phrase and draft["guide"] == "creator" and draft["engine"] == speech._LINUX
+    assert draft["offline"] and not draft["persisted_audio"] and not {"command", "task", "approval"} & set(draft)
+    assert client.get("/api/tasks").json() == before and phrase not in str(client.events)
+    assert len(decoded) == 1
+    assert client.post("/api/profiles/guest/enter", json={}).is_success
+    assert client.post(DRAFT, json=body).status_code == 403
+    assert not client.get("/api/health").json()["speech_input"].get("creator_guide")
+    assert len(decoded) == 1
+
+
+def test_stop_during_guided_decoding_returns_no_draft(voice_client, monkeypatch):
+    client = voice_client
+    body = _guided_draft(client, monkeypatch)
+    entered = threading.Event()
+    cancelled = threading.Event()
+
+    def worker(*args, **kwargs):
+        entered.set()
+        try:
+            for _ in range(1000):
+                speech._checkpoint()
+                time.sleep(.01)
+            raise AssertionError("STOP never reached the guided decoder")
+        finally:
+            cancelled.set()
+
+    monkeypatch.setattr(speech, "_run", worker)
+    results = []
+    call = threading.Thread(target=lambda: results.append(client.post(DRAFT, json=body)))
+    call.start()
+    assert entered.wait(15)
+    assert client.post("/api/stop", json={}).is_success
+    assert cancelled.wait(3)
+    call.join(8)
+    assert not call.is_alive() and results[0].status_code in (409, 423)
+    assert "text" not in results[0].json() and "no-store" in results[0].headers["cache-control"]
 
 
 def _controller(client):

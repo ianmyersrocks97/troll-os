@@ -210,6 +210,55 @@ def _cardinal(words):
     raise ValueError
 
 
+def _spoken_quantity(raw: str) -> str:
+    """Only convert complete numbers. Words like 'point by point' are ordinary prose."""
+    words = raw.lower().replace("-", " ").split()
+    sign = ""
+    if words[0] in ("minus", "negative"):
+        sign = "-"
+        words = words[1:]
+    try:
+        if "point" not in words:
+            return sign + str(_cardinal(words))
+        index = words.index("point")
+        digits = words[index+1:]
+        if not 1 <= len(digits) <= 5 or any(_UNITS.get(word, 10) > 9 for word in digits):
+            return raw
+        start = _cardinal(words[:index]) if index else 0
+        return sign + str(start) + "." + "".join(str(_UNITS[word]) for word in digits)
+    except ValueError:
+        return raw
+
+
+def spoken_integer(raw: str) -> int:
+    """Read a single whole number. Do not pick out the last word of a malformed quantity."""
+    if not _SPOKEN.fullmatch(raw):
+        raise ValueError("Expected a single number.")
+    return _cardinal(raw.lower().replace("-", " ").split())
+
+
+_CREATOR_UNIT = re.compile(
+    r"^[ -]+(?:petal|sec(?:ond)?s?\b|frames?\b|steps?\b|bpm\b|beats per minute\b|tooth|teeth|holes?\b|"
+    r"by\b|mm\b|millimet|centimet|cm\b|inches\b)"
+)
+
+
+def creator_settings(raw: str) -> str:
+    """Read creator controls after literal document and narration text has been handled."""
+    def replace(match):
+        if not (_CREATOR_UNIT.match(match.string[match.end():])
+                or re.search(r"\btempo (?:to |of )?$", match.string[:match.start()])):
+            return match[0]
+        return _spoken_quantity(match[0])
+
+    # Do not turn "a hundred steps" in a scene description into an engine control.
+    raw = re.sub(rf"\ba (?=(?:hundred|thousand)\b(?:[ -](?:and|{_WORD})){{0,5}} "
+                 r"(?:by|bpm|beats per minute|petals?|mm|cm|inches|millimet\w*|centimet\w*)\b)", "one ", raw)
+    raw = re.sub(r"\btempo (to |of )?a (hundred|thousand)\b", r"tempo \1one \2", raw)
+    raw = re.sub(r"\b(two|three)[ -](?:d|dimensional)\b", lambda m: str(_UNITS[m[1]]) + "d", raw)
+    return _SPOKEN.sub(replace, raw)
+
+
 def _spoken(raw):
     """Normalize quantities only after resolving filenames. Leave titles, scripts and captions intact."""
     head,separator,tail=raw.partition(":")
@@ -219,22 +268,7 @@ def _spoken(raw):
     def quantity(match):
         if not (_QUANTITY.match(match.string[match.end():]) or _AFTER_NUMBER.search(match.string[:match.start()])):
             return match[0]
-        words=match[0].lower().replace("-"," ").split()
-        sign=""
-        if words[0] in ("minus","negative"):
-            sign="-"
-            words=words[1:]
-        try:
-            if "point" not in words:
-                return sign+str(_cardinal(words))
-            index=words.index("point")
-            digits=words[index+1:]
-            if not 1<=len(digits)<=5 or any(_UNITS.get(word,10)>9 for word in digits):
-                return match[0]
-            start=_cardinal(words[:index]) if index else 0
-            return sign+str(start)+"."+"".join(str(_UNITS[word]) for word in digits)
-        except ValueError:
-            return match[0]
+        return _spoken_quantity(match[0])
     # A series title, category or quoted question can contain a quantity too.
     # Normalize only the unquoted parts of the request.
     sections=re.split(r'("[^"]*"|“[^”]*”)',body)
@@ -704,7 +738,7 @@ LANGUAGES={"american english":"en-us","english":"en-us","us english":"en-us","br
            "french":"fr","german":"de","spanish":"es","italian":"it","brazilian portuguese":"pt-br"}
 
 
-def _soundtrack(raw):
+def _soundtrack(raw, *, prefer_studio=False):
     if m:=re.fullmatch(r"(?:read (?:this )?(?:aloud|out loud)|say|narrate|speak|(?:make|create|record) (?:an? )?(?:voice[- ]?over|narration))"
                        r"(?: in ([a-z ]{2,24}?))?(?: at (\d+) (?:wpm|words per minute))?\s*:\s*(.+)",raw,re.I):
         language=LANGUAGES.get((m[1] or "english").casefold())
@@ -714,6 +748,11 @@ def _soundtrack(raw):
     if m:=re.fullmatch(r"(?:compose|create|make|generate|produce) (?:me )?(?:an? )?(?:original |local |procedural )*"
                        r"(?:(gentle|dark|upbeat|dreamy) )?(instrumental(?: track)?|music(?: track)?|soundtrack|score|game audio pack|game music and sound effects)"
                        r"(?: for (\d+)\s*(?:s|seconds?))?(?: at (\d+)\s*bpm)?",raw,re.I):
+        # Hand an ordinary editable music request to the studio *before*
+        # validating the narrower catalog adapter's limits.
+        if (prefer_studio and not m[2].casefold().startswith("game ")
+                and not re.search(r"\b(?:original|local|procedural)\b", raw, re.I)):
+            return None
         return (340 if m[2].casefold().startswith("game ") else 335),{"mood":(m[1] or "gentle").casefold(),
                     "seconds":_int(m[3] or 4,2,60,"a track duration in seconds"),"bpm":_int(m[4] or 96,45,180,"a tempo in BPM")}
     return None
@@ -892,7 +931,7 @@ def _custom(raw,names,kinds,consent,rights):
             or play(raw,names,kinds,consent,rights))
 
 
-def parse(text: str,names: list[str]) -> tuple[int,dict] | None:
+def parse(text: str,names: list[str], *, prefer_studio=False) -> tuple[int,dict] | None:
     """Interpret one supported operation or leave the request to another HIVE engine."""
     if not isinstance(text,str) or not text.strip() or len(text)>4096:
         return None
@@ -919,7 +958,7 @@ def parse(text: str,names: list[str]) -> tuple[int,dict] | None:
         command,consent,rights=_prefix(raw.rstrip(" !?."))
         if selection:=_custom(command,names,set(),consent,rights):
             return selection
-        if selection:=_soundtrack(raw if ":" in raw else raw.rstrip(" !?.")):
+        if selection:=_soundtrack(raw if ":" in raw else raw.rstrip(" !?."), prefer_studio=prefer_studio):
             return selection
         raw=raw.rstrip(" !?.")
         if result:=_art(raw) or _objects(raw.casefold()) or _games(raw):

@@ -42,6 +42,13 @@ _COLOR_WORD = re.compile(r"#[a-f0-9]{6}\b|\b(?:" + "|".join(COLORS) + r")\b")
 _PETALS = re.compile(r"\b(\d{1,6})[\s-]*petal(?:s|led|ed)?\b|\bpetal(?:s| count)?\s*(?:to|=|of|:)?\s*(\d+)\b")
 
 
+# A word boundary also occurs within ".5", "-5" and "1/5". Never
+# reinterpret the trailing digits of such a quantity as a whole setting.
+_PARTIAL_SETTING = re.compile(
+    r"(?:[.,]|[−+/\-]\s*)\d+[\s-]*(?:bpm|beats per minute|sec(?:ond)?s?|s|petal(?:s|led|ed)?)\b"
+)
+
+
 def _number(value, low, high, label):
     if type(value) is not int or not low <= value <= high:
         raise ActionError(f"Choose {label} between {low} and {high}.")
@@ -137,13 +144,22 @@ def recognize(text: str, previous: dict | None = None) -> dict | None:
         part = interpret(low, previous["params"] if previous else None)
         if part:
             return _recipe("sculta", **part)
-    seconds = re.search(r"\b(\d+)[\s-]*(?:sec(?:ond)?s?|s)\b", low)
+    durations = list(re.finditer(r"\b(\d{1,6})[\s-]*(?:sec(?:ond)?s?|s)\b", low))
+    seconds = durations[0] if durations else None
     base = portable_recipe(previous) if previous is not None else None
     editing_music = base and base["action"] == "music"
     if (editing_music or re.search(r"\b(music|instrumental|soundtrack|beat|loop|song)\b", low)) and not re.search(
             r"\b(video|game|movie|play|import|edit|transcribe|lyrics|sing|vocals|cover|by)\b", low):
         p = base["params"] if editing_music else {"bpm": 96, "mood": "gentle", "seconds": 12}
-        tempo = re.search(r"\b(\d{1,6})\s*(?:bpm|beats per minute)\b|\btempo (?:to |of )?(\d{1,6})\b", low)
+        if len(durations) > 1 or _PARTIAL_SETTING.search(low):
+            raise ActionError("Use whole positive beats per minute and seconds.")
+        tempos = list(re.finditer(r"\b(\d{1,6})[\s-]*(?:bpm|beats per minute)\b|"
+                                  r"\btempo (?:to |of )?(\d{1,6})\b(?![.,/]\d)", low))
+        tempo = tempos[0] if tempos else None
+        if len(tempos) > 1 or (not tempo and re.search(r"\b(?:bpm|beats per minute|tempo)\b", low)):
+            raise ActionError("Give a tempo from 45 to 200 beats per minute.")
+        if not seconds and re.search(r"\bsec(?:ond)?s?\b|\d[\s-]*s\b", low):
+            raise ActionError("Give a duration from 2 to 90 whole seconds.")
         mood = next((m for m in _MOODS if re.search(rf"\b{m}\b", low)), p["mood"])
         result = portable_recipe(_recipe("music", bpm=int(tempo[1] or tempo[2]) if tempo else p["bpm"],
                                          mood=mood, seconds=int(seconds[1]) if seconds else p["seconds"]))
@@ -156,6 +172,8 @@ def recognize(text: str, previous: dict | None = None) -> dict | None:
         action = "game"
     elif re.search(r"\b(video|movie|animation|clip|film|animate|mp4)\b", low):
         action = "film"
+    elif re.search(r"\b3[ -]?d\b", low) and not re.search(r"\b2[ -]?d\b", low):
+        action = "rose"
     elif re.search(r"\b(2[ -]?d|picture|image|art|png|illustration|draw|paint|poster)\b", low):
         action = "illustration"
     elif re.search(r"\b(3[ -]?d|model|glb|mesh|sculpt)\b", low):
@@ -172,7 +190,11 @@ def recognize(text: str, previous: dict | None = None) -> dict | None:
     if re.search(r"\b(?:with|having|has)\s+(?:[\w-]+\s+){1,2}pedals?\b", low):
         low = spoken_settings(re.sub(r"\bpedals?\b", "petals", low))
     counts = list(_PETALS.finditer(low))
-    if (len(counts) > 1 or re.search(r"(?:\d[.,]|[-+])\d+[ -]*petals?\b", low)
+    if action == "film" and (len(durations) > 1 or _PARTIAL_SETTING.search(low)
+                             or (not seconds and re.search(r"\bsec(?:ond)?s?\b|\d[\s-]*s\b", low))):
+        raise ActionError("Choose one whole clip length between 1 and 30 seconds.")
+    if (len(counts) > 1 or _PARTIAL_SETTING.search(low)
+            or re.search(r"\bpetal(?:s| count)?\s*(?:to|=|of|:)?\s*(?:[−+.,/-]\d|\d+[.,/]\d)", low)
             or re.search(r"\b(?:hundred|thousand|million)\b.{0,24}\bpetals?\b", low)):
         raise ActionError("Choose a single whole petal count between 5 and 36.")
     count = counts[0] if counts else None
@@ -189,15 +211,8 @@ def recognize(text: str, previous: dict | None = None) -> dict | None:
 
 
 def spoken_settings(low):
-    """Normalize settings only. Dictated document contents are handled before this step."""
-    units = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
-    terms = {word: n for n, word in enumerate(units)}
-    for n, tens in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), 2):
-        terms[tens] = 10 * n
-        terms.update({f"{tens} {word}": 10*n+i for i, word in enumerate(units[1:10], 1)})
-    low = re.sub(r"\b(two|three)[ -]d\b", lambda m: str(terms[m[1]]) + "d", low)
-    pattern = r"\b(" + "|".join(k.replace(" ", "[ -]") for k in terms) + r")(?=[ -]+(?:petal|second|frame|step|bpm|tooth|teeth|holes?|by\b|mm\b|millimet|centimet|cm\b|inches))"
-    return re.sub(pattern, lambda m: str(terms[m[1].replace("-", " ")]), low)
+    from scaffold.capabilities.media_language import creator_settings
+    return creator_settings(low)
 
 
 def studio_plan(recipe, binding):

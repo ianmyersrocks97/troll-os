@@ -96,6 +96,13 @@ function transit(from,to,text){
   }
   Promise.allSettled(promises).then(()=>layer.remove())
 }
+function showConnection(){
+  const live=coordinator.isLive()
+  const label=(live?'HIVE Coordinator · ':'Local tools · ')+selectedTier()
+  if($('offline').textContent!==label)$('offline').textContent=label
+  const hint=live?'Ask Genie':'Type a sentence or a command'
+  if(cmd.placeholder!==hint)cmd.placeholder=hint
+}
 function refresh(){
   state.reduced=hold.still||state.motion==='reduce'||state.motion==='auto'&&reduced.matches
   html.dataset.hgMotion=state.reduced?'reduce':'full'
@@ -103,7 +110,7 @@ function refresh(){
   html.dataset.mood=state.look.mood
   html.style.setProperty('--size',state.size)
   $('face').textContent=panels?.name||'Butler'
-  $('offline').textContent=(coordinator.isLive()?'HIVE Coordinator · ':'Local tools · ')+selectedTier()
+  showConnection()
   if(state.reduced)flightLayer?.remove()
   hold.sync()
   photo.sync()
@@ -177,7 +184,7 @@ function panelState(key){
   buds.hidden=true
   heart.setAttribute('aria-expanded','false')
   heart.setAttribute('aria-label',key==='forge'?'Press the material':key?'Return home':'Open the Genie menu')
-  cmd.placeholder=coordinator.isLive()?'Ask Genie':'Type a sentence or a command'
+  showConnection()
   clearTimeout(forgeTap);forgeTap=0
   clearTimeout(longPress);longPress=0
   hold.sync()
@@ -277,6 +284,7 @@ function menu(){
   buds.firstElementChild.focus({preventScroll:true})
 }
 function tick(){
+  if(coordinator.isKiosk())showConnection()
   const d=new Date()
   const hhmm=d.toTimeString().slice(0,5)
   // A once-per-second DOM replacement repaints a static clock even when
@@ -396,7 +404,8 @@ function run(){
     $('response').textContent=typed
     meter.hidden=true;engine.words(typed)
   }
-  if(coordinator.isLive())return genieRunner.runIntent(typed)
+  // runIntent handles native draft delivery first and ignores an offline desk.
+  return genieRunner.runIntent(typed)
 }
 function interact(){
   let held=false,moved=false,start,last,velocity={},multi=false
@@ -537,19 +546,31 @@ async function start(createRoom){
   })
   const waiting=await photo.open()
   let aguiState=createInitialAgUiState()
-  if(coordinator.isLive()){
+  if(coordinator.isLive()&&!coordinator.isKiosk()){
     try{
       const snap=await coordinator.snapshot()
       if(snap?.roles)roleRegistry.sync(snap.roles)
     }catch{}
-    const aguiStream=connectAgUiStream(coordinator,{
-      initialState:aguiState,
-      reconnectMs:1000,
-      onState:next=>{aguiState=next},
-    })
-    window.addEventListener?.('pagehide',()=>aguiStream.close(),{once:true})
+  }
+  const cancelInstall=coordinator.whenReady(()=>{
+    // Poll snapshots even if the first read failed before startup. AG-UI
+    // needs a live connection, so also start it on the first good poll.
+    let aguiStream
+    function connectAgUi(){
+      if(!aguiStream&&coordinator.isLive())aguiStream=connectAgUiStream(coordinator,{
+        initialState:aguiState,
+        reconnectMs:1000,
+        onState:next=>{aguiState=next},
+      })
+    }
+    showConnection()
+    connectAgUi()
     const closeSse=coordinator.connectEvents(ev=>{
       if(!ev||typeof ev!=='object')return
+      if(ev.type==='snapshot'&&coordinator.isKiosk()){
+        connectAgUi()
+        if(ev.snapshot?.roles)roleRegistry.sync(ev.snapshot.roles)
+      }
       if(ev.type==='intent_tasks_changed'){
         photo.refreshLive?.()
         if(state.page==='workorders')navigate('workorders',false)
@@ -581,8 +602,9 @@ async function start(createRoom){
         if(state.page==='controls')navigate('controls',false)
       }
     },{reconnectMs:1000})
-    window.addEventListener?.('pagehide',closeSse,{once:true})
-  }
+    window.addEventListener?.('pagehide',()=>{closeSse();aguiStream?.close()},{once:true})
+  })
+  window.addEventListener?.('pagehide',cancelInstall,{once:true})
   refresh()
   for(const [key,x,y] of lobes){
     const b=button(key.toUpperCase(),()=>navigate(key))

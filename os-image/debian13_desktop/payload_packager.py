@@ -226,6 +226,59 @@ def runtime_catalog(source: bytes) -> bytes:
     return out.getvalue().encode("utf-8")
 
 
+# These synthetic samples are optional, private verification inputs. Never
+# package a recording supplied by a user, or add a sample to a product image.
+_SPEECH_SAMPLES = {
+    "Zira-2.wav": (114882, "2fe6aac490d167212b1446a2c181cf2e28afe23e96cc6349ba93685a9d38f86c"),
+    "Zira-20.wav": (140452, "3cf8c991446c60bee64bac39f44082a44fff5b1c9d9e94616fc7002d41331955"),
+    "Zira-25.wav": (73000, "6cbabe481acc98dd551d03eca96e60bf61428e99722831c3458ccf99ba09fef0"),
+}
+
+
+def speech_samples():
+    directory = os.environ.get("HX_GUIDED_TEST_SAMPLES", "")
+    if not directory:
+        return
+    import trixie_pins as pins
+    check_build_slot()
+    need(os.environ.get("HX_LOCAL_TOOLS") == pins.LOCAL_TOOLS, "speech probes require the private image")
+    root = Path(directory)
+    need(root.is_absolute() and root.is_relative_to(host_path("D:/")) and ".." not in root.parts
+         and root.is_dir() and not root.is_symlink() and root.resolve() == root,
+         "a private D: speech test folder is required")
+    for name, (size, digest) in _SPEECH_SAMPLES.items():
+        path = root / name
+        need(not path.is_symlink() and path.is_file() and path.resolve() == path
+             and path.stat().st_nlink == 1 and path.stat().st_size == size, "invalid speech test sample")
+        with path.open("rb") as stream:
+            data = stream.read(size + 1)
+        need(len(data) == size and sha256_bytes(data) == digest, "speech test digest mismatch")
+        yield "usr/libexec/hexgenie/test/" + name, data
+
+
+DPKG_FILTER = "etc/dpkg/dpkg.cfg.d/hexgenie-excludes"
+# The base image trims changelogs. The signed English pack's complete
+# file list must survive installation for an unfiltered dpkg --verify.
+SPEECH_DOC = b"path-include=/usr/share/doc/pocketsphinx-en-us/changelog.Debian.gz\n"
+
+
+def image_overlay(overlay):
+    local = os.environ.get("HX_LOCAL_TOOLS")
+    if local:
+        import trixie_pins as pins
+        check_build_slot()
+        need(local == pins.LOCAL_TOOLS, "unrecognized local tools variant")
+        yield pins.LOCAL_RECEIPT, (pins.LOCAL_LOCK_SHA + "\n").encode("ascii"), "local-tools"
+    found = False
+    for path, blob in walk(overlay, ""):
+        if local and path == DPKG_FILTER:
+            need(blob.endswith(b"\n") and SPEECH_DOC not in blob, "unexpected dpkg file filter")
+            blob += SPEECH_DOC
+            found = True
+        yield path, blob, "overlay"
+    need(not local or found, "missing dpkg file filter for the private speech image")
+
+
 def entries(scaffold=SCAFFOLD, hive=HIVE_SRC, html=GENESIS_HTML, overlay=OVERLAY, wheels=RUNTIME / "wheels",
             vlock=VLOCK, test=False, room=None, room_pin=None):
     rows = {}
@@ -244,17 +297,14 @@ def entries(scaffold=SCAFFOLD, hive=HIVE_SRC, html=GENESIS_HTML, overlay=OVERLAY
     for rel in REPO_FILES:  # scaffold/gateway/gwenv.py imports ROOT/tools/telemetry.py
         blob = git(scaffold.parent, "show", "HEAD:" + rel)
         put("usr/lib/hexgenie/" + rel, runtime_catalog(blob) if rel == CATALOG else blob, "repo")
-    for path, blob in walk(overlay, ""):
-        put(path, blob, "overlay")
-    if os.environ.get("HX_LOCAL_TOOLS"):
-        import trixie_pins as pins
-        check_build_slot()
-        need(os.environ["HX_LOCAL_TOOLS"] == pins.LOCAL_TOOLS, "unrecognized local tools variant")
-        put(pins.LOCAL_RECEIPT, (pins.LOCAL_LOCK_SHA + "\n").encode("ascii"), "local-tools")
+    for path, blob, source in image_overlay(overlay):
+        put(path, blob, source)
     if cache := os.environ.get("HX_SCULTA_CACHE"):
         for path, blob in sculta_assets(cache, rows[SCULTA_PIN][0]).items():
             put(path, blob, "sculta")
     if test:  # three-boot proof harness; default (product) is test=False, proof builds opt in
+        for path, blob in speech_samples():
+            put(path, blob, "test-overlay")
         for path, blob in walk(HERE / "test_overlay", ""):
             put(path, blob, "test-overlay")
         for f in PROOF_GUEST_FILES:

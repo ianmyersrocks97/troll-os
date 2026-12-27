@@ -20,6 +20,12 @@ export function attachSpeech(coordinator,runner){
   toggle.id='genieSpeak'
   toggle.setAttribute('aria-pressed','false')
   toggle.setAttribute('aria-label','Speak to Genie on this device')
+  if(coordinator.isKiosk?.()){
+    // Microphone access and speech approval stay in the native dialog.
+    const cancelInstall=coordinator.whenReady(()=>$('go').before(toggle))
+    window.addEventListener('pagehide',cancelInstall,{once:true})
+    return {cancel(){},toggle}
+  }
   if(!coordinator.isLive())return {cancel(){},toggle}
   $('go').before(toggle)
   const say=text=>{$('response').textContent=text}
@@ -55,8 +61,8 @@ export function attachSpeech(coordinator,runner){
     await runner.runIntent(text,'speech')
   }
   async function startOrStop(){
-    if(coordinator.baseUrl==='kiosk://native'){
-      document.dispatchEvent(new CustomEvent('hg-kiosk-intent',{detail:prompt.value}))
+    if(coordinator.isKiosk?.()||coordinator.baseUrl==='kiosk://native'){
+      if(coordinator.baseUrl==='kiosk://native')document.dispatchEvent(new CustomEvent('hg-kiosk-intent',{detail:prompt.value}))
       return
     }
     if(active?.recorder?.state==='recording'){

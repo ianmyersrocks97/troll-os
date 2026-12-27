@@ -40,6 +40,7 @@ class IntentDialog:
         self.task_id = self.task_state = None
         self._ready = False
         self._can_speak = False
+        self._can_guide = False
         self._can_shortcut = False
         self._stopped = False
         self._recovery = None
@@ -74,11 +75,14 @@ class IntentDialog:
         self._plan = Gtk.Button(label="Review plan", sensitive=False)
         self._confirm = Gtk.Button(label="Approve and run", sensitive=False)
         self._speak = Gtk.Button(label="Dictate", sensitive=False)
+        self._guided = Gtk.Button(label="Guided", sensitive=False, no_show_all=True)
+        self._guided.set_tooltip_text("Suggest a rose, a game or film with a rose, music, or a numbered example.")
         self._read = Gtk.Button(label="Read aloud", sensitive=False)
         close = self._close = Gtk.Button(label="Close")
         close.connect("clicked", lambda *_: self.dialog.destroy())
         actions.pack_start(close, False, False, 0)
         actions.pack_start(self._speak, False, False, 0)
+        actions.pack_start(self._guided, False, False, 0)
         actions.pack_start(self._read, False, False, 0)
         actions.pack_end(self._confirm, False, False, 0)
         actions.pack_end(self._plan, False, False, 0)
@@ -108,7 +112,8 @@ class IntentDialog:
             if button is self._record_button and self._recording is not None:
                 self._recording.set()
                 button.set_sensitive(False)
-                self._show("Transcribing on this device…" if button is self._speak else "Checking the shortcut…")
+                self._show("Transcribing on this device…" if button in (self._speak, self._guided)
+                           else "Checking the shortcut…")
                 return True
             if self._busy or self._poll_job:
                 return False
@@ -124,7 +129,10 @@ class IntentDialog:
                 button.set_label("Finish")
                 self._show("Say a short phrase now. Listening for up to 4 seconds. Close to discard.")
                 self._work(lambda: self._intent.shortcut(finished, request), self._dictated)
-            elif button is self._speak and self._can_speak and not self._stopped:
+            elif button in (self._speak, self._guided) and self._can_speak and not self._stopped:
+                guided = button is self._guided
+                if guided and (not self._can_guide or self._selection is not None or self._version is not None):
+                    return False
                 if not button.is_sensitive() or not button.get_mapped():
                     return False
                 self._review = None
@@ -133,9 +141,9 @@ class IntentDialog:
                 self._record_button = button
                 finished = self._recording = threading.Event()
                 version = self._version
-                self._speak.set_label("Finish speaking")
+                button.set_label("Finish speaking")
                 self._show("Listening for up to 15 seconds. Choose Finish speaking or close to discard.")
-                self._work(lambda: self._dictate(finished, version), self._dictated)
+                self._work(lambda: self._dictate(finished, version, guided), self._dictated)
             elif button is self._confirm and self._review is not None:
                 review, self._review = self._review, None
                 self._selection = None
@@ -172,7 +180,7 @@ class IntentDialog:
         bind(self._forget, self._forget_shortcuts)
         bind(self._read, self._read_aloud)
 
-        for button in (self._plan, self._confirm, self._speak, self._teach, self._recall):
+        for button in (self._plan, self._confirm, self._speak, self._guided, self._teach, self._recall):
             # GTK may finish keyboard activation on a timer with no event. Consume the real key press here.
             button.connect("key-press-event", activate)
             button.connect("clicked", lambda b: activate(b, Gtk.get_current_event()))
@@ -210,6 +218,8 @@ class IntentDialog:
                 GLib.timeout_add(1000, self._refresh)
                 return
             self._can_speak = speech.get("ready") is True
+            self._can_guide = self._can_speak and speech.get("creator_guide") is True
+            self._guided.set_visible(self._can_guide)
             self._can_shortcut = bool(speech.get("shortcut_generation"))
             self._read.set_tooltip_text(self._intent.speech_output.get("reason")
                                         or "Review a narration job. Play the WAV from Results after approval.")
@@ -327,6 +337,7 @@ class IntentDialog:
         available = ready and self._can_shortcut and not self._stopped and plain
         self._forget.set_sensitive(ready and bool(saved or repeat))
         self._speak.set_sensitive(ready and self._can_speak and not self._stopped)
+        self._guided.set_sensitive(ready and self._can_guide and not self._stopped and plain)
         self._read.set_sensitive(ready and not self._stopped and self._review is None and plain
                                  and self._intent.speech_output.get("ready") is True
                                  and bool(self.entry.get_text().strip()))
@@ -347,6 +358,9 @@ class IntentDialog:
         self._intent.shortcuts.discard_pending()
         self.task_id = self.task_state = None
         message = "Review the steps here before approving. Super+Escape stops work."
+        if self._can_guide and not self.entry.get_text().strip() and not self._selection and not self._version:
+            message += ("\nGuided suggests a draft for a rose, music or a tool number. Try “Make a game with "
+                        "a blue rose”, “Make gentle music for twelve seconds” or “Run an example of tool number twelve”.")
         if self._selection:
             message += "\nSelected on this device · " + self._selection.summary
         if self._version:
@@ -355,10 +369,10 @@ class IntentDialog:
         self._show(message)
         self._controls()
 
-    def _dictate(self, finished, version):
+    def _dictate(self, finished, version, guided=False):
         if version is not None:
             version.check(self._intent)
-        result = self._intent.dictate(finished)
+        result = self._intent.dictate(finished, guided=True) if guided else self._intent.dictate(finished)
         if version is not None:
             version.check(self._intent)
         return result
@@ -368,6 +382,7 @@ class IntentDialog:
         self._record_button = None
         self._recording = None
         self._speak.set_label("Dictate")
+        self._guided.set_label("Guided")
         self._recall.set_label("Use shortcut")
         if text:
             self.entry.set_text(text)
