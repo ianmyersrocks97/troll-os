@@ -1,0 +1,109 @@
+"""Simulated parser and relay checks only. No guest, service or device access."""
+import base64
+import datetime
+import json
+from pathlib import Path
+import sys
+import tempfile
+import threading
+
+HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE))
+import guest_check
+import lab
+import trial_controls
+import trial_summary
+
+
+def parser_check():
+    here=HERE
+    assert not guest_check.safe_trial()
+    args=lab.trial_parameters()
+    assert sum(map(len,args))<60000
+    b={k:base64.b64decode(s,validate=True) for a in args if a.startswith("type=11,") for k,s in [a.split("binary:",1)[1].split("=",1)]}
+    for k,n in (("guest","guest_check"),("editor","editor_probe"),("media","media_probe"),("mov","mov_probe")):
+        assert b["hx."+k]==(here/(n+".py")).read_bytes()
+    enc=b["systemd.extra-unit.hx-creator-audit.service"].decode()
+    assert "After=hexgenie-healthcheck.service" in enc and "Before=hexgenie-focus6-proof.service" in enc
+    assert all(("ImportCredential="+k) in enc for k in b if k.startswith("hx."))
+    def utc(s):return (datetime.datetime(2000,1,1,tzinfo=datetime.timezone.utc)+datetime.timedelta(seconds=s)).isoformat()
+    rows=[]
+    def add(event,**kw):rows.append(dict(event=event,**kw))
+    def guest(tag,s,**kw):
+        add('guest',row={'event':tag,'uptime':s,**kw},observed_utc=utc(s),host_arrival_utc=utc(s+.04))
+    add("before",headless_t3=True,obs_seconds=100)
+    add("checking",slot="fake",commit="f"*40,raw="a"*64)
+    add("launch",format="qcow2")
+    guest("start",0)
+    guest("services",1,ip_links=["lo"])
+    guest("boundaries",2,root_readonly=True)
+    guest("arm_recording",4)
+    add("recording_started",encoder="libx264",utc=utc(10))
+    guest("initial",34,uds=True,sway="active",coordinator="active",kiosk=[45],windows=1)
+    guest("sway_exit",40)
+    guest("coordinator_exit",45)
+    guest("edit_failure_drill",62)
+    for key,t in [("down",60),("during",85),("still_down",120)]:
+        guest(key,t,sway="inactive",coordinator="inactive",kiosk=[],uds=False,sway_pid="0",coordinator_pid="0",desktop={"sway":0})
+    for at in (20,60.1,61,65,70,80,118,119,120,130):
+        ok={"http":200,"html":True,"t3":True}
+        add("host",sample={"utc":utc(at),"t3":{"loopback":ok,"own_tail_address":ok},"tailscale":{"online":True}},end_utc=utc(at+.1))
+        add("t3_linux_sample",ui=True,cli_rc=0,thread_list_json=True,start_utc=utc(at),utc=utc(at+.1),phase="down" if at<80 else "during")
+        for name in ["frame","received"]:add(name,frame=int((at-10)*30),utc=utc(at))
+        add("obs_engine",row={"event":"recording","frames":int(at*30),"utc":utc(at)})
+    guest("restored",140,ready=True,uds=True,sway="active",coordinator="active",kiosk=[79],windows=1)
+    guest("finished",141)
+    add("vm_end",rc=0,completed=True,health=True)
+    add("backing",unchanged=True,sha256="a"*64)
+    add("recording_ended",utc=utc(141),decode_rc=0,ffmpeg_rc=0,streams={"format":{"duration":120},"streams":[{"nb_read_frames":3600,"codec_name":"h264"},{"codec_name":"aac"}]})
+    add("receiver_ended",rc=0)
+    add("obs_end",rc=0)
+    add("obs_engine",row={"event":"content_pass"})
+    add("after",rc=0)
+    with tempfile.TemporaryDirectory() as tmp:
+        p=Path(tmp)/"parsing-only.jsonl"
+        p.write_text("".join(json.dumps(r)+"\n" for r in rows),encoding="utf8")
+        out=trial_summary.summarize(p)
+        assert out['host_t3']['complete_samples']==3 and out['linux_t3']['complete_samples']==7
+        assert out['host_obs']['in_window_samples']==3 and out['host_ffmpeg']['in_window_samples']==3
+        assert out["local_receiver"]["matches_recording"] is True
+        negative=trial_controls.check(p,"f"*40,"a"*64,"fake")
+        assert len(negative["checks_on_modified_copies"])==27
+        assert negative["baseline_pass"] and "ALREADY_FAILED" not in negative["checks_on_modified_copies"].values()
+        print("Parser-only mock. Time margins, overlay parameters, wrong-host refusal, and 27 mutations OK. Payload",sum(map(len,args)))
+
+
+def relay_check():
+    import t3_trial as t
+    begin=threading.Event()
+    marker=threading.Event()
+    rows=[]
+    def cli(rt,port):
+        begin.set()
+        if not marker.wait(timeout=6):
+            raise RuntimeError("The reader waited for a blocked CLI before relaying the next observation")
+        return dict(thread_list_json=True,ui=True,cli_rc=0,start_utc=t.now())
+    def output(line):
+        row=json.loads(line)
+        rows.append(row)
+        if row.get("row",{}).get("event")=="down":
+            marker.set()
+    def fixture():
+        yield json.dumps(dict(row=dict(event="initial")))
+        assert begin.wait(timeout=5)
+        for tag in ["renderer_exit","kiosk_process_exit_15s","sway_exit","coordinator_exit","down","during","still_down","restored"]:
+            yield json.dumps(dict(row=dict(event=tag)))
+    t.public_sample=cli
+    t.write_line=output
+    t.relay_trial(fixture(),None,0)
+    assert len(rows)==18 and rows[0]["row"]["event"]=="initial"
+    assert [r["phase"] for r in rows if "phase" in r]==[r["row"]["event"] for r in rows if "row" in r]
+    print("Synthetic markers and queued CLI results:",len(rows),"no relay deadlock")
+
+
+if __name__=="__main__":
+    if not (sys.flags.isolated and sys.dont_write_bytecode and __debug__):
+        raise SystemExit("Run with -IB and without optimization")
+    parser_check()
+    if sys.platform=="linux":
+        relay_check()

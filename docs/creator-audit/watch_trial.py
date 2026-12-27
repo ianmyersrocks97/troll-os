@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -60,14 +61,23 @@ def obs_engine(seconds):
         log(event="obs_error",utc=host_probe.utc(),kind=type(exc).__name__)
 
 
-def capture(folder, nvenc):
+def recording_folder():
+    scratch = Path.cwd().resolve()
+    if (scratch.drive.lower()!="d:" or not scratch.is_relative_to(Path("D:/outputs"))
+            or shutil.disk_usage(scratch).free<19*1024**3):
+        raise SystemExit("Use a private folder under D:/outputs with at least 19 GiB free.")
+    return scratch
+
+
+def capture(folder):
+    # CPU only. NVENC belongs to the independent OBS engine in this trial.
+    enc = ["-c:v","libx264","-threads","2","-preset","ultrafast","-crf","23",
+           "-maxrate","8M","-bufsize","16M"]
     path = folder/"bars.mkv"
-    enc = (["-c:v","h264_nvenc","-gpu","0","-preset","p4","-b:v","4M"] if nvenc else
-           ["-c:v","libx264","-threads","2","-preset","ultrafast","-crf","23"])
     args = ["ffmpeg","-v","error","-n","-nostats","-stats_period","1","-progress","pipe:2","-re",
         "-readrate_initial_burst","0","-f","lavfi","-i",
         "testsrc2=size=1280x720:rate=30[out0];sine=frequency=880:sample_rate=48000[out1]",
-        "-t","1050","-map","0:v:0","-map","0:a:0","-flags","+global_header",*enc,"-pix_fmt","yuv420p",
+        "-t","2820","-map","0:v:0","-map","0:a:0","-flags","+global_header",*enc,"-pix_fmt","yuv420p",
         "-c:a","aac","-b:a","128k","-f","tee",
         "[f=matroska]bars.mkv|[f=mpegts:bsfs/v=dump_extra=freq=keyframe:onfail=ignore]pipe:1"]
     # The second process decodes a continuous transport stream. No network or stream key.
@@ -128,13 +138,13 @@ def main():
     parser.add_argument("slot")
     parser.add_argument("commit")
     parser.add_argument("sha256")
-    parser.add_argument("--nvenc",action="store_true",help="Use NVENC for the concurrent host recording")
     parser.add_argument("--obs-seconds",type=int,default=0,help="Also run a separate, local-only Windows libobs recording")
     parser.add_argument("--headless-t3",action="store_true",help="Also sample the isolated Linux CLI through the outage")
     a = parser.parse_args()
-    if a.obs_seconds and (a.nvenc or not 60<=a.obs_seconds<=600):
+    if a.obs_seconds and not 60<=a.obs_seconds<=600:
         parser.error("Use a CPU fallback recording and 60..600 seconds for OBS.")
     host_probe.check_runtime()
+    scratch = recording_folder()
     lab = (HERE/"lab.py").as_posix()
     if not (lab.startswith("D:/") and re.fullmatch("[a-z][a-z0-9-]{1,63}",a.slot)
             and re.fullmatch("[a-f0-9]{40}",a.commit) and re.fullmatch("[a-f0-9]{64}",a.sha256)):
@@ -147,8 +157,9 @@ def main():
     watcher = threading.Thread(target=samples,args=(done,),daemon=True)
     engine = threading.Thread(target=obs_engine,args=(a.obs_seconds,))
     record = None
-    log(event="before",sample=host_probe.sample(HERE.parents[1]))
-    with tempfile.TemporaryDirectory(dir=Path.cwd(),prefix="test-pattern-") as temp:
+    log(event="before",headless_t3=a.headless_t3,obs_seconds=a.obs_seconds,
+        sample=host_probe.sample(HERE.parents[1]))
+    with tempfile.TemporaryDirectory(dir=scratch,prefix="test-pattern-") as temp:
         with subprocess.Popen(command,stdout=subprocess.PIPE,text=True,encoding="utf8",errors="replace") as vm:
             try:
                 for line in vm.stdout:
@@ -166,7 +177,7 @@ def main():
                     if row["event"] == "guest" and row["row"]["event"] == "arm_recording" and record is None:
                         if a.obs_seconds:
                             engine.start()
-                        record = capture(Path(temp),a.nvenc)
+                        record = capture(Path(temp))
                     if row["event"] == "vm_end":
                         done.set()
                         if record:

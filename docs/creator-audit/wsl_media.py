@@ -138,9 +138,12 @@ def main():
     p.add_argument("--profiles",action="store_true",help="Also exercise four 10-bit camera profiles with the same binary")
     p.add_argument("--ingest",type=Path,help="Instead test import of a directory created with profile_probe.py --keep")
     p.add_argument("--manifest-sha256")
+    p.add_argument("--avc-mov",action="store_true",help="Check MOV tags. Use with --ingest or generate a CPU source.")
     opt=p.parse_args()
     if bool(opt.ingest)!=bool(opt.manifest_sha256) or (opt.ingest and opt.profiles):
         p.error("Use --ingest with --manifest-sha256 and without --profiles")
+    if opt.avc_mov and (opt.profiles or opt.nvenc):
+        p.error("--avc-mov is CPU only")
     if opt.profiles and not opt.nvenc:
         p.error("Camera profiles require --nvenc")
     need(sys.platform=="linux" and os.getuid()!=0 and "microsoft" in os.uname().release.lower()
@@ -164,7 +167,12 @@ def main():
             device=profile_probe.free()
             emit("wsl_gpu",gpu=device,driver=media_probe.run("nvidia-smi","--query-gpu=driver_version",
                                                             "--format=csv,noheader").strip())
-        if opt.ingest:
+        if opt.avc_mov:
+            import mov_probe
+            result=mov_probe.exercise(opt.ingest.absolute() if opt.ingest else None,opt.manifest_sha256)
+            emit("avc_mov",**result)
+            ok=result["usable_local_remux"]
+        elif opt.ingest:
             import ingest_probe
             result=ingest_probe.exercise(opt.ingest.absolute(),opt.manifest_sha256,opt.nvenc)
             emit("ingest",**result)

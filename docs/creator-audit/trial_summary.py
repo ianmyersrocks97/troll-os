@@ -13,7 +13,7 @@ def timestamp(value):
     return dt.timestamp()
 
 
-def summarize(path):
+def observe(path):
     raw=path.read_bytes()
     data=raw.decode("utf16" if raw.startswith(b"\xff\xfe") else "utf-8-sig")
     rows=[json.loads(line) for line in data.splitlines() if line.strip()]
@@ -49,6 +49,10 @@ def summarize(path):
             and {"start","arm_recording","initial","sway_exit","coordinator_exit","restored","finished"}<=events.keys()
             and one("after")["rc"]==0):
         raise ValueError("Missing proof, failed VM or backing change")
+    initial=guest("initial")
+    if not (initial["uds"] is True and initial["sway"]==initial["coordinator"]=="active"
+            and len(initial["kiosk"])==1 and initial["windows"]>0):
+        raise ValueError("No healthy baseline for the outage")
     snapshots=[guest(k) for k in ("down","during","still_down")]
     if not all(p["sway"]==p["coordinator"]=="inactive" and p["uds"] is False
                and not p["kiosk"] and p["desktop"]["sway"]==0 and p["sway_pid"]=="0"
@@ -76,8 +80,10 @@ def summarize(path):
       "guest_seconds":round(snapshots[2]["uptime"]-snapshots[0]["uptime"],3),
       "guest_editor":guest("edit_failure_drill"),
       "kiosk_and_services":{k:guest(k) for k in
-        ("initial","kiosk_process_exit_15s","sway_exit","coordinator_exit","down","during","still_down","restored") if k in events},
+        ("initial","renderer_not_run","renderer_exit","kiosk_process_not_run","kiosk_process_exit_15s",
+         "sway_exit","coordinator_exit","down","during","still_down","restored") if k in events},
       "guest_ffmpeg":{k:guest(k).get("result") for k in events if k.startswith("media_")},
+      "guest_mov":{k:guest(k) for k in events if k=="mov" or k.startswith("mov_")},
       "host_t3":{"complete_samples":len(hosts),
           "loopback_responses":sum(bool(http(s,"loopback")) for s in hosts),
           "self_tail_responses":sum(bool(http(s,"own_tail_address")) for s in hosts),
@@ -108,10 +114,60 @@ def summarize(path):
         "increased":len(ticks)>1 and all(i["frames"]<j["frames"] for i,j in zip(ticks,ticks[1:])),
         "ticks":ticks,"metrics":[r["text"] for r in all_of("obs_metric")],
         "summary":[r for r in obs if r["event"] not in ("recording","encoders")]}
+    # This verdict covers measured controller and capture continuity only. It does not
+    # certify a fresh Pixel login, smooth output, a real camera or a physical recovery.
+    requested=one("before")
+    start_at=timestamp(one("recording_started")["utc"])
+    end_at=timestamp(file["utc"])
+    def brackets(records,field):
+        return (any(timestamp(r["utc"])<arrival[0] and r[field]>0 for r in records)
+                and any(timestamp(r["utc"])>arrival[-1] and r[field]>0 for r in records))
+    recorder=results["host_ffmpeg"]
+    recorder["spans_outage"]=(start_at<arrival[0]<arrival[-1]<end_at and
+        start_at+duration>=arrival[-1] and brackets(all_of("frame"),"frame"))
+    sink=results["local_receiver"]
+    sink["spans_outage"]=brackets(all_of("received"),"frame")
+    studio=results["host_obs"]
+    studio["requested_seconds"]=requested["obs_seconds"]
+    studio["spans_outage"]=brackets([r for r in obs if r["event"]=="recording"],"frames")
+    controller=results["host_t3"]
+    linux_state=results["linux_t3"]
+    linux_state["requested"]=requested["headless_t3"]
+    restored=guest("restored")
+    gates={
+        "sample_times":results["host_timing_in_bounds"] and arrival[0]<arrival[1]<arrival[2],
+        "windows_t3":(len(hosts)>=3 and controller["loopback_responses"]==len(hosts)
+                      and controller["self_tail_responses"]==len(hosts)
+                      and all(s["tailscale"].get("online") is True for s in hosts)),
+        "linux_t3":(linux_state["requested"] is True and len(linux)>=2
+                    and {"down","during"}<=set(linux_state["phases"])
+                    and linux_state["cli_and_html"]==len(linux)),
+        "cpu_recording":(recorder["encoder"]=="libx264" and recorder["increased"]
+                         and recorder["spans_outage"] and recorder["decoded"]),
+        "receiver":(sink["increased"] and sink["matches_recording"] and sink["spans_outage"]),
+        "obs_recording":(studio["requested_seconds"]>0 and studio["rc"]==[0] and not studio["errors"]
+                         and studio["increased"] and studio["spans_outage"]
+                         and any(r["event"]=="content_pass" for r in obs)),
+        "restored":(restored["ready"] is True and restored["uds"] is True
+                    and restored["sway"]==restored["coordinator"]=="active" and restored["windows"]>0
+                    and len(restored["kiosk"])==1),
+    }
+    results["continuity_checks"]=gates
+    results["failed_checks"]=[name for name,ok in gates.items() if not ok]
+    results["observed_continuity"]=all(gates.values())
     return results
+
+
+def summarize(path):
+    report=observe(path)
+    if not report["observed_continuity"]:
+        raise ValueError("Missing or failed continuity checks: "+", ".join(report["failed_checks"]))
+    return report
 
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("log",type=Path)
-    print(json.dumps(summarize(p.parse_args().log),indent=2))
+    report=observe(p.parse_args().log)
+    print(json.dumps(report,indent=2))
+    raise SystemExit(0 if report["observed_continuity"] else 1)

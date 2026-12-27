@@ -4,6 +4,7 @@ import hashlib
 import json
 import platform
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -11,6 +12,14 @@ import time
 
 RATE = 30
 SIZE = "1280x720"
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def clean(s,root):
+    return re.sub(r"0x[0-9a-fA-F]{6,}", "<addr>",s.replace(str(root),"<temp>"))[:450]
 
 
 def run(*args):

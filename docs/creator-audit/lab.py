@@ -28,8 +28,9 @@ Type=oneshot
 ImportCredential=hx.guest
 ImportCredential=hx.media
 ImportCredential=hx.editor
+ImportCredential=hx.mov
 ExecStart=/usr/bin/python3 -IB %d/hx.guest
-TimeoutStartSec=840
+TimeoutStartSec=1800
 StandardOutput=journal+console
 """
 
@@ -50,7 +51,8 @@ def trial_parameters():
     data = {"systemd.extra-unit.hx-creator-audit.service": UNIT.encode(),
             "systemd.unit-dropin.multi-user.target": b"[Unit]\nWants=hx-creator-audit.service\n",
             "hx.guest": (HERE/"guest_check.py").read_bytes(), "hx.media": (HERE/"media_probe.py").read_bytes(),
-            "hx.editor": (HERE/"editor_probe.py").read_bytes()}
+            "hx.editor": (HERE/"editor_probe.py").read_bytes(),
+            "hx.mov": (HERE/"mov_probe.py").read_bytes()}
     args = ["-smbios", "type=1,product=HX-Creator-Proof"]
     for k,v in data.items():
         value = base64.b64encode(v).decode("ascii")
@@ -140,12 +142,13 @@ def main():
                     and "format=qcow2" in argv[argv.index("-drive")+1] and
                     meta["full-backing-filename"] == str(k.RAW), "unsafe launch")
             message("launch", format=meta["format"], scripts={n:k.sha256_file(HERE/n)
-                for n in ("guest_check.py","media_probe.py","editor_probe.py","lab.py")})
+                for n in ("guest_check.py","media_probe.py","editor_probe.py","mov_probe.py","lab.py")})
             done = threading.Event()
             watcher = threading.Thread(target=relay,args=(serial,done),daemon=True)
             watcher.start()
             try:
-                rc, err, wall, content = k.run_qemu(argv,serial,960)
+                # Allow time for initial boot and the 600s health unit, the QA unit and shutdown.
+                rc, err, wall, content = k.run_qemu(argv,serial,2700)
             finally:
                 done.set()
                 watcher.join()

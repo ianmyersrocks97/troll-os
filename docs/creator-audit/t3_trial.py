@@ -146,7 +146,7 @@ def relay_trial(lines,rt,port):
         for line in lines:
             write_line(line)
             tag=json.loads(line).get("row",{}).get("event")
-            if tag in ("initial","kiosk_process_exit_15s","sway_exit","coordinator_exit",
+            if tag in ("initial","renderer_exit","kiosk_process_exit_15s","sway_exit","coordinator_exit",
                        "down","during","still_down","restored"):
                 futures.append(checks.submit(observe,tag))
         for future in futures:

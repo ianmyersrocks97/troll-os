@@ -26,7 +26,7 @@ def safe_trial():
     return (sys.platform == "linux" and os.geteuid() == 0
             and os.environ.get("CREDENTIALS_DIRECTORY") == str(CRED)
             and Path("/sys/class/dmi/id/product_name").read_text().strip() == "HX-Creator-Proof"
-            and (CRED/"hx.media").is_file() and (CRED/"hx.editor").is_file()
+            and (CRED/"hx.media").is_file() and (CRED/"hx.editor").is_file() and (CRED/"hx.mov").is_file()
             and Path("/etc/systemd/system/hexgenie-focus6-proof.service").is_file()
             and (LIB/"test/focus6_proof.py").is_file()
             and set(os.listdir("/sys/class/net")) == {"lo"}
@@ -81,11 +81,22 @@ def wait_for(pred, timeout=45):
 
 
 def health():
-    # Use the normal authenticated health method. Never log or copy the token.
+    # Never print the credential. A broken probe is unknown, not evidence of an outage.
     try:
-        return bool(runpy.run_path(str(LIB/"healthcheck.py"))["coordinator_health"]())
+        method=runpy.run_path(str(LIB/"healthcheck.py"))["coordinator_health"]
     except Exception:
+        return None
+    try:
+        return bool(method())
+    except ConnectionRefusedError:
         return False
+    except FileNotFoundError as exc:
+        if exc.filename=="/run/hexgenie/coordinator.json" or (
+            exc.filename is None and not Path("/run/hexgenie/coordinator.sock").exists()):
+            return False
+        return None
+    except Exception:
+        return None
 
 
 def windows():
@@ -99,9 +110,66 @@ def windows():
         return -1
 
 
+def kiosk_state():
+    # The status file may outlive the app. A stale "live" flag is never sufficient.
+    path=Path("/run/hexgenie/kiosk-state.json")
+    try:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size>65536:
+            return {}
+        row=json.loads(path.read_bytes())
+        return dict(live=row["live"] is True,loaded=row["loaded"] is True,generation=int(row["generation"]),
+                    crashes=int(row["crashes"]),failure=bool(row["failure"]),fallback=bool(row["fallback_reason"]))
+    except (ValueError,TypeError,OSError,KeyError):
+        return {}
+
+
+def exit_app(pid,renderer):
+    # Linux pidfds keep the selected test process stable through identity checks.
+    if not safe_trial() or pid<2:
+        return False
+    try:
+        fd=os.pidfd_open(pid)
+        try:
+            proc=Path("/proc")/str(pid)
+            group=(proc/"cgroup").read_text().splitlines()
+            if not any(g.endswith("/"+SWAY) for g in group):
+                return False
+            exe=Path(os.readlink(proc/"exe"))
+            if renderer:
+                if not (exe.name=="WebKitWebProcess" and exe.is_relative_to("/usr/lib") and
+                        processes().get("WebKitWebProcess")==[pid]):
+                    return False
+            elif kiosk_pids()!=[pid] or not exe.name.startswith("python"):
+                return False
+            signal.pidfd_send_signal(fd,signal.SIGKILL)
+            return True
+        finally:
+            os.close(fd)
+    except (AttributeError,OSError):
+        return False
+
+
+def renderer_trial(initial):
+    before=initial["status"]
+    pids=processes().get("WebKitWebProcess",[])
+    if not (len(initial["kiosk"])==1 and initial["windows"]>0 and len(pids)==1
+            and before.get("loaded") and before.get("live") and exit_app(pids[0],True)):
+        emit("renderer_not_run",candidates=len(pids))
+        return
+    start=time.monotonic()
+    def returned():
+        status=kiosk_state()
+        new=processes().get("WebKitWebProcess",[])
+        return (new and pids[0] not in new and status.get("live") and status.get("loaded")
+                and status.get("generation",0)>before["generation"] and ready())
+    ok=wait_for(returned,45)
+    emit("renderer_exit",old_pid=pids[0],replacement=processes().get("WebKitWebProcess",[]),
+         ready=bool(ok),observed_s=round(time.monotonic()-start,2),**snapshot())
+
+
 def snapshot():
     names = processes()
-    return dict(kiosk=names.get("hexgenie-kiosk.py", []),
+    return dict(kiosk=names.get("hexgenie-kiosk.py", []), status=kiosk_state(),
                 desktop={k:len(names.get(k, [])) for k in
                          ("sway","pipewire","wireplumber","pipewire-pulse","xdg-desktop-portal",
                           "xdg-desktop-portal-wlr","Xwayland","WebKitWebProcess")},
@@ -232,13 +300,16 @@ def inspect_system():
 def controlled_faults():
     initial = snapshot()
     emit("initial", **initial)
-    if len(initial["kiosk"]) == 1 and initial["windows"] > 0:
-        victim = initial["kiosk"][0]
-        if not safe_trial() or kiosk_pids() != [victim]:
-            raise RuntimeError("kiosk identity")
-        os.kill(victim, signal.SIGKILL)
+    if not (initial["uds"] is True and initial["sway"]==initial["coordinator"]=="active"
+            and len(initial["kiosk"])==1 and initial["windows"]>0):
+        raise RuntimeError("unhealthy starting desktop")
+    renderer_trial(initial)
+    current=snapshot()
+    if len(current["kiosk"]) == 1 and current["windows"] > 0 and exit_app(current["kiosk"][0],False):
         time.sleep(15)
-        emit("kiosk_process_exit_15s", **snapshot())
+        emit("kiosk_process_exit_15s", old_pid=current["kiosk"][0], **snapshot())
+    else:
+        emit("kiosk_process_not_run",**current)
     for unit, tag in ((SWAY, "sway"), (COORD, "coordinator")):
         pid = int(service(unit, "MainPID"))
         if not safe_trial() or pid < 2 or str(pid) != service(unit, "MainPID"):
@@ -275,6 +346,19 @@ def controlled_faults():
         for key, row in result.pop("results").items():
             emit("media_"+key, **row)
         emit("media", requested_gpu_exit=rc, uid="nobody", **result)
+        mov=Path(temp)/"mov_probe.py"
+        shutil.copyfile(CRED/"hx.mov",mov)
+        mov.chmod(0o644)
+        try:
+            code, output=command("/usr/bin/python3","-IB",str(mov),"--from-pattern",
+                                 timeout=180,user="nobody",group="nogroup",extra_groups=[],cwd="/tmp",
+                                 env=dict(PATH="/usr/bin:/bin",HOME="/nonexistent",LANG="C"))
+            result=json.loads(output)
+            for name,row in result.pop("variants").items():
+                emit("mov_"+name,**row)
+            emit("mov",rc=code,uid="nobody",**result)
+        except (ValueError,OSError,subprocess.SubprocessError) as error:
+            emit("mov",error=type(error).__name__)
     # Keep the service outage long enough to take concurrent external samples.
     time.sleep(max(0,25-(time.monotonic()-begin)))
     emit("during", **snapshot())

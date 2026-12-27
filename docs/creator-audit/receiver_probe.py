@@ -8,6 +8,7 @@ def need(ok,why):
 
 
 def main():
+    scratch=trial.recording_folder()
     records=[]
     def record(**row):
         records.append(row)
@@ -15,8 +16,8 @@ def main():
     drills=[]
     for fault in [False,True]:
         records.clear()
-        with tempfile.TemporaryDirectory(prefix='private-recorder-',dir=pathlib.Path.cwd()) as t:
-            state=trial.capture(pathlib.Path(t),False)
+        with tempfile.TemporaryDirectory(prefix='private-recorder-',dir=scratch) as t:
+            state=trial.capture(pathlib.Path(t))
             p,rx=state[1:3]
             try:
                 deadline=time.monotonic()+40

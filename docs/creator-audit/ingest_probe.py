@@ -1,6 +1,5 @@
 """Read hash-verified synthetic Windows NVENC profiles, verify Linux decode and editing intermediates."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -9,13 +8,9 @@ import sys
 import tempfile
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from media_probe import ff, inspect, video_hash
+from media_probe import clean, digest, ff, inspect, video_hash
 
 PROFILES=(("main10","hevc","420"),("rext","hevc","422"),("high10","h264","420"),("high422","h264","422"))
-
-
-def digest(data):
-    return hashlib.sha256(data).hexdigest()
 
 
 def checked(path,expected):
@@ -25,10 +20,6 @@ def checked(path,expected):
     if digest(data)!=expected:
         raise ValueError("Changed fixture: "+path.name)
     return data
-
-
-def clean(s,root):
-    return re.sub(r"0x[0-9a-fA-F]{6,}", "<addr>",s.replace(str(root),"<temp>"))[:450]
 
 
 def exercise(folder,manifest_hash,gpu):
