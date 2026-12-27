@@ -69,7 +69,7 @@ before(async () => {
   mkdirSync(proof, {recursive: true})
   process.env.TEMP = process.env.TMP = proof
   process.env.TMPDIR = proof
-  assert.match(readFileSync(bundle, 'utf8').slice(0, 2048), /HexGenieOS · Home Room/)
+  assert.match(readFileSync(bundle, 'utf8').slice(0, 2048), /Troll OS · Home Room/)
   bundleHash = hashBundle()
   console.log('Live coordinator bundle SHA-256', bundleHash)
   workDir = mkdtempSync(join(proof, 'room-'))
