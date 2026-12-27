@@ -175,13 +175,17 @@ def test_default_controller_enforces_lanes_tenant_lock_and_exact_incumbent(tmp_p
     assert ("check_lanes", 1) in calls
     assert any(isinstance(c, tuple) and c[0] == "restore_lms" and c[1] == 1 for c in calls)
 
-    # 5b. Returning to desk when matching incumbent is already loaded skips duplicate lms load.
+    # 5b. Returning to desk when matching incumbent (incl. variant & flags) is already loaded skips duplicate lms load.
     assert ctrl.switch("play")["incumbent_saved"] is True
     calls.clear()
     monkeypatch.setattr(
         vram_swap,
         "_run_lms",
-        lambda *args: '[{"identifier":"openai/gpt-oss-20b","contextLength":8192,"parallel":4}]',
+        lambda *args: (
+            '[{"identifier":"openai/gpt-oss-20b","modelKey":"openai/gpt-oss-20b",'
+            '"selectedVariant":"openai/gpt-oss-20b@mxfp4","contextLength":8192,'
+            '"parallel":4,"ttlMs":null,"engineConfigFileEnabled":false}]'
+        ),
     )
     assert ctrl.switch("desk")["ok"] is True
     assert not any(isinstance(c, tuple) and c[0] == "restore_lms" for c in calls)
@@ -197,3 +201,48 @@ def test_default_controller_enforces_lanes_tenant_lock_and_exact_incumbent(tmp_p
     diff_res = ctrl.switch("desk")
     assert diff_res["ok"] is False and diff_res["reason"] == "gpu_lane_held"
     assert not any(isinstance(c, tuple) and c[0] == "restore_lms" for c in calls)
+
+    # 5d. Same identifier with wrong selectedVariant refuses with gpu_lane_held.
+    monkeypatch.setattr(
+        vram_swap,
+        "_run_lms",
+        lambda *args: (
+            '[{"identifier":"openai/gpt-oss-20b","modelKey":"openai/gpt-oss-20b",'
+            '"selectedVariant":"openai/gpt-oss-20b@q4_k_m","contextLength":8192,'
+            '"parallel":4,"ttlMs":null,"engineConfigFileEnabled":false}]'
+        ),
+    )
+    var_res = ctrl.switch("desk")
+    assert var_res["ok"] is False and var_res["reason"] == "gpu_lane_held"
+    assert not any(isinstance(c, tuple) and c[0] == "restore_lms" for c in calls)
+
+
+def test_unknown_or_erroring_voice_and_lane_probes_fail_closed():
+    def _boom():
+        raise RuntimeError("probe failed")
+
+    for bad_voice in (lambda: None, lambda: "yes", _boom):
+        ctrl = ResourceProfileController(
+            voice_active_fn=bad_voice,
+            held_lanes_fn=lambda: [],
+            fullscreen_state_fn=lambda: False,
+            snapshot_incumbent_fn=lambda: None,
+            evict_fn=lambda: {"had_incumbent": False},
+            restore_fn=lambda _s: "ok",
+            telemetry_reader_fn=lambda: None,
+        )
+        res = ctrl.switch("play")
+        assert res["ok"] is False and res["reason"] == "voice_priority_unknown"
+
+    for bad_lanes in (lambda: None, lambda: "busy", _boom):
+        ctrl = ResourceProfileController(
+            voice_active_fn=lambda: False,
+            held_lanes_fn=bad_lanes,
+            fullscreen_state_fn=lambda: False,
+            snapshot_incumbent_fn=lambda: None,
+            evict_fn=lambda: {"had_incumbent": False},
+            restore_fn=lambda _s: "ok",
+            telemetry_reader_fn=lambda: None,
+        )
+        res = ctrl.switch("play")
+        assert res["ok"] is False and res["reason"] == "gpu_lane_held"

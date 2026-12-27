@@ -195,15 +195,20 @@ def open_in_app(
     *,
     actor: str = "user",
     dry_run: bool = True,
+    before_launch: Callable[[], None] | None = None,
     runner: Callable[..., Any] = subprocess.Popen,
     apps: dict[str, dict[str, Any]] | None = None,
     which_fn: Callable[[str], str | None] = shutil.which,
 ) -> dict[str, Any]:
     """Prepare and optionally launch an installed app with fixed argv and shell=False."""
+    if not isinstance(dry_run, bool):
+        raise ValueError("dry_run must be a boolean")
     plan = prepare_open(
         app_id, file_path, workspace_root, actor=actor, apps=apps, which_fn=which_fn
     )
     if not plan["ok"] or dry_run:
         return {**plan, "launched": False, "dry_run": dry_run}
+    if callable(before_launch):
+        before_launch()
     runner(plan["argv"], shell=False)
     return {**plan, "launched": True, "dry_run": False}

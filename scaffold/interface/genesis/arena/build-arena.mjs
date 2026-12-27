@@ -57,9 +57,35 @@ export async function build({dev = false, entry = 'main.mjs'} = {}) {
 }
 export async function buildHashedAssets({dev = false, entry = 'main.mjs', outDir} = {}) {
   pinned('package-lock.json')
-  const {mkdirSync} = await import('node:fs')
+  const {lstatSync, mkdirSync, realpathSync, renameSync, unlinkSync} = await import('node:fs')
+  const {randomBytes} = await import('node:crypto')
   const dir = resolve(outDir || join(genesis, 'arena-assets'))
+  if (existsSync(dir) && lstatSync(dir).isSymbolicLink()) {
+    throw Error('Refusing symlink output directory: ' + dir)
+  }
   mkdirSync(dir, {recursive: true})
+  if (lstatSync(dir).isSymbolicLink()) {
+    throw Error('Refusing symlink output directory: ' + dir)
+  }
+  const realDir = realpathSync(dir)
+  if ((process.platform === 'win32' ? realDir.toLowerCase() : realDir) !== (process.platform === 'win32' ? dir.toLowerCase() : dir)) {
+    throw Error('Refusing symlinked ancestor in output directory: ' + dir)
+  }
+  const writeFileNoSymlink = (outPath, data) => {
+    try {
+      if (lstatSync(outPath).isSymbolicLink()) throw Error('Refusing symlink output file: ' + outPath)
+    } catch (err) {
+      if (err?.code !== 'ENOENT') throw err
+    }
+    const tmp = `${outPath}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`
+    try {
+      writeFileSync(tmp, data, {flag: 'wx'})
+      renameSync(tmp, outPath)
+    } catch (err) {
+      try { unlinkSync(tmp) } catch {}
+      throw err
+    }
+  }
   const vite = await import(pathToFileURL(cityRequire.resolve('vite')))
   const app = await bundle(vite, entry, dev), worker = await bundle(vite, 'forge/worker.mjs', dev)
   const manifest = {}
@@ -67,7 +93,7 @@ export async function buildHashedAssets({dev = false, entry = 'main.mjs', outDir
     const buf = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes)
     const digest = sha(buf)
     const filename = digest + ext
-    writeFileSync(join(dir, filename), buf)
+    writeFileNoSymlink(join(dir, filename), buf)
     manifest[digest] = {filename, content_type: contentType, bytes: buf.byteLength}
     return digest
   }
@@ -80,7 +106,7 @@ export async function buildHashedAssets({dev = false, entry = 'main.mjs', outDir
   }
   const appDigest = emit(`const forgeWorkerSource=${JSON.stringify(worker)};\n` + app, '.js', 'application/javascript')
   const manifestPath = join(dir, 'arena-assets.manifest.json')
-  writeFileSync(manifestPath, JSON.stringify({schema: 'hexgenie.arena_assets.v1', app_sha256: appDigest, assets: manifest}, null, 2) + '\n')
+  writeFileNoSymlink(manifestPath, JSON.stringify({schema: 'hexgenie.arena_assets.v1', app_sha256: appDigest, assets: manifest}, null, 2) + '\n')
   return {dir, manifestPath, count: Object.keys(manifest).length, appDigest}
 }
 if (process.argv[1] === import.meta.filename) {

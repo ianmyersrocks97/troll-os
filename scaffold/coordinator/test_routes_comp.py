@@ -204,7 +204,54 @@ def test_intent_plan_confirm_a9_profiles_folders_and_undo(tmp_path: Path):
     f.write_text("v2", encoding="utf-8")
     j.commit_after("t-conf")
     f.write_text("v3-user", encoding="utf-8")
-    assert c.post("/api/comp/undo/t-conf").status_code == 409
+    resp_conf = c.post("/api/comp/undo/t-conf")
+    assert resp_conf.status_code == 409
+    detail = resp_conf.json()["detail"]
+    assert detail["partial"] is False
+    assert detail["restored"] == []
+    assert detail["removed"] == []
+    assert detail["rolled_back"] == []
+    assert detail["rollback_errors"] == []
+    assert detail["conflicts"][0]["rel_path"] == "file.txt"
+
+
+def test_undo_route_returns_409_with_rollback_details_on_verify_window_conflict(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from scaffold.durable import task_undo as tu
+
+    c, _state, ws, state_dir = _standalone_client(tmp_path)
+    va = ws / "va.txt"
+    vb = ws / "vb.txt"
+    va.write_bytes(b"v1-va")
+    vb.write_bytes(b"v1-vb")
+    j = TaskUndoJournal(state_dir / "comp_profiles" / "default" / "undo_journal", ws)
+    j.snapshot_before("t-verify-409", [va, vb])
+    va.write_bytes(b"v2-va")
+    vb.write_bytes(b"v2-vb")
+    j.commit_after("t-verify-409")
+
+    orig_atomic = tu._atomic_write_bytes
+    triggered = {"done": False}
+
+    def _corrupt_vb_before_verify(dest: Path, data: bytes, *, mode: int | None = None) -> None:
+        orig_atomic(dest, data, mode=mode)
+        if not triggered["done"] and Path(dest) == vb.resolve():
+            triggered["done"] = True
+            vb.write_bytes(b"v3-concurrent-vb")
+
+    monkeypatch.setattr(tu, "_atomic_write_bytes", _corrupt_vb_before_verify)
+    resp = c.post("/api/comp/undo/t-verify-409")
+    assert resp.status_code == 409
+    detail = resp.json()["detail"]
+    assert detail["partial"] is False
+    assert detail["restored"] == []
+    assert detail["removed"] == []
+    assert detail["rolled_back"] == ["va.txt"]
+    assert detail["rollback_errors"] == []
+    assert detail["conflicts"][0]["rel_path"] == "vb.txt"
+    assert va.read_bytes() == b"v2-va"
+    assert vb.read_bytes() == b"v3-concurrent-vb"
 
 
 def test_real_create_app_intent_a9_replay_and_profile_isolation(tmp_path: Path, monkeypatch):
@@ -217,6 +264,11 @@ def test_real_create_app_intent_a9_replay_and_profile_isolation(tmp_path: Path, 
         return {"choices": [{"message": {"content": json.dumps(_sample_plan_json())}}]}
 
     monkeypatch.setattr(DirectRouter, "_post_once", _fake_post_once)
+    monkeypatch.setattr(
+        DirectRouter,
+        "_local_choice",
+        lambda self: __import__("contextlib").nullcontext({"endpoint": self.endpoint, "model": self.model}),
+    )
     app = create_app(
         tmp_path / "state",
         token=USER["X-HG-Token"],
@@ -299,6 +351,11 @@ def test_encrypted_plans_mid_plan_guest_switch_and_never_egress_label(tmp_path: 
         DirectRouter,
         "_post_once",
         lambda self, url, body: {"choices": [{"message": {"content": json.dumps(plan_payload)}}]},
+    )
+    monkeypatch.setattr(
+        DirectRouter,
+        "_local_choice",
+        lambda self: __import__("contextlib").nullcontext({"endpoint": self.endpoint, "model": self.model}),
     )
 
     state_dir = tmp_path / "state_enc"
@@ -450,6 +507,11 @@ def test_no_await_under_bound_profile_and_nonblocking_sensor_kill_and_ttl_sweep(
         DirectRouter,
         "_post_once",
         lambda self, url, body: {"choices": [{"message": {"content": json.dumps(_sample_plan_json())}}]},
+    )
+    monkeypatch.setattr(
+        DirectRouter,
+        "_local_choice",
+        lambda self: __import__("contextlib").nullcontext({"endpoint": self.endpoint, "model": self.model}),
     )
     app2 = create_app(
         tmp_path / "state_mid",
@@ -1111,6 +1173,146 @@ def test_unforget_route_and_read_write_semaphore_isolation(tmp_path: Path, monke
                 t.join(timeout=10)
             assert r_list.status_code == 200 and list_dt < 0.4, f"GET /folders blocked by write flood: {list_dt:.2f}s"
             assert r_kill.status_code == 200 and kill_dt < 0.4, f"kill blocked by write flood: {kill_dt:.2f}s"
+    finally:
+        srv.should_exit = True
+        srv_thread.join(timeout=10)
+
+
+def test_codex_hardening_private_read_binding_dry_run_voice_digest_and_isolated_lock(tmp_path: Path, monkeypatch):
+    import socket
+    import threading
+    import time
+    import uvicorn
+    from scaffold.docs_pipeline.folder_index import OptInFolderIndex
+    from scaffold.gateway.vram_swap import enter_voice_priority
+    from scaffold.v4_forge import app_bridge
+
+    html = tmp_path / "HexGenieOS.html"
+    html.write_text("<title>comp-hardening</title>", encoding="utf-8")
+    app = create_app(
+        tmp_path / "state_hardening",
+        token=USER["X-HG-Token"],
+        hive_token=HIVE["X-HG-Token"],
+        html_path=html,
+        use_dbos=False,
+    )
+    docs = tmp_path / "private_owner_docs"
+    docs.mkdir()
+    (docs / "owner_note.txt").write_text("OwnerPrivateExcerpt991", encoding="utf-8")
+
+    with TestClient(app, base_url="http://127.0.0.1:8765") as c:
+        assert c.post("/api/comp/folders/add", headers=USER, json={"folder_path": str(docs)}).status_code == 200
+        assert c.post("/api/comp/folders/scan", headers=USER).json()["indexed"] == 1
+
+        # B1: mid-read guest entry on GET /folders and GET /folders/search leaks zero private data.
+        orig_list = OptInFolderIndex.list_folders
+        orig_search = OptInFolderIndex.search
+
+        def _list_then_guest(self):
+            res = orig_list(self)
+            assert c.post("/api/profiles/guest/enter", headers=USER).status_code == 200
+            return res
+
+        monkeypatch.setattr(OptInFolderIndex, "list_folders", _list_then_guest)
+        r_list_mid = c.get("/api/comp/folders", headers=USER)
+        assert r_list_mid.status_code in (403, 409)
+        assert "private_owner_docs" not in r_list_mid.text
+        monkeypatch.setattr(OptInFolderIndex, "list_folders", orig_list)
+        assert c.post("/api/profiles/guest/exit", headers=USER).status_code == 200
+
+        def _search_then_guest(self, query, *, limit=20):
+            res = orig_search(self, query, limit=limit)
+            assert c.post("/api/profiles/guest/enter", headers=USER).status_code == 200
+            return res
+
+        monkeypatch.setattr(OptInFolderIndex, "search", _search_then_guest)
+        r_search_mid = c.get("/api/comp/folders/search?q=OwnerPrivateExcerpt991", headers=USER)
+        assert r_search_mid.status_code in (403, 409)
+        assert "OwnerPrivateExcerpt991" not in r_search_mid.text
+        monkeypatch.setattr(OptInFolderIndex, "search", orig_search)
+        assert c.post("/api/profiles/guest/exit", headers=USER).status_code == 200
+
+        # B5: /apps/open rejects non-bool dry_run with 400 and rechecks live gates before launch.
+        for bad_dry in (None, 0, "", [], "false"):
+            r_bad_dry = c.post(
+                "/api/comp/apps/open",
+                headers=USER,
+                json={"app_id": "vscode", "file_path": "a.txt", "dry_run": bad_dry},
+            )
+            assert r_bad_dry.status_code == 400, f"expected 400 for dry_run={bad_dry!r}, got {r_bad_dry.status_code}"
+
+        launched = []
+
+        def _prep_then_stop(*_args, **_kwargs):
+            assert c.post("/api/stop", headers=USER).status_code == 200
+            return {"ok": True, "app_id": "vscode", "argv": ["code", "a.txt"], "shell": False}
+
+        monkeypatch.setattr(app_bridge, "prepare_open", _prep_then_stop)
+        monkeypatch.setattr(app_bridge.subprocess, "Popen", lambda *a, **kw: launched.append((a, kw)))
+        r_launch_stop = c.post(
+            "/api/comp/apps/open",
+            headers=USER,
+            json={"app_id": "vscode", "file_path": "a.txt", "dry_run": False},
+        )
+        assert r_launch_stop.status_code == 423
+        assert launched == []
+        assert c.post("/api/system/clear-stop", headers=USER).status_code == 200
+
+        # I2: /folders/scan returns 409 while voice priority is active.
+        with enter_voice_priority():
+            r_voice_scan = c.post("/api/comp/folders/scan", headers=USER)
+            assert r_voice_scan.status_code == 409
+            assert "voice_priority_active" in r_voice_scan.text
+        assert c.post("/api/comp/folders/scan", headers=USER).status_code == 200
+
+        # M2: non-ASCII or malformed plan_sha256 returns 400 (never 500).
+        for bad_sha in ("\u00e9" * 64, "abc123", "A" * 64):
+            r_bad_sha = c.post(
+                "/api/comp/intent/confirm",
+                headers=USER,
+                json={"proposal_id": "prop-1", "input_modality": "keyboard", "plan_sha256": bad_sha},
+            )
+            assert r_bad_sha.status_code == 400, f"expected 400 for {bad_sha!r}, got {r_bad_sha.status_code}"
+
+    # Claude Round 8 I1: slow first folder index open does not block GET /api/comp/profiles/status.
+    orig_init = OptInFolderIndex.__init__
+    entered_init = threading.Event()
+
+    def _slow_init(self, *args, **kwargs):
+        entered_init.set()
+        time.sleep(0.8)
+        return orig_init(self, *args, **kwargs)
+
+    monkeypatch.setattr(OptInFolderIndex, "__init__", _slow_init)
+    app_iso = create_app(
+        tmp_path / "state_iso_lock",
+        token=USER["X-HG-Token"],
+        hive_token=HIVE["X-HG-Token"],
+        html_path=html,
+        use_dbos=False,
+    )
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+    srv = uvicorn.Server(uvicorn.Config(app_iso, log_level="error"))
+    srv_thread = threading.Thread(target=srv.run, kwargs={"sockets": [sock]}, daemon=True)
+    srv_thread.start()
+    try:
+        deadline = time.monotonic() + 15
+        while not srv.started:
+            assert time.monotonic() < deadline and srv_thread.is_alive()
+            time.sleep(0.05)
+        base = f"http://127.0.0.1:{port}"
+        with httpx.Client(base_url=base, headers=USER, timeout=10) as cli:
+            t_list = threading.Thread(target=lambda: httpx.get(f"{base}/api/comp/folders", headers=USER, timeout=10))
+            t_list.start()
+            assert entered_init.wait(timeout=5)
+            t0 = time.monotonic()
+            r_status = cli.get("/api/comp/profiles/status")
+            status_dt = time.monotonic() - t0
+            t_list.join(timeout=10)
+            assert r_status.status_code == 200
+            assert status_dt < 0.4, f"/profiles/status stalled behind folder index open: {status_dt:.2f}s"
     finally:
         srv.should_exit = True
         srv_thread.join(timeout=10)
