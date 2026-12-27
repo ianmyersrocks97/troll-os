@@ -20,7 +20,7 @@ from scaffold.exec_graph import graph as G
 make_god = D.make_god
 GOD = json.loads((Path(__file__).parent / "examples/god.json").read_text(encoding="utf-8"))
 DRIVERS = {"pantheon-3d": D.driver()}
-ORDER = {k: v["value"] for k, v in GOD["parameters"].items() if k != "seen"}
+ORDER = {k: v["value"] for k, v in GOD["parameters"].items() if k not in ("seen", "cast")}
 
 
 @pytest.fixture
@@ -171,7 +171,7 @@ def test_a_woman_is_lent_a_womans_body_where_there_is_one():
 
 
 BEAST = json.loads((Path(__file__).parent / "examples/animal.json").read_text(encoding="utf-8"))
-BEAST_ORDER = {k: v["value"] for k, v in BEAST["parameters"].items() if k != "seen"}
+BEAST_ORDER = {k: v["value"] for k, v in BEAST["parameters"].items() if k not in ("seen", "cast")}
 
 
 @pytest.mark.parametrize("change", [{"name": "../out"}, {"name": "zeus"}, {"animal": "Ice, wolf!"}, {"look": "short"}, {"look": "a large grey horse rearing on its hind legs"}, {"look": "a brown bear with open mouth and white teeth"},
@@ -271,6 +271,21 @@ def test_a_later_step_checks_the_order_again(god, tmp_path, change):
         with pytest.raises(G.GraphError):
             DRIVERS["pantheon-3d"][step].fn({}, [source], tmp_path / "step")
     assert not ran
+
+
+def test_another_mesh_comes_from_the_same_pictures(god, tmp_path):
+    source = zipped(tmp_path / "ok.zip", {"job.json": json.dumps(ORDER)})
+    build = DRIVERS["pantheon-3d"]["build_meshes"].fn
+    for cast, there in ((0, False), (2, True)):
+        out = tmp_path / str(cast)
+        out.mkdir()
+        build({"cast": cast}, [source], out)
+        assert (out / "job/cast.json").exists() is there and json.loads((out / "job/job.json").read_text()) == ORDER
+    for wrong in ({"cast": -1}, {"cast": "2"}, {"cast": True}, {"name": "x"}):
+        with pytest.raises(G.GraphError):
+            build(wrong, [source], tmp_path / "0")
+    with pytest.raises(G.GraphError):
+        DRIVERS["pantheon-3d"]["rig_body"].fn({"cast": 1}, [source], tmp_path / "0")
 
 
 def test_a_crafted_zip_stays_in_its_folder(god, tmp_path):
@@ -637,7 +652,7 @@ def test_a_wish_becomes_an_order_by_the_drivers_own_rule():
     def answer(request):
         asked.append(json.loads(request.content)["messages"][0]["content"])
         return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(left.pop(0))}}]})
-    out = IntentPlanner(DirectRouter(transport=httpx.MockTransport(answer)), DRIVERS).fill("Make me Testa. " * 10, GOD, data_class="P1", check=D._order, guide=D.GUIDE, leave=("seen",))
+    out = IntentPlanner(DirectRouter(transport=httpx.MockTransport(answer)), DRIVERS).fill("Make me Testa. " * 10, GOD, data_class="P1", check=D._order, guide=D.GUIDE, leave=("seen", "cast"))
     assert out["status"] == "planned" and out["order"] == good and out["graph"]["parameters"]["seen"]["value"] == ""
     assert "does not hold a harp" in asked[1] and "already exists" in asked[2]
 

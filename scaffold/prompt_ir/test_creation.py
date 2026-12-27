@@ -106,7 +106,7 @@ def test_the_longest_question_fits_the_router():
     """A long wish, all facts that fit, and a long refused order, for a god: the longest guide."""
     pieces = ["a tall god named Testo with a grey beard", "in a heavy green cloak with silver thread and a wide belt of bronze plates", "holding his long ash spear with a leaf blade"]
     one = {**ONE, "constraints": pieces, "facts": ["f" * 149] * 6}
-    god = {k: p["default"] for k, p in D.BODIES["two"].template["parameters"].items() if k != "seen"}
+    god = {k: p["default"] for k, p in D.BODIES["two"].template["parameters"].items() if k not in ("seen", "cast")}
     long = {**god, "name": "testo", "look": (god["look"] + ", red cloth" * 60)[:595], "back": (god["back"] + ", red cloth" * 60)[:300]}
     out, asked = run(one, NONE, {"choice": "two"}, {"choice": "staff"}, {"choice": "woman"}, {"choice": "long dress or skirt"}, long, long, long, wish="Make me " + ", ".join(pieces) + ".")
     assert len(out["tries"]) == 3 and max(job_of(q)["input_tokens"] for q in asked) <= MAX_LOCAL_INPUT_TOKENS - 60      # the router adds its own line when it asks again
@@ -152,7 +152,7 @@ def test_what_is_absent_is_left_unsaid(text, said, unsaid):
 
 
 def test_the_painter_is_told_only_what_is_there_and_all_of_it():
-    god = {k: p["default"] for k, p in D.BODIES["two"].template["parameters"].items() if k != "seen"}
+    god = {k: p["default"] for k, p in D.BODIES["two"].template["parameters"].items() if k not in ("seen", "cast")}
     for order in (ORDER, god):
         told = D.make_god.words(order)
         look = W.positive(order["look"])[0]

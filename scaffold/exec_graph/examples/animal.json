@@ -99,6 +99,22 @@
         "live_preview": false
       }
     },
+    "cast": {
+      "type": "integer",
+      "value": 0,
+      "default": 0,
+      "label": "Another mesh from the same pictures",
+      "constraints": {
+        "min": 0,
+        "max": 99,
+        "step": 1
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "slider",
+        "live_preview": false
+      }
+    },
     "seen": {
       "type": "string",
       "value": "",
@@ -156,11 +172,13 @@
         "n2_look"
       ],
       "layer1_plain_english": "Built the animal in 3D from its pictures, all brought to one scale.",
-      "layer2_param_refs": [],
+      "layer2_param_refs": [
+        "cast"
+      ],
       "layer3_execution": {
         "engine": "python_script",
         "tool_name": "pantheon.animal_mesh",
-        "command_template": "build_animal()",
+        "command_template": "build_animal(cast={{cast}})",
         "deterministic": false
       }
     },

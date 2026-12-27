@@ -25,6 +25,7 @@ from .registry import Registry, Tool
 from . import wording
 from .schema import MissingSlot, PromptIR, PromptOrigin, SideEffectLevel, SoftwareBinding, Step, StepType
 
+LATER = ("seen", "cast")                    # what a person sets once the pictures are there: never asked of the writer
 HANDSFREE_LEVEL = "H0"
 DATA_CLASS_MAX = "P1"
 STEP = "step_make"
@@ -213,7 +214,7 @@ class Creation:
         settled = {**settled, **photos, **pictures}
         if seed is not None:
             settled = {**settled, "seed": seed}
-        wanted = {k: p for k, p in recipe.template["parameters"].items() if k != "seen"}
+        wanted = {k: p for k, p in recipe.template["parameters"].items() if k not in LATER}
 
         writer, painter = wording.profile(self.writer()), {}
         only_positive = False
@@ -244,7 +245,7 @@ class Creation:
         if gone := lost(ir.constraints, brief):          # never by our own hand; a new form of wording has to prove it
             return {**out, "reason": f"the wording for the order writer lost {gone}"}
         for_writer = wording.profile(recipe.painter)["for_writer"]
-        filled = self.planner.fill(brief, recipe.template, data_class=data_class, check=check, guide=recipe.guide + told + "\nKNOWN: true facts for this WISH; work the ones that can be seen into the order." + (f"\n{for_writer}" if for_writer else ""), leave=("seen", *settled),
+        filled = self.planner.fill(brief, recipe.template, data_class=data_class, check=check, guide=recipe.guide + told + "\nKNOWN: true facts for this WISH; work the ones that can be seen into the order." + (f"\n{for_writer}" if for_writer else ""), leave=(*(k for k in LATER if k in recipe.template["parameters"]), *settled),
                                    given=settled, again=wording.say(writer, must[:1])[0], quoted=writer["form"] != "fields")      # its own order holds the facts already, the refusal the missing words
         out["readers"] = {"order writer": {"model": writer["model"], "known": writer["known"], "brief": brief}, "painter": dict(painter),
                           "look for yourself": [c for c in ir.constraints if only_positive and any(w.startswith("no ") for w in _said(c))]}

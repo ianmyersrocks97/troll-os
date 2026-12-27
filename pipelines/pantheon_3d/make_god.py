@@ -289,7 +289,9 @@ def on_card(job, root, stage):
         gg.item_mesh(god, spec, seed, force)
 
     gg.STAGES = {"pictures": pictures, "meshes": meshes, "animal": animal, "animal_mesh": gg.mesh}
-    sys.argv = ["generate_gods.py", stage, "--god", job["name"], "--seed", str(job["seed"])]
+    cast = root / "cast.json"                           # another mesh from the same pictures starts from another number
+    seed = job["seed"] + (json.loads(cast.read_text("utf8")) if cast.exists() else 0)
+    sys.argv = ["generate_gods.py", stage, "--god", job["name"], "--seed", str(seed)]
     try:
         gg.main()
     except SystemExit as e:

@@ -88,7 +88,7 @@ def build(data, name, colour, height=HEIGHT):
     skin = {"POSITION": glb.add((up(found["points"]) * height).astype("<f4"), "VEC3", True, target=34962)}
     if "NORMAL" in prim["attributes"]:
         n = values(old, blob, prim["attributes"]["NORMAL"]).astype(float)
-        skin["NORMAL"] = glb.add(up(A.turned(np.stack([n[:, 0], -n[:, 2], n[:, 1]], 1), found["turn"])).astype("<f4"), "VEC3", target=34962)
+        skin["NORMAL"] = glb.add(up(A.turned(np.stack([n[:, 0], -n[:, 2], n[:, 1]], 1) @ found["lean"].T, found["turn"])).astype("<f4"), "VEC3", target=34962)
     if "TEXCOORD_0" in prim["attributes"]:
         skin["TEXCOORD_0"] = glb.add(values(old, blob, prim["attributes"]["TEXCOORD_0"]), "VEC2", target=34962)
     slots = np.argsort(-table, 1)[:, :4]

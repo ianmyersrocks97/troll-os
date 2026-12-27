@@ -12,7 +12,8 @@ from scipy import ndimage
 from scipy.optimize import least_squares
 from scipy.sparse import coo_array
 from scipy.sparse.csgraph import connected_components, dijkstra
-from scipy.spatial import cKDTree
+from scipy.spatial import ConvexHull, cKDTree
+from scipy.spatial.transform import Rotation
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "blender"))
 from skeleton import step, to_segment                                              # noqa: E402
@@ -24,10 +25,27 @@ for _s in "LR":
                 f"{_s}_Thigh": "C_Hips", f"{_s}_Shin": f"{_s}_Thigh", f"{_s}_Hock": f"{_s}_Shin", f"{_s}_HindPaw": f"{_s}_Hock"}
 NAMES = list(PARENTS)
 CUBES = 144                                 # to the body's height
+TILT = 12                                   # degrees a body may lean and still be put on its feet
 
 
 class NotAnAnimal(ValueError):
     pass
+
+
+def settled(points, faces):
+    """The turn that puts the body on the floor as it would come to rest there: a picture taken from a little above gives a body whose hind paws hang in the air."""
+    tri = points[faces]
+    area = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1)
+    middle = (tri.mean(1) * area[:, None]).sum(0) / area.sum()
+    hull = ConvexHull(points)
+    down = hull.equations[:, 2] < -math.cos(math.radians(TILT))
+    for normal, (a, b, c) in zip(hull.equations[down, :3], points[hull.simplices[down]]):
+        t, u = np.linalg.solve(np.stack([b - a, c - a], 1)[:2], (middle - a)[:2])
+        if t >= 0 and u >= 0 and t + u <= 1:            # the side of its hull it stands on: the one under its middle
+            axis = np.cross(normal, [0, 0, -1])
+            angle = np.linalg.norm(axis)
+            return Rotation.from_rotvec(axis * (math.asin(angle) / angle if angle else 0)).as_matrix()
+    return np.eye(3)                                    # further off than TILT: not ours to put right
 
 
 class Solid:
@@ -65,9 +83,18 @@ class Solid:
         return self.low + (np.asarray(index) + .5) * self.size
 
 
+def hangs_down(solid, pieces):
+    """Which of five pieces on the floor is a tail: the one far outside the other four. None when no piece is."""
+    where = np.array([solid.at(q)[:, :2].mean(0) for q in pieces])
+    for i in range(5):
+        four = np.delete(where, i, 0)
+        if np.linalg.norm(where[i] - four.mean(0)) > 1.3 * np.linalg.norm(four - four.mean(0), axis=1).max():
+            return i
+
+
 def on_the_floor(solid):
-    """The pieces that stand on the floor when the body is cut above it: [(cubes, 3)], one per paw. Toes are apart low down and legs together
-    high up, so the cut that gives four over the longest stretch of heights is the one."""
+    """The pieces that stand on the floor when the body is cut above it: ([(cubes, 3)] one per paw, the same five at the highest cut that keeps a hanging
+    tail apart, or None). Toes are apart low down and legs together high up, so the cut that gives four over the longest stretch of heights is the one."""
     counts, cuts = [], []
     for k in range(5, CUBES // 4):
         parts, n = ndimage.label(solid.full[:, :, :k + 3], np.ones((3, 3, 3)))
@@ -75,12 +102,31 @@ def on_the_floor(solid):
         sizes = ndimage.sum_labels(parts > 0, parts, down) if len(down) else np.zeros(0)
         keep = down[sizes > .12 * sizes.max()] if len(down) else down      # a loose crumb is no paw
         counts.append(len(keep)); cuts.append((parts, keep))
+    tails = {}
+    for k in np.flatnonzero(np.array(counts) == 5):
+        pieces = [np.argwhere(cuts[k][0] == i) for i in cuts[k][1]]
+        i = hangs_down(solid, pieces)
+        if i is not None:
+            tails[k] = pieces[:i] + pieces[i + 1:] + [pieces[i]]
+    if len(tails) >= .04 * CUBES:
+        return tails[list(tails)[len(tails) // 3]][:4], tails[max(tails)]
     good = np.array(counts) == 4
     if good.sum() < .04 * CUBES:
         most = int(np.bincount([c for c in counts if c]).argmax()) if any(counts) else 0
         raise NotAnAnimal(f"{most} feet on the floor, not four" if most else "nothing stands on the floor")
     parts, keep = cuts[np.flatnonzero(good)[len(np.flatnonzero(good)) // 3]]
-    return [np.argwhere(parts == i) for i in keep]
+    return [np.argwhere(parts == i) for i in keep], None
+
+
+def part_tail(solid, pieces, trunk):
+    """Open a slit between a hanging tail and the legs it touches, so that the tail holds on to the rump alone."""
+    ways = Ways(solid)
+    legs, tail = (ways.far(ways.id[tuple(np.concatenate(q).T)]) for q in (pieces[:4], pieces[4:]))
+    leg, hers = np.zeros((2, *solid.full.shape), bool)
+    leg[tuple(ways.cubes[legs <= tail].T)] = hers[tuple(ways.cubes[tail < legs].T)] = True
+    under = np.zeros_like(leg)
+    under[:, :, :int(np.argwhere(trunk)[:, 2].mean())] = True           # above the middle of the trunk it is rump
+    solid.full &= ~(hers & under & ~trunk & ndimage.binary_dilation(leg, np.ones((3, 3, 3))))
 
 
 def trunk_of(solid):
@@ -218,6 +264,8 @@ def find(points, faces, again=False):
     """The animal's joints. points: (n, 3), Z up, any size. -> dict: at {bone: place}, points (turned to face -Y, feet on 0, height 1), turn (degrees), height,
     and, for weights(), what every cube of the body belongs to."""
     points = np.asarray(points, float)
+    lean = settled(points, faces) if again is False else np.eye(3)
+    points = points @ lean.T
     height = np.ptp(points[:, 2])
     points = (points - [*(points.min(0) + points.max(0))[:2] / 2, points[:, 2].min()]) / height
     solid = Solid(points, faces)
@@ -225,7 +273,9 @@ def find(points, faces, again=False):
     turn = heading(solid, trunk_of(solid)) if again is False else again
     points = turned(points, turn)
     solid = Solid(points, faces)
-    paws, trunk = on_the_floor(solid), trunk_of(solid)
+    (paws, hanging), trunk = on_the_floor(solid), trunk_of(solid)
+    if hanging:
+        part_tail(solid, hanging, trunk)
     ways = Ways(solid)
     in_trunk = trunk[tuple(ways.cubes.T)]
     # who is who
@@ -259,7 +309,7 @@ def find(points, faces, again=False):
         foot = paws[names[leg]]
         toes.append(np.mean(solid.at(foot[foot[:, 2] <= foot[:, 2].min() + round(.03 * CUBES)]), 0)[1] - line[up, 1])
     if np.mean(toes) > .02 and np.sum(np.array(toes) > 0) >= 3 and again is False:
-        return find(points * height, faces, again=180.0) | {"turn": turn + 180}           # paws point forward: this one was given back to front
+        return find(points * height, faces, again=180.0) | {"turn": turn + 180, "lean": lean}           # paws point forward: this one was given back to front
     if np.mean(toes) > -.01 and abs(turn) > 60 and again is False:
         raise NotAnAnimal(f"the body stands {abs(turn):.0f} degrees off its front view and its paws do not say where the front is")
     # the middle of the body, from hips to shoulders
@@ -359,7 +409,7 @@ def find(points, faces, again=False):
                 at[f"C_Tail{i + 1}"] = root if i == 0 else np.array([np.interp(t, dist, line[:, q]) for q in range(3)])
                 far_at[f"C_Tail{i + 1}"] = t
         girth[name + " part"] = far
-    return {"at": at, "points": points, "turn": turn, "height": float(height), "solid": solid, "ways": ways, "legs": legs, "nearest": nearest, "fars": fars,
+    return {"at": at, "points": points, "lean": lean, "turn": turn, "height": float(height), "solid": solid, "ways": ways, "legs": legs, "nearest": nearest, "fars": fars,
             "entry": entry, "far_at": far_at, "back": back, "neck": girth["neck part"], "tail": girth["tail part"], "limb": limb, "trunk": in_trunk,
             "tips": {leg: solid.at(paws[i][paws[i][:, 2] <= paws[i][:, 2].min() + 3]) for leg, i in names.items()}}
 

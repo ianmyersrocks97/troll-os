@@ -287,3 +287,24 @@ def test_low_memory_commit_stops_the_engine(monkeypatch, tmp_path):
     monkeypatch.setattr(m, "_commit_free_gib", lambda: 1.0)
     with pytest.raises(RuntimeError, match="memory commit"):
         m._wait(Running(), 60, "engine.log", tmp_path / "none.json", {"procs": []})
+
+
+def test_restoring_the_everyday_model_starts_a_server_that_went_away(monkeypatch):
+    said = []
+    monkeypatch.undo()
+    monkeypatch.setattr(big_model, "lms_loaded", list)
+    monkeypatch.setattr(big_model.vram_swap, "_run_lms", lambda *a: said.append(a[0]))
+    monkeypatch.setattr(big_model, "_complete", lambda *a, **k: said.append("asked"))
+    for there, expected in ((False, ["load", "server", "asked"]), (True, ["load", "asked"])):
+        said.clear()
+        monkeypatch.setattr(big_model, "port_open", lambda port, there=there: there)
+        big_model.restore_everyday()
+        assert said == expected
+
+
+def test_a_day_with_little_memory_reads_the_models_from_their_files(monkeypatch, tmp_path):
+    monkeypatch.setattr(m, "OUT_ROOT", tmp_path)
+    monkeypatch.delenv("HIVE_COMFY_HEADROOM_GB", raising=False)
+    assert "--fast-disk" not in m._server("sdxl-base-1.0")[1]
+    monkeypatch.setenv("HIVE_COMFY_HEADROOM_GB", "6")
+    assert "--fast-disk" in m._server("sdxl-base-1.0")[1]

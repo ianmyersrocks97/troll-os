@@ -1,0 +1,3 @@
+pantheon:
+  base_path: .
+  custom_nodes: comfy_nodes

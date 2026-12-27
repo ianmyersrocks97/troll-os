@@ -81,6 +81,26 @@ def test_a_body_given_turned_is_turned_back(turn):
     assert np.mean(list(off(points, found).values())) < .045
 
 
+def test_a_body_that_leans_is_put_on_its_feet(made):
+    points, faces = made[:2]
+    c, s = np.cos(np.radians(6)), np.sin(np.radians(6))
+    leaning = points @ np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+    found = A.find(leaning, faces)
+    assert max(off(points, found).values()) < .09
+    assert all(np.ptp(tips[:, 2]) < .05 and tips[:, 2].min() < .03 for tips in found["tips"].values())
+
+
+def test_a_tail_that_hangs_to_the_floor_and_touches_a_leg_is_no_leg():
+    hock = np.array(MADE["L_Hock"])
+    tail = [((0, .36, .61), (0, .50, .30), .05, .06), ((0, .50, .30), (0, .60, .05), .06, .045)]
+    points, faces = animal(tail=False, more=[*tail, (hock, (0, .50, .30), .02, .02)])        # grown together with the leg at one spot
+    found = A.find(points, faces)
+    legs = [v for b, v in off(points, found).items() if "Tail" not in b and b[0] != "C"]
+    assert np.mean(legs) < .03 and max(legs) < .06
+    end = A.weights(found, faces)[found["points"][:, 1] > found["points"][:, 1].max() - .06]
+    assert end[:, [A.NAMES.index(f"C_Tail{i}") for i in range(1, 5)]].sum(1).min() > .99
+
+
 def test_bodies_that_are_not_one_animal_on_four_legs_are_refused():
     with pytest.raises(A.NotAnAnimal, match="3 feet"):
         A.find(*animal(("L_Fore", "R_Fore", "L_Hind")))

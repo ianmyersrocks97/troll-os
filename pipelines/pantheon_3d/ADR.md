@@ -102,6 +102,18 @@ The gods of the city adverts were made this way. What the engine cannot see for 
 - No words put Janus' second face on the back of his head. `mend_back` edits the finished back view once more.
 - `install_walkers.py GODS_DIR NAME...` puts lean packs in the walkers of the World Tree. That gives no seat, role or place in the Home Room.
 
+## Animals, and photographs of real things (27 December)
+A four-legged animal is made like a god up to the mesh, then goes its own way: `make_god.py animal_mesh` and `animal_body`, `examples/animal.json` for the hive.
+- The mesher wants every view at one scale, but its cutter fills the frame with each. `one_scale()` measures the outlines first and gives the short ones more room.
+- Nobody marks joints: `skeleton_animal.find()` finds them on the mesh or refuses, and then the step photographs the bare mesh so that a person can see why.
+- `animal_pack.py` writes the .glb in numpy, 26 bones with STAND and WALK, both by formula: no captured motion in it. `blender/animal_shots.py` only takes the pictures.
+- scipy is pinned with its hashes in `requirements-animal.lock`; it was already in the runtime.
+
+The painter does not know every old thing by name. An order's item, or the being itself, may name a photograph: `item_picture`, `look_picture`. It lives outside this
+repository in its own folder with a `source.json`: museum, object, page, licence, SHA-256 and in plain words what it shows. Without a free licence, or when a byte
+differs, the order is refused. The prompt engine tells the painter what to take from the photograph; without one everything is as before.
+On a day when others fill the PC's memory, `HIVE_COMFY_HEADROOM_GB=6` leaves card memory free and reads the models and a mesh's picture features (10 GB) from files. Slower, but it gets through.
+
 ## Adding or changing a god
 Mark the nine joints in `gods.json` on the front view (body heights: x from the middle, z from the floor), run `finish.py`, then look at
 `work/<god>/shots/` from all sides and `posed.png`. Extra geometry in front of or behind the body does not show from the front: Hephaestus first

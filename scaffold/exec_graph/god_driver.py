@@ -160,14 +160,18 @@ def approve(args: dict[str, Any], inputs: list[Path], out: Path) -> Path:
     return Path(shutil.copy(inputs[0], out / "approved.zip"))
 
 
-def _later(name: str, python: Path, rule: Any = make_god.check):
+def _later(name: str, python: Path, rule: Any = make_god.check, cast: bool = False):
     def run(args: dict[str, Any], inputs: list[Path], out: Path) -> Path:
-        if args:
+        args = dict(args)
+        again = args.pop("cast", 0) if cast else 0       # another mesh from the same approved pictures
+        if args or type(again) is not int or not 0 <= again < 100:
             raise GraphError("this step takes no words; they were settled with the pictures")
         source, job = _one(inputs), _fresh(out)
         with zipfile.ZipFile(source) as z:
             _order(json.loads(z.read("job.json")), rule)       # the zip may not be ours: a graph file can be edited by hand
             z.extractall(job)                            # drops drive letters, leading slashes and ".."
+        if again:
+            (job / "cast.json").write_text(json.dumps(again), "utf8")
         (job / "sheet.png").unlink(missing_ok=True)      # the pictures' own sheet: the last step makes a new one
         try:
             stage(name, python, job)
@@ -180,6 +184,6 @@ def _later(name: str, python: Path, rule: Any = make_god.check):
 
 def driver() -> dict[str, Action]:
     # Only the check of the code is repeatable. The card, and Blender's photographs taken with it, are not promised to be bit for bit the same.
-    return {"paint_pictures": Action(pictures, False), "paint_animal": Action(animal, False), "approve_pictures": Action(approve, True), "build_meshes": Action(_later("meshes", Path(sys.executable)), False),
+    return {"paint_pictures": Action(pictures, False), "paint_animal": Action(animal, False), "approve_pictures": Action(approve, True), "build_meshes": Action(_later("meshes", Path(sys.executable), cast=True), False),
             "rig_body": Action(_later("body", Path(sys.executable)), False), "pack_god": Action(_later("pack", FACES), False),
-            "build_animal": Action(_later("animal_mesh", Path(sys.executable), make_god.check_animal), False), "rig_animal": Action(_later("animal_body", Path(sys.executable), make_god.check_animal), False)}
+            "build_animal": Action(_later("animal_mesh", Path(sys.executable), make_god.check_animal, True), False), "rig_animal": Action(_later("animal_body", Path(sys.executable), make_god.check_animal), False)}

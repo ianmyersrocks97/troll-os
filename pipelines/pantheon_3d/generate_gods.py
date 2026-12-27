@@ -8,6 +8,7 @@ The GPU goes through HIVE's own swap lane (one owner at a time; the everyday mod
 """
 import argparse
 import json
+import os
 import shutil
 import signal
 import subprocess
@@ -246,6 +247,8 @@ def mesh_graph(images, seed, faces, texture, prefix, target=1536, grid=768, pads
     shape_vae = g.add("VAELoader", vae_name="trellis_2_shape_vae_bf16.safetensors")
     texture_vae = g.add("VAELoader", vae_name="trellis_2_texture_vae_bf16.safetensors")
     cond = g.add("Pixal3DMultiViewConditioning", clip_vision_model=g.add("CLIPVisionLoader", clip_name="dino_v3_L_naf_fp32.safetensors")(), fov=20.0, **views)
+    if float(os.environ.get("HIVE_COMFY_HEADROOM_GB", 0)):          # little memory: see comfy_nodes/
+        cond = g.add("PantheonFeaturesOnDisk", positive=cond(0), negative=cond(1))
 
     def sample(model, stage, seed, steps, cfg, scheduler="normal"):
         return g.add("KSampler", model=model(), positive=stage[0], negative=stage[1], latent_image=stage[2], seed=seed, steps=steps, cfg=cfg,

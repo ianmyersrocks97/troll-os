@@ -247,7 +247,10 @@ def _server(engine):
                              "--disable-auto-launch", "--disable-pinned-memory", "--output-directory", out, "--temp-directory", out / "temp",
                              "--user-directory", out / "user", "--database-url", "sqlite:///:memory:",
                              # Windows counts card memory as commit too. GB of the card to leave free, for a day when others fill the memory.
-                             "--vram-headroom", str(float(os.environ.get("HIVE_COMFY_HEADROOM_GB", 0)))],
+                             "--vram-headroom", str(float(os.environ.get("HIVE_COMFY_HEADROOM_GB", 0))),
+                             # On such a day models are read from their files, and our node puts the picture features of a mesh in one (27 Dec: these filled it).
+                             *(["--fast-disk", "--extra-model-paths-config", PINS.parent / "pipelines/pantheon_3d/comfy_nodes.yaml"]
+                               if float(os.environ.get("HIVE_COMFY_HEADROOM_GB", 0)) else [])],
                 COMFY, _child_env(), f"http://127.0.0.1:{COMFY_PORT}/system_stats")
     if kind == "speech":
         return (VOICE_PORT, [VOICEBOX, "--host", "127.0.0.1", "--port", str(VOICE_PORT), "--data-dir", OUT_ROOT / "voicebox-data"],
