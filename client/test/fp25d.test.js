@@ -394,4 +394,14 @@ test('decoupled 2D-plane pickCenterEntity matches renderer frustum and guard res
     globalThis.requestAnimationFrame = origRaf2
     globalThis.cancelAnimationFrame = origCancel2
   }
+
+  // P2 (Round 10): Fractional-height stepGridMove collision matches walk() full 1.75-block player height
+  const fracRoom = createRoom()
+  for (let y = 4; y <= 18; y++) for (let z = 36; z <= 45; z++) for (let x = 28; x <= 35; x++) fracRoom.blocks[(y * 64 + z) * 64 + x] = 0
+  fracRoom.run({cmd: 'block.set', x: 31, y: 6, z: 41, block: 'stone'})
+  for (const fy of [4.5, 4.999]) {
+    assert.equal(stepGridMove(fracRoom, {x: 31.5, y: fy, z: 42.5}, 0, 'forward').blocked, true, `Y=${fy} must collide with Y=6 block`)
+  }
+  fracRoom.run({cmd: 'block.set', x: 31, y: 17, z: 41, block: 'stone'})
+  assert.equal(stepGridMove(fracRoom, {x: 31.5, y: 15.5, z: 42.5}, 0, 'forward').blocked, true, 'Y=15.5 must collide with Y=17 block')
 })

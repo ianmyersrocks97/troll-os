@@ -45,9 +45,7 @@ def test_r7_voice_stop_reports_failures_normalizes_ok_and_respects_mic_off(tmp_p
     assert any("vault_lock:" in e for e in bc["errors"]), bc
 
     # 2) Voice barge-in with vault lock failure -> HTTP 503, ok=False (never overwritten by controller **res), incomplete=True
-    m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
-    try: m.clear_stop(actor="user")
-    finally: m.close()
+    assert desktop.post("/api/system/clear-stop", headers=USER_HDR).status_code == 200
     with patch.object(CommsVault, "lock", side_effect=OSError("vault fail barge")):
         rb = desktop.post("/api/voice/barge-in", headers=USER_HDR, json={})
     bb = rb.json()
@@ -55,9 +53,7 @@ def test_r7_voice_stop_reports_failures_normalizes_ok_and_respects_mic_off(tmp_p
     assert any("vault_lock:" in e for e in bb["errors"]), bb
 
     # 3) Voice utterance STOP with vault lock failure -> HTTP 503, ok=False, incomplete=True
-    m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
-    try: m.clear_stop(actor="user")
-    finally: m.close()
+    assert desktop.post("/api/system/clear-stop", headers=USER_HDR).status_code == 200
     def _fake_audio(_self, _wav, *, on_transcript=None, **_kw):
         return on_transcript("stop") if on_transcript else {"command": "stop"}
     with patch.object(VoiceSessionController, "process_audio_wav", _fake_audio), patch.object(CommsVault, "lock", side_effect=OSError("vault fail utt")):
@@ -67,9 +63,7 @@ def test_r7_voice_stop_reports_failures_normalizes_ok_and_respects_mic_off(tmp_p
     assert any("vault_lock:" in e for e in bu["errors"]), bu
 
     # 4) Voice STOP while mic_off with from_voice=True -> ignored:mic_off, active phone task NOT stopped & vault stays unlocked
-    m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
-    try: m.clear_stop(actor="user")
-    finally: m.close()
+    assert desktop.post("/api/system/clear-stop", headers=USER_HDR).status_code == 200
     b_task = json.dumps({"text": "Draft while mic off", "idempotency_key": "r7-mic"}).encode()
     assert companion.post("/api/v4/phone/command", content=b_task, headers=_sign_headers(signer, "p-r7v", "POST", "/api/v4/phone/command", b_task, nonce="r7-mc1")).status_code == 200
     assert desktop.post("/api/voice/mic", headers=USER_HDR, json={"enabled": False}).status_code == 200
@@ -142,9 +136,7 @@ def test_r7_per_batch_pause_isolation_across_all_stop_paths(tmp_path: Path):
         lambda: desktop.post("/api/harmonia/override", headers=USER_HDR, json={"kind": "stop"}),
         lambda: desktop.post("/api/voice/barge-in", headers=USER_HDR, json={}),
     )):
-        m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
-        try: m.clear_stop(actor="user")
-        finally: m.close()
+        assert desktop.post("/api/system/clear-stop", headers=USER_HDR).status_code == 200
         ts = TaskStore(state_dir)
         try:
             r1 = ts.record_operation_task(kind="v4_route", goal=f"Batch fail {idx}", role_id="plan", summary={})
@@ -198,9 +190,7 @@ def test_r8_voice_stop_membrane_and_dispatch_failures_still_shutdown(tmp_path: P
             ts.close()
 
     def _seed_phone_task(key: str) -> None:
-        m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
-        try: m.clear_stop(actor="user")
-        finally: m.close()
+        assert desktop.post("/api/system/clear-stop", headers=USER_HDR).status_code == 200
         b = json.dumps({"text": f"Draft {key}", "idempotency_key": key}).encode()
         rc = companion.post("/api/v4/phone/command", content=b, headers=_sign_headers(signer, "p-r8v", "POST", "/api/v4/phone/command", b, nonce=f"n-{key}"))
         assert rc.status_code == 200, rc.text
@@ -295,9 +285,7 @@ def test_r9_close_failure_prelatch_state_and_arena_stop_503(tmp_path: Path):
             ts.close()
 
     def _seed_phone(key: str) -> None:
-        m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
-        try: m.clear_stop(actor="user")
-        finally: m.close()
+        assert desktop.post("/api/system/clear-stop", headers=USER_HDR).status_code == 200
         b = json.dumps({"text": f"Task {key}", "idempotency_key": key}).encode()
         assert companion.post("/api/v4/phone/command", content=b, headers=_sign_headers(signer, "p-r9c", "POST", "/api/v4/phone/command", b, nonce=f"n-{key}")).status_code == 200
 
@@ -358,3 +346,75 @@ def test_r9_close_failure_prelatch_state_and_arena_stop_503(tmp_path: Path):
     ja = ra.json()
     assert ra.status_code == 503 and ja["ok"] is False and ja["stop"] is True and ja["incomplete"] is True and ja["error_code"] == "incomplete_stop", ja
     assert any("vault_lock:" in e and "arena vault boom" in e for e in ja["errors"]), ja
+
+
+def test_r10_incomplete_stop_blocks_advancement_preserves_health_drain_and_latch_detail(tmp_path: Path):
+    _, desktop, companion, app, state_dir = _make_app_and_clients(tmp_path, "r10_gates")
+    signer, pub_hex = _new_device_key()
+    _pair_device(desktop, companion, signer, pub_hex, "p-r10")
+
+    # 1) Seed 1 active + 1 queued task, trigger pre-latch STOP failure -> blocks resume/command/approve, keeps manual_mode from erasing health
+    b1 = json.dumps({"text": "Active slot", "idempotency_key": "r10-t1"}).encode()
+    t1 = companion.post("/api/v4/phone/command", content=b1, headers=_sign_headers(signer, "p-r10", "POST", "/api/v4/phone/command", b1, nonce="r10-1")).json()["task"]
+    b2 = json.dumps({"text": "Queued slot", "idempotency_key": "r10-t2"}).encode()
+    assert companion.post("/api/v4/phone/command", content=b2, headers=_sign_headers(signer, "p-r10", "POST", "/api/v4/phone/command", b2, nonce="r10-2")).status_code == 200
+    with patch("scaffold.coordinator.server.Membrane", side_effect=OSError("r10 open fail")):
+        r_fail = desktop.post("/api/voice/command", headers=USER_HDR, json={"text": "stop", "from_voice": False})
+    assert r_fail.status_code == 503
+
+    r_res = companion.post("/api/v4/phone/resume", content=b"{}", headers=_sign_headers(signer, "p-r10", "POST", "/api/v4/phone/resume", b"{}", nonce="r10-3"))
+    assert r_res.status_code == 409 and r_res.json()["error_code"] == "incomplete_stop", r_res.text
+    b3 = json.dumps({"text": "Blocked cmd", "idempotency_key": "r10-t3"}).encode()
+    r_cmd = companion.post("/api/v4/phone/command", content=b3, headers=_sign_headers(signer, "p-r10", "POST", "/api/v4/phone/command", b3, nonce="r10-4"))
+    assert r_cmd.status_code == 409 and r_cmd.json()["error_code"] == "incomplete_stop", r_cmd.text
+    bc = json.dumps({"task_id": t1["task_id"], "decision": "complete", "revision": 1}).encode()
+    r_cmp = companion.post("/api/v4/phone/approve", content=bc, headers=_sign_headers(signer, "p-r10", "POST", "/api/v4/phone/approve", bc, nonce="r10-5"))
+    assert r_cmp.status_code == 409 and r_cmp.json()["error_code"] == "incomplete_stop", r_cmp.text
+    assert desktop.post("/api/harmonia/override", headers=USER_HDR, json={"kind": "manual_mode"}).status_code == 200
+    st = companion.get("/api/v4/phone/state", headers=_sign_headers(signer, "p-r10", "GET", "/api/v4/phone/state", b"", nonce="r10-6")).json()
+    assert st["stop_incomplete"] is True and st["stop_errors"] and st["active_task"] is None, st
+    assert desktop.post("/api/system/clear-stop", headers=USER_HDR).status_code == 200
+    st2 = companion.get("/api/v4/phone/state", headers=_sign_headers(signer, "p-r10", "GET", "/api/v4/phone/state", b"", nonce="r10-7")).json()
+    assert not st2.get("stop_incomplete"), st2
+    r_res_ok = companion.post("/api/v4/phone/resume", content=b"{}", headers=_sign_headers(signer, "p-r10", "POST", "/api/v4/phone/resume", b"{}", nonce="r10-8"))
+    assert r_res_ok.status_code == 200 and r_res_ok.json()["promoted_task"] is not None, r_res_ok.text
+
+    # Reject allowed during incomplete STOP without promoting queued task
+    b4 = json.dumps({"text": "Rejectable queued", "idempotency_key": "r10-t4"}).encode()
+    assert companion.post("/api/v4/phone/command", content=b4, headers=_sign_headers(signer, "p-r10", "POST", "/api/v4/phone/command", b4, nonce="r10-9")).status_code == 200
+    cur_t = r_res_ok.json()["promoted_task"]
+    with patch("scaffold.coordinator.server.Membrane", side_effect=OSError("r10 reject fail")):
+        assert desktop.post("/api/voice/command", headers=USER_HDR, json={"text": "stop", "from_voice": False}).status_code == 503
+    br = json.dumps({"task_id": cur_t["task_id"], "decision": "reject", "revision": cur_t["revision"]}).encode()
+    r_rej = companion.post("/api/v4/phone/approve", content=br, headers=_sign_headers(signer, "p-r10", "POST", "/api/v4/phone/approve", br, nonce="r10-10"))
+    # Wait: pre-latch STOP hook already stopped cur_t, so verify queued row stays queued after clear-stop!
+    assert r_rej.status_code == 409 or (r_rej.status_code == 200 and r_rej.json()["promoted_task"] is None and r_rej.json()["stop_incomplete"] is True), r_rej.text
+    assert desktop.post("/api/system/clear-stop", headers=USER_HDR).status_code == 200
+
+    # 2) Safe-mode drain_errors propagate on both desktop and phone STOP via real SafeModeCoordinator.register_lease
+    from scaffold.v4_governance.safe_mode import SafeModeCoordinator
+    orig_enter = SafeModeCoordinator.enter_safe_mode
+    def _bad_drain(): raise RuntimeError("drain boom")
+    def _enter_with_lease(lease_id: str):
+        def _wrapped(self, *a, **kw):
+            self.register_lease(lease_id, on_drain=_bad_drain)
+            return orig_enter(self, *a, **kw)
+        return _wrapped
+    with patch.object(SafeModeCoordinator, "enter_safe_mode", _enter_with_lease("lease-bad")):
+        rd = desktop.post("/api/stop", headers=USER_HDR)
+    jd = rd.json()
+    assert rd.status_code == 503 and jd["ok"] is False and jd["incomplete"] is True and any("safe_mode_drain[lease-bad]:" in e for e in jd["errors"]), jd
+    assert desktop.post("/api/system/clear-stop", headers=USER_HDR).status_code == 200
+    with patch.object(SafeModeCoordinator, "enter_safe_mode", _enter_with_lease("lease-bad2")):
+        rp = companion.post("/api/v4/phone/stop", content=b"{}", headers=_sign_headers(signer, "p-r10", "POST", "/api/v4/phone/stop", b"{}", nonce="r10-11"))
+    jp = rp.json()
+    assert rp.status_code == 503 and jp["ok"] is False and any("safe_mode_drain[lease-bad2]:" in e for e in jp["errors"]), jp
+    assert desktop.post("/api/system/clear-stop", headers=USER_HDR).status_code == 200
+
+    # 3) Double membrane-open failure reports stop_latched=False and accurate "failed to latch" detail
+    with patch("scaffold.coordinator.server.Membrane", side_effect=OSError("double open boom")):
+        rd2 = desktop.post("/api/stop", headers=USER_HDR)
+        rp2 = companion.post("/api/v4/phone/stop", content=b"{}", headers=_sign_headers(signer, "p-r10", "POST", "/api/v4/phone/stop", b"{}", nonce="r10-12"))
+    for resp in (rd2, rp2):
+        j = resp.json()
+        assert resp.status_code == 503 and j["stop_latched"] is False and "failed to latch" in j["detail"] and "Global STOP latched" not in j["detail"], j

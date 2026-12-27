@@ -429,9 +429,7 @@ def test_r6_stop_perm_val_real_vault_barge_in_and_quarantine(tmp_path: Path):
     # P1-1: PermissionError & ValueError from Membrane.override on user harmonia stop still run phone stop hooks and return 503
     for i, exc in enumerate((PermissionError("perm boom"), ValueError("val boom"))):
         if i:
-            m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
-            try: m.clear_stop(actor="user")
-            finally: m.close()
+            assert desktop.post("/api/system/clear-stop", headers=USER_HDR).status_code == 200
         b = json.dumps({"text": f"Inspect p11-{i}", "idempotency_key": f"r6-p11-{i}"}).encode()
         assert companion.post("/api/v4/phone/command", content=b, headers=_sign_headers(signer, "p-r6", "POST", "/api/v4/phone/command", b, nonce=f"r6-p11c-{i}")).status_code == 200
         with patch.object(Membrane, "override", side_effect=exc):

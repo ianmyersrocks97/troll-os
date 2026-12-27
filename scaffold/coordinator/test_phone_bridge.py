@@ -440,12 +440,7 @@ def test_round2_regressions_firewall_reconcile_harmonia_stop_and_sqlcipher_error
         assert r_inc.status_code == 503 and r_inc.json()["error_code"] == "incomplete_stop"
 
     # 4) H4: failed TaskStore create returns 503, retry reconciles coordinator_task_id instead of orphaning!
-    from scaffold.harmonia.membrane import Membrane
-    m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
-    try:
-        m.clear_stop(actor="user")
-    finally:
-        m.close()
+    assert desktop.post("/api/system/clear-stop", headers=USER_HDR).status_code == 200
     b_rec = json.dumps({"text": "Draft outline", "idempotency_key": "rec-1"}).encode()
     with patch("scaffold.coordinator.phone_auth.reconcile_coordinator_task", side_effect=__import__("scaffold.coordinator.phone_store", fromlist=["PhoneStorageError"]).PhoneStorageError("disk full")):
         r_fail = companion.post("/api/v4/phone/command", content=b_rec, headers=_sign_headers(signer, "phone-fw", "POST", "/api/v4/phone/command", b_rec, nonce="rec-n1"))

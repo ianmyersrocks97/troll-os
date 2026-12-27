@@ -231,8 +231,14 @@ export function stepGridMove(room, player, yaw, dir, {fineTurn = false, worldBou
   } else if (startedInBase && (tcx < 1 || tcx > W - 2 || tcz < 1 || tcz > D - 2)) {
     return {x: nx, z: nz, yaw: ny, moved: false, blocked: true}
   }
-  const baseY = fp2dBaseY(player)
-  const isSolidCell = (cx, cz) => Boolean((room?.solid && ((inside(cx, baseY, cz) && room.solid(cx, baseY, cz)) || (inside(cx, baseY + 1, cz) && room.solid(cx, baseY + 1, cz)))) || fp2dCellInfo(room, cx, cz, baseY).id)
+  const py = Number.isFinite(player?.y) ? player.y : 4
+  const yLo = Math.floor(py), yHi = Math.floor(py + 1.75)
+  const isSolidCell = (cx, cz) => {
+    for (let y = yLo; y <= yHi; y++) {
+      if ((room?.solid && (y < 0 || inside(cx, y, cz)) && room.solid(cx, y, cz)) || blockAt(room, cx, y, cz) > 0) return true
+    }
+    return false
+  }
   const blockedDiag = sx !== 0 && sz !== 0 && (isSolidCell(bx + sx, bz) || isSolidCell(bx, bz + sz))
   if (isSolidCell(tcx, tcz) || blockedDiag) {
     return {x: nx, z: nz, yaw: ny, moved: false, blocked: true}

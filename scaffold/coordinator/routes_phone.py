@@ -88,15 +88,26 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
                 snap["stop_errors"] = list(sh.get("errors") or [])
         return snap
 
+    def _is_stop_incomplete() -> bool:
+        return bool(("get_stop_health" in ctx) and (ctx["get_stop_health"]() or {}).get("incomplete"))
+
+    def _stop_block_error(stop_latched: bool) -> PhoneHttpError:
+        if stop_latched:
+            return PhoneHttpError(409, "STOP is latched; clear stop before continuing", "stop_latched")
+        return PhoneHttpError(409, "STOP shutdown was incomplete; retry STOP or clear stop on PC first", "incomplete_stop")
+
     def _run_global_stop(dev_id: str | None) -> JSONResponse:
         stopped = ctx["do_stop"]()
         ps = stopped.get("phone_stop") or {}
         if stopped.get("incomplete") or ps.get("incomplete"):
             errs = list(stopped.get("errors") or ps.get("errors") or [])
+            latched = bool(stopped.get("stop_latched"))
+            detail = "Global STOP latched but shutdown was incomplete" if latched else "Global STOP failed to latch and shutdown was incomplete"
             return _resp({
                 "ok": False,
+                "stop_latched": latched,
                 "error_code": "incomplete_stop",
-                "detail": "Global STOP latched but shutdown was incomplete",
+                "detail": detail,
                 "errors": errs,
                 "stop_result": stopped,
             }, status_code=503)
@@ -119,8 +130,9 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
             raise PhoneHttpError(403, "Pairing must be started from the PC Coordinator user session", "device_role_forbidden")
         if ctx["is_guest"]():
             raise PhoneHttpError(403, "Guest mode cannot start device pairing", "guest_mode")
-        if safe_is_stopped(ctx):
-            raise PhoneHttpError(409, "STOP is latched; clear stop before pairing", "stop_latched")
+        stop_latched = safe_is_stopped(ctx)
+        if stop_latched or _is_stop_incomplete():
+            raise _stop_block_error(stop_latched)
         companion = ctx.get("companion_config")
         if companion is None:
             raise PhoneHttpError(
@@ -228,8 +240,9 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
         dev_id = getattr(request.state, "device_id", None)
         if _STOP_CMD_RE.match(text):
             return _run_global_stop(dev_id)
-        if safe_is_stopped(ctx):
-            raise PhoneHttpError(409, "STOP is latched; clear stop before sending commands", "stop_latched")
+        stop_latched = safe_is_stopped(ctx)
+        if stop_latched or _is_stop_incomplete():
+            raise _stop_block_error(stop_latched)
         needs_appr = bool(body.get("requires_approval", False) or APPROVAL_HINT_RE.search(text))
         try:
             dup = store.get_by_idempotency_key(idemp)
@@ -237,7 +250,7 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
                 reconcile_pending_tasks(ctx, store)
                 refreshed = store.get_by_idempotency_key(idemp)
                 task, qpos = refreshed if refreshed is not None else (store.get_task(dup[0]["task_id"]) or dup[0], 0)
-                snap = store.state_snapshot(stop_latched=False, paired_devices_count=_paired_count(), device_id=dev_id)
+                snap = _attach_stop_health(store.state_snapshot(stop_latched=False, paired_devices_count=_paired_count(), device_id=dev_id))
                 return _resp({**snap, "disposition": "duplicate", "queue_position": qpos, "task": task, "firewall_verdict": "ESCALATE" if task.get("firewall_proposal_id") else "ALLOW"})
             reconcile_pending_tasks(ctx, store)
             fw_info = evaluate_command_firewall(ctx, text, needs_appr, idempotency_key=idemp)
@@ -254,7 +267,7 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
             task, qpos = refreshed if refreshed is not None else (store.get_task(task["task_id"]) or task, 0)
             if disposition != "duplicate":
                 ctx["publish_event"]({"type": "phone_task", "disposition": disposition, "task_id": task["task_id"], "tool_form": task["tool_form"], "state": task["state"], "coordinator_task_id": task.get("coordinator_task_id")})
-            snap = store.state_snapshot(stop_latched=False, paired_devices_count=_paired_count(), device_id=dev_id)
+            snap = _attach_stop_health(store.state_snapshot(stop_latched=False, paired_devices_count=_paired_count(), device_id=dev_id))
         except PhoneHttpError:
             raise
         except BaseException as exc:
@@ -272,6 +285,8 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
         if not task_id or decision not in ("approve", "reject", "complete") or isinstance(rev, bool) or not isinstance(rev, int) or rev < 1:
             raise PhoneHttpError(400, "task_id, decision ('approve'|'reject'|'complete'), and positive integer revision are required", "invalid_request")
         stop_latched = safe_is_stopped(ctx)
+        stop_inc = _is_stop_incomplete()
+        stop_blocked = bool(stop_latched or stop_inc)
         dev_id = getattr(request.state, "device_id", None)
         try:
             current = store.get_task(task_id)
@@ -285,7 +300,7 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
                 reconcile_pending_tasks(ctx, store)
                 task = store.get_task(task_id) or current
                 promoted = store.get_task(str(prom_id)) if prom_id else None
-                snap = store.state_snapshot(stop_latched=stop_latched, paired_devices_count=_paired_count(), device_id=dev_id)
+                snap = _attach_stop_health(store.state_snapshot(stop_latched=stop_latched, paired_devices_count=_paired_count(), device_id=dev_id))
             else:
                 reconcile_pending_tasks(ctx, store)
                 current = store.get_task(task_id)
@@ -293,8 +308,8 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
                     raise PhoneHttpError(404, f"unknown task_id: {task_id}", "not_found")
                 if current.get("sync_failed"):
                     raise PhoneHttpError(409, "task is quarantined due to invalid data", "invalid_transition")
-                if stop_latched and decision in ("approve", "complete"):
-                    raise PhoneHttpError(409, "STOP is latched; clear stop before advancing tasks", "stop_latched")
+                if stop_blocked and decision in ("approve", "complete"):
+                    raise _stop_block_error(stop_latched)
                 if current["revision"] != rev:
                     raise PhoneHttpError(409, f"stale revision: expected {current['revision']}, got {rev}", "stale_revision")
                 if decision == "approve" and current["state"] == "waiting_approval" and current.get("firewall_proposal_id"):
@@ -304,19 +319,19 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
                     decision=decision,
                     revision=rev,
                     summary=str(body.get("result_summary") or ""),
-                    stop_latched=stop_latched,
+                    stop_latched=stop_blocked,
                 )
                 reconcile_pending_tasks(ctx, store)
                 task = store.get_task(task_id) or task
                 if promoted is not None:
                     promoted = store.get_task(promoted["task_id"]) or promoted
-                snap = store.state_snapshot(stop_latched=stop_latched, paired_devices_count=_paired_count(), device_id=dev_id)
+                snap = _attach_stop_health(store.state_snapshot(stop_latched=stop_latched, paired_devices_count=_paired_count(), device_id=dev_id))
         except PhoneHttpError:
             raise
         except KeyError as exc:
             raise PhoneHttpError(404, str(exc), "not_found") from exc
         except (PermissionError, ValueError) as exc:
-            raise PhoneHttpError(409, str(exc), "stop_latched" if stop_latched else "invalid_transition") from exc
+            raise PhoneHttpError(409, str(exc), "stop_latched" if stop_latched else ("incomplete_stop" if stop_inc else "invalid_transition")) from exc
         except BaseException as exc:
             if is_db_error(exc):
                 raise PhoneHttpError(503, f"Phone store error: {type(exc).__name__}", "storage_unavailable") from exc
@@ -327,10 +342,12 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
     @companion_router.post("/api/v4/phone/resume")
     async def phone_resume(request: Request):
         dev_id = getattr(request.state, "device_id", None)
+        stop_latched = safe_is_stopped(ctx)
+        stop_inc = _is_stop_incomplete()
+        stop_blocked = bool(stop_latched or stop_inc)
         try:
-            stop_latched = safe_is_stopped(ctx)
             reconcile_pending_tasks(ctx, store)
-            promoted = store.resume_queue(stop_latched=stop_latched)
+            promoted = store.resume_queue(stop_latched=stop_blocked)
             if promoted is not None:
                 reconcile_pending_tasks(ctx, store)
                 promoted = store.get_task(promoted["task_id"]) or promoted
@@ -339,7 +356,7 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
         except PhoneHttpError:
             raise
         except PermissionError as exc:
-            raise PhoneHttpError(409, str(exc), "stop_latched") from exc
+            raise PhoneHttpError(409, str(exc), "stop_latched" if stop_latched else "incomplete_stop") from exc
         except BaseException as exc:
             if is_db_error(exc):
                 raise PhoneHttpError(503, f"Phone store error: {type(exc).__name__}", "storage_unavailable") from exc

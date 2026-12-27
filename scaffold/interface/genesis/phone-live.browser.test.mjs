@@ -229,6 +229,9 @@ test('Live Coordinator /phone (390x844): command, queue, approval, STOP', async 
     ['stop_incomplete_flag', JSON.stringify({ok: true, stop_latched: true, stop_incomplete: true, stop_errors: ['x']})],
     ['stop_result_null', JSON.stringify({ok: true, stop_latched: true, stop_result: null})],
     ['stopped_false', JSON.stringify({ok: true, stop_latched: true, stop_result: {stopped: false}})],
+    ['safe_mode_drain_errors', JSON.stringify({ok: true, stop_latched: true, stop_result: {safe_mode: {drain_errors: [{lease_id: 'l1', error: 'boom'}]}}})],
+    ['safe_mode_inactive', JSON.stringify({ok: true, stop_latched: true, stop_result: {safe_mode: {active: false}}})],
+    ['safe_mode_night_unpaused', JSON.stringify({ok: true, stop_latched: true, stop_result: {safe_mode: {night_jobs_paused: false}}})],
   ]) {
     const badStop = route => route.fulfill({status: 200, contentType: 'application/json', body})
     await p.route('**/api/v4/phone/stop', badStop)

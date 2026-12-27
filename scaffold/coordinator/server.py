@@ -1250,8 +1250,6 @@ def create_app(
         m = open_membrane()
         try:
             res = m.override(body.get("kind", ""), body.get("provenance_id"), rule_id=body.get("rule_id"), actor=actor)
-            if not m.control_state().get("stop_latched"):
-                _record_stop_health(False, [])
             hub.publish({"type": "override", "result": res})
             return res
         except PermissionError as exc:
@@ -1408,16 +1406,41 @@ def create_app(
                 stage_errors.append(f"latch_stop: {type(fb_exc).__name__}: {fb_exc}")
         try:
             sm_res = _get_v4_safe_mode().enter_safe_mode(reason="user_stop", actor="user")
+            if not isinstance(sm_res, dict):
+                stage_errors.append("safe_mode: invalid safe_mode response")
+            else:
+                if sm_res.get("active") is not True:
+                    stage_errors.append("safe_mode: safe mode did not activate")
+                if sm_res.get("night_jobs_paused") is not True:
+                    stage_errors.append("safe_mode: night jobs not paused")
+                drain_errs = sm_res.get("drain_errors")
+                if drain_errs is not None:
+                    if not isinstance(drain_errs, list):
+                        stage_errors.append(f"safe_mode_drain: {drain_errs}")
+                    else:
+                        for de in drain_errs:
+                            if isinstance(de, dict):
+                                stage_errors.append(f"safe_mode_drain[{de.get('lease_id', 'unknown')}]: {de.get('error', de)}")
+                            else:
+                                stage_errors.append(f"safe_mode_drain: {de}")
+                if sm_res.get("error"):
+                    stage_errors.append(f"safe_mode: {sm_res['error']}")
+                sm_errs = sm_res.get("errors")
+                if sm_errs:
+                    for se in (sm_errs if isinstance(sm_errs, list) else [sm_errs]):
+                        stage_errors.append(f"safe_mode: {se}")
         except Exception as exc:
             stage_errors.append(f"safe_mode: {type(exc).__name__}: {exc}")
         stages = _complete_stop_stages("global_stop", pause_tasks=do_stop_failed)
         all_errors = [*stage_errors, *stages["errors"]]
         incomplete = bool(all_errors)
+        latched = bool(res.get("stop_latched"))
         _record_stop_health(incomplete, all_errors)
         merged_paused = list(dict.fromkeys([*(res.get("paused_tasks") or []), *stages["paused_tasks"]]))
         return {
             **res,
             "ok": not incomplete,
+            "stop_latched": latched,
             "incomplete": incomplete,
             "errors": all_errors,
             "paused_tasks": merged_paused,
@@ -1434,9 +1457,11 @@ def create_app(
             raise HTTPException(status_code=403, detail="M3: HIVE cannot invoke user stop endpoint")
         out = _execute_global_stop()
         if out.get("incomplete"):
+            latched = bool(out.get("stop_latched"))
+            detail = "Global STOP latched but shutdown was incomplete" if latched else "Global STOP failed to latch and shutdown was incomplete"
             return JSONResponse(
                 status_code=503,
-                content={**out, "error_code": "incomplete_stop", "detail": "Global STOP latched but shutdown was incomplete"},
+                content={**out, "stop_latched": latched, "error_code": "incomplete_stop", "detail": detail},
                 headers={"Cache-Control": "no-store"},
             )
         return out
@@ -2045,6 +2070,7 @@ def create_app(
         m = open_membrane()
         try:
             cs = m.clear_stop(actor="user")
+            _record_stop_health(False, [])
             hub.publish({"type": "override", "kind": "clear_stop", "control_state": cs})
             return {"ok": True, "stop_latched": cs["stop_latched"], "control_state": cs, "safe_mode": sm_res}
         finally:

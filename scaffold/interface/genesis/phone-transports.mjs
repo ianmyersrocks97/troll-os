@@ -67,19 +67,21 @@ function validateBridgePayload(obj, {stopOp = false, httpCode = 0} = {}) {
       if (isPlainObj(v)) return errText(v.message ?? v.error ?? v.detail ?? JSON.stringify(v))
       return v == null ? '' : String(v)
     }
-    const badShape = ['stop_result', 'phone_stop', 'sensors'].some(k => hasOwn(obj, k) && obj[k] !== undefined && !isPlainObj(obj[k]))
+    const badShape = ['stop_result', 'phone_stop', 'sensors', 'safe_mode'].some(k => hasOwn(obj, k) && obj[k] !== undefined && !isPlainObj(obj[k]))
       || (isPlainObj(obj.stop_result) && ['phone_stop', 'sensors', 'safe_mode'].some(k => hasOwn(obj.stop_result, k) && obj.stop_result[k] !== undefined && !isPlainObj(obj.stop_result[k])))
-    const nodes = [obj, obj.phone_stop, obj.stop_result, obj.stop_result?.phone_stop, obj.sensors, obj.stop_result?.sensors, obj.stop_result?.safe_mode].filter(isPlainObj)
+    const nodes = [obj, obj.phone_stop, obj.stop_result, obj.stop_result?.phone_stop, obj.sensors, obj.stop_result?.sensors, obj.safe_mode, obj.stop_result?.safe_mode].filter(isPlainObj)
+    const smNodes = [obj.safe_mode, obj.stop_result?.safe_mode].filter(isPlainObj)
     let firstErr = ''
-    const nodeBad = nodes.some(n => {
+    const smBad = smNodes.some(sm => ['active', 'night_jobs_paused'].some(k => hasOwn(sm, k) && sm[k] !== undefined && sm[k] !== true))
+    const nodeBad = smBad || nodes.some(n => {
       const flagBad = ['ok', 'stop_latched', 'stopped', 'killed'].some(k => hasOwn(n, k) && n[k] !== undefined && n[k] !== true)
         || ['incomplete', 'stop_incomplete'].some(k => hasOwn(n, k) && n[k] !== undefined && n[k] !== false)
         || (hasOwn(n, 'error_code') && n.error_code !== undefined && n.error_code !== null && n.error_code !== '')
-      if (flagBad) { firstErr = firstErr || errText(n.error ?? n.errors ?? n.stop_errors ?? n.pause_errors ?? n.detail); return true }
+      if (flagBad) { firstErr = firstErr || errText(n.error ?? n.errors ?? n.stop_errors ?? n.pause_errors ?? n.drain_errors ?? n.detail); return true }
       if (hasOwn(n, 'error') && n.error !== undefined && n.error !== null && (typeof n.error !== 'string' || n.error.trim().length > 0)) {
         firstErr = firstErr || errText(n.error); return true
       }
-      for (const ek of ['errors', 'pause_errors', 'stop_errors']) {
+      for (const ek of ['errors', 'pause_errors', 'stop_errors', 'drain_errors']) {
         if (hasOwn(n, ek) && n[ek] !== undefined && (!Array.isArray(n[ek]) || n[ek].length > 0)) {
           firstErr = firstErr || errText(n[ek]); return true
         }
