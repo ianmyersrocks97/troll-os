@@ -84,9 +84,21 @@ ln -sf /dev/null /t/etc/systemd/system/speech-dispatcherd.service
 chroot /t systemctl disable systemd-networkd.service systemd-networkd.socket systemd-networkd-wait-online.service
 chroot /t systemctl disable hexgenie-sway.service 2>/dev/null || true
 chroot /t systemctl enable NetworkManager.service bluetooth.service nftables.service systemd-timesyncd.service gdm3.service \
-  hexgenie-apparmor-load.service hexgenie-coordinator.service hexgenie-host-policy.service troll-health.service
+  hexgenie-apparmor-load.service hexgenie-coordinator.service hexgenie-host-policy.service troll-health.service \
+  troll-door.service troll-door.path
+# Trollie opens after login, for every person. GNOME runs underneath.
+chroot /t systemctl --global enable troll-home.service troll-open.socket
+chroot /t dconf update
+# Name and look. ID stays debian, so Debian security updates and driver packages still recognise the system.
+sed -i -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Troll OS"/' -e '/^LOGO=/d' -e '$a LOGO=troll-os' /t/usr/lib/os-release
+grep -q '^PRETTY_NAME="Troll OS"$' /t/etc/os-release; grep -q '^ID=debian$' /t/etc/os-release
+printf 'Troll OS \\n \\l\n\n' > /t/etc/issue; echo 'Troll OS' > /t/etc/issue.net
+GREETER=/t/etc/gdm3/greeter.dconf-defaults
+sed -i -e "s|^logo=.*|logo='/usr/share/troll-os/login-logo.png'|" -e "s|^# sleep-inactive-ac-type=.*|sleep-inactive-ac-type='nothing'|" $GREETER
+[ "$(grep -cE "^(logo='/usr/share/troll-os/|sleep-inactive-ac-type='nothing')" $GREETER)" = 2 ]
 if [ -f /payload/proof ]; then
   chroot /t useradd -M -d /home/trolltest -s /bin/bash -G video,audio trolltest
+  chroot /t useradd -M -d /nonexistent -s /bin/sh trollother  # a second person, who must not get in
   chroot /t systemctl enable troll-proof.service troll-proof-home.service
 fi
 chroot /t apparmor_parser -Q -K /etc/apparmor.d/hexgenie-coordinator /etc/apparmor.d/hexgenie-sway /etc/apparmor.d/hexgenie-hosted

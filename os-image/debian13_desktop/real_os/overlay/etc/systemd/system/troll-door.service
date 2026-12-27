@@ -1,0 +1,21 @@
+# Lets the person at the screen, and nobody else, reach the sealed AI core. Takes no input from anyone.
+[Unit]
+Description=Troll OS access to the AI core for the person at the screen
+After=hexgenie-coordinator.service systemd-logind.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/hexgenie/troll-door.py
+CapabilityBoundingSet=CAP_FOWNER CAP_DAC_READ_SEARCH
+NoNewPrivileges=true
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ReadWritePaths=/run/hexgenie /var/lib/hexgenie
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+
+[Install]
+WantedBy=graphical.target

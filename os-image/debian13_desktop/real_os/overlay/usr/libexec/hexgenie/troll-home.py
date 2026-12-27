@@ -1,0 +1,157 @@
+#!/usr/bin/python3 -B
+"""Trollie's Home Room as the logged-in person's home screen on GNOME (troll-home.service).
+
+This is the kiosk itself: hexgenie-kiosk.py and every kiosk_*.py module, unchanged. Only three things differ here:
+its flag, state and proof files live in the person's own runtime folder, its Downloads are the person's, and
+the Ask Trollie window has an Apps page.
+"""
+import glob
+import importlib.util
+import json
+import os
+import socket
+import subprocess
+import sys
+import threading
+import time
+import types
+from pathlib import Path
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+NAME = "troll-home"  # the Wayland app ID: GNOME matches the window to troll-home.desktop with it
+
+
+def load_kiosk(run, home, runtime):
+    """The kiosk module, with its own-account paths moved to this person's folders before anything reads them."""
+    import kiosk_contract
+    kiosk_contract.RELOAD_FLAG = run + "/kiosk-reload"
+    kiosk_contract.INTENT_FOCUS_FLAG = run + "/kiosk-focus-intent"
+    import kiosk_files
+    import kiosk_gate_ipc
+    import kiosk_playback
+    kiosk_files._HOME = Path(home)
+    kiosk_gate_ipc.GATE_SOCK = run + "/kiosk-gate.sock"
+
+    def play(*args, env=None, **kw):
+        return subprocess.Popen(*args, env={**(env or {}), "XDG_RUNTIME_DIR": runtime}, **kw)
+
+    kiosk_playback.subprocess = types.SimpleNamespace(**{**vars(subprocess), "Popen": play})
+    spec = importlib.util.spec_from_file_location("hexgenie_kiosk", HERE + "/hexgenie-kiosk.py")
+    kiosk = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(kiosk)
+    kiosk.STATE_FILE = run + "/kiosk-state.json"
+    return kiosk
+
+
+def opener(line, path):
+    """One request to troll-open.socket. It starts apps outside this sealed window."""
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+        s.settimeout(45)
+        s.connect(path)
+        s.sendall(line.encode() + b"\n")
+        with s.makefile("rb") as f:
+            return json.loads(f.readline(1 << 20))
+
+
+def with_apps(base, sock):
+    """The kiosk's own Ask Trollie window plus one page: the installed apps."""
+
+    class TrollDialog(base):
+        def __init__(self, Gtk, GLib, parent, *rest):
+            super().__init__(Gtk, GLib, parent, *rest)
+            self._apps_note = Gtk.Label(label="Finding your apps...", xalign=0, wrap=True)
+            self._apps_find = Gtk.SearchEntry(placeholder_text="Find an app")
+            self._apps_list = Gtk.ListBox(activate_on_single_click=True)
+            self._apps_list.set_filter_func(lambda row: self._apps_find.get_text().casefold() in row.app["name"].casefold())
+            self._apps_find.connect("changed", lambda *_: self._apps_list.invalidate_filter())
+            self._apps_find.connect("activate", lambda *_: self._open_first())
+            self._apps_list.connect("row-activated", lambda _, row: self._open_app(row.app))
+            back = Gtk.Button(label="_Back", use_underline=True)
+            back.connect("clicked", lambda *_: self._stack.set_visible_child_name("ask"))
+            scroll = Gtk.ScrolledWindow()
+            scroll.add(self._apps_list)
+            page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            for child, grow in ((self._apps_find, False), (self._apps_note, False), (scroll, True), (back, False)):
+                page.pack_start(child, grow, grow, 0)
+            page.show_all()
+            self._stack.add_named(page, "apps")
+            button = Gtk.Button(label="_Apps", use_underline=True, visible=True)
+            button.connect("clicked", lambda *_: self._show_apps())
+            self._profiles.get_parent().pack_end(button, False, False, 0)
+
+        def _ask_opener(self, line, done):
+            def run():
+                try:
+                    got = opener(line, sock)
+                except (OSError, ValueError):
+                    got = {"ok": False}
+                self._idle(lambda: None if self._intent.closed.is_set() else done(got))
+
+            threading.Thread(target=run, daemon=True, name="troll-open").start()
+
+        def _show_apps(self):
+            self._stack.set_visible_child_name("apps")
+            self._apps_find.grab_focus()
+            self._ask_opener("list", self._fill)
+
+        def _fill(self, got):
+            for row in self._apps_list.get_children():
+                row.destroy()
+            for app in got.get("apps", ()):
+                row = self._gtk.ListBoxRow()
+                row.app = app
+                row.add(self._gtk.Label(label=app["name"], xalign=0, margin=8))
+                self._apps_list.add(row)
+            self._apps_list.show_all()
+            self._apps_note.set_text("Choose an app. Super+Home brings you back to Trollie." if got.get("ok")
+                                     else "Trollie cannot reach your apps. Press the Super key to open them from the desktop.")
+
+        def _open_first(self):
+            """Enter in the search box: a name that starts with the text wins over one that only contains it."""
+            text = self._apps_find.get_text().casefold()
+            found = [r.app for r in self._apps_list.get_children() if text in r.app["name"].casefold()]
+            if text and found:
+                self._open_app(min(found, key=lambda app: not app["name"].casefold().startswith(text)))
+
+        def _open_app(self, app):
+            self._apps_note.set_text("Opening " + app["name"] + "...")
+            self._ask_opener("open " + app["id"], self._opened)
+
+        def _opened(self, got):
+            if got.get("ok"):
+                self.dialog.destroy()
+            else:
+                self._apps_note.set_text("That app did not open. Try it from the desktop: press the Super key.")
+
+    return TrollDialog
+
+
+def main():
+    run, runtime = os.environ["RUNTIME_DIRECTORY"], os.environ["XDG_RUNTIME_DIR"]
+    # The session bus is closed to this window. Screen readers use their own bus.
+    for bus in sorted(glob.glob(runtime + "/at-spi/bus*"))[:1]:
+        os.environ["AT_SPI_BUS_ADDRESS"] = "unix:path=" + bus
+    from gi.repository import GLib
+    GLib.set_prgname(NAME)
+    sys.argv[0] = NAME
+    kiosk = load_kiosk(run, os.path.expanduser("~"), runtime)
+    kiosk.IntentDialog = with_apps(kiosk.IntentDialog, runtime + "/troll-open.sock")
+    build = kiosk.build
+
+    def build_here(*args, **kw):
+        win, view, load = build(*args, **kw)
+        win.maximize()  # what is left when the kiosk leaves full screen to show Ask Trollie
+        win.set_icon_name("troll-os")
+        return win, view, load
+
+    kiosk.build = build_here
+    # At login the door may open a moment after this starts. Without the core the room still opens and says so.
+    end = time.monotonic() + 15
+    while not os.access(kiosk.READY_FILE, os.R_OK) and time.monotonic() < end:
+        time.sleep(0.25)
+    return kiosk.main([])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

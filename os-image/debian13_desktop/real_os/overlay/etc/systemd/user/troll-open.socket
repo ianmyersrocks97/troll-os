@@ -1,0 +1,12 @@
+[Unit]
+Description=Open an installed app for Trollie
+ConditionUser=!@system
+
+[Socket]
+ListenStream=%t/troll-open.sock
+SocketMode=0600
+Accept=yes
+MaxConnections=8
+
+[Install]
+WantedBy=sockets.target

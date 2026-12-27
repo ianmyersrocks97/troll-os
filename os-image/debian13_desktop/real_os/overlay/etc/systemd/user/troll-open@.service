@@ -1,0 +1,11 @@
+[Unit]
+Description=Open an installed app for Trollie
+CollectMode=inactive-or-failed
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/hexgenie/troll-open.py
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+RuntimeMaxSec=60
