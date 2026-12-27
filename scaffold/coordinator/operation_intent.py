@@ -158,7 +158,8 @@ def _plain_request(words, names, *, prefer_studio=False):
     from scaffold.capabilities.file_pair_language import parse as pair_choice
     from scaffold.capabilities.utilities_language import parse as utility_choice
     from scaffold.capabilities.work_code_language import parse as work_code_choice
-    return (work_code_choice(words, names) or performance_choice(words, names) or _project_choice(words, names) or office_choice(words, names)
+    from scaffold.capabilities.recording_language import parse as recording_choice
+    return (work_code_choice(words, names) or performance_choice(words, names) or recording_choice(words, names) or _project_choice(words, names) or office_choice(words, names)
             or knowledge_choice(words, names) or device_choice(words, names)
             or business_choice(words, names) or pair_choice(words, names)
             or model_choice(words, names) or _common(words, names) or utility_choice(words, names)

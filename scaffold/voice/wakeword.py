@@ -205,3 +205,14 @@ class CustomWakeWordDetector:
     def detect_name(self, pcm: bytes, rate: int = SAMPLE_RATE) -> Optional[str]:
         """Adapter for scaffold.voice.wyoming.make_wake_service."""
         return self.detect(pcm).name
+
+
+def scan(detector: CustomWakeWordDetector, pcm: PCM) -> list[dict]:
+    """Every activation in a finished recording, timed. Uses detect() unchanged on each speech span (HIVE-661)."""
+    samples, found = to_int16(pcm), []
+    for start, end in detector.vad.segments(samples):
+        result = detector.detect(samples[start:end])
+        if result.detected:
+            found.append({"start_s": start / SAMPLE_RATE, "end_s": end / SAMPLE_RATE, "phrase": result.name,
+                          "distance": round(result.distance, 3)})
+    return found

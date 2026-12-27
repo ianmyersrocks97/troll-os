@@ -21,6 +21,7 @@ _PACKS = (
     "media", "geometry", "interactive", "inference", "knowledge", "devices", "platform_tools",
     "work_graph", "record_recovery", "code_history",
     "planning", "run_history", "onnx_tuning", "router_checks",
+    "recording_checks", "signal_timing", "listening",
 )
 
 
