@@ -1,5 +1,8 @@
 """Blackwell camera-format smoke tests. Generated test patterns only. No actual camera input."""
+import argparse
+import contextlib
 import datetime
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -19,11 +22,15 @@ def free():
     return device
 
 
-def main():
+def main(keep=None):
     output={"utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),"device":free(),
             "frame":"1920x1080 30p","test":"synthetic 2 s","ffmpeg":run("ffmpeg","-version").splitlines()[0],
             "profiles":{}}
-    with tempfile.TemporaryDirectory(prefix="hx-profiles-") as td:
+    if keep is not None:
+        keep=keep.resolve()
+        keep.mkdir(mode=0o700,exist_ok=False)
+    folder=contextlib.nullcontext(str(keep)) if keep else tempfile.TemporaryDirectory(prefix="hx-profiles-")
+    with folder as td:
         for codec,profile,layout,expected in [
             ("hevc","main10","p010le","yuv420p10le"),("hevc","rext","p210le","yuv422p10le"),
             ("h264","high10","p010le","yuv420p10le"),("h264","high422","p210le","yuv422p10le")]:
@@ -61,9 +68,17 @@ def main():
                         break
             except (ValueError, RuntimeError, KeyError, OSError, subprocess.SubprocessError) as exc:
                 row["failure"]=str(exc).replace(td,"<temp>")[-360:]
+    if keep and all(p["status"]=="PASS" for p in output["profiles"].values()):
+        files={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(keep.iterdir())}
+        output["fixtures"]=files
+        with (keep/"manifest.json").open("x",encoding="utf8",newline="\n") as f:
+            json.dump(output,f,indent=2)
+            f.write("\n")
     print(json.dumps(output,indent=2))
     return 0 if all(p["status"]=="PASS" for p in output["profiles"].values()) else 1
 
 
 if __name__=="__main__":
-    raise SystemExit(main())
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--keep",type=Path,help="Create a new directory for the test clips, PCM copies and digest list")
+    raise SystemExit(main(parser.parse_args().keep))

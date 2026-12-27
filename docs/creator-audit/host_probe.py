@@ -34,7 +34,21 @@ def cli(*args):
     return json.loads(subprocess.check_output([str(TS), *args], timeout=12, stderr=subprocess.DEVNULL))
 
 
-def status():
+def authorized_android(info, connections):
+    # Only the named, authorized second device. Never persist addresses, names, owners or keys.
+    match=[p for p in (info.get("Peer") or {}).values() if p.get("OS","").lower()=="android" and
+           any("pixel" in n.lower() for n in (p.get("HostName",""),p.get("DNSName","").split(".")[0]))]
+    if len(match)!=1:
+        return {"matched":len(match)}
+    peer=match[0]
+    addrs=set(peer.get("TailscaleIPs") or [])
+    owned=[c for c in connections if c.status=="ESTABLISHED" and c.laddr.port==3773 and
+           c.raddr and c.raddr.ip in addrs]
+    return {"matched":1, "online":bool(peer.get("Online")), "active":bool(peer.get("Active")),
+            "established_to_t3_tcp":len(owned)}
+
+
+def status(connections=()):
     info = cli("status", "--json")
     own = next((ip for ip in info.get("TailscaleIPs", [])
                 if ipaddress.ip_address(ip) in ipaddress.ip_network("100.64.0.0/10")), None)
@@ -48,7 +62,8 @@ def status():
     return own, {"state": info.get("BackendState"), "online": info["Self"].get("Online"),
                  "version": info.get("Version", "").split("-")[0], "peers": len(peers),
                  "online_peers": sum(bool(p.get("Online")) for p in peers),
-                 "serve_rules_to_default_http": matches}
+                 "serve_rules_to_default_http": matches,
+                 "authorized_pixel":authorized_android(info,connections)}
 
 
 def local_html(addr):
@@ -69,13 +84,15 @@ def local_html(addr):
 def sample(root):
     ps = check_runtime()
     record = dict(utc=utc(), kind="Windows host only")
+    live=[c for c in ps.net_connections(kind="tcp4") if c.laddr.port==3773]
+    listeners=[c for c in live if c.status=="LISTEN"]
+    t3_pid=(listeners[0].pid if len(listeners)==1 and listeners[0].pid
+            and Path(ps.Process(listeners[0].pid).exe()).resolve()==EXE.resolve() else None)
     try:
-        own, record["tailscale"] = status()
+        own, record["tailscale"] = status([c for c in live if t3_pid and c.pid==t3_pid])
     except (KeyError, ValueError, OSError, subprocess.SubprocessError) as ex:
         own, record["tailscale"] = None, {"error": type(ex).__name__}
-    listeners = [c for c in ps.net_connections(kind="tcp4")
-                 if c.status == "LISTEN" and c.laddr.port == 3773]
-    if len(listeners) == 1 and listeners[0].pid and Path(ps.Process(listeners[0].pid).exe()).resolve() == EXE.resolve():
+    if t3_pid:
         record["t3"] = {"owner": EXE.name, "wildcard_v4": listeners[0].laddr.ip == "0.0.0.0",
                         "loopback": local_html("127.0.0.1"), "own_tail_address": local_html(own)}
     else:

@@ -1,5 +1,6 @@
 """Smoke-test the already-installed T3 Linux runtime with a disposable, unconnected profile."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import contextlib
 import datetime
 import hashlib
@@ -14,11 +15,13 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 
 ARCHIVE = Path("/mnt/c/Users/ianmy/AppData/Local/Programs/t3code/resources/wsl-runtime.tar.gz")
 SHA = "f1ba7ef3a640126cfdffd328e2ddbc3d634aa251189889f10b2242a481d413ca"
 BASE = "t3-0.1.16-linux-x64"
+OUTPUT = threading.Lock()
 
 
 def now():
@@ -30,8 +33,13 @@ def require(condition, reason):
         raise RuntimeError(reason)
 
 
+def write_line(line):
+    with OUTPUT:
+        print(line.rstrip("\r\n"),flush=True)
+
+
 def emit(event, **row):
-    print(json.dumps(dict(event=event,utc=now(),**row)),flush=True)
+    write_line(json.dumps(dict(event=event,utc=now(),**row)))
 
 
 def html(port):
@@ -127,6 +135,24 @@ def server(rt):
         require(not html(port),"Listener remained after test server stopped")
 
 
+def relay_trial(lines,rt,port):
+    # An in-flight CLI check must never delay the fault markers seen by Windows.
+    def observe(tag):
+        if tag=="down":
+            time.sleep(1)
+        emit("t3_linux_sample",phase=tag,**public_sample(rt,port))
+    with ThreadPoolExecutor(max_workers=1) as checks:
+        futures=[]
+        for line in lines:
+            write_line(line)
+            tag=json.loads(line).get("row",{}).get("event")
+            if tag in ("initial","kiosk_process_exit_15s","sway_exit","coordinator_exit",
+                       "down","during","still_down","restored"):
+                futures.append(checks.submit(observe,tag))
+        for future in futures:
+            future.result()
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exercise",action="store_true",help="While the test server runs, execute the fixed KVM lab")
@@ -170,13 +196,7 @@ def main():
                 lab=Path(__file__).resolve().with_name("lab.py")
                 cmd=[sys.executable,"-IB",str(lab),*args.proof]
                 with subprocess.Popen(cmd,stdout=subprocess.PIPE,text=True) as proc:
-                    for line in proc.stdout:
-                        print(line,end="",flush=True)
-                        event=json.loads(line)
-                        tag=event.get("row",{}).get("event")
-                        if tag in ("initial","kiosk_process_exit_15s","sway_exit","coordinator_exit",
-                                   "down","still_down","restored"):
-                            emit("t3_linux_sample",phase=tag,**public_sample(rt,port))
+                    relay_trial(proc.stdout,rt,port)
                 require(proc.returncode==0,"KVM exercise failed")
         emit("t3_stopped")
     emit("t3_temp_removed",removed=not Path(td).exists())

@@ -1,0 +1,169 @@
+"""Boot only a disposable qcow2 child of a hash-identified, networkless HIVE proof image."""
+import argparse
+import base64
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+import tempfile
+import threading
+import time
+
+HERE = Path(__file__).resolve().parent
+IMAGE = HERE.parents[1]/"os-image/debian13_desktop"
+UNIT = """[Unit]
+Description=Creator continuity exercise on a disposable proof overlay
+ConditionVirtualization=vm
+ConditionPathExists=!/etc/initrd-release
+ConditionPathExists=/etc/systemd/system/hexgenie-focus6-proof.service
+After=hexgenie-healthcheck.service
+Requires=hexgenie-healthcheck.service
+Before=hexgenie-focus6-proof.service
+
+[Service]
+Type=oneshot
+ImportCredential=hx.guest
+ImportCredential=hx.media
+ImportCredential=hx.editor
+ExecStart=/usr/bin/python3 -IB %d/hx.guest
+TimeoutStartSec=840
+StandardOutput=journal+console
+"""
+
+
+def require(ok, why):
+    if not ok:
+        raise SystemExit(why)
+
+
+def message(event, **values):
+    stamp = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+    print(json.dumps(dict(event=event, observed_utc=stamp, **values)), flush=True)
+
+
+def trial_parameters():
+    # systemd 257 accepts transient QA units and data through QEMU SMBIOS type 11.
+    # There is no disk edit, login override, host port mapping, or change to the production payload.
+    data = {"systemd.extra-unit.hx-creator-audit.service": UNIT.encode(),
+            "systemd.unit-dropin.multi-user.target": b"[Unit]\nWants=hx-creator-audit.service\n",
+            "hx.guest": (HERE/"guest_check.py").read_bytes(), "hx.media": (HERE/"media_probe.py").read_bytes(),
+            "hx.editor": (HERE/"editor_probe.py").read_bytes()}
+    args = ["-smbios", "type=1,product=HX-Creator-Proof"]
+    for k,v in data.items():
+        value = base64.b64encode(v).decode("ascii")
+        args += ["-smbios", f"type=11,value=io.systemd.credential.binary:{k}={value}"]
+    require(sum(map(len,args)) < 60000, "SMBIOS test payload too large")
+    return args
+
+
+def relay(serial, finished):
+    # Forward only our fixed test records. Never print the full console or any credentials.
+    offset, pending = 0, b""
+    while True:
+        last = finished.is_set()
+        if serial.exists():
+            with serial.open("rb") as f:
+                f.seek(offset)
+                pending += f.read()
+                offset = f.tell()
+            lines = pending.split(b"\n")
+            pending = lines.pop()
+            for line in lines:
+                if b"HX_CREATOR:" in line:
+                    try:
+                        row = json.loads(line.split(b"HX_CREATOR:",1)[1])
+                        message("guest", row=row)
+                    except (ValueError, UnicodeError):
+                        message("unreadable_marker")
+        if last:
+            break
+        finished.wait(.25)
+
+
+def idle():
+    for cmd in Path("/proc").glob("[0-9]*/comm"):
+        try:
+            name = cmd.read_text().strip()
+            if name.startswith("python"):
+                script = next((Path(p.decode()).name for p in cmd.with_name("cmdline").read_bytes().split(b"\0")
+                               if p.endswith(b".py")), "")
+                require(script not in ("disk_builder.py","kvm_runner.py","lab.py") or int(cmd.parent.name)==os.getpid(),
+                        "Wait for the active image operation to finish.")
+        except (OSError,UnicodeError):
+            continue
+        require(not name.startswith("qemu-system"),"Wait for the other VM to finish.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("slot")
+    parser.add_argument("commit")
+    parser.add_argument("sha256")
+    a = parser.parse_args()
+    require(sys.platform == "linux" and os.getuid() != 0 and Path.home() == Path("/home/hexgenie"),
+            "Use only the unprivileged hexgenie WSL account.")
+    require(re.fullmatch("[a-z][a-z0-9-]{1,63}",a.slot) and re.fullmatch("[a-f0-9]{40}",a.commit)
+            and re.fullmatch("[a-f0-9]{64}",a.sha256), "Invalid slot, commit or SHA-256")
+    os.environ["HX_BUILD_SLOT"] = a.slot
+    sys.path.insert(0,str(IMAGE))
+    import kvm_runner as k
+    import disk_builder as d
+    d.guard()
+    idle()
+    require(os.statvfs("/mnt/d").f_bavail*os.statvfs("/mnt/d").f_frsize >= 5_000_000_000, "Low D: space")
+    require(k.WORK == Path.home()/("hx-isolated-"+a.slot), "Unexpected workspace")
+    doc = k.WORK/"build-result.json"
+    for path in (doc,k.RAW):
+        require(stat.S_ISREG(path.lstat().st_mode) and path.resolve() == path, "Require plain proof files")
+    build = json.loads(doc.read_bytes())
+    source = build["payload"]["provenance"]
+    require(build["pass"] is True and build["build_mode"] == "proof"
+            and build["include_test_overlay"] is True and source["source_commit"] == a.commit
+            and source["tree_dirty"] is False and Path(build["raw"]) == k.RAW
+            and build["raw_sha256"] == a.sha256, "Not the approved clean proof build")
+    message("checking",commit=a.commit,slot=a.slot,raw=a.sha256)
+    before = k.sha256_file(k.RAW)
+    require(before == a.sha256,"Backing digest mismatch")
+    idle()
+    d.guard()
+    try:
+        with tempfile.TemporaryDirectory(prefix="creator-",dir=k.WORK) as tmp:
+            folder = Path(tmp)
+            trial, serial = folder/"trial.qcow2", folder/"serial.log"
+            meta = k.create_trial(trial)
+            # No RAUC test bundle, network device, shared folder, USB, real GPU or physical disk.
+            argv = k.boot_argv(3,serial,trial=trial) + trial_parameters()
+            require(argv[argv.index("-nic")+1] == "none" and argv.count("-drive")==1
+                    and "format=qcow2" in argv[argv.index("-drive")+1] and
+                    meta["full-backing-filename"] == str(k.RAW), "unsafe launch")
+            message("launch", format=meta["format"], scripts={n:k.sha256_file(HERE/n)
+                for n in ("guest_check.py","media_probe.py","editor_probe.py","lab.py")})
+            done = threading.Event()
+            watcher = threading.Thread(target=relay,args=(serial,done),daemon=True)
+            watcher.start()
+            try:
+                rc, err, wall, content = k.run_qemu(argv,serial,960)
+            finally:
+                done.set()
+                watcher.join()
+            health = k.marker(content,"HX_HEALTH:") or {}
+            ok = rc == 0 and health.get("pass") is True and '"event":"finished"' in content
+            # Only preserve startup and failure descriptions relevant to this test service.
+            details = [] if ok else [s[:320] for s in content.splitlines()
+                if any(p in s for p in ("hx-creator-audit","hx.guest","SMBIOS","Refusing to run",
+                    "Failed at step","credential","Traceback","SyntaxError","ImportError")) and len(s)<1024][-14:]
+            message("vm_end",rc=rc,wall=wall,health=health.get("pass"),completed=ok,
+                    stderr=err[:320] if "io.systemd.credential" not in err else "SMBIOS argument rejected",
+                    lab_messages=details,console_sha256=k.sha256_file(serial))
+    finally:
+        after = k.sha256_file(k.RAW)
+        message("backing",sha256=after,unchanged=before==after)
+        require(before == after,"Backing changed")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
