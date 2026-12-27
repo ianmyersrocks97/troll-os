@@ -195,8 +195,8 @@ def exercise(folder,windows):
             "scope":"Six seconds of generated sources and a programmed substitution. No OBS, hardware, live input, GPU or broadcast."}
 
 
-def main():
-    parser=argparse.ArgumentParser(description=__doc__)
+def main(exercise_fn=exercise, description=__doc__):
+    parser=argparse.ArgumentParser(description=description)
     parser.add_argument("bench",choices=["windows","debian-wsl"])
     args=parser.parse_args()
     need(sys.flags.isolated and sys.dont_write_bytecode and __debug__,"Use python -IB")
@@ -232,7 +232,7 @@ def main():
             os.environ.update(HOME=td,LANG="C",TMPDIR=td,PATH="/usr/bin:/bin:/usr/lib/wsl/lib",XDG_CACHE_HOME=td+"/cache")
             prepare(root)
             os.environ["PATH"]=td+":"+os.environ["PATH"]
-        result=exercise(root,windows)
+        result=exercise_fn(root,windows)
     need(not root.exists(),"Lab files left behind")
     print(json.dumps(dict(bench=args.bench,removed=True,**result)))
 
