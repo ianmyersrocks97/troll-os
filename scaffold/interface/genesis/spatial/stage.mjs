@@ -7,6 +7,7 @@ import {drawLinks} from './navigation.mjs'
 import {createSpace} from './space.mjs'
 import {createActorClock,cadenceFor,POSE_MS,CADENCE,LIFE_MS,stepBreathe} from './actor-clock.mjs'
 import {DOLLY_MS} from './tree-fx.mjs'
+import {CARVED} from './relief-pack.mjs'
 
 const clamp=x=>Math.max(-1,Math.min(1,x))
 export function createStage(canvas,read,report,cues={}){
@@ -128,7 +129,7 @@ export function createStage(canvas,read,report,cues={}){
     const c=press.ctx
     c.setTransform(c.canvas.width/1200,0,0,c.canvas.height/675,0,0)
     if(!partly){c.fillStyle='#060411';c.fillRect(0,0,1200,675)}
-    let anchors,source='illustration',triangles=0,drawCalls=0,glyph
+    let anchors,source='illustration',triangles=0,drawCalls=0,glyph,absent=[]
     if(actual==='3D'){
       try{
         const showPart=(area,pixels,drawn)=>{
@@ -149,9 +150,17 @@ export function createStage(canvas,read,report,cues={}){
         if(result.alive&&!still&&!beatTimer&&(space.moving||now<awake))
           lifeTimer=setTimeout(()=>{lifeTimer=0;actorMoved()},Math.max(4,1000/(space.moving?CADENCE.walk:CADENCE['3D'])-(performance.now()-now)))
         if(partly){spent=performance.now()-start;return}
-        ;({anchors,source,triangles,drawCalls,glyph}=result)
+        ;({anchors,source,triangles,drawCalls,glyph,absent=[]}=result)
         if(source==='board-relief')reason='Board drawing · pack unavailable'
-        if(source==='local-fallback')reason='Local sculpture · pack unavailable'
+        if(source==='local-fallback'){
+          reason='Local sculpture · pack unavailable'
+          // The later guides were never carved: with their drawing gone too, nobody stands here to turn around.
+          if(s.artError&&!CARVED.includes(s.guide.id)){
+            reason='Guide figure unavailable'
+            actual=view.style='2.5D'
+            source='illustration'
+          }
+        }
       }catch{
         reason=fallback('3D interrupted')
         actual=view.style='2.5D'
@@ -161,7 +170,8 @@ export function createStage(canvas,read,report,cues={}){
       anchors=drawReel(c,view,angle)
       source='scene-plates'
     }else if(actual!=='3D'){
-      if(actual==='2.5D'&&s.images&&s.guide.id!=='poseidon')source='board-portrait'
+      absent=s.images?[]:actual==='2.5D'&&s.relief?['prop']:['guide','prop']      // a star stands where a drawing is missing
+      if(actual==='2.5D'&&s.images)source='board-portrait'
       else if(actual==='2.5D'&&s.relief)source='baked-pose'
       // For a detail shot change the virtual framing, never stretch a drawing.
       c.save()
@@ -180,7 +190,7 @@ export function createStage(canvas,read,report,cues={}){
     const info=press.print({palette:s.palette,contrast:s.contrast,entrance:glyph??entrance,reuse:stable,extreme:actual==='Extreme ASCII',plate:actual!=='3D'||reel,
       exposure:reel?1.46:actual==='3D'?1:1.12})
     display={actual,anchors,graph,reel}
-    report({actual,reason,source,frames:++frames,...info,triangles,drawCalls,
+    report({actual,reason,source,absent,frames:++frames,...info,triangles,drawCalls,
       ms:performance.now()-start},anchors)
   }
 
@@ -214,8 +224,10 @@ export function createStage(canvas,read,report,cues={}){
     }else set(0,0)
   }
   canvas.onpointerdown=e=>{
-    dragged=false;wake()
-    if(!canMove()||e.button!==0||drag)return
+    wake()
+    if(drag)return                       // a second finger: the first still owns the move, and its last frame
+    dragged=false
+    if(!canMove()||e.button!==0)return
     try{canvas.setPointerCapture(e.pointerId)}catch{return}
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,u:tilt.x,v:tilt.y}
     reset=null

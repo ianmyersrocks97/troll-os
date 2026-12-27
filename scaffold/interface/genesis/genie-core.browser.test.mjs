@@ -428,3 +428,11 @@ test('B1: the 2D Genie draws finite ASCII emoticon glyphs and visible bright pix
   assert.ok(probe.drawn.includes(':')&&probe.drawn.includes(')'),'expected :) face drawn, got: '+JSON.stringify(probe))
   assert.ok(probe.maxLuma>180,'expected bright rendered visor pixels (>180), got '+probe.maxLuma)
 })
+
+test('a shape somebody asks for outlives the idle act that was showing the same one',{timeout:90000},async t=>{
+  const p=await open(t),shape=()=>p.evaluate(()=>genieStats.shape)
+  await p.waitForFunction(()=>genieStats.shape==='genie-yawn',null,{timeout:60000})      // the first idle act, after 45 s alone
+  await command(p,'yawn')
+  await p.waitForTimeout(8500)                                                     // the act itself would have ended by now
+  assert.equal(await shape(),'genie-yawn')
+})
