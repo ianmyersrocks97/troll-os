@@ -117,12 +117,11 @@ def check_bus(buf,seconds,expected):
     a.frombytes(buf)
     if sys.byteorder!="little":
         a.byteswap()
-    need(abs(len(a)-48000*seconds)<=4096,"Audio duration differs by over 4096 samples")
-    for i in range(seconds*2):
-        center=i*24000+12000
-        heard=detect(a[center-2400:center+2400])
+    need(0<=len(a)-48000*seconds<=4096,"Audio is short or has over 4096 padding samples")
+    for i in range(seconds*10):
+        heard=detect(a[4800*i:4800*(i+1)])
         need(heard==expected,f"Unexpected route at window {i}, expected {expected}, heard {heard}")
-    return {"bus":expected,"decoded_samples":len(a),"windows":seconds*2}
+    return {"bus":expected,"decoded_samples":len(a),"windows":seconds*10}
 
 
 def inspect(path,mode):
@@ -166,7 +165,11 @@ def convert_windows(source,mode):
 def convert_cpu(source,mode):
     if mode=="Review":
         dest=source.with_suffix(".mp4")
-        ff("-xerror","-threads","2","-ss","1","-i",source,"-t","4","-map","0:v:0","-map","0:a:0",
+        # This fixture starts video at PTS 0. Count pictures and use the source clock for the program mix.
+        # A 1 s input seek plus a 4 s output limit gave only 119 decoded frames on Debian 7.1.5.
+        ff("-xerror","-threads","2","-copyts","-i",source,"-map","0:v:0","-map","0:a:0",
+           "-vf","trim=start_frame=30:end_frame=150,settb=1/30,setpts=N",
+           "-af","atrim=start=1:end=5,asetpts=N/SR/TB","-r","30","-fps_mode","cfr",
            "-c:v","libx264","-threads","2","-preset","veryfast","-crf","18","-pix_fmt","yuv420p",
            "-c:a","aac","-ar","48000","-b:a","192k","-movflags","+faststart",dest)
     else:
