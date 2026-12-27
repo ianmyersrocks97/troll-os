@@ -151,6 +151,196 @@
   "paid_usd: subscription (not metered per call)"
  ],
  "card": "given back; last ledger line of this lane is job-done 2026-12-27T00:34:29Z; gpt-oss-20b is loaded",
- "blocker": "needs: the owner's look at both sheets",
- "next_action": "The owner looks at skadi-pictures.jpg and bastet-pictures.jpg and says yes or no per god."
+ "blocker": "needs: the owner's look at the run 2 sheets",
+ "next_action": "The owner looks at skadi-run2-pictures.jpg, bastet-run2-pictures.jpg and wolf-pictures.jpg and says yes or no per creature.",
+ "run_2": {
+  "brief": [
+   "D:/hive-work/focus21-briefs/1226/RUN-HIVE-GODS-2.md",
+   "D:/hive-work/focus21-briefs/1226/RUN-HIVE-GODS-2-PROMPT-ENGINE.md"
+  ],
+  "status": "NOT_RUN",
+  "status_note": "Wishes to pictures done; waits for the owner's look. Not reviewed by another model family. Nothing pushed or merged; no seen code, no mesh.",
+  "source_commit": "db81849e01af676a4fc9d1cc8f2e5efb51671e55",
+  "commits": [
+   "96edb3fc9384dd1a529afb663576d0cd2dd316a7",
+   "bebbe38acca59ae8d3d08d69e7cf75259fe35648",
+   "3481a9192b09ce15810dc94b1fde8bf3c564cdc9",
+   "005039b5800f4070dc749a08608175c3dd6e6422",
+   "ca8ebbe39167d72854bd834cfe3d3ebc063027e4",
+   "1784528cd75460d0b6c31884ea8a9adc508089cb",
+   "276836e341e5eacae14445a9dcb766a449f7574a",
+   "924e4bc53bb1226aa26f490cd147d1f92c631481",
+   "db81849e01af676a4fc9d1cc8f2e5efb51671e55"
+  ],
+  "steps": {
+   "skadi": {
+    "1_wish_to_order": "PASS",
+    "2_pictures": "PASS",
+    "3_owner_looks": "NOT_RUN",
+    "4_meshes": "NOT_RUN",
+    "5_body": "NOT_RUN",
+    "6_face": "NOT_RUN",
+    "7_pack": "NOT_RUN",
+    "8_customize": "NOT_RUN",
+    "9_world_tree": "NOT_RUN"
+   },
+   "bastet": {
+    "1_wish_to_order": "FAIL",
+    "2_pictures": "FAIL",
+    "3_owner_looks": "NOT_RUN",
+    "4_meshes": "NOT_RUN",
+    "5_body": "NOT_RUN",
+    "6_face": "NOT_RUN",
+    "7_pack": "NOT_RUN",
+    "8_customize": "NOT_RUN",
+    "9_world_tree": "NOT_RUN"
+   },
+   "wolf": {
+    "1_wish_to_order": "PASS",
+    "2_pictures": "PASS",
+    "3_owner_looks": "NOT_RUN",
+    "4_meshes": "NOT_RUN",
+    "5_body": "NOT_RUN",
+    "6_face": "NOT_RUN",
+    "7_pack": "NOT_RUN",
+    "8_customize": "NOT_RUN",
+    "9_world_tree": "NOT_RUN"
+   }
+  },
+  "step_notes": {
+   "skadi": "Try 3 of 3; try 1 bad pictures, try 2 order refused. Weak: cape split from behind, shoulder plates only from behind.",
+   "bastet": "Try 3 of 3; try 1 order refused. Orders are valid but describe no sistrum; clothes modern, black hands, an unasked tail.",
+   "wolf": "Try 1. Weak: tail between the hind legs from behind.",
+   "all": "PASS and FAIL are the builder's look, not the owner's."
+  },
+  "prompt_engine": {
+   "wolf": "better",
+   "skadi": "better in try 3, worse in try 1",
+   "bastet": "no better overall; clothes in try 3 worse",
+   "caveat": "Same seed, but one picture set each, up to 3 tries against 1, and the code was repaired between tries: a hint, not a proof."
+  },
+  "open_problems": [
+   "gpt-oss-20b does not know how a sistrum is built; it needs a source or a reference picture.",
+   "The must-have check compares words, not meaning.",
+   "Stages 2 and 3 exist only as one fixed step for creatures.",
+   "An animal has no skeleton yet: ANIMAL-BODY-PLAN.md."
+  ],
+  "deviations": [
+   "Hours over the default limits.",
+   "768 output tokens for thoughts on top of the router's 768, for this caller only.",
+   "Media lane: no pinned memory, longer start and stop times, more restarts.",
+   "Builder's broad searches over D: slowed the PC for about 30 minutes.",
+   "1784528c holds a broken test line, repaired in 276836e3."
+  ],
+  "changed_paths": [
+   "docs/prompt-ir/BUILD_PLAN.md",
+   "pipelines/pantheon_3d/ADR.md",
+   "pipelines/pantheon_3d/generate_gods.py",
+   "pipelines/pantheon_3d/make_god.py",
+   "scaffold/exec_graph/__main__.py",
+   "scaffold/exec_graph/examples/animal.json",
+   "scaffold/exec_graph/examples/god.json",
+   "scaffold/exec_graph/god_driver.py",
+   "scaffold/exec_graph/test_god_driver.py",
+   "scaffold/gateway/media_lane.py",
+   "scaffold/prompt_ir/README.md",
+   "scaffold/prompt_ir/creation.py",
+   "scaffold/prompt_ir/fixtures/models.json",
+   "scaffold/prompt_ir/test_creation.py",
+   "scaffold/prompt_ir/wording.py",
+   "scaffold/v4_runtime/intent_planner.py",
+   "scaffold/v4_runtime/test_intent_planner.py"
+  ],
+  "checks": {
+   "prompt_ir, exec_graph, planner, router, media lane": "278 passed, 1 skipped; run on the content of source_commit"
+  },
+  "artifacts": [
+   {
+    "path": "D:/outputs/hive-god-test/ANIMAL-BODY-PLAN.md",
+    "sha256": "8fafd71ac5f9aa8d78ec8db5886d46361cc3f2d91e3ef7d2af0f56c2bfc08839"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/bastet-run2-comparison.jpg",
+    "sha256": "8dcc0a63c4e555b55bbd2288a1673e8c766e63b8cde814e661e17a590080f2c3"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/bastet-run2-engine1-wish.json",
+    "sha256": "e15bb5e2fb93faf7a47caa8c439559c6a1a31852c65858426b9cc45ea198691e"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/bastet-run2-engine2-wish.json",
+    "sha256": "cafbd0ffefc3557035159ecaf5ef73d3e588d9cff4c5fd2843f663eb8585263c"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/bastet-run2-engine3-wish.json",
+    "sha256": "a2ef8bd5ac2dfcd1d2be9b6d0d90ef3d90dfeb0587802235af2875ffd9d610f4"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/bastet-run2-pictures.jpg",
+    "sha256": "86fae9e8f21a22bac1ca8109244495ff4fb5b828553fbdb4e25aefe685b133d2"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/bastet-run2-try1-wish.json",
+    "sha256": "346db004ef55335bacbf540bf9d95f3c61522d78c72320947c18fbd38029d39b"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/bastet-run2-wish.json",
+    "sha256": "0acbdb31a13a4c7c6606601462122f6333212b213160e8f902e212e2c0bc0289"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/LOG-run2.md",
+    "sha256": "fd54cbf29d1d94191e7aab9b8b2abe43b865695187aa756324794bb0da0d8591"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/skadi-run2-comparison.jpg",
+    "sha256": "6112c85141d371f3cc855198b98bce1bb0c562dd9e34a4f1c4dbfbd42a390c37"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/skadi-run2-engine1-wish.json",
+    "sha256": "047502a9c93ecc811928157da9011fbac526246a270c8a6973a2c089a824fabd"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/skadi-run2-engine2-wish.json",
+    "sha256": "ff43761ae032ab030fc949da554322f3a1c060adb59054766cc749293ca5f863"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/skadi-run2-engine3-wish.json",
+    "sha256": "db571dbff353f360d56096a2c2e6bd8a67c86e9192bb3c0605398e8811f7efc6"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/skadi-run2-pictures.jpg",
+    "sha256": "51c9e7c29a71ba54325f90a623e26de0c4a48d41b47ad0faf3f2faa6d53351c2"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/skadi-run2-try1-wish.json",
+    "sha256": "70fa92c156d104e268d816e68fecf850d7fb806c6048d47a17b92a8204a88ca9"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/skadi-run2-wish.json",
+    "sha256": "649d6f32875921162a05ec909b65f4104e03753cb34f335785349e81b0ad7eef"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/wolf-comparison.jpg",
+    "sha256": "2e670e0c04e236afd6f4d81767fd6c0db2a3d9af84f647cdd84fa311e1a85fe7"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/wolf-pictures.jpg",
+    "sha256": "e672c94c402e868aa385f99e0e3d86200d8a3503b86974c7b3eafa430ef047ab"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/wolf-run2-engine1-wish.json",
+    "sha256": "3dd0754a678521a2714031cb69ba89f41b6eb69da25ce903dc6106a6eee1aff4"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/wolf-run2-try1-wish.json",
+    "sha256": "752d27fe0586f52c7ccda02a00cc7300eaef7f42ac8168b531640f5b2d7b92e4"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/wolf-run2-wish.json",
+    "sha256": "bec3fb861441242a1d1f8b6017a8ce2db4eeec306ae19f011923f36d9cb8fd29"
+   }
+  ],
+  "card": "given back; last ledger line of this lane is job-done 2026-12-27T06:58:55Z; gpt-oss-20b is loaded",
+  "blocker": "needs: the owner's look at the three sheets"
+ }
 }
