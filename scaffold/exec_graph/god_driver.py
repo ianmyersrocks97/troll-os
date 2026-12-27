@@ -20,6 +20,7 @@ from typing import Any
 from scaffold.adapters_factory.media_3d import sha256_file
 from scaffold.exec_graph.blender_driver import _one
 from scaffold.exec_graph.graph import Action, GraphError
+from scaffold.prompt_ir.creation import Recipe
 
 HANDSFREE_LEVEL = "H0"
 DATA_CLASS_MAX = "P1"
@@ -50,15 +51,18 @@ GUIDE = (
 )
 ANIMAL_GUIDE = (
     "The order goes to a painter who paints only what the words name. Keep everything the WISH asks for, in its own words, and fill in the rest from the real animal.\n"
-    "look: one line, 50 to 80 words, under 600 characters, visible things only, no name: which animal, no article, with its size and build; its coat with colour, length and markings; head, ears, muzzle and colour of the eyes; "
-    "legs and paws or hooves; the tail; last whatever makes it special, with its size, shape and colour and exactly where on the body it grows: on head, neck, shoulders, back or tail, firmly attached, "
+    "look: one line, 50 to 80 words, under 600 characters, visible things only, no name: its size and build; its coat with colour, length and thickness as the real animal has it; head, ears, muzzle and colour of the eyes; "
+    "legs and paws or hooves; the tail, as long and as full as the real one; last whatever makes it special, with its size, shape and colour and exactly where on the body it grows: on head, neck, shoulders, back or tail, firmly attached, "
     "never loose in the air, never on or between the legs. It has exactly four legs, one head and one tail. No posture, action, mood, person, second animal or background.\n"
-    "name: a short name of its own for this creature. colour: of the light around it. seed: any number."
+    "animal: the kind of animal the WISH names, by its plain usual name only, without magic, material or colour. name: a short name of its own for this creature. colour: of the light around it. seed: any number."
 )
 # What kind of body a wish asks for -> the recipe, the driver's rule for its order, and the guide. "other" has none yet and is refused.
 LEGS = ("In the WISH somebody asks for one being. How does the body of that being stand? two: upright on two legs like a person; every god, goddess, spirit or person does, also with an animal's head, "
         "and also when an animal belongs to them. four: on four legs, as a real four-legged animal does. other: neither, such as a bird, a snake or a fish.")
-BODIES = {"two": (RECIPE, lambda job: _order(job), GUIDE), "four": (RECIPE.with_name("animal.json"), lambda job: _order(job, make_god.check_animal), ANIMAL_GUIDE)}
+BODIES = {
+    "two": Recipe(json.loads(RECIPE.read_text("utf8")), lambda job: _order(job), GUIDE, make_god.PAINTER, make_god.words),
+    "four": Recipe(json.loads(RECIPE.with_name("animal.json").read_text("utf8")), lambda job: _order(job, make_god.check_animal), ANIMAL_GUIDE, make_god.PAINTER, make_god.words),
+}
 
 
 def stage(name: str, python: Path, job: Path) -> None:

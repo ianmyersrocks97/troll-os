@@ -81,9 +81,12 @@ look at `DIR/steps/n1_pictures/LOOK_AT_THIS.png`, then run `DIR/graph.json` agai
   `face_landmarker.task` in that environment's top folder.
 
 ### From a plain wish (26 December)
-`python -m scaffold.exec_graph wish "Make me ..." --folder DIR`: HIVE's local model fills in the order (`IntentPlanner.fill`), `make_god.check` judges it, a refused order goes
+`python -m scaffold.exec_graph wish "Make me ..." --folder DIR`: the prompt engine (`scaffold/prompt_ir/creation.py`) sorts the wish into must-haves in its own words, facts
+the model adds, and open questions; it picks two or four legs; then HIVE's local model fills in the order (`IntentPlanner.fill`), the check judges it, a refused order goes
 back with the reason (three tries), then the pictures are painted and the run stops for somebody to look. `DIR/wish.json` keeps every question and raw answer. `GUIDE` in
 `god_driver.py` says what a painter needs in an order. Nobody edits an order: when it is no good, improve `GUIDE` or the check and start again from the wish.
+Each prompt is worded for the model that reads it, from `scaffold/prompt_ir/fixtures/models.json`; what the painter was told is in the picture job's `words.json`. `--seed` is for
+comparing two pictures.
 `hem()` measures where a long robe ends, so `robe` in `MARKS` is only needed where it is wrong.
 
 ### What nine more taught us (26 December)

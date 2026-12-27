@@ -173,7 +173,7 @@ BEAST = json.loads((Path(__file__).parent / "examples/animal.json").read_text(en
 BEAST_ORDER = {k: v["value"] for k, v in BEAST["parameters"].items() if k != "seen"}
 
 
-@pytest.mark.parametrize("change", [{"name": "../out"}, {"name": "zeus"}, {"look": "short"}, {"look": "a large grey horse rearing on its hind legs"}, {"look": "a brown bear with open mouth and white teeth"},
+@pytest.mark.parametrize("change", [{"name": "../out"}, {"name": "zeus"}, {"animal": "Ice, wolf!"}, {"look": "short"}, {"look": "a large grey horse rearing on its hind legs"}, {"look": "a brown bear with open mouth and white teeth"},
                                     {"colour": "red"}, {"seed": -1}, {"seed": True}, {"body": "gaia"}, {"look": None}])
 def test_a_bad_animal_order_is_refused(change):
     with pytest.raises(G.GraphError):
@@ -203,30 +203,35 @@ def test_an_animal_graph_stops_until_somebody_looked(god):
 def test_an_animal_is_painted_from_the_side_first_and_a_god_gets_his_own_back(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(D.PIPELINE))
     import generate_gods as gg
+    from PIL import Image
     asked = []
 
     def edit(prompt, images, *_):
         asked.append((prompt, images))
         made = tmp_path / f"{len(asked)}.png"
-        from PIL import Image
         Image.new("RGB", (64, 82), "grey").save(made)
         return made
-    for name, new in (("edit", edit), ("upload", lambda path, name: name), ("COORDINATION", tmp_path / "none"), ("GODS", None), ("REFS", None), ("WORK", None), ("TURN", None), ("STAGES", None),
+    for name, new in (("edit", edit), ("upload", lambda path, name: name), ("COORDINATION", tmp_path / "none"), ("GODS", None), ("REFS", None), ("WORK", None), ("TURN", None), ("STAGES", None), ("SERVED", [make_god.PAINTER]),
                       ("main", lambda: [gg.STAGES[sys.argv[1]](n, s, 1, False) for n, s in gg.GODS.items()])):
         monkeypatch.setattr(gg, name, new)
     monkeypatch.setattr(sys, "argv", [])
     beast = tmp_path / "beast"
     beast.mkdir()
-    (beast / "gods.json").write_text(json.dumps({"mossback": {"look": BEAST_ORDER["look"]}}))
+    (beast / "gods.json").write_text(json.dumps({"mossback": {"animal": BEAST_ORDER["animal"], "look": BEAST_ORDER["look"]}}))
     make_god.animal(BEAST_ORDER, beast)
-    assert [i for _, i in asked] == [[], ["mossback_left.png"], ["mossback_left.png"]] and all(make_god.STANCE in p and BEAST_ORDER["look"] in p for p, _ in asked)
+    assert [i for _, i in asked] == [[], ["mossback_left.png"], ["mossback_left.png"]] and all(make_god.STANCE in p and BEAST_ORDER["look"] in p and BEAST_ORDER["animal"] in p for p, _ in asked)
     assert (beast / "sheet.png").exists()
     asked.clear()
     root = tmp_path / "god"
     (root / "refs" / ORDER["name"]).mkdir(parents=True)
     (root / "gods.json").write_text(json.dumps({ORDER["name"]: {"crops": {}, "look": ORDER["look"], "items": {}}}))
+    Image.new("RGB", (64, 82), "grey").save(root / "refs" / ORDER["name"] / "front.png")
     make_god.on_card(ORDER, root, "pictures")
-    assert [ORDER["back"] in p for p, _ in asked] == [False, False, True]
+    assert [ORDER["back"] in p for p, _ in asked] == [False, True] and len(json.loads((root / "words.json").read_text("utf8"))["views"]) == 3
+    monkeypatch.setattr(gg, "SERVED", ["another-painter.safetensors"])
+    (root / "refs" / ORDER["name"] / "left.png").unlink()
+    with pytest.raises(RuntimeError, match="another-painter"):
+        make_god.on_card(ORDER, root, "pictures")
 
 
 def zipped(path, files):

@@ -138,6 +138,9 @@ class Graph(dict):
         return lambda slot=0: [key, slot]
 
 
+SERVED = []                                  # the models the engine says it used for the last graph
+
+
 def run(graph, limit=3600):
     """Queue one graph and return the files it saved. Models are dropped from VRAM and RAM afterwards."""
     job = http("/prompt", {"prompt": graph})["prompt_id"]
@@ -148,6 +151,7 @@ def run(graph, limit=3600):
             http("/free", {"unload_models": True, "free_memory": True})
             if done["status"]["status_str"] != "success":
                 raise RuntimeError(json.dumps(done["status"])[-3000:])
+            SERVED[:] = [n["inputs"]["unet_name"] for n in (done.get("prompt") or [0, 0, {}])[2].values() if n.get("class_type") == "UNETLoader"]
             files = [f for out in done["outputs"].values() for kind in out.values() if isinstance(kind, list)
                      for f in kind if isinstance(f, dict) and f.get("type") == "output"]
             print(f"  {time.monotonic() - start:.0f} s")

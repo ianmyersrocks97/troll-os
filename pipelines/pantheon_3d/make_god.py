@@ -24,7 +24,7 @@ SLUG = r"(?!(?:con|prn|aux|nul)$)[a-z][a-z_]{1,22}[a-z]"
 TEXT = r"[^\x00-\x1f{}]{12,600}"
 JOB = {"name": SLUG, "look": TEXT, "item": SLUG, "item_look": TEXT, "kind": r"[a-z]+", "body": SLUG, "colour": r"#[0-9A-Fa-f]{6}"}
 MAY = {"back": TEXT}                                     # what is seen from behind; orders from before 26 December have no such line
-ANIMAL = {k: JOB[k] for k in ("name", "look", "colour")}
+ANIMAL = {"name": SLUG, "animal": r"[a-z][a-z ]{1,30}[a-z]", "look": TEXT, "colour": JOB["colour"]}
 POSTURE = r"\b(sitting|lying|crouch\w*|running(?! (?:along|down|up|from|over|across))|leaping|jumping|rearing|howling|snarling|growling|roaring|bared|open (?:mouth|jaws)|(?:up|stands|standing) on (?:its |two )?hind legs|rider)\b"
 # Kind of item -> what it must be like, and the bodies whose grip and task were made for it. Bodies with marks, poses or colour repairs that
 # fit only themselves are left out, and so are Odin and Merlin: their arms and head reach out for a wide hat and wide sleeves.
@@ -41,12 +41,17 @@ HOLDS = {
 # holds a sceptre; Gaia stands with her arms as Hermes does. Her colour repairs stay with her: make_god never takes those over.
 HANDS = {("gaia", "sceptre"): "hermes"}
 # The 24 had their side views judged one by one. Here a stride in the side view gives the mesh a second pair of shoes (Thor, 26 Dec), and "the face
-# is not visible" wiped Janus' second face off the back of his head.
+# is not visible" wiped Janus' second face off the back of his head. All of this says what is there, never what is not: see PAINTER's profile.
+PAINTER = "flux-2-klein-4b-fp8.safetensors"              # what generate_gods.edit loads; every picture is checked against what the engine says it used
 TURN = {
     "left": "Rotate the same character 90 degrees: exact side profile, facing the left edge of the image, showing the left side of the body. Standing still with "
-            "both feet together, no step: the near leg completely hides the far leg, so only one leg and only one shoe can be seen.",
+            "both feet together: the near leg completely hides the far leg, so exactly one leg and one shoe can be seen.",
     "back": "Rotate the same character 180 degrees: seen exactly from behind, showing everything on the back of the head, the back and the heels. The character looks away from the camera.",
 }
+POSE = ("Full body from the top of the head to the soles of the feet, facing the camera exactly, standing upright on both feet in a symmetrical A-pose, arms straight and held away from the body "
+        "at 40 degrees, both hands empty and open with all fingers visible, legs slightly apart, neutral calm face, mouth closed.")
+LIGHT = "Large soft studio light from the front, even on all sides, on a plain flat light grey background that fills the whole picture evenly."
+STYLE = "Style: smooth, finely sculpted 3D game character render with natural painted skin, cloth, fur and metal. Mood: calm."
 # Marked by eye on finished bodies, where the lending god's marks do not fit: joints as in gods.json, robe as in pack_home.GODS (long clothes that
 # ballooned at the knee: where they end, how much they swing), views the mesh is made from. All three are always painted and looked at, but a side
 # view that still strides is left out, as for Hephaestus himself; without a mark the lending god's own views count;
@@ -69,15 +74,45 @@ LEDGER_HOURS = 6                                         # an older start withou
 
 
 STANCE = ("The animal stands still and square on level ground, all four legs straight, apart and separate, the head level and looking straight ahead, the mouth closed, the tail "
-          "held out behind, clear of the hind legs. The whole animal is in the picture, from the nose to the tip of the tail and from the highest point to the paws.")
-FUR = "Finely sculpted 3D game animal render, fur in solid clearly shaped locks, even soft studio light, no cast shadows, plain flat light grey background, nothing else in the picture."
+          "held out behind, clear of the hind legs. The whole animal is in the picture, from the nose to the tip of the tail and from the highest point to the paws, "
+          "seen from far away through a long lens, flat like a drawing in a zoology book.")
+FUR = "Style: finely sculpted 3D game animal render, fur in solid clearly shaped locks. Mood: calm."
 # Side view first: it shows the most of a four-legged body, and the other two are painted from it.
-ANIMAL_VIEWS = {
+ANIMAL_TURN = {
     "left": "Exact side profile, facing the left edge of the image, showing the left side of the body. All four legs can be counted: the far front leg and the far hind leg each stand "
             "half a step ahead of the near one, with background showing between them.",
     "front": "Rotate the same animal 90 degrees: seen exactly from the front, the face and chest towards the camera, the two front legs side by side and apart.",
-    "back": "Rotate the same animal 180 degrees from its front: seen exactly from behind, the rump and tail towards the camera, the two hind legs side by side and apart. It looks away; no face, no eyes.",
+    "back": "Rotate the same animal: seen exactly from behind, the rump and tail towards the camera, the two hind legs side by side and apart, only the back of the head and ears visible.",
 }
+
+
+def words(job, model=PAINTER):
+    """Every prompt an order becomes, worded for the model that reads it: {"model", "known", "views": {view: prompt}, "item", "subject", "unsaid"}. The prompt engine checks
+    these same words for the must-haves, and the picture stage paints from them. Raises ValueError when the reader has no room for all of it."""
+    sys.path[:0] = [p for p in (str(HERE.parents[1]),) if p not in sys.path]
+    from scaffold.prompt_ir import wording
+    reader, unsaid = wording.profile(model), []
+
+    def say(*parts):
+        text, gone = wording.say(reader, list(parts))
+        unsaid.extend(g for g in gone if g not in unsaid)
+        return text
+    if "animal" in job:
+        kind = job["animal"]
+        subject = f"One single {kind}, clearly a real {kind} in build, head, coat and tail: {job['look']}"
+        same = f"Keep it the same {kind} with the same coat, markings, colours and size"
+        return {"model": model, "known": reader["known"], "item": "", "subject": say(("subject", subject)), "unsaid": unsaid,
+                "views": {v: say(("change", "" if v == "left" else turn), ("subject", subject), ("keep", turn if v == "left" else same), ("pose", STANCE), ("light", LIGHT), ("style", FUR)) for v, turn in ANIMAL_TURN.items()}}
+    keep = ("Keep only the pose of the person in the reference image, the size, and the heights of head, shoulders, hands, hips, knees and feet in the frame. Sex, build, muscles, face, hair, clothes and colours "
+            "are all new and exactly as described here")
+    views = {"front": say(("change", "Replace the person with a completely different character."), ("subject", job["look"]), ("keep", keep), ("pose", POSE), ("light", LIGHT), ("style", STYLE))}
+    for view, turn in TURN.items():
+        behind = f" Seen from behind: {job['back']}" if view == "back" and "back" in job else ""
+        views[view] = say(("change", turn), ("subject", job["look"].rstrip(".") + "." + behind), ("keep", "Keep the same character in the same A-pose, at the same height in the frame, with the same outfit and the same colours. Full body, both hands empty"),
+                          ("light", LIGHT), ("style", STYLE))
+    item = say(("subject", f"One single {job['item_look']}"), ("pose", "The object is alone in empty space, upright and centred, whole from end to end, seen straight from the front"), ("light", LIGHT),
+               ("style", "Style: smooth, finely sculpted 3D game object render with natural materials. Mood: calm."))
+    return {"model": model, "known": reader["known"], "views": views, "item": item, "subject": say(("subject", f"{job['look'].rstrip('.')}. {job['item_look']}")), "unsaid": unsaid}
 
 
 def is_woman(look):
@@ -147,29 +182,38 @@ def on_card(job, root, stage):
     if others:
         sys.exit(f"the graphics card is in use by {', '.join(others)}; nothing was started")
     gg.GODS, gg.REFS, gg.WORK = json.loads((root / "gods.json").read_text("utf8")), root / "refs", root / "work"
-    gg.TURN = {**TURN, "back": TURN["back"] + (f" Seen from behind: {job['back']}." if "back" in job else "")}
+    said = words(job) if stage != "meshes" else None
+    if said:
+        (root / "words.json").write_text(json.dumps(said, indent=1, ensure_ascii=False), "utf8")
+
+    def paint(prompt, images, seed, size, path):
+        made = gg.edit(prompt, images, seed, *size)
+        if gg.SERVED != [PAINTER]:
+            raise RuntimeError(f"the words were written for {PAINTER}, but the engine painted with {gg.SERVED}")
+        shutil.move(made, path)
 
     def animal(name, spec, seed, force):
         folder = gg.REFS / name
-        for view, turn in ANIMAL_VIEWS.items():
-            first = view == "left"
-            words = f"One single {spec['look']}. {turn}" if first else f"{turn} Same animal, same coat, same markings, same colours, same size: {spec['look']}."
-            shutil.move(gg.edit(f"{words} {STANCE} {FUR}", [] if first else [gg.upload(folder / "left.png", f"{name}_left.png")], seed, *((1152, 896) if first else (896, 1152))), folder / f"{view}.png")
+        for view, prompt in said["views"].items():
+            paint(prompt, [] if view == "left" else [gg.upload(folder / "left.png", f"{name}_left.png")], seed, (1152, 896) if view == "left" else (896, 1152), folder / f"{view}.png")
 
     def pictures(god, spec, seed, force):
-        front = gg.REFS / god / "front.png"
-        if not front.exists():
-            guide = gg.upload(root / "pose.png", f"{god}_pose.png")
-            shutil.move(gg.edit(f"Replace the person with a completely different character: {spec['look']}. From the reference image keep only the pose, the size "
-                                f"and the heights of head, shoulders, hands, hips, knees and feet in the frame; do not keep its sex, muscles, build, face, hair, clothes or colours: "
-                                f"the new character has exactly the sex and build described. Facing the camera exactly. {gg.POSE} {gg.CLEAN}",
-                                [guide], seed, 896, 1152), front)
-        back = gg.REFS / god / "back.png"
-        mend = None if back.exists() else MARKS.get(god, {}).get("mend_back")
-        gg.refs(god, spec, seed, force)                  # the front is there, so this paints the other views from it
-        if mend:
-            shutil.move(gg.edit(mend, [gg.upload(back, f"{god}_back.png")], seed, 896, 1152), back)
-        gg.item_refs(god, spec, seed, force)
+        folder = gg.REFS / god
+        for view, prompt in said["views"].items():
+            path = folder / f"{view}.png"
+            if path.exists():                            # the engine was restarted in between
+                continue
+            guide = gg.upload(root / "pose.png", f"{god}_pose.png") if view == "front" else gg.upload(folder / "front.png", f"{god}_front.png")
+            paint(prompt, [guide], seed, (896, 1152), path)
+            if view == "back":
+                gg.fix_mirrored_back(folder / "front.png", path)
+                if mend := MARKS.get(god, {}).get("mend_back"):
+                    paint(mend, [gg.upload(path, f"{god}_back.png")], seed, (896, 1152), path)
+        for item in spec["items"]:
+            path = folder / "items" / f"{item}.png"
+            path.parent.mkdir(exist_ok=True)
+            if not path.exists():
+                paint(said["item"], [], seed, (1024, 1024), path)
 
     def meshes(god, spec, seed, force):
         gg.mesh(god, {**spec, "views": spec["mesh_views"]}, seed, force)
@@ -209,7 +253,7 @@ def animal(job, root):
     refs = root / "refs" / job["name"]
     refs.mkdir(parents=True, exist_ok=True)
     on_card(job, root, "animal")
-    sheet(root, [refs / f"{v}.png" for v in ANIMAL_VIEWS])
+    sheet(root, [refs / f"{v}.png" for v in ANIMAL_TURN])
 
 
 def meshes(job, root):
@@ -375,7 +419,7 @@ def main():
     except ValueError as e:
         sys.exit(str(e))
     if stage == "animal":
-        (root / "gods.json").write_text(json.dumps({job["name"]: {"look": job["look"]}}, indent=1), "utf8")
+        (root / "gods.json").write_text(json.dumps({job["name"]: {"animal": job["animal"], "look": job["look"]}}, indent=1), "utf8")
         animal(job, root)
         return print(f"{stage} done in {time.monotonic() - began:.0f} s")
     import pack_home

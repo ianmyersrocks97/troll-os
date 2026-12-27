@@ -2,7 +2,8 @@
 python -m scaffold.exec_graph say "make a 3d rose" --folder DIR [--set petal_color=#2040C8]     (skill only, no model)
 python -m scaffold.exec_graph run scaffold/exec_graph/examples/god.json --folder DIR    (a new god; stops until somebody has looked at the pictures,
 then: run DIR/graph.json --folder DIR --set seen=CODE)
-python -m scaffold.exec_graph wish "Make me ..." --folder DIR    (the same from a plain wish, for a god or an animal on four legs: HIVE's local model writes the order; DIR/wish.json keeps every try)"""
+python -m scaffold.exec_graph wish "Make me ..." --folder DIR    (the same from a plain wish, for a god or an animal on four legs: the prompt engine sorts the wish
+and HIVE's local model writes the order; DIR/wish.json keeps every try)"""
 from __future__ import annotations
 
 import argparse
@@ -18,10 +19,12 @@ HANDSFREE_LEVEL = "H0"
 DATA_CLASS_MAX = "P1"
 
 
-def wish(text: str, folder: Path, drivers) -> dict:
-    """The wish -> a filled-in god or animal recipe. Uses the local model HIVE has running now; everything sent and answered stays in wish.json."""
+def wish(text: str, folder: Path, drivers, seed: int | None = None) -> dict:
+    """The wish -> through the prompt engine (scaffold/prompt_ir/creation.py) -> a filled-in god or animal recipe. Uses the local model HIVE has running now; everything sent and answered stays in wish.json."""
     from scaffold import hive_root
     from scaffold.gateway import vram_swap
+    from scaffold.prompt_ir import wording
+    from scaffold.prompt_ir.creation import Creation
     from scaffold.v4_runtime.intent_planner import IntentPlanner
     from scaffold.v4_runtime.router import LOCAL_JOB, DirectRouter
     sys.path.insert(0, str(hive_root.HIVE_SRC))
@@ -31,21 +34,22 @@ def wish(text: str, folder: Path, drivers) -> dict:
 
     class Kept(DirectRouter):
         def _post_once(self, url, body):
-            body = {**body, "reasoning_effort": "low"}       # at its usual level it thought past the router's output limit and answered nothing (26 Dec)
+            if thinking := wording.profile(body["model"])["thinking"]:
+                body = {**body, "reasoning_effort": thinking}
             calls.append({"url": url, "sent": body, "answered": None})
             calls[-1]["answered"] = super()._post_once(url, body)
+            if (served := calls[-1]["answered"].get("model")) != body["model"]:
+                raise RuntimeError(f"the words were written for {body['model']}, but {served} answered")
             return calls[-1]["answered"]
     router = Kept(resolve_local=lambda: gpu_swap.interactive("off", job=LOCAL_JOB.get()), timeout_s=300)
-    planner = IntentPlanner(router, drivers)
-    body = planner.choose(text, god_driver.LEGS, (*god_driver.BODIES, "other"), data_class="P1")
-    if body["choice"] not in god_driver.BODIES:
-        write_json(folder / "wish.json", {"wish": text, "status": "declined", "body": body, "calls": calls})
-        raise RuntimeError(f"HIVE makes bodies on two or on four legs; this wish was read as {body['choice']!r}; see {folder / 'wish.json'}")
-    recipe, check, guide = god_driver.BODIES[body["choice"]]
-    out = planner.fill(text, json.loads(recipe.read_text("utf8")), data_class="P1", check=check, guide=guide, leave=("seen",))
-    write_json(folder / "wish.json", {"wish": text, "body": body, **{k: out.get(k) for k in ("status", "reason", "planner", "model_calls", "order", "tries")}, "calls": calls})
+
+    def writer():
+        with gpu_swap.interactive("off") as lane:
+            return lane["model"]
+    out = Creation(IntentPlanner(router, drivers), god_driver.BODIES, god_driver.LEGS, writer).compile(text, data_class="P1", seed=seed)
+    write_json(folder / "wish.json", {"wish": text, **{k: v for k, v in out.items() if k != "graph"}, "calls": calls})
     if out["status"] != "planned":
-        raise RuntimeError(f"{out['why_line']} {out['reason']}; see {folder / 'wish.json'}")
+        raise RuntimeError(f"{'HIVE has to ask' if out['status'] == 'question' else 'no order'}: {out['reason']}; see {folder / 'wish.json'}")
     return out["graph"]
 
 
@@ -56,6 +60,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--folder", required=True, type=Path)
     p.add_argument("--skills", type=Path, default=Path(".hive/skills"))
     p.add_argument("--set", action="append", default=[], metavar="NAME=VALUE")
+    p.add_argument("--seed", type=int, help="wish only: use this seed, to compare two pictures")
     p.add_argument("--pin-skill")
     p.add_argument("--name")
     p.add_argument("--say", action="append", default=[])
@@ -74,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         elif a.action == "wish":
             if saved.exists():
                 raise ValueError(f"{saved} exists already: a new wish needs an empty folder")
-            graph = wish(a.what, saved.parent, drivers)
+            graph = wish(a.what, saved.parent, drivers, a.seed)
             graph["agent"]["sandbox_root"] = str(saved.parent)
         else:
             graph = json.loads(Path(a.what).read_text(encoding="utf-8"))

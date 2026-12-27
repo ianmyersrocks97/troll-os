@@ -357,9 +357,10 @@ class IntentPlanner:
         return out
 
     def fill(self, text: str, template: Mapping[str, Any], *, data_class: str, check: Callable[[dict[str, Any]], Any] = lambda order: None,
-             guide: str = "", leave: tuple[str, ...] = ()) -> dict[str, Any]:
+             guide: str = "", leave: tuple[str, ...] = (), given: Mapping[str, Any] | None = None, again: str | None = None) -> dict[str, Any]:
         """A wish and a finished recipe -> the same recipe with its parameters filled in by the local model. Steps and commands stay as they are,
-        and nothing runs. `check` is the driver's own rule for an order; `leave` names parameters only a person may fill in.
+        and nothing runs. `check` is the driver's own rule for an order; `leave` names parameters the model is not asked for;
+        `given` holds the values of those that are settled already; `again` is the shorter text used once its own last order goes back with it.
         A refused answer goes back with the reason, at most FILL_TRIES times; every try is in "tries"."""
         pc = data_class.strip().lower() if data_class.strip().lower() in NEVER_EGRESS_CLASSES else normalize_data_class(data_class)
         if not text.strip():
@@ -369,7 +370,7 @@ class IntentPlanner:
         wanted = {k: p for k, p in template["parameters"].items() if k not in leave}
         tries, refused, last, calls = [], "", None, 0
         while len(tries) < FILL_TRIES:
-            prompt = _fill_prompt(text, wanted, guide, refused, last)
+            prompt = _fill_prompt(again if again and last else text, wanted, guide, refused, last)
             routed = self.router.route(prompt, payload_class=pc, response_schema=_fill_schema(wanted), schema_name="hive_order")
             calls += int(routed.get("model_calls", 0))
             tries.append({"prompt": prompt, "model": routed.get("target"), "answer": routed.get("result"), "refused": None})
@@ -382,7 +383,7 @@ class IntentPlanner:
                 continue
             graph = copy.deepcopy(dict(template))
             try:
-                order = json.loads(routed["result"])
+                order = {**json.loads(routed["result"]), **(given or {})}
                 for key, value in order.items():
                     set_param(graph, key, value)
                 check(order)

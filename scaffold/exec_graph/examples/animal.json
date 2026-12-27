@@ -27,10 +27,24 @@
         "live_preview": false
       }
     },
+    "animal": {
+      "type": "string",
+      "value": "red deer stag",
+      "default": "red deer stag",
+      "label": "Kind of animal",
+      "constraints": {
+        "pattern": "[a-z][a-z ]{1,30}[a-z]"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    },
     "look": {
       "type": "string",
-      "value": "large red deer stag with a deep chest and a lean belly, short russet coat, darker along the spine, cream throat and rump, long narrow head, upright leaf-shaped ears, dark brown eyes, slim legs with black cloven hooves, short cream tail, wide brown antlers with six points each, thick green moss growing on the neck and along the back",
-      "default": "large red deer stag with a deep chest and a lean belly, short russet coat, darker along the spine, cream throat and rump, long narrow head, upright leaf-shaped ears, dark brown eyes, slim legs with black cloven hooves, short cream tail, wide brown antlers with six points each, thick green moss growing on the neck and along the back",
+      "value": "large and heavy, with a deep chest and a lean belly, short russet coat, darker along the spine, cream throat and rump, long narrow head, upright leaf-shaped ears, dark brown eyes, slim legs with black cloven hooves, short cream tail, wide brown antlers with six points each, thick green moss growing on the neck and along the back",
+      "default": "large and heavy, with a deep chest and a lean belly, short russet coat, darker along the spine, cream throat and rump, long narrow head, upright leaf-shaped ears, dark brown eyes, slim legs with black cloven hooves, short cream tail, wide brown antlers with six points each, thick green moss growing on the neck and along the back",
       "label": "What the animal looks like",
       "constraints": {
         "pattern": "[^\\x00-\\x1f{}]{12,600}"
@@ -90,9 +104,10 @@
     {
       "node_id": "n1_pictures",
       "depends_on": [],
-      "layer1_plain_english": "Painted {{name}} from the side, the front and the back.",
+      "layer1_plain_english": "Painted {{name}}, a {{animal}}, from the side, the front and the back.",
       "layer2_param_refs": [
         "name",
+        "animal",
         "look",
         "colour",
         "seed"
@@ -100,7 +115,7 @@
       "layer3_execution": {
         "engine": "python_script",
         "tool_name": "pantheon.animal",
-        "command_template": "paint_animal(name={{name}}, look={{look}}, colour={{colour}}, seed={{seed}})",
+        "command_template": "paint_animal(name={{name}}, animal={{animal}}, look={{look}}, colour={{colour}}, seed={{seed}})",
         "deterministic": false
       }
     },

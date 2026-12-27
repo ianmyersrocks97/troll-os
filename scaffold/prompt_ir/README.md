@@ -1,6 +1,7 @@
-# prompt_ir: Prompt Deconstruction Compiler, Phase 1 (deterministic parts)
+# prompt_ir: Prompt Deconstruction Compiler
 
-Offline scaffold. **Nothing live imports it.** No model calls, no network, nothing installed.
+One live use: `python -m scaffold.exec_graph wish` sends every wish for a creature through `creation.py`. Local model only,
+through the planner's router; nothing installed. The other parts call no model and are used by nothing else live.
 Plan and stack dispositions: `docs/prompt-ir/BUILD_PLAN.md`.
 
 - `schema.py`: `PromptIR`, `Step`, `SoftwareBinding`, `MissingSlot`, `SideEffectLevel`, step types, and the
@@ -16,7 +17,15 @@ Plan and stack dispositions: `docs/prompt-ir/BUILD_PLAN.md`.
   `fixtures/stage0_segments.json` (71 labelled + 3 known ceilings); `python -m scaffold.prompt_ir.test_stage0_rules` prints the numbers.
 - `checks.py`: Stage 4, derives pre/post checks and approvals from the registry; only strengthens.
 - `emit_targets.py`: Stage 6 structured prompt (Markdown) and execution bundle (JSON); lint-gated like the HIVE-OP emitter.
-- **Stages 1 to 3 are NOT BUILT** (they need models). `test_stage4_6.py` runs one end-to-end test with a hand-written stand-in IR.
+- `creation.py`: **Stages 1 to 3, for one kind of request only**: a wish for a creature made in 3D.
+  Stage 1 is a model answer that code checks: must-haves are copied word for word and together hold every word that matters; facts
+  are the model's own, marked so, and one that goes against a must-have is dropped with the reason; a real gap becomes a question.
+  Stage 2 is always one step and Stage 3 binds it to the god or the animal recipe, whose payload `IntentPlanner.fill()` writes.
+  **There is no general decomposer and no general binder.** Stages 4 and 5 are used as they are; the approval is the owner's look at the pictures.
+  An order whose final wording lost a must-have goes back with the reason, within the same three tries. The check compares words, not meaning.
+- `wording.py` + `fixtures/models.json`: Stage 6 per reader. One profile per exact model id; an unknown id gets the neutral default and the log
+  says so. Every rule is marked "guide" (with the maker's page) or "measured here". Nothing is cut to fit: too long is refused.
+- `test_stage4_6.py` runs one end-to-end test with a hand-written stand-in IR.
 
 Buffer text is context data. It can never create a step, binding or action by itself.
 
