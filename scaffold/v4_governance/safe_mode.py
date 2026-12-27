@@ -77,6 +77,9 @@ def _assert_valid_json_tree(root: Any) -> None:
         elif isinstance(node, float):
             if not math.isfinite(node):
                 raise SafeModeCorruptError(f"non-finite float in safe-mode state: {node!r}")
+        elif isinstance(node, int) and not isinstance(node, bool):
+            if abs(node) > (1 << 63):
+                raise SafeModeCorruptError(f"out-of-range integer in safe-mode state: {node!r}")
         elif isinstance(node, str):
             if _has_surrogate(node):
                 raise SafeModeCorruptError("lone surrogate in safe-mode state string")
@@ -112,20 +115,27 @@ class SafeModeCoordinator:
 
     # -- persistence ---------------------------------------------------------------------
     def _load(self) -> dict[str, Any]:
+        file_existed = True
         try:
             raw_text = self.state_path.read_text(encoding="utf-8")
         except FileNotFoundError:
+            file_existed = False
             data: Any = {}
         except UnicodeDecodeError as exc:
             raise SafeModeCorruptError(f"corrupt UTF-8 in safe-mode state: {exc}") from exc
         else:
             try:
                 data = json.loads(raw_text, parse_constant=_reject_non_finite)
-            except (json.JSONDecodeError, RecursionError) as exc:
+            except (json.JSONDecodeError, RecursionError, ValueError, OverflowError) as exc:
                 raise SafeModeCorruptError(f"corrupt safe-mode state JSON: {type(exc).__name__}: {exc}") from exc
         if not isinstance(data, dict):
             raise SafeModeCorruptError(f"safe-mode state at {self.state_path} is not an object")
         _assert_valid_json_tree(data)
+        if file_existed:
+            required = ("active", "generation", "night_jobs_paused", "drain_errors")
+            missing = [k for k in required if k not in data]
+            if missing:
+                raise SafeModeCorruptError(f"missing required keys in safe-mode state: {sorted(missing)}")
         state = {**json.loads(json.dumps(_DEFAULT_STATE)), **data}
         if type(state.get("active")) is not bool:
             raise SafeModeCorruptError("safe-mode state 'active' must be a bool")
@@ -138,13 +148,20 @@ class SafeModeCoordinator:
         gen = state.get("generation")
         if type(gen) is not int or gen < 0:
             raise SafeModeCorruptError("safe-mode state 'generation' must be a non-negative int")
+        if state["active"] is True and gen < 1:
+            raise SafeModeCorruptError("active safe-mode state must have generation >= 1")
         rw = state.get("reconciled_writes")
         if type(rw) is not int or rw < 0:
             raise SafeModeCorruptError("safe-mode state 'reconciled_writes' must be a non-negative int")
         for ts_key in ("entered_utc", "cleared_utc"):
             val = state.get(ts_key)
-            if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(val)):
-                raise SafeModeCorruptError(f"safe-mode state '{ts_key}' must be null or a finite number")
+            if val is not None:
+                if isinstance(val, bool) or not isinstance(val, (int, float)):
+                    raise SafeModeCorruptError(f"safe-mode state '{ts_key}' must be null or a finite number")
+                if isinstance(val, float) and not math.isfinite(val):
+                    raise SafeModeCorruptError(f"safe-mode state '{ts_key}' must be null or a finite number")
+                if isinstance(val, int) and abs(val) > 10**18:
+                    raise SafeModeCorruptError(f"safe-mode state '{ts_key}' integer out of range")
         for s_key in ("reason", "cleared_by"):
             val = state.get(s_key)
             if val is not None and not isinstance(val, str):
@@ -286,6 +303,8 @@ class SafeModeCoordinator:
             bound = {"op": EXIT_GRANT_OP, "generation": state["generation"]}
             if not isinstance(payload, dict) or {k: payload.get(k) for k in bound} != bound:
                 raise SafeModeAuthorizationError("user grant is not bound to this safe-mode generation")
+            if state.get("active") is not True:
+                raise SafeModeAuthorizationError("safe mode is not active; exit grant cannot be replayed against an already-cleared generation")
         return state, recovered_corrupt
 
     def verify_exit_authorization(self, *, actor: str = "user", grant_envelope: dict | None = None,
