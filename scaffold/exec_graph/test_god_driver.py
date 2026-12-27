@@ -624,6 +624,21 @@ def test_the_face_moves_onto_the_mesh_only_when_eyes_nose_and_mouth_agree():
     assert make_god.shift([(12, 55), (32, 55), (22, 65), (60, 75)], picture) == (0, 0)
 
 
+def test_a_strap_on_one_side_does_not_push_the_shaft_out_of_the_fist():
+    np = pytest.importorskip("numpy")
+    ring = np.array([(x, 0, z) for x in (-.02, .02) for z in (-.02, .02)])
+    rows = np.concatenate([ring + (-.03, y, .01) for y in np.linspace(0, 2, 41)] + [[(.05, .2, .03)]]).astype("<f4")
+    blob = rows.tobytes()
+    text = json.dumps({"meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}], "bufferViews": [{"buffer": 0, "byteLength": len(blob)}],
+                       "accessors": [{"bufferView": 0, "componentType": 5126, "count": len(rows), "type": "VEC3", "min": [0, 0, 0], "max": [0, 0, 0]}]}).encode()
+    text += b" " * (-len(text) % 4)
+    glb = b"glTF\x02\0\0\0" + (28 + len(text) + len(blob)).to_bytes(4, "little") + len(text).to_bytes(4, "little") + b"JSON" + text + len(blob).to_bytes(4, "little") + b"BIN\0" + blob
+    out = make_god.shaft_in_the_fist(glb, 1.25)
+    moved = np.frombuffer(out[-len(blob):], "<f4").reshape(-1, 3)
+    assert np.allclose(moved, rows - (-.03, 0, .01), atol=1e-6) and int.from_bytes(out[8:12], "little") == len(out)
+    assert make_god.shaft_in_the_fist(glb, 9) == glb
+
+
 def test_one_sided_changes_the_first_material_and_nothing_else():
     text, rest = b'{"materials":[{"doubleSided":true},{"doubleSided":true}]} ', b"\x04\x00\x00\x00BIN\x00abcd"
     text += b" " * (-len(text) % 4)

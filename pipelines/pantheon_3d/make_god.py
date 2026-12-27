@@ -447,6 +447,27 @@ def one_sided(glb):
     return glb[:8] + (20 + len(rest)).to_bytes(4, "little") + len(text).to_bytes(4, "little") + glb[16:20] + rest
 
 
+def shaft_in_the_fist(glb, height):
+    """The item's GLB moved sideways so that its shaft, not the middle of its outline, stands where the fist is: a strap or a blade on one side pushed
+    it out of the hand. height: where the fist holds it."""
+    import numpy as np
+    end = 20 + int.from_bytes(glb[12:16], "little")
+    doc, blob = json.loads(glb[20:end]), bytearray(glb[end:])
+    place = doc["accessors"][doc["meshes"][0]["primitives"][0]["attributes"]["POSITION"]]
+    view = doc["bufferViews"][place["bufferView"]]
+    step = view.get("byteStride", 12) // 4
+    points = np.frombuffer(blob, "<f4", offset=8 + view.get("byteOffset", 0) + place.get("byteOffset", 0), count=place["count"] * step - step + 3)
+    rows = np.lib.stride_tricks.as_strided(points, (place["count"], 3), (step * 4, 4))
+    held = rows[abs(rows[:, 1] - height) < .1]
+    if len(held) < 8:                                   # shorter than the fist is high: leave it
+        return glb
+    rows -= (held.min(0) + held.max(0)) / 2 * [1, 0, 1]
+    place["min"], place["max"] = rows.min(0).tolist(), rows.max(0).tolist()
+    text = json.dumps(doc, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    return glb[:8] + (20 + len(text) + len(blob)).to_bytes(4, "little") + len(text).to_bytes(4, "little") + glb[16:20] + text + bytes(blob)
+
+
 def hem(points, triangles):
     """How high his clothes end, in parts of his height, when they are long enough to balloon at the knee; else None. Below a hem one can look
     between his legs; above it cloth closes the middle in front and behind. Right for all nine of 26 December: four long robes, five without.
@@ -475,6 +496,9 @@ def pack(job, root):
     base = {k: v for k, v in {**home.GODS[job["body"]], **{k: home.GODS[hands][k] for k in ("item", "feel")}}.items() if k not in ("role", "domain", "place", "seed", "robe")}      # his job, his clothes: not his body
     held = {k: v for k, v in base["item"].items() if k not in ("twin", "scale")}     # those two repair or slim one god's own item
     home.GODS[god] = {**base, "role": None, "place": "unassigned", "seed": job["colour"], "item": {**held, "file": item, "name": item.replace("_", " ").title()}}
+    if "stands" in held:
+        for path in (root / "output").glob(f"item_{god}_{item}*.glb"):
+            path.write_bytes(shaft_in_the_fist(path.read_bytes(), held["stands"]))
     doc, blob = read_glb(root / "output" / f"god_{god}.glb")
     skin = doc["meshes"][0]["primitives"][0]
     found = hem(np.array(home.values(doc, blob, skin["attributes"]["POSITION"])), np.array(home.values(doc, blob, skin["indices"])).astype(int).reshape(-1, 3))
