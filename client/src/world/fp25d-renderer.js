@@ -73,7 +73,8 @@ export function effectiveViewYaw(yaw, viewMode) {
  * DDA raycast matching player.js coordinate convention.
  * Clips outside-base rays into [0, W) x [0, D) and captures upper lintels plus isolated lowSpans.
  */
-export function raycastColumn(room, ox, oz, dirX, dirZ, maxDist = MAX_RAY_DIST) {
+export function raycastColumn(room, ox, oz, dirX, dirZ, maxDist = MAX_RAY_DIST, baseY = 4) {
+  const by = Math.max(1, Math.min(14, Math.floor(Number.isFinite(baseY) ? baseY : 4)))
   const dx = dirX === 0 ? 1e-9 : dirX, dz = dirZ === 0 ? 1e-9 : dirZ
   const clippedFromOutside = ox < 0 || ox >= W || oz < 0 || oz >= D
   let startX = ox, startZ = oz, tBase = 0, enterSide = 0
@@ -100,8 +101,8 @@ export function raycastColumn(room, ox, oz, dirX, dirZ, maxDist = MAX_RAY_DIST) 
   const lowSpans = []
 
   const checkCell = (cx, cz, d, sd) => {
-    const low = blockAt(room, cx, 4, cz), eye = blockAt(room, cx, EYE_Y, cz)
-    const up = blockAt(room, cx, 6, cz), high = blockAt(room, cx, 7, cz) || blockAt(room, cx, 8, cz)
+    const low = blockAt(room, cx, by, cz), eye = blockAt(room, cx, by + 1, cz)
+    const up = blockAt(room, cx, by + 2, cz), high = blockAt(room, cx, by + 3, cz) || blockAt(room, cx, by + 4, cz)
     const solidId = eye || (low && up ? low : 0)
     if (solidId) {
       return {hit: true, dist: Math.max(0.08, d), side: sd, id: solidId, tall: high ? 4 : up ? 3 : 2, low, eye, up, lintel, lowSpans, mx: cx, mz: cz}
@@ -129,12 +130,12 @@ export function raycastColumn(room, ox, oz, dirX, dirZ, maxDist = MAX_RAY_DIST) 
 }
 
 /** Shared horizontal-plane wall line-of-sight check used by both picking and rendering. */
-export function hasLineOfSight(room, ox, oz, tx, tz) {
+export function hasLineOfSight(room, ox, oz, tx, tz, baseY = 4) {
   if (!room?.blocks) return true
   const dx = tx - ox, dz = tz - oz
   const dist = Math.hypot(dx, dz)
   if (dist < 0.05) return true
-  const ray = raycastColumn(room, ox, oz, dx / dist, dz / dist, dist)
+  const ray = raycastColumn(room, ox, oz, dx / dist, dz / dist, dist, baseY)
   return !ray.hit || ray.dist >= dist - 0.15
 }
 
@@ -193,7 +194,7 @@ export function pickCenterEntity(snap, {maxDist = INTERACT_MAX_DIST, minDot = IN
     if (camZ <= 0.35 || Math.abs(camX) > camZ * HALF_FOV) continue
     const dot = camZ / dist
     if (dot < minDot) continue
-    if (!hasLineOfSight(snap.room, player.x, player.z, ent.x, ent.z)) continue
+    if (!hasLineOfSight(snap.room, player.x, player.z, ent.x, ent.z, fp2dBaseY(player))) continue
     if (!best || dist < best.dist) best = {...ent, dist, dot}
   }
   return best
@@ -230,7 +231,8 @@ export function stepGridMove(room, player, yaw, dir, {fineTurn = false, worldBou
   } else if (startedInBase && (tcx < 1 || tcx > W - 2 || tcz < 1 || tcz > D - 2)) {
     return {x: nx, z: nz, yaw: ny, moved: false, blocked: true}
   }
-  const isSolidCell = (cx, cz) => Boolean(room?.solid && inside(cx, 4, cz) && (room.solid(cx, 4, cz) || room.solid(cx, 5, cz)))
+  const baseY = fp2dBaseY(player)
+  const isSolidCell = (cx, cz) => Boolean((room?.solid && ((inside(cx, baseY, cz) && room.solid(cx, baseY, cz)) || (inside(cx, baseY + 1, cz) && room.solid(cx, baseY + 1, cz)))) || fp2dCellInfo(room, cx, cz, baseY).id)
   const blockedDiag = sx !== 0 && sz !== 0 && (isSolidCell(bx + sx, bz) || isSolidCell(bx, bz + sz))
   if (isSolidCell(tcx, tcz) || blockedDiag) {
     return {x: nx, z: nz, yaw: ny, moved: false, blocked: true}
@@ -241,7 +243,7 @@ export function stepGridMove(room, player, yaw, dir, {fineTurn = false, worldBou
 export function renderFp25D(sheet, snap, state) {
   const {cols, rows} = sheet
   const pal = THEME_PAL[normalizeTheme(snap.theme)]
-  const room = snap.room, p = snap.player ?? {x: 32, z: 45}
+  const room = snap.room, p = snap.player ?? {x: 32, z: 45}, baseY = fp2dBaseY(p)
   const {fx, fz, rx, rz} = forwardFromYaw(snap.yaw)
   const pitchRows = Math.round(Math.max(-0.45, Math.min(0.45, Number(snap.pitch) || 0)) * rows * 0.45)
   const horizon = Math.max(3, Math.min(rows - 4, (rows >> 1) + pitchRows))
@@ -269,7 +271,7 @@ export function renderFp25D(sheet, snap, state) {
 
   for (let c = 0; c < cols; c++) {
     const camX = (c / Math.max(1, cols - 1)) * 2 - 1
-    const ray = raycastColumn(room, p.x, p.z, fx + rx * camX * HALF_FOV, fz + rz * camX * HALF_FOV)
+    const ray = raycastColumn(room, p.x, p.z, fx + rx * camX * HALF_FOV, fz + rz * camX * HALF_FOV, MAX_RAY_DIST, baseY)
     zBuf[c] = ray.hit ? ray.dist : MAX_RAY_DIST
     if (ray.hit) {
       const wallH = Math.max(1, Math.round((rows * (0.72 + (ray.tall - 2) * 0.18)) / Math.max(0.2, ray.dist)))
@@ -428,7 +430,7 @@ export function renderFp2D(sheet, snap, state) {
     const dx = ent.x - p.x, dz = ent.z - p.z
     const dist = dx * fx + dz * fz, lat = dx * rx + dz * rz
     if (dist <= 0.35 || dist > 14 || Math.abs(lat) > dist * HALF_FOV) continue
-    if (!hasLineOfSight(room, p.x, p.z, ent.x, ent.z)) continue
+    if (!hasLineOfSight(room, p.x, p.z, ent.x, ent.z, baseY)) continue
     vis.push({ent, dist, lat})
     drawnIds.add(ent.id)
   }
@@ -457,12 +459,13 @@ export function renderTopDown(sheet, snap, {cols, rows, width, height, cw, ch}) 
   sheet.stars(rows, pal.dim)
   const mapC = x => c0 + Math.floor(Math.max(0, Math.min(63.9, x)) / 64 * w)
   const mapR = z => r0 + Math.floor(Math.max(0, Math.min(63.9, z)) / 64 * h)
+  const by = fp2dBaseY(snap.player)
   for (let i = 0; i < h; i++) for (let k = 0; k < w; k++) {
     let wall = false
-    if (blocks?.length >= 64 * 64 * 5) {
+    if (blocks?.length >= 64 * 64 * (by + 2)) {
       for (let z = Math.floor(i / h * 64); z < (i + 1) / h * 64 && !wall; z++) {
         for (let x = Math.floor(k / w * 64); x < (k + 1) / w * 64; x++) {
-          if (blocks[(4 * 64 + z) * 64 + x]) { wall = true; break }
+          if (blocks[(by * 64 + z) * 64 + x] || blocks[((by + 1) * 64 + z) * 64 + x]) { wall = true; break }
         }
       }
     }

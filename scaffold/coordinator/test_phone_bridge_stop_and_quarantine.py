@@ -152,7 +152,7 @@ def test_r7_per_batch_pause_isolation_across_all_stop_paths(tmp_path: Path):
             b1, b2 = str(r1["id"]), str(r2["id"])
             for bid in (b1, b2):
                 rec = ts.store.get(f"task/{bid}")
-                rec["run"] = {"state": "running"}
+                rec["run"] = {"state": "running", "items": [{"id": "it-1", "status": "pending"}]}
                 ts._save_task(rec)
         finally:
             ts.close()
@@ -161,11 +161,112 @@ def test_r7_per_batch_pause_isolation_across_all_stop_paths(tmp_path: Path):
         def _flaky_pause(self, tid: str):
             if str(tid) == b1:
                 raise RuntimeError("stuck batch")
+            res = orig_pause(self, tid)
             paused_ok.append(str(tid))
-            return orig_pause(self, tid)
+            return res
         with patch.object(TaskStore, "pause_batch", _flaky_pause):
             resp = call()
         body = resp.json()
         assert resp.status_code == 503 and body["ok"] is False and body["incomplete"] is True, f"path {idx}: {body}"
         assert any(f"pause_task[{b1}]:" in e for e in body["errors"]), f"path {idx}: {body}"
-        assert b2 in paused_ok, f"path {idx}: failure pausing {b1} must not skip pausing {b2}; paused_ok={paused_ok}"
+        assert not any(f"pause_task[{b2}]:" in e for e in body["errors"]), f"path {idx}: {body}"
+        assert b2 in paused_ok and b2 in (body.get("paused_tasks") or []), f"path {idx}: {body}"
+        ts_chk = TaskStore(state_dir)
+        try:
+            assert ts_chk.get_task(b2)["run"]["state"] == "paused", f"path {idx}: {b2} not persisted paused"
+            assert ts_chk.get_task(b1)["run"]["state"] == "running", f"path {idx}: {b1} unexpectedly changed"
+        finally:
+            ts_chk.close()
+
+
+def test_r8_voice_stop_membrane_and_dispatch_failures_still_shutdown(tmp_path: Path):
+    _, desktop, companion, _, state_dir = _make_app_and_clients(tmp_path, "r8_voice_fail")
+    signer, pub_hex = _new_device_key()
+    _pair_device(desktop, companion, signer, pub_hex, "p-r8v")
+    assert desktop.post("/api/f13/comms/vault/unlock", json={"passphrase": "r8-test-passphrase-vault"}, headers=USER_HDR).status_code == 200
+
+    def _seed_running(tag: str) -> str:
+        ts = TaskStore(state_dir)
+        try:
+            r = ts.record_operation_task(kind="v4_route", goal=f"Run {tag}", role_id="plan", summary={})
+            bid = str(r["id"])
+            rec = ts.store.get(f"task/{bid}")
+            rec["run"] = {"state": "running", "items": [{"id": "it-1", "status": "pending"}]}
+            ts._save_task(rec)
+            return bid
+        finally:
+            ts.close()
+
+    def _seed_phone_task(key: str) -> None:
+        m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
+        try: m.clear_stop(actor="user")
+        finally: m.close()
+        b = json.dumps({"text": f"Draft {key}", "idempotency_key": key}).encode()
+        rc = companion.post("/api/v4/phone/command", content=b, headers=_sign_headers(signer, "p-r8v", "POST", "/api/v4/phone/command", b, nonce=f"n-{key}"))
+        assert rc.status_code == 200, rc.text
+
+    def _fake_audio(_self, _wav, *, on_transcript=None, **_kw):
+        return on_transcript("stop") if on_transcript else {"command": "stop"}
+
+    # 1) open_membrane() raises OSError on /api/voice/command STOP -> pauses batch, stops phone, returns 503
+    b_cmd = _seed_running("cmd")
+    _seed_phone_task("r8-cmd-open")
+    with patch("scaffold.coordinator.server.Membrane", side_effect=OSError("membrane open cmd")):
+        r1 = desktop.post("/api/voice/command", headers=USER_HDR, json={"text": "stop", "from_voice": False})
+    j1 = r1.json()
+    assert r1.status_code == 503 and j1["ok"] is False and j1["incomplete"] is True and j1["error_code"] == "incomplete_stop", j1
+    assert any("voice_stop: OSError:" in e for e in j1["errors"]), j1
+    assert j1["phone_stop"]["stopped_tasks_count"] >= 1, j1
+    ts1 = TaskStore(state_dir)
+    try: assert ts1.get_task(b_cmd)["run"]["state"] == "paused"
+    finally: ts1.close()
+
+    # 2) open_membrane() raises OSError on /api/voice/utterance STOP -> pauses batch, stops phone, returns 503
+    b_utt = _seed_running("utt")
+    _seed_phone_task("r8-utt-open")
+    with patch.object(VoiceSessionController, "process_audio_wav", _fake_audio), patch("scaffold.coordinator.server.Membrane", side_effect=OSError("membrane open utt")):
+        r2 = desktop.post("/api/voice/utterance", headers=USER_HDR, json={"audio_b64": "AAAA"})
+    j2 = r2.json()
+    assert r2.status_code == 503 and j2["ok"] is False and j2["incomplete"] is True and j2["error_code"] == "incomplete_stop", j2
+    assert any("voice_stop: OSError:" in e for e in j2["errors"]), j2
+    assert j2["phone_stop"]["stopped_tasks_count"] >= 1, j2
+    ts2 = TaskStore(state_dir)
+    try: assert ts2.get_task(b_utt)["run"]["state"] == "paused"
+    finally: ts2.close()
+
+    # 3) process_transcript raises RuntimeError during STOP with concurrent vault lock failure -> BOTH errors preserved
+    assert desktop.post("/api/f13/comms/vault/unlock", json={"passphrase": "r8-test-passphrase-vault"}, headers=USER_HDR).status_code == 200
+    _seed_phone_task("r8-disp")
+    with patch.object(VoiceSessionController, "process_transcript", side_effect=RuntimeError("dispatch boom")), patch.object(CommsVault, "lock", side_effect=OSError("vault boom")):
+        r3 = desktop.post("/api/voice/command", headers=USER_HDR, json={"text": "stop", "from_voice": False})
+    j3 = r3.json()
+    assert r3.status_code == 503 and j3["ok"] is False and j3["incomplete"] is True, j3
+    assert any("voice_stop: RuntimeError: dispatch boom" in e for e in j3["errors"]), j3
+    assert any("vault_lock:" in e and "OSError: vault boom" in e for e in j3["errors"]), j3
+    assert j3["phone_stop"]["stopped_tasks_count"] >= 1, j3
+
+
+def test_r8_duplicate_command_quarantined_during_reconcile_returns_zero_qpos(tmp_path: Path):
+    _, desktop, companion, _, state_dir = _make_app_and_clients(tmp_path, "r8_dup_rec")
+    signer, pub_hex = _new_device_key()
+    _pair_device(desktop, companion, signer, pub_hex, "p-r8d")
+
+    b1 = json.dumps({"text": "Active slot holder", "idempotency_key": "r8-act"}).encode()
+    assert companion.post("/api/v4/phone/command", content=b1, headers=_sign_headers(signer, "p-r8d", "POST", "/api/v4/phone/command", b1, nonce="r8-d1")).status_code == 200
+    b2 = json.dumps({"text": "Good queued item", "idempotency_key": "r8-q1"}).encode()
+    assert companion.post("/api/v4/phone/command", content=b2, headers=_sign_headers(signer, "p-r8d", "POST", "/api/v4/phone/command", b2, nonce="r8-d2")).status_code == 200
+
+    # Insert an unreconciled poisoned queued row that will be quarantined DURING reconcile inside duplicate /command
+    pdb = state_dir / "phone_companion.sqlite"
+    conn = sqlite3.connect(str(pdb))
+    conn.execute(
+        "INSERT INTO phone_tasks(task_id,effect_id,revision,idempotency_key,text,tool_form,active_form,state,needs_approval,sync_pending,created_at,updated_at) "
+        "VALUES('r8-poison-q','eff-r8p',1,'r8-qpoison',?,'bench','tool-bench','queued',0,1,9999999999.0,9999999999.0)",
+        ("\x7f",),
+    )
+    conn.commit(); conn.close()
+    bp = json.dumps({"text": "Retry poisoned", "idempotency_key": "r8-qpoison"}).encode()
+    rp = companion.post("/api/v4/phone/command", content=bp, headers=_sign_headers(signer, "p-r8d", "POST", "/api/v4/phone/command", bp, nonce="r8-d3"))
+    jp = rp.json()
+    assert rp.status_code == 200 and jp["disposition"] == "duplicate", jp
+    assert jp["task"]["sync_failed"] is True and jp["queue_position"] == 0 and jp["queue_depth"] == 1, jp

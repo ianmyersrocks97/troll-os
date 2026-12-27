@@ -533,6 +533,11 @@ def create_app(
 
     phone_auth_ctx: dict[str, Any] = {}
     _phone_stop_hooks: list[Any] = []
+    _stop_health: dict[str, Any] = {"incomplete": False, "errors": []}
+
+    def _record_stop_health(incomplete: bool, errors: list[str]) -> None:
+        _stop_health["incomplete"] = bool(incomplete)
+        _stop_health["errors"] = [str(e) for e in errors] if incomplete else []
 
     @app.middleware("http")
     async def security_gate(request: Request, call_next):
@@ -1221,11 +1226,13 @@ def create_app(
             stages = _complete_stop_stages("harmonia_stop", pause_tasks=True)
             all_errors = [*stage_errors, *stages["errors"]]
             incomplete = bool(all_errors)
+            _record_stop_health(incomplete, all_errors)
             res = {
                 **res,
                 "ok": not incomplete,
                 "incomplete": incomplete,
                 "errors": all_errors,
+                "paused_tasks": stages["paused_tasks"],
                 "sensors": stages["sensors"],
                 "phone_stop": {**stages["phone_stop"], "incomplete": incomplete, "errors": all_errors},
             }
@@ -1240,6 +1247,8 @@ def create_app(
         m = open_membrane()
         try:
             res = m.override(body.get("kind", ""), body.get("provenance_id"), rule_id=body.get("rule_id"), actor=actor)
+            if not m.control_state().get("stop_latched"):
+                _record_stop_health(False, [])
             hub.publish({"type": "override", "result": res})
             return res
         except PermissionError as exc:
@@ -1395,11 +1404,14 @@ def create_app(
         stages = _complete_stop_stages("global_stop", pause_tasks=do_stop_failed)
         all_errors = [*stage_errors, *stages["errors"]]
         incomplete = bool(all_errors)
+        _record_stop_health(incomplete, all_errors)
+        merged_paused = list(dict.fromkeys([*(res.get("paused_tasks") or []), *stages["paused_tasks"]]))
         return {
             **res,
             "ok": not incomplete,
             "incomplete": incomplete,
             "errors": all_errors,
+            "paused_tasks": merged_paused,
             "safe_mode": sm_res,
             "sensors": stages["sensors"],
             "phone_stop": {**stages["phone_stop"], "incomplete": incomplete, "errors": all_errors},
@@ -2084,31 +2096,83 @@ def create_app(
         finally:
             m.close()
 
-    def _voice_transcript(text: str, body: dict[str, Any], m: Any, *, from_voice: bool) -> dict[str, Any]:
-        # Both recognition paths invalidate outstanding analysis before selection or dispatch can fail.
+    def _voice_transcript(text: str, body: dict[str, Any], m: Any = None, *, from_voice: bool, meta: dict[str, Any] | None = None) -> dict[str, Any]:
+        # Both recognition paths invalidate outstanding analysis before opening Membrane or dispatching.
         match = _voice_grammar.match_closed_grammar(text)
         ignored_mic = from_voice and voice_ctrl.state == "mic_off"
         stopping = match is not None and match.command == "stop" and not ignored_mic
         if stopping:
             _f17_gates.close_motion("voice_stop")
+            stage_errors: list[str] = []
+            res: dict[str, Any] = {
+                "route": "closed_grammar",
+                "command": "stop",
+                "stopped": False,
+                "state": voice_ctrl.state,
+                "generation": voice_ctrl.generation,
+                "active_selection": dict(voice_ctrl.active_selection),
+            }
+            owned_m = None
+            try:
+                mem = m
+                if mem is None:
+                    owned_m = open_membrane()
+                    mem = owned_m
+                from scaffold.gateway.vram_swap import enter_voice_priority
+                with enter_voice_priority():
+                    res = voice_ctrl.process_transcript(
+                        text, from_voice=from_voice, active_selection=_sync_voice_selection(body),
+                        membrane=mem, free_text_handler=_offline_free_text_reply,
+                    )
+                if meta is not None:
+                    meta["rotation"] = mem.control_state()["rotation"]
+            except Exception as exc:
+                stage_errors.append(f"voice_stop: {type(exc).__name__}: {exc}")
+                try:
+                    voice_ctrl.barge_in_stop(membrane=None)
+                except Exception:
+                    pass
+            finally:
+                if owned_m is not None:
+                    owned_m.close()
+            stages = _complete_stop_stages("voice_stop", pause_tasks=True)
+            all_errors = [*stage_errors, *stages["errors"]]
+            incomplete = bool(all_errors)
+            _record_stop_health(incomplete, all_errors)
+            res["sensors"] = stages["sensors"]
+            res["paused_tasks"] = stages["paused_tasks"]
+            res["phone_stop"] = {**stages["phone_stop"], "incomplete": incomplete, "errors": all_errors}
+            res["incomplete"] = incomplete
+            res["errors"] = all_errors
+            res["ok"] = not incomplete
+            return res
+        owned_m = None
         try:
+            mem = m
+            if mem is None:
+                owned_m = open_membrane()
+                mem = owned_m
             from scaffold.gateway.vram_swap import enter_voice_priority
             with enter_voice_priority():
                 res = voice_ctrl.process_transcript(
                     text, from_voice=from_voice, active_selection=_sync_voice_selection(body),
-                    membrane=m, free_text_handler=_offline_free_text_reply,
+                    membrane=mem, free_text_handler=_offline_free_text_reply,
                 )
-        except BaseException:
-            if stopping:
-                _complete_stop_stages("voice_stop", pause_tasks=True)
-            raise
+            if meta is not None:
+                meta["rotation"] = mem.control_state()["rotation"]
+        finally:
+            if owned_m is not None:
+                owned_m.close()
         if res.get("command") == "stop" and res.get("route") != "ignored":
             stages = _complete_stop_stages("voice_stop", pause_tasks=True)
+            incomplete = bool(stages["incomplete"])
+            _record_stop_health(incomplete, stages["errors"])
             res["sensors"] = stages["sensors"]
             res["paused_tasks"] = stages["paused_tasks"]
             res["phone_stop"] = stages["phone_stop"]
-            res["incomplete"] = stages["incomplete"]
+            res["incomplete"] = incomplete
             res["errors"] = stages["errors"]
+            res["ok"] = not incomplete
         return res
 
     @app.post("/api/voice/command")
@@ -2118,42 +2182,42 @@ def create_app(
         text = body.get("text")
         if not isinstance(text, str) or not text.strip():
             raise HTTPException(status_code=400, detail="voice command text is required")
-        m = open_membrane()
+        meta: dict[str, Any] = {}
         try:
-            try:
-                res = _voice_transcript(text, body, m, from_voice=bool(body.get("from_voice", True)))
-            except ValueError as exc:
-                raise HTTPException(status_code=400, detail=str(exc))
-            cs = m.control_state()
-            spoken_summary = None
-            hr = res.get("result")
-            if isinstance(hr, dict):
-                spoken_summary = hr.get("spoken_summary")
-                if res.get("command") == "digest" and not spoken_summary:
-                    spoken_summary = f"Digest: {hr.get('count', 0)} item(s)."
-            elif res.get("reply"):
-                spoken_summary = str(res["reply"])
-            elif res.get("why") and isinstance(res["why"], dict):
-                spoken_summary = res["why"].get("why_plain")
-            if res.get("command") == "why" and _lazy["router"] is not None and _lazy["router"].why_log:
-                router_why = _lazy["router"].last_why_spoken()
-                res["router_why"] = router_why
-                spoken_summary = router_why if not spoken_summary else f"{router_why} {spoken_summary}"
+            res = _voice_transcript(text, body, from_voice=bool(body.get("from_voice", True)), meta=meta)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        spoken_summary = None
+        hr = res.get("result")
+        if isinstance(hr, dict):
+            spoken_summary = hr.get("spoken_summary")
+            if res.get("command") == "digest" and not spoken_summary:
+                spoken_summary = f"Digest: {hr.get('count', 0)} item(s)."
+        elif res.get("reply"):
+            spoken_summary = str(res["reply"])
+        elif res.get("why") and isinstance(res["why"], dict):
+            spoken_summary = res["why"].get("why_plain")
+        if res.get("command") == "why" and _lazy["router"] is not None and _lazy["router"].why_log:
+            router_why = _lazy["router"].last_why_spoken()
+            res["router_why"] = router_why
+            spoken_summary = router_why if not spoken_summary else f"{router_why} {spoken_summary}"
+        rotation = meta.get("rotation")
+        try:
             hub.publish({
                 "type": "voice",
                 "payload": {
                     "state": voice_ctrl.state,
-                    "rotation": cs["rotation"],
+                    "rotation": rotation,
                     "command": res.get("command"),
                 },
             })
-            incomplete = bool(res.get("incomplete"))
-            payload_out = {**res, "ok": not incomplete, "rotation": cs["rotation"], "spoken_summary": spoken_summary}
-            if incomplete:
-                return JSONResponse(status_code=503, content={**payload_out, "error_code": "incomplete_stop", "detail": "Voice STOP shutdown was incomplete"}, headers={"Cache-Control": "no-store"})
-            return payload_out
-        finally:
-            m.close()
+        except Exception:
+            pass
+        incomplete = bool(res.get("incomplete"))
+        payload_out = {**res, "ok": not incomplete, "rotation": rotation, "spoken_summary": spoken_summary}
+        if incomplete:
+            return JSONResponse(status_code=503, content={**payload_out, "error_code": "incomplete_stop", "detail": "Voice STOP shutdown was incomplete"}, headers={"Cache-Control": "no-store"})
+        return payload_out
 
     @app.post("/api/voice/utterance")
     async def voice_utterance(request: Request):
@@ -2170,24 +2234,31 @@ def create_app(
         if len(wav_bytes) > _MAX_VOICE_WAV_BYTES:
             raise HTTPException(status_code=413, detail="audio payload exceeds 16 MiB cap")
         sample_rate = int(body.get("sample_rate") or 16000)
-        m = open_membrane()
+        meta: dict[str, Any] = {}
         try:
             res = voice_ctrl.process_audio_wav(
                 wav_bytes, sample_rate=sample_rate,
-                on_transcript=lambda text: _voice_transcript(text, body, m, from_voice=True),
+                on_transcript=lambda text: _voice_transcript(text, body, from_voice=True, meta=meta),
             )
-            cs = m.control_state()
-            hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "rotation": cs["rotation"],
-                                                       "command": res.get("command")}})
+            if "rotation" not in meta and not res.get("incomplete"):
+                m = open_membrane()
+                try:
+                    meta["rotation"] = m.control_state()["rotation"]
+                finally:
+                    m.close()
+            rotation = meta.get("rotation")
+            try:
+                hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "rotation": rotation,
+                                                           "command": res.get("command")}})
+            except Exception:
+                pass
             incomplete = bool(res.get("incomplete"))
-            payload_out = {**res, "ok": not incomplete, "persisted_audio": False, "rotation": cs["rotation"]}
+            payload_out = {**res, "ok": not incomplete, "persisted_audio": False, "rotation": rotation}
             if incomplete:
                 return JSONResponse(status_code=503, content={**payload_out, "error_code": "incomplete_stop", "detail": "Voice utterance STOP shutdown was incomplete"}, headers={"Cache-Control": "no-store"})
             return payload_out
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
-        finally:
-            m.close()
 
     @app.post("/api/voice/speak")
     async def voice_speak(request: Request):
@@ -2280,9 +2351,14 @@ def create_app(
                 m.close()
         except Exception as exc:
             stage_errors.append(f"barge_in: {type(exc).__name__}: {exc}")
+            try:
+                voice_ctrl.barge_in_stop(membrane=None)
+            except Exception:
+                pass
         stages = _complete_stop_stages("barge_in_stop", pause_tasks=True)
         all_errors = [*stage_errors, *stages["errors"]]
         incomplete = bool(all_errors)
+        _record_stop_health(incomplete, all_errors)
         out = {
             **res,
             "ok": not incomplete,
@@ -7228,12 +7304,8 @@ def create_app(
     app.include_router(_build_harness_router({k: f13_ctx[k] for k in ("check_origin", "check_token")}))
 
     def _arena_voice_stop() -> None:
-        m = open_membrane()
-        try:
-            # from_voice=False: a spoken stop is never dropped as mic echo.
-            _voice_transcript("stop", {}, m, from_voice=False)
-        finally:
-            m.close()
+        # from_voice=False: a spoken stop is never dropped as mic echo.
+        _voice_transcript("stop", {}, from_voice=False)
         hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "command": "stop"}})
 
     from scaffold.coordinator.routes_arena import build_router as _build_arena_router
@@ -7387,6 +7459,7 @@ def create_app(
         "check_token": _check_token,
         "is_guest": _is_guest_active,
         "is_stopped": _comp_is_stopped,
+        "get_stop_health": lambda: dict(_stop_health),
         "get_device_mesh": _get_v4_device_mesh,
         "get_vault_db_key_hex": lambda: _comp_vault_keys()[0],
         "phone_store": _shared_phone_store,

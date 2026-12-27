@@ -149,7 +149,7 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, 
       : viewMode === 'fp2d' ? renderFp2D(sheetApi, snap, renderState)
         : renderFp25D(sheetApi, snap, renderState)
     fpDrawnIds = res.drawnIds instanceof Set ? res.drawnIds : null
-    fpMeta = {viewMode: res.viewMode, visibleEntities: res.visibleEntities, targetEntity: res.targetEntity, zBufCols: res.zBufCols}
+    fpMeta = {viewMode: res.viewMode, visibleEntities: res.visibleEntities, targetEntity: res.targetEntity, zBufCols: res.zBufCols, centerBlock: res.centerBlock ?? null}
   }
 
   function draw() {
@@ -180,7 +180,7 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, 
     const jobs = (s.jobs ?? []).map(j => `${j.id}:${j.state}:${Number(j.progress || 0).toFixed(2)}`).join(',')
     const gods = (s.gods ?? []).map(g => `${g.id}:${g.working ? 1 : 0}:${g.busy ? 1 : 0}`).join(',')
     return [s.level, viewMode, s.theme, s.realmGod || '', s.frozen ? 1 : 0, s.isNight ? 1 : 0, action, actionTimer > 0 ? 1 : 0,
-      p ? p.x.toFixed(2) : '', p ? p.z.toFixed(2) : '', (Number(s.yaw) || 0).toFixed(2), (Number(s.pitch) || 0).toFixed(2),
+      p ? p.x.toFixed(2) : '', p && Number.isFinite(p.y) ? p.y.toFixed(2) : '', p ? p.z.toFixed(2) : '', (Number(s.yaw) || 0).toFixed(2), (Number(s.pitch) || 0).toFixed(2),
       s.room?.rev ?? 0, s.room?.lists?.things?.length ?? 0, s.room?.lists?.temples?.length ?? 0, s.room?.lists?.pins?.length ?? 0,
       gods, jobs, bots, foes].join('|')
   }
@@ -322,7 +322,8 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, 
       if (viewToggleBox && x >= viewToggleBox.x && x <= viewToggleBox.x + viewToggleBox.w && y >= viewToggleBox.y && y <= viewToggleBox.y + viewToggleBox.h) {
         return {kind: 'toggleView'}
       }
-      const ent = pickCenterEntity(snap)
+      const allowedIds = (!dirty && fpMeta.viewMode === viewMode && fpDrawnIds) ? fpDrawnIds : null
+      const ent = pickCenterEntity(snap, {viewMode, allowedIds})
       return ent ? {kind: 'entity', entity: ent} : null
     },
     start() {

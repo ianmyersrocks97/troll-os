@@ -3,7 +3,8 @@
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]'])
 const STOP_TEXT_RE = /^\s*(?:stop|halt|emergency\s+stop)\s*[!.?]*\s*$/i
-const isStopCall = (op, payload) => op === 'stop' || (op === 'sendCommand' && STOP_TEXT_RE.test(String(payload?.text || '')))
+export const isStopText = text => STOP_TEXT_RE.test(String(text || ''))
+const isStopCall = (op, payload) => op === 'stop' || (op === 'sendCommand' && isStopText(payload?.text))
 
 export const STATUS_LABELS = {
   unpaired: 'Unpaired',
@@ -58,10 +59,26 @@ function validateBridgePayload(obj, {stopOp = false, httpCode = 0} = {}) {
     return {ok: false, status, error_code: obj.error_code || 'request_failed', http_code: httpCode || obj.http_code, error: obj.error || obj.detail || 'Coordinator rejected request'}
   }
   if (stopOp) {
-    const hasErrors = (Array.isArray(obj.errors) && obj.errors.length > 0) || (Array.isArray(obj.stop_result?.errors) && obj.stop_result.errors.length > 0)
-    const incomplete = obj.incomplete === true || obj.stop_result?.incomplete === true || obj.stop_result?.phone_stop?.incomplete === true
-    if (obj.ok !== true || obj.stop_latched !== true || incomplete || hasErrors) {
-      return {ok: false, status: 'disconnected', error_code: obj.error_code || 'incomplete_stop', http_code: httpCode || obj.http_code, error: obj.detail || obj.error || 'Coordinator STOP response did not confirm complete stop_latched'}
+    const isPlainObj = v => Boolean(v && typeof v === 'object' && !Array.isArray(v))
+    const badShape = ['stop_result', 'phone_stop', 'sensors'].some(k => obj[k] != null && !isPlainObj(obj[k]))
+      || (isPlainObj(obj.stop_result) && ['phone_stop', 'sensors'].some(k => obj.stop_result[k] != null && !isPlainObj(obj.stop_result[k])))
+    const nodes = [obj, obj.phone_stop, obj.stop_result, obj.stop_result?.phone_stop, obj.sensors, obj.stop_result?.sensors].filter(isPlainObj)
+    let firstErr = ''
+    const nodeBad = nodes.some(n => {
+      if (n.ok === false || n.incomplete === true || n.stop_latched === false || n.killed === false) {
+        if (!firstErr && typeof n.error === 'string' && n.error.trim()) firstErr = n.error.trim()
+        return true
+      }
+      if (typeof n.error === 'string' && n.error.trim()) { firstErr = firstErr || n.error.trim(); return true }
+      if (n.errors != null && (!Array.isArray(n.errors) || n.errors.length > 0)) {
+        if (!firstErr) firstErr = Array.isArray(n.errors) ? String(n.errors[0]) : String(n.errors)
+        return true
+      }
+      if (Array.isArray(n.pause_errors) && n.pause_errors.length > 0) { firstErr = firstErr || String(n.pause_errors[0]); return true }
+      return false
+    })
+    if (obj.ok !== true || obj.stop_latched !== true || badShape || nodeBad) {
+      return {ok: false, status: 'disconnected', error_code: obj.error_code || 'incomplete_stop', http_code: httpCode || obj.http_code, error: obj.detail || obj.error || firstErr || 'Coordinator STOP response did not confirm complete stop_latched'}
     }
   }
   return {valid: true}
@@ -228,7 +245,7 @@ function createAndroidTransport(bridge) {
       slot.resolve(obj)
     } catch (e) {
       if (slot.gen === sessionGen && connStatus !== 'unpaired') connStatus = 'disconnected'
-      slot.reject(e)
+      slot.reject(e instanceof SyntaxError ? makeBridgeError({status: 'disconnected', error_code: 'invalid_response', error: 'Malformed Coordinator JSON response'}) : e)
     }
   }
 
@@ -305,6 +322,9 @@ function createAndroidTransport(bridge) {
                 : op === 'stop' ? bridge.stop()
                   : op === 'pair' ? bridge.pair(JSON.stringify(payload))
                     : bridge.unpair?.() ?? '{"ok":true,"status":"unpaired"}'
+      } catch (e) {
+        if (myGen === sessionGen && connStatus !== 'unpaired') connStatus = 'disconnected'
+        throw e
       } finally {
         if (isSessionOp) sessionInFlight = Math.max(0, sessionInFlight - 1)
         if (stopOp) {
@@ -317,7 +337,12 @@ function createAndroidTransport(bridge) {
       if (myGen !== sessionGen || (!isSessionOp && !stopOp && (myStopEpoch !== stopEpoch || stopInFlight > 0)) || (op === 'getState' && myEpoch !== stateEpoch)) {
         throw makeBridgeError({status: 'superseded', stale: true, error: 'Session or STOP state changed'})
       }
-      const obj = typeof raw === 'string' ? JSON.parse(raw) : raw
+      let obj
+      try { obj = typeof raw === 'string' ? JSON.parse(raw) : raw }
+      catch {
+        if (myGen === sessionGen && connStatus !== 'unpaired') connStatus = 'disconnected'
+        throw makeBridgeError({status: 'disconnected', error_code: 'invalid_response', error: 'Malformed Coordinator JSON response'})
+      }
       const check = validateBridgePayload(obj, {stopOp, httpCode: Number(obj?.http_code || 0)})
       if (!check.valid) {
         if (!check.stale && check.status && myGen === sessionGen && (connStatus !== 'unpaired' || op === 'pair')) connStatus = check.status

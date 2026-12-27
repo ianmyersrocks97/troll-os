@@ -3,7 +3,7 @@
 
 import {createLibrary, createBus, splitAllowed} from './genie-core.mjs'
 import {createActorClock, LIFE_MS} from './spatial/actor-clock.mjs'
-import {createTransport, STATUS_LABELS} from './phone-transports.mjs'
+import {createTransport, STATUS_LABELS, isStopText} from './phone-transports.mjs'
 import shapes from './shapes.json'
 import phoneForms from './phone-forms.json'
 import genieForms from './genie-forms.json'
@@ -75,8 +75,9 @@ function startPhoneGenie() {
   const canvas = $('genie-canvas')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 
-  let activeForm = 'breathe', currentState = null, timer = 0, currentBeat = 0, pollHandle = 0, inFlightRefresh = false, clockStarts = 0
+  let activeForm = 'breathe', currentState = null, timer = 0, currentBeat = 0, pollHandle = 0, inFlightRefresh = false, clockStarts = 0, incompleteStopWarning = null
   const formColour = form => form === 'tool-shield' || form === 'broken' ? '#ff5d7c' : form === 'tool-orb' ? '#ffc27a' : form === 'joy' ? '#6ff0da' : '#8fe6ff'
+  const activeIncompleteMsg = (snap = currentState) => incompleteStopWarning || (snap?.stop_incomplete ? ((Array.isArray(snap.stop_errors) && snap.stop_errors.length) ? snap.stop_errors.join('; ') : 'PC shutdown was incomplete') : null)
 
   function renderNow() {
     const {frames} = getFramesForShape(library, activeForm)
@@ -104,17 +105,38 @@ function startPhoneGenie() {
     scheduleTick()
   }
 
+  function renderIncompleteStopCard(msg) {
+    morphTo('tool-shield')
+    $('caption').textContent = 'STOP incomplete — ' + msg
+    $('sub').textContent = 'Shutdown was incomplete — retry STOP or verify PC shutdown.'
+    const card = $('context-card'), body = $('context-body'), actions = $('card-actions')
+    actions.replaceChildren()
+    card.hidden = false; card.classList.add('approval')
+    $('context-title').textContent = 'INCOMPLETE SHUTDOWN'
+    body.textContent = msg
+    const retryBtn = document.createElement('button')
+    retryBtn.type = 'button'; retryBtn.className = 'primary'; retryBtn.textContent = 'Retry STOP'
+    retryBtn.onclick = runStop
+    actions.append(retryBtn)
+    $('progress-wrap').hidden = true
+  }
+
   function updateConnPill(stopLatched = false) {
     const status = transport.getStatus()
+    const hasIncomplete = Boolean(activeIncompleteMsg())
     const connPill = $('conn-pill')
     let text = STATUS_LABELS[status] || status
-    if (stopLatched) {
+    if (hasIncomplete) {
+      text = status === 'disconnected' ? (stopLatched ? 'STOPPED · Disconnected' : 'Disconnected')
+        : (status === 'unpaired' || status === 'revoked' || status === 'auth_error') ? text
+          : 'STOP INCOMPLETE'
+    } else if (stopLatched) {
       text = status === 'disconnected' ? 'STOPPED · Disconnected'
         : (status === 'unpaired' || status === 'revoked' || status === 'auth_error') ? text
           : 'STOPPED'
     }
     connPill.textContent = text
-    connPill.classList.toggle('stopped', Boolean(stopLatched || status === 'revoked' || status === 'forbidden' || status === 'auth_error'))
+    connPill.classList.toggle('stopped', Boolean(hasIncomplete || stopLatched || status === 'revoked' || status === 'forbidden' || status === 'auth_error'))
     const resetBtn = $('btn-pair-reset')
     if (resetBtn) resetBtn.hidden = !(transport.mode === 'android' && (status === 'paired' || status === 'revoked' || status === 'forbidden' || status === 'disconnected'))
   }
@@ -124,6 +146,8 @@ function startPhoneGenie() {
     updateConnPill(Boolean(snap.stop_latched))
     const q = Number(snap.queue_depth) || 0
     $('queue-pill').textContent = `${q} waiting on PC`
+    const incMsg = activeIncompleteMsg(snap)
+    if (incMsg) { renderIncompleteStopCard(incMsg); return }
     morphTo(snap.active_form || 'breathe')
 
     const card = $('context-card'), body = $('context-body'), actions = $('card-actions')
@@ -194,20 +218,33 @@ function startPhoneGenie() {
   function handleError(e) {
     if (e?.stale) return
     updateConnPill(Boolean(currentState?.stop_latched))
-    $('caption').textContent = String(e?.message || e)
+    if (incompleteStopWarning) renderIncompleteStopCard(incompleteStopWarning)
+    else $('caption').textContent = String(e?.message || e)
+  }
+  async function runStop() {
+    try { const snap = await transport.stop(); incompleteStopWarning = null; applyState(snap) }
+    catch (e) { if (!e?.stale) incompleteStopWarning = String(e?.message || 'STOP shutdown incomplete'); handleError(e) }
   }
   async function decide(task, decision) { try { applyState(await transport.approve(task.task_id, decision, task.revision, task.effect_id)) } catch (e) { handleError(e) } }
-  async function resumeQueue() { try { applyState(await transport.resume()) } catch (e) { handleError(e) } }
+  async function resumeQueue() {
+    try { const snap = await transport.resume(); if (!snap.stop_latched && !snap.stop_incomplete) incompleteStopWarning = null; applyState(snap) }
+    catch (e) { handleError(e) }
+  }
 
   async function sendText(rawText) {
     const text = String(rawText || '').trim()
     if (!text) return
     $('cmd-input').value = ''
+    const stopOp = isStopText(text)
     try {
       const snap = await transport.sendCommand(text, makeIdempotencyKey())
+      if (stopOp) incompleteStopWarning = null
       applyState(snap)
       if (snap.disposition === 'queued') $('sub').textContent = `Queued #${snap.queue_position} on PC — one Genie at a time.`
-    } catch (e) { handleError(e) }
+    } catch (e) {
+      if (stopOp && !e?.stale) incompleteStopWarning = String(e?.message || 'STOP shutdown incomplete')
+      handleError(e)
+    }
   }
 
   const chipsEl = $('chips')
@@ -223,7 +260,7 @@ function startPhoneGenie() {
   }
 
   $('prompt').addEventListener('submit', e => { e.preventDefault(); sendText($('cmd-input').value) })
-  $('btn-stop').addEventListener('click', async () => { try { applyState(await transport.stop()) } catch (e) { handleError(e) } })
+  $('btn-stop').addEventListener('click', runStop)
   $('btn-mic').addEventListener('click', async () => {
     if (transport.mode === 'offline' || transport.mode === 'android' || navigator.onLine === false) {
       $('sub').textContent = 'Offline / local mode: cloud speech disabled — use quick chips or type.'
@@ -247,7 +284,7 @@ function startPhoneGenie() {
   $('btn-pair-cancel').addEventListener('click', () => { $('pair-modal').hidden = true })
   $('btn-pair-reset').addEventListener('click', async () => {
     try {
-      await transport.unpair(); $('pair-input').value = ''; currentState = null
+      await transport.unpair(); $('pair-input').value = ''; currentState = null; incompleteStopWarning = null
       applyState({ok: true, active_task: null, active_form: 'breathe', queue_depth: 0, stop_latched: false})
       $('pair-status').textContent = 'Unpaired. Paste a fresh PC pairing bundle to re-pair.'
     } catch (e) { $('pair-status').textContent = String(e.message || e) }
@@ -256,6 +293,7 @@ function startPhoneGenie() {
     try {
       const raw = $('pair-input').value.trim()
       const res = await transport.pair(raw ? JSON.parse(raw) : {})
+      incompleteStopWarning = null
       $('pair-input').value = ''
       $('pair-status').textContent = res.pairing_bundle ? 'Pairing bundle created: ' + JSON.stringify(res.pairing_bundle) : 'Paired successfully!'
       updateConnPill(false)
@@ -288,7 +326,7 @@ function startPhoneGenie() {
   $('app').dataset.ready = 'true'
   globalThis.phoneGenie = {
     get state() { return currentState }, get activeForm() { return activeForm }, get clockStarts() { return clockStarts },
-    get connStatus() { return transport.getStatus() }, get bus() { return bus }, transportMode: transport.mode,
+    get connStatus() { return transport.getStatus() }, get incompleteStop() { return incompleteStopWarning }, get bus() { return bus }, transportMode: transport.mode,
     sendText, morphTo, refresh, resumeQueue,
   }
 }

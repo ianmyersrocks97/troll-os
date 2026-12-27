@@ -4,6 +4,7 @@ import {createRoom} from '../src/world/room.js'
 import {createFallback2DStage} from '../src/world/stage2d.js'
 import {
   raycastColumn,
+  hasLineOfSight,
   computeFogFactor,
   normalizeViewMode,
   cycleViewMode,
@@ -308,4 +309,43 @@ test('decoupled 2D-plane pickCenterEntity matches renderer frustum and guard res
   const elevPick = pickFp2DBlock(elevRoom, elevSnap.player, elevSnap.yaw, 6)
   assert.deepEqual({x: elevMeta.centerBlock?.x, y: elevMeta.centerBlock?.y, z: elevMeta.centerBlock?.z}, {x: 31, y: 5, z: 40})
   assert.deepEqual({x: elevPick?.x, y: elevPick?.y, z: elevPick?.z}, {x: 31, y: 5, z: 40})
+
+  // P2-3 (Round 8): Elevated wall at Y=6 blocks entry, LOS, FP2D and FP25D visibility when player is at Y=5
+  const occRoom = createRoom()
+  for (let y = 4; y <= 8; y++) for (let z = 36; z <= 45; z++) for (let x = 28; x <= 35; x++) occRoom.blocks[(y * 64 + z) * 64 + x] = 0
+  occRoom.run({cmd: 'block.set', x: 31, y: 6, z: 41, block: 'stone'})
+  const occSnap = {
+    room: occRoom, theme: 'arcane', player: {x: 31.5, y: 5, z: 42.5}, yaw: 0, pitch: 0,
+    bots: [{id: 7, state: 'WORK', x: 31.5, z: 39.5, job: {title: 'BehindWall'}}], foes: [],
+  }
+  const moveRes = stepGridMove(occRoom, occSnap.player, 0, 'forward')
+  assert.equal(moveRes.blocked, true, 'elevated wall at Y=6 must block stepGridMove at player Y=5')
+  assert.equal(moveRes.moved, false)
+  assert.equal(hasLineOfSight(occRoom, 31.5, 42.5, 31.5, 39.5, 5), false, 'LOS at baseY=5 must be blocked by Y=6 wall')
+  assert.equal(renderFp2D(makeSheet(100, 34), occSnap, {timeSec: 0, action: 'idle', actionTimer: 0, reduced: true}).visibleEntities, 0)
+  assert.equal(pickCenterEntity(occSnap, {viewMode: 'fp2d'}), null)
+  assert.equal(renderFp25D(makeSheet(100, 34), occSnap, {timeSec: 0, action: 'idle', actionTimer: 0, reduced: true}).visibleEntities, 0)
+
+  // P2-4 (Round 8): Elevation-only player.y change wakes sleeping FP2D stage2d loop
+  let rafCb = null
+  const origRaf = globalThis.requestAnimationFrame, origCancel = globalThis.cancelAnimationFrame
+  globalThis.requestAnimationFrame = cb => { rafCb = cb; return 1 }
+  globalThis.cancelAnimationFrame = () => { rafCb = null }
+  try {
+    const elevStage = createFallback2DStage({canvas: {width: 0, height: 0, getContext: () => ctx, getBoundingClientRect: () => ({left: 0, top: 0})}, THREE: fakeThree(), initialViewMode: 'fp2d'})
+    elevStage.set2dSnapshot({level: 'base', ...occSnap, player: {x: 31.5, y: 4, z: 42.5}, bots: []})
+    elevStage.start()
+    const t0 = performance.now()
+    rafCb?.(t0 + 100); rafCb?.(t0 + 200)
+    assert.equal(elevStage.getFpState().sleeping, true)
+    const beforeRedraws = elevStage.getFpState().redrawCount
+    elevStage.set2dSnapshot({player: {x: 31.5, y: 5, z: 42.5}})
+    rafCb?.(t0 + 300)
+    assert.equal(elevStage.getFpState().sleeping, false, 'player.y change must wake FP2D loop')
+    assert.ok(elevStage.getFpState().redrawCount > beforeRedraws, 'player.y change must trigger redraw')
+    elevStage.stop()
+  } finally {
+    globalThis.requestAnimationFrame = origRaf
+    globalThis.cancelAnimationFrame = origCancel
+  }
 })

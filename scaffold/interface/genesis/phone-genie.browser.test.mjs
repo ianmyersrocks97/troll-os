@@ -392,24 +392,61 @@ test('PhoneGenie.local.html: Android async bridge states (Unpaired, Paired, Revo
   })
   assert.equal(pairInFlightCheck.sentDuringPair, 0, 'command during unresolved pair must not reach native bridge')
 
-  // P2-1: Async & contradictory STOP payloads + {ok:false} without status must reject and set Disconnected (never PC Paired)
+  // P2-1: Async & contradictory/nested STOP payloads + {ok:false} without status must reject and set Disconnected
   const badStopChecks = await p.evaluate(async () => {
-    globalThis.__heldByOp.stop = []
-    globalThis.__heldByOp.getState = []
-    document.getElementById('btn-stop').click()
-    globalThis.__resolveId(globalThis.__heldByOp.stop.shift(), {ok: true, stop_latched: false, disposition: 'stopped', incomplete: true})
-    await new Promise(r => setTimeout(r, 25))
-    const afterContradictory = globalThis.phoneGenie.connStatus
+    const tryBadStop = async payload => {
+      globalThis.__heldByOp.stop = []
+      document.getElementById('btn-stop').click()
+      globalThis.__resolveId(globalThis.__heldByOp.stop.shift(), payload)
+      await new Promise(r => setTimeout(r, 20))
+      return globalThis.phoneGenie.connStatus
+    }
+    const afterContradictory = await tryBadStop({ok: true, stop_latched: false, disposition: 'stopped', incomplete: true})
+    const afterNestedErr = await tryBadStop({ok: true, stop_latched: true, stop_result: {phone_stop: {errors: ['failed']}}})
+    const afterNestedOkFalse = await tryBadStop({ok: true, stop_latched: true, stop_result: {ok: false}})
 
     // Re-poll healthy then return {ok:false} without status -> must become disconnected (never stay paired)
+    globalThis.__heldByOp.getState = []
     const pr = globalThis.phoneGenie.refresh()
     globalThis.__resolveId(globalThis.__heldByOp.getState.shift(), {ok: true, single_body: true, active_form: 'breathe', queue_depth: 0, stop_latched: false, active_task: null})
     await pr
     const pr2 = globalThis.phoneGenie.refresh()
     globalThis.__resolveId(globalThis.__heldByOp.getState.shift(), {ok: false, error: 'no status'})
     await pr2
-    return {afterContradictory, afterNoStatusFail: globalThis.phoneGenie.connStatus}
+    return {afterContradictory, afterNestedErr, afterNestedOkFalse, afterNoStatusFail: globalThis.phoneGenie.connStatus}
   })
   assert.equal(badStopChecks.afterContradictory, 'disconnected', 'contradictory Android STOP must set disconnected')
+  assert.equal(badStopChecks.afterNestedErr, 'disconnected', 'nested phone_stop.errors must set disconnected')
+  assert.equal(badStopChecks.afterNestedOkFalse, 'disconnected', 'nested stop_result.ok:false must set disconnected')
   assert.equal(badStopChecks.afterNoStatusFail, 'disconnected', 'Android {ok:false} without status must set disconnected')
+
+  // P1-2: Incomplete shutdown warning survives passive state poll until STOP succeeds
+  const incPersist = await p.evaluate(async () => {
+    globalThis.__heldByOp.stop = []
+    globalThis.__heldByOp.getState = []
+    document.getElementById('btn-stop').click()
+    globalThis.__resolveId(globalThis.__heldByOp.stop.shift(), {ok: false, status: 'disconnected', error_code: 'incomplete_stop', http_code: 503, error: 'Vault lock failed'})
+    await new Promise(r => setTimeout(r, 20))
+    const pr = globalThis.phoneGenie.refresh()
+    globalThis.__resolveId(globalThis.__heldByOp.getState.shift(), {ok: true, single_body: true, stop_latched: true, active_form: 'tool-shield', queue_depth: 0, active_task: null})
+    await pr
+    const duringWarn = {
+      pill: document.getElementById('conn-pill').textContent,
+      cap: document.getElementById('caption').textContent,
+      sub: document.getElementById('sub').textContent,
+      cardHidden: document.getElementById('context-card').hidden,
+      cardTitle: document.getElementById('context-title').textContent,
+    }
+    document.getElementById('btn-stop').click()
+    globalThis.__resolveId(globalThis.__heldByOp.stop.shift(), {ok: true, single_body: true, stop_latched: true, active_form: 'tool-shield', queue_depth: 0, active_task: null})
+    await new Promise(r => setTimeout(r, 25))
+    return {duringWarn, afterCleanPill: document.getElementById('conn-pill').textContent, afterCleanWarn: globalThis.phoneGenie.incompleteStop}
+  })
+  assert.equal(incPersist.duringWarn.pill, 'STOP INCOMPLETE', 'poll after failed STOP must keep STOP INCOMPLETE')
+  assert.match(incPersist.duringWarn.cap, /Vault lock failed/)
+  assert.doesNotMatch(incPersist.duringWarn.sub, /Single body halted/)
+  assert.equal(incPersist.duringWarn.cardHidden, false)
+  assert.equal(incPersist.duringWarn.cardTitle, 'INCOMPLETE SHUTDOWN')
+  assert.equal(incPersist.afterCleanPill, 'STOPPED')
+  assert.equal(incPersist.afterCleanWarn, null)
 })

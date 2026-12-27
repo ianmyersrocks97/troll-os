@@ -192,14 +192,14 @@ class PhoneCompanionStore:
         conn = self._conn()
         try:
             conn.execute("BEGIN IMMEDIATE")
-            existing = conn.execute("SELECT * FROM phone_tasks WHERE idempotency_key = ?", (idempotency_key,)).fetchone()
+            existing = conn.execute("SELECT rowid, * FROM phone_tasks WHERE idempotency_key = ?", (idempotency_key,)).fetchone()
             if existing is not None:
                 task = self._row_to_task(existing)
                 qpos = 0
                 if task["state"] == "queued" and not task.get("sync_failed"):
                     qpos = int(conn.execute(
-                        "SELECT COUNT(*) FROM phone_tasks WHERE state = 'queued' AND sync_pending >= 0 AND created_at <= ?",
-                        (task["created_at"],),
+                        "SELECT COUNT(*) FROM phone_tasks WHERE state = 'queued' AND sync_pending >= 0 AND (created_at < ? OR (created_at = ? AND rowid <= ?))",
+                        (task["created_at"], task["created_at"], int(existing["rowid"])),
                     ).fetchone()[0])
                 conn.execute("COMMIT")
                 return task, "duplicate", qpos
@@ -377,11 +377,11 @@ class PhoneCompanionStore:
     def get_by_idempotency_key(self, idempotency_key: str) -> tuple[dict[str, Any], int] | None:
         conn = self._conn()
         try:
-            row = conn.execute("SELECT * FROM phone_tasks WHERE idempotency_key = ?", (idempotency_key,)).fetchone()
+            row = conn.execute("SELECT rowid, * FROM phone_tasks WHERE idempotency_key = ?", (idempotency_key,)).fetchone()
             if row is None:
                 return None
             task = self._row_to_task(row)
-            qpos = int(conn.execute("SELECT COUNT(*) FROM phone_tasks WHERE state = 'queued' AND sync_pending >= 0 AND created_at <= ?", (task["created_at"],)).fetchone()[0]) if (task["state"] == "queued" and not task.get("sync_failed")) else 0
+            qpos = int(conn.execute("SELECT COUNT(*) FROM phone_tasks WHERE state = 'queued' AND sync_pending >= 0 AND (created_at < ? OR (created_at = ? AND rowid <= ?))", (task["created_at"], task["created_at"], int(row["rowid"]))).fetchone()[0]) if (task["state"] == "queued" and not task.get("sync_failed")) else 0
             return task, qpos
         except BaseException as exc:
             if is_db_error(exc): raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc

@@ -2,11 +2,11 @@
 // No Three.js, no GLBs, no MediaPipe; runs directly in any laptop browser with zero GPU.
 
 import {createFallback2DStage} from './stage2d.js'
-import {createRoom, BLOCKS, walk} from './room.js'
+import {createRoom, BLOCKS, walk, look} from './room.js'
 import {templeSite} from './plans.js'
 import {nextTheme, normalizeTheme, readSavedTheme, saveTheme} from './themes.js'
 import {GODS, PANTHEON_ROSTER} from '../../../scaffold/interface/genesis/arena/roster.mjs'
-import {VIEW_LABELS, normalizeViewMode, effectiveViewYaw, fp2dStepSpec} from './fp25d-renderer.js'
+import {VIEW_LABELS, normalizeViewMode, effectiveViewYaw, fp2dStepSpec, fp2dBaseY, pickFp2DBlock} from './fp25d-renderer.js'
 
 const SAVE_KEY = 'hexgenie-world-lite-v1'
 const MINI_THREE = {
@@ -165,16 +165,27 @@ function startLite() {
   function doAction(kind) {
     if (level !== 'base') return
     if (kind === 'build' && buildMode) {
-      let bx, bz, by = 4
+      let bx, bz, by = fp2dBaseY(player)
       if (stage.viewMode === 'fp2d') {
-        const spec = fp2dStepSpec(player, yaw)
-        bx = Math.max(1, Math.min(62, spec.bx + spec.sfx * 2))
-        bz = Math.max(1, Math.min(62, spec.bz + spec.sfz * 2))
-        by = spec.baseY
+        const hit = pickFp2DBlock(room, player, yaw, 2)
+        if (hit) {
+          if (hit.x < 1 || hit.x > 62 || hit.z < 1 || hit.z > 62) return say('Blocked by boundary wall.')
+          bx = hit.x; by = hit.y; bz = hit.z
+        } else {
+          const spec = fp2dStepSpec(player, yaw)
+          bx = Math.max(1, Math.min(62, spec.bx + spec.sfx * 2))
+          bz = Math.max(1, Math.min(62, spec.bz + spec.sfz * 2))
+          by = spec.baseY
+          if (bx === spec.bx && bz === spec.bz) return say('No unobstructed build cell.')
+        }
       } else {
         const aimYaw = effectiveViewYaw(yaw, stage.viewMode)
-        bx = Math.max(1, Math.min(62, Math.floor(player.x - Math.sin(aimYaw) * 2)))
-        bz = Math.max(1, Math.min(62, Math.floor(player.z - Math.cos(aimYaw) * 2)))
+        const hit = look(room, {x: player.x, y: (Number.isFinite(player.y) ? player.y : 4) + 1.5, z: player.z}, {x: -Math.sin(aimYaw), y: 0, z: -Math.cos(aimYaw)}, 2.5)
+        if (hit && hit.x >= 1 && hit.x <= 62 && hit.z >= 1 && hit.z <= 62) { bx = hit.x; by = hit.y; bz = hit.z }
+        else {
+          bx = Math.max(1, Math.min(62, Math.floor(player.x - Math.sin(aimYaw) * 2)))
+          bz = Math.max(1, Math.min(62, Math.floor(player.z - Math.cos(aimYaw) * 2)))
+        }
       }
       const cur = room.blocks[(by * 64 + bz) * 64 + bx]
       const res = room.run({cmd: 'block.set', x: bx, y: by, z: bz, block: cur ? null : BLOCKS[9].id})
@@ -184,7 +195,7 @@ function startLite() {
       stage.triggerAction('build')
       syncSnapshot()
       stage.draw()
-      return say(cur ? `Cleared block (${bx},${bz}).` : `Placed gold block (${bx},${bz}).`)
+      return say(cur ? `Cleared block (${bx},${by},${bz}).` : `Placed gold block (${bx},${by},${bz}).`)
     }
     stage.triggerAction(kind, {duration: kind === 'cast' ? 0.55 : 0.42})
     syncSnapshot()

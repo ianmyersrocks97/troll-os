@@ -216,12 +216,14 @@ test('Live Coordinator /phone (390x844): command, queue, approval, STOP', async 
   assert.equal(await p.textContent('#conn-pill'), 'STOPPED · Disconnected', 'delayed resume after 503 incomplete_stop must not restore PC Local')
   assert.notEqual(await p.textContent('#caption'), 'STALE_FAIL_STOP_RES')
 
-  // P2-2 / P2-1: HTTP 200 with ok:false, malformed JSON, missing stop_latched, or contradictory incomplete STOP must reject
+  // P2-2 / P2-1: HTTP 200 with ok:false, malformed JSON, missing stop_latched, contradictory or nested error STOP must reject
   for (const [label, body] of [
     ['ok_false', JSON.stringify({ok: false, error: 'bad stop'})],
     ['bad_json', 'not-json{'],
     ['missing_latch', JSON.stringify({ok: true})],
     ['contradictory', JSON.stringify({ok: true, stop_latched: false, disposition: 'stopped', incomplete: true})],
+    ['nested_phone_errors', JSON.stringify({ok: true, stop_latched: true, stop_result: {phone_stop: {errors: ['failed']}}})],
+    ['nested_ok_false', JSON.stringify({ok: true, stop_latched: true, stop_result: {ok: false}})],
   ]) {
     const badStop = route => route.fulfill({status: 200, contentType: 'application/json', body})
     await p.route('**/api/v4/phone/stop', badStop)
@@ -233,6 +235,14 @@ test('Live Coordinator /phone (390x844): command, queue, approval, STOP', async 
     assert.notEqual(await p.textContent('#conn-pill'), 'PC Local', `HTTP 200 STOP (${label}) must never report PC Local`)
     assert.match(await p.textContent('#conn-pill'), /Disconnected/, `HTTP 200 STOP (${label}) must show Disconnected`)
   }
+  // P1-2: Live poll after failed STOP preserves STOP INCOMPLETE until clean STOP succeeds
+  await p.evaluate(async () => { await globalThis.phoneGenie.refresh() })
+  assert.equal(await p.textContent('#conn-pill'), 'STOP INCOMPLETE')
+  const cleanResp = p.waitForResponse(r => r.url().includes('/api/v4/phone/stop') && r.request().method() === 'POST', {timeout: 5000})
+  await p.click('#btn-stop')
+  await cleanResp
+  await p.waitForFunction(() => document.getElementById('conn-pill')?.textContent === 'STOPPED', {timeout: 5000})
+  assert.equal(await p.evaluate(() => globalThis.phoneGenie.incompleteStop), null)
 })
 
 test('Live Coordinator /world-lite (1180x740): CPU 2.5D mode loads and empty live tasks clear demo work', async t => {

@@ -64,6 +64,20 @@ test('WorldTree.lite.html: zero-WebGL CPU 2.5D FP, Space build, 2D Step-Grid, To
   await p.waitForTimeout(150)
   assert.equal(await p.evaluate(() => globalThis.liteDev.room.blocks[(4 * 64 + 40) * 64 + 31]), 9, 'FP2D build at yaw 20° must place at snapped north cell (31,40)')
   assert.notEqual(await p.evaluate(() => globalThis.liteDev.room.blocks[(4 * 64 + 40) * 64 + 30]), 9, 'FP2D build must not place at raw-yaw cell (30,40)')
+  // P2-3 (Round 8): Elevated wall at (31,6,41) must be cleared rather than placing gold behind it at (31,5,40)
+  const liteWallBuild = await p.evaluate(() => {
+    const r = globalThis.liteDev.room
+    r.run({cmd: 'block.set', x: 31, y: 6, z: 41, block: 'stone'})
+    r.run({cmd: 'block.set', x: 31, y: 5, z: 40, block: null})
+    globalThis.liteDev.player.x = 31.5; globalThis.liteDev.player.y = 5; globalThis.liteDev.player.z = 42.5
+    globalThis.liteDev.setYaw(0)
+    globalThis.liteDev.doAction('build')
+    const out = {wallAt41: r.blocks[(6 * 64 + 41) * 64 + 31], behindAt40: r.blocks[(5 * 64 + 40) * 64 + 31]}
+    globalThis.liteDev.player.y = 4
+    return out
+  })
+  assert.equal(liteWallBuild.wallAt41, 0, 'Lite FP2D build must clear obstructing wall (31,6,41)')
+  assert.equal(liteWallBuild.behindAt40, 0, 'Lite FP2D build must NOT place gold behind wall at (31,5,40)')
   await p.keyboard.press('KeyB')
   await p.keyboard.press('ArrowUp')
   await p.waitForTimeout(150)

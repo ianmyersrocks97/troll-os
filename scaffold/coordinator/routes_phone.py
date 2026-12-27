@@ -195,11 +195,17 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
         try:
             stop_latched = safe_is_stopped(ctx)
             reconcile_pending_tasks(ctx, store)
-            return _resp(store.state_snapshot(
+            snap = store.state_snapshot(
                 stop_latched=stop_latched,
                 paired_devices_count=_paired_count(),
                 device_id=getattr(request.state, "device_id", None),
-            ))
+            )
+            if stop_latched and "get_stop_health" in ctx:
+                sh = ctx["get_stop_health"]() or {}
+                if sh.get("incomplete"):
+                    snap["stop_incomplete"] = True
+                    snap["stop_errors"] = list(sh.get("errors") or [])
+            return _resp(snap)
         except PhoneHttpError:
             raise
         except BaseException as exc:
@@ -225,9 +231,9 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
         try:
             dup = store.get_by_idempotency_key(idemp)
             if dup is not None:
-                task, qpos = dup
                 reconcile_pending_tasks(ctx, store)
-                task = store.get_task(task["task_id"]) or task
+                refreshed = store.get_by_idempotency_key(idemp)
+                task, qpos = refreshed if refreshed is not None else (store.get_task(dup[0]["task_id"]) or dup[0], 0)
                 snap = store.state_snapshot(stop_latched=False, paired_devices_count=_paired_count(), device_id=dev_id)
                 return _resp({**snap, "disposition": "duplicate", "queue_position": qpos, "task": task, "firewall_verdict": "ESCALATE" if task.get("firewall_proposal_id") else "ALLOW"})
             reconcile_pending_tasks(ctx, store)
@@ -241,7 +247,8 @@ def build_routers(ctx: dict[str, Any]) -> tuple[APIRouter, APIRouter]:
                 firewall_proposal_id=fw_info["proposal_id"],
             )
             reconcile_pending_tasks(ctx, store)
-            task = store.get_task(task["task_id"]) or task
+            refreshed = store.get_by_idempotency_key(idemp)
+            task, qpos = refreshed if refreshed is not None else (store.get_task(task["task_id"]) or task, 0)
             if disposition != "duplicate":
                 ctx["publish_event"]({"type": "phone_task", "disposition": disposition, "task_id": task["task_id"], "tool_form": task["tool_form"], "state": task["state"], "coordinator_task_id": task.get("coordinator_task_id")})
             snap = store.state_snapshot(stop_latched=False, paired_devices_count=_paired_count(), device_id=dev_id)
