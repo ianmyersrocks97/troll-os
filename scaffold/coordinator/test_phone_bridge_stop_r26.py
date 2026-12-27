@@ -1,6 +1,7 @@
 """Round 26 regressions: fresh rev-0 sup_id minting whenever v4_safe_mode.json is unreadable, even when stop_pending.json is absent."""
 from __future__ import annotations
 
+import asyncio
 import builtins
 import json
 import os
@@ -9,6 +10,7 @@ import sys
 from pathlib import Path
 from unittest.mock import patch
 
+import httpx
 from fastapi.testclient import TestClient
 
 from scaffold.coordinator.server import create_app
@@ -191,3 +193,113 @@ def test_r26_marker_write_denied_g2_crash_then_sm_unreadable_stop_blocks_g2_all_
         _, d2 = _rebuild_clients(state_dir)
         assert d2.post("/api/system/clear-stop", headers=USER_HDR, json={"grant_envelope": g2}).status_code == 403, name
         assert d2.post("/api/system/clear-stop", headers=USER_HDR, json={}).status_code == 200, name
+
+
+def test_r26_concurrent_global_stop_during_held_barge_in_keeps_pending_marker_until_barge_in_completes(tmp_path: Path):
+    async def _run_case(app, state_dir: Path, payload: bytes, expected_barge_status: int, expect_pending_after: bool):
+        release = asyncio.Event()
+
+        async def _slow_body():
+            await release.wait()
+            yield payload
+
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1:8765") as ac:
+            task = asyncio.create_task(
+                ac.post("/api/voice/barge-in", headers={**USER_HDR, "Content-Type": "application/json"}, content=_slow_body())
+            )
+            for _ in range(50):
+                if (state_dir / "stop_pending.json").exists():
+                    break
+                await asyncio.sleep(0.01)
+            assert (state_dir / "stop_pending.json").exists()
+
+            r_stop = await ac.post("/api/stop", headers=USER_HDR)
+            assert r_stop.status_code == 200 and r_stop.json()["safe_mode"]["generation"] == 2, r_stop.text
+            assert (state_dir / "stop_pending.json").exists()
+
+            release.set()
+            r_bi = await task
+            assert r_bi.status_code == expected_barge_status, r_bi.text
+            assert (state_dir / "stop_pending.json").exists() is expect_pending_after
+
+    # Variant A: clean held barge-in completion clears stop_pending.json only after barge-in finishes, and blocks G2.
+    app_a, desktop_a, _, _, sda = _make_app_and_clients(tmp_path, "r26_concurrent_clean")
+    assert desktop_a.post("/api/stop", headers=USER_HDR).status_code == 200
+    asyncio.run(_run_case(app_a, sda, b"{}", 200, False))
+    uka = _load_or_make_user_key(sda)
+    ga2 = uka.sign_grant({"op": "exit_safe_mode", "generation": 2})
+    _, da2 = _rebuild_clients(sda)
+    assert da2.post("/api/system/clear-stop", headers=USER_HDR, json={"grant_envelope": ga2}).status_code == 403
+    assert da2.post("/api/system/clear-stop", headers=USER_HDR, json={}).status_code == 200
+
+    # Variant B: malformed held barge-in leaves stop_pending.json on disk across restart.
+    app_b, desktop_b, _, _, sdb = _make_app_and_clients(tmp_path, "r26_concurrent_bad")
+    assert desktop_b.post("/api/stop", headers=USER_HDR).status_code == 200
+    asyncio.run(_run_case(app_b, sdb, b"{bad", 400, True))
+    _, db2 = _rebuild_clients(sdb)
+    assert (sdb / "stop_pending.json").exists()
+    assert db2.post("/api/system/clear-stop", headers=USER_HDR, json={}).status_code == 200
+
+
+def test_r26_held_barge_in_resuming_after_g2_and_crashing_mid_stop_blocks_g2(tmp_path: Path):
+    _, desktop, _, _, state_dir = _make_app_and_clients(tmp_path, "r26_barge_mid_crash")
+    assert desktop.post("/api/stop", headers=USER_HDR).status_code == 200
+
+    script = (
+        "import asyncio, os, sys\n"
+        "from pathlib import Path\n"
+        "from unittest.mock import patch\n"
+        "import httpx\n"
+        "sys.path.insert(0, sys.argv[2])\n"
+        "from scaffold.coordinator.server import create_app\n"
+        "from scaffold.coordinator.test_phone_bridge import HIVE_TOKEN, USER_HDR, USER_TOKEN\n"
+        "from scaffold.voice.barge_in import VoiceSessionController\n"
+        "sd = Path(sys.argv[1])\n"
+        "app = create_app(sd, token=USER_TOKEN, hive_token=HIVE_TOKEN, use_dbos=False)\n"
+        "orig_barge = VoiceSessionController.barge_in_stop\n"
+        "armed = {'on': False}\n"
+        "def maybe_crash(self, *a, **kw):\n"
+        "    if armed['on']:\n"
+        "        os._exit(99)\n"
+        "    return orig_barge(self, *a, **kw)\n"
+        "async def run():\n"
+        "    release = asyncio.Event()\n"
+        "    async def slow_body():\n"
+        "        await release.wait()\n"
+        "        yield b'{}'\n"
+        "    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://127.0.0.1:8765') as ac:\n"
+        "        task = asyncio.create_task(\n"
+        "            ac.post('/api/voice/barge-in', headers={**USER_HDR, 'Content-Type': 'application/json'}, content=slow_body())\n"
+        "        )\n"
+        "        for _ in range(50):\n"
+        "            if (sd / 'stop_pending.json').exists():\n"
+        "                break\n"
+        "            await asyncio.sleep(0.01)\n"
+        "        assert (sd / 'stop_pending.json').exists()\n"
+        "        r_stop = await ac.post('/api/stop', headers=USER_HDR)\n"
+        "        assert r_stop.status_code == 200 and r_stop.json()['safe_mode']['generation'] == 2, r_stop.text\n"
+        "        assert (sd / 'stop_pending.json').exists()\n"
+        "        armed['on'] = True\n"
+        "        release.set()\n"
+        "        await task\n"
+        "with patch.object(VoiceSessionController, 'barge_in_stop', maybe_crash):\n"
+        "    asyncio.run(run())\n"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-u", "-B", "-c", script, str(state_dir), _REPO_ROOT],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert proc.returncode == 99, (proc.returncode, proc.stdout, proc.stderr)
+    pend_path = state_dir / "stop_pending.json"
+    assert pend_path.exists()
+    sp = json.loads(pend_path.read_text(encoding="utf-8"))
+    assert sp.get("reason") == "barge_in_stop", sp
+    assert sp.get("sup_rev") == 5 and sp.get("superseded_generation") == 2, sp
+
+    uk = _load_or_make_user_key(state_dir)
+    g2 = uk.sign_grant({"op": "exit_safe_mode", "generation": 2})
+    _, d2 = _rebuild_clients(state_dir)
+    assert d2.post("/api/system/clear-stop", headers=USER_HDR, json={"grant_envelope": g2}).status_code == 403
+    assert d2.post("/api/system/clear-stop", headers=USER_HDR, json={}).status_code == 200

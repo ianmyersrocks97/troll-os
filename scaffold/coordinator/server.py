@@ -1741,7 +1741,11 @@ def create_app(
                 return True, list(_stop_health["errors"])
             try:
                 _persist_stop_health_locked()
-                if not _stop_health["incomplete"] and (stop_latched is None or stop_latched is True):
+                if (
+                    not _stop_health["incomplete"]
+                    and (stop_latched is None or stop_latched is True)
+                    and int(_stop_pending_state["in_flight_stops"]) <= 1
+                ):
                     _clear_stop_pending_locked(pending_gen=pending_gen)
                 elif unresolved_drains_authoritative and not meta["errs"] and (bool(_stop_pending_state["active"]) or meta["pending_exists"]):
                     sync_err = _write_stop_pending_locked(
@@ -4291,6 +4295,15 @@ def create_app(
                 else:
                     sup_rev = max(sup_rev, sup_rev2)
                     sup_id = ""
+                pending_gen, marker_err2 = _mark_stop_pending(
+                    "barge_in_stop",
+                    generation_floor=sup_gen,
+                    superseded_generation=sup_gen,
+                    sup_rev=sup_rev,
+                    supersede_active_grant=sup_unk,
+                    sup_id=sup_id,
+                    is_stop=True,
+                )
                 _sync_voice_selection(body)
                 stage_errors: list[str] = []
                 latched = False
@@ -4314,7 +4327,12 @@ def create_app(
                 if not latched and not stage_errors:
                     stage_errors.append("membrane: stop latch not confirmed")
                 stages = _complete_stop_stages("barge_in_stop", pause_tasks=True)
-                sh_errs = list(dict.fromkeys([*pre_meta_errs, *post_meta_errs, *([marker_err] if marker_err else [])]))
+                sh_errs = list(dict.fromkeys([
+                    *pre_meta_errs,
+                    *post_meta_errs,
+                    *([marker_err] if marker_err else []),
+                    *([marker_err2] if marker_err2 else []),
+                ]))
                 s_map = {
                     "membrane": stage_errors,
                     "stop_health": sh_errs,
