@@ -145,6 +145,71 @@ def session_check():
     assert not probe.views_ok({**visual,"frames":[frame,frame]})
     assert not probe.views_ok({**visual,"backend":"GdkX11Display"})
     print("Session credentials, nonphysical target, two views and stereo rejection controls OK")
+    session_replay(visual)
+
+
+def session_replay(visual):
+    from copy import deepcopy
+    from hashlib import sha256
+    import session_summary as check
+    state=dict(uds=True,windows=1,kiosk=[7],status=dict(live=True,loaded=True),
+               desktop=dict(sway=1,WebKitWebProcess=1),sway="active",coordinator="active",
+               sway_pid="5",coordinator_pid="6")
+    info=[dict(event="session_start",**state),
+          dict(event="session_paths",no_devices=True,no_soundcards=True),
+          dict(event="gtk_wayland",rc=0,report=visual,views_verified=True),
+          dict(event="gtk_x11",rc=0,report=dict(initialized=False)),
+          dict(event="graph",sinks=1,only_null_sink=True,audio_sources=0),
+          dict(event="pipewire_test",attempted=True,tx_rc=0,rx_rc=0,format=[48000,2,2],
+               source_sha256=sha256(check.traffic()).hexdigest(),distinct_channels=True,
+               frames=144000,left_right_100ms=[30,30],both_100ms=30),
+          dict(event="session_end",**deepcopy(state)),dict(event="finished")]
+    for i,r in enumerate(info):
+        r["uptime"]=i+1
+    files=("guest_check.py","lab.py","session_probe.py")
+    scripts={k:sha256((HERE/k).read_bytes()).hexdigest() for k in files}
+    checks=lab.health_evidence({"checks":dict(root_ro=True,state_rw=True,no_inject_flag=True,
+          coordinator_uds=True,apparmor_coordinator_enforce=True,apparmor_sway_enforce=True,
+          tcp_listeners_zero=True,sway_stop_bound=True)})["checks"]
+
+    def record(seq):
+        data=check.transcript(seq)
+        return [dict(event="checking",commit="a",slot="b",raw="c"),
+                dict(event="launch",format="qcow2",mode="session_test",scripts=scripts),
+                *(dict(event="guest",row=deepcopy(r)) for r in seq),
+                dict(event="vm_end",rc=0,health=True,completed=True,mark_good_rc=0,stderr="",lab_messages=[],
+                     checks=checks,event_bytes=len(data),events_sha256=sha256(data).hexdigest()),
+                dict(event="backing",unchanged=True,sha256="c")]
+
+    def read(rows):
+        return check.summarize(b"".join(json.dumps(row).encode()+b"\n" for row in rows),"a","c","b")
+
+    def invalid(rows):
+        try:
+            read(rows)
+        except ValueError:
+            return
+        raise AssertionError("bad session accepted")
+
+    good=read(record(info))
+    assert good["wayland_views_verified"] and good["null_monitor_verified"] and good["x11_initialized"] is False
+    for index,key,value in [(0,"raw","d"),(1,"scripts",{}),(2,"row",dict(info[0],windows=2)),
+             (-2,"event_bytes",0),(-2,"events_sha256","stale"),(-2,"checks",{}),(-1,"unchanged",False)]:
+        bad=record(info)
+        bad[index][key]=value
+        invalid(bad)
+    for i,key,value in [(0,"uds",False),(1,"no_devices",False),(1,"no_soundcards",False),
+                        (2,"views_verified",False),(3,"uptime",0),(4,"audio_sources",1),
+                        (5,"source_sha256","d"),(5,"both_100ms",31),(6,"sway_pid","8")]:
+        bad=deepcopy(info)
+        bad[i][key]=value
+        invalid(record(bad))
+    invalid(record(info[:4]+info[5:]))
+    for audio in (dict(event="pipewire_error",uptime=6),dict(event="pipewire_test",uptime=6,attempted=False),
+                  dict(info[5],rx_rc=1),dict(info[5],both_100ms=14,distinct_channels=False)):
+        assert not read(record(info[:5]+[audio]+info[6:]))["null_monitor_verified"]
+    assert not read(record(info[:2]+[dict(event="gtk_wayland",uptime=3,rc=1)]+info[3:]))["wayland_views_verified"]
+    print("Mock session transcript validated. 17 damaged logs rejected and 5 missing or failed results distinguished")
 
 
 def console_check():
