@@ -380,7 +380,7 @@ def main():
         take_card()
         held, end = True, "everyday model restored"
         for god in gods:
-            for last in (False, True):
+            for last in (False, False, False, True):         # what is finished stays, so every restart gets further
                 try:
                     ctrl_c.work(STAGES[a.stage], god, GODS[god], a.seed, a.force)
                     break

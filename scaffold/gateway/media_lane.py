@@ -245,7 +245,9 @@ def _server(engine):
         # Pinned copies of the models only save time, and with little memory commit free they are what makes _check_commit stop the engine (26 Dec).
         return (COMFY_PORT, [COMFY / ".venv/Scripts/python.exe", "main.py", "--listen", "127.0.0.1", "--port", str(COMFY_PORT),
                              "--disable-auto-launch", "--disable-pinned-memory", "--output-directory", out, "--temp-directory", out / "temp",
-                             "--user-directory", out / "user", "--database-url", "sqlite:///:memory:"],
+                             "--user-directory", out / "user", "--database-url", "sqlite:///:memory:",
+                             # Windows counts card memory as commit too. GB of the card to leave free, for a day when others fill the memory.
+                             "--vram-headroom", str(float(os.environ.get("HIVE_COMFY_HEADROOM_GB", 0)))],
                 COMFY, _child_env(), f"http://127.0.0.1:{COMFY_PORT}/system_stats")
     if kind == "speech":
         return (VOICE_PORT, [VOICEBOX, "--host", "127.0.0.1", "--port", str(VOICE_PORT), "--data-dir", OUT_ROOT / "voicebox-data"],
