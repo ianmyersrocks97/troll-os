@@ -78,6 +78,12 @@ def summarize(buf, commit, disk, slot, serial_only=False):
     visual = way.get("rc") == 0 and views_ok(way.get("report", {}))
     require(visual == way.get("views_verified", False), "Inconsistent display result")
     x_result = x.get("report", {}).get("initialized") if x.get("rc") == 0 else None
+    keyboard = way.get("report", {}).get("entry", {})
+    if keyboard.get("attempted") is True:
+        require(0 <= keyboard["sent"] <= keyboard["expected"] == 58 and keyboard["received"] >= 0,
+                "Invalid GTK key count")
+    exact = (keyboard.get("attempted") is True and keyboard.get("sent") == keyboard.get("received") == 58
+             and keyboard.get("still_focused") is True and keyboard.get("exact") is True and "error" not in keyboard)
     audio = events.get("pipewire_test", {})
     score = audio.get("both_100ms", 0)
     if audio.get("attempted"):
@@ -92,6 +98,8 @@ def summarize(buf, commit, disk, slot, serial_only=False):
               and audio.get("format") == [48000, 2, 2] and "frames" in audio and score >= 15)
     return dict(out, clean_boot=True, same_processes=True, no_physical_devices=True,
                 wayland_views_verified=visual, x11_initialized=x_result, x11_exit=x.get("rc"),
+                gtk_entry_sent=keyboard.get("sent"), gtk_entry_length=keyboard.get("received"),
+                gtk_entry_exact=exact if keyboard.get("attempted") is True else None,
                 null_monitor_verified=stereo, simultaneous_100ms_blocks=score,
                 scope="Private guest test clients. No physical media, portal or production application.")
 

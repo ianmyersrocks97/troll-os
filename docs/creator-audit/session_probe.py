@@ -41,10 +41,81 @@ for name in ["hxleft","hxright"]:
     panel.set_name(name)
     box.pack_start(panel,True,True,0)
     sides.append(panel)
-w.add(box)
+body=Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+body.pack_start(box,True,True,0)
+entry=Gtk.Entry()
+entry.set_no_show_all(True)
+body.pack_start(entry,False,True,0)
+w.add(body)
 w.fullscreen()
 w.show_all()
 report["frames"]=[]
+def check_entry():
+    # Only a local widget and a fixed proof sentence. No shortcuts, Enter or submission.
+    import hashlib,os,runpy
+    from pathlib import Path
+    state={"attempted":False}
+    report["entry"]=state
+    source=Path("/usr/libexec/hexgenie/test/h1a_kiosk_gates.py")
+    if (os.geteuid()==0 or os.environ.get("XDG_RUNTIME_DIR")!="/run/hexgenie/xdg"
+            or not Path("/etc/systemd/system/hexgenie-focus6-proof.service").is_file()
+            or source.resolve()!=source or hashlib.sha256(source.read_bytes()).hexdigest()!=
+            "20ffc3c33120a8d2a78e917b0f17c32114643980b604dfc02a4f368cc97debb3"):
+        state["error"]="Unknown test environment"
+        Gtk.main_quit()
+        return
+    gate=runpy.run_path(str(source))
+    text=gate["NOTE"]
+    if (text!="summarize this note: blue petals stay. gold petals change."
+            or not re.fullmatch(r"[a-z .:]+",text) or report.get("backend")!="GdkWaylandDisplay"):
+        state["error"]="Unexpected calibration"
+        Gtk.main_quit()
+        return
+    window_pid=os.getpid()
+    def foreground():
+        p=subprocess.run(["swaymsg","-s","/run/hexgenie/sway-ipc.sock","-r","-t","get_tree"],
+                         stdin=subprocess.DEVNULL,capture_output=True,timeout=4)
+        def owns(node):
+            return bool(node.get("focused") and node.get("pid")==window_pid) or any(
+                owns(k) for kind in ("nodes","floating_nodes") for k in node.get(kind,[]))
+        return p.returncode==0 and owns(json.loads(p.stdout))
+    def focused():
+        return w.is_active() and w.get_mapped() and entry.has_focus() and w.get_focus()==entry
+    vk=gate["WaylandKeys"]()
+    entry.show()
+    entry.grab_focus()
+    state.update(expected=len(text),sent=0)
+    def finish():
+        actual=entry.get_text()
+        state.update(received=len(actual),exact=actual==text,still_focused=focused())
+        if actual!=text:
+            state["first_difference"]=next((i for i,(a,b) in enumerate(zip(actual,text)) if a!=b),
+                                           min(len(actual),len(text)))
+        vk.close()
+        Gtk.main_quit()
+        return False
+    def send():
+        try:
+            index=state["sent"]
+            if not focused() or (index==0 and (entry.get_text() or not foreground())):
+                state["error"]="Test field not focused"
+                return finish()
+            state["attempted"]=True
+            char=text[index]
+            vk.press([{" ":"space",".":"period",":":"colon"}.get(char,char)])
+            state["sent"]+=1
+            if state["sent"]==len(text):
+                GLib.timeout_add(750,finish)
+                return False
+            return True
+        except Exception as exc:
+            state["error"]=type(exc).__name__
+            return finish()
+    def ready():
+        GLib.timeout_add(15,send)
+        return False
+    GLib.timeout_add(1700,ready)
+
 def check():
     try:
         w.get_display().sync()
@@ -62,6 +133,8 @@ def check():
         if len(report["frames"])<2:
             box.reorder_child(sides[0],1)
             return True
+        check_entry()
+        return False
     except Exception as ex:
         report["error"]=type(ex).__name__
     Gtk.main_quit()
@@ -159,7 +232,7 @@ def run_program(g):
             return subprocess.run(args,capture_output=True,timeout=timeout,env=dict(env,**extra),**settings)
         for driver in ("wayland","x11"):
             try:
-                proc=run(["/usr/bin/python3","-IB","-c",GTK,driver],timeout=44,GDK_BACKEND=driver)
+                proc=run(["/usr/bin/python3","-IB","-c",GTK,driver],timeout=85,GDK_BACKEND=driver)
                 result=json.loads(proc.stdout) if proc.stdout else {}
                 g.emit("gtk_"+driver,rc=proc.returncode,views_verified=views_ok(result),report=result)
             except (ValueError,subprocess.SubprocessError,OSError) as exc:

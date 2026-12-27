@@ -193,6 +193,14 @@ def session_replay(visual):
 
     good=read(record(info))
     assert good["wayland_views_verified"] and good["null_monitor_verified"] and good["x11_initialized"] is False
+    assert good["gtk_entry_exact"] is None
+    typed=deepcopy(info)
+    entry=dict(attempted=True,sent=58,expected=58,received=58,exact=True,still_focused=True)
+    typed[2]["report"]["entry"]=entry
+    assert read(record(typed))["gtk_entry_exact"] is True
+    for change in (dict(exact=False),dict(sent=57),dict(received=57),dict(still_focused=False),dict(error="late")):
+        typed[2]["report"]["entry"]={**entry,**change}
+        assert read(record(typed))["gtk_entry_exact"] is False
     for index,key,value in [(0,"raw","d"),(1,"scripts",{}),(2,"row",dict(info[0],windows=2)),
              (-2,"event_bytes",0),(-2,"events_sha256","stale"),(-2,"checks",{}),(-1,"unchanged",False)]:
         bad=record(info)
