@@ -1,0 +1,4 @@
+# What skeleton_animal.py and animal_pack.py need, as it already is in the pinned HIVE runtime (Python 3.11, win_amd64)
+numpy==2.4.6
+pillow==13.0.0
+scipy==1.17.1

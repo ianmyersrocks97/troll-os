@@ -1,0 +1,76 @@
+work_id: HX-ANIMAL-BODY-1226
+lane: BUILD
+executor: {builder: claude-opus, verifier: null, class: A}
+disposition: EXTEND   # footfall(), swing(), fk() and to_segment() reused; the finder is NEW: skeleton.py assumes a standing body with arms and marks set by hand
+status: NOT_RUN       # builder's own measurements below; no reviewer of another family yet
+source_commit: 6d7d1c97
+pins_ref: null
+changed_paths:
+  - pipelines/pantheon_3d/skeleton_animal.py       # finds 26 joints on the mesh, refuses what is no four-legged animal, weights
+  - pipelines/pantheon_3d/walk_animal.py           # walk and breathing stand by formula
+  - pipelines/pantheon_3d/animal_proof.py          # measures both on bodies we have
+  - pipelines/pantheon_3d/animal_marks.json        # joints set by eye before the finder was written; for measuring only
+  - pipelines/pantheon_3d/blender/animal_film.py
+  - pipelines/pantheon_3d/test_animal.py
+  - pipelines/pantheon_3d/walk.py                  # footfall() takes how long a foot is down; default as before
+  - pipelines/pantheon_3d/blender/skeleton.py      # can be imported outside Blender; nothing else
+artifacts:
+  - {path: 'D:/outputs/animal-body-1226/coach-crawler-walk.mp4', sha256: a82178cf0e36b82c6907806978b62b418adb017c31cf3d13f4c2c66f80de786f}
+  - {path: 'D:/outputs/animal-body-1226/coach-dragon-walk.mp4', sha256: f945326a736ff58ffc861119e17b3325b086309df6f686df0ff2ef5386947842}
+  - {path: 'D:/outputs/animal-body-1226/coach-drifter-walk.mp4', sha256: 8bac61e3ce83a577d0f42b6f8275e121edb7ea5a63b1a6c259855f480b088f7d}
+  - {path: 'D:/outputs/animal-body-1226/coach-grazer-walk.mp4', sha256: 833d9dfde1d4118c42f8a77c1a584906e50acc2894a07460385ebde92c1601be}
+  - {path: 'D:/outputs/animal-body-1226/coach-hound-walk.mp4', sha256: 9618c5369338f8d9f1556c5e81c4ecc3e717770cc0f780446f486dac3a71c944}
+  - {path: 'D:/outputs/animal-body-1226/joints-found-red-marked-green.png', sha256: 382cc72dfcc7ed4462b099bd380f09628cad427195266b2cbbf875d5ce0bf50f}
+  - {path: 'D:/outputs/animal-body-1226/joints.txt', sha256: 58a9779274ca47f0483acc7aad65d5fbee5aba1ee6df3a4b0e8d7e58689b57df}
+  - {path: 'D:/outputs/animal-body-1226/sheet.png', sha256: f7dc169a9a8cc0a4cf44c48a692888c75f782eade16b5e7126d2fc6b0401c780}
+  - {path: 'D:/outputs/animal-body-1226/walk.txt', sha256: 5f4ca264c52231a8262862f11a3ef71ed412bee449bdf2450702fb44cb5c2463}
+results:
+  bodies_tried: 10          # five named in the plan, then stomper and strider (its herd list), crawler, dragon, drifter from the same roster
+  bodies_found: 5
+  refused:
+    foe-m-hound: five feet on the floor (the mesh really has a third hind leg)
+    coach-timber: a loose piece, 28 % of the body (a leg lies apart; it has five)
+    coach-ram: round seen from above, no front or back
+    coach-stomper: three feet on the floor
+    coach-strider: five feet on the floor
+  joint_error_percent_of_height:     # against the marks: average, median, joints within 3 %, worst
+    coach-grazer: [2.2, 2.0, 15 of 17, C_Tail1 5.8]
+    coach-dragon: [2.3, 2.4, 13 of 17, C_Neck 6.0]
+    coach-drifter: [3.2, 2.8, 9 of 16, R_Hock 6.6]
+    coach-hound: [4.4, 3.8, 4 of 14, L_Shin 10.7]
+    coach-crawler: [7.1, 5.2, 4 of 16, R_Thigh 21.6]
+  plan_gate_every_joint_within_3_percent: FAIL     # no body has all joints inside; on average only grazer and dragon are
+  made_up_tube_animal: legs 1.8 on average, elbow 2.4, stifle 1.6, hock 0.7, worst leg joint 4.5 (hip), tail root 7.6
+  walk_at_one_metre_high:    # slide cm, deepest under floor cm, paws down, stride cm
+    coach-hound: [0.05, 0.04, 2 to 3, 55]
+    coach-grazer: [0.02, 0.01, 2 to 3, 51]
+    coach-crawler: [0.02, 0.02, 2 to 3, 63]
+    coach-dragon: [0.02, 0.01, 2 to 3, 46]
+    coach-drifter: [0.02, 0.01, 2 to 3, 51]
+  loop: first and last key equal on all
+  weights: rows sum to 1, at most four bones, no share of a leg on the other side, paws and spikes stiff
+  tests: 105 passed in pipelines/pantheon_3d (10 new)
+  gods: all 48 packs come out of pack_home.py byte for byte as they are (pack_home.py --check in a scratch copy)
+  fine_mesh: 920320 triangles, 4 s to find and 8 s to weigh; joints move at most 2.3 % against the coarse mesh
+seen_by_builder:
+  - grazer, dragon and drifter walk like animals; hound creeps with its forearms nearly flat, its front legs are longer than it stands high
+  - crawler's hips are put under its thigh balls, not where they meet the body; it was given back to front and turned round by its toes
+  - a crumb under crawler floats with the body: it is in the mesh
+  - none of these bodies has fur, a thick ruff or a bushy tail between the legs; that is still untried
+step_6_needs: |
+  1. A packing script for an animal: skeleton (26 joints, names in skeleton_animal.NAMES), skin, STAND and WALK; no item, no face shapes, no gestures.
+  2. Axes: the finder works Z up facing -Y, bones_of() turns joints to .glb axes; the mesh must first be turned by found["turn"] and scaled by its height.
+  3. LOOK ROUND is not written: neck and head yaw over stand(), a small addition.
+  4. walk() returns its stride in body heights; the page must move the animal on by stride x height per loop or the paws slide.
+  5. The loader expects 16 clips, a face and the J_Bip_ names: it needs kind "animal" with its own clip list, no blink, no item. A reviewed change.
+  6. The finder needs scipy, so it runs in the runtime Python before Blender, not inside it; scipy must be added to the pipeline's lock file.
+  7. Thinning the mesh comes after the weights, or the weights are looked up again from the fine mesh.
+  8. A trot, and turning on the spot, come later.
+usage: {input_tokens: null, output_tokens: null, paid_usd: null, gpu_minutes: null, wall_minutes: null}
+unknowns:
+  - usage and paid_usd null, subscription (not metered per call)
+  - verifier null, review not started
+  - pins_ref null, nothing installed
+  - how the finder does on a furred animal, no such four-legged mesh here
+blocker: null
+next_action: review by another family, then the wolf's mesh once the owner has said yes to its pictures
