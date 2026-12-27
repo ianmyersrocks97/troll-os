@@ -2,7 +2,7 @@
 python -m scaffold.exec_graph say "make a 3d rose" --folder DIR [--set petal_color=#2040C8]     (skill only, no model)
 python -m scaffold.exec_graph run scaffold/exec_graph/examples/god.json --folder DIR    (a new god; stops until somebody has looked at the pictures,
 then: run DIR/graph.json --folder DIR --set seen=CODE)
-python -m scaffold.exec_graph wish "Make me ..." --folder DIR    (the same from a plain wish: HIVE's local model writes the order; DIR/wish.json keeps every try)"""
+python -m scaffold.exec_graph wish "Make me ..." --folder DIR    (the same from a plain wish, for a god or an animal on four legs: HIVE's local model writes the order; DIR/wish.json keeps every try)"""
 from __future__ import annotations
 
 import argparse
@@ -19,7 +19,7 @@ DATA_CLASS_MAX = "P1"
 
 
 def wish(text: str, folder: Path, drivers) -> dict:
-    """The wish -> a filled-in god recipe. Uses the local model HIVE has running now; everything sent and answered stays in wish.json."""
+    """The wish -> a filled-in god or animal recipe. Uses the local model HIVE has running now; everything sent and answered stays in wish.json."""
     from scaffold import hive_root
     from scaffold.gateway import vram_swap
     from scaffold.v4_runtime.intent_planner import IntentPlanner
@@ -36,8 +36,14 @@ def wish(text: str, folder: Path, drivers) -> dict:
             calls[-1]["answered"] = super()._post_once(url, body)
             return calls[-1]["answered"]
     router = Kept(resolve_local=lambda: gpu_swap.interactive("off", job=LOCAL_JOB.get()), timeout_s=300)
-    out = IntentPlanner(router, drivers).fill(text, json.loads(god_driver.RECIPE.read_text("utf8")), data_class="P1", check=god_driver._order, guide=god_driver.GUIDE, leave=("seen",))
-    write_json(folder / "wish.json", {"wish": text, **{k: out.get(k) for k in ("status", "reason", "planner", "model_calls", "order", "tries")}, "calls": calls})
+    planner = IntentPlanner(router, drivers)
+    body = planner.choose(text, god_driver.LEGS, (*god_driver.BODIES, "other"), data_class="P1")
+    if body["choice"] not in god_driver.BODIES:
+        write_json(folder / "wish.json", {"wish": text, "status": "declined", "body": body, "calls": calls})
+        raise RuntimeError(f"HIVE makes bodies on two or on four legs; this wish was read as {body['choice']!r}; see {folder / 'wish.json'}")
+    recipe, check, guide = god_driver.BODIES[body["choice"]]
+    out = planner.fill(text, json.loads(recipe.read_text("utf8")), data_class="P1", check=check, guide=guide, leave=("seen",))
+    write_json(folder / "wish.json", {"wish": text, "body": body, **{k: out.get(k) for k in ("status", "reason", "planner", "model_calls", "order", "tries")}, "calls": calls})
     if out["status"] != "planned":
         raise RuntimeError(f"{out['why_line']} {out['reason']}; see {folder / 'wish.json'}")
     return out["graph"]

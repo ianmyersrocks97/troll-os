@@ -272,3 +272,14 @@ def test_fill_never_accepts_a_malformed_answer(bad):
 def test_fill_asks_nobody_about_private_or_empty_words(text, label):
     planner, seen = _answers()
     assert planner.fill(text, _recipe(), data_class=label)["status"] == "declined" and not seen
+
+
+def test_choose_takes_one_of_the_options_and_nothing_else():
+    planner, seen = _answers({"choice": "four"})
+    out = planner.choose("a cow", "How many legs?", ("two", "four"), data_class="P1")
+    assert out["choice"] == "four" and out["model_calls"] == 1 and "a cow" in out["prompt"]
+    assert seen[0]["response_format"]["json_schema"]["schema"]["properties"]["choice"]["enum"] == ["two", "four"]
+    for bad in ("no json", [1], {}, {"choice": "six"}, {"choice": None}):
+        assert _answers(bad, bad)[0].choose("a cow", "How many legs?", ("two", "four"), data_class="P1")["choice"] is None
+    planner, seen = _answers()
+    assert planner.choose("a cow", "How many legs?", ("two", "four"), data_class="P0")["choice"] is None and not seen

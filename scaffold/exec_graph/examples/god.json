@@ -41,6 +41,20 @@
         "live_preview": false
       }
     },
+    "back": {
+      "type": "string",
+      "value": "long straight silver hair down to the waist, the back of the thin silver crescent crown, floor-length midnight blue gown with silver star embroidery along the hem, wide plain silver belt, silver sandal heels",
+      "default": "long straight silver hair down to the waist, the back of the thin silver crescent crown, floor-length midnight blue gown with silver star embroidery along the hem, wide plain silver belt, silver sandal heels",
+      "label": "What is seen from behind",
+      "constraints": {
+        "pattern": "[^\\x00-\\x1f{}]{12,600}"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    },
     "item": {
       "type": "string",
       "value": "moon_sceptre",
@@ -73,7 +87,7 @@
       "type": "enum",
       "value": "staff",
       "default": "staff",
-      "label": "Kind of item, and who holds it: staff = anything as tall as a person or taller, such as a spear, trident, crook or pole: 1.5 to 2.1 m, stands upright beside him, one end on the ground (athena, hera, sun_wukong); sceptre = anything with a handle that is held up in one fist, such as a rod, torch, bell or mirror: about 1 m, held upright by its lower third (hermes, zeus); orb = anything without a handle that lies in one hand, such as a globe, bowl, flame or fruit: about 40 cm, rests on the open palm, nothing below it (prometheus, atlas); pen = about 40 cm, a thin tool with its working point down (daedalus, brigid); hammer = anything that strikes, such as a hammer, axe or club: about 85 cm, a heavy head on a handle (hephaestus); harp = about 55 cm, cradled in the left arm and played with the right hand (apollo); scroll = about 40 cm, held up in the left hand and read from (iris)",
+      "label": "Kind of item, and who holds it: staff = anything as tall as a person or taller, such as a spear, trident, crook or pole: 1.5 to 2.1 m, stands upright beside him, one end on the ground (athena, hera, sun_wukong); sceptre = anything with a handle that is held up in one fist, such as a rod, torch, bell or mirror: about 1 m, held upright by its lower third (hermes, zeus, gaia); orb = anything without a handle that lies in one hand, such as a globe, bowl, flame or fruit: about 40 cm, rests on the open palm, nothing below it (prometheus, atlas, gaia); pen = about 40 cm, a thin tool with its working point down (daedalus, brigid); hammer = anything that strikes, such as a hammer, axe or club: about 85 cm, a heavy head on a handle (hephaestus); harp = about 55 cm, cradled in the left arm and played with the right hand (apollo); scroll = about 40 cm, held up in the left hand and read from (iris)",
       "constraints": {
         "options": [
           "staff",
@@ -103,6 +117,7 @@
           "sun_wukong",
           "hermes",
           "zeus",
+          "gaia",
           "prometheus",
           "atlas",
           "daedalus",
@@ -171,6 +186,7 @@
       "layer2_param_refs": [
         "name",
         "look",
+        "back",
         "item",
         "item_look",
         "kind",
@@ -181,7 +197,7 @@
       "layer3_execution": {
         "engine": "python_script",
         "tool_name": "pantheon.pictures",
-        "command_template": "paint_pictures(name={{name}}, look={{look}}, item={{item}}, item_look={{item_look}}, kind={{kind}}, body={{body}}, colour={{colour}}, seed={{seed}})",
+        "command_template": "paint_pictures(name={{name}}, look={{look}}, back={{back}}, item={{item}}, item_look={{item_look}}, kind={{kind}}, body={{body}}, colour={{colour}}, seed={{seed}})",
         "deterministic": false
       }
     },

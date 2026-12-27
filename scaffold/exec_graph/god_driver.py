@@ -33,17 +33,32 @@ RECIPE = Path(__file__).parent / "examples/god.json"
 # What the painter needs in an order, learned on the first gods. For whoever turns a wish into one: a person, or the local model through IntentPlanner.fill.
 _gods = json.loads((PIPELINE / "gods.json").read_text("utf8"))
 GUIDE = (
-    "The order goes to a painter who knows nothing about gods and paints only what the words name. Keep everything the wish asks for, and fill in the rest from what is known "
+    "The order goes to a painter who knows nothing about gods and paints only what the words name. Keep everything the WISH asks for, in its own words, and fill in the rest from what is known "
     "of this god: age, build, clothes and colours of the right people and climate.\n"
-    "look: one line, 40 to 80 words, visible things only, in this order: name and whether man or woman; build, with shoulders and arms; head and face; colour of the eyes; hair and what is on the head; "
-    "clothes with material and colour: first what is worn on the body and how long it is, then what lies over it; arms; shoes. Both hands are empty here: never mention the item in look. No action, mood, magic or background. "
+    "look: one line, 60 to 85 words, under 600 characters, visible things only, seen from the front, in this order: name and whether man or woman; build, with shoulders and arms; head and face; colour of the eyes; "
+    "hair and what is on the head; clothes; arms; legs; shoes. Both hands are empty here: never mention the item in look. No action, mood, magic or background.\n"
+    "Clothes, in look: the finest that this people wore in the age of its gods, never plain and never modern. Name each layer from the skin outwards with its material, colour and length, its woven or embroidered pattern, "
+    "its trim, and the metal ornaments and jewellery; say what is on the legs.\n"
+    "back: the same clothes, hair and headdress as seen from behind, 20 to 40 words, only what shows there: no face, no clasp or buckle of the front.\n"
     "The head and face are human, with hair, unless the WISH itself says the head is an animal's; animals that only belong to the god do not count. Only if it does, say right after the name that the whole head is that of a real animal and which, then its fur or feathers with the colour, its ears, its muzzle or beak "
     "and its eyes, and where the fur ends on the neck; then no human face and no human hair.\n"
     "item_look: the item as this god's own people made and used it. Starts with what it really is, by its usual name, no article; then its shape from top to bottom, material and colour; exactly one object, nobody holding it.\n"
-    "kind: choose it first, by how the real item is held; it never changes what the item is. body: then one of the names behind that kind, and no other name. It lends the pose, and its build can show through: take the same sex when that kind has one, but never a wrong kind for its sake. They are: "
-    + "; ".join(f"{b}, {_gods[b]['look'].split(', ')[1]}" for _, bodies in make_god.HOLDS.values() for b in bodies) + ".\n"
+    "kind: choose it first, by how the real item is held; it never changes what the item is. body: then one of the names behind that kind, and no other name. It lends the pose and its build shows through. Women are "
+    + ", ".join(dict.fromkeys(b for _, bodies in make_god.HOLDS.values() for b in bodies if make_god.is_woman(_gods[b]["look"])))
+    + "; a woman borrows from one of them whenever the kind has one.\n"
     "name: only the god's own name. seed: any number."
 )
+ANIMAL_GUIDE = (
+    "The order goes to a painter who paints only what the words name. Keep everything the WISH asks for, in its own words, and fill in the rest from the real animal.\n"
+    "look: one line, 50 to 80 words, under 600 characters, visible things only, no name: which animal, no article, with its size and build; its coat with colour, length and markings; head, ears, muzzle and colour of the eyes; "
+    "legs and paws or hooves; the tail; last whatever makes it special, with its size, shape and colour and exactly where on the body it grows: on head, neck, shoulders, back or tail, firmly attached, "
+    "never loose in the air, never on or between the legs. It has exactly four legs, one head and one tail. No posture, action, mood, person, second animal or background.\n"
+    "name: a short name of its own for this creature. colour: of the light around it. seed: any number."
+)
+# What kind of body a wish asks for -> the recipe, the driver's rule for its order, and the guide. "other" has none yet and is refused.
+LEGS = ("In the WISH somebody asks for one being. How does the body of that being stand? two: upright on two legs like a person; every god, goddess, spirit or person does, also with an animal's head, "
+        "and also when an animal belongs to them. four: on four legs, as a real four-legged animal does. other: neither, such as a bird, a snake or a fish.")
+BODIES = {"two": (RECIPE, lambda job: _order(job), GUIDE), "four": (RECIPE.with_name("animal.json"), lambda job: _order(job, make_god.check_animal), ANIMAL_GUIDE)}
 
 
 def stage(name: str, python: Path, job: Path) -> None:
@@ -83,9 +98,9 @@ def _fresh(out: Path) -> Path:
     return job
 
 
-def _order(job: Any) -> dict[str, Any]:
+def _order(job: Any, rule: Any = make_god.check) -> dict[str, Any]:
     try:
-        return make_god.check(job)
+        return rule(job)
     except ValueError as exc:
         raise GraphError(str(exc)) from exc
 
@@ -103,6 +118,18 @@ def pictures(args: dict[str, Any], inputs: list[Path], out: Path) -> Path:
     return _zip(job, out / "pictures.zip")
 
 
+def animal(args: dict[str, Any], inputs: list[Path], out: Path) -> Path:
+    """Three pictures of an animal on four legs. Its graph ends at the look: there is no skeleton for it yet."""
+    order = _order(args, make_god.check_animal)
+    if inputs:
+        raise GraphError("this is the first step")
+    job = _fresh(out)
+    (job / "job.json").write_text(json.dumps(order, indent=1), "utf8")
+    stage("animal", Path(sys.executable), job)
+    shutil.copy(job / "sheet.png", out / "LOOK_AT_THIS.png")
+    return _zip(job, out / "pictures.zip")
+
+
 def approve(args: dict[str, Any], inputs: list[Path], out: Path) -> Path:
     """The mesh copies every mistake in the pictures and costs the most time, so somebody looks first. The code names these exact pictures."""
     if set(args) != {"seen"}:
@@ -110,7 +137,7 @@ def approve(args: dict[str, Any], inputs: list[Path], out: Path) -> Path:
     (out / "approved.zip").unlink(missing_ok=True)
     code = sha256_file(_one(inputs))[:12]
     if args["seen"] != code:
-        raise RuntimeError(f"look at {inputs[0].parent / 'LOOK_AT_THIS.png'}; if all four pictures are right, set seen={code}, else change the words or the seed")
+        raise RuntimeError(f"look at {inputs[0].parent / 'LOOK_AT_THIS.png'}; if all the pictures are right, set seen={code}, else change the words or the seed")
     return Path(shutil.copy(inputs[0], out / "approved.zip"))
 
 
@@ -131,5 +158,5 @@ def _later(name: str, python: Path):
 
 def driver() -> dict[str, Action]:
     # Only the check of the code is repeatable. The card, and Blender's photographs taken with it, are not promised to be bit for bit the same.
-    return {"paint_pictures": Action(pictures, False), "approve_pictures": Action(approve, True), "build_meshes": Action(_later("meshes", Path(sys.executable)), False),
+    return {"paint_pictures": Action(pictures, False), "paint_animal": Action(animal, False), "approve_pictures": Action(approve, True), "build_meshes": Action(_later("meshes", Path(sys.executable)), False),
             "rig_body": Action(_later("body", Path(sys.executable)), False), "pack_god": Action(_later("pack", FACES), False)}

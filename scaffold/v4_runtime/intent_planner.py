@@ -338,6 +338,24 @@ class IntentPlanner:
             if tool not in actions:
                 raise GraphError(f"{node['node_id']}: {server} has no action {tool}")
 
+    def choose(self, text: str, question: str, options: tuple[str, ...], *, data_class: str) -> dict[str, Any]:
+        """One closed question about a wish: "choice" is one of the options, or None when the model gave no usable answer. Private text is never asked about."""
+        pc = data_class.strip().lower() if data_class.strip().lower() in NEVER_EGRESS_CLASSES else normalize_data_class(data_class)
+        out = {"choice": None, "prompt": None, "model": None, "answer": None, "model_calls": 0}
+        if not text.strip() or pc in NEVER_EGRESS_CLASSES or pc == "P0":
+            return out
+        out["prompt"] = f"{question}\nWISH={json.dumps(text, ensure_ascii=False)}\nAnswer with one JSON object: {{\"choice\": one of {json.dumps(options)}}}"
+        schema = {"type": "object", "additionalProperties": False, "required": ["choice"], "properties": {"choice": {"type": "string", "enum": list(options)}}}
+        routed = self.router.route(out["prompt"], payload_class=pc, response_schema=schema, schema_name="hive_choice")
+        out.update(model=routed.get("target"), answer=routed.get("result"), model_calls=int(routed.get("model_calls", 0)))
+        if routed.get("mode") == "local-model":
+            try:
+                choice = json.loads(routed["result"])["choice"]
+            except (ValueError, TypeError, KeyError):
+                return out
+            out["choice"] = choice if choice in options else None
+        return out
+
     def fill(self, text: str, template: Mapping[str, Any], *, data_class: str, check: Callable[[dict[str, Any]], Any] = lambda order: None,
              guide: str = "", leave: tuple[str, ...] = ()) -> dict[str, Any]:
         """A wish and a finished recipe -> the same recipe with its parameters filled in by the local model. Steps and commands stay as they are,

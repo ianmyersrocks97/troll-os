@@ -2,6 +2,7 @@
 
   <HIVE python>          make_god.py pictures|meshes|body <job folder>
   <face_marks.py python> make_god.py eyes|pack            <job folder>       (body runs "eyes" itself, with $HIVE_PANTHEON_FACES)
+  <HIVE python>          make_god.py animal               <job folder>       (pictures of a four-legged one; it has no mesh or body step yet)
 
 job.json in the job folder is the whole order; check() reads it again before every stage. "body" is one of the 24 gods: the new one gets that
 god's pose, proportions, joints, gestures, grip and task, so the item must be the kind that god holds (HOLDS).
@@ -22,17 +23,23 @@ VIEWS = ("front", "left", "back")
 SLUG = r"(?!(?:con|prn|aux|nul)$)[a-z][a-z_]{1,22}[a-z]"
 TEXT = r"[^\x00-\x1f{}]{12,600}"
 JOB = {"name": SLUG, "look": TEXT, "item": SLUG, "item_look": TEXT, "kind": r"[a-z]+", "body": SLUG, "colour": r"#[0-9A-Fa-f]{6}"}
+MAY = {"back": TEXT}                                     # what is seen from behind; orders from before 26 December have no such line
+ANIMAL = {k: JOB[k] for k in ("name", "look", "colour")}
+POSTURE = r"\b(sitting|lying|crouch\w*|running(?! (?:along|down|up|from|over|across))|leaping|jumping|rearing|howling|snarling|growling|roaring|bared|open (?:mouth|jaws)|(?:up|stands|standing) on (?:its |two )?hind legs|rider)\b"
 # Kind of item -> what it must be like, and the bodies whose grip and task were made for it. Bodies with marks, poses or colour repairs that
 # fit only themselves are left out, and so are Odin and Merlin: their arms and head reach out for a wide hat and wide sleeves.
 HOLDS = {
     "staff": ("anything as tall as a person or taller, such as a spear, trident, crook or pole: 1.5 to 2.1 m, stands upright beside him, one end on the ground", ("athena", "hera", "sun_wukong")),
-    "sceptre": ("anything with a handle that is held up in one fist, such as a rod, torch, bell or mirror: about 1 m, held upright by its lower third", ("hermes", "zeus")),
-    "orb": ("anything without a handle that lies in one hand, such as a globe, bowl, flame or fruit: about 40 cm, rests on the open palm, nothing below it", ("prometheus", "atlas")),
+    "sceptre": ("anything with a handle that is held up in one fist, such as a rod, torch, bell or mirror: about 1 m, held upright by its lower third", ("hermes", "zeus", "gaia")),
+    "orb": ("anything without a handle that lies in one hand, such as a globe, bowl, flame or fruit: about 40 cm, rests on the open palm, nothing below it", ("prometheus", "atlas", "gaia")),
     "pen": ("about 40 cm, a thin tool with its working point down", ("daedalus", "brigid")),
     "hammer": ("anything that strikes, such as a hammer, axe or club: about 85 cm, a heavy head on a handle", ("hephaestus",)),
     "harp": ("about 55 cm, cradled in the left arm and played with the right hand", ("apollo",)),
     "scroll": ("about 40 cm, held up in the left hand and read from", ("iris",)),
 }
+# Who lends a pose, but holds this kind of item the way another god does: grip, length, gestures and task come from that one. No woman of the 24
+# holds a sceptre; Gaia stands with her arms as Hermes does. Her colour repairs stay with her: make_god never takes those over.
+HANDS = {("gaia", "sceptre"): "hermes"}
 # The 24 had their side views judged one by one. Here a stride in the side view gives the mesh a second pair of shoes (Thor, 26 Dec), and "the face
 # is not visible" wiped Janus' second face off the back of his head.
 TURN = {
@@ -61,19 +68,54 @@ MARKS = {
 LEDGER_HOURS = 6                                         # an older start without an end is a forgotten entry, not a running job
 
 
-def check(job):
-    """Refuse an order that could leave its folder, take the name of one of the 24, or put an item in a hand that holds it wrongly."""
-    if not isinstance(job, dict) or set(job) != {*JOB, "seed"}:
-        raise ValueError(f"the order needs exactly: {', '.join(JOB)}, seed")
-    for key, pattern in JOB.items():
+STANCE = ("The animal stands still and square on level ground, all four legs straight, apart and separate, the head level and looking straight ahead, the mouth closed, the tail "
+          "held out behind, clear of the hind legs. The whole animal is in the picture, from the nose to the tip of the tail and from the highest point to the paws.")
+FUR = "Finely sculpted 3D game animal render, fur in solid clearly shaped locks, even soft studio light, no cast shadows, plain flat light grey background, nothing else in the picture."
+# Side view first: it shows the most of a four-legged body, and the other two are painted from it.
+ANIMAL_VIEWS = {
+    "left": "Exact side profile, facing the left edge of the image, showing the left side of the body. All four legs can be counted: the far front leg and the far hind leg each stand "
+            "half a step ahead of the near one, with background showing between them.",
+    "front": "Rotate the same animal 90 degrees: seen exactly from the front, the face and chest towards the camera, the two front legs side by side and apart.",
+    "back": "Rotate the same animal 180 degrees from its front: seen exactly from behind, the rump and tail towards the camera, the two hind legs side by side and apart. It looks away; no face, no eyes.",
+}
+
+
+def is_woman(look):
+    said = re.search(r"\b(woman|goddess|man|god)\b", look, re.I)
+    return bool(said) and said[1].lower() in ("woman", "goddess")
+
+
+def fields(job, needs, may=()):
+    if not isinstance(job, dict) or set(job) - set(may) != {*needs, "seed"}:
+        raise ValueError(f"the order needs exactly: {', '.join(needs)}, seed")
+    for key, pattern in {**needs, **{k: MAY[k] for k in may if k in job}}.items():
         if not isinstance(job[key], str) or not re.fullmatch(pattern, job[key]):
             raise ValueError(f"{key} is not allowed: {job[key]!r:.80}")
     if type(job["seed"]) is not int or not 0 <= job["seed"] < 2**31:
         raise ValueError("seed must be a whole number from 0 to 2147483647")
-    if job["name"] in json.loads((HERE / "gods.json").read_text("utf8")):
+    gods = json.loads((HERE / "gods.json").read_text("utf8"))
+    if job["name"] in gods:
         raise ValueError(f"{job['name']} already exists")
-    if job["body"] not in HOLDS.get(job["kind"], ("", ()))[1]:
+    return gods
+
+
+def check_animal(job):
+    """The same for an animal on four legs: no lender, no item. It is always painted standing, so other postures in the words are refused."""
+    fields(job, ANIMAL)
+    if said := re.search(POSTURE, job["look"], re.I):
+        raise ValueError(f"look must not say {said[0]!r}: it stands still on four legs with its mouth closed, alone")
+    return job
+
+
+def check(job):
+    """Refuse an order that could leave its folder, take the name of one of the 24, or put an item in a hand that holds it wrongly."""
+    gods = fields(job, JOB, MAY)
+    lenders = HOLDS.get(job["kind"], ("", ()))[1]
+    if job["body"] not in lenders:
         raise ValueError(f"{job['body']} does not hold a {job['kind']}; " + "; ".join(f"{k}: {', '.join(b)}" for k, (_, b) in HOLDS.items()))
+    women = [b for b in lenders if is_woman(gods[b]["look"])]
+    if women and is_woman(job["look"]) and job["body"] not in women:      # a man's shoulders and arms show through (26 Dec)
+        raise ValueError(f"body: a woman borrows from a woman; for a {job['kind']} that is {' or '.join(women)}")
     return job
 
 
@@ -105,7 +147,14 @@ def on_card(job, root, stage):
     if others:
         sys.exit(f"the graphics card is in use by {', '.join(others)}; nothing was started")
     gg.GODS, gg.REFS, gg.WORK = json.loads((root / "gods.json").read_text("utf8")), root / "refs", root / "work"
-    gg.TURN = TURN
+    gg.TURN = {**TURN, "back": TURN["back"] + (f" Seen from behind: {job['back']}." if "back" in job else "")}
+
+    def animal(name, spec, seed, force):
+        folder = gg.REFS / name
+        for view, turn in ANIMAL_VIEWS.items():
+            first = view == "left"
+            words = f"One single {spec['look']}. {turn}" if first else f"{turn} Same animal, same coat, same markings, same colours, same size: {spec['look']}."
+            shutil.move(gg.edit(f"{words} {STANCE} {FUR}", [] if first else [gg.upload(folder / "left.png", f"{name}_left.png")], seed, *((1152, 896) if first else (896, 1152))), folder / f"{view}.png")
 
     def pictures(god, spec, seed, force):
         front = gg.REFS / god / "front.png"
@@ -126,7 +175,7 @@ def on_card(job, root, stage):
         gg.mesh(god, {**spec, "views": spec["mesh_views"]}, seed, force)
         gg.item_mesh(god, spec, seed, force)
 
-    gg.STAGES = {"pictures": pictures, "meshes": meshes}
+    gg.STAGES = {"pictures": pictures, "meshes": meshes, "animal": animal}
     sys.argv = ["generate_gods.py", stage, "--god", job["name"], "--seed", str(job["seed"])]
     try:
         gg.main()
@@ -154,6 +203,13 @@ def pictures(job, root):
     finally:
         (root / "pose.png").unlink()                     # another god's private picture does not travel with the result
     sheet(root, [refs / f"{v}.png" for v in VIEWS] + [refs / "items" / f"{job['item']}.png"])
+
+
+def animal(job, root):
+    refs = root / "refs" / job["name"]
+    refs.mkdir(parents=True, exist_ok=True)
+    on_card(job, root, "animal")
+    sheet(root, [refs / f"{v}.png" for v in ANIMAL_VIEWS])
 
 
 def meshes(job, root):
@@ -281,7 +337,8 @@ def pack(job, root):
     (root / "faces.json").unlink(missing_ok=True)
     look_for_marks(job, root)
     home.OUT, home.MARKS = root / "output", json.loads((root / "faces.json").read_text("utf8"))
-    base = {k: v for k, v in home.GODS[job["body"]].items() if k not in ("role", "domain", "place", "seed", "robe")}      # his job, his clothes: not his body
+    hands = HANDS.get((job["body"], job["kind"]), job["body"])
+    base = {k: v for k, v in {**home.GODS[job["body"]], **{k: home.GODS[hands][k] for k in ("item", "feel")}}.items() if k not in ("role", "domain", "place", "seed", "robe")}      # his job, his clothes: not his body
     held = {k: v for k, v in base["item"].items() if k not in ("twin", "scale")}     # those two repair or slim one god's own item
     home.GODS[god] = {**base, "role": None, "place": "unassigned", "seed": job["colour"], "item": {**held, "file": item, "name": item.replace("_", " ").title()}}
     doc, blob = read_glb(root / "output" / f"god_{god}.glb")
@@ -291,7 +348,7 @@ def pack(job, root):
     print(f"{god} robe: {robe}, measured {found}")
     if robe:
         home.GODS[god]["robe"] = robe
-    home.WORK[god] = home.WORK[job["body"]]
+    home.WORK[god] = home.WORK[hands]
     home.faces.build = functools.partial(faces.build, arched=True)      # here, so the packer of the 24 stays as it is
     pins = {}
     for quality, ending, *rest in home.QUALITY:
@@ -314,13 +371,18 @@ def main():
     stage, root = sys.argv[1], Path(sys.argv[2]).resolve()
     began = time.monotonic()
     try:
-        job = check(json.loads((root / "job.json").read_text("utf8")))
+        job = (check_animal if stage == "animal" else check)(json.loads((root / "job.json").read_text("utf8")))
     except ValueError as e:
         sys.exit(str(e))
+    if stage == "animal":
+        (root / "gods.json").write_text(json.dumps({job["name"]: {"look": job["look"]}}, indent=1), "utf8")
+        animal(job, root)
+        return print(f"{stage} done in {time.monotonic() - began:.0f} s")
     import pack_home
-    base, held = json.loads((HERE / "gods.json").read_text("utf8"))[job["body"]], pack_home.GODS[job["body"]]["item"]["file"]
+    gods, hands = json.loads((HERE / "gods.json").read_text("utf8")), HANDS.get((job["body"], job["kind"]), job["body"])
+    base, held = gods[job["body"]], pack_home.GODS[hands]["item"]["file"]
     spec = {"system": "made by the hive", "crops": {}, "look": job["look"], "views": list(VIEWS), "mesh_views": MARKS.get(job["name"], {}).get("views", base.get("views", list(VIEWS))), "height": base.get("height", 1.8), "joints": {**base["joints"], **MARKS.get(job["name"], {}).get("joints", {}), "borrowed": True}, "face_as_framed": True,
-            "items": {job["item"]: {"look": job["item_look"], "length": base["items"][held]["length"]}}}
+            "items": {job["item"]: {"look": job["item_look"], "length": gods[hands]["items"][held]["length"]}}}
     (root / "gods.json").write_text(json.dumps({job["name"]: spec}, indent=1), "utf8")      # always from the checked order, never from an earlier step
     {"pictures": pictures, "meshes": meshes, "body": body, "eyes": eyes, "pack": pack}[stage](job, root)
     print(f"{stage} done in {time.monotonic() - began:.0f} s")

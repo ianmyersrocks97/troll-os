@@ -141,12 +141,92 @@ def test_every_kind_is_lent_only_by_gods_who_hold_it():
     gods = json.loads((D.PIPELINE / "gods.json").read_text("utf8"))
     offered = GOD["parameters"]
     assert offered["kind"]["constraints"]["options"] == list(make_god.HOLDS)
-    lenders = [b for _, bodies in make_god.HOLDS.values() for b in bodies]
-    assert offered["body"]["constraints"]["options"] == lenders and len(set(lenders)) == len(lenders)
+    lenders = list(dict.fromkeys(b for _, bodies in make_god.HOLDS.values() for b in bodies))
+    assert offered["body"]["constraints"]["options"] == lenders
     plain = set(gods["brigid"]["joints"])
     for body in lenders:
-        assert set(gods[body]["joints"]) == plain and not {"no_gold", "violet_skin"} & set(gods[body]), body
+        assert set(gods[body]["joints"]) == plain and "violet_skin" not in gods[body], body
     assert make_god.check(ORDER) == ORDER
+    assert make_god.check({k: v for k, v in ORDER.items() if k != "back"})      # orders from before there was such a line
+
+
+def test_who_lends_a_pose_for_another_gods_grip_stands_as_that_god_does():
+    gods = json.loads((D.PIPELINE / "gods.json").read_text("utf8"))
+    for (body, kind), hands in make_god.HANDS.items():
+        lenders = make_god.HOLDS[kind][1]
+        assert body in lenders and hands in lenders and (hands, kind) not in make_god.HANDS
+        a, b = gods[body]["joints"], gods[hands]["joints"]
+        assert all(abs(x - y) <= .04 for k in ("shoulder", "elbow", "wrist", "hip", "knee") for x, y in zip(a[k], b[k])), body      # in body heights
+
+
+def test_a_woman_is_lent_a_womans_body_where_there_is_one():
+    woman, man = "Testa, a tall woman in a red gown", "Testo, a tall man who serves the goddess"
+    order = {**ORDER, "look": woman, "kind": "sceptre", "body": "gaia"}
+    assert make_god.check(order) and make_god.check({**order, "look": man, "body": "hermes"})
+    for kind, body, says in (("sceptre", "hermes", "gaia"), ("orb", "atlas", "gaia"), ("pen", "daedalus", "brigid"), ("staff", "sun_wukong", "athena or hera")):
+        with pytest.raises(ValueError, match=says):
+            make_god.check({**order, "kind": kind, "body": body})
+    assert make_god.check({**order, "kind": "hammer", "body": "hephaestus"})      # no woman holds one
+
+
+BEAST = json.loads((Path(__file__).parent / "examples/animal.json").read_text(encoding="utf-8"))
+BEAST_ORDER = {k: v["value"] for k, v in BEAST["parameters"].items() if k != "seen"}
+
+
+@pytest.mark.parametrize("change", [{"name": "../out"}, {"name": "zeus"}, {"look": "short"}, {"look": "a large grey horse rearing on its hind legs"}, {"look": "a brown bear with open mouth and white teeth"},
+                                    {"colour": "red"}, {"seed": -1}, {"seed": True}, {"body": "gaia"}, {"look": None}])
+def test_a_bad_animal_order_is_refused(change):
+    with pytest.raises(G.GraphError):
+        D._order({**BEAST_ORDER, **change}, make_god.check_animal)
+
+
+def test_animal_and_god_orders_are_never_mixed_up(tmp_path):
+    assert make_god.check_animal(BEAST_ORDER) == BEAST_ORDER
+    assert make_god.check_animal({**BEAST_ORDER, "look": "a grey horse, white socks on its hind legs, a stripe running along the back"})
+    for order, rule in ((ORDER, make_god.check_animal), (BEAST_ORDER, make_god.check), ([1], make_god.check_animal), ({}, make_god.check_animal)):
+        with pytest.raises(ValueError):
+            rule(order)
+    (tmp_path / "job.json").write_text(json.dumps(ORDER))
+    done = subprocess.run([sys.executable, "-B", str(D.PIPELINE / "make_god.py"), "animal", str(tmp_path)], capture_output=True, text=True)
+    assert done.returncode == 1 and "exactly" in done.stderr
+
+
+def test_an_animal_graph_stops_until_somebody_looked(god):
+    _, ran, run = god
+    g = json.loads(json.dumps(BEAST))
+    g["agent"]["sandbox_root"] = str(run)
+    with pytest.raises(RuntimeError, match="LOOK_AT_THIS"):
+        G.run(g, DRIVERS)
+    assert ran == ["animal"]
+
+
+def test_an_animal_is_painted_from_the_side_first_and_a_god_gets_his_own_back(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(D.PIPELINE))
+    import generate_gods as gg
+    asked = []
+
+    def edit(prompt, images, *_):
+        asked.append((prompt, images))
+        made = tmp_path / f"{len(asked)}.png"
+        from PIL import Image
+        Image.new("RGB", (64, 82), "grey").save(made)
+        return made
+    for name, new in (("edit", edit), ("upload", lambda path, name: name), ("COORDINATION", tmp_path / "none"), ("GODS", None), ("REFS", None), ("WORK", None), ("TURN", None), ("STAGES", None),
+                      ("main", lambda: [gg.STAGES[sys.argv[1]](n, s, 1, False) for n, s in gg.GODS.items()])):
+        monkeypatch.setattr(gg, name, new)
+    monkeypatch.setattr(sys, "argv", [])
+    beast = tmp_path / "beast"
+    beast.mkdir()
+    (beast / "gods.json").write_text(json.dumps({"mossback": {"look": BEAST_ORDER["look"]}}))
+    make_god.animal(BEAST_ORDER, beast)
+    assert [i for _, i in asked] == [[], ["mossback_left.png"], ["mossback_left.png"]] and all(make_god.STANCE in p and BEAST_ORDER["look"] in p for p, _ in asked)
+    assert (beast / "sheet.png").exists()
+    asked.clear()
+    root = tmp_path / "god"
+    (root / "refs" / ORDER["name"]).mkdir(parents=True)
+    (root / "gods.json").write_text(json.dumps({ORDER["name"]: {"crops": {}, "look": ORDER["look"], "items": {}}}))
+    make_god.on_card(ORDER, root, "pictures")
+    assert [ORDER["back"] in p for p, _ in asked] == [False, False, True]
 
 
 def zipped(path, files):
@@ -525,7 +605,8 @@ def test_a_wish_becomes_an_order_by_the_drivers_own_rule():
     from scaffold.v4_runtime.intent_planner import IntentPlanner
     from scaffold.v4_runtime.router import DirectRouter
     good, asked = {**ORDER, "name": "testa"}, []
-    left = [{**good, "kind": "harp"}, {**good, "name": "zeus"}, good]
+    long = {**good, "look": (good["look"] + ", red cloth" * 60)[:595], "back": (good["back"] + ", red cloth" * 60)[:300]}
+    left = [{**long, "kind": "harp"}, {**good, "name": "zeus"}, good]
 
     def answer(request):
         asked.append(json.loads(request.content)["messages"][0]["content"])
