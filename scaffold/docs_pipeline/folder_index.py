@@ -172,7 +172,19 @@ def _is_excluded_file(rel: Path) -> bool:
     return any(pat.search(rel.name) for pat in _EXCLUDED_FILE_PATTERNS)
 
 
+def _has_link_or_reparse_in_ancestors(path: Path) -> bool:
+    cur = Path(os.path.abspath(str(path)))
+    while True:
+        if _is_link_or_reparse(cur):
+            return True
+        if cur == cur.parent:
+            return False
+        cur = cur.parent
+
+
 def _validate_path_input(folder_path: str | Path) -> str:
+    if not isinstance(folder_path, (str, os.PathLike)):
+        raise ValueError("folder_path must be a text path")
     raw = os.fspath(folder_path)
     if not isinstance(raw, str):
         raise ValueError("folder_path must be a text path")
@@ -327,6 +339,8 @@ class OptInFolderIndex:
             )
             self.conn.execute("INSERT INTO indexed_fts(indexed_fts, rank) VALUES ('secure-delete', 1)")
         self._recover_orphaned_fts_locked()
+        with contextlib.suppress(Exception):
+            self.conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 
     def _purge_fts_rowids_locked(self, rowids: list[int]) -> int:
         """Delete FTS5 rows, compact posting lists, restore secure-delete=1, VACUUM, and truncate WAL."""
@@ -386,7 +400,7 @@ class OptInFolderIndex:
     def _validate_root(self, folder_path: str | Path) -> str:
         raw_str = _validate_path_input(folder_path)
         raw = Path(raw_str)
-        if ".." in raw.parts or _is_link_or_reparse(raw):
+        if ".." in raw.parts or _is_link_or_reparse(raw) or _has_link_or_reparse_in_ancestors(raw):
             raise PermissionError(f"folder link or traversal refused: {folder_path}")
         resolved = raw.resolve(strict=True)
         if not resolved.is_dir():
@@ -654,6 +668,9 @@ class OptInFolderIndex:
                 skipped_links += 1
                 continue
             if not stat.S_ISDIR(st_root.st_mode):
+                continue
+            if _has_link_or_reparse_in_ancestors(root):
+                skipped_links += 1
                 continue
             try:
                 root_resolved = root.resolve(strict=True)

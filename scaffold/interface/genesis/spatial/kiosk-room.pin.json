@@ -1,7 +1,7 @@
 {
  "file": "Pantheon.local.html",
- "bytes": 164826022,
- "sha256": "0714b4e717f97eca248e905fa49181f0fa7290b2330ffc6189316bc3a3aaef30",
+ "bytes": 164826483,
+ "sha256": "bdd9db682b3b610019ea34f25241721580b5bafac488191b5733843eb27446be",
  "inputs": {
   "alarm-games/blocks.js": "d18a77f8d78b7b15f699e1ca7c742b20ad737c9f5f89108606b33b57247e706b",
   "alarm-games/brick.js": "7df2e1738c6d4a6f90ab223d57d85338c129dc89a4c5fa0f95d5de4ed47bfd12",
@@ -17,7 +17,7 @@
   "build.mjs": "f0e928af7db0d9b5153fcec3111a98e3cfb37372cf07434c5841858fd5219c6a",
   "card-springs.mjs": "1162bf0991210ba1f6773496120e543748e77fa6f6cf96b959b778216ba6f870",
   "controls.mjs": "7928e0f41a5b9cc160e1eaa7ff07026f95bcb028ae0f741355c9f779de13220a",
-  "coordinator-client.mjs": "9572b741a2e45c40920478ed60c8f38007561c111596bd3c5de6daffec3a25ab",
+  "coordinator-client.mjs": "ccaa6c2a5500da56d8ed54bc2f35bc96965dd0368aaafbebb47e12c8efdcee72",
   "engine.mjs": "bc8261191444e0272b2bdf750352bda4fc683986b71480e0bf9d212716008f21",
   "fields.mjs": "1641f813b322607cacf17616e3a959f7284f82930258118f6feeb8351d18295b",
   "focus10-panels.mjs": "0e63fe9c067c1f14831a0260a89078a5b25bb31b173a0a41576c3213a67cdb34",
@@ -46,7 +46,7 @@
   "kiosk-bridge.mjs": "bb1379aa768c3755ab8d653e131dfd5d526b189a08f8fd1b0056e32eea122ff0",
   "kiosk-perf.mjs": "c8ec5c5533e9411d998217fbb3c3bba37dc24c4c88ae903053f66982698d2679",
   "living-window.mjs": "0e4b31ac67ae2cf0bb73889015dcaba90d06274a0ca45acb23aa81a76f7884f6",
-  "main.mjs": "159ae51cebeb370c2287894e7b6245bbc85dd9439f76071dd75c9c5ac1450904",
+  "main.mjs": "9503fd3b74d2406af6167ed8a15d31041b4b598b125f0a7fba167c64587f81a3",
   "material-controls.mjs": "a85daf4bf09d5db03f5727b62491f10caa8bf171f29f1719c67d4cf8b1cbe2df",
   "material-fields.mjs": "af3866517d7bcc0e9c459f4eae9e366c012ee2ff247f34b86c174d965bc7b38c",
   "motion-modes.mjs": "33842cbf4cacd59d7b8568fa416da45786e7ee5436d362e60685961807112682",

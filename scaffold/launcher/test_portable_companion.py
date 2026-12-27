@@ -80,6 +80,16 @@ def test_import_user_export_allows_exports_and_refuses_profiles_secrets_links(tm
     with pytest.raises(PermissionError, match="symlink/junction"):
         import_user_export(good, dest, actor="user")
 
+    # Intermediate ancestor link/reparse refused before resolve().
+    nested_dir = tmp_path / "anc_parent" / "sub"
+    nested_dir.mkdir(parents=True)
+    nested_file = nested_dir / "note.md"
+    nested_file.write_text("hi", encoding="utf-8")
+    anc_parent = tmp_path / "anc_parent"
+    monkeypatch.setattr(pc, "_is_link", lambda p: Path(p) == anc_parent)
+    with pytest.raises(PermissionError, match="symlink/junction"):
+        import_user_export(nested_file, dest, actor="user")
+
 
 def test_import_user_export_symlink_refused(tmp_path: Path):
     good = tmp_path / "bookmarks.html"

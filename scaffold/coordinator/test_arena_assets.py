@@ -116,3 +116,36 @@ def test_missing_auth_guards_fail_closed_and_create_app_serves_hashed_assets(tmp
         assert c.get(f"/api/arena/assets/{digest}", headers={"X-HG-Token": "u-tok-arena", "Origin": "http://evil.example"}).status_code == 403
         ok = c.get(f"/api/arena/assets/{digest}", headers={"X-HG-Token": "u-tok-arena"})
         assert ok.status_code == 200 and ok.content == blob
+
+
+def test_symlink_manifest_and_assets_dir_refused_before_resolve(tmp_path: Path, monkeypatch):
+    import stat as _stat
+
+    c, assets_dir, digest, _blob = _make_client(tmp_path)
+    orig_lstat = os.lstat
+
+    def _fake_lstat_manifest(p, *args, **kwargs):
+        st = orig_lstat(p, *args, **kwargs)
+        if Path(p).name == "arena-assets.manifest.json":
+            class _SymStat:
+                st_mode = _stat.S_IFLNK | 0o777
+                st_file_attributes = 0
+            return _SymStat()
+        return st
+
+    monkeypatch.setattr(os, "lstat", _fake_lstat_manifest)
+    r_man = c.get(f"/api/arena/assets/{digest}", headers={"X-HG-Token": "user-tok"})
+    assert r_man.status_code == 403
+
+    def _fake_lstat_dir(p, *args, **kwargs):
+        st = orig_lstat(p, *args, **kwargs)
+        if Path(p) == assets_dir:
+            class _DirLinkStat:
+                st_mode = _stat.S_IFLNK | 0o777
+                st_file_attributes = 0
+            return _DirLinkStat()
+        return st
+
+    monkeypatch.setattr(os, "lstat", _fake_lstat_dir)
+    r_dir = c.get(f"/api/arena/assets/{digest}", headers={"X-HG-Token": "user-tok"})
+    assert r_dir.status_code == 403

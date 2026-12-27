@@ -14,7 +14,7 @@ import forms from './shapes.json'
 import genieForms from './genie-forms.json'
 import {createHold} from './orb-hold.mjs'
 import {createPhoto} from './photo-task.mjs'
-import {createCoordinatorClient} from './coordinator-client.mjs'
+import {createCoordinatorClient,createIntentConfirmHandler} from './coordinator-client.mjs'
 import {startFrameHook} from './kiosk-perf.mjs'
 import {createRoleRegistry} from './role-registry.mjs'
 import {detectGpuGuardrails,bindContextRecovery,applyAgUiEvent,createInitialAgUiState,connectAgUiStream} from './powervr-agui-adapter.mjs'
@@ -389,14 +389,12 @@ function run(){
       const notice=$('notice')
       const children=[document.createTextNode((plan.why_line||'Plan ready for approval.')+(steps.length?' Steps: '+steps.join(' · ')+' ':''))]
       children.push(
-        button('Confirm',e=>{
-          const modality=e?.detail===0?'keyboard':'pointer'
-          coordinator.confirmIntent(pid,modality,planSha).then(()=>{
-            notice.textContent='Plan approved ('+modality+').'
-          }).catch(err=>{
-            notice.textContent='Approval refused: '+(err?.message||String(err))
-          })
-        },'primary'),
+        button('Confirm',createIntentConfirmHandler({
+          coordinator,
+          proposalId:pid,
+          planSha256:planSha,
+          onStatus:msg=>{notice.textContent=msg},
+        }),'primary'),
         button('Dismiss',()=>{notice.textContent=''})
       )
       notice.replaceChildren(...children)
