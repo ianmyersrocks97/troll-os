@@ -62,6 +62,14 @@ def trial_parameters():
     return args
 
 
+def audit_channel(argv, serial, records):
+    # Keep normal kernel output on ttyS0 and record only test data on ttyS1.
+    require(serial != records and serial.parent == records.parent and records.name=="events.log"
+            and not records.is_symlink() and not records.exists() and argv.count("-serial")==1
+            and argv[argv.index("-serial")+1]=="file:"+str(serial), "Unexpected serial configuration")
+    return [*argv, "-serial", "file:"+str(records)]
+
+
 def relay(serial, finished):
     # Forward only our fixed test records. Never print the full console or any credentials.
     offset, pending = 0, b""
@@ -136,7 +144,7 @@ def main():
 
 @contextmanager
 def file_limit(limit):
-    # This fresh lab process and its QEMU child write only two large scratch files.
+    # This lab process bounds the overlay, standard console and separate QA channel.
     # RLIMIT_FSIZE constrains growth, not reads of the much larger backing disk.
     import resource
     original = resource.getrlimit(resource.RLIMIT_FSIZE)
@@ -155,7 +163,7 @@ def run(a):
     import disk_builder as d
     d.guard()
     idle()
-    require(os.statvfs("/mnt/d").f_bavail*os.statvfs("/mnt/d").f_frsize >= 10*1024**3, "Low D: space")
+    require(os.statvfs("/mnt/d").f_bavail*os.statvfs("/mnt/d").f_frsize >= 8*1024**3, "Low D: space")
     require(k.WORK == Path.home()/("hx-isolated-"+a.slot), "Unexpected workspace")
     doc = k.WORK/"build-result.json"
     for path in (doc,k.RAW):
@@ -172,20 +180,21 @@ def run(a):
     idle()
     d.guard()
     try:
-        require(os.statvfs("/mnt/d").f_bavail*os.statvfs("/mnt/d").f_frsize >= 10*1024**3, "Low D: space")
-        with tempfile.TemporaryDirectory(prefix="creator-",dir=k.WORK) as tmp, file_limit(1024**3) as cap:
+        require(os.statvfs("/mnt/d").f_bavail*os.statvfs("/mnt/d").f_frsize >= 8*1024**3, "Low D: space")
+        with tempfile.TemporaryDirectory(prefix="creator-",dir=k.WORK) as tmp, file_limit(256*1024**2) as cap:
             folder = Path(tmp)
             trial, serial = folder/"trial.qcow2", folder/"serial.log"
             meta = k.create_trial(trial)
             # No RAUC test bundle, network device, shared folder, USB, real GPU or physical disk.
-            argv = k.boot_argv(3,serial,trial=trial) + trial_parameters()
+            records = folder/"events.log"
+            argv = audit_channel(k.boot_argv(3,serial,trial=trial),serial,records) + trial_parameters()
             require(argv[argv.index("-nic")+1] == "none" and argv.count("-drive")==1
                     and "format=qcow2" in argv[argv.index("-drive")+1] and
                     meta["full-backing-filename"] == str(k.RAW), "unsafe launch")
             message("launch", format=meta["format"], file_limit=cap, scripts={n:k.sha256_file(HERE/n)
                 for n in ("guest_check.py","media_probe.py","editor_probe.py","mov_probe.py","lab.py")})
             done = threading.Event()
-            watcher = threading.Thread(target=relay,args=(serial,done),daemon=True)
+            watcher = threading.Thread(target=relay,args=(records,done),daemon=True)
             watcher.start()
             try:
                 # Allow time for initial boot and the 600s health unit, the QA unit and shutdown.
@@ -194,13 +203,15 @@ def run(a):
                 done.set()
                 watcher.join()
             health = k.marker(content,"HX_HEALTH:") or {}
-            ok = rc == 0 and health.get("pass") is True and '"event":"finished"' in content
+            events = records.read_bytes() if records.is_file() else b""
+            ok = rc == 0 and health.get("pass") is True and b'"event":"finished"' in events
             # Only preserve startup and failure descriptions relevant to this test service.
             details = [] if ok else [s[:320] for s in content.splitlines()
                 if any(p in s for p in ("hx-creator-audit","hx.guest","SMBIOS","Refusing to run",
                     "Failed at step","credential","Traceback","SyntaxError","ImportError")) and len(s)<1024][-14:]
             message("vm_end",rc=rc,wall=wall,health=health.get("pass"),completed=ok,
                     qcow_bytes=trial.stat().st_size,serial_bytes=serial.stat().st_size,
+                    event_bytes=len(events),events_sha256=k.sha256_file(records) if events else None,
                     stderr=err[:320] if "io.systemd.credential" not in err else "SMBIOS argument rejected",
                     lab_messages=details,console_sha256=k.sha256_file(serial))
     finally:

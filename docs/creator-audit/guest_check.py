@@ -37,7 +37,9 @@ def safe_trial():
 def emit(event, **data):
     data.update(event=event, utc=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds"),
                 uptime=round(time.monotonic(), 3))
-    with open("/dev/ttyS0", "w") as out:
+    # ttyS0 carries the normal journal and kernel messages. Use the lab-only
+    # second UART so printk cannot interrupt JSON records mid-write.
+    with open("/dev/ttyS1", "w") as out:
         out.write("HX_CREATOR:" + json.dumps(data, separators=(",", ":")) + "\n")
 
 

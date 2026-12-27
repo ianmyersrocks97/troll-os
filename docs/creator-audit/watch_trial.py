@@ -23,10 +23,20 @@ def log(**row):
         print(json.dumps(row),flush=True)
 
 
+def controller_sample():
+    # The existing GetStats helper uses a process-wide Python audit hook and
+    # redirects stdout while active. Keep its full boundary in a private child
+    # so normal recording and the marker relay are never inside that scope.
+    run = subprocess.run([sys.executable,"-IB",str(HERE/"host_probe.py")],
+                         stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                         timeout=45,check=True)
+    return json.loads(run.stdout)
+
+
 def samples(done):
     while not done.is_set():
         try:
-            log(event="host",sample=host_probe.sample(HERE.parents[1]),end_utc=host_probe.utc())
+            log(event="host",sample=controller_sample(),end_utc=host_probe.utc())
         except Exception as exc:
             log(event="sample_error",kind=type(exc).__name__)
         done.wait(4)
@@ -63,11 +73,11 @@ def obs_engine(seconds):
 
 def recording_folder():
     scratch = Path.cwd().resolve()
-    # Initial budget includes 1 GiB each for the qcow and serial output,
-    # 1.75 GiB for MKV, 0.5 GiB for the OBS test and a 5+ GiB reserve.
+    # Budget 256 MiB each for the overlay, serial console and audit log,
+    # 1.75 GiB for MKV, 0.5 GiB for the OBS test and a 5 GiB reserve.
     if (scratch.drive.lower()!="d:" or not scratch.is_relative_to(Path("D:/outputs"))
-            or shutil.disk_usage(scratch).free<10*1024**3):
-        raise SystemExit("Use a private folder under D:/outputs with at least 10 GiB free.")
+            or shutil.disk_usage(scratch).free<8*1024**3):
+        raise SystemExit("Use a private folder under D:/outputs with at least 8 GiB free.")
     return scratch
 
 
@@ -187,7 +197,7 @@ def main():
     engine = threading.Thread(target=obs_engine,args=(a.obs_seconds,))
     record = None
     log(event="before",headless_t3=a.headless_t3,obs_seconds=a.obs_seconds,
-        sample=host_probe.sample(HERE.parents[1]))
+        sample=controller_sample())
     with tempfile.TemporaryDirectory(dir=scratch,prefix="test-pattern-") as temp:
         with subprocess.Popen(command,stdout=subprocess.PIPE,text=True,encoding="utf8",errors="replace") as vm:
             try:
@@ -204,12 +214,16 @@ def main():
                         watcher.start()
                     # Wait for the audited unit rather than guessing how long cold boot will take.
                     if row["event"] == "guest" and row["row"]["event"] == "arm_recording" and record is None:
-                        if shutil.disk_usage(temp).free < 8*1024**3:
+                        if shutil.disk_usage(temp).free < 7680*1024**2:
                             log(event="storage_abort",utc=host_probe.utc(),reason="insufficient space at capture")
                             continue
+                        try:
+                            record = capture(Path(temp))
+                        except (OSError,subprocess.SubprocessError) as ex:
+                            # Keep collecting VM evidence even if the recorder cannot start.
+                            log(event="recording_failed",utc=host_probe.utc(),reason=type(ex).__name__)
                         if a.obs_seconds:
                             engine.start()
-                        record = capture(Path(temp))
                     if row["event"] == "vm_end":
                         done.set()
                         if record:
@@ -223,7 +237,7 @@ def main():
                     watcher.join(timeout=60)
                 if engine.ident:
                     engine.join()
-    log(event="after",rc=vm.returncode,sample=host_probe.sample(HERE.parents[1]))
+    log(event="after",rc=vm.returncode,sample=controller_sample())
     return vm.returncode
 
 

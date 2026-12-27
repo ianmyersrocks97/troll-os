@@ -80,6 +80,32 @@ def parser_check():
         print("Parser-only mock. Time margins, storage abort, overlay parameters, wrong-host refusal, and 27 mutations OK. Payload",sum(map(len,args)))
 
 
+def console_check():
+    # A kernel message on the first serial channel cannot split a lab record.
+    from unittest.mock import patch
+    with tempfile.TemporaryDirectory() as tmp:
+        main,events=Path(tmp)/"serial.log",Path(tmp)/"events.log"
+        base=["-serial","file:"+str(main)]
+        assert lab.audit_channel(base,main,events)==base+["-serial","file:"+str(events)]
+        main.write_bytes(b'HX_CREATOR:{"row":[ 228.6] kernel message\r\n')
+        events.write_bytes(b'HX_CREATOR:{"event":"fixture"}\r\n')
+        stop=threading.Event()
+        stop.set()
+        with patch.object(lab,"message") as msg:
+            lab.relay(events,stop)
+            msg.assert_called_once_with("guest",row={"event":"fixture"})
+        with patch.object(lab,"message") as msg:
+            lab.relay(main,stop)
+            msg.assert_called_once_with("unreadable_marker")
+        try:
+            lab.audit_channel(base,main,events)
+            raise AssertionError("old stream reused")
+        except SystemExit as ex:
+            assert "serial configuration" in str(ex)
+        assert 'open("/dev/ttyS1"' in (HERE/"guest_check.py").read_text()
+    print("Separate console, record relay, malformed line and stale path checks OK")
+
+
 def storage_check():
     from unittest.mock import Mock, patch
     # Import only the recorder's pure guard logic, even on the Linux test host.
@@ -176,6 +202,7 @@ if __name__=="__main__":
     if not (sys.flags.isolated and sys.dont_write_bytecode and __debug__):
         raise SystemExit("Run with -IB and without optimization")
     parser_check()
+    console_check()
     storage_check()
     if sys.platform=="linux":
         file_growth_check()
