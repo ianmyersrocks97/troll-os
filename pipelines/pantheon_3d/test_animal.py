@@ -1,0 +1,153 @@
+"""python -m pytest test_animal.py   (numpy, scipy). A made-up four-legged body of tubes gives its joints back, others are refused, and the walk keeps its paws."""
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+import skeleton_animal as A
+import walk
+import walk_animal as G
+
+LEFT = {"UpperArm": (.13, -.26, .60), "Forearm": (.13, -.20, .36), "ForePaw": (.13, -.25, .11), "Thigh": (.13, .30, .60), "Shin": (.13, .22, .38), "Hock": (.13, .37, .26), "HindPaw": (.13, .34, .11)}
+MADE = {"C_Neck": (0, -.36, .68), "C_Head": (0, -.45, .82), "C_Tail1": (0, .42, .62)} | {f"{s}_{b}": (x * sign, y, z) for b, (x, y, z) in LEFT.items() for s, sign in (("L", 1), ("R", -1))}
+
+
+def tube(a, b, ra, rb, n=20):
+    """A closed round-ended tube from a to b."""
+    a, b = np.array(a, float), np.array(b, float)
+    d = walk.unit(b - a)
+    u = walk.unit(np.cross(d, np.eye(3)[np.argmin(abs(d))]))
+    v = np.cross(d, u)
+    rings = [(a - d * ra * np.cos(t), ra * np.sin(t)) for t in np.linspace(.15, np.pi / 2, 5)] + [(a + (b - a) * k, ra + (rb - ra) * k) for k in np.linspace(.1, .9, 9)]
+    rings += [(b + d * rb * np.cos(t), rb * np.sin(t)) for t in np.linspace(np.pi / 2, .15, 5)]
+    turn = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    points = np.concatenate([[rings[0][0]]] + [c + r * (np.cos(turn)[:, None] * u + np.sin(turn)[:, None] * v) for c, r in rings] + [[rings[-1][0]]])
+    faces = [(0, 1 + (i + 1) % n, 1 + i) for i in range(n)] + [(len(points) - 1, len(points) - 1 - n + i, len(points) - 1 - n + (i + 1) % n) for i in range(n)]
+    for k in range(len(rings) - 1):
+        for i in range(n):
+            p, q = 1 + k * n + i, 1 + k * n + (i + 1) % n
+            faces += [(p, q, p + n), (q, q + n, p + n)]
+    return points, np.array(faces)
+
+
+def animal(legs=("L_Fore", "R_Fore", "L_Hind", "R_Hind"), more=(), tail=True):
+    at = {k: np.array(v) for k, v in MADE.items()}
+    parts = [((0, -.26, .60), (0, .30, .60), .135, .115), ((0, -.26, .62), at["C_Head"], .10, .07), (at["C_Head"], (0, -.66, .78), .085, .05)]
+    parts += [((sign * .05, -.42, .87), (sign * .08, -.40, .985), .025, .01) for sign in (1, -1)] + ([((0, .36, .61), (0, .74, .50), .035, .025)] if tail else [])
+    for leg in legs:
+        s, end = leg.split("_")
+        row = ["UpperArm", "Forearm", "ForePaw"] if end == "Fore" else ["Thigh", "Shin", "Hock", "HindPaw"]
+        thick = [.06, .045, .035] if end == "Fore" else [.075, .05, .035, .033]
+        row = [at[f"{s}_{b}"] for b in row]
+        parts += [(a, b, t, u) for a, b, t, u in zip(row, row[1:], thick, thick[1:])]
+        parts += [(row[-1], row[-1] * (1, 1, 0) + (0, -.02, .035), .034, .034), (row[-1] * (1, 1, 0) + (0, 0, .036), row[-1] * (1, 1, 0) + (0, -.07, .036), .036, .034)]
+    points, faces = [], []
+    for part in [*parts, *more]:
+        p, f = tube(*part)
+        faces.append(f + sum(map(len, points)))
+        points.append(p)
+    return np.concatenate(points), np.concatenate(faces)
+
+
+@pytest.fixture(scope="module")
+def made():
+    points, faces = animal()
+    found = A.find(points, faces)
+    return points, faces, found, A.weights(found, faces)
+
+
+def off(points, found, turn=0):
+    """How far each joint lies from where it was built, in body heights."""
+    low, high = A.turned(points, turn).min(0), A.turned(points, turn).max(0)
+    middle = np.append((low + high)[:2] / 2, low[2])
+    return {b: float(np.linalg.norm(found["at"][b] - (np.array(v) - middle) / (high[2] - low[2]))) for b, v in MADE.items()}
+
+
+def test_the_joints_come_back(made):
+    points, _, found, _ = made
+    miss = off(points, found)
+    print({b: round(v * 100, 1) for b, v in miss.items()})
+    legs = [v for b, v in miss.items() if b[0] != "C"]
+    assert np.mean(legs) < .03 and max(legs) < .06 and max(miss.values()) < .09
+    assert set(found["at"]) == set(A.NAMES) and len(A.NAMES) == 26
+
+
+@pytest.mark.parametrize("turn", (-35, 50, 180))
+def test_a_body_given_turned_is_turned_back(turn):
+    points, faces = animal()
+    found = A.find(A.turned(points, turn) * 7, faces)
+    assert abs((found["turn"] + turn + 180) % 360 - 180) < 4 and abs(found["height"] - 7 * np.ptp(points[:, 2])) < 1e-9
+    assert np.mean(list(off(points, found).values())) < .045
+
+
+def test_bodies_that_are_not_one_animal_on_four_legs_are_refused():
+    with pytest.raises(A.NotAnAnimal, match="3 feet"):
+        A.find(*animal(("L_Fore", "R_Fore", "L_Hind")))
+    with pytest.raises(A.NotAnAnimal, match="5 feet"):
+        A.find(*animal(more=[((0, .05, .5), (0, .05, .04), .05, .04)]))
+    with pytest.raises(A.NotAnAnimal, match="3 feet"):              # hind legs grown together
+        A.find(*animal(more=[((-.13, .32, .06), (.13, .32, .06), .06, .06), ((-.13, .34, .2), (.13, .34, .2), .1, .1)]))
+    with pytest.raises(A.NotAnAnimal, match="loose piece"):
+        A.find(*animal(more=[((.7, 0, .1), (.7, 0, .6), .09, .09)]))
+    with pytest.raises(A.NotAnAnimal, match="round"):
+        A.find(*zip_parts([((0, 0, .7), (0, 0, .71), .28, .28)] + [((x * .2, y * .2, .6), (x * .2, y * .2, .05), .05, .05) for x in (1, -1) for y in (1, -1)]))
+
+
+def zip_parts(parts):
+    points, faces = [], []
+    for part in parts:
+        p, f = tube(*part)
+        faces.append(f + sum(map(len, points)))
+        points.append(p)
+    return np.concatenate(points), np.concatenate(faces)
+
+
+def test_weights(made):
+    _, _, found, table = made
+    p = found["points"]
+    assert np.allclose(table.sum(1), 1) and (table >= 0).all() and (table > 0).sum(1).max() <= 4
+    side = np.array([b[0] for b in A.NAMES])
+    knee = abs(found["at"]["L_Forearm"][0])
+    for s, other, sign in (("L", "R", 1), ("R", "L", -1)):
+        assert table[p[:, 0] * sign > .2 * knee][:, side == other].sum() == 0
+    paw = (p[:, 2] < .06) & (p[:, 0] > 0) & (p[:, 1] < 0)
+    assert paw.sum() > 50 and np.allclose(table[paw, A.NAMES.index("L_ForePaw")], 1)
+    ear = (p[:, 2] > .93)
+    assert np.allclose(table[ear, A.NAMES.index("C_Head")], 1)
+
+
+def test_a_crystal_on_the_back_is_stiff():
+    points, faces = animal(more=[((0, .05, .7), (0, .12, .93), .03, .008)])
+    found = A.find(points, faces)
+    table = A.weights(found, faces)
+    tip = table[(found["points"][:, 2] > .84) & (found["points"][:, 1] > -.05)]
+    assert len(tip) > 20 and np.ptp(tip, 0).max() < .001
+
+
+def test_the_walk_keeps_its_paws(made):
+    import animal_proof
+    _, faces, found, table = made
+    clip, bones, m = animal_proof.measure(found["points"], faces, found, table)
+    print(m)
+    assert m["slide"] < .01 and m["under"] < .003 and m["fewest down"] >= 2 and m["ends differ"] == 0 and m["lift"] > .03 and m["stride"] > .3
+    assert clip[1][0] == clip[1][-1] and clip[2][0] == clip[2][-1]
+    # left hind, left front, right hind, right front
+    assert [leg for leg, _ in sorted(G.BEAT.items(), key=lambda b: b[1])] == [("L", "hind"), ("L", "front"), ("R", "hind"), ("R", "front")]
+
+
+def test_it_stands_and_breathes(made):
+    import animal_proof
+    bones = G.bones_of(made[2]["at"])
+    poses = animal_proof.played(bones, G.stand(bones), np.arange(50) / 50)
+    for leg in G.BEAT:
+        paw = np.array([at[f"{leg[0]}_{G.LIMB[leg[1]][3]}"] for _, at in poses])
+        assert np.ptp(paw, 0).max() < .001
+    assert np.ptp([turned["C_Chest"][2, 1] for turned, _ in poses]) > .001
+
+
+def test_the_gods_step_as_before():
+    z = np.array(json.loads((Path(__file__).with_name("walk_motionbricks.json")).read_text("utf8"))["motionbricks"]["L_ankle"])[:, 2]
+    for n in (32, 45):
+        a, b = walk.footfall(walk.resample(z, np.arange(n) / n), 1.3), walk.footfall(walk.resample(z, np.arange(n) / n), 1.3, .5)
+        assert all(np.array_equal(x, y) for x, y in zip(a, b)) and a[0].sum() == n // 2 + 1
