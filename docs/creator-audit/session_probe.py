@@ -51,6 +51,7 @@ w.add(body)
 w.fullscreen()
 w.show_all()
 report["frames"]=[]
+calibration={}
 def check_entry():
     # Only a local widget and a fixed proof sentence. No shortcuts, Enter or submission.
     import hashlib,os,runpy
@@ -83,6 +84,7 @@ def check_entry():
     def focused():
         return w.is_active() and w.get_mapped() and entry.has_focus() and w.get_focus()==entry
     vk=gate["WaylandKeys"]()
+    calibration.update(keyboard=vk,owner=foreground,focused=focused)
     entry.show()
     entry.grab_focus()
     state.update(expected=len(text),sent=0)
@@ -92,10 +94,9 @@ def check_entry():
         if actual!=text:
             state["first_difference"]=next((i for i,(a,b) in enumerate(zip(actual,text)) if a!=b),
                                            min(len(actual),len(text)))
-        vk.close()
-        entry.hide()
-        w.present()
-        GLib.timeout_add(1400,check)
+        # Keep the same field and virtual seat alive through both samples.
+        # Removing the sole keyboard can change the compositor's active client.
+        GLib.timeout_add(650,check)
         return False
     def send():
         try:
@@ -122,11 +123,14 @@ def check_entry():
 def check():
     try:
         w.get_display().sync()
+        owner=calibration["owner"]() if "owner" in calibration else None
+        focused=calibration["focused"]() if "focused" in calibration else None
         cap=subprocess.run(["grim","-t","ppm","-"],stdin=subprocess.DEVNULL,capture_output=True,timeout=12)
         buf=cap.stdout
         m=re.match(rb"P6\s+([0-9]+)\s+([0-9]+)\s+255\s",buf)
         result={"rc":cap.returncode,"mapped":w.get_mapped(),"fullscreen":bool(w.get_window().get_state() & Gdk.WindowState.FULLSCREEN),
-                "active":w.is_active(),"boxes":[[p.get_allocated_width(),p.get_allocated_height()] for p in sides]}
+                "active":w.is_active(),"owner":owner,"field_focus":focused,
+                "boxes":[[p.get_allocated_width(),p.get_allocated_height()] for p in sides]}
         if m:
             x,y=map(int,m.groups())
             if 0<x<=4096 and 0<y<=4096 and len(buf)==m.end()+3*x*y:
@@ -151,6 +155,8 @@ def begin():
     return False
 GLib.timeout_add(650,begin)
 Gtk.main()
+if "keyboard" in calibration:
+    calibration["keyboard"].close()
 w.destroy()
 print(json.dumps(report))
 '''
@@ -161,7 +167,8 @@ def views_ok(row):
     if not (row.get("initialized") and row.get("backend")=="GdkWaylandDisplay" and len(frames)==2):
         return False
     for i,frame in enumerate(frames):
-        if not (frame.get("mapped") and frame.get("fullscreen") and frame.get("rc")==0 and len(frame.get("rgb",[]))==2):
+        if not (frame.get("mapped") and frame.get("fullscreen") and frame.get("rc")==0 and len(frame.get("rgb",[]))==2
+                and frame.get("owner") is True and frame.get("active") is True and frame.get("field_focus") is True):
             return False
         red,blue=frame["rgb"][::1-2*i]
         if not (red[0]>red[2]+140 and blue[2]>blue[0]+140):
@@ -272,6 +279,17 @@ def run_program(g):
                 g.emit("pipewire_test",attempted=False,reason="no private null monitor")
                 return
             # Bounded PCM read of the named monitor. Do not open any default or capture device.
+            # Keep the 8 MiB limit. Normal Pulse shared-memory pools may exceed it.
+            # Only this unprivileged test client's private home gets a client config.
+            cfg=str(tmp/".config")
+            configure=run(["/usr/bin/python3","-IB","-c",
+                "from pathlib import Path; import os; assert os.geteuid()!=0 and Path.home()==Path.cwd(); "
+                "p=Path('.config/pulse'); p.mkdir(mode=0o700,parents=True,exist_ok=True); "
+                "f=(p/'client.conf').open('x'); f.write('autospawn=no\\nenable-shm=no\\n'); f.close()"],
+                XDG_CONFIG_HOME=cfg)
+            if configure.returncode!=0:
+                g.emit("pipewire_test",attempted=False,reason="private socket configuration unavailable")
+                return
             server="unix:"+str(pulse)
             argv=["/usr/bin/ffmpeg","-nostdin","-n","-v","error","-xerror","-f","pulse",
                   "-server",server,"-sample_rate","48000","-channels","2","-wallclock","0",
@@ -280,7 +298,8 @@ def run_program(g):
             cap=min(x for x in (8*1024**2,*old) if x!=resource.RLIM_INFINITY)
             resource.setrlimit(resource.RLIMIT_FSIZE,(cap,old[1]))
             try:
-                child=subprocess.Popen(argv,env=dict(env,PULSE_SERVER=server),stdout=subprocess.DEVNULL,
+                child=subprocess.Popen(argv,env=dict(env,PULSE_SERVER=server,XDG_CONFIG_HOME=cfg),
+                                       stdout=subprocess.DEVNULL,
                                        stderr=subprocess.PIPE,**settings)
             finally:
                 resource.setrlimit(resource.RLIMIT_FSIZE,old)
@@ -300,6 +319,7 @@ def run_program(g):
                         child.wait(timeout=5)
             report=dict(attempted=True,tx_rc=rc,rx_rc=child.returncode,source_sha256=hashlib.sha256(samples).hexdigest(),
                         capture="ffmpeg-pulse",monitor="auto_null.monitor",forced_stop=stopped,
+                        client_shm_disabled=True,file_size_limit=cap,
                         error_bytes=len(diagnostic),diagnosis=[i for i in ("Connection refused","No such entity",
                         "Invalid argument","not found","I/O error","Permission denied","Unknown input format")
                         if i.encode() in diagnostic])

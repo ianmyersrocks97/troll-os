@@ -139,10 +139,14 @@ def session_check():
     data[1::2]=saved
     assert not probe.signal_check(data.tobytes())["distinct_channels"]
     rgb=[[245,12,10],[2,13,224]]
-    frame={"rc":0,"mapped":True,"fullscreen":True,"size":[1280,720],"rgb":rgb}
+    frame={"rc":0,"mapped":True,"fullscreen":True,"size":[1280,720],"rgb":rgb,
+           "active":True,"field_focus":True,"owner":True}
     visual={"initialized":True,"backend":"GdkWaylandDisplay","frames":[frame,{**frame,"rgb":rgb[::-1]}]}
     assert probe.views_ok(visual) and not probe.views_ok({"initialized":False})
     assert not probe.views_ok({**visual,"frames":[frame,frame]})
+    for key in ("active","field_focus","owner"):
+        for value in (False,None):
+            assert not probe.views_ok({**visual,"frames":[{**frame,key:value},visual["frames"][1]]})
     assert not probe.views_ok({**visual,"backend":"GdkX11Display"})
     print("Session credentials, nonphysical target, two views and stereo rejection controls OK")
     session_replay(visual)
