@@ -27,6 +27,7 @@ _ID = re.compile(r"\bhive[\s-]*(\d{1,3})\b", re.I)
 _PREFIX = re.compile(r"^(?:hey\s+)?(?:tee|genie|hexgenie|hive(?![- ]*\d))\b[\s,!.:-]*", re.I)
 _EXAMPLE = re.compile(r"^(?:(?:please )?(?:run|show|use|give me|try|test|demonstrate) )?"
                       r"(?:(?:an?|the) )?(?:isolated |sample )?(?:example|demo)(?: (?:of|for|using|with))?\s+", re.I)
+_DIGIT_WORDS = {word: str(i) for i, word in enumerate("zero one two three four five six seven eight nine".split())}
 _NUMBER = r"[+-]?(?:\d+(?:\.\d+)?|\.\d+)"
 _CALC = re.compile(r"^(?:what(?:'s| is)|calculate|compute|evaluate|solve|work out)\s+(.+)$", re.I)
 _UNITS = re.compile(rf"^(?:convert |what(?:'s| is) )?({_NUMBER})\s*°?([a-zA-Z]+)\s+(?:to|in|into)\s+°?([a-zA-Z]+)$")
@@ -272,6 +273,13 @@ def resolve_request(text, body):
 
 def _example_number(heading):
     """Spoken tool numbers select isolated examples only. No owner files or settings."""
+    # The explicit digit form separates pairs like fourteen and forty.
+    # Keep it exclusive to isolated examples. Never repair partial readings.
+    if digits := re.fullmatch(r"tool\s+digits\s+(.+)", heading, re.I):
+        parts = digits[1].lower().split()
+        if len(parts) != 3 or not all(part in _DIGIT_WORDS for part in parts):
+            raise ActionError("Say three digits, for example tool digits zero four zero.")
+        return "HIVE-" + "".join(_DIGIT_WORDS[part] for part in parts)
     match = re.fullmatch(r"(?:hive|tool)\s+(?:number\s+)?(.+)", heading, re.I)
     if not match:
         return None

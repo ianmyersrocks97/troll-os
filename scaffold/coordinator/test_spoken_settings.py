@@ -20,19 +20,22 @@ def _say(n):
     return ones[n // 100] + " hundred" + (" and " + _say(n % 100) if n % 100 else "")
 
 
-def test_every_spoken_number_selects_the_matching_example_or_the_same_refusal():
+@pytest.mark.parametrize("digits", [False, True], ids=["whole-number", "three-digits"])
+def test_every_spoken_number_selects_the_matching_example_or_the_same_refusal(digits):
     for n in range(1, 621):
         number = _say(n)
         identifier = f"HIVE-{n:03d}"
         assert spoken_integer(number) == n
+        ending = "digits " + " ".join(_say(int(c)) for c in identifier[-3:]) if digits else "number " + number
+        text = "Run an example of tool " + ending
         try:
             expected = resolve_request(f"Run an example of {identifier}", {})
         except ActionError as refusal:
             with pytest.raises(ActionError) as error:
-                resolve_request(f"Run an example of tool number {number}", {})
+                resolve_request(text, {})
             assert str(error.value) == str(refusal) and identifier in str(refusal)
         else:
-            actual = resolve_request(f"Run an example of tool number {number}", {})
+            actual = resolve_request(text, {})
             assert actual == expected
             assert actual["params"] == {"key": identifier, "example": True, "files": [], "arguments": None}
 
@@ -46,12 +49,23 @@ def test_invalid_example_never_picks_a_different_tool(ending):
         resolve_request("Run an example of tool number " + ending, {})
 
 
+@pytest.mark.parametrize("words", [
+    "zero zero zero", "six two one", "one", "one two", "two three four five", "zero 4 zero", "12",
+    "zero forty", "negative one two", "zero zero one then upload it", 'zero zero one: {"n": 3}',
+])
+def test_digit_phrases_require_one_complete_installed_example(words):
+    with pytest.raises(ActionError):
+        resolve_request("Show a demo of tool digits " + words, {})
+
+
 @pytest.mark.parametrize("body", [
     {"input_files": [{"name": "private.txt", "b64": "eA=="}]}, {"arguments": {"x": "owner"}},
 ])
 def test_spoken_examples_never_bind_owner_inputs(body):
     with pytest.raises(ActionError, match="isolated sample"):
         resolve_request("Show a demo of tool number forty two", body)
+    with pytest.raises(ActionError, match="isolated sample"):
+        resolve_request("Show a demo of tool digits zero four two", body)
 
 
 @pytest.mark.parametrize(("request_text", "action", "count", "color"), [

@@ -221,15 +221,44 @@ for(const phase of ['waiting','read','retry'])test('revoking the room cancels it
   assert.deepEqual(x.seen,[])
 })
 
-test('a kiosk gets at most one retry',async t=>{
+test('a cold Coordinator can arrive several seconds after WebKit', async t=>{
+  const pending=Object.assign(Error(),{code:'malformed'})
+  const x=delayedMap(t,[pending,pending,pending,mapperResponse()])
+  x.ready()
+  await x.advance()
+  for (const delay of [1000,2000,4000]) {
+    await x.advance(delay-1)
+    assert.deepEqual(x.seen,[])
+    await x.advance(1)
+  }
+  await x.advance(21000)
+  assert.deepEqual(x.requests,Array(4).fill('plain'))
+  assert.equal(x.seen.length,1)
+  assert.equal(x.seen[0].edition,'pantheon')
+})
+
+test('unavailable kiosks stop after six retries inside the original deadline',async t=>{
   const failure=Object.assign(Error(),{code:'coordinator_error'})
-  const x=delayedMap(t,[failure,failure,mapperResponse()])
+  const x=delayedMap(t,[...Array(7).fill(failure),mapperResponse()])
+  x.ready()
+  for(const step of [0,1000,2000,4000,4000,4000,4000,21000])await x.advance(step)
+  assert.equal(x.requests.length,7)
+  assert.deepEqual(x.seen,[null])
+})
+
+for(const end of ['deadline','cancel','denial'])test('a later map retry cannot outlive '+end,async t=>{
+  const pending=Object.assign(Error(),{code:'not_ready'})
+  const denied=Object.assign(Error(),{code:'forbidden_path'})
+  const x=delayedMap(t,[pending,pending,denied,mapperResponse()])
+  if(end==='deadline')await x.advance(18000)
   x.ready()
   await x.advance()
   await x.advance(1000)
+  if(end==='cancel')x.cancel()
+  await x.advance(2000)
   await x.advance(21000)
-  assert.equal(x.requests.length,2)
-  assert.deepEqual(x.seen,[null])
+  assert.equal(x.requests.length,end==='denial'?3:2)
+  assert.deepEqual(x.seen,end==='cancel'?[]:[null])
 })
 for (const kiosk of [true,false])test('late reads after the '+(kiosk?'kiosk':'HTTP')+' deadline are ignored', async t=>{
   const x=delayedMap(t,[mapperResponse()],kiosk)

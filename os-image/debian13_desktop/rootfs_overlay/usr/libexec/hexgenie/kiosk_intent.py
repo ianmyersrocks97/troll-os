@@ -175,6 +175,17 @@ class NativeIntent:
         self._review = None
         self._pending = None
 
+    @staticmethod
+    def hardware_stop_pending():
+        """Local revocation only. Absence of a marker never authorizes an action."""
+        try:
+            os.lstat(HARDWARE_STOP)
+        except FileNotFoundError:
+            return False
+        except OSError:
+            return True
+        return True
+
     def dismiss_review(self):
         self._review = None
 

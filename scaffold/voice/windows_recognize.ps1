@@ -165,7 +165,10 @@ try {
       <item>run an example of tool</item><item>run a demo of tool</item><item>run the example for tool</item><item>run the demo for tool</item>
       <item>try an example of tool</item><item>try a demo of tool</item><item>try the example for tool</item><item>try the demo for tool</item>
     </one-of>
-    <item repeat="0-1">number</item><ruleref uri="#number"/>
+    <one-of>
+      <item><item repeat="0-1">number</item><ruleref uri="#number"/></item>
+      <item>digits <item repeat="3"><one-of><item>zero</item><item><ruleref uri="#unit"/></item></one-of></item></item>
+    </one-of>
   </rule>
   <rule id="picture">
     <one-of><item>this</item><item>the</item><item>my</item></one-of>

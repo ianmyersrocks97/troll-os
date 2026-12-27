@@ -184,11 +184,13 @@ export function resolveAlias(world, alias) {
 }
 
 // A marked kiosk can paint before its isolated transport is installed. Never use
-// the offline menu in that interval. Retry only this read, once, on a restart.
+// the offline menu in that interval. The native bridge can be ready several
+// seconds before the Coordinator. Back off on transient read errors only.
 // The transport has its own 8 s deadline per request. Closing or resetting the
 // room revokes the waiter, retry and every late response together.
 export function readLiveWorld(coordinator, theme, receive) {
   const kiosk = coordinator.isKiosk?.() === true
+  const delays = [1000, 2000, 4000, 4000, 4000, 4000]
   let active = true, unsubscribe, retry
   const timeout = setTimeout(() => finish(null), kiosk ? 20000 : 4000)
   function cancel() {
@@ -203,14 +205,14 @@ export function readLiveWorld(coordinator, theme, receive) {
     cancel()
     receive(world)
   }
-  async function request(first) {
+  async function request(attempt = 0) {
     if (!active) return
     let data
     try {
       data = await coordinator.getSlotsWorld(theme)
     } catch (error) {
-      if (kiosk && active && first && canRetryKioskRead(error)) {
-        retry = setTimeout(() => request(false), 1000)
+      if (kiosk && active && attempt < delays.length && canRetryKioskRead(error)) {
+        retry = setTimeout(() => request(attempt + 1), delays[attempt])
       } else finish(null)
       return
     }
@@ -219,7 +221,7 @@ export function readLiveWorld(coordinator, theme, receive) {
     try { world = projectWorld(data) } catch { finish(null); return }
     finish(world)
   }
-  if (kiosk) unsubscribe = coordinator.whenReady(() => request(true))
-  else request(true)
+  if (kiosk) unsubscribe = coordinator.whenReady(() => request())
+  else request()
   return cancel
 }

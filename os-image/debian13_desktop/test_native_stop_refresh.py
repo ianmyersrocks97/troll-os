@@ -117,3 +117,42 @@ def test_open_dialog_rejects_revoked_drafts_without_clearing_stop(local, mode):
         assert local.client.get("/api/health", headers={"X-HG-Stop-Status": "epoch"}).json()["native_stop"]["latched"]
     if mode == "hardware":
         assert local.marker.read_bytes() == b"test marker"
+
+
+@pytest.mark.parametrize("mode", ["busy", "stale", "unreadable", "recovery", "closed"])
+def test_marker_revokes_without_waiting_for_coordinator(local, monkeypatch, mode):
+    from kiosk_intent_ui import IntentDialog
+    import kiosk_intent as native
+
+    ui = IntentDialog.__new__(IntentDialog)
+    ui._intent = local.intent
+    ui._busy = ui._checking = True
+    ui._ready = mode != "stale"
+    ui._reset_document = ui._stopped = False
+    shutdowns = []
+
+    def destroy():
+        shutdowns.append("closed")
+        local.intent.close()
+
+    ui.dialog = SimpleNamespace(destroy=destroy)
+    local.reads.clear()
+    assert ui._watch_stop() is True
+    if mode == "closed":
+        local.intent.close()
+    ui._stopped = mode == "recovery"
+    if mode == "unreadable":
+        def unreadable(_):
+            raise PermissionError()
+        # Replace only the client's binding, never the shared os module.
+        monkeypatch.setattr(native, "os", SimpleNamespace(lstat=unreadable))
+    else:
+        local.marker.write_bytes(b"local marker")
+    assert ui._watch_stop() is False
+    assert ui._watch_stop() is False
+    revoke = mode not in ("closed", "recovery")
+    assert ui._reset_document is revoke
+    assert len(shutdowns) == int(revoke)
+    assert not local.reads
+    if mode != "unreadable":
+        assert local.marker.read_bytes() == b"local marker"

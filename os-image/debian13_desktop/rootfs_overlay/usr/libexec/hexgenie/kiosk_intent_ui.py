@@ -217,6 +217,10 @@ class IntentDialog:
                 self._close.grab_focus()
                 GLib.timeout_add(1000, self._refresh)
                 return
+            # A local STOP must hide a draft even with a Coordinator check in flight.
+            if not self._watch_stop():
+                return
+            GLib.timeout_add(150, self._watch_stop)
             self._can_speak = speech.get("ready") is True
             self._can_guide = self._can_speak and speech.get("creator_guide") is True
             self._guided.set_visible(self._can_guide)
@@ -409,6 +413,15 @@ class IntentDialog:
         elif not self._poll_job:
             # Never move focus to Approve. Another Enter in the text field cannot approve.
             self.entry.grab_focus()
+
+    def _watch_stop(self):
+        if self._intent.closed.is_set() or self._stopped:
+            return False
+        if self._intent.hardware_stop_pending():
+            self._reset_document = True
+            self.dialog.destroy()
+            return False
+        return True
 
     def _refresh(self):
         if self._intent.closed.is_set() or not self._ready:
