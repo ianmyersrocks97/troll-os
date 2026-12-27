@@ -27,6 +27,7 @@ import urllib.request
 import uuid
 from typing import Any, Callable
 
+from scaffold.learning import flight_recorder
 from scaffold.harmonia.egress import check_egress, normalize_data_class
 
 HANDSFREE_LEVEL = "H3"
@@ -354,17 +355,23 @@ class DirectRouter:
         raw_pc = payload_class.strip().lower() if isinstance(payload_class, str) else payload_class
         pc = raw_pc if raw_pc in NEVER_EGRESS_CLASSES else normalize_data_class(payload_class)
 
-        out = self._route_core(
-            text,
-            action_id=action_id,
-            pc=pc,
-            confidence=confidence,
-            hosted_approved=hosted_approved,
-            profile_boundaries=profile_boundaries,
-            response_schema=response_schema,
-            schema_name=schema_name,
-            voice_request=voice_request,
-        )
+        # Settings are numbers and flags only; the request itself never reaches the recorder.
+        with flight_recorder.span("router", settings=(self.confidence_threshold, self.timeout_s,
+                                                      bool(hosted_approved), bool(voice_request))) as flight:
+            out = self._route_core(
+                text,
+                action_id=action_id,
+                pc=pc,
+                confidence=confidence,
+                hosted_approved=hosted_approved,
+                profile_boundaries=profile_boundaries,
+                response_schema=response_schema,
+                schema_name=schema_name,
+                voice_request=voice_request,
+            )
+            flight["result"] = out["mode"]
+            if flight["tool"] == "router" and out["target"] != "none":
+                flight["tool"] = out["target"]
         self._record_shadow(action_id, text, out["mode"])
         return out
 
@@ -537,6 +544,7 @@ class DirectRouter:
                                      f"No local model is free because {held}, so I stopped rather than make you wait. "
                                      "You can say think hosted, teach me, or skip.", f"local_switching:{why}", **extra)
             endpoint = validate_local_endpoint(choice["endpoint"])
+            flight_recorder.note(tool=model)
             try:
                 reply = self._local_chat(
                     text, endpoint, model, choice.get("request_extra"),
@@ -556,6 +564,7 @@ class DirectRouter:
                                          f"local_unavailable:{type(exc).__name__}", **extra)
                 declined["model_calls"] = req_calls[0]
                 return declined
+            flight_recorder.note(tokens=(reply.get("usage") or {}).get("total_tokens"))
             content = ((reply.get("choices") or [{}])[0].get("message") or {}).get("content")
             if response_schema is not None:
                 try:
@@ -600,6 +609,7 @@ class DirectRouter:
                             response_schema=response_schema, schema_name=schema_name,
                             _req_calls=req_calls,
                         )
+                        flight_recorder.note(tokens=(repair_reply.get("usage") or {}).get("total_tokens"))
                         repair_content = ((repair_reply.get("choices") or [{}])[0].get("message") or {}).get("content")
                         content = _validate_schema_output(repair_content, response_schema)
                     except PermissionError:

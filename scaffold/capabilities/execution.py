@@ -66,11 +66,15 @@ def execute(tool: Tool, data: dict, root: Path, *, check=lambda: False):
         raise ValueError("Use named settings for this operation.")
     stopped(check)
     original = copy.deepcopy(data)
+    # Lazy: registry discovery must not load scaffold.learning.
+    from scaffold.learning import flight_recorder
+
     state = _CURRENT_STOP.set(check)
     try:
-        result = tool.run(data, root)
-        stopped(check)
-        files = check_outputs(tool, original, result, root, check=check)
+        with flight_recorder.span(tool.id, settings=(tool.scope, tool.limits)):
+            result = tool.run(data, root)
+            stopped(check)
+            files = check_outputs(tool, original, result, root, check=check)
     finally:
         _CURRENT_STOP.reset(state)
     return {"id": tool.id, "scope": tool.scope, "limits": tool.limits, "files": files}
