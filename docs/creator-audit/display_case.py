@@ -78,10 +78,18 @@ def main(g):
         return snap
 
     require(g.wait_for(ready, 100), "No initial desktop")
+    delay = (CRED/"hx.delay").read_bytes()
+    require(delay in (b"0",b"45"), "Unexpected delay")
     first = sample("initial", True, False)
+    if delay == b"45":
+        time.sleep(45)
+    require(sample("launch", True, False)["kiosk"] == first["kiosk"], "Kiosk changed before launch")
     client(g, pattern, "initial")
     require(g.wait_for(ready, 30), "First client did not close")
     require(sample("returned", True, False)["kiosk"] == first["kiosk"], "Kiosk changed")
+    client(g, pattern, "reopened")
+    require(g.wait_for(ready, 30), "Reopened client did not close")
+    require(sample("second_return", True, False)["kiosk"] == first["kiosk"], "Kiosk changed")
     require(g.safe_trial(), "Not the test VM")
     rc, _ = g.command("swaymsg","-s","/run/hexgenie/sway-ipc.sock","exec",str(g.LIB/"hardware-stop.sh"))
     require(rc == 0 and g.wait_for(lambda: MARKER.is_file() and stopped() is True,30), "No STOP")
@@ -89,7 +97,7 @@ def main(g):
     before = sample("stopped", True, True)
     require(before["kiosk"] == first["kiosk"], "New kiosk")
     client(g, pattern, "stopped")
-    require(g.wait_for(ready, 30), "Second client did not close")
+    require(g.wait_for(ready, 30), "Client after STOP did not close")
     last = sample("before_exit", True, True)
     require(last["kiosk"] == first["kiosk"] and last["sway_pid"] == first["sway_pid"]
             and last["coordinator_pid"] == first["coordinator_pid"], "Identity changed")
@@ -98,7 +106,7 @@ def main(g):
     time.sleep(15)
     sample("empty", False, True)
     client(g, pattern, "empty")
-    require(g.wait_for(lambda: g.windows() == 0,30), "Third client did not close")
+    require(g.wait_for(lambda: g.windows() == 0,30), "Final client did not close")
     end = sample("finished", False, True)
     require(all(end[k] == first[k] for k in ("sway_pid","coordinator_pid")), "Service changed")
     g.emit("finished")
@@ -107,7 +115,7 @@ def main(g):
 if __name__ == "__main__":
     if not (sys.platform == "linux" and os.geteuid() == 0 and Path(__file__) == CRED/"hx.session"
             and os.environ.get("CREDENTIALS_DIRECTORY") == str(CRED)
-            and all((CRED/k).is_file() for k in ("hx.session","hx.guest","hx.widget"))):
+            and all((CRED/k).is_file() for k in ("hx.session","hx.guest","hx.widget","hx.delay"))):
         raise SystemExit("Isolated creator proof only")
     g = SimpleNamespace(**runpy.run_path(str(CRED/"hx.guest")))
     if not g.safe_trial():

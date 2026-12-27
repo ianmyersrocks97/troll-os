@@ -56,7 +56,8 @@ def score_view(event, clients):
 def review(raw, commit, disk, slot):
     out = session_summary.summarize(raw, commit, disk, slot, True)
     rows = [json.loads(s) for s in raw.splitlines() if s.strip()]
-    phases = ("state_initial","test_initial","state_returned","state_stopped","test_stopped",
+    phases = ("state_initial","state_launch","test_initial","state_returned","test_reopened",
+              "state_second_return","state_stopped","test_stopped",
               "state_before_exit","state_empty","test_empty","state_finished","finished")
     require([x["event"] for x in rows] == ["checking","launch"]+["guest"]*len(phases)+["vm_end","backing"],
             "Host order")
@@ -73,12 +74,16 @@ def review(raw, commit, disk, slot):
     require(tuple(r["event"] for r in entries)==phases, "Guest order")
     v = {r["event"]:r for r in entries}
     start = v["state_initial"]
+    delay = launch["delay"]
+    elapsed = v["state_launch"]["uptime"]-start["uptime"]
+    require(type(delay) is int and delay in (0,45) and delay <= elapsed < delay+5,
+            "Unknown or conflicting delay")
     require(len(start["kiosk"]) == 1 and start["kiosk"][0]>1 and start["status"]["loaded"] is True
             and start["status"]["live"] is True and all(int(start[k])>1 for k in ("sway_pid","coordinator_pid")),
             "Missing baseline")
     for name in (k for k in phases if k.startswith("state_")):
         r = v[name]
-        latched = name not in ("state_initial","state_returned")
+        latched = name not in ("state_initial","state_launch","state_returned","state_second_return")
         empty = name in ("state_empty","state_finished")
         require(r["marker"] is latched and r["latched"] is latched and r["uds"] is True
                 and r["sway"] == r["coordinator"] == "active" and r["desktop"]["sway"] == 1
@@ -89,9 +94,10 @@ def review(raw, commit, disk, slot):
                 "Changed session, display, kiosk or STOP")
     require(v["state_empty"]["uptime"]-v["state_before_exit"]["uptime"] >= 15, "Short observation")
     tests = {name:score_view(v["test_"+name], 1 if name=="empty" else 2)
-             for name in ("initial","stopped","empty")}
+             for name in ("initial","reopened","stopped","empty")}
     passed = all(t["entry_exact"] and t["swapped"] and t["both_colors"] and t["advancing"] for t in tests.values())
     out.update(same_sway_coordinator=True, stop_preserved=True, displays=start["displays"],
+               delay=delay, elapsed_to_first_window=round(elapsed,3),
                tests=tests, all_views_verified=passed,
                scope="Guest virtual display and private GTK client only. No video capture devices or external output.")
     return out

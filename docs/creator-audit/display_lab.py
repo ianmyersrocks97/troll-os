@@ -20,10 +20,11 @@ FILES = ("lab.py","guest_check.py","session_probe.py","display_case.py","display
 need = lab.require
 
 
-def parameters():
+def parameters(delay=0):
+    need(type(delay) is int and delay in (0,45), "Use an immediate or 45-second first launch")
     files = {"hx.guest": (HERE/"guest_check.py").read_bytes(),
              "hx.session": (HERE/"display_case.py").read_bytes(),
-             "hx.widget": session_probe.GTK.encode("utf8")}
+             "hx.widget": session_probe.GTK.encode("utf8"),"hx.delay":str(delay).encode("ascii")}
     unit = lab.UNIT.replace("@IMPORTS@", "\n".join("ImportCredential="+x for x in files))
     unit = unit.replace("@ENTRY@", "hx.session")
     files.update({"systemd.extra-unit.hx-creator-audit.service":unit.encode(),
@@ -72,7 +73,7 @@ def trial(args):
             folder = Path(temp)
             overlay, serial, records = (folder/s for s in ("trial.qcow2","serial.log","events.log"))
             meta = k.create_trial(overlay)
-            command = lab.audit_channel(k.boot_argv(3,serial,trial=overlay),serial,records)+parameters()
+            command = lab.audit_channel(k.boot_argv(3,serial,trial=overlay),serial,records)+parameters(args.delay)
             drive = command[command.index("-drive")+1]
             need(command.count("-nic") == 1 and command[command.index("-nic")+1] == "none"
                  and command.count("-drive") == 1 and "format=qcow2" in drive and str(overlay) in drive
@@ -80,7 +81,7 @@ def trial(args):
                  and not set(command).intersection(("-net","-netdev","-virtfs","-fsdev"))
                  and signatures() == bound, "Unexpected launch")
             lab.message("launch",format=meta["format"],file_limit=cap,mode="display_isolation",
-                        scripts=bound,widget_sha256=sha256(session_probe.GTK.encode()).hexdigest())
+                        delay=args.delay,scripts=bound,widget_sha256=sha256(session_probe.GTK.encode()).hexdigest())
             done = threading.Event()
             watcher = threading.Thread(target=lab.relay, args=(records,done), daemon=True)
             watcher.start()
@@ -109,6 +110,7 @@ if __name__ == "__main__":
     ap.add_argument("slot")
     ap.add_argument("commit")
     ap.add_argument("sha256")
+    ap.add_argument("--delay", type=int, choices=(0,45), default=0)
     args = ap.parse_args()
     need(sys.flags.isolated and sys.dont_write_bytecode and sys.platform=="linux" and os.getuid()!=0
          and Path.home()==Path("/home/hexgenie") and os.environ.get("WSL_DISTRO_NAME")=="hexgenie",
