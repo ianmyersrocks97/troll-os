@@ -29,7 +29,7 @@ def plausible(d):
     return isinstance(d,str) and re.fullmatch("[a-f0-9]{64}",d) is not None
 
 
-def verify(r, span):
+def verify_media(r, span):
     require(r["bench"] == "windows" and r["removed"] is True and r["requested_s"] == span
             and span in (12,1800), "Wrong run")
     require(r["ffmpeg"] == probe.mix.FF and r["ffprobe"] == probe.mix.PROBE
@@ -65,6 +65,17 @@ def verify(r, span):
                 "Missing channel or marker")
         require(all(s["windows"]==10 and s["decoded_samples"]==48000 and 48000<=s["available"]<=64096
                     for s in m["signals"]), "Signal sample incomplete")
+    return dict(seconds=span,wall_seconds=duration,frames=30*span,bytes=media["size"],max_gap_s={
+        k:r[k]["max_s_between_advances"] for k in ("sender","receiver")},sender_samples=len(tx),
+        receiver_samples=len(rx),program_matches=True,
+        signal_intervals=sum(c["windows"] for w in windows for c in w["signals"]))
+
+
+def verify(r, span):
+    result = verify_media(r, span)
+    duration = r["wall_s"]
+    when = datetime.fromisoformat
+    start = when(r["start"])
     pages = r["t3"]+[r["post"]]
     period = 15 if span==1800 else 3
     require(r["page_checks_met"] is True and pages[0]["s"]<=1 and pages[-1]["s"]>=duration-.02
@@ -76,16 +87,13 @@ def verify(r, span):
     require(all(abs(p["s"]-i*period)<=6 and p["s"]<duration for i,p in enumerate(r["t3"])),
             "Unexpected controller sampling interval")
     require(r["verified"] is True,"Original test failed")
-    return dict(seconds=span,wall_seconds=duration,frames=30*span,bytes=media["size"],max_gap_s={
-        k:r[k]["max_s_between_advances"] for k in ("sender","receiver")},sender_samples=len(tx),
-        receiver_samples=len(rx),page_samples=len(r["t3"]),final_page=True,
+    return dict(result,page_samples=len(r["t3"]),final_page=True,
         max_controller_check_s=max(p["seconds"] for p in pages),
-        program_matches=True,signal_intervals=sum(c["windows"] for w in windows for c in w["signals"]),
         scope="720p30 synthetic composition, PCM program comparison including priming, local T3 page and local pipe. No proof of physical media or network delivery.")
 
 
-def reject_changes(record, span):
-    changes = [
+def mutations(record, span):
+    return [
         ("wrong_duration", ["requested_s"], span+1),
         ("bad_source", ["scripts","soak_probe.py"],"a"*64),
         ("unbound_tool", ["ffmpeg"],"c"*64),
@@ -116,8 +124,11 @@ def reject_changes(record, span):
         ("out_of_order", ["t3",0,"s"],5),
         ("no_last_page", ["post","page"],False),
         ("failed_run", ["verified"],False)]
+
+
+def reject_changes(record, span):
     refused = []
-    for label, path, replacement in changes:
+    for label, path, replacement in mutations(record, span):
         copy = deepcopy(record)
         node = copy
         for item in path[:-1]:
