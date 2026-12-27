@@ -59,7 +59,17 @@ class SafeModeCoordinator:
             data = {}
         if not isinstance(data, dict):
             raise ValueError(f"safe-mode state at {self.state_path} is not an object")
-        return {**json.loads(json.dumps(_DEFAULT_STATE)), **data}
+        state = {**json.loads(json.dumps(_DEFAULT_STATE)), **data}
+        if type(state.get("active")) is not bool:
+            raise ValueError("safe-mode state 'active' must be a bool")
+        if type(state.get("night_jobs_paused")) is not bool:
+            raise ValueError("safe-mode state 'night_jobs_paused' must be a bool")
+        if not isinstance(state.get("drain_errors"), list):
+            raise ValueError("safe-mode state 'drain_errors' must be a list")
+        gen = state.get("generation")
+        if type(gen) is not int or gen < 0:
+            raise ValueError("safe-mode state 'generation' must be a non-negative int")
+        return state
 
     def _persist(self, state: dict[str, Any]) -> None:
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
@@ -105,19 +115,31 @@ class SafeModeCoordinator:
             drained: list[str] = []
             errors: list[dict] = []
             reconciled = 0
+            succeeded: set[str] = set()
+            failed: dict[str, Callable[[], Any]] = {}
             pending = {**self._retry_drains, **self._leases}
             for lease_id, on_drain in sorted(pending.items()):
                 try:
                     result = on_drain() if on_drain is not None else None
                     if isinstance(result, int) and not isinstance(result, bool) and result > 0:
                         reconciled += result
-                    self._retry_drains.pop(lease_id, None)
+                    succeeded.add(lease_id)
                 except Exception as exc:  # one bad callback must never stall the drain
                     errors.append({"lease_id": lease_id, "error": f"{type(exc).__name__}: {exc}"})
                     if on_drain is not None:
-                        self._retry_drains[lease_id] = on_drain
+                        failed[lease_id] = on_drain
                 drained.append(lease_id)
-            self._leases.clear()
+            if state.get("active") is True:
+                for prev in state.get("drain_errors") or []:
+                    if isinstance(prev, dict):
+                        prev_lid = str(prev.get("lease_id") or "")
+                        if prev_lid and prev_lid in pending:
+                            continue
+                        errors.append(dict(prev))
+                    else:
+                        errors.append({"lease_id": "unknown", "error": str(prev)})
+            self._retry_drains.update(failed)
+            state.pop("recovered_corrupt_state", None)
             state.update(
                 active=True,
                 generation=int(state["generation"]) + 1,
@@ -131,16 +153,29 @@ class SafeModeCoordinator:
                 cleared_utc=None,
             )
             self._persist(state)
+            for lease_id in succeeded:
+                self._retry_drains.pop(lease_id, None)
+            self._leases.clear()
             return state
 
     def exit_safe_mode(self, *, actor: str = "user", grant_envelope: dict | None = None,
                        user_verifier=None, require_grant: bool = False,
+                       recover_corrupt: bool = False,
                        now_utc: float | None = None) -> dict:
         if actor != "user":
             raise PermissionError("M3: only the user may clear safe mode")
         now = time.time() if now_utc is None else float(now_utc)
         with self._lock:
-            state = self._load()
+            recovered_corrupt = False
+            try:
+                state = self._load()
+            except (json.JSONDecodeError, ValueError) as exc:
+                if not recover_corrupt:
+                    raise
+                if require_grant or grant_envelope is not None or user_verifier is not None:
+                    raise PermissionError("cannot verify generation-bound grant against corrupt safe-mode state") from exc
+                state = json.loads(json.dumps(_DEFAULT_STATE))
+                recovered_corrupt = True
             if require_grant or grant_envelope is not None or user_verifier is not None:
                 if grant_envelope is None or user_verifier is None:
                     raise PermissionError("user grant and verifier required to clear safe mode")
@@ -152,9 +187,19 @@ class SafeModeCoordinator:
                 bound = {"op": EXIT_GRANT_OP, "generation": state["generation"]}
                 if not isinstance(payload, dict) or {k: payload.get(k) for k in bound} != bound:
                     raise PermissionError("user grant is not bound to this safe-mode generation")
-            self._retry_drains.clear()
-            state.update(active=False, night_jobs_paused=False, cleared_by=actor, cleared_utc=now)
+            state.pop("error", None)
+            state.pop("errors", None)
+            state.update(
+                active=False,
+                night_jobs_paused=False,
+                drain_errors=[],
+                cleared_by=actor,
+                cleared_utc=now,
+            )
+            if recovered_corrupt:
+                state["recovered_corrupt_state"] = True
             self._persist(state)
+            self._retry_drains.clear()
             return state
 
     def status(self) -> dict:
