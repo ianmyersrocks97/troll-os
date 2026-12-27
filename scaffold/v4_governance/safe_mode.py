@@ -222,6 +222,7 @@ class SafeModeCoordinator:
     def enter_safe_mode(self, *, reason: str = "user_stop", actor: str = "user",
                         carry_unresolved: list[dict[str, Any]] | None = None,
                         min_generation: int = 0,
+                        drain_rev_floor: int = 0,
                         now_utc: float | None = None) -> dict:
         now = time.time() if now_utc is None else float(now_utc)
         with self._lock:
@@ -249,7 +250,7 @@ class SafeModeCoordinator:
                         failed[lease_id] = on_drain
                 drained.append(lease_id)
             carried_sources: list[Any] = []
-            if state.get("active") is True:
+            if state.get("active") is True and int(state["generation"]) >= int(drain_rev_floor):
                 carried_sources.extend(state.get("drain_errors") or [])
             if carry_unresolved:
                 carried_sources.extend(carry_unresolved)

@@ -538,6 +538,7 @@ def create_app(
     _stop_transition_lock = threading.RLock()
     _MAX_SM_GEN = 1 << 60
     _SM_GEN_RESET_THRESHOLD = _MAX_SM_GEN - (1 << 20)
+    _MAX_SUP_REV = _MAX_SM_GEN * 2
     _MAX_JSON_INT = 1 << 62
     _stop_health_path = state_root / "stop_health.json"
     _stop_pending_path = state_root / "stop_pending.json"
@@ -600,12 +601,94 @@ def create_app(
             for x in val
         )
 
-    def _reconcile_drains_by_rev(sources: list[tuple[int, list[dict[str, str]]]]) -> tuple[int, list[dict[str, str]]]:
+    def _reconcile_drains_by_rev(
+        sources: list[tuple[int, list[dict[str, str]]]],
+        *,
+        unstamped_drains: list[dict[str, str]] | None = None,
+    ) -> tuple[int, list[dict[str, str]]]:
         if not sources:
-            return 0, []
+            return 0, _normalize_drain_items(list(unstamped_drains or []))
         max_rev = max(r for r, _ in sources)
-        merged = _normalize_drain_items([d for r, ds in sources if r == max_rev for d in ds])
+        merged = _normalize_drain_items([
+            *(d for r, ds in sources if r == max_rev for d in ds),
+            *list(unstamped_drains or []),
+        ])
         return max_rev, merged
+
+    def _reconcile_sup_by_rev(sources: list[tuple[int, bool]]) -> tuple[int, bool]:
+        active = [(sr, unk) for sr, unk in sources if sr > 0 or unk]
+        if not active:
+            return 0, False
+        if any(sr == 0 and unk for sr, unk in active):
+            return 0, True
+        max_sr = max(sr for sr, _ in active)
+        return max_sr, any(unk for sr, unk in active if sr == max_sr)
+
+    def _validate_persisted_safe_mode_schema(sm_raw: Any) -> tuple[bool, list[str], list[str]]:
+        import math as _math
+        if not isinstance(sm_raw, dict):
+            return False, ["safe_mode: v4_safe_mode.json is not an object"], []
+        schema_errs: list[str] = []
+        drain_msgs: list[str] = []
+        required = ("active", "generation", "night_jobs_paused", "drain_errors")
+        missing = [k for k in required if k not in sm_raw]
+        if missing:
+            schema_errs.append(f"safe_mode: missing required keys ({sorted(missing)})")
+        active_val = sm_raw.get("active")
+        if type(active_val) is not bool:
+            schema_errs.append(f"safe_mode: invalid active flag ({active_val!r})")
+        njp = sm_raw.get("night_jobs_paused")
+        if "night_jobs_paused" in sm_raw and type(njp) is not bool:
+            schema_errs.append(f"safe_mode: invalid night_jobs_paused ({njp!r})")
+        elif active_val is True and njp is not True:
+            schema_errs.append("safe_mode: night jobs not paused")
+        elif active_val is False and njp is True:
+            schema_errs.append("safe_mode: night jobs paused while inactive")
+        if "generation" in sm_raw:
+            gen = sm_raw["generation"]
+            if type(gen) is not int or gen < 0 or gen >= _MAX_SM_GEN:
+                schema_errs.append(f"safe_mode: invalid generation ({gen!r})")
+            elif active_val is True and gen < 1:
+                schema_errs.append(f"safe_mode: active state requires generation >= 1 ({gen!r})")
+        if "reconciled_writes" in sm_raw:
+            rw = sm_raw["reconciled_writes"]
+            if type(rw) is not int or rw < 0:
+                schema_errs.append(f"safe_mode: invalid reconciled_writes ({rw!r})")
+        if "drained_leases" in sm_raw and not isinstance(sm_raw["drained_leases"], list):
+            schema_errs.append("safe_mode: invalid drained_leases")
+        for ts_key in ("entered_utc", "cleared_utc"):
+            if ts_key in sm_raw:
+                tv = sm_raw[ts_key]
+                if tv is not None:
+                    if isinstance(tv, bool) or not isinstance(tv, (int, float)):
+                        schema_errs.append(f"safe_mode: invalid {ts_key} ({tv!r})")
+                    elif isinstance(tv, float) and not _math.isfinite(tv):
+                        schema_errs.append(f"safe_mode: invalid {ts_key} ({tv!r})")
+                    elif isinstance(tv, int) and abs(tv) > 10**18:
+                        schema_errs.append(f"safe_mode: invalid {ts_key} out of range")
+        for s_key in ("reason", "cleared_by"):
+            if s_key in sm_raw and sm_raw[s_key] is not None and not isinstance(sm_raw[s_key], str):
+                schema_errs.append(f"safe_mode: invalid {s_key}")
+        if active_val is True or "drain_errors" in sm_raw:
+            d_errs = sm_raw.get("drain_errors")
+            if not isinstance(d_errs, list):
+                schema_errs.append(f"safe_mode_drain: invalid drain_errors ({d_errs!r})")
+            else:
+                for de in d_errs:
+                    if isinstance(de, dict):
+                        drain_msgs.append(f"safe_mode_drain[{de.get('lease_id', 'unknown')}]: {de.get('error', de)}")
+                    else:
+                        drain_msgs.append(f"safe_mode_drain: {de}")
+        if sm_raw.get("error"):
+            schema_errs.append(f"safe_mode: {sm_raw['error']}")
+        if "errors" in sm_raw and sm_raw["errors"] is not None:
+            se_val = sm_raw["errors"]
+            if not isinstance(se_val, list):
+                schema_errs.append(f"safe_mode: {se_val}")
+            else:
+                for se in se_val:
+                    schema_errs.append(f"safe_mode: {se}")
+        return (active_val is True), schema_errs, drain_msgs
 
     def _is_membrane_latched_safe() -> bool:
         try:
@@ -651,20 +734,11 @@ def create_app(
         try:
             sm_raw = json.loads(raw_text, parse_constant=_reject_non_finite_json)
             _assert_valid_json_tree_srv(sm_raw)
-            if not isinstance(sm_raw, dict):
-                return {**base, "exists": True, "err": "safe_mode: v4_safe_mode.json is not an object", "is_os_err": False}
-            if "generation" not in sm_raw:
-                return {**base, "exists": True, "err": "safe_mode: missing generation", "is_os_err": False}
-            g = sm_raw.get("generation")
-            if type(g) is not int or g < 0 or g >= _MAX_SM_GEN:
-                return {**base, "exists": True, "err": f"safe_mode: invalid generation ({g!r})", "is_os_err": False}
-            active_snap = (
-                sm_raw.get("active") is True
-                and sm_raw.get("night_jobs_paused") is True
-                and g >= 1
-                and isinstance(sm_raw.get("drain_errors"), list)
-                and not sm_raw.get("error")
-            )
+            sm_active, schema_errs, _ = _validate_persisted_safe_mode_schema(sm_raw)
+            if schema_errs:
+                return {**base, "exists": True, "generation": in_mem_gen, "err": schema_errs[0], "is_os_err": False}
+            g = int(sm_raw["generation"])
+            active_snap = bool(sm_active)
             sm_drains = _normalize_drain_items(sm_raw["drain_errors"]) if active_snap else []
             return {
                 **base,
@@ -682,6 +756,7 @@ def create_app(
             "exists": False,
             "drains": [],
             "drain_rev": 0,
+            "sup_rev": 0,
             "generation_floor": 0,
             "superseded_generation": 0,
             "supersede_active_grant": False,
@@ -723,6 +798,12 @@ def create_app(
                 if type(dr) is not int or dr < 0 or dr >= _MAX_SM_GEN:
                     return {**empty, "exists": True, "err": "stop_pending: invalid drain_rev", "is_os_err": False}
                 drain_rev = dr
+            sup_rev = 0
+            if "sup_rev" in pend_raw:
+                sr = pend_raw["sup_rev"]
+                if type(sr) is not int or sr < 0 or sr >= _MAX_SUP_REV:
+                    return {**empty, "exists": True, "err": "stop_pending: invalid sup_rev", "is_os_err": False}
+                sup_rev = sr
             gen_floor = 0
             if "generation_floor" in pend_raw:
                 gf = pend_raw["generation_floor"]
@@ -744,6 +825,7 @@ def create_app(
                 "exists": True,
                 "drains": drains,
                 "drain_rev": drain_rev,
+                "sup_rev": sup_rev,
                 "generation_floor": gen_floor,
                 "superseded_generation": sup_gen,
                 "supersede_active_grant": sup_unk,
@@ -758,6 +840,7 @@ def create_app(
             "exists": False,
             "drains": [],
             "drain_rev": 0,
+            "sup_rev": 0,
             "generation_floor": 0,
             "superseded_generation": 0,
             "supersede_active_grant": False,
@@ -804,6 +887,12 @@ def create_app(
                 if type(dr) is not int or dr < 0 or dr >= _MAX_SM_GEN:
                     return {**empty, "exists": True, "err": "stop_health: invalid drain_rev", "is_os_err": False}
                 drain_rev = dr
+            sup_rev = 0
+            if "sup_rev" in raw:
+                sr = raw["sup_rev"]
+                if type(sr) is not int or sr < 0 or sr >= _MAX_SUP_REV:
+                    return {**empty, "exists": True, "err": "stop_health: invalid sup_rev", "is_os_err": False}
+                sup_rev = sr
             gen_floor = 0
             if "generation_floor" in raw:
                 gf = raw["generation_floor"]
@@ -825,6 +914,7 @@ def create_app(
                 "exists": True,
                 "drains": drains,
                 "drain_rev": drain_rev,
+                "sup_rev": sup_rev,
                 "generation_floor": gen_floor,
                 "superseded_generation": sup_gen,
                 "supersede_active_grant": sup_unk,
@@ -845,24 +935,34 @@ def create_app(
             drain_sources.append((mem_rev, mem_drains))
         if hm["exists"] and not hm["err"] and (hm["drain_rev"] > 0 or hm["drains"]):
             drain_sources.append((hm["drain_rev"], hm["drains"]))
-        if pm["exists"] and not pm["err"] and (pm["drain_rev"] > 0 or pm["drains"]):
+        if pm["exists"] and not pm["err"] and pm["drain_rev"] > 0:
             drain_sources.append((pm["drain_rev"], pm["drains"]))
         if include_sm and smm.get("active_drain_snapshot"):
             drain_sources.append((int(smm["drain_rev"]), list(smm["drains"])))
-        cur_drain_rev, reconciled_drains = _reconcile_drains_by_rev(drain_sources)
+        unstamped_pm = list(pm["drains"]) if (pm["exists"] and not pm["err"] and pm["drain_rev"] == 0 and pm["drains"]) else None
+        cur_drain_rev, reconciled_drains = _reconcile_drains_by_rev(drain_sources, unstamped_drains=unstamped_pm)
+        sup_sources: list[tuple[int, bool]] = [
+            (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant"))),
+        ]
+        if hm["exists"] and not hm["err"]:
+            sup_sources.append((int(hm["sup_rev"]), bool(hm["supersede_active_grant"])))
+        if pm["exists"] and not pm["err"]:
+            sup_sources.append((int(pm["sup_rev"]), bool(pm["supersede_active_grant"])))
+        cur_sup_rev, cur_sup_unk = _reconcile_sup_by_rev(sup_sources)
         cur_floor = max(int(_stop_health.get("generation_floor") or 0), hm["generation_floor"], pm["generation_floor"])
         cur_sup = max(int(_stop_health.get("superseded_generation") or 0), hm["superseded_generation"], pm["superseded_generation"])
-        cur_sup_unk = bool(_stop_health.get("supersede_active_grant")) or hm["supersede_active_grant"] or pm["supersede_active_grant"]
         _stop_health["generation_floor"] = cur_floor
         _stop_health["superseded_generation"] = cur_sup
+        _stop_health["sup_rev"] = cur_sup_rev
         _stop_health["supersede_active_grant"] = cur_sup_unk
-        if drain_sources:
+        if drain_sources or unstamped_pm:
             _stop_health["drain_rev"] = cur_drain_rev
             _stop_health["unresolved_drains"] = reconciled_drains
         errs = [e for e in (pm["err"], hm["err"]) if e]
         return {
             "drains": reconciled_drains,
             "drain_rev": cur_drain_rev,
+            "sup_rev": cur_sup_rev,
             "generation_floor": cur_floor,
             "superseded_generation": cur_sup,
             "supersede_active_grant": cur_sup_unk,
@@ -879,13 +979,17 @@ def create_app(
             "sm_is_os": bool(smm["is_os_err"]),
         }
 
-    def _begin_non_global_stop_meta() -> tuple[int, bool, list[str]]:
+    def _begin_non_global_stop_meta() -> tuple[int, bool, int, list[str]]:
         with _stop_health_lock:
             meta = _read_durable_stop_meta_locked(include_sm=True)
             sup_gen = max(meta["superseded_generation"], meta["generation_floor"], meta["sm_gen"])
             read_errs = [*meta["errs"], *([meta["sm_err"]] if meta["sm_err"] else [])]
             sup_unk = bool(meta["supersede_active_grant"] or read_errs)
-            return sup_gen, sup_unk, read_errs
+            if meta["errs"] or (meta["supersede_active_grant"] and int(meta["sup_rev"]) == 0):
+                out_sup_rev = 0
+            else:
+                out_sup_rev = max(int(meta["sup_rev"]), 2 * sup_gen + 1)
+            return sup_gen, sup_unk, out_sup_rev, read_errs
 
     def _write_stop_pending_locked(
         reason: str,
@@ -895,6 +999,7 @@ def create_app(
         supersede_active_grant: bool = False,
         clear_supersede_active_grant: bool = False,
         drain_rev: int | None = None,
+        sup_rev: int | None = None,
         reset_floors: bool = False,
         replace_drains: bool = False,
     ) -> str | None:
@@ -914,25 +1019,37 @@ def create_app(
                 sources.append((mem_rev, mem_drains))
             if hm["exists"] and not hm["err"] and (hm["drain_rev"] > 0 or hm["drains"]):
                 sources.append((hm["drain_rev"], hm["drains"]))
-            if pm["exists"] and not pm["err"] and (pm["drain_rev"] > 0 or pm["drains"]):
+            if pm["exists"] and not pm["err"] and pm["drain_rev"] > 0:
                 sources.append((pm["drain_rev"], pm["drains"]))
+            unstamped_pm = list(pm["drains"]) if (pm["exists"] and not pm["err"] and pm["drain_rev"] == 0 and pm["drains"]) else None
             if drain_rev is not None or unresolved_drains is not None:
                 sources.append((
                     int(drain_rev if drain_rev is not None else mem_rev),
                     _normalize_drain_items(list(unresolved_drains or [])),
                 ))
-            out_drain_rev, norm_drains = _reconcile_drains_by_rev(sources)
+            out_drain_rev, norm_drains = _reconcile_drains_by_rev(sources, unstamped_drains=unstamped_pm)
         if reset_floors:
             merged_floor = int(generation_floor or 0)
             merged_sup = int(superseded_generation or 0)
+            merged_sup_rev = int(sup_rev or 0)
             merged_sup_unk = bool(supersede_active_grant)
         else:
             merged_floor = max(int(_stop_health.get("generation_floor") or 0), hm["generation_floor"], pm["generation_floor"], int(generation_floor or 0))
             merged_sup = max(int(_stop_health.get("superseded_generation") or 0), hm["superseded_generation"], pm["superseded_generation"], int(superseded_generation or 0))
             if clear_supersede_active_grant and not supersede_active_grant:
+                merged_sup_rev = max(int(_stop_health.get("sup_rev") or 0), hm["sup_rev"], pm["sup_rev"], int(sup_rev or 0))
                 merged_sup_unk = False
             else:
-                merged_sup_unk = bool(_stop_health.get("supersede_active_grant")) or hm["supersede_active_grant"] or pm["supersede_active_grant"] or bool(supersede_active_grant)
+                sup_sources: list[tuple[int, bool]] = [
+                    (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant"))),
+                ]
+                if hm["exists"] and not hm["err"]:
+                    sup_sources.append((int(hm["sup_rev"]), bool(hm["supersede_active_grant"])))
+                if pm["exists"] and not pm["err"]:
+                    sup_sources.append((int(pm["sup_rev"]), bool(pm["supersede_active_grant"])))
+                if sup_rev is not None or supersede_active_grant:
+                    sup_sources.append((int(sup_rev or 0), bool(supersede_active_grant)))
+                merged_sup_rev, merged_sup_unk = _reconcile_sup_by_rev(sup_sources)
         if out_drain_rev > 0:
             doc["drain_rev"] = out_drain_rev
         if norm_drains:
@@ -941,6 +1058,8 @@ def create_app(
             doc["generation_floor"] = merged_floor
         if merged_sup > 0:
             doc["superseded_generation"] = merged_sup
+        if merged_sup_rev > 0:
+            doc["sup_rev"] = merged_sup_rev
         if merged_sup_unk:
             doc["supersede_active_grant"] = True
         payload = json.dumps(doc, allow_nan=False, ensure_ascii=True)
@@ -979,6 +1098,7 @@ def create_app(
         *,
         unresolved_drains: list[dict[str, Any]] | None = None,
         drain_rev: int | None = None,
+        sup_rev: int | None = None,
         generation_floor: int | None = None,
         superseded_generation: int | None = None,
         supersede_active_grant: bool = False,
@@ -1000,6 +1120,7 @@ def create_app(
                     _stop_health["generation_floor"] = int(generation_floor)
                 if superseded_generation is not None:
                     _stop_health["superseded_generation"] = int(superseded_generation)
+                _stop_health["sup_rev"] = int(sup_rev or 0)
                 _stop_health["supersede_active_grant"] = bool(supersede_active_grant)
             else:
                 if generation_floor is not None:
@@ -1007,9 +1128,15 @@ def create_app(
                 if superseded_generation is not None:
                     _stop_health["superseded_generation"] = max(int(_stop_health.get("superseded_generation") or 0), int(superseded_generation))
                 if clear_supersede_active_grant and not supersede_active_grant:
+                    _stop_health["sup_rev"] = max(int(_stop_health.get("sup_rev") or 0), int(sup_rev or 0))
                     _stop_health["supersede_active_grant"] = False
-                elif supersede_active_grant:
-                    _stop_health["supersede_active_grant"] = True
+                elif sup_rev is not None or supersede_active_grant:
+                    next_sr, next_unk = _reconcile_sup_by_rev([
+                        (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant"))),
+                        (int(sup_rev or 0), bool(supersede_active_grant)),
+                    ])
+                    _stop_health["sup_rev"] = next_sr
+                    _stop_health["supersede_active_grant"] = next_unk
             gen = int(_stop_pending_state["gen"])
             marker_err = _write_stop_pending_locked(
                 reason,
@@ -1019,6 +1146,7 @@ def create_app(
                 supersede_active_grant=supersede_active_grant,
                 clear_supersede_active_grant=clear_supersede_active_grant,
                 drain_rev=drain_rev,
+                sup_rev=sup_rev,
                 reset_floors=reset_floors,
                 replace_drains=replace_drains,
             )
@@ -1035,83 +1163,24 @@ def create_app(
         _stop_pending_state["reason"] = None
 
     def _validate_persisted_safe_mode(sm_raw: Any) -> tuple[bool, list[str]]:
-        import math as _math
-        if not isinstance(sm_raw, dict):
-            return False, ["safe_mode: v4_safe_mode.json is not an object"]
-        errs: list[str] = []
-        required = ("active", "generation", "night_jobs_paused", "drain_errors")
-        missing = [k for k in required if k not in sm_raw]
-        if missing:
-            errs.append(f"safe_mode: missing required keys ({sorted(missing)})")
-        active_val = sm_raw.get("active")
-        if type(active_val) is not bool:
-            errs.append(f"safe_mode: invalid active flag ({active_val!r})")
-        njp = sm_raw.get("night_jobs_paused")
-        if "night_jobs_paused" in sm_raw and type(njp) is not bool:
-            errs.append(f"safe_mode: invalid night_jobs_paused ({njp!r})")
-        elif active_val is True and njp is not True:
-            errs.append("safe_mode: night jobs not paused")
-        elif active_val is False and njp is True:
-            errs.append("safe_mode: night jobs paused while inactive")
-        if "generation" in sm_raw:
-            gen = sm_raw["generation"]
-            if type(gen) is not int or gen < 0 or gen >= _MAX_SM_GEN:
-                errs.append(f"safe_mode: invalid generation ({gen!r})")
-            elif active_val is True and gen < 1:
-                errs.append(f"safe_mode: active state requires generation >= 1 ({gen!r})")
-        if "reconciled_writes" in sm_raw:
-            rw = sm_raw["reconciled_writes"]
-            if type(rw) is not int or rw < 0:
-                errs.append(f"safe_mode: invalid reconciled_writes ({rw!r})")
-        if "drained_leases" in sm_raw and not isinstance(sm_raw["drained_leases"], list):
-            errs.append("safe_mode: invalid drained_leases")
-        for ts_key in ("entered_utc", "cleared_utc"):
-            if ts_key in sm_raw:
-                tv = sm_raw[ts_key]
-                if tv is not None:
-                    if isinstance(tv, bool) or not isinstance(tv, (int, float)):
-                        errs.append(f"safe_mode: invalid {ts_key} ({tv!r})")
-                    elif isinstance(tv, float) and not _math.isfinite(tv):
-                        errs.append(f"safe_mode: invalid {ts_key} ({tv!r})")
-                    elif isinstance(tv, int) and abs(tv) > 10**18:
-                        errs.append(f"safe_mode: invalid {ts_key} out of range")
-        for s_key in ("reason", "cleared_by"):
-            if s_key in sm_raw and sm_raw[s_key] is not None and not isinstance(sm_raw[s_key], str):
-                errs.append(f"safe_mode: invalid {s_key}")
-        if active_val is True or "drain_errors" in sm_raw:
-            d_errs = sm_raw.get("drain_errors")
-            if not isinstance(d_errs, list):
-                errs.append(f"safe_mode_drain: invalid drain_errors ({d_errs!r})")
-            else:
-                for de in d_errs:
-                    if isinstance(de, dict):
-                        errs.append(f"safe_mode_drain[{de.get('lease_id', 'unknown')}]: {de.get('error', de)}")
-                    else:
-                        errs.append(f"safe_mode_drain: {de}")
-        if sm_raw.get("error"):
-            errs.append(f"safe_mode: {sm_raw['error']}")
-        if "errors" in sm_raw and sm_raw["errors"] is not None:
-            se_val = sm_raw["errors"]
-            if not isinstance(se_val, list):
-                errs.append(f"safe_mode: {se_val}")
-            else:
-                for se in se_val:
-                    errs.append(f"safe_mode: {se}")
-        return (active_val is True), errs
+        is_active, schema_errs, drain_msgs = _validate_persisted_safe_mode_schema(sm_raw)
+        return is_active, [*schema_errs, *drain_msgs]
 
     def _load_stop_health() -> dict[str, Any]:
         stage_map: dict[str, list[str]] = {}
         hm_stage_map: dict[str, list[str]] = {}
         hm_valid = False
         hm_drain_rev = 0
+        hm_sup_rev = 0
+        hm_sup_unk = False
         hm_drains: list[dict[str, str]] = []
         sm_valid_snap = False
         sm_drain_rev = 0
         sm_drains: list[dict[str, str]] = []
+        sm_valid_drain_msgs: list[str] = []
         drain_sources: list[tuple[int, list[dict[str, str]]]] = []
         gen_floor = 0
         sup_gen = 0
-        sup_unk = False
         try:
             sh_exists = _stop_health_path.exists()
         except OSError as exc:
@@ -1141,6 +1210,11 @@ def create_app(
                     if type(dr_h) is not int or dr_h < 0 or dr_h >= _MAX_SM_GEN:
                         raise ValueError("invalid stop_health.json schema: invalid drain_rev")
                     hm_drain_rev = dr_h
+                if "sup_rev" in raw:
+                    sr_h = raw["sup_rev"]
+                    if type(sr_h) is not int or sr_h < 0 or sr_h >= _MAX_SUP_REV:
+                        raise ValueError("invalid stop_health.json schema: invalid sup_rev")
+                    hm_sup_rev = sr_h
                 if "generation_floor" in raw:
                     gf = raw["generation_floor"]
                     if type(gf) is not int or gf < 0 or gf >= _MAX_SM_GEN:
@@ -1154,7 +1228,7 @@ def create_app(
                 if "supersede_active_grant" in raw:
                     if type(raw["supersede_active_grant"]) is not bool:
                         raise ValueError("invalid stop_health.json schema: invalid supersede_active_grant")
-                    sup_unk = sup_unk or raw["supersede_active_grant"]
+                    hm_sup_unk = raw["supersede_active_grant"]
                 for k, v in stage_raw.items():
                     vals = [str(e) for e in v] if isinstance(v, list) else ([str(v)] if v else [])
                     if vals:
@@ -1180,26 +1254,23 @@ def create_app(
             try:
                 sm_raw = json.loads(sm_path.read_text(encoding="utf-8"), parse_constant=_reject_non_finite_json)
                 _assert_valid_json_tree_srv(sm_raw)
-                sm_active, sm_errs = _validate_persisted_safe_mode(sm_raw)
-                if sm_errs:
+                sm_active, sm_schema_errs, sm_drain_msgs = _validate_persisted_safe_mode_schema(sm_raw)
+                if sm_schema_errs:
                     existing = list(stage_map.get("safe_mode") or [])
-                    stage_map["safe_mode"] = list(dict.fromkeys([*existing, *sm_errs]))
+                    stage_map["safe_mode"] = list(dict.fromkeys([*existing, *sm_schema_errs]))
                 if isinstance(sm_raw, dict):
                     sg = sm_raw.get("generation")
                     if type(sg) is int and 0 <= sg < _MAX_SM_GEN:
                         gen_floor = max(gen_floor, sg)
-                if (
-                    sm_active
-                    and not sm_errs
-                    and isinstance(sm_raw, dict)
-                    and type(sm_raw.get("generation")) is int
-                    and 1 <= sm_raw["generation"] < _MAX_SM_GEN
-                    and isinstance(sm_raw.get("drain_errors"), list)
-                ):
+                if sm_active and not sm_schema_errs:
                     sm_valid_snap = True
                     sm_drain_rev = int(sm_raw["generation"])
                     sm_drains = _normalize_drain_items(sm_raw["drain_errors"])
+                    sm_valid_drain_msgs = list(sm_drain_msgs)
                 elif sm_active and isinstance(sm_raw, dict) and isinstance(sm_raw.get("drain_errors"), list):
+                    if sm_drain_msgs:
+                        existing = list(stage_map.get("safe_mode") or [])
+                        stage_map["safe_mode"] = list(dict.fromkeys([*existing, *sm_drain_msgs]))
                     drain_sources.append((0, _normalize_drain_items(sm_raw["drain_errors"])))
                 if sm_active and not _is_membrane_latched_safe():
                     mem_existing = list(stage_map.get("membrane") or [])
@@ -1214,14 +1285,23 @@ def create_app(
             drain_sources.append((hm_drain_rev, hm_drains))
         if sm_valid_snap:
             drain_sources.append((sm_drain_rev, sm_drains))
-        if pm["exists"] and not pm["err"] and (pm["drain_rev"] > 0 or pm["drains"]):
+        if pm["exists"] and not pm["err"] and pm["drain_rev"] > 0:
             drain_sources.append((pm["drain_rev"], pm["drains"]))
-        drain_rev, unresolved_drains = _reconcile_drains_by_rev(drain_sources)
+        unstamped_pm = list(pm["drains"]) if (pm["exists"] and not pm["err"] and pm["drain_rev"] == 0 and pm["drains"]) else None
+        drain_rev, unresolved_drains = _reconcile_drains_by_rev(drain_sources, unstamped_drains=unstamped_pm)
+        sup_sources: list[tuple[int, bool]] = []
+        if hm_valid:
+            sup_sources.append((hm_sup_rev, hm_sup_unk))
+        if pm["exists"] and not pm["err"]:
+            sup_sources.append((int(pm["sup_rev"]), bool(pm["supersede_active_grant"])))
+        sup_rev, sup_unk = _reconcile_sup_by_rev(sup_sources)
         for k, vals in hm_stage_map.items():
             if k == "safe_mode" and hm_valid and hm_drain_rev < drain_rev:
                 vals = [v for v in vals if not v.startswith("safe_mode_drain[")]
             if vals:
                 stage_map[k] = list(dict.fromkeys([*(stage_map.get(k) or []), *vals]))
+        if sm_valid_snap and sm_drain_rev >= drain_rev and sm_valid_drain_msgs:
+            stage_map["safe_mode"] = list(dict.fromkeys([*(stage_map.get("safe_mode") or []), *sm_valid_drain_msgs]))
         if pm["exists"]:
             if pm["err"]:
                 stage_map["stop_health"] = list(dict.fromkeys([
@@ -1231,7 +1311,6 @@ def create_app(
             else:
                 gen_floor = max(gen_floor, pm["generation_floor"])
                 sup_gen = max(sup_gen, pm["superseded_generation"])
-                sup_unk = sup_unk or pm["supersede_active_grant"]
             if not _is_membrane_latched_safe():
                 mem_existing = list(stage_map.get("membrane") or [])
                 stage_map["membrane"] = list(dict.fromkeys([
@@ -1250,6 +1329,7 @@ def create_app(
             "stage_errors": stage_map,
             "unresolved_drains": unresolved_drains,
             "drain_rev": drain_rev,
+            "sup_rev": sup_rev,
             "generation_floor": gen_floor,
             "superseded_generation": sup_gen,
             "supersede_active_grant": sup_unk,
@@ -1296,6 +1376,7 @@ def create_app(
         pending_gen: int | None = None,
         unresolved_drains: list[dict[str, Any]] | None = None,
         drain_rev: int | None = None,
+        sup_rev: int | None = None,
         generation_floor: int | None = None,
         superseded_generation: int | None = None,
         supersede_active_grant: bool = False,
@@ -1323,10 +1404,22 @@ def create_app(
                 if superseded_generation is not None:
                     _stop_health["superseded_generation"] = max(int(_stop_health.get("superseded_generation") or 0), meta["superseded_generation"], int(superseded_generation))
             auth_clear_sup = bool(clear_supersede_active_grant and not meta["errs"] and not supersede_active_grant)
-            if auth_clear_sup:
+            if reset_floors:
+                _stop_health["sup_rev"] = int(sup_rev or 0)
+                _stop_health["supersede_active_grant"] = bool(supersede_active_grant)
+            elif auth_clear_sup:
+                _stop_health["sup_rev"] = max(int(_stop_health.get("sup_rev") or 0), int(meta["sup_rev"]), int(sup_rev or 0))
                 _stop_health["supersede_active_grant"] = False
             else:
-                _stop_health["supersede_active_grant"] = bool(_stop_health.get("supersede_active_grant")) or meta["supersede_active_grant"] or bool(supersede_active_grant)
+                sup_sources: list[tuple[int, bool]] = [
+                    (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant"))),
+                    (int(meta["sup_rev"]), bool(meta["supersede_active_grant"])),
+                ]
+                if sup_rev is not None or supersede_active_grant:
+                    sup_sources.append((int(sup_rev or 0), bool(supersede_active_grant)))
+                next_sr, next_unk = _reconcile_sup_by_rev(sup_sources)
+                _stop_health["sup_rev"] = next_sr
+                _stop_health["supersede_active_grant"] = next_unk
             if "safe_mode" not in executed_stages:
                 sources: list[tuple[int, list[dict[str, str]]]] = []
                 if meta["drain_rev"] > 0 or meta["drains"]:
@@ -1371,6 +1464,7 @@ def create_app(
                 if (
                     _stop_health.get("unresolved_drains")
                     or int(_stop_health.get("drain_rev") or 0) > 0
+                    or int(_stop_health.get("sup_rev") or 0) > 0
                     or int(_stop_health.get("generation_floor") or 0) > 0
                     or int(_stop_health.get("superseded_generation") or 0) > 0
                     or _stop_health.get("supersede_active_grant")
@@ -1383,6 +1477,7 @@ def create_app(
                         supersede_active_grant=bool(_stop_health.get("supersede_active_grant")),
                         clear_supersede_active_grant=auth_clear_sup,
                         drain_rev=int(_stop_health.get("drain_rev") or 0),
+                        sup_rev=int(_stop_health.get("sup_rev") or 0),
                         reset_floors=reset_floors,
                     )
                 return True, list(_stop_health["errors"])
@@ -1399,6 +1494,7 @@ def create_app(
                         supersede_active_grant=bool(_stop_health.get("supersede_active_grant")),
                         clear_supersede_active_grant=auth_clear_sup,
                         drain_rev=int(_stop_health.get("drain_rev") or 0),
+                        sup_rev=int(_stop_health.get("sup_rev") or 0),
                         reset_floors=reset_floors,
                         replace_drains=True,
                     )
@@ -1418,6 +1514,7 @@ def create_app(
                 if (
                     _stop_health.get("unresolved_drains")
                     or int(_stop_health.get("drain_rev") or 0) > 0
+                    or int(_stop_health.get("sup_rev") or 0) > 0
                     or int(_stop_health.get("generation_floor") or 0) > 0
                     or int(_stop_health.get("superseded_generation") or 0) > 0
                     or _stop_health.get("supersede_active_grant")
@@ -1430,6 +1527,7 @@ def create_app(
                         supersede_active_grant=bool(_stop_health.get("supersede_active_grant")),
                         clear_supersede_active_grant=auth_clear_sup,
                         drain_rev=int(_stop_health.get("drain_rev") or 0),
+                        sup_rev=int(_stop_health.get("sup_rev") or 0),
                         reset_floors=reset_floors,
                         replace_drains=(unresolved_drains_authoritative and not meta["errs"]),
                     )
@@ -1444,6 +1542,7 @@ def create_app(
         with _stop_health_lock:
             prev_drains = _normalize_drain_items(_stop_health.get("unresolved_drains"))
             prev_drain_rev = int(_stop_health.get("drain_rev") or 0)
+            prev_sup_rev = int(_stop_health.get("sup_rev") or 0)
             prev_floor = int(_stop_health.get("generation_floor") or 0)
             prev_sup = int(_stop_health.get("superseded_generation") or 0)
             prev_sup_unk = bool(_stop_health.get("supersede_active_grant"))
@@ -1458,6 +1557,7 @@ def create_app(
             _stop_health["incomplete"] = False
             _stop_health["unresolved_drains"] = []
             _stop_health["drain_rev"] = 0 if reset_floors else prev_drain_rev
+            _stop_health["sup_rev"] = 0 if reset_floors else max(prev_sup_rev, 2 * gen_floor)
             _stop_health["generation_floor"] = gen_floor
             _stop_health["superseded_generation"] = sup_gen
             _stop_health["supersede_active_grant"] = False
@@ -1469,11 +1569,13 @@ def create_app(
                 fallback_floor = gen_floor if reset_floors else max(prev_floor, gen_floor)
                 fallback_sup = sup_gen if reset_floors else max(prev_sup, sup_gen)
                 fallback_drain_rev = 0 if reset_floors else prev_drain_rev
+                fallback_sup_rev = 0 if reset_floors else prev_sup_rev
                 _stop_health["stage_errors"] = {"stop_health": [msg]}
                 _stop_health["errors"] = [msg]
                 _stop_health["incomplete"] = True
                 _stop_health["unresolved_drains"] = prev_drains
                 _stop_health["drain_rev"] = fallback_drain_rev
+                _stop_health["sup_rev"] = fallback_sup_rev
                 _stop_health["generation_floor"] = fallback_floor
                 _stop_health["superseded_generation"] = fallback_sup
                 _stop_health["supersede_active_grant"] = prev_sup_unk
@@ -1484,6 +1586,7 @@ def create_app(
                     superseded_generation=fallback_sup,
                     supersede_active_grant=prev_sup_unk,
                     drain_rev=fallback_drain_rev,
+                    sup_rev=fallback_sup_rev,
                     reset_floors=reset_floors,
                 )
                 return [msg]
@@ -1508,15 +1611,23 @@ def create_app(
             except OSError as exc:
                 msg = f"stop_pending: clear unlink failed: {type(exc).__name__}: {exc}"
                 pm = _read_pending_meta_locked()
-                next_rev, merged_drains = _reconcile_drains_by_rev([
+                unstamped_pm = list(pm["drains"]) if (pm["drain_rev"] == 0 and pm["drains"]) else None
+                drain_sources = [
                     (int(_stop_health.get("drain_rev") or 0), _normalize_drain_items(_stop_health.get("unresolved_drains"))),
-                    (int(pm["drain_rev"]), list(pm["drains"])),
+                ]
+                if pm["drain_rev"] > 0:
+                    drain_sources.append((int(pm["drain_rev"]), list(pm["drains"])))
+                next_rev, merged_drains = _reconcile_drains_by_rev(drain_sources, unstamped_drains=unstamped_pm)
+                next_sr, next_unk = _reconcile_sup_by_rev([
+                    (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant"))),
+                    (int(pm["sup_rev"]), bool(pm["supersede_active_grant"])),
                 ])
                 _stop_health["drain_rev"] = next_rev
                 _stop_health["unresolved_drains"] = merged_drains
                 _stop_health["generation_floor"] = max(int(_stop_health.get("generation_floor") or 0), pm["generation_floor"])
                 _stop_health["superseded_generation"] = max(int(_stop_health.get("superseded_generation") or 0), pm["superseded_generation"])
-                _stop_health["supersede_active_grant"] = bool(_stop_health.get("supersede_active_grant")) or pm["supersede_active_grant"]
+                _stop_health["sup_rev"] = next_sr
+                _stop_health["supersede_active_grant"] = next_unk
                 cur = {k: list(v) for k, v in (_stop_health.get("stage_errors") or {}).items()}
                 cur["stop_health"] = list(dict.fromkeys([*cur.get("stop_health", []), msg]))
                 _stop_health["stage_errors"] = cur
@@ -2202,11 +2313,12 @@ def create_app(
             try:
                 with _stop_transition_lock:
                     _f17_gates.close_motion("harmonia_stop")  # F17 B17: before override, which can raise
-                    sup_gen, sup_unk, meta_errs = _begin_non_global_stop_meta()
+                    sup_gen, sup_unk, sup_rev, meta_errs = _begin_non_global_stop_meta()
                     pending_gen, marker_err = _mark_stop_pending(
                         "harmonia_stop",
                         generation_floor=sup_gen,
                         superseded_generation=sup_gen,
+                        sup_rev=sup_rev,
                         supersede_active_grant=sup_unk,
                         is_stop=True,
                     )
@@ -2239,6 +2351,7 @@ def create_app(
                         stage_errors=s_map,
                         stop_latched=latched,
                         pending_gen=pending_gen,
+                        sup_rev=sup_rev,
                         generation_floor=sup_gen,
                         superseded_generation=sup_gen,
                         supersede_active_grant=sup_unk,
@@ -2426,10 +2539,17 @@ def create_app(
                 floor_unknown = bool(meta["pending_err"] or meta["health_err"])
                 superseded_gen = max(meta["superseded_generation"], meta["generation_floor"], meta["sm_gen"])
                 sup_unk = bool(meta["supersede_active_grant"] or floor_unknown or meta["sm_err"])
+                if floor_unknown or (meta["supersede_active_grant"] and int(meta["sup_rev"]) == 0):
+                    pre_sup_rev = 0
+                elif sup_unk:
+                    pre_sup_rev = max(int(meta["sup_rev"]), 2 * superseded_gen + 1)
+                else:
+                    pre_sup_rev = int(meta["sup_rev"])
                 pending_gen, marker_err = _mark_stop_pending(
                     "global_stop",
                     unresolved_drains=carried_drains,
                     drain_rev=int(meta["drain_rev"]),
+                    sup_rev=pre_sup_rev,
                     generation_floor=superseded_gen,
                     superseded_generation=superseded_gen,
                     supersede_active_grant=sup_unk,
@@ -2485,6 +2605,7 @@ def create_app(
                             actor="user",
                             carry_unresolved=carried_drains,
                             min_generation=superseded_gen,
+                            drain_rev_floor=int(meta["drain_rev"]),
                         )
                         if not isinstance(sm_res, dict):
                             sm_errs.append("safe_mode: invalid safe_mode response")
@@ -2518,9 +2639,9 @@ def create_app(
                             unpersisted = sm.unresolved_drain_errors()
                         except Exception:
                             unpersisted = []
-                        for de in unpersisted:
-                            sm_errs.append(f"safe_mode_drain[{de.get('lease_id', 'unknown')}]: {de.get('error', de)}")
                         next_unresolved = _normalize_drain_items([*carried_drains, *unpersisted])
+                        for de in next_unresolved:
+                            sm_errs.append(f"safe_mode_drain[{de['lease_id']}]: {de['error']}")
                 stages = _complete_stop_stages("global_stop", pause_tasks=do_stop_failed)
                 sh_errs = list(dict.fromkeys([*meta["errs"], *([marker_err] if marker_err else [])]))
                 s_map = {
@@ -2551,9 +2672,11 @@ def create_app(
                     new_gen = int(sm_res["generation"])
                     out_sup = max(superseded_gen, new_gen - 1)
                     new_floor = max(out_sup, new_gen)
+                    post_sup_rev = max(int(meta["sup_rev"]), 2 * new_gen)
                 else:
                     out_sup = superseded_gen
                     new_floor = max(superseded_gen, int(sm_res.get("generation") or 0)) if isinstance(sm_res, dict) and type(sm_res.get("generation")) is int else superseded_gen
+                    post_sup_rev = pre_sup_rev
                 if drains_authoritative and type(sm_res.get("generation")) is int and int(sm_res["generation"]) > 0:
                     next_drain_rev = int(sm_res["generation"])
                 else:
@@ -2565,6 +2688,7 @@ def create_app(
                     pending_gen=pending_gen,
                     unresolved_drains=next_unresolved,
                     drain_rev=next_drain_rev,
+                    sup_rev=post_sup_rev,
                     unresolved_drains_authoritative=drains_authoritative,
                     generation_floor=new_floor,
                     superseded_generation=out_sup,
@@ -3224,7 +3348,7 @@ def create_app(
                     headers={"Cache-Control": "no-store"},
                 )
             with _stop_health_lock:
-                meta = _read_durable_stop_meta_locked()
+                meta = _read_durable_stop_meta_locked(include_sm=True)
             if meta["has_os_err"]:
                 return JSONResponse(
                     status_code=503,
@@ -3238,6 +3362,8 @@ def create_app(
                 )
             corrupt_meta = bool(meta["pending_err"] or meta["health_err"])
             prev_sup_unk = bool(meta["supersede_active_grant"])
+            prev_sup_rev = int(meta["sup_rev"])
+            eff_sup_rev = 0 if corrupt_meta else prev_sup_rev
             effective_sup_unk = prev_sup_unk or corrupt_meta
             if raw_grant is not None and (corrupt_meta or prev_sup_unk):
                 raise HTTPException(status_code=403, detail="Cannot verify generation-bound grant against corrupt or superseded STOP metadata")
@@ -3281,6 +3407,7 @@ def create_app(
                     "clearing_stop",
                     unresolved_drains=prev_unresolved,
                     drain_rev=prev_drain_rev,
+                    sup_rev=eff_sup_rev,
                     generation_floor=min_gen,
                     superseded_generation=sup_gen,
                     supersede_active_grant=effective_sup_unk,
@@ -3315,6 +3442,7 @@ def create_app(
                     stop_latched=False,
                     unresolved_drains=prev_unresolved,
                     drain_rev=prev_drain_rev,
+                    sup_rev=eff_sup_rev,
                     generation_floor=min_gen,
                     superseded_generation=sup_gen,
                     supersede_active_grant=effective_sup_unk,
@@ -3328,6 +3456,7 @@ def create_app(
                     stop_latched=False,
                     unresolved_drains=prev_unresolved,
                     drain_rev=prev_drain_rev,
+                    sup_rev=eff_sup_rev,
                     generation_floor=min_gen,
                     superseded_generation=sup_gen,
                     supersede_active_grant=effective_sup_unk,
@@ -3337,6 +3466,7 @@ def create_app(
                         "clear_stop_failed",
                         unresolved_drains=prev_unresolved,
                         drain_rev=prev_drain_rev,
+                        sup_rev=eff_sup_rev,
                         generation_floor=min_gen,
                         superseded_generation=sup_gen,
                         supersede_active_grant=effective_sup_unk,
@@ -3383,6 +3513,7 @@ def create_app(
                         generation_floor=new_floor,
                         superseded_generation=new_sup,
                         drain_rev=0,
+                        sup_rev=0,
                         reset_floors=True,
                         replace_drains=True,
                     )
@@ -3400,6 +3531,7 @@ def create_app(
                     stop_latched=False,
                     unresolved_drains=prev_unresolved,
                     drain_rev=(0 if reset_floors else prev_drain_rev),
+                    sup_rev=(0 if reset_floors else prev_sup_rev),
                     generation_floor=new_floor,
                     superseded_generation=new_sup,
                     reset_floors=reset_floors,
@@ -3409,6 +3541,7 @@ def create_app(
                         "clear_stop_failed",
                         unresolved_drains=prev_unresolved,
                         drain_rev=(0 if reset_floors else prev_drain_rev),
+                        sup_rev=(0 if reset_floors else prev_sup_rev),
                         generation_floor=new_floor,
                         superseded_generation=new_sup,
                         reset_floors=reset_floors,
@@ -3507,11 +3640,12 @@ def create_app(
             try:
                 with _stop_transition_lock:
                     _f17_gates.close_motion("voice_stop")
-                    sup_gen, sup_unk, meta_errs = _begin_non_global_stop_meta()
+                    sup_gen, sup_unk, sup_rev, meta_errs = _begin_non_global_stop_meta()
                     pending_gen, marker_err = _mark_stop_pending(
                         "voice_stop",
                         generation_floor=sup_gen,
                         superseded_generation=sup_gen,
+                        sup_rev=sup_rev,
                         supersede_active_grant=sup_unk,
                         is_stop=True,
                     )
@@ -3567,6 +3701,7 @@ def create_app(
                         stage_errors=s_map,
                         stop_latched=latched,
                         pending_gen=pending_gen,
+                        sup_rev=sup_rev,
                         generation_floor=sup_gen,
                         superseded_generation=sup_gen,
                         supersede_active_grant=sup_unk,
@@ -3610,11 +3745,12 @@ def create_app(
             _stop_dec = False
             try:
                 with _stop_transition_lock:
-                    sup_gen, sup_unk, meta_errs = _begin_non_global_stop_meta()
+                    sup_gen, sup_unk, sup_rev, meta_errs = _begin_non_global_stop_meta()
                     pending_gen, marker_err = _mark_stop_pending(
                         "voice_stop",
                         generation_floor=sup_gen,
                         superseded_generation=sup_gen,
+                        sup_rev=sup_rev,
                         supersede_active_grant=sup_unk,
                         is_stop=True,
                     )
@@ -3631,6 +3767,7 @@ def create_app(
                         stage_errors=s_map,
                         stop_latched=latched,
                         pending_gen=pending_gen,
+                        sup_rev=sup_rev,
                         generation_floor=sup_gen,
                         superseded_generation=sup_gen,
                         supersede_active_grant=sup_unk,
@@ -3820,19 +3957,21 @@ def create_app(
             _stop_pending_state["in_flight_stops"] = int(_stop_pending_state["in_flight_stops"]) + 1
         _stop_dec = False
         try:
-            sup_gen, sup_unk, pre_meta_errs = _begin_non_global_stop_meta()
+            sup_gen, sup_unk, sup_rev, pre_meta_errs = _begin_non_global_stop_meta()
             pending_gen, marker_err = _mark_stop_pending(
                 "barge_in_stop",
                 generation_floor=sup_gen,
                 superseded_generation=sup_gen,
+                sup_rev=sup_rev,
                 supersede_active_grant=sup_unk,
                 is_stop=True,
             )
             body = await _read_json_dict(request, allow_empty=True)
             with _stop_transition_lock:
-                sup_gen2, sup_unk2, post_meta_errs = _begin_non_global_stop_meta()
+                sup_gen2, sup_unk2, sup_rev2, post_meta_errs = _begin_non_global_stop_meta()
                 sup_gen = max(sup_gen, sup_gen2)
                 sup_unk = sup_unk or sup_unk2
+                sup_rev = 0 if (sup_unk and (sup_rev == 0 or sup_rev2 == 0)) else max(sup_rev, sup_rev2)
                 _sync_voice_selection(body)
                 stage_errors: list[str] = []
                 latched = False
@@ -3867,6 +4006,7 @@ def create_app(
                     stage_errors=s_map,
                     stop_latched=latched,
                     pending_gen=pending_gen,
+                    sup_rev=sup_rev,
                     generation_floor=sup_gen,
                     superseded_generation=sup_gen,
                     supersede_active_grant=sup_unk,
