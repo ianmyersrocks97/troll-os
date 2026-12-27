@@ -97,3 +97,4 @@ Containerfile* text eol=lf
 # Pinned by hash in arena/assets-lock.json.
 /scaffold/interface/genesis/arena/mediapipe-LICENSE.txt -text
 /os-image/debian13_desktop/real_os/** text eol=lf
+/os-image/debian13_desktop/real_os/**/*.png -text

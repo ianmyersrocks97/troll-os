@@ -17,6 +17,7 @@ import threading
 import time
 import types
 import unittest
+import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -254,6 +255,13 @@ class Settings(unittest.TestCase):
     def test_png_survives_packaging(self):
         import build
         rows = build.tree(OVERLAY)
+        for path, (blob, _) in rows.items():
+            if path.endswith(".png"):  # every chunk checksum, so a line-ending change anywhere is caught
+                at = 8
+                while at < len(blob):
+                    size = int.from_bytes(blob[at:at + 4], "big")
+                    self.assertEqual(zlib.crc32(blob[at + 4:at + 8 + size]), int.from_bytes(blob[at + 8 + size:at + 12 + size], "big"), path)
+                    at += 12 + size
         self.assertTrue(rows["usr/share/troll-os/wallpaper.png"][0].startswith(b"\x89PNG\r\n\x1a\n"))
         self.assertEqual(rows["usr/share/troll-os/wallpaper.png"][0], (OVERLAY / "usr/share/troll-os/wallpaper.png").read_bytes())
 
