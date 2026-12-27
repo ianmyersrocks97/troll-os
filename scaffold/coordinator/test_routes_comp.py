@@ -1,6 +1,7 @@
 """Tests for COMP-09 `/api/comp/*` coordinator routes (M3, STOP, guest, A9, A11, D16)."""
 from __future__ import annotations
 
+import contextlib
 import json
 from pathlib import Path
 
@@ -20,6 +21,13 @@ HIVE = {"X-HG-Token": "comp-hive-token-000000"}
 
 
 @pytest.fixture
+def isolated_model_choice(monkeypatch):
+    """The canned response in these tests must not depend on a live GPU swap."""
+    monkeypatch.setattr(DirectRouter, "_local_choice", lambda self: contextlib.nullcontext(
+        {"endpoint": "http://127.0.0.1:1234/v1", "model": "route-test-double"}))
+
+
+@pytest.fixture
 def client(tmp_path: Path):
     html = tmp_path / "HexGenieOS.html"
     html.write_text("<title>comp</title>", encoding="utf-8")
@@ -35,13 +43,32 @@ def client(tmp_path: Path):
         yield c
 
 
+SOURCE = "Replant the greenhouse before Friday."
+
+
+def _assert_completed(c, response):
+    import time
+
+    body = response.json()
+    url = "/api/comp/intent/jobs/" + body["task_id"]
+    deadline = time.monotonic() + 12
+    while body["task"]["state"] in ("queued", "running") and time.monotonic() < deadline:
+        time.sleep(.02)
+        body = c.get(url, headers=USER).json()
+    assert body["ok"] and body["task"]["state"] == "done", body
+    output = c.get(url + "/output", headers=USER)
+    assert output.status_code == 200 and SOURCE.encode() in output.content
+    assert b"p0ref:" not in output.content
+    assert len(output.content) == body["task"]["outputs"][0]["bytes"]
+
+
 def _sample_plan_json():
     return {
         "pantheon_id": "hephaestus",
         "mcp_server": "desk",
         "distilled_prompt": "Summarize a note",
         "deliverable_summary": "Summary {{title}}",
-        "parameters": {"title": {"type": "string", "value": "Doc", "default": "Doc", "label": "Title"}},
+        "parameters": {"title": {"type": "string", "value": SOURCE, "default": SOURCE, "label": "Title"}},
         "nodes": [{
             "node_id": "n1",
             "depends_on": [],
@@ -50,7 +77,7 @@ def _sample_plan_json():
             "layer3_execution": {
                 "engine": "mcp_tool",
                 "tool_name": "summarize_note",
-                "command_template": "summarize_note(title={{title}})",
+                "command_template": "summarize_note(text={{title}})",
                 "deterministic": True,
             },
         }],
@@ -149,7 +176,7 @@ def test_intent_plan_confirm_a9_profiles_folders_and_undo(tmp_path: Path):
     c, _state, ws, state_dir = _standalone_client(tmp_path)
 
     # Plan produces T2 proposal bound to plan_sha256; voice confirm is refused (A9), keyboard/pointer accepted.
-    planned = c.post("/api/comp/intent/plan", json={"text": "summarize my notes", "data_class": "P1"})
+    planned = c.post("/api/comp/intent/plan", json={"text": "summarize my notes " + SOURCE, "data_class": "P1"})
     assert planned.status_code == 200
     body = planned.json()
     assert body["status"] == "planned" and body["t2_proposal"]["id"] == "prop-1"
@@ -174,6 +201,7 @@ def test_intent_plan_confirm_a9_profiles_folders_and_undo(tmp_path: Path):
     )
     assert ok_confirm.status_code == 200 and ok_confirm.json()["ok"] is True
     assert ok_confirm.json()["plan_sha256"] == plan_sha
+    _assert_completed(c, ok_confirm)
 
     # Profile switch desk -> play -> desk.
     assert c.post("/api/comp/profiles/switch", json={"profile": "play"}).status_code == 200
@@ -254,7 +282,7 @@ def test_undo_route_returns_409_with_rollback_details_on_verify_window_conflict(
     assert vb.read_bytes() == b"v3-concurrent-vb"
 
 
-def test_real_create_app_intent_a9_replay_and_profile_isolation(tmp_path: Path, monkeypatch):
+def test_real_create_app_intent_a9_replay_and_profile_isolation(tmp_path: Path, monkeypatch, isolated_model_choice):
     html = tmp_path / "HexGenieOS.html"
     html.write_text("<title>comp-e2e</title>", encoding="utf-8")
     post_hits = []
@@ -281,7 +309,7 @@ def test_real_create_app_intent_a9_replay_and_profile_isolation(tmp_path: Path, 
         planned = c.post(
             "/api/comp/intent/plan",
             headers=USER,
-            json={"text": "summarize my notes", "data_class": "P1"},
+            json={"text": "summarize my notes " + SOURCE, "data_class": "P1"},
         )
         assert planned.status_code == 200
         pbody = planned.json()
@@ -315,6 +343,7 @@ def test_real_create_app_intent_a9_replay_and_profile_isolation(tmp_path: Path, 
             json={"proposal_id": prop_id, "input_modality": "keyboard", "plan_sha256": plan_sha},
         )
         assert ok.status_code == 200 and ok.json()["proposal"]["decision"] == "consumed"
+        _assert_completed(c, ok)
         replay = c.post(
             "/api/comp/intent/confirm",
             headers=USER,
@@ -342,7 +371,7 @@ def test_real_create_app_intent_a9_replay_and_profile_isolation(tmp_path: Path, 
         assert c.get("/api/comp/folders/search?q=profileAonlytoken777", headers=USER).json()["hits"] == []
 
 
-def test_encrypted_plans_mid_plan_guest_switch_and_never_egress_label(tmp_path: Path, monkeypatch):
+def test_encrypted_plans_mid_plan_guest_switch_and_never_egress_label(tmp_path: Path, monkeypatch, isolated_model_choice):
     html = tmp_path / "HexGenieOS.html"
     html.write_text("<title>comp-vault-e2e</title>", encoding="utf-8")
     plan_payload = _sample_plan_json()
@@ -373,7 +402,7 @@ def test_encrypted_plans_mid_plan_guest_switch_and_never_egress_label(tmp_path: 
         planned = c.post(
             "/api/comp/intent/plan",
             headers=USER,
-            json={"text": "Draft memo for Zebulon", "data_class": "P1"},
+            json={"text": "Draft memo for Zebulon " + SOURCE, "data_class": "P1"},
         )
         assert planned.status_code == 200
         body = planned.json()
@@ -393,17 +422,24 @@ def test_encrypted_plans_mid_plan_guest_switch_and_never_egress_label(tmp_path: 
             json={"proposal_id": prop_id, "input_modality": "pointer", "plan_sha256": plan_sha},
         )
         assert ok.status_code == 200 and ok.json()["proposal"]["decision"] == "consumed"
+        _assert_completed(c, ok)
         assert list(state_dir.rglob("*.enc")) == []
 
         # N4: speech and sensor-derived proposals preserve data_class="P0" in Harmonia.
-        for dc_in in ("speech", "sensor-derived"):
+        for dc_in in ("P0", "speech", "sensor-derived"):
             p = c.post(
                 "/api/comp/intent/plan",
                 headers=USER,
-                json={"text": f"private {dc_in} note", "data_class": dc_in},
+                json={"text": f"private {dc_in} note {SOURCE}", "data_class": dc_in},
             )
             assert p.status_code == 200
             assert p.json()["t2_proposal"]["proposal"]["data_class"] == "P0"
+            assert SOURCE not in p.text
+            confirmed = c.post("/api/comp/intent/confirm", headers=USER, json={
+                "proposal_id": p.json()["t2_proposal"]["id"], "input_modality": "keyboard",
+                "plan_sha256": p.json()["plan_sha256"]})
+            assert confirmed.status_code == 200 and SOURCE not in confirmed.text
+            _assert_completed(c, confirmed)
 
         # N3: guest entered mid-plan -> 409, no saved plan, no submitted proposal, no raw_dialogue leak.
         plans_before = len(list(state_dir.rglob("*.enc")))
@@ -426,7 +462,7 @@ def test_encrypted_plans_mid_plan_guest_switch_and_never_egress_label(tmp_path: 
         assert len(list(state_dir.rglob("*.enc"))) == plans_before
 
 
-def test_no_await_under_bound_profile_and_nonblocking_sensor_kill_and_ttl_sweep(tmp_path: Path, monkeypatch):
+def test_no_await_under_bound_profile_and_nonblocking_sensor_kill_and_ttl_sweep(tmp_path: Path, monkeypatch, isolated_model_choice):
     import ast
     import os
     import socket
@@ -538,7 +574,7 @@ def test_no_await_under_bound_profile_and_nonblocking_sensor_kill_and_ttl_sweep(
         assert c.post("/api/system/clear-stop", headers=USER).status_code == 200
 
         # Nit 2: abandoned expired plan file is swept on next _save_plan().
-        first = c.post("/api/comp/intent/plan", headers=USER, json={"text": "first", "data_class": "P1"})
+        first = c.post("/api/comp/intent/plan", headers=USER, json={"text": "first " + SOURCE, "data_class": "P1"})
         assert first.status_code == 200
         plans_dirs = list((tmp_path / "state_mid" / "comp_profiles").glob("*/plans"))
         assert len(plans_dirs) == 1
@@ -546,7 +582,7 @@ def test_no_await_under_bound_profile_and_nonblocking_sensor_kill_and_ttl_sweep(
         stale.write_text('{"old": true}', encoding="utf-8")
         old_ts = time.time() - 7200
         os.utime(stale, (old_ts, old_ts))
-        second = c.post("/api/comp/intent/plan", headers=USER, json={"text": "second", "data_class": "P1"})
+        second = c.post("/api/comp/intent/plan", headers=USER, json={"text": "second " + SOURCE, "data_class": "P1"})
         assert second.status_code == 200
         assert not stale.exists()
 
@@ -665,6 +701,7 @@ def test_slow_path_io_does_not_freeze_stop_or_kill(tmp_path: Path, monkeypatch):
     slow_pause_dir = tmp_path / "slow_pause"
     slow_pause_dir.mkdir()
 
+    release_io = threading.Event()
     in_add_io = threading.Event()
     in_pause_io = threading.Event()
     orig_validate = fi.OptInFolderIndex._validate_root
@@ -672,13 +709,13 @@ def test_slow_path_io_does_not_freeze_stop_or_kill(tmp_path: Path, monkeypatch):
 
     def _slow_validate(self, folder_path):
         in_add_io.set()
-        time.sleep(0.8)
+        assert release_io.wait(timeout=10)
         return orig_validate(self, folder_path)
 
     def _slow_safe_canon(path):
         if Path(path).name == "slow_pause":
             in_pause_io.set()
-            time.sleep(0.8)
+            assert release_io.wait(timeout=10)
         return orig_safe_canon(path)
 
     monkeypatch.setattr(fi.OptInFolderIndex, "_validate_root", _slow_validate)
@@ -729,6 +766,7 @@ def test_slow_path_io_does_not_freeze_stop_or_kill(tmp_path: Path, monkeypatch):
             r_stop = cli.post("/api/stop")
             stop_dt = time.monotonic() - t1
 
+            release_io.set()
             t_add.join(timeout=10)
             t_pause.join(timeout=10)
             assert r_kill.status_code == 200 and kill_dt < 0.4, f"kill stalled during path I/O: {kill_dt:.2f}s"

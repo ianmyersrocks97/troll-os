@@ -2,13 +2,13 @@
 
 Exercises:
 1. Live /api/health (H3), /api/voice/{status,command,utterance,speak,barge-in,mic,quiet}.
-2. Real offline faster-whisper STT on SAPI5 WAV with P0 zero-raw-audio-saved check,
+2. Real offline system STT on SAPI5 WAV with P0 zero-raw-audio-saved check,
    <150 ms barge-in preserving active_selection, and Charter §3.4 echo guard.
 3. Live /api/harmonia/{rotation,state/evaluate,digest,wind-down,intent/readback} with
    22-step ActivityWatch replay, 10 batched DORMANT proposals -> 1 finite digest,
    and encrypted opaque `.md.enc` wind-down snapshot.
 4. Live /api/audio/{upload,edl,hum,narration} with real FFmpeg 9.0, librosa.pyin,
-   offline faster-whisper SRT/VTT captions, source SHA-256 immutability, path-escape
+   offline system SRT/VTT captions, source SHA-256 immutability, path-escape
    403 rejection, and Charter M3 HIVE-token 403 refusals.
 """
 from __future__ import annotations
@@ -139,7 +139,7 @@ def test_focus4_health_voice_commands_stt_echo_and_barge_in(tmp_path):
         am = client.post("/api/voice/command", headers=user_hdrs, json={"text": "auto mode"})
         assert am.status_code == 200 and am.json()["rotation"] == "ACTIVE"
 
-        # Real offline faster-whisper STT via SAPI5 WAV (zero P0 audio saved under state_dir)
+        # Real offline system STT via SAPI5 WAV (zero P0 audio saved under state_dir)
         stop_wav = tts.synthesize("Stop")
         utt = client.post(
             "/api/voice/utterance",
@@ -302,17 +302,23 @@ def test_focus4_audio_studio_edl_hum_narration_and_m3_isolation(tmp_path):
         assert rw.status_code == 200
         rwd = rw.json()
         assert Path(rwd["render"]["output_path"]).is_file()
+        wav_result = client.get(rwd["output_url"], headers=user_hdrs)
+        assert wav_result.content == Path(rwd["render"]["output_path"]).read_bytes()
+        assert wav_result.headers["content-type"] == "audio/wav"
         assert rwd["render"]["source_sha256"] == src_melody_sha
         assert hashlib.sha256(src_melody_path.read_bytes()).hexdigest() == src_melody_sha
 
         rm = client.post("/api/audio/edl", headers=user_hdrs, json={"action": "render", "format": "mp3"})
         assert rm.status_code == 200
         assert Path(rm.json()["render"]["output_path"]).suffix == ".mp3"
+        mp3_result = client.get(rm.json()["output_url"], headers=user_hdrs)
+        assert mp3_result.content == Path(rm.json()["render"]["output_path"]).read_bytes()
+        assert mp3_result.headers["content-type"] == "audio/mpeg"
         assert hashlib.sha256(src_melody_path.read_bytes()).hexdigest() == src_melody_sha
 
         # Hum-to-note via librosa.pyin
         hum = client.post("/api/audio/hum", headers=user_hdrs, json={"path": str(src_melody_path), "synth_loop": True})
-        assert hum.status_code == 200
+        assert hum.status_code == 200, hum.text
         hd = hum.json()
         names = [n["note_name"] for n in hd["notes"]]
         assert {"C4", "E4", "G4"}.issubset(set(names))
@@ -322,7 +328,7 @@ def test_focus4_audio_studio_edl_hum_narration_and_m3_isolation(tmp_path):
         esc = client.post("/api/audio/hum", headers=user_hdrs, json={"path": "../harmonia.sqlite"})
         assert esc.status_code == 403
 
-        # Upload narration -> FFmpeg clean/loudnorm + offline faster-whisper SRT/VTT captions
+        # Upload narration -> FFmpeg clean/loudnorm + offline SRT/VTT captions
         up2 = client.post(
             "/api/audio/upload",
             headers=user_hdrs,
@@ -339,6 +345,7 @@ def test_focus4_audio_studio_edl_hum_narration_and_m3_isolation(tmp_path):
         assert "fox" in (nd["transcript"] or "").lower()
         assert "-->" in nd["srt"] and "WEBVTT" in nd["vtt"]
         assert Path(nd["output_audio_path"]).is_file()
+        assert client.get(nd["output_url"], headers=user_hdrs).content == Path(nd["output_audio_path"]).read_bytes()
         assert hashlib.sha256(src_speech_path.read_bytes()).hexdigest() == src_speech_sha
 
         # Render confinement & non-overwrite hardening (Rev 3 Medium finding):
@@ -388,7 +395,8 @@ def test_focus4_audio_studio_edl_hum_narration_and_m3_isolation(tmp_path):
             json={"name": "corrupt.wav", "data_b64": base64.b64encode(b"not-a-wav").decode("ascii")},
         )
         assert bad_up.status_code == 400
-        uploads_dir = state_dir / "audio_workspace" / "uploads"
+        uploads_dir = src_melody_path.parent
+        assert uploads_dir.name == "uploads" and uploads_dir.is_dir()
         assert list(uploads_dir.glob("*-corrupt.wav")) == []
 
         # 4) Unsupported output extension (400) & 64-entry EDL eviction cap

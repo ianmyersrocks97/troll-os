@@ -171,6 +171,25 @@ def test_i2_routes_are_canonical_literal_get_and_shape_matched():
         assert err.value.code in ("forbidden_method", "effects_refused", "malformed")
 
 
+def test_catalog_picker_only_accepts_the_four_fixed_read_pages():
+    for offset in (0, 200, 400, 600):
+        page = f"/api/factory/catalog?offset={offset}&limit=200"
+        authorize_coord("GET", page, None)
+        for method, path in [
+            ("POST", page),
+            ("GET", page + "&limit=100"),
+            ("GET", page.replace("limit=200", "limit=620")),
+            ("GET", page.replace("/catalog?", "/catalog/more?")),
+            ("GET", page.replace("offset=", "offset=-")),
+            ("GET", page.replace("offset=", "other=")),
+            ("GET", page.replace("offset=", "offset=1")),
+            ("GET", page.replace("offset=", "offset=%30")),
+            ("GET", page + "&q=anything"),
+        ]:
+            with pytest.raises(ProtocolError):
+                authorize_coord(method, path, None)
+
+
 def test_i3_strict_version_bounds_and_dispatch_contains_exceptions():
     s, cap = _session()
     parse_coord_request(_req(cap))
@@ -252,13 +271,51 @@ def test_h1a_page_scripts_fit_the_gate_socket_eval_limit_and_use_no_fetch():
         assert csp(room.read_text("utf-8")) == csp(flat)
 
 
+def test_h1a_native_proof_keyboard_can_type_every_fixed_input():
+    g = _load_gates()
+    for text in (g.NOTE, g.ROSE, g.PLATE):
+        for char in text:
+            key = {" ": "space", ".": "period", ":": "colon"}.get(char, char)
+            assert key in g.EVDEV and g.chord_plan([key])
+    assert len(g.EVDEV) == len(set(g.EVDEV.values()))
+    assert g.EVDEV["0"] == 11 and g.EVDEV["8"] == 9
+
+
+def test_h1a_sculta_plate_needs_a_complete_bin_chunk_with_bounded_finite_vertices():
+    import struct
+
+    valid = _load_gates().sculta_plate_valid
+    xyz = struct.pack("<ffffff", -.06, -.004, -.04, .06, .004, .04) * 51
+    doc = {"buffers": [{"byteLength": len(xyz) + 8}],
+           "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+           "accessors": [{"componentType": 5126, "type": "VEC3", "count": 102, "bufferView": 0}],
+           "bufferViews": [{"buffer": 0, "byteLength": len(xyz)}]}
+
+    def make(payload=xyz + bytes(8), tag=b"BIN\0", declared=len(xyz) + 8):
+        meta = json.dumps(doc).encode()
+        meta += b" " * (-len(meta) % 4)
+        return (struct.pack("<4sIII4s", b"glTF", 2, 28 + len(meta) + len(payload), len(meta), b"JSON")
+                + meta + struct.pack("<I4s", declared, tag) + payload)
+
+    assert valid(make())
+    assert not valid(make()[:-1])
+    assert not valid(make(payload=xyz))  # The header size tracks the truncation. The BIN length does not.
+    assert not valid(make(payload=xyz, declared=len(xyz)))  # The buffer declaration no longer fits.
+    assert not valid(make(declared=12))
+    assert not valid(make(tag=b"JUNK"))
+    assert not valid(make(payload=xyz[:48] + struct.pack("<f", float("nan")) + xyz[52:] + bytes(8)))
+    doc["bufferViews"][0]["byteLength"] -= 12
+    assert not valid(make())
+
+
 def test_h1a_gate_set_and_order_match_the_plan_row():
     g = _load_gates()
     assert g.GATES.index("renderer_wedge") < g.GATES.index("stop_latch") < g.GATES.index("escape_home")
-    assert set(g.GATES) == set(g.HANDLERS) and len(g.GATES) == 21 and len(g.H1A_ROWS) == 13
+    assert set(g.GATES) == set(g.HANDLERS) and len(g.GATES) == 22 and len(g.H1A_ROWS) == 13
     # the 13 H1a rows keep their order; the room gates that read the load-time console run before the subframe
     # gate (its iframes violate the CSP on purpose), the recovery, Home and flat-fallback gates run after the H1a rows
-    assert tuple(g.GATES[4:17]) == tuple(g.H1A_ROWS) and g.GATES[17:] == g.ROOM_AFTER == ("room_recovery", "room_home", "room_load_fallback", "room_crash_fallback")
+    assert tuple(g.GATES[4:17]) == tuple(g.H1A_ROWS) and g.GATES[17:21] == g.ROOM_AFTER == ("room_recovery", "room_home", "room_load_fallback", "room_crash_fallback")
+    assert g.GATES[21:] == ("native_intent",)
     assert g.GATES.index("room_csp") < g.GATES.index("subframe") and g.GATES[:4] == g.ROOM_BEFORE
     assert g.COMMITTED_URI == COMMITTED_URI == "file:///usr/lib/hexgenie/interface/genesis/HomeRoom.html"
 
@@ -318,6 +375,35 @@ def test_h1a_wayland_virtual_keyboard_wire_format_and_chords():
     assert "modifier_map Mod4 { <LWIN> }" in km and "<STOP> = 136" in km and "<LWIN> = 133" in km and "<ESC> = 9" in km
     sway = (HERE / "rootfs_overlay/etc/hexgenie/sway/config").read_text("utf-8")
     assert "$mod+Escape exec /usr/libexec/hexgenie/hardware-stop.sh" in sway and "XF86Stop exec" in sway and "$mod+z exec" in sway
+
+
+def test_renderer_health_always_requests_read_only_status(monkeypatch):
+    from types import SimpleNamespace
+    import kiosk_host
+
+    seen = []
+
+    class Wire:
+        def __init__(self, path):
+            assert path == "test.sock"
+
+        def request(self, method, path, *, body, headers):
+            assert method == "GET" and body is None
+            seen.append((path, headers))
+
+        def getresponse(self):
+            return SimpleNamespace(status=200, read=lambda: b'{"ok":true}')
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(kiosk_host, "UnixHTTPConnection", Wire)
+    client = kiosk_host.CoordinatorNative(SimpleNamespace(uds="test.sock", current=lambda: "test-token"))
+    for path in ("/api/health", "/api/snapshot"):
+        assert client.request("GET", path) == {"ok": True}
+    assert seen[0][1]["X-HG-Read-Only-Kiosk"] == "1"
+    assert all("X-HG-Stop-Status" not in headers for _, headers in seen)
+    assert "X-HG-Read-Only-Kiosk" not in seen[1][1]
 
 
 def test_zero_collected_guard_is_this_file():

@@ -193,6 +193,182 @@ class TestCoordinatorServerAndAuth(unittest.TestCase):
             use_dbos=False,
         )
 
+    def test_photo_tile_preview_matches_persisted_png_and_defaults_do_not_change(self) -> None:
+        headers = {"X-HG-Token": self.token, "Origin": "http://127.0.0.1:8765"}
+        with TestClient(self.app, base_url="http://127.0.0.1:8765", headers=headers) as client:
+            saved = {"fit": "long", "size": 800, "format": "jpeg", "quality": 0.86, "enlarge": False, "crop": None}
+            tid = client.post("/api/tasks", json={"params": saved}).json()["task"]["id"]
+            path = f"/api/tasks/{tid}/tile"
+            tile = client.post(path, json={"name": "Review image", "editable": ["size", "format"], "expected_params": saved}).json()["tile"]
+            other = client.post(path, json={"name": "Review image", "editable": []}).json()["tile"]
+            self.assertNotEqual(tile["id"], other["id"])
+            self.assertEqual(other["editable"], [])
+            original = make_png(1200, 900)
+            files = [{"name": "garden.png", "data_b64": base64.b64encode(original).decode("ascii")}]
+            preview = {**saved, "size": 320, "format": "png"}
+            run = client.post(f"/api/tiles/{tile['id']}/run", json={"files": files, "params": preview})
+            self.assertEqual(run.status_code, 200, run.text[:250])
+            task = run.json()["task"]
+            self.assertEqual(task["tile_id"], tile["id"])
+            self.assertEqual(task["inputs"]["params"], preview)
+            self.assertEqual(task["run"]["params"], preview)
+            self.assertEqual(task["run"]["state"], "done")
+            output, = task["outputs"]
+            dl = client.get(f"/api/tasks/{task['id']}/outputs/{output['id']}")
+            self.assertEqual(dl.headers["content-type"], "image/png")
+            self.assertEqual(dl.content[:8], b"\x89PNG\r\n\x1a\n")
+            self.assertEqual(struct.unpack(">II", dl.content[16:24]), (320, 240))
+            self.assertEqual(_sha(dl.content), output["sha256"])
+            reopened = TaskStore(self.state_dir)
+            try:
+                stored = reopened.get_task(task["id"])
+                self.assertEqual(reopened.read_blob_bytes(stored["outputs"][0]["artifact_ref"]), dl.content)
+                self.assertEqual(reopened.read_blob_bytes(stored["inputs"]["files"][0]["artifact_ref"]), original)
+                self.assertEqual(reopened.get_tile(tile["id"]), tile)
+                self.assertEqual(reopened.get_task(tid)["inputs"]["params"], saved)
+            finally:
+                reopened.close()
+            # A subsequent quick run uses the immutable defaults. Size includes the fit and enlarge controls.
+            rerun = client.post(f"/api/tiles/{tile['id']}/run", json={"files": files}).json()["task"]
+            self.assertEqual(rerun["run"]["params"], saved)
+            out = rerun["outputs"][0]
+            self.assertEqual((out["width"], out["height"], out["type"]), (800, 600, "image/jpeg"))
+            percent = TaskStore.tile_run_params(tile, {"fit": "percent", "size": 120, "enlarge": True})
+            self.assertEqual(percent, {**saved, "fit": "percent", "size": 120, "enlarge": True})
+
+    def test_photo_tile_stale_or_invalid_inputs_leave_no_partial_work(self) -> None:
+        headers = {"X-HG-Token": self.token, "Origin": "http://127.0.0.1:8765"}
+        with TestClient(self.app, base_url="http://127.0.0.1:8765", headers=headers) as client:
+            task = client.post("/api/tasks", json={}).json()["task"]
+            path = f"/api/tasks/{task['id']}/tile"
+            stale = {**task["inputs"]["params"], "format": "png"}
+            self.assertEqual(client.post(path, json={"expected_params": stale}).status_code, 409)
+            self.assertEqual(client.post(path, json={"editable": ["not-a-field"]}).status_code, 400)
+            self.assertEqual(client.get("/api/tiles").json()["tiles"], [])
+            locked = client.post(path, json={"editable": []}).json()["tile"]
+            url = f"/api/tiles/{locked['id']}/run"
+            files = [{"name": "fixture.png", "data_b64": base64.b64encode(make_png(90, 60)).decode("ascii")}]
+            for params in (None, [], {"format": "png"}, {"size": 320}, {"quality": 0.9}, {"fit": "width"},
+                           {"enlarge": True}, {"size": False}, {"crop": {}}, {"other": 12}):
+                with self.subTest(params=params):
+                    self.assertEqual(client.post(url, json={"files": files, "params": params}).status_code, 400)
+            bad_image = base64.b64encode(b"not a photo").decode("ascii")
+            truncated = base64.b64encode(make_png(90, 60)[:-3]).decode("ascii")
+            damaged = bytearray(make_png(90, 60))
+            damaged[49] ^= 255
+            corrupt = base64.b64encode(damaged).decode("ascii")
+            for bad in (None, {}, {"data_b64": 1}, {"data_b64": "bad!"}, {"data_b64": ""},
+                        {"data_b64": bad_image}, {"data_b64": truncated}, {"data_b64": corrupt}):
+                with self.subTest(file=bad):
+                    self.assertEqual(client.post(url, json={"files": files + [bad]}).status_code, 400)
+            self.assertEqual(client.post("/api/tiles/index/run", json={"files": files}).status_code, 404)
+            self.assertEqual([t["id"] for t in client.get("/api/tasks").json()["tasks"]], [task["id"]])
+            self.assertFalse(list((self.state_dir / "artifacts").glob("*")))
+
+    def test_photo_guard_rejects_worker_guest_stop_and_firewall_before_writes(self) -> None:
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        hdr = {"X-HG-Token": self.token, "Origin": "http://127.0.0.1:8765"}
+        with TestClient(self.app, base_url="http://127.0.0.1:8765", headers=hdr) as client:
+            tid = client.post("/api/tasks", json={}).json()["task"]["id"]
+            tile_id = client.post(f"/api/tasks/{tid}/tile", json={"name": "Baseline"}).json()["tile"]["id"]
+            files = [{"data_b64": base64.b64encode(make_png(88, 112)).decode("ascii")}]
+            cases = [("PATCH", f"/api/tasks/{tid}", {"goal": "Should not change"}),
+                     ("POST", f"/api/tasks/{tid}/tile", {"name": "Denied"}),
+                     ("POST", f"/api/tiles/{tile_id}/run", {"files": files})]
+            original = client.get("/api/tasks").json()["tasks"]
+
+            def denied(expected: int, headers=None):
+                for method, route, payload in cases:
+                    response = client.request(method, route, json=payload, headers=headers)
+                    self.assertEqual(response.status_code, expected, response.text[:240])
+                store = TaskStore(self.state_dir)
+                try:
+                    self.assertEqual(store.list_tasks(), original)
+                    self.assertEqual([tile["id"] for tile in store.list_tiles()], [tile_id])
+                    self.assertIsNone(store.store.get("poseidon/latest"))
+                    self.assertEqual(list(store.store.artifacts.iterdir()), [])
+                finally:
+                    store.close()
+
+            denied(403, {"X-HG-Token": self.app.state.hive_token})
+            client.post("/api/profiles/guest/enter").raise_for_status()
+            denied(403)
+            client.post("/api/profiles/guest/exit").raise_for_status()
+            with patch("scaffold.coordinator.server.EffectFirewall.evaluate",
+                       return_value=SimpleNamespace(verdict="ESCALATE")):
+                denied(403)
+            gates = self.app.state.f17_gates
+            original_snapshot = gates.action_snapshot
+            for change, expected in ((lambda: gates.profile_changing("profile_switch"), 409),
+                                     (lambda: gates.close_motion("global_stop"), 423)):
+                def changed(read_id):
+                    admission = original_snapshot(read_id)
+                    change()
+                    return admission
+                with patch.object(gates, "action_snapshot", side_effect=changed):
+                    denied(expected)
+            client.post("/api/stop").raise_for_status()
+            denied(423)
+
+    def test_photo_gate_rechecked_after_heavy_io_and_partial_commit_is_rolled_back(self) -> None:
+        from unittest.mock import patch
+        from scaffold.coordinator import pillow_worker
+
+        hdr = {"X-HG-Token": self.token, "Origin": "http://127.0.0.1:8765"}
+        with TestClient(self.app, base_url="http://127.0.0.1:8765", headers=hdr) as client:
+            tid = client.post("/api/tasks", json={}).json()["task"]["id"]
+            tile_id = client.post(f"/api/tasks/{tid}/tile", json={}).json()["tile"]["id"]
+            url = f"/api/tiles/{tile_id}/run"
+            files = [{"data_b64": base64.b64encode(make_png(width, 60)).decode("ascii")} for width in (90, 45)]
+            original = client.get("/api/tasks").json()["tasks"]
+            gates = self.app.state.f17_gates
+            validate = pillow_worker.validate_still
+            stage = TaskStore._photo_input
+            attach = TaskStore._attach_photo
+            prepare = TaskStore.prepare_batch_run
+            rename = Path.replace
+            moved = []
+
+            def profile_switch(*args, **kwargs):
+                validate(*args, **kwargs)
+                gates.profile_changing("profile_switch")
+
+            def stopped(*args, **kwargs):
+                entry = stage(*args, **kwargs)
+                gates.close_motion("global_stop")
+                return entry
+
+            def fail_second(ts, rec, entry):
+                if rec["inputs"]["files"]:
+                    raise ValueError("Injected metadata failure")
+                attach(ts, rec, entry)
+
+            def fail_after_snapshot(ts, task_id):
+                prepare(ts, task_id)
+                raise ValueError("Injected failure after staging a Forge event")
+
+            def fail_second_rename(path, dest):
+                if path.parent.name.startswith(".tile-"):
+                    if moved:
+                        raise ValueError("Injected failure after publishing one blob")
+                    moved.append(dest)
+                return rename(path, dest)
+
+            for fault, expected in ((patch.object(pillow_worker, "validate_still", side_effect=profile_switch), 409),
+                                    (patch.object(TaskStore, "_photo_input", side_effect=stopped), 423),
+                                    (patch.object(TaskStore, "_attach_photo", fail_second), 400),
+                                    (patch.object(TaskStore, "prepare_batch_run", fail_after_snapshot), 400),
+                                    (patch.object(Path, "replace", fail_second_rename), 400)):
+                with fault:
+                    response = client.post(url, json={"files": files})
+                self.assertEqual(response.status_code, expected, response.text[:160])
+                self.assertEqual(client.get("/api/tasks").json()["tasks"], original)
+                self.assertFalse(list((self.state_dir / "artifacts").glob("*")))
+                self.assertFalse(list(self.state_dir.glob(".tile-*")))
+            self.assertEqual(len(moved), 1)
+
     def test_loopback_only_auth_origin_harmonia_and_tile_routes(self) -> None:
         with self.assertRaises(PermissionError):
             validate_bind_host("0.0.0.0")

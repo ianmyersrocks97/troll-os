@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import payload_packager
 import trixie_pins
 import vendor_wheels
-from common import BUILDER8, DEBS, GUEST, LOCK, RUNTIME, WORK, need, sha256_file
+from common import BUILDER8, GUEST, REPORTS, RUNTIME, WORK, need, sha256_file
 
 QROOT = Path("/home/hexgenie/hx-probe/root")
 QEMU = QROOT / "usr/bin/qemu-system-x86_64"
@@ -113,6 +113,7 @@ def c_free_gb() -> float:
 def guard():
     need(os.name == "posix" and os.getuid() != 0, "run unprivileged inside WSL hexgenie")
     need(str(WORK).startswith("/home/hexgenie/") and str(RUNTIME).startswith("/mnt/d/"), "work/evidence roots")
+    need(WORK.resolve() == WORK and REPORTS.resolve() == REPORTS, "linked build or evidence directory")
     need(c_free_gb() >= C_FLOOR_GB, f"C: free below {C_FLOOR_GB} GB")
     need(os.access("/dev/kvm", os.R_OK | os.W_OK), "no /dev/kvm")
 
@@ -199,21 +200,43 @@ def write_repo_index(lock: dict, vol: Path) -> None:
 
 
 def build(product: bool = False, state_mib: int = STATE_MIB):
+    from common import check_build_slot
+    check_build_slot()
+    need(not product or not os.environ.get("HX_LOCAL_TOOLS"), "private test image only, no --product")
+    if os.environ.get("HX_LOCAL_TOOLS"):
+        # The owner's exception is for the isolated D: test image only. WORK
+        # is the existing dedicated D: WSL distribution's private scratch.
+        allowed = Path("/mnt/d")
+        extras = Path(os.environ.get("HX_LOCAL_DEBS", ""))
+        need(extras.is_absolute() and extras.resolve() == extras and extras.is_relative_to(allowed),
+             "private speech packages must stay on D:")
     guard()
     state_mib = validate_state_mib(state_mib)
     disk_mib = compute_disk_mib(state_mib)
     include_test_overlay = not product
-    lock = json.loads(LOCK.read_text("utf-8"))
+    lock = trixie_pins.image_lock(verify_signed=True)
     trixie_pins.verify_cache(lock)
-    need(trixie_pins.build_lock() == lock, "pinned signed package closure differs")
     vlock = json.loads(vendor_wheels.VLOCK.read_text("utf-8"))
     vendor_wheels.check(vlock)
-    WORK.mkdir(parents=True, exist_ok=True)
+    # A named build is always fresh, so a retry cannot replace a working raw disk.
+    isolated = bool(os.environ.get("HX_BUILD_SLOT"))
+    need(isolated or lock["lock_sha256"] != trixie_pins.LOCAL_LOCK_SHA,
+         "use a fresh HX_BUILD_SLOT to keep the reviewed local image separate")
+    if isolated:
+        need(not WORK.exists() and not REPORTS.exists(), "choose a fresh HX_BUILD_SLOT for this build")
+    WORK.mkdir(parents=True, exist_ok=not isolated)
+    REPORTS.mkdir(parents=True, exist_ok=not isolated)
     vol = WORK / "vol"
     shutil.rmtree(vol, ignore_errors=True)
     (vol / "debs").mkdir(parents=True)
     for p in lock["packages"]:
-        shutil.copyfile(DEBS / trixie_pins.deb_name(p), vol / "debs" / trixie_pins.deb_name(p))
+        staged = vol / "debs" / trixie_pins.deb_name(p)
+        shutil.copyfile(trixie_pins.package_path(p), staged)
+        need(not staged.is_symlink() and staged.is_file() and staged.resolve() == staged
+             and staged.stat().st_size == p["size"] and sha256_file(staged) == p["sha256"], "staged archive drift")
+        if p["name"] in trixie_pins.LOCAL_EXTRA:
+            import image_audit
+            image_audit.local_notice(p["name"], image_audit.deb_copyright(staged))
     write_repo_index(lock, vol)
     (vol / "state_mib.txt").write_text(f"{state_mib}\n", encoding="ascii")
     payload = payload_packager.write_tar(payload_packager.entries(test=include_test_overlay), vol / "payload.tar")
@@ -256,7 +279,7 @@ def build(product: bool = False, state_mib: int = STATE_MIB):
     if summary["pass"]:
         summary["raw_sha256"] = sha256_file(RAW)
     (WORK / "build-result.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
-    shutil.copyfile(WORK / "build-result.json", RUNTIME / "focus6-build-result.json")
+    shutil.copyfile(WORK / "build-result.json", REPORTS / "focus6-build-result.json")
     shutil.rmtree(vol, ignore_errors=True)  # dev private keys never leave the disposable volume image
     if summary["pass"]:
         vol_img.unlink(missing_ok=True)

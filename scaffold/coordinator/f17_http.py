@@ -210,7 +210,7 @@ class GateClosed(HTTPException):
 class F17Gates:
     """The single owner of Focus 17 transient server state (Rev 3, FOCUS17-PLAN.md section 3).
 
-    State: motion_open (bool, CLOSED at boot), motion_gen (int), profile_gen (int). Nothing else: no frames,
+    State: motion_open (bool, CLOSED at boot), motion_gen, profile_gen and stop_gen. No frames,
     no sessions, no buffers. Every transition runs under one lock with no I/O inside it. close_motion and
     profile_changing never raise, so a stop path can call them first, before any store I/O.
 
@@ -236,11 +236,16 @@ class F17Gates:
         self.motion_open = False
         self.motion_gen = 0
         self.profile_gen = 0
+        self.stop_gen = 0
         self.last_close_reason: str | None = "boot"
 
     # ---- transitions (never raise) ----
     def close_motion(self, reason: str) -> None:
         with self._lock:
+            # Clearing the persistent STOP latch can admit new work, never a
+            # request, approval or worker that was in flight when STOP landed.
+            if reason in ("stop", "shutdown", "global_stop", "voice_stop", "barge_in_stop", "harmonia_stop"):
+                self.stop_gen += 1
             self.motion_gen += 1
             self.motion_open = False
             self.last_close_reason = str(reason)[:64]
@@ -351,9 +356,22 @@ class F17Gates:
             yield
 
     # ---- profile binding ----
+    def action_snapshot(self, read_profile_id: Callable[[], Any]) -> tuple[tuple[int, int], str]:
+        with self._lock:
+            profile = _profile_id(read_profile_id())
+            return (self.profile_gen, self.stop_gen), profile
+
+    @contextmanager
+    def bound_action(self, profile_gen: int, stop_gen: int) -> Iterator[None]:
+        with self.bound_profile(profile_gen):
+            if self.stop_gen != stop_gen:
+                raise HTTPException(423, "STOP interrupted this action. Make a new request.")
+            yield
+
     def profile_snapshot(self, read_profile_id: Callable[[], Any]) -> tuple[int, str]:
         with self._lock:
-            return self.profile_gen, _profile_id(read_profile_id())
+            profile = _profile_id(read_profile_id())
+            return self.profile_gen, profile
 
     @contextmanager
     def bound_profile(self, gen: int) -> Iterator[None]:

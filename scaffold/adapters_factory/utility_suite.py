@@ -29,7 +29,7 @@ import zipfile
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from scaffold.expression_math import evaluate_expression, symbolic_calculus
-from scaffold.adapters_factory.media_3d import (
+from scaffold.adapters_factory.media_paths import (
     UnsafeMediaPathError,
     confine_path,
     sha256_file,

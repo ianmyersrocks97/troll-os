@@ -13,6 +13,7 @@ HANDSFREE_LEVEL = "H3".
 """
 from __future__ import annotations
 
+import re
 import threading
 import time
 from typing import Any, Callable, Optional
@@ -62,6 +63,39 @@ class VoiceSessionController:
     @property
     def cancel_event(self) -> threading.Event:
         return self._cancel
+
+    @property
+    def manual_locked(self) -> bool:
+        # Playback and mic-off temporarily take precedence in the displayed state.
+        with self._lock:
+            return self.state == "manual_lock" or self._prior_state == "manual_lock"
+
+    def revoke_session(self, *, clear_private: bool = False) -> None:
+        """Invalidate captures and pending replies without waiting for playback or touching storage."""
+        with self._lock:
+            self._cancel.set()
+            self._generation += 1
+            self.pending = None
+            self._speech_run = 0
+            if clear_private:
+                self.active_selection = {}
+                self.last_full_text = ""
+                self._spoken.clear()
+            if self.state != "mic_off":
+                self._set_state("manual_lock" if self.manual_locked else "idle")
+
+    def set_manual_lock(self, enabled: bool) -> None:
+        with self._lock:
+            if enabled:
+                self._prior_state = "manual_lock"
+                self.revoke_session()
+            else:
+                was_locked = self.manual_locked
+                self._prior_state = "idle"
+                if self.state == "manual_lock":
+                    self._set_state("idle")
+                if was_locked:
+                    self.revoke_session()
 
     def _set_state(self, state: str) -> None:
         assert state in STATES, state
@@ -140,7 +174,7 @@ class VoiceSessionController:
             gen = self._generation
             self.pending = None  # the stopped action must not be confirmable afterwards
             if self.state not in ("manual_lock", "mic_off"):
-                self._set_state("idle")
+                self._set_state("manual_lock" if self.manual_locked else "idle")
             selection = dict(self.active_selection)  # preserved: stop never clears the selection
         if playing:
             if self._halted.wait(0.5):
@@ -178,7 +212,13 @@ class VoiceSessionController:
         if m and m.command == "stop":
             return False
         now = time.monotonic() if now is None else now
-        toks = set(grammar.normalize(transcript).lower().split())
+        def echo_tokens(value):
+            # The system recognizer can split "email" into "e mail". Fold
+            # that spelling only in the echo comparison, never in commands.
+            words = grammar.normalize(value).lower()
+            return set(re.sub(r"\be mail\b", "email", words).split())
+
+        toks = echo_tokens(transcript)
         if not toks:
             return False
         with self._lock:
@@ -188,7 +228,7 @@ class VoiceSessionController:
             if not speaking_now and len(toks) < 2:
                 return False  # a one-word "yes" after the read-back ended is the human, not an echo
             for text, _, _ in self._spoken:
-                spoken = set(grammar.normalize(text).lower().split())
+                spoken = echo_tokens(text)
                 if spoken and len(toks & spoken) / len(toks) >= self.echo_overlap:
                     return True
         return False
@@ -268,13 +308,11 @@ class VoiceSessionController:
             return {"readback": (self.pending or {}).get("readback"), "speak": True}
         if cmd in _MEMBRANE_OVERRIDES:
             if cmd == "manual_mode":
-                self._prior_state = "manual_lock"
-                self._set_state("manual_lock")
-            elif cmd == "auto_mode" and self.state == "manual_lock":
-                self._prior_state = "idle"
-                self._set_state("idle")
-            return {"membrane": membrane.override(cmd) if membrane is not None else None,
-                    "manual_lock": self.state == "manual_lock"}
+                self.set_manual_lock(True)
+            override = membrane.override(cmd) if membrane is not None else None
+            if cmd == "auto_mode":  # Never unlock if the persisted change failed.
+                self.set_manual_lock(False)
+            return {"membrane": override, "manual_lock": self.manual_locked}
         if cmd == "why":
             return {"why": membrane.why() if membrane is not None else None, "speak": True}
         if cmd in ("go_quiet", "speak_again"):
@@ -306,17 +344,25 @@ class VoiceSessionController:
     # ------------------------------------------------------------------ audio in (3A: memory only)
     def process_audio_wav(self, wav_bytes: bytes, *, stt: Any = None, sample_rate: int = 16000,
                           on_transcript: Optional[Callable[[str], dict]] = None, **process_kwargs: Any) -> dict:
-        """VAD -> FasterWhisperSTT -> process_transcript. No file is created; buffers are bytes/numpy only."""
-        from .stt import FasterWhisperSTT, decode_audio  # lazy: keeps this module free of model imports
-        audio, rate = decode_audio(wav_bytes, sample_rate)
-        pcm = (audio * 32767.0).clip(-32768, 32767).astype("int16")
+        """VAD -> admitted local recognizer -> transcript. No recording is written to disk."""
+        import numpy as np
+        from . import local_speech
+
+        recognizer = local_speech if stt is None else stt
+        if recognizer is local_speech:
+            pcm = np.frombuffer(local_speech._pcm(wav_bytes, sample_rate), dtype="<i2")
+            rate = local_speech.RATE
+        else:
+            # An explicitly injected recognizer can request the old normalization in a test.
+            from .stt import decode_audio
+            audio, rate = decode_audio(wav_bytes, sample_rate)
+            pcm = (audio * 32767.0).clip(-32768, 32767).astype("int16")
         if not self.vad.contains_speech(pcm):
             return {"route": "no_speech", "model_calls": 0, "persisted_audio": False, "state": self.state}
         segs = self.vad.segments(pcm)
-        pad = rate * 3 // 10  # keep ~300 ms of context so Whisper does not clip word edges
+        pad = rate * 3 // 10  # keep ~300 ms of context around the word edges
         lo, hi = max(0, segs[0][0] - pad), min(len(pcm), segs[-1][1] + pad)
-        self.stt = stt or self.stt or FasterWhisperSTT()
-        tr = self.stt.transcribe_bytes(pcm[lo:hi].tobytes(), rate)
+        tr = recognizer.transcribe_bytes(pcm[lo:hi].tobytes(), rate)
         res = (on_transcript(tr["text"]) if on_transcript is not None else
                self.process_transcript(tr["text"], from_voice=True, **process_kwargs))
         res["stt"] = {k: tr[k] for k in ("text", "elapsed_ms", "engine", "offline", "persisted_audio", "duration_s")}

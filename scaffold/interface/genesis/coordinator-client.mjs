@@ -7,6 +7,40 @@ import {createKioskTransport, hasKioskBridge, kioskReq, pollKiosk} from './kiosk
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1'])
 
+// Match Python casefold equality for filenames. Expand letters per code point
+// so a final sigma does not depend on its neighbours. Dotless i stays distinct.
+function selectionKey(name) {
+  return Array.from(name, c => c === 'ı' ? c : c.toLowerCase().toUpperCase().toLowerCase()).join('')
+}
+
+// Display the real selection in the desk. Only the private copy is renamed
+// when its punctuation or length exceeds the coordinator's filename grammar.
+function inputNames(files) {
+  const originals = new Set()
+  for (const {name} of files) {
+    if (typeof name !== 'string' || !/^[\p{L}\p{N}_\- ()@+,.'\[\]&#%!=;’–—]{1,220}$/u.test(name) ||
+        /^[ .]|[ .]$/.test(name) || /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³]) *(?:\.|$)/i.test(name) ||
+        new TextEncoder().encode(name).length > 255)
+      throw Error('Choose files with distinct, plain names and no folder paths.')
+    const key = selectionKey(name)
+    if (originals.has(key)) throw Error('Choose files with distinct, plain names and no folder paths.')
+    originals.add(key)
+  }
+  let serial = 0
+  return files.map(({name}) => {
+    if (/^[\p{L}\p{N}_\- ()@+,.'\[\]]{1,114}$/u.test(name) && new TextEncoder().encode(name).length <= 220)
+      return name
+    const ext = name.match(/\.[a-z0-9]{1,16}$/i)?.[0]
+    if (!ext) throw Error('Choose a file with a standard extension.')
+    let alias
+    // Mirror Python re.I, including long s and dotted/dotless i, before aliasing.
+    const prefix=/(?:screen[ _.-]*(?:shot|capture|grab)|w[iİı]ndow[ _.-]*capture)/iu.test(name)?'screenshot-':'selection-'
+    do { alias = prefix + (++serial) + ext } while (originals.has(selectionKey(alias)))
+    originals.add(selectionKey(alias))
+    return alias
+  })
+}
+
 function bytesToBase64(input) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input)
   if (typeof Buffer === 'function') return Buffer.from(bytes).toString('base64')
@@ -35,7 +69,9 @@ export function readCoordinatorMeta(doc = globalThis.document, loc = globalThis.
 
 export function createCoordinatorClient({doc = globalThis.document, loc = globalThis.location, fetchImpl, kioskTransport} = {}) {
   const meta = readCoordinatorMeta(doc, loc)
-  const kiosk = kioskTransport ?? (hasKioskBridge(doc) ? createKioskTransport({doc}) : null)
+  // The isolated adapter is initially inert and may be armed after the page starts.
+  const marked = !meta && ['0', '1'].includes(doc?.documentElement?.getAttribute?.('data-hg-kiosk'))
+  const kiosk = kioskTransport ?? (marked ? createKioskTransport({doc}) : null)
   const offlineErr = () => Error('Offline mode: no local HIVE Coordinator')
 
   async function req(path, {method = 'GET', body, rawResponse = false} = {}) {
@@ -62,6 +98,24 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     return rawResponse ? res : res.json()
   }
 
+  async function selectedInputs(files,current,allowEmpty=false) {
+    if(kiosk || !meta)throw offlineErr()
+    if(!Array.isArray(files)||(!files.length&&!allowEmpty)||files.length>16||
+       files.some(f=>!Number.isSafeInteger(f?.size)||f.size<=0)||
+       files.reduce((n,f)=>n+f.size,0)>8*1024*1024)
+      throw Error('Select up to 16 nonempty files totaling 8 MiB or less.')
+    const inputs=[], names=inputNames(files)
+    for(const [index,file] of files.entries()){
+      if(!current())throw Error('Request changed. Select the files again.')
+      const data=await file.arrayBuffer()
+      if(file.size!==data.byteLength)throw Error('The file changed. Select it again.')
+      if(!current())throw Error('Request changed. Select the files again.')
+      inputs.push({name:names[index],b64:bytesToBase64(data)})
+    }
+    if(!current())throw Error('Request changed. Try again.')
+    return inputs
+  }
+
   // Focus 17 (plan §3.3): listeners hear 'profile' or 'guest' after a successful switch, guest enter or guest exit.
   const profileListeners = []
   const announce = reason => out => {
@@ -73,7 +127,16 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
 
   return {
     isLive: () => meta !== null || !!kiosk?.isLive?.(),
-    get baseUrl() { return meta?.baseUrl ?? (kiosk?.isLive?.() ? 'kiosk://native' : null) },
+    isKiosk: () => !!kiosk,
+    // Install a consumer once, even if WebKit arms the document after startup.
+    whenReady(fn) {
+      if (kiosk?.whenReady) return kiosk.whenReady(fn)
+      if (meta || kiosk?.isLive?.()) fn()
+      return () => {}
+    },
+    // A slow read cannot remove the native draft dialog. Only the installed
+    // adapter can forward a fresh gesture, and GTK checks its own connection.
+    get baseUrl() { return meta?.baseUrl ?? (kiosk && (hasKioskBridge(doc) || kiosk.isLive?.()) ? 'kiosk://native' : null) },
     kioskResync: () => (kiosk ? kiosk.resync() : Promise.reject(offlineErr())),
     health: () => req('/api/health'),
     snapshot: () => req('/api/snapshot'),
@@ -93,15 +156,16 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     pauseBatch: id => req(`/api/tasks/${encodeURIComponent(id)}/batch/pause`, {method: 'POST'}),
     resumeBatch: id => req(`/api/tasks/${encodeURIComponent(id)}/batch/resume`, {method: 'POST'}),
     revokeTask: id => req(`/api/tasks/${encodeURIComponent(id)}/revoke`, {method: 'POST'}),
+    cancelIntent: id => req(`/api/tasks/${encodeURIComponent(id)}/revoke`, {method: 'POST'}),
     async downloadOutput(id, itemId) {
       const res = await req(`/api/tasks/${encodeURIComponent(id)}/outputs/${encodeURIComponent(itemId)}`, {rawResponse: true})
       const buf = new Uint8Array(await res.arrayBuffer())
       const type = res.headers?.get?.('content-type') || 'application/octet-stream'
       return {bytes: buf, type, blob: typeof Blob === 'function' ? new Blob([buf], {type}) : null}
     },
-    saveTile: (id, name, editable = []) => req(`/api/tasks/${encodeURIComponent(id)}/tile`, {method: 'POST', body: {name, editable}}),
+    saveTile: (id, name, editable, expectedParams) => req(`/api/tasks/${encodeURIComponent(id)}/tile`, {method: 'POST', body: {name, editable, expected_params: expectedParams}}),
     listTiles: () => req('/api/tiles'),
-    async runTile(tileId, files, goal) {
+    async runTile(tileId, files, goal, params) {
       const payloadFiles = []
       for (const f of files) {
         let b64
@@ -112,14 +176,41 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
         else throw Error('Missing file bytes')
         payloadFiles.push({name: f.name || 'photo.png', data_b64: b64})
       }
-      return req(`/api/tiles/${encodeURIComponent(tileId)}/run`, {method: 'POST', body: {goal, files: payloadFiles}})
+      return req(`/api/tiles/${encodeURIComponent(tileId)}/run`, {method: 'POST', body: {goal, files: payloadFiles, params}})
     },
     listRoles: () => req('/api/roles'),
     registerRole: role => req('/api/roles', {method: 'POST', body: role}),
     setPresenter: presenter => req('/api/presenter', {method: 'PUT', body: {presenter}}),
     submitProposal: proposal => req('/api/harmonia/proposals', {method: 'POST', body: proposal}),
     // COMP-09 / COMP-10 Intent Bar, Resource Profiles, App Bridge, Model Packs & BYOK dry preview
-    planIntent: (text, dataClass = 'P0') => req('/api/comp/intent/plan', {method: 'POST', body: {text, data_class: dataClass}}),
+    circles: () => req('/api/circles'),
+    circleAction: body => req('/api/circles', {method:'POST',body}),
+    composeIntent: async (text, files=[], current=()=>true, settings) => {
+      const inputs=await selectedInputs(files,current,Boolean(settings))
+      if(!current())throw Error('Request changed. Try again.')
+      return req('/api/comp/intent/compose',{method:'POST',body:{
+        text,data_class:'P0',...(inputs.length?{input_files:inputs}:{}),...(settings?{arguments:settings}:{})
+      }})
+    },
+    planIntent: (text, dataClass = 'P0', parent) => req('/api/comp/intent/plan', {method: 'POST', body: {text, data_class: dataClass, ...(parent?{parent_task_id:parent}:{})}}),
+    async planRecipe(recipe, options={}, current=()=>true) {
+      const {circle_use_id,input_files,parent_task_id}=options
+    if(parent_task_id&&(circle_use_id||recipe?.action==='circle_slot'))throw Error('Reopen this tool in Circles.')
+      if(recipe?.action==='circle_slot'){
+        if(!circle_use_id)throw Error('Reopen this tool in Circles.')
+        const inputs=await selectedInputs(input_files,current)
+        if(!current())throw Error('Request changed. Try again.')
+        return req('/api/comp/intent/compose',{method:'POST',body:{recipe,circle_use_id,input_files:inputs}})
+      }
+      if(input_files!==undefined)throw Error('The selected tool does not take files.')
+      return req('/api/comp/intent/plan',{method:'POST',body:{recipe,...(circle_use_id?{circle_use_id}:{}),...(parent_task_id?{parent_task_id}:{})}})
+    },
+    intentJob: id => req('/api/comp/intent/jobs/'+encodeURIComponent(id)),
+    async intentOutput(id){
+      const res=await req('/api/comp/intent/jobs/'+encodeURIComponent(id)+'/output',{rawResponse:true})
+      const type=(res.headers.get('content-type')||'application/octet-stream').split(';')[0]
+      return {bytes:new Uint8Array(await res.arrayBuffer()),type}
+    },
     confirmIntent: (proposalId, inputModality, planSha256) => req('/api/comp/intent/confirm', {method: 'POST', body: {proposal_id: proposalId, input_modality: inputModality, plan_sha256: planSha256}}),
     compProfileStatus: () => req('/api/comp/profiles/status'),
     switchCompProfile: profile => req('/api/comp/profiles/switch', {method: 'POST', body: {profile}}),
@@ -130,8 +221,10 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     harmoniaOverride: (kind, provenanceId = null, ruleId = null) => req('/api/harmonia/override', {method: 'POST', body: {kind, provenance_id: provenanceId, rule_id: ruleId}}),
     harmoniaState: patch => req('/api/harmonia/state', {method: 'POST', body: patch}),
     harmoniaFlush: () => req('/api/harmonia/flush', {method: 'POST'}),
-    harmoniaIntent: (intent, doneWhen = '') => req('/api/harmonia/intent', {method: 'POST', body: {intent, done_when: doneWhen}}),
-    harmoniaCloseIntent: (id, outcome = 'done') => req('/api/harmonia/intent/close', {method: 'POST', body: {id, outcome}}),
+    harmoniaIntent: (intent, doneWhen = '', {profile_generation, stop_generation} = {}) =>
+      req('/api/harmonia/intent', {method: 'POST', body: {intent, done_when: doneWhen, profile_generation, stop_generation}}),
+    harmoniaCloseIntent: (id, outcome = 'done', {profile_generation, stop_generation} = {}) =>
+      req('/api/harmonia/intent/close', {method: 'POST', body: {id, outcome, profile_generation, stop_generation}}),
     stopNow: () => req('/api/stop', {method: 'POST'}),
 
     // HV4 / Focus 3 endpoints. All go through `req`, so they stay dormant on
@@ -153,6 +246,7 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
 
     // Focus 4 / Charter H2-H5 / HV4-05 Voice, State Engine, Wind-Down & Audio Studio endpoints.
     voiceStatus: () => req('/api/voice/status'),
+    voiceDraft: (bytes,generation) => req('/api/voice/utterance', {method:'POST',body:{mode:'draft',audio_b64:bytesToBase64(bytes),sample_rate:16000,generation}}),
     sendVoiceCommand: (text, activeSelection = null) => req('/api/voice/command', {method: 'POST', body: {text, active_selection: activeSelection}}),
     sendVoiceUtterance: (audioB64, activeSelection = null, sampleRate = 16000) => req('/api/voice/utterance', {method: 'POST', body: {audio_b64: audioB64, active_selection: activeSelection, sample_rate: sampleRate}}),
     speakVoice: (text, maxSentences = 2) => req('/api/voice/speak', {method: 'POST', body: {text, max_sentences: maxSentences}}),
@@ -164,12 +258,30 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     harmoniaDigest: () => req('/api/harmonia/digest'),
     harmoniaWindDown: (body = {}) => req('/api/harmonia/wind-down', {method: 'POST', body}),
     harmoniaIntentReadback: () => req('/api/harmonia/intent/readback'),
-    async uploadAudio(name, bytesOrB64) {
+    audioStatus: () => req('/api/audio/status'),
+    async audioOutput(id) {
+      if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,96}$/.test(id)) throw Error('Invalid audio result.')
+      const res = await req('/api/audio/results/'+id, {rawResponse:true})
+      const mime = res.headers.get('content-type')?.split(';')[0]
+      if (!['audio/wav','audio/x-wav','audio/mpeg','audio/ogg','audio/flac'].includes(mime)) throw Error('Unexpected audio format.')
+      const length = Number(res.headers.get('content-length'))
+      const expected = res.headers.get('x-content-sha256')
+      if (!Number.isSafeInteger(length) || length <= 0 || length > 32*1024*1024 || !/^[a-f0-9]{64}$/.test(expected)) {
+        throw Error('Unverified audio output.')
+      }
+      const blob = await res.blob()
+      if (blob.size !== length) throw Error('Unexpected audio size.')
+      const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
+      const hex = [...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,'0')).join('')
+      if (hex !== expected) throw Error('Audio checksum mismatch.')
+      return blob
+    },
+    async uploadAudio(name, bytesOrB64, ticket={}) {
       let b64
       if (typeof bytesOrB64 === 'string') b64 = bytesOrB64
       else if (bytesOrB64 && typeof bytesOrB64.arrayBuffer === 'function') b64 = bytesToBase64(await bytesOrB64.arrayBuffer())
       else b64 = bytesToBase64(bytesOrB64)
-      return req('/api/audio/upload', {method: 'POST', body: {name, data_b64: b64}})
+      return req('/api/audio/upload', {method: 'POST', body: {...ticket, name, data_b64: b64}})
     },
     audioEdl: body => req('/api/audio/edl', {method: 'POST', body}),
     audioHum: (body = {}) => req('/api/audio/hum', {method: 'POST', body}),
@@ -181,6 +293,14 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     learningRollback: (body = {}) => req('/api/learning/rollback', {method: 'POST', body}),
     sandboxCheck: (body = {}) => req('/api/sandbox/check', {method: 'POST', body}),
     skillsList: () => req('/api/skills/list'),
+    listLocalTools: async ({withEngines=false}={}) => {
+      const get=offset=>req('/api/factory/catalog?offset='+offset+'&limit=200')
+      const first=await get(0)
+      const items=[...first.items]
+      for(let i=200;i<Math.min(620,first.matching||0);i+=200)items.push(...(await get(i)).items)
+      const tools=items.filter(item=>item.operation)
+      return withEngines&&Array.isArray(first.creator_engines) ? [...tools,...first.creator_engines] : tools
+    },
     factoryCatalog: (q = '') => req(q ? `/api/factory/catalog?q=${encodeURIComponent(q)}` : '/api/factory/catalog'),
     tutorLesson: (body = {}) => req('/api/tutor/lesson', {method: 'POST', body}),
     factoryMesh: (body = {}) => req('/api/factory/mesh', {method: 'POST', body}),
@@ -559,7 +679,11 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
                   if (!line.startsWith('data:')) continue
                   const jsonStr = line.slice(5).trim()
                   if (!jsonStr) continue
-                  try { onEvent(JSON.parse(jsonStr)) } catch {}
+                  try {
+                    const event = JSON.parse(jsonStr)
+                    if (event.type === 'profile_changed') announce('profile')()
+                    onEvent(event)
+                  } catch {}
                 }
               }
             }
@@ -579,23 +703,5 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
         try { controller?.abort() } catch {}
       }
     },
-  }
-}
-
-export function createIntentConfirmHandler({coordinator, proposalId, planSha256, onStatus} = {}) {
-  // Note: e?.isTrusted === true is a client-side interaction guard, not server-side attestation.
-  return e => {
-    if (!e || e.isTrusted !== true) {
-      onStatus?.('Approval refused: requires a real keyboard or pointer interaction.')
-      return Promise.resolve(false)
-    }
-    const modality = e.detail === 0 ? 'keyboard' : 'pointer'
-    return Promise.resolve(coordinator.confirmIntent(proposalId, modality, planSha256)).then(() => {
-      onStatus?.(`Plan approved (${modality}).`)
-      return true
-    }, err => {
-      onStatus?.(`Approval refused: ${err?.message || String(err)}`)
-      return false
-    })
   }
 }

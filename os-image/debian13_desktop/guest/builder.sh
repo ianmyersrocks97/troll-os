@@ -122,6 +122,12 @@ else
 fi
 PRIVKEY_HITS=$(wc -l < /tmp/key-paths)
 [ "$PRIVKEY_HITS" = 0 ]
+if [ -f /t/usr/share/hexgenie/local-tools.lock ]; then
+  # dpkg can exit successfully even when it reports missing files on stdout.
+  PACK_DIFF=$(chroot /t dpkg --verify pocketsphinx-en-us)
+  test -z "$PACK_DIFF"
+  step speech-package-verified
+fi
 DPKG_II=$(chroot /t dpkg-query -W -f '${db:Status-Abbrev}\n' | grep -c '^ii' || true)
 DPKG_BAD=$(chroot /t dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | grep -vc '^ii' || true)
 OSREL=$(. /t/etc/os-release; echo "$VERSION_CODENAME")

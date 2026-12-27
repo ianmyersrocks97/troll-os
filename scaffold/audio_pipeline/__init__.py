@@ -3,7 +3,7 @@
 Charter enforcement:
 - 1A (Finite containers): Bounded PlaybackQueue (max_items=100, END_OF_QUEUE marker),
   bounded edit lists, note lists, and caption segment collections.
-- 3A (On-device state): P0 audio stays strictly local; offline faster-whisper enforced.
+- 3A (On-device state): P0 audio stays local. Captions require verified offline recognition.
 - 3B (Graceful degradation): 100% offline; zero network calls; $0 spend.
 - 5A (Inspectable triggers): Every operation emits structured provenance with SHA-256 hashes.
 - M1 (One door): Never plays audio directly or overwrites originals; emits structured

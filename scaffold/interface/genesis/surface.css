@@ -64,6 +64,19 @@ h3{font-size:.95em;letter-spacing:.08em;text-transform:uppercase;color:var(--gol
 #content p{margin:.5em 0}
 small,.quiet,summary,.line>span+span{color:var(--muted)}
 #notice{color:var(--alt);margin-top:.8em}
+#genieResult{padding:.9em 1.1em;margin-bottom:.65em;border:1px solid var(--edge);border-left:.25em solid var(--accent);background:var(--panel);max-height:68dvh;overflow:auto;overflow-wrap:anywhere}
+#genieResult strong{color:var(--accent);display:block;margin-bottom:.4em}
+#genieResult .row{margin-top:.4em}
+.geniePreview{margin-top:.7em}
+.geniePreview pre{white-space:pre-wrap;font:inherit}
+.geniePreview :is(audio,img,video){display:block;max-width:100%;max-height:30dvh;margin:auto}
+.geniePreview .modelView{display:block;width:min(100%,51.8dvh);height:auto;aspect-ratio:68/42;margin:auto;touch-action:none;cursor:grab;border-radius:1rem;background:radial-gradient(ellipse at 46% 45%,#283e50 0%,#142436 52%,#08111c 100%)}
+.geniePreview .modelView:active{cursor:grabbing}
+.modelTools{text-align:center}
+.modelTools .row{justify-content:center}
+.modelTools [aria-pressed=true],#genieResult .primary{color:var(--void);background:var(--accent)}
+.modelTools button{min-width:2.75em}
+#genieResult .primary:hover{background:var(--ink)}
 /* A cleared status can still be the keyboard landing point after a deletion.
    Hiding a focused status sends the next Tab back to the top of the desk. */
 #notice:empty:not(:focus){display:none}
@@ -154,3 +167,40 @@ body[data-page=forge] #heart{width:95%;height:95%}
   html:has(body[data-page=forge]){scroll-padding-top:calc(min(52vw,clamp(10rem,25svh,15rem)) + 1.6rem)}
   body[data-page=forge] #figure{position:sticky;top:0;z-index:5;border-bottom:1px dashed var(--line)}
 }
+
+#genieAttach{font-size:1.12em;line-height:1;min-width:2em}
+#genieStart{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;margin:.32em auto 0;gap:.4em;font-size:.88em}
+#genieStart button{border-bottom:1px solid var(--edge);min-height:44px;letter-spacing:.01em}
+#genieStart button:last-child{color:var(--gold)}
+#genieStart button:last-child:hover{color:var(--void)}
+body.open #genieStart,body:has(#genieResult:not([hidden]),#genieFiles:not([hidden]),#heart[aria-expanded=true]) #genieStart{display:none}
+body:not(.open):has(#genieStart) #stage{height:clamp(15rem,52dvh,62rem)}
+body:not(.open):has(#genieResult:not([hidden])) #stage{height:clamp(5rem,13dvh,12rem)}
+body:not(.open):has(#genieResult:not([hidden])) #heart{max-width:15dvh}
+body:not(.open):has(#genieResult:not([hidden])) #response{max-height:3em;overflow:auto}
+body:not(.open):has(#genieResult:not([hidden])) footer{margin-top:.1em}
+body:not(.open):has(#genieResult:not([hidden])) header{padding-top:.55em;padding-bottom:.3em}
+#genieStart.fileTarget,#prompt.fileTarget{outline:2px dashed var(--alt);outline-offset:2px;background:var(--panel)}
+.creationHistory p{margin:.55em 0;overflow-wrap:anywhere}
+.creationHistory .row{gap:.25em 1ch}
+.creationHistory .versionDelta{color:var(--alt)}
+.creationHistory .colorChip{display:inline-block;vertical-align:middle;width:1em;height:1em;border:1px solid var(--ink);margin-left:.4em}
+.creationHistory .versionList{padding-block:.15em}
+.creationHistory .versionEntry .row{margin-bottom:.35em}
+.versionEntry{border-top:1px dashed var(--edge);padding-block:.25em}
+.versionEntry p:first-child{color:var(--gold)}
+@media(max-width:500px){.creationHistory .row button,#genieStart button{padding-inline:.45em}#genieStart{gap:.1em;font-size:.86em}}
+#genieFiles{margin-bottom:.5em;max-height:22dvh;overflow:auto;overflow-wrap:anywhere}
+#genieFiles button{border:1px solid var(--edge);margin:.3em .3em 0 0}
+.toolPicker{margin:1em 0;border-block:1px solid var(--edge)}
+.toolPicker summary{padding:.72em .15em;color:var(--accent);cursor:pointer}
+.toolPicker input{max-width:100%;width:100%;min-height:2.4em}
+.toolMatches{max-height:45dvh;overflow:auto;overscroll-behavior:contain}
+.toolHit{padding:.3em .5em;border-top:1px dashed var(--edge)}
+.toolHit[open]{margin:.25em 0 .6em;border-left:3px solid var(--accent)}
+.toolHit summary{color:var(--fg,inherit)}
+.toolHit .toolPhrase{padding:.7em .85em;border-inline-start:2px solid var(--accent);line-height:1.5;overflow-wrap:anywhere;user-select:text}
+.toolHit .row,.toolPicker>.row{flex-wrap:wrap}
+.toolPicker>.row{margin-block:.6em}
+.geniePreview pre{overflow-wrap:anywhere;max-height:35dvh;overflow:auto}
+@media(max-width:440px){#prompt #go{padding-inline:.25em}#genieAttach{min-width:1.6em;padding-inline:.18em}#prompt #genieSpeak{padding-inline:.32em}}

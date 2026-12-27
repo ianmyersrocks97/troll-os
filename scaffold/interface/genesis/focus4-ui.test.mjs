@@ -9,6 +9,7 @@ import { createAudioPanel } from './audio-panel.mjs'
 
 // ---- Minimal DOM stub ----
 const elements = {}
+const audioStatus = async () => ({ok:true, can_mutate:true, profile_generation:3, stop_generation:2})
 function textOf(k){
   if (k == null) return ''
   if (typeof k === 'string') return k
@@ -104,14 +105,16 @@ test('playEarcon: no AudioContext returns false silently', () => {
 
 test('barge-in preserves api.state.activeSelection across voice <-> text', async () => {
   const activeSelection = { label: 'Document A', id: 'sel-1' }
+  const order = []
   let bargeInArg = null
   let cmdArg = null
   const api = {
     state: { activeSelection },
+    stopLocal(){order.push('clear')},
     coordinator: {
       isLive: () => true,
       voiceStatus: async () => ({ voice_state: 'idle', rotation: 'ACTIVE', solar: 'morning' }),
-      voiceBargeIn: async (sel) => { bargeInArg = sel; return { ok: true } },
+      voiceBargeIn: async (sel) => { order.push('post'); bargeInArg = sel; return { ok: true } },
       sendVoiceCommand: async (text, sel) => { cmdArg = sel; return { ok: true } },
       speakVoice: async () => ({ ok: true }),
       sendVoiceUtterance: async () => ({ ok: true }),
@@ -133,6 +136,7 @@ test('barge-in preserves api.state.activeSelection across voice <-> text', async
 
   // Barge-in stop receives activeSelection and never discards it.
   await document.getElementById('hgVoiceStopBtn').click()
+  assert.deepEqual(order, ['clear','post'])
   assert.deepEqual(bargeInArg, activeSelection, 'barge-in received activeSelection')
   assert.deepEqual(api.state.activeSelection, activeSelection, 'activeSelection not discarded by barge-in')
 
@@ -204,14 +208,23 @@ test('audio EDL add_trim -> undo -> render coordinator calls', async () => {
     state: { activeSelection: null },
     coordinator: {
       isLive: () => true,
-      uploadAudio: async (name, b64) => { calls.push(['uploadAudio', name]); return { ok: true } },
-      audioEdl: async (body) => { calls.push(['audioEdl', body]); return { ok: true } },
+      audioStatus,
+      uploadAudio: async (name, b64) => { calls.push(['uploadAudio', name]); return { ok: true, track_id:'audio-test' } },
+      audioEdl: async body => {
+        calls.push(['audioEdl', body])
+        return body.op==='render' ? {ok:true,task_id:'audio-1',output_url:true} : {ok:true}
+      },
+      audioOutput: async () => new Blob(['audio'], {type:'audio/wav'}),
       audioHum: async () => ({ notes: [{ note: 'C4', confidence: 0.9 }] }),
       audioNarration: async () => ({ cleaned: true, level: 'normal', captions: [] }),
     },
   }
   const { panel } = createAudioPanel(api)
   panel()
+  const pick = document.getElementById('hgAudioFileInput')
+  pick.files = [{name:'test.wav', arrayBuffer:async()=>new ArrayBuffer(24)}]
+  await pick.onchange()
+  assert.deepEqual(calls.shift(), ['uploadAudio','test.wav'])
   document.getElementById('hgAudioEdlStart').value = '1'
   document.getElementById('hgAudioEdlEnd').value = '3'
   document.getElementById('hgAudioEdlGain').value = '0.5'
@@ -220,6 +233,7 @@ test('audio EDL add_trim -> undo -> render coordinator calls', async () => {
   await document.getElementById('hgAudioRenderBtn').click()
   assert.equal(calls.length, 3)
   assert.equal(calls[0][0], 'audioEdl')
+  assert.ok(calls.every(([,body]) => body.profile_generation === 3 && body.stop_generation === 2 && body.track_id === 'audio-test'))
   assert.equal(calls[0][1].op, 'trim')
   assert.equal(calls[0][1].start, 1)
   assert.equal(calls[0][1].end, 3)
@@ -309,7 +323,8 @@ test('audioMime mappings, 64-item eviction revocation, live upload Blob URL & er
       state: { activeSelection: null },
       coordinator: {
         isLive: () => true,
-        uploadAudio: async () => ({ ok: true, track: { duration_s: 2.5 } }),
+        audioStatus,
+        uploadAudio: async () => ({ ok: true, track_id:'audio-test', track: { duration_s: 2.5 } }),
       },
     }
     const { panel: liveOkPanel } = createAudioPanel(liveOkApi)
@@ -328,6 +343,7 @@ test('audioMime mappings, 64-item eviction revocation, live upload Blob URL & er
       state: { activeSelection: null },
       coordinator: {
         isLive: () => true,
+        audioStatus,
         uploadAudio: async () => { throw new Error('disk full') },
       },
     }
@@ -347,6 +363,86 @@ test('audioMime mappings, 64-item eviction revocation, live upload Blob URL & er
   }
 })
 
+test('STOP through audio reads, pending upload and late narration erases private results', async () => {
+  const wait = () => {
+    let resolve, reject
+    const promise = new Promise((r,j) => {resolve=r; reject=j})
+    return {promise,resolve,reject}
+  }
+  const select = (read) => {
+    const field = document.getElementById('hgAudioFileInput')
+    field.files = [{name:'Private.wav',size:16,arrayBuffer:read}]
+    return field.onchange()
+  }
+  const uploads = [], read = wait(), started = wait(), transfer = wait(), transferred = wait()
+  const narration = wait(), cleaning = wait()
+  const coord = {
+    isLive:()=>true, audioStatus,
+    uploadAudio:async (name,data,guard) => {
+      assert.deepEqual(guard,{profile_generation:3,stop_generation:2})
+      uploads.push(name)
+      if (uploads.length === 1) { transferred.resolve(); return transfer.promise }
+      return {ok:true,track_id:'track-2'}
+    },
+    audioNarration:async () => {cleaning.resolve(); return narration.promise},
+    audioHum:async () => ({notes:[{note:'C4'}]}),
+  }
+  const api = createAudioPanel({coordinator:coord})
+  api.panel()
+  const early = select(() => {started.resolve(); return read.promise})
+  await started.promise
+  api.reset()
+  read.resolve(new ArrayBuffer(16))
+  await early
+  assert.equal(uploads.length,0)
+
+  const mid = select(async()=>new ArrayBuffer(16))
+  await transferred.promise
+  api.reset()
+  transfer.resolve({ok:true,track_id:'track-1'})
+  await mid
+  assert.equal(elements.hgAudioPlayer.src,'')
+  assert.equal(elements.hgAudioQueueOut.textContent,'')
+  await select(async()=>new ArrayBuffer(16))
+  const url = elements.hgAudioPlayer.src
+  assert.match(url,/^blob:/)
+  await elements.hgAudioHumBtn.click()
+  assert.match(elements.hgAudioHumOut.textContent,/C4/)
+  const late = elements.hgAudioNarrationBtn.click()
+  await cleaning.promise
+  elements.hgAudioLoopStart.value = '7'
+  api.reset()
+  elements.notice.textContent = 'Another profile'
+  narration.reject(Error('Private.wav'))
+  await late
+  for (const id of ['hgAudioQueueOut','hgAudioHumOut','hgAudioEdlOut','hgAudioNarrationOut','hgAudioResultOut']) {
+    assert.equal(elements[id].textContent,'')
+  }
+  assert.equal(elements.hgAudioLoopStart.value,'')
+  assert.equal(elements.hgAudioPlayer.src,'')
+  assert.equal(elements.notice.textContent,'Another profile')
+  await assert.rejects(()=>fetch(url))
+})
+
+test('guest audio and a changed profile between status reads never publish a recording', async () => {
+  let generation = 7, guest = true, reads = 0
+  const api = createAudioPanel({coordinator:{
+    isLive:()=>true,
+    audioStatus:async()=>({can_mutate:!guest,profile_generation:generation,stop_generation:0}),
+    uploadAudio:async()=>{generation++;return {track_id:'old'}},
+  }})
+  api.panel()
+  const input = elements.hgAudioFileInput
+  input.files = [{name:'private.wav',arrayBuffer:async()=>{reads++;return new ArrayBuffer(64)}}]
+  await input.onchange()
+  assert.equal(reads,0)
+  guest = false
+  await input.onchange()
+  assert.equal(reads,1)
+  assert.equal(elements.hgAudioQueueOut.textContent,'')
+  assert.equal(elements.hgAudioPlayer.src,'')
+})
+
 test('Settings privacy copy accurately reflects local opt-in voice', () => {
   const placesSrc = readFileSync(new URL('./places.mjs', import.meta.url), 'utf8')
   assert.ok(
@@ -357,4 +453,77 @@ test('Settings privacy copy accurately reflects local opt-in voice', () => {
     !placesSrc.includes('No external accounts, microphone'),
     'stale microphone copy removed from places.mjs',
   )
+})
+
+test('Audio Studio revokes old copies on edit, undo, failed render and lost profile access', async () => {
+  let error = null, denied = false
+  const produced = {ok:true, cleaned:true, output_url:true, task_id:'audio-2', srt:'Private text'}
+  const coordinator = {
+    isLive:()=>true, audioStatus,
+    uploadAudio:async()=>({ok:true,track_id:'track-1'}),
+    audioHum:async()=>({notes:[{note:'C4'}]}),
+    audioEdl:async body=>{
+      if (body.op !== 'render') return {ok:true}
+      if (denied) throw Object.assign(Error('Unavailable'), {status:503})
+      return produced
+    },
+    audioNarration:async()=>produced,
+    audioOutput:async()=>{
+      if(error)throw error
+      return new Blob(['private'],{type:'audio/wav'})
+    },
+  }
+  const api=createAudioPanel({coordinator})
+  api.panel()
+  const picker=elements.hgAudioFileInput, player=elements.hgAudioPlayer
+  picker.files=[{name:'Personal.wav',arrayBuffer:async()=>new ArrayBuffer(10)}]
+  await picker.onchange()
+  const source=player.src
+  const render=async()=>{
+    error=null;denied=false
+    await elements.hgAudioRenderBtn.click()
+    assert.match(elements.hgAudioResultOut.textContent,/Save the working copy/)
+    assert.notEqual(player.src,source)
+    return player.src
+  }
+  const stale=async url=>{
+    assert.equal(elements.hgAudioResultOut.textContent,'')
+    assert.equal(elements.hgAudioNarrationOut.textContent,'')
+    assert.doesNotMatch(elements.hgAudioEdlOut.textContent,/Rendered/)
+    assert.equal(player.src,source)
+    await assert.rejects(()=>fetch(url))
+  }
+  let old=await render()
+  await elements.hgAudioTrimBtn.click()
+  await stale(old)
+  old=await render()
+  await elements.hgAudioUndoBtn.click()
+  await stale(old)
+  old=await render()
+  denied=true
+  await elements.hgAudioRenderBtn.click()
+  await stale(old)
+  old=await render()
+  error=Error('Invalid checksum')
+  await elements.hgAudioNarrationBtn.click()
+  await stale(old)
+  old=await render()
+  await elements.hgAudioHumBtn.click()
+  assert.match(elements.hgAudioHumOut.textContent,/C4/)
+  error=Object.assign(Error('Not found'), {status:404})
+  await elements.hgAudioRenderBtn.click()
+  assert.equal(player.src,'')
+  for(const id of ['hgAudioQueueOut','hgAudioHumOut','hgAudioEdlOut','hgAudioNarrationOut','hgAudioResultOut']){
+    assert.equal(elements[id].textContent,'')
+  }
+  await assert.rejects(()=>fetch(old))
+  await assert.rejects(()=>fetch(source))
+})
+
+test('Barge-in clears local sessions synchronously while disconnected', () => {
+  let stopped=false
+  const {panel}=createVoicePanel({state:{},coordinator:{isLive:()=>false},stopLocal(){stopped=true}})
+  panel()
+  elements.hgVoiceStopBtn.click()
+  assert.equal(stopped,true)
 })

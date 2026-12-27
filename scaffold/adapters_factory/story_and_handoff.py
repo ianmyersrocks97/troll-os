@@ -24,7 +24,7 @@ import sqlite3
 import tempfile
 from typing import Any
 
-from scaffold.adapters_factory.media_3d import confine_path
+from scaffold.adapters_factory.media_paths import confine_path
 from scaffold.gateway import vram_swap
 
 CHARTER_SECTION = "§12"

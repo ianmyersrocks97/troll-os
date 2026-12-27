@@ -19,7 +19,7 @@ import zipfile
 
 from fastapi import APIRouter, HTTPException, Request
 
-from scaffold.adapters_factory.media_3d import UnsafeMediaPathError
+from scaffold.adapters_factory.media_paths import UnsafeMediaPathError
 from scaffold.docs_pipeline.ingest import UnsafePathError
 from scaffold.docs_pipeline.office_studio import (
     BackendUnavailableError,

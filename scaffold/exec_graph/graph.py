@@ -27,7 +27,7 @@ from urllib.request import url2pathname
 
 import jsonschema
 
-from scaffold.adapters_factory.media_3d import confine_path, sha256_file
+from scaffold.adapters_factory.media_paths import confine_path, sha256_file
 
 HANDSFREE_LEVEL = "H0"
 DATA_CLASS_MAX = "P1"

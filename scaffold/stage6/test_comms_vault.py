@@ -64,6 +64,24 @@ TEST_KDF_ITERS = 2_000  # Explicit test-only override; production KDF_ITERATIONS
 # ============================================================================================
 
 
+def test_first_open_rolls_back_partial_schema_and_retries(tmp_path, monkeypatch):
+    db = tmp_path / "comms_vault_default.sqlite"
+    with monkeypatch.context() as patch:
+        patch.setattr(cv_mod, "_COMMS_SCHEMA", cv_mod._COMMS_SCHEMA + "\nCREATE TABLE incomplete (")
+        with pytest.raises(sqlite3.OperationalError):
+            CommsVault(tmp_path)
+    connection = sqlite3.connect(db)
+    try:
+        assert connection.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+        assert not connection.execute("SELECT name FROM sqlite_schema").fetchall()
+    finally:
+        connection.close()
+    initial = CommsVault(tmp_path).status()
+    assert len(initial["counts"]) == 6 and not any(initial["counts"].values())
+    assert not initial["vault_exists"] and not initial["unlocked"] and not initial["accounts_enabled"]
+    assert CommsVault(tmp_path).status() == initial
+
+
 class TestStaticAndCryptoInvariants:
     def test_zero_sqlcipher_or_network_imports_and_production_kdf(self) -> None:
         assert HANDSFREE_LEVEL == "H3"

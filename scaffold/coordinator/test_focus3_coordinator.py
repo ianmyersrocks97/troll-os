@@ -335,7 +335,10 @@ def test_live_firewall_stop_offline_guild_rank_and_graceful_exit(tmp_path):
         # 9. /api/stop latches STOP and blocks subsequent write mutations; clear-stop is user-only
         stop_res = client.post("/api/stop", headers=user_hdrs)
         assert stop_res.status_code == 200 and stop_res.json()["stopped"] is True
-        assert client.post("/api/tasks", headers=user_hdrs, json={"goal": "Should block"}).status_code == 403
+        tasks_before = client.get("/api/tasks", headers=user_hdrs).json()["tasks"]
+        blocked = client.post("/api/tasks", headers=user_hdrs, json={"goal": "Should block"})
+        assert blocked.status_code == 423 and "STOP" in blocked.json()["detail"]
+        assert client.get("/api/tasks", headers=user_hdrs).json()["tasks"] == tasks_before
         assert client.post("/api/memory/remember", headers=user_hdrs, json={"key": "blocked/k", "content": "nope"}).status_code == 403
         assert client.get("/api/memory/search", headers=user_hdrs, params={"q": "Portable"}).status_code == 200
         assert client.post("/api/system/clear-stop", headers=hive_hdrs).status_code == 403

@@ -40,7 +40,7 @@ import urllib.parse
 
 import yaml
 
-from scaffold.adapters_factory.media_3d import (
+from scaffold.adapters_factory.media_paths import (
     UnsafeMediaPathError,
     confine_path,
     sha256_file,

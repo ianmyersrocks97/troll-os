@@ -18,7 +18,7 @@ export const gestureText = s => `${HANDS[s.primeGesture]}, then ${HANDS[s.releas
 export const duration = s => s === null || s === undefined ? 'measuring' : s < 1 ? 'under a second' : s < 90 ? Math.round(s) + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : (s / 3600).toFixed(1) + ' h'
 const KIND = {info: 'Information', warning: 'Warning', critical: 'Critical', memory: 'Memory'}
 
-export function createBook({root, tabs, page, app, onToggle = () => {}}) {
+export function createBook({root, tabs, page, app}) {
   let open = 'gods', god = 'zeus', timer = null
   const pick = (label, options, value, onchange) => el('label.pick', {}, [label, el('select', {onchange: e => onchange(e.target.value)}, options.map(([v, t]) => el('option', {value: v, selected: v === value}, t)))])
   const flip = (label, hint, checked, onchange) => el('label.flip', {}, [el('input', {type: 'checkbox', checked, onchange: e => onchange(e.target.checked, e.target)}), el('span', {}, [label, el('small', {}, hint)])])
@@ -106,12 +106,12 @@ export function createBook({root, tabs, page, app, onToggle = () => {}}) {
   const api = {
     get open() { return !root.hidden }, get page() { return open }, set god(id) { god = id },
     show(id = open) {
-      open = id; root.hidden = false; onToggle(true)
+      open = id; root.hidden = false
       buttons.forEach((b, i) => { const on = Object.keys(PAGES)[i] === id; b.ariaSelected = String(on); b.tabIndex = on ? 0 : -1 })
       page.setAttribute('aria-labelledby', 'tab-' + id); page.scrollTop = 0; draw()
       clearInterval(timer); timer = setInterval(() => { if (open === 'set' && !root.hidden) { const now = app.numbers(); page.querySelectorAll('dl.nums')[0]?.querySelectorAll('dd').forEach((d, i) => { d.textContent = now[i][1] }) } }, 1000)
     },
-    hide() { root.hidden = true; clearInterval(timer); onToggle(false) },
+    hide() { root.hidden = true; clearInterval(timer) },
     refresh() { if (!root.hidden) draw() },
   }
   return api

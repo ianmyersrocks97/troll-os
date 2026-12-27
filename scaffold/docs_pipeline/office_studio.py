@@ -34,14 +34,13 @@ from typing import Any, Sequence
 import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape as _xml_escape
 import zipfile
-import zlib
 
 from cryptography import x509
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519
 
-from scaffold.adapters_factory.media_3d import (
+from scaffold.adapters_factory.media_paths import (
     UnsafeMediaPathError,
     confine_path,
     sha256_file,
@@ -231,7 +230,7 @@ def _confine_read(
 ) -> Path:
     """Confine an existing readable file inside workspace_root and enforce retention protection."""
     _assert_not_protected(path)
-    # Reuse both media_3d.confine_path (colon/ADS + symlink checks) and ingest.validate_path
+    # Apply both confine_path (colon/ADS + symlink checks) and ingest.validate_path
     confined = confine_path(path, workspace_root, must_exist=True, allow_dir=False)
     validated = validate_path(confined, workspace_root=workspace_root, max_bytes=max_bytes)
     _assert_not_protected(confined, validated)
@@ -536,43 +535,6 @@ def create_docx(
     }
 
 
-def _validate_zip_entry_name(name: str) -> None:
-    if not name or "\x00" in name:
-        raise UnsafeArchiveError(f"invalid zip entry name: {name!r}")
-    if name.startswith(("/", "\\")):
-        raise UnsafeArchiveError(f"Zip-Slip absolute path rejected: {name!r}")
-    if len(name) >= 2 and name[0].isalpha() and name[1] == ":":
-        raise UnsafeArchiveError(f"Zip-Slip drive path rejected: {name!r}")
-    if "\\" in name:
-        raise UnsafeArchiveError(f"Zip-Slip backslash path rejected: {name!r}")
-    parts = name.split("/")
-    if any(p == ".." for p in parts):
-        raise UnsafeArchiveError(f"Zip-Slip traversal entry rejected: {name!r}")
-
-
-def _read_zip_member_bounded(
-    zf: zipfile.ZipFile,
-    info: zipfile.ZipInfo,
-    *,
-    max_part_bytes: int,
-) -> bytes:
-    """Decompress a single ZIP member with a strict streaming byte cap (defeats forged headers)."""
-    if info.file_size > max_part_bytes:
-        raise UnsafeArchiveError(
-            f"zip entry '{info.filename}' exceeds uncompressed limit ({info.file_size} > {max_part_bytes})"
-        )
-    buf = bytearray()
-    with zf.open(info, "r") as stream:
-        while True:
-            chunk = stream.read(65536)
-            if not chunk:
-                break
-            buf.extend(chunk)
-            if len(buf) > max_part_bytes:
-                raise UnsafeArchiveError(
-                    f"zip entry '{info.filename}' actual decompressed bytes exceed limit ({max_part_bytes})"
-                )
-    return bytes(buf)
 
 
 def _safe_parse_xml(raw_bytes: bytes, *, part_name: str, max_bytes: int = MAX_XML_PART_BYTES) -> ET.Element:
@@ -640,75 +602,33 @@ def read_docx_text(
     before_sha = sha256_file(src)
     size_bytes = src.stat().st_size
 
-    if not zipfile.is_zipfile(src):
-        raise UnsafeArchiveError(f"file is not a valid ZIP/DOCX archive: {src.name}")
-
+    from scaffold.capabilities.productivity_archive import ArchiveError, read_archive
     try:
-        zf = zipfile.ZipFile(src, mode="r")
-    except (zipfile.BadZipFile, zlib.error, EOFError) as exc:
-        raise UnsafeArchiveError(f"corrupt DOCX ZIP archive: {exc}") from exc
+        parts = read_archive(src, max_files=MAX_ZIP_ENTRIES, max_input=MAX_DOCX_COMPRESSED_BYTES,
+                             max_total=min(max_uncompressed_bytes, MAX_DOCX_UNCOMPRESSED_BYTES),
+                             max_ratio=MAX_COMPRESSION_RATIO)
+    except ArchiveError as exc:
+        raise UnsafeArchiveError(str(exc)) from exc
+    if "word/document.xml" not in parts:
+        raise UnsafeArchiveError("DOCX missing required word/document.xml part")
+    doc_root = _safe_parse_xml(parts["word/document.xml"], part_name="word/document.xml",
+                               max_bytes=min(max_xml_bytes, MAX_XML_PART_BYTES))
 
-    try:
-        with zf:
-            infos = zf.infolist()
-            if len(infos) > MAX_ZIP_ENTRIES:
-                raise UnsafeArchiveError(
-                    f"DOCX contains too many ZIP entries ({len(infos)} > {MAX_ZIP_ENTRIES})"
-                )
-
-            total_declared_uncompressed = 0
-            info_by_name: dict[str, zipfile.ZipInfo] = {}
-            for info in infos:
-                _validate_zip_entry_name(info.filename)
-                unix_mode = (info.external_attr >> 16) & 0o170000
-                if unix_mode == 0o120000:
-                    raise UnsafeArchiveError(f"Zip-Slip symlink entry rejected: {info.filename!r}")
-                total_declared_uncompressed += max(0, info.file_size)
-                if total_declared_uncompressed > max_uncompressed_bytes:
-                    raise UnsafeArchiveError(
-                        f"DOCX uncompressed size exceeds cap ({total_declared_uncompressed} > {max_uncompressed_bytes})"
-                    )
-                if info.file_size > 1024 * 1024 and info.compress_size > 0:
-                    ratio = info.file_size / float(info.compress_size)
-                    if ratio > MAX_COMPRESSION_RATIO:
-                        raise UnsafeArchiveError(
-                            f"Zip-bomb compression ratio refused ({ratio:.1f}x > {MAX_COMPRESSION_RATIO}x) on '{info.filename}'"
-                        )
-                if info.filename in info_by_name:
-                    raise UnsafeArchiveError(f"duplicate ZIP entry rejected: {info.filename!r}")
-                info_by_name[info.filename] = info
-
-            if "word/document.xml" not in info_by_name:
-                raise UnsafeArchiveError("DOCX missing required 'word/document.xml' part")
-
-            doc_bytes = _read_zip_member_bounded(
-                zf,
-                info_by_name["word/document.xml"],
-                max_part_bytes=min(max_xml_bytes, max_uncompressed_bytes),
-            )
-            doc_root = _safe_parse_xml(doc_bytes, part_name="word/document.xml", max_bytes=max_xml_bytes)
-
-            metadata: dict[str, str] = {}
-            if "docProps/core.xml" in info_by_name:
-                core_bytes = _read_zip_member_bounded(
-                    zf,
-                    info_by_name["docProps/core.xml"],
-                    max_part_bytes=min(max_xml_bytes, 1024 * 1024),
-                )
-                core_root = _safe_parse_xml(core_bytes, part_name="docProps/core.xml", max_bytes=1024 * 1024)
-                for tag_key, fq_tag in (
-                    ("title", f"{{{_DC_NS}}}title"),
-                    ("creator", f"{{{_DC_NS}}}creator"),
-                    ("subject", f"{{{_DC_NS}}}subject"),
-                    ("description", f"{{{_DC_NS}}}description"),
-                    ("created", f"{{{_DCTERMS_NS}}}created"),
-                    ("modified", f"{{{_DCTERMS_NS}}}modified"),
-                ):
-                    el = core_root.find(fq_tag)
-                    if el is not None and el.text:
-                        metadata[tag_key] = el.text
-    except (zipfile.BadZipFile, zlib.error, EOFError) as exc:
-        raise UnsafeArchiveError(f"corrupt DOCX ZIP archive: {exc}") from exc
+    metadata: dict[str, str] = {}
+    if "docProps/core.xml" in parts:
+        core_root = _safe_parse_xml(parts["docProps/core.xml"], part_name="docProps/core.xml",
+                                    max_bytes=min(max_xml_bytes, 1024 * 1024))
+        for tag_key, fq_tag in (
+            ("title", f"{{{_DC_NS}}}title"),
+            ("creator", f"{{{_DC_NS}}}creator"),
+            ("subject", f"{{{_DC_NS}}}subject"),
+            ("description", f"{{{_DC_NS}}}description"),
+            ("created", f"{{{_DCTERMS_NS}}}created"),
+            ("modified", f"{{{_DCTERMS_NS}}}modified"),
+        ):
+            el = core_root.find(fq_tag)
+            if el is not None and el.text:
+                metadata[tag_key] = el.text
 
     w_p = f"{{{_W_NS}}}p"
     w_ppr = f"{{{_W_NS}}}pPr"
@@ -753,7 +673,7 @@ def read_docx_text(
         "paragraphs": paragraphs,
         "structured_paragraphs": structured_paragraphs,
         "metadata": metadata,
-        "parts": sorted(info_by_name.keys()),
+        "parts": sorted(parts),
         "provenance": _make_provenance(
             "ooxml_pure_python",
             "Read .docx text locally with Zip-Slip and XML-bomb defenses.",

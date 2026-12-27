@@ -201,7 +201,8 @@ async function main() {
   }
   const settled = ok => { if (ok) { theatre.stop(); after() } }     // false: something newer is on, leave it alone
   function after() { director.rest(); eye.follow(); genie.busy = false }
-  hive = connectHive({onJob, onTool: (tool, args) => run(tool, args), onStop: () => app.stop('Stopped'), onLink(v) { linked = v; truth() }})
+  hive = connectHive({onJob, onTool: (tool, args) => run(tool, args), onStop: () => app.stop('Stopped'),
+    onSpeechRevoked: () => app.setEar(false), onLink(v) { linked = v; truth() }})
   /** The six tools. Same checks for a page script, an MCP client and HIVE. They change the picture and nothing else. */
   function run(tool, raw = {}) {
     const {args} = checkCall(tool, raw)
@@ -347,7 +348,8 @@ async function main() {
     for (const h of hands) for (const [x, y] of h) handView.fillRect(x * 160 - 1.5, y * 120 - 1.5, 3, 3)
   }})
   app.camera = camera
-  const ear = createEar({send: b => hive.chant(b), onWords: heard, onStop: () => app.stop('Stopped'), onError: e => say('Voice: ' + e.message)})
+  const ear = createEar({health: signal => hive.speechHealth(signal), send: (b, signal) => hive.chant(b, signal),
+    onWords: heard, onStop: () => app.stop('Stopped'), onError: e => say('Voice: ' + e.message)})
   const book = createBook({root: $('grimoire'), tabs: document.querySelector('[role=tablist]'), page: $('page'), app})
   let yardWas = '', touched = performance.now()        // before the yard: a queue kept from last time speaks up while it is still being made
   yard = await createYard({stage, store, fx, workerSource: forgeWorkerSource, say, onQueue(items) {
@@ -468,7 +470,7 @@ async function main() {
   }
   setInterval(async () => { if (hive.live && !document.hidden) gpu = await hive.gpu().catch(() => null) }, 5000)
 
-  addEventListener('pagehide', e => { if (!e.persisted) { yard.dispose(); hive.close(); app.setHands(false); app.setEar(false) } })
+  addEventListener('pagehide', e => { app.setEar(false); if (!e.persisted) { yard.dispose(); hive.close(); app.setHands(false) } })
 
   slots(); truth()
   ready = true

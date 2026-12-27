@@ -43,7 +43,7 @@ H1A_ROWS = (
 )
 ROOM_BEFORE = ("room_document", "room_render", "room_csp", "room_fallback")
 ROOM_AFTER = ("room_recovery", "room_home", "room_load_fallback", "room_crash_fallback")
-GATES = ROOM_BEFORE + H1A_ROWS + ROOM_AFTER
+GATES = ROOM_BEFORE + H1A_ROWS + ROOM_AFTER + ("native_intent",)
 HTML = "/usr/lib/hexgenie/interface/genesis/HomeRoom.html"
 COMMITTED_URI = "file://" + HTML
 FLAT_HTML = "/usr/lib/hexgenie/interface/genesis/HexGenieOS.html"  # the Coordinator's page and the kiosk fallback
@@ -345,7 +345,7 @@ class Coord:
         self.token = info["token"]
         self.uds = info.get("uds") or "/run/hexgenie/coordinator.sock"
 
-    def call(self, method, path, body=None):
+    def call(self, method, path, body=None, *, binary=False):
         import http.client
 
         class U(http.client.HTTPConnection):
@@ -367,8 +367,10 @@ class Coord:
             headers["Content-Type"] = "application/json"
         conn.request(method, path, body=data, headers=headers)
         resp = conn.getresponse()
-        raw = resp.read()
+        raw = resp.read((4 << 20) + 1) if binary else resp.read()
         conn.close()
+        if binary:
+            return resp.status, raw
         try:
             parsed = json.loads(raw.decode("utf-8") or "null")
         except ValueError:
@@ -558,8 +560,15 @@ def web_process(pid):
 
 # ---- Wayland virtual keyboard --------------------------------------------------------------------------------
 
+# The test seat also types a fixed local note, one real key at a time. No paste or JS submission.
+NOTE = "summarize this note: blue petals stay. gold petals change."
+ROSE = "make a 3d blue rose with 21 petals"
+PLATE = "make a 120 by 80 by 8 mm blue mounting plate with four holes"
+NOTE_KEYS = {**dict(zip("qwertyuiop", range(16, 26))), **dict(zip("asdfghjkl", range(30, 39))),
+             **dict(zip("xcvbnm", range(45, 51))), **dict(zip("1234567890", range(2, 12))),
+             "colon": 39, "period": 52}
 KEYMAP = """xkb_keymap {
-xkb_keycodes "hg" { minimum = 8; maximum = 255; <ESC> = 9; <FK02> = 68; <HOME> = 110; <AB02> = 52; <STOP> = 136; <LWIN> = 133; };
+xkb_keycodes "hg" { minimum = 8; maximum = 255; <ESC> = 9; <FK02> = 68; <HOME> = 110; <AB02> = 52; <STOP> = 136; <LWIN> = 133; <SPCE> = 65; <RTRN> = 36; <TAB> = 23; };
 xkb_types "hg" { virtual_modifiers NumLock; type "ONE_LEVEL" { modifiers = none; map[None] = Level1; level_name[Level1] = "Any"; }; };
 xkb_compat "hg" { interpret.useModMapMods = AnyLevel; interpret Any+AnyOf(all) { action = SetMods(modifiers = modMapMods, clearLocks); }; };
 xkb_symbols "hg" {
@@ -569,11 +578,20 @@ key <HOME> { type = "ONE_LEVEL", symbols[Group1] = [ Home ] };
 key <AB02> { type = "ONE_LEVEL", symbols[Group1] = [ z ] };
 key <STOP> { type = "ONE_LEVEL", symbols[Group1] = [ XF86Stop ] };
 key <LWIN> { type = "ONE_LEVEL", symbols[Group1] = [ Super_L ] };
+key <SPCE> { type = "ONE_LEVEL", symbols[Group1] = [ space ] };
+key <RTRN> { type = "ONE_LEVEL", symbols[Group1] = [ Return ] };
+key <TAB> { type = "ONE_LEVEL", symbols[Group1] = [ Tab ] };
 modifier_map Mod4 { <LWIN> };
 };
 };
 """
-EVDEV = {"esc": 1, "z": 44, "f2": 60, "home": 102, "stop": 128, "super": 125}
+EVDEV = {"esc": 1, "z": 44, "f2": 60, "home": 102, "stop": 128, "super": 125,
+         "space": 57, "enter": 28, "tab": 15, **NOTE_KEYS}
+KEYMAP = KEYMAP.replace('<TAB> = 23;', '<TAB> = 23; ' + ' '.join(
+    f"<K{code}> = {code + 8};" for code in NOTE_KEYS.values()))
+KEYMAP = KEYMAP.replace('modifier_map Mod4', ''.join(
+    f'key <K{code}> {{ type = "ONE_LEVEL", symbols[Group1] = [ {sym} ] }};\n'
+    for sym, code in NOTE_KEYS.items()) + 'modifier_map Mod4')
 MOD4_MASK = 0x40
 
 
@@ -1713,7 +1731,166 @@ def gate_room_crash_fallback():
                 None if ok else {"checks": checks, "kills": kills, "diag": diag()}, measured)
 
 
+def _wait_intent(condition, timeout=15):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        snap = ping()
+        if snap.get("live") and "intent" in snap and condition(snap["intent"]):
+            return snap["intent"] or {"closed": True}
+        time.sleep(0.15)
+    return {}
+
+
+def rose_glb_valid(blob):
+    """Check actual GLB 2 geometry and count the independently generated petals."""
+    try:
+        magic, version, size, n, chunk = struct.unpack_from("<4sIII4s", blob)
+        if (magic, version, size, chunk) != (b"glTF", 2, len(blob), b"JSON") or n + 28 >= len(blob):
+            return False
+        doc = json.loads(blob[20:20 + n])
+        binary_size, binary_tag = struct.unpack_from("<I4s", blob, 20 + n)
+        petals = [m for m in doc["meshes"] if m.get("name", "").startswith("Petal-")]
+        return (binary_tag == b"BIN\0" and binary_size + n + 28 == size and
+                {m["name"] for m in petals} == {f"Petal-{i:02}" for i in range(1, 22)} and
+                all(doc["accessors"][m["primitives"][0]["attributes"]["POSITION"]]["count"] > 3 for m in petals))
+    except (ValueError, TypeError, IndexError, KeyError, AttributeError, struct.error):
+        return False
+
+
+def sculta_plate_valid(blob):
+    """Check the actual exported vertex range, independent of task parameters or GLB metadata bounds."""
+    try:
+        magic, version, size, n, chunk = struct.unpack_from("<4sIII4s", blob)
+        if ((magic, version, size, chunk) != (b"glTF", 2, len(blob), b"JSON") or
+                n % 4 or n + 28 >= size or size > 4 << 20):
+            return False
+        doc = json.loads(blob[20:20 + n])
+        binary_size, binary_tag = struct.unpack_from("<I4s", blob, 20 + n)
+        if binary_tag != b"BIN\0" or binary_size % 4 or binary_size + n + 28 != size:
+            return False
+        buf, = doc["buffers"]
+        total = buf["byteLength"]
+        if "uri" in buf or type(total) is not int or not 0 <= binary_size - total < 4:
+            return False
+        at = doc["meshes"][0]["primitives"][0]["attributes"]["POSITION"]
+        if type(at) is not int or at < 0:
+            return False
+        acc = doc["accessors"][at]
+        if type(acc["bufferView"]) is not int or acc["bufferView"] < 0:
+            return False
+        view = doc["bufferViews"][acc["bufferView"]]
+        base, delta = view.get("byteOffset", 0), acc.get("byteOffset", 0)
+        stride, length, count = view.get("byteStride", 12), view["byteLength"], acc["count"]
+        if (acc["componentType"] != 5126 or acc["type"] != "VEC3" or "sparse" in acc or
+                view["buffer"] != 0 or any(type(x) is not int or x < 0 for x in (base, delta, stride, length, count))
+                or not 100 < count < 10000 or not 12 <= stride <= 252 or stride % 4 or (base + delta) % 4
+                or base + length > total or delta + (count - 1) * stride + 12 > length):
+            return False
+        start = 28 + n + base + delta
+        xyz = [struct.unpack_from("<fff", blob, start + i * stride) for i in range(count)]
+        return (all(math.isfinite(x) for point in xyz for x in point) and
+                all(abs((max(a) - min(a)) * 1000 - b) < .01 for a, b in zip(zip(*xyz), (120, 8, 80))))
+    except (ValueError, TypeError, IndexError, KeyError, AttributeError, RecursionError, struct.error):
+        return False
+
+
+def gate_native_intent():
+    """A real keyboard journey in the disposable proof VM. No test endpoint can submit or approve."""
+    import hashlib
+    import re
+
+    name = "native_intent"
+    if (not IN_GUEST or os.path.realpath(__file__) != "/usr/libexec/hexgenie/test/h1a_kiosk_gates.py"
+            or not os.path.isfile("/etc/systemd/system/hexgenie-focus6-proof.service")):
+        return emit(name, "NOT_RUN", "requires the proof guest")
+    checks = {}
+
+    def check(label, passed):
+        checks[label] = bool(passed)
+        if not passed:
+            raise ValueError(label)
+
+    def editing(row):
+        return row and row.get("ready") and row.get("editing") and not row.get("busy")
+
+    try:
+        check("room_ready", wait_room()[0] and ping().get("intent") is None)
+        # The page cannot turn a synthetic event into a native action.
+        sent = page_eval("document.dispatchEvent(new CustomEvent('hg-kiosk-intent',{detail:'test'}))")
+        time.sleep(0.4)
+        check("synthetic_draft_refused", sent.get("ok") and _wait_intent(lambda s: s is None, 1))
+        press(["super", "space"])
+        first = _wait_intent(editing)
+        check("shortcut", first.get("length") == 0 and not first.get("review"))
+        press(["esc"])
+        check("dismissed", _wait_intent(lambda s: s is None))
+
+        evidence = {}
+        cases = [("note", NOTE, "summarize_note.txt"), ("rose", ROSE, "rose.glb")]
+        if os.path.exists("/usr/libexec/hexgenie/sculta"):
+            cases.append(("sculta", PLATE, "plate.glb"))
+        for label, request, filename in cases:
+            def expect(key, condition):
+                check(label + "_" + key, condition)
+
+            # Focus only. Text, review, focus changes and approval all go through Sway.
+            focus = page_json("(function(){const e=document.getElementById('command');e.focus();"
+                              "return JSON.stringify({ok:document.activeElement===e&&e.value===''})})()")
+            expect("command_focus", focus.get("ok"))
+            for char in request:
+                press([{" ": "space", ".": "period", ":": "colon"}.get(char, char)])
+            typed = page_json("JSON.stringify({ok:document.getElementById('command').value===" +
+                              json.dumps(request) + "})")
+            expect("typed", typed.get("ok"))
+            press(["enter"])
+            draft = _wait_intent(editing)
+            expect("draft_only", draft.get("length") == len(request) and not draft.get("review")
+                   and not draft.get("task_id"))
+            press(["enter"])
+            planned = _wait_intent(lambda s: editing(s) and s.get("review"), 35)
+            expect("review_before_run", planned and not planned.get("task_id") and not planned.get("approve_focused"))
+            for _ in range(8):
+                press(["tab"])
+                if (ping().get("intent") or {}).get("approve_focused"):
+                    break
+            expect("approve_focus", _wait_intent(lambda s: s and s.get("approve_focused") and not s.get("busy"), 3))
+            press(["enter"])
+            result = _wait_intent(lambda s: s and s.get("state") in ("done", "failed", "cancelled"), 90)
+            tid = result.get("task_id")
+            expect("native_done", result.get("state") == "done" and isinstance(tid, str)
+                   and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}", tid))
+            path = "/api/comp/intent/jobs/" + tid
+            code, row = Coord().call("GET", path)
+            task = (row or {}).get("task") or {}
+            expect("same_task", code == 200 and task.get("id") == tid and task.get("state") == "done")
+            code, data = Coord().call("GET", path + "/output", binary=True)
+            digest = hashlib.sha256(data).hexdigest()
+            expect("saved", code == 200 and 0 < len(data) <= 4 << 20 and
+                   any(f.get("name") == filename and f.get("bytes") == len(data) and f.get("sha256") == digest
+                       for f in task.get("outputs", ())))
+            if label == "note":
+                expect("content", b"petals" in data.lower())
+            elif label == "sculta":
+                expect("cli", (task.get("summary") or {}).get("engine") == "Sculta 0.4.7")
+                expect("geometry", sculta_plate_valid(data))
+            else:
+                expect("geometry", rose_glb_valid(data))
+            evidence[label] = {"bytes": len(data), "sha256": digest}
+            press(["esc"])
+            expect("closed", _wait_intent(lambda s: s is None))
+        return emit(name, "PASS", None, {"checks": checks, "artifacts": evidence,
+                                         "input": "Wayland virtual keyboard in proof guest"})
+    except KeyInjectionError:
+        return emit(name, "NOT_RUN", "virtual keyboard unavailable", {"checks": checks})
+    except Exception as exc:
+        return emit(name, "FAIL", type(exc).__name__, {"checks": checks, "native": ping().get("intent")})
+    finally:
+        if ping().get("intent"):
+            safe(lambda: press(["esc"]))
+
+
 HANDLERS = {
+    "native_intent": gate_native_intent,
     "room_home": gate_room_home,
     "room_load_fallback": gate_room_load_fallback,
     "room_crash_fallback": gate_room_crash_fallback,

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Night Garden · HIVE</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090e18;color:#f6eed9;overflow:hidden;font:16px/1.55 system-ui}
+main{position:relative;height:100vh;height:100dvh;max-width:1250px;margin:auto;overflow:hidden;background:radial-gradient(ellipse at 44% 32%,#1b3e48,#0b1724 55%,#090e18 80%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+header,footer{position:absolute;left:5%;width:90%;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+header{top:max(1.5em,env(safe-area-inset-top))}footer{bottom:max(1.5em,env(safe-area-inset-bottom));color:#cad8d1;font-size:.87rem;pointer-events:none}
+#score{font-variant-numeric:tabular-nums}strong{letter-spacing:.17em;text-transform:uppercase;font-size:.8rem;color:#f1d9a1}
+button{border:1px solid #dec995;color:#fff1cb;background:#162734;border-radius:2em;padding:.75em 1.4em;font:inherit;cursor:pointer}
+button:hover,button:focus-visible{background:#f2db9f;color:#131c22}
+#intro{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);width:min(92%,34em);text-align:center;background:linear-gradient(transparent,#0c1421db 18%,#0b1320f2 80%,transparent);padding:2.3em 1em}
+h1{font:clamp(2.1rem,6vw,4.2rem)/1.05 Georgia,serif;font-weight:400;margin:.12em 0 .23em}p{max-width:29em;margin:1em auto;color:#cad8d1}
+[hidden]{display:none!important}
+</style>
+<main><canvas id="world" aria-label="A moth circles a three-dimensional rose. Catch the golden pollen before it fades."></canvas>
+<header><strong>Night garden</strong><span id="score" role="status"></span><button id="pause" hidden>Pause</button></header>
+<footer hidden><span>← ↑ ↓ → or drag to fly</span><span>Esc to pause</span></footer>
+<section id="intro"><strong id="detail"></strong><h1 id="title">Follow the light</h1>
+<p id="copy">Fly the moth through seven golden seeds in 45 seconds. Use the arrow keys, or guide it with your finger. The nearer a seed is, the brighter it glows.</p>
+<button id="play">Enter the garden</button></section></main>
+<script>
+'use strict'
+const data=__SCENE__
+const unpack=(text,Type)=>new Type(Uint8Array.from(atob(text),ch=>ch.charCodeAt(0)).buffer)
+const verts=unpack(data.vertices,Float32Array),indices=unpack(data.faces,Uint16Array)
+const $=id=>document.getElementById(id),canvas=$('world'),g=canvas.getContext('2d'),tau=Math.PI*2
+const PI=Math.PI,cos=Math.cos,sin=Math.sin,sq=Math.sqrt,hypot=Math.hypot,clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x))
+const pos=new Float32Array(verts.length/2),triangles=[]
+for(let i=0;i<indices.length;i+=3){
+  const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3
+  const x=verts[b*2]-verts[a*2],y=verts[b*2+1]-verts[a*2+1],z=verts[b*2+2]-verts[a*2+2]
+  const u=verts[c*2]-verts[a*2],v=verts[c*2+1]-verts[a*2+1],w=verts[c*2+2]-verts[a*2+2]
+  const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u,len=hypot(nx,ny,nz)||1
+  const bright=.42+.77*Math.abs((nx*.27-ny*.52+nz*.81)/len)
+  const rgb=[3,4,5].map(j=>Math.min(255,Math.round(verts[a*2+j]*255*bright+8)))
+  triangles.push({a,b,c,color:'rgb('+rgb.join(',')+')',d:0})
+}
+let w,h,size,mode='title',elapsed=0,score=0,best=0,last=0,orbit=0,tilt=.4,goal=0,gt=0,ptr=null,turn=0,flash=0,rot=0
+const keys=new Set(),stars=Array.from({length:130},(_,i)=>[(i*.61803)%1,(i*.39371)%1,i%5])
+function resize(){
+  const scale=Math.min(1.65,devicePixelRatio||1),r=canvas.getBoundingClientRect()
+  canvas.width=w=Math.round(r.width*scale);canvas.height=h=Math.round(r.height*scale)
+  size=Math.min(w,h*.84)
+}
+function pt(a,t,r=1){
+  const depth=cos(a)*cos(t),s=1/(1-.11*depth)
+  return [w*.5+sin(a)*cos(t)*r*size*.389*s,h*.433-sin(t)*r*size*.385*s,depth]
+}
+function flower(){
+  const a=cos(rot),b=sin(rot),scale=size*.265
+  for(let i=0,j=0;i<verts.length;i+=6,j+=3){
+    const x=verts[i],y=verts[i+1],z=verts[i+2],dy=b*x+a*y
+    const d=.797*dy+.604*z,s=scale/(1-d*.095)
+    pos[j]=w*.5+(a*x-b*y)*s;pos[j+1]=h*(mode==='title'?.318:.421)+(.604*dy-.797*z)*s;pos[j+2]=d
+  }
+  for(const t of triangles)t.d=pos[t.a+2]+pos[t.b+2]+pos[t.c+2]
+  triangles.sort((x,y)=>x.d-y.d)
+  g.lineWidth=.7
+  for(const {a,b,c,color} of triangles){
+    g.beginPath();g.moveTo(pos[a],pos[a+1]);g.lineTo(pos[b],pos[b+1]);g.lineTo(pos[c],pos[c+1]);g.closePath()
+    g.fillStyle=g.strokeStyle=color;g.fill();g.stroke()
+  }
+}
+function glow(x,y,r,color){
+  const light=g.createRadialGradient(x,y,0,x,y,r);light.addColorStop(0,color);light.addColorStop(1,'transparent')
+  g.fillStyle=light;g.fillRect(x-r,y-r,r*2,r*2)
+}
+function dot(x,y,r,color){
+  g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,tau);g.fill()
+}
+function target(){
+  // Keep both orbits on the front hemisphere so each is reachable by touch.
+  goal=[.87,-.91,-.39,1.12,-.56,.44,-1.03][score%7]
+  gt=[.5,.26,-.68,-.3,.83,-.49,-.36][score%7]
+}
+function next(){
+  const bestTime=45-elapsed
+  best=Math.max(best,score)
+  $('score').textContent=score+' / 7    ·    '+Math.max(0,Math.ceil(bestTime))+' s'
+  if(score>=7||elapsed>=45){
+    mode='over'
+    $('title').textContent=score>=7?'The garden blooms':'Dawn arrives'
+    $('copy').textContent='You gathered '+score+' of 7 seeds. Best this visit · '+best+'.'
+    $('play').textContent='Fly again';$('intro').hidden=false;$('pause').hidden=true;document.querySelector('footer').hidden=true
+  }
+}
+function step(dt){
+  elapsed+=dt
+  if(ptr){
+    const x=clamp((ptr[0]-w*.5)/(size*.389),-1,1),y=clamp((h*.433-ptr[1])/(size*.385),-.86,.86)
+    const t=Math.asin(y),a=Math.asin(clamp(x/Math.max(.25,cos(t)),-1,1))
+    orbit+=(a-orbit)*(1-Math.exp(-10*dt));tilt+=(t-tilt)*(1-Math.exp(-10*dt))
+  }else{
+    orbit+=(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*dt*1.73
+    tilt+=(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*1.68
+  }
+  orbit=clamp(orbit,-1.35,1.35);tilt=clamp(tilt,-1.05,1.05)
+  const a=pt(orbit,tilt),b=pt(goal,gt)
+  if(hypot(a[0]-b[0],a[1]-b[1])<size*.052){score++;flash=.66;target()}
+  next()
+}
+function tick(ms){
+  const dt=Math.min(.12,(ms-(last||ms))/1000);last=ms
+  if(mode!=='paused'){turn+=dt;rot=turn*.19+orbit*.18;flash=Math.max(0,flash-dt)}
+  if(mode==='playing')step(dt)
+  g.clearRect(0,0,w,h)
+  for(const [x,y,s] of stars)dot(x*w,y*h,(s+2)*.28,'rgba(255,211,136,'+(.36+.2*cos(x*99+turn))+')')
+  g.beginPath();g.arc(w*.5,h*(mode==='title'?.282:.433),size*.39,0,tau);g.strokeStyle='#ccad7045';g.lineWidth=1;g.stroke()
+  flower()
+  if(mode==='playing'||mode==='paused'){
+    const [x,y]=pt(goal,gt),[mx,my]=pt(orbit,tilt)
+    const d=hypot(x-mx,y-my)/size
+    glow(x,y,size*(.13-.04*d),'#fce18aec')
+    dot(x,y,size*(.014+.002*cos(9*turn)),'#fff8cf')
+    glow(mx,my,size*.08,'#78f9eb9a')
+    if(flash>0){g.beginPath();g.arc(mx,my,(.7-flash)*size*.21,0,tau);g.strokeStyle='rgba(255,224,164,'+flash+')';g.stroke()}
+    g.save();g.translate(mx,my);g.scale(size*.015,size*.015)
+    for(const side of [-1,1]){
+      g.fillStyle='#c4f8e2';g.beginPath();g.ellipse(side*.93,-.41,.6+.21*cos(turn*29),1.22,side*-.78,0,tau);g.fill()
+      g.fillStyle='#55d8c7';g.beginPath();g.ellipse(side*.61,.68,.43,.7,side*-.46,0,tau);g.fill()
+    }
+    dot(0,0,.36,'#fff1b7');g.restore()
+  }
+  if(!document.hidden)requestAnimationFrame(tick)
+}
+function pause(){
+  if(mode!=='playing')return
+  mode='paused';keys.clear();ptr=null;$('intro').hidden=false;$('pause').hidden=true
+  $('title').textContent='Resting';$('copy').textContent='The clock is paused.';$('play').textContent='Resume';$('play').focus()
+}
+$('play').onclick=()=>{
+  if(mode!=='paused'){score=elapsed=0;orbit=0;tilt=.07;target()}
+  mode='playing';$('intro').hidden=true;$('pause').hidden=false;document.querySelector('footer').hidden=false
+  next();canvas.focus()
+}
+$('pause').onclick=pause
+addEventListener('keydown',e=>{if(e.key==='Escape')pause();if(e.key.startsWith('Arrow')){e.preventDefault();ptr=null;keys.add(e.key)}})
+addEventListener('keyup',e=>keys.delete(e.key))
+function point(e){if(mode!=='playing')return;const r=canvas.getBoundingClientRect();ptr=[(e.clientX-r.left)*w/r.width,(e.clientY-r.top)*h/r.height]}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);point(e)}
+canvas.onpointermove=e=>{if(e.buttons)point(e)}
+addEventListener('resize',resize);addEventListener('blur',pause)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else{last=0;requestAnimationFrame(tick)}})
+$('detail').textContent=data.petals+' petals · a HIVE original'
+resize();requestAnimationFrame(tick)
+</script></html>

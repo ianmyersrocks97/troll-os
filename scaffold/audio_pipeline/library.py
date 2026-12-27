@@ -10,8 +10,8 @@ Charter enforcement:
   with a plain-language reason and measured signals.
 - M1 (One door): Never plays audio directly, speaks, or mutates host state; returns
   structured data suitable for Proposal delivery through the membrane.
-- D13 (GPL boundary): External ffmpeg/ffprobe binaries execute strictly via
-  subprocess.run([exe, ...], shell=False, check=False, timeout=60).
+- D13 (GPL boundary): External ffmpeg/ffprobe binaries run only as separate,
+  time-limited processes without a shell.
 """
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ import shutil
 import stat
 import subprocess
 import tempfile
+import time
 from typing import Any
 import wave
 
@@ -95,16 +96,46 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def sha256_file(path: str | os.PathLike[str]) -> str:
+def check_cancelled(cancelled):
+    if cancelled is not None and cancelled():
+        raise InterruptedError("Local audio was stopped.")
+
+
+def sha256_file(path: str | os.PathLike[str], *, cancelled=None) -> str:
     """Stream-compute SHA-256 hex digest of a local file without modifying it."""
     hasher = hashlib.sha256()
     with Path(path).open("rb") as fh:
         while True:
+            check_cancelled(cancelled)
             chunk = fh.read(65536)
             if not chunk:
                 break
             hasher.update(chunk)
     return hasher.hexdigest()
+
+
+def private_audio_path(candidate: Path, *, captions: bool = False) -> Path:
+    """Reserve room for Win32 decoders and sidecars before creating any new output.
+
+    Only use this for generated names. A user-selected output path must never
+    be silently changed. A compact name retains the original suffix and stays
+    in the same already-selected directory.
+    """
+    if os.name != "nt":
+        return candidate
+    suffix = ".captions.json" if captions else candidate.suffix
+
+    def fits(path):
+        return len(str(path.with_suffix(suffix)).encode("utf-16-le")) < 520
+
+    if fits(candidate):
+        return candidate
+    digest = hashlib.sha256(candidate.name.encode("utf-8")).hexdigest()
+    for size in (24, 16, 12):
+        compact = candidate.with_name(digest[:size] + candidate.suffix)
+        if fits(compact):
+            return compact
+    raise ValueError("Choose a shorter private audio workspace path.")
 
 
 def same_resolved_path(a: Path, b: Path) -> bool:
@@ -132,6 +163,7 @@ def run_external_media_tool(
     cmd: list[str],
     *,
     timeout: int = DEFAULT_SUBPROCESS_TIMEOUT,
+    cancelled=None,
 ) -> subprocess.CompletedProcess[bytes]:
     """Execute an external media binary strictly under D13 GPL process isolation.
 
@@ -141,6 +173,22 @@ def run_external_media_tool(
         raise ValueError("cmd must be a non-empty list of strings")
     if timeout <= 0 or timeout > 300:
         raise ValueError("timeout must be between 1 and 300 seconds")
+    if cancelled is not None:
+        from scaffold.capabilities.process_lease import launch
+
+        check_cancelled(cancelled)
+        until = time.monotonic() + timeout
+        with launch(cmd, None, None, max_mib=2048, max_processes=8, stdout=subprocess.PIPE) as process:
+            while True:
+                check_cancelled(cancelled)
+                if time.monotonic() >= until:
+                    raise RuntimeError("The local audio operation timed out.")
+                try:
+                    raw, _ = process.communicate(timeout=.1)
+                except subprocess.TimeoutExpired:
+                    continue
+                check_cancelled(cancelled)
+                return subprocess.CompletedProcess(cmd, process.returncode, raw, b"")
     return subprocess.run(
         cmd,
         shell=False,
@@ -321,6 +369,7 @@ def load_audio_samples(
     *,
     mono: bool = False,
     target_sr: int | None = None,
+    cancelled=None,
 ) -> tuple[np.ndarray, int]:
     """Load local audio into float64 numpy array via soundfile, falling back to external ffmpeg.
 
@@ -332,9 +381,13 @@ def load_audio_samples(
 
     data: np.ndarray
     sr: int
+    check_cancelled(cancelled)
     try:
         data, sr = sf.read(str(resolved_path), dtype="float64", always_2d=True)
+    except InterruptedError:
+        raise
     except Exception:
+        check_cancelled(cancelled)
         # Fallback: decode to temporary PCM WAV via external ffmpeg subprocess (D13)
         ffmpeg_exe = find_ffmpeg_binary("ffmpeg")
         if not ffmpeg_exe:
@@ -357,6 +410,7 @@ def load_audio_samples(
                     str(tmp_wav),
                 ],
                 timeout=DEFAULT_SUBPROCESS_TIMEOUT,
+                cancelled=cancelled,
             )
             if proc.returncode != 0 or not tmp_wav.is_file():
                 err = proc.stderr.decode("utf-8", errors="replace").strip()
@@ -365,6 +419,7 @@ def load_audio_samples(
                 )
             data, sr = sf.read(str(tmp_wav), dtype="float64", always_2d=True)
 
+    check_cancelled(cancelled)
     if mono:
         arr = np.mean(data, axis=1, dtype=np.float64) if data.shape[1] > 1 else data[:, 0].copy()
         if target_sr is not None and target_sr > 0 and sr != target_sr and arr.size > 0:

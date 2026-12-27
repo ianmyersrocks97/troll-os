@@ -118,6 +118,7 @@ export function createVoicePanel(api){
 
   const stopBtn = button('Barge-in Stop', async () => {
     const selection = api.state?.activeSelection
+    api.stopLocal?.()
     try {
       if (live) await coord.voiceBargeIn(selection)
       state.voiceState = 'idle'
@@ -127,10 +128,11 @@ export function createVoicePanel(api){
     } catch (e) { say(e.message) }
   }, 'primary'); stopBtn.id = 'hgVoiceStopBtn'
 
-  const cmdInput = el('input', { id: 'hgVoiceCmdInput', type: 'text', placeholder: 'Voice command (closed grammar)' })
+  const cmdInput = el('input', { id: 'hgVoiceCmdInput', type: 'text', placeholder: 'Ask Genie or use a voice control' })
   const cmdBtn = button('Run voice command', async () => {
-    if (!live) { say(OFFLINE); return }
     const text = cmdInput.value.trim()
+    if (/^(?:stop|cancel|pause)[.!]?$/i.test(text)) api.stopLocal?.()
+    if (!live) { say(OFFLINE); return }
     if (!text) return say('Say a command first.')
     try {
       state.voiceState = 'listening'; refreshBadges()
@@ -139,6 +141,10 @@ export function createVoicePanel(api){
       if (res?.rotation) state.rotation = res.rotation
       refreshBadges()
       playEarcon('done', { quiet: state.quiet })
+      if(res?.route==='free_text' && api.runIntent){
+        cmdInput.value=''
+        return api.runIntent(text,'speech')
+      }
       intentOut.replaceChildren(p((res?.spoken_summary ?? res?.reply ?? ('Command: ' + (res?.command ?? text))), 'quiet'))
       say('Voice command run: ' + text)
     } catch (e) {
@@ -172,14 +178,21 @@ export function createVoicePanel(api){
     if (!live) { say(OFFLINE); upload.value = ''; return }
     try {
       state.voiceState = 'listening'; refreshBadges()
+      if(api.speech?.fromFile){
+        try{return await api.speech.fromFile(file)}
+        finally{state.voiceState='idle'; refreshBadges()}
+      }
       const ab = await file.arrayBuffer()
       const bytes = new Uint8Array(ab)
       let b64
       if (typeof Buffer === 'function') b64 = Buffer.from(bytes).toString('base64')
       else { let bin = ''; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); b64 = btoa(bin) }
-      await coord.sendVoiceUtterance(b64, api.state?.activeSelection)
+      const res=await coord.sendVoiceUtterance(b64, api.state?.activeSelection)
       state.voiceState = 'idle'; refreshBadges()
       playEarcon('done', { quiet: state.quiet })
+      if(res?.route==='free_text' && res?.stt?.text && api.runIntent)return api.runIntent(res.stt.text,'speech')
+      if(res?.route==='no_speech')return say('I could not hear speech. Try again closer to the microphone.')
+      if(res?.route==='ignored')return say('Voice input is off or the sound was filtered as an echo.')
       say('Utterance sent: ' + file.name)
     } catch (e) {
       state.voiceState = 'error'; refreshBadges()
@@ -288,7 +301,7 @@ export function createVoicePanel(api){
       row(stateBadge, rotationBadge, solarBadge),
       el('label', { className: 'line' }, 'Active selection', selectionNote),
       row(micToggle, quietToggle, stopBtn),
-      h('Voice command bar (closed grammar)'),
+      h('Ask Genie or use a voice control'),
       row(cmdInput, cmdBtn),
       row(speakText, speakBtn),
       el('label', { className: 'line' }, 'Upload utterance (.wav)', upload),

@@ -4,6 +4,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -22,7 +24,20 @@ def host_path(windows: str) -> Path:
 RUNTIME = host_path("D:/Plans/hexGenieOS/runtime/debian13-focus6/focus19")
 APT_LISTS = RUNTIME.parent / "apt-lists"
 DEBS = RUNTIME / "deb-cache"
-EVIDENCE = RUNTIME / "focus6-kvm-evidence.json"
+# A verification run may keep immutable package caches while isolating all
+# writable disks and evidence from the previous standalone proof.
+def build_paths(slot):
+    if not slot:
+        return Path("/home/hexgenie/hx-focus19-work"), RUNTIME
+    if not re.fullmatch("[a-z][a-z0-9-]{1,63}", slot):
+        raise ValueError("Use a simple local build slot name.")
+    work = Path("/home/hexgenie") / ("hx-isolated-" + slot)
+    reports = RUNTIME / "proofs" / slot
+    return work, reports
+
+
+WORK, REPORTS = build_paths(os.environ.get("HX_BUILD_SLOT", ""))
+EVIDENCE = REPORTS / "focus6-kvm-evidence.json"
 KEYRING = host_path("D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/W14-GUEST/a1/debian/debian-2025.gpg")
 BUILDER8 = host_path("D:/hive-work/genesis-checks-1217/builder8-49b7231e7b6577982c044131b1b03f08/unbooted")
 BASE_PLAN = UNIFIED / "os-image/tests/builder8/package-plan.json"
@@ -39,7 +54,6 @@ OVERLAY = HERE / "rootfs_overlay"
 GUEST = HERE / "guest"
 LOCK = HERE / "trixie-desktop.lock.json"
 MIRROR = "https://deb.debian.org/debian/"
-WORK = Path("/home/hexgenie/hx-focus19-work")
 COMPATIBLE = "hexgenie-debian13-x86_64"
 KERNEL = "6.12.121+deb13-amd64"
 
@@ -63,3 +77,42 @@ def canonical(obj) -> bytes:
 def need(ok, message: str) -> None:
     if not ok:
         raise ValueError(message)
+
+
+def check_build_slot():
+    """A local-tools payload, audit and disk must all select the same isolated build."""
+    if not os.environ.get("HX_LOCAL_TOOLS"):
+        return
+    slot = os.environ.get("HX_BUILD_SLOT", "")
+    need(slot and (WORK, REPORTS) == build_paths(slot), "local tools require an isolated HX_BUILD_SLOT")
+    for root in (WORK, REPORTS):
+        need(not root.is_symlink() and root.resolve() == root.absolute(), "linked build slot")
+
+
+def checked_output(path):
+    """Validate the parent and the leaf, including dangling symlinks, before writing anything."""
+    check_build_slot()
+    path = Path(path).absolute()
+    need(path.parent.is_dir() and path.parent.resolve() == path.parent and not path.is_symlink()
+         and path.resolve() == path and (not path.exists() or path.is_file() and path.stat().st_nlink == 1),
+         "unsafe output file " + str(path))
+    if os.environ.get("HX_LOCAL_TOOLS"):
+        # A separate preflight destination is allowed, never the shared output or another build.
+        shared, _ = build_paths("")
+        need(not path.is_relative_to(shared.absolute()) and
+             (not path.is_relative_to(RUNTIME.absolute()) or path.is_relative_to(REPORTS.absolute())),
+             "use a separate output path for local tools")
+    return path
+
+
+def write_output(path, data):
+    target = checked_output(path)
+    tmp = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as f:
+            tmp = Path(f.name)
+            f.write(data)
+        tmp.replace(checked_output(target))
+    finally:
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)

@@ -5,7 +5,7 @@ import {drawRelief} from './relief.mjs'
 import {drawReel} from './scene-reel.mjs'
 import {drawLinks} from './navigation.mjs'
 import {createSpace} from './space.mjs'
-import {createActorClock,cadenceFor,POSE_MS,CADENCE,LIFE_MS,stepBreathe} from './actor-clock.mjs'
+import {createActorClock,createBreathBudget,cadenceFor,POSE_MS,CADENCE,LIFE_MS,stepBreathe} from './actor-clock.mjs'
 import {DOLLY_MS} from './tree-fx.mjs'
 
 const clamp=x=>Math.max(-1,Math.min(1,x))
@@ -13,7 +13,7 @@ export function createStage(canvas,read,report,cues={}){
   const press=createPress(canvas)
   let space=null, raf=0, frames=0, dead=false, lost=false, failed=false
   let drag=null, reset=null, suspended=false, entering=0
-  const actor=createActorClock()
+  const actor=createActorClock(),breathBudget=createBreathBudget()
   let previous=0,beatTimer=0,spin=null
   let born=0,awake=0,lifeTimer=0,breathLevel=0,breathAt=0 // breathing: since when, until when, eased level, next exposure
   const tilt={x:0,y:0}
@@ -33,6 +33,7 @@ export function createStage(canvas,read,report,cues={}){
   // He breathes for a while after someone was here, then settles so the room can sleep.
   function wake(now=performance.now()){
     if(now>=awake)born=now
+    breathBudget.reset()
     awake=now+LIFE_MS
   }
   // Discrete presses need one frame. Let a drag, held key or continuous
@@ -139,6 +140,8 @@ export function createStage(canvas,read,report,cues={}){
         // A still room shows the finished gesture.
         const breathDt=breathAt?Math.max(0,now-breathAt):0
         breathAt=now
+        awake=breathBudget.deadline(now,awake,breathLevel,
+          partly&&!still&&!space.moving&&!actor.active(now),document.activeElement?.id==='command')
         breathLevel=still?0:stepBreathe({level:breathLevel,now,born,awake,dtMs:breathDt})
         const result=space.render(c,view,angle,graph,still?.75:actor.seconds(now),still?null:
           {now,partly:partly&&showPart,breathing:(now-born)/1000,breathe:breathLevel})

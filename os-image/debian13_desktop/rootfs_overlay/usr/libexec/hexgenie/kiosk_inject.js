@@ -46,6 +46,7 @@
   };
   window.__hgKioskInstall = function (cap, generation) {
     if (typeof cap !== "string" || !cap) return false;
+    gestureUntil = 0;
     CAP = cap;  // a later install (new COMMITTED) replaces the old capability and drops pending requests
     pendingCoord = Object.create(null);
     pendingSway = Object.create(null);
@@ -54,5 +55,21 @@
     return true;
   };
   document.addEventListener("hg-kiosk-call", onCall);
+  // Only a recent, real interaction may offer a draft to the native window.
+  // This channel has no submit operation, reply, user identity or route field.
+  var gestureUntil = 0;
+  function rememberGesture(ev) {
+    if (CAP === null || ev.isTrusted !== true || ev.repeat) return;
+    if (ev.type === "click" ? ev.button !== 0 : ev.key !== "Enter" && ev.key !== " ") return;
+    gestureUntil = performance.now() + 1200;
+  }
+  document.addEventListener("click", rememberGesture, true);
+  document.addEventListener("keydown", rememberGesture, true);
+  document.addEventListener("hg-kiosk-intent", function (ev) {
+    if (CAP === null || !gestureUntil || performance.now() > gestureUntil) return;
+    gestureUntil = 0;
+    if (typeof ev.detail !== "string" || ev.detail.length > 4096) return;
+    post("hgIntent", {v: 1, cap: CAP, text: ev.detail});
+  });
   try { document.documentElement.setAttribute("data-hg-kiosk", "0"); } catch (e) {}
 })();

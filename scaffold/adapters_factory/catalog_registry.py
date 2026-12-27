@@ -1,4 +1,4 @@
-"""Live Verified 620-Row HIVE Catalog Registry (>= 160 Live-Backed Callables).
+"""HIVE catalog. Binding checks prove imports. Tool results require execution.
 
 Charter enforcement (Charter §12):
 - §3A (On-device state): Parses local HIVE_catalog_620_flagged_v2.csv (620 rows) and
@@ -19,6 +19,8 @@ import importlib
 import os
 from pathlib import Path
 from typing import Any, Callable
+
+from scaffold.capabilities.operations import MISSING_PACKS, OPERATIONS, reference
 
 CHARTER_SECTION = "§12"
 HANDSFREE_LEVEL = "H2"
@@ -48,7 +50,7 @@ REGISTRY_ENTRY: dict[str, Any] = {
 
 # >= 160 verified live callable bindings across Focus 1-4 modules + scaffold.adapters_factory.*
 # Strictly excludes parallel lanes (scaffold.sandbox, scaffold.learning, scaffold.harmonia_channels).
-CATALOG_BINDINGS: dict[str, dict[str, str]] = {
+_BACKING_SERVICES: dict[str, dict[str, str]] = {
     # --- Utility & Math ---
     "HIVE-001": {"callable_ref": "scaffold.adapters_factory.utility_suite:evaluate_expression", "focus": "F5-adapters"},
     "HIVE-002": {"callable_ref": "scaffold.adapters_factory.utility_suite:convert_units", "focus": "F5-adapters"},
@@ -265,6 +267,32 @@ CATALOG_BINDINGS: dict[str, dict[str, str]] = {
 }
 
 
+# Older integrations can look up the underlying service. Execution always
+# selects the scoped adapter, never the legacy process or a CSV route string.
+CATALOG_BINDINGS = {
+    key: {"callable_ref": reference(tool), "focus": "HIVE local operations"}
+    for key, tool in OPERATIONS.items()
+}
+
+
+def _operation_metadata(hive_id):
+    from scaffold.capabilities.operations import example_requirement, unavailable
+    tool = OPERATIONS.get(hive_id)
+    reason = unavailable(tool) if tool else "No local operation is attached."
+    return {
+        "operation": tool is not None,
+        "availability": "blocked" if reason else "check_on_run",
+        "blocked_reason": reason,
+        "example_requirement": example_requirement(tool) if tool else None,
+        "backing_service_ref": (_BACKING_SERVICES.get(hive_id) or {}).get("callable_ref"),
+        "operation_ref": reference(tool) if tool else None,
+        "scope": tool.scope if tool else "unlinked",
+        "limits": tool.limits if tool else "No local operation is attached.",
+        "aliases": list(tool.aliases) if tool else [],
+        "verification": "binding_only",
+    }
+
+
 def load_catalog_rows(csv_path: str | os.PathLike[str] = CATALOG_CSV_PATH) -> list[dict[str, str]]:
     """Parse HIVE_catalog_620_flagged_v2.csv (620 rows) cleanly."""
     path = Path(csv_path).resolve(strict=True)
@@ -301,6 +329,7 @@ def get_catalog_entry(
         raise KeyError(f"Unknown HIVE catalog id: {hive_id!r}")
     row = dict(rows_by_id[hive_id])
     binding = CATALOG_BINDINGS.get(hive_id)
+    row.update(_operation_metadata(hive_id))
     row["live_backed"] = binding is not None
     row["callable_ref"] = binding["callable_ref"] if binding else None
     row["focus"] = binding["focus"] if binding else None
@@ -339,7 +368,8 @@ def verify_catalog_bindings(
                 "level": row["level"],
                 "focus": meta["focus"],
                 "callable_ref": cref,
-                "callable_name": getattr(fn, "__name__", str(fn)),
+                "callable_name": getattr(fn, "__name__", cref.partition(":")[2]),
+                **_operation_metadata(hive_id),
             })
         except Exception as exc:  # noqa: BLE001
             failed.append({
@@ -353,13 +383,18 @@ def verify_catalog_bindings(
     coverage_pct = round((verified_count / total_rows) * 100.0, 2) if total_rows else 0.0
     gate_passed = (
         total_rows == 620
-        and len(failed) == 0
+        and len(failed) == 0 and not MISSING_PACKS
         and verified_count >= int(min_verified)
     )
     return {
         "catalog_csv": str(Path(csv_path).resolve()),
         "total_catalog_rows": total_rows,
         "mapped_count": len(CATALOG_BINDINGS),
+        "operation_count": len(verified),
+        "blocked_count": sum(entry["availability"] == "blocked" for entry in verified),
+        "backing_services_only": sorted(set(_BACKING_SERVICES) - set(OPERATIONS)),
+        "missing_packs": dict(MISSING_PACKS),
+        "verification": "binding_only",
         "verified_count": verified_count,
         "failed_count": len(failed),
         "failed_bindings": failed,
@@ -374,7 +409,7 @@ def verify_catalog_bindings(
             "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "tool": "catalog_registry",
             "why_plain": (
-                f"Verified {verified_count}/{total_rows} ({coverage_pct}%) live callable bindings "
+                f"Verified {verified_count}/{total_rows} ({coverage_pct}%) operation bindings (execution untested) "
                 f"with {len(failed)} failures."
             ),
         },
@@ -398,7 +433,9 @@ def search_verified_catalog(
             continue
         if fam and row["family"].lower() != fam:
             continue
-        haystack = f"{hive_id} {row['capability']} {row['family']} {meta['callable_ref']}".lower()
+        details = _operation_metadata(hive_id)
+        haystack = " ".join((hive_id, row["capability"], row["family"], row.get("example_route", ""),
+                             meta["callable_ref"], *details["aliases"])).lower()
         if q and q not in haystack:
             continue
         results.append({
@@ -408,6 +445,9 @@ def search_verified_catalog(
             "level": row["level"],
             "focus": meta["focus"],
             "callable_ref": meta["callable_ref"],
+            "input": row.get("input", ""),
+            "output": row.get("output", ""),
+            **details,
         })
     return results
 
