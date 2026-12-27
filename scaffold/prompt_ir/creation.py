@@ -45,7 +45,7 @@ Answer with one JSON object:
 - objective: what is to be made, in one short sentence.
 - constraints: everything the WISH asks for: who or what it is, each part of its body, its clothes, colours, things it holds. Each is a piece of the WISH copied word for word, in order, without changing or skipping a word. Together they hold the whole WISH.
 - leftover: pieces copied word for word that say nothing about the creature, such as an order to a computer. Usually [].
-- facts: 5 or 6 things you know that the WISH does not say and the painter needs, each concrete, true, visible and under 20 words. For a being from myth: what its people really wore in its age for battle or feast, layer by layer, with materials, woven or embroidered patterns, trim and metal ornaments; what they wore on legs, feet and head. For a thing it holds: how the real one is built, part by part, from top to bottom. For an animal: how the real one is built, its head, coat, paws and tail. Never against the WISH.
+- facts: 5 or 6 things you know that the WISH does not say and the painter needs, each concrete, true, under 20 words, and something the eye sees in a still picture: a shape, a material, a colour, where it sits. No weight, size in numbers, habit, sense, movement or effect. For a being from myth: what its people really wore in its age for battle or feast, layer by layer, with materials, woven or embroidered patterns, trim and metal ornaments; what they wore on legs, feet and head. For a thing it holds: how the real one is built, part by part, from top to bottom. For an animal: how the real one is built and how it differs from its nearest relatives: skull, muzzle, ears, neck, chest, coat, legs, paws, tail. Never against the WISH.
 - contradictions: two things in the WISH that cannot both be true. Usually [].
 - missing: a question, only when nobody could tell what creature is meant or a contradiction leaves no choice. Everything else you settle yourself with a fact. Usually []."""
 _LIST = {"type": "array", "items": {"type": "string"}}
@@ -73,18 +73,22 @@ def _stem(word: str) -> str:
     return word.rstrip("e")
 
 
-def _said(text: str) -> list[str]:
-    """The words that matter, in order; one after "no", "not" or "without" is marked, so "no beard" is not found in "a long beard"."""
+def _words(text: str) -> list[tuple[str, str]]:
+    """(stem, the word as it was written) of the words that matter, in order; one after "no", "not" or "without" is marked, so "no beard" is not found in "a long beard"."""
     out, no = [], 0
     for word in _plain(text):
         if word in _NOT:
             no = 3
         elif word not in _EMPTY:
-            out.append(("no " if no else "") + _stem(word))
+            out.append((("no " if no else "") + _stem(word), ("no " if no else "") + word))
             no = 0
         else:
             no = max(0, no - 1)
     return out
+
+
+def _said(text: str) -> list[str]:
+    return [stem for stem, _ in _words(text)]
 
 
 def lost(constraints: tuple[str, ...], text: str, only_positive: bool = False) -> list[tuple[str, list[str]]]:
@@ -96,7 +100,7 @@ def lost(constraints: tuple[str, ...], text: str, only_positive: bool = False) -
 
     def kept(word: str) -> bool:
         return word[3:] not in there if only_positive and word.startswith("no ") else word in there
-    return [(c, gone) for c in constraints if (gone := [w for w in dict.fromkeys(_said(c)) if not kept(w)])]
+    return [(c, gone) for c in constraints if (gone := [whole for stem, whole in dict(_words(c)).items() if not kept(stem)])]
 
 
 def _judge(wish: str, answer: Any) -> str | None:
@@ -198,12 +202,12 @@ class Creation:
             only_positive = wording.profile(told["model"])["negation"] == "say what is there"
             if gone := lost(ir.constraints, told["subject"], only_positive):
                 raise ValueError("a must-have got lost on its way to the painter. Put these words into the order, or for a 'no' leave that thing out: " + "; ".join(f"{', '.join(w)} (from {c!r})" for c, w in gone))
-        brief, _ = wording.say(writer, [("must have", list(ir.constraints)), ("known", list(one["facts"]))])
+        brief, _ = wording.say(writer, [("wish", list(ir.constraints)), ("known", list(one["facts"]))])
         if gone := lost(ir.constraints, brief):          # never by our own hand; a new form of wording has to prove it
             return {**out, "reason": f"the wording for the order writer lost {gone}"}
         for_writer = wording.profile(recipe.painter)["for_writer"]
-        filled = self.planner.fill(brief, recipe.template, data_class=data_class, check=check, guide=recipe.guide + (f"\n{for_writer}" if for_writer else ""), leave=("seen",) if seed is None else ("seen", "seed"),
-                                   given={} if seed is None else {"seed": seed}, again=wording.say(writer, [("must have", list(ir.constraints))])[0])      # its own order holds the facts already
+        filled = self.planner.fill(brief, recipe.template, data_class=data_class, check=check, guide=recipe.guide + "\nKNOWN: true facts for this WISH; work the ones that can be seen into the order." + (f"\n{for_writer}" if for_writer else ""), leave=("seen",) if seed is None else ("seen", "seed"),
+                                   given={} if seed is None else {"seed": seed}, again=wording.say(writer, [("wish", list(ir.constraints))])[0], quoted=writer["form"] != "fields")      # its own order holds the facts already
         out["readers"] = {"order writer": {"model": writer["model"], "known": writer["known"], "brief": brief}, "painter": dict(painter),
                           "look for yourself": [c for c in ir.constraints if only_positive and any(w.startswith("no ") for w in _said(c))]}
         out["tries"] = filled.get("tries", [])

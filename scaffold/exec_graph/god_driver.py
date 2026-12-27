@@ -38,7 +38,7 @@ GUIDE = (
     "of this god: age, build, clothes and colours of the right people and climate.\n"
     "look: one line, 60 to 85 words, under 600 characters, visible things only, seen from the front, in this order: name and whether man or woman; build, with shoulders and arms; head and face; colour of the eyes; "
     "hair and what is on the head; clothes; arms; legs; shoes. Both hands are empty here: never mention the item in look. No action, mood, magic or background.\n"
-    "Clothes, in look: the finest that this people wore in the age of its gods, never plain and never modern. Name each layer from the skin outwards with its material, colour and length, its woven or embroidered pattern, "
+    "Clothes, in look: the finest that this people wore in the age of its gods, never plain and never modern. The colours and materials the WISH names lead, the others stay small. Name each layer from the skin outwards with its material, colour and length, its woven or embroidered pattern, "
     "its trim, and the metal ornaments and jewellery; say what is on the legs.\n"
     "back: the same clothes, hair and headdress as seen from behind, 20 to 40 words, only what shows there: no face, no clasp or buckle of the front.\n"
     "The head and face are human, with hair, unless the WISH itself says the head is an animal's; animals that only belong to the god do not count. Only if it does, say right after the name that the whole head is that of a real animal and which, then its fur or feathers with the colour, its ears, its muzzle or beak "

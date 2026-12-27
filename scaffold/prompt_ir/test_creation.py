@@ -37,7 +37,7 @@ def test_a_wish_goes_through_every_stage_and_stops_for_a_look():
     assert out["status"] == "planned" and out["order"] == ORDER and out["graph"]["parameters"]["seen"]["value"] == ""
     step = out["bundle"]["steps"][0]
     assert out["bundle"]["constraints"] == ONE["constraints"] and step["gate"] == "HUMAN_APPROVAL" and step["binding"]["payload"] == ORDER and len(out["bundle"]["steps"]) == 1
-    assert json.dumps('MUST_HAVE=["a grey moor pony", "with a red saddle", "and no horn"]')[1:-1] in asked[3] and "KNOWN=[" in asked[3] and out["stage1"]["facts_are"].startswith("added by the model")
+    assert asked[3].index("An order for a different wish") < asked[3].index('WISH=["a grey moor pony", "with a red saddle", "and no horn"]') and "KNOWN=[" in asked[3] and out["stage1"]["facts_are"].startswith("added by the model")
 
 
 def test_a_lost_must_have_is_sent_back_with_its_words():
@@ -109,13 +109,13 @@ def test_the_longest_question_fits_the_router():
     assert len(out["tries"]) == 3 and max(job_of(q)["input_tokens"] for q in asked) <= MAX_LOCAL_INPUT_TOKENS - 60      # the router adds its own line when it asks again
 
 
-PONY = [("must have", ["a grey moor pony", "with a red saddle"]), ("known", ["The coat is thick."])]
+PONY = [("wish", ["a grey moor pony", "with a red saddle"]), ("known", ["The coat is thick."])]
 
 
 def test_one_meaning_two_readers_two_wordings():
     must = ("a grey moor pony", "with a red saddle")
     writer, painter = (W.say(W.profile(m), PONY)[0] for m in ("openai/gpt-oss-20b", D.make_god.PAINTER))
-    assert writer != painter and writer.startswith("MUST_HAVE=[") and painter == "a grey moor pony; with a red saddle. The coat is thick."
+    assert writer != painter and writer.startswith("WISH=[") and painter == "a grey moor pony; with a red saddle. The coat is thick."
     assert not C.lost(must, writer) and not C.lost(must, painter)
 
 
@@ -163,3 +163,8 @@ def test_the_painter_is_told_only_what_is_there_and_all_of_it():
 def test_a_given_seed_is_not_asked_for():
     out, asked = run(ONE, NONE, FOUR, {k: v for k, v in ORDER.items() if k != "seed"}, seed=42)
     assert out["order"] == {**ORDER, "seed": 42} == out["bundle"]["steps"][0]["binding"]["payload"] and "- seed" not in asked[3]
+
+
+def test_a_refusal_names_whole_words():
+    """The order writer copied the stems of an earlier wording into its order."""
+    assert C.lost(("four white icy legs",), "a pony") == [("four white icy legs", ["four", "white", "icy", "legs"])]

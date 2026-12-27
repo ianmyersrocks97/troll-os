@@ -4,16 +4,17 @@
  "models": {
   "openai/gpt-oss-20b": {
    "form": "fields",
-   "order": ["must have", "known"],
+   "order": ["wish", "known"],
    "thinking": "low",
    "rules": [
     {"rule": "Thinking is set per call: low, medium or high.", "basis": "guide", "source": "https://huggingface.co/openai/gpt-oss-20b (Reasoning levels)"},
     {"rule": "Low for filling in an order: at its usual level it used up the router's 768 output tokens and answered nothing.", "basis": "measured here", "source": "run 1, 26 December 2026"},
     {"rule": "Answers are asked for as JSON under a schema, sent as response_format.", "basis": "guide", "source": "https://github.com/openai/openai-cookbook/blob/main/articles/openai-harmony.md (Structured output)"},
-    {"rule": "Must-haves come as a list of their own, before the added facts.", "basis": "measured here", "source": "run 2, 26 December 2026: given one plain sentence it wrote an order that never named the animal"}
+    {"rule": "The must-haves come as a list of their own, before the added facts, both after the example order and not quoted a second time.", "basis": "measured here", "source": "run 2, 26 December 2026: with the wish quoted twice and before the example it wrote an order for another animal"}
    ],
    "weak_spots": [
     {"spot": "Shown the example order again after a refusal, it copies the example's clothes and colour; so its own last order goes back instead.", "basis": "measured here", "source": "run 1, 26 December 2026"},
+    {"spot": "It copies the words of a refusal letter by letter; so a refusal names whole words, never word stems.", "basis": "measured here", "source": "run 2, 26 December 2026: 'ic' and 'whit' came back in the order"},
     {"spot": "The input limit of 2048 tokens is the router's, not the model's.", "basis": "measured here", "source": "scaffold/v4_runtime/router.py"}
    ]
   },

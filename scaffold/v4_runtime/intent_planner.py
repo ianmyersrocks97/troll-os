@@ -306,7 +306,7 @@ def _fill_schema(parameters: Mapping[str, Any]) -> dict[str, Any]:
     return {"type": "object", "additionalProperties": False, "required": list(fields), "properties": fields}
 
 
-def _fill_prompt(text: str, parameters: Mapping[str, Any], guide: str, refused: str, last: str | None) -> str:
+def _fill_prompt(text: str, parameters: Mapping[str, Any], guide: str, refused: str, last: str | None, quoted: bool = True) -> str:
     lines = [f"- {k} ({p['type']}): {p['label']}. Limits: {json.dumps({x: y for x, y in p.get('constraints', {}).items() if x != 'options'})}" for k, p in parameters.items()]
     example = {k: p["default"] for k, p in parameters.items()}
     # Shown the example again, the model copied its clothes and colour into the second try (26 Dec); its own order has the form already.
@@ -314,7 +314,7 @@ def _fill_prompt(text: str, parameters: Mapping[str, Any], guide: str, refused: 
              f"An order for a different wish, only to show the form; do not borrow its content: {json.dumps(example, ensure_ascii=False)}"
              + (f"\nYour last answer was refused: {refused}" if refused else ""))
     return ("Turn the wish into one filled-in order. Answer with one JSON object holding exactly these fields:\n" + "\n".join(lines) + f"\n{guide}\n"
-            f"WISH={json.dumps(text, ensure_ascii=False)}\n{shown}")
+            + ("" if last else f"{shown}\n") + (f"WISH={json.dumps(text, ensure_ascii=False)}" if quoted else text) + (f"\n{shown}" if last else "\nNow write the order for this WISH."))
 
 
 class IntentPlanner:
@@ -357,10 +357,11 @@ class IntentPlanner:
         return out
 
     def fill(self, text: str, template: Mapping[str, Any], *, data_class: str, check: Callable[[dict[str, Any]], Any] = lambda order: None,
-             guide: str = "", leave: tuple[str, ...] = (), given: Mapping[str, Any] | None = None, again: str | None = None) -> dict[str, Any]:
+             guide: str = "", leave: tuple[str, ...] = (), given: Mapping[str, Any] | None = None, again: str | None = None, quoted: bool = True) -> dict[str, Any]:
         """A wish and a finished recipe -> the same recipe with its parameters filled in by the local model. Steps and commands stay as they are,
         and nothing runs. `check` is the driver's own rule for an order; `leave` names parameters the model is not asked for;
-        `given` holds the values of those that are settled already; `again` is the shorter text used once its own last order goes back with it.
+        `given` holds the values of those that are settled already; `again` is the shorter text used once its own last order goes back with it;
+        `quoted=False` says the text is WISH=[...] with every part of it quoted already.
         A refused answer goes back with the reason, at most FILL_TRIES times; every try is in "tries"."""
         pc = data_class.strip().lower() if data_class.strip().lower() in NEVER_EGRESS_CLASSES else normalize_data_class(data_class)
         if not text.strip():
@@ -370,7 +371,7 @@ class IntentPlanner:
         wanted = {k: p for k, p in template["parameters"].items() if k not in leave}
         tries, refused, last, calls = [], "", None, 0
         while len(tries) < FILL_TRIES:
-            prompt = _fill_prompt(again if again and last else text, wanted, guide, refused, last)
+            prompt = _fill_prompt(again if again and last else text, wanted, guide, refused, last, quoted)
             routed = self.router.route(prompt, payload_class=pc, response_schema=_fill_schema(wanted), schema_name="hive_order")
             calls += int(routed.get("model_calls", 0))
             tries.append({"prompt": prompt, "model": routed.get("target"), "answer": routed.get("result"), "refused": None})
