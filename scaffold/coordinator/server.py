@@ -597,7 +597,10 @@ def create_app(
 
     def _validate_drain_list(val: Any) -> bool:
         return isinstance(val, list) and all(
-            isinstance(x, dict) and isinstance(x.get("lease_id"), str) and isinstance(x.get("error"), str)
+            isinstance(x, dict)
+            and isinstance(x.get("lease_id"), str)
+            and bool(x["lease_id"])
+            and isinstance(x.get("error"), str)
             for x in val
         )
 
@@ -654,8 +657,10 @@ def create_app(
             rw = sm_raw["reconciled_writes"]
             if type(rw) is not int or rw < 0:
                 schema_errs.append(f"safe_mode: invalid reconciled_writes ({rw!r})")
-        if "drained_leases" in sm_raw and not isinstance(sm_raw["drained_leases"], list):
-            schema_errs.append("safe_mode: invalid drained_leases")
+        if "drained_leases" in sm_raw:
+            dl = sm_raw["drained_leases"]
+            if not isinstance(dl, list) or not all(isinstance(x, str) and bool(x) for x in dl):
+                schema_errs.append("safe_mode: invalid drained_leases")
         for ts_key in ("entered_utc", "cleared_utc"):
             if ts_key in sm_raw:
                 tv = sm_raw[ts_key]
@@ -671,14 +676,13 @@ def create_app(
                 schema_errs.append(f"safe_mode: invalid {s_key}")
         if active_val is True or "drain_errors" in sm_raw:
             d_errs = sm_raw.get("drain_errors")
-            if not isinstance(d_errs, list):
+            if not _validate_drain_list(d_errs):
                 schema_errs.append(f"safe_mode_drain: invalid drain_errors ({d_errs!r})")
             else:
+                if active_val is False and len(d_errs) > 0:
+                    schema_errs.append("safe_mode: non-empty drain_errors while inactive")
                 for de in d_errs:
-                    if isinstance(de, dict):
-                        drain_msgs.append(f"safe_mode_drain[{de.get('lease_id', 'unknown')}]: {de.get('error', de)}")
-                    else:
-                        drain_msgs.append(f"safe_mode_drain: {de}")
+                    drain_msgs.append(f"safe_mode_drain[{de['lease_id']}]: {de['error']}")
         if sm_raw.get("error"):
             schema_errs.append(f"safe_mode: {sm_raw['error']}")
         if "errors" in sm_raw and sm_raw["errors"] is not None:
@@ -754,12 +758,14 @@ def create_app(
     def _read_pending_meta_locked() -> dict[str, Any]:
         empty = {
             "exists": False,
+            "reason": "",
             "drains": [],
             "drain_rev": 0,
             "sup_rev": 0,
             "generation_floor": 0,
             "superseded_generation": 0,
             "supersede_active_grant": False,
+            "entering_generation_min": 0,
             "err": None,
             "is_os_err": False,
         }
@@ -821,14 +827,22 @@ def create_app(
                 if type(pend_raw["supersede_active_grant"]) is not bool:
                     return {**empty, "exists": True, "err": "stop_pending: invalid supersede_active_grant", "is_os_err": False}
                 sup_unk = pend_raw["supersede_active_grant"]
+            entering_gen_min = 0
+            if "entering_generation_min" in pend_raw:
+                egm = pend_raw["entering_generation_min"]
+                if type(egm) is not int or egm < 0 or egm >= _MAX_SM_GEN:
+                    return {**empty, "exists": True, "err": "stop_pending: invalid entering_generation_min", "is_os_err": False}
+                entering_gen_min = egm
             return {
                 "exists": True,
+                "reason": pend_raw["reason"],
                 "drains": drains,
                 "drain_rev": drain_rev,
                 "sup_rev": sup_rev,
                 "generation_floor": gen_floor,
                 "superseded_generation": sup_gen,
                 "supersede_active_grant": sup_unk,
+                "entering_generation_min": entering_gen_min,
                 "err": None,
                 "is_os_err": False,
             }
@@ -948,9 +962,23 @@ def create_app(
             sup_sources.append((int(hm["sup_rev"]), bool(hm["supersede_active_grant"])))
         if pm["exists"] and not pm["err"]:
             sup_sources.append((int(pm["sup_rev"]), bool(pm["supersede_active_grant"])))
+        if include_sm and smm.get("active_drain_snapshot"):
+            sm_g = int(smm["drain_rev"])
+            fresh_sm_overrides_unk = bool(
+                pm["exists"]
+                and not pm["err"]
+                and pm["reason"] == "global_stop"
+                and int(pm["entering_generation_min"]) > 0
+                and sm_g >= int(pm["entering_generation_min"])
+                and not hm["err"]
+            )
+            if fresh_sm_overrides_unk:
+                sup_sources = [(sr, unk) for sr, unk in sup_sources if not (sr == 0 and unk)]
+            sup_sources.append((2 * sm_g, False))
         cur_sup_rev, cur_sup_unk = _reconcile_sup_by_rev(sup_sources)
-        cur_floor = max(int(_stop_health.get("generation_floor") or 0), hm["generation_floor"], pm["generation_floor"])
-        cur_sup = max(int(_stop_health.get("superseded_generation") or 0), hm["superseded_generation"], pm["superseded_generation"])
+        sm_floor = int(smm["drain_rev"]) if (include_sm and smm.get("active_drain_snapshot")) else 0
+        cur_floor = max(int(_stop_health.get("generation_floor") or 0), hm["generation_floor"], pm["generation_floor"], sm_floor)
+        cur_sup = max(int(_stop_health.get("superseded_generation") or 0), hm["superseded_generation"], pm["superseded_generation"], max(0, sm_floor - 1))
         _stop_health["generation_floor"] = cur_floor
         _stop_health["superseded_generation"] = cur_sup
         _stop_health["sup_rev"] = cur_sup_rev
@@ -969,6 +997,8 @@ def create_app(
             "pending_err": pm["err"],
             "pending_is_os": bool(pm["is_os_err"]),
             "pending_exists": bool(pm["exists"]),
+            "pending_reason": pm["reason"],
+            "pending_entering_gen_min": int(pm["entering_generation_min"]),
             "health_err": hm["err"],
             "health_is_os": bool(hm["is_os_err"]),
             "health_exists": bool(hm["exists"]),
@@ -985,7 +1015,15 @@ def create_app(
             sup_gen = max(meta["superseded_generation"], meta["generation_floor"], meta["sm_gen"])
             read_errs = [*meta["errs"], *([meta["sm_err"]] if meta["sm_err"] else [])]
             sup_unk = bool(meta["supersede_active_grant"] or read_errs)
-            if meta["errs"] or (meta["supersede_active_grant"] and int(meta["sup_rev"]) == 0):
+            pending_mutates_sm = bool(
+                meta["pending_exists"]
+                and meta["pending_reason"] in ("global_stop", "clearing_stop")
+            )
+            if (
+                meta["errs"]
+                or (meta["sm_err"] and (pending_mutates_sm or not meta["health_exists"]))
+                or (meta["supersede_active_grant"] and int(meta["sup_rev"]) == 0)
+            ):
                 out_sup_rev = 0
             else:
                 out_sup_rev = max(int(meta["sup_rev"]), 2 * sup_gen + 1)
@@ -1002,6 +1040,7 @@ def create_app(
         sup_rev: int | None = None,
         reset_floors: bool = False,
         replace_drains: bool = False,
+        entering_generation_min: int | None = None,
     ) -> str | None:
         pm = _read_pending_meta_locked()
         if pm["err"] is not None:
@@ -1062,6 +1101,8 @@ def create_app(
             doc["sup_rev"] = merged_sup_rev
         if merged_sup_unk:
             doc["supersede_active_grant"] = True
+        if entering_generation_min is not None and int(entering_generation_min) > 0:
+            doc["entering_generation_min"] = int(entering_generation_min)
         payload = json.dumps(doc, allow_nan=False, ensure_ascii=True)
         last_exc: Exception | None = None
         try:
@@ -1105,6 +1146,7 @@ def create_app(
         clear_supersede_active_grant: bool = False,
         reset_floors: bool = False,
         replace_drains: bool = False,
+        entering_generation_min: int | None = None,
         is_stop: bool = True,
     ) -> tuple[int, str | None]:
         with _stop_health_lock:
@@ -1149,6 +1191,7 @@ def create_app(
                 sup_rev=sup_rev,
                 reset_floors=reset_floors,
                 replace_drains=replace_drains,
+                entering_generation_min=entering_generation_min,
             )
             return gen, marker_err
 
@@ -1267,7 +1310,7 @@ def create_app(
                     sm_drain_rev = int(sm_raw["generation"])
                     sm_drains = _normalize_drain_items(sm_raw["drain_errors"])
                     sm_valid_drain_msgs = list(sm_drain_msgs)
-                elif sm_active and isinstance(sm_raw, dict) and isinstance(sm_raw.get("drain_errors"), list):
+                elif isinstance(sm_raw, dict) and _validate_drain_list(sm_raw.get("drain_errors")) and sm_raw.get("drain_errors"):
                     if sm_drain_msgs:
                         existing = list(stage_map.get("safe_mode") or [])
                         stage_map["safe_mode"] = list(dict.fromkeys([*existing, *sm_drain_msgs]))
@@ -1294,6 +1337,20 @@ def create_app(
             sup_sources.append((hm_sup_rev, hm_sup_unk))
         if pm["exists"] and not pm["err"]:
             sup_sources.append((int(pm["sup_rev"]), bool(pm["supersede_active_grant"])))
+        if sm_valid_snap:
+            gen_floor = max(gen_floor, sm_drain_rev)
+            sup_gen = max(sup_gen, max(0, sm_drain_rev - 1))
+            fresh_sm_overrides_unk = bool(
+                pm["exists"]
+                and not pm["err"]
+                and pm["reason"] == "global_stop"
+                and int(pm["entering_generation_min"]) > 0
+                and sm_drain_rev >= int(pm["entering_generation_min"])
+                and "stop_health" not in stage_map
+            )
+            if fresh_sm_overrides_unk:
+                sup_sources = [(sr, unk) for sr, unk in sup_sources if not (sr == 0 and unk)]
+            sup_sources.append((2 * sm_drain_rev, False))
         sup_rev, sup_unk = _reconcile_sup_by_rev(sup_sources)
         for k, vals in hm_stage_map.items():
             if k == "safe_mode" and hm_valid and hm_drain_rev < drain_rev:
@@ -2553,6 +2610,11 @@ def create_app(
                     generation_floor=superseded_gen,
                     superseded_generation=superseded_gen,
                     supersede_active_grant=sup_unk,
+                    entering_generation_min=(
+                        superseded_gen + 1
+                        if (not floor_unknown and not meta["sm_err"] and superseded_gen + 1 < _MAX_SM_GEN)
+                        else None
+                    ),
                     is_stop=True,
                 )
                 next_unresolved: list[dict[str, str]] = list(carried_drains)
@@ -2615,15 +2677,12 @@ def create_app(
                             if sm_res.get("night_jobs_paused") is not True:
                                 sm_errs.append("safe_mode: night jobs not paused")
                             drain_errs = sm_res.get("drain_errors")
-                            if not isinstance(drain_errs, list):
+                            if not _validate_drain_list(drain_errs):
                                 sm_errs.append(f"safe_mode_drain: invalid drain_errors ({drain_errs!r})")
                             else:
                                 next_unresolved = _normalize_drain_items(drain_errs)
                                 for de in drain_errs:
-                                    if isinstance(de, dict):
-                                        sm_errs.append(f"safe_mode_drain[{de.get('lease_id', 'unknown')}]: {de.get('error', de)}")
-                                    else:
-                                        sm_errs.append(f"safe_mode_drain: {de}")
+                                    sm_errs.append(f"safe_mode_drain[{de['lease_id']}]: {de['error']}")
                             if sm_res.get("error"):
                                 sm_errs.append(f"safe_mode: {sm_res['error']}")
                             if "errors" in sm_res and sm_res["errors"] is not None:
@@ -2656,7 +2715,7 @@ def create_app(
                 latched = bool(res.get("stop_latched"))
                 drains_authoritative = (
                     isinstance(sm_res, dict)
-                    and isinstance(sm_res.get("drain_errors"), list)
+                    and _validate_drain_list(sm_res.get("drain_errors"))
                     and not floor_unknown
                     and not meta["errs"]
                 )
@@ -3349,14 +3408,15 @@ def create_app(
                 )
             with _stop_health_lock:
                 meta = _read_durable_stop_meta_locked(include_sm=True)
-            if meta["has_os_err"]:
+            if meta["has_os_err"] or meta["sm_is_os"]:
+                os_errs = [*meta["errs"], *([meta["sm_err"]] if meta["sm_is_os"] and meta["sm_err"] else [])]
                 return JSONResponse(
                     status_code=503,
                     content={
                         "ok": False,
                         "error_code": "incomplete_stop",
                         "detail": "Failed to read durable STOP state",
-                        "errors": meta["errs"],
+                        "errors": os_errs,
                     },
                     headers={"Cache-Control": "no-store"},
                 )

@@ -155,10 +155,24 @@ class SafeModeCoordinator:
             raise SafeModeCorruptError("safe-mode state 'active' must be a bool")
         if type(state.get("night_jobs_paused")) is not bool:
             raise SafeModeCorruptError("safe-mode state 'night_jobs_paused' must be a bool")
-        if not isinstance(state.get("drain_errors"), list):
-            raise SafeModeCorruptError("safe-mode state 'drain_errors' must be a list")
-        if not isinstance(state.get("drained_leases"), list):
-            raise SafeModeCorruptError("safe-mode state 'drained_leases' must be a list")
+        if state["active"] is True and state["night_jobs_paused"] is not True:
+            raise SafeModeCorruptError("active safe-mode state must have night_jobs_paused=True")
+        if state["active"] is False and state["night_jobs_paused"] is True:
+            raise SafeModeCorruptError("inactive safe-mode state cannot have night_jobs_paused=True")
+        de = state.get("drain_errors")
+        if not isinstance(de, list) or not all(
+            isinstance(x, dict)
+            and isinstance(x.get("lease_id"), str)
+            and bool(x["lease_id"])
+            and isinstance(x.get("error"), str)
+            for x in de
+        ):
+            raise SafeModeCorruptError("safe-mode state 'drain_errors' must be a list of {lease_id, error} objects")
+        if state["active"] is False and len(de) > 0:
+            raise SafeModeCorruptError("inactive safe-mode state cannot have drain_errors")
+        dl = state.get("drained_leases")
+        if not isinstance(dl, list) or not all(isinstance(x, str) and bool(x) for x in dl):
+            raise SafeModeCorruptError("safe-mode state 'drained_leases' must be a list of non-empty strings")
         gen = state.get("generation")
         if type(gen) is not int or gen < 0 or gen >= MAX_GENERATION:
             raise SafeModeCorruptError("safe-mode state 'generation' must be an int in [0, MAX_GENERATION)")
