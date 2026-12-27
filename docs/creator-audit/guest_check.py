@@ -297,6 +297,56 @@ def inspect_system():
          journal_boot_count=len(command("journalctl","--list-boots","--no-pager","-q")[1].splitlines()))
 
 
+def rtmp_file_test(folder):
+    """Replay two seconds of generated media between non-root processes inside the NIC-less VM."""
+    source=folder/"libx264.mp4"
+    if not safe_trial() or not source.is_file() or source.is_symlink():
+        return {"tested":False}
+    with socket.socket(socket.AF_INET) as pick:
+        pick.bind(("127.0.0.1",0))
+        port=pick.getsockname()[1]
+    endpoint=f"rtmp://127.0.0.1:{port}/live/rehearsal"
+    output=folder/"private-received.mkv"
+    common=["ffmpeg","-v","error","-nostdin","-n"]
+    options=dict(user="nobody",group="nogroup",extra_groups=[],cwd="/tmp",
+                 env=dict(PATH="/usr/bin:/bin",HOME="/nonexistent",LANG="C"))
+    with subprocess.Popen([*common,"-rtmp_listen","1","-timeout","20","-i",endpoint,
+                           "-map","0:v:0","-map","0:a:0","-c","copy",output],
+                          stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL,**options) as rx:
+        try:
+            def bound():
+                return any(line.split()[1]==f"0100007F:{port:04X}" and line.split()[3]=="0A"
+                           for line in Path("/proc/net/tcp").read_text().splitlines()[1:])
+            if not wait_for(lambda:rx.poll() is not None or bound(),12) or rx.poll() is not None or not bound():
+                return {"tested":False,"loopback_listener":False}
+            rc,_=command(*common,"-re","-i",source,"-map","0:v:0","-map","0:a:0",
+                         "-c","copy","-f","flv",endpoint,timeout=35,**options)
+            received=rx.wait(timeout=20)
+        finally:
+            if rx.poll() is None:
+                rx.kill()
+                rx.wait(timeout=10)
+    _,info=command("ffprobe","-v","error","-count_frames","-show_entries",
+                   "stream=codec_name,nb_read_frames,sample_rate","-of","json",output,**options)
+    streams=json.loads(info)["streams"]
+    def picture_digest(p):
+        status,value=command(*common,"-xerror","-threads","2","-i",p,"-map","0:v:0",
+                             "-c:v","rawvideo","-threads","2","-f","hash","-hash","sha256","-",
+                             timeout=45,**options)
+        if status or not value.startswith("SHA256=") or len(value)!=71:
+            raise ValueError("picture check failed")
+        return value
+    decoded,_=command(*common,"-xerror","-threads","2","-i",output,
+                      "-map","0:v:0","-map","0:a:0","-f","null","-",timeout=45,**options)
+    same=picture_digest(source)==picture_digest(output)
+    ok=([s["codec_name"] for s in streams]==["h264","aac"] and
+        int(streams[0]["nb_read_frames"])==60 and int(streams[1]["nb_read_frames"])>=90 and
+        streams[1]["sample_rate"]=="48000" and rc==received==decoded==0 and same)
+    return dict(tested=True,loopback_listener=True,tx_rc=rc,rx_rc=received,decode_rc=decoded,
+                same_decoded_video=same,streams=streams,passed=ok)
+
+
 def controlled_faults():
     initial = snapshot()
     emit("initial", **initial)
@@ -339,13 +389,25 @@ def controlled_faults():
             emit("edit_failure_drill",rc=code,report=json.loads(output))
         except (ValueError, OSError, subprocess.SubprocessError) as error:
             emit("edit_failure_drill",error=type(error).__name__)
-        rc, output = command("/usr/bin/python3","-IB",str(script),"--nvenc","--seconds","2",
+        import pwd
+        owner=pwd.getpwnam("nobody")
+        private=Path(temp)/"work"
+        private.mkdir(mode=0o700)
+        os.chown(private,owner.pw_uid,owner.pw_gid)
+        clips=private/"synthetic"
+        rc, output = command("/usr/bin/python3","-IB",str(script),"--nvenc","--seconds","2","--keep",clips,
                              timeout=300,user="nobody",group="nogroup",extra_groups=[],cwd="/tmp",
                              env=dict(PATH="/usr/bin:/bin",HOME="/nonexistent",LANG="C"))
         result = json.loads(output)
         for key, row in result.pop("results").items():
             emit("media_"+key, **row)
         emit("media", requested_gpu_exit=rc, uid="nobody", **result)
+        try:
+            replay=rtmp_file_test(clips)
+            listeners=runpy.run_path(str(LIB/"healthcheck.py"))["tcp_listeners"]()
+            emit("file_replay",listeners_after=listeners,**replay)
+        except (ValueError,IndexError,KeyError,OSError,subprocess.SubprocessError) as error:
+            emit("file_replay",error=type(error).__name__)
         mov=Path(temp)/"mov_probe.py"
         shutil.copyfile(CRED/"hx.mov",mov)
         mov.chmod(0o644)

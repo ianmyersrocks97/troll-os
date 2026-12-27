@@ -79,6 +79,7 @@ def observe(path):
       "host_timing_in_bounds":min(offsets)>=-2 and max(offsets)<=2,
       "guest_seconds":round(snapshots[2]["uptime"]-snapshots[0]["uptime"],3),
       "guest_editor":guest("edit_failure_drill"),
+      "guest_file_replay":guest("file_replay") if "file_replay" in events else {"tested":False},
       "kiosk_and_services":{k:guest(k) for k in
         ("initial","renderer_not_run","renderer_exit","kiosk_process_not_run","kiosk_process_exit_15s",
          "sway_exit","coordinator_exit","down","during","still_down","restored") if k in events},
