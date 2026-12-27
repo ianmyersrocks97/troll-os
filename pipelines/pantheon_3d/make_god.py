@@ -465,11 +465,21 @@ def sheet(root, made):
     page.save(root / "sheet.png")
 
 
+def warm(engine):
+    """Read a model's files once, before anything is unloaded: LM Studio gives up on a model that takes more than a few minutes to come from a slow disk (27 December: 5 GB did)."""
+    import generate_gods as gg
+    for pin in gg.lane._pins(engine):
+        with open(pin["path"], "rb", buffering=0) as f:
+            while f.read(1 << 24):
+                pass
+
+
 def judged(asked):
     """What the local model that sees answers: [(picture, question)] -> [answer]. Same card, same lane, same ledger as the painter; the everyday model is back afterwards."""
     import generate_gods as gg
     if others := busy(gg.COORDINATION):
         sys.exit(f"the graphics card is in use by {', '.join(others)}; nothing was started")
+    warm(JUDGE)
     end = "NOT CLEAN, run `python -m scaffold.gateway.media_lane stop`"
     gg.say("job-start", f"pantheon questions about pictures to {JUDGE}; everyday model offline until job-done")
     try:
