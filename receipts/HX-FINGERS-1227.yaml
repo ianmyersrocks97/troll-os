@@ -1,0 +1,202 @@
+{
+ "work_id": "HX-FINGERS-1227",
+ "lane": "BUILD",
+ "executor": {
+  "builder": "claude-opus-5-6 (Claude Code)",
+  "verifier": null,
+  "class": "A"
+ },
+ "disposition": "NEW",
+ "disposition_note": "no listed tool finds finger joints on a melted hand; numpy only, nothing installed",
+ "status": "NOT_RUN",
+ "status_note": "Built and checked by the builder; not reviewed by another model family. Nothing pushed, merged or installed.",
+ "source_commit": "fc6732d0ab7e36a6c1ef66ed04553251aa308c34",
+ "base_commit": "4d64a210",
+ "branch": "hx/fingers-1227",
+ "pins_ref": null,
+ "brief": [
+  "D:/hive-work/focus21-briefs/1227/COMMON.md",
+  "D:/hive-work/focus21-briefs/1227/FINGERS.md"
+ ],
+ "steps": {
+  "1_look_at_the_hands": "PASS",
+  "2_finger_joints_and_weights": "PASS",
+  "3_grip": {
+   "skadi": "PASS",
+   "freya": "PASS",
+   "thor": "PASS",
+   "poseidon": "FAIL"
+  },
+  "3_free_hand_give_take_work": "PASS",
+  "4_pack_and_twelve_walkers": "PASS",
+  "5_skadi_rebuilt": "PASS",
+  "5_cape": "FAIL",
+  "6_two_others": "PASS"
+ },
+ "step_notes": {
+  "all": "PASS and FAIL are the builder's look and measurements, not the owner's.",
+  "3_grip": "Poseidon: fingers close, the thumb stands up beside the shaft. Thor: skin between two joined fingers is 8.4 mm inside the handle, not visible from outside. Freya's staff turns 11 degrees in WORK to fit the wrist.",
+  "4_pack_and_twelve_walkers": "60 fps before and after (screen limit), so the work per picture is the better number: 3.2 to 3.3 ms (Skadi, lean), 3.1 to 3.3 ms (Thor, lean). Added bones 12 (mitten) or 30 (five). Skadi 3,004,556 to 3,015,584 and 1,080,076 to 1,091,068 bytes.",
+  "5_skadi_rebuilt": "make_god.py body and pack on a copy of run 3's mesh step; the body is byte-identical to run 3's; 16 clips.",
+  "5_cape": "Described, not mended: the cape has grown onto the elbow in the mesh, and tighter arm weights did not help. skeleton.py is unchanged.",
+  "6_two_others": "Freya and Thor; Poseidon as a third with the fault above. Test packs in a job folder only."
+ },
+ "tries": {
+  "skadi": 3,
+  "freya": 3,
+  "poseidon": 3,
+  "thor": 4
+ },
+ "open_problems": [
+  "Hermes (twisted snakes) and Janus: grip tried only; their staffs would turn 50 and 44 degrees.",
+  "Lean meshes are coarse and cracked at the hands, with or without fingers.",
+  "A cape fused to an arm needs a cut in the mesh before the skeleton step, for everyone."
+ ],
+ "deviations": [
+  "Thor had 4 tries, one over the limit of 3.",
+  "Over the default 90 minutes.",
+  "pack.test.mjs now allows finger bones, and an item turn outside WORK, in packs that have fingers."
+ ],
+ "checks": {
+  "pantheon_3d": "113 passed",
+  "exec_graph, prompt_ir, media lane": "247 passed, 1 skipped",
+  "node: pack, staging, god-mount, arena and others": "40 passed",
+  "node: client arm-moves, cloth": "7 passed",
+  "48 god packs": "byte-identical (pack_home.py --check in a scratch copy, exit 0; hashes equal pack-lock.json)"
+ },
+ "changed_paths": [
+  "pipelines/pantheon_3d/ADR.md",
+  "pipelines/pantheon_3d/fingers.py",
+  "pipelines/pantheon_3d/make_god.py",
+  "pipelines/pantheon_3d/test_fingers.py",
+  "scaffold/interface/genesis/spatial/pack.mjs",
+  "scaffold/interface/genesis/spatial/pack.test.mjs",
+  "receipts/HX-FINGERS-1227.yaml"
+ ],
+ "artifacts": [
+  {
+   "path": "D:/outputs/fingers-1227/freya-all-clips.jpg",
+   "sha256": "905b6d6b5b9763146202242109d9bbdd81cedd69a85318ea1b06acfff93291e2"
+  },
+  {
+   "path": "D:/outputs/fingers-1227/freya-before-after.jpg",
+   "sha256": "b153b6826d8151e585f7e12caacd8cea945284ff8611d9330ccfca7458380a27"
+  },
+  {
+   "path": "D:/outputs/fingers-1227/hand-survey-before.jpg",
+   "sha256": "2b5c70b9b1da607cd1d75064c9091f6c523225e3f693bac916e76cf7e897b57d"
+  },
+  {
+   "path": "D:/outputs/fingers-1227/NOTES.md",
+   "sha256": "7e06fc52441f8f6df600216334e9bfcac85a6265b4dbd2bb507e6c7ccdcb2168"
+  },
+  {
+   "path": "D:/outputs/fingers-1227/poseidon-all-clips.jpg",
+   "sha256": "5cdffc6a09651fa1f2e416a2cbc34e4b9cbd643b3f9c3ffe532e3a687748a77e"
+  },
+  {
+   "path": "D:/outputs/fingers-1227/poseidon-before-after.jpg",
+   "sha256": "00ccfbb231d3c8df3f2077e59d6e9906d83081626b2ac3d107f1fe8bc7f6d7d7"
+  },
+  {
+   "path": "D:/outputs/fingers-1227/skadi-all-clips.jpg",
+   "sha256": "365d5ad8d1615dd7e2b55b1a1059f8a34c26cf7e6a924d7bf1b2bfd5e4e54598"
+  },
+  {
+   "path": "D:/outputs/fingers-1227/skadi-before-after.jpg",
+   "sha256": "1a8ed3e49ccb013a573448d23f0fc504a382841aeef90c0b4caba660dd1abb6d"
+  },
+  {
+   "path": "D:/outputs/fingers-1227/skadi-cape.jpg",
+   "sha256": "79c552bcc11a249e0179d9f39f81801f2716dc32f95a471d10645b360fac7a59"
+  },
+  {
+   "path": "D:/outputs/fingers-1227/skadi-grip-large.jpg",
+   "sha256": "fbbb8c04a03f92ca721099a7a809754268905ae6088e07b0158d0e8dce31e7bb"
+  },
+  {
+   "path": "D:/outputs/fingers-1227/skadi-grip.mp4",
+   "sha256": "6410d1b90124200329cfd2eed9a3ddeb224f4f378a1ab48dd872206fb59410b8"
+  },
+  {
+   "path": "D:/outputs/fingers-1227/thor-all-clips.jpg",
+   "sha256": "a1563a442d198736f41e7a863e6df65963536f0acb9bd445ce3205125db31069"
+  },
+  {
+   "path": "D:/outputs/fingers-1227/thor-before-after.jpg",
+   "sha256": "ef3b6a33cebba8b1a3d2a07d7261124e97c707939e0c15f4ac43d459dc45772d"
+  },
+  {
+   "path": "D:/outputs/fingers-1227/twelve-walkers.json",
+   "sha256": "b78f179d6cc36ecbb232d9c582ebed46917d4fb0aadd43c15eb4f179925ce432"
+  },
+  {
+   "path": "D:/hive-work/gods/skadi-run3-fingers/job/skadi.glb",
+   "sha256": "70878e0353e8c8e9b4a576aa51ca01b6d005b27f365da91addaddd7a70f31f33"
+  },
+  {
+   "path": "D:/hive-work/gods/skadi-run3-fingers/job/skadi-lean.glb",
+   "sha256": "8ad6e4c50630d91ac64e76364330c419129dd03a418b71ed4d280b780d01f9ba"
+  },
+  {
+   "path": "D:/hive-work/gods/skadi-run3-fingers/job/fingers.json",
+   "sha256": "f82c00ea19fdf2a2feeb4dd2835fb30add7433828b56108789c72213bdf52f71"
+  },
+  {
+   "path": "D:/hive-work/gods/fingers-1227/proof/freya-fingers.json",
+   "sha256": "5a4f507ac5f45134b6c6c5f4df1d30117f8e3600f0ed8a54a563fb45ec977717"
+  },
+  {
+   "path": "D:/hive-work/gods/fingers-1227/proof/freya-lean.glb",
+   "sha256": "33cfb022aeed64ccf9d4c9504054ed22026191c48a0658516ba3cc633d6a5f02"
+  },
+  {
+   "path": "D:/hive-work/gods/fingers-1227/proof/freya.glb",
+   "sha256": "e3f9925a393e14dec201438610ff3cb10efbd296766ebb88f99f14f22cb42b1e"
+  },
+  {
+   "path": "D:/hive-work/gods/fingers-1227/proof/poseidon-fingers.json",
+   "sha256": "007b1d2a5841a7f2ae560f8497149ab9bb5531625eadbc1607f91ba8b2d2bae2"
+  },
+  {
+   "path": "D:/hive-work/gods/fingers-1227/proof/poseidon-lean.glb",
+   "sha256": "f853c1e7c5b12e5fbcb2a5982f37ce4afb39ecfab864eadf2d3ec62c3841ff5a"
+  },
+  {
+   "path": "D:/hive-work/gods/fingers-1227/proof/poseidon.glb",
+   "sha256": "1cc3df43d8d18f45b6a599cc097603969d5cf7a7dfe5f6fa938bb1ff9b662729"
+  },
+  {
+   "path": "D:/hive-work/gods/fingers-1227/proof/thor-fingers.json",
+   "sha256": "916cbe90e9ace78fc7187c63df73f6ae04d199db4ab592e9d4238101048b3e4c"
+  },
+  {
+   "path": "D:/hive-work/gods/fingers-1227/proof/thor-lean.glb",
+   "sha256": "e78cc99db71c08edcddc7bbadd7ba42b46682e26d58dc855886e7a7940cd3a56"
+  },
+  {
+   "path": "D:/hive-work/gods/fingers-1227/proof/thor.glb",
+   "sha256": "255bd933dc67bc4da0369ed38362dc107b22ec994f41162ecae7fbdd64418499"
+  }
+ ],
+ "inspect_log": null,
+ "routes_used": [],
+ "usage": {
+  "input_tokens": null,
+  "output_tokens": null,
+  "paid_usd": null,
+  "gpu_minutes": null,
+  "wall_minutes": null
+ },
+ "unknowns": [
+  "verifier: not reviewed yet",
+  "pins_ref: nothing was installed",
+  "inspect_log: no Inspect task for this work",
+  "tokens, wall_minutes: not metered in this session",
+  "paid_usd: subscription (not metered per call)",
+  "gpu_minutes: no model ran on the card, only Chrome drew pictures"
+ ],
+ "card": "not taken; no model was loaded or unloaded",
+ "blocker": "needs: review by another model family",
+ "next_action": "Owner looks at D:/outputs/fingers-1227/skadi-grip.mp4."
+}

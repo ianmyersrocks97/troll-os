@@ -193,10 +193,10 @@ class AuditedRouter(DirectRouter):
                     request_extra: dict | None = None, *,
                     response_schema: dict[str, Any] | None = None,
                     schema_name: str = "hive_response",
-                    _req_calls: list[int] | None = None) -> dict:
+                    _req_calls: list[int] | None = None, _attempts: list[int] | None = None) -> dict:
         reply = super()._local_chat(
             text, endpoint, model, request_extra,
-            response_schema=response_schema, schema_name=schema_name, _req_calls=_req_calls,
+            response_schema=response_schema, schema_name=schema_name, _req_calls=_req_calls, _attempts=_attempts,
         )
         return self._enforce_audit(reply, endpoint, model)
 

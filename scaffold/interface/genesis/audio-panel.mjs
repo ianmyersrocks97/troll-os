@@ -5,7 +5,7 @@
 // Clean offline dormancy on file://.
 import { el, p, h, row, button, say } from './controls.mjs'
 
-const OFFLINE = 'Audio studio is offline on this device.'
+const MAX_AUDIO = 32 * 1024 * 1024
 
 function audioMime(name){
   const ext = String(name || '').split('.').pop().toLowerCase()
@@ -24,6 +24,87 @@ export function createAudioPanel(api){
   const queue = []
   const edlOps = []
   let loopRange = null
+  let revision = 0, pending = false, ticket = null, trackId = null
+  const urls = new Set()
+  function release(url){
+    if (urls.delete(url)) { try { URL.revokeObjectURL(url) } catch {} }
+  }
+  function playable(blob){
+    const url = URL.createObjectURL(blob)
+    urls.add(url)
+    return url
+  }
+  function busy(value){
+    pending = value
+    for (const node of [fileInput, trimBtn, undoBtn, renderBtn, humBtn, narrationBtn]) node.disabled = value
+  }
+  function reset(){
+    revision++
+    busy(false)
+    ticket = trackId = loopRange = null
+    player.pause()
+    player.loop = false
+    player.playbackRate = 1
+    speed.value = '1'
+    if (player.removeAttribute) player.removeAttribute('src')
+    else player.src = ''
+    player.load()
+    for (const url of urls) release(url)
+    fileInput.value = loopStart.value = loopEnd.value = edlStart.value = edlEnd.value = ''
+    edlGain.value = '1.0'
+    queue.length = edlOps.length = 0
+    queueOut.replaceChildren()
+    edlOut.replaceChildren()
+    humOut.replaceChildren()
+    narrationOut.replaceChildren()
+    resultOut.replaceChildren()
+    resultUrl = null
+  }
+
+  async function bind(current){
+    if (!live) return true
+    const status = await coord.audioStatus()
+    if (!current()) return false
+    const {profile_generation, stop_generation} = status
+    if (!status.can_mutate || !Number.isSafeInteger(profile_generation) || !Number.isSafeInteger(stop_generation)
+        || (ticket && (ticket.profile_generation !== profile_generation || ticket.stop_generation !== stop_generation))) {
+      reset()
+      say('Audio session changed. Select your recording again.')
+      return false
+    }
+    ticket = {profile_generation, stop_generation}
+    return true
+  }
+
+  // Serialize edits, re-check the session before publishing any result, and
+  // ignore late completions after STOP, guest entry or a profile change.
+  async function act(run, publish, failure, uploading=false){
+    if (pending) return
+    if (live && !uploading && !trackId) return say('Select a recording to edit.')
+    const start = revision, current = () => start === revision
+    busy(true)
+    try {
+      if (!await bind(current) || !current()) return
+      const response = await run({...ticket, ...(trackId ? {track_id:trackId} : {})}, current)
+      if (!current()) return
+      if (response?.ok === false) throw Error('This action needs review.')
+      if (!await bind(current) || !current()) return
+      publish(response)
+    } catch (e) {
+      if (!current()) return
+      if ([403,404,409,423].includes(e?.status)) reset()
+      else {
+        failure?.()
+        if (ticket && live) {
+          try { if (!await bind(current) || !current()) return }
+          catch { if (!current()) return; reset() }
+        }
+      }
+      say('Audio action did not finish. Check the recording and current session.')
+    } finally {
+      if (current()) busy(false)
+    }
+  }
 
   const fileInput = el('input', { id: 'hgAudioFileInput', type: 'file', accept: '.wav,.mp3,.ogg,.aac,.flac,.m4a,.opus' })
   const queueOut = el('div', { id: 'hgAudioQueueOut' })
@@ -62,43 +143,50 @@ export function createAudioPanel(api){
     queueOut.replaceChildren(...items)
   }
 
+  let pickerRevision = null
+  fileInput.onclick = () => { pickerRevision = revision }
+  fileInput.oncancel = () => { pickerRevision = null }
   fileInput.onchange = async () => {
+    const selected = pickerRevision
+    pickerRevision = null
     const file = fileInput.files?.[0]
-    if (!file) return
-    if (queue.length >= 64) {
-      const evicted = queue.shift()
-      if (evicted?.url?.startsWith('blob:')) { try { URL.revokeObjectURL(evicted.url) } catch {} }
-    }
-    const ab = await file.arrayBuffer()
-    let url = null
+    fileInput.value = ''
+    if (!file || (selected !== null && selected !== revision)) return
+    if (file.size === 0 || file.size > MAX_AUDIO) return say('Select a nonempty audio file up to 32 MiB.')
+    let url = null, queued = false
     try {
-      url = URL.createObjectURL(new Blob([ab], { type: audioMime(file.name) }))
-    } catch { if (!live) url = 'local://' + file.name }
-    if (!live) {
-      // 100% offline local playback via <audio> Blob URL (or local fallback).
-      queue.push({ name: file.name, url, duration: 'local' })
-      renderQueue()
-      player.src = url
-      say('Offline playback queued: ' + file.name)
-      fileInput.value = ''
-      return
+      await act(async (session, current) => {
+        const ab = await file.arrayBuffer()
+        if (!current()) return
+        if (!ab.byteLength || ab.byteLength > MAX_AUDIO || (file.size != null && file.size !== ab.byteLength)) {
+          throw Error('Recording size changed.')
+        }
+        url = playable(new Blob([ab], {type:audioMime(file.name)}))
+        if (!live) return {}
+        const {profile_generation, stop_generation} = session
+        return coord.uploadAudio(file.name, ab, {profile_generation, stop_generation})
+      }, up => {
+        if (live && !up?.track_id) throw Error('Recording was not saved.')
+        if (queue.length >= 64) release(queue.shift().url)
+        const duration = up?.track?.duration_s != null ? (Number(up.track.duration_s).toFixed(1) + 's') : 'local'
+        queue.push({name:file.name, url, duration})
+        queued = true
+        trackId = up?.track_id ?? null
+        edlOps.length = 0
+        edlOut.replaceChildren()
+        humOut.replaceChildren()
+        narrationOut.replaceChildren()
+        clearResult()
+        loopRange = null
+        player.loop = false
+        loopStart.value = loopEnd.value = ''
+        renderQueue()
+        player.src = url
+        say(live ? 'Recording added.' : 'Recording ready for local playback.')
+      }, null, true)
+    } finally {
+      if (!queued) release(url)
     }
-    try {
-      const bytes = new Uint8Array(ab)
-      let b64
-      if (typeof Buffer === 'function') b64 = Buffer.from(bytes).toString('base64')
-      else { let bin = ''; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); b64 = btoa(bin) }
-      const up = await coord.uploadAudio(file.name, b64)
-      const dur = up?.track?.duration_s != null ? (Number(up.track.duration_s).toFixed(1) + 's') : 'server'
-      queue.push({ name: file.name, url, duration: dur })
-      renderQueue()
-      if (url) player.src = url
-      say('Uploaded: ' + file.name)
-    } catch (e) {
-      if (url?.startsWith('blob:')) { try { URL.revokeObjectURL(url) } catch {} }
-      say(e.message)
-    }
-    finally { fileInput.value = '' }
   }
 
   const edlStart = el('input', { id: 'hgAudioEdlStart', type: 'number', placeholder: 'start s' })
@@ -114,46 +202,73 @@ export function createAudioPanel(api){
       p(edlOps.length ? (edlOps.length + ' reversible EDL op(s)') : 'No EDL ops yet.', 'quiet'))
   }
 
-  const trimBtn = button('Add trim', async () => {
-    const op = { kind: 'add_trim', start: Number(edlStart.value), end: Number(edlEnd.value), gain: Number(edlGain.value) }
-    edlOps.push(op)
-    renderEdl()
-    if (live) {
-      try { await coord.audioEdl({ op: 'trim', start: op.start, end: op.end, gain: op.gain }); say('Trim added.') }
-      catch (e) { say(e.message) }
-    }
+  const trimBtn = button('Add trim', () => {
+    const op = {kind:'add_trim', start:Number(edlStart.value), end:Number(edlEnd.value), gain:Number(edlGain.value)}
+    return act(session => live ? coord.audioEdl({...session, op:'trim', start:op.start, end:op.end, gain:op.gain}) : null,
+      () => { edlOps.push(op); invalidateResult(); say('Trim added.') })
   }); trimBtn.id = 'hgAudioTrimBtn'
 
-  const undoBtn = button('Undo op', async () => {
-    const op = edlOps.pop()
-    renderEdl()
-    if (live) {
-      try { await coord.audioEdl({ op: 'undo' }); say('Undid: ' + (op ? op.kind : 'nothing')) }
-      catch (e) { say(e.message) }
-    } else { say(op ? 'Undid local op: ' + op.kind : 'Nothing to undo.') }
-  }); undoBtn.id = 'hgAudioUndoBtn'
+  const undoBtn = button('Undo op', () =>
+    act(session => live ? coord.audioEdl({...session, op:'undo'}) : null,
+      () => { const op = edlOps.pop(); invalidateResult(); say(op ? 'Last edit undone.' : 'Nothing to undo.') })
+  ); undoBtn.id = 'hgAudioUndoBtn'
 
-  const renderBtn = button('Render working copy', async () => {
-    if (live) {
-      try {
-        const res = await coord.audioEdl({ op: 'render', ops: edlOps.slice() })
-        const outLabel = res?.download || res?.render?.output_path || 'rendered'
-        const outSha = res?.render?.sha256 ? (' · sha256 ' + res.render.sha256.slice(0, 12)) : ''
-        renderEdl()
-        edlOut.append(p('Rendered working copy: ' + outLabel + outSha, 'quiet'))
-        say('Rendered working copy.' + (res && res.download ? ' · ' + res.download : ''))
-      } catch (e) { say(e.message) }
-    } else {
-      say('Offline: ' + edlOps.length + ' reversible op(s) kept locally (no server render).')
+  const resultOut = el('div',{id:'hgAudioResultOut','aria-live':'polite'})
+  let resultUrl = null
+  function clearResult(){
+    if (resultUrl && player.src === resultUrl) {
+      player.pause()
+      if (queue.length) player.src = queue[queue.length - 1].url
+      else if (player.removeAttribute) player.removeAttribute('src')
+      else player.src = ''
+      player.load()
     }
+    release(resultUrl)
+    resultUrl = null
+    resultOut.replaceChildren()
+  }
+  function invalidateResult(){
+    clearResult()
+    renderEdl()
+    narrationOut.replaceChildren()
+  }
+  async function withOutput(request, current){
+    const res = await request
+    if (!current()) return
+    if (!res?.output_url || typeof res.task_id !== 'string' || !res.task_id) throw Error('Missing working copy.')
+    const blob = await coord.audioOutput(res.task_id)
+    if (!blob?.size) throw Error('Empty working copy.')
+    if (current()) return {...res, blob}
+  }
+  function showResult(res){
+    clearResult()
+    if (!res?.blob) return
+    resultUrl = playable(res.blob)
+    const ext = {'audio/mpeg':'mp3','audio/flac':'flac','audio/ogg':'ogg'}[res.blob.type] || 'wav'
+    const name = 'hive-audio.' + ext
+    player.src = resultUrl
+    resultOut.append(el('a', {href:resultUrl, download:name}, 'Save the working copy'))
+  }
+  const renderBtn = button('Render working copy', () => {
+    if (!live) return say('Edits are kept locally. Connect to HIVE to render audio.')
+    if (pending) return
+    invalidateResult()
+    return act((session,current) => withOutput(coord.audioEdl({...session, op:'render', ops:edlOps.slice()}), current),
+      res => {
+        showResult(res)
+        renderEdl()
+        edlOut.append(p('Rendered working copy.', 'quiet'))
+        say('Rendered working copy.')
+      }, invalidateResult)
   }); renderBtn.id = 'hgAudioRenderBtn'
 
   const humOut = el('div', { id: 'hgAudioHumOut', 'aria-live': 'polite' })
-  const humBtn = button('Analyze hum -> notes', async () => {
-    if (!live) { humOut.replaceChildren(p('Offline: hum analysis requires the Coordinator.')); return }
-    try {
+  const humBtn = button('Analyze hum -> notes', () => {
+    if (!live) { humOut.replaceChildren(p('Connect to HIVE to analyze a recording.')); return }
+    return act(session => {
       humOut.replaceChildren(p('Analyzing hum…', 'quiet'))
-      const res = await coord.audioHum({})
+      return coord.audioHum(session)
+    }, res => {
       const notes = Array.isArray(res?.notes) ? res.notes : []
       humOut.replaceChildren(
         ...notes.map((n) =>
@@ -161,38 +276,44 @@ export function createAudioPanel(api){
             el('strong', {}, n.note_name ?? n.note ?? n.pitch ?? 'note'),
             p(n.hz_median != null ? (n.hz_median + ' Hz · midi ' + n.midi) : (n.confidence != null ? 'confidence ' + n.confidence : ''), 'quiet'))),
         p('Hum analysis complete (' + notes.length + ' note(s)).'))
-    } catch (e) { humOut.replaceChildren(p(e.message)) }
+    }, () => humOut.replaceChildren())
   }); humBtn.id = 'hgAudioHumBtn'
 
   const narrationOut = el('div', { id: 'hgAudioNarrationOut', 'aria-live': 'polite' })
-  const narrationBtn = button('Clean, level & caption', async () => {
-    if (!live) { narrationOut.replaceChildren(p('Offline: narration cleanup requires the Coordinator.')); return }
-    try {
+  const narrationBtn = button('Clean, level & caption', () => {
+    if (!live) { narrationOut.replaceChildren(p('Connect to HIVE for narration cleanup.')); return }
+    if (pending) return
+    invalidateResult()
+    return act((session,current) => {
       narrationOut.replaceChildren(p('Cleaning, leveling and captioning…', 'quiet'))
-      const res = await coord.audioNarration({})
-      const kids = [p('Cleaned: ' + (res && res.cleaned ? 'yes' : 'no') + ' · Level: ' + ((res && res.level) ?? 'normal') + ' · Captions: ' + ((res && res.captions) ? res.captions.length : 0))]
+      return withOutput(coord.audioNarration(session), current)
+    }, res => {
+      showResult(res)
+      const kids = [p('Cleaned: ' + (res?.cleaned ? 'yes' : 'no') + ' · Level: ' + (res?.level ?? 'normal') + ' · Captions: ' + (res?.captions?.length ?? 0))]
       if (res?.srt) kids.push(el('pre', { className: 'quiet', style: 'white-space:pre-wrap;margin:4px 0' }, String(res.srt).slice(0, 600)))
       narrationOut.replaceChildren(...kids)
-    } catch (e) { narrationOut.replaceChildren(p(e.message)) }
+    }, invalidateResult)
   }); narrationBtn.id = 'hgAudioNarrationBtn'
 
   function panel(){
     return [
-      h('Audio Studio Panel (H3 · Rank 31-33)'),
-      p('Music library, A-B loop, reversible EDL, hum-to-note and narration cleanup. Local <audio> playback works fully offline.', 'quiet'),
-      h('Music library & playback (Rank 31 · offline)'),
+      h('Audio Studio'),
+      p(live ? 'Listen to a recording, edit a copy or turn a hum into notes. Your original stays on this device.' :
+        'Listen and set a loop offline. Editing and analysis need the local HIVE connection.', 'quiet'),
+      h('Recording and playback'),
       el('label', { className: 'line' }, 'Local audio file', fileInput),
       row(loopStart, loopEnd, applyLoopBtn),
       row(speed),
       player,
+      resultOut,
       queueOut,
-      h('Reversible Audio EDL (Ranks 32-33)'),
+      h('Edit a copy'),
       el('label', { className: 'line' }, 'Start (s)', edlStart),
       el('label', { className: 'line' }, 'End (s)', edlEnd),
       el('label', { className: 'line' }, 'Gain', edlGain),
       row(trimBtn, undoBtn, renderBtn),
       edlOut,
-      h('Hum-to-note (Rank 32)'),
+      h('Find notes in a hum'),
       row(humBtn),
       humOut,
       h('Narration clean, level & captions (Rank 33)'),
@@ -201,5 +322,5 @@ export function createAudioPanel(api){
     ]
   }
 
-  return { panel }
+  return { panel, reset }
 }

@@ -136,7 +136,10 @@ export function createLearningPanel(api){
     try {
       const res = await coord.factoryCatalog()
       if (typeof res?.count === 'number' && typeof res?.total === 'number') {
-        catalogBadge.textContent = 'Catalog: ' + res.count + '/' + res.total + ' verified'
+        const status = typeof res.blocked_count === 'number' && typeof res.operation_count === 'number'
+          ? ' · ' + (res.operation_count - res.blocked_count) + ' checked at run time · ' + res.blocked_count + ' unavailable here'
+          : ''
+        catalogBadge.textContent = 'Catalog · ' + res.count + '/' + res.total + ' tools linked' + status
       } else {
         const n = Array.isArray(res?.items) ? res.items.length : ((res && res.count) ?? 0)
         catalogBadge.textContent = 'Catalog: ' + n + ' item(s)'

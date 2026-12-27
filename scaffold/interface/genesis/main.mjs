@@ -4,6 +4,8 @@
 import {engine as createEngine} from './engine.mjs'
 import {places,pageTitle} from './places.mjs'
 import {makeLook,readLook} from './world.mjs'
+import {createIntentRunner} from './intent-runner.mjs'
+import {attachSpeech} from './speech-input.mjs'
 import {$,button,restored,simpleClock,store} from './controls.mjs'
 import {progress} from './words.mjs'
 import {savedMeaning,vibrate} from './material-controls.mjs'
@@ -13,7 +15,7 @@ import forms from './shapes.json'
 import genieForms from './genie-forms.json'
 import {createHold} from './orb-hold.mjs'
 import {createPhoto} from './photo-task.mjs'
-import {createCoordinatorClient,createIntentConfirmHandler} from './coordinator-client.mjs'
+import {createCoordinatorClient} from './coordinator-client.mjs'
 import {startFrameHook} from './kiosk-perf.mjs'
 import {createGenie} from './genie/index.mjs'
 import {askedPage} from './genie/menu.mjs'
@@ -43,6 +45,8 @@ const hold=createHold()
 // Stage 1B: the Photo task and Local control pages.
 const photo=createPhoto()
 const coordinator=createCoordinatorClient()
+const genieRunner=createIntentRunner(coordinator,navigate,state)
+const speech=attachSpeech(coordinator,genieRunner)
 const roleRegistry=createRoleRegistry()
 // Home's long-press timer. Module level so a page change clears it (SF-G5-2).
 let longPress=0
@@ -95,6 +99,13 @@ function transit(from,to,text){
   }
   Promise.allSettled(promises).then(()=>layer.remove())
 }
+function showConnection(){
+  const live=coordinator.isLive()
+  const label=(live?'HIVE Coordinator · ':'Local tools · ')+selectedTier()
+  if($('offline').textContent!==label)$('offline').textContent=label
+  const hint=live?'Ask Genie':'Type a sentence or a command'
+  if(cmd.placeholder!==hint)cmd.placeholder=hint
+}
 function refresh(){
   state.reduced=hold.still||state.motion==='reduce'||state.motion==='auto'&&reduced.matches
   html.dataset.hgMotion=state.reduced?'reduce':'full'
@@ -102,7 +113,7 @@ function refresh(){
   html.dataset.mood=state.look.mood
   html.style.setProperty('--size',state.size)
   $('face').textContent=panels?.name||'Butler'
-  $('offline').textContent=(coordinator.isLive()?'HIVE Coordinator · ':'Local tools · ')+selectedTier()
+  showConnection()
   if(state.reduced)flightLayer?.remove()
   hold.sync()
   photo.sync()
@@ -151,6 +162,15 @@ function mockPlay(id){
   })
 }
 // SF-4: stopping a recording ends its session; the bus does not stay asleep.
+// Stop playback and pending local reads before a network round trip or SSE event.
+function stopLocal(){
+  panels?.resetPrivate('stop')
+  speech.cancel()
+  genieRunner.reset()
+  room?.reset('stop')
+  hold.rest?.('stop')
+  mockStop()
+}
 function mockStop(){replay?.stop();replay=null;document.body.dataset.mock='stopped';bus.reset()}
 let forgeTap=0
 function panelState(key){
@@ -166,7 +186,7 @@ function panelState(key){
   if(state.menu)cmd.value=''
   helper?.ring.close()
   heart.setAttribute('aria-label',key==='forge'?'Press the material':key?'Return home':'Open the Genie menu')
-  cmd.placeholder='Type a sentence or a command'
+  showConnection()
   clearTimeout(forgeTap);forgeTap=0
   clearTimeout(longPress);longPress=0
   hold.sync()
@@ -257,6 +277,7 @@ function menu(){
   cmd.value='';helper.openRing()
 }
 function tick(){
+  if(coordinator.isKiosk())showConnection()
   const d=new Date()
   const hhmm=d.toTimeString().slice(0,5)
   // A once-per-second DOM replacement repaints a static clock even when
@@ -272,10 +293,16 @@ function tick(){
   }
 }
 function run(){
+  speech.cancel()
   const typed=cmd.value
   const key=typed.trim().toLowerCase()
+  if(cmd.readOnly&&!['stop','cancel'].includes(key))return
   cmd.value=''
   if(key==='menu')return menu()
+  if(coordinator.isLive()&&coordinator.baseUrl!=='kiosk://native'&&['continue my work','resume my work','try a rose'].includes(key)){
+    panelState('')
+    return key==='try a rose'?genieRunner.tryRose():genieRunner.resume()
+  }
   if(key==='home'||key==='close')return home()
   if(room&&['room','pantheon','world tree','ascii'].includes(key)){
     navigate('room')
@@ -285,12 +312,10 @@ function run(){
   }
   if(state.page==='room'&&room?.jump(key))return
   if(key==='?'||key==='guide')return navigate('help')
-  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1,voice:1,audio:1,story:1,learning:1,studio3d:1,profiles:1,2048:1,games:1,sort:1,covers:1,planning:1,inspect:1,holding:1,models:1,onboarding:1,sensors:1,projection:1,coverage:1,reforge:1,mesh:1,foundry:1,publish:1,sidetask:1,files:1,office:1,comms:1,utils:1,photo2:1,nle:1,mediagen:1,gameforge:1,pipeline3d:1,motionstudio:1,avatarstudio:1,teachstudio:1,professions:1,ops:1,hearth:1},key))return navigate(key)
+  if(pageTitle(key)&&Object.hasOwn({create:1,circles:1,settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1,voice:1,audio:1,story:1,learning:1,studio3d:1,profiles:1,2048:1,games:1,sort:1,covers:1,planning:1,inspect:1,holding:1,models:1,onboarding:1,sensors:1,projection:1,coverage:1,reforge:1,mesh:1,foundry:1,publish:1,sidetask:1,files:1,office:1,comms:1,utils:1,photo2:1,nle:1,mediagen:1,gameforge:1,pipeline3d:1,motionstudio:1,avatarstudio:1,teachstudio:1,professions:1,ops:1,hearth:1},key))return navigate(key)
   // Charter §3.3 closed-grammar commands (works offline; wired to HIVE + Membrane when live).
   if(key==='stop'||key==='cancel'||key==='pause'){
-    room?.reset('stop')
-    panels?.resetPrivate('stop')
-    hold.rest?.('stop');mockStop?.()
+    stopLocal()
     if(coordinator.isLive())coordinator.voiceBargeIn(state.activeSelection).then(()=>photo.refreshLive?.()).catch(()=>coordinator.stopNow().then(()=>photo.refreshLive?.()).catch(()=>{}))
     return signal('rest','Stopped immediately.')
   }
@@ -360,32 +385,14 @@ function run(){
     if(!replay&&bus.state==='sleeping')bus.reset()
     return signal('custom','Genie · '+key,{shape:form},{state:'showing'})
   }
-  if(state.page)panelState('')
-  $('action').textContent=mode.materialize
-  $('response').textContent=typed
-  meter.hidden=true;engine.words(typed)
-  if(coordinator.isLive()&&typeof coordinator.planIntent==='function'){
-    coordinator.planIntent(typed).then(plan=>{
-      if(!plan||plan.status!=='planned'||!plan.t2_proposal?.id)return
-      const pid=plan.t2_proposal.id
-      const planSha=plan.plan_sha256||''
-      const steps=Array.isArray(plan.steps)&&plan.steps.length
-        ?plan.steps
-        :(Array.isArray(plan.graph?.nodes)?plan.graph.nodes.map(n=>n.layer1_plain_english||n.node_id||''):[])
-      const notice=$('notice')
-      const children=[document.createTextNode((plan.why_line||'Plan ready for approval.')+(steps.length?' Steps: '+steps.join(' · ')+' ':''))]
-      children.push(
-        button('Confirm',createIntentConfirmHandler({
-          coordinator,
-          proposalId:pid,
-          planSha256:planSha,
-          onStatus:msg=>{notice.textContent=msg},
-        }),'primary'),
-        button('Dismiss',()=>{notice.textContent=''})
-      )
-      notice.replaceChildren(...children)
-    }).catch(()=>{})
+  if(state.page && state.page!=='room')panelState('')
+  if(state.page!=='room'){
+    $('action').textContent=mode.materialize
+    $('response').textContent=typed
+    meter.hidden=true;engine.words(typed)
   }
+  // runIntent handles native draft delivery first and ignores an offline desk.
+  return genieRunner.runIntent(typed)
 }
 function interact(){
   let held=false,moved=false,start,last,velocity={},multi=false
@@ -514,7 +521,7 @@ async function start(createRoom){
   refresh()
   engine=await createEngine(document.querySelector('canvas'),()=>state,text=>signal('rest',text),
     {clock:/^\d{1,9}$/.test(clockParam||'')?+clockParam:null,hold:hold.hooks})
-  panels=places({state,refresh,navigate,signal,home,engine,bus,library,saveShapes,recordings,mockPlay,mockStop,hold,photo,heart,coordinator,roleRegistry})
+  panels=places({genieRunner,speech,stopLocal,runRecipe:genieRunner.runRecipe,runIntent:genieRunner.runIntent,state,refresh,navigate,signal,home,engine,bus,library,saveShapes,recordings,mockPlay,mockStop,hold,photo,heart,coordinator,roleRegistry})
   hold.bind({engine,state,refresh,navigate,signal,heart})
   photo.bind({engine,state,refresh,navigate,signal,hold,coordinator})
   if(createRoom){
@@ -526,29 +533,56 @@ async function start(createRoom){
     coordinator.onProfileChange(reason=>room.reset(reason))
   }
   float()
+  genieRunner.starters()
+  const quick=$('keyHelp')
+  quick.after(button('Create',()=>navigate('create')),button('Circles',()=>navigate('circles')))
+  coordinator.onProfileChange(()=>{
+    $('command').value=''
+    $('response').textContent=''
+    signal('rest','Ready for a new request.')
+    if(['create','workorders','circles','control','controls','photo'].includes(state.page))home()
+  })
   const waiting=await photo.open()
   let aguiState=createInitialAgUiState()
-  if(coordinator.isLive()){
+  if(coordinator.isLive()&&!coordinator.isKiosk()){
     try{
       const snap=await coordinator.snapshot()
       if(snap?.roles)roleRegistry.sync(snap.roles)
     }catch{}
-    const aguiStream=connectAgUiStream(coordinator,{
-      initialState:aguiState,
-      reconnectMs:1000,
-      onState:next=>{aguiState=next},
-    })
-    window.addEventListener?.('pagehide',()=>aguiStream.close(),{once:true})
+  }
+  const cancelInstall=coordinator.whenReady(()=>{
+    // Poll snapshots even if the first read failed before startup. AG-UI
+    // needs a live connection, so also start it on the first good poll.
+    let aguiStream
+    function connectAgUi(){
+      if(!aguiStream&&coordinator.isLive())aguiStream=connectAgUiStream(coordinator,{
+        initialState:aguiState,
+        reconnectMs:1000,
+        onState:next=>{aguiState=next},
+      })
+    }
+    showConnection()
+    connectAgUi()
     const closeSse=coordinator.connectEvents(ev=>{
       if(!ev||typeof ev!=='object')return
+      if(ev.type==='snapshot'&&coordinator.isKiosk()){
+        connectAgUi()
+        if(ev.snapshot?.roles)roleRegistry.sync(ev.snapshot.roles)
+      }
+      if(ev.type==='intent_tasks_changed'){
+        photo.refreshLive?.()
+        if(state.page==='workorders')navigate('workorders',false)
+      }
       if(ev.type==='roles'&&ev.roles)roleRegistry.sync(ev.roles)
       // HV4-09: an incoming Proposal or state event wakes the engine once so
       // Calm mode redraws and then returns to idle stillness.
       if(ev.type==='proposal'||ev.type==='task'||ev.type==='biological_state'||ev.type==='override'||ev.type==='voice'||ev.type==='wind_down')engine.wake()
       if(ev.type==='stop'||(ev.type==='voice'&&ev.payload?.command==='stop')||(ev.type==='override'&&ev.result?.override==='stop')){
+        genieRunner.reset()
         panels.resetPrivate('stop')
         room?.reset('stop')
       }
+      if(ev.type==='stop'||ev.type==='sensor_kill'||ev.type==='voice'&&(ev.payload?.mic_enabled===false||ev.payload?.command==='stop'))speech.cancel()
       if(ev.type==='voice')panels.voicePanel?.handleVoiceEvent?.(ev)
       if(ev.type==='task'){
         photo.refreshLive?.()
@@ -566,10 +600,13 @@ async function start(createRoom){
         if(state.page==='controls')navigate('controls',false)
       }
     },{reconnectMs:1000})
-    window.addEventListener?.('pagehide',closeSse,{once:true})
-  }
+    window.addEventListener?.('pagehide',()=>{closeSse();aguiStream?.close()},{once:true})
+  })
+  window.addEventListener?.('pagehide',cancelInstall,{once:true})
   refresh()
   $('prompt').onsubmit=e=>{e.preventDefault();run()}
+  cmd.disabled=false
+  $('go').disabled=false
   $('close').onclick=$('return').onclick=home
   interact()
   reduced.addEventListener('change',refresh)

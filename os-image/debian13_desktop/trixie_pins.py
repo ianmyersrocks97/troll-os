@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import lzma
+import os
 import re
 import subprocess
 import sys
@@ -28,6 +29,16 @@ from packages import providers, spec, version_cmp  # noqa: E402  (read-only reus
 
 INDEX = "main/binary-amd64/Packages.xz"
 MIN_SIGNERS = 2
+
+# An opt-in, local image variant. The second digest pins the complete
+# independently resolved lock, including every archive SHA and dependency.
+# It is intentionally separate from the default lock and write/fetch paths.
+LOCAL_TOOLS = "resources-speech"
+LOCAL_BASE_SHA = "c5aa9fde19e7a7c56285d78127b932620c6ef70196e3fcf1b614d402dbd0721a"
+LOCAL_LOCK_SHA = "ec04184e932c305138d83e20acff0373ae639ca8df5ae4a309e30d5f9426dc1b"
+LOCAL_RECEIPT = "usr/share/hexgenie/local-tools.lock"
+LOCAL_EXTRA = frozenset({"python3-psutil", "espeak-ng", "espeak-ng-data", "libespeak-ng1", "libpcaudio0", "libsonic0",
+                         "pocketsphinx-en-us"})
 
 ROOTS = {
     "base-utils": ["openssl", "ca-certificates", "procps", "iproute2", "xz-utils"],
@@ -209,14 +220,19 @@ def resolve(rows: dict, base: dict, roots: list[str]):
     return sorted(selected), sorted(upgrades)
 
 
-def build_lock(lists: Path = APT_LISTS, keyring: Path = KEYRING) -> dict:
+def _roots(local_tools):
+    return {**ROOTS, "local-utilities": ["python3-psutil", "espeak-ng", "pocketsphinx-en-us"]} if local_tools else ROOTS
+
+
+def build_lock(lists: Path = APT_LISTS, keyring: Path = KEYRING, *, local_tools=False) -> dict:
     signers, fields, components, main, firmware = verified_indexes(lists, keyring)
     rows = parse_index(main)
     fw = parse_index(firmware)
     need(FIRMWARE <= fw.keys() and not FIRMWARE.intersection(rows), "firmware not uniquely sourced")
     rows.update({name: fw[name] for name in FIRMWARE})
     base = base_versions()
-    roots = sorted({r for group in ROOTS.values() for r in group})
+    selected = _roots(local_tools)
+    roots = sorted({r for group in selected.values() for r in group})
     names, upgrades = resolve(rows, base, roots)
     packages = []
     for n in names:
@@ -229,7 +245,7 @@ def build_lock(lists: Path = APT_LISTS, keyring: Path = KEYRING) -> dict:
                 inrelease_sha256=sha256_file(lists / "InRelease"), gpg_signers=signers,
                 components=components, packages_xz_sha256=components["main"]["sha256"],
                 packages_xz_bytes=components["main"]["bytes"], mirror=MIRROR,
-                base_plan_sha256=sha256_file(BASE_PLAN), base_count=len(base), roots=ROOTS,
+                base_plan_sha256=sha256_file(BASE_PLAN), base_count=len(base), roots=selected,
                 already_in_base=sorted(r for r in roots if r in base and r not in upgrades),
                 count=len(packages), total_bytes=sum(p["size"] for p in packages),
                 total_installed_kib=sum(p["installed_kib"] for p in packages), packages=packages)
@@ -249,11 +265,60 @@ def check_lock(lock: dict) -> None:
          {"main": INDEX, "non-free-firmware": FIRMWARE_INDEX}, "wrong components")
     need(not {"cups", "cups-filters", "ghostscript", "libgs-common", "libgs10", "libgs10-common",
               "fonts-urw-base35", "libjbig2dec0", "poppler-data"}.intersection(names), "D13 printing closure")
-    need(FIRMWARE <= set(names) and lock["roots"] == ROOTS, "incomplete desktop inputs")
+    local_tools = lock["lock_sha256"] == LOCAL_LOCK_SHA
+    need(FIRMWARE <= set(names) and lock["roots"] == _roots(local_tools), "incomplete desktop inputs")
+    need(LOCAL_EXTRA.intersection(names) == (LOCAL_EXTRA if local_tools else set()), "unapproved local tools")
     for p in lock["packages"]:
         check_filename(p["name"], p["filename"])
         need(p["component"] == component(p["name"]) and p["arch"] in ("amd64", "all") and
              re.fullmatch(r"[0-9a-f]{64}", p["sha256"]), "bad row " + p["name"])
+
+
+def image_lock(*, verify_signed=False):
+    """HX_VARIANT is a presentation label. Only the exact switch below selects new inputs."""
+    option = os.environ.get("HX_LOCAL_TOOLS", "")
+    need(option in ("", LOCAL_TOOLS), "unknown HX_LOCAL_TOOLS selection")
+    default = json.loads(LOCK.read_text("utf-8"))
+    if not option:
+        # As in the stock audit/verify paths, verify_cache checks this exact
+        # lock before any archive is opened. The disk builder also resolves it.
+        need(default["lock_sha256"] != LOCAL_LOCK_SHA, "local tools cannot replace the default lock")
+        if verify_signed:
+            need(build_lock() == default, "pinned signed package closure differs")
+        return default
+    check_lock(default)
+    need(default["lock_sha256"] == LOCAL_BASE_SHA, "local tools require review against this base")
+    _local_cache()
+    selected = build_lock(local_tools=True)
+    check_lock(selected)
+    need(selected["lock_sha256"] == LOCAL_LOCK_SHA, "local tools closure differs")
+    need([p for p in selected["packages"] if p["name"] not in LOCAL_EXTRA] == default["packages"],
+         "local tools changed an existing desktop package")
+    return selected
+
+
+def _local_cache(dest=None):
+    cache = Path(os.environ.get("HX_LOCAL_DEBS", ""))
+    need(cache.is_absolute() and cache.is_dir() and cache.resolve() == cache and not cache.is_symlink(),
+         "HX_LOCAL_DEBS must be an absolute local review directory")
+    for stock in (DEBS, dest):
+        if stock is not None:
+            stock = Path(stock)
+            need(cache != stock.resolve() and not (stock.exists() and cache.samefile(stock)),
+                 "HX_LOCAL_DEBS must be separate from the stock DEBS directory")
+    return cache
+
+
+def package_path(row, dest=DEBS):
+    local = row["name"] in LOCAL_EXTRA
+    need(not local or os.environ.get("HX_LOCAL_TOOLS") == LOCAL_TOOLS, "local tools are not enabled")
+    cache = _local_cache(dest) if local else Path(dest)
+    path = cache / deb_name(row)
+    if os.environ.get("HX_LOCAL_TOOLS") or path.is_symlink():
+        need(cache.is_absolute() and cache.is_dir() and cache.resolve() == cache and not cache.is_symlink()
+             and not path.is_symlink() and path.is_file() and path.resolve() == path
+             and path.stat().st_size == row["size"], "missing or invalid local archive " + row["name"])
+    return path
 
 
 class SameHost(urllib.request.HTTPRedirectHandler):
@@ -269,6 +334,7 @@ def deb_name(p: dict) -> str:
 
 def fetch(lock: dict, dest: Path = DEBS) -> dict:
     check_lock(lock)
+    need(lock["lock_sha256"] != LOCAL_LOCK_SHA, "local-only archives are supplied separately")
     dest.mkdir(parents=True, exist_ok=True)
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), SameHost)
     got = cached = 0
@@ -291,14 +357,22 @@ def fetch(lock: dict, dest: Path = DEBS) -> dict:
 
 def verify_cache(lock: dict, dest: Path = DEBS) -> dict:
     check_lock(lock)
+    cache = Path(dest).absolute()
+    need(cache.is_dir() and cache.resolve() == cache and not cache.is_symlink(), "invalid package cache")
+    if lock["lock_sha256"] == LOCAL_LOCK_SHA:
+        need(os.environ.get("HX_LOCAL_TOOLS") == LOCAL_TOOLS, "local tools are not enabled")
+        _local_cache(dest)
     bad = [p["name"] for p in lock["packages"]
-           if not (dest / deb_name(p)).exists() or sha256_file(dest / deb_name(p)) != p["sha256"]]
+           if not (path := package_path(p, cache)).is_file() or path.is_symlink()
+           or path.resolve() != path or path.stat().st_size != p["size"] or sha256_file(path) != p["sha256"]]
     need(not bad, "missing/changed debs: " + ", ".join(bad))
     return dict(verified=lock["count"], bytes=lock["total_bytes"])
 
 
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else "verify"
+    need(cmd not in ("lock", "fetch") or not os.environ.get("HX_LOCAL_TOOLS"),
+         "local tools are read-only inputs and cannot write the default lock or cache")
     if cmd == "lock":
         lock = build_lock()
         LOCK.write_text(json.dumps(lock, indent=1, sort_keys=True) + "\n", encoding="utf-8")
@@ -309,7 +383,7 @@ def main(argv):
     elif cmd == "fetch":
         print(json.dumps(fetch(json.loads(LOCK.read_text("utf-8")))))
     elif cmd == "verify":
-        print(json.dumps(verify_cache(json.loads(LOCK.read_text("utf-8")))))
+        print(json.dumps(verify_cache(image_lock())))
     else:
         raise SystemExit(__doc__)
 

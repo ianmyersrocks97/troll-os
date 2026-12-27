@@ -39,6 +39,14 @@ import {el,p,h,row,button,choice,say,download,fileActionsAllowed,store as keep,r
 const KB=n=>n<1024*1024?(n/1024).toFixed(n<10240?1:0)+' KB':(n/1048576).toFixed(1)+' MB'
 const FIT_NAMES={long:'Long edge (px)',width:'Width (px)',height:'Height (px)',percent:'Percent'}
 const EDITABLE=['size','format','quality','crop']
+// The connected worker has lower decode limits than the browser-only editor.
+const LIVE_INPUT={maxBytes:16*1024*1024,maxPixels:20e6}
+export function liveControlAction(task){
+  if(task.kind==='audio')return null
+  if(task.kind==='intent')return ['queued','running'].includes(task.state??task.run?.state)?'cancel':null
+  if(task.recovery?.revoked||task.run?.state==='revoked'||task.authorized?.some(a=>a.revoked!=null))return null
+  return 'revoke'
+}
 const plural=(n,word)=>n+' '+word+(n===1?'':'s')
 // FNV-1a over the settings: the same edit of the same photo is one export.
 const hashOf=s=>{let x=0x811c9dc5;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return (x>>>0).toString(36)}
@@ -51,7 +59,9 @@ export function readTool(t){
   // coverFrom: the task whose photo the cover was made from (revoking that task removes the cover).
   const from=Object.hasOwn(t,'coverFrom')?t.coverFrom:null
   if(from!==null&&(typeof from!=='string'||from.length>64))throw Error('Invalid tool')
-  return {v:1,id:t.id,name:t.name,params:readParams(t.params),editable:[...new Set(t.editable)],cover:t.cover,coverFrom:t.cover?from:null,created:+t.created||0}
+  const tileId=Object.hasOwn(t,'tileId')?t.tileId:null
+  if(tileId!==null&&(typeof tileId!=='string'||!/^tile-[a-zA-Z0-9_-]{1,59}$/.test(tileId)))throw Error('Invalid Forge tile ID')
+  return {v:1,id:t.id,tileId,name:t.name,params:readParams(t.params),editable:[...new Set(t.editable)],cover:t.cover,coverFrom:t.cover?from:null,created:+t.created||0}
 }
 // Prose for the readouts, from the real numbers.
 export function describeParams(q){
@@ -76,62 +86,59 @@ export function createPhoto({doc=globalThis.document,view=globalThis}={}){
   const onPhoto=()=>api?.state.page==='photo'
   const reading=()=>doc.documentElement.dataset.hgReading==='plain'?'plain':'standard'
   const liveCoord=()=>!!api?.coordinator?.isLive?.()
-  let liveTaskId=null,liveTasks=[],liveTiles=[],liveControlBox=null,liveChain=Promise.resolve()
+  let liveTasks=[],liveTiles=[],liveControlBox=null,liveChain=Promise.resolve(),snapshotToken=0
+  const liveTaskIds=new Map()
   const serializeLive=fn=>{liveChain=liveChain.then(fn,fn);return liveChain}
-  async function ensureLiveTask(){
+  async function ensureLiveTask(source){
     if(!liveCoord())return null
-    if(liveTaskId)return liveTaskId
+    // A second photo is a separate task. Never append its files to the last task in a snapshot.
+    if(liveTaskIds.has(source.id))return liveTaskIds.get(source.id)
+    const linked=liveTasks.find(t=>t.kind==='photo'&&t.id===source.coordinatorTaskId)
+    if(linked)return linked.id
     const res=await api.coordinator.createTask({
-      goal:rec?.goal||'Resize a photo',
-      mode:rec?.mode||'show',
+      goal:source.goal,
+      mode:source.mode,
       role_id:'image',
-      params:rec?.inputs?.params||defaultParams(),
+      params:source.inputs.params,
       kind:'photo',
     })
-    liveTaskId=res.task.id
-    return liveTaskId
+    const id=res.task.id
+    const saved=await db.update('tasks',source.id,r=>r&&({...r,coordinatorTaskId:id}))
+    if(!saved)throw Error('The photo task was deleted before it could be linked.')
+    liveTaskIds.set(source.id,id)
+    return id
   }
+  const mirror=(source,fields)=>serializeLive(async()=>api.coordinator.patchTask(await ensureLiveTask(source),fields))
   async function syncLiveSnapshot(redrawTiles=true){
     if(!liveCoord())return
+    const token=++snapshotToken
     try{
       const snap=await api.coordinator.snapshot()
+      if(token!==snapshotToken)return
       liveTasks=snap.tasks||[]
       liveTiles=snap.tiles||[]
-      if(!liveTaskId){
-        const photoTask=liveTasks.find(t=>t.kind==='photo'&&!(t.recovery?.revoked))
-        if(photoTask)liveTaskId=photoTask.id
+      if(onPhoto()){
+        renderBatches()
+        if(redrawTiles&&(shownMode||rec?.mode)==='reuse'&&nodes.section?.isConnected){
+          if(renderedTileIds!==liveTiles.map(t=>t.id).join(','))renderMode()
+          else updateTileStatus()
+        }
       }
-      if(onPhoto()){renderBatches();if(redrawTiles&&(shownMode||rec?.mode)==='reuse'&&liveTilesContainer?.isConnected)renderLiveTilesInReuse()}
       if(liveControlBox?.isConnected)renderLiveControlSection(liveControlBox)
     }catch{}
   }
-  let liveTilesContainer=null
-  function renderLiveTilesInReuse(){
-    if(!liveTilesContainer)return
-    const tileKey=liveTiles.map(tl=>tl.id).join(',')
-    if(liveTilesContainer.dataset.tileKey===tileKey&&liveTilesContainer.children.length)return
-    liveTilesContainer.dataset.tileKey=tileKey
-    if(!liveTiles.length){liveTilesContainer.replaceChildren(p('No Coordinator Forge tiles yet.','quiet'));return}
-    liveTilesContainer.replaceChildren(...liveTiles.map(tl=>{
-      const pick=el('input',{type:'file',multiple:true,accept:'image/jpeg,image/png,image/webp',hidden:true,'aria-label':'Run tile '+tl.name})
-      pick.onchange=async()=>{
-        const files=[...(pick.files||[])];pick.value=''
-        if(!files.length)return
-        try{
-          const r=await api.coordinator.runTile(tl.id,files,'Tile: '+tl.name)
-          await syncLiveSnapshot()
-          say('Started Forge tile “'+tl.name+'” on '+files.length+' photo'+(files.length===1?'':'s')+'.')
-          if(r?.task?.id)liveTasks=[r.task,...liveTasks.filter(x=>x.id!==r.task.id)]
-        }catch(e){say(e.message)}
-      }
-      const runBtn=button('Run Forge tile on photos…',()=>pick.click(),'primary')
-      const card=el('div',{className:'photo-tool'},
-        el('strong',{},tl.name+' ('+tl.id+')'),
-        p(describeParams(readParams(tl.params))+' · Role: '+(tl.role_id||'craft'),'quiet'),
-        row(runBtn),pick)
-      card.dataset.tileId=tl.id
-      return card
-    }))
+  let renderedTileIds=''
+  function tileStatus(tile){
+    const tested=liveTasks.some(t=>(t.tile_id===tile.id||t.id===tile.source_task_id)&&t.run?.state==='done'&&t.outputs?.length&&
+      t.run.items?.every(item=>item.status==='done')&&
+      JSON.stringify(readParams(t.run.params))===JSON.stringify(readParams(tile.params)))
+    return (tested?'Exported with these saved settings':'No completed export with these saved settings')+' · '+tile.id
+  }
+  function updateTileStatus(){
+    for(const node of nodes.section.querySelectorAll('[data-tile-status]')){
+      const tile=liveTiles.find(t=>t.id===node.dataset.tileStatus)
+      if(tile)node.textContent=tileStatus(tile)
+    }
   }
 
   // ---- the one write path for the open task
@@ -229,7 +236,7 @@ export function createPhoto({doc=globalThis.document,view=globalThis}={}){
     const ok=[]
     for(const t of await db.all('tools').catch(()=>[]))try{ok.push(readTool(t))}catch{}
     tools=ok.sort((a,b)=>b.created-a.created)
-    const k=JSON.stringify(tools.map(t=>[t.id,t.cover]))
+    const k=JSON.stringify(tools.map(t=>[t.id,t.cover,t.tileId]))
     const changed=k!==toolsKey;toolsKey=k
     return changed
   }
@@ -405,12 +412,13 @@ export function createPhoto({doc=globalThis.document,view=globalThis}={}){
     if(ok===CHOSEN)ok=await commit(put,opts(draft()))
     if(ok!==true){bitmap.close?.();return}
     if(liveCoord()){
+      const source=rec
       await serializeLive(async()=>{
-        const tid=await ensureLiveTask()
-        await api.coordinator.patchTask(tid,{goal:rec.goal,mode:rec.mode,params:rec.inputs.params})
+        const tid=await ensureLiveTask(source)
+        await api.coordinator.patchTask(tid,{goal:source.goal,mode:source.mode,params:source.inputs.params})
         await api.coordinator.uploadFile(tid,f.name,bytes)
         await syncLiveSnapshot()
-      }).catch(()=>{})
+      }).catch(e=>say('Opened in this browser. Coordinator upload failed. '+e.message))
     }
     redrawPhoto()
     api.signal('steps','Photo ready. The original stays untouched.',{value:.5})
@@ -557,8 +565,9 @@ export function createPhoto({doc=globalThis.document,view=globalThis}={}){
       if(!rec)fresh()
       const g=cleanName(name.value)
       if(g&&g!==rec.goal){
-        await commit(r=>{addEvent(r,'renamed',{});r.goal=g})
-        if(liveCoord())serializeLive(async()=>{const tid=await ensureLiveTask();await api.coordinator.patchTask(tid,{goal:g})}).catch(()=>{})
+        const source=rec
+        const ok=await commit(r=>{addEvent(r,'renamed',{});r.goal=g})
+        if(ok&&liveCoord())mirror(source,{goal:g}).catch(e=>say(e.message))
       }
       // The task may be gone now (deleted in another tab): show what is true.
       if(name.isConnected)name.value=rec?.goal??'Resize a photo'
@@ -604,17 +613,20 @@ export function createPhoto({doc=globalThis.document,view=globalThis}={}){
     ]
   }
   // A mode button is an exit: in-flight state rests at once; the work stays.
-  // The mode is shown at once; the task takes it when the write lands, and a
-  // failed write shows the task's own mode again.
+  // Commit pending field changes before showing the next mode. A failed
+  // write shows the task's own mode again.
   let shownMode=null
   async function switchMode(m){
     if(!rec)fresh()
     if(!MODES.includes(m))return
     rest('mode')
+    const source=rec
+    await chain
+    if(source.id!==rec?.id)return
     showMode(m)
     if(original)schedulePreview()
     const ok=await commit(r=>r.mode===m?false:setMode(r,m))
-    if(ok===true&&liveCoord())await serializeLive(async()=>{const tid=await ensureLiveTask();await api.coordinator.patchTask(tid,{mode:m})}).catch(()=>{})
+    if(ok===true&&liveCoord())await mirror(source,{mode:m}).catch(e=>say(e.message))
     if(!ok&&shownMode===m&&rec?.mode!==m)showMode(rec?.mode||'show')
   }
   function showMode(m){
@@ -626,12 +638,19 @@ export function createPhoto({doc=globalThis.document,view=globalThis}={}){
   }
   async function change(next){
     if(!rec)fresh()
-    let ok
-    try{ok=await commit(r=>setParams(r,next))}catch(e){say(e.message);return renderMode()}
+    // A format selection can follow a size edit before IndexedDB has committed it.
+    // Only apply the fields this control changed to the latest stored settings.
+    const source=rec
+    const delta=Object.fromEntries(Object.entries(next).filter(([k,v])=>v!==source.inputs.params[k]))
+    let ok,params
+    try{ok=await commit(r=>{
+      if(!setParams(r,{...r.inputs.params,...delta}))return false
+      params=r.inputs.params
+    })}catch(e){say(e.message);return renderMode()}
     // Not saved: the fields go back to what is stored, so they never show an unsaved value.
     if(ok===false)return renderMode()
     if(!ok)return
-    if(ok===true&&liveCoord())serializeLive(async()=>{const tid=await ensureLiveTask();await api.coordinator.patchTask(tid,{params:next})}).catch(()=>{})
+    if(ok===true&&liveCoord())mirror(source,{params}).catch(e=>say(e.message))
     readouts();schedulePreview()
   }
   // Editing controls, shared by Show me and the tool editor. Handlers read the
@@ -759,41 +778,62 @@ export function createPhoto({doc=globalThis.document,view=globalThis}={}){
     const saveTool=async()=>{
       const n=cleanName(name.value,PHOTO.records.toolNameMax)
       if(!n)return say('Name the tool first.')
+      const source=rec
       const t=readTool({v:1,id:newId('tool'),name:n,params:q,editable:boxes.filter(([,b])=>b.checked).map(([k])=>k),cover:cover.checked&&!!working,coverFrom:rec?.id??null,created:Date.now()})
       const extra=[{s:'tools',k:t.id,v:t}]
       if(t.cover)extra.push({s:'blobs',k:'cover/'+t.id,v:await coverOf(working.bitmap)})
       // The tool, its cover and the task's event in one transaction; a cover
       // only from a photo that is still stored (not revoked in another tab).
-      if(rec){
-        const ok=await commit(r=>{addEvent(r,'tool-saved',{tool:t.id,name:n})},{extra,what:'The tool was not saved',
-          need:r=>t.cover&&changedPhoto(r,'saved')?'This task’s photo was removed or replaced in another tab or window, so the tool was not saved. It now shows what is stored.':null})
+      if(source){
+        const ok=await commit(r=>{addEvent(r,'tool-saved',{tool:t.id,name:n})},{target:source,extra,what:'The tool was not saved',
+          need:r=>changedParams(r,t.params,'saved')||(t.cover&&changedPhoto(r,'saved'))})
         if(ok!==true)return
       }else{
         try{await db.update('tools',t.id,()=>t)}catch(e){return say(storageWords(e,'The tool was not saved'))}
         tell({tool:t.id})
       }
-      if(liveCoord()){
+      let notice='Tool “'+n+'” saved on this device.'
+      if(liveCoord()&&source){
         try{
-          const tid=await ensureLiveTask()
-          await api.coordinator.patchTask(tid,{goal:rec?.goal||'Resize a photo',mode:'reuse',params:rec?.inputs?.params||q})
-          await api.coordinator.saveTile(tid,n,t.editable)
+          // Save in the mirror queue, fenced to the same snapshot used for the local tool.
+          const {tile}=await serializeLive(async()=>{
+            const tid=await ensureLiveTask(source)
+            await api.coordinator.patchTask(tid,{goal:source.goal,mode:'reuse',params:t.params})
+            return api.coordinator.saveTile(tid,n,t.editable,t.params)
+          })
+          if(!tile?.id||JSON.stringify(readParams(tile.params))!==JSON.stringify(t.params))throw Error('The Coordinator did not confirm these settings.')
+          await db.update('tools',t.id,cur=>cur&&readTool({...cur,tileId:tile.id}))
+          tell({tool:t.id})
           await syncLiveSnapshot(false)
-        }catch(e){return say(e.message)}
+          notice='Tool “'+n+'” saved as a HIVE Forge tile.'
+        }catch(e){notice+=' Could not link a Forge tile. '+e.message}
       }
       await refreshTools()
       renderMode()
-      say('Tool “'+n+'” saved'+(liveCoord()?' as a HIVE Forge tile.':' on this device.'))
+      say(notice)
     }
-    const hiveTileBox=liveCoord()?(liveTilesContainer=el('div',{id:'hiveForgeTiles'})):null
-    if(hiveTileBox)renderLiveTilesInReuse()
+    const save=button('Save tool',async()=>{
+      if(save.disabled)return
+      save.disabled=true
+      try{await saveTool()}catch(e){say(e.message)}finally{save.disabled=false}
+    },'primary')
+    // Show a mirrored tool once. A fresh browser can edit and preview the Coordinator copy too.
+    const linked=new Map(tools.filter(t=>t.tileId).map(t=>[t.tileId,t]))
+    const tiles=liveCoord()?liveTiles:[]
+    renderedTileIds=tiles.map(t=>t.id).join(',')
+    const rows=tiles.map(tile=>{
+      const local=linked.get(tile.id)
+      return toolRow(local||readTool({...tile,tileId:tile.id,cover:false}),needs,tile,!local)
+    })
+    const ids=new Set(tiles.map(t=>t.id))
+    for(const t of tools)if(!ids.has(t.tileId))rows.push(toolRow(t,needs))
+    const list=toolList(rows.length?rows:[p('No tools yet.','quiet')])
+    if(liveCoord())list.id='hiveForgeTiles'
     return [p('Turn this edit into a tool you can run on one photo or a whole folder.','quiet'),
       el('label',{className:'line photo-name'},'Tool name',name),limited(name,PHOTO.records.toolNameMax),preview,
       el('fieldset',{className:'hold-frame'},el('legend',{},'Inputs you can change each run'),...boxes.map(([k,b])=>el('label',{className:'line'},k[0].toUpperCase()+k.slice(1),b))),
       el('label',{className:'line'},'Use this result as the cover',cover),
-      row(button('Save tool',()=>saveTool().catch(e=>say(e.message)),'primary')),
-      ...(hiveTileBox?[h('Coordinator Forge tiles'),hiveTileBox]:[]),
-      h('Your tools'),
-      toolList(tools.length?tools.map(t=>toolRow(t,needs)):[p('No tools yet.','quiet')])]
+      row(save),h('Your tools'),list]
   }
   function toolList(kids){const d=el('div',{className:'photo-tools'},...kids);d.dataset.list='tools';return d}
   async function coverOf(bitmap){
@@ -801,19 +841,31 @@ export function createPhoto({doc=globalThis.document,view=globalThis}={}){
     const pl={width:Math.max(1,Math.round(bitmap.width*s)),height:Math.max(1,Math.round(bitmap.height*s)),crop:{x:0,y:0,w:bitmap.width,h:bitmap.height}}
     return render(bitmap,pl,{format:'png'})
   }
-  function toolRow(t,needs){
+  function toolRow(t,needs,tile=null,remoteOnly=false){
     const box=el('div',{className:'photo-tool'})
     box.dataset.item=t.id
     const fields=Object.assign(Object.create(null),{params:t.params})
     const editBox=el('div',{})
-    const build=label=>{editBox.replaceChildren(...controls(()=>fields.params,q=>{fields.params=readParams(q);box.querySelector('.photo-tool-sum').textContent=describeParams(fields.params)+' (this run)'},t.editable,build));if(label)editBox.querySelector('[aria-label="'+label+'"]')?.focus()}
+    const build=label=>{editBox.replaceChildren(...controls(()=>fields.params,q=>{
+      fields.params=readParams(q)
+      box.querySelector('.photo-tool-sum').textContent=describeParams(fields.params)+' (this run)'
+      if(selection)previewSelection()
+    },t.editable,build));if(label)editBox.querySelector('[aria-label="'+label+'"]')?.focus()}
     if(t.editable.length)build()
     // Folded away: a phone shows each tool in a few lines until its inputs are wanted.
     const edit=t.editable.length?[el('details',{className:'photo-tool-edit'},el('summary',{},'Change inputs for this run (the saved tool keeps its settings)'),editBox)]:[]
     const pickFiles=el('input',{type:'file',multiple:true,accept:'image/jpeg,image/png,image/webp',hidden:true,'aria-label':'Choose photos for '+t.name})
     const pickFolder=el('input',{type:'file',multiple:true,webkitdirectory:true,hidden:true,'aria-label':'Choose a folder for '+t.name})
     const plans=el('div',{className:'photo-plan'})
-    const chosen=files=>prepare(t,fields.params,files,plans).catch(e=>say(e.message))
+    let selection=null
+    const cancel=()=>{selection=null;swap(plans,[])}
+    const previewSelection=()=>{
+      const {files,name,source}=selection
+      const pending=el('div',{})
+      swap(plans,[pending])
+      prepare(t,fields.params,files,pending,name,source,cancel).catch(e=>say(e.message))
+    }
+    const chosen=(files,name=null,source=null)=>{selection={files,name,source};previewSelection()}
     pickFiles.onchange=()=>{const f=[...pickFiles.files||[]];pickFiles.value='';chosen(f)}
     pickFolder.onchange=()=>{const f=[...pickFolder.files||[]];pickFolder.value='';chosen(f)}
     const kids=[]
@@ -827,12 +879,34 @@ export function createPhoto({doc=globalThis.document,view=globalThis}={}){
       }).catch(()=>{})
       kids.push(cv.canvas)
     }
-    const del=button('Delete tool',()=>askDeleteTool(t,del,renderMode))
-    kids.push(el('b',{},t.name),el('p',{className:'quiet photo-tool-sum'},describeParams(t.params)),...edit,
-      row(needs(button('Run on this photo',()=>original&&rec?prepare(t,fields.params,[original.blob],plans,original.info.name,{task:rec.id,file:original.info.id}).catch(e=>say(e.message)):say('Choose a photo first.'))),
-        fileActionsAllowed()?button('Run on photos…',()=>pickFiles.click()):button('Photos · unavailable',()=>{}),
-        fileActionsAllowed()?button('Run on a folder…',()=>pickFolder.click()):button('Folder · unavailable',()=>{}),
-        del),
+    kids.push(el('b',{},t.name),el('p',{className:'quiet photo-tool-sum'},describeParams(t.params)))
+    if(tile){
+      box.dataset.tileId=tile.id
+      const status=p(tileStatus(tile),'quiet')
+      status.dataset.tileStatus=tile.id
+      kids.push(status)
+      if(fileActionsAllowed()){
+        const pick=el('input',{type:'file',multiple:true,accept:'image/jpeg,image/png,image/webp',hidden:true,'aria-label':'Run tile '+tile.name})
+        pick.onchange=async()=>{
+          const files=[...(pick.files||[])];pick.value=''
+          if(!files.length)return
+          try{
+            const params=fields.params===t.params?undefined:fields.params
+            const result=await api.coordinator.runTile(tile.id,files,'Tile: '+tile.name,params)
+            if(!result?.task)throw Error('The Coordinator has not started the batch.')
+            await syncLiveSnapshot()
+            say('Started Forge tile “'+tile.name+'” on '+plural(files.length,'photo')+'.')
+          }catch(e){say(e.message)}
+        }
+        kids.push(pick,row(button('Run Forge tile on photos…',()=>pick.click(),'primary')))
+      }
+    }
+    const del=button(tile?'Delete browser copy':'Delete tool',()=>askDeleteTool(t,del,renderMode))
+    kids.push(...edit,
+      row(needs(button('Run on this photo',()=>original&&rec?chosen([original.blob],original.info.name,{task:rec.id,file:original.info.id}):say('Choose a photo first.'))),
+        fileActionsAllowed()?button(tile?'Preview photos…':'Run on photos…',()=>pickFiles.click()):button('Photos · unavailable',()=>{}),
+        fileActionsAllowed()?button(tile?'Preview a folder…':'Run on a folder…',()=>pickFolder.click()):button('Folder · unavailable',()=>{}),
+        ...(remoteOnly?[]:[del])),
       pickFiles,pickFolder,plans)
     box.append(...kids)
     return box
@@ -843,15 +917,17 @@ export function createPhoto({doc=globalThis.document,view=globalThis}={}){
       act:()=>deleteTool(t.id)})
   }
   // Preview of effects before anything runs: header sizes only, no decode.
-  async function prepare(t,params,files,out,forcedName=null,source=null){
+  async function prepare(t,params,files,out,forcedName,source,cancel){
     const list=files.filter(f=>f&&typeof f.size==='number').slice(0,PHOTO.input.batchFiles)
     const items=[],lines=[]
     let total=0
     for(const f of list){
       const name=cleanName(forcedName||f.webkitRelativePath||f.name,300)||'photo'
-      if(f.size>PHOTO.input.maxBytes){lines.push(name+' · refused: larger than '+KB(PHOTO.input.maxBytes));continue}
+      const limits=liveCoord()?LIVE_INPUT:PHOTO.input
+      if(f.size>limits.maxBytes){lines.push(name+' · refused: larger than '+KB(limits.maxBytes));continue}
       const info=inspect(new Uint8Array(await f.slice(0,Math.min(f.size,1<<20)).arrayBuffer()))
       if(!info.ok){lines.push(name+' · refused: '+info.reason);continue}
+      if(info.width*info.height>limits.maxPixels){lines.push(name+' · refused: larger than '+(limits.maxPixels/1e6)+' megapixels');continue}
       if(total+f.size>PHOTO.input.batchBytes){lines.push(name+' · refused: the batch is full');continue}
       const pl=plan(info,params)
       if(pl.tooBig){lines.push(name+' · refused: result too large');continue}
@@ -860,24 +936,30 @@ export function createPhoto({doc=globalThis.document,view=globalThis}={}){
       lines.push(name+' · '+info.width+' × '+info.height+' → '+pl.width+' × '+pl.height+(pl.kept?' (kept: no enlarging)':'')+(info.gps?' · location removed':''))
     }
     if(files.length>list.length)lines.push((files.length-list.length)+' more not taken: the limit is '+PHOTO.input.batchFiles+' photos.')
+    if(!out.isConnected)return // another selection or edit replaced this plan during header inspection
     const start=button('Start batch ('+items.length+')',async()=>{
       if(start.disabled)return
       start.disabled=true
       const ok=await startBatch(t,params,items,out,source).catch(e=>{say(e.message);return false})
+      if(ok&&out.isConnected)cancel()
       if(!ok&&start.isConnected)start.disabled=false
     },'primary')
     start.disabled=!items.length
-    swap(out,[h('Preview of effects'),p(describeParams(params),'quiet'),el('pre',{className:'photo-lines'},lines.join('\n')||'No photos.'),row(start,button('Cancel',()=>swap(out,[])))])
+    swap(out,[h('Preview of effects'),p(describeParams(params),'quiet'),el('pre',{className:'photo-lines'},lines.join('\n')||'No photos.'),row(start,button('Cancel',cancel))])
   }
   async function startBatch(t,params,items,out,source=null){
     if(liveCoord()){
-      const matchingTile=liveTiles.find(lt=>lt.name===t.name)
       try{
+        if(source){
+          const stored=await db.get('tasks',source.task)
+          const file=stored?.inputs?.files?.[0]
+          if(!file?.stored||file.id!==source.file)throw Error('This photo was removed or replaced. Choose it again to start a batch.')
+        }
         let createdTask
-        if(matchingTile){
+        if(t.tileId){
           const upFiles=[]
           for(const it of items)upFiles.push({name:it.name,bytes:new Uint8Array(await it.file.arrayBuffer())})
-          const r=await api.coordinator.runTile(matchingTile.id,upFiles,'Run “'+t.name+'” on '+plural(items.length,'photo'))
+          const r=await api.coordinator.runTile(t.tileId,upFiles,'Run “'+t.name+'” on '+plural(items.length,'photo'),params)
           createdTask=r.task
         }else{
           const cr=await api.coordinator.createTask({goal:'Run “'+t.name+'” on '+plural(items.length,'photo'),mode:'reuse',role_id:'craft',params,kind:'batch'})
@@ -886,6 +968,7 @@ export function createPhoto({doc=globalThis.document,view=globalThis}={}){
           const sr=await api.coordinator.startBatch(tid)
           createdTask=sr.task
         }
+        if(!createdTask)throw Error('The Coordinator has not started the batch.')
         swap(out,[])
         await syncLiveSnapshot()
         renderBatches()
@@ -1106,10 +1189,25 @@ export function createPhoto({doc=globalThis.document,view=globalThis}={}){
     rows.push(h('HIVE Coordinator tasks ('+liveTasks.length+')'))
     if(!liveTasks.length)rows.push(p('No HIVE tasks stored yet.','quiet'))
     for(const t of liveTasks){
-      const actRow=row(...(!(t.recovery?.revoked)?[button('Revoke task',async()=>{await api.coordinator.revokeTask(t.id);await syncLiveSnapshot();say('Revoked '+t.id+'.')})]:[]))
+      const action=liveControlAction(t)
+      const actRow=row()
+      if(action){
+        const cancel=action==='cancel'
+        const act=button(cancel?'Cancel creation':'Revoke task',async()=>{
+          if(act.disabled)return
+          act.disabled=true
+          try{
+            if(cancel)await api.coordinator.cancelIntent(t.id)
+            else await api.coordinator.revokeTask(t.id)
+            say(cancel?'Cancellation requested for '+t.id+'.':'Revoked '+t.id+'.')
+          }catch(e){say(e.message)}
+          finally{await syncLiveSnapshot();act.disabled=false}
+        })
+        actRow.append(act)
+      }
       const elRow=el('div',{className:'hold-frame'},
         el('strong',{},t.goal+' ('+t.id+')'),
-        p('Mode: '+t.mode+' · Role: '+t.role_id+' · Outputs: '+(t.outputs?.length||0)+(t.recovery?.revoked?' · REVOKED':''),'quiet'),
+        p('Mode: '+t.mode+' · Role: '+t.role_id+' · Outputs: '+(t.outputs?.length||0)+(t.kind==='audio'?' · Completed audio export':t.kind==='intent'?' · '+(t.state??t.run?.state??'unknown'):action?'':' · REVOKED'),'quiet'),
         actRow)
       elRow.dataset.hiveTask=t.id
       rows.push(elRow)

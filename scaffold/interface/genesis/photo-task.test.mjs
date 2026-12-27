@@ -9,7 +9,7 @@ import {createRecord,addEvent,setParams,setMode,keepVersion,restoreVersion,readR
 import {memoryStore,openStore,DELETE} from './task-store.mjs'
 import {createRunner,inKey,outKey} from './task-batch.mjs'
 import {rubMask,frameLayout} from './photo-view.mjs'
-import {readTool,describeParams,teachAsk,storageWords} from './photo-task.mjs'
+import {readTool,describeParams,teachAsk,storageWords,liveControlAction} from './photo-task.mjs'
 import {PHOTO} from './photo-settings.mjs'
 
 const fx=name=>new Uint8Array(readFileSync(new URL('fixtures/photos/'+name,import.meta.url)))
@@ -184,9 +184,21 @@ test('The event log is capped: the newest events stay and the count of dropped o
   assert.equal(r.events[0].seq,52)
 })
 
+test('Local Control only cancels active creation jobs and never revokes an intent',()=>{
+  assert.equal(liveControlAction({kind:'audio',recovery:{step:'recorded'}}),null)
+  for(const state of ['queued','running'])assert.equal(liveControlAction({kind:'intent',state}),'cancel')
+  for(const state of ['done','cancelled','failed','paused','revoked',undefined])assert.equal(liveControlAction({kind:'intent',state}),null)
+  assert.equal(liveControlAction({kind:'intent',state:'done',run:{state:'running'}}),null)
+  assert.equal(liveControlAction({kind:'photo'}),'revoke')
+  assert.equal(liveControlAction({kind:'photo',authorized:[{revoked:125}]}),null)
+})
+
 test('Tools are read strictly',()=>{
   const t=readTool({v:1,id:'tool-1',name:'Web size',params:defaultParams(),editable:['size','format'],cover:false,created:1})
   assert.deepEqual(t.editable,['size','format'])
+  assert.equal(t.tileId,null,'old tools keep their own settings without a name-based link')
+  assert.equal(readTool({...t,tileId:'tile-123-abc'}).tileId,'tile-123-abc')
+  for(const tileId of [42,{},'../other','tile-/bad','tile-'+'x'.repeat(60)])assert.throws(()=>readTool({...t,tileId}))
   for(const bad of [{...t,name:''},{...t,name:'x'.repeat(61)},{...t,editable:['constructor']},{...t,cover:'yes'},{...t,params:{fit:'long'}},null])
     assert.throws(()=>readTool(bad))
   assert.equal(describeParams(defaultParams()),'Resize to long edge 1600 px · JPEG 86% · no crop')

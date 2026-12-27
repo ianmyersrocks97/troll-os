@@ -197,19 +197,37 @@ test('Focus 2 + Step H1 E2E: Coordinator auth, 4 modes, Forge tile, 6 touch boar
 
   // Save a Forge Tile and re-run it on unseen PNG #2 from UI
   await page.click('[aria-label="Mode"] button[data-mode="show"]')
+  // Hold the old JPEG mirror until Save has been clicked. The tile must wait for the PNG edit.
+  let releaseMirror
+  const pendingMirror = new Promise(resolve => { releaseMirror = resolve })
+  t.after(() => releaseMirror())
+  const isOldMirror = req => req.method() === 'PATCH' && req.url().endsWith('/api/tasks/' + photoTask.id)
+    && req.postDataJSON()?.params?.size === 120 && req.postDataJSON()?.params?.format === 'jpeg'
+  await page.route('**/api/tasks/*', async route => {
+    if (isOldMirror(route.request())) await pendingMirror
+    await route.continue()
+  })
+  const oldMirror = page.waitForRequest(isOldMirror)
   await page.fill('#photoMode input[aria-label="Size"]', '120')
   await page.press('#photoMode input[aria-label="Size"]', 'Tab')
+  await oldMirror
   await page.waitForFunction(() => window.geniePhoto?.task?.params?.size === 120)
   await page.selectOption('#photoMode select[aria-label="Format"]', 'png')
   await page.waitForFunction(() => window.geniePhoto?.task?.params?.size === 120 && window.geniePhoto?.task?.params?.format === 'png')
   await page.click('[aria-label="Mode"] button[data-mode="reuse"]')
   await page.fill('#photoMode input[aria-label="Tool name"]', 'E2E Thumb 120')
   await page.click('#photoMode button:has-text("Save tool")')
+  releaseMirror()
   await page.waitForFunction(() => document.querySelector('#notice')?.textContent?.includes('HIVE Forge tile'))
   await page.waitForSelector('#hiveForgeTiles [data-tile-id]')
 
   const tilesRes = await (await fetch(srv.baseUrl + '/api/tiles', {headers: {'X-HG-Token': token}})).json()
-  assert.ok(tilesRes.tiles.some(tl => tl.name === 'E2E Thumb 120'))
+  const savedTile = tilesRes.tiles.find(tl => tl.name === 'E2E Thumb 120')
+  assert.equal(savedTile.source_task_id, photoTask.id)
+  assert.equal(savedTile.params.size, 120)
+  assert.equal(savedTile.params.format, 'png')
+  assert.equal(await page.locator('#photoMode .photo-tool').count(), 1, 'one card for the local and Coordinator copies')
+  assert.match(await page.locator('[data-tile-status]').textContent(), /No completed export/)
 
   const unseen2 = makePng(200, 400, [210, 60, 120])
   await page.locator('#hiveForgeTiles [data-tile-id] input[type="file"]').first().setInputFiles({
@@ -228,6 +246,53 @@ test('Focus 2 + Step H1 E2E: Coordinator auth, 4 modes, Forge tile, 6 touch boar
   const outRes = await fetch(srv.baseUrl + `/api/tasks/${tileTask.id}/outputs/${tileTask.outputs[0].id}`, {headers: {'X-HG-Token': token}})
   const outBytes = Buffer.from(await outRes.arrayBuffer())
   assert.deepEqual(pngDimensions(outBytes), {width: 60, height: 120})
+  assert.equal(tileTask.tile_id, savedTile.id)
+  assert.equal(createHash('sha256').update(outBytes).digest('hex'), tileTask.outputs[0].sha256)
+
+  // Newest tile deliberately has the same label, with every input locked. A reload must preserve
+  // the original ID, its editable controls and the exact preview, even when editing after file choice.
+  const duplicate = await (await fetch(srv.baseUrl + '/api/tasks/' + photoTask.id + '/tile', {
+    method: 'POST', headers: {'X-HG-Token': token, 'Content-Type': 'application/json'},
+    body: JSON.stringify({name: savedTile.name, editable: []}),
+  })).json()
+  assert.notEqual(duplicate.tile.id, savedTile.id)
+  await page.reload()
+  await page.waitForSelector('body[data-ready="true"]')
+  await page.fill('#command', 'photo')
+  await page.press('#command', 'Enter')
+  await page.click('[aria-label="Mode"] button[data-mode="reuse"]')
+  const card = page.locator(`[data-list="tools"] [data-tile-id="${savedTile.id}"]`)
+  await card.waitFor()
+  assert.equal(await page.locator('#photoMode .photo-tool').count(), 2, 'a duplicate label preserves both tools')
+  assert.equal(await page.locator(`[data-tile-id="${duplicate.tile.id}"] .photo-tool-edit`).count(), 0)
+  assert.match(await card.locator('[data-tile-status]').textContent(), /Exported with these saved settings/)
+  await card.locator('.photo-tool-edit summary').click()
+  const third = makePng(1200, 900, [71, 160, 70])
+  await card.locator('[aria-label="Choose photos for E2E Thumb 120"]').setInputFiles({
+    name: 'unseen3.png', mimeType: 'image/png', buffer: third,
+  })
+  assert.match(await card.locator('.photo-lines').textContent(), /120 × 90/)
+  await card.locator('[aria-label="Size"]').fill('320')
+  await card.locator('[aria-label="Size"]').press('Tab')
+  assert.match(await card.locator('.photo-lines').textContent(), /320 × 240/)
+  const started = page.waitForResponse(res => res.url().endsWith('/api/tiles/' + savedTile.id + '/run'))
+  await card.getByRole('button', {name: 'Start batch (1)'}).click()
+  const launched = await (await started).json()
+  const fetchTask = async id => (await (await fetch(srv.baseUrl + '/api/tasks/' + id, {headers: {'X-HG-Token': token}})).json()).task
+  let edited = launched.task
+  for (let i = 0; i < 100 && edited.run?.state !== 'done'; i++) {
+    await new Promise(r => setTimeout(r, 100))
+    edited = await fetchTask(edited.id)
+  }
+  assert.equal(edited.run.state, 'done')
+  assert.equal(edited.tile_id, savedTile.id)
+  assert.equal(edited.inputs.files[0].sha256, createHash('sha256').update(third).digest('hex'))
+  assert.deepEqual(edited.run.params, {...savedTile.params, size: 320})
+  const editedResponse = await fetch(srv.baseUrl + `/api/tasks/${edited.id}/outputs/${edited.outputs[0].id}`, {headers: {'X-HG-Token': token}})
+  const editedBytes = Buffer.from(await editedResponse.arrayBuffer())
+  assert.deepEqual(pngDimensions(editedBytes), {width: 320, height: 240})
+  assert.equal(createHash('sha256').update(editedBytes).digest('hex'), edited.outputs[0].sha256)
+  assert.deepEqual((await fetchTask(photoTask.id)).inputs.params, savedTile.params, 'running a variation leaves the original unchanged')
 
   // 4. All 6 coach-app w/r118-recovered touch physics boards work on Hold with zero LLMs
   await page.fill('#command', 'hold')

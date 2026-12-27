@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "work_id": "HX-S0-02-sculta-1226",
+  "scope": "W12 separate local CLI only, x86-64. Never install the server or MCP bridge.",
+  "tools": {
+    "sculta": {
+      "version": "0.4.7",
+      "published_at": "2026-12-14T08:53:40Z",
+      "revision": "72f85d57e766fcaab7cf7d23e638c77cd653566a",
+      "source_url": "https://codeload.github.com/wrong-nebula/sculta/tar.gz/72f85d57e766fcaab7cf7d23e638c77cd653566a",
+      "source_sha256": "06f8baa3286a70f9725044515f0a2c5fd2a63d56eae41952fa6f244cdcbf29d8",
+      "license": "GPL-3.0-or-later",
+      "license_sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "release": "https://github.com/wrong-nebula/sculta/releases/download/v0.4.7/",
+      "platforms": {
+        "windows-x86_64": {
+          "archive": "sculta-windows-x86_64.zip",
+          "sha256": "e3219806d314595138a8cba5ab9cbee6c8dc3f2d212ceaa5bbff75808eb30eea",
+          "checksums_sha256": "6d36c62bec09c2d0ceb0c6865e402d45a88939c3548f6e7d7ff551f7f5a58ea1",
+          "member": "sculta.exe",
+          "binary_sha256": "9cba7fc88b806b938131be514e0370b28c3f49d01be3ac9f7ffba17a9acfed4f",
+          "bytes": 4738560
+        },
+        "linux-x86_64": {
+          "archive": "sculta-linux-x86_64-musl.tar.gz",
+          "sha256": "6372c368ff2fd2c5525d400ef1746ea8765617c0c0f701809933027d6d107f29",
+          "checksums_sha256": "a893689029b5ac90ffff829def2dc8fea0f06bec19285084df33c79a0f346071",
+          "member": "sculta",
+          "binary_sha256": "34f0cfbb95359c78fa35e7bf4b84ea00ee40f2796a068c8bb4d3a6394fe35330",
+          "bytes": 4109160
+        }
+      },
+      "advisories": {
+        "lock": "serde_json 1.0.154",
+        "ids": [
+          "RUSTSEC-2026-0649",
+          "RUSTSEC-2026-0650",
+          "RUSTSEC-2026-0659"
+        ],
+        "scope": "Only a short generated ASCII numeric program reaches eval. No JSON, paths, user scripts, file imports, server, MCP, bridge exports or untrusted asset parsing. Re-review before adding input formats."
+      },
+      "removal": "Remove the local runtime/sculta/0.4.7 directory when unused. No registry, PATH or service changes."
+    }
+  }
+}

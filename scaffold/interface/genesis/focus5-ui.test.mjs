@@ -163,6 +163,18 @@ test('learning: optimize, rollback, sandbox, skills, tutor, catalog coordinator 
 
   const badge = document.getElementById('hgCatalogBadge')
   assert.ok(/Catalog: 3 item\(s\)/.test(badge.textContent), 'catalog badge rendered')
+  api.coordinator.factoryCatalog = async () => ({count:620,total:620})
+  await badge.click()
+  assert.equal(badge.textContent,'Catalog · 620/620 tools linked')
+  api.coordinator.factoryCatalog = async () => ({count:605,total:620,operation_count:604,blocked_count:4})
+  await badge.click()
+  assert.equal(badge.textContent,'Catalog · 605/620 tools linked · 600 checked at run time · 4 unavailable here')
+  for (const blocked_count of [0, 15, 620]) {
+    api.coordinator.factoryCatalog = async () => ({count:620,total:620,operation_count:620,blocked_count})
+    await badge.click()
+    assert.equal(badge.textContent,'Catalog · 620/620 tools linked · '+(620-blocked_count)+
+      ' checked at run time · '+blocked_count+' unavailable here')
+  }
 })
 
 test('studio 3D: mesh, coach, ambient, audit coordinator calls', async () => {

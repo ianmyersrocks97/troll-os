@@ -195,8 +195,8 @@ def test_encrypted_coordinator_vault_memory_and_m3_isolation(tmp_path):
     # Verify at-rest encryption & zero plaintext leaks across SQLite DBs, artifacts, and notes
     assert _stock_sqlite_refuses(state_dir / "harmonia.sqlite")
     assert _stock_sqlite_refuses(state_dir / "hive.sqlite3")
-    assert not list((state_dir / "notes").glob("*.md"))
-    assert list((state_dir / "notes").glob("*.md.enc"))
+    assert not list((state_dir / "notes").rglob("*.md"))
+    assert list((state_dir / "notes").glob("session-*/*.md.enc"))  # one private folder per profile
     assert not list((state_dir / "artifacts").glob("*.json"))
     for p in state_dir.rglob("*"):
         if p.is_file():
@@ -335,7 +335,10 @@ def test_live_firewall_stop_offline_guild_rank_and_graceful_exit(tmp_path):
         # 9. /api/stop latches STOP and blocks subsequent write mutations; clear-stop is user-only
         stop_res = client.post("/api/stop", headers=user_hdrs)
         assert stop_res.status_code == 200 and stop_res.json()["stopped"] is True
-        assert client.post("/api/tasks", headers=user_hdrs, json={"goal": "Should block"}).status_code == 403
+        tasks_before = client.get("/api/tasks", headers=user_hdrs).json()["tasks"]
+        blocked = client.post("/api/tasks", headers=user_hdrs, json={"goal": "Should block"})
+        assert blocked.status_code == 423 and "STOP" in blocked.json()["detail"]
+        assert client.get("/api/tasks", headers=user_hdrs).json()["tasks"] == tasks_before
         assert client.post("/api/memory/remember", headers=user_hdrs, json={"key": "blocked/k", "content": "nope"}).status_code == 403
         assert client.get("/api/memory/search", headers=user_hdrs, params={"q": "Portable"}).status_code == 200
         assert client.post("/api/system/clear-stop", headers=hive_hdrs).status_code == 403

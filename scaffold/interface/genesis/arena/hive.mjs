@@ -46,11 +46,11 @@ export function createJobWatch() {
   }
 }
 
-export function connectHive({onJob, onTool, onStop, onLink}) {
+export function connectHive({onJob, onTool, onStop, onLink, onSpeechRevoked = () => {}}) {
   const client = createCoordinatorClient(), meta = readCoordinatorMeta(), watch = createJobWatch()
   if (!client.isLive() || !meta) return {live: false, close() {}, gpu: async () => null, chant: async () => { throw Error('Voice needs the Coordinator') }, stop: async () => {}}
-  async function call(path, body) {
-    const r = await fetch(meta.baseUrl + path, {method: body ? 'POST' : 'GET', cache: 'no-store', headers: {'X-HG-Token': meta.token, ...(body ? {'Content-Type': 'application/json'} : {})}, body: body && JSON.stringify(body)})
+  async function call(path, body, signal) {
+    const r = await fetch(meta.baseUrl + path, {method: body ? 'POST' : 'GET', cache: 'no-store', signal, redirect: 'error', headers: {'X-HG-Token': meta.token, ...(body ? {'Content-Type': 'application/json'} : {})}, body: body && JSON.stringify(body)})
     const data = await r.json().catch(() => ({}))
     if (!r.ok) throw Error(String(data.detail ?? 'HTTP ' + r.status))
     return data
@@ -66,6 +66,11 @@ export function connectHive({onJob, onTool, onStop, onLink}) {
     if (e?.type === 'task' && e.task) hear(e.task)
     if (e?.type === 'arena') { try { const {tool, args} = checkCall(e.tool, e.args); onTool(tool, args) } catch (err) { console.warn('Arena tool refused:', err.message) } }
     if (e?.type === 'stop' || e?.type === 'voice' && e.payload?.command === 'stop') onStop()
-  }, {reconnectMs: 3000, onError: () => link(false)})
-  return {live: true, close() { clearInterval(retry); close() }, gpu: () => call('/api/arena/gpu'), chant: body => call('/api/arena/chant', body), stop: () => client.stopNow()}
+    if (e?.type === 'profile_changed' || e?.type === 'override' && (e.result?.manual_lock || e.result?.override === 'stop') ||
+      e?.type === 'biological_state' && e.biological_state?.manual_lock || e?.type === 'voice' &&
+      (e.payload?.mic_enabled === false || ['mic_off', 'manual_lock'].includes(e.payload?.state))) onSpeechRevoked()
+  }, {reconnectMs: 3000, onError: () => { onSpeechRevoked(); link(false) }})
+  return {live: true, close() { clearInterval(retry); close() }, gpu: () => call('/api/arena/gpu'),
+    speechHealth: signal => call('/api/health', undefined, signal),
+    chant: (body, signal) => call('/api/arena/chant', body, signal), stop: () => client.stopNow()}
 }

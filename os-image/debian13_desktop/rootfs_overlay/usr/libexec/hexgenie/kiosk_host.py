@@ -51,6 +51,10 @@ class CoordinatorNative:
             conn = UnixHTTPConnection(self._connect_path())
             try:
                 headers = {"X-HG-Token": token, "Accept": "application/json"}
+                if method == "GET" and path == "/api/health":
+                    # The page cannot operate the microphone or release STOP.
+                    # Keep native session generations out of the renderer.
+                    headers["X-HG-Read-Only-Kiosk"] = "1"
                 payload = None
                 if body is not None:
                     headers["Content-Type"] = "application/json"

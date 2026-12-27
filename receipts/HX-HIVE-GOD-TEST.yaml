@@ -1,0 +1,644 @@
+{
+ "work_id": "HX-HIVE-GOD-TEST",
+ "lane": "BUILD",
+ "executor": {
+  "builder": "claude-opus-5-6 (Claude Code): wiring and watching; HIVE (openai/gpt-oss-20b) wrote the orders",
+  "verifier": null,
+  "class": "A"
+ },
+ "disposition": "EXTEND",
+ "status": "NOT_RUN",
+ "status_note": "Part 1 of the test is done; it stops for the owner's look. The whole test (steps 3 to 9) is NOT_RUN. Another model family has not reviewed this. Nothing pushed or merged.",
+ "source_commit": "d841342445fca44f2cafbbc286f5068439ff489c",
+ "base_commit": "d17afe44",
+ "branch": "hx/hive-gods-1226",
+ "pins_ref": null,
+ "steps": {
+  "skadi": {
+   "1_wish_to_order": "PASS",
+   "2_pictures": "PASS",
+   "3_owner_looks": "NOT_RUN",
+   "4_meshes": "NOT_RUN",
+   "5_body": "NOT_RUN",
+   "6_face": "NOT_RUN",
+   "7_pack": "NOT_RUN",
+   "8_customize": "NOT_RUN",
+   "9_world_tree": "NOT_RUN"
+  },
+  "bastet": {
+   "1_wish_to_order": "FAIL",
+   "2_pictures": "PASS",
+   "3_owner_looks": "NOT_RUN",
+   "4_meshes": "NOT_RUN",
+   "5_body": "NOT_RUN",
+   "6_face": "NOT_RUN",
+   "7_pack": "NOT_RUN",
+   "8_customize": "NOT_RUN",
+   "9_world_tree": "NOT_RUN"
+  }
+ },
+ "step_notes": {
+  "skadi": "4 tries from the wish; the first three are kept as findings.",
+  "bastet": "3 tries from the wish. The order is valid and the cat's head is right, but the rattle is a jewelled tube: the model does not know her instrument (a sistrum, a loop with bars on a handle) and never came up with it. 2_pictures: they show what the order says; builder's look only."
+ },
+ "findings": [
+  {
+   "try": "skadi_try1",
+   "why": "spear 1 m long, lent by Hermes (a man): the list of kinds did not say where a spear belongs"
+  },
+  {
+   "try": "skadi_try2",
+   "why": "second answer copied the example order's gown, belt, sandals and colour"
+  },
+  {
+   "try": "skadi_try3",
+   "why": "reindeer head: the general advice for animal heads was applied to a wish that names none"
+  },
+  {
+   "try": "bastet_try1",
+   "why": "rattle became a spiked ball of the kind 'pen', chosen to get a woman as lender"
+  },
+  {
+   "try": "bastet_try2",
+   "why": "lender Prometheus' muscular man's body showed through"
+  },
+  {
+   "try": "all",
+   "why": "at normal thinking the model used up the router's 768 output tokens and answered nothing; the call now asks for low effort (whether the server honours it was not measured)"
+  },
+  {
+   "try": "bastet_try2",
+   "why": "picture engine did not start within 900 s twice while the PC was at 100 % CPU; the same order was painted at the third start"
+  }
+ ],
+ "open_problems": [
+  "No woman lends a sceptre or an orb, so a goddess with such an item gets a man's pose. Gaia holds her item that way but was left out by an earlier review because of her colour repairs; make_god does not carry those over. Needs a reviewer's yes.",
+  "An animal head still stops the last step (no face found) and gets no 'snout' mark: PROPOSAL-face-and-joints.md.",
+  "The guide for orders was improved on these two gods, so it is not proven on others. The advice for animal heads, the example objects per kind and 'the head is human unless...' were written because of what these runs showed; no name, look or mark of the two is in it.",
+  "hem() was compared with bodies already finished; no pack was built with it. Selene would now get a robe mark."
+ ],
+ "deviations": [
+  "Over the default limits: about 3.3 hours, 4 tries for Skadi.",
+  "LM Studio's server was off at the start with no model loaded; the server was started and the everyday model put back with big_model.restore_everyday()."
+ ],
+ "changed_paths": [
+  "pipelines/pantheon_3d/ADR.md",
+  "pipelines/pantheon_3d/make_god.py",
+  "scaffold/exec_graph/__main__.py",
+  "scaffold/exec_graph/examples/god.json",
+  "scaffold/exec_graph/god_driver.py",
+  "scaffold/exec_graph/test_god_driver.py",
+  "scaffold/v4_runtime/intent_planner.py",
+  "scaffold/v4_runtime/test_intent_planner.py",
+  "receipts/HX-HIVE-GOD-TEST.yaml"
+ ],
+ "artifacts": [
+  {
+   "path": "D:/outputs/hive-god-test/skadi-pictures.jpg",
+   "sha256": "5db16ff339f989b7415d15b16165f22530889e97daaad7d8df1c7583c6923531"
+  },
+  {
+   "path": "D:/outputs/hive-god-test/skadi-all-tries.jpg",
+   "sha256": "86d9434d69f6e97b439a3a56b44d9fef26437c4dc88a886a2fcf7a56eb57a379"
+  },
+  {
+   "path": "D:/outputs/hive-god-test/skadi-wish.json",
+   "sha256": "7cc6da9756c9e199384406920b33605a187bd7407adbaecb97c26f91298b97d3"
+  },
+  {
+   "path": "D:/outputs/hive-god-test/bastet-pictures.jpg",
+   "sha256": "0c28da3c81ceb9726f06d1fcc153dd7f7e4c5744009398638cc6cd70f46d029c"
+  },
+  {
+   "path": "D:/outputs/hive-god-test/bastet-all-tries.jpg",
+   "sha256": "0578bcd265e97611da99f6aa3cb73a3db0f91de92f5eb0bda0e10acc6b926f55"
+  },
+  {
+   "path": "D:/outputs/hive-god-test/bastet-wish.json",
+   "sha256": "9e2257faf0df196467a83aeb74ac729857d529e365dea79d50cae9ac2e7b777e"
+  },
+  {
+   "path": "D:/outputs/hive-god-test/LOG.md",
+   "sha256": "f2bd3ed0890d58980c986b1cf01e3ca8527d1dd77d5ba765fb487bf50807a31d"
+  },
+  {
+   "path": "D:/outputs/hive-god-test/PROPOSAL-face-and-joints.md",
+   "sha256": "35ff6efae41341973be2dae9d42b4992ed22ad4866ccd8bdda540be26ce4563e"
+  }
+ ],
+ "checks": {
+  "planner, all of exec_graph, walk": "199 pass, 1 skipped, on source_commit",
+  "router tests": "passed before the last commit, which did not touch the router",
+  "hem against hand marks": "saraswati .093/.09, hestia .106/.10, amun .124/.14, nike .168/.17; none found on the five without a robe"
+ },
+ "routes_used": [
+  "openai/gpt-oss-20b on 127.0.0.1:1234 through DirectRouter and hive.gpu_swap.interactive",
+  "ComfyUI-pantheon3d on 127.0.0.1:8188 through the swap lane (FLUX.2 Klein 4B)"
+ ],
+ "inspect_log": null,
+ "usage": {
+  "input_tokens": null,
+  "output_tokens": null,
+  "paid_usd": null,
+  "gpu_minutes": null,
+  "wall_minutes": 200
+ },
+ "unknowns": [
+  "verifier: not reviewed yet",
+  "pins_ref: nothing was installed",
+  "inspect_log: no Inspect task for this work",
+  "tokens, gpu_minutes: not added up",
+  "paid_usd: subscription (not metered per call)"
+ ],
+ "card": "given back; last ledger line of this lane is job-done 2026-12-27T00:34:29Z; gpt-oss-20b is loaded",
+ "blocker": "needs: the owner's look at the run 2 sheets",
+ "next_action": "Owner looks at D:/outputs/hive-god-test/run3/bastet-pictures.jpg.",
+ "run_2": {
+  "brief": [
+   "D:/hive-work/focus21-briefs/1226/RUN-HIVE-GODS-2.md",
+   "D:/hive-work/focus21-briefs/1226/RUN-HIVE-GODS-2-PROMPT-ENGINE.md"
+  ],
+  "status": "NOT_RUN",
+  "status_note": "Wishes to pictures done; waits for the owner's look. Not reviewed by another model family. Nothing pushed or merged; no seen code, no mesh.",
+  "source_commit": "db81849e01af676a4fc9d1cc8f2e5efb51671e55",
+  "commits": [
+   "96edb3fc9384dd1a529afb663576d0cd2dd316a7",
+   "bebbe38acca59ae8d3d08d69e7cf75259fe35648",
+   "3481a9192b09ce15810dc94b1fde8bf3c564cdc9",
+   "005039b5800f4070dc749a08608175c3dd6e6422",
+   "ca8ebbe39167d72854bd834cfe3d3ebc063027e4",
+   "1784528cd75460d0b6c31884ea8a9adc508089cb",
+   "276836e341e5eacae14445a9dcb766a449f7574a",
+   "924e4bc53bb1226aa26f490cd147d1f92c631481",
+   "db81849e01af676a4fc9d1cc8f2e5efb51671e55"
+  ],
+  "steps": {
+   "skadi": {
+    "1_wish_to_order": "PASS",
+    "2_pictures": "PASS",
+    "3_owner_looks": "NOT_RUN",
+    "4_meshes": "NOT_RUN",
+    "5_body": "NOT_RUN",
+    "6_face": "NOT_RUN",
+    "7_pack": "NOT_RUN",
+    "8_customize": "NOT_RUN",
+    "9_world_tree": "NOT_RUN"
+   },
+   "bastet": {
+    "1_wish_to_order": "FAIL",
+    "2_pictures": "FAIL",
+    "3_owner_looks": "NOT_RUN",
+    "4_meshes": "NOT_RUN",
+    "5_body": "NOT_RUN",
+    "6_face": "NOT_RUN",
+    "7_pack": "NOT_RUN",
+    "8_customize": "NOT_RUN",
+    "9_world_tree": "NOT_RUN"
+   },
+   "wolf": {
+    "1_wish_to_order": "PASS",
+    "2_pictures": "PASS",
+    "3_owner_looks": "NOT_RUN",
+    "4_meshes": "NOT_RUN",
+    "5_body": "NOT_RUN",
+    "6_face": "NOT_RUN",
+    "7_pack": "NOT_RUN",
+    "8_customize": "NOT_RUN",
+    "9_world_tree": "NOT_RUN"
+   }
+  },
+  "step_notes": {
+   "skadi": "Try 3 of 3; try 1 bad pictures, try 2 order refused. Weak: cape split from behind, shoulder plates only from behind.",
+   "bastet": "Try 3 of 3; try 1 order refused. Orders are valid but describe no sistrum; clothes modern, black hands, an unasked tail.",
+   "wolf": "Try 1. Weak: tail between the hind legs from behind.",
+   "all": "PASS and FAIL are the builder's look, not the owner's."
+  },
+  "prompt_engine": {
+   "wolf": "better",
+   "skadi": "better in try 3, worse in try 1",
+   "bastet": "no better overall; clothes in try 3 worse",
+   "caveat": "Same seed, but one picture set each, up to 3 tries against 1, and the code was repaired between tries: a hint, not a proof."
+  },
+  "open_problems": [
+   "gpt-oss-20b does not know how a sistrum is built; it needs a source or a reference picture.",
+   "The must-have check compares words, not meaning.",
+   "Stages 2 and 3 exist only as one fixed step for creatures.",
+   "An animal has no skeleton yet: ANIMAL-BODY-PLAN.md."
+  ],
+  "deviations": [
+   "Hours over the default limits.",
+   "768 output tokens for thoughts on top of the router's 768, for this caller only.",
+   "Media lane: no pinned memory, longer start and stop times, more restarts.",
+   "Builder's broad searches over D: slowed the PC for about 30 minutes.",
+   "1784528c holds a broken test line, repaired in 276836e3."
+  ],
+  "changed_paths": [
+   "docs/prompt-ir/BUILD_PLAN.md",
+   "pipelines/pantheon_3d/ADR.md",
+   "pipelines/pantheon_3d/generate_gods.py",
+   "pipelines/pantheon_3d/make_god.py",
+   "scaffold/exec_graph/__main__.py",
+   "scaffold/exec_graph/examples/animal.json",
+   "scaffold/exec_graph/examples/god.json",
+   "scaffold/exec_graph/god_driver.py",
+   "scaffold/exec_graph/test_god_driver.py",
+   "scaffold/gateway/media_lane.py",
+   "scaffold/prompt_ir/README.md",
+   "scaffold/prompt_ir/creation.py",
+   "scaffold/prompt_ir/fixtures/models.json",
+   "scaffold/prompt_ir/test_creation.py",
+   "scaffold/prompt_ir/wording.py",
+   "scaffold/v4_runtime/intent_planner.py",
+   "scaffold/v4_runtime/test_intent_planner.py"
+  ],
+  "checks": {
+   "prompt_ir, exec_graph, planner, router, media lane": "278 passed, 1 skipped; run on the content of source_commit"
+  },
+  "artifacts": [
+   {
+    "path": "D:/outputs/hive-god-test/ANIMAL-BODY-PLAN.md",
+    "sha256": "8fafd71ac5f9aa8d78ec8db5886d46361cc3f2d91e3ef7d2af0f56c2bfc08839"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/bastet-run2-comparison.jpg",
+    "sha256": "8dcc0a63c4e555b55bbd2288a1673e8c766e63b8cde814e661e17a590080f2c3"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/bastet-run2-engine1-wish.json",
+    "sha256": "e15bb5e2fb93faf7a47caa8c439559c6a1a31852c65858426b9cc45ea198691e"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/bastet-run2-engine2-wish.json",
+    "sha256": "cafbd0ffefc3557035159ecaf5ef73d3e588d9cff4c5fd2843f663eb8585263c"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/bastet-run2-engine3-wish.json",
+    "sha256": "a2ef8bd5ac2dfcd1d2be9b6d0d90ef3d90dfeb0587802235af2875ffd9d610f4"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/bastet-run2-pictures.jpg",
+    "sha256": "86fae9e8f21a22bac1ca8109244495ff4fb5b828553fbdb4e25aefe685b133d2"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/bastet-run2-try1-wish.json",
+    "sha256": "346db004ef55335bacbf540bf9d95f3c61522d78c72320947c18fbd38029d39b"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/bastet-run2-wish.json",
+    "sha256": "0acbdb31a13a4c7c6606601462122f6333212b213160e8f902e212e2c0bc0289"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/LOG-run2.md",
+    "sha256": "fd54cbf29d1d94191e7aab9b8b2abe43b865695187aa756324794bb0da0d8591"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/skadi-run2-comparison.jpg",
+    "sha256": "6112c85141d371f3cc855198b98bce1bb0c562dd9e34a4f1c4dbfbd42a390c37"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/skadi-run2-engine1-wish.json",
+    "sha256": "047502a9c93ecc811928157da9011fbac526246a270c8a6973a2c089a824fabd"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/skadi-run2-engine2-wish.json",
+    "sha256": "ff43761ae032ab030fc949da554322f3a1c060adb59054766cc749293ca5f863"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/skadi-run2-engine3-wish.json",
+    "sha256": "db571dbff353f360d56096a2c2e6bd8a67c86e9192bb3c0605398e8811f7efc6"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/skadi-run2-pictures.jpg",
+    "sha256": "51c9e7c29a71ba54325f90a623e26de0c4a48d41b47ad0faf3f2faa6d53351c2"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/skadi-run2-try1-wish.json",
+    "sha256": "70fa92c156d104e268d816e68fecf850d7fb806c6048d47a17b92a8204a88ca9"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/skadi-run2-wish.json",
+    "sha256": "649d6f32875921162a05ec909b65f4104e03753cb34f335785349e81b0ad7eef"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/wolf-comparison.jpg",
+    "sha256": "2e670e0c04e236afd6f4d81767fd6c0db2a3d9af84f647cdd84fa311e1a85fe7"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/wolf-pictures.jpg",
+    "sha256": "e672c94c402e868aa385f99e0e3d86200d8a3503b86974c7b3eafa430ef047ab"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/wolf-run2-engine1-wish.json",
+    "sha256": "3dd0754a678521a2714031cb69ba89f41b6eb69da25ce903dc6106a6eee1aff4"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/wolf-run2-try1-wish.json",
+    "sha256": "752d27fe0586f52c7ccda02a00cc7300eaef7f42ac8168b531640f5b2d7b92e4"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/wolf-run2-wish.json",
+    "sha256": "bec3fb861441242a1d1f8b6017a8ce2db4eeec306ae19f011923f36d9cb8fd29"
+   }
+  ],
+  "card": "given back; last ledger line of this lane is job-done 2026-12-27T06:58:55Z; gpt-oss-20b is loaded",
+  "blocker": "needs: the owner's look at the three sheets"
+ },
+ "run_3": {
+  "brief": [
+   "D:/hive-work/focus21-briefs/1226/HIVE-3D-RUN-3.md"
+  ],
+  "status": "NOT_RUN",
+  "status_note": "Wolf and Skadi built in 3D; Bastet's pictures wait for the owner's look. Not reviewed by another model family. Nothing pushed, merged or installed.",
+  "source_commit": "9b31318d46eff0611faf4d4af7d48f83fe570136",
+  "commits": [
+   "401516f7cf5c66466a89f2be8e12fcdc1258fbee",
+   "dc929ecb66fa957e8c78057a7c5efe18249bbdda",
+   "9b31318d46eff0611faf4d4af7d48f83fe570136"
+  ],
+  "steps": {
+   "wolf": {
+    "1_wish_to_order": "PASS",
+    "2_pictures": "PASS",
+    "3_owner_looks": "PASS",
+    "4_meshes": "PASS",
+    "5_joints": "PASS",
+    "6_weights": "PASS",
+    "7_stand_and_walk": "PASS",
+    "8_page": "NOT_RUN"
+   },
+   "skadi": {
+    "1_wish_to_order": "PASS",
+    "2_pictures": "PASS",
+    "3_owner_looks": "PASS",
+    "4_meshes": "PASS",
+    "5_body": "PASS",
+    "6_face": "PASS",
+    "7_pack": "PASS",
+    "8_customize": "NOT_RUN",
+    "9_world_tree": "NOT_RUN"
+   },
+   "bastet": {
+    "1_wish_to_order": "PASS",
+    "2_pictures": "PASS",
+    "3_owner_looks": "NOT_RUN",
+    "4_meshes": "NOT_RUN",
+    "5_body": "NOT_RUN",
+    "6_face": "NOT_RUN",
+    "7_pack": "NOT_RUN",
+    "8_customize": "NOT_RUN",
+    "9_world_tree": "NOT_RUN"
+   }
+  },
+  "seen": {
+   "wolf": {
+    "code": "17dbf59e3f70",
+    "by": "owner, 27 Dec 2026"
+   },
+   "skadi": {
+    "code": "2b661629d445",
+    "by": "owner, 27 Dec 2026"
+   },
+   "bastet": null
+  },
+  "tries": {
+   "wolf": {
+    "meshes": 2,
+    "joints": "3 on mesh 1, then mesh 2"
+   },
+   "skadi": {
+    "meshes": 1,
+    "body_and_face": 1,
+    "pack": 2
+   },
+   "bastet": {
+    "pictures": 1
+   }
+  },
+  "step_notes": {
+   "wolf": "PASS with visible faults: doubled ears, an ice plate at the left hind ankle, a sharp fold in the bent front leg. Joints refused once (leaning body) and once took the tail for a leg; both mended in general.",
+   "skadi": "PASS with visible faults: open hand at the spear, cape pulled by the raised left arm, blue and greenish patches on the cape. Pack try 1 had the shaft 2.5 cm beside the hand. hem() found no robe.",
+   "bastet": "PASS with faults: palms in the back picture, neck white in front and orange behind, right shoulder cloth fades into skin, sistrum bar and cat silver instead of bronze.",
+   "all": "PASS is the builder's look, not the owner's. 1_wish_to_order and 2_pictures of wolf and Skadi are run 2's. Two failed engine starts (memory) before the wolf's first mesh are not counted as his tries."
+  },
+  "findings": [
+   "The wolf's pictures disagree about ears and tail; new pictures, with the owner's yes, would be needed. Mesh try 3 of 3 left unused.",
+   "Our gods have no finger bones, so no hand closes.",
+   "Nothing checks that a back picture shows the backs of the hands, or that the three pictures agree in colour.",
+   "The mesher filled Windows' memory commit; it can now read models and picture features from files."
+  ],
+  "references": [
+   {
+    "what": "sistrum",
+    "title": "Arched Sistrum",
+    "museum": "The Cleveland Museum of Art",
+    "object": "1920.1990",
+    "date": "380–343 BCE",
+    "page": "https://clevelandart.org/art/1920.1990",
+    "licence": "CC0",
+    "licence_seen": "the page says 'Public Domain' and share_license_status CC0, read 27 December 2026",
+    "from": "https://openaccess-cdn.clevelandart.org/1920.1990/1920.1990_print.jpg",
+    "file": "photograph.jpg",
+    "sha256": "7e3062acef9c6b1f27e2dd52f1a689a66e4559872fa4cafb65f1ee2e44e2dfcc",
+    "shows": [
+     "Arched Sistrum, bronze, hollow cast, 21.4 x 5.3 cm, a musical rattle.",
+     "Metal disks strung on wires along the arched upper end of the sistrum.",
+     "This example is decorated with a Hathor head (a woman with cow's ears) and a cat (the image of Bastet)."
+    ]
+   }
+  ],
+  "checks": {
+   "pantheon_3d, media lane, exec_graph, prompt_ir": "356 passed, 1 skipped",
+   "v4_runtime": "302 passed",
+   "48 god packs": "byte-identical (pack_home.py --check in a scratch copy, exit 0)"
+  },
+  "changed_paths": [
+   "pipelines/pantheon_3d/ADR.md",
+   "pipelines/pantheon_3d/animal_pack.py",
+   "pipelines/pantheon_3d/animal_proof.py",
+   "pipelines/pantheon_3d/blender/animal_shots.py",
+   "pipelines/pantheon_3d/comfy_nodes.yaml",
+   "pipelines/pantheon_3d/comfy_nodes/features_on_disk.py",
+   "pipelines/pantheon_3d/generate_gods.py",
+   "pipelines/pantheon_3d/make_god.py",
+   "pipelines/pantheon_3d/requirements-animal.in",
+   "pipelines/pantheon_3d/requirements-animal.lock",
+   "pipelines/pantheon_3d/skeleton_animal.py",
+   "pipelines/pantheon_3d/test_animal.py",
+   "scaffold/exec_graph/__main__.py",
+   "scaffold/exec_graph/examples/animal.json",
+   "scaffold/exec_graph/examples/god.json",
+   "scaffold/exec_graph/god_driver.py",
+   "scaffold/exec_graph/test_god_driver.py",
+   "scaffold/gateway/big_model.py",
+   "scaffold/gateway/media_lane.py",
+   "scaffold/gateway/test_media_lane.py",
+   "scaffold/prompt_ir/creation.py",
+   "scaffold/prompt_ir/test_creation.py"
+  ],
+  "artifacts": [
+   {
+    "path": "D:/outputs/hive-god-test/run3/bastet/back.png",
+    "sha256": "deac51e81d01a1cf96b8675bf0abcb6c8f50c6c3408cde3a43dcf0c76bd32907"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/bastet/bastet-pictures.png",
+    "sha256": "b88decdd37afad4e4b56d02ecd895cb7d2db65e7fdb1dffde44fe50be84ddcf7"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/bastet/front.png",
+    "sha256": "aadaef711fb505f68e411005810797853680d5d823a80fa4e3eab174eb918b5d"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/bastet/left.png",
+    "sha256": "4d47919dca9336af206dc9b7eaeab4c8457ab49c33908ebfb886168098d690b4"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/bastet/sistrum.png",
+    "sha256": "518e1e2b2321f57eadef684d711700d52761177f2e668ae20e80bfd7e914e047"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/bastet-pictures.jpg",
+    "sha256": "c17dc52da3efa0fdf178cc418beb1946fb8dbecd65dfe3e198a94a2e8b02b11f"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/LOG-run3.md",
+    "sha256": "0a71570bece0e6093f1a513f5511efabe00e373bae11194e2329c0a03fa2f198"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/skadi/all-clips.jpg",
+    "sha256": "472bf04fa5e480a4ed86423dc0497fe7e7afa0fd56d062d11579e856394b3358"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/skadi/back.jpg",
+    "sha256": "74c655f6546b3d052a76ada410a504481f8d8834f390639706f21f53a1671c00"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/skadi/behind.jpg",
+    "sha256": "e725c7098421980942da546a472758cdae74a0e13dd2a6e0a3b861346939a026"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/skadi/face.jpg",
+    "sha256": "049d9967508f88d55effbadac95e45e2e1e8c73b8db8edc7b08eff9f3bca09eb"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/skadi/face_blink.jpg",
+    "sha256": "e3fa5f48a4cebeaa54b96c28bb5ad394771d3b2293a2a5046c396947699206c2"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/skadi/face_open.jpg",
+    "sha256": "2a62ae3b6ef5e7ed4a482180e8a1cc25c1a4d158bb64aa6ddc2248f6cd698c16"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/skadi/face_smile.jpg",
+    "sha256": "edaa937dd22d20c9d717629c1b1cff80619097116c4cc63cc4438fc783b4d3e1"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/skadi/fist.jpg",
+    "sha256": "51a90ba4566c7f449a5f6dc2f36be886c4b985fa3c6a1b1b842d0a04e0476390"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/skadi/front.jpg",
+    "sha256": "24900a6f73d3b3dd8adfc6105b6006b2e8e13ccc94455f155a8c6e9a0edf84d6"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/skadi/lifted.jpg",
+    "sha256": "f27f7698b3c1b9f0315fe353ba58b43570d80cc92776e9910126167ba7cc3f8c"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/skadi/lifted_feet.jpg",
+    "sha256": "edb603ef5e5c9a87d5d5518654d734536dfa1ebf4aac4264cf65f6145000c12d"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/skadi/quarter.jpg",
+    "sha256": "ad9ef5d8c60b20604664965afee41336dc7b18963e81e22f6cb17be17676669a"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/skadi/side.jpg",
+    "sha256": "0773b4dad72053d7265b7dc7d0f27d90539266bd62d7216c3932ad32ed99910d"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/skadi-walk.mp4",
+    "sha256": "cef99ab7b3170884c8e29b98c50941f5bc7f1bf50b97d8f6b0e1651b25e08476"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/wolf/back.jpg",
+    "sha256": "df36757dffc8e3a7f18b59f54167319d74795a0ae444c8a969bb00bac29f4a10"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/wolf/behind.jpg",
+    "sha256": "6998508e9f9bbeac064de014bdcefa1d631a40fdb12b68af5ec0c04726cee418"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/wolf/below.jpg",
+    "sha256": "aa376c8b0b0f52a0f0f0fd881f3af24ad3d5e13f8d48f13b979e62fe613aa02c"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/wolf/face.jpg",
+    "sha256": "99c304a5f2e3beff9c49e068b0dc1839836299adb018a69cff27cb17dfa605a3"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/wolf/face_side.jpg",
+    "sha256": "3d3890f89c116cf61fd12d74ecd3c18707bf06d5414fe5a4863106d580214dc8"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/wolf/front.jpg",
+    "sha256": "486b60b3e4ccde7f854e789c5d2822873a0c09e7e4be79d81d3db261587456f5"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/wolf/lifted.jpg",
+    "sha256": "1e6b58417538009f9782d1aa4d1a9fd566ae264c94dd9bfd4d3f4156ac4fd6ea"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/wolf/lifted_paw.jpg",
+    "sha256": "d58ef681f35a095ac0c7ea60464704b78f18b4535e95400d3204c02768437955"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/wolf/quarter.jpg",
+    "sha256": "787ef85c219136ffa2529dc2634bcec170fc9c25685fae382d18bdf7bb9c1b6f"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/wolf/side.jpg",
+    "sha256": "acf7fbdcd7574f705a78c8d59cdbec36feb33232f6bc13c098d8f3e0b61a2526"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/wolf/stand.jpg",
+    "sha256": "98bb04b432fbd6dad06088fde262f72f4f4ae8a8af56af390885c480101eb082"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run3/wolf-walk.mp4",
+    "sha256": "7c3735110d5b04eafa66962551238997c55f217dc768dbfa10853189c8a07b6a"
+   },
+   {
+    "path": "D:/hive-work/gods/skadi-run3/steps/n5_pack/job/skadi.glb",
+    "sha256": "4dbc4dea6d884c1095dd936b8f286c12424cb34d47ac203f924818a4e5e7b0d5"
+   },
+   {
+    "path": "D:/hive-work/gods/skadi-run3/steps/n5_pack/job/skadi-lean.glb",
+    "sha256": "1d28be25ffe11adebacb18ae23b260285776d0cae9d31e138b8f44e4529f8b91"
+   },
+   {
+    "path": "D:/hive-work/gods/wolf-run3-mesh2/steps/n4_body/job/icewolf.glb",
+    "sha256": "1c1e81db4a0b761ba19d5e965bd125b3039c7afc529d2424a4c7a0306ed2cdb6"
+   }
+  ],
+  "routes_used": [
+   "openai/gpt-oss-20b (LM Studio, wish to order)",
+   "ComfyUI pantheon3d (pictures, meshes)"
+  ],
+  "usage": {
+   "input_tokens": null,
+   "output_tokens": null,
+   "paid_usd": null,
+   "gpu_minutes": null,
+   "wall_minutes": null
+  },
+  "unknowns": [
+   "tokens and wall time: not metered in this session",
+   "paid_usd: subscription (not metered per call)",
+   "gpu_minutes: only ledger start and end times exist, engine start included"
+  ],
+  "card": "given back; last ledger line of this lane is job-done 2026-12-27T11:43:44Z; gpt-oss-20b answers",
+  "blocker": "needs: the owner's look at Bastet's pictures; review by another model family",
+  "next_action": "Owner looks at D:/outputs/hive-god-test/run3/bastet-pictures.jpg."
+ }
+}

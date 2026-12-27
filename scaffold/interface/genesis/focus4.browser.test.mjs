@@ -192,9 +192,22 @@ test('Focus 4 + Charter H2-H5 Live Browser E2E: Voice Panel, Audio Studio, Calm 
   await page.waitForFunction(() => document.querySelector('#hgAudioEdlOut')?.textContent?.includes('1 reversible EDL op'))
   await page.click('#hgAudioUndoBtn')
   await page.waitForFunction(() => document.querySelector('#hgAudioEdlOut')?.textContent?.includes('No EDL ops yet'))
+  // Undo must restore the complete recording even when the edit also changed gain.
+  await page.click('#hgAudioRenderBtn')
+  await page.waitForSelector('#hgAudioResultOut a[download]')
+  await page.waitForFunction(() => document.querySelector('#hgAudioPlayer')?.duration > 1.15)
+  const fullCopy = await page.getAttribute('#hgAudioResultOut a','href')
   await page.click('#hgAudioTrimBtn')
+  await page.waitForFunction(() => !document.querySelector('#hgAudioResultOut a'))
+  assert.notEqual(fullCopy, await page.getAttribute('#hgAudioPlayer','src'))
+  assert.ok(!(await page.textContent('#hgAudioEdlOut')).includes('Rendered working copy'))
   await page.click('#hgAudioRenderBtn')
   await page.waitForFunction(() => document.querySelector('#hgAudioEdlOut')?.textContent?.includes('Rendered working copy'))
+  await page.waitForSelector('#hgAudioResultOut a[download]')
+  const edited = await page.getAttribute('#hgAudioResultOut a', 'href')
+  assert.match(edited, /^blob:/)
+  assert.equal(edited, await page.getAttribute('#hgAudioPlayer','src'))
+  await page.waitForFunction(() => Math.abs(document.querySelector('#hgAudioPlayer')?.duration - .8) < .03)
 
   await page.click('#hgAudioHumBtn')
   await page.waitForFunction(() => document.querySelector('#hgAudioHumOut')?.textContent?.includes('Hum analysis complete'))
@@ -204,6 +217,9 @@ test('Focus 4 + Charter H2-H5 Live Browser E2E: Voice Panel, Audio Studio, Calm 
   await page.click('#hgAudioNarrationBtn')
   await page.waitForFunction(() => document.querySelector('#hgAudioNarrationOut')?.textContent?.includes('Cleaned: yes'))
   assert.ok((await page.textContent('#hgAudioNarrationOut')).includes('EBU R128'))
+  const cleaned = await page.getAttribute('#hgAudioResultOut a', 'href')
+  assert.match(cleaned, /^blob:/)
+  assert.notEqual(cleaned, edited)
 
   // 3. Calm mode zero-frame idle stillness (HV4-09 regression guard)
   await page.fill('#command', 'settings')
@@ -225,4 +241,29 @@ test('Focus 4 + Charter H2-H5 Live Browser E2E: Voice Panel, Audio Studio, Calm 
   assert.equal(f2, f1, 'Calm mode draws zero idle frames when home is idle')
 
   assert.deepEqual(pageErrors, [], 'zero page/console errors during live Focus 4 session')
+})
+
+test('Offline Controls and Barge-in stop detached private playback without an event stream',async t=>{
+  const {pathToFileURL}=await import('node:url')
+  const ctx=await browser.newContext({offline:true})
+  t.after(async()=>{await ctx.close()})
+  const page=await ctx.newPage()
+  await page.goto(pathToFileURL(join(import.meta.dirname,'HexGenieOS.html')).href)
+  await page.waitForSelector('body[data-ready="true"]')
+  const open=async word=>{await page.fill('#command',word);await page.press('#command','Enter')}
+  for(const [where,selector] of [['controls','#harmoniaStop'],['voice','#hgVoiceStopBtn']]){
+    await open('audio')
+    await page.setInputFiles('#hgAudioFileInput',{name:'personal.wav',mimeType:'audio/wav',buffer:makeMelodyWavBuffer()})
+    await page.waitForFunction(()=>document.querySelector('#hgAudioQueueOut')?.textContent?.includes('personal.wav'))
+    const player=await page.locator('#hgAudioPlayer').elementHandle()
+    const before=await player.getAttribute('src')
+    assert.match(before,/^blob:/)
+    await open(where)
+    await page.click(selector)
+    assert.equal(await player.getAttribute('src'),null)
+    assert.ok(await player.evaluate(el=>el.paused))
+    await open('audio')
+    assert.doesNotMatch(await page.textContent('#hgAudioQueueOut'),/personal\.wav/)
+    await player.dispose()
+  }
 })

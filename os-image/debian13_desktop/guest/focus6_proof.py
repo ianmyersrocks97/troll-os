@@ -145,9 +145,10 @@ def sway_and_stop():
     out["stop_file"] = os.path.exists("/var/lib/hexgenie/STOP")
     snap = journeys_call("GET", "/api/snapshot")
     out["stop_latched"] = (snap or {}).get("control_state", {}).get("stop_latched")
-    journeys_call("POST", "/api/system/clear-stop")
     if out["stop_file"]:
         os.remove("/var/lib/hexgenie/STOP")
+    # The proof user can release the software latch only after the proof-only hardware marker is gone.
+    journeys_call("POST", "/api/system/clear-stop")
     return out
 
 
@@ -277,6 +278,19 @@ def dbos_recovery():
             "completed_before_crash": len(original), "completed_after_restart": len(outputs)}
 
 
+def _creator_proof(phase):
+    """Report the private image checks separately from the standard journey and rollback results."""
+    result = sh(["/usr/bin/python3", "-IB", f"{TEST}/creation_proof.py", phase], timeout=600, max_out=16384)
+    if result["rc"] == 0:
+        try:
+            report = json.loads(result["out"])
+            if isinstance(report, dict) and report.get("phase") == phase:
+                return report
+        except ValueError:
+            pass
+    return {"pass": False, "phase": phase, "rc": result["rc"]}
+
+
 def boot1():
     os.makedirs(ART, exist_ok=True)
     mnt = sh(["mount", "-o", "ro", "/dev/disk/by-label/HX_ARTIFACTS", ART])
@@ -296,6 +310,10 @@ def boot1():
         res["h1a"] = h1a()
     except Exception as exc:
         res["h1a"] = {"rows": {}, "summary": None, "error": f"{type(exc).__name__}: {exc}"[:320]}
+    if os.path.isfile("/usr/share/hexgenie/local-tools.lock"):
+        native = res["h1a"]["rows"].get("native_intent", {})
+        res["creation_proof"] = (_creator_proof("create") if native.get("status") == "PASS" else
+                                 {"pass": False, "phase": "create", "error": "native input unavailable"})
     res["kiosk"] = kiosk()
     try:
         res["dbos_recovery"] = dbos_recovery()
@@ -340,6 +358,8 @@ def boot3():
     res = {"slot": slot(), "grubenv": grubenv(), "rauc_status": rauc_status(),
            "boot2_recorded": os.path.exists(f"{REC}/boot2.json"), "os": os_facts(), "apparmor": apparmor()}
     res["journeys"] = journeys("verify", "--canary", canary.get("content", ""))
+    if os.path.isfile("/usr/share/hexgenie/local-tools.lock"):
+        res["creation_proof"] = _creator_proof("reopen")
     got = res["journeys"].get("canary", {}).get("state_canary_sha256")
     res["state_canary_sha256_boot1"] = canary.get("state_canary_sha256")
     res["state_canary_sha256_boot3"] = got

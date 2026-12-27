@@ -35,7 +35,7 @@ from scaffold.coordinator.role_registry import RoleRegistry  # noqa: E402
 HANDSFREE_LEVEL = "H0"  # Store layer; voice commands arrive in Focus 4
 
 MODES: tuple[str, ...] = ("do", "show", "teach", "reuse")
-OPERATION_KINDS: tuple[str, ...] = ("stage6", "v4_route", "learning", "retention")
+OPERATION_KINDS: tuple[str, ...] = ("stage6", "v4_route", "learning", "retention", "audio")
 DEFAULT_PARAMS: dict[str, Any] = {
     "fit": "long",
     "size": 1600,
@@ -117,6 +117,15 @@ class TaskStore:
         self.state_dir = Path(state_dir)
         self.store = Store(self.state_dir, passphrase=passphrase, recovery_code=recovery_code)
         self.roles = RoleRegistry(self.store)
+        # Private creator jobs are opt-in. A worker, a guest and the generic
+        # photo mutation endpoints never get an intent scope.
+        self.intent_profile: str | None = None
+
+    def for_intents(self, profile: str) -> "TaskStore":
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", profile) or profile == "__guest__":
+            raise ValueError("An active owner profile is required")
+        self.intent_profile = profile
+        return self
 
     def close(self) -> None:
         self.store.close()
@@ -203,6 +212,8 @@ class TaskStore:
         """Record a finished non-photo operation as a canonical TaskRecord (no files, no run)."""
         if kind not in OPERATION_KINDS:
             raise ValueError(f"invalid operation kind {kind!r}")
+        if kind == "audio" and not self.intent_profile:
+            raise ValueError("Audio receipts require an active owner profile")
         if mode not in MODES:
             raise ValueError(f"invalid task mode {mode!r}")
         self.roles.get_role(role_id)
@@ -214,6 +225,7 @@ class TaskStore:
         tid = f"t-{now:x}-{uuid.uuid4().hex[:6]}"
         rec: dict[str, Any] = {
             "v": 1,
+            "state": "done",
             "id": tid,
             "rev": 1,
             "kind": kind,
@@ -238,22 +250,50 @@ class TaskStore:
             "teach_steps": [],
             "run": None,
         }
+        if kind == "audio":
+            rec["profile_id"] = self.intent_profile
         self.store.set(f"task/{tid}", rec)
-        self._add_task_id(tid)
+        if kind == "audio":
+            key = f"audio/index/{self.intent_profile}"
+            self.store.set(key, [*(self.store.get(key) or []), tid])
+        else:
+            self._add_task_id(tid)
+        return rec
+
+    def _read_task(self, task_id: str) -> dict[str, Any] | None:
+        rec = self.store.get(f"task/{task_id}")
+        if rec and rec.get("kind") in ("intent", "audio"):
+            if not self.intent_profile or rec.get("profile_id") != self.intent_profile:
+                return None
+            return rec
+        # An older batch receipt contains a recording name but has no owner
+        # binding. Preserve it on disk without assigning it to the next user.
+        if (rec and rec.get("kind") == "batch" and rec.get("role_id") == "sound"
+                and any(self.store.get(f"audio/{kind}/{task_id}") is not None for kind in ("edl", "narration"))):
+            return None
+        # Older receipts did not have a run or a state. A new photo draft has
+        # neither too, so only upgrade the finished operation shape on read.
+        if (rec and rec.get("kind") in OPERATION_KINDS and rec.get("run") is None
+                and (rec.get("recovery") or {}).get("step") == "recorded"):
+            rec.setdefault("state", "done")
         return rec
 
     def get_task(self, task_id: str) -> dict[str, Any]:
         if not _VALID_ID_RE.fullmatch(task_id):
             raise ValueError("invalid task_id")
-        rec = self.store.get(f"task/{task_id}")
+        rec = self._read_task(task_id)
         if not rec:
             raise KeyError(f"unknown task {task_id!r}")
         return rec
 
     def list_tasks(self) -> list[dict[str, Any]]:
         out = []
-        for tid in self._task_ids():
-            rec = self.store.get(f"task/{tid}")
+        ids = self._task_ids()
+        if self.intent_profile:
+            ids.extend(self.store.get(f"intent/index/{self.intent_profile}") or [])
+            ids.extend(self.store.get(f"audio/index/{self.intent_profile}") or [])
+        for tid in ids:
+            rec = self._read_task(tid)
             if rec:
                 out.append(rec)
         out.sort(key=lambda r: r.get("updated", 0), reverse=True)
@@ -262,6 +302,8 @@ class TaskStore:
     def _save_task(self, rec: dict[str, Any], expected_rev: int | None = None) -> dict[str, Any]:
         tid = rec["id"]
         cur = self.get_task(tid)
+        if cur.get("kind") in ("intent", "audio"):
+            raise ValueError("creator jobs cannot be edited as photo tasks")
         if expected_rev is not None and cur["rev"] != expected_rev:
             raise Fenced(f"stale task revision {expected_rev} != {cur['rev']}")
         rec["rev"] = int(cur["rev"]) + 1
@@ -281,15 +323,22 @@ class TaskStore:
             raise ValueError("operation tasks do not support photo batch operations")
         if self.is_revoked(rec):
             raise PermissionError("Task authorization has been revoked")
+        self._attach_photo(rec, self._photo_input(self.store, filename, raw_bytes))
+        return self._save_task(rec)
+
+    @staticmethod
+    def _photo_input(store, filename: str, raw_bytes: bytes, *, staging_id=None) -> dict:
         if len(raw_bytes) == 0 or len(raw_bytes) > MAX_INPUT_BYTES:
             raise ValueError("Input file empty or exceeds 16 MiB limit")
         safe_name = _safe_filename(filename)
         digest = sha256_hex(raw_bytes)
-        art_ref = self.store.put_artifact(
-            {"schema": "hg/blob-v1", "name": safe_name, "sha256": digest, "b64": base64.b64encode(raw_bytes).decode("ascii")}
-        )
+        blob = {"schema": "hg/blob-v1", "name": safe_name, "sha256": digest, "b64": base64.b64encode(raw_bytes).decode("ascii")}
+        if staging_id is not None:
+            # A rollback must never remove another job's identical source.
+            blob["staging_id"] = staging_id
+        art_ref = store.put_artifact(blob)
         fid = f"f-{uuid.uuid4().hex[:8]}"
-        entry = {
+        return {
             "id": fid,
             "name": safe_name,
             "bytes": len(raw_bytes),
@@ -297,10 +346,11 @@ class TaskStore:
             "artifact_ref": art_ref,
             "stored": True,
         }
+    def _attach_photo(self, rec, entry):
         rec["inputs"]["files"].append(entry)
         rec["recovery"]["step"] = "edit"
-        self._append_event(rec, "photo", {"file_id": fid, "name": safe_name, "bytes": len(raw_bytes), "sha256": digest})
-        return self._save_task(rec)
+        self._append_event(rec, "photo", {"file_id": entry["id"], "name": entry["name"],
+                                          "bytes": entry["bytes"], "sha256": entry["sha256"]})
 
     def read_blob_bytes(self, artifact_ref: str) -> bytes:
         obj = self.store.read_artifact(artifact_ref)
@@ -514,7 +564,9 @@ class TaskStore:
                 "results": results,
                 "cursor": len(results),
             }
-            self.store.db.execute("BEGIN IMMEDIATE")
+            own_transaction = not self.store.db.in_transaction
+            if own_transaction:
+                self.store.db.execute("BEGIN IMMEDIATE")
             try:
                 self.store.commit_in_txn(
                     key,
@@ -526,9 +578,11 @@ class TaskStore:
                     mutate=lambda r: r.update(row),
                 )
                 self.store.set("poseidon/latest", job)
-                self.store.db.execute("COMMIT")
+                if own_transaction:
+                    self.store.db.execute("COMMIT")
             except BaseException:
-                self.store.db.execute("ROLLBACK")
+                if own_transaction:
+                    self.store.db.execute("ROLLBACK")
                 raise
         else:
             fence = {
@@ -555,18 +609,26 @@ class TaskStore:
             )
             self.store.set("poseidon/latest", job)
 
-    def create_tile_from_task(self, task_id: str, name: str, editable: list[str] | None = None) -> dict[str, Any]:
-        """Convert a TaskRecord's verified workflow into a reusable Forge Tile (Focus 2.4, §4B)."""
+    def create_tile_from_task(
+        self, task_id: str, name: str, editable: list[str] | None = None, *,
+        expected_params: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Save the current settings, refusing a stale preview before writing a tile."""
         rec = self.get_task(task_id)
         if rec.get("kind") in OPERATION_KINDS:
             raise ValueError("operation tasks do not support photo batch operations")
         clean_name = _clean_name(name, 60)
         if not clean_name:
             raise ValueError("Forge tile needs a non-empty name")
-        valid_editable = [k for k in (editable or ["size", "format", "quality"]) if k in ("size", "format", "quality", "crop")]
+        if editable is None:
+            editable = ["size", "format", "quality"]
+        if not isinstance(editable, list) or any(k not in ("size", "format", "quality", "crop") for k in editable):
+            raise ValueError("Unknown editable photo input")
         now = _now_ms()
         tile_id = f"tile-{now:x}-{uuid.uuid4().hex[:6]}"
         params = validate_params(rec["inputs"]["params"])
+        if expected_params is not None and validate_params(expected_params) != params:
+            raise Fenced("Photo settings changed before saving. Check the preview and try again.")
         tile = {
             "v": 1,
             "id": tile_id,
@@ -574,7 +636,7 @@ class TaskStore:
             "role_id": rec.get("role_id", "craft"),
             "source_task_id": task_id,
             "params": params,
-            "editable": valid_editable or ["size", "format", "quality"],
+            "editable": list(dict.fromkeys(editable)),
             "created": now,
             "sha256": _digest({"name": clean_name, "params": params, "source_task_id": task_id}),
         }
@@ -597,6 +659,66 @@ class TaskStore:
 
     def get_tile(self, tile_id: str) -> dict[str, Any]:
         t = self.store.get(f"forge/tile/{tile_id}")
-        if not t:
+        if not isinstance(t, dict) or t.get("id") != tile_id:
             raise KeyError(f"unknown tile {tile_id!r}")
         return t
+
+    @staticmethod
+    def tile_run_params(tile: dict[str, Any], overrides: dict[str, Any]) -> dict[str, Any]:
+        """Resolve one run without changing the saved defaults. Size includes fit and enlargement."""
+        if not isinstance(overrides, dict):
+            raise ValueError("Tile params must be an object")
+        saved = validate_params(tile["params"])
+        params = validate_params({**saved, **overrides})
+        editable = set(tile["editable"])
+        if "size" in editable:
+            editable.update(("fit", "enlarge"))
+        locked = [k for k in params if k not in editable and params[k] != saved[k]]
+        if locked:
+            raise ValueError(f"Locked tile input(s): {', '.join(locked)}")
+        return params
+
+    def prepare_tile_batch(self, tile: dict, params: dict, files: list[tuple[str, bytes]], goal: str, *, commit_guard) -> dict:
+        """Stage through the same vault codec. Only the final renames and metadata commit hold the gate."""
+        from copy import copy
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory(prefix=".tile-", dir=self.state_dir) as work:
+            staging = copy(self.store)
+            staging.artifacts = Path(work)
+            staging_id = uuid.uuid4().hex
+            entries = [self._photo_input(staging, name, raw, staging_id=staging_id) for name, raw in files]
+            # The Forge event snapshot is a blob too. Stage it alongside the inputs
+            # on a shallow copy that shares this request's database transaction.
+            batch = copy(self)
+            batch.store = staging
+            with commit_guard():
+                return batch._commit_tile_batch(tile, params, entries, goal, self.store)
+
+    def _commit_tile_batch(self, tile, params, entries, goal, final_store):
+        moved = set()
+        self.store.db.execute("BEGIN IMMEDIATE")
+        try:
+            if self.get_tile(tile["id"]) != tile:
+                raise Fenced("The saved tile changed during preflight.")
+            rec = self.create_task(
+                goal=goal, mode="reuse", role_id=tile.get("role_id", "craft"), params=params,
+                kind="batch", tile_id=tile["id"],
+            )
+            for entry in entries:
+                self._attach_photo(rec, entry)
+            self._save_task(rec)
+            prepared = self.prepare_batch_run(rec["id"])
+            for blob in self.store.artifacts.iterdir():
+                destination = final_store.artifacts / blob.name
+                if destination.exists():
+                    raise Fenced("An artifact destination is already occupied.")
+                blob.replace(destination)
+                moved.add("artifacts/" + blob.name)
+            self.store.db.execute("COMMIT")
+            return prepared
+        except BaseException:
+            self.store.db.execute("ROLLBACK")
+            for ref in moved:
+                final_store.unlink_artifact(ref)
+            raise

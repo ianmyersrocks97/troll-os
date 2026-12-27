@@ -990,10 +990,8 @@ def test_first_card_survives_profile_initialization(tmp_path, monkeypatch):
         assert b.entered.wait(15)  # the add is inside _get_stage6_profiles, at the first switch_active
         b.release()
         r = joined(*add)
-        assert (r.status_code, r.json()) == (409, {"detail": PROFILE_CHANGED_DETAIL})
-        assert rows(race / "state" / "f17_teach.sqlite") == []
-        r2 = c.post(ADD, json=CARD, headers=U)
-        assert r2.status_code == 200
+        # The gate finishes first setup before binding, so the add lands once, under the real profile.
+        assert r.status_code == 200, r.text
         pid2 = c.get("/api/profiles", headers=U).json()["active_profile"]["id"]
         assert [r[0] for r in rows(race / "state" / "f17_teach.sqlite")] == [pid2] and pid2 != "default"
 
@@ -1283,15 +1281,14 @@ def test_stale_sensor_reads_cannot_close_reopened_gate(fault):
 
 @pytest.mark.parametrize("audio,selection_fault", [(True, False), (False, True), (True, True)])
 def test_transcribed_stop_revokes_pending_analysis_even_on_selection_failure(tmp_path, monkeypatch, audio, selection_fault):
-    from scaffold.voice import stt
+    from scaffold.voice import local_speech
     from scaffold.voice.barge_in import EnergySpectralVAD, VoiceSessionController
-    from types import SimpleNamespace
 
     # Inject only voice recognition. Both HTTP paths must still traverse real stop and publication logic.
     monkeypatch.setattr(EnergySpectralVAD, "contains_speech", lambda *_: True)
     monkeypatch.setattr(EnergySpectralVAD, "segments", lambda *_: [(0, 1)])
-    monkeypatch.setattr(stt, "FasterWhisperSTT", lambda: SimpleNamespace(transcribe_bytes=lambda *_: {
-        "text": "stop", "engine": "test", "elapsed_ms": 0, "duration_s": 0, "offline": True, "persisted_audio": False}))
+    monkeypatch.setattr(local_speech, "transcribe_bytes", lambda *_: {
+        "text": "stop", "engine": "test", "elapsed_ms": 0, "duration_s": 0, "offline": True, "persisted_audio": False})
     if selection_fault:
         def fail(*_):
             raise RuntimeError("selection fault")

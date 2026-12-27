@@ -42,13 +42,8 @@ export function createHandCamera({onFrame, onPoints, onBody}) {
 }
 
 const RATE = 16000
-export function wav(samples, rate = RATE) {
-  const v = new DataView(new ArrayBuffer(44 + samples.length * 2)), put = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)))
-  put(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); put(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
-  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); put(36, 'data'); v.setUint32(40, samples.length * 2, true)
-  samples.forEach((s, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 32767, true))
-  return new Uint8Array(v.buffer)
-}
+import {wav} from '../speech-codec.mjs'
+export {wav}
 /** Cuts speech out of the stream: starts on sound, ends after a short silence, never longer than four seconds. */
 export function createGate({floor = .012, hold = .35, longest = 4, rate = RATE, onPhrase}) {
   let talk = [], quiet = 0, live = false, before = []
@@ -69,37 +64,64 @@ export function createGate({floor = .012, hold = .35, longest = 4, rate = RATE, 
     if (n - quiet * rate > .15 * rate) onPhrase(all)
   }
 }
-export function createEar({send, onWords, onStop, onError}) {
-  let media = null, ctx = null, busy = false, starting = 0
+function chantGeneration(reply) {
+  const input = reply?.speech_input
+  // Debian speech is approved for editable dictation only. Never request a mic
+  // if the authenticated Coordinator cannot establish a supported session.
+  if (reply?.ok !== true || reply.voice_ready !== true || input?.ready !== true ||
+      input.engine !== 'windows-speech-en-us' || typeof input.generation !== 'string' ||
+      !/^\d{1,18}\.\d{1,18}\.\d{1,18}$/.test(input.generation)) {
+    throw Error('Voice spells are unavailable here. Type the word instead.')
+  }
+  return input.generation
+}
+
+export function createEar({health, send, onWords, onStop, onError}) {
+  let media = null, ctx = null, current = null, starting = 0
   const api = {
     get on() { return !!media },
     async start(vocabulary) {
       api.stop()
       const mine = starting
+      current = new AbortController()
+      const {signal} = current
+      const generation = chantGeneration(await health(signal))
+      if (mine !== starting) return false
       const got = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true}})
       if (mine !== starting) { got.getTracks().forEach(t => t.stop()); return false }
-      media = got; ctx = new AudioContext({sampleRate: RATE})
+      media = got
+      try {
+        // The browser permission prompt may have stayed open across a profile change.
+        if (chantGeneration(await health(signal)) !== generation) throw Error('The speech session changed.')
+      } catch (error) {
+        if (mine === starting) api.stop()
+        throw error
+      }
+      if (mine !== starting) return false
+      ctx = new AudioContext({sampleRate: RATE})
       const url = URL.createObjectURL(new Blob(['registerProcessor("ear",class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process([[c]]){if(c)for(const s of c){this.b[this.n++]=s;if(this.n===1024){this.port.postMessage(this.b.slice());this.n=0}}return true}})'], {type: 'text/javascript'}))
       try { await ctx.audioWorklet.addModule(url) } finally { URL.revokeObjectURL(url) }
       if (mine !== starting) return false
+      let busy = false
       const node = new AudioWorkletNode(ctx, 'ear', {numberOfOutputs: 0}), gate = createGate({onPhrase: async samples => {
-        if (busy) return                                         // one phrase at a time; a spell shouted over another is dropped
+        if (busy || mine !== starting) return
         busy = true
         const spoken = performance.now()
         try {
           const bytes = wav(samples)
           let text = ''
           for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192))
-          const heard = await send({audio_b64: btoa(text), sample_rate: RATE, vocabulary: vocabulary()})
+          const heard = await send({audio_b64: btoa(text), sample_rate: RATE, vocabulary: vocabulary(), generation}, signal)
           if (mine !== starting) return                          // switched off while it was being understood
+          if (heard?.ok !== true || !Array.isArray(heard.words)) throw Error('Invalid speech reply.')
           if (heard.stop) onStop(); else if (heard.words?.length) onWords(heard.words, spoken)
-        } catch (e) { if (mine === starting) onError(e) } finally { busy = false }
+        } catch (e) { if (mine === starting) { api.stop(); onError(e) } } finally { busy = false }
       }})
       node.port.onmessage = e => gate(e.data)
       ctx.createMediaStreamSource(media).connect(node)
       return true
     },
-    stop() { starting++; media?.getTracks().forEach(t => t.stop()); media = null; ctx?.close(); ctx = null },
+    stop() { starting++; current?.abort(); current = null; media?.getTracks().forEach(t => t.stop()); media = null; ctx?.close(); ctx = null },
   }
   return api
 }

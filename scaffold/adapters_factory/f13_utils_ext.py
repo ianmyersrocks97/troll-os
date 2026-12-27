@@ -429,9 +429,10 @@ _CALC_WORKER_SCRIPT = (
     "import json, sys\n"
     # Import the same evaluator as utility_suite without starting the media adapters.
     "from scaffold.expression_math import evaluate_expression\n"
-    # Pay the lazy solver import inside the bounded, request-free startup phase.
-    # Once ready, the two-second calculation limit applies to the very first input.
-    "evaluate_expression('1 + 1')\n"
+    # Integer folding alone leaves the symbolic simplifier unloaded. Exercise
+    # an irrational sum during the bounded, request-free startup so the first
+    # symbolic input gets the same two-second computation budget as the next.
+    "evaluate_expression('sqrt(2) + 1')\n"
     "sys.stdout.write(json.dumps({'ready': True}) + '\\n')\n"
     "sys.stdout.flush()\n"
     "for line in sys.stdin:\n"

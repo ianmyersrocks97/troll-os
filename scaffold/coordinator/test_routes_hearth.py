@@ -221,7 +221,7 @@ def test_graceful_exit_route_decrypts_passphrase_profile_memories_n4(tmp_path: P
         resp = client.post(
             "/api/system/graceful-exit",
             headers=USER,
-            json={"confirm_t2": True, "readback_phrase": "export all"},
+            json={"confirm_t2": True, "readback_phrase": "export my data"},
         )
         assert resp.status_code == 200, resp.text
         dest = Path(resp.json()["dest"])

@@ -928,7 +928,9 @@ def test_live_catalog_registry_bindings_gte_160():
     assert len(hits) >= 1
     entry_425 = catalog_registry.get_catalog_entry("HIVE-425")
     assert entry_425["live_backed"] is True
-    assert "load_anthropic_skills" in entry_425["callable_ref"]
+    assert "load_anthropic_skills" in entry_425["backing_service_ref"]
+    assert entry_425["callable_ref"] == entry_425["operation_ref"]
+    assert entry_425["callable_ref"] == catalog_registry.CATALOG_BINDINGS["HIVE-425"]["callable_ref"]
 
     # Parallel-safety refusal check
     with pytest.raises(PermissionError):

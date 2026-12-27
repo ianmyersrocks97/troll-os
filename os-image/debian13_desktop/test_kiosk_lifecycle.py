@@ -59,6 +59,13 @@ class FakeGLib:
 class FakeWindow:
     def __init__(self, title=""):
         self.child = None
+        self.fullscreen_changes = []
+
+    def fullscreen(self):
+        self.fullscreen_changes.append(True)
+
+    def unfullscreen(self):
+        self.fullscreen_changes.append(False)
 
     def add(self, w):
         self.child = w
@@ -198,6 +205,7 @@ class FakeView:
         self.js_calls = []
         self.pending_js = []
         self.terminated = 0
+        self.focus_count = 0
         self.terminate_raises = None
         self.loads = []
 
@@ -210,6 +218,9 @@ class FakeView:
     def emit(self, sig, *args):
         for cb in self.signals.get(sig, []):
             cb(self, *args)
+
+    def grab_focus(self):
+        self.focus_count += 1
 
     def get_uri(self):
         return self.uri

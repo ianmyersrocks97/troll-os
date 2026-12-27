@@ -1,0 +1,47 @@
+{
+ "_note": "How to word a prompt for the model that reads it. Key: the exact id the router or the picture lane reports as serving the call. form: fields (NAME=JSON lines) or prose. order: which part comes first. negation: 'as it is', or 'say what is there' for a reader that ignores a 'no'. max_words: longer is refused, never cut; null = no limit of its own. It is our own guard, neither the maker's limit nor measured. thinking: sent as reasoning_effort; null = not sent. thinking_room: output tokens on top of the router's limit, for the thoughts. for_writer: told to whoever writes text for this reader. rules: what this rests on; basis 'guide' (the maker's own words, read 26 December 2026) or 'measured here'.",
+ "default": {"form": "prose", "order": [], "negation": "as it is", "max_words": null, "thinking": null, "thinking_room": 0, "for_writer": "", "rules": [], "weak_spots": []},
+ "models": {
+  "openai/gpt-oss-20b": {
+   "form": "fields",
+   "order": ["known", "wish", "words that must stand in the order"],
+   "thinking": "low",
+   "thinking_room": 768,
+   "rules": [
+    {"rule": "Thinking is set per call: low, medium or high.", "basis": "guide", "source": "https://huggingface.co/openai/gpt-oss-20b (Reasoning levels)"},
+    {"rule": "Low for filling in an order, with room for the thoughts on top of the answer.", "basis": "measured here", "source": "26 December 2026, one order question: at high all of 2500 output tokens were thoughts, 4 of 4 times; at low 471 to 961 tokens in all, 12 of 12 answered; with the router's 768 only, 15 of 18 at low or without a setting were cut off"},
+    {"rule": "Answers are asked for as JSON under a schema, sent as response_format.", "basis": "guide", "source": "https://github.com/openai/openai-cookbook/blob/main/articles/openai-harmony.md (Structured output)"},
+    {"rule": "The must-haves come as a list of their own, before the added facts, both after the example order and not quoted a second time.", "basis": "measured here", "source": "run 2, 26 December 2026: with the wish quoted twice and before the example it wrote an order for another animal"}
+   ],
+   "weak_spots": [
+    {"spot": "Given a number of words to keep to, it counts them one by one while thinking, also at low, and has no output left to answer with; so ask for a number of short parts.", "basis": "measured here", "source": "run 2, 26 December 2026: up to 765 of 768 output tokens were thinking"},
+    {"spot": "Shown the example order again after a refusal, it copies the example's clothes and colour; so its own last order goes back instead.", "basis": "measured here", "source": "run 1, 26 December 2026"},
+    {"spot": "It copies the words of a refusal letter by letter; so a refusal names whole words, never word stems.", "basis": "measured here", "source": "run 2, 26 December 2026: 'ic' and 'whit' came back in the order"},
+    {"spot": "The input limit of 2048 tokens is the router's, not the model's.", "basis": "measured here", "source": "scaffold/v4_runtime/router.py"}
+   ]
+  },
+  "flux-2-klein-4b-fp8.safetensors": {
+   "form": "prose",
+   "order": ["change", "subject", "keep", "pose", "light", "style"],
+   "negation": "say what is there",
+   "max_words": 340,
+   "for_writer": "The painter does not understand no, not or without: name only what is there (a clean-shaven chin, never 'no beard').",
+   "rules": [
+    {"rule": "Prose, not keyword lists. What is written is exactly what the model receives: nothing rewrites it on the way.", "basis": "guide", "source": "https://docs.bfl.ml/guides/prompting_unified_reference.md (FLUX.2 [klein])"},
+    {"rule": "Describe the light: source, direction, softness.", "basis": "guide", "source": "https://docs.bfl.ml/guides/prompting_unified_reference.md (FLUX.2 [klein])"},
+    {"rule": "End with 'Style: ... Mood: ...'.", "basis": "guide", "source": "https://docs.bfl.ml/guides/prompting_unified_reference.md (FLUX.2 [klein])"},
+    {"rule": "No negative prompts: say what is wanted, not what is not.", "basis": "guide", "source": "https://docs.bfl.ai/guides/prompting_guide_flux2.md (written for FLUX.2 pro and max)"},
+    {"rule": "What comes first counts most: main subject, action, style, surroundings.", "basis": "guide", "source": "https://docs.bfl.ai/guides/prompting_guide_flux2.md (written for FLUX.2 pro and max)"},
+    {"rule": "An edit names what changes and into what, then what stays.", "basis": "guide", "source": "https://docs.bfl.ml/guides/prompting_editing_single_reference.md (written for FLUX 3, with FLUX.2 examples; the klein notes link to it)"},
+    {"rule": "At most 4 reference pictures.", "basis": "guide", "source": "https://docs.bfl.ml/guides/prompting_unified_reference.md (FLUX.2 [klein])"},
+    {"rule": "The maker calls 80 words and more long, for complex scenes, and names no upper limit for klein.", "basis": "guide", "source": "https://docs.bfl.ml/guides/prompting_unified_reference.md (FLUX.2 [klein])"}
+   ],
+   "weak_spots": [
+    {"spot": "In a side view turned from a front view it paints a stride, so the mesh gets a second pair of shoes; say that the feet stand together.", "basis": "measured here", "source": "pipelines/pantheon_3d/make_god.py TURN, 26 December 2026"},
+    {"spot": "Told the look of the front right after 'rotate', it paints the front again; so what stays comes right after the turn, and the view from behind is told only what shows from behind.", "basis": "measured here", "source": "run 2, 26 December 2026"},
+    {"spot": "The build of the person in the reference picture shows through, whatever the words say; so a woman's pose for a woman.", "basis": "measured here", "source": "run 1, 26 December 2026"},
+    {"spot": "Without the name of the animal it painted something between a dog and a jackal.", "basis": "measured here", "source": "run 2, 26 December 2026"}
+   ]
+  }
+ }
+}

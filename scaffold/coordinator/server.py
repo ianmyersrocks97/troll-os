@@ -29,7 +29,7 @@ import sys
 import threading
 import urllib.parse
 import uuid
-from contextlib import asynccontextmanager
+from contextlib import ExitStack, asynccontextmanager, closing
 from contextvars import ContextVar
 from datetime import datetime, timezone
 from functools import cache
@@ -57,6 +57,7 @@ from pydantic import ValidationError  # noqa: E402
 from scaffold.coordinator import photo_workflow  # noqa: E402
 from scaffold.coordinator.role_registry import PACKS, PRESENTERS, RoleRegistry  # noqa: E402
 from scaffold.coordinator.task_store import MODES, TaskStore  # noqa: E402
+from scaffold.coordinator.intent_jobs import cancel_active as _cancel_creator_jobs  # noqa: E402
 from scaffold.docs_pipeline import (  # noqa: E402
     ComparisonWorkspace,
     UnsafePathError,
@@ -69,7 +70,6 @@ from scaffold.docs_pipeline import (  # noqa: E402
     validate_path,
 )
 from scaffold.audio_pipeline import (  # noqa: E402
-    PlaybackQueue,
     ReversibleEditList,
     SUPPORTED_AUDIO_EXTS,
     UnsafeAudioPathError,
@@ -115,12 +115,6 @@ from scaffold.harmonia.maintenance_scheduler import MaintenanceScheduler  # noqa
 from scaffold.learning import TUTOR_KINDS  # noqa: E402
 from scaffold.harmonia_channels.ambient import AmbientController  # noqa: E402
 from scaffold.harmonia_channels.gestures_and_audit import run_handsfree_14_loop_audit  # noqa: E402
-from scaffold.adapters_factory.media_3d import (  # noqa: E402
-    UnsafeMediaPathError,
-    cad_create_solid,
-    cad_export_mesh,
-    cad_inspect_mesh,
-)
 from scaffold.adapters_factory.code_and_skills import load_anthropic_skills  # noqa: E402
 from scaffold.adapters_factory.story_and_handoff import build_storyboard  # noqa: E402
 from scaffold.adapters_factory.catalog_registry import (  # noqa: E402
@@ -131,6 +125,9 @@ from scaffold.adapters_factory.catalog_registry import (  # noqa: E402
 HANDSFREE_LEVEL = "H3"  # Focus 4 voice loop, Harmonia state/wind-down, and audio studio wired over H1 spine
 _MAX_VOICE_WAV_BYTES = 16 * 1024 * 1024
 _MAX_AUDIO_UPLOAD_BYTES = 32 * 1024 * 1024
+_MAX_AUDIO_UPLOAD_JSON = 4 * ((_MAX_AUDIO_UPLOAD_BYTES + 2) // 3) + 8192
+_MAX_AUDIO_EDIT_JSON = 256 * 1024
+_MAX_AUDIO_CONTROL_JSON = 16 * 1024
 
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 DEFAULT_HTML = _REPO_ROOT / "scaffold" / "interface" / "genesis" / "HexGenieOS.html"
@@ -192,15 +189,11 @@ def create_app(
     state_root = Path(state_dir).resolve()
     state_root.mkdir(parents=True, exist_ok=True)
     docs_root = state_root / "docs_workspace"
-    audio_root = (state_root / "audio_workspace").resolve()
-    audio_root.mkdir(parents=True, exist_ok=True)
-    audio_state: dict[str, Any] = {
-        "latest_track": None,
-        "edls": {},
-        "queue": PlaybackQueue(workspace_root=audio_root),
-    }
+    from scaffold.coordinator.audio_sessions import AudioSessions
+    audio_sessions = AudioSessions(state_root)
     state_cfg = StateEngineConfig()
     tts_engine = LocalOfflineTTS()
+    speech_slot = threading.Lock()
     factory_root = (state_root / "factory_workspace").resolve()
     factory_root.mkdir(parents=True, exist_ok=True)
     ambient_dir = (state_root / "ambient_workspace").resolve()
@@ -318,8 +311,8 @@ def create_app(
             cleaned = default
         suffix = Path(cleaned).suffix.lower()
         if suffix not in SUPPORTED_AUDIO_EXTS:
-            cleaned = f"{Path(cleaned).stem or 'upload'}.wav"
-        return cleaned[:120]
+            suffix = ".wav"
+        return (Path(cleaned).stem or "upload")[:120 - len(suffix)] + suffix
 
     def _translate_audio_ops(raw_ops: Any) -> list[dict[str, Any]]:
         if not isinstance(raw_ops, list):
@@ -347,6 +340,15 @@ def create_app(
                 raise HTTPException(status_code=400, detail=f"unsupported audio op {kind!r}")
         return out
 
+    def _append_audio_edits(edl, raw_ops):
+        if not isinstance(raw_ops, list):
+            raise HTTPException(400, "ops must be a list")
+        for item in raw_ops:
+            try:
+                edl.add_group(_translate_audio_ops([item]))
+            except (TypeError, OverflowError, ValueError) as exc:
+                raise HTTPException(400, "Invalid audio edit.") from exc
+
     def _current_solar() -> dict[str, Any]:
         return compute_solar_phase(datetime.now(timezone.utc).astimezone(), state_cfg.lat, state_cfg.lon)
     session_token = token or secrets.token_urlsafe(32)
@@ -362,6 +364,19 @@ def create_app(
 
     def open_tasks() -> TaskStore:
         return TaskStore(state_root, passphrase=passphrase, recovery_code=recovery_code)
+
+    def _readable_tasks(request: Request) -> TaskStore:
+        tasks = open_tasks()
+        try:
+            if getattr(request.state, "actor", "hive") == "user" and not _is_guest_active():
+                gen, pid = _f17_gates.profile_snapshot(_f17_active_profile_id)
+                if pid != "__guest__":
+                    request.state.task_profile_gen = gen
+                    tasks.for_intents(pid)
+            return tasks
+        except BaseException:
+            tasks.close()
+            raise
 
     def open_membrane() -> Membrane:
         return Membrane(
@@ -472,6 +487,11 @@ def create_app(
     _ruflo_runs: dict[str, tuple[dict, threading.Event, threading.Thread]] = {}
     _ruflo_lock = threading.Lock()
 
+    def _restore_voice_lock():
+        if (state_root / "harmonia.sqlite").is_file():
+            with closing(open_membrane()) as m:
+                voice_ctrl.set_manual_lock(bool(m.control_state()["manual_lock"]))
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         hub.attach_loop(asyncio.get_running_loop())
@@ -479,38 +499,48 @@ def create_app(
         # Focus 17 (r3 I18): initialise the profile manager before serving, so the first private F17 write is
         # bound to the real profile id and never to the "default" fallback.
         await asyncio.to_thread(_get_stage6_profiles)
+        await asyncio.to_thread(_restore_voice_lock)
         if host_policy.required():
             await asyncio.to_thread(hosted.restore)
         if use_dbos and photo_workflow.HAS_DBOS:
             photo_workflow.init_dbos(state_root)
             # Recover any unfinished DBOS workflows without duplicating completed items.
             await asyncio.to_thread(photo_workflow.resume_unfinished_workflows, state_root)
-        if ready_info is not None:
-            if ready_file:
-                rf = Path(ready_file)
-                rf.write_text(json.dumps(ready_info), encoding="utf-8")
-                if os.name == "posix":
-                    os.chmod(rf, 0o600)
-            redacted_ready = {
-                k: v for k, v in ready_info.items() if k not in ("token", "boot_token", "launchUrl")
-            }
-            print("COORDINATOR_READY " + json.dumps(redacted_ready), flush=True)
-        try:
-            yield
-        finally:
-            _f17_gates.close_motion("shutdown")  # F17 B17: first, never raises, no I/O
-            for _, cancel, _thread in list(_ruflo_runs.values()):  # end any swarm before the coordinator exits
-                cancel.set()
-            for _, _cancel, thread in list(_ruflo_runs.values()):
-                await asyncio.to_thread(thread.join, 20)
-            # Startup now opens the profile DB eagerly (F17 r3 I18); close it so the state dir can be removed.
-            with _stage6_lock:
-                _pm, _lazy["profiles"] = _lazy["profiles"], None
-            if _pm is not None:
-                _pm.close()
-            photo_workflow.set_event_hook(None)
-            if use_dbos and photo_workflow.HAS_DBOS:
-                photo_workflow.shutdown_dbos()
+        # Keep idle handles to the two guest WALs. Short-lived writers still
+        # commit at full durability but no longer checkpoint and remove the WAL
+        # after each STOP, job transition or file publication. No transaction,
+        # app state or handle is shared with a worker thread.
+        with ExitStack() as guest_wals:
+            try:
+                if host_policy.required():
+                    guest_wals.enter_context(closing(open_membrane()))
+                    guest_wals.enter_context(closing(open_tasks()))
+                if ready_info is not None:
+                    if ready_file:
+                        rf = Path(ready_file)
+                        rf.write_text(json.dumps(ready_info), encoding="utf-8")
+                        if os.name == "posix":
+                            os.chmod(rf, 0o600)
+                    redacted_ready = {
+                        k: v for k, v in ready_info.items() if k not in ("token", "boot_token", "launchUrl")
+                    }
+                    print("COORDINATOR_READY " + json.dumps(redacted_ready), flush=True)
+                yield
+            finally:
+                _f17_gates.close_motion("shutdown")  # F17 B17: first, never raises, no I/O
+                await asyncio.to_thread(app.state.intent_jobs.shutdown)
+                for _, cancel, _thread in list(_ruflo_runs.values()):  # end any swarm before the coordinator exits
+                    cancel.set()
+                for _, _cancel, thread in list(_ruflo_runs.values()):
+                    await asyncio.to_thread(thread.join, 20)
+                # Startup now opens the profile DB eagerly (F17 r3 I18); close it so the state dir can be removed.
+                with _stage6_lock:
+                    _pm, _lazy["profiles"] = _lazy["profiles"], None
+                if _pm is not None:
+                    _pm.close()
+                photo_workflow.set_event_hook(None)
+                if use_dbos and photo_workflow.HAS_DBOS:
+                    photo_workflow.shutdown_dbos()
 
     app = FastAPI(title="HexGenieOS HIVE Coordinator", lifespan=lifespan)
     app.state.token = session_token
@@ -525,15 +555,49 @@ def create_app(
     @app.middleware("http")
     async def security_gate(request: Request, call_next):
         p = request.url.path
-        is_private_nostore = p in ("/api/ops", "/api/play") or p.startswith(("/api/ops/", "/api/play/"))
+        private_tasks = (p in ("/api/health", "/api/snapshot", "/api/tasks")
+                         or p.startswith(("/api/tasks/", "/api/comp/intent/")))
+        is_private_nostore = (p in ("/api/ops", "/api/play", "/api/circles", "/api/arena/chant", "/api/stop",
+                                    "/api/harmonia/rotation", "/api/harmonia/override", "/api/harmonia/wind-down",
+                                    "/api/system/graceful-exit", "/api/harmonia/intent",
+                                    "/api/harmonia/intent/close", "/api/harmonia/intent/readback")
+                              or p.startswith(("/api/ops/", "/api/play/", "/api/circles/", "/api/audio/", "/api/voice/")))
         if p.startswith("/api/"):
             try:
                 _check_origin(request)
                 _check_token(request)
+                # The compositor writes the marker before notifying this process. Treat it
+                # as an independent Stop even when the socket notification failed.
+                if (_hardware_stop() and request.method not in ("GET", "HEAD", "OPTIONS")
+                        and p not in ("/api/stop", "/api/voice/barge-in", "/api/v4/sensors/kill",
+                                      "/api/system/clear-stop", "/api/profiles/switch", "/api/profiles/guest/exit")
+                        and not re.fullmatch(r"/api/comp/intent/jobs/genie-[0-9a-f]{32}/cancel", p)):
+                    raise HTTPException(423, "Hardware STOP is latched.")
+                if p == "/api/tasks" and request.method == "POST" and await asyncio.to_thread(_comp_is_stopped):
+                    raise HTTPException(423, "STOP is latched.")
             except HTTPException as exc:
-                hdrs = {"Cache-Control": "no-store"} if is_private_nostore else None
+                hdrs = ({"Cache-Control": "no-store, private"} if private_tasks else
+                        {"Cache-Control": "no-store"} if is_private_nostore else None)
                 return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail}, headers=hdrs)
         resp = await call_next(request)
+        action_ticket = getattr(request.state, "audio_ticket", None) or getattr(request.state, "anchor_ticket", None)
+        if action_ticket is not None and resp.status_code < 400:
+            try:
+                if _hardware_stop():
+                    raise HTTPException(423, "Hardware STOP is latched.")
+                with _f17_gates.bound_action(*action_ticket):
+                    pass
+            except HTTPException as exc:
+                resp = JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+        gen = getattr(request.state, "task_profile_gen" if private_tasks else "voice_profile_gen", None)
+        if gen is not None:
+            try:
+                with _f17_gates.bound_profile(gen):
+                    pass  # Check after the threadpool handler serialized its entire response.
+            except HTTPException as exc:
+                resp = JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+        if private_tasks:
+            resp.headers["Cache-Control"] = "no-store, private"
         if is_private_nostore:
             resp.headers.setdefault("Cache-Control", "no-store")
         return resp
@@ -681,23 +745,98 @@ def create_app(
         )
 
     @app.get("/api/health")
-    def health():
+    def health(request: Request):
+        from scaffold.voice.local_speech import readiness
+        from scaffold.voice.tts import output_readiness
+
+        hardware = _hardware_stop()
+        ticket, session = _profile_ticket(), voice_ctrl.generation
+        # WebKit can display status but cannot capture audio or review STOP.
+        # The native GTK client has its own UDS connection. Let the renderer
+        # request less information, never microphone or recovery credentials.
+        renderer = request.headers.get("X-HG-Read-Only-Kiosk") == "1"
+        user = not renderer and getattr(request.state, "actor", None) == "user" and not _is_guest_active()
+        recovery = {}
+        stop_request = request.headers.get("X-HG-Stop-Status")
+        if user and stop_request in ("1", "epoch"):
+            # The native dialog derives its own marker witness. No marker content, profile
+            # name, credential or release authorization is passed to the page.
+            profile_gen, stop_gen = _f17_gates.profile_gen, _f17_gates.stop_gen
+            m = open_membrane()
+            try:
+                state = m.control_state()
+            finally:
+                m.close()
+            with _f17_gates.bound_action(profile_gen, stop_gen):
+                recovery["native_stop"] = {"profile_generation": profile_gen, "stop_generation": stop_gen,
+                                           "control_generation": state["generation"], "hardware": hardware,
+                                           "latched": state["stop_latched"]}
+            if stop_request == "epoch":
+                # An open native dialog only needs revocation state. Do not
+                # inspect speech packages or issue microphone generations here.
+                return {"ok": True, **recovery}
+        # The voice inventory checkpoints each directory, file and hash chunk.
+        # Check the live epochs every time, but avoid a filesystem round-trip
+        # per entry. Only this read-only probe coalesces marker reads. Always
+        # sample the marker at the start and end, even for very short probes.
+        from time import monotonic
+
+        poll_after = 0.0
+
+        def superseded(*, final=False):
+            nonlocal poll_after
+            if ticket != (_f17_gates.profile_gen, _f17_gates.stop_gen) or session != voice_ctrl.generation:
+                return True
+            now = monotonic()
+            if final or now >= poll_after:
+                poll_after = now + 0.005
+                return _hardware_stop()
+            return False
+
+        reason = "Use Super+Space for voice controls." if renderer else "Speech is disabled in this session."
+        disabled = {"ready": False, "engine": None, "reason": reason}
+        speech = output = disabled
+        if user and not hardware and voice_ctrl.state != "mic_off" and not voice_ctrl.manual_locked:
+            stopped = recovery["native_stop"]["latched"] if recovery else _comp_is_stopped()
+            if not stopped:
+                try:
+                    speech = readiness(cancelled=superseded)
+                    output = output_readiness(cancelled=superseded)
+                    if superseded(final=True):
+                        raise InterruptedError()
+                    # A manual native shortcut is an in-memory comparison, never dictation.
+                    speech["shortcut_generation"] = f"{ticket[0]}.{session}.{ticket[1]}"
+                    if speech["ready"]:
+                        speech["generation"] = speech["shortcut_generation"]
+                except InterruptedError:
+                    speech = output = disabled
         return {
             "ok": True,
             "mode": "live",
             "dbos": photo_workflow.HAS_DBOS and use_dbos,
             "handsfree_level": HANDSFREE_LEVEL,
-            "voice_ready": True,
+            "voice_ready": speech["ready"],
+            "speech_input": speech,
+            "speech_output": output,
             "audio_ready": True,
+            **recovery,
         }
 
     @app.get("/api/snapshot")
-    def snapshot():
-        ts = open_tasks()
+    def snapshot(request: Request):
+        ts = _readable_tasks(request)
         m = open_membrane()
         try:
+            gen = getattr(request.state, "task_profile_gen", None)
+            stop_generation = None
+            if gen is not None:
+                _bind_anchor(m, (gen, None), write=False)
+                with _f17_gates.bound_profile(gen):
+                    stop_generation = _f17_gates.stop_gen
             return {
                 "ok": True,
+                "profile_generation": gen,
+                "stop_generation": stop_generation,
                 "tasks": ts.list_tasks(),
                 "tiles": ts.list_tiles(),
                 "roles": ts.roles.list_roles(),
@@ -707,7 +846,7 @@ def create_app(
                 "biological_state": m.biological_state(),
                 "control_state": m.control_state(),
                 "rank": m.rank()["rank"],
-                "active_intent": m.active_intent(),
+                "active_intent": m.active_intent() if gen is not None else None,
                 "why": m.why(),
                 "forge_job": ts.store.get("poseidon/latest"),
             }
@@ -737,8 +876,8 @@ def create_app(
         return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-store"})
 
     @app.get("/api/tasks")
-    def list_tasks():
-        ts = open_tasks()
+    def list_tasks(request: Request):
+        ts = _readable_tasks(request)
         try:
             return {"tasks": ts.list_tasks()}
         finally:
@@ -782,30 +921,73 @@ def create_app(
             ts.close()
 
     @app.get("/api/tasks/{task_id}")
-    def get_task(task_id: str):
-        ts = open_tasks()
+    def get_task(task_id: str, request: Request):
+        ts = _readable_tasks(request)
         try:
             return {"task": ts.get_task(task_id)}
-        except KeyError as exc:
-            raise HTTPException(status_code=404, detail=str(exc))
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Task not found.") from None
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
         finally:
             ts.close()
 
-    @app.patch("/api/tasks/{task_id}")
-    async def patch_task(task_id: str, request: Request):
-        body = await request.json()
+    from contextlib import contextmanager
+    from scaffold.coordinator.f17_http import guard_mutating as _guard_photo, read_json as _photo_json
+
+    def _photo_ticket(request: Request):
+        _guard_photo(request, f17_ctx)
+        return _f17_gates.action_snapshot(_f17_active_profile_id)[0]
+
+    @contextmanager
+    def _photo_store(request: Request, ticket, task_id: str, *actions: str):
+        """Check all effects before staging files. Leave the action lock free for STOP during I/O."""
+        _guard_photo(request, f17_ctx)
+        m = open_membrane()
+        try:
+            for action in actions:
+                dec = _firewall_check(
+                    m, actor=request.state.actor, tool_id=action, effect_kind="local_write",
+                    targets=[str(state_root / "tasks" / task_id / action), str(state_root / "artifacts")],
+                    risk_tier=1, data_class="P0", preview_plain="Save a private photo edit or run a local tile.",
+                    metadata={"task_id": task_id},
+                )
+                if dec.verdict != "ALLOW":
+                    raise HTTPException(status_code=403, detail="The complete photo action needs approval.")
+        finally:
+            m.close()
+        with _f17_gates.bound_action(*ticket):
+            pass
         ts = open_tasks()
         try:
-            rec = ts.update_task(
-                task_id,
-                mode=body.get("mode"),
-                params=body.get("params"),
-                role_id=body.get("role_id"),
-                goal=body.get("goal"),
-                expected_rev=body.get("expected_rev"),
-            )
+            yield ts
+        finally:
+            ts.close()
+
+    def _editable_photo(ts, task_id: str):
+        rec = ts.get_task(task_id)
+        if rec.get("kind") not in ("photo", "batch") or ts.is_revoked(rec):
+            raise HTTPException(status_code=403, detail="Choose an authorized photo task.")
+
+    @app.patch("/api/tasks/{task_id}")
+    async def patch_task(task_id: str, request: Request):
+        ticket = _photo_ticket(request)
+        body = await _photo_json(request, max_bytes=16_384, allowed=("mode", "params", "role_id", "goal", "expected_rev"))
+        def patch_photo():
+            with _photo_store(request, ticket, task_id, "tasks.patch") as ts, _f17_gates.bound_action(*ticket):
+                _editable_photo(ts, task_id)
+                rec = ts.update_task(
+                    task_id,
+                    mode=body.get("mode"),
+                    params=body.get("params"),
+                    role_id=body.get("role_id"),
+                    goal=body.get("goal"),
+                    expected_rev=body.get("expected_rev"),
+                )
+                return rec
+
+        try:
+            rec = await asyncio.to_thread(patch_photo)
             hub.publish({"type": "task", "task": rec})
             return {"task": rec}
         except KeyError as exc:
@@ -814,8 +996,6 @@ def create_app(
             raise HTTPException(status_code=409, detail=str(exc))
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
-        finally:
-            ts.close()
 
     @app.post("/api/tasks/{task_id}/files")
     async def add_task_file(task_id: str, request: Request):
@@ -932,6 +1112,12 @@ def create_app(
     def revoke_task(task_id: str, request: Request):
         if getattr(request.state, "actor", "hive") != "user":
             raise HTTPException(status_code=403, detail="M3: HIVE cannot revoke user tasks")
+        if task_id.startswith("genie-"):
+            gen, pid = _f17_gates.profile_snapshot(_f17_active_profile_id)
+            if pid == "__guest__":
+                raise HTTPException(403, "Guest sessions cannot cancel private jobs.")
+            request.state.task_profile_gen = gen
+            return {"task": app.state.intent_jobs.cancel(pid, task_id, gen, _f17_gates)}
         ts = open_tasks()
         try:
             rec = ts.revoke_task(task_id)
@@ -963,18 +1149,27 @@ def create_app(
 
     @app.post("/api/tasks/{task_id}/tile")
     async def save_task_as_tile(task_id: str, request: Request):
-        body = await request.json()
-        ts = open_tasks()
+        ticket = _photo_ticket(request)
+        body = await _photo_json(request, max_bytes=16_384, allowed=("name", "editable", "expected_params"))
+        def save_tile():
+            with _photo_store(request, ticket, task_id, "tasks.save_tile") as ts, _f17_gates.bound_action(*ticket):
+                _editable_photo(ts, task_id)
+                tile = ts.create_tile_from_task(
+                    task_id, body.get("name", "Photo tool"), body.get("editable"),
+                    expected_params=body.get("expected_params"),
+                )
+                return tile
+
         try:
-            tile = ts.create_tile_from_task(task_id, body.get("name", "Photo tool"), body.get("editable"))
+            tile = await asyncio.to_thread(save_tile)
             hub.publish({"type": "tile", "tile": tile})
             return {"tile": tile}
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc))
+        except Fenced as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
-        finally:
-            ts.close()
 
     @app.get("/api/tiles")
     def list_tiles():
@@ -986,33 +1181,63 @@ def create_app(
 
     @app.post("/api/tiles/{tile_id}/run")
     async def run_tile_on_files(tile_id: str, request: Request):
-        body = await request.json()
-        files = body.get("files") or []
-        if not isinstance(files, list) or not files:
-            raise HTTPException(status_code=400, detail="files list required")
-        ts = open_tasks()
-        try:
-            tile = ts.get_tile(tile_id)
-            rec = ts.create_task(
-                goal=body.get("goal") or f"Tile: {tile['name']}",
-                mode="reuse",
-                role_id=tile.get("role_id", "craft"),
-                params=tile["params"],
-                kind="batch",
-                tile_id=tile_id,
-            )
+        from scaffold.coordinator.pillow_worker import MAX_INPUT_BYTES, validate_still
+
+        ticket = _photo_ticket(request)
+        body = await _photo_json(request, max_bytes=801 << 20, allowed=("files", "params", "goal"), required=("files",))
+        files = body["files"]
+        if not isinstance(files, list) or not 1 <= len(files) <= 200:
+            raise HTTPException(status_code=400, detail="Supply 1–200 photos")
+        durable = use_dbos and photo_workflow.HAS_DBOS
+
+        def preflight_and_start():
+            with _photo_store(request, ticket, tile_id, "tasks.start_batch") as ts:
+                tile = ts.get_tile(tile_id)
+                params = ts.tile_run_params(tile, body.get("params", {}))
+            # No action lock during decode. Reject even a damaged last file before storing the first.
+            decoded = []
+            total = 0
             for f in files:
+                if (not isinstance(f, dict) or not isinstance(f.get("data_b64"), str)
+                        or not isinstance(f.get("name", "photo.png"), str) or set(f) - {"name", "data_b64"}):
+                    raise ValueError("Each photo requires a data_b64 string")
+                if len(f["data_b64"]) > 4 * ((MAX_INPUT_BYTES + 2) // 3):
+                    raise ValueError("Input file exceeds 16 MiB limit")
                 raw = base64.b64decode(f["data_b64"], validate=True)
-                rec = ts.add_input_bytes(rec["id"], f.get("name", "photo.png"), raw)
-            tid = rec["id"]
+                total += len(raw)
+                if total > 600 * 1024 * 1024:
+                    raise ValueError("Photo batch exceeds 600 MiB limit")
+                validate_still(raw, params)
+                decoded.append((f.get("name", "photo.png"), raw))
+            def commit_guard():
+                _guard_photo(request, f17_ctx)
+                return _f17_gates.bound_action(*ticket)
+
+            with _photo_store(request, ticket, tile_id, "tasks.create", "tasks.add_file", "tasks.start_batch") as ts:
+                rec = ts.prepare_tile_batch(tile, params, decoded, body.get("goal") or f"Tile: {tile['name']}",
+                                            commit_guard=commit_guard)
+                if durable:
+                    photo_workflow.launch_prepared_batch(state_root, rec)
+                return rec
+
+        try:
+            prepared = await asyncio.to_thread(preflight_and_start)
+            if not durable:
+                await asyncio.to_thread(photo_workflow.run_batch_sync, str(state_root), prepared["id"])
+            ts = open_tasks()
+            try:
+                with _f17_gates.bound_action(*ticket):
+                    return {"workflow_id": prepared["run"]["workflow_id"], "task": ts.get_task(prepared["id"])}
+            finally:
+                ts.close()
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc))
+        except Fenced as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
-        finally:
-            ts.close()
-
-        return await start_batch(tid, request)
 
     @app.get("/api/roles")
     def list_roles(pack: str | None = None):
@@ -1162,19 +1387,82 @@ def create_app(
         finally:
             m.close()
 
+    def _check_private_control(request, ticket):
+        _require_user_actor(request, "Only a local user can change private controls.")
+        with _f17_gates.bound_action(*ticket):
+            if _is_guest_active():
+                raise HTTPException(403, "Guest sessions cannot change private controls.")
+            request.state.voice_profile_gen = ticket[0]
+
+    def _bind_anchor(m, ticket, *, write):
+        """Scope only the intent and wind-down data. STOP remains system-wide."""
+        def current():
+            if _hardware_stop():
+                raise HTTPException(423, "Hardware STOP is latched.")
+            with _f17_gates.bound_action(*ticket):
+                pass
+
+        if write:
+            if _comp_is_stopped():
+                raise HTTPException(423, "STOP is latched.")
+            current()
+        generation, profile = _f17_gates.profile_snapshot(_f17_active_profile_id)
+        if generation != ticket[0]:
+            raise HTTPException(409, "The active profile changed.")
+        m.for_intents(profile, current if write else None)
+
+    def _session_request(request):
+        _require_user_actor(request, "Only a local user can access session notes.")
+        return _voice_ticket(request)
+
+    def _check_session_review(body, ticket):
+        # Bind a displayed confirmation to the session in which it was prepared.
+        # Older callers still have the mandatory request and commit guards.
+        for key, expected, code in zip(("profile_generation", "stop_generation"), ticket, (409, 423)):
+            if key in body and (type(body[key]) is not int or body[key] != expected):
+                raise HTTPException(code, "The session changed. Review your request again.")
+
+    async def _change_anchor(request, ticket, operation):
+        request.state.anchor_ticket = ticket
+
+        def apply():
+            with closing(open_membrane()) as m:
+                _bind_anchor(m, ticket, write=True)
+                return operation(m)
+
+        result = await asyncio.to_thread(apply)
+        hub.publish({"type": "intent"})  # Subscribers fetch their own scoped snapshot.
+        return result
+
     @app.post("/api/harmonia/override")
     async def harmonia_override(request: Request):
         actor = getattr(request.state, "actor", "hive")
+        ticket = _profile_ticket()
         body = await request.json()
+        kind = body.get("kind") if isinstance(body, dict) else None
+        if kind in ("manual_mode", "auto_mode", "go_quiet", "speak_again", "wind_down"):
+            _check_private_control(request, ticket)
+        if kind == "wind_down":
+            return await _change_anchor(request, ticket, lambda m: m.override("wind_down", actor=actor))
         if actor == "user" and isinstance(body, dict) and body.get("kind") == "stop":
             _f17_gates.close_motion("harmonia_stop")  # F17 B17: before override, which can raise
+            voice_ctrl.barge_in_stop()
+            hub.publish({"type": "stop", "result": {"ok": True, "stopped": True, "override": "stop"}})
+        if kind == "go_quiet":
+            voice_ctrl.speech_enabled = False
+            voice_ctrl.barge_in_stop()
         m = open_membrane()
         try:
             res = m.override(body.get("kind", ""), body.get("provenance_id"), rule_id=body.get("rule_id"), actor=actor)
+            if body.get("kind") in ("manual_mode", "auto_mode"):
+                voice_ctrl.set_manual_lock(bool(res["manual_lock"]))
+            if kind == "speak_again":
+                voice_ctrl.speech_enabled = True
             if body.get("kind") == "stop":
                 # M4: Stop halts active running batches immediately as well.
                 ts = open_tasks()
                 try:
+                    _cancel_creator_jobs(ts)
                     for t in ts.list_tasks():
                         if (t.get("run") or {}).get("state") == "running":
                             ts.pause_batch(t["id"])
@@ -1194,7 +1482,10 @@ def create_app(
     @app.post("/api/harmonia/state")
     async def harmonia_set_state(request: Request):
         actor = getattr(request.state, "actor", "hive")
+        ticket = _profile_ticket()
         body = await request.json()
+        if isinstance(body, dict) and body.get("manual_lock") is not None:
+            _check_private_control(request, ticket)
         m = open_membrane()
         try:
             bio = m.set_biological_state(
@@ -1206,6 +1497,8 @@ def create_app(
                 manual_lock=body.get("manual_lock"),
                 actor=actor,
             )
+            if body.get("manual_lock") is not None:
+                voice_ctrl.set_manual_lock(bool(bio["manual_lock"]))
             hub.publish({"type": "biological_state", "biological_state": bio})
             return {"biological_state": bio}
         except PermissionError as exc:
@@ -1230,35 +1523,34 @@ def create_app(
 
     @app.post("/api/harmonia/intent")
     async def harmonia_intent(request: Request):
-        actor = getattr(request.state, "actor", "hive")
-        body = await request.json()
-        m = open_membrane()
+        ticket = _session_request(request)
+        body = await _read_json_dict(request, max_bytes=16_384)
+        _check_session_review(body, ticket)
+        if not all(isinstance(body.get(k, ""), str) for k in ("intent", "done_when")):
+            raise HTTPException(400, "Use text for the intent and completion condition.")
         try:
-            anchor = m.start_intent(body.get("intent", ""), body.get("done_when", ""), actor=actor)
-            hub.publish({"type": "intent", "intent": anchor})
+            anchor = await _change_anchor(request, ticket, lambda m: m.start_intent(
+                body.get("intent", ""), body.get("done_when", ""), actor="user"))
             return {"intent": anchor}
-        except PermissionError as exc:
-            raise HTTPException(status_code=403, detail=str(exc))
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc))
-        finally:
-            m.close()
+        except (PermissionError, ValueError) as exc:
+            raise HTTPException(400, "The session intent could not be saved.") from exc
 
     @app.post("/api/harmonia/intent/close")
     async def harmonia_intent_close(request: Request):
-        actor = getattr(request.state, "actor", "hive")
-        body = await request.json()
-        m = open_membrane()
+        ticket = _session_request(request)
+        body = await _read_json_dict(request, max_bytes=16_384)
+        _check_session_review(body, ticket)
+        if (type(body.get("id")) is not int or not 0 < body["id"] < 2**63
+                or not isinstance(body.get("outcome", "done"), str)):
+            raise HTTPException(400, "Use a valid session identifier and outcome.")
         try:
-            rec = m.close_intent(int(body["id"]), body.get("outcome", "done"), actor=actor)
-            hub.publish({"type": "intent", "intent": None, "closed": rec})
+            rec = await _change_anchor(request, ticket, lambda m: m.close_intent(
+                body["id"], body.get("outcome", "done"), actor="user"))
             return {"intent": rec}
-        except PermissionError as exc:
-            raise HTTPException(status_code=403, detail=str(exc))
-        except (KeyError, ValueError, TypeError) as exc:
-            raise HTTPException(status_code=400, detail=str(exc))
-        finally:
-            m.close()
+        except KeyError as exc:
+            raise HTTPException(404, "Unknown session intent.") from exc
+        except (PermissionError, ValueError) as exc:
+            raise HTTPException(400, "The session intent could not be closed.") from exc
 
     @app.post("/api/stop")
     async def immediate_stop(request: Request):
@@ -1267,10 +1559,13 @@ def create_app(
         if actor != "user":
             raise HTTPException(status_code=403, detail="M3: HIVE cannot invoke user stop endpoint")
         _f17_gates.close_motion("global_stop")  # F17 B17: before _do_stop, which can raise
+        request.state.voice_profile_gen = _f17_gates.profile_gen
         res = _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl)
         sm_res = _get_v4_safe_mode().enter_safe_mode(reason="user_stop", actor="user")
         sensor_res = _kill_sensors_safe("global_stop")
         _lock_f13_vaults_safe("global_stop")
+        if _is_guest_active():
+            return {"ok": True, "stopped": True, "override": "stop", "model_calls": 0}
         return {**res, "safe_mode": sm_res, "sensors": sensor_res}
 
     # ---- Focus 3 / HV4 Firewall, Memory, Docs/Spreadsheets/Deck & System routes ----
@@ -1808,12 +2103,21 @@ def create_app(
 
     @app.post("/api/system/graceful-exit")
     async def system_graceful_exit(request: Request):
-        actor = getattr(request.state, "actor", "hive")
-        if actor != "user":
-            raise HTTPException(status_code=403, detail="M3: HIVE cannot perform Graceful Exit export")
-        body = await request.json()
-        confirm_t2 = bool(body.get("confirm_t2"))
-        readback_phrase = str(body.get("readback_phrase") or "")
+        ticket = _session_request(request)
+        request.state.anchor_ticket = ticket
+        body = await _read_json_dict(request, max_bytes=16_384)
+        confirm_t2 = body.get("confirm_t2") is True
+        readback_phrase = body.get("readback_phrase")
+        if not confirm_t2 or not isinstance(readback_phrase, str) or readback_phrase.strip().lower() != "export my data":
+            raise HTTPException(403, "Confirm the export of all local profiles and notes with the exact phrase.")
+        _check_session_review(body, ticket)
+        if await asyncio.to_thread(_comp_is_stopped):
+            raise HTTPException(423, "STOP is latched.")
+        # This is a whole-vault plaintext backup. A local profile is not identity authentication.
+        profile = _get_stage6_profiles().active_profile() or {}
+        with _f17_gates.bound_action(*ticket):
+            if _is_guest_active() or profile.get("kind") != "adult":
+                raise HTTPException(403, "Only an active adult profile can export the entire vault.")
         m = open_membrane()
         ts = open_tasks()
         try:
@@ -1839,7 +2143,7 @@ def create_app(
                 profiles_passphrase=passphrase,
                 **opt_kw,
             )
-            hub.publish({"type": "export", "result": {"exported_ts": res["exported_ts"], "files": res["files"]}})
+            hub.publish({"type": "export", "result": {"exported_ts": res["exported_ts"]}})
             return {"ok": True, **res}
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc))
@@ -1855,12 +2159,66 @@ def create_app(
         finally:
             m.close()
 
+    def _stop_review(approval):
+        epochs = ("profile_generation", "stop_generation", "control_generation")
+        if (not isinstance(approval, dict)
+                or set(approval) != {*epochs, "input_modality", "hardware_stamp"}
+                or any(type(approval[k]) is not int or approval[k] < 0 for k in epochs)
+                or approval["input_modality"] not in ("keyboard", "pointer")
+                or (approval["hardware_stamp"] is not None and
+                    (not isinstance(approval["hardware_stamp"], str) or len(approval["hardware_stamp"]) > 128))):
+            raise HTTPException(400, "Invalid native Stop review.")
+        return approval["profile_generation"], approval["stop_generation"]
+
     @app.post("/api/system/clear-stop")
     async def system_clear_stop(request: Request):
         actor = getattr(request.state, "actor", "hive")
         if actor != "user":
             raise HTTPException(status_code=403, detail="M3: HIVE cannot clear user stop latch")
-        body = await _read_json_dict(request, allow_empty=True, max_bytes=65_536)
+        from scaffold.coordinator.f17_http import read_json
+        body = await read_json(request, allow_empty=True, any_keys=True, max_bytes=65_536)
+        pm = _get_stage6_profiles()
+        with _stage6_lock:
+            if pm.guest_active or (pm.active_profile() or {}).get("kind") != "adult":
+                raise HTTPException(403, "An active adult user profile is required.")
+        if _hardware_stop() and "native_review" not in body:
+            raise HTTPException(423, "Review hardware STOP in the native dialog.")
+        if "native_review" in body:
+            from scaffold.coordinator import native_stop
+
+            approval = body["native_review"]
+            epoch = _stop_review(approval)
+            if set(body) != {"native_review"}:
+                raise HTTPException(400, "Invalid native Stop review.")
+
+            def check_epoch():
+                with _f17_gates.bound_action(*epoch):
+                    pass
+
+            check_epoch()
+
+            def release_native_stop():
+                # Opening databases, taking the marker lock and retiring the review all
+                # happen off the event loop. No I/O runs under check_epoch's gate.
+                check_epoch()
+                latch = open_membrane()
+                try:
+                    return native_stop.release(native_stop.marker_for(state_root), approval, latch,
+                                               _get_v4_safe_mode(), check_epoch)
+                finally:
+                    latch.close()
+
+            try:
+                cs, sm_res = await asyncio.to_thread(release_native_stop)
+                check_epoch()
+            except native_stop.StaleStop:
+                raise HTTPException(409, "Stop changed. Review it again.") from None
+            except PermissionError:
+                raise HTTPException(403, "Only the user can release Stop.") from None
+            except OSError:
+                raise HTTPException(503, "Could not verify release. Stop remains active.") from None
+            hub.publish({"type": "override", "kind": "clear_stop", "control_state": cs})
+            return {"ok": True, "stop_latched": cs["stop_latched"], "control_state": cs, "safe_mode": sm_res}
         raw_grant = body.get("grant_envelope")
         if raw_grant is not None and not isinstance(raw_grant, dict):
             raise HTTPException(status_code=400, detail="grant_envelope must be an object")
@@ -1905,16 +2263,53 @@ def create_app(
             raise HTTPException(status_code=400, detail="JSON body must be an object")
         return data
 
+    def _voice_ticket(request: Request):
+        """Capture the private speaker before any await, including reading a request body."""
+        _get_stage6_profiles()
+        ticket = _profile_ticket()
+        with _f17_gates.bound_profile(ticket[0]):
+            if _is_guest_active():
+                raise HTTPException(403, "Choose a local profile to use voice.")
+            request.state.voice_profile_gen = ticket[0]
+        return ticket
+
+    async def _recognize_connected(request: Request, recognize, disconnected: threading.Event):
+        """One reader after the full body. Revocation reaches the recognizer's process lease."""
+        async def watch_connection():
+            try:
+                while (await request.receive())["type"] != "http.disconnect":
+                    await asyncio.sleep(0)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                # An unreadable transport is not evidence of a live caller.
+                pass
+            disconnected.set()
+
+        watch = asyncio.create_task(watch_connection())
+        try:
+            # A cancelled asyncio.to_thread future does not stop its worker thread.
+            result = await asyncio.to_thread(recognize)
+            if disconnected.is_set():
+                raise HTTPException(409, "The speech request ended.")
+            return result
+        except asyncio.CancelledError:
+            disconnected.set()
+            raise
+        finally:
+            watch.cancel()
+            await asyncio.gather(watch, return_exceptions=True)
+
     @app.get("/api/voice/status")
     def voice_status(request: Request):
         _require_user_actor(request, "M3: HIVE cannot read private voice session status")
+        _voice_ticket(request)
         m = open_membrane()
         try:
             cs = m.control_state()
             bio = m.biological_state()
             solar = _current_solar()
             quiet = m.is_quiet_mode()
-            voice_ctrl.speech_enabled = not quiet
             return {
                 "ok": True,
                 "voice_state": voice_ctrl.state,
@@ -1928,7 +2323,7 @@ def create_app(
                 "mic_enabled": voice_ctrl.state != "mic_off",
                 "mic_off": voice_ctrl.state == "mic_off",
                 "quiet_mode": quiet,
-                "speech_enabled": voice_ctrl.speech_enabled,
+                "speech_enabled": not quiet,
                 "generation": voice_ctrl.generation,
                 "active_selection": dict(voice_ctrl.active_selection),
                 "handsfree_level": HANDSFREE_LEVEL,
@@ -1937,12 +2332,17 @@ def create_app(
         finally:
             m.close()
 
-    def _voice_transcript(text: str, body: dict[str, Any], m: Any, *, from_voice: bool) -> dict[str, Any]:
+    def _voice_transcript(text: str, body: dict[str, Any], m: Any, *, from_voice: bool,
+                          ticket=None) -> dict[str, Any]:
         # Both recognition paths invalidate outstanding analysis before selection or dispatch can fail.
         match = _voice_grammar.match_closed_grammar(text)
         stopping = match is not None and match.command == "stop"
         if stopping:
             _f17_gates.close_motion("voice_stop")
+        if match is not None and match.command in ("intent_set", "intent_readback", "wind_down"):
+            if ticket is None:
+                raise HTTPException(403, "A local session is required.")
+            _bind_anchor(m, ticket, write=match.command != "intent_readback")
         try:
             from scaffold.gateway.vram_swap import enter_voice_priority
             with enter_voice_priority():
@@ -1953,11 +2353,14 @@ def create_app(
         finally:
             if stopping:
                 sensors = _kill_sensors_safe("voice_stop")
+        if res.get("command") in ("intent_set", "wind_down"):
+            hub.publish({"type": "intent"})
         if res.get("command") == "stop":
             res["sensors"] = sensors if stopping else _kill_sensors_safe("voice_stop")
             ts = open_tasks()
             paused: list[str] = []
             try:
+                _cancel_creator_jobs(ts)
                 for t in ts.list_tasks():
                     if (t.get("run") or {}).get("state") == "running":
                         ts.pause_batch(t["id"])
@@ -1970,14 +2373,17 @@ def create_app(
     @app.post("/api/voice/command")
     async def voice_command(request: Request):
         _require_user_actor(request, "M3: HIVE cannot invoke user voice command endpoint")
-        body = await _read_json_dict(request)
+        ticket = _voice_ticket(request)
+        body = await _read_json_dict(request, max_bytes=_MAX_AUDIO_CONTROL_JSON)
         text = body.get("text")
         if not isinstance(text, str) or not text.strip():
             raise HTTPException(status_code=400, detail="voice command text is required")
+        with _f17_gates.bound_action(*ticket):
+            pass
         m = open_membrane()
         try:
             try:
-                res = _voice_transcript(text, body, m, from_voice=bool(body.get("from_voice", True)))
+                res = _voice_transcript(text, body, m, from_voice=bool(body.get("from_voice", True)), ticket=ticket)
             except ValueError as exc:
                 raise HTTPException(status_code=400, detail=str(exc))
             cs = m.control_state()
@@ -2011,7 +2417,15 @@ def create_app(
     async def voice_utterance(request: Request):
         """Charter 3A/M2: decode P0 voice audio strictly in memory; zero audio files written."""
         _require_user_actor(request, "M3: HIVE cannot submit voice audio")
-        body = await _read_json_dict(request)
+        profile_gen, stop_gen = _voice_ticket(request)
+        voice_gen = voice_ctrl.generation
+        body = await _read_json_dict(request, max_bytes=4 * ((_MAX_VOICE_WAV_BYTES + 2) // 3) + 8192)
+        mode = body.get("mode", "command")
+        if mode not in ("command", "draft"):
+            raise HTTPException(status_code=400, detail="Unknown speech input mode.")
+        if "guide" in body and (mode != "draft" or body["guide"] != "creator"
+                                or not isinstance(body.get("generation"), str)):
+            raise HTTPException(status_code=400, detail="Choose a current guided draft session.")
         raw_b64 = body.get("audio_b64")
         if not isinstance(raw_b64, str) or not raw_b64.strip():
             raise HTTPException(status_code=400, detail="audio_b64 is required")
@@ -2021,17 +2435,74 @@ def create_app(
             raise HTTPException(status_code=400, detail="invalid base64 audio_b64") from exc
         if len(wav_bytes) > _MAX_VOICE_WAV_BYTES:
             raise HTTPException(status_code=413, detail="audio payload exceeds 16 MiB cap")
-        sample_rate = int(body.get("sample_rate") or 16000)
+        sample_rate = body.get("sample_rate", 16000)
+        if type(sample_rate) is not int or not 8000 <= sample_rate <= 48000:
+            raise HTTPException(status_code=400, detail="Use a sample rate between 8000 and 48000 Hz.")
+        from scaffold.voice import local_speech
+
+        def check_capture():
+            if _comp_is_stopped():
+                raise HTTPException(status_code=423, detail="STOP is latched")
+            with _f17_gates.bound_action(profile_gen, stop_gen):
+                if _is_guest_active() or voice_ctrl.state == "mic_off" or voice_ctrl.manual_locked:
+                    raise HTTPException(status_code=403, detail="Speech input is disabled in this session.")
+                if (voice_ctrl.generation != voice_gen or
+                        ("generation" in body and body["generation"] != f"{profile_gen}.{voice_gen}.{stop_gen}")):
+                    raise HTTPException(status_code=409, detail="The speech session changed. Try again.")
+
+        disconnected = threading.Event()
+
+        def superseded():
+            return (disconnected.is_set() or voice_ctrl.state == "mic_off"
+                    or voice_ctrl.manual_locked
+                    or (profile_gen, stop_gen) != (_f17_gates.profile_gen, _f17_gates.stop_gen)
+                    or voice_ctrl.generation != voice_gen or _hardware_stop())
+
+        def recognize():
+            with local_speech._cancel_scope(superseded):
+                if mode == "draft":
+                    if "guide" in body:
+                        return local_speech.transcribe_bytes(wav_bytes, sample_rate, guided=True)
+                    return local_speech.transcribe_bytes(wav_bytes, sample_rate, request_draft=True)
+                if local_speech.readiness()["engine"] == local_speech._LINUX:
+                    raise local_speech.SpeechUnavailable("Use an editable draft for Debian speech input.")
+                return voice_ctrl.process_audio_wav(
+                    wav_bytes, stt=local_speech, sample_rate=sample_rate, on_transcript=lambda text: {},
+                )
+
+        if mode == "draft":
+            # Never send dictation through command dispatch, events, selection or task history.
+            if set(body) - {"mode", "audio_b64", "sample_rate", "generation", "guide"}:
+                raise HTTPException(status_code=400, detail="Unsupported speech draft fields.")
+        check_capture()
+        try:
+            # Recognition can block on a CPU decoder. Do not hold a DB handle or dispatch
+            # commands until the original profile, mic and STOP generations are rechecked.
+            decoded = await _recognize_connected(request, recognize, disconnected)
+        except InterruptedError:
+            check_capture()
+            raise HTTPException(status_code=409, detail="The speech session changed.") from None
+        except local_speech.SpeechUnavailable as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from None
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        if mode == "draft":
+            check_capture()
+            with _f17_gates.bound_action(profile_gen, stop_gen):
+                request.state.audio_ticket = profile_gen, stop_gen
+                return JSONResponse({"ok": True, **decoded}, headers={"Cache-Control": "no-store, private"})
         m = open_membrane()
         try:
-            res = voice_ctrl.process_audio_wav(
-                wav_bytes, sample_rate=sample_rate,
-                on_transcript=lambda text: _voice_transcript(text, body, m, from_voice=True),
-            )
+            check_capture()
+            res = decoded
+            if "stt" in decoded:
+                res = {**_voice_transcript(decoded["stt"]["text"], body, m, from_voice=True,
+                                           ticket=(profile_gen, stop_gen)), **decoded}
             cs = m.control_state()
             hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "rotation": cs["rotation"],
                                                        "command": res.get("command")}})
-            return {"ok": True, **res, "persisted_audio": False, "rotation": cs["rotation"]}
+            return JSONResponse({"ok": True, **res, "persisted_audio": False, "rotation": cs["rotation"]},
+                                headers={"Cache-Control": "no-store, private"})
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
         finally:
@@ -2039,85 +2510,96 @@ def create_app(
 
     @app.post("/api/voice/speak")
     async def voice_speak(request: Request):
+        from scaffold.voice import local_speech
+        from scaffold.voice.tts import pcm_to_wav
+
         _require_user_actor(request, "M3: HIVE cannot speak directly to user")
+        ticket = _profile_ticket()
+        if _is_guest_active():
+            raise HTTPException(403, "Choose a local profile for spoken replies.")
         body = await _read_json_dict(request)
         text = body.get("text")
         if not isinstance(text, str) or not text.strip():
-            raise HTTPException(status_code=400, detail="text is required")
-        max_sentences = max(1, min(10, int(body.get("max_sentences") or 2)))
-        keep_speaking = bool(body.get("keep_speaking", False))
-        m = open_membrane()
+            raise HTTPException(400, "text is required")
+        count = body.get("max_sentences", 2)
+        if type(count) is not int:
+            raise HTTPException(400, "Use a whole number of sentences.")
+        budget = truncate_to_speech_budget(text, max_sentences=max(1, min(10, count)))
+        silent = {"ok": True, "spoken_audio": False, "persisted_audio": False}
+
+        def control():
+            with closing(open_membrane()) as m:
+                return m.control_state()["stop_latched"], m.is_quiet_mode()
+
+        latched, quiet = await asyncio.to_thread(control)
+        hardware = _hardware_stop()
+        with _f17_gates.bound_action(*ticket):
+            if quiet or latched or hardware:
+                return {**silent, **budget, "skipped": "stop_latched" if latched or hardware else "quiet_mode"}
+            if not speech_slot.acquire(blocking=False):
+                raise HTTPException(409, "Wait for the current spoken reply or stop it.")
+        gen = None
+        keep = False
         try:
-            cs = m.control_state()
-            quiet = m.is_quiet_mode()
-            voice_ctrl.speech_enabled = not quiet
-            budget = truncate_to_speech_budget(text, max_sentences=max_sentences)
-            if quiet or cs["stop_latched"]:
-                return {
-                    "ok": True,
-                    **budget,
-                    "spoken_audio": False,
-                    "skipped": "stop_latched" if cs["stop_latched"] else "quiet_mode",
-                    "persisted_audio": False,
-                }
+            voice_ctrl.speech_enabled = True
             gen = voice_ctrl.begin_speech(budget["spoken"])
             if gen is None:
-                return {"ok": True, **budget, "spoken_audio": False, "skipped": "mic_off_or_quiet", "persisted_audio": False}
-            stream_requested = bool(body.get("stream_sentences", False))
-            from scaffold.voice.tts import pcm_to_wav
+                return {**silent, **budget, "skipped": "mic_off_or_quiet"}
             cancel_ev = voice_ctrl.cancel_event
-            if cs["stop_latched"]:
-                cancel_ev.set()
-            chunks = await asyncio.to_thread(
-                tts_engine.synthesize_sentences,
-                budget["spoken"],
-                cancel_event=cancel_ev,
-            )
-            sentence_chunks = len(chunks)
-            ttfa_ms = chunks[0][3] if chunks else None
-            pcm_all = b"".join(c[2] for c in chunks)
-            cancelled = bool(cancel_ev.is_set())
-            if cancelled:
-                if not keep_speaking:
+
+            def superseded():
+                return (cancel_ev.is_set() or voice_ctrl.generation != gen or _hardware_stop()
+                        or ticket != (_f17_gates.profile_gen, _f17_gates.stop_gen))
+
+            def render():
+                with local_speech._cancel_scope(superseded):
+                    return tts_engine.synthesize_sentences(budget["spoken"], cancel_event=cancel_ev)
+
+            try:
+                chunks = await asyncio.to_thread(render)
+            except InterruptedError:
+                chunks = []
+            except local_speech.SpeechUnavailable:
+                return {**silent, **budget, "skipped": "voice_unavailable", "engine": None}
+            except ValueError as exc:
+                raise HTTPException(400, "Use a short plain-text reply.") from exc
+            if superseded() or not chunks:
+                return {**silent, "cancelled": True, "generation": gen, "sentence_chunks": len(chunks)}
+            pcm = b"".join(chunk[2] for chunk in chunks)
+            if not pcm or tts_engine.last_engine not in ("sapi5", "espeak-ng"):
+                return {**silent, **budget, "skipped": "voice_unavailable", "engine": None}
+            request.state.audio_ticket = ticket
+            keep = body.get("keep_speaking") is True
+            return {"ok": True, **budget, "spoken_audio": True, "cancelled": False,
+                    "engine": tts_engine.last_engine, "audio_b64": base64.b64encode(pcm_to_wav(pcm)).decode("ascii"),
+                    "generation": gen, "persisted_audio": False, "sentence_chunks": len(chunks),
+                    "ttfa_ms": chunks[0][3]}
+        except asyncio.CancelledError:
+            if gen is not None:
+                voice_ctrl.cancel_event.set()
+            raise
+        finally:
+            if gen is not None:
+                if not keep:
                     voice_ctrl.end_speech(gen)
                 hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state}})
-                return {
-                    "ok": True,
-                    **budget,
-                    "spoken_audio": False,
-                    "cancelled": True,
-                    "sentence_chunks": sentence_chunks,
-                    "ttfa_ms": ttfa_ms,
-                    "generation": gen,
-                    "persisted_audio": False,
-                }
-            wav_bytes = pcm_to_wav(pcm_all) if pcm_all else await asyncio.to_thread(tts_engine.synthesize, budget["spoken"])
-            if not keep_speaking:
-                voice_ctrl.end_speech(gen)
-            hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state}})
-            resp_out: dict[str, Any] = {
-                "ok": True,
-                **budget,
-                "spoken_audio": True,
-                "cancelled": False,
-                "engine": tts_engine.last_engine,
-                "audio_b64": base64.b64encode(wav_bytes).decode("ascii"),
-                "generation": gen,
-                "persisted_audio": False,
-                "sentence_chunks": sentence_chunks,
-                "ttfa_ms": ttfa_ms,
-            }
-            return resp_out
-        finally:
-            m.close()
+            speech_slot.release()
 
     @app.post("/api/voice/barge-in")
     async def voice_barge_in(request: Request):
         """Charter M4: Immediate barge-in halt with zero model calls; preserves active_selection."""
         _require_user_actor(request, "M3: HIVE cannot invoke voice barge-in")
         _f17_gates.close_motion("barge_in_stop")  # F17 B17: before the body read and the Membrane
-        body = await _read_json_dict(request, allow_empty=True)
-        _sync_voice_selection(body)
+        origin = _f17_gates.profile_gen
+        guest = _is_guest_active()
+        from scaffold.coordinator.f17_http import read_json
+        body = await read_json(request, allow_empty=True, any_keys=True, max_bytes=_MAX_AUDIO_CONTROL_JSON)
+        # STOP never needs a selection. A guest may interrupt, but cannot replace
+        # or retrieve the private user's previous selection through this route.
+        guest = guest or origin != _f17_gates.profile_gen or _is_guest_active()
+        if not guest:
+            request.state.voice_profile_gen = origin
+            _sync_voice_selection(body)
         m = open_membrane()
         try:
             res = voice_ctrl.barge_in_stop(membrane=m)
@@ -2126,6 +2608,7 @@ def create_app(
         ts = open_tasks()
         paused: list[str] = []
         try:
+            _cancel_creator_jobs(ts)
             for t in ts.list_tasks():
                 if (t.get("run") or {}).get("state") == "running":
                     ts.pause_batch(t["id"])
@@ -2134,27 +2617,35 @@ def create_app(
             ts.close()
         sensor_res = _kill_sensors_safe("barge_in_stop")
         out = {"ok": True, **res, "paused_tasks": paused, "sensors": sensor_res}
-        hub.publish({"type": "stop", "result": out})
+        hub.publish({"type": "stop", "result": {"ok": True, "stopped": True, "override": "stop"}})
         hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state}})
+        if guest:
+            return {"ok": True, "stopped": True, "override": "stop", "model_calls": 0}
         return out
 
     @app.post("/api/voice/mic")
     async def voice_mic_toggle(request: Request):
         _require_user_actor(request, "M3: HIVE cannot toggle user microphone")
-        body = await _read_json_dict(request)
+        ticket = _voice_ticket(request)
+        body = await _read_json_dict(request, max_bytes=_MAX_AUDIO_CONTROL_JSON)
+        with _f17_gates.bound_action(*ticket):
+            pass
         enabled = bool(body.get("enabled"))
         if not enabled:
             voice_ctrl.barge_in_stop()
             voice_ctrl._set_state("mic_off")
         elif voice_ctrl.state == "mic_off":
-            voice_ctrl._set_state("idle")
+            voice_ctrl._set_state("manual_lock" if voice_ctrl.manual_locked else "idle")
         hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "mic_enabled": enabled}})
         return {"ok": True, "mic_enabled": enabled, "mic_off": voice_ctrl.state == "mic_off", "state": voice_ctrl.state}
 
     @app.post("/api/voice/quiet")
     async def voice_quiet_toggle(request: Request):
         _require_user_actor(request, "M3: HIVE cannot toggle quiet mode")
-        body = await _read_json_dict(request)
+        ticket = _voice_ticket(request)
+        body = await _read_json_dict(request, max_bytes=_MAX_AUDIO_CONTROL_JSON)
+        with _f17_gates.bound_action(*ticket):
+            pass
         enabled = bool(body.get("enabled"))
         voice_ctrl.speech_enabled = not enabled
         if enabled:
@@ -2168,7 +2659,8 @@ def create_app(
             m.close()
 
     @app.get("/api/harmonia/rotation")
-    def harmonia_rotation():
+    def harmonia_rotation(request: Request):
+        _session_request(request)
         m = open_membrane()
         try:
             cs = m.control_state()
@@ -2230,43 +2722,72 @@ def create_app(
 
     @app.post("/api/harmonia/wind-down")
     async def harmonia_wind_down(request: Request):
-        _require_user_actor(request, "M3: HIVE cannot trigger user wind-down")
-        body = await _read_json_dict(request, allow_empty=True)
-        m = open_membrane()
+        ticket = _session_request(request)
+        body = await _read_json_dict(request, allow_empty=True, max_bytes=65_536)
         try:
             if body.get("defer"):
-                res = defer_wind_down(m, actor="user", config=state_cfg)
+                res = await _change_anchor(request, ticket, lambda m: defer_wind_down(m, actor="user", config=state_cfg))
                 hub.publish({"type": "override", "kind": "not_now", "result": res})
                 return res
-            res = run_wind_down(
+            res = await _change_anchor(request, ticket, lambda m: run_wind_down(
                 m,
                 active_tasks=body.get("active_tasks"),
                 modified_files=body.get("modified_files"),
                 next_step=str(body.get("next_step") or ""),
                 outcome=str(body.get("outcome") or "paused"),
                 actor="user",
-            )
-            hub.publish({"type": "wind_down", "payload": res})
+            ))
+            hub.publish({"type": "wind_down", "payload": {"rotation": res["rotation"]}})
             hub.publish({"type": "voice", "payload": {"rotation": res["rotation"]}})
             return res
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
-        finally:
-            m.close()
 
     @app.get("/api/harmonia/intent/readback")
     def harmonia_intent_readback(request: Request):
-        _require_user_actor(request, "M3: HIVE cannot read user intent anchor")
+        ticket = _session_request(request)
         m = open_membrane()
         try:
+            _bind_anchor(m, ticket, write=False)
             return {"ok": True, **m.readback_intent()}
         finally:
             m.close()
 
+    def _audio_session(request):
+        # Bind before reading a single request byte, including on slow uploads.
+        session = audio_sessions.begin(_f17_gates, _f17_active_profile_id, _comp_is_stopped,
+                                       _hardware_stop, open_tasks)
+        request.state.audio_ticket = session.ticket
+        return session
+
+    @app.get("/api/audio/results/{task_id}")
+    def audio_result(task_id: str, request: Request):
+        _require_user_actor(request, "Only a user can read private audio.")
+        return _audio_session(request).read_result(task_id)
+
+    @app.get("/api/audio/status")
+    def audio_status(request: Request):
+        """Only non-secret state for warning the user before a local file is read."""
+        _require_user_actor(request, "Only a user can open the audio workspace.")
+        pm = _get_stage6_profiles()
+        ticket = _profile_ticket()
+        stopped = _comp_is_stopped()
+        with _f17_gates.bound_action(*ticket):
+            guest = bool(pm.guest_active)
+            return {"ok": True, "profile_generation": ticket[0], "stop_generation": ticket[1],
+                    "guest_active": guest, "stopped": stopped,
+                    "can_mutate": not guest and not stopped and bool(pm.active_profile())}
+
     @app.post("/api/audio/upload")
     async def audio_upload(request: Request):
         _require_user_actor(request, "M3: HIVE cannot upload raw P0 audio directly")
-        body = await _read_json_dict(request)
+        session = _audio_session(request)
+        from scaffold.coordinator.f17_http import read_json
+        body = await read_json(request, any_keys=True, max_bytes=_MAX_AUDIO_UPLOAD_JSON)
+        return await session.run(_audio_upload, body, hub)
+
+    def _audio_upload(session, body):
+        audio_root, audio_state = session.root, session.state
         safe_name = _safe_audio_filename(body.get("name"), "upload.wav")
         raw_b64 = body.get("data_b64")
         if not isinstance(raw_b64, str) or not raw_b64.strip():
@@ -2277,11 +2798,12 @@ def create_app(
             raise HTTPException(status_code=400, detail="invalid base64 data_b64") from exc
         if len(raw_bytes) > _MAX_AUDIO_UPLOAD_BYTES:
             raise HTTPException(status_code=413, detail="audio upload exceeds 32 MiB cap")
-        upload_dir = audio_root / "uploads"
-        upload_dir.mkdir(parents=True, exist_ok=True)
-        dest = (upload_dir / f"{secrets.token_hex(6)}-{safe_name}").resolve()
-        if not dest.is_relative_to(audio_root):
-            raise HTTPException(status_code=403, detail="unsafe audio upload path")
+        upload_dir = session.directory("uploads")
+        from scaffold.audio_pipeline.library import private_audio_path
+        try:
+            dest = private_audio_path(upload_dir / f"{secrets.token_hex(12)}-{safe_name}")
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from None
         m = open_membrane()
         try:
             dec = _firewall_check(
@@ -2298,19 +2820,23 @@ def create_app(
                 return JSONResponse(status_code=202, content={"ok": False, "escalated": True, "decision": dec.model_dump()})
         finally:
             m.close()
-        dest.write_bytes(raw_bytes)
+        with session.output(dest).open("xb") as stream:
+            stream.write(raw_bytes)
         try:
             track_info = inspect_track(dest, audio_root)
             audio_state["queue"].add(str(dest), workspace_root=audio_root)
         except (UnsafeAudioPathError, PermissionError) as exc:
-            dest.unlink(missing_ok=True)
             raise HTTPException(status_code=403, detail=str(exc))
         except Exception as exc:
-            dest.unlink(missing_ok=True)
             raise HTTPException(status_code=400, detail=str(exc))
         audio_state["latest_track"] = str(dest)
+        audio_state["track_id"] = secrets.token_hex(16)
+        # Keep named edit histories available to their owner. A fresh upload
+        # must never apply the default edit list from an earlier recording.
+        audio_state["edls"].pop("default", None)
         return {
             "ok": True,
+            "track_id": audio_state["track_id"],
             "path": str(dest),
             "relative_path": dest.relative_to(audio_root).as_posix(),
             "track": track_info,
@@ -2320,8 +2846,16 @@ def create_app(
     @app.post("/api/audio/edl")
     async def audio_edl(request: Request):
         _require_user_actor(request, "M3: HIVE cannot run user audio edits directly")
+        session = _audio_session(request)
         feature_ticket = _f17_gates.motion_ticket()
-        body = await _read_json_dict(request)
+        from scaffold.coordinator.f17_http import read_json
+        body = await read_json(request, any_keys=True, max_bytes=_MAX_AUDIO_EDIT_JSON)
+        if str(body.get("action") or body.get("op") or "").strip().lower() == "render":
+            await _load_feature("scipy.signal", feature_ticket)
+        return await session.run(_audio_edl, body, hub)
+
+    def _audio_edl(session, body):
+        audio_root, audio_state = session.root, session.state
         action = str(body.get("action") or "").strip().lower()
         shorthand_op = str(body.get("op") or "").strip().lower()
         if not action:
@@ -2332,16 +2866,16 @@ def create_app(
             else:
                 action = "create"
 
-        if action == "render":
-            await _load_feature("scipy.signal", feature_ticket)
         edl_id = str(body.get("edl_id") or "default")
         if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", edl_id):
             raise HTTPException(status_code=400, detail="invalid edl_id")
 
         src_raw = body.get("source_path") or body.get("path") or audio_state.get("latest_track")
         try:
-            if edl_id in audio_state["edls"] and not body.get("source_path") and action != "create":
+            if edl_id in audio_state["edls"] and not body.get("source_path") and not body.get("path") and action != "create":
                 edl = audio_state["edls"][edl_id]
+                if "track_id" in body and str(edl.source_path) != audio_state["latest_track"]:
+                    raise HTTPException(409, "This edit list belongs to another recording.")
             else:
                 if not src_raw:
                     raise HTTPException(status_code=400, detail="no audio track loaded; upload audio first")
@@ -2352,15 +2886,12 @@ def create_app(
                 audio_state["edls"][edl_id] = edl
 
             if action == "create":
-                if isinstance(body.get("ops"), list):
-                    for norm_op in _translate_audio_ops(body["ops"]):
-                        edl.add_op(norm_op)
+                _append_audio_edits(edl, body.get("ops", []))
                 return {"ok": True, "edl_id": edl_id, "ops": edl.preview_ops(), "edl": edl.to_dict()}
 
             if action == "add_op":
                 raw_op = body.get("edit") or body
-                for norm_op in _translate_audio_ops([raw_op]):
-                    edl.add_op(norm_op)
+                _append_audio_edits(edl, [raw_op])
                 return {"ok": True, "edl_id": edl_id, "ops": edl.preview_ops(), "edl": edl.to_dict()}
 
             if action == "undo":
@@ -2372,15 +2903,15 @@ def create_app(
                 return {"ok": True, "edl_id": edl_id, "redone": redone, "ops": edl.preview_ops()}
 
             if action == "render":
-                if isinstance(body.get("ops"), list) and body["ops"]:
-                    render_edl = ReversibleEditList(edl.source_path, audio_root, ops=_translate_audio_ops(body["ops"]))
+                if "ops" in body:
+                    render_edl = ReversibleEditList(edl.source_path, audio_root)
+                    _append_audio_edits(render_edl, body["ops"])
                 else:
                     render_edl = edl
                 fmt = str(body.get("format") or "wav").strip().lower().lstrip(".")
                 if fmt not in ("wav", "flac", "mp3", "ogg"):
                     raise HTTPException(status_code=400, detail=f"unsupported audio export format {fmt!r}")
-                render_dir = (audio_root / "renders").resolve()
-                render_dir.mkdir(parents=True, exist_ok=True)
+                render_dir = session.directory("renders")
                 if body.get("output_path"):
                     out_target = validate_audio_path(str(body["output_path"]), render_dir, must_exist=False)
                     if out_target.exists():
@@ -2393,7 +2924,7 @@ def create_app(
                             detail=f"output_path extension {out_target.suffix!r} does not match format {fmt!r}",
                         )
                 else:
-                    out_target = render_dir / f"{edl.source_path.stem}-{secrets.token_hex(4)}.{fmt}"
+                    out_target = render_dir / f"edit-{secrets.token_hex(12)}.{fmt}"
                 m = open_membrane()
                 try:
                     dec = _firewall_check(
@@ -2410,31 +2941,16 @@ def create_app(
                         return JSONResponse(status_code=202, content={"ok": False, "escalated": True, "decision": dec.model_dump()})
                 finally:
                     m.close()
-                res = render_edl.render(out_target, audio_root)
-                ts = open_tasks()
-                try:
-                    rec = ts.create_task(
-                        goal=f"Audio EDL render {out_target.name}",
-                        mode="do",
-                        role_id="sound",
-                        kind="batch",
-                    )
-                    ts.store.set(f"audio/edl/{rec['id']}", {
-                        "task_id": rec["id"],
-                        "output_path": res["output_path"],
-                        "sha256": res["sha256"],
-                        "source_sha256": res["source_sha256"],
-                        "ops": res["ops_applied"],
-                    })
-                finally:
-                    ts.close()
-                hub.publish({"type": "task", "task": rec})
+                res = render_edl.render(session.output(out_target), audio_root, cancelled=session.cancelled)
+                session.receipt("edl", "Audio export", {
+                    "output_path": res["output_path"], "sha256": res["sha256"],
+                    "source_sha256": res["source_sha256"], "ops": res["ops_applied"],
+                })
                 return {
                     "ok": True,
                     "edl_id": edl_id,
                     "ops": render_edl.preview_ops(),
                     "render": res,
-                    "task_id": rec["id"],
                     "download": Path(res["output_path"]).name,
                 }
             raise HTTPException(status_code=400, detail=f"unsupported audio edl action {action!r}")
@@ -2448,7 +2964,13 @@ def create_app(
     @app.post("/api/audio/hum")
     async def audio_hum(request: Request):
         _require_user_actor(request, "M3: HIVE cannot run hum analysis on P0 audio")
-        body = await _read_json_dict(request, allow_empty=True)
+        session = _audio_session(request)
+        from scaffold.coordinator.f17_http import read_json
+        body = await read_json(request, allow_empty=True, any_keys=True, max_bytes=_MAX_AUDIO_CONTROL_JSON)
+        return await session.run(_audio_hum, body, hub)
+
+    def _audio_hum(session, body):
+        audio_root, audio_state = session.root, session.state
         src_raw = body.get("path") or audio_state.get("latest_track")
         if not src_raw:
             raise HTTPException(status_code=400, detail="no audio track loaded; upload audio first")
@@ -2456,9 +2978,8 @@ def create_app(
             src_resolved = validate_audio_path(str(src_raw), audio_root, must_exist=True)
             synth_loop = None
             if body.get("synth_loop", True):
-                synth_dir = audio_root / "hum_loops"
-                synth_dir.mkdir(parents=True, exist_ok=True)
-                synth_loop = synth_dir / f"{src_resolved.stem}-{secrets.token_hex(4)}.wav"
+                synth_dir = session.directory("hum_loops")
+                synth_loop = session.output(synth_dir / f"loop-{secrets.token_hex(12)}.wav")
             res = analyze_hum(src_resolved, audio_root, synth_loop_path=synth_loop)
             notes = [{**n, "note": n["note_name"]} for n in res["notes"]]
             return {"ok": True, **{**res, "notes": notes}}
@@ -2470,7 +2991,14 @@ def create_app(
     @app.post("/api/audio/narration")
     async def audio_narration(request: Request):
         _require_user_actor(request, "M3: HIVE cannot run narration cleanup on P0 audio")
-        body = await _read_json_dict(request, allow_empty=True)
+        session = _audio_session(request)
+        from scaffold.coordinator.f17_http import read_json
+        body = await read_json(request, allow_empty=True, any_keys=True, max_bytes=_MAX_AUDIO_CONTROL_JSON)
+        return await session.run(_audio_narration, body, hub)
+
+    def _audio_narration(session, body):
+        from scaffold.voice.local_speech import SpeechUnavailable
+        audio_root, audio_state = session.root, session.state
         src_raw = body.get("path") or audio_state.get("latest_track")
         if not src_raw:
             raise HTTPException(status_code=400, detail="no audio track loaded; upload audio first")
@@ -2480,7 +3008,9 @@ def create_app(
         export_format = str(body.get("export_format") or "wav")
         try:
             src_resolved = validate_audio_path(str(src_raw), audio_root, must_exist=True)
-            out_dir = audio_root / "narration" / f"run-{secrets.token_hex(4)}"
+            # A case-insensitive 64-bit tag leaves three more Win32 path units for caption sidecars.
+            tag = base64.b32encode(secrets.token_bytes(8)).decode("ascii").rstrip("=").lower()
+            out_dir = session.directory("narration") / tag
             m = open_membrane()
             try:
                 dec = _firewall_check(
@@ -2500,34 +3030,20 @@ def create_app(
             res = process_narration(
                 src_resolved,
                 audio_root,
-                out_dir=out_dir,
+                out_dir=session.output(out_dir, directory=True),
                 clean=clean,
                 level=level,
                 caption=caption,
                 export_format=export_format,
+                cancelled=session.cancelled,
             )
             srt_text = Path(res["srt_path"]).read_text(encoding="utf-8") if res.get("srt_path") else ""
             vtt_text = Path(res["vtt_path"]).read_text(encoding="utf-8") if res.get("vtt_path") else ""
-            ts = open_tasks()
-            try:
-                rec = ts.create_task(
-                    goal=f"Narration {src_resolved.name}",
-                    mode="do",
-                    role_id="sound",
-                    kind="batch",
-                )
-                ts.store.set(f"audio/narration/{rec['id']}", {
-                    "task_id": rec["id"],
-                    "output_audio_path": res["output_audio_path"],
-                    "output_sha256": res["output_sha256"],
-                    "source_sha256": res["source_sha256"],
-                    "export_format": export_format,
-                    "srt_path": res["srt_path"],
-                    "vtt_path": res["vtt_path"],
-                })
-            finally:
-                ts.close()
-            hub.publish({"type": "task", "task": rec})
+            session.receipt("narration", "Narration export", {
+                "output_audio_path": res["output_audio_path"], "output_sha256": res["output_sha256"],
+                "source_sha256": res["source_sha256"], "export_format": export_format,
+                "srt_path": res["srt_path"], "vtt_path": res["vtt_path"],
+            })
             return {
                 "ok": True,
                 **res,
@@ -2537,8 +3053,9 @@ def create_app(
                 "captions": res["segments"],
                 "srt": srt_text,
                 "vtt": vtt_text,
-                "task_id": rec["id"],
             }
+        except SpeechUnavailable as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from None
         except (UnsafeAudioPathError, PermissionError) as exc:
             raise HTTPException(status_code=403, detail=str(exc))
         except (ValueError, RuntimeError) as exc:
@@ -2778,22 +3295,38 @@ def create_app(
         return {"ok": True, "count": res["count"], "skills": skills, "end_marker": "End of skills."}
 
     @app.get("/api/factory/catalog")
-    def factory_catalog(request: Request, q: str = "", limit: int = 50):
+    def factory_catalog(request: Request, q: str = "", limit: int = 50, offset: int = 0):
         _require_user_actor(request, "M3: HIVE cannot query factory catalog directly")
         if focus5_state["catalog_cache"] is None:
             summary_full = verify_catalog_bindings()
             focus5_state["catalog_cache"] = {
                 "verified_count": summary_full["verified_count"],
+                "operation_count": summary_full["operation_count"],
+                "blocked_count": summary_full["blocked_count"],
+                "verification": summary_full["verification"],
                 "total_catalog_rows": summary_full["total_catalog_rows"],
                 "coverage_pct": summary_full["coverage_pct"],
                 "gate_passed": summary_full["gate_passed"],
             }
         summary = focus5_state["catalog_cache"]
         capped = max(1, min(200, int(limit)))
-        items = search_verified_catalog(q)[:capped]
+        matches = search_verified_catalog(q)
+        start = max(0, min(620, offset))
+        items = matches[start:start + capped]
+        from .creator_catalog import creator_engines
+        from .tool_requests import REQUESTS
+        for item in items:
+            guide = REQUESTS.get(item["id"])
+            if guide and item.get("availability") != "blocked":
+                item["prompt"], item["attachments"] = guide
         return {
+            "creator_engines": creator_engines() if not q and start == 0 else [],
             "ok": True,
             "count": summary["verified_count"],
+            "operation_count": summary["operation_count"],
+            "blocked_count": summary["blocked_count"],
+            "verification": summary["verification"],
+            "matching": len(matches),
             "total": summary["total_catalog_rows"],
             "coverage_pct": summary["coverage_pct"],
             "gate_passed": summary["gate_passed"],
@@ -2844,6 +3377,8 @@ def create_app(
     @app.post("/api/factory/mesh")
     async def factory_mesh(request: Request):
         _require_user_actor(request, "M3: HIVE cannot write factory mesh artifacts directly")
+        if legacy_media is None:
+            raise HTTPException(status_code=503, detail=legacy_unavailable)
         body = await _read_json_dict(request, allow_empty=True)
         kind = str(body.get("kind") or "box").strip().lower()
         if kind not in ("box", "cube", "cylinder", "sphere", "icosphere", "cone", "capsule"):
@@ -2873,11 +3408,11 @@ def create_app(
         finally:
             m.close()
         try:
-            mesh = cad_create_solid(kind, params)
-            info = cad_inspect_mesh(mesh)
-            exp = cad_export_mesh(mesh, out_path, factory_root)
+            mesh = legacy_media.cad_create_solid(kind, params)
+            info = legacy_media.cad_inspect_mesh(mesh)
+            exp = legacy_media.cad_export_mesh(mesh, out_path, factory_root)
             return {"ok": True, "kind": kind, "mesh": info, "export": exp}
-        except UnsafeMediaPathError as exc:
+        except legacy_media.UnsafeMediaPathError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         except (ValueError, TypeError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -3324,10 +3859,32 @@ def create_app(
                 _lazy["sidetasks"] = SideTaskAndDraftStore(state_root / "stage6_sidetasks.sqlite")
             return _lazy["sidetasks"]
 
+    _seen_hardware_stop = None
+
+    def _hardware_stop() -> bool:
+        """Fence work once per marker, including a marker left across a restart."""
+        nonlocal _seen_hardware_stop
+        from scaffold.coordinator import native_stop
+
+        path = native_stop.marker_for(state_root)
+        if path is None:
+            return False
+        try:
+            current = native_stop.stamp(path)
+        except (OSError, native_stop.StaleStop):
+            current = "unverified"  # Unreadable, replaced or invalid files cannot authorize a release.
+        with _stage6_lock:
+            if current is not None and current != _seen_hardware_stop:
+                _f17_gates.close_motion("global_stop")
+            _seen_hardware_stop = current
+        return current is not None
+
     def _is_stop_latched() -> bool:
+        if _hardware_stop():
+            return True
         mm = open_membrane()
         try:
-            return bool(mm.control_state().get("stop_latched"))
+            return bool(mm.control_state().get("stop_latched")) or _hardware_stop()
         finally:
             mm.close()
 
@@ -3510,6 +4067,8 @@ def create_app(
                 v4_scratch.mkdir(parents=True, exist_ok=True)
 
                 def _is_stopped() -> bool:
+                    if _hardware_stop():
+                        return True
                     mm = open_membrane()
                     try:
                         latched = bool(mm.control_state()["stop_latched"])
@@ -3685,20 +4244,47 @@ def create_app(
         pm = _get_stage6_profiles()
         with _stage6_lock:
             if pm.guest_active:
-                return {"ok": True, "profiles": [], "active_profile": None, "guest_active": True, "guest_session_id": _lazy["guest_session_id"]}
+                return {"ok": True, "profiles": [], "active_profile": None, "guest_active": True,
+                        "guest_session_id": _lazy["guest_session_id"], "profile_generation": _f17_gates.profile_gen}
             active = pm.active_profile()
             enriched = [pm.get_profile(row["id"]) for row in pm.list_profiles()]
-            return {"ok": True, "profiles": enriched, "active_profile": active, "guest_active": False, "guest_session_id": None}
+            return {"ok": True, "profiles": enriched, "active_profile": active, "guest_active": False,
+                    "guest_session_id": None, "profile_generation": _f17_gates.profile_gen}
+
+    def _profile_ticket():
+        # Always capture both generations before reading a request. The optional
+        # UI generation is an additional precondition, never a safety opt-in.
+        with _stage6_lock:
+            return _f17_gates.profile_gen, _f17_gates.stop_gen
+
+    async def _profile_write_gate():
+        if await asyncio.to_thread(_comp_is_stopped):
+            raise HTTPException(423, "STOP is latched.")
+
+    def _check_profile_review(pm, body, ticket):
+        # Native profile actions bind the displayed review to one session, including switch-away-and-back.
+        # The caller holds _stage6_lock for the precondition and the mutation.
+        with _f17_gates.bound_action(*ticket):
+            pass
+        if "profile_generation" in body:
+            expected = body["profile_generation"]
+            if pm.guest_active:
+                raise HTTPException(403, "Exit guest mode first.")
+            if type(expected) is not int or expected != _f17_gates.profile_gen:
+                raise HTTPException(409, "The active profile changed. Reopen Genie.")
 
     @app.post("/api/profiles")
     async def profiles_create(request: Request):
         _require_user_actor(request, "M3: HIVE cannot create profiles")
+        pm = _get_stage6_profiles()
+        ticket = _profile_ticket()
         body = await _read_json_dict(request, max_bytes=262_144)
+        await _profile_write_gate()
         _clamp_stage6_data_class(body.get("prefs"))
         _clamp_stage6_data_class(body.get("boundaries"))
-        pm = _get_stage6_profiles()
         try:
             with _stage6_lock:
+                _check_profile_review(pm, body, ticket)
                 pid = pm.create_profile(
                     str(body.get("name") or ""),
                     kind=str(body.get("kind") or "adult"),
@@ -3712,18 +4298,63 @@ def create_app(
         except (PermissionError, ValueError) as exc:
             raise HTTPException(status_code=400 if isinstance(exc, ValueError) else 403, detail=str(exc)) from exc
 
+    def _recovery_epoch(body):
+        from scaffold.coordinator import native_stop
+
+        if set(body) != {"profile_id", "native_recovery"} or not isinstance(body["profile_id"], str):
+            raise HTTPException(400, "Invalid native recovery switch.")
+        review = body["native_recovery"]
+        epoch = _stop_review(review)
+        _hardware_stop()
+        with _f17_gates.bound_action(*epoch):
+            pass
+        latch = open_membrane()
+        try:
+            state = latch.control_state()
+        finally:
+            latch.close()
+        try:
+            witness = native_stop.stamp(native_stop.marker_for(state_root))
+        except (native_stop.StaleStop, OSError):
+            raise HTTPException(423, "The Stop marker cannot be verified.") from None
+        if (state["generation"] != review["control_generation"] or witness != review["hardware_stamp"]
+                or not state["stop_latched"] and witness is None):
+            raise HTTPException(409, "Stop changed. Reopen Genie.")
+        _hardware_stop()
+        return epoch
+
     @app.post("/api/profiles/switch")
     async def profiles_switch(request: Request):
         _require_user_actor(request, "M3: HIVE cannot switch active profile")
-        body = await _read_json_dict(request, max_bytes=262_144)
         pm = _get_stage6_profiles()
+        ticket = _profile_ticket()
+        body = await _read_json_dict(request, max_bytes=262_144)
+        recovery = None
+        if "native_recovery" in body:
+            if _is_guest_active():
+                raise HTTPException(403, "Exit guest mode first.")
+            recovery = await asyncio.to_thread(_recovery_epoch, body)
+        else:
+            await _profile_write_gate()
         try:
             pid = str(body.get("profile_id") or "")
             with _stage6_lock:
+                if recovery is not None:
+                    # This path cannot create a profile or clear either latch. An adult must
+                    # reopen Genie and complete a separate review after the switch.
+                    with _f17_gates.bound_action(*recovery):
+                        if (pm.guest_active or (pm.active_profile() or {}).get("kind") != "child"
+                                or pm.get_profile(pid).get("kind") != "adult"):
+                            raise HTTPException(403, "Recovery requires an existing adult profile.")
+                else:
+                    _check_profile_review(pm, body, ticket)
                 _f17_gates.profile_changing("profile_switch")  # F17 B14
                 pm.switch_active(pid, actor="user")
+                voice_ctrl.revoke_session(clear_private=True)
                 _lock_f13_vaults_safe("profile_switch")
-                return {"ok": True, "active_profile": pm.active_profile(), "guest_active": False}
+                switched = {"ok": True, "active_profile": pm.active_profile(), "guest_active": False}
+            hub.publish({"type": "profile_changed"})
+            return switched
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=f"profile not found: {exc}") from exc
         except (PermissionError, ValueError) as exc:
@@ -3732,12 +4363,15 @@ def create_app(
     @app.post("/api/profiles/preferences")
     async def profiles_update_preferences(request: Request):
         _require_user_actor(request, "M3: HIVE cannot edit user preferences")
+        pm = _get_stage6_profiles()
+        ticket = _profile_ticket()
         body = await _read_json_dict(request, max_bytes=262_144)
+        await _profile_write_gate()
         _clamp_stage6_data_class(body.get("prefs"))
         _clamp_stage6_data_class(body.get("boundaries"))
-        pm = _get_stage6_profiles()
         try:
             with _stage6_lock:
+                _check_profile_review(pm, body, ticket)
                 if pm.guest_active:
                     if body.get("prefs"):
                         pm.guest_update_preferences(body["prefs"])
@@ -3773,12 +4407,19 @@ def create_app(
     async def profiles_guest_enter(request: Request):
         _require_user_actor(request, "M3: HIVE cannot enter guest sandbox")
         pm = _get_stage6_profiles()
+        ticket = _profile_ticket()
+        await _profile_write_gate()
         sid = f"guest-{secrets.token_hex(6)}"
         with _stage6_lock:
+            _check_profile_review(pm, {}, ticket)
+            if pm.guest_active:
+                raise HTTPException(409, "A guest session is already active.")
             _f17_gates.profile_changing("guest_enter")  # F17 B14
             pm.enter_guest(actor="user")
+            voice_ctrl.revoke_session()
             _lazy["guest_session_id"] = sid
             _lock_f13_vaults_safe("guest_enter")
+        hub.publish({"type": "profile_changed"})
         return {"ok": True, "guest_active": True, "session_id": sid}
 
     @app.post("/api/profiles/guest/exit")
@@ -3786,10 +4427,15 @@ def create_app(
         _require_user_actor(request, "M3: HIVE cannot exit guest sandbox")
         pm = _get_stage6_profiles()
         with _stage6_lock:
+            if not pm.guest_active:
+                raise HTTPException(409, "No guest session is active.")
             _f17_gates.profile_changing("guest_exit")  # F17 B14
             pm.exit_guest(actor="user")
+            voice_ctrl.revoke_session()
             _lazy["guest_session_id"] = None
-            return {"ok": True, "guest_active": False, "active_profile": pm.active_profile()}
+            switched = {"ok": True, "guest_active": False, "active_profile": pm.active_profile()}
+        hub.publish({"type": "profile_changed"})
+        return switched
 
     # --- Stage 6 Declarative Covers (M61) + X51 anti-FOMO enforcement ---
     @app.get("/api/covers")
@@ -6911,7 +7557,7 @@ def create_app(
                     "risk_tier": pub_prop["risk_tier"],
                     "data_class": "P0",
                 }
-            hub.publish({
+            hub.publish_threadsafe({
                 "type": "proposal",
                 "decision": res["decision"],
                 "provenance_id": res["provenance_id"],
@@ -7016,18 +7662,33 @@ def create_app(
     app.include_router(_build_f13_utils_router(f13_ctx))
 
     from scaffold.coordinator.routes_f15_photo import build_router as _build_f15_photo_router
-    from scaffold.coordinator.routes_f15_video import build_router as _build_f15_video_router
-    from scaffold.coordinator.routes_f15_mediagen import build_router as _build_f15_mediagen_router
-
-    app.include_router(_build_f15_photo_router(f13_ctx))
-    app.include_router(_build_f15_video_router(f13_ctx))
-    app.include_router(_build_f15_mediagen_router(f13_ctx))
-
     from scaffold.coordinator.routes_f16_game import build_router as _build_f16_game_router
-    from scaffold.coordinator.routes_f16_3d import build_router as _build_f16_3d_router
-
+    app.include_router(_build_f15_photo_router(f13_ctx))
     app.include_router(_build_f16_game_router(f13_ctx))
-    app.include_router(_build_f16_3d_router(f13_ctx))
+
+    # Only these legacy routes import the monolithic pinned CAD adapter.
+    # A minimal machine should still boot into the desk and run other jobs.
+    legacy_unavailable = "The legacy media adapter needs the local CAD libraries."
+    try:
+        from scaffold.adapters_factory import media_3d as legacy_media
+    except ModuleNotFoundError as exc:
+        if exc.name not in {"manifold3d", "trimesh"}:
+            raise
+        legacy_media = None
+
+        async def missing_adapter(path: str):
+            raise HTTPException(status_code=503, detail=legacy_unavailable)
+
+        for prefix in ("/api/f15/video", "/api/f15/mediagen", "/api/f16/3d"):
+            app.add_api_route(prefix + "/{path:path}", missing_adapter,
+                              methods=["GET", "POST"], include_in_schema=False)
+    else:
+        from scaffold.coordinator.routes_f15_video import build_router as _build_f15_video_router
+        from scaffold.coordinator.routes_f15_mediagen import build_router as _build_f15_mediagen_router
+        from scaffold.coordinator.routes_f16_3d import build_router as _build_f16_3d_router
+        app.include_router(_build_f15_video_router(f13_ctx))
+        app.include_router(_build_f15_mediagen_router(f13_ctx))
+        app.include_router(_build_f16_3d_router(f13_ctx))
 
     # Focus 17: Motion & Gestures, Glyph Avatar, Teaching Studio. No workspace, Membrane, stopper or runner keys.
     f17_ctx: dict[str, Any] = {
@@ -7072,6 +7733,8 @@ def create_app(
         **{k: f13_ctx[k] for k in ("check_origin", "check_token", "require_user_actor", "is_guest", "is_stopped")},
         "read_json": _read_json_dict, "publish": hub.publish,
         "voice_ctrl": voice_ctrl, "voice_stop": _arena_voice_stop,
+        "voice_ticket": _voice_ticket, "recognize_connected": _recognize_connected,
+        "gates": _f17_gates, "hardware_stop": _hardware_stop,
         "arena_assets_dir": html_file.parent / "arena-assets",
         "arena_assets_manifest": html_file.parent / "arena-assets" / "arena-assets.manifest.json",
     }))
@@ -7082,6 +7745,9 @@ def create_app(
             "check_origin", "check_token", "require_user_actor", "is_guest", "is_stopped", "f17_gates", "active_profile_id")},
         "state_root": state_root,
     }))
+
+    from scaffold.coordinator.routes_circles import build_router as _build_circles_router
+    app.include_router(_build_circles_router({**f17_ctx, "open_tasks": open_tasks}))
 
     from scaffold.coordinator.routes_ops import build_router as _build_ops_router
     app.include_router(_build_ops_router({
@@ -7116,7 +7782,7 @@ def create_app(
                 expected_tool_id=expected_tool_id,
                 expected_digest=expected_digest,
             )
-            hub.publish({"type": "proposal_confirmed", "id": res["id"], "decision": res["decision"]})
+            hub.publish_threadsafe({"type": "proposal_confirmed", "id": res["id"], "decision": res["decision"]})
             return res
         finally:
             mm.close()
@@ -7143,6 +7809,8 @@ def create_app(
     def _comp_is_stopped() -> bool:
         from scaffold.harmonia.schema import open_isolated_db_connection
 
+        if _hardware_stop():
+            return True
         hdb = state_root / "harmonia.sqlite"
         if not hdb.exists():
             return False
@@ -7150,7 +7818,7 @@ def create_app(
         conn = open_isolated_db_connection(hdb, db_key_hex=key_hex, busy_timeout_ms=150)
         try:
             row = conn.execute("SELECT stop_latched FROM control_state ORDER BY id DESC LIMIT 1").fetchone()
-            return bool(row and row[0])
+            return bool(row and row[0]) or _hardware_stop()
         except Exception:
             return True
         finally:
@@ -7165,6 +7833,9 @@ def create_app(
         "state_root": state_root,
         "confirm_and_consume_t2_proposal": _comp_confirm_and_consume_t2_proposal,
         "get_plan_encryption_key": _comp_plan_key,
+        "register_intent_jobs": lambda jobs: setattr(app.state, "intent_jobs", jobs),
+        "intent_changed": lambda: hub.publish_threadsafe({"type": "intent_tasks_changed"}),
+        "open_tasks": open_tasks,
         "get_intent_router": _get_v4_router,
         "passphrase": passphrase,
         "recovery_code": recovery_code,
@@ -7191,6 +7862,7 @@ def _do_stop(
     ts = open_tasks()
     paused = []
     try:
+        _cancel_creator_jobs(ts)
         for t in ts.list_tasks():
             if (t.get("run") or {}).get("state") == "running":
                 ts.pause_batch(t["id"])
@@ -7202,7 +7874,7 @@ def _do_stop(
         out["cancel_latency_ms"] = voice_res["cancel_latency_ms"]
         out["active_selection"] = voice_res["active_selection"]
         out["voice_state"] = voice_res["state"]
-    hub.publish({"type": "stop", "result": out})
+    hub.publish({"type": "stop", "result": {"ok": True, "stopped": True, "override": "stop"}})
     return out
 
 

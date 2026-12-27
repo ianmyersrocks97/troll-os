@@ -104,6 +104,24 @@ def test_focus5_story_timeline_and_skills_and_catalog(tmp_path: Path):
     assert c_data["count"] >= 160
     assert c_data["total"] == 620
     assert c_data["gate_passed"] is True
+    from scaffold.capabilities.operations import OPERATIONS, unavailable
+    assert c_data["blocked_count"] == sum(bool(unavailable(op)) for op in OPERATIONS.values()) > 0
+    assert c_data["operation_count"] == len(OPERATIONS)
+    assert c_data["verification"] == "binding_only"
+    from scaffold.gateway.creator import ENGINES
+    from scaffold.coordinator.tool_requests import REQUESTS
+    assert {engine["id"] for engine in c_data["creator_engines"]} == set(ENGINES)
+    pages = [client.get(f"/api/factory/catalog?offset={n}&limit=200", headers=user_h).json()
+             for n in (0, 200, 400, 600)]
+    assert all(not page["creator_engines"] for page in pages[1:])
+    rows = [row for page in pages for row in page["items"]]
+    assert len({row["id"] for row in rows}) == len(rows) == 620
+    for row in rows:
+        if row["availability"] == "blocked" or row["id"] not in REQUESTS:
+            assert "prompt" not in row and "attachments" not in row
+        else:
+            phrase, files = REQUESTS[row["id"]]
+            assert row["prompt"] == phrase and row["attachments"] == list(files)
     assert len(c_data["items"]) > 0
 
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import catalog from './world.json' with {type: 'json'}
-import {offlineWorld, projectWorld, resolveAlias, WORLD_EDITIONS, WORLD_THEMES} from './world.mjs'
+import {offlineWorld, projectWorld, readLiveWorld, resolveAlias, WORLD_EDITIONS, WORLD_THEMES} from './world.mjs'
 
 const expectedControls = ['stop', 'permissions', 'activity', 'memory', 'data_export', 'limits', 'why_result']
 const place = code => `slot:place:${code}`
@@ -152,4 +152,119 @@ test('malformed topology, out-of-edition visibility, and extra controls fail clo
   }
   assert.throws(() => offlineWorld('invented'), TypeError)
   assert.throws(() => offlineWorld('plain', 'admin'), TypeError)
+})
+
+function delayedMap(t, replies, kiosk=true) {
+  t.mock.timers.enable({apis: ['setTimeout']})
+  let run
+  const seen=[], requests=[]
+  const cancel=readLiveWorld({
+    isKiosk:()=>kiosk,
+    whenReady(fn){run=fn;return ()=>{run=null}},
+    async getSlotsWorld(theme){
+      requests.push(theme)
+      const next=replies.shift()
+      if(next instanceof Error) throw next
+      return next
+    },
+  },'plain',data=>seen.push(data))
+  return {ready:()=>run?.(), seen, requests, cancel, async advance(ms=0){
+    t.mock.timers.tick(ms)
+    await new Promise(resolve=>setImmediate(resolve))
+  }}
+}
+
+test('a late kiosk can install its bridge before the first authorized read', async t=>{
+  const x=delayedMap(t,[mapperResponse('plain','butler')])
+  await x.advance(5200)
+  assert.deepEqual([x.seen,x.requests],[[],[]])
+  x.ready()
+  await x.advance()
+  assert.equal(x.seen[0].edition,'butler')
+  x.ready()
+  await x.advance(21000)
+  assert.deepEqual(x.requests,['plain'])
+  assert.equal(x.seen.length,1)
+})
+
+for(const code of ['stale_token','malformed','missing_token','not_ready','disconnect'])
+  test('map read recovers through a kiosk restart after '+code,async t=>{
+  const x=delayedMap(t,[Object.assign(Error(),{code}),mapperResponse()])
+  x.ready()
+  await x.advance()
+  assert.deepEqual(x.seen,[])
+  await x.advance(999)
+  assert.equal(x.requests.length,1)
+  await x.advance(1)
+  assert.equal(x.seen[0].edition,'pantheon')
+  assert.deepEqual(x.requests,['plain','plain'])
+})
+
+for(const value of [Object.assign(Error(),{code:'forbidden_method'}), {ok:true,world_map:null}])
+  test('failed policy or invalid map does not retry or supply an offline world ('+(value.code||'shape')+')',async t=>{
+    const x=delayedMap(t,[value,mapperResponse()])
+    x.ready()
+    await x.advance()
+    await x.advance(21000)
+    assert.deepEqual(x.seen,[null])
+    assert.equal(x.requests.length,1)
+  })
+
+for(const phase of ['waiting','read','retry'])test('revoking the room cancels its map during '+phase,async t=>{
+  const x=delayedMap(t,[phase==='retry'?Object.assign(Error(),{code:'disconnect'}):mapperResponse()])
+  if(phase!=='waiting')x.ready()
+  if(phase==='retry')await x.advance()
+  x.cancel()
+  x.ready()
+  await x.advance(21000)
+  assert.equal(x.requests.length,phase==='waiting'?0:1)
+  assert.deepEqual(x.seen,[])
+})
+
+test('a cold Coordinator can arrive several seconds after WebKit', async t=>{
+  const pending=Object.assign(Error(),{code:'malformed'})
+  const x=delayedMap(t,[pending,pending,pending,mapperResponse()])
+  x.ready()
+  await x.advance()
+  for (const delay of [1000,2000,4000]) {
+    await x.advance(delay-1)
+    assert.deepEqual(x.seen,[])
+    await x.advance(1)
+  }
+  await x.advance(21000)
+  assert.deepEqual(x.requests,Array(4).fill('plain'))
+  assert.equal(x.seen.length,1)
+  assert.equal(x.seen[0].edition,'pantheon')
+})
+
+test('unavailable kiosks stop after six retries inside the original deadline',async t=>{
+  const failure=Object.assign(Error(),{code:'coordinator_error'})
+  const x=delayedMap(t,[...Array(7).fill(failure),mapperResponse()])
+  x.ready()
+  for(const step of [0,1000,2000,4000,4000,4000,4000,21000])await x.advance(step)
+  assert.equal(x.requests.length,7)
+  assert.deepEqual(x.seen,[null])
+})
+
+for(const end of ['deadline','cancel','denial'])test('a later map retry cannot outlive '+end,async t=>{
+  const pending=Object.assign(Error(),{code:'not_ready'})
+  const denied=Object.assign(Error(),{code:'forbidden_path'})
+  const x=delayedMap(t,[pending,pending,denied,mapperResponse()])
+  if(end==='deadline')await x.advance(18000)
+  x.ready()
+  await x.advance()
+  await x.advance(1000)
+  if(end==='cancel')x.cancel()
+  await x.advance(2000)
+  await x.advance(21000)
+  assert.equal(x.requests.length,end==='denial'?3:2)
+  assert.deepEqual(x.seen,end==='cancel'?[]:[null])
+})
+for (const kiosk of [true,false])test('late reads after the '+(kiosk?'kiosk':'HTTP')+' deadline are ignored', async t=>{
+  const x=delayedMap(t,[mapperResponse()],kiosk)
+  await x.advance(kiosk?20000:4000)
+  x.ready()
+  await x.advance()
+  assert.deepEqual(x.seen,[null])
+  assert.equal(x.requests.length,kiosk?0:1)
 })
