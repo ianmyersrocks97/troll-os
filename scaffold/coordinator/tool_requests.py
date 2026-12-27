@@ -458,3 +458,6 @@ REQUESTS.update(_RECORDING)
 
 from scaffold.capabilities.spatial_language import REQUESTS as _SPATIAL
 REQUESTS.update(_SPATIAL)
+
+from scaffold.capabilities.structure_language import REQUESTS as _STRUCTURE
+REQUESTS.update(_STRUCTURE)
