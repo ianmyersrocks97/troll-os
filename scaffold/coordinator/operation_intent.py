@@ -148,6 +148,7 @@ def _project_choice(words, names):
 
 def _plain_request(words, names, *, prefer_studio=False):
     from scaffold.capabilities.media_language import parse as media_choice
+    from scaffold.capabilities.performance_language import parse as performance_choice
     from scaffold.capabilities.platform_language import parse as platform_choice
     from scaffold.capabilities.inference_language import parse as model_choice
     from scaffold.capabilities.office_language import parse as office_choice
@@ -156,7 +157,7 @@ def _plain_request(words, names, *, prefer_studio=False):
     from scaffold.capabilities.business_language import parse as business_choice
     from scaffold.capabilities.file_pair_language import parse as pair_choice
     from scaffold.capabilities.utilities_language import parse as utility_choice
-    return (_project_choice(words, names) or office_choice(words, names)
+    return (performance_choice(words, names) or _project_choice(words, names) or office_choice(words, names)
             or knowledge_choice(words, names) or device_choice(words, names)
             or business_choice(words, names) or pair_choice(words, names)
             or model_choice(words, names) or _common(words, names) or utility_choice(words, names)

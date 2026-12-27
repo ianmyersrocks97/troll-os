@@ -4,6 +4,7 @@ import os
 import pytest
 
 from scaffold.capabilities.media_language import spoken_integer
+from scaffold.capabilities.operations import OPERATIONS
 from scaffold.coordinator.genie_actions import recognize
 from scaffold.coordinator.operation_intent import resolve_request
 from scaffold.creative.design import ActionError, COLORS
@@ -22,7 +23,7 @@ def _say(n):
 
 @pytest.mark.parametrize("digits", [False, True], ids=["whole-number", "three-digits"])
 def test_every_spoken_number_selects_the_matching_example_or_the_same_refusal(digits):
-    for n in range(1, 621):
+    for n in sorted(int(key[5:]) for key in OPERATIONS):
         number = _say(n)
         identifier = f"HIVE-{n:03d}"
         assert spoken_integer(number) == n

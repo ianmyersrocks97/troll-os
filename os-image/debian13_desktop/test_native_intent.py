@@ -480,7 +480,9 @@ def test_runtime_catalog_keeps_all_620_operational_rows():
     extra = (HERE.parents[1] / pp.SUPPLEMENT).read_bytes()
     projected = list(csv.DictReader(io.StringIO(
         pp.runtime_catalog(extra, pp.CATALOG_IDS[pp.SUPPLEMENT]).decode("utf-8"))))
-    assert len(projected) == 100 and all(row["review_flag"].startswith("NOT READY: ") for row in projected)
+    source_rows = list(csv.DictReader(io.StringIO(extra.decode("utf-8-sig"), newline="")))
+    assert [(row["id"], row["review_flag"]) for row in projected] == [
+        (row["id"], row["review_flag"]) for row in source_rows]
 
 
 def test_payload_includes_tracked_runtime_modules_and_excludes_tests(monkeypatch):
