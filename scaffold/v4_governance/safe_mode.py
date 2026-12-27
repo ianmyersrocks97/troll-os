@@ -365,8 +365,9 @@ class SafeModeCoordinator:
             )
             candidate_gen = int(state["generation"]) if recovered_corrupt else max(int(state["generation"]), self._max_generation, int(min_generation))
             exhausted = (
-                (not recovered_corrupt and (candidate_gen >= _GENERATION_RESET_THRESHOLD or int(min_generation) >= _GENERATION_RESET_THRESHOLD))
-                or (recovered_corrupt and int(min_generation) >= _GENERATION_RESET_THRESHOLD)
+                candidate_gen >= _GENERATION_RESET_THRESHOLD
+                or self._max_generation >= _GENERATION_RESET_THRESHOLD
+                or int(min_generation) >= _GENERATION_RESET_THRESHOLD
             )
             if exhausted:
                 gen = (1 << 48) + secrets.randbelow(1 << 48)
