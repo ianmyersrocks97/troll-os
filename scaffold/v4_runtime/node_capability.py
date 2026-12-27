@@ -28,6 +28,7 @@ VALID_VISUAL_MODES = ("headless", "full", "compact", "poses", "still")
 VALID_STILL_PROFILES = ("code_driven_ui", "minimal_glyph")
 VALID_REPORT_ROLES = ("local_host", "worker_node", "phone_companion", "tv_client")
 COMPUTE_ELIGIBLE_ROLES = frozenset({"local_host", "worker_node"})
+FULL_FACE_REPLACEMENT_ROLES = frozenset({"local_host", "worker_node", "tv_client"})
 DISALLOWED_OFFLOAD_DATA_CLASSES = frozenset({"P0", "speech", "sensor", "private", "secret"})
 ALLOWED_OVERRIDE_KEYS = frozenset({"BRAIN", "BODY", "HEADLESS_BRAIN"})
 
@@ -516,6 +517,7 @@ def advise_mesh_duties(
         and n.has_screen
         and not n.is_mobile
         and not n.is_wearable
+        and n.device_role in FULL_FACE_REPLACEMENT_ROLES
         and (n.battery_pct is None or n.battery_pct >= LOW_BATTERY_PCT)
         and (compute_render_score(n)[0] or 0.0) >= config.poses_min
         and n.device_id != brain_id
@@ -523,7 +525,11 @@ def advise_mesh_duties(
     brain_can_go_headless = False
     if brain_id is not None:
         brain_node = by_id[brain_id]
-        if not brain_node.is_mobile and not brain_node.is_wearable:
+        if (
+            not brain_node.is_mobile
+            and not brain_node.is_wearable
+            and brain_node.device_role in COMPUTE_ELIGIBLE_ROLES
+        ):
             if overrides.get("HEADLESS_BRAIN") == brain_id or len(other_full_faces) > 0:
                 brain_can_go_headless = True
 

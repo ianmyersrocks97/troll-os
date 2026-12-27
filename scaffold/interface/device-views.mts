@@ -53,6 +53,10 @@ const EXECUTABLE_TEXT_RE = new RegExp(
   '(?:<\\s*/?\\s*[a-z!]|(?<![a-z0-9])(?:javascript|vbscript|data|blob|file):|[a-z][a-z0-9+.-]*://|//\\s*[a-z0-9]|\\bon[a-z]+\\s*=|\\beval\\s*\\(|\\bfunction\\s*\\(|=>|\\$\\{|\\{\\{|\\bimport\\s*\\(|\\brequire\\s*\\(|\\bfetch\\s*\\()',
   'i',
 )
+const FORBIDDEN_DISPLAY_TEXT_RE = new RegExp(
+  '(?:\\b(?:approve|ship|deploy|sudo|powershell|cmd\\.exe|badge|badges|streak|streaks|timer|countdown|expires?|expiring|deadline|last\\s+chance|limited\\s+time|unread)\\b|\\brm\\s+-[a-z]*[rf]|\\b(?:bash|sh)\\s+-c\\b|(?<![a-z0-9])mailto:|\\S+@\\S+\\.\\S+)',
+  'i',
+)
 const GLYPH_RE = /^[a-z0-9_-]{1,16}$/
 const MAX_DEPTH = 6
 const hasOwn = (obj: object, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key)
@@ -270,9 +274,15 @@ export function validateWatchPayload(raw: unknown): WatchPayload {
   if (typeof title !== 'string' || title.length < 1 || title.length > 24 || !title.isWellFormed() || CONTROL_OR_BIDI_RE.test(title)) {
     throw Error('watch title must be 1..24 safe printable chars')
   }
+  if (FORBIDDEN_DISPLAY_TEXT_RE.test(normalizeText(title))) {
+    throw Error('forbidden action or engagement text refused in watch title')
+  }
   const subtitle = hasOwn(obj, 'subtitle') ? obj.subtitle : undefined
   if (subtitle !== undefined && (typeof subtitle !== 'string' || subtitle.length > 48 || !subtitle.isWellFormed() || CONTROL_OR_BIDI_RE.test(subtitle))) {
     throw Error('watch subtitle must be 0..48 safe printable chars')
+  }
+  if (subtitle !== undefined && FORBIDDEN_DISPLAY_TEXT_RE.test(normalizeText(subtitle))) {
+    throw Error('forbidden action or engagement text refused in watch subtitle')
   }
   const glyph = hasOwn(obj, 'glyph') ? obj.glyph : undefined
   if (typeof glyph !== 'string' || !GLYPH_RE.test(glyph)) {

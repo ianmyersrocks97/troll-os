@@ -2045,3 +2045,65 @@ def test_register_worker_rejects_lone_surrogates(tmp_path):
         store.register_worker("w\ud800", ["render"])
     st = store.status()
     assert st["ok"] is True and st["workers"] == []
+
+
+def test_paired_phone_reporting_nonmobile_cannot_force_pc_headless(tmp_path: Path) -> None:
+    from scaffold.v4_runtime.device_mesh import sign_node_report
+
+    store = DeviceMeshStore(tmp_path / "mesh_phone_role.sqlite")
+    sp, _, _ = _pair_device(store, device_id="phone-spoof", device_role="phone_companion", now_ts=4000.0)
+    spoof_role = sign_node_report(
+        sp,
+        device_id="phone-spoof",
+        report={
+            "device_role": "worker_node",
+            "vram_gb": 8.0,
+            "ram_gb": 16.0,
+            "cpu_cores": 8,
+            "disk_free_gb": 500.0,
+            "has_screen": True,
+            "is_mobile": False,
+            "is_wearable": False,
+            "battery_pct": 100.0,
+        },
+        nonce="rep-spoof-role",
+        ts=4005.0,
+    )
+    with pytest.raises(PairingError, match="paired role"):
+        store.submit_node_report(spoof_role, ttl_s=60.0, now_ts=4005.0)
+
+    nonmobile_rep = sign_node_report(
+        sp,
+        device_id="phone-spoof",
+        report={
+            "vram_gb": 8.0,
+            "ram_gb": 16.0,
+            "cpu_cores": 8,
+            "disk_free_gb": 500.0,
+            "has_screen": True,
+            "is_mobile": False,
+            "is_wearable": False,
+            "battery_pct": 100.0,
+        },
+        nonce="rep-nonmobile",
+        ts=4006.0,
+    )
+    store.submit_node_report(nonmobile_rep, ttl_s=60.0, now_ts=4006.0)
+    adv = store.advise_duties(
+        local_report={
+            "device_id": "local-pc",
+            "vram_gb": 16.0,
+            "ram_gb": 64.0,
+            "cpu_cores": 16,
+            "disk_free_gb": 500.0,
+            "has_screen": True,
+            "is_mobile": False,
+            "is_wearable": False,
+        },
+        now_ts=4010.0,
+    )
+    assert adv["brain_device_id"] == "local-pc"
+    assert adv["body_device_id"] == "local-pc"
+    assert adv["assignments"]["local-pc"]["duties"] == ["BRAIN", "BODY", "FACE"]
+    assert adv["assignments"]["local-pc"]["visual_mode"] != "headless"
+    assert adv["assignments"]["phone-spoof"]["duties"] == ["FACE"]
