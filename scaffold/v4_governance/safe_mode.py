@@ -42,6 +42,7 @@ _DEFAULT_STATE: dict[str, Any] = {
     "drained_leases": [],
     "drain_errors": [],
     "reconciled_writes": 0,
+    "entry_token": None,
     "cleared_by": None,
     "cleared_utc": None,
 }
@@ -194,6 +195,13 @@ class SafeModeCoordinator:
             val = state.get(s_key)
             if val is not None and not isinstance(val, str):
                 raise SafeModeCorruptError(f"safe-mode state '{s_key}' must be null or a string")
+        et = state.get("entry_token")
+        if et is not None and (
+            not isinstance(et, str)
+            or not (1 <= len(et) <= 64)
+            or not all(c in "0123456789abcdef" for c in et)
+        ):
+            raise SafeModeCorruptError("safe-mode state 'entry_token' must be null or a 1-64 lowercase hex string")
         self._max_generation = max(self._max_generation, gen)
         return state
 
@@ -237,7 +245,14 @@ class SafeModeCoordinator:
                         carry_unresolved: list[dict[str, Any]] | None = None,
                         min_generation: int = 0,
                         drain_rev_floor: int = 0,
+                        entry_token: str | None = None,
                         now_utc: float | None = None) -> dict:
+        if entry_token is not None and (
+            not isinstance(entry_token, str)
+            or not (1 <= len(entry_token) <= 64)
+            or not all(c in "0123456789abcdef" for c in entry_token)
+        ):
+            raise ValueError("entry_token must be a 1-64 lowercase hex string")
         now = time.time() if now_utc is None else float(now_utc)
         with self._lock:
             state = self._load()
@@ -297,6 +312,7 @@ class SafeModeCoordinator:
                 drained_leases=drained,
                 drain_errors=errors,
                 reconciled_writes=reconciled,
+                entry_token=entry_token,
                 cleared_by=None,
                 cleared_utc=None,
             )
@@ -398,6 +414,7 @@ class SafeModeCoordinator:
                 generation=gen,
                 night_jobs_paused=False,
                 drain_errors=[],
+                entry_token=None,
                 cleared_by=actor,
                 cleared_utc=now,
             )

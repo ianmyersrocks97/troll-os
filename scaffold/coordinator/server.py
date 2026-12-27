@@ -714,6 +714,8 @@ def create_app(
         for s_key in ("reason", "cleared_by"):
             if s_key in sm_raw and sm_raw[s_key] is not None and not isinstance(sm_raw[s_key], str):
                 schema_errs.append(f"safe_mode: invalid {s_key}")
+        if "entry_token" in sm_raw and sm_raw["entry_token"] is not None and not _validate_sup_id(sm_raw["entry_token"]):
+            schema_errs.append("safe_mode: invalid entry_token")
         if active_val is True or "drain_errors" in sm_raw:
             d_errs = sm_raw.get("drain_errors")
             if not _validate_drain_list(d_errs):
@@ -760,7 +762,7 @@ def create_app(
         raw_mem = int(getattr(sm_obj, "_max_generation", 0) or 0) if sm_obj is not None else 0
         in_mem_gen = raw_mem if 0 <= raw_mem < _MAX_SM_GEN else 0
         sm_path = state_root / "v4_safe_mode.json"
-        base = {"exists": False, "generation": in_mem_gen, "err": None, "is_os_err": False, "active_drain_snapshot": False, "drain_rev": 0, "drains": [], "unstamped_drains": []}
+        base = {"exists": False, "generation": in_mem_gen, "err": None, "is_os_err": False, "active_drain_snapshot": False, "drain_rev": 0, "drains": [], "unstamped_drains": [], "entry_token": ""}
         try:
             sm_exists = sm_path.exists()
         except OSError as exc:
@@ -796,6 +798,7 @@ def create_app(
                 "active_drain_snapshot": active_snap,
                 "drain_rev": g if active_snap else 0,
                 "drains": sm_drains,
+                "entry_token": str(sm_raw.get("entry_token") or "") if active_snap else "",
             }
         except Exception as exc:
             return {**base, "exists": True, "err": f"safe_mode: read failed: {type(exc).__name__}: {exc}", "is_os_err": False}
@@ -813,6 +816,7 @@ def create_app(
             "superseded_generation": 0,
             "supersede_active_grant": False,
             "entering_generation_min": 0,
+            "entry_token": "",
             "err": None,
             "is_os_err": False,
         }
@@ -890,6 +894,11 @@ def create_app(
                 if not _validate_sup_id_list(pend_raw["acks_sup_ids"]):
                     return {**empty, "exists": True, "err": "stop_pending: invalid acks_sup_ids", "is_os_err": False}
                 acks_sup_ids = list(pend_raw["acks_sup_ids"])
+            entry_token = ""
+            if "entry_token" in pend_raw:
+                if not _validate_sup_id_or_empty(pend_raw["entry_token"]):
+                    return {**empty, "exists": True, "err": "stop_pending: invalid entry_token", "is_os_err": False}
+                entry_token = pend_raw["entry_token"]
             return {
                 "exists": True,
                 "reason": pend_raw["reason"],
@@ -902,6 +911,7 @@ def create_app(
                 "superseded_generation": sup_gen,
                 "supersede_active_grant": sup_unk,
                 "entering_generation_min": entering_gen_min,
+                "entry_token": entry_token,
                 "err": None,
                 "is_os_err": False,
             }
@@ -1014,7 +1024,7 @@ def create_app(
     def _read_durable_stop_meta_locked(*, include_sm: bool = False) -> dict[str, Any]:
         pm = _read_pending_meta_locked()
         hm = _read_health_meta_locked()
-        smm = _read_sm_meta_safe() if include_sm else {"exists": False, "generation": 0, "err": None, "is_os_err": False, "active_drain_snapshot": False, "drain_rev": 0, "drains": [], "unstamped_drains": []}
+        smm = _read_sm_meta_safe() if include_sm else {"exists": False, "generation": 0, "err": None, "is_os_err": False, "active_drain_snapshot": False, "drain_rev": 0, "drains": [], "unstamped_drains": [], "entry_token": ""}
         drain_sources: list[tuple[int, list[dict[str, str]]]] = []
         mem_rev = int(_stop_health.get("drain_rev") or 0)
         mem_drains = _normalize_drain_items(_stop_health.get("unresolved_drains"))
@@ -1052,12 +1062,17 @@ def create_app(
             acked_seq.extend(pm["acks_sup_ids"])
         if include_sm and smm.get("active_drain_snapshot"):
             sm_g = int(smm["drain_rev"])
+            sm_et = str(smm.get("entry_token") or "")
+            pm_et = str(pm.get("entry_token") or "")
+            entry_matched = (
+                (bool(sm_et) and sm_et == pm_et)
+                or (int(pm["entering_generation_min"]) > 0 and sm_g >= int(pm["entering_generation_min"]))
+            )
             if (
                 pm["exists"]
                 and not pm["err"]
                 and pm["reason"] == "global_stop"
-                and int(pm["entering_generation_min"]) > 0
-                and sm_g >= int(pm["entering_generation_min"])
+                and entry_matched
                 and not hm["err"]
             ):
                 acked_seq.extend(pm["acks_sup_ids"])
@@ -1138,6 +1153,7 @@ def create_app(
         entering_generation_min: int | None = None,
         sup_id: str = "",
         acks_sup_ids: list[str] | None = None,
+        entry_token: str = "",
     ) -> str | None:
         pm = _read_pending_meta_locked()
         if pm["err"] is not None:
@@ -1198,7 +1214,7 @@ def create_app(
                     acked_seq.extend(pm["acks_sup_ids"])
                 acked_list = _dedupe_sup_ids(acked_seq)
                 merged_sup_rev, merged_sup_unk, merged_sup_id = _reconcile_sup_state(sup_entries, set(acked_list))
-                if entering_generation_min is not None and int(entering_generation_min) > 0:
+                if (entering_generation_min is not None and int(entering_generation_min) > 0) or bool(entry_token):
                     out_acks = _dedupe_sup_ids(acks_sup_ids)
                 elif merged_sup_rev > 0 and not merged_sup_unk:
                     out_acks = _dedupe_sup_ids(acked_list, acks_sup_ids)
@@ -1222,6 +1238,8 @@ def create_app(
             doc["acks_sup_ids"] = out_acks
         if entering_generation_min is not None and int(entering_generation_min) > 0:
             doc["entering_generation_min"] = int(entering_generation_min)
+        if entry_token and _validate_sup_id(entry_token):
+            doc["entry_token"] = entry_token
         payload = json.dumps(doc, allow_nan=False, ensure_ascii=True)
         last_exc: Exception | None = None
         try:
@@ -1268,6 +1286,7 @@ def create_app(
         entering_generation_min: int | None = None,
         sup_id: str = "",
         acks_sup_ids: list[str] | None = None,
+        entry_token: str = "",
         is_stop: bool = True,
     ) -> tuple[int, str | None]:
         with _stop_health_lock:
@@ -1308,7 +1327,7 @@ def create_app(
                     _stop_health["sup_id"] = next_sid
                     if next_unk:
                         _stop_health["acks_sup_ids"] = []
-                    elif next_sr > 0 and acks_sup_ids and not (entering_generation_min is not None and int(entering_generation_min) > 0):
+                    elif next_sr > 0 and acks_sup_ids and not (entering_generation_min is not None and int(entering_generation_min) > 0) and not bool(entry_token):
                         _stop_health["acks_sup_ids"] = _dedupe_sup_ids(acked_list, acks_sup_ids)
             gen = int(_stop_pending_state["gen"])
             marker_err = _write_stop_pending_locked(
@@ -1325,6 +1344,7 @@ def create_app(
                 entering_generation_min=entering_generation_min,
                 sup_id=sup_id,
                 acks_sup_ids=acks_sup_ids,
+                entry_token=entry_token,
             )
             return gen, marker_err
 
@@ -1354,6 +1374,7 @@ def create_app(
         hm_drains: list[dict[str, str]] = []
         sm_valid_snap = False
         sm_drain_rev = 0
+        sm_entry_token = ""
         sm_drains: list[dict[str, str]] = []
         sm_valid_drain_msgs: list[str] = []
         drain_sources: list[tuple[int, list[dict[str, str]]]] = []
@@ -1452,6 +1473,7 @@ def create_app(
                 if sm_active and not sm_schema_errs:
                     sm_valid_snap = True
                     sm_drain_rev = int(sm_raw["generation"])
+                    sm_entry_token = str(sm_raw.get("entry_token") or "")
                     sm_drains = _normalize_drain_items(sm_raw["drain_errors"])
                     sm_valid_drain_msgs = list(sm_drain_msgs)
                 elif isinstance(sm_raw, dict) and _validate_drain_list(sm_raw.get("drain_errors")) and sm_raw.get("drain_errors"):
@@ -1495,12 +1517,16 @@ def create_app(
         if sm_valid_snap:
             gen_floor = max(gen_floor, sm_drain_rev)
             sup_gen = max(sup_gen, max(0, sm_drain_rev - 1))
+            pm_et = str(pm.get("entry_token") or "")
+            entry_matched = (
+                (bool(sm_entry_token) and sm_entry_token == pm_et)
+                or (int(pm["entering_generation_min"]) > 0 and sm_drain_rev >= int(pm["entering_generation_min"]))
+            )
             if (
                 pm["exists"]
                 and not pm["err"]
                 and pm["reason"] == "global_stop"
-                and int(pm["entering_generation_min"]) > 0
-                and sm_drain_rev >= int(pm["entering_generation_min"])
+                and entry_matched
                 and "stop_health" not in stage_map
             ):
                 acked_seq.extend(pm["acks_sup_ids"])
@@ -2806,6 +2832,8 @@ def create_app(
                     pre_sup_id = meta["sup_id"] or secrets.token_hex(8)
                 else:
                     pre_sup_id = ""
+                entry_token = secrets.token_hex(8) if not floor_unknown else ""
+                pre_acks = _dedupe_sup_ids(observed_sup_ids, [pre_sup_id] if pre_sup_id else []) if not floor_unknown else None
                 pending_gen, marker_err = _mark_stop_pending(
                     "global_stop",
                     unresolved_drains=carried_drains,
@@ -2820,7 +2848,8 @@ def create_app(
                         else None
                     ),
                     sup_id=pre_sup_id,
-                    acks_sup_ids=(observed_sup_ids if (not floor_unknown and not meta["sm_err"]) else None),
+                    acks_sup_ids=pre_acks,
+                    entry_token=entry_token,
                     is_stop=True,
                 )
                 next_unresolved: list[dict[str, str]] = list(carried_drains)
@@ -2874,6 +2903,7 @@ def create_app(
                             carry_unresolved=carried_drains,
                             min_generation=superseded_gen,
                             drain_rev_floor=int(meta["drain_rev"]),
+                            entry_token=(entry_token or None),
                         )
                         if not isinstance(sm_res, dict):
                             sm_errs.append("safe_mode: invalid safe_mode response")
