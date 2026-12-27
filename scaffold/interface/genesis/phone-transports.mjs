@@ -130,7 +130,7 @@ function createOfflineDemoTransport() {
 
 function createAndroidTransport(bridge) {
   const pending = new Map()
-  let reqSeq = 0, sessionGen = 0, stateEpoch = 0, stopEpoch = 0, stopInFlight = 0, connStatus = 'unpaired'
+  let reqSeq = 0, sessionGen = 0, sessionInFlight = 0, stateEpoch = 0, stopEpoch = 0, stopInFlight = 0, connStatus = 'unpaired'
   try {
     const cfg = typeof bridge.getConfig === 'function' ? JSON.parse(bridge.getConfig()) : null
     connStatus = cfg?.paired ? 'paired' : 'unpaired'
@@ -153,6 +153,7 @@ function createAndroidTransport(bridge) {
   }
   const rejectAllPending = reason => {
     for (const [id, slot] of [...pending.entries()]) {
+      if (slot.op === 'pair' || slot.op === 'unpair') sessionInFlight = Math.max(0, sessionInFlight - 1)
       if (slot.stopOp) stopInFlight = Math.max(0, stopInFlight - 1)
       clearTimeout(slot.timer); pending.delete(id); rejectStale(slot, reason)
     }
@@ -162,13 +163,14 @@ function createAndroidTransport(bridge) {
     const slot = pending.get(reqId)
     if (!slot) return
     pending.delete(reqId); clearTimeout(slot.timer)
+    const isSessionOp = slot.op === 'pair' || slot.op === 'unpair'
+    if (isSessionOp) sessionInFlight = Math.max(0, sessionInFlight - 1)
     if (slot.stopOp) {
       stopInFlight = Math.max(0, stopInFlight - 1)
       if (slot.gen === sessionGen) {
         stopEpoch += 1; stateEpoch += 1; rejectNonStopPending('Superseded by STOP')
       }
     }
-    const isSessionOp = slot.op === 'pair' || slot.op === 'unpair'
     // Fence callbacks for ALL operations (including pair/unpair) from superseded sessions.
     if (slot.gen !== sessionGen) {
       return rejectStale(slot, 'Callback belonged to superseded session')
@@ -181,10 +183,18 @@ function createAndroidTransport(bridge) {
     }
     try {
       const obj = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson
-      if (obj && obj.ok === false) {
+      if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+        if (connStatus !== 'unpaired') connStatus = 'disconnected'
+        return slot.reject(makeBridgeError({status: 'disconnected', error_code: 'invalid_response', error: 'Malformed bridge JSON response'}))
+      }
+      if (obj.ok === false) {
         if (obj.status === 'superseded' || obj.status === 'cancelled') return rejectStale(slot, obj.error)
         if (obj.status && (connStatus !== 'unpaired' || slot.op === 'pair')) connStatus = obj.status
         return slot.reject(makeBridgeError(obj))
+      }
+      if (slot.stopOp && obj.stop_latched !== true && obj.disposition !== 'stopped') {
+        if (connStatus !== 'unpaired') connStatus = 'disconnected'
+        return slot.reject(makeBridgeError({status: 'disconnected', error_code: 'incomplete_stop', error: 'Coordinator STOP response did not confirm stop_latched'}))
       }
       if (slot.op === 'unpair') {
         connStatus = 'unpaired'; stateEpoch += 1; stopEpoch += 1
@@ -216,6 +226,9 @@ function createAndroidTransport(bridge) {
       sessionGen += 1; stateEpoch += 1; stopEpoch += 1
       if (op === 'unpair') connStatus = 'unpaired'
       rejectAllPending('Superseded by newer pair/unpair session')
+      sessionInFlight += 1
+    } else if (sessionInFlight > 0) {
+      return Promise.reject(makeBridgeError({status: 'superseded', stale: true, error_code: 'session_in_flight', error: 'Operation rejected while pair/unpair is in flight'}))
     }
     if (!isSessionOp && !stopOp && stopInFlight > 0) {
       return Promise.reject(makeBridgeError({status: 'superseded', stale: true, error_code: 'stop_in_flight', error: 'Operation rejected while STOP is in flight'}))
@@ -232,6 +245,7 @@ function createAndroidTransport(bridge) {
           const slot = pending.get(reqId)
           if (!slot) return
           pending.delete(reqId)
+          if (isSessionOp) sessionInFlight = Math.max(0, sessionInFlight - 1)
           if (slot.stopOp) {
             stopInFlight = Math.max(0, stopInFlight - 1)
             if (slot.gen === sessionGen) {
@@ -246,6 +260,7 @@ function createAndroidTransport(bridge) {
         try { bridge.callAsync(reqId, op, JSON.stringify(payload)) }
         catch (e) {
           pending.delete(reqId); clearTimeout(timer)
+          if (isSessionOp) sessionInFlight = Math.max(0, sessionInFlight - 1)
           if (stopOp) {
             stopInFlight = Math.max(0, stopInFlight - 1)
             if (myGen === sessionGen) {
@@ -258,6 +273,7 @@ function createAndroidTransport(bridge) {
     }
     return Promise.resolve().then(() => {
       if (myGen !== sessionGen || (!isSessionOp && !stopOp && (myStopEpoch !== stopEpoch || stopInFlight > 0)) || (op === 'getState' && myEpoch !== stateEpoch)) {
+        if (isSessionOp) sessionInFlight = Math.max(0, sessionInFlight - 1)
         if (stopOp) {
           stopInFlight = Math.max(0, stopInFlight - 1)
           if (myGen === sessionGen) {
@@ -276,6 +292,7 @@ function createAndroidTransport(bridge) {
                   : op === 'pair' ? bridge.pair(JSON.stringify(payload))
                     : bridge.unpair?.() ?? '{"ok":true,"status":"unpaired"}'
       } finally {
+        if (isSessionOp) sessionInFlight = Math.max(0, sessionInFlight - 1)
         if (stopOp) {
           stopInFlight = Math.max(0, stopInFlight - 1)
           if (myGen === sessionGen) {
@@ -342,7 +359,8 @@ export function createTransport() {
         }
         connStatus = 'disconnected'; throw makeBridgeError({status: 'disconnected', error_code: 'network_error', error: e.message || 'Disconnected from PC'})
       }
-      const data = await res.json().catch(() => ({}))
+      let data = null, parseOk = true
+      try { data = await res.json() } catch { parseOk = false }
       if (stopOp) { stopInFlight = Math.max(0, stopInFlight - 1); stopEpoch += 1; stateEpoch += 1 }
       if (isSupersededByStop()) {
         throw makeBridgeError({status: 'superseded', stale: true, error_code: 'superseded_by_stop', error: 'Request superseded by STOP'})
@@ -354,6 +372,19 @@ export function createTransport() {
         const mapped = statusFromHttp(res.status, data?.error_code)
         if (mapped) connStatus = mapped
         throw makeBridgeError({status: mapped, error_code: data?.error_code, http_code: res.status, detail: data?.detail || `HTTP ${res.status}`})
+      }
+      if (!parseOk || !data || typeof data !== 'object' || Array.isArray(data)) {
+        connStatus = 'disconnected'
+        throw makeBridgeError({status: 'disconnected', error_code: 'invalid_response', http_code: res.status, detail: 'Malformed Coordinator JSON response'})
+      }
+      if (data.ok === false) {
+        const mapped = statusFromHttp(res.status, data?.error_code) || 'disconnected'
+        connStatus = mapped
+        throw makeBridgeError({status: mapped, error_code: data?.error_code || 'invalid_response', http_code: res.status, detail: data?.detail || data?.error || 'Coordinator rejected request'})
+      }
+      if (stopOp && data.stop_latched !== true && data.disposition !== 'stopped') {
+        connStatus = 'disconnected'
+        throw makeBridgeError({status: 'disconnected', error_code: 'incomplete_stop', http_code: res.status, detail: 'Coordinator STOP response did not confirm stop_latched'})
       }
       if (!stopOp && (data?.stop_latched === true || data?.disposition === 'stopped')) { stopEpoch += 1; stateEpoch += 1 }
       else if (!stopOp && op !== 'getState') stateEpoch += 1

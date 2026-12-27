@@ -25,10 +25,11 @@ export function createPlayer({camera, canvas, room, blocked, worldGround = null,
     },
     jump() { if (ground) { v.y = 7.4; ground = false } }, shake() { hurt = 1 }, push(x, z) { walk(room, p, {x, y: 0, z}, 1, {worldGround, worldBounds}) },
     /** What the crosshair is on: a block, and how far. */
-    aim(far = 7, overrideYaw = null) {
+    aim(far = 7, overrideYaw = null, overridePitch = null) {
       if (typeof overrideYaw === 'number' && Number.isFinite(overrideYaw)) {
+        const usePitch = (typeof overridePitch === 'number' && Number.isFinite(overridePitch)) ? overridePitch : pitch
         aimEye.set(p.x, p.y + EYE, p.z)
-        f3.set(0, 0, -1).applyEuler(aimEuler.set(pitch, overrideYaw, 0))
+        f3.set(0, 0, -1).applyEuler(aimEuler.set(usePitch, overrideYaw, 0))
         return look(room, aimEye, f3, far)
       }
       return look(room, eye, forward, far)

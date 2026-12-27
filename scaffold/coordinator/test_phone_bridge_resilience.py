@@ -19,10 +19,8 @@ from scaffold.harmonia.membrane import Membrane
 
 def _proposal_count(state_dir: Path) -> int:
     conn = sqlite3.connect(str(state_dir / "harmonia.sqlite"))
-    try:
-        return int(conn.execute("SELECT COUNT(*) FROM proposal").fetchone()[0])
-    finally:
-        conn.close()
+    try: return int(conn.execute("SELECT COUNT(*) FROM proposal").fetchone()[0])
+    finally: conn.close()
 
 
 def _proposal_decision(state_dir: Path, pid: str) -> str | None:
@@ -30,8 +28,7 @@ def _proposal_decision(state_dir: Path, pid: str) -> str | None:
     try:
         row = conn.execute("SELECT decision FROM proposal WHERE id = ?", (pid,)).fetchone()
         return str(row[0]) if row else None
-    finally:
-        conn.close()
+    finally: conn.close()
 
 
 def test_h1_deep_focus_refuses_deferred_approval_and_recovers_in_light_work(tmp_path: Path):
@@ -40,10 +37,8 @@ def test_h1_deep_focus_refuses_deferred_approval_and_recovers_in_light_work(tmp_
     _pair_device(desktop, companion, signer, pub_hex, "p-h1")
 
     m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
-    try:
-        m.set_biological_state(mode="deep_focus", actor="user")
-    finally:
-        m.close()
+    try: m.set_biological_state(mode="deep_focus", actor="user")
+    finally: m.close()
 
     body = json.dumps({"text": "send note", "idempotency_key": "h1-df"}).encode()
     r = companion.post("/api/v4/phone/command", content=body, headers=_sign_headers(signer, "p-h1", "POST", "/api/v4/phone/command", body, nonce="h1-n1"))
@@ -52,10 +47,8 @@ def test_h1_deep_focus_refuses_deferred_approval_and_recovers_in_light_work(tmp_
     assert _proposal_count(state_dir) == 1, "must not submit second fallback proposal when fw proposal is already batched"
 
     m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
-    try:
-        m.set_biological_state(mode="light_work", actor="user")
-    finally:
-        m.close()
+    try: m.set_biological_state(mode="light_work", actor="user")
+    finally: m.close()
 
     b2 = json.dumps({"text": "send note", "idempotency_key": "h1-lw"}).encode()
     r2 = companion.post("/api/v4/phone/command", content=b2, headers=_sign_headers(signer, "p-h1", "POST", "/api/v4/phone/command", b2, nonce="h1-n2"))
@@ -82,8 +75,7 @@ def test_h2_transient_phone_store_failure_recovers_delivered_proposal(tmp_path: 
     pdb = state_dir / "phone_companion.sqlite"
     conn = sqlite3.connect(str(pdb))
     conn.execute("CREATE TRIGGER block_upd BEFORE UPDATE ON phone_tasks BEGIN SELECT RAISE(ABORT, 'transient'); END")
-    conn.commit()
-    conn.close()
+    conn.commit(); conn.close()
 
     ba = json.dumps({"task_id": task["task_id"], "decision": "approve", "revision": 1}).encode()
     r_fail = companion.post("/api/v4/phone/approve", content=ba, headers=_sign_headers(signer, "p-h2", "POST", "/api/v4/phone/approve", ba, nonce="h2-a1"))
@@ -91,9 +83,7 @@ def test_h2_transient_phone_store_failure_recovers_delivered_proposal(tmp_path: 
     assert _proposal_decision(state_dir, pid) == "delivered", "proposal must stay delivered (not consumed) on phone write failure"
 
     conn = sqlite3.connect(str(pdb))
-    conn.execute("DROP TRIGGER block_upd")
-    conn.commit()
-    conn.close()
+    conn.execute("DROP TRIGGER block_upd"); conn.commit(); conn.close()
 
     r_ok = companion.post("/api/v4/phone/approve", content=ba, headers=_sign_headers(signer, "p-h2", "POST", "/api/v4/phone/approve", ba, nonce="h2-a2"))
     assert r_ok.status_code == 200 and r_ok.json()["task"]["state"] == "active", r_ok.text
@@ -256,17 +246,14 @@ def test_r4_p1_invalid_control_char_rejected_and_quarantined(tmp_path: Path):
         "VALUES('bad-1','eff-1',1,'k-bad',?,'bench','tool-bench','queued',0,1,1.0,1.0)",
         ("\x7f",),
     )
-    conn.commit()
-    conn.close()
-
+    conn.commit(); conn.close()
     assert companion.get("/api/v4/phone/state", headers=_sign_headers(signer, "p-r4c", "GET", "/api/v4/phone/state", b"", nonce="r4c-s")).status_code == 200
     b_ok = json.dumps({"text": "Draft valid note", "idempotency_key": "r4c-ok"}).encode()
     assert companion.post("/api/v4/phone/command", content=b_ok, headers=_sign_headers(signer, "p-r4c", "POST", "/api/v4/phone/command", b_ok, nonce="r4c-ok")).status_code == 200
     assert companion.post("/api/v4/phone/resume", content=b"{}", headers=_sign_headers(signer, "p-r4c", "POST", "/api/v4/phone/resume", b"{}", nonce="r4c-res")).status_code == 200
     assert companion.post("/api/v4/phone/stop", content=b"{}", headers=_sign_headers(signer, "p-r4c", "POST", "/api/v4/phone/stop", b"{}", nonce="r4c-st")).status_code == 200
     conn = sqlite3.connect(str(state_dir / "phone_companion.sqlite"))
-    flag = conn.execute("SELECT sync_pending FROM phone_tasks WHERE task_id='bad-1'").fetchone()[0]
-    conn.close()
+    flag = conn.execute("SELECT sync_pending FROM phone_tasks WHERE task_id='bad-1'").fetchone()[0]; conn.close()
     assert flag == -1, f"poisoned row must be quarantined (sync_pending=-1), got {flag}"
 
 
@@ -426,9 +413,72 @@ def test_r5_p1_harmonia_latch_sensor_vault_and_quarantine_and_history(tmp_path: 
     assert "recorded" in kinds and "phone_stopped" in kinds, f"expected recorded + phone_stopped events, got {kinds}"
     ps = PhoneCompanionStore(state_dir2 / "phone_companion.sqlite")
     row = ps.get_by_idempotency_key("r5-hist")[0]
-    reconcile_coordinator_task({"open_tasks": lambda: TaskStore(state_dir2 / "tasks.sqlite")}, ps, row, "p-r5b", event_kind="phone_stopped", detail={"state": "stopped", "revision": 2, "decision": "stop"})
+    reconcile_coordinator_task({"open_tasks": lambda: TaskStore(state_dir2)}, ps, row, "p-r5b", event_kind="phone_stopped", detail={"state": "stopped", "revision": 2, "decision": "stop"})
     hrec2 = next(x for x in desktop2.get("/api/tasks", headers=USER_HDR).json()["tasks"] if x["id"] == hrec["id"])
     assert hrec2["rev"] == hrec["rev"] and len(hrec2["events"]) == len(hrec["events"])
+
+
+def test_r6_stop_perm_val_real_vault_barge_in_and_quarantine(tmp_path: Path):
+    """Round 6 regressions: P1-1 perm/val on harmonia stop, P1-2 real CommsVault.lock error, P1-3 voice barge-in/command stop, P2-1 quarantine excluded."""
+    from scaffold.stage6.comms_vault import CommsVault
+
+    _, desktop, companion, _, state_dir = _make_app_and_clients(tmp_path, "r6_all")
+    signer, pub_hex = _new_device_key()
+    _pair_device(desktop, companion, signer, pub_hex, "p-r6")
+
+    # P1-1: PermissionError & ValueError from Membrane.override on user harmonia stop still run phone stop hooks and return 503
+    for i, exc in enumerate((PermissionError("perm boom"), ValueError("val boom"))):
+        if i:
+            m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
+            try: m.clear_stop(actor="user")
+            finally: m.close()
+        b = json.dumps({"text": f"Inspect p11-{i}", "idempotency_key": f"r6-p11-{i}"}).encode()
+        assert companion.post("/api/v4/phone/command", content=b, headers=_sign_headers(signer, "p-r6", "POST", "/api/v4/phone/command", b, nonce=f"r6-p11c-{i}")).status_code == 200
+        with patch.object(Membrane, "override", side_effect=exc):
+            r = desktop.post("/api/harmonia/override", headers=USER_HDR, json={"kind": "stop"})
+        assert r.status_code == 503 and r.json()["error_code"] == "incomplete_stop" and any("membrane_stop:" in e for e in r.json()["errors"]), r.text
+        assert companion.get("/api/v4/phone/state", headers=_sign_headers(signer, "p-r6", "GET", "/api/v4/phone/state", b"", nonce=f"r6-p11s-{i}")).json()["active_task"] is None
+
+    # P1-2: Real F13 CommsVault.lock() failure propagates through lock_all_vaults -> 503 and retains vault until retry succeeds
+    assert desktop.post("/api/f13/comms/vault/unlock", json={"passphrase": "r6-test-passphrase-vault"}, headers=USER_HDR).status_code == 200
+    with patch.object(CommsVault, "lock", side_effect=OSError("real vault fail")):
+        for ep, payload in (("/api/stop", {}), ("/api/harmonia/override", {"kind": "stop"}), ("/api/voice/barge-in", {})):
+            rv = desktop.post(ep, headers=USER_HDR, json=payload)
+            assert rv.status_code == 503 and rv.json()["incomplete"] is True and any("vault_lock:" in e for e in rv.json()["errors"]), f"{ep}: {rv.text}"
+    assert desktop.post("/api/stop", headers=USER_HDR).status_code == 200
+    assert desktop.get("/api/f13/comms/contacts", headers=USER_HDR).status_code == 423, "retained vault must lock cleanly on retry"
+
+    # P1-3: voice barge-in AND voice command 'stop' stop active phone task and drop waiting approval
+    m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
+    try: m.clear_stop(actor="user")
+    finally: m.close()
+    for lbl, call in (("barge_in", lambda: desktop.post("/api/voice/barge-in", headers=USER_HDR, json={})), ("voice_cmd", lambda: desktop.post("/api/voice/command", headers=USER_HDR, json={"text": "stop", "from_voice": False}))):
+        m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
+        try: m.clear_stop(actor="user")
+        finally: m.close()
+        bv = json.dumps({"text": f"send note {lbl}", "idempotency_key": f"r6-{lbl}"}).encode()
+        tv = companion.post("/api/v4/phone/command", content=bv, headers=_sign_headers(signer, "p-r6", "POST", "/api/v4/phone/command", bv, nonce=f"r6-c-{lbl}")).json()["task"]
+        assert call().status_code == 200
+        assert companion.get("/api/v4/phone/state", headers=_sign_headers(signer, "p-r6", "GET", "/api/v4/phone/state", b"", nonce=f"r6-s-{lbl}")).json()["active_task"] is None
+        assert _proposal_decision(state_dir, str(tv["firewall_proposal_id"])) == "dropped"
+
+    # P2-1: Quarantined queued row is excluded from queue_depth, preview, and resume promotion
+    m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
+    try: m.clear_stop(actor="user")
+    finally: m.close()
+    conn = sqlite3.connect(str(state_dir / "phone_companion.sqlite"))
+    conn.execute("INSERT INTO phone_tasks(task_id,effect_id,revision,idempotency_key,text,tool_form,active_form,state,needs_approval,sync_pending,created_at,updated_at) VALUES('q-bad','e-q',1,'k-q',?,'bench','tool-bench','queued',0,1,0.5,0.5)", ("\x7f",))
+    conn.commit(); conn.close()
+    assert companion.get("/api/v4/phone/state", headers=_sign_headers(signer, "p-r6", "GET", "/api/v4/phone/state", b"", nonce="r6-q1")).status_code == 200
+    bg = json.dumps({"text": "Draft good task", "idempotency_key": "r6-good"}).encode()
+    tg = companion.post("/api/v4/phone/command", content=bg, headers=_sign_headers(signer, "p-r6", "POST", "/api/v4/phone/command", bg, nonce="r6-q2")).json()
+    assert tg["task"]["state"] == "active" and tg["queue_depth"] == 0 and tg["queued_preview"] == []
+    assert companion.post("/api/v4/phone/stop", content=b"{}", headers=_sign_headers(signer, "p-r6", "POST", "/api/v4/phone/stop", b"{}", nonce="r6-q3")).status_code == 200
+    m = Membrane(state_dir / "harmonia.sqlite", state_dir / "notes")
+    try: m.clear_stop(actor="user")
+    finally: m.close()
+    res = companion.post("/api/v4/phone/resume", content=b"{}", headers=_sign_headers(signer, "p-r6", "POST", "/api/v4/phone/resume", b"{}", nonce="r6-q4")).json()
+    assert res["promoted_task"] is None and res["queue_depth"] == 0, res
 
 
 if __name__ == "__main__":

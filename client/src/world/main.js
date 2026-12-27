@@ -649,7 +649,9 @@ async function start() {
   }
   paintWorldBar()
 
-  const aimBlock = (far = 6) => player.aim(far, stage.is2D ? effectiveViewYaw(player.yaw, stage.viewMode) : null)
+  const aimBlock = (far = 6) => stage.is2D
+    ? player.aim(far, effectiveViewYaw(player.yaw, stage.viewMode), stage.viewMode === 'fp2d' ? 0 : null)
+    : player.aim(far)
   function hit() {
     if (spellMode) return castCurrentSpell()
     if (gate.mode === 'COMBAT' || foes.near(player.p) && foes.list().length) return strike()

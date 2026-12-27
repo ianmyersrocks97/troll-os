@@ -211,6 +211,22 @@ test('Live Coordinator /phone (390x844): command, queue, approval, STOP', async 
   assert.equal(resHits, 1, 'overlapping resume must not reach network during STOP')
   assert.equal(await p.textContent('#conn-pill'), 'STOPPED · Disconnected', 'delayed resume after 503 incomplete_stop must not restore PC Local')
   assert.notEqual(await p.textContent('#caption'), 'STALE_FAIL_STOP_RES')
+
+  // P2-2: HTTP 200 with ok:false, malformed JSON, or missing stop_latched must reject and never report PC Local
+  for (const [label, body] of [
+    ['ok_false', JSON.stringify({ok: false, error: 'bad stop'})],
+    ['bad_json', 'not-json{'],
+    ['missing_latch', JSON.stringify({ok: true})],
+  ]) {
+    const badStop = route => route.fulfill({status: 200, contentType: 'application/json', body})
+    await p.route('**/api/v4/phone/stop', badStop)
+    await p.click('#btn-stop')
+    await p.waitForFunction(() => document.getElementById('conn-pill')?.textContent !== 'PC Local', {timeout: 5000})
+    await p.waitForTimeout(80)
+    await p.unroute('**/api/v4/phone/stop', badStop)
+    assert.notEqual(await p.textContent('#conn-pill'), 'PC Local', `HTTP 200 STOP (${label}) must never report PC Local`)
+    assert.match(await p.textContent('#conn-pill'), /Disconnected/, `HTTP 200 STOP (${label}) must show Disconnected`)
+  }
 })
 
 test('Live Coordinator /world-lite (1180x740): CPU 2.5D mode loads and empty live tasks clear demo work', async t => {

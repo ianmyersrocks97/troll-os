@@ -70,30 +70,34 @@ public final class CompanionBridgeTest {
         byte[] nonCanonicalY = new byte[32];
         Arrays.fill(nonCanonicalY, (byte) 0xff);
         nonCanonicalY[31] = 0x7f;
-        check(!Ed25519Mini.verify(nonCanonicalY, new byte[0], new byte[64]), "non-canonical pubkey accepted");
+        check(!Ed25519Jca.verify(nonCanonicalY, new byte[0], new byte[64]), "non-canonical pubkey accepted");
 
-        byte[] seed = Ed25519Mini.fromHex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60");
-        Ed25519Mini kp = new Ed25519Mini(seed);
+        byte[] seed = Ed25519Jca.fromHex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60");
+        byte[] pub = Ed25519Jca.fromHex("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a");
+        Ed25519Jca kp = new Ed25519Jca(seed, pub);
         byte[] sig = kp.sign(new byte[0]);
         byte[] badS = Arrays.copyOf(sig, 64);
         Arrays.fill(badS, 32, 64, (byte) 0xff);
-        check(!Ed25519Mini.verify(kp.publicKey, new byte[0], badS), "S >= L signature accepted");
+        check(!Ed25519Jca.verify(kp.publicKey, new byte[0], badS), "S >= L signature accepted");
         byte[] badR = Arrays.copyOf(sig, 64);
         badR[0] ^= 1;
-        check(!Ed25519Mini.verify(kp.publicKey, new byte[0], badR), "flipped R accepted");
+        check(!Ed25519Jca.verify(kp.publicKey, new byte[0], badR), "flipped R accepted");
         byte[] badPub = Arrays.copyOf(kp.publicKey, 32);
         badPub[0] ^= 1;
-        check(!Ed25519Mini.verify(badPub, new byte[0], sig), "flipped pubkey accepted");
+        check(!Ed25519Jca.verify(badPub, new byte[0], sig), "flipped pubkey accepted");
+        Ed25519Jca gen = Ed25519Jca.generate();
+        byte[] msg = "jca-roundtrip".getBytes(StandardCharsets.UTF_8);
+        check(Ed25519Jca.verify(gen.publicKey, msg, gen.sign(msg)), "generated JCA keypair must verify");
     }
 
     private static void checkVector(String name, String seedHex, String pubHex, String msgHex, String sigHex) {
-        Ed25519Mini kp = new Ed25519Mini(Ed25519Mini.fromHex(seedHex));
-        byte[] msg = msgHex.isEmpty() ? new byte[0] : Ed25519Mini.fromHex(msgHex);
+        Ed25519Jca kp = new Ed25519Jca(Ed25519Jca.fromHex(seedHex), Ed25519Jca.fromHex(pubHex));
+        byte[] msg = msgHex.isEmpty() ? new byte[0] : Ed25519Jca.fromHex(msgHex);
         check(kp.publicKeyHex().equals(pubHex), name + " pub mismatch: " + kp.publicKeyHex());
         String sig = kp.signHex(msg);
         check(sig.equals(sigHex), name + " sig mismatch: " + sig);
-        check(Ed25519Mini.verify(kp.publicKey, msg, Ed25519Mini.fromHex(sig)), name + " verify failed");
-        check(!Ed25519Mini.verify(kp.publicKey, "x".getBytes(StandardCharsets.UTF_8), Ed25519Mini.fromHex(sig)), name + " tampered accepted");
+        check(Ed25519Jca.verify(kp.publicKey, msg, Ed25519Jca.fromHex(sig)), name + " verify failed");
+        check(!Ed25519Jca.verify(kp.publicKey, "x".getBytes(StandardCharsets.UTF_8), Ed25519Jca.fromHex(sig)), name + " tampered accepted");
     }
 
     private static void testEndpointPolicy() throws Exception {
@@ -251,6 +255,44 @@ public final class CompanionBridgeTest {
         }
     }
 
+    private static void testBridgeSessionGate() throws Exception {
+        // P1-4 & P1-5: Typed STOP classification, pairing-transition blocking, timeout/destroy invalidation, failed-STOP fence
+        check(BridgeSessionGate.isStopOperation("stop", "{}"), "stop op");
+        check(BridgeSessionGate.isStopOperation("sendCommand", "{\"text\":\"STOP\"}"), "typed STOP");
+        check(BridgeSessionGate.isStopOperation("sendCommand", "{\"text\":\"  emergency stop! \"}"), "typed emergency stop");
+        check(BridgeSessionGate.isStopOperation("sendCommand", "{\"text\":\"halt.\"}"), "typed halt");
+        check(!BridgeSessionGate.isStopOperation("sendCommand", "{\"text\":\"Draft stop notes\"}"), "non-stop text");
+
+        BridgeSessionGate g = new BridgeSessionGate();
+        BridgeSessionGate.Ticket pairT = g.admit("pair", "{}");
+        boolean blockedDuringPair = false;
+        try { g.admit("sendCommand", "{\"text\":\"hello\"}"); }
+        catch (CoordinatorBridge.SupersededException ex) { blockedDuringPair = true; }
+        check(blockedDuringPair, "command during unresolved pair must be rejected");
+        boolean stopBlockedDuringPair = false;
+        try { g.admit("stop", "{}"); }
+        catch (CoordinatorBridge.SupersededException ex) { stopBlockedDuringPair = true; }
+        check(stopBlockedDuringPair, "stop during unresolved pair must be rejected");
+        pairT.invalidateOnTimeout();
+        check(!pairT.isCurrent(), "timed-out pair ticket must permanently lose commit authority");
+
+        // Pre-STOP command fenced across failed STOP (finish without latching)
+        BridgeSessionGate.Ticket cmdT = g.admit("sendCommand", "{\"text\":\"hi\"}");
+        check(cmdT.isCurrent(), "cmd current before stop");
+        BridgeSessionGate.Ticket stopT = g.admit("sendCommand", "{\"text\":\"STOP\"}");
+        check(!cmdT.isCurrent(), "cmd superseded while stop in flight");
+        stopT.finish();
+        check(!cmdT.isCurrent(), "cmd stays superseded even after failed STOP settles");
+
+        // Destroy permanently invalidates tickets and blocks new admissions
+        BridgeSessionGate.Ticket liveT = g.admit("sendCommand", "{\"text\":\"after\"}");
+        g.destroy();
+        check(!liveT.isCurrent(), "destroy must invalidate active ticket");
+        boolean afterDestroy = false;
+        try { g.admit("pair", "{}"); } catch (CoordinatorBridge.SupersededException ex) { afterDestroy = true; }
+        check(afterDestroy, "admit after destroy must throw SupersededException");
+    }
+
     public static void main(String[] args) throws Exception {
         testRfc8032Vectors();
         testEndpointPolicy();
@@ -258,6 +300,7 @@ public final class CompanionBridgeTest {
         testResponseSizeCap();
         testPairingCommitFence();
         testQueuedCommandCannotCrossSessions();
+        testBridgeSessionGate();
         if (args.length >= 6 && "--live".equals(args[0])) {
             String baseUrl = args[1], certSha = args[2], chId = args[3], nonce = args[4], secret = args[5];
             // 1) Wrong certificate pin MUST fail TLS handshake before sending pairing_secret

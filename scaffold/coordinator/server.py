@@ -1215,38 +1215,19 @@ def create_app(
                     res = m.override(body.get("kind", ""), body.get("provenance_id"), rule_id=body.get("rule_id"), actor=actor)
                 finally:
                     m.close()
-            except PermissionError as exc:
-                raise HTTPException(status_code=403, detail=str(exc))
-            except ValueError as exc:
-                raise HTTPException(status_code=400, detail=str(exc))
             except Exception as exc:
                 stage_errors.append(f"membrane_stop: {type(exc).__name__}: {exc}")
-            # M4: Stop halts active running batches immediately; never skip phone shutdown on earlier failures.
-            try:
-                ts = open_tasks()
-                try:
-                    for t in ts.list_tasks():
-                        if (t.get("run") or {}).get("state") == "running":
-                            ts.pause_batch(t["id"])
-                finally:
-                    ts.close()
-            except Exception as exc:
-                stage_errors.append(f"pause_tasks: {type(exc).__name__}: {exc}")
-            sensor_res = _kill_sensors_safe("harmonia_stop")
-            if not isinstance(sensor_res, dict) or sensor_res.get("killed") is not True or sensor_res.get("error"):
-                err_msg = sensor_res.get("error") if isinstance(sensor_res, dict) else "invalid sensor response"
-                stage_errors.append(f"sensors: {err_msg or 'sensor kill failed'}")
-            stage_errors.extend(_lock_f13_vaults_safe("harmonia_stop"))
-            phone_stop_res = _run_phone_stop_hooks()
-            all_errors = [*stage_errors, *list(phone_stop_res.get("errors") or [])]
+            # M4: Stop halts active running batches immediately; never skip shutdown stages on any membrane failure.
+            stages = _complete_stop_stages("harmonia_stop", pause_tasks=True)
+            all_errors = [*stage_errors, *stages["errors"]]
             incomplete = bool(all_errors)
             res = {
                 **res,
                 "ok": not incomplete,
                 "incomplete": incomplete,
                 "errors": all_errors,
-                "sensors": sensor_res,
-                "phone_stop": {**phone_stop_res, "incomplete": incomplete, "errors": all_errors},
+                "sensors": stages["sensors"],
+                "phone_stop": {**stages["phone_stop"], "incomplete": incomplete, "errors": all_errors},
             }
             hub.publish({"type": "override", "result": res})
             if incomplete:
@@ -1352,6 +1333,37 @@ def create_app(
                 errors.append(f"{type(exc).__name__}: {exc}")
         return {"stopped_tasks_count": stopped_total, "incomplete": bool(errors), "errors": errors}
 
+    def _complete_stop_stages(reason: str, *, pause_tasks: bool = True) -> dict[str, Any]:
+        stage_errors: list[str] = []
+        paused: list[str] = []
+        if pause_tasks:
+            try:
+                ts = open_tasks()
+                try:
+                    for t in ts.list_tasks():
+                        if (t.get("run") or {}).get("state") == "running":
+                            ts.pause_batch(t["id"])
+                            paused.append(t["id"])
+                finally:
+                    ts.close()
+            except Exception as exc:
+                stage_errors.append(f"pause_tasks: {type(exc).__name__}: {exc}")
+        sensor_res = _kill_sensors_safe(reason)
+        if not isinstance(sensor_res, dict) or sensor_res.get("killed") is not True or sensor_res.get("error"):
+            err_msg = sensor_res.get("error") if isinstance(sensor_res, dict) else "invalid sensor response"
+            stage_errors.append(f"sensors: {err_msg or 'sensor kill failed'}")
+        stage_errors.extend(_lock_f13_vaults_safe(reason))
+        phone_stop_res = _run_phone_stop_hooks()
+        all_errors = [*stage_errors, *list(phone_stop_res.get("errors") or [])]
+        incomplete = bool(all_errors)
+        return {
+            "paused_tasks": paused,
+            "sensors": sensor_res,
+            "phone_stop": {**phone_stop_res, "incomplete": incomplete, "errors": all_errors},
+            "incomplete": incomplete,
+            "errors": all_errors,
+        }
+
     def _execute_global_stop() -> dict[str, Any]:
         _f17_gates.close_motion("global_stop")  # F17 B17: before _do_stop, which can raise
         stage_errors: list[str] = []
@@ -1373,13 +1385,8 @@ def create_app(
             sm_res = _get_v4_safe_mode().enter_safe_mode(reason="user_stop", actor="user")
         except Exception as exc:
             stage_errors.append(f"safe_mode: {type(exc).__name__}: {exc}")
-        sensor_res = _kill_sensors_safe("global_stop")
-        if not isinstance(sensor_res, dict) or sensor_res.get("killed") is not True or sensor_res.get("error"):
-            err_msg = sensor_res.get("error") if isinstance(sensor_res, dict) else "invalid sensor response"
-            stage_errors.append(f"sensors: {err_msg or 'sensor kill failed'}")
-        stage_errors.extend(_lock_f13_vaults_safe("global_stop"))
-        phone_stop_res = _run_phone_stop_hooks()
-        all_errors = [*stage_errors, *list(phone_stop_res.get("errors") or [])]
+        stages = _complete_stop_stages("global_stop", pause_tasks=bool(stage_errors))
+        all_errors = [*stage_errors, *stages["errors"]]
         incomplete = bool(all_errors)
         return {
             **res,
@@ -1387,8 +1394,8 @@ def create_app(
             "incomplete": incomplete,
             "errors": all_errors,
             "safe_mode": sm_res,
-            "sensors": sensor_res,
-            "phone_stop": {**phone_stop_res, "incomplete": incomplete, "errors": all_errors},
+            "sensors": stages["sensors"],
+            "phone_stop": {**stages["phone_stop"], "incomplete": incomplete, "errors": all_errors},
         }
 
     @app.post("/api/stop")
@@ -2076,6 +2083,7 @@ def create_app(
         stopping = match is not None and match.command == "stop"
         if stopping:
             _f17_gates.close_motion("voice_stop")
+        stop_stages_ran = False
         try:
             from scaffold.gateway.vram_swap import enter_voice_priority
             with enter_voice_priority():
@@ -2084,20 +2092,18 @@ def create_app(
                     membrane=m, free_text_handler=_offline_free_text_reply,
                 )
         finally:
-            if stopping:
-                sensors = _kill_sensors_safe("voice_stop")
+            if stopping and not stop_stages_ran:
+                _complete_stop_stages("voice_stop", pause_tasks=True)
+                stop_stages_ran = True
         if res.get("command") == "stop":
-            res["sensors"] = sensors if stopping else _kill_sensors_safe("voice_stop")
-            ts = open_tasks()
-            paused: list[str] = []
-            try:
-                for t in ts.list_tasks():
-                    if (t.get("run") or {}).get("state") == "running":
-                        ts.pause_batch(t["id"])
-                        paused.append(t["id"])
-            finally:
-                ts.close()
-            res["paused_tasks"] = paused
+            stages = _complete_stop_stages("voice_stop", pause_tasks=True) if not stop_stages_ran else None
+            if stages is not None:
+                stop_stages_ran = True
+                res["sensors"] = stages["sensors"]
+                res["paused_tasks"] = stages["paused_tasks"]
+                res["phone_stop"] = stages["phone_stop"]
+                res["incomplete"] = stages["incomplete"]
+                res["errors"] = stages["errors"]
         return res
 
     @app.post("/api/voice/command")
@@ -2136,7 +2142,10 @@ def create_app(
                     "command": res.get("command"),
                 },
             })
-            return {"ok": True, **res, "rotation": cs["rotation"], "spoken_summary": spoken_summary}
+            payload_out = {"ok": not bool(res.get("incomplete")), **res, "rotation": cs["rotation"], "spoken_summary": spoken_summary}
+            if res.get("incomplete"):
+                return JSONResponse(status_code=503, content={**payload_out, "error_code": "incomplete_stop", "detail": "Voice STOP shutdown was incomplete"}, headers={"Cache-Control": "no-store"})
+            return payload_out
         finally:
             m.close()
 
@@ -2164,7 +2173,10 @@ def create_app(
             cs = m.control_state()
             hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "rotation": cs["rotation"],
                                                        "command": res.get("command")}})
-            return {"ok": True, **res, "persisted_audio": False, "rotation": cs["rotation"]}
+            payload_out = {"ok": not bool(res.get("incomplete")), **res, "persisted_audio": False, "rotation": cs["rotation"]}
+            if res.get("incomplete"):
+                return JSONResponse(status_code=503, content={**payload_out, "error_code": "incomplete_stop", "detail": "Voice utterance STOP shutdown was incomplete"}, headers={"Cache-Control": "no-store"})
+            return payload_out
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
         finally:
@@ -2251,24 +2263,36 @@ def create_app(
         _f17_gates.close_motion("barge_in_stop")  # F17 B17: before the body read and the Membrane
         body = await _read_json_dict(request, allow_empty=True)
         _sync_voice_selection(body)
-        m = open_membrane()
+        stage_errors: list[str] = []
+        res: dict[str, Any] = {"stopped": False, "state": voice_ctrl.state, "active_selection": voice_ctrl.active_selection}
         try:
-            res = voice_ctrl.barge_in_stop(membrane=m)
-        finally:
-            m.close()
-        ts = open_tasks()
-        paused: list[str] = []
-        try:
-            for t in ts.list_tasks():
-                if (t.get("run") or {}).get("state") == "running":
-                    ts.pause_batch(t["id"])
-                    paused.append(t["id"])
-        finally:
-            ts.close()
-        sensor_res = _kill_sensors_safe("barge_in_stop")
-        out = {"ok": True, **res, "paused_tasks": paused, "sensors": sensor_res}
+            m = open_membrane()
+            try:
+                res = voice_ctrl.barge_in_stop(membrane=m)
+            finally:
+                m.close()
+        except Exception as exc:
+            stage_errors.append(f"barge_in: {type(exc).__name__}: {exc}")
+        stages = _complete_stop_stages("barge_in_stop", pause_tasks=True)
+        all_errors = [*stage_errors, *stages["errors"]]
+        incomplete = bool(all_errors)
+        out = {
+            "ok": not incomplete,
+            **res,
+            "paused_tasks": stages["paused_tasks"],
+            "sensors": stages["sensors"],
+            "phone_stop": {**stages["phone_stop"], "incomplete": incomplete, "errors": all_errors},
+            "incomplete": incomplete,
+            "errors": all_errors,
+        }
         hub.publish({"type": "stop", "result": out})
         hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state}})
+        if incomplete:
+            return JSONResponse(
+                status_code=503,
+                content={**out, "error_code": "incomplete_stop", "detail": "Voice barge-in STOP shutdown was incomplete"},
+                headers={"Cache-Control": "no-store"},
+            )
         return out
 
     @app.post("/api/voice/mic")
@@ -6943,7 +6967,10 @@ def create_app(
         errs: list[str] = []
         for fn in list(_f13_vault_lockers):
             try:
-                fn(reason)
+                out = fn(reason)
+                if isinstance(out, dict) and (out.get("ok") is False or out.get("errors") or out.get("failed_profiles")):
+                    sub = out.get("errors") or [f"{k}: {v}" for k, v in (out.get("failed_profiles") or {}).items()]
+                    errs.extend(f"vault_lock: {e}" for e in (sub or ["vault lock reported failure"]))
             except Exception as exc:
                 errs.append(f"vault_lock: {type(exc).__name__}: {exc}")
         return errs

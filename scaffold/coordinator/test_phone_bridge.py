@@ -326,13 +326,14 @@ def test_encrypted_phone_storage_and_od14_guards(tmp_path: Path):
 
 
 def test_cross_language_java_companion_tls_roundtrip(tmp_path: Path):
-    """Real TLS companion listener <-> compiled Java Ed25519Mini/CoordinatorBridge (pinning + HandoffClient)."""
+    """Real TLS companion listener <-> compiled Java Ed25519Jca/BridgeSessionGate/CoordinatorBridge (pinning + HandoffClient)."""
     classes_dir = tmp_path / "java_classes"
     classes_dir.mkdir()
     srcs = [
         REPO_ROOT / "scaffold/android/HandoffClient.java",
-        REPO_ROOT / "scaffold/android-companion/src/dev/hexgenie/companion/Ed25519Mini.java",
+        REPO_ROOT / "scaffold/android-companion/src/dev/hexgenie/companion/Ed25519Jca.java",
         REPO_ROOT / "scaffold/android-companion/src/dev/hexgenie/companion/MiniJson.java",
+        REPO_ROOT / "scaffold/android-companion/src/dev/hexgenie/companion/BridgeSessionGate.java",
         REPO_ROOT / "scaffold/android-companion/src/dev/hexgenie/companion/CoordinatorBridge.java",
         REPO_ROOT / "scaffold/android-companion/test/CompanionBridgeTest.java",
     ]

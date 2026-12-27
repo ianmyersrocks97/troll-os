@@ -196,16 +196,16 @@ class PhoneCompanionStore:
             if existing is not None:
                 task = self._row_to_task(existing)
                 qpos = 0
-                if task["state"] == "queued":
+                if task["state"] == "queued" and task.get("sync_pending", 0) >= 0:
                     qpos = int(conn.execute(
-                        "SELECT COUNT(*) FROM phone_tasks WHERE state = 'queued' AND created_at <= ?",
+                        "SELECT COUNT(*) FROM phone_tasks WHERE state = 'queued' AND sync_pending >= 0 AND created_at <= ?",
                         (task["created_at"],),
                     ).fetchone()[0])
                 conn.execute("COMMIT")
                 return task, "duplicate", qpos
 
-            busy = int(conn.execute("SELECT COUNT(*) FROM phone_tasks WHERE state IN ('active', 'waiting_approval')").fetchone()[0])
-            queued_count = int(conn.execute("SELECT COUNT(*) FROM phone_tasks WHERE state = 'queued'").fetchone()[0])
+            busy = int(conn.execute("SELECT COUNT(*) FROM phone_tasks WHERE state IN ('active', 'waiting_approval') AND sync_pending >= 0").fetchone()[0])
+            queued_count = int(conn.execute("SELECT COUNT(*) FROM phone_tasks WHERE state = 'queued' AND sync_pending >= 0").fetchone()[0])
             if busy == 0 and queued_count == 0:
                 state = "waiting_approval" if needs_appr else "active"
                 active_form = "tool-orb" if needs_appr else shape_id
@@ -233,15 +233,11 @@ class PhoneCompanionStore:
             conn.execute("COMMIT")
             return self._row_to_task(row), disposition, qpos
         except BaseException as exc:
-            try:
-                conn.execute("ROLLBACK")
-            except BaseException:
-                pass
-            if is_db_error(exc):
-                raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+            try: conn.execute("ROLLBACK")
+            except BaseException: pass
+            if is_db_error(exc): raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
             raise
-        finally:
-            conn.close()
+        finally: conn.close()
 
     def set_coordinator_task_id(self, task_id: str, coordinator_task_id: str) -> None:
         conn = self._conn()
@@ -250,15 +246,11 @@ class PhoneCompanionStore:
             conn.execute("UPDATE phone_tasks SET coordinator_task_id = ? WHERE task_id = ?", (coordinator_task_id, task_id))
             conn.execute("COMMIT")
         except BaseException as exc:
-            try:
-                conn.execute("ROLLBACK")
-            except BaseException:
-                pass
-            if is_db_error(exc):
-                raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+            try: conn.execute("ROLLBACK")
+            except BaseException: pass
+            if is_db_error(exc): raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
             raise
-        finally:
-            conn.close()
+        finally: conn.close()
 
     def decide_task(
         self,
@@ -279,6 +271,8 @@ class PhoneCompanionStore:
             row = conn.execute("SELECT * FROM phone_tasks WHERE task_id = ?", (task_id,)).fetchone()
             if row is None:
                 raise KeyError(f"unknown task_id: {task_id}")
+            if int(row["sync_pending"]) < 0:
+                raise ValueError("task is quarantined due to invalid data")
             cur_rev = int(row["revision"])
             if cur_rev != revision:
                 raise ValueError(f"stale revision: expected {cur_rev}, got {revision}")
@@ -315,15 +309,11 @@ class PhoneCompanionStore:
             conn.execute("COMMIT")
             return self._row_to_task(updated), (self._row_to_task(promoted_row) if promoted_row else None)
         except BaseException as exc:
-            try:
-                conn.execute("ROLLBACK")
-            except BaseException:
-                pass
-            if is_db_error(exc):
-                raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+            try: conn.execute("ROLLBACK")
+            except BaseException: pass
+            if is_db_error(exc): raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
             raise
-        finally:
-            conn.close()
+        finally: conn.close()
 
     def resume_queue(self, *, stop_latched: bool) -> dict[str, Any] | None:
         if stop_latched:
@@ -337,22 +327,18 @@ class PhoneCompanionStore:
             conn.execute("COMMIT")
             return self._row_to_task(row) if row is not None else None
         except BaseException as exc:
-            try:
-                conn.execute("ROLLBACK")
-            except BaseException:
-                pass
-            if is_db_error(exc):
-                raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
+            try: conn.execute("ROLLBACK")
+            except BaseException: pass
+            if is_db_error(exc): raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
             raise
-        finally:
-            conn.close()
+        finally: conn.close()
 
     def stop_active(self) -> list[dict[str, Any]]:
         now = time.time()
         conn = self._conn()
         try:
             conn.execute("BEGIN IMMEDIATE")
-            rows = conn.execute("SELECT task_id FROM phone_tasks WHERE state IN ('active', 'waiting_approval')").fetchall()
+            rows = conn.execute("SELECT task_id FROM phone_tasks WHERE state IN ('active', 'waiting_approval') AND sync_pending >= 0").fetchall()
             ids = [str(r["task_id"]) for r in rows]
             stopped: list[dict[str, Any]] = []
             if ids:
@@ -373,9 +359,9 @@ class PhoneCompanionStore:
         finally: conn.close()
 
     def _promote_next_locked(self, conn: Any, now: float) -> str | None:
-        if int(conn.execute("SELECT COUNT(*) FROM phone_tasks WHERE state IN ('active', 'waiting_approval')").fetchone()[0]) > 0:
+        if int(conn.execute("SELECT COUNT(*) FROM phone_tasks WHERE state IN ('active', 'waiting_approval') AND sync_pending >= 0").fetchone()[0]) > 0:
             return None
-        nxt = conn.execute("SELECT * FROM phone_tasks WHERE state = 'queued' ORDER BY created_at ASC, rowid ASC LIMIT 1").fetchone()
+        nxt = conn.execute("SELECT * FROM phone_tasks WHERE state = 'queued' AND sync_pending >= 0 ORDER BY created_at ASC, rowid ASC LIMIT 1").fetchone()
         if nxt is None:
             return None
         next_state = "waiting_approval" if int(nxt["needs_approval"]) else "active"
@@ -395,7 +381,7 @@ class PhoneCompanionStore:
             if row is None:
                 return None
             task = self._row_to_task(row)
-            qpos = int(conn.execute("SELECT COUNT(*) FROM phone_tasks WHERE state = 'queued' AND created_at <= ?", (task["created_at"],)).fetchone()[0]) if task["state"] == "queued" else 0
+            qpos = int(conn.execute("SELECT COUNT(*) FROM phone_tasks WHERE state = 'queued' AND sync_pending >= 0 AND created_at <= ?", (task["created_at"],)).fetchone()[0]) if (task["state"] == "queued" and task.get("sync_pending", 0) >= 0) else 0
             return task, qpos
         except BaseException as exc:
             if is_db_error(exc): raise PhoneStorageError(f"{type(exc).__name__}: {exc}") from exc
@@ -452,13 +438,13 @@ class PhoneCompanionStore:
         conn = self._conn()
         try:
             active_row = conn.execute(
-                "SELECT * FROM phone_tasks WHERE state IN ('active', 'waiting_approval') ORDER BY updated_at DESC LIMIT 1"
+                "SELECT * FROM phone_tasks WHERE state IN ('active', 'waiting_approval') AND sync_pending >= 0 ORDER BY updated_at DESC LIMIT 1"
             ).fetchone()
             queued_rows = conn.execute(
                 "SELECT task_id, text, tool_form, state, needs_approval, created_at FROM phone_tasks "
-                "WHERE state = 'queued' ORDER BY created_at ASC, rowid ASC LIMIT 8"
+                "WHERE state = 'queued' AND sync_pending >= 0 ORDER BY created_at ASC, rowid ASC LIMIT 8"
             ).fetchall()
-            queue_depth = int(conn.execute("SELECT COUNT(*) FROM phone_tasks WHERE state = 'queued'").fetchone()[0])
+            queue_depth = int(conn.execute("SELECT COUNT(*) FROM phone_tasks WHERE state = 'queued' AND sync_pending >= 0").fetchone()[0])
             receipt_rows = conn.execute(
                 "SELECT * FROM phone_tasks WHERE state IN ('completed', 'rejected', 'stopped') ORDER BY updated_at DESC LIMIT 5"
             ).fetchall()

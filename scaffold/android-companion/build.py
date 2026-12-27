@@ -32,8 +32,9 @@ JAVA = JDK / "bin/java.exe"
 JAVAC = JDK / "bin/javac.exe"
 SYSTEM = Path(os.environ["SystemRoot"]) / "System32"
 SRCS = [
-    HERE / "src/dev/hexgenie/companion/Ed25519Mini.java",
+    HERE / "src/dev/hexgenie/companion/Ed25519Jca.java",
     HERE / "src/dev/hexgenie/companion/MiniJson.java",
+    HERE / "src/dev/hexgenie/companion/BridgeSessionGate.java",
     HERE / "src/dev/hexgenie/companion/CoordinatorBridge.java",
     HERE / "src/dev/hexgenie/companion/SingleGenieActivity.java",
     HANDOFF_SRC / "HandoffClient.java",
@@ -80,7 +81,7 @@ def compile_dex(tmp: Path) -> bytes:
     boot = os.pathsep.join([str(TOOLS / "core-lambda-stubs.jar"), str(PLATFORM)])
     run(JAVAC, "-encoding", "UTF-8", "-proc:none", "-source", "8", "-target", "8",
         "-bootclasspath", boot, "-d", classes, *SRCS)
-    java("-cp", TOOLS / "lib/d8.jar", "com.android.tools.r8.D8", "--min-api", "26",
+    java("-cp", TOOLS / "lib/d8.jar", "com.android.tools.r8.D8", "--min-api", "33",
          "--lib", PLATFORM, "--output", dex, *sorted(classes.rglob("*.class")))
     return (dex / "classes.dex").read_bytes()
 
@@ -158,7 +159,7 @@ def verify(apk: Path, html: bytes, identity: str):
     sig = java("-jar", JAR, "verify", "--verbose", "--print-certs", apk).decode("utf-8", "replace")
     if re.findall(r"Signer #\d+ certificate SHA-256 digest: ([0-9a-f]+)", sig) != [identity]:
         raise ValueError("APK signer mismatch")
-    for v in (2, 3):
+    for v in (3,):
         if not re.search(rf"Verified using v{v} scheme .*: true", sig):
             raise ValueError(f"Missing v{v} APK signature")
     with TemporaryDirectory(dir=WORK, prefix="companion-dex-verify-") as td:
@@ -170,7 +171,7 @@ def verify(apk: Path, html: bytes, identity: str):
         if dex_sha != fresh_dex_sha:
             raise ValueError(f"Stale classes.dex in APK: apk={dex_sha} != source={fresh_dex_sha}")
     badging = run(TOOLS / "aapt.exe", "dump", "badging", apk).decode("utf-8", "replace")
-    if f"package: name='{PACKAGE}'" not in badging or "sdkVersion:'26'" not in badging or "targetSdkVersion:'35'" not in badging:
+    if f"package: name='{PACKAGE}'" not in badging or "sdkVersion:'33'" not in badging or "targetSdkVersion:'35'" not in badging:
         raise ValueError("Unexpected APK package/SDK")
     perms = re.findall(r"uses-permission: name='([^']+)'", badging)
     if perms != ["android.permission.INTERNET"]:
@@ -224,8 +225,9 @@ def verify(apk: Path, html: bytes, identity: str):
 
     return {
         "package": PACKAGE,
-        "min_sdk": 26,
+        "min_sdk": 33,
         "target_sdk": 35,
+        "crypto_provider": "JCA Ed25519 (SunEC / Android API 33+ Conscrypt)",
         "permissions": perms,
         "home_launcher_alias": "GenieHomeLauncher (direct enabled=false verified)",
         "network_security_config": f"{nsc_ref} -> {nsc_path} (cleartext=false)",

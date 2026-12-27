@@ -377,4 +377,18 @@ test('PhoneGenie.local.html: Android async bridge states (Unpaired, Paired, Revo
   assert.equal(failStopFence.overlapCmdCount, 0, 'overlapping sendCommand during STOP must be rejected before bridge call')
   assert.equal(failStopFence.pill, 'Disconnected', 'delayed resume after 503 incomplete_stop must not restore PC Paired')
   assert.notEqual(failStopFence.cap, 'STALE_ANDROID_FAIL_STOP')
+
+  // P1-4: JS Android transport must NOT forward ordinary commands while pair() is unresolved
+  const pairInFlightCheck = await p.evaluate(async () => {
+    globalThis.__heldByOp.pair = []
+    globalThis.__heldByOp.sendCommand = []
+    document.getElementById('pair-input').value = '{"base_url":"https://192.168.1.10:8843","cert_sha256":"' + 'd'.repeat(64) + '","challenge_id":"c5","nonce":"n5","pairing_secret":"s5"}'
+    document.getElementById('btn-pair-go').click()
+    await globalThis.phoneGenie.sendText('Blocked during pair')
+    const sentDuringPair = globalThis.__heldByOp.sendCommand.length
+    globalThis.__resolveId(globalThis.__heldByOp.pair.shift(), {ok: true, status: 'paired', device: {device_id: 'dev-d'}})
+    await new Promise(r => setTimeout(r, 20))
+    return {sentDuringPair}
+  })
+  assert.equal(pairInFlightCheck.sentDuringPair, 0, 'command during unresolved pair must not reach native bridge')
 })
