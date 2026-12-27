@@ -39,6 +39,7 @@ def parser_check():
     add("before",headless_t3=True,obs_seconds=100)
     add("checking",slot="fake",commit="f"*40,raw="a"*64)
     add("launch",format="qcow2")
+    add("sample_error",start_utc=utc(1),utc=utc(3))  # ends before arming the exercise
     guest("start",0)
     guest("services",1,ip_links=["lo"])
     guest("boundaries",2,root_readonly=True)
@@ -73,7 +74,8 @@ def parser_check():
         assert out['host_obs']['in_window_samples']==3 and out['host_ffmpeg']['in_window_samples']==3
         assert out["local_receiver"]["matches_recording"] is True
         negative=trial_controls.check(p,"f"*40,"a"*64,"fake")
-        assert len(negative["checks_on_modified_copies"])==27
+        assert len(negative["checks_on_modified_copies"])==30
+        assert out["host_t3"]["possible_outage_errors"]==0 and out["host_t3"]["sampling_errors_whole_trial"]==1
         assert negative["baseline_pass"] and "ALREADY_FAILED" not in negative["checks_on_modified_copies"].values()
         with p.open("a",encoding="utf8") as f:
             f.write(json.dumps({"event":"storage_abort"})+"\n")
@@ -82,7 +84,7 @@ def parser_check():
             raise AssertionError("accepted a storage abort")
         except ValueError as ex:
             assert "storage" in str(ex)
-        print("Parser-only mock. Time margins, storage abort, overlay parameters, wrong-host refusal, and 27 mutations OK. Payload",sum(map(len,args)))
+        print("Parser-only mock. Time margins, storage abort, overlay parameters, wrong-host refusal, and 30 mutations OK. Payload",sum(map(len,args)))
 
 
 def console_check():

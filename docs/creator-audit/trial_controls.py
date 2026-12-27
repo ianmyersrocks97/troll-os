@@ -34,6 +34,7 @@ def check(log,commit,disk,slot):
     def touch(rows,key,**values):
         marker(rows,key)["row"].update(values)
     changes=[
+      ("malformed_transport",lambda rows:rows.append(dict(event="wsl_non_json"))),
       ("wrong_backing",lambda rows:one(rows,"backing").update(sha256="0"*64)),
       ("guest_error",lambda rows:rows.append(dict(event="guest",row=dict(event="lab_error")))),
       ("duplicated_marker",lambda rows:rows.append(marker(rows,"during"))),
@@ -79,6 +80,9 @@ def check(log,commit,disk,slot):
             one(rows,"recording_ended")["utc"]=end
         negative=[
             ("no_host_samples","windows_t3",lambda rows:exclude(rows,{"host"})),
+            ("timeout_without_clock","windows_t3",lambda rows:rows.append(dict(event="sample_error"))),
+            ("timeout_across_edge","windows_t3",lambda rows:rows.append(dict(event="sample_error",
+                start_utc=marker(rows,"initial")["host_arrival_utc"],utc=marker(rows,"during")["host_arrival_utc"]))),
             ("no_cli_samples","linux_t3",lambda rows:exclude(rows,{"t3_linux_sample"})),
             ("no_receiver_samples","receiver",lambda rows:exclude(rows,{"received"})),
             ("no_recorder_samples","cpu_recording",lambda rows:exclude(rows,{"frame"})),

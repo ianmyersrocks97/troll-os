@@ -30,7 +30,7 @@ def observe(path):
     events={r["row"]["event"]:r for r in seq}
     def guest(key):
         return events[key]["row"]
-    if len(events)!=len(seq) or "lab_error" in events or all_of("unreadable_marker"):
+    if len(events)!=len(seq) or "lab_error" in events or all_of("unreadable_marker") or all_of("wsl_non_json"):
         raise ValueError("Missing or ambiguous guest records")
     a,b=[events[k]["observed_utc"] for k in ("down","still_down")]
     lo,hi=timestamp(a),timestamp(b)
@@ -67,6 +67,13 @@ def observe(path):
         raise ValueError("Service outage was not established")
     linux=[r for r in all_of("t3_linux_sample") if inside(r["start_utc"],r["utc"])]
     hosts=[r["sample"] for r in all_of("host") if windows_inside(r["sample"]["utc"],r["end_utc"])]
+    # An incomplete probe must not disappear simply because it timed out at an edge.
+    def possible_overlap(r):
+        if not r.get("start_utc") or not r.get("utc"):
+            return True
+        start,end=timestamp(r["start_utc"]),timestamp(r["utc"])
+        return end<start or (start<=max(hi,arrival[-1]) and end>=min(lo,arrival[0]))
+    gaps=sum(possible_overlap(r) for r in all_of("sample_error"))
     frame=[r["frame"] for r in all_of("frame") if windows_inside(r["utc"])]
     received=[r["frame"] for r in all_of("received") if windows_inside(r["utc"])]
     file=one("recording_ended")
@@ -95,7 +102,7 @@ def observe(path):
           "online_peer_counts":[s["tailscale"].get("online_peers") for s in hosts],
           "authorized_pixel_samples":[s["tailscale"].get("authorized_pixel") for s in hosts],
           "remote_auth":"Requires a separate client-side check",
-          "sampling_errors_whole_trial":len(all_of("sample_error"))},
+          "sampling_errors_whole_trial":len(all_of("sample_error")),"possible_outage_errors":gaps},
       "linux_t3":{"complete_samples":len(linux),
           "cli_and_html":sum(r["cli_rc"]==0 and r["ui"] and r["thread_list_json"] for r in linux),
           "phases":[r["phase"] for r in linux]},
@@ -141,7 +148,7 @@ def observe(path):
     restored=guest("restored")
     gates={
         "sample_times":results["host_timing_in_bounds"] and arrival[0]<arrival[1]<arrival[2],
-        "windows_t3":(len(hosts)>=3 and controller["loopback_responses"]==len(hosts)
+        "windows_t3":(not gaps and len(hosts)>=3 and controller["loopback_responses"]==len(hosts)
                       and controller["self_tail_responses"]==len(hosts)
                       and all(s["tailscale"].get("online") is True for s in hosts)),
         "linux_t3":(linux_state["requested"] is True and len(linux)>=2
