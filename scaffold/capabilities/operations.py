@@ -22,6 +22,7 @@ _PACKS = (
     "work_graph", "record_recovery", "code_history",
     "planning", "run_history", "onnx_tuning", "router_checks",
     "recording_checks", "signal_timing", "listening",
+    "room_scan", "visual_measure", "mesh_props",
 )
 
 

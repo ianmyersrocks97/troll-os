@@ -455,3 +455,6 @@ from scaffold.capabilities.performance_language import REQUESTS as _PERFORMANCE
 REQUESTS.update(_PERFORMANCE)
 from scaffold.capabilities.recording_language import REQUESTS as _RECORDING
 REQUESTS.update(_RECORDING)
+
+from scaffold.capabilities.spatial_language import REQUESTS as _SPATIAL
+REQUESTS.update(_SPATIAL)
