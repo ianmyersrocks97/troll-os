@@ -1130,7 +1130,7 @@ def create_app(
             sup_unk = bool(meta["supersede_active_grant"] or read_errs)
             if (
                 meta["errs"]
-                or (meta["sm_err"] and (meta["pending_exists"] or not meta["health_exists"]))
+                or meta["sm_err"]
                 or (meta["supersede_active_grant"] and int(meta["sup_rev"]) == 0)
             ):
                 out_sup_rev = 0
@@ -2820,19 +2820,14 @@ def create_app(
                 superseded_gen = max(meta["superseded_generation"], meta["generation_floor"], meta["sm_gen"])
                 sup_unk = bool(meta["supersede_active_grant"] or floor_unknown or meta["sm_err"])
                 observed_sup_ids = _dedupe_sup_ids(meta["active_sup_ids"]) if not floor_unknown else []
-                sm_gen_unknown = bool(meta["sm_err"] and (meta["pending_exists"] or not meta["health_exists"]))
+                sm_gen_unknown = bool(meta["sm_err"])
                 if floor_unknown or sm_gen_unknown or (meta["supersede_active_grant"] and int(meta["sup_rev"]) == 0):
                     pre_sup_rev = 0
                 elif sup_unk:
                     pre_sup_rev = max(int(meta["sup_rev"]), 2 * superseded_gen + 1)
                 else:
                     pre_sup_rev = int(meta["sup_rev"])
-                if floor_unknown or sm_gen_unknown:
-                    pre_sup_id = secrets.token_hex(8)
-                elif pre_sup_rev == 0 and sup_unk:
-                    pre_sup_id = meta["sup_id"] or secrets.token_hex(8)
-                else:
-                    pre_sup_id = ""
+                pre_sup_id = secrets.token_hex(8) if (pre_sup_rev == 0 and sup_unk) else ""
                 entry_token = secrets.token_hex(8) if not floor_unknown else ""
                 pre_acks = _dedupe_sup_ids(observed_sup_ids, [pre_sup_id] if pre_sup_id else []) if not floor_unknown else None
                 pending_gen, marker_err = _mark_stop_pending(
@@ -4292,7 +4287,7 @@ def create_app(
                 sup_unk = sup_unk or sup_unk2
                 if sup_unk and (sup_rev == 0 or sup_rev2 == 0):
                     sup_rev = 0
-                    sup_id = sup_id2 or sup_id
+                    sup_id = sup_id2 or secrets.token_hex(8)
                 else:
                     sup_rev = max(sup_rev, sup_rev2)
                     sup_id = ""

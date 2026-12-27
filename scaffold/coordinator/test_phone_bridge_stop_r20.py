@@ -190,7 +190,7 @@ def test_r20_clear_stop_refuses_safe_mode_os_read_denial_preserving_interrupted_
 def test_r20_interrupted_fresh_entry_accepts_current_grant_while_blocking_prior_and_subsequent_supersession(tmp_path: Path):
     real_read_text = Path.read_text
 
-    # Variant A: Gen 1 -> Harmonia STOP (sm read denied, sup_rev=3) -> Gen 2 interrupted right after sm persist.
+    # Variant A: Gen 1 -> Harmonia STOP (sm read denied, rev-0 + fresh sup_id) -> Gen 2 interrupted right after sm persist.
     _, da, _, _, sda = _make_app_and_clients(tmp_path, "r20_fresh_entry_g2")
     assert da.post("/api/stop", headers=USER_HDR).status_code == 200
     uka = _load_or_make_user_key(sda)
@@ -206,13 +206,16 @@ def test_r20_interrupted_fresh_entry_accepts_current_grant_while_blocking_prior_
         assert da.post("/api/harmonia/override", headers=USER_HDR, json={"kind": "stop"}).status_code == 503
     snap_health = (sda / "stop_health.json").read_text(encoding="utf-8")
     snap_pending = (sda / "stop_pending.json").read_text(encoding="utf-8")
-    assert json.loads(snap_health)["sup_rev"] == 3 and json.loads(snap_pending)["sup_rev"] == 3
+    sh_snap = json.loads(snap_health)
+    sp_snap = json.loads(snap_pending)
+    assert sh_snap.get("sup_rev", 0) == 0 and sh_snap.get("supersede_active_grant") is True and sh_snap.get("sup_id"), sh_snap
+    assert sp_snap.get("sup_rev", 0) == 0 and sp_snap.get("supersede_active_grant") is True and sp_snap.get("sup_id"), sp_snap
 
     ra2 = da.post("/api/stop", headers=USER_HDR)
     assert ra2.status_code == 200 and ra2.json()["safe_mode"]["generation"] == 2, ra2.text
     ga2 = uka.sign_grant({"op": "exit_safe_mode", "generation": 2})
 
-    # Restore both metadata files to sup_rev=3 while v4_safe_mode.json holds completed generation 2.
+    # Restore both metadata files to the rev-0 snapshot while v4_safe_mode.json holds completed generation 2 (with acks_sup_ids).
     (sda / "stop_health.json").write_text(snap_health, encoding="utf-8")
     (sda / "stop_pending.json").write_text(snap_pending, encoding="utf-8")
 
