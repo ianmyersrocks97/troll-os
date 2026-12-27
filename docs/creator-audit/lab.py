@@ -26,11 +26,8 @@ Before=hexgenie-focus6-proof.service
 
 [Service]
 Type=oneshot
-ImportCredential=hx.guest
-ImportCredential=hx.media
-ImportCredential=hx.editor
-ImportCredential=hx.mov
-ExecStart=/usr/bin/python3 -IB %d/hx.guest
+@IMPORTS@
+ExecStart=/usr/bin/python3 -IB %d/@ENTRY@
 TimeoutStartSec=1800
 StandardOutput=journal+console
 """
@@ -46,14 +43,24 @@ def message(event, **values):
     print(json.dumps(dict(event=event, observed_utc=stamp, **values)), flush=True)
 
 
-def trial_parameters():
+def trial_files(recovery=False):
+    scripts = {"hx.guest":"guest_check.py"}
+    if recovery:
+        scripts["hx.recovery"]="desktop_recovery.py"
+    else:
+        scripts.update({"hx.media":"media_probe.py","hx.editor":"editor_probe.py","hx.mov":"mov_probe.py"})
+    return scripts
+
+
+def trial_parameters(recovery=False):
     # systemd 257 accepts transient QA units and data through QEMU SMBIOS type 11.
     # There is no disk edit, login override, host port mapping, or change to the production payload.
-    data = {"systemd.extra-unit.hx-creator-audit.service": UNIT.encode(),
-            "systemd.unit-dropin.multi-user.target": b"[Unit]\nWants=hx-creator-audit.service\n",
-            "hx.guest": (HERE/"guest_check.py").read_bytes(), "hx.media": (HERE/"media_probe.py").read_bytes(),
-            "hx.editor": (HERE/"editor_probe.py").read_bytes(),
-            "hx.mov": (HERE/"mov_probe.py").read_bytes()}
+    files=trial_files(recovery)
+    entry="hx.recovery" if recovery else "hx.guest"
+    unit=UNIT.replace("@IMPORTS@", "\n".join("ImportCredential="+k for k in files)).replace("@ENTRY@",entry)
+    data = {"systemd.extra-unit.hx-creator-audit.service": unit.encode(),
+            "systemd.unit-dropin.multi-user.target": b"[Unit]\nWants=hx-creator-audit.service\n"}
+    data.update({key:(HERE/name).read_bytes() for key,name in files.items()})
     args = ["-smbios", "type=1,product=HX-Creator-Proof"]
     for k,v in data.items():
         value = base64.b64encode(v).decode("ascii")
@@ -142,6 +149,7 @@ def main():
     parser.add_argument("slot")
     parser.add_argument("commit")
     parser.add_argument("sha256")
+    parser.add_argument("--desktop-recovery",action="store_true",help="Only the STOP and session repair drill")
     a = parser.parse_args()
     require(sys.platform == "linux" and os.getuid() != 0 and Path.home() == Path("/home/hexgenie"),
             "Use only the unprivileged hexgenie WSL account.")
@@ -196,12 +204,13 @@ def run(a):
             meta = k.create_trial(trial)
             # No RAUC test bundle, network device, shared folder, USB, real GPU or physical disk.
             records = folder/"events.log"
-            argv = audit_channel(k.boot_argv(3,serial,trial=trial),serial,records) + trial_parameters()
+            argv = audit_channel(k.boot_argv(3,serial,trial=trial),serial,records) + trial_parameters(a.desktop_recovery)
             require(argv[argv.index("-nic")+1] == "none" and argv.count("-drive")==1
                     and "format=qcow2" in argv[argv.index("-drive")+1] and
                     meta["full-backing-filename"] == str(k.RAW), "unsafe launch")
-            message("launch", format=meta["format"], file_limit=cap, scripts={n:k.sha256_file(HERE/n)
-                for n in ("guest_check.py","media_probe.py","editor_probe.py","mov_probe.py","lab.py")})
+            message("launch", format=meta["format"], file_limit=cap,
+                    mode="desktop_recovery" if a.desktop_recovery else "continuity",
+                    scripts={n:k.sha256_file(HERE/n) for n in (*trial_files(a.desktop_recovery).values(),"lab.py")})
             done = threading.Event()
             watcher = threading.Thread(target=relay,args=(records,done),daemon=True)
             watcher.start()
@@ -213,7 +222,8 @@ def run(a):
                 watcher.join()
             health = k.marker(content,"HX_HEALTH:") or {}
             events = records.read_bytes() if records.is_file() else b""
-            ok = rc == 0 and health.get("pass") is True and b'"event":"finished"' in events
+            ok = (rc == 0 and health.get("pass") is True and b'"event":"finished"' in events
+                  and b'"event":"lab_error"' not in events)
             # Only preserve startup and failure descriptions relevant to this test service.
             details = [] if ok else [s[:320] for s in content.splitlines()
                 if any(p in s for p in ("hx-creator-audit","hx.guest","SMBIOS","Refusing to run",

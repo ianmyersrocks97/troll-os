@@ -31,6 +31,25 @@ def parser_check():
     enc=b["systemd.extra-unit.hx-creator-audit.service"].decode()
     assert "After=hexgenie-healthcheck.service" in enc and "Before=hexgenie-focus6-proof.service" in enc
     assert all(("ImportCredential="+k) in enc for k in b if k.startswith("hx."))
+    assert "hx.recovery" not in b and "ExecStart=/usr/bin/python3 -IB %d/hx.guest" in enc
+    arg2=lab.trial_parameters(True)
+    payload={k:base64.b64decode(s,validate=True) for a in arg2 if a.startswith("type=11,")
+        for k,s in [a.split("binary:",1)[1].split("=",1)]}
+    assert {k for k in payload if k.startswith("hx.")}=={"hx.guest","hx.recovery"}
+    assert payload["hx.guest"]==b["hx.guest"] and payload["hx.recovery"]==(here/"desktop_recovery.py").read_bytes()
+    unit=payload["systemd.extra-unit.hx-creator-audit.service"].decode()
+    assert "ExecStart=/usr/bin/python3 -IB %d/hx.recovery" in unit
+    assert "ImportCredential=hx.recovery" in unit and "ImportCredential=hx.guest" in unit and "hx.media" not in unit
+    import desktop_recovery as dr
+    state={"live":True,"loaded":True,"failure":False,"fallback":False}
+    row={"windows":1,"kiosk":[1],"coordinator":"active","sway":"active","uds":True,
+         "desktop":{"WebKitWebProcess":1},"status":state}
+    assert dr.loaded(row)
+    for entry in ({"windows":0},{"kiosk":[]},{"uds":None},{"sway":"inactive"},{"coordinator":"inactive"},
+                  {"desktop":{"WebKitWebProcess":0}},{"status":{}},{"status":{**state,"failure":True}},
+                  {"status":{**state,"fallback":True}},{"status":{**state,"loaded":False}}):
+        assert not dr.loaded({**row,**entry})
+    print("Desktop recovery entry and 10 readiness rejection cases OK")
     def utc(s):return (datetime.datetime(2000,1,1,tzinfo=datetime.timezone.utc)+datetime.timedelta(seconds=s)).isoformat()
     rows=[]
     def add(event,**kw):rows.append(dict(event=event,**kw))
