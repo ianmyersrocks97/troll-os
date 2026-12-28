@@ -64,3 +64,12 @@ def test_theme_emits_valid_media_rules(tmp_path):
     for i in range(4):
         css, _, _ = replay.prepare(source, {"mode": "theme"}, i)
         assert ("@media all{" if i >= 2 else "@media not all{") in css
+
+
+def test_linux_theme_rejects_two_light_captures(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    monkeypatch.setattr(replay.web, "sys", SimpleNamespace(platform="linux"))
+    (tmp_path / "theme-audit.json").write_text(json.dumps({
+        "themes": [], "missing_controls": {"light": [], "dark": []}
+    }), encoding="utf-8")
+    assert replay.web._theme_check({}, {}, tmp_path) is False
