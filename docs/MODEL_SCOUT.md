@@ -1,0 +1,69 @@
+# Model Scout: how it works, and the first real findings (27 Dec 2026)
+
+The scout reads the ability list for rows that say "NOT READY: needs an AI model", looks for models on
+huggingface.co, rejects unsuitable ones by fixed rules, and offers at most three per need. No model was
+downloaded or run for this report. "Found" does not mean "works".
+
+## What to say
+
+| Say or type | What happens |
+|---|---|
+| look for new models | Approval card, then the search. Sends only words from the ability list. |
+| what models did you find | Short list. The saved report has the full cards. |
+| why did you reject NAME | The rule that ruled it out. |
+| try number 2 | Approval card with the exact model, revision and size. Then download to quarantine, file checks, offline test. |
+| keep it | Second approval card. Only offered after a pass. |
+| remove that model | Approval card. The previous choice comes back. |
+
+Approvals are a click or a key. A voice cannot approve.
+
+## First findings
+
+60 public metadata requests, no account, no token. All sizes and hashes are the site's published numbers.
+"Runs with what we have" means the file type fits the installed ONNX Runtime. It was not run.
+
+| Need | Best candidate | Size | Licence | Exact revision | Needs a library? | Trial |
+|---|---|---|---|---|---|---|
+| HIVE-663 Spoken language | empiriolabsai/spoken-language-id (lighter: beshkenadze/whisper-base-language-id-onnx, 177 MB, MIT) | 2.17 GB | Apache-2.0 | `2a55b2ef340f5eeb7c43334888e754c379690600` | No | Not built |
+| HIVE-664 Punctuation | Horizon-Labs/punctuation-restoration-small | 570 MB | Apache-2.0 | `23399c0377ed6202a3b8a79265087db6f92bafc8` | No | Ready |
+| HIVE-665 Sound events | MIT/ast-finetuned-audioset-10-10-0.4593 | 330 MB | BSD-3-Clause | `f826b80d28226b62986cc218e5cec390b1096902` | PyTorch and Transformers | Not built |
+| HIVE-666 Visual style | Xenova/clip-vit-base-patch32 | 580 MB | MIT, see note 1 | `6b7c523703ae26e39be4b03774966f8571c7f523` | No | Needs your pictures |
+| HIVE-667 Depth order | onnx-community/depth-anything-v2-small | 94 MB | Apache-2.0 | `4472b7362082ad9968fee890ca0f1e5aca36b93d` | No | Needs your photos |
+| HIVE-668 Names in notes | dslim/bert-base-NER | 412 MB | MIT | `d1a3e8f13f8c3566299d95fcfc9a8d2382a9affc` | No | Ready |
+| HIVE-669 Inbox sorting | MoritzLaurer/mDeBERTa-v3-base-mnli-xnli (ranked second; the first, katanemo/bart-large-mnli, is 1.52 GB and little used) | 1.05 GB | MIT | `8adb042d524ecd5c26d3e3ba0e3fbcf7e2d0864c` | No | Ready |
+| HIVE-670 Find a prop | onnx-community/grounding-dino-tiny-ONNX | 686 MB | Apache-2.0 | `ff690b0a8050566c290287545bd059350f3e9096` | No | Not built |
+| HIVE-716 Find tables | TahaDouaji/detr-doc-table-detection | 159 MB | Apache-2.0 | `14ed1f62a7b71629c187634e565d7abe3273b2c6` | No | Ready |
+| HIVE-717 Table structure | strangelab/table-transformer-structure-recognition-v1.1-all-fp16-onnx | 56 MB | MIT | `662b6214840f634f58e4d93b13ec09bad4bd8f68` | No | Ready |
+| HIVE-718 Handwriting | Xenova/trocr-small-handwritten | 239 MB | MIT, see note 1 | `02bea33ca09a70e2e2d91140a7e6e1a729606a5b` | No | Not built |
+| HIVE-719 Chart values | google/deplot | 1.05 GB | Apache-2.0 | `6e76d62430da16986be3426bae32301fb9115397` | PyTorch and Transformers | Not built |
+| HIVE-720 Exact passage | optimum/roberta-base-squad2 (lighter: onnx-community/tinyroberta-squad2-ONNX, 315 MB) | 475 MB | CC BY 4.0, credit needed | `db07770d7fa024df076e60947b445b0b3290f8eb` | No | Ready |
+
+1. The converted copy says MIT, but the original page (openai/clip-vit-base-patch32,
+   microsoft/trocr-small-handwritten) states no licence. A person should check before anything ships.
+
+Claims by the makers, not checked by us: dslim/bert-base-NER lists precision 0.92 and recall 0.93 on CoNLL-2003;
+tinyroberta-squad2 lists F1 82.0 on SQuAD 2. The other rows list training data or nothing.
+
+## The rules
+
+- Out: no licence, unclear, non-commercial or AGPL; locked; no safetensors or ONNX; needs the makers' own code;
+  no exact revision, size or SHA-256; too big for a 16 GB card; not for English; half of a picture-and-text model.
+- A download needs a yes for that exact model, revision, files and sizes, and must leave 20 GB free (50 GB on C:).
+- Every file is hashed after download and again before it is opened. A failed trial deletes the files.
+- The trial runs in its own process that has given up the network, new programs and writing outside its folder.
+- Pass: at least 80% of the small known-answer cases, and every case marked as a must. If another model is
+  already in use, the new one may not lose any case the old one gets right.
+- What is in use is worked out from a signed history. If that is edited, no scouted model is used.
+
+## Limits
+
+- The trials were tested with tiny hand-made models only. No real model has been through one: NOT_RUN.
+- The real download was not run. The storage host names in `door.py` are from memory; a wrong one is refused, not followed.
+- Keeping a model records it and makes it available. It does not connect it to the ability's button, so the 13 rows
+  still say NOT READY.
+- On Troll OS the core has no network, so the search says "no internet connection" there until the door runs as its
+  own service (Stage 5).
+- The seal on the trial process covers Python. Native library code is held by the memory and process limits only.
+- Your own examples go in `<state>/scout/samples/<need>/cases.json`:
+  depth `[{"image": "a.jpg", "near_to_far": [[x, y], [x, y]]}]`,
+  style `[{"image": "a.jpg", "labels": ["retro", "modern"], "answer": "retro"}]` (`null` when none fits).

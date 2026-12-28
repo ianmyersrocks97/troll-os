@@ -7824,7 +7824,15 @@ def create_app(
         finally:
             conn.close()
 
+    def _scout_online() -> None:
+        from scaffold.harmonia.egress import check_egress
+        from scaffold.scout.door import ROUTE
+
+        with closing(open_membrane()) as m:
+            check_egress(ROUTE, "P2", is_local=False, membrane=m, profile_boundaries=_active_profile_boundaries())
+
     from scaffold.coordinator.routes_comp import build_router as _build_comp_router
+    from scaffold.scout.scout import Scout
     app.include_router(_build_comp_router({
         **{k: f17_ctx[k] for k in (
             "check_origin", "check_token", "require_user_actor", "is_guest", "is_stopped",
@@ -7837,6 +7845,8 @@ def create_app(
         "intent_changed": lambda: hub.publish_threadsafe({"type": "intent_tasks_changed"}),
         "open_tasks": open_tasks,
         "get_intent_router": _get_v4_router,
+        "scout": Scout(os.environ.get("HIVE_SCOUT_ROOT") or state_root / "scout", learning_signer,
+                       may_go_online=_scout_online, passphrase=passphrase, recovery_code=recovery_code),
         "passphrase": passphrase,
         "recovery_code": recovery_code,
     }))
