@@ -252,8 +252,9 @@ def core(method, path, body=None):
 
 
 def as_core(code, t):
-    """In the core's own seal: its user, its AppArmor profile, its Python switches."""
-    p = subprocess.run(["runuser", "-u", "hexgenie", "--", "env", "HOME=" + CORE, "TMPDIR=/run/hexgenie/tmp", "HIVE_FLIGHT_ROOT=off",
+    """With the core's own user, settings, AppArmor profile and Python switches. Only the flight recorder is off."""
+    mine = subprocess.run(["systemctl", "show", "-P", "Environment", "hexgenie-coordinator"], capture_output=True, text=True).stdout.split()
+    p = subprocess.run(["runuser", "-u", "hexgenie", "--", "env", *mine, "HIVE_FLIGHT_ROOT=off",
                         "aa-exec", "-p", "hexgenie-coordinator", "--", "/usr/bin/python3", "-IBc", code],
                        capture_output=True, text=True, timeout=t, cwd="/")
     return json.loads(p.stdout.splitlines()[-1]) if p.returncode == 0 else {"error": p.stderr[-600:]}
