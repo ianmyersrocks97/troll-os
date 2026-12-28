@@ -295,6 +295,7 @@ def door_checks(d):
     notes = ("/home/trolltest/open-note.txt", "/state/home/trolltest/open-note.txt")
     shut = lambda row: all(row.get(n) in ("EACCES", "ENOENT") for n in notes) and row.get("/usr/lib/hexgenie") == "ok"
     out, blocked = ("deb.debian.org:443",), ("deb.debian.org:80", "1.1.1.1:53", "10.0.2.2:22", "127.0.0.1:443", "203.0.113.1:443", "10.0.2.15:443")
+    no_from_wall = ("EHOSTUNREACH", "EACCES")
     service, person = fire.get("service") or {}, fire.get("person") or {}
     return {
         "tuning_watches": "watching" in str(w.get("nothing_full_screen")) and "watching" in str(w.get("closed_again")),
@@ -307,9 +308,9 @@ def door_checks(d):
         and all_are(sealed.get("reads"), 6, "EACCES", "ENOENT") and all_are(sealed.get("reads_control"), 6, "ok")
         and all_are(sealed.get("writes"), 3, "EACCES", "EROFS") and all_are(sealed.get("writes_control"), 3, "ok"),
         "service_asks_the_system_only_two_things": refused(sealed.get("bus"), (1,), "Access denied") and worked(sealed.get("bus_control")),
-        # EHOSTUNREACH is the firewall's own no. A closed port or a silent one says something else.
-        "service_reaches_only_https_outside": all(service.get(a) == "ok" for a in out) and all(service.get(a) == "EHOSTUNREACH" for a in blocked)
-        and all(person.get(a) == "ok" for a in (*out, *blocked) if a != "10.0.2.2:22") and person.get("10.0.2.2:22") not in (None, "EHOSTUNREACH"),
+        # The firewall's own no is EHOSTUNREACH on IPv4 and EACCES on IPv6. A closed port or a silent one says something else.
+        "service_reaches_only_https_outside": all(service.get(a) == "ok" for a in out) and all(service.get(a) in no_from_wall for a in blocked)
+        and all(person.get(a) == "ok" for a in (*out, *blocked) if a != "10.0.2.2:22") and person.get("10.0.2.2:22") not in (None, *no_from_wall),
         "service_asks_only_this_networks_dns": "10.0.2.3" in str(fire.get("resolvers")) and "nameserver 10.0.2.3" in str(fire.get("resolv_conf")),
         "finished_file_only_for_the_core": hand.get("made") == 0 and list((hand.get("hexgenie") or {}).values()) == ["ok"]
         and all(list((hand.get(who) or {}).values()) == ["EACCES"] for who in ("trollother", "trolltest"))

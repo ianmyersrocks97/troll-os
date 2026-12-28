@@ -668,3 +668,25 @@ def test_direct_coverstore_enforces_x51_and_a2ui_zero_width(cs):
     for mark in ("\u034f", "\u180e"):
         with pytest.raises(ValueError):
             x51_scan({"name": f"str{mark}eak"})
+
+
+def test_a_power_cut_never_leaves_an_empty_profile_key(tmp_path, monkeypatch):
+    """28 Dec 2026: the key was not on the drive yet when the power went. The core then refused to start, for good."""
+    key, real = tmp_path / "profiles.keymat", os.fsync
+
+    def cut(fd):
+        assert not key.exists()   # nobody may see the key before it is safe
+        raise OSError("the power went off")
+    monkeypatch.setattr(os, "fsync", cut)
+    with pytest.raises(OSError, match="power"):
+        ProfileManager(tmp_path)
+    assert not list(tmp_path.glob("*.keymat"))
+    monkeypatch.setattr(os, "fsync", real)
+    ProfileManager(tmp_path).close()
+    kept = key.read_bytes()
+    assert len(kept) == 32 and list(tmp_path.glob("*.keymat")) == [key]
+    from scaffold.stage6.profiles import _save_new_key
+    with pytest.raises(FileExistsError):   # another process was first
+        _save_new_key(key, b"x" * 32)
+    ProfileManager(tmp_path).close()
+    assert key.read_bytes() == kept and list(tmp_path.glob("*.keymat")) == [key]

@@ -609,16 +609,16 @@ def door():
         return got
 
     def second_person():
-        """The other account logs in and comes to the front. The owner's unused yes and every way in must be gone."""
+        """The other account logs in (on tty7: logind keeps tty6 for its own text login) and comes to the front. The owner's unused yes and every way in must be gone."""
         mine, before = front_session(), say(PERSON, LOOK)
-        login = subprocess.Popen(["systemd-run", "-q", "--unit=troll-second", "--uid=" + OTHER, "-p", "PAMName=login", "-p", "TTYPath=/dev/tty6",
-                                  "-p", "StandardInput=tty", "-E", "XDG_SEAT=seat0", "-E", "XDG_VTNR=6", "-E", "XDG_SESSION_TYPE=wayland",
+        login = subprocess.Popen(["systemd-run", "-q", "--unit=troll-second", "--uid=" + OTHER, "-p", "PAMName=login", "-p", "TTYPath=/dev/tty7",
+                                  "-p", "StandardInput=tty", "-E", "XDG_SEAT=seat0", "-E", "XDG_VTNR=7", "-E", "XDG_SESSION_TYPE=wayland",
                                   "-E", "XDG_SESSION_CLASS=user", "sleep", "900"])
         login.wait(60)
         until(lambda: (sh(f"loginctl show-user {OTHER} -P Sessions")[1] not in ("",), 1), 30)
         theirs = sh(f"loginctl show-user {OTHER} -P Sessions")[1].split()[:1]
         sh("loginctl activate " + "".join(theirs))
-        got = {"yes_before": before, "front": until(lambda: ((f := front_session())[1] == OTHER, f), 30)}
+        got = {"yes_before": before, "login": sh("systemctl status --no-pager -n 6 troll-second")[1], "front": until(lambda: ((f := front_session())[1] == OTHER, f), 30)}
         time.sleep(6)
         got.update(ways=ways_in(OTHER), yes=say(OTHER, LOOK), token_is_open_for=re.findall(r"(?m)^user:\d+:.*$", sh("getfacl -cpn /run/hexgenie/coordinator.json")[1]),
                    owner_from_behind=say(PERSON, LOOK))
@@ -852,6 +852,7 @@ def end(r):
 
 
 def main():
+    sh("dmesg -n 1")   # a kernel line in the middle of HX_TROLL_KEY would lose the key; the journal keeps them all
     time.sleep(12)
     mark = "/home/trolltest/kept.txt"
     r = {"kept_from_last_start": os.path.exists(mark), "boot_id": open("/proc/sys/kernel/random/boot_id").read().strip()}
@@ -863,6 +864,10 @@ def main():
     sh(f"runuser -u trolltest -- sh -c 'echo {''.join(r['drives']['root'])} >> {mark}'; sync")
     if b"troll-short" in wanted():   # two drives, or a broken slot: only what these runs are about
         r["slots"] = spare_done()
+        return end(r)
+    if not until(lambda: (os.path.exists("/run/hexgenie/coordinator.json"),) * 2, 300):   # no AI core: say why, do not walk on for an hour
+        r["core_fault"] = subprocess.run(["journalctl", "-b", "-o", "cat", "-n", "60", "-u", "hexgenie-coordinator"], capture_output=True, text=True).stdout[-5000:]
+        r["core_files"] = subprocess.run("find /var/lib/hexgenie -type f -printf '%s %P\\n' | sort -n | head -60", shell=True, capture_output=True, text=True).stdout
         return end(r)
     r["net"] = sh("nmcli -t -f DEVICE,TYPE,STATE device; cat /etc/resolv.conf")
     r["web"] = sh("runuser -u trolltest -- curl -sS -o /dev/null -w '%{http_code}' https://deb.debian.org/debian/dists/trixie/InRelease")

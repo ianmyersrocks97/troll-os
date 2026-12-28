@@ -138,6 +138,30 @@ def _derive_passphrase_key(db: sqlite3.Connection, passphrase: str) -> bytes:
     return hashlib.pbkdf2_hmac("sha256", passphrase.encode("utf-8"), salt, _KDF_ITERATIONS, dklen=32)
 
 
+def _save_new_key(key_path, key: bytes) -> None:
+    """The key is on the drive, whole, before the database may depend on it. A power cut leaves this file complete or absent,
+    never empty: an empty one stopped the whole AI core at every later start. FileExistsError if another process was first."""
+    tmp = key_path.with_name(f"profiles.{secrets.token_hex(8)}.keymat")   # still a .keymat, so exports leave it out
+    try:
+        with open(tmp, "xb") as fh:
+            try:
+                os.chmod(tmp, 0o600)
+            except OSError:
+                pass
+            fh.write(key)
+            fh.flush()
+            os.fsync(fh.fileno())
+        (os.rename if os.name == "nt" else os.link)(tmp, key_path)   # both refuse to replace a key that is already there
+    finally:
+        tmp.unlink(missing_ok=True)
+    if os.name != "nt":
+        folder = os.open(key_path.parent, os.O_RDONLY)
+        try:
+            os.fsync(folder)
+        finally:
+            os.close(folder)
+
+
 def _load_or_create_key(
     state_dir,
     db: sqlite3.Connection,
@@ -186,12 +210,7 @@ def _load_or_create_key(
         raise PermissionError("profiles.keymat missing while encrypted rows exist; refusing to generate a new key")
     key = secrets.token_bytes(32)
     try:
-        with open(key_path, "xb") as fh:
-            fh.write(key)
-        try:
-            os.chmod(key_path, 0o600)
-        except OSError:
-            pass
+        _save_new_key(key_path, key)
     except FileExistsError:
         key = key_path.read_bytes()
         if len(key) != 32:
