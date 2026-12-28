@@ -48,6 +48,9 @@ def spoken_numbers(text):
 def qr_payload(raw):
     """Distinguish actual data from references to missing data or private information."""
     from scaffold.capabilities.office_language import _QUOTES
+    if link := re.fullmatch(r"(?:from|with|using) (.+)", raw, re.I):
+        if _QUOTES.fullmatch(link[1]) or re.fullmatch(r"https?://[^\s]+", link[1], re.I):
+            raw = link[1]
     if _QUOTES.fullmatch(raw) and raw[1:-1].strip():
         return raw[1:-1]
     if (not raw.strip() or re.fullmatch(r"(?:please|code|for|of)[.?!]*", raw.strip(), re.I)

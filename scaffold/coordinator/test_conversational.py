@@ -22,6 +22,8 @@ from scaffold.creative.design import ActionError
     ("Make a QR for Blue", "Whip up a QR for Blue"),
     ("Make a QR for hello", "Make me one of those scannable square things for hello"),
     ("Make a QR for Green", "Make a Q R code for Green"),
+    ("Make a QR for Green", 'Make a QR code with "Green"'),
+    ("Make a QR for https://example.com", "Make a QR code from https://example.com"),
     ("Give me 12 random numbers between 4 and 8", "Gimme a dozen numbers from four to eight at random"),
     ("Pick 1 random number from 7 to 12", "Give me a random number between seven and twelve"),
     ("Days between 2028-02-29 and 2028-05-04", "How long from February twenty-ninth to May fourth 2028?"),
