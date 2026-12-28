@@ -156,6 +156,8 @@ class IntentDialog:
                     return True
                 request = self.entry.get_text()
                 selection, version = self._selection, self._version
+                if selection is None and version is None and self._app_review(request):
+                    return True
                 self._show("Preparing the plan…")
                 self._work(lambda: self._intent.plan(request, selection, version=version), self._result)
             return True
@@ -355,6 +357,10 @@ class IntentDialog:
         self._plan.set_sensitive(ready and self._recovery is None and self._review is None
                                  and (self._stopped or bool(self.entry.get_text().strip())))
         self._confirm.set_sensitive(ready and self._review is not None)
+
+    def _app_review(self, request):
+        """Only the GNOME desktop has a trusted installed-app picker."""
+        return False
 
     def _edited(self, *_):
         self._review = None

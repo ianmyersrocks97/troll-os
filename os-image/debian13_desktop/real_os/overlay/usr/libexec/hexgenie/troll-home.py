@@ -9,6 +9,7 @@ import glob
 import importlib.util
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -79,6 +80,21 @@ def tell_scout(confirm):
     return confirmed
 
 
+def app_query(request):
+    """Search only. A separate user action in Apps is required for every launch."""
+    match = re.fullmatch(
+        r"(?:(?:hey|yo) )?(?:trollie,? )?(?:(?:can|could|would) you )?(?:please )?"
+        r"(?:open|launch|pull up|take me to|bring up|start) (?:the )?"
+        r"(?:system |my )?(settings|files|terminal|firefox|text editor|system monitor|"
+        r"disk utility|disks|web browser|file manager|apps|applications)(?: app)?(?: please| real quick)?[.?!]?",
+        " ".join(request.casefold().split()))
+    if not match:
+        return None
+    name = match[1]
+    return {"apps": "", "applications": "", "file manager": "Files", "web browser": "Firefox",
+            "disk utility": "Disks"}.get(name, name.title())
+
+
 def with_apps(base, sock):
     """The kiosk's own Ask Trollie window plus one page: the installed apps."""
 
@@ -114,6 +130,14 @@ def with_apps(base, sock):
                 self._idle(lambda: None if self._intent.closed.is_set() else done(got))
 
             threading.Thread(target=run, daemon=True, name="troll-open").start()
+
+        def _app_review(self, request):
+            query = app_query(request)
+            if query is None:
+                return False
+            self._apps_find.set_text(query)
+            self._show_apps()
+            return True
 
         def _show_apps(self):
             self._stack.set_visible_child_name("apps")
