@@ -524,7 +524,7 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, in
     /** Real hands (player-hands.js) over the built ones, as soon as their pack is read. */
     wear(gltf) {
       const plate = createMyr5Material(THREE, {primary: '#d8a98a', finish: 'satin', roughness: .62, metalness: .05, keyStrength: .55, clarity: false, asciiMaterial: 'character'})
-      const joint = createMyr5Material(THREE, {primary: '#3a3f58', finish: 'matte', roughness: .8, metalness: .1, keyStrength: .5, clarity: false, asciiMaterial: 'character'})
+      const joint = createMyr5Material(THREE, {primary: '#cf9a80', finish: 'satin', roughness: .62, metalness: .05, keyStrength: .55, clarity: false, asciiMaterial: 'character'})
       for (const m of [plate, joint]) { trackMat(m); printBody(m, {skin: 1, cellPx: 5.6, lean}) }
       wearHands({THREE, gltf, slots, mats: {plate, joint, metal: metalMat}})
       const sleeve = trackGeo(new THREE.CylinderGeometry(.088, .044, .84, 14))
