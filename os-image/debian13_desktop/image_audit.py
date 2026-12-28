@@ -157,6 +157,31 @@ def _room_collisions(blob):
     return reviewed
 
 
+# Reviewed v0.13.0 portable Linux CLI. The dictionary contains one lower-case
+# token between other alphabetic entries. The MIT licence and all third-party
+# notices are scanned separately. New binaries need their own review.
+CBM_DICTIONARY_SHA = "5de0b8c9dcf511fe1960c5f42f1b06f3bb9426a3a1beb5e7b3c7bb12567b090e"
+CBM_DICTIONARY_OFFSET = 24435651
+
+
+def cbm_dictionary_match(name, blob, offset, match):
+    before = b"\0affection\0affects\0affen\0"
+    after = b"affero\0affid\0affidavit\0affili\0"
+    return (name == payload_packager.CBM_CLI and offset == CBM_DICTIONARY_OFFSET
+            and match == "affero" and blob[offset-len(before):offset+len(after)] == before + after
+            and sha256_bytes(blob) == CBM_DICTIONARY_SHA)
+
+
+def check_cbm_members(members):
+    seen = set()
+    for member in members:
+        if member.name not in payload_packager.CBM_PATHS.values():
+            continue
+        need(member.name not in seen and member.isfile() and member.uid == member.gid == 0
+             and member.mode == payload_packager.mode_for(member.name), "unsafe Codebase Memory payload member")
+        seen.add(member.name)
+
+
 def scan_chunked(name: str, blob: bytes, policy: list | None = None, *, stats=None):
     """Scan every byte of a large blob in bounded overlapping chunks (no size-based skip)."""
     agpl, secrets, seen = [], [], set()
@@ -166,6 +191,10 @@ def scan_chunked(name: str, blob: bytes, policy: list | None = None, *, stats=No
         part = blob[origin:off + CHUNK + OVERLAP]
         for h in scan_agpl(name, part, policy, origin=origin):
             offset = h.pop("offset")
+            if stats is not None and cbm_dictionary_match(name, blob, offset, h["match"]):
+                stats["cbm_dictionary_match"] = dict(path=name, offset=offset, match=h["match"],
+                                                     sha256=CBM_DICTIONARY_SHA)
+                continue
             if offset in reviewed and reviewed[offset]["match"] == h["match"]:
                 row = reviewed[offset]
                 if row not in stats.setdefault("room_encoding_matches", []):
@@ -294,6 +323,7 @@ def run(payload: Path | None, with_copyright=True):
         need(payload.is_file() and not payload.is_symlink() and payload.resolve() == payload.absolute(),
              "expected a regular payload archive")
         with tarfile.open(payload) as t:
+            check_cbm_members(t.getmembers())
             files = {m.name: t.extractfile(m).read() for m in t.getmembers() if m.isfile()}
     else:
         files = {p: b for p, (b, _s) in payload_packager.entries().items()}
@@ -333,6 +363,7 @@ def run(payload: Path | None, with_copyright=True):
               "mellow_hits": sum("mellow" in h["match"].lower() for h in agpl + deb_hits),
               "owner_agpl_exception": owner_exceptions(files),
               "room_encoding_matches": stats.get("room_encoding_matches", []),
+              "cbm_dictionary_match": stats.get("cbm_dictionary_match"),
               "large_files_scanned": stats.get("large_files_scanned", 0),
               "room_matches_pin": room_matches_pin(files)}
     result["copyright_scanned"] = with_copyright  # --no-copyright can never certify a pass

@@ -95,6 +95,9 @@ def describe(recipe):
     if recipe["action"] == "circle_slot":
         from .circle_slots import describe_slot
         return describe_slot(recipe)
+    if recipe["action"] == "code_memory":
+        from .code_memory import describe as code_label
+        return code_label(recipe["params"])
     if recipe["action"] == "engine":
         from .engine_intent import describe as engine_label
         return engine_label(recipe["params"])
@@ -301,13 +304,18 @@ def desk_drivers() -> eg.Drivers:
     return {"desk": {name: driver(name) for name in TEXT_ACTIONS}}
 
 
-def studio_drivers(recipe, stop) -> eg.Drivers:
+def studio_drivers(recipe, stop, code_state=None) -> eg.Drivers:
     name = recipe["action"]
 
     def invoke(args, inputs, out):
         if args or inputs or stop():
             raise ActionError("This run was interrupted.")
         params = recipe["params"]
+        if name == "code_memory":
+            from .code_memory import run as run_code
+            if code_state is None:
+                raise ActionError("Open this code map from the current profile.")
+            return run_code(params, out, stop, code_state)
         if name == "engine":
             from .engine_intent import run as run_engine
             return run_engine(params, out, stop)

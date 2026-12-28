@@ -48,6 +48,54 @@ VLOCK = Path(__file__).resolve().parent / "vendor-wheels.lock.json"
 SCULTA_CLI = "usr/libexec/hexgenie/sculta"
 SCULTA_PIN = "usr/lib/hexgenie/scaffold/creative/sculta/pins.yaml"
 SCULTA_NOTICE = "usr/share/doc/hexgenie-sculta/copyright"
+CBM_CLI = "usr/libexec/hexgenie/codebase-memory-mcp"
+CBM_PATHS = {
+    "codebase-memory-mcp": CBM_CLI,
+    "LICENSE": "usr/share/doc/codebase-memory-mcp/copyright",
+    "THIRD_PARTY_NOTICES.md": "usr/share/doc/codebase-memory-mcp/THIRD_PARTY_NOTICES.md",
+}
+
+
+def cbm_pin():
+    pin = json.loads((SCAFFOLD.parent / "pins.yaml").read_bytes())["codebase_memory"]
+    need(pin["archive"] == "codebase-memory-mcp-linux-amd64-portable.tar.gz"
+         and set(pin["files"]) == set(CBM_PATHS), "invalid Codebase Memory pin")
+    return pin
+
+
+def cbm_assets(cache):
+    """Read only the pinned Linux CLI and both licence texts. Never run the installer."""
+    pin = cbm_pin()
+    path = Path(cache) / pin["archive"]
+    need(path.is_file() and not path.is_symlink() and path.resolve() == path.absolute()
+         and path.stat().st_size <= 96 << 20, "missing or invalid Codebase Memory archive in HX_CBM_CACHE")
+    with path.open("rb") as src:
+        raw = src.read((96 << 20) + 1)
+    need(sha256_bytes(raw) == pin["sha256"], "Codebase Memory archive digest mismatch")
+    assets = {}
+    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:gz") as tar:
+        for member in tar:
+            if member.name not in CBM_PATHS:
+                continue
+            target = CBM_PATHS[member.name]
+            need(target not in assets and member.isfile() and 0 < member.size <= 400 << 20,
+                 "invalid Codebase Memory archive member")
+            assets[target] = tar.extractfile(member).read()
+    checked_cbm(assets, required=True)
+    return assets
+
+
+def checked_cbm(files, *, required=False):
+    if not required and not any(p in files for p in CBM_PATHS.values()):
+        return []
+    pin = cbm_pin()
+    for name, dest in CBM_PATHS.items():
+        need(dest in files and sha256_bytes(files[dest]) == pin["files"][name],
+             "missing or altered Codebase Memory asset: " + dest)
+    return [dict(name="codebase-memory-mcp", executable=CBM_CLI, version=pin["version"], license=pin["license"],
+                 revision=pin["revision"], source=pin["url"], archive_sha256=pin["sha256"],
+                 sha256=pin["files"]["codebase-memory-mcp"], notice=CBM_PATHS["LICENSE"],
+                 third_party=CBM_PATHS["THIRD_PARTY_NOTICES.md"])]
 
 
 def sculta_notice(meta):
@@ -72,6 +120,10 @@ def sculta_assets(cache, raw_lock):
 
 
 def checked_engines(files):
+    return checked_sculta(files) + checked_cbm(files, required=bool(os.environ.get("HX_CBM_CACHE")))
+
+
+def checked_sculta(files):
     if SCULTA_CLI not in files and SCULTA_NOTICE not in files:
         need(not os.environ.get("HX_SCULTA_CACHE"), "requested Sculta missing from image")
         return []
@@ -312,6 +364,9 @@ def entries(scaffold=SCAFFOLD, hive=HIVE_SRC, html=GENESIS_HTML, overlay=OVERLAY
     if cache := os.environ.get("HX_SCULTA_CACHE"):
         for path, blob in sculta_assets(cache, rows[SCULTA_PIN][0]).items():
             put(path, blob, "sculta")
+    if cache := os.environ.get("HX_CBM_CACHE"):
+        for path, blob in cbm_assets(cache).items():
+            put(path, blob, "codebase-memory-mcp")
     if test:  # three-boot proof harness; default (product) is test=False, proof builds opt in
         for path, blob in speech_samples():
             put(path, blob, "test-overlay")

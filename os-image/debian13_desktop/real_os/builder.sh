@@ -173,6 +173,25 @@ rm -f /t/usr/sbin/policy-rc.d
 for b in py3compile py3clean; do rm -f /t/usr/bin/$b; chroot /t dpkg-divert --local --rename --remove /usr/bin/$b >/dev/null; done
 chroot /t apt-get clean; rm -rf /t/var/lib/apt/lists/* /t/var/cache/apt/*.bin; : > /t/etc/apt/sources.list
 no_private_key /t > /tmp/log 2>&1
+step codebase-memory
+# Check the installed bytes and mode after all package and desktop overlays.
+# Never execute the engine or the upstream installer while building.
+chroot /t /usr/bin/python3 -IB - <<'PY'
+import hashlib, json, stat
+from pathlib import Path
+files = json.loads(Path("/mnt/debs/payload.manifest.json").read_bytes())["files"]
+for name, mode in (("usr/libexec/hexgenie/codebase-memory-mcp", 0o755),
+                   ("usr/share/doc/codebase-memory-mcp/copyright", 0o644),
+                   ("usr/share/doc/codebase-memory-mcp/THIRD_PARTY_NOTICES.md", 0o644)):
+    path = Path("/") / name
+    info = path.lstat()
+    if (path.resolve() != path or not stat.S_ISREG(info.st_mode) or info.st_uid or info.st_gid
+            or stat.S_IMODE(info.st_mode) != mode):
+        raise SystemExit("Codebase Memory file permissions changed: " + name)
+    with path.open("rb") as f:
+        if hashlib.file_digest(f, "sha256").hexdigest() != files[name]:
+            raise SystemExit("Codebase Memory digest changed: " + name)
+PY
 BAD=$(chroot /t dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | grep -v '^ii' | tr '\n' ' ' || true)
 USED=$(df -m /t | awk 'NR==2{print $3}')
 

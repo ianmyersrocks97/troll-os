@@ -325,7 +325,14 @@ class IntentJobs:
                 _transition(ts, task, "running", "Working locally…")
             self.changed()
             recipe = spec.get("recipe")
-            drivers = studio_drivers(recipe, stop) if recipe else desk_drivers()
+            code_state = None
+            if recipe and recipe["action"] == "code_memory":
+                from . import code_memory
+                with closing(self.factory()) as ts:
+                    code_state = {"prior": code_memory.snapshot(ts, pid)}
+                drivers = studio_drivers(recipe, stop, code_state)
+            else:
+                drivers = studio_drivers(recipe, stop) if recipe else desk_drivers()
             with tempfile.TemporaryDirectory(prefix="hx-genie-", suffix="-") as root:
                 graph["agent"]["sandbox_root"] = root
                 report = eg.run(graph, drivers, should_stop=stop)
@@ -356,6 +363,8 @@ class IntentJobs:
                     if current["state"] != "running":
                         return current
                     _verify_ticket(ts, pid, spec)
+                    if code_state is not None:
+                        code_memory.publish(ts, pid, recipe["params"], code_state.get("update"))
                     ts.store.set("intent/output/" + tid, encoded)
                     current["outputs"] = [item]
                     current["summary"] = {"steps": len(report["ran"]), "engine": graph["agent"]["mcp_server"]}

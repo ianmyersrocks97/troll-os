@@ -331,7 +331,9 @@ def resolve_request(text, body):
     recipe = None
     if not explicit and "arguments" not in body:
         check_single_action(text)
-        if not custom:
+        from .code_memory import prepare as code_request
+        recipe = code_request(text, body)
+        if not custom and recipe is None:
             recipe = structured_request(text)
         if recipe is None:
             recipe = creator(text, body)
@@ -380,7 +382,8 @@ def example_help(text):
     words = without_aside(request_words(text)).strip().lower().rstrip("?.!")
     if re.fullmatch(r"(?:what can you do|help(?: me(?: out)?)?|(?:show me|list) (?:demos|examples))", words):
         return ("Try “What is six times four?” or “Sketch a purple rose”. "
-                "Say “Show me demos for photos” to find tools, or “How do I use tool number twelve?”")
+                "Say “Show me demos for photos” to find tools, or “How do I use tool number twelve?”. "
+                "Choose Add files and a code folder to try “Map this codebase”.")
     query = re.fullmatch(r"(?:(?:show me|list|find) (?:demos|examples) (?:for|about|of)|"
                          r"how (?:do|can) i use|what can you do with) (.{1,160})", words)
     if not query:

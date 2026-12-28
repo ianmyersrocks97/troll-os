@@ -349,6 +349,9 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                     raise ActionError("Reopen the shared tool in Circles.")
                 spec["circle_use_id"] = ticket
             if recipe is not None:
+                if recipe["action"] == "code_memory":
+                    from .code_memory import bind
+                    bind(jobs, pid, recipe["params"])
                 spec["recipe"] = recipe
                 if "circle_use_id" in spec:
                     jobs.check_ticket(pid, spec)

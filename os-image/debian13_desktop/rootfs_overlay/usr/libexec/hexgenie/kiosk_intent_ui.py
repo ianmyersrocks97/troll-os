@@ -59,6 +59,7 @@ class IntentDialog:
         self._profiles = Gtk.Button(label="Profiles", sensitive=False)
         self._results = Gtk.Button(label="Results", sensitive=False)
         self._attach = Gtk.Button(label="Add files", sensitive=False)
+        self._attach.set_tooltip_text("Choose files or a project folder from this profile’s Downloads/HIVE folder.")
         header.pack_start(title, True, True, 0)
         header.pack_end(self._profiles, False, False, 0)
         header.pack_end(self._circles, False, False, 0)
@@ -310,7 +311,12 @@ class IntentDialog:
 
     def _attach_files(self, selection):
         self._selection = selection
-        self._attach.set_label(f"Clear files ({len(selection.copies)})")
+        if selection.project:
+            self._attach.set_label("Clear folder")
+            if not self.entry.get_text().strip():
+                self.entry.set_text("Map this codebase")
+        else:
+            self._attach.set_label(f"Clear files ({len(selection.copies)})")
         self._leave_library()
         self._edited()
 

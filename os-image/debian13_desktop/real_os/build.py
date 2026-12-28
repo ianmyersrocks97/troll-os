@@ -138,6 +138,7 @@ def stage_reranker(source, vol):
 
 def build(proof):
     reranker = private_reranker(proof)
+    need(os.environ.get("HX_CBM_CACHE"), "set HX_CBM_CACHE to the offline Codebase Memory release directory")
     disk.guard()
     lock = pins.load()
     private = os.environ.get("HX_LOCAL_TOOLS")
@@ -162,6 +163,7 @@ def build(proof):
     if proof:
         rows.update(tree(HERE / "proof"))
         (vol / "proof").touch()
+    payload_packager.checked_engines({path: data for path, (data, _) in rows.items()})
     payload_packager.write_tar(rows, vol / "payload.tar")
     if reranker is not None:
         stage_reranker(reranker, vol)

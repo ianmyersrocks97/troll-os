@@ -3,6 +3,20 @@
   "work_id": "HX-S0-02",
   "checked_at": "2026-12-13T00:04:59.158404+00:00",
   "disposition": "ADOPT: upstream tools; NEW: standard-library model admission because no listed upstream tool enforces this project pin and storage contract",
+  "codebase_memory": {
+    "version": "0.13.0",
+    "archive": "codebase-memory-mcp-linux-amd64-portable.tar.gz",
+    "sha256": "1d5faa15a19db9237fc5ccba5820f9c8c097b9e5001e28e99df7af98614c7681",
+    "files": {
+      "codebase-memory-mcp": "5de0b8c9dcf511fe1960c5f42f1b06f3bb9426a3a1beb5e7b3c7bb12567b090e",
+      "LICENSE": "1f58f9911dc5e3bcb96de28bb28e7b6bb7eb323952d29569c5d7214a152146bb",
+      "THIRD_PARTY_NOTICES.md": "bbfe8acf8d590e97b7bac6a69c10d81fe6b273064b47ef88ff67f7dba30b24a0"
+    },
+    "url": "https://github.com/DeusData/codebase-memory-mcp/releases/download/v0.13.0/codebase-memory-mcp-linux-amd64-portable.tar.gz",
+    "revision": "297cc707df4ec53f54e3abfe4e73713f545602a4",
+    "license": "MIT",
+    "disposition": "ADOPT: official portable Linux amd64 CLI only. Project snapshot analysis in the offline coordinator. No install script, agent configuration, remote repositories or daemon."
+  },
   "tools": {
     "ruflo": {
       "version": "3.88.1",
