@@ -143,6 +143,10 @@ On a day when others fill the PC's memory, `HIVE_COMFY_HEADROOM_GB=6` leaves car
   grey parts and changed least otherwise (`new_hem`, `new_colour`, `one_metal`). The judge called a half steel sistrum bronze and a mended neck wrong, so these three are measured. When none is good the step says so and stops.
 - An animal's face: the painter fills both eyes, then the lips, with green, three pictures each; `face_dots.py` reads the places, takes the middle one and refuses when they differ by more than 3 % of the picture.
   Against the marks made by hand: eyes within 2.2 % on all four heads; mouth within .5 % on the two with a muzzle (anubis, cerberus). A beak and a trunk hide the mouth: thoth and ganesh are refused.
+- The same is done to the approved front picture, and `face_dots.fitted()` lays that face on the mesh's head by its eyes and mouth, as people have had it all along: the mesh's own face was a smear with
+  drooping eyes. Too unlike to fit: the head keeps the face of the mesh. Open: `optimize_glb.py` spares gold, and takes orange fur for gold, which leaves jagged edges. Four-legged animals do not have this yet.
+- A muzzle ends just below its mouth, so the dark hollow behind the lips hung out under the chin; with `arched` it now goes back behind the throat (`faces.py`). The 48 packs do not use it and stay byte-identical.
+- `onto_leg` in `blender/skeleton.py`: an ankle borrowed from a wider body moves into the being's own leg, with its toe, and the knee half as far. Bastet's stood beside her legs.
 
 ## Adding or changing a god
 Mark the nine joints in `gods.json` on the front view (body heights: x from the middle, z from the floor), run `finish.py`, then look at
