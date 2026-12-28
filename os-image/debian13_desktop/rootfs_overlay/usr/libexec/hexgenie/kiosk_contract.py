@@ -152,6 +152,10 @@ READ_GET_EXACT = frozenset({
     "/api/comp/apps",
     "/api/comp/models/packs",
     "/api/comp/folders",
+    # Model Scout, Work map and Self-Tuning. They only read; undo and approvals go through the native Trollie window.
+    "/api/show/scout",
+    "/api/show/work-map",
+    "/api/self-tune/status",
 })
 # Parameterized reads: exactly one extra segment matching READ_GET_SEGMENT.
 READ_GET_SHAPES = (
@@ -171,6 +175,7 @@ READ_GET_QUERY = {
     "/api/v4/retention": frozenset({"state"}),
     "/api/v4/slots/world": frozenset({"pack"}),
     "/api/v4/mesh/companion-preview": frozenset({"form", "battery_pct"}),
+    "/api/show/work-map": frozenset({"project", "changed"}),
 }
 # Constant isolated-world reply body. Payload never enters this string.
 REPLY_JS_BODY = "const reply = JSON.parse(replyJson); window.__hgKioskReply(reply);"

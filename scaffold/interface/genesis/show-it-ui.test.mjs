@@ -132,6 +132,12 @@ test('self-tuning: Undo sends the exact entry that is shown, and a refusal is sh
   assert.ok(root.text.includes('That is no longer the last change.'))
 })
 
+test('self-tuning in the Troll OS window: it only reads, and says how to undo',async()=>{
+  const {root,calls}=await open(createSelfTunePanel,{isKiosk:()=>true,selfTuneStatus:async()=>({...TUNING,undo:{entry:'kept:7',says:'Order goes back.'}})})
+  assert.ok(root.text.includes('Order goes back.')&&root.text.includes('say “roll back the last tuning”')&&!has(root,'Undo'))
+  assert.deepEqual(calls.map(c=>c[0]),['selfTuneStatus'])
+})
+
 const job=(id,title)=>({id,title})
 const MAP={projects:[{id:'p',name:'Garden'}],project:'p',done:1,next:[job('a','Dig')],doing:[],blocked:[{...job('b','Plant'),waits_for:['Dig'],by_you:false}],
   order:[[job('a','Dig')],[job('b','Plant')]],hidden:0,path:null,path_note:'No measured minutes.',circle:'',changed:null,affected:null}

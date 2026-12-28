@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -169,6 +170,23 @@ def test_i2_routes_are_canonical_literal_get_and_shape_matched():
         with pytest.raises(ProtocolError) as err:
             authorize_coord(method, path, None)
         assert err.value.code in ("forbidden_method", "effects_refused", "malformed")
+
+
+def test_show_it_pages_read_and_nothing_more():
+    for path in ("/api/show/scout", "/api/self-tune/status", "/api/show/work-map?project=p-1&changed=t-2"):
+        authorize_coord("GET", path, None)
+    # What the pages really ask for, read from their own source: every read is open, and only reads are.
+    client = (LIBEXEC.parents[5] / "scaffold/interface/genesis/coordinator-client.mjs").read_text("utf-8")
+    panels = (LIBEXEC.parents[5] / "scaffold/interface/genesis/show-it-panels.mjs").read_text("utf-8")
+    asked = {n for n in re.findall(r"\b(showScout|showStages|showWorkMap|selfTuneStatus)\(", panels)}
+    assert asked == {"showScout", "showWorkMap", "selfTuneStatus"} and "'/api/self-tune/status'" in client
+    for method, path in (("POST", "/api/self-tune/undo"), ("POST", "/api/self-tune/pause"), ("POST", "/api/self-tune/status"),
+                         ("GET", "/api/self-tune/undo"), ("GET", "/api/self-tune"), ("GET", "/api/self-tune/status/x"),
+                         ("GET", "/api/self-tune/status?all=1"), ("GET", "/api/show"), ("GET", "/api/show/stages"),
+                         ("GET", "/api/show/scout?project=p"), ("GET", "/api/show/scout/x"), ("GET", "/api/show/secret"),
+                         ("GET", "/api/show/work-map?project=p&token=x")):
+        with pytest.raises(ProtocolError):
+            authorize_coord(method, path, None)
 
 
 def test_catalog_picker_only_accepts_the_four_fixed_read_pages():

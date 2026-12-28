@@ -7,6 +7,8 @@ const OFFLINE='Troll OS is not connected here, so there is nothing real to show.
 const quiet=text=>p(text,'quiet')
 const card=(...kids)=>el('div',{className:'hold-frame'},...kids)
 const strong=text=>el('strong',{},String(text))
+// The Troll OS window only reads. What changes something is said to Trollie, who has his own window.
+const sayIt=text=>quiet('On this screen, press Super + Space and say “'+text+'”.')
 const list=items=>el('ul',{},...items.map(i=>el('li',{},i)))
 const failText=e=>String(e?.message||e||'That did not work.')
 
@@ -107,7 +109,7 @@ export function createScoutPanel(api){
     return self.load()
   }
   function step(label,text,names,spoken){
-    if(kiosk())return quiet('On this screen, press Super + Space and say “'+text+'”.')
+    if(kiosk())return sayIt(text)
     const b=button(label,()=>ask(text,names))
     if(spoken)b.setAttribute('aria-label',spoken)
     return b
@@ -180,7 +182,8 @@ export function createSelfTunePanel(api){
     if(d.undo)undo.setAttribute('aria-label','Undo. '+d.undo.says)
     const records=[...(d.records||[])].reverse(),kept=records.filter(r=>r.outcome!=='put back'),tried=records.filter(r=>r.outcome==='put back')
     return [
-      p(d.message),row(undo,quiet(d.undo?d.undo.says:'There is nothing to undo.')),
+      p(d.message),row(...(api.coordinator?.isKiosk?.()?[]:[undo]),quiet(d.undo?d.undo.says:'There is nothing to undo.')),
+      ...(d.undo&&api.coordinator?.isKiosk?.()?[sayIt('roll back the last tuning')]:[]),
       h('What I may tune'),...d.settings.map(s=>card(strong(s.title+' · '+(STATE[s.state]||s.state)),
         ...(s.on?[p('Now: '+s.now+(s.testing?' (this is a test)':'')),...[s.lacks,s.waiting_for].filter(Boolean).map(quiet)]:[quiet(s.why_off)]))),
       h('What I noticed'),...(d.proposals?.length?d.proposals.map(x=>card(p(x.proposal))):[quiet('No tool keeps failing in what I recorded.')]),
