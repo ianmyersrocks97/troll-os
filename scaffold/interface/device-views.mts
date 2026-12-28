@@ -8,7 +8,7 @@ import {layout} from './layout.mts'
 export const WATCH_LOW_BATTERY_PCT = 30
 export const WATCH_DEFAULT_STALE_MS = 60_000
 export const WATCH_MAX_BYTES = 4096
-export const WATCH_HARDWARE_NOTE = 'Emulated viewport only — physical wearable hardware NOT_RUN'
+export const WATCH_HARDWARE_NOTE = 'Emulated viewport only: physical wearable hardware NOT_RUN'
 export const WATCH_ALLOWED_MODES = ['minimal_glyph', 'code_driven_ui'] as const
 export const WATCH_ALLOWED_LAYOUTS = ['glyph_only', 'timeline', 'smart_stack'] as const
 export const WATCH_ONLY_ACTION = Object.freeze({id: 'open_on_pc', label: 'Open on PC'} as const)
@@ -389,7 +389,7 @@ export function buildWatchView(
     ? {
         mode: 'minimal_glyph',
         layout: 'glyph_only',
-        title: 'HexGenie',
+        title: 'Troll OS',
         subtitle,
         glyph: blockerCount > 0 ? 'alert' : 'pulse',
         activeCount,
@@ -404,7 +404,7 @@ export function buildWatchView(
     : {
         mode: 'code_driven_ui',
         layout: requestedLayout,
-        title: 'HexGenie',
+        title: 'Troll OS',
         subtitle,
         glyph: blockerCount > 0 ? 'alert' : 'ok',
         activeCount,
@@ -460,7 +460,7 @@ export function buildPhoneView(
     stale,
     items,
     hardware_tested: false as const,
-    hardware_note: 'Emulated phone viewport only — physical phone hardware NOT_RUN',
+    hardware_note: 'Emulated phone viewport only: physical phone hardware NOT_RUN',
   }
 }
 

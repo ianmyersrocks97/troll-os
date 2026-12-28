@@ -119,7 +119,7 @@ def describe(recipe):
 
 def recognize(text: str, previous: dict | None = None) -> dict | None:
     """Match narrow local operations, and leave other requests to the planner."""
-    words = re.sub(r"^(?:hey\s+)?(?:tee|genie|hive|hexgenie)\b[\s,!.:-]*", "", text.strip(), flags=re.I)
+    words = re.sub(r"^(?:hey\s+)?(?:trollie|troll os|tee|genie|hive|hexgenie)\b[\s,!.:-]*", "", text.strip(), flags=re.I)
     low = words.lower()
     if (re.search(r"\b(?:do not|don['’]t|never|cancel|stop|undo)\b", low.partition(":")[0])
             or re.match(r"^(?:what|why|when|which|where|how|is|are|does|who|tell me about|explain)\b", low)):

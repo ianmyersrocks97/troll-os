@@ -52,7 +52,7 @@ test('Every scene stays inside a unique, integer ASCII grid including the 36,000
   }
 })
 
-test('A quiet central window remains available for the text and Genie',()=>{
+test('A quiet central window remains available for the text and Trollie',()=>{
   for(const [w,h] of [[84,65],[90,42],[248,64],[44,23]]){
     for(const mood of moods){
       const {glyph}=draw(w,h,mood,8)

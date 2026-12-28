@@ -458,7 +458,7 @@ def test_it_waits_for_voice_recording_and_games(lab):
 
 @pytest.mark.parametrize("full,title,obs,voice,says", [
     (False, "", "", "idle", None), (True, "Some Game", "", "idle", "game"), (None, "", "", "idle", "cannot tell"),
-    (True, "HexGenieOS", "", "idle", None), (False, "", "obs64.exe", "idle", "OBS"), (False, "", "", "listening", "talking"),
+    (True, "Troll OS · World Tree", "", "idle", None), (False, "", "obs64.exe", "idle", "OBS"), (False, "", "", "listening", "talking"),
 ])
 def test_what_counts_as_busy(monkeypatch, full, title, obs, voice, says):
     from types import SimpleNamespace

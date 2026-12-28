@@ -5,7 +5,7 @@
 // Clean offline dormancy on file://.
 import { el, p, h, row, button, say } from './controls.mjs'
 
-const OFFLINE = 'Offline on this device — coordinator unavailable.'
+const OFFLINE = 'Offline on this device: coordinator unavailable.'
 
 export function createStoryPanel(api){
   const isLive = () => !!api.coordinator?.isLive?.()
@@ -167,7 +167,7 @@ export function createLearningPanel(api){
   function panel(){
     return [
       h('Learning, Sandbox & Skills (Ranks 6, 17–18)'),
-      p('Optimize/rollback, sandbox target check, skills list and tutor. Rank and scaffolding labels only — no XP, streaks or countdowns.', 'quiet'),
+      p('Optimize/rollback, sandbox target check, skills list and tutor. Rank and scaffolding labels only: no XP, streaks or countdowns.', 'quiet'),
       row(optimizeBtn, rollbackBtn),
       learnOut,
       el('label', { className: 'line' }, 'Sandbox target', sandboxTarget),
@@ -213,7 +213,7 @@ export function createStudio3DPanel(api){
     coachLane.append(el('option', { value: lane }, lane))
   }
   const coachPrompt = el('input', { id: 'hgCoachPromptInput', value: '', maxLength: 260 })
-  const coachCheckBtn = button('Coach check', async () => {
+  const coachCheckBtn = button('Space Troll check', async () => {
     const coord = api.coordinator
     if (!(isLive() && typeof coord?.coachCheck === 'function')) { say(OFFLINE); return }
     try {
@@ -221,7 +221,7 @@ export function createStudio3DPanel(api){
       const allowed = !!(res?.allowed ?? res?.ok)
       const detail = res?.result?.refusal || res?.result?.rule_id || ''
       coachOut.replaceChildren(
-        p('Coach: ' + (allowed ? 'allowed' : 'refused') + ' · lane ' + coachLane.value
+        p('Space Troll: ' + (allowed ? 'allowed' : 'refused') + ' · lane ' + coachLane.value
           + (detail ? ' · ' + String(detail) : '')
           + (coachPrompt.value ? ' · ' + coachPrompt.value : '')))
     } catch (e) { coachOut.replaceChildren(p(e.message)) }
@@ -261,13 +261,13 @@ export function createStudio3DPanel(api){
 
   function panel(){
     return [
-      h('3D Studio, Coach & Harmonia Channels (Ranks 11–15, 35–37 · H6–H10)'),
-      p('Mesh build, coach lane check, ambient dim/undo and Harmonia audit 14. Local dormancy when the coordinator is offline.', 'quiet'),
+      h('3D Studio, Space Troll & Harmonia Channels (Ranks 11–15, 35–37 · H6–H10)'),
+      p('Mesh build, Space Troll lane check, ambient dim/undo and Harmonia audit 14. Local dormancy when the coordinator is offline.', 'quiet'),
       el('label', { className: 'line' }, 'Mesh kind', meshKind),
       row(meshBuildBtn),
       meshOut,
-      el('label', { className: 'line' }, 'Coach lane', coachLane),
-      el('label', { className: 'line' }, 'Coach prompt', coachPrompt),
+      el('label', { className: 'line' }, 'Space Troll lane', coachLane),
+      el('label', { className: 'line' }, 'Space Troll prompt', coachPrompt),
       row(coachCheckBtn),
       coachOut,
       row(ambientDimBtn, ambientUndoBtn),

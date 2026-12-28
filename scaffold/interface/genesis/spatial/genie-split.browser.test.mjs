@@ -76,39 +76,39 @@ async function selectGuide(p, name) {
   await dialog.getByRole('button', {name: new RegExp(`\\b${name}\\b`, 'i')}).click()
 }
 
-test('Genie round trip keeps GPU counts equal and sleeps at zero frames with zero traces', {timeout: 240_000}, async t => {
+test('Trollie round trip keeps GPU counts equal and sleeps at zero frames with zero traces', {timeout: 240_000}, async t => {
   const p = await open(t)
   // Warm shared light + Genie cloud once, then measure a full round trip.
-  await selectGuide(p, 'Genie')
+  await selectGuide(p, 'Trollie')
   await rest(p, 'genie')
   await asleep(p)
   const f0 = (await info(p)).frames
   await p.waitForTimeout(700)
-  assert.equal((await info(p)).frames, f0, 'Genie must draw 0 frames once asleep')
+  assert.equal((await info(p)).frames, f0, 'Trollie must draw 0 frames once asleep')
   await clean(p, 'genie rest')
 
   const before = await info(p)
   await selectGuide(p, 'Loki')
   await rest(p, 'loki')
-  await selectGuide(p, 'Genie')
+  await selectGuide(p, 'Trollie')
   await rest(p, 'genie')
   await asleep(p)
   const after = await info(p)
-  assert.deepEqual(after.live, before.live, 'GPU counts equal after Genie round trip')
+  assert.deepEqual(after.live, before.live, 'GPU counts equal after Trollie round trip')
   assert.ok(after.most <= 2, `at most 2 packs held, saw ${after.most}`)
 })
 
 test('Lightning split enforces Pantheon tier, holds at most 2 packs, survives cancel, and ends on Loki with zero traces', {timeout: 240_000}, async t => {
   // 0) Default Butler tier disables Lightning split (M11).
   const pb = await open(t)
-  await selectGuide(pb, 'Genie')
+  await selectGuide(pb, 'Trollie')
   await rest(pb, 'genie')
   assert.equal(await btn(pb, 'Lightning split').isDisabled(), true)
   assert.equal(await btn(pb, 'Lightning split').getAttribute('title'), 'One body at this tier.')
 
   // 1) Pantheon tier: mid-split cancel via End demo settles cleanly with <= 2 packs.
   const p = await open(t, {tier: 'pantheon'})
-  await selectGuide(p, 'Genie')
+  await selectGuide(p, 'Trollie')
   await rest(p, 'genie')
   await p.evaluate(() => { window.most = 0 })
 
@@ -123,7 +123,7 @@ test('Lightning split enforces Pantheon tier, holds at most 2 packs, survives ca
 
   // 2) Return to Genie if needed, then run a full Lightning Split to completion.
   if (mid.guide !== 'genie') {
-    await selectGuide(p, 'Genie')
+    await selectGuide(p, 'Trollie')
     await rest(p, 'genie')
   }
   await p.evaluate(() => { window.most = 0 })

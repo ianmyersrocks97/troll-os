@@ -63,7 +63,7 @@ const ALL = {
   classic: [['The original. A classic. Like me.', 'cool']], ember_forge: [['Is it hot in here or did you pick lava?', 'effort']], red_desert: [['Sand. It gets everywhere. I have no pockets and still.', 'side']],
   night: [['Moon is out. I glow better at night.', 'cool']], day: [['Sun! Ow! I mean, lovely!', 'effort']],
   theme: [['Ooh, new outfit. Spin for me.', 'yay']],
-  open: [['Ta-da! I am furniture now!', 'yay'], ['Hold still, I am becoming a rectangle.', 'effort'], ['Menu mode. Please keep hands inside the genie.', 'cheeky'], ['One menu, extra face.', 'cool']],
+  open: [['Ta-da! I am furniture now!', 'yay'], ['Hold still, I am becoming a rectangle.', 'effort'], ['Menu mode. Please keep hands inside the troll.', 'cheeky'], ['One menu, extra face.', 'cool']],
   zones: [['Where to? I am all map.', 'grin']], world: [['The world. I will just hold it for you.', 'proud']], shop: [['Workshop! I am the shed AND the salesman.', 'grin']], arcane: [['Style advice from a floating blob. Bold.', 'cool']],
   wire: [['Careful, this is what I look like inside.', 'shock']], menu: [['Settings. Please do not turn me off.', 'cry']], realm_desk: [['A god’s desk. Do not touch the lightning.', 'side']],
   ring: [['Ta-da! Everything. Round me. As it should be.', 'yay'], ['Pick one! They are all my favourite.', 'grin'], ['Look, planets! I am the sun!', 'cool'], ['Whole system, one circle. I do not even get dizzy. Much.', 'dizzy']],
@@ -93,10 +93,10 @@ const HERE = {
     idle: [['This desk is very tidy. I float so I do not leave rings.', 'proud'], ['There was a tiny menu here once. I ate it. Now every page is in me.', 'cheeky'], ['I am made of letters. You type letters. We are basically cousins.', 'side']],
   },
   arena: {
-    hello: [['Two genies! One fights. I do the talking.', 'yay'], ['Welcome to the arena! I brought snacks. They are commas.', 'grin']],
+    hello: [['Two Trollies! One fights. I do the talking.', 'yay'], ['Welcome to the arena! I brought snacks. They are commas.', 'grin']],
     hint: [['Tap me or press M. The spell book is in my ring.', 'cheeky'], ['Hold me down for your favourite. Or drag me to the edge, ringside.', 'wink']],
     ask: [['Want to learn a spell? The gods teach. I heckle.', 'yay', 'gods'], ['Shall we set up a fight? Nobody gets hurt. They are letters.', 'grin', 'fights'], ['City, meadow or building yard?', 'happy', 'places'], ['Do you want Golem to build you something?', 'proud', 'build']],
-    idle: [['That one down there also says he is the Genie. We are both right.', 'side'], ['I would fight too, but somebody has to be the button.', 'cool'], ['Reset puts every brick back. I love that about bricks.', 'happy']],
+    idle: [['That one down there also says he is Trollie. We are both right.', 'side'], ['I would fight too, but somebody has to be the button.', 'cool'], ['Reset puts every brick back. I love that about bricks.', 'happy']],
   },
   flat: {
     hello: [['Flat day! No 3D here. I look good in any number of D.', 'cool']],

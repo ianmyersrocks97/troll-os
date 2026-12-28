@@ -49,7 +49,7 @@ test('menus: every control of the old top bar and of the row under it is there a
 test('the old bars and the clarity setting are gone from the page', () => {
   const shell = text('shell.html'), css = text('world.css'), main = text('src/world/main.js')
   for (const id of ['top', 'levels', 'meter', 'theme', 'stop', 'fp-compass']) { assert.ok(!shell.includes(`id="${id}"`), id); assert.ok(!main.includes(`$('${id}')`), id); assert.ok(!css.includes(`#${id}{`), id) }
-  assert.ok(shell.includes('id="world-bar"') && main.includes('genesis/genie/index.mjs'), 'the hotbar stays, the Genie is there')
+  assert.ok(shell.includes('id="world-bar"') && main.includes('genesis/genie/index.mjs'), 'the hotbar stays, Trollie is there')
   assert.doesNotMatch(main + text('../scaffold/interface/genesis/arena/post.mjs'), /pullout/i)
 })
 

@@ -678,7 +678,7 @@ test('backend shape compatibility: nested boundaries, cover attribution object, 
           {
             id: 'calm-slate',
             name: 'Calm Slate',
-            attribution: { author: 'hexGenieOS', license: 'CC0-1.0', remixed_from: ['a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2'] },
+            attribution: { author: 'Troll OS', license: 'CC0-1.0', remixed_from: ['a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2'] },
           },
         ],
       }),
@@ -704,7 +704,7 @@ test('backend shape compatibility: nested boundaries, cover attribution object, 
 
   await document.getElementById('hgCoversListBtn').click()
   const coversText = document.getElementById('hgCoversOut').textContent
-  assert.ok(coversText.includes('Author: hexGenieOS'))
+  assert.ok(coversText.includes('Author: Troll OS'))
   assert.ok(coversText.includes('License: CC0-1.0'))
   assert.ok(coversText.includes('a1b2c3d4e5f6'))
   assert.ok(!coversText.includes('[object Object]'), 'attribution object rendered cleanly')

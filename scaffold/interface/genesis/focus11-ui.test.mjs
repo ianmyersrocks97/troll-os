@@ -179,7 +179,7 @@ test('all required Focus 11 exports, section IDs, control IDs, and invariant not
   // Required invariant notices visible on initial render
   assert.ok(
     collectText(document.getElementById('hgReforgeGrantNotice'))
-      .includes('R3 Reforge code changes require an explicit user-signed Ed25519 grant — HIVE never auto-grants'),
+      .includes('R3 Reforge code changes require an explicit user-signed Ed25519 grant: HIVE never auto-grants'),
     'displays explicit R3 Ed25519 grant notice'
   )
   assert.ok(
@@ -189,7 +189,7 @@ test('all required Focus 11 exports, section IDs, control IDs, and invariant not
   )
   assert.ok(
     collectText(mNodes[0])
-      .includes('Cosmetic display label only — never changes lock, level, or permissions'),
+      .includes('Cosmetic display label only: never changes lock, level, or permissions'),
     'displays cosmetic slot invariant note'
   )
 })
@@ -473,7 +473,7 @@ test('offline file:// dormancy, missing optional methods, and rejected calls nev
     document.getElementById('notice').textContent = ''
     await document.getElementById(id).click()
     assert.ok(
-      document.getElementById('notice').textContent.includes('Offline on this device — coordinator unavailable.'),
+      document.getElementById('notice').textContent.includes('Offline on this device: coordinator unavailable.'),
       'offline notice for ' + id
     )
   }

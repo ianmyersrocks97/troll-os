@@ -279,7 +279,7 @@ def why_wait(voice_state: str = "idle") -> str | None:
         return "Troll OS cannot tell whether a game is running"
     if full:
         from scaffold.harmonia_channels.approvals_and_uia import WindowFocusReader
-        if not (WindowFocusReader().read()["title"] or "").startswith("HexGenieOS"):   # our own full-screen page
+        if not (WindowFocusReader().read()["title"] or "").startswith("Troll OS"):   # our own full-screen page
             return "a game or another full-screen app is running"
     return None
 

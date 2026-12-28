@@ -236,7 +236,7 @@ for(const viewport of [desktop,phone]){
 }
 
 const submit=(p,s)=>p.evaluate(s=>{document.getElementById('command').value=s;document.getElementById('prompt').requestSubmit()},s)
-test('MENU-04: the ring of the Genie is readable, named and shows its focus on every size and look',async t=>{
+test('MENU-04: the ring of Trollie is readable, named and shows its focus on every size and look',async t=>{
   for(const viewport of [desktop,phone,watch])for(const contrast of [false,true]){
     const p=await open(t,{viewport,motion:'reduce',storage:{access:{motion:'reduce',contrast,size:1}}})
     await p.keyboard.press('F2')
@@ -326,7 +326,7 @@ test('SF-6 (BLOB-12): low confidence visibly removes edge cells at a fixed clock
   assert.ok(ink(low)<ink(high)*.97,'fray removes cells: '+ink(low)+' vs '+ink(high))
 })
 
-test('B1: the 2D Genie draws finite ASCII emoticon glyphs and visible bright pixels inside its visor',async t=>{
+test('B1: the 2D Trollie draws finite ASCII emoticon glyphs and visible bright pixels inside its visor',async t=>{
   const p=await open(t,{query:'?clock=1234'})
   await p.waitForFunction(()=>genieStats.glyphPage!=='measuring',null,{timeout:23000})
   await settled(p)

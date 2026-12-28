@@ -171,7 +171,7 @@ class IntentJobs:
                 for tid in ts.store.get("intent/active", []):
                     task = ts.store.get("task/" + tid)
                     if task and task["kind"] == "intent" and task["state"] in ACTIVE:
-                        _transition(ts, task, "failed", "Genie restarted during this run. Review and approve it again.")
+                        _transition(ts, task, "failed", "Trollie restarted during this run. Review and approve it again.")
 
     def lookup(self, pid, tid, output=False):
         if not isinstance(tid, str) or not re.fullmatch(r"genie-[0-9a-f]{32}", tid):
@@ -272,7 +272,7 @@ class IntentJobs:
                 if job in self._waiting:
                     self._waiting.remove(job)
             self.slots.release()
-            self._finish_error(task["profile_id"], task["id"], "failed", "Genie could not start this job.")
+            self._finish_error(task["profile_id"], task["id"], "failed", "Trollie could not start this job.")
             raise HTTPException(503, "The local job runner is closing.") from None
 
     def _next(self):

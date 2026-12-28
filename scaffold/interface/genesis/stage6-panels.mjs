@@ -5,7 +5,7 @@
 // Clean offline dormancy on file://.
 import { el, p, h, row, button, say } from './controls.mjs'
 
-const OFFLINE = 'Offline on this device — coordinator unavailable.'
+const OFFLINE = 'Offline on this device: coordinator unavailable.'
 const MOM_BLOCKED = 'Blocked: MOM Inc resource catalog not attached.'
 
 const guestScrubByCtx = new WeakMap()
@@ -350,10 +350,10 @@ export function createProfilesPanel(ctx = {}) {
         activeRules = []
         ruleInput.value = ''
         renderBadges()
-        rulesOut.replaceChildren(textNode('p', 'Guest sandbox active — household boundary rules are sealed.', { className: 'quiet' }))
-        renderProfiles([], 'Guest sandbox active — household profiles are sealed.')
+        rulesOut.replaceChildren(textNode('p', 'Guest sandbox active: household boundary rules are sealed.', { className: 'quiet' }))
+        renderProfiles([], 'Guest sandbox active: household profiles are sealed.')
         notifyGuestTransition(ctx, true)
-        say('Guest sandbox active — profile memory isolated.')
+        say('Guest sandbox active: profile memory isolated.')
       } catch (e) {
         say(String(e?.message ?? e))
       }
@@ -994,10 +994,10 @@ export function createPlanningPanel(ctx = {}) {
     projectTaskDeliverableInput.value = ''
     syncZoomSelect([])
     mealOut.replaceChildren(
-      textNode('p', active ? 'Guest sandbox active — household meal plans are sealed.' : 'Guest sandbox exited.', { className: 'quiet' })
+      textNode('p', active ? 'Guest sandbox active: household meal plans are sealed.' : 'Guest sandbox exited.', { className: 'quiet' })
     )
     projectOut.replaceChildren(
-      textNode('p', active ? 'Guest sandbox active — household project records are sealed.' : 'Guest sandbox exited.', { className: 'quiet' })
+      textNode('p', active ? 'Guest sandbox active: household project records are sealed.' : 'Guest sandbox exited.', { className: 'quiet' })
     )
     projectZoomOut.replaceChildren()
   }

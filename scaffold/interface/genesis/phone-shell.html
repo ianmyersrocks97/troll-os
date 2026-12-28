@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data: blob:; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
+<title>Troll OS · Trollie Phone</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<div id="app" data-ready="false">
+  <header>
+    <div class="pills">
+      <span id="conn-pill" class="pill">Offline Demo</span>
+      <span id="form-pill" class="pill">breathe</span>
+      <span id="queue-pill" class="pill queue">0 waiting on PC</span>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button type="button" id="btn-pair" aria-label="Pair with PC">Pair</button>
+      <button type="button" id="btn-stop" aria-label="Stop all work">STOP</button>
+    </div>
+  </header>
+
+  <main id="hero" aria-label="Trollie">
+    <canvas id="genie-canvas" aria-hidden="true"></canvas>
+    <p id="caption" role="status" aria-live="polite">One Trollie, ready.</p>
+    <p id="sub">Single body mode · extra tasks wait on your PC</p>
+    <div id="progress-wrap" hidden><div id="progress-bar"></div></div>
+  </main>
+
+  <section id="context-card" hidden aria-label="Current task">
+    <h2 id="context-title">Active Task</h2>
+    <p id="context-body"></p>
+    <div class="card-actions" id="card-actions"></div>
+  </section>
+
+  <footer id="dock">
+    <div id="chips" aria-label="Quick commands"></div>
+    <form id="prompt" autocomplete="off">
+      <input id="cmd-input" maxlength="480" placeholder="Tell Trollie one thing..." aria-label="Command for Trollie">
+      <button type="button" id="btn-mic" aria-label="Voice command">Mic</button>
+      <button type="submit" id="btn-send" class="primary" aria-label="Send command">Send</button>
+    </form>
+  </footer>
+</div>
+
+<div id="pair-modal" hidden role="dialog" aria-modal="true" aria-label="Pair with PC Coordinator">
+  <div class="modal-box">
+    <h2 style="margin:0;font-size:15px">Pair with PC Coordinator</h2>
+    <p class="modal-note">Paste the TLS pairing bundle from your PC (<code>POST /api/v4/phone/pair/start</code>). On Android, keys and pinned cert stay native.</p>
+    <textarea id="pair-input" placeholder='{"base_url":"https://192.168.1.10:8843","cert_sha256":"...","challenge_id":"...","nonce":"...","pairing_secret":"..."}'></textarea>
+    <p id="pair-status" class="modal-note"></p>
+    <div class="card-actions">
+      <button type="button" id="btn-pair-cancel">Close</button>
+      <button type="button" id="btn-pair-reset" class="warn" hidden>Re-pair / Unpair</button>
+      <button type="button" id="btn-pair-go" class="primary">Pair</button>
+    </div>
+    <p class="modal-note">Physical Pixel 10 pairing deferred per D-PHONE (emulated/software verified).</p>
+  </div>
+</div>
+
+<noscript>This Trollie phone interface requires JavaScript.</noscript>
+<script>/*APP*/</script>
+</body>
+</html>

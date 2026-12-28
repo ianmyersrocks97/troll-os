@@ -640,7 +640,7 @@ def test_the_core_opens_no_connection_itself():
 
 
 @pytest.mark.parametrize("text,want", [
-    ("Look for new models", ("look", None)), ("hey trollie, what models did you find?", ("found", None)),
+    ("Look for new models", ("look", None)), ("Troll OS, keep it", ("keep", None)), ("hey trollie, what models did you find?", ("found", None)),
     ("why did you reject org/Name-1.5?", ("why", "org/Name-1.5")), ("try number 2", ("try", "2")), ("Try number two.", ("try", "two")),
     ("keep it", ("keep", None)), ("please remove that model", ("remove", None)), ("keep it red", None), ("remove that model rose", None),
     ("make a model of a car", None), ("stop", None)])

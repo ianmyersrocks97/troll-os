@@ -23,7 +23,7 @@ export const BIOME_SPECS = Object.freeze({
   // Classic HexGenieOS Cityscape + Wilderness baseline (clean bright sky so physical city neon & lamps pop!)
   classic: Object.freeze({
     id: 'classic',
-    name: 'HexGenie Classic',
+    name: 'Troll City',
     kind: 'classic',
     sky: {
       zenith: '#0e1530', high: '#1d2852', low: '#384574', glow: '#ffd898',

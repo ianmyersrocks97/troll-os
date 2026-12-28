@@ -143,7 +143,7 @@ export function createCirclesPanel(api) {
     const box = details('Share a tool',
       quiet('Members get the settings below. Your prompt, files, commands and output stay private.'))
     if (!choices.length) {
-      box.append(p('Finish a creation or file tool in Genie first. Try “Draw a blue rose with 12 petals” or “Convert this CSV to Excel.”'))
+      box.append(p('Finish a creation or file tool in Trollie first. Try “Draw a blue rose with 12 petals” or “Convert this CSV to Excel.”'))
     } else {
       const pick = select('Verified creation', choices.map(x => [x.task_id, x.label]))
       const settings = quiet('')
@@ -244,7 +244,7 @@ export function createCirclesPanel(api) {
     }
     if (!drafts.length) {
       body.append(quiet(choices.length ? 'Choose a finished tool above to keep it privately.' :
-        'Ask Genie to draw a rose or convert a CSV to Excel, then choose Keep as tool on the result.'))
+        'Ask Trollie to draw a rose or convert a CSV to Excel, then choose Keep as tool on the result.'))
     }
     for (const item of drafts) {
       const item_id = item.item_id
@@ -360,7 +360,7 @@ export function createCirclesPanel(api) {
 
   function freeTracks() {
     const {tool, cosmetic} = model.progress || {tool: 0, cosmetic: 0}
-    body.append(h(model.season + ' · Free Battle Pass'),
+    body.append(h(model.season + ' · Free Troll-Toll Pass'),
       strong('Your season · ' + tool + (tool === 1 ? ' tool tried' : ' tools tried') + ' · ' +
         cosmetic + (cosmetic === 1 ? ' badge worn' : ' badges worn')),
       quiet('Run a tool to mark it tried. Wear a badge during that run to mark it worn. Your progress is private and every slot is free now.'),

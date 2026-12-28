@@ -534,7 +534,7 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         if (not entry or entry[0] < time.monotonic() or entry[1] != gen
                 or saved.get("profile_generation") != (list(gen) if isinstance(gen, tuple) else gen)
                 or entry[2] != expected_sha):
-            raise HTTPException(409, "The session changed or the plan expired. Ask Genie again.")
+            raise HTTPException(409, "The session changed or the plan expired. Ask Trollie again.")
         spec = entry[3]
 
         def consume():

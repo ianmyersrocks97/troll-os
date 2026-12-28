@@ -82,7 +82,7 @@ class Benchmark:
         if self.db.execute("SELECT 1 FROM kv WHERE key=?", (key,)).fetchone():
             raise PermissionError("HIVE: already attempted")
         if self.confirm(req) is not True:
-            raise PermissionError("Genie: external-send confirmation required")
+            raise PermissionError("Trollie: external-send confirmation required")
         self._check(req)
         receipt = dict(build="a2", effect=req.effect.hex, kind=req.kind,
                        provider=req.route.provider, alias=req.route.alias,

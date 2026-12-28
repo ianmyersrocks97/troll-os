@@ -24,7 +24,7 @@ DATA_CLASS_MAX = "P0"
 INPUT_BYTES = 8 * 1024 * 1024
 MAX_SETTINGS = 65536
 _ID = re.compile(r"\bhive[\s-]*(\d{1,3})\b", re.I)
-_PREFIX = re.compile(r"^(?:hey\s+)?(?:tee|genie|hexgenie|hive(?![- ]*\d))\b[\s,!.:-]*", re.I)
+_PREFIX = re.compile(r"^(?:hey\s+)?(?:trollie|troll os|tee|genie|hexgenie|hive(?![- ]*\d))\b[\s,!.:-]*", re.I)
 _EXAMPLE = re.compile(r"^(?:(?:please )?(?:run|show|use|give me|try|test|demonstrate) )?"
                       r"(?:(?:an?|the) )?(?:isolated |sample )?(?:example|demo)(?: (?:of|for|using|with))?\s+", re.I)
 _DIGIT_WORDS = {word: str(i) for i, word in enumerate("zero one two three four five six seven eight nine".split())}

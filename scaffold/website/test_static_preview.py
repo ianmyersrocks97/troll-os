@@ -352,7 +352,7 @@ def check_page(files, samples, frequencies, audio):
     closed_tree(files)
     cap = json.loads(files["capabilities.json"])
     require(cap["status"] == "development-preview" and cap["path"] == "/hex-genesis/"
-            and cap["creator"] == "MOM Inc." and cap["product"] == "Hex Genesis OS"
+            and cap["creator"] == "MOM Inc." and cap["product"] == "Troll OS"
             and canonical(cap["release"]) == canonical(dict(published=False, download=None, signed_update=None,
                                                            public_support=False, runtime_activations=0)),
             "unsupported release")

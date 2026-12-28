@@ -40,7 +40,7 @@ _DESKS: dict[str, "Scout"] = {}   # a plan carries only the place, never a live 
 
 def heard(text):
     """(command, value) for a whole matching sentence, else None. No model is used."""
-    low = re.sub(r"^(?:hey\s+)?(?:tee|genie|hive|hexgenie|trollie)\b[\s,!.:-]*", "", " ".join(text.split()), flags=re.I)
+    low = re.sub(r"^(?:hey\s+)?(?:trollie|troll os|tee|genie|hive|hexgenie)\b[\s,!.:-]*", "", " ".join(text.split()), flags=re.I)
     low = re.sub(r"^please\s+|(?:\s+please)?[\s.!?]*$", "", low, flags=re.I)
     for command, pattern in _PHRASES:
         if match := re.fullmatch(pattern, low, re.I):

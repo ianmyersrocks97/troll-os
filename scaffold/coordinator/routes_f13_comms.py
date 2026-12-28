@@ -137,15 +137,22 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
 
     def lock_all_vaults(reason: str = "manual") -> dict[str, Any]:
         locked_profiles: list[str] = []
+        failed_profiles: dict[str, str] = {}
         with vaults_lock:
             for pid, v in list(vaults.items()):
                 try:
                     v.lock()
                     locked_profiles.append(pid)
-                except Exception:
-                    pass
-            vaults.clear()
-        return {"ok": True, "reason": str(reason), "locked_profiles": locked_profiles}
+                    vaults.pop(pid, None)
+                except Exception as exc:
+                    failed_profiles[str(pid)] = f"{type(exc).__name__}: {exc}"
+        return {
+            "ok": not failed_profiles,
+            "reason": str(reason),
+            "locked_profiles": locked_profiles,
+            "failed_profiles": failed_profiles,
+            "errors": [f"{pid}: {err}" for pid, err in failed_profiles.items()],
+        }
 
     register_vault_locker = ctx.get("register_vault_locker")
     if callable(register_vault_locker):

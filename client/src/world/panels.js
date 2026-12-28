@@ -157,11 +157,11 @@ export function createPanels({act, jobs, get, genie, menus}) {
         ),
         z && el('div.zone-card', {},
           el('span.stratum-tag', {}, `${stratumOf(z.tier)?.label ?? z.tier} · ${stratumOf(z.tier)?.yLabel ?? ''}`),
-          el('h3', {}, `${z.name} — ${z.subtitle}`),
+          el('h3', {}, `${z.name}: ${z.subtitle}`),
           el('p', {}, z.osFunction),
           zoneMeta,
           stages.length > 0 && el('ul', {'aria-label': 'What improves itself here'}, ...stages.map(s => el('li', {}, el('b', {}, s.stage), ` · ${s.title}`))),
-          el('small', {}, 'Visual preview only — OS module not connected here.'),
+          el('small', {}, 'Visual preview only: OS module not connected here.'),
           el('div.row', {}, button(z.hook.label, () => { act.zoneAction?.(z.id, z.hook.action); paint() }, {main: true})),
           dio && el('div.scene-strip', {},
             button('Prev', () => { act.zoneScene?.(z.id, -1); paint() }),
@@ -202,14 +202,14 @@ export function createPanels({act, jobs, get, genie, menus}) {
         const freshRoom = () => {
           const ri = get().realmRoom?.() ?? roomInfo
           tag.textContent = [ri.culture, ri.interaction?.state].filter(Boolean).join(' · ')
-          sub.textContent = `Entrance: ${ri.entranceName}${ri.interaction?.cue ? ' — ' + ri.interaction.cue : ''}`
+          sub.textContent = `Entrance: ${ri.entranceName}${ri.interaction?.cue ? ': ' + ri.interaction.cue : ''}`
         }
         freshRoom(); live.push(freshRoom)
         roomCard = el('div.zone-card', {},
           tag,
           el('h3', {}, roomInfo.roomName),
           sub,
-          el('small', {}, 'Visual preview only — OS module not connected here.'),
+          el('small', {}, 'Visual preview only: OS module not connected here.'),
           el('div.row', {},
             button('Preview Workstation', () => { act.realmAction?.('workstation'); freshRoom() }, {main: true}),
             button('Trigger Entrance', () => { act.realmAction?.('entrance'); freshRoom() }),

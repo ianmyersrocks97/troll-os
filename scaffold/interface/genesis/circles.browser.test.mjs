@@ -144,7 +144,7 @@ async function journey(t, scenario) {
     await scenario({api, owner, command, circles, open, click, confirm, page, home: info.baseUrl})
     assert.deepEqual(unexpected, [])
   } catch (err) {
-    t.diagnostic('Genie ' + (await page.locator('#genieResult').textContent({timeout: 1000}).catch(() => 'absent')))
+    t.diagnostic('Trollie ' + (await page.locator('#genieResult').textContent({timeout: 1000}).catch(() => 'absent')))
     t.diagnostic('Circles ' + (await circles.locator('[role="status"]').innerText({timeout: 1000}).catch(() => 'absent')))
     t.diagnostic('Page errors ' + JSON.stringify(unexpected))
     throw err

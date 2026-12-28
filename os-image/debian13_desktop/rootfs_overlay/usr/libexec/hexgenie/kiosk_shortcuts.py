@@ -91,7 +91,7 @@ class Shortcuts:
         try:
             with self._lock:
                 if serial != self._serial or not generation or self._generation not in (None, generation):
-                    raise CaptureError("Shortcut recording discarded. Reopen Genie.")
+                    raise CaptureError("Shortcut recording discarded. Reopen Trollie.")
                 if request is None:
                     self.discard_pending()
                     scores = sorted((max(_distance(features, f) for f in pair), text)
@@ -117,7 +117,7 @@ class Shortcuts:
                     raise CaptureError("Those two samples did not match. Start again with a distinctive phrase.")
                 self._saved[text] = (first, features)
                 self._pending = features = None
-                return None, "Shortcut saved until you close Genie. Use shortcut recalls the draft for review."
+                return None, "Shortcut saved until you close Trollie. Use shortcut recalls the draft for review."
         finally:
             if features is not None:
                 features.fill(0)

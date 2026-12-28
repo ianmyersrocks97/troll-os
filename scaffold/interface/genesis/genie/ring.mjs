@@ -39,7 +39,7 @@ export function createRing({root, note, button, menu, safe = () => [0, 0, 0, 0],
   function paint(at = 0) {
     list = here(); const [t, r, b, l] = safe()
     shape = placeRing(list.length, innerWidth, innerHeight, [t, r, b, l]); spots = shape?.spots ?? list.map((_, i) => [i % 2, i >> 1].map(v => v * 100))
-    root.classList.toggle('flat', !shape); root.setAttribute('aria-label', title() || 'Genie menu')
+    root.classList.toggle('flat', !shape); root.setAttribute('aria-label', title() || 'Pocket Troll Menu')
     root.replaceChildren(...list.map((item, i) => {
       const e = document.createElement('button'), word = document.createElement('span')
       e.type = 'button'; e.id = 'do-' + item.id; e.tabIndex = i === at ? 0 : -1; word.textContent = item.label; e.append(word)

@@ -128,7 +128,7 @@ export function createVoicePanel(api){
     } catch (e) { say(e.message) }
   }, 'primary'); stopBtn.id = 'hgVoiceStopBtn'
 
-  const cmdInput = el('input', { id: 'hgVoiceCmdInput', type: 'text', placeholder: 'Ask Genie or use a voice control' })
+  const cmdInput = el('input', { id: 'hgVoiceCmdInput', type: 'text', placeholder: 'Ask Trollie or use a voice control' })
   const cmdBtn = button('Run voice command', async () => {
     const text = cmdInput.value.trim()
     if (/^(?:stop|cancel|pause)[.!]?$/i.test(text)) api.stopLocal?.()
@@ -301,7 +301,7 @@ export function createVoicePanel(api){
       row(stateBadge, rotationBadge, solarBadge),
       el('label', { className: 'line' }, 'Active selection', selectionNote),
       row(micToggle, quietToggle, stopBtn),
-      h('Ask Genie or use a voice control'),
+      h('Ask Trollie or use a voice control'),
       row(cmdInput, cmdBtn),
       row(speakText, speakBtn),
       el('label', { className: 'line' }, 'Upload utterance (.wav)', upload),

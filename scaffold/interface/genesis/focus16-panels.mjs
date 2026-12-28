@@ -4,7 +4,7 @@
 // Offline-first on file://; zero remote assets, zero raw HTML injection, zero idle timers.
 import { el, p, h, row, button, input, say } from './controls.mjs'
 
-const OFFLINE = 'Offline on this device — coordinator unavailable.'
+const OFFLINE = 'Offline on this device: coordinator unavailable.'
 const GAME_POLICY_NOTICE = 'Offline-first deterministic game builds. HTML/PWA exports emit a strict CSP header. Engine project exports are text-only: zero Unity binaries shipped (binary_files_emitted: 0).'
 const ENGINE_TEXT_ONLY_NOTE = 'Text-only engine export: zero Unity binaries shipped (binary_files_emitted: 0).'
 const PIPELINE_POLICY_NOTICE = 'TripoSR stays offline with auto_download: false. SimFoundry and Blender availability are probed without side effects. 4DAnyone stays BLOCKED until weights_license_cleared is true.'

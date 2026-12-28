@@ -6,12 +6,12 @@
 // Offline-first on file://; zero remote assets, zero raw HTML injection, calm plain-text copy.
 import { el, p, h, row, button, input, say } from './controls.mjs'
 
-const OFFLINE = 'Offline on this device — coordinator unavailable.'
-const FILES_DRY_RUN_NOTICE = 'Workspace-confined file tools — batch rename and folder sync default to non-destructive dry-run preview.'
-const OFFICE_LOCAL_NOTICE = 'Local offline document studio — DOCX, PDF, OCR sidecars, and Ed25519 signatures stay on this device.'
-const COMMS_OFFLINE_NOTICE = 'Email accounts and remote sync are off by default (R2) — local encrypted vault and offline drafts only; nothing is sent.'
-const UTILS_OFFLINE_NOTICE = 'Offline utilities only — currency conversion uses user-supplied rates and QR preview runs locally with strict CSP.'
-const CLIPBOARD_RAM_NOTICE = 'RAM-only clipboard history is off by default — never written to disk and excludes password-manager hints.'
+const OFFLINE = 'Offline on this device: coordinator unavailable.'
+const FILES_DRY_RUN_NOTICE = 'Workspace-confined file tools: batch rename and folder sync default to non-destructive dry-run preview.'
+const OFFICE_LOCAL_NOTICE = 'Local offline document studio: DOCX, PDF, OCR sidecars, and Ed25519 signatures stay on this device.'
+const COMMS_OFFLINE_NOTICE = 'Email accounts and remote sync are off by default (R2): local encrypted vault and offline drafts only; nothing is sent.'
+const UTILS_OFFLINE_NOTICE = 'Offline utilities only: currency conversion uses user-supplied rates and QR preview runs locally with strict CSP.'
+const CLIPBOARD_RAM_NOTICE = 'RAM-only clipboard history is off by default: never written to disk and excludes password-manager hints.'
 
 function textNode(tag, text, attr = {}) {
   const node = el(tag, attr)
@@ -661,7 +661,7 @@ export function renderCommsPanel(opts = {}) {
     const kids = [
       el('div', { className: 'hold-frame', 'data-mail-offline': 'true' },
         textNode('strong', 'Offline Mail Threads (' + String(threads.length) + ')'),
-        textNode('p', 'Sanitized plain-text preview only — zero remote images, zero external send.', { className: 'quiet' })),
+        textNode('p', 'Sanitized plain-text preview only: zero remote images, zero external send.', { className: 'quiet' })),
     ]
     if (!threads.length) {
       kids.push(textNode('p', 'No offline mail threads loaded.', { className: 'quiet' }))

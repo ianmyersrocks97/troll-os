@@ -32,7 +32,7 @@ export const GOD_PROFILES = Object.freeze({
     primaryProp: 'Doric conduit pillar & keraunos ring',
     secondaryProp: 'Storm-brass thunder standards',
     idleCue: 'Surveys the upper canopy conduits',
-    telemetryCue: 'Charges conduit ring during orchestration spikes',
+    telemetryCue: 'Charges conduit ring during swarm-herding spikes',
     focusCue: 'Levels staff toward the active branch',
     handoffCue: 'Strikes conduit node to wake target zone',
   }),

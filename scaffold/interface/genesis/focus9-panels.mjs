@@ -5,7 +5,7 @@
 // Offline-first on file://; zero remote assets, zero raw HTML injection, calm plain-text copy.
 import { el, p, h, row, button, input, say } from './controls.mjs'
 
-const OFFLINE = 'Offline on this device — coordinator unavailable.'
+const OFFLINE = 'Offline on this device: coordinator unavailable.'
 const CONFIRM_OBLIVION_PHRASE = 'CONFIRM OBLIVION'
 const D10_SHADOW_NOTE = 'Learned router runs in read-only shadow mode. D10 prevents auto-promotion without a user-signed grant.'
 

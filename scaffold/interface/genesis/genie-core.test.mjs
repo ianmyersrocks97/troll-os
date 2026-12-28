@@ -94,7 +94,7 @@ test('BLOB-06: ten states with transition rules',()=>{
   assert.equal(nextState('idle','progress',LOW_CONFIDENCE),'acting')
 })
 
-test('BLOB-06: a sleeping Genie refuses work until it wakes',async()=>{
+test('BLOB-06: a sleeping Trollie refuses work until it wakes',async()=>{
   const bus=createBus(createLibrary(forms)),states=[]
   bus.on(e=>states.push(e.state))
   const r=await replay(bus,recording('sleep-rules'))
@@ -199,7 +199,7 @@ test('SF-4: the bus resets to idle',()=>{
   assert.equal(bus.emit({type:'explain'},'device').ok,true)
 })
 
-test('the forty Genie sheet forms load, keep their ASCII faces, and never shadow a built-in trigger',()=>{
+test('the forty Trollie sheet forms load, keep their ASCII faces, and never shadow a built-in trigger',()=>{
   const sheet=json('genie-forms.json').map(readShapeFile),lib=createLibrary(forms)
   assert.equal(sheet.length,40)
   assert.equal(new Set(sheet.map(s=>s.id)).size,40)

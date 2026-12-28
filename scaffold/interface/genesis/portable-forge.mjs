@@ -86,7 +86,7 @@ export function readPortable(text) {
   const {v, text: clean} = parseText(text)
   if (!own(v, 'format')) return {kind: 'look', look: readLook(clean), shapes: null, meanings: null}
   need(exact(v, ARCHIVE_KEYS), 'That Forge file has the wrong fields.')
-  need(v.format === FORMAT, 'That is not a HexGenie Forge file.')
+  need(v.format === FORMAT, 'That is not a Troll OS Forge file.')
   need(Number.isInteger(v.version) && v.version >= 1, 'Bad Forge file version.')
   need(v.version === VERSION, 'This Forge file is from a newer version and cannot be read here.')
   return {kind: 'archive', look: canonLook(v.look), shapes: canonShapes(v.shapes), meanings: canonMeanings(v.meanings)}

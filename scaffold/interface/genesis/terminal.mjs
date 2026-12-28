@@ -18,7 +18,7 @@ const clusterEmoji=/^(?:\p{Extended_Pictographic}[\ufe0e\ufe0f]?\p{Emoji_Modifie
 const unsafe=/[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]|^\p{M}/u
 const hhmm=/^(?:[01]\d|2[0-3]):[0-5]\d$/
 const dial=/^[0-9*#]{1,24}$/
-const title=s=>s.charAt(0).toUpperCase()+s.slice(1)
+const title=s=>s==='genie'?'Trollie':s.charAt(0).toUpperCase()+s.slice(1)
 const fail=()=>{throw Error('Invalid terminal option. Run with --help.')}
 const check=(list,value)=>list.includes(value)?value:fail()
 const segments=text=>Array.from(segmenter.segment(text),part=>part.segment)
@@ -174,7 +174,7 @@ export function frame({state=initial(),cols=80,rows=24,seed=1,phase=1,time='00:0
   check(worlds,state.world)
   if(state.digits!==''&&!(typeof state.digits==='string'&&dial.test(state.digits)))fail()
   const g=grid(cols,rows)
-  const heading='HEXGENIEOS   /   '+title(tier)+'   /   '+page.toUpperCase()+'   /   OFFLINE'
+  const heading='TROLL OS   /   '+title(tier)+'   /   '+page.toUpperCase()+'   /   OFFLINE'
   const top=rows>=9?2:1,h=Math.max(0,rows-top-(rows>=9?3:1))
   let pagination=''
   function body(lines,clear=false){
@@ -248,7 +248,7 @@ export function frame({state=initial(),cols=80,rows=24,seed=1,phase=1,time='00:0
 }
 
 const help=[
-  'HexGenieOS / local terminal',
+  'Troll OS / local terminal',
   'node terminal.mjs                    Interactive on a TTY',
   'node terminal.mjs --snapshot menu    One ANSI frame',
   'node terminal.mjs --plain --snapshot map --world roman --size 62x20',
