@@ -211,15 +211,16 @@ def update_checks(proofs):
             for a, b in pairs)
 
     tuning = lambda u: u.get("tuning") or {}
+    shows = lambda u, page, *words: all(w.lower() in str(u.get(page)).lower() for w in words)  # headings are drawn in capitals
     door = "The AI core has no internet on purpose"
     return {
         "new_libraries_in_the_core": every(libs),
         "new_ability_runs": every(label),
-        "self_tuning_page_open": every(lambda u: "Self-tuning is paused" in str(u.get("page_tuning")) and "What I may tune" in str(u.get("page_tuning"))),
-        "scout_page_open": every(lambda u: door in str(u.get("page_scout")) and "What I am looking for" in str(u.get("page_scout"))),
+        "self_tuning_page_open": every(lambda u: shows(u, "page_tuning", "Self-tuning is paused", "What I may tune")),
+        "scout_page_open": every(lambda u: shows(u, "page_scout", door, "What I am looking for", "Punctuat")),
         "scout_says_why_at_once": every(lambda u: door in (u.get("scout") or {}).get("says", "") and u["scout"].get("seconds", 99) < 30),
         "page_reads_only_its_list": every(lambda u: [r[-1] for r in u.get("refused") or []] == [False] * 4 + [True]),
-        "home_room_opens_again": every(lambda u: u.get("home_again") == "true"),
+        "home_room_opens_again": every(lambda u: (u.get("home_again") or {}).get("old_page") is False and u["home_again"].get("frames", 0) > 0),
         "tuning_setting_kept": len(U) > 1 and [tuning(u).get("paused_at_start") for u in U] == [False] + [True] * (len(U) - 1)
         and tuning(U[0]).get("saved") is True and every(lambda u: tuning(u).get("paused") is True),
         "flight_record_kept": flight(),

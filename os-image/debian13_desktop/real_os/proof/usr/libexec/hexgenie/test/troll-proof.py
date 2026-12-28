@@ -296,11 +296,21 @@ def kiosk_page(name, words, body, want):
     """Typed on the keyboard, in the real window. The text is what the page really shows; the host takes the picture."""
     gate("document.getElementById('command').focus();1")
     serial("HX_TROLL_KEY:" + words + " ret")
-    text = until(lambda: (want in (s := gate(f"(document.getElementById('{body}')||{{}}).innerText||''")), s), 90)
+    text = until(lambda: (want.lower() in (s := gate(f"(document.getElementById('{body}')||{{}}).innerText||''")).lower(), s), 90)
     time.sleep(3)
     serial("HX_TROLL_SHOT:" + name)
     time.sleep(10)
     return text
+
+
+def home_again():
+    """The word home, typed: the page that was open is gone and the room is drawing."""
+    gate("document.getElementById('command').focus();1")
+    serial("HX_TROLL_KEY:h o m e ret")
+    time.sleep(12)
+    look = lambda: json.loads(gate("JSON.stringify([!!document.getElementById('hgScout'),(window.genieRoom||{}).frames||0])"))
+    a = look(); time.sleep(5); b = look()
+    return {"old_page": b[0], "frames": b[1] - a[1]}
 
 
 def refused():
@@ -332,8 +342,7 @@ def update():
     step("page_tuning", lambda: kiosk_page("self-tuning", "s e l f t u n e", "hgSelfTuneBody", "What I may tune"))
     step("page_scout", lambda: kiosk_page("model-scout", "s c o u t", "hgScoutBody", "What I am looking for"))
     step("refused", refused)
-    step("home_again", lambda: (gate("document.getElementById('command').focus();1"), serial("HX_TROLL_KEY:h o m e ret"), time.sleep(8),
-                                gate("String(document.getElementById('surface').hidden)"))[-1])
+    step("home_again", home_again)
     step("flight_at_end", lambda: (time.sleep(3), flight())[1])
     step("kept_on", lambda: [sh("findmnt -no SOURCE -T " + p)[1].split("[")[0]
                              for p in ("/state", CORE + "/flight", CORE + "/coordinator/self_tune", CORE + "/coordinator")])

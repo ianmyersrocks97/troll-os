@@ -321,9 +321,9 @@ class Verdict(unittest.TestCase):
                          **{n: ["1", f"/usr/lib/hexgenie/vendor/{n}/__init__.py"] for n in self.LIBS}},
                 "tuning": {"paused_at_start": later, "saved": None if later else True, "paused": True, "message": "Self-tuning is paused."},
                 "ability": {"state": "done", "output": '{"clearance": 1.5, "text_fits": true}'},
-                "scout": {"says": door, "seconds": 1}, "page_scout": door + " What I am looking for",
+                "scout": {"says": door, "seconds": 1}, "page_scout": door + " WHAT I AM LOOKING FOR Punctuation",
                 "page_tuning": "Self-tuning is paused. What I may tune",
-                "refused": [["POST", "/x", False]] * 4 + [["GET", "/api/show/scout", True]], "home_again": "true",
+                "refused": [["POST", "/x", False]] * 4 + [["GET", "/api/show/scout", True]], "home_again": {"old_page": False, "frames": 9},
                 "flight_at_start": [0, "9 first" if later else "0 "], "flight_at_end": [0, "9 first" if later else "7 first"],
                 "kept_on": ["/dev/mapper/troll-state"] * 4}
 
@@ -341,7 +341,7 @@ class Verdict(unittest.TestCase):
             "scout_page_open": lambda u: u.update(page_scout="Looking"),
             "scout_says_why_at_once": lambda u: u["scout"].update(seconds=90),
             "page_reads_only_its_list": lambda u: u["refused"].__setitem__(0, ["POST", "/x", True]),
-            "home_room_opens_again": lambda u: u.update(home_again="false"),
+            "home_room_opens_again": lambda u: u.update(home_again={"old_page": False, "frames": 0}),
             "tuning_setting_kept": lambda u: u["tuning"].update(paused=False),
             "flight_record_kept": lambda u: u.update(flight_at_end=[0, "0 "]),
             "kept_in_the_persons_storage": lambda u: u["kept_on"].__setitem__(1, "/dev/nvme0n1p3")}
