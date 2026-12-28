@@ -53,6 +53,20 @@ def onto_arm(tree, x, z, h):
     return z if i == 0 or j == 40 else z + (steps[i] + steps[j]) / 2      # no edge in sight: a cape or the body is there too, keep the mark
 
 
+def onto_leg(tree, x, z, h):
+    """The same for a leg: x in the middle of his own ankle, not where the lender stands (Bastet's feet are closer together than Gaia's)."""
+    steps = np.arange(-30, 31) * .002                   # 6 % of the height either way
+    solid = [tree.ray_cast(Vector(((x + s) * h, -9, z * h)), Vector((0, 1, 0)))[0] is not None for s in steps]
+    if not any(solid):
+        return x
+    i = j = min(np.flatnonzero(solid), key=lambda k: abs(k - 30))
+    while i and solid[i - 1]:
+        i -= 1
+    while j < 60 and solid[j + 1]:
+        j += 1
+    return x if i == 0 or j == 60 else x + (steps[i] + steps[j]) / 2      # one skirt or one block of stone: keep the mark
+
+
 def place_joints(tree, marks, h):
     """{bone: position} and the arm radius for each side, in metres."""
     at, radius = {}, {}
@@ -65,9 +79,11 @@ def place_joints(tree, marks, h):
         at["C_UpperChest"][1] = at["C_Head"][1] = at["C_Chest"][1]
     at["C_Neck"][1] = at["C_UpperChest"][1] * .6 + at["C_Head"][1] * .4      # a beard or collar hides the neck's own depth
     for s, sign in (("L", 1), ("R", -1)):
+        aside = sign * onto_leg(tree, sign * marks["ankle"][0], marks["ankle"][1], h) - marks["ankle"][0] if marks.get("borrowed") else 0
         for bone, mark, thickest in (("UpperArm", "shoulder", .12), ("LowerArm", "elbow", .11), ("Hand", "wrist", .07), ("UpperLeg", "hip", .18), ("LowerLeg", "knee", .16),
                                      ("Foot", "ankle", .1), ("ToeBase", "toe", .3)):
             x, z = marks[mark]
+            x += aside * {"ankle": 1, "toe": 1, "knee": .5}.get(mark, 0)      # a knee is hidden by cloth: half way with the ankle
             if marks.get("borrowed") and mark in ("elbow", "wrist"):
                 z = onto_arm(tree, sign * x, z, h)
             y, half = middle(tree, sign * x * h, z * h, thickest * h)

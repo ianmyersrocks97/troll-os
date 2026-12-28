@@ -554,6 +554,9 @@ def test_a_shoe_follows_one_leg_and_a_borrowed_arm_mark_finds_the_arm(monkeypatc
     assert abs(skeleton.onto_arm(arm(.48, .52), .3, .53, 1) - .5) < .005        # just above it: moved to its middle
     assert skeleton.onto_arm(arm(0, 1), .3, .53, 1) == .53                      # no edge in sight: left alone
     assert skeleton.onto_arm(arm(2, 3), .3, .53, 1) == .53                      # nothing there: the error further on says so
+    leg = lambda low, high: types.SimpleNamespace(ray_cast=lambda o, d: ((0, 0, 0) if low < o[0] < high else None, None, None, None))
+    assert abs(skeleton.onto_leg(leg(.03, .066), .075, .06, 1) - .048) < .003  # beside it, as on Bastet: moved to its middle
+    assert skeleton.onto_leg(leg(0, 1), .075, .06, 1) == .075 == skeleton.onto_leg(leg(2, 3), .075, .06, 1)
 
 
 def test_the_head_window_past_the_top_edge_is_backdrop(tmp_path, monkeypatch):
