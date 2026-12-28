@@ -20,10 +20,15 @@ _ASIDE = re.compile(r",?\s+(?:real quick|right quick|please|for me)[.!?]?$", re.
 def request_words(text):
     """Strip leading address/politeness, never search and replace inside supplied text."""
     words = _GREETING.sub("", text.strip(), count=1)
+    words = re.sub(r"^i (?:do not|don['’]?t) understand(?: (?:this|it|this (?:note|text)))?[,.;!? -]+"
+                   r"(?:(?:can|could|would) you )?(?:please )?(?=summari[sz]e (?:this|the)(?: (?:note|text))?\s*:)",
+                   "", words, flags=re.I)
     if re.match(r"^(?:no[,\s]|not\b|never\b|do not\b|don['’]?t\b|i (?:do not|don['’]?t)\b)", words, re.I):
         raise ActionError("Nothing was submitted. Tell me which action you want to take.")
     words = re.sub(r"^whip up\s+", "Make ", words, flags=re.I)
     words = re.sub(r"^gimme\s+", "Give me ", words, flags=re.I)
+    if demo := re.fullmatch(r"show me how (?:the )?(.{1,160}?) works[.?!]?", words, re.I):
+        words = "Show a demo of " + demo[1]
     words = re.sub(r"^(?:give me |tell me )?(?:the )?gist of (?:this|the)(?: (?:note|text))?(?=\s*:)",
                    "Summarize this note", words, flags=re.I)
     return words
@@ -37,6 +42,18 @@ def without_aside(words):
 def spoken_numbers(text):
     """Use only within a numeric grammar. Leave malformed quantities for that grammar to reject."""
     return _SPOKEN.sub(lambda match: _spoken_quantity(match[0]), text)
+
+
+def qr_payload(raw):
+    """Distinguish actual data from references to missing data or private information."""
+    from scaffold.capabilities.office_language import _QUOTES
+    if _QUOTES.fullmatch(raw) and raw[1:-1].strip():
+        return raw[1:-1]
+    if not raw.strip() or re.match(
+            r"^(?:this|that|it|these|those|my|our|your|the|attached|selected|wi[ -]?fi password|"
+            r"password|passcode|secret|[\"“”])(?:\b|$)", raw, re.I):
+        raise ActionError("I need the exact QR text. Use non-sensitive words in quotes, like “hello”.")
+    return raw
 
 
 def number_request(words):
@@ -58,6 +75,7 @@ def number_request(words):
 
 _MONTHS = "january february march april may june july august september october november december".split()
 _MONTH = {name: i for i, full in enumerate(_MONTHS, 1) for name in (full, full[:3])}
+_MONTH["sept"] = 9
 _ORDINAL = "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split()
 _DAY = {name: i for i, name in enumerate(_ORDINAL, 1)}
 _DAY.update({"twenty " + name: i for i, name in enumerate(_ORDINAL[:9], 21)})
@@ -85,4 +103,6 @@ def date_range(words):
         end = iso(match[4], match[5], match[6])
     except (KeyError, ValueError):
         raise ActionError("Give two full dates, including the year, for example March 1 2026 to April 5 2026.") from None
+    if start > end:
+        raise ActionError("The end is earlier than the start. Give both years, like December 31 2025 to January 1 2026.")
     return {"start": start, "end": end, "zone": "UTC"}

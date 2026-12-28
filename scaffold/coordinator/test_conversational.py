@@ -2,7 +2,8 @@
 import pytest
 
 from scaffold.capabilities.operations import OPERATIONS, unavailable
-from scaffold.coordinator.operation_intent import resolve_request
+from scaffold.coordinator.operation_intent import example_help, resolve_request
+from scaffold.coordinator.test_intent_jobs import USER, client
 from scaffold.coordinator.tool_requests import REQUESTS
 from scaffold.creative.design import ActionError
 
@@ -11,20 +12,28 @@ from scaffold.creative.design import ActionError
     ("Calculate 7 * 13", "Yo Trollie, what's seven times thirteen real quick?"),
     ("Calculate 2.5 * 8", "Multiply two point five by eight"),
     ("Calculate 23 - 8", "Could you please subtract eight from twenty-three?"),
+    ("Calculate 2 + 3", "Add two and three"),
+    ("Calculate 105 + 22", "Add one hundred and five and twenty two"),
     ("Convert -11 Celsius to Fahrenheit", "How cold is negative eleven degrees Celsius in Fahrenheit?"),
     ("Convert 33 Fahrenheit to Celsius", "Hey, thirty three F, what's that in C?"),
     ("Make a QR for Green", "Could you turn Green into a QR code?"),
     ("Make a QR for WILD", "Put the word WILD in a QR code"),
     ("Make a QR for Blue", "Whip up a QR for Blue"),
+    ("Make a QR for hello", "Make me one of those scannable square things for hello"),
+    ("Make a QR for Green", "Make a Q R code for Green"),
     ("Give me 12 random numbers between 4 and 8", "Gimme a dozen numbers from four to eight at random"),
     ("Pick 1 random number from 7 to 12", "Give me a random number between seven and twelve"),
     ("Days between 2028-02-29 and 2028-05-04", "How long from February twenty-ninth to May fourth 2028?"),
     ("Days between 2025-12-25 and 2026-01-01", "Yo, how many days from Dec 25 2025 to Jan 1 in 2026?"),
+    ("Days between 2027-09-20 and 2027-10-21", "How long from Sept 20 to October 21 2027?"),
     ("Run an example of HIVE-001", "Yo, show an example of tool digits zero zero one real quick"),
+    ("Run an example of HIVE-001", "Show me how the calculator works"),
+    ("Run an example of HIVE-002", "Could you show me a demo of convert measurements?"),
     ("Set a timer for 17 seconds", "Can you set a timer for seventeen seconds please?"),
     ("Draw a purple rose with 16 petals", "Yo Trollie, sketch me a purple rose with sixteen petals"),
     ("Build a game about a gold rose", "Yo, make me a game with a gold rose"),
     ("Summarize this note: One. Two. Three.", "Give me the gist of this: One. Two. Three."),
+    ("Summarize this note: One. Two.", "I don't understand this, summarize this: One. Two."),
     ("Make a PDF called Weather: No rain.", "Whip up a PDF called Weather: No rain."),
 ])
 def test_same_action_and_settings(direct, variation):
@@ -38,6 +47,10 @@ def test_same_action_and_settings(direct, variation):
     "Yo Trollie, run an example of tool digits zero one real quick",
     "Could you please make a QR code for blue and then send it?",
     "How long from February 30 to March 10 2026?",
+    "How many days from Dec 31 to Jan 1 2026?",
+    "Turn this into a QR",
+    "Put my wifi password in a QR code",
+    "I don't want you to summarize this: One. Two.",
     "Give me a dozen numbers from twelve to five at random",
     "Yo, set a timer for sixty seconds real quick",
 ])
@@ -47,6 +60,7 @@ def test_refusal_survives_friendly_language(prompt):
 
 
 def test_intro_does_not_change_literal_copy():
+    assert resolve_request('Turn "this" into a QR', {})["params"]["arguments"]["payload"] == "this"
     content = "Could you please multiply two by five real quick?"
     for prefix, key in [("Yo, make a QR for ", "payload"), ("Hey, make me a PDF titled Demo: ", "text"),
                         ("Gimme the gist of this: ", "text")]:
@@ -61,6 +75,30 @@ def test_narration_uses_existing_language_and_rate_checks():
     assert expected == resolve_request("Yo, read aloud Hello there", {})
     settings = resolve_request("Narrate in English at 145 wpm: Two plus one.", {})["params"]["arguments"]
     assert settings == {"text": "Two plus one.", "language": "en-us", "wpm": 145}
+    for prompt in ("Read aloud: Please make time for the rose garden", "Say: Never give up",
+                   "Read aloud: The report is ready."):
+        plan = resolve_request(prompt, {})
+        assert plan["params"]["key"] == "HIVE-334"
+        assert plan["params"]["arguments"]["text"] == prompt.split(": ", 1)[1]
+
+
+def test_discovery_does_not_submit_a_request(client):
+    for prompt, answer in (("What can you do?", "demos"), ("Show me demos for photos", "Demo of"),
+                           ("How do I use tool number twelve?", "HIVE-012")):
+        reply = client.post("/api/comp/intent/plan", headers=USER, json={"text": prompt}).json()
+        assert reply["status"] == "needs_input" and reply["requires_approval"] is False
+        assert answer in reply["why_line"] and "t2_proposal" not in reply
+    assert not list(client.state_dir.rglob("plans/*.json"))
+
+
+def test_every_available_demo_advertises_a_round_tripping_name():
+    from scaffold.capabilities.operations import example_requirement
+    for key, tool in OPERATIONS.items():
+        answer = example_help("How do I use " + key + "?")
+        assert key in answer
+        if not unavailable(tool) and not example_requirement(tool):
+            demo = answer.split("“")[1].split("”")[0]
+            assert resolve_request(demo, {}) == resolve_request("Demo of " + key, {}), key
 
 
 def test_all_available_tool_templates_preserve_tool_identity():

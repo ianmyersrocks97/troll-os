@@ -337,7 +337,9 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                     return {"status": "needs_input", "requires_approval": False, "why_line": scouted["say"], "model_calls": 0}, {}
                 recipe = {"version": 1, "action": "scout", "params": scouted["params"]}
             else:
-                from .operation_intent import resolve_request
+                from .operation_intent import example_help, resolve_request
+                if not custom and (help_text := example_help(text)):
+                    return {"status": "needs_input", "requires_approval": False, "why_line": help_text, "model_calls": 0}, {}
                 recipe = resolve_request(text, body)
             if "circle_use_id" in body:
                 ticket = body["circle_use_id"]
