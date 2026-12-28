@@ -37,7 +37,8 @@ def work_map(tasks: list[dict], changed: str | None = None) -> dict[str, Any]:
         out["circle"] = "These jobs wait on each other in a circle: " + ", ".join(left[e["first"]]["title"] for e in start["cycle"]) + "."
         return out
     arrows = _ask(625, "work-map", graph=graph)
-    waits: dict[str, list[str]] = {}
+    known = {t["id"] for t in tasks}   # a job that waits for one that is gone cannot be called ready
+    waits = {i: ["a job that is no longer in this plan"] for i, t in left.items() if set(t["depends_on"]) - known}
     for before, after in arrows["shown"]:
         waits.setdefault(after, []).append(left[before]["title"])
     for i, t in left.items():

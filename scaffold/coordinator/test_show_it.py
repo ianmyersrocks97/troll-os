@@ -59,6 +59,9 @@ def test_a_circle_and_your_own_block_are_named():
     task = lambda i, deps=(), status="todo": {"id": i, "title": i.upper(), "status": status, "depends_on": list(deps)}
     assert "circle" in work_map([task("a", "b"), task("b", "a")])["circle"]
     assert work_map([task("a", status="blocked")])["blocked"] == [{"id": "a", "title": "A", "waits_for": [], "by_you": True}]
+    lost = work_map([task("a", "ghost"), task("b", "a")])   # waits for a job that was deleted
+    assert lost["next"] == [] and lost["blocked"][0]["waits_for"] == ["a job that is no longer in this plan"]
+    assert work_map([task("a", status="done"), task("b", "a")])["next"][0]["id"] == "b"
 
 
 def test_undo_takes_back_only_the_change_that_was_shown(start):  # noqa: F811
