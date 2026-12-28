@@ -468,6 +468,7 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, in
       castPop: 0,
       punchT: -1,
       punchKind: 'cross', punchPower: 1, punchFrom: undefined, onContact: null, at: null,
+      hold: null,       // (slot, dt) while holdables.js moves this arm
       phaseOffset: side === 'left' ? 0.0 : 1.85, // offset phases so L & R feel organic, never mirrored!
     }
   }
@@ -571,7 +572,8 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, in
     /** onContact: called when the fist is all the way out. held(): the arms stand still while the blow bites. */
     hold(secs) { held = Math.max(held, secs) },
     triggerPunch(combo = 1, power = 1, onContact = null) {
-      const side = combo === 2 ? 'left' : 'right'
+      let side = combo === 2 ? 'left' : 'right'; if (slots[side].hold) side = side === 'left' ? 'right' : 'left'      // a hand that has something strikes nobody (holdables.js)
+      if (slots[side].hold) return onContact?.()
       const slot = slots[side]
       slot.onContact?.()                                                   // the last one landed, even if the next came sooner
       slot.punchFrom = slot.at ?? undefined
@@ -585,6 +587,7 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, in
     triggerCastRelease(side = 'right', {clearAfter = true} = {}) {
       const targets = side === 'both' ? [slots.left, slots.right] : [slots[side]].filter(Boolean)
       for (const s of targets) {
+        if (s.hold) continue
         s.castPop = 1.0
         s.rings.triggerCastFlare()
         if (clearAfter) s.rings.clear()
@@ -673,7 +676,7 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, in
           s * 0.10 + lag.roll + punchRz - s * 0.35 * guardBlend + s * up.rz * ready - tilt * .16
         )
 
-        slot.fingers?.update(dt, (slot.punchT >= 0 || guardBlend > .45 || readyBlend > .45 ? SIGN_CATALOG.fist_guard : spec).pose_freeze_frame,
+        if (!slot.hold?.(slot, dt)) slot.fingers?.update(dt, (slot.punchT >= 0 || guardBlend > .45 || readyBlend > .45 ? SIGN_CATALOG.fist_guard : spec).pose_freeze_frame,
           slot.signId === 'idle_open' && slot.punchT < 0 && guardBlend < .45 && readyBlend < .45, lag)
 
         // Wrist sigil glow flare on confirmation pop

@@ -2,6 +2,8 @@
 // Nothing is kept or saved. What goes missing comes home by itself. Sizes are real, in metres; the long axis of a thing is its y.
 import {applyAsciiKeyLight} from './myr5-shading.js'
 import {printBody} from './printed-body.js'
+import {pickTarget} from '../../input/combatTracker.js'
+import {createGrip, throwSpeed} from '../../input/handGrip.js'
 
 const G = 9.8, STAND = {half: .3, tall: .95}
 /** shape: what the fingers feel (gapTo in player-hands.js). rest: how high its middle lies. heavy: 0..1, the wrist gives. lie: it comes to rest on its side. */
@@ -11,7 +13,7 @@ export const KINDS = {
   crystal: {name: 'crystal', shape: {kind: 'rod', grip: 'bar', r: .021, h: .06, n: 6}, rest: .021, heavy: .35, bounce: .25, roll: 6, lie: true, colour: '#62e4d8', glow: .25},
   ring: {name: 'ring', shape: {kind: 'ring', grip: 'pinch', R: .026, t: .0045, flat: true, seat: [.139, .029, .05]}, rest: .0045, heavy: 0, bounce: .3, roll: 4, colour: '#f0b541', metal: true},
   coin: {name: 'coin', shape: {kind: 'rod', grip: 'pinch', r: .028, h: .0025, flat: true, seat: [.13, .029, .05]}, rest: .0025, heavy: 0, bounce: .3, roll: 4, colour: '#ffd166', metal: true},
-  jar: {name: 'jar', shape: {kind: 'rod', grip: 'bar', r: .038, h: .048}, rest: .048, heavy: .5, bounce: .1, roll: 7, colour: '#3f8f86'},
+  jar: {name: 'jar', shape: {kind: 'rod', grip: 'bar', r: .038, h: .048, seat: [.097, .02, .036]}, rest: .048, heavy: .5, bounce: .1, roll: 7, colour: '#3f8f86'},
   dial: {name: 'dial', shape: {kind: 'rod', grip: 'rim', r: .04, h: .012, flat: true}, fixed: true, heavy: 0, colour: '#c98f3c', metal: true},
 }
 const LID = {kind: 'rod', grip: 'rim', r: .04, h: .012, flat: true}, LID_UP = .06
@@ -21,6 +23,12 @@ export const PLACES = [
   {x: -40.3, z: -13, on: [['coin', -.12, .12], ['ring', .1, .14], ['stone', 0, -.12]]},
   {x: 47.6, z: -15.7, on: [['ball', -.13, .08], ['stone', .14, .06], ['crystal', 0, -.14]]},
 ]
+
+// How his right hand comes to a thing and how it carries it: at, the thing's middle before his eyes; f, where the fingers point; p, where the palm looks. The left hand is its mirror.
+const COME = {orb: {f: [-.15, -.45, -.9], p: [-.1, -.9, .45]}, bar: {f: [-.45, -.2, -.87], p: [-.85, -.1, .5]}, pinch: {f: [-.2, -.55, -.8], p: [-.1, -.8, .55]}}
+const CARRY = {orb: {at: [.17, -.1, -.55], f: [-.35, .3, -.9], p: [-.75, .55, .35]}, bar: {at: [.15, -.1, -.55], f: [-.5, .25, -.83], p: [-.83, .05, .55]}, pinch: {at: [.13, -.05, -.5], f: [-.4, .8, -.45], p: [-.45, .15, .88]}}
+const S = 1.1, REACH = 2.05, ARM = 1.15, SHUT_S = .15, WRIST = 1.5     // his hands are drawn a tenth larger than life (fp-viewmodel.js); a wrist turns no further
+const smooth = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k)
 
 /** One step of falling, bouncing, rolling and lying still. b: {p, v, kind}. floor(x, z, y): the ground under it. wall(from, to): the axis it runs into, 'x', 'z' or null. */
 export function fall(b, dt, floor, wall) {
@@ -43,7 +51,7 @@ export function fall(b, dt, floor, wall) {
   return hit
 }
 
-export function createHoldables({THREE, scene, room, ground, lean = false, clear = () => 1, onSound = () => {}}) {
+export function createHoldables({THREE, scene, room, ground, lean = false, camera = null, viewmodel = null, clear = () => 1, onSound = () => {}, calm = () => false}) {
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), q1 = new THREE.Quaternion(), v1 = V(), UP = V(0, 1, 0)
   const paint = (colour, {metal = false, glow = 0, cell} = {}) => {
     const m = applyAsciiKeyLight(new THREE.MeshStandardMaterial({color: colour, roughness: metal ? .3 : .6, metalness: metal ? .6 : .05, emissive: colour, emissiveIntensity: glow}), .5)
@@ -113,14 +121,157 @@ export function createHoldables({THREE, scene, room, ground, lean = false, clear
     if (!t.low) { const w = t.spin.length(); if (w > .01) t.q.premultiply(q1.setFromAxisAngle(v1.copy(t.spin).divideScalar(w), w * dt)); return }
     t.spin.multiplyScalar(.8); t.q.slerp(flat(t), 1 - Math.exp(-dt * 14))
   }
+
+  // ---------------------------------------------------------------- his hands
+  const over = new THREE.Group(), v2 = V(), v3 = V(), m1 = new THREE.Matrix4(), LP = V(), LQ = new THREE.Quaternion(), one = V(), deep = () => S * Math.tan(camera.fov * Math.PI / 360) / Math.tan(viewmodel.camera.fov * Math.PI / 360)
+  if (viewmodel) viewmodel.scene.add(over)
+  // The hands have a picture of their own with another lens. A thing keeps its place and size on the screen when it changes over.
+  const toHands = (p, out) => { out.copy(p).applyMatrix4(m1.copy(camera.matrixWorld).invert()); return out.set(out.x * S, out.y * S, out.z * deep()) }
+  const toWorld = (p, out) => out.set(p.x / S, p.y / S, p.z / deep()).applyMatrix4(camera.matrixWorld)
+  /** The palm's turn for fingers along f and the palm looking along p. */
+  const palmTo = (f, p, s, out) => { const x = v1.copy(f).normalize(), z = v2.copy(p).addScaledVector(x, -x.dot(p)).normalize().multiplyScalar(-s), y = v3.crossVectors(z, x); return out.setFromRotationMatrix(m1.makeBasis(x, y, z)) }
+  const side = (list, s, out) => out.set(list[0] * s, list[1], list[2])
+  const makeHand = name => ({name, s: name === 'left' ? -1 : 1, grip: createGrip(), at: V(), sees: false, target: null, seenTarget: null, took: null, last: null, k: 0, off: 1, roll: 0, quiet: 0, gave: false, sag: 0, sagV: 0, armed: 0, clock: 0, trail: [], seat: V(.3, -.2, -.6), turn: new THREE.Quaternion(), key: false})
+  const hands = {left: makeHand('left'), right: makeHand('right')}, F = V(), P = V(), seat = V(), turn = new THREE.Quaternion(), turn2 = new THREE.Quaternion(), was = V()
+  const shapeOf = o => o.part === 'lid' ? LID : o.t.kind.shape
+  /** Where the camera sees his hand, before his eyes. */
+  const handAt = (h, out) => out.set(Math.max(-.5, Math.min(.5, h.at.x * 1.05)), Math.max(-.32, Math.min(.3, h.at.y * .9 + .02)), -.52 + h.at.z)
+
+  function pick(h) {
+    const other = hands[h.name === 'left' ? 'right' : 'left'], list = [], byCam = h.grip.seen
+    for (const t of things) {
+      const o = {t, x: t.p.x, y: t.p.y, z: t.p.z}
+      if (t.state !== 'held') list.push(o)
+      else if (byCam && t.by === other && other.took?.up) list.push(t.turns ? {...o, part: 'lid'} : o)
+    }
+    v1.set(0, 0, -1); if (byCam) { handAt(h, v1); v1.set(v1.x / S, v1.y / S, v1.z / deep()) }
+    v1.normalize().applyQuaternion(camera.quaternion)
+    const flying = list.filter(o => o.t.state === 'loose' && !o.t.low && o.t.away > .2)
+    const o = pickTarget(camera.position, v1, flying, {cone: 42, far: REACH + .2}) ?? pickTarget(camera.position, v1, list, {cone: byCam ? 20 : 26, far: REACH})
+    if (!o) return null
+    if (h.seenTarget !== o.t) { const d = v2.set(o.x, o.y, o.z).distanceTo(camera.position); if (o.t.state !== 'held' && (1 - clear(camera.position, v2)) * d > .4) return null; h.seenTarget = o.t }   // not through a wall
+    return o
+  }
+  function take(h, o, quick = false) {
+    const {t} = o, free = t.by; if (o.part !== 'lid' && free) { free.took = null; free.off = 0; free.gave = true }      // the hand that gave it is no fist until it has opened
+    const flying = t.state === 'loose' && !t.low, hard = flying ? Math.min(1, t.v.length() / 8) : 0
+    h.took = {t, part: o.part ?? (t.kind.fixed ? 'dial' : 'body'), age: 0, from: t.state === 'held' ? null : V().copy(t.p), reach: flying ? .05 : quick ? .13 : .26, angle: t.angle, up: false, turn: t.q.clone(), hard, own: false}
+    h.last = h.took; h.off = 1; h.roll = 0; h.trail.length = 0; h.armed = 0; h.target = null
+    if (h.took.part !== 'lid') { h.took.was = t.state; t.state = 'held'; t.by = h }
+    onSound(flying ? 'gear' : 'tick')
+  }
+  /** Into the picture of the hands, or back among the things of the world. */
+  function change(t, to) { (to ? over : scene).add(t.mesh); t.mesh.scale.setScalar(to ? S : 1) }
+  function drop(h, how = 'open') {
+    const o = h.took; h.armed = 0; if (!o) return
+    const {t} = o; h.took = null; h.quiet = .8; h.off = o.own || o.part === 'lid' ? 0 : 1
+    if (o.part === 'lid') return
+    t.by = null; if (hands.left.took?.t === t) drop(hands.left); if (hands.right.took?.t === t) drop(hands.right)
+    if (!o.own) { t.state = o.was; if (t.state === 'loose') t.still = false; return }
+    toWorld(t.mesh.position, t.p); t.q.premultiply(camera.quaternion); change(t, false)
+    if (o.part === 'dial') { t.state = 'home'; t.p.copy(o.from); t.q.copy(o.turn); t.mesh.position.copy(t.p); return }
+    if (inYard(t.p.x, t.p.z) && room.solid(Math.floor(t.p.x), Math.floor(t.p.y), Math.floor(t.p.z))) t.p.copy(camera.position)
+    for (const s of stands) if (!s.post && Math.max(Math.abs(t.p.x - s.x), Math.abs(t.p.z - s.z)) < STAND.half && t.p.y < s.y + STAND.tall + t.kind.rest) t.p.y = s.y + STAND.tall + t.kind.rest
+    t.mesh.position.copy(t.p); api.loose(t, how === 'open' ? v1.copy(throwSpeed(h.trail, h.clock)) : v1.set(0, 0, 0))
+  }
+
+  /** Called by fp-viewmodel.js when the arm has its everyday place: brings it to the thing and shuts the fingers. True when the fingers are done. */
+  function act(h, slot, dt) {
+    const {root} = slot.rig, o = h.took, T = h.last, near = !o && h.off >= 1 && h.grip.seen && h.target, s = h.s
+    if (!slot.fingers) return false
+    let shut = 0, squeeze = 0, want = 0, rate = 8
+    if (o) {
+      o.age += dt; want = 1; rate = o.reach < .1 ? 60 : 5.5 / o.reach
+      const {t} = o, sh = shapeOf(o), g = sh.grip, a = o.age - o.reach, heavy = t.kind.heavy, up = smooth((a - SHUT_S - .05) / (.3 + .25 * heavy)); shut = smooth(a / SHUT_S)
+      // Tighter just before it leaves the table.
+      if (!calm()) squeeze = smooth(a / SHUT_S - .6) * (.5 + .5 * heavy + Math.max(0, 1 - Math.abs(a - SHUT_S - .06) / .1)); if (up >= 1) o.up = true
+      if (o.part === 'body') {
+        const c = CARRY[g], b = COME[g]
+        if (h.grip.seen || h.grip.state !== 'open') handAt(h, seat); else side(c.at, s, seat)
+        // It hangs a little while and settles: heavy things more, a caught one with the speed it came with.
+        if (a > 0 && !o.felt) { o.felt = true; h.sagV += o.hard * 9 }
+        const load = heavy * up; if (calm()) h.sag = load; else { h.sagV += ((load - h.sag) * 110 - h.sagV * 11) * dt; h.sag += h.sagV * dt }
+        seat.y -= h.sag * .035; seat.x += root.position.x - slot.anchor.x; seat.y += (root.position.y - slot.anchor.y) * .8
+        // The arm comes from his shoulder, wherever the thing lies.
+        if (o.from) { toHands(o.from, F); F.x -= s * .2; F.y += .5; F.z -= .1 } else side(b.f, s, F)
+        palmTo(F, side(b.p, s, P), s, turn)
+        side(c.f, s, F).y -= h.sag * .22; F.normalize(); palmTo(F, side(c.p, s, P), s, turn2); turn2.premultiply(q1.setFromAxisAngle(F, h.roll))
+        turn.slerp(turn2, up)
+        if (up < 1 && o.from) {
+          toHands(o.from, was); v1.set(s * .2, -.3, 0); const d = was.distanceTo(v1); if (d > ARM) was.sub(v1).multiplyScalar(ARM / d).add(v1)       // no arm is longer; the last bit the thing comes by itself
+          seat.lerpVectors(was, seat, up)
+        }
+      } else {
+        const lid = o.part === 'lid'
+        if (lid) { seat.set(0, LID_UP, 0); t.mesh.localToWorld(seat); P.set(0, -1, 0).applyQuaternion(t.mesh.quaternion) } else { toHands(o.from, seat); P.set(0, -1, 0).applyQuaternion(turn2.copy(camera.quaternion).invert()) }
+        side(lid ? [-.75, 0, -.6] : [-.3, .1, -.9], s, F); F.addScaledVector(P, -F.dot(P)).applyAxisAngle(P, h.roll); palmTo(F, P, s, turn)
+        if (shut >= 1) t.angle = o.angle + h.roll
+      }
+      h.seat.copy(seat); h.turn.copy(turn)
+    } else if (h.off < 1) { h.off = Math.min(1, h.off + dt / .26); want = .6 * (1 - h.off); rate = 7; shut = 1 }
+    else if (near) { want = .92; const b = COME[shapeOf(near).grip] ?? COME.orb; handAt(h, h.seat); palmTo(side(b.f, s, F), side(b.p, s, P), s, h.turn); shut = Math.min(.5, h.grip.shut * .6) }
+    h.k += (want - h.k) * (1 - Math.exp(-dt * rate)); if (o && o.age > o.reach) h.k = Math.max(h.k, smooth(shut))
+    if (h.k < .004 && !want) { h.k = 0; slot.hold = null; return false }
+
+    const what = o ?? (h.off < 1 ? T : near), sh = what && shapeOf(what), fit = slot.fingers.fit(sh || shapeOf(T ?? {t: things[0]})), {palm} = slot.fingers
+    if (what) slot.fingers.hold(dt, {shape: sh, shut, squeeze, off: !o && h.off < 1 ? h.off : 0})
+    // The root that puts the thing's place in this hand where it has to be.
+    root.updateMatrixWorld(true); m1.copy(root.matrixWorld).invert().multiply(palm.matrixWorld).decompose(LP, LQ, one)
+    turn.copy(h.turn).multiply(turn2.copy(LQ).invert()); v1.copy(fit.pos).applyQuaternion(LQ).add(LP).multiplyScalar(S).applyQuaternion(turn); seat.copy(h.seat).sub(v1)
+    root.position.lerp(seat, h.k); root.quaternion.slerp(turn, h.k); root.updateMatrixWorld(true)
+
+    if (o && o.part !== 'lid' && shut > 0) {
+      const {t} = o, {mesh} = t
+      if (!o.own) { o.own = true; if (mesh.parent !== over) change(t, true); o.start = o.from ? null : {p: mesh.position.clone(), q: mesh.quaternion.clone()} }
+      if (o.start) { was.copy(o.start.p); turn2.copy(o.start.q) } else { toHands(o.from, was); turn2.copy(camera.quaternion).invert().multiply(o.turn) }
+      if (o.part === 'dial') { mesh.position.copy(was); mesh.quaternion.copy(turn2) } else {
+        seat.copy(fit.pos).applyMatrix4(palm.matrixWorld); palm.getWorldQuaternion(turn).multiply(fit.quat)
+        mesh.position.lerpVectors(was, seat, shut); mesh.quaternion.slerpQuaternions(turn2, turn, shut)
+        toWorld(mesh.position, t.p); h.trail.push({x: t.p.x, y: t.p.y, z: t.p.z, t: h.clock}); while (h.trail.length > 60) h.trail.shift()
+      }
+      mesh.updateMatrixWorld(true)
+    }
+    return !!what
+  }
+
   let look = 0
   const api = {
-    things, stands, home, floor, get lit() { return things.filter(t => t.want) },
+    things, stands, home, floor, hands,
+    /** This hand has a thing, has just let go of one, or the camera sees it beside one: it makes no signs and throws no punch. */
+    busy: name => !!hands[name].took || hands[name].quiet > 0 || hands[name].grip.seen && !!hands[name].target, holds: name => !!hands[name].took,
+    get near() { const o = hands.right.took ? null : hands.right.target; return o && {name: o.t.name, t: Math.hypot(o.x - camera.position.x, o.y - camera.position.y, o.z - camera.position.z)} },
+    /** The key: takes with the right hand; a thing on its way to him may be a moment late. */
+    press() { const h = hands.right; h.key = true; if (h.took) return; if (h.target) take(h, h.target); else h.armed = .35 },
+    release() { const h = hands.right; if (!h.key) return; h.key = false; drop(h) },
+    dropAll() { for (const h of [hands.left, hands.right]) { h.key = false; drop(h, 'lost'); h.target = null } },
+    /** Every picture, before the arms move. seen: {left, right} as the camera has them, or nothing. twist: -1, 0 or 1 by key. */
+    control(dt, {seen = null, middle, may = true, twist = 0} = {}) {
+      over.visible = viewmodel.hands; for (const t of things) t.want = 0
+      const {left, right} = hands
+      if (twist && right.took?.up && right.took.t.turns && right.took.part === 'body' && !left.took && !left.grip.seen) { take(left, {t: right.took.t, part: 'lid'}); left.byKey = true }
+      if (!twist && left.byKey) { left.byKey = false; drop(left) }
+      for (const h of [right, left]) {
+        h.clock += dt; h.gave &&= h.grip.state !== 'open'; h.quiet = h.gave ? .8 : Math.max(0, h.quiet - dt); h.armed = Math.max(0, h.armed - dt)
+        const news = h.grip.see(seen?.[h.name], dt, middle)
+        if (h.grip.seen) h.at.lerp(h.grip.at, h.sees ? 1 - Math.exp(-dt * 16) : 1); h.sees = h.grip.seen        // the camera looks about ten times a second, the picture moves in between
+        if (h.took) {
+          const o = h.took, turner = h === left ? h.byKey : !left.byKey && h.key
+          if (h.grip.state !== 'open') h.roll += (Math.max(-WRIST, Math.min(WRIST, h.grip.roll)) - h.roll) * (1 - Math.exp(-dt * 16)); else if (turner && twist) h.roll = Math.max(-WRIST, Math.min(WRIST, h.roll + twist * dt * 2.2))
+          if (news === 'open' || news === 'lost') drop(h, news); else if (o.part === 'dial' && o.from.distanceTo(camera.position) > REACH + .5) drop(h, 'lost')
+          continue
+        }
+        h.target = may && h.off >= 1 && (h === right || h.grip.seen) ? pick(h) : null; if (!h.target) h.seenTarget = null
+        if (h.target) h.target.t.want = 1
+        if (news === 'grab' || news === 'pinch') h.armed = .35
+        if (h.armed && h.target && (h.key || h.grip.state !== 'open')) take(h, h.target, h.grip.seen)
+      }
+      for (const h of [left, right]) if (h.took || h.off < 1 || h.k || h.grip.seen && h.target) viewmodel.slots[h.name].hold ??= (slot, dt) => act(h, slot, dt)
+    },
     /** Throws it, or lets it drop: v in metres a second. */
     loose(t, v) { t.v.copy(v); t.still = t.low = false; t.state = 'loose'; t.away = 0; t.spin.set(v.z, 0, -v.x).multiplyScalar(t.kind.shape.radii ? 3 : 1.6) },
     /** Tables stand in his way. */
     push(p) { for (const s of stands) { const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz), r = s.post ? .4 : .62; if (d < r && d > .01 && Math.abs(p.y - s.y) < 1) { p.x = s.x + dx / d * r; p.z = s.z + dz / d * r } } },
-    update(dt, eye) {
+    update(dt, eye) {                                             // the things' own time
       if ((look -= dt) < 0) { look = .6; settle(); for (const t of things) if (t.state === 'loose' && t.still && Math.abs(floor(t.p.x, t.p.z, t.p.y + .02) + t.kind.rest - t.p.y) > .02) t.still = false }
       for (const s of stands) s.group.visible = Math.hypot(s.x - eye.x, s.z - eye.z) < 60
       for (const t of things) {
