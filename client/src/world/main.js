@@ -22,7 +22,8 @@ import {createFoes} from './foes.js'
 import {createSkyFight} from './sandbox/sky-fight.js'
 import {createCastCamera, tierFor} from './sandbox/cast-camera.js'
 import {HITSTOP} from './sandbox/arm-moves.js'
-import {createHoldables} from './sandbox/holdables.js'
+import {createHoldables, PLACES} from './sandbox/holdables.js'
+import {placeToys, toyGeometry} from './sandbox/toys.js'
 import {createRoom, BLOCKS, METERS} from './room.js'
 import {createJobs, checkOrder, isOpen} from './jobs.js'
 import {createKeeper} from './keeper.js'
@@ -30,7 +31,7 @@ import {createLink, createGovernor} from './link.js'
 import {createPanels, createTags, $, el} from './panels.js'
 import {createGenie} from '../../../scaffold/interface/genesis/genie/index.mjs'
 import {createBlobMenuRegistry} from './genie/menus.js'
-import {planOf, templeCells, wingCells} from './plans.js'
+import {CRATES, DESK, planOf, templeCells, templeSite, wingCells} from './plans.js'
 import {createHeadLean, createHold, createStanceGate, createClock, createSpeed, createWrists, createCombatCamera, readBody, NO_FACE, PALM_S} from '../input/combatTracker.js'
 import {freeHands} from '../input/handGrip.js'
 import {createHandSignTracker, SIGN_CATALOG, SPELL_TO_SIGN, isLandingSign} from '../input/handSigns.js'
@@ -1095,7 +1096,7 @@ async function start() {
     if (sky.on) return base.gtaMonsters.active.filter(m => !m.dying).map(m => ({x: m.x, y: m.y + m.arch.height + .5, z: m.z, text: (m === sky.lock ? '◎ ' : '') + m.arch.name, small: `${'■'.repeat(Math.ceil(m.hp / m.maxHp * 6))}${'□'.repeat(6 - Math.ceil(m.hp / m.maxHp * 6))} ${Math.round(Math.hypot(m.x - player.p.x, m.y - player.p.y, m.z - player.p.z))} m`, colour: m === sky.lock ? SKY_SPELL.colour : m.sky?.mode === 'aim' ? '#ff7a5c' : m.arch.eye, first: m === sky.lock ? 99 : 0, far: 80}))
     return [...base.crew.bots.filter(b => b.job).map(b => ({x: b.root.position.x, y: b.root.position.y + 1.85, z: b.root.position.z, text: b.state === 'BLOCKED' ? `Blocked: ${b.job.title}` : b.job.title, small: b.state === 'BLOCKED' ? b.job.reason : b.state === 'WORK' ? b.moving ? 'on the way' : b.job.state === 'queued' ? 'waits for its turn' : `at work, ${Math.round(b.job.progress * 100)} %` : {FETCH: 'fetches wood', DEPOSIT: 'brings it back', REPORT: 'reports'}[b.state], colour: colourOf(b.job.god), bad: b.state === 'BLOCKED', first: b.state === 'BLOCKED' ? 20 : 0, far: 34})),
       ...room.lists.temples.map(t => ({x: t.x, y: 8.2, z: t.z, text: nameOf(t.god), colour: colourOf(t.god), far: 16})), ...room.lists.pins.map(p => { const r = p.widget === 'button' ? null : reading(p); return {x: p.x, y: p.y + 2.4, z: p.z, text: p.title, small: r?.text ?? 'press E', far: 7} }),
-      {x: 44.5, y: 6.7, z: 36, text: 'Vault', small: T ? `disk ${T.storage.vault_crates_filled * 5} % full` : 'no reading', far: 12}]
+      ...hold.tags(), {x: 44.5, y: 6.7, z: 36, text: 'Vault', small: T ? `disk ${T.storage.vault_crates_filled * 5} % full` : 'no reading', far: 12}]
   }
   const meterOf = (k, n = 12) => '▮'.repeat(Math.round(k * n)) + '▯'.repeat(n - Math.round(k * n))
   function skyBoard() {
@@ -1106,7 +1107,7 @@ async function start() {
   function hint() {
     if (sky.on) { const m = sky.lock?.sky?.mode; return sky.clash ? 'Punch as fast as you can' : sky.mode === 'knock' ? 'Dash or rise to catch yourself' : sky.prey ? 'Punch: vanish behind it. Dash: chase' : m === 'aim' ? 'It takes aim: sidestep, or answer with a held C' : m === 'wind' ? 'Now: guard to vanish, punch to counter' : m === 'coil' ? 'It is coming: sidestep' : m === 'guard' ? 'It guards: hold and let go a smash' : sky.ki < 15 ? 'Low ki: hold E' : '' }
     if (gate.mode === 'COMBAT') return ''
-    const o = aimed(), n = hold.near; if (n && (!o || n.t < o.t)) return `E  ${n.name === 'dial' ? 'turn' : 'hold'} the ${n.name}`
+    const o = aimed(), n = hold.near; if (n && (!o || n.t < o.t)) return `E  ${n.verb ?? (n.name === 'dial' ? 'turn' : 'hold')} ${n.proper ? '' : 'the '}${n.name}`
     if (!o || shot && shot.t < o.t - .1) return ''
     return o.portal ? `E  enter ${nameOf(o.portal)}’s realm` : o.bot ? o.bot.job ? 'E  look inside' : 'E  give work' : o.pin ? room.lists.pins.find(p => p.id === o.pin)?.widget === 'button' ? 'E  press' : 'E  look inside' : o.thing ? 'R  take away' : ''
   }
@@ -1119,6 +1120,10 @@ async function start() {
   for (const id of await store.get('queue', 'built').catch(() => null) ?? []) !sure || room.lists.things.some(t => t.id === id) ? made.add(id) : store.remove('builds', id).catch(() => {})
   store.put('queue', 'built', [...made]).catch(() => {})
   base.changed(null); player.put(room.player); mend()
+  if (!stage.is2D) {
+    hold.furnish(placeToys({free: base.openGround, keep: [...Object.values(BASE_WORLD_SPOTS).map(s => ({...s, r: 2.2})), ...PLACES.map(s => ({...s, r: 1})), {...CRATES, r: 3}, {...DESK, r: 2.5}, {...room.player, r: 1}, ...base.crew.bots.map(b => ({...b.rest, r: .5})), ...GODS.map(g => ({...templeSite(g), r: 5}))]}), toyGeometry({THREE, loader: new GLTFLoader(), bytesOf}))
+    base.lamps = () => hold.lamps
+  }
   await jobs.restore()
   if (globalThis.location.hash.includes('dev')) globalThis.dev = {hold, see: (raw, t, fresh, aspect) => seeBody(readBody(raw, aspect), t, fresh), film, sky, setFlight, stage, room, jobs, tree, realm, base, player, aimBlock, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
   if (hive.isLive()) { askStages(); setInterval(askStages, 30_000) }
