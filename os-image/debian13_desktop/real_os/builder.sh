@@ -83,6 +83,8 @@ chroot /t locale-gen > /tmp/log 2>&1
 chroot /t locale -a | grep -qx en_US.utf8 || { echo "en_US.UTF-8 was not made" > /tmp/log; false; }
 rm -f /t/etc/default/locale /t/etc/locale.conf
 echo LANG=en_US.UTF-8 > /t/etc/locale.conf; ln -s ../locale.conf /t/etc/default/locale
+for w in 'zK8qwVn3Xr7tBm: OK' 'password: it is'; do
+  echo "${w%%:*}" | chroot /t cracklib-check | grep -qF "$w" || { echo "the password check does not work: $w" > /tmp/log; false; }; done
 ln -sf /run/NetworkManager/resolv.conf /t/etc/resolv.conf
 chmod 755 /t/etc/initramfs-tools/scripts/local-bottom/hexgenie-state /t/etc/initramfs-tools/hooks/troll-first
 chroot /t systemctl set-default graphical.target

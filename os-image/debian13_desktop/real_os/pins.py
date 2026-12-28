@@ -41,6 +41,8 @@ ROOTS = {
                 "gvfs-fuse", "adwaita-icon-theme", "fonts-noto-core", "fonts-noto-color-emoji", "orca",
                 "power-profiles-daemon", "polkitd", "sudo", "firefox-esr"],
     "language": ["locales"],
+    # Without this word list GNOME calls every password weak, and the welcome screens cannot make an account.
+    "passwords": ["cracklib-runtime", "wamerican"],
     "disks": ["cryptsetup", "cryptsetup-initramfs", "ntfs-3g", "parted"],
     "graphics": ["mesa-vulkan-drivers", "vulkan-tools", "mokutil", "nvidia-driver-libs", "nvidia-kernel-support",
                  "nvidia-smi", "firmware-nvidia-gsp", "libcuda1", "libnvcuvid1", "libnvidia-encode1", "libnvidia-ml1",

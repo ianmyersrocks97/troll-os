@@ -224,10 +224,10 @@ LOCK = {"choose": ["1 ret"], "new_passphrase": [typed(PASSPHRASE)], "again": [ty
 OPEN = {"choose": ["2 ret"]}
 
 
-def start(name, target, other, bus="nvme", answers=LOCK, cut=None, smbios=None, welcome=False):
-    """One start of the pretend PC. answers: what to type at each first-start question. cut: (line, seconds) pulls the plug."""
-    serial, mon, screen = WORK / f"{name}.log", WORK / "qmp", WORK / f"{name}.ppm"
-    for f in (serial, mon, screen):
+def turn_on(name, target, other, bus="nvme", cut=None, smbios=None):
+    """Start the pretend PC. Returns its process, its serial log and its control socket."""
+    serial, mon = WORK / f"{name}.log", WORK / "qmp"
+    for f in (serial, mon):
         f.unlink(missing_ok=True)
     argv = disk.qemu_base(serial, 6144)
     i = argv.index("-nic"); argv[i:i + 2] = []
@@ -243,8 +243,28 @@ def start(name, target, other, bus="nvme", answers=LOCK, cut=None, smbios=None, 
              "-netdev", "user,id=n", "-device", "e1000,netdev=n,romfile=", "-qmp", f"unix:{mon},server=on,wait=off"]
     if smbios:
         argv += ["-smbios", "type=11,value=" + smbios]
+    return subprocess.Popen(argv, env=disk.QENV, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                            stderr=(WORK / "qemu.err").open("w")), serial, mon
+
+
+def answer(mon, log, asked, answers):
+    """Type the answer to every first-start question that is new in the log. Returns how many were asked so far."""
+    first = re.findall(r"(?m)^HX_TROLL_FIRST:(\w+)\r?$", log)
+    for k, mark in list(enumerate(first))[asked:]:
+        lines = answers.get(mark)
+        if lines:
+            time.sleep(1)
+            for press in keys(lines[min(first[:k].count(mark), len(lines) - 1)]):
+                qmp(mon, press); time.sleep(0.2)
+    return len(first)
+
+
+def start(name, target, other, bus="nvme", answers=LOCK, cut=None, smbios=None, welcome=False):
+    """One start of the pretend PC. answers: what to type at each first-start question. cut: (line, seconds) pulls the plug."""
+    screen = WORK / f"{name}.ppm"
+    screen.unlink(missing_ok=True)
     t = time.monotonic()
-    p = subprocess.Popen(argv, env=disk.QENV, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=(WORK / "qemu.err").open("w"))
+    p, serial, mon = turn_on(name, target, other, bus, cut, smbios)
     shot, shot_at, picture_after, pressed, asked, was_cut, full = False, 0, None, 0, 0, False, False
     log = ""
     while p.poll() is None and time.monotonic() - t < 3000:
@@ -253,14 +273,7 @@ def start(name, target, other, bus="nvme", answers=LOCK, cut=None, smbios=None, 
         if shutil.disk_usage("/mnt/d").free < 5e9:
             full = True
             break
-        first = re.findall(r"(?m)^HX_TROLL_FIRST:(\w+)\r?$", log)
-        for k, mark in list(enumerate(first))[asked:]:
-            lines = answers.get(mark)
-            if lines:
-                time.sleep(1)
-                for press in keys(lines[min(first[:k].count(mark), len(lines) - 1)]):
-                    qmp(mon, press); time.sleep(0.2)
-        asked = len(first)
+        asked = answer(mon, log, asked, answers)
         if cut and re.search(r"(?m)^" + cut[0], log):
             time.sleep(cut[1]); was_cut = True
             break
