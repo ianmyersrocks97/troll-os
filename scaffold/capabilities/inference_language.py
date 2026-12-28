@@ -35,6 +35,18 @@ def parse(words, names):
     words = re.sub(r"^(?:(?:could|can|would) you )?(?:please )?", "", words.strip(), flags=re.I)
     head, sep, tail = words.partition(":")
     label = head.strip().lower().rstrip("!?.")
+    if not names:
+        if m := re.fullmatch(r"(?:punctuate|add punctuation to)(?: (?:my|this|the))?(?: (?:transcript|note|text))?[:, ]+\s*(.+)", words, re.I | re.S):
+            return 664, {"text": _bounded(m[1], 1600)}
+        if m := re.fullmatch(r"(?:find|highlight|flag) (?:the )?names in (?:this|my|the) (?:text|note|message)[:, ]+\s*(.+)", words, re.I | re.S):
+            return 668, {"text": _bounded(m[1], 1600)}
+        if sep and (m := re.fullmatch(r"(?:sort|classify) (?:this|my|the) (?:message|note) (?:into|as) (.+)", head, re.I)):
+            labels = [_bounded(s, 48) for s in re.split(r"\s*,\s*(?:or\s+)?|\s+or\s+", m[1], flags=re.I)]
+            if not 2 <= len(labels) <= 8 or len(set(s.casefold() for s in labels)) != len(labels):
+                raise ActionError("Give two to eight different categories separated by commas.")
+            return 669, {"text": _bounded(tail, 1600), "labels": labels}
+        if m := re.fullmatch(r"(?:answer|find the answer) (?:from|in) (?:this|the) (?:passage|text|note)[:, ]+\s*(.+?\?)\s+(.+)", words, re.I | re.S):
+            return 720, {"question": _bounded(m[1], 200), "text": _bounded(m[2], 1600)}
     if len(names) == 1:
         ext = Path(names[0]).suffix.lower()
         if ext in (".jpg", ".png", ".jpeg", ".webp") and re.fullmatch(

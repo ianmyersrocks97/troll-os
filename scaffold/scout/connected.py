@@ -7,7 +7,7 @@ from __future__ import annotations
 
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P1"
-CONNECTED = frozenset({"HIVE-717"})
+CONNECTED = frozenset({"HIVE-664", "HIVE-668", "HIVE-669", "HIVE-717", "HIVE-720"})
 _desk = None
 
 
