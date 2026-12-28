@@ -268,7 +268,7 @@ function navigate(key,focus=true){
     motionstudio:['explain','Gestures and rep counts from recorded landmark files, processed in memory and dropped. Gesture approval is not available in this build. Fast-SAM-3D-Body is blocked.'],
     avatarstudio:['explain','A first-party speaking glyph avatar driven by text lip-sync, with no face tracking and no WebGL.'],
     scout:['explain','Models that could help. Nothing is downloaded without your yes.'],
-    selftune:['explain','What I noticed, tried and kept. One button takes it back.'],
+    selftune:['explain','What I noticed, tried and kept. You can take it back.'],
     workmap:['explain','What is stuck, and what can start now.'],
     professions:['explain','Choose a studio and make a local draft, see the steps, or practice the method.'],
     teachstudio:['explain','Open courses, a Canvas plotter, offline spaced repetition, Anki text export and accessible lesson files you save yourself. Code exercises report NOT_RUN until an isolation boundary is verified.']

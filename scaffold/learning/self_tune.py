@@ -442,7 +442,7 @@ class SelfTuner:
 
     def status(self) -> dict[str, Any]:
         trial = self._running()
-        return {"paused": self.paused, "message": self.message, "can_roll_back": bool(self._trial or self._undo),
+        return {"paused": self.paused, "message": "Self-tuning is paused." if self.paused else self.message, "can_roll_back": bool(self._trial or self._undo),
                 "undo": self.next_undo(),
                 "settings": [{"key": k, "title": s.title, "on": not s.off, "state": self._state(k), **({"why_off": s.off} if s.off else {
                     "now": words(k, self.value(k)), "testing": bool(trial and trial[0] == k),

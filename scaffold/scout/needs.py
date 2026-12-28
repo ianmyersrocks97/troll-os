@@ -85,6 +85,8 @@ def missing(rows=None):
 
 def in_use(pins=PINS):
     """Pinned models by the job they do: {job: the repository or model name}."""
+    if not Path(pins).is_file():
+        return {}   # a Troll OS image ships neither models nor the workshop's list of them
     doc = json.loads(Path(pins).read_text(encoding="utf-8"))
     jobs = {"text answers: " + name: pin.get("repository") or name for name, pin in doc.get("models", {}).items()}
     for pin in (doc.get("media_models") or {}).get("files", ()):

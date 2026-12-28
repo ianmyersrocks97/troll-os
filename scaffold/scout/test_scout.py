@@ -179,6 +179,11 @@ def test_a_model_in_use_is_a_need_only_when_its_own_runs_go_badly():
 
 
 # ---- the door
+def test_an_image_without_the_pin_list_has_no_models_in_use(desk, tmp_path, monkeypatch):
+    monkeypatch.setattr(needs.in_use, "__defaults__", (tmp_path / "missing.yaml",))
+    assert needs.in_use() == {} and len(desk.status()["needs"]) == 13
+
+
 def make_door(tmp_path, site, **options):
     return door.Door(tmp_path / "door", handlers=[site], words={("ner", "", False)}, **options)
 
