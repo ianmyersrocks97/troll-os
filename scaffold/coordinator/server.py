@@ -221,7 +221,9 @@ def create_app(
     from scaffold.learning import self_tune
 
     def _tuning_wait() -> str | None:
-        if _is_stop_latched():
+        # A STOP still being written, or cut off by a crash, counts before its latch does.
+        if (_stop_pending_state["active"] or _stop_pending_state["in_flight_stops"] or _stop_pending_path.exists()
+                or _is_stop_latched()):
             return "Stop is on"
         if _is_guest_active():
             return "a guest is using Troll OS"

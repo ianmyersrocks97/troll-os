@@ -234,3 +234,116 @@ def test_the_learned_router_only_watches(start):
         assert router.shadow_artifact is not None and "changes nothing" in tuner.shadow_message
         after = router.route("clock", confidence=1.0)
         assert after["mode"] == before["mode"] and len(router.shadow_log) == 1
+
+
+def seed(tuner, wait=9.0):
+    """Recorded work through the same door the queue uses, enough for the loop to begin a test by itself."""
+    for _ in range(self_tune.MIN_JOBS + 5):
+        tuner.job_done("demo", 3, tuner.arm(JOB_ORDER), "ok", wait * 1000, 1000)
+    assert flight_recorder.flush(60)
+
+
+def begin(c):
+    tuner = c.app.state.tuner
+    tuner.tick()
+    seed(tuner)
+    tuner.tick()
+    assert tuner._trial and tuner.value(JOB_ORDER) == 30, tuner.message
+    return tuner
+
+
+def test_a_real_stop_ends_a_real_test_and_none_of_the_waiting_jobs_start(start, monkeypatch):
+    ran = []
+    monkeypatch.setattr(rose_studio, "create", lambda name, *a: ran.append(name) or pytest.fail("a stopped job ran"))
+    with start() as c:
+        tuner, jobs, gate = begin(c), c.app.state.intent_jobs, threading.Event()
+        held = [jobs.pool.submit(gate.wait, 60) for _ in range(2)]
+        try:
+            ids = [c.post("/api/comp/intent/confirm", headers=USER,
+                          json=_plan(c, "Make a blue 3D rose with 21 petals")).json()["task_id"] for _ in range(3)]
+            assert len(jobs._waiting) == 3
+            assert c.post("/api/stop", headers=USER, json={}).status_code == 200
+            assert tuner.value(JOB_ORDER) == 0
+        finally:
+            gate.set()
+        for f in held:
+            f.result(60)
+        jobs.pool.submit(lambda: None).result(60)
+        deadline = time.monotonic() + 60
+        while jobs._cancels:
+            assert time.monotonic() < deadline
+            time.sleep(.05)
+        with closing(TaskStore(c.state_dir)) as ts:
+            assert [ts.store.get("task/" + t)["state"] for t in ids] == ["cancelled"] * 3
+        assert not ran
+        assert "waiting because Stop is on" in tuner.tick()
+        [record] = status(c)["records"]
+        assert record["outcome"] == "put back" and "pressed Stop" in record["why"]
+        with tuner._open() as (store, learner):
+            state = store.get("tune/state")
+            assert state["trial"] is None and tuner._stored(learner, JOB_ORDER) == 0
+
+
+def test_a_stop_between_looking_and_starting_still_wins(start):
+    with start() as c:
+        tuner = c.app.state.tuner
+        tuner.tick()
+        seed(tuner)
+        look = tuner._busy
+
+        def busy_then_stop():
+            answer = look()
+            assert c.post("/api/stop", headers=USER, json={}).status_code == 200
+            return answer
+        tuner._busy = busy_then_stop
+        tuner.tick()
+        assert tuner.value(JOB_ORDER) == 0 and not tuner._running()
+        tuner._busy = look
+        assert "Stop is on" in tuner.tick()
+        with tuner._open() as (store, _):
+            assert store.get("tune/state")["trial"] is None
+
+
+@pytest.mark.parametrize("cut", ["before the latch", "in the drain"])
+def test_an_unfinished_stop_keeps_self_tuning_still_after_a_restart(start, monkeypatch, cut):
+    from scaffold.harmonia.membrane import Membrane
+    from scaffold.v4_governance.safe_mode import SafeModeCoordinator
+
+    def broken(*a, **kw):
+        raise OSError("the power went")
+    with start() as c:
+        begin(c)
+        with monkeypatch.context() as m:
+            m.setattr(*((Membrane, "override") if cut == "before the latch" else (SafeModeCoordinator, "enter_safe_mode")), broken)
+            assert c.post("/api/stop", headers=USER, json={}).status_code == 503
+        assert (c.state_dir / "stop_pending.json").exists()
+        assert c.app.state.tuner.value(JOB_ORDER) == 0
+    with start() as c:   # restart with the stop still unfinished
+        tuner = c.app.state.tuner
+        for _ in range(2):
+            assert "Stop is on" in tuner.tick(), tuner.message
+        assert tuner.value(JOB_ORDER) == 0 and not status(c)["settings"][0]["testing"]
+        assert c.post("/api/system/clear-stop", headers=USER, json={}).status_code == 200
+        assert "testing one change" in tuner.tick()
+
+
+def test_undo_while_stopped_is_saved_and_survives_a_restart(start):
+    with start() as c:
+        tuner = begin(c)
+        epoch = tuner._trial[2]
+        for _ in range(self_tune.MIN_JOBS + 5):   # the new order really is quicker
+            tuner.job_done("demo", 3, tuner.arm(JOB_ORDER), "ok", 3000 + 20 * _, 1000)
+        assert flight_recorder.flush(60)
+        tuner.tick()
+        assert tuner.value(JOB_ORDER) == 30 and tuner.next_undo() == {**tuner.next_undo(), "entry": f"kept:{epoch}"}
+        assert c.post("/api/stop", headers=USER, json={}).status_code == 200
+        done = c.post("/api/self-tune/undo", headers=USER, json={"entry": f"kept:{epoch}"})
+        assert done.status_code == 200, done.text
+        assert tuner.value(JOB_ORDER) == 0
+    with start() as c:
+        tuner = c.app.state.tuner
+        assert "Stop is on" in tuner.tick()
+        assert tuner.value(JOB_ORDER) == 0 and tuner.next_undo() is None
+        assert status(c)["records"][-1]["outcome"] == "rolled back"
+        with tuner._open() as (store, learner):
+            assert tuner._stored(learner, JOB_ORDER) == 0 and not store.get("tune/state")["changes"]

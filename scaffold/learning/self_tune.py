@@ -311,7 +311,7 @@ class SelfTuner:
         self._typical: dict[str, float] = {}
         self._recent: OrderedDict[str, tuple] = OrderedDict()
         self._loaded = self._recovered = False
-        self._ticks = 0
+        self._ticks = self._as_of = 0
         self._prefer: str | None = None
         self._status: dict[str, str] = {}
         self._records: list[dict] = []
@@ -662,6 +662,7 @@ class SelfTuner:
                            "The test was cut short, so the old value is back.", resume=True)
         if self.paused:
             return "Self-tuning is paused."
+        self._as_of = self._stop_gen()   # before looking, so a STOP pressed from here on ends whatever this beat starts
         if busy := self._busy():
             return f"Self-tuning is waiting because {busy}."
         self._ticks += 1
@@ -701,14 +702,13 @@ class SelfTuner:
         else:
             state["resume"].pop(key, None)
             epoch = self._new_epoch(state)
-        stop = self._stop_gen()
         state["tried"].setdefault(key, {})[f"{value:g}"] = state["next_epoch"]
         state["trial"] = {"key": key, "value": value, "from": self._good[key][0], "epoch": epoch,
                           "chain": max(1, len(learner.chain(key))), "tick": self._ticks}
         self._save(store, state)
         if self._wanted or self.paused:   # a word from the owner in this very moment wins
             return
-        self._trial = (key, value, epoch, stop)
+        self._trial = (key, value, epoch, self._as_of)
         self._prefer = None
 
     def _promote(self, store, state, learner, value, holdout, why, before, after):
