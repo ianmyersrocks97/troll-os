@@ -2,7 +2,7 @@
 import {estimateSec} from '../../../scaffold/interface/genesis/arena/forge/bake.mjs'
 import {catalogItem} from '../../../scaffold/interface/genesis/arena/forge/catalog.mjs'
 import {GODS, PANTHEON_ROSTER, nameOf, colourOf} from './gods.js'
-import {STRATA, ZONES, ZONE_BY_ID, getConnectionsForZone} from './zones.js'
+import {STRATA, ZONES, ZONE_BY_ID, getConnectionsForZone, stagesOf} from './zones.js'
 import {THEMES, THEME_IDS} from './themes.js'
 import {BLOCKS} from './room.js'
 import {isOpen} from './jobs.js'
@@ -139,6 +139,7 @@ export function createPanels({act, jobs, get, genie, menus}) {
       const zState = z ? get().zoneState?.(z.id) : null
       const dio = zState?.diorama
       const conns = z ? getConnectionsForZone(z.id) : []
+      const stages = z ? stagesOf(z.id, get().stages) : []
       let zoneMeta = null
       if (z && (z.entranceName || z.culture)) {
         zoneMeta = el('small')
@@ -159,6 +160,7 @@ export function createPanels({act, jobs, get, genie, menus}) {
           el('h3', {}, `${z.name} — ${z.subtitle}`),
           el('p', {}, z.osFunction),
           zoneMeta,
+          stages.length > 0 && el('ul', {'aria-label': 'What improves itself here'}, ...stages.map(s => el('li', {}, el('b', {}, s.stage), ` · ${s.title}`))),
           el('small', {}, 'Visual preview only — OS module not connected here.'),
           el('div.row', {}, button(z.hook.label, () => { act.zoneAction?.(z.id, z.hook.action); paint() }, {main: true})),
           dio && el('div.scene-strip', {},
@@ -183,6 +185,7 @@ export function createPanels({act, jobs, get, genie, menus}) {
             el('div.zones-list', {}, ...listInTier.map(item =>
               el('button', {type: 'button', 'aria-pressed': item.id === state.zone, onclick: () => { state.zone = item.id; act.focusZone?.(item.id); paint() }},
                 el('span', {}, `${item.name} · ${item.subtitle}`),
+                ...stagesOf(item.id, get().stages).map(s => el('small', {}, `${s.stage}: ${s.title}`)),
                 el('small', {}, item.gods.map(nameOf).join(', ')),
               ),
             )),

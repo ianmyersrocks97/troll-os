@@ -18,6 +18,14 @@ export const OVERVIEW_CAMERA = Object.freeze({
   far: 42,
 })
 
+/** The branch where each area Troll OS improves by itself belongs. The stage itself always comes from the Coordinator. */
+export const STAGE_BRANCH = Object.freeze({jobs: 'kernel', router: 'hive_ai', scout: 'hive_ai', code: 'terminal'})
+const STAGES = ['Watch', 'Suggest', 'Try', 'Keep']
+/** [{title, stage}] of one branch. Anything unknown or malformed shows nothing. */
+export function stagesOf(zoneId, stages) {
+  return (Array.isArray(stages) ? stages : []).filter(s => Object.hasOwn(STAGE_BRANCH, s?.area ?? '') && STAGE_BRANCH[s.area] === zoneId && STAGES.includes(s.stage) && typeof s.title === 'string')
+}
+
 function freezeZone(z) {
   return Object.freeze({
     ...z,

@@ -67,7 +67,14 @@ def build_router(tuner: SelfTuner, require_user: Callable[[Request, str], None],
 
     @router.post("/undo")
     async def undo(request: Request):
-        return await act(request, tuner.roll_back)
+        require_user(request, "M3: only the user can control self-tuning")
+        entry = (await read_json(request, allow_empty=True)).get("entry")   # the change the page showed, if it names one
+        if entry is not None and not isinstance(entry, str):
+            raise HTTPException(400, "Name the change as it was shown.")
+        try:
+            return await act(request, lambda: tuner.roll_back(entry))
+        except LookupError as exc:
+            raise HTTPException(409, str(exc)) from None
 
     @router.post("/pause")
     async def pause(request: Request):

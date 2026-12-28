@@ -7880,6 +7880,8 @@ def create_app(
 
     from scaffold.coordinator.routes_comp import build_router as _build_comp_router
     from scaffold.scout.scout import Scout
+    scout = Scout(os.environ.get("HIVE_SCOUT_ROOT") or state_root / "scout", learning_signer,
+                  may_go_online=_scout_online, passphrase=passphrase, recovery_code=recovery_code)
     app.include_router(_build_comp_router({
         **{k: f17_ctx[k] for k in (
             "check_origin", "check_token", "require_user_actor", "is_guest", "is_stopped",
@@ -7893,8 +7895,7 @@ def create_app(
         "open_tasks": open_tasks,
         "get_intent_router": _get_v4_router,
         "tuner": tuner,
-        "scout": Scout(os.environ.get("HIVE_SCOUT_ROOT") or state_root / "scout", learning_signer,
-                       may_go_online=_scout_online, passphrase=passphrase, recovery_code=recovery_code),
+        "scout": scout,
         "passphrase": passphrase,
         "recovery_code": recovery_code,
     }))
@@ -7905,6 +7906,20 @@ def create_app(
         _voice_ticket(request)  # refuses a guest
 
     app.include_router(routes_self_tune.build_router(tuner, _tuning_owner, _read_json_dict))
+
+    def _show_owner(request: Request) -> None:
+        _require_user_actor(request, "M3: only the user can read this page")
+        if _is_guest_active():
+            raise HTTPException(403, "A guest cannot see this. Go back to your own profile first.")
+
+    def _open_projects() -> list[dict[str, Any]]:
+        projects = _get_stage6_planning()[3]
+        with _stage6_lock:
+            rows = projects._db.execute("SELECT id, name FROM projects ORDER BY rowid DESC LIMIT 20").fetchall()
+            return [{"id": i, "name": name, "tasks": _project_snapshot(projects, i)["tasks"]} for i, name in rows]
+
+    from scaffold.coordinator import routes_show_it
+    app.include_router(routes_show_it.build_router(scout, tuner, _open_projects, _show_owner))
 
     return app
 

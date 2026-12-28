@@ -1,0 +1,24 @@
+work_id: HX-SHOW-IT-1227
+lane: BUILD
+executor: {builder: claude-opus, verifier: null, class: A}
+disposition: EXTEND
+status: NOT_RUN
+source_commit: fd98209f
+pins_ref: null
+changed_paths: [client/src/world, client/test/stages.test.js, scaffold/coordinator, scaffold/interface/genesis, scaffold/learning/self_tune.py, scaffold/scout/scout.py]
+artifacts:
+  - {path: scaffold/interface/genesis/HexGenieOS.html, sha256: 08f95b0a086f8b9123d40345fc82a68d25e4af64bdc1012826209e69384db893}
+  - {path: scaffold/interface/genesis/Pantheon.local.html, sha256: 5cbbdd0acd9ce65f97d1c0862dbad2e8f53ff542a00babef62dbab8b2a35405c}
+  - {path: scaffold/interface/genesis/Arena.local.html, sha256: 4cda14f9b14f30944e6c43ded2e0af053fef9395d2e6ec7cd87188e3466d9295}
+  - {path: client/WorldTree.local.html, sha256: 504da4f017ed4954eab0cd1ab959ae53840a251303df0bf44dacf2194944eaa5}
+inspect_log: null
+routes_used: []
+usage: {input_tokens: null, output_tokens: null, paid_usd: null, gpu_minutes: 0, wall_minutes: null}
+unknowns:
+  - "status and verifier: no independent review yet; the builder's own tests are not a verdict"
+  - "pins_ref, inspect_log: nothing installed, no Inspect suite for these views"
+  - "usage: subscription (not metered per call); wall time not measured, over the 90 minute guide because D: was saturated"
+  - "test_every_stop_ends_a_test_while_the_loop_is_busy[/api/stop] failed once under disk load (60 s hold ran out), then 3/3 passed alone; limit unchanged"
+  - "os-image kiosk allowlist has no /api/show/* or /api/self-tune/*: kiosk behaviour NOT_RUN"
+blocker: null
+next_action: "Independent review by a different model family of branch hx/show-it-1227"
