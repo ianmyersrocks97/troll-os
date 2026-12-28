@@ -321,7 +321,7 @@ def explicit_operation(text):
                 or (sep and tail.lstrip().startswith("{")))
 
 
-def resolve_request(text, body):
+def resolve_request(text, body, *, code_match=None):
     """Shared entry point for a new typed or dictated request. Never approves a job."""
     from .engine_intent import prepare as creator
     from .genie_actions import recognize
@@ -332,7 +332,7 @@ def resolve_request(text, body):
     if not explicit and "arguments" not in body:
         check_single_action(text)
         from .code_memory import prepare as code_request
-        recipe = code_request(text, body)
+        recipe = code_request(text, body, code_match=code_match)
         if not custom and recipe is None:
             recipe = structured_request(text)
         if recipe is None:

@@ -51,12 +51,13 @@ def test_code_folder_private_snapshot_and_review(context):
     post, = writes(context.api)
     assert post[:2] == ("POST", "/api/comp/intent/compose")
     payload, = post[2]["input_files"]
-    assert payload["name"] == "project.zip"
+    assert payload["name"] == "project-skipped-14.zip"
+    assert payload["name"] in plan.message
     with zipfile.ZipFile(io.BytesIO(base64.b64decode(payload["b64"]))) as snapshot:
         assert snapshot.namelist() == ["app.ts", "src/feature.py"]
         assert snapshot.read("app.ts") == b"function green(){}"
         assert all(i.compress_type == zipfile.ZIP_STORED for i in snapshot.infolist())
-    assert not (context.root / "project.zip").exists()
+    assert not (context.root / payload["name"]).exists()
     context.stop["stop_generation"] += 2
     with pytest.raises(SessionChanged):
         context.api.client.plan("Map this codebase", selected)
@@ -75,6 +76,8 @@ def test_code_paths_are_relative_nonsecret_and_bounded(path):
 @pytest.mark.parametrize("data", [
     b"", b"x\xff", b"x\0", b'password="something"', b'{"token": "sample"}',
     b"-----BEGIN OPENSSH PRIVATE KEY-----", b"ghp_" + b"x" * 32, b"sk-" + b"1" * 24,
+    b'SECRET_KEY = "example"', b'password: str = "example"', b"password: Optional[str] = 'example'",
+    b'url = "postgresql://username:password@localhost/data"', b"https://exampletoken@localhost",
 ])
 def test_skip_credential_markers_and_binary(data):
     assert not code_scope.safe_source(data)
@@ -113,6 +116,7 @@ def test_entry_defaults_without_overwriting_user_text(context, draft):
     project(context)
     row, = context.files.inputs(projects=True)
     selection = context.files.select_project(row, "keyboard")
+    assert selection.copies[0][0] == "project-skipped-0.zip"
     entry = SimpleNamespace(get_text=lambda: draft, set_text=lambda value: setattr(entry, "value", value))
     owner = SimpleNamespace(entry=entry, _attach=SimpleNamespace(set_label=lambda value: None),
                             _leave_library=lambda: None, _edited=lambda: None)

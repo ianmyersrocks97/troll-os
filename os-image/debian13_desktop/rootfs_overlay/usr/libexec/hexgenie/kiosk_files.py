@@ -171,7 +171,7 @@ class Selection:
     @property
     def summary(self):
         if self.project:
-            return (f"{self.project} · {self.source_count:,} source files in project.zip · "
+            return (f"{self.project} · {self.source_count:,} source files in {self.copies[0][0]} · "
                     f"{self.skipped:,} entries skipped. Local snapshot only. Reattach to refresh.")
         return ", ".join(name for name, _ in self.copies)
 
@@ -481,7 +481,7 @@ class NativeFiles:
             with _child(folder, choice.name, choice.stamp) as project:
                 payload, count, skipped = _source_snapshot(self, project)
         self.check()
-        return Selection(self, (("project.zip", payload),), choice.name, count, skipped)
+        return Selection(self, ((f"project-skipped-{skipped}.zip", payload),), choice.name, count, skipped)
 
     def select(self, choices, modality):
         self.check()

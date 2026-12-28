@@ -28,7 +28,8 @@ def request_words(text):
     words = re.sub(r"^whip up\s+", "Make ", words, flags=re.I)
     words = re.sub(r"^gimme\s+", "Give me ", words, flags=re.I)
     if demo := re.fullmatch(r"show me how (?:the )?(.{1,160}?) works[.?!]?", words, re.I):
-        words = "Show a demo of " + demo[1]
+        if not re.fullmatch(r"(?:(?:this|my|the|our) )?(?:code ?base|repo(?:sitory)?|source code|code project)", demo[1], re.I):
+            words = "Show a demo of " + demo[1]
     words = re.sub(r"^(?:give me |tell me )?(?:the )?gist of (?:this|the)(?: (?:note|text))?(?=\s*:)",
                    "Summarize this note", words, flags=re.I)
     return words

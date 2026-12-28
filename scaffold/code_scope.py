@@ -31,8 +31,10 @@ _PRIVATE = re.compile(r"(?:secret|credential|password|passwd|api[_-]?key|private
                       re.I)
 _MARKER = re.compile(rb"""-----BEGIN[ ][A-Z ]*PRIVATE[ ]KEY-----|(?:AKIA|ASIA)[A-Z0-9]{16}|
     (?:gh[pousr]_|github_pat_|\bsk-|xox[baprs]-)[\w-]{16,}|
-    (?:api[_-]?key|access[_-]?key|secret|passwd|password|token|authorization|private[_-]?key)
-    ["']?[ \t]{0,32}[:=][ \t]{0,32}["'\x60][^"'\x60\r\n]+""", re.I | re.X)
+    ://[^\s/"'\x60?#@]{1,1024}@|
+    (?:api[_-]?key|access[_-]?key|secret(?:[_-]?key)?|passwd|password|token|authorization|private[_-]?key)
+    ["']?[ \t]{0,32}(?::[ \t]{0,32}[a-z_][\w.\[\]|, \t]{0,63})?[:=]
+    [ \t]{0,32}[rbuf]{0,2}["'\x60][^"'\x60\r\n]+""", re.I | re.X)
 
 
 def allowed_path(path: str, *, directory=False) -> bool:

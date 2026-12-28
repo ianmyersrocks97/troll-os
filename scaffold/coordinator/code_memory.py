@@ -13,6 +13,7 @@ import io
 import json
 from pathlib import Path
 import re
+import subprocess
 import sqlite3
 import stat
 import tempfile
@@ -43,20 +44,28 @@ def available():
         return False
 
 
-def unpack(files):
+def unpack(files, *, with_counts=False):
     """Read bytes only. Never extract ZIP member paths or trust the declared size."""
     result, seen = {}, set()
-    total = 0
+    total = skipped = 0
+    if len(files) == 1 and (m := re.fullmatch(r"project-skipped-([0-9]{1,8})\.zip", files[0]["name"])):
+        skipped = int(m[1])
 
-    def add(name, data):
-        nonlocal total
-        total += len(data)
-        if total > scope.MAX_BYTES or len(data) > scope.MAX_FILE or len(seen) >= scope.MAX_FILES:
-            raise ActionError(_LIMIT)
-        if (not scope.allowed_path(name) or not scope.safe_source(data)
+    def reserve(name):
+        if (not name or ":" in name or "\\" in name or any(part in ("", ".", "..") for part in name.split("/"))
                 or name.casefold() in seen):
             raise ActionError(_INVALID)
         seen.add(name.casefold())
+
+    def add(name, data):
+        nonlocal total, skipped
+        reserve(name)
+        total += len(data)
+        if total > scope.MAX_BYTES or len(data) > scope.MAX_FILE or len(result) >= scope.MAX_FILES:
+            raise ActionError(_LIMIT)
+        if not scope.allowed_path(name) or not scope.safe_source(data):
+            skipped += 1
+            return
         result[name] = data
 
     for item in files:
@@ -76,7 +85,8 @@ def unpack(files):
                             or entry.flag_bits & 1 or entry.compress_type not in (0, 8)):
                         raise ActionError(_INVALID)
                     if entry.is_dir():
-                        if mode not in (0, stat.S_IFDIR) or not scope.allowed_path(entry.filename[:-1], directory=True):
+                        reserve(entry.filename[:-1])
+                        if mode not in (0, stat.S_IFDIR) or entry.file_size:
                             raise ActionError(_INVALID)
                         continue
                     if mode not in (0, stat.S_IFREG) or entry.file_size > scope.MAX_FILE:
@@ -89,7 +99,7 @@ def unpack(files):
             raise ActionError(_INVALID) from None
     if not result:
         raise ActionError(_PICK)
-    return result
+    return (result, skipped) if with_counts else result
 
 
 def _check(stop):
@@ -100,17 +110,24 @@ def _check(stop):
 def _call(work, args, stop):
     # A separate HOME also scopes upstream's local IPC and auto-exiting daemon.
     # No client installation, hooks, inherited path, plugin or network service.
-    env = {"HOME": str(work), "TMPDIR": str(work), "LANG": "C.UTF-8", "PATH": "/nonexistent"}
-    cmd = ["/usr/bin/prlimit", "--core=0", "--cpu=75", "--as=3221225472", "--fsize=134217728",
-           "--", CLI, *args]
+    env = {"HOME": str(work), "TMPDIR": str(work), "CBM_RUNTIME_DIR": str(work), "LANG": "C.UTF-8", "PATH": "/nonexistent"}
+    cmd = ["/usr/bin/python3", "-ISB", Path(__file__).with_name("code_worker.py"), args]
     with tempfile.TemporaryFile(dir=work) as sink:
-        with process_lease.launch(cmd, work, env, max_mib=3072, stdout=sink) as child:
-            deadline = time.monotonic() + 115
-            while child.poll() is None:
-                _check(stop)
-                if time.monotonic() > deadline:
-                    raise ActionError("The code scan timed out. Select a smaller folder.")
-                time.sleep(.08)
+        with process_lease.launch(cmd, work, env, max_mib=3072, stdin=subprocess.PIPE, stdout=sink) as child:
+            try:
+                deadline = time.monotonic() + 115
+                while child.poll() is None:
+                    _check(stop)
+                    if time.monotonic() > deadline:
+                        raise ActionError("The code scan timed out. Select a smaller folder.")
+                    time.sleep(.08)
+            finally:
+                child.stdin.close()
+                if child.poll() is None:
+                    try:
+                        child.wait(timeout=4)
+                    except subprocess.TimeoutExpired:
+                        raise ActionError("The code reader did not stop normally.") from None
             if child.returncode:
                 raise ActionError("The local code indexer stopped. Try a smaller source folder.")
         sink.seek(0)
@@ -171,8 +188,8 @@ def index(files, stop):
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 with dest.open("xb") as stream:
                     stream.write(data)
-            _call(work, ["config", "set", "ui_enabled", "false"], stop)
-            raw = _call(work, ["cli", "--json", "index_repository", "--repo_path", str(src)], stop)
+            _call(work, "configure", stop)
+            raw = _call(work, "index", stop)
             answer = json.loads(raw)
             stats = answer["structuredContent"]
             if answer.get("isError") or stats.get("status") != "indexed" or not re.fullmatch(
@@ -199,43 +216,61 @@ _VERBS = {
     "changes": "Compare with the saved code map",
     "forget": "Forget this profile’s saved code map",
 }
-_PROJECT = r"(?:(?:this|that|my|the|our|saved|current|last|a) ){0,2}(?:code ?base|repo(?:sitory)?|source code|code project|project|code map|code graph)"
+_PROJECT = r"(?:(?:this|that|my|the|our|saved|current|last|a) ){0,2}(?:code ?base|repo(?:sitory)?|source code|code project|code map|code graph)"
 _SYMBOL = r"(?:the |my )?(?:function |method |class )?([\w$.:]+(?: [\w$.:]+){0,5})"
 _QUERIES = (
     ("callers", r"(?:who|what|which functions?) (?:calls?|uses?|depends? on|invokes?|runs?) "),
     ("callers", r"(?:show (?:me )?|find |list )?(?:all |the )?callers (?:of|for) "),
-    ("uses", r"what does (.+?) (?:call|use|depend on)"),
+    ("uses", r"what (?:functions? |methods? )?does " + _SYMBOL + r"(?:\(\))? (?:call|use|depend on)"),
     ("impact", r"what (?:could |would |will |might )?(?:breaks?|be affected|gets? affected) if (?:i |we )?(?:change|touch|edit|rename|remove|tweak|refactor) "),
     ("impact", r"(?:show me |show |trace )?(?:the )?(?:impact|blast radius) (?:of|for) "),
     ("find", r"(?:find|locate|look up|search (?:the |my )?(?:code|codebase|repo|project) for|show me (?:everything |all the code )?(?:related|connected) to|where (?:is|are)|where's) "),
 )
 
 
-def prepare(text, body):
+def known_symbol(jobs, pid, term):
+    with closing(jobs.factory()) as ts:
+        symbols = snapshot(ts, pid).get("symbols", {})
+    return any(_clean(node[0]) == _clean(term) for node in symbols.values())
+
+
+def prepare(text, body, *, code_match=None):
     from .conversational import without_aside
     from .operation_intent import attachments
     s = " ".join(without_aside(text).strip(" .?!").split())
     mode = term = ""
+    raw = body.get("input_files")
+    source = (isinstance(raw, list) and bool(raw) and all(
+        isinstance(item, dict) and isinstance(name := item.get("name"), str)
+        and (scope.allowed_path(name) or name.lower().endswith(".zip")) for item in raw))
+    project = _PROJECT
+    if source:
+        project = project.replace("|code project|", "|code project|project|folder|code|")
+
     if re.fullmatch(r"(?:help (?:with |me with )?|how (?:can|do) i use )(?:code memory|code maps?)", s, re.I):
         raise RequestHint(_PICK + " Try “What calls checkout?” or “What breaks if I change checkout?”")
-    if re.fullmatch(r"(?:forget|clear|remove) (?:my |the |this )?(?:saved )?(?:code map|code memory|codebase index|project index)", s, re.I):
+    if re.fullmatch(r"(?:forget|delete|clear|remove) (?:my |the |this )?(?:saved )?(?:code map|code memory|codebase index|project index)", s, re.I):
         mode = "forget"
-    elif re.fullmatch(r"(?:what(?:'s| has)? changed (?:in |since )?|compare |diff )" + _PROJECT + r"(?: changed| to (?:the |my )?saved (?:map|version))?", s, re.I):
+    elif re.fullmatch(r"(?:what(?:'s| has)? changed (?:in |since )?|compare |diff )" + project + r"(?: changed| to (?:the |my )?saved (?:map|version))?", s, re.I):
         mode = "changes"
-    elif (re.fullmatch(r"(?:map(?: out)?|scan|index|reindex|refresh|remember|analy[sz]e|explain|show(?: me)?|summari[sz]e|walk me through|break down) " + _PROJECT +
+    elif (re.fullmatch(r"(?:map|index|reindex|refresh) (?:this|my|the) code", s, re.I)
+          or re.fullmatch(r"(?:map(?: out)?|scan|index|reindex|refresh|remember|analy[sz]e|explain|show(?: me)?|summari[sz]e|walk me through|break down) " + project +
                        r"(?: for me| for later| so (?:you|we) (?:can|don't have to) .{1,55})?", s, re.I)
-          or re.fullmatch(r"(?:explain |show me )?how (?:does )?" + _PROJECT + r" works?", s, re.I)):
+          or re.fullmatch(r"(?:explain |show me )?how (?:does )?" + project + r" works?", s, re.I)):
         mode = "map"
     else:
         for action, prefix in _QUERIES:
             pat = prefix if action == "uses" else prefix + _SYMBOL
-            if found := re.fullmatch(pat + r"(?:[ (]*\(\))?", s, re.I):
+            if found := re.fullmatch(pat + r"(?: ?\(\))?", s, re.I):
                 term = re.sub(r" (?:defined|declared|implemented|in (?:my |the |this )?(?:code|repo|project|codebase))$", "", found[1], flags=re.I)
                 if (not re.fullmatch(r"[\w$.: ]{1,96}", term)
                         or re.search(r"\b(?:and|then|or|but|instead)\b", term, re.I)):
                     continue
-                if action == "find" and not re.search(
-                    r"\b(?:function|method|class|code|repo|codebase|defined|declared|implemented)\b", s, re.I):
+                cue = (re.search(r"\b(?:function[s]?|method[s]?|repo|codebase|callers|defined|declared|implemented)\b"
+                                 r"|\bclass \w+|\(\)|\b(?:search (?:my |the )?code for|in (?:my |the |this )?code)\b"
+                                 r"|^what calls |^what does .{1,96} call$", s, re.I)
+                       or re.search(r"\w_\w|[a-z][A-Z]", term))
+                if not (source or cue or (code_match and code_match(term))):
                     continue
                 mode = action
                 break
@@ -248,9 +283,9 @@ def prepare(text, body):
         raise RequestHint("Attach a new snapshot of the same project to compare its source files.")
     if files and not available():
         raise RequestHint(_MISSING)
-    count = len(unpack(files)) if files else 0
+    selected, skipped = unpack(files, with_counts=True) if files else ({}, 0)
     return {"action": "code_memory", "version": 1,
-            "params": {"mode": mode, "term": term, "files": files, "count": count}}
+            "params": {"mode": mode, "term": term, "files": files, "count": len(selected), "skipped": skipped}}
 
 
 def describe(p):
@@ -259,6 +294,7 @@ def describe(p):
         return msg + ". Previous result files remain in job history."
     if p["files"]:
         return (f"{msg} · Scan {p['count']} source file(s) offline. "
+                f"{p['skipped']} file(s) skipped. "
                 "Save names, paths, file hashes and links in this profile, replacing the previous map.")
     return msg + " · Last saved snapshot for this profile. Files may have changed."
 
@@ -296,6 +332,8 @@ def answer(graph, mode, term, previous):
     links, files = graph["links"], graph["files"]
     lines = [f"Code map   /   {len(files)} selected files · {len(nodes)} symbols · {len(links)} call links",
              "Snapshot " + graph["version"][:10] + " · Static analysis. Dynamic calls and external code may be missing."]
+    if graph.get("skipped"):
+        lines.append(f"{graph['skipped']} file(s) skipped before indexing. Results cover selected source only.")
     if graph["partial"] or graph["unresolved"]:
         lines.append(f"Index warnings · {graph['partial']} skipped or partial entries · {graph['unresolved']} unresolved calls")
     if mode == "changes":
@@ -367,6 +405,7 @@ def run(p, out, stop, state):
         graph = previous
         if p["files"]:
             graph = index(unpack(p["files"]), stop)
+            graph["skipped"] = p["skipped"]
             graph["version"] = hashlib.sha256(json.dumps(graph, sort_keys=True).encode()).hexdigest()
             state["update"] = graph
         text = answer(graph, p["mode"], p["term"], previous)

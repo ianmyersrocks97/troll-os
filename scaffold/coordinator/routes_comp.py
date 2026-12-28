@@ -341,7 +341,8 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 from .operation_intent import example_help, resolve_request
                 if not custom and (help_text := example_help(text)):
                     return {"status": "needs_input", "requires_approval": False, "why_line": help_text, "model_calls": 0}, {}
-                recipe = resolve_request(text, body)
+                from .code_memory import known_symbol
+                recipe = resolve_request(text, body, code_match=lambda term: known_symbol(jobs, pid, term))
             if "circle_use_id" in body:
                 ticket = body["circle_use_id"]
                 if ("recipe" not in body or not isinstance(ticket, str)
