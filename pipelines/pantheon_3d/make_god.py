@@ -435,13 +435,13 @@ def on_card(job, root, stage):
                 repaint(path, f["paint"], f["words"], seed + n, turned=f["id"][-1] == "2").save(out)
 
     def dots(god, spec, seed, force):
-        """An animal's head with its eyes, then its mouth, filled with green, for face_dots.marks()."""
+        """An animal's head, on the mesh and in the approved picture, with its eyes, then its mouth, filled with green, for face_dots.marks()."""
         import face_dots
-        shot = root / "work" / god / "raw_face.png"
-        for what, prompt in face_dots.WORDS.items():
-            for n in range(DOTTED):
-                if not (out := shot.with_name(f"{what}_{n}.png")).exists():
-                    paint(prompt, [gg.upload(shot, f"{god}_raw_face.png")], seed + n, (1024, 1024), out)
+        for shot, start in ((root / "work" / god / "raw_face.png", ""), (root / "work" / god / "head.png", "head_")):
+            for what, prompt in face_dots.WORDS.items():
+                for n in range(DOTTED):
+                    if not (out := shot.with_name(f"{start}{what}_{n}.png")).exists():
+                        paint(prompt, [gg.upload(shot, f"{god}_{shot.name}")], seed + n, (1024, 1024), out)
 
     gg.STAGES = {"pictures": pictures, "mend": mend, "dots": dots, "meshes": meshes, "animal": animal, "animal_mesh": gg.mesh}
     cast = root / "cast.json"                           # another mesh from the same pictures starts from another number
@@ -695,14 +695,21 @@ def body(job, root):
     shots = folder / "shots"
     finish.build(folder / "mesh.glb", f"god_{god}", spec["height"], shots)
     shutil.copy(shots / "face.png", folder / "raw_face.png")
-    if beast(job):                                       # nothing finds an animal's face, so the painter points at it; its fur stays as the mesh has it
+    if beast(job):                                       # nothing finds an animal's face, so the painter points at it, on the mesh and in the picture
         import face_dots
         from PIL import Image
+        gg.head_crop(root / "refs" / god / "front.png", folder / "head.png")
         on_card(job, root, "dots")
+        found = lambda shot, start: face_dots.marks(Image.open(folder / shot), *([Image.open(folder / f"{start}{what}_{n}.png") for n in range(DOTTED)] for what in ("eyes", "mouth")))
         try:
-            spec["face_by_hand"] = face_dots.marks(Image.open(folder / "raw_face.png"), *([Image.open(folder / f"{what}_{n}.png") for n in range(DOTTED)] for what in ("eyes", "mouth")))
+            spec["face_by_hand"] = found("raw_face.png", "")
         except face_dots.NoFace as e:
             sys.exit(f"the face of this head could not be found: {e}. Look at eyes_*.png and mouth_*.png in {folder.as_posix()}")
+        try:                                             # as for people: the mesh's own face is a smear beside the picture that was approved
+            face, spec["face_by_hand"] = face_dots.fitted(Image.open(folder / "head.png"), found("head.png", "head_"), spec["face_by_hand"])
+            face.save(folder / "face.png")
+        except face_dots.NoFace as e:
+            print(f"{god} keeps the face of the mesh: {e}")
         (root / "gods.json").write_text(json.dumps({god: spec}, indent=1), "utf8")
         (root / "face_by_hand.json").write_text(json.dumps(spec["face_by_hand"]), "utf8")
     else:

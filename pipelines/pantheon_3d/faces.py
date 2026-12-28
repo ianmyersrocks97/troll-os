@@ -218,17 +218,23 @@ def build(marks, rows, faces, head_joint, fine, arched=False):
     xs = np.linspace(ends[0], ends[1], 9)
     skin = p[face.inside(p, 1.2) & (rows["WEIGHTS"][:, head_joint] > .5)]
 
-    def under(points, by):
-        """Push a row of points back, as one, until each is `by` behind the skin in front of it."""
+    if arched:                                           # a muzzle ends just below its mouth: there the hollow has to go behind the throat
+        throat = p[(rows["NORMAL"][:, 2] > .15) & (p[:, 2] > face.front - 2.5 * s)]
+
+    def under(points, by, deep=False):
+        """Push a row of points back, as one, until each is `by` behind the skin in front of it. deep: also behind the skin of the throat."""
         points = np.array(points)
         for q in points:
+            if deep:
+                near = throat[np.argsort(((throat[:, :2] - q[:2]) ** 2).sum(1))[:6]]
+                points[:, 2] -= max(0, q[2] - (near[:, 2].min() - by * s))
             near = skin[(np.abs(skin[:, 0] - q[0]) < .1 * s) & (np.abs(skin[:, 1] - q[1]) < .1 * s) & (skin[:, 2] > face.front - .7 * s)]
             if len(near):
                 points[:, 2] -= max(0, q[2] - (near[:, 2].min() - by * s))
         return points
 
     curve = np.polyval(np.polyfit(xs - face.mouth, face.depth(np.stack([xs, face.lip(xs)], 1)), 2), xs - face.mouth)
-    hollow = np.concatenate([under([(face.mouth + (x - face.mouth) * wide, face.lip(face.mouth) + dy * s, z) for x, z in zip(xs, curve)], .1)
+    hollow = np.concatenate([under([(face.mouth + (x - face.mouth) * wide, face.lip(face.mouth) + dy * s, z) for x, z in zip(xs, curve)], .1, arched)
                              for dy, wide in ((.12, 1), (0, 1), (-.16, 1), (-.3, .9), (-.42, .7))])
     drop = .14 * np.sqrt(1 - np.linspace(-1, 1, 9) ** 2) if arched else np.full(9, .14)      # straight across, the end teeth can hang out of a small mouth like fangs
     teeth = np.concatenate([under([(face.mouth + (x - face.mouth) * (.66 if arched else .84), face.lip(x) + (.07 - d) * s, z) for x, z, d in zip(xs, curve, row)], .03) for row in (0 * drop, drop)])

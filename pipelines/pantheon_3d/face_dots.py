@@ -87,3 +87,15 @@ def marks(before, eyes, mouth):
     return {k: [round(n, 4) for n in v] if isinstance(v, tuple) else round(v, 4) for k, v in {
         "middle": middle, "eye": (apart / 2, eye, wide, tall), "brow": eye + BROW * apart, "nose": eye + DEPTH * apart,
         "mouth": (y, LIPS * lips), "chin": y + CHIN * apart, "side": SIDE * apart}.items()}
+
+
+def fitted(picture, seen, raw):
+    """The approved picture of a head moved and stretched so its eyes and mouth lie on those of the mesh's head, and the mesh's marks with the eyes
+    and lips as large as they are in that picture. seen, raw: marks() of the two. NoFace when the heads are too unlike for one to go on the other."""
+    apart, below = (raw["eye"][0] / seen["eye"][0], (raw["mouth"][0] - raw["eye"][1]) / (seen["mouth"][0] - seen["eye"][1]))
+    if not (.7 < apart < 1.4 and .7 < below < 1.4 and .75 < apart / below < 1.33):
+        raise NoFace(f"the picture's face would have to be stretched {apart:.2f} by {below:.2f}")
+    w, h = picture.size
+    moved = picture.transform((w, h), Image.AFFINE, (1 / apart, 0, (seen["middle"] - raw["middle"] / apart) * w, 0, 1 / below, (seen["eye"][1] - raw["eye"][1] / below) * h),
+                              Image.BICUBIC, fillcolor=picture.getpixel((8, 8)))
+    return moved, {**raw, "eye": [*raw["eye"][:2], round(seen["eye"][2] * apart, 4), round(seen["eye"][3] * below, 4)], "mouth": [raw["mouth"][0], round(seen["mouth"][1] * apart, 4)]}
