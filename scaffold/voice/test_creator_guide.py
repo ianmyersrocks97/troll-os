@@ -110,3 +110,38 @@ def test_only_verified_debian_pack_may_run_the_isolated_worker(monkeypatch):
     monkeypatch.setattr(speech, "_dictate", lambda *_: "ordinary dictation")
     free = speech.transcribe_bytes(pcm)
     assert free["text"] == "ordinary dictation" and "guide" not in free and len(called) == 1
+
+
+def test_draft_can_offer_an_editable_alternative_but_preserves_unrestricted_dictation(monkeypatch):
+    monkeypatch.setattr(speech, "_probe", lambda: (speech._LINUX, None))
+    monkeypatch.setattr(guide, "installed", lambda: True)
+    words = "create a game with a violent rose with a belt"
+    corrected = "create a game with a violet rose with eight petals"
+    monkeypatch.setattr(speech, "_dictate", lambda *_: words)
+    monkeypatch.setattr(speech, "_run", lambda *a, **kw: _packet(corrected))
+    packet = speech.transcribe_bytes(bytes(32000), request_draft=True)
+    assert packet["text"] == words and packet["suggested_text"] == corrected
+    assert packet["review_before_plan"] and not packet["persisted_audio"]
+    assert "suggested_text" not in speech.transcribe_bytes(bytes(32000))
+    for suffix in (" then stop", " never", " but delete it", " and print", " and"):
+        assert speech._draft_alternative(bytes(32000), corrected + suffix) is None
+    monkeypatch.setattr(speech, "_run", lambda *a, **kw: _packet(corrected, -1751))
+    assert speech._draft_alternative(bytes(32000), words) is None
+
+
+def test_stock_loopback_requires_exact_pcm_and_safe_words(monkeypatch):
+    from scaffold.voice import system_voice
+    pcm = bytes([1, 3]) * 14000 + bytes(4000)
+    monkeypatch.setattr(speech, "_probe", lambda: (speech._LINUX, None))
+    monkeypatch.setattr(guide, "installed", lambda: True)
+    monkeypatch.setattr(speech, "_run", lambda *a, **kw: _packet("open settings", -3500))
+    monkeypatch.setattr(system_voice, "espeak_pcm", lambda words: pcm if words == "open settings" else None)
+    monkeypatch.setattr(system_voice, "_native_pcm", lambda *a, **kw: bytes(100))
+    packet = speech.transcribe_bytes(pcm, guided=True)
+    assert packet["stock_loopback"] and packet["review_before_plan"]
+    with pytest.raises(ValueError):
+        speech.transcribe_bytes(b"\x02" + pcm[1:], guided=True)
+    monkeypatch.setattr(speech, "_run", lambda *a, **kw: _packet("never open settings", -3500))
+    monkeypatch.setattr(system_voice, "espeak_pcm", lambda words: pytest.fail("veto reached synthesis"))
+    with pytest.raises(ValueError):
+        speech.transcribe_bytes(pcm, guided=True)

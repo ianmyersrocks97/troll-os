@@ -437,7 +437,8 @@ def _recognize(samples, sr, root, *, desktop_commands=False):
     if sr > 48000:
         mono = change_rate(mono, sr, speech_rate)
         sr = speech_rate
-    pcm = np.rint(np.clip(mono, -1, 1)*32767).astype("<i2").tobytes()
+    # libsndfile decodes signed PCM16 as sample / 32768. Preserve its low bit.
+    pcm = np.clip(np.rint(mono * 32768), -32768, 32767).astype("<i2").tobytes()
     checkpoint()
     try:
         transcript = transcribe_bytes(pcm_to_wav(pcm, sr), cancelled=cancelled, desktop_commands=desktop_commands)

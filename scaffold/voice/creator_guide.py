@@ -100,6 +100,14 @@ _OPEN = re.compile(_SAY + r"(?:open|launch) (?:the )?(?:settings|files|terminal|
 
 def suggestion(result: bytes, *, desktop=False) -> str:
     """Reject weak matches, extra actions and invalid settings. A match still needs human review."""
+    words, score, frames = _candidate(result, desktop=desktop)
+    if score < -17.5 * frames:
+        raise ValueError("I couldn't match a guided request. Try Dictate or type it.")
+    return words
+
+
+def _candidate(result: bytes, *, desktop=False):
+    """Parse a hypothesis. This alone is never enough to offer a transcript."""
     from scaffold.capabilities.media_language import spoken_integer
     retry = "I couldn't match a guided request. Try Dictate or type it."
     try:
@@ -112,20 +120,20 @@ def suggestion(result: bytes, *, desktop=False) -> str:
         # This is a conservative fit check for the pinned acoustic model,
         # not a probability or an authorization score.
         if (type(words) is not str or type(score) is not int or type(frames) is not int
-                or not 12 <= frames <= 1550 or not -17.5 * frames <= score < 0):
+                or not 12 <= frames <= 1550 or score >= 0):
             raise ValueError
         if desktop:
             if _APP.fullmatch(words):
-                return words
+                return words, score, frames
             raise ValueError
         if _OPEN.fullmatch(words):
-            return words
+            return words, score, frames
         for pattern, bounds in ((_FLOWER, ((5, 36),)), (_MUSIC, ((45, 200), (2, 90))),
                                 (_EXAMPLE, ((1, 720),)), (_ARITHMETIC, ((1, 799), (1, 799)))):
             match = pattern.fullmatch(words)
             if match and all(word is None or low <= spoken_integer(word) <= high
                              for word, (low, high) in zip(match.groups(), bounds, strict=True)):
-                return words
+                return words, score, frames
     except (TypeError, ValueError, RecursionError):
         pass
     raise ValueError(retry)

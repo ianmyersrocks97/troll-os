@@ -334,6 +334,21 @@ def test_guided_recording_loses_permission_when_the_pack_disappears(api, monkeyp
     assert not writes(api)
 
 
+def test_alternative_shows_raw_words_and_never_plans(api, monkeypatch):
+    engine = "debian-pocketsphinx-en-us"
+    status = dict(ready=True, generation="3.1.0", engine=engine, creator_guide=True)
+    api.replies["/api/health"] = 200, {"speech_input": status}
+    monkeypatch.setattr(native, "record", lambda *_: bytes(4096))
+    response = dict(ok=True, offline=True, persisted_audio=False, engine=engine, text="make a read rose",
+                    suggested_text="make a red rose", review_before_plan=True)
+    api.replies["/api/voice/utterance"] = 200, response
+    text, note = api.client.dictate(threading.Event())
+    assert text == response["suggested_text"] and response["text"] in note and "alternative" in note
+    status["creator_guide"] = False
+    assert api.client.dictate(threading.Event())[0] == response["text"]
+    assert all(path == "/api/voice/utterance" for _, path, _ in writes(api))
+
+
 def test_guided_draft_requires_verified_guide_and_separate_review(api, monkeypatch):
     status = {"ready": True, "generation": "3.1.0", "engine": "debian-pocketsphinx-en-us"}
     api.replies["/api/health"] = 200, {"speech_input": status}

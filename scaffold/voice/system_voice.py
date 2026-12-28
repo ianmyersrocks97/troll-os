@@ -123,8 +123,8 @@ def available():
         return False
 
 
-def espeak_pcm(text, *, language="en-us", wpm=150, cancelled=None):
-    """Return mono 16 kHz signed little-endian PCM in memory or decline."""
+def _native_pcm(text, *, language="en-us", wpm=150, cancelled=None):
+    """Return verified stock eSpeak audio at the native 22,050 Hz rate."""
     from scaffold.capabilities.process_lease import captured
     if (not isinstance(text, str) or not text.strip() or len(text) > 1200
             or any(word in text for word in ("<", ">", "[[", "]]", "\x00"))):
@@ -158,6 +158,13 @@ def espeak_pcm(text, *, language="en-us", wpm=150, cancelled=None):
         if (len(pcm) < 220 or len(pcm) != len(result.stdout) - 44 or len(pcm) % 2
                 or len(pcm) > 2 * 22_050 * 120 or not any(pcm)):
             raise SpeechUnavailable("The system voice returned empty or overlong speech.")
+        return pcm
+
+
+def espeak_pcm(text, *, language="en-us", wpm=150, cancelled=None):
+    """Return mono 16 kHz signed little-endian PCM in memory or decline."""
+    with _cancel_scope(cancelled):
+        pcm = _native_pcm(text, language=language, wpm=wpm, cancelled=cancelled)
         import numpy as np
         samples = np.frombuffer(pcm, dtype="<i2")
         at = np.arange(round(len(samples) * 16_000 / 22_050)) * (22_050 / 16_000)
