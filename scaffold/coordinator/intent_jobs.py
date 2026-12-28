@@ -14,7 +14,7 @@ import secrets
 import tempfile
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import closing, contextmanager, nullcontext
 from pathlib import Path
 
@@ -26,6 +26,8 @@ from scaffold.coordinator.genie_actions import (
 from scaffold.exec_graph import graph as eg
 from scaffold.creative.design import ActionBlocked
 from scaffold.capabilities.core import RecoveryRequired
+from scaffold.learning.flight_recorder import safe_id
+from scaffold.learning.self_tune import JOB_ORDER, WORKERS
 
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P0"
@@ -84,6 +86,13 @@ def _verify_ticket(ts, pid, spec):
             raise ActionError("The shared version or membership changed. Reopen the tool in Circles.") from None
 
 
+def job_kind(spec):
+    """The registered action, never the request: it groups jobs that do the same work."""
+    recipe = spec.get("recipe") or {"action": "desk", "params": {}}
+    name = {"operation": "key", "engine": "engine"}.get(recipe["action"])
+    return safe_id(recipe["params"][name] if name else recipe["action"])
+
+
 def result(task):
     return {"ok": task["state"] not in ("failed", "cancelled"), "task_id": task["id"],
             "message": task["message"], "task": task}
@@ -114,11 +123,13 @@ def verified_output(ts, task):
 
 
 class IntentJobs:
-    def __init__(self, factory, stale, guard, changed=lambda: None):
+    def __init__(self, factory, stale, guard, changed=lambda: None, tuner=None):
         self.factory = factory
         self.stale = stale
         self.guard = guard
-        self.pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="genie")
+        self.pool = ThreadPoolExecutor(max_workers=WORKERS, thread_name_prefix="genie")
+        self.tuner = tuner
+        self._waiting = []
         self.slots = threading.BoundedSemaphore(8)
         self.session = secrets.token_hex(12)
         self.changed = changed
@@ -244,17 +255,46 @@ class IntentJobs:
 
     def dispatch(self, task, graph, spec, gen):
         signal = threading.Event()
+        job = {"future": Future(), "kind": job_kind(spec), "queued": time.monotonic(),
+               "arm": self.tuner and self.tuner.arm(JOB_ORDER),
+               "args": (task["profile_id"], task["id"], graph, spec, gen, signal)}
         with self._lock:
+            job["ahead"] = len(self._cancels)
             self._cancels[task["id"]] = signal
+            self._waiting.append(job)
         try:
             self.changed()
-            return self.pool.submit(self._run, task["profile_id"], task["id"], graph, spec, gen, signal)
+            self.pool.submit(self._next)
+            return job["future"]
         except RuntimeError:
             with self._lock:
                 self._cancels.pop(task["id"], None)
+                if job in self._waiting:
+                    self._waiting.remove(job)
             self.slots.release()
             self._finish_error(task["profile_id"], task["id"], "failed", "Genie could not start this job.")
             raise HTTPException(503, "The local job runner is closing.") from None
+
+    def _next(self):
+        """One free worker takes the job whose turn it is. First come, first served unless self-tuning proved a better order."""
+        head_start = self.tuner.head_start if self.tuner else lambda kind: 0
+        with self._lock:
+            if not self._waiting:
+                return
+            job = min(self._waiting, key=lambda j: j["queued"] + head_start(j["kind"]))   # ties keep their order
+            self._waiting.remove(job)
+        started, outcome = time.monotonic(), "error"
+        try:
+            task = self._run(*job["args"])
+            outcome = {"done": "ok", "failed": "blocked" if task["run"].get("blocked") else "error"}.get(task["state"], "stopped")
+            job["future"].set_result(task)
+        except BaseException as exc:  # noqa: BLE001 - the caller's future must always end
+            job["future"].set_exception(exc)
+        finally:
+            if self.tuner:
+                same = job["arm"] == self.tuner.arm(JOB_ORDER)   # queued under one order and started under another proves nothing
+                self.tuner.job_done(job["kind"], job["ahead"], job["arm"] if same else None, outcome,
+                                    (started - job["queued"]) * 1000, (time.monotonic() - started) * 1000)
 
     def _finish_error(self, pid, tid, state, message, *, blocked=False, recovery=False):
         with closing(self.factory()) as ts, _tx(ts):

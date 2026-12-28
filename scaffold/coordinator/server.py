@@ -205,6 +205,27 @@ def create_app(
 
         return Signer(seed=hashlib.sha256(f"focus5-signer:{state_root}".encode("utf-8")).digest())
 
+    # Self-tuning (Stage 3): one quiet loop over the fixed list in scaffold/learning/self_tune.py.
+    from scaffold.coordinator import routes_self_tune
+    from scaffold.learning import self_tune
+
+    def _tuning_wait() -> str | None:
+        if _is_stop_latched():
+            return "Stop is on"
+        if _is_guest_active():
+            return "a guest is using Troll OS"
+        return self_tune.why_wait(voice_ctrl.state)
+
+    tuner = self_tune.SelfTuner(state_root / "self_tune", learning_signer,
+                                stop_gen=lambda: _f17_gates.stop_gen, busy=_tuning_wait)
+
+    def _watch_router() -> None:
+        if _lazy["router"] is not None and (state_root / "v4_episodes.sqlite").is_file():
+            routes_self_tune.attach_watcher(tuner, _lazy["router"], _get_v4_episodes(), _get_v4_keys())
+
+    tuning = routes_self_tune.Background(tuner, routes_self_tune.hourly_work(
+        tuner, _tuning_wait, _watch_router, lambda: _maintenance_tick(1)))
+
     async def _load_feature(name: str, ticket: int):
         # Only literal local modules from the handlers below. Keep cold imports off
         # the event loop so Stop can run, then reject any superseded request.
@@ -262,6 +283,9 @@ def create_app(
             membrane.set_quiet_mode(False, actor="user")
         return {"speech_enabled": True, "quiet_mode": False}
 
+    def _handle_voice_tuning(m_match, ctrl, membrane):
+        return {"spoken_summary": tuner.command(m_match.command), "speak": True, "model_calls": 0}
+
     def _handle_voice_show_me_how(m_match, ctrl, membrane):
         return {
             "steps": [
@@ -282,6 +306,8 @@ def create_app(
             "go_quiet": _handle_voice_go_quiet,
             "speak_again": _handle_voice_speak_again,
             "show_me_how": _handle_voice_show_me_how,
+            **dict.fromkeys(("tuning_undo", "tuning_pause", "tuning_resume", "tuning_status",
+                             "answer_wrong", "answer_right"), _handle_voice_tuning),
         }
     )
 
@@ -525,10 +551,12 @@ def create_app(
                         k: v for k, v in ready_info.items() if k not in ("token", "boot_token", "launchUrl")
                     }
                     print("COORDINATOR_READY " + json.dumps(redacted_ready), flush=True)
+                tuning.start()
                 yield
             finally:
                 _f17_gates.close_motion("shutdown")  # F17 B17: first, never raises, no I/O
                 await asyncio.to_thread(app.state.intent_jobs.shutdown)
+                await asyncio.to_thread(tuning.stop)
                 for _, cancel, _thread in list(_ruflo_runs.values()):  # end any swarm before the coordinator exits
                     cancel.set()
                 for _, _cancel, thread in list(_ruflo_runs.values()):
@@ -3121,7 +3149,21 @@ def create_app(
                 except ValueError as exc:
                     raise HTTPException(status_code=400, detail=str(exc)) from exc
         else:
-            corrs = [learning.Correction("dates", inp, exp) for inp, exp in _DEFAULT_FOCUS5_DATES]
+            def usable():
+                """Real corrections only, and only kinds with enough of them for a sealed test."""
+                with closing(open_tasks()) as ts:
+                    found = routes_self_tune.saved_corrections(ts)
+                by_domain: dict[str, list] = {}
+                for row in found:
+                    with contextlib.suppress(ValueError):
+                        by_domain.setdefault(row[0], []).append(learning.Correction(*row))
+                return len(found), [c for cs in by_domain.values() if len({c.input for c in cs}) >= 6 for c in cs]
+
+            have, corrs = await asyncio.to_thread(usable)
+            if not corrs:
+                return {"ok": True, "domain": None, "decisions": {}, "message": (
+                    "You have not corrected anything yet, so there is nothing to learn. Nothing was changed." if not have else
+                    f"I found {have} of your corrections. I need 6 different ones of the same kind. Nothing was changed.")}
 
         try:
             seed = int(body.get("seed", 0))
@@ -3492,6 +3534,7 @@ def create_app(
     async def harmonia_maintenance_tick(request: Request):
         _require_user_actor(request, "M3: HIVE cannot run maintenance scheduler directly")
         body = await _read_json_dict(request, allow_empty=True)
+        next_t = step = None
         if body.get("now") is not None:
             try:
                 next_t = float(body["now"])
@@ -3499,7 +3542,6 @@ def create_app(
                 raise HTTPException(status_code=400, detail="now must be a number") from exc
             if not math.isfinite(next_t) or next_t < maint_clock["t"]:
                 raise HTTPException(status_code=400, detail="now must be a finite non-decreasing timestamp")
-            maint_clock["t"] = next_t
         else:
             try:
                 step = float(body.get("advance_ticks", 2))
@@ -3507,10 +3549,14 @@ def create_app(
                 raise HTTPException(status_code=400, detail="advance_ticks must be numeric") from exc
             if not math.isfinite(step) or step < 1 or step > 1000:
                 raise HTTPException(status_code=400, detail="advance_ticks must be in [1, 1000]")
-            maint_clock["t"] += step
+        return await asyncio.to_thread(_maintenance_tick, step, next_t)
 
-        m = open_membrane()
-        try:
+    maint_lock = threading.Lock()
+
+    def _maintenance_tick(step: float | None, now: float | None = None) -> dict[str, Any]:
+        """One beat of the maintenance clock, from the route above or from the quiet background loop."""
+        with maint_lock, closing(open_membrane()) as m:
+            maint_clock["t"] = max(maint_clock["t"], now) if step is None else maint_clock["t"] + step
             sched = focus5_state["maint_scheduler"]
             if sched is None:
                 maint_clock_init = maint_clock["t"]
@@ -3519,12 +3565,11 @@ def create_app(
                 focus5_state["maint_scheduler"] = sched
                 maint_clock["t"] = maint_clock_init
             sched.membrane = m
-            ran = sched.tick()
+            try:
+                ran = sched.tick()
+            finally:
+                sched.membrane = None
             return {"ok": True, "tick": sched.last_tick, "events": ran}
-        finally:
-            if focus5_state["maint_scheduler"] is not None:
-                focus5_state["maint_scheduler"].membrane = None
-            m.close()
 
     @app.post("/api/harmonia/laya/advise")
     async def harmonia_laya_advise(request: Request):
@@ -4001,6 +4046,8 @@ def create_app(
                     profile_boundaries=_active_profile_boundaries(),
                     resolve_local=_v4_local_choice,
                     respect_voice_priority=True,
+                    confidence_threshold=lambda: tuner.value(self_tune.CUTOFF),
+                    on_why=tuner.note_answer,
                     skills={
                         "echo_status": lambda txt: (
                             {"status": "ready", "mode": "zero-model"}
@@ -7837,9 +7884,17 @@ def create_app(
         "intent_changed": lambda: hub.publish_threadsafe({"type": "intent_tasks_changed"}),
         "open_tasks": open_tasks,
         "get_intent_router": _get_v4_router,
+        "tuner": tuner,
         "passphrase": passphrase,
         "recovery_code": recovery_code,
     }))
+    app.state.tuner = tuner
+
+    def _tuning_owner(request: Request, detail: str) -> None:
+        _require_user_actor(request, detail)
+        _voice_ticket(request)  # refuses a guest
+
+    app.include_router(routes_self_tune.build_router(tuner, _tuning_owner, _read_json_dict))
 
     return app
 

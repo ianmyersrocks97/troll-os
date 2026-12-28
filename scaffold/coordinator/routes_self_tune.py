@@ -1,0 +1,106 @@
+"""Self-tuning in the coordinator: the owner's controls, the learned router in watch-only mode and one quiet background beat."""
+from __future__ import annotations
+
+import asyncio
+import logging
+import threading
+from typing import Any, Callable
+
+from fastapi import APIRouter, HTTPException, Request
+
+from scaffold.learning.self_tune import SelfTuner, shadow_router
+
+HANDSFREE_LEVEL = "H1"
+DATA_CLASS_MAX = "P0"
+HOURLY = 60   # beats; one beat is a minute
+
+
+def attach_watcher(tuner: SelfTuner, router: Any, episodes: Any, keys: dict) -> None:
+    """Give the live router a learned shadow. It is logged beside the real choice and never followed."""
+    artifact, tuner.shadow_message = shadow_router(episodes, keys["episode_verifier"], keys["episode_signer"])
+    if artifact is not None:
+        router.set_shadow_artifact(artifact)
+
+
+def saved_corrections(tasks: Any) -> list[tuple[str, str, str]]:
+    """Text the owner really changed after a result existed. Newest last, so the last word on an input wins."""
+    found = [(c["at"], str(c["field"]), c["from"], c["to"]) for t in tasks.list_tasks() for c in t.get("corrections", ())
+             if isinstance(c["from"], str) and isinstance(c["to"], str) and c["from"].strip() and c["to"].strip()]
+    return [c[1:] for c in sorted(found)]
+
+
+class Background:
+    """The one background thread. It starts with the coordinator and ends with it."""
+
+    def __init__(self, tuner: SelfTuner, extra: Callable[[int], Any]):
+        self.tuner, self.extra, self._stop, self._thread = tuner, extra, threading.Event(), None
+
+    def start(self) -> None:
+        self._stop.clear()
+        self._thread = threading.Thread(target=self.tuner.run, args=(self._stop, self.extra), daemon=True, name="self-tune")
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        self.tuner.wake.set()
+        if self._thread is not None:
+            self._thread.join(20)
+            if self._thread.is_alive():
+                logging.getLogger(__name__).warning("self-tuning did not end in time")
+                return
+        self.tuner.close()
+
+
+def build_router(tuner: SelfTuner, require_user: Callable[[Request, str], None],
+                 read_json: Callable[..., Any]) -> APIRouter:
+    router = APIRouter(prefix="/api/self-tune")
+
+    async def act(request: Request, action: Callable[[], str]) -> dict[str, Any]:
+        require_user(request, "M3: only the user can control self-tuning")
+        message = action()   # memory only, so it holds from this moment
+        return {"ok": True, "message": message, "saved": await asyncio.to_thread(tuner.settle)}
+
+    @router.get("/status")
+    async def status(request: Request):
+        require_user(request, "M3: only the user can read self-tuning")
+        return {"ok": True, **tuner.status()}
+
+    @router.post("/undo")
+    async def undo(request: Request):
+        return await act(request, tuner.roll_back)
+
+    @router.post("/pause")
+    async def pause(request: Request):
+        return await act(request, tuner.pause)
+
+    @router.post("/resume")
+    async def resume(request: Request):
+        return await act(request, tuner.resume)
+
+    @router.post("/verdict")
+    async def verdict(request: Request):
+        require_user(request, "M3: only the user can judge answers")
+        body = await read_json(request)
+        if type(body.get("right")) is not bool or not isinstance(body.get("action_id", ""), str):
+            raise HTTPException(400, "Say whether the answer was right or wrong.")
+        return await act(request, lambda: tuner.judge(body["right"], body.get("action_id") or None))
+
+    @router.post("/try")
+    async def try_next(request: Request):
+        require_user(request, "M3: only the user can choose what is tested")
+        body = await read_json(request)
+        try:
+            return {"ok": True, "message": tuner.try_next(body.get("setting"))}
+        except PermissionError as exc:
+            raise HTTPException(403, str(exc)) from None
+
+    return router
+
+
+def hourly_work(tuner: SelfTuner, busy: Callable[[], str | None], watcher: Callable[[], None],
+                maintenance: Callable[[], Any]) -> Callable[[int], None]:
+    """Everything else that belongs on the quiet clock. It yields exactly like tuning does."""
+    def work(beat: int) -> None:
+        if beat % HOURLY in (1, 0) and busy() is None:
+            (watcher if beat % HOURLY else maintenance)()
+    return work
