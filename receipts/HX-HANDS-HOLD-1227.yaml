@@ -1,0 +1,124 @@
+{
+ "work_id": "HX-HANDS-HOLD-1227",
+ "lane": "BUILD",
+ "executor": {
+  "builder": "claude-opus-5-6 (Claude Code)",
+  "verifier": null,
+  "class": "A"
+ },
+ "disposition": "EXTEND",
+ "disposition_note": "Handcraft hands (Kevin Ngo, MIT, af2c578e) were already in the client; five more of its clips. No new dependency.",
+ "status": "NOT_RUN",
+ "status_note": "Built and checked by the builder; not reviewed by another model family. Nothing pushed or merged.",
+ "source_commit": "f6673cc3a65982df3948dc31b8e11d6a217a29f3",
+ "base_commit": "6d75ca0d",
+ "branch": "hx/hands-hold-1227",
+ "pins_ref": null,
+ "brief": [
+  "D:/hive-work/focus21-briefs/1227/HANDS-HOLD.md"
+ ],
+ "steps": {
+  "1_holdable_things": "PASS",
+  "2_hold": "PASS",
+  "3_throw_and_catch": "PASS",
+  "4_pinch_and_twist": "PASS",
+  "5_camera": {
+   "drawn_hand_through_the_real_path": "PASS",
+   "real_person_at_webcam": "NOT_RUN",
+   "real_phone": "NOT_RUN"
+  },
+  "6_tests": "PASS"
+ },
+ "step_notes": {
+  "all": "PASS is the builder's look and measurements, not the owner's.",
+  "2_hold": "Fingertips within about 1.5 mm of the surface; crystal: root of the little finger 1.9 mm inside, its tip free. Hand-to-hand works.",
+  "5_camera": "Synthetic landmark rows (client/test/drawn-hand.mjs) go in as detector answers, about ten looks a second. No camera was opened."
+ },
+ "tries": {
+  "arm_direction_when_reaching": 3,
+  "lid_turned_by_the_other_hand": 3,
+  "ball_catch": 3
+ },
+ "open_problems": [
+  "Thresholds and throw strength need one try by a real person.",
+  "Left/right names of the detector are not proven without a person.",
+  "The sign reader calls a drawn flat open hand 'cast blue' (as before); away from things it can light a spell ring.",
+  "E at a temple door not tried: no temple in the test world."
+ ],
+ "deviations": [
+  "Steps 3 and 4 share one commit; two later commits mend steps 2 to 5 after looking at the pictures.",
+  "Over the default 90 minutes."
+ ],
+ "checks": {
+  "node tests (client, arena)": "158 passed, 0 failed (base 147)",
+  "client build --check": "exit 0",
+  "arena build and --check": "exit 0; arena imports none of the changed files",
+  "spatial build --check": "NOT_RUN: Pantheon.local.html is not built in this worktree; its pin does not include the changed files",
+  "browser, desktop and phone-size window": "no page errors",
+  "frame rate": "60 before, 60 after (screen limit), three alternating rounds",
+  "geometry count": "level after 12 takes, unchanged after 12 more"
+ },
+ "hands_pack_bytes": {
+  "before": 2060532,
+  "after": 2226380
+ },
+ "changed_paths": [
+  "client/src/input/combatTracker.js",
+  "client/src/input/handGrip.js",
+  "client/src/world/main.js",
+  "client/src/world/sandbox/fp-viewmodel.js",
+  "client/src/world/sandbox/holdables.js",
+  "client/src/world/sandbox/life-lock.json",
+  "client/src/world/sandbox/player-hands.js",
+  "client/test/drawn-hand.mjs",
+  "client/test/hands-hold.test.js",
+  "scaffold/interface/genesis/arena/bodies/player-hands.glb",
+  "scaffold/interface/genesis/arena/tools/hands.py",
+  "receipts/HX-HANDS-HOLD-1227.yaml"
+ ],
+ "artifacts": [
+  {
+   "path": "D:/outputs/hands-hold-1227/hold.jpg",
+   "sha256": "0ddf8ededbbe517850d81db6da84346274942283629335272eb6bc1ef0849e5f"
+  },
+  {
+   "path": "D:/outputs/hands-hold-1227/hold.mp4",
+   "sha256": "0f50d5b84854aa80c404ebe53c69aa0210432dddaa6b9d6daee662eb36aaf72c"
+  },
+  {
+   "path": "D:/outputs/hands-hold-1227/NOTES.md",
+   "sha256": "589272492c71c1ddd7532f6050e6907f5eaeae1ea5462bff99478e22d520ec70"
+  },
+  {
+   "path": "D:/outputs/hands-hold-1227/phone-button.png",
+   "sha256": "5e62fc0af432906fe9b8a5a7ec5eac350a5665eeaa94bed07b4ce9fadf211891"
+  },
+  {
+   "path": "D:/hive-work/hx-hands-hold/client/WorldTree.local.html",
+   "sha256": "6bf1520fba46ea2450a111e97d5ecd90e46611d25230374f575615f394dc2250"
+  },
+  {
+   "path": "D:/hive-work/hx-hands-hold/scaffold/interface/genesis/arena/bodies/player-hands.glb",
+   "sha256": "8f1280d6f01ff26bc042a459fb516d1701faff4a8bb1df8d9fe02eba2770f86a"
+  }
+ ],
+ "inspect_log": null,
+ "routes_used": [],
+ "usage": {
+  "input_tokens": null,
+  "output_tokens": null,
+  "paid_usd": null,
+  "gpu_minutes": null,
+  "wall_minutes": null
+ },
+ "unknowns": [
+  "verifier: not reviewed yet",
+  "pins_ref: nothing was installed",
+  "inspect_log: no Inspect task for this work",
+  "tokens, wall_minutes: not metered in this session",
+  "paid_usd: subscription (not metered per call)",
+  "gpu_minutes: no model ran on the card, only Chrome drew pictures"
+ ],
+ "blocker": "needs: review by another model family",
+ "next_action": "Owner tries grab, throw and twist at the table by the house with his webcam."
+}
