@@ -1,0 +1,43 @@
+# The only part of Trollie that can use the internet to find and download models. It has its own account and sees neither
+# the person's files nor the AI core's. It works only when asked and ends by itself.
+[Unit]
+Description=Troll OS model download service
+Requires=troll-scout.socket
+After=troll-scout.socket network.target nftables.service
+Requisite=nftables.service
+
+[Service]
+Type=exec
+User=hxscout
+Group=hxscout
+UMask=0022
+WorkingDirectory=/usr/lib/hexgenie
+Environment=PYTHONPATH=/usr/lib/hexgenie HIVE_REPO_ROOT=/usr/lib/hexgenie/hive-ai HOME=/var/lib/troll-scout
+Environment=LANG=C.UTF-8 OTEL_SDK_DISABLED=true JOBLIB_MULTIPROCESSING=0
+StateDirectory=troll-scout
+StateDirectoryMode=0755
+ExecStart=/usr/bin/python3 -IB -m scaffold.scout.door_service
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+InaccessiblePaths=-/var/lib/hexgenie -/run/hexgenie -/run/hxpolicy -/run/dbus -/run/user -/run/systemd/private -/media -/mnt
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+PrivateIPC=true
+ProtectProc=invisible
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+SystemCallArchitectures=native
+MemoryMax=2G
+TasksMax=64
+TimeoutStopSec=10

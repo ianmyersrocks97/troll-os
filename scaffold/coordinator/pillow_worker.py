@@ -37,7 +37,7 @@ VALID_FORMATS = ("jpeg", "png", "webp")
 HOST_PIL_PYTHON = Path(
     os.environ.get(
         "HEXGENIE_PIL_PYTHON",
-        r"C:\Users\ianmy\AppData\Local\Programs\Python\Python311\python.exe",
+        os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "Python", "Python311", "python.exe"),
     )
 )
 

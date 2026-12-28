@@ -115,8 +115,9 @@ export function createScoutPanel(api){
     return b
   }
   function draw(d){
-    const out=[]
+    const out=[],online=d.can_look!==false   // what cannot be done right now is not offered
     if(d.problem)out.push(p(d.problem))
+    if(online)out.push(row(step('Look for new models','look for new models',[])))
     if(d.trial){
       out.push(h('Last test'),card(strong(d.trial.repo),quiet('For: '+d.trial.title),
         p((d.trial.passed?'Passed. ':'Did not pass. ')+d.trial.why),
@@ -134,7 +135,7 @@ export function createScoutPanel(api){
         c.claims?'The makers claim: '+c.claims+'.':'The makers list no test results.']
       if(c.based_on)about.push('Made from: '+c.based_on+'. Its own licence was not checked.')
       out.push(card(strong(c.number+'. '+c.repo),quiet('For: '+c.need),p('Why: it would add '+c.adds+'.'),...about.map(quiet),
-        c.obstacle?p(c.obstacle):step('Download and test','try number '+c.number,[c.repo,c.revision],'Download and test '+c.repo)))
+        c.obstacle?p(c.obstacle):!online?quiet('Downloading is not possible right now.'):step('Download and test','try number '+c.number,[c.repo,c.revision],'Download and test '+c.repo)))
     }
     if(!d.candidates?.length)out.push(quiet(d.at?'The last search found nothing good enough.':'I have not looked yet.'))
     out.push(h('What I am looking for'))
@@ -148,8 +149,7 @@ export function createScoutPanel(api){
       clearTimeout(timer);self.clearAsk?.()
       return view.panel(
         p('I look for models that could fill a gap in Troll OS. Every step asks you first. Downloading and testing are one step.'),
-        p('Keeping a model saves the choice. Under Kept, each model says if its ability is connected to it.'),
-        ...(self.live()?[row(step('Look for new models','look for new models',[]))]:[]))
+        p('Keeping a model saves the choice. Under Kept, each model says if its ability is connected to it.'))
     },
     reset(){clearTimeout(timer);self.clearAsk?.();view.reset()},
     dispose(){clearTimeout(timer);self.clearAsk?.();view.dispose()}

@@ -1,7 +1,8 @@
 #!/usr/bin/python3 -IB
 """Virtual-machine test only. Never in a real image. Reports facts on the serial line; build.py decides."""
-import base64, http.client, json, os, pwd, re, signal, socket, subprocess, time
+import base64, http.client, http.server, json, os, pwd, re, signal, socket, ssl, subprocess, threading, time
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 
 def sh(c, t=60):
@@ -133,6 +134,13 @@ def opener(line):
     return json.loads(person("python3", "-Ic", code, RUN + "/troll-open.sock", line, t=60))
 
 
+def messages():
+    """The titles of the messages GNOME is holding right now. Works only because this test starts GNOME in its test mode."""
+    out = person("gdbus", "call", "--session", "--dest", "org.gnome.Shell", "--object-path", "/org/gnome/Shell", "--method",
+                 "org.gnome.Shell.Eval", "Main.messageTray.getSources().flatMap(s => s.notifications.map(n => n.title))")
+    return out[:400]
+
+
 def kill_home():
     os.kill(main_pid(), signal.SIGKILL)
 
@@ -194,8 +202,14 @@ def home():
         return {"state": show("troll-home.service", "ActiveState"),
                 "notice": show("troll-home-stopped.service", "Result")
                 if show("troll-home-stopped.service", "ExecMainStartTimestampMonotonic") not in ("", "0") else "not run",
-                "shell": sh(f"pgrep -u {UID} -x gnome-shell")[1],
+                "shell": sh(f"pgrep -u {UID} -x gnome-shell")[1], "messages": messages(),
                 "windows": [w for w in windows() if w["app-id"] == trollie]}
+
+    def notice_gone():
+        """Trollie is back, so the message about him ends by itself. Nobody clicks it."""
+        state = lambda: show("troll-home-stopped.service", "ActiveState")
+        until(lambda: (state() == "inactive", 1), 30)
+        return {"state": state(), "result": show("troll-home-stopped.service", "Result"), "messages": messages()}
 
     def key():
         serial("HX_TROLL_KEY:meta_l+home")
@@ -226,6 +240,7 @@ def home():
     step("crash_loop", crash_loop)
     step("windows_again", key)
     step("page_again", lambda: until(page, 180))
+    step("notice_gone", notice_gone)
     h["journal"] = sh(f"journalctl -b --no-pager -o cat _UID={UID} | grep -iE 'troll|kiosk' | tail -12")[1]
     return h
 
@@ -311,6 +326,254 @@ def tuning():
     return {"paused_at_start": was["paused"], "saved": done and done["saved"], "paused": now["paused"], "message": now["message"]}
 
 
+TERMINAL = "org.gnome.Terminal.desktop"
+
+
+def watching():
+    """Self-tuning's own words: nothing full screen, then a full-screen app as a person would open one, then nothing again."""
+    says = lambda word: until(lambda: (word in (m := core("GET", "/api/self-tune/status")["message"]), m), 200)
+    got = {"nothing_full_screen": says("watching")}
+    opener("open " + TERMINAL)
+    until(front(TERMINAL), 60)
+    time.sleep(2)
+    serial("HX_TROLL_KEY:f11")
+    time.sleep(4)
+    got["windows"] = windows()
+    got["app_full_screen"] = says("waiting")
+    serial("HX_TROLL_SHOT:full-screen-app")
+    time.sleep(5)
+    person("pkill", "-u", str(UID), "-f", "gnome-terminal-server")
+    serial("HX_TROLL_KEY:meta_l+home")
+    got["closed_again"] = says("watching")
+    return got
+
+
+# ---- the Model Scout's download service, against a pretend model site inside this PC. The real site is asked once, one search.
+DOOR, SITE, REPO = "/run/troll-scout/door.sock", "203.0.113.5", "maker/tiny-punctuation"
+LOOK = "Look for new models on huggingface.co. Only words from the ability list are sent. No model is downloaded."
+TEST = Path("/run/troll-test")
+
+# As the person, with the same modules Trollie's window uses. argv: the request, and whether the download service is told.
+ASK = """
+import importlib.util, json, sys
+sys.path.insert(0, "/usr/libexec/hexgenie")
+from kiosk_intent import NativeIntent
+s = importlib.util.spec_from_file_location("troll_home", "/usr/libexec/hexgenie/troll-home.py")
+m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+if sys.argv[2] == "yes":
+    NativeIntent.confirm = m.tell_scout(NativeIntent.confirm)
+n = NativeIntent(); n.status()
+plan = n.review_stop() if sys.argv[1] == "clear stop" else n.plan(sys.argv[1])
+row = {"asked": plan.message}
+if plan.review is not None:
+    row["then"] = n.confirm(plan.review, "keyboard").message
+    row["job"] = n._pending and n._pending[0]
+print(json.dumps(row))
+"""
+
+
+def ask_trollie(text, told="yes"):
+    p = subprocess.run([*AS, "python3", "-Bc", ASK, text, told], capture_output=True, text=True, timeout=90)
+    return json.loads(p.stdout) if p.returncode == 0 else {"error": p.stderr[-400:]}
+
+
+class Pretend(http.server.BaseHTTPRequestHandler):
+    """huggingface.co and one of its storage hosts. mode: fine, wrong (one byte changed), elsewhere (a host off the list), slow."""
+    mode, seen, ended, made = "fine", [], [], json.loads(Path(__file__).with_name("tiny-model.json").read_text())
+
+    def log_message(self, *_):
+        pass
+
+    def do_GET(self):
+        host, url = self.headers["Host"], urlsplit(self.path)
+        self.seen.append([host, url.path[:60], sorted(k.lower() for k in self.headers), self.headers.get("User-Agent")])
+        if host == "us.aws.cdn.hf.co":
+            blob = base64.b64decode(self.made["files"][parse_qs(url.query)["f"][0]])
+            if self.mode == "wrong":
+                blob = blob[:-1] + bytes([blob[-1] ^ 1])
+            self.reply(200, blob)
+        elif host != "huggingface.co":
+            self.reply(200, b"this host must never be asked")
+        elif url.path == "/api/models":
+            self.reply(200, json.dumps([self.made["entry"]] if "punctuat" in url.query else []).encode())
+        elif url.path.startswith("/api/models/"):
+            self.reply(200, json.dumps(self.made["entry"]).encode())
+        else:
+            there = "evil.example" if self.mode == "elsewhere" else "us.aws.cdn.hf.co"
+            self.send_response(302)
+            self.send_header("Location", f"https://{there}/x?f=" + url.path.split("/resolve/")[1].split("/", 1)[1])
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+    def reply(self, code, blob):
+        self.send_response(code)
+        self.send_header("Content-Length", str(len(blob)))
+        self.end_headers()
+        if self.mode != "slow":
+            return self.wfile.write(blob)
+        try:
+            for i in range(len(blob)):
+                self.wfile.write(blob[i:i + 1])
+                time.sleep(1)
+        except OSError:
+            self.ended.append(round(time.monotonic(), 1))
+
+
+def unit(verb, *names):
+    return sh("systemctl " + verb + " " + " ".join(names))
+
+
+def pretend_site():
+    TEST.mkdir(exist_ok=True)
+    made = sh(f"openssl req -x509 -newkey rsa:2048 -nodes -days 3 -keyout {TEST}/key.pem -out {TEST}/site.pem -subj '/CN=Troll OS test' "
+              "-addext 'subjectAltName=DNS:huggingface.co,DNS:us.aws.cdn.hf.co,DNS:evil.example' "
+              f"-addext 'keyUsage=critical,digitalSignature,keyCertSign' && chmod 644 {TEST}/site.pem && ip addr add {SITE}/32 dev lo")
+    hosts = Path("/etc/hosts").read_text()
+    Path("/etc/hosts").write_text(hosts + f"\n{SITE} huggingface.co us.aws.cdn.hf.co evil.example\n")
+    tls = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    tls.load_cert_chain(TEST / "site.pem", TEST / "key.pem")
+    server = http.server.ThreadingHTTPServer((SITE, 443), Pretend)
+    server.socket = tls.wrap_socket(server.socket, server_side=True)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    drop = Path("/run/systemd/system/troll-scout.service.d")
+    drop.mkdir(parents=True, exist_ok=True)
+    (drop / "test.conf").write_text(f"[Service]\nEnvironment=SSL_CERT_FILE={TEST}/site.pem\n")
+    unit("stop", "troll-scout.service")
+    sh("rm -rf /var/lib/troll-scout/door/replies"); unit("daemon-reload")
+
+    def away():
+        server.shutdown(); server.server_close()
+        Path("/etc/hosts").write_text(hosts)
+        (drop / "test.conf").unlink()
+        unit("stop", "troll-scout.service")
+        sh(f"ip addr del {SITE}/32 dev lo; rm -rf /var/lib/troll-scout/door/replies {TEST}"); unit("daemon-reload")
+    return made, away
+
+
+def door():
+    d = {}
+
+    def step(name, fn):
+        try:
+            d[name] = fn()
+        except Exception as exc:
+            d[name + "_error"] = repr(exc)[:300]
+
+    # The core's own account and profile, asking the service directly: one harmless search on the real site.
+    real = ("import json; from scaffold.scout import door, needs; w = sorted(needs.allowed_searches())[0]; "
+            "r = door.call('%s', {'asked': True, 'do': 'search', 'budget': 1, 'items': [dict(words=w[0], task=w[1], onnx=w[2])]}, "
+            "lambda: False, 90); x = (r.get('results') or [{}])[0]; print(json.dumps({'words': w, 'ok': bool(x.get('ok')), "
+            "'models': len(x.get('value') or []), 'error': r.get('error') or x.get('error')}))" % DOOR)
+    say = lambda who, text: sh(f"runuser -u {who} -- python3 -Ic 'import json,socket,sys; s=socket.socket(socket.AF_UNIX); s.settimeout(20); "
+                               f"s.connect(\"{DOOR}\"); s.sendall(json.dumps(dict(yes=sys.argv[1])).encode()+b\"\\n\"); print(s.recv(99).decode())' '{text}'")
+    step("search_without_yes", lambda: as_core(real, 120))
+    step("other_person", lambda: say("trollother", LOOK))
+    step("core_says_yes", lambda: say("hexgenie", LOOK))
+    step("still_no_yes", lambda: as_core(real, 120))
+    step("person_says_yes", lambda: say(PERSON, LOOK))
+    step("real_search", lambda: as_core(real, 120))
+
+    def sealed():
+        pid = unit("show", "-P", "MainPID", "troll-scout.service")[1]
+        inside = f"nsenter -t {pid} -m -- setpriv --reuid hxscout --regid hxscout --clear-groups"
+        web = lambda url: sh(f"runuser -u hxscout -- curl -skS -m 6 -o /dev/null {url} 2>&1")[0]
+        return {"as": sh(f"stat -c %U /proc/{pid}")[1], "caps": sh(f"grep CapEff /proc/{pid}/status")[1].split()[-1],
+                "reads": [p for p in ("/home/trolltest", "/run/hexgenie/coordinator.json", "/var/lib/hexgenie", RUN, "/run/dbus/system_bus_socket")
+                          if sh(f"{inside} test -r {p}")[0] != 1],
+                "writes": [p for p in ("/usr", "/etc", "/home", "/var/lib/troll-scout/..") if sh(f"{inside} test -w {p}")[0] != 1],
+                "web": {u: web(u) for u in ("https://deb.debian.org/", "http://deb.debian.org/", "https://10.0.2.2/", "https://192.168.1.1/",
+                                            "https://127.0.0.1/")},
+                "person_http": sh(f"runuser -u {PERSON} -- curl -sS -m 9 -o /dev/null http://deb.debian.org/")[0]}
+    step("sealed", sealed)
+
+    made, away = pretend_site()
+    d["site"] = made
+    found = lambda: core("GET", "/api/show/scout")
+    left = lambda: sh("find /var/lib/troll-scout/part /var/lib/troll-scout/ready -mindepth 1; "
+                      "find /var/lib/hexgenie -path '*quarantine*' -type f")[1]
+
+    def by_hand(text, name, done, seconds):
+        """Super+Space, type it, Enter for the plan, Tab and Enter to approve it: the real window and the real keyboard."""
+        serial("HX_TROLL_KEY:meta_l+spc")
+        until(front("troll-home.desktop", "Ask Trollie"), 40)
+        time.sleep(4)
+        serial("HX_TROLL_KEY:" + " ".join("spc" if c == " " else c for c in text) + " ret")
+        time.sleep(len(text) * .5 + 8)
+        serial("HX_TROLL_SHOT:" + name + "-plan")
+        time.sleep(5)
+        serial("HX_TROLL_KEY:tab ret")
+        got = until(done, seconds)
+        time.sleep(4)
+        serial("HX_TROLL_SHOT:" + name + "-done")
+        time.sleep(5)
+        serial("HX_TROLL_KEY:esc")
+        time.sleep(3)
+        return got
+
+    def look():
+        s = by_hand("look for new models", "scout-look", lambda: (bool((f := found())["at"]), f), 200)
+        return {"at": s["at"], "candidates": [[c["repo"], c["obstacle"]] for c in s["candidates"]], "note": s["note"]}
+
+    def fetch():
+        s = by_hand("try number 1", "scout-try", lambda: (bool((f := found())["trial"]), f), 300)
+        return {"trial": s["trial"], "can_keep": s["can_keep"], "left_in_service": sh("find /var/lib/troll-scout/part /var/lib/troll-scout/ready -mindepth 1")[1]}
+
+    def job(row):
+        if not row.get("job"):
+            return row
+        task = until(lambda: ((s := core("GET", "/api/comp/intent/jobs/" + row["job"])["task"])["state"] not in ("queued", "running"), s), 200)
+        return {**row, "state": task["state"], "says": str(task.get("message") or (task.get("run") or {}).get("error"))[:400], "left": left()}
+
+    def case(mode, told="yes"):
+        def run():
+            Pretend.mode = mode
+            asked = len(Pretend.seen)
+            got = job(ask_trollie("try number 1", told))
+            return {**got, "hosts": sorted({s[0] for s in Pretend.seen[asked:]})}
+        return run
+
+    def stop():
+        """A download of one byte a second, ended with the STOP keys."""
+        Pretend.mode = "slow"
+        row = ask_trollie("try number 1")
+        until(lambda: (sh("find /var/lib/troll-scout/part -type f")[1] != "", 1), 60)
+        half, begun = left(), time.monotonic()
+        serial("HX_TROLL_KEY:meta_l+esc")
+        got = job(row)
+        until(lambda: (bool(Pretend.ended) and not left(), 1), 30)
+        got.update(half=half, left=left(), seconds=round(time.monotonic() - begun, 1), connection_closed=bool(Pretend.ended))
+        serial("HX_TROLL_SHOT:scout-stopped")
+        time.sleep(5)
+        got["cleared"] = ask_trollie("clear stop")
+        return got
+
+    def missing():
+        """The service is turned off: a plain sentence at once, and it comes back with the person's way in."""
+        unit("stop", "troll-scout.socket", "troll-scout.service")
+        t = time.monotonic()
+        got = {"says": scout()["says"], "can_look": found()["can_look"], "seconds": round(time.monotonic() - t, 1)}
+        unit("start", "troll-scout.socket")
+        got["back"] = until(lambda: ((s := say(PERSON, LOOK))[0] == 0, s), 30)
+        got["can_look_again"] = found()["can_look"]
+        return got
+
+    step("look", look)
+    step("fetch", fetch)
+    step("no_yes", case("fine", "no"))
+    step("wrong_hash", case("wrong"))
+    step("off_the_list", case("elsewhere"))
+    step("stop", stop)
+    step("missing", missing)
+    Pretend.mode = "fine"
+    d["sent"] = sorted({json.dumps(s[2:]) for s in Pretend.seen})
+    d["hosts"] = sorted({s[0] for s in Pretend.seen})
+    d["journal"] = sh("journalctl -b -u troll-scout.service --no-pager -o cat | grep -vE '^(Start|Stop|troll-scout)' | tail -25")[1]
+    away()
+    serial("HX_TROLL_KEY:meta_l+home")
+    until(front("troll-home.desktop"), 40)
+    return d
+
+
 def flight():
     """How many runs are written down, and the oldest one. Read as the core's user, so no file changes its owner."""
     code = ("import sqlite3; d = sqlite3.connect('file:%s/flight/hive.sqlite3?mode=ro', uri=True); "
@@ -364,6 +627,10 @@ def update(first):
     step("libs", libs)
     if first:
         step("rows", lambda: as_core(ROWS, 900))
+    if first:
+        step("watching", watching)
+        if sh("findmnt -no SOURCE /boot")[1].startswith("/dev/nvme"):   # once is enough, and a USB drive is slow
+            step("door", door)
     step("tuning", tuning)
     step("ability", ability)
     step("scout", scout)

@@ -147,10 +147,27 @@ class _LASTINPUTINFO(ctypes.Structure):
     _fields_ = [("cbSize", ctypes.c_uint), ("dwTime", ctypes.c_uint)]
 
 
+FRESH_WORD_S = 75.0
+_word: tuple[bool, float] | None = None   # on Linux: what the person's desktop last said, and when
+
+
+def hear_fullscreen(full: Any, at: Any) -> bool:
+    """The desktop's one word, "another app is full screen: yes or no". Nothing else is taken or kept.
+
+    at is the sender's time.monotonic(): one clock for every program on a Linux PC, so an old or future word is refused."""
+    global _word
+    if type(full) is not bool or type(at) not in (int, float) or not 0 <= time.monotonic() - at < FRESH_WORD_S:
+        return False
+    if _word is None or at >= _word[1]:   # a word that was overtaken on its way changes nothing
+        _word = (full, float(at))
+    return True
+
+
 def foreground_fullscreen() -> bool | None:
     """True if the foreground (non-shell) window covers its whole monitor. None if unknowable."""
     if sys.platform != "win32":
-        return None
+        word = _word   # an old or missing word is no word
+        return word[0] if word and time.monotonic() - word[1] < FRESH_WORD_S else None
     try:
         u = ctypes.windll.user32
         hwnd = u.GetForegroundWindow()

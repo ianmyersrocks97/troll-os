@@ -2,15 +2,16 @@
 """Give the person at the screen, and nobody else, the way in to the sealed AI core.
 
 The core keeps its token in a 0600 file inside a 0750 folder of its own account. This adds one ACL entry for one user to
-exactly three things: pass through the two folders, read the token file. Logging out, switching user or the login screen
-takes it away again. Nothing is asked from the caller: who is at the screen comes from systemd-logind.
+the core's things: pass through the two folders, read the token file. Logging out, switching user or the login screen
+takes it away again. The same person may also hand their yes to the Model Scout's download service. Nothing is asked from the caller: who is at the screen comes from systemd-logind.
 """
 import os
 import pwd
 import subprocess
 import time
 
-GRANTS = (("/run/hexgenie", "--x"), ("/var/lib/hexgenie", "--x"), ("/run/hexgenie/coordinator.json", "r--"))
+GRANTS = (("/run/hexgenie", "--x"), ("/var/lib/hexgenie", "--x"), ("/run/hexgenie/coordinator.json", "r--"),
+          ("/run/troll-scout/door.sock", "rw-"))
 
 
 def ask(*argv):

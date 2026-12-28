@@ -12,9 +12,11 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -27,8 +29,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 PER_NEED, TRIAL_SECONDS, TRIAL_MIB = 3, 900, 8192
 CHAIN = "scout/history"
 DAMAGED = "The scout's history was changed or damaged, so no scouted model is trusted or used."
-NO_DOOR = ("I cannot search for or download models on Troll OS yet. The AI core has no internet on purpose, and the separate "
-           "download service is not built. Everything else keeps working.")
+NO_DOOR = ("I cannot search for or download models right now. The AI core has no internet on purpose, and the separate "
+           "download service is not running. Everything else keeps working.")
+OFFLINE = "Troll OS is set to offline, so nothing was sent. Everything else keeps working."
 _WORDS = {w: i for i, w in enumerate("one two three four five six seven eight nine ten".split(), 1)}
 _PHRASES = (
     ("look", r"(?:look|search) for (?:new|better) models|find (?:new|better) models"),
@@ -91,7 +94,8 @@ class Scout:
         """signer: a callable giving the device's Signer. may_go_online raises PermissionError while offline is chosen."""
         self.root = Path(root).resolve()
         self._signer, self.may_go_online, self._keys = signer, may_go_online, (passphrase, recovery_code)
-        self.call_door = call_door or self._door
+        self.service = os.environ.get("HIVE_SCOUT_DOOR", "")   # Troll OS: the socket of its download service, or none
+        self.call_door = call_door or (self._service if self.service else self._door)
         self.lock = threading.RLock()
         _DESKS[str(self.root)] = self
 
@@ -220,18 +224,61 @@ class Scout:
         except (OSError, ValueError, subprocess.SubprocessError):
             return {"ok": False, "error": "The internet door did not answer, so I could not look. Everything else keeps working."}
 
-    @staticmethod
-    def no_door():
+    def _service(self, request, *, stop):
+        """The same request to the separate download service. It takes the yes from the person's own window, not from here."""
+        fetch, look_again = request["do"] == "fetch", [0.0]
+
+        def ended():
+            if time.monotonic() > look_again[0]:   # going offline ends a download too
+                self.may_go_online()
+                look_again[0] = time.monotonic() + 2
+            return stop()
+
+        def take(reply):
+            """Our own copy: the service keeps no way to change a file after it was checked here."""
+            if fetch and reply["ok"] and reply["results"][0]["ok"]:
+                item = request["items"][0]
+                for f in item["files"]:
+                    came, mine = Path(reply["results"][0]["value"]["folder"]) / f["name"], Path(item["target"]) / f["name"]
+                    if not stat.S_ISREG(came.lstat().st_mode) or came.stat().st_size != f["bytes"]:
+                        raise ValueError
+                    mine.parent.mkdir(parents=True, exist_ok=True)
+                    with came.open("rb") as source, mine.open("xb") as out:
+                        while chunk := source.read(1 << 20):
+                            if ended():
+                                raise InterruptedError
+                            out.write(chunk)
+        items = [{k: v for k, v in i.items() if k not in ("target", "yes")} for i in request["items"]]
+        try:
+            return door.call(self.service, {**request, "items": items}, ended,
+                             (door.FILE_SECONDS if fetch else door.RUN_SECONDS) + 60, take)
+        except InterruptedError:
+            raise
+        except TimeoutError:
+            return {"ok": False, "error": "The download service did not answer in time, so I stopped waiting. Everything else keeps working."}
+        except (FileNotFoundError, ConnectionRefusedError):
+            return {"ok": False, "error": NO_DOOR}
+        except PermissionError:
+            return {"ok": False, "error": OFFLINE if self.offline() else NO_DOOR}
+        except (OSError, ValueError, KeyError, TypeError, IndexError):
+            return {"ok": False, "error": "The download service stopped or gave a broken answer. Nothing was kept. Everything else keeps working."}
+
+    def offline(self):
+        try:
+            self.may_go_online()
+        except PermissionError:
+            return True
+        return False
+
+    def no_door(self):
         """Where the system says there is no way out, say so before asking for a yes."""
-        return NO_DOOR if os.environ.get("HIVE_SCOUT_DOOR") == "none" else ""
+        return NO_DOOR if self.service and not os.path.exists(self.service) else ""
 
     def _ask(self, do, items, stop, budget=door.MAX_REQUESTS):
         if self.no_door():
             raise ActionError(NO_DOOR)
-        try:
-            self.may_go_online()
-        except PermissionError:
-            raise ActionError("Troll OS is set to offline, so nothing was sent. Everything else keeps working.") from None
+        if self.offline():
+            raise ActionError(OFFLINE)
         return self.call_door({"asked": True, "do": do, "items": items, "budget": budget}, stop=stop)
 
     # ---- look
@@ -308,7 +355,8 @@ class Scout:
 
     def status(self):
         """For the page: what is wanted, found, tried and in use. It only reads; every step still goes through plan()."""
-        out = {"problem": self.no_door(), "at": None, "note": "", "needs": [], "candidates": [], "in_use": [],
+        why = self.no_door() or ("Troll OS is set to offline, so I cannot look for models or download one." if self.offline() else "")
+        out = {"can_look": not why, "problem": why, "at": None, "note": "", "needs": [], "candidates": [], "in_use": [],
                "trial": None, "can_keep": False, "can_remove": None}
         found, served = None, set()
         try:
@@ -367,7 +415,7 @@ class Scout:
         if why := checks.why_not(need["check"], self.root / "samples" / need["id"]):
             return why + " I did not download it."
         try:
-            door.check_disk(self.root, candidate["bytes"])
+            door.check_disk(self.root, candidate["bytes"] * (2 if self.service else 1))   # the service's copy and ours
         except door.Refused as exc:
             return str(exc)
         return ""
@@ -389,8 +437,7 @@ class Scout:
     def _plan_look(self, _):
         if self.no_door():
             return {"say": NO_DOOR}
-        return self._params("look", "Look for new models on huggingface.co. Only words from the ability list are sent. "
-                                    "No model is downloaded.")
+        return self._params("look", door.LOOK)
 
     def _plan_found(self, _):
         using = self._using()
@@ -419,7 +466,7 @@ class Scout:
             return {"say": f"{c['repo']}: {why}"}
         waiting = self._waiting()
         return self._params("try", (
-            f"Download {c['repo']} at revision {c['revision']} ({screen.size(c['bytes'])}, exactly {c['bytes']:,} bytes, licence "
+            f"Download {door.exactly(c['repo'], c['revision'], c['files'])} ({screen.size(c['bytes'])}, licence "
             f"{c['licence']}) into quarantine, check every file, and test it offline for “{need['title']}”. It is not put to use."
             + (f" This deletes {waiting['repo']}, which you tried and did not keep." if waiting else "")),
             number=number, yes=door.yes_for(c["repo"], c["revision"], c["files"]))

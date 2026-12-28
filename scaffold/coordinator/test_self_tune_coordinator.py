@@ -352,3 +352,24 @@ def test_undo_while_stopped_is_saved_and_survives_a_restart(start):
         assert status(c)["records"][-1]["outcome"] == "rolled back"
         with tuner._open() as (store, learner):
             assert tuner._stored(learner, JOB_ORDER) == 0 and not store.get("tune/state")["changes"]
+
+
+def test_only_the_persons_desktop_says_whether_a_game_is_running(start, monkeypatch):
+    from scaffold.v4_governance import vram_broker
+    monkeypatch.setattr(vram_broker, "_word", None)
+    monkeypatch.setattr(vram_broker.sys, "platform", "linux")
+    full = vram_broker.foreground_fullscreen
+    with start() as c:
+        def tell(headers=USER, **body):
+            return c.post("/api/self-tune/screen", headers=headers, json=body).status_code
+        now = time.monotonic()
+        assert full() is None                                     # nobody said anything: unknown, so tuning waits
+        assert tell(HIVE, full=False, at=now) in (401, 403) and tell({}, full=False, at=now) in (401, 403) and full() is None
+        for bad in (dict(full=False), dict(full=0, at=now), dict(full="no", at=now), dict(full=False, at=True), dict(full=False, at=now + 60),
+                    dict(full=False, at=now - 100), dict(full=False, at=now, title="Private letter")):
+            assert tell(**bad) == 400 and full() is None, bad
+        assert tell(full=True, at=now) == 200 and full() is True
+        assert tell(full=False, at=now - 1) == 200 and full() is True   # a word that was overtaken on its way
+        assert tell(full=False, at=now + .001) == 200 and full() is False
+        monkeypatch.setattr(vram_broker.time, "monotonic", lambda: now + 80)
+        assert full() is None                                     # an old word counts for nothing

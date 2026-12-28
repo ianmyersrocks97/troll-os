@@ -175,6 +175,9 @@ def home_checks(d):
         "crash_loop_leaves_desktop": loop.get("state") == "failed" and loop.get("notice") == "success"
         and bool(loop.get("shell")) and loop.get("shell") == h.get("shell") and loop.get("windows") == []
         and full("windows_again"),
+        "message_goes_away_by_itself": (gone := h.get("notice_gone") or {}).get("state") == "inactive" and gone.get("result") == "success"
+        and "could not open" in str(loop.get("messages")) and str(gone.get("messages")).startswith("(true")
+        and "could not open" not in gone["messages"],
         "troll_os_look": look.get("name") == "Troll OS" and look.get("id") == "debian"
         and "troll-os/wallpaper.png" in str(look.get("wallpaper")) and look.get("idle") == "uint32 900"
         and look.get("lock") == "true",
@@ -217,20 +220,58 @@ def update_checks(proofs):
 
     tuning = lambda u: u.get("tuning") or {}
     shows = lambda u, page, *words: all(w.lower() in str(u.get(page)).lower() for w in words)  # headings are drawn in capitals
-    door = "The AI core has no internet on purpose"
+    look = "look for new models"
     return {
         "new_libraries_in_the_core": every(libs),
         "new_ability_runs": every(label),
         "all_new_abilities_run_their_example": bool(U) and U[0].get("rows") == WAITING,
         "self_tuning_page_open": every(lambda u: shows(u, "page_tuning", "Self-tuning is paused", "What I may tune")),
-        "scout_page_open": every(lambda u: shows(u, "page_scout", door, "What I am looking for", "Punctuat")),
-        "scout_says_why_at_once": every(lambda u: door in (u.get("scout") or {}).get("says", "") and u["scout"].get("seconds", 99) < 30),
+        "scout_page_open": every(lambda u: shows(u, "page_scout", look, "What I am looking for", "Punctuat")
+                                 and "no internet on purpose" not in u["page_scout"]),
+        "scout_asks_first": every(lambda u: (u.get("scout") or {}).get("status") == "planned" and look in u["scout"].get("says", "").lower()
+                                  and u["scout"].get("seconds", 99) < 30),
         "page_reads_only_its_list": every(lambda u: [r[-1] for r in u.get("refused") or []] == [False] * 4 + [True]),
         "home_room_opens_again": every(lambda u: (u.get("home_again") or {}).get("old_page") is False and u["home_again"].get("room") is True),
         "tuning_setting_kept": len(U) > 1 and [tuning(u).get("paused_at_start") for u in U] == [False] + [True] * (len(U) - 1)
         and tuning(U[0]).get("saved") is True and every(lambda u: tuning(u).get("paused") is True),
         "flight_record_kept": flight(),
         "kept_in_the_persons_storage": every(lambda u: len(u.get("kept_on") or []) == 4 and len(set(u["kept_on"])) == 1 and bool(u["kept_on"][0])),
+    }
+
+
+def door_checks(d):
+    """Self-tuning's eyes and the Model Scout's download service, from the first start only."""
+    u = (d or {}).get("update") or {}
+    w, s = u.get("watching") or {}, u.get("door") or {}
+    get = lambda name: s.get(name) if isinstance(s.get(name), dict) else {}
+    says = lambda name, *words: all(x in str(get(name).get("says")) for x in words) and get(name).get("state") == "failed" \
+        and get(name).get("left") == ""
+    store, site = "us.aws.cdn.hf.co", "huggingface.co"
+    trial, sealed, stop, gone = get("fetch").get("trial") or {}, get("sealed"), get("stop"), get("missing")
+    web = sealed.get("web") or {}
+    no = "did not approve"
+    return {
+        "tuning_watches": "watching" in str(w.get("nothing_full_screen")) and "watching" in str(w.get("closed_again")),
+        "tuning_waits_for_a_full_screen_app": "waiting because a game or another full-screen app" in str(w.get("app_full_screen"))
+        and any(x.get("app-id") == "org.gnome.Terminal.desktop" and x.get("has-focus") for x in w.get("windows") or []),
+        "no_search_without_the_persons_yes": no in str(get("search_without_yes").get("error")) and no in str(get("still_no_yes").get("error")),
+        "others_cannot_reach_the_service": (s.get("other_person") or [0])[0] != 0,
+        "service_is_sealed": sealed.get("as") == "hxscout" and set(str(sealed.get("caps"))) == {"0"} and sealed.get("reads") == []
+        and sealed.get("writes") == [],
+        "service_reaches_only_https_outside": len(web) == 5 and sealed.get("person_http") == 0
+        and all((code == 0) == (url == "https://deb.debian.org/") for url, code in web.items()),
+        "scout_searches_after_a_yes_by_keyboard": [r[0] for r in get("look").get("candidates") or []] == ["maker/tiny-punctuation"]
+        and get("look")["candidates"][0][1] == "",
+        "scout_fetches_and_tests": trial.get("passed") is True and get("fetch").get("can_keep") is True and get("fetch").get("left_in_service") == "",
+        "download_without_yes_refused": says("no_yes", no) and get("no_yes").get("hosts") == [],
+        "wrong_hash_refused": says("wrong_hash", "did not match its published hash") and store in (get("wrong_hash").get("hosts") or []),
+        "host_off_the_list_refused": says("off_the_list", "outside its fixed list") and get("off_the_list").get("hosts") == [site],
+        "stop_ends_a_download": stop.get("state") == "cancelled" and "/part/" in str(stop.get("half")) and stop.get("left") == ""
+        and stop.get("connection_closed") is True and stop.get("seconds", 99) < 30 and "STOP cleared" in str((stop.get("cleared") or {}).get("then")),
+        "missing_service_says_so": "download service is not running" in str(gone.get("says")) and gone.get("can_look") is False
+        and gone.get("seconds", 99) < 10 and (gone.get("back") or [1])[0] == 0 and gone.get("can_look_again") is True,
+        "nothing_about_the_person_is_sent": s.get("sent") == ['[["accept-encoding", "connection", "host", "user-agent"], "model-scout"]']
+        and s.get("hosts") == [site, store],
     }
 
 
@@ -708,7 +749,8 @@ def prove(what):
             checks = boot_checks(runs, same())
     finally:
         target.unlink(missing_ok=True)
-    return report(what, checks, runs, firmware=fw, graphics_card="NOT_RUN: no card in a VM")
+    real = [((r.get("proof") or {}).get("update") or {}).get("door", {}).get("real_search") for r in runs]
+    return report(what, checks, runs, firmware=fw, graphics_card="NOT_RUN: no card in a VM", real_internet_search=real)
 
 
 def boot_checks(runs, unchanged):
@@ -729,6 +771,7 @@ def boot_checks(runs, unchanged):
         "network_firmware": all("8125" in val(d, "firmware")[1] and "7961" in val(d, "firmware")[1] for d in P),
         **{k: all(home_checks(d)[k] for d in P) for k in home_checks({})},
         **update_checks(P),
+        **door_checks(P[0]),
         "nvidia_files_match": all(val(d, "nvidia_files") == [0, "620.70.10\n620.70.10"] for d in P),
     }
 

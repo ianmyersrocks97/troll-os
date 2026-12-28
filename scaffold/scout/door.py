@@ -2,9 +2,8 @@
 
     python -m scaffold.scout.door <folder>     reads request.json, writes reply.json, appends to requests.jsonl
 
-The AI core never imports a socket for this. It leaves a request in the folder and
-reads the reply. Where the core has no network (Troll OS), another service may run
-this same command on the same folder; without one, the answer is a plain "no network".
+The AI core never opens a connection for this. It leaves a request in the folder and reads the reply. Where the core
+has no network (Troll OS), door_service.py runs this same command under its own account, and call() below asks it.
 
 The door trusts nobody, including the core. It builds every address itself, from:
   search   words found in the live catalog (needs.allowed_searches), or it refuses
@@ -19,6 +18,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import ssl
 import sys
 import time
@@ -40,6 +40,9 @@ MAX_REQUESTS, MAX_REPLY, SECONDS, RUN_SECONDS, FILE_SECONDS = 60, 4 << 20, 20, 6
 RESULTS = 25
 FRESH = 24 * 3600
 GB = 1 << 30
+MAX_DOWNLOAD, MAX_SMALL = 16 * GB, 64 << 20   # nothing larger fits the graphics card this is made for
+MODEL_FILE = re.compile(r".+\.(?:gguf|safetensors|onnx|onnx_data(?:_\d+)?|onnx\.data)")
+LOOK = "Look for new models on huggingface.co. Only words from the ability list are sent. No model is downloaded."
 _FIELDS = ("sha", "gated", "private", "disabled", "cardData", "siblings", "tags", "pipeline_tag", "library_name",
            "downloads", "lastModified")
 REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}")
@@ -68,14 +71,16 @@ def checked(url, hosts):
 
 
 def disk_floor(folder):
-    """Space that must stay free: 20 GB, or the owner's 50 GB rule on C: (D23)."""
-    return (50 if Path(folder).resolve().drive.upper() == "C:" else 20) * GB
+    """Space that must stay free: 20 GB, or the owner's 50 GB rule on C: (D23). A small Troll OS drive keeps a tenth."""
+    if os.name == "nt":
+        return (50 if Path(folder).resolve().drive.upper() == "C:" else 20) * GB
+    return min(20 * GB, max(2 * GB, shutil.disk_usage(folder).total // 10))
 
 
 def check_disk(folder, more):
     free, floor = shutil.disk_usage(folder).free, disk_floor(folder)
     if free - more < floor:
-        raise Refused(f"Not enough free space. This needs {more / GB:.2f} GB and must leave {floor // GB} GB free; "
+        raise Refused(f"Not enough free space. This needs {more / GB:.2f} GB and must leave {floor / GB:.0f} GB free; "
                       f"the drive has {free / GB:.1f} GB. Nothing was downloaded.")
 
 
@@ -83,6 +88,14 @@ def yes_for(repo, revision, files):
     """What the owner agreed to: one model, one revision, these exact files and sizes."""
     exact = [repo, revision, sorted([f["name"], f["bytes"], f["hash"]] for f in files)]
     return hashlib.sha256(json.dumps(exact, separators=(",", ":")).encode()).hexdigest()
+
+
+def exactly(repo, revision, files):
+    """The words that name one download on the approval card. The download service looks for them in what the owner
+    approved, so they hold everything: model, revision, size, the weights' SHA-256, and a code over the whole file list."""
+    weights = ", ".join(f["hash"].partition(":")[2] for f in files if f["hash"].startswith("sha256:"))
+    return (f"{repo} at revision {revision}, exactly {sum(f['bytes'] for f in files):,} bytes, SHA-256 {weights}, "
+            f"file list {yes_for(repo, revision, files)[:24]}")
 
 
 def new_hash(kind, size):
@@ -217,9 +230,17 @@ class Door:
         for f in files:
             if not FILE.fullmatch(f["name"]) or published.get(f["name"]) != f:
                 raise Refused("A requested file does not match what the model site published. Nothing was downloaded.")
+        from scaffold.scout.screen import SMALL
+        models = [f for f in files if MODEL_FILE.fullmatch(f["name"]) and f["hash"].startswith("sha256:")]
+        if not models or any(f not in models and (f["name"].rpartition("/")[2] not in SMALL or f["bytes"] > MAX_SMALL)
+                             for f in files):
+            raise Refused("Only GGUF, safetensors and ONNX models with a published SHA-256 may be downloaded, "
+                          "with their small settings files. Nothing was downloaded.")
+        total = sum(f["bytes"] for f in files)
+        if total > MAX_DOWNLOAD:
+            raise Refused(f"That is more than the {MAX_DOWNLOAD // GB} GB a download may be. Nothing was downloaded.")
         target = Path(target)
         target.mkdir(parents=True)
-        total = sum(f["bytes"] for f in files)
         self.until = time.monotonic() + FILE_SECONDS
         self.left = 4 * len(files)
         try:
@@ -250,6 +271,8 @@ class Door:
                     check_disk(target, len(chunk))
                     digest.update(chunk)
                     out.write(chunk)
+                out.flush()
+                os.fsync(out.fileno())   # a power cut later must not leave a file that only looks complete
         except urllib.error.HTTPError as exc:
             status = exc.code
             raise NoNetwork(f"The model site answered with error {exc.code}. Nothing was kept.") from None
@@ -287,6 +310,32 @@ def serve(folder, **options):
     part.write_text(json.dumps(reply), encoding="utf-8")
     os.replace(part, folder / "reply.json")
     return reply
+
+
+def call(address, message, stop, seconds, take=lambda reply: None):
+    """Ask the download service of Troll OS and wait for its one line. Closing the connection ends its work,
+    so STOP and a crash of this side both do. take() runs while the service still holds the files."""
+    with socket.socket(socket.AF_UNIX) as line:
+        line.settimeout(10)
+        line.connect(address)
+        line.sendall(json.dumps(message).encode() + b"\n")
+        line.settimeout(.2)
+        raw, until = bytearray(), time.monotonic() + seconds
+        while not raw.endswith(b"\n"):
+            if stop():
+                raise InterruptedError
+            if time.monotonic() > until or len(raw) > MAX_REQUESTS * MAX_REPLY:
+                raise TimeoutError
+            try:
+                part = line.recv(1 << 16)
+            except TimeoutError:
+                continue
+            if not part:
+                raise ConnectionError
+            raw += part
+        reply = json.loads(raw)
+        take(reply)
+        return reply
 
 
 if __name__ == "__main__":

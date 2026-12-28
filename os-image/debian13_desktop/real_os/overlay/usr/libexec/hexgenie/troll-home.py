@@ -1,9 +1,9 @@
 #!/usr/bin/python3 -B
 """Trollie's Home Room as the logged-in person's home screen on GNOME (troll-home.service).
 
-This is the kiosk itself: hexgenie-kiosk.py and every kiosk_*.py module, unchanged. Only three things differ here:
-its flag, state and proof files live in the person's own runtime folder, its Downloads are the person's, and
-the Ask Trollie window has an Apps page.
+This is the kiosk itself: hexgenie-kiosk.py and every kiosk_*.py module, unchanged. Only four things differ here:
+its flag, state and proof files live in the person's own runtime folder, its Downloads are the person's,
+the Ask Trollie window has an Apps page, and a yes to a model download is also told to the download service.
 """
 import glob
 import importlib.util
@@ -52,6 +52,30 @@ def opener(line, path):
         s.sendall(line.encode() + b"\n")
         with s.makefile("rb") as f:
             return json.loads(f.readline(1 << 20))
+
+
+DOOR = "/run/troll-scout/door.sock"
+
+
+def tell_scout(confirm):
+    """The person's yes to a model search or download also goes to the download service, as exactly the words they saw.
+    It cannot come from the AI core: the service sees which account is calling."""
+
+    def confirmed(self, review, modality):
+        if review is self._review and modality in ("keyboard", "pointer"):
+            for text in getattr(review, "steps", ()):
+                if text.startswith(("Download ", "Look for new models ")):
+                    try:
+                        with socket.socket(socket.AF_UNIX) as s:
+                            s.settimeout(20)
+                            s.connect(DOOR)
+                            s.sendall(json.dumps({"yes": text}).encode() + b"\n")
+                            s.recv(64)
+                    except OSError as exc:   # the job then says in plain words that no yes arrived
+                        print("the download service did not take the yes:", type(exc).__name__, file=sys.stderr)
+        return confirm(self, review, modality)
+
+    return confirmed
 
 
 def with_apps(base, sock):
@@ -136,6 +160,8 @@ def main():
     GLib.set_prgname(NAME)
     sys.argv[0] = NAME
     kiosk = load_kiosk(run, os.path.expanduser("~"), runtime)
+    from kiosk_intent import NativeIntent
+    NativeIntent.confirm = tell_scout(NativeIntent.confirm)
     kiosk.IntentDialog = with_apps(kiosk.IntentDialog, runtime + "/troll-open.sock")
     build = kiosk.build
 

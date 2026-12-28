@@ -55,6 +55,25 @@ tinyroberta-squad2 lists F1 82.0 on SQuAD 2. The other rows list training data o
   already in use, the new one may not lose any case the old one gets right.
 - What is in use is worked out from a signed history. If that is edited, no scouted model is used.
 
+## On Troll OS: the download service
+
+The AI core has no network there. `troll-scout.service` (user `hxscout`) runs the same door code for it. It starts when asked,
+ends by itself, and has no timer. It cannot see the person's files, the core's data or its token.
+
+- **The yes comes from the person, not from the core.** Trollie's own window sends the exact words that were approved. The
+  service sees from the kernel which account is calling. A search yes lasts ten minutes. A download yes names the model,
+  revision, size, SHA-256 and file list, lasts ten minutes and works once.
+- **Files:** only GGUF, safetensors or ONNX with a published SHA-256, plus five small settings files. At most 16 GB. On Troll OS a
+  tenth of the drive stays free (2 to 20 GB). A file is moved to where the core can read it only after its hash was right; the
+  core copies it, hashes it again, and the service deletes its own copy.
+- **STOP, going offline or a crash** closes the connection, which ends the download and deletes what came in. Leftovers of a
+  power cut are deleted at the next start.
+- **Firewall:** this account may use DNS and https to public addresses, nothing else, and nothing on the home network. A firewall
+  sees numbers, not names, so the fixed list of hosts is enforced in the code only. Taken over, this service could still
+  reach any public https address, or send data out through DNS.
+- Any program running as the person could also say yes, just as it could use the person's token.
+- Log: `journalctl -u troll-scout`, and `/var/lib/troll-scout/door/requests.jsonl` for the addresses.
+
 ## The first connected ability: HIVE-717, rebuild table structure
 
 Attach one PNG or JPG picture of a table and say "Rebuild the table in this picture". The result is `table.html`
@@ -80,8 +99,6 @@ catalog row from "NOT READY: needs an AI model that is not installed" to "NEEDS 
   refused, not followed.
 - Keeping a model connects it only for the abilities listed in `scaffold/scout/connected.py`. Today that is HIVE-717.
   The other 12 rows still say NOT READY.
-- On Troll OS the core has no network, so the search says "no internet connection" there until the door runs as its
-  own service (Stage 5).
 - The seal on the trial process covers Python. Native library code is held by the memory and process limits only.
 - Your own examples go in `<state>/scout/samples/<need>/cases.json`:
   depth `[{"image": "a.jpg", "near_to_far": [[x, y], [x, y]]}]`,

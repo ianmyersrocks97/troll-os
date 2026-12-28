@@ -178,6 +178,12 @@ def test_overlay_has_no_agpl_or_secret():
     assert agpl == [] and secrets == []
 
 
+def test_no_shipped_code_names_a_windows_user():
+    named = re.compile(rb"[A-Za-z]:[\\/]+Users[\\/]+(?!Public|<|\{|\$|%|\.\.\.)[A-Za-z]")
+    assert [p for p, (b, _s) in payload_packager.entries(vlock=None).items()
+            if p.endswith((".py", ".json", ".yaml", ".toml", ".sh", ".ps1")) and named.search(b)] == []
+
+
 def test_genesis_html_has_no_coordinator_meta():
     rows = payload_packager.entries(vlock=None)
     assert image_audit.html_meta({p: b for p, (b, _s) in rows.items()}) == 0

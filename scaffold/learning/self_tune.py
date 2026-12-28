@@ -277,7 +277,7 @@ def why_wait(voice_state: str = "idle") -> str | None:
     full = foreground_fullscreen()
     if full is None:
         return "Troll OS cannot tell whether a game is running"
-    if full:
+    if full:   # on Troll OS the desktop leaves its own Home Room out before it says yes
         from scaffold.harmonia_channels.approvals_and_uia import WindowFocusReader
         if not (WindowFocusReader().read()["title"] or "").startswith("Troll OS"):   # our own full-screen page
             return "a game or another full-screen app is running"

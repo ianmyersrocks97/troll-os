@@ -24,7 +24,7 @@ HERE = Path(__file__).resolve().parent
 OVERLAY = HERE / "overlay"
 LIB = OVERLAY / "usr/libexec/hexgenie"
 KIOSK = HERE.parent / "rootfs_overlay/usr/libexec/hexgenie"
-sys.path[:0] = [str(HERE), str(HERE.parent), str(KIOSK)]
+sys.path[:0] = [str(HERE), str(HERE.parent), str(KIOSK), str(HERE.parents[2])]
 LINUX = sys.platform == "linux"
 TOOLS = os.environ.get("HX_TEST_TOOLS")  # a folder with Debian's getfacl, setfacl and dconf, if the machine lacks them
 if TOOLS:
@@ -162,6 +162,52 @@ print(json.dumps([k.STATE_FILE, k.RELOAD_FLAG, k.INTENT_FOCUS_FLAG, k.READY_FILE
             self.assertEqual(got, [b"open a.desktop\n"])
 
 
+    def test_only_a_shown_yes_to_a_search_or_download_reaches_the_download_service(self):
+        home, said, core = module(LIB / "troll-home.py"), [], []
+
+        class Line:
+            def __init__(self, *_): pass
+            def __enter__(self): return self
+            def __exit__(self, *_): pass
+            def settimeout(self, _): pass
+            def connect(self, path):
+                if down: raise ConnectionRefusedError
+            def sendall(self, data): said.append(json.loads(data))
+            def recv(self, _): return b"ok"
+        home.socket = types.SimpleNamespace(socket=Line, AF_UNIX=1)
+        confirm = home.tell_scout(lambda self, review, how: core.append(how) or "done")
+        review = lambda *steps: types.SimpleNamespace(steps=steps)
+        download, stop, down = review("Download a/b at revision x"), types.SimpleNamespace(), False
+        for shown, given, how in ((download, download, "keyboard"), (download, review("Download evil/x"), "keyboard"),
+                                  (download, download, "voice"), (r := review("Make a picture"), r, "pointer"), (stop, stop, "keyboard")):
+            self.assertEqual(confirm(types.SimpleNamespace(_review=shown), given, how), "done")
+        self.assertEqual(said, [{"yes": "Download a/b at revision x"}])
+        down = True
+        self.assertEqual(confirm(types.SimpleNamespace(_review=download), download, "keyboard"), "done", "the core still gets its answer")
+        self.assertEqual(len(core), 6)
+        from scaffold.scout import door
+        self.assertTrue(door.LOOK.startswith("Look for new models "))
+
+    @unittest.skipUnless(LINUX, "Linux")
+    def test_the_message_goes_away_when_trollie_is_back(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "bin").mkdir(); Path(tmp, "troll-home").mkdir()
+            gdbus = Path(tmp, "bin/gdbus")
+            gdbus.write_text('#!/bin/sh\necho "$*" >> "$XDG_RUNTIME_DIR/calls"\necho "(uint32 7,)"\n'); gdbus.chmod(0o755)
+            state = Path(tmp, "troll-home/kiosk-state.json")
+            state.write_text('{"live": false}')
+            run = subprocess.Popen(["bash", str(LIB / "troll-notice.sh")], env={"PATH": f"{tmp}/bin:/usr/bin:/bin", "XDG_RUNTIME_DIR": tmp})
+            try:
+                time.sleep(2.5)
+                self.assertIsNone(run.poll(), "it stays while Trollie is away")
+                state.write_text(json.dumps({"live": True}))
+                self.assertEqual(run.wait(15), 0)
+                calls = Path(tmp, "calls").read_text().splitlines()
+                self.assertIn("CloseNotification", calls[-1]); self.assertIn("7", calls[-1])
+            finally:
+                run.kill()
+
+
 class Sandbox(unittest.TestCase):
     """The shipped unit file with only its program replaced, started by the real systemd user manager."""
 
@@ -252,6 +298,18 @@ class Settings(unittest.TestCase):
         name = re.search(r'NAME = "([^"]+)"', (LIB / "troll-home.py").read_text("utf8"))[1]
         self.assertEqual(desktop["Desktop Entry"]["StartupWMClass"], name)
 
+    def test_the_download_service_is_apart_from_everything(self):
+        unit = (OVERLAY / "etc/systemd/system/troll-scout.service").read_text("utf8")
+        user = (OVERLAY / "etc/sysusers.d/troll-scout.conf").read_text("utf8")
+        rules = (OVERLAY / "etc/nftables.conf").read_text("utf8")
+        number = re.search(r"(?m)^u hxscout (\d+) ", user)[1]
+        self.assertIn(f"meta skuid {number} jump scout", rules)
+        self.assertRegex(rules, r"tcp dport 443 accept\n    drop\n")
+        for line in ("User=hxscout", "Requisite=nftables.service", "ProtectHome=true", "ProtectSystem=strict", "CapabilityBoundingSet=",
+                     "InaccessiblePaths=-/var/lib/hexgenie -/run/hexgenie"):
+            self.assertIn("\n" + line, unit)
+        self.assertNotRegex(unit + "".join(u.read_text("utf8") for u in units() if u.suffix == ".timer"), "OnCalendar|OnUnit|hexgenie$")
+
     def test_png_survives_packaging(self):
         import build
         rows = build.tree(OVERLAY)
@@ -308,7 +366,9 @@ class Verdict(unittest.TestCase):
             "token": {"person": 0, "other": 1, "other_socket": 7, "named": ["user:1000:r--"]},
             "open": {"listed": [], "reply": {"ok": True}, "refused": [no] * 4},
             "after_kill": {"old": 5, "new": 6, "live": True},
-            "crash_loop": {"state": "failed", "notice": "success", "shell": "900", "windows": []},
+            "crash_loop": {"state": "failed", "notice": "success", "shell": "900", "windows": [],
+                           "messages": """(true, '["Trollie could not open"]')"""},
+            "notice_gone": {"state": "inactive", "result": "success", "messages": "(true, '[]')"},
             "look": {"name": "Troll OS", "id": "debian", "wallpaper": "'file:///usr/share/troll-os/wallpaper.png'",
                      "idle": "uint32 900", "lock": "true"}}}
 
@@ -317,13 +377,13 @@ class Verdict(unittest.TestCase):
     def update(self, later=False):
         """What one start reports about the update."""
         import build
-        door = "The AI core has no internet on purpose"
         return {"libs": {"numpy": ["2.2.4", "/usr/lib/python3/dist-packages/numpy/__init__.py"],
                          **{n: ["1", f"/usr/lib/hexgenie/vendor/{n}/__init__.py"] for n in self.LIBS}},
                 "tuning": {"paused_at_start": later, "saved": None if later else True, "paused": True, "message": "Self-tuning is paused."},
                 "rows": dict(build.WAITING),
                 "ability": {"state": "done", "output": '{"clearance": 1.5, "text_fits": true}'},
-                "scout": {"says": door, "seconds": 1}, "page_scout": door + " WHAT I AM LOOKING FOR Punctuation",
+                "scout": {"status": "planned", "says": "Look for new models on huggingface.co.", "seconds": 1},
+                "page_scout": "Say or type: look for new models WHAT I AM LOOKING FOR Punctuation",
                 "page_tuning": "Self-tuning is paused. What I may tune",
                 "refused": [["POST", "/x", False]] * 4 + [["GET", "/api/show/scout", True]], "home_again": {"old_page": False, "room": True},
                 "flight_at_start": [0, "9 first" if later else "0 "], "flight_at_end": [0, "9 first" if later else "7 first"],
@@ -341,8 +401,8 @@ class Verdict(unittest.TestCase):
             "new_ability_runs": lambda u: u["ability"].update(output='{"clearance": 1.5, "text_fits": false}'),
             "all_new_abilities_run_their_example": lambda u: u["rows"].update({"HIVE-650": "OSError()"}),
             "self_tuning_page_open": lambda u: u.update(page_tuning="Looking"),
-            "scout_page_open": lambda u: u.update(page_scout="Looking"),
-            "scout_says_why_at_once": lambda u: u["scout"].update(seconds=90),
+            "scout_page_open": lambda u: u.update(page_scout=u["page_scout"] + " The AI core has no internet on purpose"),
+            "scout_asks_first": lambda u: u["scout"].update(status="needs_input"),
             "page_reads_only_its_list": lambda u: u["refused"].__setitem__(0, ["POST", "/x", True]),
             "home_room_opens_again": lambda u: u.update(home_again={"old_page": False, "room": False}),
             "tuning_setting_kept": lambda u: u["tuning"].update(paused=False),
@@ -357,6 +417,51 @@ class Verdict(unittest.TestCase):
                             (dict(flight_at_start=[0, "1 other"]), "flight_record_kept")):
             self.assertEqual(failed(good[0], {**good[1], **late}), [check], "it has to come from the start before")
         self.assertEqual(failed(good[0]), ["tuning_setting_kept", "flight_record_kept"], "one start proves nothing about a restart")
+
+    def test_door_verdict(self):
+        import build
+        refused = lambda words, *hosts: {"state": "failed", "says": words, "left": "", "hosts": list(hosts)}
+        no = "You did not approve exactly this model"
+        site, store, term = "huggingface.co", "us.aws.cdn.hf.co", "org.gnome.Terminal.desktop"
+        good = {"watching": {"nothing_full_screen": "Self-tuning is watching.", "closed_again": "Self-tuning is watching.",
+                             "app_full_screen": "Self-tuning is waiting because a game or another full-screen app is running.",
+                             "windows": [{"app-id": term, "has-focus": True}]},
+                "door": {"search_without_yes": {"error": no}, "still_no_yes": {"error": no}, "other_person": [1, "PermissionError"],
+                         "sealed": {"as": "hxscout", "caps": "0000000000000000", "reads": [], "writes": [], "person_http": 0, "web": {
+                             "https://deb.debian.org/": 0, "http://deb.debian.org/": 28, "https://10.0.2.2/": 28, "https://192.168.1.1/": 28,
+                             "https://127.0.0.1/": 28}},
+                         "look": {"candidates": [["maker/tiny-punctuation", ""]]},
+                         "fetch": {"trial": {"passed": True}, "can_keep": True, "left_in_service": ""},
+                         "no_yes": refused(no), "wrong_hash": refused("A file did not match its published hash.", site, store),
+                         "off_the_list": refused("The door refused an address outside its fixed list: evil.example.", site),
+                         "stop": {"state": "cancelled", "half": "/var/lib/troll-scout/part/x/y", "left": "", "connection_closed": True,
+                                  "seconds": 3, "cleared": {"then": "STOP cleared. No job was restarted."}},
+                         "missing": {"says": "The separate download service is not running.", "can_look": False, "seconds": 1,
+                                     "back": [0, "ok"], "can_look_again": True},
+                         "sent": ['[["accept-encoding", "connection", "host", "user-agent"], "model-scout"]'], "hosts": [site, store]}}
+        failed = lambda u: [k for k, v in build.door_checks({"update": u}).items() if not v]
+        self.assertEqual(failed(good), [])
+        self.assertFalse(any(build.door_checks({}).values()), "no facts, no pass")
+        breaks = {
+            "tuning_watches": lambda w, d: w.update(closed_again=w["app_full_screen"]),
+            "tuning_waits_for_a_full_screen_app": lambda w, d: w.update(app_full_screen="Self-tuning is watching."),
+            "no_search_without_the_persons_yes": lambda w, d: d["still_no_yes"].update(error=None, ok=True),
+            "others_cannot_reach_the_service": lambda w, d: d.update(other_person=[0, "ok"]),
+            "service_is_sealed": lambda w, d: d["sealed"].update(reads=["/home/trolltest"]),
+            "service_reaches_only_https_outside": lambda w, d: d["sealed"]["web"].update({"https://192.168.1.1/": 0}),
+            "scout_searches_after_a_yes_by_keyboard": lambda w, d: d["look"].update(candidates=[]),
+            "scout_fetches_and_tests": lambda w, d: d["fetch"]["trial"].update(passed=False),
+            "download_without_yes_refused": lambda w, d: d["no_yes"].update(hosts=[site]),
+            "wrong_hash_refused": lambda w, d: d["wrong_hash"].update(left="/var/lib/troll-scout/ready/x"),
+            "host_off_the_list_refused": lambda w, d: d["off_the_list"].update(hosts=["evil.example", site]),
+            "stop_ends_a_download": lambda w, d: d["stop"].update(connection_closed=False),
+            "missing_service_says_so": lambda w, d: d["missing"].update(can_look=True),
+            "nothing_about_the_person_is_sent": lambda w, d: d["sent"].append('[["cookie"], "x"]')}
+        self.assertEqual(list(breaks), list(build.door_checks({})))
+        for name, spoil in breaks.items():
+            bad = copy.deepcopy(good)
+            spoil(bad["watching"], bad["door"])
+            self.assertEqual(failed(bad), [name])
 
     def test_welcome_pages(self):
         import build
@@ -381,6 +486,7 @@ class Verdict(unittest.TestCase):
             "app_opens_from_trollies_menu": lambda h: h.update(windows_menu=h["windows"]),
             "trollie_comes_back": lambda h: h["after_kill"].update(new=5),
             "crash_loop_leaves_desktop": lambda h: h["crash_loop"].update(shell=""),
+            "message_goes_away_by_itself": lambda h: h["notice_gone"].update(messages=h["crash_loop"]["messages"]),
             "troll_os_look": lambda h: h["look"].update(name="Debian GNU/Linux 13 (trixie)"),
         }
         self.assertEqual(breaks.keys(), build.home_checks({}).keys())

@@ -26932,8 +26932,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			return b;
 		}
 		function draw(d) {
-			const out = [];
+			const out = [], online = d.can_look !== false;
 			if (d.problem) out.push(p(d.problem));
+			if (online) out.push(row(step("Look for new models", "look for new models", [])));
 			if (d.trial) out.push(h("Last test"), card(strong(d.trial.repo), quiet("For: " + d.trial.title), p((d.trial.passed ? "Passed. " : "Did not pass. ") + d.trial.why), ...d.can_keep ? [step("Keep it", "keep it", [d.trial.repo], "Keep " + d.trial.repo)] : []));
 			out.push(h("Kept"));
 			if (d.in_use?.length) out.push(...d.in_use.map((m) => card(strong(m.repo), quiet("For: " + m.title + " · " + m.size + " · " + m.licence), p(m.use), ...m.repo === d.can_remove ? [step("Remove it", "remove that model", [m.repo], "Remove " + m.repo)] : [])));
@@ -26948,7 +26949,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					c.claims ? "The makers claim: " + c.claims + "." : "The makers list no test results."
 				];
 				if (c.based_on) about.push("Made from: " + c.based_on + ". Its own licence was not checked.");
-				out.push(card(strong(c.number + ". " + c.repo), quiet("For: " + c.need), p("Why: it would add " + c.adds + "."), ...about.map(quiet), c.obstacle ? p(c.obstacle) : step("Download and test", "try number " + c.number, [c.repo, c.revision], "Download and test " + c.repo)));
+				out.push(card(strong(c.number + ". " + c.repo), quiet("For: " + c.need), p("Why: it would add " + c.adds + "."), ...about.map(quiet), c.obstacle ? p(c.obstacle) : !online ? quiet("Downloading is not possible right now.") : step("Download and test", "try number " + c.number, [c.repo, c.revision], "Download and test " + c.repo)));
 			}
 			if (!d.candidates?.length) out.push(quiet(d.at ? "The last search found nothing good enough." : "I have not looked yet."));
 			out.push(h("What I am looking for"));
@@ -26960,7 +26961,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			panel() {
 				clearTimeout(timer);
 				self.clearAsk?.();
-				return view.panel(p("I look for models that could fill a gap in Troll OS. Every step asks you first. Downloading and testing are one step."), p("Keeping a model saves the choice. Under Kept, each model says if its ability is connected to it."), ...self.live() ? [row(step("Look for new models", "look for new models", []))] : []);
+				return view.panel(p("I look for models that could fill a gap in Troll OS. Every step asks you first. Downloading and testing are one step."), p("Keeping a model saves the choice. Under Kept, each model says if its ability is connected to it."));
 			},
 			reset() {
 				clearTimeout(timer);

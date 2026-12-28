@@ -1,7 +1,7 @@
 {
  "file": "Pantheon.local.html",
- "bytes": 164638746,
- "sha256": "eac206e1679b50d4b434ee0bd921156df768a8a61eda9047d0e1f535945f76e6",
+ "bytes": 164638838,
+ "sha256": "0f7b5d4a5302b32e24ea1ae554e15ec1193a26eaf3da983a3e4595d11ebc3d43",
  "inputs": {
   "alarm-games/blocks.js": "d18a77f8d78b7b15f699e1ca7c742b20ad737c9f5f89108606b33b57247e706b",
   "alarm-games/brick.js": "7df2e1738c6d4a6f90ab223d57d85338c129dc89a4c5fa0f95d5de4ed47bfd12",
@@ -101,7 +101,7 @@
   "shapes.json": "d18326207280b30173357fd1ab33ba53fb3091b5b647ebf904ea2eee49a62dd2",
   "shapes/firebird.json": "5d2c6efc0b3860e465e27b2692c3191dfa1d79e0847c659e863b1ec1ff379461",
   "shell.html": "9b740637e401b1518e14b7bc35f0a4b47c9badfdabdf46cc09aa145676d7b452",
-  "show-it-panels.mjs": "7aedfd3f6fab32126c8c4450605a1281f5c1c5141088dd8153259cabef78edd4",
+  "show-it-panels.mjs": "1d9d82f51472f155773e6fd501a492ba9749a8a0a4a8940bb89e4a29208f8fc8",
   "spatial/actor-clock.mjs": "20efb0f8972cebccedc1b478e68357afefd4ad85186d54713f33617441acad27",
   "spatial/admit.mjs": "203426cbd55018383a8167435ce1c008809ea6b213b93aa900ee0ab47716c256",
   "spatial/beat.mjs": "67693c4b1271a6e97a5f54289c2179b61ab6af033bcd62c561e2a9d243d1d0bf",

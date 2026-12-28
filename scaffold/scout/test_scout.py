@@ -136,7 +136,7 @@ def site():
 def desk(tmp_path, site, monkeypatch):
     monkeypatch.setenv("HIVE_FLIGHT_ROOT", "off")
     monkeypatch.delenv("HIVE_OFFLINE_SWITCH", raising=False)
-    monkeypatch.setattr(door.shutil, "disk_usage", lambda p: SimpleNamespace(free=500 * door.GB))
+    monkeypatch.setattr(door.shutil, "disk_usage", lambda p: SimpleNamespace(free=500 * door.GB, total=1000 * door.GB))
     asked = []
 
     def call(request, *, stop):
@@ -274,7 +274,7 @@ def test_no_network_says_so_plainly_and_changes_nothing(desk, site):
 
 
 def test_where_no_download_service_exists_it_says_so_before_asking(desk, site, monkeypatch):
-    monkeypatch.setenv("HIVE_SCOUT_DOOR", "none")
+    monkeypatch.setattr(desk, "service", "none")
     assert desk.plan("look for new models") == {"say": scout.NO_DOOR} and desk.status()["problem"] == scout.NO_DOOR
     with pytest.raises(ActionError, match="no internet on purpose"):
         desk.run({"do": "look", "at": str(desk.root)}, desk.out, lambda: False)
@@ -429,7 +429,7 @@ def test_low_disk_refuses_before_asking_and_again_at_the_door(desk, site, monkey
     planned = desk.plan("try number 1")["params"]
     before = len(site.requests)
     monkeypatch.setattr(door, "disk_floor", lambda folder: 20 * door.GB)
-    monkeypatch.setattr(door.shutil, "disk_usage", lambda p: SimpleNamespace(free=20 * door.GB + 5))
+    monkeypatch.setattr(door.shutil, "disk_usage", lambda p: SimpleNamespace(free=20 * door.GB + 5, total=1000 * door.GB))
     assert "Not enough free space" in desk.plan("try number 1").get("say", "")
     monkeypatch.setattr(desk, "obstacle", lambda *a: "")
     with pytest.raises(ActionError, match="Not enough free space"):
@@ -645,9 +645,9 @@ def test_the_model_process_is_never_told_the_answer():
 
 
 def test_the_core_opens_no_connection_itself():
-    """Only door.py may import a network library."""
+    """Only the door and its own service on Troll OS may import a network library."""
     for path in Path(scout.__file__).parent.glob("*.py"):
-        if path.name != "door.py" and not path.name.startswith("test_"):
+        if path.name not in ("door.py", "door_service.py") and not path.name.startswith("test_"):
             text = path.read_text(encoding="utf-8")
             assert not any(f"import {m}" in text for m in ("urllib", "http", "socket", "ssl", "requests", "httpx")), path.name
 

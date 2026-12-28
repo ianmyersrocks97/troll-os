@@ -22,6 +22,7 @@ profile hexgenie-coordinator flags=(attach_disconnected) {
   owner /var/lib/hexgenie/** rwlk,
   owner /run/hexgenie/** rwlk,
   /run/hxpolicy/control rw,
+  /run/troll-scout/door.sock rw,  # only the real-PC image has this download service
   owner @{PROC}/@{pid}/** r,
 
   deny /etc/rauc/** w,

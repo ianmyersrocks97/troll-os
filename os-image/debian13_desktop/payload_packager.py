@@ -34,6 +34,11 @@ EXEC_DIRS = ("usr/libexec/hexgenie/",)
 CATALOG = "catalog/HIVE_catalog_620_flagged_v2.csv"
 SUPPLEMENT = "catalog/HIVE_catalog_supplement_621_720.csv"
 CATALOG_IDS = {CATALOG: range(1, 621), SUPPLEMENT: range(621, 721)}
+# Test drivers for one fixed Windows PC, with its paths and hashes inside. Nothing in the image runs them, and most are
+# pinned by hash in the ledger, so they stay as they are and stay out.
+HOST_ONLY = ("durable/regression_verifier.py", "durable/run_real_route.py", "durable/verified_city_route.py",
+             "gateway/measure_s003.py", "runner/continuation.py", "runner/lanes.yaml", "runner/tool_primitives.py")
+HIVE_HOST_ONLY = ("mom_capture_tools.py", "mom_work_tools.py")
 REPO_FILES = ("tools/telemetry.py", CATALOG, SUPPLEMENT)
 CATALOG_COLUMNS = ("id", "capability", "level", "resource_tags", "family", "example_route", "input",
                    "output", "minimum_proof", "research_tracks", "review_flag")
@@ -291,10 +296,11 @@ def entries(scaffold=SCAFFOLD, hive=HIVE_SRC, html=GENESIS_HTML, overlay=OVERLAY
         need(path not in rows, "duplicate payload path " + path)
         rows[path] = (blob, source)
     # genesis/ is the client bundle: only the built HexGenieOS.html ships (below), not its vendored sources
-    for path, blob in git_tree(scaffold.parent, "scaffold", "usr/lib/hexgenie/scaffold/", drop=("interface/genesis/", "launcher/")):
+    for path, blob in git_tree(scaffold.parent, "scaffold", "usr/lib/hexgenie/scaffold/", drop=("interface/genesis/", "launcher/", *HOST_ONLY)):
         put(path, blob, "scaffold")
     hive_repo = hive.parents[1]
-    for path, blob in git_tree(hive_repo, hive.relative_to(hive_repo).as_posix(), "usr/lib/hexgenie/hive-ai/src/hive/"):
+    for path, blob in git_tree(hive_repo, hive.relative_to(hive_repo).as_posix(), "usr/lib/hexgenie/hive-ai/src/hive/",
+                               drop=HIVE_HOST_ONLY):
         put(path, blob, "hive-ai")
     put("usr/lib/hexgenie/interface/genesis/HexGenieOS.html", html.read_bytes(), "genesis")
     put(ROOM_INSTALL, room_html(room, room_pin), "genesis-room")

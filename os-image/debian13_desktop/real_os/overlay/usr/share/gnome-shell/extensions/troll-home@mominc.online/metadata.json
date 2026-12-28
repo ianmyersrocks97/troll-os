@@ -1,1 +1,1 @@
-{"uuid": "troll-home@mominc.online", "name": "Trollie first", "description": "Start on Trollie's Home Room instead of the GNOME overview.", "shell-version": ["48"], "url": ""}
+{"uuid": "troll-home@mominc.online", "name": "Trollie first", "description": "Start on Trollie's Home Room instead of the GNOME overview, and tell the AI core when another app is full screen.", "shell-version": ["48"], "session-modes": ["user", "unlock-dialog"], "url": ""}

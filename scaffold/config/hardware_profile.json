@@ -195,7 +195,7 @@
     ],
     "faster_whisper_cache": {
       "model_id": "Systran/faster-whisper-small.en",
-      "cache_root": "C:\\Users\\ianmy\\.cache\\huggingface\\hub\\models--Systran--faster-whisper-small.en",
+      "cache_root": "~/.cache/huggingface/hub/models--Systran--faster-whisper-small.en",
       "device": "cpu",
       "compute_type": "int8",
       "offline_load_verified": true

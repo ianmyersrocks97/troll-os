@@ -100,7 +100,7 @@ chroot /t systemctl disable systemd-networkd.service systemd-networkd.socket sys
 chroot /t systemctl disable hexgenie-sway.service 2>/dev/null || true
 chroot /t systemctl enable NetworkManager.service bluetooth.service nftables.service systemd-timesyncd.service gdm3.service \
   hexgenie-apparmor-load.service hexgenie-coordinator.service hexgenie-host-policy.service troll-health.service \
-  troll-door.service troll-door.path troll-accounts.service troll-spare.service
+  troll-door.service troll-door.path troll-accounts.service troll-spare.service troll-scout.socket
 # Trollie opens after login, for every person. GNOME runs underneath.
 chroot /t systemctl --global enable troll-home.service troll-open.socket
 chroot /t dconf update

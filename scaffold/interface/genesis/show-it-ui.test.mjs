@@ -52,6 +52,15 @@ test('scout: the empty state says so and opening the page only reads',async()=>{
   assert.ok(root.text.includes('Punctuation')&&!has(root,'Yes')&&!has(root,'Keep it')&&!has(root,'Remove it'))
   assert.deepEqual(calls.map(c=>c[0]),['showScout'])
 })
+test('scout: without a way to the internet no search and no download is offered, only the reason',async()=>{
+  for(const isKiosk of [()=>false,()=>true]){
+    const asks=async more=>(await open(createScoutPanel,scout({isKiosk,showScout:async()=>({...FOUND,...more})}))).root.text
+    assert.match(await asks({can_look:true}),/look for new models/i)
+    const text=await asks({can_look:false,problem:'The download service is not running.'})
+    assert.ok(text.includes('The download service is not running.'))
+    assert.doesNotMatch(text,/look for new models|download and test|try number/i)
+  }
+})
 test('scout: size, licence, reason and the known obstacle are shown; nothing is approved without a real click on Yes',async()=>{
   const {root,sent}=await open(createScoutPanel,scout())
   for(const s of ['570 MB','Licence: MIT','it would add full stops','I did not download it.'])assert.ok(root.text.includes(s),s)

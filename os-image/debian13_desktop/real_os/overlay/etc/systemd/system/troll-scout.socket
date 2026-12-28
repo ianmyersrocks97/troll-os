@@ -1,0 +1,15 @@
+# The Model Scout's download service starts when someone asks. Only the AI core's group may connect; troll-door.py adds
+# the person at the screen.
+[Unit]
+Description=Troll OS model download service, waiting to be asked
+
+[Socket]
+ListenStream=/run/troll-scout/door.sock
+SocketUser=root
+SocketGroup=hexgenie
+SocketMode=0660
+DirectoryMode=0755
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

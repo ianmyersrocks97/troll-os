@@ -9,6 +9,7 @@ from typing import Any, Callable
 from fastapi import APIRouter, HTTPException, Request
 
 from scaffold.learning.self_tune import SelfTuner, shadow_router
+from scaffold.v4_governance.vram_broker import hear_fullscreen
 
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P0"
@@ -83,6 +84,15 @@ def build_router(tuner: SelfTuner, require_user: Callable[[Request, str], None],
     @router.post("/resume")
     async def resume(request: Request):
         return await act(request, tuner.resume)
+
+    @router.post("/screen")
+    async def screen(request: Request):
+        """From the person's own desktop (the troll-home extension): is another app full screen. No names, nothing stored."""
+        require_user(request, "M3: only the person's own desktop can say this")
+        body = await read_json(request)
+        if set(body) != {"full", "at"} or not hear_fullscreen(body["full"], body["at"]):
+            raise HTTPException(400, "Say only yes or no, and when.")
+        return {"ok": True}
 
     @router.post("/verdict")
     async def verdict(request: Request):
