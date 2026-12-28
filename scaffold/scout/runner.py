@@ -213,8 +213,11 @@ def tables(model, case):
     want = model.inputs.get("pixel_mask")
     mask = [d if isinstance(d, int) else pixels.shape[i + 1] for i, d in enumerate(want.shape)][1:] if want else [1, 1]
     said = model.run(pixel_values=pixels, pixel_mask=np.ones([1, *mask]))
+    if "pred_logits" in said:   # the name in the original DETR code; Transformers calls it logits
+        said.setdefault("logits", said["pred_logits"])
     if not {"logits", "pred_boxes"} <= set(said):
-        raise Unfit("The model does not return boxes in the usual form.")
+        gives = ", ".join(f"{re.sub(r'[^A-Za-z0-9_.-]', '?', k)[:30]} {list(v.shape)}" for k, v in said.items())
+        raise Unfit(f"The model does not return boxes in the usual form. It returns: {gives[:200]}.")
     labels, found = model.labels(), []
     for row, (cx, cy, bw, bh) in zip(softmax(said["logits"][0].astype(np.float64))[:, :-1], said["pred_boxes"][0]):
         if row.max() >= .7:

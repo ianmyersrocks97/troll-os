@@ -2,7 +2,7 @@
 
 The scout reads the ability list for rows that say "NOT READY: needs an AI model", looks for models on
 huggingface.co, rejects unsuitable ones by fixed rules, and offers at most three per need. No model was
-downloaded or run for this report. "Found" does not mean "works".
+downloaded or run for the first report; one trial followed (see Limits). "Found" does not mean "works".
 
 ## What to say
 
@@ -33,7 +33,7 @@ Approvals are a click or a key. A voice cannot approve.
 | HIVE-669 Inbox sorting | MoritzLaurer/mDeBERTa-v3-base-mnli-xnli (ranked second; the first, katanemo/bart-large-mnli, is 1.52 GB and little used) | 1.05 GB | MIT | `8adb042d524ecd5c26d3e3ba0e3fbcf7e2d0864c` | No | Ready |
 | HIVE-670 Find a prop | onnx-community/grounding-dino-tiny-ONNX | 686 MB | Apache-2.0 | `ff690b0a8050566c290287545bd059350f3e9096` | No | Not built |
 | HIVE-716 Find tables | TahaDouaji/detr-doc-table-detection | 159 MB | Apache-2.0 | `14ed1f62a7b71629c187634e565d7abe3273b2c6` | No | Ready |
-| HIVE-717 Table structure | strangelab/table-transformer-structure-recognition-v1.1-all-fp16-onnx | 56 MB | MIT | `662b6214840f634f58e4d93b13ec09bad4bd8f68` | No | Ready |
+| HIVE-717 Table structure | strangelab/table-transformer-structure-recognition-v1.1-all-fp16-onnx | 56 MB | MIT | `662b6214840f634f58e4d93b13ec09bad4bd8f68` | No | Passed 4 of 4 |
 | HIVE-718 Handwriting | Xenova/trocr-small-handwritten | 239 MB | MIT, see note 1 | `02bea33ca09a70e2e2d91140a7e6e1a729606a5b` | No | Not built |
 | HIVE-719 Chart values | google/deplot | 1.05 GB | Apache-2.0 | `6e76d62430da16986be3426bae32301fb9115397` | PyTorch and Transformers | Not built |
 | HIVE-720 Exact passage | optimum/roberta-base-squad2 (lighter: onnx-community/tinyroberta-squad2-ONNX, 315 MB) | 475 MB | CC BY 4.0, credit needed | `db07770d7fa024df076e60947b445b0b3290f8eb` | No | Ready |
@@ -57,8 +57,10 @@ tinyroberta-squad2 lists F1 82.0 on SQuAD 2. The other rows list training data o
 
 ## Limits
 
-- The trials were tested with tiny hand-made models only. No real model has been through one: NOT_RUN.
-- The real download was not run. The storage host names in `door.py` are from memory; a wrong one is refused, not followed.
+- One real model has been through a trial, on 27 Dec 2026 with the owner's yes: HIVE-717, 56 MB, 4 of 4 cases right, offline,
+  each under a second. It is not kept. The other trials were only tested with tiny hand-made models: NOT_RUN on real ones.
+- The storage host names in `door.py` come from huggingface.co/docs/hub/en/models-downloading. They can change; a new one is
+  refused, not followed.
 - Keeping a model records it and makes it available. It does not connect it to the ability's button, so the 13 rows
   still say NOT READY.
 - On Troll OS the core has no network, so the search says "no internet connection" there until the door runs as its

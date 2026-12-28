@@ -95,7 +95,7 @@ def reply(url, code, body=b"", **headers):
 class Site(urllib.request.HTTPSHandler):
     def __init__(self):
         super().__init__()
-        self.models, self.requests, self.redirect, self.fault = {}, [], "https://cdn-lfs.huggingface.co/x", None
+        self.models, self.requests, self.redirect, self.fault = {}, [], "https://us.aws.cdn.hf.co/x", None
 
     def add(self, repo, files, sha=REV, **facts):
         siblings = []
@@ -205,7 +205,7 @@ def test_a_host_outside_the_list_is_refused(tmp_path, site, url):
     assert site.requests == []
 
 
-@pytest.mark.parametrize("where", ["https://evil.example/x", "http://huggingface.co/x", "https://cdn-lfs.huggingface.co/x"])
+@pytest.mark.parametrize("where", ["https://evil.example/x", "http://huggingface.co/x", "https://us.aws.cdn.hf.co/x"])
 def test_a_redirect_off_the_list_is_not_followed(tmp_path, site, where):
     site.https_open = lambda req: site.requests.append(req) or reply(req.full_url, 302, Location=where)
     with pytest.raises(door.Refused, match="outside its fixed list"):
@@ -233,7 +233,7 @@ def test_private_words_never_leave(desk, site, tmp_path):
 def test_every_request_is_logged_without_signed_keys(tmp_path, site):
     d = make_door(tmp_path, site)
     d.search("ner", "", False)
-    d._log("https://cdn-lfs.huggingface.co/a?Signature=KEY", time.monotonic(), status=200, bytes=1)
+    d._log("https://us.aws.cdn.hf.co/a?Signature=KEY", time.monotonic(), status=200, bytes=1)
     lines = (tmp_path / "door/requests.jsonl").read_text().splitlines()
     assert len(lines) == 2 and json.loads(lines[0])["status"] == 200 and "KEY" not in lines[1]
 
@@ -552,12 +552,12 @@ def test_passage_adapter_gives_offsets_or_no_answer(tmp_path):
 
 
 def test_table_adapters(tmp_path):
-    def detr(names, found):
+    def detr(names, found, scores="logits"):
         logits = np.full((1, len(found), len(names) + 1), -9.0)
         for i, (label, _) in enumerate(found):
             logits[0, i, label] = 9
-        return {"model.onnx": onnx([node("Identity", ["l"], "logits"), node("Identity", ["b"], "pred_boxes")],
-                                   {"l": logits, "b": [[b for _, b in found]]}, [("pixel_values", 1, 4)], [("logits", 3), ("pred_boxes", 3)]),
+        return {"model.onnx": onnx([node("Identity", ["l"], scores), node("Identity", ["b"], "pred_boxes")],
+                                   {"l": logits, "b": [[b for _, b in found]]}, [("pixel_values", 1, 4)], [(scores, 3), ("pred_boxes", 3)]),
                 "config.json": labels(*names)}
     pages = checks.cases_for("tables", tmp_path, tmp_path)
     x0, y0, x1, y1 = pages[1]["expect"][0]
@@ -566,7 +566,8 @@ def test_table_adapters(tmp_path):
     drawn = checks.cases_for("structure", tmp_path, tmp_path)
     parts = [(0, box)] * 6 + [(1, box)] * 4 + [(2, box)]
     kinds = ["table row", "table column", "table spanning cell"]
-    assert answer(tmp_path, "structure", detr(kinds, parts), drawn) == [False, True, False, False]
+    for scores in ("logits", "pred_logits"):   # both names are in use for the same output
+        assert answer(tmp_path, "structure", detr(kinds, parts, scores), drawn) == [False, True, False, False]
 
 
 def test_depth_and_style_adapters_with_owner_samples(tmp_path):

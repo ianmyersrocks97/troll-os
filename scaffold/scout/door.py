@@ -33,9 +33,9 @@ DATA_CLASS_MAX = "P2"
 ROUTE = "scout.model_metadata"
 
 API_HOSTS = frozenset({"huggingface.co"})
-# Model files are handed over to these storage hosts. A new one is refused until it is added here.
-FILE_HOSTS = API_HOSTS | {"cdn-lfs.huggingface.co", "cdn-lfs.hf.co", "cdn-lfs-us-1.hf.co", "cdn-lfs-eu-1.hf.co",
-                          "cas-bridge.xethub.hf.co"}
+# Model files are handed over to these storage hosts, as listed on huggingface.co/docs/hub/en/models-downloading
+# (read 27 Dec 2026). A new one is refused until it is added here.
+FILE_HOSTS = API_HOSTS | {"us.aws.cdn.hf.co", "us.gcp.cdn.hf.co", "cdn-lfs-us-1.hf.co", "cdn-lfs-eu-1.hf.co"}
 MAX_REQUESTS, MAX_REPLY, SECONDS, RUN_SECONDS, FILE_SECONDS = 60, 4 << 20, 20, 600, 3 * 3600
 RESULTS = 25
 FRESH = 24 * 3600
