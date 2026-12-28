@@ -1,4 +1,4 @@
-"""HIVE-706..709 on the CPU with a tiny model built here; 710 stays not ready."""
+"""HIVE-706..709 on the CPU with a tiny model built here, and 710."""
 import json
 import os
 
@@ -115,9 +115,56 @@ def test_plain_words_run_through_the_coordinator(tmp_path, model, number, words)
     spoken(tmp_path, number, words, [tmp_path / model])
 
 
-def test_710_says_why_it_is_not_ready():
-    assert "HIVE-710" not in OPERATIONS
-    entry = registry.get_catalog_entry("HIVE-710")
-    assert entry["availability"] == "blocked" and "onnx library" in entry["blocked_reason"]
-    with pytest.raises(ActionError, match="HIVE-710 is not ready: .*onnx library"):
-        routing.resolve_request("Run an example of HIVE-710", {})
+def quantized(tmp_path):
+    pytest.importorskip("onnx")
+    tool = get_tool("HIVE-710")
+    return tool.example(tmp_path)
+
+
+def test_710_names_the_perturbed_layer_and_leaves_the_earlier_one_clean(tmp_path):
+    data = quantized(tmp_path)
+    out = solve(710, tmp_path, data, "quantization-error.json")
+    first, second, last = out["layers_in_model_order"]
+    assert first["tensor"] == "a" and first["relative_error"] == 0 and not first["large"]
+    assert second["tensor"] == out["first_large"] == "b" and second["large"] and last["tensor"] == "y"
+    assert out["unmapped"] == [] and out["inputs"].startswith("repeatable")
+    tamper_is_caught(710, tmp_path, data, "quantization-error.json",
+                     lambda o: o["layers_in_model_order"][1].update(relative_error=0.0, large=False))
+
+
+def test_710_reads_a_real_dynamic_quantization_and_lists_what_it_cannot_match(tmp_path, model):
+    pytest.importorskip("onnx")
+    import onnx
+    from onnxruntime.quantization import quantize_dynamic
+    quantize_dynamic(tmp_path / model, tmp_path / "q.onnx")
+    out = solve(710, tmp_path, {"float_model": model, "quantized_model": "q.onnx"}, "quantization-error.json")
+    assert [x["tensor"] for x in out["layers_in_model_order"]][-1] == "y"
+    assert 0 < out["layers_in_model_order"][-1]["relative_error"] < 0.2
+    renamed = onnx.load_model(tmp_path / model)
+    renamed.graph.node[0].output[0] = renamed.graph.node[1].input[0] = "other_name"
+    (tmp_path / "renamed.onnx").write_bytes(renamed.SerializeToString())
+    folder = job(tmp_path, "renamed")
+    (folder / "renamed.onnx").write_bytes((tmp_path / "renamed.onnx").read_bytes())
+    out = solve(710, folder, {"float_model": model, "quantized_model": "renamed.onnx"}, "quantization-error.json")
+    assert out["unmapped"] == ["a"] and out["first_large"] is None
+
+
+def test_710_refuses_outside_weights_damaged_and_empty_models(tmp_path, model):
+    pytest.importorskip("onnx")
+    import onnx
+    outside = onnx.load_model(tmp_path / model)
+    weights = outside.graph.initializer[0]
+    weights.data_location = onnx.TensorProto.EXTERNAL
+    weights.ClearField("raw_data")
+    entry = weights.external_data.add()
+    entry.key, entry.value = "location", "../secret.bin"
+    (tmp_path / "outside.onnx").write_bytes(outside.SerializeToString())
+    (tmp_path / "bad.onnx").write_bytes((tmp_path / model).read_bytes()[:200])
+    (tmp_path / "empty.onnx").write_bytes(b"")
+    with pytest.raises(ValueError, match="another file"):
+        execute(get_tool("HIVE-710"), {"float_model": "outside.onnx", "quantized_model": model}, tmp_path)
+    for data in ({"float_model": "bad.onnx", "quantized_model": model},
+                 {"float_model": model, "quantized_model": "empty.onnx"}, {}):
+        with pytest.raises(BAD):
+            execute(get_tool("HIVE-710"), data, tmp_path)
+    assert not (tmp_path / "quantization-error.json").exists()

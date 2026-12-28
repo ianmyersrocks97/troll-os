@@ -461,3 +461,5 @@ REQUESTS.update(_SPATIAL)
 
 from scaffold.capabilities.structure_language import REQUESTS as _STRUCTURE
 REQUESTS.update(_STRUCTURE)
+from scaffold.capabilities.library_language import REQUESTS as _LIBRARY
+REQUESTS.update(_LIBRARY)

@@ -103,7 +103,32 @@ def test_the_independent_check_rejects_a_wrong_answer(tmp_path, n, report, key, 
     assert not tool.verify(data, result, tmp_path)
 
 
-def test_703_stays_not_ready_with_its_reason():
-    from scaffold.adapters_factory import catalog_registry as registry
-    entry = registry.get_catalog_entry("HIVE-703")
-    assert not entry["operation"] and "NetworkX" in entry["blocked_reason"]
+def test_703_a_box_has_three_face_down_candidates(tmp_path):
+    pytest.importorskip("networkx")
+    out = run(703, tmp_path, _cube(size=(1, 2, 3)))
+    poses = out["poses"]
+    # resting on the 2x3, 1x3 and 1x2 faces: the center sits half of the remaining side up
+    assert sorted(round(p["center_height"], 6) for p in poses) == [0.5, 1.0, 1.5]
+    assert [p["equivalent_poses"] for p in poses] == [2, 2, 2] and math.isclose(sum(p["chance"] for p in poses), 1)
+    assert poses[0]["center_height"] == pytest.approx(0.5) and out["center_assumed"] == "uniform density"
+
+
+def test_703_refuses_an_open_shell_without_a_center_and_checks_its_own_work(tmp_path):
+    pytest.importorskip("networkx")
+    with pytest.raises(Blocked, match="open"):
+        run(703, tmp_path, open_shell())
+    for bad in ({}, {"mesh": "gone.obj"}):
+        with pytest.raises(ValueError):
+            execute(get_tool("HIVE-703"), bad, tmp_path)
+    folder = tmp_path / "box"
+    folder.mkdir()
+    tool = get_tool("HIVE-703")
+    data = tool.example(folder)
+    result = tool.run(data, folder)
+    assert tool.verify(data, result, folder)
+    path = folder / "resting-poses.json"
+    out = json.loads(path.read_text(encoding="utf-8"))
+    tipped = [[1, 0, 0, 0], [0, 0.8, -0.6, 0], [0, 0.6, 0.8, 0], [0, 0, 0, 1]]
+    out["poses"][0]["transform"] = tipped
+    path.write_text(json.dumps(out), encoding="utf-8")
+    assert not tool.verify(data, result, folder)

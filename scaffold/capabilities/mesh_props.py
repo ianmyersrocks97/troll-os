@@ -1,8 +1,8 @@
-"""HIVE-701, 702, 704, 705: checks on a digital prop before it is placed.
+"""HIVE-701..705: checks on a digital prop before it is placed.
 
 "mesh" is a supplied OBJ or binary STL. Values are in the mesh's own units;
-without "units" they are relative, because no scale is guessed. HIVE-703 needs
-NetworkX and is not built.
+without "units" they are relative, because no scale is guessed. HIVE-703 also
+needs the NetworkX library.
 """
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import struct
 
 from .core import Blocked, Tool
 from .geometry_mesh import _read
+from .libraries import guarded
 from .media_base import checkpoint, number, read_json, target, write_json
 from .room_scan import UNITS, units
 
@@ -73,6 +74,54 @@ def _balance_run(d, root):
     return _report(root, "balance-point.json", {
         "units": units(d), "center_of_mass": mesh.center_mass.tolist(), "volume": float(mesh.volume),
         "assumes": "uniform density"})
+
+
+# --- 703 resting orientations ---
+def _fingerprint(points, center):
+    """Heights and distances from the upright line through the center: the same for any spin about it."""
+    import numpy as np
+    offset = points - center
+    rows = np.round(np.c_[points[:, 2], np.hypot(offset[:, 0], offset[:, 1])], 5)
+    return tuple(map(tuple, rows[np.lexsort(rows.T)].tolist()))
+
+
+@guarded(703, "mesh")
+def _poses_run(d, root):
+    import numpy as np
+    from trimesh.poses import compute_stable_poses
+    given_center = d.get("center_of_mass")
+    mesh = _solid(root, d.get("mesh")) if given_center is None else _load(root, d.get("mesh"))
+    if given_center is None:
+        center = mesh.center_mass
+    else:
+        if type(given_center) is not list or len(given_center) != 3:
+            raise ValueError("A center of mass is three numbers: x, y, z.")
+        center = np.array([number(v, -1e7, 1e7) for v in given_center], float)
+    if len(mesh.convex_hull.vertices) > 5000:
+        raise Blocked("The outer hull has over 5000 corners. Simplify the mesh first.")
+    checkpoint()
+    transforms, chances = compute_stable_poses(mesh, center_mass=center, sigma=0.0, n_samples=1, threshold=0.0)
+    checkpoint()
+    size = float(np.ptp(mesh.vertices, axis=0).max())
+    found = {}
+    for transform, chance in zip(np.asarray(transforms), np.asarray(chances)):
+        placed = mesh.convex_hull.vertices @ transform[:3, :3].T + transform[:3, 3]
+        seat = transform[:3, :3] @ center + transform[:3, 3]
+        # ponytail: mirror-image poses of a lopsided prop share a fingerprint and are merged
+        print_ = _fingerprint(placed / size, seat / size)
+        if print_ in found:
+            found[print_]["chance"] += float(chance)
+            found[print_]["equivalent_poses"] += 1
+        else:
+            found[print_] = {"chance": float(chance), "equivalent_poses": 1, "transform": transform.tolist(),
+                             "down": (-transform[2, :3]).tolist(), "center_height": float(seat[2])}
+    if not found:
+        raise Blocked("No steady resting pose was found for this mesh.")
+    return _report(root, "resting-poses.json", {
+        "units": units(d), "center_of_mass": center.tolist(),
+        "center_assumed": "uniform density" if given_center is None else "as supplied",
+        "poses": sorted(found.values(), key=lambda p: (-p["chance"], p["center_height"])),
+        "note": "A tipping estimate on a flat virtual surface; friction and knocks are not modelled."})
 
 
 # --- 704 inertia ---
@@ -214,6 +263,54 @@ def _balance_check(d, result, root):
                 and np.allclose(out["center_of_mass"], center, atol=size * 1e-6))
 
 
+def _hull2d(points):
+    """Corners of the outline around flat points, counter-clockwise."""
+    def half(rows):
+        out = []
+        for p in rows:
+            while len(out) > 1 and ((out[-1][0] - out[-2][0]) * (p[1] - out[-2][1])
+                                    <= (out[-1][1] - out[-2][1]) * (p[0] - out[-2][0])):
+                out.pop()
+            out.append(p)
+        return out[:-1]
+
+    ordered = sorted(map(tuple, points.tolist()))
+    return half(ordered) + half(ordered[::-1])
+
+
+def _poses_check(d, result, root):
+    """Each pose touches the table and holds its center of mass above what touches."""
+    import numpy as np
+    out = read_json(root / "resting-poses.json")
+    faces = _triangles(root, d["mesh"])
+    points = faces.reshape(-1, 3)
+    center = np.array(d["center_of_mass"], float) if "center_of_mass" in d else _integrals(faces)[1]
+    size = float(np.ptp(points, axis=0).max())
+    if not np.allclose(out["center_of_mass"], center, atol=size * 1e-6) or not out["poses"]:
+        return False
+    seen = set()
+    for pose in out["poses"]:
+        transform = np.array(pose["transform"])
+        turn = transform[:3, :3]
+        placed = points @ turn.T + transform[:3, 3]
+        seat = turn @ center + transform[:3, 3]
+        if (not np.allclose(turn @ turn.T, np.eye(3), atol=1e-6) or np.linalg.det(turn) < 0
+                or abs(placed[:, 2].min()) > size * 1e-5
+                or not np.allclose(pose["down"], -turn[2], atol=1e-9)
+                or abs(seat[2] - pose["center_height"]) > size * 1e-6):
+            return False
+        foot = _hull2d(np.round(placed[placed[:, 2] < size * 1e-5][:, :2] / size, 7))
+        if len(foot) < 3:
+            return False
+        spot = seat[:2] / size
+        for (ax, ay), (bx, by) in zip(foot, foot[1:] + foot[:1]):
+            if (bx - ax) * (spot[1] - ay) - (by - ay) * (spot[0] - ax) < -1e-5:
+                return False
+        seen.add(_fingerprint(np.unique(np.round(placed / size, 7), axis=0), seat / size))
+    return (len(seen) == len(out["poses"]) and all(p["chance"] >= 0 for p in out["poses"])
+            and sum(p["chance"] for p in out["poses"]) <= 1 + 1e-6)
+
+
 def _inertia_check(d, result, root):
     import numpy as np
     out = read_json(root / "inertia.json")
@@ -283,6 +380,10 @@ def _balance_example(root):
     return {"mesh": _write_obj(root, _cube((3, 4, 5)))}
 
 
+def _poses_example(root):
+    return {"mesh": _write_obj(root, _cube(size=(1, 2, 3)))}
+
+
 def _inertia_example(root):
     return {"mesh": _write_obj(root, _cube(size=(1, 1, 1))), "units": "m", "density": 1000}
 
@@ -301,6 +402,10 @@ TOOLS = [
     Tool(702, _balance_run, _balance_example, _balance_check, scope="bounded",
          limits=_BOUND + " Closed meshes only, uniform density; overlapping bodies count twice and inward "
          "facing ones count as cavities.", aliases=("virtual balance point",)),
+    Tool(703, _poses_run, _poses_example, _poses_check, scope="bounded",
+         limits=_BOUND + " The mesh must be closed unless a center of mass is supplied. Poses come from the "
+         "outer hull on a flat surface; no friction or knocks.",
+         aliases=("resting orientation shortlist",)),
     Tool(704, _inertia_run, _inertia_example, _inertia_check, scope="bounded",
          limits=_BOUND + " Closed meshes only, one uniform density. A digital estimate, not a physical rating.",
          aliases=("rotation resistance estimate",)),

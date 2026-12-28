@@ -1,8 +1,8 @@
-"""HIVE-706..709: measure and tune small ONNX models with ONNX Runtime, on the CPU only.
+"""HIVE-706..710: measure and tune small ONNX models with ONNX Runtime, on the CPU only.
 
 The graphics card is never asked for. Every time reported here is measured in
-this run, and none of it applies to GGUF or LM Studio models. HIVE-710 needs the
-onnx library, which is not installed, so it is deliberately not offered.
+this run, and none of it applies to GGUF or LM Studio models. HIVE-710 also needs
+the onnx library.
 """
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ import onnxruntime as ort
 
 from .core import Blocked, Tool
 from .execution import cancelled, stopped
+from .libraries import guarded
 from .planning import amount, given
 from .productivity_base import digest, entries, integer, load, report, require, source, target, write
 
@@ -341,6 +342,139 @@ def _check_contention(data, result, root):
             and (out["best"] in out["meet_target"] if out["meet_target"] else out["best"] is None))
 
 
+# 710 ----------------------------------------------------------------------
+# names a quantizer gives the float value that stands in for an original tensor
+_STANDS_IN = ("", "_DequantizeLinear_Output", "_dequantized")
+
+
+def _refuse_outside_data(message):
+    """No tensor anywhere in the model may point at another file."""
+    if message.DESCRIPTOR.name == "TensorProto" and (message.data_location == 1 or message.external_data):
+        raise ValueError("The model keeps weights in another file. Choose a self-contained ONNX file.")
+    for field, value in message.ListFields():
+        if field.type == field.TYPE_MESSAGE:
+            for item in ([value] if hasattr(value, "ListFields") else value):
+                if hasattr(item, "ListFields"):
+                    _refuse_outside_data(item)
+
+
+def _opened(root, name):
+    """The model, and every float tensor its steps produce made visible as an output."""
+    import onnx
+    try:
+        model = onnx.load_model_from_string(_model(root, name))
+        _refuse_outside_data(model)
+        require(all(n.domain in ("", "ai.onnx") for n in model.graph.node) and not model.functions,
+                "Models with vendor-only operators cannot be independently checked, so they are refused.")
+        require(0 < len(model.graph.node) <= 2000, "The model needs 1 to 2000 steps.")
+        graph = onnx.shape_inference.infer_shapes(model).graph
+    except ValueError:
+        raise
+    except Exception:  # noqa: BLE001
+        raise ValueError("The model could not be read. Choose a complete ONNX file.") from None
+    known = {v.name: v for v in (*graph.value_info, *graph.output)}
+    floats = (onnx.TensorProto.FLOAT, onnx.TensorProto.DOUBLE, onnx.TensorProto.FLOAT16)
+    order = [o for n in model.graph.node for o in n.output
+             if o in known and known[o].type.tensor_type.elem_type in floats]
+    listed = {o.name for o in model.graph.output}
+    model.graph.output.extend(known[o] for o in order if o not in listed)
+    return model, order
+
+
+def _relative_error(want, got):
+    want, got = np.asarray(want, np.float64), np.asarray(got, np.float64)
+    return float(np.linalg.norm(want - got) / (np.linalg.norm(want) + 1e-12))
+
+
+@guarded(710, "models or inputs")
+def quantization_error(data, root):
+    d = given(root, data)
+    limit = amount(d.get("threshold", 0.05), 1e-6, 10)
+    sides = {}
+    for side, field in (("float", "float_model"), ("quantized", "quantized_model")):
+        model, order = _opened(root, d[field])
+        sides[side] = (_session(model.SerializeToString(), "none"), order)
+    (plain, order), (small, others) = sides["float"], sides["quantized"]
+    feeds = _feeds(plain, d, integer(d.get("batch", 1), 1, 1024))
+    require({i.name for i in small.get_inputs()} == set(feeds), "The two models take differently named inputs.")
+    values = {}
+    for side, session in (("float", plain), ("quantized", small)):
+        values[side] = dict(zip([o.name for o in session.get_outputs()], _run(session, feeds)))
+    layers, unmapped = [], []
+    for name in order:
+        stand_in = next((name + end for end in _STANDS_IN if name + end in others), None)
+        if stand_in is None:
+            unmapped.append(name)
+            continue
+        want, got = values["float"][name], values["quantized"][stand_in]
+        if want.shape != got.shape:
+            unmapped.append(name)
+            continue
+        error = _relative_error(want, got)
+        require(np.isfinite(error), "A model produced values that are not numbers.")
+        layers.append({"tensor": name, "compared_with": stand_in, "relative_error": error, "large": error > limit})
+    require(layers, "No tensor of the two models could be matched by name.")
+    return {"files": [report(root, "quantization-error", {
+        "threshold": limit, "layers_in_model_order": layers,
+        "first_large": next((x["tensor"] for x in layers if x["large"]), None),
+        "worst": max(layers, key=lambda x: x["relative_error"])["tensor"], "unmapped": unmapped,
+        "inputs": "supplied" if "inputs" in d else "repeatable random values, not your real data",
+        "provider": "CPU",
+        "note": "Error is the size of the difference divided by the size of the float tensor. An error carries "
+                "into later layers, so look at the first large one. Integer arithmetic differs between "
+                "processors by about 0.01."})]}
+
+
+def _check_quantization(data, result, root):
+    """Run both models again with the ONNX reference evaluator, a separate implementation.
+
+    ONNX Runtime's integer kernels can saturate on some processors, so the two
+    may differ by about a hundredth; a wrong report differs by far more.
+    """
+    from onnx.reference import ReferenceEvaluator
+    d, out = given(root, data), load(root, "quantization-error.json")
+    seen = []
+    for field in ("float_model", "quantized_model"):
+        model, order = _opened(root, d[field])
+        feeds = _feeds(_session(model.SerializeToString(), "none"), d, d.get("batch", 1))
+        # ponytail: the evaluator lacks the old quantize steps; a model needing other old meanings fails closed
+        if any(n.op_type in ("QuantizeLinear", "DequantizeLinear") for n in model.graph.node):
+            for opset in model.opset_import:
+                if opset.domain in ("", "ai.onnx"):
+                    opset.version = max(opset.version, 19)
+        names = [o.name for o in model.graph.output]
+        try:
+            seen.append((order, dict(zip(names, ReferenceEvaluator(model).run(None, feeds)))))
+        except Exception:  # noqa: BLE001 - a result that cannot be rechecked is not proven
+            return False
+    (order, plain), (_, small) = seen
+    for line in out["layers_in_model_order"]:
+        error = _relative_error(plain[line["tensor"]], small[line["compared_with"]])
+        if abs(error - line["relative_error"]) > 0.02 + 0.05 * error or line["large"] != (
+                line["relative_error"] > out["threshold"]):
+            return False
+    mapped = [x["tensor"] for x in out["layers_in_model_order"]]
+    return (sorted(mapped + out["unmapped"]) == sorted(order)
+            and out["first_large"] == next((x["tensor"] for x in out["layers_in_model_order"] if x["large"]), None))
+
+
+def _quantization_example(root):
+    """The tiny model, and a copy whose second weight table is rounded very coarsely."""
+    import onnx
+    from onnx import numpy_helper
+    model = onnx.load_model_from_string(tiny_model(hidden=32))
+    weights = next(w for w in model.graph.initializer if w.name == "down")
+    values = numpy_helper.to_array(weights)
+    step = float(np.abs(values).max()) / 2
+    weights.CopyFrom(numpy_helper.from_array(np.round(values / step).astype(np.int8), "down_q"))
+    model.graph.initializer.extend([numpy_helper.from_array(np.float32(step), "down_step"),
+                                    numpy_helper.from_array(np.int8(0), "down_zero")])
+    model.graph.node.insert(0, onnx.helper.make_node("DequantizeLinear", ["down_q", "down_step", "down_zero"],
+                                                     ["down"]))
+    return {"float_model": write(root, "float.onnx", tiny_model(hidden=32)),
+            "quantized_model": write(root, "quantized.onnx", model.SerializeToString()), "batch": 4}
+
+
 # ----------------------------------------------------------------------
 def _sample(**settings):
     return lambda root: {"model": write(root, "tiny.onnx", tiny_model()), **settings}
@@ -359,4 +493,8 @@ TOOLS = (
     Tool(709, cpu_contention, _sample(target_ms=1000, calls=10, threads=[1, 2]), _check_contention, scope="bounded",
          limits="CPU only, one and two copies of one model. Voice and other apps are not in the test.",
          aliases=("find the best cpu threads for this model", "test cpu contention for this model")),
+    Tool(710, quantization_error, _quantization_example, _check_quantization, scope="bounded",
+         limits="CPU only, two self-contained ONNX files up to 8 MiB with standard operators. Tensors are "
+         "matched by name; the rest are listed as unmapped.",
+         aliases=("quantization error localization",)),
 )
