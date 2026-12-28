@@ -251,13 +251,37 @@ def core(method, path, body=None):
     return text if path.endswith("/output") else json.loads(text)
 
 
-def libs():
+def as_core(code, t):
     """In the core's own seal: its user, its AppArmor profile, its Python switches."""
+    p = subprocess.run(["runuser", "-u", "hexgenie", "--", "env", "HOME=" + CORE, "TMPDIR=/run/hexgenie/tmp", "HIVE_FLIGHT_ROOT=off",
+                        "aa-exec", "-p", "hexgenie-coordinator", "--", "/usr/bin/python3", "-IBc", code],
+                       capture_output=True, text=True, timeout=t, cwd="/")
+    return json.loads(p.stdout.splitlines()[-1]) if p.returncode == 0 else {"error": p.stderr[-600:]}
+
+
+ROWS = """
+import json, tempfile
+from pathlib import Path
+from scaffold.capabilities.execution import execute
+from scaffold.capabilities.operations import OPERATIONS, get_tool, unavailable
+bad = {}
+for n in range(621, 721):
+    k = f"HIVE-{n}"
+    try:
+        if k not in OPERATIONS or unavailable(get_tool(k)):
+            bad[k] = "needs a model"; continue
+        with tempfile.TemporaryDirectory() as d:
+            execute(get_tool(k), get_tool(k).example(Path(d)), Path(d))
+    except Exception as e:
+        bad[k] = repr(e)[:160]
+print(json.dumps(bad))
+"""
+
+
+def libs():
     code = ("import importlib, json; print(json.dumps({n: [str(getattr(m, '__version__', '')), m.__file__] for n in %r "
             "for m in [importlib.import_module(n)]}))" % (LIBS,))
-    p = subprocess.run(["runuser", "-u", "hexgenie", "--", "env", "HOME=" + CORE, "aa-exec", "-p", "hexgenie-coordinator", "--",
-                        "/usr/bin/python3", "-IBc", code], capture_output=True, text=True, timeout=300, cwd="/")
-    return json.loads(p.stdout) if p.returncode == 0 else {"error": p.stderr[-600:]}
+    return as_core(code, 300)
 
 
 def ability():
@@ -325,7 +349,7 @@ def refused():
     return [[*r, got.get(f"up-{i}")] for i, r in enumerate(rows)]
 
 
-def update():
+def update(first):
     u = {}
 
     def step(name, fn):
@@ -336,6 +360,8 @@ def update():
 
     step("flight_at_start", flight)
     step("libs", libs)
+    if first:
+        step("rows", lambda: as_core(ROWS, 900))
     step("tuning", tuning)
     step("ability", ability)
     step("scout", scout)
@@ -365,7 +391,7 @@ def main():
     r["nvidia_files"] = sh("modinfo -F version nvidia; ls /lib/firmware/nvidia")
     r["nvidia_load"] = sh("modprobe nvidia; dmesg | grep -i nvidia | tail -4")
     r["home"] = home()
-    r["update"] = update()
+    r["update"] = update(not r["kept_from_last_start"])
     r["storage"] = sh("lsblk -dnro TYPE \"$(findmnt -no SOURCE /state)\"; df -B1 --output=size /state | tail -1; "
                       "lsblk -dnro FSTYPE /dev/disk/by-partlabel/HEXGENIE_STATE; ls /boot/first-start 2>&1")
     # Filling the second slot is slow on purpose. Wait for it, then report how GRUB would choose next time.

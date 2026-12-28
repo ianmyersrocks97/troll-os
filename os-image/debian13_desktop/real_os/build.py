@@ -181,6 +181,9 @@ def home_checks(d):
     }
 
 
+NEED_MODEL = (*range(663, 671), *range(716, 721))  # the rows of 621 to 720 that wait for a model
+
+
 def update_checks(proofs):
     """The update of 28 December, over every start that reported. What was saved in one start must be there in the next."""
     U = [(p or {}).get("update") or {} for p in proofs]
@@ -216,6 +219,7 @@ def update_checks(proofs):
     return {
         "new_libraries_in_the_core": every(libs),
         "new_ability_runs": every(label),
+        "all_new_abilities_run_their_example": bool(U) and U[0].get("rows") == {f"HIVE-{n}": "needs a model" for n in NEED_MODEL},
         "self_tuning_page_open": every(lambda u: shows(u, "page_tuning", "Self-tuning is paused", "What I may tune")),
         "scout_page_open": every(lambda u: shows(u, "page_scout", door, "What I am looking for", "Punctuat")),
         "scout_says_why_at_once": every(lambda u: door in (u.get("scout") or {}).get("says", "") and u["scout"].get("seconds", 99) < 30),
