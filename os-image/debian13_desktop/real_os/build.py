@@ -181,7 +181,9 @@ def home_checks(d):
     }
 
 
-NEED_MODEL = (*range(663, 671), *range(716, 721))  # the rows of 621 to 720 that wait for a model
+# the rows of 621 to 720 that cannot run in this image, and why
+WAITING = {**{f"HIVE-{n}": "needs a model" for n in (*range(663, 671), *range(716, 721))},
+           **{f"HIVE-{n}": "needs the Windows browser pack" for n in range(656, 661)}}
 
 
 def update_checks(proofs):
@@ -219,12 +221,12 @@ def update_checks(proofs):
     return {
         "new_libraries_in_the_core": every(libs),
         "new_ability_runs": every(label),
-        "all_new_abilities_run_their_example": bool(U) and U[0].get("rows") == {f"HIVE-{n}": "needs a model" for n in NEED_MODEL},
+        "all_new_abilities_run_their_example": bool(U) and U[0].get("rows") == WAITING,
         "self_tuning_page_open": every(lambda u: shows(u, "page_tuning", "Self-tuning is paused", "What I may tune")),
         "scout_page_open": every(lambda u: shows(u, "page_scout", door, "What I am looking for", "Punctuat")),
         "scout_says_why_at_once": every(lambda u: door in (u.get("scout") or {}).get("says", "") and u["scout"].get("seconds", 99) < 30),
         "page_reads_only_its_list": every(lambda u: [r[-1] for r in u.get("refused") or []] == [False] * 4 + [True]),
-        "home_room_opens_again": every(lambda u: (u.get("home_again") or {}).get("old_page") is False and u["home_again"].get("frames", 0) > 0),
+        "home_room_opens_again": every(lambda u: (u.get("home_again") or {}).get("old_page") is False and u["home_again"].get("room") is True),
         "tuning_setting_kept": len(U) > 1 and [tuning(u).get("paused_at_start") for u in U] == [False] + [True] * (len(U) - 1)
         and tuning(U[0]).get("saved") is True and every(lambda u: tuning(u).get("paused") is True),
         "flight_record_kept": flight(),

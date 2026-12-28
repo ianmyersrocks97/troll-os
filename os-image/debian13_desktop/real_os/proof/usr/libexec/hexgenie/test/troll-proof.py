@@ -260,8 +260,10 @@ def as_core(code, t):
 
 
 ROWS = """
-import json, tempfile
+import json, sys, tempfile
 from pathlib import Path
+from scaffold import hive_root
+sys.path.insert(0, str(hive_root.HIVE_SRC))  # as the core itself does when it starts
 from scaffold.capabilities.execution import execute
 from scaffold.capabilities.operations import OPERATIONS, get_tool, unavailable
 bad = {}
@@ -273,7 +275,7 @@ for n in range(621, 721):
         with tempfile.TemporaryDirectory() as d:
             execute(get_tool(k), get_tool(k).example(Path(d)), Path(d))
     except Exception as e:
-        bad[k] = repr(e)[:160]
+        bad[k] = "needs the Windows browser pack" if "approved Windows Chrome" in str(e) else repr(e)[:160]
 print(json.dumps(bad))
 """
 
@@ -328,13 +330,12 @@ def kiosk_page(name, words, body, want):
 
 
 def home_again():
-    """The word home, typed: the page that was open is gone and the room is drawing."""
+    """The word home, typed: the page that was open is gone and the room is back. It draws only when something moves."""
     gate("document.getElementById('command').focus();1")
     serial("HX_TROLL_KEY:h o m e ret")
     time.sleep(12)
-    look = lambda: json.loads(gate("JSON.stringify([!!document.getElementById('hgScout'),(window.genieRoom||{}).frames||0])"))
-    a = look(); time.sleep(5); b = look()
-    return {"old_page": b[0], "frames": b[1] - a[1]}
+    return json.loads(gate("JSON.stringify({old_page:!!document.getElementById('hgScout'),"
+                           "room:/World tree/i.test(document.body.innerText)&&/View scene/i.test(document.body.innerText)})"))
 
 
 def refused():
