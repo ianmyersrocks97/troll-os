@@ -62,7 +62,7 @@ _CALL_SCHEMA = {"type":"object", "properties":{"action":{"type":"string", "enum"
 def blocked_reason(n):
     if n in _MODEL_GAPS:
         return _SPECS[n][1]
-    if os.name != "nt" and n == 410:
+    if os.name != "nt" and n in (410, 411, 418):
         return creator.blocked_reason("qwen3-reranker-0.6b")
     if os.name != "nt" and n != 408 and n not in (414,416):
         return "This operation needs an independently admitted model pack or device driver for this system."
@@ -85,6 +85,41 @@ def _call_choice(answer):
     value = parse_strict_json(answer.encode("utf-8"))
     require(type(value) is dict and set(value) == {"action"} and value["action"] in _ACTIONS)
     return _ACTIONS[value["action"]]
+
+
+_LOCAL_RANKER = "qwen3-reranker-0.6b"
+# The three strings are the whole candidate set. Never interpret a document
+# or the request as code, or turn the winning label into an executed job.
+_CHOICES = (
+    ("image_to_mesh", "Turn a photo or picture of an object into a 3D model or mesh."),
+    ("ocr", "Read a sign or label and extract the printed text from an image."),
+    ("timer", "Set a countdown timer for a specified number of seconds or minutes."),
+)
+
+
+def _choice_report(scores):
+    docs = [doc for _, doc in _CHOICES]
+    require(type(scores) is list and len(scores) == len(docs))
+    order = sorted(range(len(scores)), key=scores.__getitem__, reverse=True)
+    require(creator.valid("rerank", json.dumps({"scores": scores, "ranking": order}).encode(),
+                          {"documents": docs}))
+    if scores[order[0]] < .5 or scores[order[0]] - scores[order[1]] < .1:
+        raise Blocked("I couldn't choose confidently. Ask for a 3D model, printed text or a countdown.")
+    action = {"action": _CHOICES[order[0]][0]}
+    target = _call_choice(json.dumps(action))
+    return {"model": _LOCAL_RANKER, "method": "closed candidate ranking", "scores": scores,
+            "candidates": [key for key, _ in _CHOICES], "call": action, "suggestion": target,
+            "executed": False, "notice": "Suggestion only. Check availability before requesting this tool."}
+
+
+def _rank_choice(d, root):
+    q = _query(d)
+    if len(q) > 512:
+        raise ValueError("Use up to 512 characters for a local tool suggestion.")
+    settings = {"query": q, "documents": [doc for _, doc in _CHOICES]}
+    ranked = creator.invoke(_LOCAL_RANKER, settings, root, stop=cancelled)
+    require(creator.valid("rerank", ranked, settings))
+    return _choice_report(json.loads(ranked)["scores"])
 
 
 def _trial(n,d,root):
@@ -212,6 +247,8 @@ def _work(n,d,root):
     reason = blocked_reason(n)
     if reason:
         raise Blocked(reason)
+    if os.name != "nt" and n in (411,418):
+        return _rank_choice(d,root)
     if n in _LIVE:
         return _trial(n,d,root)
     if n == 408:
@@ -254,6 +291,10 @@ def _run(n,d,root):
 
 def _verify(n,d,result,root):
     body = load(root,result["files"][0])
+    if os.name != "nt" and n in (411,418):
+        expected = _choice_report(body["scores"])
+        require(body == expected and body["executed"] is False)
+        return d != _example(n,root) or body["suggestion"] == ("triposr" if n == 411 else "tesseract-5.4-eng")
     if n in _LIVE:
         residency = body["residency"]
         require(body["model"] == _MODEL and residency["rss_bytes"] > 0 and residency["servers"] == 1
