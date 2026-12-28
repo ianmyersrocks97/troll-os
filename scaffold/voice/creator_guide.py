@@ -31,7 +31,7 @@ grammar creative;
 <teen> = ten | eleven | twelve | thirteen | fourteen | fifteen | sixteen | seventeen | eighteen | nineteen;
 <tens> = twenty | thirty | forty | fifty | sixty | seventy | eighty | ninety;
 <small> = <digit> | <teen> | <tens> [<digit>];
-<number> = <small> | (one | two | three | four | five | six) hundred [[and] <small>];
+<number> = <small> | (one | two | three | four | five | six | seven) hundred [[and] <small>];
 <color> = blue | gold | yellow | red | white | purple | green | pink | orange | black | coral | lavender | crimson | violet | teal;
 <view> = (two | three) (d | dimensional);
 <flower> = [<view>] [<color>] (rose | road | robe | rope | roll | nose | pose | toast | house | bird | horse) [with <small> petals];
@@ -40,7 +40,9 @@ grammar creative;
 <example> = (run | show) (an example of | a demo of) tool [number] <number>;
 <veto> = [please] (stop | cancel | no | never | [i] (do not | don't) [want [you to]] | without | [do not] use | read [aloud] [the words] | could you | can you | (why | when | how) (do | can | would) i);
 <extra> = (then | and | after | but | or) [then] (open | send | put | delete | post | show | print | run | start | publish | make | draw | create | save) [it | this | that];
-<ask> = [please] (((create | make | draw) (a <flower> | a <scene> | <sound>)) | <example>);
+<math> = (calculate | what is) <number> (plus | minus | times | divided by) <number>;
+<app> = (open | launch) [the] (settings | files | terminal | text editor | system monitor);
+<ask> = [please] (((create | make | draw) (a <flower> | a <scene> | <sound>)) | <example> | <math> | <app>);
 public <request> = <ask> [<extra>] | <veto> [<ask>];
 """
 
@@ -92,6 +94,8 @@ _MUSIC = re.compile(_CREATE + r"(?:(?:a|an|some) )?(?:(?:gentle|dark|upbeat|drea
                    r"(?:music|instrumental|loop|song|beat|soundtrack)(?: at " + _COUNT + r" beats per minute)?"
                    r"(?: for " + _COUNT + r" seconds)?")
 _EXAMPLE = re.compile(_SAY + r"(?:run|show) (?:an example|a demo) of tool (?:number )?" + _COUNT)
+_ARITHMETIC = re.compile(_SAY + r"(?:calculate|what is) " + _COUNT + r" (?:plus|minus|times|divided by) " + _COUNT)
+_OPEN = re.compile(_SAY + r"(?:open|launch) (?:the )?(?:settings|files|terminal|text editor|system monitor)")
 
 
 def suggestion(result: bytes, *, desktop=False) -> str:
@@ -114,7 +118,10 @@ def suggestion(result: bytes, *, desktop=False) -> str:
             if _APP.fullmatch(words):
                 return words
             raise ValueError
-        for pattern, bounds in ((_FLOWER, ((5, 36),)), (_MUSIC, ((45, 200), (2, 90))), (_EXAMPLE, ((1, 620),))):
+        if _OPEN.fullmatch(words):
+            return words
+        for pattern, bounds in ((_FLOWER, ((5, 36),)), (_MUSIC, ((45, 200), (2, 90))),
+                                (_EXAMPLE, ((1, 720),)), (_ARITHMETIC, ((1, 799), (1, 799)))):
             match = pattern.fullmatch(words)
             if match and all(word is None or low <= spoken_integer(word) <= high
                              for word, (low, high) in zip(match.groups(), bounds, strict=True)):

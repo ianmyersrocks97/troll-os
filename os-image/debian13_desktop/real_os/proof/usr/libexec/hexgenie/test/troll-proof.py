@@ -344,6 +344,27 @@ print(json.dumps(bad))
 """
 
 
+SPEECH = """
+import json, sys, tempfile
+from pathlib import Path
+from scaffold import hive_root
+sys.path.insert(0, str(hive_root.HIVE_SRC))
+from scaffold.coordinator import operation_intent
+from scaffold.voice.local_speech import readiness
+report = {"pack": readiness()}
+for key in ("HIVE-334", "HIVE-408"):
+    try:
+        job = operation_intent.resolve_request("Run an example of " + key, {})["params"]
+        with tempfile.TemporaryDirectory() as tmp:
+            if job.get("key") == key and job.get("example") is True:
+                result = operation_intent.run(job, Path(tmp), lambda: False)
+                report[key] = result.is_file() and result.stat().st_size > 0
+    except Exception as exc:
+        report[key] = str(exc)[:160]
+print(json.dumps(report))
+"""
+
+
 def libs():
     code = ("import importlib, json; print(json.dumps({n: [str(getattr(m, '__version__', '')), m.__file__] for n in %r "
             "for m in [importlib.import_module(n)]}))" % (LIBS,))
@@ -799,6 +820,8 @@ def update(first):
 
     step("flight_at_start", flight)
     step("libs", libs)
+    if Path("/usr/share/hexgenie/local-tools.lock").is_file():
+        step("speech", lambda: as_core(SPEECH, 180))
     if first:
         step("rows", lambda: as_core(ROWS, 900))
     if first:

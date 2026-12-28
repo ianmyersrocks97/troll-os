@@ -14,9 +14,12 @@ class AppRequests(unittest.TestCase):
         window._open_app = Mock()
         for words, query in (("Open Settings", "Settings"), ("Hey Trollie, pull up my files", "Files"),
                              ("Could you open the web browser please?", "Firefox"), ("Open apps", "")):
-            self.assertTrue(window._app_review(words))
+            self.assertTrue(window._app_review(words, "keyboard"))
+            window._open_first()  # repeated key press before release
             window._apps_find.set_text.assert_called_with(query)
         for words in ("Don't open Settings", "Open the PDF", "Open Settings and Files", "Launch ./test"):
-            self.assertFalse(window._app_review(words))
+            self.assertFalse(window._app_review(words, "pointer"))
         self.assertEqual(window._show_apps.call_count, 4)
         window._open_app.assert_not_called()
+        self.assertTrue(window._app_review("Hey, open settings", "pointer"))
+        self.assertFalse(window._apps_wait_release)

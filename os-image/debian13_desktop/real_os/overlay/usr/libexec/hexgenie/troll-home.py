@@ -83,7 +83,7 @@ def tell_scout(confirm):
 def app_query(request):
     """Search only. A separate user action in Apps is required for every launch."""
     match = re.fullmatch(
-        r"(?:(?:hey|yo) )?(?:trollie,? )?(?:(?:can|could|would) you )?(?:please )?"
+        r"(?:(?:hey|yo),? )?(?:trollie,? )?(?:(?:can|could|would) you )?(?:please )?"
         r"(?:open|launch|pull up|take me to|bring up|start) (?:the )?"
         r"(?:system |my )?(settings|files|terminal|firefox|text editor|system monitor|"
         r"disk utility|disks|web browser|file manager|apps|applications)(?: app)?(?: please| real quick)?[.?!]?",
@@ -103,6 +103,8 @@ def with_apps(base, sock):
             super().__init__(Gtk, GLib, parent, *rest)
             self._apps_note = Gtk.Label(label="Finding your apps...", xalign=0, wrap=True)
             self._apps_find = Gtk.SearchEntry(placeholder_text="Find an app")
+            self._apps_wait_release = False
+            self._apps_find.connect("key-release-event", self._app_key_up)
             self._apps_list = Gtk.ListBox(activate_on_single_click=True)
             self._apps_list.set_filter_func(lambda row: self._apps_find.get_text().casefold() in row.app["name"].casefold())
             self._apps_find.connect("changed", lambda *_: self._apps_list.invalidate_filter())
@@ -131,10 +133,17 @@ def with_apps(base, sock):
 
             threading.Thread(target=run, daemon=True, name="troll-open").start()
 
-        def _app_review(self, request):
+        def _app_key_up(self, entry, event):
+            from gi.repository import Gdk
+            if event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space):
+                self._apps_wait_release = False
+            return False
+
+        def _app_review(self, request, modality):
             query = app_query(request)
             if query is None:
                 return False
+            self._apps_wait_release = modality == "keyboard"
             self._apps_find.set_text(query)
             self._show_apps()
             return True
@@ -158,6 +167,8 @@ def with_apps(base, sock):
 
         def _open_first(self):
             """Enter in the search box: a name that starts with the text wins over one that only contains it."""
+            if getattr(self, "_apps_wait_release", False):
+                return
             text = self._apps_find.get_text().casefold()
             found = [r.app for r in self._apps_list.get_children() if text in r.app["name"].casefold()]
             if text and found:

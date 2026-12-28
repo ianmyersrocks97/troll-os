@@ -260,6 +260,12 @@ def update_checks(proofs):
         rows = u.get("libs") or {}
         return "numpy" in rows and all(str((rows.get(n) or ["", ""])[1]).startswith("/usr/lib/hexgenie/vendor/") for n in ours)
 
+    def speech(u):
+        record = u.get("speech") or {}
+        pack = record.get("pack") or {}
+        return (pack.get("ready") is True and pack.get("engine") == "debian-pocketsphinx-en-us"
+                and all(record.get(key) is True for key in ("HIVE-334", "HIVE-408")))
+
     def label(u):
         try:
             made = json.loads((u.get("ability") or {}).get("output", ""))
@@ -284,6 +290,7 @@ def update_checks(proofs):
     look = "look for new models"
     return {
         "new_libraries_in_the_core": every(libs),
+        **({"offline_voice_in_the_core": every(speech)} if os.environ.get("HX_LOCAL_TOOLS") else {}),
         "new_ability_runs": every(label),
         "all_new_abilities_run_their_example": bool(U) and U[0].get("rows") == WAITING,
         "self_tuning_page_open": every(lambda u: shows(u, "page_tuning", "Self-tuning is paused", "What I may tune")),

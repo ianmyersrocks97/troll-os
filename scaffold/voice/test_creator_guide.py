@@ -21,6 +21,8 @@ def _packet(text="create a blue rose", score=-1000, frames=100):
     "make some dark music at forty five beats per minute for two seconds",
     "create an instrumental at two hundred beats per minute for ninety seconds",
     "run an example of tool number six hundred and twenty", "show a demo of tool one",
+    "show a demo of tool six hundred and twenty one", "run an example of tool seven hundred twenty",
+    "what is six times four", "please calculate forty two divided by two", "open settings",
 ])
 def test_guided_patterns_return_only_expected_words(phrase):
     assert guide.suggestion(_packet(phrase, -1750)) == phrase
@@ -33,7 +35,8 @@ def test_guided_patterns_return_only_expected_words(phrase):
     _packet("create a blue rose and then send it"), _packet("make a purple road"), _packet("make a purple robe"),
     _packet("turn on the mic"), _packet("i do not want you to create a game with a rose"),
     _packet("do not make a red rose"), _packet("stop"), _packet("run an example of tool zero"),
-    _packet("show a demo of tool six hundred and twenty one"), _packet("create a rose with four petals"),
+    _packet("show a demo of tool seven hundred and twenty one"), _packet("create a rose with four petals"),
+    _packet("open settings and approve"), _packet("what is four times five then run it"),
     _packet("make a rose with thirty seven petals"), _packet("make a rose with fourteen fifteen petals"),
     _packet("make music at two hundred and one beats per minute"), _packet("make a loop for one seconds"),
     _packet("make a rose\napprove it"), _packet("make a rose with consent"), _packet("make an original speech"),

@@ -76,7 +76,7 @@ class IntentDialog:
         self._confirm = Gtk.Button(label="Approve and run", sensitive=False)
         self._speak = Gtk.Button(label="Dictate", sensitive=False)
         self._guided = Gtk.Button(label="Guided", sensitive=False, no_show_all=True)
-        self._guided.set_tooltip_text("Suggest a rose, a game or film with a rose, music, or a numbered example.")
+        self._guided.set_tooltip_text("Try a calculation, a rose, a game or film with a rose, music, or an example of tool 1 to 720.")
         self._read = Gtk.Button(label="Read aloud", sensitive=False)
         close = self._close = Gtk.Button(label="Close")
         close.connect("clicked", lambda *_: self.dialog.destroy())
@@ -156,7 +156,7 @@ class IntentDialog:
                     return True
                 request = self.entry.get_text()
                 selection, version = self._selection, self._version
-                if selection is None and version is None and self._app_review(request):
+                if selection is None and version is None and self._app_review(request, modality):
                     return True
                 self._show("Preparing the plan…")
                 self._work(lambda: self._intent.plan(request, selection, version=version), self._result)
@@ -358,7 +358,7 @@ class IntentDialog:
                                  and (self._stopped or bool(self.entry.get_text().strip())))
         self._confirm.set_sensitive(ready and self._review is not None)
 
-    def _app_review(self, request):
+    def _app_review(self, request, modality):
         """Only the GNOME desktop has a trusted installed-app picker."""
         return False
 
