@@ -78,11 +78,24 @@ def test_narration_uses_existing_language_and_rate_checks():
     settings = resolve_request("Narrate in English at 145 wpm: Two plus one.", {})["params"]["arguments"]
     assert settings == {"text": "Two plus one.", "language": "en-us", "wpm": 145}
     for prompt in ("Read aloud: Please make time for the rose garden", "Say: Never give up",
+                   "Make me a voiceover: Please make time for the rose garden",
+                   "Generate spoken narration: Please make time for the rose garden",
+                   "Read text aloud: Please make time for the rose garden",
                    "Narrate in English at 145 wpm: Please make time for the rose garden",
                    "Read aloud: The report is ready."):
         plan = resolve_request(prompt, {})
         assert plan["params"]["key"] == "HIVE-334"
         assert plan["params"]["arguments"]["text"] == prompt.split(": ", 1)[1]
+    plan = resolve_request("Say: First line.\nSecond line.", {})
+    assert plan["params"]["arguments"]["text"] == "First line. Second line."
+
+
+@pytest.mark.parametrize("words", ["Make a QR code from this link", "Make a QR code with my wifi password",
+                                   "Can you make a QR code please?", "Make a QR code", "Make a QR using my file"])
+def test_qr_needs_the_actual_payload(words):
+    with pytest.raises(ActionError):
+        resolve_request(words, {})
+    assert resolve_request('Make a QR for "from this link"', {})["params"]["arguments"]["payload"] == "from this link"
 
 
 def test_discovery_does_not_submit_a_request(client):

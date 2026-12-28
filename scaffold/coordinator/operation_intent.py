@@ -155,24 +155,23 @@ def _common(text, names):
                 raise ActionError("This foreground timer supports one to thirty seconds.")
             return 4, {"kind": "timer", "name": "Timer", "duration_ms": int(timer[1]) * 1000}
         # Parse the literal script before studio keyword matching, including language/rate settings.
-        if re.match(r"^(?:read (?:this )?(?:aloud|out loud)|say|narrate|speak|"
-                    r"(?:make|create|record) (?:an? )?(?:voice[- ]?over|narration))\b", text, re.I):
+        from scaffold.capabilities.media_language import NARRATION, _soundtrack
+        if re.match(NARRATION + r"\b", text, re.I):
             from .engine_intent import _KEYWORDS
-            from scaffold.capabilities.media_language import _soundtrack
             head, colon, script = text.partition(":")
             command = command_only(head)
             if any(pattern.search(command) for pattern in _KEYWORDS.values()):
                 return None  # Named engines keep their own eligibility and settings checks.
             if not colon:
-                speech = re.fullmatch(r"(?:read (?:this )?(?:aloud|out loud)|say|narrate|speak)\s+(.+)", text, re.I)
+                speech = re.fullmatch(r"(?:read (?:(?:this|the) )?(?:text )?(?:aloud|out loud)|say|narrate|speak)\s+(.+)", text, re.I)
                 if not speech:
                     return None
                 head, script = "say", speech[1]
-            script = script.strip()
-            parsed = _soundtrack(head + ": " + script.replace("\n", " "))
+            script = re.sub(r"[\r\n\t]+", " ", script.strip())
+            parsed = _soundtrack(head + ": " + script)
             if not parsed:
                 raise ActionError("Give a narration and its exact words, like “Read aloud: A new day.”")
-            return 334, dict(parsed[1], text=script)
+            return parsed
         if dates := date_range(low):
             return 11, dates
         if dates := re.fullmatch(r"(?:(?:calculate|count|compute|how many) )?(?:the )?(?:number of )?"

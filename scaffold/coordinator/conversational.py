@@ -50,7 +50,10 @@ def qr_payload(raw):
     from scaffold.capabilities.office_language import _QUOTES
     if _QUOTES.fullmatch(raw) and raw[1:-1].strip():
         return raw[1:-1]
-    if not raw.strip() or re.match(
+    if (not raw.strip() or re.fullmatch(r"(?:please|code|for|of)[.?!]*", raw.strip(), re.I)
+            or re.match(r"^(?:from|with|using|to|me)\b", raw.strip(), re.I)):
+        raise ActionError("Please put the exact text for the QR code in quotes.")
+    if re.match(
             r"^(?:this|that|it|these|those|my|our|your|the|attached|selected|wi[ -]?fi password|"
             r"password|passcode|secret|[\"“”])(?:\b|$)", raw, re.I):
         raise ActionError("I need the exact QR text. Use non-sensitive words in quotes, like “hello”.")

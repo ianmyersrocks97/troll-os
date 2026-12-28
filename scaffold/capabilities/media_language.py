@@ -741,8 +741,12 @@ LANGUAGES={"american english":"en-us","english":"en-us","us english":"en-us","br
            "french":"fr","german":"de","spanish":"es","italian":"it","brazilian portuguese":"pt-br"}
 
 
+NARRATION = (r"(?:read (?:(?:this|the) )?(?:text )?(?:aloud|out loud)|say|narrate|speak|"
+             r"(?:make|create|record|generate) (?:me )?(?:an? )?(?:spoken )?(?:voice[- ]?over|narration))")
+
+
 def _soundtrack(raw, *, prefer_studio=False):
-    if m:=re.fullmatch(r"(?:read (?:this )?(?:aloud|out loud)|say|narrate|speak|(?:make|create|record) (?:an? )?(?:voice[- ]?over|narration))"
+    if m:=re.fullmatch(NARRATION +
                        r"(?: in ([a-z ]{2,24}?))?(?: at (\d+) (?:wpm|words per minute))?\s*:\s*(.+)",raw,re.I):
         language=LANGUAGES.get((m[1] or "english").casefold())
         if not language or len(m[3])>1200 or any(t in m[3] for t in ("<",">","[[","]]")):
