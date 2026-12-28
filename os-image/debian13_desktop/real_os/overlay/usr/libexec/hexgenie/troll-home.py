@@ -59,7 +59,8 @@ DOOR = "/run/troll-scout/door.sock"
 
 def tell_scout(confirm):
     """The person's yes to a model search or download also goes to the download service, as exactly the words they saw.
-    It cannot come from the AI core: the service sees which account is calling."""
+    It cannot come from the AI core: the service sees which account is calling. For a download the system then asks for the password, which
+    takes as long as the person takes; this runs beside the window, never in it."""
 
     def confirmed(self, review, modality):
         if review is self._review and modality in ("keyboard", "pointer"):
@@ -67,7 +68,7 @@ def tell_scout(confirm):
                 if text.startswith(("Download ", "Look for new models ")):
                     try:
                         with socket.socket(socket.AF_UNIX) as s:
-                            s.settimeout(20)
+                            s.settimeout(180)
                             s.connect(DOOR)
                             s.sendall(json.dumps({"yes": text}).encode() + b"\n")
                             s.recv(64)

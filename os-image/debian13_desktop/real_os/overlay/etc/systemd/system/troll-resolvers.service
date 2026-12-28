@@ -1,0 +1,16 @@
+[Unit]
+Description=Troll OS: DNS servers the model download service may ask
+Requisite=nftables.service
+After=nftables.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/hexgenie/troll-resolvers.py
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=true
+RestrictAddressFamilies=AF_NETLINK
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true

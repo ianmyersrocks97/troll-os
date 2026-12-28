@@ -369,7 +369,7 @@ def test_only_the_persons_desktop_says_whether_a_game_is_running(start, monkeypa
                     dict(full=False, at=now - 100), dict(full=False, at=now, title="Private letter")):
             assert tell(**bad) == 400 and full() is None, bad
         assert tell(full=True, at=now) == 200 and full() is True
-        assert tell(full=False, at=now - 1) == 200 and full() is True   # a word that was overtaken on its way
+        assert tell(full=False, at=now - 1) == 400 and full() is True   # a word that was overtaken on its way is refused
         assert tell(full=False, at=now + .001) == 200 and full() is False
         monkeypatch.setattr(vram_broker.time, "monotonic", lambda: now + 80)
         assert full() is None                                     # an old word counts for nothing

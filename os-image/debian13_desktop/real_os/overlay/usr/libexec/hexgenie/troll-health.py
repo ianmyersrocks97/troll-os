@@ -54,6 +54,12 @@ def wait(check, seconds):
         time.sleep(2)
 
 
+def boot_is_ours():
+    """The start-up settings that are about to change are on the drive this system runs from."""
+    drive = lambda path: os.path.dirname(os.path.realpath("/sys/dev/block/%d:%d" % (os.major(d := os.stat(path).st_dev), os.minor(d))))
+    return drive("/") == drive("/boot")
+
+
 def patience(least, uptime):
     """Slow is not broken: a PC that took long to get this far gets four times that long, up to 10 minutes.
     On a normal drive this stays short, so a really broken copy is left quickly."""
@@ -70,7 +76,7 @@ def should_restart(checks, slot, env, person_logged_in):
 def main():
     up = time.monotonic()  # counts from the moment the PC started
     checks = {"screen": wait(shell_drawing, patience(120, up)), "ai_core": wait(core_answers, patience(180, up)), "ai_core_sealed": wait(core_sealed, 10),
-              "firewall": "policy drop" in out("nft", "list", "chain", "inet", "troll_firewall", "input")}
+              "firewall": "policy drop" in out("nft", "list", "chain", "inet", "troll_firewall", "input"), "own_drive": boot_is_ours()}
     good = all(checks.values())
     if good:
         good = subprocess.run(["rauc", "status", "mark-good"], capture_output=True, timeout=60).returncode == 0
@@ -84,7 +90,7 @@ def main():
             tty.write("\n" + line + "\n")
     except OSError:
         pass
-    if not good:
+    if not good and checks["own_drive"]:
         env = dict(r.split("=", 1) for r in out("grub-editenv", "/boot/grub/grubenv", "list").splitlines() if "=" in r)
         person = any(1000 <= int(u) < 60000 for u in os.listdir("/run/user") if u.isdigit())
         if should_restart(checks, slot, env, person):

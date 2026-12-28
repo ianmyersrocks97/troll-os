@@ -13,6 +13,47 @@ def sh(c, t=60):
         return ["timeout", ""]
 
 
+def tried(argv, who=None, ns=(), t=60):
+    """One attempt: did it really start, how did it end, what did it say. A missing tool, a namespace that cannot be
+    entered or a time limit is then never mistaken for a refusal."""
+    try:
+        p = subprocess.run([*ns, *(["runuser", "-u", who, "--"] if who else []), "sh", "-c", 'echo HX_RAN; exec "$@"', "sh", *argv],
+                           capture_output=True, text=True, timeout=t)
+    except subprocess.TimeoutExpired:
+        return {"ran": True, "code": "timeout", "says": ""}
+    return {"ran": p.stdout.startswith("HX_RAN\n"), "code": p.returncode, "says": (p.stdout.removeprefix("HX_RAN\n") + p.stderr).strip()[-700:]}
+
+
+PATHS = """
+import errno, json, os, sys
+def one(p):
+    try:
+        if sys.argv[1] == "write":
+            f = p + "/.hx-probe"; os.close(os.open(f, os.O_CREAT | os.O_WRONLY | os.O_EXCL)); os.unlink(f)
+        elif os.path.isdir(p): os.listdir(p)
+        else: open(p, "rb").read(1)
+        return "ok"
+    except OSError as e: return errno.errorcode[e.errno]
+print(json.dumps({p: one(p) for p in sys.argv[2:]}))
+"""
+KNOCK = """
+import errno, json, socket, sys
+def one(a):
+    host, port = a.rsplit(":", 1)
+    try: socket.create_connection((host, int(port)), 9).close(); return "ok"
+    except TimeoutError: return "timeout"
+    except socket.gaierror: return "no such name"
+    except OSError as e: return errno.errorcode[e.errno]
+print(json.dumps({a: one(a) for a in sys.argv[1:]}))
+"""
+
+
+def each(code, *args, before=(), **how):
+    """What happened at each path or address: "ok" or the system's own name for the error."""
+    p = tried([*before, "python3", "-Ic", code, *args], **how)
+    return json.loads(p["says"].splitlines()[-1]) if p["ran"] and p["code"] == 0 else {"error": p}
+
+
 def serial(line):
     with open("/dev/ttyS0", "w") as t:
         t.write("\n" + line + "\n")
@@ -111,21 +152,28 @@ def net():
             p = Path("/proc", pid)
             procs.append({"comm": (p / "comm").read_text().strip(), "uid": p.stat().st_uid,
                           "net": [r.split(":")[0].strip() for r in (p / "net/dev").read_text().splitlines()[2:]]})
-    inside = f"nsenter -t {top} -m -n --"
-    return {"procs": procs, "web": sh(f"{inside} curl -sS -m 5 -o /dev/null https://deb.debian.org/")[0],
+    inside = ["nsenter", "-t", str(top), "-m", "-n", "--"]
+    person_ = ["setpriv", "--reuid", str(UID), "--regid", str(UID), "--clear-groups"]
+    return {"procs": procs, "web": tried(["curl", "-sS", "-m", "9", "-o", "/dev/null", "https://deb.debian.org/"], ns=inside),
             # Hidden means a placeholder nobody can use sits on it: connecting fails, and it works outside.
-            "bus_hidden": sh(f"{inside} setpriv --reuid {UID} --regid {UID} --clear-groups test -w {RUN}/bus")[0] == 1
-            and sh(f"setpriv --reuid {UID} --regid {UID} --clear-groups test -w {RUN}/bus")[0] == 0}
+            "bus_inside": tried(["test", "-w", RUN + "/bus"], ns=[*inside, *person_]), "bus_outside": tried(["test", "-w", RUN + "/bus"], ns=person_)}
 
 
 def token():
     """Exit codes and the ACL only. The token itself never reaches the log."""
     f = "/run/hexgenie/coordinator.json"
-    return {"person": sh(f"runuser -u {PERSON} -- cat {f} >/dev/null 2>&1")[0],
-            "other": sh(f"runuser -u trollother -- cat {f} >/dev/null 2>&1")[0],
-            "other_socket": sh("runuser -u trollother -- curl -sS -m 5 -o /dev/null --unix-socket "
-                               "/run/hexgenie/coordinator.sock http://localhost/ 2>/dev/null")[0],
+    return {**{who: ways_in(name) for who, name in (("person", PERSON), ("other", OTHER))},
             "named": re.findall(r"(?m)^user:\d+:.*$", sh(f"getfacl -cpn {f}")[1])}
+
+
+OTHER = "trollother"   # a second account of this PC, made by this test after the first one became the owner
+
+
+def ways_in(name):
+    """The owner's things, as one account: the core's token and socket, and the download service's socket and files."""
+    code = ("import socket,sys; s=socket.socket(socket.AF_UNIX); s.settimeout(9); s.connect(sys.argv[1]); print('connected')")
+    return {"token": tried(["dd", "if=/run/hexgenie/coordinator.json", "of=/dev/null", "status=none"], name),
+            **{k: tried(["python3", "-Ic", code, p], name) for k, p in (("core", "/run/hexgenie/coordinator.sock"), ("scout", DOOR))}}
 
 
 def opener(line):
@@ -349,19 +397,23 @@ def watching():
 
 
 # ---- the Model Scout's download service, against a pretend model site inside this PC. The real site is asked once, one search.
-DOOR, SITE, REPO = "/run/troll-scout/door.sock", "203.0.113.5", "maker/tiny-punctuation"
+# Address numbers set aside for examples: 1 is this PC, 2 is the pretend site in a network of its own, as if it were outside.
+DOOR, HERE, SITE, REPO = "/run/troll-scout/door.sock", "203.0.113.1", "203.0.113.2", "maker/tiny-punctuation"
+SECRET = "trollproof42"   # builder.sh gives the test account this password
 LOOK = "Look for new models on huggingface.co. Only words from the ability list are sent. No model is downloaded."
 TEST = Path("/run/troll-test")
 
-# As the person, with the same modules Trollie's window uses. argv: the request, and whether the download service is told.
+# As the person, with the same modules Trollie's window uses. argv: the request, and yes (tell the download service and
+# start), no (start only) or hold (tell only).
 ASK = """
 import importlib.util, json, sys
 sys.path.insert(0, "/usr/libexec/hexgenie")
 from kiosk_intent import NativeIntent
 s = importlib.util.spec_from_file_location("troll_home", "/usr/libexec/hexgenie/troll-home.py")
 m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
-if sys.argv[2] == "yes":
-    NativeIntent.confirm = m.tell_scout(NativeIntent.confirm)
+class Told: message = "told"
+if sys.argv[2] != "no":
+    NativeIntent.confirm = m.tell_scout(NativeIntent.confirm if sys.argv[2] == "yes" else lambda *_: Told)
 n = NativeIntent(); n.status()
 plan = n.review_stop() if sys.argv[1] == "clear stop" else n.plan(sys.argv[1])
 row = {"asked": plan.message}
@@ -372,9 +424,32 @@ print(json.dumps(row))
 """
 
 
-def ask_trollie(text, told="yes"):
-    p = subprocess.run([*AS, "python3", "-Bc", ASK, text, told], capture_output=True, text=True, timeout=90)
-    return json.loads(p.stdout) if p.returncode == 0 else {"error": p.stderr[-400:]}
+def dialog():
+    """Every word in GNOME's own window that is in front of everything, such as the one that asks for a password."""
+    return person("gdbus", "call", "--session", "--dest", "org.gnome.Shell", "--object-path", "/org/gnome/Shell", "--method",
+                  "org.gnome.Shell.Eval", "(function t(a) { return (a.visible ? (a.text || '') + ' ' + a.get_children().map(t).join(' ') : ''); })"
+                  "(Main.layoutManager.modalDialogGroup)")
+
+
+def password(how="type", shot=None):
+    """Read the password window, then type the password or press Esc, on the real keyboard."""
+    words = until(lambda: ("wants to download" in (w := dialog()), w), 60)
+    time.sleep(2)
+    if shot:
+        serial("HX_TROLL_SHOT:" + shot)
+        time.sleep(5)
+    serial("HX_TROLL_KEY:" + (" ".join(SECRET) + " ret" if how == "type" else "esc"))
+    until(lambda: ("wants to download" not in dialog(), 1), 40)
+    return re.sub(r"\s+", " ", words)[:500]
+
+
+def ask_trollie(text, told="yes", how="type"):
+    """A program in the person's own session, as Trollie's window is one."""
+    p = subprocess.Popen([*AS, "systemd-run", "--user", "--pipe", "--wait", "--collect", "-q", "python3", "-Bc", ASK, text, told],
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    seen = password(how) if told != "no" and text.startswith("try") else None
+    out, err = p.communicate(timeout=240)
+    return {**(json.loads(out) if p.returncode == 0 else {"error": err[-400:]}), "window": seen}
 
 
 class Pretend(http.server.BaseHTTPRequestHandler):
@@ -423,16 +498,28 @@ def unit(verb, *names):
     return sh("systemctl " + verb + " " + " ".join(names))
 
 
+def outside(make):
+    """Run make() in the pretend outside network. A socket made there stays there."""
+    got = []
+
+    def run():
+        fd = os.open("/run/netns/site", os.O_RDONLY)
+        os.setns(fd, os.CLONE_NEWNET); os.close(fd)
+        got.append(make())
+    t = threading.Thread(target=run); t.start(); t.join()
+    return got[0]
+
+
 def pretend_site():
     TEST.mkdir(exist_ok=True)
     made = sh(f"openssl req -x509 -newkey rsa:2048 -nodes -days 3 -keyout {TEST}/key.pem -out {TEST}/site.pem -subj '/CN=Troll OS test' "
               "-addext 'subjectAltName=DNS:huggingface.co,DNS:us.aws.cdn.hf.co,DNS:evil.example' "
-              f"-addext 'keyUsage=critical,digitalSignature,keyCertSign' && chmod 644 {TEST}/site.pem && ip addr add {SITE}/32 dev lo")
+              f"-addext 'keyUsage=critical,digitalSignature,keyCertSign' && chmod 644 {TEST}/site.pem")
     hosts = Path("/etc/hosts").read_text()
     Path("/etc/hosts").write_text(hosts + f"\n{SITE} huggingface.co us.aws.cdn.hf.co evil.example\n")
     tls = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
     tls.load_cert_chain(TEST / "site.pem", TEST / "key.pem")
-    server = http.server.ThreadingHTTPServer((SITE, 443), Pretend)
+    server = outside(lambda: http.server.ThreadingHTTPServer((SITE, 443), Pretend))
     server.socket = tls.wrap_socket(server.socket, server_side=True)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     drop = Path("/run/systemd/system/troll-scout.service.d")
@@ -446,8 +533,14 @@ def pretend_site():
         Path("/etc/hosts").write_text(hosts)
         (drop / "test.conf").unlink()
         unit("stop", "troll-scout.service")
-        sh(f"ip addr del {SITE}/32 dev lo; rm -rf /var/lib/troll-scout/door/replies {TEST}"); unit("daemon-reload")
+        sh(f"rm -rf /var/lib/troll-scout/door/replies {TEST}"); unit("daemon-reload")
     return made, away
+
+
+def front_session():
+    """(id, who, locked) of the session at the screen."""
+    sid = sh("loginctl show-seat seat0 -P ActiveSession")[1]
+    return sid, sh(f"loginctl show-session {sid} -P Name")[1], sh(f"loginctl show-session {sid} -P LockedHint")[1]
 
 
 def door():
@@ -464,27 +557,85 @@ def door():
             "r = door.call('%s', {'asked': True, 'do': 'search', 'budget': 1, 'items': [dict(words=w[0], task=w[1], onnx=w[2])]}, "
             "lambda: False, 90); x = (r.get('results') or [{}])[0]; print(json.dumps({'words': w, 'ok': bool(x.get('ok')), "
             "'models': len(x.get('value') or []), 'error': r.get('error') or x.get('error')}))" % DOOR)
-    say = lambda who, text: sh(f"runuser -u {who} -- python3 -Ic 'import json,socket,sys; s=socket.socket(socket.AF_UNIX); s.settimeout(20); "
-                               f"s.connect(\"{DOOR}\"); s.sendall(json.dumps(dict(yes=sys.argv[1])).encode()+b\"\\n\"); print(s.recv(99).decode())' '{text}'")
+    say = lambda who, text: tried(["python3", "-Ic", "import json,socket,sys; s=socket.socket(socket.AF_UNIX); s.settimeout(20); "
+                                   "s.connect(sys.argv[1]); s.sendall(json.dumps(dict(yes=sys.argv[2])).encode()+b'\\n'); print(s.recv(99).decode())",
+                                   DOOR, text], who)
+    step("owner", lambda: {"is": json.loads(Path("/var/lib/troll-os/owner.json").read_text()), "setup_open": os.path.exists("/var/lib/troll-os/setup-open")})
     step("search_without_yes", lambda: as_core(real, 120))
-    step("other_person", lambda: say("trollother", LOOK))
+    step("other_person", lambda: say(OTHER, LOOK))
     step("core_says_yes", lambda: say("hexgenie", LOOK))
     step("still_no_yes", lambda: as_core(real, 120))
     step("person_says_yes", lambda: say(PERSON, LOOK))
     step("real_search", lambda: as_core(real, 120))
 
     def sealed():
+        """Each try is made twice: as the service, and as somebody it must work for."""
         pid = unit("show", "-P", "MainPID", "troll-scout.service")[1]
-        inside = f"nsenter -t {pid} -m -- setpriv --reuid hxscout --regid hxscout --clear-groups"
-        web = lambda url: sh(f"runuser -u hxscout -- curl -skS -m 6 -o /dev/null {url} 2>&1")[0]
-        return {"as": sh(f"stat -c %U /proc/{pid}")[1], "caps": sh(f"grep CapEff /proc/{pid}/status")[1].split()[-1],
-                "reads": [p for p in ("/home/trolltest", "/run/hexgenie/coordinator.json", "/var/lib/hexgenie", RUN, "/run/dbus/system_bus_socket")
-                          if sh(f"{inside} test -r {p}")[0] != 1],
-                "writes": [p for p in ("/usr", "/etc", "/home", "/var/lib/troll-scout/..") if sh(f"{inside} test -w {p}")[0] != 1],
-                "web": {u: web(u) for u in ("https://deb.debian.org/", "http://deb.debian.org/", "https://10.0.2.2/", "https://192.168.1.1/",
-                                            "https://127.0.0.1/")},
-                "person_http": sh(f"runuser -u {PERSON} -- curl -sS -m 9 -o /dev/null http://deb.debian.org/")[0]}
+        inside = ["nsenter", "-t", pid, "-m", "--", "setpriv", "--reuid", "hxscout", "--regid", "hxhandoff", "--clear-groups"]
+        reads = ("/home/trolltest", "/state/home/trolltest", "/state/hexgenie", "/run/hexgenie/coordinator.json", "/var/lib/hexgenie", RUN)
+        writes = ("/etc", "/home", "/var/lib")
+        bus = ["busctl", "--system", "--timeout=9", "call", "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "ListUsers"]
+        return {"as": sh(f"stat -c %U:%G /proc/{pid}")[1], "caps": sh(f"grep CapEff /proc/{pid}/status")[1].split()[-1],
+                "reads": each(PATHS, "read", *reads, ns=inside), "reads_control": each(PATHS, "read", *reads),
+                "writes": each(PATHS, "write", *writes, ns=inside), "writes_control": each(PATHS, "write", *writes),
+                "bus": tried(bus, "hxscout"), "bus_control": tried(bus, PERSON)}
+
+    def firewall():
+        """A plain listener answers on every address of this PC, so a try that is let through really gets somewhere."""
+        with socket.create_server(("0.0.0.0", 443)):
+            to = ("deb.debian.org:443", "deb.debian.org:80", "1.1.1.1:53", "10.0.2.2:22", "127.0.0.1:443", HERE + ":443", "10.0.2.15:443")
+            return {"service": each(KNOCK, *to, who="hxscout", t=90), "person": each(KNOCK, *to, who=PERSON, t=90),
+                    "resolvers": sh("nft list set inet troll_firewall dns4")[1], "resolv_conf": Path("/etc/resolv.conf").read_text()[-300:]}
+
+    def handoff():
+        """A finished file as the service leaves it: the core reads it, no other account does, not even the owner."""
+        there = "/var/lib/troll-scout/ready/hx-probe"
+        made = sh(f"runuser -u hxscout -g hxhandoff -- sh -c 'umask 027; mkdir {there} && echo x > {there}/model.onnx'")
+        got = {who: each(PATHS, "read", there + "/model.onnx", who=who) for who in ("hexgenie", OTHER, PERSON)}
+        got.update(made=made[0], modes=sh("stat -c '%a %U:%G' /var/lib/troll-scout /var/lib/troll-scout/ready")[1].split("\n"))
+        sh("rm -r " + there)
+        return got
+
+    def core_sealed():
+        """A note the person left open for everyone, by both of its paths. File rights alone would let the core read it."""
+        sh("chmod 755 /home/trolltest; echo note > /home/trolltest/open-note.txt; chmod 644 /home/trolltest/open-note.txt")
+        notes = ("/home/trolltest/open-note.txt", "/state/home/trolltest/open-note.txt")
+        pid = sh("systemctl show -P MainPID hexgenie-coordinator.service")[1]
+        got = {"rights_alone": each(PATHS, "read", *notes, who="hexgenie"),
+               "apparmor": each(PATHS, "read", *notes, "/usr/lib/hexgenie", who="hexgenie", before=["aa-exec", "-p", "hexgenie-coordinator", "--"]),
+               "service": each(PATHS, "read", *notes, "/usr/lib/hexgenie", ns=["nsenter", "-t", pid, "-m", "--", "setpriv", "--reuid", "hexgenie",
+                                                                               "--regid", "hexgenie", "--clear-groups"])}
+        sh("rm /home/trolltest/open-note.txt")
+        return got
+
+    def second_person():
+        """The other account logs in and comes to the front. The owner's unused yes and every way in must be gone."""
+        mine, before = front_session(), say(PERSON, LOOK)
+        login = subprocess.Popen(["systemd-run", "-q", "--unit=troll-second", "--uid=" + OTHER, "-p", "PAMName=login", "-p", "TTYPath=/dev/tty6",
+                                  "-p", "StandardInput=tty", "-E", "XDG_SEAT=seat0", "-E", "XDG_VTNR=6", "-E", "XDG_SESSION_TYPE=wayland",
+                                  "-E", "XDG_SESSION_CLASS=user", "sleep", "900"])
+        login.wait(60)
+        until(lambda: (sh(f"loginctl show-user {OTHER} -P Sessions")[1] not in ("",), 1), 30)
+        theirs = sh(f"loginctl show-user {OTHER} -P Sessions")[1].split()[:1]
+        sh("loginctl activate " + "".join(theirs))
+        got = {"yes_before": before, "front": until(lambda: ((f := front_session())[1] == OTHER, f), 30)}
+        time.sleep(6)
+        got.update(ways=ways_in(OTHER), yes=say(OTHER, LOOK), token_is_open_for=re.findall(r"(?m)^user:\d+:.*$", sh("getfacl -cpn /run/hexgenie/coordinator.json")[1]),
+                   owner_from_behind=say(PERSON, LOOK))
+        sh("loginctl activate " + mine[0])
+        got["back"] = until(lambda: ((f := front_session())[1] == PERSON, f), 30)
+        unit("stop", "troll-second")
+        until(lambda: (tried(["test", "-r", "/run/hexgenie/coordinator.json"], PERSON)["code"] == 0, 1), 40)
+        got["old_yes"] = as_core(real, 120)
+        return got
+
+    sh(f"ip netns add site && ip link add hx0 type veth peer name hx1 netns site && ip addr add {HERE}/30 dev hx0 && ip link set hx0 up && "
+       f"ip -n site addr add {SITE}/30 dev hx1 && ip -n site link set hx1 up && ip -n site link set lo up")
     step("sealed", sealed)
+    step("firewall", firewall)
+    step("handoff", handoff)
+    step("core_sealed", core_sealed)
+    step("second_person", second_person)
 
     made, away = pretend_site()
     d["site"] = made
@@ -492,7 +643,7 @@ def door():
     left = lambda: sh("find /var/lib/troll-scout/part /var/lib/troll-scout/ready -mindepth 1; "
                       "find /var/lib/hexgenie -path '*quarantine*' -type f")[1]
 
-    def by_hand(text, name, done, seconds):
+    def by_hand(text, name, done, seconds, between=lambda: None):
         """Super+Space, type it, Enter for the plan, Tab and Enter to approve it: the real window and the real keyboard."""
         serial("HX_TROLL_KEY:meta_l+spc")
         until(front("troll-home.desktop", "Ask Trollie"), 40)
@@ -502,6 +653,7 @@ def door():
         serial("HX_TROLL_SHOT:" + name + "-plan")
         time.sleep(5)
         serial("HX_TROLL_KEY:tab ret")
+        d[name + "_window"] = between()
         got = until(done, seconds)
         time.sleep(4)
         serial("HX_TROLL_SHOT:" + name + "-done")
@@ -515,22 +667,41 @@ def door():
         return {"at": s["at"], "candidates": [[c["repo"], c["obstacle"]] for c in s["candidates"]], "note": s["note"]}
 
     def fetch():
-        s = by_hand("try number 1", "scout-try", lambda: (bool((f := found())["trial"]), f), 300)
+        s = by_hand("try number 1", "scout-try", lambda: (bool((f := found())["trial"]), f), 300,
+                    lambda: password(shot="scout-password"))
         return {"trial": s["trial"], "can_keep": s["can_keep"], "left_in_service": sh("find /var/lib/troll-scout/part /var/lib/troll-scout/ready -mindepth 1")[1]}
 
     def job(row):
         if not row.get("job"):   # it was refused before the window could even show it as running
-            return {**row, "state": "failed" if "· failed" in str(row.get("then")) else None, "says": row.get("then"), "left": left()}
+            return {**row, "state": "failed" if "Â· failed" in str(row.get("then")) else None, "says": row.get("then"), "left": left()}
         task = until(lambda: ((s := core("GET", "/api/comp/intent/jobs/" + row["job"])["task"])["state"] not in ("queued", "running"), s), 200)
         return {**row, "state": task["state"], "says": str(task.get("message") or (task.get("run") or {}).get("error"))[:400], "left": left()}
 
-    def case(mode, told="yes"):
+    def case(mode, told="yes", how="type", first=dict):
         def run():
             Pretend.mode = mode
+            before = first()
             asked = len(Pretend.seen)
-            got = job(ask_trollie("try number 1", told))
-            return {**got, "hosts": sorted({s[0] for s in Pretend.seen[asked:]})}
+            got = job(ask_trollie("try number 1", told, how))
+            return {**before, **got, "hosts": sorted({s[0] for s in Pretend.seen[asked:]})}
         return run
+
+    def held():
+        """The owner's yes with the password, not used yet."""
+        return {"held": ask_trollie("try number 1", "hold")}
+
+    def held_and_locked():
+        got = held()
+        sid = front_session()[0]
+        sh("loginctl lock-session " + sid)
+        got["locked"] = until(lambda: ((f := front_session())[2] == "yes", f), 40)
+        got["yes_while_locked"] = say(PERSON, LOOK)
+        serial("HX_TROLL_SHOT:locked")
+        time.sleep(5)
+        sh("loginctl unlock-session " + sid)
+        got["unlocked"] = until(lambda: ((f := front_session())[2] == "no", f), 40)
+        time.sleep(4)
+        return got
 
     def stop():
         """A download of one byte a second, ended with the STOP keys."""
@@ -553,13 +724,16 @@ def door():
         t = time.monotonic()
         got = {"says": scout()["says"], "can_look": found()["can_look"], "seconds": round(time.monotonic() - t, 1)}
         unit("start", "troll-scout.socket")
-        got["back"] = until(lambda: ((s := say(PERSON, LOOK))[0] == 0, s), 30)
+        got["back"] = until(lambda: ((s := say(PERSON, LOOK))["code"] == 0, s), 30)
         got["can_look_again"] = found()["can_look"]
         return got
 
     step("look", look)
     step("fetch", fetch)
     step("no_yes", case("fine", "no"))
+    step("no_password", case("fine", "yes", "esc"))
+    step("held_yes", case("fine", "no", first=held))
+    step("locked", case("fine", "no", first=held_and_locked))
     step("wrong_hash", case("wrong"))
     step("off_the_list", case("elsewhere"))
     step("stop", stop)
@@ -644,15 +818,56 @@ def update(first):
     return u
 
 
+def drives():
+    """Which drive each part of the running system is on, by the drive's own serial number."""
+    top = lambda source: sh(f"lsblk -snro TYPE,SERIAL {source} | grep ^disk")[1].split()[-1:]
+    of = lambda place: top(sh(f"findmnt -no SOURCE {place} | cut -d[ -f1")[1])
+    return {"root": of("/"), "boot": of("/boot"), "state": of("/state"), "home": of("/home"),
+            "slot_a": top("$(readlink -f /run/troll-disk/HEXGENIE_ROOT_A)"), "slot_b": top("$(readlink -f /run/troll-disk/HEXGENIE_ROOT_B)"),
+            "rauc": sh("rauc status --output-format=json")[1][-600:], "cmdline": Path("/proc/cmdline").read_text().strip(),
+            "attached": sh("lsblk -dnro SERIAL,TRAN")[1].split("\n"), "copies": sh("blkid -o device -t PARTLABEL=HEXGENIE_STATE")[1].split()}
+
+
+def wanted():
+    """Words the host wrote into the virtual PC's own description."""
+    return b"".join(p.read_bytes() for p in Path("/sys/firmware/dmi/entries").glob("11-*/raw"))
+
+
+def spare_done():
+    # It has ended only when it has an exit time: "inactive" alone also means it has not started yet.
+    until(lambda: (sh("systemctl show -p ExecMainExitTimestampMonotonic --value troll-spare.service")[1] not in ("", "0"), 1), 1500)
+    return sh("cat /proc/cmdline; grub-editenv /boot/grub/grubenv list; systemctl show -p Result --value troll-spare.service")
+
+
+def end(r):
+    serial("HX_TROLL_PROOF:" + json.dumps(r))
+    sh("rm -f /etc/hexgenie/never"); time.sleep(100)  # the host photographs the screen in this time
+    # The host asks for this with a line in the virtual PC's own description. It breaks the desktop in slot A for good.
+    if b"troll-break-a" in wanted():
+        serial("HX_TROLL_BROKE_A:" + json.dumps(sh("debugfs -w -R 'rm /usr/bin/gnome-shell' "
+               "$(readlink -f /run/troll-disk/HEXGENIE_ROOT_A); sync")))
+    if b"troll-distrust-a" in wanted():   # as an update or a repair of slot A leaves it until it is finished
+        sh("grub-editenv /boot/grub/grubenv set A_OK=0; sync; fsfreeze -f /boot && fsfreeze -u /boot")
+    sh("systemctl poweroff")
+
+
 def main():
     time.sleep(12)
     mark = "/home/trolltest/kept.txt"
     r = {"kept_from_last_start": os.path.exists(mark), "boot_id": open("/proc/sys/kernel/random/boot_id").read().strip()}
-    sh(f"runuser -u trolltest -- sh -c 'date >> {mark}'; sync")
+    r["marks"] = sh(f"cat {mark} 2>/dev/null")[1].split()
+    r["drives"] = drives()
+    # The first login made the owner. Only then does a second account come to this PC.
+    r["owner_known"] = until(lambda: (os.path.exists("/var/lib/troll-os/owner.json"), os.path.exists("/var/lib/troll-os/owner.json")), 60)
+    sh(f"id {OTHER} || useradd -p '*' -M -d /nonexistent -s /bin/sh {OTHER}")
+    sh(f"runuser -u trolltest -- sh -c 'echo {''.join(r['drives']['root'])} >> {mark}'; sync")
+    if b"troll-short" in wanted():   # two drives, or a broken slot: only what these runs are about
+        r["slots"] = spare_done()
+        return end(r)
     r["net"] = sh("nmcli -t -f DEVICE,TYPE,STATE device; cat /etc/resolv.conf")
     r["web"] = sh("runuser -u trolltest -- curl -sS -o /dev/null -w '%{http_code}' https://deb.debian.org/debian/dists/trixie/InRelease")
     pid = sh("systemctl show -p MainPID --value hexgenie-coordinator.service")[1]
-    r["core_web"] = sh(f"nsenter -t {pid} -n curl -sS -m 5 -o /dev/null https://deb.debian.org/")
+    r["core_web"] = tried(["curl", "-sS", "-m", "9", "-o", "/dev/null", "https://deb.debian.org/"], ns=["nsenter", "-t", pid, "-n", "--"])
     r["listeners"] = sh("ss -lntuH")
     r["root_write"] = sh("touch /usr/x")
     r["shell"] = sh("pgrep -a -x gnome-shell; loginctl list-sessions --no-legend; busctl --user -M trolltest@ list 2>/dev/null | grep -c org.gnome.Shell")
@@ -662,22 +877,15 @@ def main():
     r["home"] = home()
     r["update"] = update(not r["kept_from_last_start"])
     r["storage"] = sh("lsblk -dnro TYPE \"$(findmnt -no SOURCE /state)\"; df -B1 --output=size /state | tail -1; "
-                      "lsblk -dnro FSTYPE /dev/disk/by-partlabel/HEXGENIE_STATE; ls /boot/first-start 2>&1")
+                      "lsblk -dnro FSTYPE $(findmnt -no SOURCE /boot | sed 's/2$/5/'); ls /boot/first-start 2>&1")
     # Filling the second slot is slow on purpose. Wait for it, then report how GRUB would choose next time.
-    # It has ended only when it has an exit time: "inactive" alone also means it has not started yet.
-    until(lambda: (sh("systemctl show -p ExecMainExitTimestampMonotonic --value troll-spare.service")[1] not in ("", "0"), 1), 1500)
-    r["slots"] = sh("cat /proc/cmdline; grub-editenv /boot/grub/grubenv list; systemctl show -p Result --value troll-spare.service")
+    r["slots"] = spare_done()
     r["failed"] = sh("systemctl --failed --no-legend --plain")
     r["extra_services"] = sh("systemctl list-units --no-legend --plain --state=active,activating hexgenie-sway.service systemd-networkd.service 'podman*'")
     r["firmware"] = sh("ls /lib/firmware/rtl_nic | grep 8125; ls /lib/firmware/mediatek | grep -i 7961")
     r["firefox"] = sh("firefox-esr --version")
-    serial("HX_TROLL_PROOF:" + json.dumps(r))
-    sh("rm -f /etc/hexgenie/never"); time.sleep(100)  # the host photographs the screen in this time
-    # The host asks for this with a line in the virtual PC's own description. It breaks the desktop in slot A for good.
-    if b"troll-break-a" in b"".join(p.read_bytes() for p in Path("/sys/firmware/dmi/entries").glob("11-*/raw")):
-        serial("HX_TROLL_BROKE_A:" + json.dumps(sh("debugfs -w -R 'rm /usr/bin/gnome-shell' "
-               "$(readlink -f /dev/disk/by-partlabel/HEXGENIE_ROOT_A); sync")))
-    sh("systemctl poweroff")
+    r["updates_off"] = sh("ls /etc/rauc; cat /etc/rauc/UPDATES-ARE-OFF.txt; grep -c keyring= /etc/rauc/system.conf")
+    end(r)
 
 
 if __name__ == "__main__":

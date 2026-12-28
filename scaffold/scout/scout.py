@@ -237,23 +237,32 @@ class Scout:
         def take(reply):
             """Our own copy: the service keeps no way to change a file after it was checked here."""
             if fetch and reply["ok"] and reply["results"][0]["ok"]:
-                item = request["items"][0]
-                for f in item["files"]:
-                    came, mine = Path(reply["results"][0]["value"]["folder"]) / f["name"], Path(item["target"]) / f["name"]
-                    if not stat.S_ISREG(came.lstat().st_mode) or came.stat().st_size != f["bytes"]:
-                        raise ValueError
-                    mine.parent.mkdir(parents=True, exist_ok=True)
-                    with came.open("rb") as source, mine.open("xb") as out:
-                        while chunk := source.read(1 << 20):
-                            if ended():
-                                raise InterruptedError
-                            out.write(chunk)
+                try:
+                    copy(reply, request["items"][0])
+                except BaseException:   # a half copy is no copy
+                    shutil.rmtree(request["items"][0]["target"], ignore_errors=True)
+                    raise
+
+        def copy(reply, item):
+            for f in item["files"]:
+                came, mine = Path(reply["results"][0]["value"]["folder"]) / f["name"], Path(item["target"]) / f["name"]
+                if not stat.S_ISREG(came.lstat().st_mode) or came.stat().st_size != f["bytes"]:
+                    raise ValueError
+                mine.parent.mkdir(parents=True, exist_ok=True)
+                with came.open("rb") as source, mine.open("xb") as out:
+                    while chunk := source.read(1 << 20):
+                        if ended():
+                            raise InterruptedError
+                        door.check_disk(mine.parent, len(chunk))   # others use the drive meanwhile
+                        out.write(chunk)
         items = [{k: v for k, v in i.items() if k not in ("target", "yes")} for i in request["items"]]
         try:
             return door.call(self.service, {**request, "items": items}, ended,
                              (door.FILE_SECONDS if fetch else door.RUN_SECONDS) + 60, take)
         except InterruptedError:
             raise
+        except door.Refused as exc:
+            return {"ok": False, "error": str(exc).replace("Nothing was downloaded.", "Nothing was kept.")}
         except TimeoutError:
             return {"ok": False, "error": "The download service did not answer in time, so I stopped waiting. Everything else keeps working."}
         except (FileNotFoundError, ConnectionRefusedError):
@@ -468,6 +477,7 @@ class Scout:
         return self._params("try", (
             f"Download {door.exactly(c['repo'], c['revision'], c['files'])} ({screen.size(c['bytes'])}, licence "
             f"{c['licence']}) into quarantine, check every file, and test it offline for “{need['title']}”. It is not put to use."
+            + (" Troll OS asks for your password before it downloads." if self.service else "")
             + (f" This deletes {waiting['repo']}, which you tried and did not keep." if waiting else "")),
             number=number, yes=door.yes_for(c["repo"], c["revision"], c["files"]))
 

@@ -4,6 +4,8 @@
   python3 build.py boot              # put the proof image on a pretend NVMe drive, start it twice as a UEFI PC
   python3 build.py prove usb         # 500 GB USB drive, Windows drive first, locked files, wrong passphrase, slot A breaks
   python3 build.py prove power-cut   # power lost while storage is made and while the second slot is filled
+  python3 build.py prove two-drives  # a Troll OS USB drive and a Troll OS NVMe drive in one PC, each started twice
+  python3 build.py prove slots       # slot A is marked unusable; the power goes while B repairs it, and again before B is approved
   python3 build.py prove welcome     # needs a real image (no --proof): nobody has an account, the welcome screens open
   python3 build.py prove account     # needs a real image: make an account on the welcome screens, restart, log in again
 
@@ -53,6 +55,28 @@ def repo_index(lock, vol):
     (vol / "names.txt").write_text("\n".join(p["name"] for p in lock["packages"]) + "\n")
 
 
+def committed():
+    """Only what is committed goes into an image. Returns the commit. Ignored files count too inside the image folders."""
+    repo = HERE.parents[2]
+    left = payload_packager.git(repo, "status", "--porcelain", "--untracked-files=all").decode()
+    folders = [f.relative_to(repo).as_posix() for f in (HERE / "overlay", HERE / "proof", payload_packager.OVERLAY)]
+    left += payload_packager.git(repo, "ls-files", "--others", "--ignored", "--exclude-standard", "--", *folders).decode()
+    need(not left.strip(), "not committed, so nothing was built: " + left[:600])
+    return payload_packager.git_head(repo)
+
+
+def inputs(lock):
+    """The files made elsewhere that go into the image or build it, each with its reviewed SHA-256 or commit."""
+    files = {"vmlinuz": BUILDER8 / "vmlinuz", "root.cpio.gz": BUILDER8 / "root.cpio.gz", "modules.json": MODULES / "modules.json",
+             "HexGenieOS.html": payload_packager.GENESIS_HTML}
+    want = lock["inputs"]
+    need(want.keys() == {*files, "hive-ai"}, "the list of build inputs is not the reviewed one")
+    for name, path in files.items():
+        need(path.is_file() and sha256_file(path) == want[name], "build input changed: " + name)
+    need(payload_packager.git_head(payload_packager.HIVE_SRC.parents[1]) == want["hive-ai"], "build input changed: hive-ai")
+    return files
+
+
 def tree(root):
     def data(p):
         raw = p.read_bytes()
@@ -64,6 +88,7 @@ def build(proof):
     disk.guard()
     lock = pins.load()
     pins.verify(lock)
+    source, made_elsewhere = committed(), inputs(lock)
     vol = WORK / "vol"
     shutil.rmtree(vol, ignore_errors=True)
     (vol / "debs").mkdir(parents=True)
@@ -77,7 +102,6 @@ def build(proof):
         (vol / "proof").touch()
     payload_packager.write_tar(rows, vol / "payload.tar")
     shutil.copyfile(BUILDER8 / "root.cpio.gz", vol / "root.cpio.gz")
-    disk.certs(vol / "certs")
     (vol / "sizes").write_text(f"{ROOT_MIB} {STATE_MIB}\n")
     (vol / "nvidia").mkdir()
     made = json.loads((MODULES / "modules.json").read_bytes())
@@ -108,7 +132,7 @@ def build(proof):
     res = disk.marker(log, "HX_BUILD:")
     ok = bool(res and res["pass"] and not res["not_installed"] and rc == 0)
     digest = sha256_file(RAW) if ok and not proof else None  # what the installer asks for
-    print(json.dumps(dict(ok=ok, proof=proof, sha256=digest, wall=wall, result=res, fail=disk.marker(log, "HX_BUILD_FAIL:"), err=err,
+    print(json.dumps(dict(ok=ok, proof=proof, source=source, sha256=digest, wall=wall, result=res, fail=disk.marker(log, "HX_BUILD_FAIL:"), err=err,
                           disk_gb=round(RAW.stat().st_blocks * 512 / 1e9, 1))))
     if not ok:
         print(log[-3000:])
@@ -137,6 +161,16 @@ def keys(line):
             for chord in line.split()]
 
 
+def refused(row, codes, *words):
+    """A refusal counts only when the try really started and ended with the refusal we expect. A time limit, a missing tool
+    or a namespace that could not be entered is a failed check."""
+    return isinstance(row, dict) and row.get("ran") is True and row.get("code") in codes and all(w in str(row.get("says")) for w in words)
+
+
+def worked(row):
+    return isinstance(row, dict) and row.get("ran") is True and row.get("code") == 0
+
+
 def home_checks(d):
     """Trollie as the home screen, judged from one start's facts. A missing fact is a failure."""
     h = d.get("home") or {}
@@ -161,9 +195,10 @@ def home_checks(d):
         "trollie_ready_from_core": page.get("room") == "true" and page.get("frames", 0) > 0
         and page.get("ok") is True and page.get("live") is True and str(page.get("uri")).endswith("/HomeRoom.html"),
         "trollie_has_no_network": bool(procs) and all(p.get("net") == ["lo"] for p in procs)
-        and net.get("web", 0) not in (0, None) and net.get("bus_hidden") is True,
-        "token_only_for_the_person": token.get("person") == 0 and token.get("other") not in (0, None)
-        and token.get("other_socket") not in (0, None) and token.get("named") == [f"user:{uid}:r--"],
+        and refused(net.get("web"), (6, 7), "Could") and val(d, "web") == [0, "200"]
+        and refused(net.get("bus_inside"), (1,)) and worked(net.get("bus_outside")),
+        "token_only_for_the_person": len(token.get("person") or {}) == 3 and all(worked(x) for x in token["person"].values())
+        and no_way_in(token.get("other")) and token.get("named") == [f"user:{uid}:r--"],
         "app_opens_by_id": opened.get("listed") == [] and opened.get("reply") == {"ok": True}
         and front("windows_app", settings),
         "only_installed_apps_open": len(opened.get("refused") or []) == 4
@@ -239,6 +274,11 @@ def update_checks(proofs):
     }
 
 
+def no_way_in(ways):
+    """Another account of this PC, at the owner's three doors."""
+    return len(ways or {}) == 3 and all(refused(x, (1,), "ermission") for x in ways.values())
+
+
 def door_checks(d):
     """Self-tuning's eyes and the Model Scout's download service, from the first start only."""
     u = (d or {}).get("update") or {}
@@ -248,18 +288,44 @@ def door_checks(d):
         and get(name).get("left") == ""
     store, site = "us.aws.cdn.hf.co", "huggingface.co"
     trial, sealed, stop, gone = get("fetch").get("trial") or {}, get("sealed"), get("stop"), get("missing")
-    web = sealed.get("web") or {}
-    no = "did not approve"
+    fire, hand, core, second, owner = get("firewall"), get("handoff"), get("core_sealed"), get("second_person"), get("owner")
+    all_are = lambda row, n, *words: len(row or {}) == n and set(row.values()) <= set(words)
+    no, heard = "did not approve", lambda row, ok: worked(row) and json.dumps({"ok": ok}) in row["says"]
+    window = lambda row: all(x in str(row) for x in ("wants to download one AI model", "maker/tiny-punctuation", "bytes"))
+    notes = ("/home/trolltest/open-note.txt", "/state/home/trolltest/open-note.txt")
+    shut = lambda row: all(row.get(n) in ("EACCES", "ENOENT") for n in notes) and row.get("/usr/lib/hexgenie") == "ok"
+    out, blocked = ("deb.debian.org:443",), ("deb.debian.org:80", "1.1.1.1:53", "10.0.2.2:22", "127.0.0.1:443", "203.0.113.1:443", "10.0.2.15:443")
+    service, person = fire.get("service") or {}, fire.get("person") or {}
     return {
         "tuning_watches": "watching" in str(w.get("nothing_full_screen")) and "watching" in str(w.get("closed_again")),
         "tuning_waits_for_a_full_screen_app": "waiting because a game or another full-screen app" in str(w.get("app_full_screen"))
         and any(x.get("app-id") == "org.gnome.Terminal.desktop" and x.get("has-focus") for x in w.get("windows") or []),
         "no_search_without_the_persons_yes": no in str(get("search_without_yes").get("error")) and no in str(get("still_no_yes").get("error")),
-        "others_cannot_reach_the_service": (s.get("other_person") or [0])[0] != 0,
-        "service_is_sealed": sealed.get("as") == "hxscout" and set(str(sealed.get("caps"))) == {"0"} and sealed.get("reads") == []
-        and sealed.get("writes") == [],
-        "service_reaches_only_https_outside": len(web) == 5 and sealed.get("person_http") == 0
-        and all((code == 0) == (url == "https://deb.debian.org/") for url, code in web.items()),
+        "first_account_is_the_owner": owner.get("is") == {"name": "trolltest", "uid": 1000} and owner.get("setup_open") is False,
+        "others_cannot_reach_the_service": refused(s.get("other_person"), (1,), "PermissionError") and heard(s.get("person_says_yes"), True),
+        "service_is_sealed": sealed.get("as") == "hxscout:hxhandoff" and set(str(sealed.get("caps"))) == {"0"}
+        and all_are(sealed.get("reads"), 6, "EACCES", "ENOENT") and all_are(sealed.get("reads_control"), 6, "ok")
+        and all_are(sealed.get("writes"), 3, "EACCES", "EROFS") and all_are(sealed.get("writes_control"), 3, "ok"),
+        "service_asks_the_system_only_two_things": refused(sealed.get("bus"), (1,), "Access denied") and worked(sealed.get("bus_control")),
+        # EHOSTUNREACH is the firewall's own no. A closed port or a silent one says something else.
+        "service_reaches_only_https_outside": all(service.get(a) == "ok" for a in out) and all(service.get(a) == "EHOSTUNREACH" for a in blocked)
+        and all(person.get(a) == "ok" for a in (*out, *blocked) if a != "10.0.2.2:22") and person.get("10.0.2.2:22") not in (None, "EHOSTUNREACH"),
+        "service_asks_only_this_networks_dns": "10.0.2.3" in str(fire.get("resolvers")) and "nameserver 10.0.2.3" in str(fire.get("resolv_conf")),
+        "finished_file_only_for_the_core": hand.get("made") == 0 and list((hand.get("hexgenie") or {}).values()) == ["ok"]
+        and all(list((hand.get(who) or {}).values()) == ["EACCES"] for who in ("trollother", "trolltest"))
+        and hand.get("modes") == ["750 hxscout:hxhandoff"] * 2,
+        "core_cannot_read_the_persons_files": all((core.get("rights_alone") or {}).get(n) == "ok" for n in notes)
+        and shut(core.get("apparmor") or {}) and shut(core.get("service") or {}),
+        "second_person_at_the_screen_gets_nothing": (second.get("front") or [""] * 2)[1] == "trollother" and no_way_in(second.get("ways"))
+        and refused(second.get("yes"), (1,), "PermissionError") and second.get("token_is_open_for") == [],
+        "switching_user_drops_the_yes": heard(second.get("yes_before"), True) and (second.get("back") or [""] * 2)[1] == "trolltest"
+        and no in str((second.get("old_yes") or {}).get("error")) and worked(second.get("owner_from_behind")) is False,
+        "download_asks_for_the_password": window(s.get("scout-try_window")),
+        "download_without_the_password_refused": says("no_password", no) and get("no_password").get("hosts") == [] and window(get("no_password").get("window")),
+        "a_yes_works_when_nobody_left": get("held_yes").get("state") == "done" and window((get("held_yes").get("held") or {}).get("window")),
+        "locking_drops_the_yes": says("locked", no) and get("locked").get("hosts") == [] and window((get("locked").get("held") or {}).get("window"))
+        and (get("locked").get("locked") or [""] * 3)[2] == "yes" and (get("locked").get("unlocked") or [""] * 3)[2] == "no"
+        and heard(get("locked").get("yes_while_locked"), False),
         "scout_searches_after_a_yes_by_keyboard": [r[0] for r in get("look").get("candidates") or []] == ["maker/tiny-punctuation"]
         and get("look")["candidates"][0][1] == "",
         "scout_fetches_and_tests": trial.get("passed") is True and get("fetch").get("can_keep") is True and get("fetch").get("left_in_service") == "",
@@ -269,7 +335,7 @@ def door_checks(d):
         "stop_ends_a_download": stop.get("state") == "cancelled" and "/part/" in str(stop.get("half")) and stop.get("left") == ""
         and stop.get("connection_closed") is True and stop.get("seconds", 99) < 30 and "STOP cleared" in str((stop.get("cleared") or {}).get("then")),
         "missing_service_says_so": "download service is not running" in str(gone.get("says")) and gone.get("can_look") is False
-        and gone.get("seconds", 99) < 10 and (gone.get("back") or [1])[0] == 0 and gone.get("can_look_again") is True,
+        and gone.get("seconds", 99) < 10 and worked(gone.get("back")) and gone.get("can_look_again") is True,
         "nothing_about_the_person_is_sent": s.get("sent") == ['[["accept-encoding", "connection", "host", "user-agent"], "model-scout"]']
         and s.get("hosts") == [site, store],
     }
@@ -279,11 +345,20 @@ def qemu_tool(tool, *args):
     subprocess.run([str(disk.QROOT / "usr/bin" / tool), *map(str, args)], env=disk.QENV, check=True, stdout=subprocess.DEVNULL)
 
 
-def installed(size, image=None, work=None):
+def live_search(runs):
+    """The one search on the real site, reported apart from the checks: those use a pretend site inside the virtual PC."""
+    rows = [x for r in runs if (x := (((r.get("proof") or {}).get("update") or {}).get("door") or {}).get("real_search"))]
+    if not rows:
+        return {"status": "NOT_RUN", "why": "this run does not search the real site"}
+    good = rows[0].get("ok") is True and rows[0].get("models", 0) > 0 and not rows[0].get("error")
+    return {"status": "PASS" if good else "FAIL", "facts": rows[0]}
+
+
+def installed(size, image=None, work=None, name="target"):
     """The image as the Windows installer leaves it on a drive of this size. The partition table is made by the
     installer's own code; the rest is a layer over the image, because a full copy would not fit on D:."""
     image, work = image or RAW, work or WORK
-    target, head, tail = work / "target.qcow2", work / "head.bin", work / "tail.bin"
+    target, head, tail = work / f"{name}.qcow2", work / "head.bin", work / "tail.bin"
     with image.open("rb") as f:
         head.write_bytes(f.read(1 << 20))
     win = lambda p: subprocess.run(["wslpath", "-w", str(p)], capture_output=True, text=True, check=True).stdout.strip().replace("'", "''")
@@ -330,9 +405,10 @@ PASSPHRASE, WRONG = "troll test lock", "troll test luck"
 typed = lambda text: presses(text) + " ret"
 LOCK = {"choose": ["1 ret"], "new_passphrase": [typed(PASSPHRASE)], "again": [typed(PASSPHRASE)], "passphrase": [typed(PASSPHRASE)]}
 OPEN = {"choose": ["2 ret"]}
+DRIVE = {"nvme": "nvme", "usb": "usb-storage"}
 
 
-def turn_on(name, target, other, bus="nvme", cut=None, smbios=None):
+def turn_on(name, target, other, bus="nvme", cut=None, smbios=None, serial_no="TROLL1", second=None):
     """Start the pretend PC. Returns its process, its serial log and its control socket."""
     serial, mon = WORK / f"{name}.log", WORK / "qmp"
     for f in (serial, mon):
@@ -346,9 +422,11 @@ def turn_on(name, target, other, bus="nvme", cut=None, smbios=None):
              "-drive", f"file={other},format=raw,if=none,id=win", "-device", "ide-hd,drive=win", "-device", "qemu-xhci",
              # writethrough: what the guest was told is saved really is saved when the plug is pulled
              "-drive", f"file={target},format=qcow2,if=none,id=os,cache={'writethrough' if cut else 'unsafe'},discard=unmap",
-             "-device", {"nvme": "nvme", "usb": "usb-storage"}[bus] + ",drive=os,serial=TROLL1,bootindex=0",
+             "-device", DRIVE[bus] + f",drive=os,serial={serial_no},bootindex=0",
              "-device", "VGA,xres=1280,yres=800,edid=on", "-device", "usb-kbd", "-device", "usb-tablet",
              "-netdev", "user,id=n", "-device", "e1000,netdev=n,romfile=", "-qmp", f"unix:{mon},server=on,wait=off"]
+    if second:   # (file, bus, serial number): another Troll OS drive, not the one the PC is told to start from
+        argv += ["-drive", f"file={second[0]},format=qcow2,if=none,id=os2,cache=unsafe,discard=unmap", "-device", DRIVE[second[1]] + f",drive=os2,serial={second[2]}"]
     if smbios:
         argv += ["-smbios", "type=11,value=" + smbios]
     return subprocess.Popen(argv, env=disk.QENV, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
@@ -367,12 +445,12 @@ def answer(mon, log, asked, answers):
     return len(first)
 
 
-def start(name, target, other, bus="nvme", answers=LOCK, cut=None, smbios=None, welcome=False):
+def start(name, target, other, bus="nvme", answers=LOCK, cut=None, smbios=None, welcome=False, **drives):
     """One start of the pretend PC. answers: what to type at each first-start question. cut: (line, seconds) pulls the plug."""
     screen = WORK / f"{name}.ppm"
     screen.unlink(missing_ok=True)
     t = time.monotonic()
-    p, serial, mon = turn_on(name, target, other, bus, cut, smbios)
+    p, serial, mon = turn_on(name, target, other, bus, cut, smbios, **drives)
     shot, shot_at, picture_after, pressed, asked, was_cut, full, kept = False, 0, None, 0, 0, False, False, 0
     log = ""
     while p.poll() is None and time.monotonic() - t < 3000:
@@ -414,7 +492,7 @@ def start(name, target, other, bus="nvme", answers=LOCK, cut=None, smbios=None, 
     log = serial.read_text("utf8", "replace")
     return dict(name=name, seconds=round(time.monotonic() - t), timed_out=timed_out, cut=was_cut, picture_after=picture_after,
                 colours=colours(screen), first=re.findall(r"(?m)^HX_TROLL_FIRST:(\w+)\r?$", log),
-                health=disk.marker(log, "HX_TROLL_HEALTH:"), spare=disk.marker(log, "HX_TROLL_SPARE:"),
+                grub=(re.findall(r"HX_GRUB: (.*?default=\d)", log) or [None])[-1], health=disk.marker(log, "HX_TROLL_HEALTH:"), spare=disk.marker(log, "HX_TROLL_SPARE:"),
                 broke=disk.marker(log, "HX_TROLL_BROKE_A:"), proof=disk.marker(log, "HX_TROLL_PROOF:"))
 
 
@@ -707,6 +785,38 @@ def cut_checks(runs, unchanged):
     }
 
 
+def two_drives_checks(runs, untouched, unchanged):
+    """runs: USB, NVMe, USB, NVMe, each with the other drive attached. untouched: that other drive's file was the same before and after."""
+    P = [r["proof"] or {} for r in runs]
+    want = ["TROLLUSB", "TROLLNVME"] * 2
+    own = lambda p, no: all((p.get("drives") or {}).get(k) == [no] for k in ("root", "boot", "state", "home", "slot_a", "slot_b"))
+    return {
+        "both_drives_attached": all({"TROLLUSB", "TROLLNVME"} <= {x.split()[0] for x in (p.get("drives") or {}).get("attached") or [] if x} for p in P),
+        "same_names_on_both": all(len((p.get("drives") or {}).get("copies") or []) == 2 for p in P),
+        "everything_from_the_drive_it_started_on": len(P) == 4 and all(own(p, no) for p, no in zip(P, want)),
+        "healthy": all(healthy(r) for r in runs),
+        "each_asks_its_own_first_question": [r["first"][:1] for r in runs] == [["choose"], ["choose"], [], []],
+        "each_keeps_its_own_files": [p.get("marks") for p in P] == [[], [], ["TROLLUSB"], ["TROLLNVME"]],
+        "each_fills_its_own_second_slot": all(spare_checks(r) for r in runs[:2]) and all((r["spare"] or {}).get("already") is True for r in runs[2:]),
+        "other_drive_never_written": untouched == [True] * 4,
+        "windows_drive_unchanged": unchanged,
+    }
+
+
+def slots_checks(runs, unchanged):
+    a, c, d, e = runs
+    return {
+        "slot_a_broken": healthy(a) and spare_checks(a) and bool(a["broke"]) and "A_OK=0" in str(c["grub"]),
+        "cut_while_b_repairs_a": c["cut"] and healthy(c, "B") and c["spare"] is None,
+        "cut_before_b_is_approved_again": d["cut"] and d["health"] is None and "A_OK=0" in str(d["grub"]) and "B_TRY=1 default=1" in str(d["grub"]),
+        # The case of the review: A is half written, B was tried. The old menu started A here.
+        "b_is_tried_again_not_a": "A_OK=0" in str(e["grub"]) and "default=1" in str(e["grub"]) and healthy(e, "B"),
+        "a_is_repaired_in_the_end": (e["spare"] or {}).get("pass") is True and (e["spare"] or {}).get("from") == "B" and spare_checks(e),
+        "files_kept": (e["proof"] or {}).get("kept_from_last_start") is True,
+        "windows_drive_unchanged": unchanged,
+    }
+
+
 def welcome_checks(r, unchanged):
     return {"healthy": healthy(r), "picture_on_screen": r["colours"] > 50, "not_a_test_image": r["proof"] is None,
             "second_slot_filled": (r["spare"] or {}).get("pass") is True, "windows_drive_unchanged": unchanged}
@@ -736,6 +846,22 @@ def prove(what):
             runs = [start("cut1", target, other, cut=("HX_TROLL_FIRST:formatting", 0.1)),
                     start("cut2", target, other, cut=("HX_TROLL_SPARE_START:", 5)), start("cut3", target, other)]
             checks = cut_checks(runs, same())
+        elif what == "two-drives":
+            nvme = installed(size, name="target2")
+            drives = [(target, "usb", "TROLLUSB"), (nvme, "nvme", "TROLLNVME")]
+            runs, untouched = [], []
+            for n in range(4):
+                (file, bus, no), rest = drives[n % 2], drives[1 - n % 2]
+                was = sha256_file(rest[0])
+                runs.append(start(f"two{n + 1}", file, other, bus, OPEN, smbios="troll-short", serial_no=no, second=rest))
+                untouched.append(sha256_file(rest[0]) == was)
+            checks = two_drives_checks(runs, untouched, same())
+        elif what == "slots":
+            short = dict(answers=OPEN, smbios="troll-short")
+            runs = [start("slots1", target, other, answers=OPEN, smbios="troll-short troll-break-a troll-distrust-a"),
+                    start("slots2", target, other, cut=("HX_TROLL_SPARE_START:", 5), **short),
+                    start("slots3", target, other, cut=(".*HX_GRUB: .*default=1", 6), **short), start("slots4", target, other, **short)]
+            checks = slots_checks(runs, same())
         elif what == "welcome":
             runs = [start("welcome", target, other, answers=LOCK, welcome=True)]
             checks = welcome_checks(runs[0], same())
@@ -748,9 +874,11 @@ def prove(what):
             runs = [start(f"boot{n}", target, other, answers=OPEN) for n in (1, 2)]
             checks = boot_checks(runs, same())
     finally:
-        target.unlink(missing_ok=True)
-    real = [((r.get("proof") or {}).get("update") or {}).get("door", {}).get("real_search") for r in runs]
-    return report(what, checks, runs, firmware=fw, graphics_card="NOT_RUN: no card in a VM", real_internet_search=real)
+        for name in ("target", "target2"):
+            (WORK / f"{name}.qcow2").unlink(missing_ok=True)
+    live = live_search(runs)
+    print("LIVE_SEARCH (apart from the checks):", json.dumps(live))
+    return report(what, checks, runs, firmware=fw, graphics_card="NOT_RUN: no card in a VM", live_search=live)
 
 
 def boot_checks(runs, unchanged):
@@ -759,7 +887,9 @@ def boot_checks(runs, unchanged):
         "healthy_twice": all(healthy(r) for r in runs),
         "second_slot_filled": spare_checks(runs[0]),
         "internet": all(val(d, "web") == [0, "200"] for d in P),
-        "ai_core_has_no_internet": all(val(d, "core_web")[0] not in (0, None) for d in P),
+        "ai_core_has_no_internet": all(refused(d.get("core_web"), (6, 7), "Could") and val(d, "web") == [0, "200"] for d in P),
+        "updates_are_off_and_say_so": all("switched off" in val(d, "updates_off")[1] and ".pem" not in val(d, "updates_off")[1]
+                                          and val(d, "updates_off")[1].endswith("\n0") for d in P),
         "desktop": all("gnome-shell" in val(d, "shell")[1] for d in P),
         "picture_on_screen": all(r["colours"] > 50 for r in runs),
         "nvme": all("nvme0n1p3 nvme HEXGENIE_ROOT_A" in val(d, "disk")[1] for d in P),
@@ -781,6 +911,6 @@ if __name__ == "__main__":
         sys.exit(build("--proof" in sys.argv))
     if sys.argv[1:] == ["boot"]:
         sys.exit(prove("boot"))
-    if sys.argv[1:2] == ["prove"] and sys.argv[2:] in (["usb"], ["power-cut"], ["welcome"], ["account"]):
+    if sys.argv[1:2] == ["prove"] and sys.argv[2:] in (["usb"], ["power-cut"], ["two-drives"], ["slots"], ["welcome"], ["account"]):
         sys.exit(prove(sys.argv[2]))
     raise SystemExit(__doc__)

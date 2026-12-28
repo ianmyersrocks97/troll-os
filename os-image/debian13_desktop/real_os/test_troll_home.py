@@ -54,6 +54,22 @@ class Door(unittest.TestCase):
             self.assertIsNone(self.door.allowed({**me, **bad}), bad)
         self.assertIsNone(self.door.allowed({}))
 
+    @unittest.skipUnless(LINUX, "Linux")
+    def test_only_the_first_account_is_the_owner(self):
+        with tempfile.TemporaryDirectory() as t:
+            home = Path(t)
+            sam, ann = ("sam", 1000, "/home/sam", "$y$x"), ("ann", 1001, "/home/ann", "$y$x")
+            f = lambda uid, *rows: self.door.owner_only(uid, home, list(rows))
+            self.assertIsNone(f(None, sam))
+            self.assertIsNone(f(1000, sam, ann), "two accounts and nothing written down: nobody is guessed")
+            self.assertIsNone(f(1000, (*sam[:3], "!")), "no password yet, so the welcome screens are not done")
+            self.assertEqual(f(1000, sam), 1000)
+            self.assertEqual(json.loads((home / "owner.json").read_text()), {"name": "sam", "uid": 1000})
+            self.assertIsNone(f(1001, sam, ann), "another real account at the screen")
+            self.assertEqual(f(1000, sam, ann), 1000)
+            self.assertIsNone(f(1001, ann), "the owner was removed: nobody inherits")
+            self.assertIsNone(f(1000, ("eve", 1000, "/home/eve", "$y$x")), "the number alone is not the owner")
+
     @unittest.skipUnless(LINUX and shutil.which("setfacl"), "needs setfacl")
     def test_acl_names_one_person_and_is_taken_back(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -304,11 +320,43 @@ class Settings(unittest.TestCase):
         rules = (OVERLAY / "etc/nftables.conf").read_text("utf8")
         number = re.search(r"(?m)^u hxscout (\d+) ", user)[1]
         self.assertIn(f"meta skuid {number} jump scout", rules)
-        self.assertRegex(rules, r"tcp dport 443 accept\n    drop\n")
-        for line in ("User=hxscout", "Requisite=nftables.service", "ProtectHome=true", "ProtectSystem=strict", "CapabilityBoundingSet=",
+        self.assertRegex(rules, r"tcp dport 443 accept\n    reject with icmpx admin-prohibited\n")
+        self.assertLess(rules.index("fib daddr type != unicast reject"), rules.index("tcp dport 443 accept"))
+        self.assertEqual(re.findall(r"(?m)^ .*dport 53 .*$", rules), [f"    ip{v} daddr @dns{n} meta l4proto {{ tcp, udp }} th dport 53 accept"
+                                                                      for v, n in (("", 4), ("6", 6))], "only this network's own DNS servers")
+        core = (OVERLAY / "etc/systemd/system/hexgenie-coordinator.service.d/troll.conf").read_text("utf8")
+        for text in (unit, core):
+            self.assertRegex(text, r"(?m)^InaccessiblePaths=.*-/state\b")
+        self.assertIn("\nSupplementaryGroups=hxhandoff\n", core)
+        self.assertEqual(re.findall("(?m)^m .*$", user), ["m hexgenie hxhandoff"])
+        for line in ("User=hxscout", "Group=hxhandoff", "UMask=0027", "StateDirectoryMode=0750", "Requisite=nftables.service", "ProtectHome=true", "ProtectSystem=strict", "CapabilityBoundingSet=",
                      "InaccessiblePaths=-/var/lib/hexgenie -/run/hexgenie"):
             self.assertIn("\n" + line, unit)
         self.assertNotRegex(unit + "".join(u.read_text("utf8") for u in units() if u.suffix == ".timer"), "OnCalendar|OnUnit|hexgenie$")
+
+    def test_the_password_question_is_for_one_download_and_one_asker(self):
+        from xml.etree import ElementTree
+        row = ElementTree.parse(OVERLAY / "usr/share/polkit-1/actions/online.mominc.troll-scout.policy").find("action")
+        self.assertEqual([row.findtext("defaults/" + k) for k in ("allow_any", "allow_inactive", "allow_active")], ["no", "no", "auth_self"])
+        self.assertEqual(row.findtext("annotate"), "unix-user:hxscout")
+        for word in ("$(model)", "$(size)"):
+            self.assertIn(word, row.findtext("message"))
+        self.assertIn(f'"{row.get("id")}"', (HERE.parents[2] / "scaffold/scout/door_service.py").read_text("utf8"))
+        bus = ElementTree.parse(OVERLAY / "etc/dbus-1/system.d/troll-scout.conf").find("policy")
+        self.assertEqual((bus.get("user"), bus[0].tag, bus[0].attrib), ("hxscout", "deny", {"send_type": "method_call"}))
+        self.assertEqual({r.get("send_member") for r in bus[2:]}, {"Get", "GetAll", "CheckAuthorization", "CancelCheckAuthorization"})
+
+    def test_dns_servers_for_the_firewall(self):
+        rules = module(LIB / "troll-resolvers.py").rules
+        self.assertEqual(rules("# x\nsearch home\nnameserver 192.168.1.1\nnameserver 192.168.1.1\nnameserver fe80::1%wlan0\nnameserver 1.1.1.1; flush\nnameserver evil }\n"),
+                         "flush set inet troll_firewall dns4\nadd element inet troll_firewall dns4 { 192.168.1.1 }\n"
+                         "flush set inet troll_firewall dns6\nadd element inet troll_firewall dns6 { fe80::1 }\n")
+        self.assertEqual(rules("").count("add"), 0)
+
+    def test_the_ai_core_reads_only_the_system_and_its_own(self):
+        text = (HERE.parent / "rootfs_overlay/etc/apparmor.d/hexgenie-coordinator").read_text("utf8")
+        self.assertNotRegex(text, r"(?m)^\s*/\*\* ")
+        self.assertRegex(text, r"(?m)^  deny /\{home,root,state,media,mnt\}/\{,\*\*\} rwklx,$")
 
     def test_png_survives_packaging(self):
         import build
@@ -348,6 +396,10 @@ class Settings(unittest.TestCase):
             self.assertGreater(seen, 25)
 
 
+def tried(code, says="", ran=True):
+    return {"ran": ran, "code": code, "says": says}
+
+
 class Verdict(unittest.TestCase):
     """Every check must be able to fail."""
     T, S = "troll-home.desktop", "org.gnome.Settings.desktop"
@@ -362,15 +414,17 @@ class Verdict(unittest.TestCase):
             "windows_menu": over, "windows_back": full, "windows_again": full,
             "page": {"room": "true", "frames": 9, "ok": True, "live": True, "uri": "file:///x/HomeRoom.html"},
             "net": {"procs": [{"comm": "troll-home.py", "uid": 1000, "net": ["lo"]},
-                              {"comm": "WebKitWebProces", "uid": 1000, "net": ["lo"]}], "web": 6, "bus_hidden": True},
-            "token": {"person": 0, "other": 1, "other_socket": 7, "named": ["user:1000:r--"]},
+                              {"comm": "WebKitWebProces", "uid": 1000, "net": ["lo"]}], "web": tried(6, "curl: (6) Could not resolve host"),
+                    "bus_inside": tried(1), "bus_outside": tried(0)},
+            "token": {"person": {k: tried(0) for k in ("token", "core", "scout")}, "named": ["user:1000:r--"],
+                      "other": {k: tried(1, "Permission denied") for k in ("token", "core", "scout")}},
             "open": {"listed": [], "reply": {"ok": True}, "refused": [no] * 4},
             "after_kill": {"old": 5, "new": 6, "live": True},
             "crash_loop": {"state": "failed", "notice": "success", "shell": "900", "windows": [],
                            "messages": """(true, '["Trollie could not open"]')"""},
             "notice_gone": {"state": "inactive", "result": "success", "messages": "(true, '[]')"},
             "look": {"name": "Troll OS", "id": "debian", "wallpaper": "'file:///usr/share/troll-os/wallpaper.png'",
-                     "idle": "uint32 900", "lock": "true"}}}
+                     "idle": "uint32 900", "lock": "true"}}, "web": [0, "200"]}
 
     LIBS = ("fontTools", "ml_dtypes", "networkx", "onnx", "cv2", "shapely", "google.protobuf", "typing_extensions")
 
@@ -423,13 +477,33 @@ class Verdict(unittest.TestCase):
         refused = lambda words, *hosts: {"state": "failed", "says": words, "left": "", "hosts": list(hosts)}
         no = "You did not approve exactly this model"
         site, store, term = "huggingface.co", "us.aws.cdn.hf.co", "org.gnome.Terminal.desktop"
+        window = '(true, "Authentication Required Trollie wants to download one AI model from huggingface.co: maker/tiny-punctuation, 1.4 KB (1,400 bytes).")'
+        heard = lambda ok: tried(0, '{"ok": %s}' % str(ok).lower())
+        shut = {k: tried(1, "PermissionError: [Errno 13] Permission denied") for k in ("token", "core", "scout")}
+        notes = ("/home/trolltest/open-note.txt", "/state/home/trolltest/open-note.txt")
+        paths = lambda n, word: {str(i): word for i in range(n)}
+        far = ("deb.debian.org:80", "1.1.1.1:53", "10.0.2.2:22", "127.0.0.1:443", "203.0.113.1:443", "10.0.2.15:443")
         good = {"watching": {"nothing_full_screen": "Self-tuning is watching.", "closed_again": "Self-tuning is watching.",
                              "app_full_screen": "Self-tuning is waiting because a game or another full-screen app is running.",
                              "windows": [{"app-id": term, "has-focus": True}]},
-                "door": {"search_without_yes": {"error": no}, "still_no_yes": {"error": no}, "other_person": [1, "PermissionError"],
-                         "sealed": {"as": "hxscout", "caps": "0000000000000000", "reads": [], "writes": [], "person_http": 0, "web": {
-                             "https://deb.debian.org/": 0, "http://deb.debian.org/": 28, "https://10.0.2.2/": 28, "https://192.168.1.1/": 28,
-                             "https://127.0.0.1/": 28}},
+                "door": {"search_without_yes": {"error": no}, "still_no_yes": {"error": no}, "other_person": shut["scout"],
+                         "person_says_yes": heard(True), "owner": {"is": {"name": "trolltest", "uid": 1000}, "setup_open": False},
+                         "sealed": {"as": "hxscout:hxhandoff", "caps": "0000000000000000", "reads": paths(6, "EACCES"), "reads_control": paths(6, "ok"),
+                                    "writes": paths(3, "EROFS"), "writes_control": paths(3, "ok"), "bus": tried(1, "Call failed: Access denied"),
+                                    "bus_control": tried(0)},
+                         "firewall": {"service": {"deb.debian.org:443": "ok", **{a: "EHOSTUNREACH" for a in far}},
+                                      "person": {"deb.debian.org:443": "ok", **{a: "ok" for a in far}, "10.0.2.2:22": "ECONNREFUSED"},
+                                      "resolvers": "elements = { 10.0.2.3 }", "resolv_conf": "nameserver 10.0.2.3"},
+                         "handoff": {"made": 0, "hexgenie": {"x": "ok"}, "trollother": {"x": "EACCES"}, "trolltest": {"x": "EACCES"},
+                                     "modes": ["750 hxscout:hxhandoff"] * 2},
+                         "core_sealed": {"rights_alone": {n: "ok" for n in notes},
+                                         **{k: {**{n: "EACCES" for n in notes}, "/usr/lib/hexgenie": "ok"} for k in ("apparmor", "service")}},
+                         "second_person": {"yes_before": heard(True), "front": ["c3", "trollother", "no"], "ways": shut, "yes": shut["scout"],
+                                           "token_is_open_for": [], "owner_from_behind": shut["scout"], "back": ["2", "trolltest", "no"], "old_yes": {"error": no}},
+                         "scout-try_window": window, "no_password": {**refused(no), "window": window},
+                         "held_yes": {"state": "done", "held": {"window": window}},
+                         "locked": {**refused(no), "held": {"window": window}, "locked": ["2", "trolltest", "yes"], "unlocked": ["2", "trolltest", "no"],
+                                    "yes_while_locked": heard(False)},
                          "look": {"candidates": [["maker/tiny-punctuation", ""]]},
                          "fetch": {"trial": {"passed": True}, "can_keep": True, "left_in_service": ""},
                          "no_yes": refused(no), "wrong_hash": refused("A file did not match its published hash.", site, store),
@@ -437,7 +511,7 @@ class Verdict(unittest.TestCase):
                          "stop": {"state": "cancelled", "half": "/var/lib/troll-scout/part/x/y", "left": "", "connection_closed": True,
                                   "seconds": 3, "cleared": {"then": "STOP cleared. No job was restarted."}},
                          "missing": {"says": "The separate download service is not running.", "can_look": False, "seconds": 1,
-                                     "back": [0, "ok"], "can_look_again": True},
+                                     "back": tried(0, "ok"), "can_look_again": True},
                          "sent": ['[["accept-encoding", "connection", "host", "user-agent"], "model-scout"]'], "hosts": [site, store]}}
         failed = lambda u: [k for k, v in build.door_checks({"update": u}).items() if not v]
         self.assertEqual(failed(good), [])
@@ -446,9 +520,20 @@ class Verdict(unittest.TestCase):
             "tuning_watches": lambda w, d: w.update(closed_again=w["app_full_screen"]),
             "tuning_waits_for_a_full_screen_app": lambda w, d: w.update(app_full_screen="Self-tuning is watching."),
             "no_search_without_the_persons_yes": lambda w, d: d["still_no_yes"].update(error=None, ok=True),
-            "others_cannot_reach_the_service": lambda w, d: d.update(other_person=[0, "ok"]),
-            "service_is_sealed": lambda w, d: d["sealed"].update(reads=["/home/trolltest"]),
-            "service_reaches_only_https_outside": lambda w, d: d["sealed"]["web"].update({"https://192.168.1.1/": 0}),
+            "first_account_is_the_owner": lambda w, d: d["owner"].update(setup_open=True),
+            "others_cannot_reach_the_service": lambda w, d: d.update(other_person=tried("timeout")),
+            "service_is_sealed": lambda w, d: d["sealed"]["reads"].update({"0": "ok"}),
+            "service_asks_the_system_only_two_things": lambda w, d: d["sealed"].update(bus=tried(127, "busctl: not found")),
+            "service_reaches_only_https_outside": lambda w, d: d["firewall"]["service"].update({"127.0.0.1:443": "timeout"}),
+            "service_asks_only_this_networks_dns": lambda w, d: d["firewall"].update(resolvers=""),
+            "finished_file_only_for_the_core": lambda w, d: d["handoff"].update(trollother={"x": "ok"}),
+            "core_cannot_read_the_persons_files": lambda w, d: d["core_sealed"]["apparmor"].update({notes[1]: "ok"}),
+            "second_person_at_the_screen_gets_nothing": lambda w, d: d["second_person"].update(ways={**shut, "token": tried(0)}),
+            "switching_user_drops_the_yes": lambda w, d: d["second_person"].update(old_yes={"ok": True, "error": None}),
+            "download_asks_for_the_password": lambda w, d: d.update({"scout-try_window": "(true, '')"}),
+            "download_without_the_password_refused": lambda w, d: d["no_password"].update(state="done"),
+            "a_yes_works_when_nobody_left": lambda w, d: d["held_yes"].update(state="failed"),
+            "locking_drops_the_yes": lambda w, d: d["locked"].update(state="done"),
             "scout_searches_after_a_yes_by_keyboard": lambda w, d: d["look"].update(candidates=[]),
             "scout_fetches_and_tests": lambda w, d: d["fetch"]["trial"].update(passed=False),
             "download_without_yes_refused": lambda w, d: d["no_yes"].update(hosts=[site]),
@@ -462,6 +547,25 @@ class Verdict(unittest.TestCase):
             bad = copy.deepcopy(good)
             spoil(bad["watching"], bad["door"])
             self.assertEqual(failed(bad), [name])
+        for part in ("reads_control", "writes_control"):
+            bad = copy.deepcopy(good); bad["door"]["sealed"][part]["0"] = "ENOENT"
+            self.assertEqual(failed(bad), ["service_is_sealed"], "without a working control a refusal proves nothing")
+
+    def test_only_a_try_that_ran_counts_as_a_refusal(self):
+        from build import refused, worked
+        self.assertTrue(refused(tried(1, "Permission denied"), (1,), "Permission denied"))
+        for row in (None, {}, tried("timeout"), tried(127, "not found"), tried(1, "Permission denied", False), tried(1, "other"), tried(0, "Permission denied")):
+            self.assertFalse(refused(row, (1,), "Permission denied"), row)
+        self.assertTrue(worked(tried(0)))
+        self.assertFalse(worked(tried(0, ran=False)) or worked(None))
+
+    def test_the_live_search_is_never_passed_by_the_pretend_site(self):
+        import build
+        run = lambda row: [{"proof": {"update": {"door": {"real_search": row}}}}, {"proof": None}]
+        self.assertEqual(build.live_search(run({"ok": True, "models": 25, "error": None}))["status"], "PASS")
+        for row in ({"ok": False, "models": 0, "error": "no internet"}, {"ok": True, "models": 0}, {"ok": True, "models": 3, "error": "x"}, {"error": "x"}):
+            self.assertEqual(build.live_search(run(row))["status"], "FAIL")
+        self.assertEqual(build.live_search([{"proof": None}])["status"], "NOT_RUN")
 
     def test_welcome_pages(self):
         import build
@@ -479,7 +583,7 @@ class Verdict(unittest.TestCase):
             "trollie_is_the_person": lambda h: h["net"]["procs"][1].update(uid=990),
             "trollie_ready_from_core": lambda h: h["page"].update(ok=False),
             "trollie_has_no_network": lambda h: h["net"]["procs"][1].update(net=["lo", "ens3"]),
-            "token_only_for_the_person": lambda h: h["token"].update(other=0),
+            "token_only_for_the_person": lambda h: h["token"]["other"].update(core=tried(0)),
             "app_opens_by_id": lambda h: h["windows_app"][1].update({"has-focus": False}),
             "only_installed_apps_open": lambda h: h["open"]["refused"].__setitem__(2, {"ok": True}),
             "key_returns_to_trollie": lambda h: h.update(windows_key=h["windows_app"]),
@@ -490,6 +594,12 @@ class Verdict(unittest.TestCase):
             "troll_os_look": lambda h: h["look"].update(name="Debian GNU/Linux 13 (trixie)"),
         }
         self.assertEqual(breaks.keys(), build.home_checks({}).keys())
+        for spoil in (lambda h: h["net"].update(web=tried("timeout")), lambda h: h["net"].update(web=tried(127, "curl: not found")),
+                      lambda h: h["net"].update(bus_inside=tried(1, "nsenter: cannot open", False)), lambda h: h["net"].update(bus_outside=tried(1))):
+            d = copy.deepcopy(self.good())
+            spoil(d["home"])
+            self.assertFalse(build.home_checks(d)["trollie_has_no_network"], "a try that never ran proves nothing")
+        self.assertFalse(build.home_checks({**self.good(), "web": [28, "000"]})["trollie_has_no_network"], "no internet at all proves nothing")
         for name, spoil in breaks.items():
             d = copy.deepcopy(self.good())
             spoil(d["home"])

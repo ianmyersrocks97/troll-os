@@ -10,11 +10,23 @@ fail() { echo "HX_BUILD_FAIL:{\"step\":\"${CUR:-?}\",\"line\":$1}" > /dev/consol
 trap 'fail $LINENO' ERR
 
 # A real image has no account, no password and no automatic login. The person makes their own.
+# Every search must have read everything: a file it could not read stops the build like a find does.
 nobody_yet() {
-  ! awk -F: '$3 >= 1000 && $3 < 60000 { found = 1 } END { exit !found }' "$1/etc/passwd" || { echo "a person's account is in the image"; return 1; }
-  ! awk -F: '$2 !~ /^[!*]/ { found = 1 } END { exit !found }' "$1/etc/shadow" || { echo "an account in the image has a password, or needs none"; return 1; }
-  ! grep -rqiE '^[[:space:]]*(Automatic|Timed)Login(Enable)?[[:space:]]*=[[:space:]]*[^f[:space:]]' "$1/etc/gdm3" || { echo "someone is logged in automatically"; return 1; }
-  [ ! -e "$1/usr/libexec/hexgenie/test" ] || { echo "test tools are in the image"; return 1; }
+  awk -F: '/^root:/ { seen = 1 } $3 >= 1000 && $3 < 60000 { bad = 1 } END { exit bad || !seen }' "$1/etc/passwd" || { echo "a person's account is in the image, or the list could not be read"; return 1; }
+  awk -F: '/^root:/ { seen = 1 } $2 !~ /^[!*]/ { bad = 1 } END { exit bad || !seen }' "$1/etc/shadow" || { echo "an account in the image has a password, or needs none, or the list could not be read"; return 1; }
+  nothing "someone is logged in automatically" -rqiE '^[[:space:]]*(Automatic|Timed)Login(Enable)?[[:space:]]*=[[:space:]]*[^f[:space:]]' "$1/etc/gdm3" || return 1
+  [ -d "$1/usr/libexec/hexgenie" ] && [ ! -e "$1/usr/libexec/hexgenie/test" ] || { echo "test tools are in the image"; return 1; }
+}
+# nothing <what it means> <grep arguments>: only "read it all, found nothing" (1) is good. 0 is a find, 2 a read error.
+nothing() {
+  local rc=0; grep "${@:2}" || rc=$?
+  [ "$rc" = 1 ] || { echo "$1 (search ended with $rc)"; return 1; }
+}
+no_update_key() {
+  nothing "the image trusts an update certificate, but no release key is approved" -rlE -e '-----BEGIN ([A-Z]+ )*CERTIFICATE-----' -e '^[[:space:]]*(path|directory)[[:space:]]*=' "$1/etc/rauc"
+}
+no_private_key() {
+  nothing "a private key is in the image" -ralE -e '-----BEGIN ([A-Z]+ )*PRIVATE KEY-----[[:space:]]*$' "$1/etc" "$1/usr/lib/hexgenie" "$1/usr/libexec" "$1/var/lib" "$1/root"
 }
 
 mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t devtmpfs devtmpfs /dev || true
@@ -74,7 +86,7 @@ chroot /t depmod $KVER
 step configure
 rm /t/usr/sbin/make-ssl-cert; chroot /t dpkg-divert --local --rename --remove /usr/sbin/make-ssl-cert >/dev/null
 chroot /t systemd-sysusers
-cp /payload/certs/dev.cert.pem /t/etc/rauc/keyring.pem; chmod 644 /t/etc/rauc/keyring.pem
+no_update_key /t > /tmp/log
 echo uninitialized > /t/etc/machine-id; rm -f /t/var/lib/dbus/machine-id
 echo troll > /t/etc/hostname
 grep -q '127.0.1.1' /t/etc/hosts 2>/dev/null || printf '127.0.0.1 localhost\n127.0.1.1 troll\n::1 localhost\n' > /t/etc/hosts
@@ -100,7 +112,8 @@ chroot /t systemctl disable systemd-networkd.service systemd-networkd.socket sys
 chroot /t systemctl disable hexgenie-sway.service 2>/dev/null || true
 chroot /t systemctl enable NetworkManager.service bluetooth.service nftables.service systemd-timesyncd.service gdm3.service \
   hexgenie-apparmor-load.service hexgenie-coordinator.service hexgenie-host-policy.service troll-health.service \
-  troll-door.service troll-door.path troll-accounts.service troll-spare.service troll-scout.socket
+  troll-door.service troll-door.path troll-accounts.service troll-spare.service troll-scout.socket \
+  troll-resolvers.path
 # Trollie opens after login, for every person. GNOME runs underneath.
 chroot /t systemctl --global enable troll-home.service troll-open.socket
 chroot /t dconf update
@@ -118,8 +131,8 @@ GREETER=/t/etc/gdm3/greeter.dconf-defaults
 sed -i -e "s|^logo=.*|logo='/usr/share/troll-os/login-logo.png'|" -e "s|^# sleep-inactive-ac-type=.*|sleep-inactive-ac-type='nothing'|" $GREETER
 [ "$(grep -cE "^(logo='/usr/share/troll-os/|sleep-inactive-ac-type='nothing')" $GREETER)" = 2 ]
 if [ -f /payload/proof ]; then
-  chroot /t useradd -p '*' -M -d /home/trolltest -s /bin/bash -G video,audio trolltest
-  chroot /t useradd -p '*' -M -d /nonexistent -s /bin/sh trollother  # a second person, who must not get in
+  # The password is written on the wall: this account exists in the test image only. The second person is made by the test.
+  chroot /t useradd -p '$6$trollproof$k96FwS1.OlvDm2LO8NZyDcStsmay6pEcTLAeVcanVyoQIW9THk2K/F516Ym2FcGt9ZyHjGfgP8yXPsMMk3rHo/' -M -d /home/trolltest -s /bin/bash -G video,audio trolltest
   chroot /t systemctl enable troll-proof.service troll-proof-home.service
 else
   nobody_yet /t > /tmp/log
@@ -138,8 +151,7 @@ grep -q '/dm-crypt\.ko' /tmp/initrd
 rm -f /t/usr/sbin/policy-rc.d
 for b in py3compile py3clean; do rm -f /t/usr/bin/$b; chroot /t dpkg-divert --local --rename --remove /usr/bin/$b >/dev/null; done
 chroot /t apt-get clean; rm -rf /t/var/lib/apt/lists/* /t/var/cache/apt/*.bin; : > /t/etc/apt/sources.list
-if grep -ralE -e '-----BEGIN ([A-Z]+ )*PRIVATE KEY-----[[:space:]]*$' /t/etc /t/usr/lib/hexgenie /t/usr/libexec /t/var/lib /t/root > /tmp/log
-then false; fi
+no_private_key /t > /tmp/log 2>&1
 BAD=$(chroot /t dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | grep -v '^ii' | tr '\n' ' ' || true)
 USED=$(df -m /t | awk 'NR==2{print $3}')
 
@@ -149,11 +161,11 @@ chroot /t grub-editenv - create >/dev/null 2>&1 || true
 cp /t/usr/bin/grub-editenv /tmp/; chroot /t sh -c 'grub-editenv /tmp/env create; grub-editenv /tmp/env set ORDER="A B" A_OK=1 B_OK=0 A_TRY=0 B_TRY=0'
 cp /t/tmp/env /mnt/grub/grubenv; touch /mnt/first-start; umount /mnt
 mount -t vfat /dev/vda6 /mnt
-UUID=$(blkid -s UUID -o value /dev/vda2); [[ "$UUID" =~ ^[0-9a-f-]{36}$ ]]
+# The start-up menu is the one on this same drive (partition 2), also when a second Troll OS drive is attached.
 for d in /mnt/EFI/BOOT /mnt/EFI/debian; do
   mkdir -p $d; cp /t/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed $d/grubx64.efi
   cp /t/usr/lib/shim/mmx64.efi.signed $d/mmx64.efi
-  printf 'search --no-floppy --fs-uuid --set=hxboot %s\nset root=$hxboot\nset prefix=($hxboot)/grub\nconfigfile $prefix/grub.cfg\n' "$UUID" > $d/grub.cfg
+  printf 'regexp --set=1:hxdisk "^(hd[0-9]+)" "$root"\nset root=$hxdisk,gpt2\nset prefix=($root)/grub\nconfigfile $prefix/grub.cfg\n' > $d/grub.cfg
 done
 cp /t/usr/lib/shim/shimx64.efi.signed /mnt/EFI/BOOT/BOOTX64.EFI; umount /mnt
 

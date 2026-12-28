@@ -179,4 +179,6 @@ def card(candidate, number=None):
 
 
 def size(count):
+    if count < 1 << 20:
+        return f"{max(count, 103) / 1024:.1f} KB"
     return f"{count / GB:.2f} GB" if count >= GB else f"{count / (1 << 20):.0f} MB"

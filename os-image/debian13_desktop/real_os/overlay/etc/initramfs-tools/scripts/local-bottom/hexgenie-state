@@ -27,6 +27,12 @@ part() {
 }
 dev=$(part HEXGENIE_STATE) || panic "Troll OS could not find its storage. Nothing was changed. Restart to try again."
 bootdev=$(part HEXGENIE_BOOT) || panic "Troll OS could not find its start-up area. Nothing was changed. Restart to try again."
+# Two drives that are exact copies of each other cannot be told apart, so neither is touched. Troll OS's installer gives
+# every drive its own IDs.
+id=$(sed -n 's/.*root=PARTUUID=\([0-9A-Fa-f-]*\).*/\1/p' /proc/cmdline)
+udevadm settle --timeout=20 || true
+[ -n "$id" ] && [ "$(blkid -o device -t "PARTUUID=$id" | wc -l)" = 1 ] \
+  || panic "Two drives in this PC are exact copies of each other. Nothing was changed. Switch the PC off, take one out, and start again."
 mkdir -p "$boot"
 open_boot() { mount -t ext4 -o rw,nodev,nosuid,noexec "$bootdev" "$boot"; }
 slot=$(sed -n 's/.*rauc\.slot=\([AB]\).*/\1/p' /proc/cmdline)
@@ -161,3 +167,7 @@ done
 mkdir -p "$s/home" "$s/hexgenie" "${rootmnt}/var/lib/hexgenie"
 mount -o bind "$s/home" "${rootmnt}/home"
 mount -o bind "$s/hexgenie" "${rootmnt}/var/lib/hexgenie"
+mount -t ext4 -o rw,nodev,nosuid,noexec "$bootdev" "${rootmnt}/boot" || panic "Troll OS could not open its start-up area. Restart to try again."
+# This drive's own partitions, for the update tool (rauc/system.conf).
+mkdir -p /run/troll-disk
+for n in HEXGENIE_ROOT_A HEXGENIE_ROOT_B; do p=$(part "$n") && ln -sf "$p" "/run/troll-disk/$n" || true; done

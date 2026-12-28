@@ -158,8 +158,9 @@ def hear_fullscreen(full: Any, at: Any) -> bool:
     global _word
     if type(full) is not bool or type(at) not in (int, float) or not 0 <= time.monotonic() - at < FRESH_WORD_S:
         return False
-    if _word is None or at >= _word[1]:   # a word that was overtaken on its way changes nothing
-        _word = (full, float(at))
+    if _word is not None and at < _word[1]:   # overtaken on its way: refused, and the newer word stays
+        return False
+    _word = (full, float(at))
     return True
 
 

@@ -1,0 +1,9 @@
+# Another network brings other DNS servers.
+[Unit]
+Description=Watch which DNS servers this network uses
+
+[Path]
+PathChanged=/run/NetworkManager/resolv.conf
+
+[Install]
+WantedBy=multi-user.target

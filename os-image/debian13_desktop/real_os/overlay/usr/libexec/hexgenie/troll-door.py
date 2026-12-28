@@ -1,14 +1,20 @@
 #!/usr/bin/python3 -IB
-"""Give the person at the screen, and nobody else, the way in to the sealed AI core.
+"""Give the owner of this PC, while they are at the screen, and nobody else, the way in to the sealed AI core.
 
 The core keeps its token in a 0600 file inside a 0750 folder of its own account. This adds one ACL entry for one user to
 the core's things: pass through the two folders, read the token file. Logging out, switching user or the login screen
-takes it away again. The same person may also hand their yes to the Model Scout's download service. Nothing is asked from the caller: who is at the screen comes from systemd-logind.
+takes it away again. The same person may also hand their yes to the Model Scout's download service. The owner is the first
+account the welcome screens made (troll_owner.py), recorded here when it logs in. Other accounts get their own desktop
+but not the owner's AI core. Nothing is asked from the caller: who is at the screen comes from systemd-logind.
 """
 import os
 import pwd
 import subprocess
+import sys
 import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import troll_owner
 
 GRANTS = (("/run/hexgenie", "--x"), ("/var/lib/hexgenie", "--x"), ("/run/hexgenie/coordinator.json", "r--"),
           ("/run/troll-scout/door.sock", "rw-"))
@@ -26,6 +32,16 @@ def person():
     got = dict(line.split("=", 1) for line in ask("loginctl", "show-session", session, "-p", "User", "-p", "Class",
                                                   "-p", "Type", "-p", "Remote").splitlines() if "=" in line)
     return allowed(got)
+
+
+def owner_only(uid, home=troll_owner.HOME, rows=None):
+    """uid when it is the recorded owner. The very first login records them."""
+    if uid is None:
+        return None
+    rows = troll_owner.now() if rows is None else rows
+    if troll_owner.record(uid, rows, home):
+        print("this PC now belongs to:", rows[0][0], flush=True)
+    return uid if troll_owner.is_owner(uid, rows, home) else None
 
 
 def allowed(got):
@@ -56,7 +72,7 @@ def main():
     # systemd does not watch while this runs, so look again until nothing moves.
     for _ in range(15):
         try:
-            uid = person()
+            uid = owner_only(person())
         except (subprocess.SubprocessError, OSError, ValueError, KeyError) as exc:
             print("cannot tell who is at the screen, closing the door:", type(exc).__name__)
             uid = None

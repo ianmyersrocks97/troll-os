@@ -18,6 +18,7 @@ import tempfile
 import unittest
 import zlib
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 OVERLAY = HERE / "overlay"
@@ -240,6 +241,14 @@ class Write(unittest.TestCase):
         self.assertEqual(new.pop("HEXGENIE_STATE"), (6 * 2048, 39 * 2048 - 1), "to the last whole MiB before the second list")
         self.assertEqual(new, {k: v for k, v in was.items() if k != "HEXGENIE_STATE"})
 
+    def test_every_drive_gets_ids_of_its_own(self):
+        got = powershell([self.case("one"), self.case("two")])
+        self.assertEqual([got[n]["error"] for n in ("one", "two")], [None, None])
+        rows = [i for i in range(128) if self.raw[1024 + 128 * i:1024 + 128 * i + 16] != bytes(16)]
+        ids = [d[at:at + 16] for d in (self.raw, self.now("one"), self.now("two")) for at in (512 + 56, *(1024 + 128 * i + 16 for i in rows))]
+        self.assertEqual(len(set(ids[len(rows) + 1:])), 2 * (len(rows) + 1), "no ID twice, on one drive or on two")
+        self.assertFalse(set(ids[:len(rows) + 1]) & set(ids[len(rows) + 1:]), "and none from the image")
+
     def test_exactly_big_enough(self):
         c = self.case("exact", looks=[[drive(Size=len(self.raw))]], before=lambda d: d[:len(self.raw)])
         self.assertIsNone(powershell([c])["exact"]["error"])
@@ -341,7 +350,7 @@ class FirstStart(unittest.TestCase):
             with (r / "dev" / name).open("wb") as f:
                 f.truncate(64 * MIB)
         (r / "proc/mounts").write_text(f"proc /proc proc rw 0 0\n/dev/sda3 {r}/root ext4 ro 0 0\n")
-        (r / "proc/cmdline").write_text("ro quiet rauc.slot=A panic=30\n")
+        (r / "proc/cmdline").write_text("ro quiet root=PARTUUID=0a-1 rauc.slot=A panic=30\n")
         (r / "scripts/functions").write_text('panic() { echo "PANIC: $*"; exit 9; }\n')
         env = r / "boot-disk/grub/grubenv"
         self.tool("grub-editenv", env, "create")
@@ -352,12 +361,14 @@ class FirstStart(unittest.TestCase):
             "mount": log + f'''case "$*" in *troll-boot*) rmdir {r}/run/troll-boot && ln -s {r}/boot-disk {r}/run/troll-boot;;
               *" {r}/root/state") [ "$(dd if="$5" bs=1 skip=1080 count=2 2>/dev/null | od -An -tx1 | tr -d " ")" = 53ef ];; esac''',
             "umount": log + f'rm {r}/run/troll-boot; mkdir {r}/run/troll-boot; grep -a A_TRY {r}/boot-disk/grub/grubenv >> {r}/calls',
+            "blkid": f'[ "$*" = "-o device -t PARTUUID=0a-1" ] && cat {r}/twins', "udevadm": "exit 0",
             "modprobe": "exit 0", "sync": "exit 0", "poweroff": log + "kill -9 $PPID",
             "cryptsetup": log + f'''case "$1" in
               luksFormat) exec {TOOLS}/run-debian cryptsetup --pbkdf pbkdf2 --pbkdf-force-iterations 1000 "$@";;
               open) {TOOLS}/run-debian cryptsetup open --test-passphrase --type luks2 --key-file=- "$5" || exit $?
                 echo "opened $6" >> {r}/calls; [ -e {r}/dev/mapper/$6 ] || truncate -s 32M {r}/dev/mapper/$6;;
               *) exec {TOOLS}/run-debian cryptsetup "$@";; esac'''}
+        (r / "twins").write_text("/dev/sda3\n")
         for name, body in fakes.items():
             (r / "bin" / name).write_text("#!/bin/sh\n" + body + "\n")
             (r / "bin" / name).chmod(0o755)
@@ -461,6 +472,20 @@ class FirstStart(unittest.TestCase):
         self.assertIn("could not find its storage", self.run_it("2").stdout)
         self.assertNotIn("mkfs", self.calls)
 
+    def test_start_up_area_and_update_links_are_this_drives(self):
+        self.assertEqual(self.run_it("2").returncode, 0)
+        self.assertRegex(self.calls, rf"mount -t ext4 -o rw,nodev,nosuid,noexec {self.r}/dev/sda2 {self.r}/root/boot\n")
+        self.assertEqual(os.readlink(self.r / "run/troll-disk/HEXGENIE_ROOT_A"), f"{self.r}/dev/sda3")
+        self.assertNotRegex((OVERLAY / "etc/fstab").read_text("utf8"), r"(?m)^[^#].*/boot")
+        self.assertNotIn("by-part", re.sub("(?m)^#.*", "", (OVERLAY / "etc/rauc/system.conf").read_text("utf8")))
+
+    def test_two_exact_copies_are_left_alone(self):
+        for twins in ("/dev/sda3\n/dev/sdb3\n", ""):
+            (self.r / "twins").write_text(twins)
+            p = self.run_it("2")
+            self.assertIn("PANIC: Two drives in this PC are exact copies", p.stdout)
+            self.assertEqual((self.marks, "mount" in self.calls), ([], False))
+
     def test_flag_goes_before_first_use(self):
         self.run_it("2")
         self.assertLess(self.calls.rindex("umount"), self.calls.index(f" {self.r}/root/state\n"))
@@ -543,6 +568,11 @@ class Spare(unittest.TestCase):
         shutil.rmtree(self.r / "sys/devices/sdb/sdb4")
         with self.assertRaises(ValueError):
             self.spare.other_slot("A", os.makedev(8, 19), self.r / "sys")
+        for minor, disk in ((3, "sda/sda3"), (20, "sdb/sdb3")):   # the start-up area must be on that drive too
+            (self.r / f"sys/dev/block/8:{minor}").symlink_to(self.r / "sys/devices" / disk)
+        self.spare.one_drive([os.makedev(8, 19), os.makedev(8, 20)], self.r / "sys")
+        with self.assertRaisesRegex(ValueError, "another drive"):
+            self.spare.one_drive([os.makedev(8, 19), os.makedev(8, 3)], self.r / "sys")
 
 
 class Rules(unittest.TestCase):
@@ -562,40 +592,115 @@ class Rules(unittest.TestCase):
         self.assertFalse(f(dark, "", ready, False))
 
     def test_half_made_account(self):
-        f = module(LIB / "troll-accounts.py").half_made
-        pw = "root:x:0:0::/root:/bin/bash\ngdm:x:120:1::/x:/bin/false\nian:x:1000:1000::/home/ian:/bin/bash\n"
+        accounts = module(LIB / "troll-accounts.py")
+        people = accounts.troll_owner.people
+        pw = "root:x:0:0::/root:/bin/bash\ngdm:x:120:1::/x:/bin/false\nsam:x:1000:1000::/home/sam:/bin/bash\n"
         never, always = (lambda home: False), (lambda home: True)
-        self.assertEqual(f(pw, "root:*:1\ngdm:!:1\nian:!:1\n", never), ["ian"])
-        for shadow, used in (("ian:$y$x:1", never), ("ian:!:1", always), ("ian:*:1", never), ("ian::1", never), ("", never)):
-            self.assertEqual(f(pw, shadow, used), [], shadow)
-        self.assertEqual(f(pw + "ann:x:1001:1001::/home/ann:/bin/sh\n", "ian:!:1\nann:$y$x:1\n", never), [])
-        self.assertEqual(f("root:x:0:0::/root:/bin/bash\n", "root:!:1", never), [])
+        f = lambda passwd, shadow, used, setup_open=True: accounts.half_made(people(passwd, shadow), setup_open, used)
+        self.assertEqual(f(pw, "root:*:1\ngdm:!:1\nsam:!:1\n", never), "sam")
+        self.assertIsNone(f(pw, "sam:!:1", never, False), "only while the welcome screens are written down as unfinished")
+        for shadow, used in (("sam:$y$x:1", never), ("sam:!:1", always), ("sam:*:1", never), ("sam::1", never), ("", never),
+                             ("sam:!$y$j9T$x:1", never), ("sam:!!:1", never), ("sam:!*:1", never)):   # locked on purpose
+            self.assertIsNone(f(pw, shadow, used), shadow)
+        self.assertIsNone(f(pw + "ann:x:1001:1001::/home/ann:/bin/sh\n", "sam:!:1\nann:!:1\n", never), "two are not one setup")
+        self.assertIsNone(f("root:x:0:0::/root:/bin/bash\n", "root:!:1", never))
+
+    @unittest.skipUnless(LINUX, "Linux")
+    def test_the_setup_is_written_down_and_closed(self):
+        accounts = module(LIB / "troll-accounts.py")
+        with tempfile.TemporaryDirectory() as t:
+            home, rows, gone = Path(t, "troll-os"), [], []
+            accounts.troll_owner.now = lambda: list(rows)
+            accounts.subprocess = type("S", (), {"run": staticmethod(lambda argv, check: gone.append(argv))})
+            accounts.main(home)
+            self.assertTrue((home / "setup-open").exists(), "nobody yet: the welcome screens are due")
+            rows[:] = [("sam", 1000, t + "/none", "!")]
+            accounts.main(home)
+            self.assertEqual((gone, (home / "setup-open").exists()), ([["userdel", "sam"]], True))
+            rows[:] = [("sam", 1000, t + "/none", "$y$x")]
+            accounts.main(home)
+            self.assertFalse((home / "setup-open").exists())
+            rows[:] = [("sam", 1000, t + "/none", "!")]
+            accounts.main(home)
+            self.assertEqual(len(gone), 1, "an account that was finished once is never removed")
+            accounts.troll_owner.write(home / "owner.json", '{"name": "sam", "uid": 1000}')
+            (home / "setup-open").touch()
+            accounts.main(home)
+            self.assertEqual((len(gone), (home / "setup-open").exists()), (1, False))
 
     @unittest.skipUnless(LINUX, "bash")
     def test_real_image_has_nobody_in_it(self):
         text = (HERE / "builder.sh").read_text("utf8")
-        body = re.search(r"(?ms)^nobody_yet\(\) \{.*?^\}", text)[0]
+        body = "\n".join(re.search(rf"(?ms)^{f}\(\) \{{.*?^\}}", text)[0] for f in ("nobody_yet", "nothing", "no_update_key", "no_private_key"))
         self.assertRegex(text, r"(?s)if \[ -f /payload/proof \]; then\n.{0,500}else\n  nobody_yet /t > /tmp/log\nfi")
         with tempfile.TemporaryDirectory() as t:
-            def check(passwd="", shadow="", gdm="", tools=False):
-                shutil.rmtree(t + "/etc", True)
-                shutil.rmtree(t + "/usr", True)
-                os.makedirs(t + "/etc/gdm3")
+            def check(passwd="", shadow="", gdm="", tools=False, lost="", extra="", call="nobody_yet"):
+                for d in ("etc", "usr", "var", "root"):
+                    shutil.rmtree(f"{t}/{d}", True)
+                for d in ("etc/gdm3", "etc/rauc", "usr/libexec/hexgenie", "usr/lib/hexgenie", "var/lib", "root"):
+                    os.makedirs(f"{t}/{d}")
+                shutil.copy(OVERLAY / "etc/rauc/system.conf", t + "/etc/rauc")
                 Path(t, "etc/passwd").write_text("root:x:0:0::/root:/bin/bash\nnobody:x:65534:1::/:/bin/false\n" + passwd)
                 Path(t, "etc/shadow").write_text("root:*:1::::::\ngdm:!*:1::::::\n" + shadow)
                 Path(t, "etc/gdm3/daemon.conf").write_text((OVERLAY / "etc/gdm3/daemon.conf").read_text("utf8") + gdm)
                 if tools:
                     os.makedirs(t + "/usr/libexec/hexgenie/test")
-                return subprocess.run(["bash", "-euo", "pipefail", "-c", body + '\nnobody_yet "$1"', "x", t],
+                if extra:
+                    Path(t, extra[0]).write_text(extra[1])
+                if lost:
+                    shutil.rmtree(Path(t, lost)) if Path(t, lost).is_dir() else os.unlink(Path(t, lost))
+                return subprocess.run(["bash", "-euo", "pipefail", "-c", body + f'\n{call} "$1"', "x", t],
                                       capture_output=True, text=True)
             self.assertEqual(check().returncode, 0, check().stdout)
             for bad, words in ((dict(passwd="trolltest:x:1000:1000::/h:/bin/sh\n"), "account is in"),
                                (dict(shadow="sam:$y$j:1::::::\n"), "password"), (dict(shadow="sam::1::::::\n"), "password"),
                                (dict(gdm="AutomaticLoginEnable = true\n"), "automatically"),
-                               (dict(gdm="AutomaticLogin=trolltest\n"), "automatically"), (dict(tools=True), "test tools")):
+                               (dict(gdm="AutomaticLogin=trolltest\n"), "automatically"), (dict(tools=True), "test tools"),
+                               # What cannot be read is not clean.
+                               (dict(lost="etc/passwd"), "could not be read"), (dict(lost="etc/shadow"), "could not be read"),
+                               (dict(lost="etc/gdm3"), "search ended with 2"), (dict(lost="usr/libexec"), "test tools")):
                 r = check(**bad)
                 self.assertNotEqual(r.returncode, 0, bad)
                 self.assertIn(words, r.stdout)
+            key, cert = ("-----BEGIN %s-----\nx\n" % w for w in ("EC PRIVATE KEY", "CERTIFICATE"))
+            for call, bads in (("no_private_key", (dict(extra=("var/lib/k", key)), dict(lost="root"))),
+                               ("no_update_key", (dict(extra=("etc/rauc/keyring.pem", cert)), dict(lost="etc/rauc"),
+                                                  dict(extra=("etc/rauc/more.conf", "[keyring]\npath=/x\n"))))):
+                self.assertEqual(check(call=call).returncode, 0, check(call=call).stdout)
+                for bad in bads:
+                    self.assertNotEqual(check(call=call, **bad).returncode, 0, (call, bad))
+        self.assertIn("\nno_private_key /t > /tmp/log 2>&1\n", text)
+        self.assertIn("\nno_update_key /t > /tmp/log\n", text)
+        self.assertNotIn("certs", text + (HERE / "build.py").read_text("utf8"), "no test certificate goes into any image")
+
+    def test_every_program_can_be_read_by_python(self):
+        """One byte in a Windows encoding once kept the whole proof from starting."""
+        for f in [*HERE.rglob("*.py"), *(HERE.parent / "rootfs_overlay").rglob("*.py")]:
+            compile(f.read_bytes(), str(f), "exec")
+
+    def test_only_reviewed_inputs_are_built(self):
+        import build
+        with tempfile.TemporaryDirectory() as t, mock.patch.multiple(build, BUILDER8=Path(t), MODULES=Path(t)), \
+                mock.patch.multiple(build.payload_packager, GENESIS_HTML=Path(t, "HexGenieOS.html"), git_head=lambda root: "c0"):
+            for name in ("vmlinuz", "root.cpio.gz", "modules.json", "HexGenieOS.html"):
+                Path(t, name).write_text(name)
+            want = {n: hashlib.sha256(n.encode()).hexdigest() for n in ("vmlinuz", "root.cpio.gz", "modules.json", "HexGenieOS.html")}
+            build.inputs({"inputs": {**want, "hive-ai": "c0"}})
+            for bad in ({**want, "hive-ai": "c1"}, want, *({**want, "hive-ai": "c0", n: "0" * 64} for n in want)):
+                with self.assertRaises(ValueError):
+                    build.inputs({"inputs": bad})
+        self.assertEqual(build.pins.load()["inputs"], build.pins.INPUTS)
+
+    def test_only_committed_files_are_built(self):
+        import build
+        for status, ignored, good in (("", "", True), (" M real_os/builder.sh\n", "", False), ("?? overlay/x\n", "", False), ("", "overlay/x.pyc\n", False)):
+            said = {"status": status, "ls-files": ignored, "rev-parse": "c0"}
+            with mock.patch.object(build.payload_packager, "git", lambda root, verb, *a: said[verb].encode()):
+                if good:
+                    self.assertEqual(build.committed(), "c0")
+                else:
+                    with self.assertRaisesRegex(ValueError, "not committed"):
+                        build.committed()
 
     def test_wiring(self):
         text = (HERE / "builder.sh").read_text("utf8")
@@ -608,6 +713,28 @@ class Rules(unittest.TestCase):
                               "grub-common", "gnome-initial-setup", "gdm3", "accountsservice"}, names)
 
 
+@unittest.skipUnless(shutil.which("sh"), "needs a shell")
+class Choice(unittest.TestCase):
+    """The shipped menu's own lines, which a shell reads the same way once "set X=" is written "X="."""
+
+    def choose(self, **env):
+        text = (OVERLAY / "boot/grub/grub.cfg").read_text("utf8")
+        part = text[text.index('set ORDER="A B"'):text.index("# Always the disk")]
+        part = re.sub(r"(?m)^(\s*|.*then )set ", r"\1", part)
+        part = re.sub(r"(?m)^load_env.*$", "; ".join(f"{k}={v}" for k, v in env.items()) or ":", part).replace("save_env", ": ")
+        out = subprocess.run(["sh", "-euc", part.replace("then unset fallback", "then fallback=") + '\necho "$default ${fallback-} $A_TRY$B_TRY"'],
+                             capture_output=True, text=True, check=True).stdout.splitlines()[-1]
+        return out.replace("  ", " none ").split()
+
+    def test_which_copy_starts(self):
+        slots = lambda a_ok, a_try, b_ok, b_try: dict(A_OK=a_ok, A_TRY=a_try, B_OK=b_ok, B_TRY=b_try)
+        for env, want in ((slots(1, 0, 0, 0), ["0", "10"]), (slots(1, 0, 1, 0), ["0", "1", "10"]), (slots(1, 1, 1, 0), ["1", "0", "11"]),
+                          (slots(1, 1, 1, 1), ["0", "1", "00"]), (slots(1, 1, 0, 0), ["0", "00"]), (slots(1, 1, 0, 1), ["0", "00"]),
+                          (slots(0, 0, 1, 1), ["1", "00"]),   # A is being refilled and B was tried: never the half-written A
+                          (slots(0, 1, 1, 1), ["1", "00"]), (slots(0, 0, 0, 0), ["2", "3", "00"]), (slots(0, 1, 0, 1), ["2", "3", "00"]), ({}, ["2", "3", "00"])):
+            self.assertEqual([w for w in self.choose(**env) if w != "none"], want, env)
+
+
 @unittest.skipUnless(LINUX and TOOLS, "needs HX_INSTALL_TOOLS")
 class Menu(unittest.TestCase):
     def test_grub_reads_the_menu(self):
@@ -616,6 +743,18 @@ class Menu(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertRegex(cfg.read_text(), r'"\$default" = "0" -a "\$B_OK" = "1" \]; then set fallback=1')
         self.assertRegex(cfg.read_text(), r'"\$default" = "1" -a "\$A_OK" = "1" \]; then set fallback=0')
+
+    def test_the_kernel_is_told_this_drives_own_ids(self):
+        text = (OVERLAY / "boot/grub/grub.cfg").read_text("utf8")
+        linux = re.findall(r"(?m)^    linux .*$", text)
+        self.assertEqual(len(linux), 4)
+        for row in linux:
+            slot, hx = ("A", "3 root=PARTUUID=$hxa ") if "rauc.slot=A" in row else ("B", "4 root=PARTUUID=$hxb ")
+            self.assertIn("rauc.slot=" + slot, row)
+            self.assertIn(hx.split()[1], row)
+            self.assertIn(f"gpt{hx[0]})/boot/vmlinuz", row)
+        self.assertNotRegex(re.sub("(?m)^ *#.*", "", text), "PARTLABEL|--fs-uuid|--label")
+        self.assertNotIn("search ", re.search(r"(?m)^  printf 'regexp.*$", (HERE / "builder.sh").read_text("utf8"))[0])
 
     @unittest.skipUnless(Path("/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe").exists() and
                          Path("/home/hexgenie/hx-probe/root/usr/bin/qemu-io").exists(), "needs WSL and qemu-img")
@@ -687,6 +826,41 @@ class Verdict(unittest.TestCase):
             "cut_while_filling_slot": lambda r: r[1].update(spare={"pass": True}),
             "not_asked_a_third_time": lambda r: r[2].update(first=["choose"]),
             "healthy_after_both_cuts": lambda r: r[2].update(spare=None)})
+
+    def test_two_drives(self):
+        def proof(no, marks):
+            return {"slots": [0, "A_OK=1 B_OK=1 A_TRY=0 B_TRY=0 success"], "marks": marks, "drives": {
+                **{k: [no] for k in ("root", "boot", "state", "home", "slot_a", "slot_b")},
+                "attached": ["TROLLUSB usb", "TROLLNVME nvme"], "copies": ["/dev/sda5", "/dev/nvme0n1p5"]}}
+        run = lambda no, marks, first, **spare: {**self.usb[3], "first": first, "health": {"pass": True, "slot": "A"},
+                                                 "spare": {"pass": True, **spare}, "proof": proof(no, marks)}
+        runs = [run("TROLLUSB", [], ["choose", "ready"]), run("TROLLNVME", [], ["choose", "ready"]),
+                run("TROLLUSB", ["TROLLUSB"], [], already=True), run("TROLLNVME", ["TROLLNVME"], [], already=True)]
+        self.broken(lambda r, same: self.b.two_drives_checks(r, [True] * 4, same), runs, {
+            "both_drives_attached": lambda r: r[1]["proof"]["drives"].update(attached=["TROLLNVME nvme"]),
+            "same_names_on_both": lambda r: r[0]["proof"]["drives"].update(copies=["/dev/sda5"]),
+            "everything_from_the_drive_it_started_on": lambda r: r[2]["proof"]["drives"].update(boot=["TROLLNVME"]),
+            "healthy": lambda r: r[3].update(health=None),
+            "each_asks_its_own_first_question": lambda r: r[1].update(first=[]),
+            "each_keeps_its_own_files": lambda r: r[3]["proof"].update(marks=["TROLLUSB"]),
+            "each_fills_its_own_second_slot": lambda r: r[1].update(spare=None)}, ["other_drive_never_written"])
+        self.assertFalse(self.b.two_drives_checks(runs, [True, True, False, True], True)["other_drive_never_written"])
+
+    def test_slots(self):
+        slots = [0, "A_OK=1 B_OK=1 A_TRY=0 B_TRY=0 success"]
+        b = {"pass": True, "slot": "B"}
+        base = {**self.usb[3], "spare": None, "broke": None, "grub": "A_OK=0 A_TRY=0 B_OK=1 B_TRY=1 default=1"}
+        runs = [{**base, "health": {"pass": True, "slot": "A"}, "spare": {"pass": True}, "broke": [0, ""], "proof": {"slots": slots}},
+                {**base, "health": b, "cut": True}, {**base, "health": None, "cut": True},
+                {**base, "health": b, "grub": "A_OK=0 A_TRY=0 B_OK=1 B_TRY=0 default=1", "spare": {"pass": True, "from": "B"},
+                 "proof": {"slots": slots, "kept_from_last_start": True}}]
+        self.broken(self.b.slots_checks, runs, {
+            "slot_a_broken": lambda r: r[0].update(broke=None),
+            "cut_while_b_repairs_a": lambda r: r[1].update(spare={"pass": True}),
+            "cut_before_b_is_approved_again": lambda r: r[2].update(health=b),
+            "b_is_tried_again_not_a": lambda r: r[3].update(grub="A_OK=0 A_TRY=0 B_OK=1 B_TRY=0 default=0"),
+            "a_is_repaired_in_the_end": lambda r: r[3].update(spare={"pass": True, "already": True}),
+            "files_kept": lambda r: r[3]["proof"].update(kept_from_last_start=False)})
 
     def test_welcome(self):
         r = {**self.usb[0], "proof": None}

@@ -54,7 +54,8 @@ public static class TrollDisk {
         if (Crc(h, 0, 92) != U32(d, H + 16) || Crc(d, E, Rows * Row) != U32(d, H + 88))
             throw new InvalidDataException("The list of partitions in this image is damaged.");
     }
-    // Changes the first MiB in place: storage reaches the end of the drive, the backup list goes there too.
+    // Changes the first MiB in place: storage reaches the end of the drive, the backup list goes there too, and the drive
+    // and its partitions get IDs of their own. Two Troll OS drives in one PC are told apart by them.
     // Returns the last 33 sectors of the drive.
     public static byte[] Grow(byte[] d, long driveBytes) {
         Check(d);
@@ -64,6 +65,7 @@ public static class TrollDisk {
             ulong end = U64(d, E + i * Row + 40);
             if (U64(d, E + i * Row) == 0 && U64(d, E + i * Row + 8) == 0) continue;
             if (end > far) far = end;
+            Guid.NewGuid().ToByteArray().CopyTo(d, E + i * Row + 16);
             if (NameOf(d, i) == "HEXGENIE_STATE") { if (state >= 0) throw new InvalidDataException("two storage partitions"); state = i; }
         }
         if (state < 0 || U64(d, E + state * Row + 40) != far) throw new InvalidDataException("Storage is not the last partition in this image.");
@@ -71,7 +73,7 @@ public static class TrollDisk {
         ulong grown = (last + 1) / 2048 * 2048 - 1;
         if (grown > far) Put(d, E + state * Row + 40, grown);
         Put(d, 446 + 12, (uint)Math.Min(total - 1, 0xFFFFFFFFUL));
-        Put(d, H + 32, total - 1); Put(d, H + 48, last);
+        Put(d, H + 32, total - 1); Put(d, H + 48, last); Guid.NewGuid().ToByteArray().CopyTo(d, H + 56);
         Put(d, H + 88, Crc(d, E, Rows * Row));
         Put(d, H + 16, 0u); Put(d, H + 16, Crc(d, H, 92));
         byte[] tail = new byte[33 * 512];

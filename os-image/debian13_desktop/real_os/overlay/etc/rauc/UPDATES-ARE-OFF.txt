@@ -1,0 +1,4 @@
+System updates are switched off in this version of Troll OS.
+
+There is no release key yet that could prove an update really comes from MOM Inc., so this PC accepts none.
+Your files and apps are not affected. A new version is installed again with the installer until updates are switched on.

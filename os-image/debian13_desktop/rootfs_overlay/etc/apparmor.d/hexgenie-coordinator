@@ -12,7 +12,22 @@ profile hexgenie-coordinator flags=(attach_disconnected) {
   unix,
   signal,
 
-  /** r,
+  # Reads: the system itself and the core's own folders. Not the whole drive: file rights alone would let the core read
+  # whatever a person made readable for everyone.
+  / r,
+  /{bin,sbin,lib,lib64,etc,opt,usr,proc,sys,dev,tmp}/ r,
+  /{bin,sbin,lib,lib64,etc,opt,usr,proc,sys,dev,tmp}/** r,
+  /run/ r,
+  /run/{hexgenie,hxpolicy,troll-scout,systemd,udev,nvidia-persistenced}/{,**} r,
+  /var/ r,
+  /var/{tmp,lib,cache}/ r,
+  /var/tmp/** r,
+  /var/cache/{fontconfig,ldconfig}/{,**} r,
+  /var/lib/hexgenie/{,**} r,
+  /var/lib/troll-scout/ r,
+  /var/lib/troll-scout/ready/{,**} r,  # a finished download, handed over by the download service
+  # Said again on purpose, so a later wider rule cannot open them: people's files, also by the second path under /state.
+  deny /{home,root,state,media,mnt}/{,**} rwklx,
   /usr/** mr,
   /usr/bin/** ix,
   /usr/lib/** ix,

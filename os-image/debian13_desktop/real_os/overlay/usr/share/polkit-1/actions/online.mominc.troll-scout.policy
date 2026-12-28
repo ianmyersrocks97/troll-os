@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
+<!-- One password for one download. auth_self without "_keep": it is never remembered. The annotation lets the download
+     service, and no other account, ask this question and fill in the model and its size. -->
+<policyconfig>
+  <vendor>Troll OS</vendor>
+  <action id="online.mominc.troll-scout.download">
+    <description>Download one AI model</description>
+    <message>Trollie wants to download one AI model from huggingface.co: $(model), $(size). Type your password to allow this one download.</message>
+    <icon_name>troll-os</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.owner">unix-user:hxscout</annotate>
+  </action>
+</policyconfig>

@@ -1,24 +1,42 @@
 #!/usr/bin/python3 -IB
 """The welcome screens make the account first and set its password a moment later. If the power goes between the two,
 the only account is one nobody can log in to, and the welcome screens would not come back. This removes that account,
-and only that: never when anyone can log in, never one that has been used. Files are not touched."""
+and only that: it must have been written down before that the welcome screens were due and nobody had finished them,
+and the account must be the only one, never used, and never given a password. Files are not touched."""
 import os
 import subprocess
+import sys
 from pathlib import Path
 
-
-def half_made(passwd, shadow, used):
-    people = {f[0]: f[5] for f in (r.split(":") for r in passwd.splitlines()) if len(f) > 5 and 1000 <= int(f[2]) < 60000}
-    secret = {f[0]: f[1] for f in (r.split(":") for r in shadow.splitlines()) if len(f) > 1}
-    # useradd writes "!" until a password is set. Anything else was somebody's decision.
-    if any(not secret.get(name, "*").startswith("!") or used(home) for name, home in people.items()):
-        return []
-    return list(people)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import troll_owner
 
 
-if __name__ == "__main__":
-    used = lambda home: os.path.exists(home + "/.config/gnome-initial-setup-done")
-    for name in half_made(Path("/etc/passwd").read_text(), Path("/etc/shadow").read_text(), used):
+def half_made(rows, setup_open, used):
+    """useradd writes exactly "!" until a password is set. "!" and more is a password somebody locked on purpose."""
+    if setup_open and len(rows) == 1 and rows[0][3] == "!" and not used(rows[0][2]):
+        return rows[0][0]
+    return None
+
+
+def main(home=troll_owner.HOME):
+    due = home / "setup-open"
+    home.mkdir(mode=0o755, exist_ok=True)
+    rows = troll_owner.now()
+    if (home / "owner.json").exists():
+        due.unlink(missing_ok=True)
+        return
+    name = half_made(rows, due.exists(), lambda folder: os.path.exists(folder + "/.config/gnome-initial-setup-done"))
+    if name:
         print("the first account was not finished, the welcome screens start again:", name)
         subprocess.run(["userdel", name], check=True)
         Path("/var/lib/AccountsService/users", name).unlink(missing_ok=True)
+        rows = []
+    if not rows:
+        troll_owner.write(due, "")
+    elif rows[0][3] != "!":
+        due.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    main()

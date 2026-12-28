@@ -60,18 +60,26 @@ tinyroberta-squad2 lists F1 82.0 on SQuAD 2. The other rows list training data o
 The AI core has no network there. `troll-scout.service` (user `hxscout`) runs the same door code for it. It starts when asked,
 ends by itself, and has no timer. It cannot see the person's files, the core's data or its token.
 
-- **The yes comes from the person, not from the core.** Trollie's own window sends the exact words that were approved. The
-  service sees from the kernel which account is calling. A search yes lasts ten minutes. A download yes names the model,
-  revision, size, SHA-256 and file list, lasts ten minutes and works once.
+- **The yes comes from the owner, not from the core.** The owner is the first account the welcome screens made, written down once.
+  Another account on the same PC gets nothing here, even while it is at the screen. Trollie's own window sends the exact words
+  that were approved, and the service sees from the kernel which program and account is calling. A search yes lasts ten minutes.
+  A download yes names the model, revision, size, SHA-256 and file list, lasts ten minutes and works once.
+- **A download also asks for the owner's password** in the system's own window, which names that model and its size. It is
+  asked every time. A plain search does not ask.
+- **Locking the screen, switching user or logging out drops every unused yes.** The service looks again at the moment a yes is used.
 - **Files:** only GGUF, safetensors or ONNX with a published SHA-256, plus five small settings files. At most 16 GB. On Troll OS a
-  tenth of the drive stays free (2 to 20 GB). A file is moved to where the core can read it only after its hash was right; the
-  core copies it, hashes it again, and the service deletes its own copy.
+  tenth of the drive stays free (2 to 20 GB). A file is moved to where the core can read it only after its hash was right. Only the
+  core and the service can open that folder. The core copies it, checks the free space again while it copies, hashes it again,
+  and the service deletes its own copy.
 - **STOP, going offline or a crash** closes the connection, which ends the download and deletes what came in. Leftovers of a
   power cut are deleted at the next start.
-- **Firewall:** this account may use DNS and https to public addresses, nothing else, and nothing on the home network. A firewall
+- **Firewall:** this account may use the DNS servers this network handed out and https to public addresses, nothing else: nothing on the
+  home network and not this PC's own addresses. A firewall
   sees numbers, not names, so the fixed list of hosts is enforced in the code only. Taken over, this service could still
   reach any public https address, or send data out through DNS.
-- Any program running as the person could also say yes, just as it could use the person's token.
+- Any program running as the owner could ask for a search, just as it could use the owner's token. It cannot start a download
+  without the password window, but it could open that window. Read the model name before typing.
+- Taken over, the service could also still ask the system who is logged in and open more password windows. It can call nothing else there.
 - Log: `journalctl -u troll-scout`, and `/var/lib/troll-scout/door/requests.jsonl` for the addresses.
 
 ## The first connected ability: HIVE-717, rebuild table structure

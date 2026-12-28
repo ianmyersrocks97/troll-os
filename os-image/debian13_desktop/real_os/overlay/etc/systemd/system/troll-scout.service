@@ -3,22 +3,23 @@
 [Unit]
 Description=Troll OS model download service
 Requires=troll-scout.socket
-After=troll-scout.socket network.target nftables.service
+Wants=troll-resolvers.service
+After=troll-scout.socket network.target nftables.service troll-resolvers.service dbus.service
 Requisite=nftables.service
 
 [Service]
 Type=exec
 User=hxscout
-Group=hxscout
-UMask=0022
+Group=hxhandoff
+UMask=0027
 WorkingDirectory=/usr/lib/hexgenie
 Environment=PYTHONPATH=/usr/lib/hexgenie HIVE_REPO_ROOT=/usr/lib/hexgenie/hive-ai HOME=/var/lib/troll-scout
 Environment=LANG=C.UTF-8 OTEL_SDK_DISABLED=true JOBLIB_MULTIPROCESSING=0
 StateDirectory=troll-scout
-StateDirectoryMode=0755
+StateDirectoryMode=0750
 ExecStart=/usr/bin/python3 -IB -m scaffold.scout.door_service
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-InaccessiblePaths=-/var/lib/hexgenie -/run/hexgenie -/run/hxpolicy -/run/dbus -/run/user -/run/systemd/private -/media -/mnt
+InaccessiblePaths=-/var/lib/hexgenie -/run/hexgenie -/run/hxpolicy -/run/user -/run/systemd/private -/state -/media -/mnt
 NoNewPrivileges=true
 CapabilityBoundingSet=
 ProtectSystem=strict

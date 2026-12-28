@@ -31,6 +31,15 @@ NV_VERSION = "620.70.10"
 NV_SIGNER = "02182E60104FCDC26EAE1B8597A5D4CB8793F200"
 NV_PINS = {"cuda-archive-keyring.gpg": "77f0992eb9dfa444422b86e9857599df03172b2b0f9cf58047bc49ff66034bbe",
            "nv-InRelease": "838bd1b0164b7cce4fc9eadc3fc26a2ffb536368661331037c2d76f25f58a98e"}
+# What is made elsewhere and used by build.py: the builder's kernel, the base system, the list of driver modules, the page
+# Trollie opens, and the commit of the hive-ai repository. The Home Room has its own pin (spatial/kiosk-room.pin.json).
+INPUTS = {
+    "vmlinuz": "1d041a799fbe403db42d6f7f5b446bf8f8ae61266b7884690fab0d84dcb144b0",
+    "root.cpio.gz": "9dd0a1e9154ecd0e943992a86ca0931289581fdc25a62b5101def028c3c66bce",
+    "modules.json": "62bc50fafebfb579d3df2fd564d0761ec607f6174a4993b67e05ae0713688919",
+    "HexGenieOS.html": "58efd1aad24b4b6249d38a6a8599257d55891c5ad96adca14082dcab64ffe09d",
+    "hive-ai": "a640ebe5bf5cfb178e6779276d887eae6d53c133",
+}
 FIRMWARE = ("firmware-sof-signed", "firmware-realtek", "firmware-mediatek", "amd64-microcode")
 ROOTS = {
     "network": ["firmware-realtek", "firmware-mediatek", "network-manager-gnome", "systemd-timesyncd", "curl"],
@@ -119,7 +128,7 @@ def build_lock():
         packages.append(dict(name=n, version=r["Version"], url=r["_base"] + r["Filename"], size=int(r["Size"]),
                              sha256=r["SHA256"], installed_kib=int(r.get("Installed-Size", 0))))
     lock = dict(schema="hexgenie.real-os-lock.v1", pins=pins, signers=signers, nvidia=NV_VERSION, roots=ROOTS,
-                count=len(packages), packages=packages)
+                count=len(packages), packages=packages, inputs=INPUTS)
     lock["lock_sha256"] = sha256_bytes(canonical(lock))
     return lock
 

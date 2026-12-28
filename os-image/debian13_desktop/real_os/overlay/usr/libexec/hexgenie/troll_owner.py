@@ -1,0 +1,58 @@
+"""Who this PC belongs to: the first account the welcome screens made. Written down once, never changed by itself.
+
+/var/lib/troll-os/setup-open   the welcome screens were due at the last start and nobody had finished them
+/var/lib/troll-os/owner.json   {"name", "uid"}, readable by everyone, written by root only
+"""
+import json
+import os
+from pathlib import Path
+
+HOME = Path("/var/lib/troll-os")
+
+
+def people(passwd, shadow):
+    """[(name, uid, home, secret)] of the accounts that belong to persons. secret is None when it is missing."""
+    secret = {f[0]: f[1] for f in (r.split(":") for r in shadow.splitlines()) if len(f) > 1}
+    return [(f[0], int(f[2]), f[5], secret.get(f[0])) for f in (r.split(":") for r in passwd.splitlines())
+            if len(f) > 5 and 1000 <= int(f[2]) < 60000]
+
+
+def now():
+    return people(Path("/etc/passwd").read_text(), Path("/etc/shadow").read_text())
+
+
+def owner(home=HOME):
+    try:
+        row = json.loads((home / "owner.json").read_text())
+        return {"name": str(row["name"]), "uid": int(row["uid"])}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def write(path, text):
+    """Whole or not at all, also when the power goes."""
+    part = path.with_name(path.name + ".part")
+    with part.open("w") as f:
+        os.fchmod(f.fileno(), 0o644)
+        f.write(text); f.flush(); os.fsync(f.fileno())
+    os.replace(part, path)
+    fd = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def record(uid, rows, home=HOME):
+    """The person at the screen becomes the owner, once: when nobody is yet, and theirs is the only account, with a password."""
+    if (home / "owner.json").exists() or len(rows) != 1 or rows[0][1] != uid or not str(rows[0][3]).startswith("$"):
+        return False
+    write(home / "owner.json", json.dumps({"name": rows[0][0], "uid": uid}))
+    (home / "setup-open").unlink(missing_ok=True)
+    return True
+
+
+def is_owner(uid, rows, home=HOME):
+    """The recorded account still exists under the same name and number."""
+    one = owner(home)
+    return one is not None and uid == one["uid"] and any((r[0], r[1]) == (one["name"], uid) for r in rows)

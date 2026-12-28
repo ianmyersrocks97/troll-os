@@ -25,4 +25,8 @@ Installing erases the whole SSD. If Windows uses BitLocker, save your recovery k
 * **What the lock covers:** files, accounts, saved Wi-Fi and AI memory. Not the system itself. It protects a lost or stolen drive.
   It does not protect against someone who changes the drive and hands it back.
 * **Power cut during the first start:** before the storage is ready, it asks the questions again. After that, it carries on.
+* **Two Troll OS drives in one PC** (a USB stick and an SSD, for example) are fine when both were written by this installer: each gets
+  numbers of its own, and Troll OS uses only the drive it was started from. A drive cloned with another tool has the same numbers as
+  the first one. Troll OS then stops at start and asks you to unplug one.
+* **System updates are off.** There is no approved release key yet, so Troll OS accepts no update package. Install a new image instead.
 * **If a copy of the system does not start,** the PC restarts into the other one. If the desktop works and you are logged in, it waits until you restart.

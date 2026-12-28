@@ -6,6 +6,8 @@ StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
+# Who owns this PC is written down here.
+StateDirectory=troll-os
 ExecStart=/usr/libexec/hexgenie/troll-door.py
 CapabilityBoundingSet=CAP_FOWNER CAP_DAC_READ_SEARCH
 NoNewPrivileges=true

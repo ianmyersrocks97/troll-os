@@ -75,6 +75,13 @@ def other_slot(slot, root_dev, sys=Path("/sys")):
     return "/dev/" + found[0]
 
 
+def one_drive(devs, sys=Path("/sys")):
+    """Every device number is a partition of the same drive. The start-up settings must never be another drive's."""
+    drives = {(sys / f"dev/block/{os.major(d)}:{os.minor(d)}").resolve().parent for d in devs}
+    if len(drives) != 1:
+        raise ValueError("the start-up area belongs to another drive, so nothing was changed")
+
+
 def fill(slot, src, dst, env=ENV):
     """src and dst are open files. Returns what happened."""
     other = "BA"["AB".index(slot)]
@@ -100,6 +107,7 @@ def tell(line):
 
 def main():
     slot = re.search(r"rauc\.slot=([AB])\b", Path("/proc/cmdline").read_text())[1]
+    one_drive([os.stat("/").st_dev, os.stat("/boot").st_dev])
     if read_env().get("BA"["AB".index(slot)] + "_OK") == "1":
         return tell("HX_TROLL_SPARE:" + json.dumps({"pass": True, "already": True}))
     if not os.statvfs("/").f_flag & os.ST_RDONLY:
