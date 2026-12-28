@@ -344,16 +344,16 @@ class Verdict(unittest.TestCase):
         import build
         facts = {"who": "tester:x:1000:1000:Troll Tester,,,:/home/tester:/bin/bash", "groups": "tester sudo users", "lang": "en_US.UTF-8",
                  "saved": "LANG=en_US.UTF-8", "zone": "../usr/share/zoneinfo/America/Los_Angeles", "os": "Troll OS, Troll OS, debian",
-                 "core": "A=1 LC_ALL=C.UTF-8", "room": '{"phase": "live", "live": true}', "boot": "a", "file": "", "end": ""}
+                 "core": "A=1 LC_ALL=C.UTF-8", "room": '{"phase": "live", "live": true}', "boot": "a", "file": "", "refused": "0"}
         run = {"timed_out": False, "health": {"pass": True, "slot": "A"}, "proof": None, "facts": facts}
         runs = [{**run, "first": ["choose", "new_passphrase", "again", "formatting", "ready"], "seen": [[n, 1] for n in build.PAGES]},
-                {**run, "first": ["passphrase"], "seen": [], "facts": {**facts, "boot": "b", "file": build.TEXT}}]
+                {**run, "first": ["passphrase"], "seen": [], "facts": {**facts, "boot": "b", "file": build.TEXT, "refused": "1"}}]
         failed = lambda *a: [k for k, v in build.account_checks(*a).items() if not v]
         self.assertEqual(failed(runs, True, True), [])
         self.assertEqual(failed(runs, False, False), ["wrong_password_refused", "windows_drive_unchanged"])
         breaks = {"who": "account_made_and_kept", "groups": "person_can_manage_the_pc", "lang": "language_kept", "saved": "language_kept",
                   "zone": "time_zone_kept", "os": "called_troll_os", "core": "ai_core_language_fixed", "room": "home_room_open",
-                  "boot": "really_restarted", "file": "file_kept"}
+                  "boot": "really_restarted", "file": "file_kept", "refused": "wrong_password_refused"}
         for day in (0, 1):
             for fact, check in breaks.items():
                 bad = copy.deepcopy(runs)

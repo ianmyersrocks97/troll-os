@@ -405,7 +405,7 @@ class Person:
         self.write(REPORT); self.press("ret"); time.sleep(4)
         self.keep("terminal")
         self.write(ACCOUNT["password"]); self.press("ret")
-        self.until(lambda: "HX_ACCOUNT:end=" in self.log(), 120, "the person's own report")
+        self.until(lambda: re.search(r"HX_ACCOUNT:refused=\d", self.log()), 120, "the person's own report")
         time.sleep(1); self.keep("report")
         self.write(then); self.press("ret")
 
@@ -452,9 +452,10 @@ REPORT = ("""cd; . /etc/os-release; printf 'HX_ACCOUNT:%s\\n' "who=$(getent pass
           """"saved=$(cat /etc/locale.conf)" "zone=$(readlink /etc/localtime)" "os=$NAME, $PRETTY_NAME, $ID" """
           """"core=$(systemctl show -P Environment hexgenie-coordinator)" "room=$(cat $XDG_RUNTIME_DIR/troll-home/kiosk-state.json)" """
           """"boot=$(cat /proc/sys/kernel/random/boot_id)" """
-          f'"file=$(cat {FILE} 2>/dev/null)" end= | sudo tee /dev/ttyS0')
+          f'"file=$(cat {FILE} 2>/dev/null)" | sudo tee /dev/ttyS0; '
+          "echo HX_ACCOUNT:refused=$(sudo journalctl -b | grep -c 'gdm-password:auth): authentication failure') | sudo tee /dev/ttyS0")
 NEXT = (1112, 55)
-PAGES = ["language", "typing", "privacy", "time-zone", "about-you", "password", "all-done", "desktop"]
+PAGES = ["language", "typing", "privacy", "time-zone", "about-you", "password", "all-done", "signing-in"]
 
 
 def first_day(p):
@@ -480,7 +481,7 @@ def first_day(p):
                     break
                 p.keep(name + "-not-taken")
             p.keep(name + "-filled"); last = [p.look()]
-        if name != "desktop":
+        if name != "signing-in":
             p.click(*((640, 570) if name == "all-done" else NEXT))
     p.room(last)
     p.facts(f"echo {TEXT} > {FILE}; systemctl poweroff")
@@ -525,7 +526,7 @@ def account_checks(runs, refused, unchanged):
         "time_zone_kept": both("zone", lambda v: v.endswith("/America/Los_Angeles")),
         "file_kept": F[0].get("file") == "" and F[1].get("file") == TEXT,
         "really_restarted": both("boot", bool) and F[0]["boot"] != F[1]["boot"],
-        "wrong_password_refused": refused is True,
+        "wrong_password_refused": refused is True and [f.get("refused") for f in F] == ["0", "1"],
         "home_room_open": both("room", room),
         "called_troll_os": both("os", lambda v: v == "Troll OS, Troll OS, debian"),
         "ai_core_language_fixed": both("core", lambda v: "LC_ALL=C.UTF-8" in v.split()),
