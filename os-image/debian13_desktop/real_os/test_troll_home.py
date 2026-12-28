@@ -312,6 +312,56 @@ class Verdict(unittest.TestCase):
             "look": {"name": "Troll OS", "id": "debian", "wallpaper": "'file:///usr/share/troll-os/wallpaper.png'",
                      "idle": "uint32 900", "lock": "true"}}}
 
+    LIBS = ("fontTools", "ml_dtypes", "networkx", "onnx", "cv2", "shapely", "google.protobuf", "typing_extensions")
+
+    def update(self, later=False):
+        """What one start reports about the update."""
+        door = "The AI core has no internet on purpose"
+        return {"libs": {"numpy": ["2.2.4", "/usr/lib/python3/dist-packages/numpy/__init__.py"],
+                         **{n: ["1", f"/usr/lib/hexgenie/vendor/{n}/__init__.py"] for n in self.LIBS}},
+                "tuning": {"paused_at_start": later, "saved": None if later else True, "paused": True, "message": "Self-tuning is paused."},
+                "ability": {"state": "done", "output": '{"clearance": 1.5, "text_fits": true}'},
+                "scout": {"says": door, "seconds": 1}, "page_scout": door + " What I am looking for",
+                "page_tuning": "Self-tuning is paused. What I may tune",
+                "refused": [["POST", "/x", False]] * 4 + [["GET", "/api/show/scout", True]], "home_again": "true",
+                "flight_at_start": [0, "9 first" if later else "0 "], "flight_at_end": [0, "9 first" if later else "7 first"],
+                "kept_on": ["/dev/mapper/troll-state"] * 4}
+
+    def test_update_verdict(self):
+        import build
+        failed = lambda *u: [k for k, v in build.update_checks([{"update": x} for x in u]).items() if not v]
+        good = [self.update(), self.update(True)]
+        self.assertEqual(failed(*good), [])
+        self.assertEqual(failed({}, {}), list(build.update_checks([])))
+        self.assertFalse(any(build.update_checks([]).values()), "no facts, no pass")
+        breaks = {
+            "new_libraries_in_the_core": lambda u: u["libs"].update(onnx=["1", "/usr/lib/python3/dist-packages/onnx/__init__.py"]),
+            "new_ability_runs": lambda u: u["ability"].update(output='{"clearance": 1.5, "text_fits": false}'),
+            "self_tuning_page_open": lambda u: u.update(page_tuning="Looking"),
+            "scout_page_open": lambda u: u.update(page_scout="Looking"),
+            "scout_says_why_at_once": lambda u: u["scout"].update(seconds=90),
+            "page_reads_only_its_list": lambda u: u["refused"].__setitem__(0, ["POST", "/x", True]),
+            "home_room_opens_again": lambda u: u.update(home_again="false"),
+            "tuning_setting_kept": lambda u: u["tuning"].update(paused=False),
+            "flight_record_kept": lambda u: u.update(flight_at_end=[0, "0 "]),
+            "kept_in_the_persons_storage": lambda u: u["kept_on"].__setitem__(1, "/dev/nvme0n1p3")}
+        self.assertEqual(list(breaks), list(build.update_checks([])))
+        for name, spoil in breaks.items():
+            for start in (0, 1):
+                bad = copy.deepcopy(good); spoil(bad[start])
+                self.assertIn(name, failed(*bad), (name, start))
+        for late, check in ((dict(tuning={**good[1]["tuning"], "paused_at_start": False}), "tuning_setting_kept"),
+                            (dict(flight_at_start=[0, "1 other"]), "flight_record_kept")):
+            self.assertEqual(failed(good[0], {**good[1], **late}), [check], "it has to come from the start before")
+        self.assertEqual(failed(good[0]), ["tuning_setting_kept", "flight_record_kept"], "one start proves nothing about a restart")
+
+    def test_welcome_pages(self):
+        import build
+        skip = configparser.ConfigParser()
+        skip.read(OVERLAY / "etc/gnome-initial-setup/vendor.conf", "utf8")
+        self.assertEqual(skip["pages"]["skip"], "privacy")
+        self.assertNotIn("privacy", build.PAGES)
+
     def test_good_passes_and_each_break_is_caught(self):
         import build
         self.assertEqual([k for k, v in build.home_checks(self.good()).items() if not v], [])
@@ -344,7 +394,7 @@ class Verdict(unittest.TestCase):
         import build
         facts = {"who": "tester:x:1000:1000:Troll Tester,,,:/home/tester:/bin/bash", "groups": "tester sudo users", "lang": "en_US.UTF-8",
                  "saved": "LANG=en_US.UTF-8", "zone": "../usr/share/zoneinfo/America/Los_Angeles", "os": "Troll OS, Troll OS, debian",
-                 "core": "A=1 LC_ALL=C.UTF-8", "room": '{"phase": "live", "live": true}', "boot": "a", "file": "", "refused": "0"}
+                 "core": "A=1 LC_ALL=C.UTF-8", "room": '{"phase": "live", "live": true}', "boot": "a", "file": "", "refused": "0", "location": "false"}
         run = {"timed_out": False, "health": {"pass": True, "slot": "A"}, "proof": None, "facts": facts}
         runs = [{**run, "first": ["choose", "new_passphrase", "again", "formatting", "ready"], "seen": [[n, 1] for n in build.PAGES]},
                 {**run, "first": ["passphrase"], "seen": [], "facts": {**facts, "boot": "b", "file": build.TEXT, "refused": "1"}}]
@@ -353,7 +403,7 @@ class Verdict(unittest.TestCase):
         self.assertEqual(failed(runs, False, False), ["wrong_password_refused", "windows_drive_unchanged"])
         breaks = {"who": "account_made_and_kept", "groups": "person_can_manage_the_pc", "lang": "language_kept", "saved": "language_kept",
                   "zone": "time_zone_kept", "os": "called_troll_os", "core": "ai_core_language_fixed", "room": "home_room_open",
-                  "boot": "really_restarted", "file": "file_kept", "refused": "wrong_password_refused"}
+                  "boot": "really_restarted", "file": "file_kept", "refused": "wrong_password_refused", "location": "location_off"}
         for day in (0, 1):
             for fact, check in breaks.items():
                 bad = copy.deepcopy(runs)

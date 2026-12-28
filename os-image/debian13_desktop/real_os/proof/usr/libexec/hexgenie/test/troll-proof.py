@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -IB
 """Virtual-machine test only. Never in a real image. Reports facts on the serial line; build.py decides."""
-import json, os, pwd, re, signal, socket, subprocess, time
+import base64, http.client, json, os, pwd, re, signal, socket, subprocess, time
 from pathlib import Path
 
 
@@ -230,6 +230,116 @@ def home():
     return h
 
 
+# ---- the update of 28 December: libraries, one new ability, Self-Tuning, Model Scout, what is kept ------------------------
+CORE = "/var/lib/hexgenie"
+LIBS = ("fontTools", "ml_dtypes", "networkx", "onnx", "cv2", "shapely", "google.protobuf", "typing_extensions", "numpy")
+ROOM = {"outline": [[0, 0], [10, 0], [10, 10], [7, 10], [7, 3], [3, 3], [3, 10], [0, 10]], "text": {"width": 2, "height": 1}}
+
+
+def core(method, path, body=None):
+    """What Trollie's own window does: the core's socket and the owner's token. The token never reaches the log."""
+    c = http.client.HTTPConnection("localhost", timeout=180)
+    c.sock = socket.socket(socket.AF_UNIX); c.sock.settimeout(180); c.sock.connect("/run/hexgenie/coordinator.sock")
+    head = {"X-HG-Token": json.loads(Path("/run/hexgenie/coordinator.json").read_text())["token"]}
+    if body is not None:
+        head["Content-Type"] = "application/json"
+    c.request(method, path, None if body is None else json.dumps(body), head)
+    r = c.getresponse()
+    text = r.read().decode("utf8", "replace")
+    if r.status != 200:
+        raise RuntimeError(f"{method} {path}: {r.status} {text[:200]}")
+    return text if path.endswith("/output") else json.loads(text)
+
+
+def libs():
+    """In the core's own seal: its user, its AppArmor profile, its Python switches."""
+    code = ("import importlib, json; print(json.dumps({n: [str(getattr(m, '__version__', '')), m.__file__] for n in %r "
+            "for m in [importlib.import_module(n)]}))" % (LIBS,))
+    p = subprocess.run(["runuser", "-u", "hexgenie", "--", "env", "HOME=" + CORE, "aa-exec", "-p", "hexgenie-coordinator", "--",
+                        "/usr/bin/python3", "-IBc", code], capture_output=True, text=True, timeout=300, cwd="/")
+    return json.loads(p.stdout) if p.returncode == 0 else {"error": p.stderr[-600:]}
+
+
+def ability():
+    t = time.monotonic()
+    plan = core("POST", "/api/comp/intent/compose", {"text": "Place the room label inside this outline", "input_files": [
+        {"name": "room.json", "b64": base64.b64encode(json.dumps(ROOM).encode()).decode()}]})
+    job = core("POST", "/api/comp/intent/confirm", {"proposal_id": plan["t2_proposal"]["id"], "plan_sha256": plan["plan_sha256"],
+                                                    "input_modality": "keyboard"})["task_id"]
+    task = until(lambda: ((s := core("GET", f"/api/comp/intent/jobs/{job}")["task"])["state"] not in ("queued", "running"), s), 300)
+    out = core("GET", f"/api/comp/intent/jobs/{job}/output") if task["state"] == "done" else str(task.get("message"))[:300]
+    return {"state": task["state"], "output": out[:900], "seconds": round(time.monotonic() - t, 1)}
+
+
+def scout():
+    t = time.monotonic()
+    plan = core("POST", "/api/comp/intent/plan", {"text": "look for new models"})
+    return {"status": plan["status"], "says": plan["why_line"], "seconds": round(time.monotonic() - t, 1)}
+
+
+def tuning():
+    was = core("GET", "/api/self-tune/status")
+    done = None if was["paused"] else core("POST", "/api/self-tune/pause", {})
+    now = core("GET", "/api/self-tune/status")
+    return {"paused_at_start": was["paused"], "saved": done and done["saved"], "paused": now["paused"], "message": now["message"]}
+
+
+def flight():
+    """How many runs are written down, and the oldest one. Read as the core's user, so no file changes its owner."""
+    code = ("import sqlite3; d = sqlite3.connect('file:%s/flight/hive.sqlite3?mode=ro', uri=True); "
+            "print(d.execute('select count(*) from flight').fetchone()[0], "
+            "(d.execute('select id from flight order by at limit 1').fetchone() or [''])[0])" % CORE)
+    return sh(f'runuser -u hexgenie -- python3 -Ic "{code}"')
+
+
+def kiosk_page(name, words, body, want):
+    """Typed on the keyboard, in the real window. The text is what the page really shows; the host takes the picture."""
+    gate("document.getElementById('command').focus();1")
+    serial("HX_TROLL_KEY:" + words + " ret")
+    text = until(lambda: (want in (s := gate(f"(document.getElementById('{body}')||{{}}).innerText||''")), s), 90)
+    time.sleep(3)
+    serial("HX_TROLL_SHOT:" + name)
+    time.sleep(10)
+    return text
+
+
+def refused():
+    """The page itself asks for addresses that are not on its list, and for one that is."""
+    rows = [["POST", "/api/self-tune/undo"], ["POST", "/api/self-tune/pause"], ["GET", "/api/show/stages"],
+            ["GET", "/api/show/scout?x=1"], ["GET", "/api/show/scout"]]
+    gate("(function(){var a=window.__asked={};document.addEventListener('hg-kiosk-reply',function(e){var m=JSON.parse(e.detail);"
+         "if(/^up-/.test(m.id))a[m.id]=m.ok});" + json.dumps(rows) + ".forEach(function(r,i){document.dispatchEvent(new CustomEvent("
+         "'hg-kiosk-call',{detail:JSON.stringify({handler:'hg',id:'up-'+i,method:r[0],path:r[1],body:r[0]==='POST'?{}:null})}))});"
+         "return 1})()")
+    got = until(lambda: (len(a := json.loads(gate("JSON.stringify(window.__asked)"))) == len(rows), a), 40)
+    return [[*r, got.get(f"up-{i}")] for i, r in enumerate(rows)]
+
+
+def update():
+    u = {}
+
+    def step(name, fn):
+        try:
+            u[name] = fn()
+        except Exception as exc:
+            u[name + "_error"] = repr(exc)[:300]
+
+    step("flight_at_start", flight)
+    step("libs", libs)
+    step("tuning", tuning)
+    step("ability", ability)
+    step("scout", scout)
+    step("page_tuning", lambda: kiosk_page("self-tuning", "s e l f t u n e", "hgSelfTuneBody", "What I may tune"))
+    step("page_scout", lambda: kiosk_page("model-scout", "s c o u t", "hgScoutBody", "What I am looking for"))
+    step("refused", refused)
+    step("home_again", lambda: (gate("document.getElementById('command').focus();1"), serial("HX_TROLL_KEY:h o m e ret"), time.sleep(8),
+                                gate("String(document.getElementById('surface').hidden)"))[-1])
+    step("flight_at_end", lambda: (time.sleep(3), flight())[1])
+    step("kept_on", lambda: [sh("findmnt -no SOURCE -T " + p)[1].split("[")[0]
+                             for p in ("/state", CORE + "/flight", CORE + "/coordinator/self_tune", CORE + "/coordinator")])
+    return u
+
+
 def main():
     time.sleep(12)
     mark = "/home/trolltest/kept.txt"
@@ -246,6 +356,7 @@ def main():
     r["nvidia_files"] = sh("modinfo -F version nvidia; ls /lib/firmware/nvidia")
     r["nvidia_load"] = sh("modprobe nvidia; dmesg | grep -i nvidia | tail -4")
     r["home"] = home()
+    r["update"] = update()
     r["storage"] = sh("lsblk -dnro TYPE \"$(findmnt -no SOURCE /state)\"; df -B1 --output=size /state | tail -1; "
                       "lsblk -dnro FSTYPE /dev/disk/by-partlabel/HEXGENIE_STATE; ls /boot/first-start 2>&1")
     # Filling the second slot is slow on purpose. Wait for it, then report how GRUB would choose next time.

@@ -639,13 +639,14 @@ class Verdict(unittest.TestCase):
     def setUp(self):
         import build
         self.b = build
+        from test_troll_home import Verdict as Home
         good = lambda slot="A": {"pass": True, "slot": slot}
         slots = [0, "ro rauc.slot=A\nORDER=A B\nA_OK=1\nB_OK=1\nA_TRY=0\nB_TRY=0\nsuccess"]
         size = 500 * 10**9
         run = lambda **m: {**dict(timed_out=False, cut=False, colours=900, first=[], health=good(), spare={"pass": True},
                                   broke=None, proof=None), **m}
         setup = ["choose", "new_passphrase", "again", "formatting", "ready"]
-        proof = lambda kept: {"kept_from_last_start": kept, "slots": slots,
+        proof = lambda kept: {"update": Home().update(kept), "kept_from_last_start": kept, "slots": slots,
                               "storage": [0, f"troll-state crypt ext4 /state\n{int(size * .85)}\ncrypto_LUKS"]}
         self.usb = [run(first=setup, proof=proof(False)),
                     run(first=["passphrase", "wrong", "passphrase"], proof=proof(True), broke=[0, ""]),
@@ -655,13 +656,13 @@ class Verdict(unittest.TestCase):
         self.usb_check = lambda r, same=True: build.usb_checks(r, size, same)
         self.cut_check = build.cut_checks
 
-    def broken(self, check, runs, breaks):
+    def broken(self, check, runs, breaks, elsewhere=()):
         self.assertEqual([k for k, v in check(copy.deepcopy(runs), True).items() if not v], [])
         for name, spoil in breaks.items():
             r = copy.deepcopy(runs)
             spoil(r)
             self.assertFalse(check(r, True)[name], name)
-        self.assertEqual(set(breaks) | {"windows_drive_unchanged"}, set(check(runs, True)))
+        self.assertEqual(set(breaks) | {"windows_drive_unchanged", *elsewhere}, set(check(runs, True)))
         self.assertFalse(check(runs, False)["windows_drive_unchanged"])
 
     def test_usb(self):
@@ -675,7 +676,9 @@ class Verdict(unittest.TestCase):
             "files_kept": lambda r: r[3]["proof"].update(kept_from_last_start=False),
             "slot_a_broken": lambda r: r[2].update(health={"pass": True, "slot": "A"}),
             "restarted_by_itself": lambda r: r[2].update(timed_out=True),
-            "slot_b_started": lambda r: r[3].update(health={"pass": True, "slot": "A"})})
+            "slot_b_started": lambda r: r[3].update(health={"pass": True, "slot": "A"})}, self.b.update_checks([]))
+        self.usb[3]["proof"]["update"]["tuning"]["paused_at_start"] = False
+        self.assertFalse(self.usb_check(self.usb)["tuning_setting_kept"], "the other slot must find it too")
 
     def test_power_cut(self):
         self.broken(self.cut_check, self.cut, {

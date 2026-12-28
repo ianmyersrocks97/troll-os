@@ -181,6 +181,52 @@ def home_checks(d):
     }
 
 
+def update_checks(proofs):
+    """The update of 28 December, over every start that reported. What was saved in one start must be there in the next."""
+    U = [(p or {}).get("update") or {} for p in proofs]
+    every = lambda good: bool(U) and all(good(u) for u in U)
+    ours = ("fontTools", "ml_dtypes", "networkx", "onnx", "cv2", "shapely", "google.protobuf", "typing_extensions")
+
+    def libs(u):
+        rows = u.get("libs") or {}
+        return "numpy" in rows and all(str((rows.get(n) or ["", ""])[1]).startswith("/usr/lib/hexgenie/vendor/") for n in ours)
+
+    def label(u):
+        try:
+            made = json.loads((u.get("ability") or {}).get("output", ""))
+        except ValueError:
+            return False
+        return u["ability"].get("state") == "done" and made.get("text_fits") is True and made.get("clearance", 0) > 1.4
+
+    def rows(u, when):
+        """(how many runs are written down, the oldest one)"""
+        code, text = u.get(when) or [None, ""]
+        n, _, first = text.partition(" ")
+        return (int(n), first) if code == 0 and n.isdigit() else (0, "")
+
+    def flight():
+        pairs = list(zip(U, U[1:]))
+        return bool(pairs) and every(lambda u: rows(u, "flight_at_end")[0] > 0) and all(
+            rows(b, "flight_at_start")[0] >= rows(a, "flight_at_end")[0] and rows(b, "flight_at_start")[1] == rows(a, "flight_at_end")[1]
+            for a, b in pairs)
+
+    tuning = lambda u: u.get("tuning") or {}
+    door = "The AI core has no internet on purpose"
+    return {
+        "new_libraries_in_the_core": every(libs),
+        "new_ability_runs": every(label),
+        "self_tuning_page_open": every(lambda u: "Self-tuning is paused" in str(u.get("page_tuning")) and "What I may tune" in str(u.get("page_tuning"))),
+        "scout_page_open": every(lambda u: door in str(u.get("page_scout")) and "What I am looking for" in str(u.get("page_scout"))),
+        "scout_says_why_at_once": every(lambda u: door in (u.get("scout") or {}).get("says", "") and u["scout"].get("seconds", 99) < 30),
+        "page_reads_only_its_list": every(lambda u: [r[-1] for r in u.get("refused") or []] == [False] * 4 + [True]),
+        "home_room_opens_again": every(lambda u: u.get("home_again") == "true"),
+        "tuning_setting_kept": len(U) > 1 and [tuning(u).get("paused_at_start") for u in U] == [False] + [True] * (len(U) - 1)
+        and tuning(U[0]).get("saved") is True and every(lambda u: tuning(u).get("paused") is True),
+        "flight_record_kept": flight(),
+        "kept_in_the_persons_storage": every(lambda u: len(u.get("kept_on") or []) == 4 and len(set(u["kept_on"])) == 1 and bool(u["kept_on"][0])),
+    }
+
+
 def qemu_tool(tool, *args):
     subprocess.run([str(disk.QROOT / "usr/bin" / tool), *map(str, args)], env=disk.QENV, check=True, stdout=subprocess.DEVNULL)
 
@@ -279,7 +325,7 @@ def start(name, target, other, bus="nvme", answers=LOCK, cut=None, smbios=None, 
     screen.unlink(missing_ok=True)
     t = time.monotonic()
     p, serial, mon = turn_on(name, target, other, bus, cut, smbios)
-    shot, shot_at, picture_after, pressed, asked, was_cut, full = False, 0, None, 0, 0, False, False
+    shot, shot_at, picture_after, pressed, asked, was_cut, full, kept = False, 0, None, 0, 0, False, False, 0
     log = ""
     while p.poll() is None and time.monotonic() - t < 3000:
         time.sleep(1 if cut else 3)
@@ -296,6 +342,10 @@ def start(name, target, other, bus="nvme", answers=LOCK, cut=None, smbios=None, 
             for press in keys(line):
                 qmp(mon, press); time.sleep(0.4)
         pressed = len(lines)
+        pages = re.findall(r"(?m)^HX_TROLL_SHOT:([a-z-]+)\r?$", log)
+        for page in pages[kept:]:
+            qmp(mon, {"execute": "screendump", "arguments": {"filename": str(WORK / f"{name}-{page}.png"), "format": "png"}})
+        kept = len(pages)
         if ("HX_TROLL_HEALTH:" if welcome else "HX_TROLL_PROOF:") in log and not shot:
             shot_at = shot_at or time.monotonic()
             qmp(mon, {"execute": "screendump", "arguments": {"filename": str(screen)}})
@@ -451,11 +501,11 @@ FILE, TEXT = "Documents/first-day.txt", "made on day one"
 REPORT = ("""cd; . /etc/os-release; printf 'HX_ACCOUNT:%s\\n' "who=$(getent passwd $(id -un))" "groups=$(id -Gn)" "lang=$LANG" """
           """"saved=$(cat /etc/locale.conf)" "zone=$(readlink /etc/localtime)" "os=$NAME, $PRETTY_NAME, $ID" """
           """"core=$(systemctl show -P Environment hexgenie-coordinator)" "room=$(cat $XDG_RUNTIME_DIR/troll-home/kiosk-state.json)" """
-          """"boot=$(cat /proc/sys/kernel/random/boot_id)" """
+          """"boot=$(cat /proc/sys/kernel/random/boot_id)" "location=$(gsettings get org.gnome.system.location enabled)" """
           f'"file=$(cat {FILE} 2>/dev/null)" | sudo tee /dev/ttyS0; '
           "echo HX_ACCOUNT:refused=$(sudo journalctl -b | grep -c 'gdm-password:auth): authentication failure') | sudo tee /dev/ttyS0")
 NEXT = (1112, 55)
-PAGES = ["language", "typing", "privacy", "time-zone", "about-you", "password", "all-done", "signing-in"]
+PAGES = ["language", "typing", "time-zone", "about-you", "password", "all-done", "signing-in"]
 
 
 def first_day(p):
@@ -528,6 +578,7 @@ def account_checks(runs, refused, unchanged):
         "really_restarted": both("boot", bool) and F[0]["boot"] != F[1]["boot"],
         "wrong_password_refused": refused is True and [f.get("refused") for f in F] == ["0", "1"],
         "home_room_open": both("room", room),
+        "location_off": both("location", lambda v: v == "false"),
         "called_troll_os": both("os", lambda v: v == "Troll OS, Troll OS, debian"),
         "ai_core_language_fixed": both("core", lambda v: "LC_ALL=C.UTF-8" in v.split()),
         "not_a_test_image": all(r["proof"] is None for r in runs),
@@ -582,6 +633,7 @@ def usb_checks(runs, size, unchanged):
         "slot_a_broken": bool(b["broke"]) and (c["health"] or {}).get("slot") == "A" and (c["health"] or {}).get("pass") is False,
         "restarted_by_itself": not c["timed_out"],
         "slot_b_started": healthy(d, "B") and d["colours"] > 50,
+        **update_checks([r["proof"] for r in (a, b, d)]),
         "windows_drive_unchanged": unchanged,
     }
 
@@ -660,6 +712,7 @@ def boot_checks(runs, unchanged):
         "nothing_turned_itself_on": all(val(d, "extra_services") == [0, ""] for d in P),
         "network_firmware": all("8125" in val(d, "firmware")[1] and "7961" in val(d, "firmware")[1] for d in P),
         **{k: all(home_checks(d)[k] for d in P) for k in home_checks({})},
+        **update_checks(P),
         "nvidia_files_match": all(val(d, "nvidia_files") == [0, "620.70.10\n620.70.10"] for d in P),
     }
 
