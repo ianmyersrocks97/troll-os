@@ -19,13 +19,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from scaffold.creative.design import ActionError
-from scaffold.scout import checks, door, needs, screen
+from scaffold.scout import checks, connected, door, needs, screen
 
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P1"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PER_NEED, TRIAL_SECONDS, TRIAL_MIB = 3, 900, 8192
 CHAIN = "scout/history"
+DAMAGED = "The scout's history was changed or damaged, so no scouted model is trusted or used."
 _WORDS = {w: i for i, w in enumerate("one two three four five six seven eight nine ten".split(), 1)}
 _PHRASES = (
     ("look", r"(?:look|search) for (?:new|better) models|find (?:new|better) models"),
@@ -109,16 +110,20 @@ class Scout:
         ponytail: cutting entries off the end is not noticed; keep a signed count elsewhere if that ever matters."""
         if not (self.root / "history").is_dir():
             return []
-        store, signer = self._store(), self._signer()
+        signer = self._signer()
         try:
-            chain = store.get(CHAIN, [])
-        finally:
-            store.db.close()
+            store = self._store()
+            try:
+                chain = store.get(CHAIN, [])
+            finally:
+                store.db.close()
+        except Exception:  # noqa: BLE001 - a file that cannot be opened or decoded is damage too
+            raise ActionError(DAMAGED) from None
         before = ""
         for entry in chain if isinstance(chain, list) else [None]:
             body = {k: v for k, v in entry.items() if k != "sig"} if isinstance(entry, dict) else {}
             if body.get("before") != before or not signer.verify(signer.public_hex, body, str(entry.get("sig"))):
-                raise ActionError("The scout's history was changed or damaged, so no scouted model is trusted or used.")
+                raise ActionError(DAMAGED)
             before = self._digest(entry)
         return chain
 
@@ -154,6 +159,41 @@ class Scout:
             return None
         return entry if entry and all((self._place("models", entry) / f["name"]).is_file() for f in entry["files"]) else None
 
+    def unusable(self, need):
+        """Why no kept model can serve this need right now, or None. The files are hashed each time.
+
+        ponytail: a few hundredths of a second for today's 56 MB; remember file times if a kept model is gigabytes."""
+        try:
+            entry = self._using().get(need)
+            if entry is None:
+                return "None is in use for this. Say “look for new models” to find one."
+            if not intact(self._place("models", entry), entry["files"]):
+                return f"The files of {entry['repo']} are missing or changed, so it is not used. Remove it in the Model Scout and test one again."
+        except ActionError as exc:
+            return str(exc)
+        except OSError:
+            return "The kept model's files could not be read."
+        return None
+
+    def answer(self, need, case, scratch, stop):
+        """One case for the kept model, in the same sealed offline process and after the same hash check as a trial."""
+        if not self.lock.acquire(blocking=False):
+            raise ActionError("The Model Scout is busy. Try again when it is done.")
+        try:
+            entry = self._using().get(need)
+            if entry is None:
+                raise ActionError("No model is in use for this any more, so nothing was done.")
+            said = self._answers(entry, self._place("models", entry), [{"id": "yours", **case}], Path(scratch), stop)
+        finally:
+            self.lock.release()
+        if not said["ok"]:
+            raise ActionError(said["error"])
+        return said["answers"][0]["said"], entry
+
+    def _served(self, using):
+        """The needs in use whose ability really runs on its kept model."""
+        return {need for need in using if need in connected.CONNECTED and self.unusable(need) is None}
+
     def _waiting(self):
         """The model that passed the latest trial and has not been kept yet."""
         last = next((e for e in reversed(self.history()) if e["what"] in ("fetching", "trial", "adopted")), None)
@@ -187,7 +227,8 @@ class Scout:
 
     # ---- look
     def look(self, stop=lambda: False, budget=door.MAX_REQUESTS):
-        wanted = needs.every()
+        served = self._served(self._using())
+        wanted = [n for n in needs.every() if n.id not in served]
         searches = list(dict.fromkeys(s for n in wanted for s in n.searches))
         reply = self._ask("search", [dict(words=w, task=t, onnx=o) for w, t, o in searches], stop, budget)
         if not reply["ok"]:
@@ -260,11 +301,15 @@ class Scout:
         """For the page: what is wanted, found, tried and in use. It only reads; every step still goes through plan()."""
         out = {"problem": "", "at": None, "note": "", "needs": [], "candidates": [], "in_use": [],
                "trial": None, "can_keep": False, "can_remove": None}
-        found = None
+        found, served = None, set()
         try:
             chain, (kept, latest) = self.history(), self._kept()
-            out["in_use"] = [{k: stack[-1][k] for k in ("title", "repo", "licence")} | {"size": screen.size(stack[-1]["bytes"])}
-                             for stack in kept.values()]
+            served = self._served(kept)
+            out["in_use"] = [{k: stack[-1][k] for k in ("title", "repo", "licence")} | {
+                "size": screen.size(stack[-1]["bytes"]), "connected": need in served,
+                "use": "Connected: this ability uses it." if need in served else
+                       self.unusable(need) or "Kept, but not connected: its ability does not use it yet."}
+                             for need, stack in kept.items()]
             out["can_remove"] = kept[latest[-1]][-1]["repo"] if latest else None
             if last := next((e for e in reversed(chain) if e["what"] == "trial"), None):
                 out["trial"] = {k: last[k] for k in ("title", "repo", "passed", "why")}
@@ -281,10 +326,16 @@ class Scout:
                 "size": screen.size(c["bytes"]), "licence": c["licence"], "adds": c["adds"], "claims": c["claims"],
                 "based_on": c["based_on"], "obstacle": self.obstacle(wanted[c["need"]], c),
             } for number, c in enumerate(found["candidates"], 1)]
-        for need in found["needs"] if found else [{"id": n.id, "title": n.title} for n in needs.every()]:
+        wanted = found["needs"] if found else [{"id": n.id, "title": n.title} for n in needs.every()]
+        listed = {n["id"] for n in wanted}   # an ability that had its model during the search may have lost it since
+        wanted = wanted + [{"id": n.id, "title": n.title} for n in needs.missing()
+                           if n.id in connected.CONNECTED and n.id not in listed]
+        for need in wanted:
+            if need["id"] in served:
+                continue   # no longer a gap
             why = [r["why"] for r in found["rejected"] if r["need"] == need["id"]] if found else []
             out["needs"].append({"title": need["title"], "rejected": len(why), "why": max(set(why), key=why.count) if why else "",
-                                 "found": sum(c["need"] == need["id"] for c in found["candidates"]) if found else None})
+                                 "found": sum(c["need"] == need["id"] for c in found["candidates"]) if need["id"] in listed and found else None})
         return out
 
     def stage(self):
@@ -331,7 +382,8 @@ class Scout:
                                     "No model is downloaded.")
 
     def _plan_found(self, _):
-        return {"say": brief(self.findings(), self._using())}
+        using = self._using()
+        return {"say": brief(self.findings(), using, self._served(using))}
 
     def _plan_why(self, name):
         found, name = self.findings(), name.casefold().strip()
@@ -481,9 +533,10 @@ class Scout:
         os.replace(place, home)
         self._write("adopted", **{k: entry[k] for k in ("need", "title", "check", "repo", "revision", "licence", "files", "bytes")},
                     trial=params["trial"])
-        return (f"# Kept\n\n{entry['repo']} is now the chosen model for “{entry['title']}”.\n\n"
-                "The ability's own button does not use it yet. Connecting it is a separate job, so the ability list still says "
-                "NOT READY.\n\nSay “remove that model” to go back.")
+        use = (f"It is connected: “{entry['title']}” uses it from now on." if entry["need"] in connected.CONNECTED else
+               "The ability's own button does not use it yet. Connecting it is a separate job, so the ability list still says NOT READY.")
+        return (f"# Kept\n\n{entry['repo']} is now the chosen model for “{entry['title']}”.\n\n{use}\n\n"
+                "Say “remove that model” to go back.")
 
     def _do_remove(self, params, stop):
         kept, latest = self._kept()
@@ -505,13 +558,16 @@ def run(params, out, stop):
     return desk.run(params, out, stop)
 
 
-def brief(found, using=()):
+def brief(found, using=(), served=()):
     """The short list for the chat. The saved report has the full cards."""
     lines = [f"From the search on {found['at'][:10]}. Finding a model does not mean it works."]
     for need in found["needs"]:
         mine = [f"{n}. {c['repo']}, {screen.size(c['bytes'])}, {c['licence']}" + (f", needs {c['library']}" if c["library"] else "")
                 for n, c in enumerate(found["candidates"], 1) if c["need"] == need["id"]]
         kept = f" In use: {using[need['id']]['repo']}." if need["id"] in using else ""
+        if need["id"] in served:   # not a gap any more, but its numbers still work
+            lines.append(f"{need['title']}: connected.{kept}" + (" Also found: " + "; ".join(mine) + "." if mine else ""))
+            continue
         lines.append(f"{need['title']}: " + ("; ".join(mine) or "nothing acceptable") + "." + kept)
     return "\n".join(lines + ["Say “try number” and a number to choose one."])
 

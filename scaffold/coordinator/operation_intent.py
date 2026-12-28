@@ -356,7 +356,7 @@ def prepare(text, body):
         if files or args:
             raise ActionError("Name an installed tool and the action to perform on these inputs.")
         return None
-    if key in ("HIVE-018", "HIVE-053", "HIVE-076", "HIVE-407") and files:
+    if key in ("HIVE-018", "HIVE-053", "HIVE-076", "HIVE-407", "HIVE-717") and files:
         if key == "HIVE-018" or screen_input(words, names, args):
             if not args or args.get("capture_consent") is not True:
                 if body.get("arguments") is not None or (sep and tail.lstrip().startswith("{")) or not args:
@@ -432,7 +432,7 @@ def run(params, out, stop):
                 with path.open("xb") as stream:
                     stream.write(base64.b64decode(entry["b64"], validate=True))
             data = tool.example(root) if params["example"] else params["arguments"]
-            if not params["example"] and tool.number in (18, 53, 76, 407):
+            if not params["example"] and tool.number in (18, 53, 76, 407, 717):
                 require_capture(data, [e["name"] for e in params["files"]])
             if not params["example"] and tool.number in (28, 40, 86):
                 from scaffold.capabilities.file_pair_language import bind

@@ -1,6 +1,6 @@
 # Model Scout: how it works, and the first real findings (27 Dec 2026)
 
-The scout reads the ability list for rows that say "NOT READY: needs an AI model", looks for models on
+The scout reads the ability list for rows that say they need an AI model, looks for models on
 huggingface.co, rejects unsuitable ones by fixed rules, and offers at most three per need. No model was
 downloaded or run for the first report; one trial followed (see Limits). "Found" does not mean "works".
 
@@ -55,14 +55,31 @@ tinyroberta-squad2 lists F1 82.0 on SQuAD 2. The other rows list training data o
   already in use, the new one may not lose any case the old one gets right.
 - What is in use is worked out from a signed history. If that is edited, no scouted model is used.
 
+## The first connected ability: HIVE-717, rebuild table structure
+
+Attach one PNG or JPG picture of a table and say "Rebuild the table in this picture". The result is `table.html`
+(joined cells stay joined) and `table-boxes.json` (the box of every cell). The model runs in the same sealed offline
+process as a trial, and its files are hashed before every run. No model in use, a changed file or a changed history
+means "needs an AI model" and nothing runs. Then the Scout lists it as a gap again.
+
+Words come from the installed Tesseract reader. A cell it is not sure about stays empty and is marked.
+
+Checked with the real model on 10 drawn pictures (`tools/check_table_reader.py`): 8 right, 2 wrong. In the Scout's own
+"spanning" picture it also joined the first header cell with the cell below, so two values landed in one cell. In
+another it missed a joined cell in the table body. The Scout's trial counts only rows, columns and "some joined cell",
+so it did not see the first one. Real photos and scans of tables: NOT_RUN.
+
+To connect another kept model: add its id to `CONNECTED`, write its ability with `connected.ask`, and change its
+catalog row from "NOT READY: needs an AI model that is not installed" to "NEEDS A KEPT MODEL".
+
 ## Limits
 
 - One real model has been through a trial, on 27 Dec 2026 with the owner's yes: HIVE-717, 56 MB, 4 of 4 cases right, offline,
-  each under a second. It is not kept. The other trials were only tested with tiny hand-made models: NOT_RUN on real ones.
+  each under a second. The owner kept it the same day. The other trials were only tested with tiny hand-made models: NOT_RUN on real ones.
 - The storage host names in `door.py` come from huggingface.co/docs/hub/en/models-downloading. They can change; a new one is
   refused, not followed.
-- Keeping a model records it and makes it available. It does not connect it to the ability's button, so the 13 rows
-  still say NOT READY.
+- Keeping a model connects it only for the abilities listed in `scaffold/scout/connected.py`. Today that is HIVE-717.
+  The other 12 rows still say NOT READY.
 - On Troll OS the core has no network, so the search says "no internet connection" there until the door runs as its
   own service (Stage 5).
 - The seal on the trial process covers Python. Native library code is held by the memory and process limits only.

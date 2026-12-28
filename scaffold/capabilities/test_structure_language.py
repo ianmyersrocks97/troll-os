@@ -23,7 +23,7 @@ EXPECT = {
 
 
 def test_every_built_row_has_a_request():
-    assert set(REQUESTS) == {f"HIVE-{n}" for n in EXPECT}
+    assert set(REQUESTS) == {f"HIVE-{n}" for n in EXPECT} | {"HIVE-717"}   # 717 has its own file, test_table_reader.py
 
 
 @pytest.mark.parametrize("n", sorted(EXPECT))
