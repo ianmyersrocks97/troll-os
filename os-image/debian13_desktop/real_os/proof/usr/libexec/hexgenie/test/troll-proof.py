@@ -222,17 +222,25 @@ def home():
                                                 f"open {settings} --help")],
                 "reply": opener("open " + settings)}
 
-    def menu():
+    def menu(ask="windows_ask"):
         """By keyboard only: Super+Space, Alt+A for Apps, type a name, Enter."""
         person("pkill", "-u", str(UID), "-f", "gnome-control-center")
         until(lambda: (all(w["app-id"] != settings for w in windows()), 1), 20)
         serial("HX_TROLL_KEY:meta_l+spc")
-        h["windows_ask"] = until(front(trollie, "Ask Trollie"), 40)
+        h[ask] = until(front(trollie, "Ask Trollie"), 40)
         time.sleep(3)
         serial("HX_TROLL_KEY:alt+a")
         time.sleep(12)
         serial("HX_TROLL_KEY:s e t t i n g s ret")
         return until(front(settings), 60)
+
+    def ask_from_app():
+        # Exercise the real picker a second time. The direct socket leaves Home unminimized.
+        h["windows_menu_again"] = menu("windows_ask_again")
+        serial("HX_TROLL_KEY:meta_l+spc")
+        h["windows_ask_from_app"] = until(front(trollie, "Ask Trollie"), 40)
+        serial("HX_TROLL_KEY:esc")
+        return until(full, 60)
 
     def after_kill():
         old = main_pid()
@@ -283,6 +291,7 @@ def home():
     step("windows_key", key)
     step("windows_menu", menu)
     step("windows_key2", key)
+    step("windows_after_ask", ask_from_app)
     step("after_kill", after_kill)
     step("windows_back", lambda: until(full, 60))
     step("crash_loop", crash_loop)

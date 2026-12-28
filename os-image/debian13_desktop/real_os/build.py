@@ -209,7 +209,10 @@ def home_checks(d):
 
     def full(name):
         return front(name, trollie) and bool(screen) and any(
-            w.get("app-id") == trollie and [w.get("width"), w.get("height")] == screen for w in h[name])
+            w.get("has-focus") and not w.get("is-hidden") and [w.get("width"), w.get("height")] == screen for w in h[name])
+
+    def ask(name):
+        return front(name, trollie) and all(w.get("title") == "Ask Trollie" for w in h[name] if w.get("has-focus"))
 
     procs, page = net.get("procs") or [], h.get("page") or {}
     opened, back = h.get("open") or {}, h.get("after_kill") or {}
@@ -231,6 +234,9 @@ def home_checks(d):
         and all(r == {"ok": False, "error": "not_installed"} for r in opened["refused"]),
         "key_returns_to_trollie": full("windows_key"),
         "app_opens_from_trollies_menu": front("windows_menu", settings),
+        "home_after_menu": full("windows_key2"),
+        "ask_has_keyboard_focus": ask("windows_ask") and ask("windows_ask_again")
+        and front("windows_menu_again", settings) and ask("windows_ask_from_app") and full("windows_after_ask"),
         "trollie_comes_back": bool(back.get("old")) and bool(back.get("new")) and back["old"] != back["new"]
         and back.get("live") is True and full("windows_back"),
         "crash_loop_leaves_desktop": loop.get("state") == "failed" and loop.get("notice") == "success"

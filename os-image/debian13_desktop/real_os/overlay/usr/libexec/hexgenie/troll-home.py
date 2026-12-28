@@ -100,8 +100,6 @@ def with_apps(base, sock):
 
     class TrollDialog(base):
         def __init__(self, Gtk, GLib, parent, *rest):
-            # Super+Space can be used again while Home is minimized behind another app.
-            parent.deiconify()
             super().__init__(Gtk, GLib, parent, *rest)
             self._apps_note = Gtk.Label(label="Finding your apps...", xalign=0, wrap=True)
             self._apps_find = Gtk.SearchEntry(placeholder_text="Find an app")

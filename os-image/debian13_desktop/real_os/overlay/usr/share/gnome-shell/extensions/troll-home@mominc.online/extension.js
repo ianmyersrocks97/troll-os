@@ -39,6 +39,10 @@ export default class Trollie {
         this._ask?.connect('changed', (_monitor, _file, _other, event) => {
             if (event !== Gio.FileMonitorEvent.CREATED || Main.sessionMode.isLocked)
                 return;
+            // A service restart recreates the runtime directory. Ignore directory
+            // notifications and never follow a link in place of a shortcut flag.
+            if (ask.query_file_type(Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, this._stop) !== Gio.FileType.REGULAR)
+                return;
             const app = Shell.AppSystem.get_default().lookup_app('troll-home.desktop');
             const home = app?.get_windows().find(w => !w.get_transient_for());
             if (home)

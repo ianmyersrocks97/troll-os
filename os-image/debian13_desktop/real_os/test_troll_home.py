@@ -153,7 +153,6 @@ print(json.dumps([k.STATE_FILE, k.RELOAD_FLAG, k.INTENT_FOCUS_FLAG, k.READY_FILE
 
         parent = MagicMock()
         window = home.with_apps(Kiosk, "/sock")(MagicMock(), MagicMock(), parent, "", None, None)
-        parent.deiconify.assert_called_once_with()
         window.dialog.get_transient_for.return_value = parent
         parent.iconify.side_effect = lambda: self.assertEqual(closed, [1])
         window._ask_opener = lambda line, done: (asked.append(line), done({"ok": "bad" not in line}))
@@ -414,10 +413,13 @@ class Verdict(unittest.TestCase):
         win = lambda app, w=1280, h=800, focus=True: {"app-id": app, "width": w, "height": h, "has-focus": focus, "is-hidden": False}
         full = [win(self.T)]
         over = [win(self.T, focus=False), win(self.S, 900, 600)]
+        ask = [win(self.T, focus=False), dict(win(self.T, 640, 380), title="Ask Trollie")]
         no = {"ok": False, "error": "not_installed"}
         return {"home": {
             "uid": 1000, "shell": "900", "screen": [1280, 800], "windows": full, "windows_app": over, "windows_key": full,
             "windows_menu": over, "windows_back": full, "windows_again": full,
+            "windows_key2": full, "windows_ask": ask, "windows_ask_again": ask, "windows_ask_from_app": ask,
+            "windows_menu_again": copy.deepcopy(over), "windows_after_ask": full,
             "page": {"room": "true", "frames": 9, "ok": True, "live": True, "uri": "file:///x/HomeRoom.html"},
             "net": {"procs": [{"comm": "troll-home.py", "uid": 1000, "net": ["lo"]},
                               {"comm": "WebKitWebProces", "uid": 1000, "net": ["lo"]}], "web": tried(6, "curl: (6) Could not resolve host"),
@@ -615,6 +617,8 @@ class Verdict(unittest.TestCase):
             "only_installed_apps_open": lambda h: h["open"]["refused"].__setitem__(2, {"ok": True}),
             "key_returns_to_trollie": lambda h: h.update(windows_key=h["windows_app"]),
             "app_opens_from_trollies_menu": lambda h: h.update(windows_menu=h["windows"]),
+            "home_after_menu": lambda h: h.update(windows_key2=h["windows_menu"]),
+            "ask_has_keyboard_focus": lambda h: h.update(windows_ask_from_app=h["windows_menu"]),
             "trollie_comes_back": lambda h: h["after_kill"].update(new=5),
             "crash_loop_leaves_desktop": lambda h: h["crash_loop"].update(shell=""),
             "message_goes_away_by_itself": lambda h: h["notice_gone"].update(messages=h["crash_loop"]["messages"]),
