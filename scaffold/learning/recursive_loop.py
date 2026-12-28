@@ -349,6 +349,11 @@ class Decision:
 class RecursiveLearner:
     """Learns per-domain recipes from user corrections and keeps a signed incumbent chain in the HIVE Store."""
 
+    recipe_type: Any = Recipe  # self_tune.py keeps settings in the same signed chain
+
+    def baseline(self, domain: str) -> Any:
+        return self.recipe_type()
+
     def __init__(self, store: Store | str | Path, signer: Signer, *, seed: int | None = 0, n_trials: int = 60,
                  pass_threshold: float = 0.8, tolerance: float = 0.0, holdout_fraction: float = 0.34):
         check_egress("learning.recursive_loop.store", DATA_CLASS_MAX, is_local=True)
@@ -382,7 +387,7 @@ class RecursiveLearner:
     def _record_ok(self, domain: str, rec: Mapping[str, Any]) -> bool:
         pub = self.store.get(self._k(domain, "pubkey"))
         payload = rec["payload"]
-        return (pub is not None and payload["recipe_sha256"] == Recipe.from_json(rec["recipe"]).sha256
+        return (pub is not None and payload["recipe_sha256"] == self.recipe_type.from_json(rec["recipe"]).sha256
                 and Signer.verify(pub, payload, rec["signature"]))
 
     def verify_chain(self, domain: str) -> list[str]:
@@ -402,7 +407,7 @@ class RecursiveLearner:
             self._log(domain, "rolled_back", genome=bad["genome"], reason="incumbent_signature_invalid")
         if not self._record_ok(domain, chain[-1]):
             raise PermissionError("3B: no signed incumbent available; refusing to serve an unsigned recipe")
-        return Recipe.from_json(chain[-1]["recipe"])
+        return self.recipe_type.from_json(chain[-1]["recipe"])
 
     def apply(self, domain: str, text: str) -> str:
         return self.recipe(domain).apply(text)
@@ -430,7 +435,7 @@ class RecursiveLearner:
         if pinned not in (None, self.signer.public_hex):
             raise PermissionError("M3: domain is pinned to a different Ed25519 public key")
         self.store.set(self._k(domain, "pubkey"), self.signer.public_hex)
-        base = Recipe()
+        base = self.baseline(domain)
         rec = self._sign_record(domain, base, None, holdout, holdout.score(base), None, "baseline", 1)
         lineage.record_result(self.store, rec["genome"], "ACCEPTED", score=rec["payload"]["holdout_score"])
         self.store.set(self._k(domain, "chain"), [rec])
@@ -472,19 +477,27 @@ class RecursiveLearner:
         self._log(domain, "promoted", genome=rec["genome"], score=cand_score, incumbent=inc_score)
         return Decision(status="promoted", reason="passed sealed holdout", active_genome=rec["genome"], candidate_genome=rec["genome"], **common)
 
+    def step_back(self, domain: str, reason: str) -> dict[str, Any] | None:
+        """Drop the newest promoted record, so its signed parent is active again. None when only the baseline is left."""
+        chain = self.chain(domain)
+        if len(chain) < 2 or not self._record_ok(domain, chain[-2]):
+            return None
+        gone = chain.pop()
+        self.store.set(self._k(domain, "chain"), chain)
+        self._log(domain, "rolled_back", genome=gone["genome"], reason=reason, restored=chain[-1]["genome"])
+        return chain[-1]
+
     def recheck(self, domain: str, holdout: SealedHoldout) -> Decision:
         """Re-score the active incumbent against its parent on a (new) sealed holdout; roll back on regression."""
         chain = self.chain(domain)
         if len(chain) < 2:
             return Decision(domain, "stable", "only the baseline exists", chain[-1]["genome"] if chain else "")
         active, prev = chain[-1], chain[-2]
-        a = holdout.score(Recipe.from_json(active["recipe"]))
-        p = holdout.score(Recipe.from_json(prev["recipe"]))
+        a = holdout.score(self.recipe_type.from_json(active["recipe"]))
+        p = holdout.score(self.recipe_type.from_json(prev["recipe"]))
         common = dict(candidate_holdout_score=a, incumbent_holdout_score=p, holdout_seal=holdout.seal)
         if a + self.tolerance < p and self._record_ok(domain, prev):
-            chain.pop()
-            self.store.set(self._k(domain, "chain"), chain)
-            self._log(domain, "rolled_back", genome=active["genome"], reason="recheck regressed", restored=prev["genome"])
+            self.step_back(domain, "recheck regressed")
             return Decision(domain, "rolled_back", "active regressed against its parent on the sealed holdout", prev["genome"],
                             candidate_genome=active["genome"], **common)
         return Decision(domain, "stable", "active holds on the sealed holdout", active["genome"], **common)

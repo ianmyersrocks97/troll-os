@@ -84,7 +84,7 @@ export function createLearningPanel(api){
     try {
       const res = await coord.learningOptimize({})
       learnOut.replaceChildren(
-        p('Optimize: ' + (res && res.ok ? 'ok' : 'done')
+        p(res?.message ? String(res.message) : 'Optimize: ' + (res && res.ok ? 'ok' : 'done')
           + (res?.domain ? ' · ' + String(res.domain) : '')
           + ' · rank ' + String((res && res.rank) ?? '-')))
     } catch (e) { learnOut.replaceChildren(p(e.message)) }

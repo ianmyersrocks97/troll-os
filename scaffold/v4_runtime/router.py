@@ -158,7 +158,7 @@ class DirectRouter:
         endpoint: str = DEFAULT_ENDPOINT,
         model: str = "local-second",
         skills: dict[str, Skill] | None = None,
-        confidence_threshold: float = DEFAULT_CONFIDENCE_THRESHOLD,
+        confidence_threshold: float | Callable[[], float] = DEFAULT_CONFIDENCE_THRESHOLD,
         hosted_cli: Callable[[str], str] | None = None,
         ledger: Any = None,
         standing_rules: Callable[[dict[str, Any]], bool] | None = None,
@@ -182,7 +182,7 @@ class DirectRouter:
         self.respect_voice_priority = bool(respect_voice_priority)
         self.token_counter = token_counter
         self.skills: dict[str, Skill] = dict(skills or {})
-        self.confidence_threshold = float(confidence_threshold)
+        self._threshold = confidence_threshold
         self.hosted_cli = hosted_cli
         self.ledger = ledger
         self.standing_rules = standing_rules
@@ -200,6 +200,11 @@ class DirectRouter:
         if user_overrides:
             for k, v in user_overrides.items():
                 self.set_user_override(k, v, reason="init_user_override", actor="user")
+
+    @property
+    def confidence_threshold(self) -> float:
+        """A fixed number, or one read live from self-tuning."""
+        return float(self._threshold() if callable(self._threshold) else self._threshold)
 
     def register_skill(self, name: str, fn: Skill) -> None:
         self.skills[name] = fn

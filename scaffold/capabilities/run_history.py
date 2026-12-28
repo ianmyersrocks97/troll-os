@@ -35,14 +35,15 @@ def _connect():
     return sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
 
 
-def recorder_rows():
-    """The newest recorder rows, oldest first."""
+def recorder_rows(tools="*"):
+    """The newest recorder rows, oldest first. `tools` is a glob such as "job:*"."""
     flight_recorder.flush()
     try:
         db = _connect()
         try:
             db.row_factory = sqlite3.Row
-            rows = [dict(r) for r in db.execute("SELECT * FROM flight ORDER BY at DESC LIMIT ?", (RECORDER_ROWS,))]
+            rows = [dict(r) for r in db.execute("SELECT * FROM flight WHERE tool GLOB ? ORDER BY at DESC LIMIT ?",
+                                                 (tools, RECORDER_ROWS))]
         finally:
             db.close()
     except sqlite3.Error:

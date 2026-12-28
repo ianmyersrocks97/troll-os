@@ -140,7 +140,8 @@ def test_closed_grammar_matches_all_commands(command):
 def test_closed_grammar_covers_charter_33_and_h3_h4_h5():
     expected = {"stop", "why", "undo", "not_now", "too_much", "manual_mode", "auto_mode", "go_quiet",
                 "speak_again", "later", "confirm_yes", "confirm_no", "read_back", "show_me_how", "wind_down",
-                "intent_readback", "intent_set", "digest", "wake", "sleep", "mic_off", "more"}
+                "intent_readback", "intent_set", "digest", "wake", "sleep", "mic_off", "more",
+                "tuning_undo", "tuning_pause", "tuning_resume", "tuning_status", "answer_wrong", "answer_right"}
     assert expected == set(grammar.COMMANDS) | {"intent_set"}
 
 
