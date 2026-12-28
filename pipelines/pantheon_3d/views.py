@@ -315,12 +315,35 @@ def kept(before, after, box=None):
     return round(float((a & b).sum() / max(1, (a | b).sum())), 3)
 
 
-def colour_name(picture):
-    """The colour of a part in one word a painter knows, from its lighter quarter: a neck stands in the shadow of the chin."""
-    all_of_it = lab(picture).reshape(-1, 3)
-    light, a, b = np.median(all_of_it[all_of_it[:, 0] >= np.percentile(all_of_it[:, 0], 75)], 0)
-    if np.hypot(a, b) < (14 if light > 65 else 9):
-        return "white" if light > 64 else "grey" if light > 28 else "black"
+def new_colour(before, after, box, name, least=.02):
+    """How much of a part has turned to the colour of that name, 0 to 1; 0 when it is hardly anything, or less than half of what changed."""
+    a, b, body = lab(_cut(before, box)), lab(_cut(after, box)), np.asarray(_cut(plain(before), box).convert("L")) > 204
+    changed = (np.linalg.norm(b - a, axis=-1) > 15) & body
+    right = changed & np.isin(_named(b.reshape(-1, 3)), (name,)).reshape(changed.shape)
+    share = float(right.mean())
+    return round(share, 3) if share >= least and right.sum() * 2 > changed.sum() else 0
+
+
+def one_metal(before, after):
+    """Whether a thing of coloured metal lost its grey parts: 0 when it did not, else more the less its colour changed as a whole (1 / Lab distance). Highlights on metal are grey as well, so the
+    share is compared with that of the old picture: of six sistrums the three that a person takes for bronze all over have .38 to .56 of it, the three with grey left .81 to .97."""
+    body = ndimage.binary_erosion(np.asarray(plain(before).convert("L")) > 204, iterations=2)
+    a, b = lab(before)[body], lab(after.resize(before.size))[body]
+    grey = [float((np.hypot(p[:, 1], p[:, 2])[p[:, 0] > 40] < 8).mean()) for p in (a, b)]
+    return round(1 / (1 + float(np.linalg.norm(np.median(b, 0) - np.median(a, 0)))), 4) if grey[1] < .7 * grey[0] else 0
+
+
+def _named(colours):
+    """A word a painter knows for every Lab colour of a list."""
+    light, a, b = colours.T
     turn = np.degrees(np.arctan2(b, a)) % 360
-    name = next(n for end, n in ((40, "red"), (84, "orange"), (100, "yellow"), (190, "green"), (290, "blue"), (335, "purple"), (361, "red")) if turn < end)
-    return {"orange": "brown", "yellow": "olive", "red": "dark red"}.get(name, f"dark {name}") if light < 45 else name
+    hue = np.array(["red", "orange", "yellow", "green", "blue", "purple", "red"], object)[np.searchsorted([40, 84, 100, 190, 290, 335], turn, "right")]
+    dark = np.array([{"orange": "brown", "yellow": "olive"}.get(h, f"dark {h}") for h in hue], object)
+    grey = np.where(light > 64, "white", np.where(light > 28, "grey", "black"))
+    return np.where(np.hypot(a, b) < np.where(light > 65, 14, 9), grey, np.where(light < 45, dark, hue))
+
+
+def colour_name(picture):
+    """The colour of a part in one word, from its lighter quarter: a neck stands in the shadow of the chin."""
+    every = lab(picture).reshape(-1, 3)
+    return str(_named(np.median(every[every[:, 0] >= np.percentile(every[:, 0], 75)], 0)[None])[0])

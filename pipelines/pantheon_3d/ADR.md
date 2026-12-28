@@ -139,7 +139,8 @@ On a day when others fill the PC's memory, `HIVE_COMFY_HEADROOM_GB=6` leaves car
 - What a person's pictures get wrong is asked of a local model, `gemma-4-e4b-it-qat`. On 21 finished sets: hands mostly right, but it called some palms backs (anubis, gaia, hermes, janus, khepri, skadi);
   an item in two metals 4 of 4; the neck right on Bastet but false alarms on four who wear a headdress (anubis, thoth, ganesh, cerberus); a shoulder where cloth runs into skin never. `views.fade()`
   measures the last one, though not gold on fair skin: that has to be named. Nearly all of the 24 have palms behind.
-- Of six mended pictures the one is kept that the judge accepts and that keeps the outline best; at a shoulder the one with the longest new hem (`views.new_hem`). When none is good the step says so and stops.
+- Of six mended pictures one is kept: a hand that the judge accepts and that keeps the outline best; a shoulder with the longest new hem, a neck with the most of its new colour, an item that lost its
+  grey parts and changed least otherwise (`new_hem`, `new_colour`, `one_metal`). The judge called a half steel sistrum bronze and a mended neck wrong, so these three are measured. When none is good the step says so and stops.
 - An animal's face: the painter fills both eyes, then the lips, with green, three pictures each; `face_dots.py` reads the places, takes the middle one and refuses when they differ by more than 3 % of the picture.
   Against the marks made by hand: eyes within 2.2 % on all four heads; mouth within .5 % on the two with a muzzle (anubis, cerberus). A beak and a trunk hide the mouth: thoth and ganesh are refused.
 

@@ -534,7 +534,7 @@ def looks_at(job, root):
             like = Image.open(root / f["like"])
             front = views.colour_name(like.crop((round(.4 * like.width), round(.55 * like.height), round(.6 * like.width), round(.8 * like.height))))
             head = views.colour_name(back.crop((round(x + .35 * w), y, round(x + .65 * w), round(y + .3 * h))))
-        f["words"] = FAULTS[f["fault"]][4].format(metal=metals, cloth=cloth, front=front, head=head)
+        f.update(front=front, words=FAULTS[f["fault"]][4].format(metal=metals, cloth=cloth, front=front, head=head))
     return out
 
 
@@ -580,11 +580,23 @@ def mended(job, root):
     (root / "earlier_picture.json").write_text(json.dumps({"path": str(earlier(job)), "sha256": hashlib.sha256(earlier(job).read_bytes()).hexdigest()}), "utf8")
     places = looks_at(job, root)
 
-    def look(pairs, after=False):
-        """[(part, picture, name)] -> what the judge says of each; or for a shoulder how soft its borders are, and after mending how long a new hem it has."""
+    def look(pairs):
+        """[(part, picture, name)] -> what the judge says of each, or for a shoulder how soft its borders are."""
         asked = [(cut(p, f["box"], tries / f"asked_{name}.png", root / f["like"] if "like" in f else None), f["question"]) for f, p, name in pairs if f["question"]]
         said = iter(judged(asked) if asked else ())
-        return [next(said) if f["question"] else views.new_hem(Image.open(tries / f"earlier_{Path(f['picture']).name}"), Image.open(p), f["box"]) if after else soft(p, f["box"]) for f, p, _ in pairs]
+        return [next(said) if f["question"] else soft(p, f["box"]) for f, p, _ in pairs]
+
+    def worth(f, n, answers):
+        """How good a mended picture is; None when it is no mending. Measured where the judge is no help: it took white fur under an orange head for a fault, and a steel bar for bronze."""
+        old, new = Image.open(tries / f"earlier_{Path(f['picture']).name}"), Image.open(tries / f"{f['id']}_{n}.png")
+        if f["fault"] == "shoulder":
+            f["tries"].append(answer := views.new_hem(old, new, f["box"]))
+        elif f["fault"] == "neck":
+            f["tries"].append(answer := views.new_colour(old, new, f["paint"], f["front"]))
+        else:
+            f["tries"].append(said := next(answers))
+            answer = fine(f, said) and (views.one_metal(old, new) if f["fault"] == "item" else views.kept(old, new, f["box"]))
+        return answer or None
 
     def fine(f, answer):
         return answer.strip(" .*").upper() == FAULTS[f["fault"]][3] if f["question"] else answer <= views.FADE
@@ -597,19 +609,19 @@ def mended(job, root):
     if not faults:
         return {}
     on_card(job, root, "mend")
-    answers = iter(look([(f, tries / f"{f['id']}_{n}.png", f"{f['id']}_{n}") for f in faults for n in range(TRIED)], True))
+    answers = iter(look([(f, tries / f"{f['id']}_{n}.png", f"{f['id']}_{n}") for f in faults if f["fault"] in ("hand", "item") for n in range(TRIED)]))
     left = {}
     for f in faults:
-        f["tries"] = [next(answers) for _ in range(TRIED)]
-        old = Image.open(tries / f"earlier_{Path(f['picture']).name}").convert("RGB")
-        worth = [views.kept(old, Image.open(tries / f"{f['id']}_{n}.png").convert("RGB"), f["paint"]) if f["question"] else a for n, a in enumerate(f["tries"])]
-        good = max((n for n in range(TRIED) if (fine(f, f["tries"][n]) if f["question"] else worth[n] > 0)), key=lambda n: worth[n], default=None)
+        f["tries"] = []
+        good = {n: w for n in range(TRIED) if (w := worth(f, n, answers)) is not None}
+        good = max(good, key=good.get, default=None)
         left[f["id"]] = f"{FAULTS[f['fault']][0]}: " + ("not mended in {} tries".format(TRIED) if good is None else f"mended, try {good + 1}")
         if good is not None:                             # several parts of one picture were painted apart from each other
             path = root / f["picture"]
             old, new = (np.asarray(Image.open(p).convert("RGB")) for p in (tries / f"earlier_{path.name}", tries / f"{f['id']}_{good}.png"))
             now = np.asarray(Image.open(path).convert("RGB"))
-            Image.fromarray(np.where((old != new).any(2, keepdims=True), new, now)).save(path)
+            mine = (old != new).any(2, keepdims=True) & (now == old).all(2, keepdims=True)      # where two parts overlap, the one mended first stays
+            Image.fromarray(np.where(mine, new, now)).save(path)
     (root / "faults.json").write_text(json.dumps(faults, indent=1), "utf8")
     print("; ".join(f"{k}: {v}" for k, v in left.items()))
     return left

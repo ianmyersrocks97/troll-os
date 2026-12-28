@@ -85,3 +85,22 @@ def test_a_new_hem_is_measured_and_a_spill_is_not():
 
 def test_colours_are_named():
     assert [views.colour_name(Image.new("RGB", (9, 9), c)) for c in ((240, 238, 235), (20, 20, 22), (200, 130, 50), (90, 55, 25), (90, 50, 140))] == ["white", "black", "orange", "brown", "dark purple"]
+
+
+def test_a_neck_that_got_its_colour_and_a_thing_of_one_metal_are_measured():
+    ground = Image.new("RGB", (300, 300), (185, 186, 190))
+    neck, white, red = ground.copy(), ground.copy(), ground.copy()
+    for p, c in ((neck, None), (white, (240, 238, 235)), (red, (200, 40, 40))):
+        ImageDraw.Draw(p).rectangle((100, 50, 200, 250), fill=(200, 130, 50))
+        c and ImageDraw.Draw(p).rectangle((100, 150, 200, 190), fill=c)
+    box = (80, 60, 140, 180)
+    assert views.new_colour(neck, white, box, "white") > .1 and views.new_colour(neck, red, box, "white") == 0 == views.new_colour(neck, neck, box, "white")
+
+    def thing(metal, bar):
+        p = ground.copy()
+        ImageDraw.Draw(p).rectangle((100, 50, 200, 250), fill=metal)
+        ImageDraw.Draw(p).rectangle((100, 100, 200, 160), fill=bar)
+        return p
+    bronze, copper, steel = (140, 100, 55), (190, 110, 60), (150, 152, 155)
+    old = thing(bronze, steel)
+    assert views.one_metal(old, thing(bronze, bronze)) > views.one_metal(old, thing(copper, copper)) > 0 == views.one_metal(old, old)
