@@ -519,8 +519,8 @@ def door():
         return {"trial": s["trial"], "can_keep": s["can_keep"], "left_in_service": sh("find /var/lib/troll-scout/part /var/lib/troll-scout/ready -mindepth 1")[1]}
 
     def job(row):
-        if not row.get("job"):
-            return row
+        if not row.get("job"):   # it was refused before the window could even show it as running
+            return {**row, "state": "failed" if "· failed" in str(row.get("then")) else None, "says": row.get("then"), "left": left()}
         task = until(lambda: ((s := core("GET", "/api/comp/intent/jobs/" + row["job"])["task"])["state"] not in ("queued", "running"), s), 200)
         return {**row, "state": task["state"], "says": str(task.get("message") or (task.get("run") or {}).get("error"))[:400], "left": left()}
 

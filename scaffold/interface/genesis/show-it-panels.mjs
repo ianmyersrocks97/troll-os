@@ -8,7 +8,7 @@ const quiet=text=>p(text,'quiet')
 const card=(...kids)=>el('div',{className:'hold-frame'},...kids)
 const strong=text=>el('strong',{},String(text))
 // The Troll OS window only reads. What changes something is said to Trollie, who has his own window.
-const sayIt=text=>quiet('On this screen, press Super + Space and say “'+text+'”.')
+const sayIt=text=>quiet('On this screen, press Super + Space and type or say “'+text+'”.')
 const list=items=>el('ul',{},...items.map(i=>el('li',{},i)))
 const failText=e=>String(e?.message||e||'That did not work.')
 

@@ -1,9 +1,9 @@
 {
- "count": 32,
- "lock_sha256": "7a6c6316541e3223b3a9a5771383084353dca1d8ebae20336888af63e9cb439a",
+ "count": 33,
+ "lock_sha256": "ac573644dad7aec10d7890b1b09ad4b0a3c3f281316c89ba089a00d03620d0a3",
  "python": "cpython-3.13 linux x86_64 glibc 2.41",
  "schema": "hexgenie.focus6.vendor-wheels.v1",
- "total_bytes": 116107326,
+ "total_bytes": 119503519,
  "wheels": [
   {
    "filename": "duckdb-2.0.1-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
@@ -324,6 +324,16 @@
    "source_lock": "requirements-abilities.lock",
    "url": "https://files.pythonhosted.org/packages/5d/df/d67d5c56efddf9b8c2e6913c917c8eca78fdd9e7c6fb73b541dd56b1ce1d/shapely-2.2.0-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
    "version": "2.2.0"
+  },
+  {
+   "filename": "tokenizers-0.23.3-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "license": "",
+   "name": "tokenizers",
+   "sha256": "376851d22bcf9d650a5c3090bb83e6cf9e895fbf0595369fa4cd43c1f69b5f87",
+   "size": 3396193,
+   "source_lock": "requirements-focus4.lock",
+   "url": "https://files.pythonhosted.org/packages/3a/40/6706b82693715581457c6d5423eaa7faae576bb0526c5738a57085eb4449/tokenizers-0.23.3-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "version": "0.23.3"
   }
  ]
 }

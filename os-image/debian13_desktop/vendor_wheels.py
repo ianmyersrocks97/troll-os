@@ -29,7 +29,9 @@ NAMES = ["duckdb", "librosa", "cedarpy", "manifold3d", "mcp", "mcp-types", "http
          "zipp", "typing-extensions", "sqlite-vec",
          "dbos", "croniter", "psycopg", "psycopg-binary", "sqlalchemy", "python-dateutil", "greenlet", "pyyaml",
          # The 100 abilities (HIVE-621 to 720). numpy stays Debian's own, which scipy and numba there were built with.
-         "fonttools", "ml-dtypes", "networkx", "onnx", "opencv-python-headless", "protobuf", "shapely"]
+         "fonttools", "ml-dtypes", "networkx", "onnx", "opencv-python-headless", "protobuf", "shapely",
+         # The Model Scout tests a downloaded text model with this. Without it no such model could ever be tried.
+         "tokenizers"]
 HOSTS = {"pypi.org", "files.pythonhosted.org"}
 
 
