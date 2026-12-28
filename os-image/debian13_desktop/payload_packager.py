@@ -205,7 +205,9 @@ def wheel_members(lock: dict, wheels: Path):
                 need(not name.startswith("/") and ".." not in name.split("/"), "unsafe wheel path " + name)
                 # DBOS's pinned dependencies bundle their upstream test suites and native test
                 # extensions. Keep runtime modules and all third-party metadata and notices.
-                if name.startswith(("greenlet/tests/", "croniter/tests/", "sqlalchemy/testing/")):
+                if name.startswith(("greenlet/tests/", "croniter/tests/", "sqlalchemy/testing/",
+                                    "onnx/backend/test/", "shapely/tests/")) \
+                        or name.startswith("networkx/") and "/tests/" in name:
                     continue
                 if name.endswith("/") or ".data/scripts/" in name:
                     continue

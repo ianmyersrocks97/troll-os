@@ -48,9 +48,9 @@ ROOTS = {
                  "nvidia-smi", "firmware-nvidia-gsp", "libcuda1", "libnvcuvid1", "libnvidia-encode1", "libnvidia-ml1",
                  "nvidia-persistenced", "nvidia-suspend-common"],
     "cameras": ["v4l-utils", "libspa-0.2-libcamera"],
-    # The 100 new abilities (HIVE-621 to 720). Playwright is not in Debian, so 656-660 stay unavailable here for now.
-    "abilities": ["python3-opencv", "python3-fonttools", "python3-shapely", "python3-networkx", "python3-onnx",
-                  "python3-onnxruntime", "python3-pypdf", "git"],
+    # The 100 new abilities (HIVE-621 to 720). OpenCV, fontTools, Shapely, NetworkX and onnx are pinned wheels
+    # (vendor_wheels.py). Playwright is not in Debian, so 656-660 stay unavailable here for now.
+    "abilities": ["python3-onnxruntime", "python3-pypdf", "git"],
 }
 # Owner rule: no AGPL, so no Ghostscript. No compiler or automatic driver builds on the device either.
 FORBIDDEN = re.compile(r"ghostscript|libgs10.*|libgs-common|cups|dkms|.*-dkms|gcc-\d+|linux-headers.*")

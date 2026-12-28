@@ -1,9 +1,9 @@
 {
- "count": 25,
- "lock_sha256": "7cc8affe58cf020995cc668d8b45b86216ce448af15d118925f1fbab3bd377da",
+ "count": 32,
+ "lock_sha256": "7a6c6316541e3223b3a9a5771383084353dca1d8ebae20336888af63e9cb439a",
  "python": "cpython-3.13 linux x86_64 glibc 2.41",
  "schema": "hexgenie.focus6.vendor-wheels.v1",
- "total_bytes": 43377144,
+ "total_bytes": 116107326,
  "wheels": [
   {
    "filename": "duckdb-2.0.1-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
@@ -254,6 +254,76 @@
    "source_lock": "requirements-focus5.lock",
    "url": "https://files.pythonhosted.org/packages/6d/02/123fb71a562339d0d384f474ebd0020cf4abb4520716ba5e68b52aa69a43/pyyaml-6.0.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
    "version": "6.0.5"
+  },
+  {
+   "filename": "fonttools-4.69.1-py3-none-any.whl",
+   "license": "MIT",
+   "name": "fonttools",
+   "sha256": "20e9dfac71694d9eeae48bb53c877bdf43b914794d69a769940728a1929cc835",
+   "size": 1301769,
+   "source_lock": "requirements-abilities.lock",
+   "url": "https://files.pythonhosted.org/packages/43/ef/3575cacafe63d7d78b639e815bb3637cd0a66c6365efc5aed636a92cdb12/fonttools-4.69.1-py3-none-any.whl",
+   "version": "4.69.1"
+  },
+  {
+   "filename": "ml_dtypes-0.7.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "license": "Apache-2.0",
+   "name": "ml-dtypes",
+   "sha256": "5fb56999e1a03f47af5583af4089e00d04b68f87d4fadd659a5927ecd7687c3d",
+   "size": 463634,
+   "source_lock": "requirements-abilities.lock",
+   "url": "https://files.pythonhosted.org/packages/dd/9c/7e9eea3d4ef6739b34f3038b910ea42c8655e4eea372d15d7a5601fc1bc6/ml_dtypes-0.7.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "version": "0.7.0"
+  },
+  {
+   "filename": "networkx-3.6.1-py3-none-any.whl",
+   "license": "BSD-3-Clause",
+   "name": "networkx",
+   "sha256": "d47fbf302e7d9cbbb9e2555a0d267983d2aa476bac30e90dfbe5669bd57f3762",
+   "size": 2068504,
+   "source_lock": "requirements-abilities.lock",
+   "url": "https://files.pythonhosted.org/packages/9e/c9/b2622292ea83fbb4ec318f5b9ab867d0a28ab43c5717bb85b0a5f6b3b0a4/networkx-3.6.1-py3-none-any.whl",
+   "version": "3.6.1"
+  },
+  {
+   "filename": "onnx-1.23.2-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "license": "Apache-2.0",
+   "name": "onnx",
+   "sha256": "7abf381d278f31ac62487fddedc9dd42da842dce94d5d43536836ee3efdf4a2b",
+   "size": 8881633,
+   "source_lock": "requirements-abilities.lock",
+   "url": "https://files.pythonhosted.org/packages/87/56/21509a657f9a73ab0ca307d325043f49ca6c4ff6bf79edeb9e159190d44d/onnx-1.23.2-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "version": "1.23.2"
+  },
+  {
+   "filename": "opencv_python_headless-4.14.0.94-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "license": "Apache 2.0",
+   "name": "opencv-python-headless",
+   "sha256": "5e02669eac0ba67b2a22d7245af1e8ee1a2ef1185ee526a063d8f0555224bd52",
+   "size": 57534165,
+   "source_lock": "requirements-abilities.lock",
+   "url": "https://files.pythonhosted.org/packages/de/06/14c8c5d331bc72738683a9b227966aceaa4c6d08752f33d64578aebcb6f8/opencv_python_headless-4.14.0.94-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "version": "4.14.0.94"
+  },
+  {
+   "filename": "protobuf-7.37.0-py3-none-any.whl",
+   "license": "BSD-3-Clause",
+   "name": "protobuf",
+   "sha256": "34913c332e903b77d163aa93648243d050ad93687dae8fdd4ea88a0a88911e6f",
+   "size": 181459,
+   "source_lock": "requirements-focus4.lock",
+   "url": "https://files.pythonhosted.org/packages/5d/b9/9420b2bd42654b864959f81a62da48d3ec5504698a42d929a53167144640/protobuf-7.37.0-py3-none-any.whl",
+   "version": "7.37.0"
+  },
+  {
+   "filename": "shapely-2.2.0-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+   "license": "BSD-3-Clause",
+   "name": "shapely",
+   "sha256": "f340e7f99aaee3df5acd6b247cddf723051a7c93d1e1ef09025b80d84e4c0ded",
+   "size": 2299018,
+   "source_lock": "requirements-abilities.lock",
+   "url": "https://files.pythonhosted.org/packages/5d/df/d67d5c56efddf9b8c2e6913c917c8eca78fdd9e7c6fb73b541dd56b1ce1d/shapely-2.2.0-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+   "version": "2.2.0"
   }
  ]
 }

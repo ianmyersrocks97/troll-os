@@ -21,12 +21,15 @@ from common import HERE, RUNTIME, UNIFIED, canonical, need, sha256_bytes, sha256
 
 WHEELS = RUNTIME / "wheels"
 VLOCK = HERE / "vendor-wheels.lock.json"
-LOCKS = ["requirements-focus5.lock", "requirements-focus4.lock", "requirements-focus3.lock", "requirements.lock"]
+LOCKS = ["requirements-focus5.lock", "requirements-focus4.lock", "requirements-focus3.lock", "requirements.lock",
+         "requirements-abilities.lock"]
 # Missing from trixie or required at a different version for the locked DBOS runtime.
 NAMES = ["duckdb", "librosa", "cedarpy", "manifold3d", "mcp", "mcp-types", "httpx2", "opentelemetry-api",
          "typing-inspection", "pydantic", "pydantic-core", "sse-starlette", "annotated-types", "importlib-metadata",
          "zipp", "typing-extensions", "sqlite-vec",
-         "dbos", "croniter", "psycopg", "psycopg-binary", "sqlalchemy", "python-dateutil", "greenlet", "pyyaml"]
+         "dbos", "croniter", "psycopg", "psycopg-binary", "sqlalchemy", "python-dateutil", "greenlet", "pyyaml",
+         # The 100 abilities (HIVE-621 to 720). numpy stays Debian's own, which scipy and numba there were built with.
+         "fonttools", "ml-dtypes", "networkx", "onnx", "opencv-python-headless", "protobuf", "shapely"]
 HOSTS = {"pypi.org", "files.pythonhosted.org"}
 
 
