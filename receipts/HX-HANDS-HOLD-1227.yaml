@@ -120,5 +120,16 @@
   "gpu_minutes: no model ran on the card, only Chrome drew pictures"
  ],
  "blocker": "needs: review by another model family",
- "next_action": "Owner tries grab, throw and twist at the table by the house with his webcam."
+ "next_action": "Owner tries grab, throw and twist at the table by the house with his webcam.",
+ "later": {
+  "palms": "aae17623: the glove-coloured palm became skin (owner's yes, 27 Dec)",
+  "join": "main build da14535a merged in; main.js use(): the 2D branch first, then holding; dev has both sides",
+  "checks_after_join": {
+   "node --test client/test/*.test.js": "136 passed, 0 failed",
+   "fp25d.browser.test.mjs": "2 passed",
+   "client, lite and arena --check": "exit 0 (lite after a rebuild that differs only in line ends)",
+   "each thing in each hand, in the browser": "14 of 14 held, no page errors",
+   "2D page beside the table": "no hold hint, nothing held, no page errors"
+  }
+ }
 }
