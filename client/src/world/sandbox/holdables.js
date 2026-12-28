@@ -150,7 +150,7 @@ export function createHoldables({THREE, scene, room, ground, lean = false, camer
     v1.set(0, 0, -1); if (byCam) { handAt(h, v1); v1.set(v1.x / S, v1.y / S, v1.z / deep()) }
     v1.normalize().applyQuaternion(camera.quaternion)
     const flying = list.filter(o => o.t.state === 'loose' && !o.t.low && o.t.away > .2)
-    const o = pickTarget(camera.position, v1, flying, {cone: 42, far: REACH + .2}) ?? pickTarget(camera.position, v1, list, {cone: byCam ? 20 : 26, far: REACH})
+    const o = pickTarget(camera.position, v1, flying, {cone: 28, far: REACH + .2}) ?? pickTarget(camera.position, v1, list, {cone: byCam ? 20 : 26, far: REACH})
     if (!o) return null
     if (h.seenTarget !== o.t) { const d = v2.set(o.x, o.y, o.z).distanceTo(camera.position); if (o.t.state !== 'held' && (1 - clear(camera.position, v2)) * d > .4) return null; h.seenTarget = o.t }   // not through a wall
     return o
@@ -158,7 +158,7 @@ export function createHoldables({THREE, scene, room, ground, lean = false, camer
   function take(h, o, quick = false) {
     const {t} = o, free = t.by; if (o.part !== 'lid' && free) { free.took = null; free.off = 0; free.gave = true }      // the hand that gave it is no fist until it has opened
     const flying = t.state === 'loose' && !t.low, hard = flying ? Math.min(1, t.v.length() / 8) : 0
-    h.took = {t, part: o.part ?? (t.kind.fixed ? 'dial' : 'body'), age: 0, from: t.state === 'held' ? null : V().copy(t.p), reach: flying ? .05 : quick ? .13 : .26, angle: t.angle, up: false, turn: t.q.clone(), hard, own: false}
+    h.took = {t, part: o.part ?? (t.kind.fixed ? 'dial' : 'body'), age: 0, from: t.state === 'held' ? null : V().copy(t.p), reach: flying ? .05 : quick ? .18 : .26, angle: t.angle, up: false, turn: t.q.clone(), hard, own: false, came: h.k > .3 && {seat: h.seat.clone(), turn: h.turn.clone()}}
     h.last = h.took; h.off = 1; h.roll = 0; h.trail.length = 0; h.armed = 0; h.target = null
     if (h.took.part !== 'lid') { h.took.was = t.state; t.state = 'held'; t.by = h }
     onSound(flying ? 'gear' : 'tick')
@@ -212,6 +212,7 @@ export function createHoldables({THREE, scene, room, ground, lean = false, camer
         if (shut >= 1) t.angle = o.angle + h.roll
         bend = h.roll * .55                                          // half of it comes from the wrist: the arm does not swing round with the hand
       }
+      if (o.came && a < 0) { const k = smooth(o.age / o.reach); seat.lerpVectors(o.came.seat, seat, k); turn.copy(turn2.copy(o.came.turn).slerp(turn, k)) }     // from where the camera saw it hover
       h.seat.copy(seat); h.turn.copy(turn)
     } else if (h.off < 1) { h.off = Math.min(1, h.off + dt / .26); want = .6 * (1 - h.off); rate = 7; shut = 1 }
     else if (near) { want = .92; const b = COME[shapeOf(near).grip] ?? COME.orb; handAt(h, h.seat); palmTo(from(F.copy(h.seat), s), side(b.p, s, P), s, h.turn); shut = Math.min(.5, h.grip.shut * .6) }
