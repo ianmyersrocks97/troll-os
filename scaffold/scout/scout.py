@@ -27,6 +27,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 PER_NEED, TRIAL_SECONDS, TRIAL_MIB = 3, 900, 8192
 CHAIN = "scout/history"
 DAMAGED = "The scout's history was changed or damaged, so no scouted model is trusted or used."
+NO_DOOR = ("I cannot search for or download models on Troll OS yet. The AI core has no internet on purpose, and the separate "
+           "download service is not built. Everything else keeps working.")
 _WORDS = {w: i for i, w in enumerate("one two three four five six seven eight nine ten".split(), 1)}
 _PHRASES = (
     ("look", r"(?:look|search) for (?:new|better) models|find (?:new|better) models"),
@@ -218,7 +220,14 @@ class Scout:
         except (OSError, ValueError, subprocess.SubprocessError):
             return {"ok": False, "error": "The internet door did not answer, so I could not look. Everything else keeps working."}
 
+    @staticmethod
+    def no_door():
+        """Where the system says there is no way out, say so before asking for a yes."""
+        return NO_DOOR if os.environ.get("HIVE_SCOUT_DOOR") == "none" else ""
+
     def _ask(self, do, items, stop, budget=door.MAX_REQUESTS):
+        if self.no_door():
+            raise ActionError(NO_DOOR)
         try:
             self.may_go_online()
         except PermissionError:
@@ -299,7 +308,7 @@ class Scout:
 
     def status(self):
         """For the page: what is wanted, found, tried and in use. It only reads; every step still goes through plan()."""
-        out = {"problem": "", "at": None, "note": "", "needs": [], "candidates": [], "in_use": [],
+        out = {"problem": self.no_door(), "at": None, "note": "", "needs": [], "candidates": [], "in_use": [],
                "trial": None, "can_keep": False, "can_remove": None}
         found, served = None, set()
         try:
@@ -378,6 +387,8 @@ class Scout:
         return {"params": {"do": do, "at": str(self.root), "label": label, **more}}
 
     def _plan_look(self, _):
+        if self.no_door():
+            return {"say": NO_DOOR}
         return self._params("look", "Look for new models on huggingface.co. Only words from the ability list are sent. "
                                     "No model is downloaded.")
 

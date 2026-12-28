@@ -268,6 +268,14 @@ def test_no_network_says_so_plainly_and_changes_nothing(desk, site):
     assert desk.history() == [] and "not looked yet" in desk.plan("what models did you find")["say"]
 
 
+def test_where_no_download_service_exists_it_says_so_before_asking(desk, site, monkeypatch):
+    monkeypatch.setenv("HIVE_SCOUT_DOOR", "none")
+    assert desk.plan("look for new models") == {"say": scout.NO_DOOR} and desk.status()["problem"] == scout.NO_DOOR
+    with pytest.raises(ActionError, match="no internet on purpose"):
+        desk.run({"do": "look", "at": str(desk.root)}, desk.out, lambda: False)
+    assert desk.asked == [] and site.requests == []
+
+
 # ---- the screen
 NEED = next(n for n in needs.missing() if n.id == "HIVE-664")
 REJECT = {

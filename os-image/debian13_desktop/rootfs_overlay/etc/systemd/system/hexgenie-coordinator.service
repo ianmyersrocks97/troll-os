@@ -20,6 +20,10 @@ Environment=HEXGENIE_HOST_POLICY=1
 Environment=JOBLIB_MULTIPROCESSING=0
 Environment=HOME=/var/lib/hexgenie
 Environment=TMPDIR=/run/hexgenie/tmp
+# What ran and how long it took. In the person's storage, so it outlives restarts and system updates.
+Environment=HIVE_FLIGHT_ROOT=/var/lib/hexgenie/flight
+# This service has no network, and the separate download service is not built yet. The Model Scout says so at once.
+Environment=HIVE_SCOUT_DOOR=none
 Environment=NUMBA_CACHE_DIR=/var/lib/hexgenie/coordinator/.cache/numba
 ExecStartPre=/bin/rm -f /run/hexgenie/coordinator.sock /run/hexgenie/coordinator.json
 ExecStart=/usr/bin/python3 -IB -m scaffold.coordinator.server --uds /run/hexgenie/coordinator.sock --state-dir /var/lib/hexgenie/coordinator --html /usr/lib/hexgenie/interface/genesis/HexGenieOS.html --ready-file /run/hexgenie/coordinator.json
