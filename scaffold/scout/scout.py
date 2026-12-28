@@ -256,6 +256,50 @@ class Scout:
             raise ActionError("The saved list of models was changed since the search. Say “look for new models” to make a new one.")
         return json.loads(raw)
 
+    def status(self):
+        """For the page: what is wanted, found, tried and in use. It only reads; every step still goes through plan()."""
+        out = {"problem": "", "at": None, "note": "", "needs": [], "candidates": [], "in_use": [],
+               "trial": None, "can_keep": False, "can_remove": None}
+        found = None
+        try:
+            chain, (kept, latest) = self.history(), self._kept()
+            out["in_use"] = [{k: stack[-1][k] for k in ("title", "repo", "licence")} | {"size": screen.size(stack[-1]["bytes"])}
+                             for stack in kept.values()]
+            out["can_remove"] = kept[latest[-1]][-1]["repo"] if latest else None
+            if last := next((e for e in reversed(chain) if e["what"] == "trial"), None):
+                out["trial"] = {k: last[k] for k in ("title", "repo", "passed", "why")}
+            out["can_keep"] = self._waiting() is not None
+            if any(e["what"] == "looked" for e in chain):
+                found = self.findings()
+        except ActionError as exc:
+            out["problem"] = str(exc)
+        if found:
+            out.update(at=found["at"], note=found["note"])
+            wanted = {n["id"]: n for n in found["needs"]}
+            out["candidates"] = [{
+                "number": number, "need": wanted[c["need"]]["title"], "repo": c["repo"], "revision": c["revision"],
+                "size": screen.size(c["bytes"]), "licence": c["licence"], "adds": c["adds"], "claims": c["claims"],
+                "based_on": c["based_on"], "obstacle": self.obstacle(wanted[c["need"]], c),
+            } for number, c in enumerate(found["candidates"], 1)]
+        for need in found["needs"] if found else [{"id": n.id, "title": n.title} for n in needs.every()]:
+            why = [r["why"] for r in found["rejected"] if r["need"] == need["id"]] if found else []
+            out["needs"].append({"title": need["title"], "rejected": len(why), "why": max(set(why), key=why.count) if why else "",
+                                 "found": sum(c["need"] == need["id"] for c in found["candidates"]) if found else None})
+        return out
+
+    def stage(self):
+        """Watch, Suggest, Try or Keep, from the signed history. None before the first search or when it cannot be trusted."""
+        try:
+            if self._using():
+                return "Keep"
+            if self._waiting():
+                return "Try"
+            if any(e["what"] == "looked" for e in self.history()):
+                return "Suggest" if self.findings()["candidates"] else "Watch"
+        except ActionError:
+            pass
+        return None
+
     def obstacle(self, need, candidate):
         """Why this model cannot be tried here, known before asking for a yes."""
         if candidate["library"]:

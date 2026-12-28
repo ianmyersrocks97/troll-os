@@ -7,14 +7,14 @@ import {openStore} from '../../../scaffold/interface/genesis/arena/forge/store.m
 import {createSound} from '../../../scaffold/interface/genesis/arena/sound.mjs'
 import {createRoomAcoustics} from './acoustics.js'
 import {catalogItem} from '../../../scaffold/interface/genesis/arena/forge/catalog.mjs'
-import {readCoordinatorMeta} from '../../../scaffold/interface/genesis/coordinator-client.mjs'
+import {createCoordinatorClient, readCoordinatorMeta} from '../../../scaffold/interface/genesis/coordinator-client.mjs'
 import {GODS, bytesOf, nameOf, colourOf} from './gods.js'
 import {createTree, SEATS} from './tree.js'
 import {createRealm} from './realm.js'
 import {THEMES, THEME_IDS, nextTheme, normalizeTheme, readSavedTheme, saveTheme} from './themes.js'
 import {GAME_LOOKS, LOOK_GROUPS, LOOK_IDS, getLook, normalizeLookId, nextLookId, isNativeAsciiLook, clampLookAmt, clampLookSize, defaultLookSize, readSavedLook, saveLook} from '../../../scaffold/interface/genesis/arena/materials/lbf-looks.mjs'
 import {setPrintMode} from './sandbox/printed-body.js'
-import {ZONE_BY_ID} from './zones.js'
+import {ZONES, ZONE_BY_ID, stagesOf} from './zones.js'
 import {createBase, STARS, BASE_WORLD_SPOTS, BASE_SPELL_LOADOUT, SKY_SPELL, BIOME_ORDER, getBiomeSpec, heatForSpell, formatWantedStars} from './base.js'
 import {createPlayer} from './player.js'
 import {createFoes} from './foes.js'
@@ -309,7 +309,14 @@ async function start() {
       if (level === 'tree') out.push('24 gods on one tree and nobody has asked who waters it.')
       return out
     }})
-  panels = createPanels({act, jobs, genie, menus, get: () => ({meter, theme, lookId, lookName: getLook(lookId).name, lookAmt, lookSize, lookKeepPrint, computeTier: stage.tier ?? 'full', computeNote, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
+  // Where Troll OS improves itself: asked now and then, and empty again as soon as there is no answer.
+  let stages = []
+  const hive = createCoordinatorClient(), askStages = async () => {
+    const was = JSON.stringify(stages)
+    stages = await hive.showStages().then(r => r.stages, () => [])
+    if (JSON.stringify(stages) !== was && panels.open === 'zones') panels.paint()
+  }
+  panels = createPanels({act, jobs, genie, menus, get: () => ({stages, meter, theme, lookId, lookName: getLook(lookId).name, lookAmt, lookSize, lookKeepPrint, computeTier: stage.tier ?? 'full', computeNote, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
 
   // ---------------------------------------------------------------- places
   const savedLook = readSavedLook(globalThis.localStorage)
@@ -1004,9 +1011,10 @@ async function start() {
   function names(working, open) {
     const now = performance.now(), v = new THREE.Vector3()
     for (const [g, b] of blurbs) if (b.until < now) blurbs.delete(g)
+    const growth = g => stagesOf(ZONES.find(z => z.primaryGod === g)?.id, stages).map(s => `${s.stage}: ${s.title}`).join(' · ') || null
     if (level === 'tree') return [
       {x: tree.sandboxPortalPos[0], y: tree.sandboxPortalPos[1] + 2.55, z: tree.sandboxPortalPos[2], text: 'Fun Realm · Sandbox', small: 'Click to play', colour: '#70f5ff', first: 32, far: 65},
-      ...GODS.map(g => { const b = blurbs.get(g), p = tree.head(g, v); return {x: p.x, y: p.y, z: p.z, text: nameOf(g), small: b?.text ?? (working.has(g) ? open.find(j => j.god === g && j.state === 'running')?.title : null), colour: b?.colour ?? colourOf(g), first: b ? 40 : working.has(g) ? 20 : 0, far: 60} }),
+      ...GODS.map(g => { const b = blurbs.get(g), p = tree.head(g, v); return {x: p.x, y: p.y, z: p.z, text: nameOf(g), small: b?.text ?? (working.has(g) ? open.find(j => j.god === g && j.state === 'running')?.title : growth(g)), colour: b?.colour ?? colourOf(g), first: b ? 40 : working.has(g) ? 20 : growth(g) ? 10 : 0, far: 60} }),
     ]
     if (level === 'realm') return realm.tags()
     // In the air names are the radar.
@@ -1038,6 +1046,7 @@ async function start() {
   base.changed(null); player.put(room.player); mend()
   await jobs.restore()
   if (globalThis.location.hash.includes('dev')) globalThis.dev = {film, sky, setFlight, stage, room, jobs, tree, realm, base, player, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
+  if (hive.isLive()) { askStages(); setInterval(askStages, 30_000) }
   handle = 1; keeper.begin(); go('tree'); warp = 0; tide(); stage.start()
   if (stage.is2D) panels.say('WebGL2 is unavailable here. Showing 2D view; click gods or job cards, and press M or click me for everything else.', 7000)
   if (broken) panels.say(`Your saved base was damaged. ${state ? 'This is the copy from this browser' : 'This is a fresh one'}; the damaged file is kept as ${broken}.`, 12_000)

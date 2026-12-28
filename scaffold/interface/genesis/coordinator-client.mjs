@@ -290,6 +290,14 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     // Focus 5 Storyboard, Learning/Tutor, Sandbox, Skills, Catalog, 3D Studio & Channels endpoints.
     storyTimeline: () => req('/api/story/timeline'),
     learningOptimize: (body = {}) => req('/api/learning/optimize', {method: 'POST', body}),
+    showScout: () => req('/api/show/scout'),
+    showStages: () => req('/api/show/stages'),
+    showWorkMap: (project, changed) => {
+      const q = new URLSearchParams({...(project ? {project} : {}), ...(changed ? {changed} : {})}).toString()
+      return req('/api/show/work-map' + (q ? '?' + q : ''))
+    },
+    selfTuneStatus: () => req('/api/self-tune/status'),
+    selfTuneUndo: entry => req('/api/self-tune/undo', {method: 'POST', body: {entry}}),
     learningRollback: (body = {}) => req('/api/learning/rollback', {method: 'POST', body}),
     sandboxCheck: (body = {}) => req('/api/sandbox/check', {method: 'POST', body}),
     skillsList: () => req('/api/skills/list'),

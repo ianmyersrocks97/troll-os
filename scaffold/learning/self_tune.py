@@ -48,6 +48,7 @@ class Setting:
     low: float = 0.0                     # a range
     high: float = 0.0
     off: str = ""                        # why Troll OS does not tune this today
+    lacks: str = ""                      # what it still has to be given before it can be measured
 
     def allows(self, value: Any) -> bool:
         if self.off or type(value) not in (int, float) or not math.isfinite(value):
@@ -59,7 +60,8 @@ SETTINGS = MappingProxyType({
     # Seconds a quick job may move ahead of its place in line. 0 is first come, first served.
     JOB_ORDER: Setting("Order of waiting background jobs", 0, steps=(0, 30, 120)),
     # The router's own default. A test keeps the two equal; importing it here would load the router at startup.
-    CUTOFF: Setting("How sure Troll OS must be to answer on this PC", .6, low=.4, high=.9),
+    CUTOFF: Setting("How sure Troll OS must be to answer on this PC", .6, low=.4, high=.9, lacks=(
+        "It needs answers that say how sure they were, and your word on whether they were right. Today no answer says that.")),
     "model-excerpts": Setting("Text excerpts given to a local model", off=(
         "Nothing in Troll OS hands excerpts to a local model yet, so there is no amount to change or measure.")),
     "speech-threads": Setting("CPU threads for speech recognition", off=(
@@ -314,6 +316,7 @@ class SelfTuner:
         self._status: dict[str, str] = {}
         self._records: list[dict] = []
         self._proposals: list[dict] = []
+        self._seen: dict[str, int] = {}   # how much recorded work each setting has to look at
         self.paused = False
         self.message = "Self-tuning is starting."
         self.shadow_message = "The learned router is not watching yet."
@@ -367,9 +370,24 @@ class SelfTuner:
         self._wanted.append(what)
         self.wake.set()
 
-    def roll_back(self) -> str:
+    def next_undo(self) -> dict[str, str] | None:
+        """What roll_back would do now. The entry names exactly that change."""
+        trial, undo = self._trial, self._undo
+        if not self._loaded or not self._file:
+            return None
+        if trial:
+            return {"entry": f"test:{trial[2]}", "says": f"End the test. {SETTINGS[trial[0]].title} stays: {words(trial[0], self._good[trial[0]][0])}."}
+        if undo:
+            key, before, epoch = undo[-1]
+            return {"entry": f"kept:{epoch}", "says": f"{SETTINGS[key].title} goes back to: {words(key, before)}."}
+        return None
+
+    def roll_back(self, entry: str | None = None) -> str:
+        """The last change, or only the one the owner was looking at when they name it."""
         if not self._loaded or not self._file:
             return "Self-tuning is not running here, so there is nothing I can roll back."
+        if entry is not None and entry != (self.next_undo() or {}).get("entry"):
+            raise LookupError("That is no longer the last change, so nothing was rolled back. Look again.")
         trial = self._trial
         if trial:
             self._trial = None
@@ -408,12 +426,27 @@ class SelfTuner:
         last = next((r for r in reversed(self._records) if r["outcome"] in ("kept", "put back", "rolled back")), None)
         return self.message + (f" Last: {last['summary']}" if last else " I have not changed anything yet.")
 
+    def stage(self, key: str) -> str | None:
+        """Watch, Try or Keep, from what is really so. None when there is nothing to show."""
+        trial = self._running()
+        if trial and trial[0] == key:
+            return "Try"
+        if any(u[0] == key for u in self._undo):
+            return "Keep"
+        return "Watch" if self._seen.get(key) and not self.paused else None
+
+    def _state(self, key: str) -> str:
+        if SETTINGS[key].off:
+            return "off"
+        return "waiting" if SETTINGS[key].lacks and self._seen.get(key, 0) < MIN_ANSWERS else "live"
+
     def status(self) -> dict[str, Any]:
         trial = self._running()
         return {"paused": self.paused, "message": self.message, "can_roll_back": bool(self._trial or self._undo),
-                "settings": [{"key": k, "title": s.title, "on": not s.off, **({"why_off": s.off} if s.off else {
+                "undo": self.next_undo(),
+                "settings": [{"key": k, "title": s.title, "on": not s.off, "state": self._state(k), **({"why_off": s.off} if s.off else {
                     "now": words(k, self.value(k)), "testing": bool(trial and trial[0] == k),
-                    "waiting_for": self._status.get(k, "")})} for k, s in SETTINGS.items()],
+                    "lacks": s.lacks if self._state(k) == "waiting" else "", "waiting_for": self._status.get(k, "")})} for k, s in SETTINGS.items()],
                 "records": list(self._records), "proposals": list(self._proposals), "learned_router": self.shadow_message}
 
     # ---- storage
@@ -701,6 +734,7 @@ class SelfTuner:
     # ---- setting 1: order of waiting background jobs
     def _jobs(self, store, state, learner, rows):
         key, trial = JOB_ORDER, state["trial"]
+        self._seen[key] = len(rows)
         value, epoch = self._good[key]
         now, need = (key, value, epoch), MIN_JOBS * 2 ** min(state["fails"].get(key, 0), 4)
         measured = _learning()[2]
@@ -747,6 +781,7 @@ class SelfTuner:
         key, (value, _) = CUTOFF, self._good[CUTOFF]
         rl, *_ = _learning()
         answers = store.get("tune/answers", [])
+        self._seen[key] = len(answers)
 
         def sealed(rows):
             return rl.SealedHoldout(key, [rl.Correction(key, f"{a['score']}#{a['n']}", "here" if a["correct"] else "hand off")
