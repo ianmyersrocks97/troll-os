@@ -66,5 +66,7 @@ profile hexgenie-code-reader flags=(attach_disconnected) {
   /etc/localtime r,
   /usr/share/zoneinfo/** r,
   @{PROC}/{meminfo,cpuinfo} r,
+  # The upstream executable check opens the proc directory before its exe link.
+  owner @{PROC}/@{pid}/ r,
   owner @{PROC}/@{pid}/exe r,
 }

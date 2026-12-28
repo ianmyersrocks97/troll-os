@@ -171,7 +171,7 @@ class Selection:
     @property
     def summary(self):
         if self.project:
-            return (f"{self.project} · {self.source_count:,} source files in {self.copies[0][0]} · "
+            return (f"{self.project} · {self.source_count:,} source file{'s' if self.source_count != 1 else ''} · "
                     f"{self.skipped:,} entries skipped. Local snapshot only. Reattach to refresh.")
         return ", ".join(name for name, _ in self.copies)
 
