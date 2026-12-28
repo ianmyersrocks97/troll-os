@@ -148,20 +148,31 @@ def _common(text, names):
         if qr := re.fullmatch(r"(?:create|make|generate|encode) (?:me )?(?:a |one of those )?"
                               r"(?:q ?r(?: code)?|scannable square(?: things?| codes?)?)(?: for| of)?\s*:?\s+(.+)", text, re.I):
             return 10, {"payload": qr_payload(qr[1])}
-        if qr := re.fullmatch(r"(?:turn|put|encode|convert) (?:the (?:word|text) )?(.+?) (?:in|into|as) (?:a )?q ?r(?: code)?[?.!]?", text, re.I):
+        if qr := re.fullmatch(r"(?:turn|put|encode|convert) (?:the (?:words?|text) )?(.+?) (?:in|into|as) (?:a )?q ?r(?: code)?[?.!]?", text, re.I):
             return 10, {"payload": qr_payload(qr[1])}
-        if timer := re.fullmatch(r"(?:set|start) (?:a )?(?:timer for )?(\d{1,3})[\s-]*(?:seconds?|s)(?: timer)?", spoken_numbers(low)):
+        if timer := re.fullmatch(r"(?:(?:set|start) (?:a )?(?:timer for )?|give me a timer for )(\d{1,3})[\s-]*(?:seconds?|s)(?: timer)?", spoken_numbers(low)):
             if not 1 <= int(timer[1]) <= 30:
                 raise ActionError("This foreground timer supports one to thirty seconds.")
             return 4, {"kind": "timer", "name": "Timer", "duration_ms": int(timer[1]) * 1000}
-        if speech := re.fullmatch(r"(?:read (?:this )?(?:aloud|out loud)|say|narrate|speak|make (?:a )?voiceover)\s*:\s*(.+)", text, re.I | re.S):
-            return 334, {"text": speech[1], "language": "en-us", "wpm": 150}
-        if ":" not in text and (speech := re.fullmatch(r"(?:read (?:this )?(?:aloud|out loud)|say|narrate)\s+(.+)", text, re.I)):
+        # Parse the literal script before studio keyword matching, including language/rate settings.
+        if re.match(r"^(?:read (?:this )?(?:aloud|out loud)|say|narrate|speak|"
+                    r"(?:make|create|record) (?:an? )?(?:voice[- ]?over|narration))\b", text, re.I):
             from .engine_intent import _KEYWORDS
             from scaffold.capabilities.media_language import _soundtrack
-            command = command_only(text)
-            if not any(pattern.search(command) for pattern in _KEYWORDS.values()):
-                return _soundtrack("say: " + speech[1])
+            head, colon, script = text.partition(":")
+            command = command_only(head)
+            if any(pattern.search(command) for pattern in _KEYWORDS.values()):
+                return None  # Named engines keep their own eligibility and settings checks.
+            if not colon:
+                speech = re.fullmatch(r"(?:read (?:this )?(?:aloud|out loud)|say|narrate|speak)\s+(.+)", text, re.I)
+                if not speech:
+                    return None
+                head, script = "say", speech[1]
+            script = script.strip()
+            parsed = _soundtrack(head + ": " + script.replace("\n", " "))
+            if not parsed:
+                raise ActionError("Give a narration and its exact words, like “Read aloud: A new day.”")
+            return 334, dict(parsed[1], text=script)
         if dates := date_range(low):
             return 11, dates
         if dates := re.fullmatch(r"(?:(?:calculate|count|compute|how many) )?(?:the )?(?:number of )?"

@@ -14,6 +14,7 @@ from scaffold.creative.design import ActionError
     ("Calculate 23 - 8", "Could you please subtract eight from twenty-three?"),
     ("Calculate 2 + 3", "Add two and three"),
     ("Calculate 105 + 22", "Add one hundred and five and twenty two"),
+    ("Calculate 103 + 1", "Add a hundred and three and one"),
     ("Convert -11 Celsius to Fahrenheit", "How cold is negative eleven degrees Celsius in Fahrenheit?"),
     ("Convert 33 Fahrenheit to Celsius", "Hey, thirty three F, what's that in C?"),
     ("Make a QR for Green", "Could you turn Green into a QR code?"),
@@ -30,6 +31,7 @@ from scaffold.creative.design import ActionError
     ("Run an example of HIVE-001", "Show me how the calculator works"),
     ("Run an example of HIVE-002", "Could you show me a demo of convert measurements?"),
     ("Set a timer for 17 seconds", "Can you set a timer for seventeen seconds please?"),
+    ("Set a timer for 6 seconds", "Gimme a timer for six seconds"),
     ("Draw a purple rose with 16 petals", "Yo Trollie, sketch me a purple rose with sixteen petals"),
     ("Build a game about a gold rose", "Yo, make me a game with a gold rose"),
     ("Summarize this note: One. Two. Three.", "Give me the gist of this: One. Two. Three."),
@@ -76,6 +78,7 @@ def test_narration_uses_existing_language_and_rate_checks():
     settings = resolve_request("Narrate in English at 145 wpm: Two plus one.", {})["params"]["arguments"]
     assert settings == {"text": "Two plus one.", "language": "en-us", "wpm": 145}
     for prompt in ("Read aloud: Please make time for the rose garden", "Say: Never give up",
+                   "Narrate in English at 145 wpm: Please make time for the rose garden",
                    "Read aloud: The report is ready."):
         plan = resolve_request(prompt, {})
         assert plan["params"]["key"] == "HIVE-334"

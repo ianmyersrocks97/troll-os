@@ -41,6 +41,7 @@ def without_aside(words):
 
 def spoken_numbers(text):
     """Use only within a numeric grammar. Leave malformed quantities for that grammar to reject."""
+    text = re.sub(r"\ba (?=(?:hundred|thousand)\b)", "one ", text)
     return _SPOKEN.sub(lambda match: _spoken_quantity(match[0]), text)
 
 
