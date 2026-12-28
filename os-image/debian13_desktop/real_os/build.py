@@ -115,8 +115,8 @@ def build(proof):
     return 0 if ok else 1
 
 
-def qmp(sock, *cmds):
-    s = socket.socket(socket.AF_UNIX); s.settimeout(15); s.connect(str(sock)); f = s.makefile("rw")
+def qmp(sock, *cmds, patience=15):
+    s = socket.socket(socket.AF_UNIX); s.settimeout(patience); s.connect(str(sock)); f = s.makefile("rw")
     f.readline()
     for c in ({"execute": "qmp_capabilities"}, *cmds):
         f.write(json.dumps(c) + "\n"); f.flush(); f.readline()
@@ -325,15 +325,21 @@ class Person:
     for a test. The facts come from commands they type in a terminal of their own account."""
 
     def __init__(self, name, target, other):
-        self.name, self.asked, self.seen, self.t = name, 0, [], time.monotonic()
+        self.name, self.asked, self.seen, self.slowest, self.t = name, 0, [], 0, time.monotonic()
         self.pc, self.serial, self.mon = turn_on(name, target, other)
 
     def log(self):
         return self.serial.read_text("utf8", "replace") if self.serial.exists() else ""
 
+    def tell(self, *cmds):
+        """While the slow drive is busy the virtual PC itself can stop answering for a while. How long is reported."""
+        t = time.monotonic()
+        qmp(self.mon, *cmds, patience=180)
+        self.slowest = max(self.slowest, round(time.monotonic() - t, 1))
+
     def look(self):
         ppm = WORK / "person.ppm"
-        qmp(self.mon, {"execute": "screendump", "arguments": {"filename": str(ppm)}}); time.sleep(0.5)
+        self.tell({"execute": "screendump", "arguments": {"filename": str(ppm)}}); time.sleep(0.5)
         return ppm.read_bytes()
 
     def until(self, good, seconds, what):
@@ -357,7 +363,7 @@ class Person:
     def keep(self, name):
         """One picture for a person to look at afterwards."""
         png = WORK / f"{self.name}-{len(self.seen) + 1:02}-{name}.png"
-        qmp(self.mon, {"execute": "screendump", "arguments": {"filename": str(png), "format": "png"}})
+        self.tell({"execute": "screendump", "arguments": {"filename": str(png), "format": "png"}})
         self.seen.append([name, round(time.monotonic() - self.t)])
 
     def page(self, name, before):
@@ -377,13 +383,13 @@ class Person:
 
     def press(self, chords):
         for k in keys(chords):
-            qmp(self.mon, k); time.sleep(0.15)
+            self.tell(k); time.sleep(0.15)
 
     def write(self, text):
         self.press(presses(text))
 
     def click(self, x, y):
-        send = lambda *e: qmp(self.mon, {"execute": "input-send-event", "arguments": {"events": list(e)}})
+        send = lambda *e: self.tell({"execute": "input-send-event", "arguments": {"events": list(e)}})
         send(*({"type": "abs", "data": {"axis": a, "value": v * 32767 // m}} for a, v, m in (("x", x, 1280), ("y", y, 800))))
         time.sleep(0.4)
         for down in (True, False):
@@ -411,7 +417,8 @@ class Person:
 
     def result(self):
         log = self.log()
-        return dict(name=self.name, seconds=round(time.monotonic() - self.t), timed_out=False, seen=self.seen,
+        return dict(name=self.name, seconds=round(time.monotonic() - self.t), timed_out=False, seen=self.seen, slowest_answer=self.slowest,
+                    load=os.getloadavg(),
                     first=re.findall(r"(?m)^HX_TROLL_FIRST:(\w+)\r?$", log), health=disk.marker(log, "HX_TROLL_HEALTH:"),
                     proof=disk.marker(log, "HX_TROLL_PROOF:"), facts=dict(re.findall(r"(?m)^HX_ACCOUNT:(\w+)=(.*?)\r?$", log)))
 
