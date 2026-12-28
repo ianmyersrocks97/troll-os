@@ -924,5 +924,195 @@
   ],
   "blocker": null,
   "next_action": "The owner looks at run4; then lay the wolf's approved picture on his face (body tries 2 and 3 are left)."
+ },
+ "run_5": {
+  "brief": [
+   "D:/hive-work/focus21-briefs/1227/COMMON.md",
+   "D:/hive-work/focus21-briefs/1227/HIVE-RUN-5.md"
+  ],
+  "status": "NOT_RUN",
+  "status_note": "Every step of the brief was run. The overall verdict waits for the owner's look and a review by another model family. Nothing pushed, merged or installed.",
+  "source_commit": "520e815d6a14c6072ea952fca73b408b4da355a9",
+  "commits": [
+   "1dfd1ead0fccd5cc79ead593644ee9ab1eef48ee",
+   "3b06da9771813a9bcb867d49e8ac21a30148aeef",
+   "884be4babba8c1ac704bb3476ff3ca97a890b748",
+   "7b802076e556ae06ad42d51a47dff2023fecb7aa",
+   "520e815d6a14c6072ea952fca73b408b4da355a9"
+  ],
+  "made_on": {
+   "wolf body (try 2)": "1dfd1ead0fccd5cc79ead593644ee9ab1eef48ee",
+   "wolf body (try 3)": "3b06da9771813a9bcb867d49e8ac21a30148aeef",
+   "bastet body and pack, thor and skadi packs": "7b802076e556ae06ad42d51a47dff2023fecb7aa"
+  },
+  "steps": {
+   "A_wolf": {
+    "face_and_eyes": "PASS",
+    "blink": "PASS",
+    "walk": "PASS",
+    "front_leg_fold": "PASS",
+    "grey_patches": "NOT_RUN"
+   },
+   "B_bastet": {
+    "jagged_edges": "PASS",
+    "look_unchanged": "PASS",
+    "pack": "PASS",
+    "lean_pack_looked_at": "NOT_RUN",
+    "sistrum_cause_and_proposal": "PASS"
+   },
+   "C_hands": {
+    "shut_before_the_lift": "PASS",
+    "wrist_gives_in_and_settles": "PASS",
+    "fingers_open_one_by_one": "PASS",
+    "nothing_cut_more_than_before": "PASS",
+    "feet_and_item_hand_unchanged": "PASS",
+    "with_the_parcel_in_the_page": "NOT_RUN"
+   }
+  },
+  "tries": {
+   "wolf": {
+    "body_this_run": 2,
+    "body_in_all": 3,
+    "left": 0
+   },
+   "bastet": {
+    "body_granted": 1,
+    "body_used": 1,
+    "pack_granted": 2,
+    "pack_used": 1
+   }
+  },
+  "step_notes": {
+   "wolf": "Try 2 was refused by our own check: mouths 3.3 % apart, 3 % allowed. The limit stands; animals are fitted by eyes and nose. The front-leg fold is smaller, not gone. Faults: brownish ears, beige patch under the jaw, crumpled shut lids, grey patches on chest and thighs, smooth lower legs, tail tip near the ground, no trot.",
+   "bastet": "Faults left from run 4: whiskers as ridges, thin blue rim under a closed eye, dark holes and ragged hems, wavy gold cloth, green stain under the arms, arm lifts the cape, bent sistrum.",
+   "hands": "One after another shows on Thor only; Skadi and Bastet have mitten hands. Shown at weight .5, and 0 beside 1 on Thor.",
+   "lab": "Between tries the code was tested on the dots and meshes of earlier tries, on the processor only, outside the job folders. These are not counted as tries.",
+   "all": "PASS is the builder's look, not the owner's."
+  },
+  "findings": [
+   "An item is meshed from one front picture, so its depth is a guess: the sistrum is .78 m deep, .23 m wide, .90 m high. Proposal with cost in LOG-run5.md; not built.",
+   "At Handcraft's own pace the room's parcel would have passed through shut fingers; the pace is .55 of it.",
+   "optimize_glb.py calls only yellow gold and silver metal; Bastet's bronze sistrum loses its metal (.91 to 0). Not mended.",
+   "The page sends no weight with a parcel."
+  ],
+  "handcraft": {
+   "source": "github.com/kevintngo/handcraft",
+   "commit": "af2c578e",
+   "licence": "MIT",
+   "used": "times, shares and angles measured on three clips; no clip and no code copied",
+   "ours": [
+    "3 degrees of tightening",
+    "pace .55"
+   ]
+  },
+  "installing_would_change": "Nothing is installed. The page's god packs have no finger bones: installing adds 6 to 15 per hand, a fist round the item, the new GIVE and TAKE, 25 to 50 KB per file, and new sizes and hashes in pack-lock.json. Bastet, Skadi and the wolf would be new in the page.",
+  "measured": {
+   "deepest_skin_in_a_held_ball_mm": {
+    "before": {
+     "thor": 0,
+     "skadi": 1.6,
+     "bastet": 0
+    },
+    "after": {
+     "thor": 0,
+     "skadi": 0,
+     "bastet": 0
+    }
+   },
+   "bones_that_changed": "free arm, wrist and fingers, in GIVE and TAKE only (thor, skadi, bastet)"
+  },
+  "checks": {
+   "pantheon_3d, exec_graph, prompt_ir, lms_lane": "374 passed, 1 skipped, 19 subtests passed in 177.99s (0:02:57)",
+   "48 god packs": "byte-identical (pack_home.py --check in a scratch copy, exit 0)",
+   "packs, page files, decisions": "no change under scaffold/interface or decisions since 310e4cf7",
+   "graphics card": "everyday model loaded again, ComfyUI stopped"
+  },
+  "changed_paths": [
+   "pipelines/pantheon_3d/ADR.md",
+   "pipelines/pantheon_3d/animal_face.py",
+   "pipelines/pantheon_3d/animal_pack.py",
+   "pipelines/pantheon_3d/blender/animal_shots.py",
+   "pipelines/pantheon_3d/blender/optimize_glb.py",
+   "pipelines/pantheon_3d/face_dots.py",
+   "pipelines/pantheon_3d/face_marks.py",
+   "pipelines/pantheon_3d/faces.py",
+   "pipelines/pantheon_3d/fingers.py",
+   "pipelines/pantheon_3d/make_god.py",
+   "pipelines/pantheon_3d/skeleton_animal.py",
+   "pipelines/pantheon_3d/test_animal.py",
+   "pipelines/pantheon_3d/test_face_dots.py",
+   "pipelines/pantheon_3d/test_face_paint.py",
+   "pipelines/pantheon_3d/test_fingers.py",
+   "scaffold/exec_graph/examples/animal.json",
+   "receipts/HX-HIVE-GOD-TEST.yaml"
+  ],
+  "artifacts": [
+   {
+    "path": "D:/outputs/hive-god-test/run5/bastet-close-up.jpg",
+    "sha256": "d2254c9878de4eb069ca9fd74fa46eae43ad3cab1f330ece88cd185b03065a26"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run5/hands-give-take.mp4",
+    "sha256": "ae2a485e32553c4162f10b70eeb8109bd45e1b47bfab8d874d4b9228aa3f9d77"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run5/LOG-run5.md",
+    "sha256": "de79276a8d1b245f78c833bdfd020f66f14265500f88a5f6fbd4dbcc535807c3"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run5/packs/bastet-lean.glb",
+    "sha256": "90144cf78f70d57a2401346387f52aeca3da32dab9a199c5edf728a55d5b24d7"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run5/packs/bastet.glb",
+    "sha256": "654f743befbb7022b98b2ab68d46c62339fa9f4ed0681ae8d3811ec227aa3057"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run5/packs/icewolf.glb",
+    "sha256": "4175676ae04cd1414a9faa7d72c5ae3c11162ba8444108c3ac8d52ec0ee5069a"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run5/packs/skadi-lean.glb",
+    "sha256": "1f01b9d4cdeab3e69b33e92cc3caf57cb43523dd3467beb0b72f9249dd298d36"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run5/packs/skadi.glb",
+    "sha256": "4873b6cb83e63151f19586f72b95cabe03c811ee553308281ed164e527c479bf"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run5/packs/thor-lean.glb",
+    "sha256": "cc8b605655faaac2d1ecee843ce35e7036344f0eee8345b3390748534759307b"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run5/packs/thor.glb",
+    "sha256": "114a41876a6c5fcbc30d811d152ea277c2194c53bd7f69053db304d541841890"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run5/wolf-close-up.jpg",
+    "sha256": "03f7bccc256e9379d1a915feaa552abba918eb986f5d66d73c16840d3d89fc4a"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run5/wolf-walk.mp4",
+    "sha256": "d98e4f4b71ff1474c77cfa18f4426e8bafb24f7a06e117a3d1ae3b1226758450"
+   }
+  ],
+  "routes_used": [
+   "FLUX.2 Klein 4B in ComfyUI (local)",
+   "Blender (local)",
+   "Chrome with software WebGL and the page's own pack.mjs (local)"
+  ],
+  "usage": {
+   "input_tokens": null,
+   "output_tokens": null,
+   "paid_usd": null,
+   "gpu_minutes": null,
+   "wall_minutes": null
+  },
+  "unknowns": [
+   "paid_usd null: subscription (not metered per call)",
+   "tokens, gpu_minutes and wall_minutes null: not metered"
+  ],
+  "blocker": null,
+  "next_action": "The owner looks at run5 and says yes or no to the sistrum proposal; another model family reviews 310e4cf7..HEAD."
  }
 }
