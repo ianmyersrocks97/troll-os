@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "creator": "MOM Inc.",
-  "product": "Hex Genesis OS",
+  "product": "Troll OS",
   "path": "/hex-genesis/",
   "status": "development-preview",
   "release": {
@@ -51,7 +51,7 @@
   "roadmap": ["bootable OS", "contained desktop preview", "host integration", "community features"],
   "roles": {
     "HIVE": "organize and verify work",
-    "H3XC0RTEX": "planned scoped personal memory",
+    "Troll Brain": "planned scoped personal memory",
     "Pantheon": "optional themes and personas"
   },
   "unverified": ["install or update readiness", "live conversation", "open-ended speech", "results on other data"]

@@ -5,6 +5,7 @@ import {createPost, glyphAtlas} from '../../../scaffold/interface/genesis/arena/
 import {isLean} from '../../../scaffold/interface/genesis/arena/stage.mjs'
 import {NOISE} from '../../../scaffold/interface/genesis/arena/world.mjs'
 import {createFallback2DStage} from './stage2d.js'
+import {normalizeViewMode} from './fp25d-renderer.js'
 import {attachStageLifecycle} from './stage-lifecycle.js'
 export {THREE, NOISE, attachStageLifecycle}
 
@@ -114,8 +115,13 @@ export function setPlaceSky(place, colors, fogDensity) {
 }
 
 export async function createStage({canvas, onFrame, onLost}) {
+  const qs = typeof globalThis.location?.search === 'string' ? new URLSearchParams(globalThis.location.search) : null
+  const modeParam = qs?.get('mode')
+  const forceCpu = qs?.get('cpu') === '1' || modeParam === '2d' || modeParam === '25d' || modeParam === 'fp2d' || modeParam === 'fp25d' || modeParam === 'topdown'
+  const initialViewMode = normalizeViewMode(modeParam)
+  if (forceCpu) return createFallback2DStage({canvas, onFrame, onLost, THREE, initialViewMode})
   const gl = canvas.getContext('webgl2', {antialias: false, alpha: false, powerPreference: 'high-performance'})
-  if (!gl) return createFallback2DStage({canvas, onFrame, onLost, THREE})
+  if (!gl) return createFallback2DStage({canvas, onFrame, onLost, THREE, initialViewMode})
   const lean = isLean(gl, null), renderer = new THREE.WebGLRenderer({canvas, context: gl})
   renderer.autoClear = false; renderer.outputColorSpace = THREE.LinearSRGBColorSpace
   renderer.shadowMap.enabled = !lean; renderer.shadowMap.type = THREE.PCFShadowMap

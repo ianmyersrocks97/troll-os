@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 
 from scaffold.voice import grammar as _grammar
 
@@ -244,13 +245,32 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         heard = re.findall(r"[a-z']+", text.lower())
         match = _grammar.match_closed_grammar(text) if heard else None
         stop = "stop" in heard or (match is not None and match.command == "stop")
-        if stop:
-            voice_stop()
-        else:
+        stop_res = voice_stop() if stop else None
+        if not stop:
             request.state.audio_ticket = ticket
-        allowed = set() if stop else set(vocab)
-        out = {"ok": True, "words": [w for w in heard if w in allowed],
-               "ms": round((time.perf_counter() - t0) * 1000.0, 1)}
+        # A guest, a latched STOP or a mic switched off meanwhile casts nothing; "stop" above still worked.
+        silenced = stop or is_guest() or is_stopped() or voice_ctrl.state == "mic_off"
+        allowed = set() if silenced else set(vocab)
+        ms = round((time.perf_counter() - t0) * 1000.0, 1)
+        if stop and isinstance(stop_res, dict) and (stop_res.get("incomplete") or stop_res.get("ok") is False):
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "ok": False,
+                    "stop": True,
+                    "incomplete": True,
+                    "error_code": "incomplete_stop",
+                    "detail": "Arena STOP shutdown was incomplete",
+                    "errors": list(stop_res.get("errors") or []),
+                    "words": [],
+                    "ms": ms,
+                    "paused_tasks": [] if is_guest() else list(stop_res.get("paused_tasks") or []),
+                    "sensors": stop_res.get("sensors"),
+                    "phone_stop": stop_res.get("phone_stop"),
+                },
+                headers={"Cache-Control": "no-store"},
+            )
+        out = {"ok": True, "words": [w for w in heard if w in allowed], "ms": ms}
         if stop:
             out["stop"] = True
         return out

@@ -43,7 +43,7 @@ async function main() {
   const stage = await createStage({canvas, seed: home, lean: settings.lean, onFrame: frame, onLost: () => { if (!director.suspended) { say('The graphics card took a break.'); setTimeout(() => stage.resume(), 600) } }})
   const {world, clock, shared} = stage, ground = world.ground
   stage.zoneSpot = () => ({x: ZONES[zone].at[0], z: ZONES[zone].at[1] + (zone === 'CITY_PLAZA' ? 9 : 0)})
-  cover('Waking Genie')
+  cover('Waking Trollie')
   const eye = createEye(stage), titans = createTitans({GLTFLoader, bytesOf, post: stage.post, sunDirection: world.sun.position.clone().normalize(), shared})
   stage.titans = titans
   eye.calm = settings.calm
@@ -129,7 +129,7 @@ async function main() {
     const set = loadout()
     selected = Math.min(selected, set.length - 1)
     fsm.setLoadout(set, performance.now())
-    $('who').replaceChildren(el('small', {}, lesson ? 'Learning from' : wearing === 'genie' ? 'Casting as' : 'Genie casts as'), el('b', {}, PANTHEON_ROSTER[lesson?.god ?? wearing].name))
+    $('who').replaceChildren(el('small', {}, lesson ? 'Learning from' : wearing === 'genie' ? 'Casting as' : 'Trollie casts as'), el('b', {}, PANTHEON_ROSTER[lesson?.god ?? wearing].name))
     $('slots').replaceChildren(...set.map((s, i) => {
       const b = el('button', {type: 'button', ariaPressed: String(i === selected), title: s.description}, [el('b', {}, s.name), el('small', {}, `“${s.chantKeywords[0]}”`), el('kbd', {}, String(i + 1))])
       b.style.setProperty('--c', SPELLS[s.id][0])

@@ -110,7 +110,7 @@ export function attachmentTray(coordinator,onChange){
     command.after(add)
     $('prompt').before(tray,picker)
     picker.onchange=()=>{const chosen=Array.from(picker.files);picker.value='';if(chosen.length)set(chosen)}
-    command.placeholder='Ask Genie'
+    command.placeholder='Ask Trollie'
   }
   function clear(){files=[];picker.value='';paint()}
   function enableDrop(start){

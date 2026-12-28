@@ -7,9 +7,9 @@ const ROSTER = {
   // CONDUCTORS
   genie: {
     id: 'genie',
-    name: 'Genie',
+    name: 'Trollie',
     ring: 'CONDUCTOR',
-    osDomain: 'Constant Presence, Shapeshifting Tool & Spell Mimic',
+    osDomain: 'Constant Space Troll Presence, Pocket Troll Menu & Spell Mimic',
     combatStyle: 'HYBRID',
     defaultUnlocked: true,
     genieSupportForm: 'Self-Bench / Living Glyph Orb',
@@ -17,7 +17,7 @@ const ROSTER = {
       {
         id: 'genie.mimic_echo',
         name: 'Echo of the Pantheon',
-        mythicOrigin: 'Djinn Shapeshifting & Wish-Craft',
+        mythicOrigin: 'Space Troll Shapeshifting & Mimic-Craft',
         description: 'Mimics the last unlocked god ability cast in the sandbox with a fluid 2D/3D glyph trail.',
         primeGesture: 'TWO_HAND_CLASP',
         releaseGesture: 'PALM_OPEN',
@@ -30,7 +30,7 @@ const ROSTER = {
         id: 'genie.tool_morph',
         name: 'Artisan Morph',
         mythicOrigin: 'Living Vessel Transformation',
-        description: 'Shrinks Genie into a workbench, stool, hammer, or viewfinder around the active god.',
+        description: 'Shrinks Trollie into a workbench, stool, hammer, or viewfinder around the active god.',
         primeGesture: 'MOLD_TWO_HANDS',
         releaseGesture: 'FIST_CLENCH',
         chantKeywords: ['morph', 'bench', 'tool'],
@@ -43,7 +43,7 @@ const ROSTER = {
       introDialogue: 'Hold the orb, mirror my hands, and I will fold into whatever tool the Pantheon needs.',
       practiceSpellId: 'genie.tool_morph',
       requiredSuccessfulCasts: 1,
-      completionRewardText: 'Genie Morph & Mimic unlocked across all sandbox zones.',
+      completionRewardText: 'Trollie Morph & Mimic unlocked across all sandbox zones.',
     },
   },
 
@@ -51,7 +51,7 @@ const ROSTER = {
     id: 'zeus',
     name: 'Zeus',
     ring: 'CONDUCTOR',
-    osDomain: 'Master Orchestrator (Cross-Domain Automation Chains)',
+    osDomain: 'Swarm-Herder (Cross-Domain Automation Chains)',
     combatStyle: 'MYTHIC_MAGIC',
     defaultUnlocked: true,
     genieSupportForm: 'Bronze Lightning Rod / Pedestal',
@@ -72,7 +72,7 @@ const ROSTER = {
         id: 'zeus.aegis_domain',
         name: 'Aegis Stormfront',
         mythicOrigin: 'Sky-Father Sovereignty',
-        description: 'Expands a storm-cloud skybox that slows time for multi-step orchestration routing.',
+        description: 'Expands a storm-cloud skybox that slows time for multi-step Swarm-Herding routing.',
         primeGesture: 'INDEX_MIDDLE_CROSS',
         releaseGesture: 'PALM_OPEN',
         chantKeywords: ['domain', 'aegis', 'storm'],
@@ -85,7 +85,7 @@ const ROSTER = {
       introDialogue: 'Clench the sky, then snap forward to chain every domain under one bolt.',
       practiceSpellId: 'zeus.keraunos_chain',
       requiredSuccessfulCasts: 2,
-      completionRewardText: 'Zeus Orchestration Bolt added to your Grimoire.',
+      completionRewardText: 'Zeus Swarm-Herding Bolt added to your Grimoire.',
     },
   },
 
@@ -112,7 +112,7 @@ const ROSTER = {
       },
     ],
     mentorLesson: {
-      introDialogue: 'Raise two fingers to summon the Vigil—nothing in your devices moves unseen.',
+      introDialogue: 'Raise two fingers to summon the Vigil: nothing in your devices moves unseen.',
       practiceSpellId: 'hera.peacock_vigil',
       requiredSuccessfulCasts: 1,
       completionRewardText: 'Hera Vigil Telemetry unlocked.',
@@ -154,7 +154,7 @@ const ROSTER = {
       },
     ],
     mentorLesson: {
-      introDialogue: 'Bring both palms together as if holding wet clay. Pull outward—the computer will take real time to bake what you shape.',
+      introDialogue: 'Bring both palms together as if holding wet clay. Pull outward: the computer will take real time to bake what you shape.',
       practiceSpellId: 'golem.clay_sculpt',
       requiredSuccessfulCasts: 2,
       completionRewardText: 'Golem 3D Molding & Construction Queue unlocked.',
@@ -196,7 +196,7 @@ const ROSTER = {
       },
     ],
     mentorLesson: {
-      introDialogue: 'Pinch the horizon and drag—watch new ground rise from the ash for your sanctuary.',
+      introDialogue: 'Pinch the horizon and drag: watch new ground rise from the ash for your sanctuary.',
       practiceSpellId: 'pele.caldera_forge',
       requiredSuccessfulCasts: 1,
       completionRewardText: 'Pele World Creation unlocked. You can now spin up new decompression worlds.',
@@ -388,7 +388,7 @@ const ROSTER = {
       },
     ],
     mentorLesson: {
-      introDialogue: 'Clasp and release forward—Thought and Memory will return with what you buried.',
+      introDialogue: 'Clasp and release forward: Thought and Memory will return with what you buried.',
       practiceSpellId: 'odin.raven_recall',
       requiredSuccessfulCasts: 1,
       completionRewardText: 'Odin Archive Recall unlocked.',
@@ -508,7 +508,7 @@ const ROSTER = {
       },
     ],
     mentorLesson: {
-      introDialogue: 'Golem shapes the clay of 3D worlds—I hammer the iron of code and infrastructure. Strike hard to compile.',
+      introDialogue: 'Golem shapes the clay of 3D worlds: I hammer the iron of code and infrastructure. Strike hard to compile.',
       practiceSpellId: 'hephaestus.anvil_compile',
       requiredSuccessfulCasts: 1,
       completionRewardText: 'Hephaestus Software Forge unlocked.',
@@ -538,7 +538,7 @@ const ROSTER = {
       },
     ],
     mentorLesson: {
-      introDialogue: 'Flick two fingers to split into seventy-two branches—only the strongest clone survives the verifier.',
+      introDialogue: 'Flick two fingers to split into seventy-two branches: only the strongest clone survives the verifier.',
       practiceSpellId: 'wukong.clone_strike',
       requiredSuccessfulCasts: 1,
       completionRewardText: 'Sun Wukong Parallel Code Surgery unlocked.',
@@ -598,7 +598,7 @@ const ROSTER = {
       },
     ],
     mentorLesson: {
-      introDialogue: 'Clasp both hands shut to slam the gate—nothing untrusted crosses the threshold.',
+      introDialogue: 'Clasp both hands shut to slam the gate: nothing untrusted crosses the threshold.',
       practiceSpellId: 'cerberus.three_head_lock',
       requiredSuccessfulCasts: 1,
       completionRewardText: 'Cerberus Sandbox Quarantine unlocked.',
@@ -791,7 +791,7 @@ const ROSTER = {
       },
     ],
     mentorLesson: {
-      introDialogue: 'Brace the sky with both fists—when heavy models wake, the bedrock holds the frame steady.',
+      introDialogue: 'Brace the sky with both fists: when heavy models wake, the bedrock holds the frame steady.',
       practiceSpellId: 'atlas.bedrock_brace',
       requiredSuccessfulCasts: 1,
       completionRewardText: 'Atlas VRAM Bedrock Guard unlocked.',
@@ -801,7 +801,7 @@ const ROSTER = {
 
 // Genie's own kit: the four spells of the Small Magic remixes. Always there, whoever he mimics.
 export const GENIE_KIT = [
-  {id: 'genie.cleave', name: 'Cleave', primeGesture: 'PINCH_DRAG', releaseGesture: 'PINCH_OPEN', chantKeywords: ['cleave', 'dismantle'], boost: 1.75, slow: true,
+  {id: 'genie.cleave', name: 'Troll Cleave', primeGesture: 'PINCH_DRAG', releaseGesture: 'PINCH_OPEN', chantKeywords: ['cleave', 'dismantle'], boost: 1.75, slow: true,
     description: 'Pinch, drag a line across the world, let go. Everything on the line is cut.'},
   {id: 'genie.blue', name: 'Blue', primeGesture: 'INDEX_POINT', releaseGesture: 'PALM_PUSH_OUT', chantKeywords: ['blue'], boost: 1.5, slow: false,
     description: 'Point to steer a pulling star, then push with an open palm to burst it.'},

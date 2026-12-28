@@ -27,7 +27,7 @@ CASES = {
     "ltx-2.5-22b-dev-int8": "LTX 2.5 512 by 320 17 frames 10 steps: A private-test-X89 opening rose",
     "ace-step-1.5-turbo": "ACE-Step ten seconds: Original instrumental, gentle strings, private-test-X89",
     "triposr": "TEE, turn this photo into a 3D model with TripoSR",
-    "tesseract-5.4-eng": "Genie, extract the text from this picture",
+    "tesseract-5.4-eng": "Trollie, extract the text from this picture",
     "qwen3.5-4b": "Qwen 3.5 4B: Read the sign including private-test-X89",
     "gemma-4-e4b-it-qat": "Gemma 4 E4B: What does the sign say? Include private-test-X89",
     "gemma-4-26b-a4b-it-qat": "Gemma 4 26B: What colors are in private-test-X89?",
@@ -88,7 +88,7 @@ def test_all_creator_requests_require_approval_and_mask_content(engine, client, 
 
 @WORKSTATION
 @pytest.mark.parametrize("text,engine", [
-    ("Genie, draw a painted meadow", "sdxl-base-1.0"),
+    ("Trollie, draw a painted meadow", "sdxl-base-1.0"),
     ("make a silent video of a steamship", "ltx-2.5-22b-dev-int8"),
     ("TEE could you please turn this photo into a three D model", "triposr"),
     ("What is the color of this car?", "qwen3.5-4b"),
@@ -101,7 +101,7 @@ def test_natural_descriptions(text, engine):
 
 @WORKSTATION
 @pytest.mark.parametrize("text,expected", [
-    ("Genie, use Kokoro to read Come to the Rose Garden.", "Come to the Rose Garden."),
+    ("Trollie, use Kokoro to read Come to the Rose Garden.", "Come to the Rose Garden."),
     ("Kokoro, say “The light is on.”", "The light is on."),
     ('Say "The train is at Platform 4" with Voicebox', "The train is at Platform 4"),
     ("Kokoro: Use the first repeat, and keep the last.", "Use the first repeat, and keep the last."),

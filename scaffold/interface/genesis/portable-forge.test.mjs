@@ -69,7 +69,7 @@ test('malformed archives are rejected before anything is built', () => {
   const t = text()
   const rejects = [
     ['', /Choose a Forge file/], ['{', /not valid JSON/], ['null', /not a Forge/], ['[]', /not a Forge/], ['"x"', /not a Forge/], ['42', /not a Forge/],
-    [raw(o => {o.format = 'other'}), /not a HexGenie Forge/], [raw(o => {o.version = 2}), /newer version/], [raw(o => {o.version = 0}), /Bad Forge file version/],
+    [raw(o => {o.format = 'other'}), /not a Troll OS Forge/], [raw(o => {o.version = 2}), /newer version/], [raw(o => {o.version = 0}), /Bad Forge file version/],
     [raw(o => {o.version = '1'}), /Bad Forge file version/], [raw(o => {o.version = 1.5}), /Bad Forge file version/],
     [raw(o => {o.extra = 1}), /wrong fields/], [raw(o => {delete o.shapes}), /wrong fields/], [raw(o => {delete o.meanings}), /wrong fields/],
     [raw(o => {o.look.extra = 1}), /wrong fields/], [raw(o => {o.look = []}), /wrong fields/],
@@ -352,7 +352,7 @@ function ui(a, over = {}) {
   return {root, btn, status, review, seen}
 }
 
-test('panel: preview, cancel, confirm, undo — nothing changes before Replace', async () => {
+test('panel: preview, cancel, confirm, undo: nothing changes before Replace', async () => {
   const {s, adapter} = app()
   const before = world(s)
   const p = ui(adapter)

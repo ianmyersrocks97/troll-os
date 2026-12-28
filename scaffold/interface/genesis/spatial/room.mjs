@@ -260,7 +260,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     R.split.hidden=model.guide.id!=='genie'&&showing!=='split'
     R.split.disabled=model.stopped||still||!splitAllowed(selectedTierId())
     R.task.title=still?'Motion is off':'A demonstration. No job is started.'
-    R.split.title=!splitAllowed(selectedTierId())?'One body at this tier.':still?'Motion is off':'Split Genie into two gods via lightning strike.'
+    R.split.title=!splitAllowed(selectedTierId())?'One body at this tier.':still?'Motion is off':'Split Trollie into two gods via lightning strike.'
     for(const [kind,name] of Object.entries(words)){
       const b=R[kind],text=showing===kind?'End demo':name
       if(b.textContent===text&&b.ariaPressed)continue
@@ -312,7 +312,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,o
     const b=typeof godB==='string'?GUIDES.find(g=>g.id===godB):godB??GUIDES.find(g=>g.id==='odin')??GUIDES[1]
     if(!a||!b||a.id===b.id)return false
     if(perform('split',[a,b])){fetchDrawings(a);clearNotice();return true}
-    if(!model.stopped){notice='Select Genie in 3D to demonstrate Lightning split.';stage.invalidate()}
+    if(!model.stopped){notice='Select Trollie in 3D to demonstrate Lightning split.';stage.invalidate()}
     return false
   }
   // The stage is his now: the name, the pictures and the markers follow in one step.

@@ -310,7 +310,7 @@ desk('Reduced motion stands still, keeps text intact and draws each illustration
   assert.equal(await p.locator('#response b').count(),0)
 })
 
-desk('Text view exports its exact snapshot, even after the Genie changes shape',async p=>{
+desk('Text view exports its exact snapshot, even after Trollie changes shape',async p=>{
   await command(p,'game')
   await shape(p,'mini-playfield')
   await command(p,'text')

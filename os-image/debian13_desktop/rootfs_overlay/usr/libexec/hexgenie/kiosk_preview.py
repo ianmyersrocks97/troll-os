@@ -72,6 +72,6 @@ def preview(files, result):
             view = Preview("Verified file. This format is available to save without opening it in the kiosk.")
     except Exception:
         # Decoder failures should never prevent saving the already verified original.
-        view = Preview("Genie cannot safely preview this file. The verified original is available to save.")
+        view = Preview("Trollie cannot safely preview this file. The verified original is available to save.")
     files.check()
     return view

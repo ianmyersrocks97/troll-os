@@ -200,7 +200,7 @@ export function tierPanel({navigate,signal,coordinator=null}){
   const prior=restored('tier',readTier,null)
   saved.textContent=prior?'Remembered view · '+profiles[prior].name:'Only Remember saves a view in this browser.'
   panel.append(
-    p(live?'HIVE Coordinator connected (loopback). Select Butler, Genie, or Pantheon presenter directly; permissions stay unchanged.':'This desk runs offline. You can edit notes and try looks. No model or HIVE worker is connected.'),
+    p(live?'HIVE Coordinator connected (loopback). Select Butler, Trollie, or Pantheon presenter directly; permissions stay unchanged.':'This desk runs offline. You can edit notes and try looks. No model or HIVE worker is connected.'),
     ladder,el('div',{className:'tierStage'},summary,burst),
     el('label',{className:'line'},'Position preview',role),job,
     p('These are role descriptions. Switching views changes detail only.','quiet'),

@@ -82,8 +82,8 @@ const specs = [
 ]
 // Guides without a launch role: pictures and a link only. They hold no scopes and are not in RoleRegistry.
 const visitors={hera:{display_name:'Hera',title:'Access & Permissions'},loki:{display_name:'Loki',title:'Video & Illusion'},
-  genie:{display_name:'Genie',title:'Front Door & Companion'},
-  zeus:{display_name:'Zeus',title:'Orchestration'},
+  genie:{display_name:'Trollie',title:'Front Door & Companion'},
+  zeus:{display_name:'Zeus',title:'Swarm-Herding'},
   brigid:{display_name:'Brigid',title:'Writing'},
   ganesh:{display_name:'Ganesh',title:'Finance & Ledgers'},
   thoth:{display_name:'Thoth',title:'Knowledge'},

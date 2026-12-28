@@ -14,7 +14,7 @@ export const KINDS = Object.freeze({
   titan: {hp: 8, size: 12, hurt: 20, r: 3.6, score: 1500}, kaiju: {hp: 36, size: 66, hurt: 24, r: 9, score: 10000},
 })
 const FLYERS = ['camazotz', 'queen', 'leviathan'], GIANT = 'demon'
-const CRIMES = ['A lamp robbery', 'A street brawl', 'Aliens shaking down squares', 'A noodle heist', 'Somebody is kicking in a shop', 'A wish-jacking']
+const CRIMES = ['A toll-booth robbery', 'A street brawl', 'Space Trolls shaking down squares', 'A noodle heist', 'Somebody is kicking in a shop', 'A snack-jacking']
 // Weak points in the giant's own height: x, y, z forward.
 export const PARTS = Object.freeze([{name: 'left knee', at: [.075, .25, .12]}, {name: 'right knee', at: [-.075, .25, .12]}, {name: 'chest', at: [0, .64, .17]}, {name: 'head', at: [0, .9, .16]}])
 

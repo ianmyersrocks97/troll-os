@@ -6,11 +6,11 @@
 // Offline-first on file://; zero remote assets, zero raw HTML injection, calm plain-text copy.
 import { el, p, h, row, button, input, say } from './controls.mjs'
 
-const OFFLINE = 'Offline on this device — coordinator unavailable.'
+const OFFLINE = 'Offline on this device: coordinator unavailable.'
 const FOUNDRY_HW_NOTICE = 'Hardware status: W13 contract & Ed25519 gated-serving verified (live LoRA weight training deferred)'
-const FOUNDRY_GRANT_NOTICE = 'Adapter & compounding promotions require an explicit user-signed Ed25519 grant — HIVE never auto-promotes.'
-const PUBLISH_NO_DEPLOY_NOTICE = 'Local staging preview only — HIVE never pushes or deploys to public websites automatically.'
-const MAIL_OFFLINE_NOTICE = 'Email accounts are off by default (R2) — local draft grouping only; nothing is sent.'
+const FOUNDRY_GRANT_NOTICE = 'Adapter & compounding promotions require an explicit user-signed Ed25519 grant: HIVE never auto-promotes.'
+const PUBLISH_NO_DEPLOY_NOTICE = 'Local staging preview only: HIVE never pushes or deploys to public websites automatically.'
+const MAIL_OFFLINE_NOTICE = 'Email accounts are off by default (R2): local draft grouping only; nothing is sent.'
 
 function textNode(tag, text, attr = {}) {
   const node = el(tag, attr)
@@ -656,7 +656,7 @@ export function buildSideTaskPanel(opts = {}) {
     const kids = [
       el('div', { className: 'hold-frame' },
         textNode('strong', 'Calm Milestones Log'),
-        textNode('p', 'Quiet personal record of completed work — no timers, no pressure.', { className: 'quiet' })),
+        textNode('p', 'Quiet personal record of completed work: no timers, no pressure.', { className: 'quiet' })),
     ]
 
     if (!list.length) {

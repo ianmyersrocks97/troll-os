@@ -26,6 +26,7 @@ import re
 import secrets
 import sqlite3
 import sys
+import tempfile
 import threading
 import urllib.parse
 import uuid
@@ -34,6 +35,7 @@ from contextvars import ContextVar
 from datetime import datetime, timezone
 from functools import cache
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
@@ -141,6 +143,14 @@ def validate_bind_host(host: str) -> str:
     return host
 
 
+def validate_coordinator_bind_host(host: str, *, allow_lan: bool = False) -> str:
+    """Default strictly to loopback; opt-in OD14 private LAN/Tailscale only when allow_lan=True."""
+    if not allow_lan:
+        return validate_bind_host(host)
+    from scaffold.v4_runtime.mesh_lan_gate import validate_mesh_bind_host
+    return validate_mesh_bind_host(host, lan_enabled=True)
+
+
 class EventHub:
     """Thread-safe SSE subscriber hub."""
 
@@ -185,6 +195,7 @@ def create_app(
     ready_info: dict[str, Any] | None = None,
     passphrase: str | None = None,
     recovery_code: str | None = None,
+    companion_config: Any = None,
 ) -> FastAPI:
     state_root = Path(state_dir).resolve()
     state_root.mkdir(parents=True, exist_ok=True)
@@ -431,7 +442,7 @@ def create_app(
         reversible: bool = True,
     ):
         prop = ActionProposal(
-            id=f"ap-{secrets.token_hex(8)}",
+            id=str((metadata or {}).get("proposal_id") or f"ap-{secrets.token_hex(8)}"),
             task_id=str((metadata or {}).get("task_id") or "coordinator"),
             source=actor,
             tool_id=tool_id,
@@ -542,7 +553,7 @@ def create_app(
                 if use_dbos and photo_workflow.HAS_DBOS:
                     photo_workflow.shutdown_dbos()
 
-    app = FastAPI(title="HexGenieOS HIVE Coordinator", lifespan=lifespan)
+    app = FastAPI(title="Troll OS HIVE Coordinator", lifespan=lifespan)
     app.state.token = session_token
     app.state.hive_token = worker_token
     app.state.boot_token = launch_secret
@@ -551,6 +562,1447 @@ def create_app(
     app.state.allowed_origins = dynamic_origins
     app.state.encrypted = passphrase is not None or recovery_code is not None
     app.state.recovery_code = hive_recovery_code
+
+    phone_auth_ctx: dict[str, Any] = {}
+    _phone_stop_hooks: list[Any] = []
+    _stop_health_lock = threading.Lock()
+    _stop_transition_lock = threading.RLock()
+    _MAX_SM_GEN = 1 << 60
+    _SM_GEN_RESET_THRESHOLD = _MAX_SM_GEN - (1 << 20)
+    _MAX_SUP_REV = _MAX_SM_GEN * 2
+    _MAX_JSON_INT = 1 << 62
+    _stop_health_path = state_root / "stop_health.json"
+    _stop_pending_path = state_root / "stop_pending.json"
+    try:
+        _initial_pending_exists = _stop_pending_path.exists()
+    except OSError:
+        _initial_pending_exists = True
+    _stop_pending_state: dict[str, Any] = {
+        "active": _initial_pending_exists,
+        "gen": 0,
+        "stop_epoch": 0,
+        "in_flight_stops": 0,
+        "reason": None,
+    }
+
+    def _reject_non_finite_json(val: str) -> Any:
+        raise ValueError(f"non-finite JSON constant: {val}")
+
+    def _assert_valid_json_tree_srv(root: Any) -> None:
+        stack: list[Any] = [root]
+        while stack:
+            node = stack.pop()
+            if isinstance(node, dict):
+                for k, v in node.items():
+                    if not isinstance(k, str) or any(0xD800 <= ord(ch) <= 0xDFFF for ch in k):
+                        raise ValueError("invalid or lone-surrogate JSON key")
+                    stack.append(v)
+            elif isinstance(node, list):
+                stack.extend(node)
+            elif isinstance(node, float):
+                import math as _math
+                if not _math.isfinite(node):
+                    raise ValueError(f"non-finite float in JSON: {node!r}")
+            elif isinstance(node, int) and not isinstance(node, bool):
+                if abs(node) > _MAX_JSON_INT:
+                    raise ValueError(f"out-of-range integer in JSON: {node!r}")
+            elif isinstance(node, str):
+                if any(0xD800 <= ord(ch) <= 0xDFFF for ch in node):
+                    raise ValueError("lone surrogate in JSON string")
+
+    def _normalize_drain_items(items: Any) -> list[dict[str, str]]:
+        if not isinstance(items, list):
+            return []
+        out: list[dict[str, str]] = []
+        seen: set[tuple[str, str]] = set()
+        for item in items:
+            if isinstance(item, dict):
+                d = {"lease_id": str(item.get("lease_id") or "unknown"), "error": str(item.get("error", item))}
+            else:
+                d = {"lease_id": "unknown", "error": str(item)}
+            key = (d["lease_id"], d["error"])
+            if key not in seen:
+                seen.add(key)
+                out.append(d)
+        return out
+
+    def _validate_drain_list(val: Any) -> bool:
+        return isinstance(val, list) and all(
+            isinstance(x, dict)
+            and isinstance(x.get("lease_id"), str)
+            and bool(x["lease_id"])
+            and isinstance(x.get("error"), str)
+            for x in val
+        )
+
+    def _reconcile_drains_by_rev(
+        sources: list[tuple[int, list[dict[str, str]]]],
+        *,
+        unstamped_drains: list[dict[str, str]] | None = None,
+    ) -> tuple[int, list[dict[str, str]]]:
+        if not sources:
+            return 0, _normalize_drain_items(list(unstamped_drains or []))
+        max_rev = max(r for r, _ in sources)
+        merged = _normalize_drain_items([
+            *(d for r, ds in sources if r == max_rev for d in ds),
+            *list(unstamped_drains or []),
+        ])
+        return max_rev, merged
+
+    def _reconcile_sup_by_rev(sources: list[tuple[int, bool]]) -> tuple[int, bool]:
+        active = [(sr, unk) for sr, unk in sources if sr > 0 or unk]
+        if not active:
+            return 0, False
+        if any(sr == 0 and unk for sr, unk in active):
+            return 0, True
+        max_sr = max(sr for sr, _ in active)
+        return max_sr, any(unk for sr, unk in active if sr == max_sr)
+
+    def _validate_sup_id(val: Any) -> bool:
+        return isinstance(val, str) and 1 <= len(val) <= 64 and all(c in "0123456789abcdef" for c in val)
+
+    def _validate_sup_id_or_empty(val: Any) -> bool:
+        return isinstance(val, str) and len(val) <= 64 and all(c in "0123456789abcdef" for c in val)
+
+    def _validate_sup_id_list(val: Any) -> bool:
+        return isinstance(val, list) and len(val) <= 32 and all(_validate_sup_id(x) for x in val)
+
+    def _dedupe_sup_ids(*seqs: Any) -> list[str]:
+        out: list[str] = []
+        for seq in seqs:
+            if not seq:
+                continue
+            for item in seq:
+                if _validate_sup_id(item):
+                    if item in out:
+                        out.remove(item)
+                    out.append(item)
+        return out[-32:]
+
+    def _reconcile_sup_state(
+        entries: list[tuple[int, bool, str]],
+        acked_ids: set[str],
+    ) -> tuple[int, bool, str]:
+        filtered = [
+            (sr, unk, sid)
+            for sr, unk, sid in entries
+            if not (sr == 0 and unk and sid and sid in acked_ids)
+        ]
+        active = [(sr, unk, sid) for sr, unk, sid in filtered if sr > 0 or unk]
+        if not active:
+            return 0, False, ""
+        rev0_unk = [(sr, unk, sid) for sr, unk, sid in active if sr == 0 and unk]
+        if rev0_unk:
+            keep_id = "" if any(not sid for _, _, sid in rev0_unk) else rev0_unk[-1][2]
+            return 0, True, keep_id
+        max_sr = max(sr for sr, _, _ in active)
+        return max_sr, any(unk for sr, unk, _ in active if sr == max_sr), ""
+
+    def _validate_persisted_safe_mode_schema(sm_raw: Any) -> tuple[bool, list[str], list[str]]:
+        import math as _math
+        if not isinstance(sm_raw, dict):
+            return False, ["safe_mode: v4_safe_mode.json is not an object"], []
+        schema_errs: list[str] = []
+        drain_msgs: list[str] = []
+        required = ("active", "generation", "night_jobs_paused", "drain_errors")
+        missing = [k for k in required if k not in sm_raw]
+        if missing:
+            schema_errs.append(f"safe_mode: missing required keys ({sorted(missing)})")
+        active_val = sm_raw.get("active")
+        if type(active_val) is not bool:
+            schema_errs.append(f"safe_mode: invalid active flag ({active_val!r})")
+        njp = sm_raw.get("night_jobs_paused")
+        if "night_jobs_paused" in sm_raw and type(njp) is not bool:
+            schema_errs.append(f"safe_mode: invalid night_jobs_paused ({njp!r})")
+        elif active_val is True and njp is not True:
+            schema_errs.append("safe_mode: night jobs not paused")
+        elif active_val is False and njp is True:
+            schema_errs.append("safe_mode: night jobs paused while inactive")
+        if "generation" in sm_raw:
+            gen = sm_raw["generation"]
+            if type(gen) is not int or gen < 0 or gen >= _MAX_SM_GEN:
+                schema_errs.append(f"safe_mode: invalid generation ({gen!r})")
+            elif active_val is True and gen < 1:
+                schema_errs.append(f"safe_mode: active state requires generation >= 1 ({gen!r})")
+        if "reconciled_writes" in sm_raw:
+            rw = sm_raw["reconciled_writes"]
+            if type(rw) is not int or rw < 0:
+                schema_errs.append(f"safe_mode: invalid reconciled_writes ({rw!r})")
+        if "drained_leases" in sm_raw:
+            dl = sm_raw["drained_leases"]
+            if not isinstance(dl, list) or not all(isinstance(x, str) and bool(x) for x in dl):
+                schema_errs.append("safe_mode: invalid drained_leases")
+        for ts_key in ("entered_utc", "cleared_utc"):
+            if ts_key in sm_raw:
+                tv = sm_raw[ts_key]
+                if tv is not None:
+                    if isinstance(tv, bool) or not isinstance(tv, (int, float)):
+                        schema_errs.append(f"safe_mode: invalid {ts_key} ({tv!r})")
+                    elif isinstance(tv, float) and not _math.isfinite(tv):
+                        schema_errs.append(f"safe_mode: invalid {ts_key} ({tv!r})")
+                    elif isinstance(tv, int) and abs(tv) > 10**18:
+                        schema_errs.append(f"safe_mode: invalid {ts_key} out of range")
+        for s_key in ("reason", "cleared_by"):
+            if s_key in sm_raw and sm_raw[s_key] is not None and not isinstance(sm_raw[s_key], str):
+                schema_errs.append(f"safe_mode: invalid {s_key}")
+        if "entry_token" in sm_raw and sm_raw["entry_token"] is not None and not _validate_sup_id(sm_raw["entry_token"]):
+            schema_errs.append("safe_mode: invalid entry_token")
+        if "acks_sup_ids" in sm_raw and not _validate_sup_id_list(sm_raw["acks_sup_ids"]):
+            schema_errs.append("safe_mode: invalid acks_sup_ids")
+        if active_val is True or "drain_errors" in sm_raw:
+            d_errs = sm_raw.get("drain_errors")
+            if not _validate_drain_list(d_errs):
+                schema_errs.append(f"safe_mode_drain: invalid drain_errors ({d_errs!r})")
+            else:
+                if active_val is False and len(d_errs) > 0:
+                    schema_errs.append("safe_mode: non-empty drain_errors while inactive")
+                for de in d_errs:
+                    drain_msgs.append(f"safe_mode_drain[{de['lease_id']}]: {de['error']}")
+        if sm_raw.get("error"):
+            schema_errs.append(f"safe_mode: {sm_raw['error']}")
+        if "errors" in sm_raw and sm_raw["errors"] is not None:
+            se_val = sm_raw["errors"]
+            if not isinstance(se_val, list):
+                schema_errs.append(f"safe_mode: {se_val}")
+            else:
+                for se in se_val:
+                    schema_errs.append(f"safe_mode: {se}")
+        return (active_val is True), schema_errs, drain_msgs
+
+    def _is_membrane_latched_safe() -> bool:
+        try:
+            m_chk = open_membrane()
+            try:
+                return bool(m_chk.control_state().get("stop_latched"))
+            finally:
+                try:
+                    m_chk.close()
+                except Exception:
+                    pass
+        except Exception:
+            return False
+
+    def _current_stop_epoch() -> int:
+        with _stop_health_lock:
+            return int(_stop_pending_state["stop_epoch"])
+
+    def _in_flight_stops() -> int:
+        with _stop_health_lock:
+            return int(_stop_pending_state["in_flight_stops"])
+
+    def _read_sm_meta_safe() -> dict[str, Any]:
+        sm_obj = _lazy.get("safe_mode")
+        raw_mem = int(getattr(sm_obj, "_max_generation", 0) or 0) if sm_obj is not None else 0
+        in_mem_gen = raw_mem if 0 <= raw_mem < _MAX_SM_GEN else 0
+        sm_path = state_root / "v4_safe_mode.json"
+        base = {"exists": False, "generation": in_mem_gen, "err": None, "is_os_err": False, "active_drain_snapshot": False, "drain_rev": 0, "drains": [], "unstamped_drains": [], "entry_token": "", "acks_sup_ids": []}
+        try:
+            sm_exists = sm_path.exists()
+        except OSError as exc:
+            return {**base, "exists": True, "err": f"safe_mode: stat failed: {type(exc).__name__}: {exc}", "is_os_err": True}
+        if not sm_exists:
+            return base
+        try:
+            raw_text = sm_path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            return base
+        except UnicodeDecodeError as exc:
+            return {**base, "exists": True, "err": f"safe_mode: read failed: {type(exc).__name__}: {exc}", "is_os_err": False}
+        except OSError as exc:
+            return {**base, "exists": True, "err": f"safe_mode: read failed: {type(exc).__name__}: {exc}", "is_os_err": True}
+        try:
+            sm_raw = json.loads(raw_text, parse_constant=_reject_non_finite_json)
+            _assert_valid_json_tree_srv(sm_raw)
+            sm_active, schema_errs, _ = _validate_persisted_safe_mode_schema(sm_raw)
+            if schema_errs:
+                unstamped_sm = (
+                    _normalize_drain_items(sm_raw["drain_errors"])
+                    if (isinstance(sm_raw, dict) and _validate_drain_list(sm_raw.get("drain_errors")) and sm_raw.get("drain_errors"))
+                    else []
+                )
+                return {**base, "exists": True, "generation": in_mem_gen, "err": schema_errs[0], "is_os_err": False, "unstamped_drains": unstamped_sm}
+            g = int(sm_raw["generation"])
+            active_snap = bool(sm_active)
+            sm_drains = _normalize_drain_items(sm_raw["drain_errors"]) if active_snap else []
+            return {
+                **base,
+                "exists": True,
+                "generation": max(in_mem_gen, g),
+                "active_drain_snapshot": active_snap,
+                "drain_rev": g if active_snap else 0,
+                "drains": sm_drains,
+                "entry_token": str(sm_raw.get("entry_token") or "") if active_snap else "",
+                "acks_sup_ids": list(sm_raw.get("acks_sup_ids") or []) if active_snap else [],
+            }
+        except Exception as exc:
+            return {**base, "exists": True, "err": f"safe_mode: read failed: {type(exc).__name__}: {exc}", "is_os_err": False}
+
+    def _read_pending_meta_locked() -> dict[str, Any]:
+        empty = {
+            "exists": False,
+            "reason": "",
+            "drains": [],
+            "drain_rev": 0,
+            "sup_rev": 0,
+            "sup_id": "",
+            "acks_sup_ids": [],
+            "generation_floor": 0,
+            "superseded_generation": 0,
+            "supersede_active_grant": False,
+            "entering_generation_min": 0,
+            "entry_token": "",
+            "err": None,
+            "is_os_err": False,
+        }
+        try:
+            exists = _stop_pending_path.exists()
+        except OSError as exc:
+            return {**empty, "exists": True, "err": f"stop_pending: stat failed: {type(exc).__name__}: {exc}", "is_os_err": True}
+        if not exists:
+            return empty
+        try:
+            raw_text = _stop_pending_path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            return empty
+        except UnicodeDecodeError as exc:
+            return {**empty, "exists": True, "err": f"stop_pending: read failed: {type(exc).__name__}: {exc}", "is_os_err": False}
+        except OSError as exc:
+            return {**empty, "exists": True, "err": f"stop_pending: read failed: {type(exc).__name__}: {exc}", "is_os_err": True}
+        try:
+            pend_raw = json.loads(raw_text, parse_constant=_reject_non_finite_json)
+            _assert_valid_json_tree_srv(pend_raw)
+            if not isinstance(pend_raw, dict):
+                return {**empty, "exists": True, "err": "stop_pending: not a JSON object", "is_os_err": False}
+            if "pending" not in pend_raw or type(pend_raw["pending"]) is not bool or pend_raw["pending"] is not True:
+                return {**empty, "exists": True, "err": "stop_pending: missing or invalid pending flag", "is_os_err": False}
+            if "reason" not in pend_raw or not isinstance(pend_raw["reason"], str) or not pend_raw["reason"].strip():
+                return {**empty, "exists": True, "err": "stop_pending: missing or invalid reason", "is_os_err": False}
+            drains: list[dict[str, str]] = []
+            if "unresolved_drains" in pend_raw:
+                ud = pend_raw["unresolved_drains"]
+                if not _validate_drain_list(ud):
+                    return {**empty, "exists": True, "err": "stop_pending: invalid unresolved_drains", "is_os_err": False}
+                drains = _normalize_drain_items(ud)
+            drain_rev = 0
+            if "drain_rev" in pend_raw:
+                dr = pend_raw["drain_rev"]
+                if type(dr) is not int or dr < 0 or dr >= _MAX_SM_GEN:
+                    return {**empty, "exists": True, "err": "stop_pending: invalid drain_rev", "is_os_err": False}
+                drain_rev = dr
+            sup_rev = 0
+            if "sup_rev" in pend_raw:
+                sr = pend_raw["sup_rev"]
+                if type(sr) is not int or sr < 0 or sr >= _MAX_SUP_REV:
+                    return {**empty, "exists": True, "err": "stop_pending: invalid sup_rev", "is_os_err": False}
+                sup_rev = sr
+            gen_floor = 0
+            if "generation_floor" in pend_raw:
+                gf = pend_raw["generation_floor"]
+                if type(gf) is not int or gf < 0 or gf >= _MAX_SM_GEN:
+                    return {**empty, "exists": True, "err": "stop_pending: invalid generation_floor", "is_os_err": False}
+                gen_floor = gf
+            sup_gen = 0
+            if "superseded_generation" in pend_raw:
+                sg = pend_raw["superseded_generation"]
+                if type(sg) is not int or sg < 0 or sg >= _MAX_SM_GEN:
+                    return {**empty, "exists": True, "err": "stop_pending: invalid superseded_generation", "is_os_err": False}
+                sup_gen = sg
+            sup_unk = False
+            if "supersede_active_grant" in pend_raw:
+                if type(pend_raw["supersede_active_grant"]) is not bool:
+                    return {**empty, "exists": True, "err": "stop_pending: invalid supersede_active_grant", "is_os_err": False}
+                sup_unk = pend_raw["supersede_active_grant"]
+            entering_gen_min = 0
+            if "entering_generation_min" in pend_raw:
+                egm = pend_raw["entering_generation_min"]
+                if type(egm) is not int or egm < 0 or egm >= _MAX_SM_GEN:
+                    return {**empty, "exists": True, "err": "stop_pending: invalid entering_generation_min", "is_os_err": False}
+                entering_gen_min = egm
+            sup_id = ""
+            if "sup_id" in pend_raw:
+                if not _validate_sup_id_or_empty(pend_raw["sup_id"]):
+                    return {**empty, "exists": True, "err": "stop_pending: invalid sup_id", "is_os_err": False}
+                sup_id = pend_raw["sup_id"]
+            acks_sup_ids: list[str] = []
+            if "acks_sup_ids" in pend_raw:
+                if not _validate_sup_id_list(pend_raw["acks_sup_ids"]):
+                    return {**empty, "exists": True, "err": "stop_pending: invalid acks_sup_ids", "is_os_err": False}
+                acks_sup_ids = list(pend_raw["acks_sup_ids"])
+            entry_token = ""
+            if "entry_token" in pend_raw:
+                if not _validate_sup_id_or_empty(pend_raw["entry_token"]):
+                    return {**empty, "exists": True, "err": "stop_pending: invalid entry_token", "is_os_err": False}
+                entry_token = pend_raw["entry_token"]
+            return {
+                "exists": True,
+                "reason": pend_raw["reason"],
+                "drains": drains,
+                "drain_rev": drain_rev,
+                "sup_rev": sup_rev,
+                "sup_id": sup_id,
+                "acks_sup_ids": acks_sup_ids,
+                "generation_floor": gen_floor,
+                "superseded_generation": sup_gen,
+                "supersede_active_grant": sup_unk,
+                "entering_generation_min": entering_gen_min,
+                "entry_token": entry_token,
+                "err": None,
+                "is_os_err": False,
+            }
+        except Exception as exc:
+            return {**empty, "exists": True, "err": f"stop_pending: read failed: {type(exc).__name__}: {exc}", "is_os_err": False}
+
+    def _read_health_meta_locked() -> dict[str, Any]:
+        empty = {
+            "exists": False,
+            "drains": [],
+            "drain_rev": 0,
+            "sup_rev": 0,
+            "sup_id": "",
+            "acks_sup_ids": [],
+            "generation_floor": 0,
+            "superseded_generation": 0,
+            "supersede_active_grant": False,
+            "err": None,
+            "is_os_err": False,
+        }
+        try:
+            exists = _stop_health_path.exists()
+        except OSError as exc:
+            return {**empty, "exists": True, "err": f"stop_health: stat failed: {type(exc).__name__}: {exc}", "is_os_err": True}
+        if not exists:
+            return empty
+        try:
+            raw_text = _stop_health_path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            return empty
+        except UnicodeDecodeError as exc:
+            return {**empty, "exists": True, "err": f"stop_health: read failed: {type(exc).__name__}: {exc}", "is_os_err": False}
+        except OSError as exc:
+            return {**empty, "exists": True, "err": f"stop_health: read failed: {type(exc).__name__}: {exc}", "is_os_err": True}
+        try:
+            raw = json.loads(raw_text, parse_constant=_reject_non_finite_json)
+            _assert_valid_json_tree_srv(raw)
+            if not isinstance(raw, dict):
+                return {**empty, "exists": True, "err": "stop_health: not a JSON object", "is_os_err": False}
+            missing = [k for k in ("incomplete", "errors", "stage_errors") if k not in raw]
+            if missing:
+                return {**empty, "exists": True, "err": f"stop_health: missing required keys {sorted(missing)}", "is_os_err": False}
+            if type(raw["incomplete"]) is not bool:
+                return {**empty, "exists": True, "err": "stop_health: incomplete must be a bool", "is_os_err": False}
+            if not isinstance(raw["stage_errors"], dict):
+                return {**empty, "exists": True, "err": "stop_health: stage_errors must be an object", "is_os_err": False}
+            if not isinstance(raw["errors"], list):
+                return {**empty, "exists": True, "err": "stop_health: errors must be a list", "is_os_err": False}
+            drains: list[dict[str, str]] = []
+            if "unresolved_drains" in raw:
+                ud = raw["unresolved_drains"]
+                if not _validate_drain_list(ud):
+                    return {**empty, "exists": True, "err": "stop_health: invalid unresolved_drains", "is_os_err": False}
+                drains = _normalize_drain_items(ud)
+            drain_rev = 0
+            if "drain_rev" in raw:
+                dr = raw["drain_rev"]
+                if type(dr) is not int or dr < 0 or dr >= _MAX_SM_GEN:
+                    return {**empty, "exists": True, "err": "stop_health: invalid drain_rev", "is_os_err": False}
+                drain_rev = dr
+            sup_rev = 0
+            if "sup_rev" in raw:
+                sr = raw["sup_rev"]
+                if type(sr) is not int or sr < 0 or sr >= _MAX_SUP_REV:
+                    return {**empty, "exists": True, "err": "stop_health: invalid sup_rev", "is_os_err": False}
+                sup_rev = sr
+            gen_floor = 0
+            if "generation_floor" in raw:
+                gf = raw["generation_floor"]
+                if type(gf) is not int or gf < 0 or gf >= _MAX_SM_GEN:
+                    return {**empty, "exists": True, "err": "stop_health: invalid generation_floor", "is_os_err": False}
+                gen_floor = gf
+            sup_gen = 0
+            if "superseded_generation" in raw:
+                sg = raw["superseded_generation"]
+                if type(sg) is not int or sg < 0 or sg >= _MAX_SM_GEN:
+                    return {**empty, "exists": True, "err": "stop_health: invalid superseded_generation", "is_os_err": False}
+                sup_gen = sg
+            sup_unk = False
+            if "supersede_active_grant" in raw:
+                if type(raw["supersede_active_grant"]) is not bool:
+                    return {**empty, "exists": True, "err": "stop_health: invalid supersede_active_grant", "is_os_err": False}
+                sup_unk = raw["supersede_active_grant"]
+            sup_id = ""
+            if "sup_id" in raw:
+                if not _validate_sup_id_or_empty(raw["sup_id"]):
+                    return {**empty, "exists": True, "err": "stop_health: invalid sup_id", "is_os_err": False}
+                sup_id = raw["sup_id"]
+            acks_sup_ids: list[str] = []
+            if "acks_sup_ids" in raw:
+                if not _validate_sup_id_list(raw["acks_sup_ids"]):
+                    return {**empty, "exists": True, "err": "stop_health: invalid acks_sup_ids", "is_os_err": False}
+                acks_sup_ids = list(raw["acks_sup_ids"])
+            return {
+                "exists": True,
+                "drains": drains,
+                "drain_rev": drain_rev,
+                "sup_rev": sup_rev,
+                "sup_id": sup_id,
+                "acks_sup_ids": acks_sup_ids,
+                "generation_floor": gen_floor,
+                "superseded_generation": sup_gen,
+                "supersede_active_grant": sup_unk,
+                "err": None,
+                "is_os_err": False,
+            }
+        except Exception as exc:
+            return {**empty, "exists": True, "err": f"stop_health: read failed: {type(exc).__name__}: {exc}", "is_os_err": False}
+
+    def _read_durable_stop_meta_locked(*, include_sm: bool = False, extra_acked_sup_ids: list[str] | None = None) -> dict[str, Any]:
+        pm = _read_pending_meta_locked()
+        hm = _read_health_meta_locked()
+        smm = _read_sm_meta_safe() if include_sm else {"exists": False, "generation": 0, "err": None, "is_os_err": False, "active_drain_snapshot": False, "drain_rev": 0, "drains": [], "unstamped_drains": [], "entry_token": "", "acks_sup_ids": []}
+        drain_sources: list[tuple[int, list[dict[str, str]]]] = []
+        mem_rev = int(_stop_health.get("drain_rev") or 0)
+        mem_drains = _normalize_drain_items(_stop_health.get("unresolved_drains"))
+        if mem_rev > 0 or mem_drains:
+            drain_sources.append((mem_rev, mem_drains))
+        if hm["exists"] and not hm["err"] and (hm["drain_rev"] > 0 or hm["drains"]):
+            drain_sources.append((hm["drain_rev"], hm["drains"]))
+        if pm["exists"] and not pm["err"] and pm["drain_rev"] > 0:
+            drain_sources.append((pm["drain_rev"], pm["drains"]))
+        if include_sm and smm.get("active_drain_snapshot"):
+            drain_sources.append((int(smm["drain_rev"]), list(smm["drains"])))
+        unstamped_drains: list[dict[str, str]] = []
+        if pm["exists"] and not pm["err"] and pm["drain_rev"] == 0 and pm["drains"]:
+            unstamped_drains.extend(pm["drains"])
+        if include_sm and smm.get("unstamped_drains"):
+            unstamped_drains.extend(smm["unstamped_drains"])
+        cur_drain_rev, reconciled_drains = _reconcile_drains_by_rev(
+            drain_sources,
+            unstamped_drains=(unstamped_drains or None),
+        )
+        sup_entries: list[tuple[int, bool, str]] = []
+        if hm["exists"] and not hm["err"]:
+            sup_entries.append((int(hm["sup_rev"]), bool(hm["supersede_active_grant"]), str(hm["sup_id"])))
+        if pm["exists"] and not pm["err"]:
+            sup_entries.append((int(pm["sup_rev"]), bool(pm["supersede_active_grant"]), str(pm["sup_id"])))
+        sup_entries.append(
+            (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant")), str(_stop_health.get("sup_id") or ""))
+        )
+        raw_sup_ids = _dedupe_sup_ids([sid for _, _, sid in sup_entries if sid])
+        acked_seq: list[str] = []
+        if int(_stop_health.get("sup_rev") or 0) > 0 and not _stop_health.get("supersede_active_grant"):
+            acked_seq.extend(_stop_health.get("acks_sup_ids") or [])
+        if hm["exists"] and not hm["err"] and int(hm["sup_rev"]) > 0 and not hm["supersede_active_grant"]:
+            acked_seq.extend(hm["acks_sup_ids"])
+        if pm["exists"] and not pm["err"] and int(pm["sup_rev"]) > 0 and not pm["supersede_active_grant"]:
+            acked_seq.extend(pm["acks_sup_ids"])
+        if include_sm and smm.get("active_drain_snapshot"):
+            sm_g = int(smm["drain_rev"])
+            sm_et = str(smm.get("entry_token") or "")
+            pm_et = str(pm.get("entry_token") or "")
+            entry_matched = (
+                (bool(sm_et) and sm_et == pm_et)
+                or (int(pm["entering_generation_min"]) > 0 and sm_g >= int(pm["entering_generation_min"]))
+            )
+            if not hm["err"] and not pm["err"] and smm.get("acks_sup_ids"):
+                acked_seq.extend(smm["acks_sup_ids"])
+            if (
+                pm["exists"]
+                and not pm["err"]
+                and pm["reason"] == "global_stop"
+                and entry_matched
+                and not hm["err"]
+            ):
+                acked_seq.extend(pm["acks_sup_ids"])
+            sup_entries.append((2 * sm_g, False, ""))
+        if extra_acked_sup_ids:
+            acked_seq.extend(extra_acked_sup_ids)
+        acked_ids_list = _dedupe_sup_ids(acked_seq)
+        cur_sup_rev, cur_sup_unk, cur_sup_id = _reconcile_sup_state(sup_entries, set(acked_ids_list))
+        sm_floor = int(smm["drain_rev"]) if (include_sm and smm.get("active_drain_snapshot")) else 0
+        cur_floor = max(int(_stop_health.get("generation_floor") or 0), hm["generation_floor"], pm["generation_floor"], sm_floor)
+        cur_sup = max(int(_stop_health.get("superseded_generation") or 0), hm["superseded_generation"], pm["superseded_generation"], max(0, sm_floor - 1))
+        _stop_health["generation_floor"] = cur_floor
+        _stop_health["superseded_generation"] = cur_sup
+        _stop_health["sup_rev"] = cur_sup_rev
+        _stop_health["supersede_active_grant"] = cur_sup_unk
+        _stop_health["sup_id"] = cur_sup_id
+        _stop_health["acks_sup_ids"] = [] if cur_sup_unk else acked_ids_list
+        if drain_sources or unstamped_drains:
+            _stop_health["drain_rev"] = cur_drain_rev
+            _stop_health["unresolved_drains"] = reconciled_drains
+        errs = [e for e in (pm["err"], hm["err"]) if e]
+        return {
+            "drains": reconciled_drains,
+            "drain_rev": cur_drain_rev,
+            "sup_rev": cur_sup_rev,
+            "sup_id": cur_sup_id,
+            "sup_entries": list(sup_entries),
+            "active_sup_ids": raw_sup_ids,
+            "acked_sup_ids": acked_ids_list,
+            "generation_floor": cur_floor,
+            "superseded_generation": cur_sup,
+            "supersede_active_grant": cur_sup_unk,
+            "pending_err": pm["err"],
+            "pending_is_os": bool(pm["is_os_err"]),
+            "pending_exists": bool(pm["exists"]),
+            "pending_reason": pm["reason"],
+            "pending_entering_gen_min": int(pm["entering_generation_min"]),
+            "health_err": hm["err"],
+            "health_is_os": bool(hm["is_os_err"]),
+            "health_exists": bool(hm["exists"]),
+            "errs": errs,
+            "has_os_err": bool(pm["is_os_err"] or hm["is_os_err"]),
+            "sm_gen": int(smm["generation"]),
+            "sm_err": smm["err"],
+            "sm_is_os": bool(smm["is_os_err"]),
+        }
+
+    def _begin_non_global_stop_meta() -> tuple[int, bool, int, str, list[str]]:
+        with _stop_health_lock:
+            meta = _read_durable_stop_meta_locked(include_sm=True)
+            sup_gen = max(meta["superseded_generation"], meta["generation_floor"], meta["sm_gen"])
+            read_errs = [*meta["errs"], *([meta["sm_err"]] if meta["sm_err"] else [])]
+            sup_unk = bool(meta["supersede_active_grant"] or read_errs)
+            if (
+                meta["errs"]
+                or meta["sm_err"]
+                or (meta["supersede_active_grant"] and int(meta["sup_rev"]) == 0)
+            ):
+                out_sup_rev = 0
+                out_sup_id = secrets.token_hex(8)
+            else:
+                out_sup_rev = max(int(meta["sup_rev"]), 2 * sup_gen + 1)
+                out_sup_id = ""
+            return sup_gen, sup_unk, out_sup_rev, out_sup_id, read_errs
+
+    def _write_stop_pending_locked(
+        reason: str,
+        unresolved_drains: list[dict[str, Any]] | None = None,
+        generation_floor: int | None = None,
+        superseded_generation: int | None = None,
+        supersede_active_grant: bool = False,
+        clear_supersede_active_grant: bool = False,
+        drain_rev: int | None = None,
+        sup_rev: int | None = None,
+        reset_floors: bool = False,
+        replace_drains: bool = False,
+        entering_generation_min: int | None = None,
+        sup_id: str = "",
+        acks_sup_ids: list[str] | None = None,
+        entry_token: str = "",
+    ) -> str | None:
+        pm = _read_pending_meta_locked()
+        if pm["err"] is not None:
+            return pm["err"]
+        hm = _read_health_meta_locked()
+        doc: dict[str, Any] = {"pending": True, "reason": str(reason)}
+        if replace_drains:
+            out_drain_rev = int(drain_rev or 0)
+            norm_drains = _normalize_drain_items(list(unresolved_drains or []))
+        else:
+            sources: list[tuple[int, list[dict[str, str]]]] = []
+            mem_rev = int(_stop_health.get("drain_rev") or 0)
+            mem_drains = _normalize_drain_items(_stop_health.get("unresolved_drains"))
+            if mem_rev > 0 or mem_drains:
+                sources.append((mem_rev, mem_drains))
+            if hm["exists"] and not hm["err"] and (hm["drain_rev"] > 0 or hm["drains"]):
+                sources.append((hm["drain_rev"], hm["drains"]))
+            if pm["exists"] and not pm["err"] and pm["drain_rev"] > 0:
+                sources.append((pm["drain_rev"], pm["drains"]))
+            unstamped_pm = list(pm["drains"]) if (pm["exists"] and not pm["err"] and pm["drain_rev"] == 0 and pm["drains"]) else None
+            if drain_rev is not None or unresolved_drains is not None:
+                sources.append((
+                    int(drain_rev if drain_rev is not None else mem_rev),
+                    _normalize_drain_items(list(unresolved_drains or [])),
+                ))
+            out_drain_rev, norm_drains = _reconcile_drains_by_rev(sources, unstamped_drains=unstamped_pm)
+        if reset_floors:
+            merged_floor = int(generation_floor or 0)
+            merged_sup = int(superseded_generation or 0)
+            merged_sup_rev = int(sup_rev or 0)
+            merged_sup_unk = bool(supersede_active_grant)
+            merged_sup_id = sup_id if (merged_sup_rev == 0 and merged_sup_unk) else ""
+            out_acks: list[str] = []
+        else:
+            merged_floor = max(int(_stop_health.get("generation_floor") or 0), hm["generation_floor"], pm["generation_floor"], int(generation_floor or 0))
+            merged_sup = max(int(_stop_health.get("superseded_generation") or 0), hm["superseded_generation"], pm["superseded_generation"], int(superseded_generation or 0))
+            if clear_supersede_active_grant and not supersede_active_grant:
+                merged_sup_rev = max(int(_stop_health.get("sup_rev") or 0), hm["sup_rev"], pm["sup_rev"], int(sup_rev or 0))
+                merged_sup_unk = False
+                merged_sup_id = ""
+                out_acks = _dedupe_sup_ids(acks_sup_ids)
+            else:
+                sup_entries: list[tuple[int, bool, str]] = []
+                if hm["exists"] and not hm["err"]:
+                    sup_entries.append((int(hm["sup_rev"]), bool(hm["supersede_active_grant"]), str(hm["sup_id"])))
+                if pm["exists"] and not pm["err"]:
+                    sup_entries.append((int(pm["sup_rev"]), bool(pm["supersede_active_grant"]), str(pm["sup_id"])))
+                sup_entries.append(
+                    (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant")), str(_stop_health.get("sup_id") or ""))
+                )
+                if sup_rev is not None or supersede_active_grant:
+                    sup_entries.append((int(sup_rev or 0), bool(supersede_active_grant), sup_id))
+                acked_seq: list[str] = []
+                if int(_stop_health.get("sup_rev") or 0) > 0 and not _stop_health.get("supersede_active_grant"):
+                    acked_seq.extend(_stop_health.get("acks_sup_ids") or [])
+                if hm["exists"] and not hm["err"] and int(hm["sup_rev"]) > 0 and not hm["supersede_active_grant"]:
+                    acked_seq.extend(hm["acks_sup_ids"])
+                if pm["exists"] and not pm["err"] and int(pm["sup_rev"]) > 0 and not pm["supersede_active_grant"]:
+                    acked_seq.extend(pm["acks_sup_ids"])
+                acked_list = _dedupe_sup_ids(acked_seq)
+                merged_sup_rev, merged_sup_unk, merged_sup_id = _reconcile_sup_state(sup_entries, set(acked_list))
+                if (entering_generation_min is not None and int(entering_generation_min) > 0) or bool(entry_token):
+                    out_acks = _dedupe_sup_ids(acks_sup_ids)
+                elif merged_sup_rev > 0 and not merged_sup_unk:
+                    out_acks = _dedupe_sup_ids(acked_list, acks_sup_ids)
+                else:
+                    out_acks = []
+        if out_drain_rev > 0:
+            doc["drain_rev"] = out_drain_rev
+        if norm_drains:
+            doc["unresolved_drains"] = norm_drains
+        if merged_floor > 0:
+            doc["generation_floor"] = merged_floor
+        if merged_sup > 0:
+            doc["superseded_generation"] = merged_sup
+        if merged_sup_rev > 0:
+            doc["sup_rev"] = merged_sup_rev
+        if merged_sup_unk:
+            doc["supersede_active_grant"] = True
+        if merged_sup_rev == 0 and merged_sup_unk and merged_sup_id:
+            doc["sup_id"] = merged_sup_id
+        if out_acks:
+            doc["acks_sup_ids"] = out_acks
+        if entering_generation_min is not None and int(entering_generation_min) > 0:
+            doc["entering_generation_min"] = int(entering_generation_min)
+        if entry_token and _validate_sup_id(entry_token):
+            doc["entry_token"] = entry_token
+        payload = json.dumps(doc, allow_nan=False, ensure_ascii=True)
+        last_exc: Exception | None = None
+        try:
+            _stop_pending_path.parent.mkdir(parents=True, exist_ok=True)
+            fd, tmp = tempfile.mkstemp(prefix="stop_pending.", suffix=".tmp", dir=str(_stop_pending_path.parent))
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                    fh.write(payload)
+                    fh.flush()
+                    os.fsync(fh.fileno())
+                os.replace(tmp, _stop_pending_path)
+            except BaseException:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+                raise
+            return None
+        except Exception as exc:
+            last_exc = exc
+        try:
+            _stop_pending_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(_stop_pending_path, "w", encoding="utf-8") as fh:
+                fh.write(payload)
+                fh.flush()
+                os.fsync(fh.fileno())
+            return None
+        except Exception as exc2:
+            err = exc2 or last_exc
+            return f"stop_pending: {type(err).__name__}: {err}"
+
+    def _mark_stop_pending(
+        reason: str,
+        *,
+        unresolved_drains: list[dict[str, Any]] | None = None,
+        drain_rev: int | None = None,
+        sup_rev: int | None = None,
+        generation_floor: int | None = None,
+        superseded_generation: int | None = None,
+        supersede_active_grant: bool = False,
+        clear_supersede_active_grant: bool = False,
+        reset_floors: bool = False,
+        replace_drains: bool = False,
+        entering_generation_min: int | None = None,
+        sup_id: str = "",
+        acks_sup_ids: list[str] | None = None,
+        entry_token: str = "",
+        is_stop: bool = True,
+    ) -> tuple[int, str | None]:
+        with _stop_health_lock:
+            _stop_pending_state["active"] = True
+            _stop_pending_state["gen"] = int(_stop_pending_state["gen"]) + 1
+            if is_stop:
+                _stop_pending_state["stop_epoch"] = int(_stop_pending_state["stop_epoch"]) + 1
+            _stop_pending_state["reason"] = str(reason)
+            if drain_rev is not None:
+                _stop_health["drain_rev"] = int(drain_rev) if reset_floors else max(int(_stop_health.get("drain_rev") or 0), int(drain_rev))
+            if reset_floors:
+                if generation_floor is not None:
+                    _stop_health["generation_floor"] = int(generation_floor)
+                if superseded_generation is not None:
+                    _stop_health["superseded_generation"] = int(superseded_generation)
+                _stop_health["sup_rev"] = int(sup_rev or 0)
+                _stop_health["supersede_active_grant"] = bool(supersede_active_grant)
+                _stop_health["sup_id"] = sup_id if (int(sup_rev or 0) == 0 and supersede_active_grant) else ""
+                _stop_health["acks_sup_ids"] = []
+            else:
+                if generation_floor is not None:
+                    _stop_health["generation_floor"] = max(int(_stop_health.get("generation_floor") or 0), int(generation_floor))
+                if superseded_generation is not None:
+                    _stop_health["superseded_generation"] = max(int(_stop_health.get("superseded_generation") or 0), int(superseded_generation))
+                if clear_supersede_active_grant and not supersede_active_grant:
+                    _stop_health["sup_rev"] = max(int(_stop_health.get("sup_rev") or 0), int(sup_rev or 0))
+                    _stop_health["supersede_active_grant"] = False
+                    _stop_health["sup_id"] = ""
+                    _stop_health["acks_sup_ids"] = _dedupe_sup_ids(acks_sup_ids)
+                elif sup_rev is not None or supersede_active_grant:
+                    acked_list = _dedupe_sup_ids(_stop_health.get("acks_sup_ids")) if (int(_stop_health.get("sup_rev") or 0) > 0 and not _stop_health.get("supersede_active_grant")) else []
+                    next_sr, next_unk, next_sid = _reconcile_sup_state([
+                        (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant")), str(_stop_health.get("sup_id") or "")),
+                        (int(sup_rev or 0), bool(supersede_active_grant), sup_id),
+                    ], set(acked_list))
+                    _stop_health["sup_rev"] = next_sr
+                    _stop_health["supersede_active_grant"] = next_unk
+                    _stop_health["sup_id"] = next_sid
+                    if next_unk:
+                        _stop_health["acks_sup_ids"] = []
+                    elif next_sr > 0 and acks_sup_ids and not (entering_generation_min is not None and int(entering_generation_min) > 0) and not bool(entry_token):
+                        _stop_health["acks_sup_ids"] = _dedupe_sup_ids(acked_list, acks_sup_ids)
+            gen = int(_stop_pending_state["gen"])
+            marker_err = _write_stop_pending_locked(
+                reason,
+                unresolved_drains=unresolved_drains,
+                generation_floor=generation_floor,
+                superseded_generation=superseded_generation,
+                supersede_active_grant=supersede_active_grant,
+                clear_supersede_active_grant=clear_supersede_active_grant,
+                drain_rev=drain_rev,
+                sup_rev=sup_rev,
+                reset_floors=reset_floors,
+                replace_drains=replace_drains,
+                entering_generation_min=entering_generation_min,
+                sup_id=sup_id,
+                acks_sup_ids=acks_sup_ids,
+                entry_token=entry_token,
+            )
+            if marker_err and is_stop:
+                hm = _read_health_meta_locked()
+                if hm["err"] is None:
+                    if hm["exists"]:
+                        _stop_health["generation_floor"] = max(int(_stop_health.get("generation_floor") or 0), hm["generation_floor"])
+                        _stop_health["superseded_generation"] = max(int(_stop_health.get("superseded_generation") or 0), hm["superseded_generation"])
+                        d_sources: list[tuple[int, list[dict[str, str]]]] = []
+                        mem_rev = int(_stop_health.get("drain_rev") or 0)
+                        mem_drains = _normalize_drain_items(_stop_health.get("unresolved_drains"))
+                        if mem_rev > 0 or mem_drains:
+                            d_sources.append((mem_rev, mem_drains))
+                        if hm["drain_rev"] > 0 or hm["drains"]:
+                            d_sources.append((hm["drain_rev"], hm["drains"]))
+                        if d_sources:
+                            d_rev, d_items = _reconcile_drains_by_rev(d_sources)
+                            _stop_health["drain_rev"] = d_rev
+                            _stop_health["unresolved_drains"] = d_items
+                        hm_acked = hm["acks_sup_ids"] if (int(hm["sup_rev"]) > 0 and not hm["supersede_active_grant"]) else []
+                        mem_acked = list(_stop_health.get("acks_sup_ids") or []) if (int(_stop_health.get("sup_rev") or 0) > 0 and not _stop_health.get("supersede_active_grant")) else []
+                        acked_ids = _dedupe_sup_ids(hm_acked, mem_acked)
+                        next_sr, next_unk, next_sid = _reconcile_sup_state([
+                            (int(hm["sup_rev"]), bool(hm["supersede_active_grant"]), str(hm["sup_id"])),
+                            (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant")), str(_stop_health.get("sup_id") or "")),
+                        ], set(acked_ids))
+                        _stop_health["sup_rev"] = next_sr
+                        _stop_health["supersede_active_grant"] = next_unk
+                        _stop_health["sup_id"] = next_sid
+                        _stop_health["acks_sup_ids"] = [] if next_unk else acked_ids
+                    cur = {k: list(v) for k, v in (_stop_health.get("stage_errors") or {}).items()}
+                    cur["stop_health"] = list(dict.fromkeys([*(cur.get("stop_health") or []), marker_err]))
+                    _stop_health["stage_errors"] = cur
+                    _stop_health["errors"] = [e for k in sorted(cur) for e in cur[k]]
+                    _stop_health["incomplete"] = True
+                    try:
+                        _persist_stop_health_locked()
+                    except Exception:
+                        pass
+            return gen, marker_err
+
+    def _clear_stop_pending_locked(*, pending_gen: int | None = None) -> None:
+        if pending_gen is not None and pending_gen != int(_stop_pending_state["gen"]):
+            return
+        try:
+            _stop_pending_path.unlink()
+        except FileNotFoundError:
+            pass
+        _stop_pending_state["active"] = False
+        _stop_pending_state["reason"] = None
+
+    def _validate_persisted_safe_mode(sm_raw: Any) -> tuple[bool, list[str]]:
+        is_active, schema_errs, drain_msgs = _validate_persisted_safe_mode_schema(sm_raw)
+        return is_active, [*schema_errs, *drain_msgs]
+
+    def _load_stop_health() -> dict[str, Any]:
+        stage_map: dict[str, list[str]] = {}
+        hm_stage_map: dict[str, list[str]] = {}
+        hm_valid = False
+        hm_drain_rev = 0
+        hm_sup_rev = 0
+        hm_sup_unk = False
+        hm_sup_id = ""
+        hm_acks_sup_ids: list[str] = []
+        hm_drains: list[dict[str, str]] = []
+        sm_valid_snap = False
+        sm_drain_rev = 0
+        sm_entry_token = ""
+        sm_acks_sup_ids: list[str] = []
+        sm_drains: list[dict[str, str]] = []
+        sm_valid_drain_msgs: list[str] = []
+        drain_sources: list[tuple[int, list[dict[str, str]]]] = []
+        unstamped_sm: list[dict[str, str]] = []
+        gen_floor = 0
+        sup_gen = 0
+        try:
+            sh_exists = _stop_health_path.exists()
+        except OSError as exc:
+            stage_map["stop_health"] = [f"stop_health: stat failed: {type(exc).__name__}: {exc}"]
+            sh_exists = False
+        if sh_exists:
+            try:
+                raw = json.loads(_stop_health_path.read_text(encoding="utf-8"), parse_constant=_reject_non_finite_json)
+                if not isinstance(raw, dict):
+                    raise ValueError("stop_health.json is not an object")
+                _assert_valid_json_tree_srv(raw)
+                missing = [k for k in ("incomplete", "errors", "stage_errors") if k not in raw]
+                if missing:
+                    raise ValueError(f"invalid stop_health.json schema: missing required keys {sorted(missing)}")
+                if type(raw["incomplete"]) is not bool:
+                    raise ValueError("invalid stop_health.json schema: incomplete must be a bool")
+                stage_raw = raw["stage_errors"]
+                if not isinstance(stage_raw, dict):
+                    raise ValueError("invalid stop_health.json schema: stage_errors must be an object")
+                errs_raw = raw["errors"]
+                if not isinstance(errs_raw, list):
+                    raise ValueError("invalid stop_health.json schema: errors must be a list")
+                if "unresolved_drains" in raw and not _validate_drain_list(raw["unresolved_drains"]):
+                    raise ValueError("invalid stop_health.json schema: invalid unresolved_drains")
+                if "drain_rev" in raw:
+                    dr_h = raw["drain_rev"]
+                    if type(dr_h) is not int or dr_h < 0 or dr_h >= _MAX_SM_GEN:
+                        raise ValueError("invalid stop_health.json schema: invalid drain_rev")
+                    hm_drain_rev = dr_h
+                if "sup_rev" in raw:
+                    sr_h = raw["sup_rev"]
+                    if type(sr_h) is not int or sr_h < 0 or sr_h >= _MAX_SUP_REV:
+                        raise ValueError("invalid stop_health.json schema: invalid sup_rev")
+                    hm_sup_rev = sr_h
+                if "generation_floor" in raw:
+                    gf = raw["generation_floor"]
+                    if type(gf) is not int or gf < 0 or gf >= _MAX_SM_GEN:
+                        raise ValueError("invalid stop_health.json schema: invalid generation_floor")
+                    gen_floor = max(gen_floor, gf)
+                if "superseded_generation" in raw:
+                    sg_h = raw["superseded_generation"]
+                    if type(sg_h) is not int or sg_h < 0 or sg_h >= _MAX_SM_GEN:
+                        raise ValueError("invalid stop_health.json schema: invalid superseded_generation")
+                    sup_gen = max(sup_gen, sg_h)
+                if "supersede_active_grant" in raw:
+                    if type(raw["supersede_active_grant"]) is not bool:
+                        raise ValueError("invalid stop_health.json schema: invalid supersede_active_grant")
+                    hm_sup_unk = raw["supersede_active_grant"]
+                if "sup_id" in raw:
+                    if not _validate_sup_id_or_empty(raw["sup_id"]):
+                        raise ValueError("invalid stop_health.json schema: invalid sup_id")
+                    hm_sup_id = raw["sup_id"]
+                if "acks_sup_ids" in raw:
+                    if not _validate_sup_id_list(raw["acks_sup_ids"]):
+                        raise ValueError("invalid stop_health.json schema: invalid acks_sup_ids")
+                    hm_acks_sup_ids = list(raw["acks_sup_ids"])
+                for k, v in stage_raw.items():
+                    vals = [str(e) for e in v] if isinstance(v, list) else ([str(v)] if v else [])
+                    if vals:
+                        hm_stage_map[str(k)] = vals
+                hm_drains = _normalize_drain_items(list(raw.get("unresolved_drains") or []))
+                if not hm_stage_map and (raw.get("incomplete") is True or len(errs_raw) > 0):
+                    hm_stage_map["stop_health"] = (
+                        [str(e) for e in errs_raw]
+                        if errs_raw
+                        else ["stop_health: incomplete STOP"]
+                    )
+                hm_valid = True
+            except Exception as exc:
+                msg = f"stop_health: corrupt stop_health.json: {type(exc).__name__}: {exc}"
+                stage_map["stop_health"] = [msg]
+        sm_path = state_root / "v4_safe_mode.json"
+        try:
+            sm_exists = sm_path.exists()
+        except OSError as exc:
+            stage_map.setdefault("safe_mode", [f"safe_mode: stat failed: {type(exc).__name__}: {exc}"])
+            sm_exists = False
+        if sm_exists:
+            try:
+                sm_raw = json.loads(sm_path.read_text(encoding="utf-8"), parse_constant=_reject_non_finite_json)
+                _assert_valid_json_tree_srv(sm_raw)
+                sm_active, sm_schema_errs, sm_drain_msgs = _validate_persisted_safe_mode_schema(sm_raw)
+                if sm_schema_errs:
+                    existing = list(stage_map.get("safe_mode") or [])
+                    stage_map["safe_mode"] = list(dict.fromkeys([*existing, *sm_schema_errs]))
+                if isinstance(sm_raw, dict):
+                    sg = sm_raw.get("generation")
+                    if type(sg) is int and 0 <= sg < _MAX_SM_GEN:
+                        gen_floor = max(gen_floor, sg)
+                if sm_active and not sm_schema_errs:
+                    sm_valid_snap = True
+                    sm_drain_rev = int(sm_raw["generation"])
+                    sm_entry_token = str(sm_raw.get("entry_token") or "")
+                    sm_acks_sup_ids = list(sm_raw.get("acks_sup_ids") or [])
+                    sm_drains = _normalize_drain_items(sm_raw["drain_errors"])
+                    sm_valid_drain_msgs = list(sm_drain_msgs)
+                elif isinstance(sm_raw, dict) and _validate_drain_list(sm_raw.get("drain_errors")) and sm_raw.get("drain_errors"):
+                    if sm_drain_msgs:
+                        existing = list(stage_map.get("safe_mode") or [])
+                        stage_map["safe_mode"] = list(dict.fromkeys([*existing, *sm_drain_msgs]))
+                    unstamped_sm.extend(_normalize_drain_items(sm_raw["drain_errors"]))
+                if sm_active and not _is_membrane_latched_safe():
+                    mem_existing = list(stage_map.get("membrane") or [])
+                    stage_map["membrane"] = list(dict.fromkeys([
+                        *mem_existing,
+                        "membrane: safe mode active without confirmed stop latch",
+                    ]))
+            except Exception as exc:
+                stage_map.setdefault("safe_mode", [f"safe_mode: corrupt v4_safe_mode.json: {type(exc).__name__}: {exc}"])
+        pm = _read_pending_meta_locked()
+        if hm_valid and (hm_drain_rev > 0 or hm_drains):
+            drain_sources.append((hm_drain_rev, hm_drains))
+        if sm_valid_snap:
+            drain_sources.append((sm_drain_rev, sm_drains))
+        if pm["exists"] and not pm["err"] and pm["drain_rev"] > 0:
+            drain_sources.append((pm["drain_rev"], pm["drains"]))
+        unstamped_all = [
+            *(list(pm["drains"]) if (pm["exists"] and not pm["err"] and pm["drain_rev"] == 0 and pm["drains"]) else []),
+            *unstamped_sm,
+        ]
+        drain_rev, unresolved_drains = _reconcile_drains_by_rev(
+            drain_sources,
+            unstamped_drains=(unstamped_all or None),
+        )
+        sup_entries: list[tuple[int, bool, str]] = []
+        acked_seq: list[str] = []
+        if hm_valid:
+            sup_entries.append((hm_sup_rev, hm_sup_unk, hm_sup_id))
+            if hm_sup_rev > 0 and not hm_sup_unk:
+                acked_seq.extend(hm_acks_sup_ids)
+        if pm["exists"] and not pm["err"]:
+            sup_entries.append((int(pm["sup_rev"]), bool(pm["supersede_active_grant"]), str(pm["sup_id"])))
+            if int(pm["sup_rev"]) > 0 and not pm["supersede_active_grant"]:
+                acked_seq.extend(pm["acks_sup_ids"])
+        if sm_valid_snap:
+            gen_floor = max(gen_floor, sm_drain_rev)
+            sup_gen = max(sup_gen, max(0, sm_drain_rev - 1))
+            pm_et = str(pm.get("entry_token") or "")
+            entry_matched = (
+                (bool(sm_entry_token) and sm_entry_token == pm_et)
+                or (int(pm["entering_generation_min"]) > 0 and sm_drain_rev >= int(pm["entering_generation_min"]))
+            )
+            if "stop_health" not in stage_map and not pm["err"] and sm_acks_sup_ids:
+                acked_seq.extend(sm_acks_sup_ids)
+            if (
+                pm["exists"]
+                and not pm["err"]
+                and pm["reason"] == "global_stop"
+                and entry_matched
+                and "stop_health" not in stage_map
+            ):
+                acked_seq.extend(pm["acks_sup_ids"])
+            sup_entries.append((2 * sm_drain_rev, False, ""))
+        acked_ids_list = _dedupe_sup_ids(acked_seq)
+        sup_rev, sup_unk, sup_id = _reconcile_sup_state(sup_entries, set(acked_ids_list))
+        for k, vals in hm_stage_map.items():
+            if k == "safe_mode" and hm_valid and hm_drain_rev < drain_rev:
+                vals = [v for v in vals if not v.startswith("safe_mode_drain[")]
+            if vals:
+                stage_map[k] = list(dict.fromkeys([*(stage_map.get(k) or []), *vals]))
+        if sm_valid_snap and sm_drain_rev >= drain_rev and sm_valid_drain_msgs:
+            stage_map["safe_mode"] = list(dict.fromkeys([*(stage_map.get("safe_mode") or []), *sm_valid_drain_msgs]))
+        if pm["exists"]:
+            if pm["err"]:
+                stage_map["stop_health"] = list(dict.fromkeys([
+                    *(stage_map.get("stop_health") or []),
+                    pm["err"],
+                ]))
+            else:
+                gen_floor = max(gen_floor, pm["generation_floor"])
+                sup_gen = max(sup_gen, pm["superseded_generation"])
+            if not _is_membrane_latched_safe():
+                mem_existing = list(stage_map.get("membrane") or [])
+                stage_map["membrane"] = list(dict.fromkeys([
+                    *mem_existing,
+                    "membrane: outstanding STOP marker present with unconfirmed stop latch",
+                ]))
+            elif not stage_map:
+                stage_map["stop_health"] = ["stop_health: outstanding STOP did not complete cleanly"]
+        if unresolved_drains:
+            d_msgs = [f"safe_mode_drain[{d['lease_id']}]: {d['error']}" for d in unresolved_drains]
+            stage_map["safe_mode"] = list(dict.fromkeys([*(stage_map.get("safe_mode") or []), *d_msgs]))
+        flat = [e for k in sorted(stage_map) for e in stage_map[k]]
+        return {
+            "incomplete": bool(flat),
+            "errors": flat,
+            "stage_errors": stage_map,
+            "unresolved_drains": unresolved_drains,
+            "drain_rev": drain_rev,
+            "sup_rev": sup_rev,
+            "sup_id": sup_id,
+            "acks_sup_ids": [] if sup_unk else acked_ids_list,
+            "generation_floor": gen_floor,
+            "superseded_generation": sup_gen,
+            "supersede_active_grant": sup_unk,
+        }
+
+    _stop_health: dict[str, Any] = _load_stop_health()
+
+    def _get_stop_health() -> dict[str, Any]:
+        with _stop_health_lock:
+            incomplete = bool(_stop_health.get("incomplete"))
+            errors = list(_stop_health.get("errors") or [])
+            stage_errors = {k: list(v) for k, v in (_stop_health.get("stage_errors") or {}).items()}
+            try:
+                pending_live = bool(_stop_pending_state["active"]) or int(_stop_pending_state["in_flight_stops"]) > 0 or _stop_pending_path.exists()
+            except OSError:
+                pending_live = True
+            if pending_live:
+                incomplete = True
+                if not errors:
+                    errors = ["stop_health: STOP in progress or pending completion"]
+            return {"incomplete": incomplete, "errors": errors, "stage_errors": stage_errors}
+
+    def _persist_stop_health_locked() -> None:
+        _stop_health_path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(prefix="stop_health.", suffix=".tmp", dir=str(_stop_health_path.parent))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                json.dump(_stop_health, fh, indent=2, allow_nan=False, ensure_ascii=True)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp, _stop_health_path)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
+
+    def _merge_stop_health(
+        *,
+        executed_stages: set[str],
+        stage_errors: dict[str, list[str]],
+        stop_latched: bool | None = None,
+        pending_gen: int | None = None,
+        unresolved_drains: list[dict[str, Any]] | None = None,
+        drain_rev: int | None = None,
+        sup_rev: int | None = None,
+        generation_floor: int | None = None,
+        superseded_generation: int | None = None,
+        supersede_active_grant: bool = False,
+        clear_supersede_active_grant: bool = False,
+        reset_floors: bool = False,
+        unresolved_drains_authoritative: bool = False,
+        sup_id: str = "",
+        acks_sup_ids: list[str] | None = None,
+    ) -> tuple[bool, list[str]]:
+        with _stop_health_lock:
+            merge_extra_acks = (
+                list(acks_sup_ids)
+                if (clear_supersede_active_grant and not supersede_active_grant and acks_sup_ids)
+                else None
+            )
+            meta = _read_durable_stop_meta_locked(extra_acked_sup_ids=merge_extra_acks)
+            cur: dict[str, list[str]] = {k: list(v) for k, v in (_stop_health.get("stage_errors") or {}).items()}
+            for st in executed_stages:
+                errs = [str(e) for e in (stage_errors.get(st) or [])]
+                if errs:
+                    cur[st] = errs
+                else:
+                    cur.pop(st, None)
+            if reset_floors:
+                if generation_floor is not None:
+                    _stop_health["generation_floor"] = int(generation_floor)
+                if superseded_generation is not None:
+                    _stop_health["superseded_generation"] = int(superseded_generation)
+            else:
+                if generation_floor is not None:
+                    _stop_health["generation_floor"] = max(int(_stop_health.get("generation_floor") or 0), meta["generation_floor"], int(generation_floor))
+                if superseded_generation is not None:
+                    _stop_health["superseded_generation"] = max(int(_stop_health.get("superseded_generation") or 0), meta["superseded_generation"], int(superseded_generation))
+            newer_pending = pending_gen is not None and pending_gen != int(_stop_pending_state["gen"])
+            auth_clear_sup = bool(clear_supersede_active_grant and not supersede_active_grant and not newer_pending)
+            if reset_floors:
+                _stop_health["sup_rev"] = int(sup_rev or 0)
+                _stop_health["supersede_active_grant"] = bool(supersede_active_grant)
+                _stop_health["sup_id"] = sup_id if (int(sup_rev or 0) == 0 and supersede_active_grant) else ""
+                _stop_health["acks_sup_ids"] = []
+            elif auth_clear_sup:
+                _stop_health["sup_rev"] = max(int(_stop_health.get("sup_rev") or 0), int(meta["sup_rev"]), int(sup_rev or 0))
+                _stop_health["supersede_active_grant"] = False
+                _stop_health["sup_id"] = ""
+                _stop_health["acks_sup_ids"] = _dedupe_sup_ids(acks_sup_ids)
+            else:
+                sup_entries: list[tuple[int, bool, str]] = list(meta["sup_entries"])
+                if sup_rev is not None or supersede_active_grant:
+                    sup_entries.append((int(sup_rev or 0), bool(supersede_active_grant), sup_id))
+                acked_ids_eff = (
+                    _dedupe_sup_ids(meta["acked_sup_ids"], acks_sup_ids)
+                    if (clear_supersede_active_grant and not supersede_active_grant)
+                    else meta["acked_sup_ids"]
+                )
+                next_sr, next_unk, next_sid = _reconcile_sup_state(sup_entries, set(acked_ids_eff))
+                _stop_health["sup_rev"] = next_sr
+                _stop_health["supersede_active_grant"] = next_unk
+                _stop_health["sup_id"] = next_sid
+                if next_unk:
+                    _stop_health["acks_sup_ids"] = []
+                elif next_sr > 0:
+                    _stop_health["acks_sup_ids"] = _dedupe_sup_ids(acked_ids_eff, _stop_health.get("acks_sup_ids"), acks_sup_ids)
+            if "safe_mode" not in executed_stages:
+                sources: list[tuple[int, list[dict[str, str]]]] = []
+                if meta["drain_rev"] > 0 or meta["drains"]:
+                    sources.append((int(meta["drain_rev"]), list(meta["drains"])))
+                if unresolved_drains is not None or drain_rev is not None:
+                    sources.append((
+                        int(drain_rev if drain_rev is not None else meta["drain_rev"]),
+                        _normalize_drain_items(list(unresolved_drains or [])),
+                    ))
+                next_rev, merged_drains = _reconcile_drains_by_rev(sources)
+                _stop_health["drain_rev"] = next_rev
+                _stop_health["unresolved_drains"] = merged_drains
+                if merged_drains:
+                    d_msgs = [f"safe_mode_drain[{d['lease_id']}]: {d['error']}" for d in merged_drains]
+                    cur["safe_mode"] = list(dict.fromkeys([*(cur.get("safe_mode") or []), *d_msgs]))
+            else:
+                if unresolved_drains is not None and unresolved_drains_authoritative and not meta["errs"] and not newer_pending:
+                    _stop_health["unresolved_drains"] = _normalize_drain_items(unresolved_drains)
+                    _stop_health["drain_rev"] = int(drain_rev or 0) if reset_floors else max(int(_stop_health.get("drain_rev") or 0), int(meta["drain_rev"]), int(drain_rev or 0))
+                else:
+                    sources = []
+                    if meta["drain_rev"] > 0 or meta["drains"]:
+                        sources.append((int(meta["drain_rev"]), list(meta["drains"])))
+                    if unresolved_drains is not None or drain_rev is not None:
+                        sources.append((
+                            int(drain_rev if drain_rev is not None else meta["drain_rev"]),
+                            _normalize_drain_items(list(unresolved_drains or [])),
+                        ))
+                    next_rev, merged_drains = _reconcile_drains_by_rev(sources)
+                    _stop_health["drain_rev"] = next_rev
+                    _stop_health["unresolved_drains"] = merged_drains
+            if meta["pending_err"]:
+                cur["stop_health"] = list(dict.fromkeys([*(cur.get("stop_health") or []), meta["pending_err"]]))
+            if meta["health_err"]:
+                cur["stop_health"] = list(dict.fromkeys([*(cur.get("stop_health") or []), meta["health_err"]]))
+            flat = [e for k in sorted(cur) for e in cur[k]]
+            _stop_health["stage_errors"] = cur
+            _stop_health["errors"] = flat
+            _stop_health["incomplete"] = bool(flat)
+            if meta["health_err"]:
+                _stop_health["incomplete"] = True
+                if (
+                    _stop_health.get("unresolved_drains")
+                    or int(_stop_health.get("drain_rev") or 0) > 0
+                    or int(_stop_health.get("sup_rev") or 0) > 0
+                    or int(_stop_health.get("generation_floor") or 0) > 0
+                    or int(_stop_health.get("superseded_generation") or 0) > 0
+                    or _stop_health.get("supersede_active_grant")
+                ):
+                    _write_stop_pending_locked(
+                        "stop_health_unreadable",
+                        unresolved_drains=_stop_health.get("unresolved_drains"),
+                        generation_floor=int(_stop_health.get("generation_floor") or 0),
+                        superseded_generation=int(_stop_health.get("superseded_generation") or 0),
+                        supersede_active_grant=bool(_stop_health.get("supersede_active_grant")),
+                        clear_supersede_active_grant=auth_clear_sup,
+                        drain_rev=int(_stop_health.get("drain_rev") or 0),
+                        sup_rev=int(_stop_health.get("sup_rev") or 0),
+                        reset_floors=reset_floors,
+                        sup_id=str(_stop_health.get("sup_id") or ""),
+                        acks_sup_ids=(list(_stop_health.get("acks_sup_ids") or []) if (not _stop_health.get("supersede_active_grant") and int(_stop_health.get("sup_rev") or 0) > 0) else None),
+                    )
+                return True, list(_stop_health["errors"])
+            try:
+                _persist_stop_health_locked()
+                if (
+                    not _stop_health["incomplete"]
+                    and (stop_latched is None or stop_latched is True)
+                    and not newer_pending
+                    and int(_stop_pending_state["in_flight_stops"]) <= 1
+                ):
+                    _clear_stop_pending_locked(pending_gen=pending_gen)
+                elif (
+                    unresolved_drains_authoritative
+                    and not meta["errs"]
+                    and not newer_pending
+                    and (bool(_stop_pending_state["active"]) or meta["pending_exists"])
+                ):
+                    sync_err = _write_stop_pending_locked(
+                        str(_stop_pending_state.get("reason") or "stop_incomplete"),
+                        unresolved_drains=_stop_health.get("unresolved_drains"),
+                        generation_floor=int(_stop_health.get("generation_floor") or 0),
+                        superseded_generation=int(_stop_health.get("superseded_generation") or 0),
+                        supersede_active_grant=bool(_stop_health.get("supersede_active_grant")),
+                        clear_supersede_active_grant=auth_clear_sup,
+                        drain_rev=int(_stop_health.get("drain_rev") or 0),
+                        sup_rev=int(_stop_health.get("sup_rev") or 0),
+                        reset_floors=reset_floors,
+                        replace_drains=True,
+                        sup_id=str(_stop_health.get("sup_id") or ""),
+                        acks_sup_ids=(list(_stop_health.get("acks_sup_ids") or []) if (not _stop_health.get("supersede_active_grant") and int(_stop_health.get("sup_rev") or 0) > 0) else None),
+                    )
+                    if sync_err:
+                        cur["stop_health"] = list(dict.fromkeys([*cur.get("stop_health", []), sync_err]))
+                        flat = [e for k in sorted(cur) for e in cur[k]]
+                        _stop_health["stage_errors"] = cur
+                        _stop_health["errors"] = flat
+                        _stop_health["incomplete"] = True
+            except Exception as exc:
+                msg = f"stop_health: persist failed: {type(exc).__name__}: {exc}"
+                cur["stop_health"] = [*cur.get("stop_health", []), msg]
+                flat = [e for k in sorted(cur) for e in cur[k]]
+                _stop_health["stage_errors"] = cur
+                _stop_health["errors"] = flat
+                _stop_health["incomplete"] = True
+                if (
+                    _stop_health.get("unresolved_drains")
+                    or int(_stop_health.get("drain_rev") or 0) > 0
+                    or int(_stop_health.get("sup_rev") or 0) > 0
+                    or int(_stop_health.get("generation_floor") or 0) > 0
+                    or int(_stop_health.get("superseded_generation") or 0) > 0
+                    or _stop_health.get("supersede_active_grant")
+                ):
+                    _write_stop_pending_locked(
+                        "persist_failed",
+                        unresolved_drains=_stop_health.get("unresolved_drains"),
+                        generation_floor=int(_stop_health.get("generation_floor") or 0),
+                        superseded_generation=int(_stop_health.get("superseded_generation") or 0),
+                        supersede_active_grant=bool(_stop_health.get("supersede_active_grant")),
+                        clear_supersede_active_grant=auth_clear_sup,
+                        drain_rev=int(_stop_health.get("drain_rev") or 0),
+                        sup_rev=int(_stop_health.get("sup_rev") or 0),
+                        reset_floors=reset_floors,
+                        replace_drains=(unresolved_drains_authoritative and not meta["errs"] and not newer_pending),
+                        sup_id=str(_stop_health.get("sup_id") or ""),
+                        acks_sup_ids=(list(_stop_health.get("acks_sup_ids") or []) if (not _stop_health.get("supersede_active_grant") and int(_stop_health.get("sup_rev") or 0) > 0) else None),
+                    )
+            return bool(_stop_health["incomplete"]), list(_stop_health["errors"])
+
+    def _persist_clean_stop_health_keep_pending(
+        *,
+        generation_floor: int | None = None,
+        superseded_generation: int | None = None,
+        reset_floors: bool = False,
+    ) -> list[str]:
+        with _stop_health_lock:
+            prev_drains = _normalize_drain_items(_stop_health.get("unresolved_drains"))
+            prev_drain_rev = int(_stop_health.get("drain_rev") or 0)
+            prev_sup_rev = int(_stop_health.get("sup_rev") or 0)
+            prev_floor = int(_stop_health.get("generation_floor") or 0)
+            prev_sup = int(_stop_health.get("superseded_generation") or 0)
+            prev_sup_unk = bool(_stop_health.get("supersede_active_grant"))
+            prev_sup_id = str(_stop_health.get("sup_id") or "")
+            prev_acks_sup_ids = list(_stop_health.get("acks_sup_ids") or [])
+            if reset_floors:
+                gen_floor = int(generation_floor or 0)
+                sup_gen = int(superseded_generation or 0)
+            else:
+                gen_floor = max(prev_floor, int(generation_floor or 0))
+                sup_gen = max(prev_sup, int(superseded_generation or 0))
+            _stop_health["stage_errors"] = {}
+            _stop_health["errors"] = []
+            _stop_health["incomplete"] = False
+            _stop_health["unresolved_drains"] = []
+            _stop_health["drain_rev"] = 0 if reset_floors else prev_drain_rev
+            _stop_health["sup_rev"] = 0 if reset_floors else max(prev_sup_rev, 2 * gen_floor)
+            _stop_health["generation_floor"] = gen_floor
+            _stop_health["superseded_generation"] = sup_gen
+            _stop_health["supersede_active_grant"] = False
+            _stop_health["sup_id"] = ""
+            _stop_health["acks_sup_ids"] = []
+            try:
+                _persist_stop_health_locked()
+                return []
+            except Exception as exc:
+                msg = f"stop_health: clear persist failed: {type(exc).__name__}: {exc}"
+                fallback_floor = gen_floor if reset_floors else max(prev_floor, gen_floor)
+                fallback_sup = sup_gen if reset_floors else max(prev_sup, sup_gen)
+                fallback_drain_rev = 0 if reset_floors else prev_drain_rev
+                fallback_sup_rev = 0 if reset_floors else prev_sup_rev
+                _stop_health["stage_errors"] = {"stop_health": [msg]}
+                _stop_health["errors"] = [msg]
+                _stop_health["incomplete"] = True
+                _stop_health["unresolved_drains"] = prev_drains
+                _stop_health["drain_rev"] = fallback_drain_rev
+                _stop_health["sup_rev"] = fallback_sup_rev
+                _stop_health["generation_floor"] = fallback_floor
+                _stop_health["superseded_generation"] = fallback_sup
+                _stop_health["supersede_active_grant"] = prev_sup_unk
+                _stop_health["sup_id"] = prev_sup_id
+                _stop_health["acks_sup_ids"] = prev_acks_sup_ids
+                _write_stop_pending_locked(
+                    "clear_stop_failed",
+                    unresolved_drains=prev_drains,
+                    generation_floor=fallback_floor,
+                    superseded_generation=fallback_sup,
+                    supersede_active_grant=prev_sup_unk,
+                    drain_rev=fallback_drain_rev,
+                    sup_rev=fallback_sup_rev,
+                    reset_floors=reset_floors,
+                    sup_id=prev_sup_id,
+                    acks_sup_ids=(prev_acks_sup_ids if (fallback_sup_rev > 0 and not prev_sup_unk) else None),
+                )
+                return [msg]
+
+    def _finalize_clear_stop_pending(expected_gen: int, expected_stop_epoch: int) -> list[str]:
+        with _stop_health_lock:
+            if (
+                int(_stop_pending_state["in_flight_stops"]) > 0
+                or expected_stop_epoch != int(_stop_pending_state["stop_epoch"])
+                or expected_gen != int(_stop_pending_state["gen"])
+            ):
+                msg = "stop_health: concurrent STOP intervened during clear-stop"
+                cur = {k: list(v) for k, v in (_stop_health.get("stage_errors") or {}).items()}
+                cur["stop_health"] = list(dict.fromkeys([*cur.get("stop_health", []), msg]))
+                _stop_health["stage_errors"] = cur
+                _stop_health["errors"] = [e for k in sorted(cur) for e in cur[k]]
+                _stop_health["incomplete"] = True
+                return [msg]
+            try:
+                _clear_stop_pending_locked(pending_gen=expected_gen)
+                return []
+            except OSError as exc:
+                msg = f"stop_pending: clear unlink failed: {type(exc).__name__}: {exc}"
+                pm = _read_pending_meta_locked()
+                unstamped_pm = list(pm["drains"]) if (pm["drain_rev"] == 0 and pm["drains"]) else None
+                drain_sources = [
+                    (int(_stop_health.get("drain_rev") or 0), _normalize_drain_items(_stop_health.get("unresolved_drains"))),
+                ]
+                if pm["drain_rev"] > 0:
+                    drain_sources.append((int(pm["drain_rev"]), list(pm["drains"])))
+                next_rev, merged_drains = _reconcile_drains_by_rev(drain_sources, unstamped_drains=unstamped_pm)
+                acked_seq: list[str] = []
+                if int(_stop_health.get("sup_rev") or 0) > 0 and not _stop_health.get("supersede_active_grant"):
+                    acked_seq.extend(_stop_health.get("acks_sup_ids") or [])
+                if pm["exists"] and not pm["err"] and int(pm["sup_rev"]) > 0 and not pm["supersede_active_grant"]:
+                    acked_seq.extend(pm["acks_sup_ids"])
+                acked_ids_list = _dedupe_sup_ids(acked_seq)
+                next_sr, next_unk, next_sid = _reconcile_sup_state([
+                    (int(_stop_health.get("sup_rev") or 0), bool(_stop_health.get("supersede_active_grant")), str(_stop_health.get("sup_id") or "")),
+                    (int(pm["sup_rev"]), bool(pm["supersede_active_grant"]), str(pm["sup_id"])),
+                ], set(acked_ids_list))
+                _stop_health["drain_rev"] = next_rev
+                _stop_health["unresolved_drains"] = merged_drains
+                _stop_health["generation_floor"] = max(int(_stop_health.get("generation_floor") or 0), pm["generation_floor"])
+                _stop_health["superseded_generation"] = max(int(_stop_health.get("superseded_generation") or 0), pm["superseded_generation"])
+                _stop_health["sup_rev"] = next_sr
+                _stop_health["supersede_active_grant"] = next_unk
+                _stop_health["sup_id"] = next_sid
+                _stop_health["acks_sup_ids"] = [] if next_unk else acked_ids_list
+                cur = {k: list(v) for k, v in (_stop_health.get("stage_errors") or {}).items()}
+                cur["stop_health"] = list(dict.fromkeys([*cur.get("stop_health", []), msg]))
+                _stop_health["stage_errors"] = cur
+                _stop_health["errors"] = [e for k in sorted(cur) for e in cur[k]]
+                _stop_health["incomplete"] = True
+                return [msg]
 
     @app.middleware("http")
     async def security_gate(request: Request, call_next):
@@ -561,8 +2013,18 @@ def create_app(
                                     "/api/harmonia/rotation", "/api/harmonia/override", "/api/harmonia/wind-down",
                                     "/api/system/graceful-exit", "/api/harmonia/intent",
                                     "/api/harmonia/intent/close", "/api/harmonia/intent/readback")
-                              or p.startswith(("/api/ops/", "/api/play/", "/api/circles/", "/api/audio/", "/api/voice/")))
-        if p.startswith("/api/"):
+                              or p.startswith(("/api/ops/", "/api/play/", "/api/circles/", "/api/audio/", "/api/voice/", "/api/v4/phone/")))
+        if p.startswith("/api/v4/phone/"):
+            try:
+                from scaffold.coordinator.routes_phone import PhoneHttpError, read_bounded_body, verify_phone_request
+                raw_body = await read_bounded_body(request)
+                verify_phone_request(request, phone_auth_ctx, raw_body)
+            except PhoneHttpError as exc:
+                return JSONResponse(status_code=exc.status_code, content={"ok": False, "detail": exc.detail, "error_code": exc.error_code}, headers={"Cache-Control": "no-store, private"})
+            except HTTPException as exc:
+                ec = "auth_invalid" if exc.status_code == 401 else "policy_forbidden" if exc.status_code == 403 else "invalid_request" if exc.status_code == 400 else "http_error"
+                return JSONResponse(status_code=exc.status_code, content={"ok": False, "detail": exc.detail, "error_code": ec}, headers={"Cache-Control": "no-store, private"})
+        elif p.startswith("/api/"):
             try:
                 _check_origin(request)
                 _check_token(request)
@@ -733,6 +2195,20 @@ def create_app(
                 hdrs = {k: v for k, v in resp.headers.items() if k.lower() != "content-length"}
                 return HTMLResponse(content=patched, headers=hdrs)
         return resp
+
+    @app.get("/world-lite", response_class=HTMLResponse)
+    async def serve_world_lite_ui(request: Request):
+        # Stripped-down zero-WebGL CPU-only 2.5D / 2D World Tree.
+        live_csp = (
+            "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
+            "connect-src 'self'; font-src data:; img-src data: blob:; "
+            "base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'"
+        )
+        return _serve_page(
+            request, Path(__file__).resolve().parents[2] / "client" / "WorldTree.lite.html", "/world-lite", "WorldTree.lite.html not built",
+            live_csp,
+            re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">'),
+        )
 
     @app.get("/api/world/telemetry-session")
     def world_telemetry_session(request: Request):
@@ -1444,10 +2920,95 @@ def create_app(
             _check_private_control(request, ticket)
         if kind == "wind_down":
             return await _change_anchor(request, ticket, lambda m: m.override("wind_down", actor=actor))
-        if actor == "user" and isinstance(body, dict) and body.get("kind") == "stop":
-            _f17_gates.close_motion("harmonia_stop")  # F17 B17: before override, which can raise
-            voice_ctrl.barge_in_stop()
-            hub.publish({"type": "stop", "result": {"ok": True, "stopped": True, "override": "stop"}})
+        is_stop = isinstance(body, dict) and body.get("kind") == "stop"
+        if is_stop:
+            if actor != "user":
+                raise HTTPException(status_code=403, detail="M3: HIVE cannot invoke user stop override")
+            with _stop_health_lock:
+                _stop_pending_state["in_flight_stops"] = int(_stop_pending_state["in_flight_stops"]) + 1
+            _stop_dec = False
+            try:
+                with _stop_transition_lock:
+                    _f17_gates.close_motion("harmonia_stop")  # F17 B17: before override, which can raise
+                    sup_gen, sup_unk, sup_rev, sup_id, meta_errs = _begin_non_global_stop_meta()
+                    pending_gen, marker_err = _mark_stop_pending(
+                        "harmonia_stop",
+                        generation_floor=sup_gen,
+                        superseded_generation=sup_gen,
+                        sup_rev=sup_rev,
+                        supersede_active_grant=sup_unk,
+                        sup_id=sup_id,
+                        is_stop=True,
+                    )
+                    stage_errors: list[str] = []
+                    res: dict[str, Any] = {"ok": False, "override": "stop", "stopped": False}
+                    try:
+                        voice_ctrl.barge_in_stop()
+                    except Exception as exc:
+                        stage_errors.append(f"voice_stop: {type(exc).__name__}: {exc}")
+                    try:
+                        m = open_membrane()
+                        try:
+                            res = m.override(body.get("kind", ""), body.get("provenance_id"), rule_id=body.get("rule_id"), actor=actor)
+                        finally:
+                            try:
+                                m.close()
+                            except Exception as close_exc:
+                                stage_errors.append(f"membrane_close: {type(close_exc).__name__}: {close_exc}")
+                    except Exception as exc:
+                        stage_errors.append(f"membrane_stop: {type(exc).__name__}: {exc}")
+                    latched = bool(res.get("stop_latched")) or _is_membrane_latched_safe()
+                    if not latched:
+                        stage_errors.append("membrane: stop latch not confirmed")
+                    # M4: Stop halts active running batches immediately; never skip shutdown stages on any membrane failure.
+                    stages = _complete_stop_stages("harmonia_stop", pause_tasks=True)
+                    sh_errs = list(dict.fromkeys([*meta_errs, *([marker_err] if marker_err else [])]))
+                    s_map = {
+                        "membrane": stage_errors,
+                        "stop_health": sh_errs,
+                        **stages["stage_errors_map"],
+                    }
+                    incomplete, all_errors = _merge_stop_health(
+                        executed_stages={"membrane", "pause_tasks", "sensors", "vault_lock", "phone_stop", "stop_health"},
+                        stage_errors=s_map,
+                        stop_latched=latched,
+                        pending_gen=pending_gen,
+                        sup_rev=sup_rev,
+                        generation_floor=sup_gen,
+                        superseded_generation=sup_gen,
+                        supersede_active_grant=sup_unk,
+                        sup_id=sup_id,
+                    )
+                    with _stop_health_lock:
+                        _stop_pending_state["stop_epoch"] = int(_stop_pending_state["stop_epoch"]) + 1
+                        _stop_pending_state["in_flight_stops"] = max(0, int(_stop_pending_state["in_flight_stops"]) - 1)
+                        _stop_dec = True
+            finally:
+                if not _stop_dec:
+                    with _stop_health_lock:
+                        _stop_pending_state["stop_epoch"] = int(_stop_pending_state["stop_epoch"]) + 1
+                        _stop_pending_state["in_flight_stops"] = max(0, int(_stop_pending_state["in_flight_stops"]) - 1)
+            res = {
+                **res,
+                "ok": not incomplete,
+                "incomplete": incomplete,
+                "errors": all_errors,
+                "paused_tasks": stages["paused_tasks"],
+                "sensors": stages["sensors"],
+                "phone_stop": {**stages["phone_stop"], "incomplete": incomplete, "errors": all_errors},
+            }
+            _publish_stop(incomplete)
+            # Events reach every page: no task names. A guest never sees the private person's tasks either.
+            hub.publish({"type": "override", "result": {k: v for k, v in res.items() if k not in ("paused_tasks", "errors", "phone_stop")}})
+            if _is_guest_active():
+                res = _guest_stop(incomplete)
+            if incomplete:
+                return JSONResponse(
+                    status_code=503,
+                    content={**res, "error_code": "incomplete_stop", "detail": "Harmonia STOP shutdown was incomplete"},
+                    headers={"Cache-Control": "no-store"},
+                )
+            return res
         if kind == "go_quiet":
             voice_ctrl.speech_enabled = False
             voice_ctrl.barge_in_stop()
@@ -1458,18 +3019,6 @@ def create_app(
                 voice_ctrl.set_manual_lock(bool(res["manual_lock"]))
             if kind == "speak_again":
                 voice_ctrl.speech_enabled = True
-            if body.get("kind") == "stop":
-                # M4: Stop halts active running batches immediately as well.
-                ts = open_tasks()
-                try:
-                    _cancel_creator_jobs(ts)
-                    for t in ts.list_tasks():
-                        if (t.get("run") or {}).get("state") == "running":
-                            ts.pause_batch(t["id"])
-                finally:
-                    ts.close()
-                _kill_sensors_safe("harmonia_stop")
-                _lock_f13_vaults_safe("harmonia_stop")
             hub.publish({"type": "override", "result": res})
             return res
         except PermissionError as exc:
@@ -1552,21 +3101,313 @@ def create_app(
         except (PermissionError, ValueError) as exc:
             raise HTTPException(400, "The session intent could not be closed.") from exc
 
+    def _run_phone_stop_hooks() -> dict[str, Any]:
+        stopped_total = 0
+        errors: list[str] = []
+        for _hook in list(_phone_stop_hooks):
+            try:
+                out = _hook()
+                if isinstance(out, dict):
+                    stopped_total += int(out.get("stopped", 0) or 0)
+                    errors.extend(str(e) for e in (out.get("errors") or []))
+                else:
+                    stopped_total += int(out or 0)
+            except Exception as exc:
+                errors.append(f"{type(exc).__name__}: {exc}")
+        return {"stopped_tasks_count": stopped_total, "incomplete": bool(errors), "errors": errors}
+
+    def _publish_stop(incomplete: bool) -> None:
+        """Every open page hears that STOP happened, never which private tasks it paused."""
+        try:
+            hub.publish({"type": "stop", "result": {"ok": not incomplete, "stopped": True, "override": "stop"}})
+        except Exception:
+            pass
+
+    def _guest_stop(incomplete: bool):
+        """A guest may stop everything, but learns nothing about the private person's work."""
+        out = {"ok": not incomplete, "stopped": True, "override": "stop", "model_calls": 0}
+        if not incomplete:
+            return out
+        return JSONResponse(status_code=503, content={**out, "incomplete": True, "error_code": "incomplete_stop",
+                                                      "detail": "STOP shutdown was incomplete"},
+                            headers={"Cache-Control": "no-store"})
+
+    def _complete_stop_stages(reason: str, *, pause_tasks: bool = True) -> dict[str, Any]:
+        pause_errs: list[str] = []
+        sensor_errs: list[str] = []
+        vault_errs: list[str] = []
+        paused: list[str] = []
+        if pause_tasks:
+            try:
+                ts = open_tasks()
+                try:
+                    try:
+                        _cancel_creator_jobs(ts)
+                    except Exception as exc:
+                        pause_errs.append(f"cancel_creator_jobs: {type(exc).__name__}: {exc}")
+                    for t in ts.list_tasks():
+                        if (t.get("run") or {}).get("state") == "running":
+                            tid = str(t.get("id") or "")
+                            try:
+                                ts.pause_batch(tid)
+                                paused.append(tid)
+                            except Exception as exc:
+                                pause_errs.append(f"pause_task[{tid}]: {type(exc).__name__}: {exc}")
+                finally:
+                    try:
+                        ts.close()
+                    except Exception as close_exc:
+                        pause_errs.append(f"tasks_close: {type(close_exc).__name__}: {close_exc}")
+            except Exception as exc:
+                pause_errs.append(f"pause_tasks: {type(exc).__name__}: {exc}")
+        sensor_res = _kill_sensors_safe(reason)
+        if not isinstance(sensor_res, dict) or sensor_res.get("killed") is not True or sensor_res.get("error"):
+            err_msg = sensor_res.get("error") if isinstance(sensor_res, dict) else "invalid sensor response"
+            sensor_errs.append(f"sensors: {err_msg or 'sensor kill failed'}")
+        vault_errs.extend(_lock_f13_vaults_safe(reason))
+        phone_stop_res = _run_phone_stop_hooks()
+        phone_errs = [str(e) for e in (phone_stop_res.get("errors") or [])]
+        stage_map = {
+            "pause_tasks": pause_errs,
+            "sensors": sensor_errs,
+            "vault_lock": vault_errs,
+            "phone_stop": phone_errs,
+        }
+        all_errors = [*pause_errs, *sensor_errs, *vault_errs, *phone_errs]
+        incomplete = bool(all_errors)
+        return {
+            "paused_tasks": paused,
+            "sensors": sensor_res,
+            "phone_stop": {**phone_stop_res, "incomplete": incomplete, "errors": all_errors},
+            "stage_errors_map": stage_map,
+            "incomplete": incomplete,
+            "errors": all_errors,
+        }
+
+    def _execute_global_stop() -> dict[str, Any]:
+        with _stop_health_lock:
+            _stop_pending_state["in_flight_stops"] = int(_stop_pending_state["in_flight_stops"]) + 1
+        _stop_dec = False
+        try:
+            with _stop_transition_lock:
+                _f17_gates.close_motion("global_stop")  # F17 B17: before _do_stop, which can raise
+                with _stop_health_lock:
+                    meta = _read_durable_stop_meta_locked(include_sm=True)
+                carried_drains = list(meta["drains"])
+                floor_unknown = bool(meta["pending_err"] or meta["health_err"])
+                superseded_gen = max(meta["superseded_generation"], meta["generation_floor"], meta["sm_gen"])
+                sup_unk = bool(meta["supersede_active_grant"] or floor_unknown or meta["sm_err"])
+                observed_sup_ids = _dedupe_sup_ids(meta["active_sup_ids"]) if not floor_unknown else []
+                sm_gen_unknown = bool(meta["sm_err"])
+                if floor_unknown or sm_gen_unknown or (meta["supersede_active_grant"] and int(meta["sup_rev"]) == 0):
+                    pre_sup_rev = 0
+                elif sup_unk:
+                    pre_sup_rev = max(int(meta["sup_rev"]), 2 * superseded_gen + 1)
+                else:
+                    pre_sup_rev = int(meta["sup_rev"])
+                pre_sup_id = secrets.token_hex(8) if (pre_sup_rev == 0 and sup_unk) else ""
+                entry_token = secrets.token_hex(8) if not floor_unknown else ""
+                pre_acks = _dedupe_sup_ids(observed_sup_ids, [pre_sup_id] if pre_sup_id else []) if not floor_unknown else None
+                pending_gen, marker_err = _mark_stop_pending(
+                    "global_stop",
+                    unresolved_drains=carried_drains,
+                    drain_rev=int(meta["drain_rev"]),
+                    sup_rev=pre_sup_rev,
+                    generation_floor=superseded_gen,
+                    superseded_generation=superseded_gen,
+                    supersede_active_grant=sup_unk,
+                    entering_generation_min=(
+                        superseded_gen + 1
+                        if (not floor_unknown and not meta["sm_err"] and superseded_gen + 1 < _MAX_SM_GEN)
+                        else None
+                    ),
+                    sup_id=pre_sup_id,
+                    acks_sup_ids=pre_acks,
+                    entry_token=entry_token,
+                    is_stop=True,
+                )
+                next_unresolved: list[dict[str, str]] = list(carried_drains)
+                mem_errs: list[str] = []
+                pause_errs: list[str] = []
+                sm_errs: list[str] = []
+                res: dict[str, Any] = {"ok": False, "override": "stop", "stopped": False}
+                sm_res: dict[str, Any] | None = None
+                do_stop_failed = False
+                try:
+                    res = _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl)
+                    mem_errs.extend(str(e) for e in (res.get("membrane_errors") or []))
+                    pause_errs.extend(str(e) for e in (res.get("pause_errors") or []))
+                except Exception as exc:
+                    do_stop_failed = True
+                    mem_errs.append(f"do_stop: {type(exc).__name__}: {exc}")
+                    try:
+                        m_fb = open_membrane()
+                        try:
+                            res = {**res, **m_fb.override("stop", actor="user")}
+                        finally:
+                            try:
+                                m_fb.close()
+                            except Exception as close_exc:
+                                mem_errs.append(f"membrane_close: {type(close_exc).__name__}: {close_exc}")
+                    except Exception as fb_exc:
+                        mem_errs.append(f"latch_stop: {type(fb_exc).__name__}: {fb_exc}")
+                if not res.get("stop_latched"):
+                    try:
+                        m_chk = open_membrane()
+                        try:
+                            if m_chk.control_state().get("stop_latched"):
+                                res["stop_latched"] = True
+                        finally:
+                            try:
+                                m_chk.close()
+                            except Exception:
+                                pass
+                    except Exception:
+                        pass
+                if not res.get("stop_latched"):
+                    mem_errs.append("membrane: stop latch not confirmed")
+                if floor_unknown:
+                    sm_errs.append("safe_mode: cannot determine generation floor while stop_health/stop_pending is unreadable")
+                else:
+                    sm = _get_v4_safe_mode()
+                    try:
+                        sm_res = sm.enter_safe_mode(
+                            reason="user_stop",
+                            actor="user",
+                            carry_unresolved=carried_drains,
+                            min_generation=superseded_gen,
+                            drain_rev_floor=int(meta["drain_rev"]),
+                            entry_token=(entry_token or None),
+                            acks_sup_ids=(pre_acks or None),
+                        )
+                        if not isinstance(sm_res, dict):
+                            sm_errs.append("safe_mode: invalid safe_mode response")
+                        else:
+                            if sm_res.get("active") is not True:
+                                sm_errs.append("safe_mode: safe mode did not activate")
+                            if sm_res.get("night_jobs_paused") is not True:
+                                sm_errs.append("safe_mode: night jobs not paused")
+                            drain_errs = sm_res.get("drain_errors")
+                            if not _validate_drain_list(drain_errs):
+                                sm_errs.append(f"safe_mode_drain: invalid drain_errors ({drain_errs!r})")
+                            else:
+                                next_unresolved = _normalize_drain_items(drain_errs)
+                                for de in drain_errs:
+                                    sm_errs.append(f"safe_mode_drain[{de['lease_id']}]: {de['error']}")
+                            if sm_res.get("error"):
+                                sm_errs.append(f"safe_mode: {sm_res['error']}")
+                            if "errors" in sm_res and sm_res["errors"] is not None:
+                                se_val = sm_res["errors"]
+                                if not isinstance(se_val, list):
+                                    sm_errs.append(f"safe_mode: {se_val}")
+                                else:
+                                    for se in se_val:
+                                        sm_errs.append(f"safe_mode: {se}")
+                    except Exception as exc:
+                        sm_errs.append(f"safe_mode: {type(exc).__name__}: {exc}")
+                        try:
+                            unpersisted = sm.unresolved_drain_errors()
+                        except Exception:
+                            unpersisted = []
+                        next_unresolved = _normalize_drain_items([*carried_drains, *unpersisted])
+                        for de in next_unresolved:
+                            sm_errs.append(f"safe_mode_drain[{de['lease_id']}]: {de['error']}")
+                stages = _complete_stop_stages("global_stop", pause_tasks=do_stop_failed)
+                sh_errs = list(dict.fromkeys([*meta["errs"], *([marker_err] if marker_err else [])]))
+                s_map = {
+                    "membrane": mem_errs,
+                    "pause_tasks": [*pause_errs, *stages["stage_errors_map"]["pause_tasks"]],
+                    "safe_mode": sm_errs,
+                    "sensors": stages["stage_errors_map"]["sensors"],
+                    "vault_lock": stages["stage_errors_map"]["vault_lock"],
+                    "phone_stop": stages["stage_errors_map"]["phone_stop"],
+                    "stop_health": sh_errs,
+                }
+                latched = bool(res.get("stop_latched"))
+                drains_authoritative = (
+                    isinstance(sm_res, dict)
+                    and _validate_drain_list(sm_res.get("drain_errors"))
+                    and not floor_unknown
+                    and not meta["errs"]
+                )
+                sm_entered_fresh = (
+                    drains_authoritative
+                    and sm_res.get("active") is True
+                    and sm_res.get("night_jobs_paused") is True
+                    and not sm_res.get("error")
+                    and type(sm_res.get("generation")) is int
+                    and int(sm_res["generation"]) > superseded_gen
+                )
+                if sm_entered_fresh:
+                    new_gen = int(sm_res["generation"])
+                    out_sup = max(superseded_gen, new_gen - 1)
+                    new_floor = max(out_sup, new_gen)
+                    post_sup_rev = max(int(meta["sup_rev"]), 2 * new_gen)
+                else:
+                    out_sup = superseded_gen
+                    new_floor = max(superseded_gen, int(sm_res.get("generation") or 0)) if isinstance(sm_res, dict) and type(sm_res.get("generation")) is int else superseded_gen
+                    post_sup_rev = pre_sup_rev
+                if drains_authoritative and type(sm_res.get("generation")) is int and int(sm_res["generation"]) > 0:
+                    next_drain_rev = int(sm_res["generation"])
+                else:
+                    next_drain_rev = int(meta["drain_rev"])
+                incomplete, all_errors = _merge_stop_health(
+                    executed_stages={"membrane", "pause_tasks", "safe_mode", "sensors", "vault_lock", "phone_stop", "stop_health"},
+                    stage_errors=s_map,
+                    stop_latched=latched,
+                    pending_gen=pending_gen,
+                    unresolved_drains=next_unresolved,
+                    drain_rev=next_drain_rev,
+                    sup_rev=post_sup_rev,
+                    unresolved_drains_authoritative=drains_authoritative,
+                    generation_floor=new_floor,
+                    superseded_generation=out_sup,
+                    supersede_active_grant=(sup_unk and not sm_entered_fresh),
+                    clear_supersede_active_grant=sm_entered_fresh,
+                    sup_id=("" if sm_entered_fresh else pre_sup_id),
+                    acks_sup_ids=(_dedupe_sup_ids(observed_sup_ids, [pre_sup_id] if pre_sup_id else []) if sm_entered_fresh else None),
+                )
+                with _stop_health_lock:
+                    _stop_pending_state["stop_epoch"] = int(_stop_pending_state["stop_epoch"]) + 1
+                    _stop_pending_state["in_flight_stops"] = max(0, int(_stop_pending_state["in_flight_stops"]) - 1)
+                    _stop_dec = True
+                merged_paused = list(dict.fromkeys([*(res.get("paused_tasks") or []), *stages["paused_tasks"]]))
+                return {
+                    **res,
+                    "ok": not incomplete,
+                    "stop_latched": latched,
+                    "incomplete": incomplete,
+                    "errors": all_errors,
+                    "paused_tasks": merged_paused,
+                    "safe_mode": sm_res,
+                    "sensors": stages["sensors"],
+                    "phone_stop": {**stages["phone_stop"], "incomplete": incomplete, "errors": all_errors},
+                }
+        finally:
+            if not _stop_dec:
+                with _stop_health_lock:
+                    _stop_pending_state["stop_epoch"] = int(_stop_pending_state["stop_epoch"]) + 1
+                    _stop_pending_state["in_flight_stops"] = max(0, int(_stop_pending_state["in_flight_stops"]) - 1)
+
     @app.post("/api/stop")
     async def immediate_stop(request: Request):
         """M4: Immediate user stop without any model in the path."""
         actor = getattr(request.state, "actor", "hive")
         if actor != "user":
             raise HTTPException(status_code=403, detail="M3: HIVE cannot invoke user stop endpoint")
-        _f17_gates.close_motion("global_stop")  # F17 B17: before _do_stop, which can raise
         request.state.voice_profile_gen = _f17_gates.profile_gen
-        res = _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl)
-        sm_res = _get_v4_safe_mode().enter_safe_mode(reason="user_stop", actor="user")
-        sensor_res = _kill_sensors_safe("global_stop")
-        _lock_f13_vaults_safe("global_stop")
+        out = _execute_global_stop()
         if _is_guest_active():
-            return {"ok": True, "stopped": True, "override": "stop", "model_calls": 0}
-        return {**res, "safe_mode": sm_res, "sensors": sensor_res}
+            return _guest_stop(bool(out.get("incomplete")))
+        if out.get("incomplete"):
+            latched = bool(out.get("stop_latched"))
+            detail = "Global STOP latched but shutdown was incomplete" if latched else "Global STOP failed to latch and shutdown was incomplete"
+            return JSONResponse(
+                status_code=503,
+                content={**out, "stop_latched": latched, "error_code": "incomplete_stop", "detail": detail},
+                headers={"Cache-Control": "no-store"},
+            )
+        return out
 
     # ---- Focus 3 / HV4 Firewall, Memory, Docs/Spreadsheets/Deck & System routes ----
 
@@ -2175,6 +4016,13 @@ def create_app(
         actor = getattr(request.state, "actor", "hive")
         if actor != "user":
             raise HTTPException(status_code=403, detail="M3: HIVE cannot clear user stop latch")
+        if _in_flight_stops() > 0:
+            return JSONResponse(
+                status_code=409,
+                content={"ok": False, "error_code": "stop_intervened", "detail": "A STOP request is currently in progress; clear refused"},
+                headers={"Cache-Control": "no-store"},
+            )
+        start_stop_epoch = _current_stop_epoch()
         from scaffold.coordinator.f17_http import read_json
         body = await read_json(request, allow_empty=True, any_keys=True, max_bytes=65_536)
         pm = _get_stage6_profiles()
@@ -2197,6 +4045,66 @@ def create_app(
 
             check_epoch()
 
+            def exit_reviewed(*, actor):
+                # Native review replaces only the approval. The durable STOP record is cleared by
+                # the same steps as below. The lock is never held for the marker or the latch, so
+                # a newer STOP still gets in first, and any error here latches STOP again.
+                with _stop_transition_lock:
+                    if _in_flight_stops() > 0 or _current_stop_epoch() != start_stop_epoch:
+                        raise native_stop.StaleStop()
+                    with _stop_health_lock:
+                        meta = _read_durable_stop_meta_locked(include_sm=True)
+                    if meta["has_os_err"] or meta["sm_is_os"]:
+                        raise OSError("durable STOP state is unreadable")
+                    corrupt = bool(meta["pending_err"] or meta["health_err"])
+                    unk = bool(meta["supersede_active_grant"]) or corrupt
+                    rev = 0 if corrupt else int(meta["sup_rev"])
+                    floor, sup = int(meta["generation_floor"]), int(meta["superseded_generation"])
+                    if meta["pending_err"]:
+                        with _stop_health_lock:
+                            _stop_pending_state["active"] = True
+                            _stop_pending_state["gen"] = int(_stop_pending_state["gen"]) + 1
+                            _stop_pending_state["reason"] = "clearing_stop"
+                            clear_gen, err = int(_stop_pending_state["gen"]), None
+                    else:
+                        clear_gen, err = _mark_stop_pending(
+                            "clearing_stop", unresolved_drains=list(meta["drains"]), drain_rev=int(meta["drain_rev"]),
+                            sup_rev=rev, generation_floor=floor, superseded_generation=sup,
+                            supersede_active_grant=unk,
+                            sup_id=(meta["sup_id"] or secrets.token_hex(8)) if (rev == 0 and unk) else "",
+                            acks_sup_ids=list(meta["acked_sup_ids"]) if (rev > 0 and not unk) else None,
+                            is_stop=False,
+                        )
+                    if err:
+                        raise OSError(err)
+                    sm = _get_v4_safe_mode()
+                    try:
+                        out = sm.exit_safe_mode(
+                            actor=actor, recover_corrupt=True, min_generation=floor, superseded_generation=sup,
+                            clear_retries=False, force_recover_generation=corrupt,
+                        )
+                    except (ValueError, OverflowError, RecursionError) as exc:
+                        raise OSError("safe mode could not be cleared") from exc
+                    reset = bool(out.get("generation_exhausted_reset")) or floor >= _SM_GEN_RESET_THRESHOLD
+                    new_floor = int(out.get("generation") or 0) if reset else max(floor, int(out.get("generation") or 0))
+                    new_sup = new_floor if reset else max(sup, new_floor)
+                    errs = _persist_clean_stop_health_keep_pending(
+                        generation_floor=new_floor, superseded_generation=new_sup, reset_floors=reset)
+                    if errs:
+                        raise OSError(errs[0])
+                    if reset and not meta["pending_err"]:
+                        with _stop_health_lock:
+                            _write_stop_pending_locked(
+                                "clearing_stop", unresolved_drains=list(meta["drains"]), generation_floor=new_floor,
+                                superseded_generation=new_sup, drain_rev=0, sup_rev=0, reset_floors=True,
+                                replace_drains=True,
+                            )
+                    errs = _finalize_clear_stop_pending(clear_gen, start_stop_epoch)
+                    if errs:
+                        raise OSError(errs[0])
+                    sm.clear_retry_drains()
+                    return out
+
             def release_native_stop():
                 # Opening databases, taking the marker lock and retiring the review all
                 # happen off the event loop. No I/O runs under check_epoch's gate.
@@ -2204,7 +4112,9 @@ def create_app(
                 latch = open_membrane()
                 try:
                     return native_stop.release(native_stop.marker_for(state_root), approval, latch,
-                                               _get_v4_safe_mode(), check_epoch)
+                                               SimpleNamespace(exit_safe_mode=exit_reviewed,
+                                                               enter_safe_mode=_get_v4_safe_mode().enter_safe_mode),
+                                               check_epoch)
                 finally:
                     latch.close()
 
@@ -2222,23 +4132,261 @@ def create_app(
         raw_grant = body.get("grant_envelope")
         if raw_grant is not None and not isinstance(raw_grant, dict):
             raise HTTPException(status_code=400, detail="grant_envelope must be an object")
-        from scaffold.v4_governance.trust_ladder import StoreWriteRejected
-        sm = _get_v4_safe_mode()
-        try:
-            sm_res = sm.exit_safe_mode(
-                actor="user",
-                grant_envelope=raw_grant,
-                user_verifier=_get_v4_keys()["user_verifier"] if raw_grant is not None else None,
+        if _in_flight_stops() > 0 or _current_stop_epoch() != start_stop_epoch:
+            return JSONResponse(
+                status_code=409,
+                content={"ok": False, "error_code": "stop_intervened", "detail": "A newer STOP arrived while clear-stop was in progress"},
+                headers={"Cache-Control": "no-store"},
             )
-        except (PermissionError, StoreWriteRejected) as exc:
-            raise HTTPException(status_code=403, detail=str(exc)) from exc
-        m = open_membrane()
-        try:
-            cs = m.clear_stop(actor="user")
+        from scaffold.v4_governance.safe_mode import SafeModeAuthorizationError
+        from scaffold.v4_governance.trust_ladder import StoreWriteRejected
+        with _stop_transition_lock:
+            if _in_flight_stops() > 0 or _current_stop_epoch() != start_stop_epoch:
+                return JSONResponse(
+                    status_code=409,
+                    content={"ok": False, "error_code": "stop_intervened", "detail": "A newer STOP arrived while clear-stop was in progress"},
+                    headers={"Cache-Control": "no-store"},
+                )
+            with _stop_health_lock:
+                meta = _read_durable_stop_meta_locked(include_sm=True)
+            if meta["has_os_err"] or meta["sm_is_os"]:
+                os_errs = [*meta["errs"], *([meta["sm_err"]] if meta["sm_is_os"] and meta["sm_err"] else [])]
+                return JSONResponse(
+                    status_code=503,
+                    content={
+                        "ok": False,
+                        "error_code": "incomplete_stop",
+                        "detail": "Failed to read durable STOP state",
+                        "errors": os_errs,
+                    },
+                    headers={"Cache-Control": "no-store"},
+                )
+            corrupt_meta = bool(meta["pending_err"] or meta["health_err"])
+            prev_sup_unk = bool(meta["supersede_active_grant"])
+            prev_sup_rev = int(meta["sup_rev"])
+            eff_sup_rev = 0 if corrupt_meta else prev_sup_rev
+            effective_sup_unk = prev_sup_unk or corrupt_meta
+            eff_sup_id = (meta["sup_id"] or secrets.token_hex(8)) if (eff_sup_rev == 0 and effective_sup_unk) else ""
+            eff_acks_sup_ids = list(meta["acked_sup_ids"]) if (eff_sup_rev > 0 and not effective_sup_unk) else None
+            if raw_grant is not None and (corrupt_meta or prev_sup_unk):
+                raise HTTPException(status_code=403, detail="Cannot verify generation-bound grant against corrupt or superseded STOP metadata")
+            prev_unresolved = list(meta["drains"])
+            prev_drain_rev = int(meta["drain_rev"])
+            min_gen = int(meta["generation_floor"])
+            sup_gen = int(meta["superseded_generation"])
+            sm = _get_v4_safe_mode()
+            try:
+                verifier = _get_v4_keys()["user_verifier"] if raw_grant is not None else None
+                sm.verify_exit_authorization(
+                    actor="user",
+                    grant_envelope=raw_grant,
+                    user_verifier=verifier,
+                    recover_corrupt=True,
+                    min_generation=min_gen,
+                    superseded_generation=sup_gen,
+                )
+            except (SafeModeAuthorizationError, StoreWriteRejected) as exc:
+                raise HTTPException(status_code=403, detail=str(exc)) from exc
+            except (OSError, ValueError, OverflowError, json.JSONDecodeError, RecursionError) as exc:
+                return JSONResponse(
+                    status_code=503,
+                    content={
+                        "ok": False,
+                        "error_code": "incomplete_stop",
+                        "detail": "Failed to verify safe mode state",
+                        "errors": [f"safe_mode: clear verify failed: {type(exc).__name__}: {exc}"],
+                    },
+                    headers={"Cache-Control": "no-store"},
+                )
+            if meta["pending_err"]:
+                with _stop_health_lock:
+                    _stop_pending_state["active"] = True
+                    _stop_pending_state["gen"] = int(_stop_pending_state["gen"]) + 1
+                    _stop_pending_state["reason"] = "clearing_stop"
+                    clear_gen = int(_stop_pending_state["gen"])
+                    mark_err = None
+            else:
+                clear_gen, mark_err = _mark_stop_pending(
+                    "clearing_stop",
+                    unresolved_drains=prev_unresolved,
+                    drain_rev=prev_drain_rev,
+                    sup_rev=eff_sup_rev,
+                    generation_floor=min_gen,
+                    superseded_generation=sup_gen,
+                    supersede_active_grant=effective_sup_unk,
+                    sup_id=eff_sup_id,
+                    acks_sup_ids=eff_acks_sup_ids,
+                    is_stop=False,
+                )
+            if mark_err:
+                return JSONResponse(
+                    status_code=503,
+                    content={
+                        "ok": False,
+                        "error_code": "incomplete_stop",
+                        "detail": "Failed to mark STOP clear in progress",
+                        "errors": [mark_err],
+                    },
+                    headers={"Cache-Control": "no-store"},
+                )
+            try:
+                sm_res = sm.exit_safe_mode(
+                    actor="user",
+                    grant_envelope=raw_grant,
+                    user_verifier=verifier,
+                    recover_corrupt=True,
+                    min_generation=min_gen,
+                    superseded_generation=sup_gen,
+                    clear_retries=False,
+                    force_recover_generation=(corrupt_meta and raw_grant is None),
+                )
+            except (SafeModeAuthorizationError, StoreWriteRejected) as exc:
+                _merge_stop_health(
+                    executed_stages={"safe_mode"},
+                    stage_errors={"safe_mode": [str(exc)]},
+                    stop_latched=False,
+                    unresolved_drains=prev_unresolved,
+                    drain_rev=prev_drain_rev,
+                    sup_rev=eff_sup_rev,
+                    generation_floor=min_gen,
+                    superseded_generation=sup_gen,
+                    supersede_active_grant=effective_sup_unk,
+                    sup_id=eff_sup_id,
+                    acks_sup_ids=eff_acks_sup_ids,
+                )
+                raise HTTPException(status_code=403, detail=str(exc)) from exc
+            except (OSError, ValueError, OverflowError, json.JSONDecodeError, RecursionError) as exc:
+                err_msg = f"safe_mode: clear failed: {type(exc).__name__}: {exc}"
+                _merge_stop_health(
+                    executed_stages={"safe_mode"},
+                    stage_errors={"safe_mode": [err_msg]},
+                    stop_latched=False,
+                    unresolved_drains=prev_unresolved,
+                    drain_rev=prev_drain_rev,
+                    sup_rev=eff_sup_rev,
+                    generation_floor=min_gen,
+                    superseded_generation=sup_gen,
+                    supersede_active_grant=effective_sup_unk,
+                    sup_id=eff_sup_id,
+                    acks_sup_ids=eff_acks_sup_ids,
+                )
+                if not meta["pending_err"]:
+                    _mark_stop_pending(
+                        "clear_stop_failed",
+                        unresolved_drains=prev_unresolved,
+                        drain_rev=prev_drain_rev,
+                        sup_rev=eff_sup_rev,
+                        generation_floor=min_gen,
+                        superseded_generation=sup_gen,
+                        supersede_active_grant=effective_sup_unk,
+                        sup_id=eff_sup_id,
+                        acks_sup_ids=eff_acks_sup_ids,
+                        is_stop=False,
+                    )
+                return JSONResponse(
+                    status_code=503,
+                    content={
+                        "ok": False,
+                        "error_code": "incomplete_stop",
+                        "detail": "Failed to clear safe mode state",
+                        "errors": [err_msg],
+                    },
+                    headers={"Cache-Control": "no-store"},
+                )
+            reset_floors = bool(sm_res.get("generation_exhausted_reset")) or (min_gen >= _SM_GEN_RESET_THRESHOLD)
+            if reset_floors:
+                new_floor = int(sm_res.get("generation") or 0)
+                new_sup = new_floor
+            else:
+                new_floor = max(min_gen, int(sm_res.get("generation") or 0))
+                new_sup = max(sup_gen, new_floor)
+            floor_errs = _persist_clean_stop_health_keep_pending(
+                generation_floor=new_floor,
+                superseded_generation=new_sup,
+                reset_floors=reset_floors,
+            )
+            if floor_errs:
+                return JSONResponse(
+                    status_code=503,
+                    content={
+                        "ok": False,
+                        "error_code": "incomplete_stop",
+                        "detail": "Failed to persist cleared generation floor",
+                        "errors": floor_errs,
+                    },
+                    headers={"Cache-Control": "no-store"},
+                )
+            if reset_floors and not meta["pending_err"]:
+                with _stop_health_lock:
+                    _write_stop_pending_locked(
+                        "clearing_stop",
+                        unresolved_drains=prev_unresolved,
+                        generation_floor=new_floor,
+                        superseded_generation=new_sup,
+                        drain_rev=0,
+                        sup_rev=0,
+                        reset_floors=True,
+                        replace_drains=True,
+                    )
+            try:
+                m = open_membrane()
+                try:
+                    cs = m.clear_stop(actor="user")
+                finally:
+                    m.close()
+            except Exception as exc:
+                err_msg = f"membrane: clear failed: {type(exc).__name__}: {exc}"
+                _merge_stop_health(
+                    executed_stages={"membrane"},
+                    stage_errors={"membrane": [err_msg]},
+                    stop_latched=False,
+                    unresolved_drains=prev_unresolved,
+                    drain_rev=(0 if reset_floors else prev_drain_rev),
+                    sup_rev=(0 if reset_floors else prev_sup_rev),
+                    generation_floor=new_floor,
+                    superseded_generation=new_sup,
+                    reset_floors=reset_floors,
+                    sup_id=(eff_sup_id if (not reset_floors and prev_sup_rev == 0 and prev_sup_unk) else ""),
+                    acks_sup_ids=(eff_acks_sup_ids if not reset_floors else None),
+                )
+                if not meta["pending_err"]:
+                    _mark_stop_pending(
+                        "clear_stop_failed",
+                        unresolved_drains=prev_unresolved,
+                        drain_rev=(0 if reset_floors else prev_drain_rev),
+                        sup_rev=(0 if reset_floors else prev_sup_rev),
+                        generation_floor=new_floor,
+                        superseded_generation=new_sup,
+                        reset_floors=reset_floors,
+                        sup_id=(eff_sup_id if (not reset_floors and prev_sup_rev == 0 and prev_sup_unk) else ""),
+                        acks_sup_ids=(eff_acks_sup_ids if not reset_floors else None),
+                        is_stop=False,
+                    )
+                return JSONResponse(
+                    status_code=503,
+                    content={
+                        "ok": False,
+                        "error_code": "incomplete_stop",
+                        "detail": "Failed to clear membrane STOP latch",
+                        "errors": [err_msg],
+                    },
+                    headers={"Cache-Control": "no-store"},
+                )
+            fin_errs = _finalize_clear_stop_pending(clear_gen, start_stop_epoch)
+            if fin_errs:
+                return JSONResponse(
+                    status_code=503,
+                    content={
+                        "ok": False,
+                        "error_code": "incomplete_stop",
+                        "detail": "Failed to finalize STOP clear",
+                        "errors": fin_errs,
+                    },
+                    headers={"Cache-Control": "no-store"},
+                )
+            sm.clear_retry_drains()
             hub.publish({"type": "override", "kind": "clear_stop", "control_state": cs})
             return {"ok": True, "stop_latched": cs["stop_latched"], "control_state": cs, "safe_mode": sm_res}
-        finally:
-            m.close()
 
     # ---- Focus 4 Voice Loop, Harmonia State/Wind-Down, and Audio Studio routes ----
 
@@ -2332,42 +4480,176 @@ def create_app(
         finally:
             m.close()
 
-    def _voice_transcript(text: str, body: dict[str, Any], m: Any, *, from_voice: bool,
+    def _voice_transcript(text: str, body: dict[str, Any], m: Any = None, *, from_voice: bool, meta: dict[str, Any] | None = None,
                           ticket=None) -> dict[str, Any]:
-        # Both recognition paths invalidate outstanding analysis before selection or dispatch can fail.
+        # Both recognition paths invalidate outstanding analysis before opening Membrane or dispatching.
         match = _voice_grammar.match_closed_grammar(text)
-        stopping = match is not None and match.command == "stop"
+        ignored_mic = from_voice and voice_ctrl.state == "mic_off"
+        stopping = match is not None and match.command == "stop" and not ignored_mic
         if stopping:
-            _f17_gates.close_motion("voice_stop")
-        if match is not None and match.command in ("intent_set", "intent_readback", "wind_down"):
-            if ticket is None:
-                raise HTTPException(403, "A local session is required.")
-            _bind_anchor(m, ticket, write=match.command != "intent_readback")
+            with _stop_health_lock:
+                _stop_pending_state["in_flight_stops"] = int(_stop_pending_state["in_flight_stops"]) + 1
+            _stop_dec = False
+            try:
+                with _stop_transition_lock:
+                    _f17_gates.close_motion("voice_stop")
+                    sup_gen, sup_unk, sup_rev, sup_id, meta_errs = _begin_non_global_stop_meta()
+                    pending_gen, marker_err = _mark_stop_pending(
+                        "voice_stop",
+                        generation_floor=sup_gen,
+                        superseded_generation=sup_gen,
+                        sup_rev=sup_rev,
+                        supersede_active_grant=sup_unk,
+                        sup_id=sup_id,
+                        is_stop=True,
+                    )
+                    stage_errors: list[str] = []
+                    latched = False
+                    res: dict[str, Any] = {
+                        "route": "closed_grammar",
+                        "command": "stop",
+                        "stopped": False,
+                        "state": voice_ctrl.state,
+                        "generation": voice_ctrl.generation,
+                        "active_selection": dict(voice_ctrl.active_selection),
+                    }
+                    owned_m = None
+                    try:
+                        mem = m
+                        if mem is None:
+                            owned_m = open_membrane()
+                            mem = owned_m
+                        from scaffold.gateway.vram_swap import enter_voice_priority
+                        with enter_voice_priority():
+                            res = voice_ctrl.process_transcript(
+                                text, from_voice=from_voice, active_selection=_sync_voice_selection(body),
+                                membrane=mem, free_text_handler=_offline_free_text_reply,
+                            )
+                        cs_after = mem.control_state()
+                        latched = bool(cs_after.get("stop_latched"))
+                        if meta is not None:
+                            meta["rotation"] = cs_after["rotation"]
+                    except Exception as exc:
+                        stage_errors.append(f"voice_stop: {type(exc).__name__}: {exc}")
+                        try:
+                            voice_ctrl.barge_in_stop(membrane=None)
+                        except Exception:
+                            pass
+                    finally:
+                        if owned_m is not None:
+                            try:
+                                owned_m.close()
+                            except Exception as close_exc:
+                                stage_errors.append(f"membrane_close: {type(close_exc).__name__}: {close_exc}")
+                    if not latched and not stage_errors:
+                        stage_errors.append("membrane: stop latch not confirmed")
+                    stages = _complete_stop_stages("voice_stop", pause_tasks=True)
+                    sh_errs = list(dict.fromkeys([*meta_errs, *([marker_err] if marker_err else [])]))
+                    s_map = {
+                        "membrane": stage_errors,
+                        "stop_health": sh_errs,
+                        **stages["stage_errors_map"],
+                    }
+                    incomplete, all_errors = _merge_stop_health(
+                        executed_stages={"membrane", "pause_tasks", "sensors", "vault_lock", "phone_stop", "stop_health"},
+                        stage_errors=s_map,
+                        stop_latched=latched,
+                        pending_gen=pending_gen,
+                        sup_rev=sup_rev,
+                        generation_floor=sup_gen,
+                        superseded_generation=sup_gen,
+                        supersede_active_grant=sup_unk,
+                        sup_id=sup_id,
+                    )
+                    with _stop_health_lock:
+                        _stop_pending_state["stop_epoch"] = int(_stop_pending_state["stop_epoch"]) + 1
+                        _stop_pending_state["in_flight_stops"] = max(0, int(_stop_pending_state["in_flight_stops"]) - 1)
+                        _stop_dec = True
+                    res["sensors"] = stages["sensors"]
+                    res["paused_tasks"] = stages["paused_tasks"]
+                    res["phone_stop"] = {**stages["phone_stop"], "incomplete": incomplete, "errors": all_errors}
+                    res["incomplete"] = incomplete
+                    res["errors"] = all_errors
+                    res["ok"] = not incomplete
+                    return res
+            finally:
+                if not _stop_dec:
+                    with _stop_health_lock:
+                        _stop_pending_state["stop_epoch"] = int(_stop_pending_state["stop_epoch"]) + 1
+                        _stop_pending_state["in_flight_stops"] = max(0, int(_stop_pending_state["in_flight_stops"]) - 1)
+        owned_m = None
         try:
+            mem = m
+            if mem is None:
+                owned_m = open_membrane()
+                mem = owned_m
+            if match is not None and match.command in ("intent_set", "intent_readback", "wind_down"):
+                if ticket is None:
+                    raise HTTPException(403, "A local session is required.")
+                _bind_anchor(mem, ticket, write=match.command != "intent_readback")
             from scaffold.gateway.vram_swap import enter_voice_priority
             with enter_voice_priority():
                 res = voice_ctrl.process_transcript(
                     text, from_voice=from_voice, active_selection=_sync_voice_selection(body),
-                    membrane=m, free_text_handler=_offline_free_text_reply,
+                    membrane=mem, free_text_handler=_offline_free_text_reply,
                 )
+            if meta is not None:
+                meta["rotation"] = mem.control_state()["rotation"]
         finally:
-            if stopping:
-                sensors = _kill_sensors_safe("voice_stop")
+            if owned_m is not None:
+                owned_m.close()
         if res.get("command") in ("intent_set", "wind_down"):
             hub.publish({"type": "intent"})
-        if res.get("command") == "stop":
-            res["sensors"] = sensors if stopping else _kill_sensors_safe("voice_stop")
-            ts = open_tasks()
-            paused: list[str] = []
+        if res.get("command") == "stop" and res.get("route") != "ignored":
+            with _stop_health_lock:
+                _stop_pending_state["in_flight_stops"] = int(_stop_pending_state["in_flight_stops"]) + 1
+            _stop_dec = False
             try:
-                _cancel_creator_jobs(ts)
-                for t in ts.list_tasks():
-                    if (t.get("run") or {}).get("state") == "running":
-                        ts.pause_batch(t["id"])
-                        paused.append(t["id"])
+                with _stop_transition_lock:
+                    sup_gen, sup_unk, sup_rev, sup_id, meta_errs = _begin_non_global_stop_meta()
+                    pending_gen, marker_err = _mark_stop_pending(
+                        "voice_stop",
+                        generation_floor=sup_gen,
+                        superseded_generation=sup_gen,
+                        sup_rev=sup_rev,
+                        supersede_active_grant=sup_unk,
+                        sup_id=sup_id,
+                        is_stop=True,
+                    )
+                    latched = _is_membrane_latched_safe()
+                    stages = _complete_stop_stages("voice_stop", pause_tasks=True)
+                    sh_errs = list(dict.fromkeys([*meta_errs, *([marker_err] if marker_err else [])]))
+                    s_map = {
+                        "membrane": [] if latched else ["membrane: stop latch not confirmed"],
+                        "stop_health": sh_errs,
+                        **stages["stage_errors_map"],
+                    }
+                    incomplete, all_errors = _merge_stop_health(
+                        executed_stages={"membrane", "pause_tasks", "sensors", "vault_lock", "phone_stop", "stop_health"},
+                        stage_errors=s_map,
+                        stop_latched=latched,
+                        pending_gen=pending_gen,
+                        sup_rev=sup_rev,
+                        generation_floor=sup_gen,
+                        superseded_generation=sup_gen,
+                        supersede_active_grant=sup_unk,
+                        sup_id=sup_id,
+                    )
+                    with _stop_health_lock:
+                        _stop_pending_state["stop_epoch"] = int(_stop_pending_state["stop_epoch"]) + 1
+                        _stop_pending_state["in_flight_stops"] = max(0, int(_stop_pending_state["in_flight_stops"]) - 1)
+                        _stop_dec = True
+                    res["sensors"] = stages["sensors"]
+                    res["paused_tasks"] = stages["paused_tasks"]
+                    res["phone_stop"] = {**stages["phone_stop"], "incomplete": incomplete, "errors": all_errors}
+                    res["incomplete"] = incomplete
+                    res["errors"] = all_errors
+                    res["ok"] = not incomplete
             finally:
-                ts.close()
-            res["paused_tasks"] = paused
+                if not _stop_dec:
+                    with _stop_health_lock:
+                        _stop_pending_state["stop_epoch"] = int(_stop_pending_state["stop_epoch"]) + 1
+                        _stop_pending_state["in_flight_stops"] = max(0, int(_stop_pending_state["in_flight_stops"]) - 1)
         return res
 
     @app.post("/api/voice/command")
@@ -2380,38 +4662,43 @@ def create_app(
             raise HTTPException(status_code=400, detail="voice command text is required")
         with _f17_gates.bound_action(*ticket):
             pass
-        m = open_membrane()
+        meta: dict[str, Any] = {}
         try:
-            try:
-                res = _voice_transcript(text, body, m, from_voice=bool(body.get("from_voice", True)), ticket=ticket)
-            except ValueError as exc:
-                raise HTTPException(status_code=400, detail=str(exc))
-            cs = m.control_state()
-            spoken_summary = None
-            hr = res.get("result")
-            if isinstance(hr, dict):
-                spoken_summary = hr.get("spoken_summary")
-                if res.get("command") == "digest" and not spoken_summary:
-                    spoken_summary = f"Digest: {hr.get('count', 0)} item(s)."
-            elif res.get("reply"):
-                spoken_summary = str(res["reply"])
-            elif res.get("why") and isinstance(res["why"], dict):
-                spoken_summary = res["why"].get("why_plain")
-            if res.get("command") == "why" and _lazy["router"] is not None and _lazy["router"].why_log:
-                router_why = _lazy["router"].last_why_spoken()
-                res["router_why"] = router_why
-                spoken_summary = router_why if not spoken_summary else f"{router_why} {spoken_summary}"
+            res = _voice_transcript(text, body, from_voice=bool(body.get("from_voice", True)), meta=meta,
+                                    ticket=ticket)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        spoken_summary = None
+        hr = res.get("result")
+        if isinstance(hr, dict):
+            spoken_summary = hr.get("spoken_summary")
+            if res.get("command") == "digest" and not spoken_summary:
+                spoken_summary = f"Digest: {hr.get('count', 0)} item(s)."
+        elif res.get("reply"):
+            spoken_summary = str(res["reply"])
+        elif res.get("why") and isinstance(res["why"], dict):
+            spoken_summary = res["why"].get("why_plain")
+        if res.get("command") == "why" and _lazy["router"] is not None and _lazy["router"].why_log:
+            router_why = _lazy["router"].last_why_spoken()
+            res["router_why"] = router_why
+            spoken_summary = router_why if not spoken_summary else f"{router_why} {spoken_summary}"
+        rotation = meta.get("rotation")
+        try:
             hub.publish({
                 "type": "voice",
                 "payload": {
                     "state": voice_ctrl.state,
-                    "rotation": cs["rotation"],
+                    "rotation": rotation,
                     "command": res.get("command"),
                 },
             })
-            return {"ok": True, **res, "rotation": cs["rotation"], "spoken_summary": spoken_summary}
-        finally:
-            m.close()
+        except Exception:
+            pass
+        incomplete = bool(res.get("incomplete"))
+        payload_out = {**res, "ok": not incomplete, "rotation": rotation, "spoken_summary": spoken_summary}
+        if incomplete:
+            return JSONResponse(status_code=503, content={**payload_out, "error_code": "incomplete_stop", "detail": "Voice STOP shutdown was incomplete"}, headers={"Cache-Control": "no-store"})
+        return payload_out
 
     @app.post("/api/voice/utterance")
     async def voice_utterance(request: Request):
@@ -2491,22 +4778,32 @@ def create_app(
             with _f17_gates.bound_action(profile_gen, stop_gen):
                 request.state.audio_ticket = profile_gen, stop_gen
                 return JSONResponse({"ok": True, **decoded}, headers={"Cache-Control": "no-store, private"})
-        m = open_membrane()
+        meta: dict[str, Any] = {}
         try:
             check_capture()
             res = decoded
             if "stt" in decoded:
-                res = {**_voice_transcript(decoded["stt"]["text"], body, m, from_voice=True,
+                res = {**_voice_transcript(decoded["stt"]["text"], body, from_voice=True, meta=meta,
                                            ticket=(profile_gen, stop_gen)), **decoded}
-            cs = m.control_state()
-            hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "rotation": cs["rotation"],
-                                                       "command": res.get("command")}})
-            return JSONResponse({"ok": True, **res, "persisted_audio": False, "rotation": cs["rotation"]},
-                                headers={"Cache-Control": "no-store, private"})
+            if "rotation" not in meta and not res.get("incomplete"):
+                m = open_membrane()
+                try:
+                    meta["rotation"] = m.control_state()["rotation"]
+                finally:
+                    m.close()
+            rotation = meta.get("rotation")
+            try:
+                hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "rotation": rotation,
+                                                           "command": res.get("command")}})
+            except Exception:
+                pass
+            incomplete = bool(res.get("incomplete"))
+            payload_out = {**res, "ok": not incomplete, "persisted_audio": False, "rotation": rotation}
+            if incomplete:
+                return JSONResponse(status_code=503, content={**payload_out, "error_code": "incomplete_stop", "detail": "Voice utterance STOP shutdown was incomplete"}, headers={"Cache-Control": "no-store, private"})
+            return JSONResponse(payload_out, headers={"Cache-Control": "no-store, private"})
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
-        finally:
-            m.close()
 
     @app.post("/api/voice/speak")
     async def voice_speak(request: Request):
@@ -2593,35 +4890,119 @@ def create_app(
         origin = _f17_gates.profile_gen
         guest = _is_guest_active()
         from scaffold.coordinator.f17_http import read_json
-        body = await read_json(request, allow_empty=True, any_keys=True, max_bytes=_MAX_AUDIO_CONTROL_JSON)
-        # STOP never needs a selection. A guest may interrupt, but cannot replace
-        # or retrieve the private user's previous selection through this route.
-        guest = guest or origin != _f17_gates.profile_gen or _is_guest_active()
-        if not guest:
-            request.state.voice_profile_gen = origin
-            _sync_voice_selection(body)
-        m = open_membrane()
+        with _stop_health_lock:
+            _stop_pending_state["in_flight_stops"] = int(_stop_pending_state["in_flight_stops"]) + 1
+        _stop_dec = False
         try:
-            res = voice_ctrl.barge_in_stop(membrane=m)
+            sup_gen, sup_unk, sup_rev, sup_id, pre_meta_errs = _begin_non_global_stop_meta()
+            pending_gen, marker_err = _mark_stop_pending(
+                "barge_in_stop",
+                generation_floor=sup_gen,
+                superseded_generation=sup_gen,
+                sup_rev=sup_rev,
+                supersede_active_grant=sup_unk,
+                sup_id=sup_id,
+                is_stop=True,
+            )
+            body = await read_json(request, allow_empty=True, any_keys=True, max_bytes=_MAX_AUDIO_CONTROL_JSON)
+            # STOP never needs a selection. A guest may interrupt, but cannot replace
+            # or retrieve the private user's previous selection through this route.
+            guest = guest or origin != _f17_gates.profile_gen or _is_guest_active()
+            with _stop_transition_lock:
+                sup_gen2, sup_unk2, sup_rev2, sup_id2, post_meta_errs = _begin_non_global_stop_meta()
+                sup_gen = max(sup_gen, sup_gen2)
+                sup_unk = sup_unk or sup_unk2
+                if sup_unk and (sup_rev == 0 or sup_rev2 == 0):
+                    sup_rev = 0
+                    sup_id = sup_id2 or secrets.token_hex(8)
+                else:
+                    sup_rev = max(sup_rev, sup_rev2)
+                    sup_id = ""
+                pending_gen, marker_err2 = _mark_stop_pending(
+                    "barge_in_stop",
+                    generation_floor=sup_gen,
+                    superseded_generation=sup_gen,
+                    sup_rev=sup_rev,
+                    supersede_active_grant=sup_unk,
+                    sup_id=sup_id,
+                    is_stop=True,
+                )
+                if not guest:
+                    request.state.voice_profile_gen = origin
+                    _sync_voice_selection(body)
+                stage_errors: list[str] = []
+                latched = False
+                res: dict[str, Any] = {"stopped": False, "state": voice_ctrl.state, "active_selection": voice_ctrl.active_selection}
+                try:
+                    m = open_membrane()
+                    try:
+                        res = voice_ctrl.barge_in_stop(membrane=m)
+                        latched = bool(m.control_state().get("stop_latched"))
+                    finally:
+                        try:
+                            m.close()
+                        except Exception as close_exc:
+                            stage_errors.append(f"membrane_close: {type(close_exc).__name__}: {close_exc}")
+                except Exception as exc:
+                    stage_errors.append(f"barge_in: {type(exc).__name__}: {exc}")
+                    try:
+                        voice_ctrl.barge_in_stop(membrane=None)
+                    except Exception:
+                        pass
+                if not latched and not stage_errors:
+                    stage_errors.append("membrane: stop latch not confirmed")
+                stages = _complete_stop_stages("barge_in_stop", pause_tasks=True)
+                sh_errs = list(dict.fromkeys([
+                    *pre_meta_errs,
+                    *post_meta_errs,
+                    *([marker_err] if marker_err else []),
+                    *([marker_err2] if marker_err2 else []),
+                ]))
+                s_map = {
+                    "membrane": stage_errors,
+                    "stop_health": sh_errs,
+                    **stages["stage_errors_map"],
+                }
+                incomplete, all_errors = _merge_stop_health(
+                    executed_stages={"membrane", "pause_tasks", "sensors", "vault_lock", "phone_stop", "stop_health"},
+                    stage_errors=s_map,
+                    stop_latched=latched,
+                    pending_gen=pending_gen,
+                    sup_rev=sup_rev,
+                    generation_floor=sup_gen,
+                    superseded_generation=sup_gen,
+                    supersede_active_grant=sup_unk,
+                    sup_id=sup_id,
+                )
+                with _stop_health_lock:
+                    _stop_pending_state["stop_epoch"] = int(_stop_pending_state["stop_epoch"]) + 1
+                    _stop_pending_state["in_flight_stops"] = max(0, int(_stop_pending_state["in_flight_stops"]) - 1)
+                    _stop_dec = True
+                out = {
+                    **res,
+                    "ok": not incomplete,
+                    "paused_tasks": stages["paused_tasks"],
+                    "sensors": stages["sensors"],
+                    "phone_stop": {**stages["phone_stop"], "incomplete": incomplete, "errors": all_errors},
+                    "incomplete": incomplete,
+                    "errors": all_errors,
+                }
+                _publish_stop(incomplete)
+                hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state}})
+                if guest:
+                    return _guest_stop(incomplete)
+                if incomplete:
+                    return JSONResponse(
+                        status_code=503,
+                        content={**out, "error_code": "incomplete_stop", "detail": "Voice barge-in STOP shutdown was incomplete"},
+                        headers={"Cache-Control": "no-store"},
+                    )
+                return out
         finally:
-            m.close()
-        ts = open_tasks()
-        paused: list[str] = []
-        try:
-            _cancel_creator_jobs(ts)
-            for t in ts.list_tasks():
-                if (t.get("run") or {}).get("state") == "running":
-                    ts.pause_batch(t["id"])
-                    paused.append(t["id"])
-        finally:
-            ts.close()
-        sensor_res = _kill_sensors_safe("barge_in_stop")
-        out = {"ok": True, **res, "paused_tasks": paused, "sensors": sensor_res}
-        hub.publish({"type": "stop", "result": {"ok": True, "stopped": True, "override": "stop"}})
-        hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state}})
-        if guest:
-            return {"ok": True, "stopped": True, "override": "stop", "model_calls": 0}
-        return out
+            if not _stop_dec:
+                with _stop_health_lock:
+                    _stop_pending_state["stop_epoch"] = int(_stop_pending_state["stop_epoch"]) + 1
+                    _stop_pending_state["in_flight_stops"] = max(0, int(_stop_pending_state["in_flight_stops"]) - 1)
 
     @app.post("/api/voice/mic")
     async def voice_mic_toggle(request: Request):
@@ -3884,9 +6265,15 @@ def create_app(
             return True
         mm = open_membrane()
         try:
-            return bool(mm.control_state().get("stop_latched")) or _hardware_stop()
-        finally:
+            latched = bool(mm.control_state().get("stop_latched")) or _hardware_stop()
+        except Exception:
             mm.close()
+            raise
+        try:
+            mm.close()
+        except Exception as exc:  # noqa: BLE001 - the answer is already read; a close error must not block a spoken STOP
+            logging.getLogger(__name__).warning("membrane close after STOP check failed: %s", type(exc).__name__)
+        return latched
 
     def _is_guest_active() -> bool:
         with _stage6_lock:
@@ -4271,7 +6658,7 @@ def create_app(
             if pm.guest_active:
                 raise HTTPException(403, "Exit guest mode first.")
             if type(expected) is not int or expected != _f17_gates.profile_gen:
-                raise HTTPException(409, "The active profile changed. Reopen Genie.")
+                raise HTTPException(409, "The active profile changed. Reopen Trollie.")
 
     @app.post("/api/profiles")
     async def profiles_create(request: Request):
@@ -4319,7 +6706,7 @@ def create_app(
             raise HTTPException(423, "The Stop marker cannot be verified.") from None
         if (state["generation"] != review["control_generation"] or witness != review["hardware_stamp"]
                 or not state["stop_latched"] and witness is None):
-            raise HTTPException(409, "Stop changed. Reopen Genie.")
+            raise HTTPException(409, "Stop changed. Reopen Trollie.")
         _hardware_stop()
         return epoch
 
@@ -5453,7 +7840,20 @@ def create_app(
 
     @app.get("/api/v4/safe-mode")
     def v4_safe_mode_status():
-        return {"ok": True, **_get_v4_safe_mode().status()}
+        try:
+            return {"ok": True, **_get_v4_safe_mode().status()}
+        except (OSError, ValueError, OverflowError, json.JSONDecodeError, RecursionError) as exc:
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "ok": False,
+                    "active": True,
+                    "corrupt": True,
+                    "error_code": "safe_mode_corrupt",
+                    "detail": f"Safe-mode state unavailable: {type(exc).__name__}: {exc}",
+                },
+                headers={"Cache-Control": "no-store"},
+            )
 
     @app.post("/api/v4/provenance/register")
     async def v4_provenance_register(request: Request):
@@ -6865,7 +9265,7 @@ def create_app(
             "form": form,
             "visual_mode": visual_mode,
             "still_profile": still_profile,
-            "title": "HexGenie Mesh",
+            "title": "Troll OS Mesh",
             "subtitle": f"{paired_count} paired · {fresh_count} fresh · {active_leases} active",
             "actions": [{"id": "open_on_pc", "label": "Open on PC"}],
             "redacted": True,
@@ -7452,12 +9852,17 @@ def create_app(
     _f13_plan_key = secrets.token_bytes(32)
     _f13_vault_lockers: list[Any] = []
 
-    def _lock_f13_vaults_safe(reason: str) -> None:
+    def _lock_f13_vaults_safe(reason: str) -> list[str]:
+        errs: list[str] = []
         for fn in list(_f13_vault_lockers):
             try:
-                fn(reason)
-            except Exception:
-                pass
+                out = fn(reason)
+                if isinstance(out, dict) and (out.get("ok") is False or out.get("errors") or out.get("failed_profiles")):
+                    sub = out.get("errors") or [f"{k}: {v}" for k, v in (out.get("failed_profiles") or {}).items()]
+                    errs.extend(f"vault_lock: {e}" for e in (sub or ["vault lock reported failure"]))
+            except Exception as exc:
+                errs.append(f"vault_lock: {type(exc).__name__}: {exc}")
+        return errs
 
     def _f13_register_vault_locker(fn: Any) -> None:
         if callable(fn):
@@ -7719,14 +10124,14 @@ def create_app(
     from scaffold.coordinator.routes_sovereign_harness import build_router as _build_harness_router
     app.include_router(_build_harness_router({k: f13_ctx[k] for k in ("check_origin", "check_token")}))
 
-    def _arena_voice_stop() -> None:
-        m = open_membrane()
+    def _arena_voice_stop() -> dict[str, Any]:
+        # from_voice=False: a spoken stop is never dropped as mic echo.
+        res = _voice_transcript("stop", {}, from_voice=False)
         try:
-            # from_voice=False: a spoken stop is never dropped as mic echo.
-            _voice_transcript("stop", {}, m, from_voice=False)
-        finally:
-            m.close()
-        hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "command": "stop"}})
+            hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "command": "stop"}})
+        except Exception:
+            pass
+        return res
 
     from scaffold.coordinator.routes_arena import build_router as _build_arena_router
     app.include_router(_build_arena_router({
@@ -7814,15 +10219,17 @@ def create_app(
         hdb = state_root / "harmonia.sqlite"
         if not hdb.exists():
             return False
-        key_hex = _comp_vault_keys()[0]
-        conn = open_isolated_db_connection(hdb, db_key_hex=key_hex, busy_timeout_ms=150)
+        conn = None
         try:
+            key_hex = _comp_vault_keys()[0]
+            conn = open_isolated_db_connection(hdb, db_key_hex=key_hex, busy_timeout_ms=150)
             row = conn.execute("SELECT stop_latched FROM control_state ORDER BY id DESC LIMIT 1").fetchone()
             return bool(row and row[0]) or _hardware_stop()
         except Exception:
             return True
         finally:
-            conn.close()
+            if conn is not None:
+                conn.close()
 
     from scaffold.coordinator.routes_comp import build_router as _build_comp_router
     app.include_router(_build_comp_router({
@@ -7841,6 +10248,79 @@ def create_app(
         "recovery_code": recovery_code,
     }))
 
+    from scaffold.coordinator.phone_auth import PhoneHttpError as _PhoneHttpError, reconcile_pending_tasks as _reconcile_pending_phone_tasks
+    from scaffold.coordinator.phone_store import PhoneCompanionStore as _PhoneCompanionStore
+    from scaffold.coordinator.routes_phone import build_routers as _build_phone_routers, create_companion_app as _create_companion_app
+    from scaffold.v4_runtime.mesh_lan_gate import MeshLanConfig as _MeshLanConfig
+
+    app.add_exception_handler(
+        _PhoneHttpError,
+        lambda _req, exc: JSONResponse(
+            status_code=exc.status_code,
+            content={"ok": False, "detail": exc.detail, "error_code": exc.error_code},
+            headers={"Cache-Control": "no-store, private"},
+        ),
+    )
+
+    _desktop_bound_port = int(ready_info.get("port") or 8765) if isinstance(ready_info, dict) else 8765
+    _desktop_mesh_cfg = _MeshLanConfig(lan_enabled=False, bind_host="127.0.0.1", mdns_enabled=False, port=_desktop_bound_port)
+    _companion_mesh_cfg = (
+        _MeshLanConfig(
+            lan_enabled=bool(companion_config.lan_enabled),
+            bind_host=str(companion_config.host),
+            mdns_enabled=False,
+            port=int(companion_config.port),
+        )
+        if companion_config is not None
+        else None
+    )
+
+    _shared_phone_store = _PhoneCompanionStore(
+        state_root / "phone_companion.sqlite",
+        get_db_key_hex=lambda: _comp_vault_keys()[0],
+    )
+
+    def _single_phone_stop_hook() -> dict[str, Any]:
+        stopped_rows = _shared_phone_store.stop_active()
+        errs = _reconcile_pending_phone_tasks(phone_auth_ctx, _shared_phone_store, collect_errors=True)
+        return {"stopped": len(stopped_rows), "errors": errs}
+
+    _phone_stop_hooks.append(_single_phone_stop_hook)
+
+    phone_auth_ctx.update({
+        "state_root": state_root,
+        "genesis_dir": _REPO_ROOT / "scaffold" / "interface" / "genesis",
+        "check_origin": _check_origin,
+        "check_token": _check_token,
+        "is_guest": _is_guest_active,
+        "is_stopped": _comp_is_stopped,
+        "get_stop_health": _get_stop_health,
+        "get_device_mesh": _get_v4_device_mesh,
+        "get_vault_db_key_hex": lambda: _comp_vault_keys()[0],
+        "phone_store": _shared_phone_store,
+        "open_tasks": open_tasks,
+        "open_membrane": open_membrane,
+        "firewall_check": _firewall_check,
+        "do_stop": _execute_global_stop,
+        "publish_event": hub.publish_threadsafe,
+        "serve_page": _serve_page,
+        "mesh_config": _desktop_mesh_cfg,
+        "bound_port": _desktop_bound_port,
+        "companion_config": companion_config,
+    })
+    _companion_router, _phone_desktop_router = _build_phone_routers(phone_auth_ctx)
+    app.include_router(_companion_router)
+    app.include_router(_phone_desktop_router)
+    app.state.companion_app = None
+    if companion_config is not None and _companion_mesh_cfg is not None:
+        _companion_ctx = {
+            **phone_auth_ctx,
+            "mesh_config": _companion_mesh_cfg,
+            "bound_port": int(companion_config.port),
+        }
+        _companion_only_router, _ = _build_phone_routers(_companion_ctx)
+        app.state.companion_app = _create_companion_app(_companion_only_router, _companion_ctx)
+
     return app
 
 
@@ -7855,26 +10335,51 @@ def _do_stop(
     if voice_ctrl is not None:
         voice_res = voice_ctrl.barge_in_stop()
     m = open_membrane()
+    membrane_errors: list[str] = []
     try:
         res = m.override("stop", actor="user")
     finally:
-        m.close()
-    ts = open_tasks()
-    paused = []
+        try:
+            m.close()
+        except Exception as close_exc:
+            membrane_errors.append(f"membrane_close: {type(close_exc).__name__}: {close_exc}")
+    paused: list[str] = []
+    pause_errors: list[str] = []
     try:
-        _cancel_creator_jobs(ts)
-        for t in ts.list_tasks():
-            if (t.get("run") or {}).get("state") == "running":
-                ts.pause_batch(t["id"])
-                paused.append(t["id"])
-    finally:
-        ts.close()
+        ts = open_tasks()
+        try:
+            try:
+                _cancel_creator_jobs(ts)
+            except Exception as exc:
+                pause_errors.append(f"cancel_creator_jobs: {type(exc).__name__}: {exc}")
+            for t in ts.list_tasks():
+                if (t.get("run") or {}).get("state") == "running":
+                    tid = str(t.get("id") or "")
+                    try:
+                        ts.pause_batch(tid)
+                        paused.append(tid)
+                    except Exception as exc:
+                        pause_errors.append(f"pause_task[{tid}]: {type(exc).__name__}: {exc}")
+        finally:
+            try:
+                ts.close()
+            except Exception as close_exc:
+                pause_errors.append(f"tasks_close: {type(close_exc).__name__}: {close_exc}")
+    except Exception as exc:
+        pause_errors.append(f"pause_tasks: {type(exc).__name__}: {exc}")
     out = {**res, "paused_tasks": paused}
+    if membrane_errors:
+        out["membrane_errors"] = membrane_errors
+    if pause_errors:
+        out["pause_errors"] = pause_errors
     if voice_res is not None:
         out["cancel_latency_ms"] = voice_res["cancel_latency_ms"]
         out["active_selection"] = voice_res["active_selection"]
         out["voice_state"] = voice_res["state"]
-    hub.publish({"type": "stop", "result": {"ok": True, "stopped": True, "override": "stop"}})
+    try:
+        hub.publish({"type": "stop", "result": {"ok": not (membrane_errors or pause_errors), "stopped": True, "override": "stop"}})
+    except Exception:
+        pass
     return out
 
 
@@ -7891,6 +10396,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--token", default=None)
     ap.add_argument("--ready-file", default=None, help="Optional JSON path written with {baseUrl, token}")
     ap.add_argument("--no-dbos", action="store_true")
+    ap.add_argument("--allow-lan", action="store_true", help="Opt-in OD14 private LAN/Tailscale bind for --companion-host (requires HIVE_MESH_LAN_ENABLED=1)")
+    ap.add_argument("--companion-host", default=None, help="Optional dedicated TLS phone companion listener host (loopback, RFC1918, or Tailscale with --allow-lan)")
+    ap.add_argument("--companion-port", type=int, default=0, help="Port for dedicated TLS phone companion listener (0 picks non-model port)")
     ap.add_argument("--passphrase-env", default=None, help="Optional env var holding SQLCipher vault passphrase")
     args = ap.parse_args(argv)
 
@@ -7912,15 +10420,29 @@ def main(argv: list[str] | None = None) -> int:
         uvicorn.run(app, uds=args.uds, log_level="warning")
         return 0
 
+    from scaffold.coordinator.phone_tls import bind_validated_socket, resolve_companion_config
+
+    lan_flag = bool(args.allow_lan and os.environ.get("HIVE_MESH_LAN_ENABLED", "").strip().lower() in ("1", "true"))
+    if args.allow_lan and not lan_flag:
+        raise PermissionError("OD14: --allow-lan requires HIVE_MESH_LAN_ENABLED=1")
+    # Desktop Coordinator stays strictly loopback-only; LAN access uses the isolated TLS companion listener.
     host = validate_bind_host(args.host)
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    sock.bind((host, args.port))
-    sock.listen(128)
-    bound_port = sock.getsockname()[1]
+    sock, host, bound_port = bind_validated_socket(host, args.port, lan_enabled=False)
     base_url = f"http://{host}:{bound_port}"
     localhost_url = f"http://localhost:{bound_port}"
-    info = {"baseUrl": base_url, "port": bound_port, "token": token, "launchUrl": f"{base_url}/?boot={boot_token}"}
+    info: dict[str, Any] = {"baseUrl": base_url, "port": bound_port, "token": token, "launchUrl": f"{base_url}/?boot={boot_token}"}
+    companion_sock = None
+    companion_cfg = None
+    if args.companion_host:
+        companion_sock, valid_chost, c_port = bind_validated_socket(
+            args.companion_host, args.companion_port, lan_enabled=lan_flag
+        )
+        companion_cfg = resolve_companion_config(
+            Path(args.state_dir).resolve(), host=valid_chost, port=c_port, lan_enabled=lan_flag
+        )
+        info["companionUrl"] = companion_cfg.base_url
+        info["companionPort"] = companion_cfg.port
+        info["companionCertSha256"] = companion_cfg.cert_sha256
     app = create_app(
         args.state_dir,
         token=token,
@@ -7931,8 +10453,32 @@ def main(argv: list[str] | None = None) -> int:
         ready_file=args.ready_file,
         ready_info=info,
         passphrase=vault_pass,
+        companion_config=companion_cfg,
     )
     server = uvicorn.Server(uvicorn.Config(app, host=host, port=bound_port, log_level="warning"))
+    if companion_cfg is not None and companion_sock is not None and app.state.companion_app is not None:
+        import ssl
+
+        c_server = uvicorn.Server(
+            uvicorn.Config(
+                app.state.companion_app,
+                host=companion_cfg.host,
+                port=companion_cfg.port,
+                log_level="warning",
+                ssl_certfile=companion_cfg.cert_path,
+                ssl_keyfile=companion_cfg.key_path,
+                ssl_version=ssl.PROTOCOL_TLS_SERVER,
+            )
+        )
+
+        async def _serve_both() -> None:
+            await asyncio.gather(
+                server.serve(sockets=[sock]),
+                c_server.serve(sockets=[companion_sock]),
+            )
+
+        asyncio.run(_serve_both())
+        return 0
     server.run(sockets=[sock])
     return 0
 

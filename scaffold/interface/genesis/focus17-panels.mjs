@@ -5,7 +5,7 @@
 // and nothing here runs on a timer. Landmarks come from a recorded file the person chooses.
 import { el, p, h, row, button, upload, download } from './controls.mjs'
 
-const OFFLINE = 'Offline on this device — coordinator unavailable.'
+const OFFLINE = 'Offline on this device: coordinator unavailable.'
 const TOO_LONG = 'This recording is too long for one request. Record a shorter clip.'
 const NOT_LANDMARKS = 'This file is not a recorded landmark file.'
 const HAND_FRAMES_MAX = 600

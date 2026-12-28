@@ -69,7 +69,7 @@ class Request(_Request):
     def __init__(self,text,names):
         if type(text) is not str or len(text)>4096:
             raise _Unrecognized
-        text = re.sub(r"^(?:hey )?(?:tee|genie|hexgenie)[\s,.!:\-]+","",text.strip(),flags=re.I)
+        text = re.sub(r"^(?:hey )?(?:trollie|troll os|tee|genie|hexgenie)[\s,.!:\-]+","",text.strip(),flags=re.I)
         self.authorized = bool(_LOCAL.match(text))
         self.consent = bool(CONSENT.match(text))
         self.owner = bool(OWNED.match(text))

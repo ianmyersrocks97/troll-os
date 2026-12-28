@@ -37,7 +37,7 @@ DENY=re.compile(r"\b(?:do not|don['’]t|never|cancel|stop|undo|disallow|withdra
                 r"without (?:my |any )?(?:consent|permission)|decline|refuse|opt out)\b",re.I)
 SIDE_EFFECT=re.compile(r"\b(?:post online|upload|send|publish|delete|overwrite|share online|install|"
                        r"execute|run a command|go live|start streaming|remote server|internet|connect to)\b|://",re.I)
-LEAD=re.compile(r"^(?:(?:hey )?(?:tee|genie|hexgenie|hive(?![- ]*\d))\b[\s,:.!-]*)?"
+LEAD=re.compile(r"^(?:(?:hey )?(?:trollie|troll os|tee|genie|hexgenie|hive(?![- ]*\d))\b[\s,:.!-]*)?"
                 r"(?:(?:can|could|would) you |i(?:'d| would) like (?:you to )?|i want (?:you to )?)?(?:please )?",re.I)
 
 

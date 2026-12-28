@@ -31,7 +31,7 @@ export function materialPanel({state,refresh,engine,signal}){
   }
   const choices=Object.keys(defaults).map(k=>choice(meanings[k],m.links[k],materials,v=>{m.links[k]=v;save()}))
   const tags=el('details',{},el('summary',{},'Give materials a meaning'),
-    p('Switch materials when the Genie changes tasks. Forge always previews the material you choose.','quiet'),
+    p('Switch materials when Trollie changes tasks. Forge always previews the material you choose.','quiet'),
     toggle('Match material to task','active'),...choices,
     navigator.vibrate?toggle('Vibrate on touch with full motion','haptic'):p('Touch vibration is unavailable on this device.','quiet'))
   const actions=['think','acting','speak','unknown','explain']

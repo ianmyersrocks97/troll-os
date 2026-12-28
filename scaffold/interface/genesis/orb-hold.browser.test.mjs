@@ -151,7 +151,7 @@ for(const m of ['full3d','authored25d']){
   })
 }
 
-test('Accessible parity: keyboard press, pull, release and fling on the Genie',async t=>{
+test('Accessible parity: keyboard press, pull, release and fling on Trollie',async t=>{
   const p=await hold(t)
   await p.focus('#heart')
   await p.keyboard.press('ArrowRight');await p.keyboard.press('ArrowRight');await frames(p)
@@ -325,7 +325,7 @@ test('PB-B3: Enter and a switch tug make neighbours yield, then everything settl
   await allHome(p)
 })
 
-test('PB-B3: blur mid-pull releases the cards and the Genie; page change and hiding let everything go',async t=>{
+test('PB-B3: blur mid-pull releases the cards and Trollie; page change and hiding let everything go',async t=>{
   const p=await hold(t)
   const cards=p.locator('.hold-card')
   await cards.nth(0).scrollIntoViewIfNeeded()
@@ -440,14 +440,14 @@ test('G3-B2: hiding the tab mid card drag leaves the look-around working on retu
   await p.mouse.up()
 })
 
-test('G3-B3: a pointer drag after a keyboard pull hands the Genie to the pointer; the next Enter still works',async t=>{
+test('G3-B3: a pointer drag after a keyboard pull hands Trollie to the pointer; the next Enter still works',async t=>{
   const p=await hold(t)
   await p.focus('#heart');await p.keyboard.press('ArrowRight');await frames(p)
   await heartDrag(p,{up:true});await frames(p,3)
   const before=(await stats(p)).skin.snaps
   await p.keyboard.press('Enter');await p.waitForTimeout(450)
   const s=await stats(p)
-  assert.equal(s.skin.snaps,before+1,'Enter pressed and released the Genie once')
+  assert.equal(s.skin.snaps,before+1,'Enter pressed and released Trollie once')
   assert.equal(s.skin.down,false);assert.equal(s.pulling,false)
 })
 
@@ -610,31 +610,31 @@ test('ATK-1: an exit in the same frame as pointerdown, ArrowRight or Enter leave
 })
 
 // ATK-9: the tap, the keyboard pull and the pointer share one owner.
-test('ATK-9: Enter then ArrowRight within 230 ms leaves the keyboard holding the Genie, and the next Enter lets go once',async t=>{
+test('ATK-9: Enter then ArrowRight within 230 ms leaves the keyboard holding Trollie, and the next Enter lets go once',async t=>{
   const p=await hold(t)
   await p.focus('#heart');await p.keyboard.press('Enter');await p.waitForTimeout(40);await p.keyboard.press('ArrowRight');await p.waitForTimeout(350)
   const s=await stats(p)
   assert.equal(s.pulling,s.skin.down,'the keyboard pull and the skin agree (pulling '+s.pulling+', down '+s.skin.down+')')
   await p.keyboard.press('Enter');await p.waitForTimeout(450)
   const e=await stats(p)
-  assert.equal(e.skin.snaps,s.skin.snaps+1,'Enter released the Genie once')
+  assert.equal(e.skin.snaps,s.skin.snaps+1,'Enter released Trollie once')
   assert.equal(e.pulling,false);assert.equal(e.skin.down,false)
 })
-test('ATK-9: ArrowRight then a switch click hands the Genie to the tap; the next Enter still works',async t=>{
+test('ATK-9: ArrowRight then a switch click hands Trollie to the tap; the next Enter still works',async t=>{
   const p=await hold(t)
   await p.focus('#heart');await p.keyboard.press('ArrowRight');await p.waitForTimeout(40)
   await p.locator('#heart').evaluate(n=>n.click());await p.waitForTimeout(350)
   const s=await stats(p)
   assert.equal(s.pulling,false,'the tap ended the keyboard pull');assert.equal(s.skin.down,false)
   await p.keyboard.press('Enter');await p.waitForTimeout(450)
-  assert.equal((await stats(p)).skin.snaps,s.skin.snaps+1,'Enter pressed and released the Genie once')
+  assert.equal((await stats(p)).skin.snaps,s.skin.snaps+1,'Enter pressed and released Trollie once')
 })
 test('ATK-9: Enter then a pointer drag within 230 ms: the tap timer never cuts the drag',async t=>{
   const p=await hold(t)
   await p.focus('#heart');await p.keyboard.press('Enter');await p.waitForTimeout(40)
   await bigDrag(p);await p.waitForTimeout(300)
   const s=await stats(p)
-  assert.equal(s.skin.down,true,'the pointer still holds the Genie after 230 ms')
+  assert.equal(s.skin.down,true,'the pointer still holds Trollie after 230 ms')
   await p.mouse.up();await p.waitForTimeout(200)
   const e=await stats(p)
   assert.equal(e.skin.down,false);assert.equal(e.skin.snaps,s.skin.snaps+1,'the pointer released it once')
@@ -674,7 +674,7 @@ test('SF-G3-1: after a resize the crop readout counts the letters of the re-plan
 // Stage 1B: the three should-fixes left by the Stage 1A gate 5 review.
 const REST_T={owner:'idle',contactDown:false,down:false}
 const genieRest=s=>({owner:s.transient.owner,contactDown:s.transient.contactDown,down:s.transient.down})
-test('SF-G5-1: losing pointer capture on the Genie with no pointerup ends the gesture (mouse, real release of capture)',async t=>{
+test('SF-G5-1: losing pointer capture on Trollie with no pointerup ends the gesture (mouse, real release of capture)',async t=>{
   const p=await hold(t)
   await ready(p)
   const [x,y]=await centre(p)
@@ -684,7 +684,7 @@ test('SF-G5-1: losing pointer capture on the Genie with no pointerup ends the ge
   await p.evaluate(()=>document.getElementById('heart').releasePointerCapture(1))
   // lostpointercapture is delivered with the next pointer event.
   await p.mouse.move(x+92,y);await frames(p,2)
-  assert.deepEqual(genieRest(await stats(p)),REST_T,'the Genie is let go at once')
+  assert.deepEqual(genieRest(await stats(p)),REST_T,'Trollie is let go at once')
   await p.mouse.up();await frames(p,2)
   assert.deepEqual(genieRest(await stats(p)),REST_T)
 })
@@ -705,7 +705,7 @@ test('SF-G5-1: on a touch screen a lost capture leaves no stale finger, so the n
   // A new finger presses and lifts: one press, one snap, nothing left held.
   const snaps=(await stats(p)).skin.snaps
   await touch('touchStart',[{x,y,id:2}]);await frames(p,2)
-  assert.equal((await stats(p)).transient.owner,'pointer','the new finger owns the Genie (not a second finger of a pinch)')
+  assert.equal((await stats(p)).transient.owner,'pointer','the new finger owns Trollie (not a second finger of a pinch)')
   await touch('touchEnd',[]);await frames(p,3)
   const s=await stats(p)
   assert.deepEqual(genieRest(s),REST_T);assert.equal(s.skin.snaps,snaps+1,'the new finger released and the skin snapped back')

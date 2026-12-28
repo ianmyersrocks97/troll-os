@@ -82,12 +82,12 @@ let getterCalls = 0
 const getterFlip = {...valid}
 Object.defineProperty(getterFlip, 'title', {
   enumerable: true,
-  get() { return ++getterCalls === 1 ? 'HexGenie' : 'javascript:alert(1)' },
+  get() { return ++getterCalls === 1 ? 'Troll OS' : 'javascript:alert(1)' },
 })
 const proxyFlip = new Proxy({...valid}, {
   getOwnPropertyDescriptor(target, prop) {
     if (prop === 'title') {
-      return {configurable: true, enumerable: true, writable: true, value: 'HexGenie'}
+      return {configurable: true, enumerable: true, writable: true, value: 'Troll OS'}
     }
     return Reflect.getOwnPropertyDescriptor(target, prop)
   },

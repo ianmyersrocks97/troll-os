@@ -6,10 +6,10 @@
 // Offline-first on file://; zero remote assets, zero raw HTML injection, calm plain-text copy.
 import { el, p, h, row, button, input, say } from './controls.mjs'
 
-const OFFLINE = 'Offline on this device — coordinator unavailable.'
-const R3_GRANT_NOTICE = 'R3 Reforge code changes require an explicit user-signed Ed25519 grant — HIVE never auto-grants.'
+const OFFLINE = 'Offline on this device: coordinator unavailable.'
+const R3_GRANT_NOTICE = 'R3 Reforge code changes require an explicit user-signed Ed25519 grant: HIVE never auto-grants.'
 const HARDWARE_STATUS_NOTE = 'Hardware status: software-verified (physical Pixel 10 deferred per D-PHONE)'
-const COSMETIC_SLOT_NOTE = 'Cosmetic display label only — never changes lock, level, or permissions.'
+const COSMETIC_SLOT_NOTE = 'Cosmetic display label only: never changes lock, level, or permissions.'
 const CANONICAL_W09C_CAPS = ['C02', 'C03', 'C07', 'C08', 'C09', 'C20']
 const CANONICAL_U07_INVARIANTS = ['X01', 'X02', 'X03']
 
@@ -879,7 +879,7 @@ export function buildMeshPanel(opts = {}) {
     }
     try {
       const res = await prevFn({ form: 'watch' })
-      const title = String(res?.title ?? 'HexGenie Mesh')
+      const title = String(res?.title ?? 'Troll OS Mesh')
       const subtitle = String(res?.subtitle ?? '')
       const vMode = String(res?.visual_mode ?? 'still')
       const profile = res?.still_profile ? ' / ' + String(res.still_profile) : ''
