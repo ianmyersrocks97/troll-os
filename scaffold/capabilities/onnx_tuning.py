@@ -15,7 +15,6 @@ import threading
 import time
 
 import numpy as np
-import onnxruntime as ort
 
 from .core import Blocked, Tool
 from .execution import cancelled, stopped
@@ -28,8 +27,13 @@ DATA_CLASS_MAX = "P0"
 MODEL_BYTES = 8 * 1024 * 1024
 MAX_VALUES = 1_000_000
 CPU = ["CPUExecutionProvider"]
-LEVELS = {"none": ort.GraphOptimizationLevel.ORT_DISABLE_ALL, "basic": ort.GraphOptimizationLevel.ORT_ENABLE_BASIC,
-          "extended": ort.GraphOptimizationLevel.ORT_ENABLE_EXTENDED, "all": ort.GraphOptimizationLevel.ORT_ENABLE_ALL}
+LEVELS = {"none": "ORT_DISABLE_ALL", "basic": "ORT_ENABLE_BASIC", "extended": "ORT_ENABLE_EXTENDED", "all": "ORT_ENABLE_ALL"}
+
+
+def _ort():
+    """Loaded on first use: the coordinator must start without it."""
+    import onnxruntime
+    return onnxruntime
 
 
 # A tiny model written by hand, so no extra library is needed. ----------------
@@ -73,15 +77,15 @@ def _model(root, name):
 
 
 def _session(model, level="all", threads=1, **extra):
-    options = ort.SessionOptions()
+    options = _ort().SessionOptions()
     options.log_severity_level = 3
-    options.graph_optimization_level = LEVELS[level]
+    options.graph_optimization_level = getattr(_ort().GraphOptimizationLevel, LEVELS[level])
     options.intra_op_num_threads = threads
     options.inter_op_num_threads = 1
     for name, value in extra.items():
         setattr(options, name, value)
     try:
-        return ort.InferenceSession(model, options, providers=CPU)
+        return _ort().InferenceSession(model, options, providers=CPU)
     except Exception:  # noqa: BLE001 - ONNX Runtime has its own exception types
         raise ValueError("The model could not be loaded. Choose a complete, self-contained ONNX file.") from None
 
@@ -227,7 +231,7 @@ def cache_model(data, root):
     level = d.get("level", "all")
     require(level in ("basic", "extended", "all"), "Choose basic, extended or all optimizations.")
     model = _model(root, d["model"])
-    assumed = {"model_sha256": hashlib.sha256(model).hexdigest(), "onnxruntime": ort.__version__,
+    assumed = {"model_sha256": hashlib.sha256(model).hexdigest(), "onnxruntime": _ort().__version__,
                "provider": CPU[0], "machine": platform.machine(), "processor": platform.processor(), "level": level}
     old = None
     if d.get("cache"):
@@ -267,7 +271,7 @@ def _check_cache(data, result, root):
     original, kept = _session(_model(root, d["model"]), "none"), _session(_model(root, out["file"]), "none")
     feeds = _feeds(original, d, d.get("batch", 1))
     return (out["assumed"]["model_sha256"] == hashlib.sha256(_model(root, d["model"])).hexdigest()
-            and out["assumed"]["onnxruntime"] == ort.__version__
+            and out["assumed"]["onnxruntime"] == _ort().__version__
             and out["sha256"] == hashlib.sha256(_model(root, out["file"])).hexdigest()
             and out["reused"] == (out["file"] not in result["files"])
             and _same(original.run(None, feeds), kept.run(None, feeds)))
