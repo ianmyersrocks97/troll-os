@@ -133,3 +133,26 @@ def test_direct_vision_cannot_skip_card_or_commit_checks(lms, monkeypatch, failu
         assert next(c for c in calls if c[0] == "load")[-2:] == ("--gpu", "0.4")
         lms_lane.stop()
         assert set(rows) == {GPT}
+
+
+@pytest.mark.parametrize("freed,fits", [(12, True), (2, False)])
+def test_the_everyday_models_own_memory_counts_before_it_is_unloaded_and_the_real_figure_after(lms, monkeypatch, freed, fits):
+    """9 GiB free beside the everyday model of 12 GiB: enough once it is gone. When less comes back than promised, nothing is loaded and it returns."""
+    rows, _ = lms
+    model, calls = "gemma-4-e4b-it-qat", []
+    rows[GPT]["sizeBytes"] = 12 << 30
+    run = vram_swap._run_lms
+
+    def lm(*args):
+        calls.append(args[0])
+        return json.dumps([{"modelKey": model, "sizeBytes": 5 << 30}]) if args[0] == "ls" else run(*args)
+    monkeypatch.setattr(vram_swap, "_run_lms", lm)
+    monkeypatch.setattr(big_model, "available_commit", lambda: (9 if GPT in rows else 9 + freed) << 30)
+    monkeypatch.setattr(vram_swap, "sample_vram_mib", lambda: {"total_mib": 16384, "free_mib": 8192})
+    monkeypatch.setattr(vram_swap, "_wait_for_free", lambda n: {"free_mib": n})
+    if fits:
+        lms_lane.start(model, 4096)
+        return
+    with pytest.raises(big_model.Refused, match="commit free"):
+        lms_lane.start(model, 4096)
+    assert set(rows) == {GPT} and "load" not in calls and not lms_lane._state_path().exists()

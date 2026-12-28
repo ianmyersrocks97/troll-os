@@ -132,6 +132,17 @@ repository in its own folder with a `source.json`: museum, object, page, licence
 differs, the order is refused. The prompt engine tells the painter what to take from the photograph; without one everything is as before.
 On a day when others fill the PC's memory, `HIVE_COMFY_HEADROOM_GB=6` leaves card memory free and reads the models and a mesh's picture features (10 GB) from files. Slower, but it gets through.
 
+### Mending pictures, checking views, an animal's face (run 4, 27 December)
+- `earlier_picture` keeps an earlier run's pictures of the same being. For an animal the side view is the start for the other views; for a person only what is wrong is painted again, one part of
+  one view at a time, and every other pixel stays byte for byte. `wrong` lets somebody who looked name a part ("back hand 1, front shoulder 1 gold cape"); 1 is on the left of the picture.
+- `views.py` checks views without a model. Animals: ears, tail and height must agree between side, front and back; of six pictures of each side the ones that agree are kept.
+- What a person's pictures get wrong is asked of a local model, `gemma-4-e4b-it-qat`. On 21 finished sets: hands mostly right, but it called some palms backs (anubis, gaia, hermes, janus, khepri, skadi);
+  an item in two metals 4 of 4; the neck right on Bastet but false alarms on four who wear a headdress (anubis, thoth, ganesh, cerberus); a shoulder where cloth runs into skin never. `views.fade()`
+  measures the last one, though not gold on fair skin: that has to be named. Nearly all of the 24 have palms behind.
+- Of six mended pictures the one is kept that the judge accepts and that keeps the outline best; at a shoulder the one with the longest new hem (`views.new_hem`). When none is good the step says so and stops.
+- An animal's face: the painter fills both eyes, then the lips, with green, three pictures each; `face_dots.py` reads the places, takes the middle one and refuses when they differ by more than 3 % of the picture.
+  Against the marks made by hand: eyes within 2.2 % on all four heads; mouth within .5 % on the two with a muzzle (anubis, cerberus). A beak and a trunk hide the mouth: thoth and ganesh are refused.
+
 ## Adding or changing a god
 Mark the nine joints in `gods.json` on the front view (body heights: x from the middle, z from the floor), run `finish.py`, then look at
 `work/<god>/shots/` from all sides and `posed.png`. Extra geometry in front of or behind the body does not show from the front: Hephaestus first

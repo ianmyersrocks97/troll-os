@@ -34,8 +34,8 @@ class LowCommit(big_model.Refused):
     """Windows cannot safely commit the weights plus working space."""
 
 
-def _check_commit(model):
-    """Use the larger of the inventory and the model-specific floor, including the projector."""
+def _check_commit(model, comes_back=0):
+    """Use the larger of the inventory and the model-specific floor, including the projector. comes_back: what unloading the everyday model is about to free."""
     from .creator import COMMIT_GIB
     inventory = json.loads(vram_swap._run_lms("ls", "--json"))
     if not isinstance(inventory, list) or any(not isinstance(r, dict) for r in inventory):
@@ -46,7 +46,7 @@ def _check_commit(model):
     if any(type(size) is not int or size <= 0 for size in matches):
         raise RuntimeError("No reliable size in the local model inventory")
     required = max(max(matches) + COMMIT_FLOOR, COMMIT_GIB.get(model, 0) << 30)
-    free = big_model.available_commit()
+    free = big_model.available_commit() + comes_back
     if free < required:
         raise LowCommit(f"{free / 2**30:.1f} GiB commit free, {model} needs {required / 2**30:.1f} GiB")
 
@@ -78,7 +78,8 @@ def start(model, context):
         need = CARD_MIB.get(model, 0)
         if need:
             need += 2048
-            _check_commit(model)
+            # Only a first look, so that nothing is unloaded in vain; without the everyday model's own memory it refused on a quiet PC. The check after unloading decides.
+            _check_commit(model, _loaded().get(vram_swap.INCIDENT_MODEL, {}).get("sizeBytes") or 0)
             sample = vram_swap.sample_vram_mib()
             if (not sample or sample.get("total_mib", 0) < need or
                     (sample.get("free_mib", 0) < need and not _loaded())):
