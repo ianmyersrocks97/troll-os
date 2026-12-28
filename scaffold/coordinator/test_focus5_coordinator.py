@@ -156,9 +156,10 @@ def test_focus5_learning_optimize_and_rollback(tmp_path: Path):
     r_data = rb.json()
     assert r_data["ok"] is True
     assert r_data["rolled_back"] is True
-    assert r_data["decision"]["status"] == "rolled_back"
-    assert r_data["incumbent"]["genome"] == promoted_genome
-    assert r_data["chain_valid"] is True
+    assert r_data["incumbent"]["genome"] != promoted_genome   # really the version before
+    assert r_data["chain_valid"] is True and "Undone" in r_data["message"]
+    again = client.post("/api/learning/rollback", headers=user_h, json={}).json()
+    assert again["rolled_back"] is False and "nothing to undo" in again["message"]
 
 
 def test_focus5_sandbox_check_and_tutor_and_factory_mesh(tmp_path: Path):

@@ -193,6 +193,11 @@ def test_the_learn_button_uses_real_corrections_only(start):
             ts.store.set("task/" + task["id"], task)
         learned = learn()
         assert learned["domain"] == "date" and "message" not in learned and learned["chain_valid"]
+        assert learned["decisions"]["date"]["status"] == "promoted"
+    with start() as c:   # the undo still knows what was learned after a restart
+        undone = c.post("/api/learning/rollback", headers=USER, json={}).json()
+        assert undone["rolled_back"] and undone["domain"] == "date"
+        assert undone["incumbent"]["genome"] != learned["incumbent"]["genome"]
 
 
 def test_the_background_beat_runs_by_itself_and_moves_the_maintenance_clock(start, monkeypatch):

@@ -120,9 +120,9 @@ test('Focus 5 Live Browser E2E: Storyboard, Learning/Sandbox/Skills, 3D Studio &
   await page.waitForSelector('#hgLearnOptimizeBtn')
 
   await page.click('#hgLearnOptimizeBtn')
-  await page.waitForFunction(() => document.querySelector('#hgLearnOut')?.textContent?.includes('Optimize: ok'))
+  await page.waitForFunction(() => document.querySelector('#hgLearnOut')?.textContent?.includes('not corrected anything yet'))
   await page.click('#hgLearnRollbackBtn')
-  await page.waitForFunction(() => document.querySelector('#hgLearnOut')?.textContent?.includes('Rollback: ok'))
+  await page.waitForFunction(() => document.querySelector('#hgLearnOut')?.textContent?.includes('nothing to undo'))
 
   await page.fill('#hgSandboxTargetInput', '../../outside.txt')
   await page.click('#hgSandboxCheckBtn')

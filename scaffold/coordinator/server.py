@@ -254,8 +254,6 @@ def create_app(
     coach_archetypes = default_coach_archetypes()
     maint_clock = {"t": 0.0}
     focus5_state: dict[str, Any] = {
-        "last_domain": None,
-        "last_holdout_cases": None,
         "catalog_cache": None,
         "toolhive_cache": None,
         "srt_win_cache": None,
@@ -5474,17 +5472,6 @@ def create_app(
 
     # ---- Focus 5 Sandbox, Learning, Tutor, Storyboard, Factory & Channels routes ----
 
-    _DEFAULT_FOCUS5_DATES: tuple[tuple[str, str], ...] = (
-        ("03/15/2024", "2024-03-15"),
-        ("July 4, 2025", "2025-07-04"),
-        ("11/09/2023", "2023-11-09"),
-        ("January 20, 2026", "2026-01-20"),
-        ("05/01/2022", "2022-05-01"),
-        ("October 31, 2024", "2024-10-31"),
-        ("08/19/2021", "2021-08-19"),
-        ("December 5, 2023", "2023-12-05"),
-        ("02/14/2025", "2025-02-14"),
-    )
 
     @app.get("/api/story/timeline")
     def story_timeline(request: Request):
@@ -5560,9 +5547,9 @@ def create_app(
             learner = learning.RecursiveLearner(ts.store, learning_signer(), seed=seed, n_trials=n_trials)
             decisions = learner.learn(corrs)
             first_domain = next(iter(decisions))
-            focus5_state["last_domain"] = first_domain
-            domain_corrs = [c for c in corrs if c.domain == first_domain]
-            focus5_state["last_holdout_cases"] = [(c.input, c.expected) for c in domain_corrs]
+            kept = [dom for dom, dec in decisions.items() if dec.status == "promoted"]
+            if kept:
+                ts.store.set("learning/undo", [*(ts.store.get("learning/undo") or []), *kept][-50:])
             rank_val = m.rank()["rank"]
             return {
                 "ok": True,
@@ -5597,40 +5584,21 @@ def create_app(
         feature_ticket = _f17_gates.motion_ticket()
         body = await _read_json_dict(request, allow_empty=True)
         learning = await _load_feature("scaffold.learning.recursive_loop", feature_ticket)
-        domain = str(body.get("domain") or focus5_state.get("last_domain") or "dates").strip()
         ts = open_tasks()
         try:
+            learned = ts.store.get("learning/undo") or []   # what was kept, oldest first
+            domain = str(body.get("domain") or (learned[-1] if learned else "")).strip()
             learner = learning.RecursiveLearner(ts.store, learning_signer())
-            inc = learner.incumbent(domain)
-            if inc is None:
-                raise HTTPException(status_code=400, detail=f"no active incumbent to roll back for {domain!r}")
-            inc_recipe = learner.recipe(domain)
-            raw_cases = focus5_state.get("last_holdout_cases") or list(_DEFAULT_FOCUS5_DATES)
-            holdout_corrs = [learning.Correction(domain, inp, inc_recipe.apply(inp)) for inp, _exp in raw_cases[:4]]
-            reg_holdout = learning.SealedHoldout(domain, holdout_corrs)
-            bad_params = body.get("candidate_params")
-            if isinstance(bad_params, dict):
-                bad_candidate = learning.Recipe(params=bad_params)
-            else:
-                bad_candidate = learning.Recipe(params={"digits_only": True, "case": "upper"})
-            dec = learner.consider(domain, bad_candidate, reg_holdout)
-            return {
-                "ok": True,
-                "domain": domain,
-                "decision": {
-                    "domain": dec.domain,
-                    "status": dec.status,
-                    "reason": dec.reason,
-                    "active_genome": dec.active_genome,
-                    "candidate_genome": dec.candidate_genome,
-                    "candidate_holdout_score": dec.candidate_holdout_score,
-                    "incumbent_holdout_score": dec.incumbent_holdout_score,
-                    "holdout_seal": dec.holdout_seal,
-                },
-                "rolled_back": dec.status in ("rolled_back", "no_gain"),
-                "incumbent": learner.incumbent(domain),
-                "chain_valid": len(learner.verify_chain(domain)) == 0,
-            }
+            back = learner.step_back(domain, "owner") if domain else None
+            if back is None:
+                return {"ok": True, "domain": domain or None, "rolled_back": False,
+                        "message": "Nothing has been learned yet, so there is nothing to undo."}
+            if domain in learned:
+                del learned[len(learned) - 1 - learned[::-1].index(domain)]
+                ts.store.set("learning/undo", learned)
+            return {"ok": True, "domain": domain, "rolled_back": True, "incumbent": back,
+                    "chain_valid": len(learner.verify_chain(domain)) == 0,
+                    "message": f"Undone. I no longer use the last thing I learned about: {domain.replace('_', ' ')}."}
         except HTTPException:
             raise
         except (ValueError, PermissionError, KeyError) as exc:

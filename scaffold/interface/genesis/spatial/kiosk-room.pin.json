@@ -1,7 +1,7 @@
 {
  "file": "Pantheon.local.html",
- "bytes": 164638545,
- "sha256": "c4ca89e531f63e62fc7b8a4fb09d838de87bbcf3d0795b09c4bd91c73fe7c1b4",
+ "bytes": 164638582,
+ "sha256": "25e0b39f9dfe43a54bd7c724fd0ea6dc076d38eedcf60e84cfac06371ef16c5b",
  "inputs": {
   "alarm-games/blocks.js": "d18a77f8d78b7b15f699e1ca7c742b20ad737c9f5f89108606b33b57247e706b",
   "alarm-games/brick.js": "7df2e1738c6d4a6f90ab223d57d85338c129dc89a4c5fa0f95d5de4ed47bfd12",
@@ -29,7 +29,7 @@
   "focus15-panels.mjs": "e86c987c0c5c145f8a842459110e03225399ad6df88f04f8b9abb530073c93f4",
   "focus16-panels.mjs": "91b82193269d03ce4f9d97cbfbce206a20254d824999d0ee3350eee83f63ad68",
   "focus17-panels.mjs": "9da0bd05717cc3a93fe511ad0214de9e897e129c0f653d8f89c78f31562129ca",
-  "focus5-panels.mjs": "369f29fdf7406667b4aab4feb08bd470c160506b8a354aec9e17a7bb0f9f782b",
+  "focus5-panels.mjs": "a2a7c51a5bc691d90f72c9af3f0874da619f317a93d0226110c2b533f0742f9e",
   "focus9-panels.mjs": "7ac28573fdaf2fef300cb5274e815bcf25447a62165108cbb2638c22f1f45123",
   "font-ink.mjs": "f44de2da9dfe2cbcdf0f79c574bc7389b04f01278ea5de901330a7930f7ccc02",
   "forge-studio.css": "4d7bf9a188dcedb3423f2474d12da62d3bdbc02cca603c511209fd7167cf1b7d",
