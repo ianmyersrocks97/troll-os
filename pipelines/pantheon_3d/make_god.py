@@ -435,10 +435,10 @@ def on_card(job, root, stage):
                 repaint(path, f["paint"], f["words"], seed + n, turned=f["id"][-1] == "2").save(out)
 
     def dots(god, spec, seed, force):
-        """An animal's head, on the mesh and in the approved picture, with its eyes, then its mouth, and a four-legged one's nose, filled with green, for face_dots.marks()."""
+        """An animal's head, on the mesh and in the approved picture, with its eyes, then its mouth (a four-legged one's nose), filled with green, for face_dots.marks() or muzzle()."""
         import face_dots
         for shot, start in ((root / "work" / god / "raw_face.png", ""), (root / "work" / god / "head.png", "head_")):
-            for what, prompt in {**face_dots.WORDS, **(face_dots.NOSE if "animal" in job else {})}.items():
+            for what, prompt in (face_dots.MUZZLE if "animal" in job else face_dots.WORDS).items():
                 for n in range(DOTTED):
                     if not (out := shot.with_name(f"{start}{what}_{n}.png")).exists():
                         paint(prompt, [gg.upload(shot, f"{god}_{shot.name}")], seed + n, (1024, 1024), out)
@@ -667,7 +667,8 @@ def dotted(job, root):
     from PIL import Image
     folder = root / "work" / job["name"]
     on_card(job, root, "dots")
-    return lambda shot, start: face_dots.marks(Image.open(folder / shot), *([Image.open(folder / f"{start}{what}_{n}.png") for n in range(DOTTED)] for what in ("eyes", "mouth")))
+    find, words = (face_dots.muzzle, face_dots.MUZZLE) if "animal" in job else (face_dots.marks, face_dots.WORDS)
+    return lambda shot, start: find(Image.open(folder / shot), *([Image.open(folder / f"{start}{what}_{n}.png") for n in range(DOTTED)] for what in words))
 
 
 def animal_likeness(job, root, pack):
@@ -683,18 +684,9 @@ def animal_likeness(job, root, pack):
     animal_face.cut_head(Image.open(root / "refs" / job["name"] / "front.png"), Image.open(folder / "tries/final_front.mask.png"), **window).save(folder / "head.png")
     found = dotted(job, root)
     try:
-        seen = found("head.png", "head_")
-        face, marks = face_dots.fitted(Image.open(folder / "head.png"), seen, found("raw_face.png", ""))
+        face, marks = face_dots.on_muzzle(Image.open(folder / "head.png"), found("head.png", "head_"), found("raw_face.png", ""))
     except face_dots.NoFace as e:                        # a horse's eyes are at the sides of its head
         return print(f"{job['name']} keeps the face of the mesh: {e}")
-    try:                                                 # a muzzle comes towards us, so between eyes and mouth picture and mesh differ
-        (_, was, _), (_, now, _) = (face_dots.middle_of(face_dots.one_mouth, Image.open(folder / shot), [Image.open(folder / f"{start}nose_{n}.png") for n in range(DOTTED)], "nose")
-                                    for shot, start in (("head.png", "head_"), ("raw_face.png", "")))
-        eye, mouth = marks["eye"][1], marks["mouth"][0]
-        was = eye + (was - seen["eye"][1]) * (mouth - eye) / (seen["mouth"][0] - seen["eye"][1])
-        face = face_dots.nose_too(face, marks, was, now)
-    except face_dots.NoFace as e:
-        print(f"{job['name']}: the nose stays where the picture has it: {e}")
     face.save(folder / "face.png")
     (root / "face_by_hand.json").write_text(json.dumps(marks), "utf8")
     return face, window["frame"], marks

@@ -58,13 +58,14 @@ def test_the_inside_of_a_mouth_stays_behind_a_short_chin():
     assert (sheet[2:, :, 2] < -.03).all()
 
 
-def test_the_nose_comes_to_its_place_and_eyes_and_mouth_stay():
-    picture = Image.new("RGB", (400, 400), "white")
-    for y, colour in ((160, "blue"), (260, "black"), (300, "red")):
-        picture.paste(colour, (150, y - 4, 250, y + 4))
-    marks = {"eye": [.1, .4, .03, .03], "mouth": [.75, .1]}
-    v = np.asarray(face_dots.nose_too(picture, marks, .65, .55)).astype(int)
-    where = lambda colour: np.nonzero((np.abs(v[:, 200] - colour) < 60).all(1))[0].mean()
-    assert abs(where((0, 0, 255)) - 160) < 3 and abs(where((0, 0, 0)) - 220) < 3 and abs(where((255, 0, 0)) - 300) < 3
-    with pytest.raises(face_dots.NoFace):
-        face_dots.nose_too(picture, marks, .65, .8)
+def test_an_animal_is_fitted_by_eyes_and_nose():
+    seen, raw = ({"middle": m, "eye": [a, y, .05, .04], "nose": n, "mouth": [.8, .06]} for m, a, y, n in ((.5, .1, .45, .7), (.52, .11, .4, .57)))
+    moved, marks = face_dots.on_muzzle(face([(.4, .45, .02, .02), (.5, .7, .02, .02)]), seen, raw)
+    assert sorted(s[1:3] for s in face_dots.green(face(), moved)) == [pytest.approx((.41, .4), abs=.012), pytest.approx((.52, .57), abs=.012)]
+    assert marks["eye"] == pytest.approx([.11, .4, .055, .044], abs=.001)
+    with pytest.raises(face_dots.NoFace, match="stretched"):
+        face_dots.on_muzzle(face(), seen, {**raw, "nose": .45})
+    m = face_dots.muzzle(face(), [face(EYES)] * 3, [face([(.5, .62, .05, .04)])] * 3)
+    assert m["nose"] == pytest.approx(.62, abs=.005) and m["nose"] < m["mouth"][0] < m["chin"]
+    with pytest.raises(face_dots.NoFace, match="disagree about the nose"):
+        face_dots.muzzle(face(), [face(EYES)] * 3, [face([(.5, .62 + d, .05, .04)]) for d in (0, .05, .1)])

@@ -84,7 +84,8 @@ def painted(pictures, points, triangles, uv, face, frame, marks):
 
 def blink(rows, triangles, head, frame, marks):
     """(finer skin, triangles, how far each point goes when both eyes shut). The skin over the eyes slides down over them; nothing is cut open."""
-    spots = F.by_hand(marks)
+    away, level, wide, tall = marks["eye"]              # the painter fills the iris; the lids reach out to both corners and round the dark rim
+    spots = F.by_hand({**marks, "eye": (away, level, 1.6 * wide, 1.2 * tall)})
     spots = np.stack([(spots[:, 0] - .5) * frame[2] + frame[0], (.5 - spots[:, 1]) * frame[2] + frame[1]], 1)
     face = F.Face(spots, rows, rows["WEIGHTS"][:, head])
     p, eyes = rows["POSITION"], np.array([face.eye["L"], face.eye["R"]])
@@ -105,4 +106,5 @@ def blink(rows, triangles, head, frame, marks):
     rows["NORMAL"] = rows["NORMAL"] / np.maximum(np.linalg.norm(rows["NORMAL"], axis=1, keepdims=True), 1e-9)
     face.sample(rows, rows["WEIGHTS"][:, head])
     move = face.moves(rows["POSITION"], np.zeros(len(rows["POSITION"]), bool))["blink"]
+    move *= 1.06                                        # faces.py leaves a slit open; on a pale animal that shows as a blue line
     return rows, triangles, move * (rows["WEIGHTS"][:, head] * (rows["NORMAL"][:, 2] > -.2))[:, None]

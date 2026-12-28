@@ -367,8 +367,17 @@ class Hand:
 
 
 OPEN, HELD = (0, 0, 0), (40, 46, 26)
-HANDS_OVER = {"GIVE": ((0, None), (.25, HELD), (.48, HELD), (.68, OPEN), (1, OPEN), (1.6, None)),       # the parcel leaves at .5 s and arrives at .83 s (staging.mjs)
-              "TAKE": ((0, None), (.45, OPEN), (.8, OPEN), (1, HELD), (1.3, HELD), (1.6, None))}
+# How a hand takes and gives something with weight. The times are read off Handcraft's own clips (github.com/kevintngo/handcraft @ af2c578e, MIT, (c) 2026 Kevin Ngo), frames at 60 a second:
+FRAME = .8 / 60                                          # one of them in a clip's seconds: the room plays GIVE and TAKE at .8 (staging.mjs)
+SHUTS = {"Little": (43, 25), "Ring": (45, 21), "Middle": (44, 28), "Index": (46, 30), "Thumb": (52, 26)}      # Case, "Lift a case handle": when each finger begins to close and how long it takes
+OPENS = {"Thumb": (111, 30), "Little": (114, 34), "Ring": (119, 33), "Middle": (122, 31), "Index": (124, 28)}      # OfferRing, "Offer a ring": the thumb clears first
+LAG = (5, 13)                                            # shut until the load comes on, a light thing and a heavy one: Cup, "Cup a ball", 74 to 79; Case, 76 to 89
+YIELD = 16, 40                                           # Case: from grip until the wrist has given in most, and until it has settled
+GIVES = (3, 15)                                          # degrees the wrist gives in at most, Cup and Case; Case then stays at .45 of it
+RISES = 7, 31, 9                                         # OfferRing: frames after the thumb lets go until the wrist begins to come up, until it is highest, and degrees for a heavy thing
+FIRM = 3                                                 # degrees tighter before the lift: ours, Handcraft presses the fingertips flat instead
+WEIGHT = .5                                              # 0 a feather, 1 as much as he can carry in one hand
+ENDS = 1.6                                               # seconds of GIVE and TAKE; he lifts from .2 to .6 when he gives, and from 1 to 1.3 when he has taken
 REACH = .24
 THIN, SLIM, THICK = .008, .028, .042                                 # metres: the radius of what a fist can close round
 
@@ -513,7 +522,8 @@ def slice_(corners, height):
     return None if radius > THICK else (radius, float(x), float(z))
 
 
-def add(packs):
+def add(packs, weight=WEIGHT):
+    """weight: how heavy what he gives and takes is, 0 to 1."""
     files = {k: File(v) for k, v in packs.items()}
     main = files["full"]
     doc, names = main.doc, main.index
@@ -562,7 +572,7 @@ def add(packs):
         if fist:
             record.setdefault("shaft_gave_in_deg", {}).update(turn_the_arm(file, holds, hands[holds], fist, item_at))
         if free in hands:
-            hand_over(file, free, hands[free], rests[free])
+            hand_over(file, free, hands[free], rests[free], weight)
         file.tidy()
         out[quality] = file.bytes()
     record["bones_added"] = sum(len(h.bones) for h in hands.values())
@@ -664,18 +674,90 @@ def turn_the_arm(file, s, hand, fist, item_at):
     return worst
 
 
-def hand_over(file, s, hand, rest):
-    """The free hand holds, opens and closes where work changes hands."""
+def carried(clip, weight):
+    """(finger -> how far shut at time t, extra degrees at time t, degrees the wrist hangs down at time t, when the arm may lift). The fingers shut and tighten, then the load comes on."""
+    first, last = min(a for a, _ in SHUTS.values()), max(a + n for a, n in SHUTS.values())
+    lag = (LAG[0] + (LAG[1] - LAG[0]) * weight) * FRAME
+    give = clip == "GIVE"
+    # Giving, he has it in his palm already and is half shut: quicker than Case. Taking, he shuts as the parcel comes to him (staging.mjs: all of it at .83) and bears it before his arm lifts.
+    span = .2 if give else (last - first) * FRAME
+    shut = .2 if give else .75
+    loads = shut + lag
+    lift = loads if give else loads + YIELD[0] * FRAME   # giving, the thing leaves its place with the arm; taking, the other hand lets go of it first
+    begins = {n: (shut - span + (a - first) / (last - first) * span, k / (last - first) * span) for n, (a, k) in SHUTS.items()}
+    top = GIVES[0] + (GIVES[1] - GIVES[0]) * weight
+    clear = min(a for a, _ in OPENS.values())
+    away = .5                                            # the parcel leaves the giver's palm (staging.mjs)
+
+    def fingers(name, t):
+        a, k = begins[name]
+        on = float(ease((t - a) / k))
+        if give:
+            b, m = OPENS[name]
+            return on * (1 - float(ease((t - away - (b - clear) * FRAME) / (m * FRAME))))
+        return on * (1 - float(ease((t - 1.2) / .4)))
+
+    def firm(t):
+        return FIRM * float(ease((t - shut) / max(lag, .01)) * (1 - ease((t - (away - .05 if give else 1.2)) / .1)))
+
+    def hangs(t):
+        down = top * float(ease((t - loads) / (YIELD[0] * FRAME)) * (1 - .55 * ease((t - loads - YIELD[0] * FRAME) / ((YIELD[1] - YIELD[0]) * FRAME))))
+        if not give:
+            return down * (1 - float(ease((t - 1.2) / .4)))
+        start, high, up = away + RISES[0] * FRAME, away + RISES[1] * FRAME, RISES[2] * weight
+        return down * (1 - float(ease((t - start) / (high - start)))) - up * float(ease((t - start) / (high - start)) * (1 - ease((t - high) / (ENDS - high))))
+    return fingers, firm, hangs, lift
+
+
+def hand_over(file, s, hand, rest, weight):
+    """The free hand takes, holds and gives something that weighs: see carried()."""
+    index, nodes = file.index, file.doc["nodes"]
+    try:                                                 # the thumb as it lies on something a fist can just close round; the fingers stay further open than that
+        thumb = {b: m for b, m in hand.grip(SLIM)[0].items() if b.startswith("Thumb")}
+    except Unreadable:
+        thumb = {}
+    arm = [index[f"{s}_{b}"] for b in ("UpperArm", "LowerArm")]
+    wrist = index[f"{s}_Hand"]
+    parent = {c: i for i, n in enumerate(nodes) for c in n.get("children", [])}
+    chain = [arm[1]]
+    while chain[0] in parent:
+        chain.insert(0, parent[chain[0]])
     for clip in file.doc["animations"]:
-        keys = HANDS_OVER.get(clip["name"])
-        if keys:
-            clock = file.write([[t] for t, _ in keys], "SCALAR")
-            poses = []
-            for _, target in keys:
-                turns = dict(rest) if target is None else {}
-                for name, bent in hand.bent.items() if target else ():
-                    turns |= hand.closed(name, [max(t - b, -25) for t, b in zip(target, bent)])
-                poses.append(turns)
-            for b in hand.bones:
-                if any(b in p for p in poses):
-                    file.set_track(clip, file.index[f"{s}_{b}"], "rotation", clock, smooth([p.get(b, np.eye(3)) for p in poses]))
+        if clip["name"] not in ("GIVE", "TAKE"):
+            continue
+        shut, firm, hangs, lift = carried(clip["name"], weight)
+        tracks = {i: file.track(clip, i, "rotation") for i in (*chain, wrist)}
+        times = np.unique(np.round(np.concatenate([np.arange(0, ENDS, 1 / 30), [lift, ENDS], *(t[0] for t in tracks.values() if t is not None)]), 4))
+        times = times[np.append(np.diff(times) > .008, True)]
+        clock = file.write(times[:, None], "SCALAR")
+        # the arm waits until the hand is firm and bears the thing, and is up in time all the same
+        waits, up, was = (.2, .6, .6) if clip["name"] == "GIVE" else (1, 1.35, 1.3)
+        late = lambda t: float(np.interp(t, (0, waits, max(lift, waits), up, ENDS), (0, waits, waits, was, ENDS)))
+        turn = lambda i, t: walk.rot(between(tracks[i], late(t) if i in arm else t, nodes[i].get("rotation", (0, 0, 0, 1))))
+        wrists = []
+        for t in times:
+            above = np.eye(3)
+            for i in chain:
+                above = above @ turn(i, t)
+            own = turn(wrist, t)
+            level = np.cross(above @ own @ hand.f, (0, -1, 0))      # about this the fingertips sink; a hand that hangs has nowhere to sink to
+            far = np.linalg.norm(level)
+            wrists.append(above.T @ about(level / far, hangs(t) * far) @ above @ own if far > 1e-6 else own)
+        for i in arm:
+            file.set_track(clip, i, "rotation", clock, smooth([turn(i, t) for t in times]))
+        file.set_track(clip, wrist, "rotation", clock, smooth(wrists))
+        begins, ends = (.25, .4) if clip["name"] == "GIVE" else (0, .34)      # from how he stands to an open hand: giving, only while the fingers are shut
+        idle = [1 - float(ease((t - begins) / (ends - begins))) + float(ease((t - 1.2) / .4)) for t in times]
+        for name, bent in hand.bent.items():
+            on = [shut(name, t) for t in times]
+            for k, b in enumerate(bent):
+                bone = f"{name}{k + 1}"
+                lying = rest.get(bone, np.eye(3)) @ hand.f
+                lying = math.degrees(math.atan2(lying @ hand.n, lying @ hand.f))
+                file.set_track(clip, index[f"{s}_{bone}"], "rotation", clock, smooth([
+                    about(hand.curl, (lying * i + max(OPEN[k] - b, -25) * (1 - i)) * (1 - o) + max(HELD[k] - b + firm(t), -25) * o) for t, i, o in zip(times, idle, on)]))
+        for bone, whole in thumb.items():
+            v = walk.quat(whole)
+            size = 2 * math.degrees(math.atan2(np.linalg.norm(v[:3]), v[3]))
+            if size > .1:
+                file.set_track(clip, index[f"{s}_{bone}"], "rotation", clock, smooth([about(unit(np.array(v[:3])), size * shut("Thumb", t)) for t in times]))

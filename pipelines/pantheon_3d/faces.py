@@ -30,7 +30,7 @@ def by_hand(k):
     across = np.linspace(-1, 1, 9)
     for side, way in (("R", -1), ("L", 1)):              # his right eye is on the left of the picture
         for lid, up in zip(EYES[side], (-1, 1)):
-            m[list(lid)] = np.stack([middle + way * away + wide * across, eye_y + up * tall * np.sqrt(1 - across ** 2)], 1)
+            m[list(lid)] = np.stack([middle + way * away + wide * across, eye_y - k.get("slant", 0) * way * wide * across + up * tall * np.sqrt(1 - across ** 2)], 1)
         m[list(BROWS[side])] = np.stack([middle + way * (away + wide * np.linspace(1.3, -1.2, 5)), k["brow"] + .15 * wide * np.linspace(1, -1, 5) ** 2], 1)
     for lip in LIPS:
         m[list(lip)] = np.stack([middle + k["mouth"][1] * np.linspace(-1, 1, 11), np.full(11, k["mouth"][0])], 1)
