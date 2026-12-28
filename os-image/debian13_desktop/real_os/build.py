@@ -456,8 +456,16 @@ class Person:
         """Open a terminal from the desktop's own search, report over the serial port with the person's own sudo, then do more."""
         self.press("meta_l"); time.sleep(5)
         self.write("terminal"); time.sleep(6)
-        self.press("ret")
-        self.until(lambda: plain(self.look(), 320, 420, 940, 620), 180, "the terminal")
+        # Enter does nothing while a slow PC is still searching, so it is pressed again. Every try is reported.
+        for left in (2, 1, 0):
+            self.tries["terminal"] = self.tries.get("terminal", 0) + 1
+            self.press("ret")
+            try:
+                self.until(lambda: plain(self.look(), 320, 420, 940, 620), 150, "the terminal")
+                break
+            except TimeoutError:
+                if not left:
+                    raise
         time.sleep(6)
         self.write(REPORT); self.press("ret"); time.sleep(4)
         self.keep("terminal")
@@ -526,6 +534,7 @@ def first_day(p):
         "about-you": lambda: (into(660, 387, ACCOUNT["name"]), into(620, 433, ACCOUNT["user"])),
         "password": lambda: (into(600, 355, ACCOUNT["password"]), into(600, 490, ACCOUNT["password"])),
     }
+    p.until(lambda: next_is_on(p.look()), 600, "the Welcome window")  # before it, only the wallpaper is there
     last = []
     for name in PAGES:
         last = [p.page(name, last)]
