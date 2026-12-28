@@ -21,6 +21,7 @@ import {createFoes} from './foes.js'
 import {createSkyFight} from './sandbox/sky-fight.js'
 import {createCastCamera, tierFor} from './sandbox/cast-camera.js'
 import {HITSTOP} from './sandbox/arm-moves.js'
+import {createHoldables} from './sandbox/holdables.js'
 import {createRoom, BLOCKS, METERS} from './room.js'
 import {createJobs, checkOrder, isOpen} from './jobs.js'
 import {createKeeper} from './keeper.js'
@@ -475,6 +476,7 @@ async function start() {
   }
   const player = createPlayer({camera, canvas, room, blocked: () => performance.now() < hurtAt, worldGround: base.worldGround, worldBounds: base.worldBounds})
   const titans = createTitans({GLTFLoader, bytesOf, post: stage.post, sunDirection: SUN, shared: stage.shared}), head = createHeadLean(THREE), gate = createStanceGate(), clock = createClock(), palm = createHold(PALM_S), fists = createWrists(), nod = createSpeed(), show = createTags($('tags')), govern = createGovernor()
+  const hold = createHoldables({THREE, scene: base.scene, room, ground: base.worldGround, lean, clear: base.sightClear, onSound: n => sound.play(n)})
   stage.titans = titans
   stage.viewmodel = base.viewmodel
   base.viewmodel.visible = false
@@ -971,7 +973,7 @@ async function start() {
     if (here) filming(paused ? 0 : dt); for (const f of waiting.splice(0)) f()
     const heading = here ? player.yaw : level === 'tree' ? tree.eye.yaw : 0, walk = here ? player.pace?.walk ?? 0 : 0, spun = Math.atan2(Math.sin(heading - facing), Math.cos(heading - facing)); facing = heading
     if (Math.abs(spun) > .0004 || walk > .1) genie.drift(Math.abs(spun) < .5 ? spun * 240 : 0, Math.sin(now * .009) * walk * .7)
-    if (here) { base.push(player.p); const g = player.on && !sky.on && base.through(player.p); if (g) { player.p.z += player.p.z > 32 ? -2.2 : 2.2; player.p.x += player.p.x > 54 ? -1.5 : player.p.x < 10 ? 1.5 : 0; player.turn(Math.PI / .0022, 0); go('realm', g) } }
+    if (here) { base.push(player.p); hold.push(player.p); const g = player.on && !sky.on && base.through(player.p); if (g) { player.p.z += player.p.z > 32 ? -2.2 : 2.2; player.p.x += player.p.x > 54 ? -1.5 : player.p.x < 10 ? 1.5 : 0; player.turn(Math.PI / .0022, 0); go('realm', g) } }
     // The workers go on wherever he looks: they follow the queue, not the picture.
     base.crew.assign(jobs.list, slots())
     for (const j of jobs.list) if (isOpen(j) && j.source === 'forge' && !j.extra.again) lay(j)
@@ -980,6 +982,7 @@ async function start() {
       handSigns.update(body.handLandmarks, dt, {stanceMode: buildMode ? 'SANDBOX' : 'COMBAT'})
     }
     base.update(slow, here ? player.eye : FAR, {speed: 2.4 + 2.4 * (T?.cpu.worker_speed_mult ?? 1), still: here && !paused ? still : 'all', real: paused ? 0 : dt, guard, walkSpeed: player.pace?.walk ?? 0, yaw: player.yaw ?? 0, pitch: player.pitch ?? 0, headLean: leaning, pilot: sky.on ? sky.pilot : null, flying: sky.on ? sky.charge > .05 ? -1 : ['home', 'chase', 'snap'].includes(sky.mode) ? 1 : 0 : null, strafe: player.pace?.side ?? 0})
+    if (here) hold.update(slow, player.eye)
     foes.haunt(base.crew.bots); foes.update(here ? slow : 0, player, {guard, real: here && !paused ? dt : 0})
     const open = jobs.list.filter(isOpen), working = new Set(open.filter(j => j.state === 'running').map(j => j.god)), busy = new Set(open.map(j => j.god))
     if (level === 'tree') tree.update(dt, camera, {working, busy, frozen, telemetry: T})
@@ -1037,7 +1040,7 @@ async function start() {
   store.put('queue', 'built', [...made]).catch(() => {})
   base.changed(null); player.put(room.player); mend()
   await jobs.restore()
-  if (globalThis.location.hash.includes('dev')) globalThis.dev = {film, sky, setFlight, stage, room, jobs, tree, realm, base, player, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {hold, film, sky, setFlight, stage, room, jobs, tree, realm, base, player, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
   handle = 1; keeper.begin(); go('tree'); warp = 0; tide(); stage.start()
   if (stage.is2D) panels.say('WebGL2 is unavailable here. Showing 2D view; click gods or job cards, and press M or click me for everything else.', 7000)
   if (broken) panels.say(`Your saved base was damaged. ${state ? 'This is the copy from this browser' : 'This is a fresh one'}; the damaged file is kept as ${broken}.`, 12_000)
