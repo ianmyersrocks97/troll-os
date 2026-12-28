@@ -341,6 +341,8 @@ from scaffold.capabilities.execution import execute
 from scaffold.capabilities.operations import OPERATIONS, get_tool, unavailable
 bad = {}
 for n in range(621, 721):
+    if 656 <= n <= 660:
+        continue  # requires the live service confinement, tested separately below
     k = f"HIVE-{n}"
     try:
         if k not in OPERATIONS or unavailable(get_tool(k)):
@@ -348,7 +350,7 @@ for n in range(621, 721):
         with tempfile.TemporaryDirectory() as d:
             execute(get_tool(k), get_tool(k).example(Path(d)), Path(d))
     except Exception as e:
-        bad[k] = "needs the Windows browser pack" if "approved Windows Chrome" in str(e) else repr(e)[:160]
+        bad[k] = repr(e)[:160]
 print(json.dumps(bad))
 """
 
@@ -378,6 +380,28 @@ def libs():
     code = ("import importlib, json; print(json.dumps({n: [str(getattr(m, '__version__', '')), m.__file__] for n in %r "
             "for m in [importlib.import_module(n)]}))" % (LIBS,))
     return as_core(code, 300)
+
+
+def replay_examples():
+    """Run only the fixed sample jobs through the fully confined coordinator on this proof disk."""
+    bad = as_core(ROWS, 900)
+    for number in range(656, 661):
+        key = f"HIVE-{number}"
+        try:
+            plan = core("POST", "/api/comp/intent/plan", {"text": "Run an example of " + key})
+            if plan.get("status") != "planned" or not plan.get("why_line", "").startswith("Isolated example · " + key + " ·"):
+                bad[key] = "Wrong sample plan"
+                continue
+            job = core("POST", "/api/comp/intent/confirm", {
+                "proposal_id": plan["t2_proposal"]["id"], "plan_sha256": plan["plan_sha256"],
+                "input_modality": "keyboard"})["task_id"]
+            task = until(lambda: ((s := core("GET", f"/api/comp/intent/jobs/{job}")["task"])["state"]
+                                  not in ("queued", "running"), s), 200)
+            if task["state"] != "done":
+                bad[key] = str(task.get("message", "Replay failed"))[:160]
+        except Exception as exc:
+            bad[key] = repr(exc)[:160]
+    return bad
 
 
 def ability():
@@ -832,7 +856,7 @@ def update(first):
     if Path("/usr/share/hexgenie/local-tools.lock").is_file():
         step("speech", lambda: as_core(SPEECH, 180))
     if first:
-        step("rows", lambda: as_core(ROWS, 900))
+        step("rows", replay_examples)
     if first:
         step("watching", watching)
         if sh("findmnt -no SOURCE /boot")[1].startswith("/dev/nvme"):   # once is enough, and a USB drive is slow

@@ -23,3 +23,28 @@ def test_sizes_and_selectors_are_data(tmp_path, monkeypatch):
     assert json.dumps(job["taps"][0]) in check
     with pytest.raises(ValueError):
         replay.reconstruct(dict(job, viewports=[[100000, 720]]))
+
+
+@pytest.mark.parametrize("mode", ["zones", "theme"])
+def test_fixture_requires_exactly_one_replacement(mode, tmp_path):
+    source = replay.template(mode, tmp_path)
+    changed, _, _ = replay.prepare(source, {"mode": mode}, 0)
+    assert changed != source
+    for stale in ("", source * 2):
+        with pytest.raises(ValueError, match="template"):
+            replay.prepare(stale, {"mode": mode}, 0)
+
+
+def test_missing_results_and_worker_errors(tmp_path, monkeypatch):
+    from scaffold.capabilities import app_webkit
+    monkeypatch.setattr(app_webkit, "_admit", lambda: None)
+    page = replay.template("zones", tmp_path)
+    for result, reason in [([], "Missing"), ([{"selector_error": True}]*2, "selectors")]:
+        monkeypatch.setattr(app_webkit, "_probe", lambda *args: result)
+        with pytest.raises(ValueError, match=reason):
+            replay.run(tmp_path, page, {"mode": "zones"}, None)
+    def unavailable(*args):
+        raise OSError
+    monkeypatch.setattr(app_webkit, "_probe", unavailable)
+    with pytest.raises(Blocked):
+        replay.run(tmp_path, page, {"mode": "zones"}, None)

@@ -31,6 +31,14 @@ def run(root, document, job, keep):
     if document != template(mode, root):
         raise Blocked("Troll OS can replay only the built-in offline templates. Try the numbered example. "
                       "Your HTML has not been executed.")
+    try:
+        return _probe(root, job, keep, app_webkit)
+    except OSError as error:
+        raise Blocked("The isolated WebKit app check is unavailable.") from error
+
+
+def _probe(root, job, keep, app_webkit):
+    mode = job["mode"]
     app_webkit._admit()
     body = json.dumps({"replay": job}, allow_nan=False).encode()
     if len(body) > 24576:
@@ -38,6 +46,15 @@ def run(root, document, job, keep):
     with tempfile.TemporaryDirectory(dir=root, prefix=".view-") as tmp:
         folder = Path(tmp)
         rows = app_webkit._probe(folder, body)
+        expected = {"touch": len(job.get("viewports", ())), "zones": 2, "path": 1,
+                    "locales": len(job.get("locales", ())), "theme": 4}[mode]
+        if not isinstance(rows, list) or len(rows) != expected:
+            raise ValueError("Missing WebKit results.")
+        for row in rows:
+            if row.get("selector_error"):
+                raise ValueError("Check the CSS selectors. Use a field or output on the built-in page.")
+            if not isinstance(row.get("observations"), list):
+                raise ValueError("Missing WebKit observations.")
         if mode == "theme":
             return themes(folder, rows, keep)
         return [x for row in rows for x in row["observations"]], [], []
@@ -85,15 +102,21 @@ def reconstruct(job):
     return page, job, sizes
 
 
+def _once(page, token, replacement):
+    if page.count(token) != 1:
+        raise ValueError("The built-in replay page changed. Check the template.")
+    return page.replace(token, replacement)
+
+
 def prepare(page, job, i):
     """Only called with a locally reconstructed page. Supply a clock, locale or GPS fixture."""
     mode = job["mode"]
     if mode == "zones":
-        page = page.replace("new Date().toLocaleString('en-US')",
-                            "new Date(window.replayTime).toLocaleString('en-US',{timeZone:window.replayZone})")
+        page = _once(page, "new Date().toLocaleString('en-US')",
+                            "(window.shownDate=new Date(window.replayTime)).toLocaleString('en-US',{timeZone:window.replayZone})")
     if mode == "theme":
         # Explicitly apply or exclude the shipped dark rule, without changing desktop preferences.
-        page = page.replace("(prefers-color-scheme:dark)", "all" if i >= 2 else "not all")
+        page = _once(page, "(prefers-color-scheme:dark)", "all" if i >= 2 else "not all")
     args = json.dumps([job, i], ensure_ascii=True, allow_nan=False)
     return page, _INIT + "(" + args + ")", _CHECK + "(" + args + ")"
 
@@ -108,6 +131,10 @@ _INIT = """(([j,i])=>{
 _CHECK = r"""(([j,i])=>{
  const query=s=>document.querySelector(s), box=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
  const width=innerWidth,height=innerHeight,observations=[];
+ const selectors={zones:j.shown,locales:[j.field,j.shown],path:[j.log],touch:j.taps}[j.mode]||[];
+ try{
+  for(const s of selectors)if(!query(s)&&j.mode!=='touch')throw Error();
+ }catch{return JSON.stringify({width,height,selector_error:true})}
  if(j.mode==='touch'||j.mode==='theme'){
   const els=[...document.querySelectorAll('button,[role=img]')];
   const controls=els.map(e=>({name:'#'+e.id,rect:box(e),shown:e.offsetWidth>0&&e.offsetHeight>0,inside:[]}));
@@ -133,7 +160,7 @@ _CHECK = r"""(([j,i])=>{
   const parts=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hourCycle:'h23',year:'numeric',month:'2-digit',
     day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date(j.epoch_ms));
   const v=Object.fromEntries(parts.map(p=>[p.type,p.value]));
-  observations.push({zone,shown,epoch_ms:window.replayTime,local_date:v.year+'-'+v.month+'-'+v.day,local_time:v.hour+':'+v.minute});
+  observations.push({zone,shown,epoch_ms:window.shownDate.getTime(),local_date:v.year+'-'+v.month+'-'+v.day,local_time:v.hour+':'+v.minute});
  }else if(j.mode==='locales'){
   const locale=navigator.language,field=query(j.field),read=()=>({field:field.value,shown:query(j.shown).innerText});
   const edit=()=>{field.dispatchEvent(new Event('input'));field.dispatchEvent(new Event('change'));return read()};

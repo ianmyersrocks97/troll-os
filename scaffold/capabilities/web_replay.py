@@ -280,6 +280,14 @@ def _replay(root, document, job, keep=()):
 def _report(root, name, data, extra=()):
     if sys.platform == "linux":
         data["runtime"] = "Troll OS WebKit / built-in page / simulated browser inputs"
+        data["page_modified"] = name in ("time-zones.json", "theme-audit.json")
+        data["fixture_method"] = {
+            "time-zones.json": "An injected instant and zone format the page date. The browser clock stays live.",
+            "theme-audit.json": "The page CSS rule is toggled directly. System preference detection is untested.",
+            "geofence-trace.json": "Simulated watchPosition events.",
+            "locale-audit.json": "Override navigator.language and dispatch field events.",
+            "touch-targets.json": "Hit-test the centre and dispatch a click without a touchscreen."
+        }[name]
     write_json(target(root, name), data)
     return {"files": [name, *extra]}
 
@@ -633,7 +641,11 @@ def _theme_example(root):
 _BOUND = ("Replays one supplied self-contained HTML file (at most 1 MiB) in this PC's Chrome with the network "
           "refused. Needs the installed Chrome, Node.js and pinned Playwright copy. Not a phone or other browser. ")
 
+_DATES = "Freezes the browser clock at one instant in two time zones. "
+_THEME = "Compares pixels of controls and icons in light and dark preference. "
 if sys.platform == "linux":
+    _DATES = "Formats an injected date in two zones on a modified page. The browser clock stays live. "
+    _THEME = "Toggles the built-in dark CSS rule directly. System preference detection is untested. "
     _BOUND = ("Troll OS WebKit replays the built-in page only. Inputs are simulated in the page. "
               "Other HTML files cannot run here. ")
 
@@ -642,7 +654,7 @@ TOOLS = [
          limits=_BOUND + "Taps the centre of up to 100 controls at emulated screen sizes. Does not judge "
          "finger size or gestures.", aliases=("replay touch targets",)),
     Tool(657, _zones_run, _zones_example, _zones_check, scope="bounded",
-         limits=_BOUND + "Freezes the browser clock at one instant in two time zones. Times typed into the page "
+         limits=_BOUND + _DATES + "Times typed into the page "
          "as text are not converted.", aliases=("replay time zones",)),
     Tool(658, _locales_run, _locales_example, _locales_check, scope="bounded",
          limits=_BOUND + "Types numbers into one field and reads one output, for eight listed locales. Dates and "
@@ -651,7 +663,7 @@ TOOLS = [
          limits=_BOUND + "Feeds coordinates to watchPosition and reads enter or exit lines from a log element. "
          "App logic only: no GPS accuracy or background delivery.", aliases=("replay geofence path",)),
     Tool(660, _theme_run, _theme_example, _theme_check, scope="bounded",
-         limits=_BOUND + "Compares pixels of controls and icons in light and dark preference. Faint but changed "
+         limits=_BOUND + _THEME + "Faint but changed "
          "pixels above the threshold count as visible; hover and focus states are not covered.",
          aliases=("theme fallback audit",)),
 ]
