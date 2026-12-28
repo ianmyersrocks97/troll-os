@@ -1,0 +1,15 @@
+# How Troll OS looks, and nothing else: the welcome screens use this too. Starting values only.
+
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/troll-os/wallpaper.png'
+picture-uri-dark='file:///usr/share/troll-os/wallpaper.png'
+picture-options='zoom'
+primary-color='#0d0918'
+
+[org/gnome/desktop/screensaver]
+picture-uri='file:///usr/share/troll-os/wallpaper.png'
+picture-options='zoom'
+primary-color='#0d0918'
+
+[org/gnome/desktop/interface]
+color-scheme='prefer-dark'

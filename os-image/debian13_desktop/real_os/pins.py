@@ -40,6 +40,7 @@ ROOTS = {
                 "gnome-system-monitor", "loupe", "xdg-desktop-portal-gnome", "xdg-user-dirs-gtk", "gvfs-backends",
                 "gvfs-fuse", "adwaita-icon-theme", "fonts-noto-core", "fonts-noto-color-emoji", "orca",
                 "power-profiles-daemon", "polkitd", "sudo", "firefox-esr"],
+    "language": ["locales"],
     "disks": ["cryptsetup", "cryptsetup-initramfs", "ntfs-3g", "parted"],
     "graphics": ["mesa-vulkan-drivers", "vulkan-tools", "mokutil", "nvidia-driver-libs", "nvidia-kernel-support",
                  "nvidia-smi", "firmware-nvidia-gsp", "libcuda1", "libnvcuvid1", "libnvidia-encode1", "libnvidia-ml1",
@@ -108,6 +109,7 @@ def build_lock():
     bad = [n for n in names if FORBIDDEN.fullmatch(n)]
     need(not bad, "forbidden packages: " + ", ".join(bad))
     need(not upgrades, "would replace the reviewed base: " + ", ".join(upgrades))
+    need(rows["locales"]["Version"] == base["libc-bin"], "locales and libc-bin differ in version")
     packages = []
     for n in names:
         r = rows[n]

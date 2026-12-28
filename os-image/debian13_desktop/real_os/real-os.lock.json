@@ -1,6 +1,6 @@
 {
- "count": 1124,
- "lock_sha256": "1d51c9dd4b671f7202a4048bbe834bc4b4470b18dfec53d5a928722c945ad520",
+ "count": 1126,
+ "lock_sha256": "5d0ad8c3c386224cfb3d5679712a170a9f387ad5d18fdc5facf0103c049ed54c",
  "nvidia": "620.70.10",
  "packages": [
   {
@@ -1866,6 +1866,14 @@
    "size": 12356,
    "url": "https://deb.debian.org/debian/pool/main/libb/libbytesize/libbytesize1_2.11-2_amd64.deb",
    "version": "2.11-2"
+  },
+  {
+   "installed_kib": 4740,
+   "name": "libc-l10n",
+   "sha256": "a1bc3ad47a010a7449e5515fb2bae4ed60dd6ed3eff2041b2c1fcd615df5533f",
+   "size": 741932,
+   "url": "https://deb.debian.org/debian-security/pool/updates/main/g/glibc/libc-l10n_2.41-12+deb13u6_all.deb",
+   "version": "2.41-12+deb13u6"
   },
   {
    "installed_kib": 899,
@@ -7132,6 +7140,14 @@
    "version": "1:19.1.7-3+b1"
   },
   {
+   "installed_kib": 15776,
+   "name": "locales",
+   "sha256": "4348b8371d4022cc7a953d7e31cd53cacd9f947831a176c99ef3e93aa5bb6050",
+   "size": 3925856,
+   "url": "https://deb.debian.org/debian-security/pool/updates/main/g/glibc/locales_2.41-12+deb13u6_all.deb",
+   "version": "2.41-12+deb13u6"
+  },
+  {
    "installed_kib": 8480,
    "name": "loupe",
    "sha256": "a4e58956f49124a8a14108bee80478b38ac4e8e33915b853e5c89f47029b09bc",
@@ -9067,6 +9083,9 @@
    "libnvidia-ml1",
    "nvidia-persistenced",
    "nvidia-suspend-common"
+  ],
+  "language": [
+   "locales"
   ],
   "network": [
    "firmware-realtek",

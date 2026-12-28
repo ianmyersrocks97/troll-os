@@ -268,14 +268,15 @@ class Settings(unittest.TestCase):
     @unittest.skipUnless(LINUX and shutil.which("dconf") and shutil.which("gsettings"), "needs dconf")
     def test_dconf_values_are_read_by_the_real_schemas(self):
         with tempfile.TemporaryDirectory() as tmp:
-            subprocess.run(["dconf", "compile", tmp + "/troll", str(OVERLAY / "etc/dconf/db/troll.d")], check=True)
-            Path(tmp, "profile").write_text(f"file-db:{tmp}/troll\n")
+            for db in ("troll", "troll-look"):
+                subprocess.run(["dconf", "compile", f"{tmp}/{db}", str(OVERLAY / f"etc/dconf/db/{db}.d")], check=True)
+            Path(tmp, "profile").write_text(f"file-db:{tmp}/troll\nfile-db:{tmp}/troll-look\n")
             env = {**os.environ, "DCONF_PROFILE": tmp + "/profile", "GSETTINGS_BACKEND": "dconf"}
             if os.environ.get("HX_TEST_SCHEMAS"):
                 env["GSETTINGS_SCHEMA_DIR"] = os.environ["HX_TEST_SCHEMAS"]
             keys = configparser.ConfigParser(interpolation=None)
             keys.optionxform = str
-            keys.read(OVERLAY / "etc/dconf/db/troll.d/00-troll", "utf8")
+            keys.read(sorted((OVERLAY / "etc/dconf/db").glob("*/*")), "utf8")
             seen = 0
             for path in keys.sections():
                 schema = path.replace("/", ".")

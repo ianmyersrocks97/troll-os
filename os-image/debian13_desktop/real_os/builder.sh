@@ -78,7 +78,11 @@ cp /payload/certs/dev.cert.pem /t/etc/rauc/keyring.pem; chmod 644 /t/etc/rauc/ke
 echo uninitialized > /t/etc/machine-id; rm -f /t/var/lib/dbus/machine-id
 echo troll > /t/etc/hostname
 grep -q '127.0.1.1' /t/etc/hosts 2>/dev/null || printf '127.0.0.1 localhost\n127.0.1.1 troll\n::1 localhost\n' > /t/etc/hosts
-echo LANG=C.UTF-8 > /t/etc/default/locale
+echo 'en_US.UTF-8 UTF-8' > /t/etc/locale.gen
+chroot /t locale-gen > /tmp/log 2>&1
+chroot /t locale -a | grep -qx en_US.utf8 || { echo "en_US.UTF-8 was not made" > /tmp/log; false; }
+rm -f /t/etc/default/locale /t/etc/locale.conf
+echo LANG=en_US.UTF-8 > /t/etc/locale.conf; ln -s ../locale.conf /t/etc/default/locale
 ln -sf /run/NetworkManager/resolv.conf /t/etc/resolv.conf
 chmod 755 /t/etc/initramfs-tools/scripts/local-bottom/hexgenie-state /t/etc/initramfs-tools/hooks/troll-first
 chroot /t systemctl set-default graphical.target
@@ -101,6 +105,12 @@ chroot /t dconf update
 # Name and look. ID stays debian, so Debian security updates and driver packages still recognise the system.
 sed -i -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Troll OS"/' -e '/^LOGO=/d' -e '$a LOGO=troll-os' /t/usr/lib/os-release
 grep -q '^PRETTY_NAME="Troll OS"$' /t/etc/os-release; grep -q '^ID=debian$' /t/etc/os-release
+# The welcome screens pick this icon by ID. Debian's copyright files stay.
+find /t/usr/share/icons /t/usr/share/pixmaps -name 'emblem-debian*' -delete
+mkdir -p /t/usr/share/icons/hicolor/256x256/emblems
+for e in emblem-debian emblem-debian-white emblem-debian-symbolic; do
+  ln -s ../apps/troll-os.png /t/usr/share/icons/hicolor/256x256/emblems/$e.png; done
+chroot /t gtk-update-icon-cache -qf /usr/share/icons/hicolor
 printf 'Troll OS \\n \\l\n\n' > /t/etc/issue; echo 'Troll OS' > /t/etc/issue.net
 GREETER=/t/etc/gdm3/greeter.dconf-defaults
 sed -i -e "s|^logo=.*|logo='/usr/share/troll-os/login-logo.png'|" -e "s|^# sleep-inactive-ac-type=.*|sleep-inactive-ac-type='nothing'|" $GREETER

@@ -1,15 +1,6 @@
-# Starting values only. The person can change every one of them in Settings.
-
-[org/gnome/desktop/background]
-picture-uri='file:///usr/share/troll-os/wallpaper.png'
-picture-uri-dark='file:///usr/share/troll-os/wallpaper.png'
-picture-options='zoom'
-primary-color='#0d0918'
+# Starting values only. The person can change every one of them in Settings. Pictures and colours are in troll-look.d.
 
 [org/gnome/desktop/screensaver]
-picture-uri='file:///usr/share/troll-os/wallpaper.png'
-picture-options='zoom'
-primary-color='#0d0918'
 lock-enabled=true
 lock-delay=uint32 0
 
@@ -19,9 +10,6 @@ idle-delay=uint32 900
 
 [org/gnome/settings-daemon/plugins/power]
 sleep-inactive-ac-type='nothing'
-
-[org/gnome/desktop/interface]
-color-scheme='prefer-dark'
 
 [org/gnome/shell]
 enabled-extensions=['troll-home@mominc.online']
