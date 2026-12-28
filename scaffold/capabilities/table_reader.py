@@ -131,6 +131,8 @@ def build(said, width, height):
     gap = float(np.median(np.diff(ys))) / 2
     notes = [f"There is a wide gap below row {i + 1}. A row may be missing there."
              for i, (a, b) in enumerate(zip(rows, rows[1:])) if b[0] - a[1] > gap]
+    if joined:
+        notes.append(f"Joined cells: {len(joined)}. The model can join the wrong cells, so check these against the picture.")
     if dropped:
         notes.append(f"{dropped} joined cells were left out because they lie over a surer one.")
     return {"rows": len(rows), "columns": len(columns), "header_rows": header, "row_edges": ys, "column_edges": xs,

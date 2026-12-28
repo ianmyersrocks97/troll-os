@@ -251,7 +251,9 @@ def test_a_picture_without_a_table_is_refused_by_the_whole_ability(served, folde
 def test_second_readings_and_clashing_joins_never_add_cells():
     extra = [("table row", 0, 52, 400, 98), ("table spanning cell", 0, 0, 200, 100), ("table column", -50, 0, 99, 200)]
     out = reader.build(said(GRID + extra), *SIZE)
-    assert (out["rows"], out["columns"], len(out["cells"])) == (4, 4, 14) and "1 joined cells were left out" in out["notes"][0]
+    assert (out["rows"], out["columns"], len(out["cells"])) == (4, 4, 14) and "1 joined cells were left out" in out["notes"][-1]
+    assert "Joined cells: 1. " in out["notes"][0] and "check these" in reader._page({**out, "text": ""})   # a wrong join is never silent
+    assert reader.build(said([p for p in GRID if p[0] != "table spanning cell"]), *SIZE)["notes"] == []
     gap = reader.build(said([p for p in GRID if p != ("table row", 0, 100, 400, 150)]), *SIZE)
     assert gap["rows"] == 3 and "A row may be missing" in gap["notes"][0]
 
