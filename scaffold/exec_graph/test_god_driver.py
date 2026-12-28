@@ -851,3 +851,27 @@ def test_an_engine_that_answers_late_is_asked_again(monkeypatch):
     monkeypatch.setattr(gg.lane, "_check_commit", lambda log: None)
     monkeypatch.setattr(gg.time, "sleep", lambda s: None)
     assert gg.run({}) == []
+
+
+def test_a_judge_that_does_not_start_is_tried_three_times(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(D.PIPELINE))
+    import generate_gods as gg
+    said, failed = [], []
+    (tmp_path / "answer.txt").write_text("BACK\n")
+
+    def start(model):
+        failed.append(model)
+        if len(failed) < 3:
+            raise RuntimeError("did not confirm in time")
+    monkeypatch.setattr(make_god, "busy", lambda ledger: [])
+    monkeypatch.setattr(make_god, "warm", lambda model: None)
+    monkeypatch.setattr(gg, "say", lambda *row: said.append(row))
+    monkeypatch.setattr(gg.lane, "start", start)
+    monkeypatch.setattr(gg.lane, "stop", lambda model: None)
+    monkeypatch.setattr(gg.lane, "run", lambda model, ask: {"output": str(tmp_path / "answer.txt")})
+    assert make_god.judged([("hand.png", "PALM or BACK?")]) == ["BACK"] and len(failed) == 3 and "restored" in said[-1][1]
+    failed[:] = []
+    monkeypatch.setattr(gg.lane, "start", lambda model: (failed.append(model), (_ for _ in ()).throw(RuntimeError("no")))[1])
+    with pytest.raises(RuntimeError):
+        make_god.judged([("hand.png", "PALM or BACK?")])
+    assert len(failed) == 3 and said[-1][0] == "job-done"

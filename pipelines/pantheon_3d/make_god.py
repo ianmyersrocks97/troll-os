@@ -482,7 +482,15 @@ def judged(asked):
     end = "NOT CLEAN, run `python -m scaffold.gateway.media_lane stop`"
     gg.say("job-start", f"pantheon questions about pictures to {JUDGE}; everyday model offline until job-done")
     try:
-        gg.lane.start(JUDGE)
+        for last in (False, False, True):                # a start that fails gives the everyday model back by itself, so it may be tried again
+            try:
+                gg.lane.start(JUDGE)
+                break
+            except RuntimeError as e:
+                if last:
+                    raise
+                print(f"  {JUDGE} did not start, once more: {e}", flush=True)
+                warm(JUDGE)
         try:
             return [Path(gg.lane.run(JUDGE, {"image": str(picture), "question": question})["output"]).read_text("utf8").strip() for picture, question in asked]
         finally:
