@@ -1,7 +1,7 @@
 {
  "note": "What the world build may embed, by SHA-256. bodies: coaches from the MYR5 roster and monsters from Haunt, made by arena/tools/bodies.py. ads: the owner's billboard art, three frames side by side.",
  "bodies": {
-  "player-hands": "ae04ae3c99f9cf2e1cd7ad9cc58afe7947c9ce6c83de76648b47164c4fd88b2f",
+  "player-hands": "8f1280d6f01ff26bc042a459fb516d1701faff4a8bb1df8d9fe02eba2770f86a",
   "coach-anvil": "47f012451ef6a8899cd421856cd0439ca1cae1d4e61c4a80c46dde3b341a576f",
   "coach-blob": "78072f9f2211e7183fcb858bfb45ab70c93e492dbe5717a89889f13dd910a356",
   "coach-clay": "6ddb4e9e844ea69d26a11b9baf8e68e2cde49d5eff39d4729c33fb8f1a5a605a",

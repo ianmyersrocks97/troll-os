@@ -141,7 +141,7 @@ export function readBody({face, pose, hand}, aspect = 4 / 3) {
   const hList = hand?.landmarks ?? []
   const hSides = hand?.handednesses ?? []
   if (hList.length) {
-    out.handLandmarks = {left: null, right: null}
+    out.handLandmarks = {left: null, right: null}; out.middle = .5 / aspect
     for (let i = 0; i < hList.length; i++) {
       const lm = hList[i]
       if (!lm?.length) continue
