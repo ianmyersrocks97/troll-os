@@ -332,6 +332,10 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 from .operation_intent import check_single_action
                 check_single_action(text)
                 recipe = recognize(text, previous)
+            elif not custom and ctx.get("scout") and (scouted := ctx["scout"].plan(text)):
+                if "say" in scouted:
+                    return {"status": "needs_input", "requires_approval": False, "why_line": scouted["say"], "model_calls": 0}, {}
+                recipe = {"version": 1, "action": "scout", "params": scouted["params"]}
             else:
                 from .operation_intent import resolve_request
                 recipe = resolve_request(text, body)
