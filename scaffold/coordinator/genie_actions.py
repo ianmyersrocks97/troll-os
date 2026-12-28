@@ -176,7 +176,7 @@ def recognize(text: str, previous: dict | None = None) -> dict | None:
         action = "film"
     elif re.search(r"\b3[ -]?d\b", low) and not re.search(r"\b2[ -]?d\b", low):
         action = "rose"
-    elif re.search(r"\b(2[ -]?d|picture|image|art|png|illustration|draw|paint|poster)\b", low):
+    elif re.search(r"\b(2[ -]?d|picture|image|art|png|illustration|draw|paint|sketch|poster)\b", low):
         action = "illustration"
     elif re.search(r"\b(3[ -]?d|model|glb|mesh|sculpt)\b", low):
         action = "rose"
