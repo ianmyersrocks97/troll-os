@@ -105,8 +105,8 @@ chroot /t systemctl enable NetworkManager.service bluetooth.service nftables.ser
 chroot /t systemctl --global enable troll-home.service troll-open.socket
 chroot /t dconf update
 # Name and look. ID stays debian, so Debian security updates and driver packages still recognise the system.
-sed -i -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Troll OS"/' -e '/^LOGO=/d' -e '$a LOGO=troll-os' /t/usr/lib/os-release
-grep -q '^PRETTY_NAME="Troll OS"$' /t/etc/os-release; grep -q '^ID=debian$' /t/etc/os-release
+sed -i -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Troll OS"/' -e 's/^NAME=.*/NAME="Troll OS"/' -e '/^LOGO=/d' -e '$a LOGO=troll-os' /t/usr/lib/os-release
+grep -q '^PRETTY_NAME="Troll OS"$' /t/etc/os-release; grep -q '^NAME="Troll OS"$' /t/etc/os-release; grep -q '^ID=debian$' /t/etc/os-release
 # The welcome screens pick this icon by ID. Debian's copyright files stay.
 find /t/usr/share/icons /t/usr/share/pixmaps -name 'emblem-debian*' -delete
 mkdir -p /t/usr/share/icons/hicolor/256x256/emblems

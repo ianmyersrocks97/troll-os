@@ -5,6 +5,7 @@
   python3 build.py prove usb         # 500 GB USB drive, Windows drive first, locked files, wrong passphrase, slot A breaks
   python3 build.py prove power-cut   # power lost while storage is made and while the second slot is filled
   python3 build.py prove welcome     # needs a real image (no --proof): nobody has an account, the welcome screens open
+  python3 build.py prove account     # needs a real image: make an account on the welcome screens, restart, log in again
 
 Every start uses a throwaway layer over the image, so the image itself never changes. The layer grows by about the size
 of one system copy; the run stops by itself if D: falls under 5 GB.
@@ -218,8 +219,21 @@ def windows_drive():
     return path
 
 
+SHIFTED = dict(zip('~!@#$%^&*()_+{}|:"<>?', "`1234567890-=[]\\;',./"))
+NAMED = dict(zip(" `-=[]\\;',./", ("spc grave_accent minus equal bracket_left bracket_right backslash semicolon apostrophe "
+                                     "comma dot slash").split()))
+
+
+def presses(text):
+    """Any text as the keys of a US keyboard, for keys()."""
+    def one(c):
+        plain = SHIFTED.get(c, c.lower())
+        return ("shift+" if plain != c else "") + NAMED.get(plain, plain)
+    return " ".join(map(one, text))
+
+
 PASSPHRASE, WRONG = "troll test lock", "troll test luck"
-typed = lambda text: " ".join("spc" if c == " " else c for c in text) + " ret"
+typed = lambda text: presses(text) + " ret"
 LOCK = {"choose": ["1 ret"], "new_passphrase": [typed(PASSPHRASE)], "again": [typed(PASSPHRASE)], "passphrase": [typed(PASSPHRASE)]}
 OPEN = {"choose": ["2 ret"]}
 
@@ -306,6 +320,216 @@ def start(name, target, other, bus="nvme", answers=LOCK, cut=None, smbios=None, 
                 broke=disk.marker(log, "HX_TROLL_BROKE_A:"), proof=disk.marker(log, "HX_TROLL_PROOF:"))
 
 
+class Person:
+    """Someone at the pretend PC. They see only the screen and use only the keyboard and mouse: a real image has no way in
+    for a test. The facts come from commands they type in a terminal of their own account."""
+
+    def __init__(self, name, target, other):
+        self.name, self.asked, self.seen, self.t = name, 0, [], time.monotonic()
+        self.pc, self.serial, self.mon = turn_on(name, target, other)
+
+    def log(self):
+        return self.serial.read_text("utf8", "replace") if self.serial.exists() else ""
+
+    def look(self):
+        ppm = WORK / "person.ppm"
+        qmp(self.mon, {"execute": "screendump", "arguments": {"filename": str(ppm)}}); time.sleep(0.5)
+        return ppm.read_bytes()
+
+    def until(self, good, seconds, what):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            need(shutil.disk_usage("/mnt/d").free > 10e9, "D: fell under 10 GB free, stopped")
+            need(self.pc.poll() is None, f"the PC turned off while waiting for {what}")
+            got = good()
+            if got:
+                return got
+            time.sleep(2)
+        self.keep("stuck")
+        raise TimeoutError(f"{what}: not seen in {seconds} s, load {os.getloadavg()}")
+
+    def booted(self):
+        def good():
+            self.asked = answer(self.mon, self.log(), self.asked, LOCK)
+            return "HX_TROLL_HEALTH:" in self.log()
+        self.until(good, 2400, "the start check")
+
+    def keep(self, name):
+        """One picture for a person to look at afterwards."""
+        png = WORK / f"{self.name}-{len(self.seen) + 1:02}-{name}.png"
+        qmp(self.mon, {"execute": "screendump", "arguments": {"filename": str(png), "format": "png"}})
+        self.seen.append([name, round(time.monotonic() - self.t)])
+
+    def page(self, name, before):
+        """Wait for a new screen that has stopped moving, and keep it."""
+        def good():
+            one = self.look(); time.sleep(2); two = self.look()
+            return two if differ(one, two) < 0.002 and all(differ(two, b) > 0.01 for b in before) and busy(two) else None
+        got = self.until(good, 600, name)
+        self.keep(name)
+        return got
+
+    def room(self, before):
+        """Trollie's room moves all the time, so it is known by having replaced everything else."""
+        away = lambda: all(differ(self.look(), b) > 0.35 for b in before) and busy(self.look(), 300)
+        self.until(lambda: away() and not time.sleep(8) and away(), 900, "Trollie's room")
+        time.sleep(5); self.keep("home-room")
+
+    def press(self, chords):
+        for k in keys(chords):
+            qmp(self.mon, k); time.sleep(0.15)
+
+    def write(self, text):
+        self.press(presses(text))
+
+    def click(self, x, y):
+        send = lambda *e: qmp(self.mon, {"execute": "input-send-event", "arguments": {"events": list(e)}})
+        send(*({"type": "abs", "data": {"axis": a, "value": v * 32767 // m}} for a, v, m in (("x", x, 1280), ("y", y, 800))))
+        time.sleep(0.4)
+        for down in (True, False):
+            send({"type": "btn", "data": {"button": "left", "down": down}}); time.sleep(0.15)
+
+    def facts(self, then):
+        """Open a terminal from the desktop's own search, report over the serial port with the person's own sudo, then do more."""
+        self.press("meta_l"); time.sleep(5)
+        self.write("terminal"); time.sleep(6)
+        self.press("ret")
+        self.until(lambda: plain(self.look(), 320, 420, 940, 620), 180, "the terminal")
+        time.sleep(6)
+        self.write(REPORT); self.press("ret"); time.sleep(4)
+        self.keep("terminal")
+        self.write(ACCOUNT["password"]); self.press("ret")
+        self.until(lambda: "HX_ACCOUNT:end=" in self.log(), 120, "the person's own report")
+        time.sleep(1); self.keep("report")
+        self.write(then); self.press("ret")
+
+    def off(self):
+        end = time.monotonic() + 300
+        while self.pc.poll() is None and time.monotonic() < end:
+            time.sleep(1)
+        need(self.pc.poll() is not None, "the PC did not turn off")
+
+    def result(self):
+        log = self.log()
+        return dict(name=self.name, seconds=round(time.monotonic() - self.t), timed_out=False, seen=self.seen,
+                    first=re.findall(r"(?m)^HX_TROLL_FIRST:(\w+)\r?$", log), health=disk.marker(log, "HX_TROLL_HEALTH:"),
+                    proof=disk.marker(log, "HX_TROLL_PROOF:"), facts=dict(re.findall(r"(?m)^HX_ACCOUNT:(\w+)=(.*?)\r?$", log)))
+
+
+def differ(one, two):
+    """Which share of two screenshots is different. A sample is enough."""
+    if len(one) != len(two):
+        return 1.0
+    a, b = one[16::21], two[16::21]
+    return sum(x != y for x, y in zip(a, b)) / len(a)
+
+
+def busy(ppm, least=50):
+    return len({ppm[i:i + 3] for i in range(16, len(ppm) - 3, 21)}) > least
+
+
+def plain(ppm, x1, y1, x2, y2, colour=b"\x1e\x1e\x1e"):
+    """The box holds one single colour. This one is an empty terminal in the dark look."""
+    row = lambda y: ppm[16 + (y * 1280 + x1) * 3:16 + (y * 1280 + x2) * 3]
+    return all(row(y) == colour * (x2 - x1) for y in range(y1, y2, 9))
+
+
+ACCOUNT = {"name": "Troll Tester", "user": "tester", "password": "Purple-Goat-4271"}
+FILE, TEXT = "Documents/first-day.txt", "made on day one"
+REPORT = ("""cd; . /etc/os-release; printf 'HX_ACCOUNT:%s\\n' "who=$(getent passwd $(id -un))" "groups=$(id -Gn)" "lang=$LANG" """
+          """"saved=$(cat /etc/locale.conf)" "zone=$(readlink /etc/localtime)" "os=$NAME, $PRETTY_NAME, $ID" """
+          """"core=$(systemctl show -P Environment hexgenie-coordinator)" "room=$(cat $XDG_RUNTIME_DIR/troll-home/kiosk-state.json)" """
+          """"boot=$(cat /proc/sys/kernel/random/boot_id)" """
+          f'"file=$(cat {FILE} 2>/dev/null)" end= | sudo tee /dev/ttyS0')
+NEXT = (1112, 55)
+PAGES = ["language", "typing", "privacy", "time-zone", "about-you", "password", "all-done", "desktop"]
+
+
+def first_day(p):
+    """Every welcome page, in GNOME's order. The network page exists only on a PC with Wi-Fi."""
+    p.booted()
+    fill = {
+        "time-zone": lambda: (p.click(640, 307), p.write("Los Angeles"), time.sleep(6), p.press("down ret")),
+        "about-you": lambda: (p.write(ACCOUNT["name"]), time.sleep(3), p.press("tab ctrl+a"), p.write(ACCOUNT["user"])),
+        "password": lambda: (p.write(ACCOUNT["password"]), time.sleep(3), p.click(600, 490), p.write(ACCOUNT["password"])),
+    }
+    last = []
+    for name in PAGES:
+        last = [p.page(name, last)]
+        if name in fill:
+            time.sleep(1); fill[name](); time.sleep(5)
+            p.keep(name + "-filled"); last = [p.look()]
+        if name != "desktop":
+            p.click(*((640, 570) if name == "all-done" else NEXT))
+    p.room(last)
+    p.facts(f"echo {TEXT} > {FILE}; systemctl poweroff")
+    p.off()
+    return last
+
+
+def next_day(p, desktop):
+    p.booted()
+    people = p.page("login", [])
+    p.press("ret")
+    ask = p.page("login-password", [people])
+    p.write("Wrong-Goat-4271"); p.press("ret"); time.sleep(12)
+    p.keep("login-wrong")
+    refused = differ(p.look(), ask) < 0.05
+    p.write(ACCOUNT["password"]); p.press("ret")
+    p.room([ask, *desktop])
+    p.facts("systemctl poweroff")
+    p.off()
+    return refused
+
+
+def account_checks(runs, refused, unchanged):
+    F = [r["facts"] for r in runs]
+    both = lambda k, good: all(good(f.get(k, "")) for f in F)
+
+    def room(text):
+        try:
+            row = json.loads(text)
+        except ValueError:
+            return False
+        return row.get("phase") == "live" and row.get("live") is True
+
+    return {
+        "healthy": all(healthy(r) for r in runs),
+        "asked_about_locking_once": runs[0]["first"] == ["choose", "new_passphrase", "again", "formatting", "ready"]
+        and runs[1]["first"] == ["passphrase"],
+        "every_page_seen": [n for n, _ in runs[0]["seen"] if n in PAGES] == PAGES,
+        "account_made_and_kept": both("who", lambda v: re.match(r"tester:x:1000:\d+:Troll Tester,*:/home/tester:/bin/bash$", v)),
+        "person_can_manage_the_pc": both("groups", lambda v: "sudo" in v.split()),
+        "language_kept": both("lang", lambda v: v == "en_US.UTF-8") and both("saved", lambda v: v == "LANG=en_US.UTF-8"),
+        "time_zone_kept": both("zone", lambda v: v.endswith("/America/Los_Angeles")),
+        "file_kept": F[0].get("file") == "" and F[1].get("file") == TEXT,
+        "really_restarted": both("boot", bool) and F[0]["boot"] != F[1]["boot"],
+        "wrong_password_refused": refused is True,
+        "home_room_open": both("room", room),
+        "called_troll_os": both("os", lambda v: v == "Troll OS, Troll OS, debian"),
+        "ai_core_language_fixed": both("core", lambda v: "LC_ALL=C.UTF-8" in v.split()),
+        "not_a_test_image": all(r["proof"] is None for r in runs),
+        "windows_drive_unchanged": unchanged,
+    }
+
+
+def account(target, other):
+    runs = []
+
+    def day(name, live):
+        p = Person(name, target, other)
+        try:
+            return live(p)
+        finally:
+            if p.pc.poll() is None:
+                p.pc.kill()
+            p.pc.wait()
+            runs.append(p.result()); print(json.dumps(runs[-1]), flush=True)
+
+    desktop = day("account1", first_day)
+    return runs, day("account2", lambda p: next_day(p, desktop))
+
+
 def val(d, k):
     return d.get(k) or [None, ""]
 
@@ -384,6 +608,11 @@ def prove(what):
         elif what == "welcome":
             runs = [start("welcome", target, other, answers=LOCK, welcome=True)]
             checks = welcome_checks(runs[0], same())
+        elif what == "account":
+            for old in WORK.glob("account?-*.png"):
+                old.unlink()
+            runs, refused = account(target, other)
+            checks = account_checks(runs, refused, same())
         else:
             runs = [start(f"boot{n}", target, other, answers=OPEN) for n in (1, 2)]
             checks = boot_checks(runs, same())
@@ -418,6 +647,6 @@ if __name__ == "__main__":
         sys.exit(build("--proof" in sys.argv))
     if sys.argv[1:] == ["boot"]:
         sys.exit(prove("boot"))
-    if sys.argv[1:2] == ["prove"] and sys.argv[2:] in (["usb"], ["power-cut"], ["welcome"]):
+    if sys.argv[1:2] == ["prove"] and sys.argv[2:] in (["usb"], ["power-cut"], ["welcome"], ["account"]):
         sys.exit(prove(sys.argv[2]))
     raise SystemExit(__doc__)
