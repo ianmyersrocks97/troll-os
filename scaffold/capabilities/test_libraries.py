@@ -15,9 +15,11 @@ from .library_language import REQUESTS, parse
 from .operations import OPERATIONS, get_tool, unavailable
 from .test_planning import spoken
 
-# Run in a fresh Python without PYTHONPATH, where none of the five libraries is installed.
+# Run in a fresh Python that finds none of the five libraries, installed or not.
 WITHOUT = """
 import importlib.util, sys, tempfile
+LIBS = ("cv2", "fontTools", "shapely", "networkx", "onnx")
+sys.modules.update(dict.fromkeys(LIBS))   # None means: Python says it is not there
 from pathlib import Path
 from scaffold.adapters_factory import catalog_registry as registry
 from scaffold.capabilities import libraries
@@ -46,7 +48,7 @@ for number, (module, label) in libraries.NEEDS.items():
         assert f"{key} is unavailable" in str(exc) and label in str(exc)
     else:
         raise AssertionError(key)
-assert not sys.modules.keys() & {"cv2", "fontTools", "shapely", "networkx", "onnx"}
+assert not any(sys.modules[m] for m in LIBS)
 folder = Path(tempfile.mkdtemp())
 tool = get_tool("HIVE-702")  # a tool from a shared file keeps working
 execute(tool, tool.example(folder), folder)
