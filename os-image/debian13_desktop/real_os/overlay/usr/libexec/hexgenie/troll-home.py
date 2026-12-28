@@ -100,6 +100,8 @@ def with_apps(base, sock):
 
     class TrollDialog(base):
         def __init__(self, Gtk, GLib, parent, *rest):
+            # Super+Space can be used again while Home is minimized behind another app.
+            parent.deiconify()
             super().__init__(Gtk, GLib, parent, *rest)
             self._apps_note = Gtk.Label(label="Finding your apps...", xalign=0, wrap=True)
             self._apps_find = Gtk.SearchEntry(placeholder_text="Find an app")
@@ -180,7 +182,11 @@ def with_apps(base, sock):
 
         def _opened(self, got):
             if got.get("ok"):
+                # Closing Ask restores full screen. Get Home out of the way afterwards,
+                # including when the new app takes a while to draw its first window.
+                home = self.dialog.get_transient_for()
                 self.dialog.destroy()
+                home.iconify()
             else:
                 self._apps_note.set_text("That app did not open. Try it from the desktop: press the Super key.")
 

@@ -150,7 +150,11 @@ print(json.dumps([k.STATE_FILE, k.RELOAD_FLAG, k.INTENT_FOCUS_FLAG, k.READY_FILE
                 self._intent.closed.is_set.return_value = False
                 self.dialog.destroy.side_effect = lambda: closed.append(1)
 
-        window = home.with_apps(Kiosk, "/sock")(MagicMock(), MagicMock(), None, "", None, None)
+        parent = MagicMock()
+        window = home.with_apps(Kiosk, "/sock")(MagicMock(), MagicMock(), parent, "", None, None)
+        parent.deiconify.assert_called_once_with()
+        window.dialog.get_transient_for.return_value = parent
+        parent.iconify.side_effect = lambda: self.assertEqual(closed, [1])
         window._ask_opener = lambda line, done: (asked.append(line), done({"ok": "bad" not in line}))
         rows = [types.SimpleNamespace(app={"id": i, "name": n}) for i, n in
                 (("n.desktop", "Nvidia Settings"), ("s.desktop", "Settings"), ("bad.desktop", "Broken"))]
@@ -161,6 +165,7 @@ print(json.dumps([k.STATE_FILE, k.RELOAD_FLAG, k.INTENT_FOCUS_FLAG, k.READY_FILE
         self.assertEqual((asked, len(closed)), (["open s.desktop"], 1))
         window._open_app(rows[2].app)
         self.assertEqual(len(closed), 1, "a failed app keeps the page and says so")
+        parent.iconify.assert_called_once_with()
 
     @unittest.skipUnless(LINUX, "Linux")
     def test_opener_socket_client(self):
