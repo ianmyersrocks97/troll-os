@@ -36,4 +36,3 @@ The limits are 1,000 selected UTF-8 source files, 512 KiB per file and 8 MiB tot
 ## Checks for a test profile
 
 Cancel a scan with STOP and confirm that the old map is intact. Switch profiles and verify that another profile cannot query the map. Restart the coordinator or reboot, then ask again in the original profile. Check that “Find my iPhone” and “Find a cooking class” produce no code plan. Verify that the original Home Room and Results still open, and that you can still ask “What is six times four?”
-

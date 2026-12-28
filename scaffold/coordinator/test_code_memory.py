@@ -135,7 +135,8 @@ def test_approved_queries_and_clear(client, monkeypatch):
 
 @pytest.mark.parametrize("words", ["Who runs Google?", "Who uses Linux?", "What does NASA use?",
     "What breaks if I change the oil?", "Find my iPhone", "Where are my AirPods?", "Who runs YouTube?", "Who uses PayPal?",
-    "Where is my class tomorrow?", "Find a class near me", "Find a payment method", "What calls for celebration?",
+    "What calls should I make today?", "What calls do I have today?", "What calls did I miss?",
+    "What does my mom call?", "Where is the function room?", "Where is my class tomorrow?", "Find a class near me", "Find a payment method", "What calls for celebration?",
     "Find my zip code", "Find a cooking class", "Where is the dress code?",
     "Explain my project", "Explain this project", "What changed in this project?"])
 def test_everyday_requests_are_left_alone(words):
@@ -156,3 +157,10 @@ def test_ignored_members_are_never_inflated():
     files = upload({"main.py": "def ok(): pass", "package-lock.json": "x" * 600000,
                     **{f"node_modules/n{i}.js": "y" for i in range(1300)}})
     assert cm.unpack(files, with_counts=True) == ({"main.py": b"def ok(): pass"}, 1301)
+
+
+def test_spoken_symbol_followup_needs_a_real_match():
+    words = "What does place order call?"
+    assert cm.prepare(words, {}) is None
+    plan = cm.prepare(words, {}, code_match=lambda name: cm._clean(name) == cm._clean("placeOrder"))
+    assert plan["params"]["mode"] == "uses" and plan["params"]["term"] == "place order"

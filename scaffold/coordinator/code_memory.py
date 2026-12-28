@@ -275,8 +275,9 @@ def prepare(text, body, *, code_match=None):
                         or re.search(r"\b(?:and|then|or|but|instead)\b", term, re.I)):
                     continue
                 cue = (re.search(r"\b(?:repo|codebase|callers|defined|declared|implemented)\b"
-                                 r"|\b(?:function|method) [\w$.:]+$|^what (?:methods|functions) does |\(\)|\b(?:search (?:my |the )?code for|in (?:my |the |this )?code)\b"
-                                 r"|^what calls (?!for\b)|^what does .{1,96} call$", s, re.I)
+                                 r"|\b(?:function|method) (?!rooms?$)[\w$.:]+$|^what (?:methods|functions) does |\(\)"
+                                 r"|\b(?:search (?:my |the )?code for|in (?:my |the |this )?code)\b"
+                                 r"|^what calls (?!for\b)[\w$.:]+$", s, re.I)
                        or re.search(r"\w_\w", term))
                 if not (source or cue or (code_match and code_match(term))):
                     continue

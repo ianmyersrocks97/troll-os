@@ -483,7 +483,7 @@ class Verdict(unittest.TestCase):
         for late, check in ((dict(tuning={**good[1]["tuning"], "paused_at_start": False}), "tuning_setting_kept"),
                             (dict(flight_at_start=[0, "1 other"]), "flight_record_kept")):
             self.assertEqual(failed(good[0], {**good[1], **late}), [check], "it has to come from the start before")
-        self.assertEqual(failed(good[0]), ["tuning_setting_kept", "flight_record_kept"], "one start proves nothing about a restart")
+        self.assertEqual(failed(good[0]), ["code_map_across_boots", "tuning_setting_kept", "flight_record_kept"], "one start proves nothing about a restart")
 
     @patch.dict(os.environ, HX_LOCAL_TOOLS="resources-speech")
     def test_private_voice_requires_pack_and_both_jobs_on_every_boot(self):
