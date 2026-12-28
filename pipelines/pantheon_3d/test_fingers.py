@@ -97,5 +97,7 @@ def test_what_he_gives_and_takes_has_weight():
                     assert all(fingers.degrees(turn(old, clip, bone, t).T @ turn(f, clip, bone, t)) < .05 for t in (.1, .3, .7, 1.1))
     give = files[1]
     assert away(give, "GIVE", f"{free}_UpperArm", .2, fingers.carried("GIVE", 1)[3]) < .5 < 10 < away(give, "GIVE", f"{free}_UpperArm", .2, .6), "the arm waits for the hand"
-    gone = {n: next(t for t in np.arange(.5, 1.6, .01) if away(give, "GIVE", f"{free}_{n}1", .5, t) > .5 * away(give, "GIVE", f"{free}_{n}1", .5, 1.15)) for n in FINGERS}
+    gone = {n: next(t for t in np.arange(.38, 1.6, .01) if away(give, "GIVE", f"{free}_{n}1", .38, t) > .5 * away(give, "GIVE", f"{free}_{n}1", .38, 1.15)) for n in FINGERS}
+    assert max(gone.values()) < .63, "the parcel is in the air from .5 to .83"
+    assert min(next(t for t in np.arange(.5, 1.2, .01) if fingers.carried("TAKE", 1)[0](n, t) > .5) for n in FINGERS[1:]) > .79, "it is all but there before they shut"
     assert gone["Thumb"] < gone["Little"] < gone["Ring"] < gone["Middle"] and gone["Ring"] < gone["Index"]

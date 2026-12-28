@@ -368,7 +368,7 @@ class Hand:
 
 OPEN, HELD = (0, 0, 0), (40, 46, 26)
 # How a hand takes and gives something with weight. The times are read off Handcraft's own clips (github.com/kevintngo/handcraft @ af2c578e, MIT, (c) 2026 Kevin Ngo), frames at 60 a second:
-FRAME = .8 / 60                                          # one of them in a clip's seconds: the room plays GIVE and TAKE at .8 (staging.mjs)
+FRAME = .55 * .8 / 60                                    # one of them in a clip's seconds. The room plays GIVE and TAKE at .8, and has the parcel in the air for .33 s: at Handcraft's own pace it would fly through shut fingers, so all of it is .55 as long
 SHUTS = {"Little": (43, 25), "Ring": (45, 21), "Middle": (44, 28), "Index": (46, 30), "Thumb": (52, 26)}      # Case, "Lift a case handle": when each finger begins to close and how long it takes
 OPENS = {"Thumb": (111, 30), "Little": (114, 34), "Ring": (119, 33), "Middle": (122, 31), "Index": (124, 28)}      # OfferRing, "Offer a ring": the thumb clears first
 LAG = (5, 13)                                            # shut until the load comes on, a light thing and a heavy one: Cup, "Cup a ball", 74 to 79; Case, 76 to 89
@@ -679,26 +679,26 @@ def carried(clip, weight):
     first, last = min(a for a, _ in SHUTS.values()), max(a + n for a, n in SHUTS.values())
     lag = (LAG[0] + (LAG[1] - LAG[0]) * weight) * FRAME
     give = clip == "GIVE"
-    # Giving, he has it in his palm already and is half shut: quicker than Case. Taking, he shuts as the parcel comes to him (staging.mjs: all of it at .83) and bears it before his arm lifts.
+    # Giving, he has it in his palm already and is half shut: quicker than Case. Taking, he shuts on the parcel when it has come (staging.mjs: .83) and bears it before his arm lifts.
     span = .2 if give else (last - first) * FRAME
-    shut = .2 if give else .75
+    shut = .2 if give else .98
     loads = shut + lag
     lift = loads if give else loads + YIELD[0] * FRAME   # giving, the thing leaves its place with the arm; taking, the other hand lets go of it first
     begins = {n: (shut - span + (a - first) / (last - first) * span, k / (last - first) * span) for n, (a, k) in SHUTS.items()}
     top = GIVES[0] + (GIVES[1] - GIVES[0]) * weight
     clear = min(a for a, _ in OPENS.values())
-    away = .5                                            # the parcel leaves the giver's palm (staging.mjs)
+    away, opens = .5, .4                                 # the parcel leaves the giver's palm (staging.mjs); his fingers begin to let go before that
 
     def fingers(name, t):
         a, k = begins[name]
         on = float(ease((t - a) / k))
         if give:
             b, m = OPENS[name]
-            return on * (1 - float(ease((t - away - (b - clear) * FRAME) / (m * FRAME))))
-        return on * (1 - float(ease((t - 1.2) / .4)))
+            return on * (1 - float(ease((t - opens - (b - clear) * FRAME) / (m * FRAME))))
+        return on * (1 - float(ease((t - 1.25) / .35)))
 
     def firm(t):
-        return FIRM * float(ease((t - shut) / max(lag, .01)) * (1 - ease((t - (away - .05 if give else 1.2)) / .1)))
+        return FIRM * float(ease((t - shut) / max(lag, .01)) * (1 - ease((t - (opens - .05 if give else 1.2)) / .1)))
 
     def hangs(t):
         down = top * float(ease((t - loads) / (YIELD[0] * FRAME)) * (1 - .55 * ease((t - loads - YIELD[0] * FRAME) / ((YIELD[1] - YIELD[0]) * FRAME))))
@@ -728,10 +728,10 @@ def hand_over(file, s, hand, rest, weight):
         shut, firm, hangs, lift = carried(clip["name"], weight)
         tracks = {i: file.track(clip, i, "rotation") for i in (*chain, wrist)}
         times = np.unique(np.round(np.concatenate([np.arange(0, ENDS, 1 / 30), [lift, ENDS], *(t[0] for t in tracks.values() if t is not None)]), 4))
-        times = times[np.append(np.diff(times) > .008, True)]
+        times = times[np.append(np.diff(times) > .008, True) | (times == round(lift, 4))]
         clock = file.write(times[:, None], "SCALAR")
         # the arm waits until the hand is firm and bears the thing, and is up in time all the same
-        waits, up, was = (.2, .6, .6) if clip["name"] == "GIVE" else (1, 1.35, 1.3)
+        waits, up, was = (.2, .6, .6) if clip["name"] == "GIVE" else (1, 1.38, 1.3)
         late = lambda t: float(np.interp(t, (0, waits, max(lift, waits), up, ENDS), (0, waits, waits, was, ENDS)))
         turn = lambda i, t: walk.rot(between(tracks[i], late(t) if i in arm else t, nodes[i].get("rotation", (0, 0, 0, 1))))
         wrists = []
