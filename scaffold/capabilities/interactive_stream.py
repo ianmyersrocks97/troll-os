@@ -330,13 +330,13 @@ def _chat(n,data,root):
     return {"files":[_put(root,"reply.json",row)]}
 
 
-def _local_words(root,name):
+def _local_words(root,name,*,desktop_commands=False):
     from scaffold.voice.local_speech import SpeechUnavailable, transcribe_bytes
     wav=source(root,name,(".wav",),3<<20)
     audio=wav.read_bytes()
     checkpoint()
     try:
-        report=transcribe_bytes(audio,cancelled=cancelled)
+        report=transcribe_bytes(audio,cancelled=cancelled,desktop_commands=desktop_commands)
     except SpeechUnavailable as exc:
         checkpoint()
         raise Blocked(str(exc)) from exc
@@ -353,7 +353,7 @@ def _live_caption(data,root):
     offset=0.
     for name in items(data.get("chunks"),hi=8):
         checkpoint()
-        transcript=_local_words(root,name)
+        transcript=_local_words(root,name,desktop_commands=data.get("desktop_commands"))
         end=offset+float(transcript["duration_s"])
         cues.append({"start":offset,"end":end,"text":transcript["text"]})
         offset=end
@@ -392,7 +392,7 @@ def _dialogue(data,root):
     if data.get("stop") is not False:
         raise Blocked("This avatar needs an explicit active turn and a clear stop state.")
     start=time.perf_counter()
-    transcript=_local_words(root,data.get("speech"))
+    transcript=_local_words(root,data.get("speech"),desktop_commands=data.get("desktop_commands"))
     def normalize(v):
         return re.findall(r"\w+",text(v).casefold())
     rows=items(data.get("responses"),hi=16)
@@ -620,8 +620,8 @@ def example(n,root):
     if n in (354,358):
         phrase=voice_sample(root)
         if n==354:
-            return {"consent":True,"chunks":[phrase],"reference_words":"open the photo editor"}
-        return {"speech":phrase,"consent":True,"stop":False,"responses":[{"when":"open the photo editor","say":"The editor is in your toolbox."}]}
+            return {"consent":True,"chunks":[phrase],"desktop_commands":True,"reference_words":"open the photo editor"}
+        return {"speech":phrase,"consent":True,"stop":False,"desktop_commands":True,"responses":[{"when":"open the photo editor","say":"The editor is in your toolbox."}]}
     if n==348:
         from .media_audio import example as audio_example
         audio_example(327,root)

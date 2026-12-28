@@ -426,7 +426,7 @@ def _analyze(samples, sr):
             "key": "C C# D D# E F F# G G# A A# B".split()[key] + " " + quality}
 
 
-def _recognize(samples, sr, root):
+def _recognize(samples, sr, root, *, desktop_commands=False):
     import numpy as np
     from scaffold.voice.local_speech import RATE as speech_rate, SpeechUnavailable, transcribe_bytes
     from scaffold.voice.tts import pcm_to_wav
@@ -440,7 +440,7 @@ def _recognize(samples, sr, root):
     pcm = np.rint(np.clip(mono, -1, 1)*32767).astype("<i2").tobytes()
     checkpoint()
     try:
-        transcript = transcribe_bytes(pcm_to_wav(pcm, sr), cancelled=cancelled)
+        transcript = transcribe_bytes(pcm_to_wav(pcm, sr), cancelled=cancelled, desktop_commands=desktop_commands)
     except SpeechUnavailable as exc:
         checkpoint()
         raise Blocked(str(exc)) from exc
@@ -567,7 +567,7 @@ def run(n, data, root):
         write_json(target(root, "analysis.json"), report)
         return {"files": ["analysis.json"], **report}
     if n == 332:
-        return _recognize(samples, sr, root)
+        return _recognize(samples, sr, root, desktop_commands=data.get("desktop_commands"))
     if n == 333:
         labels = [text(name, 48) for name in items(data.get("speakers"), 2, 2)]
         if samples.shape[1] != 2 or len(set(labels)) != 2:
@@ -830,7 +830,7 @@ def example(n, root):
     elif n == 332:
         phrase = "Open the photo editor."
         target(root, "source.wav").write_bytes(stock_wav(phrase))
-        data.update(consent=True, reference_text=phrase)
+        data.update(consent=True, reference_text=phrase, desktop_commands=True)
         return data
     elif n == 333:
         signal = np.column_stack((low*((t>=.3)&(t<1)), high*((t>=1.2)&(t<2.5))))

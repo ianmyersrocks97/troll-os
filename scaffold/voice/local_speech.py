@@ -311,18 +311,23 @@ def _dictate(engine: str, pcm: bytes) -> str:
     return " ".join(s.split("=", 1)[1] for s in lines if s.startswith("lavfi.asr.text="))
 
 
-def transcribe_bytes(audio: bytes, sample_rate: int = RATE, *, cancelled=None, guided=False, request_draft=False) -> dict:
+def transcribe_bytes(audio: bytes, sample_rate: int = RATE, *, cancelled=None, guided=False, request_draft=False, desktop_commands=False) -> dict:
     """One bounded CPU job. No fallback to a remote service or unadmitted user cache."""
     with _cancel_scope(cancelled):
+        if desktop_commands is True and sys.platform == "linux":
+            guided = "desktop"
         return _transcribe(audio, sample_rate, guided, request_draft)
 
 
-def _guided(pcm):
+def _guided(pcm, *, desktop=False):
     from . import creator_guide
     if len(pcm) > 15 * RATE * 2:
         raise ValueError("Use up to 15 seconds for a guided draft.")
     worker = Path(__file__).with_name("creator_guide.py")
-    return creator_guide.suggestion(_run(["/usr/bin/python3.13", "-ISB", str(worker)], pcm, timeout=15))
+    command = ["/usr/bin/python3.13", "-ISB", str(worker)]
+    if desktop:
+        command.append("desktop")
+    return creator_guide.suggestion(_run(command, pcm, timeout=15), desktop=desktop)
 
 
 def _transcribe(audio, sample_rate, guided, request_draft):
@@ -339,7 +344,7 @@ def _transcribe(audio, sample_rate, guided, request_draft):
         if guided:
             if backend["engine"] != _LINUX or backend.get("creator_guide") is not True:
                 raise SpeechUnavailable("Guided speech is unavailable. Try Dictate or type your request.")
-            text = _guided(pcm)
+            text = _guided(pcm, desktop=guided == "desktop")
         elif request_draft and backend["engine"] == _WIN:
             # Only the editable TEE request uses creator hints. Preserve ordinary
             # transcription for files, voice commands, and Arena.
@@ -350,7 +355,7 @@ def _transcribe(audio, sample_rate, guided, request_draft):
         if not text or len(text) > 4096:
             raise ValueError("I couldn't hear a clear request. Try again or type it.")
         return {"text": text, "engine": backend["engine"], "offline": True, "persisted_audio": False,
-                **({"guide": "creator"} if guided else {}),
+                **({"guide": "desktop" if guided == "desktop" else "creator"} if guided else {}),
                 **({"review_before_plan": True} if review else {}),
                 "duration_s": round(len(pcm) / (2 * RATE), 3),
                 "elapsed_ms": round((time.monotonic() - started) * 1000, 1)}

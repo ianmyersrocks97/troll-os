@@ -269,7 +269,7 @@ def _companion(data,root):
     game=load_game(root,data.get("project"))
     index=number(data.get("level"),0,len(game["levels"])-1,integer=True)
     start=time.perf_counter()
-    words=_local_words(root,data.get("speech"))["text"].casefold().strip(" .!")
+    words=_local_words(root,data.get("speech"),desktop_commands=True)["text"].casefold().strip(" .!")
     if words not in ("show games","show the games","show my games","show game"):
         raise ValueError("The offline status command is 'show games'.")
     level=game["levels"][index]

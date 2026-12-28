@@ -45,6 +45,19 @@ public <request> = <ask> [<extra>] | <veto> [<ask>];
 """
 
 
+# A separate grammar for short, explicitly requested desktop commands.
+# Decode near misses, compound commands and vetoes too so they can be refused.
+_DESKTOP = _GRAMMAR.split(b"<ask> =")[0] + b"""
+<thing> = (photo | video | text | image | audio | code) editor | calculator | calendar | games | game | settings | files | downloads | documents | music | pictures | photos | browser | terminal | clock | tasks | messages | gallery | notes | camera | mail | weather | maps;
+<ask> = [please] (show | open | start | close | find | launch | hide | delete | send) [me] [the | my] (<thing> | names | frames | trains | chains | flames | gains);
+public <request> = <ask> [<extra>] | <veto> [<ask>];
+"""
+_APP = re.compile(r"(?:please )?(?:show|open|start|close|find|launch|hide) (?:me )?(?:(?:the|my) )?"
+                  r"(?:(?:photo|video|text|image|audio|code) editor|calculator|calendar|games?|settings|files|"
+                  r"downloads|documents|music|pictures|photos|browser|terminal|clock|tasks|messages|gallery|"
+                  r"notes|camera|mail|weather|maps)")
+
+
 def installed() -> bool:
     """The Coordinator also requires the verified image receipt, pack and active session."""
     try:
@@ -81,7 +94,7 @@ _MUSIC = re.compile(_CREATE + r"(?:(?:a|an|some) )?(?:(?:gentle|dark|upbeat|drea
 _EXAMPLE = re.compile(_SAY + r"(?:run|show) (?:an example|a demo) of tool (?:number )?" + _COUNT)
 
 
-def suggestion(result: bytes) -> str:
+def suggestion(result: bytes, *, desktop=False) -> str:
     """Reject weak matches, extra actions and invalid settings. A match still needs human review."""
     from scaffold.capabilities.media_language import spoken_integer
     retry = "I couldn't match a guided request. Try Dictate or type it."
@@ -97,6 +110,10 @@ def suggestion(result: bytes) -> str:
         if (type(words) is not str or type(score) is not int or type(frames) is not int
                 or not 12 <= frames <= 1550 or not -17.5 * frames <= score < 0):
             raise ValueError
+        if desktop:
+            if _APP.fullmatch(words):
+                return words
+            raise ValueError
         for pattern, bounds in ((_FLOWER, ((5, 36),)), (_MUSIC, ((45, 200), (2, 90))), (_EXAMPLE, ((1, 620),))):
             match = pattern.fullmatch(words)
             if match and all(word is None or low <= spoken_integer(word) <= high
@@ -107,7 +124,7 @@ def suggestion(result: bytes) -> str:
     raise ValueError(retry)
 
 
-def _decode(pcm):
+def _decode(pcm, *, desktop=False):
     import ctypes as c
 
     if not pcm or len(pcm) > _LIMIT or len(pcm) % 2 or not installed():
@@ -137,7 +154,7 @@ def _decode(pcm):
         begin = bind(lib, "ps_start_utt", integer, ptr)
         consume = bind(lib, "ps_process_raw", integer, ptr, ptr, c.c_size_t, integer, integer)
         finish = bind(lib, "ps_end_utt", integer, ptr)
-        if (set_grammar(decoder, b"creator", _GRAMMAR) != 0 or select(decoder, b"creator") != 0
+        if (set_grammar(decoder, b"creator", _DESKTOP if desktop else _GRAMMAR) != 0 or select(decoder, b"creator") != 0
                 or begin(decoder) != 0 or consume(decoder, c.create_string_buffer(pcm), len(pcm)//2, 0, 1) < 0
                 or finish(decoder) != 0):
             raise ValueError
@@ -156,9 +173,9 @@ if __name__ == "__main__":
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     resource.setrlimit(resource.RLIMIT_AS, (512 << 20, 512 << 20))
     resource.setrlimit(resource.RLIMIT_CPU, (10, 10))
-    if sys.argv[1:] or not sys.flags.isolated or not sys.flags.no_site:
+    if sys.argv[1:] not in ([], ["desktop"]) or not sys.flags.isolated or not sys.flags.no_site:
         sys.exit(2)
     try:
-        print(json.dumps(_decode(sys.stdin.buffer.read(_LIMIT + 1))))
+        print(json.dumps(_decode(sys.stdin.buffer.read(_LIMIT + 1), desktop=len(sys.argv) == 2)))
     except Exception:
         sys.exit(1)
