@@ -125,21 +125,22 @@ def _trial(n,d,root):
 
 def _speech(d,root):
     from scaffold.voice.local_speech import transcribe_bytes, SpeechUnavailable
+    guided = False
     if d.get("source") == "offline_speech_fixture" and set(d) == {"source"}:
-        if os.name != "nt":
-            raise Blocked("This example needs the local Windows speech synthesizer. You can attach your own WAV.")
+        from .media_audio import stock_pcm
         from scaffold.voice.tts import LocalOfflineTTS
         synth = LocalOfflineTTS()
-        data = synth.synthesize_pcm(_ASR, cancelled=cancelled)
-        if synth.last_engine != "sapi5":
-            raise Blocked("A real system voice is needed for the fixture.")
+        data = stock_pcm(synth, _ASR)
+        # The synthetic rose request fits the Debian creator grammar. Never
+        # narrow a user's recording to that vocabulary.
+        guided = synth.last_engine == "espeak-ng"
     else:
         if d.get("consent") is not True:
             raise Blocked("Confirm consent before transcribing a selected recording.")
         data = source(root, d["audio"], (".wav",), 5_825_536).read_bytes()
         require(data[:4] == b"RIFF" and data[8:12]==b"WAVE")
     try:
-        return transcribe_bytes(data, cancelled=cancelled)
+        return transcribe_bytes(data, cancelled=cancelled, guided=guided)
     except SpeechUnavailable:
         raise Blocked("Local speech recognition is unavailable or busy.") from None
 
