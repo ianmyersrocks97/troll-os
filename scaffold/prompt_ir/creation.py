@@ -26,6 +26,7 @@ from . import wording
 from .schema import MissingSlot, PromptIR, PromptOrigin, SideEffectLevel, SoftwareBinding, Step, StepType
 
 LATER = ("seen", "cast")                    # what a person sets once the pictures are there: never asked of the writer
+MENDING = ("head", "wrong")                 # what only somebody who has seen earlier pictures can say: empty for a wish
 HANDSFREE_LEVEL = "H0"
 DATA_CLASS_MAX = "P1"
 STEP = "step_make"
@@ -211,7 +212,7 @@ class Creation:
         if set(pictures) - set(photos):
             return {**out, "reason": f"this recipe takes no {', '.join(set(pictures) - set(photos))}"}
         told = f"\nSETTLED={json.dumps(settled)}" if settled else ""
-        settled = {**settled, **photos, **pictures}
+        settled = {**settled, **photos, **pictures, **{k: "" for k in MENDING if k in recipe.template["parameters"]}}
         if seed is not None:
             settled = {**settled, "seed": seed}
         wanted = {k: p for k, p in recipe.template["parameters"].items() if k not in LATER}

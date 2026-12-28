@@ -680,13 +680,13 @@ def test_a_wish_becomes_an_order_by_the_drivers_own_rule():
     from scaffold.v4_runtime.router import DirectRouter
     good, asked = {**ORDER, "name": "testa"}, []
     long = {**good, "look": (good["look"] + ", red cloth" * 60)[:595], "back": (good["back"] + ", red cloth" * 60)[:300]}
-    left = [{**long, "kind": "harp"}, {**good, "name": "zeus"}, good]
+    left = [{k: v for k, v in o.items() if k not in ("head", "wrong")} for o in ({**long, "kind": "harp"}, {**good, "name": "zeus"}, good)]
 
     def answer(request):
         asked.append(json.loads(request.content)["messages"][0]["content"])
         return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(left.pop(0))}}]})
-    out = IntentPlanner(DirectRouter(transport=httpx.MockTransport(answer)), DRIVERS).fill("Make me Testa. " * 10, GOD, data_class="P1", check=D._order, guide=D.GUIDE, leave=("seen", "cast"))
-    assert out["status"] == "planned" and out["order"] == good and out["graph"]["parameters"]["seen"]["value"] == ""
+    out = IntentPlanner(DirectRouter(transport=httpx.MockTransport(answer)), DRIVERS).fill("Make me Testa. " * 10, GOD, data_class="P1", check=D._order, guide=D.GUIDE, leave=("seen", "cast", "head", "wrong"))      # as creation.py asks
+    assert out["status"] == "planned" and out["order"] == {k: v for k, v in good.items() if k not in ("head", "wrong")} and out["graph"]["parameters"]["seen"]["value"] == ""
     assert "does not hold a harp" in asked[1] and "already exists" in asked[2]
 
 
