@@ -5,8 +5,6 @@ this module must not boot a service, inspect user folders or touch the GPU.
 """
 from __future__ import annotations
 
-import os
-
 from scaffold.gateway import creator
 
 HANDSFREE_LEVEL = "H1"
@@ -31,7 +29,7 @@ def creator_engines():
     rows = []
     for engine, (kind, name, action) in creator.ENGINES.items():
         needs_image = kind in ("mesh", "vision", "ocr")
-        blocked = os.name != "nt" and kind != "ocr"
+        blocked = creator.blocked_reason(engine)
         checks = ["Files and resources are checked again at run time."]
         if kind == "vision":
             checks.append(creator.VISION_NOTICE)
@@ -47,7 +45,7 @@ def creator_engines():
             "input": "one selected PNG, JPEG or WebP" if needs_image else "text",
             "output": action + " · " + creator.TYPES[kind][1:].upper(),
             "availability": "blocked" if blocked else "check_on_run",
-            "blocked_reason": creator.ERRORS["host"] if blocked else None,
+            "blocked_reason": blocked,
             "limits": " ".join(checks),
             "prompt": None if blocked else _PROMPTS[engine],
         })

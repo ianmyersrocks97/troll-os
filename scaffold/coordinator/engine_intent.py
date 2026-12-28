@@ -38,6 +38,14 @@ _REQUEST = re.compile(
 )
 _NEGATION = re.compile(r"\b(?:don['’]t|do not|never|cancel|stop|undo|without|instead of)\b", re.I)
 _QUESTION = re.compile(r"^(?:what|why|how|when|where|which|is|are|does|explain|tell me about|compare)\b", re.I)
+_READ_PRINT = re.compile(
+    r"(?:(?:tell me )?what (?:does (?:this|that|it|(?:this|that|the) (?:sign|label|note|text|image|photo|pic(?:ture)?)) say"
+    r"|(?:this|that|it|(?:this|that|the) (?:sign|label|note|text|image|photo|pic(?:ture)?)) says)"
+    r"|(?:grab|pull|get|copy|read|extract|transcribe) (?:me )?(?:(?:this|that|the|these) )?"
+    r"(?:printed )?(?:text|words|writing|lettering|sign|label|note)"
+    r"(?: (?:off|from|on|in|out of) (?:this|that|the)(?: (?:pic(?:ture)?|image|photo|sign|label))?)?)"
+    r"(?: for me)?[.?!]*"
+)
 _ACTION = re.compile(
     r"^(?:use|using|with|via|run|ask|draw|paint|illustrate|generate|render|make|create|"
     r"design|produce|animate|build|turn|reconstruct|model|convert|transform|extract|read|"
@@ -113,7 +121,8 @@ def _pick(head, image, *, generic):
         # not free-form vision text. Only the permissioned Office route can prepare it.
         if re.search(r"\b(?:word boxes|words and their positions|word positions)\b", head):
             return None
-        if re.search(r"\b(?:ocr|extract (?:the )?(?:printed )?(?:text|words|lettering)|read (?:the )?(?:text|words|sign|label))\b", head):
+        if _READ_PRINT.fullmatch(head) or re.search(
+                r"\b(?:ocr|extract (?:the )?(?:printed )?(?:text|words|lettering)|read (?:the )?(?:text|words|sign|label))\b", head):
             return "tesseract-5.4-eng"
         if (re.search(r"\b(?:mesh|glb|3[ -]?d|three[ -]d(?:imensional)?)\b", head)
                 and re.search(r"\b(?:make|model|reconstruct|convert|build|turn|create|transform|generate|into)\b", head)):
@@ -159,8 +168,8 @@ def prepare(text, body, *, generic=False):
         raise ActionError("Attach one PNG, JPEG or WebP image for this engine.")
     if files and not needs:
         raise ActionError("This engine takes text. Remove the files or choose an image tool.")
-    if os.name != "nt" and kind != "ocr":
-        raise ActionError(creator.ERRORS["host"])
+    if why := creator.blocked_reason(engine):
+        raise ActionError(why)
     pattern = _KEYWORDS[engine]
     prompt = content.strip() if sep else pattern.sub("", words, count=1).strip(" ,.-")
     if not sep:
