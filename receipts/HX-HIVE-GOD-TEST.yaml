@@ -640,5 +640,289 @@
   "card": "given back; last ledger line of this lane is job-done 2026-12-27T11:43:44Z; gpt-oss-20b answers",
   "blocker": "needs: the owner's look at Bastet's pictures; review by another model family",
   "next_action": "Owner looks at D:/outputs/hive-god-test/run3/bastet-pictures.jpg."
+ },
+ "run_4": {
+  "brief": [
+   "D:/hive-work/focus21-briefs/1227/COMMON.md",
+   "D:/hive-work/focus21-briefs/1227/HIVE-RUN-4.md"
+  ],
+  "status": "NOT_RUN",
+  "status_note": "Every step was run for both creatures. The overall verdict waits for the owner's look and a review by another model family. Nothing pushed, merged into the trunk or installed.",
+  "source_commit": "51df051d5b80d48c616e62f250f18710631d652c",
+  "commits": [
+   "1e45b15e7e7260d61a3df88a54ab045640f267dd",
+   "0d00f52a8cab85552381049573b3e739fccb7ca8",
+   "e6315a1640f049d8535ae483c68269cbfecc6529",
+   "e1b99605ceccc7124b3a7c9e17fd064003ee5376",
+   "87344917f88326e73ed702dcd1a4d037f23ca161",
+   "7b0161791de05fce371db58a5d126c56cb263c4e",
+   "e4ab21da03bff3dc5ea254cff06d130a2450c118",
+   "1b639e845b348e167dab959df5a417bf32585a4d",
+   "5c2f514e31a8fb689fc972b02c45005a0f43dfae",
+   "852e9f16d4cde6db61b06ea9e38c63590a9b7368",
+   "039a948e4e283d0df13a0abf54ef0147ce08bfd2",
+   "d702ea6c093e368bf663e04668e6875aeea03563",
+   "d2f5aa1a855c26759e4d348ebb5a6cc8f176bce9",
+   "51df051d5b80d48c616e62f250f18710631d652c"
+  ],
+  "merged_in": {
+   "commit": "e1b99605ceccc7124b3a7c9e17fd064003ee5376",
+   "what": "hx/f21-w1-1220 @ a4da89ab, ordered by the conductor before Bastet's 3D"
+  },
+  "made_on": {
+   "wolf pictures": "0d00f52a8cab85552381049573b3e739fccb7ca8",
+   "bastet pictures": "5c2f514e31a8fb689fc972b02c45005a0f43dfae",
+   "bastet mesh": "852e9f16d4cde6db61b06ea9e38c63590a9b7368",
+   "wolf mesh, joints and walk": "039a948e4e283d0df13a0abf54ef0147ce08bfd2",
+   "bastet body (try 3)": "d702ea6c093e368bf663e04668e6875aeea03563",
+   "bastet pack (try 3)": "d2f5aa1a855c26759e4d348ebb5a6cc8f176bce9"
+  },
+  "steps": {
+   "wolf": {
+    "2_pictures": "PASS",
+    "3_owner_looks": "PASS",
+    "4_meshes": "PASS",
+    "5_joints": "PASS",
+    "6_weights": "PASS",
+    "7_stand_and_walk": "PASS",
+    "eyes_as_approved": "FAIL",
+    "8_page": "NOT_RUN"
+   },
+   "bastet": {
+    "2_pictures": "PASS",
+    "3_owner_looks": "PASS",
+    "4_meshes": "PASS",
+    "5_body": "PASS",
+    "6_face": "PASS",
+    "7_pack": "PASS",
+    "sistrum_in_hand": "PASS",
+    "walk": "PASS",
+    "8_customize": "NOT_RUN",
+    "9_world_tree": "NOT_RUN"
+   },
+   "face_finder_on_four_heads": {
+    "eyes within 3 %": "PASS",
+    "mouth anubis, cerberus within 3 %": "PASS",
+    "mouth thoth, ganesh": "FAIL"
+   }
+  },
+  "seen": {
+   "wolf": {
+    "code": "f1494965cd99",
+    "by": "owner, 27 Dec 2026, told by the conductor"
+   },
+   "bastet": {
+    "code": "129c9ad4d7e2",
+    "by": "owner, 27 Dec 2026: likes the look, fix these, then 3D"
+   }
+  },
+  "tries": {
+   "wolf": {
+    "pictures": 3,
+    "meshes": 1,
+    "joints_and_walk": 1
+   },
+   "bastet": {
+    "pictures": 2,
+    "meshes": 1,
+    "body_and_face": 3,
+    "pack": 3
+   }
+  },
+  "step_notes": {
+   "wolf": "Faults: pale, almost blind eyes (the blue of the approved picture is lost in the mesh), smooth lower legs, a sharp fold in the bent front leg, grey patches on chest and thighs, tail tip near the ground. No blink, no trot.",
+   "bastet": "Faults: jagged edges round the painted face, whiskers as ridges, a thin blue rim under a closed eye, small dark holes in the skirt while walking, ragged hems, wavy lines in the gold cloth, green stain under the arms, left arm lifts the cape, sistrum's top bent out of shape seen from the side, torn edges at head and collar in the lean pack.",
+   "bastet_owner_look": "The owner approved the look of the run 3 pictures with named repairs; the repaired pictures were made afterwards and no pixel outside the repairs changed.",
+   "face_finder": "Eyes off by at most .022 of the picture. Thoth's beak and Ganesh's trunk hide the mouth: the finder refuses them, as it should when pictures disagree.",
+   "all": "PASS is the builder's look, not the owner's. Engine and judge starts that failed for want of memory are not counted as tries."
+  },
+  "findings": [
+   "A four-legged animal's approved picture is not laid on its face yet; that is why the wolf's eyes are blank. Gods with an animal's head have it now.",
+   "optimize_glb.py takes orange fur for gold and spares it, which leaves jagged edges round Bastet's painted face. Not mended: her three body tries are used.",
+   "scaffold/gateway/lms_lane.py, shared by others: the first memory look now counts what the everyday model gives back; the look after unloading is unchanged. A reviewer should see it.",
+   "The PC is short of memory and D: is slow: engine starts took up to 25 minutes."
+  ],
+  "checks": {
+   "pantheon_3d, exec_graph, prompt_ir, lms_lane": "369 passed, 1 skipped, 19 subtests passed in 138.75s (0:02:18)",
+   "48 god packs": "byte-identical (pack_home.py --check in a scratch copy with the final faces.py, exit 0)",
+   "packs, page files": "no change under scaffold/interface since a4da89ab"
+  },
+  "changed_paths": [
+   "pipelines/pantheon_3d/ADR.md",
+   "pipelines/pantheon_3d/blender/skeleton.py",
+   "pipelines/pantheon_3d/face_dots.py",
+   "pipelines/pantheon_3d/faces.py",
+   "pipelines/pantheon_3d/generate_gods.py",
+   "pipelines/pantheon_3d/make_god.py",
+   "pipelines/pantheon_3d/test_face_dots.py",
+   "pipelines/pantheon_3d/test_views.py",
+   "pipelines/pantheon_3d/views.py",
+   "scaffold/exec_graph/examples/animal.json",
+   "scaffold/exec_graph/examples/god.json",
+   "scaffold/exec_graph/god_driver.py",
+   "scaffold/exec_graph/test_god_driver.py",
+   "scaffold/gateway/lms_lane.py",
+   "scaffold/gateway/test_lms_lane.py",
+   "scaffold/prompt_ir/creation.py",
+   "scaffold/prompt_ir/fixtures/models.json",
+   "scaffold/prompt_ir/test_creation.py",
+   "receipts/HX-HIVE-GOD-TEST.yaml"
+  ],
+  "artifacts": [
+   {
+    "path": "D:/outputs/hive-god-test/run4/LOG-run4.md",
+    "sha256": "1e541a3efd693f748fe42cc9952d2d1943da441601dfce88596718ef79a1dedb"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/bastet-and-wolf-close-up.jpg",
+    "sha256": "29a323ca66d6c7faa94b28574316c6d40b781a9d492b8ff4e96ec5ff4fabd18f"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/bastet-pictures.jpg",
+    "sha256": "6215c047e209d4fd445635e2d0709129f07a978eea9c69ae1d44b22fc6c5f1a9"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/bastet-walk.mp4",
+    "sha256": "395ec79317fb30034e747d5cd9157cdb66272733661b5f25b6457f82d1746d90"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/bastet/all-clips.jpg",
+    "sha256": "d940ed1bc5623348b02c26c62e38827d4ccb277dd7f029a007db52967fd8ca46"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/bastet/back.jpg",
+    "sha256": "b62a46c24b9fcce97073be317daa3e4dd7e9e01bdc34f503a8d6c83460c2a22e"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/bastet/behind.jpg",
+    "sha256": "168328eacf9f0fb4f236129bae6e8de414fda1bb88a38dba5b862b6669540c3e"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/bastet/face.jpg",
+    "sha256": "f79708b78d79077846a7df94ea10a87adbf7ab37cac4fb40cd4af5852e47883a"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/bastet/face_blink.jpg",
+    "sha256": "065a8337e381b97267471f10fe64b1be9b068bd5390454b9c24c914e423d7eff"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/bastet/face_open.jpg",
+    "sha256": "a2f3878ddf5dc3064196700e19d71b2f1c7dccdb94637d3609158ae31c747c41"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/bastet/face_smile.jpg",
+    "sha256": "614b008e81534f76a5afee562ed8bbe7d914ce00bd11b6c8187fc6948e4f6436"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/bastet/fist.jpg",
+    "sha256": "fd04e4f60f4f729bbb57d471316c462adddd4da5d44809d3123fd609d0cd56bc"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/bastet/fist_side.jpg",
+    "sha256": "b24a468491b096f9e7df8dae551e69508fa878c19c93a8071f3466b6bf990ebe"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/bastet/front.jpg",
+    "sha256": "e0d952d4e956cddd57083845fa130d805cdd4af2eddfe86048aad2b9267e2c0b"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/bastet/lifted.jpg",
+    "sha256": "53c01e9114137d072aacd235b1ee23ec4a1477377df167f304c08459e7b000ea"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/bastet/lifted_feet.jpg",
+    "sha256": "06695149f7af7898214684fc6a6c82d1e1f3fadc2d2760274aad861fcf18f250"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/bastet/quarter.jpg",
+    "sha256": "fe84483db0cef058d9666f6906ed046e4a181d11070c24188fe345a3f45f6275"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/bastet/side.jpg",
+    "sha256": "341f615be87160b4b377d694d667d9f72ba5552362ff01cd5bd9a0555dbd9306"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/wolf-pictures.jpg",
+    "sha256": "ec9e5085b1dedad4aea7decb7a76fe61743c197638d1ed7e3d0abd6382685e75"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/wolf-walk.mp4",
+    "sha256": "11402267165711bb7874d2463a34b17acbee4c85d82bdd3042b3603965d9a429"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/wolf/back.jpg",
+    "sha256": "78bb4eddd563a1975e4640e80632aa3ff827d7272871f3ec6928e2279fc4902b"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/wolf/behind.jpg",
+    "sha256": "a66106534413a308017e3b16077848697f7035299e4d87e247f959dac7ebc5d4"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/wolf/below.jpg",
+    "sha256": "205e6f2be1954392d07cc28c730f48fd71daeb6fbd73703ced389c1f44006cf7"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/wolf/face.jpg",
+    "sha256": "2dd93d889fbf23700629a11cb1a579f819a97e5a8df8a284741ec2fb255204e8"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/wolf/face_side.jpg",
+    "sha256": "524a1748c2a0d5e3f5c6465b8c735f7635caf9dfcf58941466bbb6ce94f75e03"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/wolf/front.jpg",
+    "sha256": "3f931b687d588ae64a16fbcf4a6d2c73914d8b1ec7bde798bf6a87012608936d"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/wolf/lifted.jpg",
+    "sha256": "8ec673d257abb7b7873c7b328ba558fbc145ffae967d91a7afbb64dfe4e5c236"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/wolf/lifted_paw.jpg",
+    "sha256": "dc52d9715d1599f00a1eadd4e141782c8bf636440bce1f2455290f573bfc1cc4"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/wolf/quarter.jpg",
+    "sha256": "93fb53abff930fd8fe9f060587ca11b0b7103d29f631d601f0a8814b4a0802f4"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/wolf/side.jpg",
+    "sha256": "2decd1687547b84c9855380e1330648654487ffb6dc7130ae112b0b3219207c9"
+   },
+   {
+    "path": "D:/outputs/hive-god-test/run4/wolf/stand.jpg",
+    "sha256": "e803f48223ab5e5d15a9ae4e5c7ce698a8f6f0ab355899a09cffe2a8fba50c85"
+   },
+   {
+    "path": "D:/hive-work/gods/bastet-run4-try2/steps/n5_pack/job/bastet.glb",
+    "sha256": "cf76d756bbe35cb925ce314d829de8e9aa193b8b703bed26a7c0d24845e96c09"
+   },
+   {
+    "path": "D:/hive-work/gods/bastet-run4-try2/steps/n5_pack/job/bastet-lean.glb",
+    "sha256": "4eab9d497f358cba0a574124811f21d0cf14e5e4baa515a53e9663d8df5b9e63"
+   },
+   {
+    "path": "D:/hive-work/gods/wolf-run4-try3/steps/n4_body/job/icewolf.glb",
+    "sha256": "8260fff34b5fbcfe1d8e7b8231cf6475b2e0df6485bd088dca8d3079c2b79239"
+   }
+  ],
+  "routes_used": [
+   "FLUX.2 Klein 4B and Pixal3D in ComfyUI (local)",
+   "gemma-4-e4b-it-qat in LM Studio (local judge)",
+   "Blender 4.5 (local)"
+  ],
+  "usage": {
+   "input_tokens": null,
+   "output_tokens": null,
+   "paid_usd": null,
+   "gpu_minutes": null,
+   "wall_minutes": null
+  },
+  "unknowns": [
+   "paid_usd null: subscription (not metered per call)",
+   "tokens, gpu_minutes and wall_minutes null: not metered"
+  ],
+  "blocker": null,
+  "next_action": "The owner looks at run4; then lay the wolf's approved picture on his face (body tries 2 and 3 are left)."
  }
 }
