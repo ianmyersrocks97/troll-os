@@ -206,8 +206,10 @@ def _match_plain(words, names, *, prefer_studio):
     if not names and "random" in words.casefold():
         low = words.lower().strip().rstrip("?.!")
         expanded = number_request(low)
-        if expanded != low and (choice := office_choice(expanded, names)) and choice[0] == 7:
-            return choice
+        if expanded != low:
+            if (choice := office_choice(expanded, names)) and choice[0] == 7:
+                return choice
+            raise ActionError("Give a count from 1 to 512 and a range from the lower number to the higher one.")
     return (work_code_choice(words, names) or performance_choice(words, names) or recording_choice(words, names)
             or spatial_choice(words, names) or structure_choice(words, names) or library_choice(words, names)
             or _project_choice(words, names) or office_choice(words, names)
