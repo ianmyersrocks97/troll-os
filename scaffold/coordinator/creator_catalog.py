@@ -5,6 +5,8 @@ this module must not boot a service, inspect user folders or touch the GPU.
 """
 from __future__ import annotations
 
+import sys
+
 from scaffold.gateway import creator
 
 HANDSFREE_LEVEL = "H1"
@@ -37,6 +39,8 @@ def creator_engines():
             checks.append(creator.CARD_NOTICE)
         if kind == "mesh":
             checks.append("CPU reconstruction may take several minutes.")
+        if kind == "rerank" and sys.platform == "linux":
+            checks.append("On-device CPU. Two to sixteen passages, 512 tokens per query and passage pair, 2,048 tokens total.")
         if kind == "video":
             checks.append("The clip is silent.")
         rows.append({

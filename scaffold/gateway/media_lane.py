@@ -594,6 +594,12 @@ def _job_vision(engine, job, out):
     return path
 
 
+def rerank_local(job, *, stop, limit):
+    """Run the one approved local CPU cross-encoder, without the Windows worker."""
+    from . import local_reranker
+    return local_reranker.rank(validate("qwen3-reranker-0.6b", job), stop, limit)
+
+
 def _job_rerank(engine, job, out):
     request = out / "job.json"
     request.write_text(json.dumps(job), encoding="utf-8")

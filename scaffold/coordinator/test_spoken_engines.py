@@ -53,10 +53,10 @@ def test_plain_engine_request(engine, phrase, monkeypatch):
     monkeypatch.setattr(creator, "invoke", not_called)
     kind = creator.ENGINES[engine][0]
     body = _image() if kind in ("ocr", "vision", "mesh") else {}
-    if os.name != "nt" and kind != "ocr":
+    if why := creator.blocked_reason(engine):
         with pytest.raises(ActionError) as unavailable:
             resolve_request(phrase, body)
-        assert creator.ERRORS["host"] in str(unavailable.value)
+        assert str(unavailable.value) == why
         return
     result = resolve_request(phrase, body)
     assert result["action"] == "engine" and result["params"]["engine"] == engine

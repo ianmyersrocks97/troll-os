@@ -62,6 +62,8 @@ _CALL_SCHEMA = {"type":"object", "properties":{"action":{"type":"string", "enum"
 def blocked_reason(n):
     if n in _MODEL_GAPS:
         return _SPECS[n][1]
+    if os.name != "nt" and n == 410:
+        return creator.blocked_reason("qwen3-reranker-0.6b")
     if os.name != "nt" and n != 408 and n not in (414,416):
         return "This operation needs an independently admitted model pack or device driver for this system."
     return None

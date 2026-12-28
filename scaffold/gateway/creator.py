@@ -96,6 +96,9 @@ _OTHER_TASKS = {
 def blocked_reason(engine):
     """The catalog, planner and worker share the same platform boundary."""
     kind, label, _ = ENGINES[engine]
+    if sys.platform == "linux" and engine == "qwen3-reranker-0.6b":
+        from . import local_reranker
+        return local_reranker.blocked_reason()
     if os.name != "nt" and kind != "ocr":
         return f"{label}. {ERRORS['host']} {_OTHER_TASKS[kind]}"
     return None
@@ -207,7 +210,13 @@ def invoke(engine, settings, folder, *, image=None, stop=lambda: False, limit=18
     if why := blocked_reason(engine):
         raise Blocked(why)
     if os.name != "nt":
-        if settings:
+        if kind == "rerank" and sys.platform == "linux":
+            from .media_lane import rerank_local
+            result = rerank_local(settings, stop=stop, limit=limit)
+            if not valid(kind, result, settings):
+                raise Blocked(ERRORS["invalid"])
+            return result
+        if kind != "ocr" or settings:
             raise Blocked(ERRORS["input"])
         from scaffold.capabilities.local_ocr import recognize
         result = recognize(folder, image_bytes(image), stop=stop).encode("utf-8")
