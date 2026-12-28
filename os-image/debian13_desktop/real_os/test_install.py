@@ -546,6 +546,10 @@ class Spare(unittest.TestCase):
 
 
 class Rules(unittest.TestCase):
+    def test_slow_is_not_broken(self):
+        f = module(LIB / "troll-health.py").patience
+        self.assertEqual([f(120, 15), f(180, 15), f(120, 60), f(120, 300)], [120, 180, 240, 600])
+
     def test_restart_into_the_other_copy(self):
         f = module(LIB / "troll-health.py").should_restart
         dark, core = {"screen": False}, {"screen": True}

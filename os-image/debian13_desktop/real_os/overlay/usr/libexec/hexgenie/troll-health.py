@@ -54,6 +54,12 @@ def wait(check, seconds):
         time.sleep(2)
 
 
+def patience(least, uptime):
+    """Slow is not broken: a PC that took long to get this far gets four times that long, up to 10 minutes.
+    On a normal drive this stays short, so a really broken copy is left quickly."""
+    return min(600, max(least, 4 * uptime))
+
+
 def should_restart(checks, slot, env, person_logged_in):
     """Start the other copy now, but only if it is ready to be tried and nobody can lose open work."""
     other = {"A": "B", "B": "A"}.get(slot)
@@ -62,8 +68,8 @@ def should_restart(checks, slot, env, person_logged_in):
 
 
 def main():
-    # A slow drive can keep the AI core busy for minutes. That is not a broken system copy.
-    checks = {"screen": wait(shell_drawing, 120), "ai_core": wait(core_answers, 600), "ai_core_sealed": wait(core_sealed, 10),
+    up = time.monotonic()  # counts from the moment the PC started
+    checks = {"screen": wait(shell_drawing, patience(120, up)), "ai_core": wait(core_answers, patience(180, up)), "ai_core_sealed": wait(core_sealed, 10),
               "firewall": "policy drop" in out("nft", "list", "chain", "inet", "troll_firewall", "input")}
     good = all(checks.values())
     if good:
