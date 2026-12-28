@@ -1,7 +1,7 @@
 {
  "file": "Pantheon.local.html",
- "bytes": 164638131,
- "sha256": "5686d778277db2fc6321cff310583a87c6eafbc7676373639bc56ea50f58ab9a",
+ "bytes": 164638527,
+ "sha256": "928c1290d3d6d17d1e7864f4612ee0964ea7be3784a2f601ded69fd19b0fe97a",
  "inputs": {
   "alarm-games/blocks.js": "d18a77f8d78b7b15f699e1ca7c742b20ad737c9f5f89108606b33b57247e706b",
   "alarm-games/brick.js": "7df2e1738c6d4a6f90ab223d57d85338c129dc89a4c5fa0f95d5de4ed47bfd12",
@@ -39,7 +39,7 @@
   "genie/body.mjs": "6d36b649834e4195378bf4d700e33c52b1738d939e0f1ae839549636a0d675db",
   "genie/faces.mjs": "a3868dbd893c552232605ddb6839810809e5721e52d3e481ff992abd71e91628",
   "genie/genie.css": "026ededa849beffe0af72517b33d7b5b0c7d7f8c2dee9dd38ab70405328df3af",
-  "genie/index.mjs": "e8ba0d23ca729c34d4fed1798e1b907f605cd8d23a985c537bbb8dd46bcf9afe",
+  "genie/index.mjs": "2258793273097da4107f39f5353eae3ff666628bbd925de569514bbd94151f92",
   "genie/lines.mjs": "5007ff63ef3828996844c1a384ede14c850271f3ffd104a66f2d741b1bb08d68",
   "genie/menu.mjs": "905d47f75989305e75f4ee5b57870e42650010882e5fe067cc0bdf1ad79c0995",
   "genie/pages.mjs": "acaf98552e4e72f5150eff5be7ebac0914bba27180c2b03edf152100de93e2be",
@@ -59,7 +59,7 @@
   "kiosk-bridge.mjs": "105411941ea50bc04014bb1f387a34209af1a17dd64cb3cb99cce1fb26e577cf",
   "kiosk-perf.mjs": "c8ec5c5533e9411d998217fbb3c3bba37dc24c4c88ae903053f66982698d2679",
   "living-window.mjs": "0e4b31ac67ae2cf0bb73889015dcaba90d06274a0ca45acb23aa81a76f7884f6",
-  "main.mjs": "c1fcbb5428b8893aed055e3155770788f5581549909f691838adbffcf53ae8f6",
+  "main.mjs": "08724dbd709de3a4b8187fcc1ce92ea7b39956b7358ca31d2f450896499b3880",
   "material-controls.mjs": "d3f53749efee8fc74ffdb9eaf981e4d96f84c788a6c5363e08a414ffd90bc220",
   "material-fields.mjs": "af3866517d7bcc0e9c459f4eae9e366c012ee2ff247f34b86c174d965bc7b38c",
   "model-view.mjs": "2a76f4da243918b032b7e6abbffb656739e8cdab9b5341150c569495f433513d",

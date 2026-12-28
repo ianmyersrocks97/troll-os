@@ -510,6 +510,8 @@ function float(){
     still:()=>state.reduced||state.calm,
     // Nobody wants jokes while writing.
     busy:()=>['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName),
+    // His bubble would lie on the text of the page.
+    reading:()=>!!state.page&&state.page!=='room'&&!state.menu,
     menu:{title:room?'Home Room':'Desk',live:coordinator.isLive(),kiosk:()=>html.hasAttribute('data-hg-kiosk'),openPage:navigate,stop:type('stop'),
       own:()=>[
         {id:'home',label:kiosk()?'Home':'Desk',hint:'Back to the start',run:home},

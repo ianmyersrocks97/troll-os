@@ -112,4 +112,18 @@ test('Self-Tuning: the kept change is shown with its numbers, and Undo takes bac
   await page.getByText('There is nothing to undo.').waitFor()
   await shot('2-self-tuning-undone')
 })
+test('Trollie makes no small talk over an open page, and a real message still shows',async()=>{
+  const said=()=>page.evaluate(()=>{const b=document.querySelector('#genie-says');return b.classList.contains('on')?b.textContent:''})
+  await page.fill('#command','home');await page.press('#command','Enter')
+  await page.waitForFunction(()=>document.querySelector('#genie-says').classList.contains('on'))
+  await open('selftune')
+  // What he was saying goes with his next frame, a sixth of a second at most when nothing may move.
+  await page.waitForFunction(()=>!document.querySelector('#genie-says').classList.contains('on'),null,{timeout:1000})
+  // Small talk comes at most about 11 seconds apart, so 15 quiet seconds are no accident.
+  for(const end=Date.now()+15000;Date.now()<end;await wait(250))assert.equal(await said(),'')
+  await page.locator('#genie').click({delay:900})
+  await page.waitForFunction(()=>/^Pick anything/.test(document.querySelector('#genie-says').textContent))
+  await page.keyboard.press('Escape')
+  assert.match(await said(),/^Pick anything/)
+})
 test('no page error and nothing left this PC',()=>{assert.deepEqual(problems,[]);assert.deepEqual(outside,[])})
