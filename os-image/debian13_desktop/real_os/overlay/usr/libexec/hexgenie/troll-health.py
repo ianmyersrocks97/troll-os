@@ -62,7 +62,8 @@ def should_restart(checks, slot, env, person_logged_in):
 
 
 def main():
-    checks = {"screen": wait(shell_drawing, 120), "ai_core": wait(core_answers, 180), "ai_core_sealed": wait(core_sealed, 10),
+    # A slow drive can keep the AI core busy for minutes. That is not a broken system copy.
+    checks = {"screen": wait(shell_drawing, 120), "ai_core": wait(core_answers, 600), "ai_core_sealed": wait(core_sealed, 10),
               "firewall": "policy drop" in out("nft", "list", "chain", "inet", "troll_firewall", "input")}
     good = all(checks.values())
     if good:

@@ -246,10 +246,11 @@ def main():
     r["nvidia_files"] = sh("modinfo -F version nvidia; ls /lib/firmware/nvidia")
     r["nvidia_load"] = sh("modprobe nvidia; dmesg | grep -i nvidia | tail -4")
     r["home"] = home()
-    r["storage"] = sh("lsblk -nrbo NAME,TYPE,FSTYPE,MOUNTPOINTS | grep -w /state; df -B1 --output=size /state | tail -1; "
+    r["storage"] = sh("lsblk -dnro TYPE \"$(findmnt -no SOURCE /state)\"; df -B1 --output=size /state | tail -1; "
                       "lsblk -dnro FSTYPE /dev/disk/by-partlabel/HEXGENIE_STATE; ls /boot/first-start 2>&1")
     # Filling the second slot is slow on purpose. Wait for it, then report how GRUB would choose next time.
-    until(lambda: (sh("systemctl show -p ActiveState --value troll-spare.service")[1] in ("inactive", "failed"), 1), 1500)
+    # It has ended only when it has an exit time: "inactive" alone also means it has not started yet.
+    until(lambda: (sh("systemctl show -p ExecMainExitTimestampMonotonic --value troll-spare.service")[1] not in ("", "0"), 1), 1500)
     r["slots"] = sh("cat /proc/cmdline; grub-editenv /boot/grub/grubenv list; systemctl show -p Result --value troll-spare.service")
     r["failed"] = sh("systemctl --failed --no-legend --plain")
     r["extra_services"] = sh("systemctl list-units --no-legend --plain --state=active,activating hexgenie-sway.service systemd-networkd.service 'podman*'")
