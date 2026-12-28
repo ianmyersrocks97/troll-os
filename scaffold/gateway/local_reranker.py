@@ -7,6 +7,7 @@ repository code, model search, network or general-purpose model loader.
 from __future__ import annotations
 
 import hashlib
+from importlib.util import find_spec
 import json
 import mmap
 from pathlib import Path
@@ -31,6 +32,8 @@ FILES = {
 _BUSY = threading.Lock()
 _MISSING = "Qwen 3 Reranker needs its approved local model, tokenizer, approval and load check on this PC."
 _INVALID = "Qwen 3 Reranker files failed verification. No model was loaded."
+DEPENDENCIES = ("numpy", "onnx", "onnxruntime", "tokenizers")
+_RUNTIME = "Qwen 3 Reranker needs the local CPU runtime. Missing or unavailable: "
 
 
 def _prompt(query, doc):
@@ -42,6 +45,8 @@ def _prompt(query, doc):
 
 
 def _trusted(info):
+    if stat.S_ISREG(info.st_mode):
+        return info.st_uid == info.st_gid == 0 and stat.S_IMODE(info.st_mode) == 0o444
     return info.st_uid == 0 and not info.st_mode & 0o022
 
 
@@ -58,6 +63,9 @@ def blocked_reason():
                 return _MISSING
     except OSError:
         return _MISSING
+    missing = [name for name in DEPENDENCIES if find_spec(name) is None]
+    if missing:
+        return _RUNTIME + ", ".join(missing)
     return None
 
 
@@ -154,9 +162,10 @@ def _scores(weights, tokenizer, settings, checkpoint):
 
 
 def rank(settings, stop, limit):
-    if (set(settings) != {"query", "documents"} or type(settings["documents"]) is not list
+    if (type(settings) is not dict or set(settings) != {"query", "documents"} or type(settings["documents"]) is not list
             or not 2 <= len(settings["documents"]) <= 16
-            or any(type(t) is not str or not t.strip() or len(t) > 1000 for t in [settings["query"], *settings["documents"]])):
+            or any(type(t) is not str or not t.strip() or len(t) > 1000 or any(ord(c) < 32 and c not in "\n\t" for c in t)
+                   for t in [settings["query"], *settings["documents"]])):
         raise ValueError("Supply a question and two to sixteen short passages.")
     deadline = time.monotonic() + min(limit, 180)
     def checkpoint():
@@ -179,7 +188,10 @@ def rank(settings, stop, limit):
         with (PACK / "model.safetensors").open("rb") as stream, mmap.mmap(
                 stream.fileno(), 0, access=mmap.ACCESS_READ) as model:
             _check(model, "model.safetensors", checkpoint)
-            scores = _scores(model, tokenizer, settings, checkpoint)
+            try:
+                scores = _scores(model, tokenizer, settings, checkpoint)
+            except (ImportError, OSError) as exc:
+                raise Blocked(_RUNTIME + ", ".join(DEPENDENCIES)) from exc
         checkpoint()
         ranking = sorted(range(len(scores)), key=scores.__getitem__, reverse=True)
         return json.dumps({"scores": scores, "ranking": ranking}, allow_nan=False).encode()

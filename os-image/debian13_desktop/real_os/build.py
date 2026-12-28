@@ -101,7 +101,43 @@ def speech_packages(lock, proof):
     return [p for p in rows if p["name"] not in present]
 
 
+def private_reranker(proof):
+    """Never search host model caches or use the ordinary build directory."""
+    source = os.environ.get("HX_PRIVATE_RERANK_DIR")
+    if source is None:
+        return None
+    from common import check_build_slot
+    need(proof and os.environ.get("HX_LOCAL_TOOLS") == pins.apt.LOCAL_TOOLS
+         and WORK == disk.WORK and WORK != pins.WORK, "private reranking requires an isolated speech --proof build")
+    check_build_slot()
+    directory = Path(source)
+    need(directory.is_absolute() and directory.is_relative_to("/mnt/d") and directory.resolve() == directory
+         and directory.is_dir(), "use a separate private reranker folder on D:")
+    return directory
+
+
+def stage_reranker(source, vol):
+    # The destination, never a mutable external manifest, is checked against
+    # the same four committed pins used by the guest. Stream the large file.
+    sys.path.insert(0, str(HERE.parents[2]))
+    try:
+        from scaffold.gateway.local_reranker import FILES
+    finally:
+        sys.path.pop(0)
+    target = vol / "private-reranker"
+    target.mkdir()
+    shutil.copyfile(HERE / "install_reranker.py", vol / "install_reranker.py")
+    for name, (size, digest) in FILES.items():
+        path = source / name
+        need(not path.is_symlink() and path.is_file() and path.stat().st_size == size,
+             "missing or invalid private reranker file: " + name)
+        out = target / name
+        shutil.copyfile(path, out)
+        need(out.stat().st_size == size and sha256_file(out) == digest, "private reranker pin mismatch: " + name)
+
+
 def build(proof):
+    reranker = private_reranker(proof)
     disk.guard()
     lock = pins.load()
     private = os.environ.get("HX_LOCAL_TOOLS")
@@ -127,6 +163,8 @@ def build(proof):
         rows.update(tree(HERE / "proof"))
         (vol / "proof").touch()
     payload_packager.write_tar(rows, vol / "payload.tar")
+    if reranker is not None:
+        stage_reranker(reranker, vol)
     shutil.copyfile(BUILDER8 / "root.cpio.gz", vol / "root.cpio.gz")
     (vol / "sizes").write_text(f"{ROOT_MIB} {STATE_MIB}\n")
     (vol / "nvidia").mkdir()
@@ -252,8 +290,7 @@ def home_checks(d):
 
 
 # the rows of 621 to 720 that cannot run in this image, and why
-WAITING = {**{f"HIVE-{n}": "needs a model" for n in (*range(663, 671), *range(716, 721))},
-           **{f"HIVE-{n}": "needs the Windows browser pack" for n in range(656, 661)}}
+WAITING = {f"HIVE-{n}": "needs a model" for n in (*range(663, 671), *range(716, 721))}
 
 
 def update_checks(proofs):
@@ -946,7 +983,7 @@ def boot_checks(runs, unchanged):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["build"]:
+    if sys.argv[1:] in (["build"], ["build", "--proof"]):
         sys.exit(build("--proof" in sys.argv))
     if sys.argv[1:] == ["boot"]:
         sys.exit(prove("boot"))

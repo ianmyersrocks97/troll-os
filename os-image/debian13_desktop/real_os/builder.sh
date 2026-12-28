@@ -84,6 +84,17 @@ if [ -e /t/usr/share/hexgenie/local-tools.lock ]; then
   chroot /t espeak-ng --version > /tmp/log
 fi
 
+# No pack can enter via the general payload, including on a product build.
+RERANK=/usr/share/hexgenie/models/Qwen3-Reranker-0.6B
+test ! -e "/t$RERANK"
+test ! -L "/t$RERANK"
+if [ -e /payload/private-reranker ]; then
+  step private-reranker
+  test -f /payload/proof
+  test -f /t/usr/share/hexgenie/local-tools.lock
+  chroot /t /usr/bin/python3 -IB /mnt/debs/install_reranker.py
+fi
+
 step nvidia
 # Compiled earlier in a separate offline VM for exactly this kernel. Unsigned: they load only once the owner enrols a key,
 # or with Secure Boot off.

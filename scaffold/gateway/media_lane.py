@@ -24,9 +24,8 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-import psutil
-
-from scaffold.gateway import big_model, lms_lane, vram_swap
+# Keep workstation process management imports inside their callers. The
+# isolated Troll OS CPU route has no LM Studio, GPU swap or psutil dependency.
 
 OUT_ROOT = Path("D:/hive-work/media-out")
 INPUT_ROOT = Path("D:/hive-work")          # job input files must live under here
@@ -68,6 +67,7 @@ IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 # ---------------------------------------------------------------- job validation (the boundary)
 def _text(limit, default=None):
     def check(value):
+        from scaffold.gateway import big_model
         if value is None and default is not None:
             return default
         if not isinstance(value, str) or not value.strip() or len(value) > limit or any(ord(c) < 32 and c not in "\n\t" for c in value):
@@ -78,6 +78,7 @@ def _text(limit, default=None):
 
 def _int(low, high, default, step=1, base=0):
     def check(value):
+        from scaffold.gateway import big_model
         value = default if value is None else value
         if type(value) is not int or not low <= value <= high or (value - base) % step:
             raise big_model.Refused(f"expected an integer {low}..{high}" + (f" of the form {base}+n*{step}" if step > 1 else "") + f", got {value!r}")
@@ -86,6 +87,7 @@ def _int(low, high, default, step=1, base=0):
 
 
 def _file(value):
+    from scaffold.gateway import big_model
     if not isinstance(value, str):
         raise big_model.Refused("expected an input file path")
     path = Path(value).resolve()
@@ -95,6 +97,7 @@ def _file(value):
 
 
 def _documents(value):
+    from scaffold.gateway import big_model
     if not isinstance(value, list) or not 1 <= len(value) <= 64:
         raise big_model.Refused("documents must be a list of 1..64 texts")
     return [_text(4000)(v) for v in value]
@@ -116,6 +119,7 @@ SCHEMAS = {
 
 
 def validate(engine, job):
+    from scaffold.gateway import big_model
     kind = _engine(engine)[0]
     schema = SCHEMAS[kind]
     if not isinstance(job, dict) or set(job) - set(schema):
@@ -129,6 +133,7 @@ def validate(engine, job):
 
 
 def _engine(engine):
+    from scaffold.gateway import big_model
     if engine not in ENGINES:
         raise big_model.Refused(f"unknown media engine {engine!r}; known: {', '.join(ENGINES)}")
     return ENGINES[engine]
@@ -136,6 +141,7 @@ def _engine(engine):
 
 # ---------------------------------------------------------------- state, processes, the card
 def _data_dir():
+    from scaffold.gateway import big_model
     return Path(big_model.declaration()[0]["data_path"])
 
 
@@ -156,6 +162,7 @@ def _holder():
 
 
 def _lock(engine):
+    from scaffold.gateway import vram_swap
     return vram_swap.tenant_lock() if _engine(engine)[1] else contextlib.nullcontext()
 
 
@@ -187,6 +194,7 @@ def _child_env(**extra):
 
 def _pins(engine):
     """Every pinned file this engine opens, from pins.yaml."""
+    from scaffold.gateway import big_model
     pins = json.loads(PINS.read_text(encoding="utf-8"))["media_models"]
     local = pins["local"].get(engine)
     rows = [f for f in pins["files"] if f["group"] == PIN_GROUPS.get(engine)] + ([local, *local.get("extra_files", [])] if local else [])
@@ -198,6 +206,7 @@ def _pins(engine):
 
 def _verify(engine):
     """Full SHA-256 once per file; later starts skip it while path, size, time and file id are unchanged."""
+    from scaffold.gateway import big_model
     for pin in _pins(engine):
         big_model._verify_pack(pin, _data_dir() / "media-hashes" / f"{hashlib.sha256(pin['path'].encode()).hexdigest()[:24]}.json")
 
@@ -232,6 +241,7 @@ def _spawn(command, cwd, env, log, tied=False):
 
 def _remember(path, state):
     """Keep every descendant seen so far on record, so a child is still ours after its parent is gone."""
+    from scaffold.gateway import big_model
     known = {tuple(p) for p in state["procs"]}
     now = known | {tuple(p) for p in big_model._identities(big_model._tree(state["procs"]))}
     if now != known:
@@ -262,6 +272,8 @@ def _check_commit(log):
 
 def _kill(recorded):
     """Kill exactly the processes we recorded (pid + creation time) and their children."""
+    import psutil
+    from scaffold.gateway import big_model
     processes = big_model._tree(recorded)
     for p in processes:
         with contextlib.suppress(psutil.NoSuchProcess):
@@ -294,6 +306,7 @@ def _server(engine):
 
 
 def _wait_ready(process, url, log, path, state):
+    from scaffold.gateway import big_model
     deadline = time.monotonic() + READY_TIMEOUT_S
     while time.monotonic() < deadline:
         if process.poll() is not None:
@@ -309,6 +322,7 @@ def _wait_ready(process, url, log, path, state):
 
 def _start(engine, tied=False):
     """Caller holds the lock. tied: the engine must not outlive this process. From the saved state on, `stop` can undo everything, even if this process dies."""
+    from scaffold.gateway import big_model, lms_lane, vram_swap
     gpu = _engine(engine)[1]
     path = _state_path(engine)
     if path.exists():
@@ -344,6 +358,7 @@ def _start(engine, tied=False):
 
 
 def _stop(engine):
+    from scaffold.gateway import big_model, vram_swap
     path = _state_path(engine)
     state = _read(path)
     if state is None:
@@ -362,6 +377,7 @@ def _stop(engine):
 
 
 def start(engine, context=None):
+    from scaffold.gateway import lms_lane
     if _engine(engine)[0] == "vision":
         _verify(engine)
         return lms_lane.start(engine, context or 4096)
@@ -372,6 +388,7 @@ def start(engine, context=None):
 
 
 def _card_state():
+    from scaffold.gateway import big_model
     path = _data_dir() / GPU_STATE
     if path.is_symlink() or (path.exists() and (not path.is_file() or path.stat().st_size > 64 * 1024)):
         raise big_model.Refused("Unexpected GPU state file. No recovery attempted.")
@@ -386,6 +403,7 @@ def _card_state():
 def stop(engine=None):
     # Select the default holder and read any recovery record under a single
     # lock. An LMS stop must never race a newer creator reservation.
+    from scaffold.gateway import big_model, lms_lane, vram_swap
     gpu = engine is None or _engine(engine)[1]
     with vram_swap.tenant_lock() if gpu else contextlib.nullcontext():
         if gpu:
@@ -408,6 +426,7 @@ def stop(engine=None):
 
 def status(engine=None):
     """Read-only. A creator reservation is in use or awaiting explicit recovery."""
+    from scaffold.gateway import big_model, lms_lane
     asked = engine
     if engine is None or _engine(engine)[1]:
         try:
@@ -463,6 +482,8 @@ def _wait(process, timeout, log, path, state):
 
 def _run_cli(engine, command, cwd, env, log, timeout):
     """A one-job engine process: it and every child are gone when this returns, raises, or this process dies."""
+    import psutil
+    from scaffold.gateway import big_model
     path = _state_path(engine)
     state = _read(path)
     process = _spawn(command, cwd, env, log, tied=True)
@@ -492,6 +513,7 @@ def _checkpoint_graph(engine, job, prefix):
 
 
 def _job_comfy(engine, job, out):
+    from scaffold.gateway import big_model
     base = f"http://127.0.0.1:{COMFY_PORT}"
     queued = big_model._http_json(f"{base}/prompt", {"prompt": _checkpoint_graph(engine, job, out.name)}, 60)["prompt_id"]
     deadline = time.monotonic() + 1800
@@ -551,6 +573,7 @@ def _job_mesh(engine, job, out):
 
 
 def _job_speech(engine, job, out):
+    from scaffold.gateway import big_model, vram_swap
     base = f"http://127.0.0.1:{VOICE_PORT}"
     name = f"hive-{job['voice']}"
     profile = next((p for p in big_model._http_json(f"{base}/profiles", timeout=60) if p["name"] == name), None)
@@ -579,6 +602,7 @@ def _job_ocr(engine, job, out):
 
 
 def _job_vision(engine, job, out):
+    from scaffold.gateway import big_model
     image = Path(job["image"])
     kind = "jpeg" if image.suffix.lower() in (".jpg", ".jpeg") else image.suffix.lower()[1:]
     url = f"data:image/{kind};base64,{base64.b64encode(image.read_bytes()).decode()}"
@@ -597,7 +621,7 @@ def _job_vision(engine, job, out):
 def rerank_local(job, *, stop, limit):
     """Run the one approved local CPU cross-encoder, without the Windows worker."""
     from . import local_reranker
-    return local_reranker.rank(validate("qwen3-reranker-0.6b", job), stop, limit)
+    return local_reranker.rank(job, stop, limit)
 
 
 def _job_rerank(engine, job, out):
@@ -616,6 +640,7 @@ JOBS = {"comfy": _job_comfy, "video": _job_wan, "music": _job_wan, "mesh": _job_
 
 def run(engine, job):
     """One job. Returns {"engine", "output", "ai_generated", "load_s", "run_s"}; what we started is stopped again."""
+    from scaffold.gateway import big_model, lms_lane
     kind, gpu, generated = _engine(engine)
     job = validate(engine, job)          # before anything is touched
     out = OUT_ROOT / engine / f"{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
@@ -656,6 +681,7 @@ def run(engine, job):
 
 
 def main(argv=None):
+    from scaffold.gateway import big_model
     command, *rest = (argv if argv is not None else sys.argv[1:]) or ["status"]
     try:
         if command == "status":

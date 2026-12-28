@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 from types import SimpleNamespace
 
@@ -21,6 +22,7 @@ JOB = {"query": "Yellow fruit?", "documents": ["A green apple", "A ripe banana"]
 def pack(monkeypatch, tmp_path):
     monkeypatch.setattr(creator, "os", SimpleNamespace(name="posix"))
     monkeypatch.setattr(creator, "sys", SimpleNamespace(platform="linux"))
+    monkeypatch.setattr(local, "find_spec", lambda name: object())
     monkeypatch.setattr(local, "PACK", tmp_path)
     monkeypatch.setattr(local, "_trusted", lambda _: True)
     files = {}
@@ -104,3 +106,35 @@ def test_linux_rerank_proof(tmp_path):
     result = json.loads(raw)
     assert creator.valid("rerank", raw, JOB)
     assert result["ranking"] == [1, 0] and result["scores"][1] > result["scores"][0]
+
+
+def test_root_owned_read_only_regular_file_required():
+    assert local._trusted(SimpleNamespace(st_uid=0, st_gid=0, st_mode=0o100444))
+    for uid, gid, mode in ((0, 0, 0o100644), (0, 1, 0o100444), (1, 0, 0o100444)):
+        assert not local._trusted(SimpleNamespace(st_uid=uid, st_gid=gid, st_mode=mode))
+
+
+@pytest.mark.parametrize("missing", local.DEPENDENCIES)
+def test_missing_cpu_runtime_blocks_planning_and_run(pack, monkeypatch, missing):
+    monkeypatch.setattr(local, "find_spec", lambda name: None if name == missing else object())
+    assert missing in creator.blocked_reason(ENGINE)
+    with pytest.raises(Blocked, match=missing):
+        creator.invoke(ENGINE, JOB, pack)
+
+
+def test_media_lane_without_site_packages():
+    # No site packages, including psutil. Exercise the entry and validation,
+    # deliberately supplying no passages, without touching a real pack.
+    code = """
+import sys
+sys.path.insert(0, '.')
+from scaffold.gateway import media_lane
+try:
+    media_lane.rerank_local({}, stop=lambda: False, limit=1)
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid local rerank job accepted")
+assert 'psutil' not in sys.modules and 'scaffold.gateway.big_model' not in sys.modules
+"""
+    subprocess.run([sys.executable, "-IBS", "-c", code], cwd=Path(__file__).resolve().parents[2], check=True)
