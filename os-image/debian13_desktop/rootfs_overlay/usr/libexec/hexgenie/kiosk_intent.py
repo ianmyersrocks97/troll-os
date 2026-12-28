@@ -369,7 +369,7 @@ class NativeIntent:
             self.shortcuts.clear()
             raise
 
-    def dictate(self, finished, *, guided=False) -> tuple[str | None, str]:
+    def dictate(self, finished, *, guided=False) -> tuple[str | None, str] | tuple[str, str, str]:
         """Only a native button starts capture. Even a successful transcript is an editable draft."""
         self._review = None
         status = self.speech_status()
@@ -403,8 +403,8 @@ class NativeIntent:
                     and result.get("engine") == status.get("engine") == "debian-pocketsphinx-en-us"
                     and result.get("suggested_text")):
                 heard = draft(result.get("text"))
-                return draft(result["suggested_text"]), (
-                    f'Guided alternative. Dictate heard “{heard}”. Edit the draft before choosing Review plan.')
+                alternative = draft(result["suggested_text"])
+                return heard, f'Guided alternative: “{alternative}”\nYour original words are still in the field.', alternative
             return draft(result.get("text")), ("Check the words, numbers and colors before choosing Review plan. "
                                                "If they look wrong, edit the draft or try Guided." if status.get("creator_guide")
                                                else "Check what I heard, then choose Review plan.")

@@ -339,11 +339,31 @@ def test_alternative_shows_raw_words_and_never_plans(api, monkeypatch):
     status = dict(ready=True, generation="3.1.0", engine=engine, creator_guide=True)
     api.replies["/api/health"] = 200, {"speech_input": status}
     monkeypatch.setattr(native, "record", lambda *_: bytes(4096))
-    response = dict(ok=True, offline=True, persisted_audio=False, engine=engine, text="make a read rose",
-                    suggested_text="make a red rose", review_before_plan=True)
+    response = dict(ok=True, offline=True, persisted_audio=False, engine=engine,
+                    text="create a game with a violent rose with a belt",
+                    suggested_text="create a game with a violet rose with eight petals", review_before_plan=True)
     api.replies["/api/voice/utterance"] = 200, response
-    text, note = api.client.dictate(threading.Event())
-    assert text == response["suggested_text"] and response["text"] in note and "alternative" in note
+    text, note, choice = api.client.dictate(threading.Event())
+    assert text == response["text"] and choice == response["suggested_text"] and choice in note
+    from unittest.mock import MagicMock
+    from kiosk_intent_ui import IntentDialog
+    window = MagicMock(spec=IntentDialog)
+    window._show.side_effect = lambda message: IntentDialog._show(window, message)
+    window._version = window._selection = window._review = None
+    window._can_guide = True
+    window._stopped = window._poll_job = False
+    window._speak, window._guided, window._recall = MagicMock(), MagicMock(), MagicMock()
+    window.entry, window.readback, window._alternative = MagicMock(), MagicMock(), MagicMock()
+    IntentDialog._dictated(window, (text, note, choice))
+    window.entry.set_text.assert_called_once_with(text)
+    window._alternative.show.assert_called_once()
+    IntentDialog._use_alternative(window, "pointer")
+    window.entry.set_text.assert_called_with(choice)
+    assert window._suggested is None and window._review is None
+    IntentDialog._dictated(window, (text, note, choice))
+    window._show("Session changed")
+    IntentDialog._use_alternative(window, "keyboard")
+    window.entry.set_text.assert_called_with(text)
     status["creator_guide"] = False
     assert api.client.dictate(threading.Event())[0] == response["text"]
     assert all(path == "/api/voice/utterance" for _, path, _ in writes(api))

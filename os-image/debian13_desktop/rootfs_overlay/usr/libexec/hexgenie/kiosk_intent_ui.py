@@ -70,6 +70,7 @@ class IntentDialog:
                                      wrap_mode=Gtk.WrapMode.WORD_CHAR)
         panel = Gtk.ScrolledWindow()
         panel.add(self.readback)
+        self._alternative = Gtk.Button(label="Use guided alternative", no_show_all=True)
         self._show("Checking the active profile…")
         actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         self._plan = Gtk.Button(label="Review plan", sensitive=False)
@@ -103,6 +104,7 @@ class IntentDialog:
             shortcuts.pack_start(button, False, False, 0)
         box.pack_start(shortcuts, False, False, 0)
         box.pack_start(panel, True, True, 0)
+        box.pack_start(self._alternative, False, False, 0)
         box.pack_start(actions, False, False, 0)
 
         def activate(button, event):
@@ -181,6 +183,7 @@ class IntentDialog:
         bind(self._attach, lambda _: self._open_files(True))
         bind(self._forget, self._forget_shortcuts)
         bind(self._read, self._read_aloud)
+        bind(self._alternative, self._use_alternative)
 
         for button in (self._plan, self._confirm, self._speak, self._guided, self._teach, self._recall):
             # GTK may finish keyboard activation on a timer with no event. Consume the real key press here.
@@ -246,7 +249,16 @@ class IntentDialog:
         self._work(self._intent.status, opened)
 
     def _show(self, message):
+        self._suggested = None
+        self._alternative.hide()
         self.readback.get_buffer().set_text(message)
+
+    def _use_alternative(self, _modality):
+        if (self._suggested and not self._stopped and not self._review
+                and self._selection is None and self._version is None and not self._poll_job):
+            self.entry.set_text(self._suggested)
+            self._show("Check the guided wording before choosing Review plan.")
+            self.entry.grab_focus()
 
     def _forget_shortcuts(self, _modality):
         self._intent.shortcuts.clear()
@@ -389,7 +401,7 @@ class IntentDialog:
         return result
 
     def _dictated(self, result):
-        text, message = result
+        text, message, *alternative = result
         self._record_button = None
         self._recording = None
         self._speak.set_label("Dictate")
@@ -397,9 +409,15 @@ class IntentDialog:
         self._recall.set_label("Use shortcut")
         if text:
             self.entry.set_text(text)
+        if alternative and (self._selection is not None or self._version is not None):
+            message = "Check the dictated words before choosing Review plan."
+            alternative = []
         if self._version:
             message = "Based on " + self._version.summary + "\n" + message
         self._show(message)
+        if alternative and self._can_guide and not self._stopped:
+            self._suggested = alternative[0]
+            self._alternative.show()
         self._controls()
         self.entry.grab_focus()
 

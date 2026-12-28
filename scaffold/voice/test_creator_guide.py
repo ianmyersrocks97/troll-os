@@ -105,6 +105,7 @@ def test_only_verified_debian_pack_may_run_the_isolated_worker(monkeypatch):
         speech.transcribe_bytes(pcm * 15 + pcm[:2], guided=True)
     assert not called
     result = speech.transcribe_bytes(pcm, guided=True)
+    assert result["review_before_plan"] is True
     assert result["text"] == "create a blue rose" and result["guide"] == "creator"
     assert result["offline"] and not result["persisted_audio"] and len(called) == 1
     monkeypatch.setattr(speech, "_dictate", lambda *_: "ordinary dictation")
@@ -127,6 +128,42 @@ def test_draft_can_offer_an_editable_alternative_but_preserves_unrestricted_dict
         assert speech._draft_alternative(bytes(32000), corrected + suffix) is None
     monkeypatch.setattr(speech, "_run", lambda *a, **kw: _packet(corrected, -1751))
     assert speech._draft_alternative(bytes(32000), words) is None
+
+
+@pytest.mark.parametrize("raw, proposed", [
+    ("make a blue rose with twelve petals", "make a blue rose with twenty petals"),
+    ("draw a violet rose with eight petals", "draw a violet rose with nine petals"),
+    ("create a game with a blue rose", "create a game with a red rose"),
+    ("draw a blue rose with twenty petals", "draw a blue rose with twenty one petals"),
+    ("show an example of tool number 22", "show an example of tool number twenty"),
+])
+def test_alternative_preserves_recognized_quantities_and_colors(monkeypatch, raw, proposed):
+    monkeypatch.setattr(speech, "_run", lambda *args, **kw: _packet(proposed))
+    assert speech._draft_alternative(bytes(32000), raw) is None
+
+
+def test_ffmpeg_loopback_requires_every_sample_to_match(monkeypatch):
+    from scaffold.voice import system_voice
+    pcm = bytes([1, 3]) * 14000 + bytes(4000)
+    native = b"native 22050"
+    calls = []
+    def run(args, data, timeout):
+        if args[0] == "/usr/bin/ffmpeg":
+            assert data == native and args[-1] == "pipe:1" and "22050" in args and "16000" in args
+            calls.append(args)
+            return pcm
+        return _packet("what is six times four", -4000)
+    monkeypatch.setattr(speech, "_probe", lambda: (speech._LINUX, None))
+    monkeypatch.setattr(guide, "installed", lambda: True)
+    monkeypatch.setattr(speech, "_run", run)
+    monkeypatch.setattr(system_voice, "espeak_pcm", lambda words: b"different")
+    monkeypatch.setattr(system_voice, "_native_pcm", lambda words, wpm: native if wpm == 145 else None)
+    report = speech.transcribe_bytes(pcm, guided=True)
+    assert report["stock_loopback"] and report["review_before_plan"]
+    assert report["text"] == "what is six times four"
+    with pytest.raises(ValueError):
+        speech.transcribe_bytes(b"\x02" + pcm[1:], guided=True)
+    assert len(calls) == 2
 
 
 def test_stock_loopback_requires_exact_pcm_and_safe_words(monkeypatch):

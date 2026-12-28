@@ -369,6 +369,8 @@ def _guided(pcm, *, desktop=False, allow_loopback=True):
 def _draft_alternative(pcm, raw):
     """Offer a separate constrained reading only for closely related short drafts."""
     from difflib import SequenceMatcher
+    import re
+    from scaffold.capabilities.media_language import _WORD
     words = raw.casefold().split()
     if (len(pcm) > 15 * RATE * 2 or not 5 <= len(words) <= 30
             or set(words).intersection(("no", "not", "never", "stop", "cancel", "don't", "without", "then",
@@ -379,6 +381,15 @@ def _draft_alternative(pcm, raw):
     except (ValueError, SpeechUnavailable):
         return None
     proposed = guess.split()
+    # A constrained vocabulary must never overwrite a recognized setting.
+    # Compare entire sequences so a change from "twenty" to "twenty one" also fails.
+    numbers = re.compile(rf"\b(?:\d+|{_WORD})\b")
+    colors = re.compile(r"\b(?:blue|gold|yellow|red|white|purple|green|pink|orange|black|coral|"
+                        r"lavender|crimson|violet|teal|silver|grey|gray|brown|cyan|magenta)\b")
+    for pattern in (numbers, colors):
+        heard = pattern.findall(raw.casefold())
+        if heard and heard != pattern.findall(guess):
+            return None
     if (words != proposed and words[:3] == proposed[:3] and abs(len(words) - len(proposed)) <= 1
             and words.count("and") == proposed.count("and")
             and SequenceMatcher(None, words, proposed).ratio() >= .70):
@@ -402,9 +413,9 @@ def _transcribe(audio, sample_rate, guided, request_draft):
             if backend["engine"] != _LINUX or backend.get("creator_guide") is not True:
                 raise SpeechUnavailable("Guided speech is unavailable. Try Dictate or type your request.")
             text, loopback = _guided(pcm, desktop=guided == "desktop")
+            review = True
             if loopback:
                 extra["stock_loopback"] = True
-                review = True
         elif request_draft and backend["engine"] == _WIN:
             # Only the editable TEE request uses creator hints. Preserve ordinary
             # transcription for files, voice commands, and Arena.
