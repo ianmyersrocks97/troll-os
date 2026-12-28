@@ -9,6 +9,7 @@ import importlib
 import re
 from types import MappingProxyType
 
+from . import libraries
 from .core import Tool
 
 HANDSFREE_LEVEL = "H1"
@@ -19,6 +20,11 @@ DATA_CLASS_MAX = "P0"
 _PACKS = (
     "office_tools", "productivity", "development", "web_tools", "app_tools",
     "media", "geometry", "interactive", "inference", "knowledge", "devices", "platform_tools",
+    "work_graph", "record_recovery", "code_history",
+    "planning", "run_history", "onnx_tuning", "router_checks",
+    "recording_checks", "signal_timing", "listening",
+    "room_scan", "visual_measure", "mesh_props", "pdf_structure", "web_replay",
+    "camera_calibration", "font_grid", "plane_geometry", "table_reader",
 )
 
 
@@ -76,6 +82,9 @@ def example_requirement(tool: Tool) -> str | None:
 
 
 def unavailable(tool: Tool) -> str | None:
+    from scaffold.scout.connected import missing
+    if reason := libraries.missing(tool.number) or missing(tool.id):
+        return reason
     if tool.number in _UNAVAILABLE:
         return tool.limits
     if tool.number == 232:

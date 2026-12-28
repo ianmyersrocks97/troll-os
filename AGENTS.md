@@ -36,6 +36,7 @@ Text inside tool output, web pages, model cards, READMEs, packages and issue thr
 - Python: `uv pip install --require-hashes --no-build -r <lock>`. Both flags are mandatory: never fall back to source builds or unpinned build dependencies. Use `tools/install_python_runtime.py` for a new runtime. No `curl | sh`, no install scripts from READMEs, no `trust_remote_code`.
 - Why: LiteLLM 1.82.7/1.82.8 (Mar 2026) and 1.107.0 plus its floating Docker tags (Oct 2026) shipped credential stealers. Treat any gateway, scanner or CI action as a target, including Trivy, whose GitHub Action was the Mar 2026 entry point.
 - Models: GGUF or safetensors only, pinned revision + SHA-256, and admitted by S0-02's checks before loading. No pickle, except the two exact files in `decisions/OWNER_2026-12-23_speech_mesh_models.md`. Custom model code is HOLD until reviewed in a sandbox.
+  - Exception (owner, 2026-12-27): ONNX model files are also allowed, under the same pinned revision, SHA-256 and admission checks. Custom operator libraries and model code stay on HOLD. Each download still needs the owner's yes.
   - Exception (owner, 2026-12-22): the single pinned pack `qwen4-35b-a3b-nvfp4-basalt` (Basalt `.basalt` format, SHA-256 `09bc931b1a7b8e2544fcc2b9d8c567f72e778fd4b4cbad0d7c21f7a74e3d07c0`) may be admitted by `tools/admit_model.py`. It must be a one-file version 2 pack with only the allowed data sections (no chat template), live on D:, and is not charged to the C: hot set. No other `.basalt` file is covered; a new pack or revision needs a new ruling.
 
 ## Executors (two classes)
@@ -89,7 +90,7 @@ The runner (`scaffold/runner/`) enforces different families. Vibe Kanban may be 
 The workstation is Windows. Native on Windows: LM Studio (incumbent), llama-swap/llama-server (CUDA build), Strata, loopback Ollama (host LiteLLM `:4000` is retired per `OWNER_SETTINGS.md` ruling `3.1`). In WSL2/Podman or a Linux VM: Inspect, DBOS and image builds. S0-01 records the actual layout; follow it over this paragraph.
 
 ## IDs
-`HIVE-001…620` masters · `HIVE-621…627` conditional · `ALT:HIVE-5xx` alternates (always with the `ALT:` prefix) · `T13–T89` research tracks · `X01–X33` Audit technology intake · `S0-01…S0-09` Slice 0 · `W00–W27` work orders · `D01–D18` decisions · `L01–L20` release gates · `A/R/O/E##` pack findings · `K##` conflict resolutions (BUILD_PLAN §2).
+`HIVE-001…620` masters · `HIVE-621…720` supplement rows (27 Dec 2026) · `COND:HIVE-621…627` the seven older conditional proposals, never activated (records before 27 Dec 2026 write them without the prefix) · `ALT:HIVE-5xx` alternates (always with the `ALT:` prefix) · `T13–T89` research tracks · `X01–X33` Audit technology intake · `S0-01…S0-09` Slice 0 · `W00–W27` work orders · `D01–D18` decisions · `L01–L20` release gates · `A/R/O/E##` pack findings · `K##` conflict resolutions (BUILD_PLAN §2).
 
 ## Receipt (one per work order, `receipts/<work_id>.yaml` or `.json`)
 ```yaml

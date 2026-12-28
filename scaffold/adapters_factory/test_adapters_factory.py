@@ -916,7 +916,7 @@ def test_live_utility_suite(tmp_path: Path):
 
 def test_live_catalog_registry_bindings_gte_160():
     report = catalog_registry.verify_catalog_bindings(min_verified=160)
-    assert report["total_catalog_rows"] == 620
+    assert report["total_catalog_rows"] == 720
     assert report["failed_count"] == 0, f"Failed bindings: {report['failed_bindings']}"
     assert report["verified_count"] >= 160
     assert report["coverage_pct"] >= 25.8

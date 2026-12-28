@@ -46,6 +46,7 @@ from scaffold.v4_governance.byok_preview import build_byok_preview
 from scaffold.v4_governance.resource_profiles import ResourceProfileController
 from scaffold.v4_runtime.intent_planner import IntentPlanner
 from scaffold.v4_runtime.router import NEVER_EGRESS_CLASSES, DirectRouter
+from scaffold.voice.grammar import match_closed_grammar
 
 _PROFILE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _PROPOSAL_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
@@ -288,7 +289,7 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         return TaskStore(state_root, passphrase=ctx.get("passphrase"), recovery_code=ctx.get("recovery_code"))
 
     jobs = IntentJobs(ctx.get("open_tasks") or _new_tasks, _is_stale_or_blocked, _commit_guard,
-                      ctx.get("intent_changed", lambda: None))
+                      ctx.get("intent_changed", lambda: None), ctx.get("tuner"))
     jobs.recover()
     if ctx.get("register_intent_jobs"):
         ctx["register_intent_jobs"](jobs)
@@ -331,6 +332,10 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 from .operation_intent import check_single_action
                 check_single_action(text)
                 recipe = recognize(text, previous)
+            elif not custom and ctx.get("scout") and (scouted := ctx["scout"].plan(text)):
+                if "say" in scouted:
+                    return {"status": "needs_input", "requires_approval": False, "why_line": scouted["say"], "model_calls": 0}, {}
+                recipe = {"version": 1, "action": "scout", "params": scouted["params"]}
             else:
                 from .operation_intent import resolve_request
                 recipe = resolve_request(text, body)
@@ -409,6 +414,10 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             raise HTTPException(status_code=400, detail="confidence must be between zero and one")
         if "data_class" in body and not isinstance(body["data_class"], str):
             raise HTTPException(400, "Invalid data class.")
+        command = match_closed_grammar(body["text"]) if ctx.get("tuner") and isinstance(body.get("text"), str) else None
+        if command and (said := ctx["tuner"].command(command.command)):
+            _check_bound(gen)
+            return {"status": "needs_input", "requires_approval": False, "why_line": said, "model_calls": 0}
         out, spec = await asyncio.to_thread(_prepare_plan, body, gen, pid)
         if "input_files" in body or "arguments" in body:
             spec["reserved_bytes"] = sum(len(f["b64"]) for f in body.get("input_files", ())) + 65536

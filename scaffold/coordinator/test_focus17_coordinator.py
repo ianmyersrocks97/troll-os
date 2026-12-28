@@ -1305,7 +1305,10 @@ def test_transcribed_stop_revokes_pending_analysis_even_on_selection_failure(tmp
         assert hold.entered.wait(15)
         reply = c.post(path, json=body, headers=U)
         hold.release()
-        assert reply.status_code == (500 if selection_fault else 200), reply.text
+        assert reply.status_code == (503 if selection_fault else 200), reply.text
+        if selection_fault:
+            # A STOP that did not fully finish says so, in the same words the phone gets.
+            assert reply.json()["error_code"] == "incomplete_stop" and reply.json()["incomplete"] is True
         assert joined(*pending).status_code == 409
         assert not gates_of(c).motion_open and not store_camera(c)
         if not selection_fault:

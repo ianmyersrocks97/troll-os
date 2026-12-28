@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Global cleartext HTTP is disabled. Companion transport uses HTTPS with SHA-256 certificate
+  pinning in CoordinatorBridge, strict private-IP/loopback/Tailscale allowlisting, and Ed25519
+  request signing. The WebView blocks all network loads.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

@@ -111,7 +111,8 @@ CREATE TABLE IF NOT EXISTS pairing_challenges (
     expires_at            REAL NOT NULL,
     consumed              INTEGER NOT NULL DEFAULT 0 CHECK (consumed IN (0, 1)),
     consumed_at           REAL,
-    consumed_by_device_id TEXT
+    consumed_by_device_id TEXT,
+    pairing_secret_hash   TEXT
 );
 
 CREATE TABLE IF NOT EXISTS devices (
@@ -523,6 +524,9 @@ class DeviceMeshStore:
                     "ALTER TABLE job_leases ADD COLUMN allow_p1_offload INTEGER NOT NULL DEFAULT 0 "
                     "CHECK (allow_p1_offload IN (0, 1))"
                 )
+            ch_cols = {str(r["name"]) for r in conn.execute("PRAGMA table_info(pairing_challenges)").fetchall()}
+            if "pairing_secret_hash" not in ch_cols:
+                conn.execute("ALTER TABLE pairing_challenges ADD COLUMN pairing_secret_hash TEXT")
         finally:
             conn.close()
 
@@ -556,6 +560,7 @@ class DeviceMeshStore:
         actor: str = "user",
         guest_mode: bool = False,
         now_ts: float | None = None,
+        pairing_secret_hash: str | None = None,
     ) -> dict[str, Any]:
         """Issue a single-use random 32-byte nonce pairing challenge (M3 user-only)."""
         _require_user_not_guest(actor, guest_mode)
@@ -567,6 +572,11 @@ class DeviceMeshStore:
         ttl = _validate_finite_positive(
             ttl_s, "ttl_s", min_val=MIN_CHALLENGE_TTL_S, max_val=MAX_CHALLENGE_TTL_S
         )
+        secret_hash_norm: str | None = None
+        if pairing_secret_hash is not None:
+            if not isinstance(pairing_secret_hash, str) or not _SHA256_HEX_RE.fullmatch(pairing_secret_hash):
+                raise ValueError("pairing_secret_hash must be a 64-character lowercase hex SHA-256 digest")
+            secret_hash_norm = pairing_secret_hash
         now = self._now(now_ts)
         challenge_id = f"ch_{secrets.token_hex(16)}"
         nonce = secrets.token_hex(32)
@@ -578,9 +588,9 @@ class DeviceMeshStore:
             try:
                 conn.execute(
                     "INSERT INTO pairing_challenges("
-                    "challenge_id, device_name, device_role, nonce, issued_at, expires_at, consumed"
-                    ") VALUES (?, ?, ?, ?, ?, ?, 0)",
-                    (challenge_id, name, device_role, nonce, now, expires_at),
+                    "challenge_id, device_name, device_role, nonce, issued_at, expires_at, consumed, pairing_secret_hash"
+                    ") VALUES (?, ?, ?, ?, ?, ?, 0, ?)",
+                    (challenge_id, name, device_role, nonce, now, expires_at, secret_hash_norm),
                 )
                 conn.execute("COMMIT")
             except BaseException:
@@ -612,8 +622,11 @@ class DeviceMeshStore:
         now_ts: float | None = None,
         actor: str = "user",
         guest_mode: bool = False,
+        pairing_secret: str | None = None,
+        require_pairing_secret: bool = False,
+        required_device_role: str | None = None,
     ) -> dict[str, Any]:
-        """Verify Ed25519 challenge signature, consume challenge (single-use), and persist device."""
+        """Verify secret + Ed25519 challenge signature, consume challenge (single-use), and persist device atomically."""
         _require_user_not_guest(actor, guest_mode)
         cid = _require_nonempty_str(challenge_id, "challenge_id")
         did = _require_nonempty_str(device_id, "device_id")
@@ -626,7 +639,7 @@ class DeviceMeshStore:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 row = conn.execute(
-                    "SELECT challenge_id, device_name, device_role, nonce, expires_at, consumed "
+                    "SELECT challenge_id, device_name, device_role, nonce, expires_at, consumed, pairing_secret_hash "
                     "FROM pairing_challenges WHERE challenge_id = ?",
                     (cid,),
                 ).fetchone()
@@ -636,6 +649,19 @@ class DeviceMeshStore:
                     raise PairingError(f"pairing challenge already consumed (replay refused): {cid!r}")
                 if now > float(row["expires_at"]):
                     raise PairingError(f"pairing challenge expired: {cid!r}")
+                if required_device_role is not None and str(row["device_role"]) != required_device_role:
+                    raise PairingError(
+                        f"pairing challenge role mismatch: expected {required_device_role!r}, got {row['device_role']!r}"
+                    )
+                expected_hash = row["pairing_secret_hash"]
+                if require_pairing_secret and expected_hash is None:
+                    raise PairingError("pairing challenge was not issued by phone pairing protocol")
+                if expected_hash is not None:
+                    if not isinstance(pairing_secret, str) or not pairing_secret:
+                        raise PairingError("missing pairing_secret")
+                    supplied_hash = hashlib.sha256(pairing_secret.encode("utf-8")).hexdigest()
+                    if not secrets.compare_digest(str(expected_hash), supplied_hash):
+                        raise PairingError("invalid pairing_secret")
 
                 signed_payload = {
                     "challenge_id": cid,

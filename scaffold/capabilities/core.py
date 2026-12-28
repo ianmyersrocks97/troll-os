@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from pathlib import Path, PureWindowsPath
 from typing import Callable
 
+from . import catalog_files
+
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P0"
 
@@ -65,7 +67,7 @@ class Tool:
     aliases: tuple[str, ...] = field(default=(), kw_only=True)
 
     def __post_init__(self):
-        if type(self.number) is not int or not 1 <= self.number <= 620:
+        if type(self.number) is not int or not 1 <= self.number <= catalog_files.size():
             raise ValueError("A tool needs a master capability number.")
         if self.scope not in {"full", "bounded"} or self.scope == "bounded" and not self.limits.strip():
             raise ValueError("Declare the actual limits of a bounded operation.")

@@ -32,7 +32,9 @@ SKIP_DIRS = {"__pycache__", "node_modules", ".git", ".pytest_cache", ".mypy_cach
 SKIP_SUFFIX = (".pyc", ".pyo")
 EXEC_DIRS = ("usr/libexec/hexgenie/",)
 CATALOG = "catalog/HIVE_catalog_620_flagged_v2.csv"
-REPO_FILES = ("tools/telemetry.py", CATALOG)
+SUPPLEMENT = "catalog/HIVE_catalog_supplement_621_720.csv"
+CATALOG_IDS = {CATALOG: range(1, 621), SUPPLEMENT: range(621, 721)}
+REPO_FILES = ("tools/telemetry.py", CATALOG, SUPPLEMENT)
 CATALOG_COLUMNS = ("id", "capability", "level", "resource_tags", "family", "example_route", "input",
                    "output", "minimum_proof", "research_tracks", "review_flag")
 # Proof-only guest scripts (entries(test=True)); the product payload never carries them.
@@ -210,15 +212,15 @@ def wheel_members(lock: dict, wheels: Path):
                 yield "usr/lib/hexgenie/vendor/" + name, z.read(info)
 
 
-def runtime_catalog(source: bytes) -> bytes:
+def runtime_catalog(source: bytes, ids: range = CATALOG_IDS[CATALOG]) -> bytes:
     """Runtime fields only. The authoring sheet's migration commentary stays with the sources."""
     reader = csv.DictReader(io.StringIO(source.decode("utf-8-sig"), newline=""))
     need(tuple(reader.fieldnames or ()) == CATALOG_COLUMNS + ("suggested_linux_or_open_route", "v2_change"),
          "unexpected capability catalog schema")
     rows = list(reader)
-    need(len(rows) == 620 and {row["id"] for row in rows} == {f"HIVE-{i:03}" for i in range(1, 621)}
+    need(len(rows) == len(ids) and {row["id"] for row in rows} == {f"HIVE-{i:03}" for i in ids}
          and all(None not in row and None not in row.values() for row in rows),
-         "expected 620 unique, complete capability catalog rows")
+         f"expected {len(ids)} unique, complete capability catalog rows")
     out = io.StringIO(newline="")
     writer = csv.DictWriter(out, fieldnames=CATALOG_COLUMNS, lineterminator="\n", extrasaction="ignore")
     writer.writeheader()
@@ -296,7 +298,7 @@ def entries(scaffold=SCAFFOLD, hive=HIVE_SRC, html=GENESIS_HTML, overlay=OVERLAY
     put(ROOM_INSTALL, room_html(room, room_pin), "genesis-room")
     for rel in REPO_FILES:  # scaffold/gateway/gwenv.py imports ROOT/tools/telemetry.py
         blob = git(scaffold.parent, "show", "HEAD:" + rel)
-        put("usr/lib/hexgenie/" + rel, runtime_catalog(blob) if rel == CATALOG else blob, "repo")
+        put("usr/lib/hexgenie/" + rel, runtime_catalog(blob, CATALOG_IDS[rel]) if rel in CATALOG_IDS else blob, "repo")
     for path, blob, source in image_overlay(overlay):
         put(path, blob, source)
     if cache := os.environ.get("HX_SCULTA_CACHE"):

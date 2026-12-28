@@ -314,6 +314,18 @@ def _browser_command(scratch,script):
     return [node,"--no-global-search-paths","--no-addons",script,core/"index.js",chrome]
 
 
+def _browser_env(scratch):
+    env=offline_env(scratch)
+    # Chrome treats a profile below its default data directory as the main user profile.
+    # Keep private browser data and its temporary automation profile in separate subtrees.
+    for key,folder in (("HOME","home"),("USERPROFILE","home"),("LOCALAPPDATA","home/AppData/Local"),
+                       ("APPDATA","home/AppData/Roaming"),("TEMP","scratch"),("TMP","scratch")):
+        (scratch/folder).mkdir(parents=True,exist_ok=True)
+        env[key]=str(scratch/folder)
+    env["PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD"]="1"
+    return env
+
+
 def _browser(root,document,cases,screens):
     with tempfile.TemporaryDirectory(dir=root,prefix=".layout-") as tmp:
         scratch=Path(tmp).resolve()
@@ -321,14 +333,7 @@ def _browser(root,document,cases,screens):
         (scratch/"view.html").write_bytes(document.encode("utf-8"))
         (scratch/"checks.json").write_bytes(canonical({"cases":cases,"screens":screens}))
         (scratch/"check.cjs").write_bytes((_MODULE_GUARD+_CHECK).encode())
-        env=offline_env(scratch)
-        # Chrome treats a profile below its default data directory as the main user profile.
-        # Keep private browser data and its temporary automation profile in separate subtrees.
-        for key,folder in (("HOME","home"),("USERPROFILE","home"),("LOCALAPPDATA","home/AppData/Local"),
-                           ("APPDATA","home/AppData/Roaming"),("TEMP","scratch"),("TMP","scratch")):
-            (scratch/folder).mkdir(parents=True,exist_ok=True)
-            env[key]=str(scratch/folder)
-        env["PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD"]="1"
+        env=_browser_env(scratch)
         # Include cold Chrome startup and cleanup. The lease still checks STOP every 100 ms.
         process=isolated(command,scratch,env,120)
         if process.returncode==3:

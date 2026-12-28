@@ -35,12 +35,13 @@ import {createProfessionPanel} from './professions.mjs'
 import {createOpsPanel} from './ops-panels.mjs'
 import {createCirclesPanel} from './circles.mjs'
 import {createHearthPanel} from './hearth-panels.mjs'
+import {createScoutPanel,createSelfTunePanel,createWorkMapPanel} from './show-it-panels.mjs'
 import {names,pageTitle} from './genie/pages.mjs'
 
 const keyOf=s=>s[0].toUpperCase()+s.slice(1)
 export {pageTitle}
 export const DEV_ONLY_PLACES=new Set(['inspect','holding','models','projection','coverage','reforge','mesh','foundry','publish','sidetask','harness','tiers','covers','onboarding','photo2','nle','mediagen','gameforge','pipeline3d','motionstudio','avatarstudio','teachstudio','professions','story','learning','studio3d'])
-export const ALWAYS_VISIBLE_PLACES=new Set(['create','circles','photo','voice','audio','files','office','comms','utils','planning','docs','memory','work','2048','games','sort','profiles','sensors','controls','control','ops','hearth','inbox','sleep','setup','help'])
+export const ALWAYS_VISIBLE_PLACES=new Set(['create','circles','photo','voice','audio','files','office','comms','utils','planning','docs','memory','work','2048','games','sort','profiles','sensors','controls','control','ops','hearth','scout','selftune','workmap','inbox','sleep','setup','help'])
 const RESOURCE_PROFILES=[['desk','Desk (Work)'],['create','Create'],['play','Play']]
 const check=(label,checked,fn)=>{
   const c=el('input',{type:'checkbox',checked})
@@ -93,7 +94,7 @@ export function places(api){
   const pipeline3DPanel=createPipeline3DPanel(api)
   const harnessPanel=createHarnessPanel(api)
   // Focus 17: one panel per place; dispose() when show() leaves it, reset() after a profile or guest change.
-  const privatePanels={circles:createCirclesPanel(api),motionstudio:createMotionPanel(api),avatarstudio:createAvatarPanel({...api,avatar:{createGlyphAvatar}}),teachstudio:createTeachPanel(api),professions:createProfessionPanel(api),ops:createOpsPanel(api),hearth:createHearthPanel(api)}
+  const privatePanels={circles:createCirclesPanel(api),motionstudio:createMotionPanel(api),avatarstudio:createAvatarPanel({...api,avatar:{createGlyphAvatar}}),teachstudio:createTeachPanel(api),professions:createProfessionPanel(api),ops:createOpsPanel(api),hearth:createHearthPanel(api),scout:createScoutPanel(api),selftune:createSelfTunePanel(api),workmap:createWorkMapPanel(api)}
   let privateShown=null
   let resetControls=null
   const resetPrivate = reason => {resetControls?.();games.rest();audioPanel.reset();Object.values(privatePanels).forEach(p=>p.reset(reason))}

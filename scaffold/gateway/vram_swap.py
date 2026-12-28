@@ -23,6 +23,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from scaffold.learning import flight_recorder
+
 try:
     from . import gwenv
 except ImportError:  # imported as a top-level module (tests, direct script)
@@ -220,10 +222,14 @@ def _wait_for_free(min_free_mib, *, timeout=None, interval=None):
     """Poll VRAM until free_mib >= min_free_mib or the deadline passes; return the last sample."""
     timeout = POLL_TIMEOUT_S if timeout is None else timeout
     interval = POLL_INTERVAL_S if interval is None else interval
-    deadline = time.monotonic() + timeout
+    started = time.monotonic()
+    deadline = started + timeout
     while True:
         sample = sample_vram_mib()
         if sample["free_mib"] >= min_free_mib or time.monotonic() >= deadline:
+            flight_recorder.record("gpu:wait", "ok" if sample["free_mib"] >= min_free_mib else "refused",
+                                   wait_ms=(time.monotonic() - started) * 1000,
+                                   settings=(min_free_mib, timeout, interval))
             return sample
         time.sleep(interval)
 
@@ -240,6 +246,10 @@ def _write_evidence(session, stamp, evidence_dir=None):
 
 class GpuBusy(RuntimeError):
     """A concurrent request must not unload or restore another session's model."""
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        flight_recorder.record("gpu:busy", "refused")  # every refusal; never the message
 
 
 _GPU_RESOURCE = "HexGenieOS-GPU0-v1"
@@ -390,6 +400,7 @@ def exclusive_gpu_session(target_model, *, min_free_mib=10000, restore_incumbent
         watermark = check_vram_watermark(need_mib=min_free_mib, min_free_mib=2048, sample=after)
         session["vram_watermark_check"] = watermark
         if not watermark.get("granted"):
+            flight_recorder.record("gpu:watermark", "refused", settings=(min_free_mib,))
             session["fail_closed"] = True
             raise RuntimeError(f"VRAM watermark denied for {target_model}: {watermark.get('reason')}")
         try:
@@ -464,6 +475,7 @@ def exclusive_strata_session(target_model="strata-heavy", *, min_free_mib=10000,
         watermark = check_vram_watermark(need_mib=min_free_mib, min_free_mib=2048, sample=after)
         session["vram_watermark_check"] = watermark
         if not watermark.get("granted"):
+            flight_recorder.record("gpu:watermark", "refused", settings=(min_free_mib,))
             session["fail_closed"] = True
             raise RuntimeError(f"VRAM watermark denied for {target_model}: {watermark.get('reason')}")
         try:

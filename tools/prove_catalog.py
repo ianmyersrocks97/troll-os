@@ -18,6 +18,7 @@ import traceback
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from scaffold.capabilities import catalog_files
 from scaffold.adapters_factory.catalog_registry import (CATALOG_CSV_PATH, CATALOG_BINDINGS,
                                                        load_catalog_rows, resolve_callable)
 from scaffold.capabilities.core import Blocked
@@ -69,13 +70,13 @@ def one(row, parent, debug=False):
 
 def selection(value):
     if value == "all":
-        return set(range(1, 621))
+        return set(range(1, catalog_files.size() + 1))
     out = set()
     for spec in value.split(","):
         lo, _, hi = spec.partition("-")
         first, last = int(lo), int(hi or lo)
-        if not 1 <= first <= last <= 620:
-            raise argparse.ArgumentTypeError("Select rows 1–620.")
+        if not 1 <= first <= last <= catalog_files.size():
+            raise argparse.ArgumentTypeError(f"Select rows 1–{catalog_files.size()}.")
         out.update(range(first, last + 1))
     return out
 
@@ -89,8 +90,8 @@ def run():
     parser.add_argument("--debug", action="store_true", help="Include exceptions in the local log.")
     args = parser.parse_args()
     rows = load_catalog_rows()
-    if len(rows) != 620 or {r["id"] for r in rows} != {f"HIVE-{n:03d}" for n in range(1, 621)}:
-        parser.error("Expected 620 unique master capability IDs.")
+    if {r["id"] for r in rows} != {f"HIVE-{n:03d}" for n in range(1, len(rows) + 1)}:
+        parser.error("Expected unique, gapless master capability IDs.")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     events = []
     report = dict(source=hashlib.sha256(CATALOG_CSV_PATH.read_bytes()).hexdigest(),

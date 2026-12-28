@@ -148,6 +148,7 @@ def _project_choice(words, names):
 
 def _plain_request(words, names, *, prefer_studio=False):
     from scaffold.capabilities.media_language import parse as media_choice
+    from scaffold.capabilities.performance_language import parse as performance_choice
     from scaffold.capabilities.platform_language import parse as platform_choice
     from scaffold.capabilities.inference_language import parse as model_choice
     from scaffold.capabilities.office_language import parse as office_choice
@@ -156,7 +157,14 @@ def _plain_request(words, names, *, prefer_studio=False):
     from scaffold.capabilities.business_language import parse as business_choice
     from scaffold.capabilities.file_pair_language import parse as pair_choice
     from scaffold.capabilities.utilities_language import parse as utility_choice
-    return (_project_choice(words, names) or office_choice(words, names)
+    from scaffold.capabilities.work_code_language import parse as work_code_choice
+    from scaffold.capabilities.recording_language import parse as recording_choice
+    from scaffold.capabilities.spatial_language import parse as spatial_choice
+    from scaffold.capabilities.structure_language import parse as structure_choice
+    from scaffold.capabilities.library_language import parse as library_choice
+    return (work_code_choice(words, names) or performance_choice(words, names) or recording_choice(words, names)
+            or spatial_choice(words, names) or structure_choice(words, names) or library_choice(words, names)
+            or _project_choice(words, names) or office_choice(words, names)
             or knowledge_choice(words, names) or device_choice(words, names)
             or business_choice(words, names) or pair_choice(words, names)
             or model_choice(words, names) or _common(words, names) or utility_choice(words, names)
@@ -348,7 +356,7 @@ def prepare(text, body):
         if files or args:
             raise ActionError("Name an installed tool and the action to perform on these inputs.")
         return None
-    if key in ("HIVE-018", "HIVE-053", "HIVE-076", "HIVE-407") and files:
+    if key in ("HIVE-018", "HIVE-053", "HIVE-076", "HIVE-407", "HIVE-717") and files:
         if key == "HIVE-018" or screen_input(words, names, args):
             if not args or args.get("capture_consent") is not True:
                 if body.get("arguments") is not None or (sep and tail.lstrip().startswith("{")) or not args:
@@ -362,6 +370,9 @@ def prepare(text, body):
 
 def _operation(key, example, args, files):
     if key not in OPERATIONS:
+        flag = _rows().get(key, {}).get("review_flag", "")
+        if flag.startswith("NOT READY:"):
+            raise ActionError(f"{key} is not ready:{flag.partition(':')[2]}")
         raise ActionError("That operation is unavailable in this installation.")
     if reason := unavailable(OPERATIONS[key]):
         raise ActionError(f"{key} is unavailable. {reason}")
@@ -421,7 +432,7 @@ def run(params, out, stop):
                 with path.open("xb") as stream:
                     stream.write(base64.b64decode(entry["b64"], validate=True))
             data = tool.example(root) if params["example"] else params["arguments"]
-            if not params["example"] and tool.number in (18, 53, 76, 407):
+            if not params["example"] and tool.number in (18, 53, 76, 407, 717):
                 require_capture(data, [e["name"] for e in params["files"]])
             if not params["example"] and tool.number in (28, 40, 86):
                 from scaffold.capabilities.file_pair_language import bind

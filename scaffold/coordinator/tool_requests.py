@@ -448,3 +448,18 @@ REQUESTS = {
     "HIVE-618": ("Simulate a virtual light sensor: reading 65%, read, fault, read, disconnect, reconnect and read", ()),
     "HIVE-619": ("Simulate virtual brightness control at 60% with a 12% step limit: 0%, 25%, 80%, stale and 10%", ()),
 }
+
+from scaffold.capabilities.work_code_language import REQUESTS as _WORK_CODE
+REQUESTS.update(_WORK_CODE)
+from scaffold.capabilities.performance_language import REQUESTS as _PERFORMANCE
+REQUESTS.update(_PERFORMANCE)
+from scaffold.capabilities.recording_language import REQUESTS as _RECORDING
+REQUESTS.update(_RECORDING)
+
+from scaffold.capabilities.spatial_language import REQUESTS as _SPATIAL
+REQUESTS.update(_SPATIAL)
+
+from scaffold.capabilities.structure_language import REQUESTS as _STRUCTURE
+REQUESTS.update(_STRUCTURE)
+from scaffold.capabilities.library_language import REQUESTS as _LIBRARY
+REQUESTS.update(_LIBRARY)

@@ -267,6 +267,9 @@ function navigate(key,focus=true){
     pipeline3d:['explain','Watertightness mesh checker, deterministic LOD chain, rig planner, offline TripoSR/SimFoundry, and license-gated 4DAnyone.'],
     motionstudio:['explain','Gestures and rep counts from recorded landmark files, processed in memory and dropped. Gesture approval is not available in this build. Fast-SAM-3D-Body is blocked.'],
     avatarstudio:['explain','A first-party speaking glyph avatar driven by text lip-sync, with no face tracking and no WebGL.'],
+    scout:['explain','Models that could help. Nothing is downloaded without your yes.'],
+    selftune:['explain','What I noticed, tried and kept. One button takes it back.'],
+    workmap:['explain','What is stuck, and what can start now.'],
     professions:['explain','Choose a studio and make a local draft, see the steps, or practice the method.'],
     teachstudio:['explain','Open courses, a Canvas plotter, offline spaced repetition, Anki text export and accessible lesson files you save yourself. Code exercises report NOT_RUN until an isolation boundary is verified.']
   })[key]||['navigate','Choose a setting or a place.']
@@ -312,7 +315,7 @@ function run(){
   }
   if(state.page==='room'&&room?.jump(key))return
   if(key==='?'||key==='guide')return navigate('help')
-  if(pageTitle(key)&&Object.hasOwn({create:1,circles:1,settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1,voice:1,audio:1,story:1,learning:1,studio3d:1,profiles:1,2048:1,games:1,sort:1,covers:1,planning:1,inspect:1,holding:1,models:1,onboarding:1,sensors:1,projection:1,coverage:1,reforge:1,mesh:1,foundry:1,publish:1,sidetask:1,files:1,office:1,comms:1,utils:1,photo2:1,nle:1,mediagen:1,gameforge:1,pipeline3d:1,motionstudio:1,avatarstudio:1,teachstudio:1,professions:1,ops:1,hearth:1},key))return navigate(key)
+  if(pageTitle(key)&&Object.hasOwn({create:1,circles:1,settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1,voice:1,audio:1,story:1,learning:1,studio3d:1,profiles:1,2048:1,games:1,sort:1,covers:1,planning:1,inspect:1,holding:1,models:1,onboarding:1,sensors:1,projection:1,coverage:1,reforge:1,mesh:1,foundry:1,publish:1,sidetask:1,files:1,office:1,comms:1,utils:1,photo2:1,nle:1,mediagen:1,gameforge:1,pipeline3d:1,motionstudio:1,avatarstudio:1,teachstudio:1,professions:1,ops:1,scout:1,selftune:1,workmap:1,hearth:1},key))return navigate(key)
   // Charter §3.3 closed-grammar commands (works offline; wired to HIVE + Membrane when live).
   if(key==='stop'||key==='cancel'||key==='pause'){
     stopLocal()
@@ -507,6 +510,8 @@ function float(){
     still:()=>state.reduced||state.calm,
     // Nobody wants jokes while writing.
     busy:()=>['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName),
+    // His bubble would lie on the text of the page.
+    reading:()=>!!state.page&&state.page!=='room'&&!state.menu,
     menu:{title:room?'Home Room':'Desk',live:coordinator.isLive(),kiosk:()=>html.hasAttribute('data-hg-kiosk'),openPage:navigate,stop:type('stop'),
       own:()=>[
         {id:'home',label:kiosk()?'Home':'Desk',hint:'Back to the start',run:home},

@@ -17,7 +17,8 @@ from tools.prove_catalog import outcome
 
 
 def test_ids_aliases_and_examples_cover_every_installed_tool():
-    assert len(OPERATIONS) == 620
+    assert set(OPERATIONS) == {row["id"] for row in catalog.load_catalog_rows()
+                               if not row["review_flag"].startswith("NOT READY")}
     matches = routing._names()
     rows = {row["id"]: row for row in catalog.search_verified_catalog()}
     assert set(rows) == set(OPERATIONS) == set(catalog.CATALOG_BINDINGS)

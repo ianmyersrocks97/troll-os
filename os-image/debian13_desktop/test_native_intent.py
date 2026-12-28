@@ -476,6 +476,13 @@ def test_runtime_catalog_keeps_all_620_operational_rows():
                for r in projected)
     with pytest.raises(ValueError):
         pp.runtime_catalog(source.replace(b"HIVE-001", b"HIVE-002", 1))
+    assert pp.SUPPLEMENT in pp.REPO_FILES
+    extra = (HERE.parents[1] / pp.SUPPLEMENT).read_bytes()
+    projected = list(csv.DictReader(io.StringIO(
+        pp.runtime_catalog(extra, pp.CATALOG_IDS[pp.SUPPLEMENT]).decode("utf-8"))))
+    from scaffold.capabilities.operations import OPERATIONS
+    assert len(projected) == 100
+    assert all(row["review_flag"].startswith("NOT READY: ") == (row["id"] not in OPERATIONS) for row in projected)
 
 
 def test_payload_includes_tracked_runtime_modules_and_excludes_tests(monkeypatch):

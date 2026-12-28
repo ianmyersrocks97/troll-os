@@ -4,6 +4,7 @@ import os
 import pytest
 
 from scaffold.capabilities.media_language import spoken_integer
+from scaffold.capabilities.operations import OPERATIONS
 from scaffold.coordinator.genie_actions import recognize
 from scaffold.coordinator.operation_intent import resolve_request
 from scaffold.creative.design import ActionError, COLORS
@@ -22,7 +23,7 @@ def _say(n):
 
 @pytest.mark.parametrize("digits", [False, True], ids=["whole-number", "three-digits"])
 def test_every_spoken_number_selects_the_matching_example_or_the_same_refusal(digits):
-    for n in range(1, 621):
+    for n in sorted(int(key[5:]) for key in OPERATIONS):
         number = _say(n)
         identifier = f"HIVE-{n:03d}"
         assert spoken_integer(number) == n
@@ -41,7 +42,7 @@ def test_every_spoken_number_selects_the_matching_example_or_the_same_refusal(di
 
 
 @pytest.mark.parametrize("ending", [
-    "zero", "negative one", "minus ten", "one and two", "six hundred twenty one", "two hundred one hundred",
+    "zero", "negative one", "minus ten", "one and two", "seven hundred twenty one", "seven hundred twenty", "two hundred one hundred",
     "two then upload it", "two and delete it", "one: {\"x\": 2}", "002 and three", "2.5", "one million",
 ])
 def test_invalid_example_never_picks_a_different_tool(ending):
@@ -50,7 +51,7 @@ def test_invalid_example_never_picks_a_different_tool(ending):
 
 
 @pytest.mark.parametrize("words", [
-    "zero zero zero", "six two one", "one", "one two", "two three four five", "zero 4 zero", "12",
+    "zero zero zero", "seven two one", "seven two zero", "one", "one two", "two three four five", "zero 4 zero", "12",
     "zero forty", "negative one two", "zero zero one then upload it", 'zero zero one: {"n": 3}',
 ])
 def test_digit_phrases_require_one_complete_installed_example(words):

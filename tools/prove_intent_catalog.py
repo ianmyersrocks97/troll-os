@@ -192,12 +192,12 @@ def run():
     if not 1 <= args.batch <= 40:
         parser.error("Use batches of 1 to 40 isolated examples.")
     all_rows = load_catalog_rows()
-    require(len(all_rows)==620 and {r["id"] for r in all_rows} == {f"HIVE-{i:03d}" for i in range(1,621)},
+    require({r["id"] for r in all_rows} == {f"HIVE-{i:03d}" for i in range(1,len(all_rows)+1)},
             "Expected the master catalog.")
     rows = [row for row in all_rows if int(row["id"][5:]) in args.rows]
     checks = []
     report = {"source":hashlib.sha256(CATALOG_CSV_PATH.read_bytes()).hexdigest(), "runtime":platform.system(),
-              "python":platform.python_version(), "master":620, "selected":len(rows), "installed":len(OPERATIONS),
+              "python":platform.python_version(), "master":len(all_rows), "selected":len(rows), "installed":len(OPERATIONS),
               "code_at_start":source_hash(), "checks":checks,
               "proof":"Authenticated local HIVE example, simulated keyboard approval, job, verified download and "
                       "Coordinator restart. BOUNDED is limited to one verified example. No master capability PASS."}

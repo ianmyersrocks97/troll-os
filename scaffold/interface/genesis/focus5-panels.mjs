@@ -84,7 +84,7 @@ export function createLearningPanel(api){
     try {
       const res = await coord.learningOptimize({})
       learnOut.replaceChildren(
-        p('Optimize: ' + (res && res.ok ? 'ok' : 'done')
+        p(res?.message ? String(res.message) : 'Optimize: ' + (res && res.ok ? 'ok' : 'done')
           + (res?.domain ? ' · ' + String(res.domain) : '')
           + ' · rank ' + String((res && res.rank) ?? '-')))
     } catch (e) { learnOut.replaceChildren(p(e.message)) }
@@ -96,7 +96,7 @@ export function createLearningPanel(api){
     try {
       const res = await coord.learningRollback({})
       learnOut.replaceChildren(
-        p('Rollback: ' + (res && res.ok ? 'ok' : 'done')
+        p(res?.message ? String(res.message) : 'Rollback: ' + (res && res.ok ? 'ok' : 'done')
           + (res?.rolled_back != null ? ' · rolled_back=' + String(res.rolled_back) : '')))
     } catch (e) { learnOut.replaceChildren(p(e.message)) }
   }); rollbackBtn.id = 'hgLearnRollbackBtn'

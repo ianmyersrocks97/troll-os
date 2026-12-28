@@ -34,8 +34,9 @@ function stand(live) {
 
 /** place: 'tree' | 'home' | 'arena'. menu: see menu.mjs, all but `from` and `genie`. size(): how tall he floats; spot: where, until he is parked. still(): no movement now.
  *  onPoke(page): he was clicked, and page is what he had just offered, if anything. onRing(open): the ring came or went. busy(): the player has his hands full, so no small talk.
+ *  reading(): a page is open under him, so no small talk that would cover it; news still shows.
  *  facts(): things he may mention. about(): a line for the middle of the ring. rect(): where the open page lies. */
-export function createGenie({place: where, menu: what, live: ear, lean, size, spot = null, still = () => false, onPoke, onRing = () => {}, busy = () => false, facts = () => [], about, rect, rng = Math.random}) {
+export function createGenie({place: where, menu: what, live: ear, lean, size, spot = null, still = () => false, onPoke, onRing = () => {}, busy = () => false, reading = () => false, facts = () => [], about, rect, rng = Math.random}) {
   const {canvas, root, note, button, bubble, live, edge} = stand(ear), wants = matchMedia('(prefers-reduced-motion: reduce)')
   let calm = wants.matches || still(), parked = store.get('hexgenie-park'), favourite = store.get('hexgenie-favourite'), picking = false, wasOpen = false, drawn = ''
   const body = createGenieBody({canvas, lean, calm: () => calm}), lines = createLines(rng, where), roams = where === 'tree'
@@ -64,7 +65,7 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
   }
   const show = (text, secs, mood, important, page) => { said = {text, n: 0, left: secs, important}; offer = page; offerTill = Infinity; bubble.textContent = ''; bubble.classList.add('on'); bubble.classList.toggle('ask', !!page); if (mood) face.flash(mood, Math.min(secs, 3)) }
   /** Small talk. It waits for real news to finish, and never goes to a screen reader. With only the news on, there is none, whoever asks for it. */
-  function talk(topic, line = lines.pick(topic)) { if (!line || chat === 'news') return; if (said?.important) waiting = {...line, till: t + 7}; else show(line.text, 1.8 + line.text.length * .055 + (line.page ? 1.5 : 0), line.mood, false, line.page); nextTalk = t + SECONDS[chat] * (.75 + rng() * .5) }
+  function talk(topic, line = lines.pick(topic)) { if (!line || chat === 'news') return; if (reading()) { nextTalk = t + 6; return } if (said?.important) waiting = {...line, till: t + 7}; else show(line.text, 1.8 + line.text.length * .055 + (line.page ? 1.5 : 0), line.mood, false, line.page); nextTalk = t + SECONDS[chat] * (.75 + rng() * .5) }
   function idle(dt) {
     if ((blobT -= dt) < 0 && !act && !brain.menu && !calm) { blobT = 2.6; blob = (blob + 1) % 7; if (brain.state !== 'COMPANION_REACTIVE') wear() }
     if (ring.open || drag) return
@@ -101,6 +102,7 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
     const sq = held ? 0 : at.squash, x = at.x, y = at.y, near = t - mouse.t < 3 && brain.state !== 'FOURTH_WALL_STARE'
     // He looks at the pointer when it moves, else at the middle of the screen, where the player is looking; in a stare straight out of it.
     const lx = near ? mouse.x : innerWidth * .4, ly = near ? mouse.y : innerHeight * .5, far = Math.hypot(lx - x, ly - y) || 1, look = brain.state === 'FOURTH_WALL_STARE' ? [0, 0] : [(lx - x) / far, (ly - y) / far]
+    if (said && !said.important && reading()) { said = null; offerTill = 0; face.talk(false); bubble.classList.remove('on') }
     if (said) {
       said.n = calm ? said.text.length : said.n + dt * (said.important ? 95 : 48); const text = said.text.slice(0, Math.floor(said.n)); if (bubble.textContent !== text) bubble.textContent = text
       face.talk(said.n < said.text.length); if (said.n >= said.text.length && (said.left -= dt) < 0) { said = null; offerTill = t + 3; bubble.classList.remove('on') }

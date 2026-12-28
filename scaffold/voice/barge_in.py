@@ -369,3 +369,17 @@ class VoiceSessionController:
         res["stt_model_calls"] = 1
         res["persisted_audio"] = False
         return res
+
+
+def measure_interruption(pcm: bytes, *, barge_frames: int = 6) -> Optional[float]:
+    """Seconds into a recording at which the live barge-in gate would pause playback, else None (HIVE-662).
+
+    Runs feed_mic_frame on a private controller that is "speaking", so no live session is touched.
+    """
+    controller = VoiceSessionController(barge_frames=barge_frames)
+    controller.begin_speech()
+    size = controller.vad.frame * 2
+    for i in range(len(pcm) // size):
+        if controller.feed_mic_frame(pcm[i * size:(i + 1) * size]):
+            return (i + 1) * controller.vad.frame / 16000
+    return None

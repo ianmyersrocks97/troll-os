@@ -120,9 +120,9 @@ test('Focus 5 Live Browser E2E: Storyboard, Learning/Sandbox/Skills, 3D Studio &
   await page.waitForSelector('#hgLearnOptimizeBtn')
 
   await page.click('#hgLearnOptimizeBtn')
-  await page.waitForFunction(() => document.querySelector('#hgLearnOut')?.textContent?.includes('Optimize: ok'))
+  await page.waitForFunction(() => document.querySelector('#hgLearnOut')?.textContent?.includes('not corrected anything yet'))
   await page.click('#hgLearnRollbackBtn')
-  await page.waitForFunction(() => document.querySelector('#hgLearnOut')?.textContent?.includes('Rollback: ok'))
+  await page.waitForFunction(() => document.querySelector('#hgLearnOut')?.textContent?.includes('nothing to undo'))
 
   await page.fill('#hgSandboxTargetInput', '../../outside.txt')
   await page.click('#hgSandboxCheckBtn')
@@ -137,8 +137,8 @@ test('Focus 5 Live Browser E2E: Storyboard, Learning/Sandbox/Skills, 3D Studio &
   assert.equal(catalog.status, 200)
   const {count,total,blocked_count,operation_count,verification} = await catalog.json()
   assert.equal(verification, 'binding_only')
-  assert.equal(count, 620)
-  assert.equal(total, 620)
+  assert.equal(count, operation_count)
+  assert.equal(total, 720)
   assert.ok(blocked_count > 0 && blocked_count < operation_count)
   assert.equal(badgeText, 'Catalog · '+count+'/'+total+' tools linked · '+
     (operation_count-blocked_count)+' checked at run time · '+blocked_count+' unavailable here')

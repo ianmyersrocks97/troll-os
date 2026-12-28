@@ -101,6 +101,8 @@ def describe(recipe):
     if recipe["action"] == "operation":
         from .operation_intent import describe as operation_label
         return operation_label(recipe["params"])
+    if recipe["action"] == "scout":
+        return recipe["params"]["label"]
     label = LABELS[recipe["action"]]
     p = recipe["params"]
     if recipe["action"] == "sculta":
@@ -312,6 +314,9 @@ def studio_drivers(recipe, stop) -> eg.Drivers:
         if name == "operation":
             from .operation_intent import run as run_operation
             return run_operation(params, out, stop)
+        if name == "scout":
+            from scaffold.scout.scout import run as run_scout
+            return run_scout(params, out, stop)
         if name in TEXT_ACTIONS:
             return _desk(name, params, [], out)
         if name == "sculta":
