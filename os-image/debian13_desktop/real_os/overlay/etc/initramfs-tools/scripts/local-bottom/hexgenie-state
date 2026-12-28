@@ -1,12 +1,156 @@
 #!/bin/sh
-# Writable layers over the read-only system slot. Runs before systemd, so logins, Wi-Fi and accounts are saved.
+# Opens the storage for the person's files, then puts writable layers over the read-only system. Runs before systemd.
+#
+# First start: the BOOT partition carries a file named first-start. While it is there, nobody has ever saved anything,
+# so the storage may be made fresh as often as needed. It is removed only once the storage is ready, and before anything
+# is written to it. Without that file the storage is never formatted, whatever state it is in.
+# The question comes before the account, the Wi-Fi password or any file exists.
 case "$1" in prereqs) echo; exit 0 ;; esac
 . /scripts/functions
 modprobe overlay || true
-dev=/dev/disk/by-partlabel/HEXGENIE_STATE
-i=0; while [ ! -b "$dev" ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i + 1)); done
 s="${rootmnt}/state"
-if ! mount -t ext4 -o rw,nodev,nosuid "$dev" "$s"; then
+boot=/run/troll-boot
+tools=/usr/lib/troll
+
+# Only words about progress. Never what the person typed.
+mark() { { printf '\nHX_TROLL_FIRST:%s\n' "$1" > /dev/ttyS0; } 2>/dev/null || true; }
+
+# Everything is looked up on the drive this system started from, so a second drive with the same names is never touched.
+root=$(while read -r dev at _; do [ "$at" = "$rootmnt" ] && echo "$dev"; done < /proc/mounts | tail -n 1)
+root=$(readlink -f "$root")
+drive=$(readlink -f "/sys/class/block/${root##*/}"); drive=${drive%/*}
+part() {
+  for p in "$drive"/*; do
+    [ -f "$p/partition" ] && grep -qx "PARTNAME=$1" "$p/uevent" && { echo "/dev/${p##*/}"; return 0; }
+  done
+  return 1
+}
+dev=$(part HEXGENIE_STATE) || panic "Troll OS could not find its storage. Nothing was changed. Restart to try again."
+bootdev=$(part HEXGENIE_BOOT) || panic "Troll OS could not find its start-up area. Nothing was changed. Restart to try again."
+mkdir -p "$boot"
+open_boot() { mount -t ext4 -o rw,nodev,nosuid,noexec "$bootdev" "$boot"; }
+slot=$(sed -n 's/.*rauc\.slot=\([AB]\).*/\1/p' /proc/cmdline)
+
+# GRUB counts a start that never finished as a broken copy. Waiting for a person is not a fault, so the count is taken
+# back while a question is on the screen (0) and set again afterwards (1). Written in place, the way GRUB does it.
+attempt() {
+  [ -n "$slot" ] && open_boot || return 0
+  cp "$boot/grub/grubenv" /run/grubenv && "$tools/grub-editenv" /run/grubenv set "${slot}_TRY=$1" \
+    && dd if=/run/grubenv of="$boot/grub/grubenv" conv=notrunc,fsync 2>/dev/null
+  umount "$boot"
+}
+
+ask() { # ask <variable> <prompt>: what is typed stays hidden
+  printf '%s' "$2"; IFS= read -rs "$1" || true; echo
+  eval "[ \"\$$1\" != off ]" || poweroff -f
+}
+
+first_start() {
+  attempt 0
+  cat <<'TEXT'
+
+  WELCOME TO TROLL OS
+
+  Do you want to lock your files with a passphrase?
+  If this drive is lost or stolen, a locked drive keeps your files, saved Wi-Fi passwords and AI memory unreadable.
+
+    1  Lock my files (best choice)
+    2  Do not lock them. Anyone who has the drive can read them.
+
+  You cannot change this later without starting over with empty files.
+  To stop here, type off and press Enter. The question comes back next time.
+
+TEXT
+  choice=
+  while [ "$choice" != 1 ] && [ "$choice" != 2 ]; do
+    mark choose
+    printf 'Type 1 or 2, then press Enter: '; IFS= read -r choice || true
+    [ "$choice" != off ] || poweroff -f
+  done
+  if [ "$choice" = 1 ]; then
+    cat <<'TEXT'
+
+  Choose a passphrase of at least 10 characters. Four or more unrelated words work well.
+  The keys work like a US keyboard here, and nothing shows while you type.
+
+  WRITE IT DOWN AND KEEP IT SOMEWHERE SAFE.
+  Forget it, and your files are gone for good. Nobody can reset it: not MOM Inc., not anyone.
+  Troll OS itself can always be installed again, but it would start with empty files.
+
+TEXT
+    while :; do
+      mark new_passphrase; ask p1 'New passphrase: '
+      [ "${#p1}" -ge 10 ] || { echo 'That is too short. Use at least 10 characters.'; continue; }
+      mark again; ask p2 'The same passphrase again: '
+      [ "$p1" = "$p2" ] && break
+      echo 'Those two were not the same. Try again.'
+    done
+  fi
+  attempt 1
+  mark formatting
+  echo 'Preparing your storage. Leave the PC on.'
+  bad="Troll OS could not prepare its storage. Nothing of yours was on it. Restart to try again."
+  # Clears what an interrupted first start may have left, including the second copy of a lock header.
+  dd if=/dev/zero of="$dev" bs=1M count=32 conv=fsync 2>/dev/null || panic "$bad"
+  files=$dev
+  if [ "$choice" = 1 ]; then
+    printf '%s' "$p1" | cryptsetup luksFormat --batch-mode --type luks2 --key-file=- "$dev" || panic "$bad"
+    printf '%s' "$p1" | cryptsetup open --type luks2 --key-file=- "$dev" troll-state || panic "$bad"
+    unset p1 p2
+    files=/dev/mapper/troll-state
+  fi
+  # Fills the whole partition, which the installer already stretched to the end of the drive.
+  "$tools/mkfs.ext4" -q -F -m 0 -E nodiscard -L HEXGENIE_STATE "$files" || panic "$bad"
+  sync
+  open_boot && rm "$boot/first-start" && umount "$boot" || panic "$bad"
+  mark ready
+}
+
+unlock() {
+  attempt 0
+  cat <<'TEXT'
+
+  TROLL OS
+
+  Your files are locked. Type your passphrase and press Enter. Nothing shows while you type.
+  To switch the PC off instead, type off and press Enter.
+
+TEXT
+  while :; do
+    mark passphrase; ask p 'Passphrase: '
+    [ -n "$p" ] || continue
+    printf '%s' "$p" | cryptsetup open --type luks2 --key-file=- "$dev" troll-state 2>/run/troll-unlock
+    case $? in
+      0) break ;;
+      2) mark wrong
+        cat <<'TEXT'
+
+  That passphrase did not open your files. Nothing was changed, and you can try as often as you like.
+  Check Caps Lock. The keys work like a US keyboard here.
+  If it is forgotten for good, the files on this drive cannot be recovered by anyone. A backup elsewhere still works,
+  and Troll OS can be installed again with empty files.
+
+TEXT
+        ;;
+      *) cat /run/troll-unlock
+        panic "Troll OS could not open its storage. Your files were not changed. Restart to try the other copy." ;;
+    esac
+  done
+  unset p
+  attempt 1
+  files=/dev/mapper/troll-state
+}
+
+open_boot || panic "Troll OS could not read its start-up area. Nothing was changed. Restart to try again."
+fresh=; [ ! -e "$boot/first-start" ] || fresh=1
+umount "$boot"
+modprobe dm_crypt || true
+files=$dev
+if [ -n "$fresh" ]; then first_start
+elif cryptsetup isLuks "$dev"; then unlock
+fi
+
+if ! mount -t ext4 -o rw,nodev,nosuid "$files" "$s"; then
   panic "Troll OS could not open its storage. Your files were not changed. Restart, or choose the other copy at startup."
 fi
 for d in etc var; do

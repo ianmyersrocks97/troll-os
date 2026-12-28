@@ -1,0 +1,17 @@
+[Unit]
+Description=Troll OS: keep a working second copy of the system
+# Only a copy that has just passed its start check is worth copying.
+Requires=troll-health.service
+After=graphical.target troll-health.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/hexgenie/troll-spare.py
+Nice=19
+IOSchedulingClass=idle
+PrivateTmp=true
+PrivateNetwork=true
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=graphical.target

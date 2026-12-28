@@ -246,12 +246,21 @@ def main():
     r["nvidia_files"] = sh("modinfo -F version nvidia; ls /lib/firmware/nvidia")
     r["nvidia_load"] = sh("modprobe nvidia; dmesg | grep -i nvidia | tail -4")
     r["home"] = home()
+    r["storage"] = sh("lsblk -nrbo NAME,TYPE,FSTYPE,MOUNTPOINTS | grep -w /state; df -B1 --output=size /state | tail -1; "
+                      "lsblk -dnro FSTYPE /dev/disk/by-partlabel/HEXGENIE_STATE; ls /boot/first-start 2>&1")
+    # Filling the second slot is slow on purpose. Wait for it, then report how GRUB would choose next time.
+    until(lambda: (sh("systemctl show -p ActiveState --value troll-spare.service")[1] in ("inactive", "failed"), 1), 1500)
+    r["slots"] = sh("cat /proc/cmdline; grub-editenv /boot/grub/grubenv list; systemctl show -p Result --value troll-spare.service")
     r["failed"] = sh("systemctl --failed --no-legend --plain")
     r["extra_services"] = sh("systemctl list-units --no-legend --plain --state=active,activating hexgenie-sway.service systemd-networkd.service 'podman*'")
     r["firmware"] = sh("ls /lib/firmware/rtl_nic | grep 8125; ls /lib/firmware/mediatek | grep -i 7961")
     r["firefox"] = sh("firefox-esr --version")
     serial("HX_TROLL_PROOF:" + json.dumps(r))
     sh("rm -f /etc/hexgenie/never"); time.sleep(100)  # the host photographs the screen in this time
+    # The host asks for this with a line in the virtual PC's own description. It breaks the desktop in slot A for good.
+    if b"troll-break-a" in b"".join(p.read_bytes() for p in Path("/sys/firmware/dmi/entries").glob("11-*/raw")):
+        serial("HX_TROLL_BROKE_A:" + json.dumps(sh("debugfs -w -R 'rm /usr/bin/gnome-shell' "
+               "$(readlink -f /dev/disk/by-partlabel/HEXGENIE_ROOT_A); sync")))
     sh("systemctl poweroff")
 
 

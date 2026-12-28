@@ -1,0 +1,9 @@
+#!/bin/sh
+# Tools the first start needs before the system runs. cryptsetup and dm-crypt come from Debian's own cryptroot hook.
+case "$1" in prereqs) echo; exit 0 ;; esac
+. /usr/share/initramfs-tools/hook-functions
+# Own folder: busybox has a mke2fs of its own that makes the wrong kind of storage.
+copy_exec /usr/sbin/mke2fs /usr/lib/troll/mkfs.ext4
+copy_exec /usr/bin/grub-editenv /usr/lib/troll/grub-editenv
+copy_file config /etc/mke2fs.conf || true
+manual_add_modules dm_mod dm_crypt
