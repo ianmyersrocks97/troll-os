@@ -29,19 +29,32 @@ export default class Trollie {
         this._stop = new Gio.Cancellable();
         // On Wayland the minimized kiosk cannot focus itself. Only raise an existing
         // Home window when the user's Ask shortcut creates its one-shot flag.
-        const ask = Gio.File.new_for_path(GLib.build_filenamev(
-            [GLib.get_user_runtime_dir(), 'troll-home', 'kiosk-focus-intent']));
+        const runtime = Gio.File.new_for_path(GLib.build_filenamev(
+            [GLib.get_user_runtime_dir(), 'troll-home']));
         try {
-            this._ask = ask.monitor_file(Gio.FileMonitorFlags.NONE, this._stop);
+            this._ask = runtime.monitor_directory(Gio.FileMonitorFlags.NONE, this._stop);
         } catch {
             console.warn('Ask Trollie cannot follow the shortcut. Use Super+Home to return.');
         }
-        this._ask?.connect('changed', (_monitor, _file, _other, event) => {
+        this._ask?.connect('changed', (_monitor, file, _other, event) => {
             if (event !== Gio.FileMonitorEvent.CREATED || Main.sessionMode.isLocked)
+                return;
+            const name = file.get_basename();
+            // A successful picker launch may target an existing window on another
+            // workspace. Never execute an entry or read a file from this event.
+            const selected = /^present-([A-Za-z0-9][A-Za-z0-9._-]{0,200}\.desktop)-[a-z0-9_]+$/.exec(name);
+            if (selected) {
+                const app = Shell.AppSystem.get_default().lookup_app(selected[1]);
+                const window = app?.get_windows().find(w => !w.get_transient_for());
+                if (window)
+                    Main.activateWindow(window);
+                return;
+            }
+            if (name !== 'kiosk-focus-intent')
                 return;
             // A service restart recreates the runtime directory. Ignore directory
             // notifications and never follow a link in place of a shortcut flag.
-            if (ask.query_file_type(Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, this._stop) !== Gio.FileType.REGULAR)
+            if (file.query_file_type(Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, this._stop) !== Gio.FileType.REGULAR)
                 return;
             const app = Shell.AppSystem.get_default().lookup_app('troll-home.desktop');
             const home = app?.get_windows().find(w => !w.get_transient_for());

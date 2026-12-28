@@ -159,11 +159,13 @@ print(json.dumps([k.STATE_FILE, k.RELOAD_FLAG, k.INTENT_FOCUS_FLAG, k.READY_FILE
         rows = [types.SimpleNamespace(app={"id": i, "name": n}) for i, n in
                 (("n.desktop", "Nvidia Settings"), ("s.desktop", "Settings"), ("bad.desktop", "Broken"))]
         window._apps_list.get_children.return_value = rows
-        for text in ("", "zzz", "settings"):
-            window._apps_find.get_text.return_value = text
-            window._open_first()
-        self.assertEqual((asked, len(closed)), (["open s.desktop"], 1))
-        window._open_app(rows[2].app)
+        with patch.object(home.tempfile, "NamedTemporaryFile") as present:
+            for text in ("", "zzz", "settings"):
+                window._apps_find.get_text.return_value = text
+                window._open_first()
+            self.assertEqual((asked, len(closed)), (["open s.desktop"], 1))
+            window._open_app(rows[2].app)
+            present.assert_called_once_with(dir=os.path.join("/", "troll-home"), prefix="present-s.desktop-")
         self.assertEqual(len(closed), 1, "a failed app keeps the page and says so")
         parent.iconify.assert_called_once_with()
 
