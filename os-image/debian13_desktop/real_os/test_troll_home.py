@@ -17,6 +17,7 @@ import threading
 import time
 import types
 import unittest
+from unittest.mock import patch
 import zlib
 from pathlib import Path
 
@@ -448,6 +449,7 @@ class Verdict(unittest.TestCase):
                 "flight_at_start": [0, "9 first" if later else "0 "], "flight_at_end": [0, "9 first" if later else "7 first"],
                 "kept_on": ["/dev/mapper/troll-state"] * 4}
 
+    @patch.dict(os.environ, HX_LOCAL_TOOLS="")
     def test_update_verdict(self):
         import build
         failed = lambda *u: [k for k, v in build.update_checks([{"update": x} for x in u]).items() if not v]
@@ -476,6 +478,26 @@ class Verdict(unittest.TestCase):
                             (dict(flight_at_start=[0, "1 other"]), "flight_record_kept")):
             self.assertEqual(failed(good[0], {**good[1], **late}), [check], "it has to come from the start before")
         self.assertEqual(failed(good[0]), ["tuning_setting_kept", "flight_record_kept"], "one start proves nothing about a restart")
+
+    @patch.dict(os.environ, HX_LOCAL_TOOLS="resources-speech")
+    def test_private_voice_requires_pack_and_both_jobs_on_every_boot(self):
+        import build
+        runs = [{"update": self.update(later)} for later in (False, True)]
+        def passed():
+            return build.update_checks(runs)["offline_voice_in_the_core"]
+
+        self.assertFalse(passed())
+        for item in runs:
+            item["update"]["speech"] = {"pack": {"ready": True, "engine": "debian-pocketsphinx-en-us"},
+                                       "HIVE-334": True, "HIVE-408": True}
+        self.assertTrue(passed())
+        for item in runs:
+            record = item["update"]["speech"]
+            for key in ("pack", "HIVE-334", "HIVE-408"):
+                with self.subTest(key=key), patch.dict(record, {key: False}):
+                    self.assertFalse(passed())
+            with patch.dict(record["pack"], engine="another recognizer"):
+                self.assertFalse(passed())
 
     def test_door_verdict(self):
         import build
