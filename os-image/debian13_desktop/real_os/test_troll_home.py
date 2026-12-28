@@ -445,6 +445,7 @@ class Verdict(unittest.TestCase):
                          **{n: ["1", f"/usr/lib/hexgenie/vendor/{n}/__init__.py"] for n in self.LIBS}},
                 "tuning": {"paused_at_start": later, "saved": None if later else True, "paused": True, "message": "Self-tuning is paused."},
                 "rows": dict(build.WAITING),
+                "code_memory": True,
                 "ability": {"state": "done", "output": '{"clearance": 1.5, "text_fits": true}'},
                 "scout": {"status": "planned", "says": "Look for new models on huggingface.co.", "seconds": 1},
                 "page_scout": "Say or type: look for new models WHAT I AM LOOKING FOR Punctuation",
@@ -464,6 +465,7 @@ class Verdict(unittest.TestCase):
         breaks = {
             "new_libraries_in_the_core": lambda u: u["libs"].update(onnx=["1", "/usr/lib/python3/dist-packages/onnx/__init__.py"]),
             "new_ability_runs": lambda u: u["ability"].update(output='{"clearance": 1.5, "text_fits": false}'),
+            "code_map_across_boots": lambda u: u.pop("code_memory"),
             "all_new_abilities_run_their_example": lambda u: u["rows"].update({"HIVE-650": "OSError()"}),
             "self_tuning_page_open": lambda u: u.update(page_tuning="Looking"),
             "scout_page_open": lambda u: u.update(page_scout=u["page_scout"] + " The AI core has no internet on purpose"),

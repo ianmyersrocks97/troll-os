@@ -404,6 +404,35 @@ def replay_examples():
     return bad
 
 
+def code_memory(first):
+    """Disposable test profile. Read the first boot's map again after reboot."""
+    def ask(text, expected, files=None):
+        body = {"text": text}
+        if files:
+            body["input_files"] = [{"name": name, "b64": base64.b64encode(data).decode()} for name, data in files.items()]
+        plan = core("POST", "/api/comp/intent/" + ("compose" if files else "plan"), body)
+        if (plan.get("status") != "planned" or plan.get("requires_approval") is not True
+                or not plan.get("why_line", "").startswith(expected)):
+            raise RuntimeError("Wrong code plan")
+        job = core("POST", "/api/comp/intent/confirm", {
+            "proposal_id": plan["t2_proposal"]["id"], "plan_sha256": plan["plan_sha256"],
+            "input_modality": "keyboard"})["task_id"]
+        path = f"/api/comp/intent/jobs/{job}"
+        task = until(lambda: ((row := core("GET", path)["task"])["state"] not in ("queued", "running"), row), 300)
+        if task["state"] != "done" or task["summary"]["engine"] != "code_memory":
+            raise RuntimeError("Code query failed")
+        return core("GET", path + "/output")
+
+    if first:
+        report = ask("Hey Trollie, map this codebase real quick", "Show the code map", {
+            "pay.py": b"def charge():\n    return 2\n\ndef checkout():\n    return charge()\n",
+            "main.py": b"from pay import checkout\n\ndef buy():\n    return checkout()\n"})
+        if "checkout → charge" not in report:
+            return False
+    result = ask("What breaks if I change charge?", "Trace direct and indirect callers")
+    return "Called by   checkout" in result and "2 hops   buy" in result
+
+
 def ability():
     t = time.monotonic()
     plan = core("POST", "/api/comp/intent/compose", {"text": "Place the room label inside this outline", "input_files": [
@@ -863,6 +892,7 @@ def update(first):
             step("door", door)
     step("tuning", tuning)
     step("ability", ability)
+    step("code_memory", lambda: code_memory(first))
     step("scout", scout)
     step("page_tuning", lambda: kiosk_page("self-tuning", "s e l f t u n e", "hgSelfTuneBody", "What I may tune"))
     step("page_scout", lambda: kiosk_page("model-scout", "s c o u t", "hgScoutBody", "What I am looking for"))

@@ -52,7 +52,7 @@ def test_code_folder_private_snapshot_and_review(context):
     assert post[:2] == ("POST", "/api/comp/intent/compose")
     payload, = post[2]["input_files"]
     assert payload["name"] == "project-skipped-14.zip"
-    assert payload["name"] in plan.message
+    assert "14 entries skipped" in plan.message and payload["name"] not in plan.message
     with zipfile.ZipFile(io.BytesIO(base64.b64decode(payload["b64"]))) as snapshot:
         assert snapshot.namelist() == ["app.ts", "src/feature.py"]
         assert snapshot.read("app.ts") == b"function green(){}"

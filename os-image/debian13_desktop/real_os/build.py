@@ -337,6 +337,7 @@ def update_checks(proofs):
         "new_libraries_in_the_core": every(libs),
         **({"offline_voice_in_the_core": every(speech)} if os.environ.get("HX_LOCAL_TOOLS") else {}),
         "new_ability_runs": every(label),
+        "code_map_across_boots": len(U) > 1 and every(lambda u: u.get("code_memory") is True),
         "all_new_abilities_run_their_example": bool(U) and U[0].get("rows") == WAITING,
         "self_tuning_page_open": every(lambda u: shows(u, "page_tuning", "Self-tuning is paused", "What I may tune")),
         "scout_page_open": every(lambda u: shows(u, "page_scout", look, "What I am looking for", "Punctuat")
