@@ -1,6 +1,6 @@
 """What Troll OS is missing a model for, read from the live catalog. There is no second list.
 
-A need is a catalog row that says it needs an AI model, or a pinned model already
+A need is a catalog row that says it needs an AI model (NEEDS A KEPT MODEL once its ability is built), or a pinned model already
 in use that the flight recorder shows failing or running slowly. The search words
 come from the catalog's own sentence, so nothing a user typed can reach them.
 """
@@ -14,7 +14,7 @@ from pathlib import Path
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P2"
 PINS = Path(__file__).resolve().parents[2] / "pins.yaml"
-_REASON = re.compile(r"NOT READY: needs an AI model that is not installed: (?:an? )?(?P<what>.+?)\. Size:")
+_REASON = re.compile(r"(?:NOT READY: needs an AI model that is not installed|NEEDS A KEPT MODEL): (?:an? )?(?P<what>.+?)\. Size:")
 _NAMED = re.compile(r"(?: such as |\s*\()(?P<name>[^()]+)")
 _ADDS = re.compile(r"It would add (?P<adds>.+?)\.?$")
 # General vocabulary: how a catalog phrase is filed on the public model site, and one word to search with.

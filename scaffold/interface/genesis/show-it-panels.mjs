@@ -121,7 +121,7 @@ export function createScoutPanel(api){
         ...(d.can_keep?[step('Keep it','keep it',[d.trial.repo],'Keep '+d.trial.repo)]:[])))
     }
     out.push(h('Kept'))
-    if(d.in_use?.length)out.push(...d.in_use.map(m=>card(strong(m.repo),quiet('For: '+m.title+' · '+m.size+' · '+m.licence),
+    if(d.in_use?.length)out.push(...d.in_use.map(m=>card(strong(m.repo),quiet('For: '+m.title+' · '+m.size+' · '+m.licence),p(m.use),
       ...(m.repo===d.can_remove?[step('Remove it','remove that model',[m.repo],'Remove '+m.repo)]:[]))))
     else out.push(quiet('No model from the Scout is kept.'))
     out.push(h('Suggestions'))
@@ -146,7 +146,7 @@ export function createScoutPanel(api){
       clearTimeout(timer);self.clearAsk?.()
       return view.panel(
         p('I look for models that could fill a gap in Troll OS. Every step asks you first. Downloading and testing are one step.'),
-        p('Keeping a model only saves the choice. It does not connect the model to its ability yet.'),
+        p('Keeping a model saves the choice. Under Kept, each model says if its ability is connected to it.'),
         ...(self.live()?[row(step('Look for new models','look for new models',[]))]:[]))
     },
     reset(){clearTimeout(timer);self.clearAsk?.();view.reset()},

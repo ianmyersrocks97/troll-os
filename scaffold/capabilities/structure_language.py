@@ -1,4 +1,4 @@
-"""Plain requests for PDF structure (686-690) and local page replays (656-660).
+"""Plain requests for PDF structure (686-690), local page replays (656-660) and a table in a picture (717).
 
 Whole-sentence matches only. Attached files supply data; their contents never choose a tool.
 Page replays use the defaults: every control, the input and output elements, and #events.
@@ -30,6 +30,7 @@ REQUESTS = {f"HIVE-{n}": row for n, row in {
     688: ("List the files embedded in this PDF", ("paper.pdf",)),
     689: ("Compare the form fields in old-form.pdf and new-form.pdf", ("old-form.pdf", "new-form.pdf")),
     690: ("Check this PDF for conflicting metadata", ("memo.pdf",)),
+    717: ("Rebuild the table in this picture", ("table.png",)),
 }.items()}
 
 
@@ -69,6 +70,12 @@ def parse(words, names):
         return 659, {"page": _page(list(found.values())), "path": path}
     if match(r"audit the (?:light and dark|dark and light) themes (?:of|on) this page"):
         return 660, {"page": _page(names)}
+
+    # A screen capture needs the permission sentence at the end; the coordinator checks it.
+    if match(r"rebuild (?:the |this )?table(?: structure)?(?: (?:in|from|of) (?:this|the) (?:picture|image|photo|table|"
+             r"screen[ -]?(?:shot|capture|grab)))?(?:[,;]? i have permission to use (?:the|this) "
+             r"(?:image|screen[ -]?(?:shot|capture|grab)|file))?"):
+        return 717, {"image": _one(names, (".png", ".jpg", ".jpeg"), "PNG or JPG picture of one table")}
 
     pdf = ("PDF", "file")
     if m := match(r"(?:find|look up) printed page ([A-Za-z0-9\-]{1,30}) in this pdf"):

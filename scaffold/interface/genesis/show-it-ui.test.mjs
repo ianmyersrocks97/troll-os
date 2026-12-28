@@ -48,7 +48,7 @@ test('scout: the empty state says so and opening the page only reads',async()=>{
   const {root,calls}=await open(createScoutPanel,scout({showScout:async()=>EMPTY}))
   assert.match(root.text,/I have not looked yet/)
   assert.match(root.text,/No model from the Scout is kept/)
-  assert.match(root.text,/does not connect the model to its ability yet/)
+  assert.match(root.text,/each model says if its ability is connected/)
   assert.ok(root.text.includes('Punctuation')&&!has(root,'Yes')&&!has(root,'Keep it')&&!has(root,'Remove it'))
   assert.deepEqual(calls.map(c=>c[0]),['showScout'])
 })
@@ -94,9 +94,11 @@ test('scout: a changed list or a left page takes the yes away',async()=>{
 })
 test('scout: keep and remove each ask on their own',async()=>{
   const state={...FOUND,trial:{title:'Punctuation',repo:'maker/punct',passed:true,why:'It got 5 of 5 right.'},can_keep:true,
-    in_use:[{title:'Names',repo:'maker/ner',licence:'MIT',size:'1 MB'}],can_remove:'maker/ner'}
+    in_use:[{title:'Names',repo:'maker/ner',licence:'MIT',size:'1 MB',use:'Kept, but not connected: its ability does not use it yet.'},
+      {title:'Tables',repo:'maker/grid',licence:'MIT',size:'1 MB',use:'Connected: this ability uses it.'}],can_remove:'maker/ner'}
   const says={'keep it':'Keep maker/punct.','remove that model':'Remove maker/ner.'}
   const {root,sent}=await open(createScoutPanel,scout({showScout:async()=>state,planIntent:async t=>planned(says[t])}))
+  assert.ok(root.text.includes('not connected: its ability')&&root.text.includes('Connected: this ability uses it.'))
   await press(root,'Keep it');await press(root,'Remove it')
   assert.deepEqual(sent('planIntent').map(c=>c[1]),['keep it','remove that model'])
   assert.ok(root.text.includes('Remove maker/ner.')&&!root.text.includes('Keep maker/punct.')&&root.all('BUTTON').filter(b=>b.text==='Yes').length===1)

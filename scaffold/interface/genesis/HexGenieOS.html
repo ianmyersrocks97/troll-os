@@ -26935,7 +26935,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			if (d.problem) out.push(p(d.problem));
 			if (d.trial) out.push(h("Last test"), card(strong(d.trial.repo), quiet("For: " + d.trial.title), p((d.trial.passed ? "Passed. " : "Did not pass. ") + d.trial.why), ...d.can_keep ? [step("Keep it", "keep it", [d.trial.repo], "Keep " + d.trial.repo)] : []));
 			out.push(h("Kept"));
-			if (d.in_use?.length) out.push(...d.in_use.map((m) => card(strong(m.repo), quiet("For: " + m.title + " · " + m.size + " · " + m.licence), ...m.repo === d.can_remove ? [step("Remove it", "remove that model", [m.repo], "Remove " + m.repo)] : [])));
+			if (d.in_use?.length) out.push(...d.in_use.map((m) => card(strong(m.repo), quiet("For: " + m.title + " · " + m.size + " · " + m.licence), p(m.use), ...m.repo === d.can_remove ? [step("Remove it", "remove that model", [m.repo], "Remove " + m.repo)] : [])));
 			else out.push(quiet("No model from the Scout is kept."));
 			out.push(h("Suggestions"));
 			if (d.at) out.push(quiet("From the search on " + String(d.at).slice(0, 10) + ". Finding a model does not mean it works."));
@@ -26959,7 +26959,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			panel() {
 				clearTimeout(timer);
 				self.clearAsk?.();
-				return view.panel(p("I look for models that could fill a gap in Troll OS. Every step asks you first. Downloading and testing are one step."), p("Keeping a model only saves the choice. It does not connect the model to its ability yet."), ...self.live() ? [row(step("Look for new models", "look for new models", []))] : []);
+				return view.panel(p("I look for models that could fill a gap in Troll OS. Every step asks you first. Downloading and testing are one step."), p("Keeping a model saves the choice. Under Kept, each model says if its ability is connected to it."), ...self.live() ? [row(step("Look for new models", "look for new models", []))] : []);
 			},
 			reset() {
 				clearTimeout(timer);
