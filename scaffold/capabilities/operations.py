@@ -24,7 +24,7 @@ _PACKS = (
     "planning", "run_history", "onnx_tuning", "router_checks",
     "recording_checks", "signal_timing", "listening",
     "room_scan", "visual_measure", "mesh_props", "pdf_structure", "web_replay",
-    "camera_calibration", "font_grid", "plane_geometry", "table_reader", "kept_text",
+    "camera_calibration", "font_grid", "plane_geometry", "table_reader", "kept_text", "kept_images",
 )
 
 
