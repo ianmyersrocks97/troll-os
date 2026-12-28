@@ -9,6 +9,14 @@ fail() { echo "HX_BUILD_FAIL:{\"step\":\"${CUR:-?}\",\"line\":$1}" > /dev/consol
   sync; echo o > /proc/sysrq-trigger; sleep 30; }
 trap 'fail $LINENO' ERR
 
+# A real image has no account, no password and no automatic login. The person makes their own.
+nobody_yet() {
+  ! awk -F: '$3 >= 1000 && $3 < 60000 { found = 1 } END { exit !found }' "$1/etc/passwd" || { echo "a person's account is in the image"; return 1; }
+  ! awk -F: '$2 !~ /^[!*]/ { found = 1 } END { exit !found }' "$1/etc/shadow" || { echo "an account in the image has a password, or needs none"; return 1; }
+  ! grep -rqiE '^[[:space:]]*(Automatic|Timed)Login(Enable)?[[:space:]]*=[[:space:]]*[^f[:space:]]' "$1/etc/gdm3" || { echo "someone is logged in automatically"; return 1; }
+  [ ! -e "$1/usr/libexec/hexgenie/test" ] || { echo "test tools are in the image"; return 1; }
+}
+
 mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t devtmpfs devtmpfs /dev || true
 mkdir -p /dev/pts /run /tmp /payload /t; mount -t tmpfs tmpfs /run; mount -t tmpfs tmpfs /tmp
 for m in virtio_pci virtio_blk ext4 vfat nls_cp437 nls_ascii; do modprobe $m || true; done
@@ -22,8 +30,9 @@ export LD_LIBRARY_PATH=/opt/hx/usr/lib/x86_64-linux-gnu PATH=/opt/hx/usr/sbin:/o
 
 step partition
 read -r ROOT_MIB STATE_MIB < /payload/sizes
+FIRST=HEXGENIE_BIOS; [ ! -f /payload/proof ] || FIRST=TROLL_TEST_ONLY  # the installer refuses an image with this name
 sgdisk --zap-all /dev/vda >/dev/null
-sgdisk -a 2048 -n1:2048:+2M -t1:ef02 -c1:HEXGENIE_BIOS -n2:0:+512M -t2:8300 -c2:HEXGENIE_BOOT \
+sgdisk -a 2048 -n1:2048:+2M -t1:ef02 -c1:$FIRST -n2:0:+512M -t2:8300 -c2:HEXGENIE_BOOT \
   -n3:0:+${ROOT_MIB}M -t3:8300 -c3:HEXGENIE_ROOT_A -n4:0:+${ROOT_MIB}M -t4:8300 -c4:HEXGENIE_ROOT_B \
   -n6:0:+512M -t6:ef00 -c6:HEXGENIE_ESP -n5:0:+${STATE_MIB}M -t5:8300 -c5:HEXGENIE_STATE /dev/vda >/dev/null
 blockdev --rereadpt /dev/vda; sleep 1
@@ -71,7 +80,7 @@ echo troll > /t/etc/hostname
 grep -q '127.0.1.1' /t/etc/hosts 2>/dev/null || printf '127.0.0.1 localhost\n127.0.1.1 troll\n::1 localhost\n' > /t/etc/hosts
 echo LANG=C.UTF-8 > /t/etc/default/locale
 ln -sf /run/NetworkManager/resolv.conf /t/etc/resolv.conf
-chmod 755 /t/etc/initramfs-tools/scripts/local-bottom/hexgenie-state
+chmod 755 /t/etc/initramfs-tools/scripts/local-bottom/hexgenie-state /t/etc/initramfs-tools/hooks/troll-first
 chroot /t systemctl set-default graphical.target
 chroot /t systemctl mask cups-browsed.service avahi-daemon.service avahi-daemon.socket NetworkManager-wait-online.service \
   podman.socket podman.service ssl-cert.service systemd-firstboot.service apt-daily.timer apt-daily-upgrade.timer \
@@ -85,7 +94,7 @@ chroot /t systemctl disable systemd-networkd.service systemd-networkd.socket sys
 chroot /t systemctl disable hexgenie-sway.service 2>/dev/null || true
 chroot /t systemctl enable NetworkManager.service bluetooth.service nftables.service systemd-timesyncd.service gdm3.service \
   hexgenie-apparmor-load.service hexgenie-coordinator.service hexgenie-host-policy.service troll-health.service \
-  troll-door.service troll-door.path
+  troll-door.service troll-door.path troll-accounts.service troll-spare.service
 # Trollie opens after login, for every person. GNOME runs underneath.
 chroot /t systemctl --global enable troll-home.service troll-open.socket
 chroot /t dconf update
@@ -97,9 +106,11 @@ GREETER=/t/etc/gdm3/greeter.dconf-defaults
 sed -i -e "s|^logo=.*|logo='/usr/share/troll-os/login-logo.png'|" -e "s|^# sleep-inactive-ac-type=.*|sleep-inactive-ac-type='nothing'|" $GREETER
 [ "$(grep -cE "^(logo='/usr/share/troll-os/|sleep-inactive-ac-type='nothing')" $GREETER)" = 2 ]
 if [ -f /payload/proof ]; then
-  chroot /t useradd -M -d /home/trolltest -s /bin/bash -G video,audio trolltest
-  chroot /t useradd -M -d /nonexistent -s /bin/sh trollother  # a second person, who must not get in
+  chroot /t useradd -p '*' -M -d /home/trolltest -s /bin/bash -G video,audio trolltest
+  chroot /t useradd -p '*' -M -d /nonexistent -s /bin/sh trollother  # a second person, who must not get in
   chroot /t systemctl enable troll-proof.service troll-proof-home.service
+else
+  nobody_yet /t > /tmp/log
 fi
 chroot /t apparmor_parser -Q -K /etc/apparmor.d/hexgenie-coordinator /etc/apparmor.d/hexgenie-sway /etc/apparmor.d/hexgenie-hosted
 
@@ -110,6 +121,8 @@ umount /t/var/tmp
 chroot /t lsinitramfs /boot/initrd.img-$KVER > /tmp/initrd
 for m in nvme ahci uas usb-storage xhci-pci overlay; do grep -q "/$m\.ko" /tmp/initrd || { echo "missing $m" > /tmp/log; false; }; done
 grep -q local-bottom/hexgenie-state /tmp/initrd
+for f in sbin/cryptsetup lib/troll/mkfs.ext4 lib/troll/grub-editenv; do grep -q "/$f$" /tmp/initrd || { echo "missing $f" > /tmp/log; false; }; done
+grep -q '/dm-crypt\.ko' /tmp/initrd
 rm -f /t/usr/sbin/policy-rc.d
 for b in py3compile py3clean; do rm -f /t/usr/bin/$b; chroot /t dpkg-divert --local --rename --remove /usr/bin/$b >/dev/null; done
 chroot /t apt-get clean; rm -rf /t/var/lib/apt/lists/* /t/var/cache/apt/*.bin; : > /t/etc/apt/sources.list
@@ -122,7 +135,7 @@ step boot
 mount /dev/vda2 /mnt; mkdir -p /mnt/grub; cp /t/boot/grub/grub.cfg /mnt/grub/grub.cfg
 chroot /t grub-editenv - create >/dev/null 2>&1 || true
 cp /t/usr/bin/grub-editenv /tmp/; chroot /t sh -c 'grub-editenv /tmp/env create; grub-editenv /tmp/env set ORDER="A B" A_OK=1 B_OK=0 A_TRY=0 B_TRY=0'
-cp /t/tmp/env /mnt/grub/grubenv; umount /mnt
+cp /t/tmp/env /mnt/grub/grubenv; touch /mnt/first-start; umount /mnt
 mount -t vfat /dev/vda6 /mnt
 UUID=$(blkid -s UUID -o value /dev/vda2); [[ "$UUID" =~ ^[0-9a-f-]{36}$ ]]
 for d in /mnt/EFI/BOOT /mnt/EFI/debian; do

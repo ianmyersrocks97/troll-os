@@ -1,7 +1,13 @@
 """Build and test the real-PC Troll OS disk in WSL. Only writes ordinary files under ~/hx-real-os.
 
   python3 build.py build [--proof]   # --proof adds a test login and self-report; never put that one on a PC
-  python3 build.py boot              # start the proof disk twice as a UEFI PC with an NVMe drive and a network
+  python3 build.py boot              # put the proof image on a pretend NVMe drive, start it twice as a UEFI PC
+  python3 build.py prove usb         # 500 GB USB drive, Windows drive first, locked files, wrong passphrase, slot A breaks
+  python3 build.py prove power-cut   # power lost while storage is made and while the second slot is filled
+  python3 build.py prove welcome     # needs a real image (no --proof): nobody has an account, the welcome screens open
+
+Every start uses a throwaway layer over the image, so the image itself never changes. The layer grows by about the size
+of one system copy; the run stops by itself if D: falls under 5 GB.
 """
 from __future__ import annotations
 
@@ -100,7 +106,8 @@ def build(proof):
     img.unlink(); initrd.unlink()
     res = disk.marker(log, "HX_BUILD:")
     ok = bool(res and res["pass"] and not res["not_installed"] and rc == 0)
-    print(json.dumps(dict(ok=ok, proof=proof, wall=wall, result=res, fail=disk.marker(log, "HX_BUILD_FAIL:"), err=err,
+    digest = sha256_file(RAW) if ok and not proof else None  # what the installer asks for
+    print(json.dumps(dict(ok=ok, proof=proof, sha256=digest, wall=wall, result=res, fail=disk.marker(log, "HX_BUILD_FAIL:"), err=err,
                           disk_gb=round(RAW.stat().st_blocks * 512 / 1e9, 1))))
     if not ok:
         print(log[-3000:])
@@ -173,56 +180,210 @@ def home_checks(d):
     }
 
 
-def boot():
+def qemu_tool(tool, *args):
+    subprocess.run([str(disk.QROOT / "usr/bin" / tool), *map(str, args)], env=disk.QENV, check=True, stdout=subprocess.DEVNULL)
+
+
+def installed(size, image=None, work=None):
+    """The image as the Windows installer leaves it on a drive of this size. The partition table is made by the
+    installer's own code; the rest is a layer over the image, because a full copy would not fit on D:."""
+    image, work = image or RAW, work or WORK
+    target, head, tail = work / "target.qcow2", work / "head.bin", work / "tail.bin"
+    with image.open("rb") as f:
+        head.write_bytes(f.read(1 << 20))
+    win = lambda p: subprocess.run(["wslpath", "-w", str(p)], capture_output=True, text=True, check=True).stdout.strip().replace("'", "''")
+    subprocess.run(["/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
+                    f"$ErrorActionPreference='Stop'; . '{win(HERE / 'install/Install-TrollOS.ps1')}'; $h=[IO.File]::ReadAllBytes('{win(head)}'); "
+                    f"$t=[TrollDisk]::Grow($h,{size}); [IO.File]::WriteAllBytes('{win(head)}',$h); [IO.File]::WriteAllBytes('{win(work)}\\tail.bin',$t)"],
+                   check=True, stdin=subprocess.DEVNULL, timeout=120)
+    target.unlink(missing_ok=True)
+    qemu_tool("qemu-img", "create", "-q", "-f", "qcow2", "-F", "raw", "-b", image, target, size)
+    qemu_tool("qemu-io", "-f", "qcow2", "-c", f"write -s {head} 0 {1 << 20}",
+              "-c", f"write -s {tail} {size - tail.stat().st_size} {tail.stat().st_size}", target)
+    head.unlink(); tail.unlink()
+    return target
+
+
+def windows_drive():
+    """A small drive laid out like a Windows one. It is attached first and must stay the same to the last byte."""
+    path = WORK / "other-drive.raw"
+    path.unlink(missing_ok=True)
+    with path.open("wb") as f:
+        f.truncate(256 * disk.MIB)
+    subprocess.run(["/usr/sbin/sgdisk", "-n1:2048:+50M", "-t1:ef00", "-n2:0:+16M", "-t2:0c01", "-n3:0:+128M", "-t3:0700",
+                    "-n4:0:0", "-t4:2700", str(path)], check=True, stdout=subprocess.DEVNULL)
+    with path.open("r+b") as f:
+        for at in (1, 51, 67, 195):
+            f.seek(at * disk.MIB); f.write(b"\xebR\x90NTFS    " + os.urandom(1 << 20))
+    return path
+
+
+PASSPHRASE, WRONG = "troll test lock", "troll test luck"
+typed = lambda text: " ".join("spc" if c == " " else c for c in text) + " ret"
+LOCK = {"choose": ["1 ret"], "new_passphrase": [typed(PASSPHRASE)], "again": [typed(PASSPHRASE)], "passphrase": [typed(PASSPHRASE)]}
+OPEN = {"choose": ["2 ret"]}
+
+
+def start(name, target, other, bus="nvme", answers=LOCK, cut=None, smbios=None, welcome=False):
+    """One start of the pretend PC. answers: what to type at each first-start question. cut: (line, seconds) pulls the plug."""
+    serial, mon, screen = WORK / f"{name}.log", WORK / "qmp", WORK / f"{name}.ppm"
+    for f in (serial, mon, screen):
+        f.unlink(missing_ok=True)
+    argv = disk.qemu_base(serial, 6144)
+    i = argv.index("-nic"); argv[i:i + 2] = []
+    argv[argv.index("-machine") + 1] = "q35,accel=kvm"
+    argv += ["-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={WORK}/OVMF_CODE_4M.fd",
+             "-drive", f"if=pflash,format=raw,unit=1,file={WORK}/OVMF_VARS_4M.fd",
+             # the other drive comes FIRST, so "first disk" assumptions fail this test
+             "-drive", f"file={other},format=raw,if=none,id=win", "-device", "ide-hd,drive=win", "-device", "qemu-xhci",
+             # writethrough: what the guest was told is saved really is saved when the plug is pulled
+             "-drive", f"file={target},format=qcow2,if=none,id=os,cache={'writethrough' if cut else 'unsafe'},discard=unmap",
+             "-device", {"nvme": "nvme", "usb": "usb-storage"}[bus] + ",drive=os,serial=TROLL1,bootindex=0",
+             "-device", "VGA,xres=1280,yres=800,edid=on", "-device", "usb-kbd", "-device", "usb-tablet",
+             "-netdev", "user,id=n", "-device", "e1000,netdev=n,romfile=", "-qmp", f"unix:{mon},server=on,wait=off"]
+    if smbios:
+        argv += ["-smbios", "type=11,value=" + smbios]
+    t = time.monotonic()
+    p = subprocess.Popen(argv, env=disk.QENV, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=(WORK / "qemu.err").open("w"))
+    shot, shot_at, picture_after, pressed, asked, was_cut, full = False, 0, None, 0, 0, False, False
+    log = ""
+    while p.poll() is None and time.monotonic() - t < 3000:
+        time.sleep(1 if cut else 3)
+        log = serial.read_text("utf8", "replace") if serial.exists() else ""
+        if shutil.disk_usage("/mnt/d").free < 5e9:
+            full = True
+            break
+        first = re.findall(r"(?m)^HX_TROLL_FIRST:(\w+)\r?$", log)
+        for k, mark in list(enumerate(first))[asked:]:
+            lines = answers.get(mark)
+            if lines:
+                time.sleep(1)
+                for press in keys(lines[min(first[:k].count(mark), len(lines) - 1)]):
+                    qmp(mon, press); time.sleep(0.2)
+        asked = len(first)
+        if cut and re.search(r"(?m)^" + cut[0], log):
+            time.sleep(cut[1]); was_cut = True
+            break
+        lines = re.findall(r"(?m)^HX_TROLL_KEY:([a-z0-9_+ ]+)\r?$", log)
+        for line in lines[pressed:]:
+            for press in keys(line):
+                qmp(mon, press); time.sleep(0.4)
+        pressed = len(lines)
+        if ("HX_TROLL_HEALTH:" if welcome else "HX_TROLL_PROOF:") in log and not shot:
+            shot_at = shot_at or time.monotonic()
+            qmp(mon, {"execute": "screendump", "arguments": {"filename": str(screen)}})
+            time.sleep(1)
+            if colours(screen) > 50:
+                shot, picture_after = True, round(time.monotonic() - t)
+            elif time.monotonic() - shot_at > 80:
+                shot = True
+        if welcome and shot and "HX_TROLL_SPARE:" in log:
+            break
+    timed_out = p.poll() is None and not (was_cut or full or welcome and shot)
+    if timed_out:
+        qmp(mon, {"execute": "screendump", "arguments": {"filename": str(screen)}}); time.sleep(1)
+    if p.poll() is None:
+        p.kill()  # for a cut this is the plug being pulled
+    p.wait()
+    need(not full, "D: fell under 5 GB free, stopped")
+    log = serial.read_text("utf8", "replace")
+    return dict(name=name, seconds=round(time.monotonic() - t), timed_out=timed_out, cut=was_cut, picture_after=picture_after,
+                colours=colours(screen), first=re.findall(r"(?m)^HX_TROLL_FIRST:(\w+)\r?$", log),
+                health=disk.marker(log, "HX_TROLL_HEALTH:"), spare=disk.marker(log, "HX_TROLL_SPARE:"),
+                broke=disk.marker(log, "HX_TROLL_BROKE_A:"), proof=disk.marker(log, "HX_TROLL_PROOF:"))
+
+
+def val(d, k):
+    return d.get(k) or [None, ""]
+
+
+def healthy(r, slot="A"):
+    h = r["health"] or {}
+    return h.get("pass") is True and h.get("slot") == slot and not r["timed_out"]
+
+
+def spare_checks(r):
+    """After a healthy start both slots are ready, and the storage reaches the end of the drive."""
+    slots = val(r["proof"] or {}, "slots")[1]
+    return (r["spare"] or {}).get("pass") is True and all(x in slots.split() for x in ("A_OK=1", "B_OK=1", "A_TRY=0", "B_TRY=0", "success"))
+
+
+def usb_checks(runs, size, unchanged):
+    a, b, c, d = runs
+    store = val(a["proof"] or {}, "storage")[1].split()
+    kept = lambda r: (r["proof"] or {}).get("kept_from_last_start")
+    return {
+        "asked_before_anything_was_saved": a["first"] == ["choose", "new_passphrase", "again", "formatting", "ready"],
+        "healthy_from_usb": healthy(a) and healthy(b),
+        "files_are_locked": "crypto_LUKS" in store and "crypt" in store,
+        "storage_fills_the_drive": any(x.isdigit() and int(x) > (size - (2 * ROOT_MIB + 2048) * disk.MIB) * 0.97 for x in store),
+        "second_slot_filled": spare_checks(a),
+        "wrong_passphrase_opens_nothing": b["first"] == ["passphrase", "wrong", "passphrase"],
+        "files_kept": kept(a) is False and kept(b) is True and kept(d) is True,
+        "slot_a_broken": bool(b["broke"]) and (c["health"] or {}).get("slot") == "A" and (c["health"] or {}).get("pass") is False,
+        "restarted_by_itself": not c["timed_out"],
+        "slot_b_started": healthy(d, "B") and d["colours"] > 50,
+        "windows_drive_unchanged": unchanged,
+    }
+
+
+def cut_checks(runs, unchanged):
+    a, b, c = runs
+    return {
+        "cut_while_making_storage": a["cut"] and a["first"][-1:] == ["formatting"],
+        "asked_again_and_finished": b["first"] == ["choose", "new_passphrase", "again", "formatting", "ready"] and b["cut"],
+        "cut_while_filling_slot": b["cut"] and healthy(b) and b["spare"] is None,
+        "not_asked_a_third_time": c["first"] == ["passphrase"],
+        "healthy_after_both_cuts": healthy(c) and spare_checks(c),
+        "windows_drive_unchanged": unchanged,
+    }
+
+
+def welcome_checks(r, unchanged):
+    return {"healthy": healthy(r), "picture_on_screen": r["colours"] > 50, "not_a_test_image": r["proof"] is None,
+            "second_slot_filled": (r["spare"] or {}).get("pass") is True, "windows_drive_unchanged": unchanged}
+
+
+def report(name, checks, runs, **more):
+    (WORK / f"{name}-result.json").write_text(json.dumps(dict(checks=checks, runs=runs, **more), indent=1))
+    print(json.dumps(checks, indent=1)); print(json.dumps(runs, indent=1)[:14000])
+    return 0 if all(checks.values()) else 1
+
+
+def prove(what):
     os.environ.setdefault("HX_BUILD_SLOT", "")
     kvm_runner.WORK = WORK
     fw = kvm_runner.firmware_files()
-    other = WORK / "other-drive.raw"
-    other.write_bytes(b"pretend Windows drive" + os.urandom(1 << 20)); before = sha256_file(other)
-    base = [a for a in disk.qemu_base(WORK / "x", 6144)]
-    i = base.index("-nic"); base[i:i + 2] = []
-    base[base.index("-machine") + 1] = "q35,accel=kvm"
-    runs = []
-    for n in (1, 2):
-        serial, mon = WORK / f"boot{n}.log", WORK / f"qmp{n}"
-        mon.unlink(missing_ok=True); serial.unlink(missing_ok=True); (WORK / f"screen{n}.ppm").unlink(missing_ok=True)
-        argv = list(base); argv[argv.index("-serial") + 1] = f"file:{serial}"
-        argv += ["-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={WORK}/OVMF_CODE_4M.fd",
-                 "-drive", f"if=pflash,format=raw,unit=1,file={WORK}/OVMF_VARS_4M.fd",
-                 # the other drive comes FIRST, so "first disk" assumptions fail this test
-                 "-drive", f"file={other},format=raw,if=none,id=win", "-device", "ide-hd,drive=win",
-                 "-drive", f"file={RAW},format=raw,if=none,id=os,cache=unsafe,discard=unmap", "-device", "nvme,drive=os,serial=TROLL1,bootindex=0",
-                 "-device", "VGA,xres=1280,yres=800,edid=on", "-device", "qemu-xhci", "-device", "usb-kbd", "-device", "usb-tablet",
-                 "-netdev", "user,id=n", "-device", "e1000,netdev=n,romfile=", "-qmp", f"unix:{mon},server=on,wait=off"]
-        t = time.monotonic()
-        p = subprocess.Popen(argv, env=disk.QENV, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=(WORK / "qemu.err").open("w"))
-        shot, shot_at, picture_after, pressed = False, 0, None, 0
-        while p.poll() is None and time.monotonic() - t < 1500:
-            time.sleep(3)
-            log = serial.read_text("utf8", "replace") if serial.exists() else ""
-            asked = re.findall(r"(?m)^HX_TROLL_KEY:([a-z0-9_+ ]+)\r?$", log)
-            for line in asked[pressed:]:
-                for press in keys(line):
-                    qmp(mon, press); time.sleep(0.4)
-            pressed = len(asked)
-            if "HX_TROLL_PROOF:" in log and not shot:
-                shot_at = shot_at or time.monotonic()
-                qmp(mon, {"execute": "screendump", "arguments": {"filename": str(WORK / f"screen{n}.ppm")}})
-                time.sleep(1)
-                if colours(WORK / f"screen{n}.ppm") > 50:
-                    shot, picture_after = True, round(time.monotonic() - t)
-                elif time.monotonic() - shot_at > 80:
-                    shot = True
-        timed_out = p.poll() is None
-        if timed_out:
-            qmp(mon, {"execute": "screendump", "arguments": {"filename": str(WORK / f"screen{n}.ppm")}}); time.sleep(1); p.kill()
-        p.wait()
-        log = serial.read_text("utf8", "replace")
-        runs.append(dict(seconds=round(time.monotonic() - t), timed_out=timed_out, picture_after=picture_after, colours=colours(WORK / f"screen{n}.ppm"), health=disk.marker(log, "HX_TROLL_HEALTH:"), proof=disk.marker(log, "HX_TROLL_PROOF:")))
+    other = windows_drive(); before = sha256_file(other)
+    same = lambda: sha256_file(other) == before
+    size = RAW.stat().st_size if what == "boot" else 500 * 10**9
+    target = installed(size)
+    try:
+        if what == "usb":
+            wrong_once = {**LOCK, "passphrase": [typed(WRONG), typed(PASSPHRASE)]}
+            runs = [start("usb1", target, other, "usb"), start("usb2", target, other, "usb", wrong_once, smbios="troll-break-a"),
+                    start("usb3", target, other, "usb"), start("usb4", target, other, "usb")]
+            checks = usb_checks(runs, size, same())
+        elif what == "power-cut":
+            runs = [start("cut1", target, other, cut=("HX_TROLL_FIRST:formatting", 0.1)),
+                    start("cut2", target, other, cut=("HX_TROLL_SPARE_START:", 5)), start("cut3", target, other)]
+            checks = cut_checks(runs, same())
+        elif what == "welcome":
+            runs = [start("welcome", target, other, answers=LOCK, welcome=True)]
+            checks = welcome_checks(runs[0], same())
+        else:
+            runs = [start(f"boot{n}", target, other, answers=OPEN) for n in (1, 2)]
+            checks = boot_checks(runs, same())
+    finally:
+        target.unlink(missing_ok=True)
+    return report(what, checks, runs, firmware=fw, graphics_card="NOT_RUN: no card in a VM")
+
+
+def boot_checks(runs, unchanged):
     P = [r["proof"] or {} for r in runs]
-    val = lambda d, k: (d.get(k) or [None, ""])
-    checks = {
-        "healthy_twice": all((r["health"] or {}).get("pass") for r in runs) and not any(r["timed_out"] for r in runs),
+    return {
+        "healthy_twice": all(healthy(r) for r in runs),
+        "second_slot_filled": spare_checks(runs[0]),
         "internet": all(val(d, "web") == [0, "200"] for d in P),
         "ai_core_has_no_internet": all(val(d, "core_web")[0] not in (0, None) for d in P),
         "desktop": all("gnome-shell" in val(d, "shell")[1] for d in P),
@@ -230,21 +391,20 @@ def boot():
         "nvme": all("nvme0n1p3 nvme HEXGENIE_ROOT_A" in val(d, "disk")[1] for d in P),
         "system_read_only": all("Read-only" in val(d, "root_write")[1] for d in P),
         "files_kept": P[0].get("kept_from_last_start") is False and P[1].get("kept_from_last_start") is True,
-        "other_drive_unchanged": sha256_file(other) == before,
+        "other_drive_unchanged": unchanged,
         "nothing_failed": all(val(d, "failed") == [0, ""] for d in P),
         "nothing_turned_itself_on": all(val(d, "extra_services") == [0, ""] for d in P),
         "network_firmware": all("8125" in val(d, "firmware")[1] and "7961" in val(d, "firmware")[1] for d in P),
         **{k: all(home_checks(d)[k] for d in P) for k in home_checks({})},
         "nvidia_files_match": all(val(d, "nvidia_files") == [0, "620.70.10\n620.70.10"] for d in P),
     }
-    (WORK / "boot-result.json").write_text(json.dumps(dict(checks=checks, runs=runs, firmware=fw, graphics_card="NOT_RUN: no card in a VM"), indent=1))
-    print(json.dumps(checks, indent=1)); print(json.dumps(runs, indent=1)[:14000])
-    return 0 if all(checks.values()) else 1
 
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["build"]:
         sys.exit(build("--proof" in sys.argv))
     if sys.argv[1:] == ["boot"]:
-        sys.exit(boot())
+        sys.exit(prove("boot"))
+    if sys.argv[1:2] == ["prove"] and sys.argv[2:] in (["usb"], ["power-cut"], ["welcome"]):
+        sys.exit(prove(sys.argv[2]))
     raise SystemExit(__doc__)

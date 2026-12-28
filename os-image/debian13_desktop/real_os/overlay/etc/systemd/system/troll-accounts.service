@@ -1,0 +1,11 @@
+[Unit]
+Description=Troll OS: undo a half-made first account
+After=local-fs.target
+Before=accounts-daemon.service display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/hexgenie/troll-accounts.py
+
+[Install]
+WantedBy=graphical.target

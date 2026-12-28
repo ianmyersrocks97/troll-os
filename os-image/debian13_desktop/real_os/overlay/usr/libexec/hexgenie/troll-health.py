@@ -4,6 +4,7 @@ Being offline is not a failure: a dead router must never make the PC throw away 
 import http.client
 import json
 import os
+import re
 import socket
 import subprocess
 import time
@@ -53,16 +54,37 @@ def wait(check, seconds):
         time.sleep(2)
 
 
-checks = {"screen": wait(shell_drawing, 120), "ai_core": wait(core_answers, 180), "ai_core_sealed": wait(core_sealed, 10),
-          "firewall": "policy drop" in out("nft", "list", "chain", "inet", "troll_firewall", "input")}
-good = all(checks.values())
-if good:
-    good = subprocess.run(["rauc", "status", "mark-good"], capture_output=True, timeout=60).returncode == 0
-line = "HX_TROLL_HEALTH:" + json.dumps({"pass": good, "checks": checks})
-print(line)
-try:
-    with open("/dev/ttyS0", "w") as tty:
-        tty.write("\n" + line + "\n")
-except OSError:
-    pass
-raise SystemExit(0 if good else 1)
+def should_restart(checks, slot, env, person_logged_in):
+    """Start the other copy now, but only if it is ready to be tried and nobody can lose open work."""
+    other = {"A": "B", "B": "A"}.get(slot)
+    ready = env.get(f"{other}_OK") == "1" and env.get(f"{other}_TRY") == "0"
+    return ready and not (checks["screen"] and person_logged_in)
+
+
+def main():
+    checks = {"screen": wait(shell_drawing, 120), "ai_core": wait(core_answers, 180), "ai_core_sealed": wait(core_sealed, 10),
+              "firewall": "policy drop" in out("nft", "list", "chain", "inet", "troll_firewall", "input")}
+    good = all(checks.values())
+    if good:
+        good = subprocess.run(["rauc", "status", "mark-good"], capture_output=True, timeout=60).returncode == 0
+        # GRUB does not read ext4's journal. Freezing for a moment settles the change where GRUB will find it.
+        subprocess.run("fsfreeze -f /boot && fsfreeze -u /boot", shell=True, timeout=60)
+    slot = "".join(re.findall(r"rauc\.slot=([AB])\b", open("/proc/cmdline").read()))
+    line = "HX_TROLL_HEALTH:" + json.dumps({"pass": good, "slot": slot, "checks": checks})
+    print(line)
+    try:
+        with open("/dev/ttyS0", "w") as tty:
+            tty.write("\n" + line + "\n")
+    except OSError:
+        pass
+    if not good:
+        env = dict(r.split("=", 1) for r in out("grub-editenv", "/boot/grub/grubenv", "list").splitlines() if "=" in r)
+        person = any(1000 <= int(u) < 60000 for u in os.listdir("/run/user") if u.isdigit())
+        if should_restart(checks, slot, env, person):
+            print("This copy did not start properly. Restarting into the other one.", flush=True)
+            subprocess.run(["systemctl", "reboot"])
+    raise SystemExit(0 if good else 1)
+
+
+if __name__ == "__main__":
+    main()
