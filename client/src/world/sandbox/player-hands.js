@@ -102,8 +102,8 @@ export function wearHands({THREE, gltf, slots, mats}) {
     let whim = null, whimT = 0, next = 6 + slot.phaseOffset * 4, t = slot.phaseOffset, first = true
     slot.fingers = {
       joints, fit, palm,
-      /** Around a thing. shut: 0 open for it, 1 on its skin. off: 0..1 the fingers of a throw peeling away, the outer ones first. squeeze: a little harder. */
-      hold(dt, {shape, shut = 1, squeeze = 0, off = 0}) {
+      /** Around a thing. shut: 0 open for it, 1 on its skin. off: 0..1 the fingers of a throw peeling away, the outer ones first. squeeze: a little harder. bend: the hand turned against its arm, towards where the palm looks. */
+      hold(dt, {shape, shut = 1, squeeze = 0, off = 0, bend = 0}) {
         const g = fit(shape), {clip, open, shut: end} = g.grip, ease = 1 - Math.exp(-dt * 45); whim = null; next = Math.max(next, t + 5)
         for (const [i, j] of joints.entries()) {
           pose(j, clip, Math.round(open + (end - open) * shut), q).slerp(g.q[i], shut * shut)
@@ -111,7 +111,7 @@ export function wearHands({THREE, gltf, slots, mats}) {
           if (off) q.slerp(pose(j, 'Toss', Math.round(14 + off * 9), q2), Math.min(1, off * 1.6))
           j.bone.quaternion.slerp(q, ease)
         }
-        palm.quaternion.identity()
+        palm.quaternion.setFromAxisAngle(Z, -s * bend)
       },
       /** pose: a sign's freeze frame. idle: nothing is being signed or hit. lag: how far the view is turning. */
       update(dt, pose, idle, lag) {

@@ -137,6 +137,9 @@ export function createHoldables({THREE, scene, room, ground, lean = false, camer
   /** Where the camera sees his hand, before his eyes. */
   const handAt = (h, out) => out.set(Math.max(-.5, Math.min(.5, h.at.x * 1.05)), Math.max(-.32, Math.min(.3, h.at.y * .9 + .02)), -.52 + h.at.z)
 
+  /** The way from his shoulder to a place before his eyes: an arm never comes from above. */
+  const from = (p, s) => { p.x -= s * .2; p.y += .5; p.z -= .1; return p }
+
   function pick(h) {
     const other = hands[h.name === 'left' ? 'right' : 'left'], list = [], byCam = h.grip.seen
     for (const t of things) {
@@ -179,7 +182,8 @@ export function createHoldables({THREE, scene, room, ground, lean = false, camer
   function act(h, slot, dt) {
     const {root} = slot.rig, o = h.took, T = h.last, near = !o && h.off >= 1 && h.grip.seen && h.target, s = h.s
     if (!slot.fingers) return false
-    let shut = 0, squeeze = 0, want = 0, rate = 8
+    slot.full = !!o
+    let bend = 0, shut = 0, squeeze = 0, want = 0, rate = 8
     if (o) {
       o.age += dt; want = 1; rate = o.reach < .1 ? 60 : 5.5 / o.reach
       const {t} = o, sh = shapeOf(o), g = sh.grip, a = o.age - o.reach, heavy = t.kind.heavy, up = smooth((a - SHUT_S - .05) / (.3 + .25 * heavy)); shut = smooth(a / SHUT_S)
@@ -192,10 +196,10 @@ export function createHoldables({THREE, scene, room, ground, lean = false, camer
         if (a > 0 && !o.felt) { o.felt = true; h.sagV += o.hard * 9 }
         const load = heavy * up; if (calm()) h.sag = load; else { h.sagV += ((load - h.sag) * 110 - h.sagV * 11) * dt; h.sag += h.sagV * dt }
         seat.y -= h.sag * .035; seat.x += root.position.x - slot.anchor.x; seat.y += (root.position.y - slot.anchor.y) * .8
-        // The arm comes from his shoulder, wherever the thing lies.
-        if (o.from) { toHands(o.from, F); F.x -= s * .2; F.y += .5; F.z -= .1 } else side(b.f, s, F)
+        if (o.from) from(toHands(o.from, F), s); else side(b.f, s, F)
         palmTo(F, side(b.p, s, P), s, turn)
         side(c.f, s, F).y -= h.sag * .22; F.normalize(); palmTo(F, side(c.p, s, P), s, turn2); turn2.premultiply(q1.setFromAxisAngle(F, h.roll))
+        const other = hands[h.name === 'left' ? 'right' : 'left'], helped = other.took?.part === 'lid' || other.target?.part === 'lid'; o.tip = (o.tip ?? 0) + ((helped ? 1 : 0) - (o.tip ?? 0)) * (1 - Math.exp(-dt * 9)); turn2.premultiply(q1.setFromAxisAngle(v1.set(1, 0, 0), o.tip * .7))      // he shows the lid to the hand that turns it
         turn.slerp(turn2, up)
         if (up < 1 && o.from) {
           toHands(o.from, was); v1.set(s * .2, -.3, 0); const d = was.distanceTo(v1); if (d > ARM) was.sub(v1).multiplyScalar(ARM / d).add(v1)       // no arm is longer; the last bit the thing comes by itself
@@ -204,17 +208,18 @@ export function createHoldables({THREE, scene, room, ground, lean = false, camer
       } else {
         const lid = o.part === 'lid'
         if (lid) { seat.set(0, LID_UP, 0); t.mesh.localToWorld(seat); P.set(0, -1, 0).applyQuaternion(t.mesh.quaternion) } else { toHands(o.from, seat); P.set(0, -1, 0).applyQuaternion(turn2.copy(camera.quaternion).invert()) }
-        side(lid ? [-.75, 0, -.6] : [-.3, .1, -.9], s, F); F.addScaledVector(P, -F.dot(P)).applyAxisAngle(P, h.roll); palmTo(F, P, s, turn)
+        if (lid) from(F.copy(seat), s).normalize(); else side([-.3, .1, -.9], s, F); F.addScaledVector(P, -F.dot(P)).applyAxisAngle(P, h.roll); palmTo(F, P, s, turn)
         if (shut >= 1) t.angle = o.angle + h.roll
+        bend = h.roll * .55                                          // half of it comes from the wrist: the arm does not swing round with the hand
       }
       h.seat.copy(seat); h.turn.copy(turn)
     } else if (h.off < 1) { h.off = Math.min(1, h.off + dt / .26); want = .6 * (1 - h.off); rate = 7; shut = 1 }
-    else if (near) { want = .92; const b = COME[shapeOf(near).grip] ?? COME.orb; handAt(h, h.seat); palmTo(side(b.f, s, F), side(b.p, s, P), s, h.turn); shut = Math.min(.5, h.grip.shut * .6) }
+    else if (near) { want = .92; const b = COME[shapeOf(near).grip] ?? COME.orb; handAt(h, h.seat); palmTo(from(F.copy(h.seat), s), side(b.p, s, P), s, h.turn); shut = Math.min(.5, h.grip.shut * .6) }
     h.k += (want - h.k) * (1 - Math.exp(-dt * rate)); if (o && o.age > o.reach) h.k = Math.max(h.k, smooth(shut))
     if (h.k < .004 && !want) { h.k = 0; slot.hold = null; return false }
 
     const what = o ?? (h.off < 1 ? T : near), sh = what && shapeOf(what), fit = slot.fingers.fit(sh || shapeOf(T ?? {t: things[0]})), {palm} = slot.fingers
-    if (what) slot.fingers.hold(dt, {shape: sh, shut, squeeze, off: !o && h.off < 1 ? h.off : 0})
+    if (what) slot.fingers.hold(dt, {shape: sh, shut, squeeze, bend, off: !o && h.off < 1 ? h.off : 0})
     // The root that puts the thing's place in this hand where it has to be.
     root.updateMatrixWorld(true); m1.copy(root.matrixWorld).invert().multiply(palm.matrixWorld).decompose(LP, LQ, one)
     turn.copy(h.turn).multiply(turn2.copy(LQ).invert()); v1.copy(fit.pos).applyQuaternion(LQ).add(LP).multiplyScalar(S).applyQuaternion(turn); seat.copy(h.seat).sub(v1)

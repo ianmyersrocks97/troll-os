@@ -296,9 +296,10 @@ void main(){
     triggerCastFlare() {
       flare = 1.4
     },
-    update(dt, time) {
+    /** hidden: his hand has something; what he had signed is there again afterwards. */
+    update(dt, time, hidden = false) {
       const n = sequence.length
-      targetScale = n > 0 ? 1 : 0
+      targetScale = n > 0 && !hidden ? 1 : 0
       openScale += (targetScale - openScale) * Math.min(1, dt * 12)
       flare = Math.max(0, flare - dt * 3.2); flareNow.value = flare
 
@@ -683,7 +684,7 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, in
         slot.rig.sigilRing.scale.setScalar(1 + popCurve * 0.35 + castThrust * 0.25)
 
         // Update Doctor Strange Time-Stone concentric spell rings!
-        slot.rings.update(dt, time)
+        slot.rings.update(dt, time, slot.full)
       }
     },
 

@@ -573,7 +573,7 @@ async function start() {
       else { nod(null, t); if (cam.head && (faceless += dt) > .25) head.lost() }
       if (fresh && (sky.on || gate.mode === 'COMBAT') && Math.max(...['left', 'right'].map((s, i) => hold.busy(s) ? 0 : b.speeds[i])) > 2.2) sky.on ? skyAttack() : strike()
       if (landing(sky.on && isLandingSign(b.handLandmarks), dt)) setFlight(false)
-      if (palm(b.palm, dt)) panels.say(head.recalibrate() ? 'Centred. Your head rests here.' : 'Palm seen, but no head yet.', 1800)
+      if (palm(b.palm && !hold.busy('left') && !hold.busy('right'), dt)) panels.say(head.recalibrate() ? 'Centred. Your head rests here.' : 'Palm seen, but no head yet.', 1800)
     }
 
   function go(to, god) {
