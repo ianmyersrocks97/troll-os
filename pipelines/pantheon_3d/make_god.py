@@ -435,10 +435,10 @@ def on_card(job, root, stage):
                 repaint(path, f["paint"], f["words"], seed + n, turned=f["id"][-1] == "2").save(out)
 
     def dots(god, spec, seed, force):
-        """An animal's head, on the mesh and in the approved picture, with its eyes, then its mouth, filled with green, for face_dots.marks()."""
+        """An animal's head, on the mesh and in the approved picture, with its eyes, then its mouth, and a four-legged one's nose, filled with green, for face_dots.marks()."""
         import face_dots
         for shot, start in ((root / "work" / god / "raw_face.png", ""), (root / "work" / god / "head.png", "head_")):
-            for what, prompt in face_dots.WORDS.items():
+            for what, prompt in {**face_dots.WORDS, **(face_dots.NOSE if "animal" in job else {})}.items():
                 for n in range(DOTTED):
                     if not (out := shot.with_name(f"{start}{what}_{n}.png")).exists():
                         paint(prompt, [gg.upload(shot, f"{god}_{shot.name}")], seed + n, (1024, 1024), out)
@@ -661,14 +661,56 @@ def animal_mesh(job, root):
     on_card(job, root, "animal_mesh")
 
 
+def dotted(job, root):
+    """The painter points at the face on the mesh's head (work/<name>/raw_face.png) and in the approved picture of it (head.png) -> marks(shot, start), which may raise NoFace."""
+    import face_dots
+    from PIL import Image
+    folder = root / "work" / job["name"]
+    on_card(job, root, "dots")
+    return lambda shot, start: face_dots.marks(Image.open(folder / shot), *([Image.open(folder / f"{start}{what}_{n}.png") for n in range(DOTTED)] for what in ("eyes", "mouth")))
+
+
+def animal_likeness(job, root, pack):
+    """What animal_pack.build() needs to lay the approved picture on this animal's face; None, and why is said, when the two faces are not found or do not fit."""
+    import animal_face
+    import animal_pack
+    import face_dots
+    from PIL import Image
+    folder = root / "work" / job["name"]
+    animal_pack.photograph(pack, folder, head=True)
+    (folder / "head.png").replace(folder / "raw_face.png")
+    window = json.loads((folder / "head.json").read_text("utf8"))
+    animal_face.cut_head(Image.open(root / "refs" / job["name"] / "front.png"), Image.open(folder / "tries/final_front.mask.png"), **window).save(folder / "head.png")
+    found = dotted(job, root)
+    try:
+        seen = found("head.png", "head_")
+        face, marks = face_dots.fitted(Image.open(folder / "head.png"), seen, found("raw_face.png", ""))
+    except face_dots.NoFace as e:                        # a horse's eyes are at the sides of its head
+        return print(f"{job['name']} keeps the face of the mesh: {e}")
+    try:                                                 # a muzzle comes towards us, so between eyes and mouth picture and mesh differ
+        (_, was, _), (_, now, _) = (face_dots.middle_of(face_dots.one_mouth, Image.open(folder / shot), [Image.open(folder / f"{start}nose_{n}.png") for n in range(DOTTED)], "nose")
+                                    for shot, start in (("head.png", "head_"), ("raw_face.png", "")))
+        eye, mouth = marks["eye"][1], marks["mouth"][0]
+        was = eye + (was - seen["eye"][1]) * (mouth - eye) / (seen["mouth"][0] - seen["eye"][1])
+        face = face_dots.nose_too(face, marks, was, now)
+    except face_dots.NoFace as e:
+        print(f"{job['name']}: the nose stays where the picture has it: {e}")
+    face.save(folder / "face.png")
+    (root / "face_by_hand.json").write_text(json.dumps(marks), "utf8")
+    return face, window["frame"], marks
+
+
 def animal_body(job, root):
-    """No card but Blender's photographs. A mesh that is no animal on four legs is photographed too, so somebody can see why it was refused."""
+    """The card only for the painter who points at the face, and for Blender's photographs. A mesh that is no animal on four legs is photographed too, so somebody can see why it was refused."""
     import animal_pack
     work, pack = root / "work" / job["name"], root / f"{job['name']}.glb"
     mesh, refused = work / "mesh.glb", None
     try:
         data, facts = animal_pack.build(mesh.read_bytes(), job["name"], job["colour"])
         pack.write_bytes(data)
+        if face := animal_likeness(job, root, pack):
+            data, facts = animal_pack.build(mesh.read_bytes(), job["name"], job["colour"], face=face)
+            pack.write_bytes(data)
         (root / "facts.json").write_text(json.dumps(facts, indent=1), "utf8")
         print(json.dumps(facts))
     except animal_pack.NotAnAnimal as e:
@@ -699,8 +741,7 @@ def body(job, root):
         import face_dots
         from PIL import Image
         gg.head_crop(root / "refs" / god / "front.png", folder / "head.png")
-        on_card(job, root, "dots")
-        found = lambda shot, start: face_dots.marks(Image.open(folder / shot), *([Image.open(folder / f"{start}{what}_{n}.png") for n in range(DOTTED)] for what in ("eyes", "mouth")))
+        found = dotted(job, root)
         try:
             spec["face_by_hand"] = found("raw_face.png", "")
         except face_dots.NoFace as e:

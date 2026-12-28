@@ -22,32 +22,11 @@ import numpy as np
 from mediapipe.tasks.python import BaseOptions, vision
 from PIL import Image, ImageDraw, ImageFilter
 
-from faces import BROWS, CHIN, CORNERS, EYES, LIPS, NOSE, SIDES
+from faces import EYES, by_hand
 
 HERE = Path(__file__).resolve().parent
 MODEL, SHA = HERE / "work/face_landmarker.task", "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff"
 CENTRE, SPAN = .885, .26                                 # the head camera in blender/optimize_glb.py, in body heights
-
-
-def by_hand(k):
-    """The same 478 places from a few measures. Only those faces.py reads are real; the rest sit on the nose."""
-    middle = k.get("middle", .5)
-    m = np.tile([middle, k["nose"]], (478, 1)).astype(float)
-    away, eye_y, wide, tall = k["eye"]
-    across = np.linspace(-1, 1, 9)
-    for side, way in (("R", -1), ("L", 1)):              # his right eye is on the left of the picture
-        for lid, up in zip(EYES[side], (-1, 1)):
-            m[list(lid)] = np.stack([middle + way * away + wide * across, eye_y + up * tall * np.sqrt(1 - across ** 2)], 1)
-        m[list(BROWS[side])] = np.stack([middle + way * (away + wide * np.linspace(1.3, -1.2, 5)), k["brow"] + .15 * wide * np.linspace(1, -1, 5) ** 2], 1)
-    for lip in LIPS:
-        m[list(lip)] = np.stack([middle + k["mouth"][1] * np.linspace(-1, 1, 11), np.full(11, k["mouth"][0])], 1)
-    corner_x, corner_y = k.get("corners", (k["mouth"][1] * 1.08, k["mouth"][0]))
-    for i, x in zip(CORNERS, (-1, 1)):
-        m[i] = middle + x * corner_x, corner_y
-    m[NOSE], m[CHIN] = (middle, k["nose"]), (middle, k["chin"])
-    for i, x in zip(SIDES, (-1, 1)):
-        m[i] = middle + x * k["side"], eye_y
-    return m
 
 
 def draw_eyes(picture, m):

@@ -1,4 +1,4 @@
-"""Eyes and mouth of an animal's head, for face_marks.by_hand(): the painter fills them with green on a photograph of the head, and this finds the green.
+"""Eyes and mouth of an animal's head, for faces.by_hand(): the painter fills them with green on a photograph of the head, and this finds the green.
 
 MediaPipe knows human faces only. numpy, scipy and Pillow; the painting itself is in make_god.py. One thing to a picture: five stickers of three colours in one picture came out
 wrong on all four heads tried (27 December 2026), a filled eye was right in 18 pictures of 18.
@@ -10,6 +10,7 @@ from scipy import ndimage
 KEEP = " Keep the shape of the face, the head, its place and size, everything else, the light and the background exactly as they are."
 WORDS = {"eyes": "Colour both eyes of this animal, the whole opening between the lids of each eye, with one flat pure bright green, like two green lamps." + KEEP,
          "mouth": "This animal wears lipstick: its lips along the closed mouth, from one corner of the mouth to the other, are flat pure bright green." + KEEP}
+NOSE = {"nose": "Paint the nose of this animal: the whole bare tip of the nose with both nostrils is one flat pure bright green, like a green ball." + KEEP}      # four-legged ones only: their muzzle comes towards us
 # What follows from the distance between the eyes: the middle of the four heads marked by hand (anubis, thoth, ganesh, cerberus). Shares of that distance.
 BROW, DEPTH, CHIN, SIDE = -.205, .08, .42, .835
 LIPS = .7                                                # the painter's lips reach further out than the mouth that opens
@@ -52,10 +53,10 @@ def two_eyes(before, after):
 
 
 def one_mouth(before, after):
-    """x, y, half width of the mouth."""
+    """x, y, half width of the mouth, or of the nose."""
     found = green(before, after)
     if not found or len(found) > 1 and found[1][0] > found[0][0] / 4:
-        raise NoFace(f"{len(found)} green places, not one mouth")
+        raise NoFace(f"{len(found)} green places, not one")
     return found[0][1:4]
 
 
@@ -99,3 +100,15 @@ def fitted(picture, seen, raw):
     moved = picture.transform((w, h), Image.AFFINE, (1 / apart, 0, (seen["middle"] - raw["middle"] / apart) * w, 0, 1 / below, (seen["eye"][1] - raw["eye"][1] / below) * h),
                               Image.BICUBIC, fillcolor=picture.getpixel((8, 8)))
     return moved, {**raw, "eye": [*raw["eye"][:2], round(seen["eye"][2] * apart, 4), round(seen["eye"][3] * below, 4)], "mouth": [raw["mouth"][0], round(seen["mouth"][1] * apart, 4)]}
+
+
+def nose_too(picture, marks, was, now):
+    """A fitted() picture stretched between eyes and mouth so its nose lies on the mesh's as well. was, now: how high the nose is in the two, in parts of the picture."""
+    eye, mouth = marks["eye"][1], marks["mouth"][0]
+    if not all(eye + .2 * (mouth - eye) < n < mouth for n in (was, now)) or not .5 < (now - eye) / (was - eye) < 2:
+        raise NoFace("the noses are too far from each other")
+    v = np.asarray(picture)
+    rows = np.interp(np.arange(len(v)), np.array([0, eye, now, mouth, 1]) * len(v), np.array([0, eye, was, mouth, 1]) * len(v))
+    low = np.clip(rows.astype(int), 0, len(v) - 2)
+    part = (rows - low)[:, None, None]
+    return Image.fromarray((v[low] * (1 - part) + v[low + 1] * part).round().astype("uint8"))

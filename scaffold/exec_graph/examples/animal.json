@@ -10,7 +10,7 @@
   "intent": {
     "raw_dialogue": "",
     "distilled_prompt": "Make one new four-legged animal in 3D that stands and walks.",
-    "deliverable_summary": "Made {{name}}: a 3D animal with a skeleton that stands and walks, not installed. It has no blink and no trot."
+    "deliverable_summary": "Made {{name}}: a 3D animal with a skeleton that stands and walks, not installed. It has no trot."
   },
   "parameters": {
     "name": {

@@ -230,3 +230,31 @@ def test_every_view_gets_the_same_scale():
     assert set(gg.one_scale({"front": (400, 800), "left": (300, 800)}).values()) == {1.1}      # taller than wide: as it always was
     with pytest.raises(SystemExit):
         gg.one_scale({"front": (100, 200), "left": (500, 200)})
+
+
+def test_a_picture_goes_on_the_face_and_the_eyes_shut():
+    """A ball for a head: the picture is on its front and nowhere else, without gaps between triangles; shut lids come down over the eyes and nothing else moves."""
+    from PIL import Image
+
+    import animal_face as AF
+    n = 60
+    u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, n))
+    a, b = (u.ravel() - .5) * 2 * np.pi, (v.ravel() - .5) * np.pi
+    p = np.stack([np.cos(b) * np.sin(a), -np.sin(b), np.cos(b) * np.cos(a)], 1) * .5
+    i = np.arange(n * n).reshape(n, n)
+    q, r, s, t = (x.ravel() for x in (i[:-1, :-1], i[:-1, 1:], i[1:, :-1], i[1:, 1:]))
+    faces = np.concatenate([np.stack([q, s, r], 1), np.stack([r, s, t], 1)])
+    uv = np.stack([u.ravel(), v.ravel()], 1)
+    marks = {"middle": .5, "eye": [.12, .45, .04, .03], "mouth": [.65, .06], "brow": .4, "nose": .55, "chin": .72, "side": .2}
+    frame = (0, 0, 1.2)
+    skin = {"colour": Image.new("RGB", (512, 512), "blue"), "bumps": Image.new("RGB", (512, 512), "white"), "shade": Image.new("RGB", (512, 512), "black")}
+    made = AF.painted(skin, p, faces, uv, Image.new("RGB", (100, 100), "red"), frame, marks)
+    colour = np.asarray(made["colour"]).astype(int)
+    assert (colour[236:276, 236:276, 0] > 250).all() and (np.asarray(made["shade"])[250:262, 250:262] == (255, 0, 0)).all()
+    assert (colour[:, :120] == (0, 0, 255)).all() and (colour[:, 392:] == (0, 0, 255)).all(), "the back of the head stays"
+    rows, finer, shut = AF.blink({"POSITION": p, "NORMAL": p * 2, "TEXCOORD_0": uv, "WEIGHTS": np.ones((len(p), 1))}, faces, 0, frame, marks)
+    assert len(finer) > len(faces) and np.isfinite(shut).all() and .03 < -shut[:, 1].min() < .08
+    eye = (.12 * 1.2, .05 * 1.2)
+    far = np.linalg.norm(np.abs(rows["POSITION"][:, :2]) * (1, 0) + rows["POSITION"][:, :2] * (0, 1) - eye, axis=1)
+    assert np.abs(shut[far > .2]).max() < 1e-9 and np.abs(shut[rows["POSITION"][:, 2] < 0]).max() < 1e-9
+    assert np.linalg.norm(rows["POSITION"] + shut, axis=1).min() > .47, "the lids slide over the head, not into it"

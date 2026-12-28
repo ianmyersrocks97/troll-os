@@ -1,5 +1,6 @@
 """face_dots.py on a drawn face: green places are found, and pictures that cannot be trusted are refused."""
 import face_dots
+import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
@@ -45,18 +46,25 @@ def test_the_approved_face_is_laid_on_the_eyes_and_mouth_of_the_mesh():
 
 def test_the_inside_of_a_mouth_stays_behind_a_short_chin():
     import faces
-    import numpy as np
     x, y = (v.ravel() for v in np.meshgrid(np.linspace(-.12, .12, 41), np.linspace(-.2, .12, 55)))
     z = np.where(y > -.075, .1 - 2 * x * x, -.03 - 2 * x * x)                  # a muzzle that ends 2.5 cm below its mouth, and a throat far behind it
     i = np.arange(54 * 41).reshape(54, 41)[:, :-1].ravel()
     rows = {"POSITION": np.stack([x, y, z], 1), "NORMAL": np.tile([0, 0, 1.], (len(x), 1)), "TEXCOORD_0": np.zeros((len(x), 2)), "WEIGHTS": np.ones((len(x), 1))}
-    import importlib, sys, types
-    for name in ("mediapipe", "mediapipe.tasks", "mediapipe.tasks.python"):
-        sys.modules.setdefault(name, types.ModuleType(name))
-    sys.modules["mediapipe.tasks.python"].__dict__.update(BaseOptions=None, vision=None)
-    marks = importlib.import_module("face_marks").by_hand({"middle": 0, "eye": [.05, 0, .02, .01], "brow": -.02, "nose": .01, "mouth": [.05, .03], "chin": .09, "side": .08}) * [1, -1]
+    marks = faces.by_hand({"middle": 0, "eye": [.05, 0, .02, .01], "brow": -.02, "nose": .01, "mouth": [.05, .03], "chin": .09, "side": .08}) * [1, -1]
     _, _, _, (hollow, *_) = faces.build(marks, rows, np.concatenate([np.stack([i, i + 1, i + 41], 1), np.stack([i + 1, i + 42, i + 41], 1)]), 0, .06, arched=True)
     out = hollow[hollow[:, 1] < -.08]
     assert len(out) and (out[:, 2] < -.03 - 2 * out[:, 0] ** 2).all()
     sheet = hollow.reshape(5, 9, 3)                                            # and no part of it cuts through the chin on its way back
     assert (sheet[2:, :, 2] < -.03).all()
+
+
+def test_the_nose_comes_to_its_place_and_eyes_and_mouth_stay():
+    picture = Image.new("RGB", (400, 400), "white")
+    for y, colour in ((160, "blue"), (260, "black"), (300, "red")):
+        picture.paste(colour, (150, y - 4, 250, y + 4))
+    marks = {"eye": [.1, .4, .03, .03], "mouth": [.75, .1]}
+    v = np.asarray(face_dots.nose_too(picture, marks, .65, .55)).astype(int)
+    where = lambda colour: np.nonzero((np.abs(v[:, 200] - colour) < 60).all(1))[0].mean()
+    assert abs(where((0, 0, 255)) - 160) < 3 and abs(where((0, 0, 0)) - 220) < 3 and abs(where((255, 0, 0)) - 300) < 3
+    with pytest.raises(face_dots.NoFace):
+        face_dots.nose_too(picture, marks, .65, .8)
