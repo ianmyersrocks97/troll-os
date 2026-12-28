@@ -1,0 +1,60 @@
+{
+ "work_id": "HX-SANDBOX-TOYS-1228",
+ "lane": "BUILD",
+ "executor": {
+  "builder": "claude-opus-5-6 (Claude Code)",
+  "verifier": "nvidia/nemotron-3.5-super-vl-120b-a12b (T3 opencode)",
+  "class": "A"
+ },
+ "disposition": "EXTEND",
+ "disposition_note": "holdables.js, still-body.js and bodies.py extended; no new dependency.",
+ "status": "PASS",
+ "status_note": "Reviewer PASS on 2295468a, no defects. The later one-line change in holdables.js (spell rings hide beside a thing) was checked by the builder only. Not merged, not pushed.",
+ "source_commit": "256f06ee5c2d33226f0dfa41d95efc77b07d9ece",
+ "base_commit": "301775c3 + hx/hands-hold-1227 @ 5c8fd5a8",
+ "branch": "hx/sandbox-toys-1228",
+ "pins_ref": null,
+ "changed_paths": [
+  "client/src/world/sandbox/{toys,toy-list,holdables,still-body}.js",
+  "client/src/world/sandbox/life-lock.json",
+  "client/src/world/{base,main}.js",
+  "client/test/toys.test.js",
+  "client/WorldTree.lite.html",
+  "scaffold/interface/genesis/arena/tools/bodies.py",
+  "scaffold/interface/genesis/arena/bodies/toy-*.glb"
+ ],
+ "artifacts": [
+  {
+   "path": "client/WorldTree.local.html",
+   "sha256": "290b86979192faf95a34f26022754124ecd58d80ec3c0b5efc33d1b5124a309c"
+  }
+ ],
+ "checks": {
+  "client_and_arena_tests": "170 pass, 0 fail (before the last line); client tests 143 pass after it",
+  "every_thing_offered_when_looked_at": "172 of 172 in Chrome",
+  "drawn_hand_through_camera_path": "PASS",
+  "fps": "60 before and after at house, city, meadow (screen-capped)",
+  "real_person_at_webcam": "NOT_RUN",
+  "real_phone": "NOT_RUN"
+ },
+ "inspect_log": null,
+ "routes_used": [
+  "claude-opus-5-6",
+  "nvidia/nemotron-3.5-super-vl-120b-a12b"
+ ],
+ "usage": {
+  "input_tokens": null,
+  "output_tokens": null,
+  "paid_usd": null,
+  "gpu_minutes": null,
+  "wall_minutes": null
+ },
+ "unknowns": [
+  "pins_ref: nothing installed",
+  "inspect_log: no Inspect task for this route",
+  "usage: subscription, not metered per call",
+  "memory on a phone not measured"
+ ],
+ "blocker": null,
+ "next_action": "Merge hx/sandbox-toys-1228 (it contains hx/hands-hold-1227) into hx/f21-w1-1220 and rebuild, on the owner's word."
+}
