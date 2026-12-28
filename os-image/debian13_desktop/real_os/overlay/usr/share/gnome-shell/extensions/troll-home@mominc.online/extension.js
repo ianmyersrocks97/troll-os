@@ -1,4 +1,4 @@
-// Two small things for Trollie. GNOME opens its overview at login, which would show him as a small picture: skip that once.
+// GNOME opens its overview at login, which would show Trollie as a small picture: skip that once.
 // And the AI core is sealed and cannot see the screen, so it is told one word: is another app full screen, yes or no.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -27,6 +27,23 @@ export default class Trollie {
             this._started = Main.layoutManager.connect('startup-complete', () => this._overviewBack());
         }
         this._stop = new Gio.Cancellable();
+        // On Wayland the minimized kiosk cannot focus itself. Only raise an existing
+        // Home window when the user's Ask shortcut creates its one-shot flag.
+        const ask = Gio.File.new_for_path(GLib.build_filenamev(
+            [GLib.get_user_runtime_dir(), 'troll-home', 'kiosk-focus-intent']));
+        try {
+            this._ask = ask.monitor_file(Gio.FileMonitorFlags.NONE, this._stop);
+        } catch {
+            console.warn('Ask Trollie cannot follow the shortcut. Use Super+Home to return.');
+        }
+        this._ask?.connect('changed', (_monitor, _file, _other, event) => {
+            if (event !== Gio.FileMonitorEvent.CREATED || Main.sessionMode.isLocked)
+                return;
+            const app = Shell.AppSystem.get_default().lookup_app('troll-home.desktop');
+            const home = app?.get_windows().find(w => !w.get_transient_for());
+            if (home)
+                Main.activateWindow(home);
+        });
         this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, EVERY_S, () => {
             this._tell(this._stop);
             return GLib.SOURCE_CONTINUE;
@@ -38,6 +55,8 @@ export default class Trollie {
     disable() {
         this._overviewBack();
         global.display.disconnectObject(this);
+        this._ask?.cancel();
+        this._ask = null;
         this._stop.cancel();
         GLib.source_remove(this._timer);
         if (this._wait)
