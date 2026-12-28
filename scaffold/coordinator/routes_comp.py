@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from scaffold.creative.design import RequestHint
 from fastapi.responses import JSONResponse, Response
 
 from scaffold.coordinator.f17_http import guard_mutating, guard_user, read_json
@@ -378,6 +379,8 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 planned["graph"] = public
                 planned.pop("proposal", None)  # The coordinator issues one authoritative T2 proposal.
             return planned, spec
+        except RequestHint as exc:
+            return {"status": "needs_input", "requires_approval": False, "why_line": str(exc), "model_calls": 0}, {}
         except ActionError as exc:
             raise HTTPException(400, str(exc)) from None
         except (KeyError, ValueError, TypeError):

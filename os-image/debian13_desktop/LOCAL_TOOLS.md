@@ -1,5 +1,24 @@
 # Optional local resource sampling and speech
 
+## GNOME USB proof on Troll OS 13
+
+Use a clean committed checkout in the dedicated hexgenie WSL distribution and the reviewed local files on D:. This variant is a private VM test with a test login. Never install or distribute it. The stock real-PC build stays separate.
+
+```bash
+export HX_LOCAL_TOOLS=resources-speech
+export HX_BUILD_SLOT=trollie-test-01  # use a fresh name for each build
+export HX_LOCAL_DEBS=/mnt/d/outputs/hive-os-first-20261226/os-path/proposed-debs
+export HX_SCULTA_CACHE=/mnt/d/outputs/hive-os-first-20261226/work/sculta-audit
+python3 -B real_os/build.py build --proof
+python3 -B real_os/build.py prove usb
+```
+
+Keep these exports in the same shell for both commands. The usual verified Home Room HTML and all base build inputs must be available. The Sculta cache supplies the pinned Linux CAD executable and notice. Omit that export only to test the missing-engine path. GNOME already carries the approved psutil archive. The builder checks the signed speech package closure and adds six archives. Check the voice proof independently of the package build. A missing, rejected or misheard draft is a failed recognition test even when speech synthesis succeeds.
+
+Press Super + Space to open Ask Trollie, type “What can you do?” and try “Show me demos for photos”. Ask “What is six times four?” and check for a calculation. Try the same request through Guided and Dictate. Compare each editable transcript to the actual words and numbers. Only approve the correct plan. Try “Open Settings” and verify that the app picker waits for a separate selection. On-device microphone capture, sound playback, GPU operation and account switching each need a separate hardware test.
+
+## Sealed desktop test image
+
 The normal Debian desktop image still uses the tracked 652-package lock. Selecting a label with `HX_VARIANT` does not change the package set.
 
 For the isolated D: test image, use a fresh named slot and a separate directory containing the seven reviewed archives. Never put review files in the normal package cache. The example assumes the signed indexes and both existing offline caches are already present.

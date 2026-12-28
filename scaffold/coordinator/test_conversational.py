@@ -101,7 +101,9 @@ def test_qr_needs_the_actual_payload(words):
 
 
 def test_discovery_does_not_submit_a_request(client):
-    for prompt, answer in (("What can you do?", "demos"), ("Show me demos for photos", "Demo of"),
+    for prompt, answer in (("Make a QR code from this link", "exact text"),
+                           ("How long from December 20 to January 5 2027?", "Give both years"),
+                           ("What can you do?", "demos"), ("Show me demos for photos", "Demo of"),
                            ("How do I use tool number twelve?", "HIVE-012")):
         reply = client.post("/api/comp/intent/plan", headers=USER, json={"text": prompt}).json()
         assert reply["status"] == "needs_input" and reply["requires_approval"] is False

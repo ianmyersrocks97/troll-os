@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 
 from scaffold.capabilities.core import Blocked, RecoveryRequired
-from scaffold.creative.design import ActionBlocked, ActionError
+from scaffold.creative.design import ActionBlocked, ActionError, RequestHint
 from scaffold.gateway import creator
 
 HANDSFREE_LEVEL = "H1"
@@ -180,7 +180,7 @@ def prepare(text, body, *, generic=False):
     if files and not needs:
         raise ActionError("This engine takes text. Remove the files or choose an image tool.")
     if why := creator.blocked_reason(engine):
-        raise ActionError(why)
+        raise RequestHint(why)
     pattern = _KEYWORDS[engine]
     prompt = content.strip() if sep else pattern.sub("", words, count=1).strip(" ,.-")
     if not sep:

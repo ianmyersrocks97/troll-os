@@ -398,7 +398,9 @@ class NativeIntent:
                 if result.get("guide") != "creator" or result.get("engine") != "debian-pocketsphinx-en-us":
                     raise CaptureError("The guided result could not be verified.")
                 return draft(result.get("text")), "Guided guess. Check the words and numbers before choosing Review plan."
-            return draft(result.get("text")), "Check what I heard, then choose Review plan."
+            return draft(result.get("text")), ("Check the words, numbers and colors before choosing Review plan. "
+                                               "If they look wrong, edit the draft or try Guided." if status.get("creator_guide")
+                                               else "Check what I heard, then choose Review plan.")
         except CaptureError as exc:
             return None, str(exc)
 

@@ -5,7 +5,7 @@ import datetime
 import re
 
 from scaffold.capabilities.media_language import _SPOKEN, _spoken_quantity
-from scaffold.creative.design import ActionError
+from scaffold.creative.design import ActionError, RequestHint
 
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P0"
@@ -55,11 +55,11 @@ def qr_payload(raw):
         return raw[1:-1]
     if (not raw.strip() or re.fullmatch(r"(?:please|code|for|of)[.?!]*", raw.strip(), re.I)
             or re.match(r"^(?:from|with|using|to|me)\b", raw.strip(), re.I)):
-        raise ActionError("Please put the exact text for the QR code in quotes.")
+        raise RequestHint("Please put the exact text for the QR code in quotes.")
     if re.match(
             r"^(?:this|that|it|these|those|my|our|your|the|attached|selected|wi[ -]?fi password|"
             r"password|passcode|secret|[\"“”])(?:\b|$)", raw, re.I):
-        raise ActionError("I need the exact QR text. Use non-sensitive words in quotes, like “hello”.")
+        raise RequestHint("I need the exact QR text. Use non-sensitive words in quotes, like “hello”.")
     return raw
 
 
@@ -109,7 +109,7 @@ def date_range(words):
         start = iso(match[1], match[2], match[3] or match[6])
         end = iso(match[4], match[5], match[6])
     except (KeyError, ValueError):
-        raise ActionError("Give two full dates, including the year, for example March 1 2026 to April 5 2026.") from None
+        raise RequestHint("Give two full dates, including the year, for example March 1 2026 to April 5 2026.") from None
     if start > end:
-        raise ActionError("The end is earlier than the start. Give both years, like December 31 2025 to January 1 2026.")
+        raise RequestHint("The end is earlier than the start. Give both years, like December 31 2025 to January 1 2026.")
     return {"start": start, "end": end, "zone": "UTC"}

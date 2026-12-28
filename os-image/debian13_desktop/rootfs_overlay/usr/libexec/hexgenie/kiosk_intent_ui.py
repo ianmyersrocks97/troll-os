@@ -369,8 +369,9 @@ class IntentDialog:
         self.task_id = self.task_state = None
         message = "Review the steps here before approving. Super+Escape stops work."
         if self._can_guide and not self.entry.get_text().strip() and not self._selection and not self._version:
-            message += ("\nGuided suggests a draft for a rose, music or a tool number. Try “Make a game with "
-                        "a blue rose”, “Make gentle music for twelve seconds” or “Run an example of tool number twelve”.")
+            message += ("\nFor a calculation, rose, music or tool example, try Guided first. "
+                        "Say “What is six times four?” or “Make a game with a blue rose”. "
+                        "For other requests, use Dictate. Check the draft before review.")
         if self._selection:
             message += "\nSelected on this device · " + self._selection.summary
         if self._version:

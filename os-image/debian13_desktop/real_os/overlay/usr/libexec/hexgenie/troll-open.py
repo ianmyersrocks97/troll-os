@@ -23,8 +23,9 @@ def installed(infos, folders=FOLDERS):
 
 
 def launch(path):
-    # Its own scope, so the app outlives this helper. No inherited pipe, or the caller would wait for the app to close.
-    return subprocess.run(["systemd-run", "--user", "--scope", "--collect", "--quiet", "--slice=app.slice",
+    # Start from the desktop session environment. Keep the service alive after gio hands off to the app.
+    return subprocess.run(["systemd-run", "--user", "--service-type=exec", "--property=ExitType=cgroup",
+                           "--collect", "--quiet", "--slice=app.slice",
                            "gio", "launch", path], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                           stderr=subprocess.DEVNULL, timeout=40).returncode == 0
 
