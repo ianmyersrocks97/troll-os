@@ -16,7 +16,7 @@ import stat
 import sys
 import tempfile
 
-from . import app_gtk, app_web, process_lease
+from . import app_gtk, app_web, permission_guard, process_lease
 from .buildkit import isolated
 from .core import Blocked
 from .execution import cancelled, stopped
@@ -47,6 +47,20 @@ _PINS = {
 }
 
 
+_REAL_LINKS = {
+    "libwebkit2gtk-4.1.so.0": "libwebkit2gtk-4.1.so.0.24.8",
+    permission_guard._SONAME: permission_guard._REAL_IMAGE,
+}
+_REAL_PINS = {
+    **permission_guard._REAL_PINS,
+    "libwebkit2gtk-4.1.so.0.24.8":
+        (97185552, "4b5048871bcb0502933257a42be22dc598db9a8a6f4358be7ce54a6d241d67af"),
+    "girepository-1.0/WebKit2-4.1.typelib":
+        (146320, "fed6386acc07c71d61f1e753ad0d2460ceaaa5022dcf863a963ca01b5c314246"),
+    **{k: v for k, v in _PINS.items() if k.startswith("webkit2gtk-4.1/")},
+}
+
+
 def _confined():
     status = Path("/proc/self/status").read_text(encoding="ascii", errors="replace")
     return (sys.platform == "linux" and os.geteuid() != 0
@@ -63,12 +77,14 @@ def _admit():
     for directory in (*_WORKER.parents, _LIB / "webkit2gtk-4.1"):
         app_gtk._owned(directory, stat.S_ISDIR)
     app_gtk._owned(_WORKER, stat.S_ISREG)
-    for name, target in _LINKS.items():
+    real = os.readlink(_LIB / permission_guard._SONAME) == permission_guard._REAL_IMAGE
+    links, pins = (_REAL_LINKS, _REAL_PINS) if real else (_LINKS, _PINS)
+    for name, target in links.items():
         alias = _LIB / name
         info = alias.lstat()
         if not stat.S_ISLNK(info.st_mode) or info.st_uid != 0 or os.readlink(alias) != target:
             raise Blocked(_NEED)
-    for name, (size, expected) in _PINS.items():
+    for name, (size, expected) in pins.items():
         path = _LIB / name
         info = app_gtk._owned(path, stat.S_ISREG)
         if info.st_size != size:

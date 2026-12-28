@@ -74,6 +74,16 @@ chroot /t /usr/bin/env DEBIAN_FRONTEND=noninteractive DEBCONF_NONINTERACTIVE_SEE
   apt-get install -y --no-install-recommends $APT -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-unsafe-io \
   $(cat /payload/names.txt) > /tmp/log 2>&1
 
+if [ -e /t/usr/share/hexgenie/local-tools.lock ]; then
+  step speech
+  test -f /payload/proof
+  test -s /t/usr/share/doc/pocketsphinx-en-us/copyright
+  test -s /t/usr/share/doc/pocketsphinx-en-us/changelog.Debian.gz
+  PACK_DIFF=$(chroot /t dpkg --verify pocketsphinx-en-us)
+  test -z "$PACK_DIFF"
+  chroot /t espeak-ng --version > /tmp/log
+fi
+
 step nvidia
 # Compiled earlier in a separate offline VM for exactly this kernel. Unsigned: they load only once the owner enrols a key,
 # or with Secure Boot off.

@@ -34,7 +34,7 @@ import payload_packager
 import pins
 from common import BUILDER8, RUNTIME, need, sha256_file
 
-WORK = pins.WORK
+WORK = disk.WORK if os.environ.get("HX_LOCAL_TOOLS") else pins.WORK
 RAW = WORK / "troll-os.raw"
 ROOT_MIB, STATE_MIB = 30720, 20480
 MODULES = Path("/home/hexgenie/hx-focus19-compiler/run-p8qdzskn")
@@ -84,17 +84,43 @@ def tree(root):
     return {p.relative_to(root).as_posix(): (data(p), "real-os") for p in root.rglob("*") if p.is_file()}
 
 
+def speech_packages(lock, proof):
+    """Extend only a private proof disk, with the already reviewed signed Debian closure."""
+    from common import check_build_slot
+    check_build_slot()
+    need(proof and WORK == disk.WORK and WORK != pins.WORK, "private speech requires an isolated --proof build")
+    extras = Path(os.environ.get("HX_LOCAL_DEBS", ""))
+    need(extras.is_relative_to("/mnt/d") and extras.resolve() == extras and extras != pins.CACHE,
+         "keep the separate private speech archives on D:")
+    apt = pins.apt
+    rows = [p for p in apt.image_lock()["packages"] if p["name"] in apt.LOCAL_EXTRA]
+    # GNOME already needs psutil. Reuse identical packages, never replace a host pin.
+    present = {p["name"]: p["sha256"] for p in lock["packages"]}
+    need({p["name"] for p in rows} == apt.LOCAL_EXTRA and
+         all(p["sha256"] == present.get(p["name"], p["sha256"]) for p in rows), "speech archive conflict")
+    return [p for p in rows if p["name"] not in present]
+
+
 def build(proof):
     disk.guard()
     lock = pins.load()
+    private = os.environ.get("HX_LOCAL_TOOLS")
+    extra = speech_packages(lock, proof) if private else []
     pins.verify(lock)
     source, made_elsewhere = committed(), inputs(lock)
+    if private:
+        WORK.mkdir(exist_ok=False)
     vol = WORK / "vol"
     shutil.rmtree(vol, ignore_errors=True)
     (vol / "debs").mkdir(parents=True)
     for p in lock["packages"]:
         shutil.copyfile(pins.path_of(p), vol / "debs" / p["url"].rsplit("/", 1)[1])
-    repo_index(lock, vol)
+    for p in extra:
+        dest = vol / "debs" / pins.apt.deb_name(p)
+        need(not dest.exists(), "duplicate local archive")
+        shutil.copyfile(pins.apt.package_path(p), dest)
+        need(sha256_file(dest) == p["sha256"], "speech archive changed: " + p["name"])
+    repo_index({"packages": lock["packages"] + [dict(p, url=p["filename"]) for p in extra]}, vol)
     rows = payload_packager.entries()
     rows.update(tree(HERE / "overlay"))
     if proof:

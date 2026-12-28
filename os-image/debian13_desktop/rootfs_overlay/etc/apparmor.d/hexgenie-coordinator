@@ -24,6 +24,8 @@ profile hexgenie-coordinator flags=(attach_disconnected) {
   /var/tmp/** r,
   /var/cache/{fontconfig,ldconfig}/{,**} r,
   /var/lib/hexgenie/{,**} r,
+  # Offline dictation verifies the signed package and its installed files before use.
+  /var/lib/dpkg/{,**} r,
   /var/lib/troll-scout/ r,
   /var/lib/troll-scout/ready/{,**} r,  # a finished download, handed over by the download service
   # Said again on purpose, so a later wider rule cannot open them: people's files, also by the second path under /state.
