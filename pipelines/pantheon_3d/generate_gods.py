@@ -156,7 +156,10 @@ def run(graph, limit=3600):
     job = http("/prompt", {"prompt": graph})["prompt_id"]
     start = time.monotonic()
     while time.monotonic() - start < limit:
-        done = http(f"/history/{job}").get(job)
+        try:
+            done = http(f"/history/{job}").get(job)
+        except TimeoutError:                    # the PC is busy, not the picture lost: ask again
+            done = None
         if done:
             http("/free", {"unload_models": True, "free_memory": True})
             if done["status"]["status_str"] != "success":

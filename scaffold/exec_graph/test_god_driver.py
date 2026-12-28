@@ -834,3 +834,20 @@ def test_only_what_is_wrong_is_painted_again(tmp_path, monkeypatch):
         make_god.check({**order, "wrong": "her nose"})
     with pytest.raises(ValueError, match="somebody else"):
         make_god.check({**order, "item_look": "a tall lyre of silver with seven strings"})
+
+
+def test_an_engine_that_answers_late_is_asked_again(monkeypatch):
+    """On a PC short of memory one answer took over a minute, and 26 finished pictures were thrown away (27 December)."""
+    monkeypatch.syspath_prepend(str(D.PIPELINE))
+    import generate_gods as gg
+    done = {"7": {"status": {"status_str": "success"}, "outputs": {}}}
+    answers = iter([{"prompt_id": "7"}, TimeoutError("timed out"), done, None])
+
+    def http(*_, **__):
+        if isinstance(a := next(answers), Exception):
+            raise a
+        return a
+    monkeypatch.setattr(gg, "http", http)
+    monkeypatch.setattr(gg.lane, "_check_commit", lambda log: None)
+    monkeypatch.setattr(gg.time, "sleep", lambda s: None)
+    assert gg.run({}) == []
