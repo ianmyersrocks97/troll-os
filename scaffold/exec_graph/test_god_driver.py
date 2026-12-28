@@ -778,7 +778,7 @@ def test_only_what_is_wrong_is_painted_again(tmp_path, monkeypatch):
     import numpy as np
     from PIL import Image, ImageDraw
     head = "Testa, a goddess, the whole head is that of a real lioness with golden fur, fur ending at the top of the neck, warm brown skin, long white linen dress"
-    order = {**ORDER, "look": head, "back": "golden fur on the back of the head, long white linen dress", "legs": "", "item_look": "a tall lyre of bronze with seven strings", "earlier_picture": "run-1"}
+    order = {**ORDER, "look": head, "back": "golden fur on the back of the head, long white linen dress", "legs": "", "item_look": "a tall lyre of bronze with seven strings", "earlier_picture": "run-1", "wrong": "front shoulder 1 linen cape, back neck"}
     order.pop("legs")
     person = Image.new("RGB", (896, 1152), (185, 186, 190))
     d = ImageDraw.Draw(person)
@@ -790,7 +790,7 @@ def test_only_what_is_wrong_is_painted_again(tmp_path, monkeypatch):
     kept.mkdir(parents=True)
     person.save(tmp_path / "p.png")
     with zipfile.ZipFile(kept / "pictures.zip", "w") as z:
-        z.writestr("job.json", json.dumps({**order, "earlier_picture": ""}))
+        z.writestr("job.json", json.dumps({**order, "earlier_picture": "", "wrong": ""}))
         for name in ("front", "left", "back", f"items/{order['item']}"):
             z.write(tmp_path / "p.png", f"refs/{order['name']}/{name}.png")
     monkeypatch.setattr(make_god, "MADE", tmp_path / "made")
@@ -799,7 +799,7 @@ def test_only_what_is_wrong_is_painted_again(tmp_path, monkeypatch):
     def judged(questions):
         asked.append(questions)
         if len(asked) == 1:                              # the left hand from behind and the item are wrong
-            return ["PALM" if "back_hand1" in str(p) else "YES" if "item" in str(p) else "white shawl" if q == make_god.CLOTH else make_god.FAULTS[next(k for k, f in make_god.FAULTS.items() if f[2][:40] == q[:40])][3] for p, q in questions]
+            return ["PALM" if "back_hand1" in str(p) else "YES" if "item" in str(p) else make_god.FAULTS[next(k for k, f in make_god.FAULTS.items() if (f[2] or "-")[:40] == q[:40])][3] for p, q in questions]
         return [("BACK." if "_1.png" in str(p) else "PALM") if "hand" in str(p) else "YES" for p, _ in questions]
 
     def on_card(job, root, stage):
@@ -807,22 +807,30 @@ def test_only_what_is_wrong_is_painted_again(tmp_path, monkeypatch):
         for f in json.loads((root / "faults.json").read_text("utf8")):
             for n in range(make_god.TRIED):
                 new = Image.open(root / f["picture"]).convert("RGB")
-                x, y, w, h = f["box"] or (0, 0, 9, 9)
-                ImageDraw.Draw(new).rectangle((x + 5, y + 5, x + 25, y + 25), fill=(n, 0, 200))
+                x, y, w, h = f["paint"] or (0, 0, 9, 9)
+                spot = (x + 100, y + 60, x + 150, y + 120) if "shoulder" in f["id"] else (x + 5, y + 5, x + 25, y + 25)
+                ImageDraw.Draw(new).rectangle(spot, fill=(n, 0, 200))
                 new.save(root / "work" / job["name"] / "tries" / f"{f['id']}_{n}.png")
     monkeypatch.setattr(make_god, "judged", judged)
     monkeypatch.setattr(make_god, "on_card", on_card)
     root = tmp_path / "job"
     root.mkdir()
-    with pytest.raises(SystemExit, match="another metal: not mended in 3 tries"):
+    with pytest.raises(SystemExit, match="another metal: not mended in 6 tries"):
         make_god.pictures(make_god.check(order), root)
     faults = {f["id"]: f for f in json.loads((root / "faults.json").read_text("utf8"))}
-    assert set(faults) == {"back_hand1", "item"} and card == ["mend"] and "bronze" in faults["item"]["words"]
+    assert set(faults) == {"front_shoulder1", "back_hand1", "back_neck", "item"} and card == ["mend"] and "bronze" in faults["item"]["words"] and "The linen cape lies" in faults["front_shoulder1"]["words"]
+    assert "short fur is brown. The head above stays brown" in faults["back_neck"]["words"]
     refs = root / "refs" / order["name"]
     changed = (np.asarray(Image.open(refs / "back.png")) != np.asarray(person)).any(2)
     x, y, w, h = faults["back_hand1"]["box"]
-    assert changed.any() and not np.delete(changed, np.s_[y:y + h], 0).any() and not np.delete(changed, np.s_[x:x + w], 1).any()
+    assert changed[y:y + h, x:x + w].any()
+    for a, b, c, d in (faults[k]["paint"] for k in ("back_hand1", "back_neck")):
+        changed[b:b + d, a:a + c] = False
+    assert not changed.any()
     assert np.asarray(Image.open(refs / "back.png"))[y + 9, x + 9, 0] == 1       # the second try was the first good one
-    assert all((refs / n).read_bytes() == (tmp_path / "p.png").read_bytes() for n in ("front.png", "left.png", f"items/{order['item']}.png"))
+    assert all((refs / n).read_bytes() == (tmp_path / "p.png").read_bytes() for n in ("left.png", f"items/{order['item']}.png"))
+    assert faults["front_shoulder1"]["named"] and (refs / "front.png").read_bytes() != (tmp_path / "p.png").read_bytes()      # nobody but the one who looked saw it
+    with pytest.raises(ValueError, match="wrong is not allowed"):
+        make_god.check({**order, "wrong": "her nose"})
     with pytest.raises(ValueError, match="somebody else"):
         make_god.check({**order, "item_look": "a tall lyre of silver with seven strings"})

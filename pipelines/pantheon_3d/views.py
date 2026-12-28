@@ -8,6 +8,7 @@ from scipy import ndimage
 
 # How far two pictures may differ, in body heights: wide enough for a painter's hand, narrower than the wolf whose ears came out doubled.
 EARS, TAIL, LEGS, EVEN, ALIKE, LOOSE = .06, .1, .09, .82, .78, 1.
+FADE = 65.                                               # see fade()
 
 
 def outline(mask):
@@ -263,3 +264,63 @@ def plain(picture):
     if not n:
         raise ValueError("there is nothing in the picture")
     return Image.fromarray(((pieces == np.bincount(pieces.ravel())[1:].argmax() + 1) * 255).astype("uint8"))
+
+
+def lab(picture):
+    """CIE Lab of a picture: lightness apart from colour, so that a shadow is no other colour."""
+    v = np.asarray(picture.convert("RGB")).astype(float) / 255
+    v = np.where(v > .04045, ((v + .055) / 1.055) ** 2.4, v / 12.92) @ np.array([[.4124, .2126, .0193], [.3576, .7152, .1192], [.1805, .0722, .9505]]) / (.9505, 1, 1.089)
+    f = np.where(v > .008856, np.cbrt(v), 7.787 * v + 16 / 116)
+    return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
+
+
+def fade(picture, mask, reach=14, least=16, sudden=.42):
+    """How much of a part is a colour that runs into another one without an edge, in thousandths of it: cloth sprayed onto skin. 80 shoulders of 20 gods: the two on Vulcan's back
+    that look so have 91 and 96, all others less than 45. ponytail: gold on fair skin is too near in colour to be seen (Bastet, 5); such a part has to be named in the order's "wrong"."""
+    colour = np.stack([ndimage.gaussian_filter(c, 1.2) for c in np.moveaxis(lab(picture), -1, 0)[1:]], -1)
+    wide = np.stack([ndimage.gaussian_filter(colour[..., k], 6) for k in (0, 1)], -1)
+    slope = [np.stack([ndimage.sobel(wide[..., k], a) for k in (0, 1)], -1) for a in (0, 1)]
+    best = np.argmax(slope[0] ** 2 + slope[1] ** 2, -1)[..., None]
+    y, x = (np.take_along_axis(g, best, -1)[..., 0] for g in slope)
+    n = np.hypot(x, y) + 1e-9
+    rows, columns = np.mgrid[:y.shape[0], :y.shape[1]]
+    along = np.stack([np.stack([ndimage.map_coordinates(colour[..., c], [rows + y / n * s, columns + x / n * s], order=1, mode="nearest") for c in (0, 1)], -1) for s in range(-reach, reach + 1, 2)])
+    step = np.linalg.norm(np.diff(along, axis=0), axis=-1)
+    total = np.linalg.norm(along[-1] - along[0], axis=-1)
+    inside = ndimage.binary_erosion(np.asarray(mask.convert("L")) > 204, iterations=reach + 2)
+    soft = inside & (total > least) & ((step[:-1] + step[1:]).max(0) < sudden * total) & (step.sum(0) < 1.35 * total)
+    pieces, n = ndimage.label(ndimage.binary_opening(soft))
+    return float(np.bincount(pieces.ravel())[1:].max() / soft.size * 1000) if n else 0.
+
+
+def _cut(picture, box):
+    x, y, w, h = box
+    return picture.convert("RGB").crop((x, y, x + w, y + h))
+
+
+def new_hem(before, after, box, long=60, most=.12):
+    """How long the longest edge is, in pixels, that a repainted part has and the old one had not; 0 when it is too short for a hem, or when so much changed colour that more than a hem was painted."""
+    a, b, body = _cut(before, box), _cut(after, box), _cut(plain(before), box)
+    a, b = lab(a), lab(b)
+    steep = [np.sqrt(sum(ndimage.gaussian_gradient_magnitude(p[..., k], 1.) ** 2 for k in range(3))) for p in (a, b)]
+    new = (steep[1] > 4) & ~ndimage.binary_dilation(steep[0] > 3, iterations=3) & ndimage.binary_erosion(np.asarray(body.convert("L")) > 204, iterations=6)
+    pieces, n = ndimage.label(ndimage.binary_dilation(new))
+    longest = int(np.bincount(pieces.ravel(), new.ravel())[1:].max()) if n else 0
+    return longest if longest >= long and (np.linalg.norm((b - a)[..., 1:], axis=-1) > 12).mean() <= most else 0
+
+
+def kept(before, after, box=None):
+    """How much of its outline a repainted part has kept, 0 to 1."""
+    a, b = (np.asarray((_cut(plain(p), box) if box else plain(p)).convert("L")) > 204 for p in (before, after))
+    return round(float((a & b).sum() / max(1, (a | b).sum())), 3)
+
+
+def colour_name(picture):
+    """The colour of a part in one word a painter knows, from its lighter quarter: a neck stands in the shadow of the chin."""
+    all_of_it = lab(picture).reshape(-1, 3)
+    light, a, b = np.median(all_of_it[all_of_it[:, 0] >= np.percentile(all_of_it[:, 0], 75)], 0)
+    if np.hypot(a, b) < (14 if light > 65 else 9):
+        return "white" if light > 64 else "grey" if light > 28 else "black"
+    turn = np.degrees(np.arctan2(b, a)) % 360
+    name = next(n for end, n in ((40, "red"), (84, "orange"), (100, "yellow"), (190, "green"), (290, "blue"), (335, "purple"), (361, "red")) if turn < end)
+    return {"orange": "brown", "yellow": "olive", "red": "dark red"}.get(name, f"dark {name}") if light < 45 else name

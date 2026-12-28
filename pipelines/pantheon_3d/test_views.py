@@ -62,3 +62,26 @@ def test_a_patch_leaves_every_other_pixel_alone():
     new = np.asarray(views.patch(old, (50, 60, 80, 100), Image.new("RGB", (512, 640), "red")))
     same = (new == np.asarray(old)).all(2)
     assert not same[70:150, 60:120].all() and same[:60].all() and same[160:].all() and same[:, :50].all() and same[:, 130:].all()
+
+
+def test_cloth_that_fades_into_skin_is_told_from_a_hem():
+    x = np.linspace(0, 1, 160)[None, :, None]
+    skin, cloth = np.array([215, 160, 125.]), np.array([40, 120, 60.])
+    whole = Image.new("L", (160, 160), 255)
+    hard, soft = (Image.fromarray(np.broadcast_to(skin * (1 - k) + cloth * k, (160, 160, 3)).astype("uint8")) for k in (x > .5, np.clip((x - .3) / .4, 0, 1)))
+    assert views.fade(soft, whole) > views.FADE > 10 > views.fade(hard, whole)
+
+
+def test_a_new_hem_is_measured_and_a_spill_is_not():
+    """Cloth painted over the outer half of a shoulder leaves one long new edge; nothing new, or half the picture in another colour, is no mending."""
+    old = Image.new("RGB", (300, 300), (185, 186, 190))
+    ImageDraw.Draw(old).rectangle((50, 50, 250, 250), fill=(215, 160, 125))
+    box, hem, spill = (60, 60, 180, 180), old.copy(), old.copy()
+    ImageDraw.Draw(hem).polygon([(60, 60), (100, 60), (60, 180)], fill=(170, 140, 50))
+    ImageDraw.Draw(spill).rectangle((60, 60, 150, 240), fill=(170, 140, 50))
+    assert views.new_hem(old, hem, box) > 100 and views.new_hem(old, old, box) == 0 == views.new_hem(old, spill, box)
+    assert views.kept(old, hem, box) == 1 and views.kept(old, old.crop((0, 0, 300, 300)).rotate(20), (0, 0, 300, 300)) < .95
+
+
+def test_colours_are_named():
+    assert [views.colour_name(Image.new("RGB", (9, 9), c)) for c in ((240, 238, 235), (20, 20, 22), (200, 130, 50), (90, 55, 25), (90, 50, 140))] == ["white", "black", "orange", "brown", "dark purple"]

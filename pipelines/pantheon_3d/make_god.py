@@ -28,7 +28,8 @@ JOB = {"name": SLUG, "look": TEXT, "item": SLUG, "item_look": TEXT, "kind": r"[a
 # What an order may leave out: what is seen from behind, what covers the legs (orders from before 26 and 27 December have neither), and photographs to paint from.
 LEGWEAR = ("long dress or skirt", "short skirt or kilt", "trousers", "long robe or gown")
 PHOTO = r"|[a-z0-9][a-z0-9_.-]{1,60}"
-MAY = {"back": TEXT, "legs": "|".join(LEGWEAR), "item_picture": PHOTO, "look_picture": PHOTO, "earlier_picture": PHOTO, "head": "|human|animal"}
+WRONG = "(?:back hand [12]|(?:front|back) shoulder [12](?: [a-z][a-z -]{2,40})?|back neck|item)"      # parts somebody who looked at the earlier pictures wants mended, 1 on the left of the picture: "back hand 1, front shoulder 1 gold cape, item"
+MAY = {"back": TEXT, "legs": "|".join(LEGWEAR), "item_picture": PHOTO, "look_picture": PHOTO, "earlier_picture": PHOTO, "head": "|human|animal", "wrong": rf"|{WRONG}(?:, {WRONG})*"}
 MADE = Path(os.environ.get("HIVE_PANTHEON_MADE", "D:/hive-work/gods"))         # one folder per run: "earlier_picture" names the one whose pictures are kept and only mended
 REFERENCES = Path(os.environ.get("HIVE_PANTHEON_REFERENCES", "D:/hive-work/god-references"))      # one folder per photograph, with its source.json: never in this repo
 SOURCE = ("what", "museum", "object", "page", "licence", "file", "sha256", "shows")
@@ -99,27 +100,26 @@ ANIMAL_TURN = {
             "only down to the knees of the hind legs and ends there in its tip, halfway between belly and ground. Below it the whole space between the two hind legs is open background down to the floor.",
 }
 AGAIN = ("Change only the tail of this animal. " + TAIL + " Legs and paws are covered with short smooth fur only. Keep the animal, its head in profile, the ears and the eye, coat, colours, legs, pose, everything that grows on it, and the plain grey background exactly as they are.")
-TRIED = 3                                                # pictures of each part that is mended, of which the first the judge accepts is kept
+TRIED = 6                                                # pictures of each part that is mended: a hand comes out right in one or two of six
+DOTTED = 3                                               # pictures of an animal's head with green eyes, and with a green mouth
 TRIES = 6                                                # pictures of each side of an animal, of which the ones that agree are kept
 SLIT, WIDE = r"\b(?:cat|kitten|fox|snake|gecko|crocodile)\b", r"\b(?:horse|pony|donkey|zebra|deer|stag|elk|goat|sheep|ram|cow|bull|ox|antelope|unicorn)\b"
 
 
 # What painters get wrong on a standing person again and again. The question a local model answers about the enlarged part, its answer when all is well, the views it is asked about, and the words that
-# mend it; {cloth} is that model's own name for what lies there, {metal} the order's. Words tried on Bastet, 27 December 2026; the questions on the 21 finished sets: see ADR.md.
-JUDGE = "gemma-4-26b-a4b-it-qat"
+# mend it. Words tried on Bastet, 27 December 2026; the questions on the 21 finished sets: see ADR.md.
+JUDGE = "gemma-4-e4b-it-qat"                              # the 26 B one does not fit beside other work on this PC (22 GB of free memory)
 CLOSED = " Answer with one word: "
 FAULTS = {
     "hand": ("the palm of a hand is seen from behind", ("back",), "A hand of a person or a statue. Do we look at the inside of the hand (the palm: soft pads, creases, no finger nails) or at the outside (the back of the hand: knuckles, tendons, finger nails)?" + CLOSED + "PALM or BACK.", "BACK",
-             "Change only the hand. We see the back of this hand instead of the palm: smooth skin over four knuckles, and a finger nail at the end of every finger; one thumb and four fingers. The hand keeps its place, size, skin colour and spread fingers. Keep the arm, the light and the plain grey background exactly as they are."),
-    "shoulder": ("cloth fades into skin at a shoulder", ("front", "back"), "A part of a painted figure. Look at each border between cloth, leather and bare skin. A good border is a clear line, a hem or a fold. A bad border is none at all: the colour of the cloth melts softly into the skin or into another "
-                 "cloth like sprayed paint. Is there a bad border anywhere?" + CLOSED + "YES or NO.", "NO",
-                 "The {cloth} lies over the outer half of this shoulder as one solid piece of thick cloth, the same cloth and weave as the rest of it, and ends towards the neck in a clear sharp hem. The skin beside it is bare and even in colour. Keep everything else exactly as it is."),
+             "Turn this hand around: rotate the forearm half a turn, so that the palm faces away from the camera and we look at the back of the hand, with four knuckles, tendons and five finger nails. Same place, same size, same spread fingers, same skin colour. Keep the bracelet, the light and the background exactly as they are."),
+    "shoulder": ("cloth fades into skin at a shoulder", ("front", "back"), None, "",       # no local model saw this one (three questions, 17 parts): views.fade() measures it
+                 "The {cloth} lies over the outer half of this shoulder as one solid piece of thick cloth, the same {cloth} as on the other side, and ends towards the neck in a clear sharp hem. The skin beside it is bare and even in colour. Keep everything else exactly as it is."),
     "neck": ("the fur of the neck has another colour from behind", ("back",), "Left: a figure from the front. Right: the same figure from behind. Look only at the neck, between the head and the clothes. Has it the same colour and the same covering (skin, fur, feathers or cloth) in both?" + CLOSED + "YES or NO.", "YES",
-             "Change only the neck. The short fur of the neck, between the head and the clothes, has the colour of the neck in the second reference image; the fur of the head above it stays as it is and runs into it in small locks. Keep the head, the collar, the clothes, the skin, the light and the background exactly as they are."),
+             "Change only the colour of the neck: between the head and the collar the short fur is {front}. The head above stays {head}. Keep everything else exactly as it is."),      # shown the front as well, it painted a face on the back of the head
     "item": ("a part of the item is of another metal", ("item",), "An object that should be made of {metal} all over. Is any metal part of it of a clearly different colour, such as a grey steel bar on a brown bronze object? Shadows and highlights do not count." + CLOSED + "YES or NO.", "NO",
              "Change only the colour of the metal: every part of this object, also bars, pins and small figures, is of the same {metal} as its largest part. The whole object is made of one metal in one colour. Keep every shape, part, ornament, place, size, the light and the background exactly as they are."),
 }
-CLOTH = "What piece of clothing lies on this shoulder, and of what colour? Answer with two or three words, colour first, such as: red cloak."
 METAL = r"\b(bronze|brass|copper|gold|silver|iron|steel)\b"
 
 
@@ -302,7 +302,7 @@ def on_card(job, root, stage):
     """Run one generate_gods.py stage on the job's own folders, with its swap lane, ledger entries and restart after a full memory."""
     import generate_gods as gg
     import views
-    from PIL import Image
+    from PIL import Image, ImageOps
     others = busy(gg.COORDINATION)
     if others:
         sys.exit(f"the graphics card is in use by {', '.join(others)}; nothing was started")
@@ -332,15 +332,16 @@ def on_card(job, root, stage):
             shutil.move(gg.mask(gg.upload(path, f"{job['name']}_{path.name}")), out)
         return Image.open(out)
 
-    def repaint(path, box, prompt, seed, within=None, shown=()):
-        """One part of a picture painted again, large; everything outside the box stays as it was, byte for byte."""
+    def repaint(path, box, prompt, seed, within=None, turned=False):
+        """One part of a picture painted again, large, as in a mirror when turned; everything outside the box stays as it was, byte for byte."""
         picture, (x, y, w, h) = Image.open(path).convert("RGB"), box
         size = [round(n * (1024 * 1024 / (w * h)) ** .5 / 16) * 16 for n in (w, h)]
         part = root / "work" / job["name"] / "part.png"
         part.parent.mkdir(parents=True, exist_ok=True)
-        picture.crop((x, y, x + w, y + h)).resize(size, Image.LANCZOS).save(part)
-        paint(prompt, [gg.upload(part, f"{job['name']}_part.png"), *shown], seed, size, part)
-        return views.patch(picture, box, Image.open(part), within)
+        mirror = ImageOps.mirror if turned else lambda p: p
+        mirror(picture.crop((x, y, x + w, y + h))).resize(size, Image.LANCZOS).save(part)
+        paint(prompt, [gg.upload(part, f"{job['name']}_part.png")], seed, size, part)
+        return views.patch(picture, box, mirror(Image.open(part)), within)
 
     def animal(name, spec, seed, force):
         """Several pictures of each side; the ones that agree best are kept, and a set that disagrees is refused by animal() below."""
@@ -430,19 +431,17 @@ def on_card(job, root, stage):
                 if kind == "item":
                     paint(f["words"], [gg.upload(path, f"{god}_item.png")], seed + n, (1024, 1024), out)
                     continue
-                shown = []
-                if kind == "neck":                       # the front has the right colour
-                    Image.open(root / f["like"]).resize((512, 512)).save(tries / "like.png")
-                    shown = [gg.upload(tries / "like.png", f"{god}_like.png")]
-                repaint(path, f["box"], f["words"], seed + n, shown=shown).save(out)
+                # A left hand was turned round in one of six, a right one in none; seen in a mirror it was one of six as well.
+                repaint(path, f["paint"], f["words"], seed + n, turned=f["id"][-1] == "2").save(out)
 
     def dots(god, spec, seed, force):
-        """An animal's head with coloured dots on eyes, nose and mouth, for face_dots.marks()."""
+        """An animal's head with its eyes, then its mouth, filled with green, for face_dots.marks()."""
         import face_dots
         shot = root / "work" / god / "raw_face.png"
-        for n in range(TRIED):
-            if not (out := shot.with_name(f"dots_{n}.png")).exists():
-                paint(face_dots.WORDS, [gg.upload(shot, f"{god}_raw_face.png")], seed + n, (1024, 1024), out)
+        for what, prompt in face_dots.WORDS.items():
+            for n in range(DOTTED):
+                if not (out := shot.with_name(f"{what}_{n}.png")).exists():
+                    paint(prompt, [gg.upload(shot, f"{god}_raw_face.png")], seed + n, (1024, 1024), out)
 
     gg.STAGES = {"pictures": pictures, "mend": mend, "dots": dots, "meshes": meshes, "animal": animal, "animal_mesh": gg.mesh}
     cast = root / "cast.json"                           # another mesh from the same pictures starts from another number
@@ -509,7 +508,35 @@ def looks_at(job, root):
                 if fault == "neck":
                     out[-1]["like"] = f"work/{job['name']}/tries/neck.png"
                     cut(root / refs / "front.png", found["front"]["neck"], root / out[-1]["like"])
+    named = {}
+    for n in filter(None, job.get("wrong", "").split(", ")):
+        part, said = re.fullmatch(r"(.*?[12]|back neck|item) ?(.*)", n).groups()
+        named[part.replace(" ", "_", 1).replace(" ", "")] = said
+    if gone := set(named) - {f["id"] for f in out}:
+        sys.exit(f"the order says these are wrong, but they cannot be found in the pictures: {', '.join(sorted(gone))}")
+    metals = min(metal, default=None)
+    for f in out:
+        cloth, box = named.get(f["id"]) or "cloth", f["box"]
+        f.update(named=f["id"] in named, paint=box)
+        front = head = None
+        if f["fault"] == "neck":                         # the painter needs more room round it than the judge
+            (x, y, w, h), high = box, round(1.1 * box[3])
+            f["paint"] = [round(x + w / 2 - .85 * h), round(y + .055 * h), round(1.7 * h), high]
+            back = Image.open(root / f["picture"])
+            like = Image.open(root / f["like"])
+            front = views.colour_name(like.crop((round(.4 * like.width), round(.55 * like.height), round(.6 * like.width), round(.8 * like.height))))
+            head = views.colour_name(back.crop((round(x + .35 * w), y, round(x + .65 * w), round(y + .3 * h))))
+        f["words"] = FAULTS[f["fault"]][4].format(metal=metals, cloth=cloth, front=front, head=head)
     return out
+
+
+def soft(picture, box):
+    """views.fade() of one part of a picture."""
+    import views
+    from PIL import Image
+    x, y, w, h = box
+    p = Image.open(picture).convert("RGB")
+    return round(views.fade(p.crop((x, y, x + w, y + h)), views.plain(p).crop((x, y, x + w, y + h))), 1)
 
 
 def cut(picture, box, out, beside=None):
@@ -533,6 +560,7 @@ def cut(picture, box, out, beside=None):
 def mended(job, root):
     """The pictures of an earlier run with only what is wrong in them painted again: {what was wrong: what became of it}. Every pixel outside those parts stays as somebody liked it."""
     import numpy as np
+    import views
     from PIL import Image
     refs, tries = root / "refs" / job["name"], root / "work" / job["name"] / "tries"
     tries.mkdir(parents=True, exist_ok=True)
@@ -544,32 +572,30 @@ def mended(job, root):
     (root / "earlier_picture.json").write_text(json.dumps({"path": str(earlier(job)), "sha256": hashlib.sha256(earlier(job).read_bytes()).hexdigest()}), "utf8")
     places = looks_at(job, root)
 
-    def ask(f, picture, name):
-        return cut(picture, f["box"], tries / f"asked_{name}.png", root / f["like"] if "like" in f else None), f["question"]
+    def look(pairs, after=False):
+        """[(part, picture, name)] -> what the judge says of each; or for a shoulder how soft its borders are, and after mending how long a new hem it has."""
+        asked = [(cut(p, f["box"], tries / f"asked_{name}.png", root / f["like"] if "like" in f else None), f["question"]) for f, p, name in pairs if f["question"]]
+        said = iter(judged(asked) if asked else ())
+        return [next(said) if f["question"] else views.new_hem(Image.open(tries / f"earlier_{Path(f['picture']).name}"), Image.open(p), f["box"]) if after else soft(p, f["box"]) for f, p, _ in pairs]
 
     def fine(f, answer):
-        return answer.strip(" .*").upper() == FAULTS[f["fault"]][3]
-    answers = judged([ask(f, root / f["picture"], f["id"]) for f in places] + [(tries / f"asked_{f['id']}.png", CLOTH) for f in places if f["fault"] == "shoulder"])
-    cloths = iter(answers[len(places):])
-    faults = []
-    for f, a in zip(places, answers):
-        f |= {"answer": a, **({"cloth": re.sub(r"[^A-Za-z -]", "", next(cloths)).strip().lower()[:40] or "cloth"} if f["fault"] == "shoulder" else {})}
-        if not fine(f, a):
-            faults.append(f)
-    metal = re.search(METAL, job["item_look"], re.I)
-    for f in faults:
-        f["words"] = FAULTS[f["fault"]][4].format(cloth=f.get("cloth"), metal=metal and metal[0].lower())
+        return answer.strip(" .*").upper() == FAULTS[f["fault"]][3] if f["question"] else answer <= views.FADE
+    for f, a in zip(places, look([(f, root / f["picture"], f["id"]) for f in places])):
+        f["answer"] = a
+    faults = [f for f in places if f["named"] or not fine(f, f["answer"])]
     (root / "looked_at.json").write_text(json.dumps(places, indent=1), "utf8")
     (root / "faults.json").write_text(json.dumps(faults, indent=1), "utf8")
     print("found wrong: " + ("; ".join(f"{f['id']}: {FAULTS[f['fault']][0]}" for f in faults) or "nothing"), flush=True)
     if not faults:
         return {}
     on_card(job, root, "mend")
-    answers = iter(judged([ask(f, tries / f"{f['id']}_{n}.png", f"{f['id']}_{n}") for f in faults for n in range(TRIED)]))
+    answers = iter(look([(f, tries / f"{f['id']}_{n}.png", f"{f['id']}_{n}") for f in faults for n in range(TRIED)], True))
     left = {}
     for f in faults:
         f["tries"] = [next(answers) for _ in range(TRIED)]
-        good = next((n for n, a in enumerate(f["tries"]) if fine(f, a)), None)
+        old = Image.open(tries / f"earlier_{Path(f['picture']).name}").convert("RGB")
+        worth = [views.kept(old, Image.open(tries / f"{f['id']}_{n}.png").convert("RGB"), f["paint"]) if f["question"] else a for n, a in enumerate(f["tries"])]
+        good = max((n for n in range(TRIED) if (fine(f, f["tries"][n]) if f["question"] else worth[n] > 0)), key=lambda n: worth[n], default=None)
         left[f["id"]] = f"{FAULTS[f['fault']][0]}: " + ("not mended in {} tries".format(TRIED) if good is None else f"mended, try {good + 1}")
         if good is not None:                             # several parts of one picture were painted apart from each other
             path = root / f["picture"]
@@ -654,9 +680,9 @@ def body(job, root):
         from PIL import Image
         on_card(job, root, "dots")
         try:
-            spec["face_by_hand"] = face_dots.marks(Image.open(folder / "raw_face.png"), [Image.open(folder / f"dots_{n}.png") for n in range(TRIED)])
+            spec["face_by_hand"] = face_dots.marks(Image.open(folder / "raw_face.png"), *([Image.open(folder / f"{what}_{n}.png") for n in range(DOTTED)] for what in ("eyes", "mouth")))
         except face_dots.NoFace as e:
-            sys.exit(f"the face of this head could not be found: {e}. Look at {(folder / 'dots_0.png').as_posix()}")
+            sys.exit(f"the face of this head could not be found: {e}. Look at eyes_*.png and mouth_*.png in {folder.as_posix()}")
         (root / "gods.json").write_text(json.dumps({god: spec}, indent=1), "utf8")
         (root / "face_by_hand.json").write_text(json.dumps(spec["face_by_hand"]), "utf8")
     else:
