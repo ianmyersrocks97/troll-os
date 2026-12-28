@@ -134,7 +134,9 @@ def test_approved_queries_and_clear(client, monkeypatch):
     assert len(calls) == 1
 
 @pytest.mark.parametrize("words", ["Who runs Google?", "Who uses Linux?", "What does NASA use?",
-    "What breaks if I change the oil?", "Find my zip code", "Find a cooking class", "Where is the dress code?",
+    "What breaks if I change the oil?", "Find my iPhone", "Where are my AirPods?", "Who runs YouTube?", "Who uses PayPal?",
+    "Where is my class tomorrow?", "Find a class near me", "Find a payment method", "What calls for celebration?",
+    "Find my zip code", "Find a cooking class", "Where is the dress code?",
     "Explain my project", "Explain this project", "What changed in this project?"])
 def test_everyday_requests_are_left_alone(words):
     assert cm.prepare(words, {}, code_match=lambda t: t == "checkout") is None
@@ -148,3 +150,9 @@ def test_mixed_archive(monkeypatch):
     assert params["count"] == 1 and "3 file(s) skipped" in cm.describe(params)
     with pytest.raises(ActionError):
         cm.unpack(upload({"../README.md": "", "main.py": "def ok(): pass"}))
+
+
+def test_ignored_members_are_never_inflated():
+    files = upload({"main.py": "def ok(): pass", "package-lock.json": "x" * 600000,
+                    **{f"node_modules/n{i}.js": "y" for i in range(1300)}})
+    assert cm.unpack(files, with_counts=True) == ({"main.py": b"def ok(): pass"}, 1301)

@@ -15,7 +15,7 @@
     "url": "https://github.com/DeusData/codebase-memory-mcp/releases/download/v0.13.0/codebase-memory-mcp-linux-amd64-portable.tar.gz",
     "revision": "297cc707df4ec53f54e3abfe4e73713f545602a4",
     "license": "MIT",
-    "disposition": "ADOPT: official portable Linux amd64 CLI only. Project snapshot analysis in the offline coordinator. No install script, agent configuration, remote repositories or daemon."
+    "disposition": "ADOPT: official portable Linux amd64 CLI only. Project snapshot analysis in the offline coordinator. No install script, agent configuration, remote repositories or persistent daemon. Per-job helper with a private runtime directory."
   },
   "tools": {
     "ruflo": {

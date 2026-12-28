@@ -510,7 +510,35 @@ class NativeIntent:
             self.check()
         result = _job_result(row, self._profile, review.digest, version=version)
         self._pending = (result.pending_id, review.digest, version) if result.pending_id else None
-        return result
+        return self._code_answer(result, row["task"])
+
+    def _code_answer(self, result, task):
+        """Show the first lines of the verified report in the existing plain-text area."""
+        summary = task.get("summary")
+        if (result.state != "done" or not isinstance(summary, dict)
+                or summary.get("engine") != "code_memory"):
+            return result
+        from kiosk_files import Result, _download
+        from http.client import HTTPException
+        try:
+            report = Result.parse(task, self._profile)
+            if report.name != "code-map.txt" or report.size > 2 << 20:
+                return result
+            self.check()
+            raw = _download(self, report)
+            lines = [line for line in raw.decode("utf-8").splitlines() if line.strip()]
+        except SessionChanged:
+            raise
+        except (OSError, HTTPException, IntentError, UnicodeError):
+            self.check()
+            return result
+        self.check()
+        if not lines or not lines[0].startswith(("Code map   /", "The saved code map was cleared.")):
+            return result
+        excerpt = "\n".join(lines[:9])
+        if len(lines) > 9 or len(excerpt) > 1100:
+            excerpt = excerpt[:1100] + "\n… Full report in Results"
+        return replace(result, message=excerpt)
 
     def refresh_job(self) -> Outcome:
         if self._pending is None:
@@ -543,4 +571,4 @@ class NativeIntent:
         result = _job_result(row, self._profile, digest, tid, version=version)
         if not result.pending_id:
             self._pending = None
-        return result
+        return self._code_answer(result, row["task"])

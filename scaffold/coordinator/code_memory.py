@@ -32,7 +32,7 @@ PIN = "5de0b8c9dcf511fe1960c5f42f1b06f3bb9426a3a1beb5e7b3c7bb12567b090e"
 _BUSY = threading.Lock()
 _MISSING = "Code memory needs the verified offline engine in the bootable Troll OS image."
 _PICK = "Open Add files and choose a Code folder under your profile’s Downloads/HIVE folder, or attach a source ZIP. Then ask “Map this codebase”."
-_INVALID = "Choose a source-only ZIP or individual source files. Remove hidden files, links, secrets and unsupported entries."
+_INVALID = "Choose a source ZIP without links, encryption, duplicate or unsafe paths."
 _LIMIT = "Select a smaller source folder, up to 1,000 files, 512 KiB each and 8 MiB in total."
 
 
@@ -61,11 +61,13 @@ def unpack(files, *, with_counts=False):
         nonlocal total, skipped
         reserve(name)
         total += len(data)
-        if total > scope.MAX_BYTES or len(data) > scope.MAX_FILE or len(result) >= scope.MAX_FILES:
+        if total > scope.MAX_BYTES or len(data) > scope.MAX_FILE:
             raise ActionError(_LIMIT)
         if not scope.allowed_path(name) or not scope.safe_source(data):
             skipped += 1
             return
+        if len(result) >= scope.MAX_FILES:
+            raise ActionError(_LIMIT)
         result[name] = data
 
     for item in files:
@@ -77,7 +79,7 @@ def unpack(files, *, with_counts=False):
             raise ActionError("Choose one project archive at a time.")
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as z:
-                if len(z.filelist) > scope.MAX_FILES + 200:
+                if len(z.filelist) > 12000:
                     raise ActionError(_LIMIT)
                 for entry in z.filelist:
                     mode = stat.S_IFMT(entry.external_attr >> 16)
@@ -89,8 +91,14 @@ def unpack(files, *, with_counts=False):
                         if mode not in (0, stat.S_IFDIR) or entry.file_size:
                             raise ActionError(_INVALID)
                         continue
-                    if mode not in (0, stat.S_IFREG) or entry.file_size > scope.MAX_FILE:
+                    if mode not in (0, stat.S_IFREG):
                         raise ActionError(_INVALID)
+                    if not scope.allowed_path(entry.filename):
+                        reserve(entry.filename)
+                        skipped += 1
+                        continue
+                    if entry.file_size > scope.MAX_FILE:
+                        raise ActionError(_LIMIT)
                     with z.open(entry) as src:
                         add(entry.filename, src.read(scope.MAX_FILE + 1))
         except ActionError:
@@ -266,10 +274,10 @@ def prepare(text, body, *, code_match=None):
                 if (not re.fullmatch(r"[\w$.: ]{1,96}", term)
                         or re.search(r"\b(?:and|then|or|but|instead)\b", term, re.I)):
                     continue
-                cue = (re.search(r"\b(?:function[s]?|method[s]?|repo|codebase|callers|defined|declared|implemented)\b"
-                                 r"|\bclass \w+|\(\)|\b(?:search (?:my |the )?code for|in (?:my |the |this )?code)\b"
-                                 r"|^what calls |^what does .{1,96} call$", s, re.I)
-                       or re.search(r"\w_\w|[a-z][A-Z]", term))
+                cue = (re.search(r"\b(?:repo|codebase|callers|defined|declared|implemented)\b"
+                                 r"|\b(?:function|method) [\w$.:]+$|^what (?:methods|functions) does |\(\)|\b(?:search (?:my |the )?code for|in (?:my |the |this )?code)\b"
+                                 r"|^what calls (?!for\b)|^what does .{1,96} call$", s, re.I)
+                       or re.search(r"\w_\w", term))
                 if not (source or cue or (code_match and code_match(term))):
                     continue
                 mode = action

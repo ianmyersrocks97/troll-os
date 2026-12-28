@@ -595,3 +595,28 @@ def test_dialog_init_error_restores_fullscreen(rig, monkeypatch):
     msg = json.dumps({"v": 1, "cap": rig.session.capability, "text": "draw a flower"})
     handler(view.manager, SimpleNamespace(to_json=lambda _: msg))
     assert rig.win.fullscreen_changes == [False, True] and not rig.coord.calls
+
+
+def test_code_answer_is_plain_local_and_profile_checked(monkeypatch):
+    import kiosk_files
+    raw = b"Code map   /   2 symbols\nCalled by   checkout <test>\n"
+    tid = "genie-" + "a"*32
+    task = {"kind": "intent", "profile_id": "owner", "id": tid, "state": "done",
+            "plan_sha256": "a"*64, "summary": {"engine": "code_memory"},
+            "outputs": [{"id": "result", "bytes": len(raw), "name": "code-map.txt",
+                         "sha256": hashlib.sha256(raw).hexdigest(), "type": "text/plain"}]}
+    result = native.Outcome("Ready", state="done", task_id=tid)
+    calls = []
+    intent = SimpleNamespace(_profile="owner", check=lambda: calls.append("check"))
+    monkeypatch.setattr(kiosk_files, "_download", lambda i,r: calls.append(r.task) or raw)
+    assert "Called by   checkout <test>" in NativeIntent._code_answer(intent, result, task).message
+    assert calls == ["check", tid, "check"]
+    calls.clear()
+    assert NativeIntent._code_answer(intent, result, dict(task, summary={})) is result
+    assert NativeIntent._code_answer(intent, result, dict(task, profile_id="other")) is result
+    assert tid not in calls
+    def switched():
+        raise native.SessionChanged("switched")
+    intent.check = switched
+    with pytest.raises(native.SessionChanged):
+        NativeIntent._code_answer(intent, result, task)

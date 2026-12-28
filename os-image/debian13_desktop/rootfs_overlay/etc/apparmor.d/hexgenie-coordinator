@@ -34,27 +34,10 @@ profile hexgenie-coordinator flags=(attach_disconnected) {
   /usr/bin/** ix,
   /usr/lib/** ix,
   /usr/libexec/** ix,
-  /usr/libexec/hexgenie/codebase-memory-mcp cx -> code-reader,
+  # Keep the coordinator ceiling under NoNewPrivileges on every helper exec.
+  /usr/libexec/hexgenie/codebase-memory-mcp Px -> "hexgenie-coordinator//&hexgenie-code-reader",
 
-  profile code-reader flags=(attach_disconnected) {
-    network unix,
-    unix,
-    signal (receive),
-    signal (send) peer=hexgenie-coordinator//code-reader,
-    /usr/libexec/hexgenie/codebase-memory-mcp mrix,
-    / r,
-    /run/ r,
-    /run/hexgenie/ r,
-    /run/hexgenie/tmp/ r,
-    owner /run/hexgenie/tmp/cb-????????/{,**} rwlk,
-    /dev/null rw,
-    /dev/urandom r,
-    /etc/localtime r,
-    /usr/share/zoneinfo/** r,
-    @{PROC}/{meminfo,cpuinfo} r,
-    owner @{PROC}/@{pid}/exe r,
-  }
-  /usr/sbin/ldconfig{,.real} ix,  # ctypes.util.find_library -> ldconfig -p
+ /usr/sbin/ldconfig{,.real} ix,  # ctypes.util.find_library -> ldconfig -p
 
   owner /var/lib/hexgenie/** rwlk,
   owner /run/hexgenie/** rwlk,
@@ -64,4 +47,24 @@ profile hexgenie-coordinator flags=(attach_disconnected) {
 
   deny /etc/rauc/** w,
   deny /boot/** w,
+}
+
+profile hexgenie-code-reader flags=(attach_disconnected) {
+  network unix,
+  unix,
+  signal (receive),
+  signal (send) peer=hexgenie-code-reader,
+  signal (send) peer=hexgenie-coordinator,
+  /usr/libexec/hexgenie/codebase-memory-mcp mrix,
+  / r,
+  /run/ r,
+  /run/hexgenie/ r,
+  /run/hexgenie/tmp/ r,
+  owner /run/hexgenie/tmp/cb-????????/{,**} rwlk,
+  /dev/null rw,
+  /dev/urandom r,
+  /etc/localtime r,
+  /usr/share/zoneinfo/** r,
+  @{PROC}/{meminfo,cpuinfo} r,
+  owner @{PROC}/@{pid}/exe r,
 }
