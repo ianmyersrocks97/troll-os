@@ -325,7 +325,7 @@ class Person:
     for a test. The facts come from commands they type in a terminal of their own account."""
 
     def __init__(self, name, target, other):
-        self.name, self.asked, self.seen, self.slowest, self.t = name, 0, [], 0, time.monotonic()
+        self.name, self.asked, self.seen, self.tries, self.slowest, self.t = name, 0, [], {}, 0, time.monotonic()
         self.pc, self.serial, self.mon = turn_on(name, target, other)
 
     def log(self):
@@ -417,8 +417,8 @@ class Person:
 
     def result(self):
         log = self.log()
-        return dict(name=self.name, seconds=round(time.monotonic() - self.t), timed_out=False, seen=self.seen, slowest_answer=self.slowest,
-                    load=os.getloadavg(),
+        return dict(name=self.name, seconds=round(time.monotonic() - self.t), timed_out=False, seen=self.seen, tries=self.tries,
+                    slowest_answer=self.slowest, load=os.getloadavg(),
                     first=re.findall(r"(?m)^HX_TROLL_FIRST:(\w+)\r?$", log), health=disk.marker(log, "HX_TROLL_HEALTH:"),
                     proof=disk.marker(log, "HX_TROLL_PROOF:"), facts=dict(re.findall(r"(?m)^HX_ACCOUNT:(\w+)=(.*?)\r?$", log)))
 
@@ -441,6 +441,11 @@ def plain(ppm, x1, y1, x2, y2, colour=b"\x1e\x1e\x1e"):
     return all(row(y) == colour * (x2 - x1) for y in range(y1, y2, 9))
 
 
+def next_is_on(ppm):
+    """The Next button is bright blue when it can be pressed, and dim when it cannot."""
+    return ppm[16 + (55 * 1280 + 1086) * 3 + 2] > 190
+
+
 ACCOUNT = {"name": "Troll Tester", "user": "tester", "password": "Purple-Goat-4271"}
 FILE, TEXT = "Documents/first-day.txt", "made on day one"
 REPORT = ("""cd; . /etc/os-release; printf 'HX_ACCOUNT:%s\\n' "who=$(getent passwd $(id -un))" "groups=$(id -Gn)" "lang=$LANG" """
@@ -455,16 +460,25 @@ PAGES = ["language", "typing", "privacy", "time-zone", "about-you", "password", 
 def first_day(p):
     """Every welcome page, in GNOME's order. The network page exists only on a PC with Wi-Fi."""
     p.booted()
+    def into(x, y, text):
+        p.click(x, y); time.sleep(2); p.press("ctrl+a"); p.write(text); time.sleep(3)
+
     fill = {
-        "time-zone": lambda: (p.click(640, 307), p.write("Los Angeles"), time.sleep(6), p.press("down ret")),
-        "about-you": lambda: (p.write(ACCOUNT["name"]), time.sleep(3), p.press("tab ctrl+a"), p.write(ACCOUNT["user"])),
-        "password": lambda: (p.write(ACCOUNT["password"]), time.sleep(3), p.click(600, 490), p.write(ACCOUNT["password"])),
+        "time-zone": lambda: (into(640, 307, "Los Angeles"), time.sleep(3), p.press("down ret")),
+        "about-you": lambda: (into(660, 387, ACCOUNT["name"]), into(620, 433, ACCOUNT["user"])),
+        "password": lambda: (into(600, 355, ACCOUNT["password"]), into(600, 490, ACCOUNT["password"])),
     }
     last = []
     for name in PAGES:
         last = [p.page(name, last)]
         if name in fill:
-            time.sleep(1); fill[name](); time.sleep(5)
+            # Next stays grey until the page is filled in. Typing that got lost is typed again, and every try is reported.
+            for _ in range(3):
+                p.tries[name] = p.tries.get(name, 0) + 1
+                fill[name](); time.sleep(5)
+                if next_is_on(p.look()):
+                    break
+                p.keep(name + "-not-taken")
             p.keep(name + "-filled"); last = [p.look()]
         if name != "desktop":
             p.click(*((640, 570) if name == "all-done" else NEXT))
