@@ -48,3 +48,19 @@ def test_missing_results_and_worker_errors(tmp_path, monkeypatch):
     monkeypatch.setattr(app_webkit, "_probe", unavailable)
     with pytest.raises(Blocked):
         replay.run(tmp_path, page, {"mode": "zones"}, None)
+
+def test_cancel_during_probe_is_not_a_missing_browser(tmp_path, monkeypatch):
+    from scaffold.capabilities import app_webkit
+    def cancelled(*args):
+        raise InterruptedError
+    monkeypatch.setattr(app_webkit, "_admit", lambda: None)
+    monkeypatch.setattr(app_webkit, "_probe", cancelled)
+    with pytest.raises(InterruptedError):
+        replay.run(tmp_path, replay.template("zones", tmp_path), {"mode": "zones"}, None)
+
+
+def test_theme_emits_valid_media_rules(tmp_path):
+    source = replay.template("theme", tmp_path)
+    for i in range(4):
+        css, _, _ = replay.prepare(source, {"mode": "theme"}, i)
+        assert ("@media all{" if i >= 2 else "@media not all{") in css

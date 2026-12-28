@@ -138,3 +138,18 @@ else:
 assert 'psutil' not in sys.modules and 'scaffold.gateway.big_model' not in sys.modules
 """
     subprocess.run([sys.executable, "-IBS", "-c", code], cwd=Path(__file__).resolve().parents[2], check=True)
+
+def test_cancel_during_scores_is_not_a_runtime_error(monkeypatch, pack):
+    def cancelled(*args):
+        raise InterruptedError
+    monkeypatch.setattr(local, "_scores", cancelled)
+    with pytest.raises(InterruptedError):
+        creator.invoke(ENGINE, JOB, pack)
+    assert not local._BUSY.locked()
+
+
+def test_weak_results_keep_raw_scores_and_warn(monkeypatch, pack):
+    monkeypatch.setattr(local, "_scores", lambda *_: [.011, .045])
+    result = json.loads(creator.invoke(ENGINE, JOB, pack))
+    assert result["ranking"] == [1, 0] and result["scores"] == [.011, .045]
+    assert "No clear match" in result["warning"]

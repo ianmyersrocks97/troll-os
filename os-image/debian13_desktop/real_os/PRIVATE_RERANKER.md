@@ -1,0 +1,39 @@
+# Private Trollie reranking proof
+
+This is a private test image with automatic login, for the approved machine only. Keep the image, its build directory and the four files private. Never install this proof disk on a PC or distribute it. The standard build does not look in the host model cache.
+
+## Prepare the inputs
+
+In a clean, committed checkout, follow the [GNOME USB proof setup](../LOCAL_TOOLS.md#gnome-usb-proof-on-troll-os-13) through the exports. Keep the approved speech archive directory and a fresh isolated build slot. Before running the build command, also set the following in the same shell, using the actual location of a separate local directory on D.
+
+~~~bash
+export HX_PRIVATE_RERANK_DIR=/mnt/d/private/trollie-reranker
+~~~
+
+That directory must contain the four approved original files listed below. Preserve the original bytes, including line endings. The build reads only these four names and refuses symbolic links.
+
+| File in the directory | Approved source | Bytes |
+|---|---|---:|
+| model.safetensors | Qwen/Qwen3-Reranker-0.6B weights | 1,191,588,280 |
+| tokenizer.json | Tokenizer from the same revision | 11,422,654 |
+| approval.json | Owner's existing qwen3-reranker-0.6b.roster.approval.json | 1,336 |
+| receipt.json | Existing successful roster load check qwen3-reranker-0.6b.json | 242 |
+
+The model and tokenizer are Apache-2.0 revision e61197ed45024b0ed8a2d74b80b4d909f1255473. [The runtime pin table](../../../scaffold/gateway/local_reranker.py) contains all four SHA-256 values. A license does not grant permission to share the owner's approval or receipt.
+
+## Build and verify
+
+Run from os-image/debian13_desktop with the same environment throughout.
+
+~~~bash
+python3 -B real_os/build.py build --proof
+python3 -B real_os/build.py prove usb
+~~~
+
+The host verifies the staged copies. The private builder checks for the proof marker and speech lock, imports the packaged media lane, NumPy, ONNX, ONNX Runtime and tokenizers, then checks all four hashes in the target root. Each installed file under /usr/share/hexgenie/models/Qwen3-Reranker-0.6B must be owned by root with group root and mode 0444. The packaged CPU lane needs no psutil. The build does not perform inference.
+
+On the running private desktop, with an approved inference call available, ask Trollie once using the catalog example.
+
+> Reranker: Which fruit is yellow? | A ripe banana | A green apple
+
+Check the draft and approve only the correct local ranking plan. Inspect the two scores. This example produced a weak, incorrect preference for the apple in the virtual USB test. Expect an explicit warning on weak or close scores. For the grounded HIVE-410 sample the passage about the rose must rank first. Count the invocation against the owner's existing call budget. A build or USB pass alone cannot establish this result. On the stock image a request for this engine should explain the missing pack and offer no executable plan. To restore the stock build environment unset HX_PRIVATE_RERANK_DIR, HX_LOCAL_TOOLS, HX_BUILD_SLOT and HX_LOCAL_DEBS.

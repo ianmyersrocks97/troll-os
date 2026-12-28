@@ -190,10 +190,16 @@ def rank(settings, stop, limit):
             _check(model, "model.safetensors", checkpoint)
             try:
                 scores = _scores(model, tokenizer, settings, checkpoint)
+            except InterruptedError:
+                raise
             except (ImportError, OSError) as exc:
                 raise Blocked(_RUNTIME + ", ".join(DEPENDENCIES)) from exc
         checkpoint()
         ranking = sorted(range(len(scores)), key=scores.__getitem__, reverse=True)
-        return json.dumps({"scores": scores, "ranking": ranking}, allow_nan=False).encode()
+        result = {"scores": scores, "ranking": ranking}
+        if scores[ranking[0]] < .5 or scores[ranking[0]] - scores[ranking[1]] < .1:
+            result["warning"] = ("No clear match. These are relative scores only. "
+                                 "Check the passages or include more detail before relying on the order.")
+        return json.dumps(result, allow_nan=False).encode()
     finally:
         _BUSY.release()

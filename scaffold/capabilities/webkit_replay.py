@@ -33,6 +33,8 @@ def run(root, document, job, keep):
                       "Your HTML has not been executed.")
     try:
         return _probe(root, job, keep, app_webkit)
+    except InterruptedError:
+        raise
     except OSError as error:
         raise Blocked("The isolated WebKit app check is unavailable.") from error
 
@@ -116,7 +118,7 @@ def prepare(page, job, i):
                             "(window.shownDate=new Date(window.replayTime)).toLocaleString('en-US',{timeZone:window.replayZone})")
     if mode == "theme":
         # Explicitly apply or exclude the shipped dark rule, without changing desktop preferences.
-        page = _once(page, "(prefers-color-scheme:dark)", "all" if i >= 2 else "not all")
+        page = _once(page, "@media(prefers-color-scheme:dark)", "@media all" if i >= 2 else "@media not all")
     args = json.dumps([job, i], ensure_ascii=True, allow_nan=False)
     return page, _INIT + "(" + args + ")", _CHECK + "(" + args + ")"
 

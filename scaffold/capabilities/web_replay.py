@@ -553,6 +553,10 @@ def _theme_check(d, result, root):
     """A control whose patch of the capture is the same flat color as its surroundings must be flagged."""
     from PIL import Image, ImageStat
     out = read_json(root / "theme-audit.json")
+    # Only this fixture runs under Linux. Guard against a successful pair
+    # of identical light screenshots when the dark rule was never applied.
+    if sys.platform == "linux" and out["missing_controls"] != {"light": [], "dark": ["#bad"]}:
+        return False
     for theme in out["themes"]:
         with Image.open(root / theme["capture"]) as picture:
             picture = picture.convert("RGB")
