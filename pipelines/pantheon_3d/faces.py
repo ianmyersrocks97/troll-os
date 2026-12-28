@@ -240,5 +240,9 @@ def build(marks, rows, faces, head_joint, fine, arched=False):
     teeth = np.concatenate([under([(face.mouth + (x - face.mouth) * (.66 if arched else .84), face.lip(x) + (.07 - d) * s, z) for x, z, d in zip(xs, curve, row)], .03) for row in (0 * drop, drop)])
     teeth[:, 2] = np.tile(teeth.reshape(2, 9, 3)[:, :, 2].min(0), 2)
     hollow[:, 2] = np.minimum(hollow[:, 2], np.tile(teeth[:9, 2], 5) - .05 * s)
+    if arched:                                           # between a row at the lips and one behind the throat the sheet would cut through the chin
+        depth = hollow[:, 2].reshape(5, 9)
+        depth[2:4] = np.minimum(depth[2:4], depth[3:5])
+        depth[2] = np.minimum(depth[2], depth[3])
     grid = lambda r: [t for j in range(r - 1) for i in range(8) for a in [j * 9 + i] for t in ((a, a + 9, a + 10), (a, a + 10, a + 1))]
     return rows, faces, moves, (hollow, grid(5), teeth, grid(2))

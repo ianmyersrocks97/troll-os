@@ -58,3 +58,5 @@ def test_the_inside_of_a_mouth_stays_behind_a_short_chin():
     _, _, _, (hollow, *_) = faces.build(marks, rows, np.concatenate([np.stack([i, i + 1, i + 41], 1), np.stack([i + 1, i + 42, i + 41], 1)]), 0, .06, arched=True)
     out = hollow[hollow[:, 1] < -.08]
     assert len(out) and (out[:, 2] < -.03 - 2 * out[:, 0] ** 2).all()
+    sheet = hollow.reshape(5, 9, 3)                                            # and no part of it cuts through the chin on its way back
+    assert (sheet[2:, :, 2] < -.03).all()
