@@ -65,10 +65,17 @@ def _startup():
     from scaffold.capabilities import app_webkit
     app_webkit._admit()
     app_webkit.app_gtk._session(Path.cwd())
-    return app_webkit.reconstruct(sys.stdin.buffer.read(24577))
+    body = sys.stdin.buffer.read(24577)
+    if len(body) > 24576:
+        raise ValueError("Invalid worker request.")
+    packet = json.loads(body)
+    if isinstance(packet, dict) and set(packet) == {"replay"}:
+        from scaffold.capabilities import webkit_replay
+        return (*webkit_replay.reconstruct(packet["replay"]), webkit_replay.prepare)
+    return app_webkit.reconstruct(body)
 
 
-def _run(page, cases, screens):
+def _run(page, cases, screens, replay=None):
     import gi
     gi.require_version("Gtk", "3.0")
     gi.require_version("Gdk", "3.0")
@@ -84,13 +91,16 @@ def _run(page, cases, screens):
                             allow_universal_access_from_file_urls=False, enable_webgl=False,
                             enable_media=False, enable_webaudio=False, javascript_can_open_windows_automatically=False)
     settings.set_hardware_acceleration_policy(Web.HardwareAccelerationPolicy.NEVER)
-    watcher = Web.UserContentManager()
-    watcher.add_script(Web.UserScript.new(_WATCH, Web.UserContentInjectedFrames.ALL_FRAMES,
-                                         Web.UserScriptInjectionTime.START, None, None))
-    # Cases contain only locally validated integers, hex swatches and ASCII labels.
-    js = _CHECK + "(" + json.dumps(cases, allow_nan=False, ensure_ascii=True) + ")"
 
     def capture(index, width, height):
+        if replay:
+            document, init, js = replay(page, cases, index)
+        else:
+            document, init = page, ""
+            js = _CHECK + "(" + json.dumps(cases, allow_nan=False, ensure_ascii=True) + ")"
+        watcher = Web.UserContentManager()
+        watcher.add_script(Web.UserScript.new(_WATCH + init, Web.UserContentInjectedFrames.ALL_FRAMES,
+                                             Web.UserScriptInjectionTime.START, None, None))
         view = Web.WebView(web_context=context, settings=settings, user_content_manager=watcher)
         window = Gtk.OffscreenWindow()
         window.set_default_size(width, height)
@@ -176,7 +186,7 @@ def _run(page, cases, screens):
         view.connect("load-failed", fail)
         view.connect("load-changed", loaded)
         window.show_all()
-        view.load_html(page, None)
+        view.load_html(document, None)
         timer = GLib.timeout_add_seconds(16, fail)
         if not fault:
             loop.run()

@@ -13,6 +13,7 @@ import math
 from pathlib import Path
 import re
 import tempfile
+import sys
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .app_web import _MODULE_GUARD, _browser_command, _browser_env
@@ -256,6 +257,9 @@ def _page(root, name):
 
 def _replay(root, document, job, keep=()):
     """Run one job in the offline browser. `keep(scratch, result)` copies out any pictures."""
+    if sys.platform == "linux":
+        from . import webkit_replay
+        return webkit_replay.run(root, document, job, keep)
     with tempfile.TemporaryDirectory(dir=root, prefix=".replay-") as tmp:
         scratch = Path(tmp).resolve()
         command = _browser_command(scratch, scratch / "replay.cjs")
@@ -274,6 +278,8 @@ def _replay(root, document, job, keep=()):
 
 
 def _report(root, name, data, extra=()):
+    if sys.platform == "linux":
+        data["runtime"] = "Troll OS WebKit / built-in page / simulated browser inputs"
     write_json(target(root, name), data)
     return {"files": [name, *extra]}
 
@@ -626,6 +632,10 @@ def _theme_example(root):
 
 _BOUND = ("Replays one supplied self-contained HTML file (at most 1 MiB) in this PC's Chrome with the network "
           "refused. Needs the installed Chrome, Node.js and pinned Playwright copy. Not a phone or other browser. ")
+
+if sys.platform == "linux":
+    _BOUND = ("Troll OS WebKit replays the built-in page only. Inputs are simulated in the page. "
+              "Other HTML files cannot run here. ")
 
 TOOLS = [
     Tool(656, _touch_run, _touch_example, _touch_check, scope="bounded",

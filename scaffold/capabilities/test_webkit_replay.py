@@ -1,0 +1,25 @@
+# The Linux worker takes checked data, never arbitrary supplied scripts.
+import json
+import pytest
+
+from scaffold.capabilities import webkit_replay as replay
+from scaffold.capabilities.core import Blocked
+
+
+@pytest.mark.parametrize("mode", replay._TEMPLATES)
+def test_only_authored_pages(tmp_path, mode):
+    page = replay.template(mode, tmp_path)
+    with pytest.raises(Blocked, match="not been executed"):
+        replay.run(tmp_path, page + "<script>1</script>", {"mode": mode}, None)
+
+
+def test_sizes_and_selectors_are_data(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    job = {"mode": "touch", "viewports": [[440, 720]], "taps": [chr(34) + ');throw 0;//']}
+    page, data, sizes = replay.reconstruct(job)
+    assert sizes == [[440, 720]]
+    html, init, check = replay.prepare(page, data, 0)
+    assert job["taps"][0] not in html
+    assert json.dumps(job["taps"][0]) in check
+    with pytest.raises(ValueError):
+        replay.reconstruct(dict(job, viewports=[[100000, 720]]))
