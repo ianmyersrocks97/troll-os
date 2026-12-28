@@ -198,7 +198,7 @@ export function createHoldables({THREE, scene, room, ground, lean = false, camer
   function act(h, slot, dt) {
     const {root} = slot.rig, o = h.took, T = h.last, near = !o && h.off >= 1 && h.grip.seen && h.target, s = h.s
     if (!slot.fingers) return false
-    slot.full = !!o
+    slot.full = !!(o || near)                                      // a stacked spell steps back, it is not lost
     let bend = 0, shut = 0, squeeze = 0, want = 0, rate = 8
     if (o) {
       o.age += dt; want = 1; rate = o.reach < .1 ? 60 : 5.5 / o.reach
