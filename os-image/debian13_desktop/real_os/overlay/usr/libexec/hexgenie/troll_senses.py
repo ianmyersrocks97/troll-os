@@ -28,7 +28,7 @@ KEEP = " Mouse, keyboard and touch work as always."
 WORDS = {
     "none": "I cannot find a camera. Plug one in and try again." + KEEP,
     "chosen_gone": "The camera you chose is not plugged in. Plug it in, or choose another one." + KEEP,
-    "busy": "The camera gives no picture. Another app, such as OBS, may be using it. Close it there and try again." + KEEP,
+    "busy": "The camera gives no picture. Another app, such as OBS, may be using it, or the camera did not start. Close it there, or unplug the camera and plug it in again, then try again." + KEEP,
     "gone": "The camera stopped. It was unplugged, or another app took it." + KEEP,
     "refused": "The camera was not allowed, so it stays off." + KEEP,
     "tracking": "Hand and head tracking stopped working, so I turned the camera off." + KEEP,

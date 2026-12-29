@@ -1,6 +1,6 @@
 // The only page on Troll OS that may see the camera (troll_senses.py). It has no network and no way out but numbers.
 import {createCamera} from './input-camera.mjs'
-import {createHandPointer, createHeadPointer, readFace} from './pointer.mjs'
+import {createHandPointer, createHeadPointer, createQuiet, readFace} from './pointer.mjs'
 
 const say = row => window.webkit?.messageHandlers?.senses?.postMessage(JSON.stringify(row))
 const BUSY_MS = 5000 // no new picture for this long: another app has the camera, or it is gone
@@ -60,11 +60,11 @@ export async function start({id, hands, face}, again = false) {
   clearTimeout(slow)
   track.onended = () => camera === mine && problem('gone')
   // Count real pictures: the video's own clock runs on after a camera is pulled out.
-  let since = performance.now()
-  const picture = () => { if (camera === mine) { frames++; since = performance.now(); video.requestVideoFrameCallback(picture) } }
+  const quiet = createQuiet(performance.now())
+  const picture = () => { if (camera === mine) { frames++; quiet.reset(); video.requestVideoFrameCallback(picture) } }
   video.requestVideoFrameCallback(picture)
   watch = setInterval(() => {
-    if (performance.now() - since > BUSY_MS) return problem(frames ? 'gone' : 'busy')
+    if (quiet.look(performance.now()) > BUSY_MS) return problem(frames ? 'gone' : 'busy')
     if (!camera?.status().camera) problem('tracking') // the tracker itself failed and let the camera go
   }, 250)
   words.textContent = face && !hands ? 'Look at the middle' : ''
