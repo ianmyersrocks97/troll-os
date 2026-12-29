@@ -103,11 +103,15 @@ def speech_in(pcm: bytes) -> bool:
     return bool(loud >= 40 and loud >= 2 * still)
 
 
-SURE = -0.9
+SURE = -1.0  # right sentences went down to -0.90 on 28 December; steady noise that got this far was below -1.1
 _TAGS = re.compile(r"\[[^\]]*\]|\([^)]*\)|[♪♫*]+")
 # What Whisper says about recordings without speech. It learned them from video subtitles.
 _GHOSTS = re.compile(r"(?:you|bye(?: bye)?|(?:okay |so )?thank you(?: (?:so|very) much)?(?: for watching)?|thanks(?: for watching)?|"
                      r"(?:please )?(?:like and )?subscribe.*|.*subtitles by.*|.*amara org.*|the end)")
+
+
+# No dictionary has Trollie's name. Only as the first word, called out to, never inside a sentence.
+_NAME = re.compile(r"^((?:hey|yo),? )?(?:troll?(?:e?y|i|ie)|troll-?e),", re.I)
 
 
 def judge(facts: dict, raw: str, seconds: float) -> str:
@@ -121,7 +125,7 @@ def judge(facts: dict, raw: str, seconds: float) -> str:
     if (facts["logprob"] < SURE or facts["tokens"] >= 200 or len(words) > 6 * seconds + 3
             or len(packed) > 60 and len(packed) > 2.4 * len(zlib.compress(packed))):  # the same words again and again
         raise ValueError(UNSURE)
-    return text
+    return _NAME.sub(lambda m: (m[1] or "") + "Trollie,", text)
 
 
 def listen(pcm: bytes, run) -> str:

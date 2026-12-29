@@ -104,6 +104,13 @@ def test_unsure_or_repeated_words_are_not_a_draft(text, facts):
         whisper.listen(talk(8 if "door" in text else 2), lambda *a, **k: answer(text, **facts))
 
 
+def test_trollie_hears_the_name_only_when_called():
+    facts = {"logprob": -0.1, "tokens": 9}
+    assert whisper.judge(facts, "Hey Trolley, go offline.", 2) == "Hey Trollie, go offline."
+    assert whisper.judge(facts, "Trolly, open files.", 2) == "Trollie, open files."
+    assert whisper.judge(facts, "Trolley buses in my town.", 2) == "Trolley buses in my town."
+
+
 def test_real_words_come_back_as_whisper_wrote_them():
     calls = []
     got = whisper.listen(talk(), lambda args, data, timeout: calls.append((args, timeout)) or answer("Thank you for the rose, make 8 petals."))
