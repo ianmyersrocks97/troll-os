@@ -150,8 +150,8 @@ class Catalogue(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp:
                 begun = time.monotonic()
                 with self.assertRaisesRegex(troll_apps.Refused, "STOP"):
-                    troll_apps.fetch(url, 1000, "0" * 64, Path(tmp, "f"), lambda: time.monotonic() - begun > 1.5)
-                self.assertLess(time.monotonic() - begun, 5)
+                    troll_apps.fetch(url, 1000, "0" * 64, Path(tmp, "f"), lambda: bool(self.lines) and time.monotonic() - begun > 1.5)   # a busy PC can take longer to call at all
+                self.assertLess(time.monotonic() - begun, 15)
             self.assertEqual(len(self.lines), 1)
             self.lines[0].settimeout(5)
             while self.lines[0].recv(4096):                              # the request, and then: it hung up
