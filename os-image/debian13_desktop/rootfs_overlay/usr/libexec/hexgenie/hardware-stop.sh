@@ -32,13 +32,15 @@ except OSError:
     pass
 
 def saved():
-    """Only after the Coordinator was told: a drive can take its time. Without this a power cut could lose the marker."""
+    """Only after the Coordinator was told: a drive can take its time. Without this a power cut could lose the marker.
+    About the marker that is there now. Whoever answered this STOP may have put another one in its place."""
     try:
-        os.fsync(stream.fileno())
+        now = os.open(marker, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        os.fsync(now)
         folder = os.open(os.path.dirname(marker), os.O_RDONLY)
         os.fsync(folder); os.close(folder)
-        return latched
-    except (OSError, NameError):
+        return latched and os.path.samestat(os.fstat(now), os.lstat(marker))
+    except OSError:
         return False
 
 import http.client, json, socket, sys
