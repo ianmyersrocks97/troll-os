@@ -1,4 +1,4 @@
-"""Run only inside the private proof chroot. Never invoke the model during packaging."""
+"""Run only inside the private build chroot. Never invoke the model during packaging."""
 import hashlib
 import importlib
 import os
@@ -18,8 +18,9 @@ def install():
         importlib.import_module(name)
 
     source = Path("/mnt/debs/private-reranker")
-    if not (source.parent / "proof").is_file() or pack.PACK.resolve() != pack.PACK:
-        raise ValueError("private proof disk required")
+    if ((source.parent / "proof").is_file() == (source.parent / "owner").is_file()
+            or pack.PACK.resolve() != pack.PACK):
+        raise ValueError("private proof disk or owner disk required")
     pack.PACK.mkdir(parents=True, exist_ok=False)
     for name in pack.FILES:
         dest = pack.PACK / name

@@ -23,3 +23,10 @@ class AppRequests(unittest.TestCase):
         window._open_app.assert_not_called()
         self.assertTrue(window._app_review("Hey, open settings", "pointer"))
         self.assertFalse(window._apps_wait_release)
+
+    def test_practice_is_search_only(self):
+        home = module(LIB / "troll-home.py")
+        for words in ("Open Gesture Lab", "Hey, Trollie, test my hand signs", "Practice gestures with my camera"):
+            self.assertEqual(home.app_query(words), "Gesture Lab")
+        for words in ("Don't open Gesture Lab", "Open Gesture Lab and start recording"):
+            self.assertIsNone(home.app_query(words))
