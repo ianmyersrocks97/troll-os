@@ -147,7 +147,7 @@ class FilesPanel:
                 self.play.show()
             self.show.set_label("Remove file" if item in self.selected else "Add file")
             names = "\n".join(x.name for x in self.selected)
-            self._message(("Choose up to 16 files totaling at most 8 MiB. Review the request separately.\n" + names)
+            self._message(("Choose up to 16 files totaling at most 32 MiB. Review the request separately.\n" + names)
                           if item else "Copy files or a code folder into the folder shown above, then reopen Add files.")
         elif item:
             message = f"{item.mime} · SHA-256  {item.digest}\nPreview verified bytes or save a private copy."
@@ -185,8 +185,8 @@ class FilesPanel:
                 return
             if item in self.selected:
                 self.selected.remove(item)
-            elif len(self.selected) >= 16 or sum(x.stamp[2] for x in self.selected) + item.stamp[2] > 8 << 20:
-                self._message("Choose at most 16 files totaling 8 MiB. Remove a file to free space.")
+            elif len(self.selected) >= 16 or sum(x.stamp[2] for x in self.selected) + item.stamp[2] > 32 << 20:
+                self._message("Choose at most 16 files totaling 32 MiB. Remove a file to free space.")
                 return
             else:
                 self.selected.append(item)

@@ -211,8 +211,9 @@ def main():
     kiosk = load_kiosk(run, os.path.expanduser("~"), runtime)
     from kiosk_intent import NativeIntent
     NativeIntent.confirm = tell_scout(NativeIntent.confirm)
+    from troll_desk_ui import with_desk
     from troll_models_ui import with_models
-    kiosk.IntentDialog = with_models(with_apps(kiosk.IntentDialog, runtime + "/troll-open.sock"))
+    kiosk.IntentDialog = with_models(with_desk(with_apps(kiosk.IntentDialog, runtime + "/troll-open.sock")))
     build = kiosk.build
 
     def build_here(*args, **kw):
@@ -222,6 +223,14 @@ def main():
         return win, view, load
 
     kiosk.build = build_here
+
+    def today():  # one request at login, so a day on Troll OS counts even when nothing is asked
+        try:
+            opener("list", runtime + "/troll-open.sock")
+        except (OSError, ValueError):
+            pass
+
+    threading.Thread(target=today, daemon=True, name="troll-day").start()
     # At login the door may open a moment after this starts. Without the core the room still opens and says so.
     end = time.monotonic() + 15
     while not os.access(kiosk.READY_FILE, os.R_OK) and time.monotonic() < end:

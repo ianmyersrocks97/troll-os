@@ -1,0 +1,4 @@
+# Windows drives (NTFS, BitLocker and what BitLocker unlocks) are made read-only at the block device itself, before
+# anything can mount them: no program, not even root's, writes to them, repairs them or clears a hibernation.
+# ponytail: every NTFS partition, USB sticks included. An owner's choice per drive can be added when one is needed.
+ACTION!="remove", SUBSYSTEM=="block", ENV{ID_FS_TYPE}=="ntfs|BitLocker", RUN+="/usr/sbin/blockdev --setro $devnode"
