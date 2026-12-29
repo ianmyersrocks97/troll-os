@@ -65,7 +65,6 @@ ENGINES = {
 TYPES = {"comfy": ".png", "video": ".mp4", "music": ".wav", "speech": ".wav",
          "mesh": ".glb", "ocr": ".txt", "vision": ".txt", "rerank": ".json"}
 ERRORS = {
-    "host": "This engine needs the admitted Windows creator pack. It is unavailable on this device.",
     "busy": "Another job holds the local GPU or its memory reserve. That job was left alone.",
     "service": "The dedicated local engine port is busy or the service failed its identity check.",
     "approval": "This engine needs a matching local roster approval and load receipt.",
@@ -93,6 +92,21 @@ _OTHER_TASKS = {
 }
 
 
+# Off Windows: exactly what is not here. The pieces, pins and sizes are in os-image/.../real_os/CREATOR_ADDON.md.
+_TORCH = "It needs PyTorch for NVIDIA cards, a separate add-on of about 3 GB that does not exist for Troll OS yet, and "
+_NOT_HERE = {
+    "sdxl-base-1.0": "It needs a picture program for Troll OS (stable-diffusion.cpp, 41 MB) that is not installed, and the SDXL model file (6.5 GB).",
+    "juggernaut-xl": "It needs a picture program for Troll OS (stable-diffusion.cpp, 41 MB) that is not installed, and the Juggernaut XL model file.",
+    "ltx-2.5-22b-dev-int8": _TORCH + "the LTX video model files (38 GB).",
+    "ace-step-1.5-turbo": _TORCH + "the ACE-Step music model files (6 GB).",
+    "triposr": _TORCH + "the TripoSR model, which its makers only publish as a pickle file. Troll OS never opens those.",
+    "voicebox-kokoro-82m": "It needs the Kokoro model file in ONNX form (311 MB), a voice file and the espeak-ng pronunciation program. None of them is installed.",
+    "qwen3.5-4b": "It needs the picture-reading half of the model (an mmproj file) joined to it. The model service only answers text so far.",
+    "gemma-4-e4b-it-qat": "It needs the picture-reading half of the model (an mmproj file) joined to it. The model service only answers text so far.",
+    "gemma-4-26b-a4b-it-qat": "It is 14.4 GB with 1.2 GB for reading pictures, too big for the free memory of a 16 GB graphics card.",
+}
+
+
 def blocked_reason(engine):
     """The catalog, planner and worker share the same platform boundary."""
     kind, label, _ = ENGINES[engine]
@@ -100,7 +114,7 @@ def blocked_reason(engine):
         from . import local_reranker
         return local_reranker.blocked_reason()
     if os.name != "nt" and kind != "ocr":
-        return f"{label}. {ERRORS['host']} {_OTHER_TASKS[kind]}"
+        return f"{label}. {_NOT_HERE.get(engine, 'It is not installed on this device.')} {_OTHER_TASKS[kind]}"
     return None
 
 
