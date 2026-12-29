@@ -61,7 +61,7 @@ OF_WINDOWS = ("windows", "program files", "program files (x86)", "programdata", 
 
 
 PAUSE_MOST, STALL_MOST, GRACE, TICK = 15 * 60, 10 * 60, 60, 2      # seconds: waiting for OBS, without any progress, for a proper end, between two looks
-COPY_MOST, COPIES_MOST = 20 * 60, 2 * 3600     # seconds for the copy of one database, and for all of them
+COPY_MOST, COPIES_MOST = 20 * 60, 3600         # seconds for the copy of one database, and for all in one of the PARTS
 LOCK = ()                                     # main() puts the open lock here. restic holds it too, so it lasts as long as either lives
 LIBC = ctypes.CDLL(None)
 
@@ -557,8 +557,10 @@ class Backup:
         os.chmod(self.staging.parent, 0o711)              # the owner of a database has to get to the folder made for them, and sees nothing else
         self.staging.mkdir(mode=0o700)
         (self.staging / "canary").write_bytes(self.canary)
-        bad, end = [], time.monotonic() + COPIES_MOST
-        for part in PARTS:                                # not where nothing is backed up either, so never copies of the copies
+        bad = []
+        for part in PARTS:
+            end = time.monotonic() + COPIES_MOST          # each its own, so nobody's files in /home use up the time for the AI's
+            # Not where nothing is backed up either, so never copies of the copies.
             for src in databases(os.path.join(self.state, part), {str(self.staging), *(e.format(s=self.state) for e in LEAVE_OUT)}):
                 try:
                     why = self.copy(part, src, min(end, time.monotonic() + COPY_MOST))

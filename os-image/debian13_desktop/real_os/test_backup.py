@@ -1028,6 +1028,24 @@ def full_drives(root):
     except backup.Trouble as exc:
         assert "enough free space" in str(exc), exc
     assert sorted(p.name for p in (tiny / "s").iterdir()) == ["hexgenie", "home", "system"]
+    # This PC's own drive really fills up while a copy is made, because something else took the room after it was counted.
+    tight = root / "tight"; tight.mkdir()
+    subprocess.run(["mount", "-t", "tmpfs", "-o", "size=30m", "tmpfs", tight], check=True)
+    state = storage(tight / "s"); at = "home/sam/a.db"
+    with contextlib.closing(sqlite3.connect(state / at)) as db:
+        db.execute("CREATE TABLE t(half INTEGER, b BLOB)"); db.executemany("INSERT INTO t VALUES (0, zeroblob(1000000))", [()] * 15); db.commit()
+    time.sleep(0.2)
+    b = Real.make(root / "tight-own", state); (root / "tight-drive").mkdir(); b.create(str(root / "tight-drive"), {}); repo = root / "tight-drive" / backup.FOLDER
+    real = b.stage
+    def stage():
+        with mock.patch.object(backup, "free", lambda path: 10**12):
+            return real()
+    b.stage = stage
+    with contextlib.redirect_stdout(io.StringIO()):
+        b.back_up(str(repo))
+    assert b.status()["databases_not_checked"] == 1 and not b.staging.exists(), b.status()
+    backup.restore(b.store(repo), storage(root / "tight-new", fill=False), spare=MIB, say=lambda *_: None)
+    assert rows_of(root / "tight-new" / at) == (15, 0), "a piece took the place of the whole one"
     print("full-drives: ok")
 
 
@@ -1064,6 +1082,18 @@ def other_accounts(root):
     for how in (["--bind", state / "backup", kept], ["--bind", state, state], ["-o", "remount,bind,ro", state], ["--bind", kept, state / "backup"]):
         subprocess.run(["mount", *how], check=True)
     try:
+        look_at_accounts(root, state, b, repo, sam, core)
+    finally:                                               # so that who ran this can remove it
+        for place in (state / "backup", state):
+            subprocess.run(["umount", place], stderr=subprocess.DEVNULL)
+        for base, dirs, files in os.walk(root):
+            for p in (base, *(os.path.join(base, f) for f in files)):
+                os.chown(p, 0, 0, follow_symlinks=False)
+    print("other-accounts: ok")
+
+
+def look_at_accounts(root, state, b, repo, sam, core):
+    try:
         (state / "home/sam/x").touch(); raise SystemExit("no walls")
     except OSError:
         pass
@@ -1095,10 +1125,6 @@ def other_accounts(root):
     b.staging.mkdir(parents=True, exist_ok=True)
     why = b.copy("home", src, time.monotonic() + 60)
     assert why and not list(b.staging.rglob("*.db")), "Sam would get the core's data back from a backup"
-    for base, dirs, files in os.walk(root):                 # so that who ran this can remove it
-        for p in (base, *(os.path.join(base, f) for f in files)):
-            os.chown(p, 0, 0, follow_symlinks=False)
-    print("other-accounts: ok")
 
 
 def on_an_overlay(root):
