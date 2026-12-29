@@ -41,7 +41,7 @@ grammar creative;
 <veto> = [please] (stop | cancel | no | never | [i] (do not | don't) [want [you to]] | without | [do not] use | read [aloud] [the words] | could you | can you | (why | when | how) (do | can | would) i);
 <extra> = (then | and | after | but | or) [then] (open | send | put | delete | post | show | print | run | start | publish | make | draw | create | save) [it | this | that];
 <math> = (calculate | what is) <number> (plus | minus | times | divided by) <number>;
-<app> = (open | launch) [the] (settings | files | terminal | text editor | system monitor);
+<app> = (open | launch) [the] (settings | files | terminal | text editor | system monitor | gesture lab);
 <ask> = [please] (((create | make | draw) (a <flower> | a <scene> | <sound>)) | <example> | <math> | <app>);
 public <request> = <ask> [<extra>] | <veto> [<ask>];
 """
@@ -95,7 +95,7 @@ _MUSIC = re.compile(_CREATE + r"(?:(?:a|an|some) )?(?:(?:gentle|dark|upbeat|drea
                    r"(?: for " + _COUNT + r" seconds)?")
 _EXAMPLE = re.compile(_SAY + r"(?:run|show) (?:an example|a demo) of tool (?:number )?" + _COUNT)
 _ARITHMETIC = re.compile(_SAY + r"(?:calculate|what is) " + _COUNT + r" (?:plus|minus|times|divided by) " + _COUNT)
-_OPEN = re.compile(_SAY + r"(?:open|launch) (?:the )?(?:settings|files|terminal|text editor|system monitor)")
+_OPEN = re.compile(_SAY + r"(?:open|launch) (?:the )?(?:settings|files|terminal|text editor|system monitor|gesture lab)")
 
 
 def suggestion(result: bytes, *, desktop=False) -> str:
