@@ -122,15 +122,6 @@ def load(path, limit=1 << 20):
         return {}
 
 
-def key_kept(row):
-    """Which recovery key the owner confirmed, in the note troll-backup.py keeps about it: "new", "earlier", or "" when that is not known."""
-    if row.get("kept") in ("new", "earlier"):
-        return row["kept"]
-    if row.get("keep") and row.get("new"):     # a note from an older version, cut in the middle
-        return "new" if row["keep"] == row["new"] else "earlier"
-    return ""
-
-
 def note(kind, about, home=None, **facts):
     """One line for the page "What went wrong": a fixed word, a part of the system, numbers. Never text from a program or
     a person, because a log line can hold a file name or a sentence. Keeps the newest half when the file is full."""
