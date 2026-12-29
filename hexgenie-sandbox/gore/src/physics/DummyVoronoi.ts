@@ -84,18 +84,24 @@ export class DummyVoronoi {
       }
     } finally { for(const body of bodies) world.removeRigidBody(body) }
   }
-  warm(renderer:any,world:any,material:any[]) {
+  warm(renderer:any,world:any,material:any[],prepareFragments?:(preview:any)=>void) {
     if(!renderer) return
     const T=this.T, scene=new T.Scene(), camera=new T.OrthographicCamera(-2,2,2,-2,.01,10)
     camera.position.z=3
     scene.environment=world.environment
     scene.environmentIntensity=world.environmentIntensity
+    scene.fog=world.fog
     world.traverseVisible(o=>{
       if(o.isLight) {
-        const light=o.clone()
+        const light=o.clone(false)
         o.getWorldPosition(light.position)
         o.getWorldQuaternion(light.quaternion)
-        light.castShadow=false
+        if(prepareFragments && light.castShadow && light.shadow) {
+          // Borrow the existing texture without rendering or owning a second
+          // shadow map. The light count and sampler type affect the program.
+          light.shadow.map=o.shadow.map
+          light.shadow.autoUpdate=light.shadow.needsUpdate=false
+        } else light.castShadow=false
         scene.add(light)
       }
     })
@@ -104,8 +110,10 @@ export class DummyVoronoi {
       mesh.position.copy(p.center)
       mesh.frustumCulled=false
       mesh.receiveShadow=true
+      mesh.userData.preserveTexture=true
       scene.add(mesh)
     }
+    if(prepareFragments) return prepareFragments(scene)
     const target=new T.WebGLRenderTarget(2,2,{depthBuffer:false})
     const previous=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel()
     const auto=renderer.autoClear

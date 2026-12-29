@@ -123,7 +123,9 @@ export async function createGoreSystem({
     destruction.unregister(id)
     return true
   }
-  function spawnDummy({position=[0,floorY,0],replacePieces=false}:{position?:Vec3,replacePieces?:boolean}={}) {
+  function spawnDummy({position=[0,floorY,0],replacePieces=false,prepareFragments}:{
+    position?:Vec3,replacePieces?:boolean,prepareFragments?:(preview:any)=>void
+  }={}) {
     requireActive()
     if(!Array.isArray(position) || position.length!==3 || !position.every(Number.isFinite))
       throw new TypeError('Dummy position must be a finite vector')
@@ -139,7 +141,7 @@ export async function createGoreSystem({
       dummy={id:handle.id,dispose:model.dispose}
       fluids?.setFloorCenter(position[0],position[2])
       try {
-        if(destruction.prepareDemo(handle.id,renderer,scene)) fluids?.prepareDemo()
+        if(destruction.prepareDemo(handle.id,renderer,scene,prepareFragments)) fluids?.prepareDemo()
       } catch(error) { onError?.(error) }
       if(composerPass && fluids?.warmScreenPresent) composerPass.enabled=true
       return {...handle,root:model.root,mesh:model.mesh}

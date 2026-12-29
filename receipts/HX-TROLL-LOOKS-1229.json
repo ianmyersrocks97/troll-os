@@ -8,7 +8,7 @@
   },
   "disposition": "EXTEND",
   "status": "PASS",
-  "source_commit": "5e9abec4ec8ac26cbc578be1806ecfd342146fc2",
+  "source_commit": "d430391284ee4470c4a474471fea6958f6f1151a",
   "pins_ref": "pins.yaml@921b1f7ce82d524350012bac20f1447350dd7d247f0f61c677f1c82e3f7a3e6e",
   "release_base": {
     "branch": "hx/f21-w1-1220",
@@ -231,23 +231,23 @@
   "artifacts": [
     {
       "path": "client/WorldTree.local.html",
-      "sha256": "de101f079722cb328998238729fe42cd96ca4a90f7580394f05a12f5f72dc85a"
+      "sha256": "ecc404a9e6afb861abbd3bd9f4ae5319e7bfce7e8ba5a6a476e8612aa2c13eb5"
     },
     {
       "path": "client/Spellcraft.local.html",
-      "sha256": "9246351222a7a75cecf7403527a20ac55adf2d434ecfe32d32ea698c9cffb53a"
+      "sha256": "2d98bbf2030859aa0d5f7376e10a1b2c3a0f0b9bd6d6b145dbe8d97475152942"
     },
     {
       "path": "scaffold/interface/genesis/Arena.local.html",
-      "sha256": "f8c2124364bc874c0bcad6071f452743481ebec2de944acecbc0848d1415abc7"
+      "sha256": "794ea1d7dfbe3773bbeae97467c4e26787c91ca57e4ba46b42d478b72db09889"
     },
     {
       "path": "hexgenie-sandbox/runtime/dist/index.html",
-      "sha256": "71c50f544b55e2ca65c1c4f9f26785a875be0a895379721b028556b6eeb37cef"
+      "sha256": "ab614a4584597877261dac8045f7f486f5dba6a8cfebe47cf861d25d892c4b84"
     },
     {
       "path": "client/src/world/suite/optional/gore-runtime.js.gz",
-      "sha256": "5f05ad14438eee68a5c974b9800458b7ee12fb49e3296800d80ebd8eeb8745a1"
+      "sha256": "a415bf314e786b838a30ef2343ca88aabe1438684b86d1f4b4b9330547d8f91e"
     },
     {
       "path": "scaffold/interface/genesis/arena/ascii/semantic-catalog.json",
@@ -258,32 +258,32 @@
       "sha256": "f3521bbec9e696370cc1fd6645f55922787b88c106224c047eb17f2e337aeb47"
     },
     {
-      "path": "artifacts/visual-suite/hot-gpu/graphics.json",
+      "path": "artifacts/visual-suite/prime-gpu/graphics.json",
       "sha256": "9892234b860394dafb95d34a2857a59a6d045b39c8a3254b92dc0342b8ac898e"
     },
     {
-      "path": "artifacts/visual-suite/hot-soft/graphics.json",
+      "path": "artifacts/visual-suite/prime-soft/graphics.json",
       "sha256": "9bd9078a15da4e9c1aed6cf0194286ce0e118ff7a5eb75fc525817ed97482e8d"
     },
     {
-      "path": "artifacts/visual-suite/hot-pixel/graphics.json",
-      "sha256": "ff17a08bc6ef5c1cf0ad75df6b37ebbc449135c5580ef0644956e909538735a4"
+      "path": "artifacts/visual-suite/prime-pixel/graphics.json",
+      "sha256": "b1edfd8352421b9dbf06f377184adc8955cebb8a0b9bf3c6fd4666b66c13442c"
     },
     {
       "path": "artifacts/visual-suite/clouds-mrt/cloud-benchmark.json",
       "sha256": "666b1a77c6c9066f3ee6747272173107fd114ff18d604d28d0a6ff701118a185"
     },
     {
-      "path": "artifacts/visual-suite/hot-press/combined.json",
-      "sha256": "0fb0afc0429153758abead56ea243125797739b16e73eb93161674b9296cc8ad"
+      "path": "artifacts/visual-suite/prime-press/combined.json",
+      "sha256": "425c25dd3aa9118e36f52593c5f661f08781629ffb610fedf5f8d7d232b96acf"
     },
     {
-      "path": "artifacts/visual-suite/hot-controls/effects-modes.json",
-      "sha256": "c6443782f3387906b905448226095f849f7b32f8768b27cc4b63169d64a68d3d"
+      "path": "artifacts/visual-suite/prime-controls/effects-modes.json",
+      "sha256": "6aff749aa6a803ee075c0da3bdb9951cecfc9e2d7da3a6abd9e5a87393c3c63f"
     },
     {
-      "path": "artifacts/visual-suite/hot-gore-host/host.json",
-      "sha256": "fdb07afa62c5f79fde1319e310b20599cfc6d3955922d57b5595fefae6b94833"
+      "path": "artifacts/visual-suite/prime-gore-host/host.json",
+      "sha256": "0797d28556b6e6641bf5718373b6db155cef791ef5c6b58ef135bf2cfd5f0072"
     },
     {
       "path": "artifacts/visual-suite/timing-opt/timing.json",
@@ -298,16 +298,16 @@
       "sha256": "dfc174137d77aa9ce811e419d9c00f0798b092b9baf59efe8f0b8c26d1e09f85"
     },
     {
-      "path": "hexgenie-sandbox/gore/artifacts/hot/web-gore.json",
-      "sha256": "0152daef209c802b3bbf629d0edec5036d9c9800b686b9eaf1828c475631707d"
+      "path": "hexgenie-sandbox/gore/artifacts/prime/web-gore.json",
+      "sha256": "a73f4b583c403841f731769408cf2a063b8983fc21ce95f3338fb34d78efcd40"
     },
     {
       "path": "hexgenie-sandbox/gore/artifacts/unity/unity-gore.json",
       "sha256": "33eaca4e9182445156e411f66fdf86909c7633473618df5fbc4c2ee5c0e14258"
     },
     {
-      "path": "hexgenie-sandbox/gore/artifacts/relay-live/2026-12-29T11-22-44-578Z/proof.json",
-      "sha256": "f4666507bc7ef35b18663af9ccb5f875b81d4bba0d154cf8e4a9eb90ae81e67b"
+      "path": "hexgenie-sandbox/gore/artifacts/relay-live/2026-12-29T11-51-46-631Z/proof.json",
+      "sha256": "59f8b57c203a3ecd8d2c4f2c5ba0bb8386ba22ed332b7f77f44ec280361e1564"
     },
     {
       "path": "artifacts/visual-suite/actions-touch/release.json",
@@ -322,31 +322,47 @@
       "sha256": "c87d4f7b74393e2f63182d8115ffcffe8a22ab09feed40fb6c6d840e87724968"
     },
     {
-      "path": "artifacts/visual-suite/hot-press-soft/combined.json",
-      "sha256": "92f40e320ceab8bcba71a8986caf97e247eed4e986d86807ecf1702dcda1ffcf"
+      "path": "artifacts/visual-suite/prime-press-soft/combined.json",
+      "sha256": "e779728ea4b713eaef65f858deda6905a427ff9429f9ebac81d0ead65cfabce8"
     },
     {
-      "path": "artifacts/multiscale-tests/hot-rock.log",
-      "sha256": "e7d7cce6d9fea9f4a1f5175fb085527123b1420b7a81acd42d280321be445e1b"
+      "path": "artifacts/multiscale-tests/prime-rock.log",
+      "sha256": "70370c5c2e1701b14890a718a0fe6195619350914edf81f983b1f1b78dff8484"
     },
     {
-      "path": "artifacts/multiscale-tests/hot-clip.log",
-      "sha256": "b6559bbdccccde35b597266bb9e4c350173035775fd8a3b40a0238f0009d5276"
+      "path": "artifacts/multiscale-tests/prime-clip.log",
+      "sha256": "c4d43cb5a1e7cf821280535f931e0e15bf25723060e4cb3e670d7b6d1ab27a91"
     },
     {
-      "path": "artifacts/multiscale-tests/hot-ui.log",
+      "path": "artifacts/multiscale-tests/prime-ui.log",
       "sha256": "9dc65c1f819e08e881e8fc590b6c22aac77dee6db4323ab40f293938fee890ed"
     },
     {
-      "path": "artifacts/multiscale-tests/hot-units.log",
-      "sha256": "d7dbd43cdd8a24549ca50bc525f56986204f93f3e5c9d9152130f5331477a9f3"
+      "path": "artifacts/multiscale-tests/prime-units.log",
+      "sha256": "3fbd3ba4fa8b6fff92aa2d684888f8785a3885ca2cd22705ae1cf5c3e293db80"
     },
     {
-      "path": "hexgenie-sandbox/runtime/dist/assets/index-Dp02KFRU.js",
-      "sha256": "9e7d0fcaa67297d6a74afc27dad3ee9a6634c182d06bee88cc48a81201fc8745"
+      "path": "hexgenie-sandbox/runtime/dist/assets/index-eOccnf6j.js",
+      "sha256": "8ed691bb0f009a0e1ed90c14b9e8081dbb14220930245fd319d293a27ad2a024"
+    },
+    {
+      "path": "artifacts/visual-suite/cycles-prime-idle/respawns.json",
+      "sha256": "5fac13aa5ebe0bc939cf10b02d4e67e839dde0d9d31e6a6c5d1021cc89f07669"
+    },
+    {
+      "path": "artifacts/visual-suite/cycles-prime-final/respawns.json",
+      "sha256": "22d6af5ec0689ca0d5588313fadabf8f9503b55966a7435d96a33f31a14f7600"
+    },
+    {
+      "path": "artifacts/multiscale-tests/prime-ability-unit.log",
+      "sha256": "dedd580406fce7f807b11ac10b78b7ccde02248fa06e7a4d5a8b3a31e0f8e81e"
+    },
+    {
+      "path": "artifacts/multiscale-tests/prime-arena-units.log",
+      "sha256": "d21e38f50b5f9885ce036b3bc56b090bba8d0ea35e7353861e7665a5b5c32a43"
     }
   ],
-  "inspect_log": "artifacts/multiscale-tests/hot-units.log",
+  "inspect_log": "artifacts/multiscale-tests/prime-units.log",
   "routes_used": [
     "Codex gpt-6.3-astra",
     "Codex gpt-6.2-sol",
@@ -365,9 +381,9 @@
     "No physical phone, AR room scan, thermal run or live webcam was exercised. The Unity packages were verified in a separate project."
   ],
   "blocker": null,
-  "next_action": "Verify loopback launches, artifact hashes and settings on the local release after integration.",
+  "next_action": "The desktop sandbox runs locally. A physical phone is still needed to evaluate AR and thermal performance.",
   "checks": [
-    "171 World Tree, 29 Arena, 19 ability, six physics and 26 telemetry tests passed. Three renderer fallback browser tests passed, including missing float support.",
+    "173 World Tree, 29 Arena, 19 ability, six physics and 26 telemetry tests passed. Three renderer fallback browser tests passed, including missing float support.",
     "All three generated web clients rebuild byte-for-byte. The release path uses Box World and the existing launcher. No change to the Haunt checkout or app.",
     "All 300 material identifiers were verified. World-space projection agrees with 586 ray samples. At fixed light the native press and structural glyphs both contribute. The warm desktop and software runs were checked at both endpoints and the blend.",
     "Two-tier Sobel GPU card test had zero incorrect glyph directions at 2011 non-corner samples. Paper and Pixel buffers matched exactly after changing Symbols tuning.",
@@ -379,7 +395,8 @@
     "After activating the dummy all five actions are visible on a 390x844 touch screen and at 1280x800. Both test clients changed looks, fractured, cleared, reloaded and entered via the lobby.",
     "The two packaged Unity tarballs both imported in a fresh Unity 6000.6.8f1 URP project. The RTX 5070 Ti smoke test passed on all five modes with exact Hybrid patch routing.",
     "The material binding optimization preserved the exact frame hashes of 18 renderer captures and 25 pixel fixtures. Ten prepared fracture frames including GPU completion stayed under 16.7 ms. Arbitrary geometry still incurs runtime fracture work.",
-    "Replay of all 658 decoded frames through the built wizard produced five orbiting rocks and launched one at 17.9 s. Short holds can fall between virtual camera samples when the CPU is busy."
+    "Replay of all 658 decoded frames through the built wizard produced five orbiting rocks and launched one at 17.9 s. Short holds can fall between virtual camera samples when the CPU is busy.",
+    "A 2x2 offscreen draw warms all 36 prepared pieces using Box World lighting. In Chrome on the RTX 5070 Ti the first fracture frame interval measured 16.7 ms after a short aim and 16.6 ms after waiting 260 frames. Clearing returned program, geometry and texture counts to baseline in both runs."
   ],
   "notes": "Generated pages, captures, runtime timings and workstation-dependent reports remain outside version control. See client/src/world/suite/README.md and hexgenie-sandbox/gore/README.md."
 }

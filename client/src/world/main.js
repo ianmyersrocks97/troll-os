@@ -668,6 +668,7 @@ async function start() {
   // until the player switches on a specific module in Box World.
   if (!stage.is2D) {
     gore = createGoreFunction({THREE,scene:base.scene,camera,renderer:stage.renderer,lean,
+      prepareScene:stage.post.prepareScene,
       transport:link.gore,
       ground(x,z) {
         if(x<0 || x>=64 || z<0 || z>=64)return base.worldGround(x,z)

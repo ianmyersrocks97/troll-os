@@ -44,22 +44,24 @@ try{
   return {device:g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER),...mem()}
  })
  for(let i=0;i<=10;i++){
-   const record=await page.evaluate(async index=>{
+   const record=await page.evaluate(async ({index,settle})=>{
      const {gore}=dev
      const start=performance.now()
      if(!await gore.action('spawn'))throw Error('Failed to spawn')
      if(gore.status.fragments || gore.status.limbs!==6 || gore.status.grabbed)throw Error('Fresh dummy still owns old debris or a grip')
      const ready=performance.now()-start
-     for(let i=0;i<12;i++)await raf()
+     for(let i=0;i<settle;i++)await raf()
      const begin=performance.now()
      gore.action('gib')
      const trigger=performance.now()-begin
-     const times=[]
-     for(let i=0;i<92;i++)times.push(await raf())
+     const times=[await raf()]
+     const firstCallback=performance.now()-begin
+     for(let i=1;i<92;i++)times.push(await raf())
      const tail=times.slice(2).map((t,i)=>t-times[i+1]).sort((a,b)=>a-b)
      const active={...mem(),fragments:gore.status.fragments,prepared:gore.status.preparedGibs,fluidTargets:gore.status.fluidTargets}
-     return {index,ready,trigger,firstFrame:times[1]-times[0],fps:Math.round(10000*tail.length/(times.at(-1)-times[1]))/10,p95:tail[85],active}
-   },i)
+     return {index,ready,trigger,settle,firstCallback,firstFrame:times[1]-times[0],worst:tail.at(-1),
+       fps:Math.round(10000*tail.length/(times.at(-1)-times[1]))/10,p95:tail[85],active}
+   },{index:i,settle:!i&&process.env.GORE_IDLE==='1'?260:12})
    record.deviceAfterMiB=gpu()
    if(!i)result.warmup=record
    else result.passes.push(record)
@@ -67,6 +69,11 @@ try{
    assert.equal(record.active.fragments,12)
    assert.equal(record.active.prepared,i+1)
    assert.equal(record.active.glError,0)
+   if(!i && process.env.GORE_IDLE==='1') {
+     // The long-aim run is a hardware regression check. Catch deferred
+     // driver compilation on the first or subsequent frames of the burst.
+     assert.ok(Math.max(record.firstCallback,record.firstFrame,record.worst)<250,'Visible first-use shader stall')
+   }
    if(i>1)for(const k of ['geometries','textures','programs'])
      assert.ok(record.active[k]<=result.passes[0].active[k]+1,'Resource growth in '+k)
  }

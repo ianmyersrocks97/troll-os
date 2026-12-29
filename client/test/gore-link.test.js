@@ -46,6 +46,35 @@ test('a practice spot keeps its subscription across respawns and releases it whe
   assert.equal(host.active,false)
 })
 
+test('clear during fragment preparation cannot republish a retired dummy',async()=>{
+  const THREE=await import(pathToFileURL(join(process.env.CITY_ROOT || 'D:/hive-work/city-pin-b42edd3',
+    'node_modules/three/build/three.module.js')).href)
+  const camera=new THREE.PerspectiveCamera(),scene=new THREE.Scene(),sample={},updates=[]
+  let release,disposed=0
+  const factory=async()=>async()=>({
+    spawnDummy({prepareFragments}){prepareFragments(sample);return {id:'loading'}},
+    setHands(){},dispose(){disposed++}
+  })
+  const host=createGoreFunction({THREE,camera,scene,factory,ground:()=>0,changed:msg=>updates.push(msg),
+    prepareScene(object,view){
+      assert.equal(object,sample)
+      assert.equal(view,camera)
+      return new Promise(resolve=>{release=resolve})
+    }})
+  const pending=host.action('spawn')
+  await new Promise(done=>setImmediate(done))
+  assert.equal(host.status.busy,true)
+  assert.equal(host.action('gib'),false)
+  host.stop()
+  release()
+  assert.equal(await pending,false)
+  assert.equal(host.status.busy,false)
+  assert.equal(host.active,false)
+  assert.equal(disposed,1)
+  assert.equal(updates.includes('Ready'),false)
+  assert.equal(updates.at(-1),'Off')
+})
+
 function harness(host = '127.0.0.1:8765', protocol = 'http:') {
   const sockets = [], readings = []
   class Socket {

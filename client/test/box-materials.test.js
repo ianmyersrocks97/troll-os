@@ -62,6 +62,64 @@ test('shared MRT bindings keep live per-source values and isolate renderer write
   } finally {mrt.dispose();a.dispose();b.dispose();geometry.dispose()}
 })
 
+test('prepared fragments retain their MRT programs while aiming and release them on teardown',async()=>{
+  const T=await import(pathToFileURL(join(three,aliases['spatial-three'])).href)
+  const world=new T.Scene(),camera=new T.PerspectiveCamera(),geometry=new T.BoxGeometry()
+  const materials=[new T.MeshStandardMaterial(),new T.MeshPhysicalMaterial()]
+  const mesh=new T.Mesh(geometry,materials)
+  const preview=new T.Scene()
+  preview.add(mesh)
+  mesh.userData.preserveTexture=true
+  const gl={COLOR_ATTACHMENT0:0,drawBuffers(){},clearBufferfv(){}}
+  const previous={}, targetHistory=[]
+  let target=previous, prepared, drawn, disposed=0, scratchReleased=0
+  const renderer={autoClear:true,getContext:()=>gl,getRenderTarget:()=>target,
+    getActiveCubeFace:()=>2,getActiveMipmapLevel:()=>1,
+    setRenderTarget(t,f,m){target=t;targetHistory.push([t,f,m])},
+    getClearAlpha:()=>1,getClearColor(){},setClearColor(){},clear(){},
+    compileAsync(object,cam,scene){
+      assert.notEqual(target,mrt.target)
+      assert.equal(target.width,2)
+      assert.equal(target.textures.length,4)
+      target.addEventListener('dispose',()=>scratchReleased++)
+      assert.equal(scene,undefined)
+      assert.equal(cam,camera)
+      assert.equal(object,preview)
+      prepared=mesh.material
+      return Promise.resolve(object)
+    },render(){drawn=mesh.material}}
+  const mrt=createStructure(T,renderer)
+  try {
+    const ready=mrt.prepare(preview,camera)
+    assert.deepEqual(targetHistory.at(-1),[previous,2,1])
+    await ready
+    assert.equal(mesh.material,materials)
+    assert.equal(scratchReleased,1)
+    assert.equal(drawn,prepared)
+    prepared.forEach((material,i)=>{
+      assert.notEqual(material,materials[i])
+      material.addEventListener('dispose',()=>disposed++)
+    })
+    for(let i=0;i<260;i++)mrt.capture(world,camera,8,8)
+    world.add(mesh)
+    mrt.capture(world,camera,8,8)
+    assert.equal(disposed,0)
+    prepared.forEach((material,i)=>assert.equal(drawn[i],material))
+    preview.add(mesh)
+    renderer.compileAsync=()=>{throw Error('compile failed')}
+    await assert.rejects(mrt.prepare(preview,camera),/compile failed/)
+    assert.equal(mesh.material,materials)
+    assert.deepEqual(targetHistory.at(-1),[previous,2,1])
+    renderer.compileAsync=()=>Promise.resolve()
+    drawn=null
+    const pending=mrt.prepare(preview,camera)
+    materials.forEach(m=>m.dispose())
+    await pending
+    assert.equal(drawn,null)
+    assert.equal(disposed,2)
+  } finally {mrt.dispose();geometry.dispose()}
+})
+
 test('the live Box World scene connects terrain, breeze and both waters to the look controls', () => {
   const base = createBase({room: createRoom(), lean: true})
   const {place, waters} = base.arenaWorld

@@ -111,7 +111,7 @@ export class DestructionManager {
     if(!this.manifold.has(geometry)) this.manifold.set(geometry,isWatertight(geometry))
     return this.manifold.get(geometry)
   }
-  prepareDemo(id:string,renderer:any,worldScene:any) {
+  prepareDemo(id:string,renderer:any,worldScene:any,prepareFragments?:(preview:any)=>void) {
     const target=this.targets.get(id)
     if(!target || !validDemoPose(this.T,target.mesh)) return false
     if(!this.prepared) {
@@ -120,7 +120,7 @@ export class DestructionManager {
       style.kept=true
       try {
         prepared.warmPhysics(this.world,this.rapier)
-        prepared.warm(renderer,worldScene,style.materials)
+        prepared.warm(renderer,worldScene,style.materials,prepareFragments)
       } catch(error) {
         prepared.dispose()
         for(const m of style.materials) m.dispose()

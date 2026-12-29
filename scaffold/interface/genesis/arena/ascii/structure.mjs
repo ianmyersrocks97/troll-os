@@ -179,7 +179,7 @@ export function createStructure(T,renderer) {
   const gl=renderer.getContext(), inverse={value:new T.Matrix4()}
   const all=[0,1,2,3].map(i=>gl.COLOR_ATTACHMENT0+i), colorOnly=[gl.COLOR_ATTACHMENT0]
   const sky=new Float32Array([0,0,1,-1]),zero=new Float32Array(4)
-  const wrappers=new Map(), restore=[], clearColor=new T.Color()
+  const wrappers=new Map(), prepared=new WeakSet(), restore=[], clearColor=new T.Color()
   let foreground=false, writing=false, frame=0, drawCount=0
   function attachments(full) {
     if(writing!==full) { gl.drawBuffers(full?all:colorOnly); writing=full }
@@ -191,7 +191,10 @@ export function createStructure(T,renderer) {
     if(!entries)return
     source.removeEventListener('dispose',onDispose)
     wrappers.delete(source)
-    for(const entry of entries.values())entry.material.dispose()
+    for(const entry of entries.values()) {
+      prepared.delete(entry.material)
+      entry.material.dispose()
+    }
     entries.clear()
   }
   function onDispose(event){releaseSource(event.target)}
@@ -236,7 +239,7 @@ export function createStructure(T,renderer) {
       entry.last=frame
       return entry.material
     }
-    if(entry) entry.material.dispose()
+    if(entry) { prepared.delete(entry.material); entry.material.dispose() }
     const proxy=bindMaterial(T,m)
     if(m.uniforms) proxy.uniforms={...m.uniforms}
     const meta=new T.Vector4(row,mask,(bits>>8)/255,flags)
@@ -308,13 +311,55 @@ export function createStructure(T,renderer) {
       renderer.setRenderTarget(previous)
       if(!viewmodel && frame%120===0) for(const [source,entries] of wrappers) {
         for(const [key,entry] of entries) {
-          if(entry.last+120<frame) { entry.material.dispose(); entries.delete(key) }
+          if(entry.last+120<frame && !prepared.has(entry.material)) { entry.material.dispose(); entries.delete(key) }
         }
         if(!entries.size)releaseSource(source)
       }
     }
   }
-  return {target,capture,
+  // Late-loaded objects must compile against the real attachments, light
+  // count and material bindings. A normal forward shader is a different
+  // program and would leave the first visible effect waiting on the driver.
+  async function prepare(preview,camera) {
+    const scratch=new T.WebGLRenderTarget(2,2,{count:4,type:T.HalfFloatType})
+    const inputs=[], bindings=new Set()
+    function bind(mesh,material) {
+      const proxy=wrap(mesh,material)
+      if(proxy!==material) {
+        // Idle sweeps must spare these while the player takes aim.
+        prepared.add(proxy)
+        bindings.add(proxy)
+      }
+      return proxy
+    }
+    function onScratch(draw) {
+      const previous=renderer.getRenderTarget(), face=renderer.getActiveCubeFace(), mip=renderer.getActiveMipmapLevel()
+      try {
+        renderer.setRenderTarget(scratch)
+        return draw()
+      } finally { renderer.setRenderTarget(previous,face,mip) }
+    }
+    try {
+      preview.traverseVisible(mesh=>{
+        const src=mesh.material
+        if(!src)return
+        inputs.push([mesh,src])
+        mesh.material=Array.isArray(src)?src.map(m=>bind(mesh,m)):bind(mesh,src)
+      })
+      // The preview already includes the host lights. Passing the live scene
+      // here as well would count every light twice and compile other programs.
+      await onScratch(()=>renderer.compileAsync(preview,camera))
+      // A stop while compiling releases the sources. Never resurrect them.
+      for(const material of bindings)if(!prepared.has(material))return
+      // ANGLE can defer native shader translation until the first real draw.
+      // Submit all prepared vertex buffers in the isolated preview scene.
+      onScratch(()=>renderer.render(preview,camera))
+    } finally {
+      for(const [mesh,src] of inputs)mesh.material=src
+      scratch.dispose()
+    }
+  }
+  return {target,capture,prepare,
     dispose(){
       for(const source of wrappers.keys())releaseSource(source)
       target.dispose()

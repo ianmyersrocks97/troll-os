@@ -167,6 +167,7 @@ void main(){
   return {
     look,glyphs,depth:scene.depthTexture,size:uRes,
     get structureTarget(){return scene},
+    prepareScene:capture.prepare,
     setLook({id, amt, size} = {}) {
       const prevId = lookState.id
       if (id !== undefined) {

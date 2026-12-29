@@ -51,6 +51,13 @@ the current screen. To composite an intermediate render, pass a texture as
 - `spawnDummy({replacePieces:true})` removes the previous dummy's fragments
   while keeping the prepared shapes and floor stains. Other targets keep their
   fragments until expiry. The default leaves all fragments to expire on their own.
+- Hosts with a custom render pipeline can pass `prepareFragments(preview)` to
+  `spawnDummy` on first activation. It receives a temporary scene of all three
+  fracture patterns with the host lights. In Box World the host waits for its
+  own offscreen MRT draw before enabling hits. The preview borrows geometry,
+  materials and shadow textures. Only the simulation owns the fragments.
+  Set `GORE_IDLE=1` for the 260-frame aiming regression in
+  `client/test/gore-respawns.e2e.mjs`.
 - `clear()` restores caller-owned mesh visibility, transforms and geometry,
   releases spawned gibs and both fluid simulations, and removes its owned
   dummy. `dispose()` also unbinds input transport, removes the composer pass

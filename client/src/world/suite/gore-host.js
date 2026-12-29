@@ -28,7 +28,7 @@ export function relativeEvent(event,anchor,incoming=false) {
   return {...event,position,normal:[nx,ny,-nz]}
 }
 
-export function createGoreFunction({THREE:T,renderer,scene,camera,ground,transport,lean=false,
+export function createGoreFunction({THREE:T,renderer,scene,camera,ground,transport,prepareScene,lean=false,
   changed=()=>{},factory=loadFactory,onStop=()=>{}}) {
   const point=new T.Vector3(), forward=point.clone(), anchor=point.clone(), torso=point.clone(), next=point.clone()
   const ray=new T.Raycaster(), ndc=new T.Vector2(), plane=new T.Plane(), grips={}
@@ -90,7 +90,11 @@ export function createGoreFunction({THREE:T,renderer,scene,camera,ground,transpo
         onError:()=>notify('Could not cut this surface')})
       if(id!==operation) {system.dispose();return false}
       current=system
-      dummy=current.spawnDummy({position:anchor.toArray()})
+      let ready
+      const prepareFragments=prepareScene ? preview=>{ready=prepareScene(preview,camera)} : undefined
+      dummy=current.spawnDummy({position:anchor.toArray(),prepareFragments})
+      if(ready)await ready
+      if(id!==operation)return false
       notify('Ready')
       return true
     } catch(error) {
