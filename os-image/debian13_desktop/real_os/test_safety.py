@@ -471,7 +471,7 @@ class StopService(StopFolder):
 
     def test_the_desktop_says_what_happens_while_the_ai_is_away(self):
         self.assertIsNone(self.pc.said); self.pc.alive = True
-        with mock.patch.object(self.stop, "_write", side_effect=lambda *_: self.assertTrue(self.pc.said, "before the drive is touched")):
+        with mock.patch.object(self.stop, "_write", side_effect=lambda *a, real=self.stop._write: self.assertTrue(self.pc.said, "before the drive is touched") or real(*a)):
             self.stop.press("keys")
         self.assertTrue(self.whole()); self.stop.free(self.stop.id, "s1"); self.assertIs(self.pc.said, False)
         with mock.patch.object(safe, "NOTICES", self.dir / "notices"):
@@ -692,6 +692,31 @@ class OwnersYes(StopFolder):
         with self.yes():                                                  # weeks later the core works again, and Trollie clears what is left
             pass
         self.assertEqual(self.typed, ["stop"] * 3, "never without the password")
+
+    def test_a_slow_drive_at_the_press_and_at_the_clear_does_not_bring_stop_back(self):
+        """Seen on the test PC: a backup kept the drive busy, the keys and the core got no answer in time, the owner cleared STOP with the
+        password, and two minutes later STOP was on. The core had taken its mark away after the yes had run out."""
+        def slow(*a, real=self.stop._write):
+            time.sleep(3.3); real(*a)
+        self.pc.child.poll = lambda: 1                                    # the service before round 7 asked the core, and it did not answer
+        keyed = self.dir / "keys-STOP"
+        for pressed in (False, True):
+            with self.subTest(pressed=pressed):
+                with mock.patch.object(self.stop, "_write", side_effect=slow):
+                    self.assertEqual(keys.press(self.paths[0], mark=keyed), "left for the fallback")
+                    self.assertTrue(self.until(self.own.exists))
+                keyed.unlink()                                            # the guard, once both marks are on the drive
+                self.assertTrue(self.until(lambda: self.stop.state()["complete"]))
+                if pressed:
+                    with self.assertRaises(self.kiosk.IntentError), self.yes():
+                        self.now += 100; self.assertEqual(keys.press(self.paths[0], mark=keyed), "done")
+                        raise self.kiosk.IntentError("STOP changed")      # the core sees that the mark is another one
+                else:
+                    with contextlib.suppress(self.kiosk.IntentError), self.yes():     # what counts is what is on the drive in the end
+                        self.now += 100; time.sleep(1.5); self.cores.unlink()
+                for _ in range(3):                                        # everything that could still try again has its turn
+                    self.now += 600; self.pc.core = boot() + 1; time.sleep(1.2)
+                self.assertEqual([self.stop.state()["stopped"], self.own.exists(), self.cores.exists()], [pressed] * 3)
 
     def test_the_safe_screen_says_how(self):
         with self.assertRaisesRegex(self.kiosk.IntentError, "log in as usual"), self.kiosk.NativeIntent._owners_yes(self.paths[0], str(self.dir / "closed")):

@@ -14,7 +14,7 @@
           One rule for all of it: this service vouches only for the very two marks that it settled on the drive itself. Any other pair,
           whoever made it, is a new STOP, and nothing about it is confirmed until all of the above was done for it.
   permit ID SESSION   only from troll-safety.py, right after the owner typed their password in that login session. It is for the
-          STOP with this ID, once, for a minute, and it ends when that program hangs up, when the screen is locked, when another
+          STOP with this ID, once, for three minutes, because the drive can be slow, and it ends when that program hangs up, when the screen is locked, when another
           session comes to the front, and with the next STOP. While it lasts the
           core may take its own mark away. If the mark goes away without it, it is put back: the core cannot free itself.
           Clearing gives a new ID too, so whatever was asked for before it is out of date.
@@ -45,7 +45,7 @@ import troll_owner
 SLICE = "/sys/fs/cgroup/troll.slice/troll-ai.slice"
 CORE_GROUP = "/sys/fs/cgroup/system.slice/hexgenie-coordinator.service"
 RAUC = "/sys/fs/cgroup/system.slice/rauc.service"      # it writes the update, but D-Bus starts it, so it is not in the slice
-CLEAR_SECONDS, CORE_SECONDS, SYSTEMD_SECONDS, ROOT = 60, 4, 30, 0
+CLEAR_SECONDS, CORE_SECONDS, SYSTEMD_SECONDS, ROOT = 180, 4, 30, 0      # the first: longer than kiosk_intent.py waits for the core
 MAX_LINES = 16
 
 

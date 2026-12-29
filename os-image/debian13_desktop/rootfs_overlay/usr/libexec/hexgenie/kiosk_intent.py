@@ -227,7 +227,8 @@ class NativeIntent:
             if len(data) > {_SPEECH: 700000, _COMPOSE: 44 << 20}.get(path, 8192):
                 raise IntentError("Shorten the request to fit the local planner.")
             headers["Content-Type"] = "application/json"
-        conn = UnixHTTPConnection(COORD_SOCK, timeout=210 if path == _SPEECH else 600 if path == "/api/comp/intent/plan" else 30 if body else 5)  # a big local model first has to load
+        conn = UnixHTTPConnection(COORD_SOCK, timeout=210 if path == _SPEECH else 600 if path == "/api/comp/intent/plan" else 170 if path == _RELEASE else 30 if body else 5)
+        # A big local model first has to load. A slow drive can hold up the end of STOP, and a clear that is given up halfway puts STOP back.
         speech_socket = None
         try:
             if path == _SPEECH:
@@ -370,7 +371,7 @@ class NativeIntent:
             if row.get("off") is True:       # only the core was still stopped
                 return
             try:
-                line.settimeout(5)
+                line.settimeout(30)
                 done = line.recv(16) == b"cleared\n"
             except OSError:
                 done = False

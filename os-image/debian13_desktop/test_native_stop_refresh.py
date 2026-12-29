@@ -177,3 +177,25 @@ def test_a_core_that_is_away_after_stop_is_explained(local, stopped):
     callback, args = idle.get(timeout=12)
     callback(*args)
     assert (("STOP is on. The AI restarts" in said[0]), ("connection failed" in said[0])) == (stopped, not stopped)
+
+
+def test_trollie_waits_for_a_slow_clear_but_not_longer_than_the_yes_lasts(monkeypatch):
+    """Given up after 30 seconds, a clear that the core finished later was undone by the STOP service."""
+    import re
+    import kiosk_intent as native
+
+    waits = []
+
+    def connect(_, timeout):
+        waits.append(timeout)
+        raise ConnectionRefusedError()
+
+    monkeypatch.setattr(native, "UnixHTTPConnection", connect)
+    intent = native.NativeIntent()
+    intent._token = "t"
+    with pytest.raises(ConnectionRefusedError):
+        intent._exchange(native._RELEASE, {"native_review": {}})
+    here = HERE / "real_os/overlay/usr/libexec/hexgenie"
+    lasts = int(re.search(r"^CLEAR_SECONDS.*= (\d+),", (here / "troll-stop.py").read_text("utf-8"), re.M)[1])
+    held = int(re.search(r"def hold\(.*seconds=(\d+)\)", (here / "troll-safety.py").read_text("utf-8"))[1])
+    assert 120 < waits[0] < min(lasts, held)

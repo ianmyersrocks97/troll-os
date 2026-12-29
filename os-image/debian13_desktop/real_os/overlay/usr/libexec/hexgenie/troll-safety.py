@@ -329,8 +329,8 @@ def core_back(age):
     return code == 200 and row.get("ok") is True and (age < safe.CORE_BACK or safe.older(safe.part("troll-stop").CORE_GROUP, safe.now() - 60))
 
 
-def hold(peer, line, stop, seconds=60):
-    """The yes ends with the window that asked, with a locked screen or another session in front, and after a minute. "cleared": it was used."""
+def hold(peer, line, stop, seconds=180):
+    """The yes ends with the window that asked, with a locked screen or another session in front, and after three minutes. "cleared": it was used."""
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         ready = select.select([line, stop], [], [], 0.3)[0]
