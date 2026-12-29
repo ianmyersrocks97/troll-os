@@ -105,8 +105,14 @@ def tell_system(mark: Path | None, patience: float = 2.0) -> str | None:
 def settle(mark: Path | None, pending: bool) -> None:
     """At the start, before any work: a STOP that was cut off becomes a whole one. If it cannot be written down anywhere, the
     program does not start."""
-    if pending and tell_system(mark) and mark is not None and not os.path.lexists(mark):
-        raise RuntimeError("an unfinished STOP could not be written down")
+    if not pending:
+        return
+    tell_system(mark)
+    if mark is not None:
+        try:
+            restore(mark)        # also when no STOP service made one: clearing STOP reviews exactly this mark
+        except OSError as exc:
+            raise RuntimeError("an unfinished STOP could not be written down") from exc
 
 
 def retire(path, expected):
