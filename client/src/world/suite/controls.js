@@ -121,6 +121,14 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
           <div class="gore-actions" hidden>
             ${[['slice','Slice'],['tear','Tear'],['gib','Fracture'],['carve','Carve'],['splatter','Splatter']].map(([key,name])=>`<button type="button" data-gore="${key}">${name}</button>`).join('')}
           </div>
+          <div data-haunt-panel hidden>
+            <strong>Pair with HAUNT</strong> <span role="status" data-haunt-status></span>
+            <p class="field-note">Start Case File on this PC. Use its console code to share dummy impacts during a live round.</p>
+            <div class="material-actions">
+              <input type="password" data-haunt-code autocomplete="off" maxlength="128" aria-label="HAUNT pairing code" placeholder="Pairing code" style="min-width:0;width:100%">
+              <button type="button" data-haunt-pair>Pair</button>
+            </div>
+          </div>
         </details>`:''}
         <div class="foot"><button type="button" data-action="reset">All off</button><span>${suite.state.lean?'Mobile detail':'Full detail'}</span></div>
       </section>
@@ -187,6 +195,11 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     if(!gore)return
     const st=gore.status, spawn=el('[data-gore=spawn]')
     const actors=el('[data-gore=actors]')
+    el('[data-haunt-panel]').hidden=!st.active || !!st.actors || st.busy
+    el('[data-haunt-code]').hidden=!!st.paired
+    if (!st.active || st.actors) el('[data-haunt-code]').value=''
+    el('[data-haunt-pair]').textContent=st.paired?'Disconnect':'Pair'
+    el('[data-haunt-status]').textContent=st.pairLabel || ''
     actors.disabled=st.busy
     actors.setAttribute('aria-pressed',String(!!st.actors))
     actors.textContent=st.actors?'Monsters & NPCs · On':'Monsters & NPCs'
@@ -322,7 +335,12 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     const b=e.target.closest('[data-action]')
     const mode=e.target.closest('[data-mode]')
     const fx=e.target.closest('[data-gore]')
-    if(fx && gore) {e.preventDefault();gore.action(fx.dataset.gore)}
+    if (e.target.closest('[data-haunt-pair]') && gore) {
+      const input=el('[data-haunt-code]'), code=input.value.trim()
+      input.value=''
+      gore.pair(code)
+    }
+    else if(fx && gore) {e.preventDefault();gore.action(fx.dataset.gore)}
     else if(b) { e.preventDefault();run(b.dataset.action) }
     else if(mode) configure({mode:mode.dataset.mode})
     e.stopPropagation()

@@ -98,6 +98,9 @@ export function createCrew({scene, room, lean, onState}) {
         const s = Math.sin(b.stride), swing = b.moving ? .7 : 0
         b.legs[0].rotation.x = s * swing; b.legs[1].rotation.x = -s * swing
         b.arms[0].rotation.x = b.crate.visible ? -1.3 : b.state === 'BLOCKED' ? -2.7 + s * .2 : -s * swing; b.arms[1].rotation.x = b.crate.visible ? -1.3 : works ? -1.5 + Math.abs(Math.sin(b.stride * 3.2)) * 1.4 : b.state === 'REPORT' ? -2.6 + Math.sin(b.stride * 5) * .3 : s * swing
+        b.recoil = Math.max(0,(b.recoil || 0)-dt*3.5)
+        b.root.rotation.x = -.28*b.recoil
+        b.root.rotation.z = .12*b.recoil
         b.tool.visible = b.state === 'WORK'
         if (b.job) b.hat.color.set(colourOf(b.job.god))
       }
