@@ -534,9 +534,27 @@ def newer():
     return sorted([k for k, p in NEWER.items() if p.exists()] + ["etc"] * ("\nhxnewer:" in Path("/etc/passwd").read_text()))
 
 
+def backed(start):
+    """One backup by the unit itself, not by the tool called from here: started, seen in its slice, stored anew."""
+    status, unit = lambda: safe.load(safe.STATE / "backup-status.json"), "troll-backup.service"
+    before, groups = status().get("last_try") or 0, set()
+    time.sleep(1.5)                                                # the times are whole seconds
+    row = {"said": start()}
+    def over():
+        shown = dict(r.split("=", 1) for r in safe.run("systemctl", "show", "-p", "ActiveState,ControlGroup", unit)[1].splitlines() if "=" in r)
+        if shown.get("ControlGroup"):
+            groups.add(shown["ControlGroup"])
+        return (status().get("last_try") or 0) > before and shown.get("ActiveState") in ("inactive", "failed")
+    row["over"], row["groups"], row["status"] = until(over, 3000), sorted(groups), status()
+    row["stored"] = (row["status"].get("last_stored") or 0) > before and row["status"].get("result") in ("ok", "partial")
+    row["wish_over"] = not any((safe.STATE / "backup" / n).exists() for n in ("now", "now.begun"))
+    row["log"] = sh(f"journalctl -b -o cat --no-pager -u {unit} | tail -12")[1]
+    return row
+
+
 def backup_make():
     ready()
-    R["who_made"] = sh("useradd -M -d /nonexistent -s /usr/sbin/nologin -p '$6$hx$' hxwho")[0] == 0
+    R["who_made"] = sh("useradd -M -d /nonexistent -s /usr/sbin/nologin -p '$6$hx$' hxwho", 600)[0] == 0
     (DATA / "deep/Grüße").mkdir(parents=True)
     for n in range(40):
         (DATA / f"deep/file {n}").write_bytes(os.urandom(300_000))
@@ -561,6 +579,8 @@ def backup_make():
     R["waits_for_the_paper"] = safe.run(tool, "now", timeout=900)
     R["not_the_paper"] = paper(R["key"][:-1] + ("2" if R["key"][-1] != "2" else "3"))
     R["paper"] = paper(R["key"])
+    R["by_service"] = backed(lambda: safe.run("systemctl", "start", "--no-block", "troll-backup.service"))      # as the timer does
+    R["by_page"] = backed(lambda: door(do="backup-now"))                                                      # "Back up now"
     R["run"] = safe.run(tool, "now", timeout=3000)
     done.set()
     R["status"] = safe.load(safe.STATE / "backup-status.json")

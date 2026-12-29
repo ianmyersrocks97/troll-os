@@ -346,6 +346,7 @@ def backup(t, other):
     return {**true(a, *UP, "one_place", "who_made"), "same_accounts": same(d, []) and f.get("newer") == [], "backup_waits_for_the_paper_key": no("waits_for_the_paper", "First confirm"),
             "a_wrong_paper_key_does_not_count": (f.get("not_the_paper") or {}).get("ok") is False, "the_right_one_does": (f.get("paper") or {}).get("ok") is True,
             "backup_made": bool(status.get("last_stored")) and status.get("result") in ("ok", "partial"),
+            **{k: (r := f.get(k) or {}).get("stored") is True and r.get("over") is True and r.get("wish_over") is True and any("/troll-ai.slice/" in g for g in r.get("groups") or []) for k in ("by_service", "by_page")},
             "status_is_honest": bool(status.get("last_stored")) and (status.get("result") == "ok") == bool(status.get("last_complete")) == (not status.get("skipped") and not status.get("databases_not_checked")),
             **{"finish_" + k: v for k, v in on.items()}, "finished_is_the_backup": same(on_after, []), **{"undo_" + k: v for k, v in off.items()}, "undone_is_as_before": same(off_after, EVERY_PART),
             "new_pc_was_empty": b["ended"] == "seen", "wrong_key_refused": said[:1] == [False], "right_key_restores": said[1:2] == [True], "files_copied_off": said[2:3] == [True],
