@@ -3,6 +3,7 @@
 Description=Troll OS keeper of the model files, waiting to be asked
 
 [Socket]
+Slice=troll-ai.slice
 ListenStream=/run/troll-models/keep.sock
 SocketUser=root
 SocketGroup=hexgenie
@@ -11,4 +12,4 @@ DirectoryMode=0755
 RemoveOnStop=yes
 
 [Install]
-WantedBy=sockets.target
+WantedBy=sockets.target troll-ai.target

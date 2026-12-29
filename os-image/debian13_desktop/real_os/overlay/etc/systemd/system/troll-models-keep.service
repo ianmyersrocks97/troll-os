@@ -6,6 +6,8 @@ After=troll-models-keep.socket dbus.service
 
 [Service]
 Type=exec
+# STOP ends everything in this slice at once, also without the AI core (troll-ai.slice).
+Slice=troll-ai.slice
 User=hxkeep
 Group=hxmodels
 # A finished download waits in the download service's ready folder.

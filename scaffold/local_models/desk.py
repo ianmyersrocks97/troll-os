@@ -113,9 +113,16 @@ class Models:
             raise OSError("the model service did not confirm")
 
     def clear(self):
-        self._ask("/clear", {})
-        if self.keep_sock:
-            self._keep({"clear": True}, 10)
+        """The system may just be putting the two sockets back after its own STOP, so wait a little for them."""
+        for one in (lambda: self._ask("/clear", {}, 30), *([lambda: self._keep({"clear": True}, 30)] if self.keep_sock else [])):
+            for left in range(20, -1, -1):
+                try:
+                    one()
+                    break
+                except (FileNotFoundError, ConnectionRefusedError):
+                    if not left:
+                        raise
+                    time.sleep(0.5)
 
     def end(self):
         return self._ask("/end", {})[1]

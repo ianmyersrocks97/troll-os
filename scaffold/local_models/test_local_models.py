@@ -141,6 +141,20 @@ def test_stop_needs_an_answer(monkeypatch):
         m.stop()
 
 
+def test_clear_waits_for_the_socket_to_come_back(monkeypatch):
+    m, tries = desk.Models("x"), []
+
+    def ask(*a):
+        tries.append(a[0])
+        if len(tries) < 3:
+            raise FileNotFoundError
+        return 200, {}
+    monkeypatch.setattr(m, "_ask", ask)
+    monkeypatch.setattr(desk.time, "sleep", lambda s: None)
+    m.clear()
+    assert tries == ["/clear"] * 3
+
+
 # ---- the Model Scout finds a chat model
 REPO, REV, SHA = "maker/Small-Instruct-GGUF", "a" * 40, "b" * 64
 

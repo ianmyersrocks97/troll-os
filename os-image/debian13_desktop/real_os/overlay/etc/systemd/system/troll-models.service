@@ -7,6 +7,8 @@ After=troll-models.socket
 
 [Service]
 Type=exec
+# STOP ends everything in this slice at once, also without the AI core (troll-ai.slice).
+Slice=troll-ai.slice
 User=hxmodels
 Group=hxmodels
 # The graphics card. Nothing else under /dev but the harmless ones.
