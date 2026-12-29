@@ -53,6 +53,7 @@ ROOTS = {
     # Without this word list GNOME calls every password weak, and the welcome screens cannot make an account.
     "passwords": ["cracklib-runtime", "wamerican"],
     "disks": ["cryptsetup", "cryptsetup-initramfs", "ntfs-3g", "parted"],
+    "backup": ["restic"],   # BSD-2-Clause, one static program: always encrypted, more than one key, reads its data back
     "graphics": ["mesa-vulkan-drivers", "vulkan-tools", "mokutil", "nvidia-driver-libs", "nvidia-kernel-support",
                  "nvidia-smi", "firmware-nvidia-gsp", "libcuda1", "libnvcuvid1", "libnvidia-encode1", "libnvidia-ml1",
                  "nvidia-persistenced", "nvidia-suspend-common"],
