@@ -24,7 +24,13 @@ It ends with an error unless the program has the SHA-256 in `pins.yaml`.
 
 ## Build the image
 
-Set `HX_WHISPER_DIR=/mnt/d/private/whisper` next to the settings in [PRIVATE_RERANKER.md](../real_os/PRIVATE_RERANKER.md). `--owner` and `--proof` take it when set (without it an owner image listens with the approved small.en pack), and the ordinary image refuses it. `real_os/build.py` checks the three files, `builder.sh` runs `install_whisper.py` in the new system, and that checks them again where they landed. The core checks owner, rights and SHA-256 once more before first use.
+Set `HX_WHISPER_DIR=/mnt/d/private/whisper` next to the settings in [PRIVATE_RERANKER.md](../real_os/PRIVATE_RERANKER.md). No image takes it before Ian approved exactly this model file for that kind of image: a file `decisions/OWNER_<date>_private_whisper.md`, written by Ian and committed, with this sentence alone on a line (`owner`, `proof` or `owner, proof`):
+
+~~~text
+I approve the model file with SHA-256 a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002 for these private images: owner, proof.
+~~~
+
+The ordinary image refuses it always. Without `HX_WHISPER_DIR` an owner image listens with the approved small.en pack. `real_os/build.py` checks the three files, `builder.sh` runs `install_whisper.py` in the new system, and that checks them again where they landed. The core checks owner, rights and SHA-256 once more before first use.
 
 ## Prove it
 

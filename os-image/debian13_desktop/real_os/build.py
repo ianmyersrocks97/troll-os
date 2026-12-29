@@ -143,12 +143,30 @@ def stage_reranker(source, vol):
         need(out.stat().st_size == size and sha256_file(out) == digest, "private reranker pin mismatch: " + name)
 
 
+DECISIONS = HERE.parents[2] / "decisions"
+YES = re.compile(r"I approve the model file with SHA-256 ([0-9a-f]{64}) for these private images: (owner|proof|owner, proof)\.")
+
+
+def approved(digest, mode, folder=None):
+    """Ian's own yes for exactly this model file in this kind of image: the sentence in YES, alone on a line of a decisions/OWNER_*.md.
+    committed() makes sure that the file is part of the reviewed commit. Only Ian writes one."""
+    for path in sorted((folder or DECISIONS).glob("OWNER_*.md")):
+        for line in path.read_text("utf-8").splitlines():
+            yes = YES.fullmatch(line.strip())
+            if yes and yes[1] == digest and mode in yes[2].split(", "):
+                return True
+    return False
+
+
 def private_whisper(proof, owner=False):
     """The folder with troll-listen, LICENSE and ggml-base.en.bin. Its files are checked against pins.yaml when they are staged.
-    Optional: without it an owner image listens with the approved small.en pack."""
+    Optional: without it an owner image listens with the approved small.en pack. It needs a yes of its own."""
     source = os.environ.get("HX_WHISPER_DIR")
     if source is None:
         return None
+    digest = json.loads((HERE.parents[2] / "pins.yaml").read_bytes())["whisper_linux"]["model"]["sha256"]
+    need(proof != owner and approved(digest, "owner" if owner else "proof"),
+         "Ian has not approved this Whisper model for this image (unset HX_WHISPER_DIR, or see os-image/debian13_desktop/whisper/README.md): " + digest)
     directory = Path(source)
     need((proof or owner) and os.environ.get("HX_LOCAL_TOOLS") == pins.apt.LOCAL_TOOLS, "Whisper goes only in a private --proof or --owner build")
     need(directory.is_relative_to("/mnt/d") and directory.resolve() == directory and directory.is_dir(), "use a separate Whisper folder on D:")
@@ -223,6 +241,29 @@ def stage_kokoro(vol):
         private_dictation.checked(directory / name, pin)
 
 
+def models(owner, reranker, whisper):
+    """{where: SHA-256} of every model file this image may hold. licences.py looks through the finished system for any other."""
+    senses = json.loads((HERE / "senses/senses.lock.json").read_bytes())["files"]
+    out = {senses_files.INTO + name: row["sha256"] for name, row in senses.items() if name.endswith(".task")}
+    sys.path.insert(0, str(HERE.parents[2]))
+    try:
+        from scaffold.gateway import local_reranker
+        from scaffold.voice import kokoro_linux, private_dictation
+    finally:
+        sys.path.pop(0)
+    pinned = json.loads((HERE.parents[2] / "pins.yaml").read_bytes())
+    packs = [(local_reranker.PACK, local_reranker.FILES)] if reranker is not None else []
+    if owner:
+        packs += [(private_dictation.PACK, private_dictation.FILES), (kokoro_linux.PACK, kokoro_linux.FILES)]
+        out["usr/share/troll-os/private-chat/" + pinned["models"]["nanbeige"]["filename"]] = pinned["models"]["nanbeige"]["sha256"]
+    for folder, files in packs:
+        out.update({f"{folder.as_posix().lstrip('/')}/{name}": digest for name, (_, digest) in files.items()})
+    if whisper is not None:
+        model = pinned["whisper_linux"]["model"]
+        out[f"usr/share/hexgenie/models/{model['name']}/{model['file']}"] = model["sha256"]
+    return out
+
+
 def build(proof, owner=False):
     need(owner or "HX_KOKORO_CACHE" not in os.environ, "Kokoro requires the private owner build")
     reranker = private_reranker(proof, owner)
@@ -256,8 +297,9 @@ def build(proof, owner=False):
     rows = payload_packager.entries()
     rows.update(tree(HERE / "overlay"))
     rows.update(senses_files.rows())
-    rows.update({path: (text, "licences") for path, text in licences.rows(reranker is not None).items()})
+    rows.update({path: (text, "licences") for path, text in licences.rows(reranker is not None, owner).items()})
     shutil.copyfile(HERE / "licences.py", vol / "licences.py")
+    (vol / "models.json").write_text(json.dumps(models(owner, reranker, whisper)))
     if owner:
         from hand_lab.bundle import assets
         for path, data in assets(HERE.parents[2], Path(os.environ["HX_MEDIAPIPE"])).items():
