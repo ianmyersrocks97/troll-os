@@ -392,6 +392,8 @@ def entries(scaffold=SCAFFOLD, hive=HIVE_SRC, html=GENESIS_HTML, overlay=OVERLAY
     for path, blob in git_tree(hive_repo, hive.relative_to(hive_repo).as_posix(), "usr/lib/hexgenie/hive-ai/src/hive/",
                                drop=HIVE_HOST_ONLY):
         put(path, blob, "hive-ai")
+    # The one setting HIVE's idle jobs read. It ships switched off ("enabled": false).
+    put("usr/lib/hexgenie/hive-ai/configs/idle_jobs.json", git(hive_repo, "show", "HEAD:configs/idle_jobs.json"), "hive-ai")
     put("usr/lib/hexgenie/interface/genesis/HexGenieOS.html", html.read_bytes(), "genesis")
     put(ROOM_INSTALL, room_html(room, room_pin), "genesis-room")
     for rel in REPO_FILES:  # scaffold/gateway/gwenv.py imports ROOT/tools/telemetry.py

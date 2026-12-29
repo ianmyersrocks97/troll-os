@@ -38,7 +38,7 @@ INPUTS = {
     "root.cpio.gz": "9dd0a1e9154ecd0e943992a86ca0931289581fdc25a62b5101def028c3c66bce",
     "modules.json": "62bc50fafebfb579d3df2fd564d0761ec607f6174a4993b67e05ae0713688919",
     "HexGenieOS.html": "58efd1aad24b4b6249d38a6a8599257d55891c5ad96adca14082dcab64ffe09d",
-    "hive-ai": "a640ebe5bf5cfb178e6779276d887eae6d53c133",
+    "hive-ai": "93523c838f2fcf64dd13b30f9db86dd30631d9fd",
 }
 FIRMWARE = ("firmware-sof-signed", "firmware-realtek", "firmware-mediatek", "amd64-microcode")
 ROOTS = {
