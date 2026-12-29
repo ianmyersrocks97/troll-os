@@ -39,11 +39,13 @@ try {
   await button('actors').click()
   await page.waitForFunction(()=>!dev.gore.status.busy)
   assert.equal(await button('actors').getAttribute('aria-pressed'),'true')
-  await page.evaluate(()=>{window.victim=dev.spawnMonster('werewolf')})
-  await page.waitForFunction(()=>victim.mesh && dev.base.citizens.agents.some(a=>a.root) && dev.base.coaches.agents.some(a=>a.root.children.length))
+  await page.waitForFunction(()=>dev.base.citizens.agents.some(a=>a.root) && dev.base.coaches.agents.some(a=>a.root.children.length))
   await page.evaluate(()=>{
     const {stage,base,gore}=dev
     stage.pause()
+    // Zero wanted stars dismiss live monsters on the next AI frame.
+    window.victim=dev.spawnMonster('werewolf')
+    victim.root.scale.setScalar(victim.arch.height)
     window.bot=base.crew.bots.at(-1)
     bot.root.position.set(32,4,42)
     window.tick=n=>{for(let i=0;i<n;i++)gore.update(1/60)}
@@ -100,9 +102,11 @@ try {
     return [held,gore.status.grabbed,gore.status.emitted-prev]
   })
   assert.deepEqual(result.grip,[1,0,1])
+  await page.waitForFunction(()=>victim.mesh)
   result.combat=await page.evaluate(()=>{
     const {base,gore,stage}=dev
     const wolf=victim
+    if(wolf.dying || wolf.removed)throw Error('Test monster dismissed before combat')
     const test={}
     const snap=()=>{tick(3);stage.draw();return {last:gore.status.last,impacts:gore.status.impacts,fragments:gore.status.fragments,breaks:gore.status.breaks}}
     base.gtaMonsters.strike(wolf,1)
@@ -155,6 +159,29 @@ try {
   }))
   assert.deepEqual(result.wave.filter(r=>!r.fractured),[])
   console.log(result.wave.length,'monster types defeated')
+  // Use a synthetic blocked worker with no associated job. A real job
+  // defeat could trigger a retry. The test profile suppresses room saves.
+  result.foes=await page.evaluate(async()=>{
+    const {foes,gore,stage,player}=dev
+    const blocked={id:'fixture-only',root:bot.root,state:'BLOCKED',t:30}
+    foes.haunt([blocked])
+    foes.update(.01,player,{guard:()=>true,real:0})
+    const forward=stage.camera.position.clone().set(0,0,1)
+    function defeat(target,spot) {
+      const eye=forward.clone().set(spot.x,spot.y,spot.z-1)
+      const prev=gore.status.breaks
+      target.hp=1
+      foes.strike(eye,forward)
+      tick(1)
+      return {last:gore.status.last,fractured:gore.status.breaks===prev+1}
+    }
+    const m=foes.mobs.get(blocked.id)
+    const glitch=defeat(m,m)
+    await foes.summon(player.p)
+    const kraken=defeat(foes.boss,foes.boss.spot)
+    return {glitch,kraken}
+  })
+  assert.deepEqual(result.foes,{glitch:{last:'Glitch',fractured:true},kraken:{last:'Kraken',fractured:true}})
   await button('spawn').click()
   await page.waitForFunction(()=>!dev.gore.status.busy)
   const dummy=await state()
