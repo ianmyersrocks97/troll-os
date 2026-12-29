@@ -1,7 +1,7 @@
 // One lit MRT capture, shared by every look. Only ASCII and the explicitly
 // masked Hybrid branch call the Symbols resolve.
 import * as THREE from 'spatial-three'
-import {pressDefaults} from './ascii/sheet.mjs'
+import {pressDefaults, syncRealmAtlas} from './ascii/sheet.mjs'
 import {createStructure} from './ascii/structure.mjs'
 import {createProfiles, glyphUniforms} from './ascii/profiles.mjs'
 import {REALM_ASCII_RAMP, REALM_EDGE_STROKES, REALM_ASCII_GLYPHS, ASCII_MATERIAL_ROWS, REALM_PRESS_FRAGMENT, SCENE_UV, pickRealmEdgeStroke} from './realm-ascii-shader.mjs'
@@ -97,8 +97,8 @@ void main(){
   // One surface-space press for both Symbols and the 300 structural alphabets.
   // Titans, pre-printed cloth and the player's viewmodel keep their own ink.
   const glyphs = createProfiles(THREE)
-  let outputWidth=4, outputHeight=4
-  const realmAsciiState = {enabled: false, cellW: 6, cellH: 9, structuralMix: 1}
+  let outputWidth=4, outputHeight=4, pixelRatio=1
+  const realmAsciiState = {enabled: false, cellW: 6, cellH: 9, structuralMix: 0}
   const lookState = {id: DEFAULT_LOOK_ID, amt: LOOK_AMT_DEFAULT, size: LOOK_SIZE_DEFAULT}
   const lookRunner = createMaterialLookRunner(THREE, renderer)
   const press = pass(REALM_PRESS_FRAGMENT, {
@@ -109,6 +109,8 @@ void main(){
     tInk: {value: null},
     tScene: {value: scene.texture},
     tDepth: {value: scene.depthTexture},
+    features: {value: scene.textures[2]},
+    coordinates: {value: scene.textures[3]},
     uLens,
     uRes,
     uInk: {value: new THREE.Vector2()},
@@ -126,6 +128,13 @@ void main(){
   function preparePress(camera,g) {
     if (!realmAsciiState.enabled || lookState.id !== 'ascii') {
       if (combined) releasePress()
+      return
+    }
+    if (realmAsciiState.structuralMix === 0) {
+      if (combined) releasePress()
+      syncRealmAtlas(THREE, press.uniforms,
+        Math.max(4, Math.round(realmAsciiState.cellW * pixelRatio)),
+        Math.max(6, Math.round(realmAsciiState.cellH * pixelRatio)))
       return
     }
     combined ??= pass(REALM_PRESS_FRAGMENT,{
@@ -213,6 +222,7 @@ void main(){
       }
     },
     resize(w, h, ratio) {
+      pixelRatio=ratio
       outputWidth=w
       outputHeight=h
       sizeTargets(w,h)
@@ -257,6 +267,7 @@ void main(){
       capture.dispose()
       lookRunner.dispose()
       press.uniforms.tInk.value?.dispose()
+      press.uniforms.tRealmAtlas.value?.dispose()
       for(const t of [titans,done,...down,...up]) t.dispose()
       for(const m of [bright,spread,final,press]) m.dispose()
       mesh.geometry.dispose()

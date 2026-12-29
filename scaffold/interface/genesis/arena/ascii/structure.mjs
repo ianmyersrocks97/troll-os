@@ -5,7 +5,7 @@ import {UNSHADED_LAYER} from './layers.mjs'
 // linear view depth + routing mask + feature priority + auxiliary flags,
 // RT3 author UV + overlay coverage + residual depth. The residual prevents
 // half-float depth steps from making surface glyphs swim on sloped ground.
-export const renderMask=Object.freeze({bypassAscii:1,paper:2,emissive:4,standard:8})
+export const renderMask=Object.freeze({bypassAscii:1,paper:2,emissive:4,standard:8,gridSymbols:16})
 export const layerBits=Object.freeze({standard:8,ascii:32,paper:64,pixel:128})
 
 export function surfaceBits(object,source,keep) {
@@ -213,15 +213,18 @@ export function createStructure(T,renderer) {
     const row=authored ? -2 : kind!=='object' ? -1 : resolveMaterial(o,m,authored)
     const bits=surfaceBits(o,m,authored)
     const flags=bits&255
+    // Untextured hands and crew faces participate in the classic screen
+    // grid while keeping their protection against surface patterns.
+    const grid=!!b.gridSymbols
     const mask=(authored||foreground||flags&8 ? 1:0) | (flags&64 ? 2:0) |
-      (overlay?4:0) | (foreground || flags&8 ? 8:0)
+      (overlay?4:0) | (foreground || flags&8 ? 8:0) | (grid?renderMask.gridSymbols:0)
     const hasUV=!!o.geometry?.attributes?.uv && !raw
     const normal=!!o.geometry?.attributes?.normal && !o.isInstancedMesh && !o.isSkinnedMesh &&
                  !o.isBatchedMesh && !raw && !m.isShaderMaterial
     const additive=m.blending===T.AdditiveBlending || m.blending===T.CustomBlending
     // Use numbers on the hot path. row is -2..299, bits is uint16, and
     // style has 2 kind bits plus the five shader switches. mask follows
-    // uniquely from row, bits, overlay and foreground.
+    // from row, bits, overlay, foreground and the original material.
     const kindId=kind==='object'?0:kind==='blocks'?1:kind==='arena'?2:3
     const style=(kindId<<5)|(overlay<<4)|(mixed<<3)|(additive<<2)|(hasUV<<1)|+normal
     const key=(((row+2)*65536+bits)*128+style)*4+(foreground?2:0)+(hidden?1:0)

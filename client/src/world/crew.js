@@ -39,6 +39,7 @@ export function createCrew({scene, room, lean, onState}) {
     dark.userData.semanticId = 155
     wood.userData.semanticId = 13
     skin.userData.preserveTexture = eye.userData.preserveTexture = true
+    skin.userData.gridSymbols = eye.userData.gridSymbols = true
     const add = (g, m, x, y, z, to = root) => {
       const b = new THREE.Mesh(g, m)
       b.userData.semanticUV = true

@@ -67,7 +67,7 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
           <h3>ASCII tuning</h3>
           <label>Type size <input type="range" data-setting="cell" min="5" max="9"><output></output></label>
           <label>Material pattern mix <input type="range" data-setting="structuralMix" min="0" max="1" step=".05"><output></output></label>
-          <p class="field-note">Blend the original engraving and six Symbols families with each material’s stroke pattern.</p>
+          <p class="field-note">At zero, light and shadow form the image on a screen grid. Raise the mix to wrap patterns around objects.</p>
         </div>
         <details class="settings material-tuning" data-material-tuning>
           <summary>Material overrides <span data-override-count></span></summary>

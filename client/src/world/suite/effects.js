@@ -3,7 +3,7 @@ import {createClouds, cloudCompose} from './clouds.js'
 import {createStructure} from '../../../../scaffold/interface/genesis/arena/ascii/structure.mjs'
 import {createProfiles, glyphUniforms} from '../../../../scaffold/interface/genesis/arena/ascii/profiles.mjs'
 import {createPixels} from '../../../../scaffold/interface/genesis/arena/pixels/index.mjs'
-import {pressDefaults} from '../../../../scaffold/interface/genesis/arena/ascii/sheet.mjs'
+import {pressDefaults, syncRealmAtlas} from '../../../../scaffold/interface/genesis/arena/ascii/sheet.mjs'
 
 export const palettes = Object.freeze({
   parchment: ['#242534','#745051','#bd754b','#efba71','#fff2cc'],
@@ -41,7 +41,7 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
   const v = value => ({value})
   const options = {paper:false,ascii:false,clouds:false,impact:false,pixelArt:false,hybrid:false}
   const uniforms = {
-    ...pressDefaults(T), ...glyphUniforms(T), uStructuralMix:v(1),
+    ...pressDefaults(T), ...glyphUniforms(T), uStructuralMix:v(0),
     asciiLayer:v(null),paperLayer:v(null),pixelLayer:v(null),crop:v(new T.Vector4()),
     keepColor:v(null),hasMarks:v(false),
     source:v(null), resolution:v(new T.Vector2()), clockTime:v(0), encodeColor:v(false),
@@ -49,7 +49,7 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
     rayScale:v(new T.Vector4()), viewUp:v(new T.Vector3()), cloudSemantics:v(false),
     skyStrips:v(true), paperShadow:v(.68), moonlight:v(false),
     zBuffer:v(null),
-    depthRange:v(depthRange), bands:v(6), fiber:v(3.5), uAsciiCell:v(new T.Vector2(8,12)),
+    depthRange:v(depthRange), bands:v(6), fiber:v(3.5),
     palette:v(Array.from({length:5},()=>new T.Vector3())),
     cloudSize:v(new T.Vector2()), cloudMap:v(null),shafts:v(null),depthFade:v(4),
     sunDirection:v(new T.Vector3(...sun).normalize()),sunUV:v(new T.Vector2()),sunVisible:v(0),
@@ -95,6 +95,10 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
   }
   function releaseUnused() {
     if(!options.impact) nextFrame=current=0
+    if(!options.ascii && !options.hybrid) {
+      uniforms.tRealmAtlas.value?.dispose()
+      uniforms.tRealmAtlas.value=null
+    }
     if(!options.ascii && !options.hybrid && !glyphs) {
       profiles.dispose()
       uniforms.typeCases.value=uniforms.msdf.value=uniforms.patterns.value=uniforms.profiles.value=null
@@ -140,7 +144,11 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
     if(Number.isFinite(changes.structuralMix)) uniforms.uStructuralMix.value = clamp(changes.structuralMix,0,1)
     if(Number.isFinite(changes.cell)) {
       const size = Math.round(clamp(changes.cell,5,32))
-      uniforms.uAsciiCell.value.set(size,Math.round(1.5*size))
+      if(size!==uniforms.uAsciiCell.value.x) {
+        uniforms.tRealmAtlas.value?.dispose()
+        uniforms.tRealmAtlas.value=null
+        uniforms.uAsciiCell.value.set(size,Math.round(1.5*size))
+      }
     }
     if(Number.isFinite(changes.frames)) impactLength = Math.round(clamp(changes.frames,2,4))
     if(changes.accent) uniforms.crimson.value = changes.accent==='crimson'
@@ -210,7 +218,9 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
       u.coordinates.value=g.textures[3]
       u.features.value=u.zBuffer.value=g.textures[2]
     } else if(mode!==RenderMode.STANDARD) throw Error('A material look needs the lit scene MRT')
-    if(portablePress || options.hybrid) profiles.bind(u,camera,g,u.uAsciiCell.value.x/8)
+    const projected=u.uStructuralMix.value>0
+    if(portablePress && !projected) syncRealmAtlas(T,u,u.uAsciiCell.value.x,u.uAsciiCell.value.y)
+    if((portablePress && projected) || options.hybrid) profiles.bind(u,camera,g,u.uAsciiCell.value.x/8)
     if(options.clouds) {
       clouds ??= createClouds(T,renderer,lean,uniforms,pass)
       clouds.render(camera,w,h,draw)
@@ -223,8 +233,10 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
         if(!pixels.resolve({frame,source:u.source.value,depth,structure:g,target:out,
           encoded:!u.encodeColor.value,inFront,keepCoverage:!!print})) throw Error('Pixel source and geometry dimensions disagree')
       } else {
-        if(!passes.has(name)) passes.set(name,pass(name,shaders[name]))
-        draw(passes.get(name),out)
+        const surface=name==='ascii' && projected
+        const key=surface?'surfaceAscii':name
+        if(!passes.has(key)) passes.set(key,pass(key,shaders[name],surface?{STRUCTURAL_ASCII:1}:{}))
+        draw(passes.get(key),out)
       }
     }
     const list=[]

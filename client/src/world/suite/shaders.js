@@ -135,7 +135,7 @@ void main() {
 // Same press as World Tree, Box World and Arcane Arena. The input adapter
 // handles callers without packed scene alpha, bloom or a separate titan layer.
 export const ascii = common + geometry +
-  '\n#define SUITE_INPUT 1\n#define STRUCTURAL_ASCII 1\n' +
+  '\n#define SUITE_INPUT 1\n' +
   REALM_PRESS_FRAGMENT.replaceAll('gl_FragColor','result')
 
 // Resolve three candidates independently. The original color is retained for

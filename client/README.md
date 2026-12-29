@@ -4,7 +4,7 @@ One page, three zoom levels over one real queue, and a base of blocks to live in
 
 ## Sandbox effects
 
-Open [Box World](http://127.0.0.1:8765/?sandbox=1), or press **H** on the World Tree. **F7** opens [Effects](src/world/suite/README.md). Standard, ASCII Multi-Scale, Ripped Paper, 3D Pixel Art and Hybrid Mask all use the same scene. Symbols combines the original engraving, six alphabets and 300 material patterns. Gameplay switches start off. **Gore physics → Monsters & NPCs** enables local character hits and dismemberment. **Spawn dummy** switches to the practice target and local HIVE relay. **All off** clears it. To try the standalone village, run `node client/tools/build-spellcraft.mjs` and open `client/Spellcraft.local.html`.
+Open [Box World](http://127.0.0.1:8765/?sandbox=1), or press **H** on the World Tree. **F7** opens [Effects](src/world/suite/README.md). Standard, ASCII Multi-Scale, Ripped Paper, 3D Pixel Art and Hybrid Mask all use the same scene. Symbols starts on the original screen grid. Light, depth and edges choose the characters. Material patterns are optional. Set **Material pattern mix** to zero to return to the grid. Gameplay switches start off. **Gore physics → Monsters & NPCs** enables local character hits and dismemberment. **Spawn dummy** switches to the practice target and local HIVE relay. **All off** clears it. To try the standalone village, run `node client/tools/build-spellcraft.mjs` and open `client/Spellcraft.local.html`.
 
 ## Run it
 

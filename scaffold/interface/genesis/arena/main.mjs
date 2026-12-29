@@ -34,7 +34,11 @@ const keep = (k, v) => { try { localStorage.setItem('arena.' + k, JSON.stringify
 async function main() {
   if (!document.createElement('canvas').getContext('webgl2')) return createFlat()
   const canvas = $('view'), cover = t => { $('cover-line').textContent = t }
-  const settings = {sound: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, rehearse: false, jobs: true, lean: null, structuralMix: 1, ...recall('settings', {})}
+  const settings = {sound: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, rehearse: false, jobs: true, lean: null, ...recall('settings', {})}
+  if (settings.symbolsVersion !== 2) {
+    settings.structuralMix = 0
+    settings.symbolsVersion = 2
+  }
   let home = recall('world', 0), trip = null, zone = recall('zone', 'TOWNIE_MEADOW'), hero = null, ready = false
   if (!Number.isInteger(home) || home < 0) home = 0
   if (!Object.hasOwn(ZONES, zone)) zone = 'TOWNIE_MEADOW'

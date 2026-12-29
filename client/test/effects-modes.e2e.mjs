@@ -70,6 +70,8 @@ async function exercise(name, result) {
     }
   })
   await page.addInitScript(() => {
+    // A pre-grid installation saved 100% even if only type size changed.
+    localStorage.setItem('hexgenie-worldtree-symbols', JSON.stringify({structuralMix:1,glyphWidth:9}))
     window.effectsCameraRequests = 0
     if (navigator.mediaDevices) Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {value: async () => {
       window.effectsCameraRequests++
@@ -136,6 +138,8 @@ async function exercise(name, result) {
     await page.evaluate(() => window.dev.suiteControls.configure({mode: 'ascii'}))
     assert.equal((await state()).mode, 'ascii')
     assert.equal(await modeButton('ascii').getAttribute('aria-pressed'), 'true')
+    assert.equal((await state()).structuralMix,0)
+    assert.equal((await state()).cell,6)
     const unchanged = ({build, spells, flash, impact, clouds}) => ({build, spells, flash, impact, clouds})
     const gameplay = unchanged(await state())
 
@@ -152,7 +156,7 @@ async function exercise(name, result) {
         mode:dev.suite.effects.mode
       }))
       const print=mode==='ascii'||mode==='hybrid'
-      assert.deepEqual(selected,{type:print,genie:print,mode},'Only Symbols and Hybrid can print characters')
+      assert.deepEqual(selected,{type:false,genie:print,mode},'Default Symbols uses the screen grid in both ASCII and Hybrid')
       assert.ok(image.colors > 16, `${mode} rendered a varied frame`)
       assert.deepEqual([image.scene, image.camera, image.pose], [base.scene, base.camera, base.pose], `${mode} keeps the same scene and camera`)
       await snap(mode)
@@ -160,10 +164,16 @@ async function exercise(name, result) {
     }
     assert.notEqual(result.frames.standard.hash, result.frames.pixel.hash, '3D Pixel Art changes the fixed world frame')
 
-    // Change the entire alphabet, then return to both non-text looks at
+    // Opt into surface patterns, then return to both non-text looks at
     // exactly the original pose and time. Their drawing buffers must agree.
     await selectMode('ascii')
+    await setting('structuralMix').fill('1')
+    const projected=await frame(page)
+    assert.notEqual(projected.hash,result.frames.ascii.hash)
+    assert.equal(await page.evaluate(()=>dev.stage.post.getRealmAscii().surfaceProjection),true)
+    await snap('patterns')
     await setting('structuralMix').fill('0')
+    assert.equal((await frame(page)).hash,result.frames.ascii.hash,'Zero restores the exact same screen-grid image')
     for(const mode of ['paper','pixel']){
       await selectMode(mode)
       const again=await frame(page)

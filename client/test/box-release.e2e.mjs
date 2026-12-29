@@ -65,6 +65,7 @@ try {
     assert.equal(await panel.locator('[data-mode][aria-pressed=true]').count(),1)
     result.modes.push(await choice.innerText())
   }
+  assert.equal(await panel.locator('[data-setting=structuralMix]').inputValue(),'0')
   await panel.locator('[data-setting=structuralMix]').fill('0.75')
   await page.keyboard.press('Escape')
   await panel.waitFor({state:'hidden'})
@@ -99,7 +100,7 @@ try {
   assert.equal(await enabled(),'ascii')
   assert.equal(await panel.locator('[data-setting=structuralMix]').inputValue(),'0.75')
   assert.equal(await panel.locator('[data-gore-status]').textContent(),'Off')
-  await panel.locator('[data-setting=structuralMix]').fill('1')
+  await panel.locator('[data-setting=structuralMix]').fill('0')
   await hit(panel.locator('[data-action=close]'))
   await page.waitForFunction(()=>!document.getElementById('cover'))
   await art('sandbox.png')

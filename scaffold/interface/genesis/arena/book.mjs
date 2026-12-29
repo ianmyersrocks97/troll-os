@@ -95,7 +95,7 @@ export function createBook({root, tabs, page, app}) {
               mix.textContent = Math.round(value*100)+'%'
               app.set('structuralMix',value)
             }}),
-          el('small', {}, 'At zero, Symbols uses the six original alphabets.'),
+          el('small', {}, 'At zero, light and shadow form the image on a screen grid.'),
         ]),
         flip('Light graphics', 'For phones and small graphics chips. The page starts again.', s.lean ?? app.stage.lean, v => { app.set('lean', v); location.reload() }),
         flip('Show real jobs as fights', app.hive.live ? 'When HIVE starts a job, a god takes it on.' : 'Needs the Coordinator.', s.jobs, v => app.set('jobs', v)),

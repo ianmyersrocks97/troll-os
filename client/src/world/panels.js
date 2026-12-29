@@ -92,7 +92,7 @@ export function createPanels({act, jobs, get, genie, menus}) {
       const sizeT = Math.max(0, Math.min(1, (Math.log2(Math.max(0.25, Math.min(4, sizeVal))) + 2) / 4))
       const amtOut = el('small', {}, `Strength: ${Math.round(amtVal * 100)}%`)
       const sizeOut = el('small', {}, `Material Size: ${sizeVal.toFixed(2)}×`)
-      const mixOut = el('small', {}, `Material patterns ${Math.round(100 * (s.structuralMix ?? 1))}%`)
+      const mixOut = el('small', {}, `Material patterns ${Math.round(100 * (s.structuralMix ?? 0))}%`)
       const tune = el('div.zone-card.look-tune', {},
         el('div.row', {},
           el('b', {}, `Active look: ${s.lookName || 'Symbols'}`),
@@ -117,7 +117,7 @@ export function createPanels({act, jobs, get, genie, menus}) {
         s.lookId === 'ascii' && !s.is2D && el('label.slider-row', {},
           mixOut,
           el('input', {
-            type: 'range', 'aria-label': 'Material patterns', min: '0', max: '1', step: '0.05', value: String(s.structuralMix ?? 1),
+            type: 'range', 'aria-label': 'Material patterns', min: '0', max: '1', step: '0.05', value: String(s.structuralMix ?? 0),
             oninput: e => {
               const v = +e.target.value
               mixOut.textContent = `Material patterns ${Math.round(100 * v)}%`

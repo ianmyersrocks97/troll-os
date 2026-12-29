@@ -279,7 +279,7 @@ async function start() {
     lookStep: delta => cycleLook(delta),
     lookTune: opts => setLook(lookId, {...opts, silent: true}),
     lookReset() {
-      if (lookId === 'ascii') { structuralMix = 1; glyphWidth = null; saveSymbols() }
+      if (lookId === 'ascii') { structuralMix = 0; glyphWidth = null; saveSymbols() }
       setLook(lookId, {amt: 1, size: defaultLookSize(lookId), silent: true})
     },
     patternMix(value) {
@@ -348,8 +348,9 @@ async function start() {
   const savedLook = readSavedLook(globalThis.localStorage)
   let lookId = savedLook.id, lookAmt = savedLook.amt, lookSize = savedLook.size, lastFilterLook = isNativeAsciiLook(lookId) ? 'anime_cel' : lookId
   let worldAsciiOn = lookId !== 'engraved', spellMode = false, buildMode = false, selectedSpell = 0
-  const symbolKey = 'hexgenie-worldtree-symbols'
-  let structuralMix = 1, glyphWidth = null
+  // Pre-grid builds saved 100% projection even when only type size changed.
+  const symbolKey = 'hexgenie-worldtree-symbols-v2'
+  let structuralMix = 0, glyphWidth = null
   try {
     const prefs = JSON.parse(localStorage.getItem(symbolKey))
     if (Number.isFinite(prefs?.structuralMix)) structuralMix = Math.min(1,Math.max(0,prefs.structuralMix))
@@ -704,9 +705,6 @@ async function start() {
           tuningKeys.some(k=>k in changes)) storeEffects()
         if ('cell' in changes) glyphWidth = suite.state.cell
         if ('structuralMix' in changes) structuralMix = suite.state.structuralMix
-        if ('ascii' in changes) {
-          structuralMix = flags.ascii ? (structuralMix || 1) : 0
-        }
         if ('ascii' in changes || 'structuralMix' in changes || 'cell' in changes) {
           saveSymbols()
           if (flags.ascii && lookId !== 'ascii') return setLook('ascii')

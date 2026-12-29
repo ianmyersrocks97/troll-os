@@ -16,7 +16,7 @@ export {pickRealmEdgeStroke}
 export {materials as STRUCTURAL_MATERIALS, matchMaterial, resolveMaterial} from '../../../../scaffold/interface/genesis/arena/ascii/semantic.mjs'
 
 export const DEFAULT_REALM_ASCII_UNIFORMS = Object.freeze({
-  structuralMix: 1,
+  structuralMix: 0,
   cellWidth: 6.0,
   cellHeight: 9.0,
   blackThreshold: 0.045,
