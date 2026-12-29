@@ -16,11 +16,15 @@ url.searchParams.set('sandbox','1')
 url.hash=''
 const out=resolve(process.env.SUITE_PROOF || 'artifacts/visual-suite/release')
 await mkdir(out,{recursive:true})
-const result={url:url.href,modes:[],errors:[],offsite:[],camera:0}
+const touch=process.env.BOX_TOUCH==='1'
+const result={url:url.href,touch,modes:[],errors:[],offsite:[],camera:0}
 const browser=await chromium.launch({channel:'chrome',args:['--disable-background-networking','--disable-extensions',
   '--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist']})
 try {
-  const page=await browser.newPage({offline:local,viewport:{width:1280,height:800},reducedMotion:'reduce'})
+  const device=touch ? {viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2} :
+    {viewport:{width:1280,height:800}}
+  const page=await browser.newPage({offline:local,...device,reducedMotion:'reduce'})
+  const hit=locator=>touch ? locator.tap() : locator.click()
   page.setDefaultTimeout(45000)
   page.setDefaultNavigationTimeout(180000)
   await protectRoom(page,url)
@@ -53,10 +57,10 @@ try {
   const art=async file=>page.screenshot({path:join(out,file),timeout:65000})
   await page.goto(url.href,{waitUntil:'domcontentloaded'})
   result.direct=await ready()
-  await f7.click()
+  await hit(f7)
   for(const id of ['standard','paper','pixel','hybrid','ascii']){
     const choice=panel.locator('[data-mode='+id+']')
-    await choice.click()
+    await hit(choice)
     assert.equal(await enabled(),id)
     assert.equal(await panel.locator('[data-mode][aria-pressed=true]').count(),1)
     result.modes.push(await choice.innerText())
@@ -65,23 +69,31 @@ try {
   await page.keyboard.press('Escape')
   await panel.waitFor({state:'hidden'})
   await page.keyboard.press('F7')
-  await panel.locator('[data-gore-panel] summary').click()
-  await panel.locator('[data-gore=spawn]').click()
+  await hit(panel.locator('[data-gore-panel] summary'))
+  await hit(panel.locator('[data-gore=spawn]'))
   await panel.locator('[data-gore-status]').filter({hasText:/^Ready$/}).waitFor()
+  result.actionsFit=await panel.evaluate(node=>{
+    const bottom=node.getBoundingClientRect().bottom,top=node.querySelector('.heading').getBoundingClientRect().bottom
+    return Array.from(node.querySelectorAll('.gore-actions button')).filter(button=>{
+      const r=button.getBoundingClientRect()
+      return r.width>0 && r.height>0 && r.top>=top-1 && r.bottom<=bottom+1
+    }).length
+  })
   await art('effects.png')
-  await panel.locator('[data-gore=gib]').click()
+  assert.equal(result.actionsFit,5,'All five actions must be visible as soon as the dummy spawns')
+  await hit(panel.locator('[data-gore=gib]'))
   await panel.locator('[data-gore-status]').filter({hasText:/12 fragments/}).waitFor()
   result.fracture=await panel.locator('[data-gore-status]').textContent()
-  await panel.locator('[data-gore=off]').click()
+  await hit(panel.locator('[data-gore=off]'))
   assert.equal(await panel.locator('[data-gore-status]').textContent(),'Off')
   await page.reload({waitUntil:'domcontentloaded'})
   result.restart=await ready()
-  await f7.click()
+  await hit(f7)
   assert.equal(await enabled(),'ascii')
   assert.equal(await panel.locator('[data-setting=structuralMix]').inputValue(),'0.75')
   assert.equal(await panel.locator('[data-gore-status]').textContent(),'Off')
   await panel.locator('[data-setting=structuralMix]').fill('1')
-  await panel.locator('[data-action=close]').click()
+  await hit(panel.locator('[data-action=close]'))
   await page.waitForFunction(()=>!document.getElementById('cover'))
   await art('sandbox.png')
   const lobby=new URL(url)

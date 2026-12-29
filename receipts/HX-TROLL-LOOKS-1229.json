@@ -228,11 +228,11 @@
   "artifacts": [
     {
       "path": "client/WorldTree.local.html",
-      "sha256": "398390e92c635c1db6ed023b15513c55524d5f40969ccd5ed7364fb0bdc5d6cf"
+      "sha256": "881329a8d277f758d3bdaaf42002c40431d832393b012f20e358b1492aaa8661"
     },
     {
       "path": "client/Spellcraft.local.html",
-      "sha256": "d9126291b2c7f321135cfe63e23460d34585450eb01660e54fca64851f7fb4e0"
+      "sha256": "a9a54ab065d2a494a9bd6c050ea2c9d12ee79f9f21e5d2c94877ad6e83ca5a2c"
     },
     {
       "path": "scaffold/interface/genesis/Arena.local.html",
@@ -240,7 +240,7 @@
     },
     {
       "path": "hexgenie-sandbox/runtime/dist/index.html",
-      "sha256": "0abbe7aa8cb8c6b1dd0a8b698ed405d80300be1d2a8b980e57b8b200977f7143"
+      "sha256": "d29620f115c9fa04eefc75b889b5a248ec0d55c8c9de6a70a50cc807cca7040e"
     },
     {
       "path": "client/src/world/suite/optional/gore-runtime.js.gz",
@@ -305,6 +305,14 @@
     {
       "path": "hexgenie-sandbox/gore/artifacts/relay-live/2026-12-29T10-37-24-606Z/proof.json",
       "sha256": "739d6a5db0251a315c5b7ba78f13b0168b4b7e5bc3be38d1d253a359ce4b4efe"
+    },
+    {
+      "path": "artifacts/visual-suite/actions-touch/release.json",
+      "sha256": "b5577a766017d1fce5b94f4c5858abfa73cf7bf228db29e20d0631d880e3a4ac"
+    },
+    {
+      "path": "artifacts/visual-suite/actions-desktop/release.json",
+      "sha256": "661c23c06f94c26f6cbda93e8e6d887df781163627bca64128601f8213be90b0"
     }
   ],
   "inspect_log": "artifacts/multiscale-tests/unit-rerun.log",
@@ -336,7 +344,9 @@
     "All 24 realms, architecture, spell controls, a recorded MediaPipe stream, flash-step punch, hitstop, and input restoration verified. No private camera requested.",
     "RTX 5070 Ti 1280x720 warmed scene measured 58 to 60 FPS. In this run device-wide memory peaked at 1231 MiB. Timings include other device activity. The cloud-only 1080p comparison measured 4.56x and the lean version measured 2.24x.",
     "A second authenticated connection received events and a real Unity 6 Editor exchanged splatters with Box World after 10s idle. Browser red coverage increased by 2646 pixels with zero echoes. The room survived a test service restart with no impacts saved.",
-    "Unity 6 D3D11 verified the shared table, hybrid routing, grazing angles, texture protection, AR depth decals on floor and walls, skinned snapshot slicing and a 50-decal ring in the companion packages."
+    "Unity 6 D3D11 verified the shared table, hybrid routing, grazing angles, texture protection, AR depth decals on floor and walls, skinned snapshot slicing and a 50-decal ring in the companion packages.",
+    "After activating the dummy all five actions are visible on a 390x844 touch screen and at 1280x800. Both test clients changed looks, fractured, cleared, reloaded and entered via the lobby.",
+    "The two packaged Unity tarballs both imported in a fresh Unity 6000.6.8f1 URP project. The RTX 5070 Ti smoke test passed on all five modes with exact Hybrid patch routing."
   ],
   "notes": "Generated pages, captures, runtime timings and workstation-dependent reports remain outside version control. See client/src/world/suite/README.md and hexgenie-sandbox/gore/README.md."
 }

@@ -187,7 +187,13 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     spawn.disabled=st.busy
     spawn.textContent=st.active?'New dummy':'Spawn dummy'
     el('[data-gore=off]').disabled=!st.active && !st.busy
-    el('.gore-actions').hidden=!st.active || st.busy
+    const actions=el('.gore-actions'), reveal=actions.hidden && st.active && !st.busy
+    actions.hidden=!st.active || st.busy
+    // Activation adds two rows below the spawn button. Keep those new
+    // controls in view without moving the panel on later impacts.
+    if(reveal && !panel.hidden && el('[data-gore-panel]').open) {
+      actions.scrollIntoView({block:'nearest',inline:'nearest'})
+    }
     el('[data-gore-status]').textContent=st.feedback
   }
   function sync() {
