@@ -224,7 +224,8 @@ def main():
     import troll_senses
     senses = []
     pages = with_safety(with_models(with_desk(with_apps(kiosk.IntentDialog, runtime + "/troll-open.sock"))))
-    kiosk.IntentDialog = troll_senses.with_senses(pages, lambda: senses[0])
+    from troll_voice_ui import with_voice
+    kiosk.IntentDialog = with_voice(troll_senses.with_senses(pages, lambda: senses[0]), lambda: senses[0].blocked())
     kiosk_intent.record = troll_senses.private_record(kiosk_intent.record, lambda: senses[0].blocked())
     build = kiosk.build
 
