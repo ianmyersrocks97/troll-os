@@ -224,13 +224,16 @@ def close_app(desktop):
         pass
 
 
+def installing(app_id):
+    return subprocess.run(["systemctl", "--user", "is-active", "--quiet", f"troll-install-{app_id}.service"], timeout=20).returncode == 0
+
+
 def install_state(app_id):
     try:
         row = json.loads(troll_apps.state_file(app_id).read_text("utf-8"))
     except (OSError, ValueError):
         return None
-    if row.get("state") == "installing" and subprocess.run(
-            ["systemctl", "--user", "is-active", "--quiet", f"troll-install-{app_id}.service"], timeout=20).returncode:
+    if row.get("state") == "installing" and not installing(app_id):
         row = {"state": "failed", "why": "it was interrupted"}
     return row
 
@@ -241,8 +244,9 @@ def app_answer(verb, app_id, share):
         return say("That app is not on the list.")
     have = app_id in troll_apps.installed(share)
     state = install_state(app_id)
-    if state and state["state"] == "installing" and verb in ("info", "install"):
-        return say(f"{e['name']} is still installing. I will tell you when it is done.")
+    still = f"{e['name']} is still installing. I will tell you when it is done."
+    if state and state["state"] == "installing":
+        return say(still)
     if verb == "info":
         if have:
             extra = [] if e["kind"] == "builtin" else [(f"Remove {e['name']}", "remove-ask " + app_id)]
@@ -257,8 +261,9 @@ def app_answer(verb, app_id, share):
         why = troll_apps.can_install(e, troll_apps.core_stopped, switch_state() == "offline")
         if why:
             return say(why)
-        troll_apps.note(app_id, "installing")
         if not start([f"--unit=troll-install-{app_id}", str(Path(__file__).with_name("troll_apps.py")), "install", app_id]):
+            if installing(app_id):               # asked twice at once: the first one is at it
+                return say(still)
             troll_apps.note(app_id, "failed", "it did not start")
             return say("The install did not start.")
         return say(f"Installing {e['name']}. I will tell you when it is done. Super+Escape stops it.")

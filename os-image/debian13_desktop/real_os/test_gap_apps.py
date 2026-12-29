@@ -4,6 +4,7 @@ The Linux parts run as a normal user on files they make themselves (user and net
 with a reason where a tool is missing. HX_TOOLS may point at unpacked packages (flatpak, nft, ntfs-3g).
 """
 import contextlib
+import errno
 import hashlib
 import importlib.util
 import io
@@ -233,6 +234,18 @@ class Desk(unittest.TestCase):
             self.assertIn("Offline", troll_desk.answer("install obsidian", SHARE)["say"])
             start.assert_not_called()
 
+    def test_a_second_click_does_not_call_the_first_install_failed(self):
+        with patch.object(troll_desk, "switch_state", return_value="online"), patch.object(troll_desk.troll_apps, "can_install", return_value=None), \
+                patch.object(troll_desk.troll_apps, "installed", return_value=[]), patch.object(troll_desk.troll_apps, "note") as note, \
+                patch.object(troll_desk, "install_state", return_value=None), patch.object(troll_desk, "start", return_value=False), \
+                patch.object(troll_desk.subprocess, "run") as run:
+            run.return_value.returncode = 0                      # systemctl: that install is running
+            self.assertIn("still installing", troll_desk.answer("install obsidian", SHARE)["say"])
+            note.assert_not_called()
+            run.return_value.returncode = 3
+            self.assertIn("did not start", troll_desk.answer("install obsidian", SHARE)["say"])
+            note.assert_called_once()
+
     def test_the_state_is_never_guessed(self):
         self.assertIsNone(troll_desk.switch_state("/nonexistent"))
         self.assertIn("cannot promise", troll_desk.net_words(None, True))
@@ -365,6 +378,65 @@ class Copy(unittest.TestCase):
             with self.assertRaisesRegex(self.tool.troll_apps.Refused, "not a normal folder"):
                 self.tool.copy(source, tmp / "link")
             self.assertEqual(list((tmp / "elsewhere").iterdir()), [])
+
+    def a_drive_without(self, tmpfile=True, link=True, rename=True):
+        """A file system that lacks some of it, as the kernel says it."""
+        nope, os_, apps = lambda *a, **k: (_ for _ in ()).throw(OSError(errno.EOPNOTSUPP, "no")), self.tool.os, self.tool.troll_apps
+        real = os.open
+        opening = lambda p, flags, *a, **k: nope() if flags & os.O_TMPFILE == os.O_TMPFILE and not tmpfile else real(p, flags, *a, **k)
+        def no_rename(*a):
+            raise OSError(errno.EINVAL, "no")
+        for p in (patch.object(os_, "open", opening), *([] if link else [patch.object(os_, "link", nope)]),
+                  *([] if rename else [patch.object(apps, "rename", no_rename)])):
+            p.start(); self.addCleanup(p.stop)
+
+    def test_a_drive_without_nameless_files_or_hard_links(self):
+        for lacks in ({"tmpfile": False}, {"link": False}):
+            with self.subTest(lacks), tempfile.TemporaryDirectory() as tmp, patch.object(self.tool, "SPARE", 0):
+                self.a_drive_without(**lacks)
+                tmp, out = Path(tmp), Path(tmp, "to")
+                source = tmp / "clip.mp4"; source.write_bytes(b"new" * 9); out.mkdir()
+                (out / "clip.mp4").write_text("mine"); (out / "clip (2).mp4").symlink_to(tmp / "nowhere")
+                self.assertEqual(self.tool.copy(source, out).name, "clip (3).mp4")
+                self.assertEqual((out / "clip (3).mp4").read_bytes(), b"new" * 9)
+                self.assertEqual((out / "clip.mp4").read_text(), "mine"); self.assertFalse((tmp / "nowhere").exists())
+                with self.assertRaisesRegex(self.tool.troll_apps.Refused, "STOP"):
+                    self.tool.copy(source, out, lambda n=[]: n.append(0) or len(n) > 2)
+                self.assertEqual(sorted(p.name for p in out.iterdir()), ["clip (2).mp4", "clip (3).mp4", "clip.mp4"], "nothing of ours is left")
+            self.doCleanups()
+
+    def test_a_drive_that_cannot_keep_files_safe_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(self.tool, "SPARE", 0):
+            self.a_drive_without(tmpfile=False, rename=False)
+            tmp, out = Path(tmp), Path(tmp, "to")
+            source = tmp / "clip.mp4"; source.write_bytes(b"new"); out.mkdir()
+            with self.assertRaisesRegex(self.tool.troll_apps.Refused, "cannot keep files that are already there safe"):
+                self.tool.copy(source, out)
+            self.assertEqual(list(out.iterdir()), [])
+
+    @unittest.skipUnless(os.environ.get("HX_OTHER_FS"), "needs a folder on a drive that lacks some of it (in WSL: one of Windows)")
+    def test_on_a_real_drive_of_that_kind(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory(dir=os.environ["HX_OTHER_FS"]) as out, patch.object(self.tool, "SPARE", 0):
+            source, out = Path(tmp, "clip.mp4"), Path(out); source.write_bytes(b"new" * 9)
+            (out / "clip.mp4").write_text("mine")
+            with contextlib.suppress(self.tool.troll_apps.Refused):
+                self.assertEqual(self.tool.copy(source, out).read_bytes(), b"new" * 9)
+            self.assertEqual((out / "clip.mp4").read_text(), "mine")
+            self.assertEqual([p.name for p in out.iterdir() if p.name.startswith(".")], [])
+            print("a real drive of that kind:", sorted(p.name for p in out.iterdir()))
+
+    def test_stop_while_it_looks_for_a_free_name(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(self.tool, "SPARE", 0):
+            tmp, out, tried = Path(tmp), Path(tmp, "to"), []
+            source = tmp / "clip.mp4"; source.write_bytes(b"new"); out.mkdir()
+            def taken(*a, **k):
+                tried.append(1)
+                if len(tried) > 50:
+                    raise OSError("it never looked at STOP")
+                raise FileExistsError
+            with patch.object(self.tool.os, "link", taken), self.assertRaisesRegex(self.tool.troll_apps.Refused, "STOP"):
+                self.tool.copy(source, out, lambda: len(tried) > 3)
+            self.assertEqual(len(tried), 4)
 
     def test_two_copies_of_one_name_at_once(self):
         """Two programs, the same name, started together: two whole files with two names."""
