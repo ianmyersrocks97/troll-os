@@ -162,8 +162,8 @@ class IntentJobs:
         self.changed()
         return task
 
-    def recover(self):
-        """Single coordinator per state directory. In-flight private input never goes to disk."""
+    def recover(self, stopped=False):
+        """Single coordinator per state directory. In-flight private input never goes to disk. stopped: STOP ended the one before."""
         with closing(self.factory()) as ts:
             if not ts.store.get("intent/active"):
                 return
@@ -171,7 +171,8 @@ class IntentJobs:
                 for tid in ts.store.get("intent/active", []):
                     task = ts.store.get("task/" + tid)
                     if task and task["kind"] == "intent" and task["state"] in ACTIVE:
-                        _transition(ts, task, "failed", "Trollie restarted during this run. Review and approve it again.")
+                        _transition(ts, task, *(("cancelled", "Stopped. No file was published.") if stopped else
+                                                ("failed", "Trollie restarted during this run. Review and approve it again.")))
 
     def lookup(self, pid, tid, output=False):
         if not isinstance(tid, str) or not re.fullmatch(r"genie-[0-9a-f]{32}", tid):

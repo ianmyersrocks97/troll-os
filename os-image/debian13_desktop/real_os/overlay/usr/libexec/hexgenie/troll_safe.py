@@ -193,6 +193,28 @@ def born(pid):
     return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
 
 
+def now():
+    """The clock that born() is about. It goes on while the PC sleeps, and nobody can set it."""
+    return time.clock_gettime(time.CLOCK_BOOTTIME)
+
+
+def older(group, since):
+    """Something in this control group began before that moment. What cannot be looked at counts as older."""
+    try:
+        with open(group + "/cgroup.procs") as f:
+            for pid in f.read().split():
+                try:
+                    if int(born(pid)) / os.sysconf("SC_CLK_TCK") < since:
+                        return True
+                except (FileNotFoundError, ProcessLookupError):      # it has just ended
+                    pass
+    except FileNotFoundError:
+        return False
+    except (OSError, ValueError, IndexError):
+        return True
+    return False
+
+
 INSTALLING = Path("/run/troll-stop/installing")      # from before RAUC is told to write an update until its writer is known to be gone
 
 

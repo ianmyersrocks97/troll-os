@@ -2,6 +2,8 @@
 
   HX_CORE_PYTHON=/path/python3 HIVE_REPO_ROOT=/path/hive-ai python3 -B -m unittest test_core_stop_linux
 
+HX_CORE_BIG=500 fills the core's databases with that many MB before the next core begins, half of it still in their logs, as a kill leaves it.
+
 HX_CORE_PYTHON has the core's Debian packages (fastapi, uvicorn, pydantic...). The core is scaffold.coordinator.server itself: a person's
 request is planned, approved and run by its own job runner, and only the engine at the very end is a program that never finishes.
 The guard is troll-stop-fallback.py with a folder in place of /. There is no STOP service, as if it were frozen.
@@ -62,7 +64,8 @@ if breaks == "sync":
     os.fsync = lambda fd: time.sleep(9000)
 sys.path.insert(0, sys.argv[6])
 import test_core_stop_linux as t
-it.Guard.ask = lambda self: t.core(root, "POST", "/api/stop", {}, it.CORE_SECONDS - 1)[0] == 200
+if hasattr(it.Guard, "ask"):                                 # the guard before round 7
+    it.Guard.ask = lambda self: t.core(root, "POST", "/api/stop", {}, it.CORE_SECONDS - 1)[0] == 200
 it.alive = lambda *_: Path(root, "alive").touch()            # with every turn of its loop
 it.stay_in_memory(); it.Guard(root).run()
 '''
@@ -78,6 +81,21 @@ def core(root, method, path, body=None, timeout=60):
         line.request(method, path, None if body is None else json.dumps(body), {"Authorization": "Bearer " + token, "Content-Type": "application/json"})
         got = line.getresponse()
         return got.status, json.loads(got.read())
+
+
+BIG = """
+import os, sqlite3, sys
+for path in sys.argv[2:]:
+    for n, left in enumerate((False, True)):
+        db = sqlite3.connect(path); db.execute("PRAGMA journal_mode=WAL"); db.execute("PRAGMA wal_autocheckpoint=" + ("0" if left else "1000"))
+        db.execute("CREATE TABLE IF NOT EXISTS hx_big (x BLOB)")
+        for _ in range(int(sys.argv[1]) // 2 // len(sys.argv[2:])):
+            db.executemany("INSERT INTO hx_big VALUES (?)", [(os.urandom(4000),)] * 250)
+        db.commit()
+        if not left:
+            db.close()
+os._exit(0)
+"""
 
 
 def until(what, seconds):
@@ -173,7 +191,8 @@ class RealCore(unittest.TestCase):
         self.assertLess(a, 3); self.assertLess(b, 11)
 
     def test_a_working_drive(self):
-        """The core confirms, so it lives on. Its job has ended and is called stopped. Only here a STOP service answers."""
+        """The core from before STOP ends with its job. The next one begins stopped, puts its job in order and is left alone. The STOP service
+        is only an answer here, as if it had frozen right after it: both marks are on the drive, and nobody pressed for the guard to see."""
         stub = socket.socket(socket.AF_UNIX); self.addCleanup(stub.close)
         stub.bind(str(self.dir / "run/no-service")); stub.listen()
         def answers():
@@ -184,11 +203,17 @@ class RealCore(unittest.TestCase):
                         line.recv(64); line.sendall(b'{"ok": true, "stopped": true, "ended": true, "durable": true}\n')
         threading.Thread(target=answers, daemon=True).start()
         slice_, group, job = self.begin()
-        self.measured(slice_, group, self.keyed.touch)
-        self.assertTrue(until(lambda: all(p.exists() for p in self.disk) and not self.keyed.exists() and not self.now.exists(), 20))
-        self.assertTrue(self.runs(group))
+        self.measured(slice_, group, lambda: [p.touch(0o600) for p in self.disk])
+        self.assertTrue(until(lambda: not self.runs(group), 12))
+        if os.environ.get("HX_CORE_BIG"):
+            state = self.dir / "var/lib/hexgenie/coordinator"; all_ = [p for p in state.rglob("*") if p.is_file() and p.read_bytes()[:16] == b"SQLite format 3\0"]
+            subprocess.run([sys.executable, "-c", BIG, os.environ["HX_CORE_BIG"], *all_], check=True)
+            print(len(all_), "databases,", sum(p.stat().st_size for p in state.rglob("*") if p.is_file()) >> 20, "MB", flush=True)
+        begun = time.monotonic(); again = self.start_core(); print(f"the next core answers after {time.monotonic() - begun:.1f} s", flush=True)
+        at = Path(str(self.dir) + again); at.parent.mkdir(parents=True, exist_ok=True); at.symlink_to(again); Path(str(self.dir) + group).unlink(); Path(str(self.dir) + group).symlink_to(again)
         self.assertEqual(core(self.dir, "GET", "/api/comp/intent/jobs/" + job)[1]["task"]["state"], "cancelled")
         self.assertEqual(self.ask_for_work()[0], 423)
+        time.sleep(9); self.assertTrue(self.runs(again), "it began after the marks, so it lives"); self.assertEqual([self.now.exists(), self.keyed.exists()], [False] * 2)
 
     def broken(self, breaks, freeze=False):
         slice_, group, _ = self.begin(breaks)

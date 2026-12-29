@@ -135,6 +135,38 @@ def test_no_job_begins_while_only_memory_knows_of_stop(pc, monkeypatch, name):
         assert time.monotonic() - begun < 10
 
 
+def test_a_core_that_was_ended_puts_what_it_left_in_order(pc, monkeypatch):
+    """Troll OS ends the core at every STOP, in the middle of whatever it does. The next one begins under the mark: a run it finds is
+    paused, a request is called stopped, and STOP is latched as if the old one had done it. Nothing of it goes on, also not after a clear."""
+    from scaffold.coordinator import photo_workflow
+    from scaffold.coordinator.task_store import TaskStore
+    asked = []
+    monkeypatch.setattr(native_stop, "tell_system", lambda mark: asked.append(mark) and None)
+    with TestClient(app(pc), base_url="http://127.0.0.1:8765", headers=AUTH):
+        pass
+    ts = TaskStore(pc / "state")
+    try:
+        for tid, kind in (("run-1", "photo_batch"), ("genie-" + "a" * 32, "intent")):
+            ts.store.set("task/" + tid, {"id": tid, "rev": 1, "kind": kind, "state": "running", "title": "x", "profile_id": "p", "events": [], "recovery": {"mode": "do", "version": 1},
+                                         "versions": [], "run": {"state": "running", "workflow_id": "w", "items": [{"id": "i", "status": "pending"}]}})
+        ts.store.set("intent/active", ["genie-" + "a" * 32]); ts.store.set("task/index", ["run-1"])
+    finally:
+        ts.close()
+    (pc / "STOP").touch()
+    with TestClient(app(pc), base_url="http://127.0.0.1:8765", headers=AUTH) as client:
+        now = client.get("/api/health", headers={"X-HG-Stop-Status": "1"}).json()["native_stop"]
+        assert now["latched"] is True and asked == [], "this STOP is known. A core that keeps dying must not press it again and again"
+        ts = TaskStore(pc / "state")
+        try:
+            assert ts.get_task("run-1")["run"]["state"] == "paused"
+            intent = ts.store.get("task/genie-" + "a" * 32)
+            assert (intent["state"], intent["run"]["error"]) == ("cancelled", "Stopped. No file was published.")
+        finally:
+            ts.close()
+    assert not native_stop.NOW_STOP.exists() and not (pc / "state/stop_pending.json").exists()
+    assert photo_workflow._stop_requested(pc / "state") is True
+
+
 def test_a_core_that_was_ended_starts_stopped(pc):
     (pc / "run/now").touch()
     app(pc)

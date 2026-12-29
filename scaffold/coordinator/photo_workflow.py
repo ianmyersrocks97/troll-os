@@ -57,9 +57,11 @@ def _emit(event: dict[str, Any]) -> None:
 
 
 def _stop_requested(state_dir: Path) -> bool:
-    return any(
+    from scaffold.coordinator import native_stop
+    mark = native_stop.marker_for(state_dir)          # on Troll OS, where a run is also taken up again by a core that begins under STOP
+    return bool(mark) and native_stop.in_memory() or any(
         os.path.lexists(p)
-        for p in (state_dir / "STOP", _REPO_ROOT / "STOP", _REPO_ROOT / "ledger/overseer/STOP")
+        for p in (mark or state_dir / "STOP", state_dir / "STOP", _REPO_ROOT / "STOP", _REPO_ROOT / "ledger/overseer/STOP")
     )
 
 
