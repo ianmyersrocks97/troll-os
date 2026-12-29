@@ -249,6 +249,7 @@ export function createVillage(T, scene, lean) {
     const mesh=new T.InstancedMesh(shape,material(id,glow),items.length)
     mesh.name = 'Village '+id
     mesh.userData.semanticId=id
+    mesh.userData.symbolGrain=shape===box && [1,12,13].includes(id)
     mesh.userData.solid=solid
     mesh.userData.wizardIgnore = !solid && ![1,6,7,8,9,11,12,13,17,182].includes(id)
     mesh.castShadow = !lean && !glow && ![7,8,41,52,61,72].includes(id)

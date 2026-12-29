@@ -132,6 +132,24 @@ void main() {
   result = vec4(color,1.);
 }`
 
+// Sparse spiral gather. Reject non-emitting windows and unrelated bright
+// areas like snow or sky. The low resolution target interpolates the halo.
+export const windowGlow = common + /* glsl */`
+uniform sampler2D surfaces;
+void main(){
+  vec3 glow=vec3(0.);
+  vec2 d=vec2(1.,0.);
+  for(int i=0;i<48;i++){
+    float t=(float(i)+.5)/48.;
+    vec2 p=uvScreen+d*(t*clamp(resolution.y*.05,18.,54.))/resolution;
+    d=mat2(-.73737,.67549,-.67549,-.73737)*d;
+    if(abs(textureLod(surfaces,p,0.).a-16.)>.25) continue;
+    vec3 c=textureLod(source,p,0.).rgb;
+    glow+=clamp(c,0.,1.)*smoothstep(.3,1.,c.r-c.b)*(1.-t);
+  }
+  result=vec4(glow/24.,1.);
+}
+`
 // Same press as World Tree, Box World and Arcane Arena. The input adapter
 // handles callers without packed scene alpha, bloom or a separate titan layer.
 export const ascii = common + geometry +

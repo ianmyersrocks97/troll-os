@@ -66,8 +66,9 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
         <div class="settings tuning" data-tuning="ascii">
           <h3>ASCII tuning</h3>
           <label>Type size <input type="range" data-setting="cell" min="5" max="9"><output></output></label>
+          <label class="switch"><input type="checkbox" data-setting="fineSymbols"><span>Fine symbols</span><i></i></label>
           <label>Material pattern mix <input type="range" data-setting="structuralMix" min="0" max="1" step=".05"><output></output></label>
-          <p class="field-note">At zero, light and shadow form the image on a screen grid. Raise the mix to wrap patterns around objects.</p>
+          <p class="field-note">At zero, use fine strokes or uncheck for the classic grid. Raising the mix switches to surface patterns.</p>
         </div>
         <details class="settings material-tuning" data-material-tuning>
           <summary>Material overrides <span data-override-count></span></summary>
@@ -216,6 +217,7 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     materialTuning.hidden=!ascii
     for(const b of all('[data-setting]')) {
       const k=b.dataset.setting
+      if(k==='fineSymbols') b.disabled=st.structuralMix>0
       const value=k==='piece' ? st.wizard?.piece : st[k] ?? pixelDefaults[k]
       if(b.type==='checkbox') b.checked=!!value
       else if(value!=null) b.value=value

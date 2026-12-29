@@ -3,9 +3,9 @@ import {UNSHADED_LAYER} from './layers.mjs'
 
 // RT0 lit linear RGB, RT1 signed view normal + material number, RT2 positive
 // linear view depth + routing mask + feature priority + auxiliary flags,
-// RT3 author UV + overlay coverage + residual depth. The residual prevents
+// RT3 author UV (or explicitly requested grain axis) + overlay coverage + residual depth. The residual prevents
 // half-float depth steps from making surface glyphs swim on sloped ground.
-export const renderMask=Object.freeze({bypassAscii:1,paper:2,emissive:4,standard:8,gridSymbols:16})
+export const renderMask=Object.freeze({bypassAscii:1,paper:2,emissive:4,standard:8,gridSymbols:16,symbolGrain:32})
 export const layerBits=Object.freeze({standard:8,ascii:32,paper:64,pixel:128})
 
 export function surfaceBits(object,source,keep) {
@@ -93,6 +93,21 @@ function inject(T,shader,variant,inverse,meta) {
       hxEye=view.xyz/max(view.w,1.e-6);
       hxRow=${key};
       hxUv=${hasUV ? 'uv':'vec2(0.)'};
+      #ifdef USE_INSTANCING
+        // Plain village blocks can supply a direction instead of unused UVs.
+        // Project the long axis at the instance center, constant across faces.
+        if((int(hxMeta.y)&32)!=0) {
+          mat4 m=modelViewMatrix*instanceMatrix;
+          vec3 axis=m[0].xyz;
+          if(hxRow!=0.) {
+            if(length(m[1].xyz)>length(axis)) axis=m[1].xyz;
+            if(length(m[2].xyz)>length(axis)) axis=m[2].xyz;
+          }
+          vec4 c=projectionMatrix*m[3], a=projectionMatrix*vec4(axis,0.);
+          vec2 dir=a.xy*c.w-c.xy*a.w;
+          hxUv=dir/max(.00001,length(dir));
+        }
+      #endif
       hxVertexN=${normal?'normalMatrix*normal':'vec3(0.)'};
     }
   `
@@ -216,8 +231,10 @@ export function createStructure(T,renderer) {
     // Untextured hands and crew faces participate in the classic screen
     // grid while keeping their protection against surface patterns.
     const grid=!!b.gridSymbols
+    const grain=a.symbolGrain && o.isInstancedMesh && !m.map && !(flags&16) ? 1:0
     const mask=(authored||foreground||flags&8 ? 1:0) | (flags&64 ? 2:0) |
-      (overlay?4:0) | (foreground || flags&8 ? 8:0) | (grid?renderMask.gridSymbols:0)
+      (overlay?4:0) | (foreground || flags&8 ? 8:0) | (grid?renderMask.gridSymbols:0) |
+      (grain?renderMask.symbolGrain:0)
     const hasUV=!!o.geometry?.attributes?.uv && !raw
     const normal=!!o.geometry?.attributes?.normal && !o.isInstancedMesh && !o.isSkinnedMesh &&
                  !o.isBatchedMesh && !raw && !m.isShaderMaterial
@@ -227,7 +244,7 @@ export function createStructure(T,renderer) {
     // from row, bits, overlay, foreground and the original material.
     const kindId=kind==='object'?0:kind==='blocks'?1:kind==='arena'?2:3
     const style=(kindId<<5)|(overlay<<4)|(mixed<<3)|(additive<<2)|(hasUV<<1)|+normal
-    const key=(((row+2)*65536+bits)*128+style)*4+(foreground?2:0)+(hidden?1:0)
+    const key=(((row+2)*65536+bits)*128+style)*8+grain*4+(foreground?2:0)+(hidden?1:0)
     let entries=wrappers.get(m)
     if(!entries) {
       entries=new Map()

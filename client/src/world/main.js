@@ -279,8 +279,13 @@ async function start() {
     lookStep: delta => cycleLook(delta),
     lookTune: opts => setLook(lookId, {...opts, silent: true}),
     lookReset() {
-      if (lookId === 'ascii') { structuralMix = 0; glyphWidth = null; saveSymbols() }
+      if (lookId === 'ascii') { structuralMix = 0; fineSymbols = true; glyphWidth = null; saveSymbols() }
       setLook(lookId, {amt: 1, size: defaultLookSize(lookId), silent: true})
+    },
+    fineSymbols(value) {
+      fineSymbols = value
+      saveSymbols()
+      syncPostAscii()
     },
     patternMix(value) {
       if (Number.isFinite(value)) structuralMix = Math.max(0,Math.min(value,1))
@@ -342,7 +347,7 @@ async function start() {
     stages = await hive.showStages().then(r => r.stages, () => [])
     if (JSON.stringify(stages) !== was && panels.open === 'zones') panels.paint()
   }
-  panels = createPanels({act, jobs, genie, menus, get: () => ({stages, meter, theme, lookId, lookName: activeLookName(), lookAmt, lookSize, boxLooks:level==='base' && suite ? boxLooks : null, structuralMix, is2D: Boolean(stage.is2D), computeTier: stage.tier ?? 'full', computeNote, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
+  panels = createPanels({act, jobs, genie, menus, get: () => ({stages, meter, theme, lookId, lookName: activeLookName(), lookAmt, lookSize, boxLooks:level==='base' && suite ? boxLooks : null, structuralMix, fineSymbols, is2D: Boolean(stage.is2D), computeTier: stage.tier ?? 'full', computeNote, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
 
   // ---------------------------------------------------------------- places
   const savedLook = readSavedLook(globalThis.localStorage)
@@ -350,17 +355,18 @@ async function start() {
   let worldAsciiOn = lookId !== 'engraved', spellMode = false, buildMode = false, selectedSpell = 0
   // Pre-grid builds saved 100% projection even when only type size changed.
   const symbolKey = 'hexgenie-worldtree-symbols-v2'
-  let structuralMix = 0, glyphWidth = null
+  let structuralMix = 0, fineSymbols = true, glyphWidth = null
   try {
     const prefs = JSON.parse(localStorage.getItem(symbolKey))
+    if (typeof prefs?.fineSymbols === 'boolean') fineSymbols = prefs.fineSymbols
     if (Number.isFinite(prefs?.structuralMix)) structuralMix = Math.min(1,Math.max(0,prefs.structuralMix))
     if (Number.isInteger(prefs?.glyphWidth)) glyphWidth = Math.min(9,Math.max(5,prefs.glyphWidth))
   } catch { /* Offline file storage can be unavailable. */ }
   function saveSymbols() {
-    try { localStorage.setItem(symbolKey, JSON.stringify({structuralMix,glyphWidth})) } catch { /* session only */ }
+    try { localStorage.setItem(symbolKey, JSON.stringify({structuralMix,glyphWidth,fineSymbols})) } catch { /* session only */ }
   }
   function asciiTuning() {
-    return glyphWidth ? {structuralMix,cellWidth:glyphWidth,cellHeight:Math.round(glyphWidth*1.5)} : {structuralMix}
+    return glyphWidth ? {fineSymbols,structuralMix,cellWidth:glyphWidth,cellHeight:Math.round(glyphWidth*1.5)} : {fineSymbols,structuralMix}
   }
   const boxLooks = [['standard','Standard'],['ascii','ASCII Multi-Scale'],['paper','Ripped Paper'],['pixel','3D Pixel Art'],['hybrid','Hybrid Mask']]
   const effectsKey='troll-os-box-effects-v1'
@@ -417,7 +423,7 @@ async function start() {
       stage.post.setRealmAscii({...s, ...asciiTuning(), enabled: asciiActive})
     }
     if (suite && level === 'base') {
-      suite.configure({mode:boxMode ?? (asciiActive?'ascii':'standard'),structuralMix,
+      suite.configure({mode:boxMode ?? (asciiActive?'ascii':'standard'),structuralMix,fineSymbols,
         cell:stage.post.getRealmAscii().cellWidth})
       suiteControls?.sync()
     }
@@ -703,9 +709,10 @@ async function start() {
         }
         if(changes.glyphOverride || changes.hybridLayer || changes.resetGlyph!==undefined ||
           tuningKeys.some(k=>k in changes)) storeEffects()
+        if ('fineSymbols' in changes) fineSymbols = suite.state.fineSymbols
         if ('cell' in changes) glyphWidth = suite.state.cell
         if ('structuralMix' in changes) structuralMix = suite.state.structuralMix
-        if ('ascii' in changes || 'structuralMix' in changes || 'cell' in changes) {
+        if ('ascii' in changes || 'fineSymbols' in changes || 'structuralMix' in changes || 'cell' in changes) {
           saveSymbols()
           if (flags.ascii && lookId !== 'ascii') return setLook('ascii')
           syncPostAscii()

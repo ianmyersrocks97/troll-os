@@ -167,7 +167,16 @@ async function exercise(name, result) {
     // Opt into surface patterns, then return to both non-text looks at
     // exactly the original pose and time. Their drawing buffers must agree.
     await selectMode('ascii')
+    const fineSwitch=setting('fineSymbols')
+    assert.equal(await fineSwitch.isChecked(),true)
+    await activate(fineSwitch.locator('..'))
+    const classic=await frame(page)
+    assert.notEqual(classic.hash,result.frames.ascii.hash)
+    assert.equal(await page.evaluate(()=>dev.stage.post.getRealmAscii().fineSymbols),false)
+    await activate(fineSwitch.locator('..'))
+    assert.equal((await frame(page)).hash,result.frames.ascii.hash,'Fine symbols round trip exactly')
     await setting('structuralMix').fill('1')
+    assert.equal(await fineSwitch.isDisabled(),true)
     const projected=await frame(page)
     assert.notEqual(projected.hash,result.frames.ascii.hash)
     assert.equal(await page.evaluate(()=>dev.stage.post.getRealmAscii().surfaceProjection),true)

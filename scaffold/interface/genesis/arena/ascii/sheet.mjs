@@ -49,6 +49,7 @@ export function syncRealmAtlas(THREE, u, w, h) {
 // One set of default uniforms for the native and portable input paths.
 export function pressDefaults(THREE) {
   return {
+    uFineSymbols: {value: true},
     tRealmAtlas: {value: null},
     uAsciiCell: {value: new THREE.Vector2(6, 9)},
     uDepthLod: {value: new THREE.Vector2(14.0, 44.0)},

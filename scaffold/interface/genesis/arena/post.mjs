@@ -109,6 +109,7 @@ void main(){
     tInk: {value: null},
     tScene: {value: scene.texture},
     tDepth: {value: scene.depthTexture},
+    ...glyphUniforms(THREE),
     features: {value: scene.textures[2]},
     coordinates: {value: scene.textures[3]},
     uLens,
@@ -122,6 +123,7 @@ void main(){
   let combined
   function releasePress() {
     glyphs.dispose()
+    press.uniforms.msdf.value=null
     combined?.dispose()
     combined=null
   }
@@ -132,6 +134,10 @@ void main(){
     }
     if (realmAsciiState.structuralMix === 0) {
       if (combined) releasePress()
+      if (press.uniforms.uFineSymbols.value) {
+        press.uniforms.surfaces.value=g.textures[1]
+        glyphs.bindInk(press.uniforms,camera)
+      }
       syncRealmAtlas(THREE, press.uniforms,
         Math.max(4, Math.round(realmAsciiState.cellW * pixelRatio)),
         Math.max(6, Math.round(realmAsciiState.cellH * pixelRatio)))
@@ -189,7 +195,8 @@ void main(){
       return {...lookState}
     },
     getLook() { return {...lookState} },
-    setRealmAscii({enabled, shadowTint, fogColor, atmosFog, depthNear, depthFar, blackThreshold, contrast, colorQuantize, cellWidth, cellHeight, structuralMix} = {}) {
+    setRealmAscii({enabled, shadowTint, fogColor, atmosFog, depthNear, depthFar, blackThreshold, contrast, colorQuantize, cellWidth, cellHeight, structuralMix, fineSymbols} = {}) {
+      if (typeof fineSymbols === 'boolean') press.uniforms.uFineSymbols.value = fineSymbols
       if (Number.isFinite(structuralMix)) realmAsciiState.structuralMix = Math.min(1, Math.max(0, structuralMix))
       if (enabled !== undefined) {
         realmAsciiState.enabled = Boolean(enabled)
@@ -210,6 +217,7 @@ void main(){
     getRealmAscii() {
       return {
         enabled: realmAsciiState.enabled,
+        fineSymbols: press.uniforms.uFineSymbols.value,
         structuralMix: realmAsciiState.structuralMix,
         structuralActive: !!combined && realmAsciiState.structuralMix>0,
         surfaceProjection: !!combined,

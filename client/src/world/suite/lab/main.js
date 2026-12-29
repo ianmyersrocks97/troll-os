@@ -61,7 +61,7 @@ function run() {
     controls.configure({moonlight:night})
     return night
   }
-  suite.configure({build:true,spells:true,flash:true,clouds:true,cell:lean?6:7})
+  suite.configure({mode:'ascii',build:true,spells:true,flash:true,clouds:true,cell:lean?6:7})
   suite.wizard.setPiece('chair')
   controls=installSuiteControls({suite,canvas,step,...hands,dayToggle,standalone:true,
     onToggle:state=>{if(!state.spells && !state.build) hands.stop()}

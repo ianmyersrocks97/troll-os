@@ -1,3 +1,4 @@
+import {FINE_SYMBOLS} from './ascii/fine.mjs'
 import {STRUCTURAL_GLYPH} from './ascii/glyph.mjs'
 import catalog from './ascii/semantic-catalog.json' with {type:'json'}
 
@@ -120,6 +121,7 @@ ${SCENE_UV}
 ${STRUCTURAL_GLYPH}
 #ifndef STRUCTURAL_ASCII
 uniform sampler2D tRealmAtlas,features,coordinates;
+${FINE_SYMBOLS}
 float linearDepthAt(vec2 uv){
  #ifdef SUITE_INPUT
   float d=textureLod(features,uv,0.).r;
@@ -208,13 +210,23 @@ void main(){
  if(uRealmAscii>.5){
   float asciiMix=clamp((own.a-.05)/.95,0.,1.);
   vec2 pixelUV=sceneUV(vUv);
-  int mask=int(round(textureLod(features,pixelUV,0.).g));
+  vec4 detail=textureLod(features,pixelUV,0.);
+  int mask=int(round(detail.g));
   bool bypass=(mask&13)!=0 && (mask&16)==0;
   if(uWarp>.001 || bypass || textureLod(coordinates,pixelUV,0.).z>.5){
    gl_FragColor=vec4(own.rgb,1.);return;
   }
   float ownMark=pressFamily(pixelUV);
   if(ownMark>${CLOTH_ALPHA_MIN.toFixed(2)}){gl_FragColor=vec4(max(vec3(0.),mix(vec3(luma709(own.rgb)),own.rgb,1.18)),1.);return;}
+  if(uFineSymbols && (mask&16)==0){
+   vec4 surface=textureLod(surfaces,pixelUV,0.);
+   int id=int(round(surface.a))+1;
+   if(detail.r<=0.){gl_FragColor=vec4(own.rgb,1.);return;}
+   if(fineMaterial(id)){
+    vec3 color=fineSymbols(id,pixelUV,detail.r,mask,surface,own.rgb);
+    gl_FragColor=vec4(mix(own.rgb,color,asciiMix),1.);return;
+   }
+  }
   // The grid follows the screen. Depth only changes the size of its cells.
   float pixDepth=linearDepthAt(pixelUV);
   float lodScale=pixDepth<2.2?0.72:(pixDepth<uDepthLod.x?1.25:(pixDepth<uDepthLod.y?1.0:0.68));
