@@ -125,6 +125,7 @@ def state(peer=None, row=None):
         "stopped": stopped, "stop_confirmed": said.get("stopped") is True, "stop_complete": not stopped or said.get("complete") is True,
         "stop_durable": said.get("durable") is True, "stop_ended": said.get("ended") is True,
         "backup": {**{k: b.get(k) for k in ("set_up", "drive", "last_stored", "last_complete", "last_try", "result", "last_test", "test", "skipped", "databases_not_checked")},
+                   "databases": safe.load(safe.STATE / "backup/gaps.json").get("databases") or [],
                    "running": running, "queued": NOW.exists() or NOW.with_name("now.begun").exists() and not running, "waits_for": safe.busy(),
                    "key_name": paper.get("name") or "", "key_asked": paper.get("asked") or "", "key_confirmed": paper.get("confirmed") is True, "key_gen": paper.get("gen") or "", "key_removing": bool(paper.get("keep")),
                    "key_waiting": paper.get("waiting") is not False},
