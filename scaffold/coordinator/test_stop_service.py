@@ -122,7 +122,7 @@ def test_a_stop_that_left_work_running_keeps_its_mark_in_memory(pc, monkeypatch)
 
 
 @pytest.mark.parametrize("name", ("NOW_STOP", "KEYS_STOP"))
-def test_a_real_job_ends_and_none_begins_while_only_memory_knows_of_stop(pc, monkeypatch, name):
+def test_no_job_begins_while_only_memory_knows_of_stop(pc, monkeypatch, name):
     """The STOP service is frozen and a look at the drive never returns. A job of the core asks as it always does."""
     with TestClient(app(pc), base_url="http://127.0.0.1:8765", headers=AUTH) as client:
         status = lambda: client.get("/api/health", headers={"X-HG-Stop-Status": "1"}).json()["native_stop"]["latched"]

@@ -1,0 +1,218 @@
+"""STOP with the real AI core at a real job, beside a program in the slice. Real control groups, from this account's systemd.
+
+  HX_CORE_PYTHON=/path/python3 HIVE_REPO_ROOT=/path/hive-ai python3 -B -m unittest test_core_stop_linux
+
+HX_CORE_PYTHON has the core's Debian packages (fastapi, uvicorn, pydantic...). The core is scaffold.coordinator.server itself: a person's
+request is planned, approved and run by its own job runner, and only the engine at the very end is a program that never finishes.
+The guard is troll-stop-fallback.py with a folder in place of /. There is no STOP service, as if it were frozen.
+"""
+import base64
+import contextlib
+import io
+import json
+import os
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+import zipfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PYTHON = os.environ.get("HX_CORE_PYTHON", "")
+if sys.platform != "linux" or not os.access(PYTHON, os.X_OK):
+    raise unittest.SkipTest("needs Linux and HX_CORE_PYTHON")
+
+CORE = r'''
+import os, sys, time
+from pathlib import Path
+root, breaks = Path(sys.argv[1]), sys.argv[2]
+from scaffold.coordinator import code_memory, native_stop, server
+from scaffold.capabilities.process_lease import captured
+state = root / "var/lib/hexgenie/coordinator"
+native_stop.marker_for = lambda at: state.parent / "STOP"
+native_stop.NOW_STOP, native_stop.KEYS_STOP = root / "run/hexgenie/STOP", root / "run/troll-stop-keys/STOP"
+os.environ["HEXGENIE_STOP_SERVICE"] = str(root / "run/no-service")
+code_memory.available = lambda: True
+code_memory.run = lambda params, out, stop, state: captured(["sleep", "7531"], str(root), dict(os.environ), 9000, check=stop)
+on = lambda: (root / "broken").exists()
+if breaks == "look":
+    real = native_stop.stamp
+    native_stop.stamp = lambda path: time.sleep(9000) if on() else real(path)
+if breaks == "sync":
+    fsync = os.fsync
+    os.fsync = lambda fd: time.sleep(9000) if on() else fsync(fd)
+sys.argv = ["server", "--uds", str(root / "run/hexgenie/coordinator.sock"), "--state-dir", str(state), "--ready-file", str(root / "run/hexgenie/coordinator.json"), "--no-dbos"]
+sys.exit(server.main())
+'''
+GUARD = r'''
+import os, sys, time, importlib.util
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("fallback", sys.argv[1]); it = importlib.util.module_from_spec(spec); spec.loader.exec_module(it)
+root, breaks, it.SLICE, it.CORE_GROUP, main = sys.argv[2], *sys.argv[3:6], os.getpid()
+there, fsync = it.there, os.fsync
+if breaks == "look":
+    it.there = lambda p: time.sleep(9000) if "/var/" in p and os.getpid() != main else there(p)
+if breaks == "sync":
+    os.fsync = lambda fd: time.sleep(9000)
+sys.path.insert(0, sys.argv[6])
+import test_core_stop_linux as t
+it.Guard.ask = lambda self: t.core(root, "POST", "/api/stop", {}, it.CORE_SECONDS - 1)[0] == 200
+it.stay_in_memory(); it.Guard(root).run()
+'''
+
+
+def core(root, method, path, body=None, timeout=60):
+    """troll_safe.core(), with the address in another folder."""
+    import http.client
+    line = http.client.HTTPConnection("localhost", timeout=timeout)
+    with socket.socket(socket.AF_UNIX) as line.sock:
+        line.sock.settimeout(timeout); line.sock.connect(str(Path(root, "run/hexgenie/coordinator.sock")))
+        token = json.loads(Path(root, "run/hexgenie/coordinator.json").read_text())["token"]
+        line.request(method, path, None if body is None else json.dumps(body), {"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+        got = line.getresponse()
+        return got.status, json.loads(got.read())
+
+
+def until(what, seconds):
+    end = time.monotonic() + seconds
+    while not (got := what()) and time.monotonic() < end:
+        time.sleep(0.05)
+    return got
+
+
+class RealCore(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp(prefix="hx-core-")); self.addCleanup(shutil.rmtree, self.dir, True)
+        for d in ("var/lib/troll-os", "var/lib/hexgenie/coordinator", "run/hexgenie", "run/troll-stop-keys"):
+            (self.dir / d).mkdir(parents=True)
+        self.keyed, self.now = self.dir / "run/troll-stop-keys/STOP", self.dir / "run/hexgenie/STOP"
+        self.disk = [self.dir / "var/lib/troll-os/STOP", self.dir / "var/lib/hexgenie/STOP"]
+        self.n, self.guard = 0, None
+
+    def unit(self, *command, env=()):
+        """Runs it in a control group of its own. Returns that group."""
+        self.n += 1
+        name = f"hx-core-{os.getpid()}-{self.id().rpartition('.')[2][-12:]}-{self.n}"
+        done = subprocess.run(["systemd-run", "--user", "-q", "--unit", name, *(f"--setenv={k}={v}" for k, v in dict(env).items()),
+                               "-p", f"StandardError=append:{self.dir}/log", "-p", f"StandardOutput=append:{self.dir}/log", *map(str, command)], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.addCleanup(subprocess.run, ["systemctl", "--user", "reset-failed", name], capture_output=True)
+        self.addCleanup(subprocess.run, ["systemctl", "--user", "stop", name], capture_output=True)
+        return "/sys/fs/cgroup" + subprocess.run(["systemctl", "--user", "show", "-P", "ControlGroup", name], capture_output=True, text=True).stdout.strip()
+
+    def runs(self, group):
+        with contextlib.suppress(FileNotFoundError):
+            return "populated 1" in Path(group, "cgroup.events").read_text()
+        return False
+
+    def job(self, group):
+        """The engine of the approved job, below the core."""
+        with contextlib.suppress(OSError):
+            for pid in Path(group, "cgroup.procs").read_text().split():
+                with contextlib.suppress(OSError):
+                    if Path("/proc", pid, "cmdline").read_bytes() == b"sleep\0" b"7531\0":
+                        return int(pid)
+        return None
+
+    def start_core(self, breaks=""):
+        for f in ("coordinator.sock", "coordinator.json"):
+            (self.dir / "run/hexgenie" / f).unlink(missing_ok=True)
+        group = self.unit(PYTHON, "-B", "-c", CORE, self.dir, breaks, env={"PYTHONPATH": HERE.parents[2], "HIVE_REPO_ROOT": os.environ.get("HIVE_REPO_ROOT", ""),
+                                                                         "HOME": self.dir, "HIVE_FLIGHT_ROOT": "off", "OTEL_SDK_DISABLED": "true", "OPENBLAS_NUM_THREADS": "1"})
+        def up():
+            with contextlib.suppress(OSError, ValueError, KeyError):
+                return core(self.dir, "GET", "/api/health")[1].get("ok")
+        self.assertTrue(until(lambda: up() or not self.runs(group), 240) and up(), (self.dir / "log").read_text()[-3000:])
+        return group
+
+    def ask_for_work(self):
+        """(status of the plan or of the yes, the job)"""
+        raw = io.BytesIO()
+        with zipfile.ZipFile(raw, "w") as z:
+            z.writestr("pay.py", "def charge(): return 394")
+        code, plan = core(self.dir, "POST", "/api/comp/intent/compose", {"text": "Map this codebase", "input_files": [{"name": "project.zip", "b64": base64.b64encode(raw.getvalue()).decode()}]})
+        if code != 200 or "t2_proposal" not in plan:
+            return code, plan
+        return core(self.dir, "POST", "/api/comp/intent/confirm", {"proposal_id": plan["t2_proposal"]["id"], "input_modality": "keyboard", "plan_sha256": plan["plan_sha256"]})
+
+    def begin(self, breaks=""):
+        """The core at a job, a program in the slice, and the guard. (the slice's group, the core's, the id of the job)"""
+        group = self.start_core(breaks)
+        code, said = self.ask_for_work()
+        self.assertIn("task_id", said)
+        self.assertTrue(until(lambda: self.job(group), 60), "the job is not at work")
+        slice_ = self.unit("sh", "-c", "sleep 9000 & setsid sleep 9000 & wait")
+        for g in (group, slice_):                                          # the guard looks below its own root
+            at = Path(str(self.dir) + g); at.parent.mkdir(parents=True, exist_ok=True); at.symlink_to(g)
+        self.log = open(self.dir / "log", "a"); self.addCleanup(self.log.close)
+        self.guard = subprocess.Popen([sys.executable, "-B", "-c", GUARD, HERE / "overlay/usr/libexec/hexgenie/troll-stop-fallback.py", self.dir, breaks, slice_, group, HERE],
+                                      stdout=self.log, stderr=self.log, start_new_session=True)
+        self.addCleanup(self.end_guard)
+        time.sleep(8)
+        self.assertTrue(self.runs(slice_) and self.job(group), "without STOP everything goes on")
+        return slice_, group, said["task_id"]
+
+    def end_guard(self):
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(self.guard.pid, signal.SIGKILL)
+        self.guard.wait()
+
+    def measured(self, slice_, group, press):
+        begun = time.monotonic(); press()
+        self.assertTrue(until(lambda: not self.runs(slice_), 15), "the slice was left running"); a = time.monotonic() - begun
+        self.assertTrue(until(lambda: not self.job(group), 15), "the core's job was left running: " + (self.dir / "log").read_text()[-2000:]); b = time.monotonic() - begun
+        print(f"{self.id().rpartition('.')[2]}: slice ended after {a:.1f} s, the core's job after {b:.1f} s, core {'lives' if self.runs(group) else 'ended'}", flush=True)
+        self.assertLess(a, 3); self.assertLess(b, 11)
+
+    def test_a_working_drive(self):
+        """The core confirms, so it lives on. Its job has ended and is called stopped. Only here a STOP service answers."""
+        stub = socket.socket(socket.AF_UNIX); self.addCleanup(stub.close)
+        stub.bind(str(self.dir / "run/no-service")); stub.listen()
+        def answers():
+            with contextlib.suppress(OSError):
+                while True:
+                    line, _ = stub.accept()
+                    with line:
+                        line.recv(64); line.sendall(b'{"ok": true, "stopped": true, "ended": true, "durable": true}\n')
+        threading.Thread(target=answers, daemon=True).start()
+        slice_, group, job = self.begin()
+        self.measured(slice_, group, self.keyed.touch)
+        self.assertTrue(until(lambda: all(p.exists() for p in self.disk) and not self.keyed.exists() and not self.now.exists(), 20))
+        self.assertTrue(self.runs(group))
+        self.assertEqual(core(self.dir, "GET", "/api/comp/intent/jobs/" + job)[1]["task"]["state"], "cancelled")
+        self.assertEqual(self.ask_for_work()[0], 423)
+
+    def broken(self, breaks, freeze=False):
+        slice_, group, _ = self.begin(breaks)
+        def press():
+            (self.dir / "broken").touch()
+            if freeze:
+                for pid in Path(group, "cgroup.procs").read_text().split():
+                    os.kill(int(pid), signal.SIGSTOP)
+            self.keyed.touch()
+        self.measured(slice_, group, press)
+        if breaks:
+            time.sleep(3); self.assertTrue(self.keyed.exists(), "it is not on the drive, so memory keeps it")
+        self.assertTrue(until(lambda: not self.runs(group), 12), "a core that cannot confirm is ended")
+        self.end_guard(); (self.dir / "broken").unlink()                      # systemd starts it again, and the drive is back
+        self.start_core()
+        self.assertEqual(self.ask_for_work()[0], 423, "it starts stopped")
+
+    def test_a_look_at_the_drive_hangs(self):
+        self.broken("look")
+
+    def test_a_sync_hangs(self):
+        self.broken("sync")
+
+    def test_the_core_is_frozen(self):
+        self.broken("", freeze=True)
+
+
+if __name__ == "__main__":
+    unittest.main()
