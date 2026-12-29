@@ -159,25 +159,50 @@ export function readBody({face, pose, hand}, aspect = 4 / 3) {
  *  The head every time; body and palm take turns, because each model costs processor time. */
 const DETECTOR = `const models = {}, seen = {}; let turn = 0
 onmessage = async ({data: d}) => {
+  let urls
   try {
     if (d.files) {
-      const vision = await import(d.files.module)
-      for (const [key, kind, extra] of d.make) if (d.files[key]) models[key] = await vision[kind].createFromOptions({wasmLoaderPath: d.files.loader, wasmBinaryPath: d.files.wasm}, {baseOptions: {modelAssetPath: d.files[key], delegate: 'CPU'}, runningMode: 'VIDEO', ...extra})
+      // A file:// page and a worker can have different opaque origins. Make
+      // all module/loader URLs inside the worker, where CSP permits blob:.
+      urls = []
+      const asset = (value, type) => {
+        if (typeof value === 'string') return value
+        const url = URL.createObjectURL(new Blob([value], {type}))
+        urls.push(url)
+        return url
+      }
+      const vision = await import(asset(d.files.module, 'text/javascript'))
+      const paths = {
+        wasmLoaderPath: asset(d.files.loader, 'text/javascript'),
+        wasmBinaryPath: asset(d.files.wasm, 'application/wasm')
+      }
+      for (const [key, kind, extra] of d.make) if (d.files[key]) {
+        const model = d.files[key]
+        const source = typeof model === 'string' ? {modelAssetPath:model} : {modelAssetBuffer:model}
+        models[key] = await vision[kind].createFromOptions(paths,
+          {baseOptions: {...source, delegate: 'CPU'}, runningMode: 'VIDEO', ...extra})
+      }
       return postMessage({ready: Object.keys(models)})
     }
-    const next = turn++ % 2 ? 'hand' : 'pose'
+    const next = !models.pose || turn++ % 2 ? 'hand' : 'pose'
     for (const k of ['face', next]) if (models[k]) seen[k] = models[k].detectForVideo(d.picture, d.now)
     d.picture.close()
     postMessage({now: d.now, aspect: d.aspect, fresh: next === 'pose', seen: {face: {facialTransformationMatrixes: seen.face?.facialTransformationMatrixes}, pose: {landmarks: seen.pose?.landmarks}, hand: {landmarks: seen.hand?.landmarks, handednesses: seen.hand?.handednesses}}})
-  } catch (e) { postMessage({error: String(e?.message ?? e)}) }
+  } catch (e) {
+    const msg = String(e?.message ?? e)
+    postMessage({error: msg.includes('data:') ? 'Could not load the embedded camera model.' : msg.slice(0,240)})
+  } finally { if (urls) for (const url of urls) URL.revokeObjectURL(url) }
 }`
 const MAKE = [['face', 'FaceLandmarker', {numFaces: 1, outputFacialTransformationMatrixes: true}], ['pose', 'PoseLandmarker', {numPoses: 1}], ['hand', 'HandLandmarker', {numHands: 2}]]
 
 export const NO_FACE = 'The head model (face_landmarker.task) is not in this build. Lean with Z and X.'
 /** The webcam. files: {module, loader, wasm, face, pose, hand} as URLs. onBody(readBody(), seconds, whether the arms were looked at this time) comes at most 20 times a second. */
-export function createCombatCamera({files, onBody, onEnd}) {
+export function createCombatCamera({files, offlineFiles, onBody, onEnd, onHand}) {
   let media = null, video = null, loop = 0, last = 0, run = 0, worker = null, busy = false, head = false
+  let cancelLoad = null, hasPose = false
   function stop() {
+    cancelLoad?.()
+    cancelLoad = null
     run++; cancelAnimationFrame(loop); busy = head = false
     worker?.terminate(); worker = null
     media?.getTracks().forEach(t => t.stop()); media = null
@@ -186,7 +211,7 @@ export function createCombatCamera({files, onBody, onEnd}) {
   const fail = why => { stop(); onEnd?.(Error(why)) }
   function tick(now) {
     loop = requestAnimationFrame(tick)
-    if (busy || video.readyState < 2 || now - last < 50) return
+    if (busy || video.readyState < 2 || now - last < (hasPose ? 50 : 32)) return
     last = now; busy = true
     const mine = run, aspect = video.videoWidth / Math.max(1, video.videoHeight)
     createImageBitmap(video).then(picture => { if (mine === run) worker.postMessage({picture, now, aspect}, [picture]); else picture.close() }, () => { if (mine === run) busy = false })
@@ -196,25 +221,39 @@ export function createCombatCamera({files, onBody, onEnd}) {
     async start() {
       stop()
       const mine = run, late = () => { if (mine !== run) throw Error('Switched off') }
-      if (!files?.module) throw Error('The camera models are not in this build')
+      if (!(offlineFiles?.available ?? files?.module)) throw Error('The camera models are not in this build')
       const got = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: 'user', width: {ideal: 640}, height: {ideal: 480}, frameRate: {ideal: 30}}})
       if (mine !== run) { got.getTracks().forEach(t => t.stop()); return false }
       media = got
       try {
-        const url = URL.createObjectURL(new Blob([DETECTOR], {type: 'text/javascript'})); worker = new Worker(url)
-        const ready = await new Promise((done, no) => {
-          worker.onmessage = ({data}) => data.ready ? done(data.ready) : no(Error(data.error)); worker.onerror = e => { e.preventDefault(); no(Error(e.message || 'The camera models did not start')) }
-          worker.postMessage({make: MAKE, files: Object.fromEntries(['module', 'loader', 'wasm', 'face', 'pose', 'hand'].map(k => [k, files[k]]))})
-        }).finally(() => URL.revokeObjectURL(url)); late()
-        head = ready.includes('face')
-        worker.onmessage = ({data}) => { if (mine !== run) return; if (data.error) return fail(data.error); busy = false; onBody(readBody(data.seen, data.aspect), data.now / 1000, data.fresh) }
+        media.getVideoTracks()[0].addEventListener('ended', () => { if (mine === run) fail('The camera was unplugged') }, {once: true})
+        const url = URL.createObjectURL(new Blob([DETECTOR], {type: 'text/javascript'}))
+        try {
+          worker = new Worker(url)
+          const ready = await new Promise((done, no) => {
+            cancelLoad = () => done(null)
+            worker.onmessage = ({data}) => data.ready ? done(data.ready) : no(Error(data.error))
+            worker.onerror = e => { e.preventDefault(); no(Error(e.message || 'The camera models did not start')) }
+            const assets = offlineFiles ? offlineFiles.read() : Object.fromEntries(['module', 'loader', 'wasm', 'face', 'pose', 'hand'].map(k => [k, files[k]]))
+            const buffers = new Set(Object.values(assets).filter(v => v instanceof Uint8Array).map(v => v.buffer))
+            worker.postMessage({make: MAKE, files: assets}, [...buffers])
+          })
+          if (mine !== run || !ready) return false
+          head = ready.includes('face')
+          hasPose = ready.includes('pose')
+        } finally {
+          if (mine === run) cancelLoad = null
+          URL.revokeObjectURL(url)
+        }
+        worker.onmessage = ({data}) => { if (mine !== run) return; if (data.error) return fail(data.error); busy = false
+          if (!data.fresh) onHand?.(data.seen.hand.landmarks?.[0] ?? null, data.now)
+          onBody?.(readBody(data.seen, data.aspect), data.now / 1000, data.fresh) }
         worker.onerror = e => { e.preventDefault(); if (mine === run) fail(e.message || 'The camera models stopped') }
         video ??= Object.assign(document.createElement('video'), {muted: true, playsInline: true})
         video.srcObject = media; await video.play(); late()
-        media.getVideoTracks()[0].addEventListener('ended', () => { if (mine === run) fail('The camera was unplugged') })
         loop = requestAnimationFrame(tick)
         return true
-      } catch (e) { if (mine === run) stop(); throw e }
+      } catch (e) { if (mine !== run) return false; stop(); throw e }
     },
   }
 }

@@ -1,14 +1,12 @@
 // Skyrim-Style Dual First-Person Viewmodel Hands + Doctor Strange Time-Stone Concentric Spell Rings.
 // - Rendered in a dedicated depth-cleared overlay scene at fixed 60 deg FOV -> zero wall/citizen clipping!
-// - Hands use 100% untextured shiny vs matte PBR in unified 6x9 ASCII with static freeze-frame poses +
+// - Hands use untextured PBR in the clean overlay with static freeze-frame poses +
 //   zero-VRAM procedural dual-frequency idle sway (offset L/R phases), walk bob, damped head-lean/turn lag,
 //   120 ms confirmation pop, GTA 1-2-3 punch combo & defensive guard.
-// - Time-Stone Spell Rings & the symbols around each hand are printed like the spells (arena/ink.mjs): bands of runes,
-//   solid bright lines and a boiling halo. The press leaves them alone, so there is no clarity setting.
+// - Time-Stone rings and factor symbols use solid geometry in the hand overlay.
 import {blowPose, guardOf, counter, CONTACT} from './arm-moves.js'
 import {SIGN_CATALOG} from '../../input/handSigns.js'
 import {createMyr5Material} from './myr5-shading.js'
-import {printBody} from './printed-body.js'
 import {wearHands} from './player-hands.js'
 
 export const FACTOR_SYMBOL_SHAPES = Object.freeze({
@@ -113,9 +111,8 @@ export function buildFactorSymbolMesh(THREE, signId, mat, trackGeo) {
 
 /**
  * Builds the Doctor Strange Time-Stone concentric rotating spell rings around one hand.
- * ink: {uniforms, INK, INK_BLEND} of arena/ink.mjs; without it (tests, 2D) the lines are plain and there are no runes.
  */
-function createTimeStoneRingRig(THREE, trackGeo, trackMat, ink, clock) {
+function createTimeStoneRingRig(THREE, trackGeo, trackMat) {
   const root = new THREE.Group()
   root.name = 'timestone-spell-rings'
   // Coaxial around the hand/forearm facing outward toward camera & forward cast plane
@@ -123,31 +120,10 @@ function createTimeStoneRingRig(THREE, trackGeo, trackMat, ink, clock) {
   root.rotation.set(0.18, 0, 0)
 
   const makeRingMat = hex => {
-    const m = lineMaterial(THREE, hex, ink)
+    const m = lineMaterial(THREE, hex)
     trackMat(m)
     return m
   }
-  /** Runes that walk round the ring: `count` symbols between two radii, and a halo of loose ones on both sides. */
-  const addRunes = (ring, r0, r1, count, mat, turn) => {
-    if (!ink) return
-    const wide = (r1 - r0) * 1.5, geo = trackGeo(new THREE.RingGeometry(r0 - wide, r1 + wide, 72, 1))
-    const m = new THREE.ShaderMaterial({side: THREE.DoubleSide, depthWrite: false, transparent: true, ...ink.INK_BLEND,
-      uniforms: {...ink.uniforms, uInkRow: {value: 2}, uTime: clock, color: {value: mat.color}, uBand: {value: new THREE.Vector4(r0, r1, count, turn)}, uFlare: flareNow},
-      vertexShader: 'varying vec2 vAt;void main(){vAt=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec2 vAt;uniform vec3 color;uniform float uTime,uFlare;uniform vec4 uBand;${ink.INK}
-void main(){
-  float r=length(vAt),h=uBand.y-uBand.x,v=(r-uBand.x)/h,a=(atan(vAt.y,vAt.x)/6.2832+.5)*uBand.z+uTime*uBand.w,px=h/max(length(fwidth(vAt)),1e-6);
-  if(v>0.&&v<1.){float id=mod(floor(a),uBand.z),step_=floor(uTime*(1.5+3.*inkRand(vec2(id,3.),1.).x));vec4 k=inkRand(vec2(id,step_),uBand.x*90.);
-    float i=inkGlyph(vec2(fract(a)-.5,v-.5),.5+.5*k.x,floor(k.z*5.99),px);
-    if(i>.25){gl_FragColor=vec4(color*i*(1.05+.7*k.y+uFlare),2.5);return;}}
-  float off=v<0.?-v:v>1.?v-1.:0.;
-  gl_FragColor=vec4(color*(.34+uFlare)*exp(-off*2.2),1.);printInk(0.,uTime);}`})
-    trackMat(m)
-    const mesh = new THREE.Mesh(geo, m); mesh.renderOrder = 2; mesh.name = 'runes'
-    ring.add(mesh)
-  }
-  const flareNow = {value: 0}, thin = ink ? .45 : 1       // with runes beside it, a circle is only a thin line
-
   // Time-Stone emerald-gold signature palette (dynamically tinted toward active spell element!)
   const ringMatA = makeRingMat('#68ff9e') // luminous Time-Stone emerald
   const ringMatB = makeRingMat('#ffd56b') // sacred gold geometric frame
@@ -160,7 +136,7 @@ void main(){
 
   // --- Ring 1: Inner Core Circle + Inscribed Rotating Sacred Square + 12 Ticks (active at length >= 1)
   const ring1 = new THREE.Group()
-  ring1.add(new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.145, 0.0048 * thin, 8, 40)), ringMatA))
+  ring1.add(new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.145, 0.0048, 8, 40)), ringMatA))
   ring1.add(new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.128, 0.0026, 6, 4)), ringMatB)) // inscribed square
   const tickGeo = trackGeo(new THREE.BoxGeometry(0.0032, 0.014, 0.003))
   for (let i = 0; i < 12; i++) {
@@ -170,12 +146,11 @@ void main(){
     t.rotation.z = a + Math.PI / 2
     ring1.add(t)
   }
-  addRunes(ring1, .149, .169, 44, ringMatA, 1.2)
   root.add(ring1)
 
   // --- Ring 2: Middle Counter-Rotating Mandala Circle + Inscribed Diamond Square (unfurls at length >= 2)
   const ring2 = new THREE.Group()
-  ring2.add(new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.205, 0.0044 * thin, 8, 48)), ringMatB))
+  ring2.add(new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.205, 0.0044, 8, 48)), ringMatB))
   const sq2 = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.184, 0.0028, 6, 4)), ringMatA)
   sq2.rotation.z = Math.PI / 4
   ring2.add(sq2)
@@ -186,18 +161,16 @@ void main(){
     dash.rotation.z = a + Math.PI / 2
     ring2.add(dash)
   }
-  addRunes(ring2, .208, .232, 52, ringMatB, -1.6)
   root.add(ring2)
 
   // --- Ring 3: Outer Grand Time-Stone Halo + Hexagram Star (unfurls at length >= 4)
   const ring3 = new THREE.Group()
-  ring3.add(new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.265, 0.0042 * thin, 8, 56)), ringMatA))
+  ring3.add(new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.265, 0.0042, 8, 56)), ringMatA))
   const hex1 = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.242, 0.0026, 6, 3)), ringMatB)
   hex1.rotation.z = Math.PI / 2
   const hex2 = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.242, 0.0026, 6, 3)), ringMatB)
   hex2.rotation.z = -Math.PI / 2
   ring3.add(hex1, hex2)
-  addRunes(ring3, .268, .29, 72, ringMatA, 1.1); addRunes(ring3, .293, .31, 96, ringMatB, -1.4)
   root.add(ring3)
 
   // --- Growing Orbital Sequence Layer: holds the little factor symbols + connecting chords around the rings!
@@ -301,7 +274,7 @@ void main(){
       const n = sequence.length
       targetScale = n > 0 && !hidden ? 1 : 0
       openScale += (targetScale - openScale) * Math.min(1, dt * 12)
-      flare = Math.max(0, flare - dt * 3.2); flareNow.value = flare
+      flare = Math.max(0, flare - dt * 3.2)
 
       root.visible = openScale > 0.02
       if (!root.visible) return
@@ -334,13 +307,15 @@ void main(){
   }
 }
 
-/** A solid bright line. alpha 2.5: printed already (see ink.mjs). */
-function lineMaterial(THREE, hex, ink) {
-  const color = new THREE.Color(hex)
-  if (!ink) return new THREE.MeshBasicMaterial({color, side: THREE.DoubleSide})
-  const m = new THREE.ShaderMaterial({side: THREE.DoubleSide, uniforms: {color: {value: color}}, vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 color;void main(){gl_FragColor=vec4(color*1.1,2.5);}'})
-  m.color = color
-  return m
+/** Solid world-space light geometry, covered by the hand overlay. */
+function lineMaterial(THREE, hex) {
+  const material = new THREE.MeshBasicMaterial({color: hex, side: THREE.DoubleSide, toneMapped: false})
+  material.userData.preserveTexture = true
+  return material
+}
+
+function protectHand(root) {
+  root.traverse(mesh => { if (mesh.isMesh) mesh.userData.preserveTexture = true })
 }
 
 /** Builds one sculpted untextured articulated first-person hand + forearm (5 multi-joint fingers, zero textures). */
@@ -417,8 +392,7 @@ function buildArticulatedHand(THREE, sideSign, mats, trackGeo) {
  * Skyrim-Style Dual First-Person Viewmodel + Doctor Strange Time-Stone Rings.
  * Dedicated scene & fixed 60-deg FOV camera so hands & rings NEVER clip through world walls or citizens.
  */
-export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, ink = null, lean = false} = {}) {
-  const clock = {value: 0}
+export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9} = {}) {
   const scene = new THREE.Scene()
   scene.name = 'fp-viewmodel-overlay'
   // Match main camera near/far (0.08..700) so depth-buffer values match 1:1 in linearDepthAt() for ultra-detailed FP hand LOD!
@@ -443,16 +417,15 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, in
   const metalMat = createMyr5Material(THREE, {primary: '#b49562', finish: 'brushed-metal', roughness: 0.28, metalness: 0.78, keyStrength: 0.60, clarity: false, asciiMaterial: 'metal'})
   const sleeveMat = createMyr5Material(THREE, {primary: '#2c3246', finish: 'matte', roughness: 0.86, metalness: 0.06, keyStrength: 0.48, clarity: false, asciiMaterial: 'character'})
 
-  printBody(handMat, {skin: 1, lean}); printBody(sleeveMat, {lean})
-
   const makeSlot = side => {
     const sideSign = side === 'left' ? -1 : 1
-    const sigilMat = lineMaterial(THREE, '#68ff9e', ink)
+    const sigilMat = lineMaterial(THREE, '#68ff9e')
     trackMat(sigilMat)
 
     const rig = buildArticulatedHand(THREE, sideSign, {hand: handMat, metal: metalMat, sleeve: sleeveMat, sigil: sigilMat}, trackGeo)
-    const rings = createTimeStoneRingRig(THREE, trackGeo, trackMat, ink, clock)
+    const rings = createTimeStoneRingRig(THREE, trackGeo, trackMat)
     rig.wrist.add(rings.root)
+    protectHand(rig.root)
     scene.add(rig.root)
 
     // Skyrim-style bottom-left / bottom-right anchors
@@ -525,8 +498,9 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, in
     wear(gltf) {
       const plate = createMyr5Material(THREE, {primary: '#d8a98a', finish: 'satin', roughness: .62, metalness: .05, keyStrength: .55, clarity: false, asciiMaterial: 'character'})
       const joint = createMyr5Material(THREE, {primary: '#cf9a80', finish: 'satin', roughness: .62, metalness: .05, keyStrength: .55, clarity: false, asciiMaterial: 'character'})
-      for (const m of [plate, joint]) { trackMat(m); printBody(m, {skin: 1, cellPx: 5.6, lean}) }
+      trackMat(plate); trackMat(joint)
       wearHands({THREE, gltf, slots, mats: {plate, joint, metal: metalMat}})
+      for (const slot of Object.values(slots)) protectHand(slot.rig.root)
       const sleeve = trackGeo(new THREE.CylinderGeometry(.088, .044, .84, 14))
       for (const s of [slots.left, slots.right]) { s.rig.forearm.geometry = sleeve; s.rig.forearm.position.set(0, 0, .6); s.anchor.y = -.245; s.rig.root.scale.setScalar(1.1) }
     },
@@ -601,7 +575,7 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9, in
       held = Math.max(0, held - dt); readyT = Math.max(0, readyT - dt)
       readyBlend += ((flying !== null || readyT > 0 ? 1 : 0) - readyBlend) * Math.min(1, dt * (flying !== null || readyT > 0 ? 14 : 4))
       tilt += (strafe - tilt) * Math.min(1, dt * 7)                       // the hands lean against the way he goes
-      time += dt; clock.value = time % 600
+      time += dt
       walkCycle += dt * (2.5 + walkSpeed * 2.2)
       guardBlend += ((guarding ? 1 : 0) - guardBlend) * Math.min(1, dt * 12)
       flyBlend += ((flying ?? 0) - flyBlend) * Math.min(1, dt * 10)          // -1 fists drawn back, 1 fists ahead

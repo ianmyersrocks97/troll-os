@@ -114,7 +114,7 @@ test('3-stage hysteresis buffer confirms after hold_ms, resists flicker above co
   assert.equal(tracker.hands.right.state, HAND_STATES.IDLE)
 })
 
-test('Skyrim Dual First-Person Viewmodel + Doctor Strange Time-Stone Rings grow symbol sequence, printed like the spells', () => {
+test('Dual first-person hands and Time-Stone rings grow a clean geometry symbol sequence', () => {
   const vm = createFirstPersonViewmodel({THREE, fov: 60, aspect: 16 / 9})
   assert.equal(vm.camera.fov, 60)
   assert.ok(vm.slots.left.rig.fingers.length === 5 && vm.slots.right.rig.fingers.length === 5)
@@ -130,18 +130,20 @@ test('Skyrim Dual First-Person Viewmodel + Doctor Strange Time-Stone Rings grow 
   for (const g of geos) g.dispose()
   dummyMat.dispose()
 
-  // Time-Stone ring materials carry no bitmap; with ink they are runes and bright lines, marked as printed, and no clarity setting exists
+  // The rings and clean hands stay in the overlay with no glyph sampling.
   let taggedRingMeshes = 0
   vm.slots.right.rings.root.traverse(o => {
     if (o.isMesh) {
       taggedRingMeshes++
-      assert.ok(!o.material.map, 'ring materials must be untextured'); assert.equal(o.material.userData.asciiClarityAlpha, undefined)
+      assert.equal(o.material.isMeshBasicMaterial, true)
+      assert.equal(o.material.map, null)
+      assert.equal(o.material.userData.preserveTexture, true)
     }
   })
   assert.ok(taggedRingMeshes >= 6, `expected Time-Stone concentric rings, got ${taggedRingMeshes}`)
-  const inked = createFirstPersonViewmodel({THREE, ink: {uniforms: {}, INK: '/*ink*/', INK_BLEND: {}}}), runes = []
-  inked.slots.right.rings.root.traverse(o => { if (o.isMesh) { assert.match(o.material.fragmentShader, /2\.5\)/); if (o.name === 'runes') runes.push(o) } })
-  assert.equal(runes.length, 4); inked.addRingFactor('right', 'elem_fire_t1'); inked.update(.03); inked.dispose()
+  vm.slots.right.rig.root.traverse(o => {
+    if (o.isMesh) assert.equal(o.userData.preserveTexture, true)
+  })
 
   // Chain growing spell sequence around the hand: 1 -> 2 -> 4 factors unfurl Rings 1, 2, 3!
   vm.addRingFactor('right', 'elem_fire_t1')

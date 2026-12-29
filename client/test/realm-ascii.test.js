@@ -96,12 +96,13 @@ test('B1 + I4 live ASCII shader: diagonal edge strokes map / and \\ accurately o
   assert.equal(FULL_REALM_GLYPHS[rampLen + 2], '/')
   assert.equal(FULL_REALM_GLYPHS[rampLen + 3], '\\')
 
-  // Verify live GLSL fragment in post.mjs uses the exact unmirrored diagonal ternary (B1)
+  // The surface press maps the edge tangent directly to ASCII codes.
+  // Tangent and gradient component products have opposite signs.
   assert.ok(LIVE_REALM_PRESS_FRAGMENT.includes('uBlackThreshold'))
   assert.ok(LIVE_REALM_PRESS_FRAGMENT.includes('uShadowTint'))
   assert.ok(
-    LIVE_REALM_PRESS_FRAGMENT.includes('gx*gy>0.?uGlyphCount+3.:uGlyphCount+2.'),
-    'live post.mjs must map gx*gy > 0 to \\\\ (+3) and gx*gy < 0 to / (+2)',
+    /tangent\.x\s*\*\s*tangent\.y\s*<\s*0\.\s*\?\s*92\s*:\s*47/.test(LIVE_REALM_PRESS_FRAGMENT),
+    'Positive slopes run along / (47) and negative slopes along backslash (92)',
   )
 
   // Verify pure selector across all 4 edge orientations (both lit sides)

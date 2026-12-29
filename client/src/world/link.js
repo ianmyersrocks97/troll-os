@@ -1,5 +1,18 @@
 // The wire to services/telemetry_daemon.py. Without it the page works; it then knows nothing about the card and says so.
 import {readCoordinatorMeta} from '../../../scaffold/interface/genesis/coordinator-client.mjs'
+
+const goreKeys = ['event', 'type', 'position', 'normal', 'force', 'source']
+const goreTypes = ['slice', 'gib', 'splatter', 'tear']
+const goreSources = ['haunt_ar', 'troll_os']
+const maxGoreBytes = 4096
+const goreVector = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite)
+function isGoreEvent(message) {
+  return message && typeof message === 'object' && !Array.isArray(message) &&
+    Object.keys(message).length === goreKeys.length && goreKeys.every(key => Object.hasOwn(message, key)) &&
+    message.event === 'gore_trigger' && goreTypes.includes(message.type) && goreSources.includes(message.source) &&
+    goreVector(message.position) && goreVector(message.normal) && message.normal.some(n => n !== 0) &&
+    Number.isFinite(message.force) && message.force >= 0 && message.force <= 1024
+}
 /** Two readings in a row before anything changes, so one spike moves nothing. */
 export function createGovernor() {
   let mode = null, next
@@ -32,6 +45,34 @@ export function createLink({onData, onOpen, fetchImpl = globalThis.fetch, WS = g
   const coord = readCoordinatorMeta(doc, location)
   let meta = readTelemetryMeta(doc)
   let socket = null, closed = false, wait = 1000, heard = 0, asked = [], timer = null, dialing = false
+  const goreListeners = new Set()
+  let goreLoopback = false, goreSubscribed = false
+  function syncGore() {
+    if (closed || !goreLoopback || socket?.readyState !== 1) return
+    const want = goreListeners.size > 0
+    if (want === goreSubscribed) return
+    socket.send(want ? '{"type":"gore_subscribe","source":"troll_os"}' : '{"type":"gore_unsubscribe"}')
+    goreSubscribed = want
+  }
+  const gore = {
+    get readyState() { return !closed && goreLoopback && goreSubscribed ? socket.readyState : 3 },
+    subscribe(fn) {
+      if (closed || typeof fn !== 'function') return () => {}
+      const receive = data => fn(data)
+      goreListeners.add(receive)
+      syncGore()
+      return () => { goreListeners.delete(receive); syncGore() }
+    },
+    send(data) {
+      if (gore.readyState !== 1 || typeof data !== 'string' || data.length > maxGoreBytes ||
+        new TextEncoder().encode(data).length > maxGoreBytes) return false
+      let event
+      try { event = JSON.parse(data) } catch { return false }
+      if (!isGoreEvent(event) || event.source !== 'troll_os') return false
+      socket.send(data)
+      return true
+    },
+  }
   const settle = (type, value) => { const i = asked.findIndex(a => a.type === type); if (i >= 0) asked.splice(i, 1)[0].done(value) }
   const schedule = () => {
     if (closed || !canConnect || timer) return
@@ -73,10 +114,26 @@ export function createLink({onData, onOpen, fetchImpl = globalThis.fetch, WS = g
       const url = buildTelemetryWsUrl({location, coordinatorMeta: coord, telemetryMeta: meta})
       if (!url) { schedule(); return }
       const s = socket = new WS(url)
-      s.onopen = () => { wait = 1000; onOpen(true) }
-      s.onmessage = e => { let m; try { m = JSON.parse(e.data) } catch { return } if (m.type === 'telemetry') { heard = performance.now(); onData(m) } else settle(m.type, m) }
+      goreLoopback = /^ws:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\//i.test(url)
+      s.onopen = () => { wait = 1000; syncGore(); onOpen(true) }
+      s.onmessage = e => {
+        if (s !== socket || closed) return
+        let m
+        try { m = JSON.parse(e.data) } catch { return }
+        if (!m || typeof m !== 'object') return
+        if (Object.hasOwn(m, 'event')) {
+          if (goreSubscribed && typeof e.data === 'string' && e.data.length <= maxGoreBytes && isGoreEvent(m)) {
+            for (const listener of [...goreListeners]) {
+              if (!goreListeners.has(listener)) continue
+              try { listener(e.data) } catch { /* A subscriber cannot interrupt the socket. */ }
+            }
+          }
+        } else if (m.type === 'telemetry') { heard = performance.now(); onData(m) }
+        else settle(m.type, m)
+      }
       s.onclose = () => {
         if (s !== socket) return
+        goreSubscribed = false
         meta = null // always refresh session token on reconnect in case the daemon restarted
         heard = 0
         for (const a of asked.splice(0)) a.done({ok: false, error: 'offline'})
@@ -99,9 +156,10 @@ export function createLink({onData, onOpen, fetchImpl = globalThis.fetch, WS = g
     get possible() { return canConnect },
     get open() { return socket?.readyState === 1 },
     refreshMeta,
+    gore,
     load: () => ask('world', {type: 'world_load'}),
     save: state => ask('world_saved', {type: 'world_save', state}),
     bots(active) { if (socket?.readyState === 1) socket.send(JSON.stringify({type: 'bots', active})) },
-    close() { closed = true; if (timer) { clearTimeout(timer); timer = null } clearInterval(watch); socket?.close() },
+    close() { closed = true; goreListeners.clear(); if (timer) { clearTimeout(timer); timer = null } clearInterval(watch); socket?.close() },
   }
 }

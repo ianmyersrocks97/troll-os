@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {bodyParts, createStir, printBody, PRINT} from '../src/world/sandbox/printed-body.js'
-import {tagAsciiMaterial, CLOTH_ALPHA} from '../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
+import {bodyParts, createStir, printBody, printPack} from '../src/world/sandbox/printed-body.js'
 
 const TAN = [.72, .53, .4], GREY = [.6, .6, .6], PURPLE = [.33, .22, .45], GOLD = [.85, .7, .3]
 const body = [ // x, y, z, colour, follows the head
@@ -27,12 +26,25 @@ test('hair is shaken by a jerk, settles again, and a respawn does not shake it',
   let v; for (let i = 0; i < 300; i++) v = s(x, 0, 0, 1 / 60); assert.ok(v < .02)
   assert.ok(s(80, 0, 0, 1 / 60) < .02)
 })
-test('the print keeps its own mark even on a material that was tagged before', () => {
-  const m = printBody(tagAsciiMaterial({isMeshStandardMaterial: true, userData: {}, onBeforeCompile() {}, customProgramCacheKey: () => 'std'}, 'character'), {skin: 1})
-  const s = {uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <opaque_fragment>\n#include <tonemapping_fragment>'}
-  m.onBeforeCompile(s)
-  const marks = [...s.fragmentShader.matchAll(/gl_FragColor\.a=([\d.]+)/g)].map(x => +x[1])
-  assert.equal(marks.at(-1), CLOTH_ALPHA)
-  assert.ok(s.vertexShader.includes('vPrintCell=') && s.fragmentShader.includes('strew(c,') && s.uniforms.tPrint === PRINT.tPrint)
-  const key = m.customProgramCacheKey(); printBody(m); assert.equal(m.customProgramCacheKey(), key, 'printed once')
+test('body profiles reach the shared press without rewriting a material shader or bypassing faces', () => {
+  const onBeforeCompile = () => {}
+  const customProgramCacheKey = () => 'authored shading'
+  const make = name => ({name, isMesh: true, userData: {}, material: {
+    isMeshStandardMaterial: true, userData: {}, onBeforeCompile, customProgramCacheKey,
+  }})
+  const face = make('guide-face-uv'), cloak = make('cloak'), hand = make('hand_left')
+  const pack = {traverse: fn => [face, cloak, hand].forEach(fn)}
+  printPack({Vector3: class {}}, pack)
+  assert.equal(face.userData.preserveTexture, true)
+  assert.equal(hand.userData.preserveTexture, true)
+  assert.equal(cloak.userData.preserveTexture, undefined)
+  assert.equal(cloak.material.userData.surface, 'Burlap / Sackcloth')
+  const skin = make('skin').material
+  printBody(skin, {skin: 1})
+  assert.equal(skin.userData.surface, 'Short Sleek Animal Coat')
+  for (const material of [face.material, hand.material, cloak.material, skin]) {
+    assert.equal(material.onBeforeCompile, onBeforeCompile)
+    assert.equal(material.customProgramCacheKey, customProgramCacheKey)
+    assert.equal(material.defines, undefined)
+  }
 })

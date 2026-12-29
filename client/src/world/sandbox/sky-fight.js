@@ -48,7 +48,8 @@ export function createSkyFight({p, ground, enemies, hurt, smash = () => 0, fits 
     const at = {x: c.x + way.x * r, y: Math.min(CEILING, c.y + way.y * r - CHEST), z: c.z + way.z * r}
     at.y = Math.max(at.y, ground(at.x, at.z) + .6)
     if (!fits(at.x, at.y, at.z)) return false
-    fx('vanish', body()); p.x = at.x; p.y = at.y; p.z = at.z; go(way, 0); fx('vanish', body())
+    const departed = {x:p.x, y:p.y, z:p.z}
+    fx('vanish', body()); p.x = at.x; p.y = at.y; p.z = at.z; go(way, 0); fx('vanish', body(), {departed})
     safe = .3; lock = f; lost = 0; turnFast = true; set('free')
     if (f.arch) f.sky = {...f.sky, back: .7}
     return true

@@ -79,12 +79,24 @@ export function createBook({root, tabs, page, app}) {
     ]],
     set: ['Settings', () => {
       const s = app.settings, m = app.numbers()
+      const mix = el('output', {}, Math.round(s.structuralMix*100)+'%')
       return [
         el('h2', {}, 'Settings'),
         flip(app.inHero ? 'Fight with my body' : 'Cast with my hands', app.camera.installed ? 'Uses the camera. The picture never leaves this page; only points of the hands or body are read.' : 'The hand model is not in this build.', app.handsOn, async (v, box) => { box.checked = await app.setHands(v) }),
         flip('Chant out loud', app.hive.live ? 'Uses the microphone and the speech model on this computer.' : 'Needs the Coordinator. Until then, type the word next to the spells.', app.earOn, async (v, box) => { box.checked = await app.setEar(v) }),
         flip('Sound', 'All of it is made on the spot.', s.sound, v => app.set('sound', v)),
         flip('Calm', 'No camera shake, no flashes, no slow motion.', s.calm, v => app.set('calm', v)),
+        el('label', {}, [
+          'Material patterns ', mix,
+          el('input', {type:'range', 'aria-label':'Material patterns', min:'0',max:'1',step:'.05',
+            value:String(s.structuralMix), style:'display:block;width:100%;accent-color:currentColor',
+            oninput(e) {
+              const value = +e.target.value
+              mix.textContent = Math.round(value*100)+'%'
+              app.set('structuralMix',value)
+            }}),
+          el('small', {}, 'At zero, Symbols uses the six original alphabets.'),
+        ]),
         flip('Light graphics', 'For phones and small graphics chips. The page starts again.', s.lean ?? app.stage.lean, v => { app.set('lean', v); location.reload() }),
         flip('Show real jobs as fights', app.hive.live ? 'When HIVE starts a job, a god takes it on.' : 'Needs the Coordinator.', s.jobs, v => app.set('jobs', v)),
         el('h3', {}, 'Now'),

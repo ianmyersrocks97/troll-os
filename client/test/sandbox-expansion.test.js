@@ -230,7 +230,7 @@ test('Multi-material ASCII symbol rows, depth-scaled LOD shader, distant coach p
     assert.equal(row.edges.length, 4, `material row ${row.key} must have 4 edge glyphs`)
     assert.ok(ASCII_MATERIAL_ALPHA[row.key] > 0.44 && ASCII_MATERIAL_ALPHA[row.key] <= 1.0)
   }
-  assert.match(REALM_PRESS_FRAGMENT, /linearDepthAt\(/)
+  assert.match(REALM_PRESS_FRAGMENT, /textureLod\(features,pixelUV,0\.\)/)
   assert.match(REALM_PRESS_FRAGMENT, /decodeMaterialRow\(/)
   assert.match(REALM_PRESS_FRAGMENT, /uDepthLod/)
   assert.match(REALM_PRESS_FRAGMENT, /uFogColor/)

@@ -1,0 +1,6 @@
+{
+  "name": "TrollOS.Gore",
+  "rootNamespace": "TrollOS.Gore",
+  "references": ["Unity.RenderPipelines.Universal.Runtime"],
+  "autoReferenced": true
+}
