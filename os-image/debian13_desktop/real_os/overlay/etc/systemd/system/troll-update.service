@@ -4,6 +4,9 @@ Description=Troll OS update
 ConditionPathExists=/var/lib/troll-os/update/new.raucb
 ConditionPathExists=!/var/lib/troll-os/STOP
 ConditionPathExists=!/var/lib/hexgenie/STOP
+ConditionPathExists=!/var/lib/hexgenie/coordinator/stop_pending.json
+ConditionPathExists=!/run/hexgenie/STOP
+ConditionPathExists=!/run/troll-stop-keys/STOP
 
 [Service]
 Type=oneshot

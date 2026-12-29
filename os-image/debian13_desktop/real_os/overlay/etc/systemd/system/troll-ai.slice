@@ -8,5 +8,8 @@ AssertPathExists=!/var/lib/troll-os/STOP
 AssertPathExists=!/var/lib/hexgenie/STOP
 # A STOP the AI core did not finish. troll-stop.py makes a whole one of it before it says that it is ready.
 AssertPathExists=!/var/lib/hexgenie/coordinator/stop_pending.json
+# For when neither the core nor the STOP keys could leave it on the drive or with troll-stop.py.
+AssertPathExists=!/run/hexgenie/STOP
+AssertPathExists=!/run/troll-stop-keys/STOP
 Wants=troll-stop.service
 After=troll-stop.service

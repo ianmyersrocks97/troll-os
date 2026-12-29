@@ -1,0 +1,15 @@
+# One of the marks of STOP is there. systemd looks at each start, when a mark appears, and again after the service ended.
+[Unit]
+Description=Troll OS STOP marks
+StartLimitIntervalSec=0
+
+[Path]
+PathExists=/var/lib/troll-os/STOP
+PathExists=/var/lib/hexgenie/STOP
+PathExists=/var/lib/hexgenie/coordinator/stop_pending.json
+PathExists=/run/hexgenie/STOP
+PathExists=/run/troll-stop-keys/STOP
+TriggerLimitIntervalSec=0
+
+[Install]
+WantedBy=paths.target

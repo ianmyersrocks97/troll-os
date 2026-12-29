@@ -1,0 +1,23 @@
+# Ends what STOP must end when troll-stop.service is missing or hangs. It works beside that service and needs nothing from it.
+[Unit]
+Description=Troll OS STOP, the second way
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/libexec/hexgenie/troll-stop-fallback.sh
+Restart=on-failure
+RestartSec=1
+StateDirectory=troll-os
+OOMScoreAdjust=-1000
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_SETUID CAP_SETGID
+NoNewPrivileges=true
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ReadWritePaths=/var/lib/troll-os /var/lib/hexgenie /sys/fs/cgroup -/run/troll-stop-keys
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelModules=true
+RestrictNamespaces=true
+MemoryDenyWriteExecute=true
+LockPersonality=true

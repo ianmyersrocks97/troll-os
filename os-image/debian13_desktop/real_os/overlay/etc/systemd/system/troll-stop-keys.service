@@ -9,6 +9,9 @@ Type=exec
 User=trollkeys
 SupplementaryGroups=input trollstop
 ExecStart=/usr/libexec/hexgenie/troll-stop-keys.py
+# Its mark, when the STOP service does not answer (troll-stop-fallback.path). It outlives a restart of this program.
+RuntimeDirectory=troll-stop-keys
+RuntimeDirectoryPreserve=yes
 Restart=always
 RestartSec=1
 OOMScoreAdjust=-1000

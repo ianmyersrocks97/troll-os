@@ -54,35 +54,38 @@ def _guard(path):
         os.close(fd)
 
 
-SYSTEM_STOP = Path("/var/lib/troll-os/STOP")
+NOW_STOP = Path("/run/hexgenie/STOP")   # in memory, for a drive that takes no mark
 
 
 def tell_system(mark: Path | None, patience: float = 2.0) -> str | None:
-    """Troll OS ends what runs outside this process too, and keeps that over a power cut (troll-stop.py). None: it has said
-    that this STOP is on the drive. Otherwise the reason, and this process has left its own mark, which that service and
-    everything it guards look for. A waiting STOP service is never waited for longer than patience."""
+    """Troll OS ends what runs outside this process too, and keeps that over a power cut (troll-stop.py). None: it has just
+    said that this STOP is on the drive and that what was running has ended. A mark that is there already says neither.
+    Otherwise the reason, and this process has left its own mark, which that service, its fallback and everything they guard
+    look for. A silent STOP service is never waited for longer than patience."""
     path = os.environ.get("HEXGENIE_STOP_SERVICE")
     if not path:
         return None
     import json
     import socket
     import time
-    why, begun = "no answer", time.monotonic()
+    end, raw = time.monotonic() + patience, b""
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as line:
-            line.settimeout(0.3)
+            line.settimeout(patience)
             line.connect(path)
             line.sendall(b"stop\n")
-            while time.monotonic() - begun < patience:
-                try:
-                    if json.loads(line.recv(256)).get("durable") is True:
-                        return None
-                    why = "a mark could not be written"
+            while not raw.endswith(b"\n") and len(raw) < 4096:
+                line.settimeout(max(0.01, end - time.monotonic()))
+                more = line.recv(256)
+                if not more:
                     break
-                except TimeoutError:
-                    # It may be waiting for this very process. Its own mark comes first, so then the word is only queued.
-                    if os.path.lexists(SYSTEM_STOP):
-                        return None
+                raw += more
+        said = json.loads(raw)
+        if said.get("durable") is True and said.get("ended") is True:
+            return None
+        why = "a mark could not be written" if said.get("durable") is not True else "what it ends is still running"
+    except TimeoutError:
+        why = "no answer"
     except (OSError, ValueError, AttributeError) as exc:
         why = type(exc).__name__
     if mark is not None:
@@ -90,6 +93,10 @@ def tell_system(mark: Path | None, patience: float = 2.0) -> str | None:
             restore(mark)
         except OSError as exc:
             why += f", own mark: {type(exc).__name__}"
+            try:
+                restore(NOW_STOP)
+            except OSError as exc:
+                why += f", mark in memory: {type(exc).__name__}"
     import logging
     logging.getLogger(__name__).error("the STOP service did not confirm: %s", why)
     return "stop_service: " + why
@@ -107,6 +114,8 @@ def retire(path, expected):
     with _guard(path):
         if stamp(path) != expected:
             raise StaleStop()
+        if path is not None:
+            NOW_STOP.unlink(missing_ok=True)        # the same STOP. A new one makes a new mark
         if expected is not None:
             path.unlink()
             return True

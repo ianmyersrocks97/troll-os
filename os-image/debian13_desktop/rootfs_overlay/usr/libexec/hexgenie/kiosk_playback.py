@@ -2,13 +2,12 @@
 from __future__ import annotations
 
 import io
-import os
 import subprocess
 import threading
 import time
 import wave
 
-from kiosk_contract import HARDWARE_STOP
+from kiosk_contract import HARDWARE_STOP, stop_marked
 from kiosk_intent import IntentError
 
 
@@ -45,7 +44,7 @@ class Playback:
         self.cancel.set()
 
     def stopped(self):
-        return self.cancel.is_set() or self.files.intent.closed.is_set() or os.path.lexists(HARDWARE_STOP)
+        return self.cancel.is_set() or self.files.intent.closed.is_set() or stop_marked(HARDWARE_STOP)
 
     def play(self, item, picking, modality):
         if modality not in ("keyboard", "pointer") or self.stopped():

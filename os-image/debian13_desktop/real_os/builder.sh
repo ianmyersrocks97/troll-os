@@ -42,7 +42,7 @@ MUST_BE_ON="NetworkManager.service NetworkManager-dispatcher.service bluetooth.s
  fstrim.timer apparmor.service cups.socket cups.path nvidia-persistenced.service hexgenie-apparmor-load.service
  hexgenie-coordinator.service hexgenie-host-policy.service troll-health.service troll-door.service troll-door.path
  troll-accounts.service troll-spare.service troll-scout.socket troll-resolvers.path troll-models.socket troll-models-keep.socket
- troll-stop.socket troll-stop.service troll-stop-keys.service troll-watch.service troll-graphics.service troll-ai.target
+ troll-stop.socket troll-stop.service troll-stop-fallback.path troll-stop-keys.service troll-watch.service troll-graphics.service troll-ai.target
  troll-backup.timer troll-modules.service troll-update-result.service troll-evidence.service troll-sleep.service
  troll-safety.socket systemd-pstore.service"
 services_decided() {
@@ -195,7 +195,7 @@ chroot /t systemctl enable NetworkManager.service bluetooth.service nftables.ser
   troll-resolvers.path cups.socket cups.path apparmor.service nvidia-persistenced.service \
   troll-models.socket troll-models-keep.socket
 # Safety: STOP, the running watchdog, the basic screen, backups, updates, what went wrong, sleep (lane S).
-chroot /t systemctl enable troll-stop.socket troll-stop.service troll-stop-keys.service troll-watch.service troll-graphics.service \
+chroot /t systemctl enable troll-stop.socket troll-stop.service troll-stop-fallback.path troll-stop-keys.service troll-watch.service troll-graphics.service \
   troll-ai.target troll-backup.timer troll-modules.service troll-update-result.service troll-evidence.service troll-sleep.service \
   troll-safety.socket systemd-pstore.service
 services_decided /t > /tmp/log

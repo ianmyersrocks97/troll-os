@@ -3,10 +3,12 @@
 
 Reads the keyboards directly, so it works when Trollie, GNOME or the AI core hangs. It could never be used to read what
 someone types: the kernel itself is told to hand over four keys and nothing else, and a keyboard that does not accept that
-is not opened. It has its own account, no network and no files, and can say one word to one service: stop."""
+is not opened. It has its own account and no network, and can say one word to one service: stop. When that does not answer it
+leaves a mark, its only file."""
 import array
 import errno
 import fcntl
+import json
 import os
 import select
 import socket
@@ -16,6 +18,7 @@ import time
 from pathlib import Path
 
 SOCK = "/run/troll-stop/sock"
+MARK = Path("/run/troll-stop-keys/STOP")  # safe.KEYS_NOW
 EV_KEY, ESC, META, STOP = 1, 1, (125, 126), 128
 WANTED = (ESC, *META, STOP)
 EVENT = struct.Struct("llHHi")           # struct input_event on 64-bit
@@ -66,18 +69,25 @@ class Keys:
         self.held = {h for h in self.held if h[0] != who}
 
 
-def press(path=SOCK, tries=20):
-    """Say stop until somebody took it. The socket belongs to systemd, so a restart of the service loses nothing."""
+def press(path=SOCK, tries=20, mark=MARK):
+    """Say stop and wait for the answer that it was done. The socket belongs to systemd, so a restart of the service loses
+    nothing. Without an answer the mark is left, and troll-stop-fallback.sh does the work."""
     for _ in range(tries):
         try:
             with socket.socket(socket.AF_UNIX) as s:
-                s.settimeout(1)
+                s.settimeout(3)
                 s.connect(path)
                 s.sendall(b"stop\n")
-                return True
+                if json.loads(s.recv(4096)).get("ended") is True:
+                    return "done"
+        except (OSError, ValueError, AttributeError):
+            pass
+        try:
+            mark.touch()
+            return "left for the fallback"
         except OSError:
             time.sleep(0.25)
-    return False
+    return None
 
 
 def watch(folder=Path("/dev/input"), prepare=(has_our_keys, only_our_keys), said=press):
@@ -117,7 +127,7 @@ def watch(folder=Path("/dev/input"), prepare=(has_our_keys, only_our_keys), said
                 keys.forget(open_.pop(fd))
                 continue
             if keys.feed(open_[fd], raw):
-                print("STOP keys pressed:", "taken" if said() else "nobody took it", flush=True)
+                print("STOP keys pressed:", said() or "nobody took it", flush=True)
 
 
 if __name__ == "__main__":

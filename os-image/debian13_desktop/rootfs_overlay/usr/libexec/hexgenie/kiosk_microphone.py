@@ -1,13 +1,12 @@
 """A single explicit native recording. No DOM handler, auto-listen, audio file or shell."""
 from __future__ import annotations
 
-import os
 import selectors
 import subprocess
 import threading
 import time
 
-from kiosk_contract import HARDWARE_STOP
+from kiosk_contract import HARDWARE_STOP, stop_marked
 
 
 # PipeWire's pw-record sends raw PCM to stdout when the destination is "-".
@@ -27,7 +26,7 @@ def record(finished, closed, allowed, *, seconds=MAX_SECONDS) -> bytes:
     limit = 2 * 16000 * seconds
 
     def cancelled():
-        return closed.is_set() or os.path.lexists(HARDWARE_STOP)
+        return closed.is_set() or stop_marked(HARDWARE_STOP)
 
     if finished.is_set() or cancelled() or not allowed() or finished.is_set() or cancelled():
         raise CaptureError("Speech input is disabled. Type your request instead.")
