@@ -8,6 +8,15 @@ HERE = Path(__file__).resolve().parent
 PAGE = "usr/share/troll-os/gesture-lab.html"
 
 
+def validate_map(guide):
+    groups = guide["groups"]
+    ids = [f"G{n:02}" for n in range(1, 41)]
+    if ("Everywhere" not in groups or len(groups) != 35 or len(guide["functions"]) != 1047
+            or len({f[1] for f in guide["functions"]}) != 1047
+            or any([r[0] for r in rows] != ids or any(len(r) != 6 for r in rows) for rows in groups.values())):
+        raise ValueError("Incomplete gesture map")
+
+
 def assets(repo, cache):
     arena = repo / "scaffold/interface/genesis/arena"
     pins = json.loads((arena / "assets-lock.json").read_bytes())["mediapipe"]
@@ -23,10 +32,7 @@ def assets(repo, cache):
             raise ValueError("Gesture asset digest mismatch " + key)
         blobs[key] = data
     guide = json.loads((HERE / "map.json").read_bytes())
-    ids = [f"G{n:02}" for n in range(1, 41)]
-    if (len(guide["groups"]) != 35 or len({f[1] for f in guide["functions"]}) != 1047
-            or any([r[0] for r in rows] != ids for rows in guide["groups"].values())):
-        raise ValueError("Incomplete gesture map")
+    validate_map(guide)
     script = (HERE / "matcher.js").read_text("utf8") + "\n" + (HERE / "lab.js").read_text("utf8")
     page = (HERE / "index.html").read_text("utf8")
     for key in paths:
