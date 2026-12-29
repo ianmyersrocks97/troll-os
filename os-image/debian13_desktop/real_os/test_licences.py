@@ -47,7 +47,7 @@ class Licences(unittest.TestCase):
             self.assertEqual(self.bad(), [], piece)
             for n in notices:
                 (self.root / n).unlink()
-                self.assertEqual(self.bad(), [f"{piece}: no {n}"])
+                self.assertEqual([b for b in self.bad() if not b.startswith("package ")], [f"{piece}: no {n}"])
                 self.put(n)
             (self.root / one).unlink()
 
@@ -62,6 +62,16 @@ class Licences(unittest.TestCase):
         self.put(d.format("sqlite_vec-0.1.9") + "METADATA", "Name: sqlite-vec\nVersion: 0.1.9\n")
         (self.root / d.format("good-1") / "licenses/LICENSE.txt").unlink()
         self.assertEqual(self.bad(), ["Python package good 1"])
+
+    def test_the_older_python_folders(self):
+        """The packages that came with the base system. Libraries hidden inside one of them are named apart."""
+        site = licences.RUNTIME + "dbos/site/"
+        self.put(site + "yaml/_yaml.so", b"\x7fELF"); self.put(site + "pyyaml-6.dist-info/METADATA", "Name: PyYAML\nVersion: 6\n")
+        self.assertEqual(self.bad(), ["Python package PyYAML 6"])
+        self.put(site + "pyyaml-6.dist-info/licenses/LICENSE")
+        self.assertEqual(self.bad(), [])
+        self.put(licences.RUNTIME + "new/tool.so", b"\x7fELF")
+        self.assertEqual(self.bad(), ["a program or model that nobody named: " + licences.RUNTIME + "new/tool.so"])
 
     def test_a_piece_nobody_named(self):
         self.package("mesa", "/usr/lib/libGL.so.1"); self.put("var/lib/dpkg/diversions", "/usr/lib/libGL.so.1\n/usr/lib/mesa-diverted/libGL.so.1\nglx\n")
