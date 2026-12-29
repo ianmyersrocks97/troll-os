@@ -7,16 +7,18 @@ StartLimitIntervalSec=0
 ExecStart=/usr/libexec/hexgenie/troll-stop-fallback.sh
 Restart=on-failure
 RestartSec=1
-StateDirectory=troll-os
+# What writes STOP down can hang on a broken drive. Then it must not hold up a new start of the part that ends things.
+KillMode=process
 OOMScoreAdjust=-1000
 CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_SETUID CAP_SETGID
 NoNewPrivileges=true
 PrivateNetwork=true
 RestrictAddressFamilies=AF_UNIX
 ProtectSystem=strict
-ReadWritePaths=/var/lib/troll-os /var/lib/hexgenie /sys/fs/cgroup -/run/troll-stop-keys
+# It must start on a drive that cannot be written: no StateDirectory and no PrivateTmp, and a folder that is missing is no fault.
+ReadWritePaths=-/var/lib/troll-os -/var/lib/hexgenie /sys/fs/cgroup -/run/troll-stop-keys
+InaccessiblePaths=-/tmp -/var/tmp
 ProtectHome=true
-PrivateTmp=true
 ProtectKernelModules=true
 RestrictNamespaces=true
 MemoryDenyWriteExecute=true

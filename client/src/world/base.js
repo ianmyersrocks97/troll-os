@@ -6,7 +6,6 @@ import {meshOf} from '../../../scaffold/interface/genesis/arena/yard.mjs'
 import {catalogItem} from '../../../scaffold/interface/genesis/arena/forge/catalog.mjs'
 import {createWorld} from '../../../scaffold/interface/genesis/arena/world.mjs'
 import {createSpellFX, SPELLS} from '../../../scaffold/interface/genesis/arena/spell-fx.mjs'
-import {INK, INK_BLEND, inkUniforms} from '../../../scaffold/interface/genesis/arena/ink.mjs'
 import {createRig, samplePose} from '../../../scaffold/interface/genesis/arena/brawler.mjs'
 import {createBlocks} from './blocks3d.js'
 import {createCrew} from './crew.js'
@@ -64,6 +63,9 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   const offsetVec = V(BASE_ARENA_OFFSET.x, BASE_ARENA_OFFSET.y, BASE_ARENA_OFFSET.z)
   const arenaShared = stage?.shared ?? {uTime: place.time, uDomain: {value: 0}, uDomainColor: {value: new THREE.Color('#9f7bff')}}
   const arenaWorld = createWorld({lean, shared: arenaShared, embed: true, baseCutout: BASE_ARENA_CUTOUT})
+  for (const mesh of arenaWorld.place.children) {
+    if (mesh.userData.arenaBlades) mesh.userData.pixelWind = true
+  }
   arenaWorld.group.position.copy(offsetVec)
   arenaWorld.dawn(0)
   scene.add(arenaWorld.group)
@@ -71,13 +73,13 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   const arenaClock = {time: 0}
   const arenaCamera = stage?.camera ? stage.camera.clone() : new THREE.PerspectiveCamera(72, 16 / 9, 0.1, 700)
   let spellFX = null
-  if (stage?.post && stage?.atlas) {
+  if (!stage?.is2D && stage?.post?.size) {
     const arenaStageShim = {
       scene: arenaWorld.group,
       world: arenaWorld,
       shared: arenaShared,
       post: stage.post,
-      atlas: stage.atlas,
+
       clock: arenaClock,
       camera: arenaCamera,
       lean,
@@ -122,9 +124,12 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   const cityNeon = createCityNeonDressing({THREE, parentGroup: arenaWorld.group, arenaWorld, lean})
   const billboards = createBillboards({THREE, parentGroup: arenaWorld.group, arenaWorld, bytesOf, lean})
   // ---- Cloth: capes on some citizens, banners on towers and lamp posts; everybody who walks into it moves it
-  const cloth = createClothSystem({THREE, scene, glyphs: stage?.post?.glyphSheet, ground: worldGround, lean})
+  const cloth = createClothSystem({THREE, scene, ground: worldGround, lean})
   // ---- Water, mist and clouds: loose symbols; lamps lie mirrored in the water and light the mist
-  for (const w of arenaWorld.waters) w.material = waterBed({THREE, sky: place.skyUniforms, keepUniforms: w.material.uniforms})
+  for (const w of arenaWorld.waters) {
+    w.material = waterBed({THREE, time:place.time, sky: place.skyUniforms, keepUniforms: w.material.uniforms})
+    w.userData.pixelWater = true
+  }
   const air = createPrintedAir({THREE, scene, time: place.time, sky: place.skyUniforms, lean, mist: {},
     pools: arenaWorld.waters.map(w => ({x: w.position.x + offsetVec.x, y: w.position.y + offsetVec.y, z: w.position.z + offsetVec.z, r: w.geometry.parameters.radius}))})
   const lampsNear = [], wet = []
@@ -149,7 +154,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   })
 
   // ---- Skyrim-style Dual First-Person Viewmodel Hands + Doctor Strange Time-Stone Rings (depth-cleared overlay)
-  const viewmodel = createFirstPersonViewmodel({THREE, lean, ink: stage?.post?.glyphSheet ? {uniforms: inkUniforms(stage.post), INK, INK_BLEND} : null, fov: 60, aspect: stage?.camera?.aspect || 16 / 9})
+  const viewmodel = createFirstPersonViewmodel({THREE, lean, fov: 60, aspect: stage?.camera?.aspect || 16 / 9})
   if (GLTFLoader && typeof document !== 'undefined') Promise.resolve().then(() => new GLTFLoader().parseAsync(bytesOf('player-hands'), '')).then(g => viewmodel.wear(g), () => {})   // without the pack he keeps the built hands
   const punchAnim = {combo: 0, lastAt: 0}
   let prevYaw = 0, prevPitch = 0
@@ -201,6 +206,11 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   }
   const lights = Array.from({length: lean ? 1 : 3}, () => { const l = new THREE.PointLight('#ffc27a', 34, 13, 1.7); scene.add(l); return l })
   const metal = new THREE.MeshStandardMaterial({color: '#4a4068', roughness: .45, metalness: .7}), gold = new THREE.MeshStandardMaterial({color: '#e0a93f', roughness: .3, metalness: .85, emissive: '#5a3a08'}), wood = detail(new THREE.MeshStandardMaterial({color: '#a87848', roughness: .85}), {fragment: 'float bd=fract(vIn.y*3.+.5);diffuseColor.rgb*=mix(.4,1.,smoothstep(0.,.1,min(bd,1.-bd)))*(.75+.4*vnoise(vec2(vAt.x*3.+vAt.z*3.,vAt.y*14.)));'})
+  metal.userData.surface = 'Brushed Steel'
+  gold.userData.surface = 'Gold Filigree'
+  gold.userData.detailMask = .65
+  wood.userData.surface = 'Shipping Crate'
+  wood.userData.detailMask = .45
   const box = new THREE.BoxGeometry(1, 1, 1), stick = (g, m, x, y, z, a, b, c) => { const o = new THREE.Mesh(box, m); o.position.set(x, y, z); o.scale.set(a, b, c); g.add(o); return o }
 
   // ---- the vault: twenty crates, as many whole ones as the disk is full
@@ -208,14 +218,14 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   for (let i = 0; i < 20; i++) { const c = stick(vault, wood, (i % 5 - 2) * .95, Math.floor(i / 10) * .92 + .45, -1.9 - Math.floor(i % 10 / 5) * .95, .86, .86, .86); const l = new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({color: '#8f7bd0'})); l.position.copy(c.position); l.scale.copy(c.scale); vault.add(l); crates.push([c, l]) }
   cast(vault)
   // ---- where HIVE's own tasks are worked at
-  const desk = new THREE.Group(); desk.position.set(DESK.x, FLOOR, DESK.z); stick(desk, metal, 0, .45, 0, 1.5, .9, 1); const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.42), new THREE.MeshStandardMaterial({color: '#6ff0da', emissive: '#6ff0da', emissiveIntensity: 1.6, roughness: .2})); gem.position.y = 1.7; desk.add(gem); cast(desk); scene.add(desk)
+  const desk = new THREE.Group(); desk.position.set(DESK.x, FLOOR, DESK.z); stick(desk, metal, 0, .45, 0, 1.5, .9, 1); const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.42), new THREE.MeshStandardMaterial({color: '#6ff0da', emissive: '#6ff0da', emissiveIntensity: 1.6, roughness: .2})); gem.position.y = 1.7; gem.userData.preserveTexture = true; desk.add(gem); cast(desk); scene.add(desk)
 
   // ---- portals
   const portals = new Map(), sheet = new THREE.PlaneGeometry(1.9, 2.9)
   function portal(god) {
     const {x, z, facing} = templeSite(god), m = new THREE.Mesh(sheet, new THREE.ShaderMaterial({side: THREE.DoubleSide, uniforms: {c: {value: new THREE.Color(colourOf(god))}, t: place.time}, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: 'varying vec2 u;uniform vec3 c;uniform float t;void main(){vec2 p=(u-.5)*vec2(1.,1.5);float r=length(p),a=atan(p.y,p.x);float s=sin(a*3.+r*22.-t*3.)*.5+.5;gl_FragColor=vec4(mix(c*.25,c*2.2,pow(s,3.)*smoothstep(.75,.05,r))+c*smoothstep(.1,.0,r),1.);}'}))
-    m.position.set(x + .5, FLOOR + 1.45, z + .5); m.rotation.y = Math.atan2(facing[0], facing[1]); m.userData.portal = god; scene.add(m)
+    m.position.set(x + .5, FLOOR + 1.45, z + .5); m.rotation.y = Math.atan2(facing[0], facing[1]); m.userData.portal = god; m.userData.preserveTexture = true; scene.add(m)
     portals.set(god, m)
   }
   // ---- things from the workshop

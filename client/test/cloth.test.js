@@ -1,7 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createClothSim, clothCell, CLOTH_CELL_PX} from '../src/world/sandbox/cloth.js'
-import {REALM_PRESS_FRAGMENT, CLOTH_ALPHA, CLOTH_ALPHA_MIN, ASCII_MATERIAL_ROWS} from '../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
+import {join} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import {createClothSim, createClothSystem} from '../src/world/sandbox/cloth.js'
+import {resolveMaterial} from '../../scaffold/interface/genesis/arena/ascii/semantic.mjs'
+
+const threePath = join(process.env.CITY_ROOT || 'D:/hive-work/city-pin-b42edd3', 'node_modules/three/build/three.module.js')
+const THREE = await import(pathToFileURL(threePath).href)
 
 const hung = () => {
   const s = createClothSim({cols: 11, rows: 15, width: 1.4, height: 3})
@@ -39,15 +44,22 @@ test('nobody stands inside the cloth and a respawn does not tear it across the c
   s.step([0, 0, 0], [])
   assert.ok(hem(s, 0) > 79)
 })
-test('printed characters stay inside their size band at every distance and finer than the near world', () => {
-  for (let d = 1; d < 48; d *= 1.07) {
-    const {cell, blend} = clothCell(d, 700), px = cell * 700 / d
-    assert.ok(px <= CLOTH_CELL_PX + 1e-6 && px > CLOTH_CELL_PX / Math.SQRT2 - 1e-6, d + 'm ' + px)
-    assert.ok(blend >= 0 && blend <= 1)
-    assert.ok(8 * 11 / (px * px * .62) > 2.8)
-  }
-})
-test('the mark of printed cloth lies above every other material and is passed through', () => {
-  assert.ok(ASCII_MATERIAL_ROWS.every(r => r.alpha < CLOTH_ALPHA_MIN) && CLOTH_ALPHA > CLOTH_ALPHA_MIN)
-  assert.match(REALM_PRESS_FRAGMENT, /ownMark>1\.60/)
+test('a banner is normally lit with stable woven UVs and a shared canvas profile', () => {
+  const scene = new THREE.Scene(), cloth = createClothSystem({THREE, scene, lean: true})
+  const {mesh} = cloth.addBanner({x: 1, y: 4, z: 2})
+  const eye = new THREE.Vector3(1, 2, -3)
+  cloth.update(.03, eye)
+  assert.equal(mesh.material.isMeshLambertMaterial, true)
+  assert.equal(mesh.material.map, null)
+  assert.equal(mesh.material.uniforms, undefined)
+  assert.equal(resolveMaterial(mesh), 150)
+  assert.equal(mesh.userData.semanticUV, true)
+  const uv = mesh.geometry.attributes.uv.array.slice()
+  const vertices = mesh.geometry.attributes.position.array.slice()
+  cloth.impulse(new THREE.Vector3(1, 2, 1))
+  for (let i = 0; i < 10; i++) cloth.update(.03, eye)
+  assert.deepEqual(mesh.geometry.attributes.uv.array, uv)
+  assert.notDeepEqual(mesh.geometry.attributes.position.array, vertices)
+  cloth.dispose()
+  assert.equal(scene.children.length, 0)
 })

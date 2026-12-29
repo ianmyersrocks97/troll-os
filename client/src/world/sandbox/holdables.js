@@ -1,7 +1,6 @@
 // Small things that lie about where he walks, and what his hands do with them: take, carry, throw, catch, pinch, twist.
 // Nothing is kept or saved. What goes missing comes home by itself. Sizes are real, in metres; the long axis of a thing is its y.
 import {applyAsciiKeyLight} from './myr5-shading.js'
-import {printBody} from './printed-body.js'
 import {furnish} from './toys.js'
 import {pickTarget} from '../../input/combatTracker.js'
 import {createGrip, throwSpeed} from '../../input/handGrip.js'
@@ -55,13 +54,16 @@ export function fall(b, dt, floor, wall) {
 
 export function createHoldables({THREE, scene, room, ground, lean = false, camera = null, viewmodel = null, clear = () => 1, onSound = () => {}, calm = () => false}) {
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), q1 = new THREE.Quaternion(), v1 = V(), UP = V(0, 1, 0)
-  const paint = (colour, {metal = false, glow = 0, cell, painted = false} = {}) => {
+  const paint = (colour, {metal = false, glow = 0, painted = false} = {}) => {
     const m = applyAsciiKeyLight(new THREE.MeshStandardMaterial({color: painted ? '#fff' : colour, vertexColors: painted, roughness: metal ? .3 : .6, metalness: metal ? .6 : .05, emissive: colour, emissiveIntensity: glow}), .5)
     m.userData.glow = glow
-    return printBody(m, {skin: 1, lean, ...(cell && {cellPx: cell})})
+    if (painted) m.userData.preserveTexture = true
+    return m
   }
   const inYard = (x, z) => x >= 0 && x < 64 && z >= 0 && z < 64, bare = (x, z, y) => inYard(x, z) ? room.top(x, z, y + .1) : ground(x, z)
   const stands = [], things = [], stone = paint('#8b7f9c', {cell: 8}), box = (x, y, z) => new THREE.BoxGeometry(x, y, z)       // real sizes: symbols are printed in the thing's own metres
+  stone.userData.surface = 'Ashlar Cut Stone Wall'
+  stone.userData.detailMask = .4
   /** The ground, or the table top for what is above it. */
   const floor = (x, z, y) => { for (const s of stands) if (!s.post && y > s.y + s.tall - .03 && Math.abs(x - s.x) < s.half && Math.abs(z - s.z) < s.half) return s.y + s.tall; return bare(x, z, y) }
   const wall = (a, b) => {

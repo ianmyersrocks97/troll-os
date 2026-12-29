@@ -1,6 +1,10 @@
 // The World Tree: three zoom levels over one real queue. Level 0 the tree, level 1 a god's realm, level 2 the wire. The base is where he lives.
 /* global forgeWorkerSource */
 import {THREE, SUN, createStage} from './stage.js'
+import {createSuite} from './suite/index.js'
+import {embeddedVisionFiles} from './suite/camera.js'
+import {installSuiteControls} from './suite/controls.js'
+import {createGoreFunction} from './suite/gore-host.js'
 import {GLTFLoader} from 'spatial-loader'
 import {createTitans} from '../../../scaffold/interface/genesis/arena/titan.mjs'
 import {openStore} from '../../../scaffold/interface/genesis/arena/forge/store.mjs'
@@ -13,7 +17,7 @@ import {createTree, SEATS} from './tree.js'
 import {createRealm} from './realm.js'
 import {THEMES, THEME_IDS, nextTheme, normalizeTheme, readSavedTheme, saveTheme} from './themes.js'
 import {GAME_LOOKS, LOOK_GROUPS, LOOK_IDS, getLook, normalizeLookId, nextLookId, isNativeAsciiLook, clampLookAmt, clampLookSize, defaultLookSize, readSavedLook, saveLook} from '../../../scaffold/interface/genesis/arena/materials/lbf-looks.mjs'
-import {setPrintMode} from './sandbox/printed-body.js'
+
 import {ZONES, ZONE_BY_ID, stagesOf} from './zones.js'
 import {createBase, STARS, BASE_WORLD_SPOTS, BASE_SPELL_LOADOUT, SKY_SPELL, BIOME_ORDER, getBiomeSpec, heatForSpell, formatWantedStars} from './base.js'
 import {createPlayer} from './player.js'
@@ -40,13 +44,14 @@ const COPY = 'hexgenie-world', BAG = BLOCKS.map((b, i) => [b, i]).filter(([b]) =
 const local = {get() { try { return JSON.parse(localStorage.getItem(COPY)) } catch { return null } }, set(v) { try { localStorage.setItem(COPY, JSON.stringify(v)); return true } catch { return false } }}
 
 async function start() {
-  const canvas = $('view'), stage = await createStage({canvas, onFrame: frame, onLost: (lost, info) => {
+  const stage = await createStage({canvas: $('view'), onFrame: frame, onLost: (lost, info) => {
     if (lost) {
       panels?.say(info?.voluntary ? 'Graphics context released for workstation compute. Saved world unchanged.' : 'The graphics card was taken away. The work goes on; the picture comes back by itself.')
     } else {
       panels?.say('The picture is back.')
     }
   }})
+  const canvas = $('view')
   const {camera, lean} = stage, store = await openStore(globalThis.indexedDB, 'hexgenie-world'), sound = createSound(), acoustics = createRoomAcoustics()
   acoustics.on = sound.on
   let panels = null, genie = null, meter = '', computeNote = 'Full 3D active. GPU changes only happen when you press a button here.', level = 'tree', T = null, mode = null, handle = null, warp = 0, last = null, shot = null, block = 0, hearts = STARS, hurtAt = 0, pulse = 0, strikeAt = 0, bossArmed = true, tags = [], tagT = 0, readT = 0, realmFocusT = 0, cameraOn = false, cameraNote = 'Your head leans and circles, your fists strike. No picture leaves this page.', body = null, bodyAt = 0, faceless = 0, quake = 0
@@ -54,7 +59,7 @@ async function start() {
 
   // ---------------------------------------------------------------- the room and where it is kept
   const room = createRoom(null, done => { base?.changed(done.command); keeper.touched() })
-  let base = null
+  let base = null, suite = null, suiteControls = null, suiteCamera = false, gore = null
   const link = createLink({onOpen: open => { if (open && handle) keeper.reconcile() }, onData: data => { last = data; T = data?.gpu ? data : null; if (handle) tide() }})
   const file = () => { room.player = level === 'base' || player?.moved ? player.state() : room.player; return room.state() }
   const keeper = createKeeper({room, file, link, local,
@@ -247,8 +252,9 @@ async function start() {
     meter(source) { change({cmd: 'pin.put', id: 'pin-' + Date.now().toString(36), widget: 'dial', source, title: METER[source][0], body: '', ...pinAt()}, 'player'); panels.say('Pinned in your base.') },
     download() { const a = el('a', {href: URL.createObjectURL(new Blob([JSON.stringify(file())], {type: 'application/json'})), download: 'boxworld_state.json'}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) },
     upload() { const i = el('input', {type: 'file', accept: '.json,application/json', onchange: async () => { try { const s = JSON.parse(await i.files[0].text()), test = createRoom(s); if (test.damaged || s?.version !== 1) throw 0; keeper.replace(s); panels.say('Your base is the one from the file.') } catch { panels.say('That file is not a base. Nothing was changed.') } }}); i.click() },
-    async camera(on) {
-      if (!on) { cam.stop(); cameraOn = false; body = null; head.lost(); panels.paint(); return }
+    async camera(on, fromSuite = false) {
+      suiteCamera = on && fromSuite
+      if (!on) { cam.stop(); gore?.release(); suite?.landmarks(null,performance.now()); cameraOn = false; body = null; head.lost(); panels.paint(); return }
       faceless = 0
       try { if (await cam.start()) { cameraOn = true; cameraNote = cam.head ? 'On. Hold an open palm for 0.6 s to centre your head.' : 'On: fists, guard and palm. ' + NO_FACE } } catch (e) { cameraOn = false; cameraNote = e.name === 'NotAllowedError' ? 'The browser was not allowed to use the camera.' : e.name === 'NotFoundError' ? 'There is no camera on this PC.' : e.message }
       panels.paint()
@@ -272,8 +278,16 @@ async function start() {
     look: id => setLook(id),
     lookStep: delta => cycleLook(delta),
     lookTune: opts => setLook(lookId, {...opts, silent: true}),
-    lookReset: () => setLook(lookId, {amt: 1, size: defaultLookSize(lookId), silent: true}),
-    lookKeepPrint(on) { lookKeepPrint = Boolean(on); syncPostAscii(); if (panels?.open === 'looks') panels.paint() },
+    lookReset() {
+      if (lookId === 'ascii') { structuralMix = 1; glyphWidth = null; saveSymbols() }
+      setLook(lookId, {amt: 1, size: defaultLookSize(lookId), silent: true})
+    },
+    patternMix(value) {
+      if (Number.isFinite(value)) structuralMix = Math.max(0,Math.min(value,1))
+      saveSymbols()
+      syncPostAscii()
+    },
+    boxLook(mode) { if(level==='base') suiteControls?.configure({mode}) },
     chat(v) { genie.setChat(v) },
     stopAll() { jobs.stopAll(); jobs.stopHive().then(() => panels.say('Everything open was stopped.'), e => panels.say('This page’s jobs were stopped. HIVE did not answer: ' + e.message)) },
     async computeTier(next) {
@@ -304,7 +318,7 @@ async function start() {
   }
   const menus = createBlobMenuRegistry({act, open: name => panels.show(name), get: () => ({
     level, theme, themes: THEME_IDS.map(id => ({id, label: THEMES[id].label})), realmName: nameOf(realm?.god ?? panels.state.god), biomes: BIOME_ORDER.map(id => ({id, name: getBiomeSpec(id).name})), biome: base.biomeId, night: base.isNight,
-    stars: base.gtaMonsters.stars, mobs: base.gtaMonsters.count, wanted: formatWantedStars(base.gtaMonsters.stars), building: buildMode, ascii: lookId === 'ascii' && (level === 'realm' ? realm.getAsciiSettings().asciiEnabled : worldAsciiOn), lookId, lookName: getLook(lookId).name, lookAmt, lookSize, lookKeepPrint, looks: GAME_LOOKS, lookGroups: LOOK_GROUPS, chat: genie.chat, is2D: Boolean(stage.is2D), viewMode: stage.viewMode ?? 'fp25d'})})
+    stars: base.gtaMonsters.stars, mobs: base.gtaMonsters.count, wanted: formatWantedStars(base.gtaMonsters.stars), building: buildMode, ascii: lookId === 'ascii' && (level === 'realm' ? realm.getAsciiSettings().asciiEnabled : worldAsciiOn), lookId, lookName: activeLookName(), lookAmt, lookSize, boxLooks:level==='base' && suite ? boxLooks : null, structuralMix, looks: GAME_LOOKS, lookGroups: LOOK_GROUPS, chat: genie.chat, is2D: Boolean(stage.is2D), viewMode: stage.viewMode ?? 'fp25d'})})
   genie = createGenie({place: 'tree', menu: {title: 'World Tree', own: () => menus.page('genie').groups[0].items, stop: act.stopAll, live: !!readCoordinatorMeta()}, live: $('say'), lean, about: () => meter, spot: stage.is2D ? {side: 'right', get k() { return level === 'base' ? .4 : .88 }} : null,
     onPoke(page) { sound.wake(); genie.react('poke'); panels.toggle(page ?? 'genie') }, onRing: on => panels.ring(on), rect: () => $('side').getBoundingClientRect(),
     busy: () => level === 'base' && (gate.mode === 'COMBAT' || base.gtaMonsters.count > 0),
@@ -328,30 +342,87 @@ async function start() {
     stages = await hive.showStages().then(r => r.stages, () => [])
     if (JSON.stringify(stages) !== was && panels.open === 'zones') panels.paint()
   }
-  panels = createPanels({act, jobs, genie, menus, get: () => ({stages, meter, theme, lookId, lookName: getLook(lookId).name, lookAmt, lookSize, lookKeepPrint, computeTier: stage.tier ?? 'full', computeNote, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
+  panels = createPanels({act, jobs, genie, menus, get: () => ({stages, meter, theme, lookId, lookName: activeLookName(), lookAmt, lookSize, boxLooks:level==='base' && suite ? boxLooks : null, structuralMix, is2D: Boolean(stage.is2D), computeTier: stage.tier ?? 'full', computeNote, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
 
   // ---------------------------------------------------------------- places
   const savedLook = readSavedLook(globalThis.localStorage)
-  let lookId = savedLook.id, lookAmt = savedLook.amt, lookSize = savedLook.size, lastFilterLook = isNativeAsciiLook(lookId) ? 'anime_cel' : lookId, lookKeepPrint = false
+  let lookId = savedLook.id, lookAmt = savedLook.amt, lookSize = savedLook.size, lastFilterLook = isNativeAsciiLook(lookId) ? 'anime_cel' : lookId
   let worldAsciiOn = lookId !== 'engraved', spellMode = false, buildMode = false, selectedSpell = 0
+  const symbolKey = 'hexgenie-worldtree-symbols'
+  let structuralMix = 1, glyphWidth = null
+  try {
+    const prefs = JSON.parse(localStorage.getItem(symbolKey))
+    if (Number.isFinite(prefs?.structuralMix)) structuralMix = Math.min(1,Math.max(0,prefs.structuralMix))
+    if (Number.isInteger(prefs?.glyphWidth)) glyphWidth = Math.min(9,Math.max(5,prefs.glyphWidth))
+  } catch { /* Offline file storage can be unavailable. */ }
+  function saveSymbols() {
+    try { localStorage.setItem(symbolKey, JSON.stringify({structuralMix,glyphWidth})) } catch { /* session only */ }
+  }
+  function asciiTuning() {
+    return glyphWidth ? {structuralMix,cellWidth:glyphWidth,cellHeight:Math.round(glyphWidth*1.5)} : {structuralMix}
+  }
+  const boxLooks = [['standard','Standard'],['ascii','ASCII Multi-Scale'],['paper','Ripped Paper'],['pixel','3D Pixel Art'],['hybrid','Hybrid Mask']]
+  const effectsKey='troll-os-box-effects-v1'
+  const tuningKeys=['pixelHeight','supersample','featureStrength','texels','celBands','pixelPalette','dither','orthoSnap','cloudShadowStrength']
+  let boxMode=null
+  function activeLookName() {
+    return (level==='base' && boxMode && boxLooks.find(([id])=>id===boxMode)?.[1]) || getLook(lookId).name
+  }
+  function storeEffects() {
+    if(!suite) return
+    const st=suite.state
+    const tuning=Object.fromEntries(tuningKeys.map(k=>[k,st[k]]))
+    try {
+      localStorage.setItem(effectsKey,JSON.stringify({...tuning,mode:boxMode,
+        glyphOverrides:st.glyphOverrides,hybridLayers:st.hybridLayers}))
+    } catch { /* Session-only if storage is blocked. */ }
+  }
+  function restoreEffects() {
+    let st
+    try { st=JSON.parse(localStorage.getItem(effectsKey)) } catch { return }
+    if(!st || typeof st!=='object') return
+    // Only visual settings persist. A reload cannot grant camera access or
+    // trigger a spell, an impact, or an action from the saved world.
+    suite.configure(Object.fromEntries(tuningKeys.filter(k=>Object.hasOwn(st,k)).map(k=>[k,st[k]])))
+    for(const [row,edit] of Object.entries(st.glyphOverrides ?? {}).slice(0,300))
+      suite.configure({glyphOverride:{row:Number(row),scale:edit?.scale,density:edit?.density}})
+    for(const [row,layer] of Object.entries(st.hybridLayers ?? {}).slice(0,300))
+      suite.configure({hybridLayer:{row:Number(row),layer}})
+    if(['standard','paper','pixel','ascii','hybrid'].includes(st.mode) && lookId===hostLook(st.mode)) {
+      boxMode=st.mode
+      suite.configure({mode:boxMode})
+    }
+  }
+  function hostLook(mode) { return mode==='ascii' || mode==='hybrid' ? 'ascii' : 'original' }
+  function leaveBoxMode() {
+    if(!suite || !boxMode) return
+    boxMode=null
+    suite.configure({mode:'standard'})
+    storeEffects()
+  }
   function syncPostAscii() {
-    const native = isNativeAsciiLook(lookId)
-    setPrintMode(native || lookKeepPrint)
+    genie?.setSymbolsEnabled?.(lookId==='ascii' || lookId==='engraved')
     stage.post?.setLook?.({id: lookId, amt: lookAmt, size: lookSize})
     if (!stage.post?.setRealmAscii) return
     const asciiActive = lookId === 'ascii' && worldAsciiOn
     if (level === 'realm') {
       const s = realm.getAsciiSettings()
-      stage.post.setRealmAscii({...s, enabled: s.enabled && asciiActive})
+      stage.post.setRealmAscii({...s, ...asciiTuning(), enabled: s.enabled && asciiActive})
     } else if (level === 'tree') {
       const s = tree.setAsciiMode(asciiActive)
-      stage.post.setRealmAscii(s)
+      stage.post.setRealmAscii({...s, ...asciiTuning()})
     } else {
       const s = base.getAsciiSettings()
-      stage.post.setRealmAscii({...s, enabled: asciiActive})
+      stage.post.setRealmAscii({...s, ...asciiTuning(), enabled: asciiActive})
+    }
+    if (suite && level === 'base') {
+      suite.configure({mode:boxMode ?? (asciiActive?'ascii':'standard'),structuralMix,
+        cell:stage.post.getRealmAscii().cellWidth})
+      suiteControls?.sync()
     }
   }
-  function setLook(id, {amt, size, silent = false} = {}) {
+  function setLook(id, {amt, size, silent = false, fromEffects = false} = {}) {
+    if(!fromEffects && (id!==lookId || !silent)) leaveBoxMode()
     const prevId = lookId
     lookId = normalizeLookId(id)
     if (amt !== undefined) lookAmt = clampLookAmt(amt)
@@ -375,17 +446,18 @@ async function start() {
   }
   /** Symbols, or the engraved press. A realm keeps its own choice. */
   function setPrint(on) {
+    leaveBoxMode()
     lookId = on ? 'ascii' : 'engraved'
     saveLook(globalThis.localStorage, {id: lookId, amt: lookAmt, size: lookSize})
     if (level === 'realm') {
       const s = realm.setAsciiMode(on)
       worldAsciiOn = true
       syncPostAscii()
-      panels.say(s.diving ? (s.asciiEnabled ? 'Realm ASCII preference on (active after leaving slab view).' : 'Engraved press preference on (active after leaving slab view).') : (s.enabled ? 'High-contrast 6×9 ASCII enabled.' : 'Engraved press mode enabled.'), 2000)
+      panels.say(s.diving ? (s.asciiEnabled ? 'Realm ASCII preference on (active after leaving slab view).' : 'Engraved press preference on (active after leaving slab view).') : (s.enabled ? 'Symbols enabled.' : 'Engraved press mode enabled.'), 2000)
     } else {
       worldAsciiOn = on
       syncPostAscii()
-      panels.say(on ? 'High-contrast 6×9 ASCII enabled.' : 'Engraved press mode enabled.', 2000)
+      panels.say(on ? 'Symbols enabled.' : 'Engraved press mode enabled.', 2000)
     }
     genie.ring.fresh()
   }
@@ -409,10 +481,14 @@ async function start() {
     return cells.length
   }
   tree = createTree({lean, initialTheme: theme, onLoaded() { stage.settle() }})
-  realm = createRealm({lean, initialTheme: theme, onAsciiChange(opts) { if (level === 'realm') stage.post?.setRealmAscii?.({...opts, enabled: opts.enabled && lookId === 'ascii' && worldAsciiOn}) }})
+  realm = createRealm({lean, initialTheme: theme, onAsciiChange(opts) { if (level === 'realm') stage.post?.setRealmAscii?.({...opts, ...asciiTuning(), enabled: opts.enabled && lookId === 'ascii' && worldAsciiOn}) }})
   base = createBase({
     lean, room, onState: step, stage,
     onSpellHit(h) {
+      if (level === 'base') {
+        suite?.impact(h.at, 'spell')
+        gore?.strike(h.at)
+      }
       destroyVoxelsInBlast(h.at, Math.min(5.5, (h.r || 4) * 0.6))
       if (h.force > 0) sound.play(h.force > 14 ? 'slam' : 'hit')
     },
@@ -444,6 +520,7 @@ async function start() {
   let bite = 0, own3 = 72, slowed = 1
   /** The fist is there: everything stands still for three frames, the head goes along with it. side: -1 left hand. */
   function impact(side, power = 1) {
+    if (power > 1) suite?.impact(null, 'heavy')
     bite = Math.max(bite, HITSTOP * power); base.viewmodel.hold(HITSTOP * power)
     if (!still3()) { kick.roll = -side * .024 * power; kick.pitch = .014 * power; kick.fov = 3 * power }
   }
@@ -544,6 +621,9 @@ async function start() {
       }
       // A hit is seen and heard when the fist is there, not when the key goes down.
       if (['hit', 'boom', 'block'].includes(name) && !o?.shown) { waiting.push(() => skyShow(name, at, {...o, shown: true})); return }
+      if (name === 'block') suite?.impact(at, 'parry')
+      if (name === 'boom') suite?.impact(at, 'heavy')
+      if (name === 'vanish' && o?.departed) suite?.afterStep(o.departed, player.p)
       base.skyFx(name, at, o)
       if (SKY_SOUND[name]) sound.play(SKY_SOUND[name])
       if (['boom', 'crater', 'knock', 'beam'].includes(name)) quake = Math.max(quake, .55)
@@ -581,10 +661,86 @@ async function start() {
     if (bot.state === 'REPORT') { j.told = true; panels.receipt(j) }
     if (bot.state === 'BLOCKED') sound.play('hit')
   }
-  const cam = createCombatCamera({files: models(), onEnd: e => { cameraOn = false; body = null; head.lost(); cameraNote = e?.message ?? 'The camera stopped.'; panels.say(cameraNote); if (panels.open === 'menu') panels.paint() }, onBody: seeBody})
+  const cam = createCombatCamera({offlineFiles: embeddedVisionFiles(['module','loader','wasm','hand','pose','face']), onHand: (points,ms) => {
+    if (level === 'base' && !sky.on && !hold.holds('right')) suite?.landmarks(points,ms)
+  }, onEnd: e => { cameraOn = suiteCamera = false; gore?.release(); suite?.landmarks(null,performance.now()); body = null; head.lost(); cameraNote = e?.message ?? 'The camera stopped.'; panels.say(cameraNote); if (panels.open === 'menu') panels.paint() }, onBody: seeBody})
+  // Keep the normal world, save format, 2D engine and combat controls intact
+  // until the player switches on a specific module in Box World.
+  if (!stage.is2D) {
+    gore = createGoreFunction({THREE,scene:base.scene,camera,renderer:stage.renderer,lean,
+      prepareScene:stage.post.prepareScene,
+      transport:link.gore,
+      ground(x,z) {
+        if(x<0 || x>=64 || z<0 || z>=64)return base.worldGround(x,z)
+        const cx=Math.floor(x),cz=Math.floor(z)
+        for(let y=Math.min(19,Math.floor(player.p.y+.35));y>=0;y--)if(room.solid(cx,y,cz))return y+1
+        return player.p.y
+      },
+      changed:()=>suiteControls?.syncGore(),
+      onStop(){if(suiteCamera && !suite?.enabled.build && !suite?.enabled.spells)act.camera(false)}
+    })
+    suite = createSuite({THREE, scene:base.scene, camera, renderer:stage.renderer, lean, depthRange:48, glyphs:stage.post.glyphs,
+      reduced:still3(), onChange:msg=>suiteControls?.say(msg),
+      onStrike:point=>gore.strike(point),
+      move(to) {
+        if (sky.on || level !== 'base') return false
+        player.put({...to, yaw:player.yaw, pitch:player.pitch})
+        camera.position.copy(player.p)
+        camera.position.y += 1.6
+        return true
+      }})
+    restoreEffects()
+    suiteControls = installSuiteControls({suite, canvas, gore, hostSymbols:true, cameraStatus:()=>cameraOn,
+      onToggle(flags,changes) {
+        if (suiteCamera && !flags.build && !flags.spells && !gore.active) act.camera(false)
+        if(changes.mode) {
+          boxMode=changes.mode
+          setLook(hostLook(boxMode),{silent:true,fromEffects:true})
+          storeEffects()
+          return
+        }
+        if(changes.glyphOverride || changes.hybridLayer || changes.resetGlyph!==undefined ||
+          tuningKeys.some(k=>k in changes)) storeEffects()
+        if ('cell' in changes) glyphWidth = suite.state.cell
+        if ('structuralMix' in changes) structuralMix = suite.state.structuralMix
+        if ('ascii' in changes) {
+          structuralMix = flags.ascii ? (structuralMix || 1) : 0
+        }
+        if ('ascii' in changes || 'structuralMix' in changes || 'cell' in changes) {
+          saveSymbols()
+          if (flags.ascii && lookId !== 'ascii') return setLook('ascii')
+          syncPostAscii()
+        }
+      },
+      async cameraToggle() {
+        const start = !cameraOn
+        await act.camera(start, true)
+        if (!cameraOn) suiteCamera = false
+        suiteControls.say(cameraOn ? 'Hand tracking on' : start ? cameraNote : 'Camera off')
+      },
+      step() {
+        if (sky.on || level !== 'base') return false
+        const next = new THREE.Vector3(), b = base.worldBounds
+        for (let distance=5;distance>=1;distance-=.5) {
+          next.copy(player.p).addScaledVector(player.forward,distance)
+          if (next.x<=b.minX+1 || next.x>=b.maxX-1 || next.z<=b.minZ+1 || next.z>=b.maxZ-1) continue
+          const x = Math.floor(next.x), z = Math.floor(next.z)
+          if (x>=0 && x<64 && z>=0 && z<64) {
+            let floor = Math.min(19,Math.floor(player.p.y+1))
+            while (floor>=0 && !room.solid(x,floor,z)) floor--
+            if (floor<0 || room.solid(x,floor+1,z) || room.solid(x,floor+2,z)) continue
+            next.y = floor+1
+          } else next.y = base.worldGround(next.x,next.z)
+          return suite.flashStep(next,player.p)
+        }
+        return false
+      }})
+    suiteControls.visible = false
+  }
   /** Everything the page does with one look of the camera. */
   function seeBody(b, t, fresh) {
       const dt = Math.min(.2, t - bodyAt); bodyAt = t; body = b; b.speeds = [...fists(b.wrists, fresh, t), 0]
+      if (gore?.active) gore.hands(level==='base' && !sky.on ? b : null)
       if (b.matrix) { faceless = 0; head.see(b.matrix); b.speeds[2] = nod({x: b.matrix[12] / 100, y: b.matrix[13] / 100, z: b.matrix[14] / 100}, t) }
       // Out of the picture: a quarter of a second of patience, then the head is back in the middle and nothing goes on turning.
       else { nod(null, t); if (cam.head && (faceless += dt) > .25) head.lost() }
@@ -601,6 +757,16 @@ async function start() {
     if (to === 'tree' && god) tree.look(god); else if (to === 'tree') tree.whole()
     if (to !== 'tree') { tree.clearHover?.(); canvas.style.cursor = '' }
     level = to; if (was !== to) warp = 1
+    if (suiteControls) {
+      suiteControls.visible = to === 'base'
+      stage.spellcraft = to === 'base' ? suite : null
+      stage.gore = to === 'base' ? gore : null
+      if (to !== 'base') {
+        gore.stop()
+        suite.landmarks(null,performance.now())
+        if (suiteCamera) act.camera(false)
+      }
+    }
     stage.show({tree: tree.scene, realm: realm.scene, base: base.scene}[to]); foes.show(to === 'base')
     base.viewmodel.visible = to === 'base'
     syncPostAscii()
@@ -649,6 +815,11 @@ async function start() {
 
   // ---------------------------------------------------------------- hands
   const aimed = () => base.look(camera, 5)
+  function practiceTarget(limit=3.5) {
+    if(!gore?.active || level!=='base' || sky.on)return null
+    const voxel=aimBlock(limit)
+    return gore.aim(Math.min(limit,voxel?.t ?? limit))
+  }
   let punchAt = 0
   function punchAction() {
     const now = performance.now()
@@ -658,12 +829,18 @@ async function start() {
     if (film.cancel()) return {hit: false}
     if (stage.is2D) stage.triggerAction('punch')
     const combo = base.swing(() => landed(combo))
-    return {hit: base.hasPunchTarget(player.eye, player.forward), combo}
+    return {hit: !!practiceTarget() || base.hasPunchTarget(player.eye, player.forward), combo}
   }
   /** His fist is out: a glitch or the Kraken first, then whoever stands before him. */
   function landed(combo) {
     if (level !== 'base') return
     const side = combo === 2 ? -1 : 1, t = player.target, f = t ? new THREE.Vector3(t.x - player.eye.x, t.y - player.eye.y, t.z - player.eye.z).normalize() : player.forward
+    if(practiceTarget()) {
+      gore.action(combo>=3?'gib':'splatter')
+      impact(side,combo>=3?1.6:1)
+      sound.play(combo>=3?'slam':'hit')
+      return
+    }
     if (foes.strike(player.eye, f)) { impact(side); sound.play('hit'); genie.react('punch'); return }
     const res = base.punch(player.eye, player.forward)
     if (res.hit) {
@@ -692,11 +869,11 @@ async function start() {
     const from = player.eye.clone().addScaledVector(player.forward, 0.9)
     from.y -= 0.25
     const hitVoxel = aimBlock(36)
-    let at
+    let at=practiceTarget(36)
     if (sky.on && sky.lock) at = new THREE.Vector3(sky.lock.x, sky.lock.y + (sky.lock.arch?.height ?? 0) * .5, sky.lock.z)
-    else if (hitVoxel) {
+    else if (!at && hitVoxel) {
       at = new THREE.Vector3(hitVoxel.x + 0.5, hitVoxel.y + 0.5, hitVoxel.z + 0.5)
-    } else {
+    } else if (!at) {
       const dist = 22
       at = player.eye.clone().addScaledVector(player.forward, dist)
       const gy = base.worldGround(at.x, at.z)
@@ -720,7 +897,9 @@ async function start() {
     if (!s) return
     if (level !== 'base') go('base')
     setFlight(false)
+    const departed = player.p.clone()
     player.put(s)
+    suite?.afterStep(departed,player.p)
     panels.say(`${s.name}: walk freely between Homestead, Troll City & Townie Meadow.`, 2400)
     genie.react('travel', {topic: spotKey})
   }
@@ -826,6 +1005,8 @@ async function start() {
     return player.aim(far, effectiveViewYaw(player.yaw, stage.viewMode))
   }
   function hit() {
+    if (!sky.on && suite?.enabled.build) return suite.wizard.place()
+    if (!sky.on && suite?.enabled.spells) return suiteControls.run('charge')
     if (spellMode) return castCurrentSpell()
     if (sky.on) return skyAttack()
     if (gate.mode === 'COMBAT' || foes.near(player.p) && foes.list().length) return strike()
@@ -839,6 +1020,7 @@ async function start() {
     change({cmd: 'block.set', x: s.x, y: s.y, z: s.z, block: null}, 'player'); base.burst(new THREE.Vector3(s.x + .5, s.y + .5, s.z + .5), BLOCKS[id].colour, 14, 1.8); sound.play('tick'); genie.react('crack')
   }
   function put() {
+    if (!sky.on && suite?.enabled.build) return suiteControls.run('restyle')
     if (sky.on) { heavy = true; return }
     if (gate.mode === 'COMBAT') return
     if (!buildMode) {
@@ -875,6 +1057,7 @@ async function start() {
       if (ent.kind === 'thing') { const t = room.lists.things.find(t => t.id === ent.id); if (t) panels.say(`${catalogItem(t.item).name}. R takes it away.`, 2000) }
       return
     }
+    if(practiceTarget())return gore.action('slice')
     const o = aimed(), near = hold.near
     if (near && (!o || near.t < o.t)) return hold.press()
     if (!o) hold.press()                                           // too early for a thing that is on its way
@@ -903,6 +1086,9 @@ async function start() {
   /** The guard key, or both fists over the shoulders. */
   function handsUp() { return guardKey || !!(raised() && Number.isFinite(body.shoulders) && body.hands.every(y => y > body.shoulders)) }
   addEventListener('keydown', e => {
+    // Closing Effects returns keyboard focus to its launcher. Keep its
+    // activation keys accessible without swallowing movement, use or punch.
+    if (e.target === suiteControls?.host && (suiteControls.busy || e.code==='Space' || e.code==='Enter')) return
     if (typing(e)) { if (e.key === 'Escape') e.target.blur(); return }
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName === 'BUTTON') return
@@ -1018,12 +1204,20 @@ async function start() {
   $('thumbs').addEventListener('pointerdown', e => { const d = e.target.dataset.do; if (sky.on && ['use', 'place', 'jump'].includes(d)) { thumb[d] = true; addEventListener('pointerup', () => { thumb[d] = false }, {once: true}) } else if (d === 'guard') { guardKey = true; addEventListener('pointerup', () => { guardKey = false }, {once: true}) } else { if (d === 'use') addEventListener('pointerup', () => hold.release(), {once: true}); ({use, place: put, hit, jump: () => player.jump()})[d]?.() } })
   // Clicked with the mouse, a button must not keep the space bar. With the keyboard it stays where it is.
   addEventListener('click', e => { if (e.detail) e.target.closest?.('#bar button, #genie')?.blur() })
-  addEventListener('pagehide', () => { acoustics.dispose(); if (handle) keeper.leave() })
+  document.addEventListener('visibilitychange', () => { if (document.hidden && suiteCamera) act.camera(false) })
+  addEventListener('pagehide', e => {
+    if (suiteCamera) act.camera(false)
+    gore?.stop()
+    if (!e.persisted) { cam.stop(); suiteControls?.dispose(); suite?.dispose() }
+    acoustics.dispose()
+    if (handle) keeper.leave()
+  })
 
   // ---------------------------------------------------------------- one picture
   let facing = 0
   function frame(dt) {
     if (!handle) return
+    if (level === 'base' && suite?.frozen) { suite.update(dt); return }
     const now = performance.now(), still = mode === 'CRITICAL' ? 'all' : mode === 'PRESSURE' ? 'far' : null, frozen = still === 'all'
     warp = Math.max(0, warp - dt * 1.7); stage.post.look.uWarp.value = warp * warp * .8; quake = Math.max(0, quake - dt * 2); stage.post.look.uFlash.value = quake * .12
     if (!cameraOn || !cam.head) head.lean(player.on ? tilt : 0)
@@ -1053,7 +1247,12 @@ async function start() {
       handSigns.update(freeHands(body.handLandmarks, hold.busy), dt, {stanceMode: buildMode ? 'SANDBOX' : 'COMBAT'})
     }
     base.update(slow, here ? player.eye : FAR, {speed: 2.4 + 2.4 * (T?.cpu.worker_speed_mult ?? 1), still: here && !paused ? still : 'all', real: paused ? 0 : dt, guard, walkSpeed: player.pace?.walk ?? 0, yaw: player.yaw ?? 0, pitch: player.pitch ?? 0, headLean: leaning, pilot: sky.on ? sky.pilot : null, flying: sky.on ? sky.charge > .05 ? -1 : ['home', 'chase', 'snap'].includes(sky.mode) ? 1 : 0 : null, strafe: player.pace?.side ?? 0})
-    if (here) hold.update(slow, player.eye)
+    if (here) {
+      hold.update(slow, player.eye)
+      suite?.update(paused ? 0 : dt)
+      gore?.update(paused ? 0 : dt)
+      suiteControls?.tick()
+    }
     foes.haunt(base.crew.bots); foes.update(here ? slow : 0, player, {guard, real: here && !paused ? dt : 0})
     const open = jobs.list.filter(isOpen), working = new Set(open.filter(j => j.state === 'running').map(j => j.god)), busy = new Set(open.map(j => j.god))
     if (level === 'tree') tree.update(dt, camera, {working, busy, frozen, telemetry: T})
@@ -1107,6 +1306,7 @@ async function start() {
   function hint() {
     if (sky.on) { const m = sky.lock?.sky?.mode; return sky.clash ? 'Punch as fast as you can' : sky.mode === 'knock' ? 'Dash or rise to catch yourself' : sky.prey ? 'Punch: vanish behind it. Dash: chase' : m === 'aim' ? 'It takes aim: sidestep, or answer with a held C' : m === 'wind' ? 'Now: guard to vanish, punch to counter' : m === 'coil' ? 'It is coming: sidestep' : m === 'guard' ? 'It guards: hold and let go a smash' : sky.ki < 15 ? 'Low ki: hold E' : '' }
     if (gate.mode === 'COMBAT') return ''
+    if(practiceTarget())return 'E  slice dummy'
     const o = aimed(), n = hold.near; if (n && (!o || n.t < o.t)) return `E  ${n.verb ?? (n.name === 'dial' ? 'turn' : 'hold')} ${n.proper ? '' : 'the '}${n.name}`
     if (!o || shot && shot.t < o.t - .1) return ''
     return o.portal ? `E  enter ${nameOf(o.portal)}’s realm` : o.bot ? o.bot.job ? 'E  look inside' : 'E  give work' : o.pin ? room.lists.pins.find(p => p.id === o.pin)?.widget === 'button' ? 'E  press' : 'E  look inside' : o.thing ? 'R  take away' : ''
@@ -1125,21 +1325,14 @@ async function start() {
     base.lamps = () => hold.lamps
   }
   await jobs.restore()
-  if (globalThis.location.hash.includes('dev')) globalThis.dev = {hold, see: (raw, t, fresh, aspect) => seeBody(readBody(raw, aspect), t, fresh), film, sky, setFlight, stage, room, jobs, tree, realm, base, player, aimBlock, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {suite, suiteControls, gore, hold, see: (raw, t, fresh, aspect) => seeBody(readBody(raw, aspect), t, fresh), film, sky, setFlight, stage, room, jobs, tree, realm, base, player, aimBlock, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
   if (hive.isLive()) { askStages(); setInterval(askStages, 30_000) }
-  handle = 1; keeper.begin(); go('tree'); warp = 0; tide(); stage.start()
+  const startInBox = new URLSearchParams(globalThis.location.search).get('sandbox')==='1'
+  handle = 1; keeper.begin(); go(startInBox ? 'base' : 'tree'); warp = 0; tide(); stage.start()
   if (stage.is2D) panels.say('WebGL2 is unavailable here. Showing 2D view; click gods or job cards, and press M or click me for everything else.', 7000)
   if (broken) panels.say(`Your saved base was damaged. ${state ? 'This is the copy from this browser' : 'This is a fresh one'}; the damaged file is kept as ${broken}.`, 12_000)
   $('cover').classList.add('gone'); setTimeout(() => $('cover').remove(), 900)
   genie.talk('hello'); setTimeout(() => genie.talk('hint'), 12_000)
   globalThis.ready = true
-}
-/** The camera models, if this build carries them. */
-function models() {
-  const url = (id, type) => { const t = $(id); return t ? URL.createObjectURL(new Blob([bytesOf(id)], {type})) : null }
-  if (!$('mp-module')) return {}
-  let made = null
-  const all = () => made ??= {module: url('mp-module', 'text/javascript'), loader: url('mp-loader', 'text/javascript'), wasm: url('mp-wasm', 'application/wasm'), face: url('mp-face'), pose: url('mp-pose'), hand: url('mp-hand')}
-  return Object.defineProperties({}, Object.fromEntries(['module', 'loader', 'wasm', 'face', 'pose', 'hand'].map(k => [k, {get: () => all()[k]}])))
 }
 start().catch(e => { console.error(e); globalThis.failed = true; $('cover-line').textContent = 'It could not start: ' + e.message })

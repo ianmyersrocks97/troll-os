@@ -1,9 +1,8 @@
 // Screens on the buildings and two that stand above the whole city. Each plays the adverts of its own biome:
 // three frames in hard stop-motion, a few times over, then the words on a clean background, then the next advert.
-// The pictures are printed in the same symbols as the rest of the world; the light comes out of the screen, so it blooms, lights the street and lies in the water.
-import {CLOTH_ALPHA, tagAsciiMaterial} from '../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
+// The original pictures remain legible; the light comes out of the screen, so it blooms, lights the street and lies in the water.
+import {tagAsciiMaterial} from '../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 import {AD_TEXT, lifeOf} from './biome-life.js'
-import {PRINT} from './printed-body.js'
 
 const BEAT = [.42, .34, .82], ROUND = BEAT[0] + BEAT[1] + BEAT[2], ROUNDS = 3, WORDS = 4.6
 export const AD_SECONDS = ROUND * ROUNDS + WORDS
@@ -24,34 +23,30 @@ const STANDS = [
 ]
 const VERT = 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
 const FRAG = /* glsl */`
-varying vec2 u;uniform sampler2D tArt,tWords,tPrint;uniform vec4 uPrintGrid;uniform float uFrame,uCell,uGain,uPower,uTime,uCut;
-vec3 art(vec2 p){return texture2D(tArt,vec2((clamp(p.x,.004,.996)+uFrame)/3.,p.y)).rgb;}
+varying vec2 u;uniform sampler2D tArt,tWords;uniform float uFrame,uGain,uPower,uTime,uCut;
 void main(){
- vec3 c;
- if(uFrame>2.5)c=texture2D(tWords,u).rgb*1.25;
- else{
-  // One symbol per cell: how bright the picture is there decides how full the symbol is, and it shines in the picture's own colour.
-  vec2 cell=vec2(uCell*.62*.5625,uCell),id=floor(u/cell),q=fract(u/cell);vec3 a=art((id+.5)*cell),fine=art(u);
-  float l=max(a.r,max(a.g,a.b)),g=clamp(floor(pow(l,.42)*uPrintGrid.z),0.,uPrintGrid.z-1.);
-  float ink=min(1.,textureLod(tPrint,(vec2(g,0.)+clamp(q,.04,.96))/uPrintGrid.xy,0.).r*1.4);
-  c=pow(mix(a,fine,.65),vec3(.78))*2.5*uGain*mix(.5,1.3,ink)+vec3(.010,.009,.018);
- }
- // Lit from behind: a slow band of refresh, and a blink when the picture changes.
- float roll=fract(u.y+uTime*.11);c*=1.+.10*smoothstep(.08,0.,abs(roll-.5));c*=1.+.5*uCut;
- gl_FragColor=vec4(c*uPower,${CLOTH_ALPHA.toFixed(2)});}`
+ vec3 art=texture2D(tArt,vec2((clamp(u.x,.004,.996)+uFrame)/3.,u.y)).rgb;
+ vec3 c=uFrame>2.5?texture2D(tWords,u).rgb*1.25:pow(art,vec3(.78))*2.5*uGain;
+ float roll=fract(u.y+uTime*.11);
+ c*=1.+.10*(1.-smoothstep(0.,.08,abs(roll-.5)));
+ gl_FragColor=vec4(c*uPower*(1.+.5*uCut),1.);
+}`
 
 export function createBillboards({THREE, parentGroup, arenaWorld, bytesOf = null, lean = false}) {
   const root = new THREE.Group(); root.name = 'billboards'; parentGroup.add(root)
   const box = new THREE.BoxGeometry(1, 1, 1), sheet = new THREE.PlaneGeometry(1, 1), blank = new THREE.DataTexture(new Uint8Array([20, 16, 34, 255]), 1, 1); blank.needsUpdate = true
   const steel = new THREE.MeshStandardMaterial({color: '#7a7590', emissive: '#2c2940', roughness: .55, metalness: .5}); tagAsciiMaterial(steel, 'metal')
   const lampMat = new THREE.MeshStandardMaterial({color: '#fff1cf', emissive: '#ffe2a8', emissiveIntensity: 2}); tagAsciiMaterial(lampMat, 'metal')
+  steel.userData.surface = 'Brushed Steel'
+  steel.userData.detailMask = .5
+  lampMat.userData.preserveTexture = true
   const screens = [], heads = [], towers = arenaWorld.getCitySkyscrapers?.() ?? [], o = new THREE.Object3D()
   let ads = [], names = [], round = 0, clock = 0, night = true
 
   const bars = (g, list, mat) => { const m = new THREE.InstancedMesh(box, mat, list.length); list.forEach(([x, y, z, a, b, c, r = 0], i) => { o.position.set(x, y, z); o.rotation.set(0, 0, r); o.scale.set(a, b, c); o.updateMatrix(); m.setMatrixAt(i, o.matrix) }); m.castShadow = !lean; m.frustumCulled = false; g.add(m) }
   function screen({x, y, z, yaw, w, tower = null, big = false, low = 0, ground = 0}) {
     const h = w * .5625, t = Math.max(.18, w * .012), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = yaw; root.add(g)
-    const mat = new THREE.ShaderMaterial({vertexShader: VERT, fragmentShader: FRAG, uniforms: {tArt: {value: blank}, tWords: {value: blank}, tPrint: PRINT.tPrint, uPrintGrid: PRINT.uPrintGrid, uFrame: {value: 0}, uCell: {value: 1 / 60}, uGain: {value: 1}, uPower: {value: 1}, uTime: {value: 0}, uCut: {value: 0}}})
+    const mat = new THREE.ShaderMaterial({vertexShader: VERT, fragmentShader: FRAG, uniforms: {tArt: {value: blank}, tWords: {value: blank}, uFrame: {value: 0}, uGain: {value: 1}, uPower: {value: 1}, uTime: {value: 0}, uCut: {value: 0}}})
     const face = new THREE.Mesh(sheet, mat); face.scale.set(w, h, 1); face.position.z = .22; g.add(face)
     const list = [[0, 0, 0, w + t * 2, h + t * 2, .3], [0, h / 2 + t / 2, .25, w + t * 2, t, .5], [0, -h / 2 - t / 2, .25, w + t * 2, t, .5], [-w / 2 - t / 2, 0, .25, t, h, .5], [w / 2 + t / 2, 0, .25, t, h, .5]]
     // A walkway with lamps under the picture, and for the free-standing ones a truss down to the ground.
@@ -114,8 +109,8 @@ export function createBillboards({THREE, parentGroup, arenaWorld, bytesOf = null
       names.forEach(async (name, i) => { await document.fonts?.load('800 40px Glyph'); const ad = await load(name); if (mine === round) ads[i] = ad; else drop([ad]) })
     },
     setTimeOfDay(isNight) { night = isNight },
-    /** eye: in the city's own metres. px: how many pixels one metre covers from one metre away. */
-    update(dt, eye, px = 700) {
+    /** Eye position in the city's own world coordinates. */
+    update(dt, eye) {
       clock += dt
       let near = null, best = 70
       for (const s of screens) {
@@ -124,8 +119,7 @@ export function createBillboards({THREE, parentGroup, arenaWorld, bytesOf = null
         s.group.visible = alive; s.head.on = alive && !!it; if (!alive) continue
         if (it && key !== s.shown) { s.shown = key; u.tArt.value = it.art; u.tWords.value = it.words; u.uFrame.value = frame; u.uGain.value = it.gain; s.cut = 1; s.head.colour.copy(it.glow[frame]) }
         s.cut = Math.max(0, s.cut - dt * 9); u.uCut.value = s.cut; u.uTime.value = clock; u.uPower.value = night ? 1 : 1.35
-        // Symbols keep about one size on the glass, in steps, like everywhere else.
-        const d = Math.max(4, Math.hypot(eye.x - s.x, eye.y - s.y, eye.z - s.z)); u.uCell.value = Math.min(1 / 24, Math.max(1 / 90, 2 ** (Math.round(Math.log2(9 * d / px / s.h) * 2) / 2)))
+        const d = Math.max(4, Math.hypot(eye.x - s.x, eye.y - s.y, eye.z - s.z))
         const reach = d / (s.big ? 2.2 : 1)
         if (it && reach < best && (eye.x - s.x) * s.front.x + (eye.z - s.z) * s.front.z > 0) { best = reach; near = s }
       }

@@ -1,0 +1,77 @@
+[
+  {
+    "path": "unity/Runtime/ThirdParty/EzySlice/Framework/IntersectionResult.cs",
+    "url": "https://raw.githubusercontent.com/DavidArayan/ezy-slice/073efdcaf595a25f1086bdc5b7a23335a80a6755/EzySlice/Framework/IntersectionResult.cs",
+    "upstreamSHA256": "84bad2229b63f7e1e921f16e1a3b0244f42072783940f07fca65d858226191a5"
+  },
+  {
+    "path": "unity/Runtime/ThirdParty/EzySlice/Framework/Intersector.cs",
+    "url": "https://raw.githubusercontent.com/DavidArayan/ezy-slice/073efdcaf595a25f1086bdc5b7a23335a80a6755/EzySlice/Framework/Intersector.cs",
+    "upstreamSHA256": "859116b03f54051367eb7864635861090cf835e25111d70600059116fc51ced3"
+  },
+  {
+    "path": "unity/Runtime/ThirdParty/EzySlice/Framework/Line.cs",
+    "url": "https://raw.githubusercontent.com/DavidArayan/ezy-slice/073efdcaf595a25f1086bdc5b7a23335a80a6755/EzySlice/Framework/Line.cs",
+    "upstreamSHA256": "76e98e2e0c8b9fb14992b4a4028b6f0325a3889a466e7a9ed6d48ad6202db9d9"
+  },
+  {
+    "path": "unity/Runtime/ThirdParty/EzySlice/Framework/Plane.cs",
+    "url": "https://raw.githubusercontent.com/DavidArayan/ezy-slice/073efdcaf595a25f1086bdc5b7a23335a80a6755/EzySlice/Framework/Plane.cs",
+    "upstreamSHA256": "a46b3e60266c58a038c0f78296f7006083b75ef7e032b61d481deb51fa5c3140"
+  },
+  {
+    "path": "unity/Runtime/ThirdParty/EzySlice/Framework/TextureRegion.cs",
+    "url": "https://raw.githubusercontent.com/DavidArayan/ezy-slice/073efdcaf595a25f1086bdc5b7a23335a80a6755/EzySlice/Framework/TextureRegion.cs",
+    "upstreamSHA256": "69183cce3adaef0cb7726719cc2235189cc408765a033029d6092416247e6687"
+  },
+  {
+    "path": "unity/Runtime/ThirdParty/EzySlice/Framework/Triangle.cs",
+    "url": "https://raw.githubusercontent.com/DavidArayan/ezy-slice/073efdcaf595a25f1086bdc5b7a23335a80a6755/EzySlice/Framework/Triangle.cs",
+    "upstreamSHA256": "88c6d46a5a004c47ab2d8e18c9c7fce3c0a828cf1631ab140474a38d5f7d510e"
+  },
+  {
+    "path": "unity/Runtime/ThirdParty/EzySlice/Framework/Triangulator.cs",
+    "url": "https://raw.githubusercontent.com/DavidArayan/ezy-slice/073efdcaf595a25f1086bdc5b7a23335a80a6755/EzySlice/Framework/Triangulator.cs",
+    "upstreamSHA256": "22a9394a1727438b3ab7db365a38489457656d48d920e8332a2e1e56a7985099"
+  },
+  {
+    "path": "unity/Runtime/ThirdParty/EzySlice/SlicedHull.cs",
+    "url": "https://raw.githubusercontent.com/DavidArayan/ezy-slice/073efdcaf595a25f1086bdc5b7a23335a80a6755/EzySlice/SlicedHull.cs",
+    "upstreamSHA256": "8dc0ac67e427fc1cda9edba4fd55a81153ebbef66cc2352e2d49ab9802fd8747"
+  },
+  {
+    "path": "unity/Runtime/ThirdParty/EzySlice/Slicer.cs",
+    "url": "https://raw.githubusercontent.com/DavidArayan/ezy-slice/073efdcaf595a25f1086bdc5b7a23335a80a6755/EzySlice/Slicer.cs",
+    "upstreamSHA256": "3f46af7a69e8415d15625a338d05af141ddb4a7b8aa9d1d41953f65f91fbfc0b"
+  },
+  {
+    "path": "unity/Runtime/ThirdParty/EzySlice/SlicerExtensions.cs",
+    "url": "https://raw.githubusercontent.com/DavidArayan/ezy-slice/073efdcaf595a25f1086bdc5b7a23335a80a6755/EzySlice/SlicerExtensions.cs",
+    "upstreamSHA256": "5fa19534231501f9f8342cadc0b59551972cd2a6bab5f8aefde2608023f3693b"
+  },
+  {
+    "path": "unity/Runtime/ThirdParty/EzySlice/LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/DavidArayan/ezy-slice/073efdcaf595a25f1086bdc5b7a23335a80a6755/LICENSE",
+    "upstreamSHA256": "a72b554df3951be4ca8e1f9b524746c325a2b1ba754cc8d8fb7ca8797ae7b36a"
+  },
+  {
+    "path": "unity/Runtime/Resources/TrollOS.Gore/URP_NiloCatExtension_ScreenSpaceDecal_Unlit.shader",
+    "url": "https://raw.githubusercontent.com/ColinLeung-NiloCat/UnityURPUnlitScreenSpaceDecalShader/11b2e58c09bd869fd7dd4c7c098eea2256ae9c3e/URP_NiloCatExtension_ScreenSpaceDecal_Unlit.shader",
+    "upstreamSHA256": "323469f5f403c2e671dbbf35e20ad5decf44405b5b6dd2ccaf8790d8238ca5f2"
+  },
+  {
+    "path": "unity/Runtime/Shaders/LICENSE-NiloCat.txt",
+    "url": "https://raw.githubusercontent.com/ColinLeung-NiloCat/UnityURPUnlitScreenSpaceDecalShader/11b2e58c09bd869fd7dd4c7c098eea2256ae9c3e/LICENSE",
+    "upstreamSHA256": "8028c86e474c0f80ff06f8cc2efd486c12aa602dbaa8b541e8a440a4e5de42df"
+  },
+  {
+    "path": "src/vendor/FluidV3Material.ts",
+    "url": "https://raw.githubusercontent.com/bandinopla/threejs-fluid-simulation/14ff3b0e55954685dc14648d5625715fa8e8c14a/src/FluidV3Material.ts",
+    "upstreamSHA256": "75af6367f55a942d13c782948bd0ede98fcd9acde8426720a7e30dda78bb399d"
+  },
+  {
+    "path": "src/vendor/LICENSE-FluidV3Material.txt",
+    "url": "https://raw.githubusercontent.com/bandinopla/threejs-fluid-simulation/14ff3b0e55954685dc14648d5625715fa8e8c14a/LICENSE",
+    "upstreamSHA256": "549ce279738f9e656847d2c82cccf281a6568cf4a8f0acea9f3406f54e3c0cc4"
+  }
+]

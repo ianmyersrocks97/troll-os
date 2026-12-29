@@ -34,7 +34,7 @@ const keep = (k, v) => { try { localStorage.setItem('arena.' + k, JSON.stringify
 async function main() {
   if (!document.createElement('canvas').getContext('webgl2')) return createFlat()
   const canvas = $('view'), cover = t => { $('cover-line').textContent = t }
-  const settings = {sound: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, rehearse: false, jobs: true, lean: null, ...recall('settings', {})}
+  const settings = {sound: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, rehearse: false, jobs: true, lean: null, structuralMix: 1, ...recall('settings', {})}
   let home = recall('world', 0), trip = null, zone = recall('zone', 'TOWNIE_MEADOW'), hero = null, ready = false
   if (!Number.isInteger(home) || home < 0) home = 0
   if (!Object.hasOwn(ZONES, zone)) zone = 'TOWNIE_MEADOW'
@@ -42,6 +42,8 @@ async function main() {
   sound.on = settings.sound
   const stage = await createStage({canvas, seed: home, lean: settings.lean, onFrame: frame, onLost: () => { if (!director.suspended) { say('The graphics card took a break.'); setTimeout(() => stage.resume(), 600) } }})
   const {world, clock, shared} = stage, ground = world.ground
+  stage.post.setRealmAscii({structuralMix: settings.structuralMix})
+  settings.structuralMix = stage.post.getRealmAscii().structuralMix
   stage.zoneSpot = () => ({x: ZONES[zone].at[0], z: ZONES[zone].at[1] + (zone === 'CITY_PLAZA' ? 9 : 0)})
   cover('Waking Trollie')
   const eye = createEye(stage), titans = createTitans({GLTFLoader, bytesOf, post: stage.post, sunDirection: world.sun.position.clone().normalize(), shared})
@@ -239,7 +241,13 @@ async function main() {
   const app = {
     stage, unlocked, clips, settings, say, gods: GODS, get hive() { return hive }, get home() { return home }, get trip() { return trip }, get yard() { return yard }, 
     estimate: (id, detail) => estimateSec({id, detail}, yard.speed),
-    set(k, v) { settings[k] = v; keep('settings', settings); if (k === 'sound') sound.on = v; if (k === 'calm') { eye.calm = v; if (hero) hero.city.calm = v } },
+    set(k, v) {
+      settings[k] = v
+      keep('settings', settings)
+      if (k === 'sound') sound.on = v
+      if (k === 'calm') { eye.calm = v; if (hero) hero.city.calm = v }
+      if (k === 'structuralMix') stage.post.setRealmAscii({structuralMix:v})
+    },
     openAll() { GODS.forEach(g => unlocked.add(g)); keep('unlocked', GODS) },
     wear(god) { if (lesson) endLesson(); wearing = god; selected = 0; keep('wearing', god); slots(); sound.play('gear'); if (genie.root.visible) fx.ring(genie.pos, 3, SPELLS[loadout()[0].id][0], .8) },
     async teach(god) {
@@ -368,7 +376,7 @@ async function main() {
 
   // ---- the player's hands on keys, mouse and glass
   const keys = new Set(), walk = {x: 0, y: 0}
-  const typing = () => /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') && document.activeElement.type !== 'checkbox'
+  const typing = () => /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') && !['checkbox','range'].includes(document.activeElement.type)
   for (const n of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(n, () => { touched = performance.now(); sound.wake(); if (rehearsing) { rehearsing = false; theatre.stop(); after() } }, {passive: true, capture: true})
   addEventListener('keydown', e => {
     if (e.key === 'Escape') { if (helper.ring.open) helper.ring.close(true); else if (book.open && !typing()) { book.hide(); $('genie').focus({preventScroll: true}) } else halt(); return }

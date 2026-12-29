@@ -211,8 +211,58 @@ def test_the_product_image_never_gets_it_and_the_owner_image_may(monkeypatch):
     assert build.private_whisper(False) is build.private_whisper(True) is None
     assert build.private_whisper(False, True) is None   # then the approved small.en pack listens
     monkeypatch.setenv("HX_WHISPER_DIR", "/mnt/d/whisper")
-    with pytest.raises(BaseException, match="only in a private"):
-        build.private_whisper(False)
+    for proof, owner in ((False, False), (True, False), (False, True), (True, True)):   # nobody has approved it: decisions/ says nothing about it
+        with pytest.raises(BaseException, match="not approved"):
+            build.private_whisper(proof, owner)
+
+
+def test_only_ians_own_sentence_lets_whisper_in(monkeypatch, tmp_path):
+    pin = json.loads((HERE.parents[2] / "pins.yaml").read_bytes())["whisper_linux"]["model"]["sha256"]
+    monkeypatch.setattr(build, "DECISIONS", tmp_path)
+    monkeypatch.setenv("HX_WHISPER_DIR", "/mnt/d/whisper")
+    monkeypatch.delenv("HX_LOCAL_TOOLS", raising=False)
+    say = "I approve the model file with SHA-256 {} for these private images: {}."
+    decision = tmp_path / "OWNER_2026-12-29_private_whisper.md"
+
+    def allowed():
+        out = []
+        for name, proof, owner in (("ordinary", False, False), ("proof", True, False), ("owner", False, True), ("both", True, True)):
+            with pytest.raises(BaseException) as no:             # an approved one is stopped by the next rule: no private speech build here
+                build.private_whisper(proof, owner)
+            if "not approved" not in str(no.value):
+                assert "only in a private" in str(no.value)
+                out.append(name)
+        return out
+    assert allowed() == []
+    for modes, want in (("owner, proof", ["proof", "owner"]), ("owner", ["owner"]), ("proof", ["proof"])):
+        decision.write_text("# Whisper\n\n" + say.format(pin, modes) + "\r\n", "utf-8")
+        assert allowed() == want
+    for text in (say.format("0" * 64, "owner, proof"), say.format(pin.upper(), "owner"), "Not yet: " + say.format(pin, "owner"), say.format(pin, "owner") + " But not now.",
+                 say.format(pin, "public"), say.format(pin, "owner, public"), pin, "Whisper is approved for owner images."):
+        decision.write_text(text, "utf-8")
+        assert allowed() == [], text
+    decision.rename(tmp_path / "NOTE.md")
+    (tmp_path / "NOTE.md").write_text(say.format(pin, "owner"), "utf-8")
+    assert allowed() == [], "only a decision of the owner"
+    readme = (HERE.parent / "whisper/README.md").read_text("utf-8")
+    assert "\n" + say.format(pin, "owner, proof") + "\n" in readme
+
+
+def test_every_model_of_every_image_is_named():
+    from scaffold.voice import kokoro_linux, private_dictation
+    plain, proof, owner = build.models(False, None, None), build.models(False, "x", "x"), build.models(True, "x", None)
+    assert {p.rsplit("/", 1)[1] for p in plain} == {"hand_landmarker.task", "face_landmarker.task"}
+    assert {p.split("/")[-2] for p in proof} - {"senses"} == {"Qwen3-Reranker-0.6B", "whisper-base.en"}
+    assert owner["usr/share/hexgenie/models/faster-whisper-small.en/model.bin"] == private_dictation.FILES["model.bin"][1]
+    assert owner["usr/share/hexgenie/models/kokoro-en/model.onnx"] == kokoro_linux.FILES["model.onnx"][1]
+    assert not any("whisper-base" in p for p in owner) and any(p.endswith(".gguf") for p in owner)
+    from release.make_release import PRIVATE
+    for path in (*proof, *owner, "usr/libexec/hexgenie/troll-listen", "usr/lib/hexgenie/private-dictation/x"):
+        assert path in plain or any(("/" + path).startswith(p) for p in PRIVATE), "never in a release: " + path
+    script = (HERE / "builder.sh").read_text("utf-8")
+    for path, digest in owner.items():
+        if path.endswith(".gguf"):
+            assert digest in script and "/" + path.rsplit("/", 1)[0] in script
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="Linux owners and modes")

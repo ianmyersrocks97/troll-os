@@ -96,6 +96,8 @@ export function toyGeometry({THREE, loader, bytesOf}) {
 /** Builds what stands there into s.group. Gives back what a hand can work: {name, verb, at: [x, y, z], show(k, dt)}; k glides to 1 when it is on. later(kind, material, parent) brings a loaded body. */
 export function furnish({THREE, s, paint, later, lean}) {
   const wood = paint(s.sort === 'crate' ? '#c08a4e' : '#8a5a34', {cell: 7}), dark = paint('#4d3550', {cell: 7}), {group} = s
+  wood.userData.surface = s.sort === 'crate' ? 'Shipping Crate' : 'Wooden Plank Flooring'
+  dark.userData.surface = 'Wooden Plank Flooring'
   const slab = (w, h, d, x, y, z, m = wood, to = group) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = !lean; to.add(o); return o }
   const turned = (x, y, z) => { const c = Math.cos(s.yaw), n = Math.sin(s.yaw); return [x * c + z * n, y, z * c - x * n] }
   if (s.sort === 'figures') {
@@ -112,6 +114,8 @@ export function furnish({THREE, s, paint, later, lean}) {
   }
   if (s.sort === 'crate') {
     slab(.6, s.tall - .04, .6, 0, s.tall / 2, 0); const rim = paint('#8a5a34', {cell: 7})
+    rim.userData.surface = 'Wooden Plank Flooring'
+    rim.userData.detailMask = .65
     for (const y of [.05, s.tall - .05]) for (const k of [-1, 1]) { slab(.64, .08, .03, 0, y, k * .305, rim); slab(.03, .08, .64, k * .305, y, 0, rim) }
     for (const x of [-1, 1]) for (const z of [-1, 1]) slab(.05, s.tall, .05, x * .3, s.tall / 2, z * .3, rim)
   }
@@ -141,6 +145,9 @@ export function furnish({THREE, s, paint, later, lean}) {
   }
   if (s.sort === 'shrub') {
     const R = random(Math.round(s.x * 131 + s.z * 17)), greens = ['#4f9a52', '#6fbf57'].map(c => paint(c, {cell: 9})), bloom = paint(LAMP_COLOURS[Math.floor(R() * 5)], {glow: .2})
+    for (const foliage of greens) foliage.userData.surface = 'Broadleaf Forest Canopy'
+    bloom.userData.surface = 'Wildflower Patch'
+    bloom.userData.detailMask = .72
     for (let i = 0; i < 6; i++) { const a = i / 5 * 2 * Math.PI, r = i ? .26 : 0, o = new THREE.Mesh(new THREE.IcosahedronGeometry(i ? .2 + R() * .1 : .36, 1), greens[i % 2]); o.position.set(Math.cos(a) * r, i ? .2 : .36, Math.sin(a) * r); o.castShadow = !lean; group.add(o) }
     for (let i = 0; i < 7; i++) { const a = R() * 6.283, u = .3 + R() * .9; slab(.05, .05, .05, Math.cos(a) * Math.cos(u) * .39, .36 + Math.sin(u) * .37, Math.sin(a) * Math.cos(u) * .39, bloom) }
   }

@@ -38,4 +38,5 @@ __pycache__/
 /scaffold/interface/genesis/arena-assets/
 .claude-flow/
 /client/WorldTree.local.html
+/client/Spellcraft.local.html
 /client/models/

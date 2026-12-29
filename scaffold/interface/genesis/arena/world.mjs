@@ -5,7 +5,8 @@ import {tagClarityMaterial} from './brawler.mjs'
 import {HALF, CELLS, EDGE, YARD, POND, LEAF, cityBlocks, meadowBlocks, groundOf} from './layout.mjs'
 import {rng} from './clips.mjs'
 import {NOISE} from './noise.mjs'
-import {INK} from './ink.mjs'
+import {CRUMBLE} from './ink.mjs'
+import {bladePosition} from './blades.mjs'
 export {NOISE}
 
 const CAPACITY = 9000
@@ -96,6 +97,7 @@ diffuseColor.rgb=c;`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat veins=smoothstep(.42,.6,fbm(vAt.xz*1.3+uTime*.05));totalEmissiveRadiance+=uHeat*vHeat*(.35+veins*2.2);')
   }
   const terrain = new THREE.Mesh(land, soil)
+  terrain.userData.surface = 'Short Lawn Turf'
   terrain.receiveShadow = !lean
   place.add(terrain)
 
@@ -126,15 +128,19 @@ diffuseColor.rgb=c;`)
   blade.setAttribute('root', new THREE.InstancedBufferAttribute(root, 4)); blade.setAttribute('tuft', new THREE.InstancedBufferAttribute(tuft, 3))
   const grass = new THREE.Mesh(blade, keep(new THREE.ShaderMaterial({side: THREE.DoubleSide, fog: true,
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {uGrass: {value: new THREE.Color()}, uTip: {value: new THREE.Color()}, uSun: {value: new THREE.Color()}, uTread: {value: Array.from({length: 4}, () => new THREE.Vector4())}}]),
-    vertexShader: 'attribute vec4 root;attribute vec3 tuft;uniform float uTime;uniform vec4 uTread[4];varying float h;varying vec3 k;\n#include <fog_pars_vertex>\n' + NOISE + `
-void main(){h=position.y;k=tuft;float c=cos(tuft.x*6.283),s=sin(tuft.x*6.283);vec3 p=position;p.y*=root.w*.74*smoothstep(.6,2.6,distance(root.xyz,cameraPosition));p.xz=mat2(c,s,-s,c)*p.xz*(.8+tuft.y);
- float gust=vnoise(root.xz*.09+uTime*vec2(.55,.3))*1.5-.4+sin(uTime*2.3+root.x*1.7+root.z)*.12;p.xz+=vec2(.8,.45)*gust*h*h*root.w*.55;
- for(int i=0;i<4;i++){vec2 away=root.xz-uTread[i].xz;float l=length(away);float r=uTread[i].w;if(l<r){float f=(1.-l/r)*h;p.xz+=away/max(l,.01)*f*.8;p.y*=1.-f*.7;}}
- vec4 mvPosition=viewMatrix*vec4(root.xyz+p,1.);gl_Position=projectionMatrix*mvPosition;
+    vertexShader: /* glsl */`
+attribute vec4 root;attribute vec3 tuft;varying float h;varying vec3 k;
+#include <fog_pars_vertex>
+${bladePosition}
+void main(){
+ h=position.y;k=tuft;
+ vec4 mvPosition=viewMatrix*vec4(bladePoint(root,tuft,h),1.);
+ gl_Position=projectionMatrix*mvPosition;
  #include <fog_vertex>
 }`,
     fragmentShader: 'uniform vec3 uGrass,uTip,uSun;varying float h;varying vec3 k;\n#include <fog_pars_fragment>\nvoid main(){vec3 c=mix(uGrass*.5,mix(uGrass*1.5,uTip,k.y*k.y*.55),h);c=mix(c,vec3(.72,.42,.78),step(.965,k.z)*smoothstep(.6,.9,h));c=mix(c,vec3(1.,.8,.45),step(.985,k.z)*smoothstep(.6,.9,h));gl_FragColor=vec4(c*(uSun*.75+.35),1.);\n#include <fog_fragment>\ngl_FragColor.a=0.78;}'})))
   grass.material.uniforms.uTime = uTime
+  grass.userData.arenaBlades = true
   grass.frustumCulled = false
   place.add(grass)
   function rootGrass(x0, z0, x1, z1) {
@@ -168,15 +174,13 @@ void main(){h=position.y;k=tuft;float c=cos(tuft.x*6.283),s=sin(tuft.x*6.283);ve
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + .22 * Math.sin(v.x * 13 + 1) * Math.sin(v.y * 11 + 2) * Math.sin(v.z * 12)); p.setXYZ(i, v.x, v.y, v.z) }
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); puff.attributes.normal.setXYZ(i, v.x, v.y * .8 + .2, v.z) } }
   const kinds = new Float32Array(CAPACITY), lit = new Float32Array(CAPACITY)
-  // loose: 0 a whole block, 1 one that flies and has come apart into its symbols; it closes again where it lands
-  let cell = {value: 9}
-  const loose = new Float32Array(CAPACITY), closing = new Set(), broken = [], ink = {tInk: {value: null}, uInkGrid: {value: new THREE.Vector4(1, 1, 2, 0)}, uInkCell: {get value() { return cell.value }}}
+  // Flying blocks show fractured surfaces and close again when they land.
+  const loose = new Float32Array(CAPACITY), closing = new Set(), broken = []
   const dress = keep(new THREE.MeshStandardMaterial({roughness: .82}))
   dress.onBeforeCompile = s => {
-    Object.assign(s.uniforms, ink); s.uniforms.uTime = uTime
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind,lit,loose;varying float vKind,vLit,vLoose;varying vec3 vBox,vFace,vScale;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKind=kind;vLit=lit;vLoose=loose;vBox=position;vFace=normal;vScale=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime;varying float vKind,vLit,vLoose;varying vec3 vBox,vFace,vScale;float glow=0.,sheen=0.;vec3 glowing=vec3(0.);' + NOISE + INK)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vKind,vLit,vLoose;varying vec3 vBox,vFace,vScale;float glow=0.,sheen=0.;vec3 glowing=vec3(0.);' + NOISE + CRUMBLE)
       .replace('#include <color_fragment>', /* glsl */`
 #include <color_fragment>
 vec3 af=abs(vFace);vec2 uv=af.x>.7?vBox.zy*vScale.zy:af.y>.7?vBox.xz*vScale.xz:vBox.xy*vScale.xy;vec2 half2=(af.x>.7?vScale.zy:af.y>.7?vScale.xz:vScale.xy)*.5;
@@ -196,10 +200,11 @@ if(k==5.){glow=1.65;glowing=vLit>.72?vec3(.15,.90,.96):vLit>.52?vec3(1.,.28,.48)
 if(k==7.){diffuseColor.rgb*=.8+.3*step(.5,fract(uv.x*1.4))*.5;}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.28,sheen);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=glowing*glow;')
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nfloat mKind=floor(vKind+.5);gl_FragColor.a=mKind==6.?0.78:(sheen>.35||mKind==5.)?0.68:0.98;\nif(vLoose>.01)crumble(uv,vLoose,vLit);')
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif(vLoose>.01)crumble(uv,vLoose,vLit);')
   }
   const draw = [box, puff].map(shape => {
     const mesh = new THREE.InstancedMesh(shape, dress, CAPACITY)
+    mesh.userData.arenaBlocks = true
     mesh.castShadow = mesh.receiveShadow = !lean
     mesh.frustumCulled = false
     place.add(mesh)
@@ -237,6 +242,7 @@ if(k==7.){diffuseColor.rgb*=.8+.3*step(.5,fract(uv.x*1.4))*.5;}`)
 
   // ---- the mill's sails, the pond, fireflies
   const sails = new THREE.Group(), cloth = tagClarityMaterial(keep(new THREE.MeshStandardMaterial({color: '#d9c7ae', roughness: .9, side: THREE.DoubleSide}))), timber = keep(new THREE.MeshStandardMaterial({color: '#5d4335', roughness: .9}))
+  timber.userData.surface = 'Timber Log Cabin Wall'
   for (let i = 0; i < 4; i++) {
     const arm = new THREE.Group(), spar = new THREE.Mesh(keep(new THREE.BoxGeometry(.18, 6.6, .18)), timber), sheet = new THREE.Mesh(keep(new THREE.PlaneGeometry(1.35, 5, 3, 8)), cloth)
     spar.position.y = 3.3; sheet.position.set(.75, 3.9, .02); sheet.rotation.y = .22
@@ -246,6 +252,7 @@ if(k==7.){diffuseColor.rgb*=.8+.3*step(.5,fract(uv.x*1.4))*.5;}`)
     sails.add(arm)
   }
   const cap = new THREE.Mesh(keep(new THREE.ConeGeometry(3.1, 2.7, 16)), keep(new THREE.MeshStandardMaterial({color: '#59406b', roughness: .8})))
+  cap.userData.surface = 'Wooden Shake Shingles'
   sails.traverse(o => { if (o.isMesh) o.castShadow = !lean })
   cap.castShadow = !lean
   // ---- upgraded living reflecting water shader (Neon Cyberpunk reflections, Time-of-Day Sun/Moon shimmer, concentric ripples & matId=1!)
@@ -307,9 +314,11 @@ void main(){
     }))
   }
   const pond = new THREE.Mesh(keep(new THREE.CircleGeometry(POND.r * 1.12, 56).rotateX(-Math.PI / 2)), makeWaterMat(POND.r * 1.12))
+  pond.userData.surface = 'Calm Lake Ripples'
   pond.position.set(POND.x, -1.35, POND.z)
   // City Reflecting Plaza Basin — shimmering dark-mirror water right inside the City Plaza so you immediately see reflections & ripples!
   const cityBasin = new THREE.Mesh(keep(new THREE.CircleGeometry(10.5, 48).rotateX(-Math.PI / 2)), makeWaterMat(10.5))
+  cityBasin.userData.surface = 'Water Puddle Reflection'
   cityBasin.position.set(-62, 0.05, 0)
   place.add(sails, cap, pond, cityBasin)
 
@@ -442,9 +451,8 @@ void main(){
         box.attributes.loose.needsUpdate = true
       }
     },
-    /** Blocks that broke since somebody last looked; the spell effects turn them into flying symbols and empty the list. */
+    /** Blocks that broke since somebody last looked; the spell effects scatter fragments and empty the list. */
     broken, tintOf: id => draw[0].getColorAt(id, colour) ?? colour,
-    bindInk(sheet) { ink.tInk.value = sheet.tInk.value; ink.uInkGrid.value = sheet.uInkGrid.value; cell = sheet.uInkCell },
     stats: () => ({blocks: pieces.count, standing: pieces.standing(), moving: pieces.moving.size}),
     /** The two waters, for whoever draws their surface: flat meshes, y in this world. */
     waters: [pond, cityBasin],

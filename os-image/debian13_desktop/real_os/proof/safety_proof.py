@@ -138,6 +138,7 @@ def stop_hangs(t, other):
     """STOP while its service hangs: from the keys, and one that the core only began."""
     a = boot("hang1", t, other, "stop-e", seconds=7200)
     return {**true(a, *UP, "job_started", "no_stop_before", "keys_end_the_job", "it_still_hung", "refused_while_it_hangs", "then_it_is_whole", "works_again",
+                   "folder_takes_nothing", "unwritten_one_ends_the_job", "unwritten_one_is_kept_in_memory", "then_it_is_written_down", "works_a_third_time",
                    "unfinished_one_blocks_the_person", "job2_still_there", "unfinished_one_ends_the_job", "and_is_whole_at_the_end"), **password_needed(a)}, [a]
 
 

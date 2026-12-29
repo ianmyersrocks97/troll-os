@@ -38,6 +38,8 @@ export function createCityNeonDressing({THREE, parentGroup, arenaWorld, lean = f
       metalness: 0.28,
     }))
     tagAsciiMaterial(m, 'metal')
+    // The narrow neon stroke is authored signage, even though it has no map.
+    m.userData.preserveTexture = true
     neonMats[k] = m
   }
 
@@ -49,6 +51,7 @@ export function createCityNeonDressing({THREE, parentGroup, arenaWorld, lean = f
     metalness: 0.25,
   }))
   tagAsciiMaterial(plateBgMat, 'stone')
+  plateBgMat.userData.surface = 'Ashlar Cut Stone Wall'
 
   const postMat = trackMat(new THREE.MeshStandardMaterial({
     color: '#342d4a',
@@ -56,9 +59,13 @@ export function createCityNeonDressing({THREE, parentGroup, arenaWorld, lean = f
     metalness: 0.72,
   }))
   tagAsciiMaterial(postMat, 'metal')
+  postMat.userData.surface = 'Brushed Steel'
+  postMat.userData.detailMask = .4
 
   const cableMat = trackMat(new THREE.MeshBasicMaterial({color: '#463868'}))
   tagAsciiMaterial(cableMat, 'metal')
+  cableMat.userData.surface = 'Fiber Optic Cables'
+  cableMat.userData.detailMask = .6
 
   const boxGeo = trackGeo(new THREE.BoxGeometry(1, 1, 1))
   const cylGeo = trackGeo(new THREE.CylinderGeometry(0.11, 0.14, 1, 7))

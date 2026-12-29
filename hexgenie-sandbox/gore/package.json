@@ -1,0 +1,29 @@
+{
+  "name": "@troll-os/gore",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./event": "./src/network/HiveGoreReceiver.ts",
+    "./schema": "./shared/gore-trigger.schema.json"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:gpu": "node test/browser.gpu.mjs"
+  },
+  "dependencies": {
+    "@dgreenheck/three-pinata": "2.0.1",
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "three-bvh-csg": "0.0.19",
+    "three-fluid-fx": "0.1.0",
+    "three-mesh-bvh": "0.9.11"
+  },
+  "peerDependencies": { "three": "0.187.0" },
+  "devDependencies": {
+    "playwright": "1.65.2",
+    "three": "0.187.0",
+    "vite": "8.4.2"
+  }
+}

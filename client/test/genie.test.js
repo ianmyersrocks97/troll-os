@@ -7,7 +7,7 @@ import {createBlobStateMachine, STATES} from '../../scaffold/interface/genesis/g
 import {createAsciiFaceController, FACES, STARE} from '../../scaffold/interface/genesis/genie/faces.mjs'
 import {createBlobMenuRegistry} from '../src/world/genie/menus.js'
 import {createLines, LINES, PLACE_LINES} from '../../scaffold/interface/genesis/genie/lines.mjs'
-import {blobShape, formShape, windowShape, ringShape} from '../../scaffold/interface/genesis/genie/body.mjs'
+import {createGenieBody, blobShape, formShape, windowShape, ringShape} from '../../scaffold/interface/genesis/genie/body.mjs'
 import {findItem, nextInRing, placeRing} from '../../scaffold/interface/genesis/genie/ring.mjs'
 import {names, SECTIONS} from '../../scaffold/interface/genesis/genie/pages.mjs'
 import {askedPage, createMenu, wayTo} from '../../scaffold/interface/genesis/genie/menu.mjs'
@@ -35,6 +35,57 @@ test('faces: all the keyboard faces of the order, a blink, a talking mouth and t
   f.talk(true); const said = new Set(); for (let i = 0; i < 20; i++) { f.update(.05); said.add(f.text) } assert.ok(said.has(':O') && said.has(':)'))
   f.talk(false); const looks = new Set(); for (let i = 0; i < 80; i++) { f.update(.05); looks.add(f.text) } assert.ok(looks.has(';)'), 'he blinks')
   f.stare(true); const stare = new Set(); for (let i = 0; i < 200; i++) { f.update(.05); stare.add(f.text) } for (const m of STARE) assert.ok(stare.has(FACES[m]), m)
+})
+
+test('Genie switches between the original Symbols and a text-free animated spirit', () => {
+  const calls = [], gradient = {addColorStop() {}}, context = new Proxy({}, {get(g, key) {
+    if (key in g) return g[key]
+    if (key === 'createRadialGradient') return () => gradient
+    return (...args) => calls.push([key, ...args])
+  }})
+  const canvas = {getContext: () => context}, body = createGenieBody({canvas})
+  const originalDocument = globalThis.document
+  globalThis.document = {createElement: () => canvas}
+  const face = createAsciiFaceController({rng: () => 0})
+  const pose = {x: 180, y: 200, scale: 1, sx: 1, sy: 1, look: [.3, .1], act: 'genie-juggling'}
+  const draw = () => body.draw(.02, {...pose, text: face.text, expression: face.expression})
+  const count = key => calls.filter(([name]) => name === key).length
+  try {
+    body.become(blobShape(180, 1))
+    assert.equal(body.symbolsEnabled, true)
+    draw()
+    assert.ok(count('fillText') && count('drawImage'), 'original style starts by default')
+
+    body.setSymbolsEnabled(false)
+    calls.length = 0
+    draw()
+    assert.ok(count('clearRect') > 0, 'the previously painted glyphs are erased')
+    assert.ok(count('bezierCurveTo') > 5, 'the wisp has a continuous silhouette and highlights')
+    assert.ok(count('ellipse') > 4, 'eyes and iris highlights are drawn as shapes')
+    const closed = count('ellipse')
+    face.talk(true); face.update(.13)
+    assert.equal(face.expression.mouthOpen, true)
+    calls.length = 0
+    draw()
+    assert.ok(count('ellipse') > closed, 'talking opens a geometric mouth')
+    assert.equal(count('fillText') + count('strokeText') + count('drawImage'), 0)
+
+    body.become(windowShape(320, 220, 'arcane', 8))
+    draw()
+    assert.ok(count('roundRect'), 'page framing survives the style switch')
+    body.become(ringShape({rings: [[85, 110]], tall: 130}, 0))
+    draw()
+    assert.ok(calls.some(([name, , , rx, ry]) => name === 'ellipse' && rx === 85 && ry === 110))
+    assert.equal(count('fillText') + count('strokeText') + count('drawImage'), 0, 'gestures and menus never bring glyphs back')
+
+    body.setSymbolsEnabled(true)
+    calls.length = 0
+    draw()
+    assert.ok(count('drawImage') && count('fillText'), 'the original Symbols can be restored')
+  } finally {
+    if (originalDocument === undefined) delete globalThis.document
+    else globalThis.document = originalDocument
+  }
 })
 
 test('menus: every control of the old top bar and of the row under it is there and calls what it called', () => {

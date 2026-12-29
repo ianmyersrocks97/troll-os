@@ -110,13 +110,24 @@ def front(app, title=None):
     return check
 
 
-def gate(source):
-    """Ask the page, through the kiosk's own test socket (it exists only with the test folder)."""
+def kiosk(**ask):
+    """The kiosk's own test socket (it exists only with the test folder)."""
     with socket.socket(socket.AF_UNIX) as s:
         s.settimeout(40)
         s.connect(HOME + "/kiosk-gate.sock")
-        s.sendall(json.dumps({"op": "eval", "source": source}).encode())
-        return json.loads(s.makefile("rb").readline())["value"]
+        s.sendall(json.dumps(ask).encode())
+        return json.loads(s.makefile("rb").readline())
+
+
+def gate(source):
+    """Ask the page."""
+    return kiosk(op="eval", source=source)["value"]
+
+
+def page_of_trollie():
+    """The page that Trollie's own window shows now, or None when it is closed. The camera shares its page with the desk."""
+    row = kiosk(op="ping")["intent"]
+    return row and ("camera" if row["page"] == "desk" and row["camera"] else row["page"])
 
 
 def live():

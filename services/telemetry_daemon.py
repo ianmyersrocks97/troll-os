@@ -22,6 +22,7 @@ import secrets
 import shutil
 import time
 import urllib.parse
+from collections import deque
 from pathlib import Path
 from typing import Any, Callable
 
@@ -32,6 +33,8 @@ CRATES = 20                 # the vault shows how full the disk is, in twenty cr
 GIB_PER_BOT = 2.0           # free memory one worker may count on
 MOST_BOTS = 16
 MAX_STATE = 2 * 1024 * 1024
+MAX_GORE_BYTES = 4096
+GORE_PER_SECOND = 8
 CELLS, KINDS = 64 * 20 * 64, 12     # the room of client/src/world/room.js; a test keeps the two equal
 PAGE = Path(__file__).resolve().parents[1] / "client" / "WorldTree.local.html"
 _LOCAL = re.compile(r"http://(127\.0\.0\.1|localhost):\d{1,5}")
@@ -43,6 +46,39 @@ SESSION_TOKEN_HEADER = "X-HG-Telemetry-Token"
 SESSION_FILE_NAME = "telemetry_session.json"
 MIN_SESSION_TOKEN_LEN = 16
 log = logging.getLogger("telemetry")
+
+_GORE_FIELDS = {"event", "type", "position", "normal", "force", "source"}
+_GORE_TYPES = ("slice", "gib", "splatter", "tear")
+_GORE_SOURCES = ("haunt_ar", "troll_os")
+
+
+def _gore_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    value = dict(pairs)
+    if len(value) != len(pairs):
+        raise ValueError("duplicate field")
+    return value
+
+
+def _finite_number(value: Any) -> bool:
+    if type(value) not in (int, float):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def _gore_vector(value: Any) -> bool:
+    return isinstance(value, list) and len(value) == 3 and all(map(_finite_number, value))
+
+
+def _gore_event(message: dict[str, Any], source: str) -> bool:
+    if message.keys() != _GORE_FIELDS:
+        return False
+    return (message["event"] == "gore_trigger" and message["type"] in _GORE_TYPES
+            and message["source"] == source and _gore_vector(message["position"])
+            and _gore_vector(message["normal"]) and any(message["normal"])
+            and _finite_number(message["force"]) and 0 <= message["force"] <= 1024)
 
 
 def _is_valid_token(value: Any) -> bool:
@@ -332,6 +368,8 @@ class Daemon:
     ) -> None:
         self.room, self.page, self.disk = room, page, disk or str(Path(__file__).resolve().anchor or "/")
         self.card, self.clients, self.saving = Card(), {}, asyncio.Lock()   # clients: connection -> its working bots
+        self._gore_sources: dict[Any, str] = {}
+        self._gore_recent: dict[Any, deque[float]] = {}
         self._gov_mode: str | None = None
         self.bound_port: int | None = None
         if session_token is None:
@@ -370,11 +408,56 @@ class Daemon:
             due = max(due + EVERY_S, loop.time())      # after a long pause: no burst of missed beats
             await asyncio.sleep(due - loop.time())
 
+    def _relay_gore(self, connection: Any, raw: Any) -> dict | None:
+        # Keep the small ephemeral channel separate from optional room data.
+        if not isinstance(raw, str) or len(raw) > MAX_GORE_BYTES or len(raw.encode("utf-8")) > MAX_GORE_BYTES:
+            return None
+        try:
+            message = json.loads(raw, object_pairs_hook=_gore_object)
+        except (ValueError, RecursionError):
+            return None
+        kind = message.get("type")
+        if kind == "gore_subscribe" and message.keys() == {"type", "source"}:
+            source = message["source"]
+            if source in _GORE_SOURCES:
+                self._gore_sources[connection] = source
+                return {"type": "gore_subscription", "active": True, "source": source}
+        if kind == "gore_unsubscribe" and message.keys() == {"type"}:
+            self._gore_sources.pop(connection, None)
+            return {"type": "gore_subscription", "active": False}
+        source = self._gore_sources.get(connection)
+        if source is None or not _gore_event(message, source):
+            return None
+
+        now = time.monotonic()
+        recent = self._gore_recent.setdefault(connection, deque())
+        while recent and now - recent[0] >= 1:
+            recent.popleft()
+        if len(recent) >= GORE_PER_SECOND:
+            return None
+        recent.append(now)
+
+        # These visuals are expendable. A slow subscriber must not block room
+        # saves, reserve an unbounded send queue, or generate relay logs.
+        from websockets.asyncio.server import broadcast
+
+        targets = [peer for peer in self._gore_sources if peer is not connection
+                   and peer.transport.get_write_buffer_size() < 64 * 1024]
+        if targets:
+            encoded = json.dumps(message, separators=(",", ":"), allow_nan=False)
+            try:
+                broadcast(targets, encoded, raise_exceptions=True)
+            except ExceptionGroup:
+                pass
+        return None
+
     async def answer(self, connection: Any, raw: Any) -> dict | None:
         try:
             message = json.loads(raw)
+            if isinstance(message, dict) and ("event" in message or message.get("type") in ("gore_subscribe", "gore_unsubscribe")):
+                return self._relay_gore(connection, raw)
             kind = message["type"]
-        except (ValueError, KeyError, TypeError):
+        except (ValueError, KeyError, TypeError, RecursionError):
             return {"type": "error", "error": "not a message"}
         if kind == "bots":
             active = message.get("active")
@@ -402,6 +485,8 @@ class Daemon:
                     await connection.send(json.dumps(reply))
         finally:
             self.clients.pop(connection, None)
+            self._gore_sources.pop(connection, None)
+            self._gore_recent.pop(connection, None)
 
     async def http(self, connection: Any, request: Any) -> Any:
         """Before a socket is opened: only pages of this computer, by origin and by host name."""

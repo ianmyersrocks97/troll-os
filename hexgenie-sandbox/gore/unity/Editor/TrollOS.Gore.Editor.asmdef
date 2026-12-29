@@ -1,0 +1,6 @@
+{
+  "name": "TrollOS.Gore.Editor",
+  "rootNamespace": "TrollOS.Gore.Editor",
+  "references": ["TrollOS.Gore", "Unity.RenderPipelines.Universal.Runtime"],
+  "includePlatforms": ["Editor"]
+}

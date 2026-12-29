@@ -32,7 +32,21 @@ export function createCrew({scene, room, lean, onState}) {
   let heights = null, ways = new Map()
   const bots = Array.from({length: N}, (_, i) => {
     const bot = createTownie({id: i, onState}), root = new THREE.Group(), coat = grain({color: `hsl(${i * 47 + 20}, 45%, 42%)`}), hat = grain({color: '#fff'})
-    const add = (g, m, x, y, z, to = root) => { const b = new THREE.Mesh(g, m); b.position.set(x, y, z); b.castShadow = !lean; to.add(b); return b }
+    // Local box UVs keep the weave attached to small moving workers. The
+    // face and eyes are identity cues, even on a half-meter figure.
+    coat.userData.semanticId = 142
+    hat.userData.semanticId = 141
+    dark.userData.semanticId = 155
+    wood.userData.semanticId = 13
+    skin.userData.preserveTexture = eye.userData.preserveTexture = true
+    const add = (g, m, x, y, z, to = root) => {
+      const b = new THREE.Mesh(g, m)
+      b.userData.semanticUV = true
+      b.position.set(x,y,z)
+      b.castShadow = !lean
+      to.add(b)
+      return b
+    }
     const limb = (x, y, w, h, m) => { const p = new THREE.Group(); p.position.set(x, y, 0); add(box(w, h, w), m, 0, -h / 2, 0, p); root.add(p); return p }
     const legs = [limb(-.13, .42, .18, .42, dark), limb(.13, .42, .18, .42, dark)], arms = [limb(-.34, .88, .15, .44, coat), limb(.34, .88, .15, .44, coat)]
     add(box(.5, .5, .3), coat, 0, .67, 0); add(box(.42, .4, .38), skin, 0, 1.13, 0); add(box(.5, .08, .5), hat, 0, 1.36, 0); add(box(.34, .2, .32), hat, 0, 1.48, 0)

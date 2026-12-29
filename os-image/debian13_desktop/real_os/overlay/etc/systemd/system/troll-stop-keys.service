@@ -26,8 +26,8 @@ PrivateNetwork=true
 RestrictAddressFamilies=AF_UNIX
 ProtectSystem=strict
 ProtectHome=true
-PrivateTmp=true
-InaccessiblePaths=-/state -/media -/mnt -/boot -/var/lib -/run/user -/run/dbus -/run/hexgenie -/run/systemd/private
+# Not PrivateTmp: that makes a folder on the drive, and on a full or broken one this would not start.
+InaccessiblePaths=-/tmp -/var/tmp -/state -/media -/mnt -/boot -/var/lib -/run/user -/run/dbus -/run/hexgenie -/run/systemd/private
 ProtectProc=invisible
 ProtectKernelTunables=true
 ProtectKernelModules=true

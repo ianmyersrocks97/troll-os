@@ -77,7 +77,9 @@ def partition(raw, number):
 
 # The mark of a build.py --owner image, and what only private images have, in case the mark is ever lost.
 MARK = "/usr/share/troll-os/PRIVATE-IMAGE"
-PRIVATE = ("/usr/share/troll-os/gesture-lab.html", "/usr/share/hexgenie/local-tools.lock", "/usr/share/hexgenie/models/Qwen3-Reranker-0.6B")
+PRIVATE = ("/usr/share/troll-os/gesture-lab.html", "/usr/share/hexgenie/local-tools.lock", "/usr/share/hexgenie/models/Qwen3-Reranker-0.6B",
+           "/usr/share/hexgenie/models/whisper-base.en", "/usr/libexec/hexgenie/troll-listen", "/usr/share/hexgenie/models/faster-whisper-small.en",
+           "/usr/lib/hexgenie/private-dictation", "/usr/share/hexgenie/models/kokoro-en", "/usr/share/troll-os/private-chat")
 
 
 def inside(root, path):

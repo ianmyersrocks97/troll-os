@@ -606,18 +606,52 @@ class Verdict(unittest.TestCase):
 
     def test_added_lanes_verdict(self):
         from build import lanes_checks
-        window = [{"title": "Ask Trollie", "has-focus": True}]
+        pages = {n: {"before": "ask", "page": n, "windows": [{"title": "Ask Trollie", "has-focus": True}], "closed": True} for n in ("ask", "apps", "models", "safety", "camera")}
         said = {"code": 0, "says": {"pass": True}}
         up = {"health": {"pass": True, "slot": "A", "checks": {}}, "timed_out": False, "colours": 99}
-        good = [{**up, "proof": p} for p in ({"pictures": dict.fromkeys("abcde", window), "senses": said, "models": said},
+        good = [{**up, "proof": p} for p in ({"pictures": pages, "senses": said, "models": said},
                                              {"apps": said, "left_offline": {"code": 0, "says": {"left_offline": "PASS"}}}, {"after_restart": said})]
         failed = lambda runs: [k for k, v in lanes_checks(runs, True).items() if not v and k != "healthy_every_time"]
         self.assertEqual(failed(good), [])
         self.assertEqual(len(failed([{**up, "proof": None}] * 3)), 6)
+        for change in ({"apps": {**pages["apps"], "page": "ask"}},                       # the key did nothing
+                       dict.fromkeys(pages, pages["ask"]), {"models": {**pages["models"], "before": "apps"}}, {"safety": {**pages["safety"], "windows": []}},
+                       {"camera": {**pages["camera"], "page": "desk"}}, {"camera": {**pages["camera"], "closed": False}}, {"sixth": pages["ask"]}, {"ask": {}}):
+            runs = copy.deepcopy(good); runs[0]["proof"]["pictures"].update(change)
+            self.assertEqual(failed(runs), ["trollies_pages_open"], change)
+        runs = copy.deepcopy(good); runs[0]["proof"]["pictures"].pop("apps")
+        self.assertEqual(failed(runs), ["trollies_pages_open"])
+        for says in (None, {}, {"left_offline": "FAIL"}, {"left_offline": True}, {"pass": True}):
+            runs = copy.deepcopy(good); runs[1]["proof"]["left_offline"] = {"code": 0, "says": says}
+            self.assertEqual(failed(runs), ["left_offline"], says)
+        runs = copy.deepcopy(good); runs[1]["proof"]["left_offline"]["code"] = 1
+        self.assertEqual(failed(runs), ["left_offline"])
         for at, part, name in ((0, "senses", "camera"), (0, "models", "models"), (1, "apps", "apps"), (2, "after_restart", "still_offline_after_restart")):
             for bad in ({"code": "time", "says": None}, {"code": 0, "says": None}, {"code": 1, "says": {"pass": False}}):
                 runs = copy.deepcopy(good); runs[at]["proof"][part] = bad
                 self.assertEqual(failed(runs), [name])
+
+    @unittest.skipUnless(LINUX, "the proof file needs Linux")
+    def test_the_pages_are_read_after_the_key(self):
+        """The proof itself, with a pretend PC: a key that opens nothing, and one that opens the wrong page, are both seen."""
+        lanes = importlib.util.module_from_spec(spec := importlib.util.spec_from_file_location("lanes", Path(__file__).parent / "proof/usr/libexec/hexgenie/test/lanes.py"))
+        with patch("pwd.getpwnam", return_value=types.SimpleNamespace(pw_uid=1001, pw_dir="/none")):  # the test person lives only in the VM
+            spec.loader.exec_module(lanes)
+        from build import lanes_checks
+        keys = {"alt+a": "apps", "alt+m": "models", "alt+s": "safety", "alt+c": "camera"}
+        for broken, bad in (({}, []), ({"alt+a": "ask"}, ["apps"]), ({"alt+s": "models"}, ["safety"]), (dict.fromkeys(keys, "ask"), sorted(keys.values()))):
+            shown = [None]
+            def serial(line):
+                key = line.removeprefix("HX_TROLL_KEY:")
+                shown[0] = "ask" if key == "meta_l+spc" else None if key == "esc" else {**keys, **broken}.get(key, shown[0])
+            window = lambda *_: lambda: (True, [{"title": "Ask Trollie", "has-focus": shown[0] is not None}])
+            def once(check, _seconds):
+                return check()[1]
+            with patch.multiple(lanes.tp, serial=serial, front=window, until=once, page_of_trollie=lambda: shown[0]), patch.object(lanes.time, "sleep"):
+                seen = lanes.pictures()
+            self.assertEqual(sorted(k for k, row in seen.items() if row["page"] != k), bad)
+            up = {"proof": {"pictures": seen}, "health": None}
+            self.assertEqual(lanes_checks([up, {"proof": None}, {"proof": None}], True)["trollies_pages_open"], not bad)
 
     def test_every_page_button_has_its_own_key(self):
         """Two buttons with the same letter: GTK opens neither, Alt and the letter only moves between them."""

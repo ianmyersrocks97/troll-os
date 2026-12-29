@@ -181,24 +181,26 @@ class Real(unittest.TestCase):
         self.assertFalse(self.opens(repo, lost)); self.assertTrue(self.opens(repo, paper))
         self.assertNotIn(paper, "".join(p.read_text("latin1") for p in b.own.rglob("*") if p.is_file()))
 
+    def cut_after(self, n, fn):
+        left = [n]
+        def step(real):
+            def one(*a, **k):
+                got = real(*a, **k)
+                left[0] -= 1
+                if not left[0]:
+                    raise Cut
+                return got
+            return one
+        with mock.patch.object(backup.Store, "run", step(backup.Store.run)), mock.patch.object(safe, "save", step(safe.save)):
+            try:
+                fn()
+                return False
+            except Cut:
+                return True
+
     def test_a_cut_anywhere_while_the_key_changes(self):
         """After every program run and every note. One key that is really on paper always works, and nothing is called done too early."""
-        def cut_after(n, fn):
-            left = [n]
-            def step(real):
-                def one(*a, **k):
-                    got = real(*a, **k)
-                    left[0] -= 1
-                    if not left[0]:
-                        raise Cut
-                    return got
-                return one
-            with mock.patch.object(backup.Store, "run", step(backup.Store.run)), mock.patch.object(safe, "save", step(safe.save)):
-                try:
-                    fn()
-                    return False
-                except Cut:
-                    return True
+        cut_after = self.cut_after
         n, going = 0, True
         while going:                                     # while it is made: the old one is on paper, the new one not yet
             n += 1
@@ -322,6 +324,124 @@ class Real(unittest.TestCase):
         with self.on_this_pc(b, repo), mock.patch.object(b, "attempt", lambda jobs: self.fail("two at once")), safe.only_one("backup"):
             self.assertEqual(self.both(("due", ["due"], "")), [(0, {})])
         self.assertTrue((b.own / "now").exists())
+
+    def wished(self, b):
+        return sorted(p.name for p in b.own.glob("now*"))
+
+    def test_a_wish_is_only_over_when_its_backup_is_stored(self):
+        b, repo = self.rekeyed("wishes")
+        did, went = [], [False, None, True, True]
+        def attempt(jobs):
+            did.append(jobs)
+            if len(did) == 3:
+                (b.own / "now").touch()                                    # pressed again while it runs: what changed since is not in it
+            return went[len(did) - 1]
+        with self.on_this_pc(b, repo), mock.patch.object(b, "attempt", attempt), mock.patch.object(b, "due", lambda: []):
+            (b.own / "now").touch(); (b.own / "now").touch()
+            self.assertEqual(self.both(("due", ["due"], ""))[0][0], 1); self.assertTrue(self.wished(b), "the drive was away")
+            self.assertEqual(self.both(("due", ["due"], ""))[0][0], 0); self.assertTrue(self.wished(b), "it was put off")
+            with mock.patch.object(safe, "busy", lambda: "OBS is open"):
+                self.both(("due", ["due"], ""))
+            self.assertEqual((len(did), len(self.wished(b))), (2, 1), "not begun while OBS is open, and not forgotten")
+            self.both(("due", ["due"], ""))
+            self.assertEqual((did, self.wished(b)), ([["backup"]] * 4, []))
+            self.both(("due", ["due"], "")); self.assertEqual(len(did), 4)
+
+    def test_what_happened_to_the_keys_is_told_right_after_a_cut_anywhere(self):
+        """The page is asked after every cut, for both keys the person can type. The one it says to keep must work, and when it names
+        none it must say to keep both. Typing it again ends with the same answer."""
+        sys.path.insert(0, str(HERE))
+        import test_safety_page as pages
+        door = safe.part("troll-safety")
+        def page(b):
+            with mock.patch.object(safe, "STATE", b.own.parent), mock.patch.object(door, "NOW", b.own / "now"), mock.patch.object(safe, "run", lambda *a, **k: (1, "")), \
+                 mock.patch.object(safe, "part", lambda name: mock.MagicMock(STATUS="/none", HOME=Path("/none"), WHY="/none")), mock.patch.object(safe, "slot", lambda: "A", create=True), mock.patch.object(safe, "grub_env", lambda: {}, create=True):
+                row = door.state()["backup"]
+            return pages.page(pages.but("backup", **{k: v for k, v in row.items() if k.startswith("key_")}))["Backups"][0]
+        for typed in ("new", "earlier"):
+            n, going = 0, True
+            while going:
+                n += 1
+                b, repo = self.rekeyed(f"told-{typed}{n}")
+                paper = {"earlier": self.paper, "new": b.new_key(repo)}
+                going = self.cut_after(n, lambda: b.confirm(repo, paper[typed]))
+                for again in (False, True):
+                    if again:
+                        self.assertEqual(b.confirm(repo, paper[typed]), typed == "new", (typed, n))
+                    text, works = page(b), {k: self.opens(repo, v) for k, v in paper.items()}
+                    names = {"new": "newest recovery key is" in text, "earlier": "key you had before is" in text or "works is the one you had before" in text}
+                    self.assertTrue(works[typed], (typed, n))
+                    if any(names.values()):
+                        self.assertEqual([k for k, v in names.items() if v], [typed], (n, text))
+                    else:
+                        self.assertIn("Keep both", text, n); self.assertEqual(works, {"new": True, "earlier": True})
+                if typed == "earlier":                                        # and the wrong paper is told what it is, never that it is the one to keep
+                    with self.assertRaisesRegex(backup.Trouble, "does not open"):
+                        b.confirm(repo, paper["new"])
+            self.assertGreater(n, 3)
+
+    def test_the_wrong_paper_while_the_other_key_is_being_removed(self):
+        b, repo = self.rekeyed("wrong-paper")
+        paper = b.new_key(repo)
+        with mock.patch.object(b, "retire", side_effect=backup.Trouble("away")), contextlib.redirect_stderr(io.StringIO()):
+            self.assertFalse(b.confirm(repo, self.paper))
+            with self.assertRaisesRegex(backup.Trouble, "a newer key.*The older key that you confirmed is the one to keep"):
+                b.confirm(repo, paper)
+
+    def test_the_lock_outlives_nobody_and_nobody_outlives_the_lock(self):
+        """The program is killed while restic is paused. restic ends too, and only then somebody else gets the lock."""
+        tool, mark = self.root / "slow-restic", self.root / "slow-pid"
+        tool.write_text(f"#!/bin/sh\necho $$ > {mark}\nexec sleep 300\n"); tool.chmod(0o755)
+        pid = os.fork()
+        if not pid:
+            try:
+                with safe.only_one("outlive") as fd:
+                    with mock.patch.multiple(backup, LOCK=(fd,), TICK=0.1, PAUSE_MOST=1000):
+                        backup.Store("x", "k", self.root / "outlive", str(tool)).run("backup", watch=lambda: "pause")
+            finally:
+                os._exit(1)
+        state = lambda p: Path(f"/proc/{p}/stat").read_text().rsplit(")", 1)[1].split()[0]
+        self.assertTrue(self.until(lambda: mark.exists() and mark.read_text().strip() and state(int(mark.read_text())) == "T"))
+        child = int(mark.read_text())
+        self.assertIn(str(safe.LOCKS / "outlive"), [os.readlink(p) for p in Path(f"/proc/{child}/fd").iterdir()], "restic holds the lock too")
+        with self.assertRaises(safe.InUse), safe.only_one("outlive", 0):
+            pass
+        os.kill(pid, signal.SIGKILL); os.waitpid(pid, 0)
+        with safe.only_one("outlive", 10):
+            self.assertFalse(os.path.exists(f"/proc/{child}") and state(child) != "Z", "it was still running")
+
+    def until(self, what, seconds=10):
+        end = time.monotonic() + seconds
+        while not what() and time.monotonic() < end:
+            time.sleep(0.02)
+        return what()
+
+    def test_a_pause_and_a_standstill_have_an_end(self):
+        """Also for a restic that hears nothing. When it is over the program is gone, not only told to go."""
+        pid = self.root / "pid"
+        for name, body, watch, limits, error in (
+                ("paused", "sleep 300", lambda: "pause", {"PAUSE_MOST": 0.5}, backup.Later),
+                ("stands still", "sleep 300", None, {"STALL_MOST": 0.5}, backup.Trouble),
+                ("hears nothing", "trap '' INT TERM; sleep 300 & while :; do wait; done", lambda: "pause", {"PAUSE_MOST": 0.5}, backup.Later)):
+            tool = self.root / "stuck-restic"
+            tool.write_text(f"#!/bin/sh\necho $$ > {pid}\n{body}\n"); tool.chmod(0o755)
+            with self.subTest(name), mock.patch.multiple(backup, **{"TICK": 0.1, "GRACE": 0.5, "PAUSE_MOST": 1000, "STALL_MOST": 1000, **limits}):
+                begun = time.monotonic()
+                with self.assertRaises(error) as got:
+                    backup.Store("x", "k", self.root / "stuck", str(tool)).run("backup", watch=watch)
+                self.assertEqual(type(got.exception), error); self.assertLess(time.monotonic() - begun, 10)
+                self.assertFalse(os.path.exists("/proc/" + pid.read_text().strip()))
+        busy = self.root / "busy-restic"                                     # one that works is never ended for being slow
+        busy.write_text("#!/bin/sh\nn=0; while [ $n -lt 20 ]; do n=$((n+1)); echo $n; sleep 0.2; done\n"); busy.chmod(0o755)
+        with mock.patch.multiple(backup, TICK=0.1, STALL_MOST=2):
+            self.assertIn("20", backup.Store("x", "k", self.root / "stuck", str(busy)).run("backup"))
+
+    def test_put_off_is_no_fault_and_no_notice(self):
+        b, repo = self.rekeyed("later")
+        with self.on_this_pc(b, repo), mock.patch.object(b, "back_up", side_effect=backup.Later("later")), mock.patch.object(safe, "note") as note, \
+             mock.patch.object(safe, "notice") as notice, contextlib.redirect_stdout(io.StringIO()):
+            self.assertIsNone(b.attempt(["backup"]))
+        self.assertEqual((note.call_count, notice.call_count, b.status()["result"]), (0, 0, "later"))
 
     def test_an_answer_for_another_request_or_another_backup(self):
         b, repo = self.rekeyed("answers")

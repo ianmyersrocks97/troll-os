@@ -34,10 +34,11 @@ export async function bundle(vite, entry, dev = false) {
   return code
 }
 const plain = bytes => bytes.toString().replaceAll('&', '&amp;').replaceAll('<', '&lt;')
-export function handTracking() {
+export function handTracking({pose = true} = {}) {
   const dir = process.env.HX_MEDIAPIPE || 'C:/myr5-work/r119/vendor/mediapipe/0.10.14'
   const model = dir + '/hand_landmarker.task'
   const paths = {'mp-module': dir + '/vision_bundle.mjs', 'mp-loader': dir + '/wasm/vision_wasm_internal.js', 'mp-wasm': dir + '/wasm/vision_wasm_internal.wasm', 'mp-hand': model, 'mp-pose': dir + '/pose_landmarker_lite.task', 'mp-license': join(here, 'mediapipe-LICENSE.txt')}
+  if (!pose) delete paths['mp-pose']
   if (Object.values(paths).some(p => !existsSync(p))) return ''
   return Object.entries(paths).map(([id, path]) => template(id, id === 'mp-license' ? plain(verified(path, own.mediapipe[id])) : verified(path, own.mediapipe[id]))).join('\n')
 }

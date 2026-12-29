@@ -4,9 +4,17 @@
 
 A Debian package answers with its own copyright file. Everything that came in without a package has to be named in PIECES, or be
 a Python package with its notice beside it. A program or model that nobody named is a fault too, so a new piece cannot slip in.
+It also looks for AI models, by what is in the file and not by its name, in the whole system: also in packages, in the folders
+named here and inside zip files. Only those that build.py wrote into models.json beside this file may be there, at that place and
+with that SHA-256. (A model written out as text inside a page, or one packed a second time, does not look like a model.)
+
 This looks for the notices. Whether a licence allows giving the image to somebody is for a person to read."""
+import hashlib
+import json
+import os
 import re
 import sys
+import zipfile
 from pathlib import Path
 
 VENDOR, PYTHON = "usr/lib/hexgenie/vendor/", "usr/share/doc/troll-python/copyright"
@@ -14,6 +22,7 @@ RUNTIME = "usr/lib/hexgenie-runtime13/"                                # in the 
 SITES = (VENDOR, RUNTIME + "dbos/site/", RUNTIME + "hive/site/")       # folders of Python packages, each with its notice beside it
 DATABASE = "usr/share/doc/troll-psycopg/copyright"
 PAGES = "usr/share/doc/troll-pages/copyright"
+OWNERS = "usr/share/doc/troll-private-models/copyright"                # what only the owner's private image has
 # {where it is in the image: its notices}. Asked only when that piece is there.
 PIECES = {
     RUNTIME + "dbos/site/psycopg_binary.libs/": (DATABASE, *(f"usr/share/doc/{p}/copyright" for p in (
@@ -23,6 +32,11 @@ PIECES = {
     "usr/libexec/hexgenie/sculta": ("usr/share/doc/hexgenie-sculta/copyright",),
     "usr/libexec/hexgenie/troll-listen": ("usr/share/doc/troll-listen/copyright",),                    # whisper.cpp
     "usr/share/hexgenie/models/whisper-base.en/": ("usr/share/doc/troll-listen/copyright",),
+    "usr/share/hexgenie/models/faster-whisper-small.en/": (OWNERS,),
+    "usr/share/hexgenie/models/kokoro-en/": (OWNERS,),
+    "usr/lib/hexgenie/private-dictation/": (OWNERS,),                                                  # CTranslate2
+    "usr/share/troll-os/private-chat/": (OWNERS,),
+    "usr/libexec/hexgenie/sd/": tuple("usr/share/doc/troll-sd/" + n for n in ("stable-diffusion.cpp.txt", "ggml.txt", "libwebm.txt", "libwebp.txt", "openssl.txt", "opus.txt")),
     "usr/share/hexgenie/models/Qwen3-Reranker-0.6B/": ("usr/share/doc/troll-reranker/copyright",),
     "usr/share/hexgenie/senses/": ("usr/share/hexgenie/senses/mediapipe-LICENSE.txt",),
     "usr/share/troll-os/gesture-lab.html": ("usr/share/doc/troll-gesture-lab/copyright",),             # MediaPipe again
@@ -49,10 +63,76 @@ Whoever gives this image to somebody else also has to offer the source of the LG
 APACHE = "usr/share/common-licenses/Apache-2.0"
 NOTICE = re.compile(r"(?i)(licen[cs]e|copying|notice|copyright)[^/]*$")
 KINDS = (".jar", ".whl", ".task", ".onnx", ".safetensors", ".ko", ".ttf", ".otf", ".woff", ".woff2")
+PRIVATE_MODELS = f"""Only in the private image of its owner. Not to be given to anybody else.
+
+faster-whisper-small.en, unchanged, https://huggingface.co/Systran/faster-whisper-small.en
+License: MIT, as its makers name it there.
+CTranslate2 4.8.1, unchanged, https://github.com/OpenNMT/CTranslate2
+License: MIT, as its package names it. The package has no licence text in it. It brings a copy of libgomp (GCC, GPL-3 with the
+runtime library exception); Debian's notice for the same library is in /usr/share/doc/libgomp1/copyright.
+Kokoro-82M v1.0 (ONNX) and its voice af_heart, unchanged, https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX
+License: Apache-2.0. The text is in /{APACHE}
+Nanbeige4.3-3B, unchanged, https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF
+License: Apache-2.0. The text is in /{APACHE}
+"""
 STARTS = (b"\x7fELF", b"\0asm", b"GGUF", b"lmgg")                       # programs, web programs, and models for llama.cpp and whisper.cpp
 
 
-def rows(reranker=False):
+# How a model file begins: llama.cpp, whisper.cpp and their older kinds, TensorFlow Lite, CTranslate2, PyTorch, ONNX.
+MODEL = re.compile(rb"GGUF|FUGG|lmgg|tjgg|algg|fmgg|.{4}TFL3|[\x01-\x1f]\0\0\0.\0[A-Z]\w*Spec\0|\x80[\x02-\x05]\x8a\x0al\xfc\x9cF\xf9"
+                   rb"|\x08[\x01-\x1f](?:\x12[\x01-\x40][ -~]{3}|\x1a[\x01-\x40][ -~]{3}|\x3a[\x80-\xff])", re.S)
+
+
+def is_model(start, size):
+    """start: the first 64 bytes. A safetensors file begins with the length of the JSON after it."""
+    head = int.from_bytes(start[:8], "little")
+    return bool(MODEL.match(start)) or 2 <= head <= min(size, 100 << 20) and re.match(rb"\{\s*\"", start[8:]) is not None
+
+
+def is_model_file(path):
+    with path.open("rb") as f:
+        start = f.read(64)
+        if is_model(start, os.fstat(f.fileno()).st_size):
+            return True
+        if not start.startswith(b"PK\3\4"):
+            return False
+        f.seek(0)
+        try:
+            with zipfile.ZipFile(f) as z:
+                for one in z.infolist():
+                    if one.filename.endswith("data.pkl"):                  # PyTorch
+                        return True
+                    if not one.is_dir() and not one.flag_bits & 1:
+                        with z.open(one) as g:
+                            if is_model(g.read(64), one.file_size):
+                                return True
+        except (zipfile.BadZipFile, NotImplementedError, EOFError):        # not a zip file after all, or a kind Python cannot read
+            pass
+    return False
+
+
+def strangers(root, allowed):
+    """[every model in the whole system that is not at its approved place with its approved SHA-256]. Other drives and /proc are not
+    the image. A file or folder that cannot be read ends the build."""
+    root, bad = Path(root), []
+    disk = root.stat().st_dev
+    def stop(exc):
+        raise exc
+    for base, folders, files in os.walk(root, onerror=stop):
+        folders[:] = [d for d in folders if os.path.islink(p := os.path.join(base, d)) or os.stat(p).st_dev == disk]
+        for name in files:
+            f = Path(base, name)
+            if f.is_symlink() or not f.is_file():
+                continue
+            path = f.relative_to(root).as_posix()
+            if path in allowed or is_model_file(f):
+                with f.open("rb") as g:
+                    if hashlib.file_digest(g, "sha256").hexdigest() != allowed.get(path):
+                        bad.append("a model that nobody approved for this image: " + path)
+    return sorted(bad)
+
+
+def rows(reranker=False, owner=False):
     """{path: text} the build adds, for pieces that brought no notice of their own into the image."""
     genesis = Path(__file__).resolve().parents[3] / "scaffold/interface/genesis"
     names = ("vendor/coach-portal/NOTICE.md", "vendor/coach-portal/cracked-glass-core.LICENSE.txt", "arena/bodies/player-hands-LICENSE.txt",
@@ -65,6 +145,8 @@ def rows(reranker=False):
     if reranker:
         out["usr/share/doc/troll-reranker/copyright"] = ("Qwen3-Reranker-0.6B, unchanged, https://huggingface.co/Qwen/Qwen3-Reranker-0.6B\n"
                                                          f"License: Apache-2.0. The text is in /{APACHE}\n")
+    if owner:
+        out[OWNERS] = PRIVATE_MODELS
     return {k: v.replace("\r\n", "\n").encode() for k, v in out.items()}
 
 
@@ -121,6 +203,6 @@ def missing(root=Path("/"), least=500):
 
 
 if __name__ == "__main__":
-    found = missing()
-    print("\n".join(found) or "every piece has its notice")
+    found = missing() + strangers("/", json.loads(Path(__file__).with_name("models.json").read_bytes()))
+    print("\n".join(found) or "every piece has its notice, and every model its approval")
     sys.exit(1 if found else 0)

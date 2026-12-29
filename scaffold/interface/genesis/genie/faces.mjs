@@ -17,6 +17,7 @@ export function createAsciiFaceController({rng = Math.random} = {}) {
     talk(on) { talking = on },
     stare(on) { stare = on ? 0 : -1 },
     get mood() { return left > 0 ? now : stare >= 0 ? STARE[Math.floor(stare / 1.8) % STARE.length] : rest },
+    get expression() { return {mood: this.mood, blinking: blink < 0 && stare < 0, mouthOpen: talking && Math.floor(t * 9) % 2 !== 0} },
     /** True while a flash or a stare speaks louder than the face his pose came with. */
     get loud() { return left > 0 || stare >= 0 },
     update(dt) {

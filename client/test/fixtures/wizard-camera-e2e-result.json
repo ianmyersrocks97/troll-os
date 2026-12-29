@@ -1,0 +1,36 @@
+{
+  "command": "node client/test/wizard-camera.e2e.mjs <10151.mp4> [Spellcraft.local.html]",
+  "environment": "Pinned Playwright, installed Chromium, offline file:// build, real MediaPipe worker, virtual canvas MediaStream",
+  "input": {
+    "cropTopFraction": 0.43,
+    "playbackRate": 0.9,
+    "firstClipSecond": 2.8
+  },
+  "verification": [
+    "No camera request, worker or camera asset URL before clicking Track hand",
+    "Permission denial and missing device restore the button",
+    "Start from file://, receive real landmarks and cast using recorded input",
+    "Click stop, restart with chunked base64 decode, recover from a disconnected active stream",
+    "Cancel a pending model load via stream disconnect, restart and stop again",
+    "All virtual media tracks ended, with no live workers, camera asset URLs or HTTP(S) requests"
+  ],
+  "samples": 88,
+  "detectedFrames": 78,
+  "acceptedFrames": 78,
+  "events": [
+    {"type": "summon", "clipSeconds": 8.650},
+    {"type": "charge", "clipSeconds": 9.322},
+    {"type": "boulder-launch", "clipSeconds": 10.614}
+  ],
+  "cameraRequests": 6,
+  "decoder": {
+    "nativeCalls": 4,
+    "fallbackCallsOnRestart": 360,
+    "maxFallbackChunkChars": 65536
+  },
+  "remainingWorkers": 0,
+  "remainingCameraBlobUrls": 0,
+  "remainingLiveVirtualTracks": 0,
+  "externalRequests": 0,
+  "note": "Event timestamps vary with virtual-frame delivery. The test requires a recorded charge and launch and reports whether the short summon was detected. It does not request a physical camera."
+}

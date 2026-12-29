@@ -1,0 +1,402 @@
+{
+  "work_id": "HX-TROLL-LOOKS-1229",
+  "lane": "BUILD",
+  "executor": {
+    "builder": "gpt-6.3-astra",
+    "verifier": "Independent GPU exercises, browser tests and Unity 6 Editor",
+    "class": "A"
+  },
+  "disposition": "EXTEND",
+  "status": "PASS",
+  "source_commit": "d430391284ee4470c4a474471fea6958f6f1151a",
+  "pins_ref": "pins.yaml@921b1f7ce82d524350012bac20f1447350dd7d247f0f61c677f1c82e3f7a3e6e",
+  "release_base": {
+    "branch": "hx/f21-w1-1220",
+    "commit": "f5277b368ada37c3369047243b1cae20e6e078f7",
+    "url": "http://127.0.0.1:8765/?sandbox=1"
+  },
+  "changed_paths": [
+    "client/README.md",
+    "client/build.mjs",
+    "client/src/world/base.js",
+    "client/src/world/crew.js",
+    "client/src/world/link.js",
+    "client/src/world/main.js",
+    "client/src/world/panels.js",
+    "client/src/world/sandbox/billboards.js",
+    "client/src/world/sandbox/city-neon.js",
+    "client/src/world/sandbox/cloth.js",
+    "client/src/world/sandbox/fp-viewmodel.js",
+    "client/src/world/sandbox/holdables.js",
+    "client/src/world/sandbox/printed-air.js",
+    "client/src/world/sandbox/printed-body.js",
+    "client/src/world/sandbox/skyscraper-toppers.js",
+    "client/src/world/sandbox/toys.js",
+    "client/src/world/stage.js",
+    "client/src/world/suite/.gitattributes",
+    "client/src/world/suite/README.md",
+    "client/src/world/suite/clouds.js",
+    "client/src/world/suite/controls.css",
+    "client/src/world/suite/controls.js",
+    "client/src/world/suite/effects.js",
+    "client/src/world/suite/gore-host.js",
+    "client/src/world/suite/index.js",
+    "client/src/world/suite/optional/gore-licenses.txt",
+    "client/src/world/suite/optional/gore-lock.json",
+    "client/src/world/suite/optional/gore-runtime.js.gz",
+    "client/src/world/suite/shaders.js",
+    "client/src/world/suite/wizard/index.js",
+    "client/src/world/suite/wizard/magic.js",
+    "client/test/box-frame-cost.e2e.mjs",
+    "client/test/box-materials.test.js",
+    "client/test/box-release.e2e.mjs",
+    "client/test/cloth.test.js",
+    "client/test/combined-symbols.e2e.mjs",
+    "client/test/effects-modes.e2e.mjs",
+    "client/test/fixtures/cloud-benchmark-fixture.js",
+    "client/test/fp25d.browser.test.mjs",
+    "client/test/genie.test.js",
+    "client/test/gore-host.e2e.mjs",
+    "client/test/gore-link.test.js",
+    "client/test/gore-respawns.e2e.mjs",
+    "client/test/hand-viewmodel.test.js",
+    "client/test/msdf-catalog.test.js",
+    "client/test/pixel-engine.gpu.mjs",
+    "client/test/pixel-engine.test.mjs",
+    "client/test/pixel-fixture.js",
+    "client/test/printed-body.test.js",
+    "client/test/protect-room.mjs",
+    "client/test/realm-ascii.test.js",
+    "client/test/sandbox-expansion.test.js",
+    "client/test/semantic-suite.test.js",
+    "client/test/spellcraft.e2e.mjs",
+    "client/test/visual-fixture.js",
+    "client/test/visual-suite.gpu.mjs",
+    "client/test/wizard-camera.e2e.mjs",
+    "client/test/wizard-clip.mjs",
+    "client/test/wizard-suite.test.js",
+    "client/tools/build-materials.py",
+    "client/tools/build_msdf_atlas.py",
+    "client/tools/pack-gore.mjs",
+    "hexgenie-sandbox/gore/.gitattributes",
+    "hexgenie-sandbox/gore/.gitignore",
+    "hexgenie-sandbox/gore/README.md",
+    "hexgenie-sandbox/gore/package-lock.json",
+    "hexgenie-sandbox/gore/package.json",
+    "hexgenie-sandbox/gore/scripts/bake-dummy.mjs",
+    "hexgenie-sandbox/gore/scripts/build.mjs",
+    "hexgenie-sandbox/gore/scripts/unity-smoke.ps1",
+    "hexgenie-sandbox/gore/shared/gore-trigger.schema.json",
+    "hexgenie-sandbox/gore/src/fixtures/Dummy.ts",
+    "hexgenie-sandbox/gore/src/fixtures/DummyProfile.mjs",
+    "hexgenie-sandbox/gore/src/fixtures/dummy-voronoi.generated.json",
+    "hexgenie-sandbox/gore/src/index.ts",
+    "hexgenie-sandbox/gore/src/network/HiveGoreReceiver.ts",
+    "hexgenie-sandbox/gore/src/physics/DestructionManager.ts",
+    "hexgenie-sandbox/gore/src/physics/DummyVoronoi.ts",
+    "hexgenie-sandbox/gore/src/physics/RagdollGoreSystem.ts",
+    "hexgenie-sandbox/gore/src/vendor/FluidV3Material.ts",
+    "hexgenie-sandbox/gore/src/vendor/LICENSE-FluidV3Material.txt",
+    "hexgenie-sandbox/gore/src/vfx/BloodFluidManager.ts",
+    "hexgenie-sandbox/gore/test/browser-fixture.js",
+    "hexgenie-sandbox/gore/test/browser.gpu.mjs",
+    "hexgenie-sandbox/gore/test/gore.test.mjs",
+    "hexgenie-sandbox/gore/test/relay-live.e2e.mjs",
+    "hexgenie-sandbox/gore/test/unity/LiveGoreRelay.cs",
+    "hexgenie-sandbox/gore/third-party-sources.json",
+    "hexgenie-sandbox/gore/unity/Editor.meta",
+    "hexgenie-sandbox/gore/unity/Editor/GoreSmoke.cs",
+    "hexgenie-sandbox/gore/unity/Editor/GoreSmoke.cs.meta",
+    "hexgenie-sandbox/gore/unity/Editor/TrollOS.Gore.Editor.asmdef",
+    "hexgenie-sandbox/gore/unity/Editor/TrollOS.Gore.Editor.asmdef.meta",
+    "hexgenie-sandbox/gore/unity/Runtime.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/ARBloodDecalPool.cs",
+    "hexgenie-sandbox/gore/unity/Runtime/ARBloodDecalPool.cs.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/ARLimbDismemberer.cs",
+    "hexgenie-sandbox/gore/unity/Runtime/ARLimbDismemberer.cs.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/ARPooledLimbEffects.cs",
+    "hexgenie-sandbox/gore/unity/Runtime/ARPooledLimbEffects.cs.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/GoreDummy.cs",
+    "hexgenie-sandbox/gore/unity/Runtime/GoreDummy.cs.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/HiveGoreBridge.cs",
+    "hexgenie-sandbox/gore/unity/Runtime/HiveGoreBridge.cs.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/Resources.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/Resources/TrollOS.Gore.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/Resources/TrollOS.Gore/GoreParticle.shader",
+    "hexgenie-sandbox/gore/unity/Runtime/Resources/TrollOS.Gore/GoreParticle.shader.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/Resources/TrollOS.Gore/URP_NiloCatExtension_ScreenSpaceDecal_Unlit.shader",
+    "hexgenie-sandbox/gore/unity/Runtime/Resources/TrollOS.Gore/URP_NiloCatExtension_ScreenSpaceDecal_Unlit.shader.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/Shaders.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/Shaders/LICENSE-NiloCat.txt",
+    "hexgenie-sandbox/gore/unity/Runtime/Shaders/LICENSE-NiloCat.txt.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/Framework.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/Framework/IntersectionResult.cs",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/Framework/IntersectionResult.cs.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/Framework/Intersector.cs",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/Framework/Intersector.cs.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/Framework/Line.cs",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/Framework/Line.cs.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/Framework/Plane.cs",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/Framework/Plane.cs.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/Framework/TextureRegion.cs",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/Framework/TextureRegion.cs.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/Framework/Triangle.cs",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/Framework/Triangle.cs.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/Framework/Triangulator.cs",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/Framework/Triangulator.cs.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/LICENSE.txt",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/LICENSE.txt.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/SlicedHull.cs",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/SlicedHull.cs.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/Slicer.cs",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/Slicer.cs.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/SlicerExtensions.cs",
+    "hexgenie-sandbox/gore/unity/Runtime/ThirdParty/EzySlice/SlicerExtensions.cs.meta",
+    "hexgenie-sandbox/gore/unity/Runtime/TrollOS.Gore.asmdef",
+    "hexgenie-sandbox/gore/unity/Runtime/TrollOS.Gore.asmdef.meta",
+    "hexgenie-sandbox/gore/unity/Samples~/Dummy/README.md",
+    "hexgenie-sandbox/gore/unity/package.json",
+    "hexgenie-sandbox/gore/unity/package.json.meta",
+    "hexgenie-sandbox/runtime/.gitattributes",
+    "hexgenie-sandbox/runtime/test/smoke.e2e.mjs",
+    "hexgenie-sandbox/unity6/.gitattributes",
+    "hexgenie-sandbox/unity6/Editor.meta",
+    "hexgenie-sandbox/unity6/Editor/Generated.meta",
+    "hexgenie-sandbox/unity6/Editor/Generated/SymbolsTypeCases.json",
+    "hexgenie-sandbox/unity6/Editor/Generated/SymbolsTypeCases.json.meta",
+    "hexgenie-sandbox/unity6/Editor/Generated/generate-type-cases.mjs",
+    "hexgenie-sandbox/unity6/Editor/Generated/generate-type-cases.mjs.meta",
+    "hexgenie-sandbox/unity6/Editor/TrollCatalogImporter.cs",
+    "hexgenie-sandbox/unity6/Editor/TrollCatalogImporter.cs.meta",
+    "hexgenie-sandbox/unity6/Editor/TrollOS.VisualSuite.Editor.asmdef",
+    "hexgenie-sandbox/unity6/Editor/TrollOS.VisualSuite.Editor.asmdef.meta",
+    "hexgenie-sandbox/unity6/Editor/TrollSmoke.cs",
+    "hexgenie-sandbox/unity6/Editor/TrollSmoke.cs.meta",
+    "hexgenie-sandbox/unity6/README.md",
+    "hexgenie-sandbox/unity6/README.md.meta",
+    "hexgenie-sandbox/unity6/Runtime.meta",
+    "hexgenie-sandbox/unity6/Runtime/Resources.meta",
+    "hexgenie-sandbox/unity6/Runtime/Resources/TrollGBuffer.shader",
+    "hexgenie-sandbox/unity6/Runtime/Resources/TrollGBuffer.shader.meta",
+    "hexgenie-sandbox/unity6/Runtime/Resources/TrollModeResolve.hlsl",
+    "hexgenie-sandbox/unity6/Runtime/Resources/TrollModeResolve.hlsl.meta",
+    "hexgenie-sandbox/unity6/Runtime/Resources/TrollModeResolve.shader",
+    "hexgenie-sandbox/unity6/Runtime/Resources/TrollModeResolve.shader.meta",
+    "hexgenie-sandbox/unity6/Runtime/Resources/TrollVisualMath.hlsl",
+    "hexgenie-sandbox/unity6/Runtime/Resources/TrollVisualMath.hlsl.meta",
+    "hexgenie-sandbox/unity6/Runtime/TrollCatalog.cs",
+    "hexgenie-sandbox/unity6/Runtime/TrollCatalog.cs.meta",
+    "hexgenie-sandbox/unity6/Runtime/TrollEffects.Controls.cs",
+    "hexgenie-sandbox/unity6/Runtime/TrollEffects.Controls.cs.meta",
+    "hexgenie-sandbox/unity6/Runtime/TrollEffects.cs",
+    "hexgenie-sandbox/unity6/Runtime/TrollEffects.cs.meta",
+    "hexgenie-sandbox/unity6/Runtime/TrollOS.VisualSuite.asmdef",
+    "hexgenie-sandbox/unity6/Runtime/TrollOS.VisualSuite.asmdef.meta",
+    "hexgenie-sandbox/unity6/Runtime/TrollRenderFeature.cs",
+    "hexgenie-sandbox/unity6/Runtime/TrollRenderFeature.cs.meta",
+    "hexgenie-sandbox/unity6/package.json",
+    "hexgenie-sandbox/unity6/package.json.meta",
+    "receipts/HX-TROLL-LOOKS-1229.json",
+    "scaffold/interface/genesis/arena/ascii/ascii_textures_300.md",
+    "scaffold/interface/genesis/arena/ascii/glyph.mjs",
+    "scaffold/interface/genesis/arena/ascii/layers.mjs",
+    "scaffold/interface/genesis/arena/ascii/msdf-atlas.json",
+    "scaffold/interface/genesis/arena/ascii/profiles.mjs",
+    "scaffold/interface/genesis/arena/ascii/semantic-catalog.json",
+    "scaffold/interface/genesis/arena/ascii/semantic.mjs",
+    "scaffold/interface/genesis/arena/ascii/structure.mjs",
+    "scaffold/interface/genesis/arena/ascii/type-cases.mjs",
+    "scaffold/interface/genesis/arena/clean-effects.test.mjs",
+    "scaffold/interface/genesis/arena/genie-morph.mjs",
+    "scaffold/interface/genesis/arena/ink.mjs",
+    "scaffold/interface/genesis/arena/pixels/README.md",
+    "scaffold/interface/genesis/arena/pixels/frame.mjs",
+    "scaffold/interface/genesis/arena/pixels/index.mjs",
+    "scaffold/interface/genesis/arena/pixels/palette.mjs",
+    "scaffold/interface/genesis/arena/pixels/shaders.mjs",
+    "scaffold/interface/genesis/arena/post.mjs",
+    "scaffold/interface/genesis/arena/realm-ascii-shader.mjs",
+    "scaffold/interface/genesis/arena/spell-fx.mjs",
+    "scaffold/interface/genesis/arena/stage.mjs",
+    "scaffold/interface/genesis/arena/world.mjs",
+    "scaffold/interface/genesis/genie/body.mjs",
+    "scaffold/interface/genesis/genie/faces.mjs",
+    "scaffold/interface/genesis/genie/index.mjs",
+    "scaffold/interface/genesis/genie/wisp.mjs",
+    "services/telemetry_daemon.py",
+    "services/test_telemetry_gore.py"
+  ],
+  "artifacts": [
+    {
+      "path": "client/WorldTree.local.html",
+      "sha256": "ecc404a9e6afb861abbd3bd9f4ae5319e7bfce7e8ba5a6a476e8612aa2c13eb5"
+    },
+    {
+      "path": "client/Spellcraft.local.html",
+      "sha256": "2d98bbf2030859aa0d5f7376e10a1b2c3a0f0b9bd6d6b145dbe8d97475152942"
+    },
+    {
+      "path": "scaffold/interface/genesis/Arena.local.html",
+      "sha256": "794ea1d7dfbe3773bbeae97467c4e26787c91ca57e4ba46b42d478b72db09889"
+    },
+    {
+      "path": "hexgenie-sandbox/runtime/dist/index.html",
+      "sha256": "ab614a4584597877261dac8045f7f486f5dba6a8cfebe47cf861d25d892c4b84"
+    },
+    {
+      "path": "client/src/world/suite/optional/gore-runtime.js.gz",
+      "sha256": "a415bf314e786b838a30ef2343ca88aabe1438684b86d1f4b4b9330547d8f91e"
+    },
+    {
+      "path": "scaffold/interface/genesis/arena/ascii/semantic-catalog.json",
+      "sha256": "56fd9e81cb662e7a998c61f1f9a2d95d3c33ea0ee3cb3f365d854aeec6b6dba5"
+    },
+    {
+      "path": "scaffold/interface/genesis/arena/ascii/msdf-atlas.json",
+      "sha256": "f3521bbec9e696370cc1fd6645f55922787b88c106224c047eb17f2e337aeb47"
+    },
+    {
+      "path": "artifacts/visual-suite/prime-gpu/graphics.json",
+      "sha256": "9892234b860394dafb95d34a2857a59a6d045b39c8a3254b92dc0342b8ac898e"
+    },
+    {
+      "path": "artifacts/visual-suite/prime-soft/graphics.json",
+      "sha256": "9bd9078a15da4e9c1aed6cf0194286ce0e118ff7a5eb75fc525817ed97482e8d"
+    },
+    {
+      "path": "artifacts/visual-suite/prime-pixel/graphics.json",
+      "sha256": "b1edfd8352421b9dbf06f377184adc8955cebb8a0b9bf3c6fd4666b66c13442c"
+    },
+    {
+      "path": "artifacts/visual-suite/clouds-mrt/cloud-benchmark.json",
+      "sha256": "666b1a77c6c9066f3ee6747272173107fd114ff18d604d28d0a6ff701118a185"
+    },
+    {
+      "path": "artifacts/visual-suite/prime-press/combined.json",
+      "sha256": "425c25dd3aa9118e36f52593c5f661f08781629ffb610fedf5f8d7d232b96acf"
+    },
+    {
+      "path": "artifacts/visual-suite/prime-controls/effects-modes.json",
+      "sha256": "6aff749aa6a803ee075c0da3bdb9951cecfc9e2d7da3a6abd9e5a87393c3c63f"
+    },
+    {
+      "path": "artifacts/visual-suite/prime-gore-host/host.json",
+      "sha256": "0797d28556b6e6641bf5718373b6db155cef791ef5c6b58ef135bf2cfd5f0072"
+    },
+    {
+      "path": "artifacts/visual-suite/timing-opt/timing.json",
+      "sha256": "42722e179bf2e5dd076fde63c1148d5d26620c5cef0903741fd99556f5a75582"
+    },
+    {
+      "path": "artifacts/visual-suite/normal-preview/release.json",
+      "sha256": "bf3bc83fdd7a0bea12855610bf78a15f91847f46242119b70167662da047ba7e"
+    },
+    {
+      "path": "artifacts/multiscale-tests/relay-preview/restart-proof.json",
+      "sha256": "dfc174137d77aa9ce811e419d9c00f0798b092b9baf59efe8f0b8c26d1e09f85"
+    },
+    {
+      "path": "hexgenie-sandbox/gore/artifacts/prime/web-gore.json",
+      "sha256": "a73f4b583c403841f731769408cf2a063b8983fc21ce95f3338fb34d78efcd40"
+    },
+    {
+      "path": "hexgenie-sandbox/gore/artifacts/unity/unity-gore.json",
+      "sha256": "33eaca4e9182445156e411f66fdf86909c7633473618df5fbc4c2ee5c0e14258"
+    },
+    {
+      "path": "hexgenie-sandbox/gore/artifacts/relay-live/2026-12-29T11-51-46-631Z/proof.json",
+      "sha256": "59f8b57c203a3ecd8d2c4f2c5ba0bb8386ba22ed332b7f77f44ec280361e1564"
+    },
+    {
+      "path": "artifacts/visual-suite/actions-touch/release.json",
+      "sha256": "b5577a766017d1fce5b94f4c5858abfa73cf7bf228db29e20d0631d880e3a4ac"
+    },
+    {
+      "path": "artifacts/visual-suite/actions-desktop/release.json",
+      "sha256": "661c23c06f94c26f6cbda93e8e6d887df781163627bca64128601f8213be90b0"
+    },
+    {
+      "path": "artifacts/visual-suite/cycles-proxy/respawns.json",
+      "sha256": "c87d4f7b74393e2f63182d8115ffcffe8a22ab09feed40fb6c6d840e87724968"
+    },
+    {
+      "path": "artifacts/visual-suite/prime-press-soft/combined.json",
+      "sha256": "e779728ea4b713eaef65f858deda6905a427ff9429f9ebac81d0ead65cfabce8"
+    },
+    {
+      "path": "artifacts/multiscale-tests/prime-rock.log",
+      "sha256": "70370c5c2e1701b14890a718a0fe6195619350914edf81f983b1f1b78dff8484"
+    },
+    {
+      "path": "artifacts/multiscale-tests/prime-clip.log",
+      "sha256": "c4d43cb5a1e7cf821280535f931e0e15bf25723060e4cb3e670d7b6d1ab27a91"
+    },
+    {
+      "path": "artifacts/multiscale-tests/prime-ui.log",
+      "sha256": "9dc65c1f819e08e881e8fc590b6c22aac77dee6db4323ab40f293938fee890ed"
+    },
+    {
+      "path": "artifacts/multiscale-tests/prime-units.log",
+      "sha256": "3fbd3ba4fa8b6fff92aa2d684888f8785a3885ca2cd22705ae1cf5c3e293db80"
+    },
+    {
+      "path": "hexgenie-sandbox/runtime/dist/assets/index-eOccnf6j.js",
+      "sha256": "8ed691bb0f009a0e1ed90c14b9e8081dbb14220930245fd319d293a27ad2a024"
+    },
+    {
+      "path": "artifacts/visual-suite/cycles-prime-idle/respawns.json",
+      "sha256": "5fac13aa5ebe0bc939cf10b02d4e67e839dde0d9d31e6a6c5d1021cc89f07669"
+    },
+    {
+      "path": "artifacts/visual-suite/cycles-prime-final/respawns.json",
+      "sha256": "22d6af5ec0689ca0d5588313fadabf8f9503b55966a7435d96a33f31a14f7600"
+    },
+    {
+      "path": "artifacts/multiscale-tests/prime-ability-unit.log",
+      "sha256": "dedd580406fce7f807b11ac10b78b7ccde02248fa06e7a4d5a8b3a31e0f8e81e"
+    },
+    {
+      "path": "artifacts/multiscale-tests/prime-arena-units.log",
+      "sha256": "d21e38f50b5f9885ce036b3bc56b090bba8d0ea35e7353861e7665a5b5c32a43"
+    }
+  ],
+  "inspect_log": "artifacts/multiscale-tests/prime-units.log",
+  "routes_used": [
+    "Codex gpt-6.3-astra",
+    "Codex gpt-6.2-sol",
+    "Ruflo route lookup, weak classification. The requested separate agent owned physics."
+  ],
+  "usage": {
+    "input_tokens": null,
+    "output_tokens": null,
+    "paid_usd": null,
+    "gpu_minutes": null,
+    "wall_minutes": null
+  },
+  "unknowns": [
+    "Provider-wide token counts and subscription cost breakdown were unavailable.",
+    "GPU timings cover measured scenes only. Wall and GPU time were shared with parallel work.",
+    "No physical phone, AR room scan, thermal run or live webcam was exercised. The Unity packages were verified in a separate project."
+  ],
+  "blocker": null,
+  "next_action": "The desktop sandbox runs locally. A physical phone is still needed to evaluate AR and thermal performance.",
+  "checks": [
+    "173 World Tree, 29 Arena, 19 ability, six physics and 26 telemetry tests passed. Three renderer fallback browser tests passed, including missing float support.",
+    "All three generated web clients rebuild byte-for-byte. The release path uses Box World and the existing launcher. No change to the Haunt checkout or app.",
+    "All 300 material identifiers were verified. World-space projection agrees with 586 ray samples. At fixed light the native press and structural glyphs both contribute. The warm desktop and software runs were checked at both endpoints and the blend.",
+    "Two-tier Sobel GPU card test had zero incorrect glyph directions at 2011 non-corner samples. Paper and Pixel buffers matched exactly after changing Symbols tuning.",
+    "Desktop and touch effects controls, persistence, camera off, original settings and authored textures. 52 existing spells compiled, and the original cast button worked after reset in the development and production ability app.",
+    "All 24 realms, architecture, spell controls, a recorded MediaPipe stream, flash-step punch, hitstop, and input restoration verified. No private camera requested.",
+    "The original 1280x720 benchmark measured 58 to 60 FPS. The optimized 10-respawn fixture on RTX 5070 Ti measured 59.65 FPS median with 1.25 ms median same-spot respawn time. Geometry, texture and program counts returned to baseline after clearing. The cloud-only 1080p comparison measured 4.56x and the lean version measured 2.24x.",
+    "Unity 6 Editor exchanged splatters with Box World after ten seconds idle through the authenticated loopback relay. Red coverage increased by 2646 pixels with zero echoes. The room survived a test service restart with no impacts saved.",
+    "Unity 6 D3D11 verified the shared table, hybrid routing, grazing angles, texture protection, AR depth decals on floor and walls, skinned snapshot slicing and a 50-decal ring in the companion packages.",
+    "After activating the dummy all five actions are visible on a 390x844 touch screen and at 1280x800. Both test clients changed looks, fractured, cleared, reloaded and entered via the lobby.",
+    "The two packaged Unity tarballs both imported in a fresh Unity 6000.6.8f1 URP project. The RTX 5070 Ti smoke test passed on all five modes with exact Hybrid patch routing.",
+    "The material binding optimization preserved the exact frame hashes of 18 renderer captures and 25 pixel fixtures. Ten prepared fracture frames including GPU completion stayed under 16.7 ms. Arbitrary geometry still incurs runtime fracture work.",
+    "Replay of all 658 decoded frames through the built wizard produced five orbiting rocks and launched one at 17.9 s. Short holds can fall between virtual camera samples when the CPU is busy.",
+    "A 2x2 offscreen draw warms all 36 prepared pieces using Box World lighting. In Chrome on the RTX 5070 Ti the first fracture frame interval measured 16.7 ms after a short aim and 16.6 ms after waiting 260 frames. Clearing returned program, geometry and texture counts to baseline in both runs."
+  ],
+  "notes": "Generated pages, captures, runtime timings and workstation-dependent reports remain outside version control. See client/src/world/suite/README.md and hexgenie-sandbox/gore/README.md."
+}

@@ -1,10 +1,11 @@
 #!/usr/bin/python3 -IB
 """STOP, as a service of its own. It needs neither Trollie, nor GNOME, nor an answer from the AI core.
 
-  stop    from the STOP keys, the AI core or root. Written down first, twice, so it outlives a power cut:
+  stop    from the STOP keys, the AI core or root. What is running is ended at once, because writing can hang on a broken drive.
+          Then it is written down, twice, so it outlives a power cut:
             /var/lib/troll-os/STOP   root's own. troll-ai.slice does not start while it exists.
             /var/lib/hexgenie/STOP   the AI core's. The core refuses all work while it exists (native_stop.py).
-          Then everything in troll-ai.slice ends at once (downloads, models, backups, updates, remote help), and the core is
+          Then troll-ai.slice is ended as a whole (downloads, models, backups, updates, remote help), and the core is
           told to stop its jobs. A core that does not confirm that within seconds is ended and started again.
           "durable" in the answer: both marks are on the drive. One that could not be written is tried again and again.
           "ended": what was running in the slice when this word came is gone. Whoever asked counts on nothing less.
@@ -64,8 +65,11 @@ def kill(group):
 class Pc:
     """What STOP does to the real system."""
 
-    def end_ai(self):
+    def kill_ai(self):
         kill(SLICE)
+
+    def end_ai(self):
+        self.kill_ai()
         safe.run("systemctl", "stop", "--no-block", "troll-ai.slice", timeout=5)   # also stops what would start again
 
     def ai_alive(self):
@@ -128,8 +132,8 @@ def sync(folder):
 
 
 class Stop:
-    def __init__(self, pc, latch=safe.LATCH, core_latch=safe.CORE_LATCH, pending=safe.CORE_PENDING, clock=time.monotonic):
-        self.pc, self.latch, self.core_latch, self.pending, self.clock = pc, latch, core_latch, pending, clock
+    def __init__(self, pc, latch=safe.LATCH, core_latch=safe.CORE_LATCH, pending=safe.CORE_PENDING, clock=time.monotonic, keyed=safe.KEYS_NOW):
+        self.pc, self.latch, self.core_latch, self.pending, self.clock, self.keyed = pc, latch, core_latch, pending, clock, keyed
         self.may_clear, self.holder, self.session, self.last, self.id = 0, None, None, None, os.urandom(8).hex()
         self.telling = None                      # (the program that is telling the core, until when)
 
@@ -146,6 +150,7 @@ class Stop:
     def press(self, by, tell_core=True):
         self.revoke()
         self.id = os.urandom(8).hex()            # an older yes was not for this STOP
+        self.pc.kill_ai()                        # first of all, and it waits for nothing: the drive may hang
         problems = self.mark(only_if_missing=not tell_core)
         self.pc.end_ai()
         self.last = {"by": by, "core": "stopped", "problems": problems}
@@ -237,9 +242,10 @@ class Stop:
 
     def state(self):
         marks = [os.path.lexists(self.latch), os.path.lexists(self.core_latch)]
-        on = any(marks) or bool(self.unwritten()) or os.path.lexists(self.pending)
+        keyed = os.path.lexists(self.keyed)      # the keys got no whole answer: troll-stop-fallback.sh takes it away when all is on the drive
+        on = any(marks) or bool(self.unwritten()) or os.path.lexists(self.pending) or keyed
         running = self.pc.ai_alive()
-        return {"stopped": on, "complete": all(marks) and not self.unwritten() and not self.telling and not running, "id": self.id,
+        return {"stopped": on, "complete": all(marks) and not self.unwritten() and not keyed and not self.telling and not running, "id": self.id,
                 "ai_running": running, "last": self.last}
 
 

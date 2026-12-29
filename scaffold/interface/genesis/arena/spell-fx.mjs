@@ -1,12 +1,12 @@
 // What a spell looks like and what it does to the world. One recipe per spell; the recipes share a few well-made parts.
 import * as THREE from 'spatial-three'
-import {INK, INK_BLEND, inkUniforms} from './ink.mjs'
+import {INK_BLEND} from './ink.mjs'
 import {NOISE} from './world.mjs'
 import {STONE, TRIM, WALL} from './layout.mjs'
 import {createAdversary, MOVES, samplePose} from './brawler.mjs'
 
 const SPARKS = 14000, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), WHITE = new THREE.Color('#fff')
-const COMMON = 'varying vec2 vUv;varying vec3 vN,vW,vP;uniform vec3 colour,second;uniform float uTime,k,seed,fade;float solid=0.;float pw(float a,float b){return pow(max(a,0.),b);}' + NOISE + INK
+const COMMON = 'varying vec2 vUv;varying vec3 vN,vW,vP;uniform vec3 colour,second;uniform float uTime,k,seed,fade;float pw(float a,float b){return pow(max(a,0.),b);}' + NOISE
 const VERT = 'varying vec2 vUv;varying vec3 vN,vW,vP;void main(){vUv=uv;vP=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}'
 // k runs 0..1 over the part's life, fade is its strength.
 const LOOKS = {
@@ -18,8 +18,8 @@ const LOOKS = {
   slash: 'vec2 p=vUv*2.-1.;float r=length(p),a=atan(p.y,p.x);float body=smoothstep(.98,.9,r)*smoothstep(.55,.95,r+abs(a)*.16);float tip=smoothstep(1.35,.5,abs(a));float run=smoothstep(k*3.4-1.1,k*3.4-1.7,abs(a)-1.4);gl_FragColor=vec4((colour*body*1.6+vec3(1.)*smoothstep(.06,.0,abs(r-.94))*1.2)*tip*fade,1.);',
   eye: 'vec2 p=vUv*2.-1.;float r=length(p*vec2(1.,1.35)),lid=smoothstep(.95,.85,abs(p.y)*1.9+p.x*p.x*.9);float iris=smoothstep(.5,.46,r),pupil=smoothstep(.2,.17,r),ring=smoothstep(.05,.0,abs(r-.36));float feather=smoothstep(1.,.2,length(p))*.25*(.6+.4*sin(atan(p.y,p.x)*34.));vec3 c=second*feather+lid*(colour*(1.-iris)*.25+second*iris*(.8+.5*sin(atan(p.y,p.x)*22.))+colour*ring*2.);c*=1.-pupil*.95;gl_FragColor=vec4(c*fade,1.);',
   water: 'float foam=smoothstep(.8,1.05,vUv.y+fbm(vec2(vUv.x*24.,uTime*2.))*.3);float n=fbm(vec2(vUv.x*20.,vUv.y*5.-uTime*3.));gl_FragColor=vec4((mix(colour*.75,mix(colour,second,.5),n)*(.55+vUv.y*.9)+second*foam*.9)*fade,1.);',
-  // A bolt is three times as wide as its line: the line stays a line, the rest is symbols jumping off it.
-  bolt: 'float x=abs(vUv.y*2.-1.);solid=step(x,min(.13,fwidth(x)*2.2));gl_FragColor=vec4((colour*pw(1.-x,1.6)*1.1+vec3(1.)*pw(1.-x,14.)*1.3)*fade,1.);',
+  // A bright narrow bolt runs through a softer halo.
+  bolt: 'float x=abs(vUv.y*2.-1.);gl_FragColor=vec4((colour*pw(1.-x,1.6)*1.1+vec3(1.)*pw(1.-x,14.)*1.3)*fade,1.);',
 }
 
 // colour, second colour, the caster's move
@@ -35,8 +35,11 @@ export const SPELLS = Object.freeze({
   'poseidon.tidal_surge': ['#2bb8ff', '#c8fbff', 'thrust'], 'poseidon.trident_fracture': ['#35d6e8', '#e8ffff', 'smash'], 'hermes.wind_blade': ['#a6ffe4', '#ffffff', 'slash'], 'daedalus.labyrinth': ['#e3b46a', '#fff0cf', 'raise'],
   'gaia.root_mend': ['#66e06a', '#eaffb0', 'raise'], 'atlas.bedrock_brace': ['#7fd0ff', '#ffe3a6', 'raise'],
 })
-// Which row of the symbol sheet a look is printed with: 1 water, 3 metal, 4 character, 5 atmosphere.
-const ROW = {ball: 5, core: 4, wave: 5, beam: 3, dome: 3, slash: 3, eye: 4, water: 1, bolt: 3}
+const SURFACE = {
+  ball: 'Plasma / Energy Beam', core: 'Crystal Ball Mist', wave: 'Shockwave Ring',
+  beam: 'Laser Sight / Beam', dome: 'Forcefield / Hex Shield', slash: 'Electric Arc / Tesla',
+  eye: 'Eyeball / Iris', water: 'Splash Crown', bolt: 'Storm Lightning Bolt',
+}
 const RAINBOW = ['#ff5a6e', '#ff9d42', '#ffe05a', '#5fe88a', '#55b9ff', '#a77bff']
 
 export function createSpellFX({stage, hooks}) {
@@ -48,18 +51,27 @@ export function createSpellFX({stage, hooks}) {
   let lamp = 0, domain = null
   const ground = world.ground, floor = (x, z, h = 0) => V(x, ground(x, z) + h, z)
 
-  // ---- sparks: characters thrown about, moved entirely by the graphics card
+  // ---- sparks: light and dust moved entirely by the graphics card
   const sg = new THREE.BufferGeometry(), from = new Float32Array(SPARKS * 3), speed = new Float32Array(SPARKS * 3), born = new Float32Array(SPARKS * 4).fill(-99), paint = new Float32Array(SPARKS * 4)
-  const ink = inkUniforms(post), age = {value: 0}     // sparks are born by this clock, so they must also age by it
-  world.bindInk?.(ink)
+  const age = {value: 0}     // sparks are born by this clock, so they must also age by it
   for (const [n, a, s] of [['position', from, 3], ['speed', speed, 3], ['born', born, 4], ['paint', paint, 4]]) sg.setAttribute(n, new THREE.BufferAttribute(a, s))
-  const tall = {value: 800}, sparks = new THREE.Points(sg, new THREE.ShaderMaterial({transparent: true, depthWrite: false, ...INK_BLEND, uniforms: {...ink, uTime: age, tall},
-    vertexShader: `attribute vec3 speed;attribute vec4 born,paint;uniform float uTime,tall;varying vec4 c;varying float g,px;void main(){float t=uTime-born.x,k=t/born.y;c=vec4(paint.rgb,1.-k);g=paint.a;
-vec3 p=position+speed*(1.-exp(-t*1.7))/1.7;p.y-=born.w*t*t*.5;p+=vec3(sin(t*5.+position.x*9.),cos(t*4.+position.y*7.),sin(t*4.5+position.z*8.))*.09;vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=(k<0.||k>=1.)?0.:clamp(born.z*tall/-v.z*(g<1.?1.-k*.4:.7+k*1.6),tall*.0065,tall*.042);px=gl_PointSize;}`,
-    // Young sparks are heavy symbols, old ones light; dust (paint.a over 1) is light all its life and only thins out.
-    fragmentShader: INK + `varying vec4 c;varying float g,px;void main(){if(c.a<=0.)discard;float r=fract(g),dust=step(1.,g);vec2 q=gl_PointCoord-.5;q.y=-q.y;
-float a=(r-.5)*(2.+(1.-c.a)*7.);q=mat2(cos(a),-sin(a),sin(a),cos(a))*q*1.15;float weight=mix(.3+.7*c.a,.42*c.a+.08,dust);
-float i=inkGlyph(q,weight,r>.62?4.:r>.3?3.:5.,px);if(i<.3)discard;gl_FragColor=vec4(c.rgb*i*mix(.5+1.3*c.a,.25+.5*c.a,dust),2.5);}`}))
+  const tall = {value: 800}, sparks = new THREE.Points(sg, new THREE.ShaderMaterial({transparent: true, depthWrite: false, ...INK_BLEND, uniforms: {uTime: age, tall},
+    vertexShader: `attribute vec3 speed;attribute vec4 born,paint;uniform float uTime,tall;varying vec4 c;varying float g;void main(){float t=uTime-born.x,k=t/born.y;c=vec4(paint.rgb,1.-k);g=paint.a;
+vec3 p=position+speed*(1.-exp(-t*1.7))/1.7;p.y-=born.w*t*t*.5;p+=vec3(sin(t*5.+position.x*9.),cos(t*4.+position.y*7.),sin(t*4.5+position.z*8.))*.09;vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=(k<0.||k>=1.)?0.:clamp(born.z*tall/-v.z*(g<1.?1.-k*.4:.7+k*1.6),tall*.0065,tall*.042);}`,
+    fragmentShader: `varying vec4 c;varying float g;
+void main(){
+ if(c.a<=0.||c.a>1.)discard;
+ float seed=fract(g),dust=step(1.,g);vec2 q=gl_PointCoord-.5;
+ float a=(seed-.5)*(2.+(1.-c.a)*7.);
+ q=mat2(cos(a),-sin(a),sin(a),cos(a))*q;
+ float r=length(q*mix(vec2(1.,2.4+seed),vec2(1.),dust));
+ float soft=1.-smoothstep(mix(.13,.05,dust),.49,r);
+ float energy=soft*c.a*mix(.8+1.25*c.a,.55,dust);
+ if(energy<.015)discard;
+ gl_FragColor=vec4(c.rgb*energy,clamp(energy,0.,1.));
+}`}))
+  sparks.userData.emissiveVfx = true
+  sparks.userData.surface = 'Floating Embers / Sparks'
   sparks.frustumCulled = false
   group.add(sparks)
   let next = 0, touched = [Infinity, -1]
@@ -93,7 +105,7 @@ float i=inkGlyph(q,weight,r>.62?4.:r>.3?3.:5.,px);if(i<.3)discard;gl_FragColor=v
     }
   }
 
-  /** Whatever breaks, by a spell, a fist or a falling neighbour, flies apart into symbols of its own colour and leaves dust. */
+  /** Whatever breaks, by a spell, a fist or a falling neighbour, scatters fragments of its own colour and leaves dust. */
   function debris() {
     const broken = world.broken
     if (!broken?.length) return
@@ -111,8 +123,8 @@ float i=inkGlyph(q,weight,r>.62?4.:r>.3?3.:5.,px);if(i<.3)discard;gl_FragColor=v
   }
 
   // ---- parts
-  const paintOf = (look, colour, second) => new THREE.ShaderMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide, ...INK_BLEND, vertexShader: VERT, fragmentShader: COMMON + 'void main(){' + LOOKS[look] + 'gl_FragColor.rgb*=smoothstep(.6,7.,distance(cameraPosition,vW));printInk(solid,uTime);}',
-    uniforms: {...ink, uInkRow: {value: ROW[look]}, uTime, colour: {value: new THREE.Color(colour)}, second: {value: new THREE.Color(second)}, k: {value: 0}, fade: {value: 1}, seed: {value: Math.random() * 50}}})
+  const paintOf = (look, colour, second) => new THREE.ShaderMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide, ...INK_BLEND, vertexShader: VERT, fragmentShader: COMMON + 'void main(){' + LOOKS[look] + 'gl_FragColor.rgb*=smoothstep(.6,7.,distance(cameraPosition,vW));float energy=max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));if(energy<.008)discard;gl_FragColor.a=clamp(energy*1.8,0.,1.);}',
+    uniforms: {uTime, colour: {value: new THREE.Color(colour)}, second: {value: new THREE.Color(second)}, k: {value: 0}, fade: {value: 1}, seed: {value: Math.random() * 50}}})
   // One of each look, too small to see, drawn with the first pictures: its shader is ready before the first spell, and stays.
   const warm = Object.keys(LOOKS).map(look => { const m = new THREE.Mesh(shapes.quad, paintOf(look, '#fff', '#fff')); m.scale.setScalar(1e-6); m.frustumCulled = false; group.add(m); return m })
   let warming = 8
@@ -120,6 +132,8 @@ float i=inkGlyph(q,weight,r>.62?4.:r>.3?3.:5.,px);if(i<.3)discard;gl_FragColor=v
     const m = paintOf(look, colour, second)
     const own = typeof shape !== 'string', mesh = new THREE.Mesh(own ? shape : shapes[shape], m)
     mesh.frustumCulled = false
+    mesh.userData.emissiveVfx = true
+    mesh.userData.surface = SURFACE[look]
     group.add(mesh)
     const p = {mesh, age: 0, secs, tick, fade, own, end() { mesh.removeFromParent(); m.dispose(); if (own) mesh.geometry.dispose(); parts.delete(p) }}
     tick?.(0, mesh, 0)

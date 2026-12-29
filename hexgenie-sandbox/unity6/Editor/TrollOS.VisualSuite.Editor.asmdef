@@ -1,0 +1,6 @@
+{
+  "name": "TrollOS.VisualSuite.Editor",
+  "rootNamespace": "TrollOS.VisualSuite.Editor",
+  "includePlatforms": ["Editor"],
+  "references": ["TrollOS.VisualSuite", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"]
+}
