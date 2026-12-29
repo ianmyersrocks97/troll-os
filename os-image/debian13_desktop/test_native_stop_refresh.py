@@ -1,6 +1,6 @@
 """Live STOP revocation of an already-open GTK draft through the native client."""
 from pathlib import Path
-from queue import Queue
+from queue import Empty, Queue
 import sys
 from types import SimpleNamespace
 
@@ -199,3 +199,40 @@ def test_trollie_waits_for_a_slow_clear_but_not_longer_than_the_yes_lasts(monkey
     lasts = int(re.search(r"^CLEAR_SECONDS.*= (\d+),", (here / "troll-stop.py").read_text("utf-8"), re.M)[1])
     held = int(re.search(r"def hold\(.*seconds=(\d+)\)", (here / "troll-safety.py").read_text("utf-8"))[1])
     assert 120 < waits[0] < min(lasts, held)
+
+
+def test_a_slow_clear_is_seen_to_be_working(monkeypatch):
+    """The core answers nothing else meanwhile: the window stays, says what it does and counts, and tells how it ended."""
+    import kiosk_intent_ui as page
+
+    idle, said, now, wait = Queue(), [], [100.0], Queue()
+    monkeypatch.setattr(page, "time", SimpleNamespace(monotonic=lambda: now[0]), raising=False)
+
+    def silent(**_):
+        raise TimeoutError()
+
+    ui = page.IntentDialog.__new__(page.IntentDialog)
+    ui._intent = SimpleNamespace(closed=SimpleNamespace(is_set=lambda: False), check=silent, status=silent, shortcuts=SimpleNamespace(generation=None, clear=lambda: None))
+    ui._idle, ui._show = lambda fn, *args: idle.put((fn, args)), said.append
+    ui._current, ui._controls, ui._clear_version, ui._leave_library = lambda: True, *([lambda: None] * 3)
+    ui.entry = SimpleNamespace(set_text=lambda _: None)
+    ui.dialog = SimpleNamespace(destroy=lambda: said.append("closed"))
+    ui._ready = ui._stopped = True
+    ui._checking = ui._poll_job = ui._reset_document = False
+    ui._library = ui._selection = ui._version = None
+    ui._clearing = now[0]
+
+    def clear():
+        raise page.IntentError(wait.get(timeout=12))
+
+    ui._work(clear, lambda _: None)
+    for later in (107.0, 200.0):
+        now[0] = later
+        assert ui._refresh() is True
+    with pytest.raises(Empty):
+        idle.get(timeout=1)
+    assert "7 seconds" in said[0] and "100 seconds" in said[1] and all("Clearing STOP. It stays on" in text for text in said)
+    wait.put("why")
+    callback, args = idle.get(timeout=12)
+    callback(*args)
+    assert said[2:] == ["why"] and not ui._clearing

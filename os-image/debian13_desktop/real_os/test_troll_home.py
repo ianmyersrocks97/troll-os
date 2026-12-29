@@ -181,6 +181,7 @@ print(json.dumps([k.STATE_FILE, k.RELOAD_FLAG, k.INTENT_FOCUS_FLAG, k.READY_FILE
                 self.assertTrue(look(), "it goes on looking")
                 line.set_visible.assert_called_with(on[0])
 
+    @unittest.skipUnless(hasattr(socket, "AF_UNIX"), "Unix sockets")
     def test_opener_socket_client(self):
         home = module(LIB / "troll-home.py")
         with tempfile.TemporaryDirectory() as tmp, socket.socket(socket.AF_UNIX) as server:

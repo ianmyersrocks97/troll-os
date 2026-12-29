@@ -205,7 +205,7 @@ class StopService(StopFolder):
     def test_a_yes_is_for_this_stop_once_and_not_for_long(self):
         self.stop.press("keys")
         self.assertFalse(self.stop.permit("another", "s1"))
-        self.yes(); self.now += 61
+        self.yes(); self.now += stop.CLEAR_SECONDS + 1
         self.assertFalse(self.core_clears(), "too late")
         old = self.stop.id
         self.yes(); self.stop.press("keys")
@@ -562,6 +562,22 @@ class CoreTellsStop(StopFolder):
             self.native.settle(self.mark, True); time.sleep(0.05)
         self.assertEqual((self.stop.id, self.stop.state()["complete"]), (was, True))
 
+    def test_a_core_that_begins_while_the_service_waits_for_the_drive_stays_stopped(self):
+        """Seen on the test PC under a heavy backup: the service was at its marks for half a minute, and the new core got no answer."""
+        drive, real = threading.Event(), self.stop._write
+        self.addCleanup(drive.set); self.service()
+        with mock.patch.object(self.stop, "_write", side_effect=lambda *a: drive.wait(30) and real(*a)):
+            self.assertIn("no answer", self.native.tell_system(self.mark))
+            self.mark.unlink(); self.pc.core = boot()                     # the keys' STOP is only in memory so far, and systemd began the next core
+            begun = time.monotonic(); self.native.settle(self.mark, True)
+            self.assertLess(time.monotonic() - begun, 4); self.assertTrue(self.mark.exists(), "it begins under its own mark, so stopped")
+            drive.set(); end = time.monotonic() + 15
+            while not self.stop.state()["complete"] and time.monotonic() < end:
+                self.now += 1; time.sleep(0.05)
+        self.assertTrue(self.stop.state()["complete"]); self.assertIsNone(self.pc.core, "it may not know of the whole STOP, so it begins once more")
+        self.pc.core, was = boot() + 0.01, (self.stop.id, self.pc.did.count("kill_core")); self.native.settle(self.mark, True); self.now += 60; time.sleep(1.5)
+        self.assertEqual(((self.stop.id, self.pc.did.count("kill_core")), self.stop.state()["complete"], self.pc.core is not None), (was, True, True))
+
     def test_a_mark_from_before_is_no_answer(self):
         """The service wrote its mark and hangs right there, before it ended anything. Or the mark is from last week."""
         self.service(serve=False)
@@ -661,6 +677,16 @@ class OwnersYes(StopFolder):
         with self.assertRaisesRegex(self.kiosk.IntentError, "no yes with your password"), self.yes():
             self.fail("the core was asked")
         self.assertTrue(self.own.exists() and not self.stop.may_clear)
+
+    def test_a_core_that_never_answers_the_clear_leaves_stop_on_and_the_owner_hears_what_to_do(self):
+        with self.assertRaisesRegex(self.kiosk.IntentError, "AI did not answer.*clear it again.*Safety.*without the AI"), self.yes():
+            raise TimeoutError()
+        self.assertTrue(self.until(lambda: not self.stop.may_clear)); self.here[0] = False
+        with self.assertRaisesRegex(self.kiosk.IntentError, "at its own unlocked screen"), self.yes():
+            self.fail("nobody gives a yes at a locked screen")
+        self.cores.unlink()                                               # it does its part after all, much too late
+        self.assertTrue(self.until(self.cores.exists))
+        self.assertTrue(self.own.exists())
 
     def test_the_yes_ends_with_the_window_and_with_the_lock(self):
         with self.assertRaises(ZeroDivisionError), self.yes():

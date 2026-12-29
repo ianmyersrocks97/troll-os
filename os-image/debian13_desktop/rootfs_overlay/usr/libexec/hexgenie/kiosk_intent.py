@@ -367,7 +367,11 @@ class NativeIntent:
                                   "Then look at Safety in Trollie before you start any work. If STOP is off, press it again.") from None
             if row.get("ok") is not True:
                 raise IntentError(str(row.get("why") or "STOP was not cleared."))
-            yield
+            try:
+                yield
+            except OSError:
+                raise IntentError("The AI did not answer, so I couldn't verify that STOP was cleared. Close this window, wait a minute and open Trollie again. "
+                                  "If STOP is still on, clear it again. If that fails too, Safety in Trollie can clear STOP without the AI.") from None
             if row.get("off") is True:       # only the core was still stopped
                 return
             try:

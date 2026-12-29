@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import threading
+import time
 
 from kiosk_circles_ui import LibraryPanel
 from kiosk_files_ui import FilesPanel
@@ -22,7 +23,13 @@ def activation(event, Gdk):
     return None
 
 
+CLEARING = ("Clearing STOP. It stays on until this is done. If you are asked for your password, type it first. On a busy drive this can take "
+            "three minutes. Closing this window does not cancel it. This window closes when STOP is off, or tells you what went wrong.")
+
+
 class IntentDialog:
+    _clearing = 0        # since when STOP is being cleared
+
     def __init__(self, Gtk, GLib, parent, text, current, on_close):
         from gi.repository import Gdk
 
@@ -152,7 +159,8 @@ class IntentDialog:
                 review, self._review = self._review, None
                 self._selection = None
                 self._attach.set_label("Add files")
-                self._show("Checking STOP…" if self._stopped else "Submitting the approved plan…")
+                self._clearing = time.monotonic() if self._stopped else 0
+                self._show(CLEARING if self._stopped else "Submitting the approved plan…")
                 self._work(lambda: self._intent.confirm(review, modality), self._result)
             elif button is self._plan and self._review is None and self._recovery is None:
                 if self._stopped:
@@ -461,6 +469,10 @@ class IntentDialog:
         if not self._current():
             self.dialog.destroy()
             return False
+        if self._clearing:
+            # The core may answer nothing else on a busy drive. The clear itself checks the profile and STOP when it ends.
+            self._show(f"{CLEARING}\n\nWorking for {time.monotonic() - self._clearing:.0f} seconds.")
+            return True
         if self._poll_job and not self._busy:
             self._work(self._intent.refresh_job, self._result)
         if not self._checking:
@@ -505,6 +517,7 @@ class IntentDialog:
         self._controls()
 
         def finish(value, error):
+            self._clearing = 0
             if self._intent.closed.is_set():
                 return False
             if not self._current():
