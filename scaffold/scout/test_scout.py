@@ -455,7 +455,8 @@ def test_the_free_space_rule_per_drive():
 def test_a_model_we_cannot_try_is_not_downloaded(desk, site):
     looked(desk, site, {"model.safetensors": b"x" * 9})
     assert "PyTorch and Transformers" in desk.plan("try number 1").get("say", "")
-    assert "not built yet" in checks.why_not("sound", desk.root) and "your own examples" in checks.why_not("depth", desk.root)
+    assert "not built yet" in checks.why_not("unknown", desk.root)
+    assert all("your own examples" in checks.why_not(k, desk.root) for k in checks.OWNER_SAMPLES)
     assert not any("/resolve/" in r.full_url for r in site.requests)
 
 
@@ -668,3 +669,10 @@ def test_the_core_opens_no_connection_itself():
     ("make a model of a car", None), ("stop", None)])
 def test_what_it_hears(text, want):
     assert scout.heard(text) == want
+
+
+def test_depth_requires_marked_points():
+    from scaffold.scout import checks
+    assert not checks.right("depth", {}, [9, 2])
+    assert not checks.right("depth", {"points": []}, [])
+    assert checks.right("depth", {"points": [[1, 2], [3, 4]]}, [9, 2])

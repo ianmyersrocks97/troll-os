@@ -3,6 +3,43 @@
   "work_id": "HX-S0-02",
   "checked_at": "2026-12-13T00:04:59.158404+00:00",
   "disposition": "ADOPT: upstream tools; NEW: standard-library model admission because no listed upstream tool enforces this project pin and storage contract",
+  "sd_linux": {
+    "version": "master-1352-400a530",
+    "license": "MIT",
+    "url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1352-400a530/sd-master-400a530-bin-Linux-Ubuntu-24.04-x86_64-vulkan.zip",
+    "archive": "sd-master-400a530-bin-Linux-Ubuntu-24.04-x86_64-vulkan.zip",
+    "bytes": 40653433,
+    "sha256": "62a5d3f3913ec80cda499c2d2bd52e6d2e49eff6aa021dfbb2a5aa2bb8193d61",
+    "files": {
+      "ggml.txt": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+      "libggml-base.so": "1586ed1caa7cc6c30b5c17a65da80fbf6cc78802637c727c9abba3ab6e79ac83",
+      "libggml-base.so.1": "1586ed1caa7cc6c30b5c17a65da80fbf6cc78802637c727c9abba3ab6e79ac83",
+      "libggml-cpu-alderlake.so": "315ffd2f49ec3f200d50827a168ae9ff8f54aedee811d048696697a47f9ebc06",
+      "libggml-cpu-cannonlake.so": "8b8ee0cbb9d828a949c8c88f8b532d77ab45ce47cbfc5c74d67c3836c078dcc3",
+      "libggml-cpu-cascadelake.so": "970c3a36388e1ee15681932a152c01fdb2f1fee38fbb601ad9bf13cc92127f74",
+      "libggml-cpu-cooperlake.so": "569a8d7913298b905651ab1b21533c3df6408fcf331b547be454327ce74cc688",
+      "libggml-cpu-haswell.so": "f1c1e9e2919c97d1f131502265999cc489556aa79e8e7ce7ef7efa2564c6c215",
+      "libggml-cpu-icelake.so": "635f294344a17805582a22ce10bf0297718e7b716d64b9e594ae8051c2aed951",
+      "libggml-cpu-ivybridge.so": "407a60bef757978f22218a6787db6e24173841cb4fbba0faea2f73dfcc7c66e9",
+      "libggml-cpu-piledriver.so": "83296f2a114e740c879eab8c601d0a99241e40328dcf0a0279cacf3602ef37db",
+      "libggml-cpu-sandybridge.so": "81b34ae03c7d7e7f63a5302c30c3197a2b0697d5830f782b85757a7341709b31",
+      "libggml-cpu-sapphirerapids.so": "da7c2d0abffe3b7f9d13203c5f99f636d38a3c9416c19f16e9ff99628aead7ae",
+      "libggml-cpu-skylakex.so": "068ac045d61d0580d1548ded517d2fd8e9e11662847ccf3fcfede03e40c05d36",
+      "libggml-cpu-sse42.so": "03700bc7f21d0be11b35f9c27619b00331ce4dc73c35a32424bae7e850b444f4",
+      "libggml-cpu-x64.so": "ff4710542f26cd2f908ad7ada59437bf120522cc77a5aa8ae8c4e26d01c3eddc",
+      "libggml-cpu-zen4.so": "072fb54d4760048f171bfc76bb80282636099a7d90127d66398b9955ebe4c7ed",
+      "libggml-vulkan.so": "61cdcb66eae76162dd817ddba958e02e6c63aeaeae153fe1e78fd52d20f5051a",
+      "libggml.so": "3d39003244b4cea4341aaab5f5ef02515b2a8ae73a135024d4d22117b03e4eaf",
+      "libggml.so.1": "3d39003244b4cea4341aaab5f5ef02515b2a8ae73a135024d4d22117b03e4eaf",
+      "libstable-diffusion.so": "ae5a696e4e1bb411a63de0c308f841d38ecc1716b48d3bd94d5dc1f0c191a9b1",
+      "libwebm.txt": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf",
+      "libwebp.txt": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf",
+      "openssl.txt": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35",
+      "opus.txt": "01e1167d54a096d123cf6dfbbeb19587278845c6481d2d66d545669846079551",
+      "sd-cli": "b2af3911f712bd7c1c62a6da3270fb8191a16200bf2c93a8dcf81bab7b91c2c3",
+      "stable-diffusion.cpp.txt": "b53fa08f515cb5a6fff7b9fd8fcd0961a4b80df29d74372d25e1f9171aa042ee"
+    }
+  },
   "codebase_memory": {
     "version": "0.13.0",
     "archive": "codebase-memory-mcp-linux-amd64-portable.tar.gz",
@@ -5766,7 +5803,24 @@
       "checked_at": "2026-12-22T00:00:00+00:00"
     }
   },
+  "private_dictation_linux": {
+    "version": "4.8.1",
+    "url": "https://files.pythonhosted.org/packages/99/4a/21f325a9d0925d8ad24b04249adf29bf9909442967603634f7f6d4acbb79/ctranslate2-4.8.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "sha256": "4242a7f8e285f922525f4cffd5b1fb43cbacc61d0611cf54832e9c447d030840",
+    "size_bytes": 39529085
+  },
   "models": {
+    "private-whisper-small-en": {
+      "path": "D:/hf-cache/hub/models--Systran--faster-whisper-small.en/snapshots/d1d751a5f8271d482d14ca55d9e2deeebbae577f/model.bin",
+      "filename": "model.bin",
+      "source": "huggingface",
+      "repository": "Systran/faster-whisper-small.en",
+      "revision": "d1d751a5f8271d482d14ca55d9e2deeebbae577f",
+      "sha256": "62b2a45b05ee59acb4a5341b33ee35e041395d378d418a18acfe4c9e768ee37a",
+      "size_bytes": 483545366,
+      "license": "mit",
+      "trust_remote_code": false
+    },
     "nanbeige": {
       "path": "C:/hexGenieOS/models/Nanbeige4.3-3B-Q4_K_M.gguf",
       "filename": "Nanbeige4.3-3B-Q4_K_M.gguf",

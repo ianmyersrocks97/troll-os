@@ -60,6 +60,13 @@ def parse(words, names):
             image = r"(?:this|the|my) (?:photo|image|picture|page|screenshot)"
             if re.fullmatch(rf"(?:find|locate|show|mark) (?:the |all )?tables? (?:on|in) {image}", request, re.I):
                 return 716, {"image": names[0]}
+            if re.fullmatch(r"(?:read|transcribe|decipher) (?:my|this|the) (?:handwritten (?:line|note|text)|handwriting)", request, re.I):
+                return 718, {"image": names[0]}
+            if re.fullmatch(r"(?:turn|convert|make) (?:this|the|my) (?:chart|plot|graph) into a table|(?:extract|recover|read) (?:the )?(?:data|numbers|values) from (?:this|the|my) (?:chart|plot|graph)", request, re.I):
+                return 719, {"image": names[0]}
+            if m := re.fullmatch(rf"(?:find|locate|mark|point out) (?:the |a |an )?([\w -]{{1,64}}) (?:in|on) {image}", request, re.I):
+                if not re.search(r"\b(?:words?|text|handwriting|numbers?|codes?|links?|faces?|tables?|names?)\b", m[1], re.I):
+                    return 670, {"image": names[0], "query": _bounded(m[1], 64)}
             if re.fullmatch(rf"(?:compare|check|estimate) depth(?: from left to right)? (?:in|on) {image}", request, re.I):
                 return 667, {"image": names[0]}
             if m := re.fullmatch(rf"(?:compare|check|rank) styles (?:in|for) {image}[:, ]+(.+)", request, re.I):
@@ -68,6 +75,14 @@ def parse(words, names):
                 r"(?:answer (?:a |this )?question about|ask (?:about|the model about)) (?:my |an? |this |the )?(?:image|photo|picture)", label):
             return 407, {"image": names[0], "question": _bounded(tail, 800)}
         if ext == ".wav" and not sep:
+            for number, pattern in (
+                (663, r"(?:what language is (?:this|the|my) (?:clip|recording|audio)(?: in)?|identify the language in this recording)"),
+                (665, r"(?:mark|bookmark|find|locate) (?:the )?(?:sounds|sound events|noises) in (?:this|my|the) (?:clip|recording|audio)"),
+            ):
+                if match := re.fullmatch(pattern + r"([?,.]? with my consent)?", label):
+                    if not match[1]:
+                        raise ActionError("Confirm local processing by adding 'with my consent' to the request.")
+                    return number, {"audio": names[0], "consent": True}
             if label in ("transcribe my wav with my consent", "dictate a note with my consent"):
                 return 408, {"audio": names[0], "consent": True}
             if label in ("transcribe my wav", "transcribe a recording", "dictate a note"):
@@ -79,6 +94,11 @@ def parse(words, names):
             return (414 if "quantization" in label else 416), {"file": names[0]}
         if names:
             return None
+        if m := re.fullmatch(r"(?:test|probe|time|check|benchmark) (?:the |my |a |an )?"
+                             r"(7|8|12|13|14|seven|eight|twelve|thirteen|fourteen)[ -]?(?:b|billion)(?: parameter)?(?: local)? model", label):
+            return (402 if m[1] in ("7", "8", "seven", "eight") else 403), {"prompt": "What is 17 times 23? Answer with the single number only."}
+        if re.fullmatch(r"(?:measure|time|test) (?:the |my |a )?dense (?:model offload|offloaded model)", label):
+            return 404, {"prompt": "What is 17 times 23? Answer with the single number only."}
         if re.fullmatch(r"(?:check|test|verify) (?:my |the )?local (?:cpu |small |language )?model (?:endpoint|connection|health)", label):
             return 412, {"prompt": "Reply with the number 7."}
         if re.fullmatch(r"(?:check|test|measure) (?:the )?(?:exclusive )?gpu (?:schedule|scheduler|exclusivity|lease)", label):

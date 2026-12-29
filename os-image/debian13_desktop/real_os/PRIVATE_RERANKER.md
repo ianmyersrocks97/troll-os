@@ -47,4 +47,19 @@ Use the same fresh build slot, approved four-file folder and speech inputs above
     python3 -B build.py build --owner
     python3 -B build.py prove account
 
-Require owner=true, proof=false, successful first-run setup, reboot and a raw digest. This mode requires both packs and Gesture Lab. The normal proof services, login and test recordings stay out. Use Ask Trollie to open Gesture Lab, select the installed app, start the camera and allow access. Practice only previews mapped actions. No gesture or speech transcript approves a job.
+Require owner=true, proof=false, successful first-run setup, reboot and a raw digest. This mode requires the reranker, both speech backends, the drawing runtime and Gesture Lab. The normal proof services, login and test recordings stay out. Use Ask Trollie to open Gesture Lab, select the installed app, start the camera and allow access. Practice only previews mapped actions. No gesture or speech transcript approves a job.
+
+
+### Private English dictation
+
+The owner build reads only the approved revision at
+`/mnt/d/hf-cache/hub/models--Systran--faster-whisper-small.en/snapshots/d1d751a5f8271d482d14ca55d9e2deeebbae577f`.
+Keep the four original files there. Set `HX_DICTATION_CACHE` to the folder with the exact
+CTranslate2 wheel in pins.yaml if it moves from `/mnt/d/outputs/Troll-OS-2026-12-28/whisper-private`.
+No runtime download, public package or test account is involved.
+
+After setup, choose Dictate and say ?Show an example of tool number one hundred and twenty nine.?
+Verify that the number is right, the draft stays editable and no work begins.
+Cancel, then test ?Open Gesture Lab? and ?Do not send this message.?
+Try silence and STOP during recognition. Neither should return a draft.
+Guided uses the separately verified PocketSphinx pack. Test it independently after reboot.

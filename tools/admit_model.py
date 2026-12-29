@@ -81,6 +81,8 @@ def on_d(path):return path.resolve().drive.upper()=='D:'
 
 def inspect_format(stream,size,suffix):
     if suffix=='.basalt':inspect_basalt(stream,size)
+    elif suffix=='.bin':
+        require(stream.read(18)==b'\x06\0\0\0\x0c\0WhisperSpec\0','invalid private Whisper header')
     elif suffix=='.gguf':
         header=stream.read(24)
         require(len(header)==24 and header[:4]==b'GGUF','invalid GGUF magic/header')
@@ -115,13 +117,18 @@ def inspect_format(stream,size,suffix):
 def admit(path,pins_path,budget_override=None,model_id=None):
     path=path.absolute();check_no_links(path)
     require(path.is_file(),'model is not a regular file')
-    require(path.suffix.lower() in ('.gguf','.safetensors','.basalt'),'only GGUF/safetensors allowed; pickle/checkpoint formats rejected')
+    private_voice=path.suffix.lower()=='.bin' and model_id=='private-whisper-small-en'
+    require(private_voice or path.suffix.lower() in ('.gguf','.safetensors','.basalt'),'only GGUF/safetensors allowed; pickle/checkpoint formats rejected')
     pins=load_document(pins_path)
     require(isinstance(pins,dict) and isinstance(pins.get('models'),dict),'invalid pins model mapping')
     candidates=[(name,pin) for name,pin in pins['models'].items() if isinstance(pin,dict) and
       (name==model_id if model_id else pin.get('filename',pathlib.Path(pin.get('path','')).name)==path.name)]
     require(len(candidates)==1,'model must match exactly one recorded pin')
     name,pin=candidates[0]
+    if private_voice:
+        require(pin.get('sha256')=='62b2a45b05ee59acb4a5341b33ee35e041395d378d418a18acfe4c9e768ee37a'
+                and pin.get('revision')=='d1d751a5f8271d482d14ca55d9e2deeebbae577f'
+                and on_d(path) and path.name=='model.bin','only the approved private English pack on D:')
     basalt=path.suffix.lower()=='.basalt'
     require(not basalt or name in BASALT_MODELS,'.basalt is accepted only for an exactly pinned model id')
     require(isinstance(pin.get('license'),str) and pin['license'].strip().lower() not in ('','unknown','none','null','hold'),'recorded license required')
@@ -135,7 +142,7 @@ def admit(path,pins_path,budget_override=None,model_id=None):
     size=path.stat().st_size
     require(type(pin.get('size_bytes')) is int and pin['size_bytes']==size,'size differs from pinned size')
     # The hot set and its cap are a C: budget (D23); an admitted basalt pack that lives on D: is not part of it.
-    uncharged=basalt and on_d(path)
+    uncharged=private_voice or (basalt and on_d(path))
     require(size>0 and (uncharged or size<=pin.get('max_size_bytes',budget['max_total_bytes'])),'file exceeds storage budget')
     root=pathlib.Path(budget['hotset_root']).absolute()
     incumbent=pathlib.Path(budget['incumbent_root']).absolute()
@@ -143,7 +150,7 @@ def admit(path,pins_path,budget_override=None,model_id=None):
     if path.is_relative_to(incumbent) and budget.get('incumbent_excluded_from_hotset'):
         require(intended==path,'incumbent path differs from pinned path')
     elif uncharged:
-        require(intended==path,'basalt path differs from pinned path')
+        require(intended==path,'model path differs from pinned path')
     else:
         # Fixture paths may differ, but count the complete live hot set plus any proposed copy.
         total=total_regular_bytes(root)

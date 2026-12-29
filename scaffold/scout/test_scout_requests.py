@@ -75,3 +75,53 @@ def test_a_guest_cannot_use_or_read_the_scout(client, site):
     for text in ("look for new models", "what models did you find"):
         assert client.post("/api/comp/intent/plan", headers=USER, json={"text": text}).status_code == 403
     assert site.requests == []
+
+
+def test_marked_files_only_used_offline_after_approval(client, site, monkeypatch):
+    import base64
+    import io
+    import json
+    from dataclasses import asdict
+    from PIL import Image
+    from scaffold.capabilities.test_kept_specialists import fixture
+    from scaffold.scout import needs, screen
+    from scaffold.scout.door_service import DOWNLOAD
+
+    need = next(n for n in needs.missing() if n.id == "HIVE-718")
+    entry = site.add("maker/reader", fixture(718), pipeline_tag="image-to-text")
+    assert approved(client, "look for new models")[0]["ok"]
+    site.requests.clear()
+    found = {"needs": [asdict(need)], "candidates": [screen.judge(entry, entry, need)]}
+    monkeypatch.setattr(site.desk, "findings", lambda: found)
+    files, marked = [], []
+    for i in range(5):
+        image = io.BytesIO()
+        Image.new("RGB", (60+i, 20), "white").save(image, "PNG")
+        name = f"private-sample-{i}.png"
+        files.append({"name": name, "b64": base64.b64encode(image.getvalue()).decode()})
+        marked.append({"image": name, "answer": "Hello"})
+
+    def plan():
+        manifest = base64.b64encode(json.dumps(marked).encode()).decode()
+        r = client.post("/api/comp/intent/compose", headers=USER, json={
+            "text": "Try number one with my examples", "input_files": files + [{"name": "cases.json", "b64": manifest}]})
+        return r
+
+    marked[0]["image"] = "../outside.png"
+    assert plan().status_code == 400 and not site.requests
+    marked[0]["image"] = files[0]["name"]
+    proposal = plan().json()
+    assert proposal["requires_approval"] and "5 selected examples" in proposal["why_line"]
+    assert DOWNLOAD.fullmatch(proposal["why_line"]) and "private-sample" not in json.dumps(proposal)
+    assert not site.requests and yes(client, proposal, "voice").status_code >= 400 and not site.requests
+    approved_plan = plan().json()
+    reply = yes(client, approved_plan)
+    assert reply.status_code == 200, reply.text
+    tid = reply.json()["task_id"]
+    until = time.monotonic() + 120
+    while (data := client.get(f"/api/comp/intent/jobs/{tid}", headers=USER).json())["task"]["state"] in ("queued", "running"):
+        assert time.monotonic() < until
+        time.sleep(.1)
+    assert data["ok"] and site.desk.history()[-1]["passed"] and site.desk.in_use("HIVE-718") is None, data.get("message")
+    assert not list(site.desk.root.glob("marked-*"))
+    assert site.requests and all("private-sample" not in r.full_url and not r.data for r in site.requests)

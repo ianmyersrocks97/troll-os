@@ -21,6 +21,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .specialist_runner import Unfit, chart, handwriting, language, prop, sound
+
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P0"
 THREADS = 4
@@ -28,10 +30,6 @@ _BANNED = ("socket.", "subprocess.", "os.system", "os.exec", "os.spawn", "os.pos
            "urllib.", "http.client.", "ftplib.", "smtplib.", "winreg.", "webbrowser.", "pickle.find_class",
            "os.symlink", "os.link", "os.kill", "ctypes.dlopen")
 _CHANGES = {"os.remove": 1, "os.rmdir": 1, "os.rename": 2, "os.mkdir": 1, "shutil.rmtree": 1, "os.truncate": 1, "os.chmod": 1}
-
-
-class Unfit(ValueError):
-    """The model does not have the shape this trial needs. Safe to show."""
 
 
 def seal(folder):
@@ -60,14 +58,14 @@ def softmax(x):
 
 
 class Model:
-    def __init__(self, folder):
+    def __init__(self, folder, *, graph=None):
         import onnxruntime as ort
 
         self.folder = Path(folder)
         options = ort.SessionOptions()
         options.intra_op_num_threads = THREADS
         options.log_severity_level = 3
-        weights = sorted(self.folder.rglob("*.onnx"))
+        weights = sorted(self.folder.rglob(graph or "*.onnx"))
         if len(weights) != 1:
             raise Unfit("The trial expects one ONNX file.")
         self.session = ort.InferenceSession(str(weights[0]), options, providers=["CPUExecutionProvider"])
@@ -259,7 +257,8 @@ def style(model, case):
     return [float(v) for v in softmax(said["logits_per_image"][0].astype(np.float64))]
 
 
-CHECKS = {"punctuation": punctuation, "names": names, "sorting": sorting, "passage": passage,
+CHECKS = {"language": language, "sound": sound, "prop": prop, "chart": chart, "handwriting": handwriting,
+          "punctuation": punctuation, "names": names, "sorting": sorting, "passage": passage,
           "tables": tables, "structure": tables, "depth": depth, "style": style}
 
 
@@ -272,7 +271,12 @@ def main(folder):
     seal(folder)
     try:
         started = time.perf_counter()
-        model, answers = Model(job["model"]), []
+        if job["check"] in ("handwriting", "chart"):
+            model = Model(job["model"], graph="encoder_model.onnx")
+            model.decoder = Model(job["model"], graph="decoder_model.onnx")
+        else:
+            model = Model(job["model"])
+        answers = []
         opened = time.perf_counter() - started
         for case in job["cases"]:
             started = time.perf_counter()

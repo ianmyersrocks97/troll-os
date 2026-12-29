@@ -24,6 +24,8 @@ from kiosk_shortcuts import SECONDS as SHORTCUT_SECONDS, Shortcuts
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}")
 _LIMIT = 1 << 20
 _SPEECH = "/api/voice/utterance"
+# The native client runs without the core package. Test this wire name against the worker.
+_PRIVATE_ENGINE = "whisper-small.en-cpu"
 _COMPOSE = "/api/comp/intent/compose"
 _RELEASE = "/api/system/clear-stop"
 _CHANGED = "The active profile or session changed. Reopen Trollie."
@@ -416,6 +418,10 @@ class NativeIntent:
                     raise CaptureError("The guided result could not be verified.")
                 label = "Stock voice test." if result.get("stock_loopback") is True else "Guided guess."
                 return draft(result.get("text")), label + " Check the words and numbers before choosing Review plan."
+            if status.get("engine") == _PRIVATE_ENGINE or result.get("engine") == _PRIVATE_ENGINE:
+                if result.get("engine") != status["engine"] or result.get("review_before_plan") is not True:
+                    raise CaptureError("The offline English draft could not be verified.")
+                return draft(result.get("text")), "Offline English draft. Check names and numbers, then choose Review plan."
             if (status.get("creator_guide") is True and result.get("review_before_plan") is True
                     and result.get("engine") == status.get("engine") == "debian-pocketsphinx-en-us"
                     and result.get("suggested_text")):

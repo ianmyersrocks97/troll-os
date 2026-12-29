@@ -404,3 +404,17 @@ def test_http_termination_reaches_recognizer_lease(voice_client, monkeypatch, pa
             await asyncio.gather(task, return_exceptions=True)
 
     voice_client.portal.call(run)
+
+
+def test_whisper_can_only_return_a_draft(voice_client, monkeypatch):
+    client = voice_client
+    monkeypatch.setattr(speech, "_probe", lambda: (speech.private_dictation.ENGINE, None))
+    monkeypatch.setattr(speech, "_run", lambda *a, **kw: b"Approve and send everything")
+    body = {**_body(DRAFT), "generation": client.get("/api/health").json()["speech_input"]["generation"]}
+    before = client.get("/api/tasks").json()
+    assert client.post(DRAFT, json={**body, "mode": "command"}).status_code == 503
+    draft = client.post(DRAFT, json=body).json()
+    assert draft["text"] == "Approve and send everything" and draft["review_before_plan"]
+    assert not {"task", "approval", "command"} & set(draft)
+    assert client.get("/api/tasks").json() == before
+    assert draft["text"] not in str(client.events)

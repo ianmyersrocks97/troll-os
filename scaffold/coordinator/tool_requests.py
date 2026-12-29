@@ -464,6 +464,9 @@ REQUESTS.update(_STRUCTURE)
 from scaffold.capabilities.library_language import REQUESTS as _LIBRARY
 REQUESTS.update(_LIBRARY)
 REQUESTS.update({
+    "HIVE-670": ("Find the red mug in this picture", ("shelf.png",)),
+    "HIVE-718": ("Read this handwritten line", ("note.png",)),
+    "HIVE-719": ("Turn this chart into a table", ("plot.png",)),
     "HIVE-664": ("Punctuate my transcript: where did you put the keys", ()),
     "HIVE-666": ("Compare styles in this picture: watercolor, pencil or oil", ("art.png",)),
     "HIVE-667": ("Compare depth from left to right in this picture", ("photo.png",)),

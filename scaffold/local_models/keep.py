@@ -29,7 +29,7 @@ import threading
 import time
 from pathlib import Path
 
-from scaffold.local_models import gguf
+from scaffold.local_models import gguf, creator_tools
 from scaffold.local_models.service import FOLDER, STOPPED, Latch, models, peer_uid, say
 from scaffold.scout.door import Refused, check_disk
 
@@ -39,7 +39,7 @@ READY = "/var/lib/troll-scout/ready"
 STATUS = "/run/troll-models-engine/status.json"
 IDLE_SECONDS, YES_SECONDS, STEP = 300, 600, 4 << 20
 RUNS = {"chat": "It can answer you.", "embed": "It compares texts. It does not chat.", "rerank": "It sorts search results. It does not chat.",
-        "eyes": "This is only the picture-reading half of a model. Troll OS keeps it but cannot use it yet.",
+        "eyes": "This is a picture reader. It needs its matching supported GGUF model.",
         "other": "Troll OS keeps it but the model program cannot run this kind. It runs GGUF files."}
 
 
@@ -160,7 +160,7 @@ class Keeper:
             if any(r["sha256"] == sha256 for r in models(self.folder)):
                 raise Refused("You already have this model here.")
             name = nice_name(name)
-            send(line, {"offer": {"name": name, "size": size, "sha256": sha256, "kind": about["kind"], "note": RUNS[about["kind"]]}})
+            send(line, {"offer": {"name": name, "size": size, "sha256": sha256, "kind": about["kind"], "note": creator_tools.note(sha256) or RUNS[about["kind"]]}})
             line.settimeout(YES_SECONDS)
             answer = json.loads(hear(line)[0] or b"{}")
             if answer != {"yes": sha256}:
@@ -216,7 +216,7 @@ class Keeper:
                 doing = json.loads(self.status.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 doing = {"running": False, "stopped": bool(self.stop_word)}
-            return {"ok": True, "now": doing, "models": [{**{k: r[k] for k in ("id", "name", "size", "sha256", "kind")}, "note": RUNS[r["kind"]]}
+            return {"ok": True, "now": doing, "models": [{**{k: r[k] for k in ("id", "name", "size", "sha256", "kind")}, "note": creator_tools.note(r["sha256"]) or RUNS[r["kind"]]}
                                                          for r in models(self.folder) if r.get("state") == "kept"]}
         if what not in (("take", "kept", "drop") if core else ("add", "remove")):
             raise Refused("The keeper does not do that.")

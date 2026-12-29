@@ -1,7 +1,7 @@
 """Build and test the real-PC Troll OS disk in WSL. Only writes ordinary files under ~/hx-real-os.
 
   python3 build.py build [--proof]   # --proof adds a test login and self-report; never put that one on a PC
-  python3 build.py build --owner   # private installable image with both packs, normal setup and no proof account
+  python3 build.py build --owner   # private installable image with private speech and reranking, normal setup and no proof account
   python3 build.py boot              # put the proof image on a pretend NVMe drive, start it twice as a UEFI PC
   python3 build.py prove usb         # 500 GB USB drive, Windows drive first, locked files, wrong passphrase, slot A breaks
   python3 build.py prove power-cut   # power lost while storage is made and while the second slot is filled
@@ -141,9 +141,51 @@ def stage_reranker(source, vol):
         need(out.stat().st_size == size and sha256_file(out) == digest, "private reranker pin mismatch: " + name)
 
 
+def stage_dictation(vol):
+    """The owner build always takes the one approved snapshot. Never search other caches."""
+    need((vol / "owner").is_file() and not (vol / "proof").exists(), "private owner image required")
+    sys.path.insert(0, str(HERE.parents[2]))
+    try:
+        from scaffold.voice import private_dictation as pack
+    finally:
+        sys.path.pop(0)
+    model = Path("/mnt/d/hf-cache/hub/models--Systran--faster-whisper-small.en/snapshots/"
+                 "d1d751a5f8271d482d14ca55d9e2deeebbae577f")
+    cache = Path(os.environ.get("HX_DICTATION_CACHE", "/mnt/d/outputs/Troll-OS-2026-12-28/whisper-private"))
+    for folder in (cache, model):
+        need(folder.is_relative_to("/mnt/d") and folder.resolve() == folder and folder.is_dir(),
+             "missing private English speech inputs on D")
+    directory = vol / "dictation"
+    directory.mkdir()
+    for name, pin in {**pack.FILES, pack.WHEEL: pack.WHEEL_PIN}.items():
+        source = (cache if name == pack.WHEEL else model) / name
+        need(not source.is_symlink() and source.is_file() and source.stat().st_size == pin[0],
+             "missing private English speech file: " + name)
+        shutil.copyfile(source, directory / name)
+        pack.checked(directory / name, pin)
+    if voice := os.environ.get("HX_KOKORO_CACHE"):
+        sys.path.insert(0, str(HERE.parents[2]))
+        try:
+            from scaffold.voice import kokoro_linux
+        finally:
+            sys.path.pop(0)
+        source = Path(voice)
+        need(source.is_relative_to("/mnt/d") and source.resolve() == source and source.is_dir(),
+             "use the separate approved Kokoro pair on D")
+        (vol / "kokoro").mkdir()
+        for name, pin in kokoro_linux.FILES.items():
+            pack.checked(source / name, pin)
+            shutil.copyfile(source / name, vol / "kokoro" / name)
+            pack.checked(vol / "kokoro" / name, pin)
+    shutil.copyfile(HERE / "install_dictation.py", vol / "install_dictation.py")
+
+
 def build(proof, owner=False):
+    need(owner or "HX_KOKORO_CACHE" not in os.environ, "Kokoro requires the private owner build")
     reranker = private_reranker(proof, owner)
     if owner:
+        os.environ.setdefault("HX_SD_CACHE", "/mnt/d/outputs/Troll-OS-2026-12-28/sd-runtime")
+        need(os.environ.get("HX_SD_CACHE"), "owner builds require the pinned picture runtime")
         need(os.environ.get("HX_SCULTA_CACHE") and os.environ.get("HX_MEDIAPIPE"),
              "owner builds require the CAD and hand tracking caches")
     need(os.environ.get("HX_CBM_CACHE"), "set HX_CBM_CACHE to the offline Codebase Memory release directory")
@@ -176,6 +218,7 @@ def build(proof, owner=False):
             need(path not in rows, "duplicate owner payload path " + path)
             rows[path] = (data, "gesture-lab")
         (vol / "owner").touch()
+        stage_dictation(vol)
     if proof:
         rows.update(tree(HERE / "proof"))
         (vol / "proof").touch()

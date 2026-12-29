@@ -44,8 +44,8 @@ COMMIT_GIB = {
     "tesseract-5.4-eng": 5,
 }
 OFFLOAD = {"gemma-4-26b-a4b-it-qat": "0.4"}
-VISION_NOTICE = "The selected image and question go to LM Studio on this PC. Its logging settings apply."
-CARD_NOTICE = "Uses the GPU. HIVE may pause the idle desktop model and restores it when the job ends."
+VISION_NOTICE = ("The selected image and question stay on this PC." if os.name != "nt" else "The selected image and question go to LM Studio on this PC. Its logging settings apply.")
+CARD_NOTICE = ("Troll OS chooses the processor or graphics card based on available memory." if os.name != "nt" else "Uses the GPU. HIVE may pause the idle desktop model and restores it when the job ends.")
 
 # Portable descriptors. Importing this table in the Debian shell never imports
 # torch, psutil, a Windows SDK, or a host model client.
@@ -95,21 +95,24 @@ _OTHER_TASKS = {
 # Off Windows: exactly what is not here. The pieces, pins and sizes are in os-image/.../real_os/CREATOR_ADDON.md.
 _TORCH = "It needs PyTorch for NVIDIA cards, a separate add-on of about 3 GB that does not exist for Troll OS yet, and "
 _NOT_HERE = {
-    "sdxl-base-1.0": "It needs a picture program for Troll OS (stable-diffusion.cpp, 41 MB) that is not installed, and the SDXL model file (6.5 GB).",
-    "juggernaut-xl": "It needs a picture program for Troll OS (stable-diffusion.cpp, 41 MB) that is not installed, and the Juggernaut XL model file.",
     "ltx-2.5-22b-dev-int8": _TORCH + "the LTX video model files (38 GB).",
     "ace-step-1.5-turbo": _TORCH + "the ACE-Step music model files (6 GB).",
-    "triposr": _TORCH + "the TripoSR model, which its makers only publish as a pickle file. Troll OS never opens those.",
-    "voicebox-kokoro-82m": "It needs the Kokoro model file in ONNX form (311 MB), a voice file and the espeak-ng pronunciation program. None of them is installed.",
-    "qwen3.5-4b": "It needs the picture-reading half of the model (an mmproj file) joined to it. The model service only answers text so far.",
-    "gemma-4-e4b-it-qat": "It needs the picture-reading half of the model (an mmproj file) joined to it. The model service only answers text so far.",
-    "gemma-4-26b-a4b-it-qat": "It is 14.4 GB with 1.2 GB for reading pictures, too big for the free memory of a 16 GB graphics card.",
+    "triposr": _TORCH + "the approved TripoSR checkpoint and a reviewed Linux loader.",
+    "voicebox-kokoro-82m": "This requires the private Kokoro ONNX model, Heart voice data and eSpeak NG.",
 }
 
 
 def blocked_reason(engine):
     """The catalog, planner and worker share the same platform boundary."""
     kind, label, _ = ENGINES[engine]
+    if sys.platform == "linux" and kind == "speech":
+        from scaffold.voice import kokoro_linux
+        if kokoro_linux.installed():
+            return None
+    if sys.platform == "linux" and kind in ("vision", "comfy"):
+        from .linux_creator import unavailable
+        why = unavailable(engine)
+        return f"{label}. {why} {_OTHER_TASKS[kind]}" if why else None
     if sys.platform == "linux" and engine == "qwen3-reranker-0.6b":
         from . import local_reranker
         return local_reranker.blocked_reason()
@@ -224,6 +227,22 @@ def invoke(engine, settings, folder, *, image=None, stop=lambda: False, limit=18
     if why := blocked_reason(engine):
         raise Blocked(why)
     if os.name != "nt":
+        if kind == "speech" and sys.platform == "linux":
+            from scaffold.voice import kokoro_linux, local_speech
+            text = kokoro_linux.validate(settings)
+            try:
+                result = local_speech._run(["/usr/bin/python3", "-IB", "-m", "scaffold.voice.kokoro_linux"],
+                                           text.encode("utf-8"), timeout=min(limit, 180), cancelled=stop)
+                if valid(kind, result, settings):
+                    return result
+            except InterruptedError:
+                raise
+            except (local_speech.SpeechUnavailable, wave.Error, EOFError):
+                pass
+            raise Blocked("The offline Heart voice could not read this. Try shorter English text or the stock voice.")
+        if kind in ("vision", "comfy") and sys.platform == "linux":
+            from . import linux_creator
+            return linux_creator.invoke(engine, settings, image_bytes(image) if image is not None else None, stop, limit)
         if kind == "rerank" and sys.platform == "linux":
             from .media_lane import rerank_local
             result = rerank_local(settings, stop=stop, limit=limit)

@@ -21,6 +21,8 @@ import threading
 import time
 import wave
 
+from . import private_dictation
+
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P0"
 MAX_SECONDS = 30
@@ -227,6 +229,10 @@ def _probe():
             return _WIN, None
         return None, "The installed Windows en-US speech recognizer is unavailable."
     if sys.platform == "linux":
+        # The owner decoder verifies its own immutable files in the child.
+        # A cold dpkg/FFmpeg probe for Guided must not take Dictate offline.
+        if private_dictation.present():
+            return private_dictation.ENGINE, None
         if _linux_installed():
             return _LINUX, None
         return None, "The verified Debian English speech pack is unavailable. Type your request instead."
@@ -243,7 +249,7 @@ def readiness(*, cancelled=None) -> dict:
         except (SpeechUnavailable, OSError, UnicodeError, tarfile.TarError) as exc:
             engine, reason = None, str(exc) if isinstance(exc, SpeechUnavailable) else "The speech pack cannot be verified."
         status = {"ready": engine is not None, "engine": engine, "reason": reason}
-        if engine == _LINUX:
+        if engine in (_LINUX, private_dictation.ENGINE):
             from . import creator_guide
             status["creator_guide"] = creator_guide.installed()
         return status
@@ -299,6 +305,9 @@ def _windows_draft(pcm: bytes) -> tuple[str, bool]:
 def _dictate(engine: str, pcm: bytes) -> str:
     if engine == _WIN:
         return _windows_result(pcm)
+    if engine == private_dictation.ENGINE:
+        return _run(["/usr/bin/python3", "-IB", "-m", "scaffold.voice.private_dictation"],
+                    pcm, timeout=40).decode("utf-8").strip()
     if engine != _LINUX:
         raise SpeechUnavailable("No local speech recognizer is available.")
     # FFmpeg's built-in offline PocketSphinx filter emits text at the end of an utterance.
@@ -410,8 +419,10 @@ def _transcribe(audio, sample_rate, guided, request_draft):
         review = False
         extra = {}
         if guided:
-            if backend["engine"] != _LINUX or backend.get("creator_guide") is not True:
+            if backend["engine"] not in (_LINUX, private_dictation.ENGINE) or backend.get("creator_guide") is not True:
                 raise SpeechUnavailable("Guided speech is unavailable. Try Dictate or type your request.")
+            if backend["engine"] == private_dictation.ENGINE and not _linux_installed():
+                raise SpeechUnavailable("The Guided speech pack could not be verified. Try Dictate.")
             text, loopback = _guided(pcm, desktop=guided == "desktop")
             review = True
             if loopback:
@@ -422,6 +433,8 @@ def _transcribe(audio, sample_rate, guided, request_draft):
             text, review = _windows_draft(pcm)
         else:
             text = _dictate(backend["engine"], pcm)
+            if backend["engine"] == private_dictation.ENGINE:
+                review = True
             if request_draft and backend["engine"] == _LINUX:
                 review = True
                 if backend.get("creator_guide") is True:
@@ -431,7 +444,7 @@ def _transcribe(audio, sample_rate, guided, request_draft):
         text = " ".join(text.split())
         if not text or len(text) > 4096:
             raise ValueError("I couldn't hear a clear request. Try again or type it.")
-        return {"text": text, "engine": backend["engine"], "offline": True, "persisted_audio": False, **extra,
+        return {"text": text, "engine": _LINUX if guided else backend["engine"], "offline": True, "persisted_audio": False, **extra,
                 **({"guide": "desktop" if guided == "desktop" else "creator"} if guided else {}),
                 **({"review_before_plan": True} if review else {}),
                 "duration_s": round(len(pcm) / (2 * RATE), 3),

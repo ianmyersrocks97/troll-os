@@ -99,14 +99,31 @@ so it did not see the first one. Real photos and scans of tables: NOT_RUN.
 To connect another kept model: add its id to `CONNECTED`, write its ability with `connected.ask`, and change its
 catalog row from "NOT READY: needs an AI model that is not installed" to "NEEDS A KEPT MODEL".
 
+## Test with selected examples in Trollie
+
+Ask "what models did you find". Pick a candidate number, then select a file named cases.json and 5 to 15 different pictures or clips. Say "try number 2 with my examples" using the actual number. Check the model, size, sample count and revision before confirming. The selected examples stay on the device. The temporary trial directory is cleared on completion. Keeping a passed model requires a second approval.
+
+Use a JSON list with one object per example. Each filename must match one selected file. Add "capture_consent": true to each screen capture only if you have permission. The sound readers take 16-bit mono 16 kHz WAV files of 0.5 to 30 seconds. Give consent separately for each recording.
+
+| Reader | One object in cases.json | Test after keeping |
+|---|---|---|
+| 663, language | {"audio":"a.wav","consent":true,"answer":"English"} | What language is this recording in with my consent |
+| 665, sound | {"audio":"b.wav","consent":true,"answer":["Drum",null]} | Mark sounds in this recording with my consent |
+| 670, prop | {"image":"c.jpg","query":"red mug","answer":[20,10,90,100]} | Find the red mug in this picture |
+| 718, handwriting | {"image":"d.png","answer":"Meet me at five"} | Read this handwritten line |
+| 719, chart | {"image":"e.png","answer":[["Month","Sales"],["Jan","2"],["Feb","3"]]} | Turn this chart into a table |
+
+Use the model's exact labels. For language, include two languages and a mixed recording marked null. For sound, mark one label or null per second and include a quiet clip. For props use pixel corners [left,top,right,bottom] and include a picture without the object marked null. For charts include an ambiguous one marked null. Always check chart units and scales against the picture. These are estimates. No prediction authorizes a command.
+
+Compatible ONNX formats include raw input_values audio classifiers, AST, one-query OWL-ViT and split TrOCR or Pix2Struct encoder and full-prefix decoder exports. Unsupported signatures fail the trial. Do not assume a model in the historical search table is compatible.
+
 ## Limits
 
 - One real model has been through a trial, on 27 Dec 2026 with the owner's yes: HIVE-717, 56 MB, 4 of 4 cases right, offline,
   each under a second. The owner kept it the same day. The other trials were only tested with tiny hand-made models: NOT_RUN on real ones.
 - The storage host names in `door.py` come from huggingface.co/docs/hub/en/models-downloading. They can change; a new one is
   refused, not followed.
-- Keeping a model connects it only for the abilities listed in `scaffold/scout/connected.py`. Today that is HIVE-717.
-  The other 12 rows still say NOT READY.
+- HIVE-663 through 670 and 716 through 720 now have adapters. Availability requires a compatible model that passed a trial and was kept on this machine. The original findings table above records the earlier search.
 - The seal on the trial process covers Python. Native library code is held by the memory and process limits only.
 - Your own examples go in `<state>/scout/samples/<need>/cases.json`:
   depth `[{"image": "a.jpg", "near_to_far": [[x, y], [x, y]]}]`,

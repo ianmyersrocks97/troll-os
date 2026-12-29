@@ -1,0 +1,84 @@
+"""Small deterministic checks. Real recordings are run separately against the packaged decoder."""
+from pathlib import Path
+import hashlib
+import json
+import sys
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parents[2])]
+import build
+import install_dictation
+from scaffold.voice import private_dictation as pack, local_speech as speech
+
+
+def test_voice_identity_and_runtime_pins():
+    pins = json.loads((HERE.parents[2] / "pins.yaml").read_bytes())
+    model = pins["models"]["private-whisper-small-en"]
+    assert (model["size_bytes"], model["sha256"]) == pack.FILES["model.bin"]
+    assert model["revision"] in model["path"]
+    wheel = pins["private_dictation_linux"]
+    import ast
+    client = HERE.parent / "rootfs_overlay/usr/libexec/hexgenie/kiosk_intent.py"
+    assert next(ast.literal_eval(n.value) for n in ast.parse(client.read_bytes()).body
+                if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) == "_PRIVATE_ENGINE") == pack.ENGINE
+    assert wheel["url"].endswith("/" + pack.WHEEL)
+    assert (wheel["size_bytes"], wheel["sha256"]) == pack.WHEEL_PIN
+
+
+def test_owner_only(tmp_path):
+    for state in ([], ["proof"], ["owner", "proof"]):
+        for name in state:
+            (tmp_path / name).touch()
+        with pytest.raises(ValueError, match="owner"):
+            build.stage_dictation(tmp_path)
+        with pytest.raises(ValueError, match="owner"):
+            install_dictation.install(tmp_path / "dictation")
+
+
+def test_pin_checks_file_bytes(tmp_path):
+    f = tmp_path / "file"
+    pin = (4, hashlib.sha256(b"good").hexdigest())
+    f.write_bytes(b"good")
+    pack.checked(f, pin)
+    for bad in (b"evil", b"short"):
+        f.write_bytes(bad)
+        with pytest.raises(ValueError):
+            pack.checked(f, pin)
+
+
+def test_missing_or_silent_and_full_length_pcm():
+    import numpy as np
+    for raw in (b"", b"x", bytes(960002)):
+        with pytest.raises(ValueError):
+            pack.features(raw)
+    assert pack.features(bytes(16000)) is None
+    tone = (5000 * np.sin(np.arange(480000) * .2)).astype("<i2")
+    x = pack.features(tone.tobytes())
+    assert x.shape == (1, 80, 3000) and np.isfinite(x).all() and x.dtype == np.float32
+
+
+def test_owner_draft_keeps_guide_separate(monkeypatch):
+    monkeypatch.setattr(speech, "readiness", lambda: dict(ready=True, engine=pack.ENGINE, creator_guide=True))
+    monkeypatch.setattr(speech, "_linux_installed", lambda: True)
+    monkeypatch.setattr(speech, "_guided", lambda *a, **kw: ("open gesture lab", False))
+    def worker(args, data, timeout):
+        assert args == ["/usr/bin/python3", "-IB", "-m", "scaffold.voice.private_dictation"]
+        assert data == bytes(32000) and timeout <= 40
+        return b"Please do not send that."
+    monkeypatch.setattr(speech, "_run", worker)
+    result = speech.transcribe_bytes(bytes(32000), request_draft=True)
+    assert result["engine"] == pack.ENGINE and result["text"] == "Please do not send that."
+    assert result["review_before_plan"] and result["offline"] and not result["persisted_audio"]
+    assert "suggested_text" not in result
+    guided = speech.transcribe_bytes(bytes(32000), guided=True)
+    assert guided["engine"] == speech._LINUX and guided["guide"] == "creator"
+    assert guided["text"] == "open gesture lab"
+    monkeypatch.setattr(speech, "_run", lambda *a, **kw: b"")
+    with pytest.raises(ValueError, match="clear request"):
+        speech.transcribe_bytes(bytes(32000), request_draft=True)
+
+    monkeypatch.setattr(speech, "_linux_installed", lambda: False)
+    with pytest.raises(speech.SpeechUnavailable, match="Guided"):
+        speech.transcribe_bytes(bytes(32000), guided=True)

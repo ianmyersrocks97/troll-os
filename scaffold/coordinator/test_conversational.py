@@ -111,6 +111,18 @@ def test_discovery_does_not_submit_a_request(client):
     assert not list(client.state_dir.rglob("plans/*.json"))
 
 
+def test_readiness_is_a_question_and_never_an_action(monkeypatch):
+    from scaffold.gateway import creator
+    monkeypatch.setattr(creator, "blocked_reason", lambda name: "Add the matching pair in Models.")
+    for topic, key in [("VR", "364"), ("my 3D printer", "273"), ("tool number one hundred and eighty nine", "189"),
+                       ("pairing my phone", "612"), ("live streaming", "345"), ("tool 206", "206")]:
+        assert "HIVE-" + key in example_help("What do I need for " + topic + "?")
+    assert "matching pair" in example_help("Can I use Gemma 4 E4B here?")
+    assert "matching pair" in example_help("Is SDXL installed on Troll OS?")
+    assert example_help("Is this working?") is None
+    assert example_help("Can I use VR and send my photo?") is None
+
+
 def test_every_available_demo_advertises_a_round_tripping_name():
     from scaffold.capabilities.operations import example_requirement
     for key, tool in OPERATIONS.items():

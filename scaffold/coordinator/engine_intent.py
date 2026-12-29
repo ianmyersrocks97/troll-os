@@ -180,7 +180,16 @@ def prepare(text, body, *, generic=False):
     if files and not needs:
         raise ActionError("This engine takes text. Remove the files or choose an image tool.")
     if why := creator.blocked_reason(engine):
-        raise RequestHint(why)
+        # For a generic request use a kept alternative. Never change a named engine.
+        if os.name != "nt" and kind in ("vision", "comfy") and not any(p.search(head) for p in _KEYWORDS.values()):
+            alternative = next((key for key, row in creator.ENGINES.items()
+                                if key != engine and row[0] == kind and not creator.blocked_reason(key)), None)
+            if alternative:
+                engine = alternative
+            else:
+                raise RequestHint(why)
+        else:
+            raise RequestHint(why)
     pattern = _KEYWORDS[engine]
     prompt = content.strip() if sep else pattern.sub("", words, count=1).strip(" ,.-")
     if not sep:
@@ -230,6 +239,18 @@ def prepare(text, body, *, generic=False):
     if capture:
         params["capture_consent"] = True
     if os.name != "nt":
+        if kind == "speech":
+            from scaffold.voice.kokoro_linux import validate
+            try:
+                validate(args)
+            except ValueError as exc:
+                raise ActionError(str(exc)) from None
+        if kind in ("vision", "comfy"):
+            from scaffold.local_models.creator_tools import settings as checked_settings
+            try:
+                params["settings"] = checked_settings(engine, args)
+            except ValueError:
+                raise ActionError("Check the picture size, steps, seed and text. Leave out angle brackets in picture prompts.") from None
         return {"action": "engine", "version": 1, "params": params}
     from scaffold.gateway import media_lane
     try:
@@ -264,7 +285,7 @@ def describe(p):
         pieces.append("CPU, may take several minutes")
     if kind == "vision":
         pieces.append(creator.VISION_NOTICE)
-        if p["engine"] in creator.OFFLOAD:
+        if os.name == "nt" and p["engine"] in creator.OFFLOAD:
             pieces.append("Uses CPU and GPU")
     if p["engine"] in creator.CARD_MIB:
         pieces.append(creator.CARD_NOTICE)

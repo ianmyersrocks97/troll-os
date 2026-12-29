@@ -1,20 +1,50 @@
-# Creator tools on the real PC: what works, and the add-on that is designed but not built
+# Creator tools on the bootable desktop
 
-Checked on 28 December 2026 from the official release pages (GitHub, PyPI, Hugging Face metadata). Nothing here was
-downloaded or installed, except llama.cpp, which is in the image.
+The source supports five picture engines through the local model service. The release archive
+for stable-diffusion.cpp was downloaded and hash-checked, and the headers of the eight local
+model files were read. No weights were downloaded. Actual rendering and answering with these
+models on a booted image remain NOT_RUN. A code path alone does not prove a working engine.
 
 | Tool | On Troll OS now | What is missing |
 | --- | --- | --- |
 | Chat | Works through troll-models.service | A model, which the owner adds |
-| Comparing and sorting texts | The service answers `embed` and `rerank`. No Trollie tool uses them yet. The private reranker is unchanged | A model, which the owner adds |
+| Comparing and sorting texts | The service answers `embed` and `rerank`. The private reranker is unchanged | A model, which the owner adds |
 | Read text in a picture | Works (Tesseract, processor) | Nothing |
-| Ask about a picture | Blocked | Joining a model to its mmproj file in the model service, and a proof of it |
-| Pictures | Blocked | stable-diffusion.cpp and a model file |
-| Read aloud with Kokoro | Blocked | Kokoro ONNX, a voice file, espeak-ng in the product image |
+| Ask about a picture | Linux adapter ready | Add the matching pair in Models and test on a boot |
+| Pictures | Linux adapter ready | Build with HX_SD_CACHE, add a supported model in Models and test on a boot |
+| Read aloud with Kokoro | Optional Linux adapter | Approved ONNX and Heart files, pronunciation and boot tests |
 | Video, music | Blocked | PyTorch add-on and model files |
-| 3D from a photo | Blocked | PyTorch add-on, and weights that are not a pickle |
+| 3D from a photo | Blocked | PyTorch add-on and reviewed loader for the exact private checkpoint |
 
-## Smallest next step: pictures without PyTorch
+## Set up and test all five through Ask Trollie
+
+The private owner build requires the drawing runtime. Its default `HX_SD_CACHE` is
+`/mnt/d/outputs/Troll-OS-2026-12-28/sd-runtime`. Override that path if the archive moves. The packager verifies the archive and each installed file, includes the CLI, shared
+libraries and notices, and excludes the server. Without the ZIP, the two drawing tools
+remain unavailable. The vision tools use llama.cpp in the existing desktop build.
+
+On the booted OS open Ask Trollie, Models, Use a model I already have. Select each file
+separately from local storage, check the SHA-256 against `pins.yaml` under
+`media_models`, and approve the copy. The matching uses the hashes the keeper checked,
+so renaming the files has no effect. Keep enough free space in STATE. Work one row at a time
+and remove its files from Models afterwards if space is tight.
+
+| Try in Ask Trollie | Add these exact files | Pass condition after reviewing and approving |
+| --- | --- | --- |
+| Qwen 3.5 4B, what is in this picture? | Qwen3.5-4B-Q4_K_M.gguf and mmproj-Qwen3.5-4B-BF16.gguf | Attach a photo of one red mug on a table. The answer describes the object and colour. |
+| Gemma 4 E4B, what is in this picture? | gemma-4-E4B_q4_0-it.gguf and mmproj-gemma-4-E4B-it.gguf | Repeat with the mug. Check the approval names Gemma 4 E4B. |
+| Gemma 4 26B, what is in this picture? | gemma-4-26B_q4_0-it.gguf and mmproj-gemma-4-26B-it.gguf | Repeat with the mug. Low graphics memory may mean a slower processor run. |
+| SDXL 512 by 512 12 steps seed 32: a green bicycle | sd_xl_base_1.0.safetensors | A 512 by 512 PNG shows the subject. |
+| Juggernaut XL 512 by 512 12 steps seed 10: a ceramic vase | juggernautXL.safetensors | A 512 by 512 PNG shows the subject. |
+
+Vision sends a metadata-free PNG with its longest edge at most 1280 pixels. Remove one
+mmproj and ask for its engine by name. Trollie should request that missing file without
+substituting another model. A generic question may select another complete pair, named
+in the approval. Try STOP mid-job. Check no result publishes and Models shows the engine
+has ended. Clear STOP and check a fresh request works. Verify OBS keeps priority and
+repeat after restarting. No model files belong in a public OS image.
+
+## Drawing runtime
 
 stable-diffusion.cpp is made by the same family of projects as llama.cpp and runs on Vulkan, so it can sit beside
 llama-server under the same service, with the same rules for the card.
@@ -26,7 +56,19 @@ llama-server under the same service, with the same rules for the card.
 
 It is built on Ubuntu 24.04. Whether it starts on Debian 13 is NOT_RUN.
 
-## Speech with Kokoro
+## Voice, video, music and mesh prerequisites
+
+Kokoro has a private Linux adapter with synthetic tests only. The matching ONNX model,
+voice data and pronunciation tests are still needed. After explicit approval, set
+`HX_KOKORO_CACHE` to a separate directory on D containing the two files below,
+named `model.onnx` and `af_heart.bin`. Only `build --owner` accepts this input.
+Use `Kokoro: Please read this short sentence.` and listen to the WAV for correct English.
+Check STOP during a longer passage and verify ordinary stock narration still works. The private English Dictate model does speech recognition
+and cannot substitute for this speech generator. LTX, ACE-Step and TripoSR need the
+separate reviewed program and environment below. The existing Windows programs and
+their Python libraries cannot run as-is in this Linux service.
+
+### Speech with Kokoro
 
 ONNX Runtime is already in the image (`python3-onnxruntime`), so this needs no PyTorch.
 
@@ -70,5 +112,6 @@ torch lists the licences Apache-2.0, BSD, MIT, BSL-1.0, ISC and Zlib. The NVIDIA
 it before anyone else gets them from us. Each tool then needs its own program and packages (ComfyUI or Wan2GP), which are
 not pinned for Linux: BLOCKED until someone does that. Model sizes: LTX 38.5 GB, ACE-Step 5.9 GB (`pins.yaml`, media_models).
 
-TripoSR: the makers publish `model.ckpt` (1,677,246,742 bytes), a pickle. It stays blocked until a safetensors copy with a
-known origin exists.
+TripoSR uses `model.ckpt` (1,677,246,742 bytes). The exact private checkpoint is covered by the
+[owner's speech and mesh decision](../../../decisions/OWNER_2026-12-23_speech_mesh_models.md).
+It still requires a reviewed Linux loader and an isolated runtime.

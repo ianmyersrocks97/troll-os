@@ -34,10 +34,10 @@ _SPECS = {
     406: ("measure streaming offload", "Requires a streaming adapter with measured disk reads, a memory ceiling and a larger admitted model."),
     407: ("answer a question about an image|read a sign", "One local vision question using a single still and an approved workstation model. " + creator.VISION_NOTICE + " " + creator.CARD_NOTICE),
     408: ("transcribe a recording|dictate a note", "Local speech recognizer only. Consent required for selected PCM16 WAV up to 30 seconds. No recording or remote transcription."),
-    409: ("embed passages|find similar text", "Nomic Embed Text v1.5 sends one query and up to eight short passages to LM Studio on this PC. Its logging settings apply."),
+    409: ("embed passages|find similar text", "Nomic Embed Text v1.5 compares one query with up to eight short passages locally. Windows uses LM Studio and its logging settings."),
     410: ("rerank passages|rank documents by relevance", "Qwen3 0.6B local CPU cross-encoder. One query and at most sixteen passages."),
     411: ("suggest a tool from a request|validate a tool suggestion", "Schema-constrained classification between three safe tools. No call is executed."),
-    412: ("check the local model endpoint", "Short-lived, access-controlled llama-swap loopback health and chat test. No persistent service."),
+    412: ("check the local model endpoint", "Temporary local health and chat test through the private model socket on Troll OS or llama-swap on Windows."),
     413: ("time prefill and generation", "CPU prompt and decoding timings from one bounded Nanbeige completion."),
     414: ("compare quantization trials", "Compare supplied matched measurements of one model at two quantizations. No new weights are loaded."),
     415: ("measure two context slots", "Two CPU slots with a fixed total context. Tests a safe envelope, never deliberately exhausts memory."),
@@ -45,7 +45,7 @@ _SPECS = {
     417: ("test the exclusive GPU schedule", "Exercise the real exclusive GPU lease with two short checks. No weights, eviction or OBS control."),
     418: ("route a local job|recommend a local tool", "Classify one request using local rules and a CPU model with three approved targets. Suggestions only."),
     419: ("run two model contexts", "Two short CPU prompts share one admitted model. Returns replies and memory observations without a global isolation claim."),
-    420: ("test large and small model collaboration", "Requires a dedicated, already admitted large-model session plus the local CPU specialist. No automatic takeover."),
+    420: ("test large and small model collaboration", "On Troll OS, run kept Gemma 4 26B then Nanbeige 3B separately on CPU. Compare both answers. On Windows, use the dedicated Qwen4 session and local CPU specialist."),
 }
 
 _PROBE = "What is 17 times 23? Answer with the single number only."
@@ -59,14 +59,77 @@ _CALL_SCHEMA = {"type":"object", "properties":{"action":{"type":"string", "enum"
                 "required":["action"], "additionalProperties":False}
 
 
+_LINUX_TRIALS = {401, 402, 403, 404, 409, 412, 413, 415, 417, 419, 420}
+
+
+def _linux_available(n):
+    from scaffold.local_models.desk import from_environment, OFF
+    from scaffold.local_models.trials import NEED
+    desk = from_environment()
+    if desk is None:
+        return OFF
+    try:
+        code, reply = desk._ask("/trials")
+        if code == 200:
+            return None if n in reply["numbers"] else NEED[n]
+    except (OSError, KeyError, ValueError, TypeError):
+        pass
+    return OFF
+
+
+def _vision_default():
+    """Prefer the previous default, but allow an installed Gemma pair for an unnamed request."""
+    preferred = "qwen3.5-4b"
+    if os.name != "nt":
+        from scaffold.gateway import linux_creator
+        available = linux_creator.inventory()
+        for engine in sorted(_VISIONS, key=lambda name: creator.CARD_MIB[name]):
+            if available.get(engine) == "":
+                return engine
+    return preferred
+
+
 def blocked_reason(n):
-    if n in _MODEL_GAPS:
-        return _SPECS[n][1]
-    if os.name != "nt" and n in (410, 411, 418):
+    if os.name == "nt":
+        return _SPECS[n][1] if n in _MODEL_GAPS else None
+    if n in _LINUX_TRIALS:
+        return _linux_available(n)
+    if n in (410, 411, 418):
         return creator.blocked_reason("qwen3-reranker-0.6b")
-    if os.name != "nt" and n != 408 and n not in (414,416):
-        return "This operation needs an independently admitted model pack or device driver for this system."
+    if n == 407:
+        return creator.blocked_reason(_vision_default())
+    if n == 405:
+        return "This test requires the approved Qwen4 35B A3B Basalt session. Its only installed runtime is for Windows."
+    if n == 406:
+        return "Streaming offload is on hold. No approved disk-streaming adapter is installed."
     return None
+
+
+def _linux_trial(n, d):
+    from scaffold.local_models.desk import from_environment, OFF
+    desk = from_environment()
+    if desk is None:
+        raise Blocked(OFF)
+    if n == 409:
+        q, passages = _passages(d, 8)
+        texts = [q, *passages]
+    elif n == 417:
+        texts = [text(label, 50) for label in entries(d["jobs"], 4)]
+        require(len(texts) >= 2 and len(set(texts)) == len(texts))
+    elif n in (415, 419):
+        texts = [text(p, 1000, multiline=True) for p in entries(d["prompts"], 2)]
+        require(len(texts) == 2 and texts[0] != texts[1])
+    else:
+        texts = [_query(d)]
+    try:
+        return desk.measure(n, texts, cancelled)
+    except InterruptedError:
+        raise
+    except ValueError as exc:
+        raise Blocked(str(exc)) from None
+    except (KeyError, TypeError, OSError):
+        stopped(cancelled)
+        raise Blocked(OFF) from None
 
 
 def _query(d):
@@ -123,6 +186,9 @@ def _rank_choice(d, root):
 
 
 def _trial(n,d,root):
+    # HIVE-525 shares the same two-slot run without going through _work.
+    if os.name != "nt" and os.environ.get("HIVE_MODELS_SOCK") and n in _LINUX_TRIALS:
+        return _linux_trial(n, d)
     from scaffold.gateway.local_context import session
     if n in (415,419):
         roles = [text(p, 1000, multiline=True) for p in entries(d["prompts"], 2)]
@@ -244,7 +310,10 @@ def _lease(d):
 
 
 def _work(n,d,root):
-    reason = blocked_reason(n)
+    if os.name != "nt" and n in _LINUX_TRIALS:
+        return _linux_trial(n, d)
+    reason = (creator.blocked_reason(d["model"]) if n == 407 and d.get("model") in _VISIONS
+              else blocked_reason(n))
     if reason:
         raise Blocked(reason)
     if os.name != "nt" and n in (411,418):
@@ -256,7 +325,7 @@ def _work(n,d,root):
     if n == 407:
         from .capture_policy import require_capture
         require_capture(d)
-        engine = d.get("model","qwen3.5-4b")
+        engine = d["model"] if "model" in d else _vision_default()
         require(engine in _VISIONS)
         image = source(root,d["image"],(".png",".jpg",".jpeg",".webp")).read_bytes()
         answer = creator.invoke(engine,{"question":text(d["question"],800)},root,image=image,stop=cancelled)
@@ -295,10 +364,43 @@ def _verify(n,d,result,root):
         expected = _choice_report(body["scores"])
         require(body == expected and body["executed"] is False)
         return d != _example(n,root) or body["suggestion"] == ("triposr" if n == 411 else "tesseract-5.4-eng")
-    if n in _LIVE:
+    if os.name != "nt" and n in _LINUX_TRIALS and n != 417:
+        from scaffold.local_models.trials import CLASSES, NANBEIGE, SMALL
+        require(re.fullmatch("[a-f0-9]{64}", body["sha256"]))
+        if n == 420:
+            from scaffold.local_models.trials import GEMMA_26
+            other = body["specialist"]
+            require(body["sha256"] == GEMMA_26 and body["model"] == GEMMA_26[:24]
+                    and other["sha256"] == NANBEIGE and other["model"] == _MODEL)
+            for run in (body, other):
+                residency = run["residency"]
+                require(run["transport"] == "unix" and run["temporary"] is True
+                        and residency["servers"] == residency["slots"] == 1
+                        and residency["gpu_layers"] == 0 and residency["rss_bytes"] > 0)
+                content = run["answer"]["content"]
+                require(isinstance(content, str) and content.strip())
+                if d["prompt"] == _PROBE:
+                    require(content.strip() == "391")
+            return body["same_text"] is (body["answer"]["content"].strip() == other["answer"]["content"].strip())
+        if n in SMALL:
+            require(body["sha256"] == NANBEIGE)
+        if n == 409:
+            require(body["model"] == "nomic-embed-text-v1.5")
+        else:
+            require(body["temporary"] is True and body["transport"] == "unix")
+        if n in CLASSES or n == 412:
+            require(body["model"] == body["sha256"][:24])
+        if n in CLASSES:
+            low, high = CLASSES[n]
+            require(low * 10**9 <= body["parameters"] <= high * 10**9)
+            if n == 404:
+                require(body["experts"] == 0 and body["card_free_before_mib"] > body["card_free_after_mib"] >= 2048)
+    if n in _LIVE or os.name != "nt" and n in (402, 403, 404):
         residency = body["residency"]
-        require(body["model"] == _MODEL and residency["rss_bytes"] > 0 and residency["servers"] == 1
-                and residency["gpu_layers"] == 0 and residency["context_total"] == 4096)
+        if os.name == "nt" or n not in (402, 403, 404, 412):
+            require(body["model"] == _MODEL)
+        require(residency["rss_bytes"] > 0 and residency["servers"] == 1
+                and residency["gpu_layers"] == ("all" if n == 404 else 0) and residency["context_total"] == 4096)
         if n in (415,419):
             answers = body["answers"]
             require(len(answers) == residency["slots"] == 2 and body["memory_before"]["rss_bytes"]>0)
@@ -312,7 +414,7 @@ def _verify(n,d,result,root):
         if n in (411,418):
             require(body["suggestion"] == _call_choice(answer["content"]) and body["executed"] is False)
             return d != _example(n,root) or body["suggestion"] == ("triposr" if n==411 else "tesseract-5.4-eng")
-        if n == 412:
+        if n == 412 and os.name == "nt":
             require(body["loopback"] and body["temporary"] and body["protected"])
         if n == 413:
             require(body["prefill_ms"] == answer["prompt_ms"] > 0 and body["decode_ms"]==answer["decode_ms"] > 0)
@@ -355,7 +457,7 @@ def _example(n,root):
     if n == 407:
         from PIL import Image, ImageDraw, ImageFont
         im=Image.new("RGB",(840,170),"white")
-        font=ImageFont.truetype("C:/Windows/Fonts/arial.ttf",64) if os.name=="nt" else ImageFont.load_default()
+        font=ImageFont.truetype("C:/Windows/Fonts/arial.ttf",64) if os.name=="nt" else ImageFont.load_default(size=64)
         ImageDraw.Draw(im).text((36,35),"HIVE STUDIO 2026",font=font,fill="black")
         with confined(root,"sign.png",must_exist=False).open("xb") as stream:
             im.save(stream,"PNG")

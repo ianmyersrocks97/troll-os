@@ -388,6 +388,47 @@ def _demo_name(name):
     return _key(name) or _example_number(name)
 
 
+_SETUP = {
+    "docker": 189, "podman": 189, "containers": 189, "an android emulator": 206,
+    "wsl": 232, "wsl2": 232, "my 3d printer": 273, "3d printing": 273,
+    "video calls": 341, "a video meeting": 341, "going live": 345, "live streaming": 345,
+    "livestreaming": 345, "vr": 364, "my headset": 364, "online multiplayer": 366,
+    "multiplayer": 366, "pairing my phone": 612, "pairing my android": 612,
+    "offline android": 613, "offline android tasks": 613,
+}
+
+
+def setup_help(words):
+    """A question about readiness must never become an approval prompt."""
+    from .engine_intent import _KEYWORDS
+    from scaffold.gateway import creator
+    match = re.fullmatch(r"(?:what do i need (?:for|to use)|can i use|are we set up for|"
+                         r"why (?:isn't|is not|can't i use)|is) (.{1,105}?)"
+                         r"(?: (?:ready|working|available|installed|set up))?(?: (?:here|on troll os))?", words)
+    if not match:
+        return None
+    topic = match[1]
+    for name, pattern in _KEYWORDS.items():
+        if pattern.fullmatch(topic):
+            kind, label, action = creator.ENGINES[name]
+            if reason := creator.blocked_reason(name):
+                return reason if label in reason else f"{label}. {reason}"
+            return f"{label} is available to try. {action}. You will see the plan before anything runs."
+    if topic in _SETUP:
+        key = f"HIVE-{_SETUP[topic]:03d}"
+    elif re.fullmatch(r"(?:hive|tool)[ -].+", topic):
+        key = _demo_name(topic)
+    else:
+        return None
+    if key not in OPERATIONS:
+        return None
+    tool = OPERATIONS[key]
+    caption = _rows()[key]["capability"]
+    if reason := unavailable(tool) or example_requirement(tool):
+        return f"{key} - {caption}. {reason}"
+    return f"{key} - {caption}. Ask for a demo of {key} to see the plan before running it."
+
+
 def example_help(text):
     """Read-only catalog discovery. Never prepare a proposal from a keyword match."""
     words = without_aside(request_words(text)).strip().lower().rstrip("?.!")
@@ -395,6 +436,8 @@ def example_help(text):
         return ("Try “What is six times four?” or “Sketch a purple rose”. "
                 "Say “Show me demos for photos” to find tools, or “How do I use tool number twelve?”. "
                 "Choose Add files and a code folder to try “Map this codebase”.")
+    if answer := setup_help(words):
+        return answer
     query = re.fullmatch(r"(?:(?:show me|list|find) (?:demos|examples) (?:for|about|of)|"
                          r"how (?:do|can) i use|what can you do with) (.{1,160})", words)
     if not query:
@@ -485,7 +528,7 @@ def prepare(text, body):
         if files or args:
             raise ActionError("Name an installed tool and the action to perform on these inputs.")
         return None
-    if key in ("HIVE-018", "HIVE-053", "HIVE-076", "HIVE-407", "HIVE-666", "HIVE-667", "HIVE-716", "HIVE-717") and files:
+    if key in ("HIVE-018", "HIVE-053", "HIVE-076", "HIVE-407", "HIVE-666", "HIVE-667", "HIVE-670", "HIVE-716", "HIVE-717", "HIVE-718", "HIVE-719") and files:
         if key == "HIVE-018" or screen_input(words, names, args):
             if not args or args.get("capture_consent") is not True:
                 if body.get("arguments") is not None or (sep and tail.lstrip().startswith("{")) or not args:
@@ -509,6 +552,8 @@ def _operation(key, example, args, files):
         raise ActionError(f"{key} example is unavailable. {requirement}")
     if key in ("HIVE-332", "HIVE-408") and files and (args or {}).get("consent") is not True:
         raise ActionError("Confirm consent before transcribing a selected recording.")
+    if key in ("HIVE-663", "HIVE-665") and not example and (args or {}).get("consent") is not True:
+        raise ActionError("Confirm consent before analyzing a selected recording.")
     row = _rows()[key]
     if not args and not example:
         if requirement := example_requirement(OPERATIONS[key]):
@@ -561,7 +606,7 @@ def run(params, out, stop):
                 with path.open("xb") as stream:
                     stream.write(base64.b64decode(entry["b64"], validate=True))
             data = tool.example(root) if params["example"] else params["arguments"]
-            if not params["example"] and tool.number in (18, 53, 76, 407, 666, 667, 716, 717):
+            if not params["example"] and tool.number in (18, 53, 76, 407, 666, 667, 670, 716, 717, 718, 719):
                 require_capture(data, [e["name"] for e in params["files"]])
             if not params["example"] and tool.number in (28, 40, 86):
                 from scaffold.capabilities.file_pair_language import bind

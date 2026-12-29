@@ -110,6 +110,7 @@ if [ -f /payload/owner ]; then
   step owner
   test ! -e /payload/proof
   test -d /payload/private-reranker
+  test -d /payload/dictation
   test -s /t/usr/share/hexgenie/local-tools.lock
   test -s /t/usr/share/troll-os/gesture-lab.html
   test -s /t/usr/share/applications/troll-gesture-lab.desktop
@@ -134,6 +135,21 @@ if [ -e /payload/private-reranker ]; then
   test -f /payload/proof || test -f /payload/owner
   test -f /t/usr/share/hexgenie/local-tools.lock
   chroot /t /usr/bin/python3 -IB /mnt/debs/install_reranker.py
+fi
+
+if [ -e /payload/kokoro ]; then
+  test -f /payload/owner
+  test -d /payload/dictation
+fi
+for path in /usr/share/hexgenie/models/kokoro-en /usr/share/hexgenie/models/faster-whisper-small.en /usr/lib/hexgenie/private-dictation; do
+  test ! -e "/t$path"
+  test ! -L "/t$path"
+done
+if [ -e /payload/dictation ]; then
+  step private-dictation
+  test -f /payload/owner
+  test ! -e /payload/proof
+  chroot /t /usr/bin/python3 -IB /mnt/debs/install_dictation.py
 fi
 
 step nvidia

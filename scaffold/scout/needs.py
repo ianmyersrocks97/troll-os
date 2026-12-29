@@ -23,7 +23,7 @@ _ADDS = re.compile(r"It would add (?P<adds>.+?)\.?$")
 # General vocabulary: how a catalog phrase is filed on the public model site, and one word to search with.
 # It names no catalog row; a phrase found nowhere here is searched by its own words alone.
 _TASKS = (   # what it does, the site's task, one search word, how a trial tests it (checks.py)
-    (r"language identification", "audio-classification", "lang", "sound"),
+    (r"language identification", "audio-classification", "lang", "language"),
     (r"sound event", "audio-classification", "audioset", "sound"),
     (r"punctuation", "token-classification", "punctuat", "punctuation"),
     (r"named-entity", "token-classification", "ner", "names"),
@@ -34,7 +34,7 @@ _TASKS = (   # what it does, the site's task, one search word, how a trial tests
     (r"table detector", "object-detection", "table", "tables"),
     (r"table structure", "object-detection", "table", "structure"),
     (r"handwriting", "image-to-text", "handwritten", "handwriting"),
-    (r"chart-to-table", "", "deplot", ""),
+    (r"chart-to-table", "", "deplot", "chart"),
     (r"question-answering", "question-answering", "", "passage"),
     (r"^text answers", "text-generation", "", ""),
     (r"rerank", "text-ranking", "", ""),

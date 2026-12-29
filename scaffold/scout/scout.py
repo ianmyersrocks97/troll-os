@@ -437,11 +437,11 @@ class Scout:
             pass
         return None
 
-    def obstacle(self, need, candidate):
+    def obstacle(self, need, candidate, *, attached=False):
         """Why this model cannot be tried here, known before asking for a yes."""
         if candidate["library"]:
             return f"It needs a library that is not installed: {candidate['library']}. I did not download it."
-        if why := checks.why_not(need["check"], self.root / "samples" / need["id"]):
+        if not attached and (why := checks.why_not(need["check"], self.root / "samples" / need["id"])):
             return why + " I did not download it."
         if need["check"] == "chat" and self.models is None:
             return "The local model service is not on this device. I did not download it."
@@ -486,23 +486,35 @@ class Scout:
             return {"say": "I did not reject it. It is on the list you can choose from."}
         return {"say": "I did not come across a model with that name in the last search."}
 
-    def _plan_try(self, number):
+    def plan_with_files(self, text, raw):
+        match = re.fullmatch(r"(.+?)\s+with my examples[.!?]*", text.strip(), re.I)
+        command = heard(match[1]) if match else None
+        if not command or command[0] != "try":
+            return None
+        if not raw:
+            raise ActionError("Select cases.json and your examples for this trial.")
+        return self._plan_try(command[1], raw)
+
+    def _plan_try(self, number, raw=None):
         found = self.findings()
         number = _WORDS.get(number.casefold()) or int(number)
         if not 1 <= number <= len(found["candidates"]):
             return {"say": f"The list has {len(found['candidates'])} models. Choose a number from it."}
         c = found["candidates"][number - 1]
         need = next(n for n in found["needs"] if n["id"] == c["need"])
-        if why := self.obstacle(need, c):
+        from .selected_examples import selected
+        files = selected(need["check"], raw) if raw is not None else None
+        if why := self.obstacle(need, c, attached=True) if files else self.obstacle(need, c):
             return {"say": f"{c['repo']}: {why}"}
         waiting = self._waiting()
         return self._params("try", (
             f"Download {c['repo']} ({screen.size(c['bytes'])}, licence "
             f"{c['licence']}) into quarantine, check every file, and test it offline for “{need['title']}”. It is not put to use."
+            + (f" Test on {len(files)-1} selected examples locally. No examples are sent." if files else "")
             + (" Troll OS asks for your password before it downloads." if self.service else "")
             + (f" This deletes {waiting['repo']}, which you tried and did not keep." if waiting else "")
             + door.DETAILS + door.exactly(c["repo"], c["revision"], c["files"])),
-            number=number, yes=door.yes_for(c["repo"], c["revision"], c["files"]))
+            number=number, yes=door.yes_for(c["repo"], c["revision"], c["files"]), **({"samples": files} if files else {}))
 
     def _plan_keep(self, _):
         entry = self._waiting()
@@ -545,8 +557,15 @@ class Scout:
         if c is None:
             raise ActionError("The list changed after you said yes, so nothing was downloaded. Look at it again and choose.")
         need = next(n for n in found["needs"] if n["id"] == c["need"])
-        if why := self.obstacle(need, c):
+        from .selected_examples import temporary_samples
+        with temporary_samples(self.root, need["check"], params.get("samples"), stop) as samples:
+            return self._try_candidate(need, c, params, stop, samples)
+
+    def _try_candidate(self, need, c, params, stop, samples):
+        if why := self.obstacle(need, c, attached=True) if samples else self.obstacle(need, c):
             raise ActionError(why)
+        if stop():
+            raise InterruptedError
         facts = {k: c[k] for k in ("need", "repo", "revision", "licence", "files", "bytes")} | {
             "title": need["title"], "check": need["check"]}
         shutil.rmtree(self.root / "quarantine", ignore_errors=True)
@@ -560,7 +579,7 @@ class Scout:
             result = reply["results"][0] if reply["ok"] else reply
             if not result["ok"]:
                 raise ActionError(result["error"])
-            verdict = self.trial(facts, place, stop)
+            verdict = self.trial(facts, place, stop, samples=samples) if samples else self.trial(facts, place, stop)
             self._write("trial", **facts, **verdict)
         finally:
             if not verdict["passed"]:
@@ -589,7 +608,7 @@ class Scout:
         except (OSError, ValueError):
             return {"ok": False, "error": "It ran out of memory or crashed."}
 
-    def trial(self, entry, place, stop=lambda: False):
+    def trial(self, entry, place, stop=lambda: False, *, samples=None):
         """The row's own check, then the same cases on the model in use today when there is one."""
         from scaffold.learning.trial_comparator import compare_against_null_arm
 
@@ -604,7 +623,7 @@ class Scout:
         shutil.rmtree(scratch, ignore_errors=True)
         scratch.mkdir(parents=True)
         try:
-            cases = checks.cases_for(entry["check"], self.root / "samples" / entry["need"], scratch)
+            cases = checks.cases_for(entry["check"], samples or self.root / "samples" / entry["need"], scratch)
             said = self._answers(entry, place, cases, scratch, stop)
             if not said["ok"]:
                 return {"passed": False, "why": said["error"], "runs": [], "against": None}

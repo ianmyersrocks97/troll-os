@@ -10,6 +10,7 @@ import json
 import math
 import os
 import re
+import select
 import socket
 import time
 
@@ -41,11 +42,18 @@ class Models:
     def __init__(self, sock, keep="", fullscreen=foreground_fullscreen):
         self.sock, self.keep_sock, self.fullscreen = sock, keep, fullscreen
 
-    def _ask(self, path, body=None, timeout=10):
+    def _ask(self, path, body=None, timeout=10, *, stop=None):
         """(code, answer). OSError when the service is not there."""
         line = _Http(self.sock, timeout)
         try:
             line.request("GET" if body is None else "POST", path, None if body is None else json.dumps(body))
+            if stop is not None:
+                until = time.monotonic() + timeout
+                while not select.select([line.sock], [], [], .2)[0]:
+                    if stop():
+                        raise InterruptedError
+                    if time.monotonic() > until:
+                        raise TimeoutError
             reply = line.getresponse()
             return reply.status, json.loads(reply.read())
         except (ValueError, OSError):
@@ -172,6 +180,19 @@ class Models:
     # ---- other kinds of model
     def _do(self, path, body):
         code, said = self._ask(path, body, 300)
+        if code != 200:
+            raise ValueError(said["error"]["message"])
+        return said
+
+    def measure(self, number, texts, stop):
+        """Dedicated tests only. Closing this connection cancels this job alone."""
+        if stop():
+            raise InterruptedError
+        if number in (404, 417):
+            code, _ = self._ask("/screen", {"full": self.fullscreen()})
+            if code != 200:
+                raise ConnectionError
+        code, said = self._ask("/trials", {"number": number, "texts": texts}, 600, stop=stop)
         if code != 200:
             raise ValueError(said["error"]["message"])
         return said
