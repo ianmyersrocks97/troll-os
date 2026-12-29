@@ -78,6 +78,8 @@ MORE_STOP_MARKS = ("/var/lib/troll-os/STOP", "/var/lib/hexgenie/coordinator/stop
 
 def stop_marked(hardware=HARDWARE_STOP):
     return any(os.path.lexists(p) for p in (hardware, *MORE_STOP_MARKS))
+
+
 SWAY_SOCK_ENV = "SWAYSOCK"
 RELOAD_FLAG = "/run/hexgenie/kiosk-reload"
 INTENT_FOCUS_FLAG = "/run/hexgenie/kiosk-focus-intent"

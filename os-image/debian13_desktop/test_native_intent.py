@@ -487,7 +487,7 @@ def test_bounded_pipewire_transport_only_reads_memory(monkeypatch):
 
     monkeypatch.setattr(mic.subprocess, "Popen", child)
     monkeypatch.setattr(mic.selectors, "DefaultSelector", SelectRead)
-    monkeypatch.setattr(mic.os.path, "lexists", lambda _: False)
+    monkeypatch.setattr(mic, "stop_marked", lambda _: False)
     with pytest.raises(mic.CaptureError):
         mic.record(threading.Event(), threading.Event(), lambda: False)
     assert not state.opened
