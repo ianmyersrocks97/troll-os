@@ -294,7 +294,7 @@ class Rescue(Folder):
             @contextlib.contextmanager
             def files(dev, write=False):
                 yield at
-            self.patch(rescue, files=files, storage=lambda system, ask=None: "/dev/x", other_drive=lambda *a: self.fail("asked for a drive first"))
+            self.patch(rescue, files=files, storage=lambda system, ask=None: contextlib.nullcontext("/dev/x"), other_drive=lambda *a: self.fail("asked for a drive first"))
             words = iter(["0", typed])
             with contextlib.redirect_stdout(io.StringIO()), mock.patch("builtins.input", lambda q="": next(words)):
                 rescue.bring_back({})
@@ -313,22 +313,172 @@ class Rescue(Folder):
             rescue.copy_all(str(self.dir / "a"), str(self.dir / "b"), say=lambda t: None)
         self.assertEqual(list((self.dir / "b").iterdir()), [])                                 # no half file
 
-    def test_locked_storage_wrong_then_right_then_gone(self):
-        codes, tried = [2, 0], []
-        def cryptsetup(argv, input, capture_output):
-            tried.append(input)
-            return types.SimpleNamespace(returncode=codes.pop(0))
+    # ---- where rescue may write ------------------------------------------------------------------------------------
+    def windows_pc(self, windows=True, **more):
+        """A drive with real folders behind it. Returns (its row, its folder, [how it was opened])."""
+        at, how = self.dir / "drive", []
+        for n in ("Windows", "Users", "My files", "$Recycle.Bin"):
+            (at / n).mkdir(parents=True, exist_ok=True)
+        @contextlib.contextmanager
+        def mounted(uuid, place, write=True):
+            how.append((uuid, write))
+            yield "/dev/x"
+        row = {"uuid": "U-1", "name": "Disk", "size": 10**12, "windows": windows, "problem": None, **more}
+        self.patch(rescue, DRIVE=str(at), other_drive=lambda *a: row)
+        self.patch(rescue.backup, mounted=mounted)
+        return row, at, how
+
+    def typing(self, *words):
+        words = iter(words)
+        return mock.patch("builtins.input", lambda q="": next(words))
+
+    def test_a_windows_drive_needs_a_folder_and_a_typed_yes(self):
+        row, at, how = self.windows_pc()
+        quiet = lambda: contextlib.redirect_stdout(io.StringIO())
+        with quiet(), self.typing("1", "YES"):
+            self.assertEqual(rescue.place_on(row), at / "My files")
+        self.assertEqual(how, [("U-1", False)], "only looked at, never opened for writing before the yes")
+        for no in ("yes", "", "y"):
+            with quiet(), self.typing("1", no), self.assertRaisesRegex(rescue.Trouble, "Windows"):
+                rescue.place_on(row)
+        with quiet(), self.typing("0"):
+            self.assertIsNone(rescue.place_on(row))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.typing("0"):
+            rescue.place_on(row)
+        self.assertNotIn("Recycle", out.getvalue()); self.assertNotIn("1  Windows", out.getvalue())
+        self.assertEqual(rescue.place_on({**row, "windows": False}), at)
+        with self.assertRaisesRegex(rescue.Trouble, "locked"):
+            rescue.place_on({**row, "windows": False, "problem": "locked"})
+
+    def test_the_report_and_the_copy_keep_those_rules_and_the_free_space(self):
+        row, at, how = self.windows_pc()
+        home = self.dir / "state/home/sam"; home.mkdir(parents=True); (home / "a").write_text("one"); (home / "b").write_text("two")
+        self.patch(rescue, storage=lambda s, ask=None: contextlib.nullcontext("/dev/x"), files=lambda dev, write=False: contextlib.nullcontext(self.dir / "state"),
+                   opened=lambda *a, **k: contextlib.nullcontext(self.dir))
         self.patch(safe, run=lambda *a, **k: (0, ""))
-        self.patch(rescue.subprocess, run=cryptsetup)
-        words = iter(["wrong", "right"])
-        with contextlib.redirect_stdout(io.StringIO()):
-            self.assertTrue(rescue.storage({"parts": {"HEXGENIE_STATE": "/x"}}, lambda q: next(words)).startswith("/dev/mapper/"))
-        self.assertEqual(tried, [b"wrong", b"right"])
-        with self.assertRaises(rescue.Trouble):
-            rescue.storage({"parts": {"HEXGENIE_STATE": "/x"}}, lambda q: "")
-        codes.append(1)
-        with self.assertRaises(rescue.Trouble):                                                # damage is not called a wrong passphrase
-            rescue.storage({"parts": {"HEXGENIE_STATE": "/x"}}, lambda q: "right")
+        system, before = {"parts": {"HEXGENIE_BOOT": "/x"}}, lambda: sorted(p.name for p in at.iterdir())
+        was = before()
+        for job in (rescue.copy_off, rescue.collect):
+            with contextlib.redirect_stdout(io.StringIO()), self.typing("1", "no"), self.assertRaises(rescue.Trouble):
+                job(system)
+            with contextlib.redirect_stdout(io.StringIO()), self.typing("1", "YES"):
+                job(system)
+            self.assertEqual(before(), was, "nothing beside the folder they chose")
+        made = sorted((at / "My files").iterdir())
+        self.assertEqual([p.name[:14] for p in made], ["Troll OS files", "Troll OS repor"])
+        self.assertEqual((made[0] / "sam/a").read_text(), "one")
+        left = iter([9**12, rescue.backup.SPARE + 4, rescue.backup.SPARE + 1])                  # before it starts, then room for one of the two files
+        self.patch(rescue.backup, free=lambda p: next(left)); self.patch(rescue.time, strftime=lambda f: "Troll OS again")
+        with contextlib.redirect_stdout(io.StringIO()), self.typing("1", "YES"), self.assertRaisesRegex(rescue.Trouble, "full"):
+            rescue.copy_off(system)
+        self.assertEqual(len(list((at / "My files/Troll OS again/sam").iterdir())), 1)
+        self.patch(rescue.backup, free=lambda p: rescue.backup.SPARE)
+        self.patch(rescue.time, strftime=lambda f: "Troll OS report.txt")
+        with contextlib.redirect_stdout(io.StringIO()), self.typing("1", "YES"), self.assertRaisesRegex(rescue.Trouble, "too full"):
+            rescue.collect(system)
+        self.patch(rescue.backup, free=lambda p: 9**12)
+        (at / "My files/Troll OS report.txt").write_text("mine")
+        with contextlib.redirect_stdout(io.StringIO()), self.typing("1", "YES"), self.assertRaises(FileExistsError):
+            rescue.collect(system)
+        self.assertEqual((at / "My files/Troll OS report.txt").read_text(), "mine")
+
+    # ---- locked storage --------------------------------------------------------------------------------------------
+    def crypt(self, *codes, device="/x", ids=("id-1",)):
+        """A stand-in for cryptsetup with a real folder as /dev/mapper. Returns [what was asked of it]."""
+        said, codes, ids = [], list(codes), list(ids)
+        self.patch(rescue, MAPPER=self.dir / "mapper"); (self.dir / "mapper").mkdir(exist_ok=True)
+        self.patch(rescue.time, sleep=lambda s: None)
+        def cryptsetup(argv, input, capture_output):
+            said.append((argv[1], input)); code = codes.pop(0)
+            if code == 0 and "--test-passphrase" not in argv:
+                (self.dir / "mapper" / argv[-1]).touch()
+            return types.SimpleNamespace(returncode=code)
+        def run(*argv, **k):
+            if argv[0] == "lsblk":
+                return 0, ids.pop(0) if len(ids) > 1 else ids[0]
+            if argv[:2] == ("cryptsetup", "close"):
+                said.append(("close", argv[2])); (self.dir / "mapper" / argv[2]).unlink()
+            return 0, f"  type: LUKS2\n  device:  {device}\n" if argv[1] == "status" else ""
+        self.patch(safe, run=run); self.patch(rescue.subprocess, run=cryptsetup)
+        return said
+
+    SYSTEM = {"id": "id-1", "parts": {"HEXGENIE_STATE": "/x"}}
+
+    def test_storage_is_open_for_one_job_only(self):
+        said = self.crypt(0, 0, 0)
+        left, names = lambda: [p.name for p in (self.dir / "mapper").iterdir()], []
+        with rescue.storage(self.SYSTEM, lambda q: "right") as dev:
+            names.append(Path(dev).name); self.assertEqual(left(), names)
+        self.assertEqual(left(), [])
+        for end in (rescue.Trouble("x"), KeyboardInterrupt(), OSError()):
+            said = self.crypt(0)
+            with self.assertRaises(type(end)), rescue.storage(self.SYSTEM, lambda q: "right") as dev:
+                names.append(Path(dev).name)
+                raise end
+            self.assertEqual((left(), said[-1][0]), ([], "close"), end)
+        self.assertEqual(len(set(names)), 4, "never the name of an earlier job")
+
+    def test_a_drive_that_was_changed_is_not_opened_or_not_kept(self):
+        said = self.crypt(0, ids=("other",))
+        with self.assertRaisesRegex(rescue.Trouble, "changed"), rescue.storage(self.SYSTEM, lambda q: self.fail("asked")):
+            self.fail("opened")
+        self.assertEqual(said, [])
+        for kw in (dict(device="/dev/another"), dict(device=""), dict(ids=("id-1", "other"))):
+            self.crypt(0, **kw)
+            with self.assertRaises(rescue.Trouble, msg=kw), rescue.storage(self.SYSTEM, lambda q: "right"):
+                self.fail("used")
+            self.assertEqual(list((self.dir / "mapper").iterdir()), [])
+
+    def test_what_a_dead_screen_left_open_is_locked(self):
+        self.crypt(); (self.dir / "mapper/troll-rescue-00ff").touch(); (self.dir / "mapper/someone-else").touch()
+        self.patch(sys, argv=["x", "close"])
+        rescue.main()
+        self.assertEqual([p.name for p in (self.dir / "mapper").iterdir()], ["someone-else"])
+        unit = (HERE / "overlay/etc/systemd/system/troll-rescue.service").read_text()
+        self.assertIn("\nExecStopPost=/usr/libexec/hexgenie/troll-rescue.py close\n", unit)
+
+    # ---- the command line -----------------------------------------------------------------------------------------
+    def shell(self, luks, *typed, codes=()):
+        """Whether a shell was started after these answers."""
+        self.crypt(*codes); shells, crypt, run = [], rescue.subprocess.run, safe.run
+        self.patch(rescue.subprocess, run=lambda argv, **k: shells.append(k["env"]["TMOUT"]) if argv[0] == "bash" else crypt(argv, **k))
+        self.patch(safe, run=lambda *a, **k: (0 if luks else 1, "") if a[1] == "isLuks" else run(*a, **k))
+        self.patch(rescue, files=lambda dev, write=False: contextlib.nullcontext(self.dir / "state"))
+        words = iter(typed)
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.suppress(rescue.Trouble):
+            rescue.command_line(self.SYSTEM, lambda q: next(words))
+        self.assertEqual(list((self.dir / "mapper").iterdir()), [], "a shell never comes with open storage")
+        return shells
+
+    def test_a_root_shell_needs_what_opens_the_files(self):
+        sams, eves = (subprocess.run(["openssl", "passwd", "-6", w], capture_output=True, text=True, check=True).stdout.strip() for w in ("sams word", "eves word"))
+        self.assertEqual(self.shell(True, "right", codes=(0,)), ["600"])
+        self.assertEqual(self.shell(True, "wrong", "right", codes=(2, 0)), ["600"])
+        self.assertEqual(self.shell(True, "wrong", "", codes=(2,)), [])
+        self.assertEqual(self.shell(False, "x"), [], "no owner known, so nothing to check against")
+        etc, home = self.dir / "state/system/etc/upper", self.dir / "state/system/var/upper/lib/troll-os"
+        etc.mkdir(parents=True); home.mkdir(parents=True)
+        (etc / "passwd").write_text("root:x:0:0::/root:/bin/sh\nsam:x:1000:1000::/home/sam:/bin/bash\neve:x:1001:1001::/home/eve:/bin/bash\n")
+        (etc / "shadow").write_text(f"root:*:1::::::\nsam:{sams}:1::::::\neve:{eves}:1::::::\n")
+        self.assertEqual(self.shell(False, "sams word"), [], "still no owner")
+        (home / "owner.json").write_text('{"name": "sam", "uid": 1000}')
+        self.assertEqual(self.shell(False, "sams word"), ["600"])
+        self.assertEqual(self.shell(False, "eves word", "", "sams word"), ["600"])
+        self.assertEqual(self.shell(False, "eves word", "*", "nope", "sams word"), [], "three tries")
+        (etc / "shadow").write_text("sam:!:1::::::\n")
+        self.assertEqual(self.shell(False, "!", "", "x"), [], "an account without a password opens nothing")
+
+    def test_locked_storage_wrong_then_right_then_gone(self):
+        said, words = self.crypt(2, 0), iter(["wrong", "right"])
+        with contextlib.redirect_stdout(io.StringIO()), rescue.storage(self.SYSTEM, lambda q: next(words)) as dev:
+            self.assertTrue(dev.startswith(str(self.dir / "mapper/troll-rescue-")))
+        self.assertEqual(said[:2], [("open", b"wrong"), ("open", b"right")])
+        with self.assertRaises(rescue.Trouble), rescue.storage(self.SYSTEM, lambda q: ""):
+            self.fail("opened")
+        self.crypt(1)
+        with self.assertRaisesRegex(rescue.Trouble, "damaged"), rescue.storage(self.SYSTEM, lambda q: "right"):       # not called a wrong passphrase
+            self.fail("opened")
 
 
 if __name__ == "__main__":

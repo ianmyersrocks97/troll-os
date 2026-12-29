@@ -268,7 +268,7 @@ class Real(unittest.TestCase):
         self.b.test(self.repo)
         self.assertEqual(self.b.status()["test"], "ok")
 
-    def test_an_interrupted_backup_keeps_the_last_good_one(self):
+    def test_an_interrupted_backup_keeps_the_last_stored_one(self):
         repo = self.copy_of_repo("cut")
         state = storage(self.root / "cut-state")
         for n in range(6):
@@ -285,11 +285,11 @@ class Real(unittest.TestCase):
                     time.sleep(0.005)
                 p.kill(); killed.append(p.wait())
             return p
-        good = b.status()["last_good"]
+        good = b.status()["last_stored"]
         with mock.patch.object(backup.subprocess, "Popen", popen), self.assertRaises(backup.Trouble):
             b.back_up(repo)
         self.assertEqual(killed, [-signal.SIGKILL])
-        self.assertEqual(b.status()["last_good"], good)
+        self.assertEqual(b.status()["last_stored"], good)
         self.assertFalse(b.staging.exists())
         self.assertEqual(len(self.opened(repo=repo).snapshots()), 1)
         new = storage(self.root / "after-cut", fill=False)
@@ -297,6 +297,25 @@ class Real(unittest.TestCase):
         self.assertEqual((new / "home/sam/secret.txt").read_text(), "a private sentence")
         b.back_up(repo)                               # and the next one simply works
         self.assertNotEqual(self.opened(repo=repo).snapshots()[0]["id"], self.snap)
+
+    def test_a_backup_with_gaps_is_not_called_complete(self):
+        """A file nobody can read, then a damaged database: both are stored as far as possible, and both are told."""
+        state, now = storage(self.root / "gaps-state"), [10**9]
+        drive = self.root / "gaps-drive"; drive.mkdir()
+        b = self.make(self.root / "gaps-own", state, clock=lambda: now[0])
+        b.create(str(drive), {})
+        repo, facts = drive / backup.FOLDER, lambda: [b.status().get(k) for k in ("last_complete", "last_stored", "result", "skipped", "databases_not_checked")]
+        b.back_up(str(repo)); self.assertEqual(facts(), [10**9, 10**9, "ok", 0, 0])
+        now[0] += 86400
+        if os.geteuid():
+            closed = state / "home/sam/closed"; closed.write_text("x"); closed.chmod(0)
+            b.back_up(str(repo)); self.assertEqual(facts(), [10**9, now[0], "partial", 1, 0])
+            closed.unlink(); now[0] += 86400
+        bad = state / "home/sam/bad.sqlite"; bad.write_bytes(b"SQLite format 3\0" + os.urandom(9000)); os.utime(bad, (1, 1))
+        b.back_up(str(repo)); self.assertEqual(facts(), [10**9, now[0], "partial", 0, 1])
+        self.assertEqual(b.due(), [])                                                       # it is stored, so it is not made again every hour
+        bad.unlink(); now[0] += 86400
+        b.back_up(str(repo)); self.assertEqual(facts(), [now[0], now[0], "ok", 0, 0])
 
     def test_it_waits_for_obs_and_ends_when_told(self):
         state = storage(self.root / "busy-state")
@@ -327,11 +346,11 @@ class Real(unittest.TestCase):
         b = self.make(self.root / "due", self.state, clock=lambda: now[0])
         (self.root / "due").mkdir()
         self.assertEqual(b.due(), ["backup"])
-        b.status(last_good=now[0]); self.assertEqual(b.due(), [])
+        b.status(last_stored=now[0]); self.assertEqual(b.due(), [])
         now[0] += 21 * 3600; self.assertEqual(b.due(), ["backup", "test"])
-        b.status(last_good=now[0], last_test=now[0]); now[0] += 3600; self.assertEqual(b.due(), [])
-        b.status(last_good=now[0] + 27 * 86400); now[0] += 28 * 86400; self.assertEqual(b.due(), ["backup", "test"])
-        b.status(last_good=now[0] + 999999); self.assertIn("backup", b.due())
+        b.status(last_stored=now[0], last_test=now[0]); now[0] += 3600; self.assertEqual(b.due(), [])
+        b.status(last_stored=now[0] + 27 * 86400); now[0] += 28 * 86400; self.assertEqual(b.due(), ["backup", "test"])
+        b.status(last_stored=now[0] + 999999); self.assertIn("backup", b.due())
 
     def test_full_drives(self):
         """On real, small file systems in memory: the backup drive fills up, and the new PC is too small."""
@@ -362,7 +381,7 @@ def full_drives(root):
         raise SystemExit("a full drive was called a good backup")
     except backup.Trouble as exc:
         assert "full" in str(exc), exc
-    assert b.status()["last_good"] == good["last_good"] and not b.staging.exists()
+    assert b.status()["last_stored"] == good["last_stored"] and not b.staging.exists()
     assert len(b.store(repo).snapshots()) == 1
     (state / "home/sam/huge").unlink()
     b.back_up(str(repo))                              # the space it had taken comes back
@@ -562,6 +581,17 @@ class Drives(unittest.TestCase):
         for row in ({"fstype": "crypto_LUKS"}, {"fstype": "iso9660"}, {"fstype": "ext4", "ro": True}, {"fstype": "ntfs", "parttype": min(backup.DYNAMIC)}):
             self.assertTrue(go(row)[0]["problem"], row)
         self.assertEqual(go({"fstype": "vfat", "parttype": backup.ESP}), [])
+        twins = {"blockdevices": self.disk({"fstype": "exfat"})["blockdevices"] + self.disk({"fstype": "exfat"}, {"fstype": "exfat", "uuid": "BBBB-0002"})["blockdevices"]}
+        self.assertEqual(["same ID" in str(d["problem"]) for d in backup.drives(twins)], [True, True, False])
+
+    def test_twins_are_never_opened(self):
+        ran = []
+        def run(*argv, **k):
+            ran.append(argv[0])
+            return 0, "/dev/sdb1\n/dev/sdc1" if argv[0] == "blkid" else ""
+        with mock.patch.object(safe, "run", run), self.assertRaisesRegex(backup.Trouble, "same ID"), backup.mounted("AAAA-0001", "/nowhere"):
+            self.fail("opened")
+        self.assertEqual(ran, ["blkid"])
 
     def test_windows_needs_a_folder_and_a_yes(self):
         win, plain = {"windows": True, "problem": None}, {"windows": False, "problem": None}

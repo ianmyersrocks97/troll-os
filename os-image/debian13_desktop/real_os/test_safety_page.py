@@ -23,7 +23,7 @@ import troll_safety_ui as ui  # noqa: E402
 
 door = safe.part("troll-safety")
 GOOD = {"ok": True, "stopped": False,
-        "backup": {"set_up": True, "drive": "Blue (USB)", "last_good": 1_800_000_000, "result": "ok", "test": "ok", "last_test": 1_800_000_000, "skipped": 0, "running": False, "key_confirmed": True, "key_waiting": False},
+        "backup": {"set_up": True, "drive": "Blue (USB)", "last_stored": 1_800_000_000, "last_complete": 1_800_000_000, "result": "ok", "test": "ok", "last_test": 1_800_000_000, "skipped": 0, "databases_not_checked": 0, "running": False, "key_confirmed": True, "key_waiting": False},
         "update": {"on": False, "why": "Updates are switched off", "version": "202612280000"},
         "graphics": {"basic": False, "why": None, "secure_boot": False, "signed": True}, "help": {"on": False, "until": None}, "events": []}
 
@@ -39,12 +39,15 @@ def page(s, now=1_800_000_100):
 class Words(unittest.TestCase):
     def test_the_page_tells_what_is_true(self):
         p = page(GOOD)
-        self.assertIn("Last good backup", p["Backups"][0]); self.assertNotIn("week", p["Backups"][0])
+        self.assertIn("Last complete backup", p["Backups"][0]); self.assertNotIn("gaps", p["Backups"][0])
+        self.assertIn("a twelfth", p["Backups"][0]); self.assertNotIn("is good", p["Backups"][0]); self.assertNotIn("week", p["Backups"][0])
         self.assertEqual(p["Updates"][1], {}); self.assertIn("switched off", p["Updates"][0])
         self.assertIn("needs no signature", p["Screen"][0])
         for s, title, words in ((but("backup", set_up=None), "Backups", "no backup"), (but("backup", key_confirmed=False), "Backups", "Nothing is backed up yet"),
                                 (but("backup", key_waiting=True), "Backups", "confirmed before still works"),
-                                (but("backup", last_good=None), "Backups", "never"), (but("backup", last_good=1), "Backups", "more than a week"),
+                                (but("backup", last_stored=None, last_complete=None), "Backups", "never"), (but("backup", last_stored=1, last_complete=1), "Backups", "more than a week"),
+                                (but("backup", last_complete=1_799_000_000, result="partial", skipped=1), "Backups", "newer one from"), (but("backup", last_complete=None, result="partial", skipped=1), "Backups", "1 file could not"),
+                                (but("backup", last_complete=None, result="partial", databases_not_checked=2), "Backups", "2 databases were in use or damaged"),
                                 (but("backup", result="The backup drive is full."), "Backups", "drive is full"), (but("backup", test="damaged"), "Backups", "DAMAGE"),
                                 (but("backup", skipped=3), "Backups", "3 files"), ({**GOOD, "stopped": True, "stop_complete": False}, "STOP is on", "not finished"),
                                 ({**GOOD, "stopped": True}, "STOP is on", "your password"), (but("graphics", secure_boot=True, signed=False), "Screen", "sudo troll-sign"),

@@ -2,13 +2,17 @@
 """The rescue screen: a plain text menu for when Troll OS does not start. In the start menu it is called Rescue. It also works
 from a USB drive with Troll OS on it, for the Troll OS on another drive in the same PC.
 
-Nothing is changed before the person chose it. No drive is ever formatted, and nothing is sent anywhere."""
+Nothing is changed before the person chose it. No drive is ever formatted, and nothing is sent anywhere.
+  troll-rescue.py close     locks storage that a rescue screen left open (troll-rescue.service, when it ends)"""
 import contextlib
+import ctypes
+import errno
 import filecmp
 import getpass
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -22,22 +26,23 @@ backup = safe.part("troll-backup")
 Trouble = backup.Trouble
 AT = "/run/troll-rescue"
 NEEDED = ("HEXGENIE_BOOT", "HEXGENIE_ROOT_A", "HEXGENIE_ROOT_B", "HEXGENIE_STATE", "HEXGENIE_ESP")
-OPENED = "troll-rescue-files"
+OPENED, MAPPER = "troll-rescue-", Path("/dev/mapper")                  # each job opens the storage under a new name
+DRIVE = backup.RUN + "/drive"
 
 
 def systems(tree):
-    """[{name, model, parts: {PARTLABEL: {path, partuuid}}}] of the drives with a Troll OS on them."""
+    """[{name, model, size, id, parts: {PARTLABEL: path}}] of the drives with a Troll OS on them. id: the storage's own ID."""
     out = []
     for disk in tree.get("blockdevices", ()):
         parts = {p["partlabel"]: p for p in disk.get("children") or () if p.get("partlabel")}
         if set(NEEDED) <= parts.keys():
             out.append({"name": disk["name"], "model": str(disk.get("model") or disk["name"]).strip(), "size": int(disk.get("size") or 0),
-                        "parts": {n: parts[n]["path"] for n in NEEDED}})
+                        "id": parts["HEXGENIE_STATE"].get("partuuid"), "parts": {n: parts[n]["path"] for n in NEEDED}})
     return out
 
 
 def look():
-    code, text = safe.run("lsblk", "-J", "-b", "-o", "NAME,PATH,TYPE,PARTLABEL,SIZE,MODEL", timeout=30)
+    code, text = safe.run("lsblk", "-J", "-b", "-o", "NAME,PATH,TYPE,PARTLABEL,PARTUUID,SIZE,MODEL", timeout=30)
     if code:
         raise Trouble("The drives in this PC could not be read.")
     return systems(json.loads(text))
@@ -57,23 +62,108 @@ def opened(dev, name, how="ro", fs="ext4"):
 
 
 # ---- the person's storage ------------------------------------------------------------------------------------------
-def storage(system, ask=getpass.getpass):
-    """The device with the files. A locked one is opened with the passphrase from the person."""
+def state_of(system):
+    """The storage partition, when it is still the one the person chose. Another drive can have come under the same name."""
     dev = system["parts"]["HEXGENIE_STATE"]
+    code, now = safe.run("lsblk", "-d", "-n", "-o", "PARTUUID", dev, timeout=30)
+    if code or not system["id"] or now.strip() != system["id"]:
+        raise Trouble("The drives in this PC changed. Nothing was opened. Choose the drive again.")
+    return dev
+
+
+def with_passphrase(ask, *argv):
+    """cryptsetup with the passphrase from the person, until it is right or they go back."""
+    while True:
+        secret = ask("The files on this drive are locked. Passphrase (nothing shows, empty to go back): ")
+        if not secret:
+            raise Trouble("Not opened. Nothing was changed.")
+        code = subprocess.run(["cryptsetup", "open", "--type", "luks2", "--key-file=-", *argv], input=secret.encode(), capture_output=True).returncode
+        if code == 0:
+            return
+        if code != 2:
+            raise Trouble("The storage could not be opened. The drive may be damaged. Nothing was changed.")
+        print("That passphrase is not right. Check Caps Lock. The keys work like a US keyboard here.")
+
+
+def lock(name):
+    """True when that storage is locked again."""
+    for n in range(10):
+        if not os.path.lexists(MAPPER / name) or safe.run("cryptsetup", "close", name, timeout=60)[0] == 0:
+            return True
+        time.sleep(1)
+    return False
+
+
+def lock_all():
+    """What a job, or a rescue screen that was ended, left open."""
+    left = [p.name for p in MAPPER.glob(OPENED + "*") if not lock(p.name)]
+    if left:
+        safe.tell("HX_TROLL_RESCUE_OPEN:" + str(len(left)))
+        print("\nThe storage with the files could not be locked again. Switch the PC off when you are done: that locks it.")
+    return not left
+
+
+@contextlib.contextmanager
+def storage(system, ask=getpass.getpass):
+    """The device with the files, for one job. A locked one is opened with the passphrase from the person and locked again
+    when the job ends, however it ends. The next job asks again."""
+    dev = state_of(system)
     if safe.run("cryptsetup", "isLuks", dev)[0]:
-        return dev
-    if not os.path.exists("/dev/mapper/" + OPENED):
-        while True:
-            secret = ask("The files on this drive are locked. Passphrase (nothing shows, empty to go back): ")
-            if not secret:
-                raise Trouble("Not opened. Nothing was changed.")
-            code = subprocess.run(["cryptsetup", "open", "--type", "luks2", "--key-file=-", dev, OPENED], input=secret.encode(), capture_output=True).returncode
-            if code == 0:
+        yield dev
+        return
+    name = OPENED + secrets.token_hex(4)
+    try:
+        with_passphrase(ask, dev, name)
+        got = re.search(r"(?m)^\s*device:\s*(\S+)", safe.run("cryptsetup", "status", name)[1])
+        if not got or os.path.realpath(got[1]) != os.path.realpath(dev) or state_of(system) != dev:
+            raise Trouble("What was opened is not the drive you chose. It was closed again, and nothing was changed.")
+        yield str(MAPPER / name)
+    finally:
+        if not lock(name):
+            lock_all()
+
+
+# ---- the command line ----------------------------------------------------------------------------------------------
+def is_password(secret, stored):
+    """The way login checks it. stored: the second field of a line in /etc/shadow."""
+    if not secret or not stored.startswith("$"):
+        return False
+    crypt = ctypes.CDLL("libcrypt.so.1").crypt
+    crypt.restype, crypt.argtypes = ctypes.c_char_p, (ctypes.c_char_p, ctypes.c_char_p)
+    return secrets.compare_digest(crypt(secret.encode(), stored.encode()) or b"", stored.encode())
+
+
+def owners_secret(at):
+    """What the login of this PC's owner is checked against, or None."""
+    etc = at / "system/etc/upper"
+    one = safe.troll_owner.owner(at / "system/var/upper/lib/troll-os")
+    rows = safe.troll_owner.people((etc / "passwd").read_text(), (etc / "shadow").read_text())
+    return next((r[3] for r in rows if one and (r[0], r[1]) == (one["name"], one["uid"])), None)
+
+
+def command_line(system, ask=getpass.getpass):
+    """A root shell, only for somebody who could open the files anyway: with the passphrase of locked storage, else with the
+    owner's login password. Both are checked on this PC alone. When neither can be checked there is no shell. It ends after ten
+    minutes without a key, and the storage is not open in it."""
+    print("\nOn this command line a mistake can destroy everything on this PC. Use it only with a helper you trust.")
+    dev = state_of(system)
+    if safe.run("cryptsetup", "isLuks", dev)[0] == 0:
+        with_passphrase(ask, "--test-passphrase", dev)
+    else:
+        with files(dev) as at:
+            try:
+                stored = owners_secret(at)
+            except OSError:
+                stored = None
+        if not stored:
+            raise Trouble("There is no owner's password on this drive that could be checked, so there is no command line.")
+        for _ in range(3):
+            if is_password(ask("The password the owner of this PC logs in with (nothing shows, empty to go back): "), stored):
                 break
-            if code != 2:
-                raise Trouble("The storage could not be opened. The drive may be damaged. Nothing was changed.")
-            print("That passphrase is not right. Check Caps Lock. The keys work like a US keyboard here.")
-    return "/dev/mapper/" + OPENED
+            time.sleep(3)
+        else:
+            raise Trouble("That password is not right. There is no command line without it.")
+    subprocess.run(["bash", "-l"], env={**os.environ, "TMOUT": "600"})
 
 
 @contextlib.contextmanager
@@ -182,8 +272,9 @@ def check_files(dev, ask):
 
 
 # ---- copying off ---------------------------------------------------------------------------------------------------
-def copy_all(src, dst, say=print):
-    """Every file it can read. Returns [names that could not be copied]. Links are left out: they mean nothing elsewhere."""
+def copy_all(src, dst, say=print, keep=0):
+    """Every file it can read, while more than keep bytes stay free. Returns [names that could not be copied]. Links are left
+    out: they mean nothing elsewhere."""
     bad, count = [], 0
     def failed(exc):
         bad.append(str(exc.filename))
@@ -204,6 +295,8 @@ def copy_all(src, dst, say=print):
                 n = 1
                 while os.path.lexists(b):            # two names that became the same one
                     n += 1; b = re.sub(r"( \(\d+\))?$", f" ({n})", b)
+                if backup.free(dst) - os.path.getsize(a) < keep:
+                    raise OSError(errno.ENOSPC, "full")
                 shutil.copyfile(a, b)
                 with contextlib.suppress(OSError):
                     os.utime(b, ns=(os.stat(a).st_atime_ns, os.stat(a).st_mtime_ns))
@@ -216,7 +309,7 @@ def copy_all(src, dst, say=print):
                 bad.append(a)
                 with contextlib.suppress(OSError):
                     os.unlink(b)
-                if exc.errno == 28:
+                if exc.errno == errno.ENOSPC:
                     raise Trouble(f"The other drive is full. {count} files were copied. Use a bigger drive for the rest.") from None
     return bad, count
 
@@ -234,28 +327,54 @@ def choose(rows, title):
 
 
 def other_drive(title):
-    rows = [d for d in backup.drives(backup.lsblk()) if not d["problem"]]
+    every = backup.drives(backup.lsblk(), backup.has_windows)
+    rows = [d for d in every if not d["problem"]]
+    for d in every:
+        if d["problem"]:
+            print(f"Not possible: {d['name']}. {d['problem']}")
     if not rows:
         raise Trouble("There is no other drive to use. Plug one in, wait ten seconds and choose this again.")
     n = choose([f"{d['name']}, {d['size'] // 10**9} GB" for d in rows], title)
     return rows[n] if n is not None else None
 
 
+def place_on(drive):
+    """The folder to write in, by the same rules as for backups: where Windows is or could be, a folder the person chose, and a
+    typed yes. None: they went back."""
+    if not drive["windows"]:
+        return Path(DRIVE, *backup.allowed_place(drive, "", False))
+    with backup.mounted(drive["uuid"], DRIVE, write=False):
+        names = [n for n in backup.folders(DRIVE) if not backup.of_windows(n)]
+    if not names:
+        raise Trouble("There may be Windows on that drive, and it has no folder of your own to write in. Use another drive.")
+    n = choose(names, "There may be Windows on that drive. In which folder may new files be written? Nothing there is changed or erased.")
+    if n is None:
+        return None
+    yes = input(f"\nThis writes to a Windows drive, only in a new folder or file inside  {names[n]} .\nType YES to go on: ") == "YES"
+    return Path(DRIVE, *backup.allowed_place(drive, names[n], yes))
+
+
+def keep_free(drive):
+    """Windows needs room to start, so its drive gets the same reserve as with backups. On any other drive only the end is left."""
+    return backup.SPARE if drive["windows"] else 64 << 20
+
+
 def copy_off(system):
     target = other_drive("Copy your files to which drive? Nothing on it is erased.")
-    if not target:
+    place = target and place_on(target)
+    if not place:
         return
-    with files(storage(system)) as at, backup.mounted(target["uuid"], backup.RUN + "/drive"):
+    with storage(system) as dev, files(dev) as at, backup.mounted(target["uuid"], DRIVE):
         if backup.pending(at):
             raise Trouble("Putting a backup back was cut short, so your files are in two places. Choose  Put a backup back  first.")
         home = at / "home"
         size = sum(os.lstat(os.path.join(b, f)).st_size for b, _, fs in os.walk(home) for f in fs)
-        place = Path(backup.RUN, "drive")
-        if size + (200 << 20) > backup.free(place):
-            print(f"That drive has too little free space for everything ({size // 10**9 + 1} GB are needed). It copies until the drive is full.")
+        keep = keep_free(target)
+        if size + keep > backup.free(place):
+            print(f"That drive has too little free space for everything ({size // 10**9 + 1} GB are needed). It copies what fits.")
         to = place / time.strftime("Troll OS files %Y-%m-%d %H-%M-%S")
         os.mkdir(to)
-        bad, count = copy_all(home, to)
+        bad, count = copy_all(home, to, keep=keep)
         if bad:
             (to / "NOT COPIED.txt").write_text("\n".join(x.removeprefix(str(home)) for x in bad), "utf-8", "replace")
     print(f"\n{count} files are now in the folder  {to.name} ." + (f" {len(bad)} could not be read. Their names are in  NOT COPIED.txt ." if bad else ""))
@@ -276,20 +395,25 @@ def settle(at):
 
 
 def bring_back(system):
-    with files(storage(system), write=True) as at:
+    with storage(system) as dev:
+        put_back_from(dev)
+
+
+def put_back_from(dev):
+    with files(dev, write=True) as at:
         if settle(at):
             return
     source = other_drive("On which drive is the backup?")
     if not source:
         return
-    with backup.mounted(source["uuid"], backup.RUN + "/drive", write=False):
-        found = backup.find_backups(backup.RUN + "/drive")
+    with backup.mounted(source["uuid"], DRIVE, write=False):
+        found = backup.find_backups(DRIVE)
         if not found:
             raise Trouble("There is no Troll OS backup on that drive.")
         n = 0 if len(found) == 1 else choose([os.path.basename(f) for f in found], "Which backup?")
         if n is None:
             return
-        with files(storage(system), write=True) as at:
+        with files(dev, write=True) as at:
             work = at / "restore-work"
             shutil.rmtree(work, ignore_errors=True)
             try:
@@ -314,7 +438,8 @@ def collect(system):
     print("\nThis writes one text file to a drive you choose. Nothing is sent anywhere. It holds the start-up settings, the list of drives and\n"
           "the last 3000 warnings of the system log. File names and names of apps can be in there. Read it before you give it to somebody.")
     target = other_drive("Write it to which drive?")
-    if not target:
+    place = target and place_on(target)
+    if not place:
         return
     out = []
     def part(title, *argv):
@@ -325,7 +450,7 @@ def collect(system):
         with opened(system["parts"]["HEXGENIE_BOOT"], "boot") as at:
             part("start menu", "grub-editenv", at / "grub/grubenv", "list")
     try:
-        with files(storage(system)) as at:
+        with storage(system) as dev, files(dev) as at:
             var = at / "system/var/upper"
             part("system log", "journalctl", "-D", var / "log/journal", "-p", "warning", "-n", "3000", "--no-pager", "-o", "short-iso")
             home = var / "lib/troll-os"
@@ -334,9 +459,12 @@ def collect(system):
                 out.append(f"==== {f.name}\n{f.read_text('utf-8', 'replace')[:65536]}")
     except Trouble as exc:
         out.append("==== the storage was not opened: " + str(exc))
-    with backup.mounted(target["uuid"], backup.RUN + "/drive"):
-        name = time.strftime("Troll OS report %Y-%m-%d %H-%M-%S.txt")
-        Path(backup.RUN, "drive", name).write_text("\n".join(out), "utf-8", "replace")
+    with backup.mounted(target["uuid"], DRIVE):
+        name, text = time.strftime("Troll OS report %Y-%m-%d %H-%M-%S.txt"), "\n".join(out).encode("utf-8", "replace")
+        if backup.free(place) - len(text) < keep_free(target):
+            raise Trouble("That drive is too full. Nothing was written.")
+        with open(place / name, "xb") as f:                          # never over a file that is there
+            f.write(text)
     print("\nThe report is on that drive:", name)
 
 
@@ -346,7 +474,15 @@ def graphics(system):
     print("The next start uses the basic screen, without the graphics card's driver.")
 
 
+def check_storage(system):
+    with storage(system) as dev:
+        check_files(dev, input)
+
+
 def main():
+    lock_all()
+    if sys.argv[1:] == ["close"]:
+        return
     backup.private_mounts()
     os.makedirs(AT, 0o700, exist_ok=True)
     safe.run("udevadm", "settle", "--timeout=20")
@@ -360,7 +496,7 @@ def main():
             found = look()
             if not found:
                 print("There is no complete Troll OS on any drive in this PC.")
-            system = next((s for s in found if system and s["name"] == system["name"]), None) or (found[0] if len(found) == 1 else None)
+            system = next((s for s in found if system and (s["name"], s["id"]) == (system["name"], system["id"])), None) or (found[0] if len(found) == 1 else None)
             if found and not system:
                 n = choose([f"{s['model']}, {s['size'] // 10**9} GB" + (" (the drive this screen was started from)" if s["name"] == own else "") for s in found],
                            "More than one drive has Troll OS. Which one needs help?")
@@ -368,10 +504,9 @@ def main():
                     continue
                 system = found[n]
             jobs = [("Repair the start", lambda: repair(system)), ("Use the basic screen next time (for a black screen)", lambda: graphics(system)),
-                    ("Copy my files to another drive", lambda: copy_off(system)), ("Check the storage with my files", lambda: check_files(storage(system), input)),
-                    ("Put a backup back", lambda: bring_back(system)), ("Write a report for a helper", lambda: collect(system))] if system else []
-            jobs += [("Restart the PC", lambda: os.execvp("systemctl", ["systemctl", "reboot"])), ("Switch the PC off", lambda: os.execvp("systemctl", ["systemctl", "poweroff"])),
-                     ("Command line, for a helper", lambda: subprocess.run(["bash", "-l"]))]
+                    ("Copy my files to another drive", lambda: copy_off(system)), ("Check the storage with my files", lambda: check_storage(system)),
+                    ("Put a backup back", lambda: bring_back(system)), ("Write a report for a helper", lambda: collect(system)), ("Command line, for a helper", lambda: command_line(system))] if system else []
+            jobs += [("Restart the PC", lambda: os.execvp("systemctl", ["systemctl", "reboot"])), ("Switch the PC off", lambda: os.execvp("systemctl", ["systemctl", "poweroff"]))]
             print("\n  TROLL OS RESCUE" + (f"        Drive: {system['model']}" if system else "") + "\n  Nothing changes until you choose it.")
             n = choose([j[0] for j in jobs], "What do you want to do?")
             if n is not None:

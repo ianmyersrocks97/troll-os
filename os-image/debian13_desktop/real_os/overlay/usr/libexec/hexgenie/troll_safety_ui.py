@@ -47,16 +47,23 @@ def sections(s, now=None):
                 "If you have it on paper, type it in. If not, make a new one.")
         buttons = [KEY_ON_PAPER, ("Make a new recovery key", {"do": "backup-newkey"})]
     else:
-        text = f"Last good backup: {day(b.get('last_good'))}, on {b.get('drive') or 'your drive'}."
-        if b.get("last_good") and now - b["last_good"] > 7 * 86400:
+        full, stored = b.get("last_complete"), b.get("last_stored")
+        text = f"Last complete backup: {day(full)}, on {b.get('drive') or 'your drive'}."
+        if stored and stored != full:
+            text += f" There is a newer one from {day(stored)}, but it has gaps."
+        if stored and now - stored > 7 * 86400:
             text += " That is more than a week ago. Connect the backup drive."
         if b.get("running"):
             text += " A backup is running now."
-        elif b.get("result") not in (None, "ok"):
+        elif b.get("result") not in (None, "ok", "partial"):
             text += " The last try did not work: " + str(b["result"])
-        if b.get("skipped"):
-            text += f" {b['skipped']} files could not be read and are not in it."
-        text += {"ok": f" The drive was tested on {day(b.get('last_test'))} and is good.", "damaged": " THE TEST FOUND DAMAGE. Use another drive soon."}.get(b.get("test"), " The drive was not tested yet. That happens once a month.")
+        n, m = b.get("skipped") or 0, b.get("databases_not_checked") or 0
+        if n:
+            text += f" In the newest one, {n} {'file' if n == 1 else 'files'} could not be read, so {'it is' if n == 1 else 'they are'} missing or not whole."
+        if m:
+            text += (f" {m} {'database was' if m == 1 else 'databases were'} in use or damaged, so I could not make a checked copy. "
+                     "What is in the backup of them may not open. Close your programs and back up again.")
+        text += {"ok": f" Once a month I read back a twelfth of what is stored. On {day(b.get('last_test'))} no damage was found in that part. The rest was not read then.", "damaged": " THE TEST FOUND DAMAGE. Use another drive soon."}.get(b.get("test"), " Nothing was read back to test the drive yet. That happens once a month, a twelfth at a time.")
         text += " AI models are not in the backup. You can download them again."
         buttons = [("Back up now", {"do": "backup-now"}), ("Use another drive", {"do": "backup-drives"}), ("Make a new recovery key", {"do": "backup-newkey"})]
         if b.get("key_waiting"):

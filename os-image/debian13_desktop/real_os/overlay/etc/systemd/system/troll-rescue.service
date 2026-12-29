@@ -6,6 +6,8 @@ Conflicts=getty@tty1.service
 
 [Service]
 ExecStart=/usr/libexec/hexgenie/troll-rescue.py
+# However it ended: storage that was open is locked again.
+ExecStopPost=/usr/libexec/hexgenie/troll-rescue.py close
 Restart=always
 RestartSec=1
 StandardInput=tty-force

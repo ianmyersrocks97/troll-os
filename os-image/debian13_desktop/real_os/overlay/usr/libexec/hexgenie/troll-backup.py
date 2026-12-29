@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -IB
 """Encrypted backups of everything the people on this PC made, to a drive they choose, and the way back.
 
-  troll-backup.py due       the timer: back up when the last good one is older than 20 hours, test the drive once a month
+  troll-backup.py due       the timer: back up when the last one is older than 20 hours, test the drive once a month
   troll-backup.py now       back up now
   troll-backup.py drives    which drives could be used, as JSON
   troll-backup.py setup UUID [FOLDER --yes-windows]    make the backup there. Prints the recovery key, once
@@ -75,6 +75,7 @@ def drives(tree, peek=lambda part: False):
     """The places a backup could go. tree is lsblk's answer. The drive this system runs from is not in the list at all.
     peek(part) says whether Windows is on it, for what the partition table does not tell."""
     out = []
+    ids = [p.get("uuid") for disk in tree.get("blockdevices", ()) for p in walk(disk)]
     for disk in tree.get("blockdevices", ()):
         parts = list(walk(disk))
         if any(str(p.get("partlabel") or "").startswith("HEXGENIE_") for p in parts):
@@ -86,7 +87,8 @@ def drives(tree, peek=lambda part: False):
                 and str(p.get("parttype") or "").lower() not in (MSR, RECOVERY, ESP)]
         windows = bool(kinds & {MSR, RECOVERY}) or any(p.get("fstype") == "BitLocker" for p in parts) or any(peek(p) for p in rows)
         for p in rows:
-            problem = ("It is a Windows dynamic disk. Trollie leaves those alone." if kinds & DYNAMIC else
+            problem = ("Another drive in this PC has the same ID, so the two cannot be told apart. Take one of them out." if ids.count(p["uuid"]) > 1 else
+                       "It is a Windows dynamic disk. Trollie leaves those alone." if kinds & DYNAMIC else
                        "It is locked. Open it in Files first." if p["fstype"] == "crypto_LUKS" else
                        "Trollie cannot write to this kind of drive. You can prepare another one in Disks; Trollie never erases a drive." if p["fstype"] not in WRITABLE else
                        "It is write-protected." if p.get("ro") else None)
@@ -118,9 +120,11 @@ def mounted(uuid, at, write=True):
     send root somewhere else."""
     if not re.fullmatch(r"[0-9A-Fa-f-]{4,40}", uuid):
         raise Trouble("That is not a drive.")
-    code, dev = safe.run("blkid", "-l", "-o", "device", "-t", "UUID=" + uuid)
+    code, dev = safe.run("blkid", "-o", "device", "-t", "UUID=" + uuid)
     if code or not dev.startswith("/dev/"):
         raise Trouble("The backup drive is not connected.")
+    if len(dev.split()) != 1:
+        raise Trouble("Two drives in this PC have the same ID, so they cannot be told apart. Take one of them out.")
     fs = safe.run("blkid", "-o", "value", "-s", "TYPE", dev)[1]
     guard = "nosuid,nodev,noexec,nosymfollow"
     if safe.run("mount", "-t", {"ntfs": "ntfs3"}.get(fs, fs), "-o", ("rw," if write else "ro,") + guard, dev, at, timeout=120)[0]:
@@ -388,7 +392,8 @@ class Backup:
         for old in self.own.glob("key*"):
             if old.name != key:
                 old.unlink()
-        self.status(set_up=True, drive=config.get("drive", ""), last_good=None, last_try=None, result=None, last_test=None, test=None, pruned=None)
+        self.status(set_up=True, drive=config.get("drive", ""), last_stored=None, last_complete=None, last_try=None, result=None,
+                    skipped=0, databases_not_checked=0, last_test=None, test=None, pruned=None)
         return paper
 
     def stage(self):
@@ -423,7 +428,8 @@ class Backup:
         return ask
 
     def back_up(self, repo):
-        """One backup into an open repository. Good means: stored, and read back from the drive with this PC's own key."""
+        """One backup into an open repository. Stored means: a small file of this run was read back from the drive with this PC's
+        own key. Complete means: also every file could be read, and every database was copied whole."""
         self.canary = secrets.token_bytes(4096)
         store, watch = self.store(repo), self.watch(repo)
         store.run("unlock")                               # only locks of a run that ended without tidying up
@@ -445,7 +451,8 @@ class Backup:
             self.read_back(store, done["snapshot_id"])
         finally:
             shutil.rmtree(self.staging, ignore_errors=True)
-        self.status(last_good=int(self.clock()), last_try=int(self.clock()), result="ok", skipped=skipped, databases_not_checked=unsafe,
+        now, whole = int(self.clock()), not skipped and not unsafe
+        self.status(last_stored=now, last_try=now, result="ok" if whole else "partial", **({"last_complete": now} if whole else {}), skipped=skipped, databases_not_checked=unsafe,
                     files=done.get("total_files_processed", 0), bytes=done.get("total_bytes_processed", 0), drive_free=free(repo))
         prune = self.clock() - (self.status().get("pruned") or 0) > PRUNE_EVERY
         try:
@@ -482,7 +489,7 @@ class Backup:
     def due(self):
         """What the timer should do now."""
         row, now = self.status(), self.clock()
-        good, tested = row.get("last_good") or 0, row.get("last_test") or 0
+        good, tested = row.get("last_stored") or 0, row.get("last_test") or 0
         out = ["backup"] if now - good > DUE or good > now else []        # a time in the future: the clock was wrong once
         if good and now - (tested or good) > (TEST_EVERY if tested else DUE):
             out.append("test")
@@ -498,17 +505,21 @@ class Backup:
                     raise Trouble("The backup folder is no longer on that drive.")
                 for job in jobs:
                     self.back_up(repo) if job == "backup" else self.test(repo)
-            safe.notice("backup")
+            row = self.status()
+            if row.get("result") == "partial" and self.clock() - (row.get("last_complete") or 0) > 7 * 86400:
+                safe.notice("backup", "Backups have gaps", "Backups are being made, but for more than a week none had everything in it. Trollie says more, under Safety.")
+            else:
+                safe.notice("backup")
             return True
         except (Trouble, OSError, ValueError, KeyError) as exc:
             text = str(exc) if isinstance(exc, Trouble) else "The backup stopped with an error."
         self.status(last_try=int(self.clock()), result=text)
-        absent, last = "not connected" in text, self.status().get("last_good")
+        absent, last = "not connected" in text, self.status().get("last_stored")
         if not absent:
             safe.note("backup-failed", "backup")
         if not absent or not last or self.clock() - last > 7 * 86400:            # an unplugged drive is normal for a week
             when = time.strftime("%d %B %Y", time.localtime(last)) if last else None
-            safe.notice("backup", "No new backup", text + (f" The last good one is from {when}." if last else " There is no backup yet."))
+            safe.notice("backup", "No new backup", text + (f" The last one on the drive is from {when}." if last else " There is no backup yet."))
         print(text, flush=True)
         return False
 
@@ -649,6 +660,14 @@ def restore(store, state, snap=None, replace=False, spare=SPARE, say=print, watc
 
 
 # ---- the program ---------------------------------------------------------------------------------------------------
+def of_windows(name):
+    return name.casefold() in OF_WINDOWS or name.startswith("$")
+
+
+def folders(place):
+    return sorted(e.name for e in os.scandir(place) if e.is_dir(follow_symlinks=False))
+
+
 def allowed_place(found, folder, windows_yes):
     """The folder's names, or Trouble. found: a row of drives(), or None."""
     if found is None:
@@ -661,7 +680,7 @@ def allowed_place(found, folder, windows_yes):
     if found["windows"]:
         if not parts or not windows_yes:
             raise Trouble("There may be Windows on that drive. Choose a folder on it yourself and confirm, or use another drive.")
-        if parts[0].casefold() in OF_WINDOWS or parts[0].startswith("$"):
+        if of_windows(parts[0]):
             raise Trouble("That folder belongs to Windows. Choose another one.")
     return parts
 
@@ -672,7 +691,8 @@ def pick(uuid, folder, windows_yes):
     parts = allowed_place(found, folder, windows_yes)
     with mounted(uuid, RUN + "/drive"):
         place = os.path.join(RUN, "drive", *parts)
-        if not os.path.isdir(place):
+        # Windows drives also answer to short names like WINDOW~1, so the name has to be one that is really listed.
+        if not os.path.isdir(place) or parts and parts[0] not in folders(os.path.join(RUN, "drive")):
             raise Trouble("That folder is not on the drive.")
         return Backup().create(place, {"uuid": uuid, "folder": "/".join(parts), "drive": found["name"]})
 

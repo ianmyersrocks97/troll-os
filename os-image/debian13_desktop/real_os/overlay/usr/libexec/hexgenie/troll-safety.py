@@ -69,7 +69,7 @@ def state(peer=None, row=None):
     paper = safe.load(safe.STATE / "backup/config.json").get("recovery") or {}
     return {
         "stopped": safe.stopped(), "stop_complete": not safe.stopped() or safe.ask_stop("state").get("complete") is True,
-        "backup": {**{k: b.get(k) for k in ("set_up", "drive", "last_good", "last_try", "result", "last_test", "test", "skipped")},
+        "backup": {**{k: b.get(k) for k in ("set_up", "drive", "last_stored", "last_complete", "last_try", "result", "last_test", "test", "skipped", "databases_not_checked")},
                    "running": busy("troll-backup.service"), "key_confirmed": paper.get("confirmed") is True,
                    "key_waiting": paper.get("waiting") is not False},
         "update": {"on": on, "why": None if on else update.OFF, "version": update.version_of(), "state": u.get("state"), "new": u.get("version"), "checked": safe.load(update.HOME / "checked.json").get("version"),
