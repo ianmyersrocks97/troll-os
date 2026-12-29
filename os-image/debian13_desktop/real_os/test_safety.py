@@ -920,6 +920,36 @@ it.there = lambda p: (os.getpid() == main or "/var/" not in p or once("/twice"))
         self.begin(f"it.SLICE, it.CORE_GROUP = {[group[n] for n in names]}\n{self.HANGING_LOOK}\nit.Guard.ask = lambda self: time.sleep(300)")
         self.assertTrue(self.until(lambda: not any(map(there, names)), 12))
 
+    def test_a_half_download_goes_although_stop_ends_everything_again_and_again(self):
+        """The real units with real systemd, for this account and in a folder of the test. A stop step of the service itself is in the
+        slice too, and the second and third blow of STOP ended that as well (seen in the virtual PC, image 6c0d91d0)."""
+        env = {**os.environ, "XDG_RUNTIME_DIR": f"/run/user/{os.getuid()}"}
+        name, at = f"hxr5s{os.getpid()}", Path(env["XDG_RUNTIME_DIR"], "systemd/user")
+        ctl = lambda *a: subprocess.run(["systemctl", "--user", *a], capture_output=True, text=True, env=env)
+        if ctl("show-environment").returncode:
+            self.skipTest("no systemd for this account")
+        home = self.dir / "scout"
+        ours = lambda text: re.sub(r"(?m)^(User|Group|ProtectSystem|ReadWritePaths|ProtectHome|Private\w+|CapabilityBoundingSet|NoNewPrivileges)=.*\n", "", text).replace(
+            "/var/lib/troll-scout", str(home)).replace("troll-scout", name).replace("troll-ai.slice", name + ".slice")
+        at.mkdir(parents=True, exist_ok=True)
+        text = (UNITS / "troll-scout.service.d/stop.conf").read_text()
+        for unit, text in ((name + ".service", ours(text) + "ExecStart=/bin/sleep 300\n"), (name + "-tidy.service", ours((UNITS / "troll-scout-tidy.service").read_text()))):
+            (at / unit).write_text(text); self.addCleanup(ctl, "daemon-reload"); self.addCleanup((at / unit).unlink)
+        self.addCleanup(ctl, "stop", name + ".slice")
+        ctl("daemon-reload")
+        for how in ("killed", "stopped"):
+            with self.subTest(how):
+                for d in ("part/x", "ready/x", "kept"):
+                    (home / d).mkdir(parents=True, exist_ok=True)
+                self.assertEqual(ctl("start", name).returncode, 0)
+                group = "/sys/fs/cgroup" + ctl("show", "-P", "ControlGroup", name + ".slice").stdout.strip()
+                if how == "killed":
+                    for _ in range(40):
+                        stop.kill(group); time.sleep(0.01)
+                ctl("stop", "--no-block", name + ".slice")
+                self.assertTrue(self.until(lambda: sorted(os.listdir(home)) == ["kept"]), os.listdir(home))
+                self.assertTrue(self.until(lambda: ctl("is-active", name + "-tidy").stdout.strip() == "inactive"))
+
     def test_a_silent_or_missing_service_gets_the_keys_to_leave_a_mark(self):
         mark, path = self.dir / "run/troll-stop-keys/STOP", str(self.dir / "sock")
         self.assertIn("fallback", keys.press(path, mark=mark)); self.assertTrue(mark.exists()); mark.unlink()
