@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import re
+import socket
 import threading
 
 from kiosk_contract import COORD_SOCK, HARDWARE_STOP, READY_FILE
@@ -300,9 +301,25 @@ class NativeIntent:
         return Outcome(f"Clear {source} for this device? New work will be allowed. "
                        f"Stopped jobs will not restart.\nReview {stop.stop_generation} · {stop.control_generation}", stop)
 
+    @staticmethod
+    def _tell_stop_service(path="/run/troll-stop/sock"):
+        """On Troll OS a separate service keeps STOP on until the owner, at the screen, says this right before clearing.
+        It decides by itself who is asking. Without that service (the sealed screen) nothing changes."""
+        if not os.path.exists(path):
+            return
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as line:
+                line.settimeout(15)
+                line.connect(path)
+                line.sendall(b"clear\n")
+                line.recv(64)
+        except OSError:
+            pass  # It then puts STOP back on, which is the safe side.
+
     def _release(self, review: StopReview, modality: str):
         if self.status()[1] != review or self.profile_kind != "adult":
             raise IntentError("STOP changed. Review it again before clearing.")
+        self._tell_stop_service()
         row = self._exchange(_RELEASE, {"native_review": {**vars(review), "input_modality": modality}})
         self.check()
         if (row.get("ok") is not True or row.get("stop_latched") is not False or

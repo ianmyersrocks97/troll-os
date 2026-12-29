@@ -1,0 +1,249 @@
+"""What the safety services share: who is asking, who is at the screen, small files that survive a power cut, plain facts.
+Runs as root. Everything another account can write is read as data, with a limit, and never followed as a link."""
+import importlib.util
+import json
+import os
+import pwd
+import re
+import socket
+import struct
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import troll_owner
+
+STATE = troll_owner.HOME                       # /var/lib/troll-os: root writes, everyone may read what is not secret
+LATCH = STATE / "STOP"                         # troll-ai.slice refuses to start while this exists
+CORE_LATCH = Path("/var/lib/hexgenie/STOP")    # the AI core's own durable mark (scaffold/coordinator/native_stop.py)
+EVENTS = STATE / "events.jsonl"
+EVENTS_MAX = 256 << 10
+SO_PEERPIDFD = 77
+
+
+def part(name):
+    """One of the other programs here as a module. Their names have a dash."""
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), HERE / (name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def run(*argv, timeout=20, **kw):
+    """(exit code, what it printed). A tool that is missing or hangs is a failure like any other, never an exception."""
+    try:
+        p = subprocess.run([str(a) for a in argv], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
+                           timeout=timeout, **({"stdin": subprocess.DEVNULL} if "input" not in kw else {}), **kw)
+        return p.returncode, p.stdout.strip()
+    except subprocess.TimeoutExpired:
+        return 124, "took too long"
+    except OSError as exc:
+        return 127, type(exc).__name__
+
+
+def tell(line):
+    print(line, flush=True)
+    try:
+        with open("/dev/ttyS0", "w") as tty:
+            tty.write("\n" + line + "\n")
+    except OSError:
+        pass
+
+
+def save(path, row, mode=0o644):
+    path = Path(path)
+    path.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    troll_owner.write(path, json.dumps(row, sort_keys=True))
+    os.chmod(path, mode)
+
+
+def load(path, limit=1 << 20):
+    """The saved row, or {} when there is none or it is damaged."""
+    try:
+        with open(path, "rb", opener=lambda p, f: os.open(p, f | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))) as f:
+            row = json.loads(f.read(limit))
+        return row if isinstance(row, dict) else {}
+    except (OSError, ValueError, RecursionError):
+        return {}
+
+
+def note(kind, about, home=None, **facts):
+    """One line for the page "What went wrong": a fixed word, a part of the system, numbers. Never text from a program or
+    a person, because a log line can hold a file name or a sentence. Keeps the newest half when the file is full."""
+    path = (home or STATE) / EVENTS.name
+    for v in (kind, about, *facts.values()):
+        if not isinstance(v, (int, float)) and not re.fullmatch(r"[A-Za-z0-9._:@ -]{0,80}", str(v)):
+            raise ValueError("not a fact")
+    try:
+        old = path.read_bytes()
+    except OSError:
+        old = b""
+    if len(old) > EVENTS_MAX:
+        old = old[-EVENTS_MAX // 2:].partition(b"\n")[2]
+    if old and not old.endswith(b"\n"):
+        old += b"\n"
+    line = json.dumps({"at": int(time.time()), "kind": kind, "about": about, **facts}).encode() + b"\n"
+    troll_owner.write(path, (old + line).decode("utf-8", "replace"))
+
+
+def notes(home=None):
+    rows = []
+    try:
+        for line in ((home or STATE) / EVENTS.name).read_text("utf-8", "replace").splitlines():
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(row, dict) and {"at", "kind", "about"} <= row.keys():
+                rows.append(row)
+    except OSError:
+        pass
+    return rows
+
+
+# ---- who is asking ------------------------------------------------------------------------------------------------
+def seat():
+    """logind's facts about the session in front on this PC's own screen, or {}."""
+    code, name = run("loginctl", "show-seat", "seat0", "-p", "ActiveSession", "--value", timeout=5)
+    if code or not name:
+        return {}
+    code, text = run("loginctl", "show-session", name, *[x for p in ("Id", "User", "Class", "Type", "Remote", "Active", "LockedHint")
+                                                         for x in ("-p", p)], timeout=5)
+    return dict(r.split("=", 1) for r in text.splitlines() if "=" in r) if not code else {}
+
+
+def at_the_screen(row, uid):
+    """This account's own session is in front, on this PC's screen or text console, and not locked."""
+    return (uid is not None and row.get("User") == str(uid) and row.get("Class") == "user" and row.get("Remote") == "no"
+            and row.get("Active") == "yes" and row.get("LockedHint") == "no" and row.get("Type") in ("wayland", "x11", "tty"))
+
+
+def owner_uid():
+    try:
+        one = troll_owner.owner()
+        return one["uid"] if one and troll_owner.is_owner(one["uid"], troll_owner.now()) else None
+    except OSError:
+        return None
+
+
+class Peer:
+    """The program at the other end of a socket, as the kernel knows it."""
+
+    def __init__(self, line):
+        self.pid, self.uid, _ = struct.unpack("3i", line.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
+        self.fd = line.getsockopt(socket.SOL_SOCKET, SO_PEERPIDFD)   # OSError: it is already gone
+        try:
+            self.born = Path(f"/proc/{self.pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
+            self.group = Path(f"/proc/{self.pid}/cgroup").read_text()
+            import signal
+            signal.pidfd_send_signal(self.fd, 0)   # still the same process, so the two lines above were about it
+        except BaseException:
+            os.close(self.fd)
+            raise
+
+    def close(self):
+        os.close(self.fd)
+
+    def is_owner_here(self):
+        return self.uid == owner_uid() and at_the_screen(seat(), self.uid) and "troll-help" not in self.group
+
+    def password(self, action, **details):
+        """The system's own window asks the owner for their password. The names in it come from here, not from the caller."""
+        if not self.is_owner_here():
+            return False
+        more = [x for k, v in details.items() for x in ("--detail", k, str(v)[:200])]
+        code, _ = run("pkcheck", "--action-id", "online.mominc.troll-safety." + action, "--process",
+                      f"{self.pid},{self.born},{self.uid}", "--allow-user-interaction", *more, timeout=170)
+        return code == 0 and self.is_owner_here()   # typing takes a while; they must still be there
+
+
+# ---- is the PC doing something that must not stutter ---------------------------------------------------------------
+def running(*names):
+    for p in Path("/proc").glob("[0-9]*/comm"):
+        try:
+            if p.read_text().strip() in names:
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def desktop(uid=None):
+    """What the owner's desktop last said about itself (extension troll-watch), or {} when that is not from now."""
+    uid = owner_uid() if uid is None else uid
+    row = load(f"/run/user/{uid}/troll-desktop.json", 4096) if uid is not None else {}
+    at = row.get("at")
+    return row if isinstance(at, (int, float)) and 0 <= time.clock_gettime(time.CLOCK_BOOTTIME) - at < 60 else {}
+
+
+def busy():
+    """Why background work must wait now, or None."""
+    if running("obs", "obs-studio"):
+        return "OBS is open"
+    if desktop().get("full") is True:
+        return "a game or another full-screen app is open"
+    return None
+
+
+def stopped():
+    return os.path.lexists(LATCH) or os.path.lexists(CORE_LATCH)
+
+
+def core_token():
+    """The core's own address book entry. The address is fixed here: the file only supplies the token."""
+    token = load("/run/hexgenie/coordinator.json", 65536).get("token")
+    if not isinstance(token, str) or not re.fullmatch(r"[\x21-\x7e]{8,512}", token):
+        raise OSError("the AI core has not said how to reach it")
+    return token
+
+
+def core(method, path, body=None, timeout=5, headers=()):
+    """(status, reply) from the AI core. Any trouble, silence included, is an OSError or ValueError."""
+    import http.client
+    line = http.client.HTTPConnection("localhost", timeout=timeout)
+    line.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        line.sock.settimeout(timeout)
+        line.sock.connect("/run/hexgenie/coordinator.sock")
+        line.request(method, path, body=body, headers={"Authorization": "Bearer " + core_token(), "Content-Type": "application/json", **dict(headers)})
+        got = line.getresponse()
+        return got.status, json.loads(got.read(8 << 20))
+    except http.client.HTTPException as exc:
+        raise OSError(type(exc).__name__) from None
+    finally:
+        line.close()
+
+
+# ---- words on the desktop ------------------------------------------------------------------------------------------
+NOTICES = Path("/run/troll-safety/notices")    # the desktop's own extension (troll-safety) shows what is in here
+
+
+def notice(name, title=None, text="", **more):
+    """Show a message until it is taken away again with notice(name). It is there for whoever is at the screen."""
+    path = NOTICES / (name + ".json")
+    if title is None:
+        path.unlink(missing_ok=True)
+    else:
+        save(path, {"title": title, "text": text, **more})
+
+
+# ---- the start-up menu's memory ------------------------------------------------------------------------------------
+def slot():
+    found = re.search(r"\brauc\.slot=([AB])\b", Path("/proc/cmdline").read_text())
+    return found[1] if found else None
+
+
+def grub_env():
+    return part("troll-spare").read_env()
+
+
+def set_grub_env(*pairs):
+    """Only on the drive this system runs from, and settled so that GRUB, which cannot read ext4's journal, finds it."""
+    spare = part("troll-spare")
+    spare.one_drive([os.stat("/").st_dev, os.stat("/boot").st_dev])
+    spare.set_env(*pairs)
+    run("sh", "-c", "fsfreeze -f /boot && fsfreeze -u /boot", timeout=60)

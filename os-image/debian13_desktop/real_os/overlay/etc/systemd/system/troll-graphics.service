@@ -1,0 +1,15 @@
+[Unit]
+Description=Troll OS: is there a picture, and is it the graphics card's
+After=graphical.target display-manager.service
+Before=troll-health.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=true
+ExecStart=/usr/libexec/hexgenie/troll-graphics.py
+RuntimeDirectory=troll-safety
+RuntimeDirectoryPreserve=yes
+StateDirectory=troll-os
+
+[Install]
+WantedBy=graphical.target

@@ -3161,6 +3161,8 @@ def create_app(
                             headers={"Cache-Control": "no-store"})
 
     def _complete_stop_stages(reason: str, *, pause_tasks: bool = True) -> dict[str, Any]:
+        from scaffold.coordinator.native_stop import tell_system
+        tell_system()  # Every STOP comes through here: what runs outside this process ends too.
         pause_errs: list[str] = []
         sensor_errs: list[str] = []
         vault_errs: list[str] = []

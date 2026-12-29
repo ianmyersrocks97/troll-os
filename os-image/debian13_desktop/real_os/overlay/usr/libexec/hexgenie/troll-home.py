@@ -218,6 +218,13 @@ def main():
         win, view, load = build(*args, **kw)
         win.maximize()  # what is left when the kiosk leaves full screen to show Ask Trollie
         win.set_icon_name("troll-os")
+
+        def alive():   # the running watchdog (troll-watch.py) reads when this window last did anything
+            Path(run, "alive").touch()
+            return True
+
+        alive()
+        GLib.timeout_add_seconds(10, alive)
         return win, view, load
 
     kiosk.build = build_here

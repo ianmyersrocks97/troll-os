@@ -1,0 +1,124 @@
+#!/usr/bin/python3 -IB
+"""The STOP keys, below the desktop: Super+Escape, or the Stop key on keyboards that have one.
+
+Reads the keyboards directly, so it works when Trollie, GNOME or the AI core hangs. It could never be used to read what
+someone types: the kernel itself is told to hand over four keys and nothing else, and a keyboard that does not accept that
+is not opened. It has its own account, no network and no files, and can say one word to one service: stop."""
+import array
+import errno
+import fcntl
+import os
+import select
+import socket
+import struct
+import sys
+import time
+from pathlib import Path
+
+SOCK = "/run/troll-stop/sock"
+EV_KEY, ESC, META, STOP = 1, 1, (125, 126), 128
+WANTED = (ESC, *META, STOP)
+EVENT = struct.Struct("llHHi")           # struct input_event on 64-bit
+EVIOCSMASK = 0x40104593                  # _IOW('E', 0x93, struct input_mask)
+EVIOCGBIT_KEY = 0x80604521               # _IOR('E', 0x20 + EV_KEY, char[96])
+LOOK_EVERY = 2                           # seconds until a keyboard that was just plugged in counts
+
+
+def bits(numbers, size):
+    row = bytearray(size)
+    for n in numbers:
+        row[n // 8] |= 1 << n % 8
+    return row
+
+
+def only_our_keys(fd):
+    for kind, numbers, size in ((0, (EV_KEY,), 8), (EV_KEY, WANTED, 96)):   # kind 0 is the list of kinds
+        codes = array.array("B", bits(numbers, size))
+        fcntl.ioctl(fd, EVIOCSMASK, struct.pack("IIQ", kind, size, codes.buffer_info()[0]))
+
+
+def has_our_keys(fd):
+    have = fcntl.ioctl(fd, EVIOCGBIT_KEY, bytes(96))
+    return any(have[n // 8] >> n % 8 & 1 for n in (ESC, STOP))
+
+
+class Keys:
+    """Which Super keys are down, on any keyboard. feed() says when the person asked for STOP."""
+
+    def __init__(self):
+        self.held = set()
+
+    def feed(self, who, raw):
+        pressed = False
+        for at in range(0, len(raw) - EVENT.size + 1, EVENT.size):
+            _, _, kind, code, value = EVENT.unpack_from(raw, at)
+            if kind == 0 and code == 3:      # SYN_DROPPED: some events were lost, so forget what was held
+                self.forget(who)
+            if kind != EV_KEY:
+                continue
+            if code in META:
+                (self.held.add if value else self.held.discard)((who, code))
+            elif value == 1 and (code == STOP or code == ESC and self.held):
+                pressed = True
+        return pressed
+
+    def forget(self, who):
+        self.held = {h for h in self.held if h[0] != who}
+
+
+def press(path=SOCK, tries=20):
+    """Say stop until somebody took it. The socket belongs to systemd, so a restart of the service loses nothing."""
+    for _ in range(tries):
+        try:
+            with socket.socket(socket.AF_UNIX) as s:
+                s.settimeout(1)
+                s.connect(path)
+                s.sendall(b"stop\n")
+                return True
+        except OSError:
+            time.sleep(0.25)
+    return False
+
+
+def watch(folder=Path("/dev/input"), prepare=(has_our_keys, only_our_keys), said=press):
+    keys, open_, no, poll, due = Keys(), {}, set(), select.poll(), 0
+    while True:
+        if time.monotonic() >= due:
+            due = time.monotonic() + LOOK_EVERY
+            now = {p.name for p in folder.glob("event*")} if folder.is_dir() else set()
+            no &= now
+            for name in now - set(open_.values()) - no:
+                try:
+                    fd = os.open(folder / name, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+                except OSError as exc:
+                    if exc.errno not in (errno.EACCES, errno.ENOENT, errno.ENODEV, errno.ENXIO):   # its rights are set a moment later
+                        no.add(name)
+                    continue
+                try:
+                    if not prepare[0](fd):
+                        raise LookupError
+                    prepare[1](fd)
+                except (OSError, LookupError) as exc:
+                    if isinstance(exc, OSError):
+                        print(name, "does not accept the key filter, so it is not read", flush=True)
+                    os.close(fd); no.add(name)
+                    continue
+                open_[fd] = name
+                poll.register(fd, select.POLLIN)
+        for fd, _ in poll.poll(LOOK_EVERY * 1000):
+            try:
+                raw = os.read(fd, EVENT.size * 64)
+                if not raw:
+                    raise OSError(errno.ENODEV, "gone")
+            except BlockingIOError:
+                continue
+            except OSError:                  # unplugged, or the PC just woke up
+                poll.unregister(fd); os.close(fd)
+                keys.forget(open_.pop(fd))
+                continue
+            if keys.feed(open_[fd], raw):
+                print("STOP keys pressed:", "taken" if said() else "nobody took it", flush=True)
+
+
+if __name__ == "__main__":
+    sys.exit(watch())

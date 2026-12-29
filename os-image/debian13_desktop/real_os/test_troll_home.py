@@ -40,7 +40,7 @@ def module(path):
 
 
 def units():
-    return [*(OVERLAY / "etc/systemd/user").glob("troll*"), *(OVERLAY / "etc/systemd/system").glob("troll*")]
+    return [*(OVERLAY / "etc/systemd/user").glob("troll*"), *(p for p in (OVERLAY / "etc/systemd/system").glob("troll*") if p.is_file())]
 
 
 class Door(unittest.TestCase):
