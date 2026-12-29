@@ -220,11 +220,21 @@ class StopService(StopFolder):
         self.assertTrue(self.own.exists() and self.cores.exists() and self.stop.state()["complete"])
         self.assertEqual(self.pc.did, ["kill", "end_ai"], "the core is not asked: it may be waiting for this very answer")
         text = (LIB / "troll-stop.py").read_text()
-        self.assertLess(text.index("stop.tick()                              #"), text.index('notify("READY=1")'))
+        self.assertLess(text.index("stop.begin()                             #"), text.index('notify("READY=1")'))
         unit = (UNITS / "troll-ai.slice").read_text()
         self.assertIn("After=troll-stop.service", unit)
         for p in (safe.LATCH, safe.CORE_LATCH, safe.CORE_PENDING):
             self.assertIn(f"AssertPathExists=!{p}\n", unit)
+
+    def test_marks_of_a_run_that_was_cut_are_written_down_again(self):
+        """It was ended while it waited for the drive, and began anew. The marks are there, and nobody knows whether they are saved."""
+        self.own.touch(); self.cores.touch(); bad = []
+        self.pc.mark_core = lambda only_if_missing=False: bad and (_ for _ in ()).throw(OSError(5, "io"))
+        bad.append(1); self.stop.begin()
+        self.assertEqual([self.stop.state()[k] for k in ("stopped", "complete", "durable", "ended")], [True, False, False, True])
+        bad.clear(); self.stop.tick()
+        self.assertTrue(self.stop.state()["durable"] and self.stop.state()["complete"])
+        self.assertEqual(self.pc.did, [], "nothing is ended or told a second time")
 
     def test_a_mark_that_was_not_written_is_tried_again(self):
         self.pc.alive = True
@@ -654,6 +664,22 @@ print(json.dumps([one(uid, word) for uid, word in ((0, "state"), (1000, "state")
         root, state, *no = self.run_as("troll-stop.service", self.ASK, LIB)
         self.assertEqual([json.loads(root), json.loads(state)], [{"ok": True, "stopped": False}] * 2)
         self.assertEqual([json.loads(n) if n != "no answer" else n for n in no], [{"ok": False}] * 3)
+
+    def test_the_cores_mark_is_settled_with_the_cores_own_rights(self):
+        """Missing: made. There already: settled on the drive too, before anybody hears that it is."""
+        made, again, owner, me = self.run_as("troll-stop.service", """import json, os, sys, tempfile
+sys.path.insert(0, sys.argv[1])
+import troll_safe as safe
+stop = safe.part("troll-stop"); real, synced = os.fsync, []
+home = tempfile.mkdtemp(); os.chmod(home, 0o777); os.seteuid(1000); os.mkdir(home + "/core"); os.seteuid(0)
+safe.CORE_LATCH = safe.Path(home, "core/STOP")
+os.fsync = lambda fd: synced.append(os.readlink(f"/proc/self/fd/{fd}").rpartition("/")[2].partition(".")[0])
+out = []
+for _ in range(2):
+    synced.clear(); stop.Pc().mark_core(only_if_missing=True); out.append(sorted(synced))
+print(json.dumps([*out, os.stat(safe.CORE_LATCH).st_uid, os.geteuid()]))
+os.seteuid(1000); os.unlink(safe.CORE_LATCH); os.unlink(str(safe.CORE_LATCH) + ".guard"); os.rmdir(home + "/core"); os.seteuid(0); os.rmdir(home)""", LIB)
+        self.assertEqual((made, again), (["STOP", "core"],) * 2); self.assertEqual((owner, me), (1000, 0))
 
     def test_a_program_that_is_gone_is_still_gone(self):
         gone = self.run_as("troll-stop.service", """import json, os, socket, sys

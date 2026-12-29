@@ -97,10 +97,11 @@ class Pc:
     def mark_core(self, only_if_missing=False):
         """As the core's own account, exactly like hardware-stop.sh: the folder belongs to the core, so root writes nothing there."""
         who, path = pwd.getpwnam("hexgenie"), str(safe.CORE_LATCH)
-        if only_if_missing and os.path.lexists(path):
-            return
         os.setegid(who.pw_gid); os.seteuid(who.pw_uid)
         try:
+            if only_if_missing and os.path.lexists(path):
+                sync(path); sync(os.path.dirname(path))     # that it is there does not say that it is on the drive
+                return
             tmp = f"{path}.{os.urandom(10).hex()}"
             fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
             try:
@@ -127,8 +128,8 @@ class Pc:
             os.seteuid(0); os.setegid(0)
 
 
-def sync(folder):
-    fd = os.open(folder, os.O_RDONLY)
+def sync(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     try:
         os.fsync(fd)
     finally:
@@ -188,6 +189,13 @@ class Stop:
             self.pc.restart_core()
         self.last = {**(self.last or {"by": "?", "problems": []}), "core": "restarted" if code != 0 else "stopped"}
         safe.tell("HX_TROLL_STOP:" + json.dumps(self.last))
+
+    def begin(self):
+        """Before the first question is answered. Marks that are there already can be from a run of this program that ended while it
+        waited for the drive. So they are written down again before anybody hears that they are on it."""
+        if os.path.lexists(self.latch) and os.path.lexists(self.core_latch):
+            self.last = {"by": "restart", "core": "stopped", "problems": ["not confirmed yet"]}
+        self.tick()
 
     def _write(self):
         try:
@@ -251,7 +259,8 @@ class Stop:
         keyed = keyed or os.path.lexists(self.core_now)
         on = any(marks) or bool(self.unwritten()) or os.path.lexists(self.pending) or keyed
         running = self.pc.ai_alive()
-        return {"stopped": on, "complete": all(marks) and not self.unwritten() and not keyed and not self.telling and not running, "id": self.id,
+        durable, ended = all(marks) and not self.unwritten() and not keyed, not self.telling and not running
+        return {"stopped": on, "complete": durable and ended, "durable": durable, "ended": ended, "id": self.id,
                 "ai_running": running, "last": self.last}
 
 
@@ -352,7 +361,7 @@ def main():
     if sys.argv[1:] == ["tell-core"]:
         sys.exit(tell_core())
     server, stop = socket.socket(fileno=3), Stop(Pc())
-    stop.tick()                              # what a crash or a power cut left half done, before anything that waits for this service
+    stop.begin()                             # what a crash or a power cut left half done, before anything that waits for this service
     notify("READY=1")
     serve(server, stop, pwd.getpwnam("trollkeys").pw_uid, pwd.getpwnam("hexgenie").pw_uid)
 

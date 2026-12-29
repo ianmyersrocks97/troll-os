@@ -361,10 +361,11 @@ class NativeIntent:
                 with line.makefile("rb") as reply:
                     row = json.loads(reply.readline(4096))
             except (OSError, ValueError):
-                raise IntentError("STOP stays on. It can only be cleared by the owner, in Trollie on the normal desktop. "
-                                  "Restart the PC and log in as usual: STOP never keeps you from that.") from None
+                raise IntentError("STOP was not cleared. Only the owner can clear it, in Trollie on the normal desktop. "
+                                  "Restart the PC and log in as usual: STOP never keeps you from that. "
+                                  "Then look at Safety in Trollie before you start any work. If STOP is off, press it again.") from None
             if row.get("ok") is not True:
-                raise IntentError(str(row.get("why") or "STOP stays on."))
+                raise IntentError(str(row.get("why") or "STOP was not cleared."))
             yield
             try:
                 line.settimeout(5)

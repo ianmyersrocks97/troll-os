@@ -73,8 +73,11 @@ def state(peer=None, row=None):
     on = update.switched_on()
     basic = env.get(f"HX_GFX_{slot}") == "basic"
     paper, running = safe.load(safe.STATE / "backup/config.json").get("recovery") or {}, busy("troll-backup.service")
+    stopped = safe.stopped()                              # also yes when the drive only did not say so in time
+    said = safe.ask_stop("state") if stopped else {}      # what is certain about it. No answer: nothing is
     return {
-        "stopped": safe.stopped(), "stop_complete": not safe.stopped() or safe.ask_stop("state").get("complete") is True,
+        "stopped": stopped, "stop_complete": not stopped or said.get("complete") is True,
+        "stop_durable": said.get("durable") is True, "stop_ended": said.get("ended") is True,
         "backup": {**{k: b.get(k) for k in ("set_up", "drive", "last_stored", "last_complete", "last_try", "result", "last_test", "test", "skipped", "databases_not_checked")},
                    "running": running, "queued": NOW.exists() or NOW.with_name("now.begun").exists() and not running, "waits_for": safe.busy(),
                    "key_name": paper.get("name") or "", "key_asked": paper.get("asked") or "", "key_confirmed": paper.get("confirmed") is True, "key_gen": paper.get("gen") or "", "key_removing": bool(paper.get("keep")),
@@ -224,6 +227,7 @@ def help_off(peer, row):
     return {}
 
 
+UNSURE = "I could not confirm that STOP is saved, so a restart could lose it. If you restart, look here first, before you start any work."
 HELD = []                                      # the open line to the STOP service while a yes lasts
 
 
@@ -232,9 +236,9 @@ def clear_stop(peer, row):
     while main() holds this open. Switching STOP on never comes through here."""
     was = safe.ask_stop("state")
     if not was.get("stopped"):
-        raise No("STOP is not on." if was else "The STOP service does not answer, so STOP stays on. Restart the PC and try again.")
+        raise No("STOP is not on." if was else "The STOP service does not answer, so STOP cannot be cleared now. " + UNSURE)
     if not was.get("complete"):
-        raise No("STOP is not finished yet, so it cannot be cleared. Wait a moment. If this stays, restart the PC.")
+        raise No("STOP is not finished yet, so it cannot be cleared. Wait a moment. " + ("If this stays, restart the PC. STOP is saved and is still on then." if was.get("durable") is True else UNSURE))
     sure(peer, "stop")
     got, line = safe.ask_stop(f"permit {was.get('id')} {peer.session}", keep=True)
     if got.get("ok") is not True:
