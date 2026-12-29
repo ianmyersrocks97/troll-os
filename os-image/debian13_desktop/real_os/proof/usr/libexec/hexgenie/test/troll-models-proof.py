@@ -248,7 +248,7 @@ def main():
     for work in (sockets, add, answers, stop, restart):
         step(work)
     failed = sorted(name for name, good in checks.items() if good is not True)
-    ok = not failed and len(checks) >= 29
+    ok = not failed and len(checks) >= 31
     line = "HX_TROLL_MODELS_PROOF:" + json.dumps({"pass": ok, "checks": len(checks), "failed": failed, "facts": facts, "graphics_card": "NOT_RUN"})
     print(line)
     if os.path.exists("/dev/ttyS0"):
