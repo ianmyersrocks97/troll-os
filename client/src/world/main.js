@@ -1166,10 +1166,16 @@ async function start() {
   addEventListener('blur', () => { guardKey = heavy = false; thumb = {}; tilt = twist = 0; hold.release() })
   addEventListener('pointerup', e => { if (e.button === 2) heavy = false })
   canvas.addEventListener('contextmenu', e => e.preventDefault())
-  let drag = null
+  let drag = null, grip = null
+  const letGo = () => { grip = null; gore?.drop() }
+  addEventListener('blur', letGo)
   canvas.addEventListener('pointerdown', e => {
     sound.wake(); canvas.focus()
     if (level === 'base' && panels.open) panels.close()
+    if (level === 'base' && e.button === 0 && !sky.on && gore?.grabbing) {
+      const locked = document.pointerLockElement === canvas
+      if (gore.grab(...(locked ? [0, 0] : point(e)))) { grip = e.pointerId; if (!locked) canvas.setPointerCapture(e.pointerId); return }
+    }
     if (level === 'base' && e.pointerType === 'mouse' && !stage.is2D) {
       if (document.pointerLockElement !== canvas) { Promise.resolve(canvas.requestPointerLock?.()).catch(() => {}); drag = {id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, lock: true}; return }
       e.button === 0 ? hit() : e.button === 2 && put(); return
@@ -1178,6 +1184,11 @@ async function start() {
     drag = {id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, button: e.button}; canvas.setPointerCapture(e.pointerId)
   })
   canvas.addEventListener('pointermove', e => {
+    if (grip === e.pointerId) {
+      if (!e.buttons) letGo()
+      else if (document.pointerLockElement !== canvas) gore.drag(...point(e))
+      return
+    }
     if (!drag && level === 'tree' && !stage.is2D) {
       const hit = tree.hover(...point(e), camera)
       canvas.style.cursor = hit ? 'pointer' : ''
@@ -1192,6 +1203,7 @@ async function start() {
   })
   const point = e => [(e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2]
   canvas.addEventListener('pointerup', e => {
+    if (grip === e.pointerId) return letGo()
     const d = drag; drag = null; if (!d || d.far > 6) return
     if (level === 'tree') {
       if (stage.is2D) {
@@ -1217,7 +1229,7 @@ async function start() {
       else if (d.button === 0) hit()
     }
   })
-  canvas.addEventListener('pointercancel', () => { drag = null })
+  canvas.addEventListener('pointercancel', () => { drag = null; letGo() })
   canvas.addEventListener('wheel', e => { e.preventDefault(); if (level === 'base') choose(block + Math.sign(e.deltaY)); else if (level === 'realm') realm.onWheel(e.deltaY); else { tree.eye.far = Math.max(3.5, Math.min(44, tree.eye.far * (1 + Math.sign(e.deltaY) * .12))) } }, {passive: false})
   const stick = $('stick'), knob = stick.firstChild, steer = e => { const r = stick.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const n = Math.max(1, Math.hypot(x, y)); x /= n; y /= n; player.move.x = x; player.move.z = -y; knob.style.translate = `${x * 34}px ${y * 34}px` }, rest = () => { player.move.x = player.move.z = 0; knob.style.translate = '' }
   stick.addEventListener('pointerdown', e => { stick.setPointerCapture(e.pointerId); steer(e) }); stick.addEventListener('pointermove', e => stick.hasPointerCapture(e.pointerId) && steer(e)); stick.addEventListener('pointerup', rest); stick.addEventListener('pointercancel', rest)

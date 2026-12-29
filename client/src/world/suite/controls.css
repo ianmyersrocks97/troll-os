@@ -121,6 +121,5 @@ kbd {font:500 10px/1.4 ui-monospace,monospace;color:#c4d8e0ab}
 }
 .gore-actions {display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:6px}
 .gore-actions button {grid-column:span 2;color:#ffdeda;border-color:#be706a55;min-height:42px}
-.gore-actions button:nth-last-child(-n+2) {grid-column:span 3}
 .gore-lab .material-actions button {font-size:12px;padding:6px}
 @media (prefers-reduced-motion:reduce) { * {transition:none!important} }

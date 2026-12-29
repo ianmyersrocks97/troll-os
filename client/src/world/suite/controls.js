@@ -112,14 +112,14 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
         <div class="guide" data-for="spells">Raise index, middle and ring to summon. Pinch thumb to index or middle to charge, then flick open to fire.</div>
         ${gore?`<details class="settings material-tuning gore-lab" data-gore-panel>
           <summary>Gore physics <span data-gore-status role="status">Off</span></summary>
-          <p class="field-note">Aim and press C to punch or E to slice. For crew, use Slice below. With Track hand on, pinch and pull. Only the dummy relays HIVE impacts.</p>
+          <p class="field-note">Aim and press C to punch or E to slice. Turn on Grab, then hold a limb and pull, or drag across the floor. Carve works on the dummy and the block beside it. For crew, use Slice below. With Track hand on, pinch and pull. Only the dummy relays HIVE impacts.</p>
           <button type="button" data-gore="actors" aria-pressed="false">Monsters &amp; NPCs</button>
           <div class="material-actions">
             <button type="button" data-gore="spawn">Spawn dummy</button>
             <button type="button" data-gore="off" disabled>Clear &amp; stop</button>
           </div>
           <div class="gore-actions" hidden>
-            ${[['slice','Slice'],['tear','Tear'],['gib','Fracture'],['carve','Carve'],['splatter','Splatter']].map(([key,name])=>`<button type="button" data-gore="${key}">${name}</button>`).join('')}
+            ${[['grab','Grab'],['slice','Slice'],['tear','Tear'],['gib','Fracture'],['carve','Carve'],['splatter','Splatter']].map(([key,name])=>`<button type="button" data-gore="${key}">${name}</button>`).join('')}
           </div>
           <div data-haunt-panel hidden>
             <strong>Pair with HAUNT</strong> <span role="status" data-haunt-status></span>
@@ -208,6 +208,7 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     el('[data-gore=off]').disabled=!st.active && !st.busy
     const actions=el('.gore-actions'), reveal=actions.hidden && st.active && !st.busy
     actions.hidden=!st.active || st.busy
+    el('[data-gore=grab]').setAttribute('aria-pressed',String(!!st.grabbing))
     // Activation adds two rows below the spawn button. Keep those new
     // controls in view without moving the panel on later impacts.
     if(reveal && !panel.hidden && el('[data-gore-panel]').open) {

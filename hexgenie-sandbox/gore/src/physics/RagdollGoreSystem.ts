@@ -112,7 +112,8 @@ export class RagdollGoreSystem {
         let candidate:Limb|null=null
         let best=.75*.75
         for(const limb of this.limbs.values()) {
-          if(limb.config.fixed) continue
+          // A limb already cut to pieces keeps its body but can't be held.
+          if(limb.config.fixed || !(limb.detached && limb.config.detachedVisual || limb.config.object).visible) continue
           const d=this.v.copy(limb.body.translation()).distanceToSquared(at)
           if(d<best) { candidate=limb; best=d }
         }

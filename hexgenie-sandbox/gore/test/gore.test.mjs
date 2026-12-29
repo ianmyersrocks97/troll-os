@@ -139,3 +139,43 @@ test('only an unchanged demo torso with its exact scale and piece count uses the
     assert.deepEqual(failures,[])
   } finally { gore.dispose() }
 })
+
+test('a solid block takes several craters, keeps them, and restores on clear',async()=>{
+  const scene=new THREE.Scene(), failures=[]
+  const gore=await createGoreSystem({THREE,scene,onError:e=>failures.push(e.message)})
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(.48,.88,.46),new THREE.MeshStandardMaterial())
+  mesh.position.set(1.35,.44,0)
+  scene.add(mesh)
+  const original=mesh.geometry
+  try {
+    const {id}=gore.register({mesh})
+    let faces=0
+    for(const [x,y] of [[1.35,.44],[1.25,.7],[1.45,.2],[1.3,.5],[1.4,.62],[1.3,.25]]) {
+      assert.equal(gore.carve({target:id,position:[x,y,.23],normal:[0,0,1],radius:.17}),true,'crater at '+x+','+y)
+      assert.notEqual(mesh.geometry.attributes.position.count,faces)
+      faces=mesh.geometry.attributes.position.count
+    }
+    for(let i=0;i<600;i++)gore.update(1/60)
+    assert.equal(mesh.visible,true)
+    assert.equal(mesh.geometry.attributes.position.count,faces)
+    assert.ok(gore.trigger({type:'gib',target:id,position:[1.35,.44,.23],normal:[0,0,1],force:12}).pieces>=10)
+    gore.clear()
+    assert.equal(mesh.geometry,original)
+    assert.deepEqual(failures,[])
+  } finally {gore.dispose();original.dispose();mesh.material.dispose()}
+})
+
+test('a limb cut to pieces cannot be held as an invisible body',async()=>{
+  const scene=new THREE.Scene()
+  const gore=await createGoreSystem({THREE,scene})
+  try {
+    const dummy=gore.spawnDummy(), arm=dummy.root.getObjectByName('left arm')
+    const limb=gore.register({mesh:arm})
+    assert.equal(gore.trigger({type:'slice',target:limb.id,position:[-.6,1.16,.17],normal:[.24,1,0],force:12}).pieces,2)
+    gore.setHands([{id:'pointer',pinching:true,position:[-.6,1.16,.17]}])
+    gore.update(1/60)
+    assert.equal(gore.stats.grabbed,0)
+    limb.unregister()
+    assert.equal(arm.visible,true)
+  } finally {gore.dispose()}
+})

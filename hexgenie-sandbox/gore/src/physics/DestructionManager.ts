@@ -145,7 +145,11 @@ export class DestructionManager {
   }
   cut(id:string,type:'slice'|'gib',point:any,normal:any,force:number,count=12) {
     const t=this.targets.get(id)
-    if(!t || !t.mesh.visible || !this.valid(t.mesh.geometry)) return 0
+    if(!t || !t.mesh.visible) return 0
+    // Repeated craters leave T-junctions the solid cutter can't use. Break the
+    // original shape instead of refusing a wounded target.
+    const solid=this.valid(t.mesh.geometry) ? t.mesh.geometry : t.wound ? t.original : null
+    if(!solid || !this.valid(solid)) return 0
     const T=this.T
     if(type==='gib' && this.prepared && t.prepared && !t.wound && t.mesh.geometry===t.original && count===preparedCount) {
       const pose=validDemoPose(T,t.mesh)
@@ -166,7 +170,7 @@ export class DestructionManager {
       }
     }
     t.mesh.updateWorldMatrix(true,false)
-    const geometry=t.mesh.geometry.clone().applyMatrix4(t.mesh.matrixWorld)
+    const geometry=solid.clone().applyMatrix4(t.mesh.matrixWorld)
     if(t.mesh.matrixWorld.determinant()<0) {
       const index=geometry.getIndex()
       const total=index?.count ?? geometry.getAttribute('position').count
@@ -253,7 +257,10 @@ export class DestructionManager {
   }
   wound(id:string,point:any,radius:number) {
     const t=this.targets.get(id)
-    if(!t || !t.mesh.visible || !this.valid(t.mesh.geometry) || !Number.isFinite(radius)) return false
+    if(!t || !t.mesh.visible || !Number.isFinite(radius)) return false
+    // The first cut starts from a verified solid. Later ones add to that wound.
+    if(!this.valid(t.wound ? t.original : t.mesh.geometry) ||
+      t.mesh.geometry.getAttribute('position').count>MAX_TRIANGLES) return false
     const T=this.T
     t.mesh.updateWorldMatrix(true,false)
     const source=t.mesh.geometry.clone()
