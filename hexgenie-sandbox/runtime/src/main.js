@@ -1,4 +1,7 @@
 import * as THREE from 'three'
+import {createSuite} from '../../../client/src/world/suite/index.js'
+import {installSuiteControls} from '../../../client/src/world/suite/controls.js'
+import {offlineHands} from '../../../client/src/world/suite/camera.js'
 import { EffekseerBridge } from './abilities/EffekseerBridge.js'
 import { ShaderVFXRegistry } from './abilities/ShaderVFXRegistry.js'
 import { MotionController, createDummyHeroRig } from './abilities/MotionController.js'
@@ -44,6 +47,7 @@ function createArenaScene() {
     roughness: 0.72,
   })
   const floor = new THREE.Mesh(floorGeo, floorMat)
+  floor.name = 'Flagstone paving'
   floor.receiveShadow = true
   scene.add(floor)
 
@@ -53,6 +57,7 @@ function createArenaScene() {
 
   // Sliceable 6-slab training monolith to verify Three.js PBR lighting/materials AND forward slicing VFX
   const targetMesh = new THREE.Group()
+  targetMesh.name = 'Floating monolith surface'
   targetMesh.position.set(0, 0, -7.5)
   const targetMat = new THREE.MeshStandardMaterial({
     color: 0x64748b,
@@ -114,6 +119,46 @@ async function boot() {
   camera.lookAt(0, 1.35, -1.5)
 
   const { scene, targetMesh, targetMat, targetSlabs } = createArenaScene()
+  let controls
+  const telemetryToggle = document.getElementById('telemetry-toggle')
+  const setTelemetry = open=>telemetryToggle.setAttribute('aria-expanded', String(open))
+  telemetryToggle.addEventListener('click',()=>{
+    const next = telemetryToggle.getAttribute('aria-expanded') !== 'true'
+    if (next) controls.run('close')
+    setTelemetry(next)
+  })
+  canvas.addEventListener('pointerdown',()=>setTelemetry(false))
+  const suite = createSuite({
+    THREE, scene, camera, renderer, depthRange: 26, lean: matchMedia('(pointer:coarse)').matches,
+    reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    onChange: message => controls?.say(message),
+    move(point) {
+      // The observer stands on a raised platform. Preserve its eye height.
+      camera.position.set(point.x, 3.6, point.z)
+      camera.lookAt(0, 1.35, -1.5)
+    }
+  })
+  const tracking = offlineHands(suite, msg => controls?.say(msg))
+  controls = installSuiteControls({suite,canvas,anchor:'left',
+    ...(document.getElementById('mp-hand') ? tracking : {}),
+    onToggle:flags=>{ if(!flags.spells && !flags.build) tracking.stop() },
+    onPanel:open=>{ if(open) setTelemetry(false) },
+    step() {
+      const origin = camera.position.clone().setY(0)
+      const next = origin.clone().applyAxisAngle(new THREE.Vector3(0,1,0), Math.PI/4)
+      return suite.flashStep(next,origin)
+    }
+  })
+  canvas.addEventListener('pointermove', event => {
+    if (!suite.wizard) return
+    const r = canvas.getBoundingClientRect()
+    suite.wizard.setAim((event.clientX-r.left)/r.width*2-1, 1-(event.clientY-r.top)/r.height*2)
+  })
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) tracking.stop() })
+  window.addEventListener('pagehide', e => {
+    tracking.stop()
+    if(!e.persisted) { controls.dispose(); suite.dispose() }
+  })
   const rig = createDummyHeroRig()
   scene.add(rig.root)
 
@@ -158,6 +203,7 @@ async function boot() {
       metalness: 0.25,
     })
     const mesh = new THREE.Mesh(boxGeo, boxMat)
+    mesh.name = 'Enchanted glowing runes'
     const idx = placedVoxels.length
     mesh.position.set(
       origin.x + direction.x * 3.2 + ((idx % 5) - 2) * 1.05,
@@ -185,6 +231,7 @@ async function boot() {
     choreographyRenderer,
     governor,
     onHitTick(hit) {
+      suite.impact(targetMesh.position.clone().setY(1.5), 'spell')
       hitFlash = 1.0
       totalHits += 1
       targetMat.emissive.setHex(hit.tier >= 4 ? 0xa855f7 : hit.tier === 3 ? 0x38bdf8 : hit.tier === 2 ? 0xff5722 : 0xf59e0b)
@@ -293,7 +340,10 @@ async function boot() {
 
   function animate(now) {
     requestAnimationFrame(animate)
-    const deltaSec = Math.min(0.1, Math.max(0.001, (now - lastTime) / 1000))
+    const wallTime = Math.min(0.1, Math.max(0.001, (now - lastTime) / 1000))
+    const deltaSec = suite.frozen ? 0 : wallTime
+    suite.update(wallTime)
+    controls.tick()
     lastTime = now
     frameCount += 1
 
@@ -303,7 +353,7 @@ async function boot() {
       gestureLine.textContent = `Rhythm Fizzle: stalled after ${liveFizzle.failedSequence.join('>')}`
     }
 
-    abilityManager.update(deltaSec, camera)
+    if (deltaSec > 0) abilityManager.update(deltaSec, camera)
 
     // Decay training monolith hit flash, apply palette-driven slicing separation, & decay voxel/domain effects
     const stageInfo = choreographyRenderer.getActiveStageInfo()
@@ -325,8 +375,8 @@ async function boot() {
       }
     }
 
-    // Main Three.js render pass
-    renderer.render(scene, camera)
+    // Pass the scene through the optional suite before the existing external draw guard.
+    suite.render()
 
     // Effekseer draw pass + mandatory renderer.resetState() guard
     effekseerBridge.draw(camera)
@@ -427,6 +477,7 @@ async function boot() {
   // Public runtime inspection & MediaPipe/MyR5 hook
   window.__HEXGENIE_ABILITIES__ = {
     threeRevision: THREE.REVISION,
+    suite,
     manifest,
     grimoire,
     abilityManager,
@@ -441,7 +492,12 @@ async function boot() {
     rhythmBuffer,
     triggerAbility: (id, opts) => abilityManager.trigger(id, opts),
     triggerGesture: (gesture, meta) => gestureRouter.dispatchGesture(gesture, meta),
-    ingestMediaPipeFrame: frame => gestureRouter.ingestMediaPipeFrame(frame),
+    ingestMediaPipeFrame: frame => {
+      const set = frame?.handLandmarks ?? frame?.landmarks
+      const points = set?.right ?? set?.left ?? (Array.isArray(set?.[0]) ? set[0] : set)
+      if (points || frame?.trackingLost) suite.landmarks(points ?? null, frame.timestampMs ?? performance.now())
+      return gestureRouter.ingestMediaPipeFrame(frame)
+    },
     forgeFromPrompt,
     seekChoreography: progress => {
       const info = choreographyRenderer.seekNormalized(progress)

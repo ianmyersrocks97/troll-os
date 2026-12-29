@@ -1,5 +1,6 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, copyFileSync } from 'node:fs'
 import { resolve, join, extname } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const runtimeRoot = import.meta.dirname
 const sandboxRoot = resolve(runtimeRoot, '..')
@@ -77,6 +78,16 @@ function copySafeAssetsTree(srcDir, dstDir, realRoot) {
 function staticAssetsPlugin() {
   return {
     name: 'hexgenie-static-assets',
+    async transformIndexHtml(html) {
+      // Preserve zero-network operation. Only include verified files when the
+      // offline hand model and its matching WASM are present.
+      const entry = resolve(sandboxRoot,'../scaffold/interface/genesis/arena/build-arena.mjs')
+      if (!existsSync(entry)) return html
+      const {handTracking} = await import(/* @vite-ignore */ pathToFileURL(entry).href)
+      const assets = handTracking({pose:false})
+      const fontLicense = readFileSync(join(cityRoot,'src/renderer/atlas-OFL.txt'),'utf8')
+      return html.replace('</body>', () => assets + '<template id="type-license">' + fontLicense + '</template></body>')
+    },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         if (!req.url || !req.url.startsWith('/assets/')) return next()
@@ -121,6 +132,7 @@ export default {
   },
   server: {
     host: '127.0.0.1',
+    fs: {allow:[runtimeRoot, pinnedThreeRoot, resolve(sandboxRoot, '../client/src/world/suite'), resolve(sandboxRoot, '../client/src/input')]},
     port: 5179,
     strictPort: false,
   },

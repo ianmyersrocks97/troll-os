@@ -1,9 +1,10 @@
 /**
  * Real headless Chromium WebGL2 smoke, state-isolation pixel proof, half-res
- * brightness parity check, Grimoire & 26-spell pressure test, and static dist/
- * subpath hosting verification for HexGenieOS Ability Runtime.
+ * brightness parity check, Grimoire & 26-spell pressure test, and live Spellcraft
+ * controls in Vite dev and built static subpath hosting.
  */
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { extname, resolve } from 'node:path'
@@ -54,6 +55,141 @@ function startDistSubpathServer(subpath = '/sub/path') {
       resolvePromise({ server: httpServer, url: `http://127.0.0.1:${port}${subpath}/` })
     })
   })
+}
+
+const proofDir = process.env.ABILITY_PROOF ? resolve(process.env.ABILITY_PROOF) : null
+if (proofDir) mkdirSync(proofDir,{recursive:true})
+
+async function verifyAbilitySuite(page, label) {
+  const host = page.locator('#spellcraft')
+  const menu = host.locator('[data-action=tune]')
+  const panel = host.locator('[aria-label="Spellcraft controls"]')
+  const action = name => panel.locator(`[data-action="${name}"]`)
+  const toggle = name => panel.locator(`input[data-switch="${name}"]`)
+  const toast = host.locator('[role=status]')
+  const dimensions = page.viewportSize()
+  const controls = ['build','spells','impact','flash','clouds','paper','ascii']
+  const options = () => page.evaluate(()=>window.__HEXGENIE_ABILITIES__.suite.enabled)
+  const readSuite = () => page.evaluate(()=>window.__HEXGENIE_ABILITIES__.suite.state)
+
+  async function reachable(locator, target) {
+    await locator.scrollIntoViewIfNeeded()
+    const hit = await locator.evaluate(element => {
+      const root = element.getRootNode()
+      const {left,top,width,height} = element.getBoundingClientRect()
+      const x = left + width * .5, y = top + height * .5
+      const topTarget = document.elementFromPoint(x,y)
+      const innerTarget = root.elementFromPoint(x,y)
+      return {
+        clickable: (topTarget === root.host || topTarget === element || element.contains(topTarget)) &&
+          (innerTarget === element || element.contains(innerTarget)),
+        target:topTarget?.id || topTarget?.tagName || null,
+        innerTarget:innerTarget?.getAttribute('data-action') || innerTarget?.tagName || null,
+        center:[x,y],
+      }
+    })
+    assert.ok(hit.clickable,`${label} ${target} is occluded: ${JSON.stringify(hit)}`)
+    await locator.click({trial:true,timeout:5000})
+  }
+
+  async function open() {
+    await reachable(menu,'Spellcraft menu')
+    await menu.click({timeout:5000})
+    assert.equal(await menu.getAttribute('aria-expanded'),'true')
+    await panel.waitFor({state:'visible'})
+  }
+
+  async function close() {
+    await page.keyboard.press('Escape')
+    await panel.waitFor({state:'hidden'})
+    assert.equal(await menu.getAttribute('aria-expanded'),'false')
+  }
+
+  assert.deepEqual(await options(),Object.fromEntries(controls.map(name=>[name,false])))
+  assert.equal(await host.evaluate(el=>Boolean(el.shadowRoot)),true)
+  assert.equal(await panel.isVisible(),false)
+  await reachable(page.locator('#cast-phrase-btn'),'legacy Compile & Cast button')
+
+  await page.setViewportSize({width:390,height:700})
+  const mobileStats = page.locator('#telemetry-toggle')
+  await reachable(mobileStats,'mobile spell controls')
+  await mobileStats.click()
+  await reachable(page.locator('#cast-phrase-btn'),'mobile compile and cast')
+  assert.ok(await page.locator('#perf-panel').isVisible())
+  await mobileStats.click()
+  const slots = page.locator('#hotbar .ability-btn')
+  assert.equal(await slots.count(),4)
+  for (let i=0;i<4;i++) {
+    const box = await slots.nth(i).boundingBox()
+    assert.ok(box.x>=0 && box.x+box.width<=390 && box.y+box.height<=700, 'hotbar fits phone')
+    await reachable(slots.nth(i),'mobile tier '+(i+1))
+  }
+  if(proofDir) await page.screenshot({path:resolve(proofDir,`ability-${label}-hotbar.png`)})
+  await open()
+  const bounds = await panel.boundingBox()
+  assert.ok(bounds && bounds.x>=0 && bounds.y>=0 && bounds.x+bounds.width<=391 && bounds.y+bounds.height<=701,
+    `${label} narrow Spellcraft panel clips the viewport: ${JSON.stringify(bounds)}`)
+  await reachable(action('reset'),'narrow All off button')
+  if (proofDir) await page.screenshot({path:resolve(proofDir,`ability-${label}-mobile.png`)})
+  await close()
+  await page.setViewportSize(dimensions)
+
+  await open()
+  for (const name of controls) {
+    assert.equal(await toggle(name).isChecked(),false)
+    await toggle(name).check({timeout:5000})
+    assert.equal((await options())[name],true,`${label} ${name} did not turn on`)
+  }
+  const mix = panel.locator('[data-setting=structuralMix]')
+  for (const amount of [0,.45,1]) {
+    await mix.fill(String(amount))
+    assert.equal((await readSuite()).structuralMix,amount)
+    assert.equal((await options()).ascii,true,'The original alphabet still needs the Symbols pass')
+  }
+  for (const tool of ['palm','wand','hammer']) {
+    await action(tool).click({timeout:5000})
+    assert.equal((await readSuite()).wizard.tool,tool)
+    assert.equal(await action(tool).getAttribute('aria-pressed'),'true')
+  }
+  await panel.locator('[data-setting=piece]').selectOption('table')
+  assert.equal((await readSuite()).wizard.piece,'table')
+
+  await action('charge').click({timeout:5000})
+  assert.equal((await readSuite()).wizard.charging,true)
+  assert.equal(await action('charge').getAttribute('aria-label'),'Flick')
+  await action('charge').click({timeout:5000})
+  // The render loop may stall the browser past the transient toast's visible lifetime.
+  assert.match(await toast.textContent(),/Arcane bolt launched/)
+  assert.equal((await readSuite()).wizard.charging,false)
+  assert.equal(await action('charge').getAttribute('aria-label'),'Charge')
+
+  await action('flash').click({timeout:5000})
+  assert.equal(await toast.textContent(),'Flash-step')
+  const origin = (await readSuite()).origin
+  assert.ok(origin && Math.hypot(...origin.to.map((n,i)=>n-origin.from[i]))>1,`${label} Flash-step did not move`)
+  if (proofDir) await page.screenshot({path:resolve(proofDir,`ability-${label}-active.png`)})
+
+  await action('reset').click({timeout:5000})
+  assert.ok(Object.values(await options()).every(flag=>!flag))
+  assert.equal(await page.evaluate(()=>window.__HEXGENIE_ABILITIES__.suite.effects.active),false)
+  const reset = (await readSuite()).wizard
+  assert.ok(reset && !reset.build && !reset.spells && !reset.charging && reset.projectiles===0)
+  for(const name of controls) assert.equal(await toggle(name).isChecked(),false)
+  await close()
+  await reachable(page.locator('#cast-phrase-btn'),'legacy Compile & Cast after All off')
+  const legacy = page.locator('#hotbar .ability-btn').first()
+  await reachable(legacy,'first legacy tier after All off')
+  const abilityId = await legacy.getAttribute('data-ability-id')
+  await page.waitForFunction(id=>window.__HEXGENIE_ABILITIES__.abilityManager.getRemainingCooldownMs(id)===0,
+    abilityId,{timeout:8000})
+  const before = await page.evaluate(()=>window.__HEXGENIE_ABILITIES__.getTelemetry().triggerHistory.at(-1)?.atMs ?? 0)
+  await legacy.click({timeout:5000})
+  await page.waitForFunction(({abilityId, before})=>{
+    const last = window.__HEXGENIE_ABILITIES__.getTelemetry().triggerHistory.at(-1)
+    return last?.abilityId===abilityId && last.atMs>before
+  },{abilityId,before},{timeout:5000})
+  assert.ok(Object.values(await options()).every(flag=>!flag))
+  return {switches:controls.length, tools:3, cast:true, flash:true, reset:true, legacyCastAfterReset:abilityId, narrowViewport:[390,700]}
 }
 
 const server = await vite.createServer({
@@ -251,11 +387,6 @@ try {
   }))
 
   const { telemetry, postIsolation } = finalTelemetry
-  if (consoleErrors.length > 0 || pageErrors.length > 0 || failedRequests.length > 0 || httpErrors.length > 0) {
-    throw new Error(
-      `Dev browser errors: console=${JSON.stringify(consoleErrors)} page=${JSON.stringify(pageErrors)} net=${JSON.stringify(failedRequests)} http=${JSON.stringify(httpErrors)}`,
-    )
-  }
   const nonGlb = Object.entries(telemetry.clipSources || {}).filter(([, src]) => src !== 'glb')
   if (nonGlb.length > 0) throw new Error(`Expected all .glb clips loaded, got: ${JSON.stringify(telemetry.clipSources)}`)
   if (telemetry.loadedAtlases < 2) throw new Error(`Expected >= 2 atlases, got ${telemetry.loadedAtlases}`)
@@ -310,6 +441,12 @@ try {
   ) {
     throw new Error(`Live forgeFromPrompt WebGL2 check failed: ${JSON.stringify(fpc)}`)
   }
+  const devSuite = await verifyAbilitySuite(page,'dev')
+  if (consoleErrors.length > 0 || pageErrors.length > 0 || failedRequests.length > 0 || httpErrors.length > 0) {
+    throw new Error(
+      `Dev browser errors: console=${JSON.stringify(consoleErrors)} page=${JSON.stringify(pageErrors)} net=${JSON.stringify(failedRequests)} http=${JSON.stringify(httpErrors)}`,
+    )
+  }
 
   // --- PART B: Built static dist/ served from /sub/path/ (mandatory — never silently skip) ---
   if (!existsSync(resolve(distRoot, 'index.html'))) {
@@ -327,6 +464,7 @@ try {
   })
   await distPage.goto(distHost.url, { waitUntil: 'networkidle', timeout: 25000 })
   await distPage.waitForFunction(() => Boolean(window.__HEXGENIE_ABILITIES__), null, { timeout: 15000 })
+  const distSuite = await verifyAbilitySuite(distPage,'dist')
   const distState = await distPage.evaluate(() => ({
     threeRevision: window.__HEXGENIE_ABILITIES__.threeRevision,
     grimoireCount: window.__HEXGENIE_ABILITIES__.grimoire?.spells?.length ?? 0,
@@ -378,6 +516,7 @@ try {
           particleCapRespected: gestureRes.pressure.particleCapRespected,
         },
         distSubpathCheck: distSummary,
+        abilitySuite: { dev:devSuite, dist:distSuite },
       },
       null,
       2,

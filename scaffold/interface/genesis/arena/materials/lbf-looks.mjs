@@ -49,7 +49,7 @@ const GROUP_BY_ID = Object.freeze({
 })
 
 const HINT_BY_ID = Object.freeze({
-  ascii: 'Troll OS 6-material ASCII',
+  ascii: 'Six alphabets with 300 directional material patterns',
   engraved: '95-glyph engraved press',
   original: 'Pure 3D PBR + bloom',
   ascii_mosaic: 'LB 8×12 glyph mosaic',

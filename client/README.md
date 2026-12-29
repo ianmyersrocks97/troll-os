@@ -2,6 +2,10 @@
 
 One page, three zoom levels over one real queue, and a base of blocks to live in. Runs on this PC only: nothing is fetched, nothing is sent out.
 
+## Spellcraft
+
+Open the optional [Spellcraft suite](src/world/suite/README.md) in Box World with **H** then **F7**. For its standalone village run `node client/tools/build-spellcraft.mjs` and open `client/Spellcraft.local.html`. The original Symbols look now combines six alphabets with 300 structural patterns. Press **M** and choose **World Tree → Arcane → Symbols → Fine-tune**. Set **Material patterns** to zero to restore the classic renderer. New gameplay switches in Box World start off.
+
 ## Run it
 
     # 1. the telemetry service (it also serves the page and keeps the base)

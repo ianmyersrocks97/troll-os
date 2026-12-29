@@ -3,7 +3,10 @@
 // Ported from Ian's AsciiTitanPass.ts: one lookup per cell, no buffer copies, nothing PowerVR dislikes.
 // Added: titans are hidden by what stands in front of them (the draft drew them over everything).
 import * as THREE from 'spatial-three'
-import {REALM_ASCII_RAMP, REALM_EDGE_STROKES, REALM_ASCII_GLYPHS, ASCII_MATERIAL_ROWS, REALM_PRESS_FRAGMENT, pickRealmEdgeStroke} from './realm-ascii-shader.mjs'
+import {pressDefaults, realmAsciiSheet} from './ascii/sheet.mjs'
+import {createStructure} from './ascii/structure.mjs'
+import {catalogTextures} from './ascii/semantic.mjs'
+import {REALM_ASCII_RAMP, REALM_EDGE_STROKES, REALM_ASCII_GLYPHS, ASCII_MATERIAL_ROWS, REALM_PRESS_FRAGMENT, SCENE_UV, pickRealmEdgeStroke} from './realm-ascii-shader.mjs'
 import {createMaterialLookRunner, DEFAULT_LOOK_ID, LOOK_AMT_DEFAULT, LOOK_SIZE_DEFAULT, normalizeLookId, isNativeAsciiLook, clampLookAmt, clampLookSize, defaultLookSize} from './materials/lbf-looks.mjs'
 export {REALM_ASCII_RAMP, REALM_EDGE_STROKES, REALM_ASCII_GLYPHS, ASCII_MATERIAL_ROWS, REALM_PRESS_FRAGMENT, pickRealmEdgeStroke}
 
@@ -50,42 +53,6 @@ function inkSheet(cw, ch) {
   const at = ch => cells.findIndex(cell => cell.i === ch.charCodeAt(0) - 32)
   return {texture: t, strokes: new THREE.Vector4(at('|'), at('-'), at('/'), at('\\'))}
 }
-function realmAsciiSheet(cw, ch) {
-  // Multi-row material symbol atlas: 6 material rows x 16 glyphs (12 density ramp + 4 edge strokes)
-  // Supersampled at higher cell resolution so near (1.25x), mid (1.0x), and far (0.68x) depth LODs all render razor-sharp!
-  const cellW = Math.max(8, Math.round(cw * 1.4)), cellH = Math.max(12, Math.round(ch * 1.4))
-  const SS = 3, w = cellW * SS, h = cellH * SS
-  const rows = ASCII_MATERIAL_ROWS
-  const N = REALM_ASCII_GLYPHS.length
-  const R = rows.length
-  const c = document.createElement('canvas'), g = c.getContext('2d', {willReadFrequently: true})
-  c.width = w * N; c.height = h * R
-  g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height)
-  g.fillStyle = '#fff'; g.font = `700 ${Math.round(h * .88)}px Glyph, "JetBrains Mono", monospace`
-  g.textAlign = 'center'; g.textBaseline = 'middle'
-  for (let r = 0; r < R; r++) {
-    const glyphs = rows[r].ramp + rows[r].edges
-    for (let i = 0; i < N; i++) {
-      g.fillText(glyphs[i] ?? ' ', (i + .5) * w, (r + .53) * h, w * .94)
-    }
-  }
-  const from = g.getImageData(0, 0, c.width, c.height).data
-  const data = new Uint8Array(cellW * N * cellH * R)
-  for (let r = 0; r < R; r++) {
-    for (let i = 0; i < N; i++) {
-      for (let y = 0; y < cellH; y++) for (let x = 0; x < cellW; x++) {
-        let a = 0
-        for (let v = 0; v < SS; v++) for (let u = 0; u < SS; u++) {
-          a += from[(((r * cellH + y) * SS + v) * c.width + (i * cellW + x) * SS + u) * 4]
-        }
-        data[(r * cellH + y) * (cellW * N) + i * cellW + x] = Math.min(255, Math.round(a / (SS * SS) * 1.45))
-      }
-    }
-  }
-  const t = new THREE.DataTexture(data, cellW * N, cellH * R, THREE.RedFormat)
-  t.unpackAlignment = 1; t.minFilter = THREE.NearestFilter; t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true
-  return {texture: t, count: N, rampCount: REALM_ASCII_RAMP.length, rows: R}
-}
 /** One row per material, 12 density characters + 4 edge strokes, large and with mipmaps: for characters printed on moving cloth, which turn and shrink with it. */
 function printSheet() {
   const w = 40, h = 64, rows = ASCII_MATERIAL_ROWS, N = REALM_ASCII_GLYPHS.length, R = rows.length
@@ -123,19 +90,25 @@ gl_FragColor=vec4(c/16.*.85+texture2D(t,vUv).rgb*.6,1.);}`, {t: {value: null}, b
 varying vec2 vUv;uniform sampler2D tScene,tTitan,tGlow,tDepth;uniform vec4 uLens;uniform vec2 uRes,uCell;uniform float uTime,uWarp,uHeat,uHaze,uSlow,uFlash,uDomain;uniform vec3 uDomainColor;uniform vec4 uSplit;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+${SCENE_UV}
+// Keep terminal dither and relief direction stable when a driver recompiles
+// its floating-point shader. The pixel grid, unlike interpolated UV, is exact.
+float pixelNoise() {
+  uvec2 p=uvec2(gl_FragCoord.xy);
+  uint k=(p.x*1597334677u)^(p.y*3812015801u);
+  k=(k^(k>>16u))*2246822519u;
+  k=k^(k>>13u);
+  return float(k&16777215u)*(1./16777216.);
+}
 float near1(vec2 p){return uLens.x-uLens.y*textureLod(tDepth,p,0.).r;}
 // Depth alone tells corners from edges: one over the distance is straight along any flat face, so what bends is a corner or an edge.
-float relief(vec2 p){float i0=near1(p);if(i0<uLens.w)return 0.;float d=1./i0,sum=0.,turn=h(p*uRes)*3.1416;
+float relief(vec2 p){float i0=near1(p);if(i0<uLens.w)return 0.;float d=1./i0,sum=0.,turn=pixelNoise()*3.1416;
  for(int i=0;i<${lean ? 3 : 7};i++){float k=(float(i)+.6)/${lean ? 3 : 7}.,a=turn+float(i)*2.4;vec2 o=vec2(cos(a),sin(a))*clamp(uLens.z*i0*k,1.5,${lean ? 40 : 90}.)/uRes;
   float bend=((near1(p+o)+near1(p-o))*.5-i0)*d*d/(.12+k*.5);sum+=clamp(bend,-1.,1.)/(1.+max(0.,abs(bend)-1.5)*.8);}
  return sum/${lean ? 3 : 7}.*(1.-smoothstep(60.,220.,d));}
 vec3 tone(vec3 x){x*=.82;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){
- vec2 mid=vUv-.5,uv=vUv,asp=vec2(uRes.x/uRes.y,1.);float r=length(mid*asp);
- // A cleave: the picture itself is cut and slips along the line.
- if(uSplit.w>.001){float s=dot(mid*asp,uSplit.xy)-uSplit.z;uv+=vec2(-uSplit.y,uSplit.x)/asp*sign(s)*uSplit.w*.05;}
- // Coming down through the air, everything shakes.
- uv+=(vec2(n2(vec2(uTime*31.,3.)),n2(vec2(7.,uTime*29.)))-.5)*.022*uHeat;
+ vec2 mid=vUv-.5,uv=sceneUV(vUv),asp=vec2(uRes.x/uRes.y,1.);float r=length(mid*asp);
  vec4 scSample=texture2D(tScene,uv);
  vec3 c=vec3(0.);float text=0.;
  if(uWarp>.001){for(int i=0;i<10;i++){float k=1.-uWarp*.085*float(i)*(.6+r);c+=texture2D(tScene,.5+(uv-.5)*k).rgb;}c*=.1;}
@@ -159,19 +132,20 @@ void main(){
  c*=1.-smoothstep(.45,1.05,r)*(.42+uSlow*.3);c+=uFlash*vec3(1.,.95,.88);
  c=tone(c);c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));
  float asciiKeep=text>.5?0.:1.;
- gl_FragColor=vec4(c+(h(px)-.5)/180.,asciiKeep);}`,
+ gl_FragColor=vec4(c+(pixelNoise()-.5)/180.,asciiKeep);}`,
   {tScene: {value: scene.texture}, tTitan: {value: titans.texture}, tGlow: {value: (up[0] ?? down[0]).texture}, tAtlas: {value: atlas}, tDepth: {value: scene.depthTexture}, uLens, uRes, uTime, uDomain, uDomainColor, ...look})
   // The last step. Every pixel keeps its own colour; the character of its cell cuts deep into the dark and hardly marks what is lit.
   // In Level 1 Realms (uRealmAscii > 0.5), switches cleanly to screen-space locked high-contrast ASCII mode with true black falloff,
   // per-realm shadow tint, luminance-to-glyph ramp (' .:-=+*#%@') + directional edge strokes ('|-/\'), and subtle color quantization.
   // Titans are characters already (alpha 0) and stay as they are.
-  const realmAsciiState = {enabled: false, cellW: 6, cellH: 9}
+  const realmAsciiState = {enabled: false, cellW: 6, cellH: 9, structuralMix: 1}
   const lookState = {id: DEFAULT_LOOK_ID, amt: LOOK_AMT_DEFAULT, size: LOOK_SIZE_DEFAULT}
   const lookRunner = createMaterialLookRunner(THREE, renderer)
   let lastRatio = 1
   const press = pass(REALM_PRESS_FRAGMENT, {
-    uWarp: look.uWarp,
+    uWarp: look.uWarp, uHeat: look.uHeat, uSplit: look.uSplit,
     tDone: {value: done.texture},
+    tKeep: {value: done.texture},
     tGlow: {value: (up[0] ?? down[0]).texture},
     tInk: {value: null},
     tRealmAtlas: {value: null},
@@ -181,20 +155,55 @@ void main(){
     uRes,
     uInk: {value: new THREE.Vector2()},
     uAsciiCell: {value: new THREE.Vector2(6, 9)},
-    uDepthLod: {value: new THREE.Vector2(14.0, 44.0)},
+    ...pressDefaults(THREE),
     uStroke: {value: null},
     uRealmAscii: {value: 0},
-    uBlackThreshold: {value: 0.045},
-    uContrast: {value: 1.25},
-    uColorQuantize: {value: 12.0},
-    uGlyphCount: {value: REALM_ASCII_RAMP.length},
-    uAtlasTotal: {value: REALM_ASCII_GLYPHS.length},
-    uMaterialRows: {value: ASCII_MATERIAL_ROWS.length},
     uTime,
-    uAtmosFog: {value: 0.42},
-    uShadowTint: {value: new THREE.Color(0x07060c)},
-    uFogColor: {value: new THREE.Color(0x161b33)},
   })
+  // Both variants compile the original press. A zero mix also skips the
+  // geometry pass, integer samplers and atlas allocation on constrained GPUs.
+  let structure, catalog, combined
+  function releaseStructure() {
+    structure?.dispose()
+    catalog?.dispose()
+    combined?.dispose()
+    structure = catalog = combined = null
+  }
+  function prepareStructure(world,camera,foreground) {
+    if (!realmAsciiState.enabled || !realmAsciiState.structuralMix || lookState.id !== 'ascii') {
+      if (structure) releaseStructure()
+      return null
+    }
+    structure ??= createStructure(THREE,renderer)
+    catalog ??= catalogTextures(THREE)
+    const g = structure.render(world,camera,done.width,done.height,true)
+    combined ??= pass(REALM_PRESS_FRAGMENT,{
+      ...press.uniforms,
+      surfaces: {value: g.textures[0]}, coordinates: {value: g.textures[1]},
+      tDepth: {value: g.depthTexture}, tForeground: {value: scene.depthTexture},
+      uHasForeground: {value: false}, uStructuralMix: {value: 1},
+      patterns: {value: catalog.types}, font: {value: catalog.font},
+      rayScale: {value: new THREE.Vector4()}, cloudSemantics: {value: false}, cloudMap: {value: null},
+    }, {defines: {STRUCTURAL_ASCII: 1}})
+    const u = combined.uniforms, p = camera.projectionMatrix.elements
+    u.uHasForeground.value = foreground
+    u.uStructuralMix.value = realmAsciiState.structuralMix
+    u.rayScale.value.set(1/p[0],1/p[5],p[8],p[9])
+    return g
+  }
+  function print(source,into,cloudMap) {
+    if (!isNativeAsciiLook(lookState.id)) {
+      lookRunner.render({id: lookState.id, srcTexture: source, width: done.width, height: done.height,
+        amt: lookState.amt, size: lookState.size, into})
+      return
+    }
+    if (combined) {
+      combined.uniforms.cloudSemantics.value = Boolean(cloudMap)
+      combined.uniforms.cloudMap.value = cloudMap
+    }
+    press.uniforms.tDone.value = source
+    draw(combined ?? press, into)
+  }
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), final), flat = new THREE.Scene(), eye = new THREE.Camera()
   mesh.frustumCulled = false
   flat.add(mesh)
@@ -206,7 +215,7 @@ void main(){
     const ah = Math.max(6, Math.round(realmAsciiState.cellH * ratio))
     const aCell = press.uniforms.uAsciiCell.value
     if (!press.uniforms.tRealmAtlas.value || aCell.x !== aw || aCell.y !== ah) {
-      const sheet = realmAsciiSheet(aw, ah)
+      const sheet = realmAsciiSheet(THREE, aw, ah)
       press.uniforms.tRealmAtlas.value?.dispose()
       press.uniforms.tRealmAtlas.value = sheet.texture
       press.uniforms.uGlyphCount.value = sheet.rampCount
@@ -231,11 +240,13 @@ void main(){
       return {...lookState}
     },
     getLook() { return {...lookState} },
-    setRealmAscii({enabled, shadowTint, fogColor, atmosFog, depthNear, depthFar, blackThreshold, contrast, colorQuantize, cellWidth, cellHeight} = {}) {
+    setRealmAscii({enabled, shadowTint, fogColor, atmosFog, depthNear, depthFar, blackThreshold, contrast, colorQuantize, cellWidth, cellHeight, structuralMix} = {}) {
+      if (Number.isFinite(structuralMix)) realmAsciiState.structuralMix = Math.min(1, Math.max(0, structuralMix))
       if (enabled !== undefined) {
         realmAsciiState.enabled = Boolean(enabled)
         press.uniforms.uRealmAscii.value = realmAsciiState.enabled ? 1 : 0
       }
+      if (structure && (!realmAsciiState.enabled || !realmAsciiState.structuralMix)) releaseStructure()
       if (shadowTint) press.uniforms.uShadowTint.value.set(shadowTint)
       if (fogColor) press.uniforms.uFogColor.value.set(fogColor)
       if (Number.isFinite(atmosFog)) press.uniforms.uAtmosFog.value = Math.max(0, Math.min(1, atmosFog))
@@ -251,6 +262,8 @@ void main(){
     getRealmAscii() {
       return {
         enabled: realmAsciiState.enabled,
+        structuralMix: realmAsciiState.structuralMix,
+        structuralActive: !!combined,
         cellWidth: realmAsciiState.cellW,
         cellHeight: realmAsciiState.cellH,
         blackThreshold: press.uniforms.uBlackThreshold.value,
@@ -269,7 +282,7 @@ void main(){
       down.forEach((t, i) => t.setSize(Math.max(2, w >> i + 1), Math.max(2, h >> i + 1)))
       up.forEach((t, i) => t.setSize(Math.max(2, w >> i + 1), Math.max(2, h >> i + 1)))
     },
-    render(world, monsters, camera, into = null, viewmodel = null) {
+    render(world, monsters, camera, into = null, viewmodel = null, effects = null) {
       renderer.setRenderTarget(scene); renderer.setClearColor(clear, 1); renderer.clear(); renderer.render(world, camera)
       if (viewmodel?.visible && viewmodel.scene && viewmodel.camera) {
         renderer.clearDepth()
@@ -288,20 +301,15 @@ void main(){
       const {near, far} = camera
       uLens.value.set(1 / near, (far - near) / (near * far), camera.projectionMatrix.elements[5] * h0 * .5 * .9, 1 / (far * .98))   // .9 m around each point
       draw(final, done)
-      if (isNativeAsciiLook(lookState.id)) {
-        draw(press, into)
-      } else {
-        lookRunner.render({
-          id: lookState.id,
-          srcTexture: done.texture,
-          width: uRes.value.x,
-          height: uRes.value.y,
-          amt: lookState.amt,
-          size: lookState.size,
-          into,
-        })
-      }
+      // Each layer can request the same world depth and material IDs. Project
+      // Symbols once onto the composited color, before any impact ink.
+      const foreground = Boolean(viewmodel?.visible && viewmodel.scene && viewmodel.camera)
+      const g = prepareStructure(world,camera,foreground)
+      if (effects?.active && effects.apply({world,camera,color:done.texture,print,structure:g,
+        depth:foreground ? null : scene.depthTexture,width:done.width,height:done.height,into})) {
+        renderer.setRenderTarget(into)
+      } else print(done.texture,into,null)
     },
-    dispose() { lookRunner.dispose(); press.uniforms.tInk.value?.dispose(); press.uniforms.tRealmAtlas.value?.dispose(); prints?.texture.dispose(); for (const t of [scene, titans, done, ...down, ...up]) t.dispose(); scene.depthTexture.dispose(); for (const m of [bright, spread, final, press]) m.dispose(); mesh.geometry.dispose() },
+    dispose() { releaseStructure(); lookRunner.dispose(); press.uniforms.tInk.value?.dispose(); press.uniforms.tRealmAtlas.value?.dispose(); prints?.texture.dispose(); for (const t of [scene, titans, done, ...down, ...up]) t.dispose(); scene.depthTexture.dispose(); for (const m of [bright, spread, final, press]) m.dispose(); mesh.geometry.dispose() },
   }
 }

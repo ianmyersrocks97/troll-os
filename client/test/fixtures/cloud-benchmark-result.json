@@ -1,0 +1,286 @@
+{
+  "comparison": "Same static sky, foreground depth, bank placement, density atlas, camera, pass resolutions, shafts and composition. The fullscreen baseline integrates Beer–Lambert extinction with 3D noise in bounded intervals. Timing covers the cloud, shaft and composition passes and excludes world rendering, setup, shader compilation and readback.",
+  "samples": "Alternating variant order, 14 warm-up frames per variant, nine batches of 24 frames per variant. GPU queries are used when available. Fenced wall-clock timing includes CPU submission.",
+  "coverageFields": [
+    "fraction of output pixels with alpha > 25/255",
+    "mean alpha over the whole output"
+  ],
+  "results": [
+    {
+      "view": {
+        "name": "desktop-forward",
+        "width": 1280,
+        "height": 800,
+        "lean": false,
+        "yaw": 0
+      },
+      "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "mode": "GPU elapsed timer query",
+      "timerExtension": true,
+      "perBatch": 24,
+      "repeats": 9,
+      "cloudPass": [
+        743,
+        464
+      ],
+      "shaftPass": [
+        371,
+        232
+      ],
+      "marchSteps": 28,
+      "coverage": {
+        "mesh": [
+          0.167130859375,
+          0.12899705882349236
+        ],
+        "volume": [
+          0.1803720703125,
+          0.12753307674627018
+        ]
+      },
+      "ms": {
+        "mesh": {
+          "min": 0.0295,
+          "median": 0.0296,
+          "max": 0.0364,
+          "batches": [
+            0.0299,
+            0.0297,
+            0.0296,
+            0.0295,
+            0.0364,
+            0.0296,
+            0.0298,
+            0.0296,
+            0.0296
+          ]
+        },
+        "volume": {
+          "min": 0.1419,
+          "median": 0.1434,
+          "max": 0.1688,
+          "batches": [
+            0.1688,
+            0.1429,
+            0.1441,
+            0.1419,
+            0.1432,
+            0.1436,
+            0.1434,
+            0.1428,
+            0.1441
+          ]
+        }
+      },
+      "glError": 0,
+      "speedup": 4.845
+    },
+    {
+      "view": {
+        "name": "desktop-turn",
+        "width": 1280,
+        "height": 800,
+        "lean": false,
+        "yaw": 0.29
+      },
+      "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "mode": "GPU elapsed timer query",
+      "timerExtension": true,
+      "perBatch": 24,
+      "repeats": 9,
+      "cloudPass": [
+        743,
+        464
+      ],
+      "shaftPass": [
+        371,
+        232
+      ],
+      "marchSteps": 28,
+      "coverage": {
+        "mesh": [
+          0.175392578125,
+          0.13922446384797926
+        ],
+        "volume": [
+          0.184984375,
+          0.13544466145825074
+        ]
+      },
+      "ms": {
+        "mesh": {
+          "min": 0.0303,
+          "median": 0.0309,
+          "max": 0.0312,
+          "batches": [
+            0.0303,
+            0.0312,
+            0.031,
+            0.0308,
+            0.0311,
+            0.0308,
+            0.0309,
+            0.0307,
+            0.0309
+          ]
+        },
+        "volume": {
+          "min": 0.1452,
+          "median": 0.1473,
+          "max": 0.1578,
+          "batches": [
+            0.1578,
+            0.1459,
+            0.1453,
+            0.1531,
+            0.1452,
+            0.1538,
+            0.1522,
+            0.1459,
+            0.1473
+          ]
+        }
+      },
+      "glError": 0,
+      "speedup": 4.767
+    },
+    {
+      "view": {
+        "name": "desktop-1080p",
+        "width": 1920,
+        "height": 1080,
+        "lean": false,
+        "yaw": 0
+      },
+      "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "mode": "GPU elapsed timer query",
+      "timerExtension": true,
+      "perBatch": 24,
+      "repeats": 9,
+      "cloudPass": [
+        1114,
+        627
+      ],
+      "shaftPass": [
+        557,
+        313
+      ],
+      "marchSteps": 28,
+      "coverage": {
+        "mesh": [
+          0.164077449845679,
+          0.12648268616851716
+        ],
+        "volume": [
+          0.17864293981481483,
+          0.12636430154619338
+        ]
+      },
+      "ms": {
+        "mesh": {
+          "min": 0.0524,
+          "median": 0.0534,
+          "max": 0.0542,
+          "batches": [
+            0.0524,
+            0.054,
+            0.0534,
+            0.0537,
+            0.0533,
+            0.0542,
+            0.0531,
+            0.0542,
+            0.0532
+          ]
+        },
+        "volume": {
+          "min": 0.2698,
+          "median": 0.2713,
+          "max": 0.2796,
+          "batches": [
+            0.2714,
+            0.2711,
+            0.2796,
+            0.2712,
+            0.2718,
+            0.271,
+            0.2698,
+            0.2713,
+            0.2785
+          ]
+        }
+      },
+      "glError": 0,
+      "speedup": 5.081
+    },
+    {
+      "view": {
+        "name": "lean-forward",
+        "width": 1280,
+        "height": 800,
+        "lean": true,
+        "yaw": 0
+      },
+      "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "mode": "GPU elapsed timer query",
+      "timerExtension": true,
+      "perBatch": 24,
+      "repeats": 9,
+      "cloudPass": [
+        461,
+        288
+      ],
+      "shaftPass": [
+        230,
+        144
+      ],
+      "marchSteps": 16,
+      "coverage": {
+        "mesh": [
+          0.15696484375,
+          0.12310944010415087
+        ],
+        "volume": [
+          0.1670078125,
+          0.12191362591904467
+        ]
+      },
+      "ms": {
+        "mesh": {
+          "min": 0.0182,
+          "median": 0.0189,
+          "max": 0.0195,
+          "batches": [
+            0.0182,
+            0.0186,
+            0.0195,
+            0.0189,
+            0.0193,
+            0.0191,
+            0.0186,
+            0.0186,
+            0.0194
+          ]
+        },
+        "volume": {
+          "min": 0.0433,
+          "median": 0.0442,
+          "max": 0.0587,
+          "batches": [
+            0.0587,
+            0.0446,
+            0.0445,
+            0.0433,
+            0.0435,
+            0.0442,
+            0.0438,
+            0.0436,
+            0.0442
+          ]
+        }
+      },
+      "glError": 0,
+      "speedup": 2.339
+    }
+  ]
+}

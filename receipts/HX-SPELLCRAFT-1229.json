@@ -1,0 +1,214 @@
+{
+  "work_id": "HX-SPELLCRAFT-1229",
+  "lane": "BUILD",
+  "executor": {
+    "builder": "gpt-6.3-astra",
+    "verifier": "Codex review and automated tests",
+    "class": "A"
+  },
+  "disposition": "EXTEND",
+  "status": "PASS",
+  "source_commit": "6a7bd647d913faf3a192dabaa4537f215a3b67aa",
+  "pins_ref": "pins.yaml@921b1f7ce82d524350012bac20f1447350dd7d247f0f61c677f1c82e3f7a3e6e",
+  "changed_paths": [
+    ".gitignore",
+    "client/README.md",
+    "client/src/input/combatTracker.js",
+    "client/src/world/main.js",
+    "client/src/world/panels.js",
+    "client/src/world/realms/ascii-shader.js",
+    "client/src/world/realms/index.js",
+    "client/src/world/sandbox/sky-fight.js",
+    "client/src/world/stage.js",
+    "client/src/world/suite/.gitattributes",
+    "client/src/world/suite/README.md",
+    "client/src/world/suite/camera.js",
+    "client/src/world/suite/cloud-layout.js",
+    "client/src/world/suite/clouds.js",
+    "client/src/world/suite/controls.css",
+    "client/src/world/suite/controls.js",
+    "client/src/world/suite/effects.js",
+    "client/src/world/suite/index.js",
+    "client/src/world/suite/kit-bundled.glsl",
+    "client/src/world/suite/kit.glsl",
+    "client/src/world/suite/lab/main.js",
+    "client/src/world/suite/lab/shell.html",
+    "client/src/world/suite/lab/village.js",
+    "client/src/world/suite/motion.js",
+    "client/src/world/suite/shaders.js",
+    "client/src/world/suite/wizard/architecture.js",
+    "client/src/world/suite/wizard/gestures.js",
+    "client/src/world/suite/wizard/hand.js",
+    "client/src/world/suite/wizard/index.js",
+    "client/src/world/suite/wizard/magic.js",
+    "client/src/world/suite/wizard/targets.js",
+    "client/test/cloud-benchmark.mjs",
+    "client/test/combined-symbols.e2e.mjs",
+    "client/test/fixtures/cloud-benchmark-fixture.js",
+    "client/test/fixtures/cloud-benchmark-result.json",
+    "client/test/fixtures/wizard-camera-e2e-result.json",
+    "client/test/fixtures/wizard-clip-result.json",
+    "client/test/fp25d.browser.test.mjs",
+    "client/test/semantic-suite.test.js",
+    "client/test/spellcraft.e2e.mjs",
+    "client/test/visual-fixture.js",
+    "client/test/visual-suite.gpu.mjs",
+    "client/test/wizard-camera.e2e.mjs",
+    "client/test/wizard-clip.mjs",
+    "client/test/wizard-suite.test.js",
+    "client/tools/build-materials.py",
+    "client/tools/build-spellcraft.mjs",
+    "client/tools/export-village.mjs",
+    "hexgenie-sandbox/runtime/index.html",
+    "hexgenie-sandbox/runtime/src/main.js",
+    "hexgenie-sandbox/runtime/test/smoke.e2e.mjs",
+    "hexgenie-sandbox/runtime/vite.config.js",
+    "receipts/HX-SPELLCRAFT-1229.json",
+    "scaffold/interface/genesis/arena/ascii/families.json",
+    "scaffold/interface/genesis/arena/ascii/glyph.mjs",
+    "scaffold/interface/genesis/arena/ascii/materials.md",
+    "scaffold/interface/genesis/arena/ascii/semantic-catalog.json",
+    "scaffold/interface/genesis/arena/ascii/semantic.mjs",
+    "scaffold/interface/genesis/arena/ascii/sheet.mjs",
+    "scaffold/interface/genesis/arena/ascii/structure.mjs",
+    "scaffold/interface/genesis/arena/blades.mjs",
+    "scaffold/interface/genesis/arena/book.mjs",
+    "scaffold/interface/genesis/arena/build-arena.mjs",
+    "scaffold/interface/genesis/arena/main.mjs",
+    "scaffold/interface/genesis/arena/materials/lbf-looks.mjs",
+    "scaffold/interface/genesis/arena/post.mjs",
+    "scaffold/interface/genesis/arena/realm-ascii-shader.mjs",
+    "scaffold/interface/genesis/arena/world.mjs"
+  ],
+  "artifacts": [
+    {
+      "path": "artifacts/visual-suite/Spellcraft-Web.zip",
+      "sha256": "b8a42342e9d1284b851dc8f84513067ce1a9914ffc0d0498819018d9454d65ee"
+    },
+    {
+      "path": "client/WorldTree.lite.html",
+      "sha256": "385a5480b2199084b62254c72a54a71561a89d7eafaeac20ed722a076032b205"
+    },
+    {
+      "path": "client/Spellcraft.local.html",
+      "sha256": "ed77dff2f695ff5ff0e8805783445752fe3a9c57816bd63869bcbacc5531909a"
+    },
+    {
+      "path": "client/WorldTree.local.html",
+      "sha256": "cafed4750e49d3e262bb09c7f3e9736b027a6e604f00938681088b39fe183398"
+    },
+    {
+      "path": "scaffold/interface/genesis/Arena.local.html",
+      "sha256": "f85793ba7689aed2aef7fd6e31c88d8df421a7a3ae4f95db049a8f132dc4f5b0"
+    },
+    {
+      "path": "scaffold/interface/genesis/arena/ascii/materials.md",
+      "sha256": "6c5a787e4a252d90ca43bf35b3c9c0beb292f6a4dda376e720efdce4070f676a"
+    },
+    {
+      "path": "scaffold/interface/genesis/arena/ascii/semantic-catalog.json",
+      "sha256": "307773322b662106fb59ed99060fb5c17e51f6b3372a7c1b2ee098207fd6b62c"
+    },
+    {
+      "path": "client/test/fixtures/cloud-benchmark-result.json",
+      "sha256": "70d01d007abb2b2683582c3969882b4bc86336bd928770bc742fe4f4f33d2a47"
+    },
+    {
+      "path": "client/test/fixtures/wizard-camera-e2e-result.json",
+      "sha256": "8e201b4e027e342c2a9dfb60296971bbbe056af53da3f403b4f48d5c1c035f89"
+    },
+    {
+      "path": "client/test/fixtures/wizard-clip-result.json",
+      "sha256": "00c66ffc7cf893f05996002157097199a6126743fae597eb663f865011d5bf47"
+    },
+    {
+      "path": "artifacts/visual-suite/ui/hosts.json",
+      "sha256": "7b2410f26a329af82f15280652f69a1a4e38fee54fae58bd95e5eb1fc069af64"
+    },
+    {
+      "path": "artifacts/visual-suite/press-lean/combined.json",
+      "sha256": "32d2d55e481eb0d53cabb3e0166cd2dbb3fbcbd847dd4aba7d0d33cc4dcb6cc0"
+    },
+    {
+      "path": "artifacts/visual-suite/ui/box.json",
+      "sha256": "2d9348e700af5aae7508b8459dee240f9bc47580b850d50429780534c9f327e6"
+    },
+    {
+      "path": "artifacts/visual-suite/press/combined.json",
+      "sha256": "e9a98ea5204c14777eeb4323ac96a26089fff0a67cd4020bb8aca74e2f617bc6"
+    },
+    {
+      "path": "artifacts/visual-suite/native/graphics.json",
+      "sha256": "075160211d5f4ed7b07835eb0db2e030c9561be106b14afd5ca2090181e7f74a"
+    },
+    {
+      "path": "artifacts/visual-suite/software-lean/graphics.json",
+      "sha256": "f4bd9ac2f1564fcff30255bc23386e815db9e2b89e84f3eea3a5d456ff7ad0f1"
+    },
+    {
+      "path": "artifacts/visual-suite/portable/lab-mixed.png",
+      "sha256": "f505d22d82f530aebfece4c28cfc3492360eac9714291cda650eca0c802cb30b"
+    },
+    {
+      "path": "artifacts/visual-suite/portable/tree-settings.png",
+      "sha256": "ab557227e247dd306ca7fd3268adc9d338a33aba1185d7809de94e101e251ce6"
+    },
+    {
+      "path": "artifacts/visual-suite/arena-tests.log",
+      "sha256": "4a83f5d3d0e3c498066872e1a2252abe46a7bec12c0fe0a8df41440a53d8480c"
+    },
+    {
+      "path": "artifacts/visual-suite/client-tests.log",
+      "sha256": "925aa29dc5abdcb1a35f86afb05657c6c55c3d4769151173e7536091f2db666d"
+    },
+    {
+      "path": "artifacts/visual-suite/ability-test-e2e.log",
+      "sha256": "632eeff57f63e25f73351f26d86b51eb435467f81053fd86981e199c0a26105b"
+    }
+  ],
+  "inspect_log": "artifacts/visual-suite/client-tests.log",
+  "routes_used": [
+    "Codex gpt-6.3-astra",
+    "Codex gpt-6.2-sol"
+  ],
+  "usage": {
+    "input_tokens": null,
+    "output_tokens": null,
+    "paid_usd": null,
+    "gpu_minutes": null,
+    "wall_minutes": null
+  },
+  "unknowns": [
+    "input_tokens and output_tokens unavailable across the parent and delegated runs",
+    "paid_usd: subscription (not metered per call)",
+    "gpu_minutes: GPU time was measured for the individual cloud benchmark, not across the work order",
+    "wall_minutes: no isolated per-provider work-order timer, concurrent work with the Unity companion",
+    "Local validation only. No cross-family release certification, physical-camera run or live deployment.",
+    "Android lab built and signed. Device runtime and tracked AR remain unverified because the device session was busy and the alternate emulator could not boot."
+  ],
+  "blocker": null,
+  "next_action": "Review the local Symbols and Spellcraft builds before integrating the branch.",
+  "checks": [
+    "Three offline builds reproduce with --check. 159 client tests, 27 Arena tests and 19 ability runtime tests pass.",
+    "World Tree custom UI, cold reload and all 24 realms. CPU fallback and lightweight modes pass.",
+    "Arcane Arena keyboard, typed cells, classic fallback, masked cutouts, crumble, screen split, warp and exact restoration on a controlled scene.",
+    "300 of 300 material identifiers, world versus authored projection and stationary strokes under relighting on RTX 5070 Ti and SwiftShader.",
+    "Offline lab camera lifecycle and real MediaPipe inference from a supplied video via a virtual camera.",
+    "Mixed alphabets. At 50 percent all 7200 cells chose one whole glyph. A 55 percent setting survived a cold start in the extracted offline build.",
+    "RTX 5070 Ti cloud stage at 1080p measured 0.0534 ms vs 0.2713 ms, 5.081x. The lean 1280 by 800 view measured 2.339x. Excludes the host scene.",
+    "Unity 6 passed 29 tests standalone and 30 with AR Foundation 6.6.2. Unity 2022 with AR Foundation 5.2.0 passed 30. Fresh tarball import and Windows ZIP player passed. Windows device tests ran on D3D11 and D3D12.",
+    "Ability sandbox in development and built under a subpath. All 52 existing spells compiled and legacy casting works after reset."
+  ],
+  "companion": {
+    "branch": "native/visual-suite-1229",
+    "commit": "b52885b1fec176cfc5684cfc03089f41da7f13dd",
+    "scope": "Separate Haunt package and Unity lab. Matching catalog and village exports checked.",
+    "archives": {
+      "online.mominc.haunt.visual-suite-1.0.0.tgz": "a494c40845c2b8d4a457211702cf1cf3713711475c69dc884bce440efe3d33cb",
+      "Spellcraft-Unity-Source.zip": "dadfc8ea79230ced078c1de7466ae3a9d1332b2c739038db04d35e5102c97d7b",
+      "Spellcraft-Windows.zip": "5c1952641c848bf65460cddd4de47293aba8b4fbe4b7a342320ccb70c272cf50",
+      "Spellcraft-Lab.apk": "589267e3a927b149c8155e7b5a00cbe79f5c9d31ece18cc37c42b3f37498f01e"
+    }
+  },
+  "notes": "Generated local HTML and machine-specific logs stay in the worktree. Reproduction commands are in client/src/world/suite/README.md."
+}

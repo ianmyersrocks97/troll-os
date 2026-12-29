@@ -6,6 +6,7 @@ import {HALF, CELLS, EDGE, YARD, POND, LEAF, cityBlocks, meadowBlocks, groundOf}
 import {rng} from './clips.mjs'
 import {NOISE} from './noise.mjs'
 import {INK} from './ink.mjs'
+import {bladePosition} from './blades.mjs'
 export {NOISE}
 
 const CAPACITY = 9000
@@ -96,6 +97,7 @@ diffuseColor.rgb=c;`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat veins=smoothstep(.42,.6,fbm(vAt.xz*1.3+uTime*.05));totalEmissiveRadiance+=uHeat*vHeat*(.35+veins*2.2);')
   }
   const terrain = new THREE.Mesh(land, soil)
+  terrain.userData.surface = 'Short Lawn Turf'
   terrain.receiveShadow = !lean
   place.add(terrain)
 
@@ -126,15 +128,19 @@ diffuseColor.rgb=c;`)
   blade.setAttribute('root', new THREE.InstancedBufferAttribute(root, 4)); blade.setAttribute('tuft', new THREE.InstancedBufferAttribute(tuft, 3))
   const grass = new THREE.Mesh(blade, keep(new THREE.ShaderMaterial({side: THREE.DoubleSide, fog: true,
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {uGrass: {value: new THREE.Color()}, uTip: {value: new THREE.Color()}, uSun: {value: new THREE.Color()}, uTread: {value: Array.from({length: 4}, () => new THREE.Vector4())}}]),
-    vertexShader: 'attribute vec4 root;attribute vec3 tuft;uniform float uTime;uniform vec4 uTread[4];varying float h;varying vec3 k;\n#include <fog_pars_vertex>\n' + NOISE + `
-void main(){h=position.y;k=tuft;float c=cos(tuft.x*6.283),s=sin(tuft.x*6.283);vec3 p=position;p.y*=root.w*.74*smoothstep(.6,2.6,distance(root.xyz,cameraPosition));p.xz=mat2(c,s,-s,c)*p.xz*(.8+tuft.y);
- float gust=vnoise(root.xz*.09+uTime*vec2(.55,.3))*1.5-.4+sin(uTime*2.3+root.x*1.7+root.z)*.12;p.xz+=vec2(.8,.45)*gust*h*h*root.w*.55;
- for(int i=0;i<4;i++){vec2 away=root.xz-uTread[i].xz;float l=length(away);float r=uTread[i].w;if(l<r){float f=(1.-l/r)*h;p.xz+=away/max(l,.01)*f*.8;p.y*=1.-f*.7;}}
- vec4 mvPosition=viewMatrix*vec4(root.xyz+p,1.);gl_Position=projectionMatrix*mvPosition;
+    vertexShader: /* glsl */`
+attribute vec4 root;attribute vec3 tuft;varying float h;varying vec3 k;
+#include <fog_pars_vertex>
+${bladePosition}
+void main(){
+ h=position.y;k=tuft;
+ vec4 mvPosition=viewMatrix*vec4(bladePoint(root,tuft,h),1.);
+ gl_Position=projectionMatrix*mvPosition;
  #include <fog_vertex>
 }`,
     fragmentShader: 'uniform vec3 uGrass,uTip,uSun;varying float h;varying vec3 k;\n#include <fog_pars_fragment>\nvoid main(){vec3 c=mix(uGrass*.5,mix(uGrass*1.5,uTip,k.y*k.y*.55),h);c=mix(c,vec3(.72,.42,.78),step(.965,k.z)*smoothstep(.6,.9,h));c=mix(c,vec3(1.,.8,.45),step(.985,k.z)*smoothstep(.6,.9,h));gl_FragColor=vec4(c*(uSun*.75+.35),1.);\n#include <fog_fragment>\ngl_FragColor.a=0.78;}'})))
   grass.material.uniforms.uTime = uTime
+  grass.userData.arenaBlades = true
   grass.frustumCulled = false
   place.add(grass)
   function rootGrass(x0, z0, x1, z1) {
@@ -200,6 +206,7 @@ if(k==7.){diffuseColor.rgb*=.8+.3*step(.5,fract(uv.x*1.4))*.5;}`)
   }
   const draw = [box, puff].map(shape => {
     const mesh = new THREE.InstancedMesh(shape, dress, CAPACITY)
+    mesh.userData.arenaBlocks = true
     mesh.castShadow = mesh.receiveShadow = !lean
     mesh.frustumCulled = false
     place.add(mesh)
@@ -237,6 +244,7 @@ if(k==7.){diffuseColor.rgb*=.8+.3*step(.5,fract(uv.x*1.4))*.5;}`)
 
   // ---- the mill's sails, the pond, fireflies
   const sails = new THREE.Group(), cloth = tagClarityMaterial(keep(new THREE.MeshStandardMaterial({color: '#d9c7ae', roughness: .9, side: THREE.DoubleSide}))), timber = keep(new THREE.MeshStandardMaterial({color: '#5d4335', roughness: .9}))
+  timber.userData.surface = 'Timber Log Cabin Wall'
   for (let i = 0; i < 4; i++) {
     const arm = new THREE.Group(), spar = new THREE.Mesh(keep(new THREE.BoxGeometry(.18, 6.6, .18)), timber), sheet = new THREE.Mesh(keep(new THREE.PlaneGeometry(1.35, 5, 3, 8)), cloth)
     spar.position.y = 3.3; sheet.position.set(.75, 3.9, .02); sheet.rotation.y = .22
@@ -246,6 +254,7 @@ if(k==7.){diffuseColor.rgb*=.8+.3*step(.5,fract(uv.x*1.4))*.5;}`)
     sails.add(arm)
   }
   const cap = new THREE.Mesh(keep(new THREE.ConeGeometry(3.1, 2.7, 16)), keep(new THREE.MeshStandardMaterial({color: '#59406b', roughness: .8})))
+  cap.userData.surface = 'Wooden Shake Shingles'
   sails.traverse(o => { if (o.isMesh) o.castShadow = !lean })
   cap.castShadow = !lean
   // ---- upgraded living reflecting water shader (Neon Cyberpunk reflections, Time-of-Day Sun/Moon shimmer, concentric ripples & matId=1!)
@@ -307,9 +316,11 @@ void main(){
     }))
   }
   const pond = new THREE.Mesh(keep(new THREE.CircleGeometry(POND.r * 1.12, 56).rotateX(-Math.PI / 2)), makeWaterMat(POND.r * 1.12))
+  pond.userData.surface = 'Calm Lake Ripples'
   pond.position.set(POND.x, -1.35, POND.z)
   // City Reflecting Plaza Basin — shimmering dark-mirror water right inside the City Plaza so you immediately see reflections & ripples!
   const cityBasin = new THREE.Mesh(keep(new THREE.CircleGeometry(10.5, 48).rotateX(-Math.PI / 2)), makeWaterMat(10.5))
+  cityBasin.userData.surface = 'Water Puddle Reflection'
   cityBasin.position.set(-62, 0.05, 0)
   place.add(sails, cap, pond, cityBasin)
 

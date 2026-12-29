@@ -13,8 +13,10 @@ export const EDGE_ASCII_STROKES = REALM_EDGE_STROKES
 export const FULL_REALM_GLYPHS = REALM_ASCII_GLYPHS
 export const LIVE_REALM_PRESS_FRAGMENT = REALM_PRESS_FRAGMENT
 export {pickRealmEdgeStroke}
+export {materials as STRUCTURAL_MATERIALS, matchMaterial, resolveMaterial} from '../../../../scaffold/interface/genesis/arena/ascii/semantic.mjs'
 
 export const DEFAULT_REALM_ASCII_UNIFORMS = Object.freeze({
+  structuralMix: 1,
   cellWidth: 6.0,
   cellHeight: 9.0,
   blackThreshold: 0.045,

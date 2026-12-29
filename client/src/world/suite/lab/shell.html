@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src blob: data:; img-src data: blob:; media-src blob: mediastream:; font-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#152832">
+<title>Spellcraft · HexGenieOS</title>
+<style>
+:root{color-scheme:dark;font:500 13px/1.4 "Segoe UI",Arial,sans-serif;color:#fff8e7;background:#152832}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;overscroll-behavior:none;user-select:none}
+#field{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none;cursor:grab}
+#field:active{cursor:grabbing}
+#sigil{position:fixed;top:max(18px,env(safe-area-inset-top));left:max(22px,env(safe-area-inset-left));display:flex;gap:13px;align-items:center;pointer-events:none;filter:drop-shadow(0 1px 5px #0818248c);color:#fff}
+#sigil::before{content:"";position:absolute;z-index:-1;inset:-45px -65px -38px -105px;background:radial-gradient(ellipse,#0816258f 15%,transparent 69%)}
+#sigil svg{width:47px;height:52px;stroke:#f3d39a;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#sigil strong{display:block;font:normal 29px/1.12 Georgia,serif;letter-spacing:.02em}
+#sigil span{font-size:10px;letter-spacing:.20em;text-transform:uppercase;color:#fff3cf;font-weight:700}
+#hints{position:fixed;bottom:max(26px,env(safe-area-inset-bottom));left:max(24px,env(safe-area-inset-left));text-shadow:0 1px 3px #0b1621,0 0 8px #000,0 0 15px #000d;display:grid;gap:6px;pointer-events:none}
+#hints div{display:flex;gap:8px;align-items:center;font-size:12px}
+#hints kbd{font:500 11px/1.5 ui-monospace,monospace;letter-spacing:.04em;padding:1px 5px;border-radius:4px;background:#101e29bf;border:1px solid #fff3;color:#ffefcc}
+#view{position:fixed;top:max(84px,calc(65px + env(safe-area-inset-top)));left:max(24px,env(safe-area-inset-left));display:inline-flex;align-items:center;gap:7px;background:#11222ecf;border:1px solid #f9edd342;color:#fff6df;font:600 12px/1.5 "Segoe UI",Arial,sans-serif;padding:7px 12px;border-radius:9px;cursor:pointer;touch-action:manipulation}
+#view svg{height:18px;width:18px;stroke:#f6d59a;stroke-width:1.6}
+#view:hover{background:#132d3d}
+#stick{display:none;position:fixed;touch-action:none;bottom:max(130px,calc(118px + env(safe-area-inset-bottom)));left:max(15px,env(safe-area-inset-left));height:92px;width:92px;border:1px solid #ffeac977;background:#0c222c66;border-radius:50%}
+#knob{position:absolute;left:27px;top:27px;height:36px;width:36px;background:radial-gradient(#fff1c7bf 3%,#d1dfd073 54%,#12253548);border-radius:50%;border:1px solid #ffeac99e;pointer-events:none}
+#notice{position:fixed;inset:0;display:grid;place-items:center;align-content:center;background:#11232e;color:#f6d197;gap:12px;text-align:center;z-index:300;padding:8vw;font:22px Georgia,serif}
+#notice svg{width:48px}
+#notice[hidden]{display:none}
+@media(pointer:coarse){#stick{display:block}#hints{display:none}}
+@media(max-width:905px),(max-height:540px){#hints{display:none}}
+@media(max-width:700px),(max-height:570px){
+ #sigil{top:max(11px,env(safe-area-inset-top));left:11px;gap:7px}
+ #sigil strong{font-size:22px}
+ #sigil span{font-size:8px}
+ #sigil svg{width:30px;height:44px}
+ #view{left:12px;top:max(66px,calc(env(safe-area-inset-top) + 53px));font-size:11px;padding:6px 9px}
+}
+@media(max-width:480px){#sigil div{display:none}#view{top:max(15px,env(safe-area-inset-top));left:51px}}
+@media(max-width:354px){#view span{display:none}}
+@media(max-height:450px){#stick{bottom:40px;width:78px;height:78px}#knob{left:20px;top:20px}}
+</style>
+</head>
+<body>
+<canvas id="field" tabindex="0" aria-label="Spellcraft village. Drag to look. Walk with WASD. Press F7 for effects."></canvas>
+<div id="sigil">
+  <svg viewBox="0 0 48 54" fill="none" aria-hidden="true"><path fill="#101f2be0" d="M24 1 46 14v26L24 53 2 40V14Z"/><path d="M24 6v42M6 17l36 20M42 17 6 37" opacity=".46"/><path fill="#283b43" d="m24 8 5 14 11 5-11 5-5 14-5-14-11-5 11-5Z"/><path fill="#fbd993" d="m24 19 3 8-3 8-3-8Z"/></svg>
+  <div><strong>Spellcraft</strong><span>Windmill Hollow</span></div>
+</div>
+<button id="view" title="Change viewpoint · V" aria-label="Change viewpoint" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15m6-12v15"/></svg><span>Overlook</span></button>
+<div id="hints"><div><kbd>W A S D</kbd> Walk</div><div><kbd>Drag</kbd> Look around</div><div><kbd>V</kbd> Change view</div></div>
+<div id="stick" aria-label="Movement joystick"><div id="knob"></div></div>
+<div id="notice" role="status">Opening Windmill Hollow…</div>
+<!--DATA-->
+<script>/*APP*/</script>
+</body></html>

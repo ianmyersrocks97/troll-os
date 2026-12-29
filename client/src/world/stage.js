@@ -85,6 +85,7 @@ void main(){vec3 n=normalize(d);float y=n.y*.5+.5;
   c=mix(c,v,smoothstep(0.,1.,clamp(uDomain*2.2-(1.-n.y)*.6,0.,1.)));}
  gl_FragColor=vec4(c,0.48);}`}))
   sky.renderOrder = -10; sky.frustumCulled = false
+  sky.userData.wizardIgnore = sky.userData.skipStructure = true
   const sun = new THREE.DirectionalLight('#fff2dc', uCelestialMode.value > 0.5 ? 2.45 : 3.35), fill = new THREE.HemisphereLight('#a8d4ff', '#4c4054', uCelestialMode.value > 0.5 ? 1.55 : 2.15)
   sun.position.copy(SUN).multiplyScalar(90); sun.castShadow = !lean
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .05
@@ -134,7 +135,14 @@ export async function createStage({canvas, onFrame, onLost}) {
     const w = Math.max(2, Math.round(innerWidth * ratio)), h = Math.max(2, Math.round(innerHeight * ratio))
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post.resize(w, h, ratio); PRINT.uPrintPx.value = h / 2 / ratio; PRINT.uPrintDev.value = h / 2; titans?.resize(w, h); viewmodel?.resize?.(w / h)
   }
-  const draw = () => { if (view) post.render(view, titans?.scene ?? none, camera, null, viewmodel) }
+  let spellcraft = null
+  function draw() {
+    if (!view) return
+    if (!spellcraft) return post.render(view, titans?.scene ?? none, camera, null, viewmodel)
+    const hands = spellcraft.enabled.build || spellcraft.enabled.spells
+    spellcraft.withCamera(() => post.render(view, titans?.scene ?? none, camera, null,
+      hands ? null : viewmodel, spellcraft.effects))
+  }
   function stepFrame(now, last) {
     const real = Math.min(.1, Math.max(.001, (now - last) / 1000))
     fps += (1 / real - fps) * .05
@@ -171,6 +179,7 @@ export async function createStage({canvas, onFrame, onLost}) {
     show(scene) { view = scene; renderer.shadowMap.needsUpdate = true }, set titans(t) { titans = t; resize() },
     set viewmodel(vm) { viewmodel = vm; if (vm) vm.resize?.(camera.aspect || 16 / 9) },
     get viewmodel() { return viewmodel },
+    set spellcraft(suite) { spellcraft = suite },
     set2dSnapshot() {},
     pick2d() { return null },
     pick2dRealm() { return null },

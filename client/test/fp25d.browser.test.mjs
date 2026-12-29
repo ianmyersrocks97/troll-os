@@ -10,7 +10,7 @@ const litePath = resolve(import.meta.dirname, '..', 'WorldTree.lite.html')
 const fullPath = resolve(import.meta.dirname, '..', 'WorldTree.local.html')
 const liteUrl = pathToFileURL(litePath).href
 const fullUrl = pathToFileURL(fullPath).href
-const shotsDir = 'D:/outputs/fp25d-phone-1226'
+const shotsDir = process.env.FP25D_PROOF || 'D:/outputs/fp25d-phone-1226'
 let browser
 
 before(async () => {
@@ -117,6 +117,8 @@ test('WorldTree.local.html?cpu=1#dev: full world CPU mode, button-specific mouse
   await p.keyboard.press('KeyH')
   await p.waitForTimeout(300)
   assert.equal(await p.evaluate(() => globalThis.dev.stage.viewMode), 'fp25d')
+  assert.equal(await p.evaluate(() => globalThis.dev.suite == null && !document.querySelector('#spellcraft')), true,
+    'the CPU fallback must not instantiate WebGL modules or their controls')
   await p.screenshot({path: `${shotsDir}/full-cpu-fp25d.png`})
 
   // Cycle view mode with KeyO

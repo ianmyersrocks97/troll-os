@@ -1,0 +1,38 @@
+{
+  "model": "MediaPipe Hand Landmarker 0.10.14",
+  "runtime": "Offline Chromium CPU",
+  "crop": 0.43,
+  "fps": 30,
+  "duration": 21.933333,
+  "dimensions": [576, 1024],
+  "counts": {
+    "frames": 658,
+    "detected": 488,
+    "accepted": 488,
+    "summonPose": 13,
+    "pinchPose": 97,
+    "indexPinch": 93,
+    "middlePinch": 4
+  },
+  "longest": {
+    "detected": 251,
+    "summon": 6,
+    "pinch": 58,
+    "loss": 84
+  },
+  "events": [
+    {"type": "charge", "seconds": 3.933},
+    {"type": "flick", "seconds": 4.133},
+    {"type": "summon", "seconds": 8.333},
+    {"type": "charge", "seconds": 9.233},
+    {"type": "tracking-loss-cancel", "seconds": 9.267},
+    {"type": "charge", "seconds": 10.133},
+    {"type": "tracking-loss-cancel", "seconds": 10.467},
+    {"type": "charge", "seconds": 11.233},
+    {"type": "tracking-loss-cancel", "seconds": 11.333},
+    {"type": "charge", "seconds": 16.1},
+    {"type": "flick", "seconds": 17.9}
+  ],
+  "pinchRatio": {"min": 0.087, "p25": 0.313, "median": 0.783},
+  "inferenceMs": {"median": 38.3, "p95": 65.1}
+}
