@@ -1406,6 +1406,20 @@ sys.exit(it.main(sys.argv[1:]))"""
             self.look(got)
         self.assertRegex(got[0]["why"], "STOP was .* in the meantime"); self.assertEqual(list((self.dir / "update").iterdir()), [])
 
+    def test_a_wish_that_slept_through_a_whole_stop_is_not_written_down(self):
+        """The helper hung right after it had asked whether STOP was on."""
+        (self.dir / "backup").mkdir(); (self.dir / "backup/config.json").write_text('{"recovery": {"confirmed": true}}'); wish, real, slept = self.dir / "now-wish", self.door.still, []
+        def still():
+            asked = real()
+            if not slept:
+                slept.append(1); self.stop.press("keys"); self.clear()
+            return asked
+        with mock.patch.object(self.door, "NOW", wish), mock.patch.object(safe, "STATE", self.dir), mock.patch.object(safe, "busy", lambda: None):
+            with mock.patch.object(self.door, "still", still):
+                got = self.door.answer(self.peer, b'{"do": "backup-now"}')
+            self.assertFalse(wish.exists()); self.assertFalse(got["ok"], got)
+            self.assertTrue(self.door.answer(self.peer, b'{"do": "backup-now"}')["ok"]); self.assertTrue(wish.exists(), "and a new one counts")
+
     def test_nothing_begins_under_stop(self):
         self.stop.press("keys"); got = []; self.look(got)
         self.assertIn("STOP is on", got[0]["why"]); self.assertEqual(list((self.dir / "update").iterdir()), [])

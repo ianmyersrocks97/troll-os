@@ -66,7 +66,23 @@ def work(asked, *argv):
     if not safe.no_stop_since(asked):
         print(json.dumps({"ok": False, "why": LATE}), flush=True)
         return 1
+    if argv[0] == "write":
+        return write(*argv[1:])
     os.execvp(argv[0], argv)
+
+
+def write(what, version=""):
+    """In the slice too: a wish that is written down is work that begins."""
+    update, row = safe.part("troll-update"), {"ok": True}
+    try:
+        if what == "now":
+            safe.troll_owner.write(NOW, "")
+        else:
+            update.alone(safe.save, update.APPROVED, {"version": version}, wait=0)
+    except update.No as exc:
+        row = {"ok": False, "why": str(exc)}
+    print(json.dumps(row), flush=True)
+    return 0
 
 
 def tool(name, *args, **kw):
@@ -178,8 +194,7 @@ def backup_now(peer, row):
         raise No("Backups are not set up yet.")
     if (safe.load(safe.STATE / "backup/config.json").get("recovery") or {}).get("confirmed") is not True:
         raise No("First confirm that you have the recovery key on paper.")
-    still()                                              # from here on the wish is meant to outlive a STOP: the backup itself waits for its end
-    safe.troll_owner.write(NOW, "")
+    told(inside("write", "now", timeout=60))                                          # from here on it is meant to outlive a STOP: the backup itself waits for its end
     why = safe.busy()
     try:
         go("troll-backup.service")                       # nobody waits for it here, so nothing is said about it but this
@@ -230,11 +245,7 @@ def update_install(peer, row):
         raise No(update.OFF if not update.switched_on() else "Look for an update first.")
     version = safe.load(update.HOME / "checked.json").get("version")      # from the checked file, never from the caller
     sure(peer, "update", version=version)
-    still()
-    try:
-        update.alone(safe.save, update.APPROVED, {"version": version}, wait=0)
-    except update.No as exc:
-        raise No(str(exc)) from None
+    told(inside("write", "approve", version, timeout=60))
     go("troll-update.service")
     return {}
 

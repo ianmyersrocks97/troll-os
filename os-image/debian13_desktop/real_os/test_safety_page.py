@@ -1,5 +1,7 @@
 """The Safety page and the service behind it (lane S). Needs Linux; no root, no desktop: the window toolkit is a stand-in.
 python3 -B -m unittest test_safety_page"""
+import contextlib
+import io
 import json
 import os
 import socket
@@ -203,13 +205,20 @@ class Service(unittest.TestCase):
         t = tempfile.TemporaryDirectory(prefix="hx-lane-s-"); self.addCleanup(t.cleanup)
         self.dir = Path(t.name)
         self.calls = []
-        for thing, new in ((safe, {"STATE": self.dir, "stopped": lambda: False, "LOCKS": self.dir / "locks", "run": lambda *a, **k: self.calls.append(self.bare(a)) or (0, ""), "ask_stop": lambda word: {"id": "n1", "stopped": False}}),
+        for thing, new in ((safe, {"STATE": self.dir, "stopped": lambda: False, "LOCKS": self.dir / "locks", "run": self.runs, "ask_stop": lambda word: {"id": "n1", "stopped": False}}),
                            (door, {"NOW": self.dir / "backup/now"}), (os, {"fsync": lambda fd: None})):
             p = mock.patch.multiple(thing, **new); p.start(); self.addCleanup(p.stop)
         (self.dir / "backup").mkdir()
         self.peer = MagicMock(uid=os.getuid())
         self.peer.is_owner_here.return_value = True
         self.peer.password.return_value = True
+
+    def runs(self, *argv, **kw):
+        self.calls.append(argv := self.bare(argv)); said = io.StringIO()
+        if argv[0] == "write":
+            with contextlib.redirect_stdout(said):
+                door.write(*argv[1:])
+        return 0, said.getvalue()
 
     def bare(self, argv):
         """What runs in the slice, without the program around it."""
@@ -256,6 +265,8 @@ class Service(unittest.TestCase):
             self.assertIn("proper choice", self.say(do="backup-written", key="x")["why"], "an answer to no question")
         self.assertFalse(door.NOW.exists() or start in self.calls)
         def confirm(*a, **k):
+            if self.bare(a)[0] == "write":
+                return self.runs(*a)
             self.calls.append(self.bare(a) + [k.get("input")])
             config.write_text('{"recovery": {"confirmed": true, "waiting": false}}')
             return 0, '{"ok": true, "name": "Key 1, d", "removing": false}'
