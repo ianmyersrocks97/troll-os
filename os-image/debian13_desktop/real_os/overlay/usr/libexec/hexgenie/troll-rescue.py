@@ -451,6 +451,26 @@ def bring_back(system):
         put_back_from(dev)
 
 
+def which_backup(store):
+    """The one the person chooses, or None. One with a gap is never in the first list, only behind an entry that says so."""
+    good, gaps = store.snapshots(), store.snapshots(backup.PARTIAL)
+    if not good and not gaps:
+        raise Trouble("There is no finished backup in that place.")
+    day = lambda r: r["time"][:16].replace("T", " at ")
+    if good:
+        good = good[:15]
+        n = choose([*map(day, good), *([f"Show the backups in which something is missing. The newest of those is from {day(gaps[0])}"] if gaps else [])],
+                   "Which day? The first one is the newest without a known gap.")
+        if n is None or n < len(good):
+            return n if n is None else good[n]
+    else:
+        print("\nThere is no complete backup in that place. In every one there something is missing.")
+    print("\nSOMETHING IS MISSING in each of these: files that could not be read, or a safe copy of a database that was in use. Such a database may\n"
+          "not open, or may hold a change that was only half done. Everything else in them is there.")
+    n = choose([day(r) for r in gaps[:15]], "Which day? The first one is the newest.")
+    return None if n is None else gaps[n]
+
+
 def put_back_from(dev):
     with files(dev, write=True) as at:
         if settle(at):
@@ -470,19 +490,16 @@ def put_back_from(dev):
             shutil.rmtree(work, ignore_errors=True)
             try:
                 store = backup.Store(found[n], backup.typed_key(getpass.getpass("Recovery key from your paper (nothing shows, dashes do not matter): ")), work)
-                rows = store.snapshots()
-                if not rows:
-                    raise Trouble("There is no finished backup in that place.")
-                n = choose([r["time"][:16].replace("T", " at ") for r in rows[:15]], "Which day? The first one is the newest.")
-                if n is None:
+                row = which_backup(store)
+                if row is None:
                     return
                 replace = backup.in_use(at)
                 if replace and answer("\nThere are already files on this PC. They are moved aside, not deleted, and the backup takes their place.\nType REPLACE to go on: ") != "REPLACE":
                     return print("Stopped. Nothing was changed.")
-                got = backup.restore(store, str(at), rows[n]["id"], replace)
+                got = backup.restore(store, str(at), row["id"], replace)
             finally:
                 shutil.rmtree(work, ignore_errors=True)
-    print("\nEverything from the backup of", got["from"][:10], "is back. Restart the PC and log in with the name and password from that time.\n"
+    print("\nWhat is in the backup of" if backup.PARTIAL in (row.get("tags") or ()) else "\nEverything from the backup of", got["from"][:10], "is back. Restart the PC and log in with the name and password from that time.\n"
           "Then set backups up again in Trollie, under Safety. What was here before is kept in the storage, in", os.path.basename(got["aside"]), ".")
 
 
