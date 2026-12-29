@@ -39,7 +39,7 @@ SPECS = {
     186: ("build a local API|make a database API", "SQLite task service with local ASGI transaction and validation tests. Deployment is separate."),
     187: ("check session authorization|test sign in policy", "Local PyJWT verification of test sessions, expiry and access levels with an ephemeral key. No account management."),
     188: ("create an offline web app|build a PWA", "Generates an installable web folder and versioned offline cache. Hosting and on-device installation remain separate."),
-    189: ("check a container configuration|run a container", "A digest and owner-approved isolated runtime are required to start a container."),
+    189: ("check a container configuration|run a container", "Trollie cannot start containers without an approved isolated runtime and an image pinned by digest. For a local request test, say 'Demo of tool 184'."),
     190: ("prepare a reverse proxy|check a TLS route", "Local Caddy configuration for a .test name with an internal issuer. No certificates installed or proxy started."),
     191: ("stage a static site|prepare a website release", "A local, versioned staging archive and rollback copy. No external deployment."),
     192: ("prepare DNS records|check DNS records", "Generate a test-zone file and check names and TTL. No account or zone changes."),

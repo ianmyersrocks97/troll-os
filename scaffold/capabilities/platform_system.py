@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -231,9 +232,26 @@ def _flows(data, root):
     return report(root, {"bytes": dict(totals), "total": sum(totals.values()), "identifiers_stored": False})
 
 
+def _linux_boundary(root):
+    """Read only the coordinator's own process and mount flags, never host or user files."""
+    from .app_webkit import _confined
+    if sys.platform != "linux":
+        raise Blocked("Run this check on Linux. To check just the interpreter, say 'Check Python isolation'.")
+    try:
+        return {"coordinator_confined": _confined(),
+                "root_mount_read_only": bool(os.statvfs("/").f_flag & os.ST_RDONLY),
+                "job_mount_read_only": bool(os.statvfs(root).f_flag & os.ST_RDONLY)}
+    except InterruptedError:
+        raise
+    except OSError:
+        raise Blocked("The Linux process or mount flags could not be read.") from None
+
+
 def _isolated(data, root):
-    if data != {"check":"isolated-python"}:
+    linux = data == {"check":"linux-isolation"}
+    if not linux and data != {"check":"isolated-python"}:
         raise ValueError("Only the built-in interpreter self-test may be run.")
+    boundary = _linux_boundary(root) if linux else None
     code = ("import sys,json,os; print(json.dumps({'isolated':sys.flags.isolated,'no_site':sys.flags.no_site,"
             "'safe_imports': '' not in sys.path,'empty_working_dir':not os.listdir('.'),'version':list(sys.version_info[:3])}))")
     with tempfile.TemporaryDirectory(dir=root,prefix=".probe-") as folder:
@@ -247,6 +265,8 @@ def _isolated(data, root):
         if proc.returncode:
             raise Blocked("The isolated Python self-test did not start.")
         profile = json.loads(proc.stdout)
+    if linux:
+        profile["linux"] = boundary
     return report(root, profile)
 
 
@@ -378,7 +398,13 @@ def verify(n, data, body, files, root):
         return (body["total"]==sum(row["bytes"] for row in records)==sum(body["bytes"].values())
                 and not body["identifiers_stored"] and set(body["bytes"])<={"stream_in","stream_out","datagram_in","datagram_out"})
     if n==231:
-        return body["isolated"]==body["no_site"]==1 and body["safe_imports"] and body["empty_working_dir"] and body["version"]==list(sys.version_info[:3])
+        if data not in ({"check":"isolated-python"}, {"check":"linux-isolation"}) or files:
+            return False
+        expected = {"isolated":1, "no_site":1, "safe_imports":True, "empty_working_dir":True,
+                    "version":list(sys.version_info[:3])}
+        if data["check"] == "linux-isolation":
+            expected["linux"] = _linux_boundary(root)
+        return tag(body) == tag(expected)
     if n==232:
         return platform_wsl.verify(data,body,files)
     if n==233:

@@ -69,7 +69,7 @@ def matches(n, row):
         return False
     if n == 409:
         title = re.sub("[^a-z0-9]", "", row.get("title", "").lower())
-        return row.get("kind") == "embed" and title in ("nomicembedtextv15", "nomicaiembedtextv15")
+        return row.get("kind") == "embed" and title in ("nomicembedtextv15", "nomicaiembedtextv15", "nomicainomicembedtextv15")
     if row.get("kind") != "chat":
         return False
     if n == 420:
@@ -173,16 +173,20 @@ def _exercise(service, caller, ends, check, n, texts):
         raise Unavailable(NEED[n])
     row = min(eligible, key=lambda r: r["need_mib"])
     where, device = "processor", None
+    auto_fit = False
     if n == 404:
         room, why, before = service._may_use_card()
-        if room < row["need_mib"]:
-            raise Unavailable(why or "This model does not fit on the graphics card while leaving 2 GiB free.")
+        if room <= 0:
+            raise Unavailable(why or NEED[n])
+        auto_fit = room < row["need_mib"]
+        if auto_fit and row["need_mib"] > service.ram() - RAM_LEFT_MIB:
+            raise Unavailable("Close a large app to make room for sharing this model between the processor and graphics card.")
         where, device = "card", before["device"]
     elif row["need_mib"] > service.ram() - RAM_LEFT_MIB:
         raise Unavailable("There isn't enough free memory for this model. Close a large app and try again.")
     check()
     started = time.monotonic()
-    if not service._start({**row, "_trial_slots": slots}, where, device, ends, caller):
+    if not service._start({**row, "_trial_slots": slots, "_trial_auto_fit": auto_fit}, where, device, ends, caller):
         raise Unavailable("The approved model could not start for this test.")
     startup = time.monotonic() - started
     check()
@@ -213,11 +217,11 @@ def _exercise(service, caller, ends, check, n, texts):
             result.update(parameters=row["parameters"], experts=row["experts"])
         if n == 404:
             after = service.card(service.program)
-            if not after or after["device"] != device or after["free_mib"] < 2048 or before["free_mib"] <= after["free_mib"]:
+            if not after or after["device"] != device or after["free_mib"] < 2048 or before["free_mib"] - after["free_mib"] < 256:
                 raise Unavailable("I couldn't measure a graphics memory increase with the 2 GiB reserve intact.")
             result.update(card_free_before_mib=before["free_mib"], card_free_after_mib=after["free_mib"])
     result["residency"] = {"servers": 1, "slots": slots, "rss_bytes": _rss(service), "context_total": 4096,
-                           "gpu_layers": "all" if device else 0}
+                           "gpu_layers": "auto" if auto_fit else "all" if device else 0}
     return result
 
 

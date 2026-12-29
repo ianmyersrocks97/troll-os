@@ -216,8 +216,11 @@ class Keeper:
                 doing = json.loads(self.status.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 doing = {"running": False, "stopped": bool(self.stop_word)}
-            return {"ok": True, "now": doing, "models": [{**{k: r[k] for k in ("id", "name", "size", "sha256", "kind")}, "note": creator_tools.note(r["sha256"]) or RUNS[r["kind"]]}
-                                                         for r in models(self.folder) if r.get("state") == "kept"]}
+            rows = [r for r in models(self.folder) if r.get("state") == "kept"]
+            available = creator_tools.inventory(rows)
+            return {"ok": True, "now": doing, "models": [
+                {**{k: r[k] for k in ("id", "name", "size", "sha256", "kind")},
+                 "note": creator_tools.note(r["sha256"], available) or RUNS[r["kind"]]} for r in rows]}
         if what not in (("take", "kept", "drop") if core else ("add", "remove")):
             raise Refused("The keeper does not do that.")
         if not self.busy.acquire(blocking=False):

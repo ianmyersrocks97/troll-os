@@ -138,7 +138,7 @@ class FilesPanel:
                 self.show.set_label("Use folder")
                 self.show.set_sensitive(not self.selected)
                 self._message("Remove the selected files before choosing a folder." if self.selected else
-                              "Attach a local snapshot of source files in this folder and its subfolders. "
+                              "Attach source and package manifests. Try a technology audit. "
                               "Hidden files, links, dependencies and common credential files are skipped. "
                               "Check for embedded secrets first.\n"
                               "Up to 1,000 files, 512 KiB each and 8 MiB total. Try “Map this codebase”.")

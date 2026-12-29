@@ -307,7 +307,7 @@ def _dictate(engine: str, pcm: bytes) -> str:
         return _windows_result(pcm)
     if engine == private_dictation.ENGINE:
         return _run(["/usr/bin/python3", "-IB", "-m", "scaffold.voice.private_dictation"],
-                    pcm, timeout=40).decode("utf-8").strip()
+                    pcm, timeout=private_dictation.TIMEOUT).decode("utf-8").strip()
     if engine != _LINUX:
         raise SpeechUnavailable("No local speech recognizer is available.")
     # FFmpeg's built-in offline PocketSphinx filter emits text at the end of an utterance.

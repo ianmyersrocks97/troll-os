@@ -192,7 +192,10 @@ class Models:
             code, _ = self._ask("/screen", {"full": self.fullscreen()})
             if code != 200:
                 raise ConnectionError
-        code, said = self._ask("/trials", {"number": number, "texts": texts}, 600, stop=stop)
+        # A comparison starts two models in sequence. The context tests warm
+        # up first and then issue the two real prompts.
+        timeout = 1200 if number in (415, 419, 420) else 600
+        code, said = self._ask("/trials", {"number": number, "texts": texts}, timeout, stop=stop)
         if code != 200:
             raise ValueError(said["error"]["message"])
         return said

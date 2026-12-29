@@ -33,12 +33,12 @@ DAMAGED = "The scout's history was changed or damaged, so no scouted model is tr
 NO_DOOR = ("I cannot search for or download models right now. The AI core has no internet on purpose, and the separate "
            "download service is not running. Everything else keeps working.")
 OFFLINE = "Troll OS is set to offline, so nothing was sent. Everything else keeps working."
-_WORDS = {w: i for i, w in enumerate("one two three four five six seven eight nine ten".split(), 1)}
 _PHRASES = (
+    ("look", r"(?:(?:can|could|would) you )?(?:look for|find|search for) (?:me )?(?:a (?:new )?)?model for (?P<value>[a-z0-9 -]{2,90})"),
     ("look", r"(?:look|search) for (?:new|better) models|find (?:new|better) models"),
     ("found", r"(?:what|which) models did you find|show (?:me )?the models you found"),
     ("why", r"why did you reject (?P<value>.{2,100})"),
-    ("try", r"try (?:number|model) (?P<value>\d{1,3}|" + "|".join(_WORDS) + ")"),
+    ("try", r"try (?:model (?:number )?|number )(?P<value>\d{1,3}|[a-z-]+(?: [a-z]+)?)"),
     ("keep", r"keep it|keep that model"),
     ("remove", r"remove (?:that|the) model"),
 )
@@ -47,12 +47,23 @@ _DESKS: dict[str, "Scout"] = {}   # a plan carries only the place, never a live 
 
 def heard(text):
     """(command, value) for a whole matching sentence, else None. No model is used."""
-    low = re.sub(r"^(?:hey\s+)?(?:trollie|troll os|tee|genie|hive|hexgenie)\b[\s,!.:-]*", "", " ".join(text.split()), flags=re.I)
+    low = re.sub(r"^(?:(?:hey|yo),?\s+)?(?:trollie|troll os|tee|genie|hive|hexgenie)\b[\s,!.:-]*", "", " ".join(text.split()), flags=re.I)
     low = re.sub(r"^please\s+|(?:\s+please)?[\s.!?]*$", "", low, flags=re.I)
     for command, pattern in _PHRASES:
         if match := re.fullmatch(pattern, low, re.I):
-            return command, match.groupdict().get("value")
+            value = match.groupdict().get("value")
+            if command == "try" and not value.isdecimal():
+                try:
+                    _number(value)
+                except ValueError:
+                    return None
+            return command, value
     return None
+
+
+def _number(words):
+    from scaffold.capabilities.media_language import spoken_integer
+    return int(words) if words.isdecimal() else spoken_integer(words)
 
 
 def _now():
@@ -176,7 +187,7 @@ class Scout:
         try:
             entry = self._using().get(need)
             if entry is None:
-                return "None is in use for this. Say “look for new models” to find one."
+                return f'None is in use for this. Say "{needs.search_prompt(need)}" to search, then "What models did you find?"'
             if not (self._has(entry) if entry["check"] == "chat" else intact(self._place("models", entry), entry["files"])):
                 return f"The files of {entry['repo']} are missing or changed, so it is not used. Remove it in the Model Scout and test one again."
         except ActionError as exc:
@@ -311,9 +322,12 @@ class Scout:
         return self.call_door({"asked": True, "do": do, "items": items, "budget": budget}, stop=stop)
 
     # ---- look
-    def look(self, stop=lambda: False, budget=door.MAX_REQUESTS):
+    def look(self, stop=lambda: False, budget=door.MAX_REQUESTS, *, target=None):
         served = self._served(self._using())
-        wanted = [n for n in needs.every() if n.id not in served]
+        available = needs.missing() if target else needs.every()
+        wanted = [n for n in available if n.id not in served and (target is None or n.id == target)]
+        if not wanted:
+            raise ActionError("There is no matching gap to search for. Nothing was sent.")
         searches = list(dict.fromkeys(s for n in wanted for s in n.searches))
         reply = self._ask("search", [dict(words=w, task=t, onnx=o) for w, t, o in searches], stop, budget)
         if not reply["ok"]:
@@ -392,6 +406,7 @@ class Scout:
             chain, (kept, latest) = self.history(), self._kept()
             served = self._served(kept)
             out["in_use"] = [{k: stack[-1][k] for k in ("title", "repo", "licence")} | {
+                "id": need,
                 "size": screen.size(stack[-1]["bytes"]), "connected": need in served,
                 "use": "Connected: this ability uses it." if need in served else
                        self.unusable(need) or "Kept, but not connected: its ability does not use it yet."}
@@ -420,7 +435,7 @@ class Scout:
             if need["id"] in served:
                 continue   # no longer a gap
             why = [r["why"] for r in found["rejected"] if r["need"] == need["id"]] if found else []
-            out["needs"].append({"title": need["title"], "rejected": len(why), "why": max(set(why), key=why.count) if why else "",
+            out["needs"].append({"id": need["id"], "title": need["title"], "rejected": len(why), "why": max(set(why), key=why.count) if why else "",
                                  "found": sum(c["need"] == need["id"] for c in found["candidates"]) if need["id"] in listed and found else None})
         return out
 
@@ -465,10 +480,16 @@ class Scout:
     def _params(self, do, label, **more):
         return {"params": {"do": do, "at": str(self.root), "label": label, **more}}
 
-    def _plan_look(self, _):
+    def _plan_look(self, topic):
+        if topic:
+            need = needs.specialist(topic)
+            if not need or need.id not in connected.CONNECTED:
+                return None
+            if not self.unusable(need.id):
+                return {"say": f"{need.title} already has a working model. No search was made."}
         if self.no_door():
             return {"say": NO_DOOR}
-        return self._params("look", door.LOOK)
+        return self._params("look", door.LOOK, **({"target": need.id} if topic else {}))
 
     def _plan_found(self, _):
         using = self._using()
@@ -497,7 +518,7 @@ class Scout:
 
     def _plan_try(self, number, raw=None):
         found = self.findings()
-        number = _WORDS.get(number.casefold()) or int(number)
+        number = _number(number)
         if not 1 <= number <= len(found["candidates"]):
             return {"say": f"The list has {len(found['candidates'])} models. Choose a number from it."}
         c = found["candidates"][number - 1]
@@ -514,7 +535,7 @@ class Scout:
             + (" Troll OS asks for your password before it downloads." if self.service else "")
             + (f" This deletes {waiting['repo']}, which you tried and did not keep." if waiting else "")
             + door.DETAILS + door.exactly(c["repo"], c["revision"], c["files"])),
-            number=number, yes=door.yes_for(c["repo"], c["revision"], c["files"]), **({"samples": files} if files else {}))
+            number=number, need=c["need"], yes=door.yes_for(c["repo"], c["revision"], c["files"]), **({"samples": files} if files else {}))
 
     def _plan_keep(self, _):
         entry = self._waiting()
@@ -524,13 +545,20 @@ class Scout:
         return self._params("keep", f"Keep {entry['repo']} at revision {entry['revision']} for “{entry['title']}”."
                             + (f" {old['repo']} stays on this device so you can go back." if old else ""), trial=self._digest(entry))
 
+    def _shared(self, kept, entry):
+        """An exact download may serve several trials, including a previous choice."""
+        place = self._place("models", entry)
+        return any(other is not entry and self._place("models", other) == place
+                   for stack in kept.values() for other in stack)
+
     def _plan_remove(self, _):
         kept, latest = self._kept()
         if not latest:
             return {"say": "No model from the scout is in use, so there is nothing to remove."}
         stack = kept[latest[-1]]
         back = f"{stack[-2]['repo']} comes back into use." if len(stack) > 1 else "That ability goes back to having no model."
-        return self._params("remove", f"Remove {stack[-1]['repo']} from “{stack[-1]['title']}” and delete its files. {back}",
+        files = "keep the shared files" if self._shared(kept, stack[-1]) else "delete its files"
+        return self._params("remove", f"Remove {stack[-1]['repo']} from “{stack[-1]['title']}” and {files}. {back}",
                             entry=self._digest(stack[-1]))
 
     # ---- what an approval runs
@@ -549,12 +577,16 @@ class Scout:
 
     def _do_look(self, params, stop):
         self.root.mkdir(parents=True, exist_ok=True)
-        return report(self.look(stop), self._using())
+        return report(self.look(stop, target=params.get("target")), self._using())
 
     def _do_try(self, params, stop):
         found = self.findings()
-        c = next((c for c in found["candidates"] if door.yes_for(c["repo"], c["revision"], c["files"]) == params["yes"]), None)
-        if c is None:
+        # One repository can be proposed for several abilities. Bind both the
+        # approved slot and the trial, as well as the exact downloadable bytes.
+        number = params["number"]
+        c = found["candidates"][number - 1] if 1 <= number <= len(found["candidates"]) else None
+        if (c is None or c["need"] != params.get("need")
+                or door.yes_for(c["repo"], c["revision"], c["files"]) != params["yes"]):
             raise ActionError("The list changed after you said yes, so nothing was downloaded. Look at it again and choose.")
         need = next(n for n in found["needs"] if n["id"] == c["need"])
         from .selected_examples import temporary_samples
@@ -656,8 +688,11 @@ class Scout:
             if not intact(place, entry["files"]):
                 raise ActionError("The tried model's files are missing or changed, so it was not kept. Try it again.")
             home.parent.mkdir(parents=True, exist_ok=True)
-            shutil.rmtree(home, ignore_errors=True)
-            os.replace(place, home)
+            if intact(home, entry["files"]):
+                shutil.rmtree(place, ignore_errors=True)
+            else:
+                shutil.rmtree(home, ignore_errors=True)
+                os.replace(place, home)
         self._write("adopted", **{k: entry[k] for k in ("need", "title", "check", "repo", "revision", "licence", "files", "bytes")},
                     trial=params["trial"])
         use = (f"It is connected: “{entry['title']}” uses it from now on." if entry["need"] in connected.CONNECTED else
@@ -673,12 +708,15 @@ class Scout:
             raise ActionError("The model in use changed after you said yes, so nothing was removed.")
         older, place = kept[entry["need"]][:-1], self._place("models", entry)
         self._write("removed", need=entry["need"], repo=entry["repo"], revision=entry["revision"])
-        if entry["check"] == "chat":
-            if self._has(entry):   # the owner may have removed it in Models already
-                self._settle("drop", entry)
-        elif all(self._place("models", e) != place for e in older):
-            shutil.rmtree(place, ignore_errors=True)
-        return (f"# Removed\n\n{entry['repo']} is out of use and its files are deleted.\n\n"
+        shared = self._shared(kept, entry)
+        if not shared:   # another approved trial or rollback can still depend on these files
+            if entry["check"] == "chat":
+                if self._has(entry):   # the owner may have removed it in Models already
+                    self._settle("drop", entry)
+            else:
+                shutil.rmtree(place, ignore_errors=True)
+        files = "Shared files were kept." if shared else "Its files were removed."
+        return (f"# Removed\n\n{entry['repo']} was removed from {entry['title']}. {files}\n\n"
                 + (f"{older[-1]['repo']} is back in use." if older else f"“{entry['title']}” has no model again."))
 
 

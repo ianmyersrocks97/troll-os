@@ -63,6 +63,20 @@ def test_from_looking_to_putting_it_back(client, site):
     assert "Removed" in approved(client, "remove that model")[1] and site.desk.in_use("HIVE-664") is None
 
 
+def test_all_missing_specialists_have_working_search_hints_in_the_live_coordinator(client, site):
+    from scaffold.scout import connected, needs
+
+    rows = client.get("/api/show/scout", headers=USER).json()["needs"]
+    assert connected.CONNECTED <= {row["id"] for row in rows}
+    for key in connected.CONNECTED:
+        hint = say(client, "How do I use " + key + "?")
+        prompt = needs.search_prompt(key)
+        assert prompt in hint["why_line"] and not hint["requires_approval"]
+        plan = say(client, prompt)
+        assert plan["requires_approval"] and "No model is downloaded" in plan["why_line"]
+    assert not site.requests
+
+
 def test_the_offline_switch_stops_the_approved_search(client, site):
     r = client.post("/api/system/offline-switch", headers=USER, json={"enabled": True})
     assert r.status_code == 200, r.text

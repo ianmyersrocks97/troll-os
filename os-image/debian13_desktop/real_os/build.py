@@ -141,6 +141,18 @@ def stage_reranker(source, vol):
         need(out.stat().st_size == size and sha256_file(out) == digest, "private reranker pin mismatch: " + name)
 
 
+def stage_chat(vol):
+    """Owner-approved private copy only. Import still uses the normal keeper."""
+    need((vol / "owner").is_file() and not (vol / "proof").exists(), "private owner image required")
+    pin = json.loads((HERE.parents[2] / "pins.yaml").read_bytes())["models"]["nanbeige"]
+    source = Path("/mnt/c/hexGenieOS/models/Nanbeige4.3-3B-Q4_K_M.gguf")
+    need(pin["status"] == "ADMITTED" and source.resolve() == source and source.is_file()
+         and source.stat().st_size == pin["size_bytes"], "missing approved Nanbeige chat file")
+    target = vol / source.name
+    shutil.copyfile(source, target)
+    need(sha256_file(target) == pin["sha256"], "private chat model pin mismatch")
+
+
 def stage_dictation(vol):
     """The owner build always takes the one approved snapshot. Never search other caches."""
     need((vol / "owner").is_file() and not (vol / "proof").exists(), "private owner image required")
@@ -225,6 +237,7 @@ def build(proof, owner=False):
             rows[path] = (data, "gesture-lab")
         (vol / "owner").touch()
         stage_dictation(vol)
+        stage_chat(vol)
     if proof:
         rows.update(tree(HERE / "proof"))
         (vol / "proof").touch()

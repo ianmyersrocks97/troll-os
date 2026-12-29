@@ -207,7 +207,7 @@ class NativeIntent:
             if len(data) > {_SPEECH: 700000, _COMPOSE: 44 << 20}.get(path, 8192):
                 raise IntentError("Shorten the request to fit the local planner.")
             headers["Content-Type"] = "application/json"
-        conn = UnixHTTPConnection(COORD_SOCK, timeout=45 if path == _SPEECH else 600 if path == "/api/comp/intent/plan" else 30 if body else 5)  # a big local model first has to load
+        conn = UnixHTTPConnection(COORD_SOCK, timeout=210 if path == _SPEECH else 600 if path == "/api/comp/intent/plan" else 30 if body else 5)  # a big local model first has to load
         try:
             conn.request("POST" if body is not None else "GET", path, body=data, headers=headers)
             resp = conn.getresponse()
@@ -545,7 +545,8 @@ class NativeIntent:
         from http.client import HTTPException
         try:
             report = Result.parse(task, self._profile)
-            if report.name != "code-map.txt" or report.size > 2 << 20:
+            audit = report.name in ("HIVE_Technology_Audit_501-600.md", "technology-search.md")
+            if (not audit and report.name != "code-map.txt") or report.size > 2 << 20:
                 return result
             self.check()
             raw = _download(self, report)
@@ -556,7 +557,7 @@ class NativeIntent:
             self.check()
             return result
         self.check()
-        if not lines or not lines[0].startswith(("Code map   /", "The saved code map was cleared.")):
+        if not lines or (not audit and not lines[0].startswith(("Code map   /", "The saved code map was cleared."))):
             return result
         excerpt = "\n".join(lines[:9])
         if len(lines) > 9 or len(excerpt) > 1100:

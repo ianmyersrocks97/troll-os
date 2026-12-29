@@ -125,18 +125,22 @@ def _scores(weights, tokenizer, settings, checkpoint):
 
     project = _matrix()
     labels = weight("embed_tokens", [tok.token_to_id("no"), tok.token_to_id("yes")])
-    scores = []
-    for ids in rows:
-        x = weight("embed_tokens", ids)
-        n = len(ids)
-        phases = np.outer(np.arange(n, dtype="f"), 1e6 ** (-np.arange(64, dtype="f") / 64))
-        cos, sin = np.cos(phases)[:, None, :], np.sin(phases)[:, None, :]
-        future = np.triu_indices(n, 1)
-        for layer in range(28):
+    # Walk the weights once per layer, keeping each passage's attention separate.
+    # Repeated passes over 1.2 GB can evict earlier layers on a small USB machine.
+    states = [weight("embed_tokens", ids) for ids in rows]
+    for layer in range(28):
+        prefix = f"layers.{layer}."
+        projections = {}
+        for x in states:
+            n = len(x)
+            phases = np.outer(np.arange(n, dtype="f"), 1e6 ** (-np.arange(64, dtype="f") / 64))
+            cos, sin = np.cos(phases)[:, None, :], np.sin(phases)[:, None, :]
+            future = np.triu_indices(n, 1)
             checkpoint()
-            prefix = f"layers.{layer}."
             def linear(y, name):
-                return project(y, weight(prefix + name + "_proj"))
+                if name not in projections:
+                    projections[name] = weight(prefix + name + "_proj")
+                return project(y, projections[name])
             def rotary(y, name):
                 z = linear(y, "self_attn." + name).reshape(n, -1, 128)
                 z = norm(z, weight(prefix + "self_attn." + name + "_norm"))
@@ -156,6 +160,8 @@ def _scores(weights, tokenizer, settings, checkpoint):
             gate = linear(y, "mlp.gate")
             gate *= np.exp(-np.logaddexp(0, -gate))
             x += linear(gate * linear(y, "mlp.up"), "mlp.down")
+    scores = []
+    for x in states:
         no, yes = labels @ norm(x[-1], weight("norm"))
         scores.append(float(np.exp(-np.logaddexp(0, no - yes))))
     return scores
@@ -167,7 +173,7 @@ def rank(settings, stop, limit):
             or any(type(t) is not str or not t.strip() or len(t) > 1000 or any(ord(c) < 32 and c not in "\n\t" for c in t)
                    for t in [settings["query"], *settings["documents"]])):
         raise ValueError("Supply a question and two to sixteen short passages.")
-    deadline = time.monotonic() + min(limit, 180)
+    deadline = time.monotonic() + min(limit, 420)
     def checkpoint():
         if stop():
             raise InterruptedError

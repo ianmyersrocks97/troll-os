@@ -12,9 +12,19 @@ models on a booted image remain NOT_RUN. A code path alone does not prove a work
 | Read text in a picture | Works (Tesseract, processor) | Nothing |
 | Ask about a picture | Linux adapter ready | Add the matching pair in Models and test on a boot |
 | Pictures | Linux adapter ready | Build with HX_SD_CACHE, add a supported model in Models and test on a boot |
-| Read aloud with Kokoro | Private owner build includes the verified Heart pair | Boot and speaker test |
+| Read aloud with Kokoro | Private owner build includes the verified Heart pair | Non-silent WAV verified on two virtual boots. Speaker test pending |
 | Video, music | Blocked | PyTorch add-on and model files |
 | 3D from a photo | Blocked | PyTorch add-on and reviewed loader for the exact private checkpoint |
+
+## Start offline chat in the private owner image
+
+In Ask Trollie open Models and choose **Set up included offline chat**. Review the
+Nanbeige 4.3 3B file and choose Copy. The keeper checks the approved SHA-256
+again. This takes 2.79 GB of personal storage. Removing the kept copy makes
+the setup button available again. The original remains on the system disk.
+Ask "Show an example of tool number 401" to test it. Then try 412, 413,
+415, 419 and 525. Check the outputs individually. Larger model tests need
+their own files. The owner build includes no user login or pre-approved jobs.
 
 ## Set up and test all five through Ask Trollie
 
@@ -23,9 +33,16 @@ The private owner build requires the drawing runtime. Its default `HX_SD_CACHE` 
 libraries and notices, and excludes the server. Without the ZIP, the two drawing tools
 remain unavailable. The vision tools use llama.cpp in the existing desktop build.
 
-On the booted OS open Ask Trollie, Models, Use a model I already have. Select each file
-separately from local storage, check the SHA-256 against `pins.yaml` under
-`media_models`, and approve the copy. The matching uses the hashes the keeper checked,
+On the build PC, run `python tools/troll_model_kit.py qwen gemma4 gemma26 sdxl juggernaut`
+from the repository to list the nine local files and sizes. Omit names to take a smaller set.
+To copy the selected models, add `--copy-to E:\TrollModels`, replacing E with the letter
+of a separate private transfer drive that supports large files. Use a new folder.
+The helper checks the copied bytes against the project pins. It never downloads or
+installs anything. Keep the transfer drive separate from the SSD the installer erases.
+
+On the booted OS open Ask Trollie, Models, Use a model I already have. Select one or more files
+together from local storage, check the SHA-256 against `pins.yaml` under
+`media_models`, and approve each copy separately. The matching uses the hashes the keeper checked,
 so renaming the files has no effect. Keep enough free space in STATE. Work one row at a time
 and remove its files from Models afterwards if space is tight.
 

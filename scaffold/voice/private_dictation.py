@@ -1,10 +1,13 @@
 """Ian's offline small.en pack. Fixed local data and native CPU inference only."""
 import hashlib
+import re
 import stat
 import sys
 from pathlib import Path
 
 ENGINE = "whisper-small.en-cpu"
+# This covers cold USB reads and hashing as well as CPU recognition.
+TIMEOUT = 180
 PACK = Path("/usr/share/hexgenie/models/faster-whisper-small.en")
 RUNTIME = Path("/usr/lib/hexgenie/private-dictation")
 WHEEL = "ctranslate2-4.8.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
@@ -62,9 +65,30 @@ def features(pcm):
     return np.ascontiguousarray(((np.maximum(spec, spec.max() - 8) + 4) / 4)[None], dtype=np.float32)
 
 
+def speech_in(pcm):
+    """Reject steady hum and hiss. Count loud frames even for a short word in a long capture."""
+    import numpy as np
+    frames = len(pcm) // 640
+    if frames < 10:
+        return False
+    x = np.frombuffer(pcm, "<i2", count=frames * 320).reshape(frames, 320).astype(float)
+    level = np.sqrt((x * x).mean(axis=1)) + 1
+    loud = np.partition(level, -5)[-5]
+    return bool(loud >= 40 and loud >= 2 * np.percentile(level, 10))
+
+
+def draft_text(text):
+    # Reject subtitle artifacts, never turn them into a command.
+    if re.fullmatch(r"\s*(?:\[[^\]]*\]|\([^)]*\)|(?:thank you|thanks) for watching[.!]?)\s*", text, re.I):
+        return ""
+    return text.strip()
+
+
 def decode(pcm, directory):
     import ctranslate2 as ct
     from tokenizers import Tokenizer
+    if not speech_in(pcm):
+        return ""
     x = features(pcm)
     if x is None:
         return ""
@@ -77,7 +101,7 @@ def decode(pcm, directory):
                              return_scores=True, return_no_speech_prob=True)
     if result.no_speech_prob >= .6 or result.scores[0] < -1:
         return ""
-    return tokenizer.decode(result.sequences_ids[0], skip_special_tokens=True).strip()
+    return draft_text(tokenizer.decode(result.sequences_ids[0], skip_special_tokens=True))
 
 
 def main():

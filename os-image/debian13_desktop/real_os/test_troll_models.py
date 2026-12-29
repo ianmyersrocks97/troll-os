@@ -65,3 +65,49 @@ class Walls(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_included_nanbeige_visibility(monkeypatch):
+    monkeypatch.syspath_prepend(str(OVERLAY / "usr/libexec/hexgenie"))
+    import troll_models_ui as ui
+    import json
+    pin = json.loads((HERE.parents[2] / "pins.yaml").read_bytes())["models"]["nanbeige"]
+    assert pin["status"] == "ADMITTED" and ui.PRIVATE_CHAT.endswith(pin["filename"])
+    assert pin["sha256"] == ui.CHAT_SHA and ui.CHAT_SHA in (HERE / "builder.sh").read_text(encoding="utf8")
+    row = {"ok": True, "now": {}, "models": []}
+    monkeypatch.setattr(ui.os.path, "isfile", lambda p: p == ui.PRIVATE_CHAT)
+    assert ui.included_chat(row)
+    assert not ui.included_chat(dict(row, now={"stopped": True}))
+    assert not ui.included_chat(dict(row, models=[{"sha256": ui.CHAT_SHA}]))
+    monkeypatch.setattr(ui.os.path, "isfile", lambda p: False)
+    assert not ui.included_chat(row)
+
+
+def test_pick_multiple_models_one_confirmation_per_file(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    monkeypatch.syspath_prepend(str(OVERLAY / "usr/libexec/hexgenie"))
+    import troll_models_ui as ui
+    main, eyes, other = [tmp_path / f"{name}.gguf" for name in ("voice", "reader", "other")]
+    for path in (main, eyes, other):
+        path.write_bytes(path.name.encode())
+    seen, offers, result = [], [], []
+    page = object.__new__(ui.with_models(object))
+    page._intent = SimpleNamespace(closed=SimpleNamespace(is_set=lambda: False))
+    page._models_add = SimpleNamespace(set_sensitive=lambda b: None)
+    page._in_window = lambda fn: fn()
+    page._sure = lambda msg, label: offers.append(msg) or len(offers) == 1
+    page._aside = lambda fn, done: done(fn())
+    page._show_models = result.append
+
+    def keeper(asked, stream, confirm, progress):
+        assert stream.read().decode() == asked["add"]
+        seen.append(asked["add"])
+        yes = confirm({"name": seen[-1], "kind": "chat", "sha256": "0"*64, "size": 5, "note": ""})
+        return {"ok": True} if yes else {"ok": False, "error": "Nothing was copied."}
+    monkeypatch.setattr(ui, "keeper", keeper)
+    page._add_model(main, eyes, other)
+    assert seen == [main.name, eyes.name] and len(offers) == 2
+    assert result == ["Kept 1 of 3. Nothing was copied."]
+    page._sure = lambda *_: True
+    page._add_model(main, eyes)
+    assert result[-1] == "Saved all 2 files."

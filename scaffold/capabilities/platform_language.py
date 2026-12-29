@@ -260,6 +260,8 @@ def _system(raw,names,kinds,authorized):
         return 222, {"pins":pins}
     if not names and re.fullmatch(r"(?:test|check|verify|run) (?:the |my )?(?:local )?(?:python isolation(?: check| test)?|isolated python self[- ]test)",q):
         return 231, {"check":"isolated-python"}
+    if not names and re.fullmatch(r"(?:test|check|verify) (?:the |my )?(?:local )?linux isolation",q):
+        return 231, {"check":"linux-isolation"}
     if not names and re.fullmatch(r"(?:(?:which|what) version of python (?:do i have|am i (?:using|running)|is active)|"
                                   r"what(?:'s| is) (?:my |the )?(?:active |local )?python version|"
                                   r"(?:check|show|inspect|verify) (?:my |the )?(?:active |local )?python (?:runtime|interpreter|version))",q):

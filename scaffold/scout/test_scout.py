@@ -179,6 +179,57 @@ def test_the_needs_are_exactly_the_thirteen_catalog_rows():
     assert needs.missing([{**row, "review_flag": "READY"}]) == []      # nothing is remembered outside the catalog
 
 
+def test_spoken_search_for_each_ability_asks_before_sending_catalog_words(desk, site):
+    assert [n["id"] for n in desk.status()["needs"]] == THIRTEEN
+    for n in needs.missing():
+        prompt = needs.search_prompt(n.id)
+        assert prompt in desk.unusable(n.id)
+        for topic in (n.id, n.title, prompt.removeprefix("Find a model for ")):
+            params = desk.plan(f"Hey Trollie, could you find me a model for {topic}?")["params"]
+            assert params["target"] == n.id and params["label"] == door.LOOK
+    assert desk.plan("Find me a model for a toy train") is None
+    assert desk.plan("Find a model for handwriting and send the results") is None
+    assert not site.requests and not desk.asked
+    site.add("maker/punct", punctuator())
+    do(desk, "find a model for punctuation")
+    need = needs.specialist("punctuation")
+    assert desk.asked[0]["items"] == [dict(words=w, task=t, onnx=o) for w, t, o in need.searches]
+    assert len(desk.status()["needs"]) == len(THIRTEEN)
+    assert {c["need"] for c in desk.findings()["candidates"]} == {need.id}
+    assert all("/resolve/" not in request.full_url for request in site.requests)
+
+
+def test_same_revision_for_two_abilities_does_not_switch_trial(desk, site, monkeypatch):
+    looked(desk, site)
+    found = desk.findings()
+    [candidate] = found["candidates"]
+    found["candidates"].insert(0, dict(candidate, need="HIVE-668"))
+    monkeypatch.setattr(desk, "findings", lambda: found)
+    params = desk.plan("Try number two")["params"]
+    assert params["need"] == "HIVE-664"
+    monkeypatch.setattr(desk, "_try_candidate", lambda n, *_: n["id"])
+    assert desk._do_try(params, lambda: False) == "HIVE-664"
+    found["candidates"].reverse()
+    with pytest.raises(ActionError, match="list changed"):
+        desk._do_try(params, lambda: False)
+
+
+def test_shared_model_survives_removing_one_ability(desk, site):
+    looked(desk, site)
+    do(desk, "try number one")
+    do(desk, "keep it")
+    entry = desk.in_use("HIVE-664")
+    # Simulate an independently adopted second use of exactly the same files.
+    desk._write("adopted", need="HIVE-668", title="Other", check="names",
+                **{k: entry[k] for k in ("repo", "revision", "licence", "files", "bytes")})
+    assert "keep the shared files" in desk.plan("remove that model")["params"]["label"]
+    assert "Shared files were kept" in do(desk, "remove that model")
+    assert desk.in_use("HIVE-668") is None and desk.unusable("HIVE-664") is None
+    assert "already has" in desk.plan("find a model for punctuation")["say"]
+    do(desk, "remove that model")
+    assert not desk._place("models", entry).exists()
+
+
 def test_a_model_in_use_is_a_need_only_when_its_own_runs_go_badly():
     current = next(iter(needs.in_use().values()))
     rows = [{"tool": current, "result": "error" if i < 5 else "ok", "run_ms": 10} for i in range(12)]
@@ -666,6 +717,8 @@ def test_the_core_opens_no_connection_itself():
     ("Look for new models", ("look", None)), ("Troll OS, keep it", ("keep", None)), ("hey trollie, what models did you find?", ("found", None)),
     ("why did you reject org/Name-1.5?", ("why", "org/Name-1.5")), ("try number 2", ("try", "2")), ("Try number two.", ("try", "two")),
     ("keep it", ("keep", None)), ("please remove that model", ("remove", None)), ("keep it red", None), ("remove that model rose", None),
+    ("Hey, Trollie, try model number twenty-three.", ("try", "twenty-three")),
+    ("try number eleven", ("try", "eleven")), ("try number two three", None), ("try model airplane", None),
     ("make a model of a car", None), ("stop", None)])
 def test_what_it_hears(text, want):
     assert scout.heard(text) == want

@@ -168,3 +168,52 @@ def test_old_record_rechecks_real_header(monkeypatch, tmp_path):
     assert "parameters" not in row and calls == [b"old file"]
     f.unlink()
     assert not trials.matches(402, next(trials.trial_models(tmp_path)))
+
+
+def test_shared_cpu_gpu_checks_ram_reserve_and_measured_use(installed, monkeypatch, tmp_path):
+    s, rows = installed
+    rows[3]["need_mib"] = 17671  # larger than the allowance on the graphics card
+    d = inference._example(404, tmp_path)
+    with pytest.raises(Blocked, match="sharing"):
+        inference._run(404, d, tmp_path)
+    assert not s.starts
+    s.ram = lambda: 32768
+    result = inference._run(404, d, tmp_path)
+    assert inference.load(tmp_path, result["files"][0])["residency"]["gpu_layers"] == "auto"
+    assert inference._verify(404, d, result, tmp_path)
+    # A little drift in other programs' GPU memory is not an offload.
+    s.card = lambda _: {"free_mib": 3001, "device": "Vulkan0"}
+    with pytest.raises(Blocked, match="memory increase"):
+        inference._run(404, d, tmp_path)
+
+
+def test_auto_placement_uses_the_fit_budget_without_forcing_layers(tmp_path, monkeypatch):
+    seen = []
+    s = service.Service(tmp_path, tmp_path, 1)
+    monkeypatch.setattr(service, "gone", lambda _: False)
+    def launch(cmd, **kwargs):
+        seen.extend(cmd)
+        return SimpleNamespace(poll=lambda: None)
+    monkeypatch.setattr(service.subprocess, "Popen", launch)
+    monkeypatch.setattr(service, "_Http", lambda *a: SimpleNamespace(
+        request=lambda *args: None, getresponse=lambda: SimpleNamespace(status=200), close=lambda: None))
+    assert s._start(model(file="local.gguf", _trial_slots=1, _trial_auto_fit=True), "card", "Vulkan0", s.ends, None)
+    assert "-ngl" not in seen and seen[seen.index("--fit") + 1] == "on"
+    assert seen[seen.index("--fit-ctx") + 1] == "4096"
+    assert seen[seen.index("--fit-target") + 1] == "2048"
+
+
+@pytest.mark.parametrize("n, seconds", [(401, 600), (415, 1200), (419, 1200), (420, 1200)])
+def test_trial_time_accounts_for_sequential_loads(n, seconds, monkeypatch):
+    m = desk.Models("unused")
+    def ask(path, body, timeout, stop):
+        assert path == "/trials" and not stop() and timeout == seconds
+        return 200, {"ok": True}
+    monkeypatch.setattr(m, "_ask", ask)
+    assert m.measure(n, ["hi"], lambda: False)["ok"]
+
+
+def test_nomic_publisher_title_does_not_allow_other_models():
+    assert trials.matches(409, model(kind="embed", title="nomic-ai/nomic-embed-text-v1.5"))
+    assert not trials.matches(409, model(kind="embed", title="nomic-ai/nomic-embed-text-v1"))
+    assert not trials.matches(409, model(kind="chat", title="nomic-ai/nomic-embed-text-v1.5"))

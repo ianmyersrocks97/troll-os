@@ -92,16 +92,23 @@ def test_settings_are_bounded(extra):
         tools.settings(SDXL, {"prompt": "an apple", **extra})
 
 
-def test_no_raw_prompts_or_paths_in_command_and_cleanup(tmp_path, monkeypatch):
+@pytest.mark.parametrize("gpu", [False, True])
+def test_no_raw_prompts_or_paths_in_command_and_cleanup(tmp_path, monkeypatch, gpu):
     from types import SimpleNamespace
     models = service.Service(tmp_path, tmp_path, 1, ram=lambda: 30000)
     monkeypatch.setattr(service, "models", lambda folder: rows(SDXL))
     monkeypatch.setattr(tools, "SD", Path(os.sys.executable))
-    monkeypatch.setattr(models, "_may_use_card", lambda: (0, "OBS", None))
+    placement = (12800, "", {"device": "Vulkan0", "name": "card"}) if gpu else (0, "OBS", None)
+    monkeypatch.setattr(models, "_may_use_card", lambda: placement)
     seen = []
 
     def fake(words, **kw):
-        assert "private example" not in str(words) and words[words.index("--backend")+1] == "cpu"
+        assert "private example" not in str(words)
+        assert words[words.index("--backend")+1] == ("vulkan0" if gpu else "cpu")
+        if gpu:
+            assert float(words[words.index("--max-vram")+1]) == 12.5
+        else:
+            assert "--max-vram" not in words
         assert Path(words[words.index("--prompt-file")+1]).read_text() == "private example"
         path = Path(words[words.index("--output")+1])
         seen.append(path)
@@ -187,3 +194,16 @@ def test_removed_pair_returns_a_specific_service_error(tmp_path):
     model = service.Service(tmp_path, tmp_path, 0)
     with pytest.raises(tools.Unavailable, match="mmproj"):
         model._ready("vision", QWEN, model.ends, None)
+
+
+def test_model_page_reflects_the_pair_and_drawing_runtime(monkeypatch):
+    main, eyes = rows()
+    assert "matching mmproj" in tools.note(main["sha256"], tools.inventory([main]))
+    assert "matching model" in tools.note(eyes["sha256"], tools.inventory([eyes]))
+    for r in (main, eyes):
+        assert "Both files" in tools.note(r["sha256"], tools.inventory([main, eyes]))
+    art, = rows(SDXL)
+    monkeypatch.setattr(tools, "SD", Path(__file__).with_name("missing-program"))
+    assert "needs" in tools.note(art["sha256"], tools.inventory([art]))
+    monkeypatch.setattr(tools, "SD", Path(os.sys.executable))
+    assert "Drawing files" in tools.note(art["sha256"], tools.inventory([art]))

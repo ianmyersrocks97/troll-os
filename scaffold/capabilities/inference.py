@@ -394,13 +394,15 @@ def _verify(n,d,result,root):
             low, high = CLASSES[n]
             require(low * 10**9 <= body["parameters"] <= high * 10**9)
             if n == 404:
-                require(body["experts"] == 0 and body["card_free_before_mib"] > body["card_free_after_mib"] >= 2048)
+                require(body["experts"] == 0 and body["card_free_after_mib"] >= 2048
+                        and body["card_free_before_mib"] - body["card_free_after_mib"] >= 256)
     if n in _LIVE or os.name != "nt" and n in (402, 403, 404):
         residency = body["residency"]
         if os.name == "nt" or n not in (402, 403, 404, 412):
             require(body["model"] == _MODEL)
         require(residency["rss_bytes"] > 0 and residency["servers"] == 1
-                and residency["gpu_layers"] == ("all" if n == 404 else 0) and residency["context_total"] == 4096)
+                and (residency["gpu_layers"] in ("all", "auto") if n == 404 else residency["gpu_layers"] == 0)
+                and residency["context_total"] == 4096)
         if n in (415,419):
             answers = body["answers"]
             require(len(answers) == residency["slots"] == 2 and body["memory_before"]["rss_bytes"]>0)

@@ -218,10 +218,18 @@ class Service:
             extra = ["--mmproj", row["projector"], "--reasoning", "off"]
             if where == "processor":
                 extra.append("--no-mmproj-offload")
+        placement = ["--device", "none"]
+        if where == "card":
+            placement = ["--device", device, "-ngl", "all", "-fit", "off"]
+            if row.get("_trial_auto_fit"):
+                # Let llama.cpp select the layers, keeping the context and
+                # the graphics reserve. Do not force all layers onto the card.
+                from scaffold.v4_governance.vram_broker import WATERMARK_MIB
+                placement = ["--device", device, "--fit", "on", "--fit-target", str(WATERMARK_MIB), "--fit-ctx", "4096"]
         words = [self.program, "--host", str(sock), "-m", row["file"], "--alias", row["id"], "--offline", "--no-ui", "--no-slots",
                  "-c", "4096", "-np", str(row.get("_trial_slots", 1)), "--cache-ram", "0", "-lv", "1",
                  "-t", str(max(1, (os.cpu_count() or 2) // 2)), "--poll", "0",   # half the threads and no spinning: the PC stays usable
-                 *(["--device", device, "-ngl", "all", "-fit", "off"] if where == "card" else ["--device", "none"]), *extra]
+                 *placement, *extra]
         with self.lock:
             self._check(ends)
             sock.unlink(missing_ok=True)

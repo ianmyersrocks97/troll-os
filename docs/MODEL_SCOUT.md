@@ -4,6 +4,23 @@ The scout reads the ability list for rows that say they need an AI model, looks 
 huggingface.co, rejects unsuitable ones by fixed rules, and offers at most three per need. No model was
 downloaded or run for the first report; one trial followed (see Limits). "Found" does not mean "works".
 
+## Scout a project without downloading models
+
+Use **Add files** to select a Code folder under Downloads/HIVE or a project ZIP.
+Say **Run a technology audit** or **What tools can we reuse here?** Review
+the selected and skipped counts before approving. Results contains the Markdown
+report for the 100 operations in the supplied historical 501 to 600 search map.
+Those numbers refer to that document. The current catalog can assign other
+numbers to the same operations. For a named search try **Scout this project
+for SQLite**. This lists matching file locations without quoting the source.
+
+The scan reads the selected UTF-8 source and supported package manifests offline.
+It does not execute the project, import code, load weights, or replace a saved
+code map. Keep snapshots under 1,000 files, 512 KiB each and 8 MiB total.
+Remove secrets before selecting a project. The filter is a precaution. Hidden
+folders, dependency trees and many configuration files are excluded.
+A static match needs a runtime test on the same revision before it is verified.
+
 ## What to say
 
 | Say or type | What happens |

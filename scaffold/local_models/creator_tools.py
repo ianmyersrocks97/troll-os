@@ -32,13 +32,17 @@ ART = {
 }
 
 
-def note(digest):
+def note(digest, available=None):
     for engine, (model, projector) in PAIRS.items():
         if digest in (model, projector):
+            if available is not None and not available[engine]:
+                return f"Both files are here. Ask {engine} about an attached picture."
             need = "matching mmproj" if digest == model else "matching model"
             return f"Use with the {need} in Models to ask {engine} about pictures."
     for engine, model in ART.items():
         if digest == model:
+            if available is not None:
+                return available[engine] or f"Drawing files are here. Ask {engine} to draw a picture."
             return f"Draw with {engine} on a Troll OS image with the picture program."
 
 
@@ -144,6 +148,9 @@ def draw(service, engine, args, caller, ends):
         command = [str(SD), "--model", row["file"], "--backend", device, "--params-backend", device,
                    "--threads", str(max(1, (os.cpu_count() or 2) // 2)), "--prompt-file", str(root / "prompt"),
                    "--negative-prompt-file", str(root / "negative"), "--output", str(output)]
+        if gpu:
+            # The budget is the broker's allowance after its graphics reserve.
+            command.extend(["--max-vram", f"{room / 1024:.6f}"])
         for name in ("width", "height", "steps", "seed"):
             command.extend(["--" + name, str(args[name])])
         with service.lock:

@@ -17,7 +17,7 @@ from scaffold.capabilities.capture_policy import require_capture, screen_input
 from scaffold.capabilities.core import Blocked, RecoveryRequired, confined
 from scaffold.capabilities.execution import CheckFailed, deliver, execute, stopped
 from scaffold.capabilities.operations import OPERATIONS, example_requirement, get_tool, unavailable
-from scaffold.creative.design import ActionBlocked, ActionError
+from scaffold.creative.design import ActionBlocked, ActionError, RequestHint
 from .conversational import date_range, number_request, qr_payload, request_words, spoken_numbers, without_aside
 
 HANDSFREE_LEVEL = "H1"
@@ -395,7 +395,35 @@ _SETUP = {
     "livestreaming": 345, "vr": 364, "my headset": 364, "online multiplayer": 366,
     "multiplayer": 366, "pairing my phone": 612, "pairing my android": 612,
     "offline android": 613, "offline android tasks": 613,
+    "android emulator": 206, "3d printer": 273, "video conferencing": 341,
+    "video meetings": 341, "virtual reality": 364, "android pairing": 612,
 }
+
+
+# Only complete, unambiguous requests. A live job must never silently become
+# a demo, and an attached file, command or URL cannot extend this vocabulary.
+_EXTERNAL_REQUESTS = {
+    189: r"(?:start|run|launch|fire up) (?:a |my |the )?(?:docker |podman )?container",
+    206: r"(?:start|run|launch|open|fire up) (?:an |my |the )?android emulator",
+    232: r"(?:open|start|run) (?:wsl(?: ?2)?|linux (?:on|inside) windows)",
+    273: r"(?:start|run) (?:my |the |a )?3[ -]?d print|(?:use|operate) (?:my |the |a )?3[ -]?d printer",
+    341: r"(?:join|connect to) (?:my |the |a )?(?:video call|video meeting|video conference|zoom (?:meeting|call)|google meet)",
+    345: r"(?:start|broadcast) (?:my |the |a )?live ?stream|(?:go live|start streaming) on (?:twitch|youtube|a streaming platform)",
+    364: r"(?:play|launch|start) (?:my |a )?(?:vr|virtual reality) game|play (?:in )?vr",
+    366: r"(?:join|play) (?:an |my )?online (?:multiplayer )?game|play (?:online multiplayer|multiplayer online)",
+    612: r"(?:pair|link|hook up) (?:my |an )?(?:android(?: phone| client)?|phone)(?: (?:to|with) (?:trollie|troll os))?",
+    613: r"run (?:a |an |my |the )?offline (?:android task|task on (?:my )?android(?: phone)?)",
+}
+
+
+def _external_help(words):
+    topic = re.sub(r"^(?:can i|how (?:can|do) i|what do i need to) ", "", words)
+    for number, pattern in _EXTERNAL_REQUESTS.items():
+        if re.fullmatch(pattern, topic):
+            key = f"HIVE-{number:03d}"
+            if key in OPERATIONS and (reason := unavailable(OPERATIONS[key])):
+                return f"{key} - {_rows()[key]['capability']}. {reason}"
+    return None
 
 
 def setup_help(words):
@@ -436,7 +464,7 @@ def example_help(text):
         return ("Try “What is six times four?” or “Sketch a purple rose”. "
                 "Say “Show me demos for photos” to find tools, or “How do I use tool number twelve?”. "
                 "Choose Add files and a code folder to try “Map this codebase”.")
-    if answer := setup_help(words):
+    if answer := _external_help(words) or setup_help(words):
         return answer
     query = re.fullmatch(r"(?:(?:show me|list|find) (?:demos|examples) (?:for|about|of)|"
                          r"how (?:do|can) i use|what can you do with) (.{1,160})", words)
@@ -547,7 +575,7 @@ def _operation(key, example, args, files):
             raise ActionError(f"{key} is not ready:{flag.partition(':')[2]}")
         raise ActionError("That operation is unavailable in this installation.")
     if reason := unavailable(OPERATIONS[key]):
-        raise ActionError(f"{key} is unavailable. {reason}")
+        raise RequestHint(f"{key} is unavailable. {reason}")
     if example and (requirement := example_requirement(OPERATIONS[key])):
         raise ActionError(f"{key} example is unavailable. {requirement}")
     if key in ("HIVE-332", "HIVE-408") and files and (args or {}).get("consent") is not True:
@@ -575,6 +603,8 @@ def describe(p):
         parts.append("Limited scope")
     # Never display free text, filenames, prompt excerpts or untrusted field values here.
     args = p["arguments"] or {}
+    if tool.number == 231 and args.get("check") == "linux-isolation":
+        parts.append("Check Linux process isolation and read-only mount flags. No WSL session.")
     if args.get("capture_consent") is True:
         parts.append("Screen capture permission confirmed")
     if tool.number == 242:

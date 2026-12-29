@@ -44,7 +44,7 @@ def available():
         return False
 
 
-def unpack(files, *, with_counts=False):
+def unpack(files, *, with_counts=False, technology=False):
     """Read bytes only. Never extract ZIP member paths or trust the declared size."""
     result, seen = {}, set()
     total = skipped = 0
@@ -63,7 +63,7 @@ def unpack(files, *, with_counts=False):
         total += len(data)
         if total > scope.MAX_BYTES or len(data) > scope.MAX_FILE:
             raise ActionError(_LIMIT)
-        if not scope.allowed_path(name) or not scope.safe_source(data):
+        if not scope.allowed_path(name, technology=technology) or not scope.safe_source(data):
             skipped += 1
             return
         if len(result) >= scope.MAX_FILES:
@@ -81,7 +81,10 @@ def unpack(files, *, with_counts=False):
             with zipfile.ZipFile(io.BytesIO(data)) as z:
                 if len(z.filelist) > 12000:
                     raise ActionError(_LIMIT)
-                for entry in z.filelist:
+                entries = z.filelist
+                if technology:
+                    entries = sorted(entries, key=lambda e: not scope.allowed_path(e.filename))
+                for entry in entries:
                     mode = stat.S_IFMT(entry.external_attr >> 16)
                     if (entry.orig_filename != entry.filename or "\\" in entry.filename
                             or entry.flag_bits & 1 or entry.compress_type not in (0, 8)):
@@ -93,7 +96,13 @@ def unpack(files, *, with_counts=False):
                         continue
                     if mode not in (0, stat.S_IFREG):
                         raise ActionError(_INVALID)
-                    if not scope.allowed_path(entry.filename):
+                    if not scope.allowed_path(entry.filename, technology=technology):
+                        reserve(entry.filename)
+                        skipped += 1
+                        continue
+                    if (technology and not scope.allowed_path(entry.filename)
+                            and (entry.file_size > scope.MAX_FILE or total + entry.file_size > scope.MAX_BYTES
+                                 or len(result) >= scope.MAX_FILES)):
                         reserve(entry.filename)
                         skipped += 1
                         continue
@@ -265,14 +274,63 @@ def _in_source(term, raw):
                for name in set(re.findall(r"[\w$]+", data.decode("utf-8"))))
 
 
+_SCOUT_TERM = re.compile(
+    r"scout (?:this|my|the) (?:codebase|project|repo|folder|code) for "
+    r"([a-z0-9][a-z0-9_.+#-]*(?: [a-z0-9][a-z0-9_.+#-]*){0,5})", re.I)
+
+
+def _technology_search(files, term, stop, skipped):
+    """Literal technology search with bounded citations and no source excerpts."""
+    from scaffold.scout.technology import _kind
+    # Normalize spoken names without letting user text become an expression.
+    def words(value):
+        return re.sub(r"[_. -]+", " ", value.casefold())
+
+    needle = words(term)
+    entries, total = [], 0
+    for path, data in sorted(files.items()):
+        _check(stop)
+        kind = _kind(path.casefold()) or "reference"
+        for line, raw in enumerate(data.decode("utf8").splitlines(), 1):
+            if line % 256 == 0:
+                _check(stop)
+            if needle in words(raw):
+                total += 1
+                if len(entries) < 200:
+                    entries.append(f"- {kind} " + chr(96) + f"{path}:{line}" + chr(96))
+    return "\n".join(["# Technology Scout", "",
+        f"{total} matching lines in {len(files)} selected files. {skipped} skipped.",
+        "Showing up to 200 locations. These are text matches only. Installation, execution and wiring are unverified.",
+        "", *entries, ""])
+
+
+_AUDIT = re.compile(
+    r"(?:(?:run |do |start )?(?:a |the )?(?:technology|tech|dependency) (?:audit|scan|search)(?: (?:on|of|for) (?:this|my|the) (?:project|repo|codebase|folder))?"
+    r"|(?:scan|audit|check|scout|search) (?:this|my|the) (?:codebase|project|folder|repo|code) for (?:technologies|technology|tools|libraries|reusable (?:tools|code|adapters)|dependencies)"
+    r"|what (?:tools|libraries|technologies|dependencies) (?:does (?:this|my|the) (?:project|repo|codebase) use|can (?:i|we) reuse (?:here|in this project)))", re.I)
+
+
 def prepare(text, body, *, code_match=None, claimed=None):
     from .conversational import without_aside
     from .operation_intent import attachments
     s = " ".join(without_aside(text).strip(" .?!").split())
     mode = term = ""
     raw = body.get("input_files")
+    audit = _AUDIT.fullmatch(s)
+    search = _SCOUT_TERM.fullmatch(s) if not audit else None
+    if audit or (search and len(search[1]) <= 72 and not re.search(r"\b(?:and|then|or|instead|but)\b", search[1], re.I)):
+        if not raw:
+            raise RequestHint("Choose Add files and a Code folder or source ZIP, then ask for a technology audit.")
+        files = attachments(raw)
+        selected, skipped = unpack(files, technology=True, with_counts=True)
+        return {"action": "code_memory", "version": 1, "params": {
+            "mode": "technology", "files": files, "term": search[1] if search else "", "count": len(selected), "skipped": skipped}}
     source = isinstance(raw, list) and bool(raw) and all(isinstance(item, dict) and _is_source(item) for item in raw)
     if raw and not source:
+        if re.fullmatch(r"map (?:this|my|the) (?:folder|codebase|project)", s, re.I) and (
+                isinstance(raw, list) and len(raw) == 1 and isinstance(raw[0], dict)
+                and str(raw[0].get("name")).lower().endswith(".zip")):
+            raise RequestHint("No eligible source to map. For package manifests, try Run a technology audit.")
         return None  # Another tool's file. A code map reads source only.
     project = _PROJECT
     if source:
@@ -323,6 +381,10 @@ def prepare(text, body, *, code_match=None, claimed=None):
 
 
 def describe(p):
+    if p["mode"] == "technology":
+        what = "search for the named technology in" if p["term"] else "check 100 reference operations against"
+        return (f"Technology Scout: {what} {p['count']} local source and manifest files. "
+                f"{p['skipped']} skipped. Save an offline report. No execution, downloads or code map changes.")
     msg = _VERBS[p["mode"]]
     if p["mode"] == "forget":
         return msg + ". Previous result files remain in job history."
@@ -432,7 +494,13 @@ def run(p, out, stop, state):
     previous = state["prior"]
     if previous.get("version") != p["previous"]:
         raise ActionError("The saved project changed. Ask again.")
-    if p["mode"] == "forget":
+    if p["mode"] == "technology":
+        from scaffold.scout.technology import audit
+        _check(stop)
+        files, skipped = unpack(p["files"], technology=True, with_counts=True)
+        text = (_technology_search(files, p["term"], stop, skipped) if p["term"]
+                else audit(files, stop, skipped=skipped))
+    elif p["mode"] == "forget":
         state["update"] = {}
         text = "The saved code map was cleared. Existing result files remain in job history.\n"
     else:
@@ -444,6 +512,9 @@ def run(p, out, stop, state):
             state["update"] = graph
         text = answer(graph, p["mode"], p["term"], previous)
     _check(stop)
-    dest = out / "code-map.txt"
+    name = "code-map.txt"
+    if p["mode"] == "technology":
+        name = "technology-search.md" if p["term"] else "HIVE_Technology_Audit_501-600.md"
+    dest = out / name
     dest.write_text(text, encoding="utf-8")
     return dest

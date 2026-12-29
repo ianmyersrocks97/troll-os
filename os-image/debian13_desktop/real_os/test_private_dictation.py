@@ -34,6 +34,8 @@ def test_owner_only(tmp_path):
         with pytest.raises(ValueError, match="owner"):
             build.stage_dictation(tmp_path)
         with pytest.raises(ValueError, match="owner"):
+            build.stage_chat(tmp_path)
+        with pytest.raises(ValueError, match="owner"):
             build.stage_kokoro(tmp_path)
         with pytest.raises(ValueError, match="owner"):
             install_dictation.install(tmp_path / "dictation")
@@ -67,7 +69,7 @@ def test_owner_draft_keeps_guide_separate(monkeypatch):
     monkeypatch.setattr(speech, "_guided", lambda *a, **kw: ("open gesture lab", False))
     def worker(args, data, timeout):
         assert args == ["/usr/bin/python3", "-IB", "-m", "scaffold.voice.private_dictation"]
-        assert data == bytes(32000) and timeout <= 40
+        assert data == bytes(32000) and timeout == pack.TIMEOUT
         return b"Please do not send that."
     monkeypatch.setattr(speech, "_run", worker)
     result = speech.transcribe_bytes(bytes(32000), request_draft=True)
@@ -100,3 +102,22 @@ def test_private_heart_pair_pins_and_build_boundary(monkeypatch, tmp_path):
     with pytest.raises(ValueError, match="Kokoro"):
         build.stage_kokoro(tmp_path)
     assert not (tmp_path / "kokoro").exists()
+
+
+def test_first_request_has_room_for_cold_usb_read():
+    client = HERE.parent / "rootfs_overlay/usr/libexec/hexgenie/kiosk_intent.py"
+    assert 40 < pack.TIMEOUT < 210
+    assert "timeout=210 if path == _SPEECH" in client.read_text(encoding="utf8")
+
+
+def test_steady_noise_and_short_request():
+    import numpy as np
+    noise = np.random.default_rng(42).normal(0, 400, 16000 * 15).astype("<i2")
+    assert not pack.speech_in(noise.tobytes())
+    assert not pack.speech_in(bytes(6400))
+    assert not pack.speech_in((5000 * np.sin(np.arange(16000) * .2)).astype("<i2").tobytes())
+    noise[16000:20800] *= 8
+    assert pack.speech_in(noise.tobytes())
+    assert not pack.draft_text("[Music]")
+    assert not pack.draft_text("Thanks for watching.")
+    assert pack.draft_text("Don't send 18 red roses.") == "Don't send 18 red roses."

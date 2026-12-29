@@ -19,11 +19,11 @@ HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P0"
 
 SPECS = {
-    341:(("join a video meeting","join a conference"),"No registered meeting provider or approved interactive call session."),
+    341:(("join a video meeting","join a conference"),"Trollie has no approved video conference connection. For a browser meeting, say 'Open Firefox', open your invitation there and choose camera and microphone permissions yourself."),
     342:(("share an application window","share a screen"),"Extract the selected window from supplied, consented frames through an explicit stop frame. No desktop access or transmission."),
     343:(("set up a virtual camera","preview a webcam feed"),"Exports a local YUV4MPEG camera stream for a bridge. Driver registration requires an approved device."),
     344:(("record multiple sources","record a split screen"),"Composes two aligned recordings, preserving source timing and lead audio. No live capture."),
-    345:(("broadcast a live stream","go live on a streaming platform"),"Needs an approved streaming connector, account and emergency stop control."),
+    345:(("broadcast a live stream","go live on a streaming platform"),"Trollie cannot broadcast without an approved streaming connection, account and emergency stop. For an offline encoding test, say 'Demo of tool 346'."),
     346:(("test a 4k stream","check 4k encoding"),"Offline 4K H.264 encoding test with measured bitrate, speed and declared uplink headroom. No network test."),
     347:(("record isolated camera tracks","save separate camera sources"),"Synchronized separate outputs from two supplied, aligned recordings. No physical camera control."),
     348:(("route audio","set up a virtual mixer"),"Finite local audio buses with explicit gains. No system audio driver changes."),
