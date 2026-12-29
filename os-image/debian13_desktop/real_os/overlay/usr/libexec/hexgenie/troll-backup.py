@@ -8,7 +8,7 @@
   troll-backup.py newkey    one more recovery key. The old one works until the new one is confirmed
   troll-backup.py confirm [--new] [--gen=ID]    a recovery key somebody typed from paper, on standard input: it stays, all others end.
                             No backup is made before the first one is confirmed. --new: only the newest key counts. --gen: only for this request
-  troll-backup.py copy ...  only this program itself uses that, as the owner of a database (Backup.copy)
+  troll-backup.py copy      only this program itself uses that, as the owner of a database (Backup.copy)
 The way back to an empty new installation is in troll-rescue.py, which uses restore() below.
 
 restic does the storing. Its data is always encrypted. This PC opens it with a key of its own (backup/key, root only), and
@@ -16,8 +16,10 @@ the person has a second key on paper. Nothing here ever formats a drive or chang
 import collections
 import contextlib
 import ctypes
+import grp
 import json
 import os
+import pwd
 import re
 import resource
 import secrets
@@ -52,7 +54,9 @@ LEAVE_OUT = ("*.gguf", "*.safetensors", "*.onnx", "*.ggml", "{s}/home/*/.cache",
 WRITABLE = ("ext4", "btrfs", "xfs", "vfat", "exfat", "ntfs")
 SPARE = 500 << 20                              # what stays free on either drive, whatever happens
 DUE, TEST_EVERY, PRUNE_EVERY = 20 * 3600, 28 * 86400, 7 * 86400
-TAG, UNCHECKED = "troll", "unchecked"           # on a backup in the list. It only becomes "troll" when it was read back, and only those are put back
+# On a backup in the list. It only becomes one of the first two when it was read back. PARTIAL: something is missing in it. An older version
+# said "troll" to those too, so of an old one that is not known.
+TAG, PARTIAL, UNCHECKED = "troll", "partial", "unchecked"
 LETTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"   # no I, L, O and U: they look like other letters on paper
 MSR, RECOVERY = "e3c9e316-0b5c-4db8-817d-f92df00215ae", "de94bba4-06d1-4d40-a16a-bfd50179d6ac"
 DYNAMIC = {"5808c8aa-7e8f-42e0-85d2-e1e90434cfb3", "af9b60a0-1431-4f62-bc68-3311714a69ad"}
@@ -294,9 +298,9 @@ class Store:
         self.run("--json", *args, rows=out, **kw)
         return out
 
-    def snapshots(self, tag=TAG):
-        """Newest first. Only those that were read back from the drive, unless another tag is asked for."""
-        return sorted(self.rows("--no-lock", "snapshots", "--tag", tag), key=lambda r: r["time"], reverse=True)
+    def snapshots(self, *tags):
+        """Newest first. Only those without a known gap, unless other tags are asked for."""
+        return sorted(self.rows("--no-lock", "snapshots", *(x for t in tags or (TAG,) for x in ("--tag", t))), key=lambda r: r["time"], reverse=True)
 
     def paper_keys(self):
         """{id: True for the one that is open now}"""
@@ -401,11 +405,22 @@ def copy_out(src, out, most):
     return code
 
 
+def alone(folder):
+    """Nobody but root and its owner can put something into this folder."""
+    if folder.st_mode & 0o002 and not folder.st_mode & stat.S_ISVTX:
+        return False
+    try:                                                  # an account's own group, as every person here has, is no second account
+        named = grp.getgrgid(folder.st_gid).gr_mem if folder.st_mode & 0o020 else None
+    except KeyError:
+        named = []
+    return named is None or {p.pw_uid for p in pwd.getpwall() if p.pw_gid == folder.st_gid or p.pw_name in named} <= {0, folder.st_uid}
+
+
 def whose(place, path):
     """(uid, gid) to open this database with: nobody who could put another file or a link in its place gets more than their own rights.
     None: more than one account could. place: the folder above, on the way to path."""
     way = [os.lstat(p) for p in (place, *reversed([p for p in path.parents if p.is_relative_to(place) and p != Path(place)]), path)]
-    if not all(stat.S_ISDIR(r.st_mode) and (not r.st_mode & 0o002 or r.st_mode & stat.S_ISVTX) for r in way[:-1]) or not stat.S_ISREG(way[-1].st_mode):
+    if not all(stat.S_ISDIR(r.st_mode) and alone(r) for r in way[:-1]) or not stat.S_ISREG(way[-1].st_mode):
         return None
     if len({r.st_uid for r in way} - {0}) > 1:
         return None
@@ -578,21 +593,24 @@ class Backup:
         top, to = os.path.join(self.state, part), self.staging / "db" / src.relative_to(self.state)
         place = self.live.get(part, top)
         there, st, room = Path(place, src.relative_to(top)), os.lstat(src), (free(self.state) - 2 * self.spare) // 2
-        work, mine = self.staging.with_name("copying"), self.staging.with_name("checked")
+        work, mine = self.staging.with_name("copying"), self.staging.with_name("checked") / "db"     # the second is for root alone
         who = whose(place, there)
         if who is None or os.lstat(there).st_ino != st.st_ino:       # something else can be mounted over it
             return WHY["place"]
         if sum(os.lstat(p).st_size for p in (str(src), f"{src}-wal") if os.path.lexists(p)) > room:
             return WHY[None]
         try:
-            shutil.rmtree(work, ignore_errors=True); work.mkdir(mode=0o700)
+            for folder in (work, mine.parent):
+                shutil.rmtree(folder, ignore_errors=True); folder.mkdir(mode=0o700)
             rights = {}
             if os.geteuid() == 0:
                 os.chown(work, *who)
                 rights = {"user": who[0], "group": who[1], "extra_groups": []}
-            p = subprocess.Popen([sys.executable, "-IB", os.path.abspath(__file__), "copy", there, work / "db", str(room)], cwd="/", env={"PATH": "/usr/bin:/bin"},
-                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=with_parent, **rights)
+            p = subprocess.Popen([sys.executable, "-IB", os.path.abspath(__file__), "copy"], cwd="/", env={"PATH": "/usr/bin:/bin"},
+                                 stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=with_parent, **rights)
             try:
+                with contextlib.suppress(BrokenPipeError), p.stdin:      # not as arguments: everybody here can read those
+                    p.stdin.write(json.dumps([str(there), str(work / "db"), room]).encode())
                 while True:
                     with contextlib.suppress(subprocess.TimeoutExpired):
                         code = p.wait(0.2)
@@ -621,7 +639,8 @@ class Backup:
             to.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             os.rename(mine, to)
         finally:
-            mine.unlink(missing_ok=True); shutil.rmtree(work, ignore_errors=True)
+            for folder in (work, mine.parent):
+                shutil.rmtree(folder, ignore_errors=True)
 
     def watch(self, repo):
         def ask():
@@ -660,12 +679,13 @@ class Backup:
             if not done.get("snapshot_id"):
                 raise Trouble("The backup did not finish.")
             self.read_back(store, done["snapshot_id"])
-            snap = next((r["new_snapshot_id"] for r in store.rows("tag", "--set", TAG, done["snapshot_id"]) if r.get("message_type") == "changed"), None)
+            whole = not skipped and not unsafe
+            snap = next((r["new_snapshot_id"] for r in store.rows("tag", "--set", TAG if whole else PARTIAL, done["snapshot_id"]) if r.get("message_type") == "changed"), None)
             if not snap:
                 raise Trouble("The backup did not finish.")
         finally:
             shutil.rmtree(self.staging, ignore_errors=True)
-        now, whole = int(self.clock()), not skipped and not unsafe
+        now = int(self.clock())
         safe.save(self.own / "gaps.json", {"databases": [n for n, _ in unsafe[:20]], "why": [w for _, w in unsafe[:20]]}, 0o600)         # names of people's files are not for everybody here, unlike the status
         self.status(last_stored=now, last_try=now, result="ok" if whole else "partial", **({"last_complete": now} if whole else {}), skipped=skipped, databases_not_checked=len(unsafe),
                     files=done.get("total_files_processed", 0), bytes=done.get("total_bytes_processed", 0), drive_free=free(repo))
@@ -695,7 +715,8 @@ class Backup:
                 raise Trouble("What was read back from the drive is not what was written. Use another drive.")
 
     def tidy(self, store, prune=False, watch=None):
-        store.run("forget", "--tag", TAG, "--group-by", "tags", "--keep-daily", "7", "--keep-weekly", "5", "--keep-monthly", "12",
+        """Each kind on its own, so those with gaps never push out the last whole one."""
+        store.run("forget", "--tag", TAG, "--tag", PARTIAL, "--group-by", "tags", "--keep-daily", "7", "--keep-weekly", "5", "--keep-monthly", "12",
                   *(("--prune", "--max-unused", "10%") if prune else ()), watch=watch)
 
     def test(self, repo):
@@ -848,8 +869,31 @@ def put_in_place(state, aside):
     finish_restore(state)
 
 
+def settle_copy(src, name, whole):
+    """Puts the checked copy src in place of the file name below whole. False when it has no place there: its folder is gone, or is a
+    link or a file now. Nothing on the way is followed."""
+    *folders, last = Path(name).parts
+    at = os.open(whole, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        for folder in folders:
+            up, at = at, os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=at)
+            os.close(up)
+        there = [last + end for end in ("", "-wal", "-shm", "-journal") if last + end in os.listdir(at)]
+        if any(stat.S_ISDIR(os.lstat(n, dir_fd=at).st_mode) for n in there):
+            return False
+        for n in there:
+            if n != last:
+                os.unlink(n, dir_fd=at)
+        os.replace(src, last, dst_dir_fd=at)
+        return True
+    except (FileNotFoundError, NotADirectoryError):       # a link is the second
+        return False
+    finally:
+        os.close(at)
+
+
 def restore(store, state, snap=None, replace=False, spare=SPARE, say=print, watch=None):
-    """The newest backup (or snap) into the storage of an installation that is not running. What was there is moved aside,
+    """The newest backup without a known gap (or snap, whatever it is) into the storage of an installation that is not running. What was there is moved aside,
     never deleted. Until put_in_place() the storage is as it was, so a restore cut before that is simply started again."""
     if pending(state):
         raise Trouble("An earlier restore was cut short. Finish it or undo it first.")
@@ -858,9 +902,10 @@ def restore(store, state, snap=None, replace=False, spare=SPARE, say=print, watc
                       "question, switch it off again, and come back here.")
     if in_use(state) and not replace:
         raise Trouble("There are already files on this PC.")
-    row = next((r for r in store.snapshots() if snap in (None, r["short_id"], r["id"])), None)
+    row = next((r for r in store.snapshots(*((TAG, PARTIAL) if snap else ())) if snap in (None, r["short_id"], r["id"])), None)
     if row is None:
-        raise Trouble("There is no finished backup in that place.")
+        raise Trouble("There is no finished backup in that place." if snap or not store.snapshots(PARTIAL) else
+                      "In every backup in that place something is missing. Choose one of them yourself.")
     was = next((p[:-len("/home")] for p in row["paths"] if p.endswith("/home")), None)
     staged = next((p for p in row["paths"] if p.endswith("/backup/staging")), None)
     if was is None or staged is None:
@@ -871,6 +916,7 @@ def restore(store, state, snap=None, replace=False, spare=SPARE, say=print, watc
     if size is None or size + 2 * spare > free(state):
         raise Trouble("There is not enough free space on this PC for everything in the backup.")
     os.makedirs(part, 0o700)
+    when, homeless = time.strftime("%Y%m%d-%H%M%S"), 0
     whole, copies = os.path.join(part, "all"), part + "/staging"
     inside = staged.startswith(was + "/")                 # the copies come along with everything else then, and need no room twice
     try:
@@ -886,16 +932,26 @@ def restore(store, state, snap=None, replace=False, spare=SPARE, say=print, watc
             if not sound(src):                            # an older version could store a piece of one. The file itself is there too
                 say("The checked copy of one database is not whole. You get it as it was on the drive at that moment.")
                 continue
-            to = os.path.join(whole, os.path.relpath(src, copies + "/db"))
-            for end in ("", "-wal", "-shm", "-journal"):
-                Path(to + end).unlink(missing_ok=True)
-            os.replace(src, to)
+            name = os.path.relpath(src, copies + "/db")
+            if not settle_copy(src, name, whole):         # its folder was moved or removed while the backup was made
+                homeless += 1
+                to = os.path.join(part, "homeless", name)
+                os.makedirs(os.path.join(part, "homeless"), 0o700, exist_ok=True)   # for root only: makedirs gives that mode to the last one alone
+                os.makedirs(os.path.dirname(to), exist_ok=True)
+                os.rename(src, to)
         if not all(os.path.isdir(os.path.join(whole, p)) for p in PARTS):
             raise Trouble("The backup is not complete.")
+        if homeless:                                      # before the exchange, which removes what is left in part
+            to = os.path.join(state, "databases-from-backup-" + when)
+            while os.path.lexists(to):
+                to += "+"
+            os.rename(os.path.join(part, "homeless"), to)
+            say(f"Checked copies of databases that have no place any more, because their folder was moved or removed during the backup: {homeless}. "
+                f"They are kept in the storage, in {os.path.basename(to)} . Everything else goes on as usual.")
     except BaseException:
         shutil.rmtree(part, ignore_errors=True)
         raise
-    aside = os.path.join(state, time.strftime("before-restore-%Y%m%d-%H%M%S"))
+    aside = os.path.join(state, "before-restore-" + when)
     while os.path.lexists(aside):
         aside += "+"
     mine = os.path.join(state, "system/etc/upper/machine-id")
@@ -952,8 +1008,8 @@ def main(argv):
     global LOCK
     os.umask(0o077)
     word = argv[0] if argv else ""
-    if word == "copy" and len(argv) == 4:
-        return copy_out(*argv[1:])
+    if word == "copy":
+        return copy_out(*json.load(sys.stdin))
     if word not in ("due", "now", "drives", "setup", "newkey", "confirm"):
         print(__doc__)
         return 2

@@ -79,7 +79,7 @@ PROGRAM = """import os, sqlite3, sys
 path, mode, act = sys.argv[1:4]
 db = sqlite3.connect(path, isolation_level=None)
 if act == "alone": db.execute("PRAGMA locking_mode=EXCLUSIVE")
-db.execute("PRAGMA journal_mode=" + mode); db.execute("PRAGMA cache_size=5"); db.execute("CREATE TABLE t(half INTEGER, b BLOB)")
+db.execute("PRAGMA journal_mode=" + mode); db.execute("PRAGMA cache_size=5"); db.execute("CREATE TABLE IF NOT EXISTS t(half INTEGER, b BLOB)")
 db.execute("BEGIN"); db.executemany("INSERT INTO t VALUES (0, randomblob(2000))", [()] * 100); db.execute("COMMIT")
 if act == "half": db.execute("BEGIN"); db.execute("UPDATE t SET half=1, b=randomblob(2000)")
 print("ready", flush=True); sys.stdin.readline()
@@ -823,9 +823,11 @@ class Real(unittest.TestCase):
         paper = b.create(str(drive), {})
         return state, b, drive / backup.FOLDER, backup.typed_key(paper)
 
-    def put_back(self, name, repo, key, said=None):
-        new = storage(self.root / f"{name}-new", fill=False)
-        backup.restore(self.opened(key, repo), new, spare=MIB, say=said.append if said is not None else lambda *_: None)
+    def put_back(self, name, repo, key, said=None, newest=True):
+        """newest: whatever it lacks, as somebody can choose it. Else what a restore takes by itself."""
+        new, store = storage(self.root / f"{name}-new", fill=False), self.opened(key, repo)
+        done = [r for r in store.rows("snapshots") if r["tags"] != ["unchecked"]] if newest else []
+        backup.restore(store, new, max(done, key=lambda r: r["time"])["id"] if done else None, spare=MIB, say=said.append if said is not None else lambda *_: None)
         return new
 
     def test_a_copy_that_was_cut_short_never_takes_the_place_of_the_database(self):
@@ -897,7 +899,7 @@ class Real(unittest.TestCase):
                 with self.subTest(why), change, contextlib.redirect_stdout(io.StringIO()):
                     begun = time.monotonic(); (_, said), = b.stage()
                     self.assertIn(why, said); self.assertLess(time.monotonic() - begun, 5); self.assertEqual({p.name for p in b.staging.parent.iterdir()}, {"staging"})
-        self.assertEqual([p for p in Path("/proc").glob("[0-9]*/cmdline") if str(state / "home/sam/a.db").encode() in self.said_by(p)], [], "its helper is gone")
+        self.assertEqual([p for p in Path("/proc").glob("[0-9]*/cmdline") if backup.__file__.encode() + b"\0copy" in self.said_by(p)], [], "its helper is gone")
 
     def said_by(self, path):
         try:
@@ -936,6 +938,119 @@ class Real(unittest.TestCase):
             b.back_up(str(repo))                          # the small file cannot be read here
         self.assertEqual(self.opened(key, repo).snapshots()[0]["id"], good if done is None else done)
         self.assertTrue((self.put_back("mark", repo, key) / "home/sam/secret.txt").exists())
+
+    def rescued(self, name, repo, key, *typed):
+        """The rescue screen with the real restic, and somebody who types. (what it said, the new storage)"""
+        rescue, new, out, typed = safe.part("troll-rescue"), storage(self.root / f"{name}-rescued", fill=False), io.StringIO(), iter(typed)
+        with mock.patch.multiple(rescue, DRIVE=str(Path(repo).parent), other_drive=lambda *a: {"uuid": "x"}, files=lambda dev, write=False: contextlib.nullcontext(new)), \
+             mock.patch.multiple(rescue.backup, mounted=lambda *a, **k: contextlib.nullcontext(), Store=lambda *a: backup.Store(*a, RESTIC)), \
+             mock.patch.object(rescue.getpass, "getpass", lambda q: key), mock.patch("builtins.input", lambda q="": next(typed)), contextlib.redirect_stdout(out):
+            rescue.put_back_from("/dev/x")
+        self.assertEqual(list(typed), [], "it asked for less")
+        return out.getvalue(), new
+
+    def test_rescue_puts_back_the_last_whole_one_unless_somebody_asks_for_another(self):
+        """A good backup, and then one while a program with its journal in memory was half way: only the raw file is in that, with half a change."""
+        state, b, repo, key = self.fresh("offer")
+        with program(state / "home/sam/a.db", "memory"):
+            pass
+        time.sleep(0.1); good = b.back_up(str(repo)); self.assertEqual(b.status()["result"], "ok")
+        with program(state / "home/sam/a.db", "memory", "half"), contextlib.redirect_stdout(io.StringIO()):
+            gaps = b.back_up(str(repo))
+        self.assertEqual(b.status()["result"], "partial")
+        said, new = self.rescued("offer", repo, key, "1")
+        self.assertEqual(rows_of(new / "home/sam/a.db"), (100, 0), said)
+        self.assertIn("newest without a known gap", said); self.assertRegex(said, r"\n  2  Show the backups in which something is missing"); self.assertNotIn("SOMETHING", said)
+        self.assertEqual(rows_of(self.put_back("offer", repo, key, newest=False) / "home/sam/a.db"), (100, 0), "nobody chose, so the whole one")
+        said, new = self.rescued("offer2", repo, key, "2", "1")
+        self.assertIn("SOMETHING IS MISSING", said); self.assertIn("half done", said); self.assertNotIn("Everything from the backup of", said)
+        self.assertTrue((new / "home/sam/secret.txt").exists()); self.assertNotEqual(rows_of(new / "home/sam/a.db"), (100, 0), "this one had the raw file only")
+        self.assertEqual({r["id"]: r["tags"] for r in self.opened(key, repo).rows("snapshots")}, {good: ["troll"], gaps: ["partial"]})
+
+    def test_only_backups_with_gaps(self):
+        state, b, repo, key = self.fresh("onlygaps")
+        with program(state / "home/sam/a.db", "delete", "half"), contextlib.redirect_stdout(io.StringIO()):
+            b.back_up(str(repo))
+        with self.assertRaisesRegex(backup.Trouble, "Choose one of them yourself"):
+            self.put_back("onlygaps", repo, key, newest=False)
+        said, new = self.rescued("onlygaps", repo, key, "0")
+        self.assertEqual(list((new / "home").iterdir()), [])
+        shutil.rmtree(new); said, new = self.rescued("onlygaps", repo, key, "1")
+        self.assertIn("There is no complete backup in that place", said); self.assertTrue((new / "home/sam/secret.txt").exists())
+
+    def test_many_with_gaps_never_push_out_the_last_whole_one(self):
+        _, b, repo, key = self.fresh("push")
+        store, one = b.store(str(repo)), self.root / "push-file"
+        one.write_text("x")
+        for day in range(1, 15):                          # 2 November 2026 is a Monday. The one before it is there because restic never lets go of the oldest
+            store.run("backup", "--tag", getattr(backup, "PARTIAL", "troll") if day > 2 else "troll", "--time", f"2026-11-{day:02} 12:00:00", one)
+        b.tidy(store)
+        left = {r["time"][:10]: r["tags"][0] for r in store.rows("snapshots")}
+        self.assertEqual(left.get("2026-11-02"), "troll", left); self.assertEqual(len(left), 10, "the two whole ones, the last seven days of the others, and their oldest")
+
+    def test_a_copy_whose_folder_is_gone_does_not_stop_the_rest(self):
+        """Moved away between the copy and the backup of the files, and what may stand there instead."""
+        outside = self.root / "outside"; outside.mkdir()
+        for name, instead in (("gone", lambda at: None), ("link", lambda at: at.symlink_to(outside)), ("file", lambda at: at.write_text("x")), ("folder", lambda at: (at / "a.db").mkdir(parents=True))):
+            with self.subTest(name):
+                state, b, repo, key = self.fresh("homeless-" + name)
+                for p in ("home/sam/project/a.db", "home/sam/stays.db"):
+                    with program(state / p, "delete"):
+                        pass
+                time.sleep(0.1); real, said = b.stage, []
+                def stage():
+                    bad = real(); shutil.rmtree(state / "home/sam/project"); instead(state / "home/sam/project")
+                    return bad
+                with mock.patch.object(b, "stage", stage):
+                    b.back_up(str(repo))
+                new = self.put_back("homeless-" + name, repo, key, said)
+                self.assertEqual((rows_of(new / "home/sam/stays.db"), (new / "home/sam/secret.txt").read_text()), ((100, 0), "a private sentence"))
+                kept, = new.glob("databases-from-backup-*")
+                self.assertEqual((rows_of(kept / "home/sam/project/a.db"), stat.S_IMODE(kept.stat().st_mode)), ((100, 0), 0o700)); self.assertIn(kept.name, said[-1])
+                self.assertEqual(list(outside.iterdir()), [], "the link was followed")
+
+    def test_a_cut_inside_the_last_step(self):
+        """restic makes the entry with the new tag and then removes the old one. The power goes while it does, and in between the two."""
+        _, b, repo, key = self.fresh("cut-tag")
+        b.back_up(str(repo)); real = backup.subprocess.Popen
+        entries = lambda: {p.name: p.read_bytes() for p in (repo / "snapshots").iterdir()}
+        for between in (False, True):
+            old = {r["id"] for r in self.opened(key, repo).snapshots()}
+            def popen(argv, **kw):
+                before = entries() if "tag" in argv else None
+                p = real(argv, **kw)
+                if before is not None:
+                    if between:                               # as it lies there then: the new entry, and the old one too
+                        p.wait()
+                        for name in before.keys() - entries().keys():
+                            (repo / "snapshots" / name).write_bytes(before[name])
+                    while p.poll() is None and entries().keys() == before.keys():
+                        time.sleep(0.001)
+                    p.kill(); p.wait(); p.returncode = -9
+                return p
+            with mock.patch.object(backup.subprocess, "Popen", popen), self.assertRaises(backup.Trouble):
+                b.back_up(str(repo))
+            rows = self.opened(key, repo).rows("--no-lock", "snapshots")
+            if between:
+                self.assertEqual(sorted(r["tags"][0] for r in rows if r["id"] not in old), ["troll", "unchecked"])
+            self.assertTrue((self.put_back(f"cut-tag{between}", repo, key, newest=False) / "home/sam/secret.txt").exists())
+            last = b.back_up(str(repo)); rows = self.opened(key, repo).rows("snapshots")
+            self.assertEqual({r["tags"][0] for r in rows}, {"troll"}); self.assertIn(last, {r["id"] for r in rows})
+
+    def test_nobody_else_can_read_a_copy_on_its_way_or_its_name(self):
+        """Not where root's own one lies before it is moved in, and not in the list of what is running."""
+        state, b, repo, key = self.fresh("private")
+        with program(state / "home/sam/a-private-name.db", "delete"):
+            pass
+        time.sleep(0.1); ran, moved, popen, rename = [], [], backup.subprocess.Popen, os.rename
+        def look(a, b_):
+            moved.append(stat.S_IMODE(os.stat(os.path.dirname(a)).st_mode)); rename(a, b_)
+        with mock.patch.object(backup.subprocess, "Popen", lambda argv, **kw: ran.append(argv) or popen(argv, **kw)), mock.patch.object(backup.os, "rename", look):
+            self.assertFalse(b.stage())
+        with self.subTest("where it lies"):
+            self.assertEqual(moved, [0o700])
+        with self.subTest("its name"):
+            self.assertEqual(len(ran), 1); self.assertNotIn("a-private-name", str(ran))
 
     def test_a_very_long_list_is_read_to_its_end(self):
         _, b, repo, key = self.fresh("long")
@@ -1044,7 +1159,7 @@ def full_drives(root):
     with contextlib.redirect_stdout(io.StringIO()):
         b.back_up(str(repo))
     assert b.status()["databases_not_checked"] == 1 and not b.staging.exists(), b.status()
-    backup.restore(b.store(repo), storage(root / "tight-new", fill=False), spare=MIB, say=lambda *_: None)
+    backup.restore(b.store(repo), storage(root / "tight-new", fill=False), b.store(repo).snapshots(backup.PARTIAL)[0]["id"], spare=MIB, say=lambda *_: None)
     assert rows_of(root / "tight-new" / at) == (15, 0), "a piece took the place of the whole one"
     print("full-drives: ok")
 
@@ -1221,7 +1336,7 @@ class Interrupted(unittest.TestCase):
 
     class Store:
         """restic's side of it: the files of the backup, one named after each part."""
-        def snapshots(self):
+        def snapshots(self, *tags):
             return [{"id": "1", "short_id": "1", "time": "2027", "paths": ["/state/home", "/own/backup/staging"]}]
 
         def rows(self, *a):
@@ -1325,7 +1440,7 @@ class Interrupted(unittest.TestCase):
 
 def copied(src, dst):
     """The copy, by the program that makes it (Backup.copy starts it)."""
-    return subprocess.run([sys.executable, "-IB", backup.__file__, "copy", src, dst, str(1 << 30)], stdout=subprocess.DEVNULL).returncode == 0
+    return subprocess.run([sys.executable, "-IB", backup.__file__, "copy"], input=json.dumps([str(src), str(dst), 1 << 30]).encode(), stdout=subprocess.DEVNULL).returncode == 0
 
 
 class Databases(unittest.TestCase):
@@ -1382,6 +1497,22 @@ class Databases(unittest.TestCase):
                     self.assertEqual((old, new % 2), (5000, 0)); self.assertGreaterEqual(new, 2 * before, "what was finished before is in it")
         finally:
             go.set(); t.join()
+
+    def test_a_folder_that_a_group_may_write_to(self):
+        """The group of the account alone is no second account. With somebody else in it, it is."""
+        import grp, pwd
+        me, place = pwd.getpwuid(os.getuid()), self.dir / "shared"
+        place.mkdir(); (place / "a.db").touch(); os.chown(place, me.pw_uid, me.pw_gid); place.chmod(0o775)
+        who, other = lambda: backup.whose(str(self.dir), place / "a.db"), pwd.struct_passwd(("anna", "x", 4711, 4711, "", "/", "/bin/sh"))
+        users = pwd.getpwall()
+        self.assertEqual(who()[0], me.pw_uid)
+        with mock.patch.object(pwd, "getpwall", lambda: [*users, other]):
+            self.assertEqual(who()[0], me.pw_uid)
+            with mock.patch.object(grp, "getgrgid", lambda gid: grp.struct_group(("g", "x", gid, ["anna"]))):
+                self.assertIsNone(who())
+        with mock.patch.object(pwd, "getpwall", lambda: [*users, pwd.struct_passwd(("anna", "x", 4711, me.pw_gid, "", "/", "/bin/sh"))]):
+            self.assertIsNone(who())
+            place.chmod(0o755); self.assertEqual(who()[0], me.pw_uid)
 
     def test_what_is_not_a_good_database_is_not_called_one(self):
         good = self.dir / "a.db"
