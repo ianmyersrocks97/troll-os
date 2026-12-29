@@ -3,23 +3,30 @@
 
   list                      the installed apps: [{"id": "firefox-esr.desktop", "name": "Firefox ESR"}, ...]
   open firefox-esr.desktop  start it
+  desk <line>               troll_desk.py: apps to get or remove, Windows drives, OBS scenes, the switch
 
 Runs outside Trollie's sealed window, so the app gets the person's normal network. The only thing a caller chooses is
 which installed entry: the command comes from the root-owned .desktop file, never from the request.
 """
 import json
+import os
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 FOLDERS = ("/usr/share/applications/", "/usr/local/share/applications/", "/var/lib/flatpak/exports/share/applications/")
 ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.desktop")
 
 
-def installed(infos, folders=FOLDERS):
-    """Shown entries from the system folders. A home folder entry could hold any command, so it is left out."""
+def installed(infos, folders=FOLDERS, own=(), own_folders=()):
+    """Shown entries from the system folders. A home folder entry could hold any command, so it is left out, except
+    the ones Trollie installed herself: a name on the reviewed list (own), where that install puts it."""
     return {a.get_id(): a for a in infos if a.should_show() and ID.fullmatch(a.get_id() or "")
-            and (a.get_filename() or "").startswith(folders) and a.get_id() != "troll-home.desktop"}
+            and ((a.get_filename() or "").startswith(folders)
+                 or a.get_id() in own and (a.get_filename() or "").startswith(tuple(own_folders)))
+            and a.get_id() != "troll-home.desktop"}
 
 
 def launch(path):
@@ -43,6 +50,24 @@ def answer(line, apps, launch=launch):
         return {"ok": False, "error": "did_not_start"}
 
 
-if __name__ == "__main__":
+def main():
     from gi.repository import Gio
-    print(json.dumps(answer(sys.stdin.readline(256).rstrip("\n"), installed(Gio.AppInfo.get_all()))), flush=True)
+    import troll_apps
+    import troll_desk
+    line = sys.stdin.readline(4096).rstrip("\n")
+    if line.startswith("desk "):
+        return troll_desk.answer(line[5:])
+    if line == "list":
+        try:
+            troll_desk.log("used")  # a day on Troll OS, for the seven-day view
+        except OSError:
+            pass
+    try:
+        own = {troll_apps.desktop_id(a) for a in troll_apps.catalogue()["apps"]}
+    except (OSError, ValueError, KeyError):
+        own = set()
+    return answer(line, installed(Gio.AppInfo.get_all(), own=own, own_folders=troll_apps.app_folders()))
+
+
+if __name__ == "__main__":
+    print(json.dumps(main()), flush=True)

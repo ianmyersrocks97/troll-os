@@ -22,7 +22,7 @@ from .conversational import date_range, number_request, qr_payload, request_word
 
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P0"
-INPUT_BYTES = 8 * 1024 * 1024
+INPUT_BYTES = 32 * 1024 * 1024
 MAX_SETTINGS = 65536
 _ID = re.compile(r"\bhive[\s-]*(\d{1,3})\b", re.I)
 _PREFIX = re.compile(r"^(?:hey\s+)?(?:trollie|troll os|tee|genie|hexgenie|hive(?![- ]*\d))\b[\s,!.:-]*", re.I)
@@ -62,7 +62,7 @@ def attachments(raw):
             raise ActionError("The attached file contents could not be read.") from None
         total += len(data)
         if total > INPUT_BYTES:
-            raise ActionError("Attach at most 8 MiB in total.")
+            raise ActionError("Attach at most 32 MiB in total.")
         result.append({"name": name, "b64": value})
     return result
 

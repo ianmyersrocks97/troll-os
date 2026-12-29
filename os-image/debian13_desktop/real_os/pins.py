@@ -57,6 +57,10 @@ ROOTS = {
                  "nvidia-smi", "firmware-nvidia-gsp", "libcuda1", "libnvcuvid1", "libnvidia-encode1", "libnvidia-ml1",
                  "nvidia-persistenced", "nvidia-suspend-common"],
     "cameras": ["v4l-utils", "libspa-0.2-libcamera"],
+    # Everyday things the desktop did not have: PDF viewer (Papers reads no PostScript, so no Ghostscript), video player
+    # and its codecs, camera app, exFAT drives, and compose files for podman. Files already opens archives.
+    "everyday": ["papers", "showtime", "gstreamer1.0-libav", "gstreamer1.0-plugins-bad", "gnome-snapshot", "exfatprogs",
+                 "podman-compose"],
     # The 100 new abilities (HIVE-621 to 720). OpenCV, fontTools, Shapely, NetworkX and onnx are pinned wheels
     # (vendor_wheels.py). 656-660 replay fixed offline pages through the sealed WebKit worker.
     "abilities": ["python3-onnxruntime", "python3-pypdf", "git"],

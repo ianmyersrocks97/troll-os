@@ -36,8 +36,8 @@ _CAPTURE = re.compile(r"(?:screen[ _.-]*(?:shot|capture|grab)|window[ _.-]*captu
 _PROFILE = re.compile(r"p_[0-9a-f]{12}")
 _INVALID = "This result failed verification. Check the task before trying again."
 _CHANGED = "This session changed. Reopen Trollie."
-_PICK = "Choose up to 16 distinct, regular files totaling at most 8 MiB in your profile's Downloads folder."
-_MAX_INPUT = 8 << 20
+_PICK = "Choose up to 16 distinct, regular files totaling at most 32 MiB in your profile's Downloads folder."
+_MAX_INPUT = 32 << 20
 _MAX_OUTPUT = 32 << 20
 # This is checked against intent_jobs.TYPES in the test suite. Do not load the
 # Coordinator, execution graph or its model dependencies inside the GTK process.
