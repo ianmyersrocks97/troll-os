@@ -1,4 +1,5 @@
-# One of the marks of STOP is there. systemd looks at each start, when a mark appears, and again after the service ended.
+# Starts troll-stop-fallback.service, should it not be running, when one of the marks of STOP is there. systemd looks at each start,
+# when a mark appears, and again after the service ended.
 [Unit]
 Description=Troll OS STOP marks
 StartLimitIntervalSec=0

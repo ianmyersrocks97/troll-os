@@ -11,6 +11,7 @@ import shutil
 import signal
 import sqlite3
 import struct
+import subprocess
 import sys
 import threading
 import time
@@ -230,15 +231,22 @@ def stop_e():
     R["then_it_is_whole"] = until(lambda: safe.ask_stop("state").get("complete") is True, 60)
     with_password()
     R["works_again"] = job("hx-ai-job2") == 0 and until(lambda: active("hx-ai-job2"), 20)
-    # The same with a folder that takes no new file: what runs ends all the same, and the mark in memory stays until it is written down.
-    pid, hung = pid_of("hx-ai-job2"), hang()
-    sh(f"chattr +i {safe.STATE}")
-    R["folder_takes_nothing"] = pid > 0 and hung > 0 and sh(f"touch {safe.STATE}/try")[0] != 0 and not safe.stopped()
+    # The same with two folders that take no new file and an AI core that hangs as well, with a program of its own: everything that
+    # runs ends all the same, and the mark in memory stays until it is written down.
+    pid, hung, core = pid_of("hx-ai-job2"), hang(), pid_of("hexgenie-coordinator.service")
+    works = subprocess.Popen(["sleep", "9000"])
+    Path("/sys/fs/cgroup/system.slice/hexgenie-coordinator.service/cgroup.procs").write_text(str(works.pid))
+    os.kill(core, signal.SIGSTOP)
+    sh(f"chattr +i {safe.STATE} {safe.CORE_LATCH.parent}")
+    R["folder_takes_nothing"] = pid > 0 and hung > 0 and all(sh(f"touch {d}/try")[0] != 0 for d in (safe.STATE, safe.CORE_LATCH.parent)) and not safe.stopped()
+    time.sleep(8)
+    R["core_works_before"] = core > 0 and not gone(core) and works.poll() is None
     serial("HX_TROLL_KEY:meta_l+esc")
     R["unwritten_one_ends_the_job"] = until(lambda: gone(pid), 40)
+    R["and_what_the_core_does"] = until(lambda: gone(core) and works.poll() is not None, 40)
     time.sleep(5)
     R["unwritten_one_is_kept_in_memory"] = os.path.lexists(safe.KEYS_NOW) and not os.path.lexists(safe.LATCH) and job("hx-ai-again") != 0
-    sh(f"chattr -i {safe.STATE}")
+    sh(f"chattr -i {safe.STATE} {safe.CORE_LATCH.parent}")
     R["then_it_is_written_down"] = until(lambda: all(marks()) and not os.path.lexists(safe.KEYS_NOW), 40)
     os.kill(hung, signal.SIGCONT)
     until(lambda: safe.ask_stop("state").get("complete") is True, 60)

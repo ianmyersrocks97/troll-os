@@ -40,6 +40,11 @@ CATALOG_IDS = {CATALOG: range(1, 621), SUPPLEMENT: range(621, 721)}
 HOST_ONLY = ("durable/regression_verifier.py", "durable/run_real_route.py", "durable/verified_city_route.py",
              "gateway/measure_s003.py", "runner/continuation.py", "runner/lanes.yaml", "runner/tool_primitives.py")
 HIVE_HOST_ONLY = ("mom_capture_tools.py", "mom_work_tools.py")
+# The files beside its code that HIVE needs to load, from its pinned commit. Its idle jobs ship switched off ("enabled": false).
+# Without pyproject.toml it does not look in configs/. test_hive_files.py fails when its code names a file that is neither
+# here nor left out for a reason.
+HIVE_FILES = ("pyproject.toml", "configs/agent_context_policy.yaml", "configs/capability_types.json", "configs/idle_jobs.json",
+              "configs/pantheon-verifiers.yaml", "configs/slots.yaml", "configs/theme-packs/greek.yaml", "configs/theme-packs/starship.yaml")
 REPO_FILES = ("tools/telemetry.py", CATALOG, SUPPLEMENT)
 CATALOG_COLUMNS = ("id", "capability", "level", "resource_tags", "family", "example_route", "input",
                    "output", "minimum_proof", "research_tracks", "review_flag")
@@ -411,6 +416,14 @@ def image_overlay(overlay):
     need(not local or found, "missing dpkg file filter for the private speech image")
 
 
+def hive_files(hive=HIVE_SRC):
+    """HIVE as the library it is in this image: its code and HIVE_FILES. No service runs it."""
+    repo = hive.parents[1]
+    yield from git_tree(repo, hive.relative_to(repo).as_posix(), "usr/lib/hexgenie/hive-ai/src/hive/", drop=HIVE_HOST_ONLY)
+    for rel in HIVE_FILES:
+        yield "usr/lib/hexgenie/hive-ai/" + rel, git(repo, "show", "HEAD:" + rel)
+
+
 def entries(scaffold=SCAFFOLD, hive=HIVE_SRC, html=GENESIS_HTML, overlay=OVERLAY, wheels=RUNTIME / "wheels",
             vlock=VLOCK, test=False, room=None, room_pin=None):
     rows = {}
@@ -421,12 +434,8 @@ def entries(scaffold=SCAFFOLD, hive=HIVE_SRC, html=GENESIS_HTML, overlay=OVERLAY
     # genesis/ is the client bundle: only the built HexGenieOS.html ships (below), not its vendored sources
     for path, blob in git_tree(scaffold.parent, "scaffold", "usr/lib/hexgenie/scaffold/", drop=("interface/genesis/", "launcher/", *HOST_ONLY)):
         put(path, blob, "scaffold")
-    hive_repo = hive.parents[1]
-    for path, blob in git_tree(hive_repo, hive.relative_to(hive_repo).as_posix(), "usr/lib/hexgenie/hive-ai/src/hive/",
-                               drop=HIVE_HOST_ONLY):
+    for path, blob in hive_files(hive):
         put(path, blob, "hive-ai")
-    # The one setting HIVE's idle jobs read. It ships switched off ("enabled": false).
-    put("usr/lib/hexgenie/hive-ai/configs/idle_jobs.json", git(hive_repo, "show", "HEAD:configs/idle_jobs.json"), "hive-ai")
     put("usr/lib/hexgenie/interface/genesis/HexGenieOS.html", html.read_bytes(), "genesis")
     put(ROOM_INSTALL, room_html(room, room_pin), "genesis-room")
     for rel in REPO_FILES:  # scaffold/gateway/gwenv.py imports ROOT/tools/telemetry.py

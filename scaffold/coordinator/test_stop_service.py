@@ -1,5 +1,8 @@
 """Troll OS: a STOP the STOP service (troll-stop.py) did not confirm is incomplete, and one that was cut off is settled at the
 start. The two over a real socket: os-image/debian13_desktop/real_os/test_safety.py."""
+import threading
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -73,3 +76,66 @@ def test_an_unfinished_stop_is_shown_as_a_stop(tmp_path):
         assert ask() is False
         (tmp_path / "state/stop_pending.json").write_text('{"pending": true, "reason": "stop"}', "utf-8")
         assert ask() is True
+
+
+@pytest.fixture
+def pc(tmp_path, monkeypatch):
+    """A real PC's marks, in a folder of the test."""
+    (tmp_path / "run").mkdir()
+    monkeypatch.setenv("HEXGENIE_STOP_SERVICE", "/nowhere")
+    monkeypatch.setattr(native_stop, "marker_for", lambda root: tmp_path / "STOP")
+    monkeypatch.setattr(native_stop, "NOW_STOP", tmp_path / "run/now")
+    monkeypatch.setattr(native_stop, "KEYS_STOP", tmp_path / "run/keys", raising=False)
+    monkeypatch.setattr(native_stop, "_begun", 0, raising=False)
+    monkeypatch.setattr(native_stop, "tell_system", lambda mark: None)
+    return tmp_path
+
+
+@pytest.mark.parametrize("path, body", (("/api/stop", {}), ("/api/voice/barge-in", {}), ("/api/harmonia/override", {"kind": "stop"})))
+def test_a_stop_is_in_memory_before_the_drive_is_touched(pc, monkeypatch, path, body):
+    """The drive hangs in the first write of this STOP. The mark that ends everything, this core too, is there by then."""
+    import os
+    let_go, hung, real = threading.Event(), threading.Event(), os.replace
+    def replace(a, b):
+        if str(b).endswith("stop_pending.json"):
+            hung.set(); let_go.wait(20)
+        return real(a, b)
+    with TestClient(app(pc), base_url="http://127.0.0.1:8765", headers=AUTH) as client:
+        monkeypatch.setattr(os, "replace", replace)
+        got = []
+        asks = threading.Thread(target=lambda: got.append(client.post(path, json=body))); asks.start()
+        assert hung.wait(15)
+        try:
+            assert native_stop.NOW_STOP.exists()
+        finally:
+            let_go.set(); asks.join(30)
+        assert got[0].status_code == 200, got[0].text
+        assert not native_stop.NOW_STOP.exists(), "it finished, so nobody has to end this core"
+
+
+def test_a_stop_that_left_work_running_keeps_its_mark_in_memory(pc, monkeypatch):
+    monkeypatch.setattr(native_stop, "tell_system", lambda mark: "stop_service: no answer, own mark: OSError")
+    monkeypatch.setattr(native_stop, "restore", lambda path, real=native_stop.restore: real(path) if path == native_stop.NOW_STOP else (_ for _ in ()).throw(OSError(30, "read-only")))
+    with TestClient(app(pc), base_url="http://127.0.0.1:8765", headers=AUTH) as client:
+        assert client.post("/api/stop", json={}).status_code == 503
+        assert native_stop.NOW_STOP.exists()
+
+
+@pytest.mark.parametrize("name", ("NOW_STOP", "KEYS_STOP"))
+def test_no_job_begins_while_only_memory_knows_of_stop(pc, monkeypatch, name):
+    """The STOP service is frozen and a look at the drive never returns. A job of the core asks as it always does."""
+    with TestClient(app(pc), base_url="http://127.0.0.1:8765", headers=AUTH) as client:
+        status = lambda: client.get("/api/health", headers={"X-HG-Stop-Status": "1"}).json()["native_stop"]["latched"]
+        assert status() is False
+        getattr(native_stop, name).touch()
+        monkeypatch.setattr(native_stop, "stamp", lambda path: time.sleep(60))
+        begun = time.monotonic()
+        made = client.post("/api/tasks", json={"goal": "count to ten"})
+        assert made.status_code == 423, made.text
+        assert time.monotonic() - begun < 10
+
+
+def test_a_core_that_was_ended_starts_stopped(pc):
+    (pc / "run/now").touch()
+    app(pc)
+    assert (pc / "STOP").exists()
