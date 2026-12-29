@@ -124,6 +124,8 @@ class FakePc:
     def tell_core(self): return self.child                                              # the service before round 7. It says yes
     def restart_core(self): pass
     def start_ai(self): self.did.append("start_ai")
+    said = None
+    def say(self, on): self.said = on
     def clear_core(self, mark, pending, was): pending.unlink(missing_ok=True); os.replace(mark, f"{mark}.left")
     def owner_here(self, session): return self.here == session
     def mark_core(self, only_if_missing=False):
@@ -466,6 +468,18 @@ class StopService(StopFolder):
             self.assertFalse(self.stop.free(self.stop.id, "s1"))
         self.assertTrue(self.whole() and self.own.exists() and self.cores.exists()); was = self.stop.id
         self.assertFalse(self.ask(f"free {was} s1", core_uid=os.getuid())["ok"], "the core cannot free itself"); self.assertTrue(self.own.exists())
+
+    def test_the_desktop_says_what_happens_while_the_ai_is_away(self):
+        self.assertIsNone(self.pc.said); self.pc.alive = True
+        with mock.patch.object(self.stop, "_write", side_effect=lambda *_: self.assertTrue(self.pc.said, "before the drive is touched")):
+            self.stop.press("keys")
+        self.assertTrue(self.whole()); self.stop.free(self.stop.id, "s1"); self.assertIs(self.pc.said, False)
+        with mock.patch.object(safe, "NOTICES", self.dir / "notices"):
+            pc = stop.Pc(); pc.say(True); said = json.loads((self.dir / "notices/stop.json").read_text())
+            self.assertEqual(said["title"], "STOP is on"); self.assertIn("The AI itself restarts", said["text"]); pc.say(False); self.assertFalse((self.dir / "notices/stop.json").exists())
+        with mock.patch.object(safe, "notice", side_effect=OSError(28, "full")):
+            stop.Pc().say(True)
+        self.assertIn("RuntimeDirectory=troll-safety\nRuntimeDirectoryPreserve=yes", (UNITS / "troll-stop.service").read_text(), "or it may not write there")
 
     def test_the_core_gets_its_answer_before_it_is_ended(self):
         self.pc.core = boot(); got = self.ask("stop", core_uid=os.getuid())

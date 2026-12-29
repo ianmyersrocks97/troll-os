@@ -116,6 +116,14 @@ class Pc:
         finally:
             os.seteuid(0); os.setegid(0)
 
+    def say(self, on):
+        """On the desktop, for as long as STOP is on. It goes to memory, so it waits for no drive."""
+        try:
+            safe.notice("stop", *(("STOP is on", "I am ending all AI work. The AI itself restarts, which can take a minute, and it stays stopped. Your own apps and files are "
+                                   "not touched. To see whether everything has ended, open Trollie and choose Safety.") if on else ()))
+        except OSError:
+            pass                                 # nothing about STOP depends on a message
+
     def start_ai(self):
         safe.run("systemctl", "start", "--no-block", "troll-ai.target", timeout=5)
 
@@ -196,6 +204,7 @@ class Stop:
         self.pc.kill_ai()                        # first of all, and it waits for nothing: the drive may hang
         if at_once:
             self.pc.kill_core()
+        self.pc.say(True)
         self.last = {"by": by, "problems": self.mark(not by.startswith("core")) or self.mark(False)}
         self.since, self.core_end = safe.now(), self.clock() + (0 if at_once else CORE_SECONDS)
         self.pc.kill_ai()
@@ -316,6 +325,7 @@ class Stop:
             pass                                 # then it can be back after a power cut, and that is the safe side
         self.id = os.urandom(8).hex()
         self.revoke(b"cleared\n")
+        self.pc.say(False)
         self.pc.start_ai()
         safe.tell("HX_TROLL_STOP_CLEARED:")
 

@@ -170,6 +170,17 @@ print(json.dumps([k.STATE_FILE, k.RELOAD_FLAG, k.INTENT_FOCUS_FLAG, k.READY_FILE
         parent.iconify.assert_called_once_with()
 
     @unittest.skipUnless(LINUX, "Linux")
+    def test_the_room_says_that_stop_is_on_while_the_core_is_away(self):
+        from unittest.mock import MagicMock
+        import kiosk_contract
+        home, Gtk, win, on = module(LIB / "troll-home.py"), MagicMock(), MagicMock(), [False]
+        with patch.object(kiosk_contract, "stop_marked", lambda: on[0]):
+            look = home.stop_line(Gtk, win); line = Gtk.Label.return_value
+            self.assertIn("The AI restarts after STOP", Gtk.Label.call_args[1]["label"]); win.get_child().reorder_child.assert_called_once_with(line, 0)
+            for on[0] in (True, False):
+                self.assertTrue(look(), "it goes on looking")
+                line.set_visible.assert_called_with(on[0])
+
     def test_opener_socket_client(self):
         home = module(LIB / "troll-home.py")
         with tempfile.TemporaryDirectory() as tmp, socket.socket(socket.AF_UNIX) as server:

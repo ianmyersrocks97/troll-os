@@ -156,3 +156,24 @@ def test_marker_revokes_without_waiting_for_coordinator(local, monkeypatch, mode
     assert not local.reads
     if mode != "unreadable":
         assert local.marker.read_bytes() == b"local marker"
+
+
+@pytest.mark.parametrize("stopped", [True, False])
+def test_a_core_that_is_away_after_stop_is_explained(local, stopped):
+    from kiosk_intent_ui import IntentDialog
+
+    if stopped:
+        local.marker.write_bytes(b"local marker")
+    idle, said = Queue(), []
+    ui = IntentDialog.__new__(IntentDialog)
+    ui._intent, ui._idle, ui._show = local.intent, lambda fn, *args: idle.put((fn, args)), said.append
+    ui._current, ui._controls, ui._clear_version, ui._leave_library = lambda: True, *([lambda: None] * 3)
+    ui.entry = SimpleNamespace(set_text=lambda _: None)
+
+    def gone():
+        raise ConnectionRefusedError()
+
+    ui._work(gone, lambda _: None)
+    callback, args = idle.get(timeout=12)
+    callback(*args)
+    assert (("STOP is on. The AI restarts" in said[0]), ("connection failed" in said[0])) == (stopped, not stopped)

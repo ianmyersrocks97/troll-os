@@ -5,6 +5,7 @@ import threading
 
 from kiosk_circles_ui import LibraryPanel
 from kiosk_files_ui import FilesPanel
+from kiosk_contract import STOP_WORDS
 from kiosk_intent import IntentError, NativeIntent, SessionChanged
 
 
@@ -533,7 +534,8 @@ class IntentDialog:
             except IntentError as exc:
                 self._idle(finish, None, exc)
             except Exception:
-                self._idle(finish, None, "The local connection failed. Check your tasks before retrying.")
+                self._idle(finish, None, STOP_WORDS + " Close this window and open it again in a moment."
+                           if self._intent.hardware_stop_pending() else "The local connection failed. Check your tasks before retrying.")
             else:
                 self._idle(finish, value, None)
 
