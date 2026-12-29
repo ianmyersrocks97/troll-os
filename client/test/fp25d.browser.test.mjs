@@ -27,7 +27,7 @@ test('WorldTree.lite.html: zero-WebGL CPU 2.5D FP, Space build, 2D Step-Grid, To
   const p = await ctx.newPage()
   const errors = []
   t.after(async () => { await ctx.close(); assert.deepEqual(errors, []) })
-  p.on('pageerror', e => errors.push(e.message))
+  p.on('pageerror', e => { if(!errors.length)console.error(e.stack); errors.push(e.message) })
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
   await p.route('**/*', r => {
     const u = r.request().url()
@@ -104,7 +104,7 @@ test('WorldTree.local.html?cpu=1#dev: full world CPU mode, button-specific mouse
   const p = await ctx.newPage()
   const errors = []
   t.after(async () => { await ctx.close(); assert.deepEqual(errors, []) })
-  p.on('pageerror', e => errors.push(e.message))
+  p.on('pageerror', e => { if(!errors.length)console.error(e.stack); errors.push(e.message) })
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
   await p.route('**/*', r => {
     const u = r.request().url()
@@ -184,4 +184,29 @@ test('WorldTree.local.html?cpu=1#dev: full world CPU mode, button-specific mouse
   await p.keyboard.press('KeyO')
   await p.waitForTimeout(150)
   assert.equal(await p.evaluate(() => globalThis.dev.stage.viewMode), 'topdown')
+})
+
+// Simulate a WebGL2 driver which can draw RGB but cannot render to RGBA16F.
+// Verify the replacement canvas receives the usual keyboard and pointer path.
+test('Without float attachments the normal sandbox stays playable', async t => {
+  const ctx = await browser.newContext({offline:true,viewport:{width:980,height:700}})
+  const p = await ctx.newPage()
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  t.after(async()=>{await ctx.close();assert.deepEqual(errors,[])})
+  await p.addInitScript(()=>{
+    const original=HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext=function(name,...args) {
+      if(this.id!=='view' || name!=='webgl2')return original.call(this,name,...args)
+      window.originalView=this
+      return {getExtension(){return null}}
+    }
+  })
+  await p.goto(fullUrl+'?sandbox=1#dev',{waitUntil:'domcontentloaded',timeout:180000})
+  await p.waitForFunction(()=>window.ready||window.failed,null,{timeout:150000})
+  assert.deepEqual(await p.evaluate(()=>[!!window.ready,window.dev?.level,!!window.dev?.stage.is2D,
+    originalView.isConnected,!!document.getElementById('view').getContext('2d')]),[true,'base',true,false,true])
+  await p.keyboard.press('o')
+  assert.equal(await p.evaluate(()=>dev.stage.viewMode),'fp2d')
+  assert.equal(await p.locator('#spellcraft').count(),0)
 })

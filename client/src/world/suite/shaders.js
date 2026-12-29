@@ -26,8 +26,7 @@ vec3 sampleColor(vec2 uv) {
 }
 `
 const geometry = /* glsl */`
-uniform usampler2D surfaces;
-uniform sampler2D zBuffer;
+uniform sampler2D surfaces,zBuffer;
 uniform float nearPlane, farPlane;
 uniform bool ortho;
 uniform vec4 rayScale;
@@ -35,16 +34,16 @@ uniform vec3 viewUp;
 vec3 eyeRay(vec2 q) { return vec3((q * 2. - 1. + rayScale.zw)*rayScale.xy, -1.); }
 float distanceAt(vec2 q) {
   float z = texture(zBuffer,q).r;
-  if (ortho) return mix(nearPlane,farPlane,z);
-  return (nearPlane*farPlane) / max(nearPlane, farPlane-z*(farPlane-nearPlane));
+  return z>0. ? z : farPlane;
 }
 ${SURFACE_NORMAL}
 `
 
-// Linear depth and a view-space octahedral normal form the four channels of the Sobel kernel.
+// Linear depth and a signed view-space normal form the four channels of the Sobel kernel.
 export const paper = common + geometry + /* glsl */`
 uniform float bands, fiber, depthRange, paperShadow;
 uniform bool skyStrips;
+uniform sampler2D coordinates;
 uniform vec3 palette[5]; // ink through cream, in display space
 float bandAt(float d) {
   return min(bands-1.,floor(max(0.,d-nearPlane) / depthRange * (bands-1.)));
@@ -70,6 +69,10 @@ float nearer(vec2 q, float d, vec4 plane) {
   return max(step(.5,bandAt(d)-bandAt(other)), silhouette);
 }
 void main() {
+  if((int(round(texture(zBuffer,uvScreen).g))&12)!=0 ||
+     texture(coordinates,uvScreen).z>.5) {
+    result=vec4(sampleColor(uvScreen),1.); return;
+  }
   vec2 px = uvScreen * resolution;
   float grain = suiteHash(floor(px))-.5;
   float strand = suiteHash(floor(px*vec2(.32,1.24))) - .5;
@@ -134,6 +137,45 @@ void main() {
 export const ascii = common + geometry +
   '\n#define SUITE_INPUT 1\n#define STRUCTURAL_ASCII 1\n' +
   REALM_PRESS_FRAGMENT.replaceAll('gl_FragColor','result')
+
+// Resolve three candidates independently. The original color is retained for
+// authored art, viewmodels and explicit opt-outs. The bit field is independent
+// of the 0..199 material ID, so bank 2 cannot alias another material's style.
+export const hybrid = common + /* glsl */`
+uniform sampler2D asciiLayer,paperLayer,pixelLayer,profiles,keepColor;
+uniform sampler2D surfaces,features,coordinates;
+uniform bool hasMarks;
+uniform vec4 crop;
+void main() {
+  vec2 q=uvScreen*crop.xy+crop.zw;
+  vec4 info=texture(features,q);
+  uint flags=uint(round(info.a));
+  int mask=int(round(info.g));
+  int layer=0;
+  int row=int(round(texture(surfaces,q).a));
+  int family=-1;
+  if(row>=0 && row<300) {
+    vec4 rules=texelFetch(profiles,ivec2(1,row),0);
+    layer=int(rules.y); family=int(rules.z);
+  }
+  if(layer==0) {
+    bool masonry=(row>=7 && row<=10) || row==17 || row==19 || row==48 || row==56;
+    bool landscape=row==59 || family==1 || family==2 || (flags&3u)!=0u;
+    layer=landscape ? 3 : masonry || info.r<=0. ? 2 : 1;
+  }
+  if((flags&32u)!=0u) layer=1;
+  if((mask&2)!=0) layer=2;
+  if((flags&128u)!=0u) layer=3;
+  if((mask&12)!=0 || ((mask&1)!=0 && layer==1) ||
+     texture(coordinates,q).z>.5 ||
+     (hasMarks && texture(keepColor,q).a<.05)) layer=4;
+  vec3 c=layer==1 ? textureLod(asciiLayer,q,0.).rgb
+        :layer==2 ? textureLod(paperLayer,q,0.).rgb
+        :layer==3 ? textureLod(pixelLayer,uvScreen,0.).rgb : sampleColor(q);
+  if(debugMode==9) c=layer==1?vec3(.15,.82,.77):layer==2?vec3(1.,.76,.49):
+                     layer==3?vec3(.48,.35,1.):vec3(.18);
+  result=vec4(c,1.);
+}`
 
 export const impact = common + /* glsl */`
 uniform vec2 focus;

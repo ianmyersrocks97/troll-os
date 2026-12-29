@@ -5,7 +5,7 @@ import {tagClarityMaterial} from './brawler.mjs'
 import {HALF, CELLS, EDGE, YARD, POND, LEAF, cityBlocks, meadowBlocks, groundOf} from './layout.mjs'
 import {rng} from './clips.mjs'
 import {NOISE} from './noise.mjs'
-import {INK} from './ink.mjs'
+import {CRUMBLE} from './ink.mjs'
 import {bladePosition} from './blades.mjs'
 export {NOISE}
 
@@ -174,15 +174,13 @@ void main(){
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + .22 * Math.sin(v.x * 13 + 1) * Math.sin(v.y * 11 + 2) * Math.sin(v.z * 12)); p.setXYZ(i, v.x, v.y, v.z) }
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); puff.attributes.normal.setXYZ(i, v.x, v.y * .8 + .2, v.z) } }
   const kinds = new Float32Array(CAPACITY), lit = new Float32Array(CAPACITY)
-  // loose: 0 a whole block, 1 one that flies and has come apart into its symbols; it closes again where it lands
-  let cell = {value: 9}
-  const loose = new Float32Array(CAPACITY), closing = new Set(), broken = [], ink = {tInk: {value: null}, uInkGrid: {value: new THREE.Vector4(1, 1, 2, 0)}, uInkCell: {get value() { return cell.value }}}
+  // Flying blocks show fractured surfaces and close again when they land.
+  const loose = new Float32Array(CAPACITY), closing = new Set(), broken = []
   const dress = keep(new THREE.MeshStandardMaterial({roughness: .82}))
   dress.onBeforeCompile = s => {
-    Object.assign(s.uniforms, ink); s.uniforms.uTime = uTime
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind,lit,loose;varying float vKind,vLit,vLoose;varying vec3 vBox,vFace,vScale;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKind=kind;vLit=lit;vLoose=loose;vBox=position;vFace=normal;vScale=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime;varying float vKind,vLit,vLoose;varying vec3 vBox,vFace,vScale;float glow=0.,sheen=0.;vec3 glowing=vec3(0.);' + NOISE + INK)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vKind,vLit,vLoose;varying vec3 vBox,vFace,vScale;float glow=0.,sheen=0.;vec3 glowing=vec3(0.);' + NOISE + CRUMBLE)
       .replace('#include <color_fragment>', /* glsl */`
 #include <color_fragment>
 vec3 af=abs(vFace);vec2 uv=af.x>.7?vBox.zy*vScale.zy:af.y>.7?vBox.xz*vScale.xz:vBox.xy*vScale.xy;vec2 half2=(af.x>.7?vScale.zy:af.y>.7?vScale.xz:vScale.xy)*.5;
@@ -202,7 +200,7 @@ if(k==5.){glow=1.65;glowing=vLit>.72?vec3(.15,.90,.96):vLit>.52?vec3(1.,.28,.48)
 if(k==7.){diffuseColor.rgb*=.8+.3*step(.5,fract(uv.x*1.4))*.5;}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.28,sheen);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=glowing*glow;')
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nfloat mKind=floor(vKind+.5);gl_FragColor.a=mKind==6.?0.78:(sheen>.35||mKind==5.)?0.68:0.98;\nif(vLoose>.01)crumble(uv,vLoose,vLit);')
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif(vLoose>.01)crumble(uv,vLoose,vLit);')
   }
   const draw = [box, puff].map(shape => {
     const mesh = new THREE.InstancedMesh(shape, dress, CAPACITY)
@@ -453,9 +451,8 @@ void main(){
         box.attributes.loose.needsUpdate = true
       }
     },
-    /** Blocks that broke since somebody last looked; the spell effects turn them into flying symbols and empty the list. */
+    /** Blocks that broke since somebody last looked; the spell effects scatter fragments and empty the list. */
     broken, tintOf: id => draw[0].getColorAt(id, colour) ?? colour,
-    bindInk(sheet) { ink.tInk.value = sheet.tInk.value; ink.uInkGrid.value = sheet.uInkGrid.value; cell = sheet.uInkCell },
     stats: () => ({blocks: pieces.count, standing: pieces.standing(), moving: pieces.moving.size}),
     /** The two waters, for whoever draws their surface: flat meshes, y in this world. */
     waters: [pond, cityBasin],

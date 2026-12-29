@@ -518,13 +518,17 @@ test('Wizard shaders compile and render an active handheld tool, restyled wall a
     if (url.hostname !== 'wizard.invalid') return route.abort()
     if (url.pathname === '/') return route.fulfill({contentType: 'text/html', body: '<script type="module" src="/test.js"></script>'})
     if (url.pathname === '/test.js') return route.fulfill({contentType: 'text/javascript', body: entry})
+    if (url.pathname === '/scaffold/interface/genesis/arena/ascii/layers.mjs') {
+      return route.fulfill({contentType:'text/javascript',
+        body:await readFile(resolve(source, '../../scaffold/interface/genesis/arena/ascii/layers.mjs'), 'utf8')})
+    }
     const lib = /^\/three\/(three\.(?:module|core)\.js)$/.exec(url.pathname)
     const local = /^\/src\/(world\/suite\/wizard\/[a-z]+\.js|input\/handSigns\.js)$/.exec(url.pathname)
     const file = lib ? resolve(dirname(threeFile), lib[1]) : local ? resolve(source, local[1]) : null
     return file ? route.fulfill({contentType: 'text/javascript', body: await readFile(file, 'utf8')}) : route.abort()
   })
   await page.goto('https://wizard.invalid/')
-  await page.waitForFunction(() => Boolean(globalThis.wizardGpu), {timeout: 5000})
+  await page.waitForFunction(() => Boolean(globalThis.wizardGpu), null, {timeout: 10000})
   const result = await page.evaluate(() => globalThis.wizardGpu())
   assert.deepEqual(errors, [])
   assert.equal(result.glError, 0)

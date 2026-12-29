@@ -23,7 +23,7 @@ export const ASCII_MATERIAL_ALPHA = Object.freeze(
   Object.fromEntries(ASCII_MATERIAL_ROWS.map(r => [r.key, r.alpha]))
 )
 
-// Printed cloth (client/src/world/sandbox/cloth.js) carries its own characters: tScene is half float, so its mark lies above every other one.
+// Legacy callers can still protect a hand-printed surface with a high alpha tag.
 export const CLOTH_ALPHA = 2.5, CLOTH_ALPHA_MIN = 1.6
 /** Characters (skin and robes share one mesh) are printed finer than the world around them, like the figure in the castle clip. */
 export const CHARACTER_CELL_SCALE = 0.62
@@ -105,7 +105,6 @@ export const REALM_PRESS_FRAGMENT = /* glsl */`
  vec4 pressColor(vec2 p){return textureLod(tDone,p,0.);}
  float pressFamily(vec2 p){return textureLod(tScene,p,0.).a;}
 #endif
-uniform sampler2D tRealmAtlas;
 uniform vec2 uAsciiCell,uDepthLod;
 uniform float uBlackThreshold,uContrast,uColorQuantize,uGlyphCount,uAtlasTotal,uMaterialRows,uAtmosFog;
 uniform vec3 uShadowTint,uFogColor;
@@ -119,15 +118,6 @@ vec2 sceneUV(vec2 p){return p;}
 #else
 ${SCENE_UV}
 #endif
-float linearDepthAt(vec2 uv){
- #ifdef SUITE_INPUT
- return distanceAt(uv);
- #else
- float raw=textureLod(tDepth,uv,0.).r;
- float inv=uLens.x-uLens.y*raw;
- return inv>0.0004?min(500.,1./inv):500.;
- #endif
-}
 ${STRUCTURAL_GLYPH}
 int decodeMaterialRow(float a){
  if(a>${CLOTH_ALPHA_MIN.toFixed(2)})return 4;   // printed cloth, only while the arrival rush smears it
@@ -142,153 +132,68 @@ int decodeMaterialRow(float a){
 void main(){
  vec4 own=pressColor(vUv);
  #ifndef SUITE_INPUT
- // Keep titan coverage from the original attachment through paper and cloud layers.
- vec4 kept=texture2D(tKeep,vUv);
- own.a=kept.a;
- if(own.a<.05){gl_FragColor=vec4(kept.rgb,1.);return;}
+  vec4 kept=texture2D(tKeep,vUv);
+  own.a=kept.a;
  #endif
- ivec2 at=ivec2(gl_FragCoord.xy);
+ #ifdef STRUCTURAL_ASCII
  if(uRealmAscii>.5){
   float asciiMix=clamp((own.a-.05)/.95,0.,1.);
   vec2 pixelUV=sceneUV(vUv);
   float ownMark=pressFamily(pixelUV);
-  #ifdef STRUCTURAL_ASCII
-  uvec4 surfacePixel=texture(surfaces,pixelUV);
-  bool inFront=false;
+  vec4 detail=textureLod(features,pixelUV,0.);
+  float depth=detail.r>0.?detail.r:500.;
+  vec4 g=textureLod(surfaces,pixelUV,0.);
+  int matRow,row,stroke; vec2 coord;
+  float bend,lod,density;
+  float coverage=structuralInk(pixelUV,g,decodeMaterialRow(ownMark),matRow,row,coord,bend,lod,density,stroke);
   #ifndef SUITE_INPUT
-    inFront=uHasForeground && texture(tForeground,pixelUV).r<.999999;
+    if(own.a<.05){gl_FragColor=vec4(kept.rgb,1.);return;}
   #endif
-  if(uWarp<=.001 && !inFront && surfacePixel.g==3u && ownMark<=1.6){gl_FragColor=vec4(own.rgb,1.);return;}
-  #endif
-  if(uWarp<.004&&ownMark>${CLOTH_ALPHA_MIN.toFixed(2)}){gl_FragColor=vec4(max(vec3(0.),mix(vec3(luma709(own.rgb)),own.rgb,1.18)),1.);return;}
-  // Depth-driven Multi-LOD cell size:
-  // - Strictly ultra-tight high detail (0.72x ~ 4x6px) ONLY on first-person hands & looking down at feet (< 2.2m)
-  // - Rest of the world keeps the bold near/mid/far depth hierarchy: Near 1.25x -> Mid 1.0x -> Far 0.68x!
-  float pixDepth=linearDepthAt(pixelUV);
-  float lodScale=pixDepth<2.2?0.72:(pixDepth<uDepthLod.x?1.25:(pixDepth<uDepthLod.y?1.0:0.68));
+  int mask=int(round(detail.g));
+  if(uWarp>.001 || (mask&13)!=0 || textureLod(coordinates,pixelUV,0.).z>.5 || ownMark>1.6){
+    gl_FragColor=vec4(own.rgb,1.);return;
+  }
   #ifdef SUITE_INPUT
-    if(ortho)lodScale=1.;
-  #elif defined(STRUCTURAL_ASCII)
-    if(inFront)lodScale=.72;
+    if(debugMode==4 && row>=0){gl_FragColor=vec4(float(row%200)/199.,float(row/200),.34,1.);return;}
+    if(debugMode==5){gl_FragColor=vec4(fract(coord),clamp(bend,0.,1.),1.);return;}
+    if(debugMode==8){gl_FragColor=vec4(coverage,clamp((lod+8.)/16.,0.,1.),density,1.);return;}
+    if(debugMode==10){gl_FragColor=vec4(float(stroke)/255.,coverage,float(matRow)/5.,1.);return;}
   #endif
-  bool figure=ownMark>.53&&ownMark<=.63;
-  if(figure&&pixDepth>=2.2)lodScale=max(.55,lodScale*${CHARACTER_CELL_SCALE.toFixed(2)});
-  ivec2 aCell=max(ivec2(3,5),ivec2(floor(uAsciiCell*lodScale+.5)));
-  ivec2 aNth=at/aCell,aIn=at-aNth*aCell;
-  vec2 cellOrigin=vec2(aNth*aCell)/uRes;
-  vec2 cellStep=vec2(aCell)/uRes;
-  vec2 cellCenter=clamp(cellOrigin+cellStep*.5,vec2(.001),vec2(.999));
-  vec3 s00=pressColor(clamp(cellOrigin+cellStep*vec2(.22,.22),vec2(.001),vec2(.999))).rgb;
-  vec3 s10=pressColor(clamp(cellOrigin+cellStep*vec2(.78,.22),vec2(.001),vec2(.999))).rgb;
-  vec3 s01=pressColor(clamp(cellOrigin+cellStep*vec2(.22,.78),vec2(.001),vec2(.999))).rgb;
-  vec3 s11=pressColor(clamp(cellOrigin+cellStep*vec2(.78,.78),vec2(.001),vec2(.999))).rgb;
-  vec3 avgC=(s00+s10+s01+s11)*.25;
-  vec3 peakC=max(max(s00,s10),max(s01,s11));
-  vec3 sceneColor=mix(avgC,peakC,.32);
-  // Decode material symbol family from hardware-depth-exact tScene.a
-  vec2 materialUV=sceneUV(cellCenter);
-  float matAlpha=pressFamily(materialUV);
-  int matRow=decodeMaterialRow(matAlpha);
-  // Subtle animated mist & atmospheric distance fog preserving each biome's unique color palette
-  float cellDepth=linearDepthAt(materialUV);
-  bool patterned=false;
-  float coverage=0., bend=0.;
-  vec2 contour=vec2(0.);
-  #ifdef STRUCTURAL_ASCII
-    int family=-1, row=-1; vec2 coord=vec2(0.);
-    // The warp averages ten different world samples along each ray. Use the
-    // original alphabet for that transient instead of picking an arbitrary ID.
-    coverage=-1.;
-    if(uWarp<=.001)coverage=structuralInk(materialUV,pixelUV,(vec2(aIn)+.5)/vec2(aCell),cellStep,surfacePixel,
-                           cellDepth,family,bend,coord,contour,row);
-    patterned=coverage>=0.;
-    #ifdef SUITE_INPUT
-      // Imported scenes have no alpha tags. Keep a known surface's family
-      // in both halves of the mix, including the all-Symbols endpoint.
-      if(family>=0)matRow=family;
-    #else
-      // Native cells must match the zero-mix image even when the original
-      // scene had no explicit tag. Only structural cells need a new family.
-      if(patterned && matAlpha>.994)matRow=family;
-    #endif
-    #ifdef SUITE_INPUT
-      if(patterned && debugMode==4){gl_FragColor=vec4(float(row%200)/199.,float(row/200),.34,1.);return;}
-      if(patterned && debugMode==5){gl_FragColor=vec4(fract(coord),clamp(bend,0.,1.),1.);return;}
-    #endif
-  #endif
-  float fogAmt=clamp(smoothstep(uDepthLod.x*1.1,uDepthLod.y*3.0,cellDepth)*uAtmosFog,0.,.72);
-  float mist=fbm2(cellCenter*vec2(4.2,2.6)+vec2(uTime*.035,-uTime*.012));
+  float fogAmt=clamp(smoothstep(uDepthLod.x*1.1,uDepthLod.y*3.,depth)*uAtmosFog,0.,.72);
+  float mist=fbm2(vUv*vec2(4.2,2.6)+vec2(uTime*.035,-uTime*.012));
   float mistVeil=fogAmt*(.45+.55*smoothstep(.28,.76,mist));
-  if(cellDepth>320.){matRow=5;} // distant sky uses atmosphere alphabet
   vec3 luminousFog=mix(uFogColor*1.15,uFogColor*1.45+vec3(.02,.03,.05),mist);
-  sceneColor=mix(sceneColor,luminousFog,mistVeil*.34);
+  vec3 sceneColor=mix(own.rgb,luminousFog,mistVeil*.34);
   vec3 boosted=pow(max(sceneColor,0.),vec3(1./max(uContrast,.1)));
-  // Dark robes keep their form: a faint print instead of a hole in the picture.
-  if(figure&&matRow==4&&pixDepth>=2.2)boosted=boosted*1.06+vec3(.062,.056,.075);
+  if(matRow==4 && depth>=2.2)boosted=boosted*1.06+vec3(.062,.056,.075);
   float luma=luma709(boosted);
-  // Stone right under a lamp keeps its joints and its colour instead of burning white.
-  if(matRow==0&&luma>.5){float soft=.5+(luma-.5)*.32;boosted*=soft/luma;luma=soft;}
-  // Subtle eerie mist dots floating in far atmospheric fog shadows (Unlit Night style!)
-  if(!patterned && luma<uBlackThreshold){
-   float mistSpark=step(.92,h(vec2(aNth)+floor(uTime*1.5)*.07))*mistVeil*.55;
-   if(mistSpark>.05&&aIn.x==aCell.x/2&&aIn.y==aCell.y/2){
-    gl_FragColor=vec4(mix(own.rgb,mix(uShadowTint,uFogColor*1.5,mistSpark),asciiMix),1.);return;
-   }
-   gl_FragColor=vec4(mix(own.rgb,uShadowTint,asciiMix),1.);return;
-  }
+  if(matRow==0 && luma>.5){float soft=.5+(luma-.5)*.32;boosted*=soft/luma;luma=soft;}
   float normLuma=clamp((luma-uBlackThreshold)/max(1.-uBlackThreshold,.001),0.,1.);
-  // Material-specific animated character jitter: water shimmers horizontally, foliage sways organically, stone stays rock-solid
-  float animPhase=matRow==1?floor(uTime*5.0+float(aNth.y)*.7+sin(float(aNth.x)*.25)*1.4):matRow==2?floor(uTime*2.4+float(aNth.x)*.3):0.;
-  float dither=(h(vec2(aNth)+animPhase*.13)-.5)*(matRow==1?.16:matRow==2?.11:.05);
-  float glyphIdx=clamp(floor(clamp(pow(normLuma,.85)+dither,0.,.999)*uGlyphCount),1.,uGlyphCount-1.);
-  // Directional edge strokes for sharp architectural, armor & silhouette contours
-  float l00=luma709(pow(max(s00,0.),vec3(1./max(uContrast,.1))));
-  float l10=luma709(pow(max(s10,0.),vec3(1./max(uContrast,.1))));
-  float l01=luma709(pow(max(s01,0.),vec3(1./max(uContrast,.1))));
-  float l11=luma709(pow(max(s11,0.),vec3(1./max(uContrast,.1))));
-  float gx=(l10+l11)-(l00+l01);
-  float gy=(l01+l11)-(l00+l10);
-  if(patterned){gx=contour.x;gy=contour.y;}
-  float edge=length(vec2(gx,gy));
-  float edgeThresh=matRow==1?.22:matRow==3?.23:.27;
-  bool stroke=patterned ? edge>.46 : edge>edgeThresh&&edge>luma*.82&&normLuma>.14;
-  if(stroke){
-   float ax=abs(gx),ay=abs(gy);
-   glyphIdx=ax>ay*1.9?uGlyphCount:ay>ax*1.9?uGlyphCount+1.:gx*gy>0.?uGlyphCount+3.:uGlyphCount+2.;
-  }
-  ivec2 atlasSize=textureSize(tRealmAtlas,0);
-  int gIdx=int(clamp(glyphIdx,0.,uAtlasTotal-1.));
-  int rowCount=max(1,int(uMaterialRows+.5));
-  int safeRow=clamp(matRow,0,rowCount-1);
-  int gw=max(1,atlasSize.x/int(uAtlasTotal+.5));
-  int gh=max(1,atlasSize.y/rowCount);
-  int tx=gIdx*gw+clamp((aIn.x*gw)/aCell.x,0,gw-1);
-  int ty=safeRow*gh+clamp(((aCell.y-1-aIn.y)*gh)/aCell.y,0,gh-1);
-  float glyphMask=texelFetch(tRealmAtlas,ivec2(tx,ty),0).r;
-  if(patterned)glyphMask=stroke?step(.36,glyphMask):coverage;
-  // Rich natural color preservation + vibrant terminal pigment (keeps regular world/character hues saturated instead of washing to white!)
   vec3 quantColor=floor(boosted*uColorQuantize+.5)/max(uColorQuantize,1.);
   float sat=mix(1.12,1.42,smoothstep(0.,.38,normLuma));
   float specBoost=(matRow==1||matRow==3)?(.10*pow(normLuma,2.4)):0.;
   vec3 richColor=clamp(mix(vec3(luma),quantColor,sat),0.,1.);
-  vec3 pigment=clamp(richColor*(0.94+0.18*normLuma+specBoost),0.,1.);
-  // Subtle cell-glow bleed around bright reflections, torches & armor highlights
-  vec3 cellBg=mix(uShadowTint,pigment*.26,smoothstep(.35,1.,normLuma));
-  // Light itself is soft: what shines out of lamps, windows, fire and screens lies smooth behind the characters.
-  if(patterned){
-    // A matched glyph has a fixed shape. Light, shadows, tint and fog color its ink.
-    pigment=clamp((pigment*.58+sceneColor*.42)*(1.30+.16*min(bend,1.)),0.,1.);
-    cellBg=mix(uShadowTint,pigment*.09,.55);
-  }
+  vec3 pigment=clamp(richColor*(.94+.18*normLuma+specBoost),0.,1.);
+  // Local material strokes carry the old engraved press's light and shadow.
+  pigment=clamp((pigment*.58+sceneColor*.42)*(1.30+.16*min(bend,1.)),0.,1.);
+  // Keep the original press's local pigment, light and penumbra. Eight
+  // percent of the actual scene remains visible between the characters.
+  vec3 cellBg=own.rgb*.08;
+  // The original lamps kept a soft halo between strokes. Keep that light
+  // independent of the ink weight, including when a glyph changes octave.
   #ifndef SUITE_INPUT
-    vec3 shine=texture2D(tGlow,pixelUV).rgb;shine=shine/(1.+luma709(shine));
-    cellBg+=shine*.42*(1.-cellBg);
+    vec3 halo=texture2D(tGlow,vUv).rgb;
+    cellBg+=.42*halo/(1.+luma709(halo))*(1.-cellBg);
   #endif
-  vec3 finalColor=mix(cellBg,max(pigment,cellBg),glyphMask);
+  vec3 finalColor=mix(cellBg,max(pigment,cellBg),coverage);
+  if(row<0 && luma<uBlackThreshold)finalColor=mix(cellBg,uShadowTint,.5);
   gl_FragColor=vec4(mix(own.rgb,finalColor,asciiMix),1.);
   return;
  }
+ #endif
  #ifndef SUITE_INPUT
+ if(own.a<.05){gl_FragColor=vec4(kept.rgb,1.);return;}
+ ivec2 at=ivec2(gl_FragCoord.xy);
  ivec2 cell=ivec2(uInk),nth=at/cell,in1=at-nth*cell;vec2 id=vec2(nth);   // whole numbers: phones round a divided float down
  vec3 mean=vec3(0.);float hi=0.,lo=1.,dx=0.,dy=0.;
  for(int i=0;i<8;i++){vec3 s=textureLod(tDone,(id+vec2(.25+.5*float(i%2),(float(i/2)+.5)*.25))*uInk/uRes,0.).rgb;float v=light(s);dx+=i%2==0?v:-v;dy+=i<2?v*2.:i>5?-v*2.:0.;hi=max(hi,v);lo=min(lo,v);mean+=s*.125;}

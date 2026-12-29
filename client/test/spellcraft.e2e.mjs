@@ -44,6 +44,18 @@ async function open(file,viewport,touch=false) {
 }
 const snap=(page,title)=>page.screenshot({path:join(out,title+'.png')})
 const hit=(page,key,where='.hot')=>page.locator(where+' [data-action="'+key+'"]').click()
+const gameplaySwitches=['build','spells','impact','flash','clouds']
+async function selectMode(page,mode,{touch=false,inBox=false}={}) {
+  const panel=page.locator('#fx-panel'), choice=panel.locator(`[data-mode=${mode}]`)
+  if(touch) await choice.tap()
+  else await choice.click()
+  const current=await page.evaluate(inBox=>{
+    const suite=inBox ? dev.suite : spellcraft.suite
+    return {mode:suite.state.mode,ascii:suite.enabled.ascii,paper:suite.enabled.paper}
+  },inBox)
+  assert.deepEqual(current,{mode,ascii:mode==='ascii',paper:mode==='paper'})
+  assert.deepEqual(await panel.locator('[data-mode][aria-pressed=true]').evaluateAll(nodes=>nodes.map(n=>n.dataset.mode)),[mode])
+}
 const tick=(page,n=1,seconds=.05)=>page.evaluate(([n,seconds])=>{
   for(let i=0;i<n;i++) spellcraft.draw(seconds)
   if(spellcraft.renderer.getContext().getError()) throw Error('GL error')
@@ -144,7 +156,8 @@ async function lab(){
   await tick(p,15)
   await hit(p,'tune','.top')
   for(const key of ['build','spells']) await p.locator('[data-switch='+key+']').uncheck()
-  await p.locator('[data-switch=paper]').check()
+  assert.deepEqual((await p.locator('#fx-panel [data-switch]').evaluateAll(nodes=>nodes.map(n=>n.dataset.switch))).sort(),[...gameplaySwitches].sort())
+  await selectMode(p,'paper')
   await p.locator('[data-setting=palette]').selectOption('eclipse')
   await p.locator('[data-setting=bands]').press('End')
   await p.locator('[data-setting=fiber]').press('Home')
@@ -157,14 +170,13 @@ async function lab(){
   await tick(p)
   await snap(p,'overlook')
   await cmd('F7')
-  await p.locator('[data-switch=ascii]').check()
+  await selectMode(p,'ascii')
   await p.locator('[data-setting=cell]').press('Home')
   await cmd('F7')
   await tick(p)
-  await snap(p,'layered')
+  await snap(p,'ascii-overlook')
   assert.equal((await state(p)).cell,5)
   await cmd('F7')
-  await p.locator('[data-switch=paper]').uncheck()
   await p.locator('[data-switch=impact]').check()
   await p.locator('[data-setting=accent]').selectOption('crimson')
   await p.locator('[data-setting=frames]').press('Home')
@@ -211,7 +223,7 @@ async function mobile(){
   await pause(p)
   await tick(p,4)
   assert.equal((await state(p)).lean,true)
-  for(const [width,height] of [[390,844],[320,640],[844,390]]){
+  for(const [width,height,mode] of [[390,844,'paper'],[320,640,'ascii'],[844,390,'standard']]){
     await p.setViewportSize({width,height})
     await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>done())))
     await tick(p,3)
@@ -219,7 +231,7 @@ async function mobile(){
     await checkBounds(p,'.standalone .top button, .hot button, .work button')
     await checkBounds(p,'#view, #stick')
     await p.locator('.top [data-action=tune]').tap()
-    await p.locator('[data-switch=paper]').tap()
+    await selectMode(p,mode,{touch:true})
     await tick(p,1)
     await p.locator('.panel [data-action=close]').tap()
   }
@@ -257,26 +269,31 @@ async function box(){
   await rendered()
   assert.equal((await flags()).ascii,true)
   await p.keyboard.press('F7')
+  await selectMode(p,'ascii',{inBox:true})
   const mix=p.locator('[data-setting=structuralMix]')
-  await mix.fill('0.45')
-  assert.equal((await press()).structuralMix,.45)
+  await mix.fill('0')
+  await rendered()
+  assert.equal((await press()).structuralMix,0)
+  assert.equal((await press()).enabled,true)
+  assert.equal((await flags()).ascii,true,'Zero mix uses the six Symbols alphabets in ASCII mode')
+  assert.equal((await press()).structuralActive,false)
   await p.locator('[data-setting=cell]').fill('9')
   assert.equal((await press()).cellWidth,9)
-  await p.locator('[data-switch=ascii]').uncheck()
+  await mix.fill('0.45')
   await rendered()
-  assert.equal((await press()).enabled,true)
-  assert.equal((await press()).structuralActive,false,'Classic Symbols bypasses the integer MRT')
-  await p.locator('[data-switch=ascii]').check()
-  await rendered()
+  assert.equal((await press()).structuralMix,.45)
   assert.equal((await press()).structuralActive,true)
   await p.locator('[data-setting=cell]').fill('6')
-  for(const name of Object.keys(await flags())) await p.locator('[data-switch='+name+']').check()
+  for(const name of gameplaySwitches) await p.locator('[data-switch='+name+']').check()
+  assert.deepEqual(Object.keys(await flags()).sort(),[...gameplaySwitches,'ascii','paper'].sort())
+  await selectMode(p,'paper',{inBox:true})
+  assert.ok(Object.entries(await flags()).filter(([key])=>gameplaySwitches.includes(key)).every(([,value])=>value))
+  await selectMode(p,'ascii',{inBox:true})
   await hit(p,'wand','.inline-hot')
   await p.keyboard.press('Escape')
   await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
   assert.equal(await p.evaluate(()=>dev.suite.state.wizard.tool),'wand')
   assert.equal((await press()).structuralActive,true)
-  assert.equal(await p.evaluate(()=>!!dev.suite.effects.structureTarget),false,'The native and paper passes share one MRT')
   await snap(p,'worldtree')
   await p.keyboard.press('F7')
   const before=await p.evaluate(()=>({...dev.player.p}))
@@ -336,7 +353,7 @@ async function box(){
   assert.equal((await press()).structuralMix,.45,'Pattern mix survives a cold reload')
   await p.evaluate(()=>dev.act.lookReset())
   assert.equal((await press()).structuralMix,1)
-  report.box={switches:7,flashFrom:before,flashTo:after,sharedCameraReleased:true,sharedSymbols:['tree','base','realm'],realms:realms.length,preferenceRestored:true}
+  report.box={switches:gameplaySwitches.length,flashFrom:before,flashTo:after,sharedCameraReleased:true,sharedSymbols:['tree','base','realm'],realms:realms.length,preferenceRestored:true}
   await p.close()
 }
 try {

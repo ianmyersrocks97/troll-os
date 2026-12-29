@@ -53,8 +53,8 @@ export function protectedSurface(mesh,material) {
     material.thicknessMap || material.matcap || hasShaderTexture(material.uniforms) ||
     a.preserveTexture || b.preserveTexture || a.asciiClarityMarked || b.asciiClarityMarked)
 }
-export function resolveMaterial(mesh, material = mesh.material) {
-  if (protectedSurface(mesh,material)) return -1
+export function resolveMaterial(mesh, material = mesh.material, keep = protectedSurface(mesh,material)) {
+  if (keep) return -1
   const a = mesh.userData || {}, b = material.userData || {}
   const id = a.semanticId ?? b.semanticId
   if (id != null) return Number.isInteger(id) && id >= 1 && id <= materials.length ? id - 1 : -1

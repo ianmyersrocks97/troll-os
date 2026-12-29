@@ -1,3 +1,4 @@
+import {keepOverlay} from '../../../../../scaffold/interface/genesis/arena/ascii/layers.mjs'
 import {createArchitecture, FINISHES, PIECES, snapPlacement, snapshotSurface} from './architecture.js'
 import {createWizardGestures, readWizardHand} from './gestures.js'
 import {createWizardHand} from './hand.js'
@@ -27,7 +28,7 @@ export function createWizard({THREE, scene, camera, onImpact = () => {}, onChang
   root.add(construction)
   const grid = architecture.grid
   grid.visible = false
-  root.add(grid)
+  root.add(keepOverlay(grid))
 
   const ray = new THREE.Raycaster()
   const cursor = new THREE.Vector2(0, 0)
@@ -326,7 +327,7 @@ export function createWizard({THREE, scene, camera, onImpact = () => {}, onChang
         const preview = architecture.build(piece, true)
         preview.userData.wizardIgnore = true
         ghosts.set(piece, preview)
-        root.add(preview)
+        root.add(keepOverlay(preview))
       }
       if (ghost) ghost.visible = false
       ghost = ghosts.get(piece)

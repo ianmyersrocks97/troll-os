@@ -124,7 +124,7 @@ try {
           if (accepted) metrics.accepted++
           return accepted
         }
-        const toast = document.querySelector('#spellcraft').shadowRoot.querySelector('[role=status]')
+        const toast = document.querySelector('#spellcraft').shadowRoot.querySelector('.toast[role=status]')
         new MutationObserver(() => {
           const text = toast.textContent
           if (text && metrics.events.at(-1)?.text!==text) metrics.events.push({text,second:Number(video.currentTime.toFixed(3))})
@@ -171,7 +171,7 @@ try {
     }
   }
   const message = text => page.waitForFunction(expected => {
-    const toast = document.querySelector('#spellcraft').shadowRoot.querySelector('[role=status]')
+    const toast = document.querySelector('#spellcraft').shadowRoot.querySelector('.toast[role=status]')
     return !toast.hidden && toast.textContent.includes(expected)
   },text,{timeout:10000})
   const noMedia = async () => {

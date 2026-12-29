@@ -1,6 +1,8 @@
 // The Genie's body: a crowd of symbols on one flat canvas over the page. Every symbol has a place in the shape he has now and
 // swims to its place in the next one, so he is the same stuff as a blob, as a genie, as Zeus and as a window.
 // A shape is {cells: [x, y, level, ...], face: {x, y, w, h}, rows?}; x and y in pixels from his middle, level 0..8 from thin to dense.
+import {paintWisp} from './wisp.mjs'
+
 const LEVELS = ['.`,', ':;-', '~+"', '=*<', 'xco', 'XZ&', '#KH', '%WN', '@M8'], GLYPHS = LEVELS.join('')
 const SHADES = ['#4a2196', '#6a35c4', '#8a4fe6', '#ab74ff', '#cda6ff', '#f3e6ff']
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hash = i => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s) }
@@ -33,7 +35,7 @@ export function blobShape(tall, seed) {
 export function ringShape(s, seed) {
   const him = blobShape(s.tall, seed), cells = [...him.cells]
   for (const [rx, ry] of s.rings) { const n = Math.round((rx + ry) * .5); for (let i = 0; i < n; i++) { const a = i / n * 6.2832; cells.push(Math.cos(a) * rx, 34 + Math.sin(a) * ry, 1 + (i * 7 + seed) % 5) } }
-  return {...him, cells}
+  return {...him, cells, rings: s.rings}
 }
 /** What each page does to his outline. s: the way round in pixels. */
 const EDGE = {
@@ -71,6 +73,7 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
   const px = new Float32Array(N), py = new Float32Array(N), tx = new Float32Array(N), ty = new Float32Array(N), lv = new Uint8Array(N), rate = new Float32Array(N), seed = new Float32Array(N), shown = new Uint8Array(N)
   for (let i = 0; i < N; i++) { rate[i] = 7 + hash(i) * 9; seed[i] = hash(i + 999) * 6.283 }
   let shape = null, atlas = null, cell = 0, dpr = 1, unit = 9, dirty = null, t = 0, stir = 0, open = 0, awake = false, calm = quiet()
+  let symbolsEnabled = true
   const face = {x: 0, y: 0, w: 60, h: 40}
   function size() {
     dpr = Math.min(globalThis.devicePixelRatio || 1, lean ? 1.5 : 2)
@@ -84,6 +87,8 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
   }
   return {
     get unit() { return unit }, size,
+    get symbolsEnabled() { return symbolsEnabled },
+    setSymbolsEnabled(on) { symbolsEnabled = Boolean(on) },
     /** The drawing font has arrived: draw the symbols again. */
     ink() { atlas = null },
     become(next) {
@@ -99,7 +104,7 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
     /** p: {x, y, scale, sx, sy, look: [x, y], text, loud, act, mouse: [x, y]|null, frame: 0..1 how much of a window he is} */
     draw(dt, p) {
       if (!shape) return
-      if (!atlas) ink()
+      if (symbolsEnabled && !atlas) ink()
       calm = quiet()
       t += dt; stir = Math.max(0, stir - dt * 1.6); open += ((shape.window ? 1 : 0) - open) * (calm ? 1 : 1 - Math.exp(-dt * 9))
       const kx = p.scale * p.sx, ky = p.scale * p.sy, amp = calm ? 0 : unit * (shape.window ? .22 : .5) * p.scale, big = shape.window ? 1 : p.scale
@@ -115,8 +120,12 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
       }
       awake = true
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
+      const q = shape.face, ease = f || 1 - Math.exp(-dt * 14)
+      face.x += (q.x * kx - face.x) * ease; face.y += (q.y * ky - face.y) * ease
+      face.w += (q.w * kx - face.w) * ease; face.h += (q.h * ky - face.h) * ease
+      const fx = p.x + face.x + p.look[0] * face.w * .12 + (calm ? 0 : Math.sin(t * 2.3 + face.y * .04) * amp), fy = p.y + face.y + p.look[1] * face.h * .14
       // Behind him: his own glow, and the dark he is seen against. As a window it is what you read on.
-      if (open < .98) {
+      if (symbolsEnabled && open < .98) {
         const r = Math.max(x1 - x0, y1 - y0) * .62, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, glow = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(1, r))
         glow.addColorStop(0, `rgba(34,10,82,${.62 * (1 - open)})`); glow.addColorStop(.5, `rgba(76,28,168,${.3 * (1 - open)})`); glow.addColorStop(1, 'rgba(90,40,200,0)')
         g.fillStyle = glow; g.fillRect(cx - r, cy - r, r * 2, r * 2); x0 = Math.min(x0, cx - r); y0 = Math.min(y0, cy - r); x1 = Math.max(x1, cx + r); y1 = Math.max(y1, cy + r)
@@ -124,6 +133,25 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
       if (shape.window && open > .02) {
         const w = shape.window.W * (.25 + .75 * open), h = shape.window.H * (.1 + .9 * open); g.fillStyle = `rgba(17,8,38,${.95 * open})`
         g.beginPath(); g.roundRect(p.x - w / 2, p.y - h / 2, w, h, 20); g.fill()
+        if (!symbolsEnabled) {
+          g.lineWidth = 2.5; g.strokeStyle = `rgba(185,135,255,${.63 * open})`; g.stroke()
+        }
+      }
+      if (!symbolsEnabled) {
+        if (shape.rings) {
+          g.strokeStyle = 'rgba(176,123,252,.32)'; g.lineWidth = 1.4
+          for (const [rx, ry] of shape.rings) {
+            g.beginPath(); g.ellipse(p.x, p.y + 34, rx, ry, 0, 0, Math.PI * 2); g.stroke()
+          }
+        }
+        const w = Math.max(unit * 1.5, face.w * (shape.window ? .58 : .83))
+        const h = Math.max(unit * 1.65, face.h * (shape.window ? .87 : 1.16))
+        paintWisp(g, fx, fy, w, h, {time: t, look: p.look, mood: p.expression, stir, calm})
+        x0 = Math.min(x0, fx - w * 1.7); x1 = Math.max(x1, fx + w * 1.7)
+        y0 = Math.min(y0, fy - h * 1.55); y1 = Math.max(y1, fy + h * 1.95)
+        const pad = unit * 2
+        dirty = [x0 - pad, y0 - pad, x1 - x0 + pad * 2, y1 - y0 + pad * 2]
+        return
       }
       const s = (shape.ink ?? unit * 1.7) * big, half = s / 2, step = Math.floor(t * 3)
       for (let i = 0; i < N; i++) {
@@ -134,8 +162,6 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
         g.drawImage(atlas, (l * 3 + (i * 7 + ((step + i) >> 2)) % 3) * cell, shade * cell, cell, cell, x - half, y - half, s, s)
       }
       // His face, always the brightest thing on him.
-      const q = shape.face, ease = f || 1 - Math.exp(-dt * 14); face.x += (q.x * kx - face.x) * ease; face.y += (q.y * ky - face.y) * ease; face.w += (q.w * kx - face.w) * ease; face.h += (q.h * ky - face.h) * ease
-      const fx = p.x + face.x + p.look[0] * face.w * .12 + (calm ? 0 : Math.sin(t * 2.3 + face.y * .04) * amp), fy = p.y + face.y + p.look[1] * face.h * .14
       const rows = !p.loud && shape.rows ? shape.rows : [p.text], tall = rows.length > 1 ? face.h / rows.length * 1.35 : Math.min(face.h * 1.15, face.w / Math.max(2, p.text.length) * 1.75)
       const halo = Math.max(face.w * .62, 8), dark = g.createRadialGradient(fx, fy, 0, fx, fy, halo); dark.addColorStop(0, 'rgba(22,6,56,.9)'); dark.addColorStop(.62, 'rgba(22,6,56,.72)'); dark.addColorStop(1, 'rgba(22,6,56,0)')
       g.save(); g.translate(0, fy); g.scale(1, clamp(face.h / face.w * 1.25, .5, 1)); g.translate(0, -fy); g.fillStyle = dark; g.fillRect(fx - halo, fy - halo, halo * 2, halo * 2); g.restore()

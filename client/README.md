@@ -2,9 +2,9 @@
 
 One page, three zoom levels over one real queue, and a base of blocks to live in. Runs on this PC only: nothing is fetched, nothing is sent out.
 
-## Spellcraft
+## Sandbox effects
 
-Open the optional [Spellcraft suite](src/world/suite/README.md) in Box World with **H** then **F7**. For its standalone village run `node client/tools/build-spellcraft.mjs` and open `client/Spellcraft.local.html`. The original Symbols look now combines six alphabets with 300 structural patterns. Press **M** and choose **World Tree → Arcane → Symbols → Fine-tune**. Set **Material patterns** to zero to restore the classic renderer. New gameplay switches in Box World start off.
+Open [Box World](http://127.0.0.1:8765/?sandbox=1), or press **H** on the World Tree. **F7** opens [Effects](src/world/suite/README.md). Standard, ASCII Multi-Scale, Ripped Paper, 3D Pixel Art and Hybrid Mask all use the same scene. Symbols combines the original engraving, six alphabets and 300 material patterns. Gameplay switches start off. **Gore physics → Spawn dummy** enables the optional practice target and local impact relay. **All off** clears it. To try the standalone village, run `node client/tools/build-spellcraft.mjs` and open `client/Spellcraft.local.html`.
 
 ## Run it
 
@@ -14,7 +14,7 @@ Open the optional [Spellcraft suite](src/world/suite/README.md) in Box World wit
 
 With HIVE: start the Coordinator as usual and open `/world` there, or Home Room > Places > World Tree. The Coordinator's own port is 8765 too, so the service moves to 8766 when it finds that taken; the page looks there.
 
-Build the page again after a change (writes `client/WorldTree.local.html`, about 72 MB, not in git):
+Build the page again after a change (writes `client/WorldTree.local.html`, about 132 MB, generated locally):
 
     CITY_ROOT=D:/hive-work/city-pin-b42edd3 node client/build.mjs        # --check compares
 

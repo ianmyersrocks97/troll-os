@@ -1,0 +1,88 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {registerHooks} from 'node:module'
+import {join} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import {materials, resolveMaterial, protectedSurface} from '../../scaffold/interface/genesis/arena/ascii/semantic.mjs'
+import {surfaceBits} from '../../scaffold/interface/genesis/arena/ascii/structure.mjs'
+
+// Match the sandbox's Three and GLTF bundle aliases without needing a renderer.
+const three = join(process.env.CITY_ROOT || 'D:/hive-work/city-pin-b42edd3', 'node_modules/three')
+const aliases = {
+  'spatial-three': 'build/three.module.js',
+  'spatial-loader': 'examples/jsm/loaders/GLTFLoader.js',
+}
+const loader = registerHooks({resolve(name, context, next) {
+  const target = aliases[name]
+  return next(target ? pathToFileURL(join(three, target)).href : name, context)
+}})
+const {createBase} = await import('../src/world/base.js')
+const {createRoom} = await import('../src/world/room.js')
+loader.deregister()
+
+test('the live Box World scene connects terrain, breeze and both waters to the look controls', () => {
+  const base = createBase({room: createRoom(), lean: true})
+  const {place, waters} = base.arenaWorld
+  const terrain = place.children.find(mesh => mesh.userData.surface === 'Short Lawn Turf')
+  const grass = place.children.find(mesh => mesh.userData.arenaBlades)
+  assert.equal(resolveMaterial(terrain), 61)
+  assert.equal(grass.userData.pixelWind, true)
+  assert.ok(surfaceBits(grass, grass.material, false) & 2)
+  assert.ok(grass.material.uniforms.uTime)
+  assert.deepEqual(waters.map(mesh => materials[resolveMaterial(mesh)].name), ['Calm Lake Ripples', 'Water Puddle Reflection'])
+  for (const mesh of waters) {
+    assert.ok(surfaceBits(mesh, mesh.material, false) & 1)
+    assert.ok(mesh.material.isShaderMaterial)
+    assert.ok(mesh.material.uniforms.uTime, 'water shares a physical ripple clock')
+    assert.doesNotMatch(mesh.material.fragmentShader, /uPrint|tPrint/)
+    assert.equal(mesh.userData.visualLayer, undefined)
+  }
+  assert.equal(place.children.filter(mesh => mesh.userData.arenaBlocks).length, 2)
+  assert.ok(base.scene.children.some(group => group.children.some(mesh => mesh.geometry?.attributes.aKind)))
+})
+
+test('water spray and mist keep their physical controls without rendering glyphs', () => {
+  const base = createBase({room: createRoom(), lean: true})
+  assert.ok(base.air.group.children.length >= 2)
+  for (const layer of base.air.group.children) {
+    const {material} = layer
+    assert.equal(layer.isPoints, true)
+    assert.equal(material.transparent, true)
+    assert.equal(material.depthWrite, false)
+    assert.doesNotMatch(material.fragmentShader, /sampler|uPrint|inkGlyph/)
+  }
+  base.air.stir(3, 7, 2)
+  base.air.lamps([{x: 1, y: 2, z: 3, power: .5, colour: '#ff7700'}])
+  base.air.walkers([{x: 5, y: 4, z: 6, r: .2}])
+  assert.deepEqual(base.air.uniforms.uStir.value[0].toArray(), [3, 7, base.air.uniforms.uTime.value, 2])
+  assert.deepEqual(base.air.uniforms.uLampAt.value[0].toArray(), [1, 2, 3, .5])
+  assert.deepEqual(base.air.uniforms.uWalk.value[0].toArray(), [5, 4, 6, .2])
+  base.air.weather({dense: .5, bare: .2})
+  assert.equal(base.air.fog.uDense.value, .5)
+  assert.equal(base.air.fog.uBank.value.w, .2)
+  base.air.dispose()
+  assert.equal(base.air.group.parent, null)
+})
+
+test('Box World exposes large and fine profiles while protecting the authored city signs', () => {
+  const base = createBase({room: createRoom(), lean: true})
+  base.crates(20)
+  base.setBiome('crimson_mycelia')
+  const named = new Map(), signage = []
+  base.scene.traverse(object => {
+    if (!object.isMesh || Array.isArray(object.material)) return
+    const {material} = object
+    if (material.uniforms?.tArt || material.userData.preserveTexture && material.emissiveIntensity >= 1.35) signage.push(object)
+    const row = resolveMaterial(object)
+    if (row >= 0) named.set(materials[row].name, object)
+  })
+  for (const name of ['Ashlar Cut Stone Wall', 'Shipping Crate', 'Rough Oak Tree Bark',
+    'Broadleaf Forest Canopy', 'Bioluminescent Mycelium']) {
+    assert.ok(named.has(name), name)
+    assert.equal(named.get(name).userData.visualLayer, undefined)
+  }
+  assert.ok(named.get('Shipping Crate').material.userData.detailMask >= .4)
+  assert.ok(signage.some(mesh => mesh.material.uniforms?.tArt), 'the embedded poster uses its original bitmap')
+  assert.ok(signage.some(mesh => mesh.material.userData.preserveTexture), 'opaque glowing strokes have a bypass')
+  assert.ok(signage.every(mesh => protectedSurface(mesh, mesh.material) && resolveMaterial(mesh) === -1))
+})

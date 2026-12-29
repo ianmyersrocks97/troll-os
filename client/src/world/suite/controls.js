@@ -1,5 +1,7 @@
 import style from './controls.css?inline'
+import {glyphLimits} from '../../../../scaffold/interface/genesis/arena/ascii/profiles.mjs'
 import {modules} from './index.js'
+import {materials} from '../../../../scaffold/interface/genesis/arena/ascii/semantic.mjs'
 
 const paths = {
   palm:'M5 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-5a1.5 1.5 0 0 1 3 0v9l2-3q3-2 3 1l-4 8-4 2H9l-5-6-2-3q0-3 3-1l3 2',
@@ -24,10 +26,19 @@ const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${pat
 const labels = {build:'Wizard building',spells:'Finger spells',impact:'Impact frames',flash:'Flash-step',clouds:'Mesh clouds',paper:'Ripped paper',ascii:'Symbols'}
 const hot = [['palm','Palm'],['wand','Wand'],['hammer','Hammer'],['summon','Summon'],['charge','Charge'],['flash','Step']]
 const finishes = [['truss','King-post'],['timber','Timber'],['plaster','Plaster'],['stone','Stone']]
+const modes = [
+  ['standard','Standard'], ['ascii','ASCII Multi-Scale'], ['paper','Ripped Paper'],
+  ['pixel','3D Pixel Art'], ['hybrid','Hybrid Mask']
+]
+const materialNames = materials.map(({name, aliases},row) => ({
+  row, name, id: String(row+1), search: [name,...(aliases ?? [])].join(' ').toLowerCase()
+}))
+const pixelDefaults = {pixelHeight:270,supersample:2,featureStrength:.85,texels:24,celBands:3,pixelPalette:'off',dither:false}
+const percent = value => `${Math.round(100*Number(value))}%`
 const action = (id,label,hint='') => `<button type="button" data-action="${id}" title="${label}${hint?' · '+hint:''}" aria-label="${label}">${icon(id)}<span>${label}</span>${hint?' <kbd>'+hint+'</kbd>':''}</button>`
 
 /** Shadow DOM confines the panel to its host, including keyboard events and theme styles. */
-export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=false,step,cameraToggle,cameraStatus,onToggle,onPanel,anchor='right',dayToggle}) {
+export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=false,gore=null,step,cameraToggle,cameraStatus,onToggle,onPanel,anchor='right',dayToggle}) {
   const host = document.createElement('div')
   host.id = 'spellcraft'
   const dom = host.attachShadow({mode:'open'})
@@ -39,21 +50,54 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     <div class="deck ${standalone?'standalone':'overlay'} ${anchor}" data-suite>
       <div class="top">${dayToggle?'<button type="button" data-action="day">Nightfall</button>':''}
         ${cameraToggle?action('camera','Track hand'):''}
-        <button type="button" data-action="tune" aria-expanded="false" aria-controls="fx-panel" title="Rendering and spell controls · F7">${icon('tune')}<span>${standalone?'Effects':'Spellcraft'}</span></button>
+        <button type="button" data-action="tune" aria-label="Effects" aria-expanded="false" aria-controls="fx-panel" aria-keyshortcuts="F7" title="Rendering and spell controls · F7">${icon('tune')}<span>Effects</span></button>
       </div>
       <section id="fx-panel" class="panel" aria-label="Spellcraft controls" hidden>
-        <div class="heading"><h2>Spellcraft</h2>${action('close','Close')}</div>
-        <p class="eyebrow">INTERACTION</p>
-        ${modules.map((id,i)=>`${i===4?'<p class="eyebrow">SCENE</p>':''}<label class="switch"><input type="checkbox" data-switch="${id}"><span>${id==='ascii'&&hostSymbols?'Material patterns':labels[id]}</span><i></i></label>`).join('')}
-        <div class="settings" data-for="paper">
+        <div class="heading"><h2 id="effects-title">Effects</h2>${action('close','Close')}</div>
+        <div class="modes" role="group" aria-label="Rendering mode">
+          ${modes.map(([id,label])=>`<button type="button" data-mode="${id}" aria-pressed="false">${label}</button>`).join('')}
+        </div>
+        <div class="settings tuning" data-for="paper">
+          <h3>Paper tuning</h3>
           <label>Palette<select data-setting="palette"><option value="parchment">Parchment</option><option value="eclipse">Eclipse</option><option value="fjord">Fjord</option></select></label>
           <label>Depth layers <input type="range" data-setting="bands" min="5" max="8" step="1"><output></output></label>
           <label>Fiber width <input type="range" data-setting="fiber" min="2" max="5" step=".5"><output></output></label>
         </div>
-        <div class="settings" data-for="ascii">
-          <label>Glyph size <input type="range" data-setting="cell" min="5" max="18"><output></output></label>
-          <label>Pattern mix <input type="range" data-setting="structuralMix" min="${hostSymbols ? .05 : 0}" max="1" step=".05"><output></output></label>
+        <div class="settings tuning" data-tuning="ascii">
+          <h3>ASCII tuning</h3>
+          <label>Type size <input type="range" data-setting="cell" min="5" max="9"><output></output></label>
+          <label>Material pattern mix <input type="range" data-setting="structuralMix" min="0" max="1" step=".05"><output></output></label>
+          <p class="field-note">Blend the original engraving and six Symbols families with each material’s stroke pattern.</p>
         </div>
+        <details class="settings material-tuning" data-material-tuning>
+          <summary>Material overrides <span data-override-count></span></summary>
+          <label class="stacked" for="material-search">Find material<input id="material-search" type="search" autocomplete="off" spellcheck="false" placeholder="Name or ID, e.g. #42" data-material-search></label>
+          <label class="stacked" for="material-row">Material<select id="material-row" data-material-row></select></label>
+          <p class="field-note" data-material-status role="status"></p>
+          <div data-material-fields>
+            <label>Glyph scale (m) <input type="range" data-glyph="scale" min=".12" max=".264" step=".001"><output></output></label>
+            <label>Glyph density <input type="range" data-glyph="density" min="0" max="1" step=".01"><output></output></label>
+            <label data-tuning="hybrid">Hybrid layer <select data-hybrid-layer><option value="auto">Automatic</option><option value="ascii">ASCII</option><option value="paper">Ripped paper</option><option value="pixel">3D pixel art</option><option value="standard">Standard</option></select></label>
+          </div>
+          <div class="material-actions">
+            <button type="button" data-action="reset-glyph">Reset material</button>
+            <button type="button" data-action="reset-glyphs">Reset all glyphs</button>
+          </div>
+        </details>
+        <div class="settings tuning" data-tuning="pixel">
+          <h3>Pixel art tuning</h3>
+          <label>Virtual resolution<select data-setting="pixelHeight" data-number><option value="270">480×270</option><option value="360">640×360</option></select></label>
+          <label>Supersampling<select data-setting="supersample" data-number><option value="2">2×</option><option value="4">4×</option></select></label>
+          <label>Feature preservation <input type="range" data-setting="featureStrength" min="0" max="1" step=".01"><output></output></label>
+          <label>Texels per meter <input type="range" data-setting="texels" min="16" max="32" step="1"><output></output></label>
+          <label>Cel bands<select data-setting="celBands" data-number><option value="3">3</option><option value="4">4</option></select></label>
+          <label>Palette<select data-setting="pixelPalette"><option value="off">Off</option><option value="32">32 colors</option><option value="64">64 colors</option></select></label>
+          <label>Cloud shadows <input type="range" data-setting="cloudShadowStrength" min="0" max="1" step=".01"><output></output></label>
+          <label class="switch"><input type="checkbox" data-setting="orthoSnap"><span>Snap orthographic camera</span><i></i></label>
+          <label class="switch"><input type="checkbox" data-setting="dither"><span>Dither</span><i></i></label>
+        </div>
+        <p class="eyebrow">INTERACTION</p>
+        ${modules.filter(id=>id!=='ascii' && id!=='paper').map((id,i)=>`${i===4?'<p class="eyebrow">SCENE</p>':''}<label class="switch"><input type="checkbox" data-switch="${id}"><span>${id==='ascii'&&hostSymbols?'Material patterns':labels[id]}</span><i></i></label>`).join('')}
         <div class="settings" data-for="impact">
           <label>Accent<select data-setting="accent"><option value="cyan">Cyan</option><option value="crimson">Crimson</option></select></label>
           <label>Impact frames<input type="range" data-setting="frames" min="2" max="4"><output></output></label>
@@ -65,6 +109,17 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
         </div>
         <div class="inline-hot">${loadout}</div>
         <div class="guide" data-for="spells">Raise index, middle and ring to summon. Pinch thumb to index or middle to charge, then flick open to fire.</div>
+        ${gore?`<details class="settings material-tuning gore-lab" data-gore-panel>
+          <summary>Gore physics <span data-gore-status role="status">Off</span></summary>
+          <p class="field-note">Spawn a practice dummy for local physics and HIVE impacts. Aim and press C to punch or E to slice. With Track hand on, pinch a limb and pull.</p>
+          <div class="material-actions">
+            <button type="button" data-gore="spawn">Spawn dummy</button>
+            <button type="button" data-gore="off" disabled>Clear &amp; stop</button>
+          </div>
+          <div class="gore-actions" hidden>
+            ${[['slice','Slice'],['tear','Tear'],['gib','Fracture'],['carve','Carve'],['splatter','Splatter']].map(([key,name])=>`<button type="button" data-gore="${key}">${name}</button>`).join('')}
+          </div>
+        </details>`:''}
         <div class="foot"><button type="button" data-action="reset">All off</button><span>${suite.state.lean?'Mobile detail':'Full detail'}</span></div>
       </section>
       ${standalone?`<div class="reticle"></div>
@@ -81,6 +136,12 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
   document.body.append(host)
   const panel=el('.panel'),radial=el('.radial'),toggle=el('[data-action=tune]'),toast=el('.toast')
   const piece=el('[data-setting=piece]')
+  const modeButtons=all('[data-mode]')
+  const materialTuning=el('[data-material-tuning]'), picker=el('[data-material-row]')
+  const materialStatus=el('[data-material-status]'), materialFields=el('[data-material-fields]')
+  const glyphScale=el('[data-glyph=scale]'), glyphDensity=el('[data-glyph=density]')
+  const layer=el('[data-hybrid-layer]'), overrideCount=el('[data-override-count]')
+  const resetMaterial=el('[data-action=reset-glyph]'), resetMaterials=el('[data-action=reset-glyphs]')
   let timer, lastCharge = false, lastCamera = false, busy = false
   const say = msg=>{
     if(!msg) return
@@ -89,16 +150,69 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     toast.hidden = false
     timer = setTimeout(()=>{toast.hidden=true},2100)
   }
+  function filterMaterials(value) {
+    const query=value.toLowerCase().trim()
+    const id=query.match(/^(?:#|id\s*)?0*(\d+)$/)?.[1]
+    const terms=query.split(/\s+/)
+    const matches=materialNames.filter(material=>id ? material.id===id : terms.every(term=>material.search.includes(term)))
+    const prior=picker.value
+    picker.replaceChildren(...matches.map(({row,name,id})=>new Option(`#${id} · ${name}`,String(row))))
+    if(matches.some(material=>String(material.row)===prior)) picker.value=prior
+    picker.disabled=matches.length===0
+  }
+  function syncMaterial(st) {
+    const row=picker.selectedIndex<0 ? -1 : Number(picker.value)
+    const material=materials[row], override=st.glyphOverrides?.[row]
+    const count=Object.keys(st.glyphOverrides ?? {}).length
+    materialFields.hidden=!material
+    resetMaterial.disabled=!override
+    resetMaterials.disabled=!count
+    overrideCount.textContent=count ? `${count} active` : ''
+    const status=material ? (override ? 'Custom glyph settings' : 'Catalog glyph settings') : 'No matching materials'
+    if(materialStatus.textContent!==status) materialStatus.textContent=status
+    if(!material) return
+    const limits=glyphLimits(row)
+    glyphScale.min=limits.min
+    glyphScale.max=limits.max
+    glyphDensity.min=limits.minDensity
+    glyphScale.value=override?.scale ?? material.glyphScale ?? .24
+    glyphDensity.value=override?.density ?? material.density ?? 1
+    glyphScale.nextElementSibling.textContent=Number(glyphScale.value).toFixed(3)
+    glyphDensity.nextElementSibling.textContent=percent(glyphDensity.value)
+    layer.value=st.hybridLayers?.[row] ?? 'auto'
+  }
+  function syncGore() {
+    if(!gore)return
+    const st=gore.status, spawn=el('[data-gore=spawn]')
+    spawn.disabled=st.busy
+    spawn.textContent=st.active?'New dummy':'Spawn dummy'
+    el('[data-gore=off]').disabled=!st.active && !st.busy
+    el('.gore-actions').hidden=!st.active || st.busy
+    el('[data-gore-status]').textContent=st.feedback
+  }
   function sync() {
+    syncGore()
     const st=suite.state
+    const mode=st.mode ?? (st.hybrid ? 'hybrid' : st.pixelArt ? 'pixel' : st.ascii ? 'ascii' : st.paper ? 'paper' : 'standard')
+    for(const b of modeButtons) b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
     for(const b of all('[data-switch]')) b.checked = st[b.dataset.switch]
-    for(const b of all('[data-for]')) b.hidden = !st[b.dataset.for]
+    for(const b of all('[data-for]')) b.hidden = !(st[b.dataset.for] || (b.dataset.for==='paper' && mode==='hybrid'))
+    const hybrid=mode==='hybrid' || !!st.hybrid
+    const ascii=mode==='ascii' || hybrid || !!st.ascii
+    el('[data-tuning=ascii]').hidden=!ascii
+    el('[data-tuning=hybrid]').hidden=!hybrid
+    el('[data-tuning=pixel]').hidden=!(mode==='pixel' || hybrid || st.pixelArt)
+    materialTuning.hidden=!ascii
     for(const b of all('[data-setting]')) {
       const k=b.dataset.setting
-      const value=k==='piece' ? st.wizard?.piece : st[k]
-      if(value!=null) b.value = value
-      if(b.nextElementSibling?.tagName==='OUTPUT') b.nextElementSibling.textContent=k==='structuralMix'?Math.round(b.value*100)+'%':b.value
+      const value=k==='piece' ? st.wizard?.piece : st[k] ?? pixelDefaults[k]
+      if(b.type==='checkbox') b.checked=!!value
+      else if(value!=null) b.value=value
+      if(b.nextElementSibling?.tagName==='OUTPUT') {
+        b.nextElementSibling.textContent=k==='structuralMix'||k==='featureStrength' ? percent(b.value) : b.value
+      }
     }
+    syncMaterial(st)
     if(standalone) el('[data-action=piece] span').textContent=piece.selectedOptions[0].textContent
     for(const b of all('[data-action]')) {
       const id=b.dataset.action
@@ -123,10 +237,15 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
   }
   function show(open) {
     if(open && document.pointerLockElement===canvas) document.exitPointerLock()
+    const returnFocus=!open && panel.contains(dom.activeElement)
     panel.hidden=!open
     onPanel?.(open)
     toggle.setAttribute('aria-expanded',String(open))
-    if(open) {closeRing(); sync()}
+    if(open) {
+      closeRing(); sync()
+      panel.scrollTop=0
+      el('[data-mode][aria-pressed=true]')?.focus({preventScroll:true})
+    } else if(returnFocus && !host.hidden) toggle.focus({preventScroll:true})
   }
   const focus = ()=>{ if(document.pointerLockElement===canvas) document.exitPointerLock() }
   function run(id) {
@@ -134,11 +253,14 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     if(id==='close') { show(false);closeRing();return }
     if(id==='reset') {
       suite.disable()
+      gore?.stop()
       closeRing()
-      onToggle?.(suite.enabled,{ascii:false})
+      onToggle?.(suite.enabled,{mode:'standard',ascii:false})
       sync()
       return
     }
+    if(id==='reset-glyph') return configure({resetGlyph:Number(picker.value)})
+    if(id==='reset-glyphs') return configure({resetGlyph:'all'})
     if(id==='day') {
       el('[data-action=day]').textContent=dayToggle()?'Daybreak':'Nightfall'
       return
@@ -148,7 +270,7 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
       busy=true
       sync()
       Promise.resolve().then(()=>cameraToggle()).then(()=>{
-        if(cameraStatus?.() && !suite.enabled.spells) configure({spells:true})
+        if(cameraStatus?.() && !suite.enabled.spells && !gore?.active) configure({spells:true})
       }).catch(err=>say(err.message)).finally(()=>{busy=false;sync()})
       return
     }
@@ -185,21 +307,36 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
   }
   dom.addEventListener('click',e=>{
     const b=e.target.closest('[data-action]')
-    if(b) { e.preventDefault();run(b.dataset.action) }
+    const mode=e.target.closest('[data-mode]')
+    const fx=e.target.closest('[data-gore]')
+    if(fx && gore) {e.preventDefault();gore.action(fx.dataset.gore)}
+    else if(b) { e.preventDefault();run(b.dataset.action) }
+    else if(mode) configure({mode:mode.dataset.mode})
     e.stopPropagation()
   },opts)
   dom.addEventListener('input',e=>{
     const b=e.target
-    if(b.dataset.switch) configure({[b.dataset.switch]:b.checked})
-    if(b.dataset.setting==='piece') { suite.wizard?.setPiece(b.value); sync() }
-    else if(b.dataset.setting) configure({[b.dataset.setting]:b.type==='range'?+b.value:b.value})
+    if(b===picker) syncMaterial(suite.state)
+    else if('materialSearch' in b.dataset) { filterMaterials(b.value); syncMaterial(suite.state) }
+    else if(b.dataset.glyph) configure({glyphOverride:{row:Number(picker.value),scale:Number(glyphScale.value),density:Number(glyphDensity.value)}})
+    else if(b===layer) configure({hybridLayer:{row:Number(picker.value),layer:b.value}})
+    else if(b.dataset.switch) configure({[b.dataset.switch]:b.checked})
+    else if(b.dataset.setting==='piece') { suite.wizard?.setPiece(b.value); sync() }
+    else if(b.dataset.setting) {
+      const numeric=b.type==='range'||'number' in b.dataset
+      configure({[b.dataset.setting]:b.type==='checkbox' ? b.checked : numeric ? Number(b.value) : b.value})
+    }
+  },opts)
+  dom.addEventListener('keydown',e=>{
+    if(panel.contains(e.target)) e.stopPropagation()
   },opts)
   for(const type of ['pointerdown','pointerup','wheel','contextmenu']) dom.addEventListener(type,e=>e.stopPropagation(),opts)
   const keys = {Digit1:'palm',Digit2:'wand',Digit3:'hammer',Digit4:'summon',Digit5:'charge',Digit6:'flash',KeyF:'place',KeyR:'restyle',KeyU:'undo',KeyB:'piece',KeyI:'impact'}
   window.addEventListener('keydown',e=>{
     if(host.hidden||e.altKey||e.metaKey||e.ctrlKey||e.repeat) return
     const code=e.code
-    if(code==='Escape' && (!panel.hidden || !radial.hidden)) {e.stopImmediatePropagation();run('close');return}
+    if(code==='Escape' && (!panel.hidden || !radial.hidden)) {e.preventDefault();e.stopImmediatePropagation();run('close');return}
+    if(code!=='F7' && e.composedPath().includes(panel)) return
     if(code!=='F7' && /INPUT|SELECT|TEXTAREA/.test(e.composedPath()[0]?.tagName)) return
     if(code==='F7' || (standalone && keys[code])) {
       e.preventDefault()
@@ -211,9 +348,13 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     if(!panel.hidden) show(false)
     if(!radial.hidden) closeRing()
   },opts)
+  for(const section of all('details'))section.addEventListener('toggle',()=>{
+    if(section.open && !panel.hidden) section.scrollIntoView({block:'nearest'})
+  },opts)
+  filterMaterials('')
   sync()
   return {
-    run,host,say,configure,sync,
+    run,host,say,configure,sync,syncGore,
     get busy() { return !radial.hidden || !panel.hidden },
     get radial() { return !radial.hidden },
     tick() { if(lastCharge!==!!suite.wizard?.getState().charging || lastCamera!==!!cameraStatus?.()) sync() },

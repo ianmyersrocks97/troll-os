@@ -81,7 +81,7 @@ void main() {
   float alpha = cloudAlpha(d);
   if (alpha < .0035) discard;
   float z = texture(zBuffer, gl_FragCoord.xy / cloudSize).r;
-  float scene = ortho ? mix(nearPlane,farPlane,z) : nearPlane*farPlane/max(nearPlane,farPlane-z*(farPlane-nearPlane));
+  float scene = z>0. ? z : farPlane;
   alpha *= smoothstep(0.0, depthFade, scene - bankData.z);
   d.g = mix(d.g, 1.0 - bankData.y, .16);
   vec2 sunlight = vec2(sunInView.x * style.z, sunInView.y);
@@ -137,7 +137,7 @@ void main() {
   for (int i=0; i<count; i++) {
     vec2 q = clamp(p,vec2(.0),vec2(1.0));
     float cloud = textureLod(cloudMap,q,0.0).a;
-    float visible = smoothstep(.9972,.99994,textureLod(zBuffer,q,0.0).r);
+    float visible = 1.-step(.00001,textureLod(zBuffer,q,0.0).r);
     float open = 1.0 - smoothstep(.07,.84,cloud);
     light += visible*open*weight;
     total += weight;
@@ -146,7 +146,7 @@ void main() {
     p += stride;
   }
   float z = texture(zBuffer,uvScreen).r;
-  float d = ortho ? mix(nearPlane,farPlane,z) : nearPlane*farPlane/max(nearPlane,farPlane-z*(farPlane-nearPlane));
+  float d = z>0. ? z : farPlane;
   float sky = smoothstep(2.5,50.0,d);
   float aperture = 1.0-texture(cloudMap,uvScreen).a;
   float skyNearSun = 1.0-texture(cloudMap,clamp(sunUV,vec2(.0),vec2(1.0))).a * .60;

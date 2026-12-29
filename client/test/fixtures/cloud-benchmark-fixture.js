@@ -1,6 +1,7 @@
 import * as T from 'spatial-three'
 import kit from '../../src/world/suite/kit-bundled.glsl?raw'
 import {cloudAtlas, cloudLayout} from '../../src/world/suite/cloud-layout.js'
+import {createStructure} from '../../../scaffold/interface/genesis/arena/ascii/structure.mjs'
 import {cloudOptics, cloudCompose, cloudTargetSize, cloudShaftSteps, createClouds, shaftsFragment} from '../../src/world/suite/clouds.js'
 
 const vertexShader = `
@@ -22,7 +23,7 @@ const volume = kit + cloudOptics + `
     vec3 ray=vec3((uvScreen*2.0-1.0)*projectionScale,-1.0);
     vec3 worldRay=normalize(viewToWorld*ray);
     float z=texture(zBuffer,uvScreen).r;
-    float hit=nearPlane*farPlane/max(nearPlane,farPlane-z*(farPlane-nearPlane));
+    float hit=z>0. ? z : farPlane;
     vec4 pixel=vec4(0.0);
     for(int bank=0;bank<COUNT;bank++) {
       vec3 center=centers[bank];
@@ -86,7 +87,7 @@ globalThis.cloudBenchmark = function cloudBenchmark({width, height, lean}) {
   block('slate eaves','#4d5268',-2.0,2.3,.4,3.15,.26,2.3).rotation.z=.12
   block('masonry tower','#ac9080',3.2,1.55,-1.1,1.6,3.1,1.7)
   scene.add(new T.HemisphereLight('#f2e8cf','#6b6277',2.15))
-  const world = new T.WebGLRenderTarget(width,height,{depthTexture:new T.DepthTexture(width,height,T.UnsignedIntType)})
+  const g=createStructure(T,renderer),world=g.target
   const output = new T.WebGLRenderTarget(width,height,{depthBuffer:false})
   const [w,h] = cloudTargetSize(lean,width,height)
   const volumeTarget = new T.WebGLRenderTarget(w,h,{depthBuffer:false})
@@ -106,7 +107,7 @@ globalThis.cloudBenchmark = function cloudBenchmark({width, height, lean}) {
   const v = value => ({value})
   const common = {
     nearPlane:v(camera.near),farPlane:v(camera.far),ortho:v(false),clockTime:v(2),
-    depthFade:v(4),sunDirection:v(sun),sunUV:v(new T.Vector2()),sunVisible:v(1),zBuffer:v(world.depthTexture),
+    depthFade:v(4),sunDirection:v(sun),sunUV:v(new T.Vector2()),sunVisible:v(1),zBuffer:v(world.textures[2]),
     cloudSize:v(new T.Vector2(w,h)),resolution:v(new T.Vector2(width,height)),bankAtlas:v(atlas.texture),atlasTexel:v(atlas.texel),
     projectionScale:v(new T.Vector2(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5])),
     viewToWorld:v(new T.Matrix3()),centers:v(centers),extents:v(extents),styles:v(styles),
@@ -144,9 +145,7 @@ globalThis.cloudBenchmark = function cloudBenchmark({width, height, lean}) {
     const edge = Math.max(Math.abs(p.x),Math.abs(p.y))
     const facing = camera.getWorldDirection(temp).dot(sun)
     common.sunVisible.value = facing>.04 && edge<1.6 ? Math.min(1,(1.6-edge)*2.5) : 0
-    renderer.setRenderTarget(world)
-    renderer.clear()
-    renderer.render(scene,camera)
+    g.capture(scene,camera,width,height)
   }
 
   function render(which, depth = false, target = output) {
@@ -179,7 +178,7 @@ globalThis.cloudBenchmark = function cloudBenchmark({width, height, lean}) {
 
   function dispose() {
     mesh.dispose()
-    for (const owned of [triangle,world,output,volumeTarget,shaftsTarget,raymarch,shafts,composite,atlas.texture,box]) owned.dispose()
+    for (const owned of [triangle,g,output,volumeTarget,shaftsTarget,raymarch,shafts,composite,atlas.texture,box]) owned.dispose()
     scene.traverse(o => { if(o.isMesh) o.material.dispose() })
     renderer.dispose()
     renderer.domElement.remove()

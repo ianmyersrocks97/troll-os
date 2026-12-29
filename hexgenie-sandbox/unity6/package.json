@@ -1,0 +1,10 @@
+{
+  "name": "online.mominc.trollos.visual-suite",
+  "version": "1.0.0",
+  "displayName": "Troll OS Visual Suite",
+  "description": "Unity 6 URP render modes for Troll OS sandbox scenes.",
+  "unity": "6000.0",
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.0.3"
+  }
+}

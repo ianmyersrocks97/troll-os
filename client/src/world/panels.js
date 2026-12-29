@@ -125,10 +125,7 @@ export function createPanels({act, jobs, get, genie, menus}) {
             },
           }),
         ),
-        el('label.flip', {},
-          el('input', {type: 'checkbox', checked: Boolean(s.lookKeepPrint), onchange: e => act.lookKeepPrint?.(e.target.checked)}),
-          el('div', {}, 'Keep ASCII print under filters', el('small', {}, 'Layer dense body/cloth characters underneath LB art filters')),
-        ),
+        s.boxLooks && el('div.row', {}, ...s.boxLooks.map(([id,label])=>button(label,()=>act.boxLook(id)))),
       )
       return [m.title, tune, ...offer(m.groups)]
     },

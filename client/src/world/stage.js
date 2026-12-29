@@ -1,7 +1,6 @@
 // One drawing context for every zoom level. Reuses the arena's last step (corner shading, bloom, the engraving in characters).
 import * as THREE from 'spatial-three'
-import {PRINT, bindPrint} from './sandbox/printed-body.js'
-import {createPost, glyphAtlas} from '../../../scaffold/interface/genesis/arena/post.mjs'
+import {createPost} from '../../../scaffold/interface/genesis/arena/post.mjs'
 import {isLean} from '../../../scaffold/interface/genesis/arena/stage.mjs'
 import {NOISE} from '../../../scaffold/interface/genesis/arena/world.mjs'
 import {createFallback2DStage} from './stage2d.js'
@@ -123,32 +122,40 @@ export async function createStage({canvas, onFrame, onLost}) {
   if (forceCpu) return createFallback2DStage({canvas, onFrame, onLost, THREE, initialViewMode})
   const gl = canvas.getContext('webgl2', {antialias: false, alpha: false, powerPreference: 'high-performance'})
   if (!gl) return createFallback2DStage({canvas, onFrame, onLost, THREE, initialViewMode})
+  // WebGL2 alone does not guarantee renderable half float attachments.
+  // A canvas that acquired WebGL cannot be reused as a 2D canvas.
+  if(!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')) ||
+      gl.getParameter(gl.MAX_DRAW_BUFFERS)<4 || gl.getParameter(gl.MAX_COLOR_ATTACHMENTS)<4) {
+    const fresh=canvas.cloneNode(false)
+    canvas.replaceWith(fresh)
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return createFallback2DStage({canvas:fresh, onFrame, onLost, THREE, initialViewMode})
+  }
   const lean = isLean(gl, null), renderer = new THREE.WebGLRenderer({canvas, context: gl})
   renderer.autoClear = false; renderer.outputColorSpace = THREE.LinearSRGBColorSpace
   renderer.shadowMap.enabled = !lean; renderer.shadowMap.type = THREE.PCFShadowMap
   const shared = {uTime: {value: 0}, uDomain: {value: 0}, uDomainColor: {value: new THREE.Color('#9f7bff')}}
-  const atlas = await glyphAtlas()
-  const camera = new THREE.PerspectiveCamera(55, 1, .08, 700), post = createPost(renderer, {lean, atlas, shared}), none = new THREE.Scene()
-  bindPrint({THREE, sheet: post.glyphSheet})
+  const camera = new THREE.PerspectiveCamera(55, 1, .08, 700), post = createPost(renderer, {lean, shared}), none = new THREE.Scene()
   let ratio = Math.min(devicePixelRatio || 1, lean ? 1.25 : 1.5), slow = 0, fps = 60, settled = false, view = null, titans = null, viewmodel = null, frozen = false
   function resize() {
     const w = Math.max(2, Math.round(innerWidth * ratio)), h = Math.max(2, Math.round(innerHeight * ratio))
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post.resize(w, h, ratio); PRINT.uPrintPx.value = h / 2 / ratio; PRINT.uPrintDev.value = h / 2; titans?.resize(w, h); viewmodel?.resize?.(w / h)
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post.resize(w, h, ratio)
   }
-  let spellcraft = null
+  let spellcraft = null, gore = null
   function draw() {
     if (!view) return
     if (!spellcraft) return post.render(view, titans?.scene ?? none, camera, null, viewmodel)
     const hands = spellcraft.enabled.build || spellcraft.enabled.spells
     spellcraft.withCamera(() => post.render(view, titans?.scene ?? none, camera, null,
       hands ? null : viewmodel, spellcraft.effects))
+    if(gore?.active)gore.composite()
   }
   function stepFrame(now, last) {
     const real = Math.min(.1, Math.max(.001, (now - last) / 1000))
     fps += (1 / real - fps) * .05
     slow = settled && real > 1 / 42 && !document.hidden ? slow + real : Math.max(0, slow - real * 2)
     if (slow > 2 && ratio > .7) { ratio = Math.max(.7, ratio * .85); slow = 0; resize() }
-    shared.uTime.value += Math.min(real, .05); if (!frozen) PRINT.uPrintTime.value = (PRINT.uPrintTime.value + Math.min(real, .05)) % 3600
+    shared.uTime.value += Math.min(real, .05)
     onFrame(Math.min(real, .05)); draw()
   }
   function lightPlace(place) {
@@ -171,7 +178,7 @@ export async function createStage({canvas, onFrame, onLost}) {
   })
   addEventListener('resize', () => { if (!gl.isContextLost()) resize() })
   resize()
-  return {renderer, camera, post, atlas, shared, lean, is2D: false, mode: 'webgl2', draw, resize,
+  return {renderer, camera, post, shared, lean, is2D: false, mode: 'webgl2', draw, resize,
     /** While the bodies are still loading, a slow picture says nothing about the card. */
     settle() { settled = true },
     /** A small light room for metal and glass, taken from a place's own sky. */
@@ -180,6 +187,7 @@ export async function createStage({canvas, onFrame, onLost}) {
     set viewmodel(vm) { viewmodel = vm; if (vm) vm.resize?.(camera.aspect || 16 / 9) },
     get viewmodel() { return viewmodel },
     set spellcraft(suite) { spellcraft = suite },
+    set gore(fx) { gore = fx },
     set2dSnapshot() {},
     pick2d() { return null },
     pick2dRealm() { return null },

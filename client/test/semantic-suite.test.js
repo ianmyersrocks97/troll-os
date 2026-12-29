@@ -110,7 +110,10 @@ test('every material carries the original Symbols alphabet alongside its structu
 test('Symbols keeps its six families and adds the same 300 names to the existing public engine',()=>{
   assert.equal(STRUCTURAL_MATERIALS,materials)
   assert.equal(DEFAULT_REALM_ASCII_UNIFORMS.structuralMix,1)
-  assert.ok(LIVE_REALM_PRESS_FRAGMENT.includes('structuralInk(materialUV,pixelUV'))
+  for(const formula of ['structuralInk(pixelUV,g','uInvProjection*vec4(pixelUV','planar(world,n)',
+                        'fwidth(glyphUV)','textureLod(msdf','exp2(subdivision-level)','texelFetch(profiles','edgeSobel(','cellTone(','textureTone'])
+    assert.ok(LIVE_REALM_PRESS_FRAGMENT.includes(formula),formula)
+  assert.doesNotMatch(LIVE_REALM_PRESS_FRAGMENT,/at\s*\/\s*aCell|cellCenter|tRealmAtlas/)
   const {patterns}=encodeCatalog()
   const rows=new Set()
   for (let row=0;row<materials.length;row++) rows.add(patterns[row*128+5])

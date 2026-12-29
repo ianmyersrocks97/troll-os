@@ -1,0 +1,7 @@
+* text=auto eol=lf
+# Unity writes empty importer properties with a terminating space.
+*.meta whitespace=-blank-at-eol
+# Retain the exact upstream EzySlice text and third-party notices.
+unity/Runtime/ThirdParty/EzySlice/** -whitespace
+unity/Runtime/Resources/TrollOS.Gore/URP_NiloCatExtension_ScreenSpaceDecal_Unlit.shader -whitespace
+src/vendor/** -whitespace

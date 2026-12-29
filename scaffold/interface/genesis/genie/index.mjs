@@ -111,7 +111,7 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
     const dim = !held && !said && !act && brain.quiet > 5 && brain.state === 'COMPANION_IDLE'; canvas.classList.toggle('dim', dim)
     // When nothing may move, nothing is drawn again until something is different.
     const now = calm ? [x, y, at.scale, face.text, !!said, act, blob, brain.menu, fitted, ring.path, ring.shape?.iw, innerWidth, innerHeight, inked, look.map(v => v.toFixed(1)), dim].join() : ''
-    if (!calm || now !== drawn) body.draw(calm ? 1 : dt, {x, y, scale: at.scale, sx: 1 + sq * .55, sy: 1 - sq * .5, look, text: face.text, loud: face.loud || !!said, act, mouse: t - mouse.t < 1.2 ? [mouse.x, mouse.y] : null})
+    if (!calm || now !== drawn) body.draw(calm ? 1 : dt, {x, y, scale: at.scale, sx: 1 + sq * .55, sy: 1 - sq * .5, look, text: face.text, expression: face.expression, loud: face.loud || !!said, act, mouse: t - mouse.t < 1.2 ? [mouse.x, mouse.y] : null})
     drawn = now; place(menu, x, y); return dim
   }
   /** The bubble and the real button follow him. */
@@ -181,6 +181,12 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
   const held = () => ring.open || drag || brain.menu !== null || !!said
   const api = {
     brain, face, ring, get favourite() { return favourite }, get parked() { return parked }, get chat() { return chat }, get act() { return act },
+    get symbolsEnabled() { return body.symbolsEnabled },
+    setSymbolsEnabled(on) {
+      if (body.symbolsEnabled === Boolean(on)) return
+      body.setSymbolsEnabled(on)
+      drawn = ''
+    },
     setChat(v) { if (!(v in SECONDS)) return; chat = v; nextTalk = t + SECONDS[v]; try { localStorage.setItem('hexgenie-chat', v) } catch { /* no memory here */ } },
     /** The ring, or one of its sections. */
     openRing: (path = []) => openRing(path),

@@ -1,268 +1,301 @@
-import {resolveMaterial, rowForBlock, rowForArena, protectedSurface} from './semantic.mjs'
-import {bladePosition} from '../blades.mjs'
+import {resolveMaterial,rowForBlock,rowForArena,protectedSurface} from './semantic.mjs'
+import {UNSHADED_LAYER} from './layers.mjs'
 
-// Re-use the scene's skeletons, morph weights, groups and instance matrices. Registered
-// images get a separate protection marker but still occlude type on objects behind them.
-const vertexShader = /* glsl */`
-#include <common>
-#include <batching_pars_vertex>
-#include <morphtarget_pars_vertex>
-#include <skinning_pars_vertex>
-#ifdef ARENA_BLOCKS
-  in float kind, loose;
-  const int arenaRow[${rowForArena.length}] = int[](${rowForArena.join(',')});
-#endif
-#ifdef ARENA_BLADES
-  in vec4 root;
-  in vec3 tuft;
-  ${bladePosition}
-#endif
-#ifdef BOX_WORLD
-  in float aKind;
-  const int blockRow[${rowForBlock.length}] = int[](${rowForBlock.join(',')});
-#endif
-#ifdef CUTOUT
- #ifdef USE_MAP
-  uniform mat3 mapTransform;
-  out vec2 vMapUv;
- #endif
- #ifdef USE_ALPHAMAP
-  uniform mat3 alphaMapTransform;
-  out vec2 vAlphaMapUv;
- #endif
- #ifdef USE_COLOR_ALPHA
-  out float vertexAlpha;
- #endif
-#endif
-uniform int row;
-flat out int vRow;
-out vec3 vWorld;
-out vec3 vNormal;
-out vec2 vUv;
-void main() {
-  #ifdef CUTOUT
-    #ifdef USE_MAP
-      vMapUv = (mapTransform * vec3(MAP_UV,1.)).xy;
-    #endif
-    #ifdef USE_ALPHAMAP
-      vAlphaMapUv = (alphaMapTransform * vec3(ALPHAMAP_UV,1.)).xy;
-    #endif
-    #ifdef USE_COLOR_ALPHA
-      vertexAlpha = color.a;
-    #endif
-  #endif
-  #ifdef ARENA_BLADES
-  vWorld = bladePoint(root,tuft,position.y);
-  vNormal = mat3(viewMatrix)*vec3(-sin(tuft.x*6.283),.4,cos(tuft.x*6.283));
-  vUv = position.xy;
-  vRow = tuft.z>.965 ? 71 : 60;
-  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld,1.);
-  #else
-  #include <batching_vertex>
-  #include <morphinstance_vertex>
-  #include <beginnormal_vertex>
-  #include <morphnormal_vertex>
-  #include <skinbase_vertex>
-  #include <skinnormal_vertex>
-  #include <defaultnormal_vertex>
-  #include <begin_vertex>
-  #include <morphtarget_vertex>
-  #include <skinning_vertex>
-  #include <project_vertex>
-  vNormal = transformedNormal;
-  vWorld = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz + cameraPosition;
-  vUv = uv;
-  #ifdef BOX_WORLD
-    int kind = int(aKind + .5);
-    vRow = kind >= 0 && kind < ${rowForBlock.length} ? blockRow[kind] : -1;
-  #else
-    #ifdef ARENA_BLOCKS
-      int k = int(kind+.5);
-      // Fracturing blocks carry their own animated ink and cutouts.
-      vRow = loose>.01 ? -3 : k>=0 && k<${rowForArena.length} ? arenaRow[k] : -1;
-    #else
-      vRow = row;
-    #endif
-  #endif
-  #endif
-}`
-const fragmentShader = /* glsl */`
-#ifdef CUTOUT
- uniform float cutoff, opacity;
- #ifdef USE_MAP
-   uniform sampler2D map;
-   in vec2 vMapUv;
- #endif
- #ifdef USE_ALPHAMAP
-   uniform sampler2D alphaMap;
-   in vec2 vAlphaMapUv;
- #endif
- #ifdef USE_COLOR_ALPHA
-   in float vertexAlpha;
- #endif
-#endif
-flat in int vRow;
-in vec3 vWorld;
-in vec3 vNormal;
-in vec2 vUv;
-layout(location=0) out uvec4 surface;
-layout(location=1) out uvec4 phase;
-void main() {
-  // Arena's color pass marks visible crumble ink with 2.5. Leave the
-  // underlying surface in the ID buffer for the holes between those glyphs.
-  if (vRow == -3) discard;
-  #ifdef CUTOUT
-    float alpha = opacity;
-    #ifdef USE_MAP
-      alpha *= texture(map,vMapUv).a;
-    #endif
-    #ifdef USE_ALPHAMAP
-      alpha *= texture(alphaMap,vAlphaMapUv).g;
-    #endif
-    #ifdef USE_COLOR_ALPHA
-      alpha *= vertexAlpha;
-    #endif
-    if (alpha < cutoff) discard;
-  #endif
-  vec3 n = vNormal * (gl_FrontFacing ? 1.0 : -1.0);
-  n /= max(dot(abs(n),vec3(1.0)), 1e-6);
-  vec2 oct = n.z >= 0.0 ? n.xy : (1.0 - abs(n.yx)) * mix(vec2(-1),vec2(1),step(0.0,n.xy));
-  // material_id is a real integer 0..199. G0 falls back to the six native
-  // rows, G1/2 select the two catalog banks, G3 protects authored images.
-  int id = max(vRow,0);
-  surface = uvec4(uint(id % 200), vRow == -2 ? 3u : vRow < 0 ? 0u : 1u + uint(id / 200),
-                  uvec2(round(clamp(oct * .5 + .5,0.0,1.0) * 255.0)));
-  #ifdef AUTHORED_UV
-    vec2 coord = vUv;
-  #else
-    vec3 w = abs((vec4(n,0.0) * viewMatrix).xyz);
-    vec2 coord = w.y > max(w.x,w.z) ? vWorld.xz : w.x > w.z ? vWorld.zy : vWorld.xy;
-  #endif
-  // Fixed point 8.8 preserves sub-cell coordinates on GPUs without float MRT.
-  uvec2 xy = uvec2(floor(mod(coord,256.0) * 256.0));
-  phase = uvec4(xy >> 8u, xy & 255u);
-}`
+// RT0 lit linear RGB, RT1 signed view normal + material number, RT2 positive
+// linear view depth + routing mask + feature priority + auxiliary flags,
+// RT3 author UV + overlay coverage + residual depth. The residual prevents
+// half-float depth steps from making surface glyphs swim on sloped ground.
+export const renderMask=Object.freeze({bypassAscii:1,paper:2,emissive:4,standard:8})
+export const layerBits=Object.freeze({standard:8,ascii:32,paper:64,pixel:128})
 
-export function createStructure(T, renderer) {
-  const target = new T.WebGLRenderTarget(1, 1, {
-    count: 2, format: T.RGBAIntegerFormat, type: T.UnsignedByteType, internalFormat: 'RGBA8UI',
-    minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: true,
-    depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType)
+export function surfaceBits(object,source,keep) {
+  const a=object.userData,b=source.userData,layer=a.visualLayer ?? b.visualLayer
+  let flags=(Object.hasOwn(layerBits,layer) ? layerBits[layer] : 0) | (keep?4:0)
+  if(a.pixelWater || b.pixelWater || b.asciiMaterialKind==='water') flags|=1
+  if(a.arenaBlades || a.pixelWind || b.pixelWind) flags|=2
+  if(a.preserveTexture || b.preserveTexture || a.skipEffects || b.skipEffects) flags|=8
+  if(a.semanticUV || b.semanticUV) flags|=16
+  const priority=Math.max(0,Math.min(1,a.detailMask ?? b.detailMask ?? 0))
+  return flags | (Math.round(priority*255)<<8)
+}
+
+const sharpSampler=/* glsl */`
+// The half texel translation puts the smooth transition on the *boundary*.
+// Unsnapped gradients select the source mip under minification.
+vec4 hxTexel(sampler2D image,vec2 uv,float bias) {
+  vec2 texSize=vec2(textureSize(image,0));
+  vec2 p=uv*texSize+.5;
+  vec2 width=max(fwidth(p),vec2(1.e-5));
+  vec2 phase=clamp((fract(p)-.5)/width+.5,0.,1.);
+  vec2 locked=(floor(p)+phase-.5)/texSize;
+  vec2 at=mix(locked,uv,smoothstep(vec2(.85),vec2(1.35),width));
+  return textureGrad(image,at,dFdx(uv)*exp2(bias),dFdy(uv)*exp2(bias));
+}
+vec4 hxTexel(sampler2D image,vec2 uv){ return hxTexel(image,uv,0.); }
+`
+const maps=['map','alphaMap','normalMap','bumpMap','lightMap','aoMap','emissiveMap',
+  'roughnessMap','metalnessMap','clearcoatMap','clearcoatNormalMap','clearcoatRoughnessMap',
+  'iridescenceMap','iridescenceThicknessMap','specularMap','specularColorMap','specularIntensityMap',
+  'sheenColorMap','sheenRoughnessMap','transmissionMap','thicknessMap']
+const patchChunks=/<(map_fragment|map_particle_fragment|alphamap_fragment|normal_fragment_maps|bumpmap_pars_fragment|lightmap_fragment|aomap_fragment|emissivemap_fragment|roughnessmap_fragment|metalnessmap_fragment|lights_fragment_maps|clearcoat_normal_fragment_maps|lights_physical_fragment|specularmap_fragment)>/
+function sharpen(T,fs,uniforms) {
+  const slots=[...maps]
+  for(const name in uniforms) {
+    const t=uniforms[name]?.value
+    if(t?.isTexture && !t.isCubeTexture && !t.isDepthTexture && !t.isData3DTexture &&
+       !t.isDataArrayTexture && !t.isRenderTargetTexture && /^\w+$/.test(name)) slots.push(name)
+  }
+  const lookups=new RegExp('\\btexture(?:2D)?\\s*\\(\\s*('+slots.join('|')+')\\s*,','g')
+  const filter=s=>s.replace(lookups,'hxTexel($1,')
+  let code=filter(fs)
+  code=code.replace(/#include\s*<([a-z_]+)>/g,(m,key)=>
+    patchChunks.test(m) && T.ShaderChunk[key] ? filter(T.ShaderChunk[key]) : m)
+  return code.includes('hxTexel(') ? sharpSampler+code : code
+}
+
+const main=/\bvoid\s+main\s*\(\s*(?:void)?\s*\)/
+function attribute(code,type,name) {
+  return new RegExp('(?:attribute|in)\\s+[^;]*\\b'+name+'\\b[^;]*;').test(code)?'':('in '+type+' '+name+';\n')
+}
+function inject(T,shader,variant,inverse,meta) {
+  const vs=shader.vertexShader, fs=shader.fragmentShader
+  if(!main.test(vs) || !main.test(fs)) throw new Error('World shader requires a vertex and fragment main')
+  const {kind,overlay,transparent,additive,hasUV,normal}=variant
+  let key='hxMeta.x', decl=''
+  if(kind==='blocks' || kind==='arena') {
+    const block=kind==='blocks', a=block?'aKind':'kind', ids=block?rowForBlock:rowForArena
+    decl=attribute(vs,'float',a)+'const int hxRows['+ids.length+']=int[]('+ids.join(',')+');\n'
+    key='float(hxRows[clamp(int('+a+'+.5),0,'+(ids.length-1)+')])'
+  } else if(kind==='blades') {
+    decl=attribute(vs,'vec3','tuft')
+    key='tuft.z>.965 ? 71. : 60.'
+  }
+  // All vertex animation, billboarding, morphs, alpha testing, UV transforms,
+  // lighting and shadows stay in the source program and execute exactly once.
+  shader.uniforms.hxMeta={value:meta}
+  shader.uniforms.hxInverse=inverse
+  const io=`
+    highp vec3 hxEye;
+    highp vec3 hxVertexN;
+    highp vec2 hxUv;
+    flat highp float hxRow;
+  `
+  const channel=direction=>io.replace(/(flat )?highp/g,(_,flat)=>(flat||'')+direction+' highp')
+  shader.vertexShader=`
+    uniform highp vec4 hxMeta;
+    uniform highp mat4 hxInverse;
+    ${decl}
+    ${channel('out')}
+    ${vs.replace(main,'void hxVertex()')}
+    void main() {
+      hxVertex();
+      vec4 view=hxInverse*gl_Position;
+      hxEye=view.xyz/max(view.w,1.e-6);
+      hxRow=${key};
+      hxUv=${hasUV ? 'uv':'vec2(0.)'};
+      hxVertexN=${normal?'normalMatrix*normal':'vec3(0.)'};
+    }
+  `
+  let body=fs.replace(main,'void hxFragment()')
+  if(body.includes('#include <normal_fragment_begin>')) {
+    const include=body.includes('#include <normal_fragment_maps>')?'#include <normal_fragment_maps>':'#include <normal_fragment_begin>'
+    body=body.replace(include,include+'\n hxShadingN=normal;\n')
+  }
+  body=sharpen(T,body,shader.uniforms)
+  const frag=fs.match(/\bout\s+(?:(?:lowp|mediump|highp)\s+)?vec4\s+(\w+)\s*;/)?.[1] ?? 'gl_FragColor'
+  shader.fragmentShader=`
+    ${channel('in')}
+    layout(location=1) out highp vec4 hxSurface;
+    layout(location=2) out highp vec4 hxDetail;
+    layout(location=3) out highp vec4 hxCoordinates;
+    uniform highp vec4 hxMeta;
+    highp vec3 hxShadingN;
+    ${body}
+    void main() {
+      vec3 n=cross(dFdx(hxEye),dFdy(hxEye));
+      hxShadingN=hxVertexN*(gl_FrontFacing?1.:-1.);
+      hxFragment();
+      if(dot(hxShadingN,hxShadingN)>.00001)n=hxShadingN;
+      float len=length(n);
+      n=len>1.e-12?n/len:vec3(0.,0.,1.);
+      float d=max(0.,-hxEye.z);
+      hxSurface=vec4(n,hxRow);
+      hxDetail=vec4(d,hxMeta.yzw);
+      float roundedDepth=unpackHalf2x16(packHalf2x16(vec2(d,0.))).x;
+      hxCoordinates=vec4(hxUv,${overlay?'1.':'0.'},d-roundedDepth);
+      ${transparent ? `
+        // Transparent color blends normally. Empty fragments leave the
+        // opaque metadata intact. A visible light owns the bypass bit.
+        hxSurface=vec4(0.);
+        hxCoordinates=vec4(0.);
+        hxDetail=vec4(0.);
+        ${overlay ? `
+        if(${frag}.a>.015 && dot(abs(${frag}.rgb),vec3(1.))>.006) {
+          hxDetail=vec4(${additive?'0.':'d'},hxMeta.y,0.,1.);
+          hxCoordinates=vec4(0.,0.,1.,1.);
+        }` : ''}
+      ` : ''}
+    }
+  `
+}
+
+// Cache light wrappers, never mutate caller shader callbacks or uniforms.
+// Some materials are reused across differently tagged meshes. Unique binding
+// identities let WebGLRenderer upload a different hxMeta without recompiling.
+export function createStructure(T,renderer) {
+  const target=new T.WebGLRenderTarget(1,1,{
+    count:4,type:T.HalfFloatType,format:T.RGBAFormat,depthBuffer:true,
+    depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),
+    minFilter:T.NearestFilter,magFilter:T.NearestFilter
   })
-  target.textures[0].name = 'Structure: material, bank, normal'
-  target.textures[1].name = 'Structure: surface coordinates'
-  const pool = new Map(), skipped = new T.MeshBasicMaterial({visible: false})
-  const restores = [], black = new T.Color(), cutouts = new Map()
-  // Match Three's UV channels and transforms, including changing texture
-  // offsets. Only alpha-tested slots need a per-source coverage material.
-  function coverage(source,baseKey,row) {
-    const key = [source.id,baseKey,source.map?.channel,source.alphaMap?.channel,source.vertexColors].join('/')
-    let material = cutouts.get(key)
-    if (!material) {
-      const defines = {CUTOUT:1}, uniforms = {row:{value:row},cutoff:{value:0},opacity:{value:1}}
-      for(const prop of ['map','alphaMap']) {
-        const t = source[prop]
-        if (!t) continue
-        const type = prop.toUpperCase(), channel = t.channel || 0
-        defines['USE_'+type] = 1
-        defines[type+'_UV'] = channel ? 'uv'+channel : 'uv'
-        if (channel) defines['USE_UV'+channel] = 1
-        uniforms[prop] = {value:null}
-        uniforms[prop+'Transform'] = {value:null}
+  const labels=['lit color','view normal + material','linear depth + mask + priority + flags','UV + overlay']
+  target.textures.forEach((t,i)=>{t.name='World MRT '+i+' • '+labels[i]})
+  target.textures[0].minFilter=target.textures[0].magFilter=T.LinearFilter
+  const gl=renderer.getContext(), inverse={value:new T.Matrix4()}
+  const all=[0,1,2,3].map(i=>gl.COLOR_ATTACHMENT0+i), colorOnly=[gl.COLOR_ATTACHMENT0]
+  const sky=new Float32Array([0,0,1,-1]),zero=new Float32Array(4)
+  const wrappers=new Map(), restore=[], clearColor=new T.Color()
+  let foreground=false, writing=false, frame=0, drawCount=0
+  function attachments(full) {
+    if(writing!==full) { gl.drawBuffers(full?all:colorOnly); writing=full }
+  }
+  // Each source owns its variants. When a pooled fragment retires, release
+  // its proxy programs immediately, even when this scene is no longer drawn.
+  function releaseSource(source) {
+    const entries=wrappers.get(source)
+    if(!entries)return
+    source.removeEventListener('dispose',onDispose)
+    wrappers.delete(source)
+    for(const entry of entries.values())entry.material.dispose()
+    entries.clear()
+  }
+  function onDispose(event){releaseSource(event.target)}
+  function wrap(o,m) {
+    if(!m || !m.visible || !m.colorWrite) return m
+    const a=o.userData, b=m.userData
+    const authored=protectedSurface(o,m)
+    const raw=!!m.isRawShaderMaterial
+    const transparent=!!m.transparent
+    const overlay=!!(a.emissiveVfx || b.emissiveVfx || o.layers.isEnabled(UNSHADED_LAYER) ||
+      (transparent && (m.blending===T.AdditiveBlending || m.blending===T.CustomBlending)))
+    const hidden=!foreground && !overlay && (a.skipStructure || !m.depthWrite || !m.depthTest)
+    const mixed=transparent && m.blending!==T.NoBlending
+    const kind=o.isInstancedMesh && o.geometry.attributes.aKind && a.semanticId==null && b.semanticId==null ? 'blocks'
+      : a.arenaBlocks ? 'arena' : a.arenaBlades ? 'blades' : 'object'
+    const row=authored ? -2 : kind!=='object' ? -1 : resolveMaterial(o,m,authored)
+    const bits=surfaceBits(o,m,authored)
+    const flags=bits&255
+    const mask=(authored||foreground||flags&8 ? 1:0) | (flags&64 ? 2:0) |
+      (overlay?4:0) | (foreground || flags&8 ? 8:0)
+    const hasUV=!!o.geometry?.attributes?.uv && !raw
+    const normal=!!o.geometry?.attributes?.normal && !o.isInstancedMesh && !o.isSkinnedMesh &&
+                 !o.isBatchedMesh && !raw && !m.isShaderMaterial
+    const additive=m.blending===T.AdditiveBlending || m.blending===T.CustomBlending
+    // Use numbers on the hot path. row is -2..299, bits is uint16, and
+    // style has 2 kind bits plus the five shader switches. mask follows
+    // uniquely from row, bits, overlay and foreground.
+    const kindId=kind==='object'?0:kind==='blocks'?1:kind==='arena'?2:3
+    const style=(kindId<<5)|(overlay<<4)|(mixed<<3)|(additive<<2)|(hasUV<<1)|+normal
+    const key=(((row+2)*65536+bits)*128+style)*4+(foreground?2:0)+(hidden?1:0)
+    let entries=wrappers.get(m)
+    if(!entries) {
+      entries=new Map()
+      wrappers.set(m,entries)
+      m.addEventListener('dispose',onDispose)
+    }
+    const entry=entries.get(key)
+    if(entry && entry.version===m.version) {
+      // Stepped vegetation temporarily substitutes uniform slots. Rebind
+      // those references on every capture, including the frame after Pixel.
+      if(entry.last!==frame && m.uniforms) Object.assign(entry.material.uniforms,m.uniforms)
+      entry.last=frame
+      return entry.material
+    }
+    if(entry) entry.material.dispose()
+    const uid=new T.Material()
+    const proxy=Object.create(m,{
+      id:{value:uid.id},uuid:{value:uid.uuid},_listeners:{value:undefined,writable:true}
+    })
+    if(m.uniforms) proxy.uniforms={...m.uniforms}
+    const meta=new T.Vector4(row,mask,(bits>>8)/255,flags)
+    const variant={kind,overlay,transparent:mixed,additive,hasUV,normal}
+    proxy.onBeforeCompile=function(shader,r) {
+      m.onBeforeCompile.call(m,shader,r)
+      inject(T,shader,variant,inverse,meta)
+    }
+    proxy.customProgramCacheKey=()=>m.customProgramCacheKey()+'|trollMrt3:'+style
+    proxy.onBeforeRender=function(r,world,cam,geometry,object,group) {
+      if(r.getRenderTarget()===target) {
+        attachments(!hidden)
+        drawCount++
       }
-      material = new T.ShaderMaterial({
-        name:'Structure cutout', vertexShader, fragmentShader, glslVersion:T.GLSL3,
-        uniforms, defines, vertexColors:source.vertexColors, side:source.side, blending:T.NoBlending, toneMapped:false
-      })
-      cutouts.set(key,material)
+      m.onBeforeRender.call(m,r,world,cam,geometry,object,group)
     }
-    material.userData.used = true
-    const u = material.uniforms
-    u.cutoff.value = source.alphaTest
-    u.opacity.value = source.opacity
-    for(const prop of ['map','alphaMap']) {
-      const t = source[prop]
-      if (!t) continue
-      if (t.matrixAutoUpdate) t.updateMatrix()
-      u[prop].value = t
-      u[prop+'Transform'].value = t.matrix
-    }
-    return material
+    entries.set(key,{material:proxy,version:m.version,last:frame})
+    return proxy
   }
-  function replacement(object, source, semantic) {
-    if (!source || !source.visible || !object.isMesh || object.userData?.skipStructure ||
-        !source.depthWrite || !source.depthTest || !source.colorWrite) return skipped
-    const keep = semantic && protectedSurface(object,source)
-    const auto = semantic && !keep && object.userData.semanticId == null && source.userData.semanticId == null &&
-      object.userData.material_id == null && source.userData.material_id == null
-    const boxWorld = auto && !!object.isInstancedMesh && !!object.geometry.attributes.aKind
-    const arena = !keep && object.userData.arenaBlocks && (auto || !semantic)
-    const blades = !!object.userData.arenaBlades
-    const authored = !!(object.userData?.semanticUV || source.userData?.semanticUV)
-    const row = keep ? -2 : boxWorld || arena || blades || !semantic ? -1 : resolveMaterial(object, source)
-    const variant = boxWorld ? 1 : arena ? 2 : 0
-    const key = blades ? source : (((row + 2) * 3 + source.side) * 3 + variant) * 2 + Number(authored)
-    if (source.alphaTest>0 && !blades && !arena && !boxWorld) return coverage(source,key,row)
-    let material = pool.get(key)
-    if (!material) {
-      const defines = {}
-      if (boxWorld) defines.BOX_WORLD = 1
-      if (arena) defines.ARENA_BLOCKS = 1
-      if (blades) defines.ARENA_BLADES = 1
-      if (authored) defines.AUTHORED_UV = 1
-      material = new T.ShaderMaterial({
-        name: 'Structure', vertexShader, fragmentShader, glslVersion: T.GLSL3,
-        uniforms: blades ? source.uniforms : {row: {value: row}}, defines, side: source.side, blending: T.NoBlending, toneMapped: false
-      })
-      pool.set(key, material)
-    }
-    return material
-  }
-  return {
-    target,
-    render(scene, camera, width, height, semantic) {
-      target.setSize(width, height)
-      const {background, overrideMaterial} = scene, shadow = renderer.shadowMap
-      const auto = shadow.autoUpdate, needs = shadow.needsUpdate, alpha = renderer.getClearAlpha()
-      renderer.getClearColor(black)
-      try {
-        scene.background = null
-        scene.overrideMaterial = null
-        shadow.autoUpdate = shadow.needsUpdate = false
-        scene.traverseVisible(o => {
-          if (!o.material) return
-          const m = o.material
-          restores.push(o, m)
-          o.material = Array.isArray(m) ? m.map(part => replacement(o, part, semantic)) : replacement(o, m, semantic)
-        })
-        renderer.setRenderTarget(target)
-        renderer.setClearColor(0, 0)
-        renderer.clear(true, true, false)
-        // Three clears color attachment zero on integer targets. The second is
-        // read only where the first is valid, so missing fragments never leak.
-        renderer.render(scene, camera)
-      } finally {
-        for (let i = 0; i < restores.length; i += 2) restores[i].material = restores[i + 1]
-        restores.length = 0
-        for (const [key,m] of cutouts) {
-          if (!m.userData.used) { m.dispose(); cutouts.delete(key) }
-          else m.userData.used = false
+  function capture(world,camera,w,h,{viewmodel=false}={}) {
+    const {background,overrideMaterial}=world
+    const previous=renderer.getRenderTarget(), auto=renderer.autoClear, alpha=renderer.getClearAlpha()
+    renderer.getClearColor(clearColor)
+    target.setSize(w,h)
+    foreground=viewmodel
+    if(!viewmodel) { frame++; drawCount=0 }
+    inverse.value.copy(camera.projectionMatrixInverse)
+    try {
+      renderer.autoClear=false
+      renderer.setRenderTarget(target)
+      gl.drawBuffers(all)
+      writing=true
+      if(!viewmodel) {
+        if(background?.isColor) {
+          renderer.setClearColor(background,1)
+          world.background=null
         }
-        shadow.autoUpdate = auto
-        shadow.needsUpdate = needs
-        scene.background = background
-        scene.overrideMaterial = overrideMaterial
-        renderer.setClearColor(black, alpha)
+        renderer.clear(true,true,false)
+        gl.clearBufferfv(gl.COLOR,1,sky)
+        gl.clearBufferfv(gl.COLOR,2,zero)
+        gl.clearBufferfv(gl.COLOR,3,zero)
+      } else {
+        world.background=null
+        renderer.clearDepth()
       }
+      // The renderer's internal skybox uses only RT0. The first world draw
+      // restores the remaining attachments via the material callback.
+      attachments(false)
+      world.overrideMaterial=null
+      world.traverseVisible(o=>{
+        const src=o.material
+        if(!src) return
+        restore.push(o,src)
+        o.material=overrideMaterial ? wrap(o,overrideMaterial) :
+          Array.isArray(src) ? src.map(m=>wrap(o,m)) : wrap(o,src)
+      })
+      renderer.render(world,camera)
+      target.worldDraws=drawCount
       return target
-    },
-    dispose() {
+    } finally {
+      for(let i=0;i<restore.length;i+=2)restore[i].material=restore[i+1]
+      restore.length=0
+      world.background=background
+      world.overrideMaterial=overrideMaterial
+      foreground=false
+      attachments(true)
+      renderer.autoClear=auto
+      renderer.setClearColor(clearColor,alpha)
+      renderer.setRenderTarget(previous)
+      if(!viewmodel && frame%120===0) for(const [source,entries] of wrappers) {
+        for(const [key,entry] of entries) {
+          if(entry.last+120<frame) { entry.material.dispose(); entries.delete(key) }
+        }
+        if(!entries.size)releaseSource(source)
+      }
+    }
+  }
+  return {target,capture,
+    dispose(){
+      for(const source of wrappers.keys())releaseSource(source)
       target.dispose()
-      skipped.dispose()
-      for (const m of pool.values()) m.dispose()
-      pool.clear()
-      for (const m of cutouts.values()) m.dispose()
-      cutouts.clear()
     }
   }
 }

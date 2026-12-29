@@ -1,4 +1,4 @@
-"""Compile the numbered material list into the same pixel atlas and registry for both engines."""
+"""Compile the numbered structural patterns, world profiles, and type atlases."""
 from pathlib import Path
 import argparse
 import base64
@@ -9,6 +9,9 @@ import re
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2] / 'scaffold/interface/genesis/arena/ascii'
+FONT_SHA256 = '5590990c82e097397517f275f430af4546e1c45cff408bde4255dad142479dcb'
+PITCH_RANGE = (.12, .264)
+PITCH_CLASSES = {'Fine': (.12, .14), 'Medium': (.16, .21), 'Broad': (.22, .264)}
 # Five groups of four per line in source order.
 # 0 horizontal, 1 vertical, 2 stagger, 3 chevron, 4 weave, 5 scatter, 6 diagonal,
 # 7 radial, 8 wave, 9 hanging, a cluster, b rising, c brace, d mirror, e branch, f sparse.
@@ -89,7 +92,33 @@ def registry():
     assert len(items) == 300
     return items
 
-def symbols():
+def profiles(entries):
+    source = ROOT / 'ascii_textures_300.md'
+    rows = [line.strip().strip('|').split('|') for line in source.read_text(encoding='utf-8').splitlines()
+            if re.match(r'^\|\s*\d+\s*\|', line)]
+    if len(rows) != len(entries):
+        raise ValueError(f'Expected {len(entries)} material profiles, found {len(rows)} in {source.name}')
+    for number, (entry, row) in enumerate(zip(entries, rows), 1):
+        identity, name, pitch, placement, scale, ax, ay, density, jitter = (value.strip() for value in row)
+        if int(identity) != number or name != entry['name']:
+            raise ValueError(f'{source.name} row {number} must match materials.md: {entry["name"]}')
+        scale, ax, ay, density, jitter = map(float, (scale, ax, ay, density, jitter))
+        lo, hi = PITCH_CLASSES.get(pitch, (1, 0))
+        if not (lo <= scale <= hi and .84 <= ax <= 1.19 and .84 <= ay <= 1.19
+                and .96 <= ax * ay <= 1.04 and 0 <= density <= 1 and 0 <= jitter <= .45):
+            raise ValueError(f'Material {number} profile is out of range')
+        if not all(PITCH_RANGE[0] <= round(scale * axis, 6) <= PITCH_RANGE[1] for axis in (ax, ay)):
+            raise ValueError(f'Material {number} exceeds the apparent pitch range after aspect')
+        if placement not in ('Aligned', 'Dense', 'Variable'):
+            raise ValueError(f'Material {number} has an unknown placement rule')
+        if density < .92 and (placement != 'Variable' or entry['family'] == 4):
+            raise ValueError(f'Material {number} needs density of at least .92')
+        if placement == 'Aligned' and jitter != 0:
+            raise ValueError(f'Material {number} must have zero jitter to hold its alignment')
+        entry.update(glyphScale=scale, glyphAspect=[ax, ay], density=density, cellJitter=jitter)
+
+
+def symbols(font_path):
     # Keep the original realm alphabets, their alpha marks and the one-based
     # catalog assignments together. Untagged architecture inherits stone.
     families = json.loads((ROOT / 'families.json').read_text(encoding='utf-8'))
@@ -109,12 +138,20 @@ def symbols():
                 assert number not in assigned, number
                 assigned.add(number)
                 entries[number-1]['family'] = index
-    return dict(materials=entries, families=families, atlas=atlas())
+    profiles(entries)
+    return dict(materials=entries, families=families, atlas=atlas(font_path))
 
 
-def atlas():
+def pinned_font():
     path = Path(os.getenv('HG_FONT', 'C:/lbf-work/lb016/tools/materials/fonts/JetBrainsMono-Bold.ttf'))
-    assert hashlib.sha256(path.read_bytes()).hexdigest() == '5590990c82e097397517f275f430af4546e1c45cff408bde4255dad142479dcb'
+    if not path.is_file():
+        raise SystemExit('Set HG_FONT to the pinned JetBrainsMono-Bold.ttf (SHA-256 ' + FONT_SHA256 + ').')
+    if hashlib.sha256(path.read_bytes()).hexdigest() != FONT_SHA256:
+        raise SystemExit(f'Font hash mismatch: {path}')
+    return path
+
+
+def atlas(path):
     font = ImageFont.truetype(str(path), 12)
     # First scanline is the bottom. Both engines decode one bit per pixel.
     bitmap = bytearray(256*12)
@@ -130,17 +167,21 @@ def atlas():
     return base64.b64encode(bitmap).decode('ascii')
 
 if __name__ == '__main__':
+    from build_msdf_atlas import build_msdf_atlas
+
     parser = argparse.ArgumentParser()
     parser.add_argument('--unity', type=Path, help='Export another copy to the specified VisualSuite package')
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    output = json.dumps(symbols(), separators=(',', ':')) + '\n'
-    targets = [ROOT / 'semantic-catalog.json']
+    font_path = pinned_font()
+    catalog = json.dumps(symbols(font_path), separators=(',', ':')) + '\n'
+    msdf = json.dumps(build_msdf_atlas(font_path), separators=(',', ':')) + '\n'
+    targets = [(ROOT / 'semantic-catalog.json', catalog), (ROOT / 'msdf-atlas.json', msdf)]
     if args.unity:
-        targets.append(args.unity / 'Runtime/Resources/HauntSemanticCatalog.json')
-    for target in targets:
+        targets.append((args.unity / 'Runtime/Resources/HauntSemanticCatalog.json', catalog))
+    for target, output in targets:
         if args.check:
-            if target.read_text(encoding='utf-8') != output:
+            if not target.is_file() or target.read_bytes() != output.encode('utf-8'):
                 raise SystemExit(f'Out of date: {target}')
         else:
             target.parent.mkdir(parents=True, exist_ok=True)

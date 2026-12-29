@@ -1,3 +1,4 @@
+import {keepOverlay} from '../../../../../scaffold/interface/genesis/arena/ascii/layers.mjs'
 const bezier = (out, a, b, c, d, t) => {
   const s = 1 - t
   return out.copy(a).multiplyScalar(s * s * s).addScaledVector(b, 3 * s * s * t)
@@ -284,6 +285,8 @@ export function createMagic(THREE, root, resources, low) {
     fx.add(body)
     return body
   })
+
+  keepOverlay(fx)
 
   function shoot(at, direction) {
     if (shots.length === shotPool.length) return false

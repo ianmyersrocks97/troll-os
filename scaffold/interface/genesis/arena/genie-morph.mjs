@@ -1,6 +1,5 @@
-// Genie folds into tools: a cloud of characters flies from one shape to the next, and the shape turns solid when it has settled.
+// Genie folds into tools: a cloud of light flies from one shape to the next before the form settles.
 import * as THREE from 'spatial-three'
-import {GLYPH, looseGlyph} from './post.mjs'
 import {INK_BLEND} from './ink.mjs'
 import {rng} from './clips.mjs'
 
@@ -56,17 +55,19 @@ export function scatter(p, count, seed = 5) {
 
 export function createMorph({stage}) {
   const {uTime} = stage.shared, root = new THREE.Group(), cache = new Map(), n = stage.lean ? N / 3 : N
-  const g = new THREE.BufferGeometry(), a = new THREE.BufferAttribute(new Float32Array(n * 3), 3), b = new THREE.BufferAttribute(new Float32Array(n * 3), 3), kind = new Float32Array(n * 2)
-  for (let i = 0; i < n; i++) kind.set([looseGlyph(Math.random()), Math.random()], i * 2)
-  g.setAttribute('position', a); g.setAttribute('goal', b); g.setAttribute('kind', new THREE.BufferAttribute(kind, 2))
-  const u = {uTime, tAtlas: {value: stage.atlas}, k: {value: 1}, show: {value: 0}, tall: stage.post.size}
+  const g = new THREE.BufferGeometry(), a = new THREE.BufferAttribute(new Float32Array(n * 3), 3), b = new THREE.BufferAttribute(new Float32Array(n * 3), 3), kind = Float32Array.from({length: n}, Math.random)
+  g.setAttribute('position', a); g.setAttribute('goal', b); g.setAttribute('kind', new THREE.BufferAttribute(kind, 1))
+  const u = {uTime, k: {value: 1}, show: {value: 0}, tall: stage.post.size}
   const dots = new THREE.Points(g, new THREE.ShaderMaterial({transparent: true, depthWrite: false, ...INK_BLEND, uniforms: u,
-    vertexShader: 'attribute vec3 goal;attribute vec2 kind;uniform float uTime,k,show;uniform vec2 tall;varying float c,s;void main(){c=kind.x;s=kind.y;float t=smoothstep(kind.y*.45,kind.y*.45+.55,k),mid=sin(t*3.1416);vec3 p=mix(position,goal,t);float a=mid*2.6+uTime*.15*0.;p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz*(1.+mid*.7);p.y+=mid*(.35+kind.y*.7);p+=normalize(goal+.001)*sin(uTime*2.+kind.y*40.)*.012;vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=show<.01?0.:clamp((.05+mid*.05)*tall.y/-v.z*1.4,2.,40.);}',
-    fragmentShader: GLYPH + 'uniform float show;varying float c,s;void main(){float g=glyph(floor(c+.5),gl_PointCoord);if(g<.25)discard;gl_FragColor=vec4(mix(vec3(.25,.95,.82),vec3(1.,.78,.4),step(.72,s))*g*show*1.35,2.5);}'}))
+    vertexShader: 'attribute vec3 goal;attribute float kind;uniform float uTime,k,show;uniform vec2 tall;varying float s;void main(){s=kind;float t=smoothstep(kind*.45,kind*.45+.55,k),mid=sin(t*3.1416);vec3 p=mix(position,goal,t);float a=mid*2.6;p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz*(1.+mid*.7);p.y+=mid*(.35+kind*.7);p+=normalize(goal+.001)*sin(uTime*2.+kind*40.)*.012;vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=show<.01?0.:clamp((.05+mid*.05)*tall.y/-v.z*1.4,2.,40.);}',
+    fragmentShader: 'uniform float show;varying float s;void main(){float r=length(gl_PointCoord-.5);float glow=1.-smoothstep(.08,.48,r);if(glow*show<.015)discard;gl_FragColor=vec4(mix(vec3(.25,.95,.82),vec3(1.,.78,.4),step(.72,s))*glow*show*1.35,glow*show);}'}))
   dots.frustumCulled = false
+  dots.userData.emissiveVfx = true
+  dots.userData.surface = 'Teleportation Afterimage'
   const skin = new THREE.MeshStandardMaterial({color: '#1f5b63', emissive: '#1fb7a6', emissiveIntensity: .18, metalness: .65, roughness: .28, transparent: true, opacity: 0})
   skin.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.5);totalEmissiveRadiance+=vec3(1.,.72,.32)*rim*.9;') }
   const solid = new THREE.Mesh(new THREE.BufferGeometry(), skin)
+  solid.userData.surface = 'Copper Patina'
   solid.castShadow = !stage.lean; solid.visible = false
   root.add(dots, solid); stage.scene.add(root)
   function shape(name) {

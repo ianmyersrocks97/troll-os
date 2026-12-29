@@ -5,6 +5,17 @@ import {createMyr5Material, MYR5_SURFACE_STYLES} from './myr5-shading.js'
 import {getBiomeSpec} from './biome-specs.js'
 
 const P = Math.PI
+const TOPPER_WALL = {
+  glassDome: 'Rough Oak Tree Bark', cyberpunk: 'Spaceship Bulkhead', pagoda: 'Wooden Plank Flooring',
+  treehouse: 'Wooden Plank Flooring', castle: 'Ashlar Cut Stone Wall', island: 'Half-Timbered Tudor Plaster',
+  lighthouse: 'Ashlar Cut Stone Wall', modern: 'Cracked Concrete', mansion: 'Ashlar Cut Stone Wall',
+  jukebox: 'Brushed Steel', containers: 'Riveted Hull Plating', cabin: 'Timber Log Cabin Wall',
+}
+const LANDMARK_SURFACE = {
+  crystal_spire: 'Quartz / Crystal Cluster', mycelium_cap: 'Bioluminescent Mycelium',
+  coral_arch: 'Coral Reef', slag_chimney: 'Basalt Columns',
+  volt_monolith: 'Floating Monolith Surface', obelisk: 'Layered Sedimentary Rock',
+}
 
 /**
  * Builds one of the 12 already-designed style buildings in local space (feet strictly at y = 0, centered on x = 0, z = 0)
@@ -14,11 +25,13 @@ export function buildStyleBuildingTopper(THREE, style, mats, trackGeo) {
   const g = new THREE.Group()
   g.name = `topper:${style}`
   const ticks = []
-  const add = (geo, mat, x, y, z, rot = [0, 0, 0]) => {
+  const add = (geo, mat, x, y, z, rot = [0, 0, 0], parent = g) => {
     const m = new THREE.Mesh(trackGeo(geo), mat)
     m.position.set(x, y, z)
     m.rotation.set(rot[0], rot[1], rot[2])
-    g.add(m)
+    if (mat === mats.wall) m.userData.surface = TOPPER_WALL[style] ?? TOPPER_WALL.cabin
+    if (mat === mats.glow && mat.emissiveIntensity > 1) m.userData.preserveTexture = true
+    parent.add(m)
     return m
   }
 
@@ -32,7 +45,7 @@ export function buildStyleBuildingTopper(THREE, style, mats, trackGeo) {
       }
       add(new THREE.TorusGeometry(R * 0.78, 0.08, 6, 18), mats.glow, 0, 0.5 + R * 0.58, 0, [P / 2, 0, 0])
       add(new THREE.CylinderGeometry(0.32, 0.42, 2.4, 7), mats.wall, 0, 1.7, 0)
-      add(new THREE.IcosahedronGeometry(1.55, 1), mats.accent, 0, 3.1, 0)
+      add(new THREE.IcosahedronGeometry(1.55, 1), mats.accent, 0, 3.1, 0).userData.surface = 'Broadleaf Forest Canopy'
       const core = add(new THREE.SphereGeometry(0.55, 10, 8), mats.glow, 0, 4.4, 0)
       ticks.push(t => { core.scale.setScalar(0.85 + 0.25 * Math.sin(t * 2.8)) })
       return {group: g, baseW: R * 2.1, baseD: R * 2.1, ticks}
@@ -71,12 +84,12 @@ export function buildStyleBuildingTopper(THREE, style, mats, trackGeo) {
 
     case 'treehouse': {
       // Treehouse Observatory Dome & Canopy Crown (houses.ts)
-      add(new THREE.CylinderGeometry(1.1, 1.5, 5.2, 8), mats.wall, 0, 2.6, 0)
+      add(new THREE.CylinderGeometry(1.1, 1.5, 5.2, 8), mats.wall, 0, 2.6, 0).userData.surface = 'Rough Oak Tree Bark'
       add(new THREE.BoxGeometry(6.8, 0.4, 6.2), mats.trim, 0, 1.8, 0)
       add(new THREE.BoxGeometry(4.0, 2.0, 3.4), mats.wall, -1.0, 3.0, -0.4)
       add(new THREE.CylinderGeometry(1.6, 1.6, 1.8, 10), mats.accent, 1.2, 4.6, 0.2)
       add(new THREE.SphereGeometry(1.65, 10, 8, 0, P * 2, 0, P / 2), mats.glow, 1.2, 5.5, 0.2)
-      add(new THREE.IcosahedronGeometry(2.6, 1), mats.accent, -0.8, 6.4, -0.4)
+      add(new THREE.IcosahedronGeometry(2.6, 1), mats.accent, -0.8, 6.4, -0.4).userData.surface = 'Broadleaf Forest Canopy'
       return {group: g, baseW: 7.2, baseD: 6.6, ticks}
     }
 
@@ -96,9 +109,9 @@ export function buildStyleBuildingTopper(THREE, style, mats, trackGeo) {
       // Floating Island Crown with Cottage & Silo Spire (houses2.ts)
       const isl = new THREE.Group()
       g.add(isl)
-      const addI = (geo, mat, x, y, z) => { const m = new THREE.Mesh(trackGeo(geo), mat); m.position.set(x, y, z); isl.add(m); return m }
-      addI(new THREE.CylinderGeometry(3.8, 0.9, 1.8, 8), mats.trim, 0, 0.9, 0)
-      addI(new THREE.CylinderGeometry(3.9, 3.8, 0.45, 8), mats.accent, 0, 1.95, 0)
+      const addI = (geo, mat, x, y, z) => add(geo, mat, x, y, z, undefined, isl)
+      addI(new THREE.CylinderGeometry(3.8, 0.9, 1.8, 8), mats.trim, 0, 0.9, 0).userData.surface = 'Jagged Cliff Face'
+      addI(new THREE.CylinderGeometry(3.9, 3.8, 0.45, 8), mats.accent, 0, 1.95, 0).userData.surface = 'Short Lawn Turf'
       addI(new THREE.BoxGeometry(4.2, 2.2, 3.2), mats.wall, -0.6, 3.25, 0)
       addI(new THREE.ConeGeometry(3.2, 1.8, 4), mats.glow, -0.6, 5.25, 0)
       addI(new THREE.CylinderGeometry(0.95, 0.95, 3.6, 8), mats.trim, 2.0, 3.9, -0.5)
@@ -119,6 +132,7 @@ export function buildStyleBuildingTopper(THREE, style, mats, trackGeo) {
       beam.position.set(0, 8.1, 0)
       g.add(beam)
       const arm = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(16, 0.45, 0.45)), mats.glow)
+      arm.userData.preserveTexture = true
       beam.add(arm)
       ticks.push(t => { beam.rotation.y = t * 1.1 })
       return {group: g, baseW: 5.4, baseD: 5.4, ticks}
@@ -169,8 +183,8 @@ export function buildStyleBuildingTopper(THREE, style, mats, trackGeo) {
     default: {
       // Timber Gable Cabin + Stone Chimney Crown (houses2.ts)
       add(new THREE.BoxGeometry(6.0, 2.8, 4.8), mats.wall, 0, 1.4, 0)
-      add(new THREE.ConeGeometry(4.4, 2.4, 4), mats.trim, 0, 4.0, 0, [0, P / 4, 0])
-      add(new THREE.BoxGeometry(1.1, 4.4, 1.1), mats.accent, 2.0, 2.8, -1.0)
+      add(new THREE.ConeGeometry(4.4, 2.4, 4), mats.trim, 0, 4.0, 0, [0, P / 4, 0]).userData.surface = 'Wooden Shake Shingles'
+      add(new THREE.BoxGeometry(1.1, 4.4, 1.1), mats.accent, 2.0, 2.8, -1.0).userData.surface = 'Rough Fieldstone Wall'
       add(new THREE.SphereGeometry(0.45, 8, 8), mats.glow, 2.0, 5.4, -1.0)
       return {group: g, baseW: 6.4, baseD: 5.2, ticks}
     }
@@ -181,6 +195,8 @@ function buildAlienWildernessProp(THREE, kind, mats, trackGeo, idx) {
   const g = new THREE.Group()
   const add = (geo, mat, x, y, z, rot = [0, 0, 0]) => {
     const m = new THREE.Mesh(trackGeo(geo), mat)
+    if (mat === mats.glow) m.userData.preserveTexture = true
+    if (mat === mats.wall || (kind === 'volt_monolith' && mat === mats.trim)) m.userData.surface = LANDMARK_SURFACE[kind]
     m.position.set(x, y, z); m.rotation.set(rot[0], rot[1], rot[2]); g.add(m); return m
   }
   const h = 3.2 + (idx % 5) * 1.15

@@ -1,4 +1,4 @@
-import {createEffects} from './effects.js'
+import {createEffects, modeChanges} from './effects.js'
 import {createMotion} from './motion.js'
 import {createWizard} from './wizard/index.js'
 
@@ -6,10 +6,10 @@ export const modules = ['build','spells','impact','flash','clouds','paper','asci
 
 /** Caller owns the original render loop and camera. No global listeners, workers
  *  or GPU passes are needed just to construct a suite. See controls.js for optional UI. */
-export function createSuite({THREE:T,scene,camera,renderer,lean=false,depthRange,sun,
+export function createSuite({THREE:T,scene,camera,renderer,lean=false,depthRange,sun,glyphs,
   reduced=false,move=null,onChange=()=>{},onStrike=()=>{}}) {
   const flags = Object.fromEntries(modules.map(k=>[k,false]))
-  const effects = createEffects(T,renderer,{lean,depthRange,sun})
+  const effects = createEffects(T,renderer,{lean,depthRange,sun,glyphs})
   const world = new T.Vector3(), from = new T.Vector3(), to = new T.Vector3()
   let wizard, motion, disposed = false, pause = 0, origin = null
   let frames = 3
@@ -30,6 +30,7 @@ export function createSuite({THREE:T,scene,camera,renderer,lean=false,depthRange
   })
   function configure(changes) {
     if(disposed) return false
+    changes=modeChanges(changes,effects.status.mode)
     for(const key of modules) if(typeof changes[key]==='boolean') flags[key]=changes[key]
     if(changes.impact===false) pause=0
     if(Number.isFinite(changes.frames)) frames = Math.round(Math.min(4,Math.max(2,changes.frames)))
@@ -101,7 +102,7 @@ export function createSuite({THREE:T,scene,camera,renderer,lean=false,depthRange
         wizard:wizard?.getState()??null}
     },
     landmarks(points,ms) { return wizard?.landmarks(points,ms)??false },
-    disable() { configure(Object.fromEntries(modules.map(k=>[k,false]))) },
+    disable() { configure({...Object.fromEntries(modules.map(k=>[k,false])),mode:'standard'}) },
     dispose() {
       if(disposed) return
       this.disable()

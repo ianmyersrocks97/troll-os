@@ -1,0 +1,5 @@
+{
+  "name": "TrollOS.VisualSuite",
+  "rootNamespace": "TrollOS.VisualSuite",
+  "references": ["Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"]
+}

@@ -1,7 +1,7 @@
 // The picture machine: one WebGL2 context that can really be given back, one clock that can run slow, and a size that keeps up.
 import * as THREE from 'spatial-three'
 import {createWorld} from './world.mjs'
-import {createPost, glyphAtlas} from './post.mjs'
+import {createPost} from './post.mjs'
 
 /** Phones and PowerVR get no shadow maps, no MSAA, less grass and fewer bloom steps. */
 export function isLean(gl, wanted) {
@@ -19,7 +19,7 @@ export async function createStage({canvas, seed, lean: wanted = null, onFrame, o
   renderer.shadowMap.enabled = !lean; renderer.shadowMap.type = THREE.PCFShadowMap
   const shared = {uTime: {value: 0}, uDomain: {value: 0}, uDomainColor: {value: new THREE.Color('#9f7bff')}}
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .15, 900)
-  const atlas = await glyphAtlas(), world = createWorld({lean, shared}), post = createPost(renderer, {lean, atlas, shared})
+  const world = createWorld({lean, shared}), post = createPost(renderer, {lean, shared})
   post.setRealmAscii({enabled: true, cellWidth: 6, cellHeight: 9, blackThreshold: 0.048, contrast: 1.30, colorQuantize: 14, shadowTint: '#060710'})
   scene.add(world.group); scene.fog = world.fog
   let env = null, running = false, handle = 0, last = 0, ratio = Math.min(devicePixelRatio || 1, lean ? 1.25 : 1.5), slowFrames = 0, fps = 60, titans = null, wake = null, wantOff = false, back = null, given = false, gone = Promise.resolve(), stale = false
@@ -55,7 +55,7 @@ export async function createStage({canvas, seed, lean: wanted = null, onFrame, o
     draw()
   }
   const api = {
-    THREE, renderer, scene, camera, world, post, atlas, shared, clock, lean, resize, draw,
+    THREE, renderer, scene, camera, world, post, shared, clock, lean, resize, draw,
     set titans(t) { titans = t; resize() },
     get fps() { return fps }, get ratio() { return ratio }, get running() { return running },
     dawn(next) { world.dawn(next); light() },
