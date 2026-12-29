@@ -42,7 +42,7 @@ Check the draft and approve only the correct local ranking plan. Inspect the two
 
 On 28 December Ian asked for both private packs in his actual bootable OS. This extends the private use of the exact reviewed inputs to his installable copy. Keep the disk and its archive private. The normal build still excludes these files. Never install a proof disk.
 
-Use the same fresh build slot, approved four-file folder and speech inputs above. Also set HX_MEDIAPIPE to the local Arena 0.10.14 directory containing vision_bundle.mjs, wasm/, hand_landmarker.task and pose_landmarker_lite.task. The build checks the existing Arena SHA-256 pins. Set HX_SCULTA_CACHE and HX_CBM_CACHE as described in LOCAL_TOOLS.md. Leave HX_GUIDED_TEST_SAMPLES unset. From this directory run
+Use the same fresh build slot, approved four-file folder and speech inputs above. Also set HX_MEDIAPIPE to the local Arena 0.10.14 directory containing vision_bundle.mjs, wasm/, hand_landmarker.task and pose_landmarker_lite.task. The build checks the existing Arena SHA-256 pins. Set HX_SCULTA_CACHE and HX_CBM_CACHE as described in LOCAL_TOOLS.md. Set HX_WHISPER_DIR to the Whisper folder described in [whisper/README.md](../whisper/README.md). Leave HX_GUIDED_TEST_SAMPLES unset. From this directory run
 
     python3 -B build.py build --owner
     python3 -B build.py prove account
