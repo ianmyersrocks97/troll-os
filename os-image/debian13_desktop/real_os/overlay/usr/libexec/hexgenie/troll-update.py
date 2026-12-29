@@ -23,6 +23,7 @@ import troll_safe as safe
 
 HOME = safe.STATE / "update"
 FILE = HOME / "new.raucb"
+APPROVED = HOME / "approved.json"              # the version the owner said yes to. Nothing else is installed
 STATUS = safe.STATE / "update.json"
 CONF = Path("/etc/rauc/system.conf")
 OFF = ("Updates are switched off in this version of Troll OS. There is no release key yet that could prove an update really comes from "
@@ -91,6 +92,7 @@ def check(source, home=HOME, conf=CONF, mine=None, rauc=("rauc",)):
             raise No("This file is not a genuine Troll OS update, or it is damaged. Nothing was installed.")
         new = judge(json.loads(text[text.index("{"):]), version_of() if mine is None else mine, config(conf)["system"]["compatible"])
         os.replace(home / "new.part", home / "new.raucb")
+        safe.save(home / "checked.json", {"version": new})
     except (OSError, ValueError) as exc:
         raise No(f"The update file could not be read ({type(exc).__name__}).") from None
     finally:
@@ -120,11 +122,14 @@ def install():
     other = {"A": "B", "B": "A"}[slot]
     dev = spare.other_slot(slot, os.stat("/").st_dev)
     spare.one_drive([os.stat("/").st_dev, os.stat("/boot").st_dev, os.stat(dev).st_rdev])
-    safe.run("systemctl", "stop", "troll-spare.service", timeout=120)              # it fills the same copy
+    if safe.run("systemctl", "stop", "troll-spare.service", timeout=120)[0]:       # it fills the same copy
+        raise No("The other system copy is still in use. Nothing was installed. Try again later.")
     code, text = safe.run("rauc", "info", "--output-format=json", FILE, timeout=900)
     if code:
         raise No("The update file is damaged. Nothing was installed.")
     new = judge(json.loads(text[text.index("{"):]), version_of(), config()["system"]["compatible"])
+    if new != safe.load(APPROVED).get("version"):
+        raise No("This is not the version you said yes to. Nothing was installed. Look for the update again.")
     say("installing", slot=other, version=new, was=version_of())
     safe.set_grub_env(other + "_OK=0")                                              # half a copy is never started
     if subprocess.run(["rauc", "install", str(FILE)], timeout=7200, stdin=subprocess.DEVNULL).returncode:
@@ -140,7 +145,7 @@ def install():
             signed = safe.part("troll-sign").covered(at)
         finally:
             safe.run("umount", at)
-    FILE.unlink(missing_ok=True)
+    FILE.unlink(missing_ok=True); APPROVED.unlink(missing_ok=True)
     if signed:
         return activate(row)
     say("needs-signing", **row)
@@ -191,14 +196,28 @@ def result():
                     if now == "undone" else "The update was interrupted. This PC keeps the version it has. You can try again.")
 
 
+def alone(job, *args, wait=30):
+    """One job with updates at a time: a file is never changed while it is being installed, and what an install is doing is never
+    taken for one that was cut off."""
+    try:
+        with safe.only_one("update", wait):
+            return job(*args)
+    except safe.InUse:
+        raise No("An update is being looked at or installed right now. Try again when that is done.") from None
+
+
 def main(argv):
     try:
         if argv[:1] == ["check"] and len(argv) == 2:
-            print(json.dumps({"ok": True, "version": check(argv[1])}))
+            print(json.dumps({"ok": True, "version": alone(check, argv[1])}))
         elif argv == ["install"]:
-            install()
+            try:
+                alone(install)
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:       # never left at "installing"
+                print(type(exc).__name__, exc, flush=True)
+                raise No("The update could not be installed. This PC keeps the version it has.") from None
         elif argv == ["result"]:
-            result()
+            alone(result)
         else:
             print(__doc__)
             return 2

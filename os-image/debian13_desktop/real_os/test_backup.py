@@ -32,6 +32,14 @@ MIB = 1 << 20
 HOME = os.environ.get("HX_LANE_HOME") or tempfile.gettempdir()
 
 
+def setUpModule():
+    t = tempfile.TemporaryDirectory(prefix="hx-lane-s-", dir=HOME)
+    unittest.addModuleCleanup(t.cleanup)
+    p = mock.patch.object(safe, "LOCKS", Path(t.name, "run/locks"), create=True)      # create: so the same tests run on the code before the lock
+    for one in (p, mock.patch.object(os, "sync")):                                    # all drives of the PC this runs on: minutes, when others write
+        one.start(); unittest.addModuleCleanup(one.stop)
+
+
 def tree(root):
     """Everything about every file: kind, rights, time, bytes, link target."""
     out = {}
@@ -197,7 +205,7 @@ class Real(unittest.TestCase):
             b, repo = self.rekeyed(f"made{n}")
             going = cut_after(n, lambda: b.new_key(repo))
             self.assertTrue(self.opens(repo, self.paper), n)
-            self.assertEqual((b.recovery()["confirmed"], b.recovery()["waiting"]), (True, True), n)
+            self.assertEqual((b.recovery()["confirmed"], b.recovery()["waiting"]), (True, n > 1), n)            # after the first run nothing was asked for yet
         self.assertGreater(n, 5)
         n, going = 0, True
         while going:                                     # while it is confirmed: the new one is on paper
@@ -218,12 +226,12 @@ class Real(unittest.TestCase):
             before, drive = b.config(), self.root / f"other{n}"
             drive.mkdir()
             real, left = safe.troll_owner.write, [n]
-            def write(path, text):
+            def write(path, text, *mode):
                 if path.parent == b.own:
                     left[0] -= 1
                     if not left[0]:
                         raise Cut
-                real(path, text)
+                real(path, text, *mode)
             with mock.patch.object(safe.troll_owner, "write", write), contextlib.suppress(Cut):
                 b.create(str(drive), {"uuid": "y", "folder": "", "drive": "Other"})
             if n < 3:
@@ -233,6 +241,176 @@ class Real(unittest.TestCase):
                 self.assertEqual((b.config()["uuid"], b.recovery()["confirmed"]), ("y", False))
                 b.store(drive / backup.FOLDER).run("cat", "config")
                 self.assertEqual(len(list(b.own.glob("key*"))), 1)
+
+    @contextlib.contextmanager
+    def on_this_pc(self, b, repo):
+        """main() with this PC's one backup, on a folder instead of a drive."""
+        run = self.root / ("run-" + repo.name)
+        run.mkdir(exist_ok=True)
+        with contextlib.suppress(FileExistsError):
+            (run / "drive").symlink_to(repo.parent)
+        safe.save(b.own / "config.json", {**b.config(), "name": repo.name}, 0o600)
+        with mock.patch.multiple(backup, Backup=lambda: b, private_mounts=lambda: None, mounted=lambda *a, **k: contextlib.nullcontext(), RUN=str(run)), \
+             mock.patch.multiple(safe, NOTICES=self.root / "notices", busy=lambda: None, tell=lambda *_: None):
+            yield
+
+    def both(self, *jobs):
+        """Jobs at the same time. [(exit code, what it said)]"""
+        got, said = {}, threading.local()
+        class Out:
+            def write(self, text): said.__dict__.setdefault("text", []).append(text)
+            def flush(self): pass
+        class In:
+            def readline(self, *_): return said.typed
+        def go(n, name, argv, typed):
+            said.typed = typed
+            code = backup.main(argv)
+            got[n] = code, json.loads("".join(said.__dict__.get("text", ["{}"])) or "{}")
+        with contextlib.redirect_stdout(Out()), mock.patch.object(sys, "stdin", In()):
+            all_ = [threading.Thread(target=go, args=(n, *j), name=j[0]) for n, j in enumerate(jobs)]
+            for t in all_: t.start()
+            for t in all_: t.join(120)
+        self.assertEqual(len(got), len(jobs), "one of them hangs")
+        return [got[n] for n in range(len(jobs))]
+
+    def test_two_windows_confirm_two_keys_at_once(self):
+        """One has the new key, one the old key. Both have looked before either removes anything."""
+        for n, first in enumerate(("new", "old")):
+            b, repo = self.rekeyed(f"windows{n}")
+            paper = b.new_key(repo)
+            meet, real = threading.Barrier(2), backup.Store.paper_keys
+            def paper_keys(store):
+                got = real(store)
+                if store.key in (backup.typed_key(paper), backup.typed_key(self.paper)):
+                    with contextlib.suppress(threading.BrokenBarrierError):
+                        meet.wait(6)                      # with a lock the other one never comes here
+                    if threading.current_thread().name != first:
+                        time.sleep(4)                     # restic has a lock of its own, for each command
+                return got
+            with self.on_this_pc(b, repo), mock.patch.object(backup.Store, "paper_keys", paper_keys):
+                got = self.both(("new", ["confirm", "--new"], paper), ("old", ["confirm"], self.paper))
+            works = {"new": self.opens(repo, paper), "old": self.opens(repo, self.paper)}
+            self.assertEqual(sum(works.values()), 1, (works, got))
+            for name, (code, row) in zip(("new", "old"), got):
+                self.assertEqual(code == 0, works[name], "told that a key is confirmed, and it does not work" if code == 0 else row)
+            self.assertFalse(b.recovery()["waiting"])
+
+    def test_a_new_backup_place_and_the_timer_at_once(self):
+        """The timer has seen that the key is confirmed, and then the person sets backups up on another drive."""
+        b, repo = self.rekeyed("timer")
+        other, seen, made, did = self.root / "timer-other", threading.Event(), threading.Event(), []
+        other.mkdir()
+        def due():
+            seen.set(); made.wait(6)
+            return ["backup"]
+        def pick(*a):
+            paper = b.create(str(other), {"uuid": "y", "folder": "", "drive": "Other"})
+            made.set()
+            return paper
+        real = backup.main
+        with self.on_this_pc(b, repo), mock.patch.object(b, "due", due), mock.patch.object(backup, "pick", pick), \
+             mock.patch.object(b, "attempt", lambda jobs: did.append(b.recovery()["confirmed"]) or True), \
+             mock.patch.object(backup, "main", lambda argv: seen.wait(6) and real(argv) if argv[0] == "setup" else real(argv)):
+            got = self.both(("due", ["due"], ""), ("setup", ["setup", "y"], ""))
+        self.assertEqual(did, [True], "a backup was begun that no key on paper opens")
+        self.assertEqual([c for c, _ in got], [0, 0], got)
+        self.assertEqual((b.config()["uuid"], b.recovery()["confirmed"]), ("y", False))
+
+    def test_the_timer_leaves_when_somebody_is_at_it_and_the_wish_stays(self):
+        b, repo = self.rekeyed("wish")
+        (b.own / "now").touch()
+        with self.on_this_pc(b, repo), mock.patch.object(b, "attempt", lambda jobs: self.fail("two at once")), safe.only_one("backup"):
+            self.assertEqual(self.both(("due", ["due"], "")), [(0, {})])
+        self.assertTrue((b.own / "now").exists())
+
+    def test_an_answer_for_another_request_or_another_backup(self):
+        b, repo = self.rekeyed("answers")
+        first = b.new_key(repo); gen = b.recovery()["gen"]
+        second = b.new_key(repo)
+        foreign = self.rekeyed("foreign")
+        with self.on_this_pc(b, repo):
+            (code, row), = self.both(("late", ["confirm", "--new", "--gen=" + gen], first))
+            self.assertEqual((code, row["ok"]), (1, False)); self.assertIn("in the meantime", row["why"])
+            self.assertTrue(all(self.opens(repo, k) for k in (self.paper, first, second)))
+            stranger = foreign[0].new_key(foreign[1])
+            with self.assertRaisesRegex(backup.Trouble, "does not open"):
+                b.confirm(repo, stranger)
+            stray = b.store(repo).new_recovery_key("somebody")             # a key this PC wrote nothing down about stays alone
+            self.assertEqual(self.both(("ok", ["confirm", "--new", "--gen=" + b.recovery()["gen"]], second))[0][0], 0)
+        self.assertEqual([self.opens(repo, k) for k in (self.paper, first, second, stray[0])], [False, False, True, True])
+
+    def test_confirmed_but_the_old_key_would_not_go(self):
+        """The new key was typed from paper and the drive went away. From then on that key is the one to keep, and it is said so."""
+        b, repo = self.rekeyed("goes")
+        paper, real = b.new_key(repo), backup.Store.run
+        def run(store, *a, **k):
+            if a[:2] == ("key", "remove"):
+                raise backup.Trouble("The backup drive was taken out.")
+            return real(store, *a, **k)
+        with self.on_this_pc(b, repo):
+            with mock.patch.object(backup.Store, "run", run), contextlib.redirect_stderr(io.StringIO()):
+                (code, row), = self.both(("x", ["confirm", "--new"], paper))
+            self.assertEqual((code, row["removing"]), (0, True))
+            self.assertTrue(self.opens(repo, paper) and self.opens(repo, self.paper))
+            with self.assertRaisesRegex(backup.Trouble, "older key.*newer key that you confirmed is the one to keep"):
+                b.confirm(repo, self.paper)
+            self.assertTrue(self.opens(repo, paper), "the key the person was told to keep")
+            with mock.patch.object(b, "back_up", lambda repo: None), mock.patch.object(b, "due", lambda: ["backup"]):
+                self.both(("due", ["due"], ""))                            # the next backup finishes it
+        self.assertFalse(self.opens(repo, self.paper)); self.assertTrue(self.opens(repo, paper))
+        self.assertFalse(b.recovery()["waiting"] or b.recovery()["keep"])
+
+    def test_no_key_on_the_disk_after_a_real_cut(self):
+        """The program is killed, not asked: at every program run, while keys are made, checked and typed."""
+        n, words, found = 0, [backup.typed_key(self.paper)], 0
+        while True:
+            n += 1
+            b, repo = self.rekeyed(f"killed{n}")
+            place = self.root / f"killed{n}-own"
+            r, w = os.pipe()
+            pid = os.fork()
+            if not pid:
+                real, left = subprocess.Popen, [n]
+                make = backup.new_recovery_key
+                def popen(argv, **kw):
+                    p = real(argv, **kw)
+                    left[0] -= 1
+                    if not left[0]:
+                        os.kill(os.getpid(), signal.SIGKILL)
+                    return p
+                def made():
+                    key = make(); os.write(w, backup.typed_key(key).encode() + b"\n"); return key
+                backup.subprocess.Popen, backup.new_recovery_key = popen, made
+                try:
+                    paper = b.new_key(repo)
+                    b.confirm(repo, paper, new=True)
+                finally:
+                    os._exit(0)
+            os.close(w)
+            killed = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) == -signal.SIGKILL
+            with open(r) as f:
+                keys = f.read().split()
+            for p in place.rglob("*"):
+                if p.is_file():
+                    blob = p.read_bytes()
+                    for key in words + keys:
+                        self.assertNotIn(key.encode(), blob, f"cut {n}: the paper key is in {p.name}")
+                    if self.b.store("x").key.encode() in blob:
+                        self.assertEqual((p.parent, p.name[:3], stat.S_IMODE(p.stat().st_mode)), (place / "backup", "key", 0o600))
+            found += len(keys)
+            if not killed:
+                break
+        self.assertGreater(n, 7); self.assertGreater(found, 4)
+
+    def test_what_older_versions_left_is_cleaned_at_the_start(self):
+        root = self.root / "old-version"
+        for p in ("var/lib/troll-os/backup/work/tmpabc", "var/lib/troll-os/backup/work/cache/keep", "state/restore-work/tmpabc", "state/home/keep"):
+            (root / p).parent.mkdir(parents=True, exist_ok=True); (root / p).write_text("KEY")
+        conf = HERE / "overlay/etc/tmpfiles.d/troll-backup.conf"
+        for how in ([], ["--boot"]):                       # at the start only, never under a job that is running
+            subprocess.run(["systemd-tmpfiles", "--remove", *how, f"--root={root}", conf], check=True)
+            self.assertEqual((root / "var/lib/troll-os/backup/work/tmpabc").exists() or (root / "state/restore-work").exists(), not how)
+        self.assertTrue((root / "var/lib/troll-os/backup/work/cache/keep").exists() and (root / "state/home/keep").exists())
 
     def test_no_backup_before_a_key_is_confirmed(self):
         b, repo = self.rekeyed("early", confirmed=False)

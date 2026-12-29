@@ -2,7 +2,8 @@
 """Give the owner of this PC, while they are at the screen, and nobody else, the way in to the sealed AI core.
 
 The core keeps its token in a 0600 file inside a 0750 folder of its own account. This adds one ACL entry for one user to
-the core's things: pass through the two folders, read the token file. Logging out, switching user or the login screen
+the core's things: pass through three folders, which shows whether a STOP mark is there and nothing else, and read the token
+file. Logging out, switching user or the login screen
 takes it away again. The same person may also hand their yes to the Model Scout's download service. The owner is the first
 account the welcome screens made (troll_owner.py), recorded here when it logs in. Other accounts get their own desktop
 but not the owner's AI core. Nothing is asked from the caller: who is at the screen comes from systemd-logind.
@@ -16,7 +17,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import troll_owner
 
-GRANTS = (("/run/hexgenie", "--x"), ("/var/lib/hexgenie", "--x"), ("/run/hexgenie/coordinator.json", "r--"),
+GRANTS = (("/run/hexgenie", "--x"), ("/var/lib/hexgenie", "--x"), ("/var/lib/hexgenie/coordinator", "--x"), ("/run/hexgenie/coordinator.json", "r--"),
           ("/run/troll-scout/door.sock", "rw-"), ("/run/troll-models/keep.sock", "rw-"),
           ("/run/troll-stop/sock", "rw-"), ("/run/troll-safety/sock", "rw-"))
 

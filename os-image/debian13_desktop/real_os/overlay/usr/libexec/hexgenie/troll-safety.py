@@ -70,7 +70,7 @@ def state(peer=None, row=None):
     return {
         "stopped": safe.stopped(), "stop_complete": not safe.stopped() or safe.ask_stop("state").get("complete") is True,
         "backup": {**{k: b.get(k) for k in ("set_up", "drive", "last_stored", "last_complete", "last_try", "result", "last_test", "test", "skipped", "databases_not_checked")},
-                   "running": busy("troll-backup.service"), "key_confirmed": paper.get("confirmed") is True,
+                   "running": busy("troll-backup.service"), "key_confirmed": paper.get("confirmed") is True, "key_gen": paper.get("gen") or "", "key_removing": bool(paper.get("keep")),
                    "key_waiting": paper.get("waiting") is not False},
         "update": {"on": on, "why": None if on else update.OFF, "version": update.version_of(), "state": u.get("state"), "new": u.get("version"), "checked": safe.load(update.HOME / "checked.json").get("version"),
                    "problem": u.get("why") if u.get("state") == "failed" else None, "ready": update.FILE.exists()},
@@ -92,18 +92,24 @@ def backup_setup(peer, row):
     if not drive:
         raise No("That drive is no longer connected.")
     sure(peer, "backup", drive=drive["name"] + (", folder " + folder if folder else ""))
-    return {"recovery_key": tool("troll-backup", "setup", uuid, folder, *(["--yes-windows"] if row.get("windows_yes") is True else []))["recovery_key"]}
+    return shown(tool("troll-backup", "setup", uuid, folder, *(["--yes-windows"] if row.get("windows_yes") is True else [])))
+
+
+def shown(got):
+    return {"recovery_key": got["recovery_key"], "key_gen": got["gen"]}
 
 
 def backup_newkey(peer, row):
     sure(peer, "backup", drive=str(safe.load(safe.STATE / "backup-status.json").get("drive")))
-    return {"recovery_key": tool("troll-backup", "newkey")["recovery_key"]}
+    return shown(tool("troll-backup", "newkey"))
 
 
 def backup_written(peer, row):
     """The key, typed from the paper. That it opens the backup is the proof. Only now do older keys end and backups begin."""
-    got = tool("troll-backup", "confirm", *(["--new"] if row.get("new") is True else []), input=text(row.get("key")) + "\n")
-    say = "Your recovery key is confirmed. " + ("Any older one no longer works." if got.get("newest") else "It is the one you had before. The newer one was taken away again.")
+    gen = text(row.get("gen"), 32)                       # which key the page was about. It can be an old page
+    got = tool("troll-backup", "confirm", "--gen=" + gen, *(["--new"] if row.get("new") is True else []), input=text(row.get("key")) + "\n")
+    say = "Your recovery key is confirmed. " + ("Keep it. Another one could not be removed yet, that is done with the next backup." if got.get("removing") else
+                                                "Any older one no longer works." if got.get("newest") else "It is the one you had before. The newer one was taken away again.")
     try:
         backup_now(peer, row)
         return {"say": say + " A backup starts now."}
@@ -152,9 +158,7 @@ def update_check(peer, row):
     if fd is None:
         raise No("There is no update file. Save it in your Downloads folder, or plug in the drive it is on. Its name ends in .raucb .")
     try:
-        new = update.check(fd)
-        safe.save(update.HOME / "checked.json", {"version": new})
-        return {"version": new}
+        return {"version": update.alone(update.check, fd, wait=0)}
     except update.No as exc:
         raise No(str(exc)) from None
 
@@ -163,7 +167,12 @@ def update_install(peer, row):
     update = safe.part("troll-update")
     if not update.switched_on() or not update.FILE.exists():
         raise No(update.OFF if not update.switched_on() else "Look for an update first.")
-    sure(peer, "update", version=safe.load(update.HOME / "checked.json").get("version"))      # from the checked file, never from the caller
+    version = safe.load(update.HOME / "checked.json").get("version")      # from the checked file, never from the caller
+    sure(peer, "update", version=version)
+    try:
+        update.alone(safe.save, update.APPROVED, {"version": version}, wait=0)
+    except update.No as exc:
+        raise No(str(exc)) from None
     go("troll-update.service")
     return {}
 
@@ -195,7 +204,11 @@ def help_on(peer, row):
 
 
 def help_off(peer, row):
-    safe.part("troll-help").off()
+    helper = safe.part("troll-help")
+    try:
+        helper.off()
+    except helper.No as exc:
+        raise No(str(exc)) from None
     return {}
 
 
@@ -211,7 +224,7 @@ def clear_stop(peer, row):
     if not was.get("complete"):
         raise No("STOP is not finished yet, so it cannot be cleared. Wait a moment. If this stays, restart the PC.")
     sure(peer, "stop")
-    got, line = safe.ask_stop("permit " + str(was.get("id")), keep=True)
+    got, line = safe.ask_stop(f"permit {was.get('id')} {peer.session}", keep=True)
     if got.get("ok") is not True:
         line.close()
         raise No("STOP was pressed again in the meantime, so it stays on.")
@@ -220,7 +233,7 @@ def clear_stop(peer, row):
 
 
 def hold(peer, line, stop, seconds=60):
-    """The yes ends with the window that asked, with a locked screen, and after a minute. "cleared": it was used."""
+    """The yes ends with the window that asked, with a locked screen or another session in front, and after a minute. "cleared": it was used."""
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         ready = select.select([line, stop], [], [], 0.3)[0]

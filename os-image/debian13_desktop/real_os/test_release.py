@@ -10,6 +10,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -120,6 +121,70 @@ class Bundles(unittest.TestCase):
                 self.check(name, mine)
             self.assertFalse((self.dir / "home/new.part").exists())
         self.check("new.raucb")                                     # the same call with the good file still works
+
+    def test_no_file_is_looked_at_while_one_is_installed(self):
+        """An install is under way. A second file is refused and the one being installed stays as it was; and what is under way
+        is not called interrupted."""
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(update.safe, "LOCKS", Path(t, "locks")), mock.patch.object(update, "FILE", Path(t, "home/new.raucb")), \
+             mock.patch.object(update, "HOME", Path(t, "home")), mock.patch.object(update, "STATUS", Path(t, "s.json")), mock.patch.object(update, "say") as say:
+            Path(t, "home").mkdir(); update.FILE.write_bytes(b"being installed")
+            begun, end = threading.Event(), threading.Event()
+            p = threading.Thread(target=lambda: update.alone(lambda: (begun.set(), end.wait(30))))
+            p.start(); begun.wait(10)
+            try:
+                with self.assertRaisesRegex(update.No, "right now"):
+                    update.alone(update.check, self.new, Path(t, "home"), self.dir / "system.conf", "202612280100", RAUC, wait=0)
+                self.assertEqual(update.FILE.read_bytes(), b"being installed")
+                with self.assertRaises(update.No):
+                    update.alone(update.result, wait=0)
+                say.assert_not_called()
+            finally:
+                end.set(); p.join()
+
+    def test_only_the_version_with_a_yes_is_installed(self):
+        with tempfile.TemporaryDirectory() as t:
+            ran, home = [], Path(t)
+            def run(*a, **k):
+                ran.append(a[:2])
+                return 0, json.dumps({"compatible": "x", "version": "202701010000"})
+            fake = mock.Mock(**{"other_slot.return_value": "/dev/null"})
+            with mock.patch.multiple(update, FILE=home / "f", APPROVED=home / "a.json", STATUS=home / "s.json", switched_on=lambda: True, version_of=lambda *_: "202612280100",
+                                     config=lambda: {"system": {"compatible": "x"}}), \
+                 mock.patch.multiple(update.safe, run=run, part=lambda n: fake, slot=lambda: "A", set_grub_env=mock.DEFAULT, tell=mock.DEFAULT) as m, mock.patch.object(update.subprocess, "run") as rauc:
+                rauc.return_value.returncode = 1
+                for yes in (None, "202612300000"):
+                    if yes:
+                        update.safe.save(update.APPROVED, {"version": yes})
+                    with self.assertRaisesRegex(update.No, "not the version you said yes to"):
+                        update.install()
+                    m["set_grub_env"].assert_not_called(); rauc.assert_not_called()
+                update.safe.save(update.APPROVED, {"version": "202701010000"})      # and with the right yes it goes on
+                with self.assertRaisesRegex(update.No, "could not be installed"):
+                    update.install()
+                rauc.assert_called_once()
+
+    def test_an_install_that_breaks_says_so(self):
+        for bad in (OSError("x"), ValueError("x"), subprocess.TimeoutExpired("rauc", 1)):
+            with tempfile.TemporaryDirectory() as t, mock.patch.object(update.safe, "LOCKS", Path(t)), mock.patch.object(update, "install", side_effect=bad), \
+                 mock.patch.object(update, "say") as say, mock.patch.multiple(update.safe, note=mock.DEFAULT, notice=mock.DEFAULT), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(update.main(["install"]), 1)
+                self.assertEqual(say.call_args[0], ("failed",))
+
+    def test_two_changes_to_the_start_menu_at_once_both_stay(self):
+        with tempfile.TemporaryDirectory() as t:
+            env, both = Path(t, "env"), threading.Barrier(2)
+            env.write_text("A=0\nB=0\n")
+            def edit(argv, **k):
+                try:
+                    both.wait(1)                                    # without a lock both have read the old one by now
+                except threading.BrokenBarrierError:
+                    pass
+                p, (name, _, value) = Path(argv[1]), argv[3].partition("=")
+                p.write_text("".join(f"{name}={value}\n" if r.startswith(name) else r + "\n" for r in p.read_text().splitlines()))
+            with mock.patch.object(spare.subprocess, "run", edit):
+                todo = [threading.Thread(target=spare.set_env, args=(f"{n}=1",), kwargs={"env": env}) for n in "AB"]
+                [x.start() for x in todo]; [x.join() for x in todo]
+            self.assertEqual(env.read_text(), "A=1\nB=1\n")
 
     def test_a_missing_rauc_is_a_refusal(self):
         with self.assertRaises(update.No):

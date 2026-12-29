@@ -5,6 +5,9 @@ Description=Troll OS backup
 ConditionPathExists=/var/lib/troll-os/backup/config.json
 ConditionPathExists=!/var/lib/troll-os/STOP
 ConditionPathExists=!/var/lib/hexgenie/STOP
+ConditionPathExists=!/var/lib/hexgenie/coordinator/stop_pending.json
+ConditionPathExists=!/run/hexgenie/STOP
+ConditionPathExists=!/run/troll-stop-keys/STOP
 
 [Service]
 Type=oneshot

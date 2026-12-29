@@ -46,6 +46,10 @@ to the native dialog. It cannot ask the Coordinator to plan, confirm or run a jo
 """
 from __future__ import annotations
 
+import os
+
+import os
+
 KIOSK_ENGINE = "WebKitGTK"
 KIOSK_ENGINE_VERSION = "2.52.6"
 
@@ -67,6 +71,15 @@ FALLBACK_URI = "file:///usr/lib/hexgenie/interface/genesis/HexGenieOS.html"
 READY_FILE = "/run/hexgenie/coordinator.json"
 COORD_SOCK = "/run/hexgenie/coordinator.sock"
 HARDWARE_STOP = "/var/lib/hexgenie/STOP"
+# On a real PC STOP has more marks (troll_safe.py): the STOP service's own, a STOP the core has not finished, and two for when
+# neither could write to the drive. Each one alone means that STOP is on.
+MORE_STOP_MARKS = ("/var/lib/troll-os/STOP", "/var/lib/hexgenie/coordinator/stop_pending.json", "/run/hexgenie/STOP", "/run/troll-stop-keys/STOP")
+
+
+def stop_marked(hardware=HARDWARE_STOP):
+    return any(os.path.lexists(p) for p in (hardware, *MORE_STOP_MARKS))
+
+
 SWAY_SOCK_ENV = "SWAYSOCK"
 RELOAD_FLAG = "/run/hexgenie/kiosk-reload"
 INTENT_FOCUS_FLAG = "/run/hexgenie/kiosk-focus-intent"

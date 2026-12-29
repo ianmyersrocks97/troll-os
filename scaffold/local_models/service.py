@@ -216,7 +216,8 @@ class Service:
         with self.lock:
             self._check(ends)
             sock.unlink(missing_ok=True)
-            self.proc = proc = subprocess.Popen(words, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, start_new_session=True)
+            self.proc = proc = subprocess.Popen(words, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                                       stderr=subprocess.DEVNULL, start_new_session=True)   # it can print what was asked, even at its quietest
             self.row, self.where = row, where
         until = time.monotonic() + LOAD_SECONDS
         while time.monotonic() < until and proc.poll() is None:

@@ -69,7 +69,8 @@ class Keeper:
         self.desk = desk
 
     def allowed(self, uid):
-        return uid is not None and uid == self.owner() and self.desk.here(uid) is not None
+        """The login session in front, or None: not the owner, not at the screen, or locked."""
+        return self.desk.here(uid) if uid is not None and uid == self.owner() else None
 
     # ---- the files
     def _read(self, f, size, each, halt, line):
@@ -142,7 +143,7 @@ class Keeper:
     def add(self, line, name, fd):
         if fd is None:
             raise Refused("No file came with that.")
-        halt = self.halt
+        halt, session = self.halt, self.allowed(peer_uid(line))
         with os.fdopen(os.dup(fd), "rb") as f:
             facts = os.fstat(f.fileno())
             if not stat.S_ISREG(facts.st_mode):
@@ -167,7 +168,7 @@ class Keeper:
             answer = json.loads(hear(line)[0] or b"{}")
             if answer != {"yes": sha256}:
                 raise Refused("Nothing was copied.")
-            if not self.allowed(peer_uid(line)):
+            if session is None or self.allowed(peer_uid(line)) != session:
                 raise Refused("The screen was locked or left, so nothing was copied.")
             check_disk(self.folder, size)
             told[1] = 0

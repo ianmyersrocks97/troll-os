@@ -17,6 +17,33 @@ import safety_proof as sp  # noqa: E402
 GUEST = (HERE / "proof/usr/libexec/hexgenie/test/safety-guest.py").read_text("utf-8")
 
 
+def real_moves(undo):
+    """What the test copy of the rescue screen says about a real restore, or about undoing one, on folders of our own."""
+    import json
+    import os
+    import sys as sys_
+    sys_.path.insert(0, str(HERE / "overlay/usr/libexec/hexgenie"))
+    import troll_safe as safe
+    source = (HERE / "proof/usr/libexec/hexgenie/test/rescue-cuts.py").read_text("utf-8").replace("Path(__file__).resolve().parent.parent", repr(str(HERE / "overlay/usr/libexec/hexgenie")))
+    tool, said = {"__name__": "cuts"}, []
+    exec(compile(source, "rescue-cuts.py", "exec"), tool)
+    with tempfile.TemporaryDirectory() as t, mock.patch.object(safe, "tell", said.append), mock.patch.object(tool["time"], "sleep"), mock.patch.object(os, "sync"), mock.patch.object(os, "fsync"):
+        backup = tool["rescue"].backup
+        backup.move, backup.finish_restore = tool["slow"](backup.move, backup.finish_restore)
+        for p in backup.PARTS:
+            for at, who in ((Path(t, p), "old"), (Path(t, "restore.part/all", p), "new")):
+                at.mkdir(parents=True); (at / "passwd").write_text(who)
+        for d in ("etc", "var"):
+            Path(t, "system", d, "work").mkdir()
+        safe.save(Path(t, "restore.json"), {"aside": "before-restore-1"})
+        if undo:
+            with mock.patch.object(backup.os, "unlink"), mock.patch.object(backup.shutil, "rmtree"), mock.patch.object(backup.os, "makedirs", lambda p, *a, **k: Path(p).mkdir(parents=True, exist_ok=True)):
+                backup.finish_restore(t)
+            said.clear()
+        backup.finish_restore(t, undo)
+    return [json.loads(x.partition("HX_TROLL_MOVED:")[2]) for x in said if x.startswith("HX_TROLL_MOVED:")]
+
+
 class CanFail(unittest.TestCase):
     def results(self, row):
         """Every check of every part when each start ended like this."""
@@ -41,19 +68,19 @@ class CanFail(unittest.TestCase):
 
     def test_a_cut_after_every_rename(self):
         """A pretend PC with the right behaviour passes. One that starts in between, or skips a rename, does not."""
-        self.assertEqual(sp.MOVES, 2 * len(re.search(r"^PARTS = \((.*?)\)", (HERE / "overlay/usr/libexec/hexgenie/troll-backup.py").read_text("utf-8"), re.M)[1].split(",")))
-        def run(undo, starts=False, skip=0):
-            left = list(range(sp.MOVES))
+        self.assertEqual(sp.PLACES, ast.literal_eval("(" + re.search(r"^PARTS = \((.*?)\)", (HERE / "overlay/usr/libexec/hexgenie/troll-backup.py").read_text("utf-8"), re.M)[1] + ")"))
+        def run(undo, starts=False, skip=0, wrong=lambda moves: None):
+            way = real_moves(False) + (real_moves(True) if undo else [])
+            wrong(way)
+            left = way[sp.MOVES if undo else 1:]
             def boot(name, *a, **k):
                 row = {"ended": "seen", "first": [], "moved": [], "rescue": [], "health": None, "facts": dict(sp.FAIL), "grub": "default=rescue"}
                 if name.endswith("-start"):
                     return {**row, "ended": "off", "first": ["restore_waiting"], "health": {"pass": True} if starts else None}
                 if name.endswith("0"):
-                    n = sp.MOVES if undo else 1
-                    row["moved"] = [["on", str(i)] for i in range(n)]
-                    del left[:0 if undo else 1]
+                    row["moved"] = way[:sp.MOVES if undo else 1]
                 elif left:
-                    row["moved"] = [["back" if undo else "on", str(left.pop(0))]]; del left[:skip]
+                    row["moved"] = [left.pop(0)]; del left[:skip]
                 else:
                     row["rescue"] = [{"job": 5, "ok": True}]
                 return row
@@ -63,6 +90,15 @@ class CanFail(unittest.TestCase):
             self.assertTrue(run(undo))
             self.assertFalse(run(undo, starts=True))
             self.assertFalse(run(undo, skip=1))
+            def swapped(m): m[1], m[2] = m[2], m[1]
+            def other_path(m): m[-1][1] = "live/home/elsewhere"
+            def lost(m): m[-1][2]["home"]["live"] = None
+            def somebody_else(m): m[-1][2]["system/etc/upper"]["live"] = "another account"
+            def two_places(m): m[-1][2]["home"]["staged" if not undo else "aside"] = "x"
+            def mixed_up(m):
+                for row in m: row[2]["home"] = {k: v and "the same" for k, v in row[2]["home"].items()}
+            for wrong in (swapped, other_path, lost, somebody_else, two_places, mixed_up):
+                self.assertFalse(run(undo, wrong=wrong), (undo, wrong.__name__))
 
     def test_silence_is_not_a_refusal(self):
         row = lambda **k: {"facts": {"x": k}}

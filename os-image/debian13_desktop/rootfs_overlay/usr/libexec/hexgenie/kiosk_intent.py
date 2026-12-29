@@ -16,7 +16,7 @@ import re
 import socket
 import threading
 
-from kiosk_contract import COORD_SOCK, HARDWARE_STOP, READY_FILE
+from kiosk_contract import COORD_SOCK, HARDWARE_STOP, READY_FILE, stop_marked
 from kiosk_host import UnixHTTPConnection
 from kiosk_microphone import MAX_BYTES, CaptureError, record
 from kiosk_protocol import ProtocolError, TokenStore, parse_message
@@ -211,7 +211,7 @@ class NativeIntent:
             headers["X-HG-Stop-Status"] = "epoch" if stop_status == "epoch" else "1"
         if body is not None:
             recovery = path == "/api/profiles/switch" and set(body) == {"profile_id", "native_recovery"}
-            if path != _RELEASE and not recovery and os.path.lexists(HARDWARE_STOP):
+            if path != _RELEASE and not recovery and stop_marked(HARDWARE_STOP):
                 raise IntentError("Hardware STOP is active. No request was sent.")
             data = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
             if len(data) > {_SPEECH: 700000, _COMPOSE: 44 << 20}.get(path, 8192):
@@ -368,7 +368,7 @@ class NativeIntent:
 
     def speech_status(self):
         self.check()
-        if os.path.lexists(HARDWARE_STOP):
+        if stop_marked(HARDWARE_STOP):
             return {"ready": False, "reason": "Hardware STOP is active."}
         return self._exchange("/api/health").get("speech_input") or {}
 
@@ -379,7 +379,7 @@ class NativeIntent:
             self.check()
             if (not isinstance(key, str) or not re.fullmatch(rf"{self._generation}\.[0-9]+\.[0-9]+", key)
                     or self.shortcuts.generation not in (None, key) or expected not in (None, key)
-                    or self.closed.is_set() or os.path.lexists(HARDWARE_STOP)):
+                    or self.closed.is_set() or stop_marked(HARDWARE_STOP)):
                 raise SessionChanged(_CHANGED)
             return key
         except Exception:

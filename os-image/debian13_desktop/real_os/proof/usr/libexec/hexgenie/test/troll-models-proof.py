@@ -211,7 +211,7 @@ def stop():
     checks["nor_after_the_service_was_killed"] = engine() == []
     def clear():
         """As the Safety page's helper does it after the password (that window itself is proved in safety_proof.py). The core alone cannot."""
-        got, line = safe.ask_stop("permit " + str(safe.ask_stop("state").get("id")), keep=True)
+        got, line = safe.ask_stop(f"permit {safe.ask_stop('state').get('id')} {safe.seat().get('Id')}", keep=True)
         with line:
             code = core("POST", "/api/system/clear-stop", {})[0]
             line.settimeout(30)

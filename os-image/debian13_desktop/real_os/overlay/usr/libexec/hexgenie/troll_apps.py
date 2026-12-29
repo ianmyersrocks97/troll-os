@@ -24,8 +24,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 SHARE = Path("/usr/share/troll-os")
-# The core's mark and the STOP service's own (troll-stop.py), which the core cannot clear.
-STOP_MARKERS = ("/var/lib/hexgenie/STOP", "/var/lib/troll-os/STOP")
+# STOP is on while one of these is there (troll_safe.MARKS says which is whose). An unfinished STOP counts too.
+STOP_MARKERS = ("/var/lib/hexgenie/STOP", "/var/lib/troll-os/STOP", "/var/lib/hexgenie/coordinator/stop_pending.json",
+                "/run/hexgenie/STOP", "/run/troll-stop-keys/STOP")
 READY, SOCK = "/run/hexgenie/coordinator.json", "/run/hexgenie/coordinator.sock"
 SPACE_SPARE_MB = 2048  # the shared runtime a first flatpak brings, and room to keep working
 
@@ -173,11 +174,15 @@ def download(url, size, digest, out):
         raise Refused("The download is not the reviewed file. It was thrown away.")
 
 
-def swap(new, old):
-    """The two folders change places in one step, so there is a whole app at every moment."""
-    libc = ctypes.CDLL(None, use_errno=True)
-    if libc.renameat2(-100, os.fsencode(new), -100, os.fsencode(old), 2):    # AT_FDCWD, RENAME_EXCHANGE
-        raise OSError(ctypes.get_errno(), "the new version could not take its place")
+NOREPLACE, EXCHANGE = 1, 2
+
+
+def rename(old, new, how, folder=-100):
+    """renameat2, which Python does not have. NOREPLACE: FileExistsError when the new name is taken. EXCHANGE: the two change
+    places in one step, so there is a whole app at every moment. folder: an open folder, or AT_FDCWD."""
+    if ctypes.CDLL(None, use_errno=True).renameat2(folder, os.fsencode(old), folder, os.fsencode(new), how):
+        code = ctypes.get_errno()
+        raise OSError(code, os.strerror(code), str(new))
 
 
 def install_appimage(e, stopped):
@@ -197,7 +202,7 @@ def install_appimage(e, stopped):
         os.sync()                                       # the new files are on the drive before their name is
         if stopped():
             raise Refused("STOP ended it.")
-        swap(root, final) if final.exists() else os.rename(root, final)
+        rename(root, final, EXCHANGE) if final.exists() else os.rename(root, final)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     menu = data_home() / "applications" / desktop_id(e)

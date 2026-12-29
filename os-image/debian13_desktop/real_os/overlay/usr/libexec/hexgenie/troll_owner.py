@@ -5,6 +5,7 @@
 """
 import json
 import os
+import tempfile
 from pathlib import Path
 
 HOME = Path("/var/lib/troll-os")
@@ -29,13 +30,16 @@ def owner(home=HOME):
         return None
 
 
-def write(path, text):
-    """Whole or not at all, also when the power goes."""
-    part = path.with_name(path.name + ".part")
-    with part.open("w") as f:
-        os.fchmod(f.fileno(), 0o644)
-        f.write(text); f.flush(); os.fsync(f.fileno())
-    os.replace(part, path)
+def write(path, text, mode=0o644):
+    """Whole or not at all, also when the power goes. Two at once: one of the two is there afterwards, whole."""
+    fd, part = tempfile.mkstemp(prefix=path.name + ".", suffix=".part", dir=path.parent)      # 0600 until it is complete
+    try:
+        with open(fd, "w") as f:
+            f.write(text); f.flush(); os.fchmod(f.fileno(), mode); os.fsync(f.fileno())
+        os.replace(part, path)
+    except BaseException:
+        os.unlink(part)
+        raise
     fd = os.open(path.parent, os.O_RDONLY)
     try:
         os.fsync(fd)

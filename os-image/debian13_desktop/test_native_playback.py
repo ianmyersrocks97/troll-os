@@ -43,7 +43,7 @@ class Files:
 @pytest.fixture
 def device(monkeypatch):
     state = SimpleNamespace(opened=0, terminated=False, waited=False, sent=[], hardware=False)
-    monkeypatch.setattr(speaker.os.path, "lexists", lambda _: state.hardware)
+    monkeypatch.setattr(speaker, "stop_marked", lambda _: state.hardware)
 
     class Child:
         def __init__(self, command, **opts):

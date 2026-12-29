@@ -152,17 +152,23 @@ def with_password():
 
 
 def stop_c():
-    """The STOP service is gone. The core must say that its STOP is not complete, and still nothing new may start."""
+    """The STOP service is gone while a job runs. The core must say that its STOP is not complete, the job ends all the same, and
+    nothing new may start. Nobody here ends the job: that is the thing to prove."""
     ready()
     R["job_started"] = job() == 0 and until(lambda: active("hx-ai-job"), 20)
     for unit in ("troll-stop.socket", "troll-stop.service"):
         at = Path(f"/run/systemd/system/{unit}.d"); at.mkdir(parents=True)
         (at / "gone.conf").write_text("[Unit]\nConditionPathExists=/nonexistent\n")
-    sh("systemctl daemon-reload; systemctl stop troll-stop.socket troll-stop.service troll-ai.slice", 120)
+    sh("systemctl daemon-reload; systemctl stop troll-stop.socket troll-stop.service", 120)
+    pid = pid_of("hx-ai-job")
     R["service_gone"] = not active("troll-stop.service") and not active("troll-stop.socket") and safe.ask_stop("state") == {}
-    R["no_stop_before"] = marks() == [False, False] and not os.path.lexists(safe.CORE_PENDING)
+    time.sleep(5)
+    R["no_stop_before"] = not safe.stopped()
+    R["job_still_there"] = pid > 0 and os.path.exists(f"/proc/{pid}") and active("hx-ai-job")
     step("core_said", lambda: safe.core("POST", "/api/stop", b"{}", timeout=120))
-    R["kept_by_the_core"] = not os.path.lexists(safe.LATCH) and (os.path.lexists(safe.CORE_LATCH) or os.path.lexists(safe.CORE_PENDING))
+    R["kept_by_the_core"] = os.path.lexists(safe.CORE_LATCH) or os.path.lexists(safe.CORE_PENDING)
+    R["job_ended_all_the_same"] = until(lambda: not os.path.exists(f"/proc/{pid}") and not active("hx-ai-job"), 20)
+    R["written_down"] = until(lambda: os.path.lexists(safe.LATCH), 20)
     R["refused_while_unfinished"] = job("hx-ai-again") != 0 and not active("hx-ai-again")
     row = step("page_row", lambda: {k: v for k, v in door(do="state").items() if k in ("stopped", "stop_complete")})
     R["page_says_unfinished"] = row == {"stopped": True, "stop_complete": False}
@@ -177,6 +183,38 @@ def stop_d():
     R["page_says_complete"] = step("page_row", lambda: door(do="state")).get("stop_complete") is True
     with_password()
     R["works_again"] = job() == 0 and until(lambda: active("hx-ai-job"), 20)
+
+
+def stop_e():
+    """The STOP service is there and hangs. First the keys, then a STOP that the core only began."""
+    ready()
+    def hang():
+        p = pid_of("troll-stop.service"); os.kill(p, signal.SIGSTOP)
+        return p if until(lambda: Path(f"/proc/{p}/stat").read_text().rsplit(")", 1)[1].split()[0] in "Tt", 10) else 0
+    gone = lambda p: not os.path.exists(f"/proc/{p}")
+    R["job_started"] = job() == 0 and until(lambda: active("hx-ai-job"), 20)
+    pid, hung = pid_of("hx-ai-job"), hang()
+    R["no_stop_before"] = not safe.stopped() and hung > 0 and pid > 0 and not gone(pid)
+    serial("HX_TROLL_KEY:meta_l+esc")
+    R["keys_end_the_job"] = until(lambda: gone(pid) and all(marks()), 40)
+    R["it_still_hung"] = pid_of("troll-stop.service") == hung and Path(f"/proc/{hung}/stat").read_text().rsplit(")", 1)[1].split()[0] in "Tt"
+    R["refused_while_it_hangs"] = job("hx-ai-again") != 0 and not active("hx-ai-again")
+    os.kill(hung, signal.SIGCONT)
+    R["then_it_is_whole"] = until(lambda: safe.ask_stop("state").get("complete") is True, 60)
+    with_password()
+    R["works_again"] = job("hx-ai-job2") == 0 and until(lambda: active("hx-ai-job2"), 20)
+    sh("systemctl stop troll-stop-fallback.path troll-stop-fallback.service hexgenie-coordinator.service", 120)
+    pid, hung = pid_of("hx-ai-job2"), hang()
+    looks = "import sys; sys.path.insert(0, '/usr/libexec/hexgenie'); import troll_apps; print(troll_apps.marked())"
+    person_sees = lambda: tp.tried(["python3", "-Ic", looks], tp.PERSON)["says"]
+    before = person_sees()
+    sh(f"runuser -u hexgenie -- sh -c 'umask 077; echo {{}} > {safe.CORE_PENDING}'")
+    R["unfinished_one_blocks_the_person"] = marks() == [False, False] and [before, person_sees()] == ["False", "True"]
+    R["job2_still_there"] = pid > 0 and hung > 0 and not gone(pid)
+    sh("systemctl start troll-stop-fallback.path", 60)
+    R["unfinished_one_ends_the_job"] = until(lambda: gone(pid) and os.path.lexists(safe.LATCH), 40)
+    os.kill(hung, signal.SIGCONT); sh("systemctl start hexgenie-coordinator.service", 120)
+    R["and_is_whole_at_the_end"] = until(lambda: safe.ask_stop("state").get("complete") is True and marks() == [True, True], 120)
 
 
 # ---- copying from Windows ------------------------------------------------------------------------------------------
@@ -229,7 +267,7 @@ def stop_b():
     R["download_door_shut"] = not active("troll-scout.socket")
     R["power_loss_noticed"] = "power-lost:power" in kinds()
     sh(f"id {OTHER} || useradd -p '*' -M -d /nonexistent -s /bin/sh {OTHER}")
-    permit = "permit " + str(safe.ask_stop("state").get("id"))     # what only the helper may say, after the password
+    permit = f"permit {safe.ask_stop('state').get('id')} {safe.seat().get('Id')}"     # what only the helper may say, after the password
     R["other_account"] = tell("/run/troll-stop/sock", permit, OTHER)
     R["owner_without_password"] = tell("/run/troll-stop/sock", permit)
     R["old_word"] = tell("/run/troll-stop/sock", "clear")
@@ -337,6 +375,8 @@ def update_in():
     fetch(file)
     R["genuine"] = door(do="update-check")
     R["version_before"] = safe.part("troll-update").version_of()
+    R["without_a_yes"] = sh("systemctl start troll-update.service", 7000)[0] != 0 and safe.load(safe.STATE / "update.json").get("state") == "failed"
+    safe.save(safe.part("troll-update").APPROVED, {"version": R["genuine"].get("version")})      # what the password window leaves behind
     R["install"] = sh("systemctl start troll-update.service", 7000)[0]
     R["state"] = safe.load(safe.STATE / "update.json")
     R["grub"] = safe.grub_env()
@@ -366,8 +406,23 @@ def picture_of(root):
     return h.hexdigest()
 
 
+def accounts():
+    """Who this PC belongs to and how they log in: every line of the person, one more account, and the owner's note."""
+    lines = [r for f in ("/etc/passwd", "/etc/shadow", "/etc/group") for r in Path(f).read_text().splitlines() if r.startswith(("trolltest:", "hxwho:"))]
+    return hashlib.sha256(json.dumps([lines, safe.load(safe.STATE / "owner.json"), Path("/etc/machine-id").read_text()]).encode()).hexdigest()
+
+
+NEWER = {"home": Path("/home/trolltest/newer-than-the-backup.txt"), "hexgenie": Path("/var/lib/hexgenie/hx-newer"), "var": Path("/var/lib/hx-newer")}
+
+
+def newer():
+    """Which of the four parts hold what was made after the backup."""
+    return sorted([k for k, p in NEWER.items() if p.exists()] + ["etc"] * ("\nhxnewer:" in Path("/etc/passwd").read_text()))
+
+
 def backup_make():
     ready()
+    R["who_made"] = sh("useradd -M -d /nonexistent -s /usr/sbin/nologin -p '$6$hx$' hxwho")[0] == 0
     (DATA / "deep/Grüße").mkdir(parents=True)
     for n in range(40):
         (DATA / f"deep/file {n}").write_bytes(os.urandom(300_000))
@@ -395,7 +450,7 @@ def backup_make():
     R["run"] = safe.run(tool, "now", timeout=3000)
     done.set()
     R["status"] = safe.load(safe.STATE / "backup-status.json")
-    R["hash"], R["machine"] = picture_of(DATA), Path("/etc/machine-id").read_text().strip()
+    R["hash"], R["machine"], R["accounts"], R["newer"] = picture_of(DATA), Path("/etc/machine-id").read_text().strip(), accounts(), newer()
     # A second key that nobody confirms, and then the plug is pulled: from now on both of them have to work.
     R["key2"] = json.loads(safe.run(tool, "newkey", timeout=900)[1].splitlines()[-1]).get("recovery_key")
 
@@ -415,9 +470,13 @@ def backup_check():
         copies = list(at.glob("Troll OS files */trolltest/proof-data/deep/file 7"))
         return {"copied_off": bool(copies) and copies[0].read_bytes() == (DATA / "deep/file 7").read_bytes(), "report": len(list(at.glob("Troll OS report *.txt")))}
     step("off_drive", off_drive)
-    mark = Path("/home/trolltest/newer-than-the-backup.txt")
-    R["newer_file"] = mark.exists()
-    mark.write_text("only here")
+    step("accounts", accounts); step("newer", newer)
+    for p in NEWER.values():
+        p.write_text("only here")
+    if "etc" not in newer():
+        sh("useradd -M -d /nonexistent -s /usr/sbin/nologin hxnewer")
+    R["marked"] = newer() == ["etc", "hexgenie", "home", "var"]
+    sh("sync")
 
 
 # ---- crash, sleep --------------------------------------------------------------------------------------------------
@@ -456,7 +515,7 @@ def sleep():
     R["stop_works"] = until(lambda: all(marks()) and not active("hx-ai-job"), 60)
 
 
-PARTS = {"stop-a": stop_a, "stop-b": stop_b, "stop-c": stop_c, "stop-d": stop_d, "copy-a": copy_a, "copy-b": copy_b, "neither": neither, "kill": kill, "no-picture": basic, "update-in": update_in, "update-after": update_after,
+PARTS = {"stop-a": stop_a, "stop-b": stop_b, "stop-c": stop_c, "stop-d": stop_d, "stop-e": stop_e, "copy-a": copy_a, "copy-b": copy_b, "neither": neither, "kill": kill, "no-picture": basic, "update-in": update_in, "update-after": update_after,
          "backup-make": backup_make, "backup-check": backup_check, "crash": crash, "crash-after": crash_after, "sleep": sleep}
 
 

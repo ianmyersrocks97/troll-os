@@ -2276,7 +2276,8 @@ def create_app(
             with _f17_gates.bound_action(profile_gen, stop_gen):
                 recovery["native_stop"] = {"profile_generation": profile_gen, "stop_generation": stop_gen,
                                            "control_generation": state["generation"], "hardware": hardware,
-                                           "latched": state["stop_latched"]}
+                                           # A STOP that is not finished is a STOP, whatever the ledger says already.
+                                           "latched": state["stop_latched"] or _stop_pending_path.exists()}
             if stop_request == "epoch":
                 # An open native dialog only needs revocation state. Do not
                 # inspect speech packages or issue microphone generations here.

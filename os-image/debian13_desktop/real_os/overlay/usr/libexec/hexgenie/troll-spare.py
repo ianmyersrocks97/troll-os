@@ -3,6 +3,7 @@
 
 The running system is read-only, so its partition does not change while it is copied. The other slot stays marked as
 not usable until every byte has been read back and matches. A power cut only means the copy continues next time."""
+import fcntl
 import json
 import os
 import re
@@ -53,13 +54,14 @@ def read_env(env=ENV):
 
 
 def set_env(*pairs, env=ENV):
-    """In place, like GRUB itself: GRUB cannot read a file that was moved but not yet settled on the drive."""
-    with tempfile.TemporaryDirectory() as tmp:
+    """In place, like GRUB itself: GRUB cannot read a file that was moved but not yet settled on the drive. Locked from reading to
+    writing, so of two that change something at once neither undoes the other."""
+    with env.open("r+b") as f, tempfile.TemporaryDirectory() as tmp:
+        fcntl.flock(f, fcntl.LOCK_EX)
         new = Path(tmp, "env")
-        new.write_bytes(env.read_bytes())
-        subprocess.run(["grub-editenv", str(new), "set", *pairs], check=True)
+        new.write_bytes(f.read()); f.seek(0)
+        subprocess.run(["grub-editenv", str(new), "set", *pairs], check=True, timeout=60)
         blob = new.read_bytes()
-    with env.open("r+b") as f:
         if os.fstat(f.fileno()).st_size != len(blob):
             raise ValueError("start-up settings have the wrong size")
         f.write(blob); f.flush(); os.fsync(f.fileno())
