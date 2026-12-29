@@ -81,7 +81,7 @@ def inputs(lock):
 def tree(root):
     def data(p):
         raw = p.read_bytes()
-        return raw if p.suffix == ".png" else raw.replace(b"\r\n", b"\n")
+        return raw if p.suffix in (".png", ".jpg") else raw.replace(b"\r\n", b"\n")
     return {p.relative_to(root).as_posix(): (data(p), "real-os") for p in root.rglob("*") if p.is_file()}
 
 

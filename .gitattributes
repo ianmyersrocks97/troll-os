@@ -98,3 +98,4 @@ Containerfile* text eol=lf
 /scaffold/interface/genesis/arena/mediapipe-LICENSE.txt -text
 /os-image/debian13_desktop/real_os/** text eol=lf
 /os-image/debian13_desktop/real_os/**/*.png -text
+/os-image/debian13_desktop/real_os/**/*.jpg -text
