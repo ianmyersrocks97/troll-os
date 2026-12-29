@@ -397,7 +397,7 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         gen, pid = _action_snapshot()
         async with compose_slots:
             _check_bound(gen)
-            body = await read_json(request, max_bytes=12 << 20,
+            body = await read_json(request, max_bytes=44 << 20,
                                    allowed=("text", "input_files", "arguments", "data_class",
                                             "recipe", "circle_use_id"))
             _check_bound(gen)
