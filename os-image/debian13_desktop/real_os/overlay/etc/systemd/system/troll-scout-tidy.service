@@ -1,0 +1,19 @@
+# Takes away a half download, and a finished one nobody took over (door_service.py). Never a model that was kept: those are in
+# /var/lib/troll-models. It runs after STOP too. It only deletes, and ends.
+[Unit]
+Description=Troll OS model download service: remove what was not finished
+
+[Service]
+Type=oneshot
+User=hxscout
+Group=hxhandoff
+ExecStart=/bin/rm -rf /var/lib/troll-scout/part /var/lib/troll-scout/ready
+TimeoutStartSec=30
+ProtectSystem=strict
+ReadWritePaths=/var/lib/troll-scout
+ProtectHome=true
+PrivateTmp=true
+PrivateNetwork=true
+PrivateDevices=true
+CapabilityBoundingSet=
+NoNewPrivileges=true

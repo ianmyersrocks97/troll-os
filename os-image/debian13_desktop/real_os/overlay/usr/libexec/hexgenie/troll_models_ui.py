@@ -48,7 +48,7 @@ def now_text(got):
         return got.get("error") or NOBODY
     now = got["now"]
     if now.get("stopped"):
-        return "Everything is stopped. The local model stays off until you clear STOP."
+        return "STOP is on, so the local model is off. Clear STOP to use it again."
     if now.get("running"):
         place = f"the graphics card ({now['card']})" if now["where"] == "card" else "the processor"
         return f"In use: {now['model']}, on {place}. {now['why']}"

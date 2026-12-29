@@ -55,14 +55,15 @@ import os, sys, time, importlib.util
 from pathlib import Path
 spec = importlib.util.spec_from_file_location("fallback", sys.argv[1]); it = importlib.util.module_from_spec(spec); spec.loader.exec_module(it)
 root, breaks, it.SLICE, it.CORE_GROUP, main = sys.argv[2], *sys.argv[3:6], os.getpid()
-there, fsync = it.there, os.fsync
+which, fsync = it.which, os.fsync
 if breaks == "look":
-    it.there = lambda p: time.sleep(9000) if "/var/" in p and os.getpid() != main else there(p)
+    it.which = lambda p: time.sleep(9000) if "/var/" in p and os.getpid() != main else which(p)
 if breaks == "sync":
     os.fsync = lambda fd: time.sleep(9000)
 sys.path.insert(0, sys.argv[6])
 import test_core_stop_linux as t
 it.Guard.ask = lambda self: t.core(root, "POST", "/api/stop", {}, it.CORE_SECONDS - 1)[0] == 200
+it.alive = lambda: Path(root, "alive").touch()            # with every turn of its loop
 it.stay_in_memory(); it.Guard(root).run()
 '''
 
@@ -154,7 +155,8 @@ class RealCore(unittest.TestCase):
         self.guard = subprocess.Popen([sys.executable, "-B", "-c", GUARD, HERE / "overlay/usr/libexec/hexgenie/troll-stop-fallback.py", self.dir, breaks, slice_, group, HERE],
                                       stdout=self.log, stderr=self.log, start_new_session=True)
         self.addCleanup(self.end_guard)
-        time.sleep(8)
+        self.assertTrue(until((self.dir / "alive").exists, 60), "the guard did not begin")      # on a busy PC that takes more than 8 seconds
+        time.sleep(3)
         self.assertTrue(self.runs(slice_) and self.job(group), "without STOP everything goes on")
         return slice_, group, said["task_id"]
 

@@ -586,6 +586,22 @@ def test_removed_is_only_said_when_the_files_are_gone(desk, site, monkeypatch):
     assert "nothing to remove" in desk.plan("remove that model")["say"]
 
 
+def test_a_folder_that_cannot_be_seen_is_not_gone(desk, site, monkeypatch):
+    looked(desk, site)
+    do(desk, "try number 1")
+    do(desk, "keep it")
+    place, real, lexists = desk._place("models", desk.in_use("HIVE-664")), scout.os.lstat, scout.os.path.lexists
+    with monkeypatch.context() as m:
+        def lstat(p, **k):
+            if str(p) == str(place):
+                raise PermissionError(13, "no")
+            return real(p, **k)
+        m.setattr(scout.os, "lstat", lstat)
+        m.setattr(scout.os.path, "lexists", lambda p: False if str(p) == str(place) else lexists(p))      # what it says after any error
+        assert "still on this device" in do(desk, "remove that model") and desk._left()
+    assert "were removed" in do(desk, "remove that model") and not desk._left()
+
+
 def test_files_that_are_in_use_again_are_no_leftovers(desk, site, monkeypatch):
     looked(desk, site)
     do(desk, "try number 1")

@@ -25,12 +25,45 @@ class No(Exception):
     """Why not, in words for the person."""
 
 
-def tool(name, *args, timeout=1800, **kw):
-    """What one of our own programs answers in its last line. It writes to the backup drive and is not in troll-ai.slice, because the
-    page that asks must live on under STOP. So STOP ends it from here. restic ends with it (troll-backup.py: with_parent)."""
-    if args[0] != "drives" and safe.stopped():
+RUN, SLICE, SELF = "systemd-run", "troll-ai.slice", os.path.abspath(__file__)
+# The same walls as around this program (troll-safety@.service).
+WALLS = [x for p in ("PrivateNetwork=yes", "RestrictAddressFamilies=AF_UNIX", "PrivateTmp=yes", "ProtectKernelModules=yes", "ProtectControlGroups=yes",
+                     "LockPersonality=yes") for x in ("-p", p)]
+ASKED = []                                    # the state of STOP when this question came: its number (troll-stop.py)
+
+
+def inside(*argv, timeout=1800, **kw):
+    """(exit code, what it printed). Everything that works for longer or writes runs in troll-ai.slice, never in here: this program must
+    live on under STOP. So STOP ends it, counts as finished only when it is gone, and nothing begins while STOP is on. This program
+    only waits. The number goes along, for a question that slept through a whole STOP: see work()."""
+    if safe.stopped():
         raise No("STOP is on. Clear STOP first.")
-    code, text = safe.run(safe.HERE / (name + ".py"), *args, timeout=timeout, stop=safe.stopped, **kw)
+    if not (ASKED and ASKED[0]):
+        raise No("The STOP service does not answer, and without it I start nothing. Restart the PC and try again.")
+    got = safe.run(RUN, "--quiet", "--pipe", "--wait", "--collect", "--unit", f"troll-safety-work-{os.getpid()}-{time.monotonic_ns()}", "--slice", SLICE,
+                   "-p", "Description=Troll OS Safety page, at work", "-p", f"RuntimeMaxSec={timeout}", *WALLS, SELF, "work", ASKED[0], *argv,
+                   timeout=timeout + 30, stop=safe.stopped, **kw)
+    if safe.stopped():
+        raise No("STOP ended that. Look at this page again before you do anything else.")
+    return got
+
+
+def work(asked, *argv):
+    """In troll-ai.slice. STOP gets a new number first and ends the slice after that, so whoever still sees the old number here is either
+    ended with it or was asked for after it."""
+    if safe.ask_stop("state").get("id") != asked:
+        print(json.dumps({"ok": False, "why": "STOP was pressed in the meantime, so I did not start that. Try it again if you still want it."}), flush=True)
+        return 1
+    os.execvp(argv[0], argv)
+
+
+def tool(name, *args, **kw):
+    """What one of our own programs answers in its last line."""
+    return told(inside(str(safe.HERE / (name + ".py")), *args, **kw))
+
+
+def told(got):
+    code, text = got
     try:
         row = json.loads(text.splitlines()[-1])
     except (ValueError, IndexError):
@@ -45,9 +78,10 @@ def busy(unit):
 
 
 def go(unit):
-    if safe.stopped():
-        raise No("STOP is on. Clear STOP first.")
-    if safe.run("systemctl", "start", "--no-block", unit)[0]:
+    code, text = inside("systemctl", "start", "--no-block", unit, timeout=20)
+    if code:
+        if text.startswith("{"):
+            told((code, text))                        # why not
         raise No("That could not be started.")
 
 
@@ -73,8 +107,11 @@ def state(peer=None, row=None):
     on = update.switched_on()
     basic = env.get(f"HX_GFX_{slot}") == "basic"
     paper, running = safe.load(safe.STATE / "backup/config.json").get("recovery") or {}, busy("troll-backup.service")
+    stopped = safe.stopped()                              # also yes when the drive only did not say so in time
+    said = safe.ask_stop("state") if stopped else {}      # what is certain about it. No answer: nothing is
     return {
-        "stopped": safe.stopped(), "stop_complete": not safe.stopped() or safe.ask_stop("state").get("complete") is True,
+        "stopped": stopped, "stop_complete": not stopped or said.get("complete") is True,
+        "stop_durable": said.get("durable") is True, "stop_ended": said.get("ended") is True,
         "backup": {**{k: b.get(k) for k in ("set_up", "drive", "last_stored", "last_complete", "last_try", "result", "last_test", "test", "skipped", "databases_not_checked")},
                    "running": running, "queued": NOW.exists() or NOW.with_name("now.begun").exists() and not running, "waits_for": safe.busy(),
                    "key_name": paper.get("name") or "", "key_asked": paper.get("asked") or "", "key_confirmed": paper.get("confirmed") is True, "key_gen": paper.get("gen") or "", "key_removing": bool(paper.get("keep")),
@@ -170,9 +207,9 @@ def update_check(peer, row):
     if fd is None:
         raise No("There is no update file. Save it in your Downloads folder, or plug in the drive it is on. Its name ends in .raucb .")
     try:
-        return {"version": update.alone(update.check, fd, wait=0)}
-    except update.No as exc:
-        raise No(str(exc)) from None
+        return {"version": tool("troll-update", "check", "-", stdin=fd)["version"]}     # the opened file, never a name
+    finally:
+        os.close(fd)
 
 
 def update_install(peer, row):
@@ -209,10 +246,10 @@ def help_on(peer, row):
     helper = safe.part("troll-help")
     try:
         helper.may_start(peer.uid, row.get("hours"))
-        sure(peer, "help", hours=row["hours"])
-        return {"until": helper.on(peer.uid, row["hours"])}
     except helper.No as exc:
         raise No(str(exc)) from None
+    sure(peer, "help", hours=row["hours"])
+    return {"until": tool("troll-help", "begin", peer.uid, int(row["hours"]), timeout=120)["until"]}
 
 
 def help_off(peer, row):
@@ -224,6 +261,7 @@ def help_off(peer, row):
     return {}
 
 
+UNSURE = "I could not confirm that STOP is saved, so a restart could lose it. If you restart, look here first, before you start any work."
 HELD = []                                      # the open line to the STOP service while a yes lasts
 
 
@@ -232,9 +270,9 @@ def clear_stop(peer, row):
     while main() holds this open. Switching STOP on never comes through here."""
     was = safe.ask_stop("state")
     if not was.get("stopped"):
-        raise No("STOP is not on." if was else "The STOP service does not answer, so STOP stays on. Restart the PC and try again.")
+        raise No("STOP is not on." if was else "The STOP service does not answer, so STOP cannot be cleared now. " + UNSURE)
     if not was.get("complete"):
-        raise No("STOP is not finished yet, so it cannot be cleared. Wait a moment. If this stays, restart the PC.")
+        raise No("STOP is not finished yet, so it cannot be cleared. Wait a moment. " + ("If this stays, restart the PC. STOP is saved and is still on then." if was.get("durable") is True else UNSURE))
     sure(peer, "stop")
     got, line = safe.ask_stop(f"permit {was.get('id')} {peer.session}", keep=True)
     if got.get("ok") is not True:
@@ -270,6 +308,7 @@ def answer(peer, line):
             raise No("Only the owner of this PC can do that, at its own unlocked screen.")
         if not do:
             raise No("I do not know that.")
+        ASKED[:] = [] if do in (state, clear_stop) else [safe.ask_stop("state").get("id")]     # before the password: that can take minutes
         return {"ok": True, **do(peer, row)}
     except No as exc:
         return {"ok": False, "why": str(exc)}
@@ -279,6 +318,8 @@ def answer(peer, line):
 
 
 def main():
+    if sys.argv[1:2] == ["work"]:
+        return work(*sys.argv[2:])
     line = socket.socket(fileno=os.dup(0))
     line.settimeout(5)
     try:
@@ -302,4 +343,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

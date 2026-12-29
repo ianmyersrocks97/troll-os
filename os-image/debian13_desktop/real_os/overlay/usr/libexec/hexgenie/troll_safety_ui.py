@@ -28,14 +28,32 @@ def day(at):
     return time.strftime("%A %d %B %Y at %H:%M", time.localtime(at)) if at else "never"
 
 
+# What STOP leaves alone on purpose, and what nobody outside ends for it.
+LEAVES = ("STOP leaves these running on purpose: the apps you opened yourself, OBS, and the copy of Troll OS to the spare system. "
+          "App installs, copies from Windows and the camera check for STOP themselves, so they end a moment later, and only while the desktop answers.")
+
+
+def stop_text(s):
+    """Only what the STOP service itself confirmed is promised (troll-stop.py). No word about it is not a yes."""
+    ended, saved = s.get("stop_ended") is True, s.get("stop_durable") is True
+    text = "All AI work has stopped, and nothing new starts." if ended else "Nothing new starts. I am ending the AI work that was running, and I cannot confirm yet that all of it has stopped."
+    if saved:
+        text += " STOP is saved, so it is still on after a restart."
+    else:
+        text += (" I cannot confirm yet that STOP is saved on the drive. A restart or a power cut now could lose it. I keep trying. "
+                 "If the PC restarts before this changes, look here first, before you start any work. If STOP is off then, press it again.")
+    if saved and ended:
+        return text + " Clear STOP in Trollie to continue. That asks for your password."
+    return text + " STOP can only be cleared when both are confirmed." + (" If this stays, restart the PC." if saved else "")
+
+
 def sections(s, now=None):
     """[(title, text, [(button, request)])] for the page. Every fact is from s, and what is not known is said."""
     now, out = time.time() if now is None else now, []
     if s.get("stopped"):
-        text = "All AI work is stopped, also after a restart. Clear STOP in Trollie to continue. That asks for your password."
-        if s.get("stop_complete") is False:
-            text += " One part of this STOP is not finished. I keep trying, and nothing starts until then. If this stays, restart the PC."
-        out.append(("STOP is on", text, []))
+        out.append(("STOP is on", stop_text(s) + "\n\n" + LEAVES, []))
+    else:
+        out.append(("STOP", "STOP is off. Super+Escape switches it on and ends all AI work, backups, updates and remote help.\n\n" + LEAVES, []))
 
     b, buttons = s["backup"], []
     on_paper = "I have the key on paper", {"do": "backup-written", "gen": b.get("key_gen") or ""}

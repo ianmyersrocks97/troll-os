@@ -54,11 +54,30 @@ class Words(unittest.TestCase):
                                 (but("backup", last_complete=1_799_000_000, result="partial", skipped=1), "Backups", "newer one from"), (but("backup", last_complete=None, result="partial", skipped=1), "Backups", "1 file could not"),
                                 (but("backup", last_complete=None, result="partial", databases_not_checked=2), "Backups", "2 databases were in use or damaged"),
                                 (but("backup", result="The backup drive is full."), "Backups", "drive is full"), (but("backup", test="damaged"), "Backups", "DAMAGE"),
-                                (but("backup", skipped=3), "Backups", "3 files"), ({**GOOD, "stopped": True, "stop_complete": False}, "STOP is on", "not finished"),
-                                ({**GOOD, "stopped": True}, "STOP is on", "your password"), (but("graphics", secure_boot=True, signed=False), "Screen", "sudo troll-sign"),
+                                (but("backup", skipped=3), "Backups", "3 files"), ({**GOOD, "stopped": True, "stop_durable": True, "stop_ended": True}, "STOP is on", "your password"), (but("graphics", secure_boot=True, signed=False), "Screen", "sudo troll-sign"),
                                 (but("graphics", basic=True, why="It was dark."), "Screen", "It was dark."), (but("help", on=True, until=1), "Remote help is ON", "Until"),
-                                (but("update", on=True, state="undone", new="9"), "Updates", "went back"), ({**GOOD, "stopped": True}, "STOP is on", "stopped")):
+                                (but("update", on=True, state="undone", new="9"), "Updates", "went back")):
             with self.subTest(words):
+                self.assertIn(words, page(s)[title][0])
+
+    def test_a_restart_is_only_promised_once_stop_is_saved(self):
+        """The drive can hang, or the STOP service can be away. Then one mark in memory is all there is, and a restart loses it."""
+        on = {**GOOD, "stopped": True}
+        both = page({**on, "stop_complete": True, "stop_durable": True, "stop_ended": True})["STOP is on"][0]
+        self.assertIn("still on after a restart", both); self.assertIn("Clear STOP in Trollie", both)
+        for row, words, never in (({"stop_complete": False}, ("could lose it", "cannot confirm yet that all", "look here first"), ("still on after", "has stopped, and", "restart the PC.", "Clear STOP in")),
+                                  ({"stop_ended": True}, ("could lose it", "All AI work has stopped"), ("still on after", "restart the PC.", "Clear STOP in")),
+                                  ({"stop_durable": True}, ("still on after a restart", "cannot confirm yet that all", "restart the PC"), ("could lose it", "Clear STOP in"))):
+            with self.subTest(row):
+                text = page({**on, **row})["STOP is on"][0]
+                for w in words:
+                    self.assertIn(w, text)
+                for w in never:
+                    self.assertNotIn(w, text)
+
+    def test_what_stop_leaves_running_is_said(self):
+        for s, title in ((GOOD, "STOP"), ({**GOOD, "stopped": True}, "STOP is on")):
+            for words in ("apps you opened yourself", "OBS", "spare system", "App installs, copies from Windows and the camera check for STOP themselves"):
                 self.assertIn(words, page(s)[title][0])
 
     def test_no_old_key_is_promised_once_a_new_one_is_confirmed(self):
@@ -175,13 +194,23 @@ class Service(unittest.TestCase):
         t = tempfile.TemporaryDirectory(prefix="hx-lane-s-"); self.addCleanup(t.cleanup)
         self.dir = Path(t.name)
         self.calls = []
-        for thing, new in ((safe, {"STATE": self.dir, "stopped": lambda: False, "LOCKS": self.dir / "locks", "run": lambda *a, **k: self.calls.append([str(x) for x in a]) or (0, "")}),
+        for thing, new in ((safe, {"STATE": self.dir, "stopped": lambda: False, "LOCKS": self.dir / "locks", "run": lambda *a, **k: self.calls.append(self.bare(a)) or (0, ""), "ask_stop": lambda word: {"id": "n1"}}),
                            (door, {"NOW": self.dir / "backup/now"}), (os, {"fsync": lambda fd: None})):
             p = mock.patch.multiple(thing, **new); p.start(); self.addCleanup(p.stop)
         (self.dir / "backup").mkdir()
         self.peer = MagicMock(uid=os.getuid())
         self.peer.is_owner_here.return_value = True
         self.peer.password.return_value = True
+
+    def bare(self, argv):
+        """What runs in the slice, without the program around it."""
+        argv = [str(x) for x in argv]
+        if argv[0] != door.RUN:
+            self.assertNotIn(Path(argv[0]).name, ("troll-backup.py", "troll-update.py", "troll-help.py"), "outside the slice")
+            return argv
+        self.assertEqual(argv[argv.index("--slice") + 1], "troll-ai.slice"); self.assertIn("--wait", argv)
+        at = argv.index("work"); self.assertEqual((argv[at - 1], argv[at + 1]), (door.SELF, "n1"))
+        return argv[at + 2:]
 
     def say(self, **row):
         return door.answer(self.peer, json.dumps(row).encode())
@@ -218,7 +247,7 @@ class Service(unittest.TestCase):
             self.assertIn("proper choice", self.say(do="backup-written", key="x")["why"], "an answer to no question")
         self.assertFalse(door.NOW.exists() or start in self.calls)
         def confirm(*a, **k):
-            self.calls.append([str(x) for x in a] + [k.get("input")])
+            self.calls.append(self.bare(a) + [k.get("input")])
             config.write_text('{"recovery": {"confirmed": true, "waiting": false}}')
             return 0, '{"ok": true, "name": "Key 1, d", "removing": false}'
         with mock.patch.object(safe, "run", confirm):
@@ -227,6 +256,17 @@ class Service(unittest.TestCase):
         self.assertEqual(self.calls[0][1:], ["confirm", "--gen=G3", "--new", "AB CD\n"])   # by standard input: other programs can read an argument
         self.assertTrue(door.NOW.exists())
         self.assertIn(start, [c[:4] for c in self.calls])
+
+    def test_only_the_stop_service_can_confirm(self):
+        """A drive that is slow counts as STOP at once (safe.stopped), and that is no word about what is saved."""
+        part = lambda name: MagicMock(STATUS="/none", HOME=Path("/none"), WHY="/none")
+        for said, want in (({}, (False, False, False)), ({"stopped": True, "complete": False, "durable": False, "ended": True}, (False, False, True)),
+                           ({"stopped": True, "complete": True, "durable": True, "ended": True}, (True, True, True))):
+            with mock.patch.object(safe, "part", part), mock.patch.multiple(safe, slot=lambda: "A", grub_env=lambda: {}, busy=lambda: None, stopped=lambda: True, ask_stop=lambda word: said):
+                got = door.state()
+                self.assertEqual(tuple(got[k] for k in ("stop_complete", "stop_durable", "stop_ended")), want)
+                if not said.get("durable"):
+                    self.assertIn("could lose it", self.say(do="clear-stop")["why"])
 
     def test_the_button_also_backs_up_when_nothing_is_due(self):
         backup, jobs = safe.part("troll-backup"), []

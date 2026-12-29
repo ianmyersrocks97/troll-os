@@ -2,7 +2,7 @@
 """New versions of Troll OS, from a file that is signed with the release key. The new version goes into the other system copy
 while this one keeps running. It is used at the next start, and if it does not start properly the PC goes back by itself.
 
-  troll-update.py check FILE    is it a real, newer version for this PC? Copies it to a place only root can change
+  troll-update.py check FILE    (- is a file that is open already) is it a real, newer version for this PC? Copies it to a place only root can change
   troll-update.py install       (troll-update.service) put the checked version into the other copy
   troll-update.py result        (troll-update-result.service) after a start: did the new version work?
 
@@ -77,6 +77,7 @@ def check(source, home=HOME, conf=CONF, mine=None, rauc=("rauc",)):
     if not switched_on(conf):
         raise No(OFF)
     home.mkdir(mode=0o700, exist_ok=True); os.chmod(home, 0o700)
+    (home / "new.part").unlink(missing_ok=True)       # of a check that STOP or a power cut ended
     try:
         with open(source if isinstance(source, int) else os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
             size = os.fstat(f.fileno()).st_size
@@ -209,7 +210,7 @@ def alone(job, *args, wait=30):
 def main(argv):
     try:
         if argv[:1] == ["check"] and len(argv) == 2:
-            print(json.dumps({"ok": True, "version": alone(check, argv[1])}))
+            print(json.dumps({"ok": True, "version": alone(check, 0 if argv[1] == "-" else argv[1])}))
         elif argv == ["install"]:
             try:
                 alone(install)

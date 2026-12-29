@@ -148,7 +148,7 @@ class Models:
             place = f"the graphics card ({now['card']})" if now["where"] == "card" else "the processor"
             return f"I am using {now['model']} on {place}. {now['why']} It stays on this PC."
         if now["stopped"]:
-            return "No model is running. Everything is stopped until you clear STOP."
+            return "No model is running. STOP is on. Clear STOP to use one again."
         names = [m["name"] for m in have["data"]]
         return ("No model is running now. I start one when you ask something, and stop it after five quiet minutes. You have: " + ", ".join(names) + "."
                 if names else "You have no local model yet. Open Models and add one you already have, or say “look for new models”.")
@@ -231,10 +231,11 @@ class Models:
             return False
 
     def settle(self, what, ident):
-        """what: "kept" or "drop"."""
+        """what: "kept" or "drop". The keeper's whole answer."""
         said = self._keep({what: ident})
         if not said["ok"]:
             raise ValueError(said["error"])
+        return said
 
     def trial(self, ident, stop):
         """The fixed questions, as the comparator's rows. ident: this model and no other."""

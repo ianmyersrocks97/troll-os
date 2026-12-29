@@ -38,7 +38,7 @@ PATHS = {"/creator/vision": "vision", "/creator/image": "image", "/v1/chat/compl
 KEYS = {"vision": {"messages", "max_tokens", "temperature"}, "image": {"settings"}, "chat": {"messages", "max_tokens", "temperature", "top_p", "stop", "response_format", "seed", "chat_template_kwargs"},
         "embed": {"input"}, "rerank": {"query", "documents", "top_n"}}
 WANT = {"vision": "answering questions about a picture", "chat": "answers", "embed": "comparing texts", "rerank": "sorting search results"}
-STOPPED = "Everything is stopped, so the local model stays off until you clear STOP."
+STOPPED = "STOP is on, so the local model is off. Clear STOP to use it again."
 ENDED = "You stopped the answer."
 OBS_CAME = "OBS opened, so I gave it the graphics card. Ask again and I will answer on the processor, which is slower."
 CARD_WHY = {"vram_unknown": "Troll OS cannot see a graphics card it can use",

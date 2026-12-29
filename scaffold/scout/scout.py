@@ -223,7 +223,7 @@ class Scout:
 
     def _settle(self, what, entry):
         try:
-            self.models.settle(what, self._chat_id(entry))
+            return self.models.settle(what, self._chat_id(entry))
         except (AttributeError, OSError, ValueError) as exc:
             raise ActionError(str(exc) if isinstance(exc, ValueError) else "The keeper of the model files did not answer.") from None
 
@@ -257,15 +257,17 @@ class Scout:
         if entry["check"] != "chat":
             place = self._place("models", entry)
             shutil.rmtree(place, ignore_errors=True)
-            return not os.path.lexists(place)
-        if self.models is None:
+            try:
+                os.lstat(place)
+            except FileNotFoundError:
+                return True
+            except OSError:
+                pass                                      # it cannot be seen. That is not gone
             return False
-        try:
-            if self.models.holds(self._chat_id(entry)):   # the owner may have removed it in Models already
-                self._settle("drop", entry)
-            return not self.models.holds(self._chat_id(entry))
-        except (ActionError, AttributeError, OSError, ValueError, KeyError):
-            return False                                  # nobody answered, so nobody knows
+        try:      # only the keeper sees the files. A list without the model does not say that its file is gone
+            return self._settle("drop", entry)["gone"] is True
+        except (ActionError, TypeError, KeyError):
+            return False                                  # nobody answered, or no clear yes: nobody knows
 
     def _place(self, kind, entry):
         return self.root / kind / door.yes_for(entry["repo"], entry["revision"], entry["files"])[:24]

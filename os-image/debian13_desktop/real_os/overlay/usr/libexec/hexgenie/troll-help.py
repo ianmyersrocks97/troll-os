@@ -8,6 +8,7 @@
 T3 Code listens on this PC only and calls out by itself (T3 Connect), so no port is open and there is no password login.
 It runs without the right to become root. It ends after the time, with STOP, with the Offline Switch, at sleep and at shutdown,
 and cannot be made longer: it has to be switched on again, here."""
+import json
 import os
 import pwd
 import subprocess
@@ -159,6 +160,13 @@ def main(argv):
     if word == "ended":
         clear()
         return 0
+    if word == "begin" and not os.geteuid():          # troll-safety.py after the yes, from within troll-ai.slice
+        try:
+            print(json.dumps({"ok": True, "until": on(int(argv[1]), int(argv[2]))}))
+            return 0
+        except No as exc:
+            print(json.dumps({"ok": False, "why": str(exc)}))
+            return 1
     if word not in ("on", "off"):
         print("\n".join(__doc__.splitlines()[2:4]))
         return 2

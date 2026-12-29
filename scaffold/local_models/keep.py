@@ -11,7 +11,8 @@ It has its own account, no network and no graphics card. The kernel says who is 
   the AI core
       {"take": …}         a model the download service has just put in its ready folder. Only the owner's yes and password
                           can put one there, so the core cannot bring a file of its own.
-      {"kept": "id"}, {"drop": "id"}   the Scout's keep and remove, only for models that came that way
+      {"kept": "id"}, {"drop": "id"}   the Scout's keep and remove, only for models that came that way. "gone" in the answer to
+                                       drop: the files themselves are not there any more, whatever the list says
       {"stop": true}, {"clear": true}  STOP ends a copy at once and is written down
 """
 from __future__ import annotations
@@ -47,6 +48,9 @@ def nice_name(text):
     """A name a person can read, from a file name nobody checked."""
     text = re.sub(r"\.(gguf|safetensors)$", "", os.path.basename(str(text)), flags=re.I)
     return " ".join(re.sub(r"[^\w .+\-]", " ", text).split())[:80] or "Model"
+
+
+NOT_YOURS = "You added that model yourself, so only you can change it."
 
 
 class Keeper:
@@ -129,9 +133,31 @@ class Keeper:
         os.close(fd)
 
     def _delete(self, name):
-        for end in ("json", "gguf", "safetensors"):   # the note first: a file without one is cleaned up later
+        """The model itself first. While it cannot be deleted its note stays, so it stays on the list and can be removed again.
+        Any trouble is an OSError. Only "there is no such file" counts as gone."""
+        for end in ("part", "gguf", "safetensors", "json"):
             (self.folder / f"{name}.{end}").unlink(missing_ok=True)
         self._sync()
+        for end in ("gguf", "safetensors"):
+            try:
+                os.lstat(self.folder / f"{name}.{end}")
+            except FileNotFoundError:
+                continue
+            raise OSError("the model is still there")
+
+    def _drop(self, name):
+        """For the core. Also a model the list does not show, because its file is damaged or only half was removed."""
+        if not isinstance(name, str) or not re.fullmatch(r"[0-9a-f]{24}", name):
+            raise Refused("That is not a model.")
+        try:
+            row = json.loads((self.folder / f"{name}.json").read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            row = {"from": "scout"}   # a file without a note is nobody's and is cleaned up at the next start anyway
+        if row["from"] != "scout":
+            raise Refused(NOT_YOURS)
+        self._delete(name)
+        say("removed a model of the Scout")
+        return {"ok": True, "gone": True}
 
     def _row(self, name):
         row = next((r for r in models(self.folder) if r["id"] == name), None)
@@ -233,9 +259,11 @@ class Keeper:
                 return self.add(line, value, fd)
             if what == "take":
                 return self.take(line, value)
+            if what == "drop":
+                return self._drop(value)
             row = self._row(value)
             if core and row["from"] != "scout":
-                raise Refused("You added that model yourself, so only you can change it.")
+                raise Refused(NOT_YOURS)
             if what == "kept":
                 self._note(row["id"], {k: v for k, v in row.items() if k not in ("id", "file")} | {"state": "kept"})
             else:
