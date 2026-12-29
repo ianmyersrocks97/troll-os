@@ -15,7 +15,9 @@ The five buttons are exclusive. Clouds, the wizard tools, finger spells, impact 
 **Gore physics** loads the offline Rapier package on demand. Pick one of two targets in Box World.
 
 - **Monsters & NPCs** follows combat across biomes. Hits splatter and defeats or knockouts break the character into moving pieces. Punch with **C** or cast a spell. Aim at a nearby character and press **E** to slice. Crew keep **E** for jobs, so use the panel's **Slice** button on them. Aim and use **Tear**, **Fracture**, **Carve** or **Splatter** for the other effects. These manual effects are temporary and leave HP, work assignments and saves alone. Tracked hands can pinch a limb and pull it away. Character hits stay local.
-- **Spawn dummy** starts practice with the HIVE relay. Punch with **C**, slice with **E**, use the same five effects or pull a limb with a tracked hand. A three-hit combo shatters the target. Use **New dummy** after a cut.
+- **Spawn dummy** starts practice with the HIVE relay. Punch with **C**, slice with **E**, use the same five effects or pull a limb with a tracked hand. **Slice** and **Tear** act on the limb you aim at. A solid training block stands beside the dummy: **Carve** leaves craters in it, and it slices or fractures on its own. A three-hit combo shatters the target. Use **New dummy** after a cut.
+
+Turn on **Grab** to pull without a camera. Hold the mouse or a finger on a limb and drag until it tears off. Start on the floor instead to drag a blood trail. Turn **Grab** off to look around by dragging again.
 
 Switching targets, **Clear & stop**, **All off** or leaving Box World releases the previous simulation. Live meshes and skeletons remain owned by the game. The simulation partitions a copy of the current pose, with a size-matched fallback for loading or especially dense models. Physics uses one local ground plane. Moving the action to another area or elevation clears earlier debris and puddles.
 
@@ -120,6 +122,7 @@ node client/test/effects-modes.e2e.mjs
 node client/test/pixel-engine.gpu.mjs
 node client/test/gore-host.e2e.mjs
 node client/test/gore-respawns.e2e.mjs
+node client/test/gore-tools.e2e.mjs
 node client/test/box-release.e2e.mjs
 node client/test/box-frame-cost.e2e.mjs
 node client/test/combined-symbols.e2e.mjs

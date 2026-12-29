@@ -200,7 +200,7 @@ try {
   await button('spawn').click()
   await page.waitForFunction(()=>!dev.gore.status.busy)
   const dummy=await state()
-  assert.ok(!dummy.actors && dummy.limbs===6 && dummy.registered===1)
+  assert.ok(!dummy.actors && dummy.limbs===6 && dummy.registered===2)
   await button('actors').click()
   await page.waitForFunction(()=>!dev.gore.status.busy)
   assert.equal((await state()).registered,0)

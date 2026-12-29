@@ -59,7 +59,7 @@ try {
     await button('spawn').click()
     await page.waitForFunction(()=>!dev.gore.status.busy)
     const s=await status()
-    assert.ok(s.active && s.registered===1 && s.limbs===6,JSON.stringify(s))
+    assert.ok(s.active && s.block && s.registered===2 && s.limbs===6,JSON.stringify(s))
     return s
   }
   result.states.spawn=await spawn()

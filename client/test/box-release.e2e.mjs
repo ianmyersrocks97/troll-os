@@ -93,7 +93,7 @@ try {
     }).length
   })
   await art('effects.png')
-  assert.equal(result.actionsFit,5,'All five actions must be visible as soon as the dummy spawns')
+  assert.equal(result.actionsFit,6,'All six actions must be visible as soon as the dummy spawns')
   await hit(panel.locator('[data-gore=gib]'))
   await panel.locator('[data-gore-status]').filter({hasText:/12 fragments/}).waitFor()
   result.fracture=await panel.locator('[data-gore-status]').textContent()
