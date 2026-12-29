@@ -25,19 +25,24 @@ def run(argv, mark, seconds):
 
 
 def pictures():
-    """Trollie's window and each page behind its buttons, opened by keyboard only."""
-    seen = {}
+    """Trollie's window and each page behind its buttons, opened by keyboard only. Each time: the page before the key, the page
+    after it, and which window had the keyboard then. A key that did nothing leaves "ask" standing."""
+    seen, is_ = {}, lambda name: lambda: ((now := tp.page_of_trollie()) == name, now)
     for name, key in (("ask", None), ("apps", "alt+a"), ("models", "alt+m"), ("safety", "alt+s"), ("camera", "alt+c")):
         tp.serial("HX_TROLL_KEY:meta_l+spc")
-        seen[name] = tp.until(tp.front("troll-home.desktop", "Ask Trollie"), 40)
+        tp.until(tp.front("troll-home.desktop", "Ask Trollie"), 40)
+        row = seen[name] = {"before": tp.until(is_("ask"), 20)}
         time.sleep(3)
         if key:
             tp.serial("HX_TROLL_KEY:" + key)
+        row["page"] = tp.until(is_(name), 20)
         time.sleep(12)
+        row["windows"] = tp.until(tp.front("troll-home.desktop", "Ask Trollie"), 10)
         tp.serial("HX_TROLL_SHOT:page-" + name)
         time.sleep(6)
         tp.serial("HX_TROLL_KEY:esc")
-        time.sleep(5)
+        row["closed"] = tp.until(is_(None), 20) is None
+        time.sleep(3)
     return seen
 
 

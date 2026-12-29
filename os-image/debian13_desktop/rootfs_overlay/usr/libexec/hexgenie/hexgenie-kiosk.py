@@ -356,6 +356,7 @@ def build(Gtk, WebKit2, GLib, session, store, coord, fallback_uri=FALLBACK_URI):
             native = None if intent is None else {
                 "ready": intent._ready, "busy": intent._busy, "length": intent.entry.get_text_length(),
                 "editing": intent.entry.has_focus(), "review": intent._review is not None,
+                "page": intent._stack.get_visible_child_name(), "camera": "camera is " in getattr(intent, "_desk_text", intent._confirm).get_label(),
                 "approve_focused": intent._confirm.has_focus(), "task_id": intent.task_id, "state": intent.task_state,
             }
             return {"ok": True, "bridge": bridge_on, "generation": snap["generation"], "live": snap["live"],

@@ -1062,12 +1062,14 @@ def welcome_checks(r, unchanged):
 
 def lanes_checks(runs, unchanged):
     P = [r["proof"] or {} for r in runs]
-    own = lambda d, k: (d.get(k) or {}).get("code") == 0 and ((d[k].get("says") or {}).get("pass") is True or k == "left_offline")
+    own = lambda d, k, word="pass", good=True: (d.get(k) or {}).get("code") == 0 and (d[k].get("says") or {}).get(word) == good
     seen = P[0].get("pictures") or {}
+    opened = lambda name, row: (row.get("before"), row.get("page"), row.get("closed")) == ("ask", name, True) and any(
+        w.get("has-focus") and w.get("title") == "Ask Trollie" for w in row.get("windows") or [])
     return {
         "healthy_every_time": all(healthy(r) for r in runs),
-        "trollies_pages_open": len(seen) == 5 and all(any(w.get("has-focus") and w.get("title") == "Ask Trollie" for w in rows or []) for rows in seen.values()),
-        "camera": own(P[0], "senses"), "models": own(P[0], "models"), "apps": own(P[1], "apps"), "left_offline": own(P[1], "left_offline"),
+        "trollies_pages_open": set(seen) == {"ask", "apps", "models", "safety", "camera"} and all(opened(*x) for x in seen.items()),
+        "camera": own(P[0], "senses"), "models": own(P[0], "models"), "apps": own(P[1], "apps"), "left_offline": own(P[1], "left_offline", "left_offline", "PASS"),
         "still_offline_after_restart": own(P[2], "after_restart"), "other_drive_unchanged": unchanged,
     }
 
