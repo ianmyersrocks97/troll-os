@@ -539,14 +539,20 @@ def create_app(
         await asyncio.to_thread(_restore_voice_lock)
         if host_policy.required():
             await asyncio.to_thread(hosted.restore)
-        if _native_stop.marker_for(state_root) is not None and _hardware_stop():
+        mark = _native_stop.marker_for(state_root)
+        left = mark and mark.with_name("STOP.left")     # the owner cleared STOP while this program was broken (troll-stop.py free)
+        if mark is not None and (_hardware_stop() or left.exists()):
             # Troll OS ends this program at every STOP. The one that begins under the mark puts everything in order that the old one
             # had under way (runs, approvals, safe mode), before it takes up or answers anything. The mark itself fences all work.
             # It tells nobody: this STOP is known, and a core that keeps dying must not press it again and again.
             try:
-                await asyncio.to_thread(_execute_global_stop, new=False)
+                done = await asyncio.to_thread(_execute_global_stop, new=False)
+                if done.get("stop_latched"):
+                    left.unlink(missing_ok=True)
             except Exception as exc:  # noqa: BLE001
                 logging.getLogger(__name__).error("STOP was not put in order at the start: %s", type(exc).__name__)
+            if left.exists() and not _hardware_stop():
+                raise RuntimeError("STOP could not be taken over")       # nothing would fence the old work
         if use_dbos and photo_workflow.HAS_DBOS:
             photo_workflow.init_dbos(state_root)
             # Recover any unfinished DBOS workflows without duplicating completed items.

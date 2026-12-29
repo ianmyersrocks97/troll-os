@@ -167,6 +167,22 @@ def test_a_core_that_was_ended_puts_what_it_left_in_order(pc, monkeypatch):
     assert photo_workflow._stop_requested(pc / "state") is True
 
 
+def test_a_stop_that_was_cleared_without_the_core_still_counts_for_it(pc, monkeypatch):
+    """The core was broken, so the owner cleared STOP without it. It never learned of that STOP. When it works again it begins stopped."""
+    from scaffold.harmonia import membrane
+    latched = lambda client: client.get("/api/health", headers={"X-HG-Stop-Status": "1"}).json()["native_stop"]["latched"]
+    (pc / "STOP.left").touch()
+    with monkeypatch.context() as broken:
+        broken.setattr(membrane.Membrane, "override", lambda *a, **k: (_ for _ in ()).throw(OSError(28, "full")))
+        with pytest.raises(RuntimeError, match="taken over"), TestClient(app(pc)):
+            pass
+    assert (pc / "STOP.left").exists() and not (pc / "STOP").exists() and not (pc / "run/now").exists(), "a core that dies here locks nobody in STOP"
+    with TestClient(app(pc), base_url="http://127.0.0.1:8765", headers=AUTH) as client:
+        assert latched(client) is True and not (pc / "STOP.left").exists()
+    with TestClient(app(pc), base_url="http://127.0.0.1:8765", headers=AUTH) as client:
+        assert latched(client) is True
+
+
 def test_a_core_that_was_ended_starts_stopped(pc):
     (pc / "run/now").touch()
     app(pc)

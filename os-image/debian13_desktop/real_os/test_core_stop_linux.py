@@ -215,6 +215,27 @@ class RealCore(unittest.TestCase):
         self.assertEqual(self.ask_for_work()[0], 423)
         time.sleep(9); self.assertTrue(self.runs(again), "it began after the marks, so it lives"); self.assertEqual([self.now.exists(), self.keyed.exists()], [False] * 2)
 
+    def test_a_broken_database_locks_nobody_in_stop(self):
+        """The core dies at its start, again and again. That is no new STOP, and once the owner cleared STOP without it, it does not bring
+        STOP back. With a good database it begins stopped."""
+        group = self.start_core(); subprocess.run(["systemctl", "--user", "kill", "-s", "KILL", group.rpartition("/")[2]], check=True); self.assertTrue(until(lambda: not self.runs(group), 12))
+        db = self.dir / "var/lib/hexgenie/coordinator/harmonia.sqlite"; good = {p: p.read_bytes() for p in db.parent.glob(db.name + "*")}
+        for p in good:
+            p.unlink()
+        db.write_bytes(b"not a database " * 9999)
+        [p.touch(0o600) for p in self.disk]; core_mark = self.disk[1]; left = core_mark.with_name("STOP.left")
+        for stopped in (True, True, False, False):
+            if not stopped and core_mark.exists():
+                self.disk[0].unlink(); core_mark.replace(left)             # what troll-stop.py does for the owner
+            was = [p.stat().st_ino if p.exists() else 0 for p in self.disk]
+            with self.assertRaises(AssertionError, msg="it begins with a broken database"):
+                self.start_core()
+            self.assertEqual([p.stat().st_ino if p.exists() else 0 for p in self.disk], was); self.assertFalse(self.now.exists() or self.keyed.exists())
+        self.assertTrue(left.exists()); db.unlink()
+        for p, was in good.items():
+            p.write_bytes(was)
+        self.start_core(); self.assertEqual(self.ask_for_work()[0], 423, "it begins stopped"); self.assertFalse(left.exists() or core_mark.exists())
+
     def broken(self, breaks, freeze=False):
         slice_, group, _ = self.begin(breaks)
         def press():

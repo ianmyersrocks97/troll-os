@@ -124,6 +124,7 @@ class FakePc:
     def tell_core(self): return self.child                                              # the service before round 7. It says yes
     def restart_core(self): pass
     def start_ai(self): self.did.append("start_ai")
+    def clear_core(self, mark, pending, was): pending.unlink(missing_ok=True); os.replace(mark, f"{mark}.left")
     def owner_here(self, session): return self.here == session
     def mark_core(self, only_if_missing=False):
         if not (only_if_missing and self.core_latch.exists()):
@@ -446,6 +447,26 @@ class StopService(StopFolder):
         self.assertTrue(self.stop.may_clear, "the yes of the owner holds"); self.assertTrue(self.stop.state()["complete"])
         self.assertEqual(((self.stop.id, self.stop.pair()), self.pc.did), (was, []))
 
+    def test_the_owner_can_clear_stop_when_the_core_does_not_come_back(self):
+        for name, left in (("no core at all", False), ("it dies in the middle of its own STOP, again and again", True)):
+            with self.subTest(name):
+                self.stop.press("keys"); self.assertTrue(self.whole())
+                if left:
+                    self.pend.write_text("{}"); self.dies()
+                self.pc.did.clear(); self.assertTrue(self.stop.free(self.stop.id, "s1"))
+                self.assertEqual([p.exists() for p in (self.own, self.cores, self.pend, self.dir / "core-STOP.left")], [False] * 3 + [True], "the core begins stopped if it ever works")
+                self.dies(); self.assertEqual((self.stop.state()["stopped"], self.pc.did), (False, ["kill_core", "start_ai"]))
+        self.stop.press("keys"); self.assertTrue(self.whole() and self.own.exists() and self.cores.exists(), "the next STOP is a whole one")
+
+    def test_without_the_core_stop_ends_only_with_a_yes_that_counts(self):
+        self.pc.alive = self.pc.stubborn = True; self.stop.press("keys"); self.whole(); self.assertFalse(self.stop.free(self.stop.id, "s1"), "something still runs")
+        self.pc.alive = self.pc.stubborn = False; self.assertTrue(self.whole())
+        self.assertFalse(self.stop.free("an older STOP", "s1")); self.assertFalse(self.stop.free(self.stop.id, "another login"))
+        with mock.patch.object(self.pc, "clear_core", side_effect=OSError(30, "read-only")):
+            self.assertFalse(self.stop.free(self.stop.id, "s1"))
+        self.assertTrue(self.whole() and self.own.exists() and self.cores.exists()); was = self.stop.id
+        self.assertFalse(self.ask(f"free {was} s1", core_uid=os.getuid())["ok"], "the core cannot free itself"); self.assertTrue(self.own.exists())
+
     def test_the_core_gets_its_answer_before_it_is_ended(self):
         self.pc.core = boot(); got = self.ask("stop", core_uid=os.getuid())
         self.assertEqual((got["ended"], got["durable"]), (True, True)); self.assertFalse(self.stop.state()["ended"])
@@ -645,6 +666,19 @@ class OwnersYes(StopFolder):
             with self.assertRaisesRegex(self.kiosk.IntentError, "pressed again"), self.yes():
                 self.fail("the core was asked")
 
+    def alone(self):
+        with socket.socket(socket.AF_UNIX) as s:
+            s.connect(self.paths[1]); s.sendall(b'{"do": "clear-stop-alone"}\n'); return json.loads(s.makefile().readline())
+
+    def test_a_core_that_does_not_come_back_locks_nobody_in(self):
+        self.answer = False; self.assertIn("no yes", self.alone()["why"]); self.assertTrue(self.own.exists())
+        self.answer = True; said = self.alone(); self.assertTrue(said["ok"], said); self.assertIn("The AI itself stays stopped", said["say"])
+        self.assertFalse(self.own.exists() or self.cores.exists() or self.stop.state()["stopped"]); self.assertEqual(self.typed, ["stop"] * 2)
+        self.assertIn("not on", self.alone()["why"])
+        with self.yes():                                                  # weeks later the core works again, and Trollie clears what is left
+            pass
+        self.assertEqual(self.typed, ["stop"] * 3, "never without the password")
+
     def test_the_safe_screen_says_how(self):
         with self.assertRaisesRegex(self.kiosk.IntentError, "log in as usual"), self.kiosk.NativeIntent._owners_yes(self.paths[0], str(self.dir / "closed")):
             self.fail("the core was asked")
@@ -828,6 +862,22 @@ for _ in range(2):
 print(json.dumps([*out, os.stat(safe.CORE_LATCH).st_uid, os.geteuid()]))
 os.seteuid(1000); os.unlink(safe.CORE_LATCH); os.unlink(str(safe.CORE_LATCH) + ".guard"); os.rmdir(home + "/core"); os.seteuid(0); os.rmdir(home)""", LIB)
         self.assertEqual((made, again), (["STOP", "core"],) * 2); self.assertEqual((owner, me), (1000, 0))
+
+    def test_the_cores_mark_is_taken_away_with_the_cores_own_rights(self):
+        """Only the one the yes was about. The core's folder belongs to the core, and root has no right of its own there."""
+        newer, gone, me = self.run_as("troll-stop.service", """import json, os, sys, tempfile
+sys.path.insert(0, sys.argv[1])
+import troll_safe as safe
+stop = safe.part("troll-stop")
+home = tempfile.mkdtemp(); os.chmod(home, 0o777); os.seteuid(1000); os.makedirs(home + "/core/coordinator", 0o700); os.close(os.open(home + "/core/coordinator/stop_pending.json", os.O_CREAT)); os.seteuid(0)
+mark, pending = safe.CORE_LATCH, _ = safe.Path(home, "core/STOP"), safe.Path(home, "core/coordinator/stop_pending.json")
+pc = stop.Pc(); pc.mark_core(); was = safe.which(mark); pc.mark_core()
+try: pc.clear_core(mark, pending, was); newer = "taken"
+except OSError: newer = [mark.exists(), pending.exists()]
+pc.clear_core(mark, pending, safe.which(mark))
+print(json.dumps([newer, sorted(os.listdir(home + "/core")) + os.listdir(home + "/core/coordinator"), os.geteuid()]))
+os.seteuid(1000); __import__("shutil").rmtree(home + "/core"); os.seteuid(0); os.rmdir(home)""", LIB)
+        self.assertEqual((newer, gone, me), ([True, True], ["STOP.guard", "STOP.left", "coordinator"], 0))
 
     def test_the_guard_can_end_its_own_helpers(self):
         """The one that writes changes to the core's account, and the guard may not signal other accounts."""

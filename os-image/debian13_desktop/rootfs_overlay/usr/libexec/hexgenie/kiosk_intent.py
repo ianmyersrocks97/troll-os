@@ -367,6 +367,8 @@ class NativeIntent:
             if row.get("ok") is not True:
                 raise IntentError(str(row.get("why") or "STOP was not cleared."))
             yield
+            if row.get("off") is True:       # only the core was still stopped
+                return
             try:
                 line.settimeout(5)
                 done = line.recv(16) == b"cleared\n"

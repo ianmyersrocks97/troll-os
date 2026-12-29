@@ -21,6 +21,7 @@ if str(HERE) not in sys.path:
 import troll_owner
 
 STATE = troll_owner.HOME                       # /var/lib/troll-os: root writes, everyone may read what is not secret
+CORE_BACK = 180                                   # seconds. By then the AI core works again after STOP, or it does not come back
 LATCH = STATE / "STOP"                         # troll-ai.slice refuses to start while this exists
 CORE_LATCH = Path("/var/lib/hexgenie/STOP")    # the AI core's own durable mark (scaffold/coordinator/native_stop.py)
 CORE_PENDING = Path("/var/lib/hexgenie/coordinator/stop_pending.json")   # there while the core is in the middle of a STOP

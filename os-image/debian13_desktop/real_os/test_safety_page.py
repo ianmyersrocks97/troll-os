@@ -79,6 +79,23 @@ class Words(unittest.TestCase):
                 for w in never:
                     self.assertNotIn(w, text)
 
+    def test_when_the_ai_does_not_come_back_the_page_says_so_and_has_a_way_out(self):
+        on = {**GOOD, "stopped": True, "stop_confirmed": True, "stop_complete": True, "stop_durable": True, "stop_ended": True}
+        text, buttons = page({**on, "stop_back": False, "stop_late": False})["STOP is on"]
+        self.assertIn("starting again", text); self.assertEqual(buttons, {})
+        text, buttons = page({**on, "stop_back": False, "stop_late": True})["STOP is on"]
+        for words in ("DID NOT COME BACK", "files are fine", "your password", "restart the PC", "drive is full", "rescue screen", "put a backup back"):
+            self.assertIn(words, text)
+        self.assertEqual(buttons, {"Clear STOP without the AI": {"do": "clear-stop-alone"}})
+        text, buttons = page({**on, "stop_back": True, "stop_late": True})["STOP is on"]          # it answers, but its database may be broken
+        self.assertIn("If that does not work, use the button", text); self.assertEqual(list(buttons), ["Clear STOP without the AI"])
+        self.assertEqual(page({**on, "stop_complete": False, "stop_ended": False, "stop_back": False, "stop_late": True})["STOP is on"][1], {}, "not before it is complete")
+
+    def test_a_core_that_dies_every_few_seconds_is_not_back(self):
+        for said, lived, age, want in ((OSError(), True, 999, False), ((500, {}), True, 999, False), ((200, {"ok": True}), False, 999, False), ((200, {"ok": True}), True, 999, True), ((200, {"ok": True}), False, 20, True)):
+            with self.subTest(said=said, lived=lived), mock.patch.multiple(safe, core=MagicMock(side_effect=[said]), older=lambda *_: lived, now=lambda: 0.0, part=MagicMock()):
+                self.assertIs(door.core_back(age), want)
+
     def test_a_sign_of_stop_that_nobody_confirms_promises_nothing(self):
         """A drive that only did not answer in time counts as STOP too. Then nobody ends anything."""
         text = page({**GOOD, "stopped": True, "stop_ended": True, "stop_durable": True})["STOP is not confirmed"][0]
@@ -99,7 +116,7 @@ class Words(unittest.TestCase):
         self.assertNotIn("Install version 5", page(but("update", on=True, ready=False, checked="5"))["Updates"][1])
         self.assertIn("Install version 5", page(but("update", on=True, ready=True, checked="5"))["Updates"][1])
         known = {b["do"] for s in (GOOD, but("backup", set_up=False), but("backup", key_confirmed=False), but("update", on=True, ready=True, checked="5"), but("graphics", basic=True), but("help", on=True))
-                 for _, buttons in page(s).values() for b in buttons.values()} | {"backup-setup", "backup-written", "state", "clear-stop"}   # the last one is for the Ask window
+                 for _, buttons in page(s).values() for b in buttons.values()} | {"backup-setup", "backup-written", "state", "clear-stop", "clear-stop-alone"}   # clear-stop is for the Ask window
         self.assertEqual(known, set(door.CAN))
 
 

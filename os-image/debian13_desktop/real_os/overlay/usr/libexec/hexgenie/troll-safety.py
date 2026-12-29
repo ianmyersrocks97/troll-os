@@ -137,9 +137,11 @@ def state(peer=None, row=None):
     paper, running = safe.load(safe.STATE / "backup/config.json").get("recovery") or {}, busy("troll-backup.service")
     stopped = safe.stopped()                              # also yes when the drive only did not say so in time
     said = safe.ask_stop("state") if stopped else {}      # what is certain about it. No answer: nothing is
+    age = said.get("age")
     return {
         "stopped": stopped, "stop_confirmed": said.get("stopped") is True, "stop_complete": not stopped or said.get("complete") is True,
         "stop_durable": said.get("durable") is True, "stop_ended": said.get("ended") is True,
+        "stop_back": type(age) is not int or core_back(age), "stop_late": type(age) is int and age >= safe.CORE_BACK,
         "backup": {**{k: b.get(k) for k in ("set_up", "drive", "last_stored", "last_complete", "last_try", "result", "last_test", "test", "skipped", "databases_not_checked")},
                    "databases": safe.load(safe.STATE / "backup/gaps.json").get("databases") or [],
                    "running": running, "queued": NOW.exists() or NOW.with_name("now.begun").exists() and not running, "waits_for": safe.busy(),
@@ -289,21 +291,42 @@ UNSURE = "I could not confirm that STOP is saved, so a restart could lose it. If
 HELD = []                                      # the open line to the STOP service while a yes lasts
 
 
-def clear_stop(peer, row):
+def clear_stop(peer, row, word="permit"):
     """The owner's yes, with their password, for the STOP that is on now. The STOP itself is cleared by Trollie with the AI core
     while main() holds this open. Switching STOP on never comes through here."""
     was = safe.ask_stop("state")
+    if was.get("stopped") is False and word == "permit":
+        sure(peer, "stop")                   # it was cleared without the AI core, and now the core is back with the STOP it remembers
+        return {"off": True}
     if not was.get("stopped"):
         raise No("STOP is not on." if was else "The STOP service does not answer, so STOP cannot be cleared now. " + UNSURE)
     if not was.get("complete"):
         raise No("STOP is not finished yet, so it cannot be cleared. Wait a moment. " + ("If this stays, restart the PC. STOP is saved and is still on then." if was.get("durable") is True else UNSURE))
     sure(peer, "stop")
-    got, line = safe.ask_stop(f"permit {was.get('id')} {peer.session}", keep=True)
+    got, line = safe.ask_stop(f"{word} {was.get('id')} {peer.session}", keep=True)
+    if got.get("ok") is True and word == "permit":
+        HELD.append(line)
+        return {}
+    line.close()
+    if not got:
+        raise No("The STOP service did not answer. Look here again to see whether STOP is still on.")
     if got.get("ok") is not True:
-        line.close()
-        raise No("STOP was pressed again in the meantime, so it stays on.")
-    HELD.append(line)
-    return {}
+        raise No("STOP stays on. It was pressed again in the meantime" + (", or its mark could not be taken off the drive. Try again. If this stays, restart the PC." if word == "free" else "."))
+    return {"say": "STOP is off. Downloads, models and backups can work again. The AI itself stays stopped: when it comes back, clear STOP in Trollie once more."}
+
+
+def clear_alone(peer, row):
+    """The same yes when the core does not come back, or cannot clear its own STOP. No broken core keeps the owner in STOP."""
+    return clear_stop(peer, row, "free")
+
+
+def core_back(age):
+    """It answers. Later on it must also have lived for a minute: one that begins and dies every few seconds is not back."""
+    try:
+        code, row = safe.core("GET", "/api/health")
+    except (OSError, ValueError):
+        return False
+    return code == 200 and row.get("ok") is True and (age < safe.CORE_BACK or safe.older(safe.part("troll-stop").CORE_GROUP, safe.now() - 60))
 
 
 def hold(peer, line, stop, seconds=60):
@@ -319,7 +342,7 @@ def hold(peer, line, stop, seconds=60):
             return
 
 
-CAN = {"clear-stop": clear_stop, "state": state, "backup-drives": backup_drives, "backup-setup": backup_setup, "backup-newkey": backup_newkey, "backup-written": backup_written,
+CAN = {"clear-stop": clear_stop, "clear-stop-alone": clear_alone, "state": state, "backup-drives": backup_drives, "backup-setup": backup_setup, "backup-newkey": backup_newkey, "backup-written": backup_written,
        "backup-now": backup_now, "update-check": update_check, "update-install": update_install, "graphics-card": graphics_card,
        "graphics-basic": graphics_basic, "safe-screen": safe_screen, "help-on": help_on, "help-off": help_off}
 
@@ -332,7 +355,7 @@ def answer(peer, line):
             raise No("Only the owner of this PC can do that, at its own unlocked screen.")
         if not do:
             raise No("I do not know that.")
-        said = {} if do in (state, clear_stop) else safe.ask_stop("state")           # before the password: that can take minutes
+        said = {} if do in (state, clear_stop, clear_alone) else safe.ask_stop("state")           # before the password: that can take minutes
         ASKED[:] = [said.get("id") if said.get("stopped") is False else None] if said.get("id") else []
         return {"ok": True, **do(peer, row)}
     except No as exc:

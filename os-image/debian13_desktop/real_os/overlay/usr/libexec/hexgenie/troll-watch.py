@@ -80,7 +80,7 @@ def core():
         return OK if code == 200 and row.get("ok") is True else "wrong answer"
     except (OSError, ValueError):
         age = safe.ask_stop("state").get("age")
-        if type(age) is int and age < 180:
+        if type(age) is int and age < safe.CORE_BACK:
             return IDLE                      # STOP has just ended it, and it needs a moment to begin again
         raise
 

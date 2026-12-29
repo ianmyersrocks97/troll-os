@@ -47,7 +47,13 @@ def stop_text(s):
         text += (" I cannot confirm yet that STOP is saved on the drive. A restart or a power cut now could lose it. I keep trying. "
                  "If the PC restarts before this changes, look here first, before you start any work. If STOP is off then, press it again.")
     if saved and ended:
-        return text + " Clear STOP in Trollie to continue. That asks for your password."
+        if s.get("stop_back") is not False:
+            return text + " Clear STOP in Trollie to continue. That asks for your password." + (" If that does not work, use the button here." if s.get("stop_late") else "")
+        if not s.get("stop_late"):
+            return text + " The AI is starting again, stopped. That can take a few minutes. Then clear STOP in Trollie."
+        return text + ("\n\nTHE AI DID NOT COME BACK after STOP. Your desktop and your files are fine. You can clear STOP here without the AI. That asks for your password. "
+                       "Then downloads, models and backups work again, but not the AI.\n\nTo get the AI back, restart the PC. If that does not help, look whether the drive is full and "
+                       "make room. If it still does not come back, use the rescue screen from the start menu. It can check the drive and put a backup back.")
     return text + " STOP can only be cleared when both are confirmed." + (" If this stays, restart the PC." if saved else "")
 
 
@@ -55,7 +61,8 @@ def sections(s, now=None):
     """[(title, text, [(button, request)])] for the page. Every fact is from s, and what is not known is said."""
     now, out = time.time() if now is None else now, []
     if s.get("stopped"):
-        out.append(("STOP is on" if s.get("stop_confirmed") is True else "STOP is not confirmed", stop_text(s) + "\n\n" + LEAVES, []))
+        out.append(("STOP is on" if s.get("stop_confirmed") is True else "STOP is not confirmed", stop_text(s) + "\n\n" + LEAVES,
+                    [("Clear STOP without the AI", {"do": "clear-stop-alone"})] if s.get("stop_late") and s.get("stop_complete") else []))
     else:
         out.append(("STOP", "STOP is off. Super+Escape switches it on and ends all AI work, backups, updates and remote help.\n\n" + LEAVES, []))
 

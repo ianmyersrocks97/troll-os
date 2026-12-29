@@ -19,6 +19,8 @@
           core may take its own mark away. If the mark goes away without it, it is put back: the core cannot free itself.
           Clearing gives a new ID too, so whatever was asked for before it is out of date.
           The safe screen has nobody to ask, so STOP stays on there. It never keeps anybody from logging in as usual.
+  free ID SESSION     the same yes, when the core does not come back. STOP needs no core to be complete, so it needs none to end either: both
+          marks are taken away here. The core's is only renamed, to STOP.left: if the core ever works again it begins stopped.
   state   what is going on, for the tests and the Safety page.
 
 When this service is missing or hangs, troll-stop-fallback.py ends the slice as soon as one of the marks is there, and seconds later the
@@ -98,6 +100,21 @@ class Pc:
     def kill_core(self):
         """Systemd starts it again (Restart=on-failure)."""
         kill(CORE_GROUP)
+
+    def clear_core(self, mark, pending, was):
+        """As the core's own account, with the lock of whoever makes a mark there. was: the mark this is about. Not any other."""
+        who = pwd.getpwnam("hexgenie")
+        os.setegid(who.pw_gid); os.seteuid(who.pw_uid)
+        try:
+            with open(os.open(f"{mark}.guard", os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600), "w") as guard:
+                fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                if safe.which(mark) != was:
+                    raise BlockingIOError(errno.EAGAIN, "STOP was pressed again")
+                pending.unlink(missing_ok=True)
+                os.replace(mark, f"{mark}.left")
+            sync(mark.parent)
+        finally:
+            os.seteuid(0); os.setegid(0)
 
     def start_ai(self):
         safe.run("systemctl", "start", "--no-block", "troll-ai.target", timeout=5)
@@ -232,8 +249,23 @@ class Stop:
             os.close(os.open(self.latch, os.O_WRONLY | os.O_CREAT, 0o644))   # full drive: the name alone is enough
             sync(self.latch.parent)
 
+    def owners(self, which, session):
+        return which == self.id and self.state()["complete"] and self.pc.owner_here(session)
+
+    def free(self, which, session):
+        if not self.owners(which, session):
+            return False
+        self.pc.kill_core()                      # one that is just beginning may know of the marks, and it begins again without them
+        try:
+            self.pc.clear_core(self.core_latch, self.pending, self.known[1])
+        except (OSError, KeyError) as exc:       # root's own mark is still there, so STOP is still on
+            print("STOP could not be cleared:", type(exc).__name__, flush=True)
+            return False
+        self.cleared()
+        return True
+
     def permit(self, which, session, line=None):
-        if which != self.id or not self.state()["complete"] or not self.pc.owner_here(session):
+        if not self.owners(which, session):
             return False
         self.revoke()
         self.may_clear, self.holder, self.session = self.clock() + CLEAR_SECONDS, line, session
@@ -265,16 +297,7 @@ class Stop:
         if mine and not cores and self.known and pair[0] == self.known[0] and self.may_clear and (pending or self.pc.owner_here(self.session)):
             if pending:
                 return                       # the core is still putting its own things in order
-            os.unlink(self.latch)
-            self.last = self.known = self.since = None
-            try:
-                sync(self.latch.parent)
-            except OSError:
-                pass                             # then it can be back after a power cut, and that is the safe side
-            self.id = os.urandom(8).hex()
-            self.revoke(b"cleared\n")
-            self.pc.start_ai()
-            safe.tell("HX_TROLL_STOP_CLEARED:")
+            self.cleared()
         elif (mine or cores) and pair != self.known:       # the safe screen's own key, troll-stop-fallback.py, or from before this service began
             if mine and not cores:
                 safe.tell("HX_TROLL_STOP_KEPT:")
@@ -283,6 +306,18 @@ class Stop:
             self.press("core-unfinished")
         elif mine:
             self.keep_down()
+
+    def cleared(self):
+        os.unlink(self.latch)
+        self.last = self.known = self.since = None
+        try:
+            sync(self.latch.parent)
+        except OSError:
+            pass                                 # then it can be back after a power cut, and that is the safe side
+        self.id = os.urandom(8).hex()
+        self.revoke(b"cleared\n")
+        self.pc.start_ai()
+        safe.tell("HX_TROLL_STOP_CLEARED:")
 
     def keep_down(self):
         if self.clock() >= self.core_end and self.old_core():
@@ -364,6 +399,9 @@ def answer(line, word, stop, keys, core):
     elif word.startswith("permit ") and uid == ROOT:
         which, _, session = word[7:].partition(" ")
         reply = {"ok": stop.permit(which, session, line)}
+    elif word.startswith("free ") and uid == ROOT:
+        which, _, session = word[5:].partition(" ")
+        reply = {"ok": stop.free(which, session)}
     else:
         try:
             peer = safe.Peer(line)
