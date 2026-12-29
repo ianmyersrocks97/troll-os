@@ -87,7 +87,11 @@ def build_router(tuner: SelfTuner, require_user: Callable[[Request, str], None],
 
     @router.post("/screen")
     async def screen(request: Request):
-        """From the person's own desktop (the troll-home extension): is another app full screen. No names, nothing stored."""
+        """From the person's own desktop (the troll-home extension): is another app full screen. No names, nothing stored.
+
+        This is advice, not proof: any program that runs as that person can say it too. It only decides whether tuning and local
+        models leave the graphics card alone, so a wrong word can hold AI work up or let it run beside a game. STOP, passwords
+        and permissions never depend on it."""
         require_user(request, "M3: only the person's own desktop can say this")
         body = await read_json(request)
         if set(body) != {"full", "at"} or not hear_fullscreen(body["full"], body["at"]):
