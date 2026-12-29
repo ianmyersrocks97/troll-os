@@ -85,7 +85,21 @@ export default class Trollie {
         this._net.connectObject('network-changed', () => this._showState(), this);
         // A screen unplugged or plugged back in: Trollie goes to the main one.
         Main.layoutManager.connectObject('monitors-changed', () => this._home(), this);
+        // Trollie may use a camera or microphone only while this file is there: not on the lock screen, not into sleep.
+        Main.sessionMode.connectObject('updated', () => this._seat(!Main.sessionMode.isLocked), this);
+        this._sleep = Gio.DBus.system.signal_subscribe('org.freedesktop.login1', 'org.freedesktop.login1.Manager', 'PrepareForSleep',
+            '/org/freedesktop/login1', null, Gio.DBusSignalFlags.NONE,
+            (_bus, _from, _path, _iface, _name, args) => this._seat(!args.deepUnpack()[0] && !Main.sessionMode.isLocked));
+        this._seat(!Main.sessionMode.isLocked);
         this._soon();
+    }
+
+    _seat(open) {
+        const path = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'troll-seat-open']);
+        if (!open)
+            GLib.unlink(path);
+        else if (!GLib.file_test(path, GLib.FileTest.EXISTS))
+            GLib.file_set_contents(path, '');
     }
 
     _home() {
@@ -109,6 +123,9 @@ export default class Trollie {
     }
 
     disable() {
+        Main.sessionMode.disconnectObject(this);
+        Gio.DBus.system.signal_unsubscribe(this._sleep);
+        this._seat(false);
         this._net?.disconnectObject(this);
         Main.layoutManager.disconnectObject(this);
         this._state?.destroy();

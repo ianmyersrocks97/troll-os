@@ -32,6 +32,7 @@ import disk_builder as disk
 import kvm_runner
 import payload_packager
 import pins
+import senses_files
 from common import BUILDER8, RUNTIME, need, sha256_file
 
 WORK = disk.WORK if os.environ.get("HX_LOCAL_TOOLS") else pins.WORK
@@ -160,6 +161,7 @@ def build(proof):
     repo_index({"packages": lock["packages"] + [dict(p, url=p["filename"]) for p in extra]}, vol)
     rows = payload_packager.entries()
     rows.update(tree(HERE / "overlay"))
+    rows.update(senses_files.rows())
     if proof:
         rows.update(tree(HERE / "proof"))
         (vol / "proof").touch()

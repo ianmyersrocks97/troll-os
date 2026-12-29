@@ -212,13 +212,18 @@ def main():
     from kiosk_intent import NativeIntent
     NativeIntent.confirm = tell_scout(NativeIntent.confirm)
     from troll_desk_ui import with_desk
-    kiosk.IntentDialog = with_desk(with_apps(kiosk.IntentDialog, runtime + "/troll-open.sock"))
+    import kiosk_intent
+    import troll_senses
+    senses = []
+    kiosk.IntentDialog = troll_senses.with_senses(with_desk(with_apps(kiosk.IntentDialog, runtime + "/troll-open.sock")), lambda: senses[0])
+    kiosk_intent.record = troll_senses.private_record(kiosk_intent.record, lambda: senses[0].blocked())
     build = kiosk.build
 
     def build_here(*args, **kw):
         win, view, load = build(*args, **kw)
         win.maximize()  # what is left when the kiosk leaves full screen to show Ask Trollie
         win.set_icon_name("troll-os")
+        senses[:] = [troll_senses.Senses(view, runtime, os.environ["STATE_DIRECTORY"], pages=(kiosk.URI, kiosk.FALLBACK_URI))]
         return win, view, load
 
     kiosk.build = build_here

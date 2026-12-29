@@ -2,15 +2,17 @@
 // feed spatial/input.mjs. Importing this file loads nothing and opens no camera.
 // Each sensor (hand, pose) is switched on separately by the user; all off is a
 // supported state and releases the camera. Only landmarks and a confidence leave
-// this module: never pixels, never face points.
+// this module: never pixels, never face points. A page that passes `readFace` also gets a
+// 'face' sensor: only the few numbers that function returns leave this module.
 // No assets are bundled: the caller passes module, wasm and model URLs. Missing
 // URLs report NOT_RUN before anything is fetched or requested.
 export const NOT_INSTALLED = 'NOT_RUN: MediaPipe assets not installed'
 export const CAMERA_SENSORS = Object.freeze(['hand', 'pose'])
-const TASKS = {hand: 'HandLandmarker', pose: 'PoseLandmarker'}
+const TASKS = {hand: 'HandLandmarker', pose: 'PoseLandmarker', face: 'FaceLandmarker'}
 const OPTIONS = {
   hand: {numHands: 2, minHandDetectionConfidence: 0.6, minTrackingConfidence: 0.6},
   pose: {numPoses: 1, minPoseDetectionConfidence: 0.5, minTrackingConfidence: 0.5},
+  face: {numFaces: 1, minFaceDetectionConfidence: 0.5, minTrackingConfidence: 0.5},
 }
 const FRAME_MS = 50
 
@@ -18,7 +20,8 @@ const FRAME_MS = 50
  * assets: {module, wasm, hand, pose} URLs (pin them: see HANDBACK-input.md).
  * deps are injectable for tests; the defaults are the browser's.
  */
-export function createCamera({stream, assets = {}, deps = {}} = {}) {
+export function createCamera({stream, assets = {}, deps = {}, readFace = null} = {}) {
+  const SENSORS = readFace ? [...CAMERA_SENSORS, 'face'] : CAMERA_SENSORS
   const {
     importModule = url => import(/* @vite-ignore */ url),
     getUserMedia = constraints => navigator.mediaDevices.getUserMedia(constraints),
@@ -30,7 +33,7 @@ export function createCamera({stream, assets = {}, deps = {}} = {}) {
   const on = {}, models = {}
   // Bumped by disable() and stopAll(). An enable() call that sees a different value
   // after an await is stale: it creates nothing more and closes what it made.
-  const gen = Object.fromEntries(CAMERA_SENSORS.map(s => [s, 0]))
+  const gen = Object.fromEntries(SENSORS.map(s => [s, 0]))
 
   function release() {
     if (loop) cancelFrame(loop)
@@ -44,11 +47,11 @@ export function createCamera({stream, assets = {}, deps = {}} = {}) {
     on[sensor] = false
     models[sensor]?.close?.()
     delete models[sensor]
-    if (!CAMERA_SENSORS.some(s => on[s])) release()
+    if (!SENSORS.some(s => on[s])) release()
     return status()
   }
-  const stopAll = () => { for (const s of CAMERA_SENSORS) disable(s); return status() }
-  const status = () => ({camera: !!media, sensors: Object.fromEntries(CAMERA_SENSORS.map(s => [s, !!on[s]]))})
+  const stopAll = () => { for (const s of SENSORS) disable(s); return status() }
+  const status = () => ({camera: !!media, sensors: Object.fromEntries(SENSORS.map(s => [s, !!on[s]]))})
 
   function tick() {
     loop = 0
@@ -57,7 +60,7 @@ export function createCamera({stream, assets = {}, deps = {}} = {}) {
     if (video.readyState >= 2 && t - last >= FRAME_MS) {
       last = t
       try {
-        for (const sensor of CAMERA_SENSORS) if (models[sensor]) read(sensor, models[sensor].detectForVideo(video, t))
+        for (const sensor of SENSORS) if (models[sensor]) read(sensor, models[sensor].detectForVideo(video, t))
       } catch { stopAll(); return }
     }
     loop = frame(tick)
@@ -75,11 +78,14 @@ export function createCamera({stream, assets = {}, deps = {}} = {}) {
       const points = lm.map((p, i) => i <= 10 ? [0, 0, 0, 0] : [p.x, p.y, p.z ?? 0, p.visibility ?? 0])
       const torso = points.slice(11, 25).map(p => p[3])
       stream.push('pose', 'frame', {points}, torso.reduce((a, b) => a + b, 0) / torso.length)
+    } else {
+      const lm = result.faceLandmarks?.[0]
+      stream.push('face', 'frame', lm ? readFace(lm, video.videoWidth / Math.max(1, video.videoHeight)) : null, lm ? 1 : 0)
     }
   }
 
   async function enable(sensor) {
-    if (!CAMERA_SENSORS.includes(sensor)) return {ok: false, error: 'unknown_sensor'}
+    if (!SENSORS.includes(sensor)) return {ok: false, error: 'unknown_sensor'}
     if (!assets.module || !assets.wasm || !assets[sensor]) return {ok: false, status: NOT_INSTALLED}
     if (on[sensor]) return {ok: true, ...status()}
     on[sensor] = true
@@ -101,7 +107,7 @@ export function createCamera({stream, assets = {}, deps = {}} = {}) {
           video: {facingMode: 'user', width: {ideal: 640}, height: {ideal: 480}, frameRate: {ideal: 20, max: 30}}})
           .finally(() => { opening = null })
         const opened = await opening
-        if (!CAMERA_SENSORS.some(s => on[s])) {
+        if (!SENSORS.some(s => on[s])) {
           // Everything was switched off while the permission prompt was open.
           if (!media) for (const track of opened.getTracks?.() ?? []) track.stop()
         } else if (!media) {
@@ -113,7 +119,7 @@ export function createCamera({stream, assets = {}, deps = {}} = {}) {
       }
       // Whichever continuation completes the shared open starts the loop, even when its
       // own sensor was switched off meanwhile, as long as another sensor still wants it.
-      if (media && !loop && CAMERA_SENSORS.some(s => on[s])) loop = frame(tick)
+      if (media && !loop && SENSORS.some(s => on[s])) loop = frame(tick)
       return stale() ? switchedOff() : {ok: true, ...status()}
     } catch (error) {
       // A stale call must not switch off a newer enable of the same sensor.
