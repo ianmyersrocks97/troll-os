@@ -1,0 +1,3 @@
+#!/bin/sh
+# The guided steps for Secure Boot and the NVIDIA driver.
+exec /usr/libexec/hexgenie/troll-sign.py "$@"

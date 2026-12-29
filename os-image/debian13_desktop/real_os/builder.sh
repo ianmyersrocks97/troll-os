@@ -119,7 +119,7 @@ echo LANG=en_US.UTF-8 > /t/etc/locale.conf; ln -s ../locale.conf /t/etc/default/
 for w in 'zK8qwVn3Xr7tBm: OK' 'password: it is'; do
   echo "${w%%:*}" | chroot /t cracklib-check | grep -qF "$w" || { echo "the password check does not work: $w" > /tmp/log; false; }; done
 ln -sf /run/NetworkManager/resolv.conf /t/etc/resolv.conf
-chmod 755 /t/etc/initramfs-tools/scripts/local-bottom/hexgenie-state /t/etc/initramfs-tools/hooks/troll-first
+chmod 755 /t/etc/initramfs-tools/scripts/local-bottom/hexgenie-state /t/etc/initramfs-tools/hooks/troll-first /t/usr/sbin/troll-sign
 chroot /t systemctl set-default graphical.target
 chroot /t systemctl mask cups-browsed.service avahi-daemon.service avahi-daemon.socket NetworkManager-wait-online.service \
   podman.socket podman.service ssl-cert.service systemd-firstboot.service apt-daily.timer apt-daily-upgrade.timer \
@@ -139,8 +139,10 @@ chroot /t systemctl enable NetworkManager.service bluetooth.service nftables.ser
 chroot /t systemctl --global enable troll-home.service troll-open.socket
 chroot /t dconf update
 # Name and look. ID stays debian, so Debian security updates and driver packages still recognise the system.
-sed -i -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Troll OS"/' -e 's/^NAME=.*/NAME="Troll OS"/' -e '/^LOGO=/d' -e '$a LOGO=troll-os' /t/usr/lib/os-release
+sed -i -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Troll OS"/' -e 's/^NAME=.*/NAME="Troll OS"/' -e '/^LOGO=/d' -e '$a LOGO=troll-os' \
+  -e '/^IMAGE_VERSION=/d' -e "\$a IMAGE_VERSION=$(cat /payload/version)" /t/usr/lib/os-release
 grep -q '^PRETTY_NAME="Troll OS"$' /t/etc/os-release; grep -q '^NAME="Troll OS"$' /t/etc/os-release; grep -q '^ID=debian$' /t/etc/os-release
+grep -qE '^IMAGE_VERSION=20[0-9]{10}$' /t/usr/lib/os-release
 # The welcome screens pick this icon by ID. Debian's copyright files stay.
 find /t/usr/share/icons /t/usr/share/pixmaps -name 'emblem-debian*' -delete
 mkdir -p /t/usr/share/icons/hicolor/256x256/emblems

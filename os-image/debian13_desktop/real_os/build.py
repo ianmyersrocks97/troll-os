@@ -169,6 +169,7 @@ def build(proof):
         stage_reranker(reranker, vol)
     shutil.copyfile(BUILDER8 / "root.cpio.gz", vol / "root.cpio.gz")
     (vol / "sizes").write_text(f"{ROOT_MIB} {STATE_MIB}\n")
+    (vol / "version").write_text(time.strftime("%Y%m%d%H%M", time.gmtime()))   # an update is only taken when this is higher
     (vol / "nvidia").mkdir()
     made = json.loads((MODULES / "modules.json").read_bytes())
     need(made["version"] == lock["nvidia"], "driver and libraries differ in version")

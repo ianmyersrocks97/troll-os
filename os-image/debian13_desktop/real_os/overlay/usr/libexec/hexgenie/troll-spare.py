@@ -82,6 +82,11 @@ def one_drive(devs, sys=Path("/sys")):
         raise ValueError("the start-up area belongs to another drive, so nothing was changed")
 
 
+def kernel_too(slot, other, env):
+    """The start menu's note of which kernel a copy has goes along with the copy (troll-update.py)."""
+    return f"HX_KVER_{other}=" + kernel if (kernel := env.get("HX_KVER_" + slot)) else None
+
+
 def fill(slot, src, dst, env=ENV):
     """src and dst are open files. Returns what happened."""
     other = "BA"["AB".index(slot)]
@@ -92,7 +97,8 @@ def fill(slot, src, dst, env=ENV):
     wrote = copy(src, dst, total)
     if not same(src, dst, total):
         raise ValueError("the second copy does not match, it stays switched off")
-    set_env(f"{other}_OK=1", f"{other}_TRY=0", env=env)
+    kernel = kernel_too(slot, other, read_env(env))
+    set_env(*([kernel] if kernel else []), f"{other}_OK=1", f"{other}_TRY=0", env=env)
     return {"pass": True, "from": slot, "wrote_mib": wrote >> 20}
 
 

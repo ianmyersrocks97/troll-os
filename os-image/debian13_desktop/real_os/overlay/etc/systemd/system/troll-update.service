@@ -1,0 +1,17 @@
+# Installs the version that was checked before. Started by the owner's yes and password only (troll-safety.py).
+[Unit]
+Description=Troll OS update
+ConditionPathExists=/var/lib/troll-os/update/new.raucb
+ConditionPathExists=!/var/lib/troll-os/STOP
+ConditionPathExists=!/var/lib/hexgenie/STOP
+
+[Service]
+Type=oneshot
+Slice=troll-ai.slice
+ExecStart=/usr/libexec/hexgenie/troll-update.py install
+# rauc works in a service of its own. When this one ends early, so must that.
+ExecStopPost=-/usr/bin/systemctl kill --signal=SIGKILL rauc.service
+RuntimeDirectory=troll-safety
+RuntimeDirectoryPreserve=yes
+Nice=10
+IOSchedulingClass=idle

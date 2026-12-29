@@ -1,0 +1,13 @@
+[Unit]
+Description=Troll OS: did the new version work
+After=troll-health.service
+ConditionPathExists=/var/lib/troll-os/update.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/hexgenie/troll-update.py result
+RuntimeDirectory=troll-safety
+RuntimeDirectoryPreserve=yes
+
+[Install]
+WantedBy=graphical.target
