@@ -132,6 +132,34 @@ repository in its own folder with a `source.json`: museum, object, page, licence
 differs, the order is refused. The prompt engine tells the painter what to take from the photograph; without one everything is as before.
 On a day when others fill the PC's memory, `HIVE_COMFY_HEADROOM_GB=6` leaves card memory free and reads the models and a mesh's picture features (10 GB) from files. Slower, but it gets through.
 
+### Mending pictures, checking views, an animal's face (run 4, 27 December)
+- `earlier_picture` keeps an earlier run's pictures of the same being. For an animal the side view is the start for the other views; for a person only what is wrong is painted again, one part of
+  one view at a time, and every other pixel stays byte for byte. `wrong` lets somebody who looked name a part ("back hand 1, front shoulder 1 gold cape"); 1 is on the left of the picture.
+- `views.py` checks views without a model. Animals: ears, tail and height must agree between side, front and back; of six pictures of each side the ones that agree are kept.
+- What a person's pictures get wrong is asked of a local model, `gemma-4-e4b-it-qat`. On 21 finished sets: hands mostly right, but it called some palms backs (anubis, gaia, hermes, janus, khepri, skadi);
+  an item in two metals 4 of 4; the neck right on Bastet but false alarms on four who wear a headdress (anubis, thoth, ganesh, cerberus); a shoulder where cloth runs into skin never. `views.fade()`
+  measures the last one, though not gold on fair skin: that has to be named. Nearly all of the 24 have palms behind.
+- Of six mended pictures one is kept: a hand that the judge accepts and that keeps the outline best; a shoulder with the longest new hem, a neck with the most of its new colour, an item that lost its
+  grey parts and changed least otherwise (`new_hem`, `new_colour`, `one_metal`). The judge called a half steel sistrum bronze and a mended neck wrong, so these three are measured. When none is good the step says so and stops.
+- An animal's face: the painter fills both eyes, then the lips, with green, three pictures each; `face_dots.py` reads the places, takes the middle one and refuses when they differ by more than 3 % of the picture.
+  Against the marks made by hand: eyes within 2.2 % on all four heads; mouth within .5 % on the two with a muzzle (anubis, cerberus). A beak and a trunk hide the mouth: thoth and ganesh are refused.
+- The same is done to the approved front picture, and `face_dots.fitted()` lays that face on the mesh's head by its eyes and mouth, as people have had it all along: the mesh's own face was a smear with
+  drooping eyes. Too unlike to fit: the head keeps the face of the mesh.
+- A muzzle ends just below its mouth, so the dark hollow behind the lips hung out under the chin; with `arched` it now goes back behind the throat (`faces.py`). The 48 packs do not use it and stay byte-identical.
+- `onto_leg` in `blender/skeleton.py`: an ankle borrowed from a wider body moves into the being's own leg, with its toe, and the knee half as far. Bastet's stood beside her legs.
+
+### Animals' faces, orange fur, and hands that bear a weight (run 5, 28 December)
+- `animal_face.py` lays the approved front picture on a four-legged animal's head: `animal_body` builds him, photographs the head, finds eyes and nose in both, fits the picture and builds him again.
+  Eyes and nose, not mouth: under a muzzle the painter's three mouths lie further apart than the 3 % that is allowed, the noses .5 %. No fit: he keeps the face of the mesh and does not blink.
+  Colour, bumps and shine are put together once from the untouched bake, and how squarely the skin looks forward is taken over neighbouring triangles, or every triangle shows.
+- He blinks: `faces.py` moves the skin above the eye down, as on a god. The green spot is only the iris; its slant is measured (`face_dots.level`) and the lids reach 1.6 times as wide.
+- `optimize_glb.py`: what the generator did not call metal is not gold, whatever its colour, so orange fur gets its picture too; the edge runs out over a few dots. Only for beings the hive makes
+  (`PANTHEON_OWN_COLOURS`): the finished gods are not touched. Check: `test_face_paint.py`, which needs Blender.
+- GIVE and TAKE in `fingers.py`: the fingers shut and tighten before the arm lifts, the wrist gives in when the weight comes on and settles, the fingers let go one after another and the wrist comes up.
+  Order, shares and angles were measured on three clips of Handcraft (github.com/kevintngo/handcraft @ af2c578e, MIT, Kevin Ngo): "Lift a case handle", "Cup a ball", "Offer a ring". No clip or code of it is in here. Its pace
+  had to be shortened to .55: the room moves the parcel in .33 s. `WEIGHT` 0 to 1 is the one number between light and heavy. The page does not send a weight, so every pack carries one: .5.
+- Open: an item is meshed from one front picture, so its depth is a guess. Bastet's sistrum is .78 m deep and .23 m wide.
+
 ## Adding or changing a god
 Mark the nine joints in `gods.json` on the front view (body heights: x from the middle, z from the floor), run `finish.py`, then look at
 `work/<god>/shots/` from all sides and `posed.png`. Extra geometry in front of or behind the body does not show from the front: Hephaestus first

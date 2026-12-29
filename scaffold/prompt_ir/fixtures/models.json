@@ -40,7 +40,12 @@
     {"spot": "In a side view turned from a front view it paints a stride, so the mesh gets a second pair of shoes; say that the feet stand together.", "basis": "measured here", "source": "pipelines/pantheon_3d/make_god.py TURN, 26 December 2026"},
     {"spot": "Told the look of the front right after 'rotate', it paints the front again; so what stays comes right after the turn, and the view from behind is told only what shows from behind.", "basis": "measured here", "source": "run 2, 26 December 2026"},
     {"spot": "The build of the person in the reference picture shows through, whatever the words say; so a woman's pose for a woman.", "basis": "measured here", "source": "run 1, 26 December 2026"},
-    {"spot": "Without the name of the animal it painted something between a dog and a jackal.", "basis": "measured here", "source": "run 2, 26 December 2026"}
+    {"spot": "Without the name of the animal it painted something between a dog and a jackal.", "basis": "measured here", "source": "run 2, 26 December 2026"},
+    {"spot": "Seen from behind it still paints the palms of the hands. Told to turn the hand around by half a turn of the forearm, it does so in one or two of six pictures; the words 'back of the hand' alone keep the palm.", "basis": "measured here", "source": "run 4, 27 December 2026"},
+    {"spot": "From behind, an animal's tail always hangs too long, whatever the words say (some fifty pictures); the lower half is painted again until it fits the side view.", "basis": "measured here", "source": "run 4, 27 December 2026"},
+    {"spot": "In a side view the head of an animal turns a little towards the camera, so both ears show; and left to itself it gives an animal the eyes of a person.", "basis": "measured here", "source": "run 4, 27 December 2026"},
+    {"spot": "Several small marks of different colours in one edit come out wrong; one part filled with one flat colour is right nearly always.", "basis": "measured here", "source": "run 4, 27 December 2026"},
+    {"spot": "Shown the front as a second picture while mending the back of a neck, it painted a face on the back of the head; name the colour in words instead.", "basis": "measured here", "source": "run 4, 27 December 2026"}
    ]
   }
  }

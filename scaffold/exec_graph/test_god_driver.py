@@ -225,22 +225,40 @@ def test_an_animal_is_painted_from_the_side_first_and_a_god_gets_his_own_back(tm
     monkeypatch.syspath_prepend(str(D.PIPELINE))
     import generate_gods as gg
     from PIL import Image
-    asked = []
+    from test_views import drawn
+    asked, seen = [], {}
 
     def edit(prompt, images, *_):
+        """A grey picture whose outline is that of the view it was asked for; a repainted part comes back plain."""
         asked.append((prompt, images))
         made = tmp_path / f"{len(asked)}.png"
-        Image.new("RGB", (64, 82), "grey").save(made)
+        view = next((v for v, p in make_god.words(BEAST_ORDER)["views"].items() if p == prompt), None)
+        picture = Image.new("RGB", (64, 82), "grey")
+        if view:
+            outline = drawn(view)
+            picture = Image.composite(Image.new("RGB", outline.size, "navy"), Image.new("RGB", outline.size, "grey"), outline)
+        picture.save(made)
         return made
-    for name, new in (("edit", edit), ("upload", lambda path, name: name), ("COORDINATION", tmp_path / "none"), ("GODS", None), ("REFS", None), ("WORK", None), ("TURN", None), ("STAGES", None), ("SERVED", [make_god.PAINTER]),
+
+    def mask(name):                                      # what is not grey
+        made = tmp_path / f"mask_{len(seen)}_{name}"
+        seen[name] = made
+        Image.open(up[name]).convert("RGB").getchannel("R").point(lambda v: 255 * (v < 64)).save(made)
+        return made
+    up = {}
+    for name, new in (("edit", edit), ("mask", mask), ("upload", lambda path, name: up.update({name: path}) or name), ("COORDINATION", tmp_path / "none"), ("GODS", None), ("REFS", None), ("WORK", None), ("TURN", None), ("STAGES", None), ("SERVED", [make_god.PAINTER]),
                       ("main", lambda: [gg.STAGES[sys.argv[1]](n, s, 1, False) for n, s in gg.GODS.items()])):
         monkeypatch.setattr(gg, name, new)
     monkeypatch.setattr(sys, "argv", [])
     beast = tmp_path / "beast"
     beast.mkdir()
     (beast / "gods.json").write_text(json.dumps({"mossback": {"animal": BEAST_ORDER["animal"], "look": BEAST_ORDER["look"]}}))
+    monkeypatch.setattr("views.wrong", lambda bad: [])   # the plain patches of this painter are no eyes and no fur: test_views.py judges sets
     make_god.animal(BEAST_ORDER, beast)
-    assert [i for _, i in asked] == [[], ["mossback_left.png"], ["mossback_left.png"]] and all(make_god.STANCE in p and BEAST_ORDER["look"] in p and BEAST_ORDER["animal"] in p for p, _ in asked)
+    n = make_god.TRIES
+    assert [i for _, i in asked[:3 * n]] == [[]] * n + [["mossback_left.png"]] * n + [["mossback_left.png", "mossback_front.png"]] * n
+    assert all(make_god.STANCE in p and BEAST_ORDER["look"] in p and BEAST_ORDER["animal"] in p for p, _ in asked[:3 * n])
+    assert [("eye " in p, "eyes " in p) for p, _ in asked[-2:]][0][0] and all(i == ["mossback_part.png"] for _, i in asked[3 * n:]) and (beast / "views.json").exists()
     assert (beast / "sheet.png").exists()
     asked.clear()
     root = tmp_path / "god"
@@ -536,6 +554,9 @@ def test_a_shoe_follows_one_leg_and_a_borrowed_arm_mark_finds_the_arm(monkeypatc
     assert abs(skeleton.onto_arm(arm(.48, .52), .3, .53, 1) - .5) < .005        # just above it: moved to its middle
     assert skeleton.onto_arm(arm(0, 1), .3, .53, 1) == .53                      # no edge in sight: left alone
     assert skeleton.onto_arm(arm(2, 3), .3, .53, 1) == .53                      # nothing there: the error further on says so
+    leg = lambda low, high: types.SimpleNamespace(ray_cast=lambda o, d: ((0, 0, 0) if low < o[0] < high else None, None, None, None))
+    assert abs(skeleton.onto_leg(leg(.03, .066), .075, .06, 1) - .048) < .003  # beside it, as on Bastet: moved to its middle
+    assert skeleton.onto_leg(leg(0, 1), .075, .06, 1) == .075 == skeleton.onto_leg(leg(2, 3), .075, .06, 1)
 
 
 def test_the_head_window_past_the_top_edge_is_backdrop(tmp_path, monkeypatch):
@@ -662,13 +683,13 @@ def test_a_wish_becomes_an_order_by_the_drivers_own_rule():
     from scaffold.v4_runtime.router import DirectRouter
     good, asked = {**ORDER, "name": "testa"}, []
     long = {**good, "look": (good["look"] + ", red cloth" * 60)[:595], "back": (good["back"] + ", red cloth" * 60)[:300]}
-    left = [{**long, "kind": "harp"}, {**good, "name": "zeus"}, good]
+    left = [{k: v for k, v in o.items() if k not in ("head", "wrong")} for o in ({**long, "kind": "harp"}, {**good, "name": "zeus"}, good)]
 
     def answer(request):
         asked.append(json.loads(request.content)["messages"][0]["content"])
         return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(left.pop(0))}}]})
-    out = IntentPlanner(DirectRouter(transport=httpx.MockTransport(answer)), DRIVERS).fill("Make me Testa. " * 10, GOD, data_class="P1", check=D._order, guide=D.GUIDE, leave=("seen", "cast"))
-    assert out["status"] == "planned" and out["order"] == good and out["graph"]["parameters"]["seen"]["value"] == ""
+    out = IntentPlanner(DirectRouter(transport=httpx.MockTransport(answer)), DRIVERS).fill("Make me Testa. " * 10, GOD, data_class="P1", check=D._order, guide=D.GUIDE, leave=("seen", "cast", "head", "wrong"))      # as creation.py asks
+    assert out["status"] == "planned" and out["order"] == {k: v for k, v in good.items() if k not in ("head", "wrong")} and out["graph"]["parameters"]["seen"]["value"] == ""
     assert "does not hold a harp" in asked[1] and "already exists" in asked[2]
 
 
@@ -752,3 +773,108 @@ def test_an_animals_head_has_no_human_hair():
         make_god.check(head)
     make_god.check({**head, "look": head["look"].replace(" and long grey hair", ", no human hair")})
     make_god.check({**head, "look": "a tall god with long grey hair, a white fur hat on the head, a red cloak"})
+
+
+def test_only_what_is_wrong_is_painted_again(tmp_path, monkeypatch):
+    """An order that keeps an earlier run's pictures: the faults are named, mended apart from each other, judged again, and every other pixel stays."""
+    monkeypatch.syspath_prepend(str(D.PIPELINE))
+    import numpy as np
+    from PIL import Image, ImageDraw
+    head = "Testa, a goddess, the whole head is that of a real lioness with golden fur, fur ending at the top of the neck, warm brown skin, long white linen dress"
+    order = {**ORDER, "look": head, "back": "golden fur on the back of the head, long white linen dress", "legs": "", "item_look": "a tall lyre of bronze with seven strings", "earlier_picture": "run-1", "wrong": "front shoulder 1 linen cape, back neck"}
+    order.pop("legs")
+    person = Image.new("RGB", (896, 1152), (185, 186, 190))
+    d = ImageDraw.Draw(person)
+    for box in ((388, 60, 508, 200), (420, 190, 476, 260), (330, 240, 566, 700), (380, 700, 440, 1100), (456, 700, 516, 1100)):
+        d.rectangle(box, fill=(120, 80, 40))
+    for way in (-1, 1):
+        d.line((448 + way * 100, 270, 448 + way * 380, 560), fill=(120, 80, 40), width=50)
+    kept = tmp_path / "made/run-1/steps/n1_pictures"
+    kept.mkdir(parents=True)
+    person.save(tmp_path / "p.png")
+    with zipfile.ZipFile(kept / "pictures.zip", "w") as z:
+        z.writestr("job.json", json.dumps({**order, "earlier_picture": "", "wrong": ""}))
+        for name in ("front", "left", "back", f"items/{order['item']}"):
+            z.write(tmp_path / "p.png", f"refs/{order['name']}/{name}.png")
+    monkeypatch.setattr(make_god, "MADE", tmp_path / "made")
+    asked, card = [], []
+
+    def judged(questions):
+        asked.append(questions)
+        if len(asked) == 1:                              # the left hand from behind and the item are wrong
+            return ["PALM" if "back_hand1" in str(p) else "YES" if "item" in str(p) else make_god.FAULTS[next(k for k, f in make_god.FAULTS.items() if (f[2] or "-")[:40] == q[:40])][3] for p, q in questions]
+        return [("BACK." if "_1.png" in str(p) else "PALM") if "hand" in str(p) else "YES" for p, _ in questions]
+
+    def on_card(job, root, stage):
+        card.append(stage)
+        for f in json.loads((root / "faults.json").read_text("utf8")):
+            for n in range(make_god.TRIED):
+                new = Image.open(root / f["picture"]).convert("RGB")
+                x, y, w, h = f["paint"] or (0, 0, 9, 9)
+                spot = (x + 100, y + 60, x + 150, y + 120) if "shoulder" in f["id"] else (x + 5, y + 5, x + 25, y + 25)
+                ImageDraw.Draw(new).rectangle(spot, fill=(n, 0, 200))
+                new.save(root / "work" / job["name"] / "tries" / f"{f['id']}_{n}.png")
+    monkeypatch.setattr(make_god, "judged", judged)
+    monkeypatch.setattr(make_god, "on_card", on_card)
+    root = tmp_path / "job"
+    root.mkdir()
+    with pytest.raises(SystemExit, match="another metal: not mended in 6 tries"):
+        make_god.pictures(make_god.check(order), root)
+    faults = {f["id"]: f for f in json.loads((root / "faults.json").read_text("utf8"))}
+    assert set(faults) == {"front_shoulder1", "back_hand1", "back_neck", "item"} and card == ["mend"] and "bronze" in faults["item"]["words"] and "The linen cape lies" in faults["front_shoulder1"]["words"]
+    assert "short fur is brown. The head above stays brown" in faults["back_neck"]["words"]
+    refs = root / "refs" / order["name"]
+    changed = (np.asarray(Image.open(refs / "back.png")) != np.asarray(person)).any(2)
+    x, y, w, h = faults["back_hand1"]["box"]
+    assert changed[y:y + h, x:x + w].any()
+    for a, b, c, d in (faults[k]["paint"] for k in ("back_hand1", "back_neck")):
+        changed[b:b + d, a:a + c] = False
+    assert not changed.any()
+    assert np.asarray(Image.open(refs / "back.png"))[y + 9, x + 9, 0] == 1       # the second try was the first good one
+    assert all((refs / n).read_bytes() == (tmp_path / "p.png").read_bytes() for n in ("left.png", f"items/{order['item']}.png"))
+    assert faults["front_shoulder1"]["named"] and (refs / "front.png").read_bytes() != (tmp_path / "p.png").read_bytes()      # nobody but the one who looked saw it
+    with pytest.raises(ValueError, match="wrong is not allowed"):
+        make_god.check({**order, "wrong": "her nose"})
+    with pytest.raises(ValueError, match="somebody else"):
+        make_god.check({**order, "item_look": "a tall lyre of silver with seven strings"})
+
+
+def test_an_engine_that_answers_late_is_asked_again(monkeypatch):
+    """On a PC short of memory one answer took over a minute, and 26 finished pictures were thrown away (27 December)."""
+    monkeypatch.syspath_prepend(str(D.PIPELINE))
+    import generate_gods as gg
+    done = {"7": {"status": {"status_str": "success"}, "outputs": {}}}
+    answers = iter([{"prompt_id": "7"}, TimeoutError("timed out"), done, None])
+
+    def http(*_, **__):
+        if isinstance(a := next(answers), Exception):
+            raise a
+        return a
+    monkeypatch.setattr(gg, "http", http)
+    monkeypatch.setattr(gg.lane, "_check_commit", lambda log: None)
+    monkeypatch.setattr(gg.time, "sleep", lambda s: None)
+    assert gg.run({}) == []
+
+
+def test_a_judge_that_does_not_start_is_tried_three_times(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(D.PIPELINE))
+    import generate_gods as gg
+    said, failed = [], []
+    (tmp_path / "answer.txt").write_text("BACK\n")
+
+    def start(model):
+        failed.append(model)
+        if len(failed) < 3:
+            raise RuntimeError("did not confirm in time")
+    monkeypatch.setattr(make_god, "busy", lambda ledger: [])
+    monkeypatch.setattr(make_god, "warm", lambda model: None)
+    monkeypatch.setattr(gg, "say", lambda *row: said.append(row))
+    monkeypatch.setattr(gg.lane, "start", start)
+    monkeypatch.setattr(gg.lane, "stop", lambda model: None)
+    monkeypatch.setattr(gg.lane, "run", lambda model, ask: {"output": str(tmp_path / "answer.txt")})
+    assert make_god.judged([("hand.png", "PALM or BACK?")]) == ["BACK"] and len(failed) == 3 and "restored" in said[-1][1]
+    failed[:] = []
+    monkeypatch.setattr(gg.lane, "start", lambda model: (failed.append(model), (_ for _ in ()).throw(RuntimeError("no")))[1])
+    with pytest.raises(RuntimeError):
+        make_god.judged([("hand.png", "PALM or BACK?")])
+    assert len(failed) == 3 and said[-1][0] == "job-done"

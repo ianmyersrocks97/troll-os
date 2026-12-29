@@ -37,9 +37,9 @@ def run(*answers, wish=WISH, data_class="P1", seed=None, pictures={}, shown=(), 
 
 def test_a_wish_goes_through_every_stage_and_stops_for_a_look():
     out, asked = run(ONE, NONE, FOUR, ORDER)
-    assert out["status"] == "planned" and out["order"] == {**ORDER, "look_picture": ""} and out["graph"]["parameters"]["seen"]["value"] == ""
+    assert out["status"] == "planned" and out["order"] == {**ORDER, "look_picture": "", "earlier_picture": ""} and out["graph"]["parameters"]["seen"]["value"] == ""
     step = out["bundle"]["steps"][0]
-    assert out["bundle"]["constraints"] == ONE["constraints"] and step["gate"] == "HUMAN_APPROVAL" and step["binding"]["payload"] == {**ORDER, "look_picture": ""} and len(out["bundle"]["steps"]) == 1
+    assert out["bundle"]["constraints"] == ONE["constraints"] and step["gate"] == "HUMAN_APPROVAL" and step["binding"]["payload"] == {**ORDER, "look_picture": "", "earlier_picture": ""} and len(out["bundle"]["steps"]) == 1
     assert asked[3].index("An order for a different wish") < asked[3].index('WISH=["a grey moor pony", "with a red saddle", "and no horn"]') and "KNOWN=[" in asked[3] and out["stage1"]["facts_are"].startswith("added by the model")
 
 
@@ -166,7 +166,7 @@ def test_the_painter_is_told_only_what_is_there_and_all_of_it():
 
 def test_a_given_seed_is_not_asked_for():
     out, asked = run(ONE, NONE, FOUR, {k: v for k, v in ORDER.items() if k != "seed"}, seed=42)
-    assert out["order"] == {**ORDER, "look_picture": "", "seed": 42} == out["bundle"]["steps"][0]["binding"]["payload"] and "- seed" not in asked[3]
+    assert out["order"] == {**ORDER, "look_picture": "", "earlier_picture": "", "seed": 42} == out["bundle"]["steps"][0]["binding"]["payload"] and "- seed" not in asked[3]
 
 
 def test_a_photograph_brings_its_museums_words_and_the_model_is_not_asked(monkeypatch):

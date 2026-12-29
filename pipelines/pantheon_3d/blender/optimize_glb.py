@@ -142,6 +142,25 @@ def mend_cloth():
         tex[rows[skin], cols[skin], :3] = dye * (.7 + .6 * old[skin].max(1, keepdims=True))
 
 
+def soft(mask, reach=3):
+    """A yes/no picture with its edge run out over a few dots."""
+    out = mask.astype(np.float32)
+    for axis in (0, 1):
+        out = sum(np.roll(out, k, axis) for k in range(-reach, reach + 1)) / (2 * reach + 1)
+    return out
+
+
+def facing(mesh):
+    """How squarely each point looks at the camera, taken over all triangles that meet at its place: seams and flat facets do not show in it."""
+    spots = points()
+    _, place = np.unique(spots.round(5), axis=0, return_inverse=True)
+    place, whole = place.ravel(), np.zeros((len(spots), 3))
+    for t in mesh.loop_triangles:
+        for i in t.vertices:
+            whole[place[i]] += np.array(t.normal) * t.area
+    return (-whole[:, 1] / np.maximum(np.linalg.norm(whole, axis=1), 1e-12))[place]
+
+
 def paint_face():
     """Project the sharpened face picture onto the texels that face the camera and are not hidden."""
     picture = bpy.data.images.load(str(Path(face_file).resolve()))
@@ -157,6 +176,8 @@ def paint_face():
     tree = BVHTree.FromPolygons([v.co[:] for v in mesh.vertices], [t.vertices[:] for t in mesh.loop_triangles])
     painted = 0
     relief = bump.reshape(size, size, 4)
+    if own:                                 # orange fur has the colour of gold, but the generator did not call it metal
+        metal, front, first, flat = soft((gold & (m[:, 2] > .5)).reshape(size, size)), facing(mesh), tex.copy(), relief.copy()
     for t in mesh.loop_triangles:
         corners = np.array([mesh.vertices[i].co for i in t.vertices])
         middle = corners.mean(0)
@@ -172,7 +193,12 @@ def paint_face():
         far = np.hypot((spot[:, 0] - cx) / span, (spot[:, 2] - cz) / span * .85)
         mix = np.clip((.44 - far) / .12, 0, 1) * np.clip((-t.normal.y - .25) / .3, 0, 1)
         mix = mix * (abs(pic[py, px, :3] - backdrop).max(-1) > .045)        # never paint the picture's background on the model
-        mix = mix * ~gold[rows * size + cols]
+        if own:                             # from the untouched picture each time: a dot two triangles share is painted once
+            share = np.linalg.lstsq(np.vstack([corners.T, np.ones(3)]), np.vstack([spot.T, np.ones(len(spot))]), rcond=None)[0]
+            mix = np.clip((.44 - far) / .16, 0, 1) * np.clip((front[list(t.vertices)] @ share - .25) / .3, 0, 1) * (abs(pic[py, px, :3] - backdrop).max(-1) > .045) * (1 - metal[rows, cols])
+            tex[rows, cols], relief[rows, cols] = first[rows, cols], flat[rows, cols]
+        else:
+            mix = mix * ~gold[rows * size + cols]
         tex[rows, cols, :3] = tex[rows, cols, :3] * (1 - mix[:, None]) + pic[py, px, :3] * mix[:, None]
         if own:                             # the smeared face is pressed into the bump map as well
             relief[rows, cols, :3] = relief[rows, cols, :3] * (1 - mix[:, None]) + np.array([.5, .5, 1]) * mix[:, None]

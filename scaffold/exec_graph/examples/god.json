@@ -210,6 +210,48 @@
         "live_preview": false
       }
     },
+    "head": {
+      "type": "string",
+      "value": "",
+      "default": "",
+      "label": "Head: human or animal (empty: as the look says)",
+      "constraints": {
+        "pattern": "|human|animal"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    },
+    "wrong": {
+      "type": "string",
+      "value": "",
+      "default": "",
+      "label": "What you saw wrong in the earlier pictures",
+      "constraints": {
+        "pattern": "|(?:back hand [12]|(?:front|back) shoulder [12](?: [a-z][a-z -]{2,40})?|back neck|item)(?:, (?:back hand [12]|(?:front|back) shoulder [12](?: [a-z][a-z -]{2,40})?|back neck|item))*"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    },
+    "earlier_picture": {
+      "type": "string",
+      "value": "",
+      "default": "",
+      "label": "Earlier run whose pictures are kept and mended",
+      "constraints": {
+        "pattern": "|[a-z0-9][a-z0-9_.-]{1,60}"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "text_input",
+        "live_preview": false
+      }
+    },
     "cast": {
       "type": "integer",
       "value": 0,
@@ -258,12 +300,15 @@
         "seed",
         "legs",
         "item_picture",
-        "look_picture"
+        "look_picture",
+        "earlier_picture",
+        "head",
+        "wrong"
       ],
       "layer3_execution": {
         "engine": "python_script",
         "tool_name": "pantheon.pictures",
-        "command_template": "paint_pictures(name={{name}}, look={{look}}, back={{back}}, item={{item}}, item_look={{item_look}}, kind={{kind}}, body={{body}}, colour={{colour}}, seed={{seed}}, legs={{legs}}, item_picture={{item_picture}}, look_picture={{look_picture}})",
+        "command_template": "paint_pictures(name={{name}}, look={{look}}, back={{back}}, item={{item}}, item_look={{item_look}}, kind={{kind}}, body={{body}}, colour={{colour}}, seed={{seed}}, legs={{legs}}, item_picture={{item_picture}}, look_picture={{look_picture}}, earlier_picture={{earlier_picture}}, head={{head}}, wrong={{wrong}})",
         "deterministic": false
       }
     },

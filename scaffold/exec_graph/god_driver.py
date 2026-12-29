@@ -144,8 +144,11 @@ def animal(args: dict[str, Any], inputs: list[Path], out: Path) -> Path:
         raise GraphError("this is the first step")
     job = _fresh(out)
     (job / "job.json").write_text(json.dumps(order, indent=1), "utf8")
-    stage("animal", Path(sys.executable), job)
-    shutil.copy(job / "sheet.png", out / "LOOK_AT_THIS.png")
+    try:
+        stage("animal", Path(sys.executable), job)
+    finally:                                             # pictures that disagree are refused, but somebody may want to see why
+        if (job / "sheet.png").exists():
+            shutil.copy(job / "sheet.png", out / "LOOK_AT_THIS.png")
     return _zip(job, out / "pictures.zip")
 
 

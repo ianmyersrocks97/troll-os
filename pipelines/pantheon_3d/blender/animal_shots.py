@@ -1,8 +1,10 @@
-"""Photograph a finished animal: blender -b --factory-startup -P animal_shots.py -- <animal.glb> <out dir> [film]
+"""Photograph a finished animal: blender -b --factory-startup -P animal_shots.py -- <animal.glb> <out dir> [film|head]
 
 front, side, back, quarter, below and face standing as built; lifted and stand from its clips. film: frames/<view>-NNN.png of a walk over a ruled floor.
+head: only head.png, the head from straight in front, and head.json, where that window is (x, height, width) in metres and the body's own middle.
 A bare mesh without bones gets the first ones only, so a refused one can be looked at too.
 """
+import json
 import math
 import sys
 from pathlib import Path
@@ -76,14 +78,26 @@ def shoot(path, look, centre=middle, wide=span, size=(1000, 1000)):
     bpy.ops.render.render(write_still=True)
 
 
-for name, look in (("front", (0, -1, .03)), ("side", (1, 0, .03)), ("back", (0, 1, .03)), ("quarter", (.7, -1, .3)), ("behind", (.6, 1, .4)), ("below", (0, -.01, -1))):
-    shoot(out / f"{name}.png", look)
 if rig:
     group = body.vertex_groups["C_Head"].index
     head = rest[[any(g.group == group and g.weight > .5 for g in v.groups) for v in body.data.vertices]]
     around = (head.min(0) + head.max(0)) / 2
+if film == ["head"]:
+    wide = float(np.ptp(head, 0)[[0, 2]].max() * 1.15)
+    shoot(out / "head.png", (0, -1, 0), around, wide, (1024, 1024))
+    (out / "head.json").write_text(json.dumps({"frame": [float(around[0]), float(around[2]), wide], "middle": float(middle[0]), "height": float(high[2])}))
+    sys.exit()
+for name, look in (("front", (0, -1, .03)), ("side", (1, 0, .03)), ("back", (0, 1, .03)), ("quarter", (.7, -1, .3)), ("behind", (.6, 1, .4)), ("below", (0, -.01, -1))):
+    shoot(out / f"{name}.png", look)
+if rig:
     shoot(out / "face.png", (0, -1, .05), around, np.ptp(head, 0)[[0, 2]].max() * 1.15)
     shoot(out / "face_side.png", (.8, -1, .15), around, np.ptp(head, 0).max() * 1.2)
+    if keys := body.data.shape_keys:
+        keys.animation_data_clear()
+        keys.key_blocks["blink"].value = 1
+        shoot(out / "face_blink.png", (0, -1, .05), around, np.ptp(head, 0)[[0, 2]].max() * 1.15)
+        shoot(out / "face_blink_side.png", (.8, -1, .15), around, np.ptp(head, 0).max() * 1.2)
+        keys.key_blocks["blink"].value = 0
     rig.data.pose_position = "POSE"
     last = play("WALK")
     s.frame_set(round(last * .97))                      # its left hind paw leaves at .65 and is down at 1; the left front one is in the air at .07
@@ -95,7 +109,7 @@ if rig:
     play("STAND")
     s.frame_set(20)
     shoot(out / "stand.png", (.9, -.7, .2))
-if film and rig:
+if film == ["film"] and rig:
     last, root = play("WALK"), rig
     while root.parent:
         root = root.parent

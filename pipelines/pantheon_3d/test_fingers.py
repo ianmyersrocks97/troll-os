@@ -75,3 +75,29 @@ def test_forearm_and_wrist_meet_a_shaft():
         assert left == 0 and np.allclose(bend @ fingers.about(along, twist) @ axis, shaft, atol=1e-6)
     twist, bend, left = fingers.meet(axis, along, along)      # along the forearm: further than a wrist goes
     assert left == pytest.approx(30, abs=1) and fingers.degrees(bend) == pytest.approx(fingers.BEND) and walk.swing(axis, along).shape == (3, 3)
+
+
+def test_what_he_gives_and_takes_has_weight():
+    """Shut and firm before the arm lifts, a wrist that gives in under a heavy thing more than under a light one, fingers that let go one after another, and nothing else moved."""
+    before = packs("sun_wukong")
+    (light, _), (heavy, _) = (fingers.add(before, w) for w in (0, 1))
+    old, files = fingers.File(before["full"]), [fingers.File(m["full"]) for m in (light, heavy)]
+    free = old.doc["nodes"][old.doc["scenes"][0]["nodes"][0]]["extras"]["free"]
+    turn = lambda f, clip, bone, t: walk.rot(fingers.between(f.track(next(c for c in f.doc["animations"] if c["name"] == clip), f.index[bone], "rotation"), t, f.doc["nodes"][f.index[bone]].get("rotation", (0, 0, 0, 1))))
+    away = lambda f, clip, bone, a, b: fingers.degrees(turn(f, clip, bone, a).T @ turn(f, clip, bone, b))
+    sinks = lambda f, clip, t: fingers.degrees(turn(old, clip, f"{free}_Hand", t).T @ turn(f, clip, f"{free}_Hand", t))
+    for clip in ("GIVE", "TAKE"):
+        shut, _, _, lift = fingers.carried(clip, 1)
+        assert min(shut(n, lift) for n in FINGERS) > .99
+        assert 1 < max(sinks(files[0], clip, t) for t in np.arange(.2, 1.3, .05)) < 5 < 10 < max(sinks(files[1], clip, t) for t in np.arange(.2, 1.3, .05)) < 16
+        assert all(sinks(f, clip, t) < .1 for f in files for t in (0, fingers.ENDS)), "he begins and ends as he stands"
+        for f in files:
+            for bone in old.index:                           # the body, his feet and the hand with the item know nothing of it
+                if "Leg" in bone or "Foot" in bone or bone[:2] == "C_":
+                    assert all(fingers.degrees(turn(old, clip, bone, t).T @ turn(f, clip, bone, t)) < .05 for t in (.1, .3, .7, 1.1))
+    give = files[1]
+    assert away(give, "GIVE", f"{free}_UpperArm", .2, fingers.carried("GIVE", 1)[3]) < .5 < 10 < away(give, "GIVE", f"{free}_UpperArm", .2, .6), "the arm waits for the hand"
+    gone = {n: next(t for t in np.arange(.38, 1.6, .01) if away(give, "GIVE", f"{free}_{n}1", .38, t) > .5 * away(give, "GIVE", f"{free}_{n}1", .38, 1.15)) for n in FINGERS}
+    assert max(gone.values()) < .63, "the parcel is in the air from .5 to .83"
+    assert min(next(t for t in np.arange(.5, 1.2, .01) if fingers.carried("TAKE", 1)[0](n, t) > .5) for n in FINGERS[1:]) > .79, "it is all but there before they shut"
+    assert gone["Thumb"] < gone["Little"] < gone["Ring"] < gone["Middle"] and gone["Ring"] < gone["Index"]

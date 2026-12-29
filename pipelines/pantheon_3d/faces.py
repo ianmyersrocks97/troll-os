@@ -22,6 +22,27 @@ def bump(d):
     return np.exp(-.5 * d * d)
 
 
+def by_hand(k):
+    """The same 478 places from a few measures. Only those faces.py reads are real; the rest sit on the nose."""
+    middle = k.get("middle", .5)
+    m = np.tile([middle, k["nose"]], (478, 1)).astype(float)
+    away, eye_y, wide, tall = k["eye"]
+    across = np.linspace(-1, 1, 9)
+    for side, way in (("R", -1), ("L", 1)):              # his right eye is on the left of the picture
+        for lid, up in zip(EYES[side], (-1, 1)):
+            m[list(lid)] = np.stack([middle + way * away + wide * across, eye_y - k.get("slant", 0) * way * wide * across + up * tall * np.sqrt(1 - across ** 2)], 1)
+        m[list(BROWS[side])] = np.stack([middle + way * (away + wide * np.linspace(1.3, -1.2, 5)), k["brow"] + .15 * wide * np.linspace(1, -1, 5) ** 2], 1)
+    for lip in LIPS:
+        m[list(lip)] = np.stack([middle + k["mouth"][1] * np.linspace(-1, 1, 11), np.full(11, k["mouth"][0])], 1)
+    corner_x, corner_y = k.get("corners", (k["mouth"][1] * 1.08, k["mouth"][0]))
+    for i, x in zip(CORNERS, (-1, 1)):
+        m[i] = middle + x * corner_x, corner_y
+    m[NOSE], m[CHIN] = (middle, k["nose"]), (middle, k["chin"])
+    for i, x in zip(SIDES, (-1, 1)):
+        m[i] = middle + x * k["side"], eye_y
+    return m
+
+
 class Face:
     def __init__(self, marks, rows, head):
         """marks: 478 (x, y) in metres; rows: the skin's numbers; head: how much each point follows the head bone."""
@@ -218,21 +239,31 @@ def build(marks, rows, faces, head_joint, fine, arched=False):
     xs = np.linspace(ends[0], ends[1], 9)
     skin = p[face.inside(p, 1.2) & (rows["WEIGHTS"][:, head_joint] > .5)]
 
-    def under(points, by):
-        """Push a row of points back, as one, until each is `by` behind the skin in front of it."""
+    if arched:                                           # a muzzle ends just below its mouth: there the hollow has to go behind the throat
+        throat = p[(rows["NORMAL"][:, 2] > .15) & (p[:, 2] > face.front - 2.5 * s)]
+
+    def under(points, by, deep=False):
+        """Push a row of points back, as one, until each is `by` behind the skin in front of it. deep: also behind the skin of the throat."""
         points = np.array(points)
         for q in points:
+            if deep:
+                near = throat[np.argsort(((throat[:, :2] - q[:2]) ** 2).sum(1))[:6]]
+                points[:, 2] -= max(0, q[2] - (near[:, 2].min() - by * s))
             near = skin[(np.abs(skin[:, 0] - q[0]) < .1 * s) & (np.abs(skin[:, 1] - q[1]) < .1 * s) & (skin[:, 2] > face.front - .7 * s)]
             if len(near):
                 points[:, 2] -= max(0, q[2] - (near[:, 2].min() - by * s))
         return points
 
     curve = np.polyval(np.polyfit(xs - face.mouth, face.depth(np.stack([xs, face.lip(xs)], 1)), 2), xs - face.mouth)
-    hollow = np.concatenate([under([(face.mouth + (x - face.mouth) * wide, face.lip(face.mouth) + dy * s, z) for x, z in zip(xs, curve)], .1)
+    hollow = np.concatenate([under([(face.mouth + (x - face.mouth) * wide, face.lip(face.mouth) + dy * s, z) for x, z in zip(xs, curve)], .1, arched)
                              for dy, wide in ((.12, 1), (0, 1), (-.16, 1), (-.3, .9), (-.42, .7))])
     drop = .14 * np.sqrt(1 - np.linspace(-1, 1, 9) ** 2) if arched else np.full(9, .14)      # straight across, the end teeth can hang out of a small mouth like fangs
     teeth = np.concatenate([under([(face.mouth + (x - face.mouth) * (.66 if arched else .84), face.lip(x) + (.07 - d) * s, z) for x, z, d in zip(xs, curve, row)], .03) for row in (0 * drop, drop)])
     teeth[:, 2] = np.tile(teeth.reshape(2, 9, 3)[:, :, 2].min(0), 2)
     hollow[:, 2] = np.minimum(hollow[:, 2], np.tile(teeth[:9, 2], 5) - .05 * s)
+    if arched:                                           # between a row at the lips and one behind the throat the sheet would cut through the chin
+        depth = hollow[:, 2].reshape(5, 9)
+        depth[2:4] = np.minimum(depth[2:4], depth[3:5])
+        depth[2] = np.minimum(depth[2], depth[3])
     grid = lambda r: [t for j in range(r - 1) for i in range(8) for a in [j * 9 + i] for t in ((a, a + 9, a + 10), (a, a + 10, a + 1))]
     return rows, faces, moves, (hollow, grid(5), teeth, grid(2))

@@ -480,7 +480,7 @@ def weights(found, faces):
         share = (1 - step(until, max(joint_at, end_at) + .06, far)) * np.where(low, 1, side) * ~apart
         # a row of paw, shank ... in reach order: each bone begins where the one below it ends
         starts = [far_at[b] for b in bones[:-1]]
-        level = [np.ones(len(p))] + [step(a - .025, a + .025, far) for a in starts] + [np.zeros(len(p))]
+        level = [np.ones(len(p))] + [step(a - w, a + w, far) for a, w in zip(starts, (.025, .055, .055))] + [np.zeros(len(p))]
         claim(share, {b: level[i] - level[i + 1] for i, b in enumerate(bones)})
     table = np.stack([w[n] for n in NAMES], 1)
     # soften over the surface; points that share a place are one point, so seams and hair cracks do not open

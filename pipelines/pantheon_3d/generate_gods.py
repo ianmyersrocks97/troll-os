@@ -156,7 +156,10 @@ def run(graph, limit=3600):
     job = http("/prompt", {"prompt": graph})["prompt_id"]
     start = time.monotonic()
     while time.monotonic() - start < limit:
-        done = http(f"/history/{job}").get(job)
+        try:
+            done = http(f"/history/{job}").get(job)
+        except TimeoutError:                    # the PC is busy, not the picture lost: ask again
+            done = None
         if done:
             http("/free", {"unload_models": True, "free_memory": True})
             if done["status"]["status_str"] != "success":
@@ -287,14 +290,19 @@ def mesh_graph(images, seed, faces, texture, prefix, target=1536, grid=768, pads
     return g
 
 
+def mask(name):
+    """The file with what the mesher's own cutter sees in an uploaded picture: white is the creature."""
+    g = Graph()
+    cut = g.add("RemoveBackground", bg_removal_model=g.add("LoadBackgroundRemovalModel", bg_removal_name="birefnet.safetensors")(), image=g.add("LoadImage", image=name)())
+    g.add("SaveImage", images=g.add("MaskToImage", mask=cut())(), filename_prefix="pantheon/outline")
+    return run(g)[0]
+
+
 def outlines(images):
-    """{view: (width, height)} of what the mesher's own cutter sees in each picture."""
+    """{view: (width, height)} of that in each picture."""
     boxes = {}
     for view, name in images.items():
-        g = Graph()
-        mask = g.add("RemoveBackground", bg_removal_model=g.add("LoadBackgroundRemovalModel", bg_removal_name="birefnet.safetensors")(), image=g.add("LoadImage", image=name)())
-        g.add("SaveImage", images=g.add("MaskToImage", mask=mask())(), filename_prefix="pantheon/outline")
-        x0, y0, x1, y1 = Image.open(run(g)[0]).convert("L").point(lambda v: 255 * (v > 204)).getbbox()
+        x0, y0, x1, y1 = Image.open(mask(name)).convert("L").point(lambda v: 255 * (v > 204)).getbbox()
         boxes[view] = x1 - x0, y1 - y0
     return boxes
 
