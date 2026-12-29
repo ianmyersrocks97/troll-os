@@ -1,11 +1,11 @@
 """Player hands from Handcraft (github.com/kevintngo/handcraft @ af2c578e, MIT, (c) 2026 Kevin Ngo): python hands.py <handcraft>/library out.glb
-Keeps both skinned hands as four parts (plate, joint, metal, glow) and six finger clips at 20 frames a second."""
+Keeps both skinned hands as four parts (plate, joint, metal, glow) and ten finger clips at 20 frames a second."""
 import json, struct, sys
 from pathlib import Path
 import numpy as np
 
 PARTS = {"plate": ("Porcelain", "Frost"), "joint": ("Lining", "Crease", "Sole"), "metal": ("Titanium", "Bronze"), "glow": ("Signal",)}
-CLIPS, STEP = ("Rest", "Gather", "Ripple", "Fidget", "Stretch", "Flinch"), 3
+CLIPS, STEP = ("Rest", "Gather", "Ripple", "Fidget", "Stretch", "Catch", "Handle", "Dial", "Token", "Toss"), 3
 TYPE, KIND = {"SCALAR": 1, "VEC3": 3, "VEC4": 4, "MAT4": 16}, {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 
 

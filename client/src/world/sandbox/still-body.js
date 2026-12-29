@@ -1,6 +1,6 @@
 // Bodies that are one still mesh (coaches, enemies): height 1, feet on 0, facing +z. The legs are swung in the vertex shader.
-/** Reads one from the page. Coaches carry their painted colours on the vertices; those only shade, the biome gives the hue. */
-export async function loadBody({THREE, loader, bytesOf, id}) {
+/** Reads one from the page. Coaches carry their painted colours on the vertices; those only shade, the biome gives the hue. painted: the colours are the thing's own and stay. */
+export async function loadBody({THREE, loader, bytesOf, id, painted = false}) {
   const gltf = await loader.parseAsync(bytesOf(id), '')
   let mesh = null
   gltf.scene.updateMatrixWorld(true); gltf.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o })
@@ -9,7 +9,7 @@ export async function loadBody({THREE, loader, bytesOf, id}) {
   g.translate(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2); g.scale(1 / tall, 1 / tall, 1 / tall); g.computeVertexNormals()
   mesh.geometry.dispose(); mesh.material?.dispose?.()
   const was = g.attributes.color
-  if (was) {
+  if (was && !painted) {
     const n = was.count, c = new Float32Array(n * 3); let sum = 0
     for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) sum += c[i * 3 + k] = was.getComponent(i, k)
     const mean = Math.max(.02, sum / c.length)

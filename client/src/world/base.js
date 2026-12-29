@@ -308,12 +308,25 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     return Math.max(0, free)
   }
   /** Buildings give way. World measures in, broken blocks out. */
+  function openGround(x, z, r) {
+    const eight = Array.from({length: 8}, (_, i) => [x + Math.cos(i * Math.PI / 4) * r, z + Math.sin(i * Math.PI / 4) * r]), yard = [[x, z], ...eight].map(p => inYard(...p))
+    if (yard.every(Boolean)) return [[x, z], ...eight].every(p => room.top(...p) === FLOOR)
+    if (yard.some(Boolean)) return false
+    const g = worldGround(x, z), p = here({x, y: g, z}), P = arenaWorld.pieces; if (eight.some(e => Math.abs(worldGround(...e) - g) > .16)) return false
+    for (const w of arenaWorld.waters) if (Math.hypot(w.position.x - p.x, w.position.z - p.z) < w.geometry.parameters.radius + r) return false
+    for (let i = 0; i < P.count; i++) { const o = i * 3; if (P.pos[o + 1] - P.size[o + 1] / 2 < p.y + 3 && Math.hypot(P.pos[o] - p.x, P.pos[o + 2] - p.z) < r + Math.hypot(P.size[o], P.size[o + 2]) / 2) return false }
+    return true
+  }
   function smash(at, r, force) { const p = here(at), n = arenaWorld.pieces.blast(p.x, p.y, p.z, r, force); if (n) onShake?.(Math.min(.5, .12 + n * .03)); return n }
 
   const near = [], ray = new THREE.Raycaster()
   let stale = true, lamp = 0
   const api = {
     place, scene, crew, things, pins, portals, burst, wanted,
+    /** Lamps that are not blocks: main.js says which are lit. */
+    lamps: () => [],
+    /** Room to stand on open ground: nothing built, no water, no slope. */
+    openGround,
     arenaWorld, spellFX, skyFx, smash, himself, sightClear, worldGround, worldBounds: BASE_WORLD_BOUNDS,
     biomeLayer, cityNeon, cloth, air, billboards, coaches, citizens, gtaMonsters, viewmodel, critters, bugs,
     get biomeId() { return currentBiomeId },
@@ -471,7 +484,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         prevYaw = yaw; prevPitch = pitch
         viewmodel.update(real, {walkSpeed, yawDelta, pitchDelta, headLean, flying, strafe, guarding: Boolean(typeof guard === 'function' && guard())})
       }
-      if ((lamp -= dt) < 0) { lamp = .3; blocks.lanterns.sort((a, b) => a.distanceToSquared(eye) - b.distanceToSquared(eye)); lights.forEach((l, i) => { const at = blocks.lanterns[i]; l.visible = true; l.intensity = at ? 34 : 0; if (at) l.position.copy(at).y -= .7 }) }
+      if ((lamp -= dt) < 0) { lamp = .3; const lit = [...blocks.lanterns, ...api.lamps()].sort((a, b) => a.distanceToSquared(eye) - b.distanceToSquared(eye)); lights.forEach((l, i) => { const at = lit[i]; l.color.set(at?.colour ?? '#ffc27a'); l.visible = true; l.intensity = at ? 34 : 0; if (at) l.position.copy(at).y -= .7 }) }
     },
   }
   crew.relay(); api.crates(null)
