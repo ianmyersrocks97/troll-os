@@ -927,6 +927,7 @@ def spare_done():
 
 
 def end(r):
+    r["loops"] = sh("journalctl -b _PID=1 --no-pager -o cat | grep -i 'ordering cycle'")[1]   # systemd leaves out a job to break one
     serial("HX_TROLL_PROOF:" + json.dumps(r))
     sh("rm -f /etc/hexgenie/never"); time.sleep(100)  # the host photographs the screen in this time
     # The host asks for this with a line in the virtual PC's own description. It breaks the desktop in slot A for good.
@@ -945,15 +946,19 @@ ON_CALL = {"org.freedesktop.Accounts": "accounts-daemon", "org.freedesktop.UPowe
 
 def services():
     active = lambda name: sh("systemctl is-active " + name)[1]
-    s = {"cups_before": [active("cups.socket"), active("cups.path"), active("cups.service")]}
+    s = {"cups_before": [active("cups.socket"), active("cups.path"), active("cups.service")],
+         "cups_enabled": sh("systemctl is-enabled cups.service")[1]}   # the desktop itself may have asked for it already
     s["lpstat"] = tried(["lpstat", "-r"], PERSON)
     s["cups_after"] = active("cups.service")
     s["cups_held_by"] = sh("cat /proc/$(systemctl show -P MainPID cups.service)/attr/current")[1]
     s["apparmor"] = [active("apparmor.service"), *sorted(set(re.findall(r"(?m)^(\S*(?:cupsd|hexgenie-\w+|unix-chkpwd)) \((\w+)\)$",
                                                                        Path("/sys/kernel/security/apparmor/profiles").read_text())))]
     # A queue with no printer behind it, so GNOME's own page has something to show. Nothing is printed.
-    s["queue"] = sh("lpadmin -p Proof-Printer -E -v socket://127.0.0.1:9 -m raw; lpstat -p Proof-Printer")
+    s["queue"] = sh("lpadmin -p Proof-Printer -E -v ipp://127.0.0.1:9/ipp/print -m raw; lpstat -p Proof-Printer")
     person("systemd-run", "--user", "--collect", "gnome-control-center", "printers")
+    # Not started by a click, so GNOME only says that it is ready. Go to it as a person does.
+    until(lambda: (any(w["app-id"] == "org.gnome.Settings.desktop" for w in windows()), None), 60)
+    serial("HX_TROLL_KEY:alt+tab")
     s["printers_page"] = until(front("org.gnome.Settings.desktop"), 60)
     time.sleep(8)
     serial("HX_TROLL_SHOT:printers")

@@ -1098,7 +1098,8 @@ def service_checks(d):
     s = d.get("services") or {}
     holds = dict(r for r in s.get("apparmor") or [] if isinstance(r, list))
     return {
-        "printing_starts_when_asked": s.get("cups_before") == ["active", "active", "inactive"] and worked(s.get("lpstat"))
+        "printing_starts_when_asked": (s.get("cups_before") or [])[:2] == ["active", "active"]
+        and s.get("cups_enabled") == "disabled" and worked(s.get("lpstat"))
         and "scheduler is running" in s["lpstat"]["says"] and s.get("cups_after") == "active",
         "printing_is_held_by_apparmor": (s.get("apparmor") or [""])[0] == "active" and s.get("cups_held_by") == "/usr/sbin/cupsd (enforce)"
         and holds.get("/usr/sbin/cupsd") == holds.get("hexgenie-coordinator") == "enforce",
@@ -1124,6 +1125,7 @@ def boot_checks(runs, unchanged):
         "system_read_only": all("Read-only" in val(d, "root_write")[1] for d in P),
         "files_kept": P[0].get("kept_from_last_start") is False and P[1].get("kept_from_last_start") is True,
         "other_drive_unchanged": unchanged,
+        "nothing_left_out_at_start": all(d.get("loops") == "" for d in P),
         "nothing_failed": all(val(d, "failed") == [0, ""] for d in P),
         "nothing_turned_itself_on": all(val(d, "extra_services") == [0, ""] for d in P),
         "network_firmware": all("8125" in val(d, "firmware")[1] and "7961" in val(d, "firmware")[1] for d in P),
