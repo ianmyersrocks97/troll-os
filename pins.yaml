@@ -52,6 +52,29 @@
     "license": "MIT",
     "disposition": "ADOPT: official Linux x64 Vulkan build of the release already pinned for Windows. llama-server and its libraries only, run by troll-models.service without a network. No CUDA toolkit, no other tool from the archive, no models."
   },
+  "whisper_linux": {
+    "version": "1.9.6",
+    "archive": "whisper.cpp-96ec4d9823e9d0211944172da35f9f29134af990.tar.gz",
+    "bytes": 10070481,
+    "sha256": "4d46e659151f31535b3947e322a58b0c604d3cbe93dfb284294e989a19d25ad7",
+    "files": {
+      "troll-listen": "a6ad91d0d7aadcf8f9ec24b1e3abb495085ebb98cd083d67ff00c28010529f29",
+      "LICENSE": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+    },
+    "url": "https://codeload.github.com/ggml-org/whisper.cpp/tar.gz/96ec4d9823e9d0211944172da35f9f29134af990",
+    "revision": "96ec4d9823e9d0211944172da35f9f29134af990",
+    "license": "MIT",
+    "model": {
+      "name": "whisper-base.en",
+      "file": "ggml-base.en.bin",
+      "bytes": 147964211,
+      "sha256": "a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.en.bin",
+      "revision": "5359861c739e955e79d9a303bcbc70fb988958b1",
+      "license": "MIT"
+    },
+    "disposition": "ADOPT: release v1.9.6. Debian 13 does not package whisper.cpp and the release has no Linux files, so os-image/debian13_desktop/whisper/build.py builds the library and one small program for the processor from this source, offline, with the pinned Debian 13 compiler. Private --owner and --proof images only. Offline dictation, always an editable draft. No server, no graphics card, no other model."
+  },
   "tools": {
     "ruflo": {
       "version": "3.88.1",
