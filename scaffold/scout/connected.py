@@ -7,7 +7,7 @@ from __future__ import annotations
 
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P1"
-CONNECTED = frozenset({"HIVE-664", "HIVE-666", "HIVE-667", "HIVE-668", "HIVE-669", "HIVE-716", "HIVE-717", "HIVE-720"})
+CONNECTED = frozenset(f"HIVE-{n}" for n in (*range(663, 671), *range(716, 721)))
 _desk = None
 
 
@@ -15,6 +15,13 @@ def serve(desk):
     """The app hands over its Scout at start-up. Without one there is no kept model."""
     global _desk
     _desk = desk
+
+
+def listed(need):
+    """Metadata only. No hashing or loading weights during a technology inventory."""
+    if need not in CONNECTED or _desk is None:
+        return None
+    return _desk.in_use(need) is not None
 
 
 def missing(need):

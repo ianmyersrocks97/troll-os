@@ -29,7 +29,7 @@ SPECS = {
     270: (("visualize a room", "render an interior"), "Dimensioned room with box furniture and a fixed perspective camera."),
     271: (("repair a mesh for printing", "close holes in a mesh"), "Merges duplicate vertices and closes single triangular or quadrilateral holes."),
     272: (("slice a mesh", "preview print layers"), "Planar contour paths and a preview only. No extrusion, heating, device commands or printer control."),
-    273: (("operate a 3d printer", "start a print"), "Device execution requires a registered, interlocked printer and an approved job."),
+    273: (("operate a 3d printer", "start a print"), "Trollie needs a 3D printer connector, working safety interlocks and your approval for that print. For local preparation, attach a mesh and say 'Repair this mesh for 3D printing'."),
     274: (("make a mesh from a photo", "extrude a silhouette"), "Extrudes a solid, high-contrast silhouette to the specified depth. No hidden geometry inference."),
     275: (("triangulate stereo photographs", "reconstruct a scene from photos"), "Calibrated rectified stereo pair with matching color markers."),
     276: (("reconstruct gaussian splats", "make a splat scene"), "Calibrated marker scenes, CPU splatting and one separately supplied held-out view."),

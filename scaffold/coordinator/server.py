@@ -4804,7 +4804,7 @@ def create_app(
                     if "guide" in body:
                         return local_speech.transcribe_bytes(wav_bytes, sample_rate, guided=True)
                     return local_speech.transcribe_bytes(wav_bytes, sample_rate, request_draft=True)
-                if local_speech.readiness()["engine"] in (local_speech._LINUX, local_speech._WHISPER):
+                if local_speech.readiness()["engine"] in (local_speech._LINUX, local_speech._WHISPER, local_speech.private_dictation.ENGINE):
                     raise local_speech.SpeechUnavailable("Use an editable draft for Debian speech input.")
                 return voice_ctrl.process_audio_wav(
                     wav_bytes, stt=local_speech, sample_rate=sample_rate, on_transcript=lambda text: {},

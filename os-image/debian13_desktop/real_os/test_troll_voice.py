@@ -157,7 +157,9 @@ def test_trollie_says_who_listened_and_why():
                                        (b'{"detail":["x"]}', "clear transcript"), (b'{"detail":"a\\u202eb"}', "clear transcript")])
 def test_the_core_says_why_there_is_no_draft(monkeypatch, body, says):
     class Connection:
+        sock = None
         def __init__(self, *a, **k): pass
+        def connect(self): pass
         def request(self, *a, **k): pass
         def close(self): pass
         def getresponse(self):
@@ -167,6 +169,7 @@ def test_the_core_says_why_there_is_no_draft(monkeypatch, body, says):
     monkeypatch.setattr(kiosk_intent.os.path, "lexists", lambda p: False)
     window = object.__new__(kiosk_intent.NativeIntent)
     window.closed, window._token = threading.Event(), "t"
+    window._speech_lock, window._speech_socket = threading.Lock(), None
     with pytest.raises(kiosk_intent.CaptureError, match=says):
         window._exchange("/api/voice/utterance", {"mode": "draft"})
 
@@ -202,12 +205,11 @@ def test_only_the_pinned_files_are_staged(folder):
         build.stage_whisper(source, vol)
 
 
-def test_the_product_image_never_gets_it_and_the_owner_image_must(monkeypatch):
+def test_the_product_image_never_gets_it_and_the_owner_image_may(monkeypatch):
     monkeypatch.delenv("HX_WHISPER_DIR", raising=False)
     monkeypatch.delenv("HX_LOCAL_TOOLS", raising=False)
     assert build.private_whisper(False) is build.private_whisper(True) is None
-    with pytest.raises(BaseException, match="requires HX_WHISPER_DIR"):
-        build.private_whisper(False, True)
+    assert build.private_whisper(False, True) is None   # then the approved small.en pack listens
     monkeypatch.setenv("HX_WHISPER_DIR", "/mnt/d/whisper")
     with pytest.raises(BaseException, match="only in a private"):
         build.private_whisper(False)
@@ -237,3 +239,18 @@ def test_the_image_steps_are_in_place():
     assert "/payload/proof || test -f /payload/owner" in step[:300] and "install_whisper.py" in step[:400]
     home = (HERE / "overlay/usr/libexec/hexgenie/troll-home.py").read_text("utf-8")
     assert "with_voice(troll_senses.with_senses(pages" in home
+
+
+@pytest.mark.parametrize("private,steps_in", [(True, "whisper-small.en-cpu"), (False, "debian-pocketsphinx-en-us")])
+def test_when_whisper_fails_the_best_listener_left_steps_in(monkeypatch, private, steps_in):
+    from scaffold.voice import local_speech
+    def fails(pcm, run):
+        raise local_speech.SpeechUnavailable("it broke")
+    monkeypatch.setattr(whisper_local, "listen", fails)
+    monkeypatch.setattr(local_speech, "readiness", lambda: {"ready": True, "engine": "whisper-base.en", "reason": None, "creator_guide": False})
+    monkeypatch.setattr(local_speech.private_dictation, "present", lambda: private)
+    monkeypatch.setattr(local_speech, "_pcm", lambda audio, rate: bytes(32000))
+    monkeypatch.setattr(local_speech, "_dictate", lambda engine, pcm, **k: "heard by " + engine)
+    got = local_speech.transcribe_bytes(b"x", request_draft=True)
+    assert got["engine"] == steps_in and got["text"] == "heard by " + steps_in
+    assert got["review_before_plan"] is True and "stopped working" in got["listener_note"]

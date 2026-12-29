@@ -111,6 +111,18 @@ def test_discovery_does_not_submit_a_request(client):
     assert not list(client.state_dir.rglob("plans/*.json"))
 
 
+def test_readiness_is_a_question_and_never_an_action(monkeypatch):
+    from scaffold.gateway import creator
+    monkeypatch.setattr(creator, "blocked_reason", lambda name: "Add the matching pair in Models.")
+    for topic, key in [("VR", "364"), ("my 3D printer", "273"), ("tool number one hundred and eighty nine", "189"),
+                       ("pairing my phone", "612"), ("live streaming", "345"), ("tool 206", "206")]:
+        assert "HIVE-" + key in example_help("What do I need for " + topic + "?")
+    assert "matching pair" in example_help("Can I use Gemma 4 E4B here?")
+    assert "matching pair" in example_help("Is SDXL installed on Troll OS?")
+    assert example_help("Is this working?") is None
+    assert example_help("Can I use VR and send my photo?") is None
+
+
 def test_every_available_demo_advertises_a_round_tripping_name():
     from scaffold.capabilities.operations import example_requirement
     for key, tool in OPERATIONS.items():
@@ -131,3 +143,52 @@ def test_all_available_tool_templates_preserve_tool_identity():
             plan = resolve_request(request, body)
             assert plan and plan["action"] == "operation" and plan["params"]["key"] == key, key
             assert not plan["params"]["example"]
+
+
+@pytest.mark.parametrize("phrase, number, suggestion", [
+    ("fire up a Podman container", 189, "Demo of tool 184"),
+    ("launch my Android emulator", 206, "Demo of tool 188"),
+    ("start WSL 2", 232, "Check Linux isolation"),
+    ("use my 3D printer", 273, "Repair this mesh for 3D printing"),
+    ("join my video call", 341, "Open Firefox"),
+    ("go live on Twitch", 345, "Demo of tool 346"),
+    ("play in VR", 364, "Demo of tool 363"),
+    ("join an online game", 366, "Demo of tool 365"),
+    ("hook up my phone", 612, "Demo of tool 611"),
+    ("run an offline task on Android", 613, "Demo of tool 614"),
+])
+def test_device_guidance_is_an_explicit_choice(monkeypatch, phrase, number, suggestion):
+    from scaffold.capabilities import platform_wsl
+    from types import SimpleNamespace
+    monkeypatch.setattr(platform_wsl, "os", SimpleNamespace(name="posix"))
+    for prefix in ("Yo Trollie, ", "What do I need to ", "Could you please "):
+        answer = example_help(prefix + phrase + "?")
+        assert f"HIVE-{number}" in answer and suggestion in answer
+    assert example_help(phrase + " and send my photo") is None
+    assert example_help("Say: " + phrase) is None
+    if suggestion.startswith("Demo"):
+        assert resolve_request(suggestion, {})["params"]["key"] == "HIVE-" + suggestion[-3:]
+    if number == 273:
+        body = {"input_files": [{"name": "part.obj", "b64": "WA=="}]}
+        assert resolve_request(suggestion, body)["params"]["key"] == "HIVE-271"
+
+
+def test_unavailable_actions_show_a_hint_without_a_proposal(client, monkeypatch):
+    from scaffold.coordinator import operation_intent
+    monkeypatch.setattr(operation_intent, "unavailable", lambda tool: "Add the matching model in Models.")
+    for key in ("HIVE-663", "HIVE-716", "HIVE-401", "HIVE-525", "HIVE-189"):
+        response = client.post("/api/comp/intent/plan", headers=USER, json={"text": "Demo of " + key})
+        assert response.status_code == 200
+        reply = response.json()
+        assert reply["status"] == "needs_input" and reply["requires_approval"] is False
+        assert key in reply["why_line"] and "matching model" in reply["why_line"]
+        assert "t2_proposal" not in reply
+    assert not list(client.state_dir.rglob("plans/*.json"))
+
+
+def test_linux_isolation_is_separate_from_wsl():
+    from scaffold.coordinator.operation_intent import describe
+    plan = resolve_request("Check Linux isolation", {})["params"]
+    assert plan["key"] == "HIVE-231" and plan["arguments"] == {"check": "linux-isolation"}
+    assert "Linux process isolation" in describe(plan)
+    assert resolve_request("Check Python isolation", {})["params"]["arguments"] == {"check": "isolated-python"}

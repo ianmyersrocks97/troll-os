@@ -172,6 +172,20 @@ def cbm_dictionary_match(name, blob, offset, match):
             and sha256_bytes(blob) == CBM_DICTIONARY_SHA)
 
 
+# In the MIT picture library this is vocabulary entry 129575, between "signale"
+# and the next token. Require a report, exact bytes, path, digest and offset.
+SD_VOCAB_SHA = "ae5a696e4e1bb411a63de0c308f841d38ecc1716b48d3bd94d5dc1f0c191a9b1"
+SD_VOCAB_OFFSET = 46687021
+
+
+def sd_vocab_match(name, blob, offset, match):
+    before = b'"signale":129574,"\xe2\x96\x81'
+    after = b'mellow":129575,"\xe8\x87\xb4\xe5\x8a\x9b":129576,'
+    return (name == payload_packager.SD_DIR + "libstable-diffusion.so" and offset == SD_VOCAB_OFFSET
+            and match == "mellow" and blob[offset-len(before):offset+len(after)] == before + after
+            and sha256_bytes(blob) == SD_VOCAB_SHA)
+
+
 def check_cbm_members(members):
     seen = set()
     for member in members:
@@ -194,6 +208,9 @@ def scan_chunked(name: str, blob: bytes, policy: list | None = None, *, stats=No
             if stats is not None and cbm_dictionary_match(name, blob, offset, h["match"]):
                 stats["cbm_dictionary_match"] = dict(path=name, offset=offset, match=h["match"],
                                                      sha256=CBM_DICTIONARY_SHA)
+                continue
+            if stats is not None and sd_vocab_match(name, blob, offset, h["match"]):
+                stats["sd_vocab_match"] = dict(path=name, offset=offset, match=h["match"], sha256=SD_VOCAB_SHA)
                 continue
             if offset in reviewed and reviewed[offset]["match"] == h["match"]:
                 row = reviewed[offset]
@@ -364,6 +381,7 @@ def run(payload: Path | None, with_copyright=True):
               "owner_agpl_exception": owner_exceptions(files),
               "room_encoding_matches": stats.get("room_encoding_matches", []),
               "cbm_dictionary_match": stats.get("cbm_dictionary_match"),
+              "sd_vocab_match": stats.get("sd_vocab_match"),
               "large_files_scanned": stats.get("large_files_scanned", 0),
               "room_matches_pin": room_matches_pin(files)}
     result["copyright_scanned"] = with_copyright  # --no-copyright can never certify a pass

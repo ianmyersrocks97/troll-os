@@ -141,6 +141,22 @@ class Whole(unittest.TestCase):
         return sha[:24]
 
     # ---- the service
+    def test_temporary_model_trial(self):
+        """Exercise actual service routing and cleanup. These random weights cannot prove answer quality."""
+        self.put("chat")
+        s = self.start()
+        self.assertEqual(set(self.ask("/trials")[1]["numbers"]) - {417}, {412})
+        code, result = self.ask("/trials", {"number": 412, "texts": ["Hello"]})
+        self.assertEqual(code, 200, result)
+        self.assertEqual(result["transport"], "unix")
+        self.assertGreater(result["residency"]["rss_bytes"], 0)
+        self.assertGreater(result["answer"]["completion_tokens"], 0)
+        self.assertIsNone(s.proc)
+        self.assertFalse(self.ask("/status")[1]["running"])
+        self.assertEqual(self.ask("/trials", {"number": 401, "texts": ["Hello"]})[0], 503)
+        self.ask("/stop", {})
+        self.assertEqual(self.ask("/trials", {"number": 412, "texts": ["Hello"]})[0], 423)
+
     def test_answers_and_says_it_is_the_processor(self):
         self.put("chat")
         s = self.start()

@@ -18,7 +18,7 @@ HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P0"
 SPECS={
     205:(("build a native android app","compile the offline android example"),"Unsigned API 35 APK from the reviewed HIVE offline receipt activity only. Requires the pinned local Windows SDK and JDK. No Gradle, signing, device or emulator."),
-    206:(("run an android emulator",),"No authorized AVD, attached device session or launch grant is available in this isolated job."),
+    206:(("run an android emulator",),"Trollie needs a configured Android virtual device (AVD) and permission to launch it. For a browser app without an emulator, say 'Demo of tool 188'."),
     207:(("inspect an offline apk","check android app metadata"),"Offline inspection of the approved HIVE receipt APK against the pinned native build. No signing, installation, device logs or launch."),
     208:(("package a web calculator for android","convert a web utility to an apk"),"Wrap a matching, unmodified HIVE scale page in the approved API 35 permission-free shell. Windows pinned SDK and JDK only. Unsigned and uninstalled."),
     218:(("convert a game to an android app","package a game forge apk"),"Local Game Forge grid project in the reviewed API 35 Android shell. Requires pinned Windows SDK and JDK. Unsigned. Game logic is tested separately from Android."),

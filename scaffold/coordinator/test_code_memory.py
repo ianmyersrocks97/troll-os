@@ -164,3 +164,96 @@ def test_spoken_symbol_followup_needs_a_real_match():
     assert cm.prepare(words, {}) is None
     plan = cm.prepare(words, {}, code_match=lambda name: cm._clean(name) == cm._clean("placeOrder"))
     assert plan["params"]["mode"] == "uses" and plan["params"]["term"] == "place order"
+
+
+@pytest.mark.parametrize("prompt", [
+    "Run a technology audit", "Audit this project for reusable code",
+    "Scan my folder for tools", "What libraries does this project use?",
+    "What tools can we reuse here?", "Check this repo for dependencies",
+])
+def test_technology_route(prompt, monkeypatch):
+    files = upload({"src/test.py": "import networkx", "pyproject.toml": "networkx", "secret.py": "ignore",
+                    "node_modules/x.js": "ignored", "package.json": 'token="nobody"'})
+    monkeypatch.setattr(cm, "available", lambda: False)
+    p = resolve_request(prompt, {"input_files": files})["params"]
+    assert p["mode"] == "technology" and p["count"] == 2 and p["skipped"] == 3
+    assert "100 reference operations" in cm.describe(p)
+    assert list(cm.unpack(files)) == ["src/test.py"]
+    with pytest.raises(RequestHint, match="Code folder"):
+        resolve_request(prompt, {})
+
+
+def test_audit_never_runs_sources_or_overwrites_saved_map(client, monkeypatch):
+    monkeypatch.setattr(cm, "index", lambda *a: pytest.fail("not a code map"))
+    post = "/api/comp/intent/"
+    response = client.post(post + "compose", headers=USER, json={
+        "text": "Run a technology audit", "input_files": upload({
+            "test.py": "raise RuntimeError('never run me')", "package.json": '{"dependencies":{"networkx":"2"}}'})})
+    assert response.status_code == 200, response.text
+    plan = response.json()
+    assert plan["status"] == "planned" and plan["requires_approval"]
+    assert "never run me" not in response.text
+    approved = client.post(post + "confirm", headers=USER, json={
+        "proposal_id": plan["t2_proposal"]["id"], "input_modality": "keyboard", "plan_sha256": plan["plan_sha256"]})
+    tid = approved.json()["task_id"]
+    task = _wait(client, tid)["task"]
+    assert task["state"] == "done", task
+    assert task["outputs"][0]["name"] == "HIVE_Technology_Audit_501-600.md"
+    report = client.get(post + "jobs/" + tid + "/output", headers=USER).text
+    assert "HIVE-501" in report and "HIVE-600" in report and "never run me" not in report
+    assert client.post(post + "plan", headers=USER, json={"text": "What calls checkout?"}).json()["status"] == "needs_input"
+
+
+def test_scout_named_technology(tmp_path):
+    files = upload({"pyproject.toml": "package = 'my-library'", "foo.py": "import my_library as private_name"})
+    p = resolve_request("Scout this project for my library", {"input_files": files})["params"]
+    assert p["mode"] == "technology" and p["term"] == "my library"
+    p["previous"] = None
+    state = {"prior": {}}
+    text = cm.run(p, tmp_path, lambda: False, state).read_text()
+    assert "foo.py:1" in text and "pyproject.toml:1" in text and "private_name" not in text
+    assert "update" not in state
+    assert cm.prepare("Search my project for a.*", {"input_files": files}) is None
+    with pytest.raises(InterruptedError):
+        cm.run(p, tmp_path, lambda: True, state)
+
+
+def test_zip_audit_keeps_source_ahead_of_optional_manifests(monkeypatch):
+    files = upload({"package-lock.json": "x" * (cm.scope.MAX_FILE + 1),
+                    "package.json": "x" * 98, "main.py": "x = 42"})
+    monkeypatch.setattr(cm.scope, "MAX_BYTES", 100)
+    assert cm.unpack(files, technology=True, with_counts=True) == ({"main.py": b"x = 42"}, 2)
+    with pytest.raises(RequestHint, match="technology audit"):
+        cm.prepare("Map this folder", {"input_files": upload({"package.json": "{}"})})
+
+
+def test_installed_audit_needs_confirmation_and_no_attached_project(client, monkeypatch):
+    from scaffold.scout import technology
+    calls = []
+    original = technology.installed_report
+
+    def counted(stop):
+        calls.append(True)
+        return original(stop)
+
+    monkeypatch.setattr(technology, "installed_report", counted)
+    post = "/api/comp/intent/"
+    plan = client.post(post + "plan", headers=USER, json={"text": "Audit the tools on Troll OS"}).json()
+    assert plan["status"] == "planned" and plan["requires_approval"] and not calls, plan
+    approved = client.post(post + "confirm", headers=USER, json={
+        "proposal_id": plan["t2_proposal"]["id"], "input_modality": "keyboard", "plan_sha256": plan["plan_sha256"]})
+    tid = approved.json()["task_id"]
+    task = _wait(client, tid)["task"]
+    assert task["state"] == "done" and len(calls) == 1, task
+    report = client.get(post + "jobs/" + tid + "/output", headers=USER).text
+    assert "Verified 0" in report and "HIVE-621" in report and "HIVE-720" in report
+    with pytest.raises(RequestHint, match="Remove attachments"):
+        cm.prepare("Run a technology audit on Troll OS", {"input_files": upload({"main.py":"pass"})})
+
+
+def test_only_explicit_audit_reads_selected_zip_metadata():
+    raw = upload({"a/pkg.dist-info/METADATA": "Name: scipy\nVersion: 2.3.4", "b/receipts/pass.json": '{"ok":true}',
+                  "a/main.py": "pass", "c/personal.json": "private", "b/receipts/key.json": "private",
+                  "b/receipts/s.json": 'password="private"'})
+    assert sorted(cm.unpack(raw, technology=True)) == ["a/main.py", "a/pkg.dist-info/METADATA", "b/receipts/pass.json"]
+    assert list(cm.unpack(raw)) == ["a/main.py"]

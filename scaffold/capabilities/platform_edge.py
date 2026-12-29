@@ -18,8 +18,8 @@ from .platform_base import approved, label, labels, pack, report, tag
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P0"
 
-NO_CLIENT = "No authorized Android client session or owner-approved pairing grant is attached to this job."
-NO_RUNTIME = "No approved offline Android device runtime and battery and memory telemetry are available in an isolated job."
+NO_CLIENT = "An Android client and an owner-approved pairing session are required. Trollie cannot grant pairing by voice. Keep pairing codes out of chat. To check this PC's speech support, say 'Demo of tool 611'."
+NO_RUNTIME = "Trollie needs an approved Android device runtime with battery and memory readings. To compare task locations locally, say 'Demo of tool 614'."
 
 SPECS = {
     605:(("project sensor events","build a bounded event queue"),"Process a supplied local event log with per-device watermarks and a bounded queue. No live sensor connection."),

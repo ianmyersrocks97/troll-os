@@ -64,7 +64,7 @@ def _weights(names, chat=False):
         return "onnx", [n for n in names if n == onnx or n.startswith(onnx + "_data") or n == onnx + ".data"]
     halves = [next((n for n in (f"onnx/{h}.onnx", f"{h}.onnx") if n in names), None) for h in ("encoder_model", "decoder_model")]
     if all(halves):
-        return "onnx", [n for n in names if any(n == h or n.startswith(h + "_data") for h in halves)]
+        return "onnx", [n for n in names if any(n == h or n.startswith(h + "_data") or n == h + ".data" for h in halves)]
     if parts := [n for n in names if _WEIGHTS.fullmatch(n)]:
         return "safetensors", parts
     return "", []
@@ -88,6 +88,9 @@ def listing(entry, need):
     require(form != "safetensors" or not ({"custom_code"} & set(entry.get("tags") or ())
                                           or any(n.endswith(".py") for n in names)),
             "It only runs with the makers' own program code, which Troll OS never runs.")
+    if form == "onnx" and need.check in ("handwriting", "chart"):
+        require({"encoder_model.onnx", "decoder_model.onnx"} <= {n.rpartition("/")[2] for n in weights},
+                "This reader needs a separate ONNX encoder and decoder.")
     require(need.check != "style" or not re.search(r"-(?:text|vision)(?:-|$)", entry["id"], re.I),
             "It is only half of a picture-and-text model, so it cannot compare the two.")
     require(re.fullmatch(r"[0-9a-f]{40}", str(entry.get("sha"))), "It has no exact revision to pin.")
@@ -123,7 +126,7 @@ def judge(entry, detail, need):
         library = ""   # it runs on the model service
     elif heavy > CPU_BYTES:
         library = "ONNX Runtime for the graphics card"
-    elif need.task in TEXT_TASKS and "tokenizer.json" not in {f["name"].rpartition("/")[2] for f in wanted}:
+    elif (need.task in TEXT_TASKS or need.check in ("chart", "prop", "handwriting")) and "tokenizer.json" not in {f["name"].rpartition("/")[2] for f in wanted}:
         library = "Transformers (it has no ready-made tokenizer file)"
     else:
         library = ""

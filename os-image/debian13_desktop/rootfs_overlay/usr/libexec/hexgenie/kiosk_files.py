@@ -221,9 +221,20 @@ def _source_snapshot(files, project):
     output = io.BytesIO()
     paths = set()
     remaining, skipped = 20_000, 0
+    manifests = []
+    pending = 0
+
+    def write(path, data):
+        if path.casefold() in paths:
+            raise IntentError("Choose a project with distinct source names, ignoring uppercase and lowercase.")
+        paths.add(path.casefold())
+        member = zipfile.ZipInfo(path)
+        member.create_system = 3
+        member.external_attr = 0o100600 << 16
+        archive.writestr(member, data)
 
     def collect(folder, prefix):
-        nonlocal remaining, skipped
+        nonlocal remaining, skipped, pending
         names = []
         with os.scandir(folder.fd if folder.fd is not None else folder.path) as entries:
             for entry in entries:
@@ -243,11 +254,16 @@ def _source_snapshot(files, project):
                 with _child(folder, name, _dir_stamp(st)) as child:
                     collect(child, path + "/")
                 continue
-            if (not scope.allowed_path(path) or not stat.S_ISREG(st.st_mode) or not _owned(st)
+            if (not scope.allowed_path(path, technology=True) or not stat.S_ISREG(st.st_mode) or not _owned(st)
                     or st.st_nlink != 1 or not st.st_size):
                 skipped += 1
                 continue
-            if st.st_size > scope.MAX_FILE or output.tell() + st.st_size > scope.MAX_BYTES:
+            manifest = not scope.allowed_path(path)
+            if manifest and (st.st_size > scope.MAX_FILE or pending + st.st_size > scope.MAX_BYTES
+                             or len(manifests) >= scope.MAX_FILES):
+                skipped += 1
+                continue
+            if not manifest and (st.st_size > scope.MAX_FILE or output.tell() + st.st_size > scope.MAX_BYTES):
                 raise IntentError(_PROJECT_LIMIT)
             stamp = _fingerprint(st)
             flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
@@ -260,18 +276,25 @@ def _source_snapshot(files, project):
             if not scope.safe_source(data):
                 skipped += 1
                 continue
-            if len(paths) >= scope.MAX_FILES:
-                raise IntentError(_PROJECT_LIMIT)
-            if path.casefold() in paths:
-                raise IntentError("Choose a project with distinct source names, ignoring uppercase and lowercase.")
-            paths.add(path.casefold())
-            member = zipfile.ZipInfo(path)
-            member.create_system = 3
-            member.external_attr = 0o100600 << 16
-            archive.writestr(member, data)
+            if manifest:
+                manifests.append((path, data))
+                pending += len(data)
+            else:
+                if len(paths) >= scope.MAX_FILES:
+                    raise IntentError(_PROJECT_LIMIT)
+                write(path, data)
 
     with zipfile.ZipFile(output, "w") as archive:
         collect(project, "")
+        # Source always takes priority. Budget central directory headers and the ZIP trailer.
+        size = output.tell() + 22 + sum(46 + len(m.filename.encode()) for m in archive.filelist)
+        for path, data in manifests:
+            cost = len(data) + 76 + 2 * len(path.encode())
+            if len(paths) >= scope.MAX_FILES or size + cost > scope.MAX_BYTES:
+                skipped += 1
+                continue
+            write(path, data)
+            size += cost
     if not paths:
         raise IntentError("No eligible UTF-8 source files. Choose another folder or go back to Trollie.")
     if output.tell() > scope.MAX_BYTES:

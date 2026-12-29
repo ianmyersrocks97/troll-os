@@ -167,7 +167,8 @@ def test_closed_grammar_has_no_model_imports():
 
 
 def test_no_openwakeword_weights_or_downloads():
-    src = "\n".join(p.read_text(encoding="utf-8") for p in Path(__file__).parent.glob("[!t]*.py"))
+    src = "\n".join(p.read_text(encoding="utf-8") for p in Path(__file__).parent.glob("[!t]*.py")
+                    if p.name != "kokoro_linux.py")  # its one file is approved: decisions/OWNER_2026-12-28_private_kokoro.md
     assert not re.search(r"^\s*(import|from)\s+openwakeword", src, re.M)
     assert ".onnx" not in src and ".tflite" not in src and "hf_hub_download" not in src
 

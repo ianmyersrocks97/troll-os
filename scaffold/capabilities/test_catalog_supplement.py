@@ -32,7 +32,7 @@ def test_supplement_joins_and_only_built_rows_are_ready():
     assert report["verified_count"] == len(OPERATIONS)
 
 
-def test_asking_for_an_unbuilt_row_gives_the_reason():
+def test_asking_for_a_missing_model_gives_the_reason():
     from scaffold.coordinator.operation_intent import _operation
-    with pytest.raises(ActionError, match="HIVE-718 is not ready: .*AI model"):
+    with pytest.raises(ActionError, match="HIVE-718 is unavailable. .*AI model"):
         _operation("HIVE-718", True, None, [])

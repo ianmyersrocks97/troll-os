@@ -8,6 +8,8 @@ import os
 import socket
 import threading
 
+PRIVATE_CHAT = "/usr/share/troll-os/private-chat/Nanbeige4.3-3B-Q4_K_M.gguf"
+CHAT_SHA = "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8"
 KEEPER = "/run/troll-models/keep.sock"
 NOBODY = "The keeper of the models does not answer. Everything else keeps working."
 STOP = {"text": "stop the answer", "data_class": "P0"}   # the core's own words for it (local_models/desk.py)
@@ -53,6 +55,12 @@ def now_text(got):
     if not got["models"]:
         return "You have no local model yet. Add one you already have, or ask Trollie to look for new models."
     return "No model is running now. Trollie starts one when you ask something and stops it after five quiet minutes."
+
+
+def included_chat(got):
+    return (got.get("ok") and not got["now"].get("stopped")
+            and not any(r.get("sha256") == CHAT_SHA for r in got["models"])
+            and os.path.isfile(PRIVATE_CHAT))
 
 
 def offer_text(row):
@@ -122,6 +130,11 @@ def with_models(base):
             self._models_note.set_text((note + "\n" if note else "") + now_text(got))
             for row in self._models_list.get_children():
                 row.destroy()
+            self._included = None
+            if included_chat(got):
+                self._included = self._gtk.Button(label="Set up included offline chat (Nanbeige, 2.79 GB)")
+                self._included.connect("clicked", lambda *_: self._add_model(PRIVATE_CHAT))
+                self._models_list.add(self._included)
             for model in got.get("models", ()):
                 row = self._gtk.Box(orientation=self._gtk.Orientation.HORIZONTAL, spacing=8, margin=6)
                 row.pack_start(self._gtk.Label(label=f"{model['name']}, {size(model['size'])}. {model['note']}", xalign=0, wrap=True), True, True, 0)
@@ -153,41 +166,60 @@ def with_models(base):
                         lambda got: self._show_models(got.get("said") or got.get("error", "")))
 
         def _pick_model(self):
-            box = self._gtk.FileChooserDialog(title="Choose a model file", transient_for=self.dialog, modal=True)
+            box = self._gtk.FileChooserDialog(title="Choose model files, including matching picture readers", transient_for=self.dialog, modal=True)
             box.add_button("Cancel", self._gtk.ResponseType.CANCEL)
             box.add_button("Choose", self._gtk.ResponseType.OK)
+            box.set_select_multiple(True)
             kinds = self._gtk.FileFilter()
             kinds.set_name("Models (GGUF, safetensors)")
             for ending in ("gguf", "GGUF", "safetensors"):
                 kinds.add_pattern("*." + ending)
             box.add_filter(kinds)
-            path = box.get_filename() if box.run() == self._gtk.ResponseType.OK else None
+            paths = box.get_filenames() if box.run() == self._gtk.ResponseType.OK else []
             box.destroy()
-            if path:
-                self._add_model(path)
+            if paths:
+                self._add_model(*paths)
 
-        def _add_model(self, path):
+        def _add_model(self, *paths):
             self._models_add.set_sensitive(False)
-            words = ["Reading the file"]
+            if getattr(self, "_included", None):
+                self._included.set_sensitive(False)
+            words = [""]
+            kind = None
 
             def progress(row):
                 self._idle(lambda: None if self._intent.closed.is_set() else
                            self._models_note.set_text(f"{words[0]}: {100 * row['read'] // max(1, row['of'])}%"))
 
             def offer(row):
-                words[0] = "Copying"
+                nonlocal kind
+                if paths == (PRIVATE_CHAT,) and (row.get("sha256") != CHAT_SHA or row.get("kind") != "chat"):
+                    return False
+                kind = row["kind"]
+                words[0] = words[0].replace("Reading", "Copying")
                 return self._in_window(lambda: self._sure(offer_text(row), "Copy"))
 
             def work():
-                try:
-                    with open(path, "rb") as f:
-                        return keeper({"add": os.path.basename(path)}, f, offer, progress)
-                except OSError:
-                    return {"ok": False, "error": "That file could not be opened."}
+                # Each opened file gets its own offer and explicit yes. Never
+                # start the next copy after a refusal, closed dialog or STOP.
+                for i, path in enumerate(paths):
+                    if self._intent.closed.is_set():
+                        return {"ok": False, "error": "Model import cancelled."}
+                    words[0] = f"Reading file {i + 1} of {len(paths)}"
+                    try:
+                        with open(path, "rb") as f:
+                            got = keeper({"add": os.path.basename(path)}, f, offer, progress)
+                    except OSError:
+                        got = {"ok": False, "error": "That file could not be opened."}
+                    if not got.get("ok"):
+                        prefix = f"Kept {i} of {len(paths)}. " if len(paths) > 1 else ""
+                        return {"ok": False, "error": prefix + (got.get("error") or NOBODY)}
+                return got
 
             def done(got):
                 self._models_add.set_sensitive(True)
-                self._after("The model is ready. Trollie uses the biggest one that fits.")(got)
+                single = "The model is ready." if kind == "chat" else "File saved."
+                self._after(single if len(paths) == 1 else f"Saved all {len(paths)} files.")(got)
             self._aside(work, done)
 
     return ModelsDialog

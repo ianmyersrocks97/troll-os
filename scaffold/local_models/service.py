@@ -26,16 +26,18 @@ import threading
 import time
 from pathlib import Path
 
+from scaffold.local_models import creator_tools as tools
+
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P2"
 ENGINE = "/usr/libexec/hexgenie/llama/llama-server"
 FOLDER = "/var/lib/troll-models"
 IDLE_SECONDS, LOAD_SECONDS, ANSWER_SECONDS, WAIT_SECONDS = 300, 240, 280, 60
 MAX_BODY, MAX_OUT, RAM_LEFT_MIB, MIB = 1 << 20, 768, 3072, 1 << 20   # MAX_OUT is the router's own cap; a test keeps them equal
-PATHS = {"/v1/chat/completions": "chat", "/v1/embeddings": "embed", "/v1/rerank": "rerank"}
-KEYS = {"chat": {"messages", "max_tokens", "temperature", "top_p", "stop", "response_format", "seed", "chat_template_kwargs"},
+PATHS = {"/creator/vision": "vision", "/creator/image": "image", "/v1/chat/completions": "chat", "/v1/embeddings": "embed", "/v1/rerank": "rerank"}
+KEYS = {"vision": {"messages", "max_tokens", "temperature"}, "image": {"settings"}, "chat": {"messages", "max_tokens", "temperature", "top_p", "stop", "response_format", "seed", "chat_template_kwargs"},
         "embed": {"input"}, "rerank": {"query", "documents", "top_n"}}
-WANT = {"chat": "answers", "embed": "comparing texts", "rerank": "sorting search results"}
+WANT = {"vision": "answering questions about a picture", "chat": "answers", "embed": "comparing texts", "rerank": "sorting search results"}
 STOPPED = "Everything is stopped, so the local model stays off until you clear STOP."
 ENDED = "You stopped the answer."
 OBS_CAME = "OBS opened, so I gave it the graphics card. Ask again and I will answer on the processor, which is slower."
@@ -207,12 +209,27 @@ class Service:
 
     def _start(self, row, where, device, ends, caller):
         sock = self.run / "engine.sock"
-        extra = {"chat": ["--reasoning-effort", "low", "--reasoning-budget", "256"],
+        extra = {"vision": [], "chat": ["--reasoning-effort", "low", "--reasoning-budget", "256"],
                  "embed": ["--embeddings"], "rerank": ["--rerank"]}[row["kind"]]
+        if row["kind"] == "chat" and "_trial_slots" in row:
+            # Bounded, short answers like the dedicated CPU probe on Windows.
+            extra = ["--reasoning", "off"]
+        if row["kind"] == "vision":
+            extra = ["--mmproj", row["projector"], "--reasoning", "off"]
+            if where == "processor":
+                extra.append("--no-mmproj-offload")
+        placement = ["--device", "none"]
+        if where == "card":
+            placement = ["--device", device, "-ngl", "all", "-fit", "off"]
+            if row.get("_trial_auto_fit"):
+                # Let llama.cpp select the layers, keeping the context and
+                # the graphics reserve. Do not force all layers onto the card.
+                from scaffold.v4_governance.vram_broker import WATERMARK_MIB
+                placement = ["--device", device, "--fit", "on", "--fit-target", str(WATERMARK_MIB + 512), "--fit-ctx", "4096"]
         words = [self.program, "--host", str(sock), "-m", row["file"], "--alias", row["id"], "--offline", "--no-ui", "--no-slots",
-                 "-c", "4096", "-np", "1", "--cache-ram", "0", "-lv", "1",
+                 "-c", "4096", "-np", str(row.get("_trial_slots", 1)), "--cache-ram", "0", "-lv", "1",
                  "-t", str(max(1, (os.cpu_count() or 2) // 2)), "--poll", "0",   # half the threads and no spinning: the PC stays usable
-                 *(["--device", device, "-ngl", "all", "-fit", "off"] if where == "card" else ["--device", "none"]), *extra]
+                 *placement, *extra]
         with self.lock:
             self._check(ends)
             sock.unlink(missing_ok=True)
@@ -222,7 +239,9 @@ class Service:
         until = time.monotonic() + LOAD_SECONDS
         while time.monotonic() < until and proc.poll() is None:
             if gone(caller):
-                raise ConnectionError   # it goes on loading; the next question will want it
+                if row["kind"] == "vision":
+                    self._kill()
+                raise ConnectionError   # plain chat can stay loaded for the next question
             try:
                 line = _Http(str(sock), 5)
                 line.request("GET", "/health")
@@ -251,7 +270,13 @@ class Service:
 
     def _ready(self, kind, wanted, ends, caller):
         """A running program for this kind of work. wanted: the id of one model, for the Scout's trial of a new one."""
-        rows = [r for r in models(self.folder) if (r["id"] == wanted if wanted else r.get("state") == "kept")]
+        if kind == "vision":
+            try:
+                rows = [tools.pair(models(self.folder), wanted)]
+            except ValueError as exc:
+                raise tools.Unavailable(str(exc)) from None
+        else:
+            rows = [r for r in models(self.folder) if (r["id"] == wanted if wanted else r.get("state") == "kept")]
         alive = self.proc is not None and self.proc.poll() is None and self.row["kind"] == kind and self.row["id"] in {r["id"] for r in rows}
         if alive:
             if self.where == "processor" or not (self.full is not False or self.obs()):
@@ -291,6 +316,8 @@ class Service:
         ends = self.ends
         self._check(ends)
         wanted = body.get("model") if re.fullmatch(r"[0-9a-f]{24}", str(body.get("model"))) else None
+        if kind in ("image", "vision"):
+            wanted, body = tools.request(kind, body)
         body = {k: v for k, v in body.items() if k in KEYS[kind]}
         if kind == "chat":
             most = body.get("max_tokens")
@@ -304,8 +331,11 @@ class Service:
                 raise No(503, "The local model is still busy with something else. Try again in a moment.")
         line = None
         try:
+            self._check(ends)
+            if kind == "image":
+                return tools.draw(self, wanted, body["settings"], caller, ends)
             self._ready(kind, wanted, ends, caller)
-            path = next(p for p, k in PATHS.items() if k == kind)
+            path = "/v1/chat/completions" if kind == "vision" else next(p for p, k in PATHS.items() if k == kind)
             line = _Http(str(self.run / "engine.sock"), ANSWER_SECONDS)
             line.request("POST", path, json.dumps(body), {"Content-Type": "application/json"})
             until = time.monotonic() + ANSWER_SECONDS
@@ -373,7 +403,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def _send(self, code, value):
         data = value if isinstance(value, bytes) else json.dumps(value).encode()
         self.send_response(code)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", "image/png" if self.path == "/creator/image" and code == 200 else "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Connection", "close")
         self.end_headers()
@@ -382,8 +412,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         service = self.server.service
+        if self.path == "/trials":
+            from scaffold.local_models.trials import offered
+            return self._send(200, {"numbers": offered(service)})
         if self.path == "/status":
             return self._send(200, service.status())
+        if self.path == "/creator":
+            return self._send(200, tools.inventory(models(service.folder)))
         if self.path == "/v1/models":
             return self._send(200, {"object": "list", "data": [{"id": r["id"], "object": "model", "name": r["name"], "kind": r["kind"]}
                                                                for r in models(service.folder) if r.get("state") == "kept"]})
@@ -393,7 +428,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         service = self.server.service
         try:
             length = int(self.headers.get("Content-Length") or 0)
-            if not 0 <= length <= MAX_BODY:
+            if not 0 <= length <= (tools.VISION_BYTES if self.path == "/creator/vision" else MAX_BODY):
                 raise No(413, "That is too much text for the local model.")
             body = json.loads(self.rfile.read(length) or b"{}")
             if not isinstance(body, dict):
@@ -406,12 +441,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 service.stop_word.clear()
                 service.tell()
                 return self._send(200, service.status())
+            if self.path == "/trials":
+                from scaffold.local_models.trials import Unavailable, run
+                try:
+                    return self._send(200, run(service, body, self.connection))
+                except Unavailable as exc:
+                    raise No(503, str(exc)) from None
             if self.path == "/screen":
                 service.full = body.get("full") if type(body.get("full")) is bool else None
                 return self._send(200, {})
             if self.path not in PATHS:
                 raise No(404, "There is nothing here.")
             self._send(*service.work(PATHS[self.path], body, self.connection))
+        except tools.Unavailable as exc:
+            self._send(503, {"error": {"message": str(exc)}})
         except No as exc:
             self._send(exc.args[0], {"error": {"code": exc.args[0], "message": exc.args[1]}})
         except ConnectionError:

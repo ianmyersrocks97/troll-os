@@ -138,3 +138,15 @@ def test_folder_failure_returns_to_picker_not_connection_error(context):
     context.stop["stop_generation"] += 2
     with pytest.raises(SessionChanged):
         FilesPanel._project(panel, row, "keyboard")
+
+
+def test_large_manifests_never_displace_source(context, monkeypatch):
+    root = project(context)
+    (root / "package-lock.json").write_bytes(b"x" * (code_scope.MAX_FILE + 1))
+    (root / "package.json").write_bytes(b"x" * 401)
+    monkeypatch.setattr(code_scope, "MAX_BYTES", 420)
+    row, = context.files.inputs(projects=True)
+    selected = context.files.select_project(row, "keyboard")
+    assert selected.source_count == 1 and selected.skipped == 2
+    with zipfile.ZipFile(io.BytesIO(selected.copies[0][1])) as archive:
+        assert archive.namelist() == ["src/feature.py"]

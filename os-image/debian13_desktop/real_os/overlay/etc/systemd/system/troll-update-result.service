@@ -1,6 +1,7 @@
 [Unit]
 Description=Troll OS: did the new version work
-After=troll-health.service
+# graphical.target by name too: without it the target waits for this, this for the start check, and that for the target.
+After=graphical.target troll-health.service
 ConditionPathExists=/var/lib/troll-os/update.json
 
 [Service]

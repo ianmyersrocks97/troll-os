@@ -49,6 +49,8 @@ VLOCK = Path(__file__).resolve().parent / "vendor-wheels.lock.json"
 SCULTA_CLI = "usr/libexec/hexgenie/sculta"
 SCULTA_PIN = "usr/lib/hexgenie/scaffold/creative/sculta/pins.yaml"
 SCULTA_NOTICE = "usr/share/doc/hexgenie-sculta/copyright"
+SD_DIR = "usr/libexec/hexgenie/sd/"
+SD_DOC = "usr/share/doc/troll-sd/"
 LLAMA_DIR = "usr/libexec/hexgenie/llama/"
 CBM_CLI = "usr/libexec/hexgenie/codebase-memory-mcp"
 CBM_PATHS = {
@@ -98,6 +100,36 @@ def checked_cbm(files, *, required=False):
                  revision=pin["revision"], source=pin["url"], archive_sha256=pin["sha256"],
                  sha256=pin["files"]["codebase-memory-mcp"], notice=CBM_PATHS["LICENSE"],
                  third_party=CBM_PATHS["THIRD_PARTY_NOTICES.md"])]
+
+
+def sd_paths(pin):
+    return {name: (SD_DOC if name.endswith(".txt") else SD_DIR) + name for name in pin["files"]}
+
+
+def sd_assets(cache):
+    """Only the pinned offline CLI, its libraries and notices. Exclude server and launch scripts."""
+    pin = json.loads((SCAFFOLD.parent / "pins.yaml").read_bytes())["sd_linux"]
+    path = Path(cache) / pin["archive"]
+    need(path.is_file() and not path.is_symlink() and path.stat().st_size == pin["bytes"], "invalid SD archive in HX_SD_CACHE")
+    raw = path.read_bytes()
+    need(sha256_bytes(raw) == pin["sha256"], "stable-diffusion.cpp archive digest mismatch")
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        assets = {dst: archive.read(name) for name, dst in sd_paths(pin).items()}
+    checked_sd(assets, required=True)
+    return assets
+
+
+def checked_sd(files, *, required=False):
+    found = {name for name in files if name.startswith((SD_DIR, SD_DOC))}
+    if not required and not found:
+        return []
+    pin = json.loads((SCAFFOLD.parent / "pins.yaml").read_bytes())["sd_linux"]
+    paths = sd_paths(pin)
+    need(found == set(paths.values()) and all(sha256_bytes(files[path]) == pin["files"][name] for name, path in paths.items()),
+         "missing or altered stable-diffusion.cpp file")
+    return [dict(name="stable-diffusion.cpp", executable=SD_DIR + "sd-cli", version=pin["version"], license=pin["license"],
+                 revision=pin["version"], source=pin["url"], archive_sha256=pin["sha256"], sha256=pin["files"]["sd-cli"],
+                 notice=SD_DOC + "stable-diffusion.cpp.txt")]
 
 
 def llama_paths(pin):
@@ -158,6 +190,7 @@ def sculta_assets(cache, raw_lock):
 
 def checked_engines(files):
     return checked_sculta(files) + checked_cbm(files, required=bool(os.environ.get("HX_CBM_CACHE"))) \
+        + checked_sd(files, required=bool(os.environ.get("HX_SD_CACHE"))) \
         + checked_llama(files, required=bool(os.environ.get("HX_LLAMA_CACHE")))
 
 
@@ -407,6 +440,9 @@ def entries(scaffold=SCAFFOLD, hive=HIVE_SRC, html=GENESIS_HTML, overlay=OVERLAY
     if cache := os.environ.get("HX_CBM_CACHE"):
         for path, blob in cbm_assets(cache).items():
             put(path, blob, "codebase-memory-mcp")
+    if cache := os.environ.get("HX_SD_CACHE"):
+        for path, blob in sd_assets(cache).items():
+            put(path, blob, "stable-diffusion.cpp")
     if cache := os.environ.get("HX_LLAMA_CACHE"):
         for path, blob in llama_assets(cache).items():
             put(path, blob, "llama.cpp")

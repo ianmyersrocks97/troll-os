@@ -469,3 +469,25 @@ def test_approved_status_filters_private_and_disconnected_devices(tmp_path):
     assert b["mode"]=="local summary" and b["excluded"]==1 and b["unavailable"]==["hall"]
     assert b["summary"]==[{"device":"tablet","status":"idle"}]
     assert b["actuations"]==b["external_calls"]==0
+
+
+def test_native_linux_probe_is_explicit_and_bound_to_its_observations(tmp_path, monkeypatch):
+    from . import platform_system, platform_wsl
+    monkeypatch.setattr(platform_wsl, "captured", lambda *args: pytest.fail("Must not start WSL"))
+    tool = BY_ID[231]
+    data = {"check": "linux-isolation"}
+    if sys.platform != "linux":
+        with pytest.raises(Blocked, match="Linux"):
+            tool.run(data, tmp_path)
+    original = {"root_mount_read_only": True, "job_mount_read_only": False, "coordinator_confined": True}
+    monkeypatch.setattr(platform_system, "_linux_boundary", lambda root: original)
+    with pytest.raises(Blocked):
+        tool.run(dict(data, command="uname"), tmp_path)
+    result = tool.run(data, tmp_path)
+    assert tool.verify(data, result, tmp_path)
+    assert read(tmp_path, "result.json")["linux"] == original
+    assert not tool.verify({"check": "isolated-python"}, result, tmp_path)
+    original["coordinator_confined"] = False
+    with pytest.raises(Blocked, match="not confined"):
+        tool.run(data, tmp_path)
+    assert not tool.verify(data, result, tmp_path)

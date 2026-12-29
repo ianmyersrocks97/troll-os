@@ -111,6 +111,8 @@ if [ -f /payload/owner ]; then
   step owner
   test ! -e /payload/proof
   test -d /payload/private-reranker
+  test -d /payload/dictation
+  test -d /payload/kokoro
   test -s /t/usr/share/hexgenie/local-tools.lock
   test -s /t/usr/share/troll-os/gesture-lab.html
   test -s /t/usr/share/applications/troll-gesture-lab.desktop
@@ -150,6 +152,36 @@ if [ -e /payload/private-whisper ]; then
   test -f /payload/proof || test -f /payload/owner
   test -f /t/usr/share/hexgenie/local-tools.lock
   chroot /t /usr/bin/python3 -IB /mnt/debs/install_whisper.py
+fi
+
+if [ -e /payload/kokoro ]; then
+  test -f /payload/owner
+  test -d /payload/dictation
+fi
+for path in /usr/share/hexgenie/models/kokoro-en /usr/share/hexgenie/models/faster-whisper-small.en /usr/lib/hexgenie/private-dictation; do
+  test ! -e "/t$path"
+  test ! -L "/t$path"
+done
+if [ -e /payload/dictation ]; then
+  step private-dictation
+  test -f /payload/owner
+  test ! -e /payload/proof
+  chroot /t /usr/bin/python3 -IB /mnt/debs/install_dictation.py
+fi
+
+chat=Nanbeige4.3-3B-Q4_K_M.gguf
+chat_folder=/t/usr/share/troll-os/private-chat
+test ! -e "$chat_folder" && test ! -L "$chat_folder" || exit 1
+if [ -e /payload/owner ]; then
+  step private-chat
+  test ! -e /payload/proof
+  test -f "/payload/$chat"
+  test ! -L "/payload/$chat"
+  install -d -m 0755 "$chat_folder"
+  install -m 0444 "/payload/$chat" "$chat_folder/$chat"
+  echo "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8  $chat_folder/$chat" | sha256sum -c -
+else
+  test ! -e "/payload/$chat"
 fi
 
 step nvidia

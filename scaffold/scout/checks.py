@@ -10,12 +10,15 @@ import json
 import re
 from pathlib import Path
 
+from . import specialist_cases as specialists
+
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P0"
 PASS_SHARE = .8
 MOST_SAMPLES, FEWEST_SAMPLES = 40, 5
 CLOSE = .15     # a lead smaller than this is a tie, so the answer is "not sure"
 OWNER_SAMPLES = {
+    **specialists.SAMPLES,
     "depth": "photos with points you marked from near to far",
     "style": "pictures you sorted by style, with some that fit none",
 }
@@ -119,6 +122,9 @@ def _samples(check, folder):
         rows = json.loads((folder / "cases.json").read_text(encoding="utf-8"))
         cases = []
         for i, row in enumerate(rows[:MOST_SAMPLES]):
+            if check in specialists.SAMPLES:
+                cases.append({"id": f"sample-{i + 1}", **specialists.sample(check, folder, row)})
+                continue
             image = (folder / row["image"]).resolve()
             if not image.is_relative_to(folder.resolve()) or not image.is_file():
                 raise ValueError
@@ -136,6 +142,8 @@ def _samples(check, folder):
         return []
     except (OSError, ValueError, KeyError, TypeError):
         return None
+    if check in specialists.SAMPLES and not specialists.balanced(check, cases):
+        return []
     return cases
 
 
@@ -149,7 +157,7 @@ def why_not(check, samples):
             return f"The file {Path(samples) / 'cases.json'} could not be read, so there is nothing to test it with."
         if len(cases) < FEWEST_SAMPLES:
             return (f"It can only be tested with your own examples: {OWNER_SAMPLES[check]}. "
-                    f"Put at least {FEWEST_SAMPLES} in {samples}.")
+                    f"Attach cases.json and {FEWEST_SAMPLES} to 15 files, then say try number N with my examples.")
     return ""
 
 
@@ -176,6 +184,8 @@ def _choice(scores, labels):
 
 
 def right(check, case, said):
+    if check in specialists.SAMPLES:
+        return specialists.right(check, case, said)
     if check == "punctuation":
         words = said.split()
         bare = [re.sub(r"[.,?!:;-]+$", "", w) for w in words]
@@ -194,7 +204,9 @@ def right(check, case, said):
         want = case["expect"]
         return (count["table row"], count["table column"], bool(count["table spanning cell"])) == (
             want["rows"], want["columns"], want["spanning"])
-    return all(a > b for a, b in zip(said, said[1:]))   # depth: every marked point is nearer than the next
+    points = case.get("points")
+    return (check == "depth" and isinstance(points, list) and len(said) == len(points) >= 2
+            and all(a > b for a, b in zip(said, said[1:])))
 
 
 def marked(check, cases, answers):

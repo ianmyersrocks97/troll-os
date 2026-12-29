@@ -79,9 +79,15 @@ def test_dispatch_before_creator_prose(client, words, key):
 
 def test_ambiguous_mismatched_and_blocked_requests_never_create_proposals(client):
     for text in ('read text aloud: {"voice":"test"}', "HIVE-001: make a QR code for hello",
-                 "Run an example of HIVE-273", "Do not run HIVE-001", "example of nonexistent tool"):
+                 "Do not run HIVE-001", "example of nonexistent tool"):
         response = client.post("/api/comp/intent/plan", headers=USER, json={"text":text})
         assert response.status_code == 400, (text, response.text)
+    for text in ("Run an example of HIVE-273", "Could you use my 3D printer?"):
+        response = client.post("/api/comp/intent/plan", headers=USER, json={"text":text})
+        hint = response.json()
+        assert response.status_code == 200 and hint["status"] == "needs_input"
+        assert hint["requires_approval"] is False and "t2_proposal" not in hint
+        assert "HIVE-273" in hint["why_line"] and "interlocks" in hint["why_line"]
     assert not list(client.state_dir.rglob("plans/*.json"))
 
 

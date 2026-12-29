@@ -306,7 +306,10 @@ def test_plain_words_through_the_coordinator(client, folder):  # noqa: F811
     files = [{"name": name, "b64": base64.b64encode((folder / name).read_bytes()).decode()}]
     url = "/api/comp/intent/compose"
     reply = client.post(url, headers=USER, json={"text": words, "input_files": files})
-    assert reply.status_code == 400 and "needs an AI model kept by the Model Scout" in reply.text
+    assert reply.status_code == 200 and reply.json()["status"] == "needs_input"
+    assert reply.json()["requires_approval"] is False and "t2_proposal" not in reply.json()
+    assert "needs an AI model kept by the Model Scout" in reply.json()["why_line"]
+    assert "Find a model for table structure" in reply.json()["why_line"]
     desk = connected._desk                                                 # noqa: F811 - the app's own Scout
     assert desk.root == (client.state_dir / "scout").resolve()
     desk_out, desk.out = getattr(desk, "out", None), folder.parent

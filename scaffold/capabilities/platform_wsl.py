@@ -54,7 +54,7 @@ _COMMAND = (str(_HOST), "--distribution", "hexgenie", "--user", "hexgenie", "--c
 
 def blocked_reason():
     if os.name != "nt":
-        return "The dedicated hexgenie WSL2 session requires an approved Windows host."
+        return "WSL2 needs an approved Windows host. Troll OS already runs Linux. To check the local runtime without starting Windows, say 'Check Linux isolation'."
     try:
         meta = _HOST.lstat()
         if (_HOST.resolve(strict=True) == _HOST and stat.S_ISREG(meta.st_mode)

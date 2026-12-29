@@ -17,7 +17,7 @@ from scaffold.capabilities.capture_policy import require_capture, screen_input
 from scaffold.capabilities.core import Blocked, RecoveryRequired, confined
 from scaffold.capabilities.execution import CheckFailed, deliver, execute, stopped
 from scaffold.capabilities.operations import OPERATIONS, example_requirement, get_tool, unavailable
-from scaffold.creative.design import ActionBlocked, ActionError
+from scaffold.creative.design import ActionBlocked, ActionError, RequestHint
 from .conversational import date_range, number_request, qr_payload, request_words, spoken_numbers, without_aside
 
 HANDSFREE_LEVEL = "H1"
@@ -388,6 +388,75 @@ def _demo_name(name):
     return _key(name) or _example_number(name)
 
 
+_SETUP = {
+    "docker": 189, "podman": 189, "containers": 189, "an android emulator": 206,
+    "wsl": 232, "wsl2": 232, "my 3d printer": 273, "3d printing": 273,
+    "video calls": 341, "a video meeting": 341, "going live": 345, "live streaming": 345,
+    "livestreaming": 345, "vr": 364, "my headset": 364, "online multiplayer": 366,
+    "multiplayer": 366, "pairing my phone": 612, "pairing my android": 612,
+    "offline android": 613, "offline android tasks": 613,
+    "android emulator": 206, "3d printer": 273, "video conferencing": 341,
+    "video meetings": 341, "virtual reality": 364, "android pairing": 612,
+}
+
+
+# Only complete, unambiguous requests. A live job must never silently become
+# a demo, and an attached file, command or URL cannot extend this vocabulary.
+_EXTERNAL_REQUESTS = {
+    189: r"(?:start|run|launch|fire up) (?:a |my |the )?(?:docker |podman )?container",
+    206: r"(?:start|run|launch|open|fire up) (?:an |my |the )?android emulator",
+    232: r"(?:open|start|run) (?:wsl(?: ?2)?|linux (?:on|inside) windows)",
+    273: r"(?:start|run) (?:my |the |a )?3[ -]?d print|(?:use|operate) (?:my |the |a )?3[ -]?d printer",
+    341: r"(?:join|connect to) (?:my |the |a )?(?:video call|video meeting|video conference|zoom (?:meeting|call)|google meet)",
+    345: r"(?:start|broadcast) (?:my |the |a )?live ?stream|(?:go live|start streaming) on (?:twitch|youtube|a streaming platform)",
+    364: r"(?:play|launch|start) (?:my |a )?(?:vr|virtual reality) game|play (?:in )?vr",
+    366: r"(?:join|play) (?:an |my )?online (?:multiplayer )?game|play (?:online multiplayer|multiplayer online)",
+    612: r"(?:pair|link|hook up) (?:my |an )?(?:android(?: phone| client)?|phone)(?: (?:to|with) (?:trollie|troll os))?",
+    613: r"run (?:a |an |my |the )?offline (?:android task|task on (?:my )?android(?: phone)?)",
+}
+
+
+def _external_help(words):
+    topic = re.sub(r"^(?:can i|how (?:can|do) i|what do i need to) ", "", words)
+    for number, pattern in _EXTERNAL_REQUESTS.items():
+        if re.fullmatch(pattern, topic):
+            key = f"HIVE-{number:03d}"
+            if key in OPERATIONS and (reason := unavailable(OPERATIONS[key])):
+                return f"{key} - {_rows()[key]['capability']}. {reason}"
+    return None
+
+
+def setup_help(words):
+    """A question about readiness must never become an approval prompt."""
+    from .engine_intent import _KEYWORDS
+    from scaffold.gateway import creator
+    match = re.fullmatch(r"(?:what do i need (?:for|to use)|can i use|are we set up for|"
+                         r"why (?:isn't|is not|can't i use)|is) (.{1,105}?)"
+                         r"(?: (?:ready|working|available|installed|set up))?(?: (?:here|on troll os))?", words)
+    if not match:
+        return None
+    topic = match[1]
+    for name, pattern in _KEYWORDS.items():
+        if pattern.fullmatch(topic):
+            kind, label, action = creator.ENGINES[name]
+            if reason := creator.blocked_reason(name):
+                return reason if label in reason else f"{label}. {reason}"
+            return f"{label} is available to try. {action}. You will see the plan before anything runs."
+    if topic in _SETUP:
+        key = f"HIVE-{_SETUP[topic]:03d}"
+    elif re.fullmatch(r"(?:hive|tool)[ -].+", topic):
+        key = _demo_name(topic)
+    else:
+        return None
+    if key not in OPERATIONS:
+        return None
+    tool = OPERATIONS[key]
+    caption = _rows()[key]["capability"]
+    if reason := unavailable(tool) or example_requirement(tool):
+        return f"{key} - {caption}. {reason}"
+    return f"{key} - {caption}. Ask for a demo of {key} to see the plan before running it."
+
+
 def example_help(text):
     """Read-only catalog discovery. Never prepare a proposal from a keyword match."""
     words = without_aside(request_words(text)).strip().lower().rstrip("?.!")
@@ -395,6 +464,8 @@ def example_help(text):
         return ("Try “What is six times four?” or “Sketch a purple rose”. "
                 "Say “Show me demos for photos” to find tools, or “How do I use tool number twelve?”. "
                 "Choose Add files and a code folder to try “Map this codebase”.")
+    if answer := _external_help(words) or setup_help(words):
+        return answer
     query = re.fullmatch(r"(?:(?:show me|list|find) (?:demos|examples) (?:for|about|of)|"
                          r"how (?:do|can) i use|what can you do with) (.{1,160})", words)
     if not query:
@@ -485,7 +556,7 @@ def prepare(text, body):
         if files or args:
             raise ActionError("Name an installed tool and the action to perform on these inputs.")
         return None
-    if key in ("HIVE-018", "HIVE-053", "HIVE-076", "HIVE-407", "HIVE-666", "HIVE-667", "HIVE-716", "HIVE-717") and files:
+    if key in ("HIVE-018", "HIVE-053", "HIVE-076", "HIVE-407", "HIVE-666", "HIVE-667", "HIVE-670", "HIVE-716", "HIVE-717", "HIVE-718", "HIVE-719") and files:
         if key == "HIVE-018" or screen_input(words, names, args):
             if not args or args.get("capture_consent") is not True:
                 if body.get("arguments") is not None or (sep and tail.lstrip().startswith("{")) or not args:
@@ -504,11 +575,13 @@ def _operation(key, example, args, files):
             raise ActionError(f"{key} is not ready:{flag.partition(':')[2]}")
         raise ActionError("That operation is unavailable in this installation.")
     if reason := unavailable(OPERATIONS[key]):
-        raise ActionError(f"{key} is unavailable. {reason}")
+        raise RequestHint(f"{key} is unavailable. {reason}")
     if example and (requirement := example_requirement(OPERATIONS[key])):
         raise ActionError(f"{key} example is unavailable. {requirement}")
     if key in ("HIVE-332", "HIVE-408") and files and (args or {}).get("consent") is not True:
         raise ActionError("Confirm consent before transcribing a selected recording.")
+    if key in ("HIVE-663", "HIVE-665") and not example and (args or {}).get("consent") is not True:
+        raise ActionError("Confirm consent before analyzing a selected recording.")
     row = _rows()[key]
     if not args and not example:
         if requirement := example_requirement(OPERATIONS[key]):
@@ -530,6 +603,8 @@ def describe(p):
         parts.append("Limited scope")
     # Never display free text, filenames, prompt excerpts or untrusted field values here.
     args = p["arguments"] or {}
+    if tool.number == 231 and args.get("check") == "linux-isolation":
+        parts.append("Check Linux process isolation and read-only mount flags. No WSL session.")
     if args.get("capture_consent") is True:
         parts.append("Screen capture permission confirmed")
     if tool.number == 242:
@@ -561,7 +636,7 @@ def run(params, out, stop):
                 with path.open("xb") as stream:
                     stream.write(base64.b64decode(entry["b64"], validate=True))
             data = tool.example(root) if params["example"] else params["arguments"]
-            if not params["example"] and tool.number in (18, 53, 76, 407, 666, 667, 716, 717):
+            if not params["example"] and tool.number in (18, 53, 76, 407, 666, 667, 670, 716, 717, 718, 719):
                 require_capture(data, [e["name"] for e in params["files"]])
             if not params["example"] and tool.number in (28, 40, 86):
                 from scaffold.capabilities.file_pair_language import bind

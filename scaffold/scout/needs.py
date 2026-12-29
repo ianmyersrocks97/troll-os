@@ -6,6 +6,7 @@ come from the catalog's own sentence, so nothing a user typed can reach them.
 """
 from __future__ import annotations
 
+import functools
 import json
 import os
 import re
@@ -23,7 +24,7 @@ _ADDS = re.compile(r"It would add (?P<adds>.+?)\.?$")
 # General vocabulary: how a catalog phrase is filed on the public model site, and one word to search with.
 # It names no catalog row; a phrase found nowhere here is searched by its own words alone.
 _TASKS = (   # what it does, the site's task, one search word, how a trial tests it (checks.py)
-    (r"language identification", "audio-classification", "lang", "sound"),
+    (r"language identification", "audio-classification", "lang", "language"),
     (r"sound event", "audio-classification", "audioset", "sound"),
     (r"punctuation", "token-classification", "punctuat", "punctuation"),
     (r"named-entity", "token-classification", "ner", "names"),
@@ -34,7 +35,7 @@ _TASKS = (   # what it does, the site's task, one search word, how a trial tests
     (r"table detector", "object-detection", "table", "tables"),
     (r"table structure", "object-detection", "table", "structure"),
     (r"handwriting", "image-to-text", "handwritten", "handwriting"),
-    (r"chart-to-table", "", "deplot", ""),
+    (r"chart-to-table", "", "deplot", "chart"),
     (r"question-answering", "question-answering", "", "passage"),
     (r"^text answers", "text-generation", "", ""),
     (r"rerank", "text-ranking", "", ""),
@@ -84,6 +85,45 @@ def missing(rows=None):
             found.append(_need(row["id"], row["capability"], reason["what"], adds["adds"] if adds else row["output"],
                                row["minimum_proof"]))
     return found
+
+
+# Local speech aliases only. A search always uses the catalog's own words.
+_SPOKEN = {
+    "language": ("spoken language", "language detection"),
+    "punctuation": ("punctuation", "fixing punctuation"),
+    "sound": ("sound events", "sound detection"),
+    "style": ("picture styles", "visual style"),
+    "depth": ("depth", "near and far"),
+    "names": ("names", "finding names"),
+    "sorting": ("inbox sorting", "sorting my inbox"),
+    "prop": ("finding objects", "finding props"),
+    "tables": ("finding tables", "table detection"),
+    "structure": ("table structure", "rebuilding tables"),
+    "handwriting": ("handwriting", "reading handwriting"),
+    "chart": ("reading charts", "charts"),
+    "passage": ("exact quotes", "finding answers in text"),
+}
+
+
+@functools.lru_cache(maxsize=1)
+def _specialists():
+    return {n.id: n for n in missing()}
+
+
+def search_prompt(key):
+    n = _specialists().get(key)
+    if not n:
+        return "Look for new models"
+    return "Find a model for " + _SPOKEN.get(n.check, (n.title,))[0]
+
+
+def specialist(topic):
+    """Resolve an exact catalog name, identifier or spoken alias. Never guess."""
+    words = topic.casefold()
+    matches = [n for n in _specialists().values()
+               if words in (n.title.casefold(), n.id.casefold(), n.id.lower().replace("-", " "),
+                            *_SPOKEN.get(n.check, ()))]
+    return matches[0] if len(matches) == 1 else None
 
 
 def in_use(pins=PINS):

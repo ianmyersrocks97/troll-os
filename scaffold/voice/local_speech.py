@@ -21,6 +21,8 @@ import threading
 import time
 import wave
 
+from . import private_dictation
+
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P0"
 MAX_SECONDS = 30
@@ -228,6 +230,10 @@ def _probe():
             return _WIN, None
         return None, "The installed Windows en-US speech recognizer is unavailable."
     if sys.platform == "linux":
+        # The owner decoder verifies its own immutable files in the child.
+        # A cold dpkg/FFmpeg probe for Guided must not take Dictate offline.
+        if private_dictation.present():
+            return private_dictation.ENGINE, None
         if _linux_installed():
             return _LINUX, None
         return None, "The verified Debian English speech pack is unavailable. Type your request instead."
@@ -244,7 +250,7 @@ def readiness(*, cancelled=None) -> dict:
         except (SpeechUnavailable, OSError, UnicodeError, tarfile.TarError) as exc:
             engine, reason = None, str(exc) if isinstance(exc, SpeechUnavailable) else "The speech pack cannot be verified."
         status = {"ready": engine is not None, "engine": engine, "reason": reason}
-        if engine == _LINUX:
+        if engine in (_LINUX, private_dictation.ENGINE):
             from . import creator_guide
             status["creator_guide"] = creator_guide.installed()
         if sys.platform == "linux":
@@ -305,9 +311,14 @@ def _windows_draft(pcm: bytes) -> tuple[str, bool]:
     return draft["text"], draft["review"]
 
 
-def _dictate(engine: str, pcm: bytes) -> str:
+def _dictate(engine: str, pcm: bytes, *, desktop_draft=False) -> str:
     if engine == _WIN:
         return _windows_result(pcm)
+    if engine == private_dictation.ENGINE:
+        args = ["/usr/bin/python3", "-IB", "-m", "scaffold.voice.private_dictation"]
+        if desktop_draft:
+            args.append("--desktop-draft")
+        return _run(args, pcm, timeout=private_dictation.TIMEOUT).decode("utf-8").strip()
     if engine != _LINUX:
         raise SpeechUnavailable("No local speech recognizer is available.")
     # FFmpeg's built-in offline PocketSphinx filter emits text at the end of an utterance.
@@ -420,8 +431,12 @@ def _transcribe(audio, sample_rate, guided, request_draft):
         extra = {}
         engine = backend["engine"]
         if guided:
-            if backend["engine"] not in (_LINUX, _WHISPER) or backend.get("creator_guide") is not True:
+            if (backend["engine"] not in (_LINUX, _WHISPER, private_dictation.ENGINE)
+                    or backend.get("creator_guide") is not True):
                 raise SpeechUnavailable("Guided speech is unavailable. Try Dictate or type your request.")
+            # The probe skips PocketSphinx when the owner pack is here, so Guided checks it itself.
+            if (backend["engine"] == private_dictation.ENGINE or private_dictation.present()) and not _linux_installed():
+                raise SpeechUnavailable("The Guided speech pack could not be verified. Try Dictate.")
             engine = _LINUX
             text, loopback = _guided(pcm, desktop=guided == "desktop")
             review = True
@@ -439,13 +454,15 @@ def _transcribe(audio, sample_rate, guided, request_draft):
                     text = whisper_local.listen(pcm, _run)
                 except SpeechUnavailable:  # it failed. A ValueError is an answer: there were no clear words.
                     if "creator_guide" not in backend:
-                        raise  # PocketSphinx is not here either
-                    engine, extra["listener_note"] = _LINUX, "Whisper stopped working on this recording."
+                        raise  # no other listener is here either
+                    engine = private_dictation.ENGINE if private_dictation.present() else _LINUX
+                    extra["listener_note"] = "Whisper stopped working on this recording."
             elif "listener_note" in backend:
                 extra["listener_note"] = backend["listener_note"]
             if text is None:
-                text = _dictate(engine, pcm)
-            if request_draft and engine == _WHISPER:
+                text = (_dictate(engine, pcm, desktop_draft=request_draft) if engine == private_dictation.ENGINE
+                        else _dictate(engine, pcm))
+            if engine == private_dictation.ENGINE or request_draft and engine == _WHISPER:
                 review = True
             if request_draft and engine == _LINUX:
                 review = True

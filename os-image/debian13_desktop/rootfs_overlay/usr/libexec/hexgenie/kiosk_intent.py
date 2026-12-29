@@ -25,6 +25,8 @@ from kiosk_shortcuts import SECONDS as SHORTCUT_SECONDS, Shortcuts
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}")
 _LIMIT = 1 << 20
 _SPEECH = "/api/voice/utterance"
+# The native client runs without the core package. Test this wire name against the worker.
+_PRIVATE_ENGINE = "whisper-small.en-cpu"
 _COMPOSE = "/api/comp/intent/compose"
 _RELEASE = "/api/system/clear-stop"
 _CHANGED = "The active profile or session changed. Reopen Trollie."
@@ -171,6 +173,8 @@ class NativeIntent:
 
     def __init__(self):
         self.closed = threading.Event()
+        self._speech_lock = threading.Lock()
+        self._speech_socket = None
         self.shortcuts = Shortcuts()
         self._store = TokenStore(READY_FILE)
         self._token = None
@@ -184,6 +188,12 @@ class NativeIntent:
 
     def close(self):
         self.closed.set()
+        with self._speech_lock:
+            if self._speech_socket is not None:
+                try:
+                    self._speech_socket.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
         self.shortcuts.clear()
         self._review = None
         self._pending = None
@@ -217,8 +227,18 @@ class NativeIntent:
             if len(data) > {_SPEECH: 700000, _COMPOSE: 44 << 20}.get(path, 8192):
                 raise IntentError("Shorten the request to fit the local planner.")
             headers["Content-Type"] = "application/json"
-        conn = UnixHTTPConnection(COORD_SOCK, timeout=45 if path == _SPEECH else 600 if path == "/api/comp/intent/plan" else 30 if body else 5)  # a big local model first has to load
+        conn = UnixHTTPConnection(COORD_SOCK, timeout=210 if path == _SPEECH else 600 if path == "/api/comp/intent/plan" else 30 if body else 5)  # a big local model first has to load
+        speech_socket = None
         try:
+            if path == _SPEECH:
+                # Connect before registering so a concurrent close never misses a live socket.
+                conn.connect()
+                with self._speech_lock:
+                    if self.closed.is_set():
+                        raise SessionChanged(_CHANGED)
+                    if self._speech_socket is not None:
+                        raise CaptureError("Dictation is busy. Wait for the current draft or close it.")
+                    self._speech_socket = speech_socket = conn.sock
             conn.request("POST" if body is not None else "GET", path, body=data, headers=headers)
             resp = conn.getresponse()
             if resp.status in (401, 403, 409):
@@ -234,11 +254,15 @@ class NativeIntent:
             if path == "/api/comp/intent/plan" and resp.status == 400 and body and "parent_task_id" in body:
                 raise ChangeDeclined("Describe one change, or choose Start fresh for a new request.")
             if path == _SPEECH and resp.status in (400, 503):
+                raw = resp.read(4096)
+                if resp.status == 503 and b"recognizer is busy" in raw:
+                    raise CaptureError("Dictation is busy. Wait for the current draft or close it.")
                 try:  # the core's own fixed words, such as "I didn't hear any words."
-                    why = draft(json.loads(resp.read(4096))["detail"])
+                    why = draft(json.loads(raw)["detail"])
                 except (ValueError, KeyError, TypeError, IntentError):
                     why = None
-                raise CaptureError(why or "I couldn't get a clear transcript. Try again or type your request.")
+                raise CaptureError(why or ("Offline dictation is unavailable. Check the voice pack or type your request."
+                                           if resp.status == 503 else "I couldn't get a clear transcript. Try again or type your request."))
             if resp.status != 200:
                 raise IntentError(f"Trollie could not complete the request (HTTP {resp.status}). Check your tasks.")
             # The signed-in task index can contain hundreds of private, metadata-only rows.
@@ -251,6 +275,10 @@ class NativeIntent:
                 raise IntentError("The local reply is incomplete. Check your tasks.")
             return row
         finally:
+            if path == _SPEECH:
+                with self._speech_lock:
+                    if self._speech_socket is speech_socket:
+                        self._speech_socket = None
             conn.close()
 
     def check(self):
@@ -447,6 +475,12 @@ class NativeIntent:
                 label = "Stock voice test." if result.get("stock_loopback") is True else "Guided guess."
                 return draft(result.get("text")), label + " Check the words and numbers before choosing Review plan."
             who = listener(result, len(pcm))
+            if _PRIVATE_ENGINE in (status.get("engine"), result.get("engine")):
+                # It also steps in when the first listener fails, and then the status still names that one.
+                if (result.get("engine") != _PRIVATE_ENGINE or status.get("engine") not in (_PRIVATE_ENGINE, "whisper-base.en")
+                        or result.get("review_before_plan") is not True):
+                    raise CaptureError("The offline English draft could not be verified.")
+                return draft(result.get("text")), who + "Offline English draft. Check names and numbers, then choose Review plan."
             if (status.get("creator_guide") is True and result.get("review_before_plan") is True
                     and result.get("engine") == "debian-pocketsphinx-en-us" and result.get("suggested_text")):
                 heard = draft(result.get("text"))
@@ -569,7 +603,8 @@ class NativeIntent:
         from http.client import HTTPException
         try:
             report = Result.parse(task, self._profile)
-            if report.name != "code-map.txt" or report.size > 2 << 20:
+            audit = report.name in ("HIVE_Technology_Audit_501-600.md", "technology-search.md")
+            if (not audit and report.name != "code-map.txt") or report.size > 2 << 20:
                 return result
             self.check()
             raw = _download(self, report)
@@ -580,7 +615,7 @@ class NativeIntent:
             self.check()
             return result
         self.check()
-        if not lines or not lines[0].startswith(("Code map   /", "The saved code map was cleared.")):
+        if not lines or (not audit and not lines[0].startswith(("Code map   /", "The saved code map was cleared."))):
             return result
         excerpt = "\n".join(lines[:9])
         if len(lines) > 9 or len(excerpt) > 1100:

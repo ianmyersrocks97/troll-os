@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import struct
 
@@ -66,17 +67,19 @@ def _gguf(f):
     for _ in range(count):
         key = r.text()
         meta[key] = r.value(r.number("I"), not key.startswith("tokenizer."))
-    far = 0
+    far = parameters = 0
     for _ in range(tensors):
         r.text()
         dims = r.number("I")
         if dims > 8:
             raise BadModel("This model file is damaged or not complete.")
-        r.take(8 * dims + 4)
+        shape = struct.unpack(f"<{dims}Q", r.take(8 * dims))
+        parameters += math.prod(shape) if shape else 0
+        r.take(4)
         far = max(far, r.number("Q"))
     if tensors and r.seen + far >= r.size:   # the last piece starts after the end: a cut-off copy
         raise BadModel("This model file is damaged or not complete.")
-    return meta, tensors
+    return meta, tensors, parameters
 
 
 def _most(value):
@@ -84,7 +87,7 @@ def _most(value):
 
 
 def _about_gguf(f, size):
-    meta, tensors = _gguf(f)
+    meta, tensors, parameters = _gguf(f)
     arch = str(meta.get("general.architecture") or "")
     get = lambda name: meta.get(f"{arch}.{name}")  # noqa: E731
     pooling = get("pooling_type")
@@ -103,7 +106,9 @@ def _about_gguf(f, size):
     heads = _most(get("attention.head_count")) or 1
     head = get("attention.key_length") or _most(get("embedding_length")) // heads
     kv = 2 * 2 * _most(get("block_count")) * CTX * (_most(get("attention.head_count_kv")) or heads) * head
-    return {"kind": kind, "format": "gguf", "title": str(meta.get("general.name") or "")[:120], "arch": arch[:40],
+    experts = get("expert_count")
+    return {"parameters": parameters, "experts": experts if type(experts) is int and experts > 0 else 0,
+            "kind": kind, "format": "gguf", "title": str(meta.get("general.name") or "")[:120], "arch": arch[:40],
             # Weights, the conversation's memory at 16 bits, and 600 MiB of working space. After the first load the
             # service uses the size it measured instead.
             "need_mib": (size + kv) // MIB + 600}
