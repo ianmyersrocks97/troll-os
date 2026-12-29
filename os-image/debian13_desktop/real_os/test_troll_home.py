@@ -600,6 +600,29 @@ class Verdict(unittest.TestCase):
                              ("wifi_helper_wakes_up", {"wifi": "wifi:unavailable"}), ("helpers_start_when_asked", {"on_call": {"a": [0, "active"]}})):
             self.assertEqual(failed({**good, **change}), [name])
 
+    def test_added_lanes_verdict(self):
+        from build import lanes_checks
+        window = [{"title": "Ask Trollie", "has-focus": True}]
+        said = {"code": 0, "says": {"pass": True}}
+        up = {"health": {"pass": True, "slot": "A", "checks": {}}, "timed_out": False, "colours": 99}
+        good = [{**up, "proof": p} for p in ({"pictures": dict.fromkeys("abcde", window), "senses": said, "models": said},
+                                             {"apps": said, "left_offline": {"code": 0, "says": {"left_offline": "PASS"}}}, {"after_restart": said})]
+        failed = lambda runs: [k for k, v in lanes_checks(runs, True).items() if not v and k != "healthy_every_time"]
+        self.assertEqual(failed(good), [])
+        self.assertEqual(len(failed([{**up, "proof": None}] * 3)), 6)
+        for at, part, name in ((0, "senses", "camera"), (0, "models", "models"), (1, "apps", "apps"), (2, "after_restart", "still_offline_after_restart")):
+            for bad in ({"code": "time", "says": None}, {"code": 0, "says": None}, {"code": 1, "says": {"pass": False}}):
+                runs = copy.deepcopy(good); runs[at]["proof"][part] = bad
+                self.assertEqual(failed(runs), [name])
+
+    def test_every_page_button_has_its_own_key(self):
+        """Two buttons with the same letter: GTK opens neither, Alt and the letter only moves between them."""
+        here = Path(__file__).parent / "overlay/usr/libexec/hexgenie"
+        labels = [m for f in ("troll-home.py", "troll_models_ui.py", "troll_safety_ui.py", "troll_senses.py")
+                  for m in re.findall(r'button = Gtk\.Button\(label="([^"]*_[^"]*)"', (here / f).read_text("utf8"))]
+        letters = [x[x.index("_") + 1].lower() for x in labels]
+        self.assertEqual(sorted(letters), ["a", "c", "m", "s"])
+
     def test_only_a_try_that_ran_counts_as_a_refusal(self):
         from build import refused, worked
         self.assertTrue(refused(tried(1, "Permission denied"), (1,), "Permission denied"))

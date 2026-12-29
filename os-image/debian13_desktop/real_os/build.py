@@ -7,6 +7,7 @@
   python3 build.py prove power-cut   # power lost while storage is made and while the second slot is filled
   python3 build.py prove two-drives  # a Troll OS USB drive and a Troll OS NVMe drive in one PC, each started twice
   python3 build.py prove slots       # slot A is marked unusable; the power goes while B repairs it, and again before B is approved
+  python3 build.py prove lanes [download]   # Trollie's pages, camera, models, apps, Offline Switch, drives; download adds OBS from Flathub
   python3 build.py prove welcome     # needs a real image (no --proof): nobody has an account, the welcome screens open
   python3 build.py prove account     # needs a real image: make an account on the welcome screens, restart, log in again
 
@@ -578,7 +579,7 @@ def answer(mon, log, asked, answers):
     return len(first)
 
 
-def start(name, target, other, bus="nvme", answers=LOCK, cut=None, smbios=None, welcome=False, **drives):
+def start(name, target, other, bus="nvme", answers=LOCK, cut=None, smbios=None, welcome=False, limit=3000, **drives):
     """One start of the pretend PC. answers: what to type at each first-start question. cut: (line, seconds) pulls the plug."""
     screen = WORK / f"{name}.ppm"
     screen.unlink(missing_ok=True)
@@ -586,7 +587,7 @@ def start(name, target, other, bus="nvme", answers=LOCK, cut=None, smbios=None, 
     p, serial, mon = turn_on(name, target, other, bus, cut, smbios, **drives)
     shot, shot_at, picture_after, pressed, asked, was_cut, full, kept = False, 0, None, 0, 0, False, False, 0
     log = ""
-    while p.poll() is None and time.monotonic() - t < 3000:
+    while p.poll() is None and time.monotonic() - t < limit:
         time.sleep(1 if cut else 3)
         log = serial.read_text("utf8", "replace") if serial.exists() else ""
         if shutil.disk_usage("/mnt/d").free < 5e9:
@@ -955,13 +956,25 @@ def welcome_checks(r, unchanged):
             "second_slot_filled": (r["spare"] or {}).get("pass") is True, "windows_drive_unchanged": unchanged}
 
 
+def lanes_checks(runs, unchanged):
+    P = [r["proof"] or {} for r in runs]
+    own = lambda d, k: (d.get(k) or {}).get("code") == 0 and ((d[k].get("says") or {}).get("pass") is True or k == "left_offline")
+    seen = P[0].get("pictures") or {}
+    return {
+        "healthy_every_time": all(healthy(r) for r in runs),
+        "trollies_pages_open": len(seen) == 5 and all(any(w.get("has-focus") and w.get("title") == "Ask Trollie" for w in rows or []) for rows in seen.values()),
+        "camera": own(P[0], "senses"), "models": own(P[0], "models"), "apps": own(P[1], "apps"), "left_offline": own(P[1], "left_offline"),
+        "still_offline_after_restart": own(P[2], "after_restart"), "other_drive_unchanged": unchanged,
+    }
+
+
 def report(name, checks, runs, **more):
     (WORK / f"{name}-result.json").write_text(json.dumps(dict(checks=checks, runs=runs, **more), indent=1))
     print(json.dumps(checks, indent=1)); print(json.dumps(runs, indent=1)[:14000])
     return 0 if all(checks.values()) else 1
 
 
-def prove(what):
+def prove(what, download=False):
     os.environ.setdefault("HX_BUILD_SLOT", "")
     kvm_runner.WORK = WORK
     fw = kvm_runner.firmware_files()
@@ -979,6 +992,11 @@ def prove(what):
             runs = [start("cut1", target, other, cut=("HX_TROLL_FIRST:formatting", 0.1)),
                     start("cut2", target, other, cut=("HX_TROLL_SPARE_START:", 5)), start("cut3", target, other)]
             checks = cut_checks(runs, same())
+        elif what == "lanes":
+            runs = [start("lanes1", target, other, answers=OPEN, smbios="troll-lanes-one"),
+                    start("lanes2", target, other, answers=OPEN, smbios="troll-lanes-two" + " troll-download" * download, limit=7000),
+                    start("lanes3", target, other, answers=OPEN, smbios="troll-lanes-three")]
+            checks = lanes_checks(runs, same())
         elif what == "two-drives":
             nvme = installed(size, name="target2")
             drives = [(target, "usb", "TROLLUSB"), (nvme, "nvme", "TROLLNVME")]
@@ -1062,4 +1080,6 @@ if __name__ == "__main__":
         sys.exit(prove("boot"))
     if sys.argv[1:2] == ["prove"] and sys.argv[2:] in (["usb"], ["power-cut"], ["two-drives"], ["slots"], ["welcome"], ["account"]):
         sys.exit(prove(sys.argv[2]))
+    if sys.argv[1:3] == ["prove", "lanes"] and sys.argv[3:] in ([], ["download"]):
+        sys.exit(prove("lanes", sys.argv[3:] == ["download"]))
     raise SystemExit(__doc__)
