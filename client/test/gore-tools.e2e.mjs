@@ -25,6 +25,8 @@ try {
     await page.goto(target.href,{waitUntil:'domcontentloaded',timeout:180_000})
     await page.waitForFunction(()=>window.ready||window.failed,null,{timeout:150_000})
     await page.waitForFunction(()=>window.dev?.level==='base' && dev.stage.post.look.uWarp.value<.001)
+    // A live room opens where the player last stood. Use the standard spot.
+    await page.evaluate(()=>dev.player.put(null));await page.waitForTimeout(800)
     const run=result.runs[touch?'touch':'mouse']={}
     const panel=page.locator('#fx-panel'), button=key=>panel.locator('[data-gore="'+key+'"]')
     const status=()=>page.evaluate(()=>dev.gore.status)
