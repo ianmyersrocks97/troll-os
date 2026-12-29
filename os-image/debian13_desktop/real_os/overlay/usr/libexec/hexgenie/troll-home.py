@@ -3,7 +3,7 @@
 
 This is the kiosk itself: hexgenie-kiosk.py and every kiosk_*.py module, unchanged. Only four things differ here:
 its flag, state and proof files live in the person's own runtime folder, its Downloads are the person's,
-the Ask Trollie window has an Apps page, and a yes to a model download is also told to the download service.
+the Ask Trollie window has an Apps page and a Models page (troll_models_ui.py), and a yes to a model download is also told to the download service.
 """
 import glob
 import importlib.util
@@ -211,7 +211,8 @@ def main():
     kiosk = load_kiosk(run, os.path.expanduser("~"), runtime)
     from kiosk_intent import NativeIntent
     NativeIntent.confirm = tell_scout(NativeIntent.confirm)
-    kiosk.IntentDialog = with_apps(kiosk.IntentDialog, runtime + "/troll-open.sock")
+    from troll_models_ui import with_models
+    kiosk.IntentDialog = with_models(with_apps(kiosk.IntentDialog, runtime + "/troll-open.sock"))
     build = kiosk.build
 
     def build_here(*args, **kw):

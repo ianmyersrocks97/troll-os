@@ -361,6 +361,8 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 return studio_plan(recipe, binding), spec
             if previous:
                 raise ActionError("Describe a change to the selected tool or start a new request.")
+            if not custom and ctx.get("models") and (said := ctx["models"].talk(text, ctx["get_intent_router"](), body.get("data_class"))):
+                return {"status": "needs_input", "requires_approval": False, **said}, {}
             bindings = []
             planned = get_planner().plan(text, data_class=body.get("data_class"),
                                          confidence=float(body.get("confidence", 1.0)),

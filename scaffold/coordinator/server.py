@@ -3160,8 +3160,26 @@ def create_app(
                                                       "detail": "STOP shutdown was incomplete"},
                             headers={"Cache-Control": "no-store"})
 
+    from scaffold.local_models.desk import from_environment as _local_models
+    local_models = _local_models()   # Troll OS on a real PC: its own model service. None elsewhere: LM Studio, as before
+
+    def _release_local_models(start_stop_epoch: int) -> None:
+        """STOP was cleared, so the model service may work again. If that fails it stays off, which is safe."""
+        if local_models and _current_stop_epoch() == start_stop_epoch:
+            try:
+                local_models.clear()
+                if _in_flight_stops() > 0 or _current_stop_epoch() != start_stop_epoch:   # a newer STOP met this on the way
+                    local_models.stop()
+            except Exception as exc:  # noqa: BLE001
+                logging.getLogger(__name__).warning("model service still stopped: %s", type(exc).__name__)
+
     def _complete_stop_stages(reason: str, *, pause_tasks: bool = True) -> dict[str, Any]:
         pause_errs: list[str] = []
+        if local_models:   # first: an answer ends at once and the graphics card is free
+            try:
+                local_models.stop()
+            except Exception as exc:
+                pause_errs.append(f"local_models: {type(exc).__name__}: {exc}")
         sensor_errs: list[str] = []
         vault_errs: list[str] = []
         paused: list[str] = []
@@ -4155,6 +4173,7 @@ def create_app(
                 raise HTTPException(403, "Only the user can release Stop.") from None
             except OSError:
                 raise HTTPException(503, "Could not verify release. Stop remains active.") from None
+            await asyncio.to_thread(_release_local_models, start_stop_epoch)
             hub.publish({"type": "override", "kind": "clear_stop", "control_state": cs})
             return {"ok": True, "stop_latched": cs["stop_latched"], "control_state": cs, "safe_mode": sm_res}
         raw_grant = body.get("grant_envelope")
@@ -4413,6 +4432,7 @@ def create_app(
                     headers={"Cache-Control": "no-store"},
                 )
             sm.clear_retry_drains()
+            await asyncio.to_thread(_release_local_models, start_stop_epoch)
             hub.publish({"type": "override", "kind": "clear_stop", "control_state": cs})
             return {"ok": True, "stop_latched": cs["stop_latched"], "control_state": cs, "safe_mode": sm_res}
 
@@ -6401,7 +6421,8 @@ def create_app(
                 _lazy["router"] = DirectRouter(
                     ledger=_get_v4_ledger(),
                     profile_boundaries=_active_profile_boundaries(),
-                    resolve_local=_v4_local_choice,
+                    resolve_local=local_models.choice if local_models else _v4_local_choice,
+                    **({"transport": local_models.transport(), "timeout_s": 600.0} if local_models else {}),
                     respect_voice_priority=True,
                     confidence_threshold=lambda: tuner.value(self_tune.CUTOFF),
                     on_why=tuner.note_answer,
@@ -6413,6 +6434,7 @@ def create_app(
                         )
                     },
                 )
+                _lazy["router"].explain = local_models.explain if local_models else None
             return _lazy["router"]
 
     _PANTRY_ALIASES: dict[str, tuple[str, float]] = {
@@ -10275,6 +10297,7 @@ def create_app(
         "get_intent_router": _get_v4_router,
         "tuner": tuner,
         "scout": scout,
+        "models": local_models,
         "passphrase": passphrase,
         "recovery_code": recovery_code,
     }))

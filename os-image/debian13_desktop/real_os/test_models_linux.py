@@ -23,7 +23,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parents[2])]
+sys.path[:0] = [str(HERE / "proof/usr/libexec/hexgenie/test"), str(HERE.parents[2])]
 PROGRAM = os.environ.get("HX_LLAMA_SERVER", "")
 if sys.platform != "linux" or not os.access(PROGRAM, os.X_OK):
     raise unittest.SkipTest("needs Linux and HX_LLAMA_SERVER") if __name__ != "__main__" else SystemExit("needs Linux and HX_LLAMA_SERVER")
@@ -409,6 +409,74 @@ class Whole(unittest.TestCase):
         self.assertTrue(self.tell({"drop": name})[0]["ok"])
         mine = self.put("embed")
         self.assertIn("only you", self.tell({"drop": mine})[0]["error"])
+
+    @unittest.skipUnless(os.environ.get("HX_MODELS_PAGE"), "needs GTK 3 and a display; HX_MODELS_PAGE=picture.png")
+    def test_the_models_page(self):
+        """The real page in real GTK, with the real keeper behind it: pick, yes, listed, removed."""
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import GLib, Gtk
+        sys.path.insert(0, str(HERE / "overlay/usr/libexec/hexgenie"))
+        import troll_models_ui as ui
+        self.keeper()
+        said = []
+
+        class Ask:   # what the page uses of the Ask Trollie window
+            def __init__(self, Gtk, GLib, parent, *rest):
+                self._gtk, self._idle, self._stack = Gtk, GLib.idle_add, Gtk.Stack()
+                self._profiles, bar = Gtk.Button(label="Profiles"), Gtk.Box()
+                bar.pack_end(self._profiles, False, False, 0)
+                ask = Gtk.Box()
+                ask.pack_start(bar, True, True, 0)
+                self._stack.add_named(ask, "ask")
+                self.dialog = Gtk.OffscreenWindow()
+                self.dialog.set_default_size(640, 380)
+                self.dialog.add(self._stack)
+                self.dialog.show_all()
+
+                class Intent:
+                    closed = threading.Event()
+
+                    @staticmethod
+                    def _exchange(path, body):
+                        said.append((path, body["text"]))
+                        return {"why_line": "I stopped the local model and gave its memory back."}
+                self._intent = Intent
+
+        def wait(good):
+            until = time.monotonic() + 30
+            while not good() and time.monotonic() < until:
+                Gtk.main_iteration_do(False)
+                time.sleep(0.005)
+            self.assertTrue(good(), page._models_note.get_text())
+        note = lambda words: lambda: words in page._models_note.get_text()  # noqa: E731
+        with patch.object(ui.keeper, "__defaults__", (*ui.keeper.__defaults__[:-1], str(self.t / "keep.sock"))):
+            page = ui.with_models(Ask)(Gtk, GLib, None)
+            page._show_models()
+            wait(note("no local model yet"))
+            asked = []
+            page._sure = lambda text, yes: bool(asked.append(text)) or len(asked) > 1
+            shutil.copy(self.made / "slow.gguf", self.t / "My Model.gguf")
+            page._add_model(str(self.t / "My Model.gguf"))
+            wait(note("Nothing was copied"))
+            page._add_model(str(self.t / "My Model.gguf"))
+            wait(note("The model is ready"))
+            self.assertIn("My Model\n322 MB (337,755,040 bytes)\nSHA-256 ", asked[1])
+            wait(lambda: len(page._models_list.get_children()) == 1)
+            page._stop_model()
+            wait(note("gave its memory back"))
+            self.assertEqual(said, [("/api/comp/intent/plan", "stop the answer")])
+            (self.t / "run/status.json").write_text(json.dumps({"running": True, "stopped": False, "model": "My Model", "where": "processor", "card": "",
+                                                                "why": "It runs on the processor because OBS has the graphics card. That is slower."}))
+            page._show_models()
+            wait(note("In use: My Model, on the processor"))
+            for _ in range(200):
+                Gtk.main_iteration_do(False)
+            page.dialog.get_pixbuf().savev(os.environ["HX_MODELS_PAGE"], "png", [], [])
+            page._remove_model({"id": next((self.t / "models").glob("*.json")).stem, "name": "My Model", "size": 9})
+            wait(note("My Model is removed"))
+            page._add_model("/dev/null/x")
+            wait(note("could not be opened"))
 
     def test_two_real_processes_with_socket_activation(self):
         """The unit's own command, with a listening socket as descriptor 3, killed hard and started again."""

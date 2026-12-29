@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import troll_owner
 
 GRANTS = (("/run/hexgenie", "--x"), ("/var/lib/hexgenie", "--x"), ("/run/hexgenie/coordinator.json", "r--"),
-          ("/run/troll-scout/door.sock", "rw-"))
+          ("/run/troll-scout/door.sock", "rw-"), ("/run/troll-models/keep.sock", "rw-"))
 
 
 def ask(*argv):
