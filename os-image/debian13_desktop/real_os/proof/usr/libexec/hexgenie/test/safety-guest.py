@@ -267,7 +267,7 @@ def stop_b():
     R["download_door_shut"] = not active("troll-scout.socket")
     R["power_loss_noticed"] = "power-lost:power" in kinds()
     sh(f"id {OTHER} || useradd -p '*' -M -d /nonexistent -s /bin/sh {OTHER}")
-    permit = "permit " + str(safe.ask_stop("state").get("id"))     # what only the helper may say, after the password
+    permit = f"permit {safe.ask_stop('state').get('id')} {safe.seat().get('Id')}"     # what only the helper may say, after the password
     R["other_account"] = tell("/run/troll-stop/sock", permit, OTHER)
     R["owner_without_password"] = tell("/run/troll-stop/sock", permit)
     R["old_word"] = tell("/run/troll-stop/sock", "clear")
