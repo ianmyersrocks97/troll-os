@@ -11,6 +11,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import types
 import unittest
@@ -43,7 +44,8 @@ class Folder(unittest.TestCase):
         t = tempfile.TemporaryDirectory(prefix="hx-lane-s-")
         self.addCleanup(t.cleanup)
         self.dir = Path(t.name)
-        for p in (mock.patch.object(safe, "tell", lambda line: None), mock.patch.object(os, "fsync")):
+        for p in (mock.patch.object(safe, "tell", lambda line: None), mock.patch.object(os, "fsync"), mock.patch.object(os, "sync"),
+                  mock.patch.object(safe, "LOCKS", self.dir / "locks", create=True)):
             p.start(); self.addCleanup(p.stop)
 
     def patch(self, thing, **new):
@@ -142,6 +144,11 @@ class Sleep(Folder):
         self.assertEqual(pressed, [1])
         ran.clear(); sleep.after()
         self.assertIn("troll-ai.target", ran[0])
+        pressed = []
+        self.patch(safe, run=lambda *a, **k: (124, "took too long"))
+        self.patch(sleep, working=lambda: False)
+        sleep.before(lambda: pressed.append(1))
+        self.assertEqual(pressed, [1], "work that did not end would go on after the sleep")
         self.patch(safe, stopped=lambda: True)
         ran.clear(); sleep.after()
         self.assertEqual(ran, [])
@@ -156,6 +163,7 @@ class Help(Folder):
             self.ran.append([str(x) for x in a])
             return self.answers.get(a[0], (0, ""))
         self.patch(safe, run=run, stopped=lambda: False, NOTICES=self.dir / "notices")
+        self.patch(safe, LOCKS=self.dir / "locks")
         self.patch(help_, STATE=self.dir / "help.json", ISSUE=self.dir / "issue.d/h.issue", OFFLINE=self.dir / "offline")
         self.answers["systemctl"] = (3, "inactive")
         self.uid = os.getuid()
@@ -190,6 +198,54 @@ class Help(Folder):
         with self.assertRaises(help_.No):
             help_.on(self.uid, 1)
         self.assertFalse(help_.STATE.exists() or help_.ISSUE.exists())
+
+    def test_switched_on_twice_at_once(self):
+        """The second start fails because the first one runs. What says that help is on stays."""
+        real, both, on = safe.run, threading.Barrier(2), []
+        def run(*a, **k):
+            if a[0] == "systemctl":
+                return (0, "active") if on else (3, "inactive")
+            if a[0] == "systemd-run":
+                if on:
+                    return 1, "exists already"
+                on.append(1)
+            if a[0] == "runuser":
+                try:
+                    both.wait(1)                       # without a lock both have looked by now, and both saw that it is off
+                except threading.BrokenBarrierError:
+                    pass
+            return 0, ""
+        self.patch(safe, run=run)
+        said = []
+        def one():
+            try:
+                said.append(help_.on(self.uid, 1))
+            except help_.No as exc:
+                said.append(str(exc))
+        todo = [threading.Thread(target=one) for _ in "ab"]
+        [t.start() for t in todo]; [t.join() for t in todo]
+        self.assertEqual(sum(isinstance(s, int) for s in said), 1, said)
+        self.assertTrue(help_.STATE.exists() and help_.ISSUE.exists() and (self.dir / "notices/help.json").exists(), "it is on and nothing says so")
+
+    def test_never_says_off_while_it_may_be_on(self):
+        help_.on(self.uid, 1)
+        for answer in ((0, "active"), (0, "deactivating"), (124, "took too long")):
+            self.answers["systemctl"] = answer
+            with self.subTest(answer):
+                with self.assertRaisesRegex(help_.No, "could not be switched off"):
+                    help_.off()
+                help_.tidy()
+                self.assertTrue(help_.STATE.exists() and help_.ISSUE.exists())
+        self.answers["systemctl"] = (3, "inactive")
+        help_.tidy()
+        self.assertFalse(help_.STATE.exists() or help_.ISSUE.exists())
+
+    def test_never_on_without_saying_so(self):
+        self.patch(help_, ISSUE=Path("/proc/nothing-here/h.issue"))
+        with self.assertRaises(help_.No):
+            help_.on(self.uid, 1)
+        self.assertIn(["systemctl", "stop", help_.UNIT], self.ran)
+        self.assertFalse(help_.STATE.exists())
 
     def test_finds_t3_and_ends_it_when_the_pc_goes_offline(self):
         self.assertIsNone(help_.t3(self.dir))
@@ -438,6 +494,50 @@ class Rescue(Folder):
         unit = (HERE / "overlay/etc/systemd/system/troll-rescue.service").read_text()
         self.assertIn("\nExecStopPost=/usr/libexec/hexgenie/troll-rescue.py close\n", unit)
 
+    def test_storage_that_will_not_lock_ends_all_other_work(self):
+        """A job left it open and it stays busy. Then the screen is started again, and it is still open."""
+        class Off(BaseException):
+            """systemctl poweroff took this program's place"""
+        self.crypt(0); busy, run = [True], safe.run
+        self.patch(safe, run=lambda *a, **k: (5, "busy") if a[:2] == ("cryptsetup", "close") and busy[0] else run(*a, **k), tell=lambda *_: None, LOCKS=self.dir / "locks")
+        ran, shown = [], io.StringIO()
+        def used(system):
+            with rescue.storage(self.SYSTEM, lambda q: "right"):
+                ran.append("job")
+        def execvp(*a):
+            raise Off
+        self.patch(rescue, look=lambda: [{"name": "sda", "model": "Disk", "size": 1, **self.SYSTEM}], copy_off=used, check_storage=lambda s: ran.append("another"), AT=str(self.dir / "at"))
+        self.patch(rescue.backup, private_mounts=lambda: None)
+        self.patch(rescue.os, system=lambda *_: None, execvp=execvp)
+        self.patch(sys, argv=["x"])
+        for words, want in ((["3", "", "", "4", "off"], ["job"]), (["4", "", "OFF"], ["job"])):      # the second time: after a restart of the service
+            with contextlib.redirect_stdout(shown), self.typing(*words), self.assertRaises(Off):
+                rescue.main()
+            self.assertEqual(ran, want, "a job ran while the storage was open")
+            self.assertEqual(shown.getvalue().count("STILL OPEN"), 4 if len(words) == 5 else 7)
+        def freed(q=""):
+            busy[0] = False; words = iter(["4", ""])
+            self.patch(rescue, check_storage=lambda s: ran.append("another") or (_ for _ in ()).throw(Off()))
+            self.patch(__import__("builtins"), input=lambda q="": next(words))
+            return ""
+        with contextlib.redirect_stdout(io.StringIO()), mock.patch("builtins.input", freed), self.assertRaises(Off):
+            rescue.main()
+        self.assertEqual(ran, ["job", "another"])
+
+    def test_the_drive_must_have_taken_the_copy(self):
+        rescue.on_the_drive(self.dir)
+        with mock.patch.object(rescue.ctypes, "CDLL", lambda *a, **k: types.SimpleNamespace(syncfs=lambda fd: -1)), self.assertRaisesRegex(rescue.Trouble, "Do not rely"):
+            rescue.on_the_drive(self.dir)
+
+    def test_the_report_quotes_the_system_and_nobody_else(self):
+        rows = [{"_TRANSPORT": "kernel", "MESSAGE": "usb 1-1: device error"}, {"_PID": "1", "_COMM": "systemd", "MESSAGE": "x.service: Failed"},
+                {"_PID": "99", "_COMM": "llama-server", "MESSAGE": "CANARY my private sentence"}, {"_PID": "7", "SYSLOG_IDENTIFIER": "app", "MESSAGE": [67, 65]}]
+        text = rescue.log_facts("junk\n" + "\n".join(json.dumps({"__REALTIME_TIMESTAMP": "1800000000000000", "PRIORITY": "4", **r}) for r in rows))
+        self.assertIn("usb 1-1: device error", text); self.assertIn("x.service: Failed", text); self.assertIn("llama-server priority 4\n", text)
+        self.assertNotIn("CANARY", text); self.assertNotIn("67", text); self.assertEqual(len(text.splitlines()), 4)
+        source = (HERE / "overlay/usr/libexec/hexgenie/troll-rescue.py").read_text()
+        self.assertNotIn("short-iso", source)
+
     # ---- the command line -----------------------------------------------------------------------------------------
     def shell(self, luks, *typed, codes=()):
         """Whether a shell was started after these answers."""
@@ -466,6 +566,13 @@ class Rescue(Folder):
         self.assertEqual(self.shell(False, "sams word"), ["600"])
         self.assertEqual(self.shell(False, "eves word", "", "sams word"), ["600"])
         self.assertEqual(self.shell(False, "eves word", "*", "nope", "sams word"), [], "three tries")
+        today = int(time.time() // 86400)
+        for shell_, rest, works in (("/bin/bash", f"1::::::", True), ("/bin/bash", f"{today}:0:90:7:30:{today + 1}:", True), ("/bin/bash", f"1:::::{today}:", False),
+                                    ("/bin/bash", "1:::::1:", False), ("/bin/bash", f"{today - 200}:0:90:7:30::", False), ("/bin/bash", f"{today - 100}:0:90:7:30::", True),
+                                    ("/usr/sbin/nologin", "1::::::", False), ("/bin/false", "1::::::", False)):
+            (etc / "passwd").write_text(f"sam:x:1000:1000::/home/sam:{shell_}\n"); (etc / "shadow").write_text(f"sam:{sams}:{rest}\n")
+            self.assertEqual(self.shell(False, "sams word"), ["600"] if works else [], (shell_, rest))
+        (etc / "passwd").write_text("sam:x:1000:1000::/home/sam:/bin/bash\n")
         (etc / "shadow").write_text("sam:!:1::::::\n")
         self.assertEqual(self.shell(False, "!", "", "x"), [], "an account without a password opens nothing")
 

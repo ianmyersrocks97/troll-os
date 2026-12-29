@@ -90,17 +90,36 @@ def lock(name):
     for n in range(10):
         if not os.path.lexists(MAPPER / name) or safe.run("cryptsetup", "close", name, timeout=60)[0] == 0:
             return True
+        if os.path.ismount(AT + "/files"):
+            safe.run("umount", AT + "/files", timeout=300)
         time.sleep(1)
     return False
 
 
+class StillOpen(Trouble):
+    """The storage was opened for a job and does not lock again."""
+
+
 def lock_all():
-    """What a job, or a rescue screen that was ended, left open."""
+    """What a job, or a rescue screen that was ended, left open. False: something is still open."""
     left = [p.name for p in MAPPER.glob(OPENED + "*") if not lock(p.name)]
     if left:
         safe.tell("HX_TROLL_RESCUE_OPEN:" + str(len(left)))
-        print("\nThe storage with the files could not be locked again. Switch the PC off when you are done: that locks it.")
     return not left
+
+
+def switch_off():
+    os.execvp("systemctl", ["systemctl", "poweroff"])
+
+
+def only_when_locked():
+    """While the storage is open nothing else is done here, also after this program was started again: try again, or switch off."""
+    while not lock_all():
+        print("\nTHE STORAGE WITH THE FILES IS STILL OPEN. It could not be locked again, so nothing else can be done here now.\n"
+              "Whoever is at this PC could read the files. Switching the PC off locks them.")
+        with contextlib.suppress(KeyboardInterrupt):
+            if input("Press Enter to try to lock it again, or type OFF to switch the PC off: ").strip().upper() == "OFF":
+                switch_off()
 
 
 @contextlib.contextmanager
@@ -120,7 +139,7 @@ def storage(system, ask=getpass.getpass):
         yield str(MAPPER / name)
     finally:
         if not lock(name):
-            lock_all()
+            raise StillOpen("The storage with the files could not be locked again.")
 
 
 # ---- the command line ----------------------------------------------------------------------------------------------
@@ -134,11 +153,26 @@ def is_password(secret, stored):
 
 
 def owners_secret(at):
-    """What the login of this PC's owner is checked against, or None."""
+    """What the login of this PC's owner is checked against, or None. An account that could not log in has no password here either."""
     etc = at / "system/etc/upper"
     one = safe.troll_owner.owner(at / "system/var/upper/lib/troll-os")
-    rows = safe.troll_owner.people((etc / "passwd").read_text(), (etc / "shadow").read_text())
-    return next((r[3] for r in rows if one and (r[0], r[1]) == (one["name"], one["uid"])), None)
+    passwd, shadow = (etc / "passwd").read_text(), (etc / "shadow").read_text()
+    rows = safe.troll_owner.people(passwd, shadow)
+    secret = next((r[3] for r in rows if one and (r[0], r[1]) == (one["name"], one["uid"])), None)
+    return secret if secret and may_log_in(one["name"], passwd, shadow) else None
+
+
+def may_log_in(name, passwd, shadow, today=None):
+    """What login looks at besides the password (pam_unix): a shell that is one, an account that did not expire, and a password
+    that is not older than it may be."""
+    field = lambda text: next((r.split(":") for r in text.splitlines() if r.startswith(name + ":")), [])
+    who, row = field(passwd), field(shadow)
+    if len(who) != 7 or len(row) != 9 or who[6].rsplit("/", 1)[-1] in ("nologin", "false"):
+        return False
+    changed, most, idle, ends = (int(row[i]) if row[i].isdigit() else None for i in (2, 4, 6, 7))
+    today = int(time.time() // 86400) if today is None else today
+    old = changed and most is not None and idle is not None and today - changed > most + idle
+    return not (ends is not None and today >= ends or old)
 
 
 def command_line(system, ask=getpass.getpass):
@@ -156,7 +190,7 @@ def command_line(system, ask=getpass.getpass):
             except OSError:
                 stored = None
         if not stored:
-            raise Trouble("There is no owner's password on this drive that could be checked, so there is no command line.")
+            raise Trouble("There is no owner's account on this drive that could log in, so there is no command line.")
         for _ in range(3):
             if is_password(ask("The password the owner of this PC logs in with (nothing shows, empty to go back): "), stored):
                 break
@@ -375,9 +409,20 @@ def copy_off(system):
         to = place / time.strftime("Troll OS files %Y-%m-%d %H-%M-%S")
         os.mkdir(to)
         bad, count = copy_all(home, to, keep=keep)
+        on_the_drive(place)
         if bad:
             (to / "NOT COPIED.txt").write_text("\n".join(x.removeprefix(str(home)) for x in bad), "utf-8", "replace")
     print(f"\n{count} files are now in the folder  {to.name} ." + (f" {len(bad)} could not be read. Their names are in  NOT COPIED.txt ." if bad else ""))
+
+
+def on_the_drive(place):
+    """Everything written there has really arrived, or Trouble. A drive can fail long after a program wrote to it."""
+    fd = os.open(place, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        if ctypes.CDLL(None, use_errno=True).syncfs(fd):
+            raise Trouble("The drive did not take everything that was written to it. Do not rely on this copy. Use another drive.")
+    finally:
+        os.close(fd)
 
 
 def settle(at):
@@ -395,7 +440,7 @@ def settle(at):
 
 
 def bring_back(system):
-    with storage(system) as dev:
+    with safe.only_one("backup"), storage(system) as dev:
         put_back_from(dev)
 
 
@@ -434,9 +479,26 @@ def put_back_from(dev):
           "Then set backups up again in Trollie, under Safety. What was here before is kept in the storage, in", os.path.basename(got["aside"]), ".")
 
 
+def log_facts(text):
+    """The log without what programs wrote: that can be a sentence, a file name or a password somebody typed. Only the kernel and
+    systemd are quoted."""
+    out = []
+    for line in text.splitlines():
+        try:
+            row = json.loads(line)
+            when = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(int(row["__REALTIME_TIMESTAMP"]) // 10**6))
+        except (ValueError, KeyError, TypeError):
+            continue
+        system = row.get("_TRANSPORT") == "kernel" or row.get("_PID") == "1"
+        who = "kernel" if row.get("_TRANSPORT") == "kernel" else row.get("_COMM") or row.get("SYSLOG_IDENTIFIER") or "?"
+        out.append(f"{when} {who} priority {row.get('PRIORITY')}" + (f": {row.get('MESSAGE')}" if system else ""))
+    return "\n".join(out)[-400_000:] + "\n"
+
+
 def collect(system):
     print("\nThis writes one text file to a drive you choose. Nothing is sent anywhere. It holds the start-up settings, the list of drives and\n"
-          "the last 3000 warnings of the system log. File names and names of apps can be in there. Read it before you give it to somebody.")
+          "the last 3000 warnings of the system log: the words of the system itself, and from every other program only its name and the time.\n"
+          "Names of apps and drives can be in there. Read it before you give it to somebody.")
     target = other_drive("Write it to which drive?")
     place = target and place_on(target)
     if not place:
@@ -452,7 +514,7 @@ def collect(system):
     try:
         with storage(system) as dev, files(dev) as at:
             var = at / "system/var/upper"
-            part("system log", "journalctl", "-D", var / "log/journal", "-p", "warning", "-n", "3000", "--no-pager", "-o", "short-iso")
+            out.append("==== system log\n" + log_facts(safe.run("journalctl", "-D", var / "log/journal", "-p", "warning", "-n", "3000", "--no-pager", "-o", "json", timeout=120)[1]))
             home = var / "lib/troll-os"
             out.append("==== what went wrong\n" + "\n".join(str(r) for r in safe.notes(home)))
             for f in sorted((home / "crashes").glob("*.txt")) if (home / "crashes").is_dir() else ():
@@ -464,7 +526,7 @@ def collect(system):
         if backup.free(place) - len(text) < keep_free(target):
             raise Trouble("That drive is too full. Nothing was written.")
         with open(place / name, "xb") as f:                          # never over a file that is there
-            f.write(text)
+            f.write(text); f.flush(); os.fsync(f.fileno())
     print("\nThe report is on that drive:", name)
 
 
@@ -480,8 +542,8 @@ def check_storage(system):
 
 
 def main():
-    lock_all()
     if sys.argv[1:] == ["close"]:
+        lock_all()
         return
     backup.private_mounts()
     os.makedirs(AT, 0o700, exist_ok=True)
@@ -491,6 +553,7 @@ def main():
     own = own.read_text().strip() if own.is_file() else ""
     system = None
     while True:
+        only_when_locked()
         os.system("clear")
         try:
             found = look()
@@ -506,13 +569,18 @@ def main():
             jobs = [("Repair the start", lambda: repair(system)), ("Use the basic screen next time (for a black screen)", lambda: graphics(system)),
                     ("Copy my files to another drive", lambda: copy_off(system)), ("Check the storage with my files", lambda: check_storage(system)),
                     ("Put a backup back", lambda: bring_back(system)), ("Write a report for a helper", lambda: collect(system)), ("Command line, for a helper", lambda: command_line(system))] if system else []
-            jobs += [("Restart the PC", lambda: os.execvp("systemctl", ["systemctl", "reboot"])), ("Switch the PC off", lambda: os.execvp("systemctl", ["systemctl", "poweroff"]))]
+            jobs += [("Restart the PC", lambda: os.execvp("systemctl", ["systemctl", "reboot"])), ("Switch the PC off", switch_off)]
             print("\n  TROLL OS RESCUE" + (f"        Drive: {system['model']}" if system else "") + "\n  Nothing changes until you choose it.")
             n = choose([j[0] for j in jobs], "What do you want to do?")
             if n is not None:
                 jobs[n][1]()
                 safe.tell("HX_TROLL_RESCUE:" + json.dumps({"job": n + 1, "ok": True}))
-        except (Trouble, OSError, ValueError, KeyError) as exc:
+        except StillOpen:
+            safe.tell("HX_TROLL_RESCUE:" + json.dumps({"ok": False, "why": "StillOpen"}))
+            continue
+        except safe.InUse:
+            print("\nAnother rescue screen is at work on the backup. Wait until it is done.")
+        except (Trouble, OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
             safe.tell("HX_TROLL_RESCUE:" + json.dumps({"ok": False, "why": type(exc).__name__}))
             print("\n" + (str(exc) if isinstance(exc, Trouble) else f"That did not work ({type(exc).__name__}: {exc})."))
         except (KeyboardInterrupt, EOFError):
