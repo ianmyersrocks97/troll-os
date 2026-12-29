@@ -2,7 +2,7 @@
 
 The source supports five picture engines through the local model service. The release archive
 for stable-diffusion.cpp was downloaded and hash-checked, and the headers of the eight local
-model files were read. No weights were downloaded. Actual rendering and answering with these
+model files were read. No picture weights were downloaded. Actual rendering and answering with these
 models on a booted image remain NOT_RUN. A code path alone does not prove a working engine.
 
 | Tool | On Troll OS now | What is missing |
@@ -12,7 +12,7 @@ models on a booted image remain NOT_RUN. A code path alone does not prove a work
 | Read text in a picture | Works (Tesseract, processor) | Nothing |
 | Ask about a picture | Linux adapter ready | Add the matching pair in Models and test on a boot |
 | Pictures | Linux adapter ready | Build with HX_SD_CACHE, add a supported model in Models and test on a boot |
-| Read aloud with Kokoro | Optional Linux adapter | Approved ONNX and Heart files, pronunciation and boot tests |
+| Read aloud with Kokoro | Private owner build includes the verified Heart pair | Boot and speaker test |
 | Video, music | Blocked | PyTorch add-on and model files |
 | 3D from a photo | Blocked | PyTorch add-on and reviewed loader for the exact private checkpoint |
 
@@ -58,10 +58,13 @@ It is built on Ubuntu 24.04. Whether it starts on Debian 13 is NOT_RUN.
 
 ## Voice, video, music and mesh prerequisites
 
-Kokoro has a private Linux adapter with synthetic tests only. The matching ONNX model,
-voice data and pronunciation tests are still needed. After explicit approval, set
-`HX_KOKORO_CACHE` to a separate directory on D containing the two files below,
-named `model.onnx` and `af_heart.bin`. Only `build --owner` accepts this input.
+The [approved Kokoro model and Heart voice](../../../decisions/OWNER_2026-12-28_private_kokoro.md)
+are staged by default from `/mnt/d/outputs/Troll-OS-2026-12-28/kokoro-private` for
+`build --owner` only. If the files move, set `HX_KOKORO_CACHE` to their directory
+on D. Keep the names `model.onnx` and `af_heart.bin`. The build verifies the files
+before and after staging, then checks the installed files and opens a CPU session.
+Missing files stop the private build. Stock narration is still a separate choice.
+
 Use `Kokoro: Please read this short sentence.` and listen to the WAV for correct English.
 Check STOP during a longer passage and verify ordinary stock narration still works. The private English Dictate model does speech recognition
 and cannot substitute for this speech generator. LTX, ACE-Step and TripoSR need the

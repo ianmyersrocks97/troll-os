@@ -163,21 +163,27 @@ def stage_dictation(vol):
              "missing private English speech file: " + name)
         shutil.copyfile(source, directory / name)
         pack.checked(directory / name, pin)
-    if voice := os.environ.get("HX_KOKORO_CACHE"):
-        sys.path.insert(0, str(HERE.parents[2]))
-        try:
-            from scaffold.voice import kokoro_linux
-        finally:
-            sys.path.pop(0)
-        source = Path(voice)
-        need(source.is_relative_to("/mnt/d") and source.resolve() == source and source.is_dir(),
-             "use the separate approved Kokoro pair on D")
-        (vol / "kokoro").mkdir()
-        for name, pin in kokoro_linux.FILES.items():
-            pack.checked(source / name, pin)
-            shutil.copyfile(source / name, vol / "kokoro" / name)
-            pack.checked(vol / "kokoro" / name, pin)
+    stage_kokoro(vol)
     shutil.copyfile(HERE / "install_dictation.py", vol / "install_dictation.py")
+
+
+def stage_kokoro(vol):
+    """Include the approved Heart pair on the private installable image only."""
+    need((vol / "owner").is_file() and not (vol / "proof").exists(), "private owner image required")
+    sys.path.insert(0, str(HERE.parents[2]))
+    try:
+        from scaffold.voice import kokoro_linux, private_dictation
+    finally:
+        sys.path.pop(0)
+    source = Path(os.environ.get("HX_KOKORO_CACHE", "/mnt/d/outputs/Troll-OS-2026-12-28/kokoro-private"))
+    need(source.is_relative_to("/mnt/d") and source.resolve() == source and source.is_dir(),
+         "use the separate approved Kokoro pair on D")
+    directory = vol / "kokoro"
+    directory.mkdir()
+    for name, pin in kokoro_linux.FILES.items():
+        private_dictation.checked(source / name, pin)
+        shutil.copyfile(source / name, directory / name)
+        private_dictation.checked(directory / name, pin)
 
 
 def build(proof, owner=False):

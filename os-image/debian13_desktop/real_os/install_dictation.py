@@ -36,17 +36,16 @@ def install(source=Path("/mnt/debs/dictation")):
         raise ValueError("Unexpected offline speech runtime")
     Tokenizer.from_file(str(pack.PACK / "tokenizer.json"))
     ct.models.Whisper(str(pack.PACK), device="cpu", compute_type="int8", intra_threads=1, inter_threads=1)
-    optional = source.parent / "kokoro"
-    if optional.is_dir():
-        from scaffold.voice import kokoro_linux
-        if kokoro_linux.PACK.resolve() != kokoro_linux.PACK:
-            raise ValueError("Unexpected voice directory")
-        kokoro_linux.PACK.mkdir(mode=0o755)
-        for name in kokoro_linux.FILES:
-            dest = kokoro_linux.PACK / name
-            shutil.copyfile(optional / name, dest)
-            dest.chmod(0o444)
-        kokoro_linux.load()  # recheck both pins and the real CPU session
+    voice = source.parent / "kokoro"
+    from scaffold.voice import kokoro_linux
+    if kokoro_linux.PACK.resolve() != kokoro_linux.PACK:
+        raise ValueError("Unexpected voice directory")
+    kokoro_linux.PACK.mkdir(mode=0o755)
+    for name in kokoro_linux.FILES:
+        dest = kokoro_linux.PACK / name
+        shutil.copyfile(voice / name, dest)
+        dest.chmod(0o444)
+    kokoro_linux.load()  # recheck both pins and the real CPU session
 
 
 if __name__ == "__main__":

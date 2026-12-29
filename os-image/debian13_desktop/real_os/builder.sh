@@ -111,6 +111,7 @@ if [ -f /payload/owner ]; then
   test ! -e /payload/proof
   test -d /payload/private-reranker
   test -d /payload/dictation
+  test -d /payload/kokoro
   test -s /t/usr/share/hexgenie/local-tools.lock
   test -s /t/usr/share/troll-os/gesture-lab.html
   test -s /t/usr/share/applications/troll-gesture-lab.desktop

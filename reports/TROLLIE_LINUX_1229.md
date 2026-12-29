@@ -9,8 +9,11 @@ Private owner build candidate on hx/trollie-linux-1229, based on a6019022. The e
 - **Linux model service.** An isolated Linux run in the dedicated development environment used the pinned llama-server and Nanbeige 3B. Tool 413 answered 391. Tool 525 returned AMBER and INDIGO separately. Both released the model. Tool 412 used a generated tiny model to test startup, socket, cleanup and STOP. These runs did not boot the final OS.
 - **Creator runtime.** The pinned drawing archive, 27 installed files and eight local model headers were checked. The CLI ran its help command with Debian libraries. Full image generation, real image questions, and GPU selection on the target PC still need testing.
 - **Model Scout.** Five additional adapters passed tests with small generated ONNX graphs. These tests cover routing, checking and execution without establishing accuracy of full models. None of the 13 models was newly downloaded or kept in the guest.
+- **Kokoro Heart read-aloud.** Both approved files matched their pins. The private installer and Trollie?s creator worker ran in a network-isolated Debian 13 test environment under WSL. The worker produced a 24 kHz mono WAV lasting 6.18 seconds. Offline Whisper returned ?Welcome to Troll OS. Your offline voice is ready. Let's get started.? exactly. In a separate sentence it heard ?eight petals? as ?eight pedals?. Check names and numbers before approval. STOP interrupted synthesis, an altered voice file failed verification, and the stock voice remained available with Heart removed. Debian ONNX emitted duplicate schema registration messages but completed inference. A full owner boot and physical playback remain untested.
 
-The focused release suite passed 623 tests, with 7 skipped and 6 subtests passed. Claude reviewed the adapter, private dictation and approval changes and rechecked the fixes. The pinned Debian package list includes NumPy and ONNX Runtime. The optional Kokoro download is still pending approval.
+The Kokoro follow-up passed 107 focused tests. Claude found no blocker in the owner-only staging changes.
+
+The focused release suite passed 623 tests, with 7 skipped and 6 subtests passed. Claude reviewed the adapter, private dictation and approval changes and rechecked the fixes. The pinned Debian package list includes NumPy and ONNX Runtime.
 
 ## Try the voice path first
 
@@ -97,7 +100,7 @@ See the [exact local filenames, settings and trial prompts](../os-image/debian13
 | Gemma 4 26B | Linux adapter. Check the selected pair and memory usage on a real photo. |
 | SDXL | Linux adapter. Keep the exact base model and draw a green bicycle at 512 by 512. |
 | Juggernaut XL | Linux adapter. Keep its checkpoint and request a ceramic vase at 512 by 512. |
-| Kokoro | Optional private adapter, synthetic tests only. Requires approved Heart voice data and ONNX model. Listen to an English sentence and test STOP. Stock speech stays available separately. |
+| Kokoro | Private build stages the approved pair. Try `Kokoro: Welcome to Troll OS. Your offline voice is ready.` Review and approve. Play the WAV, check the words, then test STOP on a longer text. Confirm ordinary narration still works after restarting. |
 | TripoSR | Linux worker and isolated PyTorch loader missing. Check a single-object photo produces a usable mesh. |
 | LTX 2.5 | Linux video runtime and model pack missing. Verify the requested silent clip and frame count. |
 | ACE-Step 1.5 | Linux music runtime and model pack missing. Verify an original short instrumental and duration. |

@@ -34,6 +34,8 @@ def test_owner_only(tmp_path):
         with pytest.raises(ValueError, match="owner"):
             build.stage_dictation(tmp_path)
         with pytest.raises(ValueError, match="owner"):
+            build.stage_kokoro(tmp_path)
+        with pytest.raises(ValueError, match="owner"):
             install_dictation.install(tmp_path / "dictation")
 
 
@@ -82,3 +84,19 @@ def test_owner_draft_keeps_guide_separate(monkeypatch):
     monkeypatch.setattr(speech, "_linux_installed", lambda: False)
     with pytest.raises(speech.SpeechUnavailable, match="Guided"):
         speech.transcribe_bytes(bytes(32000), guided=True)
+
+
+def test_private_heart_pair_pins_and_build_boundary(monkeypatch, tmp_path):
+    from scaffold.voice import kokoro_linux as voice
+    pins = json.loads((HERE.parents[2] / "pins.yaml").read_bytes())["private_kokoro_linux"]
+    assert pins["revision"] == voice.REVISION
+    assert {n: (p["size_bytes"], p["sha256"]) for n, p in pins["files"].items()} == voice.FILES
+    monkeypatch.setenv("HX_KOKORO_CACHE", str(tmp_path))
+    for proof in (False, True):
+        with pytest.raises(ValueError, match="Kokoro"):
+            build.build(proof, owner=False)
+    (tmp_path / "owner").touch()
+    monkeypatch.setenv("HX_KOKORO_CACHE", "")
+    with pytest.raises(ValueError, match="Kokoro"):
+        build.stage_kokoro(tmp_path)
+    assert not (tmp_path / "kokoro").exists()
