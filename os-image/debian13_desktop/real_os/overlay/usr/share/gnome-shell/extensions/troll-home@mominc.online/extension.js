@@ -1,11 +1,15 @@
 // GNOME opens its overview at login, which would show Trollie as a small picture: skip that once.
+// The top bar always says Online or Offline. Trollie stays on the main screen, and closes an app when asked.
 // And the AI core is sealed and cannot see the screen, so it is told one word: is another app full screen, yes or no.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
+import St from 'gi://St';
+import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const READY = '/run/hexgenie/coordinator.json', SOCKET = '/run/hexgenie/coordinator.sock';
+const NET = '/run/troll-net/state';  // written by the Offline Switch's own service
 const EVERY_S = 20;  // the core forgets a word after 75 s, and then waits as if a game were running
 
 Gio._promisify(Gio.File.prototype, 'load_contents_async');
@@ -42,6 +46,15 @@ export default class Trollie {
             const name = file.get_basename();
             // A successful picker launch may target an existing window on another
             // workspace. Never execute an entry or read a file from this event.
+            const closing = /^close-([A-Za-z0-9][A-Za-z0-9._-]{0,200}\.desktop)-[a-z0-9_]+$/.exec(name);
+            if (closing) {
+                // The polite close: the app can still ask about unsaved work. Never Trollie herself.
+                if (closing[1] !== 'troll-home.desktop') {
+                    for (const window of Shell.AppSystem.get_default().lookup_app(closing[1])?.get_windows() ?? [])
+                        window.delete(global.get_current_time());
+                }
+                return;
+            }
             const selected = /^present-([A-Za-z0-9][A-Za-z0-9._-]{0,200}\.desktop)-[a-z0-9_]+$/.exec(name);
             if (selected) {
                 const app = Shell.AppSystem.get_default().lookup_app(selected[1]);
@@ -66,10 +79,40 @@ export default class Trollie {
             return GLib.SOURCE_CONTINUE;
         });
         global.display.connectObject('notify::focus-window', () => this._soon(), 'in-fullscreen-changed', () => this._soon(), this);
+        this._state = new St.Label({y_align: Clutter.ActorAlign.CENTER, text: 'Checking the network'});
+        Main.panel._rightBox.insert_child_at_index(this._state, 0);
+        this._net = Gio.NetworkMonitor.get_default();
+        this._net.connectObject('network-changed', () => this._showState(), this);
+        // A screen unplugged or plugged back in: Trollie goes to the main one.
+        Main.layoutManager.connectObject('monitors-changed', () => this._home(), this);
         this._soon();
     }
 
+    _home() {
+        const app = Shell.AppSystem.get_default().lookup_app('troll-home.desktop');
+        app?.get_windows().find(w => !w.get_transient_for())?.move_to_monitor(global.display.get_primary_monitor());
+    }
+
+    async _showState() {
+        let word = null;
+        try {
+            const [raw] = await Gio.File.new_for_path(NET).load_contents_async(this._stop);
+            word = new TextDecoder().decode(raw).trim();
+        } catch {
+            // The switch's service is not running.
+        }
+        if (!this._state)
+            return;
+        const net = word === 'offline' ? 'Offline' : word !== 'online' ? 'Offline switch not running'
+            : this._net.get_network_available() ? 'Online' : 'No network';
+        this._state.text = `${net}  ·  ${this._core ? 'AI is private' : 'AI core not running'}`;
+    }
+
     disable() {
+        this._net?.disconnectObject(this);
+        Main.layoutManager.disconnectObject(this);
+        this._state?.destroy();
+        this._state = null;
         this._overviewBack();
         global.display.disconnectObject(this);
         this._ask?.cancel();
@@ -109,9 +152,12 @@ export default class Trollie {
                 `POST /api/self-tune/screen HTTP/1.1\r\nHost: localhost\r\nX-HG-Token: ${token}\r\nConnection: close\r\n` +
                 `Content-Type: application/json\r\nContent-Length: ${word.length}\r\n\r\n${word}`), GLib.PRIORITY_LOW, stop);
             await line.get_input_stream().read_bytes_async(1024, GLib.PRIORITY_LOW, stop);
+            this._core = true;
         } catch {
             // No core, or not this person's turn. The core then counts the PC as busy.
+            this._core = false;
         } finally {
+            this._showState();
             line?.close_async(GLib.PRIORITY_LOW, null, null);
         }
     }
