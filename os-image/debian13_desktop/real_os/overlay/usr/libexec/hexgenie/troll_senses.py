@@ -393,7 +393,8 @@ def with_senses(base, senses):
             text, *rest = result
             if self._note_said and text:
                 self._note_said = False
-                result = ("I went back to Windows because " + text, *rest)
+                told = text.casefold().startswith(("i went back to windows", "why i went back to windows"))
+                result = (text if told else "I went back to Windows because " + text, *rest)
             super()._dictated(result)
 
     return SensesDialog

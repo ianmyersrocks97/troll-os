@@ -58,6 +58,9 @@ class Playback:
             if item.mime != "audio/wav":
                 raise IntentError(_NOT_WAV)
             data = self.files.fetch(item)
+        return self.sound(data)
+
+    def sound(self, data):
         pcm, channels, rate, clipped = _stream(data)
         self.files.check()
         if self.stopped():

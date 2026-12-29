@@ -141,6 +141,17 @@ if [ -e /payload/private-reranker ]; then
   chroot /t /usr/bin/python3 -IB /mnt/debs/install_reranker.py
 fi
 
+# Whisper, the better offline listener. Same rule: only from its own checked folder.
+WHISPER=/usr/share/hexgenie/models/whisper-base.en
+test ! -e "/t$WHISPER"
+test ! -L "/t$WHISPER"
+if [ -e /payload/private-whisper ]; then
+  step private-whisper
+  test -f /payload/proof || test -f /payload/owner
+  test -f /t/usr/share/hexgenie/local-tools.lock
+  chroot /t /usr/bin/python3 -IB /mnt/debs/install_whisper.py
+fi
+
 step nvidia
 # Compiled earlier in a separate offline VM for exactly this kernel. Unsigned: they load only once the owner enrols a key,
 # or with Secure Boot off.

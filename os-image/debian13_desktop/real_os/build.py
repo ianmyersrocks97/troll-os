@@ -142,8 +142,32 @@ def stage_reranker(source, vol):
         need(out.stat().st_size == size and sha256_file(out) == digest, "private reranker pin mismatch: " + name)
 
 
+def private_whisper(proof, owner=False):
+    """The folder with troll-listen, LICENSE and ggml-base.en.bin. Its files are checked against pins.yaml when they are staged."""
+    source = os.environ.get("HX_WHISPER_DIR")
+    need(source or not owner, "--owner requires HX_WHISPER_DIR: see os-image/debian13_desktop/whisper/README.md")
+    if source is None:
+        return None
+    directory = Path(source)
+    need((proof or owner) and os.environ.get("HX_LOCAL_TOOLS") == pins.apt.LOCAL_TOOLS, "Whisper goes only in a private --proof or --owner build")
+    need(directory.is_relative_to("/mnt/d") and directory.resolve() == directory and directory.is_dir(), "use a separate Whisper folder on D:")
+    return directory
+
+
+def stage_whisper(source, vol):
+    pin = json.loads((HERE.parents[2] / "pins.yaml").read_bytes())["whisper_linux"]
+    target = vol / "private-whisper"
+    target.mkdir()
+    shutil.copyfile(HERE / "install_whisper.py", vol / "install_whisper.py")
+    for name, digest in {**pin["files"], pin["model"]["file"]: pin["model"]["sha256"]}.items():
+        need((source / name).is_file() and not (source / name).is_symlink(), "missing Whisper file: " + name)
+        shutil.copyfile(source / name, target / name)
+        need(sha256_file(target / name) == digest, "Whisper pin mismatch: " + name)
+
+
 def build(proof, owner=False):
     reranker = private_reranker(proof, owner)
+    whisper = private_whisper(proof, owner)
     if owner:
         need(os.environ.get("HX_SCULTA_CACHE") and os.environ.get("HX_MEDIAPIPE"),
              "owner builds require the CAD and hand tracking caches")
@@ -186,6 +210,8 @@ def build(proof, owner=False):
     payload_packager.write_tar(rows, vol / "payload.tar")
     if reranker is not None:
         stage_reranker(reranker, vol)
+    if whisper is not None:
+        stage_whisper(whisper, vol)
     shutil.copyfile(BUILDER8 / "root.cpio.gz", vol / "root.cpio.gz")
     (vol / "sizes").write_text(f"{ROOT_MIB} {STATE_MIB}\n")
     (vol / "version").write_text(time.strftime("%Y%m%d%H%M", time.gmtime()))   # an update is only taken when this is higher
@@ -330,7 +356,7 @@ def update_checks(proofs):
     def speech(u):
         record = u.get("speech") or {}
         pack = record.get("pack") or {}
-        return (pack.get("ready") is True and pack.get("engine") == "debian-pocketsphinx-en-us"
+        return (pack.get("ready") is True and pack.get("engine") in ("whisper-base.en", "debian-pocketsphinx-en-us")
                 and all(record.get(key) is True for key in ("HIVE-334", "HIVE-408")))
 
     def label(u):

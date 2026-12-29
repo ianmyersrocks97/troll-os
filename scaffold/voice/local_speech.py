@@ -27,6 +27,7 @@ MAX_SECONDS = 30
 RATE = 16000
 _WIN = "windows-speech-en-us"
 _LINUX = "debian-pocketsphinx-en-us"
+_WHISPER = "whisper-base.en"
 _WORKER = Path(__file__).with_name("windows_recognize.ps1")
 _POWERSHELL = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
 _ROOT = Path("/")
@@ -246,6 +247,14 @@ def readiness(*, cancelled=None) -> dict:
         if engine == _LINUX:
             from . import creator_guide
             status["creator_guide"] = creator_guide.installed()
+        if sys.platform == "linux":
+            # Free dictation only. Guided keeps its own small PocketSphinx vocabulary.
+            from . import whisper_local
+            problem = whisper_local.problem()
+            if problem is None:
+                status.update(ready=True, engine=_WHISPER, reason=None)
+            elif problem:
+                status["listener_note"] = problem
         return status
 
 
@@ -409,9 +418,11 @@ def _transcribe(audio, sample_rate, guided, request_draft):
         _checkpoint()
         review = False
         extra = {}
+        engine = backend["engine"]
         if guided:
-            if backend["engine"] != _LINUX or backend.get("creator_guide") is not True:
+            if backend["engine"] not in (_LINUX, _WHISPER) or backend.get("creator_guide") is not True:
                 raise SpeechUnavailable("Guided speech is unavailable. Try Dictate or type your request.")
+            engine = _LINUX
             text, loopback = _guided(pcm, desktop=guided == "desktop")
             review = True
             if loopback:
@@ -421,8 +432,22 @@ def _transcribe(audio, sample_rate, guided, request_draft):
             # transcription for files, voice commands, and Arena.
             text, review = _windows_draft(pcm)
         else:
-            text = _dictate(backend["engine"], pcm)
-            if request_draft and backend["engine"] == _LINUX:
+            text = None
+            if engine == _WHISPER:
+                from . import whisper_local
+                try:
+                    text = whisper_local.listen(pcm, _run)
+                except SpeechUnavailable:  # it failed. A ValueError is an answer: there were no clear words.
+                    if "creator_guide" not in backend:
+                        raise  # PocketSphinx is not here either
+                    engine, extra["listener_note"] = _LINUX, "Whisper stopped working on this recording."
+            elif "listener_note" in backend:
+                extra["listener_note"] = backend["listener_note"]
+            if text is None:
+                text = _dictate(engine, pcm)
+            if request_draft and engine == _WHISPER:
+                review = True
+            if request_draft and engine == _LINUX:
                 review = True
                 if backend.get("creator_guide") is True:
                     alternative = _draft_alternative(pcm, text)
@@ -431,7 +456,7 @@ def _transcribe(audio, sample_rate, guided, request_draft):
         text = " ".join(text.split())
         if not text or len(text) > 4096:
             raise ValueError("I couldn't hear a clear request. Try again or type it.")
-        return {"text": text, "engine": backend["engine"], "offline": True, "persisted_audio": False, **extra,
+        return {"text": text, "engine": engine, "offline": True, "persisted_audio": False, **extra,
                 **({"guide": "desktop" if guided == "desktop" else "creator"} if guided else {}),
                 **({"review_before_plan": True} if review else {}),
                 "duration_s": round(len(pcm) / (2 * RATE), 3),

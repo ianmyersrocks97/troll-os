@@ -18,7 +18,7 @@ import threading
 
 from kiosk_contract import COORD_SOCK, HARDWARE_STOP, READY_FILE
 from kiosk_host import UnixHTTPConnection
-from kiosk_microphone import CaptureError, record
+from kiosk_microphone import MAX_BYTES, CaptureError, record
 from kiosk_protocol import ProtocolError, TokenStore, parse_message
 from kiosk_shortcuts import SECONDS as SHORTCUT_SECONDS, Shortcuts
 
@@ -49,6 +49,17 @@ def draft(text: str) -> str:
             re.search(r"[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069\ud800-\udfff]", text)):
         raise IntentError("Use plain text up to 4,096 characters.")
     return text
+
+
+def listener(result, size):
+    """Which listener wrote this draft, and anything that went wrong while it did."""
+    note = result.get("listener_note")
+    words = draft(note) + " " if note else ""
+    words += {"whisper-base.en": "Whisper heard this. ",
+              "debian-pocketsphinx-en-us": "The older listener, PocketSphinx, heard this. "}.get(result.get("engine"), "")
+    if size >= MAX_BYTES * .98:
+        words += "I stopped listening after 15 seconds, so the end may be missing. "
+    return words
 
 
 def parse_prefill(raw, session, uri: str) -> str:
@@ -223,11 +234,15 @@ class NativeIntent:
             if path == "/api/comp/intent/plan" and resp.status == 400 and body and "parent_task_id" in body:
                 raise ChangeDeclined("Describe one change, or choose Start fresh for a new request.")
             if path == _SPEECH and resp.status in (400, 503):
-                raise CaptureError("I couldn't get a clear transcript. Try again or type your request.")
+                try:  # the core's own fixed words, such as "I didn't hear any words."
+                    why = draft(json.loads(resp.read(4096))["detail"])
+                except (ValueError, KeyError, TypeError, IntentError):
+                    why = None
+                raise CaptureError(why or "I couldn't get a clear transcript. Try again or type your request.")
             if resp.status != 200:
                 raise IntentError(f"Trollie could not complete the request (HTTP {resp.status}). Check your tasks.")
             # The signed-in task index can contain hundreds of private, metadata-only rows.
-            limit = 8 << 20 if path == "/api/tasks" and body is None else _LIMIT
+            limit = 8 << 20 if path == "/api/tasks" and body is None else 2 << 20 if path == "/api/voice/speak" else _LIMIT
             raw = resp.read(limit + 1)
             if len(raw) > limit:
                 raise IntentError("The local reply is too large. Check your tasks.")
@@ -431,13 +446,13 @@ class NativeIntent:
                     raise CaptureError("The guided result could not be verified.")
                 label = "Stock voice test." if result.get("stock_loopback") is True else "Guided guess."
                 return draft(result.get("text")), label + " Check the words and numbers before choosing Review plan."
+            who = listener(result, len(pcm))
             if (status.get("creator_guide") is True and result.get("review_before_plan") is True
-                    and result.get("engine") == status.get("engine") == "debian-pocketsphinx-en-us"
-                    and result.get("suggested_text")):
+                    and result.get("engine") == "debian-pocketsphinx-en-us" and result.get("suggested_text")):
                 heard = draft(result.get("text"))
                 alternative = draft(result["suggested_text"])
-                return heard, f'Guided alternative: “{alternative}”\nYour original words are still in the field.', alternative
-            return draft(result.get("text")), ("Check the words, numbers and colors before choosing Review plan. "
+                return heard, who + f'Guided alternative: “{alternative}”\nYour original words are still in the field.', alternative
+            return draft(result.get("text")), who + ("Check the words, numbers and colors before choosing Review plan. "
                                                "If they look wrong, edit the draft or try Guided." if status.get("creator_guide")
                                                else "Check what I heard, then choose Review plan.")
         except CaptureError as exc:

@@ -48,6 +48,8 @@ The [private image ruling](../../decisions/OWNER_2026-12-26_debian_speech.md) pe
 
 ## Speaking one request
 
+Ian's private Troll OS also has [Whisper](whisper/README.md) for **Dictate**. Guided is the same on both.
+
 On the private Debian image, choose **Guided** to try a short request with a small vocabulary. Choose **Finish speaking** within 15 seconds. Correct the editable draft, choose **Review plan**, and check its format and settings before **Approve and run**. A microphone recording cannot grant approval.
 
 - “Draw a two dimensional coral rose with twenty petals.”
