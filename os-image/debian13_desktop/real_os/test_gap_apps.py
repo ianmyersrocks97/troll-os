@@ -111,7 +111,7 @@ class Catalogue(unittest.TestCase):
         self.assertIn("cannot install", troll_apps.can_install(troll_apps.entry("tailscale", SHARE), no, False))
 
     def test_an_unreadable_core_counts_as_stopped(self):
-        with patch.object(troll_apps, "READY", "/nonexistent"), patch.object(troll_apps, "STOP_MARKER", "/nonexistent"):
+        with patch.object(troll_apps, "READY", "/nonexistent"), patch.object(troll_apps, "STOP_MARKERS", ()):
             self.assertTrue(troll_apps.core_stopped())
 
     def test_download_must_be_the_reviewed_bytes(self):

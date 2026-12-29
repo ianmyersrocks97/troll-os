@@ -57,7 +57,7 @@ def main(argv):
         troll_apps.notify("Copying to Troll OS", f"{len(argv)} file(s). Super+Escape stops it.")
     for name in argv:
         try:
-            copy(name, folder, lambda: os.path.lexists(troll_apps.STOP_MARKER))
+            copy(name, folder, troll_apps.marked)
             done += 1
         except (troll_apps.Refused, OSError) as exc:
             failed.append(str(exc))

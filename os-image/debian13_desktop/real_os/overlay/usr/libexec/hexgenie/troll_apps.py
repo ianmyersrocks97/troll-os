@@ -22,7 +22,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 SHARE = Path("/usr/share/troll-os")
-STOP_MARKER = "/var/lib/hexgenie/STOP"
+# The core's mark and the STOP service's own (troll-stop.py), which the core cannot clear.
+STOP_MARKERS = ("/var/lib/hexgenie/STOP", "/var/lib/troll-os/STOP")
 READY, SOCK = "/run/hexgenie/coordinator.json", "/run/hexgenie/coordinator.sock"
 SPACE_SPARE_MB = 2048  # the shared runtime a first flatpak brings, and room to keep working
 
@@ -60,9 +61,13 @@ def app_folders():
     return (str(data_home() / "flatpak/exports/share/applications") + "/", str(data_home() / "applications") + "/")
 
 
+def marked():
+    return any(os.path.lexists(m) for m in STOP_MARKERS)
+
+
 def core_stopped():
     """True when STOP is on, or when that cannot be told."""
-    if os.path.lexists(STOP_MARKER):
+    if marked():
         return True
     import http.client
     try:
