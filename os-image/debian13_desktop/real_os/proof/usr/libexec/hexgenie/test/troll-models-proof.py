@@ -173,8 +173,9 @@ def add():
 
 def answers():
     code, said = say("What is the capital of France?")
-    facts["answer"] = [code, said.get("model_calls"), len(said.get("why_line", ""))]
-    checks["trollie_answers_with_the_local_model"] = code == 200 and said["model_calls"] == 1 and bool(said["why_line"])
+    facts["answer"] = [code, said.get("model_calls"), said.get("why_line", "")[:120], run("grep", "MemAvailable", "/proc/meminfo")[1]]
+    checks["trollie_answers_with_the_local_model"] = code == 200 and said["model_calls"] == 1 and bool(said["why_line"]) \
+        and "None of your models" not in said["why_line"]
     code, said = say("Which model are you using?")
     facts["which"] = said.get("why_line")
     checks["she_says_which_and_where"] = "I am using small on the processor" in facts["which"] and "slower" in facts["which"]

@@ -13,7 +13,7 @@ def sh(c, t=60):
         return ["timeout", ""]
 
 
-def tried(argv, who=None, ns=(), t=60):
+def tried(argv, who=None, ns=(), t=60, most=700):
     """One attempt: did it really start, how did it end, what did it say. A missing tool, a namespace that cannot be
     entered or a time limit is then never mistaken for a refusal."""
     try:
@@ -21,7 +21,7 @@ def tried(argv, who=None, ns=(), t=60):
                            capture_output=True, text=True, timeout=t)
     except subprocess.TimeoutExpired:
         return {"ran": True, "code": "timeout", "says": ""}
-    return {"ran": p.stdout.startswith("HX_RAN\n"), "code": p.returncode, "says": (p.stdout.removeprefix("HX_RAN\n") + p.stderr).strip()[-700:]}
+    return {"ran": p.stdout.startswith("HX_RAN\n"), "code": p.returncode, "says": (p.stdout.removeprefix("HX_RAN\n") + p.stderr).strip()[-most:]}
 
 
 PATHS = """
@@ -720,10 +720,13 @@ def door():
                                   "-p", "StandardInput=tty", "-E", "XDG_SEAT=seat0", "-E", "XDG_VTNR=7", "-E", "XDG_SESSION_TYPE=wayland",
                                   "-E", "XDG_SESSION_CLASS=user", "sleep", "900"])
         login.wait(60)
-        until(lambda: (sh(f"loginctl show-user {OTHER} -P Sessions")[1][:1].isalnum() and sh(f"loginctl show-user {OTHER}")[0] == 0, 1), 30)
-        theirs = sh(f"loginctl show-user {OTHER} -P Sessions")[1].split()[:1]
-        sh("loginctl activate " + "".join(theirs))
-        got = {"yes_before": before, "login": sh("systemctl status --no-pager -n 6 troll-second")[1], "front": until(lambda: ((f := front_session())[1] == OTHER, f), 30)}
+        # systemd also counts the account's own manager as a session. Only this login, a user's on tty7, can come to the front.
+        def at_seat():
+            code, ids = sh(f"loginctl show-user {OTHER} -P Sessions")
+            says = lambda s: (lambda code, text: code == 0 and set(text.split()))(*sh(f"loginctl show-session {s} -p Seat -p Class -p VTNr"))
+            return [s for s in ids.split() if says(s) == {"Seat=seat0", "Class=user", "VTNr=7"}] if code == 0 else []
+        theirs = until(lambda: (len(s := at_seat()) == 1, s), 30)
+        got = {"yes_before": before, "sessions": sh("loginctl list-sessions --no-legend")[1], "theirs": theirs, "activate": sh("loginctl activate " + theirs[0]) if len(theirs) == 1 else "no single session on tty7", "login": sh("systemctl status --no-pager -n 6 troll-second")[1], "front": until(lambda: ((f := front_session())[1] == OTHER, f), 30)}
         time.sleep(6)
         got.update(ways=ways_in(OTHER), yes=say(OTHER, LOOK), token_is_open_for=re.findall(r"(?m)^user:\d+:.*$", sh("getfacl -cpn /run/hexgenie/coordinator.json")[1]),
                    owner_from_behind=say(PERSON, LOOK))
@@ -745,7 +748,7 @@ def door():
     made, away = pretend_site()
     d["site"] = made
     found = lambda: core("GET", "/api/show/scout")
-    left = lambda: sh("find /var/lib/troll-scout/part /var/lib/troll-scout/ready -mindepth 1; "
+    left = lambda: sh("find /var/lib/troll-scout -path '*/part/*' -o -path '*/ready/*'; "   # after STOP these folders are gone as well
                       "find /var/lib/hexgenie -path '*quarantine*' -type f")[1]
 
     def by_hand(text, name, done, seconds, between=lambda: None):
@@ -853,7 +856,42 @@ def door():
             serial("HX_TROLL_KEY:esc")
             time.sleep(4)
 
+    def camera():
+        """The way a person turns the camera on: Trollie's page, its button, and GNOME's own question if there is one. The camera is made up."""
+        test, name = str(Path(__file__).resolve().parent), "HX Proof Camera A"
+        person("systemd-run", "--user", "--collect", "--unit=hx-camera", "python3", "-B", test + "/troll-senses-proof.py", "--camera", name, test + "/palm.jpg")
+
+        def seen():
+            """(how many of it there are, how many programs take its picture)"""
+            rows = json.loads(person("pw-dump") or "[]")
+            ids = {r["id"] for r in rows if ((r.get("info") or {}).get("props") or {}).get("node.name") == name}
+            return len(ids), sum(r.get("type", "").endswith(":Link") and (r.get("info") or {}).get("output-node-id") in ids for r in rows)
+
+        got = {"there": until(lambda: ((s := seen())[0] == 1, s), 60)}
+        serial("HX_TROLL_KEY:meta_l+spc")
+        until(front("troll-home.desktop", "Ask Trollie"), 40)
+        time.sleep(3)
+        for press in ("alt+c", "shift+tab", "shift+tab", "ret"):
+            serial("HX_TROLL_KEY:" + press)
+            time.sleep(2)
+        got["question"] = until(lambda: ("camera" in (d := dialog()).lower(), d), 25)
+        serial("HX_TROLL_SHOT:camera-asks")
+        time.sleep(5)
+        if "camera" in got["question"].lower():
+            serial("HX_TROLL_KEY:tab ret")
+        got["used"] = until(lambda: ((s := seen())[1] > 0, s), 50)
+        time.sleep(4)
+        serial("HX_TROLL_SHOT:camera-on")
+        time.sleep(5)
+        got["windows"] = windows()
+        got["kept"] = person("busctl", "--user", "--json=short", "call", "org.freedesktop.impl.portal.PermissionStore", "/org/freedesktop/impl/portal/PermissionStore",
+                             "org.freedesktop.impl.portal.PermissionStore", "Lookup", "ss", "devices", "camera")
+        got["log"] = sh(f"journalctl -b --no-pager -o short _UID={UID} | grep -iE 'portal|camera|troll-home' | tail -15")[1][-2500:]
+        person("systemctl", "--user", "stop", "hx-camera")
+        return got
+
     step("pages", pages)
+    step("camera", camera)
     step("no_yes", case("fine", "no"))
     step("no_password", case("fine", "yes", "esc"))
     step("held_yes", case("fine", "no", first=held))

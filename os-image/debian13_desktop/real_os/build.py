@@ -498,6 +498,7 @@ def update_checks(proofs):
         "new_libraries_in_the_core": every(libs),
         **({"offline_voice_in_the_core": every(speech)} if os.environ.get("HX_LOCAL_TOOLS") else {}),
         "new_ability_runs": every(label),
+        "camera_turns_on_from_trollies_page": bool(U) and ((((U[0].get("door") or {}).get("camera") or {}).get("used")) or [0, 0])[1] == 1,
         "technology_scout_searches": technology_ok(U[0].get("technology") if U else None),
         "code_map_across_boots": len(U) > 1 and every(lambda u: u.get("code_memory") is True),
         "all_new_abilities_run_their_example": bool(U) and U[0].get("rows") == WAITING,
@@ -655,12 +656,12 @@ OPEN = {"choose": ["2 ret"]}
 DRIVE = {"nvme": "nvme", "usb": "usb-storage"}
 
 
-def turn_on(name, target, other, bus="nvme", cut=None, smbios=None, serial_no="TROLL1", second=None):
+def turn_on(name, target, other, bus="nvme", cut=None, smbios=None, serial_no="TROLL1", second=None, memory=6144):
     """Start the pretend PC. Returns its process, its serial log and its control socket."""
     serial, mon = WORK / f"{name}.log", WORK / "qmp"
     for f in (serial, mon):
         f.unlink(missing_ok=True)
-    argv = disk.qemu_base(serial, 6144)
+    argv = disk.qemu_base(serial, memory)
     i = argv.index("-nic"); argv[i:i + 2] = []
     argv[argv.index("-machine") + 1] = "q35,accel=kvm"
     argv += ["-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={WORK}/OVMF_CODE_4M.fd",
@@ -1108,7 +1109,7 @@ def prove(what, download=False):
                     start("cut2", target, other, cut=("HX_TROLL_SPARE_START:", 5)), start("cut3", target, other)]
             checks = cut_checks(runs, same())
         elif what == "lanes":
-            runs = [start("lanes1", target, other, answers=OPEN, smbios="troll-lanes-one"),
+            runs = [start("lanes1", target, other, answers=OPEN, smbios="troll-lanes-one", memory=10240),   # 3 GiB always stays free for the desktop, so a model needs a bigger PC
                     start("lanes2", target, other, answers=OPEN, smbios="troll-lanes-two" + " troll-download" * download, limit=7000),
                     start("lanes3", target, other, answers=OPEN, smbios="troll-lanes-three")]
             checks = lanes_checks(runs, same())

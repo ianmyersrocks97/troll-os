@@ -195,5 +195,8 @@ def main():
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--camera"]:
         fake_camera(*sys.argv[2:4])
-    signal.alarm(900)  # a hang is a failure too: no line, and not exit code 0
+    def too_long(*_):
+        raise TimeoutError("this proof took too long")
+    signal.signal(signal.SIGALRM, too_long)   # a hang is a failure too, and the line says how far it came
+    signal.alarm(900)
     sys.exit(main())

@@ -445,7 +445,7 @@ class Verdict(unittest.TestCase):
                          **{n: ["1", f"/usr/lib/hexgenie/vendor/{n}/__init__.py"] for n in self.LIBS}},
                 "tuning": {"paused_at_start": later, "saved": None if later else True, "paused": True, "message": "Self-tuning is paused."},
                 "rows": dict(build.WAITING),
-                "code_memory": True, "technology": {"installed": {"rows": 100}, "project": {"rows": 100}, "word": {
+                "door": {"camera": {"used": [1, 1]}}, "code_memory": True, "technology": {"installed": {"rows": 100}, "project": {"rows": 100}, "word": {
                     "says": "1 matching lines in 2 selected files. 0 skipped.\n- reference `app.py:1`"}},
                 "ability": {"state": "done", "output": '{"clearance": 1.5, "text_fits": true}'},
                 "scout": {"status": "planned", "says": "Look for new models on huggingface.co.", "seconds": 1},
@@ -466,6 +466,7 @@ class Verdict(unittest.TestCase):
         breaks = {
             "new_libraries_in_the_core": lambda u: u["libs"].update(onnx=["1", "/usr/lib/python3/dist-packages/onnx/__init__.py"]),
             "new_ability_runs": lambda u: u["ability"].update(output='{"clearance": 1.5, "text_fits": false}'),
+            "camera_turns_on_from_trollies_page": lambda u: u["door"]["camera"].update(used=[1, 0]),
             "technology_scout_searches": lambda u: u["technology"]["project"].update(rows=99),
             "code_map_across_boots": lambda u: u.pop("code_memory"),
             "all_new_abilities_run_their_example": lambda u: u["rows"].update({"HIVE-650": "OSError()"}),
@@ -481,7 +482,7 @@ class Verdict(unittest.TestCase):
         for name, spoil in breaks.items():
             for start in (0, 1):
                 bad = copy.deepcopy(good); spoil(bad[start])
-                self.assertEqual(name in failed(*bad), not (start and name.startswith(("all_new", "technology"))), (name, start))
+                self.assertEqual(name in failed(*bad), not (start and name.startswith(("all_new", "technology", "camera"))), (name, start))
         for late, check in ((dict(tuning={**good[1]["tuning"], "paused_at_start": False}), "tuning_setting_kept"),
                             (dict(flight_at_start=[0, "1 other"]), "flight_record_kept")):
             self.assertEqual(failed(good[0], {**good[1], **late}), [check], "it has to come from the start before")
