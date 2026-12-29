@@ -10,6 +10,7 @@ export function actorParts(T,actor,root,box,type,at,lean) {
     if(!mesh.isMesh || mesh===actor.alarm || mesh===actor.hit || mesh.material.visible===false)return
     const g=mesh.geometry, material=Array.isArray(mesh.material)?mesh.material[0]:mesh.material
     if(!g?.attributes.position || !material || material.opacity<.12)return
+    if(mesh.isSkinnedMesh)mesh.updateMatrixWorld(true)
     const count=mesh.isInstancedMesh ? mesh.count : 1
     triangles+=count*(g.index ?? g.attributes.position).count/3
     if(triangles>(lean?32000:90000))return

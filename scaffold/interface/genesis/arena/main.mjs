@@ -34,7 +34,11 @@ const keep = (k, v) => { try { localStorage.setItem('arena.' + k, JSON.stringify
 async function main() {
   if (!document.createElement('canvas').getContext('webgl2')) return createFlat()
   const canvas = $('view'), cover = t => { $('cover-line').textContent = t }
-  const settings = {sound: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, rehearse: false, jobs: true, lean: null, structuralMix: 1, ...recall('settings', {})}
+  const settings = {fineSymbols: true, sound: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, rehearse: false, jobs: true, lean: null, ...recall('settings', {})}
+  if (settings.symbolsVersion !== 2) {
+    settings.structuralMix = 0
+    settings.symbolsVersion = 2
+  }
   let home = recall('world', 0), trip = null, zone = recall('zone', 'TOWNIE_MEADOW'), hero = null, ready = false
   if (!Number.isInteger(home) || home < 0) home = 0
   if (!Object.hasOwn(ZONES, zone)) zone = 'TOWNIE_MEADOW'
@@ -42,7 +46,7 @@ async function main() {
   sound.on = settings.sound
   const stage = await createStage({canvas, seed: home, lean: settings.lean, onFrame: frame, onLost: () => { if (!director.suspended) { say('The graphics card took a break.'); setTimeout(() => stage.resume(), 600) } }})
   const {world, clock, shared} = stage, ground = world.ground
-  stage.post.setRealmAscii({structuralMix: settings.structuralMix})
+  stage.post.setRealmAscii({structuralMix: settings.structuralMix, fineSymbols: settings.fineSymbols})
   settings.structuralMix = stage.post.getRealmAscii().structuralMix
   stage.zoneSpot = () => ({x: ZONES[zone].at[0], z: ZONES[zone].at[1] + (zone === 'CITY_PLAZA' ? 9 : 0)})
   cover('Waking Trollie')
@@ -246,7 +250,7 @@ async function main() {
       keep('settings', settings)
       if (k === 'sound') sound.on = v
       if (k === 'calm') { eye.calm = v; if (hero) hero.city.calm = v }
-      if (k === 'structuralMix') stage.post.setRealmAscii({structuralMix:v})
+      if (k === 'structuralMix' || k === 'fineSymbols') stage.post.setRealmAscii({[k]:v})
     },
     openAll() { GODS.forEach(g => unlocked.add(g)); keep('unlocked', GODS) },
     wear(god) { if (lesson) endLesson(); wearing = god; selected = 0; keep('wearing', god); slots(); sound.play('gear'); if (genie.root.visible) fx.ring(genie.pos, 3, SPELLS[loadout()[0].id][0], .8) },

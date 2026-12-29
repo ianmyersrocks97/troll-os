@@ -37,9 +37,21 @@ export function realmAsciiSheet(THREE, cw, ch) {
   return {texture: t, count: N, rampCount: REALM_ASCII_RAMP.length, rows: R}
 }
 
+// Only recreate the bitmap when the displayed cell size changes.
+export function syncRealmAtlas(THREE, u, w, h) {
+  const cell = u.uAsciiCell.value
+  if (u.tRealmAtlas.value && cell.x === w && cell.y === h) return
+  u.tRealmAtlas.value?.dispose()
+  u.tRealmAtlas.value = realmAsciiSheet(THREE, w, h).texture
+  cell.set(w, h)
+}
+
 // One set of default uniforms for the native and portable input paths.
 export function pressDefaults(THREE) {
   return {
+    uFineSymbols: {value: true},
+    tRealmAtlas: {value: null},
+    uAsciiCell: {value: new THREE.Vector2(6, 9)},
     uDepthLod: {value: new THREE.Vector2(14.0, 44.0)},
     uBlackThreshold: {value: 0.045},
     uContrast: {value: 1.25},

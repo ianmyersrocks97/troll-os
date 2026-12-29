@@ -1,4 +1,5 @@
 import {gripOf} from '../../input/handGrip.js'
+import {practiceRelay} from './haunt-practice.js'
 import {actorGore} from './actor-gore.js'
 
 // No script execution, WASM instantiation, network subscription or offscreen
@@ -37,6 +38,7 @@ export function createGoreFunction({THREE:T,renderer,scene,camera,ground,transpo
   let current=null, dummy=null, operation=0, busy=false, handsAt=0, received=0, emitted=0
   let feedback='Off', actors=null
   const held={}
+  const relay=practiceRelay(transport,()=>changed(feedback))
   const notify=message=>{feedback=message;changed(message)}
   function release() {
     handsAt=0
@@ -85,14 +87,14 @@ export function createGoreFunction({THREE:T,renderer,scene,camera,ground,transpo
       torso.y+=1.16
       dispose()
       // Practice HIVE packets are dummy-relative. Keep sandbox combat local.
-      const system=await create({THREE:T,renderer,scene,camera,transport:world?undefined:transport,
+      const system=await create({THREE:T,renderer,scene,camera,transport:world?undefined:relay,
         floorY:anchor.y,floorSize:world?32:12,quality:lean?'lean':'balanced',
         maxPieces:lean?24:60,fragmentTTL:lean?3:4.5,
         mapIncoming:msg=>relativeEvent(msg,anchor,true),
-        sendEvent(event){if(!world && id===operation) transport?.send(JSON.stringify(relativeEvent(event,anchor)))},
+        sendEvent(event){if(!world && id===operation) relay.send(relativeEvent(event,anchor))},
         onEvent(event){
           if(id!==operation)return
-          if(event.source==='haunt_ar'){received++; notify('HIVE · '+event.type)}
+          if(event.source==='haunt_ar'){received++; notify((relay.paired?'HAUNT':'HIVE')+' · '+event.type)}
           else emitted++
         },
         onError:()=>notify('Could not cut this surface')})
@@ -181,9 +183,10 @@ export function createGoreFunction({THREE:T,renderer,scene,camera,ground,transpo
   }
   return {
     action,stop,hands,release,
+    pair(code){if(dummy && !busy)relay.pair(code)},
     get active(){return !!current},
     get practicing(){return !!dummy},
-    get status(){return {active:!!current,actors:!!actors,busy,feedback,received,emitted,...current?.stats,...actors?.stats}},
+    get status(){return {active:!!current,actors:!!actors,paired:relay.paired,pairLabel:relay.label,busy,feedback,received,emitted,...current?.stats,...actors?.stats}},
     actorTarget(limit=3.5){return actors?.pick(limit)},
     update(dt){
       if(!current)return

@@ -66,6 +66,7 @@ export function createFoes({scene, titans, lean, onSay, onHurt, onBeaten, burst}
       const p = player.p, ground = () => FLOOR
       for (const m of [...mobs.values()]) if (m.bot.state !== 'BLOCKED') gone(m)
       for (const m of mobs.values()) {
+        if (m.recoil) { m.hurt = 1; m.recoil = 0 }
         m.t += dt; m.hurt = Math.max(0, m.hurt - dt * 3); const b = m.bot.root.position; m.x = b.x + Math.sin(m.t * .7) * 1.4; m.z = b.z + Math.cos(m.t * .7) * 1.4; m.y = b.y + 1.4 + Math.sin(m.t * 2) * .2
         m.cells.forEach((c, i) => { const j = Math.sin(m.t * 13 + i * 7) > .8 ? .35 : 0; o.position.set(m.x + c.x * (1 + m.hurt) + j, m.y - .6 + c.y, m.z + c.z * (1 + m.hurt) - j); o.scale.setScalar(.13 + .12 * Math.abs(Math.sin(i * 3 + Math.floor(m.t * 6)))); o.rotation.set(0, i, 0); o.updateMatrix(); m.mesh.setMatrixAt(i, o.matrix) }); m.mesh.instanceMatrix.needsUpdate = true
         if (Math.hypot(m.x - p.x, m.z - p.z) < 3 && (m.wait -= dt) < 0) { m.wait = 2.6; if (!guard()) onHurt(m) }
@@ -73,6 +74,7 @@ export function createFoes({scene, titans, lean, onSay, onHurt, onBeaten, burst}
       if (!boss) return
       const {t, spot} = boss, n = t.now
       if (boss.hp <= 0) { if (boss.left) n.grow = Math.max(0, n.grow - dt * .8); else n.shatter = Math.min(1, n.shatter + dt * .5); t.update(ground); if (n.shatter >= 1 || n.grow <= 0) { t.dispose(); boss = null } return }
+      if (boss.recoil) { n.hurt = 1; boss.recoil = 0 }
       n.grow = Math.min(1, n.grow + real * .6); n.hurt = Math.max(0, n.hurt - dt * 2.4)
       const dx = p.x - spot.x, dz = p.z - spot.z, d = Math.hypot(dx, dz), turn = Math.atan2(dx, dz)
       t.root.rotation.y += Math.atan2(Math.sin(turn - t.root.rotation.y), Math.cos(turn - t.root.rotation.y)) * Math.min(1, dt * 2)

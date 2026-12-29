@@ -66,8 +66,9 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
         <div class="settings tuning" data-tuning="ascii">
           <h3>ASCII tuning</h3>
           <label>Type size <input type="range" data-setting="cell" min="5" max="9"><output></output></label>
+          <label class="switch"><input type="checkbox" data-setting="fineSymbols"><span>Fine symbols</span><i></i></label>
           <label>Material pattern mix <input type="range" data-setting="structuralMix" min="0" max="1" step=".05"><output></output></label>
-          <p class="field-note">Blend the original engraving and six Symbols families with each material’s stroke pattern.</p>
+          <p class="field-note">At zero, use fine strokes or uncheck for the classic grid. Raising the mix switches to surface patterns.</p>
         </div>
         <details class="settings material-tuning" data-material-tuning>
           <summary>Material overrides <span data-override-count></span></summary>
@@ -119,6 +120,14 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
           </div>
           <div class="gore-actions" hidden>
             ${[['slice','Slice'],['tear','Tear'],['gib','Fracture'],['carve','Carve'],['splatter','Splatter']].map(([key,name])=>`<button type="button" data-gore="${key}">${name}</button>`).join('')}
+          </div>
+          <div data-haunt-panel hidden>
+            <strong>Pair with HAUNT</strong> <span role="status" data-haunt-status></span>
+            <p class="field-note">Start Case File on this PC. Use its console code to share dummy impacts during a live round.</p>
+            <div class="material-actions">
+              <input type="password" data-haunt-code autocomplete="off" maxlength="128" aria-label="HAUNT pairing code" placeholder="Pairing code" style="min-width:0;width:100%">
+              <button type="button" data-haunt-pair>Pair</button>
+            </div>
           </div>
         </details>`:''}
         <div class="foot"><button type="button" data-action="reset">All off</button><span>${suite.state.lean?'Mobile detail':'Full detail'}</span></div>
@@ -186,6 +195,11 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     if(!gore)return
     const st=gore.status, spawn=el('[data-gore=spawn]')
     const actors=el('[data-gore=actors]')
+    el('[data-haunt-panel]').hidden=!st.active || !!st.actors || st.busy
+    el('[data-haunt-code]').hidden=!!st.paired
+    if (!st.active || st.actors) el('[data-haunt-code]').value=''
+    el('[data-haunt-pair]').textContent=st.paired?'Disconnect':'Pair'
+    el('[data-haunt-status]').textContent=st.pairLabel || ''
     actors.disabled=st.busy
     actors.setAttribute('aria-pressed',String(!!st.actors))
     actors.textContent=st.actors?'Monsters & NPCs · On':'Monsters & NPCs'
@@ -216,6 +230,7 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     materialTuning.hidden=!ascii
     for(const b of all('[data-setting]')) {
       const k=b.dataset.setting
+      if(k==='fineSymbols') b.disabled=st.structuralMix>0
       const value=k==='piece' ? st.wizard?.piece : st[k] ?? pixelDefaults[k]
       if(b.type==='checkbox') b.checked=!!value
       else if(value!=null) b.value=value
@@ -320,7 +335,12 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     const b=e.target.closest('[data-action]')
     const mode=e.target.closest('[data-mode]')
     const fx=e.target.closest('[data-gore]')
-    if(fx && gore) {e.preventDefault();gore.action(fx.dataset.gore)}
+    if (e.target.closest('[data-haunt-pair]') && gore) {
+      const input=el('[data-haunt-code]'), code=input.value.trim()
+      input.value=''
+      gore.pair(code)
+    }
+    else if(fx && gore) {e.preventDefault();gore.action(fx.dataset.gore)}
     else if(b) { e.preventDefault();run(b.dataset.action) }
     else if(mode) configure({mode:mode.dataset.mode})
     e.stopPropagation()

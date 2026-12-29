@@ -29,7 +29,13 @@ export function actorGore({T,base,foes,camera,ground,lean,system,notify}) {
         if(!m.isMesh || m===a.hit || m===a.alarm || m.material.visible===false || m.material.opacity<.12)return
         const g=m.geometry
         if(!g.boundingBox)g.computeBoundingBox()
-        box.union(g.boundingBox.clone().applyMatrix4(m.matrixWorld))
+        if (m.poseActor) {
+          // Only evaluate a nearby candidate, and include the extended hand at impact.
+          // updateWorldMatrix doesn't refresh a SkinnedMesh's inverse bind.
+          m.updateMatrixWorld(true)
+          m.computeBoundingBox()
+          box.union(m.boundingBox.clone().applyMatrix4(m.matrixWorld))
+        } else box.union(g.boundingBox.clone().applyMatrix4(m.matrixWorld))
       })
     }
     if(box.isEmpty()) {
@@ -84,6 +90,7 @@ export function actorGore({T,base,foes,camera,ground,lean,system,notify}) {
     point ??= center
     const hit={type,position:point.toArray(),normal:normal.toArray(),force:dead?16:10}
     if(normal.lengthSq()<.01)hit.normal=[0,1,0]
+    a.recoil=1
     impacts++
     last=a.kind ?? a.arch?.name ?? a.spec?.id ?? a.species?.id ?? (a.t?.root?'Kraken':a.cells?'Glitch':a.hit?'Crew':'Coach')
     if(type==='splatter')return system.trigger(hit)
