@@ -404,33 +404,43 @@ def replay_examples():
     return bad
 
 
+def ask_code(text, expected, files=None):
+    body = {"text": text}
+    if files:
+        body["input_files"] = [{"name": name, "b64": base64.b64encode(data).decode()} for name, data in files.items()]
+    plan = core("POST", "/api/comp/intent/" + ("compose" if files else "plan"), body)
+    if (plan.get("status") != "planned" or plan.get("requires_approval") is not True
+            or not plan.get("why_line", "").startswith(expected)):
+        raise RuntimeError("Wrong code plan")
+    job = core("POST", "/api/comp/intent/confirm", {
+        "proposal_id": plan["t2_proposal"]["id"], "plan_sha256": plan["plan_sha256"],
+        "input_modality": "keyboard"})["task_id"]
+    path = f"/api/comp/intent/jobs/{job}"
+    task = until(lambda: ((row := core("GET", path)["task"])["state"] not in ("queued", "running"), row), 300)
+    if task["state"] != "done" or task["summary"]["engine"] != "code_memory":
+        raise RuntimeError("Code query failed")
+    return core("GET", path + "/output")
+
+
 def code_memory(first):
     """Disposable test profile. Read the first boot's map again after reboot."""
-    def ask(text, expected, files=None):
-        body = {"text": text}
-        if files:
-            body["input_files"] = [{"name": name, "b64": base64.b64encode(data).decode()} for name, data in files.items()]
-        plan = core("POST", "/api/comp/intent/" + ("compose" if files else "plan"), body)
-        if (plan.get("status") != "planned" or plan.get("requires_approval") is not True
-                or not plan.get("why_line", "").startswith(expected)):
-            raise RuntimeError("Wrong code plan")
-        job = core("POST", "/api/comp/intent/confirm", {
-            "proposal_id": plan["t2_proposal"]["id"], "plan_sha256": plan["plan_sha256"],
-            "input_modality": "keyboard"})["task_id"]
-        path = f"/api/comp/intent/jobs/{job}"
-        task = until(lambda: ((row := core("GET", path)["task"])["state"] not in ("queued", "running"), row), 300)
-        if task["state"] != "done" or task["summary"]["engine"] != "code_memory":
-            raise RuntimeError("Code query failed")
-        return core("GET", path + "/output")
-
     if first:
-        report = ask("Hey Trollie, map this codebase real quick", "Show the code map", {
+        report = ask_code("Hey Trollie, map this codebase real quick", "Show the code map", {
             "pay.py": b"def charge():\n    return 2\n\ndef checkout():\n    return charge()\n",
             "main.py": b"from pay import checkout\n\ndef buy():\n    return checkout()\n"})
         if "checkout → charge" not in report:
             return False
-    result = ask("What breaks if I change charge?", "Trace direct and indirect callers")
+    result = ask_code("What breaks if I change charge?", "Trace direct and indirect callers")
     return "Called by   checkout" in result and "2 hops   buy" in result
+
+
+def technology():
+    """The Technology Scout: what is on this PC, a word in a project, and the same project against the whole list. Nothing goes online."""
+    project = {"app.py": b"import sqlite3\nimport networkx as nx\nprint(nx.find_cycle(g))\n", "notes.py": b"# plain\n"}
+    short = lambda t: {"rows": len(set(re.findall(r"(?m)^\| (HIVE-\d+) ", t))), "says": t[:1500]}
+    return {"installed": short(ask_code("Audit the tools on Troll OS", "Technology Scout: compare 100")),
+            "word": short(ask_code("Scout this project for SQLite", "Technology Scout: search for", project)),
+            "project": short(ask_code("Run a technology audit", "Technology Scout: check 100", project))}
 
 
 def ability():
@@ -699,7 +709,7 @@ def door():
                                   "-p", "StandardInput=tty", "-E", "XDG_SEAT=seat0", "-E", "XDG_VTNR=7", "-E", "XDG_SESSION_TYPE=wayland",
                                   "-E", "XDG_SESSION_CLASS=user", "sleep", "900"])
         login.wait(60)
-        until(lambda: (sh(f"loginctl show-user {OTHER} -P Sessions")[1] not in ("",), 1), 30)
+        until(lambda: (sh(f"loginctl show-user {OTHER} -P Sessions")[1][:1].isalnum() and sh(f"loginctl show-user {OTHER}")[0] == 0, 1), 30)
         theirs = sh(f"loginctl show-user {OTHER} -P Sessions")[1].split()[:1]
         sh("loginctl activate " + "".join(theirs))
         got = {"yes_before": before, "login": sh("systemctl status --no-pager -n 6 troll-second")[1], "front": until(lambda: ((f := front_session())[1] == OTHER, f), 30)}
@@ -814,6 +824,7 @@ def door():
 
     step("look", look)
     step("fetch", fetch)
+    step("technology_by_hand", lambda: by_hand("audit the tools on troll os", "technology", lambda: (False, None), 30))
     step("no_yes", case("fine", "no"))
     step("no_password", case("fine", "yes", "esc"))
     step("held_yes", case("fine", "no", first=held))
@@ -894,6 +905,8 @@ def update(first):
     step("tuning", tuning)
     step("ability", ability)
     step("code_memory", lambda: code_memory(first))
+    if first:
+        step("technology", technology)
     step("scout", scout)
     step("page_tuning", lambda: kiosk_page("self-tuning", "s e l f t u n e", "hgSelfTuneBody", "What I may tune"))
     step("page_scout", lambda: kiosk_page("model-scout", "s c o u t", "hgScoutBody", "What I am looking for"))

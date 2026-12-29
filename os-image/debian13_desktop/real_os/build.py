@@ -406,6 +406,14 @@ def home_checks(d):
 WAITING = {f"HIVE-{n}": "needs a model" for n in (*range(663, 671), *range(716, 721))}
 
 
+def technology_ok(t):
+    """Each report has all its 100 rows, and the word is found where it is and only there."""
+    of = lambda k, what: ((t or {}).get(k) or {}).get(what)
+    word = str(of("word", "says"))
+    return of("installed", "rows") == of("project", "rows") == 100 and "1 matching lines in 2 selected files" in word \
+        and "app.py:1" in word and "notes.py" not in word
+
+
 def update_checks(proofs):
     """The update of 28 December, over every start that reported. What was saved in one start must be there in the next."""
     U = [(p or {}).get("update") or {} for p in proofs]
@@ -448,6 +456,7 @@ def update_checks(proofs):
         "new_libraries_in_the_core": every(libs),
         **({"offline_voice_in_the_core": every(speech)} if os.environ.get("HX_LOCAL_TOOLS") else {}),
         "new_ability_runs": every(label),
+        "technology_scout_searches": technology_ok(U[0].get("technology") if U else None),
         "code_map_across_boots": len(U) > 1 and every(lambda u: u.get("code_memory") is True),
         "all_new_abilities_run_their_example": bool(U) and U[0].get("rows") == WAITING,
         "self_tuning_page_open": every(lambda u: shows(u, "page_tuning", "Self-tuning is paused", "What I may tune")),
