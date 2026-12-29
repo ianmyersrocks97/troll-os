@@ -55,9 +55,9 @@ import os, sys, time, importlib.util
 from pathlib import Path
 spec = importlib.util.spec_from_file_location("fallback", sys.argv[1]); it = importlib.util.module_from_spec(spec); spec.loader.exec_module(it)
 root, breaks, it.SLICE, it.CORE_GROUP, main = sys.argv[2], *sys.argv[3:6], os.getpid()
-there, fsync = it.there, os.fsync
+which, fsync = it.which, os.fsync
 if breaks == "look":
-    it.there = lambda p: time.sleep(9000) if "/var/" in p and os.getpid() != main else there(p)
+    it.which = lambda p: time.sleep(9000) if "/var/" in p and os.getpid() != main else which(p)
 if breaks == "sync":
     os.fsync = lambda fd: time.sleep(9000)
 sys.path.insert(0, sys.argv[6])

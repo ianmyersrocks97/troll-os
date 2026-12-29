@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 import re
+import signal
 import socket
 import subprocess
 import sys
@@ -681,6 +682,43 @@ print(json.dumps([*out, os.stat(safe.CORE_LATCH).st_uid, os.geteuid()]))
 os.seteuid(1000); os.unlink(safe.CORE_LATCH); os.unlink(str(safe.CORE_LATCH) + ".guard"); os.rmdir(home + "/core"); os.seteuid(0); os.rmdir(home)""", LIB)
         self.assertEqual((made, again), (["STOP", "core"],) * 2); self.assertEqual((owner, me), (1000, 0))
 
+    def test_the_guard_can_end_its_own_helpers(self):
+        """The one that writes changes to the core's account, and the guard may not signal other accounts."""
+        owner, dropped, orphan = self.run_as("troll-stop-fallback.service", """import importlib.util, json, os, pwd, sys, tempfile, time
+spec = importlib.util.spec_from_file_location("fallback", sys.argv[1]); it = importlib.util.module_from_spec(spec); spec.loader.exec_module(it)
+root = tempfile.mkdtemp(); os.chmod(root, 0o777)
+for d in ("var/lib/troll-os", "run/troll-stop-keys", "run/hexgenie"): os.makedirs(root + "/" + d)
+os.chmod(root + "/var/lib", 0o777); os.seteuid(1000); os.mkdir(root + "/var/lib/hexgenie"); os.seteuid(0)
+key = root + "/run/troll-stop-keys/STOP"; os.close(os.open(key, os.O_CREAT, 0o600))
+who = pwd.struct_passwd(("hexgenie", "x", 1000, 1000, "", "/", "/bin/false"))
+def guard():
+    g = it.Guard(root); g.who = who; return g
+def until(what):
+    end = time.monotonic() + 10
+    while not what() and time.monotonic() < end: time.sleep(0.02)
+    return bool(what())
+g = guard(); g.helper("write", g.write); done = {}
+until(lambda: done.update(g.ended()) or done)
+owner = [done.get("write"), os.stat(root + "/var/lib/hexgenie/STOP").st_uid]
+real = os.fsync
+def hang(fd):
+    if os.geteuid(): open(root + "/var/lib/hexgenie/hangs", "w").close(); time.sleep(60)
+    real(fd)
+os.fsync = hang; hangs = root + "/var/lib/hexgenie/hangs"
+g = guard(); g.helper("write", g.write); until(lambda: os.path.exists(hangs))
+g.drop("write"); dropped = until(lambda: g.ended() == {} and not g.kids)
+os.unlink(hangs); r, w = os.pipe()
+if not os.fork():
+    os.close(r); g = guard(); g.helper("write", g.write); until(lambda: os.path.exists(hangs)); os.kill(os.getpid(), 9)
+os.close(w); import select
+orphan = bool(select.select([r], [], [], 10)[0])
+print(json.dumps([owner, dropped, orphan])); sys.stdout.flush()
+os.seteuid(1000)
+for f in ("hangs", "STOP"): os.unlink(root + "/var/lib/hexgenie/" + f)
+os.rmdir(root + "/var/lib/hexgenie"); os.seteuid(0)
+import shutil; shutil.rmtree(root)""", LIB / "troll-stop-fallback.py")
+        self.assertEqual(owner, [0, 1000]); self.assertTrue(dropped, "it lives on after the clear"); self.assertTrue(orphan, "it outlives the guard")
+
     def test_a_program_that_is_gone_is_still_gone(self):
         gone = self.run_as("troll-stop.service", """import json, os, socket, sys
 sys.path.insert(0, sys.argv[1])
@@ -704,11 +742,11 @@ class Fallback(Folder):
     DRIVER = """import importlib.util, os, signal, sys, time
 spec = importlib.util.spec_from_file_location("fallback", sys.argv[1]); it = importlib.util.module_from_spec(spec); spec.loader.exec_module(it)
 signal.signal(signal.SIGPIPE, signal.SIG_IGN)
-root, main, fsync, there = sys.argv[2], os.getpid(), os.fsync, it.there
+root, main, fsync, which = sys.argv[2], os.getpid(), os.fsync, it.which
 it.Guard.ask = lambda self: True
 exec(sys.argv[3])
 it.Guard(root).run()"""
-    HANGING_LOOK = "it.there = lambda p: time.sleep(300) if '/var/' in p and os.getpid() != main else (_ for _ in ()).throw(SystemExit('the loop looked at the drive')) if '/var/' in p else there(p)"
+    HANGING_LOOK = "it.which = lambda p: time.sleep(300) if '/var/' in p and os.getpid() != main else (_ for _ in ()).throw(SystemExit('the loop looked at the drive')) if '/var/' in p else which(p)"
 
     def setUp(self):
         super().setUp()
@@ -750,10 +788,10 @@ it.Guard(root).run()"""
             time.sleep(0.02)
         return what()
 
-    def begin(self, change=""):
+    def begin(self, change="", **env):
         """change: a line of Python that breaks something in it, such as the drive."""
         self.log = open(self.dir / "log", "a+"); self.addCleanup(self.log.close)
-        p = subprocess.Popen([sys.executable, "-IB", "-c", self.DRIVER, self.TOOL, self.dir, change], stdout=self.log, stderr=self.log, start_new_session=True)
+        p = subprocess.Popen([sys.executable, "-IB", "-c", self.DRIVER, self.TOOL, self.dir, change], stdout=self.log, stderr=self.log, start_new_session=True, env={**os.environ, **env})
         def end():
             with contextlib.suppress(ProcessLookupError):
                 os.killpg(p.pid, 9)
@@ -852,12 +890,91 @@ it.Guard(root).run()"""
         keyed = self.marks()[4]; keyed.touch()
         self.begin("""once = lambda n: os.path.exists(root + n) or (open(root + n, "w").close(), os.kill(os.getpid(), 9))
 os.fsync = lambda fd: once("/once") and fsync(fd)
-it.there = lambda p: (os.getpid() == main or "/var/" not in p or once("/twice")) and there(p)""")
+it.which = lambda p: which(p) if os.getpid() == main or "/var/" not in p or once("/twice") else None""")
         self.assertTrue(self.until(lambda: not keyed.exists())); self.assertTrue((self.dir / "twice").exists())
 
     def test_no_helper_outlives_it(self):
         p = self.begin(); time.sleep(1.5); p.kill(); p.wait()
         self.assertTrue(self.until(lambda: subprocess.run(["pgrep", "-g", str(p.pid)], capture_output=True).returncode == 1))
+
+    def test_a_helper_that_hangs_ends_with_it_too(self):
+        self.marks()[4].touch()
+        p = self.begin("os.fsync = lambda fd: (open(root + '/hangs', 'w').close(), time.sleep(300))")
+        self.assertTrue(self.until((self.dir / "hangs").exists)); p.kill(); p.wait()
+        self.assertTrue(self.until(lambda: subprocess.run(["pgrep", "-g", str(p.pid)], capture_output=True).returncode == 1), "it would go on beside the next one")
+
+    def test_a_late_helper_does_nothing_after_stop_was_cleared(self):
+        """Each one had begun its work and was held up. Then STOP was cleared, and it could go on."""
+        own, core, _, _, keyed = self.marks()
+        late = lambda name: f"(open(root + '/begun-{name}', 'w').close(), time.sleep(3), open(root + '/late-{name}', 'w').close())"
+        for name, change in (("write", f"real = os.open\nos.open = lambda p, f, *a: ({late('write')} if f & os.O_CREAT and str(p).endswith('STOP') else 0, real(p, f, *a))[1]"),
+                             ("ask", f"it.Guard.ask = lambda self: {late('ask')}"), ("system", f"it.Guard.system = lambda self: {late('system')}")):
+            with self.subTest(name):
+                self.job = self.another("troll.slice/troll-ai.slice"); keyed.touch(); p = self.begin(change)
+                self.assertTrue(self.until((self.dir / f"begun-{name}").exists))
+                self.assertTrue(self.until(lambda: self.job.poll() is not None))
+                for m in self.marks():
+                    m.unlink(missing_ok=True)
+                time.sleep(4)
+                self.assertFalse((self.dir / f"late-{name}").exists(), "it acted after the clear")
+                self.assertFalse(own.exists() or core.exists(), "it put STOP back")
+                keyed.touch(); self.assertTrue(self.until(lambda: own.exists() or (self.dir / f"late-{name}").exists()), "the next STOP has helpers again")
+                os.killpg(p.pid, 9); p.wait()
+                for m in (*self.marks(), *self.dir.glob("begun-*"), *self.dir.glob("late-*")):
+                    m.unlink(missing_ok=True)
+
+    def test_a_second_press_inherits_nothing_from_the_first(self):
+        """Cleared and pressed again between two looks: the same marks are there, but it is another STOP."""
+        spec = importlib.util.spec_from_file_location("fallback", self.TOOL); it = importlib.util.module_from_spec(spec); spec.loader.exec_module(it)
+        own, core, _, _, keyed = self.marks(); self.job.kill(); self.job.wait(); self.populated(0)
+        guard, begun, done = it.Guard(str(self.dir)), [], {}
+        guard.helper = lambda what, do: begun.append(what) or True
+        guard.ended = lambda: dict(done)
+        def turn(**says):
+            begun.clear(); done.clear(); done.update(says); guard.turn(False)
+            return sorted(begun)
+        keyed.touch(); self.assertEqual(turn(), ["ask", "write"])
+        with self.subTest("what was still being written"):
+            keyed.unlink(); keyed.touch()
+            self.assertIn("write", turn(write=0)); self.assertTrue(keyed.exists())
+        with self.subTest("a core that had stopped"):
+            turn(ask=0, write=0); self.assertFalse(keyed.exists(), "both are done")
+            keyed.touch(); self.assertEqual(turn(), ["ask", "write"]); self.assertTrue(keyed.exists())
+            turn(ask=0, write=0); self.assertFalse(keyed.exists())
+
+    def test_it_goes_on_when_no_helper_can_be_begun(self):
+        own, _, _, _, keyed = self.marks(); keyed.touch()
+        p = self.begin("""fork, end = os.fork, time.monotonic() + 4
+def no():
+    if time.monotonic() < end:
+        raise BlockingIOError(11, "no more processes")
+    return fork()
+os.fork = no""")
+        self.assertTrue(self.until(lambda: self.job.poll() is not None, 3)); self.assertTrue(self.another_job(), "it goes on ending things")
+        self.assertFalse(own.exists()); self.assertTrue(self.until(lambda: own.exists() and not keyed.exists()), "tried again"); self.assertIsNone(p.poll())
+
+    def test_it_shows_that_it_lives_also_on_a_drive_that_hangs(self):
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as systemd:
+            systemd.bind(str(self.dir / "notify")); systemd.settimeout(5)
+            self.marks()[4].touch(); p = self.begin(self.HANGING_LOOK, NOTIFY_SOCKET=str(self.dir / "notify"))
+            self.assertEqual([systemd.recv(99) for _ in range(4)], [b"WATCHDOG=1"] * 4)
+            time.sleep(3); self.assertIsNone(p.poll())
+        self.assertTrue(self.another_job(), "nobody listens, and it goes on")
+
+    @unittest.skipIf(subprocess.run(["systemctl", "--user", "show-environment"], capture_output=True).returncode, "no systemd of one's own")
+    def test_systemd_begins_one_that_froze_anew(self):
+        text = (UNITS / "troll-stop-fallback.service").read_text()
+        said = [line for line in text.splitlines() if line.startswith(("Type=", "Restart=", "RestartSec=", "WatchdogSignal=", "KillMode="))]
+        self.assertIn("\nWatchdogSec=30\n", text)
+        unit = f"hx-guard-{os.getpid()}.service"
+        self.addCleanup(subprocess.run, ["systemctl", "--user", "stop", unit], capture_output=True)
+        subprocess.run(["systemd-run", "--user", "--quiet", "--collect", f"--unit={unit}", *(f"--property={s}" for s in (*said, "WatchdogSec=3")),
+                        sys.executable, "-IB", "-c", self.DRIVER, self.TOOL, self.dir, ""], check=True)
+        pid = lambda: int(subprocess.run(["systemctl", "--user", "show", "-P", "MainPID", unit], capture_output=True, text=True).stdout or 0)
+        first = pid(); self.assertTrue(first); time.sleep(5); self.assertEqual(pid(), first, "one that lives is left alone")
+        os.kill(first, signal.SIGSTOP)
+        self.assertTrue(self.until(lambda: pid() not in (0, first), 15), "it stayed frozen")
+        self.marks()[4].touch(); self.assertTrue(self.until(lambda: self.job.poll() is not None))
 
     def test_both_beside_each_other_do_no_harm(self):
         """After a crash the new one can meet the old one's writer."""

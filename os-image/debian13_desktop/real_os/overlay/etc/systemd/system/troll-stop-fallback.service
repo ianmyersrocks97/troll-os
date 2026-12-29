@@ -13,10 +13,14 @@ Type=exec
 ExecStart=/usr/libexec/hexgenie/troll-stop-fallback.py
 Restart=always
 RestartSec=1
+# No sign of life for this long: it hangs, and is begun anew. Killed outright, because what hangs hears nothing else.
+WatchdogSec=30
+WatchdogSignal=SIGKILL
 LimitMEMLOCK=infinity
 CPUSchedulingPolicy=rr
 CPUSchedulingPriority=10
-# What writes STOP down can hang on a broken drive. Then it must not hold up a new start of the part that ends things.
+# What writes STOP down can hang on a broken drive. Then it must not hold up a new start of the part that ends things. The kernel
+# ends every helper with the guard all the same, as soon as the drive lets go of it.
 KillMode=process
 OOMScoreAdjust=-1000
 CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_SETUID CAP_SETGID
