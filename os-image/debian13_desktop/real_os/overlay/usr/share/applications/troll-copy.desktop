@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Copy to Troll OS
+Comment=Copy these files to the From Windows folder
+Exec=/usr/libexec/hexgenie/troll-copy.py %F
+Icon=troll-os
+NoDisplay=true
+Terminal=false
+MimeType=video/mp4;video/x-matroska;video/quicktime;video/webm;video/x-msvideo;video/mp2t;audio/mpeg;audio/wav;audio/x-wav;audio/flac;audio/mp4;image/png;image/jpeg;image/webp;image/gif;application/pdf;application/zip;application/x-blender;application/json;text/plain;text/markdown;application/octet-stream;
