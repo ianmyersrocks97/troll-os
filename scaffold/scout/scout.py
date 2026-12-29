@@ -61,6 +61,9 @@ def heard(text):
     return None
 
 
+STILL_HERE = "could not be deleted and are still on this device"
+
+
 def _number(words):
     from scaffold.capabilities.media_language import spoken_integer
     return int(words) if words.isdecimal() else spoken_integer(words)
@@ -232,6 +235,37 @@ class Scout:
         """The model that passed the latest trial and has not been kept yet."""
         last = next((e for e in reversed(self.history()) if e["what"] in ("fetching", "trial", "adopted")), None)
         return last if last and last["what"] == "trial" and last["passed"] is True else None
+
+    def _waiting_mark(self):
+        """Which trial waits to be kept, so one yes is about exactly that one. "none" when there is none."""
+        entry = self._waiting()
+        return self._digest(entry) if entry else "none"
+
+    def _left(self):
+        """Models that are out of use and whose files were not surely deleted. A model that is in use again is not one of them."""
+        left = {}
+        for e in self.history():
+            if e["what"] == "removed" and e.get("files_left"):
+                left[self._digest(e)] = e
+            elif e["what"] == "cleared":
+                left.pop(e["entry"], None)
+        kept = self._kept()[0]
+        return {k: e for k, e in left.items() if not self._shared(kept, e)}
+
+    def _delete(self, entry):
+        """True only when the files are really gone."""
+        if entry["check"] != "chat":
+            place = self._place("models", entry)
+            shutil.rmtree(place, ignore_errors=True)
+            return not os.path.lexists(place)
+        if self.models is None:
+            return False
+        try:
+            if self.models.holds(self._chat_id(entry)):   # the owner may have removed it in Models already
+                self._settle("drop", entry)
+            return not self.models.holds(self._chat_id(entry))
+        except (ActionError, AttributeError, OSError, ValueError, KeyError):
+            return False                                  # nobody answered, so nobody knows
 
     def _place(self, kind, entry):
         return self.root / kind / door.yes_for(entry["repo"], entry["revision"], entry["files"])[:24]
@@ -536,7 +570,7 @@ class Scout:
             + (" Troll OS asks for your password before it downloads." if self.service else "")
             + (f" This deletes {waiting['repo']}, which you tried and did not keep." if waiting else "")
             + door.DETAILS + door.exactly(c["repo"], c["revision"], c["files"])),
-            number=number, need=c["need"], yes=door.yes_for(c["repo"], c["revision"], c["files"]), **({"samples": files} if files else {}))
+            number=number, need=c["need"], waiting=self._digest(waiting) if waiting else "none", yes=door.yes_for(c["repo"], c["revision"], c["files"]), **({"samples": files} if files else {}))
 
     def _plan_keep(self, _):
         entry = self._waiting()
@@ -558,13 +592,17 @@ class Scout:
 
     def _plan_remove(self, _):
         kept, latest = self._kept()
+        left = self._left()
+        again = "".join(f" Delete the files of {e['repo']}, which you removed before. They are still here." for e in left.values())
         if not latest:
+            if left:
+                return self._params("remove", again.strip(), entry="none", left=sorted(left))
             return {"say": "No model from the scout is in use, so there is nothing to remove."}
         stack = kept[latest[-1]]
         back = f"{stack[-2]['repo']} comes back into use." if len(stack) > 1 else "That ability goes back to having no model."
         files = "keep the shared files" if self._shared(kept, stack[-1]) else "delete its files"
-        return self._params("remove", f"Remove {stack[-1]['repo']} from “{stack[-1]['title']}” and {files}. {back}",
-                            entry=self._digest(stack[-1]))
+        return self._params("remove", f"Remove {stack[-1]['repo']} from “{stack[-1]['title']}” and {files}. {back}{again}",
+                            entry=self._digest(stack[-1]), left=sorted(left))
 
     # ---- what an approval runs
     def run(self, params, out, stop):
@@ -575,7 +613,8 @@ class Scout:
         finally:
             self.lock.release()
         # The window shows only this name when the job is done, so it says how the test ended.
-        ended = {"try": "-passed" if "\nPASS. " in text else "-did-not-pass"}.get(params["do"], "")
+        ended = {"try": "-passed" if "\nPASS. " in text else "-did-not-pass",
+                 "remove": "-files-still-here" if STILL_HERE in text else ""}.get(params["do"], "")
         path = Path(out) / f"model-scout-{params['do']}{ended}.md"
         path.write_text(text + "\n", encoding="utf-8")
         return path
@@ -593,6 +632,9 @@ class Scout:
         if (c is None or c["need"] != params.get("need")
                 or door.yes_for(c["repo"], c["revision"], c["files"]) != params["yes"]):
             raise ActionError("The list changed after you said yes, so nothing was downloaded. Look at it again and choose.")
+        # Another trial may have passed since that yes, or the one it named may be kept by now.
+        if params.get("waiting") != self._waiting_mark():
+            raise ActionError("Another trial ended or was kept after you said yes, so nothing was downloaded or deleted. Ask me to try the model again and look at the new question.")
         need = next(n for n in found["needs"] if n["id"] == c["need"])
         from .selected_examples import temporary_samples
         with temporary_samples(self.root, need["check"], params.get("samples"), stop) as samples:
@@ -709,20 +751,21 @@ class Scout:
     def _do_remove(self, params, stop):
         kept, latest = self._kept()
         entry = kept[latest[-1]][-1] if latest else None
-        if entry is None or self._digest(entry) != params["entry"]:
+        if (self._digest(entry) if entry else "none") != params["entry"] or sorted(self._left()) != params.get("left"):
             raise ActionError("The model in use changed after you said yes, so nothing was removed.")
-        older, place = kept[entry["need"]][:-1], self._place("models", entry)
-        self._write("removed", need=entry["need"], repo=entry["repo"], revision=entry["revision"])
-        shared = self._shared(kept, entry)
-        if not shared:   # another approved trial or rollback can still depend on these files
-            if entry["check"] == "chat":
-                if self._has(entry):   # the owner may have removed it in Models already
-                    self._settle("drop", entry)
-            else:
-                shutil.rmtree(place, ignore_errors=True)
-        files = "Shared files were kept." if shared else "Its files were removed."
-        return (f"# Removed\n\n{entry['repo']} was removed from {entry['title']}. {files}\n\n"
-                + (f"{older[-1]['repo']} is back in use." if older else f"“{entry['title']}” has no model again."))
+        lines = []
+        if entry:
+            older = kept[entry["need"]][:-1]
+            shared = self._shared(kept, entry)   # another approved trial or rollback can still depend on these files
+            # Out of use comes first. Whatever happens to the files after that, they stay on the list until they are really gone.
+            self._write("removed", **{k: entry[k] for k in ("need", "title", "check", "repo", "revision", "files")}, files_left=not shared)
+            lines = [f"{entry['repo']} is no longer used for {entry['title']}." + (" Shared files were kept." if shared else ""),
+                     f"{older[-1]['repo']} is back in use." if older else f"“{entry['title']}” has no model again."]
+        for digest, e in self._left().items():
+            if gone := self._delete(e):
+                self._write("cleared", entry=digest)
+            lines.append(f"The files of {e['repo']} were removed." if gone else f"The files of {e['repo']} {STILL_HERE}. Say “remove that model” to try again.")
+        return "# Removed\n\n" + "\n\n".join(lines)
 
 
 def run(params, out, stop):

@@ -544,6 +544,63 @@ def test_removing_puts_the_previous_model_back(desk, site):
     assert not list((desk.root / "models").rglob("*.onnx"))
 
 
+def test_one_yes_is_about_the_trial_that_waited_then(desk, site):
+    """Two reviews are made from the same findings. The first trial passes. The second yes knew nothing of it."""
+    site.add("maker/first", punctuator(), downloads=99999)
+    site.add("maker/second", punctuator(extra=_field(3, "v2")), downloads=1)
+    do(desk, "look for new models")
+    one, two = (desk.plan(f"try number {n}")["params"] for n in "12")
+    desk.run(one, desk.out, lambda: False)
+    passed, before = desk._waiting(), len(site.requests)
+    with pytest.raises(ActionError, match="nothing was downloaded or deleted"):
+        desk.run(two, desk.out, lambda: False)
+    with pytest.raises(ActionError, match="nothing was downloaded or deleted"):       # a yes from an older version names none
+        desk.run({k: v for k, v in two.items() if k != "waiting"}, desk.out, lambda: False)
+    assert desk._waiting() == passed and len(site.requests) == before
+    assert scout.intact(desk._place("quarantine", passed), passed["files"])
+    fresh = desk.plan("try number 2")["params"]
+    assert "This deletes maker/first" in fresh["label"]
+    do(desk, "keep it")                                                                # and the other way: it is not waiting any more
+    with pytest.raises(ActionError, match="nothing was downloaded or deleted"):
+        desk.run(fresh, desk.out, lambda: False)
+    do(desk, "try number 2")
+    assert desk._waiting()["repo"] == "maker/second"
+
+
+def test_removed_is_only_said_when_the_files_are_gone(desk, site, monkeypatch):
+    looked(desk, site)
+    do(desk, "try number 1")
+    do(desk, "keep it")
+    place = desk._place("models", desk.in_use("HIVE-664"))
+    real = scout.shutil.rmtree
+    monkeypatch.setattr(scout.shutil, "rmtree", lambda p, **k: None if Path(p) == place else real(p, **k))
+    for wanted in ("is no longer used", ""):                                           # it fails twice
+        planned = desk.plan("remove that model")["params"]
+        path = desk.run(planned, desk.out, lambda: False)
+        said = path.read_text("utf-8")
+        assert wanted in said and "still on this device" in said and "were removed" not in said and "still-here" in path.name
+        assert desk.in_use("HIVE-664") is None and place.is_dir()
+    assert planned["label"].startswith("Delete the files of maker/punct")
+    monkeypatch.setattr(scout.shutil, "rmtree", real)
+    assert "were removed" in do(desk, "remove that model") and not place.exists()
+    assert "nothing to remove" in desk.plan("remove that model")["say"]
+
+
+def test_files_that_are_in_use_again_are_no_leftovers(desk, site, monkeypatch):
+    looked(desk, site)
+    do(desk, "try number 1")
+    do(desk, "keep it")
+    place, real = desk._place("models", desk.in_use("HIVE-664")), scout.shutil.rmtree
+    with monkeypatch.context() as m:
+        m.setattr(scout.shutil, "rmtree", lambda p, **k: None if Path(p) == place else real(p, **k))
+        do(desk, "remove that model")
+    do(desk, "try number 1")
+    do(desk, "keep it")
+    assert "removed before" not in desk.plan("remove that model")["params"]["label"] and desk.in_use("HIVE-664")
+    assert "were removed" in do(desk, "remove that model") and not place.exists()
+    assert "nothing to remove" in desk.plan("remove that model")["say"]
+
+
 def test_a_model_worse_than_the_one_in_use_does_not_pass(desk, site):
     site.add("maker/first", punctuator(), downloads=99999)
     site.add("maker/second", punctuator({k: v for k, v in MARKS.items() if k != "apples"}), downloads=1)

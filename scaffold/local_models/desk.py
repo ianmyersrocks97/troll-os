@@ -220,9 +220,13 @@ class Models:
             raise ValueError(said["error"])
         return said["id"]
 
+    def holds(self, ident):
+        """Raises when the model service does not answer."""
+        return any(m["id"] == ident for m in self._ask("/v1/models")[1]["data"])
+
     def kept(self, ident):
         try:
-            return any(m["id"] == ident for m in self._ask("/v1/models")[1]["data"])
+            return self.holds(ident)
         except (OSError, ValueError, KeyError):
             return False
 
