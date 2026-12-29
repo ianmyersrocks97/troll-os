@@ -15,7 +15,9 @@ import payload_packager as pack
 
 @pytest.fixture
 def bundle(tmp_path, monkeypatch):
-    monkeypatch.delenv("HX_SCULTA_CACHE", raising=False)
+    # This fixture supplies only Codebase Memory, even in an owner build shell.
+    for cache in ("HX_SCULTA_CACHE", "HX_SD_CACHE", "HX_LLAMA_CACHE"):
+        monkeypatch.delenv(cache, raising=False)
     monkeypatch.setenv("HX_CBM_CACHE", str(tmp_path))
     pin = pack.cbm_pin()
     assert pin["files"]["codebase-memory-mcp"] == audit.CBM_DICTIONARY_SHA
