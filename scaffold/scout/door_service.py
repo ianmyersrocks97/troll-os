@@ -191,6 +191,8 @@ class Service:
             reply = self.run({"asked": True, "do": do, "items": [
                 {"repo": repo, "revision": revision, "files": files, "yes": name, "target": str(part)}]}, stop)
             if reply["ok"] and reply["results"][0]["ok"]:
+                if stop():
+                    raise InterruptedError
                 os.replace(part, ready)   # only now can the core see it
                 reply["results"][0]["value"] = {"folder": str(ready)}
             return reply

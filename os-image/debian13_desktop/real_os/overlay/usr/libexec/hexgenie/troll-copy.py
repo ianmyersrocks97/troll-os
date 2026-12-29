@@ -1,7 +1,8 @@
 #!/usr/bin/python3 -IB
 """Copy to Troll OS: the files chosen in Files (Open With) go to ~/From Windows. Any size. STOP ends it.
 
-A copy is written under another name and renamed when it is whole, so a half file never looks finished.
+A copy has no name at all while it is written, and gets one when it is whole. So a half file is never seen, nothing is left
+behind after a power cut, and a file that is already there is never opened, replaced or deleted.
 """
 import os
 import shutil
@@ -16,12 +17,16 @@ CHUNK = 8 << 20
 SPARE = 1 << 30
 
 
-def free_name(folder, name):
-    out, stem, suffix, n = folder / name, Path(name).stem, Path(name).suffix, 1
-    while out.exists():
-        n += 1
-        out = folder / f"{stem} ({n}){suffix}"
-    return out
+def give_name(fd, at, name):
+    """The finished file gets the first free name. The kernel refuses a name that is taken, also by a link or a second copy."""
+    stem, suffix, out, n = Path(name).stem, Path(name).suffix, name, 1
+    while True:
+        try:
+            os.link(f"/proc/self/fd/{fd}", out, dst_dir_fd=at)
+            return out
+        except FileExistsError:
+            n += 1
+            out = f"{stem} ({n}){suffix}"
 
 
 def copy(source, folder, stopped=lambda: False):
@@ -32,22 +37,25 @@ def copy(source, folder, stopped=lambda: False):
     folder.mkdir(parents=True, exist_ok=True)
     if shutil.disk_usage(folder).free < size + SPARE:
         raise troll_apps.Refused(f"There is not enough room for {source.name} ({size >> 20} MB).")
-    part = folder / f".{source.name}.part"
     try:
-        with open(source, "rb") as src, open(part, "wb") as dst:
+        at = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except OSError:
+        raise troll_apps.Refused(f"“{folder.name}” is not a normal folder, so nothing was copied into it.") from None
+    try:
+        with open(source, "rb") as src, open(os.open(".", os.O_TMPFILE | os.O_WRONLY, 0o666, dir_fd=at), "wb") as dst:
             while chunk := src.read(CHUNK):
                 if stopped():
                     raise troll_apps.Refused("STOP ended the copy.")
                 dst.write(chunk)
             dst.flush()
             os.fsync(dst.fileno())
-        if part.stat().st_size != size:
-            raise troll_apps.Refused(f"{source.name} changed while it was copied.")
-        out = free_name(folder, source.name)
-        os.rename(part, out)
+            if os.fstat(dst.fileno()).st_size != size:
+                raise troll_apps.Refused(f"{source.name} changed while it was copied.")
+            if stopped():
+                raise troll_apps.Refused("STOP ended the copy.")
+            return folder / give_name(dst.fileno(), at, source.name)
     finally:
-        part.unlink(missing_ok=True)
-    return out
+        os.close(at)
 
 
 def main(argv):

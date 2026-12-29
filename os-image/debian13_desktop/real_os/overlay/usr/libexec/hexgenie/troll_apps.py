@@ -2,10 +2,12 @@
 """Get, remove and list the reviewed apps for the person who owns this PC.
 
   troll_apps.py install <catalogue id>   (started by troll_desk.py as its own user unit, so it can take minutes)
+  troll_apps.py fetch <address> <size> <sha256> <file>   (one download, started by the line above, which ends it on STOP)
 
 Everything goes into the owner's own folders on the storage partition (flatpak --user, or one folder per AppImage),
 so a system update cannot touch it and no root right is needed. STOP ends an install. The Offline Switch cuts it.
 """
+import ctypes
 import hashlib
 import json
 import os
@@ -73,9 +75,9 @@ def core_stopped():
     try:
         with open(READY, encoding="utf-8") as f:
             token = json.load(f)["token"]
-        c = http.client.HTTPConnection("localhost", timeout=10)
+        c = http.client.HTTPConnection("localhost", timeout=3)
         c.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        c.sock.settimeout(10)
+        c.sock.settimeout(3)   # no answer counts as STOP, so this is also how long STOP can take
         c.sock.connect(SOCK)
         c.request("GET", "/api/health", headers={"X-HG-Token": token, "X-HG-Stop-Status": "1"})
         return json.loads(c.getresponse().read(1 << 16))["native_stop"]["latched"] is not False
@@ -85,12 +87,14 @@ def core_stopped():
 
 def run(argv, stopped, timeout=3600, **kw):
     """One command in its own process group, ended with everything it started when STOP is pressed."""
+    if stopped():
+        raise Refused("STOP ended it.")
     p = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          start_new_session=True, **kw)
     end = time.monotonic() + timeout
     while True:
         try:
-            out, _ = p.communicate(timeout=1)
+            out, _ = p.communicate(timeout=0.3)
             break
         except subprocess.TimeoutExpired:
             if stopped() or time.monotonic() > end:
@@ -148,25 +152,36 @@ def remote(share, stopped):
     return conf["remote"]
 
 
+SAFE = "https://"
+
+
 def fetch(url, size, digest, out, stopped):
-    if not url.startswith("https://"):
+    """In a process of its own: a server that says nothing cannot hold up STOP."""
+    if not url.startswith(SAFE):
         raise Refused("That download is not protected. Nothing was installed.")
+    run([sys.executable, "-IB", str(Path(__file__).resolve()), "fetch", url, str(size), digest, str(out)], stopped)
+
+
+def download(url, size, digest, out):
     h, got = hashlib.sha256(), 0
     with urllib.request.urlopen(url, timeout=60) as r, open(out, "wb") as f:
-        while chunk := r.read(1 << 20):
+        while (chunk := r.read(1 << 20)) and got <= size:
             got += len(chunk)
-            if stopped():
-                raise Refused("STOP ended it.")
-            if got > size:
-                break
             h.update(chunk)
             f.write(chunk)
     if got != size or h.hexdigest() != digest:
         raise Refused("The download is not the reviewed file. It was thrown away.")
 
 
+def swap(new, old):
+    """The two folders change places in one step, so there is a whole app at every moment."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.renameat2(-100, os.fsencode(new), -100, os.fsencode(old), 2):    # AT_FDCWD, RENAME_EXCHANGE
+        raise OSError(ctypes.get_errno(), "the new version could not take its place")
+
+
 def install_appimage(e, stopped):
-    """Downloaded, checked, unpacked (no FUSE needed), then moved into place whole."""
+    """Downloaded, checked, unpacked (no FUSE needed), then moved into place whole. An older version works until then."""
     final = appimage_dir(e["id"])
     work = final.with_name(e["id"] + ".part")
     shutil.rmtree(work, ignore_errors=True)
@@ -179,14 +194,18 @@ def install_appimage(e, stopped):
         root = work / "squashfs-root"
         if not (root / "AppRun").exists():
             raise Refused("The download did not unpack into an app.")
-        shutil.rmtree(final, ignore_errors=True)
-        os.rename(root, final)
+        os.sync()                                       # the new files are on the drive before their name is
+        if stopped():
+            raise Refused("STOP ended it.")
+        swap(root, final) if final.exists() else os.rename(root, final)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     menu = data_home() / "applications" / desktop_id(e)
     menu.parent.mkdir(parents=True, exist_ok=True)
-    menu.write_text(f"[Desktop Entry]\nType=Application\nName={e['name']}\nTerminal=false\n"
+    part = menu.with_suffix(".part")
+    part.write_text(f"[Desktop Entry]\nType=Application\nName={e['name']}\nTerminal=false\n"
                     f"Exec=\"{final / 'AppRun'}\" %U\n", "utf-8")
+    os.replace(part, menu)
 
 
 def install(e, share=SHARE, stopped=core_stopped, source=None):
@@ -228,6 +247,13 @@ def notify(title, body):
 
 
 def main(argv):
+    if argv[:1] == ["fetch"] and len(argv) == 5:
+        try:
+            download(argv[1], int(argv[2]), argv[3], argv[4])
+            return 0
+        except (Refused, OSError, ValueError) as exc:
+            print(exc if isinstance(exc, Refused) else f"The download did not work ({type(exc).__name__}).")
+            return 1
     if len(argv) != 2 or argv[0] != "install" or not (e := entry(argv[1])):
         raise SystemExit(__doc__)
     import troll_owner

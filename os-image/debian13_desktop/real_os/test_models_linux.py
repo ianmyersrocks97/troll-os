@@ -502,5 +502,27 @@ class Whole(unittest.TestCase):
         self.assertEqual(left, [], "the model program ended with it")
 
 
+class StopAtTheEnd(unittest.TestCase):
+    """STOP while the last bytes are being settled on the drive. The program that runs models is not needed for this."""
+    def test_a_copy_is_not_named_after_stop(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / "models").mkdir(); (t / "raw").write_bytes(b"x" * 100)
+            k = keep.Keeper(t / "home", -1, Here, lambda: ME, t / "models", t / "ready", t / "status.json")
+            a, b = socket.socketpair()
+            real, presses = os.fsync, [1]
+            def settle(fd):
+                real(fd)
+                if presses:
+                    presses.pop(); k.halt += 1
+            digest = hashlib.sha256(b"x" * 100).hexdigest()
+            with a, b, open(t / "raw", "rb") as f:
+                with patch.object(keep.os, "fsync", settle), self.assertRaises(keep.Refused):
+                    k._copy(f, 100, digest, {"format": "gguf"}, k.halt, a)
+                self.assertEqual(list((t / "models").iterdir()), [])
+                k._copy(f, 100, digest, {"format": "gguf"}, k.halt, a)                # and without STOP it is there
+            self.assertEqual(len(list((t / "models").iterdir())), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

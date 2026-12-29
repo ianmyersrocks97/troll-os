@@ -101,7 +101,9 @@ class Keeper:
                 if self._read(f, size, each, halt, line) != sha256:
                     raise Refused("The copy does not match the SHA-256 it should have, so it was not kept.")
                 out.flush()
-                os.fsync(out.fileno())
+                os.fsync(out.fileno())           # this can take a while
+            if self.stop_word or self.halt != halt:
+                raise Refused(STOPPED + " Nothing was copied.")
             part.chmod(0o640)
             part.replace(file)
             self._note(name, {**facts, "size": size, "sha256": sha256})

@@ -275,6 +275,8 @@ class Scout:
                             raise InterruptedError
                         door.check_disk(mine.parent, len(chunk))   # others use the drive meanwhile
                         out.write(chunk)
+            if ended():
+                raise InterruptedError
         items = [{k: v for k, v in i.items() if k not in ("target", "yes")} for i in request["items"]]
         try:
             return door.call(self.service, {**request, "items": items}, ended,
@@ -637,8 +639,9 @@ class Scout:
             if not intact(place, entry["files"]):
                 raise ActionError("The tried model's files are missing or changed, so it was not kept. Try it again.")
             home.parent.mkdir(parents=True, exist_ok=True)
-            shutil.rmtree(home, ignore_errors=True)
-            os.replace(place, home)
+            if not intact(home, entry["files"]):   # the same files: one that is in use is left alone
+                shutil.rmtree(home, ignore_errors=True)
+                os.replace(place, home)
         self._write("adopted", **{k: entry[k] for k in ("need", "title", "check", "repo", "revision", "licence", "files", "bytes")},
                     trial=params["trial"])
         use = (f"It is connected: “{entry['title']}” uses it from now on." if entry["need"] in connected.CONNECTED else

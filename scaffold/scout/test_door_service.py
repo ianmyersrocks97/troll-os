@@ -126,6 +126,12 @@ class Yes(Base):
             self.service.answer(FETCH, lambda: True)
         self.assertEqual(self.left(), [])
 
+    def test_a_stop_after_the_last_byte_hands_over_nothing_either(self):
+        self.hear(yes())
+        with self.assertRaises(InterruptedError):
+            self.service.answer(FETCH, lambda: bool(self.ran))
+        self.assertEqual(self.left(), [])
+
     def test_a_power_cut_leaves_nothing_that_counts(self):
         for folder in ("part", "ready"):
             (self.home / folder / "x").mkdir()

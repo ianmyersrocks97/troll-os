@@ -3,15 +3,19 @@
 The Linux parts run as a normal user on files they make themselves (user and network namespaces), and are skipped
 with a reason where a tool is missing. HX_TOOLS may point at unpacked packages (flatpak, nft, ntfs-3g).
 """
+import contextlib
 import hashlib
 import importlib.util
 import io
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import types
 import unittest
 from datetime import date
@@ -116,12 +120,69 @@ class Catalogue(unittest.TestCase):
 
     def test_download_must_be_the_reviewed_bytes(self):
         data = b"x" * 1000
-        for size, digest, stopped in ((1000, "0" * 64, False), (999, hashlib.sha256(data).hexdigest(), False),
-                                      (1000, hashlib.sha256(data).hexdigest(), True)):
-            with tempfile.TemporaryDirectory() as tmp, patch.object(
-                    troll_apps.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(data)):
+        good = hashlib.sha256(data).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(troll_apps.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(data)):
+            for size, digest in ((1000, "0" * 64), (999, good)):
                 with self.assertRaises(troll_apps.Refused):
-                    troll_apps.fetch("https://x/y", size, digest, Path(tmp, "f"), lambda: stopped)
+                    troll_apps.download("https://x/y", size, digest, Path(tmp, "f"))
+            troll_apps.download("https://x/y", 1000, good, Path(tmp, "f"))
+        with self.assertRaises(troll_apps.Refused):
+            troll_apps.fetch("http://x/y", 1000, good, "/nowhere", lambda: False)
+
+    def server(self, answer):
+        """A site on this PC. answer(line) says what it does with a caller."""
+        s = socket.create_server(("127.0.0.1", 0)); self.addCleanup(s.close)
+        def serve():
+            with contextlib.suppress(OSError):
+                while True:
+                    line, _ = s.accept()
+                    self.lines.append(line); answer(line)
+        self.lines = []
+        threading.Thread(target=serve, daemon=True).start()
+        self.enterContext(patch.object(troll_apps, "SAFE", "http://", create=True))
+        return f"http://127.0.0.1:{s.getsockname()[1]}/app"
+
+    @unittest.skipUnless(LINUX, "Linux")
+    def test_stop_ends_a_download_from_a_silent_server(self):
+        for answer in (lambda line: None, lambda line: line.sendall(b"HTTP/1.0 200 OK\r\n\r\nabc")):   # says nothing, or stalls half way
+            url, stop = self.server(answer), []
+            with tempfile.TemporaryDirectory() as tmp:
+                begun = time.monotonic()
+                with self.assertRaisesRegex(troll_apps.Refused, "STOP"):
+                    troll_apps.fetch(url, 1000, "0" * 64, Path(tmp, "f"), lambda: time.monotonic() - begun > 1.5)
+                self.assertLess(time.monotonic() - begun, 5)
+            self.assertEqual(len(self.lines), 1)
+            self.lines[0].settimeout(5)
+            while self.lines[0].recv(4096):                              # the request, and then: it hung up
+                pass
+
+    @unittest.skipUnless(LINUX, "Linux")
+    def test_the_old_version_stays_until_the_new_one_is_whole(self):
+        def image(n, end=""):
+            return f"#!/bin/sh\nmkdir -p squashfs-root && printf '#!/bin/sh\\n# {n}\\n' > squashfs-root/AppRun{end}\n".encode()
+        now = [image(1)]
+        def answer(line):
+            line.recv(4096); line.sendall(b"HTTP/1.0 200 OK\r\n\r\n" + now[0]); line.close()
+        url = self.server(answer)
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"XDG_DATA_HOME": tmp}):
+            app = Path(tmp, "troll-apps/t3code")
+            def install(raw, stopped=lambda: False, **k):
+                now[0] = raw
+                troll_apps.install({**troll_apps.entry("t3code", SHARE), "url": url, "size": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), **k}, stopped=stopped)
+            install(image(1))
+            self.assertIn("# 1", (app / "AppRun").read_text())
+            asked = []
+            for bad in (lambda: install(image(2), sha256="0" * 64), lambda: install(image(2, "; exit 3")), lambda: install(b"#!/bin/sh\n"),
+                        lambda: install(image(2), lambda: (app.with_name("t3code.part") / "squashfs-root/AppRun").exists())):
+                with self.assertRaises(troll_apps.Refused):
+                    bad()
+                self.assertIn("# 1", (app / "AppRun").read_text())
+                self.assertEqual([p.name for p in app.parent.iterdir()], ["t3code"])
+            real = troll_apps.shutil.rmtree                              # there is a whole app whenever something is deleted
+            with patch.object(troll_apps.shutil, "rmtree", lambda p, **k: (asked.append((app / "AppRun").exists()), real(p, **k))):
+                install(image(2))
+            self.assertIn("# 2", (app / "AppRun").read_text())
+            self.assertTrue(asked and all(asked))
 
     @unittest.skipUnless(LINUX, "Linux")
     def test_stop_ends_a_running_install(self):
@@ -133,7 +194,7 @@ class Catalogue(unittest.TestCase):
         image = b"#!/bin/sh\nmkdir -p squashfs-root && printf '#!/bin/sh\\n' > squashfs-root/AppRun\n"
         e = dict(troll_apps.entry("t3code", SHARE), size=len(image), sha256=hashlib.sha256(image).hexdigest())
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"XDG_DATA_HOME": tmp}), patch.object(
-                troll_apps.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(image)):
+                troll_apps, "fetch", lambda url, size, digest, out, stopped: Path(out).write_bytes(image)):
             troll_apps.install(e, stopped=lambda: False)
             menu = Path(tmp, "applications/troll-app-t3code.desktop")
             self.assertTrue(Path(tmp, "troll-apps/t3code/AppRun").exists() and "AppRun" in menu.read_text())
@@ -267,6 +328,7 @@ class Scenes(unittest.TestCase):
             self.assertIn("already here", troll_obs.bring([str(drive)], out))
 
 
+@unittest.skipIf(sys.platform == "win32", "needs Linux")
 class Copy(unittest.TestCase):
     tool = module(LIB / "troll-copy.py")
 
@@ -281,6 +343,44 @@ class Copy(unittest.TestCase):
             with self.assertRaisesRegex(self.tool.troll_apps.Refused, "STOP"):
                 self.tool.copy(source, out, lambda: True)
             self.assertEqual(sorted(p.name for p in out.iterdir()), ["clip (2).mp4", "clip.mp4"])
+
+    def test_no_file_it_did_not_make_is_touched(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(self.tool, "SPARE", 0):
+            tmp, out = Path(tmp), Path(tmp, "to")
+            source, mine = tmp / "clip.mp4", tmp / "mine.txt"
+            source.write_bytes(b"new" * 9); mine.write_text("my own words"); out.mkdir()
+            (out / ".clip.mp4.part").write_text("somebody's half download")
+            self.assertEqual(self.tool.copy(source, out).name, "clip.mp4")
+            (out / "clip.mp4").unlink(); (out / ".clip.mp4.part").unlink()
+            (out / ".clip.mp4.part").symlink_to(mine)
+            (out / "clip.mp4").symlink_to(tmp / "nowhere")               # taken, although it leads to nothing
+            self.assertEqual(self.tool.copy(source, out).name, "clip (2).mp4")
+            self.assertEqual(self.tool.copy(source, out, lambda n=[0]: n.append(0) or False).name, "clip (3).mp4")
+            with self.assertRaises(self.tool.troll_apps.Refused):        # STOP when all is written, but not named yet
+                self.tool.copy(source, out, lambda n=[]: n.append(0) or len(n) > 1)
+            self.assertEqual(mine.read_text(), "my own words")
+            self.assertEqual(sorted(p.name for p in out.iterdir()), [".clip.mp4.part", "clip (2).mp4", "clip (3).mp4", "clip.mp4"])
+            self.assertFalse((tmp / "nowhere").exists())
+            (tmp / "elsewhere").mkdir(); (tmp / "link").symlink_to(tmp / "elsewhere")
+            with self.assertRaisesRegex(self.tool.troll_apps.Refused, "not a normal folder"):
+                self.tool.copy(source, tmp / "link")
+            self.assertEqual(list((tmp / "elsewhere").iterdir()), [])
+
+    def test_two_copies_of_one_name_at_once(self):
+        """Two programs, the same name, started together: two whole files with two names."""
+        with tempfile.TemporaryDirectory() as tmp:
+            for n in "abcdef":
+                Path(tmp, n).mkdir(); Path(tmp, n, "clip.mp4").write_bytes(n.encode() * (3 << 20))
+            code = ("import importlib.util, sys; s = importlib.util.spec_from_file_location('c', sys.argv[1]); m = importlib.util.module_from_spec(s); "
+                    "s.loader.exec_module(m); m.SPARE = 0; m.copy(sys.argv[2], sys.argv[3])")
+            many = [subprocess.Popen([sys.executable, "-B", "-c", code, LIB / "troll-copy.py", Path(tmp, n, "clip.mp4"), Path(tmp, "to")]) for n in "abcdef"]
+            self.assertEqual([p.wait(60) for p in many], [0] * 6)
+            got = sorted(Path(tmp, "to").iterdir())
+            self.assertEqual(len(got), 6, got)
+            for p in got:
+                raw = p.read_bytes()
+                self.assertEqual((len(raw), len(set(raw))), (3 << 20, 1), "a mix of two files")
+            self.assertEqual(len({p.read_bytes()[:1] for p in got}), 6)
 
 
 class Offline(unittest.TestCase):
