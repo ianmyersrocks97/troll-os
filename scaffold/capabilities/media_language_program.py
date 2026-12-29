@@ -162,15 +162,16 @@ def _sound(raw,names,consent,rights):
                          rf"for (timing only|local pacing only):\s*(?:sample|transcript) {QUOTE};\s*preview {QUOTE}",raw,re.I):
         return 338, {"audio":_one(names,"voice sample"),"rights":_rights(rights),"consent":_consent(consent),
                      "grant":m[1],"sample_words":_literal(m[2],500),"preview":_literal(m[3],400)}
-    if m := re.fullmatch(rf"(?:answer|respond to) (?:this |my |the )?active voice turn (?:using|with) (?:a )?local avatar"
+    if m := re.fullmatch(rf"(?:answer|respond to) (?:this |my |the )?active (?P<desktop>desktop )?voice turn (?:using|with) (?:a )?local avatar"
                          r"(?: using approved replies)?:\s*(.+)",raw,re.I):
         turns = []
-        for row in _rows(m[1],16):
+        for row in _rows(m[2],16):
             event = _fixed(row,rf"when {QUOTE} (?:say|answer|reply) {QUOTE}",'Use a matching pair such as when "Hello" say "Welcome."')
             turns.append({"when":_literal(event[1],160),"say":_literal(event[2],90)})
         if len({tuple(re.findall(r"\w+",t["when"].casefold())) for t in turns})!=len(turns):
             raise ActionError("Provide at most one reply per phrase.")
-        return 358, {"speech":_one(names,"recorded request"),"consent":_consent(consent),"stop":False,"responses":turns}
+        return 358, {"speech":_one(names,"recorded request"),"consent":_consent(consent),"stop":False,"responses":turns,
+                     **({"desktop_commands":True} if m["desktop"] else {})}
 
 
 def _notes(q):

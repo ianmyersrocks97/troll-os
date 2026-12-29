@@ -4,6 +4,10 @@ class ActionError(ValueError):
     """Safe explanation that can be shown to the owner."""
 
 
+class RequestHint(ActionError):
+    """A fixed next step the native planner can display without preparing a job."""
+
+
 class ActionBlocked(ActionError):
     """The job cannot run until a required resource or permission is available."""
 

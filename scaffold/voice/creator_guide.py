@@ -31,7 +31,7 @@ grammar creative;
 <teen> = ten | eleven | twelve | thirteen | fourteen | fifteen | sixteen | seventeen | eighteen | nineteen;
 <tens> = twenty | thirty | forty | fifty | sixty | seventy | eighty | ninety;
 <small> = <digit> | <teen> | <tens> [<digit>];
-<number> = <small> | (one | two | three | four | five | six) hundred [[and] <small>];
+<number> = <small> | (one | two | three | four | five | six | seven) hundred [[and] <small>];
 <color> = blue | gold | yellow | red | white | purple | green | pink | orange | black | coral | lavender | crimson | violet | teal;
 <view> = (two | three) (d | dimensional);
 <flower> = [<view>] [<color>] (rose | road | robe | rope | roll | nose | pose | toast | house | bird | horse) [with <small> petals];
@@ -40,9 +40,24 @@ grammar creative;
 <example> = (run | show) (an example of | a demo of) tool [number] <number>;
 <veto> = [please] (stop | cancel | no | never | [i] (do not | don't) [want [you to]] | without | [do not] use | read [aloud] [the words] | could you | can you | (why | when | how) (do | can | would) i);
 <extra> = (then | and | after | but | or) [then] (open | send | put | delete | post | show | print | run | start | publish | make | draw | create | save) [it | this | that];
-<ask> = [please] (((create | make | draw) (a <flower> | a <scene> | <sound>)) | <example>);
+<math> = (calculate | what is) <number> (plus | minus | times | divided by) <number>;
+<app> = (open | launch) [the] (settings | files | terminal | text editor | system monitor);
+<ask> = [please] (((create | make | draw) (a <flower> | a <scene> | <sound>)) | <example> | <math> | <app>);
 public <request> = <ask> [<extra>] | <veto> [<ask>];
 """
+
+
+# A separate grammar for short, explicitly requested desktop commands.
+# Decode near misses, compound commands and vetoes too so they can be refused.
+_DESKTOP = _GRAMMAR.split(b"<ask> =")[0] + b"""
+<thing> = (photo | video | text | image | audio | code) editor | calculator | calendar | games | game | settings | files | downloads | documents | music | pictures | photos | browser | terminal | clock | tasks | messages | gallery | notes | camera | mail | weather | maps;
+<ask> = [please] (show | open | start | close | find | launch | hide | delete | send) [me] [the | my] (<thing> | names | frames | trains | chains | flames | gains);
+public <request> = <ask> [<extra>] | <veto> [<ask>];
+"""
+_APP = re.compile(r"(?:please )?(?:show|open|start|close|find|launch|hide) (?:me )?(?:(?:the|my) )?"
+                  r"(?:(?:photo|video|text|image|audio|code) editor|calculator|calendar|games?|settings|files|"
+                  r"downloads|documents|music|pictures|photos|browser|terminal|clock|tasks|messages|gallery|"
+                  r"notes|camera|mail|weather|maps)")
 
 
 def installed() -> bool:
@@ -79,10 +94,20 @@ _MUSIC = re.compile(_CREATE + r"(?:(?:a|an|some) )?(?:(?:gentle|dark|upbeat|drea
                    r"(?:music|instrumental|loop|song|beat|soundtrack)(?: at " + _COUNT + r" beats per minute)?"
                    r"(?: for " + _COUNT + r" seconds)?")
 _EXAMPLE = re.compile(_SAY + r"(?:run|show) (?:an example|a demo) of tool (?:number )?" + _COUNT)
+_ARITHMETIC = re.compile(_SAY + r"(?:calculate|what is) " + _COUNT + r" (?:plus|minus|times|divided by) " + _COUNT)
+_OPEN = re.compile(_SAY + r"(?:open|launch) (?:the )?(?:settings|files|terminal|text editor|system monitor)")
 
 
-def suggestion(result: bytes) -> str:
+def suggestion(result: bytes, *, desktop=False) -> str:
     """Reject weak matches, extra actions and invalid settings. A match still needs human review."""
+    words, score, frames = _candidate(result, desktop=desktop)
+    if score < -17.5 * frames:
+        raise ValueError("I couldn't match a guided request. Try Dictate or type it.")
+    return words
+
+
+def _candidate(result: bytes, *, desktop=False):
+    """Parse a hypothesis. This alone is never enough to offer a transcript."""
     from scaffold.capabilities.media_language import spoken_integer
     retry = "I couldn't match a guided request. Try Dictate or type it."
     try:
@@ -95,19 +120,26 @@ def suggestion(result: bytes) -> str:
         # This is a conservative fit check for the pinned acoustic model,
         # not a probability or an authorization score.
         if (type(words) is not str or type(score) is not int or type(frames) is not int
-                or not 12 <= frames <= 1550 or not -17.5 * frames <= score < 0):
+                or not 12 <= frames <= 1550 or score >= 0):
             raise ValueError
-        for pattern, bounds in ((_FLOWER, ((5, 36),)), (_MUSIC, ((45, 200), (2, 90))), (_EXAMPLE, ((1, 620),))):
+        if desktop:
+            if _APP.fullmatch(words):
+                return words, score, frames
+            raise ValueError
+        if _OPEN.fullmatch(words):
+            return words, score, frames
+        for pattern, bounds in ((_FLOWER, ((5, 36),)), (_MUSIC, ((45, 200), (2, 90))),
+                                (_EXAMPLE, ((1, 720),)), (_ARITHMETIC, ((1, 799), (1, 799)))):
             match = pattern.fullmatch(words)
             if match and all(word is None or low <= spoken_integer(word) <= high
                              for word, (low, high) in zip(match.groups(), bounds, strict=True)):
-                return words
+                return words, score, frames
     except (TypeError, ValueError, RecursionError):
         pass
     raise ValueError(retry)
 
 
-def _decode(pcm):
+def _decode(pcm, *, desktop=False):
     import ctypes as c
 
     if not pcm or len(pcm) > _LIMIT or len(pcm) % 2 or not installed():
@@ -137,7 +169,7 @@ def _decode(pcm):
         begin = bind(lib, "ps_start_utt", integer, ptr)
         consume = bind(lib, "ps_process_raw", integer, ptr, ptr, c.c_size_t, integer, integer)
         finish = bind(lib, "ps_end_utt", integer, ptr)
-        if (set_grammar(decoder, b"creator", _GRAMMAR) != 0 or select(decoder, b"creator") != 0
+        if (set_grammar(decoder, b"creator", _DESKTOP if desktop else _GRAMMAR) != 0 or select(decoder, b"creator") != 0
                 or begin(decoder) != 0 or consume(decoder, c.create_string_buffer(pcm), len(pcm)//2, 0, 1) < 0
                 or finish(decoder) != 0):
             raise ValueError
@@ -156,9 +188,9 @@ if __name__ == "__main__":
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     resource.setrlimit(resource.RLIMIT_AS, (512 << 20, 512 << 20))
     resource.setrlimit(resource.RLIMIT_CPU, (10, 10))
-    if sys.argv[1:] or not sys.flags.isolated or not sys.flags.no_site:
+    if sys.argv[1:] not in ([], ["desktop"]) or not sys.flags.isolated or not sys.flags.no_site:
         sys.exit(2)
     try:
-        print(json.dumps(_decode(sys.stdin.buffer.read(_LIMIT + 1))))
+        print(json.dumps(_decode(sys.stdin.buffer.read(_LIMIT + 1), desktop=len(sys.argv) == 2)))
     except Exception:
         sys.exit(1)

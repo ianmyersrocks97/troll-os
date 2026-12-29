@@ -11,12 +11,14 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 import hashlib
 import hmac
+import io
 import json
 import os
 from pathlib import Path, PureWindowsPath
 import re
 import secrets
 import stat
+import zipfile
 
 from kiosk_contract import COORD_SOCK
 from kiosk_host import UnixHTTPConnection
@@ -155,15 +157,22 @@ def _folder(profile):
 class Choice:
     name: str
     stamp: tuple
+    project: bool = False
 
 
 @dataclass(frozen=True)
 class Selection:
     files: "NativeFiles" = field(repr=False)
     copies: tuple[tuple[str, bytes], ...] = field(repr=False)
+    project: str = ""
+    source_count: int = 0
+    skipped: int = 0
 
     @property
     def summary(self):
+        if self.project:
+            return (f"{self.project} · {self.source_count:,} source file{'s' if self.source_count != 1 else ''} · "
+                    f"{self.skipped:,} entries skipped. Local snapshot only. Reattach to refresh.")
         return ", ".join(name for name, _ in self.copies)
 
     def check(self, intent):
@@ -176,6 +185,98 @@ class Selection:
         names = _wire_names([name for name, _ in self.copies])
         return [{"name": name, "b64": base64.b64encode(data).decode("ascii")}
                 for name, (_, data) in zip(names, self.copies, strict=True)]
+
+
+_PROJECT_CHANGED = "The project changed or could not be opened safely. Go back and select it again."
+_PROJECT_LIMIT = ("Choose a smaller source folder. Limit 1,000 files, 512 KiB per file, "
+                  "8 MiB including the archive, and 20,000 directory entries.")
+
+
+def _dir_stamp(st):
+    if not stat.S_ISDIR(st.st_mode) or not _owned(st):
+        raise IntentError(_PROJECT_CHANGED)
+    return st.st_dev, st.st_ino, st.st_mtime_ns, st.st_ctime_ns
+
+
+@contextmanager
+def _child(parent, name, stamp):
+    """Traverse one previously checked leaf without following a swapped link."""
+    fd = parent.open(name, os.O_RDONLY | os.O_DIRECTORY) if parent.fd is not None else None
+    try:
+        parent_info = os.fstat(fd) if fd is not None else parent.info(name)
+        if _dir_stamp(parent_info) != stamp:
+            raise IntentError(_PROJECT_CHANGED)
+        yield Directory(parent.path / name, fd)
+        if _dir_stamp(parent.info(name)) != stamp:
+            raise IntentError(_PROJECT_CHANGED)
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+
+def _source_snapshot(files, project):
+    """Build a bounded, deterministic copy. Never follow links, run code or write a ZIP on disk."""
+    from scaffold import code_scope as scope
+
+    output = io.BytesIO()
+    paths = set()
+    remaining, skipped = 20_000, 0
+
+    def collect(folder, prefix):
+        nonlocal remaining, skipped
+        names = []
+        with os.scandir(folder.fd if folder.fd is not None else folder.path) as entries:
+            for entry in entries:
+                remaining -= 1
+                if remaining < 0:
+                    raise IntentError(_PROJECT_LIMIT)
+                if remaining % 512 == 0:
+                    files.check()
+                names.append(entry.name)
+        for name in sorted(names):
+            path = prefix + name
+            if not scope.allowed_path(path, directory=True):
+                skipped += 1
+                continue
+            st = folder.info(name)
+            if stat.S_ISDIR(st.st_mode) and _owned(st):
+                with _child(folder, name, _dir_stamp(st)) as child:
+                    collect(child, path + "/")
+                continue
+            if (not scope.allowed_path(path) or not stat.S_ISREG(st.st_mode) or not _owned(st)
+                    or st.st_nlink != 1 or not st.st_size):
+                skipped += 1
+                continue
+            if st.st_size > scope.MAX_FILE or output.tell() + st.st_size > scope.MAX_BYTES:
+                raise IntentError(_PROJECT_LIMIT)
+            stamp = _fingerprint(st)
+            flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
+            with os.fdopen(folder.open(name, flags), "rb") as src:
+                if _fingerprint(os.fstat(src.fileno())) != stamp:
+                    raise IntentError(_PROJECT_CHANGED)
+                data = src.read(st.st_size + 1)
+                if len(data) != st.st_size or _fingerprint(os.fstat(src.fileno())) != stamp:
+                    raise IntentError(_PROJECT_CHANGED)
+            if not scope.safe_source(data):
+                skipped += 1
+                continue
+            if len(paths) >= scope.MAX_FILES:
+                raise IntentError(_PROJECT_LIMIT)
+            if path.casefold() in paths:
+                raise IntentError("Choose a project with distinct source names, ignoring uppercase and lowercase.")
+            paths.add(path.casefold())
+            member = zipfile.ZipInfo(path)
+            member.create_system = 3
+            member.external_attr = 0o100600 << 16
+            archive.writestr(member, data)
+
+    with zipfile.ZipFile(output, "w") as archive:
+        collect(project, "")
+    if not paths:
+        raise IntentError("No eligible UTF-8 source files. Choose another folder or go back to Trollie.")
+    if output.tell() > scope.MAX_BYTES:
+        raise IntentError(_PROJECT_LIMIT)
+    return output.getvalue(), len(paths), skipped
 
 
 def _editable(task):
@@ -345,24 +446,42 @@ class NativeFiles:
             raise SessionChanged(_CHANGED)
         self.epoch = epoch
 
-    def inputs(self):
+    def inputs(self, *, projects=False):
         self.check()
         rows = []
+        folders = []
         with _folder(self.intent._profile) as folder:
             with os.scandir(folder.fd if folder.fd is not None else folder.path) as entries:
                 for entry in entries:
                     if not _selectable(entry.name):
                         continue
                     try:
-                        stamp = _fingerprint(folder.info(entry.name))
+                        st = folder.info(entry.name)
+                        if projects and len(folders) < 128 and stat.S_ISDIR(st.st_mode):
+                            from scaffold import code_scope
+                            if code_scope.allowed_path(entry.name, directory=True):
+                                folders.append(Choice(entry.name, _dir_stamp(st), project=True))
+                            continue
+                        stamp = _fingerprint(st)
                     except (IntentError, OSError):
                         continue
                     rows.append(Choice(entry.name, stamp))
                     if len(rows) >= 2048:
                         break
         self.check()
-        self.choices = tuple(sorted(rows, key=lambda row: row.name.casefold()))
+        self.choices = tuple(sorted(rows + folders, key=lambda row: (row.project, row.name.casefold())))
         return self.choices
+
+    def select_project(self, choice, modality):
+        self.check()
+        if (modality not in ("keyboard", "pointer") or not any(choice is c for c in self.choices)
+                or not choice.project):
+            raise IntentError(_PROJECT_CHANGED)
+        with _folder(self.intent._profile) as folder:
+            with _child(folder, choice.name, choice.stamp) as project:
+                payload, count, skipped = _source_snapshot(self, project)
+        self.check()
+        return Selection(self, ((f"project-skipped-{skipped}.zip", payload),), choice.name, count, skipped)
 
     def select(self, choices, modality):
         self.check()
@@ -371,7 +490,7 @@ class NativeFiles:
         names, copies, total = set(), [], 0
         with _folder(self.intent._profile) as folder:
             for choice in choices:
-                if not any(choice is c for c in self.choices) or choice.name.casefold() in names:
+                if not any(choice is c for c in self.choices) or choice.project or choice.name.casefold() in names:
                     raise IntentError(_PICK)
                 names.add(choice.name.casefold())
                 total += choice.stamp[2]

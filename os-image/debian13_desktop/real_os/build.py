@@ -34,7 +34,7 @@ import payload_packager
 import pins
 from common import BUILDER8, RUNTIME, need, sha256_file
 
-WORK = pins.WORK
+WORK = disk.WORK if os.environ.get("HX_LOCAL_TOOLS") else pins.WORK
 RAW = WORK / "troll-os.raw"
 ROOT_MIB, STATE_MIB = 30720, 20480
 MODULES = Path("/home/hexgenie/hx-focus19-compiler/run-p8qdzskn")
@@ -84,23 +84,89 @@ def tree(root):
     return {p.relative_to(root).as_posix(): (data(p), "real-os") for p in root.rglob("*") if p.is_file()}
 
 
+def speech_packages(lock, proof):
+    """Extend only a private proof disk, with the already reviewed signed Debian closure."""
+    from common import check_build_slot
+    check_build_slot()
+    need(proof and WORK == disk.WORK and WORK != pins.WORK, "private speech requires an isolated --proof build")
+    extras = Path(os.environ.get("HX_LOCAL_DEBS", ""))
+    need(extras.is_relative_to("/mnt/d") and extras.resolve() == extras and extras != pins.CACHE,
+         "keep the separate private speech archives on D:")
+    apt = pins.apt
+    rows = [p for p in apt.image_lock()["packages"] if p["name"] in apt.LOCAL_EXTRA]
+    # GNOME already needs psutil. Reuse identical packages, never replace a host pin.
+    present = {p["name"]: p["sha256"] for p in lock["packages"]}
+    need({p["name"] for p in rows} == apt.LOCAL_EXTRA and
+         all(p["sha256"] == present.get(p["name"], p["sha256"]) for p in rows), "speech archive conflict")
+    return [p for p in rows if p["name"] not in present]
+
+
+def private_reranker(proof):
+    """Never search host model caches or use the ordinary build directory."""
+    source = os.environ.get("HX_PRIVATE_RERANK_DIR")
+    if source is None:
+        return None
+    from common import check_build_slot
+    need(proof and os.environ.get("HX_LOCAL_TOOLS") == pins.apt.LOCAL_TOOLS
+         and WORK == disk.WORK and WORK != pins.WORK, "private reranking requires an isolated speech --proof build")
+    check_build_slot()
+    directory = Path(source)
+    need(directory.is_absolute() and directory.is_relative_to("/mnt/d") and directory.resolve() == directory
+         and directory.is_dir(), "use a separate private reranker folder on D:")
+    return directory
+
+
+def stage_reranker(source, vol):
+    # The destination, never a mutable external manifest, is checked against
+    # the same four committed pins used by the guest. Stream the large file.
+    sys.path.insert(0, str(HERE.parents[2]))
+    try:
+        from scaffold.gateway.local_reranker import FILES
+    finally:
+        sys.path.pop(0)
+    target = vol / "private-reranker"
+    target.mkdir()
+    shutil.copyfile(HERE / "install_reranker.py", vol / "install_reranker.py")
+    for name, (size, digest) in FILES.items():
+        path = source / name
+        need(not path.is_symlink() and path.is_file() and path.stat().st_size == size,
+             "missing or invalid private reranker file: " + name)
+        out = target / name
+        shutil.copyfile(path, out)
+        need(out.stat().st_size == size and sha256_file(out) == digest, "private reranker pin mismatch: " + name)
+
+
 def build(proof):
+    reranker = private_reranker(proof)
+    need(os.environ.get("HX_CBM_CACHE"), "set HX_CBM_CACHE to the offline Codebase Memory release directory")
     disk.guard()
     lock = pins.load()
+    private = os.environ.get("HX_LOCAL_TOOLS")
+    extra = speech_packages(lock, proof) if private else []
     pins.verify(lock)
     source, made_elsewhere = committed(), inputs(lock)
+    if private:
+        WORK.mkdir(exist_ok=False)
     vol = WORK / "vol"
     shutil.rmtree(vol, ignore_errors=True)
     (vol / "debs").mkdir(parents=True)
     for p in lock["packages"]:
         shutil.copyfile(pins.path_of(p), vol / "debs" / p["url"].rsplit("/", 1)[1])
-    repo_index(lock, vol)
+    for p in extra:
+        dest = vol / "debs" / pins.apt.deb_name(p)
+        need(not dest.exists(), "duplicate local archive")
+        shutil.copyfile(pins.apt.package_path(p), dest)
+        need(sha256_file(dest) == p["sha256"], "speech archive changed: " + p["name"])
+    repo_index({"packages": lock["packages"] + [dict(p, url=p["filename"]) for p in extra]}, vol)
     rows = payload_packager.entries()
     rows.update(tree(HERE / "overlay"))
     if proof:
         rows.update(tree(HERE / "proof"))
         (vol / "proof").touch()
+    payload_packager.checked_engines({path: data for path, (data, _) in rows.items()})
     payload_packager.write_tar(rows, vol / "payload.tar")
+    if reranker is not None:
+        stage_reranker(reranker, vol)
     shutil.copyfile(BUILDER8 / "root.cpio.gz", vol / "root.cpio.gz")
     (vol / "sizes").write_text(f"{ROOT_MIB} {STATE_MIB}\n")
     (vol / "nvidia").mkdir()
@@ -183,7 +249,10 @@ def home_checks(d):
 
     def full(name):
         return front(name, trollie) and bool(screen) and any(
-            w.get("app-id") == trollie and [w.get("width"), w.get("height")] == screen for w in h[name])
+            w.get("has-focus") and not w.get("is-hidden") and [w.get("width"), w.get("height")] == screen for w in h[name])
+
+    def ask(name):
+        return front(name, trollie) and all(w.get("title") == "Ask Trollie" for w in h[name] if w.get("has-focus"))
 
     procs, page = net.get("procs") or [], h.get("page") or {}
     opened, back = h.get("open") or {}, h.get("after_kill") or {}
@@ -205,6 +274,9 @@ def home_checks(d):
         and all(r == {"ok": False, "error": "not_installed"} for r in opened["refused"]),
         "key_returns_to_trollie": full("windows_key"),
         "app_opens_from_trollies_menu": front("windows_menu", settings),
+        "home_after_menu": full("windows_key2"),
+        "ask_has_keyboard_focus": ask("windows_ask") and ask("windows_ask_again")
+        and front("windows_menu_again", settings) and ask("windows_ask_from_app") and full("windows_after_ask"),
         "trollie_comes_back": bool(back.get("old")) and bool(back.get("new")) and back["old"] != back["new"]
         and back.get("live") is True and full("windows_back"),
         "crash_loop_leaves_desktop": loop.get("state") == "failed" and loop.get("notice") == "success"
@@ -220,8 +292,7 @@ def home_checks(d):
 
 
 # the rows of 621 to 720 that cannot run in this image, and why
-WAITING = {**{f"HIVE-{n}": "needs a model" for n in (*range(663, 671), *range(716, 721))},
-           **{f"HIVE-{n}": "needs the Windows browser pack" for n in range(656, 661)}}
+WAITING = {f"HIVE-{n}": "needs a model" for n in (*range(663, 671), *range(716, 721))}
 
 
 def update_checks(proofs):
@@ -233,6 +304,12 @@ def update_checks(proofs):
     def libs(u):
         rows = u.get("libs") or {}
         return "numpy" in rows and all(str((rows.get(n) or ["", ""])[1]).startswith("/usr/lib/hexgenie/vendor/") for n in ours)
+
+    def speech(u):
+        record = u.get("speech") or {}
+        pack = record.get("pack") or {}
+        return (pack.get("ready") is True and pack.get("engine") == "debian-pocketsphinx-en-us"
+                and all(record.get(key) is True for key in ("HIVE-334", "HIVE-408")))
 
     def label(u):
         try:
@@ -258,7 +335,9 @@ def update_checks(proofs):
     look = "look for new models"
     return {
         "new_libraries_in_the_core": every(libs),
+        **({"offline_voice_in_the_core": every(speech)} if os.environ.get("HX_LOCAL_TOOLS") else {}),
         "new_ability_runs": every(label),
+        "code_map_across_boots": len(U) > 1 and every(lambda u: u.get("code_memory") is True),
         "all_new_abilities_run_their_example": bool(U) and U[0].get("rows") == WAITING,
         "self_tuning_page_open": every(lambda u: shows(u, "page_tuning", "Self-tuning is paused", "What I may tune")),
         "scout_page_open": every(lambda u: shows(u, "page_scout", look, "What I am looking for", "Punctuat")
@@ -908,7 +987,7 @@ def boot_checks(runs, unchanged):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["build"]:
+    if sys.argv[1:] in (["build"], ["build", "--proof"]):
         sys.exit(build("--proof" in sys.argv))
     if sys.argv[1:] == ["boot"]:
         sys.exit(prove("boot"))

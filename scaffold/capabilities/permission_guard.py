@@ -118,6 +118,16 @@ _PINS = {
 }
 
 
+# Debian 13 security update 2.54.5-1~deb13u1 in real-os.lock.json.
+# Keep the two signed library/typelib sets paired.
+_REAL_IMAGE = _SONAME + ".11.12"
+_REAL_PINS = {
+    _REAL_IMAGE: (33159312, "56e0ef8ff7940c2172ebc98c1c07b4a354fa2df94738f1c0a49c314b3d1f35ee"),
+    "girepository-1.0/JavaScriptCore-4.1.typelib":
+        (18720, "7b2f3aea840ad28252a388ca0c3ab78af7b007cf3dff029e9a2e1912ccee9ef0"),
+}
+
+
 def _owned(path, kind):
     info = path.lstat()
     if not kind(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
@@ -129,9 +139,11 @@ def _admit():
     for folder in (*_LIB.parents, _LIB, _LIB / "girepository-1.0"):
         _owned(folder, stat.S_ISDIR)
     alias = _LIB / _SONAME
-    if alias.lstat().st_uid != 0 or os.readlink(alias) != _IMAGE:
+    target = os.readlink(alias)
+    if alias.lstat().st_uid != 0 or target not in (_IMAGE, _REAL_IMAGE):
         raise ImportError
-    for name, (size, digest) in _PINS.items():
+    pins = _REAL_PINS if target == _REAL_IMAGE else _PINS
+    for name, (size, digest) in pins.items():
         path = _LIB / name
         info = _owned(path, stat.S_ISREG)
         if info.st_size != size:

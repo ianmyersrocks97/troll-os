@@ -87,20 +87,20 @@ class FilesPanel:
         self.text.get_buffer().set_text(message)
 
     def load(self):
-        return self.files.inputs() if self.picking else self.files.history()
+        return self.files.inputs(projects=True) if self.picking else self.files.history()
 
     def display(self, rows):
         self.rows = rows
         selected = 0
         for i, row in enumerate(rows):
             if self.picking:
-                label = f"{row.name} · {row.stamp[2]:,} bytes"
+                label = ("Code folder · " + row.name if row.project else f"{row.name} · {row.stamp[2]:,} bytes")
             else:
                 label = f"{row.name} · {row.size:,} bytes · {row.task[-8:]}"
                 if row.task == self.owner.task_id:
                     selected = i
             self.combo.append_text(label)
-        title = "Select files for a new request" if self.picking else "Results on this device"
+        title = "Files or a code folder" if self.picking else "Results on this device"
         self.title.set_text(title + "  ·  " + self.files.folder)
         self.combo.set_active(selected if rows else -1)
         self._choose()
@@ -134,12 +134,21 @@ class FilesPanel:
         self.show.set_sensitive(item is not None)
         self.review.set_sensitive(bool(self.selected) if self.picking else item is not None)
         if self.picking:
+            if item and item.project:
+                self.show.set_label("Use folder")
+                self.show.set_sensitive(not self.selected)
+                self._message("Remove the selected files before choosing a folder." if self.selected else
+                              "Attach a local snapshot of source files in this folder and its subfolders. "
+                              "Hidden files, links, dependencies and common credential files are skipped. "
+                              "Check for embedded secrets first.\n"
+                              "Up to 1,000 files, 512 KiB each and 8 MiB total. Try “Map this codebase”.")
+                return
             if item and item.name.lower().endswith(".wav"):
                 self.play.show()
             self.show.set_label("Remove file" if item in self.selected else "Add file")
             names = "\n".join(x.name for x in self.selected)
             self._message(("Choose up to 16 files totaling at most 8 MiB. Review the request separately.\n" + names)
-                          if item else "No eligible files in this profile’s folder. Save a result here first.")
+                          if item else "Copy files or a code folder into the folder shown above, then reopen Add files.")
         elif item:
             message = f"{item.mime} · SHA-256  {item.digest}\nPreview verified bytes or save a private copy."
             if item.parent_id:
@@ -170,6 +179,10 @@ class FilesPanel:
         if not item:
             return
         if self.picking:
+            if item.project:
+                if not self.selected:
+                    self._project(item, _modality)
+                return
             if item in self.selected:
                 self.selected.remove(item)
             elif len(self.selected) >= 16 or sum(x.stamp[2] for x in self.selected) + item.stamp[2] > 8 << 20:
@@ -183,6 +196,31 @@ class FilesPanel:
         self.review.set_sensitive(True)
         self._message("Checking this task and its file…")
         self.owner._work(lambda: preview(self.files, item), self._preview)
+
+    def _project(self, item, modality):
+        self._reset()
+        revision = self.revision
+        self._message("Preparing a private snapshot of the source files…")
+
+        def collect():
+            try:
+                return self.files.select_project(item, modality)
+            except SessionChanged:
+                raise
+            except IntentError as exc:
+                # A size or eligibility problem must not erase the user's typed request.
+                self.files.check()
+                return str(exc)
+
+        def ready(selection):
+            if self.owner._library is not self or self.revision != revision or self._current() is not item:
+                return
+            if isinstance(selection, str):
+                self._message(selection)
+            else:
+                self.owner._attach_files(selection)
+
+        self.owner._work(collect, ready)
 
     def _play(self, modality):
         if self._playing is not None:

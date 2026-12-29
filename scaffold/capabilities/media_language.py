@@ -499,6 +499,8 @@ def _audio(raw,names,consent,rights):
         return 330,{"audio":_one(names,"stereo track"),"rights":_rights(rights)}
     if re.fullmatch(rf"(?:find|detect|measure|analyze|estimate) (?:the )?(?:tempo|bpm|beat|key)(?: and (?:the )?(?:key|tempo|bpm))?(?: (?:of|in|for) {SOUND})?",q):
         return 331,{"audio":_one(names,"audio recording")}
+    if re.fullmatch(rf"(?:transcribe|dictate) (?:a |this |my |the )?desktop command(?: (?:in|from) {SOUND})?",q):
+        return 332,{"audio":_one(names,"recording"),"consent":_consent(consent),"desktop_commands":True}
     if re.fullmatch(rf"(?:transcribe|dictate)(?: {SOUND})?(?: locally| offline| to text)?",q):
         return 332,{"audio":_one(names,"recording"),"consent":_consent(consent)}
     if m:=re.fullmatch(rf"(?:split|identify|label) (?:the )?speaker turns(?: in {SOUND})? (?:for|as) ([\w-]{{1,32}}) and ([\w-]{{1,32}})",raw,re.I):
@@ -509,10 +511,11 @@ def _audio(raw,names,consent,rights):
         return 336,{"audio":_one(names,"podcast recording"),"consent":_consent(consent)}
     if re.fullmatch(rf"(?:lip[- ]?sync|animate) (?:an? |the |my )?(?:talking )?avatar (?:to|from|with) {SOUND}",q):
         return 288,{"speech":_one(names,"recording"),"consent":_consent(consent),"fps":12}
-    if re.fullmatch(rf"(?:caption|transcribe and caption|add captions? to|generate (?:timed )?(?:captions|subtitles) for)(?: {SOUND}| {MULTI})",q):
+    commands = re.fullmatch(rf"caption (?:these |the |my )?desktop commands?(?: (?:in|from) (?:{SOUND}|{MULTI}))?",q)
+    if commands or re.fullmatch(rf"(?:caption|transcribe and caption|add captions? to|generate (?:timed )?(?:captions|subtitles) for)(?: {SOUND}| {MULTI})",q):
         if len(names)>8 or any(not n.casefold().endswith(".wav") for n in names):
             raise ActionError("Select up to eight short WAV recordings in order.")
-        return 354,{"chunks":names,"consent":_consent(consent)}
+        return 354,{"chunks":names,"consent":_consent(consent),**({"desktop_commands":True} if commands else {})}
     if re.match(r"^(?:trim|cut|convert|normalize|upscale|resize|transcribe|mix|denoise)\b",q):
         raise ActionError("Choose one supported audio job. For a trim give start and end times in seconds. For conversion choose WAV, FLAC or Ogg.")
     return None
@@ -738,8 +741,12 @@ LANGUAGES={"american english":"en-us","english":"en-us","us english":"en-us","br
            "french":"fr","german":"de","spanish":"es","italian":"it","brazilian portuguese":"pt-br"}
 
 
+NARRATION = (r"(?:read (?:(?:this|the) )?(?:text )?(?:aloud|out loud)|say|narrate|speak|"
+             r"(?:make|create|record|generate) (?:me )?(?:an? )?(?:spoken )?(?:voice[- ]?over|narration))")
+
+
 def _soundtrack(raw, *, prefer_studio=False):
-    if m:=re.fullmatch(r"(?:read (?:this )?(?:aloud|out loud)|say|narrate|speak|(?:make|create|record) (?:an? )?(?:voice[- ]?over|narration))"
+    if m:=re.fullmatch(NARRATION +
                        r"(?: in ([a-z ]{2,24}?))?(?: at (\d+) (?:wpm|words per minute))?\s*:\s*(.+)",raw,re.I):
         language=LANGUAGES.get((m[1] or "english").casefold())
         if not language or len(m[3])>1200 or any(t in m[3] for t in ("<",">","[[","]]")):

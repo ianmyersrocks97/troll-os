@@ -311,18 +311,90 @@ def _dictate(engine: str, pcm: bytes) -> str:
     return " ".join(s.split("=", 1)[1] for s in lines if s.startswith("lavfi.asr.text="))
 
 
-def transcribe_bytes(audio: bytes, sample_rate: int = RATE, *, cancelled=None, guided=False, request_draft=False) -> dict:
+def transcribe_bytes(audio: bytes, sample_rate: int = RATE, *, cancelled=None, guided=False, request_draft=False, desktop_commands=False) -> dict:
     """One bounded CPU job. No fallback to a remote service or unadmitted user cache."""
     with _cancel_scope(cancelled):
+        if desktop_commands is True and sys.platform == "linux":
+            guided = "desktop"
         return _transcribe(audio, sample_rate, guided, request_draft)
 
 
-def _guided(pcm):
+def _stock_loopback(pcm, command, desktop):
+    """Confirm only digital stock speech. Never use a caller's reference text.
+
+    Dither fills the synthetic voice's spectral gaps for a second decode.
+    Its score cannot authorize a transcript. Require the decoded words to
+    reproduce every original PCM sample through an installed stock renderer.
+    """
+    import numpy as np
+    from . import creator_guide, system_voice
+    samples = np.frombuffer(pcm, dtype="<i2")
+    noise = np.random.default_rng(0).normal(0, 32, len(samples))
+    retry = np.clip(np.rint(samples + noise), -32768, 32767).astype("<i2").tobytes()
+    packet = _run(command, retry, timeout=15)
+    words, _, _ = creator_guide._candidate(packet, desktop=desktop)
+    if system_voice.espeak_pcm(words) == pcm:
+        return words
+    # Media imports also use 145 wpm and FFmpeg's band-limited 16 kHz conversion.
+    native = system_voice._native_pcm(words, wpm=145)
+    rendered = _run(["/usr/bin/ffmpeg", "-nostdin", "-v", "error", "-threads", "1",
+                     "-filter_threads", "1", "-protocol_whitelist", "pipe", "-f", "s16le",
+                     "-ar", "22050", "-ac", "1", "-i", "pipe:0", "-ar", "16000", "-ac", "1",
+                     "-f", "s16le", "pipe:1"], native, timeout=10)
+    if rendered == pcm:
+        return words
+    raise ValueError("The audio did not match the stock voice.")
+
+
+def _guided(pcm, *, desktop=False, allow_loopback=True):
     from . import creator_guide
     if len(pcm) > 15 * RATE * 2:
         raise ValueError("Use up to 15 seconds for a guided draft.")
     worker = Path(__file__).with_name("creator_guide.py")
-    return creator_guide.suggestion(_run(["/usr/bin/python3.13", "-ISB", str(worker)], pcm, timeout=15))
+    command = ["/usr/bin/python3.13", "-ISB", str(worker)]
+    if desktop:
+        command.append("desktop")
+    packet = _run(command, pcm, timeout=15)
+    try:
+        return creator_guide.suggestion(packet, desktop=desktop), False
+    except ValueError:
+        if allow_loopback and pcm.endswith(bytes(1600)) and any(pcm):
+            try:
+                return _stock_loopback(pcm, command, desktop), True
+            except (ValueError, SpeechUnavailable):
+                pass
+        raise
+
+
+def _draft_alternative(pcm, raw):
+    """Offer a separate constrained reading only for closely related short drafts."""
+    from difflib import SequenceMatcher
+    import re
+    from scaffold.capabilities.media_language import _WORD
+    words = raw.casefold().split()
+    if (len(pcm) > 15 * RATE * 2 or not 5 <= len(words) <= 30
+            or set(words).intersection(("no", "not", "never", "stop", "cancel", "don't", "without", "then",
+                                        "but", "or", "delete", "send", "approve", "read", "say"))):
+        return None
+    try:
+        guess, _ = _guided(pcm, allow_loopback=False)
+    except (ValueError, SpeechUnavailable):
+        return None
+    proposed = guess.split()
+    # A constrained vocabulary must never overwrite a recognized setting.
+    # Compare entire sequences so a change from "twenty" to "twenty one" also fails.
+    numbers = re.compile(rf"\b(?:\d+|{_WORD})\b")
+    colors = re.compile(r"\b(?:blue|gold|yellow|red|white|purple|green|pink|orange|black|coral|"
+                        r"lavender|crimson|violet|teal|silver|grey|gray|brown|cyan|magenta)\b")
+    for pattern in (numbers, colors):
+        heard = pattern.findall(raw.casefold())
+        if heard and heard != pattern.findall(guess):
+            return None
+    if (words != proposed and words[:3] == proposed[:3] and abs(len(words) - len(proposed)) <= 1
+            and words.count("and") == proposed.count("and")
+            and SequenceMatcher(None, words, proposed).ratio() >= .70):
+        return guess
+    return None
 
 
 def _transcribe(audio, sample_rate, guided, request_draft):
@@ -336,21 +408,31 @@ def _transcribe(audio, sample_rate, guided, request_draft):
             raise SpeechUnavailable(backend["reason"])
         _checkpoint()
         review = False
+        extra = {}
         if guided:
             if backend["engine"] != _LINUX or backend.get("creator_guide") is not True:
                 raise SpeechUnavailable("Guided speech is unavailable. Try Dictate or type your request.")
-            text = _guided(pcm)
+            text, loopback = _guided(pcm, desktop=guided == "desktop")
+            review = True
+            if loopback:
+                extra["stock_loopback"] = True
         elif request_draft and backend["engine"] == _WIN:
             # Only the editable TEE request uses creator hints. Preserve ordinary
             # transcription for files, voice commands, and Arena.
             text, review = _windows_draft(pcm)
         else:
             text = _dictate(backend["engine"], pcm)
+            if request_draft and backend["engine"] == _LINUX:
+                review = True
+                if backend.get("creator_guide") is True:
+                    alternative = _draft_alternative(pcm, text)
+                    if alternative:
+                        extra["suggested_text"] = alternative
         text = " ".join(text.split())
         if not text or len(text) > 4096:
             raise ValueError("I couldn't hear a clear request. Try again or type it.")
-        return {"text": text, "engine": backend["engine"], "offline": True, "persisted_audio": False,
-                **({"guide": "creator"} if guided else {}),
+        return {"text": text, "engine": backend["engine"], "offline": True, "persisted_audio": False, **extra,
+                **({"guide": "desktop" if guided == "desktop" else "creator"} if guided else {}),
                 **({"review_before_plan": True} if review else {}),
                 "duration_s": round(len(pcm) / (2 * RATE), 3),
                 "elapsed_ms": round((time.monotonic() - started) * 1000, 1)}

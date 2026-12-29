@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from scaffold.creative.design import RequestHint
 from fastapi.responses import JSONResponse, Response
 
 from scaffold.coordinator.f17_http import guard_mutating, guard_user, read_json
@@ -337,8 +338,11 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                     return {"status": "needs_input", "requires_approval": False, "why_line": scouted["say"], "model_calls": 0}, {}
                 recipe = {"version": 1, "action": "scout", "params": scouted["params"]}
             else:
-                from .operation_intent import resolve_request
-                recipe = resolve_request(text, body)
+                from .operation_intent import example_help, resolve_request
+                if not custom and (help_text := example_help(text)):
+                    return {"status": "needs_input", "requires_approval": False, "why_line": help_text, "model_calls": 0}, {}
+                from .code_memory import known_symbol
+                recipe = resolve_request(text, body, code_match=lambda term: known_symbol(jobs, pid, term))
             if "circle_use_id" in body:
                 ticket = body["circle_use_id"]
                 if ("recipe" not in body or not isinstance(ticket, str)
@@ -346,6 +350,9 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                     raise ActionError("Reopen the shared tool in Circles.")
                 spec["circle_use_id"] = ticket
             if recipe is not None:
+                if recipe["action"] == "code_memory":
+                    from .code_memory import bind
+                    bind(jobs, pid, recipe["params"])
                 spec["recipe"] = recipe
                 if "circle_use_id" in spec:
                     jobs.check_ticket(pid, spec)
@@ -376,6 +383,8 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 planned["graph"] = public
                 planned.pop("proposal", None)  # The coordinator issues one authoritative T2 proposal.
             return planned, spec
+        except RequestHint as exc:
+            return {"status": "needs_input", "requires_approval": False, "why_line": str(exc), "model_calls": 0}, {}
         except ActionError as exc:
             raise HTTPException(400, str(exc)) from None
         except (KeyError, ValueError, TypeError):

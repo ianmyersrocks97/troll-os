@@ -222,17 +222,25 @@ def home():
                                                 f"open {settings} --help")],
                 "reply": opener("open " + settings)}
 
-    def menu():
+    def menu(ask="windows_ask"):
         """By keyboard only: Super+Space, Alt+A for Apps, type a name, Enter."""
         person("pkill", "-u", str(UID), "-f", "gnome-control-center")
         until(lambda: (all(w["app-id"] != settings for w in windows()), 1), 20)
         serial("HX_TROLL_KEY:meta_l+spc")
-        h["windows_ask"] = until(front(trollie, "Ask Trollie"), 40)
+        h[ask] = until(front(trollie, "Ask Trollie"), 40)
         time.sleep(3)
         serial("HX_TROLL_KEY:alt+a")
         time.sleep(12)
         serial("HX_TROLL_KEY:s e t t i n g s ret")
         return until(front(settings), 60)
+
+    def ask_from_app():
+        # Exercise the real picker a second time. The direct socket leaves Home unminimized.
+        h["windows_menu_again"] = menu("windows_ask_again")
+        serial("HX_TROLL_KEY:meta_l+spc")
+        h["windows_ask_from_app"] = until(front(trollie, "Ask Trollie"), 40)
+        serial("HX_TROLL_KEY:esc")
+        return until(full, 60)
 
     def after_kill():
         old = main_pid()
@@ -283,6 +291,7 @@ def home():
     step("windows_key", key)
     step("windows_menu", menu)
     step("windows_key2", key)
+    step("windows_after_ask", ask_from_app)
     step("after_kill", after_kill)
     step("windows_back", lambda: until(full, 60))
     step("crash_loop", crash_loop)
@@ -332,6 +341,8 @@ from scaffold.capabilities.execution import execute
 from scaffold.capabilities.operations import OPERATIONS, get_tool, unavailable
 bad = {}
 for n in range(621, 721):
+    if 656 <= n <= 660:
+        continue  # requires the live service confinement, tested separately below
     k = f"HIVE-{n}"
     try:
         if k not in OPERATIONS or unavailable(get_tool(k)):
@@ -339,8 +350,29 @@ for n in range(621, 721):
         with tempfile.TemporaryDirectory() as d:
             execute(get_tool(k), get_tool(k).example(Path(d)), Path(d))
     except Exception as e:
-        bad[k] = "needs the Windows browser pack" if "approved Windows Chrome" in str(e) else repr(e)[:160]
+        bad[k] = repr(e)[:160]
 print(json.dumps(bad))
+"""
+
+
+SPEECH = """
+import json, sys, tempfile
+from pathlib import Path
+from scaffold import hive_root
+sys.path.insert(0, str(hive_root.HIVE_SRC))
+from scaffold.coordinator import operation_intent
+from scaffold.voice.local_speech import readiness
+report = {"pack": readiness()}
+for key in ("HIVE-334", "HIVE-408"):
+    try:
+        job = operation_intent.resolve_request("Run an example of " + key, {})["params"]
+        with tempfile.TemporaryDirectory() as tmp:
+            if job.get("key") == key and job.get("example") is True:
+                result = operation_intent.run(job, Path(tmp), lambda: False)
+                report[key] = result.is_file() and result.stat().st_size > 0
+    except Exception as exc:
+        report[key] = str(exc)[:160]
+print(json.dumps(report))
 """
 
 
@@ -348,6 +380,57 @@ def libs():
     code = ("import importlib, json; print(json.dumps({n: [str(getattr(m, '__version__', '')), m.__file__] for n in %r "
             "for m in [importlib.import_module(n)]}))" % (LIBS,))
     return as_core(code, 300)
+
+
+def replay_examples():
+    """Run only the fixed sample jobs through the fully confined coordinator on this proof disk."""
+    bad = as_core(ROWS, 900)
+    for number in range(656, 661):
+        key = f"HIVE-{number}"
+        try:
+            plan = core("POST", "/api/comp/intent/plan", {"text": "Run an example of " + key})
+            if plan.get("status") != "planned" or not plan.get("why_line", "").startswith("Isolated example · " + key + " ·"):
+                bad[key] = "Wrong sample plan"
+                continue
+            job = core("POST", "/api/comp/intent/confirm", {
+                "proposal_id": plan["t2_proposal"]["id"], "plan_sha256": plan["plan_sha256"],
+                "input_modality": "keyboard"})["task_id"]
+            task = until(lambda: ((s := core("GET", f"/api/comp/intent/jobs/{job}")["task"])["state"]
+                                  not in ("queued", "running"), s), 200)
+            if task["state"] != "done":
+                bad[key] = str(task.get("message", "Replay failed"))[:160]
+        except Exception as exc:
+            bad[key] = repr(exc)[:160]
+    return bad
+
+
+def code_memory(first):
+    """Disposable test profile. Read the first boot's map again after reboot."""
+    def ask(text, expected, files=None):
+        body = {"text": text}
+        if files:
+            body["input_files"] = [{"name": name, "b64": base64.b64encode(data).decode()} for name, data in files.items()]
+        plan = core("POST", "/api/comp/intent/" + ("compose" if files else "plan"), body)
+        if (plan.get("status") != "planned" or plan.get("requires_approval") is not True
+                or not plan.get("why_line", "").startswith(expected)):
+            raise RuntimeError("Wrong code plan")
+        job = core("POST", "/api/comp/intent/confirm", {
+            "proposal_id": plan["t2_proposal"]["id"], "plan_sha256": plan["plan_sha256"],
+            "input_modality": "keyboard"})["task_id"]
+        path = f"/api/comp/intent/jobs/{job}"
+        task = until(lambda: ((row := core("GET", path)["task"])["state"] not in ("queued", "running"), row), 300)
+        if task["state"] != "done" or task["summary"]["engine"] != "code_memory":
+            raise RuntimeError("Code query failed")
+        return core("GET", path + "/output")
+
+    if first:
+        report = ask("Hey Trollie, map this codebase real quick", "Show the code map", {
+            "pay.py": b"def charge():\n    return 2\n\ndef checkout():\n    return charge()\n",
+            "main.py": b"from pay import checkout\n\ndef buy():\n    return checkout()\n"})
+        if "checkout → charge" not in report:
+            return False
+    result = ask("What breaks if I change charge?", "Trace direct and indirect callers")
+    return "Called by   checkout" in result and "2 hops   buy" in result
 
 
 def ability():
@@ -799,14 +882,17 @@ def update(first):
 
     step("flight_at_start", flight)
     step("libs", libs)
+    if Path("/usr/share/hexgenie/local-tools.lock").is_file():
+        step("speech", lambda: as_core(SPEECH, 180))
     if first:
-        step("rows", lambda: as_core(ROWS, 900))
+        step("rows", replay_examples)
     if first:
         step("watching", watching)
         if sh("findmnt -no SOURCE /boot")[1].startswith("/dev/nvme"):   # once is enough, and a USB drive is slow
             step("door", door)
     step("tuning", tuning)
     step("ability", ability)
+    step("code_memory", lambda: code_memory(first))
     step("scout", scout)
     step("page_tuning", lambda: kiosk_page("self-tuning", "s e l f t u n e", "hgSelfTuneBody", "What I may tune"))
     step("page_scout", lambda: kiosk_page("model-scout", "s c o u t", "hgScoutBody", "What I am looking for"))

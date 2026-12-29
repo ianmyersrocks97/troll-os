@@ -5,7 +5,7 @@ this module must not boot a service, inspect user folders or touch the GPU.
 """
 from __future__ import annotations
 
-import os
+import sys
 
 from scaffold.gateway import creator
 
@@ -31,7 +31,7 @@ def creator_engines():
     rows = []
     for engine, (kind, name, action) in creator.ENGINES.items():
         needs_image = kind in ("mesh", "vision", "ocr")
-        blocked = os.name != "nt" and kind != "ocr"
+        blocked = creator.blocked_reason(engine)
         checks = ["Files and resources are checked again at run time."]
         if kind == "vision":
             checks.append(creator.VISION_NOTICE)
@@ -39,6 +39,8 @@ def creator_engines():
             checks.append(creator.CARD_NOTICE)
         if kind == "mesh":
             checks.append("CPU reconstruction may take several minutes.")
+        if kind == "rerank" and sys.platform == "linux":
+            checks.append("On-device CPU. Two to sixteen passages, 512 tokens per query and passage pair, 2,048 tokens total.")
         if kind == "video":
             checks.append("The clip is silent.")
         rows.append({
@@ -47,7 +49,7 @@ def creator_engines():
             "input": "one selected PNG, JPEG or WebP" if needs_image else "text",
             "output": action + " · " + creator.TYPES[kind][1:].upper(),
             "availability": "blocked" if blocked else "check_on_run",
-            "blocked_reason": creator.ERRORS["host"] if blocked else None,
+            "blocked_reason": blocked,
             "limits": " ".join(checks),
             "prompt": None if blocked else _PROMPTS[engine],
         })

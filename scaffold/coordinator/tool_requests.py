@@ -463,3 +463,12 @@ from scaffold.capabilities.structure_language import REQUESTS as _STRUCTURE
 REQUESTS.update(_STRUCTURE)
 from scaffold.capabilities.library_language import REQUESTS as _LIBRARY
 REQUESTS.update(_LIBRARY)
+REQUESTS.update({
+    "HIVE-664": ("Punctuate my transcript: where did you put the keys", ()),
+    "HIVE-666": ("Compare styles in this picture: watercolor, pencil or oil", ("art.png",)),
+    "HIVE-667": ("Compare depth from left to right in this picture", ("photo.png",)),
+    "HIVE-668": ("Find names in this note: Maria Lopez will meet us in Chicago.", ()),
+    "HIVE-669": ("Sort this message into travel, health or money: Your flight now leaves from gate 12.", ()),
+    "HIVE-716": ("Find the tables on this page", ("page.png",)),
+    "HIVE-720": ("Answer from this passage: What is the pickup code? The pickup code is 7741.", ()),
+})

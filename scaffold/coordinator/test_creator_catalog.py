@@ -1,7 +1,6 @@
 """One routing contract for desktop, speech drafts and native file selection."""
 import base64
 import json
-import os
 from pathlib import PurePath
 import re
 
@@ -51,7 +50,7 @@ def test_engine_listing_only_proposes_supported_routes(monkeypatch):
         engine = row["id"]
         kind = creator.ENGINES[engine][0]
         files = ["example.png"] if kind in ("vision", "mesh", "ocr") else []
-        if os.name != "nt" and kind != "ocr":
+        if creator.blocked_reason(engine):
             assert row["availability"] == "blocked" and not row["prompt"] and row["blocked_reason"]
         else:
             assert row["availability"] == "check_on_run"

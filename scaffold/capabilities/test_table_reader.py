@@ -125,7 +125,9 @@ def test_ready_while_kept_and_a_gap_again_after_removal(served, folder, site):  
     refused(folder, "None is in use")
 
 
-def test_a_kept_model_without_a_connection_says_not_connected(served):
+def test_a_kept_model_without_a_connection_says_not_connected(served, monkeypatch):
+    # Punctuation now ships connected. Exercise the unconnected state explicitly.
+    monkeypatch.setattr(connected, "CONNECTED", connected.CONNECTED - {"HIVE-664"})
     said = keep(served, punctuator(), "HIVE-664", "Restore punctuation", "punctuation")
     assert "does not use it yet" in said and "NOT READY" in said and "connected:" not in said
     assert "not connected" in served.status()["in_use"][0]["use"]

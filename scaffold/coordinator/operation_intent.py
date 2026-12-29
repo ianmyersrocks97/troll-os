@@ -18,6 +18,7 @@ from scaffold.capabilities.core import Blocked, RecoveryRequired, confined
 from scaffold.capabilities.execution import CheckFailed, deliver, execute, stopped
 from scaffold.capabilities.operations import OPERATIONS, example_requirement, get_tool, unavailable
 from scaffold.creative.design import ActionBlocked, ActionError
+from .conversational import date_range, number_request, qr_payload, request_words, spoken_numbers, without_aside
 
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P0"
@@ -25,7 +26,7 @@ INPUT_BYTES = 8 * 1024 * 1024
 MAX_SETTINGS = 65536
 _ID = re.compile(r"\bhive[\s-]*(\d{1,3})\b", re.I)
 _PREFIX = re.compile(r"^(?:hey\s+)?(?:trollie|troll os|tee|genie|hexgenie|hive(?![- ]*\d))\b[\s,!.:-]*", re.I)
-_EXAMPLE = re.compile(r"^(?:(?:please )?(?:run|show|use|give me|try|test|demonstrate) )?"
+_EXAMPLE = re.compile(r"^(?:(?:please )?(?:run|show(?: me)?|use|give me|try|test|demonstrate) )?"
                       r"(?:(?:an?|the) )?(?:isolated |sample )?(?:example|demo)(?: (?:of|for|using|with))?\s+", re.I)
 _DIGIT_WORDS = {word: str(i) for i, word in enumerate("zero one two three four five six seven eight nine".split())}
 _NUMBER = r"[+-]?(?:\d+(?:\.\d+)?|\.\d+)"
@@ -100,18 +101,36 @@ def _key(words):
 
 
 def _parse_math(words):
+    words = re.sub(r"^how (?:hot|cold|much|far|long) is ", "", words)
+    words = re.sub(r",? what(?:['’]s| is) (?:that|it) in ", " in ", words)
+    words = re.sub(r"\bdegrees? ", "", words).replace("’", "'")
+    # In “add two and three” the conjunction separates two complete quantities.
+    # In “one hundred and three” it belongs to just one quantity.
+    if words.startswith("add ") and len(words) <= 240:
+        for split in re.finditer(r" and ", words):
+            a, b = spoken_numbers(words[4:split.start()]), spoken_numbers(words[split.end():])
+            if re.fullmatch(_NUMBER, a) and re.fullmatch(_NUMBER, b):
+                return 1, {"expression": f"{a} + {b}"}
+    words = spoken_numbers(words)
     unit = _UNITS.fullmatch(words)
     if unit:
         a, b = (_UNIT_NAMES.get(x.lower(), x) for x in unit.groups()[1:])
         return 2, {"value": float(unit[1]), "from": a, "to": b}
     match = _CALC.fullmatch(words)
     expression = match[1] if match else words
+    if pair := re.fullmatch(rf"(multiply|divide|add|subtract) ({_NUMBER}) (by|and|to|from) ({_NUMBER})", expression):
+        op, left, join, right = pair.groups()
+        if op == "subtract" and join == "from":
+            expression = f"{right} - {left}"
+        elif (op in ("multiply", "divide") and join == "by") or (op == "add" and join in ("to", "and")):
+            symbol = {"multiply": "*", "divide": "/", "add": "+"}[op]
+            expression = f"{left} {symbol} {right}"
     for phrase, symbol in (("multiplied by", "*"), ("divided by", "/"), ("plus", "+"),
                            ("minus", "-"), ("times", "*"), ("over", "/"), ("squared", "**2")):
         expression = re.sub(rf"\b{phrase}\b", symbol, expression)
     expression = expression.replace("×", "*").replace("÷", "/").replace("−", "-")
     expression = re.sub(r"(?<=\d)\s*x\s*(?=\d)", "*", expression)
-    if (len(expression) <= 240 and re.search(r"\d", expression)
+    if (len(expression) <= 240 and re.search(r"\d", expression) and not re.search(r"\d\s+\d", expression)
             and re.fullmatch(r"(?:(?:sin|cos|sqrt|log|exp|abs|pi|tan)|[0-9\s.+*/()\-^])+",
                              expression) and (match or re.search(r"[\d)]\s*[-+*/^]|[a-z]\(", expression))):
         return 1, {"expression": expression.replace("^", "**")}
@@ -126,14 +145,35 @@ def _common(text, names):
         if re.fullmatch(r"(?:please )?(?:check|verify|inspect) (?:the )?(?:hexgenie (?:linux environment|wsl2? distro)|wsl2? filesystem boundary)", low):
             from scaffold.capabilities.platform_wsl import REQUEST
             return 232, dict(REQUEST)
-        if qr := re.fullmatch(r"(?:create|make|generate|encode) (?:me )?(?:a )?qr(?: code)?(?: for| of)?\s*:?\s+(.+)", text, re.I):
-            return 10, {"payload": qr[1]}
-        if timer := re.fullmatch(r"(?:set|start) (?:a )?(?:timer for )?(\d{1,3})[\s-]*(?:seconds?|s)(?: timer)?", low):
+        if qr := re.fullmatch(r"(?:create|make|generate|encode) (?:me )?(?:a |one of those )?"
+                              r"(?:q ?r(?: code)?|scannable square(?: things?| codes?)?)(?: for| of)?\s*:?\s+(.+)", text, re.I):
+            return 10, {"payload": qr_payload(qr[1])}
+        if qr := re.fullmatch(r"(?:turn|put|encode|convert) (?:the (?:words?|text) )?(.+?) (?:in|into|as) (?:a )?q ?r(?: code)?[?.!]?", text, re.I):
+            return 10, {"payload": qr_payload(qr[1])}
+        if timer := re.fullmatch(r"(?:(?:set|start) (?:a )?(?:timer for )?|give me a timer for )(\d{1,3})[\s-]*(?:seconds?|s)(?: timer)?", spoken_numbers(low)):
             if not 1 <= int(timer[1]) <= 30:
                 raise ActionError("This foreground timer supports one to thirty seconds.")
             return 4, {"kind": "timer", "name": "Timer", "duration_ms": int(timer[1]) * 1000}
-        if speech := re.fullmatch(r"(?:read (?:this )?aloud|say|make (?:a )?voiceover|narrate)\s*:\s*(.+)", text, re.I | re.S):
-            return 334, {"text": speech[1], "language": "en-us", "wpm": 150}
+        # Parse the literal script before studio keyword matching, including language/rate settings.
+        from scaffold.capabilities.media_language import NARRATION, _soundtrack
+        if re.match(NARRATION + r"\b", text, re.I):
+            from .engine_intent import _KEYWORDS
+            head, colon, script = text.partition(":")
+            command = command_only(head)
+            if any(pattern.search(command) for pattern in _KEYWORDS.values()):
+                return None  # Named engines keep their own eligibility and settings checks.
+            if not colon:
+                speech = re.fullmatch(r"(?:read (?:(?:this|the) )?(?:text )?(?:aloud|out loud)|say|narrate|speak)\s+(.+)", text, re.I)
+                if not speech:
+                    return None
+                head, script = "say", speech[1]
+            script = re.sub(r"[\r\n\t]+", " ", script.strip())
+            parsed = _soundtrack(head + ": " + script)
+            if not parsed:
+                raise ActionError("Give a narration and its exact words, like “Read aloud: A new day.”")
+            return parsed
+        if dates := date_range(low):
+            return 11, dates
         if dates := re.fullmatch(r"(?:(?:calculate|count|compute|how many) )?(?:the )?(?:number of )?"
                                  r"(?:days between|date duration)\s+(\d{4}-\d\d-\d\d)\s+(?:to|and)\s+(\d{4}-\d\d-\d\d)", low):
             return 11, {"start": dates[1], "end": dates[2], "zone": "UTC"}
@@ -147,6 +187,25 @@ def _project_choice(words, names):
 
 
 def _plain_request(words, names, *, prefer_studio=False):
+    # Only retry a complete closed grammar. Literal requests, e.g. "Say:
+    # please", always win on the first pass. Never rewrite what goes to
+    # the creative planner, engine, consent checks or free-form model.
+    short = without_aside(words)
+    if short != words and not _CAPTURE_GRANT.search(short):
+        try:
+            choice = _match_plain(words, names, prefer_studio=prefer_studio)
+        except ActionError:
+            # Keep the original diagnostic if the shorter form isn't a complete action.
+            if choice := _match_plain(short, names, prefer_studio=prefer_studio):
+                return choice
+            raise
+        if choice:
+            return choice
+        words = short
+    return _match_plain(words, names, prefer_studio=prefer_studio)
+
+
+def _match_plain(words, names, *, prefer_studio):
     from scaffold.capabilities.media_language import parse as media_choice
     from scaffold.capabilities.performance_language import parse as performance_choice
     from scaffold.capabilities.platform_language import parse as platform_choice
@@ -162,6 +221,13 @@ def _plain_request(words, names, *, prefer_studio=False):
     from scaffold.capabilities.spatial_language import parse as spatial_choice
     from scaffold.capabilities.structure_language import parse as structure_choice
     from scaffold.capabilities.library_language import parse as library_choice
+    if not names and "random" in words.casefold():
+        low = words.lower().strip().rstrip("?.!")
+        expanded = number_request(low)
+        if expanded != low:
+            if (choice := office_choice(expanded, names)) and choice[0] == 7:
+                return choice
+            raise ActionError("Give a count from 1 to 512 and a range from the lower number to the higher one.")
     return (work_code_choice(words, names) or performance_choice(words, names) or recording_choice(words, names)
             or spatial_choice(words, names) or structure_choice(words, names) or library_choice(words, names)
             or _project_choice(words, names) or office_choice(words, names)
@@ -255,16 +321,19 @@ def explicit_operation(text):
                 or (sep and tail.lstrip().startswith("{")))
 
 
-def resolve_request(text, body):
+def resolve_request(text, body, *, code_match=None):
     """Shared entry point for a new typed or dictated request. Never approves a job."""
     from .engine_intent import prepare as creator
     from .genie_actions import recognize
+    text = request_words(text)
     custom = "input_files" in body or "arguments" in body
     explicit = explicit_operation(text)
     recipe = None
     if not explicit and "arguments" not in body:
         check_single_action(text)
-        if not custom:
+        from .code_memory import prepare as code_request
+        recipe = code_request(text, body, code_match=code_match)
+        if not custom and recipe is None:
             recipe = structured_request(text)
         if recipe is None:
             recipe = creator(text, body)
@@ -300,6 +369,55 @@ def _example_number(heading):
     return f"HIVE-{n:03d}"
 
 
+def _demo_name(name):
+    """Resolve only exact names for a demo, never the closest search result."""
+    name = re.sub(r"^the ", "", name, flags=re.I)
+    if name.casefold() == "calculator":
+        name = "scientific calculator"
+    return _key(name) or _example_number(name)
+
+
+def example_help(text):
+    """Read-only catalog discovery. Never prepare a proposal from a keyword match."""
+    words = without_aside(request_words(text)).strip().lower().rstrip("?.!")
+    if re.fullmatch(r"(?:what can you do|help(?: me(?: out)?)?|(?:show me|list) (?:demos|examples))", words):
+        return ("Try “What is six times four?” or “Sketch a purple rose”. "
+                "Say “Show me demos for photos” to find tools, or “How do I use tool number twelve?”. "
+                "Choose Add files and a code folder to try “Map this codebase”.")
+    query = re.fullmatch(r"(?:(?:show me|list|find) (?:demos|examples) (?:for|about|of)|"
+                         r"how (?:do|can) i use|what can you do with) (.{1,160})", words)
+    if not query:
+        return None
+    topic = query[1]
+    exact = _demo_name(topic)
+    if exact and exact in OPERATIONS:
+        candidates = [exact]
+    else:
+        # Match full words (including simple plurals) only to suggest names.
+        terms = {w.removesuffix("s") for w in normalized(topic).split() if w not in ("the", "a", "my")}
+        candidates = sorted({key for label, keys in _names().items()
+                             if terms and terms <= {w.removesuffix("s") for w in label.split()}
+                             for key in keys})
+    if not candidates:
+        return "Try a shorter topic, like “Show me demos for images”, or ask for a tool number."
+    suggestions = []
+    for key in candidates:
+        tool = OPERATIONS[key]
+        reason = unavailable(tool) or example_requirement(tool)
+        if reason:
+            if len(candidates) == 1:
+                return f"{key} · {_rows()[key]['capability']}. {reason}"
+            continue
+        labels = (*tool.aliases, _rows()[key]["capability"])
+        label = next((normalized(n) for n in labels if _names()[normalized(n)] == {key}), key)
+        suggestions.append(f"“Demo of {label}” ({key})")
+        if len(suggestions) == 3:
+            break
+    if not suggestions:
+        return "These examples need additional inputs or software. Try “Find tools for images” for details."
+    return "For a sample, say " + " or ".join(suggestions) + ". Review the plan before running it."
+
+
 def prepare(text, body):
     """Return a closed recipe, or None to let another local parser handle the request."""
     words = _PREFIX.sub("", text.strip()).strip()
@@ -311,10 +429,10 @@ def prepare(text, body):
         raise ActionError("Supply a small object with the settings for one operation.")
     example = bool(_EXAMPLE.match(words))
     query = _EXAMPLE.sub("", words, count=1).strip().rstrip("?!.")
+    if example:
+        query = without_aside(query)
     head, sep, tail = query.partition(":")
-    key = _key(head.strip())
-    if example and key is None:
-        key = _example_number(head.strip())
+    key = _demo_name(head.strip()) if example else _key(head.strip())
     if (not key and re.search(r"\b(?:do not|don['’]t|never|cancel|stop|undo)\b",
                               command_only(words).partition(":")[0], re.I)):
         if files or args or example or explicit_operation(text):
@@ -356,7 +474,7 @@ def prepare(text, body):
         if files or args:
             raise ActionError("Name an installed tool and the action to perform on these inputs.")
         return None
-    if key in ("HIVE-018", "HIVE-053", "HIVE-076", "HIVE-407", "HIVE-717") and files:
+    if key in ("HIVE-018", "HIVE-053", "HIVE-076", "HIVE-407", "HIVE-666", "HIVE-667", "HIVE-716", "HIVE-717") and files:
         if key == "HIVE-018" or screen_input(words, names, args):
             if not args or args.get("capture_consent") is not True:
                 if body.get("arguments") is not None or (sep and tail.lstrip().startswith("{")) or not args:
@@ -432,7 +550,7 @@ def run(params, out, stop):
                 with path.open("xb") as stream:
                     stream.write(base64.b64decode(entry["b64"], validate=True))
             data = tool.example(root) if params["example"] else params["arguments"]
-            if not params["example"] and tool.number in (18, 53, 76, 407, 717):
+            if not params["example"] and tool.number in (18, 53, 76, 407, 666, 667, 716, 717):
                 require_capture(data, [e["name"] for e in params["files"]])
             if not params["example"] and tool.number in (28, 40, 86):
                 from scaffold.capabilities.file_pair_language import bind

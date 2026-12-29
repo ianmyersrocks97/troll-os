@@ -17,6 +17,7 @@ import threading
 import time
 import types
 import unittest
+from unittest.mock import patch
 import zlib
 from pathlib import Path
 
@@ -150,17 +151,23 @@ print(json.dumps([k.STATE_FILE, k.RELOAD_FLAG, k.INTENT_FOCUS_FLAG, k.READY_FILE
                 self._intent.closed.is_set.return_value = False
                 self.dialog.destroy.side_effect = lambda: closed.append(1)
 
-        window = home.with_apps(Kiosk, "/sock")(MagicMock(), MagicMock(), None, "", None, None)
+        parent = MagicMock()
+        window = home.with_apps(Kiosk, "/sock")(MagicMock(), MagicMock(), parent, "", None, None)
+        window.dialog.get_transient_for.return_value = parent
+        parent.iconify.side_effect = lambda: self.assertEqual(closed, [1])
         window._ask_opener = lambda line, done: (asked.append(line), done({"ok": "bad" not in line}))
         rows = [types.SimpleNamespace(app={"id": i, "name": n}) for i, n in
                 (("n.desktop", "Nvidia Settings"), ("s.desktop", "Settings"), ("bad.desktop", "Broken"))]
         window._apps_list.get_children.return_value = rows
-        for text in ("", "zzz", "settings"):
-            window._apps_find.get_text.return_value = text
-            window._open_first()
-        self.assertEqual((asked, len(closed)), (["open s.desktop"], 1))
-        window._open_app(rows[2].app)
+        with patch.object(home.tempfile, "NamedTemporaryFile") as present:
+            for text in ("", "zzz", "settings"):
+                window._apps_find.get_text.return_value = text
+                window._open_first()
+            self.assertEqual((asked, len(closed)), (["open s.desktop"], 1))
+            window._open_app(rows[2].app)
+            present.assert_called_once_with(dir=os.path.join("/", "troll-home"), prefix="present-s.desktop-")
         self.assertEqual(len(closed), 1, "a failed app keeps the page and says so")
+        parent.iconify.assert_called_once_with()
 
     @unittest.skipUnless(LINUX, "Linux")
     def test_opener_socket_client(self):
@@ -408,10 +415,13 @@ class Verdict(unittest.TestCase):
         win = lambda app, w=1280, h=800, focus=True: {"app-id": app, "width": w, "height": h, "has-focus": focus, "is-hidden": False}
         full = [win(self.T)]
         over = [win(self.T, focus=False), win(self.S, 900, 600)]
+        ask = [win(self.T, focus=False), dict(win(self.T, 640, 380), title="Ask Trollie")]
         no = {"ok": False, "error": "not_installed"}
         return {"home": {
             "uid": 1000, "shell": "900", "screen": [1280, 800], "windows": full, "windows_app": over, "windows_key": full,
             "windows_menu": over, "windows_back": full, "windows_again": full,
+            "windows_key2": full, "windows_ask": ask, "windows_ask_again": ask, "windows_ask_from_app": ask,
+            "windows_menu_again": copy.deepcopy(over), "windows_after_ask": full,
             "page": {"room": "true", "frames": 9, "ok": True, "live": True, "uri": "file:///x/HomeRoom.html"},
             "net": {"procs": [{"comm": "troll-home.py", "uid": 1000, "net": ["lo"]},
                               {"comm": "WebKitWebProces", "uid": 1000, "net": ["lo"]}], "web": tried(6, "curl: (6) Could not resolve host"),
@@ -435,6 +445,7 @@ class Verdict(unittest.TestCase):
                          **{n: ["1", f"/usr/lib/hexgenie/vendor/{n}/__init__.py"] for n in self.LIBS}},
                 "tuning": {"paused_at_start": later, "saved": None if later else True, "paused": True, "message": "Self-tuning is paused."},
                 "rows": dict(build.WAITING),
+                "code_memory": True,
                 "ability": {"state": "done", "output": '{"clearance": 1.5, "text_fits": true}'},
                 "scout": {"status": "planned", "says": "Look for new models on huggingface.co.", "seconds": 1},
                 "page_scout": "Say or type: look for new models WHAT I AM LOOKING FOR Punctuation",
@@ -443,6 +454,7 @@ class Verdict(unittest.TestCase):
                 "flight_at_start": [0, "9 first" if later else "0 "], "flight_at_end": [0, "9 first" if later else "7 first"],
                 "kept_on": ["/dev/mapper/troll-state"] * 4}
 
+    @patch.dict(os.environ, HX_LOCAL_TOOLS="")
     def test_update_verdict(self):
         import build
         failed = lambda *u: [k for k, v in build.update_checks([{"update": x} for x in u]).items() if not v]
@@ -453,6 +465,7 @@ class Verdict(unittest.TestCase):
         breaks = {
             "new_libraries_in_the_core": lambda u: u["libs"].update(onnx=["1", "/usr/lib/python3/dist-packages/onnx/__init__.py"]),
             "new_ability_runs": lambda u: u["ability"].update(output='{"clearance": 1.5, "text_fits": false}'),
+            "code_map_across_boots": lambda u: u.pop("code_memory"),
             "all_new_abilities_run_their_example": lambda u: u["rows"].update({"HIVE-650": "OSError()"}),
             "self_tuning_page_open": lambda u: u.update(page_tuning="Looking"),
             "scout_page_open": lambda u: u.update(page_scout=u["page_scout"] + " The AI core has no internet on purpose"),
@@ -470,7 +483,27 @@ class Verdict(unittest.TestCase):
         for late, check in ((dict(tuning={**good[1]["tuning"], "paused_at_start": False}), "tuning_setting_kept"),
                             (dict(flight_at_start=[0, "1 other"]), "flight_record_kept")):
             self.assertEqual(failed(good[0], {**good[1], **late}), [check], "it has to come from the start before")
-        self.assertEqual(failed(good[0]), ["tuning_setting_kept", "flight_record_kept"], "one start proves nothing about a restart")
+        self.assertEqual(failed(good[0]), ["code_map_across_boots", "tuning_setting_kept", "flight_record_kept"], "one start proves nothing about a restart")
+
+    @patch.dict(os.environ, HX_LOCAL_TOOLS="resources-speech")
+    def test_private_voice_requires_pack_and_both_jobs_on_every_boot(self):
+        import build
+        runs = [{"update": self.update(later)} for later in (False, True)]
+        def passed():
+            return build.update_checks(runs)["offline_voice_in_the_core"]
+
+        self.assertFalse(passed())
+        for item in runs:
+            item["update"]["speech"] = {"pack": {"ready": True, "engine": "debian-pocketsphinx-en-us"},
+                                       "HIVE-334": True, "HIVE-408": True}
+        self.assertTrue(passed())
+        for item in runs:
+            record = item["update"]["speech"]
+            for key in ("pack", "HIVE-334", "HIVE-408"):
+                with self.subTest(key=key), patch.dict(record, {key: False}):
+                    self.assertFalse(passed())
+            with patch.dict(record["pack"], engine="another recognizer"):
+                self.assertFalse(passed())
 
     def test_door_verdict(self):
         import build
@@ -588,6 +621,8 @@ class Verdict(unittest.TestCase):
             "only_installed_apps_open": lambda h: h["open"]["refused"].__setitem__(2, {"ok": True}),
             "key_returns_to_trollie": lambda h: h.update(windows_key=h["windows_app"]),
             "app_opens_from_trollies_menu": lambda h: h.update(windows_menu=h["windows"]),
+            "home_after_menu": lambda h: h.update(windows_key2=h["windows_menu"]),
+            "ask_has_keyboard_focus": lambda h: h.update(windows_ask_from_app=h["windows_menu"]),
             "trollie_comes_back": lambda h: h["after_kill"].update(new=5),
             "crash_loop_leaves_desktop": lambda h: h["crash_loop"].update(shell=""),
             "message_goes_away_by_itself": lambda h: h["notice_gone"].update(messages=h["crash_loop"]["messages"]),

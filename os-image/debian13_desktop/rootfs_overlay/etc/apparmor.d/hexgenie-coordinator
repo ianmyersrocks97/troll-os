@@ -24,6 +24,8 @@ profile hexgenie-coordinator flags=(attach_disconnected) {
   /var/tmp/** r,
   /var/cache/{fontconfig,ldconfig}/{,**} r,
   /var/lib/hexgenie/{,**} r,
+  # Offline dictation verifies the signed package and its installed files before use.
+  /var/lib/dpkg/{,**} r,
   /var/lib/troll-scout/ r,
   /var/lib/troll-scout/ready/{,**} r,  # a finished download, handed over by the download service
   # Said again on purpose, so a later wider rule cannot open them: people's files, also by the second path under /state.
@@ -32,7 +34,10 @@ profile hexgenie-coordinator flags=(attach_disconnected) {
   /usr/bin/** ix,
   /usr/lib/** ix,
   /usr/libexec/** ix,
-  /usr/sbin/ldconfig{,.real} ix,  # ctypes.util.find_library -> ldconfig -p
+  # Keep the coordinator ceiling under NoNewPrivileges on every helper exec.
+  /usr/libexec/hexgenie/codebase-memory-mcp Px -> "hexgenie-coordinator//&hexgenie-code-reader",
+
+ /usr/sbin/ldconfig{,.real} ix,  # ctypes.util.find_library -> ldconfig -p
 
   owner /var/lib/hexgenie/** rwlk,
   owner /run/hexgenie/** rwlk,
@@ -42,4 +47,26 @@ profile hexgenie-coordinator flags=(attach_disconnected) {
 
   deny /etc/rauc/** w,
   deny /boot/** w,
+}
+
+profile hexgenie-code-reader flags=(attach_disconnected) {
+  network unix,
+  unix,
+  signal (receive),
+  signal (send) peer=hexgenie-code-reader,
+  signal (send) peer=hexgenie-coordinator,
+  /usr/libexec/hexgenie/codebase-memory-mcp mrix,
+  / r,
+  /run/ r,
+  /run/hexgenie/ r,
+  /run/hexgenie/tmp/ r,
+  owner /run/hexgenie/tmp/cb-????????/{,**} rwlk,
+  /dev/null rw,
+  /dev/urandom r,
+  /etc/localtime r,
+  /usr/share/zoneinfo/** r,
+  @{PROC}/{meminfo,cpuinfo} r,
+  # The upstream executable check opens the proc directory before its exe link.
+  owner @{PROC}/@{pid}/ r,
+  owner @{PROC}/@{pid}/exe r,
 }

@@ -34,5 +34,5 @@ def test_supplement_joins_and_only_built_rows_are_ready():
 
 def test_asking_for_an_unbuilt_row_gives_the_reason():
     from scaffold.coordinator.operation_intent import _operation
-    with pytest.raises(ActionError, match="HIVE-716 is not ready: .*AI model"):
-        _operation("HIVE-716", True, None, [])
+    with pytest.raises(ActionError, match="HIVE-718 is not ready: .*AI model"):
+        _operation("HIVE-718", True, None, [])

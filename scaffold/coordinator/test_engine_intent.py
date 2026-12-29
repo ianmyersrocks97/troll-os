@@ -56,8 +56,10 @@ def test_all_creator_requests_require_approval_and_mask_content(engine, client, 
     args = body(engine)
     path = "/api/comp/intent/" + ("compose" if args else "plan")
     response = client.post(path, headers=USER, json={**args, "text": CASES[engine], "data_class": "speech"})
-    if os.name != "nt" and engine != "tesseract-5.4-eng":
-        assert response.status_code == 400 and creator.ERRORS["host"] in response.text
+    if why := creator.blocked_reason(engine):
+        assert response.status_code == 200 and response.json()["status"] == "needs_input"
+        assert response.json()["why_line"] == why and not response.json().get("t2_proposal")
+        assert "private-test-X89" not in response.text
         return
     assert response.status_code == 200, response.text[:240]
     assert "private-test-X89" not in response.text

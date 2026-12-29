@@ -13,6 +13,7 @@ import math
 from pathlib import Path
 import re
 import tempfile
+import sys
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .app_web import _MODULE_GUARD, _browser_command, _browser_env
@@ -256,6 +257,9 @@ def _page(root, name):
 
 def _replay(root, document, job, keep=()):
     """Run one job in the offline browser. `keep(scratch, result)` copies out any pictures."""
+    if sys.platform == "linux":
+        from . import webkit_replay
+        return webkit_replay.run(root, document, job, keep)
     with tempfile.TemporaryDirectory(dir=root, prefix=".replay-") as tmp:
         scratch = Path(tmp).resolve()
         command = _browser_command(scratch, scratch / "replay.cjs")
@@ -274,6 +278,16 @@ def _replay(root, document, job, keep=()):
 
 
 def _report(root, name, data, extra=()):
+    if sys.platform == "linux":
+        data["runtime"] = "Troll OS WebKit / built-in page / simulated browser inputs"
+        data["page_modified"] = name in ("time-zones.json", "theme-audit.json")
+        data["fixture_method"] = {
+            "time-zones.json": "An injected instant and zone format the page date. The browser clock stays live.",
+            "theme-audit.json": "The page CSS rule is toggled directly. System preference detection is untested.",
+            "geofence-trace.json": "Simulated watchPosition events.",
+            "locale-audit.json": "Override navigator.language and dispatch field events.",
+            "touch-targets.json": "Hit-test the centre and dispatch a click without a touchscreen."
+        }[name]
     write_json(target(root, name), data)
     return {"files": [name, *extra]}
 
@@ -539,6 +553,10 @@ def _theme_check(d, result, root):
     """A control whose patch of the capture is the same flat color as its surroundings must be flagged."""
     from PIL import Image, ImageStat
     out = read_json(root / "theme-audit.json")
+    # Only this fixture runs under Linux. Guard against a successful pair
+    # of identical light screenshots when the dark rule was never applied.
+    if sys.platform == "linux" and out["missing_controls"] != {"light": [], "dark": ["#bad"]}:
+        return False
     for theme in out["themes"]:
         with Image.open(root / theme["capture"]) as picture:
             picture = picture.convert("RGB")
@@ -627,12 +645,20 @@ def _theme_example(root):
 _BOUND = ("Replays one supplied self-contained HTML file (at most 1 MiB) in this PC's Chrome with the network "
           "refused. Needs the installed Chrome, Node.js and pinned Playwright copy. Not a phone or other browser. ")
 
+_DATES = "Freezes the browser clock at one instant in two time zones. "
+_THEME = "Compares pixels of controls and icons in light and dark preference. "
+if sys.platform == "linux":
+    _DATES = "Formats an injected date in two zones on a modified page. The browser clock stays live. "
+    _THEME = "Toggles the built-in dark CSS rule directly. System preference detection is untested. "
+    _BOUND = ("Troll OS WebKit replays the built-in page only. Inputs are simulated in the page. "
+              "Other HTML files cannot run here. ")
+
 TOOLS = [
     Tool(656, _touch_run, _touch_example, _touch_check, scope="bounded",
          limits=_BOUND + "Taps the centre of up to 100 controls at emulated screen sizes. Does not judge "
          "finger size or gestures.", aliases=("replay touch targets",)),
     Tool(657, _zones_run, _zones_example, _zones_check, scope="bounded",
-         limits=_BOUND + "Freezes the browser clock at one instant in two time zones. Times typed into the page "
+         limits=_BOUND + _DATES + "Times typed into the page "
          "as text are not converted.", aliases=("replay time zones",)),
     Tool(658, _locales_run, _locales_example, _locales_check, scope="bounded",
          limits=_BOUND + "Types numbers into one field and reads one output, for eight listed locales. Dates and "
@@ -641,7 +667,7 @@ TOOLS = [
          limits=_BOUND + "Feeds coordinates to watchPosition and reads enter or exit lines from a log element. "
          "App logic only: no GPS accuracy or background delivery.", aliases=("replay geofence path",)),
     Tool(660, _theme_run, _theme_example, _theme_check, scope="bounded",
-         limits=_BOUND + "Compares pixels of controls and icons in light and dark preference. Faint but changed "
+         limits=_BOUND + _THEME + "Faint but changed "
          "pixels above the threshold count as visible; hover and focus states are not covered.",
          aliases=("theme fallback audit",)),
 ]

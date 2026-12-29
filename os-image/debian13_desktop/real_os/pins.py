@@ -58,7 +58,7 @@ ROOTS = {
                  "nvidia-persistenced", "nvidia-suspend-common"],
     "cameras": ["v4l-utils", "libspa-0.2-libcamera"],
     # The 100 new abilities (HIVE-621 to 720). OpenCV, fontTools, Shapely, NetworkX and onnx are pinned wheels
-    # (vendor_wheels.py). Playwright is not in Debian, so 656-660 stay unavailable here for now.
+    # (vendor_wheels.py). 656-660 replay fixed offline pages through the sealed WebKit worker.
     "abilities": ["python3-onnxruntime", "python3-pypdf", "git"],
 }
 # Owner rule: no AGPL, so no Ghostscript. No compiler or automatic driver builds on the device either.

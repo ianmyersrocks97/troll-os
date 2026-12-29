@@ -74,6 +74,27 @@ chroot /t /usr/bin/env DEBIAN_FRONTEND=noninteractive DEBCONF_NONINTERACTIVE_SEE
   apt-get install -y --no-install-recommends $APT -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-unsafe-io \
   $(cat /payload/names.txt) > /tmp/log 2>&1
 
+if [ -e /t/usr/share/hexgenie/local-tools.lock ]; then
+  step speech
+  test -f /payload/proof
+  test -s /t/usr/share/doc/pocketsphinx-en-us/copyright
+  test -s /t/usr/share/doc/pocketsphinx-en-us/changelog.Debian.gz
+  PACK_DIFF=$(chroot /t dpkg --verify pocketsphinx-en-us)
+  test -z "$PACK_DIFF"
+  chroot /t espeak-ng --version > /tmp/log
+fi
+
+# No pack can enter via the general payload, including on a product build.
+RERANK=/usr/share/hexgenie/models/Qwen3-Reranker-0.6B
+test ! -e "/t$RERANK"
+test ! -L "/t$RERANK"
+if [ -e /payload/private-reranker ]; then
+  step private-reranker
+  test -f /payload/proof
+  test -f /t/usr/share/hexgenie/local-tools.lock
+  chroot /t /usr/bin/python3 -IB /mnt/debs/install_reranker.py
+fi
+
 step nvidia
 # Compiled earlier in a separate offline VM for exactly this kernel. Unsigned: they load only once the owner enrols a key,
 # or with Secure Boot off.
@@ -152,6 +173,25 @@ rm -f /t/usr/sbin/policy-rc.d
 for b in py3compile py3clean; do rm -f /t/usr/bin/$b; chroot /t dpkg-divert --local --rename --remove /usr/bin/$b >/dev/null; done
 chroot /t apt-get clean; rm -rf /t/var/lib/apt/lists/* /t/var/cache/apt/*.bin; : > /t/etc/apt/sources.list
 no_private_key /t > /tmp/log 2>&1
+step codebase-memory
+# Check the installed bytes and mode after all package and desktop overlays.
+# Never execute the engine or the upstream installer while building.
+chroot /t /usr/bin/python3 -IB - <<'PY'
+import hashlib, json, stat
+from pathlib import Path
+files = json.loads(Path("/mnt/debs/payload.manifest.json").read_bytes())["files"]
+for name, mode in (("usr/libexec/hexgenie/codebase-memory-mcp", 0o755),
+                   ("usr/share/doc/codebase-memory-mcp/copyright", 0o644),
+                   ("usr/share/doc/codebase-memory-mcp/THIRD_PARTY_NOTICES.md", 0o644)):
+    path = Path("/") / name
+    info = path.lstat()
+    if (path.resolve() != path or not stat.S_ISREG(info.st_mode) or info.st_uid or info.st_gid
+            or stat.S_IMODE(info.st_mode) != mode):
+        raise SystemExit("Codebase Memory file permissions changed: " + name)
+    with path.open("rb") as f:
+        if hashlib.file_digest(f, "sha256").hexdigest() != files[name]:
+            raise SystemExit("Codebase Memory digest changed: " + name)
+PY
 BAD=$(chroot /t dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | grep -v '^ii' | tr '\n' ' ' || true)
 USED=$(df -m /t | awk 'NR==2{print $3}')
 

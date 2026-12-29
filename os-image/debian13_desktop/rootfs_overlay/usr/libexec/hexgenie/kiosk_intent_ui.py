@@ -59,6 +59,7 @@ class IntentDialog:
         self._profiles = Gtk.Button(label="Profiles", sensitive=False)
         self._results = Gtk.Button(label="Results", sensitive=False)
         self._attach = Gtk.Button(label="Add files", sensitive=False)
+        self._attach.set_tooltip_text("Choose files or a project folder from this profile’s Downloads/HIVE folder.")
         header.pack_start(title, True, True, 0)
         header.pack_end(self._profiles, False, False, 0)
         header.pack_end(self._circles, False, False, 0)
@@ -70,13 +71,14 @@ class IntentDialog:
                                      wrap_mode=Gtk.WrapMode.WORD_CHAR)
         panel = Gtk.ScrolledWindow()
         panel.add(self.readback)
+        self._alternative = Gtk.Button(label="Use guided alternative", no_show_all=True)
         self._show("Checking the active profile…")
         actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         self._plan = Gtk.Button(label="Review plan", sensitive=False)
         self._confirm = Gtk.Button(label="Approve and run", sensitive=False)
         self._speak = Gtk.Button(label="Dictate", sensitive=False)
         self._guided = Gtk.Button(label="Guided", sensitive=False, no_show_all=True)
-        self._guided.set_tooltip_text("Suggest a rose, a game or film with a rose, music, or a numbered example.")
+        self._guided.set_tooltip_text("Try a calculation, a rose, a game or film with a rose, music, or an example of tool 1 to 720.")
         self._read = Gtk.Button(label="Read aloud", sensitive=False)
         close = self._close = Gtk.Button(label="Close")
         close.connect("clicked", lambda *_: self.dialog.destroy())
@@ -103,6 +105,7 @@ class IntentDialog:
             shortcuts.pack_start(button, False, False, 0)
         box.pack_start(shortcuts, False, False, 0)
         box.pack_start(panel, True, True, 0)
+        box.pack_start(self._alternative, False, False, 0)
         box.pack_start(actions, False, False, 0)
 
         def activate(button, event):
@@ -156,6 +159,8 @@ class IntentDialog:
                     return True
                 request = self.entry.get_text()
                 selection, version = self._selection, self._version
+                if selection is None and version is None and self._app_review(request, modality):
+                    return True
                 self._show("Preparing the plan…")
                 self._work(lambda: self._intent.plan(request, selection, version=version), self._result)
             return True
@@ -179,6 +184,7 @@ class IntentDialog:
         bind(self._attach, lambda _: self._open_files(True))
         bind(self._forget, self._forget_shortcuts)
         bind(self._read, self._read_aloud)
+        bind(self._alternative, self._use_alternative)
 
         for button in (self._plan, self._confirm, self._speak, self._guided, self._teach, self._recall):
             # GTK may finish keyboard activation on a timer with no event. Consume the real key press here.
@@ -244,7 +250,16 @@ class IntentDialog:
         self._work(self._intent.status, opened)
 
     def _show(self, message):
+        self._suggested = None
+        self._alternative.hide()
         self.readback.get_buffer().set_text(message)
+
+    def _use_alternative(self, _modality):
+        if (self._suggested and not self._stopped and not self._review
+                and self._selection is None and self._version is None and not self._poll_job):
+            self.entry.set_text(self._suggested)
+            self._show("Check the guided wording before choosing Review plan.")
+            self.entry.grab_focus()
 
     def _forget_shortcuts(self, _modality):
         self._intent.shortcuts.clear()
@@ -296,7 +311,12 @@ class IntentDialog:
 
     def _attach_files(self, selection):
         self._selection = selection
-        self._attach.set_label(f"Clear files ({len(selection.copies)})")
+        if selection.project:
+            self._attach.set_label("Clear folder")
+            if not self.entry.get_text().strip():
+                self.entry.set_text("Map this codebase")
+        else:
+            self._attach.set_label(f"Clear files ({len(selection.copies)})")
         self._leave_library()
         self._edited()
 
@@ -356,6 +376,10 @@ class IntentDialog:
                                  and (self._stopped or bool(self.entry.get_text().strip())))
         self._confirm.set_sensitive(ready and self._review is not None)
 
+    def _app_review(self, request, modality):
+        """Only the GNOME desktop has a trusted installed-app picker."""
+        return False
+
     def _edited(self, *_):
         self._review = None
         self._intent.dismiss_review()
@@ -363,8 +387,9 @@ class IntentDialog:
         self.task_id = self.task_state = None
         message = "Review the steps here before approving. Super+Escape stops work."
         if self._can_guide and not self.entry.get_text().strip() and not self._selection and not self._version:
-            message += ("\nGuided suggests a draft for a rose, music or a tool number. Try “Make a game with "
-                        "a blue rose”, “Make gentle music for twelve seconds” or “Run an example of tool number twelve”.")
+            message += ("\nFor a calculation, rose, music or tool example, try Guided first. "
+                        "Say “What is six times four?” or “Make a game with a blue rose”. "
+                        "For other requests, use Dictate. Check the draft before review.")
         if self._selection:
             message += "\nSelected on this device · " + self._selection.summary
         if self._version:
@@ -382,7 +407,7 @@ class IntentDialog:
         return result
 
     def _dictated(self, result):
-        text, message = result
+        text, message, *alternative = result
         self._record_button = None
         self._recording = None
         self._speak.set_label("Dictate")
@@ -390,9 +415,15 @@ class IntentDialog:
         self._recall.set_label("Use shortcut")
         if text:
             self.entry.set_text(text)
+        if alternative and (self._selection is not None or self._version is not None):
+            message = "Check the dictated words before choosing Review plan."
+            alternative = []
         if self._version:
             message = "Based on " + self._version.summary + "\n" + message
         self._show(message)
+        if alternative and self._can_guide and not self._stopped:
+            self._suggested = alternative[0]
+            self._alternative.show()
         self._controls()
         self.entry.grab_focus()
 

@@ -9,9 +9,11 @@ import glob
 import importlib.util
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import types
@@ -79,6 +81,21 @@ def tell_scout(confirm):
     return confirmed
 
 
+def app_query(request):
+    """Search only. A separate user action in Apps is required for every launch."""
+    match = re.fullmatch(
+        r"(?:(?:hey|yo),? )?(?:trollie,? )?(?:(?:can|could|would) you )?(?:please )?"
+        r"(?:open|launch|pull up|take me to|bring up|start) (?:the )?"
+        r"(?:system |my )?(settings|files|terminal|firefox|text editor|system monitor|"
+        r"disk utility|disks|web browser|file manager|apps|applications)(?: app)?(?: please| real quick)?[.?!]?",
+        " ".join(request.casefold().split()))
+    if not match:
+        return None
+    name = match[1]
+    return {"apps": "", "applications": "", "file manager": "Files", "web browser": "Firefox",
+            "disk utility": "Disks"}.get(name, name.title())
+
+
 def with_apps(base, sock):
     """The kiosk's own Ask Trollie window plus one page: the installed apps."""
 
@@ -87,6 +104,8 @@ def with_apps(base, sock):
             super().__init__(Gtk, GLib, parent, *rest)
             self._apps_note = Gtk.Label(label="Finding your apps...", xalign=0, wrap=True)
             self._apps_find = Gtk.SearchEntry(placeholder_text="Find an app")
+            self._apps_wait_release = False
+            self._apps_find.connect("key-release-event", self._app_key_up)
             self._apps_list = Gtk.ListBox(activate_on_single_click=True)
             self._apps_list.set_filter_func(lambda row: self._apps_find.get_text().casefold() in row.app["name"].casefold())
             self._apps_find.connect("changed", lambda *_: self._apps_list.invalidate_filter())
@@ -115,6 +134,21 @@ def with_apps(base, sock):
 
             threading.Thread(target=run, daemon=True, name="troll-open").start()
 
+        def _app_key_up(self, entry, event):
+            from gi.repository import Gdk
+            if event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space):
+                self._apps_wait_release = False
+            return False
+
+        def _app_review(self, request, modality):
+            query = app_query(request)
+            if query is None:
+                return False
+            self._apps_wait_release = modality == "keyboard"
+            self._apps_find.set_text(query)
+            self._show_apps()
+            return True
+
         def _show_apps(self):
             self._stack.set_visible_child_name("apps")
             self._apps_find.grab_focus()
@@ -134,6 +168,8 @@ def with_apps(base, sock):
 
         def _open_first(self):
             """Enter in the search box: a name that starts with the text wins over one that only contains it."""
+            if getattr(self, "_apps_wait_release", False):
+                return
             text = self._apps_find.get_text().casefold()
             found = [r.app for r in self._apps_list.get_children() if text in r.app["name"].casefold()]
             if text and found:
@@ -141,11 +177,23 @@ def with_apps(base, sock):
 
         def _open_app(self, app):
             self._apps_note.set_text("Opening " + app["name"] + "...")
-            self._ask_opener("open " + app["id"], self._opened)
+            self._ask_opener("open " + app["id"], lambda got: self._opened(got, app["id"]))
 
-        def _opened(self, got):
+        def _opened(self, got, desktop_id):
             if got.get("ok"):
+                # Closing Ask restores full screen. Get Home out of the way afterwards,
+                # including when the new app takes a while to draw its first window.
+                home = self.dialog.get_transient_for()
                 self.dialog.destroy()
+                home.iconify()
+                # A single-instance app can already be behind another window. Let
+                # GNOME raise that window without starting another process.
+                try:
+                    folder = os.path.join(os.path.dirname(sock), "troll-home")
+                    with tempfile.NamedTemporaryFile(dir=folder, prefix="present-" + desktop_id + "-"):
+                        pass
+                except OSError:
+                    pass  # App launch already succeeded. The overview remains available.
             else:
                 self._apps_note.set_text("That app did not open. Try it from the desktop: press the Super key.")
 

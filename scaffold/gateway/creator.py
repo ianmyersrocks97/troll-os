@@ -82,6 +82,28 @@ ERRORS = {
 }
 
 
+_OTHER_TASKS = {
+    "comfy": 'For a built-in illustration, try "Draw a blue rose with 18 petals".',
+    "video": 'For a built-in animation, try "Make a five second film of a blue rose".',
+    "music": 'For a built-in loop, try "Create a gentle instrumental loop at 90 BPM".',
+    "speech": 'With the speech pack, try "Read aloud: Hello world" for a stock voice.',
+    "mesh": 'For a built-in model without a photo, try "Make a 3D blue rose".',
+    "vision": 'For printed English text only, try "Read the sign" with one picture.',
+    "rerank": "The cross-encoder and its approved runtime are required to rank passages.",
+}
+
+
+def blocked_reason(engine):
+    """The catalog, planner and worker share the same platform boundary."""
+    kind, label, _ = ENGINES[engine]
+    if sys.platform == "linux" and engine == "qwen3-reranker-0.6b":
+        from . import local_reranker
+        return local_reranker.blocked_reason()
+    if os.name != "nt" and kind != "ocr":
+        return f"{label}. {ERRORS['host']} {_OTHER_TASKS[kind]}"
+    return None
+
+
 def image_bytes(raw):
     """Decode and re-encode once to strip metadata, private thumbnails and paths."""
     from PIL import Image, ImageOps
@@ -185,9 +207,17 @@ def invoke(engine, settings, folder, *, image=None, stop=lambda: False, limit=18
         raise ValueError("Select the input required by the engine.")
     if stop():
         raise InterruptedError
+    if why := blocked_reason(engine):
+        raise Blocked(why)
     if os.name != "nt":
+        if kind == "rerank" and sys.platform == "linux":
+            from .media_lane import rerank_local
+            result = rerank_local(settings, stop=stop, limit=limit)
+            if not valid(kind, result, settings):
+                raise Blocked(ERRORS["invalid"])
+            return result
         if kind != "ocr" or settings:
-            raise Blocked(ERRORS["host"])
+            raise Blocked(ERRORS["input"])
         from scaffold.capabilities.local_ocr import recognize
         result = recognize(folder, image_bytes(image), stop=stop).encode("utf-8")
         if not valid("ocr", result, {}):

@@ -334,6 +334,41 @@ def test_guided_recording_loses_permission_when_the_pack_disappears(api, monkeyp
     assert not writes(api)
 
 
+def test_alternative_shows_raw_words_and_never_plans(api, monkeypatch):
+    engine = "debian-pocketsphinx-en-us"
+    status = dict(ready=True, generation="3.1.0", engine=engine, creator_guide=True)
+    api.replies["/api/health"] = 200, {"speech_input": status}
+    monkeypatch.setattr(native, "record", lambda *_: bytes(4096))
+    response = dict(ok=True, offline=True, persisted_audio=False, engine=engine,
+                    text="create a game with a violent rose with a belt",
+                    suggested_text="create a game with a violet rose with eight petals", review_before_plan=True)
+    api.replies["/api/voice/utterance"] = 200, response
+    text, note, choice = api.client.dictate(threading.Event())
+    assert text == response["text"] and choice == response["suggested_text"] and choice in note
+    from unittest.mock import MagicMock
+    from kiosk_intent_ui import IntentDialog
+    window = MagicMock(spec=IntentDialog)
+    window._show.side_effect = lambda message: IntentDialog._show(window, message)
+    window._version = window._selection = window._review = None
+    window._can_guide = True
+    window._stopped = window._poll_job = False
+    window._speak, window._guided, window._recall = MagicMock(), MagicMock(), MagicMock()
+    window.entry, window.readback, window._alternative = MagicMock(), MagicMock(), MagicMock()
+    IntentDialog._dictated(window, (text, note, choice))
+    window.entry.set_text.assert_called_once_with(text)
+    window._alternative.show.assert_called_once()
+    IntentDialog._use_alternative(window, "pointer")
+    window.entry.set_text.assert_called_with(choice)
+    assert window._suggested is None and window._review is None
+    IntentDialog._dictated(window, (text, note, choice))
+    window._show("Session changed")
+    IntentDialog._use_alternative(window, "keyboard")
+    window.entry.set_text.assert_called_with(text)
+    status["creator_guide"] = False
+    assert api.client.dictate(threading.Event())[0] == response["text"]
+    assert all(path == "/api/voice/utterance" for _, path, _ in writes(api))
+
+
 def test_guided_draft_requires_verified_guide_and_separate_review(api, monkeypatch):
     status = {"ready": True, "generation": "3.1.0", "engine": "debian-pocketsphinx-en-us"}
     api.replies["/api/health"] = 200, {"speech_input": status}
@@ -560,3 +595,28 @@ def test_dialog_init_error_restores_fullscreen(rig, monkeypatch):
     msg = json.dumps({"v": 1, "cap": rig.session.capability, "text": "draw a flower"})
     handler(view.manager, SimpleNamespace(to_json=lambda _: msg))
     assert rig.win.fullscreen_changes == [False, True] and not rig.coord.calls
+
+
+def test_code_answer_is_plain_local_and_profile_checked(monkeypatch):
+    import kiosk_files
+    raw = b"Code map   /   2 symbols\nCalled by   checkout <test>\n"
+    tid = "genie-" + "a"*32
+    task = {"kind": "intent", "profile_id": "owner", "id": tid, "state": "done",
+            "plan_sha256": "a"*64, "summary": {"engine": "code_memory"},
+            "outputs": [{"id": "result", "bytes": len(raw), "name": "code-map.txt",
+                         "sha256": hashlib.sha256(raw).hexdigest(), "type": "text/plain"}]}
+    result = native.Outcome("Ready", state="done", task_id=tid)
+    calls = []
+    intent = SimpleNamespace(_profile="owner", check=lambda: calls.append("check"))
+    monkeypatch.setattr(kiosk_files, "_download", lambda i,r: calls.append(r.task) or raw)
+    assert "Called by   checkout <test>" in NativeIntent._code_answer(intent, result, task).message
+    assert calls == ["check", tid, "check"]
+    calls.clear()
+    assert NativeIntent._code_answer(intent, result, dict(task, summary={})) is result
+    assert NativeIntent._code_answer(intent, result, dict(task, profile_id="other")) is result
+    assert tid not in calls
+    def switched():
+        raise native.SessionChanged("switched")
+    intent.check = switched
+    with pytest.raises(native.SessionChanged):
+        NativeIntent._code_answer(intent, result, task)
