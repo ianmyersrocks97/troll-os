@@ -203,7 +203,8 @@ def command_line(system, ask=getpass.getpass):
             time.sleep(3)
         else:
             raise Trouble("That password is not right. There is no command line without it.")
-    subprocess.run(["bash", "-l"], env={**os.environ, "TMOUT": "600"})
+    # Errors go to the screen too: this service's own go to the log, and bash without them on a terminal shows no prompt and never times out.
+    subprocess.run(["bash", "-l"], env={**os.environ, "TMOUT": "600"}, stderr=subprocess.STDOUT)
 
 
 @contextlib.contextmanager
