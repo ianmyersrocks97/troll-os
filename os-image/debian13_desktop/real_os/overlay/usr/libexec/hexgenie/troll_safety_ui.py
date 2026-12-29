@@ -6,6 +6,7 @@ import threading
 import time
 
 SOCK = "/run/troll-safety/sock"
+KEY_ON_PAPER = ("I have the key on paper", {"do": "backup-written"})
 LOST = "Trollie cannot reach the safety services. Restart the PC. If that does not help, use the rescue screen from the start menu."
 
 
@@ -32,15 +33,19 @@ def sections(s, now=None):
     """[(title, text, [(button, request)])] for the page. Every fact is from s, and what is not known is said."""
     now, out = time.time() if now is None else now, []
     if s.get("stopped"):
-        out.append(("STOP is on", "All AI work is stopped, also after a restart. Clear STOP in Trollie to continue.", []))
+        text = "All AI work is stopped, also after a restart. Clear STOP in Trollie to continue. That asks for your password."
+        if s.get("stop_complete") is False:
+            text += " One part of this STOP is not finished. I keep trying, and nothing starts until then. If this stays, restart the PC."
+        out.append(("STOP is on", text, []))
 
     b, buttons = s["backup"], []
     if not b.get("set_up"):
         text = "There is no backup of your files. If this drive breaks, they are gone. You need a second drive, for example a USB drive."
         buttons = [("Set up backups", {"do": "backup-drives"})]
     elif not b.get("key_confirmed"):
-        text = "You did not confirm that you wrote your recovery key down. Without it nobody can bring your files back on a new PC."
-        buttons = [("Make a new recovery key", {"do": "backup-newkey"})]
+        text = ("Nothing is backed up yet: backups wait until you confirm your recovery key. Without that key nobody can bring your files back on a new PC. "
+                "If you have it on paper, type it in. If not, make a new one.")
+        buttons = [KEY_ON_PAPER, ("Make a new recovery key", {"do": "backup-newkey"})]
     else:
         text = f"Last good backup: {day(b.get('last_good'))}, on {b.get('drive') or 'your drive'}."
         if b.get("last_good") and now - b["last_good"] > 7 * 86400:
@@ -54,6 +59,9 @@ def sections(s, now=None):
         text += {"ok": f" The drive was tested on {day(b.get('last_test'))} and is good.", "damaged": " THE TEST FOUND DAMAGE. Use another drive soon."}.get(b.get("test"), " The drive was not tested yet. That happens once a month.")
         text += " AI models are not in the backup. You can download them again."
         buttons = [("Back up now", {"do": "backup-now"}), ("Use another drive", {"do": "backup-drives"}), ("Make a new recovery key", {"do": "backup-newkey"})]
+        if b.get("key_waiting"):
+            text += " A new recovery key was begun and not confirmed. The key you confirmed before still works. Type in the key you have on paper to finish this."
+            buttons.insert(1, KEY_ON_PAPER)
     out.append(("Backups", text, buttons))
 
     u = s["update"]
@@ -185,17 +193,21 @@ def with_safety(base, send=ask):
 
         def _safety_do(self, request):
             self._safety_main = False
+            if request["do"] == "backup-written" and "key" not in request:
+                return self._safety_key(None)
             self._safety_wait("One moment. If a window asks for your password, that is this step.")
             self._safety_ask(request, lambda got: self._safety_done(request, got))
 
         def _safety_done(self, request, got):
             if not got.get("ok"):
+                if request["do"] == "backup-written":                          # a slip of the pen: the key stays on the screen
+                    return self._safety_key(self._shown_key, str(got.get("why") or LOST))
                 return self._safety_show(str(got.get("why") or LOST))
             if request["do"] == "backup-drives":
                 return self._safety_drives(got["drives"])
             if got.get("recovery_key"):
                 return self._safety_key(got["recovery_key"])
-            self._safety_show(got.get("say") or {"backup-now": "The backup starts. You can go on working.", "backup-written": "Backups are on. The first one starts now.",
+            self._safety_show(got.get("say") or {"backup-now": "The backup starts. You can go on working.",
                                                 "update-check": f"Version {got.get('version')} is genuine and newer. It is not installed yet.",
                                                 "update-install": "The new version is being installed beside this one. You can go on working.",
                                                 "help-on": "Remote help is on. It ends by itself.", "help-off": "Remote help is off."}.get(request["do"]))
@@ -220,19 +232,22 @@ def with_safety(base, send=ask):
                     {"do": "backup-setup", "uuid": d["uuid"], "folder": folder.get_text().strip(), "windows_yes": yes.get_active()}))])
             self._safety.show_all()
 
-        def _safety_key(self, key):
-            """The only time this key is ever shown. It is stored nowhere."""
+        def _safety_key(self, key, note=None):
+            """The only time this key is ever shown. It is stored nowhere. None: the person has one on paper already."""
+            self._shown_key = key
             self._safety_clear()
-            self._safety_text("Your recovery key. Write it on paper now.", bold=True)
-            label = self._safety_text(key)
-            label.set_markup('<span font_family="monospace" size="x-large">' + key + "</span>")
-            self._safety_text("I show it only this once and keep no copy. If this PC breaks, this key is the only way to your files. Nobody else can help, not even MOM Inc. "
-                              "Do not keep it on this PC, and do not keep it with the backup drive.")
-            yes = self._gtk.CheckButton(label="I wrote the key on paper and read it again")
-            self._safety.pack_start(yes, False, False, 0)
-            line = self._safety_buttons([("Start the first backup", {"do": "backup-written"})])
-            line.set_sensitive(False)
-            yes.connect("toggled", lambda *_: line.set_sensitive(yes.get_active()))
+            if note:
+                self._safety_text(note, bold=True)
+            if key:
+                self._safety_text("Your new recovery key. Write it on paper now.", bold=True)
+                label = self._safety_text(key)
+                label.set_markup('<span font_family="monospace" size="x-large">' + key + "</span>")
+                self._safety_text("I show it only this once and keep no copy. If this PC breaks, this key is the only way to your files. Nobody else can help, not even MOM Inc. "
+                                  "Do not keep it on this PC, and do not keep it with the backup drive.")
+            self._safety_text("Now type it in from the paper. Capitals and dashes do not matter. A key you had before works until then.", bold=not key)
+            typed = self._gtk.Entry(placeholder_text="The key on your paper", max_length=60)
+            self._safety.pack_start(typed, False, False, 0)
+            self._safety_buttons([("This is my key", lambda: self._safety_do({"do": "backup-written", "key": typed.get_text().strip(), "new": bool(key)}))])
             self._safety.show_all()
 
     return SafetyDialog

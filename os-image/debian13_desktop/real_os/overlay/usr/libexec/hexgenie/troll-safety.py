@@ -8,6 +8,7 @@ import json
 import os
 import pwd
 import re
+import select
 import socket
 import sys
 import time
@@ -16,7 +17,6 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import troll_safe as safe
 
-UNCONFIRMED = safe.STATE / "backup" / "key-not-confirmed"
 NOW = safe.STATE / "backup" / "now"
 MAX = 4096
 
@@ -25,9 +25,9 @@ class No(Exception):
     """Why not, in words for the person."""
 
 
-def tool(name, *args, timeout=1800):
+def tool(name, *args, timeout=1800, **kw):
     """What one of our own programs answers in its last line."""
-    code, text = safe.run(safe.HERE / (name + ".py"), *args, timeout=timeout)
+    code, text = safe.run(safe.HERE / (name + ".py"), *args, timeout=timeout, **kw)
     try:
         row = json.loads(text.splitlines()[-1])
     except (ValueError, IndexError):
@@ -66,10 +66,12 @@ def state(peer=None, row=None):
     b, u, env = safe.load(safe.STATE / "backup-status.json"), safe.load(update.STATUS), safe.grub_env()
     on = update.switched_on()
     basic = env.get(f"HX_GFX_{slot}") == "basic"
+    paper = safe.load(safe.STATE / "backup/config.json").get("recovery") or {}
     return {
-        "stopped": safe.stopped(),
+        "stopped": safe.stopped(), "stop_complete": not safe.stopped() or safe.ask_stop("state").get("complete") is True,
         "backup": {**{k: b.get(k) for k in ("set_up", "drive", "last_good", "last_try", "result", "last_test", "test", "skipped")},
-                   "running": busy("troll-backup.service"), "key_confirmed": not UNCONFIRMED.exists()},
+                   "running": busy("troll-backup.service"), "key_confirmed": paper.get("confirmed") is True,
+                   "key_waiting": paper.get("waiting") is not False},
         "update": {"on": on, "why": None if on else update.OFF, "version": update.version_of(), "state": u.get("state"), "new": u.get("version"), "checked": safe.load(update.HOME / "checked.json").get("version"),
                    "problem": u.get("why") if u.get("state") == "failed" else None, "ready": update.FILE.exists()},
         "graphics": {"basic": basic, "why": graphics.SAY.get(safe.load(graphics.WHY).get("why")) if basic else None, "secure_boot": graphics.secure_boot(),
@@ -84,34 +86,36 @@ def backup_drives(peer, row):
     return {"drives": tool("troll-backup", "drives", timeout=120)["drives"]}
 
 
-def new_key(got):
-    safe.troll_owner.write(UNCONFIRMED, "")
-    return {"recovery_key": got["recovery_key"]}
-
-
 def backup_setup(peer, row):
     uuid, folder = text(row.get("uuid"), 64), text(row.get("folder", ""))
     drive = next((d for d in tool("troll-backup", "drives", timeout=120)["drives"] if d["uuid"] == uuid), None)
     if not drive:
         raise No("That drive is no longer connected.")
     sure(peer, "backup", drive=drive["name"] + (", folder " + folder if folder else ""))
-    return new_key(tool("troll-backup", "setup", uuid, folder, *(["--yes-windows"] if row.get("windows_yes") is True else [])))
+    return {"recovery_key": tool("troll-backup", "setup", uuid, folder, *(["--yes-windows"] if row.get("windows_yes") is True else []))["recovery_key"]}
 
 
 def backup_newkey(peer, row):
     sure(peer, "backup", drive=str(safe.load(safe.STATE / "backup-status.json").get("drive")))
-    return new_key(tool("troll-backup", "newkey"))
+    return {"recovery_key": tool("troll-backup", "newkey")["recovery_key"]}
 
 
 def backup_written(peer, row):
-    """The person says the key is on paper. Only now does the first backup start."""
-    UNCONFIRMED.unlink(missing_ok=True)
-    return backup_now(peer, row)
+    """The key, typed from the paper. That it opens the backup is the proof. Only now do older keys end and backups begin."""
+    got = tool("troll-backup", "confirm", *(["--new"] if row.get("new") is True else []), input=text(row.get("key")) + "\n")
+    say = "Your recovery key is confirmed. " + ("Any older one no longer works." if got.get("newest") else "It is the one you had before. The newer one was taken away again.")
+    try:
+        backup_now(peer, row)
+        return {"say": say + " A backup starts now."}
+    except No as exc:
+        return {"say": f"{say} The next backup waits: {exc}"}
 
 
 def backup_now(peer, row):
     if not (safe.STATE / "backup/config.json").exists():
         raise No("Backups are not set up yet.")
+    if (safe.load(safe.STATE / "backup/config.json").get("recovery") or {}).get("confirmed") is not True:
+        raise No("First confirm that you have the recovery key on paper.")
     safe.troll_owner.write(NOW, "")
     go("troll-backup.service")
     return {}
@@ -195,7 +199,40 @@ def help_off(peer, row):
     return {}
 
 
-CAN = {"state": state, "backup-drives": backup_drives, "backup-setup": backup_setup, "backup-newkey": backup_newkey, "backup-written": backup_written,
+HELD = []                                      # the open line to the STOP service while a yes lasts
+
+
+def clear_stop(peer, row):
+    """The owner's yes, with their password, for the STOP that is on now. The STOP itself is cleared by Trollie with the AI core
+    while main() holds this open. Switching STOP on never comes through here."""
+    was = safe.ask_stop("state")
+    if not was.get("stopped"):
+        raise No("STOP is not on." if was else "The STOP service does not answer, so STOP stays on. Restart the PC and try again.")
+    if not was.get("complete"):
+        raise No("STOP is not finished yet, so it cannot be cleared. Wait a moment. If this stays, restart the PC.")
+    sure(peer, "stop")
+    got, line = safe.ask_stop("permit " + str(was.get("id")), keep=True)
+    if got.get("ok") is not True:
+        line.close()
+        raise No("STOP was pressed again in the meantime, so it stays on.")
+    HELD.append(line)
+    return {}
+
+
+def hold(peer, line, stop, seconds=60):
+    """The yes ends with the window that asked, with a locked screen, and after a minute. "cleared": it was used."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        ready = select.select([line, stop], [], [], 0.3)[0]
+        if stop in ready:
+            if stop.recv(16) == b"cleared\n":
+                line.sendall(b"cleared\n")
+            return
+        if line in ready or not peer.is_owner_here():
+            return
+
+
+CAN = {"clear-stop": clear_stop, "state": state, "backup-drives": backup_drives, "backup-setup": backup_setup, "backup-newkey": backup_newkey, "backup-written": backup_written,
        "backup-now": backup_now, "update-check": update_check, "update-install": update_install, "graphics-card": graphics_card,
        "graphics-basic": graphics_basic, "safe-screen": safe_screen, "help-on": help_on, "help-off": help_off}
 
@@ -235,6 +272,8 @@ def main():
     reply = answer(peer, got.partition(b"\n")[0] if len(got) <= MAX else b"{}")
     line.settimeout(10)
     line.sendall(json.dumps(reply).encode() + b"\n")
+    if HELD:
+        hold(peer, line, HELD[0])
 
 
 if __name__ == "__main__":

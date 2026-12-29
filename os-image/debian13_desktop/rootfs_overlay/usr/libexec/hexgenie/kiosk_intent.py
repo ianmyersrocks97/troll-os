@@ -7,6 +7,7 @@ round trips and display the authenticated Coordinator's plan and result.
 from __future__ import annotations
 
 import base64
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 import hashlib
 import json
@@ -302,25 +303,39 @@ class NativeIntent:
                        f"Stopped jobs will not restart.\nReview {stop.stop_generation} · {stop.control_generation}", stop)
 
     @staticmethod
-    def _tell_stop_service(path="/run/troll-stop/sock"):
-        """On Troll OS a separate service keeps STOP on until the owner, at the screen, says this right before clearing.
-        It decides by itself who is asking. Without that service (the sealed screen) nothing changes."""
-        if not os.path.exists(path):
+    @contextmanager
+    def _owners_yes(service="/run/troll-stop/sock", door="/run/troll-safety/sock"):
+        """On Troll OS a separate service keeps STOP on until the owner typed their password in the system's own window
+        (troll-safety.py). The yes lasts while this line is open. Without that service (the sealed image) nothing changes."""
+        if not os.path.exists(service):
+            yield
             return
-        try:
-            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as line:
-                line.settimeout(15)
-                line.connect(path)
-                line.sendall(b"clear\n")
-                line.recv(64)
-        except OSError:
-            pass  # It then puts STOP back on, which is the safe side.
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as line:
+            try:
+                line.settimeout(190)  # as long as somebody may take to type
+                line.connect(door)
+                line.sendall(b'{"do": "clear-stop"}\n')
+                with line.makefile("rb") as reply:
+                    row = json.loads(reply.readline(4096))
+            except (OSError, ValueError):
+                raise IntentError("STOP stays on. It can only be cleared by the owner, in Trollie on the normal desktop. "
+                                  "Restart the PC and log in as usual: STOP never keeps you from that.") from None
+            if row.get("ok") is not True:
+                raise IntentError(str(row.get("why") or "STOP stays on."))
+            yield
+            try:
+                line.settimeout(5)
+                done = line.recv(16) == b"cleared\n"
+            except OSError:
+                done = False
+            if not done:
+                raise IntentError("STOP is still on for downloads, models and backups. Review it again.")
 
     def _release(self, review: StopReview, modality: str):
         if self.status()[1] != review or self.profile_kind != "adult":
             raise IntentError("STOP changed. Review it again before clearing.")
-        self._tell_stop_service()
-        row = self._exchange(_RELEASE, {"native_review": {**vars(review), "input_modality": modality}})
+        with self._owners_yes():
+            row = self._exchange(_RELEASE, {"native_review": {**vars(review), "input_modality": modality}})
         self.check()
         if (row.get("ok") is not True or row.get("stop_latched") is not False or
                 (row.get("control_state") or {}).get("generation") != review.control_generation or

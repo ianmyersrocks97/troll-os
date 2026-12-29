@@ -15,6 +15,12 @@
     <icon_name>troll-os</icon_name>
     <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_self</allow_active></defaults>
   </action>
+  <action id="online.mominc.troll-safety.stop">
+    <description>Clear STOP</description>
+    <message>Clear STOP, so that Trollie may work again? Jobs that were stopped do not start again. Type your password to say yes.</message>
+    <icon_name>troll-os</icon_name>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_self</allow_active></defaults>
+  </action>
   <action id="online.mominc.troll-safety.help">
     <description>Switch remote help on</description>
     <message>Let whoever is linked in your T3 Code use this PC as you, for $(hours) hours? It ends by itself. Type your password to say yes.</message>

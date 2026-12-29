@@ -20,6 +20,7 @@ import troll_owner
 STATE = troll_owner.HOME                       # /var/lib/troll-os: root writes, everyone may read what is not secret
 LATCH = STATE / "STOP"                         # troll-ai.slice refuses to start while this exists
 CORE_LATCH = Path("/var/lib/hexgenie/STOP")    # the AI core's own durable mark (scaffold/coordinator/native_stop.py)
+CORE_PENDING = Path("/var/lib/hexgenie/coordinator/stop_pending.json")   # there while the core is in the middle of a STOP
 EVENTS = STATE / "events.jsonl"
 EVENTS_MAX = 256 << 10
 SO_PEERPIDFD = 77
@@ -190,7 +191,23 @@ def busy():
 
 
 def stopped():
-    return os.path.lexists(LATCH) or os.path.lexists(CORE_LATCH)
+    return any(os.path.lexists(p) for p in (LATCH, CORE_LATCH, CORE_PENDING))
+
+
+def ask_stop(word, keep=False, path="/run/troll-stop/sock"):
+    """One word to the STOP service. {} when it does not answer. keep: also the open line, which holds a yes (troll-stop.py)."""
+    line = socket.socket(socket.AF_UNIX)
+    try:
+        line.settimeout(10)
+        line.connect(path)
+        line.sendall(word.encode() + b"\n")
+        row = json.loads(line.recv(4096))
+    except (OSError, ValueError):
+        row = {}
+    if keep:
+        return row, line
+    line.close()
+    return row
 
 
 def core_token():

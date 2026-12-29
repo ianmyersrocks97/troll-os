@@ -612,6 +612,8 @@ def create_app(
         "in_flight_stops": 0,
         "reason": None,
     }
+    from scaffold.coordinator import native_stop as _native_stop
+    _native_stop.settle(_native_stop.marker_for(state_root), _initial_pending_exists)
 
     def _reject_non_finite_json(val: str) -> Any:
         raise ValueError(f"non-finite JSON constant: {val}")
@@ -3174,9 +3176,9 @@ def create_app(
                 logging.getLogger(__name__).warning("model service still stopped: %s", type(exc).__name__)
 
     def _complete_stop_stages(reason: str, *, pause_tasks: bool = True) -> dict[str, Any]:
-        from scaffold.coordinator.native_stop import tell_system
-        tell_system()  # Every STOP comes through here: what runs outside this process ends too.
-        pause_errs: list[str] = []
+        # Every STOP comes through here: what runs outside this process ends too. A STOP it did not confirm is incomplete.
+        unconfirmed = _native_stop.tell_system(_native_stop.marker_for(state_root))
+        pause_errs: list[str] = [unconfirmed] if unconfirmed else []
         if local_models:   # first: an answer ends at once and the graphics card is free
             try:
                 local_models.stop()

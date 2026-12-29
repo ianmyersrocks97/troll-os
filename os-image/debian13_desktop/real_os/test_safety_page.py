@@ -23,7 +23,7 @@ import troll_safety_ui as ui  # noqa: E402
 
 door = safe.part("troll-safety")
 GOOD = {"ok": True, "stopped": False,
-        "backup": {"set_up": True, "drive": "Blue (USB)", "last_good": 1_800_000_000, "result": "ok", "test": "ok", "last_test": 1_800_000_000, "skipped": 0, "running": False, "key_confirmed": True},
+        "backup": {"set_up": True, "drive": "Blue (USB)", "last_good": 1_800_000_000, "result": "ok", "test": "ok", "last_test": 1_800_000_000, "skipped": 0, "running": False, "key_confirmed": True, "key_waiting": False},
         "update": {"on": False, "why": "Updates are switched off", "version": "202612280000"},
         "graphics": {"basic": False, "why": None, "secure_boot": False, "signed": True}, "help": {"on": False, "until": None}, "events": []}
 
@@ -42,10 +42,12 @@ class Words(unittest.TestCase):
         self.assertIn("Last good backup", p["Backups"][0]); self.assertNotIn("week", p["Backups"][0])
         self.assertEqual(p["Updates"][1], {}); self.assertIn("switched off", p["Updates"][0])
         self.assertIn("needs no signature", p["Screen"][0])
-        for s, title, words in ((but("backup", set_up=None), "Backups", "no backup"), (but("backup", key_confirmed=False), "Backups", "did not confirm"),
+        for s, title, words in ((but("backup", set_up=None), "Backups", "no backup"), (but("backup", key_confirmed=False), "Backups", "Nothing is backed up yet"),
+                                (but("backup", key_waiting=True), "Backups", "confirmed before still works"),
                                 (but("backup", last_good=None), "Backups", "never"), (but("backup", last_good=1), "Backups", "more than a week"),
                                 (but("backup", result="The backup drive is full."), "Backups", "drive is full"), (but("backup", test="damaged"), "Backups", "DAMAGE"),
-                                (but("backup", skipped=3), "Backups", "3 files"), (but("graphics", secure_boot=True, signed=False), "Screen", "sudo troll-sign"),
+                                (but("backup", skipped=3), "Backups", "3 files"), ({**GOOD, "stopped": True, "stop_complete": False}, "STOP is on", "not finished"),
+                                ({**GOOD, "stopped": True}, "STOP is on", "your password"), (but("graphics", secure_boot=True, signed=False), "Screen", "sudo troll-sign"),
                                 (but("graphics", basic=True, why="It was dark."), "Screen", "It was dark."), (but("help", on=True, until=1), "Remote help is ON", "Until"),
                                 (but("update", on=True, state="undone", new="9"), "Updates", "went back"), ({**GOOD, "stopped": True}, "STOP is on", "stopped")):
             with self.subTest(words):
@@ -55,7 +57,7 @@ class Words(unittest.TestCase):
         self.assertNotIn("Install version 5", page(but("update", on=True, ready=False, checked="5"))["Updates"][1])
         self.assertIn("Install version 5", page(but("update", on=True, ready=True, checked="5"))["Updates"][1])
         known = {b["do"] for s in (GOOD, but("backup", set_up=False), but("backup", key_confirmed=False), but("update", on=True, ready=True, checked="5"), but("graphics", basic=True), but("help", on=True))
-                 for _, buttons in page(s).values() for b in buttons.values()} | {"backup-setup", "backup-written", "state"}
+                 for _, buttons in page(s).values() for b in buttons.values()} | {"backup-setup", "backup-written", "state", "clear-stop"}   # the last one is for the Ask window
         self.assertEqual(known, set(door.CAN))
 
 
@@ -99,9 +101,25 @@ class Window(unittest.TestCase):
         self.click("Use this drive")
         self.assertEqual(self.sent[-1], {"do": "backup-setup", "uuid": "u1"})
         self.assertIn("ABCD-EFGH", self.shown()); self.assertIn("only this once", self.shown())
-        self.assertEqual(len(self.checks), 1)                     # nothing starts before the person says it is on paper
-        self.click("Start the first backup")
+        typed = self.w._gtk.Entry.return_value.get_text
+        typed.return_value = " wrong "                            # nothing starts before the key was typed from the paper
+        self.answers["backup-written"] = {"ok": False, "why": "That is not the whole key."}
+        self.click("This is my key")
+        self.assertEqual(self.sent[-1], {"do": "backup-written", "key": "wrong", "new": True})
+        self.assertIn("not the whole key", self.shown()); self.assertEqual(self.shown().count("ABCD-EFGH"), 2 * 2, "a slip keeps the key on the screen")
+        self.answers["backup-written"] = {"ok": True, "say": "Confirmed."}
+        typed.return_value = "abcd efgh"
+        self.click("This is my key")
         self.assertEqual([s["do"] for s in self.sent[-2:]], ["backup-written", "state"])
+        self.assertIn("Confirmed.", self.shown())
+
+    def test_a_key_already_on_paper_is_typed_without_a_new_one(self):
+        self.answers["state"] = but("backup", key_confirmed=False)
+        self.click("_Safety"); self.click("I have the key on paper")
+        self.assertEqual([s["do"] for s in self.sent], ["state"])
+        self.w._gtk.Entry.return_value.get_text.return_value = "abcd"
+        self.click("This is my key")
+        self.assertIn({"do": "backup-written", "key": "abcd", "new": False}, self.sent)
 
     def test_windows_drive_sends_the_folder_and_the_yes(self):
         self.answers["backup-drives"] = {"ok": True, "drives": [{"uuid": "w", "name": "Games", "size": 1, "windows": True, "problem": None}]}
@@ -127,7 +145,7 @@ class Service(unittest.TestCase):
         self.dir = Path(t.name)
         self.calls = []
         for thing, new in ((safe, {"STATE": self.dir, "stopped": lambda: False, "run": lambda *a, **k: self.calls.append([str(x) for x in a]) or (0, "")}),
-                           (door, {"UNCONFIRMED": self.dir / "backup/key-not-confirmed", "NOW": self.dir / "backup/now"}), (os, {"fsync": lambda fd: None})):
+                           (door, {"NOW": self.dir / "backup/now"}), (os, {"fsync": lambda fd: None})):
             p = mock.patch.multiple(thing, **new); p.start(); self.addCleanup(p.stop)
         (self.dir / "backup").mkdir()
         self.peer = MagicMock(uid=os.getuid())
@@ -160,12 +178,22 @@ class Service(unittest.TestCase):
         with mock.patch.object(door, "tool", lambda *a, **k: key):
             self.assertEqual(self.say(do="backup-setup", uuid="u")["recovery_key"], "K")
             self.assertFalse(self.say(do="backup-setup", uuid="other")["ok"])
-        self.assertTrue(door.UNCONFIRMED.exists())
-        self.assertNotIn("K", door.UNCONFIRMED.read_text())        # never written anywhere
-        (self.dir / "backup/config.json").write_text("{}")
-        self.assertTrue(self.say(do="backup-written")["ok"])
-        self.assertFalse(door.UNCONFIRMED.exists()); self.assertTrue(door.NOW.exists())
-        self.assertIn(["systemctl", "start", "--no-block", "troll-backup.service"], self.calls)
+        self.assertEqual(list((self.dir / "backup").iterdir()), [])        # never written anywhere
+        start, config = ["systemctl", "start", "--no-block", "troll-backup.service"], self.dir / "backup/config.json"
+        config.write_text('{"recovery": {"confirmed": false}}')
+        self.assertIn("on paper", self.say(do="backup-now")["why"])
+        with mock.patch.object(safe, "run", lambda *a, **k: (1, '{"ok": false, "why": "That key does not open this backup."}')):
+            self.assertIn("does not open", self.say(do="backup-written", key="x")["why"])
+        self.assertFalse(door.NOW.exists() or start in self.calls)
+        def confirm(*a, **k):
+            self.calls.append([str(x) for x in a] + [k.get("input")])
+            config.write_text('{"recovery": {"confirmed": true, "waiting": false}}')
+            return 0, '{"ok": true, "newest": true}'
+        with mock.patch.object(safe, "run", confirm):
+            self.assertIn("starts now", self.say(do="backup-written", key="AB CD", new=True)["say"])
+        self.assertEqual(self.calls[0][1:], ["confirm", "--new", "AB CD\n"])   # by standard input: other programs can read an argument
+        self.assertTrue(door.NOW.exists())
+        self.assertIn(start, [c[:4] for c in self.calls])
 
     def test_the_button_also_backs_up_when_nothing_is_due(self):
         backup, jobs = safe.part("troll-backup"), []

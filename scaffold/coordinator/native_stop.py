@@ -54,20 +54,52 @@ def _guard(path):
         os.close(fd)
 
 
-def tell_system():
-    """Troll OS ends what runs outside this process too. One word to one local socket; never a wait, never a failed Stop."""
+SYSTEM_STOP = Path("/var/lib/troll-os/STOP")
+
+
+def tell_system(mark: Path | None, patience: float = 2.0) -> str | None:
+    """Troll OS ends what runs outside this process too, and keeps that over a power cut (troll-stop.py). None: it has said
+    that this STOP is on the drive. Otherwise the reason, and this process has left its own mark, which that service and
+    everything it guards look for. A waiting STOP service is never waited for longer than patience."""
     path = os.environ.get("HEXGENIE_STOP_SERVICE")
     if not path:
-        return
+        return None
+    import json
     import socket
+    import time
+    why, begun = "no answer", time.monotonic()
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as line:
-            line.settimeout(0.5)
+            line.settimeout(0.3)
             line.connect(path)
             line.sendall(b"stop\n")
-    except OSError as exc:
-        import logging
-        logging.getLogger(__name__).error("the STOP service did not answer: %s", type(exc).__name__)
+            while time.monotonic() - begun < patience:
+                try:
+                    if json.loads(line.recv(256)).get("durable") is True:
+                        return None
+                    why = "a mark could not be written"
+                    break
+                except TimeoutError:
+                    # It may be waiting for this very process. Its own mark comes first, so then the word is only queued.
+                    if os.path.lexists(SYSTEM_STOP):
+                        return None
+    except (OSError, ValueError, AttributeError) as exc:
+        why = type(exc).__name__
+    if mark is not None:
+        try:
+            restore(mark)
+        except OSError as exc:
+            why += f", own mark: {type(exc).__name__}"
+    import logging
+    logging.getLogger(__name__).error("the STOP service did not confirm: %s", why)
+    return "stop_service: " + why
+
+
+def settle(mark: Path | None, pending: bool) -> None:
+    """At the start, before any work: a STOP that was cut off becomes a whole one. If it cannot be written down anywhere, the
+    program does not start."""
+    if pending and tell_system(mark) and mark is not None and not os.path.lexists(mark):
+        raise RuntimeError("an unfinished STOP could not be written down")
 
 
 def retire(path, expected):
@@ -89,8 +121,15 @@ def restore(path):
         return
     try:
         os.write(fd, b"Stop release interrupted\n")
+        os.fsync(fd)
     finally:
         os.close(fd)
+    if os.name == "posix":
+        fd = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
 
 
 def release(path, review, membrane, safe_mode, check_epoch):
