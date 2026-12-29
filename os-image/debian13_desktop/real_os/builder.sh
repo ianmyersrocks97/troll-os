@@ -107,6 +107,7 @@ chroot /t /usr/bin/env DEBIAN_FRONTEND=noninteractive DEBCONF_NONINTERACTIVE_SEE
   $(cat /payload/names.txt) > /tmp/log 2>&1
 
 PRIVATE_MARK=/usr/share/troll-os/PRIVATE-IMAGE
+[ -f /payload/owner ] || test ! -e /t/usr/share/troll-os/games
 if [ -f /payload/owner ]; then
   step owner
   test ! -e /payload/proof
@@ -116,6 +117,10 @@ if [ -f /payload/owner ]; then
   test -s /t/usr/share/hexgenie/local-tools.lock
   test -s /t/usr/share/troll-os/gesture-lab.html
   test -s /t/usr/share/applications/troll-gesture-lab.desktop
+  test -x /t/usr/bin/firefox-esr
+  test -s /t/usr/share/applications/troll-sandbox.desktop
+  test -s /t/usr/share/applications/troll-haunt.desktop
+  (cd /t/usr/share/troll-os/games && sha256sum -c SHA256SUMS)
   test ! -e /t/etc/systemd/system/troll-proof.service
   # This stays in the image, whatever the file around it is called. release/make_release.py looks for it.
   echo 'A private image for its owner. It has parts that may not be given to anybody else.' > /t$PRIVATE_MARK

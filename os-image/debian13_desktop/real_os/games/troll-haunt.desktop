@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=HAUNT Companion
+Comment=Copy the private Android game and join a Case File on your local network
+Exec=/usr/bin/firefox-esr --new-window file:///usr/share/troll-os/games/HAUNT.html
+Icon=phone
+Categories=Game;AdventureGame;
+Keywords=Case File;Horror;Android;AR;HAUNT;
+Terminal=false
