@@ -63,7 +63,7 @@ if breaks == "sync":
 sys.path.insert(0, sys.argv[6])
 import test_core_stop_linux as t
 it.Guard.ask = lambda self: t.core(root, "POST", "/api/stop", {}, it.CORE_SECONDS - 1)[0] == 200
-it.alive = lambda: Path(root, "alive").touch()            # with every turn of its loop
+it.alive = lambda *_: Path(root, "alive").touch()            # with every turn of its loop
 it.stay_in_memory(); it.Guard(root).run()
 '''
 
