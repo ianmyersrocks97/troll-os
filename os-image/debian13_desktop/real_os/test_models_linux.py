@@ -7,11 +7,13 @@ naming another account as the core. The real accounts, AppArmor and systemd's wa
 (proof/troll-models-proof.py). The graphics card is NOT_RUN until the real PC.
 """
 import array
+import atexit
 import hashlib
 import http.client
 import json
 import os
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -33,6 +35,24 @@ from scaffold.local_models import gguf, keep, service  # noqa: E402
 
 ME = os.getuid()
 CHAT = {"messages": [{"role": "user", "content": "hello"}], "temperature": 0}
+
+
+FOLDERS = []     # one for each test. Its name is in the command line of everything that test started
+
+
+@atexit.register
+def end_programs():
+    """The model program has a session of its own, so it outlives a test run that is cut short."""
+    for t in FOLDERS:
+        subprocess.run(["pkill", "-KILL", "-f", str(t)])
+        shutil.rmtree(t, ignore_errors=True)
+
+
+def cut(*_):
+    raise KeyboardInterrupt
+
+
+signal.signal(signal.SIGTERM, cut)     # a time limit, for example. Without this nothing above runs
 
 
 def listen(path):
@@ -59,16 +79,20 @@ class Whole(unittest.TestCase):
         shutil.rmtree(cls.made)
 
     def setUp(self):
-        self.t = Path(tempfile.mkdtemp(prefix="hx-m-"))
+        self.t = Path(tempfile.mkdtemp(prefix="hx-m-")); FOLDERS.append(self.t)
         for d in ("home", "keephome", "run", "models", "ready"):
             (self.t / d).mkdir(mode=0o700)
-        self.alive = []
+        self.alive, self.servers = [], []
         self.obs, self.where = False, None
 
     def tearDown(self):
+        # First nobody new comes in, and then end() also refuses the one who is about to start the program (_kill() alone did not).
+        for server in self.servers:
+            server.shutdown(); server.server_close()
         for s in self.alive:
-            s._kill()
-        shutil.rmtree(self.t)
+            s.end()
+        self.assertEqual(subprocess.run(["pgrep", "-f", str(self.t)], capture_output=True, text=True).stdout.split(), [], "something was left running")
+        shutil.rmtree(self.t); FOLDERS.remove(self.t)
 
     # ---- both ends
     def start(self, core=ME, program=PROGRAM, **more):
@@ -79,8 +103,7 @@ class Whole(unittest.TestCase):
         self.alive.append(s)
         server = service.Server(listen(path), s, idle=9999)
         threading.Thread(target=server.serve_forever, args=(0.1,), daemon=True).start()
-        self.addCleanup(server.server_close)
-        self.addCleanup(server.shutdown)
+        self.servers.append(server)
         return s
 
     def ask(self, path, body=None, timeout=120):
