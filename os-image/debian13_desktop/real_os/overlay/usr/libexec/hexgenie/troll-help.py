@@ -52,7 +52,7 @@ def offline():
 
 def state():
     row = safe.load(STATE)
-    on = safe.run("systemctl", "is-active", UNIT, timeout=10)[1] in ("active", "activating")
+    on = safe.run("systemctl", "is-active", UNIT, timeout=10)[1] not in ("inactive", "failed", "unknown")      # no answer is not "off"
     return {"on": on, "until": row.get("until") if on else None}
 
 
@@ -71,30 +71,58 @@ def may_start(uid, hours):
     return who
 
 
+def alone(job, *args):
+    try:
+        with safe.only_one("help"):
+            return job(*args)
+    except safe.InUse:
+        raise No("Remote help is being switched right now. Try again in a moment.") from None
+
+
 def on(uid, hours):
     """Called for the owner after they said yes at this PC."""
+    return alone(start, uid, hours)
+
+
+def start(uid, hours):
     who = may_start(uid, hours)
     until = int(time.time()) + hours * 3600
-    safe.save(STATE, {"until": until})
     clock = time.strftime("%H:%M", time.localtime(until))
     code, _ = safe.run("systemd-run", "--unit", UNIT, "--slice", "troll-ai.slice", "--collect", "--uid", str(uid), "--gid", str(who.pw_gid),
                        "-p", "Description=Troll OS remote help", "-p", f"RuntimeMaxSec={hours * 3600}", "-p", "NoNewPrivileges=yes", "-p", "CapabilityBoundingSet=",
                        "-p", "PrivateTmp=yes", "-p", "KillMode=control-group", "-p", "TimeoutStopSec=10", "-p", f"WorkingDirectory={who.pw_dir}",
                        "-p", f"ExecStopPost=+{os.path.abspath(__file__)} ended", "--setenv", "HOME=" + who.pw_dir, os.path.abspath(__file__), "serve")
     if code:
-        clear()
+        stop()
         raise No("Remote help could not be started.")
     text = f"Remote help is ON until {clock}. Whoever is linked in T3 Code can use this PC as {who.pw_name}. It ends by itself. Press Super+Escape to end it now."
-    safe.notice("help", "Remote help is on", text, until=until)
-    ISSUE.parent.mkdir(exist_ok=True)
-    ISSUE.write_text("\n" + text + "\n\n")
+    try:
+        safe.save(STATE, {"until": until})
+        safe.notice("help", "Remote help is on", text, until=until)
+        ISSUE.parent.mkdir(exist_ok=True)
+        ISSUE.write_text("\n" + text + "\n\n")
+    except OSError:                                    # never on without saying so
+        stop()
+        raise No("Remote help could not be started.") from None
     safe.run("wall", text)
     return until
 
 
 def off():
+    alone(stop)
+
+
+def stop():
     safe.run("systemctl", "stop", UNIT, timeout=30)
+    if state()["on"]:
+        raise No("Remote help could not be switched off. Press Super+Escape, or switch the PC off.")
     clear()
+
+
+def tidy():
+    """STOP ends remote help too fast for it to tidy up (troll-watch.py)."""
+    if not state()["on"]:
+        clear()
 
 
 def clear():
@@ -137,11 +165,11 @@ def main(argv):
     if os.geteuid():
         print("Start it like this:  sudo troll-help", word)
         return 1
-    if word == "off":
-        off(); print("Remote help is off.")
-        return 0
     uid = safe.owner_uid()
     try:
+        if word == "off":
+            off(); print("Remote help is off.")
+            return 0
         # The password was typed for sudo. This asks where: only on this PC's own screen, and never from inside remote help.
         if not safe.at_the_screen(safe.seat(), uid) or "troll-help" in Path("/proc/self/cgroup").read_text() or not sys.stdin.isatty():
             raise No("Remote help can only be switched on by the owner, at this PC.")

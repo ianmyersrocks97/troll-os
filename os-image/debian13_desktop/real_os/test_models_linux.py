@@ -173,6 +173,38 @@ class Whole(unittest.TestCase):
         self.assertEqual(code, 404)
         self.assertIn("no local model for answers", said["error"]["message"])
 
+    def test_nothing_a_person_said_reaches_the_log(self):
+        """What the service and the model program write goes to the system log. A made-up word is sent in good, broken and far too
+        long requests. The program is then told to talk a lot, and still nothing arrives. Into a file of its own the word does come,
+        so this test can see it. (At its quietest, level 1, the program still prints a grammar it cannot read, word for word.)"""
+        word = "xylophonequartz"
+        asked = [("/v1/chat/completions", b) for b in (
+            {"messages": [{"role": "user", "content": word}], "max_tokens": 4}, {"messages": [{"role": "user", "content": (word + " ") * 9000}]},
+            {"messages": [{"role": word, "content": word}]}, {"messages": word}, {"messages": [{"role": "user", "content": {word: word}}]},
+            {"messages": [{"role": "user", "content": [{"type": word, "text": word}]}]}, {"messages": [{"role": "user", "content": word}], "stop": {word: 1}},
+            {"messages": [{"role": "user", "content": word}], "response_format": {"type": "json_schema", "json_schema": {"schema": {"type": word}}}, "grammar": word},
+            {"messages": [{"role": "user", "content": word}], "tools": [{word: word}], "tool_choice": word})]
+        self.put("chat")
+        log, talk = self.t / "log", self.t / "talk"
+        for name, to in (("loud", ""), ("filed", f">>{talk} 2>&1")):
+            (self.t / name).write_text(f'#!/bin/sh\nfor a; do shift; [ "$b" = -lv ] && a=9; b=$a; set -- "$@" "$a"; done\nexec {PROGRAM} "$@" {to}\n')
+            (self.t / name).chmod(0o755)
+        old = os.dup(2)
+        try:
+            for program in (PROGRAM, str(self.t / "loud"), str(self.t / "filed")):
+                with log.open("ab") as f:
+                    os.dup2(f.fileno(), 2)
+                s = self.start(program=program)
+                codes = [self.ask(*a)[0] for a in asked]
+                s._kill()
+                os.dup2(old, 2)
+                self.assertEqual(codes[0], 200)
+                self.assertTrue(set(codes) - {200}, "none of the broken ones was broken")
+                self.assertNotIn(word, log.read_text(errors="replace"))
+            self.assertIn(word, talk.read_text(errors="replace"), "this test would not have seen it")
+        finally:
+            os.dup2(old, 2); os.close(old)
+
     def test_only_the_core(self):
         self.put("chat")
         s = self.start(core=ME + 1)
@@ -374,6 +406,17 @@ class Whole(unittest.TestCase):
             for asked in ({"list": True}, {"add": "x"}, {"remove": "0" * 24}, {"stop": True}, {"take": {}}):
                 self.assertIn("Only the owner", self.tell(asked, self.made / "chat.gguf")[0]["error"])
         self.assertEqual(list((self.t / "models").iterdir()), [])
+
+    def test_a_yes_from_another_login_session_does_not_count(self):
+        class Desk:
+            session = "1"
+            here = classmethod(lambda cls, uid: cls.session)
+        self.keeper(desk=Desk)
+        said, offer = self.tell({"add": "x"}, self.made / "chat.gguf", lambda offer: (setattr(Desk, "session", "2"), offer["sha256"])[1])
+        self.assertTrue(offer)
+        self.assertIn("locked or left", said["error"])
+        self.assertEqual(list((self.t / "models").iterdir()), [])
+        self.assertTrue(self.tell({"add": "x"}, self.made / "chat.gguf")[0]["ok"], "the same session still can")
 
     def test_a_power_cut_in_the_middle_of_a_copy(self):
         for left in ("a" * 24 + ".part", "b" * 24 + ".gguf"):

@@ -25,7 +25,8 @@ def before(press):
         press()
         safe.note("slept-while-working", "core")
         safe.notice("sleep", "I stopped my work when the PC went to sleep", "Nothing goes on without you. Clear STOP to continue.")
-    safe.run("systemctl", "stop", "troll-ai.slice", timeout=20)
+    if safe.run("systemctl", "stop", "troll-ai.slice", timeout=20)[0]:
+        press()                                  # what did not end now must not go on after the sleep either
 
 
 def after():

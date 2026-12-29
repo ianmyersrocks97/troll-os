@@ -186,9 +186,15 @@ def guide(home=HOME):
             return print("Stopped. The drivers are signed but this PC does not trust the key yet. Start this again when you want to go on.")
         if subprocess.run(["mokutil", "--import", str(home / "cert.der")]).returncode:
             raise SystemExit("The PC did not take the request. Nothing else was changed. Try again.")
-    update = safe.load(safe.STATE / "update.json")
-    if update.get("state") == "needs-signing":
-        safe.part("troll-update").activate(update)
+    def go_on():
+        update = safe.load(safe.STATE / "update.json")
+        if update.get("state") == "needs-signing":
+            updates.activate(update)
+    updates = safe.part("troll-update")
+    try:
+        updates.alone(go_on)
+    except updates.No as exc:
+        raise SystemExit(f"The drivers are signed. {exc}")
     slot = safe.slot()
     if safe.grub_env().get("HX_GFX_" + slot) == "basic":
         safe.set_grub_env(f"HX_GFX_{slot}=")
