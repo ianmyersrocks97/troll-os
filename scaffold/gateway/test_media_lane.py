@@ -343,3 +343,11 @@ def test_a_day_with_little_memory_reads_the_models_from_their_files(monkeypatch,
     assert "--fast-disk" not in m._server("sdxl-base-1.0")[1]
     monkeypatch.setenv("HIVE_COMFY_HEADROOM_GB", "6")
     assert "--fast-disk" in m._server("sdxl-base-1.0")[1]
+
+
+def test_workers_reach_the_card_helpers_through_the_lane():
+    """creator_worker and generate_gods use lane.big_model. The lane imports it only when somebody asks."""
+    code = ("import sys; from scaffold.gateway import media_lane as lane; "
+            "assert 'scaffold.gateway.big_model' not in sys.modules; "
+            "assert lane.big_model.Refused and lane.lms_lane and lane.vram_swap; assert not hasattr(lane, 'other')")
+    subprocess.run([sys.executable, "-B", "-c", code], check=True, timeout=60)

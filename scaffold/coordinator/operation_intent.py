@@ -155,11 +155,13 @@ def _common(text, names):
                 raise ActionError("This foreground timer supports one to thirty seconds.")
             return 4, {"kind": "timer", "name": "Timer", "duration_ms": int(timer[1]) * 1000}
         # Parse the literal script before studio keyword matching, including language/rate settings.
-        from scaffold.capabilities.media_language import NARRATION, _soundtrack
+        from scaffold.capabilities.media_language import NARRATION, _soundtrack, _spoken
         if re.match(NARRATION + r"\b", text, re.I):
             from .engine_intent import _KEYWORDS
             head, colon, script = text.partition(":")
             command = command_only(head)
+            if not colon and _key(text.strip().rstrip("?.!")):
+                return None  # “Narrate this lesson” is a tool's own name, not words to say.
             if any(pattern.search(command) for pattern in _KEYWORDS.values()):
                 return None  # Named engines keep their own eligibility and settings checks.
             if not colon:
@@ -168,7 +170,7 @@ def _common(text, names):
                     return None
                 head, script = "say", speech[1]
             script = re.sub(r"[\r\n\t]+", " ", script.strip())
-            parsed = _soundtrack(head + ": " + script)
+            parsed = _soundtrack(_spoken(head) + ": " + script)
             if not parsed:
                 raise ActionError("Give a narration and its exact words, like “Read aloud: A new day.”")
             return parsed
@@ -321,6 +323,13 @@ def explicit_operation(text):
                 or (sep and tail.lstrip().startswith("{")))
 
 
+def _names_tool(text, body):
+    """An installed tool already understands these words with these attachments."""
+    words = _PREFIX.sub("", text.strip()).strip()
+    names = [entry["name"] for entry in attachments(body["input_files"])] if "input_files" in body else []
+    return bool(_key(words.rstrip("?!.")) or _plain_request(words, names))
+
+
 def resolve_request(text, body, *, code_match=None):
     """Shared entry point for a new typed or dictated request. Never approves a job."""
     from .engine_intent import prepare as creator
@@ -331,12 +340,14 @@ def resolve_request(text, body, *, code_match=None):
     recipe = None
     if not explicit and "arguments" not in body:
         check_single_action(text)
-        from .code_memory import prepare as code_request
-        recipe = code_request(text, body, code_match=code_match)
-        if not custom and recipe is None:
+        if not custom:
             recipe = structured_request(text)
         if recipe is None:
             recipe = creator(text, body)
+        # Code maps come after every installed tool. They never take its request.
+        if recipe is None:
+            from .code_memory import prepare as code_request
+            recipe = code_request(text, body, code_match=code_match, claimed=lambda: _names_tool(text, body))
     if recipe is None and not (custom or explicit):
         recipe = recognize(text)
     if recipe is None:
