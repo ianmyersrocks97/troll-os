@@ -75,6 +75,8 @@ def drives(tree, peek=lambda part: False):
     out = []
     for disk in tree.get("blockdevices", ()):
         parts = list(walk(disk))
+        if any(str(p.get("partlabel") or "").startswith("HEXGENIE_") for p in parts):
+            continue                                      # a drive with Troll OS on it, this one or another
         if any(m in ("/", "/boot", "/state", "/home", "[SWAP]") for p in parts for m in p.get("mountpoints") or () if m):
             continue
         kinds = {str(p.get("parttype") or "").lower() for p in parts}
@@ -93,7 +95,7 @@ def drives(tree, peek=lambda part: False):
 
 
 def lsblk():
-    code, text = safe.run("lsblk", "-J", "-b", "-o", "NAME,PATH,TYPE,FSTYPE,LABEL,UUID,PARTTYPE,SIZE,RO,MOUNTPOINTS,MODEL", timeout=30)
+    code, text = safe.run("lsblk", "-J", "-b", "-o", "NAME,PATH,TYPE,FSTYPE,LABEL,UUID,PARTTYPE,PARTLABEL,SIZE,RO,MOUNTPOINTS,MODEL", timeout=30)
     if code:
         raise Trouble("Trollie could not look at the drives in this PC.")
     return json.loads(text)

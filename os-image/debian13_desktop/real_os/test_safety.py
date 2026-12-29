@@ -382,7 +382,7 @@ class Units(unittest.TestCase):
     def test_everything_new_is_ended_by_stop(self):
         for name in ("troll-stop.service", "troll-stop-keys.service", "troll-watch.service", "troll-graphics.service"):
             self.assertNotIn("troll-ai.slice", (UNITS / name).read_text())
-        for name in ("troll-scout.service.d/stop.conf", "troll-scout.socket.d/stop.conf"):
+        for name in ("troll-scout.service.d/stop.conf", "troll-scout.socket.d/stop.conf", "troll-backup.service", "troll-update.service"):
             self.assertIn("Slice=troll-ai.slice", (UNITS / name).read_text())
 
 

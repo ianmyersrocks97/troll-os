@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Troll OS rescue guide</title>
+<style>
+  @page { size: auto; margin: 10mm 12mm; }
+  body { font: 9.4pt/1.28 "Segoe UI", "Noto Sans", Arial, sans-serif; color: #111; max-width: 186mm; margin: 0 auto; }
+  h1 { font-size: 16pt; margin: 0 0 1mm; } h2 { font-size: 11.5pt; margin: 2.6mm 0 1mm; border-bottom: 1.5pt solid #5b2a86; }
+  p { margin: 0 0 1.2mm; } ol, ul { margin: 0; padding-left: 6mm; } li { margin: 0 0 .7mm; }
+  table { border-collapse: collapse; width: 100%; } td { border: .5pt solid #999; padding: .6mm 2mm; vertical-align: top; } td:first-child { width: 36%; font-weight: 600; }
+  .key { border: 1.5pt solid #111; padding: 2mm 3mm; margin-top: 2.6mm; } .line { border-bottom: .75pt solid #111; height: 7mm; }
+  kbd { font: inherit; font-weight: 600; border: .5pt solid #777; border-radius: 1mm; padding: 0 1mm; }
+</style>
+<h1>When Troll OS does not start</h1>
+<p>Print this page and keep it near the PC. Take your time: nothing in the rescue screen changes anything until you choose it, and it never erases a drive.</p>
+
+<h2>First, try these</h2>
+<table>
+  <tr><td>The picture is black</td><td>Wait three minutes. Troll OS restarts by itself and uses the basic screen. If not, hold the power button for ten seconds and start again.</td></tr>
+  <tr><td>Everything hangs, or the AI must stop now</td><td>Press <kbd>Super</kbd>+<kbd>Esc</kbd>. (Super is the key with the Windows sign.) It works even when the screen is frozen.</td></tr>
+  <tr><td>A new version made it worse</td><td>Restart. Troll OS goes back to the version before by itself.</td></tr>
+  <tr><td>It asks for a passphrase</td><td>That is the lock on your files. It is not your login password. Nobody can reset it.</td></tr>
+</table>
+
+<h2>Open the rescue screen</h2>
+<ol>
+  <li>Switch the PC on. As soon as the start menu shows a list, press the <kbd>↓</kbd> key once. The countdown stops.</li>
+  <li>Go down to <b>Rescue: repair, copy files off, restore a backup</b> and press <kbd>Enter</kbd>.</li>
+  <li>No list at all? Plug in a USB drive with Troll OS on it. Switch on and press the key for the boot menu (often <kbd>F8</kbd>, <kbd>F11</kbd> or <kbd>F12</kbd>). Choose the USB drive, then do step 2. It can repair the Troll OS on your other drive.</li>
+</ol>
+
+<h2>What to choose there</h2>
+<table>
+  <tr><td>Repair the start</td><td>Checks both copies of the system and puts missing start-up files back. Your files are not touched.</td></tr>
+  <tr><td>Use the basic screen next time</td><td>For a screen that stays black. You can switch back in Trollie, under Safety.</td></tr>
+  <tr><td>Copy my files to another drive</td><td>Do this before anything risky. Plug in a drive with enough space. Nothing on it is erased.</td></tr>
+  <tr><td>Check the storage with my files</td><td>Repairs small faults. If it finds big ones it asks first. Copy your files off before you say yes.</td></tr>
+  <tr><td>Put a backup back</td><td>Needs the backup drive and your recovery key. See below.</td></tr>
+  <tr><td>Write a report for a helper</td><td>Saves a text file on a drive you choose. It can hold file names, so read it first. Nothing is sent.</td></tr>
+</table>
+
+<h2>New PC or new drive: get everything back</h2>
+<ol>
+  <li>Install Troll OS on the new drive. Start it once and answer the question about locking your files. Then switch the PC off. Do not make an account.</li>
+  <li>Plug in the backup drive and open the rescue screen. Choose <b>Put a backup back</b>.</li>
+  <li>Type your recovery key, choose the newest day, and wait. This can take hours. Then restart and log in as before.</li>
+  <li>Set backups up again in Trollie, under Safety. AI models are not in the backup. Download them again.</li>
+</ol>
+
+<div class="key">
+  <b>My recovery key</b> (Trollie shows it once, when you set backups up. Without it, nobody can open the backup, not even MOM Inc.)
+  <div class="line"></div>
+  <b>My backup drive is called</b> <span style="display:inline-block;width:58mm;border-bottom:.75pt solid #111"></span>
+  &nbsp; <b>Written down on</b> <span style="display:inline-block;width:36mm;border-bottom:.75pt solid #111"></span>
+</div>
+</html>

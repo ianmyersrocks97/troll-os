@@ -174,6 +174,10 @@ def main():
         p.strikes = 4 if p.state == "gone" else 16
         if safe.run("systemctl", "is-system-running", timeout=10)[1] != "stopping":
             watch.look()
+        if os.path.exists("/run/troll-safety/help.json"):      # STOP ends remote help too fast for it to tidy up
+            helper = safe.part("troll-help")
+            if not helper.state()["on"]:
+                helper.clear()
         row = watch.report()
         safe.save("/run/troll-watch/state.json", row)
         if os.path.exists("/usr/libexec/hexgenie/test"):

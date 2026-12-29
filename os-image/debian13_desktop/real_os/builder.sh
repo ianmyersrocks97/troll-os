@@ -119,7 +119,7 @@ echo LANG=en_US.UTF-8 > /t/etc/locale.conf; ln -s ../locale.conf /t/etc/default/
 for w in 'zK8qwVn3Xr7tBm: OK' 'password: it is'; do
   echo "${w%%:*}" | chroot /t cracklib-check | grep -qF "$w" || { echo "the password check does not work: $w" > /tmp/log; false; }; done
 ln -sf /run/NetworkManager/resolv.conf /t/etc/resolv.conf
-chmod 755 /t/etc/initramfs-tools/scripts/local-bottom/hexgenie-state /t/etc/initramfs-tools/hooks/troll-first /t/usr/sbin/troll-sign
+chmod 755 /t/etc/initramfs-tools/scripts/local-bottom/hexgenie-state /t/etc/initramfs-tools/hooks/troll-first /t/usr/sbin/troll-sign /t/usr/sbin/troll-help
 chroot /t systemctl set-default graphical.target
 chroot /t systemctl mask cups-browsed.service avahi-daemon.service avahi-daemon.socket NetworkManager-wait-online.service \
   podman.socket podman.service ssl-cert.service systemd-firstboot.service apt-daily.timer apt-daily-upgrade.timer \

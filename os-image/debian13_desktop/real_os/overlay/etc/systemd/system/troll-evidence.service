@@ -1,0 +1,17 @@
+[Unit]
+Description=Troll OS: what went wrong before
+After=systemd-pstore.service systemd-journald.service local-fs.target
+ConditionPathExists=!/run/troll-disk/rescue
+
+[Service]
+Type=oneshot
+RemainAfterExit=true
+ExecStart=/usr/libexec/hexgenie/troll-evidence.py start
+ExecStop=/usr/libexec/hexgenie/troll-evidence.py stop
+StateDirectory=troll-os
+PrivateNetwork=true
+ProtectHome=true
+ProtectKernelModules=true
+
+[Install]
+WantedBy=multi-user.target

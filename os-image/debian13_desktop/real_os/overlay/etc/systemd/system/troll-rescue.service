@@ -1,0 +1,16 @@
+[Unit]
+Description=Troll OS rescue screen
+ConditionKernelCommandLine=troll.rescue
+After=basic.target plymouth-quit.service systemd-udev-settle.service
+Conflicts=getty@tty1.service
+
+[Service]
+ExecStart=/usr/libexec/hexgenie/troll-rescue.py
+Restart=always
+RestartSec=1
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes

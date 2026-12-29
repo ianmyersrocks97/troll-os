@@ -1,0 +1,368 @@
+#!/usr/bin/python3 -IB
+"""The rescue screen: a plain text menu for when Troll OS does not start. In the start menu it is called Rescue. It also works
+from a USB drive with Troll OS on it, for the Troll OS on another drive in the same PC.
+
+Nothing is changed before the person chose it. No drive is ever formatted, and nothing is sent anywhere."""
+import contextlib
+import filecmp
+import getpass
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import troll_safe as safe
+
+backup = safe.part("troll-backup")
+Trouble = backup.Trouble
+AT = "/run/troll-rescue"
+NEEDED = ("HEXGENIE_BOOT", "HEXGENIE_ROOT_A", "HEXGENIE_ROOT_B", "HEXGENIE_STATE", "HEXGENIE_ESP")
+OPENED = "troll-rescue-files"
+
+
+def systems(tree):
+    """[{name, model, parts: {PARTLABEL: {path, partuuid}}}] of the drives with a Troll OS on them."""
+    out = []
+    for disk in tree.get("blockdevices", ()):
+        parts = {p["partlabel"]: p for p in disk.get("children") or () if p.get("partlabel")}
+        if set(NEEDED) <= parts.keys():
+            out.append({"name": disk["name"], "model": str(disk.get("model") or disk["name"]).strip(), "size": int(disk.get("size") or 0),
+                        "parts": {n: parts[n]["path"] for n in NEEDED}})
+    return out
+
+
+def look():
+    code, text = safe.run("lsblk", "-J", "-b", "-o", "NAME,PATH,TYPE,PARTLABEL,SIZE,MODEL", timeout=30)
+    if code:
+        raise Trouble("The drives in this PC could not be read.")
+    return systems(json.loads(text))
+
+
+@contextlib.contextmanager
+def opened(dev, name, how="ro", fs="ext4"):
+    at = f"{AT}/{name}"
+    os.makedirs(at, 0o700, exist_ok=True)
+    if safe.run("mount", "-t", fs, "-o", how + ",nosuid,nodev,noexec", dev, at, timeout=120)[0]:
+        raise Trouble("That part of the drive could not be opened.")
+    try:
+        yield Path(at)
+    finally:
+        os.sync()
+        safe.run("umount", at, timeout=300)
+
+
+# ---- the person's storage ------------------------------------------------------------------------------------------
+def storage(system, ask=getpass.getpass):
+    """The device with the files. A locked one is opened with the passphrase from the person."""
+    dev = system["parts"]["HEXGENIE_STATE"]
+    if safe.run("cryptsetup", "isLuks", dev)[0]:
+        return dev
+    if not os.path.exists("/dev/mapper/" + OPENED):
+        while True:
+            secret = ask("The files on this drive are locked. Passphrase (nothing shows, empty to go back): ")
+            if not secret:
+                raise Trouble("Not opened. Nothing was changed.")
+            code = subprocess.run(["cryptsetup", "open", "--type", "luks2", "--key-file=-", dev, OPENED], input=secret.encode(), capture_output=True).returncode
+            if code == 0:
+                break
+            if code != 2:
+                raise Trouble("The storage could not be opened. The drive may be damaged. Nothing was changed.")
+            print("That passphrase is not right. Check Caps Lock. The keys work like a US keyboard here.")
+    return "/dev/mapper/" + OPENED
+
+
+@contextlib.contextmanager
+def files(dev, write=False):
+    """Reading must work on a damaged file system too, so the second try changes nothing at all, not even the journal."""
+    for how in ("rw",) if write else ("ro", "ro,noload"):
+        place = opened(dev, "files", how)
+        try:
+            at = place.__enter__()
+            break
+        except Trouble:
+            continue
+    else:
+        raise Trouble("The files could not be opened. Choose  Check the storage with my files , or ask for help before you change anything.")
+    try:
+        yield at
+    finally:
+        place.__exit__(None, None, None)
+
+
+# ---- repair --------------------------------------------------------------------------------------------------------
+def fsck(dev, *how):
+    """True when the file system is good now."""
+    return safe.run("e2fsck", *how, dev, timeout=7200)[0] in (0, 1, 2)
+
+
+def usable(dev):
+    """A system copy that could start: its file system is whole and it has a kernel with its start-up files."""
+    if not fsck(dev, "-f", "-n"):
+        return None
+    with contextlib.suppress(Trouble, OSError):
+        with opened(dev, "copy") as at:
+            for k in sorted(Path(at, "boot").glob("vmlinuz-*")):
+                if k.stat().st_size and Path(at, "boot", "initrd.img-" + k.name[8:]).is_file():
+                    return k.name[8:]
+    return None
+
+
+def put_back(src, dst):
+    """A start-up file that is missing or changed is written again from this system's own copy. Whole or not at all."""
+    if dst.is_file() and not dst.is_symlink() and filecmp.cmp(src, dst, shallow=False):
+        return False
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    part = dst.with_name(dst.name + ".new")
+    shutil.copyfile(src, part)
+    with open(part, "rb") as f:
+        os.fsync(f.fileno())
+    os.replace(part, dst)
+    return True
+
+
+STUB = b'regexp --set=1:hxdisk "^(hd[0-9]+)" "$root"\nset root=$hxdisk,gpt2\nset prefix=($root)/grub\nconfigfile $prefix/grub.cfg\n'
+
+
+def menu_memory(env, good):
+    """The start menu's memory for these usable copies. env: what could still be read. good: {"A": kernel or None, "B": ...}"""
+    order = env.get("ORDER") if env.get("ORDER") in ("A B", "B A") else "A B"
+    new = {"ORDER": order, **{f"{s}_OK": str(int(bool(k))) for s, k in good.items()}, "A_TRY": "0", "B_TRY": "0", "HX_NEXT": "", "HX_DRAWN": ""}
+    return {**new, **{f"HX_KVER_{s}": k for s, k in good.items() if k}, **{k: env[k] for k in ("HX_GFX_A", "HX_GFX_B") if k in env}}
+
+
+def repair(system, root=Path("/"), say=print):
+    """Everything that is needed to start, checked and put back. The person's files are only checked."""
+    parts = system["parts"]
+    say("Checking the two copies of the system. This takes a few minutes.")
+    good = {s: usable(parts["HEXGENIE_ROOT_" + s]) for s in "AB"}
+    for s, k in good.items():
+        say(f"  Copy {s}: " + ("good" if k else "not usable, or never filled"))
+    if not any(good.values()):
+        raise Trouble("Neither copy of the system is usable. Your files may still be fine: copy them to another drive, then install Troll OS again.")
+    if not fsck(parts["HEXGENIE_BOOT"], "-f", "-p") and not fsck(parts["HEXGENIE_BOOT"], "-f", "-y"):
+        raise Trouble("The start-up area is damaged and could not be repaired. Copy your files to another drive, then install Troll OS again.")
+    with opened(parts["HEXGENIE_BOOT"], "boot", "rw") as at:
+        if put_back(root / "boot/grub/grub.cfg", at / "grub/grub.cfg"):
+            say("  The start menu was put back.")
+        env, spare = {}, safe.part("troll-spare")
+        memory = at / "grub/grubenv"
+        with contextlib.suppress(Exception):
+            env = spare.read_env(memory)
+        if not env or memory.stat().st_size != 1024:
+            memory.unlink(missing_ok=True)
+            if safe.run("grub-editenv", memory, "create")[0]:
+                raise Trouble("The start menu's memory could not be made.")
+            say("  The start menu's memory was made again.")
+        spare.set_env(*(f"{k}={v}" for k, v in menu_memory(env, good).items()), env=memory)
+    safe.run("fsck.vfat", "-a", parts["HEXGENIE_ESP"], timeout=600)
+    with opened(parts["HEXGENIE_ESP"], "esp", "rw", "vfat") as at:
+        stub = Path(AT, "stub"); stub.write_bytes(STUB)
+        lib, changed = root / "usr/lib", 0
+        for folder in ("EFI/BOOT", "EFI/debian"):
+            for src, name in ((lib / "grub/x86_64-efi-signed/grubx64.efi.signed", "grubx64.efi"), (lib / "shim/mmx64.efi.signed", "mmx64.efi"), (stub, "grub.cfg")):
+                changed += put_back(src, at / folder / name)
+        changed += put_back(lib / "shim/shimx64.efi.signed", at / "EFI/BOOT/BOOTX64.EFI")
+        if changed:
+            say(f"  {changed} start-up files were put back.")
+    say("The start is repaired. Your files were not touched.")
+    return good
+
+
+def check_files(dev, ask):
+    if fsck(dev, "-f", "-p"):
+        return print("The storage with your files is in order.")
+    print("The storage with your files has damage that needs decisions. Copy your files to another drive FIRST, if you have not.")
+    if ask("Repair it now? Files that are damaged can be lost. Type REPAIR to go on: ") == "REPAIR":
+        print("Repaired." if fsck(dev, "-f", "-y") else "It could not be repaired completely.")
+
+
+# ---- copying off ---------------------------------------------------------------------------------------------------
+def copy_all(src, dst, say=print):
+    """Every file it can read. Returns [names that could not be copied]. Links are left out: they mean nothing elsewhere."""
+    bad, count = [], 0
+    def failed(exc):
+        bad.append(str(exc.filename))
+    for base, dirs, names in os.walk(src, onerror=failed):
+        dirs[:] = sorted(d for d in dirs if not os.path.islink(os.path.join(base, d)) and not os.path.join(base, d).endswith(("/.cache", "/Trash")))
+        here = os.path.relpath(base, src)
+        to = os.path.join(dst, *(re.sub(r'[<>:"\\|?*\x00-\x1f]', "_", p) for p in here.split("/")) if here != "." else ())
+        try:
+            os.makedirs(to, exist_ok=True)
+        except OSError:
+            bad.append(base); dirs.clear()
+            continue
+        for name in names:
+            a, b = os.path.join(base, name), os.path.join(to, re.sub(r'[<>:"\\|?*\x00-\x1f]', "_", name))
+            if not os.path.isfile(a) or os.path.islink(a):
+                continue
+            try:
+                n = 1
+                while os.path.lexists(b):            # two names that became the same one
+                    n += 1; b = re.sub(r"( \(\d+\))?$", f" ({n})", b)
+                shutil.copyfile(a, b)
+                with contextlib.suppress(OSError):
+                    os.utime(b, ns=(os.stat(a).st_atime_ns, os.stat(a).st_mtime_ns))
+                if os.path.getsize(a) != os.path.getsize(b):
+                    raise OSError
+                count += 1
+                if count % 500 == 0:
+                    say(f"  {count} files copied")
+            except OSError as exc:
+                bad.append(a)
+                with contextlib.suppress(OSError):
+                    os.unlink(b)
+                if exc.errno == 28:
+                    raise Trouble(f"The other drive is full. {count} files were copied. Use a bigger drive for the rest.") from None
+    return bad, count
+
+
+# ---- asking --------------------------------------------------------------------------------------------------------
+def choose(rows, title):
+    print("\n" + title)
+    for n, row in enumerate(rows, 1):
+        print(f"  {n}  {row}")
+    print("  0  Go back")
+    while True:
+        text = input("Type a number, then press Enter: ").strip()
+        if text.isdigit() and int(text) <= len(rows):
+            return int(text) - 1 if int(text) else None
+
+
+def other_drive(title):
+    rows = [d for d in backup.drives(backup.lsblk()) if not d["problem"]]
+    if not rows:
+        raise Trouble("There is no other drive to use. Plug one in, wait ten seconds and choose this again.")
+    n = choose([f"{d['name']}, {d['size'] // 10**9} GB" for d in rows], title)
+    return rows[n] if n is not None else None
+
+
+def copy_off(system):
+    target = other_drive("Copy your files to which drive? Nothing on it is erased.")
+    if not target:
+        return
+    with files(storage(system)) as at, backup.mounted(target["uuid"], backup.RUN + "/drive"):
+        home = at / "home"
+        size = sum(os.lstat(os.path.join(b, f)).st_size for b, _, fs in os.walk(home) for f in fs)
+        place = Path(backup.RUN, "drive")
+        if size + (200 << 20) > backup.free(place):
+            print(f"That drive has too little free space for everything ({size // 10**9 + 1} GB are needed). It copies until the drive is full.")
+        to = place / time.strftime("Troll OS files %Y-%m-%d %H-%M-%S")
+        os.mkdir(to)
+        bad, count = copy_all(home, to)
+        if bad:
+            (to / "NOT COPIED.txt").write_text("\n".join(x.removeprefix(str(home)) for x in bad), "utf-8", "replace")
+    print(f"\n{count} files are now in the folder  {to.name} ." + (f" {len(bad)} could not be read. Their names are in  NOT COPIED.txt ." if bad else ""))
+
+
+def bring_back(system):
+    source = other_drive("On which drive is the backup?")
+    if not source:
+        return
+    with backup.mounted(source["uuid"], backup.RUN + "/drive", write=False):
+        found = backup.find_backups(backup.RUN + "/drive")
+        if not found:
+            raise Trouble("There is no Troll OS backup on that drive.")
+        n = 0 if len(found) == 1 else choose([os.path.basename(f) for f in found], "Which backup?")
+        if n is None:
+            return
+        with files(storage(system), write=True) as at:
+            work = at / "restore-work"
+            shutil.rmtree(work, ignore_errors=True)
+            try:
+                store = backup.Store(found[n], backup.typed_key(getpass.getpass("Recovery key from your paper (nothing shows, dashes do not matter): ")), work)
+                rows = store.snapshots()
+                if not rows:
+                    raise Trouble("There is no finished backup in that place.")
+                n = choose([r["time"][:16].replace("T", " at ") for r in rows[:15]], "Which day? The first one is the newest.")
+                if n is None:
+                    return
+                replace = backup.in_use(at)
+                if replace and input("\nThere are already files on this PC. They are moved aside, not deleted, and the backup takes their place.\nType REPLACE to go on: ") != "REPLACE":
+                    return print("Stopped. Nothing was changed.")
+                got = backup.restore(store, str(at), rows[n]["id"], replace)
+            finally:
+                shutil.rmtree(work, ignore_errors=True)
+    print("\nEverything from the backup of", got["from"][:10], "is back. Restart the PC and log in with the name and password from that time.\n"
+          "Then set backups up again in Trollie, under Safety. What was here before is kept in the storage, in", os.path.basename(got["aside"]), ".")
+
+
+def collect(system):
+    print("\nThis writes one text file to a drive you choose. Nothing is sent anywhere. It holds the start-up settings, the list of drives and\n"
+          "the last 3000 warnings of the system log. File names and names of apps can be in there. Read it before you give it to somebody.")
+    target = other_drive("Write it to which drive?")
+    if not target:
+        return
+    out = []
+    def part(title, *argv):
+        out.append(f"==== {title}\n{safe.run(*argv, timeout=120)[1][-400_000:]}\n")
+    part("drives", "lsblk", "-o", "NAME,SIZE,TYPE,FSTYPE,PARTLABEL,MODEL")
+    part("this start", "dmesg", "--level=emerg,alert,crit,err,warn")
+    with contextlib.suppress(Trouble):
+        with opened(system["parts"]["HEXGENIE_BOOT"], "boot") as at:
+            part("start menu", "grub-editenv", at / "grub/grubenv", "list")
+    try:
+        with files(storage(system)) as at:
+            var = at / "system/var/upper"
+            part("system log", "journalctl", "-D", var / "log/journal", "-p", "warning", "-n", "3000", "--no-pager", "-o", "short-iso")
+            home = var / "lib/troll-os"
+            out.append("==== what went wrong\n" + "\n".join(str(r) for r in safe.notes(home)))
+            for f in sorted((home / "crashes").glob("*.txt")) if (home / "crashes").is_dir() else ():
+                out.append(f"==== {f.name}\n{f.read_text('utf-8', 'replace')[:65536]}")
+    except Trouble as exc:
+        out.append("==== the storage was not opened: " + str(exc))
+    with backup.mounted(target["uuid"], backup.RUN + "/drive"):
+        name = time.strftime("Troll OS report %Y-%m-%d %H-%M-%S.txt")
+        Path(backup.RUN, "drive", name).write_text("\n".join(out), "utf-8", "replace")
+    print("\nThe report is on that drive:", name)
+
+
+def graphics(system):
+    with opened(system["parts"]["HEXGENIE_BOOT"], "boot", "rw") as at:
+        safe.part("troll-spare").set_env("HX_GFX_A=basic", "HX_GFX_B=basic", env=at / "grub/grubenv")
+    print("The next start uses the basic screen, without the graphics card's driver.")
+
+
+def main():
+    backup.private_mounts()
+    os.makedirs(AT, 0o700, exist_ok=True)
+    safe.run("udevadm", "settle", "--timeout=20")
+    safe.tell("HX_TROLL_RESCUE:ready")
+    own = Path("/run/troll-disk/rescue")
+    own = own.read_text().strip() if own.is_file() else ""
+    system = None
+    while True:
+        os.system("clear")
+        try:
+            found = look()
+            if not found:
+                print("There is no complete Troll OS on any drive in this PC.")
+            system = next((s for s in found if system and s["name"] == system["name"]), None) or (found[0] if len(found) == 1 else None)
+            if found and not system:
+                n = choose([f"{s['model']}, {s['size'] // 10**9} GB" + (" (the drive this screen was started from)" if s["name"] == own else "") for s in found],
+                           "More than one drive has Troll OS. Which one needs help?")
+                if n is None:
+                    continue
+                system = found[n]
+            jobs = [("Repair the start", lambda: repair(system)), ("Use the basic screen next time (for a black screen)", lambda: graphics(system)),
+                    ("Copy my files to another drive", lambda: copy_off(system)), ("Check the storage with my files", lambda: check_files(storage(system), input)),
+                    ("Put a backup back", lambda: bring_back(system)), ("Write a report for a helper", lambda: collect(system))] if system else []
+            jobs += [("Restart the PC", lambda: os.execvp("systemctl", ["systemctl", "reboot"])), ("Switch the PC off", lambda: os.execvp("systemctl", ["systemctl", "poweroff"])),
+                     ("Command line, for a helper", lambda: subprocess.run(["bash", "-l"]))]
+            print("\n  TROLL OS RESCUE" + (f"        Drive: {system['model']}" if system else "") + "\n  Nothing changes until you choose it.")
+            n = choose([j[0] for j in jobs], "What do you want to do?")
+            if n is not None:
+                jobs[n][1]()
+        except (Trouble, OSError, ValueError, KeyError) as exc:
+            print("\n" + (str(exc) if isinstance(exc, Trouble) else f"That did not work ({type(exc).__name__}: {exc})."))
+        except (KeyboardInterrupt, EOFError):
+            continue
+        input("\nPress Enter to go back to the menu.")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,7 @@
+# The rescue screen, from the start menu. Only this, without desktop, network or AI. The person's storage stays closed until asked.
+[Unit]
+Description=Troll OS rescue
+Requires=basic.target troll-rescue.service
+After=basic.target
+Conflicts=rescue.target emergency.target
+AllowIsolate=yes
