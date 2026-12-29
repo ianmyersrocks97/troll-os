@@ -1,7 +1,8 @@
 // The coaches of each biome: a herd of four-legged ones in the wilderness, the rest of the family in the city.
 // They train where they stand, trot when they feel like it, run from trouble and get up again.
 import {BIOME_LIFE, lifeOf} from './biome-life.js'
-import {loadBody, stepBefore} from './still-body.js'
+import {loadBody} from './still-body.js'
+import {bindActor} from './actor-rig.js'
 
 const HERD_HOMES = [[44, -34], [66, -20], [92, -30], [22, -52]], CITY_HOMES = [[-33, -17], [-46, -12], [-40, -29], [-57, -22], [-26, -6], [-62, -31]]
 const HEIGHT = {stomper: 2.5, timber: 1.7, strider: 2.6, grazer: 2.2, drifter: 2.4, hound: 2, ram: 2.3, crawler: 2.1, dragon: 2.4}
@@ -19,7 +20,7 @@ export function createCoaches({THREE, GLTFLoader = null, bytesOf = null, makeMat
     const it = {id, legs, home, start: [x, z], roam, height: (HEIGHT[id] ?? 1.95) * (.9 + .02 * ((i * 37) % 10)), x, y: ground(x, z), z, vx: 0, vy: 0, vz: 0, yaw: i * 1.3, goal: null, wait: 1 + i % 4, state: 'train', t: 0, flee: 0, hp: 4, stride: i, gait: new THREE.Vector3(0, 0, legs), root: new THREE.Group()}
     it.root.position.set(it.x, it.y, it.z); it.root.scale.setScalar(it.height); group.add(it.root); agents.push(it)
   }
-  function clear() { round++; for (const a of agents) a.root.removeFromParent(); agents.length = 0; for (const o of owned) o.dispose(); owned = [] }
+  function clear() { round++; for (const a of agents) { a.body?.skeleton.dispose(); a.root.removeFromParent() } agents.length = 0; for (const o of owned) o.dispose(); owned = [] }
 
   function setBiome(spec) {
     clear()
@@ -29,16 +30,21 @@ export function createCoaches({THREE, GLTFLoader = null, bytesOf = null, makeMat
     if (!loader || !bytesOf || typeof document === 'undefined') return
     ;[...life.herds, ...life.coaches].forEach(async (id, k) => {
       const [main, light, dark] = HERD.has(id) ? [w.primary, '#efe6d4', w.secondary] : [[c.accent, c.primary, c.glow][k % 3], '#e6dccb', c.secondary]
-      const uGait = {value: new THREE.Vector3()}, coat = new THREE.Color(main).lerp(new THREE.Color('#d8c8b0'), HERD.has(id) ? .3 : .25), mat = makeMaterial(THREE, {color: coat, underbelly: light, crest: dark, eye: c.glow, finish: 'satin'}, uGait, true)
+      const coat = new THREE.Color(main).lerp(new THREE.Color('#d8c8b0'), HERD.has(id) ? .3 : .25), mat = makeMaterial(THREE, {color: coat, underbelly: light, crest: dark, eye: c.glow, finish: 'satin'}, true, lean)
       const g = await loadBody({THREE, loader, bytesOf, id: 'coach-' + id})
       if (mine !== round) { g.dispose(); mat.dispose(); return }
       owned.push(g, mat)
-      for (const a of agents) if (a.id === id) { const m = new THREE.Mesh(g, mat); m.castShadow = !lean; m.frustumCulled = false; stepBefore(m, uGait, a.gait); a.root.add(m) }
+      for (const a of agents) if (a.id === id) {
+        a.body = bindActor(THREE,g,mat,id,a.legs,bytesOf)
+        a.body.castShadow = !lean
+        a.root.add(a.body)
+      }
     })
   }
   /** Everybody up, unhurt and back where they train. */
-  function reset() { for (const a of agents) { [a.x, a.z] = a.start; a.y = ground(a.x, a.z); a.vx = a.vy = a.vz = 0; a.hp = 4; a.state = 'train'; a.t = a.flee = 0; a.goal = null; a.wait = 1 } }
+  function reset() { for (const a of agents) { [a.x, a.z] = a.start; a.y = ground(a.x, a.z); a.vx = a.vy = a.vz = 0; a.hp = 4; a.state = 'train'; a.recoil = a.t = a.flee = 0; a.goal = null; a.wait = 1 } }
   function hurt(a, dx, dz, damage, force) {
+    a.recoil = 1
     a.hp -= damage; const l = Math.hypot(dx, dz) || 1; a.vx = dx / l * force; a.vz = dz / l * force; a.vy = Math.max(2, force * .4)
     burst?.(v.set(a.x, a.y + a.height * .6, a.z), '#ffe69a', 18, 3)
     const ko = a.hp <= 0
@@ -93,7 +99,9 @@ export function createCoaches({THREE, GLTFLoader = null, bytesOf = null, makeMat
         const h = a.height, down = a.state === 'down'
         a.root.position.set(a.x, a.y + (speed ? Math.abs(Math.sin(a.stride)) * .06 : 0) + (a.legs ? 0 : .35 + .15 * Math.sin(a.t * 1.6 + i)) + (down ? .3 * h : 0), a.z)
         a.root.rotation.set(0, a.yaw, down ? Math.min(1.45, a.t * 6) : 0)
-        a.root.scale.set(h * (1 + squat * .06), h * (1 - squat * .13), h * (1 + squat * .06))
+        a.recoil = Math.max(0,(a.recoil || 0)-dt*3.5)
+        a.body?.poseActor(a.stride+.04*a.t,Math.min(a.gait.y,1),squat,0,down ? 1 : a.recoil,a.state==='flee' ? .8 : 0)
+        a.root.scale.setScalar(h)
       })
     },
     dispose() { clear(); group.removeFromParent() },

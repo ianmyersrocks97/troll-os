@@ -90,6 +90,11 @@ export function createProfiles(T) {
       write(row)
     }
   }
+  function bindInk(u,camera) {
+    u.msdf.value = atlas ??= fontTexture(T)
+    u.uInvProjection.value.copy(camera.projectionMatrixInverse)
+    u.uCameraWorld.value.copy(camera.matrixWorld)
+  }
   function bind(u,camera,g,scale=1) {
     if(!profiles) {
       profiles = new T.DataTexture(data,2,materials.length,T.RGBAFormat,T.FloatType)
@@ -97,7 +102,6 @@ export function createProfiles(T) {
       profiles.name='Symbols • meters, aspect, density, jitter, layer, family, motif'
       patterns.name='Symbols • 300 structural alphabets'
       profiles.needsUpdate = patterns.needsUpdate = true
-      atlas=fontTexture(T)
       typeCases=new T.DataTexture(buildTypeCases(encodeCatalog().atlas),96,32,T.RGBAFormat)
       typeCases.name='Symbols • engraved stroke variants'
       typeCases.needsUpdate=true
@@ -107,14 +111,12 @@ export function createProfiles(T) {
     u.features.value = g.textures[2]
     u.patterns.value = patterns
     u.profiles.value = profiles
-    u.msdf.value = atlas
+    bindInk(u,camera)
     u.typeCases.value = typeCases
     u.uGlyphScale.value = scale
-    u.uInvProjection.value.copy(camera.projectionMatrixInverse)
-    u.uCameraWorld.value.copy(camera.matrixWorld)
   }
   return {
-    configure, bind,
+    configure, bind, bindInk,
     get status(){return {glyphOverrides:{...overrides},hybridLayers:{...layers}}},
     get data(){return data},
     dispose() {

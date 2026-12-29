@@ -300,6 +300,7 @@ export function createCityCitizens({
       for (let i = 0; i < agents.length; i++) {
         const a = agents[i]
         a.mood += dt
+        a.recoil = Math.max(0,(a.recoil || 0)-dt*3.5)
         a.hitFlash = Math.max(0, a.hitFlash - dt * 4)
         const gy = ground(a.x, a.z)
 
@@ -432,6 +433,9 @@ export function createCityCitizens({
         a.root.position.set(a.x, a.y, a.z)
         a.root.rotation.set(0, a.yaw, 0)
         a.pack.pose(0, a.mood, {breathing: a.mood, breathe: 1, strides: a.strides, walk: poseMove ? 0 : a.walkBlend})
+        if (a.recoil && a.rig && !poseMove && typeof samplePose === 'function') {
+          a.rig.apply(samplePose('reel',1-a.recoil),a.recoil)
+        }
         if (poseMove && a.rig && typeof samplePose === 'function') {
           a.rig.apply(samplePose(poseMove, poseK), 1)
         }

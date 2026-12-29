@@ -46,6 +46,9 @@ try {
   await snap('layered',{clouds:true,mode:'hybrid'})
   const isolation=await page.evaluate(()=>{
     const go=(mode,changes={})=>check.capture({mode,clouds:false,...changes},0)
+    // Allow D3D11 to finish optimizing each shader before the exact hash
+    // comparisons. Even consecutive unmodified Paper frames can differ by 1.
+    for(let i=0;i<4;i++) {go('paper');go('pixel');go('ascii')}
     const a=go('paper'), b=go('pixel'), before=go('ascii')
     go('hybrid',{cell:31,structuralMix:0,glyphOverride:{row:5,scale:.16,density:.92}})
     const after=go('ascii'), c=go('pixel',{ascii:true}), d=go('paper',{pixelArt:true,ascii:true})
@@ -86,7 +89,7 @@ try {
   assert.ok(catalog.shiftedUV>1000)
   assert.ok(catalog.recolored>10000)
   assert.ok(catalog.fromNative>5000 && catalog.fromPattern>5000)
-  assert.ok(catalog.familyChanges.every(n=>n>0),'zero mix retains per-material scale in all six families')
+  assert.ok(catalog.familyChanges.every(n=>n>0),'the projected renderer retains per-material scale in all six families')
   assert.equal(catalog.glError,0)
   await page.evaluate(()=>check.suite.dispose())
   assert.deepEqual(errors,[])

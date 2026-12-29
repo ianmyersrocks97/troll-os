@@ -149,6 +149,21 @@ try {
   // and inflict the final blow through the normal Sky Fist damage path.
   await page.evaluate(ids=>{window.wave=ids.map(id=>dev.spawnMonster(id))},Object.keys(MONSTER_ARCHETYPES))
   await page.waitForFunction(()=>wave.every(a=>a.mesh))
+  // The imported hand and jaw vertices must move before the destructive snapshot.
+  result.poses=await page.evaluate(()=>wave.map(a=>{
+    const m=a.mesh
+    m.updateMatrixWorld(true)
+    m.computeBoundingBox()
+    const rest=m.boundingBox.clone()
+    m.poseActor(1.3,0,0,1,0)
+    m.updateMatrixWorld(true)
+    m.computeBoundingBox()
+    const box=m.boundingBox
+    return {id:a.kind,rig:m.userData.rigStyle,bones:m.skeleton.bones.length,
+      changed:rest.min.distanceTo(box.min)+rest.max.distanceTo(box.max)>.00001}
+  }))
+  assert.deepEqual(result.poses.filter(p=>!p.changed),[])
+  assert.equal(result.poses.find(p=>p.id==='m-wolf').bones,52)
   result.wave=await page.evaluate(()=>wave.map(a=>{
     const {gore,base}=dev
     a.root.scale.setScalar(a.arch.height)
@@ -185,7 +200,7 @@ try {
   await button('spawn').click()
   await page.waitForFunction(()=>!dev.gore.status.busy)
   const dummy=await state()
-  assert.ok(!dummy.actors && dummy.limbs===6 && dummy.registered===1)
+  assert.ok(!dummy.actors && dummy.limbs===6 && dummy.registered===2)
   await button('actors').click()
   await page.waitForFunction(()=>!dev.gore.status.busy)
   assert.equal((await state()).registered,0)

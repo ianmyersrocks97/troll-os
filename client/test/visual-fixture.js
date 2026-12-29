@@ -97,7 +97,7 @@ function catalogProbe(){
     item.userData.semanticUV=i%2===1
     catalogScene.add(item)
   }
-  grid.configure({ascii:true,cell:8})
+  grid.configure({ascii:true,cell:8,structuralMix:1})
   const fields=()=>new Uint8Array(960*720*4)
   const data=new Uint16Array(960*720*4),coords=new Uint16Array(data.length)
   const before=fields(),after=fields(),retiled=fields(),locked=fields(),relit=fields()
@@ -145,7 +145,8 @@ function catalogProbe(){
   // No legacy alpha marks on these meshes. A native cell still needs the
   // matched alphabet when it sits next to a structural one.
   const native=fields(), halfMix=fields(), stone=fields()
-  grid.configure({structuralMix:0})
+  // Isolate the projected six-family endpoint. Exactly zero switches to the screen grid.
+  grid.configure({structuralMix:Number.EPSILON})
   readOutput(native)
   for(const tile of tiles) tile.userData.semanticId=1
   readOutput(stone)
@@ -221,7 +222,7 @@ function projectionProbe() {
     kit.render(target)
     renderer.readRenderTargetPixels(target,0,0,width,height,frame)
   }
-  kit.configure({mode:'ascii',debug:5})
+  kit.configure({mode:'ascii',debug:5,structuralMix:1,cell:8})
   let tests=0,maxError=0,uvTests=0
   const pair=new T.Vector2()
   const differences=(a,b)=>Math.abs((a-b)-Math.round(a-b))

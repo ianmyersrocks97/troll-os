@@ -37,6 +37,8 @@ try {
   await page.keyboard.press('g')
   await page.locator('#tab-set').click()
   const mix=page.getByRole('slider',{name:'Material patterns'})
+  assert.equal(await mix.inputValue(),'0')
+  assert.equal(await page.evaluate(()=>dev.stage.post.getRealmAscii().surfaceProjection),false)
   await mix.fill('0')
   assert.equal(await page.evaluate(()=>dev.stage.post.getRealmAscii().structuralActive),false)
   await mix.fill('0.45')
@@ -106,7 +108,20 @@ try {
       post.render(layer,empty,camera,frame)
       return read()
     }
-    const a=render(0), b=render(.5), c=render(1), back=render(0)
+    // Translate camera and all geometry together. This changes world
+    // coordinates without changing silhouettes, shadows or screen lighting.
+    const classic=render(0), projected=render(1)
+    camera.position.x=layer.position.x=.125
+    const shifted=render(0), shiftedProjection=render(1)
+    camera.position.x=layer.position.x=0
+    let gridDrift=0, gridInk=0
+    for(let y=40;y<height-40;y++)for(let x=40;x<120;x++){
+      const p=(x+y*width)*4
+      if(Math.abs(classic[p]-shifted[p])>5)gridDrift++
+      if(Math.abs(classic[p]-classic[p+4])>45)gridInk++
+    }
+    // Test the two ends of the optional surface projection independently.
+    const a=render(Number.EPSILON), b=render(.5), c=render(1), back=render(0)
     const activeAtZero=post.getRealmAscii().structuralActive
     const offEndpoint=[0,0,0,0]
     const cardsChanged=[0,0,0,0], halfChanged=[0,0,0,0], edges=[0,0,0,0]
@@ -177,7 +192,7 @@ try {
     resize()
     post.setRealmAscii({structuralMix:1});draw()
     return {host,warmFrames,lean:dev.stage.lean,arenaMeshes,blades,drift,arenaChanged:difference(six,full),arenaRestored:difference(six,restored),
-      cutout,inverted,alternateUV,cleave,crumble,unmasked:halves(c),movedReference,warpDiff,cardsChanged,halfChanged,offEndpoint,edges,restorePixels:difference(a,back),activeAtZero,glError:gl.getError()}
+      cutout,inverted,alternateUV,cleave,crumble,unmasked:halves(c),movedReference,warpDiff,cardsChanged,halfChanged,offEndpoint,edges,gridDrift,gridInk,projectionDrift:difference(projected,shiftedProjection),restorePixels:difference(classic,back),activeAtZero,glError:gl.getError()}
   })
   console.log(JSON.stringify(report))
   assert.equal(report.host.structuralActive,true)
@@ -205,6 +220,9 @@ try {
   assert.equal(report.cardsChanged[1],0,'Unknown water keeps the original six-alphabet press')
   assert.ok(report.edges[1]>1000,'Unknown material is still printed')
   assert.equal(report.edges[2],0,'A mapped surface keeps its authored color')
+  assert.ok(report.projectionDrift>1000,'The same shift moves the optional surface projection')
+  assert.equal(report.gridDrift,0,'The grid ignores changes in world coordinates')
+  assert.ok(report.gridInk>500,'The stationary grid still contains strokes')
   assert.equal(report.restorePixels,0)
   assert.equal(report.activeAtZero,false)
   assert.ok(report.movedReference>0)

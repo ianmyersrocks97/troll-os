@@ -1,0 +1,137 @@
+{
+  "work_id": "HX-FINE-SYMBOLS-1229",
+  "lane": "BUILD",
+  "executor": {
+    "builder": "Codex",
+    "verifier": "Claude Haiku 4.5",
+    "class": "A"
+  },
+  "disposition": "EXTEND",
+  "source_commit": "c3feaab3c5687275e0973332a55672e7ade4b271",
+  "implementation": "cc01685e1720432aa046172a6d35bf9bf3ae1657",
+  "status": "PASS",
+  "pins_ref": "scaffold/interface/grid05a/city-sha256.json",
+  "changed_paths": [
+    "client/README.md",
+    "client/src/world/main.js",
+    "client/src/world/panels.js",
+    "client/src/world/suite/README.md",
+    "client/src/world/suite/controls.js",
+    "client/src/world/suite/effects.js",
+    "client/src/world/suite/lab/main.js",
+    "client/src/world/suite/lab/village.js",
+    "client/src/world/suite/shaders.js",
+    "client/test/box-release.e2e.mjs",
+    "client/test/effects-modes.e2e.mjs",
+    "client/test/spellcraft.e2e.mjs",
+    "scaffold/interface/genesis/arena/ascii/fine.mjs",
+    "scaffold/interface/genesis/arena/ascii/glyph.mjs",
+    "scaffold/interface/genesis/arena/ascii/profiles.mjs",
+    "scaffold/interface/genesis/arena/ascii/sheet.mjs",
+    "scaffold/interface/genesis/arena/ascii/structure.mjs",
+    "scaffold/interface/genesis/arena/book.mjs",
+    "scaffold/interface/genesis/arena/main.mjs",
+    "scaffold/interface/genesis/arena/post.mjs",
+    "scaffold/interface/genesis/arena/realm-ascii-shader.mjs",
+    "receipts/HX-FINE-SYMBOLS-1229.json"
+  ],
+  "artifacts": [
+    {
+      "path": "D:/outputs/troll-os-fine-1229/http.json",
+      "sha256": "9f7a8bf10dbfa603849cf89f723884f0782a9cea8768f074da3d7ffc886621eb"
+    },
+    {
+      "path": "D:/outputs/troll-os-fine-1229/installed.json",
+      "sha256": "3c388e882a3ee8346224636bd901679e7c02e91614cf371ee23aa3b00e50df51"
+    },
+    {
+      "path": "D:/outputs/troll-os-fine-1229/rollback/backup.json",
+      "sha256": "88afaa5be29673e2e200a5dd5688400e52ee99fb7e91d5160c4f169f0cee939e"
+    },
+    {
+      "path": "D:/outputs/troll-os-fine-1229/units.log",
+      "sha256": "664ed82a33d9b427dbd7e3e373f994e376e6aa3e8efc63b1749ac3cf5b3fe89a"
+    },
+    {
+      "path": "D:/outputs/troll-os-fine-1229/native-verified/combined.json",
+      "sha256": "2f50e180068a671bcb570e017b25b53b5ed4b40802e7c8e6a39602cfd2a09013"
+    },
+    {
+      "path": "D:/outputs/troll-os-fine-1229/portable-final/graphics.json",
+      "sha256": "340978093e5aad9c7085dd5f8fc59e035a00377b6802c3c939b4bdd4d83af75b"
+    },
+    {
+      "path": "D:/outputs/troll-os-fine-1229/modes-verified/effects-modes.json",
+      "sha256": "d3c6b32f36d6e9595435726a3f97a06ba3de4d2a82f681443f2bbc83ac26fd35"
+    },
+    {
+      "path": "D:/outputs/troll-os-fine-1229/spellcraft-final/hosts.json",
+      "sha256": "fee8cf8758422906253a42568f54933c8bd43a4e1dcfdb23a27e15bb739d847d"
+    },
+    {
+      "path": "D:/outputs/troll-os-fine-1229/live-desktop/release.json",
+      "sha256": "fa1e600024c4e407b1b687c7e9836d87652b050feaba1e906a560781358b2b72"
+    },
+    {
+      "path": "D:/outputs/troll-os-fine-1229/live-touch/release.json",
+      "sha256": "259e78821d1e3d294174c6540c3cd0e2fbb68f0ab48d2e337bafce6c2dc344a2"
+    },
+    {
+      "path": "D:/outputs/troll-os-fine-1229/proof/live-ability/session.json",
+      "sha256": "bef3cb3965b5fa467185151fbeab7907cdf0ab74699867f5b39f01871845da64"
+    },
+    {
+      "path": "D:/outputs/troll-os-fine-1229/live-timing/timing.json",
+      "sha256": "4e5758518e49d076b2f39bfffacd53471b60b829e3b2e25fc10bbe9792953aed"
+    },
+    {
+      "path": "D:/outputs/troll-os-fine-1229/live/day.png",
+      "sha256": "60ff0b2171fbd88c56f0dd64489fd8b440382cc2003c7627959d5bb346cd22ab"
+    },
+    {
+      "path": "D:/outputs/troll-os-fine-1229/live/dusk.png",
+      "sha256": "5d4b85dde818c6f065ed833ac63840ed28266563ffe9eb9b095d6c5ed0262be9"
+    },
+    {
+      "path": "D:/outputs/troll-os-fine-1229/live/side.png",
+      "sha256": "63c86ce81ecf536e9d0251d4dd813872c66c4501df2e2db238cbf77c45254fbf"
+    },
+    {
+      "path": "D:/outputs/troll-os-fine-1229/live/low.png",
+      "sha256": "10a894ce80fee97eeb916ce620096888d350140f3b6dde91f59617040c6d79a1"
+    },
+    {
+      "path": "D:/outputs/troll-os-fine-1229/live-desktop/sandbox.png",
+      "sha256": "730f40f9023034d2a4e524042d4860874b848ef88168626a62912631038e9159"
+    },
+    {
+      "path": "D:/outputs/troll-os-fine-1229/live-touch/sandbox.png",
+      "sha256": "e167dc0874e819020b88c30635c700ccc8bf841282b8f0fd512dc40e18878070"
+    }
+  ],
+  "inspect_log": null,
+  "results": [
+    "Fine symbols at zero pattern mix. Direction comes from roof and beam axes, plank grain, local gradients and world-space grass clumps. Two screen pitches respond to depth. Classic grid remains selectable.",
+    "187 checks passed. Real GPU probes verified opposite roof tilts, horizontal boards, upright walls, varying grass, reduced far pitch and reduced shadow ink. Native restored the original frame exactly after switching away and back. Checked all 24 realms.",
+    "Per Ian's explicit merge request, fast-forwarded local Troll OS branch hx/f21-w1-1220 from 2bc8bb29 through c3feaab3 to cc01685e. No push. Previous ignored outputs backed up before installation.",
+    "Both launchers returned HTTP 200 and served matching bytes. Desktop and touch emulation passed direct boot, five looks, settings, reload, actor switch, dummy fracture and lobby. Ability Sandbox switched five modes, toggled fine symbols, reset and cast.",
+    "Live ASCII frame cost after warmup at 1280x720 on RTX 5070 Ti: 60 FPS, median 8.7 ms."
+  ],
+  "routes_used": [
+    "Ruflo performance-engineer 0.45, Haiku 0.748. Implementation and GPU checks by Codex.",
+    "Claude Haiku 4.5 reviewed the shader and controls. Follow-up flagged the lifetime of RT1. Native press now refreshes RT1 before each fine draw. Final recheck PASS."
+  ],
+  "usage": {
+    "input_tokens": null,
+    "output_tokens": null,
+    "paid_usd": null,
+    "gpu_minutes": null,
+    "wall_minutes": null
+  },
+  "unknowns": [
+    "Class A subscription usage is not metered per call. No cumulative duration or GPU accounting. Used project WebGL and UI tests in place of Inspect.",
+    "No physical phone tested. Untuned material IDs retain the classic fallback."
+  ],
+  "blocker": null,
+  "next_action": "Use hx/f21-w1-1220 in D:/hive-work/hx-f21-w1 as the source of the installed local build."
+}

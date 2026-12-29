@@ -5,7 +5,7 @@ Open [Box World](http://127.0.0.1:8765/?sandbox=1) from the local release, or op
 | Look | What changes |
 | --- | --- |
 | Standard | Lit scene with no type, fiber or pixel resolve |
-| ASCII Multi-Scale | Symbols chooses strokes from the material pattern and the original ink weights |
+| ASCII Multi-Scale | Symbols forms the image with a screen grid of light and dark characters |
 | Ripped Paper | 5–8 depth bands, directional shadows, torn cream edges and a five-color palette |
 | 3D Pixel Art | Snapped world texels and a 2× or 4× feature-preserving resolve |
 | Hybrid Mask | One of those treatments per surface, with independent per-material overrides |
@@ -15,7 +15,9 @@ The five buttons are exclusive. Clouds, the wizard tools, finger spells, impact 
 **Gore physics** loads the offline Rapier package on demand. Pick one of two targets in Box World.
 
 - **Monsters & NPCs** follows combat across biomes. Hits splatter and defeats or knockouts break the character into moving pieces. Punch with **C** or cast a spell. Aim at a nearby character and press **E** to slice. Crew keep **E** for jobs, so use the panel's **Slice** button on them. Aim and use **Tear**, **Fracture**, **Carve** or **Splatter** for the other effects. These manual effects are temporary and leave HP, work assignments and saves alone. Tracked hands can pinch a limb and pull it away. Character hits stay local.
-- **Spawn dummy** starts practice with the HIVE relay. Punch with **C**, slice with **E**, use the same five effects or pull a limb with a tracked hand. A three-hit combo shatters the target. Use **New dummy** after a cut.
+- **Spawn dummy** starts practice with the HIVE relay. Punch with **C**, slice with **E**, use the same five effects or pull a limb with a tracked hand. **Slice** and **Tear** act on the limb you aim at. A solid training block stands beside the dummy: **Carve** leaves craters in it, and it slices or fractures on its own. A three-hit combo shatters the target. Use **New dummy** after a cut.
+
+Turn on **Grab** to pull without a camera. Hold the mouse or a finger on a limb and drag until it tears off. Start on the floor instead to drag a blood trail. Turn **Grab** off to look around by dragging again.
 
 Switching targets, **Clear & stop**, **All off** or leaving Box World releases the previous simulation. Live meshes and skeletons remain owned by the game. The simulation partitions a copy of the current pose, with a size-matched fallback for loading or especially dense models. Physics uses one local ground plane. Moving the action to another area or elevation clears earlier debris and puddles.
 
@@ -55,7 +57,7 @@ const suite = createSuite({
 })
 suite.configure({build:true, spells:true, flash:true, clouds:true})
 suite.configure({mode:'paper', bands:7, fiber:3, palette:'eclipse'})
-suite.configure({mode:'ascii', structuralMix:1, cell:8, impact:true, frames:3, accent:'cyan'})
+suite.configure({mode:'ascii', structuralMix:0, fineSymbols:true, cell:6, impact:true, frames:3, accent:'cyan'})
 
 function frame(dtSeconds) {
   if (!suite.frozen) updateHost(dtSeconds)
@@ -72,11 +74,13 @@ function frame(dtSeconds) {
 
 ## Symbols and structural materials
 
-The [shared press](../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs) runs in World Tree, the realms, Box World, Arcane Arena, the ability sandbox and the village. The underlying mesh shaders supply color and geometry. A single resolve chooses the character, preserving a dark 8% base, local pigment, shadows and lamp glow.
+The [shared press](../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs) runs in World Tree, the realms, Box World, Arcane Arena, the ability sandbox and the village. Windmill Hollow opens in ASCII. At zero pattern mix, [Fine symbols](../../../../scaffold/interface/genesis/arena/ascii/fine.mjs) samples the lit center and four neighbors on the same material at similar depths. Brightness controls stroke weight and spacing. A sharp texture edge turns a stroke along the edge. The renderer fades between two fixed screen pitches with distance.
 
-The original engraving sorted 95 printable characters by ink coverage. [The stroke lookup](../../../../scaffold/interface/genesis/arena/ascii/type-cases.mjs) measures that font's 8×12 bitmaps and ranks similar shapes within each of 32 weight ranges. On a matched surface, a repeating joint, blade or strand picks the shape. The local light reading selects a heavier or lighter variant of that shape. The six Symbols families supply the untagged fallback. A 3×3 normal and linear-depth Sobel operator selects a directional edge stroke. Ink comes from a linear RGB MSDF of the pinned JetBrains Mono Bold outlines.
+Village tiles follow the roof pitch. Timbers follow the long axis of each beam. Plaster stays upright. Box World planks follow the grain of the procedural boards. Grass grows in clusters that lean together according to their position in the world. Lit windows cast a soft halo. The sky stays clear. Untuned surfaces use the classic six alphabets, and protected artwork and spell overlays retain their original colors.
 
-- In **Effects → ASCII Multi-Scale**, change **Material pattern mix**. At zero, cells use the original families and engraving. At full strength, each matched material guides character choice. The camera projection, lighting and palette are shared across the entire range. **P** still switches between Symbols and the classic Engraved look.
+Raising the mix enables the optional surface renderer. It sorts 95 printable characters by ink coverage. [The stroke lookup](../../../../scaffold/interface/genesis/arena/ascii/type-cases.mjs) measures that font's 8×12 bitmaps and ranks similar shapes within each of 32 weight ranges. On a matched surface, a repeating joint, blade or strand picks the shape. The local light reading selects a heavier or lighter variant of that shape. The six Symbols families supply the untagged fallback. A 3×3 normal and linear-depth Sobel operator selects a directional edge stroke. Ink comes from a linear RGB MSDF of the pinned JetBrains Mono Bold outlines.
+
+- In **Effects → ASCII Multi-Scale**, change **Material pattern mix**. At zero, uncheck **Fine symbols** to restore the classic grid. Above zero the characters follow the surface, and the slider controls how often material patterns choose their shape. **P** still switches between Symbols and the classic Engraved look.
 - Expand **Material overrides** to search by name or catalog number, then change scale and density. Each slider honors that row’s limits. In **Hybrid Mask** assign a look to the selected material. Object overrides take precedence. In Arcane Arena use **G → Settings → Material patterns**.
 - Use `mesh.userData.semanticId` or `material.userData.semanticId` for a one-based catalog number. The legacy `material_id` and `materialBank` pair is also accepted. Otherwise the longest known material, object or surface name matches. Box World and Arena instances route by block kind. A custom map stays protected by default. Set `preserveTexture: true` or `skipEffects: true` for a deliberate bypass. Set `semanticUV: true` for authored coordinates and `visualLayer` to `ascii`, `pixel`, `paper` or `standard` for a hybrid exception.
 - Catalog entries live in [ascii_textures_300.md](../../../../scaffold/interface/genesis/arena/ascii/ascii_textures_300.md). The original [source list](../../../../scaffold/interface/genesis/arena/ascii/materials.md) and [family assignments](../../../../scaffold/interface/genesis/arena/ascii/families.json) remain available. Run `python client/tools/build-materials.py --check` to verify the catalog and atlas. Regeneration uses NumPy, Pillow, fontTools and the pinned font selected by `HG_FONT`.
@@ -92,9 +96,9 @@ The original engraving sorted 95 printable characters by ink coverage. [The stro
 | 2 | Positive linear view depth (0 for sky), render mask, detail priority and auxiliary flags |
 | 3 | Optional UV, overlay coverage and a sub-half-float depth residual for stable reconstruction |
 
-Render-mask values are 1 for ASCII bypass, 2 for paper foreground in Hybrid, 4 for luminous effects and 8 for full protection. The modes share the capture. Only Hybrid renders multiple candidates, then selects a single result at each pixel. Clouds precede the selected look. Impact frames and optional lens splatter follow it.
+Render-mask values are 1 for ASCII bypass, 2 for paper foreground in Hybrid, 4 for luminous effects and 8 for full protection. A separate bit (16) brings hands and crew faces into the classic grid while keeping them free of surface patterns. Bit 32 lets plain village instances supply a screen direction in the unused UV pair. Authored UVs take priority. The modes share the capture. Only Hybrid renders multiple candidates, then selects a single result at each pixel. Clouds precede the selected look. Impact frames and optional lens splatter follow it.
 
-World reconstruction uses the inverse camera projection and dominant-axis projection. The tuned ranges are 0.120–0.140, 0.160–0.210 and 0.220–0.264 world units. The 2.2× spread also holds for live overrides. Solid architecture and characters have at least 92% cell density. Derivatives select a power-of-two octave near seven pixels of width. Close objects subdivide into smaller cells and oblique surfaces subdivide along their long axis.
+The optional surface renderer uses the inverse camera projection and dominant-axis projection. The tuned ranges are 0.120–0.140, 0.160–0.210 and 0.220–0.264 world units. The 2.2× spread also holds for live overrides. Solid architecture and characters have at least 92% cell density. Derivatives select a power-of-two octave near seven pixels of width. Close objects subdivide into smaller cells and oblique surfaces subdivide along their long axis.
 
 The [pixel pass](../../../../scaffold/interface/genesis/arena/pixels/README.md) offers 480×270 and 640×360 reference grids. Non-integral displays adapt the logical extent for square integer pixel blocks. A detail mask can boost thin features. The default is three lighting bands and 2× supersampling. The palette, ordered dither, shadow motion and orthographic stabilization are optional.
 
@@ -118,6 +122,7 @@ node client/test/effects-modes.e2e.mjs
 node client/test/pixel-engine.gpu.mjs
 node client/test/gore-host.e2e.mjs
 node client/test/gore-respawns.e2e.mjs
+node client/test/gore-tools.e2e.mjs
 node client/test/box-release.e2e.mjs
 node client/test/box-frame-cost.e2e.mjs
 node client/test/combined-symbols.e2e.mjs

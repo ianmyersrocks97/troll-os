@@ -279,8 +279,13 @@ async function start() {
     lookStep: delta => cycleLook(delta),
     lookTune: opts => setLook(lookId, {...opts, silent: true}),
     lookReset() {
-      if (lookId === 'ascii') { structuralMix = 1; glyphWidth = null; saveSymbols() }
+      if (lookId === 'ascii') { structuralMix = 0; fineSymbols = true; glyphWidth = null; saveSymbols() }
       setLook(lookId, {amt: 1, size: defaultLookSize(lookId), silent: true})
+    },
+    fineSymbols(value) {
+      fineSymbols = value
+      saveSymbols()
+      syncPostAscii()
     },
     patternMix(value) {
       if (Number.isFinite(value)) structuralMix = Math.max(0,Math.min(value,1))
@@ -342,24 +347,26 @@ async function start() {
     stages = await hive.showStages().then(r => r.stages, () => [])
     if (JSON.stringify(stages) !== was && panels.open === 'zones') panels.paint()
   }
-  panels = createPanels({act, jobs, genie, menus, get: () => ({stages, meter, theme, lookId, lookName: activeLookName(), lookAmt, lookSize, boxLooks:level==='base' && suite ? boxLooks : null, structuralMix, is2D: Boolean(stage.is2D), computeTier: stage.tier ?? 'full', computeNote, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
+  panels = createPanels({act, jobs, genie, menus, get: () => ({stages, meter, theme, lookId, lookName: activeLookName(), lookAmt, lookSize, boxLooks:level==='base' && suite ? boxLooks : null, structuralMix, fineSymbols, is2D: Boolean(stage.is2D), computeTier: stage.tier ?? 'full', computeNote, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
 
   // ---------------------------------------------------------------- places
   const savedLook = readSavedLook(globalThis.localStorage)
   let lookId = savedLook.id, lookAmt = savedLook.amt, lookSize = savedLook.size, lastFilterLook = isNativeAsciiLook(lookId) ? 'anime_cel' : lookId
   let worldAsciiOn = lookId !== 'engraved', spellMode = false, buildMode = false, selectedSpell = 0
-  const symbolKey = 'hexgenie-worldtree-symbols'
-  let structuralMix = 1, glyphWidth = null
+  // Pre-grid builds saved 100% projection even when only type size changed.
+  const symbolKey = 'hexgenie-worldtree-symbols-v2'
+  let structuralMix = 0, fineSymbols = true, glyphWidth = null
   try {
     const prefs = JSON.parse(localStorage.getItem(symbolKey))
+    if (typeof prefs?.fineSymbols === 'boolean') fineSymbols = prefs.fineSymbols
     if (Number.isFinite(prefs?.structuralMix)) structuralMix = Math.min(1,Math.max(0,prefs.structuralMix))
     if (Number.isInteger(prefs?.glyphWidth)) glyphWidth = Math.min(9,Math.max(5,prefs.glyphWidth))
   } catch { /* Offline file storage can be unavailable. */ }
   function saveSymbols() {
-    try { localStorage.setItem(symbolKey, JSON.stringify({structuralMix,glyphWidth})) } catch { /* session only */ }
+    try { localStorage.setItem(symbolKey, JSON.stringify({structuralMix,glyphWidth,fineSymbols})) } catch { /* session only */ }
   }
   function asciiTuning() {
-    return glyphWidth ? {structuralMix,cellWidth:glyphWidth,cellHeight:Math.round(glyphWidth*1.5)} : {structuralMix}
+    return glyphWidth ? {fineSymbols,structuralMix,cellWidth:glyphWidth,cellHeight:Math.round(glyphWidth*1.5)} : {fineSymbols,structuralMix}
   }
   const boxLooks = [['standard','Standard'],['ascii','ASCII Multi-Scale'],['paper','Ripped Paper'],['pixel','3D Pixel Art'],['hybrid','Hybrid Mask']]
   const effectsKey='troll-os-box-effects-v1'
@@ -416,7 +423,7 @@ async function start() {
       stage.post.setRealmAscii({...s, ...asciiTuning(), enabled: asciiActive})
     }
     if (suite && level === 'base') {
-      suite.configure({mode:boxMode ?? (asciiActive?'ascii':'standard'),structuralMix,
+      suite.configure({mode:boxMode ?? (asciiActive?'ascii':'standard'),structuralMix,fineSymbols,
         cell:stage.post.getRealmAscii().cellWidth})
       suiteControls?.sync()
     }
@@ -702,12 +709,10 @@ async function start() {
         }
         if(changes.glyphOverride || changes.hybridLayer || changes.resetGlyph!==undefined ||
           tuningKeys.some(k=>k in changes)) storeEffects()
+        if ('fineSymbols' in changes) fineSymbols = suite.state.fineSymbols
         if ('cell' in changes) glyphWidth = suite.state.cell
         if ('structuralMix' in changes) structuralMix = suite.state.structuralMix
-        if ('ascii' in changes) {
-          structuralMix = flags.ascii ? (structuralMix || 1) : 0
-        }
-        if ('ascii' in changes || 'structuralMix' in changes || 'cell' in changes) {
+        if ('ascii' in changes || 'fineSymbols' in changes || 'structuralMix' in changes || 'cell' in changes) {
           saveSymbols()
           if (flags.ascii && lookId !== 'ascii') return setLook('ascii')
           syncPostAscii()
@@ -1161,10 +1166,16 @@ async function start() {
   addEventListener('blur', () => { guardKey = heavy = false; thumb = {}; tilt = twist = 0; hold.release() })
   addEventListener('pointerup', e => { if (e.button === 2) heavy = false })
   canvas.addEventListener('contextmenu', e => e.preventDefault())
-  let drag = null
+  let drag = null, grip = null
+  const letGo = () => { grip = null; gore?.drop() }
+  addEventListener('blur', letGo)
   canvas.addEventListener('pointerdown', e => {
     sound.wake(); canvas.focus()
     if (level === 'base' && panels.open) panels.close()
+    if (level === 'base' && e.button === 0 && !sky.on && gore?.grabbing) {
+      const locked = document.pointerLockElement === canvas
+      if (gore.grab(...(locked ? [0, 0] : point(e)))) { grip = e.pointerId; if (!locked) canvas.setPointerCapture(e.pointerId); return }
+    }
     if (level === 'base' && e.pointerType === 'mouse' && !stage.is2D) {
       if (document.pointerLockElement !== canvas) { Promise.resolve(canvas.requestPointerLock?.()).catch(() => {}); drag = {id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, lock: true}; return }
       e.button === 0 ? hit() : e.button === 2 && put(); return
@@ -1173,6 +1184,11 @@ async function start() {
     drag = {id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, button: e.button}; canvas.setPointerCapture(e.pointerId)
   })
   canvas.addEventListener('pointermove', e => {
+    if (grip === e.pointerId) {
+      if (!e.buttons) letGo()
+      else if (document.pointerLockElement !== canvas) gore.drag(...point(e))
+      return
+    }
     if (!drag && level === 'tree' && !stage.is2D) {
       const hit = tree.hover(...point(e), camera)
       canvas.style.cursor = hit ? 'pointer' : ''
@@ -1187,6 +1203,7 @@ async function start() {
   })
   const point = e => [(e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2]
   canvas.addEventListener('pointerup', e => {
+    if (grip === e.pointerId) return letGo()
     const d = drag; drag = null; if (!d || d.far > 6) return
     if (level === 'tree') {
       if (stage.is2D) {
@@ -1212,7 +1229,7 @@ async function start() {
       else if (d.button === 0) hit()
     }
   })
-  canvas.addEventListener('pointercancel', () => { drag = null })
+  canvas.addEventListener('pointercancel', () => { drag = null; letGo() })
   canvas.addEventListener('wheel', e => { e.preventDefault(); if (level === 'base') choose(block + Math.sign(e.deltaY)); else if (level === 'realm') realm.onWheel(e.deltaY); else { tree.eye.far = Math.max(3.5, Math.min(44, tree.eye.far * (1 + Math.sign(e.deltaY) * .12))) } }, {passive: false})
   const stick = $('stick'), knob = stick.firstChild, steer = e => { const r = stick.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const n = Math.max(1, Math.hypot(x, y)); x /= n; y /= n; player.move.x = x; player.move.z = -y; knob.style.translate = `${x * 34}px ${y * 34}px` }, rest = () => { player.move.x = player.move.z = 0; knob.style.translate = '' }
   stick.addEventListener('pointerdown', e => { stick.setPointerCapture(e.pointerId); steer(e) }); stick.addEventListener('pointermove', e => stick.hasPointerCapture(e.pointerId) && steer(e)); stick.addEventListener('pointerup', rest); stick.addEventListener('pointercancel', rest)

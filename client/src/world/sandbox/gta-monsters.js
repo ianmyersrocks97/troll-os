@@ -4,7 +4,8 @@
 // into the city. Each biome has its own people, beasts, monsters and one kaiju (SHA-256 verified GLBs from arena/monsters and arena/bodies).
 import {resolveFinishParams, applyAsciiKeyLight} from './myr5-shading.js'
 import {printBody} from './printed-body.js'
-import {GAIT, loadBody, stepBefore} from './still-body.js'
+import {loadBody} from './still-body.js'
+import {bindActor, poseMonster} from './actor-rig.js'
 import {tagAsciiMaterial} from '../../../../scaffold/interface/genesis/arena/realm-ascii-shader.mjs'
 
 export const WANTED_TIERS = Object.freeze([
@@ -79,7 +80,7 @@ export const poolFor = (tier, biome) => tier.kinds.flatMap(kind => Object.keys(M
  * Creates a natural multi-tone shaded 3D monster material (dorsal armor/crest, lighter front chest/underbelly,
  * sculpted crevice contrast, and luminous head/chest accents) instead of a flat single-color block.
  */
-export function createMonsterShadedMaterial(THREE, arch, uGait = {value: new THREE.Vector3()}, painted = false, lean = false) {
+export function createMonsterShadedMaterial(THREE, arch, painted = false, lean = false) {
   const f = resolveFinishParams(arch.finish)
   const mat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(arch.color),
@@ -90,7 +91,6 @@ export function createMonsterShadedMaterial(THREE, arch, uGait = {value: new THR
     envMapIntensity: f.envMapIntensity,
     vertexColors: painted,
   })
-  mat.userData.uGait = uGait
   const uBelly = {value: new THREE.Color(arch.underbelly || '#d8ccb8')}
   const uCrest = {value: new THREE.Color(arch.crest || '#262034')}
   const uEye = {value: new THREE.Color(arch.eye || '#00f5ff')}
@@ -98,10 +98,9 @@ export function createMonsterShadedMaterial(THREE, arch, uGait = {value: new THR
     s.uniforms.uBelly = uBelly
     s.uniforms.uCrest = uCrest
     s.uniforms.uEye = uEye
-    s.uniforms.uGait = uGait
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vMobPos,vMobNorm;uniform vec3 uGait;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMobPos=position;vMobNorm=normalize(normal);' + GAIT)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vMobPos,vMobNorm;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMobPos=position;vMobNorm=normalize(normal);')
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uBelly,uCrest,uEye;\nvarying vec3 vMobPos,vMobNorm;')
       .replace('#include <color_fragment>', /* glsl */`
@@ -204,15 +203,20 @@ export function createGtaMonsters({
   }
 
   function matOf(id) {
-    if (!matCache.has(id)) matCache.set(id, createMonsterShadedMaterial(THREE, MONSTER_ARCHETYPES[id] ?? MONSTER_ARCHETYPES.werewolf, undefined, false, lean))
+    if (!matCache.has(id)) matCache.set(id, createMonsterShadedMaterial(THREE, MONSTER_ARCHETYPES[id] ?? MONSTER_ARCHETYPES.werewolf, false, lean))
     return matCache.get(id)
   }
   /** Everybody of this biome drawn once, a speck, while the city loads: the first one to turn up in a fight no longer stops the picture. */
   function warm() {
     for (const id of Object.keys(MONSTER_ARCHETYPES)) if (MONSTER_ARCHETYPES[id].biome === biome && !geoCache.has(id)) loadMonsterGeo(id).then(geo => {
-      const speck = new THREE.Mesh(geo, matOf(id)); speck.scale.setScalar(1e-4); speck.castShadow = !lean; speck.frustumCulled = false
-      speck.onAfterRender = () => queueMicrotask(() => speck.removeFromParent()); group.add(speck)
+      const speck = bindActor(THREE,geo,matOf(id),id,legCount(id),bytesOf); speck.scale.setScalar(1e-4); speck.castShadow = !lean; speck.frustumCulled = false
+      speck.onAfterRender = () => queueMicrotask(() => { speck.removeFromParent(); speck.skeleton.dispose() }); group.add(speck)
     })
+  }
+
+  function legCount(id) {
+    const arch=MONSTER_ARCHETYPES[id]
+    return arch?.hover ? 0 : arch?.kind === 'beast' && !TWO_LEGGED.has(id) ? 4 : NO_LEGS.has(id) ? 0 : 2
   }
 
   function spawnOne(kindId, aroundPos) {
@@ -247,7 +251,7 @@ export function createGtaMonsters({
       phase: Math.random() * Math.PI * 2,
       attackT: 0,
       attackCd: 1.4 + Math.random() * 1.2,
-      gait: new THREE.Vector3(0, 0, arch.hover ? 0 : arch.kind === 'beast' && !TWO_LEGGED.has(kindId) ? 4 : NO_LEGS.has(kindId) ? 0 : 2),
+      gait: new THREE.Vector3(0, 0, legCount(kindId)),
       struck: false,
       dying: false,
       dieT: 0,
@@ -258,12 +262,11 @@ export function createGtaMonsters({
 
     loadMonsterGeo(kindId).then(geo => {
       if (m.removed) return
-      const mesh = new THREE.Mesh(geo, mat)
+      const mesh = bindActor(THREE,geo,mat,kindId,m.gait.z,bytesOf)
       mesh.castShadow = !lean
       mesh.receiveShadow = false
       mesh.frustumCulled = false
       mesh.userData.monsterId = m.uid
-      stepBefore(mesh, mat.userData.uGait, m.gait)
       root.add(mesh)
       m.mesh = mesh
     })
@@ -273,6 +276,7 @@ export function createGtaMonsters({
 
   function removeMonster(m) {
     m.removed = true
+    m.mesh?.skeleton.dispose()
     m.root.removeFromParent()
     const idx = active.indexOf(m)
     if (idx >= 0) active.splice(idx, 1)
@@ -449,9 +453,11 @@ export function createGtaMonsters({
 
       for (const m of [...active]) {
         m.phase += dt * (2.6 + m.arch.speed * 0.55)
+        m.recoil = Math.max(0,(m.recoil || 0)-dt*3.6)
         m.hurt = Math.max(0, m.hurt - dt * 3.2)
 
         if (m.dying) {
+          poseMonster(m,dt,playerPos)
           m.dieT += dt
           const k = m.fling ? Math.min(1, Math.max(0, .72 - m.dieT) * 4) : Math.max(0, 1 - m.dieT * 1.4)
           m.root.scale.setScalar(m.arch.height * k)
@@ -548,10 +554,12 @@ export function createGtaMonsters({
         }
 
         m.gait.x = m.phase; m.gait.y += (walking - m.gait.y) * Math.min(1, dt * 8)
+        poseMonster(m,dt,playerPos)
+        if (!aloft && m.mesh?.isSkinnedMesh) { leanPitch *= .23; swayRoll *= .3; bob = 0 }
         const hoverLift = m.arch.hover > 0 ? m.arch.hover + Math.sin(m.phase * 0.7) * 0.35 : 0
         const hurtShake = m.hurt > 0 ? Math.sin(m.phase * 9) * 0.16 * m.hurt : 0
         const sc = m.arch.height * m.grow
-        m.root.scale.set(sc * (1 + m.hurt * 0.08), sc * (1 - m.hurt * 0.06), sc * (1 + m.hurt * 0.08))
+        m.root.scale.setScalar(sc)
         m.root.position.set(m.x, m.y + hoverLift + bob, m.z)
         m.root.rotation.set(leanPitch - m.hurt * 0.25, m.yaw, swayRoll + hurtShake)
       }

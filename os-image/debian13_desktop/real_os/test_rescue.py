@@ -599,5 +599,44 @@ class Rescue(Folder):
             self.fail("opened")
 
 
+    def test_every_question_is_on_the_screen_and_not_in_the_log(self):
+        import pty
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import troll_safe as s; r = s.part('troll-rescue'); r.choose(['one'], 'Which?')\n"
+                "import re, inspect; assert len(re.findall(r'\\binput\\(\\)', inspect.getsource(r))) == 2 and not re.search(r'\\binput\\([^)]', inspect.getsource(r))")
+        screen, theirs = pty.openpty()
+        try:
+            p = subprocess.Popen([sys.executable, "-B", "-c", code, os.path.dirname(safe.__file__)], stdin=theirs, stdout=theirs, stderr=subprocess.PIPE)
+            os.write(screen, b"0\n")
+            log = p.communicate(timeout=30)[1].decode()
+            self.assertEqual((p.returncode, log), (0, ""))
+            self.assertIn("Type a number, then press Enter", os.read(screen, 4096).decode())
+        finally:
+            os.close(screen); os.close(theirs)
+
+    def test_the_command_line_shows_its_prompt_and_errors_and_ends_by_itself(self):
+        import pty
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import troll_safe as s; r = s.part('troll-rescue'); run = r.subprocess.run\n"
+                "r.state_of = lambda system: 'x'; r.with_passphrase = lambda *a: None; r.safe.run = lambda *a, **k: (0, '')\n"
+                "def short(argv, env, **k): assert env['TMOUT'] == '600'; return run(argv, env={**env, 'TMOUT': '2'}, **k)\n"
+                "r.subprocess.run = short; r.command_line(None)")
+        screen, theirs = pty.openpty()
+        p = None
+        try:
+            with tempfile.TemporaryDirectory() as home:
+                p = subprocess.Popen([sys.executable, "-B", "-c", code, os.path.dirname(safe.__file__)], stdin=theirs, stdout=theirs, stderr=subprocess.PIPE,
+                                     start_new_session=True, env={**os.environ, "HOME": home, "TERM": "dumb"})
+                os.write(screen, b"no-such-tool\n")
+                log = p.communicate(timeout=30)[1].decode()
+            shown = os.read(screen, 65536).decode()
+            self.assertEqual((p.returncode, log), (0, ""))
+            self.assertRegex(shown, r"[#$] ")
+            self.assertIn("command not found", shown)
+            self.assertIn("timed out waiting for input", shown)
+        finally:
+            if p and p.poll() is None:
+                os.killpg(p.pid, 9); p.wait()
+            os.close(screen); os.close(theirs)
+
+
 if __name__ == "__main__":
     unittest.main()

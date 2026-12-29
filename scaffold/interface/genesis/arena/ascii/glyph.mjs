@@ -5,19 +5,15 @@ vec3 normalOf(vec4 g) {
   return r>1e-8 ? g.xyz*inversesqrt(r) : vec3(0.,0.,1.);
 }
 `
-export const STRUCTURAL_GLYPH = /* glsl */`
-#ifdef STRUCTURAL_ASCII
+export const SYMBOL_INK = /* glsl */`
 #ifndef SUITE_INPUT
 uniform sampler2D surfaces;
 ${SURFACE_NORMAL}
 #endif
-uniform sampler2D coordinates,features;
-uniform sampler2D patterns, profiles, msdf, typeCases, cloudMap;
+uniform sampler2D msdf;
 uniform mat4 uInvProjection, uCameraWorld;
 uniform vec4 msdfBounds;
 uniform vec3 msdfShape;
-uniform bool cloudSemantics;
-uniform float uStructuralMix, uGlyphScale;
 
 // Hash integral surface cells. Neither frame number nor lighting participates.
 vec3 cellRand(vec2 xy,int row) {
@@ -28,6 +24,32 @@ vec3 cellRand(vec2 xy,int row) {
   v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y;
   return vec3(v>>8u)/16777216.;
 }
+
+float signedInk(int code,vec2 uv,vec2 footprint) {
+  if(code<=32 || any(greaterThan(abs(uv-.5),vec2(.5)))) return 0.;
+  int columns=int(msdfShape.x);
+  vec2 origin=vec2(code%columns,code/columns);
+  // Match the original press's 0.96-em width and common baseline.
+  vec2 crop=vec2(.65,.84);
+  vec2 st=origin+mix(msdfBounds.xy,msdfBounds.zw,(uv-.5)*crop+.485);
+  vec3 d=textureLod(msdf,st*msdfShape.y/vec2(textureSize(msdf,0)),0.).rgb;
+  // RGB median retains corners. Distances are in atlas texels, converted
+  // into screen pixels by the derivatives of the unwrapped surface.
+  float dist=max(min(d.r,d.g),min(max(d.r,d.g),d.b))-.5;
+  vec2 activeSize=(msdfBounds.zw-msdfBounds.xy)*msdfShape.y*crop;
+  vec2 rate=1./max(footprint*activeSize,vec2(.00001));
+  float px=max(1.,msdfShape.z*2.*rate.x*rate.y/(rate.x+rate.y));
+  return min(1.,1.48*clamp(dist*px+.56,0.,1.));
+}
+`
+export const STRUCTURAL_GLYPH = /* glsl */`
+${SYMBOL_INK}
+#ifdef STRUCTURAL_ASCII
+uniform sampler2D coordinates,features;
+uniform sampler2D patterns, profiles, typeCases, cloudMap;
+uniform bool cloudSemantics;
+uniform float uStructuralMix, uGlyphScale;
+
 int glyphPhase(int style, vec2 plane, vec3 n, float bend, float seed) {
   vec2 c = floor(plane);
   float x = c.x, y = c.y, stagger = mod(y,2.);
@@ -63,23 +85,6 @@ vec2 planar(vec3 w,vec3 n) {
   if(a.y>max(a.x,a.z)) return vec2(w.x,-sign(n.y)*w.z);
   return a.x>a.z ? vec2(-sign(n.x)*w.z,w.y) : vec2(sign(n.z)*w.x,w.y);
 }
-float signedInk(int code,vec2 uv,vec2 footprint) {
-  if(code<=32 || any(greaterThan(abs(uv-.5),vec2(.5)))) return 0.;
-  int columns=int(msdfShape.x);
-  vec2 origin=vec2(code%columns,code/columns);
-  // Match the original press's 0.96-em width and common baseline.
-  vec2 crop=vec2(.65,.84);
-  vec2 st=origin+mix(msdfBounds.xy,msdfBounds.zw,(uv-.5)*crop+.485);
-  vec3 d=textureLod(msdf,st*msdfShape.y/vec2(textureSize(msdf,0)),0.).rgb;
-  // RGB median retains corners. Distances are in atlas texels, converted
-  // into screen pixels by the derivatives of the unwrapped surface.
-  float dist=max(min(d.r,d.g),min(max(d.r,d.g),d.b))-.5;
-  vec2 activeSize=(msdfBounds.zw-msdfBounds.xy)*msdfShape.y*crop;
-  vec2 rate=1./max(footprint*activeSize,vec2(.00001));
-  float px=max(1.,msdfShape.z*2.*rate.x*rate.y/(rate.x+rate.y));
-  return min(1.,1.48*clamp(dist*px+.56,0.,1.));
-}
-
 // The 3x3 operator uses signed view normals and relative linear depth. The
 // derivative of the center's tangent plane cancels smooth receding floors.
 vec4 edgeTap(vec2 uv,vec2 delta,float z,vec3 n) {

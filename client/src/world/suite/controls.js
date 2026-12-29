@@ -66,8 +66,9 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
         <div class="settings tuning" data-tuning="ascii">
           <h3>ASCII tuning</h3>
           <label>Type size <input type="range" data-setting="cell" min="5" max="9"><output></output></label>
+          <label class="switch"><input type="checkbox" data-setting="fineSymbols"><span>Fine symbols</span><i></i></label>
           <label>Material pattern mix <input type="range" data-setting="structuralMix" min="0" max="1" step=".05"><output></output></label>
-          <p class="field-note">Blend the original engraving and six Symbols families with each material’s stroke pattern.</p>
+          <p class="field-note">At zero, use fine strokes or uncheck for the classic grid. Raising the mix switches to surface patterns.</p>
         </div>
         <details class="settings material-tuning" data-material-tuning>
           <summary>Material overrides <span data-override-count></span></summary>
@@ -111,14 +112,22 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
         <div class="guide" data-for="spells">Raise index, middle and ring to summon. Pinch thumb to index or middle to charge, then flick open to fire.</div>
         ${gore?`<details class="settings material-tuning gore-lab" data-gore-panel>
           <summary>Gore physics <span data-gore-status role="status">Off</span></summary>
-          <p class="field-note">Aim and press C to punch or E to slice. For crew, use Slice below. With Track hand on, pinch and pull. Only the dummy relays HIVE impacts.</p>
+          <p class="field-note">Aim and press C to punch or E to slice. Turn on Grab, then hold a limb and pull, or drag across the floor. Carve works on the dummy and the block beside it. For crew, use Slice below. With Track hand on, pinch and pull. Only the dummy relays HIVE impacts.</p>
           <button type="button" data-gore="actors" aria-pressed="false">Monsters &amp; NPCs</button>
           <div class="material-actions">
             <button type="button" data-gore="spawn">Spawn dummy</button>
             <button type="button" data-gore="off" disabled>Clear &amp; stop</button>
           </div>
           <div class="gore-actions" hidden>
-            ${[['slice','Slice'],['tear','Tear'],['gib','Fracture'],['carve','Carve'],['splatter','Splatter']].map(([key,name])=>`<button type="button" data-gore="${key}">${name}</button>`).join('')}
+            ${[['grab','Grab'],['slice','Slice'],['tear','Tear'],['gib','Fracture'],['carve','Carve'],['splatter','Splatter']].map(([key,name])=>`<button type="button" data-gore="${key}">${name}</button>`).join('')}
+          </div>
+          <div data-haunt-panel hidden>
+            <strong>Pair with HAUNT</strong> <span role="status" data-haunt-status></span>
+            <p class="field-note">Start Case File on this PC. Use its console code to share dummy impacts during a live round.</p>
+            <div class="material-actions">
+              <input type="password" data-haunt-code autocomplete="off" maxlength="128" aria-label="HAUNT pairing code" placeholder="Pairing code" style="min-width:0;width:100%">
+              <button type="button" data-haunt-pair>Pair</button>
+            </div>
           </div>
         </details>`:''}
         <div class="foot"><button type="button" data-action="reset">All off</button><span>${suite.state.lean?'Mobile detail':'Full detail'}</span></div>
@@ -186,6 +195,11 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     if(!gore)return
     const st=gore.status, spawn=el('[data-gore=spawn]')
     const actors=el('[data-gore=actors]')
+    el('[data-haunt-panel]').hidden=!st.active || !!st.actors || st.busy
+    el('[data-haunt-code]').hidden=!!st.paired
+    if (!st.active || st.actors) el('[data-haunt-code]').value=''
+    el('[data-haunt-pair]').textContent=st.paired?'Disconnect':'Pair'
+    el('[data-haunt-status]').textContent=st.pairLabel || ''
     actors.disabled=st.busy
     actors.setAttribute('aria-pressed',String(!!st.actors))
     actors.textContent=st.actors?'Monsters & NPCs · On':'Monsters & NPCs'
@@ -194,6 +208,7 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     el('[data-gore=off]').disabled=!st.active && !st.busy
     const actions=el('.gore-actions'), reveal=actions.hidden && st.active && !st.busy
     actions.hidden=!st.active || st.busy
+    el('[data-gore=grab]').setAttribute('aria-pressed',String(!!st.grabbing))
     // Activation adds two rows below the spawn button. Keep those new
     // controls in view without moving the panel on later impacts.
     if(reveal && !panel.hidden && el('[data-gore-panel]').open) {
@@ -216,6 +231,7 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     materialTuning.hidden=!ascii
     for(const b of all('[data-setting]')) {
       const k=b.dataset.setting
+      if(k==='fineSymbols') b.disabled=st.structuralMix>0
       const value=k==='piece' ? st.wizard?.piece : st[k] ?? pixelDefaults[k]
       if(b.type==='checkbox') b.checked=!!value
       else if(value!=null) b.value=value
@@ -320,7 +336,12 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     const b=e.target.closest('[data-action]')
     const mode=e.target.closest('[data-mode]')
     const fx=e.target.closest('[data-gore]')
-    if(fx && gore) {e.preventDefault();gore.action(fx.dataset.gore)}
+    if (e.target.closest('[data-haunt-pair]') && gore) {
+      const input=el('[data-haunt-code]'), code=input.value.trim()
+      input.value=''
+      gore.pair(code)
+    }
+    else if(fx && gore) {e.preventDefault();gore.action(fx.dataset.gore)}
     else if(b) { e.preventDefault();run(b.dataset.action) }
     else if(mode) configure({mode:mode.dataset.mode})
     e.stopPropagation()
