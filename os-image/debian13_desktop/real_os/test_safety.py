@@ -1212,7 +1212,7 @@ sys.exit(it.main(sys.argv[1:]))"""
 
     def test_stop_ends_a_paused_copy_and_nothing_goes_on_after_the_clear(self):
         self.steps(100000); got, beat = [], self.dir / "beat"
-        t = threading.Thread(target=self.look, args=(got,)); t.start()
+        t = threading.Thread(target=self.look, args=(got,), daemon=True); t.start()
         self.assertTrue(self.until(beat.exists)); time.sleep(0.2); pid = int(beat.read_text())
         os.kill(pid, 19)                                                  # paused in the middle of the copy
         self.assertTrue(self.stop.state()["ai_running"])

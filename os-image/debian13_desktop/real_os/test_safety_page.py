@@ -77,7 +77,7 @@ class Words(unittest.TestCase):
 
     def test_what_stop_leaves_running_is_said(self):
         for s, title in ((GOOD, "STOP"), ({**GOOD, "stopped": True}, "STOP is on")):
-            for words in ("apps you opened yourself", "OBS", "spare system", "App installs and the camera check for STOP themselves"):
+            for words in ("apps you opened yourself", "OBS", "spare system", "App installs, copies from Windows and the camera check for STOP themselves"):
                 self.assertIn(words, page(s)[title][0])
 
     def test_no_old_key_is_promised_once_a_new_one_is_confirmed(self):

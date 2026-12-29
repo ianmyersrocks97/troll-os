@@ -30,7 +30,7 @@ def day(at):
 
 # What STOP leaves alone on purpose, and what nobody outside ends for it.
 LEAVES = ("STOP leaves these running on purpose: the apps you opened yourself, OBS, and the copy of Troll OS to the spare system. "
-          "App installs and the camera check for STOP themselves, so they end a moment later, and only while the desktop answers.")
+          "App installs, copies from Windows and the camera check for STOP themselves, so they end a moment later, and only while the desktop answers.")
 
 
 def stop_text(s):
