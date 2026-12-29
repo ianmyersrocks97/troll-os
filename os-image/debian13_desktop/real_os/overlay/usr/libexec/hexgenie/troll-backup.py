@@ -6,8 +6,8 @@
   troll-backup.py drives    which drives could be used, as JSON
   troll-backup.py setup UUID [FOLDER --yes-windows]    make the backup there. Prints the recovery key, once
   troll-backup.py newkey    one more recovery key. The old one works until the new one is confirmed
-  troll-backup.py confirm [--new]    a recovery key somebody typed from paper, on standard input: it stays, all others end.
-                            No backup is made before the first one is confirmed. --new: only the newest key counts
+  troll-backup.py confirm [--new] [--gen=ID]    a recovery key somebody typed from paper, on standard input: it stays, all others end.
+                            No backup is made before the first one is confirmed. --new: only the newest key counts. --gen: only for this request
 The way back to an empty new installation is in troll-rescue.py, which uses restore() below.
 
 restic does the storing. Its data is always encrypted. This PC opens it with a key of its own (backup/key, root only), and
@@ -169,22 +169,22 @@ class Store:
 
     @contextlib.contextmanager
     def secret(self, text):
-        fd, name = tempfile.mkstemp(dir=self.work)          # 0600
+        """A file in memory that has no name anywhere. Only the program it is handed to can open it, and no cut leaves it behind."""
+        fd = os.memfd_create("key")
         try:
-            with open(fd, "w") as f:
-                f.write(text)
-            yield name
+            os.write(fd, text.encode())
+            yield fd
         finally:
-            os.unlink(name)
+            os.close(fd)
 
-    def run(self, *args, ok=(0,), watch=None):
-        """What restic printed. watch() is asked every two seconds: "pause", "go", or the reason to end."""
+    def run(self, *args, ok=(0,), watch=None, hand=()):
+        """What restic printed. watch() is asked every two seconds: "pause", "go", or the reason to end. hand: more open secrets."""
         why, paused = None, False
         with self.secret(self.key) as key, tempfile.TemporaryFile(dir=self.work) as out:
-            env = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "HOME": str(self.work), "RESTIC_REPOSITORY": self.repo, "RESTIC_PASSWORD_FILE": key,
+            env = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "HOME": str(self.work), "RESTIC_REPOSITORY": self.repo, "RESTIC_PASSWORD_FILE": f"/proc/self/fd/{key}",
                    "RESTIC_CACHE_DIR": str(self.work / "cache"), "RESTIC_PROGRESS_FPS": "0.2", "GOMAXPROCS": "2", "TMPDIR": str(self.work)}
             try:
-                p = subprocess.Popen([self.restic, *map(str, args)], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env=env)
+                p = subprocess.Popen([self.restic, *map(str, args)], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env=env, pass_fds=(key, *hand))
             except OSError:
                 raise Trouble("The backup program is missing.") from None
             try:
@@ -230,13 +230,17 @@ class Store:
         """{id: True for the one that is open now}"""
         return {r["id"]: r.get("current") is True for r in self.rows("--no-lock", "key", "list") if r.get("userName") == "recovery"}
 
-    def new_recovery_key(self):
+    def made_for(self, gen):
+        """The recovery keys of one request, also when it was cut before their ids were written down."""
+        return [r["id"] for r in self.rows("--no-lock", "key", "list") if r.get("userName") == "recovery" and r.get("hostName") == "troll-" + gen]
+
+    def new_recovery_key(self, gen):
         """(a key for paper, its id). It is tried here, it is kept nowhere, and every older one goes on working."""
-        paper, old = new_recovery_key(), self.paper_keys()
+        paper = new_recovery_key()
         with self.secret(typed_key(paper)) as f:
-            self.run("key", "add", "--new-password-file", f, "--user", "recovery", "--host", "troll")
-        new = self.paper_keys().keys() - old.keys()
-        if len(new) != 1 or list(new) != [i for i, now in Store(self.repo, typed_key(paper), self.work, self.restic).paper_keys().items() if now]:
+            self.run("key", "add", "--new-password-file", f"/proc/self/fd/{f}", "--user", "recovery", "--host", "troll-" + gen, hand=(f,))
+        new = self.made_for(gen)
+        if len(new) != 1 or new != [i for i, now in Store(self.repo, typed_key(paper), self.work, self.restic).paper_keys().items() if now]:
             raise Trouble("The new recovery key could not be checked. Nothing else was changed.")
         return paper, *new
 
@@ -334,38 +338,63 @@ class Backup:
         return safe.load(self.own / "config.json")
 
     def recovery(self, **new):
-        """What is known about the key on paper. confirmed: somebody typed one from paper. waiting: a newer one was asked for
-        and that is not finished. new: its id, once it exists."""
+        """What is known about the key on paper. Only read or changed by whoever has the lock (main).
+        confirmed: somebody typed one from paper. waiting: a newer one was asked for and that is not finished.
+        gen: which request that was, so an answer from paper counts for this one only. new: its id, once it exists.
+        old: the ids there were before it. keep: this id was typed from paper, and the ones in retire are being removed."""
         config = self.config()
-        row = {"confirmed": False, "waiting": True, "new": None, **(config.get("recovery") or {}), **new}
+        row = {"confirmed": False, "waiting": True, "gen": "", "new": None, "old": None, "keep": None, "retire": [], **(config.get("recovery") or {}), **new}
         if new:
             safe.save(self.own / "config.json", {**config, "recovery": row}, 0o600)
         return row
 
     def new_key(self, repo):
-        self.recovery(waiting=True, new=None)             # first the note, so a cut from here on is never called finished
-        paper, new = self.store(repo).new_recovery_key()
+        if self.recovery()["keep"]:
+            self.retire(repo)
+        store, gen = self.store(repo), secrets.token_hex(8)
+        self.recovery(waiting=True, new=None, gen=gen, old=sorted(store.paper_keys()))      # first the note, so a cut from here on is never called finished
+        paper, new = store.new_recovery_key(gen)
         self.recovery(new=new)
         return paper
 
-    def confirm(self, repo, typed, new=False):
-        """The key from paper stays and all others end, in this order: tried, written down, and only then the others.
-        True: it is the newest one."""
-        key = typed_key(typed)
+    def confirm(self, repo, typed, new=False, gen=None):
+        """The key from paper stays and the ones it replaces end, in this order: tried, written down, and only then the others.
+        True: it is the newest one. gen: the request the person had on the screen."""
+        key, was = typed_key(typed), self.recovery()
+        if gen is not None and gen != was["gen"]:
+            raise Trouble("Your backup or its recovery key was changed in the meantime. Nothing was done with this key. Open Safety again and look there.")
         if len(key) != 30:
             raise Trouble("That is not the whole key. It has 30 letters and numbers.")
-        keys, was = Store(repo, key, self.own / "work", self.restic).paper_keys(), self.recovery()
+        store = self.store(repo)
+        keys = Store(repo, key, self.own / "work", self.restic).paper_keys()
         mine = next((i for i, now in keys.items() if now), None)
-        if mine is None:
-            raise Trouble("That is not a recovery key.")
+        if mine is None or keys.keys() != store.paper_keys().keys():          # this PC's own key opens the same backup
+            raise Trouble("That is not a recovery key of this backup.")
+        if was["keep"] and mine != was["keep"]:
+            raise Trouble("That is an older key, and it is being removed. The newer key that you confirmed is the one to keep.")
         if new and was["waiting"] and mine != was["new"]:
             raise Trouble("That is an earlier key, not the new one. Both still work. Type the new one.")
-        self.recovery(confirmed=True, waiting=True, new=mine)
-        store = self.store(repo)
-        for other in keys.keys() - {mine}:
-            store.run("key", "remove", other)
-        self.recovery(waiting=False, new=None)
+        if not was["keep"]:                                                  # old is None in a note from an older version
+            others = {*(keys if was["old"] is None else was["old"]), was["new"], *(store.made_for(was["gen"]) if was["gen"] else ())}
+            self.recovery(confirmed=True, waiting=True, keep=mine, retire=sorted(others - {mine, None}))
+        try:
+            self.retire(repo)
+        except Trouble as exc:                                               # confirmed is confirmed. The rest is done with the next backup
+            print("older keys were not removed yet:", exc, file=sys.stderr, flush=True)
         return was["new"] in (None, mine)
+
+    def retire(self, repo):
+        """Removes the ids that were written down when their successor was typed from paper, and nothing else."""
+        row, store = self.recovery(), self.store(repo)
+        there = store.paper_keys()
+        if row["keep"] not in there:
+            raise Trouble("The recovery key that you confirmed is no longer in this backup. Make a new recovery key.")
+        for other in row["retire"]:
+            if other in there:
+                store.run("key", "remove", other)
+        if set(row["retire"]) & store.paper_keys().keys():
+            raise Trouble("An older recovery key could not be removed yet.")
+        self.recovery(waiting=False, new=None, old=[row["keep"]], keep=None, retire=[])
 
     def store(self, repo):
         try:
@@ -383,12 +412,13 @@ class Backup:
         os.mkdir(repo, 0o700)
         store = Store(repo, secrets.token_hex(32), self.own / "work", self.restic)
         store.run("init")
-        paper, new = store.new_recovery_key()
+        gen = secrets.token_hex(8)
+        paper, new = store.new_recovery_key(gen)
         # The key for the new place gets a name of its own, so a cut leaves either all of the old backup or all of the new one.
         key = "key-" + secrets.token_hex(4)
-        safe.troll_owner.write(self.own / key, store.key); os.chmod(self.own / key, 0o600)
+        safe.troll_owner.write(self.own / key, store.key, 0o600)
         safe.save(self.own / "config.json", {**config, "name": os.path.join(config.get("folder", ""), name), "key": key,
-                                             "recovery": {"confirmed": False, "waiting": True, "new": new}}, 0o600)
+                                             "recovery": {"confirmed": False, "waiting": True, "new": new, "old": [], "gen": gen}}, 0o600)
         for old in self.own.glob("key*"):
             if old.name != key:
                 old.unlink()
@@ -503,6 +533,11 @@ class Backup:
                 repo = os.path.join(RUN, "drive", config["name"])
                 if not os.path.isdir(repo):
                     raise Trouble("The backup folder is no longer on that drive.")
+                if self.recovery()["keep"]:                               # confirmed, but the older ones were not all removed
+                    try:
+                        self.retire(repo)
+                    except Trouble as exc:                            # the backup itself does not wait for that
+                        print("older keys were not removed yet:", exc, flush=True)
                 for job in jobs:
                     self.back_up(repo) if job == "backup" else self.test(repo)
             row = self.status()
@@ -697,47 +732,70 @@ def pick(uuid, folder, windows_yes):
         return Backup().create(place, {"uuid": uuid, "folder": "/".join(parts), "drive": found["name"]})
 
 
+BUSY = "Something else is being done with your backup right now. Wait until that is finished, then try again."
+
+
 def main(argv):
+    """Everything but looking at the drives is done under one lock, taken before the settings are read and held to the very end,
+    so what was read still holds when it is used."""
     os.umask(0o077)
-    word, b = argv[0] if argv else "", Backup()
+    word = argv[0] if argv else ""
+    if word not in ("due", "now", "drives", "setup", "newkey", "confirm"):
+        print(__doc__)
+        return 2
     try:
-        if word in ("due", "now"):
-            if not b.config():
-                raise Trouble("Backups are not set up yet.")
-            if not b.recovery()["confirmed"]:
-                if word == "due":
-                    safe.notice("backup", "Backups wait for you", "Nothing is backed up yet. Confirm your recovery key in Trollie, under Safety.")
-                    return 0
-                raise Trouble("First confirm that you have the recovery key on paper.")
-            asked = b.own / "now"                              # the person pressed the button (troll-safety.py)
-            if word == "due" and asked.exists():
-                asked.unlink()
-                word = "now"
-            jobs = ["backup"] if word == "now" else b.due()
-            if not jobs or word == "due" and safe.busy():     # the timer comes back in an hour
-                return 0
-            private_mounts()
-            return 0 if b.attempt(jobs) else 1
-        private_mounts()
         if word == "drives":
-            row = {"drives": drives(lsblk(), has_windows)}
-        elif word == "setup" and len(argv) > 1:
-            row = {"recovery_key": pick(argv[1], argv[2] if len(argv) > 2 else "", "--yes-windows" in argv[3:])}
-        elif word in ("newkey", "confirm"):
-            typed, config = sys.stdin.readline(200) if word == "confirm" else "", b.config()
-            with mounted(config.get("uuid", ""), RUN + "/drive"):
-                repo = os.path.join(RUN, "drive", config["name"])
-                row = {"recovery_key": b.new_key(repo)} if word == "newkey" else {"newest": b.confirm(repo, typed, "--new" in argv)}
-            if word == "confirm":
-                safe.notice("backup")
-        else:
-            print(__doc__)
-            return 2
-        print(json.dumps({"ok": True, **row}))
-        return 0
+            private_mounts()
+            print(json.dumps({"ok": True, "drives": drives(lsblk(), has_windows)}))
+            return 0
+        typed = sys.stdin.readline(200) if word == "confirm" else ""
+        with safe.only_one("backup", 0 if word == "due" else 30):
+            return locked(word, argv, typed)
+    except safe.InUse:
+        if word == "due":                                      # the timer comes back in an hour
+            return 0
+        print(json.dumps({"ok": False, "why": BUSY}))
     except (Trouble, OSError, ValueError, KeyError) as exc:
         print(json.dumps({"ok": False, "why": str(exc) if isinstance(exc, Trouble) else f"The backup stopped with an error ({type(exc).__name__})."}))
-        return 1
+    return 1
+
+
+def locked(word, argv, typed):
+    b = Backup()
+    if word in ("due", "now"):
+        if not b.config():
+            raise Trouble("Backups are not set up yet.")
+        if not b.recovery()["confirmed"]:
+            if word == "due":
+                safe.notice("backup", "Backups wait for you", "Nothing is backed up yet. Confirm your recovery key in Trollie, under Safety.")
+                return 0
+            raise Trouble("First confirm that you have the recovery key on paper.")
+        asked = b.own / "now"                                  # the person pressed the button (troll-safety.py)
+        if word == "due" and asked.exists():
+            asked.unlink()
+            word = "now"
+        jobs = ["backup"] if word == "now" else b.due()
+        if not jobs or word == "due" and safe.busy():         # the timer comes back in an hour
+            return 0
+        private_mounts()
+        return 0 if b.attempt(jobs) else 1
+    private_mounts()
+    if word == "setup":
+        if len(argv) < 2:
+            raise Trouble("That is not a drive.")
+        row = {"recovery_key": pick(argv[1], argv[2] if len(argv) > 2 else "", "--yes-windows" in argv[3:])}
+    else:
+        config = b.config()
+        with mounted(config.get("uuid", ""), RUN + "/drive"):
+            repo = os.path.join(RUN, "drive", config["name"])
+            if word == "newkey":
+                row = {"recovery_key": b.new_key(repo)}
+            else:
+                gen = next((a.partition("=")[2] for a in argv if a.startswith("--gen=")), None)
+                row = {"newest": b.confirm(repo, typed, "--new" in argv, gen), "removing": bool(b.recovery()["keep"])}
+                safe.notice("backup")
+    print(json.dumps({"ok": True, **row, "gen": b.recovery()["gen"]}))
+    return 0
 
 
 if __name__ == "__main__":

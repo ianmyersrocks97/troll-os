@@ -7,11 +7,15 @@
           Then everything in troll-ai.slice ends at once (downloads, models, backups, updates, remote help), and the core is
           told to stop its jobs. A core that does not confirm that within seconds is ended and started again.
           "durable" in the answer: both marks are on the drive. One that could not be written is tried again and again.
-  permit ID   only from troll-safety.py, right after the owner typed their password. It is for the STOP with this ID, once, for a
-          minute, and it ends when that program hangs up, when the screen is locked, and with the next STOP. While it lasts the
+          "ended": what was running in the slice when this word came is gone. Whoever asked counts on nothing less.
+  permit ID SESSION   only from troll-safety.py, right after the owner typed their password in that login session. It is for the
+          STOP with this ID, once, for a minute, and it ends when that program hangs up, when the screen is locked, when another
+          session comes to the front, and with the next STOP. While it lasts the
           core may take its own mark away. If the mark goes away without it, it is put back: the core cannot free itself.
           The safe screen has nobody to ask, so STOP stays on there. It never keeps anybody from logging in as usual.
   state   what is going on, for the tests and the Safety page.
+
+When this service is missing or hangs, troll-stop-fallback.sh ends the slice as soon as one of the marks is there.
 
 Nothing else is ever ended here: the person's own apps and OBS are not in the slice."""
 import errno
@@ -21,6 +25,7 @@ import os
 import pwd
 import select
 import socket
+import subprocess
 import sys
 import time
 
@@ -31,7 +36,7 @@ import troll_owner
 SLICE = "/sys/fs/cgroup/troll.slice/troll-ai.slice"
 CORE = "hexgenie-coordinator.service"
 CORE_GROUP = "/sys/fs/cgroup/system.slice/" + CORE
-CLEAR_SECONDS, ROOT = 60, 0
+CLEAR_SECONDS, TELL_SECONDS, ROOT = 60, 5, 0
 MAX_LINES = 16
 
 
@@ -40,8 +45,10 @@ def alive(group):
     try:
         with open(group + "/cgroup.events") as f:
             return "populated 1" in f.read()
-    except OSError:
+    except FileNotFoundError:
         return False
+    except OSError:                              # not known is not gone
+        return True
 
 
 def kill(group):
@@ -64,22 +71,20 @@ class Pc:
     def ai_alive(self):
         return alive(SLICE)
 
-    def stop_core(self):
-        """"stopped" when the core itself confirmed it, otherwise it was ended the hard way."""
-        try:
-            if safe.core("POST", "/api/stop", b"{}", timeout=3)[0] == 200:
-                return "stopped"
-        except (OSError, ValueError):
-            pass
+    def tell_core(self):
+        """In a program of its own, because the core asks this service in turn, and that question must be answered meanwhile."""
+        return subprocess.Popen([os.path.abspath(__file__), "tell-core"], stdin=subprocess.DEVNULL)
+
+    def restart_core(self):
         kill(CORE_GROUP)
         safe.run("systemctl", "restart", "--no-block", CORE, timeout=5)
-        return "restarted"
 
     def start_ai(self):
         safe.run("systemctl", "start", "--no-block", "troll-ai.target", timeout=5)
 
-    def owner_here(self):
-        return safe.at_the_screen(safe.seat(), safe.owner_uid())
+    def owner_here(self, session):
+        row = safe.seat()
+        return bool(session) and row.get("Id") == session and safe.at_the_screen(row, safe.owner_uid())
 
     def mark_core(self, only_if_missing=False):
         """As the core's own account, exactly like hardware-stop.sh: the folder belongs to the core, so root writes nothing there."""
@@ -125,7 +130,8 @@ def sync(folder):
 class Stop:
     def __init__(self, pc, latch=safe.LATCH, core_latch=safe.CORE_LATCH, pending=safe.CORE_PENDING, clock=time.monotonic):
         self.pc, self.latch, self.core_latch, self.pending, self.clock = pc, latch, core_latch, pending, clock
-        self.may_clear, self.holder, self.last, self.id = 0, None, None, os.urandom(8).hex()
+        self.may_clear, self.holder, self.session, self.last, self.id = 0, None, None, None, os.urandom(8).hex()
+        self.telling = None                      # (the program that is telling the core, until when)
 
     def mark(self, only_if_missing=False):
         """Both marks. Returns what did not work."""
@@ -142,8 +148,35 @@ class Stop:
         self.id = os.urandom(8).hex()            # an older yes was not for this STOP
         problems = self.mark(only_if_missing=not tell_core)
         self.pc.end_ai()
-        core = self.pc.stop_core() if tell_core else "stopped"
-        self.last = {"by": by, "core": core, "problems": problems}
+        self.last = {"by": by, "core": "stopped", "problems": problems}
+        if self.telling or tell_core:            # one word at a time is enough: nothing can clear STOP before it was answered
+            self.last["core"] = "asked"
+        if tell_core and not self.telling:
+            try:
+                self.telling = self.pc.tell_core(), self.clock() + TELL_SECONDS
+            except OSError:
+                self.pc.restart_core()
+                self.last["core"] = "restarted"
+        for _ in range(20):                      # the kernel needs a moment
+            if not self.pc.ai_alive():
+                break
+            time.sleep(0.05)
+        safe.tell("HX_TROLL_STOP:" + json.dumps(self.last))
+
+    def told(self):
+        """Looks after the word to the core. A core that did not confirm it in time is ended the hard way."""
+        if not self.telling:
+            return
+        child, end = self.telling
+        code = child.poll()
+        if code is None and self.clock() < end:
+            return
+        if code is None:
+            child.kill(); child.wait()
+        self.telling = None
+        if code != 0:
+            self.pc.restart_core()
+        self.last = {**(self.last or {"by": "?", "problems": []}), "core": "restarted" if code != 0 else "stopped"}
         safe.tell("HX_TROLL_STOP:" + json.dumps(self.last))
 
     def _write(self):
@@ -153,15 +186,15 @@ class Stop:
             os.close(os.open(self.latch, os.O_WRONLY | os.O_CREAT, 0o644))   # full drive: the name alone is enough
             sync(self.latch.parent)
 
-    def permit(self, which, line=None):
-        if which != self.id or self.unwritten():
+    def permit(self, which, session, line=None):
+        if which != self.id or not self.state()["complete"] or not self.pc.owner_here(session):
             return False
         self.revoke()
-        self.may_clear, self.holder = self.clock() + CLEAR_SECONDS, line
+        self.may_clear, self.holder, self.session = self.clock() + CLEAR_SECONDS, line, session
         return True
 
     def revoke(self, word=b""):
-        self.may_clear, line, self.holder = 0, self.holder, None
+        self.may_clear, line, self.holder, self.session = 0, self.holder, None, None
         if line:
             try:
                 line.sendall(word)
@@ -173,6 +206,7 @@ class Stop:
         return self.last["problems"] if self.last else []
 
     def tick(self):
+        self.told()
         if self.unwritten():                 # it counts already, but a power cut could undo it: try again
             self.last["problems"] = self.mark(only_if_missing=True)
             if self.pc.ai_alive():
@@ -189,7 +223,7 @@ class Stop:
         elif mine and not cores:
             if self.may_clear and pending:
                 pass                         # the core is still putting its own things in order
-            elif self.may_clear and self.pc.owner_here():
+            elif self.may_clear and self.pc.owner_here(self.session):
                 os.unlink(self.latch); sync(self.latch.parent)
                 self.last = None
                 self.revoke(b"cleared\n")
@@ -204,7 +238,9 @@ class Stop:
     def state(self):
         marks = [os.path.lexists(self.latch), os.path.lexists(self.core_latch)]
         on = any(marks) or bool(self.unwritten()) or os.path.lexists(self.pending)
-        return {"stopped": on, "complete": all(marks) and not self.unwritten(), "id": self.id, "ai_running": self.pc.ai_alive(), "last": self.last}
+        running = self.pc.ai_alive()
+        return {"stopped": on, "complete": all(marks) and not self.unwritten() and not self.telling and not running, "id": self.id,
+                "ai_running": running, "last": self.last}
 
 
 def may(word, peer, keys, core):
@@ -218,7 +254,7 @@ def serve(server, stop, keys, core, once=False):
     """Many callers at a time and none may hold up another: a line that says nothing for two seconds is closed."""
     lines = {}
     while True:
-        ready, _, _ = select.select([server, *lines, *([stop.holder] if stop.holder else [])], [], [], 1)
+        ready, _, _ = select.select([server, *lines, *([stop.holder] if stop.holder else [])], [], [], 0.1 if stop.telling else 1)
         for s in ready:
             if s is stop.holder:             # hung up: the screen was locked, or the window is closed
                 stop.revoke()
@@ -261,9 +297,10 @@ def answer(line, word, stop, keys, core):
     uid = safe.struct.unpack("3i", line.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))[1]
     if word == "stop" and uid in (ROOT, keys, core):
         stop.press({keys: "keys", core: "core"}.get(uid, "root"), tell_core=uid != core)
-        reply = {"ok": True, "durable": not stop.unwritten()}
+        reply = {"ok": True, "durable": not stop.unwritten(), "ended": not stop.pc.ai_alive()}
     elif word.startswith("permit ") and uid == ROOT:
-        reply = {"ok": stop.permit(word[7:], line)}
+        which, _, session = word[7:].partition(" ")
+        reply = {"ok": stop.permit(which, session, line)}
     else:
         try:
             peer = safe.Peer(line)
@@ -291,7 +328,17 @@ def notify(text):
                 pass
 
 
+def tell_core():
+    """0: the core itself confirmed that it stopped."""
+    try:
+        return 0 if safe.core("POST", "/api/stop", b"{}", timeout=3)[0] == 200 else 1
+    except (OSError, ValueError):
+        return 1
+
+
 def main():
+    if sys.argv[1:] == ["tell-core"]:
+        sys.exit(tell_core())
     server, stop = socket.socket(fileno=3), Stop(Pc())
     stop.tick()                              # what a crash or a power cut left half done, before anything that waits for this service
     notify("READY=1")

@@ -1,5 +1,7 @@
 """What the safety services share: who is asking, who is at the screen, small files that survive a power cut, plain facts.
 Runs as root. Everything another account can write is read as data, with a limit, and never followed as a link."""
+import contextlib
+import fcntl
 import importlib.util
 import json
 import os
@@ -21,6 +23,9 @@ STATE = troll_owner.HOME                       # /var/lib/troll-os: root writes,
 LATCH = STATE / "STOP"                         # troll-ai.slice refuses to start while this exists
 CORE_LATCH = Path("/var/lib/hexgenie/STOP")    # the AI core's own durable mark (scaffold/coordinator/native_stop.py)
 CORE_PENDING = Path("/var/lib/hexgenie/coordinator/stop_pending.json")   # there while the core is in the middle of a STOP
+CORE_NOW = Path("/run/hexgenie/STOP")          # the core could not write its mark on the drive (native_stop.py)
+KEYS_NOW = Path("/run/troll-stop-keys/STOP")   # the STOP keys got no answer from the STOP service (troll-stop-keys.py)
+MARKS = (LATCH, CORE_LATCH, CORE_PENDING, CORE_NOW, KEYS_NOW)     # any one of them: STOP is on. Also in troll_apps.py, the units and kiosk_contract.py
 EVENTS = STATE / "events.jsonl"
 EVENTS_MAX = 256 << 10
 SO_PEERPIDFD = 77
@@ -58,8 +63,33 @@ def tell(line):
 def save(path, row, mode=0o644):
     path = Path(path)
     path.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
-    troll_owner.write(path, json.dumps(row, sort_keys=True))
-    os.chmod(path, mode)
+    troll_owner.write(path, json.dumps(row, sort_keys=True), mode)
+
+
+class InUse(Exception):
+    """Another job here has it."""
+
+
+LOCKS = Path("/run/troll-safety/locks")        # root only. A lock matters for as long as its program lives, so /run is enough
+
+
+@contextlib.contextmanager
+def only_one(name, wait=30):
+    """One job at a time, whichever program it is in. The kernel lets go when that program ends, however it ends."""
+    LOCKS.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd, end = os.open(LOCKS / name, os.O_RDWR | os.O_CREAT, 0o600), time.monotonic() + wait
+    try:
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= end:
+                    raise InUse(name) from None
+                time.sleep(0.1)
+        yield
+    finally:
+        os.close(fd)
 
 
 def load(path, limit=1 << 20):
@@ -79,16 +109,16 @@ def note(kind, about, home=None, **facts):
     for v in (kind, about, *facts.values()):
         if not isinstance(v, (int, float)) and not re.fullmatch(r"[A-Za-z0-9._:@ -]{0,80}", str(v)):
             raise ValueError("not a fact")
+    if os.path.exists(path) and path.stat().st_size > EVENTS_MAX:      # ponytail: a line that comes at this very moment is lost
+        troll_owner.write(path, path.read_bytes()[-EVENTS_MAX // 2:].partition(b"\n")[2].decode("utf-8", "replace"))
+    line = json.dumps({"at": int(time.time()), "kind": kind, "about": about, **facts}).encode()
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o644)      # appended: two at once are two lines
     try:
-        old = path.read_bytes()
-    except OSError:
-        old = b""
-    if len(old) > EVENTS_MAX:
-        old = old[-EVENTS_MAX // 2:].partition(b"\n")[2]
-    if old and not old.endswith(b"\n"):
-        old += b"\n"
-    line = json.dumps({"at": int(time.time()), "kind": kind, "about": about, **facts}).encode() + b"\n"
-    troll_owner.write(path, (old + line).decode("utf-8", "replace"))
+        os.fchmod(fd, 0o644)
+        os.write(fd, b"\n" + line + b"\n")                           # the first newline ends a line a power cut left half
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 def notes(home=None):
@@ -136,6 +166,7 @@ class Peer:
 
     def __init__(self, line):
         self.pid, self.uid, _ = struct.unpack("3i", line.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
+        self.session = None                    # the login the first yes was about. It never counts for another one
         self.fd = line.getsockopt(socket.SOL_SOCKET, SO_PEERPIDFD)   # OSError: it is already gone
         try:
             self.born = Path(f"/proc/{self.pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
@@ -150,7 +181,11 @@ class Peer:
         os.close(self.fd)
 
     def is_owner_here(self):
-        return self.uid == owner_uid() and at_the_screen(seat(), self.uid) and "troll-help" not in self.group
+        row = seat()
+        if self.uid != owner_uid() or not at_the_screen(row, self.uid) or "troll-help" in self.group:
+            return False
+        self.session = self.session or row.get("Id")
+        return bool(self.session) and row.get("Id") == self.session
 
     def password(self, action, **details):
         """The system's own window asks the owner for their password. The names in it come from here, not from the caller."""
@@ -191,7 +226,7 @@ def busy():
 
 
 def stopped():
-    return any(os.path.lexists(p) for p in (LATCH, CORE_LATCH, CORE_PENDING))
+    return any(os.path.lexists(p) for p in MARKS)
 
 
 def ask_stop(word, keep=False, path="/run/troll-stop/sock"):
