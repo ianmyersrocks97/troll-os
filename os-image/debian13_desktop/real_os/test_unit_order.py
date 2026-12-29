@@ -52,6 +52,10 @@ def test_nothing_waits_for_itself():
     assert len(after) > 20 and loop(after) is None
 
 
+def test_both_who_can_stop_it_are_there_before_anything_begins():
+    assert {"troll-stop.service", "troll-stop-fallback.service"} <= waits(UNITS)["troll-ai.slice"]
+
+
 def test_it_finds_a_loop():
     assert set(loop({GOAL: {"b"}, "b": {"a"}, "a": {GOAL}})) == {GOAL, "b", "a"}
 
