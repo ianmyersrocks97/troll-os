@@ -9,11 +9,12 @@ Before=shutdown.target
 StartLimitIntervalSec=0
 
 [Service]
-Type=exec
+Type=notify
+TimeoutStartSec=120
 ExecStart=/usr/libexec/hexgenie/troll-stop-fallback.py
 Restart=always
 RestartSec=1
-# No sign of life for this long: it hangs, and is begun anew. Killed outright, because what hangs hears nothing else.
+# No sign of life for this long: it hangs, and is begun anew. It counts from when everything is in memory; until then TimeoutStartSec does. Killed outright, because what hangs hears nothing else.
 WatchdogSec=30
 WatchdogSignal=SIGKILL
 LimitMEMLOCK=infinity

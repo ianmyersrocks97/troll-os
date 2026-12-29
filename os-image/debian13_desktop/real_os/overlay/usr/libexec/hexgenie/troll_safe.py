@@ -7,6 +7,7 @@ import json
 import os
 import pwd
 import re
+import select
 import socket
 import struct
 import subprocess
@@ -192,12 +193,31 @@ def born(pid):
     return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
 
 
+INSTALLING = Path("/run/troll-stop/installing")      # from before RAUC is told to write an update until its writer is known to be gone
+
+
 def owner_uid():
     try:
         one = troll_owner.owner()
         return one["uid"] if one and troll_owner.is_owner(one["uid"], troll_owner.now()) else None
     except OSError:
         return None
+
+
+def which(path):
+    """Which file this is, as two numbers. A mark that was taken away and made again is another one. (0, 0): there is none. (1, 1): it
+    cannot be read, and that counts as there."""
+    try:
+        s = os.lstat(path)
+        return s.st_ino, s.st_ctime_ns
+    except (FileNotFoundError, NotADirectoryError):
+        return 0, 0
+    except OSError:
+        return 1, 1
+
+
+def there(path):
+    return which(path) != (0, 0)
 
 
 class Peer:
@@ -243,7 +263,10 @@ class Peer:
             return None
 
     def is_owner_here(self, certain=False):
-        """certain: it is also known which login asks, and that one is in front. Every yes with a password needs that."""
+        """certain: it is also known which login asks, and that one is in front. Every yes with a password needs that. A program that
+        has ended asks for nothing any more, also one whose number is still there."""
+        if select.select([self.fd], [], [], 0)[0]:
+            return False
         row = seat()
         if self.uid != owner_uid() or not at_the_screen(row, self.uid) or "troll-help" in self.group:
             return False
@@ -311,6 +334,12 @@ def ask_stop(word, keep=False, path="/run/troll-stop/sock"):
         return row, line
     line.close()
     return row
+
+
+def no_stop_since(asked):
+    """STOP is off, and it was off all the time since the STOP service gave this number. No answer is a no."""
+    row = ask_stop("state")
+    return bool(asked) and row.get("id") == asked and row.get("stopped") is False
 
 
 def core_token():

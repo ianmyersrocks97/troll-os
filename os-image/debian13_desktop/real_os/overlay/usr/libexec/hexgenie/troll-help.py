@@ -80,19 +80,20 @@ def alone(job, *args):
         raise No("Remote help is being switched right now. Try again in a moment.") from None
 
 
-def on(uid, hours):
-    """Called for the owner after they said yes at this PC."""
-    return alone(start, uid, hours)
+def on(uid, hours, asked=None):
+    """Called for the owner after they said yes at this PC. asked: the number of STOP when they asked for it (troll-stop.py), now if
+    nobody says."""
+    return alone(start, uid, hours, asked or safe.ask_stop("state").get("id"))
 
 
-def start(uid, hours):
+def start(uid, hours, asked):
     who = may_start(uid, hours)
     until = int(time.time()) + hours * 3600
     clock = time.strftime("%H:%M", time.localtime(until))
     code, _ = safe.run("systemd-run", "--unit", UNIT, "--slice", "troll-ai.slice", "--collect", "--uid", str(uid), "--gid", str(who.pw_gid),
                        "-p", "Description=Troll OS remote help", "-p", f"RuntimeMaxSec={hours * 3600}", "-p", "NoNewPrivileges=yes", "-p", "CapabilityBoundingSet=",
                        "-p", "PrivateTmp=yes", "-p", "KillMode=control-group", "-p", "TimeoutStopSec=10", "-p", f"WorkingDirectory={who.pw_dir}",
-                       "-p", f"ExecStopPost=+{os.path.abspath(__file__)} ended", "--setenv", "HOME=" + who.pw_dir, os.path.abspath(__file__), "serve")
+                       "-p", f"ExecStartPre=+{os.path.abspath(__file__)} still {asked}", "-p", f"ExecStopPost=+{os.path.abspath(__file__)} ended", "--setenv", "HOME=" + who.pw_dir, os.path.abspath(__file__), "serve")
     if code:
         stop()
         raise No("Remote help could not be started.")
@@ -133,7 +134,7 @@ def clear():
 def serve(home):
     """As the owner. Ends when T3 Code ends or the PC goes offline; systemd ends it when the time is up."""
     found = t3(home)
-    if not found:
+    if not found or offline() or safe.stopped():
         return 1
     argv, env = found
     p = subprocess.Popen([*argv, "serve"], stdin=subprocess.DEVNULL, env={**os.environ, **env, "T3CODE_HOST": "127.0.0.1", "T3CODE_LAN": "false",
@@ -160,9 +161,11 @@ def main(argv):
     if word == "ended":
         clear()
         return 0
+    if word == "still":                              # before T3 Code begins, in the service itself: STOP was not pressed since the yes
+        return 0 if safe.no_stop_since(argv[1]) else 1
     if word == "begin" and not os.geteuid():          # troll-safety.py after the yes, from within troll-ai.slice
         try:
-            print(json.dumps({"ok": True, "until": on(int(argv[1]), int(argv[2]))}))
+            print(json.dumps({"ok": True, "until": on(int(argv[1]), int(argv[2]), argv[3])}))
             return 0
         except No as exc:
             print(json.dumps({"ok": False, "why": str(exc)}))

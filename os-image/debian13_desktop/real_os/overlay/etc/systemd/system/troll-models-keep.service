@@ -3,6 +3,12 @@
 Description=Troll OS keeper of the model files
 Requires=troll-models-keep.socket
 After=troll-models-keep.socket dbus.service
+# Whoever knocks under STOP starts nothing, also when the STOP service is away and nobody closed the door.
+ConditionPathExists=!/var/lib/troll-os/STOP
+ConditionPathExists=!/var/lib/hexgenie/STOP
+ConditionPathExists=!/var/lib/hexgenie/coordinator/stop_pending.json
+ConditionPathExists=!/run/hexgenie/STOP
+ConditionPathExists=!/run/troll-stop-keys/STOP
 
 [Service]
 Type=exec

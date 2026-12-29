@@ -27,6 +27,7 @@ profile hexgenie-sway flags=(attach_disconnected) {
   owner /dev/shm/wlroots-* rw,
 
   owner /run/hexgenie/** rwlk,
+  owner /var/lib/hexgenie/ r,
   owner /var/lib/hexgenie/** rwlk,
   owner @{PROC}/@{pid}/** r,
   /sys/fs/cgroup/** r,

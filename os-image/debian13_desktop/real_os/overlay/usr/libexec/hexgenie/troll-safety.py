@@ -29,19 +29,31 @@ RUN, SLICE, SELF = "systemd-run", "troll-ai.slice", os.path.abspath(__file__)
 # The same walls as around this program (troll-safety@.service).
 WALLS = [x for p in ("PrivateNetwork=yes", "RestrictAddressFamilies=AF_UNIX", "PrivateTmp=yes", "ProtectKernelModules=yes", "ProtectControlGroups=yes",
                      "LockPersonality=yes") for x in ("-p", p)]
-ASKED = []                                    # the state of STOP when this question came: its number (troll-stop.py)
+ASKED = []                                    # the number of STOP when this question came (troll-stop.py). None: STOP was on, or nobody said
+
+
+def still():
+    """Asked right before anything begins or is written. STOP gets a new number when it is pressed and when it is cleared, so the
+    number from the beginning says that nothing of that happened in between, for example at the password."""
+    if safe.stopped():
+        raise No("STOP is on. Clear STOP first.")
+    if not ASKED:
+        raise No("The STOP service does not answer, and without it I start nothing. Restart the PC and try again.")
+    if not safe.no_stop_since(ASKED[0]):
+        raise No(LATE)
+    return ASKED[0]
+
+
+LATE = "STOP was on in the meantime, so I did not start that. Try it again if you still want it."
 
 
 def inside(*argv, timeout=1800, **kw):
     """(exit code, what it printed). Everything that works for longer or writes runs in troll-ai.slice, never in here: this program must
     live on under STOP. So STOP ends it, counts as finished only when it is gone, and nothing begins while STOP is on. This program
     only waits. The number goes along, for a question that slept through a whole STOP: see work()."""
-    if safe.stopped():
-        raise No("STOP is on. Clear STOP first.")
-    if not (ASKED and ASKED[0]):
-        raise No("The STOP service does not answer, and without it I start nothing. Restart the PC and try again.")
+    asked = still()
     got = safe.run(RUN, "--quiet", "--pipe", "--wait", "--collect", "--unit", f"troll-safety-work-{os.getpid()}-{time.monotonic_ns()}", "--slice", SLICE,
-                   "-p", "Description=Troll OS Safety page, at work", "-p", f"RuntimeMaxSec={timeout}", *WALLS, SELF, "work", ASKED[0], *argv,
+                   "-p", "Description=Troll OS Safety page, at work", "-p", f"RuntimeMaxSec={timeout}", *WALLS, SELF, "work", asked, *argv,
                    timeout=timeout + 30, stop=safe.stopped, **kw)
     if safe.stopped():
         raise No("STOP ended that. Look at this page again before you do anything else.")
@@ -51,8 +63,8 @@ def inside(*argv, timeout=1800, **kw):
 def work(asked, *argv):
     """In troll-ai.slice. STOP gets a new number first and ends the slice after that, so whoever still sees the old number here is either
     ended with it or was asked for after it."""
-    if safe.ask_stop("state").get("id") != asked:
-        print(json.dumps({"ok": False, "why": "STOP was pressed in the meantime, so I did not start that. Try it again if you still want it."}), flush=True)
+    if not safe.no_stop_since(asked):
+        print(json.dumps({"ok": False, "why": LATE}), flush=True)
         return 1
     os.execvp(argv[0], argv)
 
@@ -110,7 +122,7 @@ def state(peer=None, row=None):
     stopped = safe.stopped()                              # also yes when the drive only did not say so in time
     said = safe.ask_stop("state") if stopped else {}      # what is certain about it. No answer: nothing is
     return {
-        "stopped": stopped, "stop_complete": not stopped or said.get("complete") is True,
+        "stopped": stopped, "stop_confirmed": said.get("stopped") is True, "stop_complete": not stopped or said.get("complete") is True,
         "stop_durable": said.get("durable") is True, "stop_ended": said.get("ended") is True,
         "backup": {**{k: b.get(k) for k in ("set_up", "drive", "last_stored", "last_complete", "last_try", "result", "last_test", "test", "skipped", "databases_not_checked")},
                    "running": running, "queued": NOW.exists() or NOW.with_name("now.begun").exists() and not running, "waits_for": safe.busy(),
@@ -165,8 +177,7 @@ def backup_now(peer, row):
         raise No("Backups are not set up yet.")
     if (safe.load(safe.STATE / "backup/config.json").get("recovery") or {}).get("confirmed") is not True:
         raise No("First confirm that you have the recovery key on paper.")
-    if safe.stopped():
-        raise No("STOP is on. Clear STOP first.")
+    still()                                              # from here on the wish is meant to outlive a STOP: the backup itself waits for its end
     safe.troll_owner.write(NOW, "")
     why = safe.busy()
     try:
@@ -218,6 +229,7 @@ def update_install(peer, row):
         raise No(update.OFF if not update.switched_on() else "Look for an update first.")
     version = safe.load(update.HOME / "checked.json").get("version")      # from the checked file, never from the caller
     sure(peer, "update", version=version)
+    still()
     try:
         update.alone(safe.save, update.APPROVED, {"version": version}, wait=0)
     except update.No as exc:
@@ -249,7 +261,7 @@ def help_on(peer, row):
     except helper.No as exc:
         raise No(str(exc)) from None
     sure(peer, "help", hours=row["hours"])
-    return {"until": tool("troll-help", "begin", peer.uid, int(row["hours"]), timeout=120)["until"]}
+    return {"until": tool("troll-help", "begin", peer.uid, int(row["hours"]), still(), timeout=120)["until"]}
 
 
 def help_off(peer, row):
@@ -308,7 +320,8 @@ def answer(peer, line):
             raise No("Only the owner of this PC can do that, at its own unlocked screen.")
         if not do:
             raise No("I do not know that.")
-        ASKED[:] = [] if do in (state, clear_stop) else [safe.ask_stop("state").get("id")]     # before the password: that can take minutes
+        said = {} if do in (state, clear_stop) else safe.ask_stop("state")           # before the password: that can take minutes
+        ASKED[:] = [said.get("id") if said.get("stopped") is False else None] if said.get("id") else []
         return {"ok": True, **do(peer, row)}
     except No as exc:
         return {"ok": False, "why": str(exc)}

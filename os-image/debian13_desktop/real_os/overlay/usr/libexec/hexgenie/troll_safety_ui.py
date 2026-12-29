@@ -30,11 +30,15 @@ def day(at):
 
 # What STOP leaves alone on purpose, and what nobody outside ends for it.
 LEAVES = ("STOP leaves these running on purpose: the apps you opened yourself, OBS, and the copy of Troll OS to the spare system. "
-          "App installs, copies from Windows and the camera check for STOP themselves, so they end a moment later, and only while the desktop answers.")
+          "App installs, copies from Windows and the camera are not part of it either. They check for STOP themselves whenever they can. "
+          "I do not wait for them, and one that is stuck can miss STOP.")
 
 
 def stop_text(s):
     """Only what the STOP service itself confirmed is promised (troll-stop.py). No word about it is not a yes."""
+    if s.get("stop_confirmed") is not True:
+        return ("There is a sign of STOP, but the STOP service does not confirm it. So I cannot say whether everything has stopped, or whether STOP is saved. "
+                "Press Super+Escape again and look here. If this stays, restart the PC and look here first, before you start any work. If STOP is off then, press it again.")
     ended, saved = s.get("stop_ended") is True, s.get("stop_durable") is True
     text = "All AI work has stopped, and nothing new starts." if ended else "Nothing new starts. I am ending the AI work that was running, and I cannot confirm yet that all of it has stopped."
     if saved:
@@ -51,7 +55,7 @@ def sections(s, now=None):
     """[(title, text, [(button, request)])] for the page. Every fact is from s, and what is not known is said."""
     now, out = time.time() if now is None else now, []
     if s.get("stopped"):
-        out.append(("STOP is on", stop_text(s) + "\n\n" + LEAVES, []))
+        out.append(("STOP is on" if s.get("stop_confirmed") is True else "STOP is not confirmed", stop_text(s) + "\n\n" + LEAVES, []))
     else:
         out.append(("STOP", "STOP is off. Super+Escape switches it on and ends all AI work, backups, updates and remote help.\n\n" + LEAVES, []))
 

@@ -163,7 +163,7 @@ class Help(Folder):
             self.ran.append([str(x) for x in a])
             return self.answers.get(a[0], (0, ""))
         self.patch(safe, run=run, stopped=lambda: False, NOTICES=self.dir / "notices")
-        self.patch(safe, LOCKS=self.dir / "locks")
+        self.patch(safe, LOCKS=self.dir / "locks", ask_stop=lambda word: {"id": "n", "stopped": False})
         self.patch(help_, STATE=self.dir / "help.json", ISSUE=self.dir / "issue.d/h.issue", OFFLINE=self.dir / "offline")
         self.answers["systemctl"] = (3, "inactive")
         self.uid = os.getuid()
@@ -192,6 +192,17 @@ class Help(Folder):
         self.assertTrue([r for r in self.ran if r[0] == "wall"])
         help_.off()
         self.assertFalse(list((self.dir / "notices").iterdir()) or help_.ISSUE.exists() or help_.STATE.exists())
+
+    def test_a_yes_from_before_a_stop_starts_nothing(self):
+        """systemd can take its time, and STOP can be pressed and cleared before T3 Code begins. So the service itself asks first, as root."""
+        help_.alone(help_.start, self.uid, 1, "n0")
+        argv = next(r for r in self.ran if r[0] == "systemd-run")
+        first = next(a for a in argv if a.startswith("ExecStartPre=+")).split(); self.assertEqual(first[1:], ["still", "n0"])
+        self.assertEqual(help_.main(first[1:]), 1); self.assertEqual(help_.main(["still", "n"]), 0)
+        for no in ({}, {"id": "n"}, {"id": "n", "stopped": True}, {"id": None, "stopped": False}):
+            self.patch(safe, ask_stop=lambda word: no); self.assertEqual(help_.main(["still", "n"]), 1)
+        self.patch(safe, stopped=lambda: True); self.patch(help_, t3=lambda home: ([sys.executable, "-c", f"open({str(self.dir / 'ran')!r}, 'w')"], {}))
+        self.assertEqual(help_.serve(self.dir), 1); self.assertFalse((self.dir / "ran").exists())
 
     def test_failed_start_leaves_no_sign_that_it_is_on(self):
         self.answers["systemd-run"] = (1, "")

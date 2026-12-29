@@ -55,15 +55,15 @@ import os, sys, time, importlib.util
 from pathlib import Path
 spec = importlib.util.spec_from_file_location("fallback", sys.argv[1]); it = importlib.util.module_from_spec(spec); spec.loader.exec_module(it)
 root, breaks, it.SLICE, it.CORE_GROUP, main = sys.argv[2], *sys.argv[3:6], os.getpid()
-which, fsync = it.which, os.fsync
+which, fsync = it.safe.which, os.fsync
 if breaks == "look":
-    it.which = lambda p: time.sleep(9000) if "/var/" in p and os.getpid() != main else which(p)
+    it.safe.which = lambda p: time.sleep(9000) if "/var/" in p and os.getpid() != main else which(p)
 if breaks == "sync":
     os.fsync = lambda fd: time.sleep(9000)
 sys.path.insert(0, sys.argv[6])
 import test_core_stop_linux as t
 it.Guard.ask = lambda self: t.core(root, "POST", "/api/stop", {}, it.CORE_SECONDS - 1)[0] == 200
-it.alive = lambda: Path(root, "alive").touch()            # with every turn of its loop
+it.alive = lambda *_: Path(root, "alive").touch()            # with every turn of its loop
 it.stay_in_memory(); it.Guard(root).run()
 '''
 
