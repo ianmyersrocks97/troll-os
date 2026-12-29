@@ -424,7 +424,11 @@ class Real(unittest.TestCase):
                         backup.Store("x", "k", self.root / "outlive", str(tool)).run("backup", watch=lambda: "pause")
             finally:
                 os._exit(1)
-        state = lambda p: Path(f"/proc/{p}/stat").read_text().rsplit(")", 1)[1].split()[0]
+        def state(p):
+            try:
+                return Path(f"/proc/{p}/stat").read_text().rsplit(")", 1)[1].split()[0]
+            except (FileNotFoundError, ProcessLookupError):
+                return "gone"
         self.assertTrue(self.until(lambda: mark.exists() and mark.read_text().strip() and state(int(mark.read_text())) == "T"))
         child = int(mark.read_text())
         self.assertIn(str(safe.LOCKS / "outlive"), [os.readlink(p) for p in Path(f"/proc/{child}/fd").iterdir()], "restic holds the lock too")
@@ -432,7 +436,7 @@ class Real(unittest.TestCase):
             pass
         os.kill(pid, signal.SIGKILL); os.waitpid(pid, 0)
         with safe.only_one("outlive", 10):
-            self.assertFalse(os.path.exists(f"/proc/{child}") and state(child) != "Z", "it was still running")
+            self.assertIn(state(child), ("Z", "gone"), "it was still running")
 
     def until(self, what, seconds=10):
         end = time.monotonic() + seconds

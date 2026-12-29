@@ -1,13 +1,14 @@
 #!/usr/bin/python3 -IB
 """Virtual-machine test only: who gets an answer from the STOP service, what the Safety page starts, and a guard that froze.
 
-  /usr/libexec/hexgenie/test/troll-stop-proof.py        as root, with STOP off. It takes about two minutes and LEAVES STOP ON.
+  /usr/libexec/hexgenie/test/troll-stop-proof.py        as root, with STOP off and the owner at the screen (troll-door.py). It takes about two minutes and LEAVES STOP ON.
 
 It judges itself: one line HX_TROLL_STOP_PROOF:{"pass", "failed", "facts"} on the serial port, and exit code 0 only when every check
 passed. A missing tool, a time limit or an error is a failed check.
 """
 import json
 import os
+import pwd
 import signal
 import subprocess
 import sys
@@ -40,7 +41,8 @@ def answers():
     """The STOP service has no right to signal the owner's programs. It must answer them all the same."""
     owner = json.loads(Path("/var/lib/troll-os/owner.json").read_text())["name"]
     for who in ("root", owner, "hexgenie"):
-        say = lambda word: json.loads(subprocess.run(["runuser", "-u", who, "--", "/usr/bin/python3", "-IBc", SAY, word], capture_output=True, text=True, timeout=60, check=True).stdout)
+        groups = ["--groups", "trollstop"] if who == "hexgenie" else ["--init-groups"]      # as its own unit gives it
+        say = lambda word: json.loads(subprocess.run(["setpriv", "--reuid", who, "--regid", str(pwd.getpwnam(who).pw_gid), *groups, "--", "/usr/bin/python3", "-IBc", SAY, word], capture_output=True, text=True, timeout=60, check=True).stdout)
         kind = "owner" if who == owner else who
         facts[kind] = say("state")
         checks[kind + "_hears_the_state"] = facts[kind].get("ok") is True and facts[kind].get("stopped") is False
