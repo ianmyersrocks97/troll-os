@@ -1,6 +1,7 @@
 """Build and test the real-PC Troll OS disk in WSL. Only writes ordinary files under ~/hx-real-os.
 
   python3 build.py build [--proof]   # --proof adds a test login and self-report; never put that one on a PC
+  python3 build.py build --owner   # private installable image with both packs, normal setup and no proof account
   python3 build.py boot              # put the proof image on a pretend NVMe drive, start it twice as a UEFI PC
   python3 build.py prove usb         # 500 GB USB drive, Windows drive first, locked files, wrong passphrase, slot A breaks
   python3 build.py prove power-cut   # power lost while storage is made and while the second slot is filled
@@ -84,11 +85,11 @@ def tree(root):
     return {p.relative_to(root).as_posix(): (data(p), "real-os") for p in root.rglob("*") if p.is_file()}
 
 
-def speech_packages(lock, proof):
-    """Extend only a private proof disk, with the already reviewed signed Debian closure."""
+def speech_packages(lock, proof, owner=False):
+    """Extend only an explicit private build, with the already reviewed signed Debian closure."""
     from common import check_build_slot
     check_build_slot()
-    need(proof and WORK == disk.WORK and WORK != pins.WORK, "private speech requires an isolated --proof build")
+    need(proof != owner and WORK == disk.WORK and WORK != pins.WORK, "private speech requires an isolated --proof or --owner build")
     extras = Path(os.environ.get("HX_LOCAL_DEBS", ""))
     need(extras.is_relative_to("/mnt/d") and extras.resolve() == extras and extras != pins.CACHE,
          "keep the separate private speech archives on D:")
@@ -101,14 +102,17 @@ def speech_packages(lock, proof):
     return [p for p in rows if p["name"] not in present]
 
 
-def private_reranker(proof):
+def private_reranker(proof, owner=False):
     """Never search host model caches or use the ordinary build directory."""
     source = os.environ.get("HX_PRIVATE_RERANK_DIR")
+    if owner:
+        need(not proof and source and not os.environ.get("HX_GUIDED_TEST_SAMPLES"),
+             "--owner requires the private reranker, without proof or test samples")
     if source is None:
         return None
     from common import check_build_slot
-    need(proof and os.environ.get("HX_LOCAL_TOOLS") == pins.apt.LOCAL_TOOLS
-         and WORK == disk.WORK and WORK != pins.WORK, "private reranking requires an isolated speech --proof build")
+    need((proof or owner) and os.environ.get("HX_LOCAL_TOOLS") == pins.apt.LOCAL_TOOLS
+         and WORK == disk.WORK and WORK != pins.WORK, "private reranking requires an isolated speech --proof or --owner build")
     check_build_slot()
     directory = Path(source)
     need(directory.is_absolute() and directory.is_relative_to("/mnt/d") and directory.resolve() == directory
@@ -136,13 +140,16 @@ def stage_reranker(source, vol):
         need(out.stat().st_size == size and sha256_file(out) == digest, "private reranker pin mismatch: " + name)
 
 
-def build(proof):
-    reranker = private_reranker(proof)
+def build(proof, owner=False):
+    reranker = private_reranker(proof, owner)
+    if owner:
+        need(os.environ.get("HX_SCULTA_CACHE") and os.environ.get("HX_MEDIAPIPE"),
+             "owner builds require the CAD and hand tracking caches")
     need(os.environ.get("HX_CBM_CACHE"), "set HX_CBM_CACHE to the offline Codebase Memory release directory")
     disk.guard()
     lock = pins.load()
     private = os.environ.get("HX_LOCAL_TOOLS")
-    extra = speech_packages(lock, proof) if private else []
+    extra = speech_packages(lock, proof, owner) if private else []
     pins.verify(lock)
     source, made_elsewhere = committed(), inputs(lock)
     if private:
@@ -160,6 +167,12 @@ def build(proof):
     repo_index({"packages": lock["packages"] + [dict(p, url=p["filename"]) for p in extra]}, vol)
     rows = payload_packager.entries()
     rows.update(tree(HERE / "overlay"))
+    if owner:
+        from hand_lab.bundle import assets
+        for path, data in assets(HERE.parents[2], Path(os.environ["HX_MEDIAPIPE"])).items():
+            need(path not in rows, "duplicate owner payload path " + path)
+            rows[path] = (data, "gesture-lab")
+        (vol / "owner").touch()
     if proof:
         rows.update(tree(HERE / "proof"))
         (vol / "proof").touch()
@@ -198,7 +211,7 @@ def build(proof):
     res = disk.marker(log, "HX_BUILD:")
     ok = bool(res and res["pass"] and not res["not_installed"] and rc == 0)
     digest = sha256_file(RAW) if ok and not proof else None  # what the installer asks for
-    print(json.dumps(dict(ok=ok, proof=proof, source=source, sha256=digest, wall=wall, result=res, fail=disk.marker(log, "HX_BUILD_FAIL:"), err=err,
+    print(json.dumps(dict(ok=ok, proof=proof, owner=owner, source=source, sha256=digest, wall=wall, result=res, fail=disk.marker(log, "HX_BUILD_FAIL:"), err=err,
                           disk_gb=round(RAW.stat().st_blocks * 512 / 1e9, 1))))
     if not ok:
         print(log[-3000:])
@@ -987,8 +1000,8 @@ def boot_checks(runs, unchanged):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["build"], ["build", "--proof"]):
-        sys.exit(build("--proof" in sys.argv))
+    if sys.argv[1:] in (["build"], ["build", "--proof"], ["build", "--owner"]):
+        sys.exit(build("--proof" in sys.argv, "--owner" in sys.argv))
     if sys.argv[1:] == ["boot"]:
         sys.exit(prove("boot"))
     if sys.argv[1:2] == ["prove"] and sys.argv[2:] in (["usb"], ["power-cut"], ["two-drives"], ["slots"], ["welcome"], ["account"]):

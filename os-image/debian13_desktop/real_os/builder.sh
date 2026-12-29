@@ -74,9 +74,18 @@ chroot /t /usr/bin/env DEBIAN_FRONTEND=noninteractive DEBCONF_NONINTERACTIVE_SEE
   apt-get install -y --no-install-recommends $APT -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-unsafe-io \
   $(cat /payload/names.txt) > /tmp/log 2>&1
 
+if [ -f /payload/owner ]; then
+  step owner
+  test ! -e /payload/proof
+  test -d /payload/private-reranker
+  test -s /t/usr/share/hexgenie/local-tools.lock
+  test -s /t/usr/share/troll-os/gesture-lab.html
+  test -s /t/usr/share/applications/troll-gesture-lab.desktop
+  test ! -e /t/etc/systemd/system/troll-proof.service
+fi
 if [ -e /t/usr/share/hexgenie/local-tools.lock ]; then
   step speech
-  test -f /payload/proof
+  test -f /payload/proof || test -f /payload/owner
   test -s /t/usr/share/doc/pocketsphinx-en-us/copyright
   test -s /t/usr/share/doc/pocketsphinx-en-us/changelog.Debian.gz
   PACK_DIFF=$(chroot /t dpkg --verify pocketsphinx-en-us)
@@ -90,7 +99,7 @@ test ! -e "/t$RERANK"
 test ! -L "/t$RERANK"
 if [ -e /payload/private-reranker ]; then
   step private-reranker
-  test -f /payload/proof
+  test -f /payload/proof || test -f /payload/owner
   test -f /t/usr/share/hexgenie/local-tools.lock
   chroot /t /usr/bin/python3 -IB /mnt/debs/install_reranker.py
 fi

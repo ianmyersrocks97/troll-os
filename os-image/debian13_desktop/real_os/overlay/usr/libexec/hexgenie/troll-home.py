@@ -83,6 +83,12 @@ def tell_scout(confirm):
 
 def app_query(request):
     """Search only. A separate user action in Apps is required for every launch."""
+    if re.fullmatch(
+            r"(?:(?:hey|yo),? )?(?:trollie,? )?(?:(?:can|could|would) (?:you|i) )?(?:please )?"
+            r"(?:open|launch|pull up|take me to|bring up|start|test|try|practice) (?:the |my )?"
+            r"(?:hand )?(?:gesture lab|gesture test(?:ing)?(?: page)?|gestures|hand signs)"
+            r"(?: with (?:the |my )?camera)?(?: please| real quick)?[.?!]?", " ".join(request.casefold().split())):
+        return "Gesture Lab"
     match = re.fullmatch(
         r"(?:(?:hey|yo),? )?(?:trollie,? )?(?:(?:can|could|would) you )?(?:please )?"
         r"(?:open|launch|pull up|take me to|bring up|start) (?:the )?"

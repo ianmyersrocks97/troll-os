@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Gesture Lab
+Comment=Practice hand signs and movement with your camera offline
+Exec=/usr/bin/firefox-esr --new-window file:///usr/share/troll-os/gesture-lab.html
+Icon=camera-web
+Categories=Utility;Accessibility;
+Keywords=Hands;Camera;Gestures;Trollie;
+Terminal=false

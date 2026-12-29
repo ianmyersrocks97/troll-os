@@ -86,3 +86,34 @@ def test_guest_verifies_staged_copy(source, tmp_path, monkeypatch, bad):
         guest.install()
         assert ownership == [(name, 0, 0) for name in pack.FILES]
         assert all(not (pack.PACK / name).stat().st_mode & 0o222 for name in pack.FILES)
+
+
+def test_owner_requires_both_packs_and_never_proof(monkeypatch):
+    monkeypatch.delenv("HX_PRIVATE_RERANK_DIR", raising=False)
+    with pytest.raises(ValueError, match="--owner"):
+        build.private_reranker(False, True)
+    monkeypatch.setenv("HX_PRIVATE_RERANK_DIR", "/mnt/d/owner")
+    monkeypatch.delenv("HX_LOCAL_TOOLS", raising=False)
+    with pytest.raises(ValueError, match="isolated speech"):
+        build.private_reranker(False, True)
+    monkeypatch.setenv("HX_LOCAL_TOOLS", build.pins.apt.LOCAL_TOOLS)
+    with pytest.raises(ValueError, match="--owner"):
+        build.private_reranker(True, True)
+    monkeypatch.setenv("HX_GUIDED_TEST_SAMPLES", "/mnt/d/test")
+    with pytest.raises(ValueError, match="--owner"):
+        build.private_reranker(False, True)
+
+
+def test_owner_has_no_proof_login(source, tmp_path, monkeypatch):
+    build.stage_reranker(source, tmp_path)
+    (tmp_path / "owner").touch()
+    monkeypatch.setattr(guest, "Path", lambda path: tmp_path / "private-reranker")
+    monkeypatch.setattr(guest.importlib, "import_module", lambda name: None)
+    monkeypatch.setattr(pack, "PACK", tmp_path / "image")
+    monkeypatch.setattr(pack, "blocked_reason", lambda: None)
+    monkeypatch.setattr(guest.os, "chown", lambda *args: None, raising=False)
+    guest.install()
+    assert set(p.name for p in pack.PACK.iterdir()) == pack.FILES.keys()
+    (tmp_path / "proof").touch()
+    with pytest.raises(ValueError, match="owner disk"):
+        guest.install()

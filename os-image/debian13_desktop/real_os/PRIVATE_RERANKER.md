@@ -37,3 +37,14 @@ On the running private desktop, with an approved inference call available, ask T
 > Reranker: Which fruit is yellow? | A ripe banana | A green apple
 
 Check the draft and approve only the correct local ranking plan. Inspect the two scores. This example produced a weak, incorrect preference for the apple in the virtual USB test. Expect an explicit warning on weak or close scores. For the grounded HIVE-410 sample the passage about the rose must rank first. Count the invocation against the owner's existing call budget. A build or USB pass alone cannot establish this result. On the stock image a request for this engine should explain the missing pack and offer no executable plan. To restore the stock build environment unset HX_PRIVATE_RERANK_DIR, HX_LOCAL_TOOLS, HX_BUILD_SLOT and HX_LOCAL_DEBS.
+
+## Ian's private installable build
+
+On 28 December Ian asked for both private packs in his actual bootable OS. This extends the private use of the exact reviewed inputs to his installable copy. Keep the disk and its archive private. The normal build still excludes these files. Never install a proof disk.
+
+Use the same fresh build slot, approved four-file folder and speech inputs above. Also set HX_MEDIAPIPE to the local Arena 0.10.14 directory containing vision_bundle.mjs, wasm/, hand_landmarker.task and pose_landmarker_lite.task. The build checks the existing Arena SHA-256 pins. Set HX_SCULTA_CACHE and HX_CBM_CACHE as described in LOCAL_TOOLS.md. Leave HX_GUIDED_TEST_SAMPLES unset. From this directory run
+
+    python3 -B build.py build --owner
+    python3 -B build.py prove account
+
+Require owner=true, proof=false, successful first-run setup, reboot and a raw digest. This mode requires both packs and Gesture Lab. The normal proof services, login and test recordings stay out. Use Ask Trollie to open Gesture Lab, select the installed app, start the camera and allow access. Practice only previews mapped actions. No gesture or speech transcript approves a job.
