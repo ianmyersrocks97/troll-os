@@ -613,7 +613,8 @@ def create_app(
         "reason": None,
     }
     from scaffold.coordinator import native_stop as _native_stop
-    _native_stop.settle(_native_stop.marker_for(state_root), _initial_pending_exists)
+    _stop_mark = _native_stop.marker_for(state_root)
+    _native_stop.settle(_stop_mark, _initial_pending_exists or _stop_mark is not None and _native_stop.in_memory())
 
     def _reject_non_finite_json(val: str) -> Any:
         raise ValueError(f"non-finite JSON constant: {val}")
@@ -2955,6 +2956,7 @@ def create_app(
         if is_stop:
             if actor != "user":
                 raise HTTPException(status_code=403, detail="M3: HIVE cannot invoke user stop override")
+            _native_stop.begin(_native_stop.marker_for(state_root))  # first: no lock, no drive
             with _stop_health_lock:
                 _stop_pending_state["in_flight_stops"] = int(_stop_pending_state["in_flight_stops"]) + 1
             _stop_dec = False
@@ -3176,7 +3178,7 @@ def create_app(
             except Exception as exc:  # noqa: BLE001
                 logging.getLogger(__name__).warning("model service still stopped: %s", type(exc).__name__)
 
-    def _complete_stop_stages(reason: str, *, pause_tasks: bool = True) -> dict[str, Any]:
+    def _complete_stop_stages(reason: str, *, pause_tasks: bool = True, still_working: bool = False) -> dict[str, Any]:
         # Every STOP comes through here: what runs outside this process ends too. A STOP it did not confirm is incomplete.
         unconfirmed = _native_stop.tell_system(_native_stop.marker_for(state_root))
         pause_errs: list[str] = [unconfirmed] if unconfirmed else []
@@ -3226,6 +3228,8 @@ def create_app(
         }
         all_errors = [*pause_errs, *sensor_errs, *vault_errs, *phone_errs]
         incomplete = bool(all_errors)
+        _native_stop.finish(_native_stop.marker_for(state_root), confirmed=not unconfirmed,
+                            ended=not still_working and all_errors == ([unconfirmed] if unconfirmed else []))
         return {
             "paused_tasks": paused,
             "sensors": sensor_res,
@@ -3236,6 +3240,7 @@ def create_app(
         }
 
     def _execute_global_stop() -> dict[str, Any]:
+        _native_stop.begin(_native_stop.marker_for(state_root))  # first: no lock, no drive
         with _stop_health_lock:
             _stop_pending_state["in_flight_stops"] = int(_stop_pending_state["in_flight_stops"]) + 1
         _stop_dec = False
@@ -3363,7 +3368,7 @@ def create_app(
                         next_unresolved = _normalize_drain_items([*carried_drains, *unpersisted])
                         for de in next_unresolved:
                             sm_errs.append(f"safe_mode_drain[{de['lease_id']}]: {de['error']}")
-                stages = _complete_stop_stages("global_stop", pause_tasks=do_stop_failed)
+                stages = _complete_stop_stages("global_stop", pause_tasks=do_stop_failed, still_working=bool(pause_errs))
                 sh_errs = list(dict.fromkeys([*meta["errs"], *([marker_err] if marker_err else [])]))
                 s_map = {
                     "membrane": mem_errs,
@@ -4540,6 +4545,7 @@ def create_app(
         ignored_mic = from_voice and voice_ctrl.state == "mic_off"
         stopping = match is not None and match.command == "stop" and not ignored_mic
         if stopping:
+            _native_stop.begin(_native_stop.marker_for(state_root))  # first: no lock, no drive
             with _stop_health_lock:
                 _stop_pending_state["in_flight_stops"] = int(_stop_pending_state["in_flight_stops"]) + 1
             _stop_dec = False
@@ -4654,6 +4660,7 @@ def create_app(
         if res.get("command") in ("intent_set", "wind_down"):
             hub.publish({"type": "intent"})
         if res.get("command") == "stop" and res.get("route") != "ignored":
+            _native_stop.begin(_native_stop.marker_for(state_root))  # first: no lock, no drive
             with _stop_health_lock:
                 _stop_pending_state["in_flight_stops"] = int(_stop_pending_state["in_flight_stops"]) + 1
             _stop_dec = False
@@ -4943,6 +4950,7 @@ def create_app(
         origin = _f17_gates.profile_gen
         guest = _is_guest_active()
         from scaffold.coordinator.f17_http import read_json
+        _native_stop.begin(_native_stop.marker_for(state_root))  # first: no lock, no drive
         with _stop_health_lock:
             _stop_pending_state["in_flight_stops"] = int(_stop_pending_state["in_flight_stops"]) + 1
         _stop_dec = False
@@ -6291,7 +6299,8 @@ def create_app(
         if path is None:
             return False
         try:
-            current = native_stop.stamp(path)
+            # The marks in memory first: the drive may hang.
+            current = "in memory" if native_stop.in_memory() else native_stop.stamp(path)
         except (OSError, native_stop.StaleStop):
             current = "unverified"  # Unreadable, replaced or invalid files cannot authorize a release.
         with _stage6_lock:

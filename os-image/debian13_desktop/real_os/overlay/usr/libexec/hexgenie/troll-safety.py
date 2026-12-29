@@ -26,8 +26,11 @@ class No(Exception):
 
 
 def tool(name, *args, timeout=1800, **kw):
-    """What one of our own programs answers in its last line."""
-    code, text = safe.run(safe.HERE / (name + ".py"), *args, timeout=timeout, **kw)
+    """What one of our own programs answers in its last line. It writes to the backup drive and is not in troll-ai.slice, because the
+    page that asks must live on under STOP. So STOP ends it from here. restic ends with it (troll-backup.py: with_parent)."""
+    if args[0] != "drives" and safe.stopped():
+        raise No("STOP is on. Clear STOP first.")
+    code, text = safe.run(safe.HERE / (name + ".py"), *args, timeout=timeout, stop=safe.stopped, **kw)
     try:
         row = json.loads(text.splitlines()[-1])
     except (ValueError, IndexError):

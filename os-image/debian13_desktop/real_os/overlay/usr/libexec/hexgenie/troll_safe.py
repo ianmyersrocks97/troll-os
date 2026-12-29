@@ -39,8 +39,11 @@ def part(name):
     return mod
 
 
-def run(*argv, timeout=20, **kw):
-    """(exit code, what it printed). A tool that is missing or hangs is a failure like any other, never an exception."""
+def run(*argv, timeout=20, stop=None, **kw):
+    """(exit code, what it printed). A tool that is missing or hangs is a failure like any other, never an exception. stop(): it is
+    asked twice a second, and a yes ends the tool."""
+    if stop:
+        return _run_until(stop, [str(a) for a in argv], time.monotonic() + timeout, kw.pop("input", None))
     try:
         p = subprocess.run([str(a) for a in argv], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
                            timeout=timeout, **({"stdin": subprocess.DEVNULL} if "input" not in kw else {}), **kw)
@@ -49,6 +52,23 @@ def run(*argv, timeout=20, **kw):
         return 124, "took too long"
     except OSError as exc:
         return 127, type(exc).__name__
+
+
+def _run_until(stop, argv, end, said):
+    try:
+        p = subprocess.Popen(argv, stdin=subprocess.DEVNULL if said is None else subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             text=True, errors="replace")
+    except OSError as exc:
+        return 127, type(exc).__name__
+    while True:
+        try:
+            text = p.communicate(said, timeout=0.5)[0]
+            return p.returncode, text.strip()
+        except subprocess.TimeoutExpired:
+            said = None
+        if stop() or time.monotonic() > end:
+            p.kill()
+            return 124, "took too long"
 
 
 def tell(line):
@@ -279,7 +299,7 @@ def busy():
 
 
 def stopped():
-    return any(os.path.lexists(p) for p in MARKS)
+    return any(os.path.lexists(p) for p in (CORE_NOW, KEYS_NOW)) or troll_owner.there(MARKS)      # in memory first: the drive may be dead
 
 
 def ask_stop(word, keep=False, path="/run/troll-stop/sock"):

@@ -47,8 +47,7 @@ to the native dialog. It cannot ask the Coordinator to plan, confirm or run a jo
 from __future__ import annotations
 
 import os
-
-import os
+import threading
 
 KIOSK_ENGINE = "WebKitGTK"
 KIOSK_ENGINE_VERSION = "2.52.6"
@@ -76,8 +75,27 @@ HARDWARE_STOP = "/var/lib/hexgenie/STOP"
 MORE_STOP_MARKS = ("/var/lib/troll-os/STOP", "/var/lib/hexgenie/coordinator/stop_pending.json", "/run/hexgenie/STOP", "/run/troll-stop-keys/STOP")
 
 
+_looking = None
+
+
+def there(paths, wait=2):
+    """One of them is there, or the drive did not say so in time: what cannot be told counts as STOP. Who asks can never hang here."""
+    global _looking
+    if _looking and _looking.is_alive():
+        _looking.join(wait)
+        if _looking.is_alive():
+            return True
+    said = []
+    _looking = threading.Thread(target=lambda: said.append(any(os.path.lexists(p) for p in paths)), daemon=True)
+    _looking.start()
+    _looking.join(wait)
+    return said[0] if said else True
+
+
 def stop_marked(hardware=HARDWARE_STOP):
-    return any(os.path.lexists(p) for p in (hardware, *MORE_STOP_MARKS))
+    """The marks in memory first, because the drive may be dead."""
+    disk, memory = (hardware, *MORE_STOP_MARKS[:2]), MORE_STOP_MARKS[2:]
+    return any(os.path.lexists(p) for p in memory) or there(disk)
 
 
 SWAY_SOCK_ENV = "SWAYSOCK"

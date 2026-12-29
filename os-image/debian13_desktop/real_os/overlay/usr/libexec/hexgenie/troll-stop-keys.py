@@ -6,6 +6,7 @@ someone types: the kernel itself is told to hand over four keys and nothing else
 is not opened. It has its own account and no network, and can say one word to one service: stop. When that does not answer it
 leaves a mark, its only file."""
 import array
+import ctypes
 import errno
 import fcntl
 import json
@@ -72,7 +73,7 @@ class Keys:
 def press(path=SOCK, tries=20, mark=MARK):
     """Say stop and wait for the answer that it was done: everything ended, and written down so that a power cut does not undo
     it. The socket belongs to systemd, so a restart of the service loses nothing. Without both the mark is left, and
-    troll-stop-fallback.sh does the work."""
+    troll-stop-fallback.py does the work, also when no drive answers."""
     for _ in range(tries):
         try:
             with socket.socket(socket.AF_UNIX) as s:
@@ -133,4 +134,5 @@ def watch(folder=Path("/dev/input"), prepare=(has_our_keys, only_our_keys), said
 
 
 if __name__ == "__main__":
+    ctypes.CDLL(None).mlockall(3)            # MCL_CURRENT | MCL_FUTURE: the first press may come when the drive is dead
     sys.exit(watch())
