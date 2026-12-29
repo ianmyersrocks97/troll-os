@@ -22,6 +22,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import troll_owner
 
 SHARE = Path("/usr/share/troll-os")
 # STOP is on while one of these is there (troll_safe.MARKS says which is whose). An unfinished STOP counts too.
@@ -65,7 +66,9 @@ def app_folders():
 
 
 def marked():
-    return any(os.path.lexists(m) for m in STOP_MARKERS)
+    """The marks in memory first, because the drive may be dead."""
+    memory = [m for m in STOP_MARKERS if m.startswith("/run/")]
+    return any(os.path.lexists(m) for m in memory) or troll_owner.there(STOP_MARKERS)
 
 
 def core_stopped():

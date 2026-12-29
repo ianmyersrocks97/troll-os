@@ -26,8 +26,11 @@ class No(Exception):
 
 
 def tool(name, *args, timeout=1800, **kw):
-    """What one of our own programs answers in its last line."""
-    code, text = safe.run(safe.HERE / (name + ".py"), *args, timeout=timeout, **kw)
+    """What one of our own programs answers in its last line. It writes to the backup drive and is not in troll-ai.slice, because the
+    page that asks must live on under STOP. So STOP ends it from here. restic ends with it (troll-backup.py: with_parent)."""
+    if args[0] != "drives" and safe.stopped():
+        raise No("STOP is on. Clear STOP first.")
+    code, text = safe.run(safe.HERE / (name + ".py"), *args, timeout=timeout, stop=safe.stopped, **kw)
     try:
         row = json.loads(text.splitlines()[-1])
     except (ValueError, IndexError):
@@ -74,7 +77,7 @@ def state(peer=None, row=None):
         "stopped": safe.stopped(), "stop_complete": not safe.stopped() or safe.ask_stop("state").get("complete") is True,
         "backup": {**{k: b.get(k) for k in ("set_up", "drive", "last_stored", "last_complete", "last_try", "result", "last_test", "test", "skipped", "databases_not_checked")},
                    "running": running, "queued": NOW.exists() or NOW.with_name("now.begun").exists() and not running, "waits_for": safe.busy(),
-                   "key_kept": safe.key_kept(paper), "key_confirmed": paper.get("confirmed") is True, "key_gen": paper.get("gen") or "", "key_removing": bool(paper.get("keep")),
+                   "key_name": paper.get("name") or "", "key_asked": paper.get("asked") or "", "key_confirmed": paper.get("confirmed") is True, "key_gen": paper.get("gen") or "", "key_removing": bool(paper.get("keep")),
                    "key_waiting": paper.get("waiting") is not False},
         "update": {"on": on, "why": None if on else update.OFF, "version": update.version_of(), "state": u.get("state"), "new": u.get("version"), "checked": safe.load(update.HOME / "checked.json").get("version"),
                    "problem": u.get("why") if u.get("state") == "failed" else None, "ready": update.FILE.exists()},
@@ -100,7 +103,7 @@ def backup_setup(peer, row):
 
 
 def shown(got):
-    return {"recovery_key": got["recovery_key"], "key_gen": got["gen"]}
+    return {"recovery_key": got["recovery_key"], "key_name": got["name"], "key_gen": got["gen"]}
 
 
 def backup_newkey(peer, row):
@@ -112,8 +115,8 @@ def backup_written(peer, row):
     """The key, typed from the paper. That it opens the backup is the proof. Only now do older keys end and backups begin."""
     gen = text(row.get("gen"), 32)                       # which key the page was about. It can be an old page
     got = tool("troll-backup", "confirm", "--gen=" + gen, *(["--new"] if row.get("new") is True else []), input=text(row.get("key")) + "\n")
-    which, other = {"new": ("It is the newest one", "An older one"), "earlier": ("It is the one you had before", "The newer one")}.get(got.get("kept"), ("It is the one you just typed", "Any other one"))
-    say = f"Your recovery key is confirmed. {which}: keep that one. {other} " + ("could not be removed yet, that is done with the next backup." if got.get("removing") else "no longer works.")
+    say = f"Your recovery key is confirmed: {got.get('name') or 'the one you just typed'}. Keep that paper. " + (
+        "The others could not be removed yet, that is done with the next backup." if got.get("removing") else "The others I replaced with it no longer work.")
     try:
         return {"say": say + " " + backup_now(peer, row)["say"]}
     except No as exc:

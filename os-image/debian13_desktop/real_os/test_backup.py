@@ -160,7 +160,7 @@ class Real(unittest.TestCase):
         shutil.copytree(self.b.own.parent, own, ignore=shutil.ignore_patterns("work"))
         b = self.make(own, self.state)
         if confirmed:
-            b.recovery(confirmed=True, waiting=False, new=None)
+            b.recovery(confirmed=True, waiting=False, new=None, name=b.recovery()["asked"])
         return b, repo
 
     def test_the_old_recovery_key_works_until_the_new_one_is_typed_from_paper(self):
@@ -168,16 +168,16 @@ class Real(unittest.TestCase):
         paper = b.new_key(repo)
         self.assertTrue(self.opens(repo, self.paper) and self.opens(repo, paper))
         self.assertEqual((b.recovery()["confirmed"], b.recovery()["waiting"]), (True, True))
-        for typed, why in (("", "whole key"), (paper[:-1], "whole key"), (backup.new_recovery_key(), "does not open"), (self.paper, "earlier key")):
+        for typed, why in (("", "whole key"), (paper[:-1], "whole key"), (backup.new_recovery_key(), "does not open"), (self.paper, "That is Key 1, .*not the one on this page, Key 2, .*Nothing was changed")):
             with self.assertRaisesRegex(backup.Trouble, why):
                 b.confirm(repo, typed, new=True)
         self.assertTrue(self.opens(repo, self.paper) and self.opens(repo, paper))
-        self.assertTrue(b.confirm(repo, paper.lower().replace("-", " "), new=True))
+        self.assertTrue(b.confirm(repo, paper.lower().replace("-", " "), new=True).startswith("Key 2, "))
         self.assertFalse(self.opens(repo, self.paper)); self.assertTrue(self.opens(repo, paper))
         self.assertEqual((b.recovery()["confirmed"], b.recovery()["waiting"]), (True, False))
         self.assertTrue(b.store(repo).snapshots(), "this PC's own key is not one of them")
         lost = b.new_key(repo)                          # its answer never reached the person: the one on paper stays
-        self.assertFalse(b.confirm(repo, paper))
+        self.assertTrue(b.confirm(repo, paper).startswith("Key 2, "))
         self.assertFalse(self.opens(repo, lost)); self.assertTrue(self.opens(repo, paper))
         self.assertNotIn(paper, "".join(p.read_text("latin1") for p in b.own.rglob("*") if p.is_file()))
 
@@ -358,6 +358,7 @@ class Real(unittest.TestCase):
                  mock.patch.object(safe, "part", lambda name: mock.MagicMock(STATUS="/none", HOME=Path("/none"), WHY="/none")), mock.patch.object(safe, "slot", lambda: "A", create=True), mock.patch.object(safe, "grub_env", lambda: {}, create=True):
                 row = door.state()["backup"]
             return pages.page(pages.but("backup", **{k: v for k, v in row.items() if k.startswith("key_")}))["Backups"][0]
+        called = {"new": "Key 2, ", "earlier": "Key 1, "}
         for typed in ("new", "earlier"):
             n, going = 0, True
             while going:
@@ -367,14 +368,14 @@ class Real(unittest.TestCase):
                 going = self.cut_after(n, lambda: b.confirm(repo, paper[typed]))
                 for again in (False, True):
                     if again:
-                        self.assertEqual(b.confirm(repo, paper[typed]), typed == "new", (typed, n))
+                        self.assertTrue(b.confirm(repo, paper[typed]).startswith(called[typed]), (typed, n))
                     text, works = page(b), {k: self.opens(repo, v) for k, v in paper.items()}
-                    names = {"new": "newest recovery key is" in text, "earlier": "key you had before is" in text or "works is the one you had before" in text}
+                    names = {k: f"recovery key is {v}" in text or f"you confirmed is {v}" in text for k, v in called.items()}
                     self.assertTrue(works[typed], (typed, n))
                     if any(names.values()):
                         self.assertEqual([k for k, v in names.items() if v], [typed], (n, text))
                     else:
-                        self.assertIn("Keep both", text, n); self.assertEqual(works, {"new": True, "earlier": True})
+                        self.assertIn("Keep all your papers", text, n); self.assertRegex(text, "asked for a new recovery key, Key 2, .*confirmed before, Key 1, .*still works"); self.assertEqual(works, {"new": True, "earlier": True})
                 if typed == "earlier":                                        # and the wrong paper is told what it is, never that it is the one to keep
                     with self.assertRaisesRegex(backup.Trouble, "does not open"):
                         b.confirm(repo, paper["new"])
@@ -384,9 +385,32 @@ class Real(unittest.TestCase):
         b, repo = self.rekeyed("wrong-paper")
         paper = b.new_key(repo)
         with mock.patch.object(b, "retire", side_effect=backup.Trouble("away")), contextlib.redirect_stderr(io.StringIO()):
-            self.assertFalse(b.confirm(repo, self.paper))
-            with self.assertRaisesRegex(backup.Trouble, "a newer key.*The older key that you confirmed is the one to keep"):
+            self.assertTrue(b.confirm(repo, self.paper).startswith("Key 1, "))
+            with self.assertRaisesRegex(backup.Trouble, "It is Key 2, .*being removed. The one to keep is Key 1, "):
                 b.confirm(repo, paper)
+
+    def test_three_keys_and_the_answer_is_lost(self):
+        """A is confirmed, B and C were asked for and not confirmed. Then A or B is typed and nobody hears the answer. The name that is
+        written down is the one on the paper that works, before and after the others are gone."""
+        for typed in (0, 1, 2):
+            b, repo = self.rekeyed(f"three{typed}")
+            papers, names = [self.paper], [b.recovery()["asked"]]
+            for _ in range(2):
+                papers.append(b.new_key(repo)); names.append(b.recovery()["asked"])
+            self.assertEqual([n.split(",")[0] for n in names], ["Key 1", "Key 2", "Key 3"]); self.assertEqual(b.recovery()["name"], names[0])
+            with mock.patch.object(b, "retire", side_effect=backup.Trouble("away")), contextlib.redirect_stderr(io.StringIO()):
+                b.confirm(repo, papers[typed])
+            self.assertEqual(b.recovery()["name"], names[typed])
+            b.retire(repo)
+            self.assertEqual(b.recovery()["name"], names[typed]); self.assertEqual([self.opens(repo, p) for p in papers], [i == typed for i in range(3)])
+            b.recovery(number=0)                                              # an older copy of this PC's note gives no number twice
+            b.new_key(repo); self.assertEqual(b.recovery()["asked"].split(",")[0], f"Key {max(typed + 2, 2)}")
+
+    def test_a_key_from_an_older_version_has_no_name_and_gets_none(self):
+        b, repo = self.rekeyed("nameless")
+        paper, new = b.store(repo).new_recovery_key("abc")
+        b.recovery(old=[], new=new, waiting=True, name="", asked="", gen="abc")
+        self.assertEqual(b.confirm(repo, paper), ""); self.assertEqual(b.recovery()["name"], ""); self.assertTrue(self.opens(repo, paper))
 
     def test_the_lock_outlives_nobody_and_nobody_outlives_the_lock(self):
         """The program is killed while restic is paused. restic ends too, and only then somebody else gets the lock."""
@@ -472,7 +496,7 @@ class Real(unittest.TestCase):
                 (code, row), = self.both(("x", ["confirm", "--new"], paper))
             self.assertEqual((code, row["removing"]), (0, True))
             self.assertTrue(self.opens(repo, paper) and self.opens(repo, self.paper))
-            with self.assertRaisesRegex(backup.Trouble, "older key.*newer key that you confirmed is the one to keep"):
+            with self.assertRaisesRegex(backup.Trouble, "It is Key 1, .*The one to keep is Key 2, "):
                 b.confirm(repo, self.paper)
             self.assertTrue(self.opens(repo, paper), "the key the person was told to keep")
             with mock.patch.object(b, "back_up", lambda repo: None), mock.patch.object(b, "due", lambda: ["backup"]):

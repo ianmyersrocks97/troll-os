@@ -16,7 +16,8 @@
           The safe screen has nobody to ask, so STOP stays on there. It never keeps anybody from logging in as usual.
   state   what is going on, for the tests and the Safety page.
 
-When this service is missing or hangs, troll-stop-fallback.sh ends the slice as soon as one of the marks is there.
+When this service is missing or hangs, troll-stop-fallback.py ends the slice as soon as one of the marks is there, and the core too
+if it does not confirm in time.
 
 Nothing else is ever ended here: the person's own apps and OBS are not in the slice."""
 import errno
@@ -37,6 +38,7 @@ import troll_owner
 SLICE = "/sys/fs/cgroup/troll.slice/troll-ai.slice"
 CORE = "hexgenie-coordinator.service"
 CORE_GROUP = "/sys/fs/cgroup/system.slice/" + CORE
+UPDATE, RAUC = SLICE + "/troll-update.service", "/sys/fs/cgroup/system.slice/rauc.service"   # RAUC writes the update, but D-Bus starts it
 CLEAR_SECONDS, TELL_SECONDS, ROOT = 60, 5, 0
 MAX_LINES = 16
 
@@ -66,6 +68,8 @@ class Pc:
     """What STOP does to the real system."""
 
     def kill_ai(self):
+        if alive(UPDATE):
+            kill(RAUC)
         kill(SLICE)
 
     def end_ai(self):
@@ -132,9 +136,10 @@ def sync(folder):
 
 
 class Stop:
-    def __init__(self, pc, latch=safe.LATCH, core_latch=safe.CORE_LATCH, pending=safe.CORE_PENDING, clock=time.monotonic, keyed=safe.KEYS_NOW):
+    def __init__(self, pc, latch=safe.LATCH, core_latch=safe.CORE_LATCH, pending=safe.CORE_PENDING, clock=time.monotonic, keyed=safe.KEYS_NOW, core_now=safe.CORE_NOW):
         self.pc, self.latch, self.core_latch, self.pending, self.clock, self.keyed = pc, latch, core_latch, pending, clock, keyed
         self.may_clear, self.holder, self.session, self.last, self.id = 0, None, None, None, os.urandom(8).hex()
+        self.core_now = core_now                 # the core is at its own STOP, or could not write it down
         self.telling = None                      # (the program that is telling the core, until when)
 
     def mark(self, only_if_missing=False):
@@ -242,7 +247,8 @@ class Stop:
 
     def state(self):
         marks = [os.path.lexists(self.latch), os.path.lexists(self.core_latch)]
-        keyed = os.path.lexists(self.keyed)      # the keys got no whole answer: troll-stop-fallback.sh takes it away when all is on the drive
+        keyed = os.path.lexists(self.keyed)      # the keys got no whole answer: troll-stop-fallback.py takes it away when all is on the drive
+        keyed = keyed or os.path.lexists(self.core_now)
         on = any(marks) or bool(self.unwritten()) or os.path.lexists(self.pending) or keyed
         running = self.pc.ai_alive()
         return {"stopped": on, "complete": all(marks) and not self.unwritten() and not keyed and not self.telling and not running, "id": self.id,

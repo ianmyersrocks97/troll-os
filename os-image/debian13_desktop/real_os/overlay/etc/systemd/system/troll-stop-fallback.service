@@ -1,12 +1,21 @@
 # Ends what STOP must end when troll-stop.service is missing or hangs. It works beside that service and needs nothing from it.
+# It runs all the time and is kept in memory: a drive that is dead at the moment of STOP could not start it.
 [Unit]
 Description=Troll OS STOP, the second way
+DefaultDependencies=no
+After=local-fs.target systemd-tmpfiles-setup.service systemd-sysusers.service
+Conflicts=shutdown.target
+Before=shutdown.target
 StartLimitIntervalSec=0
 
 [Service]
-ExecStart=/usr/libexec/hexgenie/troll-stop-fallback.sh
-Restart=on-failure
+Type=exec
+ExecStart=/usr/libexec/hexgenie/troll-stop-fallback.py
+Restart=always
 RestartSec=1
+LimitMEMLOCK=infinity
+CPUSchedulingPolicy=rr
+CPUSchedulingPriority=10
 # What writes STOP down can hang on a broken drive. Then it must not hold up a new start of the part that ends things.
 KillMode=process
 OOMScoreAdjust=-1000
@@ -16,10 +25,13 @@ PrivateNetwork=true
 RestrictAddressFamilies=AF_UNIX
 ProtectSystem=strict
 # It must start on a drive that cannot be written: no StateDirectory and no PrivateTmp, and a folder that is missing is no fault.
-ReadWritePaths=-/var/lib/troll-os -/var/lib/hexgenie /sys/fs/cgroup -/run/troll-stop-keys
+ReadWritePaths=-/var/lib/troll-os -/var/lib/hexgenie /sys/fs/cgroup -/run/hexgenie -/run/troll-stop-keys
 InaccessiblePaths=-/tmp -/var/tmp
 ProtectHome=true
 ProtectKernelModules=true
 RestrictNamespaces=true
 MemoryDenyWriteExecute=true
 LockPersonality=true
+
+[Install]
+WantedBy=sysinit.target multi-user.target

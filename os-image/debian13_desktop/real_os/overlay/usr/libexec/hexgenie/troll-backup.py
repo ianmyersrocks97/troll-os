@@ -69,6 +69,11 @@ def new_recovery_key():
     return "-".join("".join(secrets.choice(LETTERS) for _ in range(5)) for _ in range(6))   # 150 bits
 
 
+def key_name(number, clock=time.time):
+    """What the person writes on the paper beside the key, so two papers are never mixed up. It says nothing about the key."""
+    return f"Key {number}, {time.strftime('%d %B %Y', time.localtime(clock())).lstrip('0')}"
+
+
 def typed_key(text):
     """What somebody copied from paper, whatever they did with dashes, spaces and capitals."""
     return "".join({"O": "0", "I": "1", "L": "1", "U": "V"}.get(c, c) for c in text.upper() if c.isalnum())
@@ -273,17 +278,27 @@ class Store:
 
     def paper_keys(self):
         """{id: True for the one that is open now}"""
-        return {r["id"]: r.get("current") is True for r in self.rows("--no-lock", "key", "list") if r.get("userName") == "recovery"}
+        return {i: now for i, (now, _, _) in self.known_keys().items()}
+
+    def known_keys(self):
+        """{id: (it is open now, the request it was made for, its name on the paper)}. The name is kept in the backup itself, beside
+        the key it belongs to, so it cannot be mixed up. A key from an older version has none: ''."""
+        out = {}
+        for r in self.rows("--no-lock", "key", "list"):
+            if r.get("userName") == "recovery":
+                gen, _, name = str(r.get("hostName")).removeprefix("troll-").partition(" ")
+                out[r["id"]] = r.get("current") is True, gen, name
+        return out
 
     def made_for(self, gen):
         """The recovery keys of one request, also when it was cut before their ids were written down."""
-        return [r["id"] for r in self.rows("--no-lock", "key", "list") if r.get("userName") == "recovery" and r.get("hostName") == "troll-" + gen]
+        return [i for i, (_, made, _) in self.known_keys().items() if made == gen]
 
-    def new_recovery_key(self, gen):
+    def new_recovery_key(self, gen, name=""):
         """(a key for paper, its id). It is tried here, it is kept nowhere, and every older one goes on working."""
         paper = new_recovery_key()
         with self.secret(typed_key(paper)) as f:
-            self.run("key", "add", "--new-password-file", f"/proc/self/fd/{f}", "--user", "recovery", "--host", "troll-" + gen, hand=(f,))
+            self.run("key", "add", "--new-password-file", f"/proc/self/fd/{f}", "--user", "recovery", "--host", f"troll-{gen} {name}".strip(), hand=(f,))
         new = self.made_for(gen)
         if len(new) != 1 or new != [i for i, now in Store(self.repo, typed_key(paper), self.work, self.restic).paper_keys().items() if now]:
             raise Trouble("The new recovery key could not be checked. Nothing else was changed.")
@@ -387,10 +402,10 @@ class Backup:
         confirmed: somebody typed one from paper. waiting: a newer one was asked for and that is not finished.
         gen: which request that was, so an answer from paper counts for this one only. new: its id, once it exists.
         old: the ids there were before it. keep: this id was typed from paper, and the ones in retire are being removed.
-        kept: which one that is for the person, "new" or "earlier". It stays when all is done, so the page can always say it."""
+        name: what stands on the paper of the confirmed one. It stays until another one is confirmed. asked: the same for the newest
+        one. "": not known. number: how many there were."""
         config = self.config()
-        row = {"confirmed": False, "waiting": True, "gen": "", "new": None, "old": None, "keep": None, "retire": [], "kept": "", **(config.get("recovery") or {}), **new}
-        row["kept"] = safe.key_kept(row)
+        row = {"confirmed": False, "waiting": True, "gen": "", "new": None, "old": None, "keep": None, "retire": [], "name": "", "asked": "", "number": 0, **(config.get("recovery") or {}), **new}
         if new:
             safe.save(self.own / "config.json", {**config, "recovery": row}, 0o600)
         return row
@@ -399,44 +414,47 @@ class Backup:
         if self.recovery()["keep"]:
             self.retire(repo)
         store, gen = self.store(repo), secrets.token_hex(8)
-        self.recovery(waiting=True, new=None, gen=gen, kept="", old=sorted(store.paper_keys()))      # first the note, so a cut from here on is never called finished
-        paper, new = store.new_recovery_key(gen)
+        known = store.known_keys()
+        used = [int(m[1]) for _, _, name in known.values() if (m := re.match(r"Key (\d+),", name))]          # this PC's note can be an older copy
+        number = max(used + [self.recovery()["number"]]) + 1
+        name = key_name(number, self.clock)
+        self.recovery(waiting=True, new=None, gen=gen, asked=name, number=number, old=sorted(known))      # first the note, so a cut from here on is never called finished
+        paper, new = store.new_recovery_key(gen, name)
         self.recovery(new=new)
         return paper
 
     def confirm(self, repo, typed, new=False, gen=None):
         """The key from paper stays and the ones it replaces end, in this order: tried, written down, and only then the others.
-        False: it is the one from before, and the newest one ends. gen: the request the person had on the screen. Typing the key
-        that stays once more changes nothing and says the same, for whoever did not get the first answer."""
+        Returns its name on the paper, or "" when it has none. gen: the request the person had on the screen. Typing the key that
+        stays once more changes nothing and says the same, for whoever did not get the first answer."""
         key, was = typed_key(typed), self.recovery()
         if gen is not None and gen != was["gen"]:
             raise Trouble("Your backup or its recovery key was changed in the meantime. Nothing was done with this key. Open Safety again and look there.")
         if len(key) != 30:
             raise Trouble("That is not the whole key. It has 30 letters and numbers.")
         store = self.store(repo)
-        keys = Store(repo, key, self.own / "work", self.restic).paper_keys()
-        mine = next((i for i, now in keys.items() if now), None)
+        keys = Store(repo, key, self.own / "work", self.restic).known_keys()
+        mine = next((i for i, (now, _, _) in keys.items() if now), None)
         if mine is None or keys.keys() != store.paper_keys().keys():          # this PC's own key opens the same backup
             raise Trouble("That is not a recovery key of this backup.")
         if was["keep"] and mine != was["keep"]:
-            this, that = {"new": ("an older", "newer"), "earlier": ("a newer", "older")}.get(was["kept"], ("another", "other"))
-            raise Trouble(f"That is {this} key, and it is being removed. The {that} key that you confirmed is the one to keep.")
+            stays = f"The one to keep is {was['name']}." if was["name"] else "Keep every other paper and try those keys."
+            raise Trouble(f"That is not the key you confirmed. It is {keys[mine][2] or 'a key without a number'}, and it is being removed. {stays}")
         if new and was["waiting"] and mine != was["new"]:
-            raise Trouble("That is an earlier key, not the new one. Both still work. Type the new one.")
+            raise Trouble(f"That is {keys[mine][2] or 'a key without a number'}, not the one on this page" + (f", {was['asked']}" if was["asked"] else "") +
+                          ". Nothing was changed. Keep all your papers and type the one from this page.")
         if was["confirmed"] and not was["waiting"] and was["old"]:           # nothing is open: this only looks
             if mine not in was["old"]:
-                raise Trouble("That key opens this backup, but it is not the one you confirmed here. Both work. Keep both.")
-            return was["kept"] != "earlier"
+                raise Trouble("That key opens this backup, but it is not the one you confirmed here. Keep all your papers.")
+            return keys[mine][2]
         if not was["keep"]:                                                  # old is None in a note from an older version
             others = {*(keys if was["old"] is None else was["old"]), was["new"], *(store.made_for(was["gen"]) if was["gen"] else ())}
-            newest = was["new"] or next(iter(store.made_for(was["gen"]) if was["gen"] else ()), None)
-            kept = "" if newest is None else "new" if mine == newest else "earlier"
-            self.recovery(confirmed=True, waiting=True, keep=mine, kept=kept, retire=sorted(others - {mine, None}))
+            self.recovery(confirmed=True, waiting=True, keep=mine, name=keys[mine][2], retire=sorted(others - {mine, None}))
         try:
             self.retire(repo)
         except Trouble as exc:                                               # confirmed is confirmed. The rest is done with the next backup
             print("older keys were not removed yet:", exc, file=sys.stderr, flush=True)
-        return self.recovery()["kept"] != "earlier"
+        return keys[mine][2]
 
     def retire(self, repo):
         """Removes the ids that were written down when their successor was typed from paper, and nothing else."""
@@ -467,13 +485,14 @@ class Backup:
         os.mkdir(repo, 0o700)
         store = Store(repo, secrets.token_hex(32), self.own / "work", self.restic)
         store.run("init")
-        gen = secrets.token_hex(8)
-        paper, new = store.new_recovery_key(gen)
+        gen, number = secrets.token_hex(8), self.recovery()["number"] + 1        # it goes on counting: the old drive's paper is still about
+        name = key_name(number, self.clock)
+        paper, new = store.new_recovery_key(gen, name)
         # The key for the new place gets a name of its own, so a cut leaves either all of the old backup or all of the new one.
         key = "key-" + secrets.token_hex(4)
         safe.troll_owner.write(self.own / key, store.key, 0o600)
-        safe.save(self.own / "config.json", {**config, "name": os.path.join(config.get("folder", ""), name), "key": key,
-                                             "recovery": {"confirmed": False, "waiting": True, "new": new, "old": [], "gen": gen}}, 0o600)
+        safe.save(self.own / "config.json", {**config, "name": os.path.join(config.get("folder", ""), os.path.basename(repo)), "key": key,
+                                             "recovery": {"confirmed": False, "waiting": True, "new": new, "old": [], "gen": gen, "asked": name, "number": number}}, 0o600)
         for old in self.own.glob("key*"):
             if old.name != key:
                 old.unlink()
@@ -860,16 +879,16 @@ def locked(word, argv, typed):
         if len(argv) < 2:
             raise Trouble("That is not a drive.")
         row = {"recovery_key": pick(argv[1], argv[2] if len(argv) > 2 else "", "--yes-windows" in argv[3:])}
+        row["name"] = b.recovery()["asked"]
     else:
         config = b.config()
         with mounted(config.get("uuid", ""), RUN + "/drive"):
             repo = os.path.join(RUN, "drive", config["name"])
             if word == "newkey":
-                row = {"recovery_key": b.new_key(repo)}
+                row = {"recovery_key": b.new_key(repo), "name": b.recovery()["asked"]}
             else:
                 gen = next((a.partition("=")[2] for a in argv if a.startswith("--gen=")), None)
-                newest = b.confirm(repo, typed, "--new" in argv, gen)
-                row = {"newest": newest, "kept": b.recovery()["kept"], "removing": bool(b.recovery()["keep"])}
+                row = {"name": b.confirm(repo, typed, "--new" in argv, gen), "removing": bool(b.recovery()["keep"])}
                 safe.notice("backup")
     print(json.dumps({"ok": True, **row, "gen": b.recovery()["gen"]}))
     return 0

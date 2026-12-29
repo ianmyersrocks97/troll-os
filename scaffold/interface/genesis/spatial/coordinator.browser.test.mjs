@@ -28,7 +28,7 @@ assert.ok(Number.isSafeInteger(startupMs) && startupMs > 0 && startupMs <= 600_0
 const controls = ['stop', 'permissions', 'activity', 'memory', 'data_export', 'limits', 'why_result']
 const privateLabel = 'Workshop Test Fixture ' + randomBytes(5).toString('hex')
 const privateGoal = 'Private Room Task Fixture ' + randomBytes(5).toString('hex')
-const token = randomBytes(32).toString('base64url')
+const token = 't' + randomBytes(32).toString('base64url')   // never a leading dash: argparse would take it for an option
 const reads = new Set(['/api/snapshot', '/api/events', '/api/agui/snapshot', '/api/voice/status',
   '/api/forge/snapshot', '/api/profiles', '/api/play'])   // play: "Your progress" under Profiles & Privacy
 const actions = new Set(['/api/voice/barge-in', '/api/profiles/guest/enter'])
@@ -345,9 +345,16 @@ test('live Home Room reads the authorized map, preserves stable slots through th
     await button(nav, 'HIVE connected').click()
     assert.equal(await Promise.race([heldWorld.reply.promise, delay(8000, -1, {ref: false})]), 200)
     await command(page, 'profiles')
-    const entered = page.waitForResponse(response => new URL(response.url()).pathname === '/api/profiles/guest/enter')
-    await button(page, 'Enter guest sandbox').click()
-    assert.equal((await entered).status(), 200)
+    const enter = async () => {
+      const entered = page.waitForResponse(response => new URL(response.url()).pathname === '/api/profiles/guest/enter')
+      await button(page, 'Enter guest sandbox').click()
+      return (await entered).status()
+    }
+    // The map can still be read under STOP, but nobody is let in, and the page says why.
+    assert.equal(await enter(), 423)
+    await page.getByText('STOP is on, so profiles stay as they are. Clear STOP first.', {exact: true}).waitFor()
+    assert.equal((await fetch(origin + '/api/system/clear-stop', {method: 'POST', headers: {'X-HG-Token': token}})).status, 200)
+    assert.equal(await enter(), 200)
     const guestMap = page.waitForResponse(isWorld)
     await button(page, 'Home Room').click()
     assert.deepEqual((await (await guestMap).json()).custom_labels, {})
@@ -368,7 +375,7 @@ test('live Home Room reads the authorized map, preserves stable slots through th
 
   for (const entry of seen) authorized(entry)
   assert.deepEqual(seen.filter(entry => entry.method !== 'GET').map(entry => entry.path),
-    ['/api/voice/barge-in', '/api/profiles/guest/enter'])
+    ['/api/voice/barge-in', '/api/profiles/guest/enter', '/api/profiles/guest/enter'])
   assert.deepEqual(unexpected, [], 'browser attempted an unapproved destination or operation')
   assert.deepEqual(violations, [], 'CSP blocked an application resource')
   assert.deepEqual(errors, [], 'browser raised an unhandled error')

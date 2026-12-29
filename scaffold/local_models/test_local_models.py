@@ -181,6 +181,8 @@ class Service:
     def kept(self, ident):
         return ident in self.here
 
+    holds = kept
+
     def settle(self, what, ident):
         self.did.append(what)
         (self.here.add if what == "kept" else self.here.discard)(ident)
@@ -216,5 +218,11 @@ def test_the_scouts_whole_road(tmp_path, monkeypatch, right):
     assert "PASS" in said and "5 of 5 short questions" in said
     assert "I can answer with it from now on" in do("keep it")
     assert s.in_use("MODEL-CHAT")["repo"] == REPO and s.status()["in_use"][0]["connected"]
-    assert "Removed" in do("remove that model")
-    assert s.models.did == ["kept", "drop"] and s.in_use("MODEL-CHAT") is None
+
+    for broken in ({"settle": lambda *a: (_ for _ in ()).throw(ValueError("read-only"))}, {"settle": lambda *a: None}, {"holds": lambda i: (_ for _ in ()).throw(OSError())}):
+        s.models.__dict__.update(broken)       # the keeper refuses, does nothing, or nobody answers: never called gone
+        assert "still on this device" in do("remove that model") and s.in_use("MODEL-CHAT") is None
+        for k in broken:
+            del s.models.__dict__[k]
+    assert "were removed" in do("remove that model")
+    assert s.models.did == ["kept", "drop"] and "nothing to remove" in do("remove that model")

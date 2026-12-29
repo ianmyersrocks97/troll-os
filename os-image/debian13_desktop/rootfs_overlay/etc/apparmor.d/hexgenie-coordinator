@@ -45,6 +45,7 @@ profile hexgenie-coordinator flags=(attach_disconnected) {
   /run/troll-scout/door.sock rw,  # only the real-PC image has this download service
   /run/troll-stop/sock rw,        # and this STOP service: the core can only say stop to it
   /var/lib/troll-os/STOP r,       # whether that STOP is on
+  /run/troll-stop-keys/{,STOP} r, # and the STOP keys' own mark, in memory
   /run/troll-models/{ask,keep}.sock rw,  # and its model service and the keeper of the model files
   owner @{PROC}/@{pid}/** r,
 

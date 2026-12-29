@@ -7,10 +7,12 @@ Coordinator round trip, safety gate, job, SQLite wait or model call.
 from __future__ import annotations
 
 from contextlib import contextmanager
+import logging
 import os
 from pathlib import Path
 import stat
 import sys
+import threading
 
 
 class StaleStop(Exception):
@@ -54,7 +56,54 @@ def _guard(path):
         os.close(fd)
 
 
-NOW_STOP = Path("/run/hexgenie/STOP")   # in memory, for a drive that takes no mark
+# In memory, so they are there and can be read when the drive hangs or takes no mark.
+NOW_STOP = Path("/run/hexgenie/STOP")            # this process is at a STOP, or could not write it down
+KEYS_STOP = Path("/run/troll-stop-keys/STOP")    # the STOP keys, when the STOP service did not answer
+_begun, _begun_lock = 0, threading.Lock()
+
+
+def in_memory() -> bool:
+    """STOP is on, as far as the marks in memory say. It touches no drive. A mark that cannot be read counts."""
+    for path in (NOW_STOP, KEYS_STOP):
+        try:
+            path.lstat()
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+        except OSError:
+            pass
+        return True
+    return False
+
+
+def begin(mark: Path | None) -> None:
+    """The first thing of every STOP, before any lock and any drive. troll-stop-fallback.py sees this mark, ends what runs outside
+    this process at once, and ends this process too if finish() has not taken the mark away a few seconds later."""
+    global _begun
+    if mark is None or not os.environ.get("HEXGENIE_STOP_SERVICE"):
+        return
+    with _begun_lock:
+        _begun += 1
+        try:
+            restore(NOW_STOP)
+        except OSError as exc:
+            logging.getLogger(__name__).error("STOP has no mark in memory: %s", type(exc).__name__)
+
+
+def finish(mark: Path | None, confirmed: bool, ended: bool) -> None:
+    """ended: the work in this process stopped. If it did not, or STOP is not on the drive, the mark in memory stays."""
+    global _begun
+    if mark is None or not os.environ.get("HEXGENIE_STOP_SERVICE") or not ended:
+        return
+    try:
+        if not confirmed:
+            restore(mark)
+        with _begun_lock:
+            _begun -= 1
+            if _begun <= 0:                      # another STOP is still at it, or failed
+                _begun = 0
+                NOW_STOP.unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 def tell_system(mark: Path | None, patience: float = 2.0) -> str | None:
@@ -97,7 +146,6 @@ def tell_system(mark: Path | None, patience: float = 2.0) -> str | None:
                 restore(NOW_STOP)
             except OSError as exc:
                 why += f", mark in memory: {type(exc).__name__}"
-    import logging
     logging.getLogger(__name__).error("the STOP service did not confirm: %s", why)
     return "stop_service: " + why
 

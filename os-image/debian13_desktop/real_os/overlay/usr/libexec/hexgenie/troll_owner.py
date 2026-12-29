@@ -6,6 +6,7 @@
 import json
 import os
 import tempfile
+import threading
 from pathlib import Path
 
 HOME = Path("/var/lib/troll-os")
@@ -20,6 +21,23 @@ def people(passwd, shadow):
 
 def now():
     return people(Path("/etc/passwd").read_text(), Path("/etc/shadow").read_text())
+
+
+_looking = None
+
+
+def there(paths, wait=2):
+    """One of them is there, or the drive did not say so in time: what cannot be told counts as STOP. Who asks can never hang here."""
+    global _looking
+    if _looking and _looking.is_alive():
+        _looking.join(wait)
+        if _looking.is_alive():
+            return True
+    said = []
+    _looking = threading.Thread(target=lambda: said.append(any(os.path.lexists(p) for p in paths)), daemon=True)
+    _looking.start()
+    _looking.join(wait)
+    return said[0] if said else True
 
 
 def owner(home=HOME):

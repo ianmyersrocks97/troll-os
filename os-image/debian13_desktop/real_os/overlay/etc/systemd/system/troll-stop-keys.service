@@ -18,6 +18,7 @@ OOMScoreAdjust=-1000
 CPUSchedulingPolicy=rr
 CPUSchedulingPriority=10
 MemoryMin=16M
+LimitMEMLOCK=infinity
 DevicePolicy=closed
 DeviceAllow=char-input r
 CapabilityBoundingSet=
