@@ -1,7 +1,7 @@
 # Lets the person at the screen, and nobody else, reach the sealed AI core. Takes no input from anyone.
 [Unit]
 Description=Troll OS access to the AI core for the person at the screen
-After=hexgenie-coordinator.service systemd-logind.service troll-scout.socket
+After=hexgenie-coordinator.service systemd-logind.service troll-scout.socket troll-models-keep.socket
 StartLimitIntervalSec=0
 
 [Service]
@@ -14,7 +14,7 @@ NoNewPrivileges=true
 PrivateNetwork=true
 RestrictAddressFamilies=AF_UNIX
 ProtectSystem=strict
-ReadWritePaths=/run/hexgenie /var/lib/hexgenie -/run/troll-scout
+ReadWritePaths=/run/hexgenie /var/lib/hexgenie -/run/troll-scout -/run/troll-models
 ProtectHome=true
 PrivateTmp=true
 PrivateDevices=true

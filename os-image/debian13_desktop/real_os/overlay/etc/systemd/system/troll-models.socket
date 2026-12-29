@@ -1,0 +1,15 @@
+# Trollie's local models start when the AI core asks. Only the core's group may connect, and the service checks the caller.
+[Unit]
+Description=Troll OS model service, waiting to be asked
+
+[Socket]
+Slice=troll-ai.slice
+ListenStream=/run/troll-models/ask.sock
+SocketUser=root
+SocketGroup=hexgenie
+SocketMode=0660
+DirectoryMode=0755
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target troll-ai.target

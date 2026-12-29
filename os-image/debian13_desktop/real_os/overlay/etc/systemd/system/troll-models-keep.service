@@ -1,0 +1,46 @@
+# Copies model files in and removes them. No network and no graphics card, and it never runs a model.
+[Unit]
+Description=Troll OS keeper of the model files
+Requires=troll-models-keep.socket
+After=troll-models-keep.socket dbus.service
+
+[Service]
+Type=exec
+# STOP ends everything in this slice at once, also without the AI core (troll-ai.slice).
+Slice=troll-ai.slice
+User=hxkeep
+Group=hxmodels
+# A finished download waits in the download service's ready folder.
+SupplementaryGroups=hxhandoff
+UMask=0027
+WorkingDirectory=/usr/lib/hexgenie
+Environment=PYTHONPATH=/usr/lib/hexgenie HIVE_REPO_ROOT=/usr/lib/hexgenie/hive-ai HOME=/var/lib/troll-models-keep LANG=C.UTF-8 OTEL_SDK_DISABLED=true
+StateDirectory=troll-models-keep troll-models
+StateDirectoryMode=0750
+ExecStart=/usr/bin/python3 -IB -m scaffold.local_models.keep
+InaccessiblePaths=-/var/lib/hexgenie -/run/hexgenie -/run/hxpolicy -/run/user -/run/systemd/private -/state -/media -/mnt
+PrivateDevices=true
+ProtectProc=invisible
+MemoryMax=1G
+IOSchedulingClass=idle
+TasksMax=32
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX
+PrivateIPC=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+SystemCallArchitectures=native
+TimeoutStopSec=5

@@ -50,8 +50,12 @@ def _names(entry):
     return [f["rfilename"] for f in entry.get("siblings") or () if isinstance(f, dict) and isinstance(f.get("rfilename"), str)]
 
 
-def _weights(names):
-    """The one set of weights we would use: a plain ONNX file with its data, else all safetensors parts."""
+def _weights(names, chat=False):
+    """The one set of weights we would use: a plain ONNX file with its data, else all safetensors parts. For a chat model
+    every whole GGUF file, of which judge() takes one."""
+    if chat:
+        whole = [n for n in names if n.casefold().endswith(".gguf") and not re.search(r"mmproj|-of-\d{5}|imatrix|\bdraft|\bmtp", n, re.I)]
+        return ("gguf", whole) if whole else ("", [])
     onnx = next((n for n in _PLAIN_ONNX if n in names), None)
     if onnx is None:
         single = [n for n in names if n.endswith(".onnx")]
@@ -78,8 +82,8 @@ def listing(entry, need):
     require(not re.search(r"-nc\b|non-?commercial", licence), "Its licence forbids commercial use.")
     require(licence in LICENCES, f"Its licence is unclear for us: “{plain(licence, 30)}”. A person would have to read it.")
     names = _names(entry)
-    form, weights = _weights(names)
-    require(weights, "Its ONNX files are in several parts that we cannot tell apart." if any(n.endswith(".onnx") for n in names)
+    form, weights = _weights(names, need.check == "chat")
+    require(weights, "It has no whole GGUF file, the kind the local model program runs." if need.check == "chat" else "Its ONNX files are in several parts that we cannot tell apart." if any(n.endswith(".onnx") for n in names)
             else "It has no safe weights file (ONNX or safetensors). Pickle files are never opened.")
     require(form != "safetensors" or not ({"custom_code"} & set(entry.get("tags") or ())
                                           or any(n.endswith(".py") for n in names)),
@@ -100,17 +104,23 @@ def judge(entry, detail, need):
     merged = {**entry, **{k: detail[k] for k in ("gated", "private", "disabled", "cardData", "siblings", "tags") if k in detail}}
     licence = listing(merged, need)
     names, files = _names(merged), published_files(detail)
-    form, weights = _weights(names)
+    form, weights = _weights(names, need.check == "chat")
+    if form == "gguf":   # the biggest one that fits the card: fewer bits per number make a model smaller and a little worse
+        sizes = {n: files[n]["bytes"] for n in weights if n in files}
+        require(sizes, "The site publishes no size and SHA-256 for its weights, so a download could not be checked.")
+        weights = [max((n for n in sizes if sizes[n] <= CARD_BYTES), key=sizes.get, default=min(sizes, key=sizes.get))]
     require(all(w in files and files[w]["hash"].startswith("sha256:") for w in weights),
             "The site publishes no size and SHA-256 for its weights, so a download could not be checked.")
     folder = weights[0].rpartition("/")[0]
-    small = [next((n for n in (f"{folder}/{s}" if folder else s, s) if n in files), None) for s in SMALL]
+    small = [] if form == "gguf" else [next((n for n in (f"{folder}/{s}" if folder else s, s) if n in files), None) for s in SMALL]
     wanted = [files[n] for n in dict.fromkeys(weights + [n for n in small if n])]
     size = sum(f["bytes"] for f in wanted)
     heavy = sum(files[w]["bytes"] for w in weights)
     require(heavy <= CARD_BYTES, f"It is too big for this PC: {heavy / GB:.1f} GB of weights for a 16 GB graphics card.")
     if form == "safetensors":
         library = "PyTorch and Transformers"
+    elif form == "gguf":
+        library = ""   # it runs on the model service
     elif heavy > CPU_BYTES:
         library = "ONNX Runtime for the graphics card"
     elif need.task in TEXT_TASKS and "tokenizer.json" not in {f["name"].rpartition("/")[2] for f in wanted}:
@@ -161,8 +171,8 @@ def order(entry, need):
         return {w[:5] for w in re.findall(r"[a-z]+|\d+", text.casefold())} - {"a", "such", "as", "model", "onnx", "for"}
     name, wanted = words(entry["id"].partition("/")[2]), words(need.what)
     fit = len(name & wanted) / (len(wanted) or 1) - .08 * len(name - wanted)
-    form, _ = _weights(_names(entry))
-    return -(1.0 * (form == "onnx") + (entry.get("pipeline_tag") == need.task) + 1.5 * fit + .15 * math.log10(1 + (entry.get("downloads") or 0)))
+    form, _ = _weights(_names(entry), need.check == "chat")
+    return -(1.0 * (form in ("onnx", "gguf")) + (entry.get("pipeline_tag") == need.task) + 1.5 * fit + .15 * math.log10(1 + (entry.get("downloads") or 0)))
 
 
 def card(candidate, number=None):

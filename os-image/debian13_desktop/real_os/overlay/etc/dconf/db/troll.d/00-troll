@@ -11,6 +11,10 @@ idle-delay=uint32 900
 [org/gnome/settings-daemon/plugins/power]
 sleep-inactive-ac-type='nothing'
 
+# Two screens may have different sizes of text: 125% and 150% are offered as well as 100% and 200%.
+[org/gnome/mutter]
+experimental-features=['scale-monitor-framebuffer']
+
 [org/gnome/shell]
 enabled-extensions=['troll-home@mominc.online', 'troll-safety@mominc.online']
 welcome-dialog-last-shown-version='999'

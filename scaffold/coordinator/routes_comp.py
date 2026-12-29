@@ -361,6 +361,8 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 return studio_plan(recipe, binding), spec
             if previous:
                 raise ActionError("Describe a change to the selected tool or start a new request.")
+            if not custom and ctx.get("models") and (said := ctx["models"].talk(text, ctx["get_intent_router"](), body.get("data_class"))):
+                return {"status": "needs_input", "requires_approval": False, **said}, {}
             bindings = []
             planned = get_planner().plan(text, data_class=body.get("data_class"),
                                          confidence=float(body.get("confidence", 1.0)),
@@ -397,7 +399,7 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         gen, pid = _action_snapshot()
         async with compose_slots:
             _check_bound(gen)
-            body = await read_json(request, max_bytes=12 << 20,
+            body = await read_json(request, max_bytes=44 << 20,
                                    allowed=("text", "input_files", "arguments", "data_class",
                                             "recipe", "circle_use_id"))
             _check_bound(gen)

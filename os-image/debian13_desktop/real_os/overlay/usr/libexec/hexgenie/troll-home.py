@@ -3,7 +3,7 @@
 
 This is the kiosk itself: hexgenie-kiosk.py and every kiosk_*.py module, unchanged. Only four things differ here:
 its flag, state and proof files live in the person's own runtime folder, its Downloads are the person's,
-the Ask Trollie window has an Apps page, and a yes to a model download is also told to the download service.
+the Ask Trollie window has an Apps page and a Models page (troll_models_ui.py), and a yes to a model download is also told to the download service.
 """
 import glob
 import importlib.util
@@ -211,8 +211,10 @@ def main():
     kiosk = load_kiosk(run, os.path.expanduser("~"), runtime)
     from kiosk_intent import NativeIntent
     NativeIntent.confirm = tell_scout(NativeIntent.confirm)
+    from troll_desk_ui import with_desk
+    from troll_models_ui import with_models
     from troll_safety_ui import with_safety
-    kiosk.IntentDialog = with_safety(with_apps(kiosk.IntentDialog, runtime + "/troll-open.sock"))
+    kiosk.IntentDialog = with_safety(with_models(with_desk(with_apps(kiosk.IntentDialog, runtime + "/troll-open.sock"))))
     build = kiosk.build
 
     def build_here(*args, **kw):
@@ -229,6 +231,14 @@ def main():
         return win, view, load
 
     kiosk.build = build_here
+
+    def today():  # one request at login, so a day on Troll OS counts even when nothing is asked
+        try:
+            opener("list", runtime + "/troll-open.sock")
+        except (OSError, ValueError):
+            pass
+
+    threading.Thread(target=today, daemon=True, name="troll-day").start()
     # At login the door may open a moment after this starts. Without the core the room still opens and says so.
     end = time.monotonic() + 15
     while not os.access(kiosk.READY_FILE, os.R_OK) and time.monotonic() < end:

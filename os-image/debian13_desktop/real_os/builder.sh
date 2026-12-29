@@ -134,7 +134,7 @@ chroot /t systemctl disable hexgenie-sway.service 2>/dev/null || true
 chroot /t systemctl enable NetworkManager.service bluetooth.service nftables.service systemd-timesyncd.service gdm3.service \
   hexgenie-apparmor-load.service hexgenie-coordinator.service hexgenie-host-policy.service troll-health.service \
   troll-door.service troll-door.path troll-accounts.service troll-spare.service troll-scout.socket \
-  troll-resolvers.path
+  troll-resolvers.path troll-models.socket troll-models-keep.socket
 # Safety: STOP, the running watchdog, the basic screen, backups, updates, what went wrong, sleep (lane S).
 chroot /t systemctl enable troll-stop.socket troll-stop.service troll-stop-keys.service troll-watch.service troll-graphics.service \
   troll-ai.target troll-backup.timer troll-modules.service troll-update-result.service troll-evidence.service troll-sleep.service \

@@ -139,6 +139,7 @@ def stage_reranker(source, vol):
 def build(proof):
     reranker = private_reranker(proof)
     need(os.environ.get("HX_CBM_CACHE"), "set HX_CBM_CACHE to the offline Codebase Memory release directory")
+    need(os.environ.get("HX_LLAMA_CACHE"), "set HX_LLAMA_CACHE to the folder with the pinned llama.cpp Linux archive")
     disk.guard()
     lock = pins.load()
     private = os.environ.get("HX_LOCAL_TOOLS")

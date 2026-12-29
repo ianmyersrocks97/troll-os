@@ -202,10 +202,10 @@ class NativeIntent:
             if path != _RELEASE and not recovery and os.path.lexists(HARDWARE_STOP):
                 raise IntentError("Hardware STOP is active. No request was sent.")
             data = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-            if len(data) > {_SPEECH: 700000, _COMPOSE: 12 << 20}.get(path, 8192):
+            if len(data) > {_SPEECH: 700000, _COMPOSE: 44 << 20}.get(path, 8192):
                 raise IntentError("Shorten the request to fit the local planner.")
             headers["Content-Type"] = "application/json"
-        conn = UnixHTTPConnection(COORD_SOCK, timeout=45 if path == _SPEECH else 30 if body else 5)
+        conn = UnixHTTPConnection(COORD_SOCK, timeout=45 if path == _SPEECH else 600 if path == "/api/comp/intent/plan" else 30 if body else 5)  # a big local model first has to load
         try:
             conn.request("POST" if body is not None else "GET", path, body=data, headers=headers)
             resp = conn.getresponse()

@@ -19,7 +19,7 @@ OWNER_SAMPLES = {
     "depth": "photos with points you marked from near to far",
     "style": "pictures you sorted by style, with some that fit none",
 }
-BUILT = ("punctuation", "names", "sorting", "passage", "tables", "structure", *OWNER_SAMPLES)
+BUILT = ("punctuation", "names", "sorting", "passage", "tables", "structure", "chat", *OWNER_SAMPLES)
 
 _PARCEL = "The parcel left Oslo on Monday. {}It weighs four kilos and is insured."
 _LEASE = "The lease covers the ground floor. {}Pets are allowed with written consent."

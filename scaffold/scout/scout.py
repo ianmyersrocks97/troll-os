@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from scaffold.creative.design import ActionError
+from scaffold.local_models.desk import from_environment
 from scaffold.scout import checks, connected, door, needs, screen
 
 HANDSFREE_LEVEL = "H1"
@@ -96,6 +97,7 @@ class Scout:
         self._signer, self.may_go_online, self._keys = signer, may_go_online, (passphrase, recovery_code)
         self.service = os.environ.get("HIVE_SCOUT_DOOR", "")   # Troll OS: the socket of its download service, or none
         self.call_door = call_door or (self._service if self.service else self._door)
+        self.models = from_environment()   # Troll OS: chat models live with its model service, not in this folder
         self.lock = threading.RLock()
         _DESKS[str(self.root)] = self
 
@@ -163,6 +165,8 @@ class Scout:
             entry = self._using().get(need)
         except ActionError:
             return None
+        if entry and entry["check"] == "chat":
+            return entry if self._has(entry) else None
         return entry if entry and all((self._place("models", entry) / f["name"]).is_file() for f in entry["files"]) else None
 
     def unusable(self, need):
@@ -173,7 +177,7 @@ class Scout:
             entry = self._using().get(need)
             if entry is None:
                 return "None is in use for this. Say “look for new models” to find one."
-            if not intact(self._place("models", entry), entry["files"]):
+            if not (self._has(entry) if entry["check"] == "chat" else intact(self._place("models", entry), entry["files"])):
                 return f"The files of {entry['repo']} are missing or changed, so it is not used. Remove it in the Model Scout and test one again."
         except ActionError as exc:
             return str(exc)
@@ -196,9 +200,22 @@ class Scout:
             raise ActionError(said["error"])
         return said["answers"][0]["said"], entry
 
+    @staticmethod
+    def _chat_id(entry):
+        return entry["files"][0]["hash"].partition(":")[2][:24]   # the keeper names a model by its SHA-256
+
+    def _has(self, entry):
+        return self.models is not None and self.models.kept(self._chat_id(entry))
+
+    def _settle(self, what, entry):
+        try:
+            self.models.settle(what, self._chat_id(entry))
+        except (AttributeError, OSError, ValueError) as exc:
+            raise ActionError(str(exc) if isinstance(exc, ValueError) else "The keeper of the model files did not answer.") from None
+
     def _served(self, using):
         """The needs in use whose ability really runs on its kept model."""
-        return {need for need in using if need in connected.CONNECTED and self.unusable(need) is None}
+        return {need for need in using if (need in connected.CONNECTED or need == needs.CHAT.id) and self.unusable(need) is None}
 
     def _waiting(self):
         """The model that passed the latest trial and has not been kept yet."""
@@ -244,6 +261,9 @@ class Scout:
                     raise
 
         def copy(reply, item):
+            if item["files"][0]["name"].casefold().endswith(".gguf"):   # the keeper takes it from the ready folder itself
+                f, folder = item["files"][0], Path(reply["results"][0]["value"]["folder"]).name
+                return self.models.take(folder, f["name"], f["hash"].partition(":")[2], item["repo"].partition("/")[2], ended)
             for f in item["files"]:
                 came, mine = Path(reply["results"][0]["value"]["folder"]) / f["name"], Path(item["target"]) / f["name"]
                 if not stat.S_ISREG(came.lstat().st_mode) or came.stat().st_size != f["bytes"]:
@@ -423,6 +443,8 @@ class Scout:
             return f"It needs a library that is not installed: {candidate['library']}. I did not download it."
         if why := checks.why_not(need["check"], self.root / "samples" / need["id"]):
             return why + " I did not download it."
+        if need["check"] == "chat" and self.models is None:
+            return "The local model service is not on this device. I did not download it."
         try:
             door.check_disk(self.root, candidate["bytes"] * (2 if self.service else 1))   # the service's copy and ours
         except door.Refused as exc:
@@ -540,6 +562,11 @@ class Scout:
         finally:
             if not verdict["passed"]:
                 shutil.rmtree(self.root / "quarantine", ignore_errors=True)
+                if need["check"] == "chat" and not self._has(facts):   # one that was already kept stays
+                    try:
+                        self._settle("drop", facts)
+                    except ActionError:
+                        pass   # it never arrived, or the next trial clears it away; it is not used for answers
         return trial_report(facts, verdict)
 
     def _answers(self, entry, place, cases, scratch, stop):
@@ -563,6 +590,13 @@ class Scout:
         """The row's own check, then the same cases on the model in use today when there is one."""
         from scaffold.learning.trial_comparator import compare_against_null_arm
 
+        if entry["check"] == "chat":
+            try:
+                runs = self.models.trial(self._chat_id(entry), stop)
+            except (OSError, ValueError) as exc:
+                return {"passed": False, "why": str(exc) or "The model service stopped.", "runs": [], "against": None}
+            return {"passed": checks.passes(runs), "runs": runs, "against": None,
+                    "why": f"It got {sum(r['passed'] for r in runs)} of {len(runs)} short questions right."}
         scratch = self.root / "trial"
         shutil.rmtree(scratch, ignore_errors=True)
         scratch.mkdir(parents=True)
@@ -594,14 +628,18 @@ class Scout:
         if entry is None or self._digest(entry) != params["trial"]:
             raise ActionError("That trial is no longer the latest one, so nothing was changed.")
         place, home = self._place("quarantine", entry), self._place("models", entry)
-        if not intact(place, entry["files"]):
-            raise ActionError("The tried model's files are missing or changed, so it was not kept. Try it again.")
-        home.parent.mkdir(parents=True, exist_ok=True)
-        shutil.rmtree(home, ignore_errors=True)
-        os.replace(place, home)
+        if entry["check"] == "chat":
+            self._settle("kept", entry)
+        else:
+            if not intact(place, entry["files"]):
+                raise ActionError("The tried model's files are missing or changed, so it was not kept. Try it again.")
+            home.parent.mkdir(parents=True, exist_ok=True)
+            shutil.rmtree(home, ignore_errors=True)
+            os.replace(place, home)
         self._write("adopted", **{k: entry[k] for k in ("need", "title", "check", "repo", "revision", "licence", "files", "bytes")},
                     trial=params["trial"])
         use = (f"It is connected: “{entry['title']}” uses it from now on." if entry["need"] in connected.CONNECTED else
+               "I can answer with it from now on. When you have several, I use the biggest one that fits the graphics card." if entry["check"] == "chat" else
                "The ability's own button does not use it yet. Connecting it is a separate job, so the ability list still says NOT READY.")
         return (f"# Kept\n\n{entry['repo']} is now the chosen model for “{entry['title']}”.\n\n{use}\n\n"
                 "Say “remove that model” to go back.")
@@ -613,7 +651,10 @@ class Scout:
             raise ActionError("The model in use changed after you said yes, so nothing was removed.")
         older, place = kept[entry["need"]][:-1], self._place("models", entry)
         self._write("removed", need=entry["need"], repo=entry["repo"], revision=entry["revision"])
-        if all(self._place("models", e) != place for e in older):
+        if entry["check"] == "chat":
+            if self._has(entry):   # the owner may have removed it in Models already
+                self._settle("drop", entry)
+        elif all(self._place("models", e) != place for e in older):
             shutil.rmtree(place, ignore_errors=True)
         return (f"# Removed\n\n{entry['repo']} is out of use and its files are deleted.\n\n"
                 + (f"{older[-1]['repo']} is back in use." if older else f"“{entry['title']}” has no model again."))
