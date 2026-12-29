@@ -4,6 +4,7 @@ import contextlib
 import importlib.util
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -104,6 +105,7 @@ class FakePc:
         self.core_latch, self.did, self.alive, self.here, self.stubborn = core_latch, [], False, "s1", False
         self.child = mock.Mock(poll=lambda: 0)
 
+    def kill_ai(self): self.did.append("kill"); self.alive = self.stubborn
     def end_ai(self): self.did.append("end_ai"); self.alive = self.stubborn
     def ai_alive(self): return self.alive
     def tell_core(self): self.did.append("tell_core"); return self.child
@@ -127,15 +129,31 @@ class StopFolder(Folder):
         self.pend = self.dir / "stop_pending.json"
         self.pc, self.now = FakePc(self.cores), 100
         self.stop = stop.Stop(self.pc, self.own, self.cores, clock=lambda: self.now)
-        self.stop.pending = self.pend
+        self.stop.pending, self.stop.keyed = self.pend, self.dir / "keys-STOP"
 
 
 class StopService(StopFolder):
-    def test_stop_is_written_down_first_and_ends_the_ai(self):
+    def test_what_runs_ends_before_anything_is_written(self):
+        """The drive can hang at the very first mark. What was running is gone by then."""
+        self.pc.alive, seen = True, []
+        with mock.patch.object(self.stop, "_write", side_effect=lambda: seen.append(self.pc.alive)):
+            self.stop.press("keys")
+        self.assertEqual(seen, [False])
+
+    def test_a_stop_only_the_keys_know_of_is_on_and_not_finished(self):
+        self.stop.keyed.touch()
+        self.assertEqual((self.stop.state()["stopped"], self.stop.state()["complete"]), (True, False))
+        self.stop.press("keys"); self.stop.tick()
+        self.assertFalse(self.stop.state()["complete"], "until it is on the drive nobody can clear it")
+        self.assertFalse(self.stop.permit(self.stop.id, "s1"))
+        self.stop.keyed.unlink()
+        self.assertTrue(self.stop.state()["complete"])
+
+    def test_stop_is_written_down_and_ends_the_ai(self):
         self.pc.alive = True
         self.stop.press("keys")
         self.assertTrue(self.own.exists() and self.cores.exists())
-        self.assertEqual(self.pc.did, ["end_ai", "tell_core"])
+        self.assertEqual(self.pc.did, ["kill", "end_ai", "tell_core"])
         self.stop.tick()
         self.assertEqual(self.stop.last["core"], "stopped")
         again = stop.Stop(FakePc(self.cores), self.own, self.cores, clock=lambda: 0)
@@ -198,7 +216,7 @@ class StopService(StopFolder):
         self.assertTrue(self.stop.state()["stopped"]); self.assertFalse(self.stop.state()["complete"])
         self.stop.tick()                            # main() does this before it says READY
         self.assertTrue(self.own.exists() and self.cores.exists() and self.stop.state()["complete"])
-        self.assertEqual(self.pc.did, ["end_ai"], "the core is not asked: it may be waiting for this very answer")
+        self.assertEqual(self.pc.did, ["kill", "end_ai"], "the core is not asked: it may be waiting for this very answer")
         text = (LIB / "troll-stop.py").read_text()
         self.assertLess(text.index("stop.tick()                              #"), text.index('notify("READY=1")'))
         unit = (UNITS / "troll-ai.slice").read_text()
@@ -222,7 +240,7 @@ class StopService(StopFolder):
         with mock.patch.object(self.stop, "_write", side_effect=OSError(5, "io")), \
                 mock.patch.object(self.pc, "mark_core", side_effect=OSError(28, "full")):
             self.stop.press("keys")
-        self.assertEqual(self.pc.did, ["end_ai", "tell_core"])
+        self.assertEqual(self.pc.did, ["kill", "end_ai", "tell_core"])
         self.assertEqual(self.stop.last["problems"], ["own mark: OSError", "core mark: OSError"])
 
     def test_what_starts_while_stopped_is_ended(self):
@@ -542,10 +560,79 @@ class Fallback(Folder):
             time.sleep(0.02)
         return what()
 
-    def begin(self):
-        p = subprocess.Popen(["sh", self.TOOL, self.dir], stdout=subprocess.DEVNULL)
-        self.addCleanup(p.wait); self.addCleanup(p.kill)
+    def begin(self, **tools):
+        """tools: other programs of the same name, as shell lines, for a drive or a systemd that hangs."""
+        env = dict(os.environ)
+        if tools:
+            env["PATH"] = f"{self.dir}/bin:{env['PATH']}"
+            (self.dir / "bin").mkdir(exist_ok=True)
+        for name, text in tools.items():
+            f = self.dir / "bin" / name; f.write_text("#!/bin/sh\n" + text + "\n"); f.chmod(0o755)
+        self.log = open(self.dir / "log", "a+"); self.addCleanup(self.log.close)
+        p = subprocess.Popen(["sh", self.TOOL, self.dir], stdout=self.log, stderr=self.log, env=env, start_new_session=True)
+        def end():
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(p.pid, 9)
+            p.wait()
+        self.addCleanup(end)
         return p
+
+    def another_job(self):
+        """Something that was started all the same. True once it was ended too."""
+        self.job = subprocess.Popen(["sleep", "300"]); self.addCleanup(self.job.wait); self.addCleanup(self.job.kill)
+        (self.slice / "cgroup.kill").write_text(""); self.populated(1)
+        threading.Thread(target=self.kernel, daemon=True).start()
+        return self.until(lambda: self.job.poll() is not None)
+
+    def test_a_drive_that_cannot_be_written_keeps_nothing_alive(self):
+        """A read-only or full volume. The mark in memory stays, and is taken away only when both others are on the drive."""
+        own, core, _, _, keyed = self.marks()
+        keyed.touch()
+        for d in (own.parent, core.parent):
+            d.chmod(0o500); self.addCleanup(d.chmod, 0o700)
+        p = self.begin()
+        self.assertTrue(self.until(lambda: self.job.poll() is not None), "the job was left running")
+        self.assertTrue(self.another_job(), "it goes on ending things")
+        self.assertIsNone(p.poll())
+        self.assertTrue(keyed.exists() and not own.exists() and not core.exists(), "nothing else knows of this STOP")
+        own.parent.chmod(0o700); self.assertTrue(self.until(own.exists))
+        time.sleep(1.5); self.assertTrue(keyed.exists(), "one of two is not both")
+        core.parent.chmod(0o700)
+        self.assertTrue(self.until(lambda: core.exists() and not keyed.exists()), "it was tried again")
+        self.assertIn("not written down yet", (self.dir / "log").read_text())
+
+    def test_a_drive_that_hangs_keeps_nothing_alive(self):
+        own, core, _, _, keyed = self.marks()
+        for name, stuck in (("own", f'case "$*" in *{own.name}*troll-os*|*troll-os*) sleep 300;; esac'), ("core", 'case "$*" in *hexgenie*) sleep 300;; esac')):
+            with self.subTest(name):
+                keyed.touch()
+                p = self.begin(sync=f'echo x >> "{self.dir}/syncs-{name}"; {stuck}')
+                self.assertTrue(self.another_job(), "the job was left running")
+                self.assertTrue(self.until((self.dir / f"syncs-{name}").exists))
+                self.assertTrue(self.another_job(), "it goes on ending things")
+                time.sleep(2.5)
+                self.assertTrue(keyed.exists(), "not on the drive yet, so the mark in memory stays")
+                self.assertLessEqual(len((self.dir / f"syncs-{name}").read_text().split()), 2, "a second one is never begun beside one that hangs")
+                self.assertIsNone(p.poll())
+                os.killpg(p.pid, 9); p.wait()
+                for m in self.marks():
+                    m.unlink(missing_ok=True)
+
+    def test_a_writer_that_went_away_is_begun_again(self):
+        keyed = self.marks()[4]; keyed.touch()
+        self.begin(sync=f'[ -e "{self.dir}/once" ] && exit 0; touch "{self.dir}/once"; kill -9 $PPID; exit 1')
+        self.assertTrue(self.until(lambda: not keyed.exists()))
+
+    def test_both_beside_each_other_do_no_harm(self):
+        """After a crash the new one can meet the old one's writer."""
+        own, core, _, _, keyed = self.marks(); keyed.touch()
+        a, b = self.begin(), self.begin()
+        self.assertTrue(self.until(lambda: own.exists() and core.exists() and not keyed.exists()))
+        self.assertTrue(self.until(lambda: self.job.poll() is not None))
+        for m in self.marks():
+            m.unlink(missing_ok=True)
+        self.assertEqual((a.wait(5), b.wait(5)), (0, 0)); self.assertFalse(own.exists())
+        self.assertIn("\nKillMode=process\n", (UNITS / "troll-stop-fallback.service").read_text(), "a writer that hangs holds up no new start")
 
     def test_every_mark_alone_ends_the_job_that_is_running(self):
         own, core, pending, now, keyed = self.marks()
@@ -580,6 +667,17 @@ class Fallback(Folder):
     def test_a_silent_or_missing_service_gets_the_keys_to_leave_a_mark(self):
         mark, path = self.dir / "run/troll-stop-keys/STOP", str(self.dir / "sock")
         self.assertIn("fallback", keys.press(path, mark=mark)); self.assertTrue(mark.exists()); mark.unlink()
+        for row, whole in (({"ended": True}, False), ({"durable": True}, False), ({"ended": True, "durable": False}, False), ({"ended": False, "durable": True}, False),
+                           ({"ended": True, "durable": True}, True)):
+            def one(server):
+                line, _ = server.accept()
+                with line:
+                    line.recv(16); line.sendall(json.dumps({"ok": True, **row}).encode() + b"\n")
+            with self.subTest(row), socket.socket(socket.AF_UNIX) as server:
+                server.bind(path); server.listen(1)
+                t = threading.Thread(target=one, args=(server,)); t.start()
+                self.assertEqual(keys.press(path, mark=mark) == "done", whole); self.assertEqual(mark.exists(), not whole)
+                t.join(); mark.unlink(missing_ok=True); os.unlink(path)
         with socket.socket(socket.AF_UNIX) as server:                     # it is there, takes the word and hangs
             server.bind(path); server.listen(4)
             begun = time.monotonic()
@@ -750,6 +848,15 @@ class Units(unittest.TestCase):
                 wrong = [x for x in r.stderr.splitlines() if str(UNITS) in x or "nknown" in x]
                 wrong = [x for x in wrong if "is not executable" not in x and "Failed to find" not in x]
                 self.assertEqual(wrong, [], unit.name)
+
+    def test_the_second_way_starts_on_a_drive_that_cannot_be_written(self):
+        """systemd makes these folders on the drive before it starts a program, and gives up when it cannot."""
+        for name in ("troll-stop-fallback.service", "troll-stop-keys.service"):
+            text = (UNITS / name).read_text()
+            for word in ("StateDirectory=", "PrivateTmp=", "CacheDirectory=", "LogsDirectory="):
+                self.assertNotIn("\n" + word, text, name)
+            for line in re.findall(r"(?m)^ReadWritePaths=(.*)$", text):
+                self.assertTrue(all(p[0] == "-" or p == "/sys/fs/cgroup" for p in line.split()), line)
 
     def test_everything_new_is_ended_by_stop(self):
         for name in ("troll-stop.service", "troll-stop-keys.service", "troll-watch.service", "troll-graphics.service"):

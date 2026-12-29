@@ -203,8 +203,22 @@ def stop_e():
     R["then_it_is_whole"] = until(lambda: safe.ask_stop("state").get("complete") is True, 60)
     with_password()
     R["works_again"] = job("hx-ai-job2") == 0 and until(lambda: active("hx-ai-job2"), 20)
-    sh("systemctl stop troll-stop-fallback.path troll-stop-fallback.service hexgenie-coordinator.service", 120)
+    # The same with a folder that takes no new file: what runs ends all the same, and the mark in memory stays until it is written down.
     pid, hung = pid_of("hx-ai-job2"), hang()
+    sh(f"chattr +i {safe.STATE}")
+    R["folder_takes_nothing"] = pid > 0 and hung > 0 and sh(f"touch {safe.STATE}/try")[0] != 0 and not safe.stopped()
+    serial("HX_TROLL_KEY:meta_l+esc")
+    R["unwritten_one_ends_the_job"] = until(lambda: gone(pid), 40)
+    time.sleep(5)
+    R["unwritten_one_is_kept_in_memory"] = os.path.lexists(safe.KEYS_NOW) and not os.path.lexists(safe.LATCH) and job("hx-ai-again") != 0
+    sh(f"chattr -i {safe.STATE}")
+    R["then_it_is_written_down"] = until(lambda: all(marks()) and not os.path.lexists(safe.KEYS_NOW), 40)
+    os.kill(hung, signal.SIGCONT)
+    until(lambda: safe.ask_stop("state").get("complete") is True, 60)
+    with_password()
+    R["works_a_third_time"] = job("hx-ai-job3") == 0 and until(lambda: active("hx-ai-job3"), 20)
+    sh("systemctl stop troll-stop-fallback.path troll-stop-fallback.service hexgenie-coordinator.service", 120)
+    pid, hung = pid_of("hx-ai-job3"), hang()
     looks = "import sys; sys.path.insert(0, '/usr/libexec/hexgenie'); import troll_apps; print(troll_apps.marked())"
     person_sees = lambda: tp.tried(["python3", "-Ic", looks], tp.PERSON)["says"]
     before = person_sees()

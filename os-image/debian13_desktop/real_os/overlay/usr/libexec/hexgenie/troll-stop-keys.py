@@ -70,15 +70,17 @@ class Keys:
 
 
 def press(path=SOCK, tries=20, mark=MARK):
-    """Say stop and wait for the answer that it was done. The socket belongs to systemd, so a restart of the service loses
-    nothing. Without an answer the mark is left, and troll-stop-fallback.sh does the work."""
+    """Say stop and wait for the answer that it was done: everything ended, and written down so that a power cut does not undo
+    it. The socket belongs to systemd, so a restart of the service loses nothing. Without both the mark is left, and
+    troll-stop-fallback.sh does the work."""
     for _ in range(tries):
         try:
             with socket.socket(socket.AF_UNIX) as s:
                 s.settimeout(3)
                 s.connect(path)
                 s.sendall(b"stop\n")
-                if json.loads(s.recv(4096)).get("ended") is True:
+                row = json.loads(s.recv(4096))
+                if row.get("ended") is True and row.get("durable") is True:
                     return "done"
         except (OSError, ValueError, AttributeError):
             pass
