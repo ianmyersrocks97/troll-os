@@ -96,7 +96,7 @@ def draft_text(text):
     return text.strip()
 
 
-def decode(pcm, directory):
+def decode(pcm, directory, *, desktop_draft=False):
     import ctranslate2 as ct
     from tokenizers import Tokenizer
     x = features(pcm)
@@ -107,6 +107,10 @@ def decode(pcm, directory):
     tokenizer = Tokenizer.from_file(str(directory / "tokenizer.json"))
     model = ct.models.Whisper(str(directory), device="cpu", compute_type="int8", intra_threads=4, inter_threads=1)
     prompt = [tokenizer.token_to_id(t) for t in ("<|startoftranscript|>", "<|notimestamps|>")]
+    if desktop_draft:
+        # Fixed spelling context, no commands, past user speech or generated text substitution.
+        names = tokenizer.encode(" Troll OS, Trollie, Gesture Lab.", add_special_tokens=False).ids
+        prompt = [tokenizer.token_to_id("<|startofprev|>"), *names, *prompt]
     result, = model.generate(ct.StorageView.from_array(x), [prompt], beam_size=5,
                              return_scores=True, return_no_speech_prob=True)
     if result.no_speech_prob >= .6 or result.scores[0] < -1:
@@ -127,7 +131,7 @@ def main():
     for name, pin in FILES.items():
         checked(PACK / name, pin, installed=True)
     sys.path.insert(0, str(RUNTIME))
-    text = decode(pcm, PACK)
+    text = decode(pcm, PACK, desktop_draft=sys.argv[1:] == ["--desktop-draft"])
     sys.stdout.buffer.write(text.encode("utf8"))
 
 

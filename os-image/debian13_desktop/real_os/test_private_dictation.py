@@ -68,7 +68,7 @@ def test_owner_draft_keeps_guide_separate(monkeypatch):
     monkeypatch.setattr(speech, "_linux_installed", lambda: True)
     monkeypatch.setattr(speech, "_guided", lambda *a, **kw: ("open gesture lab", False))
     def worker(args, data, timeout):
-        assert args == ["/usr/bin/python3", "-IB", "-m", "scaffold.voice.private_dictation"]
+        assert args == ["/usr/bin/python3", "-IB", "-m", "scaffold.voice.private_dictation", "--desktop-draft"]
         assert data == bytes(32000) and timeout == pack.TIMEOUT
         return b"Please do not send that."
     monkeypatch.setattr(speech, "_run", worker)
@@ -135,3 +135,14 @@ def test_continuous_modulated_audio_and_silent_preflight(monkeypatch):
     monkeypatch.setattr(pack.sys, "stdin", SimpleNamespace(buffer=io.BytesIO(bytes(16000))))
     monkeypatch.setattr(pack, "present", lambda: pytest.fail("silence touched model storage"))
     pack.main()
+
+
+def test_spelling_context_only_for_editable_desktop_drafts(monkeypatch):
+    monkeypatch.setattr(speech, "readiness", lambda: dict(ready=True, engine=pack.ENGINE))
+    args = []
+    monkeypatch.setattr(speech, "_run", lambda argv, *a, **kw: args.append(argv) or b"ordinary words")
+    for draft in (False, True):
+        result = speech.transcribe_bytes(bytes(32000), request_draft=draft)
+        assert result["text"] == "ordinary words"
+    assert "--desktop-draft" not in args[0]
+    assert args[1] == [*args[0], "--desktop-draft"]

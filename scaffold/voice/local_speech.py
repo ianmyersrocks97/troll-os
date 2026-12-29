@@ -302,12 +302,14 @@ def _windows_draft(pcm: bytes) -> tuple[str, bool]:
     return draft["text"], draft["review"]
 
 
-def _dictate(engine: str, pcm: bytes) -> str:
+def _dictate(engine: str, pcm: bytes, *, desktop_draft=False) -> str:
     if engine == _WIN:
         return _windows_result(pcm)
     if engine == private_dictation.ENGINE:
-        return _run(["/usr/bin/python3", "-IB", "-m", "scaffold.voice.private_dictation"],
-                    pcm, timeout=private_dictation.TIMEOUT).decode("utf-8").strip()
+        args = ["/usr/bin/python3", "-IB", "-m", "scaffold.voice.private_dictation"]
+        if desktop_draft:
+            args.append("--desktop-draft")
+        return _run(args, pcm, timeout=private_dictation.TIMEOUT).decode("utf-8").strip()
     if engine != _LINUX:
         raise SpeechUnavailable("No local speech recognizer is available.")
     # FFmpeg's built-in offline PocketSphinx filter emits text at the end of an utterance.
@@ -432,9 +434,11 @@ def _transcribe(audio, sample_rate, guided, request_draft):
             # transcription for files, voice commands, and Arena.
             text, review = _windows_draft(pcm)
         else:
-            text = _dictate(backend["engine"], pcm)
             if backend["engine"] == private_dictation.ENGINE:
+                text = _dictate(backend["engine"], pcm, desktop_draft=request_draft)
                 review = True
+            else:
+                text = _dictate(backend["engine"], pcm)
             if request_draft and backend["engine"] == _LINUX:
                 review = True
                 if backend.get("creator_guide") is True:
