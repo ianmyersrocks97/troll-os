@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Troll OS Sandbox
+Comment=Play Box World offline with the local characters and effects
+Exec=/usr/bin/firefox-esr --new-window "file:///usr/share/troll-os/games/WorldTree.local.html?sandbox=1"
+Icon=applications-games
+Categories=Game;Simulation;
+Keywords=Box World;World Tree;Monsters;Sandbox;
+Terminal=false

@@ -93,12 +93,15 @@ def app_query(request):
         r"(?:(?:hey|yo),? )?(?:trollie,? )?(?:(?:can|could|would) you )?(?:please )?"
         r"(?:open|launch|pull up|take me to|bring up|start) (?:the )?"
         r"(?:system |my )?(settings|files|terminal|firefox|text editor|system monitor|"
-        r"disk utility|disks|web browser|file manager|apps|applications)(?: app)?(?: please| real quick)?[.?!]?",
+        r"disk utility|disks|web browser|file manager|apps|applications|(?:troll os )?sandbox|box world|"
+        r"haunt(?: companion)?)(?: app)?(?: please| real quick)?[.?!]?",
         " ".join(request.casefold().split()))
     if not match:
         return None
     name = match[1]
-    return {"apps": "", "applications": "", "file manager": "Files", "web browser": "Firefox",
+    return {"sandbox": "Troll OS Sandbox", "troll os sandbox": "Troll OS Sandbox", "box world": "Troll OS Sandbox",
+            "haunt": "HAUNT Companion", "haunt companion": "HAUNT Companion",
+            "apps": "", "applications": "", "file manager": "Files", "web browser": "Firefox",
             "disk utility": "Disks"}.get(name, name.title())
 
 
