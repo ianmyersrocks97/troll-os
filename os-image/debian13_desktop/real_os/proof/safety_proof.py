@@ -1,0 +1,272 @@
+"""Virtual PC proof of the safety work (lane S). It needs the proof image:  python3 build.py build --proof
+
+  python3 proof/safety_proof.py            every part, in this order
+  python3 proof/safety_proof.py stop kill  only these:  stop kill graphics update-back update backup evidence sleep
+
+One virtual PC at a time, on throwaway layers in build.py's own work folder. A part passes only when every fact is there and
+right. A time limit, a missing tool, a step that broke or a start that never came is a failure, never a pass. Every "it was
+refused" or "it ended" has a fact beside it that shows the same thing worked before or afterwards.
+What a virtual PC cannot show is printed as NOT_RUN: an NVIDIA card, Secure Boot with an own key, a real keyboard's STOP key."""
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent), str(HERE.parent / "release")]
+import build as B
+import make_release
+
+need, WORK = B.need, B.WORK
+NOT_RUN = {"nvidia_driver_failure": "no NVIDIA card in a virtual PC; the decision is in test_safety.py", "secure_boot_own_key": "the blue screen needs a person and this PC's own firmware",
+           "remote_help_with_real_t3": "needs the owner's own T3 account; a stand-in program is used", "real_sleep": "the virtual PC's sleep is not this PC's sleep"}
+INTO = {"choose": ["2 ret"]}                                  # storage without a passphrase
+FAIL = {"broken": "no answer from inside"}
+
+
+def query(mon, command):
+    with socket.socket(socket.AF_UNIX) as s:
+        s.settimeout(30); s.connect(str(mon)); f = s.makefile("rw")
+        f.readline()
+        for c in ("qmp_capabilities", command):
+            f.write(json.dumps({"execute": c}) + "\n"); f.flush()
+            while "return" not in (row := json.loads(f.readline())) and "error" not in row:
+                pass
+    return row.get("return")
+
+
+def boot(name, target, other, word="", *, until=None, seconds=3600, second=None, act=None, cut=None, answers=INTO):
+    """One start. It ends when the PC goes off, or as soon as until(log) is true (then the plug is pulled, after `cut` s).
+    act(log, press, mon) is called again and again, for what a person at the keyboard does."""
+    for old in (".log", ".ppm"):
+        (WORK / (name + old)).unlink(missing_ok=True)
+    pc, serial, mon = B.turn_on(name, target, other, cut=cut is not None or None, smbios=f"troll-safety={word}" if word else None, second=second)
+    begin, asked, pressed, log, ended = time.monotonic(), 0, 0, "", None
+    def press(text, wait=0.4):
+        for k in B.keys(text):
+            B.qmp(mon, k); time.sleep(wait)
+    try:
+        while ended is None:
+            time.sleep(1)
+            log = serial.read_text("utf8", "replace") if serial.exists() else ""
+            if pc.poll() is not None:
+                ended = "off"
+            elif time.monotonic() - begin > seconds:
+                ended = "too long"
+            elif shutil.disk_usage("/mnt/d").free < 5e9:
+                ended = "D: is almost full"
+            elif until and until(log):
+                time.sleep(cut or 0); ended = "seen"
+            else:
+                asked = B.answer(mon, log, asked, answers)
+                lines = re.findall(r"(?m)^HX_TROLL_KEY:([a-z0-9_+ ]+)\r?$", log)
+                for line in lines[pressed:]:
+                    press(line)
+                pressed = len(lines)
+                if act:
+                    act(log, press, mon)
+        if pc.poll() is None:
+            B.qmp(mon, {"execute": "screendump", "arguments": {"filename": str(WORK / f"{name}.ppm")}}); time.sleep(2)
+    finally:
+        if pc.poll() is None:
+            pc.kill()
+        pc.wait()
+    log = serial.read_text("utf8", "replace")
+    return {"name": name, "ended": ended, "seconds": round(time.monotonic() - begin), "facts": B.disk.marker(log, "HX_SAFETY:") or dict(FAIL),
+            "grub": (re.findall(r"HX_GRUB: (.*)", log) or [""])[-1].strip(), "graphics": B.disk.marker(log, "HX_TROLL_GRAPHICS:"), "health": B.disk.marker(log, "HX_TROLL_HEALTH:"),
+            "rescue": [json.loads(x) for x in re.findall(r"HX_TROLL_RESCUE:(\{.*?\})", log)], "colours": B.colours(WORK / f"{name}.ppm")}
+
+
+def true(row, *names):
+    """Every one of these facts was really found to be true."""
+    return {n: row["facts"].get(n) is True for n in names}
+
+
+def refused(row, name):
+    """The door was locked, or the service answered and the answer was no. Silence and a missing tool are not a no."""
+    got = row["facts"].get(name) or {}
+    says = str(got.get("says"))
+    return got.get("ran") is True and (got.get("code") == 0 and '"ok": false' in says.lower() or got.get("code") == 1 and "PermissionError" in says)
+
+
+UP = ("core_up", "owner", "trollie_up", "desktop_heartbeat", "door")
+
+
+# ---- the parts -----------------------------------------------------------------------------------------------------
+def stop(t, other):
+    a = boot("stop1", t, other, "stop-a", until=lambda log: "\nHX_SAFETY:" in log, cut=1)
+    b = boot("stop2", t, other, "stop-b")
+    f = a["facts"]
+    return {**true(a, *UP, "own_app", "own_obs", "job_started", "no_stop_before", "ended", "help_ended", "own_kept", "core_new", "refused_while_stopped", "help_sign_gone"),
+            "desktop_really_frozen": f.get("frozen") == [True] * 3, "in_seconds": isinstance(f.get("seconds"), (int, float)) and f["seconds"] < 15,
+            "remote_help_was_on": f.get("help") == {"on": True, "no_new_port": True, "user": True, "visible": True},
+            **{"after_" + k: v for k, v in true(b, *UP, "still_stopped", "refused_after_restart", "download_door_shut", "power_loss_noticed", "core_cannot_free_itself",
+                                                "cleared", "works_again", "download_door_open").items()},
+            "other_account_refused": refused(b, "other_account"), "owner_was_heard": '"ok": true' in str((b["facts"].get("owner_says") or {}).get("says")).lower()}, [a, b]
+
+
+def kill(t, other):
+    a = boot("kill1", t, other, "kill", seconds=7200)
+    f, good = a["facts"], lambda r: isinstance(r, dict) and all(r.get(k) is True for k in ("back", "others_untouched", "written_down"))
+    return {**true(a, *UP, "core_killed", "desktop_draws"), **{n + "_came_back_alone": good(f.get(n)) for n in ("core", "trollie", "network", "desktop")},
+            "cable_is_no_failure": (f.get("cable") or {}).get("left_alone") is True and bool(f["cable"].get("dev")),
+            "recording_kept": (f.get("desktop_with_obs") or {}).get("left_alone") is True, "stops_after_three": f.get("limit") == {"gave_up": True, "offers_safe_screen": True}}, [a]
+
+
+def graphics(t, other):
+    a = boot("gfx1", t, other, "no-picture")
+    b = boot("gfx2", t, other, "no-picture")
+    c = boot("gfx3", t, other, "no-picture")
+    d = boot("gfx4", t, other, "never-picture")
+    e = boot("gfx5", t, other, until=lambda log: "HX_GRUB:" in log, cut=240)      # the safe screen says nothing on the serial line: look at it
+    went = lambda r, change: r["ended"] == "off" and (r["graphics"] or {}).get("drew") is False and r["graphics"]["restarting"] is True and change in r["graphics"]["changed"]
+    f = b["facts"]
+    return {"dark_start_goes_to_basic": went(a, "HX_GFX_A=basic"), **true(b, "core_up", "owner", "trollie_up", "cmdline", "draws", "said", "shown"), "basic_start": (b["graphics"] or {}).get("drew") is True,
+            "page_says_why": bool((f.get("page") or {}).get("why")) and f["page"]["basic"] is True, "card_can_be_tried_again": (f.get("try_again") or {}).get("ok") is True and "gfx_a=basic" not in c["grub"],
+            "and_falls_back_again": went(c, "HX_GFX_A=basic"), "basic_dark_goes_to_safe": went(d, "HX_NEXT=safe"),
+            "safe_screen_starts": bool(re.search(r"default=[23]\b", e["grub"])) and e["colours"] > 50}, [a, b, c, d, e]
+
+
+def update_file(breaks):
+    """A newer version, signed with throwaway keys: the same image with a higher number, and with no desktop when it must fail."""
+    keys, out, disk = WORK / "throwaway-keys", WORK / "proof.raucb", WORK / "update.raw"
+    for p in (out, disk, WORK / "update.qcow2"):
+        p.unlink(missing_ok=True)
+    shutil.rmtree(keys, ignore_errors=True)
+    need(shutil.disk_usage(WORK).free > 3 * B.RAW.stat().st_blocks * 512 // 2, "too little room to make an update file")
+    make_release.keys(keys, True)
+    def change(root):
+        had = subprocess.run(["debugfs", "-R", "cat /usr/lib/os-release", str(root)], capture_output=True, text=True, check=True).stdout
+        new = re.sub(r"(?m)^IMAGE_VERSION=.*$", "IMAGE_VERSION=209901010000", had)
+        need(new != had, "the image has no version"); (WORK / "os-release").write_text(new); (WORK / "os-release").chmod(0o644)
+        for line in ("rm /usr/lib/os-release", f"write {WORK}/os-release /usr/lib/os-release", "set_inode_field /usr/lib/os-release uid 0", "set_inode_field /usr/lib/os-release gid 0",
+                     *(["rm /usr/bin/gnome-shell"] if breaks else [])):
+            subprocess.run(["debugfs", "-w", "-R", line, str(root)], check=True, capture_output=True)
+        look = lambda what: subprocess.run(["debugfs", "-R", what, str(root)], capture_output=True, text=True).stdout
+        need("209901010000" in look("cat /usr/lib/os-release") and ("Inode:" in look("stat /usr/bin/gnome-shell")) != breaks, "the test version was not made")
+    make_release.bundle(B.RAW, keys, out, True, change)
+    head = json.dumps({"size": out.stat().st_size, "cert": (keys / "root.cert.pem").read_text()}).encode()
+    with disk.open("wb") as f, out.open("rb") as g:
+        f.write(head.ljust(1 << 20, b"\0")); shutil.copyfileobj(g, f, 4 << 20); f.truncate((f.tell() + 4095) // 4096 * 4096)
+    out.unlink(); shutil.rmtree(keys)
+    B.qemu_tool("qemu-img", "convert", "-f", "raw", "-O", "qcow2", disk, WORK / "update.qcow2"); disk.unlink()
+    return WORK / "update.qcow2", "nvme", "TROLLUPDATE"
+
+
+def update(t, other, breaks=False):
+    n, second = "back" if breaks else "up", update_file(breaks)
+    try:
+        a = boot(n + "1", t, other, "update-in", second=second, seconds=10800)
+        runs = [a, *([boot(n + "2", t, other, "update-after")] if breaks else []), boot(n + "3", t, other, "update-after")]
+    finally:
+        second[0].unlink(missing_ok=True)
+    f, z = a["facts"], runs[-1]
+    g, no = z["facts"], lambda k, word: (f.get(k) or {}).get("ok") is False and word in str(f[k].get("why"))
+    checks = {**true(a, *UP), "off_without_a_key": no("off", "switched off"), "damaged_file_refused": no("damaged", "not a genuine"), "genuine_file_taken": (f.get("genuine") or {}).get("ok") is True,
+              "installed_beside": f.get("install") == 0 and (f.get("state") or {}).get("state") == "trying" and f["state"].get("slot") == "B", **{"after_" + k: v for k, v in true(z, *UP, "file_kept").items()}}
+    if breaks:
+        tried = runs[1]
+        return {**checks, "new_version_was_tried": "default=1" in tried["grub"] and tried["ended"] == "off" and (tried["health"] or {}).get("pass") is False,
+                "went_back_by_itself": g.get("slot") == "A" and bool(f.get("version_before")) and g.get("version") == f["version_before"] and g.get("state") == "undone",
+                "says_so": "went back" in str((g.get("said") or {}).get("text"))}, runs
+    return {**checks, "new_version_runs": g.get("slot") == "B" and g.get("version") == "209901010000" and g.get("state") == "done"}, runs
+
+
+def rescue_person(jobs):
+    """Opens the rescue screen from the start menu and types. jobs: [what to type, line by line], one after another."""
+    state = {"menu": False, "done": 0}
+    def act(log, press, mon):
+        if not state["menu"] and "HX_GRUB:" in log:
+            state["menu"] = True
+            press("down " * 8 + "ret", 0.15)                          # the rescue screen is the last line
+        answered = len(re.findall(r"HX_TROLL_RESCUE:\{", log))
+        if "HX_TROLL_RESCUE:ready" in log and state["done"] <= answered and state["done"] < len(jobs):
+            time.sleep(6)
+            if state["done"]:
+                press("ret"); time.sleep(4)                           # back to the menu
+            for line in jobs[state["done"]]:
+                press(B.typed(line), 0.15); time.sleep(5)
+            state["done"] += 1
+    return act
+
+
+def backup(t, other):
+    raw, drive = WORK / "backup.raw", WORK / "backup.qcow2"
+    for p in (raw, drive):
+        p.unlink(missing_ok=True)
+    with raw.open("wb") as f:
+        f.truncate(12 << 30)
+    subprocess.run(["/usr/sbin/mkfs.ext4", "-q", "-F", "-L", "PROOFBACKUP", str(raw)], check=True)
+    B.qemu_tool("qemu-img", "convert", "-f", "raw", "-O", "qcow2", raw, drive); raw.unlink()
+    second, empty = (drive, "usb", "TROLLBACKUP"), B.installed(500 * 10**9, name="target2")
+    try:
+        a = boot("back-up1", t, other, "backup-make", second=second, seconds=7200)
+        key = str(a["facts"].pop("key", ""))
+        need(len(key) > 20, "no recovery key, so there is nothing to restore")
+        b = boot("back-up2", empty, other, until=lambda log: "\nHX_TROLL_FIRST:ready" in log, cut=30)       # the new PC: storage made, nobody has an account
+        wrong = key[:-1] + ("2" if key[-1] != "2" else "3")
+        c = boot("back-up3", empty, other, second=second, seconds=7200, until=lambda log: log.count("HX_TROLL_RESCUE:{") >= 5, cut=5,
+                 act=rescue_person([["5", "1", wrong], ["5", "1", key, "1"], ["3", "1"], ["6", "1"], ["1"]]))
+        d = boot("back-up4", empty, other, "backup-check", second=second)
+    finally:
+        drive.unlink(missing_ok=True); (WORK / "target2.qcow2").unlink(missing_ok=True)
+    f, g, said = a["facts"], d["facts"], [r.get("ok") for r in c["rescue"]]
+    data = g.get("database") or {}
+    return {**true(a, *UP, "one_place"), "backup_made": (f.get("status") or {}).get("result") == "ok" and bool((f.get("status") or {}).get("last_good")),
+            "new_pc_was_empty": b["ended"] == "seen", "wrong_key_refused": said[:1] == [False], "right_key_restores": said[1:2] == [True], "files_copied_off": said[2:3] == [True],
+            "report_written": said[3:4] == [True], "start_repaired": said[4:5] == [True] and (d["health"] or {}).get("pass") is True,
+            "same_files_to_the_last_byte": isinstance(f.get("hash"), str) and len(f["hash"]) == 64 and g.get("hash") == f["hash"], "same_pc_identity": isinstance(f.get("machine"), str) and len(f["machine"]) == 32 and g.get("machine") == f["machine"],
+            **{"new_" + k: v for k, v in true(d, "core_up", "owner").items()}, "live_database_whole": data.get("check") == "ok" and data.get("whole") is True and data.get("rows", 0) > 0,
+            "on_the_other_drive": g.get("off_drive") == {"copied_off": True, "report": 1}}, [a, b, c, d]
+
+
+def evidence(t, other):
+    a = boot("crash1", t, other, "crash")
+    b = boot("crash2", t, other, "crash-after")
+    f = b["facts"]
+    return {"crashed_and_restarted": a["ended"] == "off" and "broken" not in a["facts"], **true(b, *UP), "crash_known": "kernel-crash:kernel" in (f.get("events") or []),
+            "not_called_a_power_cut": isinstance(f.get("events"), list) and "power-lost:power" not in f["events"], "names_of_functions_kept": "sysrq" in str(f.get("report")),
+            "told_in_plain_english": any("crashed" in e for e in f.get("page") or [])}, [a, b]
+
+
+def sleep(t, other):
+    woken = [False]
+    def act(log, press, mon):
+        if "HX_SAFETY_SLEEP:" in log and not woken[0] and (query(mon, "query-status") or {}).get("status") == "suspended":
+            time.sleep(20); query(mon, "system_wakeup"); woken[0] = True
+    a = boot("sleep1", t, other, "sleep", act=act)
+    return {**true(a, *UP, "job", "slept", "job_gone", "not_stopped", "same_start", "core_answers", "download_door_open", "new_work", "stop_works"), "was_really_asleep": woken[0]}, [a]
+
+
+PARTS = {"stop": stop, "kill": kill, "graphics": graphics, "update-back": lambda t, o: update(t, o, True), "update": update, "backup": backup, "evidence": evidence, "sleep": sleep}
+
+
+def main(names):
+    need(all(n in PARTS for n in names), "unknown part. " + __doc__)
+    for tool in ("rauc", "mksquashfs", "debugfs", "e2fsck", "openssl") if {"update", "update-back"} & set(names or PARTS) else ():
+        need(shutil.which(tool) or tool == "rauc" and os.environ.get("HX_RAUC"), "missing tool: " + tool)
+    need(B.RAW.is_file() and make_release.partition(B.RAW, 1)[0] == "TROLL_TEST_ONLY", "this needs the proof image: build.py build --proof")
+    os.environ.setdefault("HX_BUILD_SLOT", ""); B.kvm_runner.WORK = WORK; B.kvm_runner.firmware_files()
+    other = B.windows_drive(); before, bad = B.sha256_file(other), 0
+    for name in names or PARTS:
+        target = B.installed(500 * 10**9)
+        try:
+            checks, runs = PARTS[name](target, other)
+        except Exception as exc:                                      # this part failed, the others still get their turn
+            checks, runs = {"broke: " + repr(exc)[:300]: False}, []
+        finally:
+            target.unlink(missing_ok=True)
+        checks["other_drive_unchanged"] = B.sha256_file(other) == before
+        bad += B.report("safety-" + name, checks, runs)
+    print("NOT_RUN", json.dumps(NOT_RUN, indent=1))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    os.environ["PATH"] += ":/usr/sbin:/sbin"
+    sys.exit(main(sys.argv[1:]))

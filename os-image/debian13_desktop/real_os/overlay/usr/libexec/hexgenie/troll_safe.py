@@ -173,7 +173,7 @@ def running(*names):
 
 
 def desktop(uid=None):
-    """What the owner's desktop last said about itself (extension troll-watch), or {} when that is not from now."""
+    """What the owner's desktop last said about itself (extension troll-safety), or {} when that is not from now."""
     uid = owner_uid() if uid is None else uid
     row = load(f"/run/user/{uid}/troll-desktop.json", 4096) if uid is not None else {}
     at = row.get("at")

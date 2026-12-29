@@ -1,0 +1,241 @@
+#!/usr/bin/python3 -IB
+"""The door between Trollie's Safety page and the services behind it. One short program for each question (troll-safety.socket).
+
+One line of JSON comes in, one goes out. Only the owner of this PC gets an answer, at the unlocked screen, and never from
+inside remote help. What costs something asks for their password in the system's own window. No path and no command is
+ever taken from the caller."""
+import json
+import os
+import pwd
+import re
+import socket
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import troll_safe as safe
+
+UNCONFIRMED = safe.STATE / "backup" / "key-not-confirmed"
+NOW = safe.STATE / "backup" / "now"
+MAX = 4096
+
+
+class No(Exception):
+    """Why not, in words for the person."""
+
+
+def tool(name, *args, timeout=1800):
+    """What one of our own programs answers in its last line."""
+    code, text = safe.run(safe.HERE / (name + ".py"), *args, timeout=timeout)
+    try:
+        row = json.loads(text.splitlines()[-1])
+    except (ValueError, IndexError):
+        raise No("That did not finish. Nothing was changed.") from None
+    if code or row.get("ok") is not True:
+        raise No(str(row.get("why") or "That did not work."))
+    return row
+
+
+def busy(unit):
+    return safe.run("systemctl", "is-active", unit, timeout=10)[1] in ("active", "activating")
+
+
+def go(unit):
+    if safe.stopped():
+        raise No("STOP is on. Clear STOP first.")
+    if safe.run("systemctl", "start", "--no-block", unit)[0]:
+        raise No("That could not be started.")
+
+
+def sure(peer, action, **details):
+    if not peer.password(action, **details):
+        raise No("Not done: there was no yes with your password.")
+
+
+def text(v, most=200):
+    if not isinstance(v, str) or len(v) > most or not v.isprintable():
+        raise No("That is not a proper choice.")
+    return v
+
+
+# ---- what the page shows -------------------------------------------------------------------------------------------
+def state(peer=None, row=None):
+    update, graphics, slot = safe.part("troll-update"), safe.part("troll-graphics"), safe.slot()
+    tell_plain = safe.part("troll-evidence").tell_plain
+    b, u, env = safe.load(safe.STATE / "backup-status.json"), safe.load(update.STATUS), safe.grub_env()
+    on = update.switched_on()
+    basic = env.get(f"HX_GFX_{slot}") == "basic"
+    return {
+        "stopped": safe.stopped(),
+        "backup": {**{k: b.get(k) for k in ("set_up", "drive", "last_good", "last_try", "result", "last_test", "test", "skipped")},
+                   "running": busy("troll-backup.service"), "key_confirmed": not UNCONFIRMED.exists()},
+        "update": {"on": on, "why": None if on else update.OFF, "version": update.version_of(), "state": u.get("state"), "new": u.get("version"), "checked": safe.load(update.HOME / "checked.json").get("version"),
+                   "problem": u.get("why") if u.get("state") == "failed" else None, "ready": update.FILE.exists()},
+        "graphics": {"basic": basic, "why": graphics.SAY.get(safe.load(graphics.WHY).get("why")) if basic else None, "secure_boot": graphics.secure_boot(),
+                     "signed": safe.part("troll-sign").covered()},
+        "help": safe.part("troll-help").state(),
+        "events": [tell_plain(r) for r in safe.notes()[-20:]][::-1],
+    }
+
+
+# ---- what the page can do ------------------------------------------------------------------------------------------
+def backup_drives(peer, row):
+    return {"drives": tool("troll-backup", "drives", timeout=120)["drives"]}
+
+
+def new_key(got):
+    safe.troll_owner.write(UNCONFIRMED, "")
+    return {"recovery_key": got["recovery_key"]}
+
+
+def backup_setup(peer, row):
+    uuid, folder = text(row.get("uuid"), 64), text(row.get("folder", ""))
+    drive = next((d for d in tool("troll-backup", "drives", timeout=120)["drives"] if d["uuid"] == uuid), None)
+    if not drive:
+        raise No("That drive is no longer connected.")
+    sure(peer, "backup", drive=drive["name"] + (", folder " + folder if folder else ""))
+    return new_key(tool("troll-backup", "setup", uuid, folder, *(["--yes-windows"] if row.get("windows_yes") is True else [])))
+
+
+def backup_newkey(peer, row):
+    sure(peer, "backup", drive=str(safe.load(safe.STATE / "backup-status.json").get("drive")))
+    return new_key(tool("troll-backup", "newkey"))
+
+
+def backup_written(peer, row):
+    """The person says the key is on paper. Only now does the first backup start."""
+    UNCONFIRMED.unlink(missing_ok=True)
+    return backup_now(peer, row)
+
+
+def backup_now(peer, row):
+    if not (safe.STATE / "backup/config.json").exists():
+        raise No("Backups are not set up yet.")
+    safe.troll_owner.write(NOW, "")
+    go("troll-backup.service")
+    return {}
+
+
+def update_file(uid):
+    """The newest update file in the owner's own folders or on a drive they plugged in, opened with their rights, not root's."""
+    who, best = pwd.getpwuid(uid), None
+    os.setegid(who.pw_gid); os.seteuid(uid)
+    try:
+        for at in (Path(who.pw_dir), Path("/media", who.pw_name)):
+            for p in at.glob("*/*.raucb"):
+                try:
+                    fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+                except OSError:
+                    continue
+                when = os.fstat(fd).st_mtime
+                if best and best[0] >= when:
+                    os.close(fd)
+                else:
+                    if best:
+                        os.close(best[1])
+                    best = when, fd
+    finally:
+        os.seteuid(0); os.setegid(0)
+    return best and best[1]
+
+
+def update_check(peer, row):
+    update = safe.part("troll-update")
+    if not update.switched_on():
+        raise No(update.OFF)
+    fd = update_file(peer.uid)
+    if fd is None:
+        raise No("There is no update file. Save it in your Downloads folder, or plug in the drive it is on. Its name ends in .raucb .")
+    try:
+        new = update.check(fd)
+        safe.save(update.HOME / "checked.json", {"version": new})
+        return {"version": new}
+    except update.No as exc:
+        raise No(str(exc)) from None
+
+
+def update_install(peer, row):
+    update = safe.part("troll-update")
+    if not update.switched_on() or not update.FILE.exists():
+        raise No(update.OFF if not update.switched_on() else "Look for an update first.")
+    sure(peer, "update", version=safe.load(update.HOME / "checked.json").get("version"))      # from the checked file, never from the caller
+    go("troll-update.service")
+    return {}
+
+
+def graphics_card(peer, row):
+    safe.set_grub_env(f"HX_GFX_{safe.slot()}=")
+    safe.notice("graphics")
+    return {"say": "The next start tries the graphics card again. If it shows no picture, the basic screen comes back by itself."}
+
+
+def graphics_basic(peer, row):
+    safe.set_grub_env(f"HX_GFX_{safe.slot()}=basic")
+    return {"say": "The next start uses the basic screen."}
+
+
+def safe_screen(peer, row):
+    safe.set_grub_env("HX_NEXT=safe")
+    return {"say": "The next start is the safe screen, once."}
+
+
+def help_on(peer, row):
+    helper = safe.part("troll-help")
+    try:
+        helper.may_start(peer.uid, row.get("hours"))
+        sure(peer, "help", hours=row["hours"])
+        return {"until": helper.on(peer.uid, row["hours"])}
+    except helper.No as exc:
+        raise No(str(exc)) from None
+
+
+def help_off(peer, row):
+    safe.part("troll-help").off()
+    return {}
+
+
+CAN = {"state": state, "backup-drives": backup_drives, "backup-setup": backup_setup, "backup-newkey": backup_newkey, "backup-written": backup_written,
+       "backup-now": backup_now, "update-check": update_check, "update-install": update_install, "graphics-card": graphics_card,
+       "graphics-basic": graphics_basic, "safe-screen": safe_screen, "help-on": help_on, "help-off": help_off}
+
+
+def answer(peer, line):
+    try:
+        row = json.loads(line)
+        do = CAN.get(row.get("do")) if isinstance(row, dict) and isinstance(row.get("do"), str) else None
+        if not peer.is_owner_here():
+            raise No("Only the owner of this PC can do that, at its own unlocked screen.")
+        if not do:
+            raise No("I do not know that.")
+        return {"ok": True, **do(peer, row)}
+    except No as exc:
+        return {"ok": False, "why": str(exc)}
+    except Exception as exc:              # the page says it in one sentence, the log has the name of the error
+        print("failed:", type(exc).__name__, exc, file=sys.stderr)
+        return {"ok": False, "why": f"That stopped with an error ({type(exc).__name__})."}
+
+
+def main():
+    line = socket.socket(fileno=os.dup(0))
+    line.settimeout(5)
+    try:
+        peer = safe.Peer(line)
+    except OSError:
+        return
+    got = b""
+    while b"\n" not in got and len(got) <= MAX:
+        try:
+            more = line.recv(MAX)
+        except OSError:
+            return
+        if not more:
+            return
+        got += more
+    reply = answer(peer, got.partition(b"\n")[0] if len(got) <= MAX else b"{}")
+    line.settimeout(10)
+    line.sendall(json.dumps(reply).encode() + b"\n")
+
+
+if __name__ == "__main__":
+    main()

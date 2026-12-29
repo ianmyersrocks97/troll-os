@@ -75,7 +75,8 @@ def partition(raw, number):
         stop("that is not a Troll OS image")
 
 
-def bundle(raw, folder, out, throwaway=False):
+def bundle(raw, folder, out, throwaway=False, change=None):
+    """change: for tests with throwaway keys only, a function that alters the copy before it is signed."""
     raw, folder, out = Path(raw), Path(folder), Path(out).absolute()
     if out.exists():
         stop("that file is there already")
@@ -91,6 +92,10 @@ def bundle(raw, folder, out, throwaway=False):
         root = content / "rootfs.ext4"
         run("dd", f"if={raw}", f"of={root}", "bs=1M", f"skip={first * 512}", f"count={count * 512}", "iflag=skip_bytes,count_bytes,fullblock", "conv=sparse", "status=none")
         os.truncate(root, count * 512)
+        if change:
+            if not throwaway:
+                stop("a real update is exactly the image that was tested")
+            change(root)
         run("e2fsck", "-fn", root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         release = subprocess.run(["debugfs", "-R", "cat /usr/lib/os-release", str(root)], capture_output=True, text=True).stdout
         version = re.search(r"(?m)^IMAGE_VERSION=(20\d{10})$", release)

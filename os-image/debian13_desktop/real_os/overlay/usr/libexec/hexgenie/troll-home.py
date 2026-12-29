@@ -211,7 +211,8 @@ def main():
     kiosk = load_kiosk(run, os.path.expanduser("~"), runtime)
     from kiosk_intent import NativeIntent
     NativeIntent.confirm = tell_scout(NativeIntent.confirm)
-    kiosk.IntentDialog = with_apps(kiosk.IntentDialog, runtime + "/troll-open.sock")
+    from troll_safety_ui import with_safety
+    kiosk.IntentDialog = with_safety(with_apps(kiosk.IntentDialog, runtime + "/troll-open.sock"))
     build = kiosk.build
 
     def build_here(*args, **kw):

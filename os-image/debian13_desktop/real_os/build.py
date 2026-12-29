@@ -81,7 +81,7 @@ def tree(root):
     def data(p):
         raw = p.read_bytes()
         return raw if p.suffix == ".png" else raw.replace(b"\r\n", b"\n")
-    return {p.relative_to(root).as_posix(): (data(p), "real-os") for p in root.rglob("*") if p.is_file()}
+    return {p.relative_to(root).as_posix(): (data(p), "real-os") for p in root.rglob("*") if p.is_file() and p.parent != HERE / "proof"}
 
 
 def speech_packages(lock, proof):

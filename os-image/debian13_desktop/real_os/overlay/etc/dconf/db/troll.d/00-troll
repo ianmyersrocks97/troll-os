@@ -12,7 +12,7 @@ idle-delay=uint32 900
 sleep-inactive-ac-type='nothing'
 
 [org/gnome/shell]
-enabled-extensions=['troll-home@mominc.online']
+enabled-extensions=['troll-home@mominc.online', 'troll-safety@mominc.online']
 welcome-dialog-last-shown-version='999'
 favorite-apps=['troll-home.desktop', 'firefox-esr.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.Settings.desktop']
 

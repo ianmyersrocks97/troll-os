@@ -572,6 +572,10 @@ def main(argv):
         if word in ("due", "now"):
             if not b.config():
                 raise Trouble("Backups are not set up yet.")
+            asked = b.own / "now"                              # the person pressed the button (troll-safety.py)
+            if word == "due" and asked.exists():
+                asked.unlink()
+                word = "now"
             jobs = ["backup"] if word == "now" else b.due()
             if not jobs or word == "due" and safe.busy():     # the timer comes back in an hour
                 return 0

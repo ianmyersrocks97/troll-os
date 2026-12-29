@@ -1,0 +1,223 @@
+"""The Safety page and the service behind it (lane S). Needs Linux; no root, no desktop: the window toolkit is a stand-in.
+python3 -B -m unittest test_safety_page"""
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from unittest import mock
+from unittest.mock import MagicMock
+
+HERE = Path(__file__).resolve().parent
+LIB = HERE / "overlay/usr/libexec/hexgenie"
+if sys.platform == "win32":
+    raise unittest.SkipTest("needs Linux")
+sys.path.insert(0, str(LIB))
+import troll_safe as safe  # noqa: E402
+import troll_safety_ui as ui  # noqa: E402
+
+door = safe.part("troll-safety")
+GOOD = {"ok": True, "stopped": False,
+        "backup": {"set_up": True, "drive": "Blue (USB)", "last_good": 1_800_000_000, "result": "ok", "test": "ok", "last_test": 1_800_000_000, "skipped": 0, "running": False, "key_confirmed": True},
+        "update": {"on": False, "why": "Updates are switched off", "version": "202612280000"},
+        "graphics": {"basic": False, "why": None, "secure_boot": False, "signed": True}, "help": {"on": False, "until": None}, "events": []}
+
+
+def but(part, **new):
+    return {**GOOD, part: {**GOOD[part], **new}}
+
+
+def page(s, now=1_800_000_100):
+    return {title: (text, dict(buttons)) for title, text, buttons in ui.sections(s, now)}
+
+
+class Words(unittest.TestCase):
+    def test_the_page_tells_what_is_true(self):
+        p = page(GOOD)
+        self.assertIn("Last good backup", p["Backups"][0]); self.assertNotIn("week", p["Backups"][0])
+        self.assertEqual(p["Updates"][1], {}); self.assertIn("switched off", p["Updates"][0])
+        self.assertIn("needs no signature", p["Screen"][0])
+        for s, title, words in ((but("backup", set_up=None), "Backups", "no backup"), (but("backup", key_confirmed=False), "Backups", "did not confirm"),
+                                (but("backup", last_good=None), "Backups", "never"), (but("backup", last_good=1), "Backups", "more than a week"),
+                                (but("backup", result="The backup drive is full."), "Backups", "drive is full"), (but("backup", test="damaged"), "Backups", "DAMAGE"),
+                                (but("backup", skipped=3), "Backups", "3 files"), (but("graphics", secure_boot=True, signed=False), "Screen", "sudo troll-sign"),
+                                (but("graphics", basic=True, why="It was dark."), "Screen", "It was dark."), (but("help", on=True, until=1), "Remote help is ON", "Until"),
+                                (but("update", on=True, state="undone", new="9"), "Updates", "went back"), ({**GOOD, "stopped": True}, "STOP is on", "stopped")):
+            with self.subTest(words):
+                self.assertIn(words, page(s)[title][0])
+
+    def test_a_button_only_when_it_can_work(self):
+        self.assertNotIn("Install version 5", page(but("update", on=True, ready=False, checked="5"))["Updates"][1])
+        self.assertIn("Install version 5", page(but("update", on=True, ready=True, checked="5"))["Updates"][1])
+        known = {b["do"] for s in (GOOD, but("backup", set_up=False), but("backup", key_confirmed=False), but("update", on=True, ready=True, checked="5"), but("graphics", basic=True), but("help", on=True))
+                 for _, buttons in page(s).values() for b in buttons.values()} | {"backup-setup", "backup-written", "state"}
+        self.assertEqual(known, set(door.CAN))
+
+
+class Window(unittest.TestCase):
+    def setUp(self):
+        self.sent, self.answers, self.made = [], {"state": GOOD}, []
+        class Kiosk:
+            def __init__(me, Gtk, GLib, parent, *rest):
+                me._gtk, me._stack, me._profiles, me._intent = Gtk, MagicMock(), MagicMock(), MagicMock()
+                me._idle = lambda fn: fn()
+                me._intent.closed.is_set.return_value = False
+        gtk = MagicMock()
+        def button(label="", **_):
+            b = MagicMock(); b.text = label
+            b.connect.side_effect = lambda _, fn: setattr(b, "go", lambda: fn(b))
+            self.made.append(b)
+            return b
+        gtk.Button.side_effect = button
+        self.checks = []
+        gtk.CheckButton.side_effect = lambda **k: self.checks.append(MagicMock()) or self.checks[-1]
+        self.labels = []
+        def label(**_):
+            one = MagicMock(); self.labels.append(one)
+            return one
+        gtk.Label.side_effect = label
+        self.w = ui.with_safety(Kiosk)(gtk, MagicMock(), MagicMock(), "", None, None)
+        self.w._safety_ask = lambda request, done: (self.sent.append(request), done(self.answers.get(request["do"], {"ok": True})))
+
+    def click(self, text):
+        [b for b in self.made if b.text == text][-1].go()
+
+    def shown(self):
+        return " ".join(str(c.args[0]) for one in self.labels for c in one.set_text.call_args_list + one.set_markup.call_args_list)
+
+    def test_from_no_backup_to_the_first_one(self):
+        self.answers.update({"state": but("backup", set_up=None), "backup-setup": {"ok": True, "recovery_key": "ABCD-EFGH"},
+                             "backup-drives": {"ok": True, "drives": [{"uuid": "u1", "name": "Blue", "size": 10**12, "windows": False, "problem": None},
+                                                                      {"uuid": "u2", "name": "Old", "size": 1, "windows": False, "problem": "It is locked."}]}})
+        self.click("_Safety"); self.click("Set up backups")
+        self.assertEqual(len([b for b in self.made if b.text == "Use this drive"]), 1)
+        self.click("Use this drive")
+        self.assertEqual(self.sent[-1], {"do": "backup-setup", "uuid": "u1"})
+        self.assertIn("ABCD-EFGH", self.shown()); self.assertIn("only this once", self.shown())
+        self.assertEqual(len(self.checks), 1)                     # nothing starts before the person says it is on paper
+        self.click("Start the first backup")
+        self.assertEqual([s["do"] for s in self.sent[-2:]], ["backup-written", "state"])
+
+    def test_windows_drive_sends_the_folder_and_the_yes(self):
+        self.answers["backup-drives"] = {"ok": True, "drives": [{"uuid": "w", "name": "Games", "size": 1, "windows": True, "problem": None}]}
+        self.click("_Safety"); self.click("Use another drive")
+        self.w._gtk.Entry.return_value.get_text.return_value = " Backups "
+        self.checks[-1].get_active.return_value = False
+        self.click("Use this folder")
+        self.assertIn({"do": "backup-setup", "uuid": "w", "folder": "Backups", "windows_yes": False}, self.sent)
+
+    def test_a_no_is_shown_and_a_silent_service_too(self):
+        self.answers["help-on"] = {"ok": False, "why": "STOP is on. Clear STOP first."}
+        self.click("_Safety"); self.click("On for 1 hour")
+        self.assertIn("STOP is on. Clear STOP first.", self.shown())
+        self.answers["state"] = {"ok": False}
+        self.click("_Safety")
+        self.assertIn(ui.LOST, self.shown())
+        self.assertFalse(ui.ask({"do": "state"}, "/nowhere")["ok"])
+
+
+class Service(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory(prefix="hx-lane-s-"); self.addCleanup(t.cleanup)
+        self.dir = Path(t.name)
+        self.calls = []
+        for thing, new in ((safe, {"STATE": self.dir, "stopped": lambda: False, "run": lambda *a, **k: self.calls.append([str(x) for x in a]) or (0, "")}),
+                           (door, {"UNCONFIRMED": self.dir / "backup/key-not-confirmed", "NOW": self.dir / "backup/now"}), (os, {"fsync": lambda fd: None})):
+            p = mock.patch.multiple(thing, **new); p.start(); self.addCleanup(p.stop)
+        (self.dir / "backup").mkdir()
+        self.peer = MagicMock(uid=os.getuid())
+        self.peer.is_owner_here.return_value = True
+        self.peer.password.return_value = True
+
+    def say(self, **row):
+        return door.answer(self.peer, json.dumps(row).encode())
+
+    def test_nobody_else_gets_anything(self):
+        self.peer.is_owner_here.return_value = False
+        for do in door.CAN:
+            self.assertFalse(self.say(do=do)["ok"], do)
+        self.assertEqual(self.calls, [])
+        self.peer.is_owner_here.return_value = True
+        for line in (b"", b"[]", b"{", b'{"do": ["state"]}', b'{"do": "main"}', b"\xff"):
+            self.assertFalse(door.answer(self.peer, line)["ok"], line)
+
+    def test_no_password_no_step(self):
+        self.peer.password.return_value = False
+        ran = []
+        with mock.patch.object(door, "tool", lambda name, *a, **k: ran.append(a) or {"ok": True, "drives": [{"uuid": "u", "name": "Blue"}]}), \
+             mock.patch.object(door, "go", lambda unit: ran.append(unit)):
+            self.assertFalse(self.say(do="backup-setup", uuid="u")["ok"])
+            self.assertFalse(self.say(do="backup-newkey")["ok"])
+        self.assertEqual(ran, [("drives",)])                       # looked, and that is all
+
+    def test_key_first_backup_after(self):
+        key = {"ok": True, "drives": [{"uuid": "u", "name": "Blue"}], "recovery_key": "K"}
+        with mock.patch.object(door, "tool", lambda *a, **k: key):
+            self.assertEqual(self.say(do="backup-setup", uuid="u")["recovery_key"], "K")
+            self.assertFalse(self.say(do="backup-setup", uuid="other")["ok"])
+        self.assertTrue(door.UNCONFIRMED.exists())
+        self.assertNotIn("K", door.UNCONFIRMED.read_text())        # never written anywhere
+        (self.dir / "backup/config.json").write_text("{}")
+        self.assertTrue(self.say(do="backup-written")["ok"])
+        self.assertFalse(door.UNCONFIRMED.exists()); self.assertTrue(door.NOW.exists())
+        self.assertIn(["systemctl", "start", "--no-block", "troll-backup.service"], self.calls)
+
+    def test_the_button_also_backs_up_when_nothing_is_due(self):
+        backup, jobs = safe.part("troll-backup"), []
+        b = MagicMock(own=self.dir / "backup"); b.due.return_value = []; b.attempt.side_effect = lambda j: jobs.append(j) or True
+        with mock.patch.multiple(backup, Backup=lambda: b, private_mounts=lambda: None), mock.patch.object(safe, "busy", lambda: "OBS is open"):
+            backup.main(["due"])
+            self.assertEqual(jobs, [])
+            door.NOW.touch(); backup.main(["due"]); backup.main(["due"])
+        self.assertEqual(jobs, [["backup"]])
+
+    def test_update_version_comes_from_the_checked_file(self):
+        update = MagicMock(HOME=self.dir / "backup"); update.FILE.exists.return_value = True
+        safe.save(self.dir / "backup/checked.json", {"version": "202701010000"})
+        with mock.patch.object(safe, "part", lambda name: update):
+            self.assertTrue(self.say(do="update-install", version="something nice")["ok"])
+        self.peer.password.assert_called_once_with("update", version="202701010000")
+
+    def test_real_socket_with_the_kernels_own_word_for_who_asks(self):
+        """The whole program on a real socket. The asker is us, and we are not an enrolled owner, so the answer is no."""
+        ours, theirs = socket.socketpair()
+        ours.settimeout(60)
+        p = subprocess.Popen([sys.executable, "-IB", str(LIB / "troll-safety.py")], stdin=theirs, stderr=subprocess.PIPE)
+        theirs.close()
+        ours.sendall(b'{"do": "state"}\n')
+        got = json.loads(ours.recv(4096))
+        self.assertEqual(p.wait(60), 0, p.stderr.read()); p.stderr.close(); ours.close()
+        self.assertFalse(got["ok"]); self.assertIn("owner", got["why"])
+
+    def test_every_password_question_exists_and_is_never_remembered(self):
+        import re
+        tree = ET.parse(HERE / "overlay/usr/share/polkit-1/actions/online.mominc.troll-safety.policy")
+        ids = {a.get("id").rsplit(".", 1)[1] for a in tree.iter("action")}
+        used = set(re.findall(r'sure\(peer, "([a-z]+)"', (LIB / "troll-safety.py").read_text("utf-8")))
+        self.assertEqual(ids, used)
+        self.assertEqual({d.text for d in tree.iter("allow_active")}, {"auth_self"})
+        self.assertEqual({d.text for n in ("allow_any", "allow_inactive") for d in tree.iter(n)}, {"no"})
+
+
+class Image(unittest.TestCase):
+    def test_everything_is_switched_on_in_the_image(self):
+        """Debian's preset starts nothing by itself here, so a service that is not in builder.sh would never run."""
+        import re
+        text = (HERE / "builder.sh").read_text("utf-8").replace("\\\n", " ")
+        on = {u for line in re.findall(r"systemctl enable (.*)", text) for u in line.split()}
+        units = HERE / "overlay/etc/systemd/system"
+        want = {u.name for u in units.iterdir() if u.is_file() and u.name.startswith("troll-") and "[Install]" in u.read_text("utf-8")}
+        self.assertEqual({u for u in want if u not in on}, {"troll-resolvers.service"} & want)
+        dconf = (HERE / "overlay/etc/dconf/db/troll.d/00-troll").read_text("utf-8")
+        for ext in (HERE / "overlay/usr/share/gnome-shell/extensions").iterdir():
+            self.assertIn(f"'{ext.name}'", dconf)
+            self.assertEqual(json.loads((ext / "metadata.json").read_text("utf-8"))["uuid"], ext.name)
+
+
+if __name__ == "__main__":
+    unittest.main()

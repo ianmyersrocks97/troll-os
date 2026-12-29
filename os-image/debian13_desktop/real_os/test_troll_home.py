@@ -339,7 +339,7 @@ class Settings(unittest.TestCase):
         for line in ("User=hxscout", "Group=hxhandoff", "UMask=0027", "StateDirectoryMode=0750", "Requisite=nftables.service", "ProtectHome=true", "ProtectSystem=strict", "CapabilityBoundingSet=",
                      "InaccessiblePaths=-/var/lib/hexgenie -/run/hexgenie"):
             self.assertIn("\n" + line, unit)
-        self.assertNotRegex(unit + "".join(u.read_text("utf8") for u in units() if u.suffix == ".timer"), "OnCalendar|OnUnit|hexgenie$")
+        self.assertNotRegex(unit + "".join(u.read_text("utf8") for u in units() if u.suffix == ".timer" and u.name != "troll-backup.timer"), "OnCalendar|OnUnit|hexgenie$")
 
     def test_the_password_question_is_for_one_download_and_one_asker(self):
         from xml.etree import ElementTree

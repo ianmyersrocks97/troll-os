@@ -34,7 +34,7 @@ If the root key or its passphrase is lost, PCs that trust it can no longer get u
 
 1. Build and prove the new product image as usual. Its version is the time of the build, so a newer build is a newer version.
 2. On the PC with the signing key: `python3 make_release.py bundle troll-os.raw release-keys troll-os-VERSION.raucb`.
-3. Test the file on a spare PC first. In Trollie: Safety, Updates, choose the file, type your password.
+3. Test the file on a spare PC first. Save it in Downloads or plug in the drive it is on. In Trollie: Safety, Look for a new version, Install, type your password.
 
 What happens on a PC: the signature is checked, an older version is refused, the file goes into the other system copy, and
 the next start uses it. If there is no picture or the AI core does not answer, the PC goes back by itself.

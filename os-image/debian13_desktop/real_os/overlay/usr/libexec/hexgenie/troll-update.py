@@ -77,7 +77,7 @@ def check(source, home=HOME, conf=CONF, mine=None, rauc=("rauc",)):
         raise No(OFF)
     home.mkdir(mode=0o700, exist_ok=True); os.chmod(home, 0o700)
     try:
-        with open(os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
+        with open(source if isinstance(source, int) else os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
             size = os.fstat(f.fileno()).st_size
             if not stat.S_ISREG(os.fstat(f.fileno()).st_mode) or not size:
                 raise No("That is not an update file.")

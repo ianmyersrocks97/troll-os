@@ -135,6 +135,10 @@ chroot /t systemctl enable NetworkManager.service bluetooth.service nftables.ser
   hexgenie-apparmor-load.service hexgenie-coordinator.service hexgenie-host-policy.service troll-health.service \
   troll-door.service troll-door.path troll-accounts.service troll-spare.service troll-scout.socket \
   troll-resolvers.path
+# Safety: STOP, the running watchdog, the basic screen, backups, updates, what went wrong, sleep (lane S).
+chroot /t systemctl enable troll-stop.socket troll-stop.service troll-stop-keys.service troll-watch.service troll-graphics.service \
+  troll-ai.target troll-backup.timer troll-modules.service troll-update-result.service troll-evidence.service troll-sleep.service \
+  troll-safety.socket systemd-pstore.service
 # Trollie opens after login, for every person. GNOME runs underneath.
 chroot /t systemctl --global enable troll-home.service troll-open.socket
 chroot /t dconf update
