@@ -131,7 +131,10 @@ try {
   }
   // Feed 21 already-mirrored landmarks through the actual Box World grip
   // adapter. Pick a live arm on its rendered position and pull it sideways.
-  await spawn()
+  result.states.refreshed=await spawn()
+  assert.equal(result.states.refreshed.preparedGibs,1,'New dummy kept its prepared bank')
+  assert.equal(result.states.refreshed.fragments,0,'New dummy retired the broken target')
+  assert.equal(result.states.refreshed.fluidTargets,2)
   result.states.landmarks=await page.evaluate(()=>{
     const {gore,base,stage}=dev
     const root=base.scene.getObjectByName('Gore demonstration dummy')

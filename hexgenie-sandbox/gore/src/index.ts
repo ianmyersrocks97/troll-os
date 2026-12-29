@@ -123,11 +123,16 @@ export async function createGoreSystem({
     destruction.unregister(id)
     return true
   }
-  function spawnDummy({position=[0,floorY,0]}:{position?:Vec3}={}) {
+  function spawnDummy({position=[0,floorY,0],replacePieces=false}:{position?:Vec3,replacePieces?:boolean}={}) {
     requireActive()
     if(!Array.isArray(position) || position.length!==3 || !position.every(Number.isFinite))
       throw new TypeError('Dummy position must be a finite vector')
-    if(dummy) { unregister(dummy.id); dummy.dispose(); dummy=null }
+    if(dummy) {
+      if(replacePieces) destruction.recycleOwner(dummy.id)
+      unregister(dummy.id)
+      dummy.dispose()
+      dummy=null
+    }
     const model=makeDummy(T,scene,position)
     try {
       const handle=register({mesh:model.mesh,limbs:model.limbs})

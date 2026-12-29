@@ -139,6 +139,31 @@ function inject(T,shader,variant,inverse,meta) {
   `
 }
 
+// Never put a live material in the prototype chain. Doing that once per
+// source gives every draw a different prototype and deoptimizes reads of
+// the original material as well. Forward fields through one shared shape
+// per material class. Writes by Three (e.g. the back/front passes of a
+// transparent mesh) remain local to the binding, as with Object.create.
+const bindingTypes=new WeakMap()
+const sourceKey=Symbol('source')
+const ownFields=new Set(['id','uuid','_listeners','uniforms','onBeforeCompile','onBeforeRender','customProgramCacheKey'])
+function bindMaterial(T,source) {
+  const base=Object.getPrototypeOf(source)
+  let type=bindingTypes.get(base)
+  if(!type) { type=Object.create(base); bindingTypes.set(base,type) }
+  for(const field of Reflect.ownKeys(source)) {
+    if(ownFields.has(field) || Object.hasOwn(type,field))continue
+    Object.defineProperty(type,field,{
+      get(){return this[sourceKey][field]},
+      set(value){Object.defineProperty(this,field,{value,writable:true,configurable:true})}
+    })
+  }
+  const uid=new T.Material()
+  return Object.create(type,{
+    [sourceKey]:{value:source},id:{value:uid.id},uuid:{value:uid.uuid},_listeners:{value:undefined,writable:true}
+  })
+}
+
 // Cache light wrappers, never mutate caller shader callbacks or uniforms.
 // Some materials are reused across differently tagged meshes. Unique binding
 // identities let WebGLRenderer upload a different hxMeta without recompiling.
@@ -212,10 +237,7 @@ export function createStructure(T,renderer) {
       return entry.material
     }
     if(entry) entry.material.dispose()
-    const uid=new T.Material()
-    const proxy=Object.create(m,{
-      id:{value:uid.id},uuid:{value:uid.uuid},_listeners:{value:undefined,writable:true}
-    })
+    const proxy=bindMaterial(T,m)
     if(m.uniforms) proxy.uniforms={...m.uniforms}
     const meta=new T.Vector4(row,mask,(bits>>8)/255,flags)
     const variant={kind,overlay,transparent:mixed,additive,hasUV,normal}

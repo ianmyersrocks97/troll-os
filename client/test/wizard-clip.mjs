@@ -1,4 +1,6 @@
 import {open, readFile, stat} from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import {pathToFileURL} from 'node:url'
 import {createRequire} from 'node:module'
 import {join, resolve} from 'node:path'
 
@@ -51,7 +53,8 @@ try {
     return route.abort()
   })
   await page.goto('https://wizard.invalid/')
-  const metrics = await page.evaluate(async ({crop, fps}) => {
+  const replay=process.env.WIZARD_ROCK==='1'
+  const metrics = await page.evaluate(async ({crop, fps, replay}) => {
     const [{HandLandmarker, FilesetResolver}, {readWizardHand, createWizardGestures}] = await Promise.all([
       import('/vendor/vision_bundle.mjs'), import('/src/world/suite/wizard/gestures.js'),
     ])
@@ -77,7 +80,7 @@ try {
     const counts = {frames: 0, detected: 0, accepted: 0, summonPose: 0, pinchPose: 0, indexPinch: 0, middlePinch: 0}
     const longest = {detected: 0, summon: 0, pinch: 0, loss: 0}
     const run = Object.fromEntries(Object.keys(longest).map(key => [key, 0]))
-    const events = [], times = [], ratios = []
+    const events = [], times = [], ratios = [], samples = []
     let timestamp = 0
     const event = type => events.push({type, seconds: Number((timestamp / 1000).toFixed(3))})
     const recognizer = createWizardGestures({onSummon: () => event('summon'), onCharge: () => event('charge'),
@@ -95,6 +98,7 @@ try {
       const result = detector.detectForVideo(canvas, timestamp)
       times.push(performance.now() - before)
       const points = result.landmarks[0]
+      if(replay)samples.push([timestamp,points ?? null])
       const hand = readWizardHand(points)
       const isPinch = hand?.pinch < .23
       counts.frames++
@@ -119,10 +123,42 @@ try {
       if (!array.length) return null
       return Number(array.sort((a, b) => a - b)[Math.floor((array.length - 1) * p)].toFixed(3))
     }
-    return {crop, fps, duration: video.duration, dimensions: [video.videoWidth, video.videoHeight],
+    return {crop, fps, samples, duration: video.duration, dimensions: [video.videoWidth, video.videoHeight],
       counts, longest, events, pinchRatio: {min: percentile(ratios, 0), p25: percentile(ratios, .25), median: percentile(ratios, .5)},
       inferenceMs: {median: percentile(times, .5), p95: percentile(times, .95)}}
-  }, {crop, fps})
+  }, {crop, fps, replay})
+  const {samples}=metrics
+  delete metrics.samples
+  if(replay){
+    // A short pose can fall between live camera callbacks on a busy machine.
+    // Feed every decoded sample including tracking losses into the built game
+    // at its original timestamp. No saved hand data or synthetic gestures.
+    const game=await context.newPage()
+    game.on('pageerror',error=>errors.push(error.message))
+    await game.goto(pathToFileURL(resolve(import.meta.dirname,'../Spellcraft.local.html')).href+'#dev')
+    await game.waitForFunction(()=>window.spellcraft?.suite?.wizard && document.querySelector('#notice').hidden)
+    metrics.replay=await game.evaluate(frames=>{
+      const {suite}=spellcraft
+      const {wizard}=suite
+      suite.configure({spells:true})
+      const changes=[]
+      let last=0
+      for(const [ms,points] of frames){
+        const before=wizard.getState()
+        wizard.update((ms-last)/1000)
+        last=ms
+        suite.landmarks(points,ms)
+        const {rocks,charging,projectiles}=wizard.getState()
+        if(before.rocks!==rocks || before.charging!==charging || before.projectiles!==projectiles)
+          changes.push({ms,rocks,charging,projectiles})
+      }
+      return changes
+    },samples)
+    const summoned=metrics.replay.find(s=>s.rocks>0)
+    const charged=metrics.replay.find(s=>s.ms>summoned?.ms && s.rocks===summoned.rocks && s.charging)
+    const fired=metrics.replay.find(s=>s.ms>charged?.ms && s.rocks===charged.rocks-1 && !s.charging && s.projectiles>0)
+    assert.ok(fired,'Missing summon, charge or fired rock in '+JSON.stringify(metrics.replay))
+  }
   console.log(JSON.stringify(metrics, null, 2))
   if (errors.length) throw new Error(errors.join('\n'))
 } finally {

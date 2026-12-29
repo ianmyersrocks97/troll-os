@@ -1,10 +1,50 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createLink} from '../src/world/link.js'
+import {createGoreFunction} from '../src/world/suite/gore-host.js'
+import {pathToFileURL} from 'node:url'
+import {join} from 'node:path'
 
 const native = {event: 'gore_trigger', type: 'slice', position: [1, 2, 3], normal: [0, 1, 0], force: 5, source: 'haunt_ar'}
 const outbound = {...native, source: 'troll_os'}
 const packet = '{"type":"gore_subscribe","source":"troll_os"}'
+
+test('a practice spot keeps its subscription across respawns and releases it when moved or stopped',async()=>{
+  const THREE=await import(pathToFileURL(join(process.env.CITY_ROOT || 'D:/hive-work/city-pin-b42edd3',
+    'node_modules/three/build/three.module.js')).href)
+  const camera=new THREE.PerspectiveCamera(), sessions=[], sent=[]
+  const factory=async()=>async options=>{
+    const spot={options,spawns:[],disposed:0}
+    sessions.push(spot)
+    return {
+      spawnDummy(args){spot.spawns.push(args);return {id:'test'}},
+      setHands(){},dispose(){spot.disposed++}
+    }
+  }
+  const host=createGoreFunction({THREE,camera,factory,ground:()=>0,transport:{send:msg=>sent.push(JSON.parse(msg))}})
+  const spawn=()=>host.action('spawn')
+  assert.equal(await spawn(),true)
+  assert.equal(await spawn(),true)
+  assert.equal(sessions.length,1)
+  const first=sessions[0]
+  assert.equal(first.spawns[1].replacePieces,true)
+  first.options.sendEvent(outbound)
+  assert.equal(sent.length,1)
+  camera.position.x+=2
+  await spawn()
+  assert.equal(sessions.length,2)
+  assert.equal(first.disposed,1)
+  first.options.sendEvent(outbound)
+  sessions[1].options.sendEvent(outbound)
+  assert.deepEqual(sent.map(msg=>msg.position[0]),[1,-1])
+  const pending=spawn()
+  host.stop()
+  assert.equal(await pending,false)
+  sessions[1].options.sendEvent(outbound)
+  assert.equal(sent.length,2)
+  assert.equal(sessions[1].disposed,1)
+  assert.equal(host.active,false)
+})
 
 function harness(host = '127.0.0.1:8765', protocol = 'http:') {
   const sockets = [], readings = []

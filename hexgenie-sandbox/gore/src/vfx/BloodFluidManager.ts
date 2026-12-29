@@ -123,6 +123,7 @@ export class BloodFluidManager {
   ensureFloor() {
     if(!this.enabled || this.floor) return
     this.floor=new FluidV3Material(this.renderer,this.size,this.size,FLOOR_TRACKERS)
+    this.floor.flatSize=new this.T.Vector2(this.floorSize,this.floorSize)
     this.floor.pressureIterations=5
     this.floor.densityDissipation=.018
     this.floor.velocityDissipation=.66

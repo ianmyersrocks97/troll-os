@@ -65,7 +65,7 @@ export function makeInternalGore(T:any) {
 
 type Target = {mesh:any,original:any,outer:any,materials:any,visible:boolean,wound:any,prepared:boolean}
 type FragmentStyle = {materials:any[],refs:number,kept:boolean}
-type Fragment = {mesh:any,body:any,style:FragmentStyle,bytes:number,life:number,ownsGeometry:boolean}
+type Fragment = {owner:string,mesh:any,body:any,style:FragmentStyle,bytes:number,life:number,ownsGeometry:boolean}
 
 export class DestructionManager {
   T:any
@@ -158,7 +158,7 @@ export class DestructionManager {
         const style=keepStyle ? this.preparedStyle! : this.createStyle([t.outer,this.inner])
         for(const {mesh,collider} of pieces) {
           const away=new T.Vector3().subVectors(mesh.position,point).normalize().addScaledVector(normal,.42).normalize()
-          this.add(mesh,away,force,{collider,style})
+          this.add(id,mesh,away,force,{collider,style})
         }
         t.mesh.visible=false
         this.preparedGibs++
@@ -201,7 +201,7 @@ export class DestructionManager {
       for(const piece of accepted) {
         const away=new T.Vector3().subVectors(piece.position,point).normalize()
           .addScaledVector(normal,.42).normalize()
-        this.add(piece,away,force)
+        this.add(id,piece,away,force)
       }
       if(type==='gib') this.liveGibs++
       t.mesh.visible=false
@@ -216,7 +216,7 @@ export class DestructionManager {
     })
     return {materials,refs:0,kept:false}
   }
-  add(mesh:any,away:any,force:number,prepared?:{collider:any,style:FragmentStyle}) {
+  add(owner:string,mesh:any,away:any,force:number,prepared?:{collider:any,style:FragmentStyle}) {
     const {T,world,rapier}=this
     const bytes=prepared ? 0 : bytesFor(mesh.geometry)
     while(this.pieces.length>=this.maxPieces || this.retainedBytes+bytes>MAX_FRAGMENT_BYTES)
@@ -246,7 +246,7 @@ export class DestructionManager {
     body.setLinvel(away.clone().multiplyScalar(Math.min(force,45)*.165),true)
     body.setAngvel({x:away.z*.8,y:away.x*1.1,z:away.y*.95},true)
     this.group.add(mesh)
-    this.pieces.push({mesh,body,style,bytes,life:this.ttl,ownsGeometry:!prepared})
+    this.pieces.push({owner,mesh,body,style,bytes,life:this.ttl,ownsGeometry:!prepared})
     this.retainedBytes+=bytes
     this.onFragment(mesh)
   }
@@ -306,6 +306,9 @@ export class DestructionManager {
       else material.dispose()
     }
     this.retainedBytes-=fragment.bytes
+  }
+  recycleOwner(id:string) {
+    for(let i=this.pieces.length-1;i>=0;i--) if(this.pieces[i].owner===id) this.recycle(i)
   }
   unregister(id:string) {
     const t=this.targets.get(id)

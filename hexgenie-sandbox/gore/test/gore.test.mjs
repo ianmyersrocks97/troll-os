@@ -67,6 +67,35 @@ test('the dummy slices, creates true Voronoi fragments, and tears through Rapier
   assert.equal(gore.stats.fragmentBytes,0)
 })
 
+test('refreshing a practice target reuses its bank and retires only that target’s debris',async()=>{
+  const scene=new THREE.Scene()
+  const caller=makeDummy(THREE,scene,[3,0,0])
+  const gore=await createGoreSystem({THREE,scene})
+  try {
+    const prop=gore.register({mesh:caller.mesh})
+    const normal=[1,0,0],position=[0,1.16,0],force=12
+    assert.equal(gore.trigger({type:'slice',target:prop.id,position:[3,1.16,0],normal,force}).pieces,2)
+    const externalBytes=gore.stats.fragmentBytes
+    let target=gore.spawnDummy()
+    const bank=gore.stats.preparedBytes
+    assert.ok(bank>0)
+    for(let i=1;i<=10;i++){
+      assert.equal(gore.trigger({type:'gib',target:target.id,position,normal,force}).pieces,12)
+      assert.equal(gore.stats.fragments,14)
+      target=gore.spawnDummy({replacePieces:true})
+      assert.equal(gore.stats.preparedGibs,i)
+      assert.equal(gore.stats.preparedBytes,bank)
+      assert.equal(gore.stats.fragments,2)
+      assert.equal(gore.stats.fragmentBytes,externalBytes)
+      assert.equal(gore.stats.registered,2)
+      assert.equal(gore.stats.limbs,6)
+    }
+    gore.clear()
+    assert.equal(gore.stats.preparedBytes,0)
+    assert.equal(gore.stats.fragments,0)
+  } finally { gore.dispose();caller.dispose() }
+})
+
 test('clear restores visibility on a caller-owned gibbed rig',async()=>{
   const scene=new THREE.Scene()
   const caller=makeDummy(THREE,scene,[0,0,0])

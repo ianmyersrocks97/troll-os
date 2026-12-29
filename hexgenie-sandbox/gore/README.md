@@ -48,6 +48,9 @@ the current screen. To composite an intermediate render, pass a texture as
   attempts a permanent subtraction on a registered static mesh and emits the
   same local splatter effect on failure. `track(object)` forwards dragged props
   to the floor fluid.
+- `spawnDummy({replacePieces:true})` removes the previous dummy's fragments
+  while keeping the prepared shapes and floor stains. Other targets keep their
+  fragments until expiry. The default leaves all fragments to expire on their own.
 - `clear()` restores caller-owned mesh visibility, transforms and geometry,
   releases spawned gibs and both fluid simulations, and removes its owned
   dummy. `dispose()` also unbinds input transport, removes the composer pass

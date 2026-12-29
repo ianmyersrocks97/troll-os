@@ -30,7 +30,7 @@ export function relativeEvent(event,anchor,incoming=false) {
 
 export function createGoreFunction({THREE:T,renderer,scene,camera,ground,transport,lean=false,
   changed=()=>{},factory=loadFactory,onStop=()=>{}}) {
-  const point=new T.Vector3(), forward=point.clone(), anchor=point.clone(), torso=point.clone()
+  const point=new T.Vector3(), forward=point.clone(), anchor=point.clone(), torso=point.clone(), next=point.clone()
   const ray=new T.Raycaster(), ndc=new T.Vector2(), plane=new T.Plane(), grips={}
   const bounds=new T.Box3(), hit=new T.Vector3()
   let current=null, dummy=null, operation=0, busy=false, handsAt=0, received=0, emitted=0
@@ -51,7 +51,7 @@ export function createGoreFunction({THREE:T,renderer,scene,camera,ground,transpo
     notify('Off')
   }
   async function spawn() {
-    const id=++operation
+    let id=operation
     busy=true
     notify('Preparing dummy…')
     try {
@@ -60,8 +60,19 @@ export function createGoreFunction({THREE:T,renderer,scene,camera,ground,transpo
       camera.getWorldDirection(forward)
       forward.y=0
       if(forward.lengthSq()<.00001)forward.set(0,0,-1)
-      anchor.copy(camera.position).addScaledVector(forward.normalize(),2.45)
-      anchor.y=ground(anchor.x,anchor.z)
+      next.copy(camera.position).addScaledVector(forward.normalize(),2.45)
+      next.y=ground(next.x,next.z)
+      // A new target at the same practice spot can keep its prepared hulls,
+      // Rapier world, floor stains and one subscription. Moving the anchor
+      // requires a new floor and a new coordinate frame for HIVE.
+      if(current && next.distanceToSquared(anchor)<1e-6) {
+        release()
+        dummy=current.spawnDummy({position:anchor.toArray(),replacePieces:true})
+        notify('Ready')
+        return true
+      }
+      id=++operation
+      anchor.copy(next)
       torso.copy(anchor)
       torso.y+=1.16
       current?.dispose()

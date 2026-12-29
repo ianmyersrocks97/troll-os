@@ -14,6 +14,8 @@ The five buttons are exclusive. Clouds, the wizard tools, finger spells, impact 
 
 **Gore physics** is a separate Box World function. Expand it and choose **Spawn dummy** to load the offline Rapier package and opt in to local HIVE impacts. Aim at it and press **C** to punch or **E** to slice. A three-hit combo shatters the target. You can also use Slice, Tear, Fracture, Carve or Splatter from the panel. Use **New dummy** after a cut. With the camera enabled, pinch or grip a limb and pull away. **Clear & stop**, **All off**, or leaving Box World releases the simulation and relay subscription. The practice target is temporary. The function never registers your existing world objects for destruction.
 
+**New dummy** at the same spot retires the broken target and its fragments. The floor stains, prepared shapes and HIVE subscription stay active until you move the practice spot or clear the effect.
+
 ## Try it in Windmill Hollow
 
 | Control | Result |
@@ -110,6 +112,7 @@ node --test scaffold/interface/genesis/arena/*.test.mjs
 node client/test/effects-modes.e2e.mjs
 node client/test/pixel-engine.gpu.mjs
 node client/test/gore-host.e2e.mjs
+node client/test/gore-respawns.e2e.mjs
 node client/test/box-release.e2e.mjs
 node client/test/box-frame-cost.e2e.mjs
 node client/test/combined-symbols.e2e.mjs
@@ -129,6 +132,8 @@ The offline physics asset and dependency notices are pinned in `client/src/world
 
 The normal release check uses the launcher without a developer hash and tests both entrances. Live checks block outgoing room saves in the test browser. The optional frame check reports startup separately from steady timing, plus device-wide memory readings when available.
 
-Set `CPU_GL=1` and `LEAN=1` for the SwiftShader fallback check. The clip tests use local video and a virtual stream. They never request the user's physical camera. The fixture reports describe the crop and timing. The measured cloud comparison includes cloud drawing, shafts and their composite only. Its baseline is the bundled ray marcher, with the same atlas, camera, depth, pass sizes and light shafts. Results are specific to that GPU and scene.
+Set `CPU_GL=1` and `LEAN=1` for the SwiftShader fallback check. The clip tests use local video and a virtual stream. They never request the user's physical camera. Set `WIZARD_ROCK=1` for `wizard-clip.mjs` to replay every detected frame and tracking loss through the built game at the video's original timestamps. It requires a summon, charge and boulder launch in that order. The separate virtual camera check runs in real time and accepts either projectile.
+
+The measured cloud comparison includes cloud drawing, shafts and their composite only. Its baseline is the bundled ray marcher, with the same atlas, camera, depth, pass sizes and light shafts. Results are specific to that GPU and scene.
 
 `client/tools/export-village.mjs` exports this scene's geometry, placements and material classifications for the Unity companion. The reusable passes do not require the sample scene.

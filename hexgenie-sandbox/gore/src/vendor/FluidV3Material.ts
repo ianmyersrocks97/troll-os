@@ -571,6 +571,9 @@ export class FluidV3Material extends MeshPhysicalMaterial {
     private raycaster:Raycaster;
     private tmp:Vector3 = new Vector3();
     private tmp2:Vector3 = new Vector3();
+    // Optional local XZ dimensions for a horizontal PlaneGeometry rotated
+    // by -PI/2. Keep ray projection for arbitrary surfaces and follow mode.
+    flatSize?:Vector2;
 
 
 
@@ -830,7 +833,34 @@ export class FluidV3Material extends MeshPhysicalMaterial {
      * Update the positions... we use the UVs as the positions. We cast a ray from the objects to the surface simulating the liquid
      * and calculate the UV that is below the object.
      */
-    private updatePositions( mesh:Mesh ) { 
+    private updatePositions( mesh:Mesh ) {
+        if (this.flatSize && !this.follow) {
+            const positions = this.objectPositionArray;
+            const data = this.objectDataArray;
+            for (const obj of this.tracking) {
+                if (!obj.target) continue;
+                // Use the actual body origin. A rotating fragment's local
+                // Y axis would draw an unrelated arc around its centre.
+                const p = mesh.worldToLocal(obj.target.getWorldPosition(this.tmp));
+                const u = .5 + p.x / this.flatSize.x;
+                const v = .5 - p.z / this.flatSize.y;
+                const i = obj.index * 4;
+                if (!(u >= 0 && u <= 1 && v >= 0 && v <= 1)) {
+                    data[i+3] = 0;
+                    obj.hasPosition = false;
+                    continue;
+                }
+                data[i+3] = obj.ratio ?? 1;
+                positions[i+2] = obj.hasPosition ? positions[i] : u;
+                positions[i+3] = obj.hasPosition ? positions[i+1] : v;
+                positions[i] = u;
+                positions[i+1] = v;
+                obj.hasPosition = true;
+            }
+            this.objectPositionTexture.needsUpdate = true;
+            this.objectDataTexture.needsUpdate = true;
+            return;
+        }
         
 
         if( this.follow ) //asumes the Y is the up vector and we are following only in the XZ plane

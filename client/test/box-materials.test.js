@@ -4,7 +4,7 @@ import {registerHooks} from 'node:module'
 import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {materials, resolveMaterial, protectedSurface} from '../../scaffold/interface/genesis/arena/ascii/semantic.mjs'
-import {surfaceBits} from '../../scaffold/interface/genesis/arena/ascii/structure.mjs'
+import {createStructure,surfaceBits} from '../../scaffold/interface/genesis/arena/ascii/structure.mjs'
 
 // Match the sandbox's Three and GLTF bundle aliases without needing a renderer.
 const three = join(process.env.CITY_ROOT || 'D:/hive-work/city-pin-b42edd3', 'node_modules/three')
@@ -19,6 +19,48 @@ const loader = registerHooks({resolve(name, context, next) {
 const {createBase} = await import('../src/world/base.js')
 const {createRoom} = await import('../src/world/room.js')
 loader.deregister()
+
+test('shared MRT bindings keep live per-source values and isolate renderer writes',async()=>{
+  const T=await import(pathToFileURL(join(three,aliases['spatial-three'])).href)
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera()
+  const geometry=new T.BoxGeometry()
+  const a=new T.MeshStandardMaterial({color:0xff0000}),b=new T.MeshStandardMaterial({color:0x00ff00})
+  const left=new T.Mesh(geometry,a),right=new T.Mesh(geometry,b)
+  scene.add(left,right)
+  const gl={COLOR_ATTACHMENT0:0,drawBuffers(){},clearBufferfv(){}}
+  let target=null, bindings
+  const renderer={autoClear:true,getContext:()=>gl,getRenderTarget:()=>target,
+    setRenderTarget:t=>{target=t},getClearAlpha:()=>1,getClearColor(){},setClearColor(){},clear(){},
+    render(){bindings=[left.material,right.material]}}
+  const mrt=createStructure(T,renderer)
+  try {
+    mrt.capture(scene,camera,8,8)
+    const [first,second]=bindings
+    assert.equal(Object.getPrototypeOf(first),Object.getPrototypeOf(second))
+    assert.ok(first instanceof T.MeshStandardMaterial)
+    assert.notEqual(first.id,second.id)
+    assert.equal(first.color,a.color)
+    assert.equal(second.color,b.color)
+    first.side=T.BackSide
+    assert.equal(a.side,T.FrontSide)
+    assert.equal(second.side,T.FrontSide)
+    b.opacity=.4
+    a.color=new T.Color(0xabcdef)
+    mrt.capture(scene,camera,8,8)
+    assert.equal(bindings[0],first)
+    assert.equal(bindings[0].color,a.color)
+    assert.equal(bindings[1].opacity,.4)
+    assert.equal(left.material,a)
+    assert.equal(right.material,b)
+    let freed=0
+    first.addEventListener('dispose',()=>freed++)
+    a.dispose()
+    assert.equal(freed,1)
+    mrt.capture(scene,camera,8,8)
+    assert.notEqual(bindings[0],first)
+    assert.equal(bindings[1],second)
+  } finally {mrt.dispose();a.dispose();b.dispose();geometry.dispose()}
+})
 
 test('the live Box World scene connects terrain, breeze and both waters to the look controls', () => {
   const base = createBase({room: createRoom(), lean: true})
