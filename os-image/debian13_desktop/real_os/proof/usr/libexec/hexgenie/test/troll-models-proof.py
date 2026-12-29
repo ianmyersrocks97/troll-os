@@ -38,9 +38,9 @@ def run(*argv, t=60):
     return p.returncode, (p.stdout + p.stderr).strip()[-600:]
 
 
-def python(who, code, *args, before=(), t=200):
+def python(who, code, *args, before=(), inside=(), t=200):
     """The last line this account's Python printed, as JSON. Anything else raises: it is never taken for a refusal."""
-    p = subprocess.run([*before, "runuser", "-u", who, "--", "/usr/bin/python3", "-IBc", code, *args], capture_output=True, text=True, timeout=t, cwd="/")
+    p = subprocess.run([*before, "runuser", "-u", who, "--", *inside, "/usr/bin/python3", "-IBc", code, *args], capture_output=True, text=True, timeout=t, cwd="/")
     if p.returncode:
         raise RuntimeError(p.stderr[-500:])
     return json.loads(p.stdout.splitlines()[-1])
@@ -67,6 +67,14 @@ asked, path, yes = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3] == "yes"
 offers = []
 got = ui.keeper(asked, open(path, "rb") if path else None, lambda row: offers.append(row) or yes)
 print(json.dumps({"got": got, "offer": offers[0] if offers else None}))
+"""
+CLEAR = """
+import contextlib, json, sys
+sys.path.insert(0, "/usr/libexec/hexgenie")
+from kiosk_intent import NativeIntent
+NativeIntent._owners_yes = staticmethod(contextlib.nullcontext)   # this proof holds the yes itself
+n = NativeIntent(); n.status()
+print(json.dumps(n.confirm(n.review_stop().review, "keyboard").message))
 """
 INSIDE = """
 import errno, json, os, socket
@@ -137,8 +145,8 @@ def sockets():
     facts["modes"] = {p: run("stat", "-c", "%a %U:%G", p)[1] for p in ("/run/troll-models", ASK, KEEP)}
     checks["ask_is_for_the_core_group"] = facts["modes"][ASK] == "660 root:hexgenie"
     who = {}
-    for name, before in (("hexgenie", ("aa-exec", "-p", "hexgenie-coordinator", "--")), (OWNER, ()), ("nobody", ()), ("root", ()), ("hxscout", ())):
-        who[name] = python(name, KNOCK, ASK, KEEP, before=before)
+    for name, inside in (("hexgenie", ("aa-exec", "-p", "hexgenie-coordinator", "--")), (OWNER, ()), ("nobody", ()), ("root", ()), ("hxscout", ())):
+        who[name] = python(name, KNOCK, ASK, KEEP, inside=inside)   # the wall last: behind it nobody changes account
     facts["knock"] = who
     checks["the_core_is_answered"] = who["hexgenie"] == {ASK: "answer", KEEP: "answer"}
     checks["the_owner_reaches_only_the_keeper"] = who[OWNER] == {ASK: "EACCES", KEEP: "answer"}
@@ -213,9 +221,10 @@ def stop():
         """As the Safety page's helper does it after the password (that window itself is proved in safety_proof.py). The core alone cannot."""
         got, line = safe.ask_stop(f"permit {safe.ask_stop('state').get('id')} {safe.seat().get('Id')}", keep=True)
         with line:
-            code = core("POST", "/api/system/clear-stop", {})[0]
+            facts["yes"] = got
+            facts["clear"] = python(OWNER, CLEAR) if got.get("ok") is True else None   # the core takes only what Trollie's window reviewed
             line.settimeout(30)
-            return got.get("ok") is True and code == 200 and line.recv(16) == b"cleared\n"
+            return str(facts["clear"]).startswith("STOP cleared") and line.recv(16) == b"cleared\n"
     core("POST", "/api/system/clear-stop", {})
     checks["the_core_alone_cannot_clear_it"] = bool(until(lambda: safe.ask_stop("state").get("complete"), 30))
     until(lambda: core("GET", "/api/health")[0] == 200, 120)

@@ -1,7 +1,12 @@
 [Unit]
 Description=Troll OS STOP
 Requires=troll-stop.socket
-After=troll-stop.socket local-fs.target
+# The doors in troll-ai.slice wait for this service, and basic.target waits for the doors. So this one must not wait for
+# basic.target, or systemd breaks the loop by leaving out the doors.
+DefaultDependencies=no
+After=troll-stop.socket local-fs.target sysinit.target
+Conflicts=shutdown.target
+Before=shutdown.target
 StartLimitIntervalSec=0
 
 [Service]

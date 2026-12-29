@@ -415,33 +415,43 @@ def replay_examples():
     return bad
 
 
+def ask_code(text, expected, files=None):
+    body = {"text": text}
+    if files:
+        body["input_files"] = [{"name": name, "b64": base64.b64encode(data).decode()} for name, data in files.items()]
+    plan = core("POST", "/api/comp/intent/" + ("compose" if files else "plan"), body)
+    if (plan.get("status") != "planned" or plan.get("requires_approval") is not True
+            or not plan.get("why_line", "").startswith(expected)):
+        raise RuntimeError("Wrong code plan")
+    job = core("POST", "/api/comp/intent/confirm", {
+        "proposal_id": plan["t2_proposal"]["id"], "plan_sha256": plan["plan_sha256"],
+        "input_modality": "keyboard"})["task_id"]
+    path = f"/api/comp/intent/jobs/{job}"
+    task = until(lambda: ((row := core("GET", path)["task"])["state"] not in ("queued", "running"), row), 300)
+    if task["state"] != "done" or task["summary"]["engine"] != "code_memory":
+        raise RuntimeError("Code query failed")
+    return core("GET", path + "/output")
+
+
 def code_memory(first):
     """Disposable test profile. Read the first boot's map again after reboot."""
-    def ask(text, expected, files=None):
-        body = {"text": text}
-        if files:
-            body["input_files"] = [{"name": name, "b64": base64.b64encode(data).decode()} for name, data in files.items()]
-        plan = core("POST", "/api/comp/intent/" + ("compose" if files else "plan"), body)
-        if (plan.get("status") != "planned" or plan.get("requires_approval") is not True
-                or not plan.get("why_line", "").startswith(expected)):
-            raise RuntimeError("Wrong code plan")
-        job = core("POST", "/api/comp/intent/confirm", {
-            "proposal_id": plan["t2_proposal"]["id"], "plan_sha256": plan["plan_sha256"],
-            "input_modality": "keyboard"})["task_id"]
-        path = f"/api/comp/intent/jobs/{job}"
-        task = until(lambda: ((row := core("GET", path)["task"])["state"] not in ("queued", "running"), row), 300)
-        if task["state"] != "done" or task["summary"]["engine"] != "code_memory":
-            raise RuntimeError("Code query failed")
-        return core("GET", path + "/output")
-
     if first:
-        report = ask("Hey Trollie, map this codebase real quick", "Show the code map", {
+        report = ask_code("Hey Trollie, map this codebase real quick", "Show the code map", {
             "pay.py": b"def charge():\n    return 2\n\ndef checkout():\n    return charge()\n",
             "main.py": b"from pay import checkout\n\ndef buy():\n    return checkout()\n"})
         if "checkout → charge" not in report:
             return False
-    result = ask("What breaks if I change charge?", "Trace direct and indirect callers")
+    result = ask_code("What breaks if I change charge?", "Trace direct and indirect callers")
     return "Called by   checkout" in result and "2 hops   buy" in result
+
+
+def technology():
+    """The Technology Scout: what is on this PC, a word in a project, and the same project against the whole list. Nothing goes online."""
+    project = {"app.py": b"import sqlite3\nimport networkx as nx\nprint(nx.find_cycle(g))\n", "notes.py": b"# plain\n"}
+    short = lambda t: {"rows": len(set(re.findall(r"(?m)^\| (HIVE-\d+) ", t))), "says": t[:1500]}
+    return {"installed": short(ask_code("Audit the tools on Troll OS", "Technology Scout: compare 100")),
+            "word": short(ask_code("Scout this project for SQLite", "Technology Scout: search for", project)),
+            "project": short(ask_code("Run a technology audit", "Technology Scout: check 100", project))}
 
 
 def ability():
@@ -710,7 +720,7 @@ def door():
                                   "-p", "StandardInput=tty", "-E", "XDG_SEAT=seat0", "-E", "XDG_VTNR=7", "-E", "XDG_SESSION_TYPE=wayland",
                                   "-E", "XDG_SESSION_CLASS=user", "sleep", "900"])
         login.wait(60)
-        until(lambda: (sh(f"loginctl show-user {OTHER} -P Sessions")[1] not in ("",), 1), 30)
+        until(lambda: (sh(f"loginctl show-user {OTHER} -P Sessions")[1][:1].isalnum() and sh(f"loginctl show-user {OTHER}")[0] == 0, 1), 30)
         theirs = sh(f"loginctl show-user {OTHER} -P Sessions")[1].split()[:1]
         sh("loginctl activate " + "".join(theirs))
         got = {"yes_before": before, "login": sh("systemctl status --no-pager -n 6 troll-second")[1], "front": until(lambda: ((f := front_session())[1] == OTHER, f), 30)}
@@ -825,6 +835,25 @@ def door():
 
     step("look", look)
     step("fetch", fetch)
+    step("technology_by_hand", lambda: by_hand("audit the tools on troll os", "technology", lambda: (False, None), 30))
+    def pages():
+        """A picture of each page behind Trollie's buttons. Alt+B goes back to the first one, Esc puts the window away."""
+        for name, key in (("ask", None), ("apps", "alt+a"), ("models", "alt+m"), ("safety", "alt+s"), ("camera", "alt+c")):
+            serial("HX_TROLL_KEY:meta_l+spc")
+            until(front("troll-home.desktop", "Ask Trollie"), 40)
+            time.sleep(3)
+            if key:
+                serial("HX_TROLL_KEY:" + key)
+            time.sleep(12)
+            serial("HX_TROLL_SHOT:trollie-" + name)
+            time.sleep(6)
+            if key:
+                serial("HX_TROLL_KEY:alt+b")
+                time.sleep(2)
+            serial("HX_TROLL_KEY:esc")
+            time.sleep(4)
+
+    step("pages", pages)
     step("no_yes", case("fine", "no"))
     step("no_password", case("fine", "yes", "esc"))
     step("held_yes", case("fine", "no", first=held))
@@ -905,6 +934,8 @@ def update(first):
     step("tuning", tuning)
     step("ability", ability)
     step("code_memory", lambda: code_memory(first))
+    if first:
+        step("technology", technology)
     step("scout", scout)
     step("page_tuning", lambda: kiosk_page("self-tuning", "s e l f t u n e", "hgSelfTuneBody", "What I may tune"))
     step("page_scout", lambda: kiosk_page("model-scout", "s c o u t", "hgScoutBody", "What I am looking for"))
@@ -938,6 +969,7 @@ def spare_done():
 
 
 def end(r):
+    r["loops"] = sh("journalctl -b _PID=1 --no-pager -o cat | grep -i 'ordering cycle'")[1]   # systemd leaves out a job to break one
     serial("HX_TROLL_PROOF:" + json.dumps(r))
     sh("rm -f /etc/hexgenie/never"); time.sleep(100)  # the host photographs the screen in this time
     # The host asks for this with a line in the virtual PC's own description. It breaks the desktop in slot A for good.
@@ -956,15 +988,19 @@ ON_CALL = {"org.freedesktop.Accounts": "accounts-daemon", "org.freedesktop.UPowe
 
 def services():
     active = lambda name: sh("systemctl is-active " + name)[1]
-    s = {"cups_before": [active("cups.socket"), active("cups.path"), active("cups.service")]}
+    s = {"cups_before": [active("cups.socket"), active("cups.path"), active("cups.service")],
+         "cups_enabled": sh("systemctl is-enabled cups.service")[1]}   # the desktop itself may have asked for it already
     s["lpstat"] = tried(["lpstat", "-r"], PERSON)
     s["cups_after"] = active("cups.service")
     s["cups_held_by"] = sh("cat /proc/$(systemctl show -P MainPID cups.service)/attr/current")[1]
     s["apparmor"] = [active("apparmor.service"), *sorted(set(re.findall(r"(?m)^(\S*(?:cupsd|hexgenie-\w+|unix-chkpwd)) \((\w+)\)$",
                                                                        Path("/sys/kernel/security/apparmor/profiles").read_text())))]
     # A queue with no printer behind it, so GNOME's own page has something to show. Nothing is printed.
-    s["queue"] = sh("lpadmin -p Proof-Printer -E -v socket://127.0.0.1:9 -m raw; lpstat -p Proof-Printer")
+    s["queue"] = sh("lpadmin -p Proof-Printer -E -v ipp://127.0.0.1:9/ipp/print -m raw; lpstat -p Proof-Printer")
     person("systemd-run", "--user", "--collect", "gnome-control-center", "printers")
+    # Not started by a click, so GNOME only says that it is ready. Go to it as a person does.
+    until(lambda: (any(w["app-id"] == "org.gnome.Settings.desktop" for w in windows()), None), 60)
+    serial("HX_TROLL_KEY:alt+tab")
     s["printers_page"] = until(front("org.gnome.Settings.desktop"), 60)
     time.sleep(8)
     serial("HX_TROLL_SHOT:printers")
