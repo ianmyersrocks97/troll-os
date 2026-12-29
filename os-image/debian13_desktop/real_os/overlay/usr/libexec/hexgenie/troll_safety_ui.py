@@ -85,7 +85,9 @@ def sections(s, now=None):
         if n:
             text += f" In the newest one, {n} {'file' if n == 1 else 'files'} could not be read, so {'it is' if n == 1 else 'they are'} missing or not whole."
         if m:
-            text += (f" {m} {'database was' if m == 1 else 'databases were'} in use or damaged, so I could not make a checked copy. "
+            names = b.get("databases") or []
+            which = (": " + ", ".join(names[:3]) + (f" and {m - 3} more" if m > 3 else "")) if names else ""
+            text += (f" {m} {'database was' if m == 1 else 'databases were'} in use or damaged, so I could not make a checked copy{which}. "
                      "What is in the backup of them may not open. Close your programs and back up again.")
         text += {"ok": f" Once a month I read back a twelfth of what is stored. On {day(b.get('last_test'))} no damage was found in that part. The rest was not read then.", "damaged": " THE TEST FOUND DAMAGE. Use another drive soon."}.get(b.get("test"), " Nothing was read back to test the drive yet. That happens once a month, a twelfth at a time.")
         text += " AI models are not in the backup. You can download them again."

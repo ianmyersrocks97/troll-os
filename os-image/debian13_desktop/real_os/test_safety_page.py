@@ -53,6 +53,8 @@ class Words(unittest.TestCase):
                                 (but("backup", last_stored=None, last_complete=None), "Backups", "never"), (but("backup", last_stored=1, last_complete=1), "Backups", "more than a week"),
                                 (but("backup", last_complete=1_799_000_000, result="partial", skipped=1), "Backups", "newer one from"), (but("backup", last_complete=None, result="partial", skipped=1), "Backups", "1 file could not"),
                                 (but("backup", last_complete=None, result="partial", databases_not_checked=2), "Backups", "2 databases were in use or damaged"),
+                                (but("backup", last_complete=None, result="partial", databases_not_checked=1, databases=["/home/sam/a.db"]), "Backups", "checked copy: /home/sam/a.db. What"),
+                                (but("backup", last_complete=1, result="partial", databases_not_checked=5, databases=["/a", "/b", "/c", "/d", "/e"]), "Backups", "checked copy: /a, /b, /c and 2 more. What"),
                                 (but("backup", result="The backup drive is full."), "Backups", "drive is full"), (but("backup", test="damaged"), "Backups", "DAMAGE"),
                                 (but("backup", skipped=3), "Backups", "3 files"), ({**GOOD, "stopped": True, "stop_confirmed": True, "stop_durable": True, "stop_ended": True}, "STOP is on", "your password"), (but("graphics", secure_boot=True, signed=False), "Screen", "sudo troll-sign"),
                                 (but("graphics", basic=True, why="It was dark."), "Screen", "It was dark."), (but("help", on=True, until=1), "Remote help is ON", "Until"),

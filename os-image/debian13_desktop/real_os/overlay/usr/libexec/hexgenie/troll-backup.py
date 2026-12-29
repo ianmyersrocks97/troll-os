@@ -24,8 +24,10 @@ import sqlite3
 import stat
 import subprocess
 import sys
+import syslog
 import tempfile
 import time
+import traceback
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -62,6 +64,15 @@ class Trouble(Exception):
 
 class Later(Trouble):
     """Nothing is wrong. It is tried again by itself."""
+
+
+def log(exc):
+    """An error nobody expected, for the system log: what it was and where. The owner gets plain words instead. Only the messages of
+    errors that name a file or a setting are kept, because any other one can quote the data that was being read."""
+    text = str(exc) if isinstance(exc, (OSError, KeyError, json.JSONDecodeError)) else "(its message is left out, it can quote data)"
+    where = " < ".join(f"{os.path.basename(f.filename)}:{f.lineno} {f.name}" for f in reversed(traceback.extract_tb(exc.__traceback__)))
+    syslog.openlog("troll-backup")
+    syslog.syslog(syslog.LOG_ERR, f"{type(exc).__name__}: {text} at {where}")
 
 
 # ---- keys ----------------------------------------------------------------------------------------------------------
@@ -306,10 +317,10 @@ class Store:
 
 
 # ---- databases in use ----------------------------------------------------------------------------------------------
-def databases(root):
-    """SQLite files below root. Links are not followed."""
+def databases(root, but=()):
+    """SQLite files below root. Links are not followed, and the folders in but are not looked into."""
     for base, dirs, files in os.walk(root):
-        dirs[:] = [d for d in dirs if d not in (".cache", "Trash", "flatpak", "containers", "cache")]
+        dirs[:] = [d for d in dirs if d not in (".cache", "Trash", "flatpak", "containers", "cache") and os.path.join(base, d) not in but]
         for name in files:
             if name.endswith((".db", ".sqlite", ".sqlite3", ".db3")):
                 with contextlib.suppress(OSError):
@@ -329,9 +340,21 @@ def looks(path):
     return row
 
 
+def round_of(path):
+    """The start of the -wal beside a database. It has a new number whenever SQLite begins that file anew."""
+    try:
+        with open(os.open(str(path) + "-wal", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
+            return os.fstat(f.fileno()).st_ino, f.read(32)
+    except FileNotFoundError:
+        return None
+
+
 def copy_database(src, dst, tries=6, sleep=time.sleep):
     """A whole copy of a database that may be in use, made without opening the original as a database: root would leave
-    helper files there that the owner's program cannot use. True when the copy is known to be good."""
+    helper files there that the owner's program cannot use. True when the copy is known to be good.
+    With a -wal, as the AI core has, what is new is only added to the end of that, until it is moved into the database and the -wal begins
+    anew. So as long as the database and the start of its -wal stay the same, a copy of both is whole however much is written meanwhile:
+    SQLite leaves out a last piece that is not finished. Without a -wal there has to be a moment of silence."""
     ends = ("", "-wal", "-journal")
 
     def clean(*which):
@@ -342,10 +365,10 @@ def copy_database(src, dst, tries=6, sleep=time.sleep):
         if n:
             sleep(0.1 * 2 ** n)
         clean(*ends, "-shm")
-        before = looks(src)
+        before, begun = looks(src), round_of(src)
         if before[0] is None:
             return False
-        if time.time_ns() - max(r[2] for r in before if r) < 50_000_000:
+        if time.time_ns() - max(r[2] for r in before[::2] if r) < 50_000_000:
             continue                                     # so fresh that a second change could carry the same time
         try:
             for end, row in zip(ends, before):
@@ -354,7 +377,7 @@ def copy_database(src, dst, tries=6, sleep=time.sleep):
                         shutil.copyfileobj(a, b, 1 << 20)
         except FileNotFoundError:
             continue
-        if looks(src) != before:
+        if looks(src)[::2] != before[::2] or round_of(src) != begun:
             continue
         try:
             with contextlib.closing(sqlite3.connect(dst)) as db:      # takes in what waited in the -wal or -journal
@@ -376,6 +399,15 @@ def copy_database(src, dst, tries=6, sleep=time.sleep):
 
 
 # ---- the backup ----------------------------------------------------------------------------------------------------
+def called(path):
+    """A file of the storage as people know it. path: from the storage on."""
+    for part, place in zip(PARTS, ("/home", "/var/lib/hexgenie", "/etc", "/var")):
+        if path.startswith(part + "/"):
+            path = place + path[len(part):]
+            break
+    return "".join(c if c.isprintable() else "?" for c in path) + (" (the AI's own data)" if path.startswith("/var/lib/hexgenie/") else "")
+
+
 def free(path):
     s = os.statvfs(path)
     return s.f_bavail * s.f_frsize
@@ -384,7 +416,9 @@ def free(path):
 class Backup:
     def __init__(self, state="/state", own=safe.STATE / "backup", restic="restic", busy=safe.busy, clock=time.time, spare=SPARE):
         self.state, self.own, self.restic, self.busy, self.clock, self.spare = str(state), Path(own), restic, busy, clock, spare
-        self.staging, self.canary = self.own / "staging", b""
+        # Straight on the storage, not below /var. That is an overlay, where a folder and its files can have different device numbers,
+        # and with --one-file-system restic then leaves out every file without a word. The path ends as it always did, for restore().
+        self.staging, self.canary = Path(self.state, "backup/staging"), b""
 
     def status(self, **new):
         """What everyone may know. It is kept apart from the keys."""
@@ -501,22 +535,26 @@ class Backup:
         return paper
 
     def stage(self):
-        """Good copies of the databases, beside the files themselves. Returns how many could not be copied safely."""
+        """Good copies of the databases, beside the files themselves. Returns those that could not be copied safely."""
         shutil.rmtree(self.staging, ignore_errors=True)
-        self.staging.mkdir(mode=0o700, parents=True)
+        self.staging.parent.mkdir(mode=0o700, exist_ok=True)
+        self.staging.mkdir(mode=0o700)
         (self.staging / "canary").write_bytes(self.canary)
-        bad = 0
+        bad, ours = [], (str(self.staging), os.path.join(self.state, "system/var/upper/lib/troll-os/backup"))      # never copies of the copies
         for part in PARTS:
-            for src in databases(os.path.join(self.state, part)):
+            for src in databases(os.path.join(self.state, part), ours):
                 to = self.staging / "db" / src.relative_to(self.state)
-                if free(self.own) - 2 * sum(r[1] for r in looks(src) if r) < 2 * self.spare:
-                    bad += 1
+                name = called(str(src.relative_to(self.state)))
+                if free(self.state) - 2 * sum(r[1] for r in looks(src) if r) < 2 * self.spare:
+                    bad.append(name); print("no room for a checked copy of", name, flush=True)
                     continue
                 to.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                 try:
-                    bad += not copy_database(src, to)
-                except OSError:
-                    bad += 1
+                    good, why = copy_database(src, to), "it was in use or is damaged"
+                except OSError as exc:
+                    good, why = False, exc.strerror
+                if not good:
+                    bad.append(name); print("no checked copy of", name + ":", why, flush=True)
         return bad
 
     def watch(self, repo):
@@ -552,11 +590,19 @@ class Backup:
             skipped = max(sum(r.get("message_type") == "error" for r in rows), int(store.code == 3))
             if not done.get("snapshot_id"):
                 raise Trouble("The backup did not finish.")
-            self.read_back(store, done["snapshot_id"])
+            try:
+                self.read_back(store, done["snapshot_id"])
+            except Trouble:                               # it must not be the newest one that somebody puts back
+                try:
+                    store.run("forget", done["snapshot_id"])
+                except Trouble as exc:
+                    print("a backup that is not whole could not be taken off the list:", exc, flush=True)
+                raise
         finally:
             shutil.rmtree(self.staging, ignore_errors=True)
         now, whole = int(self.clock()), not skipped and not unsafe
-        self.status(last_stored=now, last_try=now, result="ok" if whole else "partial", **({"last_complete": now} if whole else {}), skipped=skipped, databases_not_checked=unsafe,
+        safe.save(self.own / "gaps.json", {"databases": unsafe[:20]}, 0o600)         # names of people's files are not for everybody here, unlike the status
+        self.status(last_stored=now, last_try=now, result="ok" if whole else "partial", **({"last_complete": now} if whole else {}), skipped=skipped, databases_not_checked=len(unsafe),
                     files=done.get("total_files_processed", 0), bytes=done.get("total_bytes_processed", 0), drive_free=free(repo))
         prune = self.clock() - (self.status().get("pruned") or 0) > PRUNE_EVERY
         try:
@@ -568,6 +614,14 @@ class Backup:
         return done["snapshot_id"]
 
     def read_back(self, store, snap):
+        """restic can leave a file out and still say that all is well. So what it says it has is compared with what it was given."""
+        plain = lambda path: re.sub("\ufffd+", "\ufffd", os.fsencode(path).decode("utf-8", "replace"))      # a name that is no UTF-8
+        given = {plain(p): p.stat().st_size for p in self.staging.rglob("*") if p.is_file()}
+        there = {plain(r["path"]): r.get("size") for r in store.rows("--no-cache", "ls", "--recursive", snap, self.staging) if r.get("type") == "file"}
+        if lost := sorted(p for p in given if there.get(p) != given[p]):
+            print("not in the backup:", *lost, sep="\n  ", flush=True)
+            raise Trouble(f"The backup is not whole, so it does not count: {len(lost)} of the {len(given)} safe copies I made for it, such as the AI's memory, are not in it. "
+                          "The backups from before are as they were.")
         with tempfile.TemporaryDirectory(dir=self.own / "work") as t:
             store.run("--no-cache", "restore", f"{snap}:{self.staging}", "--include", "canary", "--target", t)
             if (Path(t) / "canary").read_bytes() != self.canary:
@@ -624,8 +678,11 @@ class Backup:
             self.status(last_try=int(self.clock()), result=str(exc))
             print(exc, flush=True)
             return None
-        except (Trouble, OSError, ValueError, KeyError) as exc:
-            text = str(exc) if isinstance(exc, Trouble) else "The backup stopped with an error."
+        except Trouble as exc:
+            text = str(exc)
+        except Exception as exc:                          # noqa: BLE001 - whatever it is, the person hears that there is no backup
+            log(exc)
+            text = "The backup stopped with an error."
         self.status(last_try=int(self.clock()), result=text)
         absent, last = "not connected" in text, self.status().get("last_stored")
         if not absent:
@@ -752,6 +809,8 @@ def restore(store, state, snap=None, replace=False, spare=SPARE, say=print, watc
         say("Copying from the backup. This can take hours. Leave the PC on.")
         store.run("--no-lock", "restore", f"{row['id']}:{was}", "--target", whole, "--verify", watch=watch)
         store.run("--no-lock", "restore", f"{row['id']}:{staged}", "--target", part + "/staging", "--verify", watch=watch)
+        if not os.path.isfile(part + "/staging/canary"):
+            say("This backup has no checked copies of the databases. You get them as they were on the drive at that moment.")
         for src in list(databases(part + "/staging/db")):
             to = os.path.join(whole, os.path.relpath(src, part + "/staging/db"))
             for end in ("", "-wal", "-shm", "-journal"):
@@ -838,8 +897,11 @@ def main(argv):
         if word == "due":                                      # the timer comes back in an hour
             return 0
         print(json.dumps({"ok": False, "why": BUSY}))
-    except (Trouble, OSError, ValueError, KeyError) as exc:
-        print(json.dumps({"ok": False, "why": str(exc) if isinstance(exc, Trouble) else f"The backup stopped with an error ({type(exc).__name__})."}))
+    except Trouble as exc:
+        print(json.dumps({"ok": False, "why": str(exc)}))
+    except Exception as exc:                                   # noqa: BLE001
+        log(exc)
+        print(json.dumps({"ok": False, "why": f"The backup stopped with an error ({type(exc).__name__})."}))
     return 1
 
 
