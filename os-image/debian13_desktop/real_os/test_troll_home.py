@@ -445,7 +445,7 @@ class Verdict(unittest.TestCase):
                          **{n: ["1", f"/usr/lib/hexgenie/vendor/{n}/__init__.py"] for n in self.LIBS}},
                 "tuning": {"paused_at_start": later, "saved": None if later else True, "paused": True, "message": "Self-tuning is paused."},
                 "rows": dict(build.WAITING),
-                "door": {"camera": {"used": [1, 1]}}, "code_memory": True, "technology": {"installed": {"rows": 100}, "project": {"rows": 100}, "word": {
+                "door": {"camera": {"before": [1, []], "used": [1, ["trollie"]], "still": [1, ["trollie"]], "after": [1, []]}}, "code_memory": True, "technology": {"installed": {"rows": 100}, "project": {"rows": 100}, "word": {
                     "says": "1 matching lines in 2 selected files. 0 skipped.\n- reference `app.py:1`"}},
                 "ability": {"state": "done", "output": '{"clearance": 1.5, "text_fits": true}'},
                 "scout": {"status": "planned", "says": "Look for new models on huggingface.co.", "seconds": 1},
@@ -454,6 +454,19 @@ class Verdict(unittest.TestCase):
                 "refused": [["POST", "/x", False]] * 4 + [["GET", "/api/show/scout", True]], "home_again": {"old_page": False, "room": True},
                 "flight_at_start": [0, "9 first" if later else "0 "], "flight_at_end": [0, "9 first" if later else "7 first"],
                 "kept_on": ["/dev/mapper/troll-state"] * 4}
+
+    def test_who_takes_the_cameras_picture(self):
+        source = (HERE / "proof/usr/libexec/hexgenie/test/troll-proof.py").read_text(encoding="utf-8")
+        tool = {}
+        exec(source[source.index("def watchers("):source.index("def inside(")], tool)
+        row = lambda i, kind, props=None, **info: {"id": i, "type": "PipeWire:Interface:" + kind, "info": {"props": props or {}, **info}}
+        link = lambda i, out, into: row(i, "Link", **{"output-node-id": out, "input-node-id": into})
+        rows = [row(1, "Node", {"node.name": "Cam"}), row(2, "Node", {"node.name": "Other"}), row(3, "Node", {"client.id": 9}),
+                row(9, "Client", {"application.process.id": 77}), {"id": 5, "type": "PipeWire:Interface:Metadata"}]
+        self.assertEqual(tool["watchers"](rows, "Cam"), (1, []))
+        self.assertEqual(tool["watchers"](rows + [link(20, 2, 3)], "Cam"), (1, []), "another camera is not this one")
+        self.assertEqual(tool["watchers"](rows + [link(20, 1, 3), link(21, 1, 4)], "Cam"), (1, [77, None]))
+        self.assertEqual(tool["watchers"]([], "Cam"), (0, []))
 
     @patch.dict(os.environ, HX_LOCAL_TOOLS="")
     def test_update_verdict(self):
@@ -466,7 +479,8 @@ class Verdict(unittest.TestCase):
         breaks = {
             "new_libraries_in_the_core": lambda u: u["libs"].update(onnx=["1", "/usr/lib/python3/dist-packages/onnx/__init__.py"]),
             "new_ability_runs": lambda u: u["ability"].update(output='{"clearance": 1.5, "text_fits": false}'),
-            "camera_turns_on_from_trollies_page": lambda u: u["door"]["camera"].update(used=[1, 0]),
+            "camera_turns_on_from_trollies_page": lambda u: u["door"]["camera"].update(before=[1, ["trollie"]]),
+            "camera_turns_off_again": lambda u: u["door"]["camera"].update(after=[1, ["trollie"]]),
             "technology_scout_searches": lambda u: u["technology"]["project"].update(rows=99),
             "code_map_across_boots": lambda u: u.pop("code_memory"),
             "all_new_abilities_run_their_example": lambda u: u["rows"].update({"HIVE-650": "OSError()"}),
@@ -507,6 +521,19 @@ class Verdict(unittest.TestCase):
                     self.assertFalse(passed())
             with patch.dict(record["pack"], engine="another recognizer"):
                 self.assertFalse(passed())
+
+    @patch.dict(os.environ, HX_LOCAL_TOOLS="resources-speech")
+    def test_recordings_must_become_their_words_on_every_boot(self):
+        import build
+        right = {"ready": {}, **{f"Zira-{n}.wav_right": True for n in (2, 20, 25)}}
+        runs = [{"update": {**self.update(later), "hears": dict(right), "hears_later": dict(right), **({"hears_restarted": dict(right)} if later else {})}} for later in (False, True)]
+        passed = lambda rows: build.update_checks(rows)["she_hears_recordings"]
+        self.assertTrue(passed(runs))
+        self.assertFalse(passed(runs[:1]) or passed([]))
+        for at, when in ((0, "hears"), (0, "hears_later"), (1, "hears"), (1, "hears_restarted")):
+            for spoil in (lambda row: row.clear(), lambda row: row.update({"Zira-25.wav_right": False}), lambda row: row.pop("Zira-2.wav_right")):
+                bad = copy.deepcopy(runs); spoil(bad[at]["update"][when])
+                self.assertFalse(passed(bad), (at, when))
 
     def test_door_verdict(self):
         import build

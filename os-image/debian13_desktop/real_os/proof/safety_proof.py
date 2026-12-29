@@ -91,6 +91,12 @@ def true(row, *names):
     return {n: row["facts"].get(n) is True for n in names}
 
 
+def in_seconds(each):
+    """Every step of STOP was timed from the key itself, and each took under 15 seconds. Before the key is not after it."""
+    return isinstance(each, dict) and set(each) == {"process_gone", "own_mark", "core_mark", "systemd_says_so"} and \
+        all(type(v) in (int, float) and 0 <= v < 15 for v in each.values())
+
+
 def refused(row, name):
     """The door was locked, or the service answered and the answer was no. Silence and a missing tool are not a no."""
     got = row["facts"].get(name) or {}
@@ -107,7 +113,7 @@ def stop(t, other):
     b = boot("stop2", t, other, "stop-b")
     f = a["facts"]
     return {**true(a, *UP, "own_app", "own_obs", "job_started", "no_stop_before", "ended", "help_ended", "own_kept", "core_new", "refused_while_stopped", "help_sign_gone"),
-            "desktop_really_frozen": f.get("frozen") == [True] * 3, "in_seconds": isinstance(f.get("seconds"), (int, float)) and f["seconds"] < 15,
+            "desktop_really_frozen": f.get("frozen") == [True] * 3, "in_seconds": in_seconds(f.get("seconds_each")),
             "remote_help_was_on": f.get("help") == {"on": True, "no_new_port": True, "user": True, "visible": True},
             **{"after_" + k: v for k, v in true(b, *UP, "still_stopped", "refused_after_restart", "download_door_shut", "power_loss_noticed", "core_cannot_free_itself",
                                                 "works_again", "download_door_open").items()}, **password_needed(b),

@@ -108,6 +108,32 @@ class CanFail(unittest.TestCase):
                     row(ran=True, code=1, says="No such file"), {"facts": {}}):
             self.assertFalse(sp.refused(bad, "x"))
 
+    def test_stop_is_timed_from_the_key(self):
+        good = dict.fromkeys(("process_gone", "own_mark", "core_mark", "systemd_says_so"), 0.25)
+        self.assertTrue(sp.in_seconds(good) and sp.in_seconds({**good, "own_mark": 0}))
+        for bad in (None, {}, {**good, "own_mark": -0.001}, {**good, "own_mark": 15}, {**good, "own_mark": None}, {**good, "own_mark": True},
+                    {**good, "other": 1}, {k: v for k, v in good.items() if k != "core_mark"}):
+            self.assertFalse(sp.in_seconds(bad), bad)
+
+    def test_the_key_brings_its_own_time(self):
+        import os
+        import struct
+        import time
+        source = GUEST[GUEST.index("def when_pressed"):GUEST.index("def marks()")]
+        end, other = os.pipe()
+        clock, tool = [], {"os": os, "struct": struct, "threading": __import__("threading"), "select": __import__("select"), "time": time,
+                           "fcntl": mock.Mock(ioctl=lambda *a: clock.append(a))}
+        tool["Path"] = lambda _: mock.Mock(glob=lambda _: ["event0"])
+        with mock.patch.object(os, "open", lambda *_: end):
+            exec(compile(source, "when_pressed", "exec"), tool)
+            at = tool["when_pressed"]()
+        self.assertEqual(clock, [(end, 0x400445A0, struct.pack("i", time.CLOCK_MONOTONIC))])
+        os.write(other, struct.pack("qqHHi", 5, 0, 1, 30, 1) + struct.pack("qqHHi", 7, 250000, 1, 1, 1))
+        for _ in range(100):
+            if at: break
+            time.sleep(0.02)
+        self.assertEqual(at, [7.25])
+
     def test_both_halves_speak_about_the_same_things(self):
         """Every fact the outside half wants is made by the inside half, so no check can fail only because of a wrong name."""
         host = (HERE / "proof/safety_proof.py").read_text("utf-8")

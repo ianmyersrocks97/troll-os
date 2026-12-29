@@ -472,6 +472,10 @@ def update_checks(proofs):
         return (pack.get("ready") is True and pack.get("engine") in ("whisper-base.en", "debian-pocketsphinx-en-us")
                 and all(record.get(key) is True for key in ("HIVE-334", "HIVE-408")))
 
+    def hears(u, *when):
+        """Two recordings became exactly their words, and the near miss was refused."""
+        return all(sum(v is True for k, v in (u.get(w) or {}).items() if k.endswith("_right")) == 3 for w in when)
+
     def label(u):
         try:
             made = json.loads((u.get("ability") or {}).get("output", ""))
@@ -494,11 +498,15 @@ def update_checks(proofs):
     tuning = lambda u: u.get("tuning") or {}
     shows = lambda u, page, *words: all(w.lower() in str(u.get(page)).lower() for w in words)  # headings are drawn in capitals
     look = "look for new models"
+    lens = ((U[0].get("door") or {}).get("camera") or {}) if U else {}
+    camera = {k: lens.get(k) for k in ("before", "used", "still")}
     return {
         "new_libraries_in_the_core": every(libs),
-        **({"offline_voice_in_the_core": every(speech)} if os.environ.get("HX_LOCAL_TOOLS") else {}),
+        **({"offline_voice_in_the_core": every(speech), "she_hears_recordings": len(U) > 1 and every(lambda u: hears(u, "hears", "hears_later"))
+            and all(hears(u, "hears_restarted") for u in U[1:])} if os.environ.get("HX_LOCAL_TOOLS") else {}),
         "new_ability_runs": every(label),
-        "camera_turns_on_from_trollies_page": bool(U) and ((((U[0].get("door") or {}).get("camera") or {}).get("used")) or [0, 0])[1] == 1,
+        "camera_turns_on_from_trollies_page": camera == {"before": [1, []], "used": [1, ["trollie"]], "still": [1, ["trollie"]]},
+        "camera_turns_off_again": bool(U) and lens.get("after") == [1, []] and camera["used"] == [1, ["trollie"]],
         "technology_scout_searches": technology_ok(U[0].get("technology") if U else None),
         "code_map_across_boots": len(U) > 1 and every(lambda u: u.get("code_memory") is True),
         "all_new_abilities_run_their_example": bool(U) and U[0].get("rows") == WAITING,

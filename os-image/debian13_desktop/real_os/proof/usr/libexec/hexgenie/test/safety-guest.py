@@ -1,6 +1,7 @@
 #!/usr/bin/python3 -IB
 """Virtual-machine test only. Never in a real image. The inside half of proof/safety_proof.py: it does one named part,
 reports facts on the serial line, and the outside half decides. A step that breaks is reported as broken, never as passed."""
+import fcntl
 import hashlib
 import importlib.util
 import json
@@ -99,13 +100,14 @@ def ready():
 
 
 def when_pressed(code=1):
-    """Watches every keyboard. The list gets the moment the key (1 is Esc) really arrived. The PC outside can type seconds late."""
+    """Watches every keyboard. The list gets the kernel's own time of the key (1 is Esc), on the clock of time.monotonic()."""
     keyboards, at = [os.open(p, os.O_RDONLY) for p in Path("/dev/input").glob("event*")], []
+    for fd in keyboards:
+        fcntl.ioctl(fd, 0x400445A0, struct.pack("i", time.CLOCK_MONOTONIC))   # EVIOCSCLOCKID
     def watch():
         while not at:
             for fd in select.select(keyboards, [], [])[0]:
-                if any(row[2:] == (1, code, 1) for row in struct.iter_unpack("qqHHi", os.read(fd, 24 * 64))):
-                    at.append(time.monotonic())
+                at.extend(row[0] + row[1] / 1e6 for row in struct.iter_unpack("qqHHi", os.read(fd, 24 * 64)) if row[2:] == (1, code, 1))
     threading.Thread(target=watch, daemon=True).start()
     return at
 
@@ -151,7 +153,7 @@ def stop_a():
             at[name] = time.monotonic()
         time.sleep(0.05)
     R["ended"] = len(at) == len(steps)
-    R["seconds_each"] = {n: round(t - pressed[0], 1) for n, t in at.items()} if pressed else {}
+    R["seconds_each"] = {n: round(t - pressed[0], 3) for n, t in at.items()} if pressed else {}
     R["seconds"] = max(R["seconds_each"].values(), default="the key never came")
     R["stop_log"] = sh("journalctl -b --no-pager -o short-precise -u 'troll-stop*' | cut -c1-160 | tail -8")[1]
     R["help_ended"] = until(lambda: not active("troll-help.service"), 20)
