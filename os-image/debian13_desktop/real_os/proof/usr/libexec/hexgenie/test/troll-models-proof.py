@@ -21,6 +21,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import make_tiny_gguf  # noqa: E402
+sys.path.insert(0, str(HERE.parent))
+import troll_safe as safe  # noqa: E402
 
 try:
     OWNER = json.loads(Path("/var/lib/troll-os/owner.json").read_text())["name"]
@@ -207,7 +209,17 @@ def stop():
     time.sleep(2)
     say("What is the capital of France?")
     checks["nor_after_the_service_was_killed"] = engine() == []
-    facts["clear"] = core("POST", "/api/system/clear-stop", {})[0]
+    def clear():
+        """As the Safety page's helper does it after the password (that window itself is proved in safety_proof.py). The core alone cannot."""
+        got, line = safe.ask_stop("permit " + str(safe.ask_stop("state").get("id")), keep=True)
+        with line:
+            code = core("POST", "/api/system/clear-stop", {})[0]
+            line.settimeout(30)
+            return got.get("ok") is True and code == 200 and line.recv(16) == b"cleared\n"
+    core("POST", "/api/system/clear-stop", {})
+    checks["the_core_alone_cannot_clear_it"] = bool(until(lambda: safe.ask_stop("state").get("complete"), 30))
+    until(lambda: core("GET", "/api/health")[0] == 200, 120)
+    checks["stop_is_cleared_with_a_yes"] = clear()
     again = threading.Thread(target=lambda: out.update(again=say("What is the capital of France?")), daemon=True)
     again.start()
     checks["clearing_stop_lets_it_work_again"] = bool(until(engine, 60))

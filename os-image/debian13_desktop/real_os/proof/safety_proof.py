@@ -1,7 +1,7 @@
 """Virtual PC proof of the safety work (lane S). It needs the proof image:  python3 build.py build --proof
 
   python3 proof/safety_proof.py            every part, in this order
-  python3 proof/safety_proof.py stop kill  only these:  stop kill graphics update-back update backup evidence sleep
+  python3 proof/safety_proof.py stop kill  only these:  stop stop-broken copy kill graphics no-copy update-back update backup evidence sleep
 
 One virtual PC at a time, on throwaway layers in build.py's own work folder. A part passes only when every fact is there and
 right. A time limit, a missing tool, a step that broke or a start that never came is a failure, never a pass. Every "it was
@@ -26,6 +26,7 @@ need, WORK = B.need, B.WORK
 NOT_RUN = {"nvidia_driver_failure": "no NVIDIA card in a virtual PC; the decision is in test_safety.py", "secure_boot_own_key": "the blue screen needs a person and this PC's own firmware",
            "remote_help_with_real_t3": "needs the owner's own T3 account; a stand-in program is used", "real_sleep": "the virtual PC's sleep is not this PC's sleep"}
 INTO = {"choose": ["2 ret"]}                                  # storage without a passphrase
+MOVES = 8                                                     # renames in one restore: two for each of troll-backup.py's PARTS
 FAIL = {"broken": "no answer from inside"}
 
 
@@ -79,7 +80,8 @@ def boot(name, target, other, word="", *, until=None, seconds=3600, second=None,
     log = serial.read_text("utf8", "replace")
     return {"name": name, "ended": ended, "seconds": round(time.monotonic() - begin), "facts": B.disk.marker(log, "HX_SAFETY:") or dict(FAIL),
             "grub": (re.findall(r"HX_GRUB: (.*)", log) or [""])[-1].strip(), "graphics": B.disk.marker(log, "HX_TROLL_GRAPHICS:"), "health": B.disk.marker(log, "HX_TROLL_HEALTH:"),
-            "rescue": [json.loads(x) for x in re.findall(r"HX_TROLL_RESCUE:(\{.*?\})", log)], "colours": B.colours(WORK / f"{name}.ppm")}
+            "rescue": [json.loads(x) for x in re.findall(r"HX_TROLL_RESCUE:(\{.*?\})", log)],
+            "first": re.findall(r"HX_TROLL_FIRST:(\w+)", log), "moved": [json.loads(x) for x in re.findall(r"HX_TROLL_MOVED:(\[.*?\])", log)], "colours": B.colours(WORK / f"{name}.ppm")}
 
 
 def true(row, *names):
@@ -106,8 +108,49 @@ def stop(t, other):
             "desktop_really_frozen": f.get("frozen") == [True] * 3, "in_seconds": isinstance(f.get("seconds"), (int, float)) and f["seconds"] < 15,
             "remote_help_was_on": f.get("help") == {"on": True, "no_new_port": True, "user": True, "visible": True},
             **{"after_" + k: v for k, v in true(b, *UP, "still_stopped", "refused_after_restart", "download_door_shut", "power_loss_noticed", "core_cannot_free_itself",
-                                                "cleared", "works_again", "download_door_open").items()},
-            "other_account_refused": refused(b, "other_account"), "owner_was_heard": '"ok": true' in str((b["facts"].get("owner_says") or {}).get("says")).lower()}, [a, b]
+                                                "works_again", "download_door_open").items()}, **password_needed(b),
+            "other_account_refused": refused(b, "other_account"), "owner_without_password_refused": refused(b, "owner_without_password"), "old_word_refused": refused(b, "old_word"),
+            "owner_was_heard": '"ok": true' in str((b["facts"].get("owner_is_heard") or {}).get("says")).lower()}, [a, b]
+
+
+def password_needed(row):
+    """The window was there both times. Closed without a password STOP stayed, with it STOP went."""
+    f = row["facts"]
+    asked = lambda k: "Clear STOP" in str((f.get(k) or {}).get("window"))
+    return {"stays_without_the_password": asked("no_password") and "no yes with your password" in str(f["no_password"].get("error")) and "then" not in f["no_password"] and f.get("stays_without_password") is True,
+            "goes_with_the_password": asked("password") and "STOP cleared" in str(f["password"].get("then")) and f.get("cleared") is True}
+
+
+def stop_broken(t, other):
+    """STOP while its service cannot be reached, then the plug, then a normal start."""
+    a = boot("half1", t, other, "stop-c", until=lambda log: "\nHX_SAFETY:" in log, cut=1)
+    b = boot("half2", t, other, "stop-d")
+    said = a["facts"].get("core_said")
+    said = said if isinstance(said, list) and len(said) == 2 and isinstance(said[1], dict) else [0, {}]
+    return {**true(a, *UP, "job_started", "service_gone", "no_stop_before", "kept_by_the_core", "refused_while_unfinished", "page_says_unfinished", "cannot_be_cleared_yet"),
+            "core_says_it_is_not_complete": said[0] == 503 and said[1].get("error_code") == "incomplete_stop",
+            **{"after_" + k: v for k, v in true(b, *UP, "made_whole", "refused_after_restart", "page_says_complete", "works_again").items()}, **password_needed(b)}, [a, b]
+
+
+def copy(t, other):
+    """Copy to Troll OS beside files of the same names, twice at once, and with the plug pulled in the middle of a large one."""
+    a = boot("copy1", t, other, "copy-a", until=lambda log: "\nHX_SAFETY:" in log, cut=1)
+    b = boot("copy2", t, other, "copy-b")
+    f, g = a["facts"], b["facts"]
+    ran = lambda k, n: isinstance(f.get(k), list) and len(f[k]) == n and all(B.worked(r) for r in f[k])
+    want = {"photo.jpg": [4, "mine"], "photo.jpg.part": [8, "mine too"], ".photo.jpg.part": [8, "mine too"], "notes.txt": "link to /home/trolltest/precious.txt",
+            "photo (2).jpg": [3, "new"], "notes (2).txt": [3, "new"], "both.bin": [30_000_000, "B" * 40], "both (2).bin": [30_000_000, "B" * 40]}
+    return {**true(a, *UP, "precious_kept", "large_copy_under_way"), "copies_ran": ran("copied", 2), "two_at_once_ran": ran("at_once", 2), "nothing_replaced": f.get("inbox") == want,
+            **{"after_" + k: v for k, v in true(b, *UP, "precious_kept").items()}, "no_half_file_after_the_cut": g.get("inbox") == want}, [a, b]
+
+
+def no_copy(t, other):
+    a = boot("none1", t, other, "neither")
+    b = boot("none2", t, other, "neither", until=lambda log: "HX_GRUB:" in log, cut=90)
+    log = (WORK / "none2.log").read_text("utf8", "replace") if (WORK / "none2.log").exists() else ""
+    return {**true(a, *UP), "both_were_marked": all((a["facts"].get("env") or {}).get(k) == "0" for k in ("A_OK", "B_OK")),
+            "menu_waits": b["ended"] == "seen" and "default=stop" in b["grub"], "says_what_to_do": "cannot start" in log,
+            "nothing_was_started": b["ended"] == "seen" and "HX_TROLL_" not in log and "Linux version" not in log}, [a, b]
 
 
 def kill(t, other):
@@ -177,9 +220,9 @@ def update(t, other, breaks=False):
     return {**checks, "new_version_runs": g.get("slot") == "B" and g.get("version") == "209901010000" and g.get("state") == "done"}, runs
 
 
-def rescue_person(jobs):
-    """Opens the rescue screen from the start menu and types. jobs: [what to type, line by line], one after another."""
-    state = {"menu": False, "done": 0}
+def rescue_person(jobs, menu=True):
+    """Opens the rescue screen from the start menu (menu=False: it has to come by itself) and types. jobs: [what to type, line by line], one after another."""
+    state = {"menu": not menu, "done": 0}
     def act(log, press, mon):
         if not state["menu"] and "HX_GRUB:" in log:
             state["menu"] = True
@@ -195,6 +238,28 @@ def rescue_person(jobs):
     return act
 
 
+def cut_restore(name, pc, other, second, key, first_cut, undo):
+    """Restore the backup once more and pull the plug after rename number first_cut. Then finish it (or undo it) in the rescue
+    screen, with the plug pulled after every single rename of that too. In between each time a normal start, which has to be held."""
+    a = boot(name + "0", pc, other, "cut-restore", second=second, seconds=7200, cut=0, until=lambda log: log.count("HX_TROLL_MOVED:") >= first_cut or "HX_TROLL_RESCUE:{" in log,
+             act=rescue_person([["5", "1", key, "1", "REPLACE"]]))
+    runs, held, by_itself, later = [a], [], [], []
+    for n in range(1, MOVES + 2):
+        h = boot(f"{name}{n}-start", pc, other, "backup-check", seconds=1200, cut=0)
+        held.append(h["ended"] == "off" and h["first"][-1:] == ["restore_waiting"] and h["health"] is None and h["facts"] == FAIL)
+        r = boot(f"{name}{n}-go-on", pc, other, "cut-restore", seconds=1800, cut=0, until=lambda log: "HX_TROLL_MOVED:" in log or "HX_TROLL_RESCUE:{" in log,
+                 act=rescue_person([["5", "2" if undo else "1"]], menu=False))
+        by_itself.append("default=rescue" in r["grub"])
+        runs += [h, r]; later += r["moved"]
+        if not r["moved"]:
+            break
+    left = MOVES if undo else MOVES - first_cut                            # one plug pulled for each rename, and then one last start
+    seen = later if undo else a["moved"] + later
+    return {"cut_after_every_rename": len(a["moved"]) == first_cut and len(later) == left and len({tuple(m) for m in seen}) == MOVES,
+            "every_start_was_held": len(held) == left + 1 and all(held), "rescue_came_by_itself": bool(by_itself) and all(by_itself),
+            "then_it_ended_well": [row.get("ok") for row in runs[-1]["rescue"]] == [True]}, runs
+
+
 def backup(t, other):
     raw, drive = WORK / "backup.raw", WORK / "backup.qcow2"
     for p in (raw, drive):
@@ -205,24 +270,39 @@ def backup(t, other):
     B.qemu_tool("qemu-img", "convert", "-f", "raw", "-O", "qcow2", raw, drive); raw.unlink()
     second, empty = (drive, "usb", "TROLLBACKUP"), B.installed(500 * 10**9, name="target2")
     try:
-        a = boot("back-up1", t, other, "backup-make", second=second, seconds=7200)
+        a = boot("back-up1", t, other, "backup-make", second=second, seconds=7200, until=lambda log: "\nHX_SAFETY:" in log, cut=1)
         key = str(a["facts"].pop("key", ""))
-        need(len(key) > 20, "no recovery key, so there is nothing to restore")
+        key2 = str(a["facts"].pop("key2", ""))
+        need(len(key) > 20 and len(key2) > 20 and key != key2, "no two recovery keys, so there is nothing to restore")
         b = boot("back-up2", empty, other, until=lambda log: "\nHX_TROLL_FIRST:ready" in log, cut=30)       # the new PC: storage made, nobody has an account
         wrong = key[:-1] + ("2" if key[-1] != "2" else "3")
         c = boot("back-up3", empty, other, second=second, seconds=7200, until=lambda log: log.count("HX_TROLL_RESCUE:{") >= 5, cut=5,
                  act=rescue_person([["5", "1", wrong], ["5", "1", key, "1"], ["3", "1"], ["6", "1"], ["1"]]))
         d = boot("back-up4", empty, other, "backup-check", second=second)
+        # With the second key, which nobody confirmed. It works as well.
+        on, e = cut_restore("on", empty, other, second, key2, 1, undo=False)
+        on_after = boot("on-after", empty, other, "backup-check", second=second)
+        off, g_ = cut_restore("undo", empty, other, second, key, MOVES, undo=True)
+        off_after = boot("undo-after", empty, other, "backup-check", second=second)
     finally:
         drive.unlink(missing_ok=True); (WORK / "target2.qcow2").unlink(missing_ok=True)
     f, g, said = a["facts"], d["facts"], [r.get("ok") for r in c["rescue"]]
     data = g.get("database") or {}
-    return {**true(a, *UP, "one_place"), "backup_made": (f.get("status") or {}).get("result") == "ok" and bool((f.get("status") or {}).get("last_good")),
+    no = lambda k, word: isinstance(f.get(k), list) and f[k][:1] == [1] and word in str(f[k])
+    status = f.get("status") or {}
+    def same(row, newer):
+        x = row["facts"]
+        return isinstance(f.get("hash"), str) and len(f["hash"]) == 64 and x.get("hash") == f["hash"] and x.get("newer_file") is newer and (x.get("database") or {}).get("check") == "ok" and (row["health"] or {}).get("pass") is True
+    return {**true(a, *UP, "one_place"), "backup_waits_for_the_paper_key": no("waits_for_the_paper", "First confirm"),
+            "a_wrong_paper_key_does_not_count": (f.get("not_the_paper") or {}).get("ok") is False, "the_right_one_does": (f.get("paper") or {}).get("ok") is True,
+            "backup_made": bool(status.get("last_stored")) and status.get("result") in ("ok", "partial"),
+            "status_is_honest": bool(status.get("last_stored")) and (status.get("result") == "ok") == bool(status.get("last_complete")) == (not status.get("skipped") and not status.get("databases_not_checked")),
+            **{"finish_" + k: v for k, v in on.items()}, "finished_is_the_backup": same(on_after, False), **{"undo_" + k: v for k, v in off.items()}, "undone_is_as_before": same(off_after, True),
             "new_pc_was_empty": b["ended"] == "seen", "wrong_key_refused": said[:1] == [False], "right_key_restores": said[1:2] == [True], "files_copied_off": said[2:3] == [True],
             "report_written": said[3:4] == [True], "start_repaired": said[4:5] == [True] and (d["health"] or {}).get("pass") is True,
             "same_files_to_the_last_byte": isinstance(f.get("hash"), str) and len(f["hash"]) == 64 and g.get("hash") == f["hash"], "same_pc_identity": isinstance(f.get("machine"), str) and len(f["machine"]) == 32 and g.get("machine") == f["machine"],
             **{"new_" + k: v for k, v in true(d, "core_up", "owner").items()}, "live_database_whole": data.get("check") == "ok" and data.get("whole") is True and data.get("rows", 0) > 0,
-            "on_the_other_drive": g.get("off_drive") == {"copied_off": True, "report": 1}}, [a, b, c, d]
+            "on_the_other_drive": g.get("off_drive") == {"copied_off": True, "report": 1}}, [a, b, c, d, *e, on_after, *g_, off_after]
 
 
 def evidence(t, other):
@@ -243,7 +323,7 @@ def sleep(t, other):
     return {**true(a, *UP, "job", "slept", "job_gone", "not_stopped", "same_start", "core_answers", "download_door_open", "new_work", "stop_works"), "was_really_asleep": woken[0]}, [a]
 
 
-PARTS = {"stop": stop, "kill": kill, "graphics": graphics, "update-back": lambda t, o: update(t, o, True), "update": update, "backup": backup, "evidence": evidence, "sleep": sleep}
+PARTS = {"stop": stop, "stop-broken": stop_broken, "copy": copy, "kill": kill, "graphics": graphics, "no-copy": no_copy, "update-back": lambda t, o: update(t, o, True), "update": update, "backup": backup, "evidence": evidence, "sleep": sleep}
 
 
 def main(names):

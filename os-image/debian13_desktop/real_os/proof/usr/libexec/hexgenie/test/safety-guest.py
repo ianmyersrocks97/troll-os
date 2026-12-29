@@ -139,6 +139,89 @@ def stop_a():
     R["help_sign_gone"] = until(lambda: not (safe.NOTICES / "help.json").exists(), 60)
 
 
+def with_password():
+    """Trollie's own way to clear STOP: first the window is closed with Esc, then the password is typed."""
+    core_back = lambda: until(lambda: safe.core("GET", "/api/health")[1].get("ok") is True, 300)
+    core_back()
+    step("no_password", lambda: tp.ask_trollie("clear stop", how="esc"))
+    time.sleep(5)
+    R["stays_without_password"] = marks() == [True, True] and job("hx-ai-early") != 0
+    core_back()
+    step("password", lambda: tp.ask_trollie("clear stop"))
+    R["cleared"] = until(lambda: marks() == [False, False], 20)
+
+
+def stop_c():
+    """The STOP service is gone. The core must say that its STOP is not complete, and still nothing new may start."""
+    ready()
+    R["job_started"] = job() == 0 and until(lambda: active("hx-ai-job"), 20)
+    for unit in ("troll-stop.socket", "troll-stop.service"):
+        at = Path(f"/run/systemd/system/{unit}.d"); at.mkdir(parents=True)
+        (at / "gone.conf").write_text("[Unit]\nConditionPathExists=/nonexistent\n")
+    sh("systemctl daemon-reload; systemctl stop troll-stop.socket troll-stop.service troll-ai.slice", 120)
+    R["service_gone"] = not active("troll-stop.service") and not active("troll-stop.socket") and safe.ask_stop("state") == {}
+    R["no_stop_before"] = marks() == [False, False] and not os.path.lexists(safe.CORE_PENDING)
+    step("core_said", lambda: safe.core("POST", "/api/stop", b"{}", timeout=120))
+    R["kept_by_the_core"] = not os.path.lexists(safe.LATCH) and (os.path.lexists(safe.CORE_LATCH) or os.path.lexists(safe.CORE_PENDING))
+    R["refused_while_unfinished"] = job("hx-ai-again") != 0 and not active("hx-ai-again")
+    row = step("page_row", lambda: {k: v for k, v in door(do="state").items() if k in ("stopped", "stop_complete")})
+    R["page_says_unfinished"] = row == {"stopped": True, "stop_complete": False}
+    R["cannot_be_cleared_yet"] = step("clear_now", lambda: door(do="clear-stop")).get("ok") is False
+
+
+def stop_d():
+    """The next start, with the service back: the unfinished STOP is a whole one before anything may work."""
+    ready()
+    R["made_whole"] = marks() == [True, True] and not os.path.lexists(safe.CORE_PENDING) and safe.ask_stop("state").get("complete") is True
+    R["refused_after_restart"] = job() != 0 and not active("hx-ai-job")
+    R["page_says_complete"] = step("page_row", lambda: door(do="state")).get("stop_complete") is True
+    with_password()
+    R["works_again"] = job() == 0 and until(lambda: active("hx-ai-job"), 20)
+
+
+# ---- copying from Windows ------------------------------------------------------------------------------------------
+INBOX = Path("/home/trolltest/From Windows")
+
+
+def inbox():
+    """Everything in the folder: what it is, and what is in it."""
+    return {p.name: "link to " + os.readlink(p) if p.is_symlink() else [p.stat().st_size, p.read_bytes()[:40].decode("latin-1")] for p in sorted(INBOX.iterdir())}
+
+
+def copy_a():
+    ready()
+    src = Path("/home/trolltest/windows-side"); src.mkdir(); INBOX.mkdir(exist_ok=True)
+    (src / "photo.jpg").write_text("new"); (src / "notes.txt").write_text("new"); (src / "both.bin").write_bytes(b"B" * 30_000_000)
+    (INBOX / "photo.jpg").write_text("mine"); (INBOX / "photo.jpg.part").write_text("mine too"); (INBOX / ".photo.jpg.part").write_text("mine too")
+    precious = Path("/home/trolltest/precious.txt"); precious.write_text("precious"); (INBOX / "notes.txt").symlink_to(precious)
+    (src / "large.iso").touch(); os.truncate(src / "large.iso", 6 << 30)
+    sh(f"chown -hR trolltest: '{INBOX}' {src} {precious}")
+    tool = ["env", "HOME=/home/trolltest", "/usr/libexec/hexgenie/troll-copy.py"]
+    R["copied"] = [tp.tried([*tool, str(src / n)], tp.PERSON) for n in ("photo.jpg", "notes.txt")]
+    two = [threading.Thread(target=lambda: R.setdefault("at_once", []).append(tp.tried([*tool, str(src / "both.bin")], tp.PERSON, t=300))) for _ in range(2)]
+    [t.start() for t in two]; [t.join() for t in two]
+    R["precious_kept"] = precious.read_text() == "precious"
+    sh("sync"); R["inbox"] = inbox()
+    free = lambda: shutil.disk_usage(INBOX).free
+    before = free()
+    threading.Thread(target=lambda: tp.tried([*tool, str(src / "large.iso")], tp.PERSON, t=900), daemon=True).start()
+    R["large_copy_under_way"] = until(lambda: before - free() > 300 << 20, 120) and sh("pgrep -f troll-copy.py")[0] == 0
+
+
+def copy_b():
+    ready()
+    R["inbox"] = inbox()
+    R["precious_kept"] = Path("/home/trolltest/precious.txt").read_text() == "precious"
+
+
+def neither():
+    """Neither copy counts as good any more, as after two broken updates."""
+    ready()
+    tp.until(lambda: (sh("systemctl is-active troll-spare.service")[1] not in ("active", "activating"), 1), 1800)
+    safe.part("troll-spare").set_env("A_OK=0", "B_OK=0")
+    R["env"] = safe.grub_env()
+
+
 def stop_b():
     ready()
     R["still_stopped"] = marks() == [True, True]
@@ -146,13 +229,15 @@ def stop_b():
     R["download_door_shut"] = not active("troll-scout.socket")
     R["power_loss_noticed"] = "power-lost:power" in kinds()
     sh(f"id {OTHER} || useradd -p '*' -M -d /nonexistent -s /bin/sh {OTHER}")
-    R["other_account"] = tell("/run/troll-stop/sock", "clear", OTHER)
+    permit = "permit " + str(safe.ask_stop("state").get("id"))     # what only the helper may say, after the password
+    R["other_account"] = tell("/run/troll-stop/sock", permit, OTHER)
+    R["owner_without_password"] = tell("/run/troll-stop/sock", permit)
+    R["old_word"] = tell("/run/troll-stop/sock", "clear")
+    R["owner_is_heard"] = tell("/run/troll-stop/sock", "state")
     os.unlink(safe.CORE_LATCH)                                     # as a core that wants to free itself would
     time.sleep(5)
     R["core_cannot_free_itself"] = until(lambda: marks() == [True, True], 20)
-    R["owner_says"] = tell("/run/troll-stop/sock", "clear")
-    os.unlink(safe.CORE_LATCH)
-    R["cleared"] = until(lambda: marks() == [False, False], 20)
+    with_password()
     R["works_again"] = job() == 0 and until(lambda: active("hx-ai-job"), 20)
     R["download_door_open"] = until(lambda: active("troll-scout.socket"), 30)
 
@@ -294,7 +379,7 @@ def backup_make():
         while not done.is_set():
             with db:
                 db.execute("insert into t values (1, randomblob(4000))"); db.execute("insert into t values (2, randomblob(4000))")
-            time.sleep(0.01)
+            time.sleep(0.4)                                        # a moment without a change, or no copy can be known to be good
     threading.Thread(target=writer, daemon=True).start()
     tool = str(safe.HERE / "troll-backup.py")
     drives = json.loads(safe.run(tool, "drives", timeout=300)[1].splitlines()[-1])["drives"]
@@ -303,10 +388,16 @@ def backup_make():
     R["one_place"] = len(mine) == 1
     got = json.loads(safe.run(tool, "setup", mine[0]["uuid"], "", timeout=900)[1].splitlines()[-1])
     R["key"] = got.get("recovery_key")                             # a throwaway key of a virtual PC
+    paper = lambda key: json.loads(safe.run(tool, "confirm", "--new", timeout=900, input=key + "\n")[1].splitlines()[-1])
+    R["waits_for_the_paper"] = safe.run(tool, "now", timeout=900)
+    R["not_the_paper"] = paper(R["key"][:-1] + ("2" if R["key"][-1] != "2" else "3"))
+    R["paper"] = paper(R["key"])
     R["run"] = safe.run(tool, "now", timeout=3000)
     done.set()
     R["status"] = safe.load(safe.STATE / "backup-status.json")
     R["hash"], R["machine"] = picture_of(DATA), Path("/etc/machine-id").read_text().strip()
+    # A second key that nobody confirms, and then the plug is pulled: from now on both of them have to work.
+    R["key2"] = json.loads(safe.run(tool, "newkey", timeout=900)[1].splitlines()[-1]).get("recovery_key")
 
 
 def backup_check():
@@ -324,6 +415,9 @@ def backup_check():
         copies = list(at.glob("Troll OS files */trolltest/proof-data/deep/file 7"))
         return {"copied_off": bool(copies) and copies[0].read_bytes() == (DATA / "deep/file 7").read_bytes(), "report": len(list(at.glob("Troll OS report *.txt")))}
     step("off_drive", off_drive)
+    mark = Path("/home/trolltest/newer-than-the-backup.txt")
+    R["newer_file"] = mark.exists()
+    mark.write_text("only here")
 
 
 # ---- crash, sleep --------------------------------------------------------------------------------------------------
@@ -362,7 +456,7 @@ def sleep():
     R["stop_works"] = until(lambda: all(marks()) and not active("hx-ai-job"), 60)
 
 
-PARTS = {"stop-a": stop_a, "stop-b": stop_b, "kill": kill, "no-picture": basic, "update-in": update_in, "update-after": update_after,
+PARTS = {"stop-a": stop_a, "stop-b": stop_b, "stop-c": stop_c, "stop-d": stop_d, "copy-a": copy_a, "copy-b": copy_b, "neither": neither, "kill": kill, "no-picture": basic, "update-in": update_in, "update-after": update_after,
          "backup-make": backup_make, "backup-check": backup_check, "crash": crash, "crash-after": crash_after, "sleep": sleep}
 
 
@@ -382,7 +476,7 @@ def main():
     except Exception as exc:
         R["broken"] = repr(exc)[:300]
     serial("HX_SAFETY:" + json.dumps(R))
-    if word != "stop-a":                                           # there the host pulls the plug
+    if word not in ("stop-a", "stop-c", "copy-a", "backup-make"):  # there the host pulls the plug
         time.sleep(5); sh("systemctl poweroff")
     return 0
 

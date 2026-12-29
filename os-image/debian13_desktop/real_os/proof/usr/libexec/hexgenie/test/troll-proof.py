@@ -514,15 +514,15 @@ def dialog():
                   "(Main.layoutManager.modalDialogGroup)")
 
 
-def password(how="type", shot=None):
+def password(how="type", shot=None, asks="wants to download"):
     """Read the password window, then type the password or press Esc, on the real keyboard."""
-    words = until(lambda: ("wants to download" in (w := dialog()), w), 60)
+    words = until(lambda: (asks in (w := dialog()), w), 60)
     time.sleep(2)
     if shot:
         serial("HX_TROLL_SHOT:" + shot)
         time.sleep(5)
     serial("HX_TROLL_KEY:" + (" ".join(SECRET) + " ret" if how == "type" else "esc"))
-    until(lambda: ("wants to download" not in dialog(), 1), 40)
+    until(lambda: (asks not in dialog(), 1), 40)
     return re.sub(r"\s+", " ", words)[:500]
 
 
@@ -530,7 +530,8 @@ def ask_trollie(text, told="yes", how="type"):
     """A program in the person's own session, as Trollie's window is one."""
     p = subprocess.Popen([*AS, "systemd-run", "--user", "--pipe", "--wait", "--collect", "-q", "python3", "-Bc", ASK, text, told],
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    seen = password(how) if told != "no" and text.startswith("try") else None
+    asks = "Clear STOP, so that Trollie" if text == "clear stop" else "wants to download" if told != "no" and text.startswith("try") else None
+    seen = password(how, asks=asks) if asks else None
     out, err = p.communicate(timeout=240)
     return {**(json.loads(out) if p.returncode == 0 else {"error": err[-400:]}), "window": seen}
 
