@@ -13,7 +13,7 @@ def sh(c, t=60):
         return ["timeout", ""]
 
 
-def tried(argv, who=None, ns=(), t=60):
+def tried(argv, who=None, ns=(), t=60, most=700):
     """One attempt: did it really start, how did it end, what did it say. A missing tool, a namespace that cannot be
     entered or a time limit is then never mistaken for a refusal."""
     try:
@@ -21,7 +21,7 @@ def tried(argv, who=None, ns=(), t=60):
                            capture_output=True, text=True, timeout=t)
     except subprocess.TimeoutExpired:
         return {"ran": True, "code": "timeout", "says": ""}
-    return {"ran": p.stdout.startswith("HX_RAN\n"), "code": p.returncode, "says": (p.stdout.removeprefix("HX_RAN\n") + p.stderr).strip()[-700:]}
+    return {"ran": p.stdout.startswith("HX_RAN\n"), "code": p.returncode, "says": (p.stdout.removeprefix("HX_RAN\n") + p.stderr).strip()[-most:]}
 
 
 PATHS = """

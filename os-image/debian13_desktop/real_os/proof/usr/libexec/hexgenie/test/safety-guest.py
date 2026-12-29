@@ -6,9 +6,11 @@ import importlib.util
 import json
 import os
 import re
+import select
 import shutil
 import signal
 import sqlite3
+import struct
 import sys
 import threading
 import time
@@ -54,7 +56,7 @@ def until(check, seconds):
 
 
 def tell(path, word, who=None):
-    return tp.tried(["python3", "-Ic", SAY, path, word], who or tp.PERSON, t=1500)
+    return tp.tried(["python3", "-Ic", SAY, path, word], who or tp.PERSON, t=1500, most=1 << 16)
 
 
 def door(**row):
@@ -90,8 +92,21 @@ def ready():
     R["core_up"] = until(lambda: safe.core("GET", "/api/health")[1].get("ok") is True, 600)
     R["owner"] = until(lambda: safe.owner_uid() == UID, 120)
     R["trollie_up"] = until(lambda: tp.main_pid() and time.time() - os.lstat(f"/run/user/{UID}/troll-home/alive").st_mtime < 30, 600)
-    R["desktop_heartbeat"] = until(lambda: safe.desktop(UID).get("dark") is False, 180)
+    # "dark" is null while Trollie fills the screen, because there is no clock to look at. No word at all is the failure.
+    R["desktop_heartbeat"] = until(lambda: safe.desktop(UID).get("dark", True) is not True, 180)
     R["door"] = until(lambda: door(do="state").get("ok") is True, 60)
+
+
+def when_pressed(code=1):
+    """Watches every keyboard. The list gets the moment the key (1 is Esc) really arrived. The PC outside can type seconds late."""
+    keyboards, at = [os.open(p, os.O_RDONLY) for p in Path("/dev/input").glob("event*")], []
+    def watch():
+        while not at:
+            for fd in select.select(keyboards, [], [])[0]:
+                if any(row[2:] == (1, code, 1) for row in struct.iter_unpack("qqHHi", os.read(fd, 24 * 64))):
+                    at.append(time.monotonic())
+    threading.Thread(target=watch, daemon=True).start()
+    return at
 
 
 def marks():
@@ -126,10 +141,10 @@ def stop_a():
         os.kill(p, signal.SIGSTOP)
         R["frozen"].append(until(lambda: Path(f"/proc/{p}/stat").read_text().rsplit(")", 1)[1].split()[0] in "Tt", 10))
     R["no_stop_before"] = marks() == [False, False] and active("hx-ai-job")
+    pressed = when_pressed()
     serial("HX_TROLL_KEY:meta_l+esc")
-    t = time.monotonic()
     R["ended"] = until(lambda: not active("hx-ai-job") and all(marks()), 60)
-    R["seconds"] = round(time.monotonic() - t, 1)
+    R["seconds"] = round(time.monotonic() - pressed[0], 1) if pressed else "the key never came"
     R["help_ended"] = until(lambda: not active("troll-help.service"), 20)
     R["own_kept"] = owns("hxapp") and owns("obs") and os.path.exists(f"/proc/{shell}")
     R["core_new"] = until(lambda: pid_of("hexgenie-coordinator.service") not in (0, core), 120)
