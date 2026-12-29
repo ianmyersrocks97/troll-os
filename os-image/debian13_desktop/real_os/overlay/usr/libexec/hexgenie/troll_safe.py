@@ -210,7 +210,10 @@ class Peer:
             self.born = born(self.pid)
             self.group = Path(f"/proc/{self.pid}/cgroup").read_text()
             import signal
-            signal.pidfd_send_signal(self.fd, 0)   # still the same process, so the two lines above were about it
+            try:
+                signal.pidfd_send_signal(self.fd, 0)   # still the same process, so the two lines above were about it
+            except PermissionError:
+                pass                           # it is there and belongs to another account. One that is gone is another error
         except BaseException:
             os.close(self.fd)
             raise

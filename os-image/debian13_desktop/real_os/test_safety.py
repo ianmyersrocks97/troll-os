@@ -605,6 +605,73 @@ class OneSession(Folder):
                 self.assertFalse(stop.Pc().owner_here(session), (change, session))
 
 
+def as_unit(unit, code, *args):
+    """argv: Python with exactly the rights this unit file gives. A user namespace has a root of its own and other accounts, and there
+    the kernel checks the rights as on the PC. Our other tests run as one normal user, who owns everything they touch."""
+    text = (UNITS / unit).read_text()
+    caps = re.search(r"(?m)^CapabilityBoundingSet=(.*)$", text)
+    keep = ["--bounding-set=" + ",".join(["-all", *("+" + c.removeprefix("CAP_").lower() for c in caps[1].split())])] if caps else []
+    return ["unshare", "--user", "--map-root-user", "--map-auto", "setpriv", *keep, "--inh-caps=-all",
+            *(["--no-new-privs"] if "\nNoNewPrivileges=true\n" in text else []), sys.executable, "-IBc", code, *map(str, args)]
+
+
+@unittest.skipIf(subprocess.run(["unshare", "--user", "--map-root-user", "--map-auto", "true"], capture_output=True).returncode, "no user namespaces with other accounts")
+class RealRights(Folder):
+    """What the services do with the rights of their own unit files, and no more."""
+    def run_as(self, unit, code, *args):
+        r = subprocess.run(as_unit(unit, code, *args), capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-1500:])
+        return json.loads(r.stdout.splitlines()[-1])
+
+    ASK = """import json, os, socket, sys, threading
+sys.path.insert(0, sys.argv[1])
+import troll_safe as safe
+stop = safe.part("troll-stop")
+class Off:
+    holder = None
+    def state(self): return {"stopped": False}
+def one(uid, word):
+    path = "hx" + os.urandom(8).hex()
+    with socket.socket(socket.AF_UNIX) as server:
+        server.bind(chr(0) + path); server.listen()
+        r, w = os.pipe()
+        pid = os.fork()
+        if not pid:
+            try:
+                os.setgid(uid); os.setuid(uid)
+                with socket.socket(socket.AF_UNIX) as s:
+                    s.settimeout(10); s.connect(chr(0) + path); s.sendall(b"x"); os.write(w, s.recv(4096) or b"no answer")
+            finally:
+                os._exit(0)
+        line, _ = server.accept(); line.recv(1)
+        stop.answer(line, word, Off(), 5001, 5002); line.close()
+        os.waitpid(pid, 0)
+        return os.read(r, 4096).decode()
+print(json.dumps([one(uid, word) for uid, word in ((0, "state"), (1000, "state"), (1000, "clear"), (1000, "stop"), (1000, "permit x 1"))]))"""
+
+    def test_everybody_gets_an_answer_from_the_stop_service(self):
+        """It may not signal another account's program, and the kernel says so with an error. That program is there all the same."""
+        root, state, *no = self.run_as("troll-stop.service", self.ASK, LIB)
+        self.assertEqual([json.loads(root), json.loads(state)], [{"ok": True, "stopped": False}] * 2)
+        self.assertEqual([json.loads(n) if n != "no answer" else n for n in no], [{"ok": False}] * 3)
+
+    def test_a_program_that_is_gone_is_still_gone(self):
+        gone = self.run_as("troll-stop.service", """import json, os, socket, sys
+sys.path.insert(0, sys.argv[1])
+import troll_safe as safe
+with socket.socket(socket.AF_UNIX) as server:
+    server.bind(chr(0) + "hx" + str(os.getpid())); server.listen()
+    pid = os.fork()
+    if not pid:
+        os.setuid(1000); s = socket.socket(socket.AF_UNIX); s.connect(chr(0) + "hx" + str(os.getppid())); os._exit(0)
+    line, _ = server.accept(); os.waitpid(pid, 0)
+    try:
+        safe.Peer(line); print("true")
+    except OSError as exc:
+        print(json.dumps(type(exc).__name__))""", LIB)
+        self.assertIn(gone, ("ProcessLookupError", "FileNotFoundError", "OSError"))
+
+
 class Fallback(Folder):
     """troll-stop-fallback.py with a folder in place of /, and real programs in place of the slice's job and the AI core."""
     TOOL = LIB / "troll-stop-fallback.py"
