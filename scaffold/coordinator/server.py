@@ -2065,9 +2065,9 @@ def create_app(
                         and p not in ("/api/stop", "/api/voice/barge-in", "/api/v4/sensors/kill",
                                       "/api/system/clear-stop", "/api/profiles/switch", "/api/profiles/guest/exit")
                         and not re.fullmatch(r"/api/comp/intent/jobs/genie-[0-9a-f]{32}/cancel", p)):
-                    raise HTTPException(423, "Hardware STOP is latched.")
+                    raise HTTPException(423, "STOP is on. Clear STOP first.")
                 if p == "/api/tasks" and request.method == "POST" and await asyncio.to_thread(_comp_is_stopped):
-                    raise HTTPException(423, "STOP is latched.")
+                    raise HTTPException(423, "STOP is on. Clear STOP first.")
             except HTTPException as exc:
                 hdrs = ({"Cache-Control": "no-store, private"} if private_tasks else
                         {"Cache-Control": "no-store"} if is_private_nostore else None)
@@ -6699,7 +6699,7 @@ def create_app(
 
     async def _profile_write_gate():
         if await asyncio.to_thread(_comp_is_stopped):
-            raise HTTPException(423, "STOP is latched.")
+            raise HTTPException(423, "STOP is on, so profiles stay as they are. Clear STOP first.")
 
     def _check_profile_review(pm, body, ticket):
         # Native profile actions bind the displayed review to one session, including switch-away-and-back.

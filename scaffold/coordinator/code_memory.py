@@ -264,6 +264,16 @@ def _is_source(item):
         return True  # Let unpack explain what is wrong with it.
 
 
+def _has_manifest(item):
+    """A ZIP without code that is still a code project, such as one with only its package list."""
+    from scaffold.scout.technology import _DECLARED
+    try:
+        with zipfile.ZipFile(io.BytesIO(base64.b64decode(item["b64"], validate=True))) as z:
+            return any(_DECLARED.fullmatch(entry.casefold().rsplit("/", 1)[-1]) for entry in z.namelist())
+    except (KeyError, TypeError, ValueError, zipfile.BadZipFile):
+        return False
+
+
 def _in_source(term, raw):
     """Attached code is not a cue by itself. The words must name something written in it."""
     from .operation_intent import attachments
@@ -337,7 +347,7 @@ def prepare(text, body, *, code_match=None, claimed=None):
     if raw and not source:
         if re.fullmatch(r"map (?:this|my|the) (?:folder|codebase|project)", s, re.I) and (
                 isinstance(raw, list) and len(raw) == 1 and isinstance(raw[0], dict)
-                and str(raw[0].get("name")).lower().endswith(".zip")):
+                and str(raw[0].get("name")).lower().endswith(".zip")) and _has_manifest(raw[0]):
             raise RequestHint("No eligible source to map. For package manifests, try Run a technology audit.")
         return None  # Another tool's file. A code map reads source only.
     project = _PROJECT
