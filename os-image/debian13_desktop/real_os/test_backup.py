@@ -7,7 +7,6 @@ import io
 import json
 import os
 import re
-import resource
 import shutil
 import signal
 import sqlite3
@@ -26,6 +25,7 @@ LIB = HERE / "overlay/usr/libexec/hexgenie"
 if sys.platform == "win32":
     raise unittest.SkipTest("needs Linux")
 sys.path.insert(0, str(LIB))
+import resource  # noqa: E402 - not on Windows
 import troll_safe as safe  # noqa: E402
 
 backup = safe.part("troll-backup")
