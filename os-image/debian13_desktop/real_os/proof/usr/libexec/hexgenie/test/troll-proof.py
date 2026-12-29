@@ -905,10 +905,9 @@ def door():
             time.sleep(4)
 
     def camera():
-        """The way a person turns the camera on and off again: Trollie's page and its button. The camera is made up."""
-        test, name = str(Path(__file__).resolve().parent), "HX Proof Camera A"
-        person("systemd-run", "--user", "--collect", "--unit=hx-camera", "python3", "-B", test + "/troll-senses-proof.py", "--camera", name, test + "/palm.jpg")
-
+        """The way a person turns the camera on and off again: Trollie's page and its button. The camera is made up, and its own program
+        can crash when a page opens it a second time. Only when it did, it is started anew, at most three times. Every try is kept."""
+        test, name, tries = str(Path(__file__).resolve().parent), "HX Proof Camera A", []
         group = show("troll-home.service", "ControlGroup")
 
         def seen():
@@ -924,22 +923,30 @@ def door():
                 serial("HX_TROLL_KEY:" + press)
                 time.sleep(2)
 
-        got = {"before": until(lambda: ((s := seen())[0] == 1, s), 60)}
-        page("shift+tab", "shift+tab")
-        got["used"] = until(lambda: (bool((s := seen())[1]), s), 90)
-        serial("HX_TROLL_SHOT:camera-on")
-        time.sleep(20)
-        got["still"], got["windows"] = seen(), windows()
-        page("shift+tab")
-        got["after"] = until(lambda: (not (s := seen())[1], s), 30)
-        time.sleep(4)
-        serial("HX_TROLL_SHOT:camera-off")
-        time.sleep(5)
-        got["kept"] = person("busctl", "--user", "--json=short", "call", "org.freedesktop.impl.portal.PermissionStore", "/org/freedesktop/impl/portal/PermissionStore",
-                             "org.freedesktop.impl.portal.PermissionStore", "Lookup", "ss", "devices", "camera")
-        got["log"] = sh(f"journalctl -b --no-pager -o short _UID={UID} | grep -iE 'portal|camera|troll-home' | tail -15")[1][-2500:]
-        person("systemctl", "--user", "stop", "hx-camera")
-        return got
+        while True:
+            person("systemd-run", "--user", "--collect", "--unit=hx-camera", "python3", "-B", test + "/troll-senses-proof.py", "--camera", name, test + "/palm.jpg")
+            got = {"before": until(lambda: ((s := seen())[0] == 1, s), 60)}
+            page("shift+tab", "shift+tab")
+            got["used"] = until(lambda: (bool((s := seen())[1]), s), 90)
+            time.sleep(20)
+            got["still"], got["windows"] = seen(), windows()
+            serial("HX_TROLL_SHOT:camera-on")     # after the look: taking a picture can hold up a PC without a graphics card
+            time.sleep(12)
+            died = got["still"][0] == 0 and person("systemctl", "--user", "is-active", "hx-camera").strip() != "active"
+            if not died:
+                page("shift+tab")
+                got["after"] = until(lambda: (not (s := seen())[1], s), 30)
+                time.sleep(4)
+                serial("HX_TROLL_SHOT:camera-off")
+                time.sleep(5)
+            tries.append({k: got.get(k) for k in ("before", "used", "still", "after")})
+            log = sh(f"journalctl -b --no-pager -o short _UID={UID} | grep -E 'hx-camera|pipewire[.]service' | cut -c1-180 | tail -8")[1]
+            person("systemctl", "--user", "stop", "hx-camera")
+            if not died or len(tries) == 3:
+                break
+            time.sleep(40)     # her page says that the camera is gone, and then that it is off
+        return {**got, "tries": tries, "camera_log": log,
+                "log": sh(f"journalctl -b --no-pager -o short _UID={UID} | grep -iE 'portal|camera|troll-home' | tail -15")[1][-2500:]}
 
     step("pages", pages)
     step("camera", camera)

@@ -310,6 +310,7 @@ def build(proof, owner=False):
         stage_chat(vol)
     if proof:
         rows.update(tree(HERE / "proof"))
+        rows.update({path: (data, "speech-test") for path, data in payload_packager.speech_samples()})   # none, unless HX_GUIDED_TEST_SAMPLES says so
         (vol / "proof").touch()
     payload_packager.checked_engines({path: data for path, (data, _) in rows.items()})
     payload_packager.write_tar(rows, vol / "payload.tar")
