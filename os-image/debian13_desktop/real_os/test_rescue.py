@@ -599,5 +599,20 @@ class Rescue(Folder):
             self.fail("opened")
 
 
+    def test_every_question_is_on_the_screen_and_not_in_the_log(self):
+        import pty
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import troll_safe as s; r = s.part('troll-rescue'); r.choose(['one'], 'Which?')\n"
+                "import re, inspect; assert len(re.findall(r'\\binput\\(\\)', inspect.getsource(r))) == 2 and not re.search(r'\\binput\\([^)]', inspect.getsource(r))")
+        screen, theirs = pty.openpty()
+        try:
+            p = subprocess.Popen([sys.executable, "-B", "-c", code, os.path.dirname(safe.__file__)], stdin=theirs, stdout=theirs, stderr=subprocess.PIPE)
+            os.write(screen, b"0\n")
+            log = p.communicate(timeout=30)[1].decode()
+            self.assertEqual((p.returncode, log), (0, ""))
+            self.assertIn("Type a number, then press Enter", os.read(screen, 4096).decode())
+        finally:
+            os.close(screen); os.close(theirs)
+
+
 if __name__ == "__main__":
     unittest.main()

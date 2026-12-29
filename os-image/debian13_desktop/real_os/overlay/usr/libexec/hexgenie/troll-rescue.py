@@ -41,6 +41,12 @@ def systems(tree):
     return out
 
 
+def answer(question):
+    """input() writes its question to the error output, and for this screen that is the system log (troll-rescue.service)."""
+    print(question, end="", flush=True)
+    return input()
+
+
 def look():
     code, text = safe.run("lsblk", "-J", "-b", "-o", "NAME,PATH,TYPE,PARTLABEL,PARTUUID,SIZE,MODEL", timeout=30)
     if code:
@@ -118,7 +124,7 @@ def only_when_locked():
         print("\nTHE STORAGE WITH THE FILES IS STILL OPEN. It could not be locked again, so nothing else can be done here now.\n"
               "Whoever is at this PC could read the files. Switching the PC off locks them.")
         with contextlib.suppress(KeyboardInterrupt):
-            if input("Press Enter to try to lock it again, or type OFF to switch the PC off: ").strip().upper() == "OFF":
+            if answer("Press Enter to try to lock it again, or type OFF to switch the PC off: ").strip().upper() == "OFF":
                 switch_off()
 
 
@@ -355,7 +361,7 @@ def choose(rows, title):
         print(f"  {n}  {row}")
     print("  0  Go back")
     while True:
-        text = input("Type a number, then press Enter: ").strip()
+        text = answer("Type a number, then press Enter: ").strip()
         if text.isdigit() and int(text) <= len(rows):
             return int(text) - 1 if int(text) else None
 
@@ -384,7 +390,7 @@ def place_on(drive):
     n = choose(names, "There may be Windows on that drive. In which folder may new files be written? Nothing there is changed or erased.")
     if n is None:
         return None
-    yes = input(f"\nThis writes to a Windows drive, only in a new folder or file inside  {names[n]} .\nType YES to go on: ") == "YES"
+    yes = answer(f"\nThis writes to a Windows drive, only in a new folder or file inside  {names[n]} .\nType YES to go on: ") == "YES"
     return Path(DRIVE, *backup.allowed_place(drive, names[n], yes))
 
 
@@ -470,7 +476,7 @@ def put_back_from(dev):
                 if n is None:
                     return
                 replace = backup.in_use(at)
-                if replace and input("\nThere are already files on this PC. They are moved aside, not deleted, and the backup takes their place.\nType REPLACE to go on: ") != "REPLACE":
+                if replace and answer("\nThere are already files on this PC. They are moved aside, not deleted, and the backup takes their place.\nType REPLACE to go on: ") != "REPLACE":
                     return print("Stopped. Nothing was changed.")
                 got = backup.restore(store, str(at), rows[n]["id"], replace)
             finally:
@@ -585,7 +591,7 @@ def main():
             print("\n" + (str(exc) if isinstance(exc, Trouble) else f"That did not work ({type(exc).__name__}: {exc})."))
         except (KeyboardInterrupt, EOFError):
             continue
-        input("\nPress Enter to go back to the menu.")
+        answer("\nPress Enter to go back to the menu.")
 
 
 if __name__ == "__main__":
