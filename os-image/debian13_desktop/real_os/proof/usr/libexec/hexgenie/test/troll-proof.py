@@ -720,10 +720,13 @@ def door():
                                   "-p", "StandardInput=tty", "-E", "XDG_SEAT=seat0", "-E", "XDG_VTNR=7", "-E", "XDG_SESSION_TYPE=wayland",
                                   "-E", "XDG_SESSION_CLASS=user", "sleep", "900"])
         login.wait(60)
-        # systemd also counts the account's own manager as a session. Only the one with a screen can come to the front.
-        at_seat = lambda: [s for s in sh(f"loginctl show-user {OTHER} -P Sessions")[1].split() if sh(f"loginctl show-session {s} -P Seat")[1] == "seat0"]
-        theirs = until(lambda: (bool(s := at_seat()), s), 30)
-        got = {"yes_before": before, "sessions": sh("loginctl list-sessions --no-legend")[1], "activate": sh("loginctl activate " + "".join(theirs[:1])), "login": sh("systemctl status --no-pager -n 6 troll-second")[1], "front": until(lambda: ((f := front_session())[1] == OTHER, f), 30)}
+        # systemd also counts the account's own manager as a session. Only this login, a user's on tty7, can come to the front.
+        def at_seat():
+            code, ids = sh(f"loginctl show-user {OTHER} -P Sessions")
+            says = lambda s: (lambda code, text: code == 0 and set(text.split()))(*sh(f"loginctl show-session {s} -p Seat -p Class -p VTNr"))
+            return [s for s in ids.split() if says(s) == {"Seat=seat0", "Class=user", "VTNr=7"}] if code == 0 else []
+        theirs = until(lambda: (len(s := at_seat()) == 1, s), 30)
+        got = {"yes_before": before, "sessions": sh("loginctl list-sessions --no-legend")[1], "theirs": theirs, "activate": sh("loginctl activate " + theirs[0]) if len(theirs) == 1 else "no single session on tty7", "login": sh("systemctl status --no-pager -n 6 troll-second")[1], "front": until(lambda: ((f := front_session())[1] == OTHER, f), 30)}
         time.sleep(6)
         got.update(ways=ways_in(OTHER), yes=say(OTHER, LOOK), token_is_open_for=re.findall(r"(?m)^user:\d+:.*$", sh("getfacl -cpn /run/hexgenie/coordinator.json")[1]),
                    owner_from_behind=say(PERSON, LOOK))
