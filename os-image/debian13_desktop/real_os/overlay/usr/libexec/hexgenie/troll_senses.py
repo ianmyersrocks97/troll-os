@@ -343,7 +343,7 @@ def with_senses(base, senses):
         def __init__(self, Gtk, GLib, parent, *rest):
             super().__init__(Gtk, GLib, parent, *rest)
             self._note_said = False
-            button = Gtk.Button(label="Ca_mera", use_underline=True, visible=True)
+            button = Gtk.Button(label="_Camera", use_underline=True, visible=True)
             button.set_tooltip_text("Use your hands, or your head and eyes, on the Home Room.")
             button.connect("clicked", lambda *_: self._senses_page())
             self._profiles.get_parent().pack_end(button, False, False, 0)

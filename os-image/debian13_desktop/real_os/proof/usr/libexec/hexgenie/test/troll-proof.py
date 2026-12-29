@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -IB
 """Virtual-machine test only. Never in a real image. Reports facts on the serial line; build.py decides."""
-import base64, http.client, http.server, json, os, pwd, re, signal, socket, ssl, subprocess, threading, time
+import base64, http.client, http.server, json, os, pwd, re, signal, socket, ssl, subprocess, sys, threading, time
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -989,6 +989,11 @@ def main():
     if not until(lambda: (os.path.exists("/run/hexgenie/coordinator.json"),) * 2, 300):   # no AI core: say why, do not walk on for an hour
         r["core_fault"] = subprocess.run(["journalctl", "-b", "-o", "cat", "-n", "60", "-u", "hexgenie-coordinator"], capture_output=True, text=True).stdout[-5000:]
         r["core_files"] = subprocess.run("find /var/lib/hexgenie -type f -printf '%s %P\\n' | sort -n | head -60", shell=True, capture_output=True, text=True).stdout
+        return end(r)
+    if b"troll-lanes" in wanted():   # only the proofs of the added lanes (lanes.py)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import lanes
+        lanes.main(r)
         return end(r)
     r["net"] = sh("nmcli -t -f DEVICE,TYPE,STATE device; cat /etc/resolv.conf")
     r["web"] = sh("runuser -u trolltest -- curl -sS -o /dev/null -w '%{http_code}' https://deb.debian.org/debian/dists/trixie/InRelease")
