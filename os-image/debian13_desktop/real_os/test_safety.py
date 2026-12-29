@@ -437,7 +437,7 @@ class OwnersYes(StopFolder):
         self.paths = str(self.dir / "stop.sock"), str(self.dir / "safety.sock")
         real = safe.ask_stop
         self.pc.here = "s1"
-        peer = mock.Mock(session="s1", password=lambda action, **k: self.typed.append(action) or self.answer, is_owner_here=lambda: self.here[0])
+        peer = mock.Mock(session="s1", password=lambda action, **k: self.typed.append(action) or self.answer, is_owner_here=lambda certain=False: self.here[0])
         self.answer = True
         for p in (mock.patch.object(stop, "ROOT", os.getuid()), mock.patch.object(safe, "ask_stop", lambda word, keep=False: real(word, keep, self.paths[0]))):
             p.start(); self.addCleanup(p.stop)
@@ -504,10 +504,75 @@ class OwnersYes(StopFolder):
 
 
 class OneSession(Folder):
-    def test_a_yes_never_counts_in_another_login_of_the_same_person(self):
-        me, row = os.getuid(), {}
+    def peer(self, group):
+        """This process, as if the kernel had it in that control group."""
         a, b = socket.socketpair(); self.addCleanup(a.close); self.addCleanup(b.close)
         peer = safe.Peer(a); self.addCleanup(peer.close)
+        peer.group = f"0::/user.slice/user-{os.getuid()}.slice/{group}\n"
+        return peer
+
+    def two_logins(self, front="3", all_=("3", "4"), **more):
+        """What loginctl says when the same person is logged in twice, both on this PC's own screen."""
+        me = os.getuid()
+        self.front, self.all_, self.asked = [front], list(all_), []
+        def run(*argv, **k):
+            argv = [str(a) for a in argv]
+            if argv[0] == "pkcheck":
+                self.asked.append(argv); self.typing()
+                return 0, ""
+            if "show-seat" in argv:
+                return 0, self.front[0]
+            if "show-user" in argv:
+                return 0, " ".join(self.all_ + ["m1"])
+            name = argv[2]
+            if name in more:
+                return more[name]
+            return 0, (f"Id={name}\nUser={me}\nClass={'manager' if name == 'm1' else 'user'}\nType=wayland\nRemote=no\nActive={'yes' if name == self.front[0] else 'no'}\n"
+                       f"LockedHint=no\nLeader={os.getpid()}")
+        self.typing = lambda: None
+        return mock.patch.multiple(safe, run=run, owner_uid=lambda: me)
+
+    def test_whose_login_asks_is_never_read_from_the_front(self):
+        """Two logins of the same person at once. The program of login 4 asks while login 3 is in front: that was taken for 3."""
+        app = f"user@{os.getuid()}.service/app.slice/troll-home.service"
+        with self.two_logins(front="3"):
+            other = self.peer("session-4.scope")
+            self.assertFalse(other.is_owner_here()); self.assertFalse(other.password("stop")); self.assertEqual((self.asked, other.session), ([], None))
+            mine = self.peer("session-3.scope")
+            self.assertTrue(mine.password("stop")); self.assertEqual(mine.session, "3")
+            for back in (["4"], ["3"]):                                   # switched while the password is typed, and at any time after
+                self.front[:] = back
+                self.assertEqual((mine.is_owner_here(certain=True), other.is_owner_here(certain=True)), (back == ["3"], back == ["4"]))
+            self.typing = lambda: self.front.__setitem__(0, "4")
+            self.assertFalse(self.peer("session-3.scope").password("stop"), "the other login came to the front meanwhile")
+            self.front[0], self.typing = "3", lambda: None
+            shared = self.peer(app)                                       # it can be of either login
+            self.assertFalse(shared.password("stop") or shared.is_owner_here(certain=True) or shared.session)
+            self.assertTrue(shared.is_owner_here(), "looking, and switching remote help off, needs no certainty")
+            self.all_[:] = ["3"]
+            self.assertTrue(shared.password("stop")); self.assertEqual(shared.session, "3")
+            self.typing = lambda: self.all_.append("4")                   # a second login while the password is typed
+            self.assertFalse(shared.password("stop"))
+        with self.two_logins(front="3", all_=("3", "4"), **{"4": (1, "")}):
+            self.assertFalse(self.peer(app).password("stop"), "a login that logind does not explain is one more login")
+        with self.two_logins(front="3", all_=("3",), **{"3": (0, f"Id=3\nUser={os.getuid()}\nClass=user\nType=wayland\nRemote=no\nActive=yes\nLockedHint=no\nLeader={os.getpid()}")}):
+            old = self.peer(app); old.born = "1"
+            self.assertFalse(old.password("stop"), "it is older than this login, so it came from another one")
+            for group in ("session-3.scope.evil", "user@99999.service/app.slice/x", f"user@{os.getuid()}.service", ""):
+                self.assertFalse(self.peer(group).password("stop"), group)
+            for whole in ("", "0::/system.slice/x.service\n", "0::/user.slice/user-99999.slice/session-3.scope\n", "0::/\n", "1:cpu:/user.slice\n"):
+                p = self.peer(""); p.group = whole
+                self.assertFalse(p.password("stop"), whole)
+            inner = self.peer(f"user@{os.getuid()}.service/session-9.scope")   # the account can make a group with such a name in its own part
+            self.assertTrue(inner.is_owner_here(certain=True)); self.assertEqual(inner.session, "3")
+        door = safe.part("troll-safety")
+        with self.two_logins(), mock.patch.object(safe, "ask_stop", lambda word, keep=False: {"stopped": True, "complete": True, "id": "x"} if word == "state" else self.fail("asked to clear")):
+            got = door.answer(self.peer(app), b'{"do": "clear-stop"}')
+        self.assertFalse(got["ok"]); self.assertIn("log out of the other one", got["why"]); self.assertEqual(self.asked, [])
+
+    def test_a_yes_never_counts_in_another_login_of_the_same_person(self):
+        me, row = os.getuid(), {}
+        peer = self.peer("session-3.scope")
         here = {"Id": "3", "User": str(me), "Class": "user", "Remote": "no", "Active": "yes", "LockedHint": "no", "Type": "wayland"}
         def pkcheck(*argv, **k):
             row.update(typing)

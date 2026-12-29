@@ -13,6 +13,7 @@ The way back to an empty new installation is in troll-rescue.py, which uses rest
 restic does the storing. Its data is always encrypted. This PC opens it with a key of its own (backup/key, root only), and
 the person has a second key on paper. Nothing here ever formats a drive or changes anything outside its own folder on it."""
 import contextlib
+import ctypes
 import json
 import os
 import re
@@ -50,8 +51,17 @@ ESP = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
 OF_WINDOWS = ("windows", "program files", "program files (x86)", "programdata", "boot", "efi", "recovery", "system volume information")
 
 
+PAUSE_MOST, STALL_MOST, GRACE, TICK = 15 * 60, 10 * 60, 60, 2      # seconds: waiting for OBS, without any progress, for a proper end, between two looks
+LOCK = ()                                     # main() puts the open lock here. restic holds it too, so it lasts as long as either lives
+LIBC = ctypes.CDLL(None)
+
+
 class Trouble(Exception):
     """Something the person has to know, in words for them."""
+
+
+class Later(Trouble):
+    """Nothing is wrong. It is tried again by itself."""
 
 
 # ---- keys ----------------------------------------------------------------------------------------------------------
@@ -160,6 +170,20 @@ def private_mounts():
 WORDS = {10: "There is no backup in that place.", 11: "The backup is being used by another program.", 12: "That key does not open this backup."}
 
 
+def progress(pid):
+    """What a program has done so far, on the processor and with files. The same twice: it did nothing in between."""
+    try:
+        stat_ = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+        return stat_[11:13], Path(f"/proc/{pid}/io").read_text()
+    except (OSError, IndexError):
+        return None
+
+
+def with_parent():
+    """In the new program, before it is restic: it ends when this one does, also when it is paused."""
+    LIBC.prctl(1, signal.SIGKILL)             # PR_SET_PDEATHSIG
+
+
 class Store:
     """One restic repository and one key that opens it."""
 
@@ -178,28 +202,49 @@ class Store:
             os.close(fd)
 
     def run(self, *args, ok=(0,), watch=None, hand=()):
-        """What restic printed. watch() is asked every two seconds: "pause", "go", or the reason to end. hand: more open secrets."""
-        why, paused = None, False
+        """What restic printed. watch() is asked every two seconds: "pause", "go", or the reason to end. hand: more open secrets.
+        It ends by itself: a pause and a standstill have a limit, and who does not end when asked is killed. It is really gone
+        when this returns, so whoever gets the lock next is alone. (The kernel can keep a program that waits for a broken drive.
+        Then the lock is kept too, because that program may still write.)"""
+        why, paused, waited, end = None, None, 0, 0
         with self.secret(self.key) as key, tempfile.TemporaryFile(dir=self.work) as out:
             env = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "HOME": str(self.work), "RESTIC_REPOSITORY": self.repo, "RESTIC_PASSWORD_FILE": f"/proc/self/fd/{key}",
                    "RESTIC_CACHE_DIR": str(self.work / "cache"), "RESTIC_PROGRESS_FPS": "0.2", "GOMAXPROCS": "2", "TMPDIR": str(self.work)}
             try:
-                p = subprocess.Popen([self.restic, *map(str, args)], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env=env, pass_fds=(key, *hand))
+                p = subprocess.Popen([self.restic, *map(str, args)], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env=env, pass_fds=(key, *hand, *LOCK), preexec_fn=with_parent)
             except OSError:
                 raise Trouble("The backup program is missing.") from None
             try:
+                did, since = None, time.monotonic()
                 while True:
                     try:
-                        self.code = p.wait(2)
+                        self.code = p.wait(TICK)
                         break
                     except subprocess.TimeoutExpired:
-                        word = watch() if watch else "go"
-                    if word in ("pause", "go"):
-                        if (word == "pause") != paused and why is None:
-                            paused = not paused
-                            p.send_signal(signal.SIGSTOP if paused else signal.SIGCONT)
-                    elif why is None:
-                        why = word
+                        now = time.monotonic()
+                    if why:
+                        if now > end:
+                            p.kill()
+                        continue
+                    word = watch() if watch else "go"
+                    if word == "pause":
+                        if paused is None:
+                            paused = now
+                            p.send_signal(signal.SIGSTOP)
+                        elif waited + now - paused > PAUSE_MOST:
+                            why = Later("The backup was put off, because OBS or a full-screen app is open. It is tried again by itself.")
+                    elif word == "go":
+                        if paused is not None:
+                            waited, paused, did = waited + now - paused, None, None
+                            p.send_signal(signal.SIGCONT)
+                        if did is None or progress(p.pid) != did:
+                            did, since = progress(p.pid), now
+                        elif now - since > STALL_MOST:
+                            why = Trouble("The backup drive does not answer. Take it out, connect it again, and try once more.")
+                    else:
+                        why = Trouble(word)
+                    if why:
+                        end = now + GRACE
                         p.send_signal(signal.SIGINT); p.send_signal(signal.SIGCONT)
             finally:
                 if p.poll() is None:
@@ -207,7 +252,7 @@ class Store:
             out.seek(max(0, out.seek(0, 2) - (8 << 20)))
             text = out.read().decode("utf-8", "replace")
         if why:
-            raise Trouble(why)
+            raise why
         if self.code not in ok:
             if "no space left" in text.lower() or "not enough space" in text.lower():
                 raise Trouble("The backup drive is full.")
@@ -341,9 +386,11 @@ class Backup:
         """What is known about the key on paper. Only read or changed by whoever has the lock (main).
         confirmed: somebody typed one from paper. waiting: a newer one was asked for and that is not finished.
         gen: which request that was, so an answer from paper counts for this one only. new: its id, once it exists.
-        old: the ids there were before it. keep: this id was typed from paper, and the ones in retire are being removed."""
+        old: the ids there were before it. keep: this id was typed from paper, and the ones in retire are being removed.
+        kept: which one that is for the person, "new" or "earlier". It stays when all is done, so the page can always say it."""
         config = self.config()
-        row = {"confirmed": False, "waiting": True, "gen": "", "new": None, "old": None, "keep": None, "retire": [], **(config.get("recovery") or {}), **new}
+        row = {"confirmed": False, "waiting": True, "gen": "", "new": None, "old": None, "keep": None, "retire": [], "kept": "", **(config.get("recovery") or {}), **new}
+        row["kept"] = safe.key_kept(row)
         if new:
             safe.save(self.own / "config.json", {**config, "recovery": row}, 0o600)
         return row
@@ -352,14 +399,15 @@ class Backup:
         if self.recovery()["keep"]:
             self.retire(repo)
         store, gen = self.store(repo), secrets.token_hex(8)
-        self.recovery(waiting=True, new=None, gen=gen, old=sorted(store.paper_keys()))      # first the note, so a cut from here on is never called finished
+        self.recovery(waiting=True, new=None, gen=gen, kept="", old=sorted(store.paper_keys()))      # first the note, so a cut from here on is never called finished
         paper, new = store.new_recovery_key(gen)
         self.recovery(new=new)
         return paper
 
     def confirm(self, repo, typed, new=False, gen=None):
         """The key from paper stays and the ones it replaces end, in this order: tried, written down, and only then the others.
-        True: it is the newest one. gen: the request the person had on the screen."""
+        False: it is the one from before, and the newest one ends. gen: the request the person had on the screen. Typing the key
+        that stays once more changes nothing and says the same, for whoever did not get the first answer."""
         key, was = typed_key(typed), self.recovery()
         if gen is not None and gen != was["gen"]:
             raise Trouble("Your backup or its recovery key was changed in the meantime. Nothing was done with this key. Open Safety again and look there.")
@@ -371,17 +419,24 @@ class Backup:
         if mine is None or keys.keys() != store.paper_keys().keys():          # this PC's own key opens the same backup
             raise Trouble("That is not a recovery key of this backup.")
         if was["keep"] and mine != was["keep"]:
-            raise Trouble("That is an older key, and it is being removed. The newer key that you confirmed is the one to keep.")
+            this, that = {"new": ("an older", "newer"), "earlier": ("a newer", "older")}.get(was["kept"], ("another", "other"))
+            raise Trouble(f"That is {this} key, and it is being removed. The {that} key that you confirmed is the one to keep.")
         if new and was["waiting"] and mine != was["new"]:
             raise Trouble("That is an earlier key, not the new one. Both still work. Type the new one.")
+        if was["confirmed"] and not was["waiting"] and was["old"]:           # nothing is open: this only looks
+            if mine not in was["old"]:
+                raise Trouble("That key opens this backup, but it is not the one you confirmed here. Both work. Keep both.")
+            return was["kept"] != "earlier"
         if not was["keep"]:                                                  # old is None in a note from an older version
             others = {*(keys if was["old"] is None else was["old"]), was["new"], *(store.made_for(was["gen"]) if was["gen"] else ())}
-            self.recovery(confirmed=True, waiting=True, keep=mine, retire=sorted(others - {mine, None}))
+            newest = was["new"] or next(iter(store.made_for(was["gen"]) if was["gen"] else ()), None)
+            kept = "" if newest is None else "new" if mine == newest else "earlier"
+            self.recovery(confirmed=True, waiting=True, keep=mine, kept=kept, retire=sorted(others - {mine, None}))
         try:
             self.retire(repo)
         except Trouble as exc:                                               # confirmed is confirmed. The rest is done with the next backup
             print("older keys were not removed yet:", exc, file=sys.stderr, flush=True)
-        return was["new"] in (None, mine)
+        return self.recovery()["kept"] != "earlier"
 
     def retire(self, repo):
         """Removes the ids that were written down when their successor was typed from paper, and nothing else."""
@@ -526,7 +581,7 @@ class Backup:
         return out
 
     def attempt(self, jobs):
-        """On the real drive. Every ending is written down for the person."""
+        """On the real drive. Every ending is written down for the person. None: put off, and nothing is wrong."""
         config = self.config()
         try:
             with mounted(config["uuid"], RUN + "/drive"):
@@ -546,6 +601,10 @@ class Backup:
             else:
                 safe.notice("backup")
             return True
+        except Later as exc:
+            self.status(last_try=int(self.clock()), result=str(exc))
+            print(exc, flush=True)
+            return None
         except (Trouble, OSError, ValueError, KeyError) as exc:
             text = str(exc) if isinstance(exc, Trouble) else "The backup stopped with an error."
         self.status(last_try=int(self.clock()), result=text)
@@ -738,6 +797,7 @@ BUSY = "Something else is being done with your backup right now. Wait until that
 def main(argv):
     """Everything but looking at the drives is done under one lock, taken before the settings are read and held to the very end,
     so what was read still holds when it is used."""
+    global LOCK
     os.umask(0o077)
     word = argv[0] if argv else ""
     if word not in ("due", "now", "drives", "setup", "newkey", "confirm"):
@@ -749,8 +809,12 @@ def main(argv):
             print(json.dumps({"ok": True, "drives": drives(lsblk(), has_windows)}))
             return 0
         typed = sys.stdin.readline(200) if word == "confirm" else ""
-        with safe.only_one("backup", 0 if word == "due" else 30):
-            return locked(word, argv, typed)
+        with safe.only_one("backup", 0 if word == "due" else 30) as fd:
+            LOCK = (fd,)
+            try:
+                return locked(word, argv, typed)
+            finally:
+                LOCK = ()
     except safe.InUse:
         if word == "due":                                      # the timer comes back in an hour
             return 0
@@ -770,15 +834,27 @@ def locked(word, argv, typed):
                 safe.notice("backup", "Backups wait for you", "Nothing is backed up yet. Confirm your recovery key in Trollie, under Safety.")
                 return 0
             raise Trouble("First confirm that you have the recovery key on paper.")
-        asked = b.own / "now"                                  # the person pressed the button (troll-safety.py)
-        if word == "due" and asked.exists():
-            asked.unlink()
-            word = "now"
-        jobs = ["backup"] if word == "now" else b.due()
-        if not jobs or word == "due" and safe.busy():         # the timer comes back in an hour
-            return 0
-        private_mounts()
-        return 0 if b.attempt(jobs) else 1
+        # The person pressed the button (troll-safety.py). That wish is only over when a backup that began after it is stored:
+        # it outlives a drive that is away, a STOP and a power cut, and it is one wish, however often it was pressed.
+        asked, begun, private = b.own / "now", b.own / "now.begun", False
+        while True:
+            if word == "due" and safe.busy():                  # the timer comes back in an hour
+                return 0
+            if asked.exists():
+                os.replace(asked, begun)
+            wish = begun.exists()
+            jobs = ["backup"] if word == "now" or wish else b.due()
+            if not jobs:
+                return 0
+            if not private:
+                private_mounts(); private = True
+            went = b.attempt(jobs)
+            if went is not True:
+                return 0 if went is None else 1
+            if wish:
+                begun.unlink(missing_ok=True)
+            if not asked.exists():                             # pressed again in the meantime
+                return 0
     private_mounts()
     if word == "setup":
         if len(argv) < 2:
@@ -792,7 +868,8 @@ def locked(word, argv, typed):
                 row = {"recovery_key": b.new_key(repo)}
             else:
                 gen = next((a.partition("=")[2] for a in argv if a.startswith("--gen=")), None)
-                row = {"newest": b.confirm(repo, typed, "--new" in argv, gen), "removing": bool(b.recovery()["keep"])}
+                newest = b.confirm(repo, typed, "--new" in argv, gen)
+                row = {"newest": newest, "kept": b.recovery()["kept"], "removing": bool(b.recovery()["keep"])}
                 safe.notice("backup")
     print(json.dumps({"ok": True, **row, "gen": b.recovery()["gen"]}))
     return 0

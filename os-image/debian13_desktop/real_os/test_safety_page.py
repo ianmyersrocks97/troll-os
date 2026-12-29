@@ -45,7 +45,12 @@ class Words(unittest.TestCase):
         self.assertIn("needs no signature", p["Screen"][0])
         for s, title, words in ((but("backup", set_up=None), "Backups", "no backup"), (but("backup", key_confirmed=False), "Backups", "Nothing is backed up yet"),
                                 (but("backup", key_waiting=True), "Backups", "confirmed before still works"),
-                                (but("backup", key_waiting=True, key_removing=True), "Backups", "that is the one to keep"),
+                                (but("backup", key_waiting=True, key_removing=True, key_kept="new"), "Backups", "newest recovery key is confirmed: that is the one to keep"),
+                                (but("backup", key_waiting=True, key_removing=True, key_kept="earlier"), "Backups", "had before is confirmed: that is the one to keep"),
+                                (but("backup", key_waiting=True, key_removing=True), "Backups", "Keep both"), (but("backup", key_waiting=True), "Backups", "Keep both"),
+                                (but("backup", key_kept="earlier"), "Backups", "works is the one you had before"),
+                                (but("backup", queued=True), "Backups", "is queued"), (but("backup", queued=True, waits_for="OBS is open"), "Backups", "waits, because OBS is open"),
+                                (but("backup", running=True, waits_for="OBS is open"), "Backups", "has begun and waits"),
                                 (but("backup", last_stored=None, last_complete=None), "Backups", "never"), (but("backup", last_stored=1, last_complete=1), "Backups", "more than a week"),
                                 (but("backup", last_complete=1_799_000_000, result="partial", skipped=1), "Backups", "newer one from"), (but("backup", last_complete=None, result="partial", skipped=1), "Backups", "1 file could not"),
                                 (but("backup", last_complete=None, result="partial", databases_not_checked=2), "Backups", "2 databases were in use or damaged"),
@@ -112,14 +117,35 @@ class Window(unittest.TestCase):
         typed = self.w._gtk.Entry.return_value.get_text
         typed.return_value = " wrong "                            # nothing starts before the key was typed from the paper
         self.answers["backup-written"] = {"ok": False, "why": "That is not the whole key."}
+        self.answers["state"] = but("backup", key_confirmed=False, key_waiting=True, key_gen="G2")
         self.click("This is my key")
-        self.assertEqual(self.sent[-1], {"do": "backup-written", "key": "wrong", "new": True, "gen": "G2"})
+        self.assertEqual(self.sent[-2:], [{"do": "backup-written", "key": "wrong", "new": True, "gen": "G2"}, {"do": "state"}])
         self.assertIn("not the whole key", self.shown()); self.assertEqual(self.shown().count("ABCD-EFGH"), 2 * 2, "a slip keeps the key on the screen")
         self.answers["backup-written"] = {"ok": True, "say": "Confirmed."}
         typed.return_value = "abcd efgh"
         self.click("This is my key")
         self.assertEqual([s["do"] for s in self.sent[-2:]], ["backup-written", "state"]); self.assertEqual(self.sent[-2]["gen"], "G2")
         self.assertIn("Confirmed.", self.shown())
+
+    def test_a_lost_answer_is_settled_by_what_is_written_down(self):
+        """The key was accepted, or not, and the word about it never arrived. In both directions."""
+        lost = {"ok": False, "why": ui.LOST}
+        keyed = lambda **k: but("backup", key_gen="G2", **k)
+        for now, says, retry in ((keyed(key_waiting=False, key_kept="new"), "newest recovery key is the one that works", False),
+                                 (keyed(key_waiting=False, key_kept="earlier"), "the one you had before the newest one", False),
+                                 (keyed(key_waiting=True, key_removing=True, key_kept="new"), "newest recovery key is confirmed: that is the one to keep", False),
+                                 (keyed(key_waiting=True, key_removing=True, key_kept="earlier"), "had before is confirmed: that is the one to keep", False),
+                                 (keyed(key_waiting=True), "Keep every recovery key", True), ({"ok": False}, "Keep every recovery key", True)):
+            with self.subTest(says):
+                self.w._safety_key("ABCD-EFGH", "G2")
+                self.answers.update({"backup-written": lost, "state": now})
+                del self.labels[:], self.sent[:]
+                self.click("This is my key")
+                self.assertEqual([s["do"] for s in self.sent], ["backup-written", "state"])
+                shown = self.shown()
+                self.assertIn(says, shown); self.assertIn(ui.LOST, shown)
+                self.assertEqual("ABCD-EFGH" in shown, retry, "the only place that key is ever shown")
+                self.assertNotIn("works until then", shown)
 
     def test_a_key_already_on_paper_is_typed_without_a_new_one(self):
         self.answers["state"] = but("backup", key_confirmed=False)
@@ -197,9 +223,10 @@ class Service(unittest.TestCase):
         def confirm(*a, **k):
             self.calls.append([str(x) for x in a] + [k.get("input")])
             config.write_text('{"recovery": {"confirmed": true, "waiting": false}}')
-            return 0, '{"ok": true, "newest": true}'
+            return 0, '{"ok": true, "newest": true, "kept": "new"}'
         with mock.patch.object(safe, "run", confirm):
-            self.assertIn("starts now", self.say(do="backup-written", key="AB CD", new=True, gen="G3")["say"])
+            said = self.say(do="backup-written", key="AB CD", new=True, gen="G3")["say"]
+            self.assertIn("backup is queued", said); self.assertIn("the newest one: keep that one. An older one no longer works", said)
         self.assertEqual(self.calls[0][1:], ["confirm", "--gen=G3", "--new", "AB CD\n"])   # by standard input: other programs can read an argument
         self.assertTrue(door.NOW.exists())
         self.assertIn(start, [c[:4] for c in self.calls])
@@ -210,8 +237,36 @@ class Service(unittest.TestCase):
         with mock.patch.multiple(backup, Backup=lambda: b, private_mounts=lambda: None), mock.patch.object(safe, "busy", lambda: "OBS is open"):
             backup.main(["due"])
             self.assertEqual(jobs, [])
-            door.NOW.touch(); backup.main(["due"]); backup.main(["due"])
+            door.NOW.touch(); backup.main(["due"])
+            self.assertEqual((jobs, door.NOW.exists()), ([], True), "it waits for OBS, and is not forgotten")
+            with mock.patch.object(safe, "busy", lambda: None):
+                backup.main(["due"]); backup.main(["due"])
         self.assertEqual(jobs, [["backup"]])
+
+    def test_queued_until_it_is_stored(self):
+        """Nobody here knows that a backup began, so nobody says so. Two presses are one wish."""
+        config = self.dir / "backup/config.json"; config.write_text('{"recovery": {"confirmed": true, "waiting": false, "kept": "earlier"}}')
+        part = lambda name: MagicMock(STATUS="/none", HOME=Path("/none"), WHY="/none")
+        for _ in range(2):
+            got = self.say(do="backup-now"); self.assertTrue(got["ok"]); self.assertIn("queued", got["say"]); self.assertNotIn("start", got["say"].lower())
+        with mock.patch.object(safe, "busy", lambda: "OBS is open"):
+            self.assertIn("because OBS is open", self.say(do="backup-now")["say"])
+        with mock.patch.object(safe, "part", part), mock.patch.multiple(safe, slot=lambda: "A", grub_env=lambda: {}, busy=lambda: None):
+            see = lambda: {k: v for k, v in door.state()["backup"].items() if k in ("queued", "running", "key_kept")}
+            self.assertEqual(see(), {"queued": True, "running": False, "key_kept": "earlier"})
+            door.NOW.rename(door.NOW.with_name("now.begun"))
+            self.assertTrue(see()["queued"], "it began once and was cut")
+            with mock.patch.object(door, "busy", lambda unit: True):
+                self.assertEqual((see()["queued"], see()["running"]), (False, True))
+                door.NOW.touch(); self.assertTrue(see()["queued"], "pressed again while one runs")
+            door.NOW.unlink(); door.NOW.with_name("now.begun").unlink(); self.assertFalse(see()["queued"])
+            with mock.patch.object(safe, "stopped", lambda: True):
+                self.assertIn("STOP is on", self.say(do="backup-now")["why"]); self.assertFalse(door.NOW.exists())
+
+    def test_an_answer_that_was_cut_does_not_say_that_nothing_happened(self):
+        with mock.patch.object(safe, "run", lambda *a, **k: (124, "took too long")):
+            why = self.say(do="backup-written", key="x", gen="")["why"]
+        self.assertNotIn("Nothing was changed", why); self.assertIn("do not know", why)
 
     def test_update_version_comes_from_the_checked_file(self):
         update = MagicMock(HOME=self.dir / "backup"); update.FILE.exists.return_value = True

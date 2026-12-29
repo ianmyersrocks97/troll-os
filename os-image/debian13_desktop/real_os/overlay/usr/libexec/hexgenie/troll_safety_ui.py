@@ -44,7 +44,7 @@ def sections(s, now=None):
         buttons = [("Set up backups", {"do": "backup-drives"})]
     elif not b.get("key_confirmed"):
         text = ("Nothing is backed up yet: backups wait until you confirm your recovery key. Without that key nobody can bring your files back on a new PC. "
-                "If you have it on paper, type it in. If not, make a new one.")
+                "If you have it on paper, type it in. If not, make a new one. Keep every recovery key you have on paper until I say which one stays.")
         buttons = [on_paper, ("Make a new recovery key", {"do": "backup-newkey"})]
     else:
         full, stored = b.get("last_complete"), b.get("last_stored")
@@ -54,9 +54,11 @@ def sections(s, now=None):
         if stored and now - stored > 7 * 86400:
             text += " That is more than a week ago. Connect the backup drive."
         if b.get("running"):
-            text += " A backup is running now."
-        elif b.get("result") not in (None, "ok", "partial"):
-            text += " The last try did not work: " + str(b["result"])
+            text += " A backup is running now." if not b.get("waits_for") else f" A backup has begun and waits, because {b['waits_for']}."
+        elif b.get("queued"):
+            text += " A backup is queued. " + (f"It waits, because {b['waits_for']}." if b.get("waits_for") else "I try it at least once an hour.")
+        if not b.get("running") and b.get("result") not in (None, "ok", "partial"):
+            text += " The last try: " + str(b["result"])
         n, m = b.get("skipped") or 0, b.get("databases_not_checked") or 0
         if n:
             text += f" In the newest one, {n} {'file' if n == 1 else 'files'} could not be read, so {'it is' if n == 1 else 'they are'} missing or not whole."
@@ -67,10 +69,15 @@ def sections(s, now=None):
         text += " AI models are not in the backup. You can download them again."
         buttons = [("Back up now", {"do": "backup-now"}), ("Use another drive", {"do": "backup-drives"}), ("Make a new recovery key", {"do": "backup-newkey"})]
         if b.get("key_removing"):
-            text += " Your newest recovery key is confirmed: that is the one to keep. An older one is still being removed. That is finished with the next backup."
+            text += {"new": " Your newest recovery key is confirmed: that is the one to keep. An older one is still being removed.",
+                     "earlier": " The recovery key you had before is confirmed: that is the one to keep. The newer one is still being removed.",
+                     }.get(b.get("key_kept"), " One recovery key is confirmed and another one is still being removed. Keep both until that is finished.") + " That is finished with the next backup."
         elif b.get("key_waiting"):
-            text += " A new recovery key was begun and not confirmed. The key you confirmed before still works. Type in the key you have on paper to finish this."
+            text += " A new recovery key was begun and not confirmed. The key you confirmed before still works. Keep both. Type in the key you have on paper to finish this."
             buttons.insert(1, on_paper)
+        else:
+            text += {"new": " Your newest recovery key is the one that works.", "earlier": " The recovery key that works is the one you had before the newest one. The newest one was taken away again."}.get(b.get("key_kept"), "")
+            buttons.append(("Try my recovery key", on_paper[1]))
     out.append(("Backups", text, buttons))
 
     u = s["update"]
@@ -209,17 +216,25 @@ def with_safety(base, send=ask):
 
         def _safety_done(self, request, got):
             if not got.get("ok"):
-                if request["do"] == "backup-written":                          # a slip of the pen: the key stays on the screen
-                    return self._safety_key(self._shown_key, request["gen"], str(got.get("why") or LOST))
+                if request["do"] == "backup-written":
+                    self._safety_wait("Looking...")
+                    return self._safety_ask({"do": "state"}, lambda now: self._safety_not_sure(request, str(got.get("why") or LOST), now))
                 return self._safety_show(str(got.get("why") or LOST))
             if request["do"] == "backup-drives":
                 return self._safety_drives(got["drives"])
             if got.get("recovery_key"):
                 return self._safety_key(got["recovery_key"], got.get("key_gen") or "")
-            self._safety_show(got.get("say") or {"backup-now": "The backup starts. You can go on working.",
-                                                "update-check": f"Version {got.get('version')} is genuine and newer. It is not installed yet.",
+            self._safety_show(got.get("say") or {"update-check": f"Version {got.get('version')} is genuine and newer. It is not installed yet.",
                                                 "update-install": "The new version is being installed beside this one. You can go on working.",
                                                 "help-on": "Remote help is on. It ends by itself.", "help-off": "Remote help is off."}.get(request["do"]))
+
+        def _safety_not_sure(self, request, why, now):
+            """A no, or no answer at all: then the key may be confirmed all the same. Only what is written down counts."""
+            b = now.get("backup") or {} if now.get("ok") else {}
+            decided = b.get("key_confirmed") and (b.get("key_removing") or not b.get("key_waiting"))
+            if b and (decided or b.get("key_gen") != request["gen"]):
+                return self._safety_fill(now, why)                             # the page says which one stays
+            self._safety_key(self._shown_key, request["gen"], why)             # it stays on the screen, to try again
 
         def _safety_drives(self, drives):
             self._safety_clear()
@@ -253,7 +268,7 @@ def with_safety(base, send=ask):
                 label.set_markup('<span font_family="monospace" size="x-large">' + key + "</span>")
                 self._safety_text("I show it only this once and keep no copy. If this PC breaks, this key is the only way to your files. Nobody else can help, not even MOM Inc. "
                                   "Do not keep it on this PC, and do not keep it with the backup drive.")
-            self._safety_text("Now type it in from the paper. Capitals and dashes do not matter. A key you had before works until then.", bold=not key)
+            self._safety_text("Now type it in from the paper. Capitals and dashes do not matter. Keep every recovery key you have on paper until I say which one stays.", bold=not key)
             typed = self._gtk.Entry(placeholder_text="The key on your paper", max_length=60)
             self._safety.pack_start(typed, False, False, 0)
             self._safety_buttons([("This is my key", lambda: self._safety_do({"do": "backup-written", "key": typed.get_text().strip(), "new": bool(key), "gen": gen}))])

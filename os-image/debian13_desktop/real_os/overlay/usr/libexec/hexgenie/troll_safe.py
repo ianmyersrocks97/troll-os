@@ -87,7 +87,7 @@ def only_one(name, wait=30):
                 if time.monotonic() >= end:
                     raise InUse(name) from None
                 time.sleep(0.1)
-        yield
+        yield fd                               # a helper program that must not outlive the lock gets this too
     finally:
         os.close(fd)
 
@@ -100,6 +100,15 @@ def load(path, limit=1 << 20):
         return row if isinstance(row, dict) else {}
     except (OSError, ValueError, RecursionError):
         return {}
+
+
+def key_kept(row):
+    """Which recovery key the owner confirmed, in the note troll-backup.py keeps about it: "new", "earlier", or "" when that is not known."""
+    if row.get("kept") in ("new", "earlier"):
+        return row["kept"]
+    if row.get("keep") and row.get("new"):     # a note from an older version, cut in the middle
+        return "new" if row["keep"] == row["new"] else "earlier"
+    return ""
 
 
 def note(kind, about, home=None, **facts):
@@ -153,6 +162,24 @@ def at_the_screen(row, uid):
             and row.get("Active") == "yes" and row.get("LockedHint") == "no" and row.get("Type") in ("wayland", "x11", "tty"))
 
 
+def logins(uid):
+    """[(id, the first program of it)] of everything this account is logged in to, on any screen or from outside. What logind does
+    not tell counts as one more login, so doubt never looks like certainty. [] when it says nothing at all."""
+    code, names = run("loginctl", "show-user", uid, "-p", "Sessions", "--value", timeout=5)
+    out = []
+    for name in names.split() if not code else ():
+        code, text = run("loginctl", "show-session", name, "-p", "Class", "-p", "Leader", timeout=5)
+        row = dict(r.split("=", 1) for r in text.splitlines() if "=" in r) if not code else {}
+        if not row.get("Class", "").startswith("manager"):                 # systemd --user itself, which all logins share
+            out.append((name, row.get("Leader")))
+    return out
+
+
+def born(pid):
+    """When a process began, on the kernel's clock. With the number of the process this is one process and no other."""
+    return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
+
+
 def owner_uid():
     try:
         one = troll_owner.owner()
@@ -166,10 +193,10 @@ class Peer:
 
     def __init__(self, line):
         self.pid, self.uid, _ = struct.unpack("3i", line.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
-        self.session = None                    # the login the first yes was about. It never counts for another one
+        self.session = None                    # the login this program belongs to, once that is known for certain
         self.fd = line.getsockopt(socket.SOL_SOCKET, SO_PEERPIDFD)   # OSError: it is already gone
         try:
-            self.born = Path(f"/proc/{self.pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
+            self.born = born(self.pid)
             self.group = Path(f"/proc/{self.pid}/cgroup").read_text()
             import signal
             signal.pidfd_send_signal(self.fd, 0)   # still the same process, so the two lines above were about it
@@ -180,21 +207,47 @@ class Peer:
     def close(self):
         os.close(self.fd)
 
-    def is_owner_here(self):
+    def login(self):
+        """The login session this very program belongs to, or None when that cannot be said. Never a guess from what is in front.
+        The kernel's control group says it: session-N.scope is one login. The account cannot make or enter such a group, only
+        groups below its own user@.service. Programs in there, such as Trollie's window, serve every login of the account: they
+        belong to one only while there is just one, and when they began after it did."""
+        path = next((r[3:] for r in self.group.splitlines() if r.startswith("0::")), "")
+        first, _, rest = path.removeprefix(f"/user.slice/user-{self.uid}.slice/").partition("/")
+        if first == path.partition("/")[0]:
+            return None                        # not below this account's own part of the tree
+        scope = re.fullmatch(r"session-([A-Za-z0-9_-]{1,64})\.scope", first)
+        if scope:
+            return scope[1]
+        if first != f"user@{self.uid}.service" or not rest:
+            return None
+        all_ = logins(self.uid)
+        try:
+            return all_[0][0] if len(all_) == 1 and int(born(int(all_[0][1]))) <= int(self.born) else None
+        except (OSError, ValueError, TypeError, IndexError):
+            return None
+
+    def is_owner_here(self, certain=False):
+        """certain: it is also known which login asks, and that one is in front. Every yes with a password needs that."""
         row = seat()
         if self.uid != owner_uid() or not at_the_screen(row, self.uid) or "troll-help" in self.group:
             return False
-        self.session = self.session or row.get("Id")
-        return bool(self.session) and row.get("Id") == self.session
+        mine = self.login()
+        if mine is None:
+            return not certain
+        if mine != row.get("Id") or self.session not in (None, mine):
+            return False
+        self.session = mine
+        return True
 
     def password(self, action, **details):
         """The system's own window asks the owner for their password. The names in it come from here, not from the caller."""
-        if not self.is_owner_here():
+        if not self.is_owner_here(certain=True):
             return False
         more = [x for k, v in details.items() for x in ("--detail", k, str(v)[:200])]
         code, _ = run("pkcheck", "--action-id", "online.mominc.troll-safety." + action, "--process",
                       f"{self.pid},{self.born},{self.uid}", "--allow-user-interaction", *more, timeout=170)
-        return code == 0 and self.is_owner_here()   # typing takes a while; they must still be there
+        return code == 0 and self.is_owner_here(certain=True)   # typing takes a while; they must still be there
 
 
 # ---- is the PC doing something that must not stutter ---------------------------------------------------------------

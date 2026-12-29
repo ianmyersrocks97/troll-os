@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import troll_safe as safe
 
-NOW = safe.STATE / "backup" / "now"
+NOW = safe.STATE / "backup" / "now"           # the wish for a backup. troll-backup.py renames it when it begins, and removes it when it is stored
 MAX = 4096
 
 
@@ -31,7 +31,7 @@ def tool(name, *args, timeout=1800, **kw):
     try:
         row = json.loads(text.splitlines()[-1])
     except (ValueError, IndexError):
-        raise No("That did not finish. Nothing was changed.") from None
+        raise No("That did not finish, and I do not know how far it got. Look at the page again before you do anything else.") from None
     if code or row.get("ok") is not True:
         raise No(str(row.get("why") or "That did not work."))
     return row
@@ -49,6 +49,9 @@ def go(unit):
 
 
 def sure(peer, action, **details):
+    if not peer.is_owner_here(certain=True):
+        raise No("I cannot tell for certain which login this window belongs to, so I do not ask for your password. If you are logged in twice, "
+                 "also on a text screen or from another PC, log out of the other one. If this stays, restart the PC.")
     if not peer.password(action, **details):
         raise No("Not done: there was no yes with your password.")
 
@@ -66,11 +69,12 @@ def state(peer=None, row=None):
     b, u, env = safe.load(safe.STATE / "backup-status.json"), safe.load(update.STATUS), safe.grub_env()
     on = update.switched_on()
     basic = env.get(f"HX_GFX_{slot}") == "basic"
-    paper = safe.load(safe.STATE / "backup/config.json").get("recovery") or {}
+    paper, running = safe.load(safe.STATE / "backup/config.json").get("recovery") or {}, busy("troll-backup.service")
     return {
         "stopped": safe.stopped(), "stop_complete": not safe.stopped() or safe.ask_stop("state").get("complete") is True,
         "backup": {**{k: b.get(k) for k in ("set_up", "drive", "last_stored", "last_complete", "last_try", "result", "last_test", "test", "skipped", "databases_not_checked")},
-                   "running": busy("troll-backup.service"), "key_confirmed": paper.get("confirmed") is True, "key_gen": paper.get("gen") or "", "key_removing": bool(paper.get("keep")),
+                   "running": running, "queued": NOW.exists() or NOW.with_name("now.begun").exists() and not running, "waits_for": safe.busy(),
+                   "key_kept": safe.key_kept(paper), "key_confirmed": paper.get("confirmed") is True, "key_gen": paper.get("gen") or "", "key_removing": bool(paper.get("keep")),
                    "key_waiting": paper.get("waiting") is not False},
         "update": {"on": on, "why": None if on else update.OFF, "version": update.version_of(), "state": u.get("state"), "new": u.get("version"), "checked": safe.load(update.HOME / "checked.json").get("version"),
                    "problem": u.get("why") if u.get("state") == "failed" else None, "ready": update.FILE.exists()},
@@ -108,11 +112,10 @@ def backup_written(peer, row):
     """The key, typed from the paper. That it opens the backup is the proof. Only now do older keys end and backups begin."""
     gen = text(row.get("gen"), 32)                       # which key the page was about. It can be an old page
     got = tool("troll-backup", "confirm", "--gen=" + gen, *(["--new"] if row.get("new") is True else []), input=text(row.get("key")) + "\n")
-    say = "Your recovery key is confirmed. " + ("Keep it. Another one could not be removed yet, that is done with the next backup." if got.get("removing") else
-                                                "Any older one no longer works." if got.get("newest") else "It is the one you had before. The newer one was taken away again.")
+    which, other = {"new": ("It is the newest one", "An older one"), "earlier": ("It is the one you had before", "The newer one")}.get(got.get("kept"), ("It is the one you just typed", "Any other one"))
+    say = f"Your recovery key is confirmed. {which}: keep that one. {other} " + ("could not be removed yet, that is done with the next backup." if got.get("removing") else "no longer works.")
     try:
-        backup_now(peer, row)
-        return {"say": say + " A backup starts now."}
+        return {"say": say + " " + backup_now(peer, row)["say"]}
     except No as exc:
         return {"say": f"{say} The next backup waits: {exc}"}
 
@@ -122,9 +125,15 @@ def backup_now(peer, row):
         raise No("Backups are not set up yet.")
     if (safe.load(safe.STATE / "backup/config.json").get("recovery") or {}).get("confirmed") is not True:
         raise No("First confirm that you have the recovery key on paper.")
+    if safe.stopped():
+        raise No("STOP is on. Clear STOP first.")
     safe.troll_owner.write(NOW, "")
-    go("troll-backup.service")
-    return {}
+    why = safe.busy()
+    try:
+        go("troll-backup.service")                       # nobody waits for it here, so nothing is said about it but this
+    except No:
+        why = "it could not start"
+    return {"say": "A backup is queued. " + (f"It waits now, because {why}. I look again every hour." if why else "This page says when it runs and when it is done.")}
 
 
 def update_file(uid):
@@ -241,7 +250,7 @@ def hold(peer, line, stop, seconds=60):
             if stop.recv(16) == b"cleared\n":
                 line.sendall(b"cleared\n")
             return
-        if line in ready or not peer.is_owner_here():
+        if line in ready or not peer.is_owner_here(certain=True):
             return
 
 
