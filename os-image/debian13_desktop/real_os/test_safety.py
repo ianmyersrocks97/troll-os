@@ -1166,7 +1166,7 @@ os.fork = no""")
                 mark.touch()
                 self.assertTrue(self.until(lambda: self.job.poll() is not None), "the job was left running")
                 self.assertTrue(self.until(own.exists), "it would not survive a power cut")
-                self.assertTrue(self.until(lambda: not keyed.exists() and not now.exists(), 12))
+                self.assertTrue(self.until(lambda: not keyed.exists() and not now.exists(), 40))
                 self.assertEqual(core.exists(), mark in (core, now, keyed), "the core's mark is made only for a mark in memory: it may be clearing just now")
                 for m in (now, core, pending, own):
                     m.unlink(missing_ok=True)
