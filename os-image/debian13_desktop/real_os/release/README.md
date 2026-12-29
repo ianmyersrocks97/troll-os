@@ -32,7 +32,9 @@ If the root key or its passphrase is lost, PCs that trust it can no longer get u
 
 ## 3. Make an update
 
-1. Build and prove the new product image as usual. Its version is the time of the build, so a newer build is a newer version.
+1. Build and prove the new product image as usual, without `--owner`. A private image (`troll-os-private.raw`) is refused, also after renaming it.
+   Never copy or upload that file: it is for its owner's own PC, and only the installer takes it.
+   Its version is the time of the build, so a newer build is a newer version.
 2. On the PC with the signing key: `python3 make_release.py bundle troll-os.raw release-keys troll-os-VERSION.raucb`.
 3. Test the file on a spare PC first. Save it in Downloads or plug in the drive it is on. In Trollie: Safety, Look for a new version, Install, type your password.
 

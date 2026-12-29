@@ -29,12 +29,14 @@ os.environ["PATH"] = "/usr/sbin:/sbin:" + os.environ["PATH"]
 PASS = "a test passphrase"
 
 
-def image(raw, version, first="TROLL_TEST_ONLY", name="HEXGENIE_ROOT_A"):
+def image(raw, version, first="TROLL_TEST_ONLY", name="HEXGENIE_ROOT_A", also=()):
     """A very small disk image with the same layout as the real one."""
     with tempfile.TemporaryDirectory() as t:
         root = Path(t, "root")
         (root / "usr/lib").mkdir(parents=True); (root / "boot").mkdir()
         (root / "usr/lib/os-release").write_text(f"ID=debian\nIMAGE_VERSION={version}\n")
+        for p in also:
+            (root / p[1:]).parent.mkdir(parents=True, exist_ok=True); (root / p[1:]).write_text("x")
         (root / "filler").write_bytes(os.urandom(1 << 20))
         for n in ("vmlinuz-6.12.200+deb13-amd64", "initrd.img-6.12.200+deb13-amd64"):
             (root / "boot" / n).write_text(n)
@@ -130,6 +132,45 @@ class Bundles(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "throwaway keys"):
             release.bundle(self.dir / "product.raw", self.dir / "good", self.dir / "x.raucb")
         self.assertFalse((self.dir / "x.raucb").exists())
+
+
+class Private(unittest.TestCase):
+    """What build.py --owner makes is for one person. Real keys are never made in a test, so the gate itself is asked."""
+
+    def test_a_private_image_is_never_a_release(self):
+        with tempfile.TemporaryDirectory(prefix="hx-lane-s-") as t:
+            t = Path(t); raw = t / "troll-os.raw"
+            def judged(*also, throwaway=False, **kw):
+                image(raw, "202701010000", also=also, **kw)
+                first, count = release.partition(raw, 3)[1:]
+                with open(raw, "rb") as f:
+                    f.seek(first * 512); (t / "root").write_bytes(f.read(count * 512))
+                return release.not_private(t / "root", throwaway)
+            judged(); judged("/usr/share/troll-os/other")                                  # the product passes
+            for path in (release.MARK, *release.PRIVATE):
+                with self.assertRaisesRegex(SystemExit, "private image", msg=path):
+                    judged(path)
+            judged(release.PRIVATE[1], throwaway=True)                                     # the proof image may have speech in it
+            with self.assertRaisesRegex(SystemExit, "private image"):
+                judged(release.MARK, throwaway=True)
+            (t / "root").write_bytes(bytes(1 << 20))
+            with self.assertRaisesRegex(SystemExit, "could not be searched"):              # not readable is not "nothing found"
+                release.not_private(t / "root", False)
+
+    @unittest.skipUnless(RAUC, "needs rauc (HX_RAUC)")
+    def test_the_tool_asks_the_gate(self):
+        with tempfile.TemporaryDirectory(prefix="hx-lane-s-") as t, contextlib.redirect_stdout(io.StringIO()):
+            t = Path(t); release.RAUC = RAUC
+            release.keys(t / "k", True); image(t / "x.raw", "202701010000", also=(release.MARK,))
+            with self.assertRaisesRegex(SystemExit, "private image"):
+                release.bundle(t / "x.raw", t / "k", t / "out.raucb", True)
+            self.assertFalse((t / "out.raucb").exists())
+
+    def test_the_builder_marks_it_and_calls_it_something_else(self):
+        text = (HERE / "builder.sh").read_text("utf-8")
+        self.assertIn("PRIVATE_MARK=" + release.MARK + "\n", text)
+        self.assertRegex(text, r"(?s)if \[ -f /payload/owner \]; then\n.*?> /t\$PRIVATE_MARK\nelse\n  test ! -e /t\$PRIVATE_MARK\nfi")
+        self.assertIn('raw = PRIVATE if owner else RAW\n', (HERE / "build.py").read_text("utf-8"))
 
 
 class Update(unittest.TestCase):

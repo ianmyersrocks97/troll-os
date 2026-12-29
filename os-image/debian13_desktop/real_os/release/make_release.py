@@ -75,6 +75,28 @@ def partition(raw, number):
         stop("that is not a Troll OS image")
 
 
+# The mark of a build.py --owner image, and what only private images have, in case the mark is ever lost.
+MARK = "/usr/share/troll-os/PRIVATE-IMAGE"
+PRIVATE = ("/usr/share/troll-os/gesture-lab.html", "/usr/share/hexgenie/local-tools.lock", "/usr/share/hexgenie/models/Qwen3-Reranker-0.6B")
+
+
+def inside(root, path):
+    """Whether that is in the file system. Anything but a clear yes or no ends the work."""
+    r = subprocess.run(["debugfs", "-R", "stat " + path, str(root)], capture_output=True, text=True, errors="replace")
+    if r.returncode == 0 and r.stdout.startswith("Inode: "):
+        return True
+    if r.returncode or r.stdout.strip() or "File not found by ext2_lookup" not in r.stderr:
+        stop("the image could not be searched for private parts")
+    return False
+
+
+def not_private(root, throwaway):
+    if not inside(root, "/usr/lib/os-release"):
+        stop("the image does not say which version it is")
+    if any(inside(root, p) for p in (MARK, *(() if throwaway else PRIVATE))):       # a test image may have them: it stays here
+        stop("this is a private image (build.py build --owner). It has parts that may not be given to anybody else")
+
+
 def bundle(raw, folder, out, throwaway=False, change=None):
     """change: for tests with throwaway keys only, a function that alters the copy before it is signed."""
     raw, folder, out = Path(raw), Path(folder), Path(out).absolute()
@@ -92,6 +114,7 @@ def bundle(raw, folder, out, throwaway=False, change=None):
         root = content / "rootfs.ext4"
         run("dd", f"if={raw}", f"of={root}", "bs=1M", f"skip={first * 512}", f"count={count * 512}", "iflag=skip_bytes,count_bytes,fullblock", "conv=sparse", "status=none")
         os.truncate(root, count * 512)
+        not_private(root, throwaway)
         if change:
             if not throwaway:
                 stop("a real update is exactly the image that was tested")

@@ -106,6 +106,7 @@ chroot /t /usr/bin/env DEBIAN_FRONTEND=noninteractive DEBCONF_NONINTERACTIVE_SEE
   apt-get install -y --no-install-recommends $APT -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-unsafe-io \
   $(cat /payload/names.txt) > /tmp/log 2>&1
 
+PRIVATE_MARK=/usr/share/troll-os/PRIVATE-IMAGE
 if [ -f /payload/owner ]; then
   step owner
   test ! -e /payload/proof
@@ -114,6 +115,10 @@ if [ -f /payload/owner ]; then
   test -s /t/usr/share/troll-os/gesture-lab.html
   test -s /t/usr/share/applications/troll-gesture-lab.desktop
   test ! -e /t/etc/systemd/system/troll-proof.service
+  # This stays in the image, whatever the file around it is called. release/make_release.py looks for it.
+  echo 'A private image for its owner. It has parts that may not be given to anybody else.' > /t$PRIVATE_MARK
+else
+  test ! -e /t$PRIVATE_MARK
 fi
 if [ -e /t/usr/share/hexgenie/local-tools.lock ]; then
   step speech
@@ -141,6 +146,7 @@ step nvidia
 # or with Secure Boot off.
 mkdir -p /t/lib/modules/$KVER/updates/nvidia
 cp /payload/nvidia/*.ko /t/lib/modules/$KVER/updates/nvidia/
+install -Dm644 /payload/nvidia/copyright /t/usr/share/doc/troll-nvidia/copyright
 chroot /t depmod $KVER
 [ "$(chroot /t modinfo -k $KVER -F version nvidia)" = "$(cat /payload/nvidia/VERSION)" ]
 [ -d "/t/lib/firmware/nvidia/$(cat /payload/nvidia/VERSION)" ]
@@ -241,6 +247,8 @@ for name, mode in (("usr/libexec/hexgenie/codebase-memory-mcp", 0o755),
         if hashlib.file_digest(f, "sha256").hexdigest() != files[name]:
             raise SystemExit("Codebase Memory digest changed: " + name)
 PY
+step licences
+chroot /t /usr/bin/python3 -IB /mnt/debs/licences.py > /tmp/log
 BAD=$(chroot /t dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | grep -v '^ii' | tr '\n' ' ' || true)
 USED=$(df -m /t | awk 'NR==2{print $3}')
 

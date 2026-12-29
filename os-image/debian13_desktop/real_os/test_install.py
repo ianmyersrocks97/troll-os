@@ -249,6 +249,13 @@ class Write(unittest.TestCase):
         self.assertEqual(len(set(ids[len(rows) + 1:])), 2 * (len(rows) + 1), "no ID twice, on one drive or on two")
         self.assertFalse(set(ids[:len(rows) + 1]) & set(ids[len(rows) + 1:]), "and none from the image")
 
+    def test_the_owners_private_image_is_accepted(self):
+        """Only the release tool refuses it (test_release.Private)."""
+        c = self.case("troll-os-private", raw=self.raw[:3 * MIB] + b"PRIVATE-IMAGE" + self.raw[3 * MIB + 13:])
+        self.assertTrue(c["image"].endswith("troll-os-private.raw"))
+        self.assertIsNone(powershell([c])["troll-os-private"]["error"])
+        self.assertEqual(self.now("troll-os-private")[3 * MIB:3 * MIB + 13], b"PRIVATE-IMAGE")
+
     def test_exactly_big_enough(self):
         c = self.case("exact", looks=[[drive(Size=len(self.raw))]], before=lambda d: d[:len(self.raw)])
         self.assertIsNone(powershell([c])["exact"]["error"])
@@ -779,7 +786,9 @@ class Choice(unittest.TestCase):
         for env, want in ((slots(1, 0, 0, 0), ["0", "10"]), (slots(1, 0, 1, 0), ["0", "1", "10"]), (slots(1, 1, 1, 0), ["1", "0", "11"]),
                           (slots(1, 1, 1, 1), ["0", "1", "00"]), (slots(1, 1, 0, 0), ["0", "00"]), (slots(1, 1, 0, 1), ["0", "00"]),
                           (slots(0, 0, 1, 1), ["1", "00"]),   # A is being refilled and B was tried: never the half-written A
-                          (slots(0, 1, 1, 1), ["1", "00"]), (slots(0, 0, 0, 0), ["2", "3", "00"]), (slots(0, 1, 0, 1), ["2", "3", "00"]), ({}, ["2", "3", "00"]),
+                          (slots(0, 1, 1, 1), ["1", "00"]), (slots(0, 0, 0, 0), ["stop", "00"]), (slots(0, 1, 0, 1), ["stop", "00"]), ({}, ["stop", "00"]),
+                          # neither copy is good: whatever was asked for, nothing starts
+                          (dict(slots(0, 0, 0, 0), HX_NEXT="safe"), ["stop", "00"]), (dict(slots(0, 1, 0, 0), HX_NEXT="rescue"), ["stop", "00rescue"]),
                           (dict(slots(1, 0, 1, 0), HX_NEXT="safe"), ["2", "1", "00"]),        # asked for once: not a failed start
                           (dict(slots(1, 1, 1, 0), HX_NEXT="safe"), ["3", "0", "10"]),
                           (dict(slots(1, 0, 1, 0), HX_NEXT="rescue"), ["rescue", "1", "10"]),   # its own entry takes the count back
@@ -798,6 +807,15 @@ class Menu(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertRegex(cfg.read_text(), r'"\$default" = "0" -a "\$B_OK" = "1" \]; then set fallback=1')
         self.assertRegex(cfg.read_text(), r'"\$default" = "1" -a "\$A_OK" = "1" \]; then set fallback=0')
+
+    def test_with_no_good_copy_nothing_on_the_menu_starts_one(self):
+        text = (OVERLAY / "boot/grub/grub.cfg").read_text("utf8")
+        stop, rest = re.fullmatch(r'(?s).*\nif \[ "\$default" = "stop" \]; then\n(#.*?)\nelse\n(menuentry "Troll OS slot A".*)\nfi\n', text).groups()
+        self.assertEqual(len(re.findall("(?m)^menuentry ", stop)), 3)
+        self.assertNotRegex(stop, r"(?m)^\s*(linux|initrd|chainloader|configfile|source|boot)\b")
+        self.assertIn("USB drive", stop); self.assertIn("--id stop {", stop)
+        self.assertIn('if [ "$default" = "stop" ]; then set timeout=-1; fi', text)
+        self.assertEqual(len(re.findall("(?m)^menuentry ", rest)), len(re.findall("(?m)^menuentry ", text)) - 3, "every other line is behind the else")
 
     def test_the_kernel_is_told_this_drives_own_ids(self):
         text = (OVERLAY / "boot/grub/grub.cfg").read_text("utf8")

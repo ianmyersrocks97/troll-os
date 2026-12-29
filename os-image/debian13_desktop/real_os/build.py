@@ -31,13 +31,14 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 import disk_builder as disk
 import kvm_runner
+import licences
 import payload_packager
 import pins
 import senses_files
 from common import BUILDER8, RUNTIME, need, sha256_file
 
 WORK = disk.WORK if os.environ.get("HX_LOCAL_TOOLS") else pins.WORK
-RAW = WORK / "troll-os.raw"
+RAW, PRIVATE = WORK / "troll-os.raw", WORK / "troll-os-private.raw"   # the second is made by --owner and never leaves this PC
 ROOT_MIB, STATE_MIB = 30720, 20480
 MODULES = Path("/home/hexgenie/hx-focus19-compiler/run-p8qdzskn")
 
@@ -170,6 +171,8 @@ def build(proof, owner=False):
     rows = payload_packager.entries()
     rows.update(tree(HERE / "overlay"))
     rows.update(senses_files.rows())
+    rows.update({path: (text, "licences") for path, text in licences.rows(reranker is not None).items()})
+    shutil.copyfile(HERE / "licences.py", vol / "licences.py")
     if owner:
         from hand_lab.bundle import assets
         for path, data in assets(HERE.parents[2], Path(os.environ["HX_MEDIAPIPE"])).items():
@@ -203,20 +206,22 @@ def build(proof, owner=False):
         out.write(b"\0" * (-out.tell() % 512))
         out.write(disk.newc([("hx-init", 0o100755, (HERE / "builder.sh").read_bytes().replace(b"\r\n", b"\n"))]))
     shutil.rmtree(vol)
-    RAW.unlink(missing_ok=True)
-    with RAW.open("wb") as f:
+    raw = PRIVATE if owner else RAW
+    for old in (RAW, PRIVATE):
+        old.unlink(missing_ok=True)
+    with raw.open("wb") as f:
         f.truncate((2 * ROOT_MIB + STATE_MIB + 1040) * disk.MIB)
     serial = WORK / "build.log"
     rc, err, wall, log = disk.run_qemu(disk.qemu_base(serial, 8192) + [
         "-kernel", str(BUILDER8 / "vmlinuz"), "-initrd", str(initrd), "-append", "rdinit=/hx-init console=ttyS0,115200 panic=-1 loglevel=4",
-        "-drive", f"file={RAW},format=raw,if=virtio,cache=unsafe,discard=unmap",
+        "-drive", f"file={raw},format=raw,if=virtio,cache=unsafe,discard=unmap",
         "-drive", f"file={img},format=raw,if=virtio,readonly=on"], serial, 5400)
     img.unlink(); initrd.unlink()
     res = disk.marker(log, "HX_BUILD:")
     ok = bool(res and res["pass"] and not res["not_installed"] and rc == 0)
-    digest = sha256_file(RAW) if ok and not proof else None  # what the installer asks for
-    print(json.dumps(dict(ok=ok, proof=proof, owner=owner, source=source, sha256=digest, wall=wall, result=res, fail=disk.marker(log, "HX_BUILD_FAIL:"), err=err,
-                          disk_gb=round(RAW.stat().st_blocks * 512 / 1e9, 1))))
+    digest = sha256_file(raw) if ok and not proof else None  # what the installer asks for
+    print(json.dumps(dict(ok=ok, image=raw.name, proof=proof, owner=owner, source=source, sha256=digest, wall=wall, result=res, fail=disk.marker(log, "HX_BUILD_FAIL:"), err=err,
+                          disk_gb=round(raw.stat().st_blocks * 512 / 1e9, 1))))
     if not ok:
         print(log[-3000:])
     return 0 if ok else 1
@@ -451,10 +456,15 @@ def live_search(runs):
     return {"status": "PASS" if good else "FAIL", "facts": rows[0]}
 
 
+def made():
+    """The image of the last build. There is only one of the two."""
+    return PRIVATE if PRIVATE.is_file() else RAW
+
+
 def installed(size, image=None, work=None, name="target"):
     """The image as the Windows installer leaves it on a drive of this size. The partition table is made by the
     installer's own code; the rest is a layer over the image, because a full copy would not fit on D:."""
-    image, work = image or RAW, work or WORK
+    image, work = image or made(), work or WORK
     target, head, tail = work / f"{name}.qcow2", work / "head.bin", work / "tail.bin"
     with image.open("rb") as f:
         head.write_bytes(f.read(1 << 20))
@@ -931,7 +941,7 @@ def prove(what):
     fw = kvm_runner.firmware_files()
     other = windows_drive(); before = sha256_file(other)
     same = lambda: sha256_file(other) == before
-    size = RAW.stat().st_size if what == "boot" else 500 * 10**9
+    size = made().stat().st_size if what == "boot" else 500 * 10**9
     target = installed(size)
     try:
         if what == "usb":
