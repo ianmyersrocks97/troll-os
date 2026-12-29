@@ -133,22 +133,117 @@ class Real(unittest.TestCase):
     def test_nothing_readable_on_the_drive(self):
         blob = b"".join(p.read_bytes() for p in self.repo.rglob("*") if p.is_file())
         self.assertGreater(len(blob), 3 * MIB)
-        for word in (b"a private sentence", b"secret.txt", b"sam", backup.typed_key(self.paper).encode(), (self.b.own / "key").read_bytes()):
+        for word in (b"a private sentence", b"secret.txt", b"sam", backup.typed_key(self.paper).encode(), self.b.store("x").key.encode()):
             self.assertNotIn(word, blob if len(word) > 3 else b"")
-        self.assertEqual(stat.S_IMODE((self.b.own / "key").stat().st_mode), 0o600)
+        self.assertEqual([stat.S_IMODE(p.stat().st_mode) for p in self.b.own.glob("key*")], [0o600])
         self.assertEqual(stat.S_IMODE(self.b.own.stat().st_mode), 0o700)
         self.assertNotIn(self.paper, b"".join(p.read_bytes() for p in self.b.own.rglob("*") if p.is_file()).decode("latin1"))
         self.assertFalse((self.b.own / "staging").exists())
         self.assertEqual([p for p in (self.b.own / "work").iterdir() if p.is_file()], [], "a key was left lying about")
 
-    def test_a_new_recovery_key_ends_the_old_one(self):
-        repo = self.copy_of_repo("rekey")
-        b = self.b
-        paper = b.store(repo).new_recovery_key()
-        with self.assertRaisesRegex(backup.Trouble, "does not open"):
-            self.opened(repo=repo).snapshots()
-        self.assertEqual(len(self.opened(key=backup.typed_key(paper), repo=repo).snapshots()), len(self.opened().snapshots()))
-        self.assertTrue(b.store(repo).snapshots())
+    def opens(self, repo, paper):
+        try:
+            return bool(self.opened(key=backup.typed_key(paper), repo=repo).snapshots())
+        except backup.Trouble:
+            return False
+
+    def rekeyed(self, name, confirmed=True):
+        repo, own = self.copy_of_repo(name), self.root / (name + "-own")
+        shutil.copytree(self.b.own.parent, own, ignore=shutil.ignore_patterns("work"))
+        b = self.make(own, self.state)
+        if confirmed:
+            b.recovery(confirmed=True, waiting=False, new=None)
+        return b, repo
+
+    def test_the_old_recovery_key_works_until_the_new_one_is_typed_from_paper(self):
+        b, repo = self.rekeyed("rekey")
+        paper = b.new_key(repo)
+        self.assertTrue(self.opens(repo, self.paper) and self.opens(repo, paper))
+        self.assertEqual((b.recovery()["confirmed"], b.recovery()["waiting"]), (True, True))
+        for typed, why in (("", "whole key"), (paper[:-1], "whole key"), (backup.new_recovery_key(), "does not open"), (self.paper, "earlier key")):
+            with self.assertRaisesRegex(backup.Trouble, why):
+                b.confirm(repo, typed, new=True)
+        self.assertTrue(self.opens(repo, self.paper) and self.opens(repo, paper))
+        self.assertTrue(b.confirm(repo, paper.lower().replace("-", " "), new=True))
+        self.assertFalse(self.opens(repo, self.paper)); self.assertTrue(self.opens(repo, paper))
+        self.assertEqual((b.recovery()["confirmed"], b.recovery()["waiting"]), (True, False))
+        self.assertTrue(b.store(repo).snapshots(), "this PC's own key is not one of them")
+        lost = b.new_key(repo)                          # its answer never reached the person: the one on paper stays
+        self.assertFalse(b.confirm(repo, paper))
+        self.assertFalse(self.opens(repo, lost)); self.assertTrue(self.opens(repo, paper))
+        self.assertNotIn(paper, "".join(p.read_text("latin1") for p in b.own.rglob("*") if p.is_file()))
+
+    def test_a_cut_anywhere_while_the_key_changes(self):
+        """After every program run and every note. One key that is really on paper always works, and nothing is called done too early."""
+        def cut_after(n, fn):
+            left = [n]
+            def step(real):
+                def one(*a, **k):
+                    got = real(*a, **k)
+                    left[0] -= 1
+                    if not left[0]:
+                        raise Cut
+                    return got
+                return one
+            with mock.patch.object(backup.Store, "run", step(backup.Store.run)), mock.patch.object(safe, "save", step(safe.save)):
+                try:
+                    fn()
+                    return False
+                except Cut:
+                    return True
+        n, going = 0, True
+        while going:                                     # while it is made: the old one is on paper, the new one not yet
+            n += 1
+            b, repo = self.rekeyed(f"made{n}")
+            going = cut_after(n, lambda: b.new_key(repo))
+            self.assertTrue(self.opens(repo, self.paper), n)
+            self.assertEqual((b.recovery()["confirmed"], b.recovery()["waiting"]), (True, True), n)
+        self.assertGreater(n, 5)
+        n, going = 0, True
+        while going:                                     # while it is confirmed: the new one is on paper
+            n += 1
+            b, repo = self.rekeyed(f"typed{n}")
+            paper = b.new_key(repo)
+            going = cut_after(n, lambda: b.confirm(repo, paper, new=True))
+            self.assertTrue(self.opens(repo, paper), n)
+            if not b.recovery()["waiting"]:
+                self.assertFalse(self.opens(repo, self.paper), "called done, but the old key still works")
+            b.confirm(repo, paper, new=True) if going else None
+            self.assertFalse(self.opens(repo, self.paper)); self.assertFalse(b.recovery()["waiting"])
+        self.assertGreater(n, 4)
+
+    def test_a_cut_while_moving_to_another_drive_leaves_the_old_backup_whole(self):
+        for n in range(1, 4):
+            b, repo = self.rekeyed(f"moving{n}")
+            before, drive = b.config(), self.root / f"other{n}"
+            drive.mkdir()
+            real, left = safe.troll_owner.write, [n]
+            def write(path, text):
+                if path.parent == b.own:
+                    left[0] -= 1
+                    if not left[0]:
+                        raise Cut
+                real(path, text)
+            with mock.patch.object(safe.troll_owner, "write", write), contextlib.suppress(Cut):
+                b.create(str(drive), {"uuid": "y", "folder": "", "drive": "Other"})
+            if n < 3:
+                self.assertEqual(b.config(), before)
+                self.assertTrue(b.store(repo).snapshots())
+            else:
+                self.assertEqual((b.config()["uuid"], b.recovery()["confirmed"]), ("y", False))
+                b.store(drive / backup.FOLDER).run("cat", "config")
+                self.assertEqual(len(list(b.own.glob("key*"))), 1)
+
+    def test_no_backup_before_a_key_is_confirmed(self):
+        b, repo = self.rekeyed("early", confirmed=False)
+        jobs, out = [], io.StringIO()
+        with mock.patch.multiple(backup, Backup=lambda: b, private_mounts=lambda: None), mock.patch.object(b, "attempt", lambda j: jobs.append(j) or True), \
+             mock.patch.multiple(safe, NOTICES=self.root / "notices", busy=lambda: None), mock.patch.object(b, "due", lambda: ["backup"]), contextlib.redirect_stdout(out):
+            self.assertEqual((backup.main(["due"]), backup.main(["now"]), jobs), (0, 1, []))
+            self.assertIn("Confirm your recovery key", (self.root / "notices/backup.json").read_text())
+            b.confirm(repo, self.paper)
+            self.assertEqual((backup.main(["due"]), backup.main(["now"]), jobs), (0, 0, [["backup"]] * 2))
+        self.assertIn("on paper", out.getvalue())
 
     def test_damage_is_found_and_never_restored(self):
         repo = self.copy_of_repo("damaged")
@@ -281,6 +376,128 @@ def full_drives(root):
         assert "enough free space" in str(exc), exc
     assert sorted(p.name for p in (tiny / "s").iterdir()) == ["hexgenie", "home", "system"]
     print("full-drives: ok")
+
+
+class Cut(Exception):
+    """The power goes."""
+
+
+class Interrupted(unittest.TestCase):
+    """A restore that is cut after any rename, on the way in and on the way back. No restic needed: the copy is made by hand."""
+    def setUp(self):
+        t = tempfile.TemporaryDirectory(prefix="hx-lane-s-", dir=HOME); self.addCleanup(t.cleanup)
+        self.dir = Path(t.name)
+
+    def ready(self, name):
+        """A storage with the old files."""
+        state = self.dir / name
+        storage(state, fill=False)
+        for p in backup.PARTS:
+            (state / p / "who").write_text("old " + p)
+        return state
+
+    class Store:
+        """restic's side of it: the files of the backup, one named after each part."""
+        def snapshots(self):
+            return [{"id": "1", "short_id": "1", "time": "2027", "paths": ["/state/home", "/own/backup/staging"]}]
+
+        def rows(self, *a):
+            return [{"total_size": 1}]
+
+        def run(self, *a, **k):
+            to = Path(a[a.index("--target") + 1])
+            to.mkdir()
+            for p in backup.PARTS if to.name == "all" else ():
+                (to / p).mkdir(parents=True); (to / p / "who").write_text("new " + p)
+
+    def who(self, state):
+        return {(state / p / "who").read_text().split()[0] for p in backup.PARTS}
+
+    def cut_after(self, n, fn):
+        """fn(), with the power gone right after the n-th rename. False: it was over before that."""
+        real, left = os.rename, [n]
+        def rename(a, b):
+            real(a, b)
+            left[0] -= 1
+            if not left[0]:
+                raise Cut
+        with mock.patch.object(backup.os, "rename", rename):
+            try:
+                fn()
+            except Cut:
+                return True
+        return False
+
+    def start(self, state):
+        return lambda: backup.restore(self.Store(), str(state), replace=True, spare=0, say=lambda *_: None)
+
+    def test_a_cut_after_every_rename_can_be_finished_or_undone(self):
+        for undo, want in ((False, "new"), (True, "old")):
+            n = 0
+            while True:
+                n += 1
+                state = self.ready(f"{want}{n}")
+                was_cut = self.cut_after(n, self.start(state))
+                self.assertEqual((state / "restore.json").exists(), was_cut, f"cut after rename {n}: nothing says so")
+                if not was_cut:
+                    break
+                again = 0
+                while True:                              # and the finishing is cut too, at each of its own renames
+                    again += 1
+                    if not self.cut_after(1, lambda: backup.finish_restore(str(state), undo)):
+                        break
+                    self.assertIsNotNone(backup.pending(state))
+                self.assertEqual(self.who(state), {want}, (n, again))
+                self.assertIsNone(backup.pending(state))
+                self.assertFalse((state / "restore.part").exists())
+                self.assertEqual([list((state / "system" / d / "work").iterdir()) for d in ("etc", "var")], [[], []])
+                kept = {p.read_text().split()[0] for p in state.glob("before-restore-*/**/who")}
+                self.assertEqual(kept, {"old"} if want == "new" else set(), "what was there is never deleted")
+            self.assertEqual(n, 2 * len(backup.PARTS) + 1)
+
+    def test_changing_ones_mind_half_way(self):
+        for n in range(1, 9):
+            state = self.ready(f"mind{n}")
+            self.assertTrue(self.cut_after(n, self.start(state)))
+            self.cut_after(1, lambda: backup.finish_restore(str(state), True))
+            self.cut_after(1, lambda: backup.finish_restore(str(state), False))
+            backup.finish_restore(str(state), True)
+            self.assertEqual(self.who(state), {"old"})
+
+    def test_an_empty_folder_a_start_made_in_between_is_kept_apart(self):
+        state = self.ready("between")
+        self.cut_after(1, self.start(state))
+        (state / "home").mkdir(); (state / "home/who").write_text("third")
+        backup.finish_restore(str(state))
+        self.assertEqual(self.who(state), {"new"})
+        self.assertEqual(sorted(p.read_text().split()[0] for p in state.glob("before-restore-*/**/who")), ["old"] * 4 + ["third"])
+
+    def test_the_note_is_on_the_drive_before_the_first_rename_and_goes_last(self):
+        state, order = self.ready("order"), []
+        (state / "system/etc/upper/machine-id").unlink()
+        for name in ("fsync", "rename", "replace", "unlink", "sync"):
+            real = getattr(os, name)
+            def watch(*a, real=real, name=name, **k):
+                order.append((name, "restore.json" in str(a), (state / "restore.json").exists()))
+                return real(*a, **k)
+            p = mock.patch.object(backup.os, name, watch); p.start(); self.addCleanup(p.stop)
+        self.start(state)()
+        first = next(i for i, r in enumerate(order) if r[0] == "rename")
+        self.assertIn(("replace", True, False), order[:first])
+        self.assertEqual(order[first - 1][0], "fsync")
+        self.assertTrue(any(r[0] == "sync" for r in order[:order.index(("replace", True, False))]), "the restored files are on the drive before the note")
+        self.assertTrue(all(r[2] for r in order if r[0] == "rename"))
+
+    def test_nothing_else_starts_while_one_is_waiting(self):
+        state = self.ready("waiting")
+        self.cut_after(3, self.start(state))
+        with self.assertRaisesRegex(backup.Trouble, "cut short"):
+            backup.restore(None, str(state), replace=True)
+        for bad in ("[]", '{"aside": "../../etc"}', '{"aside": "home"}', ""):
+            (state / backup.JOURNAL).write_text(bad)
+            with self.assertRaisesRegex(backup.Trouble, "damaged"):
+                backup.finish_restore(str(state))
+        self.assertIsNone(backup.pending(self.dir))
 
 
 class Databases(unittest.TestCase):

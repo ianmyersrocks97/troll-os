@@ -39,9 +39,10 @@ slot=$(sed -n 's/.*rauc\.slot=\([AB]\).*/\1/p' /proc/cmdline)
 
 # GRUB counts a start that never finished as a broken copy. Waiting for a person is not a fault, so the count is taken
 # back while a question is on the screen (0) and set again afterwards (1). Written in place, the way GRUB does it.
-attempt() {
-  [ -n "$slot" ] && open_boot || return 0
-  cp "$boot/grub/grubenv" /run/grubenv && "$tools/grub-editenv" /run/grubenv set "${slot}_TRY=$1" \
+attempt() { [ -z "$slot" ] || remember "${slot}_TRY=$1"; }
+remember() {
+  open_boot || return 0
+  cp "$boot/grub/grubenv" /run/grubenv && "$tools/grub-editenv" /run/grubenv set "$@" \
     && dd if=/run/grubenv of="$boot/grub/grubenv" conv=notrunc,fsync 2>/dev/null
   umount "$boot"
 }
@@ -170,6 +171,29 @@ fi
 
 if ! mount -t ext4 -o rw,nodev,nosuid "$files" "$s"; then
   panic "Troll OS could not open its storage. Your files were not changed. Restart, or choose the other copy at startup."
+fi
+
+# troll-backup.py was exchanging the folders when the power went: some are the old ones and some are from the backup. A normal
+# start would make new, empty ones in between. Only the rescue screen goes on from here.
+if [ -e "$s/restore.json" ] || [ -L "$s/restore.json" ]; then
+  umount "$s"
+  [ "$files" = "$dev" ] || cryptsetup close troll-state || true
+  remember "HX_NEXT=rescue" ${slot:+"${slot}_TRY=0"}
+  mark restore_waiting
+  cat <<'TEXT'
+
+  PUTTING YOUR BACKUP BACK WAS CUT SHORT
+
+  Nothing is lost. The rescue screen can finish it, or put everything back as it was before.
+  Troll OS does not start normally until one of the two is done.
+
+  In the rescue screen choose  Put a backup back .  If it does not open by itself, choose  Rescue  in the start menu.
+
+TEXT
+  printf 'Press Enter to open the rescue screen. It opens by itself after a minute. '; read -r -t 60 _ || true
+  sync
+  reboot -f
+  panic "Restart the PC and choose Rescue in the start menu."
 fi
 for d in etc var; do
   mkdir -p "$s/system/$d/upper" "$s/system/$d/work"

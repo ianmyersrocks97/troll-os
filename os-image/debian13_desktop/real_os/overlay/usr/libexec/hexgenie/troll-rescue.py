@@ -246,6 +246,8 @@ def copy_off(system):
     if not target:
         return
     with files(storage(system)) as at, backup.mounted(target["uuid"], backup.RUN + "/drive"):
+        if backup.pending(at):
+            raise Trouble("Putting a backup back was cut short, so your files are in two places. Choose  Put a backup back  first.")
         home = at / "home"
         size = sum(os.lstat(os.path.join(b, f)).st_size for b, _, fs in os.walk(home) for f in fs)
         place = Path(backup.RUN, "drive")
@@ -259,7 +261,24 @@ def copy_off(system):
     print(f"\n{count} files are now in the folder  {to.name} ." + (f" {len(bad)} could not be read. Their names are in  NOT COPIED.txt ." if bad else ""))
 
 
+def settle(at):
+    """A restore that was cut short: on, or back. True when there was one."""
+    if not backup.pending(at):
+        return False
+    print("\nPutting a backup back was cut short here. Nothing is lost.")
+    n = choose(["Finish it: the files from the backup take their place", "Undo it: everything as it was before"], "What do you want?")
+    if n is None:
+        print("Nothing was changed. Troll OS does not start normally until one of the two is done.")
+    else:
+        backup.finish_restore(str(at), undo=n == 1)
+        print("Done. Everything is as it was before the restore." if n else "Done. Everything from the backup is back.", "Restart the PC.")
+    return True
+
+
 def bring_back(system):
+    with files(storage(system), write=True) as at:
+        if settle(at):
+            return
     source = other_drive("On which drive is the backup?")
     if not source:
         return

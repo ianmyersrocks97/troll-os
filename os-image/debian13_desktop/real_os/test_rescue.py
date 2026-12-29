@@ -282,6 +282,27 @@ class Rescue(Folder):
         self.assertEqual({(dst / "sam/a_b").read_text(), (dst / "sam/a_b (2)").read_text()}, {"one", "two"})
         self.assertEqual((dst / "sam/Grüße.txt").read_bytes(), (src / "sam/Grüße.txt").read_bytes())
 
+    def test_a_restore_that_was_cut_short_is_finished_or_undone_first(self):
+        backup = rescue.backup
+        for typed, want in (("1", "new"), ("2", "old")):
+            at = self.dir / want
+            for p in backup.PARTS:
+                (at / p).mkdir(parents=True); (at / p / "who").write_text("new" if p != "hexgenie" else "old")
+                there = "before-restore-20270101-000000" if p != "hexgenie" else "restore.part/all"
+                (at / there / p).mkdir(parents=True); (at / there / p / "who").write_text("old" if p != "hexgenie" else "new")
+            (at / backup.JOURNAL).write_text('{"aside": "before-restore-20270101-000000"}')
+            @contextlib.contextmanager
+            def files(dev, write=False):
+                yield at
+            self.patch(rescue, files=files, storage=lambda system, ask=None: "/dev/x", other_drive=lambda *a: self.fail("asked for a drive first"))
+            words = iter(["0", typed])
+            with contextlib.redirect_stdout(io.StringIO()), mock.patch("builtins.input", lambda q="": next(words)):
+                rescue.bring_back({})
+                self.assertTrue((at / backup.JOURNAL).exists())
+                rescue.bring_back({})
+            self.assertEqual({(at / p / "who").read_text() for p in backup.PARTS}, {want})
+            self.assertFalse((at / backup.JOURNAL).exists())
+
     def test_a_full_drive_says_so(self):
         (self.dir / "a").mkdir(); (self.dir / "a/f").write_text("x"); (self.dir / "b").mkdir()
         def full(a, b):

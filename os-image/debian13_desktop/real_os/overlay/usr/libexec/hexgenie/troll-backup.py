@@ -5,7 +5,9 @@
   troll-backup.py now       back up now
   troll-backup.py drives    which drives could be used, as JSON
   troll-backup.py setup UUID [FOLDER --yes-windows]    make the backup there. Prints the recovery key, once
-  troll-backup.py newkey    a new recovery key; the old one stops working
+  troll-backup.py newkey    one more recovery key. The old one works until the new one is confirmed
+  troll-backup.py confirm [--new]    a recovery key somebody typed from paper, on standard input: it stays, all others end.
+                            No backup is made before the first one is confirmed. --new: only the newest key counts
 The way back to an empty new installation is in troll-rescue.py, which uses restore() below.
 
 restic does the storing. Its data is always encrypted. This PC opens it with a key of its own (backup/key, root only), and
@@ -220,16 +222,19 @@ class Store:
         """Newest first."""
         return sorted(self.rows("--no-lock", "snapshots", "--tag", "troll"), key=lambda r: r["time"], reverse=True)
 
+    def paper_keys(self):
+        """{id: True for the one that is open now}"""
+        return {r["id"]: r.get("current") is True for r in self.rows("--no-lock", "key", "list") if r.get("userName") == "recovery"}
+
     def new_recovery_key(self):
-        """A key for paper. It is tried before any older one stops working, and it is kept nowhere."""
-        paper = new_recovery_key()
-        old = [r["id"] for r in self.rows("key", "list") if r.get("userName") == "recovery"]
+        """(a key for paper, its id). It is tried here, it is kept nowhere, and every older one goes on working."""
+        paper, old = new_recovery_key(), self.paper_keys()
         with self.secret(typed_key(paper)) as f:
             self.run("key", "add", "--new-password-file", f, "--user", "recovery", "--host", "troll")
-        Store(self.repo, typed_key(paper), self.work, self.restic).run("cat", "config")
-        for key in old:
-            self.run("key", "remove", key)
-        return paper
+        new = self.paper_keys().keys() - old.keys()
+        if len(new) != 1 or list(new) != [i for i, now in Store(self.repo, typed_key(paper), self.work, self.restic).paper_keys().items() if now]:
+            raise Trouble("The new recovery key could not be checked. Nothing else was changed.")
+        return paper, *new
 
 
 # ---- databases in use ----------------------------------------------------------------------------------------------
@@ -324,9 +329,43 @@ class Backup:
     def config(self):
         return safe.load(self.own / "config.json")
 
+    def recovery(self, **new):
+        """What is known about the key on paper. confirmed: somebody typed one from paper. waiting: a newer one was asked for
+        and that is not finished. new: its id, once it exists."""
+        config = self.config()
+        row = {"confirmed": False, "waiting": True, "new": None, **(config.get("recovery") or {}), **new}
+        if new:
+            safe.save(self.own / "config.json", {**config, "recovery": row}, 0o600)
+        return row
+
+    def new_key(self, repo):
+        self.recovery(waiting=True, new=None)             # first the note, so a cut from here on is never called finished
+        paper, new = self.store(repo).new_recovery_key()
+        self.recovery(new=new)
+        return paper
+
+    def confirm(self, repo, typed, new=False):
+        """The key from paper stays and all others end, in this order: tried, written down, and only then the others.
+        True: it is the newest one."""
+        key = typed_key(typed)
+        if len(key) != 30:
+            raise Trouble("That is not the whole key. It has 30 letters and numbers.")
+        keys, was = Store(repo, key, self.own / "work", self.restic).paper_keys(), self.recovery()
+        mine = next((i for i, now in keys.items() if now), None)
+        if mine is None:
+            raise Trouble("That is not a recovery key.")
+        if new and was["waiting"] and mine != was["new"]:
+            raise Trouble("That is an earlier key, not the new one. Both still work. Type the new one.")
+        self.recovery(confirmed=True, waiting=True, new=mine)
+        store = self.store(repo)
+        for other in keys.keys() - {mine}:
+            store.run("key", "remove", other)
+        self.recovery(waiting=False, new=None)
+        return was["new"] in (None, mine)
+
     def store(self, repo):
         try:
-            return Store(repo, (self.own / "key").read_text().strip(), self.own / "work", self.restic)
+            return Store(repo, (self.own / self.config().get("key", "key")).read_text().strip(), self.own / "work", self.restic)
         except OSError:
             raise Trouble("Backups are not set up yet.") from None
 
@@ -340,9 +379,15 @@ class Backup:
         os.mkdir(repo, 0o700)
         store = Store(repo, secrets.token_hex(32), self.own / "work", self.restic)
         store.run("init")
-        paper = store.new_recovery_key()
-        safe.troll_owner.write(self.own / "key", store.key); os.chmod(self.own / "key", 0o600)
-        safe.save(self.own / "config.json", {**config, "name": os.path.join(config.get("folder", ""), name)}, 0o600)
+        paper, new = store.new_recovery_key()
+        # The key for the new place gets a name of its own, so a cut leaves either all of the old backup or all of the new one.
+        key = "key-" + secrets.token_hex(4)
+        safe.troll_owner.write(self.own / key, store.key); os.chmod(self.own / key, 0o600)
+        safe.save(self.own / "config.json", {**config, "name": os.path.join(config.get("folder", ""), name), "key": key,
+                                             "recovery": {"confirmed": False, "waiting": True, "new": new}}, 0o600)
+        for old in self.own.glob("key*"):
+            if old.name != key:
+                old.unlink()
         self.status(set_up=True, drive=config.get("drive", ""), last_good=None, last_try=None, result=None, last_test=None, test=None, pruned=None)
         return paper
 
@@ -483,9 +528,83 @@ def in_use(state):
     return any(files for _, _, files in os.walk(os.path.join(state, "home")))
 
 
+JOURNAL = "restore.json"                       # in the storage while its folders are being exchanged. The start-up looks for it
+
+
+def pending(state):
+    """The note of a restore that was cut short, or None."""
+    path = os.path.join(state, JOURNAL)
+    if not os.path.lexists(path):
+        return None
+    row = safe.load(path)
+    if not re.fullmatch(r"before-restore-[0-9-]+\+*", str(row.get("aside"))):
+        raise Trouble("A restore was cut short and its note is damaged. Nothing was changed. The files are still in the storage; ask for help.")
+    return row
+
+
+def move(a, b):
+    """One rename, on the drive when this returns."""
+    os.makedirs(os.path.dirname(b), 0o700, exist_ok=True)
+    os.rename(a, b)
+    for d in {os.path.dirname(a), os.path.dirname(b)}:
+        fd = os.open(d, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
+def finish_restore(state, undo=False):
+    """Go on with a restore that was cut short, or put everything back as it was. Which folders are where says how far it
+    got, so either way can be cut and done again as often as it takes. None: nothing was waiting."""
+    row = pending(state)
+    if row is None:
+        return None
+    aside, part = os.path.join(state, row["aside"]), os.path.join(state, "restore.part")
+    there = os.path.lexists
+    for p in PARTS:
+        here, old, new = os.path.join(state, p), os.path.join(aside, p), os.path.join(part, "all", p)
+        if there(here) and there(old) and there(new):         # made by something else in between: kept, but not in the way
+            n = next(n for n in range(1, 1000) if not there(os.path.join(aside, f"between-{n}", p)))
+            move(here, os.path.join(aside, f"between-{n}", p))
+        if undo:
+            if there(old):
+                if there(here):
+                    move(here, new)
+                move(old, here)
+        elif there(new):
+            if there(here):
+                move(here, old)
+            move(new, here)
+        if not there(here):
+            raise Trouble("A part of the storage is missing. Nothing was deleted. Ask for help before you change anything.")
+    for d in ("etc", "var"):                                                 # the layer's scratch folder belongs to the old layer
+        shutil.rmtree(os.path.join(state, "system", d, "work"), ignore_errors=True)
+        os.makedirs(os.path.join(state, "system", d, "work"))
+    if undo:
+        for base, _, _ in os.walk(aside, topdown=False):
+            with contextlib.suppress(OSError):
+                os.rmdir(base)                                               # only the empty ones
+    os.sync()
+    os.unlink(os.path.join(state, JOURNAL))
+    os.sync()
+    shutil.rmtree(part, ignore_errors=True)
+    return row
+
+
+def put_in_place(state, aside):
+    """The restored copy in restore.part becomes the storage, and what is there now goes to aside. From the note on, a normal
+    start waits (initramfs, hexgenie-state) and the rescue screen can finish this or undo it."""
+    os.sync()                                                                # the copy itself, before the note that relies on it
+    safe.save(os.path.join(state, JOURNAL), {"aside": os.path.basename(aside)}, 0o600)
+    finish_restore(state)
+
+
 def restore(store, state, snap=None, replace=False, spare=SPARE, say=print, watch=None):
     """The newest backup (or snap) into the storage of an installation that is not running. What was there is moved aside,
-    never deleted. Until the last step the storage is as it was, so an interrupted restore is simply started again."""
+    never deleted. Until put_in_place() the storage is as it was, so a restore cut before that is simply started again."""
+    if pending(state):
+        raise Trouble("An earlier restore was cut short. Finish it or undo it first.")
     if not all(os.path.isdir(os.path.join(state, p)) for p in PARTS):
         raise Trouble("Troll OS has to be started once on this PC before a backup can be put back. Start it, answer the storage "
                       "question, switch it off again, and come back here.")
@@ -519,20 +638,13 @@ def restore(store, state, snap=None, replace=False, spare=SPARE, say=print, watc
     except BaseException:
         shutil.rmtree(part, ignore_errors=True)
         raise
-    os.sync()
     aside = os.path.join(state, time.strftime("before-restore-%Y%m%d-%H%M%S"))
+    while os.path.lexists(aside):
+        aside += "+"
     mine = os.path.join(state, "system/etc/upper/machine-id")
     if os.path.isfile(mine) and not os.path.islink(mine):
         shutil.copy2(mine, os.path.join(whole, "system/etc/upper/machine-id"))   # this PC stays this PC
-    for p in PARTS:
-        old, new = os.path.join(state, p), os.path.join(whole, p)
-        os.makedirs(os.path.dirname(os.path.join(aside, p)), 0o700, exist_ok=True)
-        os.rename(old, os.path.join(aside, p)); os.rename(new, old)
-    for d in ("etc", "var"):                                                 # the layer's scratch folder belongs to the old layer
-        shutil.rmtree(os.path.join(state, "system", d, "work"), ignore_errors=True)
-        os.makedirs(os.path.join(state, "system", d, "work"))
-    shutil.rmtree(part, ignore_errors=True)
-    os.sync()
+    put_in_place(state, aside)
     return {"from": row["time"], "aside": aside}
 
 
@@ -572,6 +684,11 @@ def main(argv):
         if word in ("due", "now"):
             if not b.config():
                 raise Trouble("Backups are not set up yet.")
+            if not b.recovery()["confirmed"]:
+                if word == "due":
+                    safe.notice("backup", "Backups wait for you", "Nothing is backed up yet. Confirm your recovery key in Trollie, under Safety.")
+                    return 0
+                raise Trouble("First confirm that you have the recovery key on paper.")
             asked = b.own / "now"                              # the person pressed the button (troll-safety.py)
             if word == "due" and asked.exists():
                 asked.unlink()
@@ -586,10 +703,13 @@ def main(argv):
             row = {"drives": drives(lsblk(), has_windows)}
         elif word == "setup" and len(argv) > 1:
             row = {"recovery_key": pick(argv[1], argv[2] if len(argv) > 2 else "", "--yes-windows" in argv[3:])}
-        elif word == "newkey":
-            config = b.config()
+        elif word in ("newkey", "confirm"):
+            typed, config = sys.stdin.readline(200) if word == "confirm" else "", b.config()
             with mounted(config.get("uuid", ""), RUN + "/drive"):
-                row = {"recovery_key": b.store(os.path.join(RUN, "drive", config["name"])).new_recovery_key()}
+                repo = os.path.join(RUN, "drive", config["name"])
+                row = {"recovery_key": b.new_key(repo)} if word == "newkey" else {"newest": b.confirm(repo, typed, "--new" in argv)}
+            if word == "confirm":
+                safe.notice("backup")
         else:
             print(__doc__)
             return 2

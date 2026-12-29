@@ -362,7 +362,7 @@ class FirstStart(unittest.TestCase):
               *" {r}/root/state") [ "$(dd if="$5" bs=1 skip=1080 count=2 2>/dev/null | od -An -tx1 | tr -d " ")" = 53ef ];; esac''',
             "umount": log + f'rm {r}/run/troll-boot; mkdir {r}/run/troll-boot; grep -a A_TRY {r}/boot-disk/grub/grubenv >> {r}/calls',
             "blkid": f'[ "$*" = "-o device -t PARTUUID=0a-1" ] && cat {r}/twins', "udevadm": "exit 0",
-            "modprobe": "exit 0", "sync": "exit 0", "poweroff": log + "kill -9 $PPID",
+            "modprobe": "exit 0", "sync": "exit 0", "poweroff": log + "kill -9 $PPID", "reboot": log + "kill -9 $PPID",
             "cryptsetup": log + f'''case "$1" in
               luksFormat) exec {TOOLS}/run-debian cryptsetup --pbkdf pbkdf2 --pbkdf-force-iterations 1000 "$@";;
               open) {TOOLS}/run-debian cryptsetup open --test-passphrase --type luks2 --key-file=- "$5" || exit $?
@@ -485,6 +485,23 @@ class FirstStart(unittest.TestCase):
             p = self.run_it("2")
             self.assertIn("PANIC: Two drives in this PC are exact copies", p.stdout)
             self.assertEqual((self.marks, "mount" in self.calls), ([], False))
+
+    def test_a_restore_that_was_cut_short_holds_a_normal_start(self):
+        self.assertEqual(self.run_it("2").returncode, 0)
+        env = lambda: self.tool("grub-editenv", self.r / "boot-disk/grub/grubenv", "list")
+        self.assertNotIn("rescue", env())
+        for name in ("home", "hexgenie", "system"):
+            shutil.rmtree(self.r / "root/state" / name)               # just what the cut left
+        (self.r / "root/state/restore.json").write_text("{}")
+        p = self.run_it("")
+        self.assertIn("WAS CUT SHORT", p.stdout)
+        self.assertEqual(self.marks, ["restore_waiting"])
+        self.assertIn("reboot -f", self.calls)
+        self.assertIn("HX_NEXT=rescue\n", env()); self.assertIn("A_TRY=0\n", env())
+        self.assertEqual([x.name for x in (self.r / "root/state").iterdir()], ["restore.json"], "no empty folders were made in between")
+        self.assertNotIn("mount -o bind", self.calls)
+        (self.r / "root/state/restore.json").unlink()
+        self.assertEqual((self.run_it().returncode, self.marks), (0, []))
 
     def test_flag_goes_before_first_use(self):
         self.run_it("2")
@@ -765,6 +782,7 @@ class Choice(unittest.TestCase):
                           (slots(0, 1, 1, 1), ["1", "00"]), (slots(0, 0, 0, 0), ["2", "3", "00"]), (slots(0, 1, 0, 1), ["2", "3", "00"]), ({}, ["2", "3", "00"]),
                           (dict(slots(1, 0, 1, 0), HX_NEXT="safe"), ["2", "1", "00"]),        # asked for once: not a failed start
                           (dict(slots(1, 1, 1, 0), HX_NEXT="safe"), ["3", "0", "10"]),
+                          (dict(slots(1, 0, 1, 0), HX_NEXT="rescue"), ["rescue", "1", "10"]),   # its own entry takes the count back
                           (dict(slots(1, 0, 1, 0), HX_GFX_A="basic"), ["0", "1", "10basic"]),
                           # the last start of the only copy: with a picture, and hanging before there was one
                           (dict(slots(1, 1, 0, 0), HX_DRAWN=1), ["0", "00"]), (dict(slots(1, 1, 0, 0), HX_DRAWN=0), ["0", "00basicbasic"]),
@@ -788,6 +806,7 @@ class Menu(unittest.TestCase):
         self.assertEqual(sum("$HX_BASIC" in row for row in linux), 2)
         rescue = re.findall(r"(?m)^        linux .*troll\.rescue systemd\.unit=troll-rescue\.target$", text)
         self.assertEqual(len(rescue), 2)
+        self.assertEqual(len(re.findall(r"(?m)^menuentry .* --id rescue \{$", text)), 1)
         linux += rescue
         for row in linux:
             slot, hx = ("A", "3 root=PARTUUID=$hxa ") if "rauc.slot=A" in row else ("B", "4 root=PARTUUID=$hxb ")
