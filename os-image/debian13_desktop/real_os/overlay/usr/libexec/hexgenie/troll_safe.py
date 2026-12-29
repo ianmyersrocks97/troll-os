@@ -43,7 +43,7 @@ def run(*argv, timeout=20, stop=None, **kw):
     """(exit code, what it printed). A tool that is missing or hangs is a failure like any other, never an exception. stop(): it is
     asked twice a second, and a yes ends the tool."""
     if stop:
-        return _run_until(stop, [str(a) for a in argv], time.monotonic() + timeout, kw.pop("input", None))
+        return _run_until(stop, [str(a) for a in argv], time.monotonic() + timeout, **kw)
     try:
         p = subprocess.run([str(a) for a in argv], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
                            timeout=timeout, **({"stdin": subprocess.DEVNULL} if "input" not in kw else {}), **kw)
@@ -54,9 +54,10 @@ def run(*argv, timeout=20, stop=None, **kw):
         return 127, type(exc).__name__
 
 
-def _run_until(stop, argv, end, said):
+def _run_until(stop, argv, end, input=None, stdin=subprocess.DEVNULL):
+    said = input
     try:
-        p = subprocess.Popen(argv, stdin=subprocess.DEVNULL if said is None else subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        p = subprocess.Popen(argv, stdin=stdin if said is None else subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                              text=True, errors="replace")
     except OSError as exc:
         return 127, type(exc).__name__

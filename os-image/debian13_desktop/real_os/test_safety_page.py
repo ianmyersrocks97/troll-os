@@ -194,13 +194,23 @@ class Service(unittest.TestCase):
         t = tempfile.TemporaryDirectory(prefix="hx-lane-s-"); self.addCleanup(t.cleanup)
         self.dir = Path(t.name)
         self.calls = []
-        for thing, new in ((safe, {"STATE": self.dir, "stopped": lambda: False, "LOCKS": self.dir / "locks", "run": lambda *a, **k: self.calls.append([str(x) for x in a]) or (0, "")}),
+        for thing, new in ((safe, {"STATE": self.dir, "stopped": lambda: False, "LOCKS": self.dir / "locks", "run": lambda *a, **k: self.calls.append(self.bare(a)) or (0, ""), "ask_stop": lambda word: {"id": "n1"}}),
                            (door, {"NOW": self.dir / "backup/now"}), (os, {"fsync": lambda fd: None})):
             p = mock.patch.multiple(thing, **new); p.start(); self.addCleanup(p.stop)
         (self.dir / "backup").mkdir()
         self.peer = MagicMock(uid=os.getuid())
         self.peer.is_owner_here.return_value = True
         self.peer.password.return_value = True
+
+    def bare(self, argv):
+        """What runs in the slice, without the program around it."""
+        argv = [str(x) for x in argv]
+        if argv[0] != door.RUN:
+            self.assertNotIn(Path(argv[0]).name, ("troll-backup.py", "troll-update.py", "troll-help.py"), "outside the slice")
+            return argv
+        self.assertEqual(argv[argv.index("--slice") + 1], "troll-ai.slice"); self.assertIn("--wait", argv)
+        at = argv.index("work"); self.assertEqual((argv[at - 1], argv[at + 1]), (door.SELF, "n1"))
+        return argv[at + 2:]
 
     def say(self, **row):
         return door.answer(self.peer, json.dumps(row).encode())
@@ -237,7 +247,7 @@ class Service(unittest.TestCase):
             self.assertIn("proper choice", self.say(do="backup-written", key="x")["why"], "an answer to no question")
         self.assertFalse(door.NOW.exists() or start in self.calls)
         def confirm(*a, **k):
-            self.calls.append([str(x) for x in a] + [k.get("input")])
+            self.calls.append(self.bare(a) + [k.get("input")])
             config.write_text('{"recovery": {"confirmed": true, "waiting": false}}')
             return 0, '{"ok": true, "name": "Key 1, d", "removing": false}'
         with mock.patch.object(safe, "run", confirm):

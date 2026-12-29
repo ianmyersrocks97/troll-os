@@ -989,8 +989,110 @@ class DeadDrive(unittest.TestCase):
             self.assertLess(time.monotonic() - begun, 5)
             self.assertEqual(safe.run("sh", "-c", "cat; sleep 1; echo b; exit 3", input="a\n", stop=lambda: False), (3, "a\nb"))
         door = safe.part("troll-safety")
-        with mock.patch.object(safe, "stopped", lambda: True), mock.patch.object(safe, "run", side_effect=AssertionError), self.assertRaisesRegex(door.No, "STOP is on"):
-            door.tool("troll-backup", "newkey")
+        for on, asked, why in ((True, ["n"], "STOP is on"), (False, [None], "does not answer"), (False, [], "does not answer")):
+            for word in ("newkey", "drives"):                             # looking at a drive opens it, and that can write to it
+                with mock.patch.object(safe, "stopped", lambda: on), mock.patch.object(door, "ASKED", asked), mock.patch.object(safe, "run", side_effect=AssertionError), self.assertRaisesRegex(door.No, why):
+                    door.tool("troll-backup", word)
+
+
+class InTheSlice(StopFolder):
+    """What the Safety page starts, with real control groups and the systemd of the account that runs this test. The STOP service is the
+    real one, on a real socket. Only the folders, the names and the slow part of a check are the test's own."""
+    CHECK = """import importlib.util, os, sys, time
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("update", {tool!r}); it = importlib.util.module_from_spec(spec); spec.loader.exec_module(it)
+home = Path({home!r}); it.HOME, it.CONF, it.safe.LOCKS = home / "update", home / "system.conf", home / "locks"
+it.check.__defaults__ = (home / "update", home / "system.conf", None, ("true",))
+real = it.shutil.copyfileobj
+def slow(f, g, n):
+    for _ in range(int(Path({home!r}, "steps").read_text())):
+        g.write(b"x"); g.flush(); Path({home!r}, "beat").write_text(str(os.getpid())); time.sleep(0.05)
+it.shutil.copyfileobj, it.judge = slow, lambda *a: "202701010000"
+it.safe.run = lambda *a, **k: (0, "{{}}")
+sys.exit(it.main(sys.argv[1:]))"""
+
+    def setUp(self):
+        super().setUp()
+        env = {**os.environ, "XDG_RUNTIME_DIR": f"/run/user/{os.getuid()}"}
+        self.slice = f"hxr5{os.getpid()}.slice"
+        self.ctl = lambda *a: subprocess.run(["systemctl", "--user", *a], capture_output=True, text=True, env=env)
+        if subprocess.run(["systemd-run", "--user", "-q", "--wait", "--slice", self.slice, "true"], capture_output=True, env=env).returncode:
+            self.skipTest("no systemd for this account")
+        self.addCleanup(self.ctl, "stop", self.slice)
+        self.group = "/sys/fs/cgroup" + self.ctl("show", "-P", "ControlGroup", self.slice).stdout.strip()
+        (self.dir / "update").mkdir(); (self.dir / "ca.pem").touch(); (self.dir / "system.conf").write_text("[system]\ncompatible=x\n[keyring]\npath=ca.pem\n")
+        self.sock, self.door = str(self.dir / "stop.sock"), safe.part("troll-safety")
+        server = socket.socket(socket.AF_UNIX); self.addCleanup(server.close); server.bind(self.sock); server.listen(8)
+        for name, text in (("troll-update.py", self.CHECK.format(tool=str(LIB / "troll-update.py"), home=str(self.dir))),
+                           ("troll-safety.py", f"import sys; sys.path.insert(0, {str(LIB)!r}); import troll_safe as safe; real = safe.ask_stop\n"
+                                               f"safe.ask_stop = lambda word: real(word, path={self.sock!r}); door = safe.part('troll-safety'); sys.exit(door.main())")):
+            (self.dir / name).write_text(f"#!{sys.executable} -IB\n{text}\n"); (self.dir / name).chmod(0o755)
+        real, stopped = safe.ask_stop, lambda: any(m.exists() for m in (self.own, self.cores, self.pend))
+        for thing, new in ((safe, {"HERE": self.dir, "ask_stop": lambda word: real(word, path=self.sock), "stopped": stopped}),
+                           (stop, {"SLICE": self.group}), (self.door, {"RUN": "hx-run", "SLICE": self.slice, "SELF": str(self.dir / "troll-safety.py"), "WALLS": []})):
+            p = mock.patch.multiple(thing, **new); p.start(); self.addCleanup(p.stop)
+        pc = stop.Pc()
+        self.pc.kill_ai = self.pc.end_ai = lambda: stop.kill(self.group)
+        self.pc.ai_alive = pc.ai_alive
+        bin_ = self.dir / "bin"; bin_.mkdir(); (bin_ / "hx-run").write_text('#!/bin/sh\nexec systemd-run --user "$@"\n'); (bin_ / "hx-run").chmod(0o755)
+        p = mock.patch.dict(os.environ, {"PATH": f"{bin_}:{os.environ['PATH']}", "XDG_RUNTIME_DIR": env["XDG_RUNTIME_DIR"]}); p.start(); self.addCleanup(p.stop)
+        threading.Thread(target=run_service, args=(server, self.stop, os.getuid(), -1), daemon=True).start()
+        self.file = self.dir / "a.raucb"; self.file.write_bytes(b"signed")
+        self.peer = mock.Mock(uid=os.getuid(), session="s1")
+        self.steps(4)
+
+    def steps(self, n):
+        (self.dir / "steps").write_text(str(n))
+
+    def look(self, got):
+        with mock.patch.object(self.door, "update_file", lambda uid: os.open(self.file, os.O_RDONLY)), mock.patch.object(self.door.safe, "part", lambda name: mock.Mock(switched_on=lambda: True)):
+            got.append(self.door.answer(self.peer, b'{"do": "update-check"}'))
+
+    def until(self, what, seconds=20):
+        end = time.monotonic() + seconds
+        while not what() and time.monotonic() < end:
+            time.sleep(0.02)
+        return what()
+
+    def clear(self):
+        self.assertTrue(self.until(lambda: self.stop.state()["complete"]), self.stop.state())
+        self.cores.unlink(); self.own.unlink(); self.stop.last = None
+
+    def test_a_check_works_and_its_answer_comes_back(self):
+        got = []; self.look(got)
+        self.assertEqual(got, [{"ok": True, "version": "202701010000"}])
+        self.assertTrue((self.dir / "update/new.raucb").exists())
+
+    def test_stop_ends_a_paused_copy_and_nothing_goes_on_after_the_clear(self):
+        self.steps(100000); got, beat = [], self.dir / "beat"
+        t = threading.Thread(target=self.look, args=(got,)); t.start()
+        self.assertTrue(self.until(beat.exists)); time.sleep(0.2); pid = int(beat.read_text())
+        os.kill(pid, 19)                                                  # paused in the middle of the copy
+        self.assertTrue(self.stop.state()["ai_running"])
+        self.assertEqual(keys.press(self.sock, mark=self.dir / "keys"), "done")
+        self.assertFalse(Path(f"/proc/{pid}/cgroup").exists() and self.group.rpartition("/")[2] in Path(f"/proc/{pid}/cgroup").read_text())
+        self.clear()
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, 18)                                              # resumed
+        t.join(20); self.assertFalse(got[0]["ok"])
+        size = (self.dir / "update/new.part").stat().st_size; time.sleep(0.5)
+        self.assertEqual((self.dir / "update/new.part").stat().st_size, size); self.assertFalse((self.dir / "update/new.raucb").exists())
+        self.steps(2); got.clear(); self.look(got); self.assertTrue(got[0]["ok"], "and a new one works, over what was left")
+
+    def test_a_question_that_slept_through_a_whole_stop_begins_nothing(self):
+        """The page's helper itself hung, for example at the password, while STOP was pressed and cleared."""
+        got, real = [], safe.run
+        def late(*a, **k):
+            if a[0] == "hx-run":
+                self.stop.press("keys"); self.clear()
+            return real(*a, **k)
+        with mock.patch.object(safe, "run", late):
+            self.look(got)
+        self.assertIn("STOP was pressed in the meantime", got[0]["why"]); self.assertEqual(list((self.dir / "update").iterdir()), [])
+
+    def test_nothing_begins_under_stop(self):
+        self.stop.press("keys"); got = []; self.look(got)
+        self.assertIn("STOP is on", got[0]["why"]); self.assertEqual(list((self.dir / "update").iterdir()), [])
 
 
 class Watching(Folder):
