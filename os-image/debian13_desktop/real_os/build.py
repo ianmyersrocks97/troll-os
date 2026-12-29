@@ -82,7 +82,7 @@ def tree(root):
     def data(p):
         raw = p.read_bytes()
         return raw if p.suffix in (".png", ".jpg") else raw.replace(b"\r\n", b"\n")
-    return {p.relative_to(root).as_posix(): (data(p), "real-os") for p in root.rglob("*") if p.is_file()}
+    return {p.relative_to(root).as_posix(): (data(p), "real-os") for p in root.rglob("*") if p.is_file() and p.parent != HERE / "proof"}
 
 
 def speech_packages(lock, proof):
@@ -140,6 +140,7 @@ def stage_reranker(source, vol):
 def build(proof):
     reranker = private_reranker(proof)
     need(os.environ.get("HX_CBM_CACHE"), "set HX_CBM_CACHE to the offline Codebase Memory release directory")
+    need(os.environ.get("HX_LLAMA_CACHE"), "set HX_LLAMA_CACHE to the folder with the pinned llama.cpp Linux archive")
     disk.guard()
     lock = pins.load()
     private = os.environ.get("HX_LOCAL_TOOLS")
@@ -171,6 +172,7 @@ def build(proof):
         stage_reranker(reranker, vol)
     shutil.copyfile(BUILDER8 / "root.cpio.gz", vol / "root.cpio.gz")
     (vol / "sizes").write_text(f"{ROOT_MIB} {STATE_MIB}\n")
+    (vol / "version").write_text(time.strftime("%Y%m%d%H%M", time.gmtime()))   # an update is only taken when this is higher
     (vol / "nvidia").mkdir()
     made = json.loads((MODULES / "modules.json").read_bytes())
     need(made["version"] == lock["nvidia"], "driver and libraries differ in version")
@@ -963,6 +965,21 @@ def prove(what):
     return report(what, checks, runs, firmware=fw, graphics_card="NOT_RUN: no card in a VM", live_search=live)
 
 
+def service_checks(d):
+    s = d.get("services") or {}
+    holds = dict(r for r in s.get("apparmor") or [] if isinstance(r, list))
+    return {
+        "printing_starts_when_asked": s.get("cups_before") == ["active", "active", "inactive"] and worked(s.get("lpstat"))
+        and "scheduler is running" in s["lpstat"]["says"] and s.get("cups_after") == "active",
+        "printing_is_held_by_apparmor": (s.get("apparmor") or [""])[0] == "active" and s.get("cups_held_by") == "/usr/sbin/cupsd (enforce)"
+        and holds.get("/usr/sbin/cupsd") == holds.get("hexgenie-coordinator") == "enforce",
+        "printers_page_opens": "Proof-Printer" in val(s, "queue")[1]
+        and any(w.get("has-focus") and w.get("app-id") == "org.gnome.Settings.desktop" for w in s.get("printers_page") or []),
+        "wifi_helper_wakes_up": s.get("wifi_card") == [0, ""] and "wifi:disconnected" in str(s.get("wifi")) and s.get("wifi_after") == "active",
+        "helpers_start_when_asked": len(s.get("on_call") or {}) == 5 and all(row == [0, "active"] for row in s["on_call"].values()),
+    }
+
+
 def boot_checks(runs, unchanged):
     P = [r["proof"] or {} for r in runs]
     return {
@@ -984,6 +1001,7 @@ def boot_checks(runs, unchanged):
         **{k: all(home_checks(d)[k] for d in P) for k in home_checks({})},
         **update_checks(P),
         **door_checks(P[0]),
+        **service_checks(P[0]),
         "nvidia_files_match": all(val(d, "nvidia_files") == [0, "620.70.10\n620.70.10"] for d in P),
     }
 

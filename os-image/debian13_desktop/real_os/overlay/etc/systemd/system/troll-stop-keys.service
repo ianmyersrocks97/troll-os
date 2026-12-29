@@ -1,0 +1,42 @@
+# Reads the keyboards for the STOP keys only, below the desktop. The kernel hands it four keys and nothing else.
+[Unit]
+Description=Troll OS STOP keys
+After=troll-stop.socket
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+User=trollkeys
+SupplementaryGroups=input trollstop
+ExecStart=/usr/libexec/hexgenie/troll-stop-keys.py
+Restart=always
+RestartSec=1
+OOMScoreAdjust=-1000
+CPUSchedulingPolicy=rr
+CPUSchedulingPriority=10
+MemoryMin=16M
+DevicePolicy=closed
+DeviceAllow=char-input r
+CapabilityBoundingSet=
+NoNewPrivileges=true
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+InaccessiblePaths=-/state -/media -/mnt -/boot -/var/lib -/run/user -/run/dbus -/run/hexgenie -/run/systemd/private
+ProtectProc=invisible
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+MemoryDenyWriteExecute=true
+LockPersonality=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
+<!-- One password for one step. auth_self without "_keep": it is never remembered. Only root (troll-safety.py) can fill in the words. -->
+<policyconfig>
+  <vendor>Troll OS</vendor>
+  <action id="online.mominc.troll-safety.backup">
+    <description>Set up backups</description>
+    <message>Keep encrypted backups of your files on $(drive), and make a new recovery key? Nothing on the drive is erased. Type your password to say yes.</message>
+    <icon_name>troll-os</icon_name>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_self</allow_active></defaults>
+  </action>
+  <action id="online.mominc.troll-safety.update">
+    <description>Install a new version of Troll OS</description>
+    <message>Install Troll OS version $(version)? Your files stay as they are. Type your password to say yes.</message>
+    <icon_name>troll-os</icon_name>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_self</allow_active></defaults>
+  </action>
+  <action id="online.mominc.troll-safety.help">
+    <description>Switch remote help on</description>
+    <message>Let whoever is linked in your T3 Code use this PC as you, for $(hours) hours? It ends by itself. Type your password to say yes.</message>
+    <icon_name>troll-os</icon_name>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_self</allow_active></defaults>
+  </action>
+</policyconfig>

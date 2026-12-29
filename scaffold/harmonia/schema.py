@@ -180,10 +180,12 @@ def unlock_vault(db_path: str | Path, passphrase: str | None, recovery_code: str
         doc: dict[str, Any] = {"version": 1, "kdf": "pbkdf2-hmac-sha256", "pass": _wrap(master, passphrase)}
         if recovery_code:
             doc["recovery"] = _wrap(master, recovery_code)
-        tmp = vp.with_name(vp.name + ".tmp")
-        tmp.write_text(json.dumps(doc), encoding="utf-8")
-        os.replace(tmp, vp)
-        return master
+        from scaffold.stage6 import save_new
+        try:
+            save_new(vp, json.dumps(doc).encode("utf-8"))
+            return master
+        except FileExistsError:
+            pass   # another process made the vault first: unlock that one
     doc = json.loads(vp.read_text(encoding="utf-8"))
     for secret, slot in ((passphrase, "pass"), (recovery_code, "recovery")):
         if secret and slot in doc:

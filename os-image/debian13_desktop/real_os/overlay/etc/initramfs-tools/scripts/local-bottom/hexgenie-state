@@ -147,6 +147,18 @@ TEXT
   files=/dev/mapper/troll-state
 }
 
+# The rescue screen (troll-rescue.py) opens the storage itself, when the person asks. Until then nothing touches it.
+if grep -qw troll.rescue /proc/cmdline; then
+  mount -t tmpfs -o rw,nodev,nosuid,mode=0755 tmpfs "$s" || panic "The rescue screen could not start."
+  for d in etc var; do
+    mkdir -p "$s/system/$d/upper" "$s/system/$d/work"
+    mount -t overlay overlay -o "lowerdir=${rootmnt}/$d,upperdir=$s/system/$d/upper,workdir=$s/system/$d/work" "${rootmnt}/$d" \
+      || panic "The rescue screen could not start."
+  done
+  mkdir -p /run/troll-disk; echo "${drive##*/}" > /run/troll-disk/rescue
+  exit 0
+fi
+
 open_boot || panic "Troll OS could not read its start-up area. Nothing was changed. Restart to try again."
 fresh=; [ ! -e "$boot/first-start" ] || fresh=1
 umount "$boot"

@@ -3,7 +3,7 @@
 
 This is the kiosk itself: hexgenie-kiosk.py and every kiosk_*.py module, unchanged. Only four things differ here:
 its flag, state and proof files live in the person's own runtime folder, its Downloads are the person's,
-the Ask Trollie window has an Apps page, and a yes to a model download is also told to the download service.
+the Ask Trollie window has an Apps page and a Models page (troll_models_ui.py), and a yes to a model download is also told to the download service.
 """
 import glob
 import importlib.util
@@ -212,10 +212,13 @@ def main():
     from kiosk_intent import NativeIntent
     NativeIntent.confirm = tell_scout(NativeIntent.confirm)
     from troll_desk_ui import with_desk
+    from troll_models_ui import with_models
+    from troll_safety_ui import with_safety
     import kiosk_intent
     import troll_senses
     senses = []
-    kiosk.IntentDialog = troll_senses.with_senses(with_desk(with_apps(kiosk.IntentDialog, runtime + "/troll-open.sock")), lambda: senses[0])
+    pages = with_safety(with_models(with_desk(with_apps(kiosk.IntentDialog, runtime + "/troll-open.sock"))))
+    kiosk.IntentDialog = troll_senses.with_senses(pages, lambda: senses[0])
     kiosk_intent.record = troll_senses.private_record(kiosk_intent.record, lambda: senses[0].blocked())
     build = kiosk.build
 
@@ -224,6 +227,13 @@ def main():
         win.maximize()  # what is left when the kiosk leaves full screen to show Ask Trollie
         win.set_icon_name("troll-os")
         senses[:] = [troll_senses.Senses(view, runtime, os.environ["STATE_DIRECTORY"], pages=(kiosk.URI, kiosk.FALLBACK_URI))]
+
+        def alive():   # the running watchdog (troll-watch.py) reads when this window last did anything
+            Path(run, "alive").touch()
+            return True
+
+        alive()
+        GLib.timeout_add_seconds(10, alive)
         return win, view, load
 
     kiosk.build = build_here

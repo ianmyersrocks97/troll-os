@@ -1,0 +1,1 @@
+{"uuid": "troll-safety@mominc.online", "name": "Troll OS safety", "description": "Shows what the safety services have to say, shows remote help the whole time, and tells the watchdog that the desktop still draws.", "shell-version": ["48"], "session-modes": ["user", "unlock-dialog"], "url": ""}

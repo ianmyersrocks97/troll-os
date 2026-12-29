@@ -6,6 +6,7 @@ Description=Watch who is at the screen
 PathChanged=/run/systemd/seats/seat0
 PathChanged=/run/hexgenie/coordinator.json
 PathChanged=/run/troll-scout/door.sock
+PathChanged=/run/troll-models/keep.sock
 
 [Install]
 WantedBy=graphical.target

@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import re
+import socket
 import threading
 
 from kiosk_contract import COORD_SOCK, HARDWARE_STOP, READY_FILE
@@ -116,7 +117,7 @@ def _plan_result(row: dict, profile: str) -> Outcome:
     if (steps != row.get("steps") or steps != payload.get("steps") or
             not all(isinstance(s, str) and draft(s).strip() for s in steps)):
         raise IntentError(_INVALID)
-    return Outcome("\n".join(f"{i}. {s}" for i, s in enumerate(steps, 1)), Review(pid, digest, tuple(steps)))
+    return Outcome("\n".join(f"{i}. {s}".replace(" Details: ", "\nDetails: ") for i, s in enumerate(steps, 1)), Review(pid, digest, tuple(steps)))
 
 
 def _job_result(row: dict, profile: str, digest: str, expected: str | None = None, *, version=None) -> Outcome:
@@ -144,7 +145,7 @@ def _job_result(row: dict, profile: str, digest: str, expected: str | None = Non
     message = row.get("message")
     if isinstance(message, str) and message:
         lines.append(message)
-    if state == "failed" and isinstance(run.get("error"), str):
+    if state == "failed" and isinstance(run.get("error"), str) and run["error"] != message:
         lines.append(run["error"])
     if state == "done":
         for output in task.get("outputs") or ():
@@ -204,7 +205,7 @@ class NativeIntent:
             if len(data) > {_SPEECH: 700000, _COMPOSE: 44 << 20}.get(path, 8192):
                 raise IntentError("Shorten the request to fit the local planner.")
             headers["Content-Type"] = "application/json"
-        conn = UnixHTTPConnection(COORD_SOCK, timeout=45 if path == _SPEECH else 30 if body else 5)
+        conn = UnixHTTPConnection(COORD_SOCK, timeout=45 if path == _SPEECH else 600 if path == "/api/comp/intent/plan" else 30 if body else 5)  # a big local model first has to load
         try:
             conn.request("POST" if body is not None else "GET", path, body=data, headers=headers)
             resp = conn.getresponse()
@@ -300,9 +301,25 @@ class NativeIntent:
         return Outcome(f"Clear {source} for this device? New work will be allowed. "
                        f"Stopped jobs will not restart.\nReview {stop.stop_generation} · {stop.control_generation}", stop)
 
+    @staticmethod
+    def _tell_stop_service(path="/run/troll-stop/sock"):
+        """On Troll OS a separate service keeps STOP on until the owner, at the screen, says this right before clearing.
+        It decides by itself who is asking. Without that service (the sealed screen) nothing changes."""
+        if not os.path.exists(path):
+            return
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as line:
+                line.settimeout(15)
+                line.connect(path)
+                line.sendall(b"clear\n")
+                line.recv(64)
+        except OSError:
+            pass  # It then puts STOP back on, which is the safe side.
+
     def _release(self, review: StopReview, modality: str):
         if self.status()[1] != review or self.profile_kind != "adult":
             raise IntentError("STOP changed. Review it again before clearing.")
+        self._tell_stop_service()
         row = self._exchange(_RELEASE, {"native_review": {**vars(review), "input_modality": modality}})
         self.check()
         if (row.get("ok") is not True or row.get("stop_latched") is not False or

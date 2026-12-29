@@ -17,6 +17,7 @@ import io
 import os
 import subprocess
 import json
+import re
 import sys
 import tarfile
 import zipfile
@@ -48,6 +49,7 @@ VLOCK = Path(__file__).resolve().parent / "vendor-wheels.lock.json"
 SCULTA_CLI = "usr/libexec/hexgenie/sculta"
 SCULTA_PIN = "usr/lib/hexgenie/scaffold/creative/sculta/pins.yaml"
 SCULTA_NOTICE = "usr/share/doc/hexgenie-sculta/copyright"
+LLAMA_DIR = "usr/libexec/hexgenie/llama/"
 CBM_CLI = "usr/libexec/hexgenie/codebase-memory-mcp"
 CBM_PATHS = {
     "codebase-memory-mcp": CBM_CLI,
@@ -98,6 +100,41 @@ def checked_cbm(files, *, required=False):
                  third_party=CBM_PATHS["THIRD_PARTY_NOTICES.md"])]
 
 
+def llama_paths(pin):
+    """{file in the archive: file in the image}. A library gets the short name the others look for."""
+    return {name: "usr/share/doc/troll-llama/copyright" if name.endswith("/LICENSE") else
+            LLAMA_DIR + re.sub(r"(\.so\.\d+)\.\d+\.\d+$", r"\1", name.rpartition("/")[2]) for name in pin["files"]}
+
+
+def llama_assets(cache):
+    """llama-server and its libraries from the pinned official archive. Nothing is run."""
+    pin = json.loads((SCAFFOLD.parent / "pins.yaml").read_bytes())["llama_linux"]
+    path, paths, assets = Path(cache) / pin["archive"], llama_paths(pin), {}
+    need(path.is_file() and not path.is_symlink() and path.stat().st_size == pin["bytes"], "missing or invalid llama.cpp archive in HX_LLAMA_CACHE")
+    raw = path.read_bytes()
+    need(sha256_bytes(raw) == pin["sha256"], "llama.cpp archive digest mismatch")
+    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:gz") as tar:
+        for member in tar:
+            if member.name in paths:
+                need(member.isfile() and paths[member.name] not in assets, "invalid llama.cpp archive member")
+                assets[paths[member.name]] = tar.extractfile(member).read()
+    checked_llama(assets, required=True)
+    return assets
+
+
+def checked_llama(files, *, required=False):
+    if not required and not any(p.startswith(LLAMA_DIR) for p in files):
+        return []
+    pin = json.loads((SCAFFOLD.parent / "pins.yaml").read_bytes())["llama_linux"]
+    paths = llama_paths(pin)
+    need({p for p in files if p.startswith(LLAMA_DIR)} == {p for p in paths.values() if p.startswith(LLAMA_DIR)}
+         and all(dest in files and sha256_bytes(files[dest]) == pin["files"][name] for name, dest in paths.items()),
+         "missing or altered llama.cpp file")
+    return [dict(name="llama-server", executable=LLAMA_DIR + "llama-server", version=pin["version"], license=pin["license"],
+                 revision=pin["revision"], source=pin["url"], archive_sha256=pin["sha256"],
+                 sha256=sha256_bytes(files[LLAMA_DIR + "llama-server"]), notice="usr/share/doc/troll-llama/copyright")]
+
+
 def sculta_notice(meta):
     return (f"Sculta {meta['version']} · https://github.com/wrong-nebula/sculta\n"
             "Copyright the Sculta contributors\n"
@@ -120,7 +157,8 @@ def sculta_assets(cache, raw_lock):
 
 
 def checked_engines(files):
-    return checked_sculta(files) + checked_cbm(files, required=bool(os.environ.get("HX_CBM_CACHE")))
+    return checked_sculta(files) + checked_cbm(files, required=bool(os.environ.get("HX_CBM_CACHE"))) \
+        + checked_llama(files, required=bool(os.environ.get("HX_LLAMA_CACHE")))
 
 
 def checked_sculta(files):
@@ -367,6 +405,9 @@ def entries(scaffold=SCAFFOLD, hive=HIVE_SRC, html=GENESIS_HTML, overlay=OVERLAY
     if cache := os.environ.get("HX_CBM_CACHE"):
         for path, blob in cbm_assets(cache).items():
             put(path, blob, "codebase-memory-mcp")
+    if cache := os.environ.get("HX_LLAMA_CACHE"):
+        for path, blob in llama_assets(cache).items():
+            put(path, blob, "llama.cpp")
     if test:  # three-boot proof harness; default (product) is test=False, proof builds opt in
         for path, blob in speech_samples():
             put(path, blob, "test-overlay")

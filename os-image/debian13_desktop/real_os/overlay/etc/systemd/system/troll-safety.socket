@@ -1,0 +1,13 @@
+# Closed for everyone. troll-door.py opens it for the owner while they are at the screen, and the program checks again.
+[Unit]
+Description=Troll OS Safety page
+
+[Socket]
+ListenStream=/run/troll-safety/sock
+SocketMode=0600
+DirectoryMode=0755
+Accept=yes
+MaxConnections=8
+
+[Install]
+WantedBy=sockets.target

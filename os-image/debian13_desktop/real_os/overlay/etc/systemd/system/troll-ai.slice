@@ -1,0 +1,8 @@
+# Everything STOP must end lives in this slice: downloads, the model service, backups, updates, remote help. Never an app of
+# the person, and never OBS.
+#   To join: Slice=troll-ai.slice, and WantedBy=troll-ai.target if it must be back after STOP was cleared.
+# STOP ends the slice. As long as STOP is on, the slice does not start, so nothing in it does, also after a restart.
+[Unit]
+Description=Troll OS: everything STOP ends
+AssertPathExists=!/var/lib/troll-os/STOP
+AssertPathExists=!/var/lib/hexgenie/STOP

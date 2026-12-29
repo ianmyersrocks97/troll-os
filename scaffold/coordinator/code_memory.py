@@ -242,15 +242,38 @@ def known_symbol(jobs, pid, term):
     return any(_clean(node[0]) == _clean(term) for node in symbols.values())
 
 
-def prepare(text, body, *, code_match=None):
+def _is_source(item):
+    """A code file, or a ZIP with code in it. An archive of photos or notes belongs to other tools."""
+    name = item.get("name")
+    if not isinstance(name, str) or not name.lower().endswith(".zip"):
+        return isinstance(name, str) and scope.allowed_path(name)
+    try:
+        with zipfile.ZipFile(io.BytesIO(base64.b64decode(item["b64"], validate=True))) as z:
+            return any(scope.allowed_path(entry) for entry in z.namelist())
+    except (KeyError, TypeError, ValueError, zipfile.BadZipFile):
+        return True  # Let unpack explain what is wrong with it.
+
+
+def _in_source(term, raw):
+    """Attached code is not a cue by itself. The words must name something written in it."""
+    from .operation_intent import attachments
+    try:
+        files = unpack(attachments(raw))
+    except ActionError:
+        return False
+    return any(_clean(name) == _clean(term) for data in files.values()
+               for name in set(re.findall(r"[\w$]+", data.decode("utf-8"))))
+
+
+def prepare(text, body, *, code_match=None, claimed=None):
     from .conversational import without_aside
     from .operation_intent import attachments
     s = " ".join(without_aside(text).strip(" .?!").split())
     mode = term = ""
     raw = body.get("input_files")
-    source = (isinstance(raw, list) and bool(raw) and all(
-        isinstance(item, dict) and isinstance(name := item.get("name"), str)
-        and (scope.allowed_path(name) or name.lower().endswith(".zip")) for item in raw))
+    source = isinstance(raw, list) and bool(raw) and all(isinstance(item, dict) and _is_source(item) for item in raw)
+    if raw and not source:
+        return None  # Another tool's file. A code map reads source only.
     project = _PROJECT
     if source:
         project = project.replace("|code project|", "|code project|project|folder|code|")
@@ -274,16 +297,18 @@ def prepare(text, body, *, code_match=None):
                 if (not re.fullmatch(r"[\w$.: ]{1,96}", term)
                         or re.search(r"\b(?:and|then|or|but|instead)\b", term, re.I)):
                     continue
-                cue = (re.search(r"\b(?:repo|codebase|callers|defined|declared|implemented)\b"
-                                 r"|\b(?:function|method) (?!rooms?$)[\w$.:]+$|^what (?:methods|functions) does |\(\)"
+                cue = (re.search(r"\b(?:repo|codebase|callers of)\b"
+                                 r"|^where(?:'s| is| are) (?:the )?(?:(?:function|method|class) )?[\w$.:]+ (?:defined|declared|implemented)$"
+                                 r"|\b(?:function|method) (?!(?:rooms?|halls?|venues?|today|tomorrow)$)[\w$.:]+$"
+                                 r"|^what (?:methods|functions) does .+ call$|\(\)"
                                  r"|\b(?:search (?:my |the )?code for|in (?:my |the |this )?code)\b"
-                                 r"|^what calls (?!for\b)[\w$.:]+$", s, re.I)
+                                 r"|^what calls (?!(?:for|today|tonight|tomorrow|now|next|remain|happened)\b)[\w$.:]+$", s, re.I)
                        or re.search(r"\w_\w", term))
-                if not (source or cue or (code_match and code_match(term))):
+                if not (cue or (code_match and code_match(term)) or (source and _in_source(term, raw))):
                     continue
                 mode = action
                 break
-    if not mode:
+    if not mode or (claimed and claimed()):
         return None
     files = attachments(body["input_files"]) if "input_files" in body else []
     if mode == "forget" and files:

@@ -1,0 +1,25 @@
+[Unit]
+Description=Troll OS: restart a part that stopped answering
+After=graphical.target troll-stop.service
+
+[Service]
+ExecStart=/usr/libexec/hexgenie/troll-watch.py
+Restart=always
+RestartSec=10
+RuntimeDirectory=troll-watch troll-safety
+RuntimeDirectoryPreserve=yes
+StateDirectory=troll-os
+OOMScoreAdjust=-800
+NoNewPrivileges=true
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_DAC_OVERRIDE CAP_SETUID CAP_SETGID CAP_SYS_PTRACE CAP_KILL
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+ProtectKernelModules=true
+RestrictNamespaces=true
+LockPersonality=true
+
+[Install]
+WantedBy=graphical.target

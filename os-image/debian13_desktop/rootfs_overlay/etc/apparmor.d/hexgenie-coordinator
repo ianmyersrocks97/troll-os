@@ -18,7 +18,7 @@ profile hexgenie-coordinator flags=(attach_disconnected) {
   /{bin,sbin,lib,lib64,etc,opt,usr,proc,sys,dev,tmp}/ r,
   /{bin,sbin,lib,lib64,etc,opt,usr,proc,sys,dev,tmp}/** r,
   /run/ r,
-  /run/{hexgenie,hxpolicy,troll-scout,systemd,udev,nvidia-persistenced}/{,**} r,
+  /run/{hexgenie,hxpolicy,troll-scout,troll-models,systemd,udev,nvidia-persistenced}/{,**} r,
   /var/ r,
   /var/{tmp,lib,cache}/ r,
   /var/tmp/** r,
@@ -43,6 +43,8 @@ profile hexgenie-coordinator flags=(attach_disconnected) {
   owner /run/hexgenie/** rwlk,
   /run/hxpolicy/control rw,
   /run/troll-scout/door.sock rw,  # only the real-PC image has this download service
+  /run/troll-stop/sock rw,        # and this STOP service: the core can only say stop to it
+  /run/troll-models/{ask,keep}.sock rw,  # and its model service and the keeper of the model files
   owner @{PROC}/@{pid}/** r,
 
   deny /etc/rauc/** w,

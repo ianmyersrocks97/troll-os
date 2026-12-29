@@ -1,0 +1,16 @@
+[Unit]
+Description=Troll OS: nothing works on while the PC sleeps
+Before=sleep.target
+StopWhenUnneeded=true
+
+[Service]
+Type=oneshot
+RemainAfterExit=true
+ExecStart=-/usr/libexec/hexgenie/troll-sleep.py before
+ExecStop=-/usr/libexec/hexgenie/troll-sleep.py after
+RuntimeDirectory=troll-safety
+RuntimeDirectoryPreserve=yes
+TimeoutStartSec=40
+
+[Install]
+WantedBy=sleep.target

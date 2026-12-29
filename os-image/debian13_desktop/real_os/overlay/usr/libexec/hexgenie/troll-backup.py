@@ -1,0 +1,604 @@
+#!/usr/bin/python3 -IB
+"""Encrypted backups of everything the people on this PC made, to a drive they choose, and the way back.
+
+  troll-backup.py due       the timer: back up when the last good one is older than 20 hours, test the drive once a month
+  troll-backup.py now       back up now
+  troll-backup.py drives    which drives could be used, as JSON
+  troll-backup.py setup UUID [FOLDER --yes-windows]    make the backup there. Prints the recovery key, once
+  troll-backup.py newkey    a new recovery key; the old one stops working
+The way back to an empty new installation is in troll-rescue.py, which uses restore() below.
+
+restic does the storing. Its data is always encrypted. This PC opens it with a key of its own (backup/key, root only), and
+the person has a second key on paper. Nothing here ever formats a drive or changes anything outside its own folder on it."""
+import contextlib
+import json
+import os
+import re
+import secrets
+import shutil
+import signal
+import sqlite3
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import troll_safe as safe
+
+RUN = "/run/troll-backup"
+FOLDER = "Troll OS Backup"
+PARTS = ("home", "hexgenie", "system/etc/upper", "system/var/upper")     # inside the storage partition
+# Left out: what can be downloaded or made again, and what belongs to this one PC and its own keys.
+LEAVE_OUT = ("*.gguf", "*.safetensors", "*.onnx", "*.ggml", "{s}/home/*/.cache", "{s}/home/*/.local/share/Trash",
+             "{s}/home/*/.local/share/flatpak", "{s}/home/*/.local/share/containers", "{s}/home/*/.var/app/*/cache",
+             "{s}/home/lost+found", "{s}/hexgenie/STOP*", "{s}/hexgenie/rauc.status", "{s}/system/etc/upper/machine-id",
+             *("{s}/system/var/upper/" + p for p in ("cache", "tmp", "log/journal", "lib/flatpak", "lib/containers", "lib/systemd",
+               "lib/troll-scout", "lib/troll-os/backup", "lib/troll-os/signing", "lib/troll-os/STOP", "lib/troll-os/update.json",
+               "lib/troll-os/graphics.json")))
+WRITABLE = ("ext4", "btrfs", "xfs", "vfat", "exfat", "ntfs")
+SPARE = 500 << 20                              # what stays free on either drive, whatever happens
+DUE, TEST_EVERY, PRUNE_EVERY = 20 * 3600, 28 * 86400, 7 * 86400
+LETTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"   # no I, L, O and U: they look like other letters on paper
+MSR, RECOVERY = "e3c9e316-0b5c-4db8-817d-f92df00215ae", "de94bba4-06d1-4d40-a16a-bfd50179d6ac"
+DYNAMIC = {"5808c8aa-7e8f-42e0-85d2-e1e90434cfb3", "af9b60a0-1431-4f62-bc68-3311714a69ad"}
+ESP = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+OF_WINDOWS = ("windows", "program files", "program files (x86)", "programdata", "boot", "efi", "recovery", "system volume information")
+
+
+class Trouble(Exception):
+    """Something the person has to know, in words for them."""
+
+
+# ---- keys ----------------------------------------------------------------------------------------------------------
+def new_recovery_key():
+    return "-".join("".join(secrets.choice(LETTERS) for _ in range(5)) for _ in range(6))   # 150 bits
+
+
+def typed_key(text):
+    """What somebody copied from paper, whatever they did with dashes, spaces and capitals."""
+    return "".join({"O": "0", "I": "1", "L": "1", "U": "V"}.get(c, c) for c in text.upper() if c.isalnum())
+
+
+# ---- drives --------------------------------------------------------------------------------------------------------
+def walk(node):
+    yield node
+    for child in node.get("children") or ():
+        yield from walk(child)
+
+
+def drives(tree, peek=lambda part: False):
+    """The places a backup could go. tree is lsblk's answer. The drive this system runs from is not in the list at all.
+    peek(part) says whether Windows is on it, for what the partition table does not tell."""
+    out = []
+    for disk in tree.get("blockdevices", ()):
+        parts = list(walk(disk))
+        if any(str(p.get("partlabel") or "").startswith("HEXGENIE_") for p in parts):
+            continue                                      # a drive with Troll OS on it, this one or another
+        if any(m in ("/", "/boot", "/state", "/home", "[SWAP]") for p in parts for m in p.get("mountpoints") or () if m):
+            continue
+        kinds = {str(p.get("parttype") or "").lower() for p in parts}
+        rows = [p for p in parts if p.get("fstype") and p.get("uuid") and not p.get("children") and p["fstype"] not in ("BitLocker", "swap")
+                and str(p.get("parttype") or "").lower() not in (MSR, RECOVERY, ESP)]
+        windows = bool(kinds & {MSR, RECOVERY}) or any(p.get("fstype") == "BitLocker" for p in parts) or any(peek(p) for p in rows)
+        for p in rows:
+            problem = ("It is a Windows dynamic disk. Trollie leaves those alone." if kinds & DYNAMIC else
+                       "It is locked. Open it in Files first." if p["fstype"] == "crypto_LUKS" else
+                       "Trollie cannot write to this kind of drive. You can prepare another one in Disks; Trollie never erases a drive." if p["fstype"] not in WRITABLE else
+                       "It is write-protected." if p.get("ro") else None)
+            name = str(p.get("label") or "").strip() or "Drive without a name"
+            out.append({"uuid": p["uuid"], "name": f"{name} ({str(disk.get('model') or disk.get('name')).strip()})",
+                        "size": int(p.get("size") or 0), "windows": windows, "problem": problem})
+    return out
+
+
+def lsblk():
+    code, text = safe.run("lsblk", "-J", "-b", "-o", "NAME,PATH,TYPE,FSTYPE,LABEL,UUID,PARTTYPE,PARTLABEL,SIZE,RO,MOUNTPOINTS,MODEL", timeout=30)
+    if code:
+        raise Trouble("Trollie could not look at the drives in this PC.")
+    return json.loads(text)
+
+
+def has_windows(part):
+    """Looks inside, reading only. What cannot be looked at is treated with the most care."""
+    if part.get("fstype") not in ("ntfs", "vfat"):
+        return False
+    with tempfile.TemporaryDirectory(dir=RUN) as t, contextlib.suppress(Trouble), mounted(part["uuid"], t, write=False):
+        return bool({n.casefold() for n in os.listdir(t)} & {"windows", "bootmgr", "$winreagent"}) or os.path.isdir(t + "/EFI/Microsoft")
+    return True
+
+
+@contextlib.contextmanager
+def mounted(uuid, at, write=True):
+    """The drive at a private place only this program sees. No link on it is ever followed, so nothing planted there can
+    send root somewhere else."""
+    if not re.fullmatch(r"[0-9A-Fa-f-]{4,40}", uuid):
+        raise Trouble("That is not a drive.")
+    code, dev = safe.run("blkid", "-l", "-o", "device", "-t", "UUID=" + uuid)
+    if code or not dev.startswith("/dev/"):
+        raise Trouble("The backup drive is not connected.")
+    fs = safe.run("blkid", "-o", "value", "-s", "TYPE", dev)[1]
+    guard = "nosuid,nodev,noexec,nosymfollow"
+    if safe.run("mount", "-t", {"ntfs": "ntfs3"}.get(fs, fs), "-o", ("rw," if write else "ro,") + guard, dev, at, timeout=120)[0]:
+        # Already open on the desktop, perhaps: then the same place is used.
+        code, text = safe.run("findmnt", "-J", "-o", "TARGET,OPTIONS", "-S", dev)
+        there = json.loads(text)["filesystems"][0] if not code else None
+        if not there or write and "ro" in there["options"].split(",") or safe.run("mount", "-o", "bind," + guard, there["target"], at)[0]:
+            raise Trouble("The drive could not be opened. If it comes from a Windows PC, start Windows there and shut it down completely first."
+                          if fs == "ntfs" else "The drive could not be opened.")
+    try:
+        yield dev
+    finally:
+        if write:
+            os.sync()
+        for _ in range(10):
+            if safe.run("umount", at, timeout=120)[0] == 0:
+                break
+            time.sleep(1)
+        else:
+            safe.run("umount", "-l", at)
+
+
+def private_mounts():
+    """What is mounted here is seen by nobody else, and gone when this program ends, however it ends."""
+    os.unshare(os.CLONE_NEWNS)
+    if safe.run("mount", "--make-rslave", "/")[0]:
+        raise Trouble("The backup could not get a private place to work.")
+    os.makedirs(RUN + "/drive", mode=0o700, exist_ok=True)
+    os.chmod(RUN, 0o700)
+
+
+# ---- restic --------------------------------------------------------------------------------------------------------
+WORDS = {10: "There is no backup in that place.", 11: "The backup is being used by another program.", 12: "That key does not open this backup."}
+
+
+class Store:
+    """One restic repository and one key that opens it."""
+
+    def __init__(self, repo, key, work, restic="restic"):
+        self.repo, self.key, self.work, self.restic, self.code = str(repo), key, Path(work), restic, None
+        self.work.mkdir(mode=0o700, parents=True, exist_ok=True)
+
+    @contextlib.contextmanager
+    def secret(self, text):
+        fd, name = tempfile.mkstemp(dir=self.work)          # 0600
+        try:
+            with open(fd, "w") as f:
+                f.write(text)
+            yield name
+        finally:
+            os.unlink(name)
+
+    def run(self, *args, ok=(0,), watch=None):
+        """What restic printed. watch() is asked every two seconds: "pause", "go", or the reason to end."""
+        why, paused = None, False
+        with self.secret(self.key) as key, tempfile.TemporaryFile(dir=self.work) as out:
+            env = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "HOME": str(self.work), "RESTIC_REPOSITORY": self.repo, "RESTIC_PASSWORD_FILE": key,
+                   "RESTIC_CACHE_DIR": str(self.work / "cache"), "RESTIC_PROGRESS_FPS": "0.2", "GOMAXPROCS": "2", "TMPDIR": str(self.work)}
+            try:
+                p = subprocess.Popen([self.restic, *map(str, args)], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env=env)
+            except OSError:
+                raise Trouble("The backup program is missing.") from None
+            try:
+                while True:
+                    try:
+                        self.code = p.wait(2)
+                        break
+                    except subprocess.TimeoutExpired:
+                        word = watch() if watch else "go"
+                    if word in ("pause", "go"):
+                        if (word == "pause") != paused and why is None:
+                            paused = not paused
+                            p.send_signal(signal.SIGSTOP if paused else signal.SIGCONT)
+                    elif why is None:
+                        why = word
+                        p.send_signal(signal.SIGINT); p.send_signal(signal.SIGCONT)
+            finally:
+                if p.poll() is None:
+                    p.kill(); p.wait()
+            out.seek(max(0, out.seek(0, 2) - (8 << 20)))
+            text = out.read().decode("utf-8", "replace")
+        if why:
+            raise Trouble(why)
+        if self.code not in ok:
+            if "no space left" in text.lower() or "not enough space" in text.lower():
+                raise Trouble("The backup drive is full.")
+            raise Trouble(WORDS.get(self.code, "The backup program stopped with an error."))
+        return text
+
+    def rows(self, *args, **kw):
+        out = []
+        for line in self.run("--json", *args, **kw).splitlines():
+            with contextlib.suppress(ValueError):
+                got = json.loads(line)
+                out += got if isinstance(got, list) else [got]
+        return [r for r in out if isinstance(r, dict)]
+
+    def snapshots(self):
+        """Newest first."""
+        return sorted(self.rows("--no-lock", "snapshots", "--tag", "troll"), key=lambda r: r["time"], reverse=True)
+
+    def new_recovery_key(self):
+        """A key for paper. It is tried before any older one stops working, and it is kept nowhere."""
+        paper = new_recovery_key()
+        old = [r["id"] for r in self.rows("key", "list") if r.get("userName") == "recovery"]
+        with self.secret(typed_key(paper)) as f:
+            self.run("key", "add", "--new-password-file", f, "--user", "recovery", "--host", "troll")
+        Store(self.repo, typed_key(paper), self.work, self.restic).run("cat", "config")
+        for key in old:
+            self.run("key", "remove", key)
+        return paper
+
+
+# ---- databases in use ----------------------------------------------------------------------------------------------
+def databases(root):
+    """SQLite files below root. Links are not followed."""
+    for base, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in (".cache", "Trash", "flatpak", "containers", "cache")]
+        for name in files:
+            if name.endswith((".db", ".sqlite", ".sqlite3", ".db3")):
+                with contextlib.suppress(OSError):
+                    with open(os.open(os.path.join(base, name), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
+                        if stat.S_ISREG(os.fstat(f.fileno()).st_mode) and f.read(16) == b"SQLite format 3\0":
+                            yield Path(base, name)
+
+
+def looks(path):
+    row = []
+    for end in ("", "-wal", "-journal"):
+        try:
+            st = os.lstat(str(path) + end)
+            row.append((st.st_ino, st.st_size, st.st_mtime_ns) if stat.S_ISREG(st.st_mode) else None)
+        except FileNotFoundError:
+            row.append(None)
+    return row
+
+
+def copy_database(src, dst, tries=6, sleep=time.sleep):
+    """A whole copy of a database that may be in use, made without opening the original as a database: root would leave
+    helper files there that the owner's program cannot use. True when the copy is known to be good."""
+    ends = ("", "-wal", "-journal")
+
+    def clean(*which):
+        for end in which:
+            Path(str(dst) + end).unlink(missing_ok=True)
+
+    for n in range(tries):
+        if n:
+            sleep(0.1 * 2 ** n)
+        clean(*ends, "-shm")
+        before = looks(src)
+        if before[0] is None:
+            return False
+        if time.time_ns() - max(r[2] for r in before if r) < 50_000_000:
+            continue                                     # so fresh that a second change could carry the same time
+        try:
+            for end, row in zip(ends, before):
+                if row:
+                    with open(os.open(str(src) + end, os.O_RDONLY | os.O_NOFOLLOW), "rb") as a, open(str(dst) + end, "xb") as b:
+                        shutil.copyfileobj(a, b, 1 << 20)
+        except FileNotFoundError:
+            continue
+        if looks(src) != before:
+            continue
+        try:
+            with contextlib.closing(sqlite3.connect(dst)) as db:      # takes in what waited in the -wal or -journal
+                good = db.execute("PRAGMA quick_check(1)").fetchone() == ("ok",)
+                good = good and db.execute("PRAGMA journal_mode=DELETE").fetchone() == ("delete",)
+        except sqlite3.Error:
+            good = False                                  # damaged, or only its own program can read it
+        if not good:
+            break
+        clean("-wal", "-journal", "-shm")
+        st = os.lstat(src)
+        if os.geteuid() == 0:
+            os.chown(dst, st.st_uid, st.st_gid)
+        os.chmod(dst, stat.S_IMODE(st.st_mode))
+        os.utime(dst, ns=(st.st_atime_ns, st.st_mtime_ns))
+        return True
+    clean(*ends, "-shm")
+    return False
+
+
+# ---- the backup ----------------------------------------------------------------------------------------------------
+def free(path):
+    s = os.statvfs(path)
+    return s.f_bavail * s.f_frsize
+
+
+class Backup:
+    def __init__(self, state="/state", own=safe.STATE / "backup", restic="restic", busy=safe.busy, clock=time.time, spare=SPARE):
+        self.state, self.own, self.restic, self.busy, self.clock, self.spare = str(state), Path(own), restic, busy, clock, spare
+        self.staging, self.canary = self.own / "staging", b""
+
+    def status(self, **new):
+        """What everyone may know. It is kept apart from the keys."""
+        path = self.own.with_name("backup-status.json")
+        row = {**safe.load(path), **new}
+        if new:
+            safe.save(path, row)
+        return row
+
+    def config(self):
+        return safe.load(self.own / "config.json")
+
+    def store(self, repo):
+        try:
+            return Store(repo, (self.own / "key").read_text().strip(), self.own / "work", self.restic)
+        except OSError:
+            raise Trouble("Backups are not set up yet.") from None
+
+    def create(self, place, config):
+        """A new, empty backup in a folder of its own. Returns the recovery key."""
+        if free(place) < 4 * self.spare:
+            raise Trouble("There is too little free space on that drive.")
+        name = next(n for n in (FOLDER, *(f"{FOLDER} {i}" for i in range(2, 1000))) if not os.path.lexists(os.path.join(place, n)))
+        repo = os.path.join(place, name)
+        self.own.mkdir(mode=0o700, parents=True, exist_ok=True); os.chmod(self.own, 0o700)
+        os.mkdir(repo, 0o700)
+        store = Store(repo, secrets.token_hex(32), self.own / "work", self.restic)
+        store.run("init")
+        paper = store.new_recovery_key()
+        safe.troll_owner.write(self.own / "key", store.key); os.chmod(self.own / "key", 0o600)
+        safe.save(self.own / "config.json", {**config, "name": os.path.join(config.get("folder", ""), name)}, 0o600)
+        self.status(set_up=True, drive=config.get("drive", ""), last_good=None, last_try=None, result=None, last_test=None, test=None, pruned=None)
+        return paper
+
+    def stage(self):
+        """Good copies of the databases, beside the files themselves. Returns how many could not be copied safely."""
+        shutil.rmtree(self.staging, ignore_errors=True)
+        self.staging.mkdir(mode=0o700, parents=True)
+        (self.staging / "canary").write_bytes(self.canary)
+        bad = 0
+        for part in PARTS:
+            for src in databases(os.path.join(self.state, part)):
+                to = self.staging / "db" / src.relative_to(self.state)
+                if free(self.own) - 2 * sum(r[1] for r in looks(src) if r) < 2 * self.spare:
+                    bad += 1
+                    continue
+                to.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                try:
+                    bad += not copy_database(src, to)
+                except OSError:
+                    bad += 1
+        return bad
+
+    def watch(self, repo):
+        def ask():
+            try:
+                if free(repo) < self.spare:
+                    return "The backup drive is full."
+            except OSError:
+                return "The backup drive was taken out."
+            if free(self.own) < self.spare:
+                return "This PC's own drive is almost full."
+            return "pause" if self.busy() else "go"
+        return ask
+
+    def back_up(self, repo):
+        """One backup into an open repository. Good means: stored, and read back from the drive with this PC's own key."""
+        self.canary = secrets.token_bytes(4096)
+        store, watch = self.store(repo), self.watch(repo)
+        store.run("unlock")                               # only locks of a run that ended without tidying up
+        if free(repo) < 2 * self.spare:
+            self.tidy(store, prune=True)
+            if free(repo) < 2 * self.spare:
+                raise Trouble("The backup drive is full.")
+        if not all(os.path.isdir(os.path.join(self.state, p)) for p in PARTS):
+            raise Trouble("The storage of this PC does not look right, so nothing was backed up.")
+        unsafe = self.stage()
+        try:
+            rows = store.rows("backup", "--tag", "troll", "--host", "troll", "--one-file-system", "--exclude-caches",
+                              *[x for e in LEAVE_OUT for x in ("--exclude", e.format(s=self.state))],
+                              *[os.path.join(self.state, p) for p in PARTS], self.staging, ok=(0, 3), watch=watch)
+            done = next((r for r in rows if r.get("message_type") == "summary"), {})
+            skipped = max(sum(r.get("message_type") == "error" for r in rows), int(store.code == 3))
+            if not done.get("snapshot_id"):
+                raise Trouble("The backup did not finish.")
+            self.read_back(store, done["snapshot_id"])
+        finally:
+            shutil.rmtree(self.staging, ignore_errors=True)
+        self.status(last_good=int(self.clock()), last_try=int(self.clock()), result="ok", skipped=skipped, databases_not_checked=unsafe,
+                    files=done.get("total_files_processed", 0), bytes=done.get("total_bytes_processed", 0), drive_free=free(repo))
+        prune = self.clock() - (self.status().get("pruned") or 0) > PRUNE_EVERY
+        try:
+            self.tidy(store, prune, watch)
+            if prune:
+                self.status(pruned=int(self.clock()))
+        except Trouble as exc:                            # the backup itself is good
+            print("old versions were not tidied up:", exc, flush=True)
+        return done["snapshot_id"]
+
+    def read_back(self, store, snap):
+        with tempfile.TemporaryDirectory(dir=self.own / "work") as t:
+            store.run("--no-cache", "restore", f"{snap}:{self.staging}", "--include", "canary", "--target", t)
+            if (Path(t) / "canary").read_bytes() != self.canary:
+                raise Trouble("What was read back from the drive is not what was written. Use another drive.")
+
+    def tidy(self, store, prune=False, watch=None):
+        store.run("forget", "--tag", "troll", "--group-by", "tags", "--keep-daily", "7", "--keep-weekly", "5", "--keep-monthly", "12",
+                  *(("--prune", "--max-unused", "10%") if prune else ()), watch=watch)
+
+    def test(self, repo):
+        """Once a month: the whole table of contents, and a twelfth of all data, so a year reads everything."""
+        store = self.store(repo)
+        store.run("unlock")
+        try:
+            store.run("--no-cache", "check", f"--read-data-subset={time.gmtime(self.clock()).tm_mon}/12", watch=self.watch(repo))
+        except Trouble as exc:
+            if "error" not in str(exc):
+                raise                                     # paused, unplugged or stopped: that says nothing about the data
+            self.status(test="damaged", last_test=int(self.clock()))
+            raise Trouble("The test found damaged data on the backup drive. Make a new backup on another drive soon.") from None
+        self.status(test="ok", last_test=int(self.clock()))
+
+    def due(self):
+        """What the timer should do now."""
+        row, now = self.status(), self.clock()
+        good, tested = row.get("last_good") or 0, row.get("last_test") or 0
+        out = ["backup"] if now - good > DUE or good > now else []        # a time in the future: the clock was wrong once
+        if good and now - (tested or good) > (TEST_EVERY if tested else DUE):
+            out.append("test")
+        return out
+
+    def attempt(self, jobs):
+        """On the real drive. Every ending is written down for the person."""
+        config = self.config()
+        try:
+            with mounted(config["uuid"], RUN + "/drive"):
+                repo = os.path.join(RUN, "drive", config["name"])
+                if not os.path.isdir(repo):
+                    raise Trouble("The backup folder is no longer on that drive.")
+                for job in jobs:
+                    self.back_up(repo) if job == "backup" else self.test(repo)
+            safe.notice("backup")
+            return True
+        except (Trouble, OSError, ValueError, KeyError) as exc:
+            text = str(exc) if isinstance(exc, Trouble) else "The backup stopped with an error."
+        self.status(last_try=int(self.clock()), result=text)
+        absent, last = "not connected" in text, self.status().get("last_good")
+        if not absent:
+            safe.note("backup-failed", "backup")
+        if not absent or not last or self.clock() - last > 7 * 86400:            # an unplugged drive is normal for a week
+            when = time.strftime("%d %B %Y", time.localtime(last)) if last else None
+            safe.notice("backup", "No new backup", text + (f" The last good one is from {when}." if last else " There is no backup yet."))
+        print(text, flush=True)
+        return False
+
+
+# ---- the way back --------------------------------------------------------------------------------------------------
+def find_backups(place):
+    """Folders on an open drive that hold one of our backups, at the top or one folder deep. No link is followed."""
+    out = []
+    for base in (place, *(e.path for e in os.scandir(place) if e.is_dir(follow_symlinks=False))):
+        with contextlib.suppress(OSError):
+            out += [e.path for e in os.scandir(base) if e.name.startswith(FOLDER) and e.is_dir(follow_symlinks=False) and os.path.isfile(e.path + "/config")]
+    return sorted(out)
+
+
+def in_use(state):
+    """Somebody already made an account or files in this storage."""
+    return any(files for _, _, files in os.walk(os.path.join(state, "home")))
+
+
+def restore(store, state, snap=None, replace=False, spare=SPARE, say=print, watch=None):
+    """The newest backup (or snap) into the storage of an installation that is not running. What was there is moved aside,
+    never deleted. Until the last step the storage is as it was, so an interrupted restore is simply started again."""
+    if not all(os.path.isdir(os.path.join(state, p)) for p in PARTS):
+        raise Trouble("Troll OS has to be started once on this PC before a backup can be put back. Start it, answer the storage "
+                      "question, switch it off again, and come back here.")
+    if in_use(state) and not replace:
+        raise Trouble("There are already files on this PC.")
+    row = next((r for r in store.snapshots() if snap in (None, r["short_id"], r["id"])), None)
+    if row is None:
+        raise Trouble("There is no finished backup in that place.")
+    was = next((p[:-len("/home")] for p in row["paths"] if p.endswith("/home")), None)
+    staged = next((p for p in row["paths"] if p.endswith("/backup/staging")), None)
+    if was is None or staged is None:
+        raise Trouble("That is not a backup of Troll OS.")
+    part = os.path.join(state, "restore.part")
+    shutil.rmtree(part, ignore_errors=True)
+    size = next((r["total_size"] for r in store.rows("--no-lock", "stats", "--mode", "restore-size", row["id"]) if "total_size" in r), None)
+    if size is None or size + 2 * spare > free(state):
+        raise Trouble("There is not enough free space on this PC for everything in the backup.")
+    os.makedirs(part, 0o700)
+    whole = os.path.join(part, "all")
+    try:
+        say("Copying from the backup. This can take hours. Leave the PC on.")
+        store.run("--no-lock", "restore", f"{row['id']}:{was}", "--target", whole, "--verify", watch=watch)
+        store.run("--no-lock", "restore", f"{row['id']}:{staged}", "--target", part + "/staging", "--verify", watch=watch)
+        for src in list(databases(part + "/staging/db")):
+            to = os.path.join(whole, os.path.relpath(src, part + "/staging/db"))
+            for end in ("", "-wal", "-shm", "-journal"):
+                Path(to + end).unlink(missing_ok=True)
+            os.replace(src, to)
+        if not all(os.path.isdir(os.path.join(whole, p)) for p in PARTS):
+            raise Trouble("The backup is not complete.")
+    except BaseException:
+        shutil.rmtree(part, ignore_errors=True)
+        raise
+    os.sync()
+    aside = os.path.join(state, time.strftime("before-restore-%Y%m%d-%H%M%S"))
+    mine = os.path.join(state, "system/etc/upper/machine-id")
+    if os.path.isfile(mine) and not os.path.islink(mine):
+        shutil.copy2(mine, os.path.join(whole, "system/etc/upper/machine-id"))   # this PC stays this PC
+    for p in PARTS:
+        old, new = os.path.join(state, p), os.path.join(whole, p)
+        os.makedirs(os.path.dirname(os.path.join(aside, p)), 0o700, exist_ok=True)
+        os.rename(old, os.path.join(aside, p)); os.rename(new, old)
+    for d in ("etc", "var"):                                                 # the layer's scratch folder belongs to the old layer
+        shutil.rmtree(os.path.join(state, "system", d, "work"), ignore_errors=True)
+        os.makedirs(os.path.join(state, "system", d, "work"))
+    shutil.rmtree(part, ignore_errors=True)
+    os.sync()
+    return {"from": row["time"], "aside": aside}
+
+
+# ---- the program ---------------------------------------------------------------------------------------------------
+def allowed_place(found, folder, windows_yes):
+    """The folder's names, or Trouble. found: a row of drives(), or None."""
+    if found is None:
+        raise Trouble("That drive cannot be used.")
+    if found["problem"]:
+        raise Trouble(found["problem"])
+    parts = [p for p in folder.split("/") if p]
+    if {"..", "."} & set(parts) or "\0" in folder:
+        raise Trouble("That is not a folder.")
+    if found["windows"]:
+        if not parts or not windows_yes:
+            raise Trouble("There may be Windows on that drive. Choose a folder on it yourself and confirm, or use another drive.")
+        if parts[0].casefold() in OF_WINDOWS or parts[0].startswith("$"):
+            raise Trouble("That folder belongs to Windows. Choose another one.")
+    return parts
+
+
+def pick(uuid, folder, windows_yes):
+    """Makes the backup on that drive after every check. Returns the recovery key."""
+    found = next((d for d in drives(lsblk(), has_windows) if d["uuid"] == uuid), None)
+    parts = allowed_place(found, folder, windows_yes)
+    with mounted(uuid, RUN + "/drive"):
+        place = os.path.join(RUN, "drive", *parts)
+        if not os.path.isdir(place):
+            raise Trouble("That folder is not on the drive.")
+        return Backup().create(place, {"uuid": uuid, "folder": "/".join(parts), "drive": found["name"]})
+
+
+def main(argv):
+    os.umask(0o077)
+    word, b = argv[0] if argv else "", Backup()
+    try:
+        if word in ("due", "now"):
+            if not b.config():
+                raise Trouble("Backups are not set up yet.")
+            asked = b.own / "now"                              # the person pressed the button (troll-safety.py)
+            if word == "due" and asked.exists():
+                asked.unlink()
+                word = "now"
+            jobs = ["backup"] if word == "now" else b.due()
+            if not jobs or word == "due" and safe.busy():     # the timer comes back in an hour
+                return 0
+            private_mounts()
+            return 0 if b.attempt(jobs) else 1
+        private_mounts()
+        if word == "drives":
+            row = {"drives": drives(lsblk(), has_windows)}
+        elif word == "setup" and len(argv) > 1:
+            row = {"recovery_key": pick(argv[1], argv[2] if len(argv) > 2 else "", "--yes-windows" in argv[3:])}
+        elif word == "newkey":
+            config = b.config()
+            with mounted(config.get("uuid", ""), RUN + "/drive"):
+                row = {"recovery_key": b.store(os.path.join(RUN, "drive", config["name"])).new_recovery_key()}
+        else:
+            print(__doc__)
+            return 2
+        print(json.dumps({"ok": True, **row}))
+        return 0
+    except (Trouble, OSError, ValueError, KeyError) as exc:
+        print(json.dumps({"ok": False, "why": str(exc) if isinstance(exc, Trouble) else f"The backup stopped with an error ({type(exc).__name__})."}))
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

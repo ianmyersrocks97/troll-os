@@ -1,0 +1,15 @@
+# The keeper of the model files. The AI core's group may connect; troll-door.py adds the owner at the screen.
+[Unit]
+Description=Troll OS keeper of the model files, waiting to be asked
+
+[Socket]
+Slice=troll-ai.slice
+ListenStream=/run/troll-models/keep.sock
+SocketUser=root
+SocketGroup=hexgenie
+SocketMode=0660
+DirectoryMode=0755
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target troll-ai.target

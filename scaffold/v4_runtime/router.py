@@ -190,6 +190,7 @@ class DirectRouter:
         self.on_why = on_why
         self.transport = transport  # httpx transport override (tests: httpx.MockTransport)
         self.timeout_s = timeout_s
+        self.explain: Callable[[BaseException], str | None] | None = None   # Troll OS: its model service says itself why it could not answer
         self.why_log: list[dict[str, Any]] = []
         self.model_calls = 0
         self._calls_lock = threading.Lock()
@@ -563,7 +564,7 @@ class DirectRouter:
             except PermissionError:
                 raise
             except Exception as exc:  # noqa: BLE001 - an unreachable local model is a graceful decline
-                declined = self._decline(action_id, confidence, pc,
+                declined = self._decline(action_id, confidence, pc, (self.explain and self.explain(exc)) or
                                          "The local model didn't answer, so I stopped rather than send this anywhere else. "
                                          "You can say think hosted, teach me, or skip.",
                                          f"local_unavailable:{type(exc).__name__}", **extra)

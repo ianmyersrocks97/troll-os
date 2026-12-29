@@ -209,7 +209,8 @@ def test_offline_recognition_stop_callback_propagates_and_discards_outputs(tmp_p
         data.update(speech=recording,project=sample(tmp_path),read_only=True,level=0)
     before=inventory(tmp_path)
     starts=[]
-    def interrupt(audio,*,cancelled):
+    def interrupt(audio,*,cancelled,desktop_commands):
+        assert bool(desktop_commands) is (number==378)  # Only the companion listens for fixed commands.
         assert not cancelled() and audio.startswith(b"RIFF")
         starts.append(True)
         assert cancelled()
@@ -224,7 +225,8 @@ def test_live_captions_checkpoint_before_reading_next_chunk(tmp_path,monkeypatch
     from scaffold.capabilities import interactive_stream
     from scaffold.capabilities.execution import execute
     seen=[]
-    def first_chunk(root,name):
+    def first_chunk(root,name,*,desktop_commands):
+        assert not desktop_commands
         seen.append(name)
         return {"text":"Fixture.","duration_s":.5}
     monkeypatch.setattr(interactive_stream,"_local_words",first_chunk)

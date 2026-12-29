@@ -1,0 +1,7 @@
+# What comes back when STOP is cleared (troll-stop.py starts this) and at every start.
+[Unit]
+Description=Troll OS: AI services that wait to be asked
+Wants=troll-scout.socket
+
+[Install]
+WantedBy=multi-user.target

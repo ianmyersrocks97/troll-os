@@ -54,6 +54,22 @@ def _guard(path):
         os.close(fd)
 
 
+def tell_system():
+    """Troll OS ends what runs outside this process too. One word to one local socket; never a wait, never a failed Stop."""
+    path = os.environ.get("HEXGENIE_STOP_SERVICE")
+    if not path:
+        return
+    import socket
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as line:
+            line.settimeout(0.5)
+            line.connect(path)
+            line.sendall(b"stop\n")
+    except OSError as exc:
+        import logging
+        logging.getLogger(__name__).error("the STOP service did not answer: %s", type(exc).__name__)
+
+
 def retire(path, expected):
     """Called only at the end of the private SQLite transaction. Any error vetoes release."""
     with _guard(path):

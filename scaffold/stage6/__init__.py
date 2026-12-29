@@ -5,6 +5,7 @@ Everything is local-only: stdlib SQLite/JSON, zero network, zero paid spend.
 from __future__ import annotations
 
 import os
+import secrets
 from pathlib import Path
 
 
@@ -55,6 +56,30 @@ def confine(state_dir, name: str) -> Path:
     if not target.resolve().is_relative_to(base.resolve()):
         raise UnsafePathError(f"escapes state dir: {target}")
     return target
+
+
+def save_new(path: Path, data: bytes) -> None:
+    """A key file is on the drive, whole, before any stored data may depend on it. A power cut leaves it complete or absent,
+    never empty: an empty one locks everything it protects for good. FileExistsError if another process was first."""
+    tmp = path.with_name(f"{secrets.token_hex(8)}.{path.name}")   # keeps the ending, so exports leave it out like the key itself
+    try:
+        with open(tmp, "xb") as fh:
+            try:
+                os.chmod(tmp, 0o600)
+            except OSError:
+                pass
+            fh.write(data)
+            fh.flush()
+            os.fsync(fh.fileno())
+        (os.rename if os.name == "nt" else os.link)(tmp, path)   # both refuse to replace a file that is already there
+    finally:
+        tmp.unlink(missing_ok=True)
+    if os.name != "nt":
+        folder = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(folder)
+        finally:
+            os.close(folder)
 
 
 def check_actor(actor: str) -> None:

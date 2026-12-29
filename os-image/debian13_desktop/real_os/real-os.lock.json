@@ -1,5 +1,5 @@
 {
- "count": 1064,
+ "count": 1065,
  "inputs": {
   "HexGenieOS.html": "58efd1aad24b4b6249d38a6a8599257d55891c5ad96adca14082dcab64ffe09d",
   "hive-ai": "a640ebe5bf5cfb178e6779276d887eae6d53c133",
@@ -7,7 +7,7 @@
   "root.cpio.gz": "9dd0a1e9154ecd0e943992a86ca0931289581fdc25a62b5101def028c3c66bce",
   "vmlinuz": "1d041a799fbe403db42d6f7f5b446bf8f8ae61266b7884690fab0d84dcb144b0"
  },
- "lock_sha256": "aa39fec4bb1759a5fd93e0d0715661e6060381984ff7549223059231bc3d8e01",
+ "lock_sha256": "bc5646b698f595371e496d02cb4802648f1ca29e8d742514edb7e74d4119ff0e",
  "nvidia": "620.70.10",
  "packages": [
   {
@@ -8051,6 +8051,14 @@
    "version": "1.13-3+deb13u1"
   },
   {
+   "installed_kib": 24207,
+   "name": "restic",
+   "sha256": "4888fb20b272a28b84ac39171b7d7f0d9a58c2aeae51ec28e54684648d66e12c",
+   "size": 8128336,
+   "url": "https://deb.debian.org/debian/pool/main/r/restic/restic_0.18.0-1+b4_amd64.deb",
+   "version": "0.18.0-1+b4"
+  },
+  {
    "installed_kib": 111,
    "name": "rfkill",
    "sha256": "a3aa5a05997bed2b306168b0281226300fc816486537fa240861494058adbaad",
@@ -8534,6 +8542,9 @@
    "python3-onnxruntime",
    "python3-pypdf",
    "git"
+  ],
+  "backup": [
+   "restic"
   ],
   "cameras": [
    "v4l-utils",

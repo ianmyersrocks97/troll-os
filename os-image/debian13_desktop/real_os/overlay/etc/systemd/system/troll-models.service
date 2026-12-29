@@ -1,0 +1,56 @@
+# Runs one local model at a time on the graphics card, or on the processor. No network at all, no files of the person or the
+# AI core, and it can only read the models. It ends by itself when nobody has asked for five minutes.
+[Unit]
+Description=Troll OS model service
+Requires=troll-models.socket
+After=troll-models.socket
+
+[Service]
+Type=exec
+# STOP ends everything in this slice at once, also without the AI core (troll-ai.slice).
+Slice=troll-ai.slice
+User=hxmodels
+Group=hxmodels
+# The graphics card. Nothing else under /dev but the harmless ones.
+SupplementaryGroups=video render
+DevicePolicy=closed
+DeviceAllow=char-nvidia* rw
+DeviceAllow=char-drm rw
+UMask=0077
+WorkingDirectory=/usr/lib/hexgenie
+Environment=PYTHONPATH=/usr/lib/hexgenie HOME=/var/lib/troll-models-engine LANG=C.UTF-8 OTEL_SDK_DISABLED=true
+# For the graphics driver's own small cache, and for the word STOP.
+StateDirectory=troll-models-engine
+StateDirectoryMode=0700
+# The keeper, in the same group, reads what is running from here. Only this account can write or connect.
+RuntimeDirectory=troll-models-engine
+RuntimeDirectoryMode=0750
+ExecStart=/usr/bin/python3 -IB -m scaffold.local_models.service
+InaccessiblePaths=-/var/lib/hexgenie -/run/hexgenie -/run/hxpolicy -/run/user -/run/systemd/private -/run/dbus -/var/lib/troll-scout -/state -/media -/mnt
+# A model may be bigger than the free memory. Then the program ends, not the desktop, and Trollie says so.
+MemoryMax=80%
+MemorySwapMax=0
+OOMPolicy=continue
+OOMScoreAdjust=800
+Nice=5
+TasksMax=256
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX
+PrivateIPC=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+SystemCallArchitectures=native
+TimeoutStopSec=5

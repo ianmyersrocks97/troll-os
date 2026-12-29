@@ -14,6 +14,7 @@ import base64
 import contextlib
 import ctypes
 import hashlib
+import importlib
 import json
 import os
 import shutil
@@ -26,6 +27,12 @@ from pathlib import Path
 
 # Keep workstation process management imports inside their callers. The
 # isolated Troll OS CPU route has no LM Studio, GPU swap or psutil dependency.
+def __getattr__(name):
+    """The picture workers and the god-maker reach these through this module (lane.big_model). Load on first use."""
+    if name in ("big_model", "lms_lane", "vram_swap"):
+        return importlib.import_module("scaffold.gateway." + name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 OUT_ROOT = Path("D:/hive-work/media-out")
 INPUT_ROOT = Path("D:/hive-work")          # job input files must live under here

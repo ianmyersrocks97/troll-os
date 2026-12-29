@@ -1,0 +1,34 @@
+[Unit]
+Description=Troll OS STOP
+Requires=troll-stop.socket
+After=troll-stop.socket local-fs.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+ExecStart=/usr/libexec/hexgenie/troll-stop.py
+Restart=always
+RestartSec=0
+WatchdogSec=60
+# It must run when nothing else does.
+OOMScoreAdjust=-1000
+CPUSchedulingPolicy=rr
+CPUSchedulingPriority=10
+IOSchedulingClass=realtime
+MemoryMin=32M
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_SETUID CAP_SETGID CAP_SYS_PTRACE
+NoNewPrivileges=true
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ReadWritePaths=/var/lib/troll-os /var/lib/hexgenie /sys/fs/cgroup
+StateDirectory=troll-os
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelModules=true
+RestrictNamespaces=true
+MemoryDenyWriteExecute=true
+LockPersonality=true
+
+[Install]
+WantedBy=sysinit.target multi-user.target

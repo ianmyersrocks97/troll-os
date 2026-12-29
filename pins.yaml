@@ -17,6 +17,41 @@
     "license": "MIT",
     "disposition": "ADOPT: official portable Linux amd64 CLI only. Project snapshot analysis in the offline coordinator. No install script, agent configuration, remote repositories or persistent daemon. Per-job helper with a private runtime directory."
   },
+  "llama_linux": {
+    "version": "b12977",
+    "archive": "llama-b12977-bin-ubuntu-vulkan-x64.tar.gz",
+    "bytes": 36505403,
+    "sha256": "0c594d3959fc30b3bec61f7a6a488552bc78d97f3793ebd9e96400a4c168381a",
+    "files": {
+      "llama-b12977/LICENSE": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+      "llama-b12977/libggml-base.so.1.2.0": "0cdf4d711304fda8c7c59ff0345193c7f8f2b2031853a9a5cede7b4cae8fe74e",
+      "llama-b12977/libggml-cpu-alderlake.so": "2c8a63cfd7e8a01ed20320601736e8e9f34ebd8e37ee511481630fc9cc699313",
+      "llama-b12977/libggml-cpu-cannonlake.so": "70afef29521c70631a939a0727b3d17fff5317a96509df7c203e78a06369dd84",
+      "llama-b12977/libggml-cpu-cascadelake.so": "3c4b72da0a69d8fa8cfcc2d3dbc97c781a412ad1519fbbf5b13736c93f08aaf6",
+      "llama-b12977/libggml-cpu-cooperlake.so": "aa6eead9d7c6ddca3c822cb028b9bb98c9b7720938c8cedea921ac1c611a8766",
+      "llama-b12977/libggml-cpu-haswell.so": "91e6febc4083763bd4b735041f2b44304b18de87a7aabf71ed3312a0b846e20b",
+      "llama-b12977/libggml-cpu-icelake.so": "c22120b0f99eda820c513cdf5edbc9954498f9eb90adf36d6d4bb18606008ce3",
+      "llama-b12977/libggml-cpu-ivybridge.so": "05b7f9930f1be0f7061c652772b1020897f2a993df822d3eeca56d525b9c684a",
+      "llama-b12977/libggml-cpu-piledriver.so": "1eaad439f0b415bb3cc1160491cd738d221d81f8930da344142f1c6cc4d1c717",
+      "llama-b12977/libggml-cpu-sandybridge.so": "c119dd3afaf32052f33581bfc798f616220dca93863bc969a57ca0b2afbbecde",
+      "llama-b12977/libggml-cpu-sapphirerapids.so": "74912f77e122fb39d38807aa6e28af370f725296aeb2936b76fa72620f7153dd",
+      "llama-b12977/libggml-cpu-skylakex.so": "de90e939f774ba10b33d73fc8faa23a2d5353e8a09c4fce3d58d2ce7e66f3e74",
+      "llama-b12977/libggml-cpu-sse42.so": "5b57e4e1a5d8655f8a71e71a58c21c2248eaee3ac34c8ef62d3dae6a0f186a10",
+      "llama-b12977/libggml-cpu-x64.so": "1161558bdf2a95da465f39c8c8a4a241376fee2e2ac546734d12a598cfb36468",
+      "llama-b12977/libggml-cpu-zen4.so": "a4c28e02864333c051007c56b239e707cdb941b3395d8677079db37fabba9b33",
+      "llama-b12977/libggml-vulkan.so": "64dc7f84321948fd919bc4b32e8bfbed3bdf15d09d472af8eebca63910513d5b",
+      "llama-b12977/libggml.so.1.2.0": "cfe565e41d23150d9ca766e40f915d1d6e0d8c45bce154ca53a2028dd39c8583",
+      "llama-b12977/libllama-common.so.1.1.1": "e14039c3784e2935bdc8e00dd12e5a313443104eea305acebe32e13110698e3b",
+      "llama-b12977/libllama-server-impl.so": "2b6c756149576f118fe3a2f89c803652929ea71f0a32314404b140793f0f05c0",
+      "llama-b12977/libllama.so.1.1.1": "ee3a84a3faa483db4943554398610a4d29f3691e98adac080670a600be1d56ae",
+      "llama-b12977/libmtmd.so.1.1.1": "d6bad21aea73793031c8eaedecb332315ec4ce66f7896bff4fc8bb4abf09f713",
+      "llama-b12977/llama-server": "fda6b60b616156b6a8c8b1c151de6388121932b241bbd18f47e2fcfdbd9de141"
+    },
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-ubuntu-vulkan-x64.tar.gz",
+    "revision": "1579b02545274244eb159d204218d8dfab37baf0",
+    "license": "MIT",
+    "disposition": "ADOPT: official Linux x64 Vulkan build of the release already pinned for Windows. llama-server and its libraries only, run by troll-models.service without a network. No CUDA toolkit, no other tool from the archive, no models."
+  },
   "tools": {
     "ruflo": {
       "version": "3.88.1",

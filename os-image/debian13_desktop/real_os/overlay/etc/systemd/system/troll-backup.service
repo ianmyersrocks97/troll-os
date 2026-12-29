@@ -1,0 +1,30 @@
+# Backups to the drive the owner chose. The lowest place in every queue, and STOP ends it. A run that was ended leaves the
+# older backups as they were.
+[Unit]
+Description=Troll OS backup
+ConditionPathExists=/var/lib/troll-os/backup/config.json
+ConditionPathExists=!/var/lib/troll-os/STOP
+ConditionPathExists=!/var/lib/hexgenie/STOP
+
+[Service]
+Type=oneshot
+Slice=troll-ai.slice
+ExecStart=/usr/libexec/hexgenie/troll-backup.py due
+RuntimeDirectory=troll-backup troll-safety
+RuntimeDirectoryPreserve=yes
+StateDirectory=troll-os
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+CPUWeight=idle
+MemoryMax=2G
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ReadWritePaths=/var/lib/troll-os
+PrivateTmp=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+NoNewPrivileges=true
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_DAC_OVERRIDE CAP_CHOWN CAP_FOWNER CAP_SYS_ADMIN CAP_KILL

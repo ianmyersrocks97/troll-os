@@ -1,0 +1,19 @@
+[Unit]
+Description=Troll OS Safety page, one question
+CollectMode=inactive-or-failed
+
+[Service]
+ExecStart=/usr/libexec/hexgenie/troll-safety.py
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+RuntimeDirectory=troll-safety troll-backup
+RuntimeDirectoryPreserve=yes
+StateDirectory=troll-os
+RuntimeMaxSec=2h
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX
+PrivateTmp=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true

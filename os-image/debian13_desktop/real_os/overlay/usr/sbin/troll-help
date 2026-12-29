@@ -1,0 +1,3 @@
+#!/bin/sh
+# Remote help on or off, from this PC only.
+exec /usr/libexec/hexgenie/troll-help.py "$@"

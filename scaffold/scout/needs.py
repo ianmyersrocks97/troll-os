@@ -7,9 +7,12 @@ come from the catalog's own sentence, so nothing a user typed can reach them.
 from __future__ import annotations
 
 import json
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
+
+from scaffold.local_models.service import ENGINE
 
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P2"
@@ -121,8 +124,13 @@ def recorded_rows():
         return []
 
 
+# On a real PC with the model program: a model to talk to. It is always worth a look, like any other gap.
+CHAT = Need("MODEL-CHAT", "Talking with Trollie", "text answers", "plain answers to your questions, on this PC alone",
+            "Answer short questions with known answers.", "text-generation", (("instruct gguf", "text-generation", False),), "chat")
+
+
 def every(rows=None, recorded=None):
-    return missing(rows) + struggling(recorded_rows() if recorded is None else recorded)
+    return missing(rows) + struggling(recorded_rows() if recorded is None else recorded) + [CHAT] * os.path.exists(ENGINE)
 
 
 def allowed_searches(needs=None):

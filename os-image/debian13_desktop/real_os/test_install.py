@@ -673,6 +673,37 @@ class Rules(unittest.TestCase):
         self.assertIn("\nno_update_key /t > /tmp/log\n", text)
         self.assertNotIn("certs", text + (HERE / "build.py").read_text("utf8"), "no test certificate goes into any image")
 
+    @unittest.skipUnless(LINUX, "bash")
+    def test_no_service_is_off_without_a_decision(self):
+        """28 Dec 2026: printing was installed and never started, because nothing had switched it on."""
+        text = (HERE / "builder.sh").read_text("utf8")
+        body = re.search(r'(?ms)^LEFT_OFF=".*?^services_decided\(\) \{.*?^\}', text)[0]
+        self.assertRegex(text, r"(?s)systemctl enable NetworkManager.*\nservices_decided /t > /tmp/log\n")
+        on = re.search(r'MUST_BE_ON="(.*?)"', body, re.S)[1].split()
+        with tempfile.TemporaryDirectory() as t:
+            etc, wants = Path(t, "etc/systemd/system"), Path(t, "var/lib/systemd/deb-systemd-helper-enabled")
+            def check(change=lambda: None):
+                shutil.rmtree(t + "/etc", True); shutil.rmtree(t + "/var", True)
+                (etc / "x.wants").mkdir(parents=True); wants.mkdir(parents=True)
+                for u in on:
+                    (etc / "x.wants" / u).symlink_to("/usr/lib/systemd/system/" + u)
+                for u in ("cups.socket", "cups.service", "udisks2.service", "off.service", "NetworkManager-dispatcher.service"):
+                    (wants / (u + ".dsh-also")).touch()
+                (etc / "off.service").symlink_to("/dev/null")
+                (etc / "x.wants/NetworkManager-dispatcher.service").rename(etc / "dbus-org.nm-dispatcher.service")
+                change()
+                r = subprocess.run(["bash", "-euo", "pipefail", "-c", body + '\nservices_decided "$1"', "x", t], capture_output=True, text=True)
+                return r.returncode, r.stdout
+            self.assertEqual(check(), (0, ""))
+            for change, words in ((lambda: (etc / "x.wants/cups.socket").unlink(), "cups.socket: its package wants"),
+                                  (lambda: (etc / "x.wants/troll-door.path").unlink(), "troll-door.path is not"),
+                                  (lambda: (etc / "troll-door.path").symlink_to("/dev/null"), "troll-door.path is not"),
+                                  (lambda: (wants / "new.service.dsh-also").touch(), "new.service: its package wants"),
+                                  (lambda: shutil.rmtree(wants), "could not be read")):
+                code, said = check(change)
+                self.assertNotEqual(code, 0)
+                self.assertIn(words, said)
+
     def test_every_program_can_be_read_by_python(self):
         """One byte in a Windows encoding once kept the whole proof from starting."""
         for f in [*HERE.rglob("*.py"), *(HERE.parent / "rootfs_overlay").rglob("*.py")]:
@@ -722,7 +753,7 @@ class Choice(unittest.TestCase):
         part = text[text.index('set ORDER="A B"'):text.index("# Always the disk")]
         part = re.sub(r"(?m)^(\s*|.*then )set ", r"\1", part)
         part = re.sub(r"(?m)^load_env.*$", "; ".join(f"{k}={v}" for k, v in env.items()) or ":", part).replace("save_env", ": ")
-        out = subprocess.run(["sh", "-euc", part.replace("then unset fallback", "then fallback=") + '\necho "$default ${fallback-} $A_TRY$B_TRY"'],
+        out = subprocess.run(["sh", "-euc", part.replace("then unset fallback", "then fallback=") + '\necho "$default ${fallback-} $A_TRY$B_TRY$HX_GFX_A$HX_GFX_B$HX_NEXT"'],
                              capture_output=True, text=True, check=True).stdout.splitlines()[-1]
         return out.replace("  ", " none ").split()
 
@@ -731,7 +762,13 @@ class Choice(unittest.TestCase):
         for env, want in ((slots(1, 0, 0, 0), ["0", "10"]), (slots(1, 0, 1, 0), ["0", "1", "10"]), (slots(1, 1, 1, 0), ["1", "0", "11"]),
                           (slots(1, 1, 1, 1), ["0", "1", "00"]), (slots(1, 1, 0, 0), ["0", "00"]), (slots(1, 1, 0, 1), ["0", "00"]),
                           (slots(0, 0, 1, 1), ["1", "00"]),   # A is being refilled and B was tried: never the half-written A
-                          (slots(0, 1, 1, 1), ["1", "00"]), (slots(0, 0, 0, 0), ["2", "3", "00"]), (slots(0, 1, 0, 1), ["2", "3", "00"]), ({}, ["2", "3", "00"])):
+                          (slots(0, 1, 1, 1), ["1", "00"]), (slots(0, 0, 0, 0), ["2", "3", "00"]), (slots(0, 1, 0, 1), ["2", "3", "00"]), ({}, ["2", "3", "00"]),
+                          (dict(slots(1, 0, 1, 0), HX_NEXT="safe"), ["2", "1", "00"]),        # asked for once: not a failed start
+                          (dict(slots(1, 1, 1, 0), HX_NEXT="safe"), ["3", "0", "10"]),
+                          (dict(slots(1, 0, 1, 0), HX_GFX_A="basic"), ["0", "1", "10basic"]),
+                          # the last start of the only copy: with a picture, and hanging before there was one
+                          (dict(slots(1, 1, 0, 0), HX_DRAWN=1), ["0", "00"]), (dict(slots(1, 1, 0, 0), HX_DRAWN=0), ["0", "00basicbasic"]),
+                          (dict(slots(1, 1, 1, 0), HX_DRAWN=0), ["1", "0", "11"])):
             self.assertEqual([w for w in self.choose(**env) if w != "none"], want, env)
 
 
@@ -747,7 +784,11 @@ class Menu(unittest.TestCase):
     def test_the_kernel_is_told_this_drives_own_ids(self):
         text = (OVERLAY / "boot/grub/grub.cfg").read_text("utf8")
         linux = re.findall(r"(?m)^    linux .*$", text)
-        self.assertEqual(len(linux), 4)
+        self.assertEqual(len(linux), 6)
+        self.assertEqual(sum("$HX_BASIC" in row for row in linux), 2)
+        rescue = re.findall(r"(?m)^        linux .*troll\.rescue systemd\.unit=troll-rescue\.target$", text)
+        self.assertEqual(len(rescue), 2)
+        linux += rescue
         for row in linux:
             slot, hx = ("A", "3 root=PARTUUID=$hxa ") if "rauc.slot=A" in row else ("B", "4 root=PARTUUID=$hxb ")
             self.assertIn("rauc.slot=" + slot, row)

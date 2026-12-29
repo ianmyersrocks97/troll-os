@@ -1,0 +1,391 @@
+#!/usr/bin/python3 -IB
+"""Virtual-machine test only. Never in a real image. The inside half of proof/safety_proof.py: it does one named part,
+reports facts on the serial line, and the outside half decides. A step that breaks is reported as broken, never as passed."""
+import hashlib
+import importlib.util
+import json
+import os
+import re
+import shutil
+import signal
+import sqlite3
+import sys
+import threading
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+import troll_safe as safe
+
+
+def load(path):
+    spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+tp = load(HERE / "troll-proof.py")
+sh, serial, UID = tp.sh, tp.serial, tp.UID
+OTHER = tp.OTHER
+R = {}
+SAY = "import socket,sys;s=socket.socket(socket.AF_UNIX);s.settimeout(1500);s.connect(sys.argv[1]);s.sendall(sys.argv[2].encode()+b'\\n');print(s.makefile().readline())"
+
+
+def step(name, fn):
+    try:
+        R[name] = fn()
+    except Exception as exc:
+        R[name] = {"broken": repr(exc)[:300]}
+    return R[name]
+
+
+def until(check, seconds):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        try:
+            if check():
+                return True
+        except Exception:
+            pass
+        time.sleep(1)
+    return False
+
+
+def tell(path, word, who=None):
+    return tp.tried(["python3", "-Ic", SAY, path, word], who or tp.PERSON, t=1500)
+
+
+def door(**row):
+    got = tell("/run/troll-safety/sock", json.dumps(row))
+    return json.loads(got["says"].splitlines()[-1]) if got["ran"] and got["code"] == 0 else {"broken": got}
+
+
+def active(unit):
+    return safe.run("systemctl", "is-active", unit)[1] == "active"
+
+
+def pid_of(unit):
+    return int(safe.run("systemctl", "show", "-P", "MainPID", unit)[1] or 0)
+
+
+def shell_pid():
+    return int((sh(f"pgrep -u {UID} -x gnome-shell")[1].split() or ["0"])[0])
+
+
+def own(name, tool="/usr/bin/sleep"):
+    """A program of the person, outside everything STOP may end."""
+    path = f"/home/trolltest/{name}"
+    shutil.copy(tool, path); os.chmod(path, 0o755)
+    tp.person("systemd-run", "--user", "--unit", "hx-own-" + name, path, "9000")
+    return until(lambda: owns(name), 20)
+
+
+def owns(name):
+    return sh(f"pgrep -u {UID} -x {name}")[0] == 0
+
+
+def ready():
+    R["core_up"] = until(lambda: safe.core("GET", "/api/health")[1].get("ok") is True, 600)
+    R["owner"] = until(lambda: safe.owner_uid() == UID, 120)
+    R["trollie_up"] = until(lambda: tp.main_pid() and time.time() - os.lstat(f"/run/user/{UID}/troll-home/alive").st_mtime < 30, 600)
+    R["desktop_heartbeat"] = until(lambda: safe.desktop(UID).get("dark") is False, 180)
+    R["door"] = until(lambda: door(do="state").get("ok") is True, 60)
+
+
+def marks():
+    return [os.path.lexists(safe.LATCH), os.path.lexists(safe.CORE_LATCH)]
+
+
+def kinds():
+    return [r["kind"] + ":" + str(r["about"]) for r in safe.notes()]
+
+
+def job(name="hx-ai-job"):
+    return safe.run("systemd-run", "--unit", name, "--slice", "troll-ai.slice", "--collect", "sleep", "9000")[0]
+
+
+# ---- STOP ----------------------------------------------------------------------------------------------------------
+def stop_a():
+    ready()
+    step("own_app", lambda: own("hxapp")); step("own_obs", lambda: own("obs"))
+    R["job_started"] = job() == 0 and until(lambda: active("hx-ai-job"), 20)
+    def helper():
+        t3 = Path("/home/trolltest/.local/bin/t3")
+        t3.parent.mkdir(parents=True, exist_ok=True)
+        t3.write_text("#!/bin/sh\nexec sleep 9000\n"); t3.chmod(0o755); sh("chown -R trolltest: /home/trolltest/.local/bin")
+        before = sh("ss -lntuH | sort")[1]
+        help_ = safe.part("troll-help"); help_.on(UID, 1)
+        return {"on": until(lambda: active(help_.UNIT), 20), "no_new_port": sh("ss -lntuH | sort")[1] == before,
+                "user": sh(f"systemctl show -P UID {help_.UNIT}")[1] == str(UID), "visible": (safe.NOTICES / "help.json").exists() and help_.ISSUE.exists()}
+    step("help", helper)
+    shell, home, core = shell_pid(), tp.main_pid(), pid_of("hexgenie-coordinator.service")
+    R["frozen"] = []
+    for p in (shell, home, core):
+        os.kill(p, signal.SIGSTOP)
+        R["frozen"].append(until(lambda: Path(f"/proc/{p}/stat").read_text().rsplit(")", 1)[1].split()[0] in "Tt", 10))
+    R["no_stop_before"] = marks() == [False, False] and active("hx-ai-job")
+    serial("HX_TROLL_KEY:meta_l+esc")
+    t = time.monotonic()
+    R["ended"] = until(lambda: not active("hx-ai-job") and all(marks()), 60)
+    R["seconds"] = round(time.monotonic() - t, 1)
+    R["help_ended"] = until(lambda: not active("troll-help.service"), 20)
+    R["own_kept"] = owns("hxapp") and owns("obs") and os.path.exists(f"/proc/{shell}")
+    R["core_new"] = until(lambda: pid_of("hexgenie-coordinator.service") not in (0, core), 120)
+    R["refused_while_stopped"] = job("hx-ai-again") != 0 and not active("hx-ai-again")
+    for p in (shell, home):
+        os.kill(p, signal.SIGCONT)
+    R["help_sign_gone"] = until(lambda: not (safe.NOTICES / "help.json").exists(), 60)
+
+
+def stop_b():
+    ready()
+    R["still_stopped"] = marks() == [True, True]
+    R["refused_after_restart"] = job() != 0 and not active("hx-ai-job")
+    R["download_door_shut"] = not active("troll-scout.socket")
+    R["power_loss_noticed"] = "power-lost:power" in kinds()
+    sh(f"id {OTHER} || useradd -p '*' -M -d /nonexistent -s /bin/sh {OTHER}")
+    R["other_account"] = tell("/run/troll-stop/sock", "clear", OTHER)
+    os.unlink(safe.CORE_LATCH)                                     # as a core that wants to free itself would
+    time.sleep(5)
+    R["core_cannot_free_itself"] = until(lambda: marks() == [True, True], 20)
+    R["owner_says"] = tell("/run/troll-stop/sock", "clear")
+    os.unlink(safe.CORE_LATCH)
+    R["cleared"] = until(lambda: marks() == [False, False], 20)
+    R["works_again"] = job() == 0 and until(lambda: active("hx-ai-job"), 20)
+    R["download_door_open"] = until(lambda: active("troll-scout.socket"), 30)
+
+
+# ---- one part at a time --------------------------------------------------------------------------------------------
+def kill():
+    ready()
+    units = {"core": lambda: pid_of("hexgenie-coordinator.service"), "trollie": tp.main_pid, "network": lambda: pid_of("NetworkManager.service"), "desktop": shell_pid}
+    time.sleep(200)                                                # the watchdog gives every part a quiet first time
+    def freeze(name, seconds, others=tuple(units)):
+        before = {k: f() for k, f in units.items()}
+        os.kill(before[name], signal.SIGSTOP)
+        t = time.monotonic()
+        back = until(lambda: units[name]() not in (0, before[name]), seconds)
+        took = round(time.monotonic() - t)
+        time.sleep(30)
+        after = {k: f() for k, f in units.items()}
+        return {"back": back, "seconds": took, "others_untouched": all(after[k] == before[k] for k in others if k != name), "written_down": f"restarted:{name}" in kinds()}
+    dev = sh("ip -o route get 1.1.1.1 | sed 's/.* dev \\([^ ]*\\).*/\\1/'")[1]
+    def cable():
+        nm = units["network"]()
+        sh(f"ip link set {dev} down"); time.sleep(150)
+        same = units["network"]() == nm and "restarted:network" not in kinds()
+        sh(f"ip link set {dev} up")
+        return {"dev": dev, "left_alone": same}
+    step("cable", cable)
+    for name in ("core", "trollie", "network"):
+        step(name, lambda: freeze(name, 400))
+    def killed():
+        p = units["core"](); os.kill(p, signal.SIGKILL)
+        return until(lambda: units["core"]() not in (0, p) and safe.core("GET", "/api/health")[0] == 200, 300)
+    step("core_killed", killed)
+    def recording():
+        own("obs"); p = shell_pid(); os.kill(p, signal.SIGSTOP)
+        left = until(lambda: "left-alone-obs:desktop" in kinds(), 700)
+        time.sleep(60)
+        row = {"left_alone": left and shell_pid() == p and owns("obs")}
+        os.kill(p, signal.SIGCONT); sh(f"pkill -u {UID} -x obs"); time.sleep(60)
+        return row
+    step("desktop_with_obs", recording)
+    step("desktop", lambda: freeze("desktop", 700, ("core", "network")))              # Trollie lives in the desktop and starts again with it
+    R["desktop_draws"] = until(safe.part("troll-health").shell_drawing, 200)
+    def gives_up():
+        for _ in range(6):
+            p = units["network"]()
+            if p:
+                os.kill(p, signal.SIGSTOP)
+            if until(lambda: "gave-up:network" in kinds(), 5):
+                break
+            until(lambda: units["network"]() not in (0, p) or "gave-up:network" in kinds(), 400)
+        return {"gave_up": "gave-up:network" in kinds(), "offers_safe_screen": "safe screen" in safe.load(safe.NOTICES / "watch-network.json").get("text", "")}
+    step("limit", gives_up)
+
+
+# ---- the screen ----------------------------------------------------------------------------------------------------
+def basic():
+    ready()
+    R["cmdline"] = "troll.graphics=basic" in Path("/proc/cmdline").read_text().split()
+    R["draws"] = safe.part("troll-health").shell_drawing()
+    R["said"] = until(lambda: (safe.NOTICES / "graphics.json").exists(), 60)
+    R["shown"] = "asic screen" in tp.messages()
+    R["page"] = step("state", lambda: door(do="state")).get("graphics")
+    R["try_again"] = step("reply", lambda: door(do="graphics-card"))
+
+
+# ---- updates -------------------------------------------------------------------------------------------------------
+def fetch(to, flip=False):
+    """The update file from the plain drive the host made: 1 MiB with its size and the public certificate, then the file."""
+    dev = Path("/dev/disk/by-id").glob("*TROLLUPDATE*")
+    dev = sorted(p for p in dev if "part" not in p.name)[0]
+    with open(dev, "rb") as f:
+        head = json.loads(f.read(1 << 20).rstrip(b"\0"))
+        left = head["size"]
+        with open(to, "wb") as g:
+            while left:
+                part = f.read(min(left, 4 << 20)); g.write(part); left -= len(part)
+    if flip:
+        with open(to, "r+b") as g:
+            g.seek(-100, 2); b = g.read(1); g.seek(-100, 2); g.write(bytes([b[0] ^ 1]))
+    sh(f"chown trolltest: {to}")
+    return head
+
+
+def update_in():
+    ready()
+    tp.until(lambda: (sh("systemctl is-active troll-spare.service")[1] not in ("active", "activating"), 1), 1800)
+    down = Path("/home/trolltest/Downloads"); down.mkdir(exist_ok=True); sh(f"chown trolltest: {down}")
+    Path("/home/trolltest/kept-over-update.txt").write_text("same")
+    file = str(down / "new.raucb")
+    head = fetch(file, flip=True)
+    R["off"] = door(do="update-check")
+    Path("/etc/rauc/proof-keyring.pem").write_text(head["cert"])
+    with open("/etc/rauc/system.conf", "a") as f:
+        f.write("\n[keyring]\npath=proof-keyring.pem\ncheck-purpose=codesign\n")
+    sh("systemctl restart rauc.service")
+    R["damaged"] = door(do="update-check")
+    fetch(file)
+    R["genuine"] = door(do="update-check")
+    R["version_before"] = safe.part("troll-update").version_of()
+    R["install"] = sh("systemctl start troll-update.service", 7000)[0]
+    R["state"] = safe.load(safe.STATE / "update.json")
+    R["grub"] = safe.grub_env()
+    R["again"] = safe.slot()
+
+
+def update_after():
+    ready()
+    R["slot"] = safe.slot()
+    R["version"] = safe.part("troll-update").version_of()
+    until(lambda: safe.load(safe.STATE / "update.json").get("state") in ("done", "undone"), 900)
+    R["state"] = safe.load(safe.STATE / "update.json").get("state")
+    R["said"] = safe.load(safe.NOTICES / "update.json")
+    R["file_kept"] = Path("/home/trolltest/kept-over-update.txt").read_text() == "same"
+
+
+# ---- backup and restore --------------------------------------------------------------------------------------------
+DATA = Path("/home/trolltest/proof-data")
+
+
+def picture_of(root):
+    h = hashlib.sha256()
+    for p in sorted(root.rglob("*")):
+        st = p.lstat()
+        h.update(f"{p.relative_to(root)}\0{st.st_mode}\0{st.st_uid}\0".encode())
+        h.update(os.readlink(p).encode() if p.is_symlink() else p.read_bytes() if p.is_file() else b"")
+    return h.hexdigest()
+
+
+def backup_make():
+    ready()
+    (DATA / "deep/Grüße").mkdir(parents=True)
+    for n in range(40):
+        (DATA / f"deep/file {n}").write_bytes(os.urandom(300_000))
+    (DATA / "deep/Grüße/empty").touch(); (DATA / "link").symlink_to("deep"); (DATA / "deep/file 1").chmod(0o600)
+    sh(f"chown -R trolltest: {DATA}")
+    live, done = "/home/trolltest/live.sqlite", threading.Event()
+    def writer():
+        db = sqlite3.connect(live); db.execute("pragma journal_mode=wal"); db.execute("create table t(a, b)")
+        while not done.is_set():
+            with db:
+                db.execute("insert into t values (1, randomblob(4000))"); db.execute("insert into t values (2, randomblob(4000))")
+            time.sleep(0.01)
+    threading.Thread(target=writer, daemon=True).start()
+    tool = str(safe.HERE / "troll-backup.py")
+    drives = json.loads(safe.run(tool, "drives", timeout=300)[1].splitlines()[-1])["drives"]
+    R["drives"] = drives
+    mine = [d for d in drives if "PROOFBACKUP" in d["name"] and not d["problem"]]
+    R["one_place"] = len(mine) == 1
+    got = json.loads(safe.run(tool, "setup", mine[0]["uuid"], "", timeout=900)[1].splitlines()[-1])
+    R["key"] = got.get("recovery_key")                             # a throwaway key of a virtual PC
+    R["run"] = safe.run(tool, "now", timeout=3000)
+    done.set()
+    R["status"] = safe.load(safe.STATE / "backup-status.json")
+    R["hash"], R["machine"] = picture_of(DATA), Path("/etc/machine-id").read_text().strip()
+
+
+def backup_check():
+    R["core_up"] = until(lambda: safe.core("GET", "/api/health")[1].get("ok") is True, 600)
+    R["owner"] = until(lambda: safe.owner_uid() == UID, 120)
+    R["hash"], R["machine"] = step("tree", lambda: picture_of(DATA)), Path("/etc/machine-id").read_text().strip()
+    def database():
+        db = sqlite3.connect("/home/trolltest/live.sqlite")
+        one, two = (db.execute("select count(*) from t where a=?", (n,)).fetchone()[0] for n in (1, 2))
+        return {"check": db.execute("pragma integrity_check").fetchone()[0], "rows": one, "whole": one == two}
+    step("database", database)
+    def off_drive():
+        at = Path("/run/hx-look"); at.mkdir(exist_ok=True)
+        sh(f"mount -o ro LABEL=PROOFBACKUP {at}")
+        copies = list(at.glob("Troll OS files */trolltest/proof-data/deep/file 7"))
+        return {"copied_off": bool(copies) and copies[0].read_bytes() == (DATA / "deep/file 7").read_bytes(), "report": len(list(at.glob("Troll OS report *.txt")))}
+    step("off_drive", off_drive)
+
+
+# ---- crash, sleep --------------------------------------------------------------------------------------------------
+def crash():
+    R["pstore"] = sh("cat /sys/module/pstore/parameters/backend")[1]
+    time.sleep(20)
+    serial("HX_SAFETY:" + json.dumps(R)); sh("sync")
+    Path("/proc/sysrq-trigger").write_text("c")
+    time.sleep(120)
+
+
+def crash_after():
+    ready()
+    R["events"] = kinds()
+    files = sorted((safe.STATE / "crashes").glob("*.txt"))
+    R["report"] = files[-1].read_text()[:400] if files else None
+    R["page"] = [e["what"] for e in door(do="state").get("events", [])]
+
+
+def sleep():
+    ready()
+    boot, core = Path("/proc/sys/kernel/random/boot_id").read_text(), pid_of("hexgenie-coordinator.service")
+    R["job"] = job() == 0 and until(lambda: active("hx-ai-job"), 20)
+    gap = lambda: time.clock_gettime(time.CLOCK_BOOTTIME) - time.monotonic()
+    before = gap()
+    serial("HX_SAFETY_SLEEP:")
+    R["suspend"] = sh("systemctl suspend", 200)
+    R["slept"] = until(lambda: gap() - before > 5, 300)
+    R["job_gone"] = not active("hx-ai-job")
+    R["not_stopped"] = marks() == [False, False]                   # nothing was running for Trollie, so nobody has to clear anything
+    R["same_start"] = Path("/proc/sys/kernel/random/boot_id").read_text() == boot
+    R["core_answers"] = until(lambda: safe.core("GET", "/api/health")[1].get("ok") is True, 200)
+    R["download_door_open"] = until(lambda: active("troll-scout.socket"), 60)
+    R["new_work"] = job() == 0 and until(lambda: active("hx-ai-job"), 20)
+    serial("HX_TROLL_KEY:meta_l+esc")
+    R["stop_works"] = until(lambda: all(marks()) and not active("hx-ai-job"), 60)
+
+
+PARTS = {"stop-a": stop_a, "stop-b": stop_b, "kill": kill, "no-picture": basic, "update-in": update_in, "update-after": update_after,
+         "backup-make": backup_make, "backup-check": backup_check, "crash": crash, "crash-after": crash_after, "sleep": sleep}
+
+
+def main():
+    found = re.search(rb"troll-safety=([a-z-]+)", tp.wanted())
+    word = found[1].decode() if found else ""
+    if sys.argv[1:] == ["picture"]:
+        basic_now = "troll.graphics=basic" in Path("/proc/cmdline").read_text().split()
+        return int(word == "never-picture" or word == "no-picture" and not basic_now)
+    if not word:
+        os.execv(HERE / "troll-proof.py", ["troll-proof.py"])
+    if word not in PARTS:
+        return 0                                                   # the host only watches this start
+    sh("dmesg -n 1")
+    try:
+        PARTS[word]()
+    except Exception as exc:
+        R["broken"] = repr(exc)[:300]
+    serial("HX_SAFETY:" + json.dumps(R))
+    if word != "stop-a":                                           # there the host pulls the plug
+        time.sleep(5); sh("systemctl poweroff")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
