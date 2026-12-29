@@ -194,6 +194,33 @@ export async function createGoreSystem({
   }
   return {
     register,unregister,spawnDummy,
+    // A travelling sandbox session owns one local physics patch. Retire
+    // its old bodies and splats before changing elevation or moving towns.
+    resetFloor(x:number,y:number,z:number) {
+      requireActive()
+      if(![x,y,z].every(Number.isFinite)) throw new TypeError('Invalid floor center')
+      clear()
+      floorY=y
+      ground.setTranslation({x,y:y-.16,z},true)
+      if(fluids) { fluids.floorY=y; fluids.setFloorCenter(x,z) }
+    },
+    // Animated and instanced actors may have open surfaces. Accept already
+    // separated, centered world-pose fragments instead of running solid CSG
+    // on the source rig. Ownership of their geometry transfers on success.
+    scatter(parts:any[],origin:any,normal:any,force=12) {
+      requireActive()
+      if(!parts.length || parts.length>16 || !Number.isFinite(force) ||
+        parts.some(m=>!m.isMesh || m.parent || !m.geometry.boundingBox ||
+          !m.geometry.attributes.position?.count || m.geometry.attributes.position.count>600000))
+        throw new TypeError('Expected centered actor fragments')
+      const owner='actor-'+(++handles)
+      for(const part of parts) {
+        const away=part.position.clone().sub(origin).normalize().addScaledVector(normal,.55)
+        away.y+=.55
+        destruction.add(owner,part,away.normalize(),force)
+      }
+      return parts.length
+    },
     trigger(value:Trigger & {gibCount?:number}) { requireActive(); return perform(value,true,value.gibCount) },
     carve({target,position,normal,radius=.31,force=10}:Omit<Trigger,'type'> & {radius?:number}) {
       requireActive()

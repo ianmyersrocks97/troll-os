@@ -1,7 +1,8 @@
 import {gripOf} from '../../input/handGrip.js'
+import {actorGore} from './actor-gore.js'
 
 // No script execution, WASM instantiation, network subscription or offscreen
-// buffers until the player explicitly spawns a dummy in Box World.
+// buffers until the player explicitly enables physics in Box World.
 let loading
 async function loadFactory() {
   if(loading)return loading
@@ -28,32 +29,39 @@ export function relativeEvent(event,anchor,incoming=false) {
   return {...event,position,normal:[nx,ny,-nz]}
 }
 
-export function createGoreFunction({THREE:T,renderer,scene,camera,ground,transport,prepareScene,lean=false,
+export function createGoreFunction({THREE:T,renderer,scene,camera,ground,transport,prepareScene,base,foes,lean=false,
   changed=()=>{},factory=loadFactory,onStop=()=>{}}) {
   const point=new T.Vector3(), forward=point.clone(), anchor=point.clone(), torso=point.clone(), next=point.clone()
   const ray=new T.Raycaster(), ndc=new T.Vector2(), plane=new T.Plane(), grips={}
   const bounds=new T.Box3(), hit=new T.Vector3()
   let current=null, dummy=null, operation=0, busy=false, handsAt=0, received=0, emitted=0
-  let feedback='Off'
+  let feedback='Off', actors=null
+  const held={}
   const notify=message=>{feedback=message;changed(message)}
   function release() {
     handsAt=0
     grips.right=grips.left='open'
+    held.right=held.left=null
     current?.setHands([])
+  }
+  function dispose() {
+    release()
+    actors?.dispose()
+    actors=null
+    current?.dispose()
+    current=dummy=null
   }
   function stop() {
     operation++
     busy=false
-    release()
-    current?.dispose()
-    current=dummy=null
+    dispose()
     onStop()
     notify('Off')
   }
-  async function spawn() {
+  async function spawn(world=false) {
     let id=operation
     busy=true
-    notify('Preparing dummy…')
+    notify(world?'Loading physics…':'Preparing dummy…')
     try {
       const create=await factory()
       if(operation!==id)return false
@@ -65,7 +73,7 @@ export function createGoreFunction({THREE:T,renderer,scene,camera,ground,transpo
       // A new target at the same practice spot can keep its prepared hulls,
       // Rapier world, floor stains and one subscription. Moving the anchor
       // requires a new floor and a new coordinate frame for HIVE.
-      if(current && next.distanceToSquared(anchor)<1e-6) {
+      if(!world && dummy && next.distanceToSquared(anchor)<1e-6) {
         release()
         dummy=current.spawnDummy({position:anchor.toArray(),replacePieces:true})
         notify('Ready')
@@ -75,13 +83,13 @@ export function createGoreFunction({THREE:T,renderer,scene,camera,ground,transpo
       anchor.copy(next)
       torso.copy(anchor)
       torso.y+=1.16
-      current?.dispose()
-      current=dummy=null
-      const system=await create({THREE:T,renderer,scene,camera,transport,
-        floorY:anchor.y,floorSize:12,quality:lean?'lean':'balanced',
+      dispose()
+      // Practice HIVE packets are dummy-relative. Keep sandbox combat local.
+      const system=await create({THREE:T,renderer,scene,camera,transport:world?undefined:transport,
+        floorY:anchor.y,floorSize:world?32:12,quality:lean?'lean':'balanced',
         maxPieces:lean?24:60,fragmentTTL:lean?3:4.5,
         mapIncoming:msg=>relativeEvent(msg,anchor,true),
-        sendEvent(event){if(id===operation) transport?.send(JSON.stringify(relativeEvent(event,anchor)))},
+        sendEvent(event){if(!world && id===operation) transport?.send(JSON.stringify(relativeEvent(event,anchor)))},
         onEvent(event){
           if(id!==operation)return
           if(event.source==='haunt_ar'){received++; notify('HIVE · '+event.type)}
@@ -90,6 +98,11 @@ export function createGoreFunction({THREE:T,renderer,scene,camera,ground,transpo
         onError:()=>notify('Could not cut this surface')})
       if(id!==operation) {system.dispose();return false}
       current=system
+      if(world) {
+        actors=actorGore({T,base,foes,camera,ground,lean,system,notify})
+        notify('Monsters & NPCs')
+        return true
+      }
       let ready
       const prepareFragments=prepareScene ? preview=>{ready=prepareScene(preview,camera)} : undefined
       dummy=current.spawnDummy({position:anchor.toArray(),prepareFragments})
@@ -99,21 +112,23 @@ export function createGoreFunction({THREE:T,renderer,scene,camera,ground,transpo
       return true
     } catch(error) {
       if(id===operation) {
-        current?.dispose()
-        current=dummy=null
+        dispose()
         notify('Could not start physics')
-        console.warn('Dummy setup failed',error.message)
+        console.warn('Physics setup failed',error.message)
       }
       return false
     } finally {
       if(id===operation){busy=false;changed(feedback)}
     }
   }
-  function action(type) {
+  function action(type,selection) {
     if(type==='off')return stop()
     if(busy)return false
     if(type==='spawn')return spawn()
-    if(!current || !dummy || !['gib','slice','carve','tear','splatter'].includes(type))return false
+    if(type==='actors')return actors?stop():spawn(true)
+    if(!current || !['gib','slice','carve','tear','splatter'].includes(type))return false
+    if(actors)return actors.action(type,selection)
+    if(!dummy)return false
     point.copy(torso)
     if(type==='tear')point.x+=.58
     if(type==='carve')point.z+=.22
@@ -138,10 +153,25 @@ export function createGoreFunction({THREE:T,renderer,scene,camera,ground,transpo
       const lm=body.handLandmarks[side]
       const grip=gripOf(lm,grips[side])
       grips[side]=grip?.state ?? 'open'
+      const pinching=grip?.state==='pinch' || grip?.state==='grab'
+      if(!pinching)held[side]=null
       if(!grip)continue
       // readBody already mirrors X. Y is normalized to the input width.
       ndc.set(lm[4].x+lm[8].x-1,1-(lm[4].y+lm[8].y)*.5/body.middle)
       ray.setFromCamera(ndc,camera)
+      if(actors) {
+        if(!pinching)continue
+        if(!held[side]) {
+          const at=actors.grab(ndc)
+          if(!at)continue
+          const surface=new T.Plane().setFromNormalAndCoplanarPoint(forward,at)
+          if(!ray.ray.intersectPlane(surface,point))continue
+          held[side]={surface,offset:at.sub(point)}
+        }
+        const {surface,offset}=held[side]
+        if(ray.ray.intersectPlane(surface,point))gestures.push({id:side,pinching,position:point.add(offset).toArray()})
+        continue
+      }
       if(!ray.ray.intersectPlane(plane,point) || point.distanceToSquared(torso)>36)continue
       point.y=Math.max(anchor.y+.035,point.y)
       gestures.push({id:side,pinching:grip.state==='pinch' || grip.state==='grab',position:point.toArray()})
@@ -152,10 +182,13 @@ export function createGoreFunction({THREE:T,renderer,scene,camera,ground,transpo
   return {
     action,stop,hands,release,
     get active(){return !!current},
-    get status(){return {active:!!current,busy,feedback,received,emitted,...current?.stats}},
+    get practicing(){return !!dummy},
+    get status(){return {active:!!current,actors:!!actors,busy,feedback,received,emitted,...current?.stats,...actors?.stats}},
+    actorTarget(limit=3.5){return actors?.pick(limit)},
     update(dt){
       if(!current)return
       if(handsAt && performance.now()-handsAt>300)release()
+      actors?.update(dt)
       current.update(dt)
     },
     composite(){return current?.composite() ?? false},
@@ -167,7 +200,8 @@ export function createGoreFunction({THREE:T,renderer,scene,camera,ground,transpo
          hit.distanceToSquared(ray.ray.origin)>limit*limit)return null
       return hit.clone()
     },
-    strike(at){
+    strike(at,passiveOnly=false){
+      if(actors)return actors.strike(at,passiveOnly)
       if(!current || !dummy?.mesh.visible || !at || torso.distanceToSquared(at)>1.4)return false
       return action('gib')
     }

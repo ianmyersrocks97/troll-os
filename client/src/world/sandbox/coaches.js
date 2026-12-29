@@ -12,6 +12,7 @@ export function createCoaches({THREE, GLTFLoader = null, bytesOf = null, makeMat
   const group = new THREE.Group(); group.name = 'coaches'; scene.add(group)
   const loader = GLTFLoader ? new GLTFLoader() : null, v = new THREE.Vector3(), agents = []
   let owned = [], round = 0
+  let onGoreHit = null
 
   function put(id, home, i, roam) {
     const legs = coachLegs(id), a = i * 2.4, x = home[0] + Math.cos(a) * 3.2 * (i % 3), z = home[1] + Math.sin(a) * 3.2 * (i % 3)
@@ -40,14 +41,17 @@ export function createCoaches({THREE, GLTFLoader = null, bytesOf = null, makeMat
   function hurt(a, dx, dz, damage, force) {
     a.hp -= damage; const l = Math.hypot(dx, dz) || 1; a.vx = dx / l * force; a.vz = dz / l * force; a.vy = Math.max(2, force * .4)
     burst?.(v.set(a.x, a.y + a.height * .6, a.z), '#ffe69a', 18, 3)
-    a.state = a.hp <= 0 ? 'down' : 'flee'; a.t = 0; a.flee = 7
+    const ko = a.hp <= 0
+    a.state = ko ? 'down' : 'flee'; a.t = 0; a.flee = 7
     for (const b of agents) if (b.state === 'train' && Math.hypot(b.x - a.x, b.z - a.z) < 14) { b.state = 'flee'; b.flee = 5 }
-    return a.hp <= 0
+    onGoreHit?.(a, ko)
+    return ko
   }
   const inFront = (a, origin, forward) => { v.set(a.x - origin.x, a.y + a.height * .5 - origin.y, a.z - origin.z); const d = v.length(); return a.state !== 'down' && d > .01 && d < 4.2 + a.height * .3 && v.divideScalar(d).dot(forward) > .42 ? d : 0 }
 
   return {
     group, agents, setBiome, reset,
+    setGoreHit(handler) { onGoreHit = handler },
     hasTargetNear: (origin, forward) => agents.some(a => inFront(a, origin, forward)),
     punch(origin, forward, {combo = 1} = {}) {
       let best = null, near = 1e9

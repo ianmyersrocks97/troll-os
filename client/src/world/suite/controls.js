@@ -111,7 +111,8 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
         <div class="guide" data-for="spells">Raise index, middle and ring to summon. Pinch thumb to index or middle to charge, then flick open to fire.</div>
         ${gore?`<details class="settings material-tuning gore-lab" data-gore-panel>
           <summary>Gore physics <span data-gore-status role="status">Off</span></summary>
-          <p class="field-note">Spawn a practice dummy for local physics and HIVE impacts. Aim and press C to punch or E to slice. With Track hand on, pinch a limb and pull.</p>
+          <p class="field-note">Aim and press C to punch or E to slice. For crew, use Slice below. With Track hand on, pinch and pull. Only the dummy relays HIVE impacts.</p>
+          <button type="button" data-gore="actors" aria-pressed="false">Monsters &amp; NPCs</button>
           <div class="material-actions">
             <button type="button" data-gore="spawn">Spawn dummy</button>
             <button type="button" data-gore="off" disabled>Clear &amp; stop</button>
@@ -184,8 +185,12 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
   function syncGore() {
     if(!gore)return
     const st=gore.status, spawn=el('[data-gore=spawn]')
+    const actors=el('[data-gore=actors]')
+    actors.disabled=st.busy
+    actors.setAttribute('aria-pressed',String(!!st.actors))
+    actors.textContent=st.actors?'Monsters & NPCs · On':'Monsters & NPCs'
     spawn.disabled=st.busy
-    spawn.textContent=st.active?'New dummy':'Spawn dummy'
+    spawn.textContent=st.active && !st.actors?'New dummy':'Spawn dummy'
     el('[data-gore=off]').disabled=!st.active && !st.busy
     const actions=el('.gore-actions'), reveal=actions.hidden && st.active && !st.busy
     actions.hidden=!st.active || st.busy

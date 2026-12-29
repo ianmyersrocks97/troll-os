@@ -487,7 +487,8 @@ async function start() {
     onSpellHit(h) {
       if (level === 'base') {
         suite?.impact(h.at, 'spell')
-        gore?.strike(h.at)
+        // Combat populations already report their individual blast hits.
+        gore?.strike(h.at,true)
       }
       destroyVoxelsInBlast(h.at, Math.min(5.5, (h.r || 4) * 0.6))
       if (h.force > 0) sound.play(h.force > 14 ? 'slam' : 'hit')
@@ -667,7 +668,7 @@ async function start() {
   // Keep the normal world, save format, 2D engine and combat controls intact
   // until the player switches on a specific module in Box World.
   if (!stage.is2D) {
-    gore = createGoreFunction({THREE,scene:base.scene,camera,renderer:stage.renderer,lean,
+    gore = createGoreFunction({THREE,scene:base.scene,camera,renderer:stage.renderer,lean,base,foes,
       prepareScene:stage.post.prepareScene,
       transport:link.gore,
       ground(x,z) {
@@ -816,9 +817,14 @@ async function start() {
   // ---------------------------------------------------------------- hands
   const aimed = () => base.look(camera, 5)
   function practiceTarget(limit=3.5) {
-    if(!gore?.active || level!=='base' || sky.on)return null
+    if(!gore?.practicing || level!=='base' || sky.on)return null
     const voxel=aimBlock(limit)
     return gore.aim(Math.min(limit,voxel?.t ?? limit))
+  }
+  function sliceTarget(o,near) {
+    if(o?.bot || sky.on)return null
+    const actor=gore?.actorTarget()
+    return actor && actor.d<(o?.t ?? Infinity) && actor.d<(near?.t ?? Infinity)?actor:null
   }
   let punchAt = 0
   function punchAction() {
@@ -829,7 +835,7 @@ async function start() {
     if (film.cancel()) return {hit: false}
     if (stage.is2D) stage.triggerAction('punch')
     const combo = base.swing(() => landed(combo))
-    return {hit: !!practiceTarget() || base.hasPunchTarget(player.eye, player.forward), combo}
+    return {hit: !!practiceTarget() || base.hasPunchTarget(player.eye, player.forward) || !!gore?.actorTarget(), combo}
   }
   /** His fist is out: a glitch or the Kraken first, then whoever stands before him. */
   function landed(combo) {
@@ -854,6 +860,13 @@ async function start() {
         panels.say(res.killed ? `${res.name} shattered!` : `Punch ${res.combo}x → ${res.name} (${res.hp} HP)`, 1200)
       }
     } else {
+      const actor=gore?.actorTarget()
+      if(actor) {
+        gore.action(combo>=3?'gib':'splatter',actor)
+        impact(side)
+        sound.play('hit')
+        return
+      }
       sound.play('cast'); genie.react('miss')
     }
   }
@@ -869,7 +882,7 @@ async function start() {
     const from = player.eye.clone().addScaledVector(player.forward, 0.9)
     from.y -= 0.25
     const hitVoxel = aimBlock(36)
-    let at=practiceTarget(36)
+    let at=practiceTarget(36) ?? gore?.actorTarget(36)?.point
     if (sky.on && sky.lock) at = new THREE.Vector3(sky.lock.x, sky.lock.y + (sky.lock.arch?.height ?? 0) * .5, sky.lock.z)
     else if (!at && hitVoxel) {
       at = new THREE.Vector3(hitVoxel.x + 0.5, hitVoxel.y + 0.5, hitVoxel.z + 0.5)
@@ -1059,6 +1072,8 @@ async function start() {
     }
     if(practiceTarget())return gore.action('slice')
     const o = aimed(), near = hold.near
+    const actor=sliceTarget(o,near)
+    if(actor)return gore.action('slice',actor)
     if (near && (!o || near.t < o.t)) return hold.press()
     if (!o) hold.press()                                           // too early for a thing that is on its way
     if (!o) return
@@ -1307,7 +1322,9 @@ async function start() {
     if (sky.on) { const m = sky.lock?.sky?.mode; return sky.clash ? 'Punch as fast as you can' : sky.mode === 'knock' ? 'Dash or rise to catch yourself' : sky.prey ? 'Punch: vanish behind it. Dash: chase' : m === 'aim' ? 'It takes aim: sidestep, or answer with a held C' : m === 'wind' ? 'Now: guard to vanish, punch to counter' : m === 'coil' ? 'It is coming: sidestep' : m === 'guard' ? 'It guards: hold and let go a smash' : sky.ki < 15 ? 'Low ki: hold E' : '' }
     if (gate.mode === 'COMBAT') return ''
     if(practiceTarget())return 'E  slice dummy'
-    const o = aimed(), n = hold.near; if (n && (!o || n.t < o.t)) return `E  ${n.verb ?? (n.name === 'dial' ? 'turn' : 'hold')} ${n.proper ? '' : 'the '}${n.name}`
+    const o = aimed(), n = hold.near
+    if(sliceTarget(o,n))return 'E  slice character'
+    if (n && (!o || n.t < o.t)) return `E  ${n.verb ?? (n.name === 'dial' ? 'turn' : 'hold')} ${n.proper ? '' : 'the '}${n.name}`
     if (!o || shot && shot.t < o.t - .1) return ''
     return o.portal ? `E  enter ${nameOf(o.portal)}’s realm` : o.bot ? o.bot.job ? 'E  look inside' : 'E  give work' : o.pin ? room.lists.pins.find(p => p.id === o.pin)?.widget === 'button' ? 'E  press' : 'E  look inside' : o.thing ? 'R  take away' : ''
   }
