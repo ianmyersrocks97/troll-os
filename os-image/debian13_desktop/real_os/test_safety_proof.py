@@ -109,11 +109,21 @@ class CanFail(unittest.TestCase):
             self.assertFalse(sp.refused(bad, "x"))
 
     def test_stop_is_timed_from_the_key(self):
-        good = dict.fromkeys(("process_gone", "own_mark", "core_mark", "systemd_says_so"), 0.25)
+        good = dict.fromkeys(("kill_sent", "process_gone", "own_mark", "core_mark", "saved", "core_settled", "systemd_says_so", "page_updated"), 0.25)
         self.assertTrue(sp.in_seconds(good) and sp.in_seconds({**good, "own_mark": 0}))
         for bad in (None, {}, {**good, "own_mark": -0.001}, {**good, "own_mark": 15}, {**good, "own_mark": None}, {**good, "own_mark": True},
                     {**good, "other": 1}, {k: v for k, v in good.items() if k != "core_mark"}):
             self.assertFalse(sp.in_seconds(bad), bad)
+
+    def test_the_kill_and_the_exit_come_from_the_kernel(self):
+        tool = {"re": re}
+        exec(GUEST[GUEST.index("def traced("):GUEST.index("def timed_stop")], tool)
+        rows = ["# tracer: nop", " troll-stop-12 [001] d..2.  50.100000: signal_generate: sig=9 errno=0 code=128 comm=sleep pid=770 grp=1 res=0",
+                " troll-stop-12 [001] d..2.  50.250000: signal_generate: sig=9 errno=0 code=128 comm=sleep pid=77 grp=1 res=0",
+                " troll-stop-12 [001] d..2.  50.900000: signal_generate: sig=9 errno=0 code=128 comm=sleep pid=77 grp=1 res=0",
+                " sleep-77 [000] .....  51.500000: sched_process_exit: comm=sleep pid=77 prio=120"]
+        self.assertEqual(tool["traced"](rows, 77), {"kill_sent": 50.25, "process_gone": 51.5})
+        self.assertEqual(tool["traced"](rows, 7), {})
 
     def test_the_key_brings_its_own_time(self):
         import os

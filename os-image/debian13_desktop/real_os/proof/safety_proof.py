@@ -1,7 +1,7 @@
 """Virtual PC proof of the safety work (lane S). It needs the proof image:  python3 build.py build --proof
 
   python3 proof/safety_proof.py            every part, in this order
-  python3 proof/safety_proof.py stop kill  only these:  stop stop-broken stop-hangs copy kill graphics no-copy update-back update backup evidence sleep
+  python3 proof/safety_proof.py stop kill  only these:  stop stop-time stop-answers stop-broken stop-hangs copy kill graphics no-copy update-back update backup evidence sleep
 
 One virtual PC at a time, on throwaway layers in build.py's own work folder. A part passes only when every fact is there and
 right. A time limit, a missing tool, a step that broke or a start that never came is a failure, never a pass. Every "it was
@@ -93,7 +93,7 @@ def true(row, *names):
 
 def in_seconds(each):
     """Every step of STOP was timed from the key itself, and each took under 15 seconds. Before the key is not after it."""
-    return isinstance(each, dict) and set(each) == {"process_gone", "own_mark", "core_mark", "systemd_says_so"} and \
+    return isinstance(each, dict) and set(each) == {"kill_sent", "process_gone", "own_mark", "core_mark", "saved", "core_settled", "systemd_says_so", "page_updated"} and \
         all(type(v) in (int, float) and 0 <= v < 15 for v in each.values())
 
 
@@ -113,12 +113,25 @@ def stop(t, other):
     b = boot("stop2", t, other, "stop-b")
     f = a["facts"]
     return {**true(a, *UP, "own_app", "own_obs", "job_started", "no_stop_before", "ended", "help_ended", "own_kept", "core_new", "refused_while_stopped", "help_sign_gone"),
-            "desktop_really_frozen": f.get("frozen") == [True] * 3, "in_seconds": in_seconds(f.get("seconds_each")),
+            "desktop_really_frozen": f.get("frozen") == [True] * 3, "in_seconds": in_seconds((f.get("timed") or {}).get("each")),
             "remote_help_was_on": f.get("help") == {"on": True, "no_new_port": True, "user": True, "visible": True},
             **{"after_" + k: v for k, v in true(b, *UP, "still_stopped", "refused_after_restart", "download_door_shut", "power_loss_noticed", "core_cannot_free_itself",
                                                 "works_again", "download_door_open").items()}, **password_needed(b),
             "other_account_refused": refused(b, "other_account"), "owner_without_password_refused": refused(b, "owner_without_password"), "old_word_refused": refused(b, "old_word"),
             "owner_was_heard": '"ok": true' in str((b["facts"].get("owner_is_heard") or {}).get("says")).lower()}, [a, b]
+
+
+def stop_time(t, other):
+    """How long each step of STOP takes, while the spare copy is writing and after it."""
+    a = boot("time1", t, other, "stop-time", seconds=5400)
+    first, second = ((a["facts"].get(k) or {}) for k in ("while_copying", "after_copying"))
+    return {**true(a, *UP, "job_started", "cleared", "copy_finished", "job_again"), "the_copy_was_writing": first.get("spare_copy_writes") is True, "the_copy_was_done": second.get("spare_copy_writes") is False,
+            "in_seconds_while_copying": first.get("stopped") is False and in_seconds(first.get("each")), "in_seconds_after": second.get("stopped") is False and in_seconds(second.get("each"))}, [a]
+
+
+def stop_answers(t, other):
+    a = boot("answers1", t, other, "stop-answers", seconds=2400)
+    return {**true(a, *UP), "judged_good": isinstance(got := a["facts"].get("judged"), list) and got[:1] == [0]}, [a]
 
 
 def password_needed(row):
@@ -360,7 +373,7 @@ def sleep(t, other):
     return {**true(a, *UP, "job", "slept", "job_gone", "not_stopped", "same_start", "core_answers", "download_door_open", "new_work", "stop_works"), "was_really_asleep": woken[0]}, [a]
 
 
-PARTS = {"stop": stop, "stop-broken": stop_broken, "stop-hangs": stop_hangs, "copy": copy, "kill": kill, "graphics": graphics, "no-copy": no_copy, "update-back": lambda t, o: update(t, o, True), "update": update, "backup": backup, "evidence": evidence, "sleep": sleep}
+PARTS = {"stop": stop, "stop-time": stop_time, "stop-answers": stop_answers, "stop-broken": stop_broken, "stop-hangs": stop_hangs, "copy": copy, "kill": kill, "graphics": graphics, "no-copy": no_copy, "update-back": lambda t, o: update(t, o, True), "update": update, "backup": backup, "evidence": evidence, "sleep": sleep}
 
 
 def main(names):

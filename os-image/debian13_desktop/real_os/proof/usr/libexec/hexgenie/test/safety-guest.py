@@ -112,6 +112,61 @@ def when_pressed(code=1):
     return at
 
 
+TRACE = Path("/sys/kernel/tracing")
+
+
+def traced(rows, pid):
+    """When the kernel sent SIGKILL to this process, and when it really ended. Lines of its trace, on the clock of time.monotonic()."""
+    out = {}
+    for row in rows:
+        for name, what in (("kill_sent", f": signal_generate: sig=9 .* pid={pid} "), ("process_gone", f": sched_process_exit: .* pid={pid} ")):
+            if name not in out and re.search(what, row + " "):
+                out[name] = float(re.search(r" (\d+\.\d+): ", row)[1])
+    return out
+
+
+def copying():
+    """The copy to the spare slot is a job that runs once, so systemd says "activating" for as long as it writes."""
+    return safe.run("systemctl", "is-active", "troll-spare.service")[1] == "activating"
+
+
+def timed_stop():
+    """Presses the STOP keys and says how many seconds after the key each thing was so. Each is watched by a thread of its own, so a slow
+    question hides nothing. The kill and the exit come from the kernel's own trace."""
+    pid, at, end = pid_of("hx-ai-job.service"), {}, time.monotonic() + 90
+    (TRACE / "trace_clock").write_text("mono"); (TRACE / "events/signal/signal_generate/filter").write_text("sig==9")
+    for event in ("signal/signal_generate", "sched/sched_process_exit"):
+        (TRACE / "events" / event / "enable").write_text("1")
+    said = lambda: safe.ask_stop("state")
+    steps = {"own_mark": lambda: os.path.lexists(safe.LATCH), "core_mark": lambda: os.path.lexists(safe.CORE_LATCH), "systemd_says_so": lambda: not active("hx-ai-job"),
+             "saved": lambda: said().get("durable") is True, "core_settled": lambda: said().get("ended") is True and said().get("stopped") is True,
+             "page_updated": lambda: door(do="state").get("stop_complete") is True and safe.stopped()}
+    def watch(name, so):
+        while time.monotonic() < end:
+            try:
+                if so():
+                    at[name] = time.monotonic()
+                    return
+            except Exception:
+                pass
+            time.sleep(0.02)
+    pressed, watchers = when_pressed(), [threading.Thread(target=watch, args=row, daemon=True) for row in steps.items()]
+    before = {"spare_copy_writes": copying(), "stopped": safe.stopped()}
+    serial("HX_TROLL_KEY:meta_l+esc")
+    while not pressed and time.monotonic() < end - 30:   # what was so before the key is not timed
+        time.sleep(0.01)
+    for w in watchers:
+        w.start()
+    for w in watchers:
+        w.join(max(0, end - time.monotonic()))
+    at.update(traced((TRACE / "trace").read_text().splitlines(), pid))
+    for event in ("signal/signal_generate", "sched/sched_process_exit"):
+        (TRACE / "events" / event / "enable").write_text("0")
+    (TRACE / "trace").write_text("")
+    return {**before, "each": {n: round(t - pressed[0], 3) for n, t in at.items()} if pressed else {},
+            "log": sh("journalctl -b --no-pager -o short-precise -u 'troll-stop*' | cut -c1-160 | tail -8")[1]}
+
+
 def marks():
     return [os.path.lexists(safe.LATCH), os.path.lexists(safe.CORE_LATCH)]
 
@@ -144,18 +199,8 @@ def stop_a():
         os.kill(p, signal.SIGSTOP)
         R["frozen"].append(until(lambda: Path(f"/proc/{p}/stat").read_text().rsplit(")", 1)[1].split()[0] in "Tt", 10))
     R["no_stop_before"] = marks() == [False, False] and active("hx-ai-job")
-    pressed, main_, at, end = when_pressed(), pid_of("hx-ai-job.service"), {}, time.monotonic() + 60
-    steps = {"process_gone": lambda: not os.path.exists(f"/proc/{main_}"), "own_mark": lambda: os.path.lexists(safe.LATCH),
-             "core_mark": lambda: os.path.lexists(safe.CORE_LATCH), "systemd_says_so": lambda: not active("hx-ai-job")}
-    serial("HX_TROLL_KEY:meta_l+esc")
-    while len(at) < len(steps) and time.monotonic() < end:
-        for name in [n for n in steps if n not in at and steps[n]()]:
-            at[name] = time.monotonic()
-        time.sleep(0.05)
-    R["ended"] = len(at) == len(steps)
-    R["seconds_each"] = {n: round(t - pressed[0], 3) for n, t in at.items()} if pressed else {}
-    R["seconds"] = max(R["seconds_each"].values(), default="the key never came")
-    R["stop_log"] = sh("journalctl -b --no-pager -o short-precise -u 'troll-stop*' | cut -c1-160 | tail -8")[1]
+    step("timed", timed_stop)
+    R["ended"] = not active("hx-ai-job") and marks() == [True, True]
     R["help_ended"] = until(lambda: not active("troll-help.service"), 20)
     R["own_kept"] = owns("hxapp") and owns("obs") and os.path.exists(f"/proc/{shell}")
     R["core_new"] = until(lambda: pid_of("hexgenie-coordinator.service") not in (0, core), 120)
@@ -163,6 +208,24 @@ def stop_a():
     for p in (shell, home):
         os.kill(p, signal.SIGCONT)
     R["help_sign_gone"] = until(lambda: not (safe.NOTICES / "help.json").exists(), 60)
+
+
+def stop_time():
+    """STOP timed twice in one start: while the copy of the system to the spare slot is writing, and after it."""
+    ready()
+    R["job_started"] = job() == 0 and until(lambda: active("hx-ai-job"), 20)
+    step("while_copying", timed_stop)
+    with_password()
+    R["copy_finished"] = until(lambda: not copying(), 1800)
+    R["job_again"] = job() == 0 and until(lambda: active("hx-ai-job"), 20)
+    step("after_copying", timed_stop)
+
+
+def stop_answers():
+    """troll-stop-proof.py judges itself. It leaves STOP on."""
+    ready()
+    got = subprocess.run([str(HERE / "troll-stop-proof.py")], capture_output=True, text=True, timeout=900)
+    R["judged"] = [got.returncode, (got.stdout + got.stderr)[-3000:]]
 
 
 def with_password():
@@ -566,7 +629,7 @@ def sleep():
     R["stop_works"] = until(lambda: all(marks()) and not active("hx-ai-job"), 60)
 
 
-PARTS = {"stop-a": stop_a, "stop-b": stop_b, "stop-c": stop_c, "stop-d": stop_d, "stop-e": stop_e, "copy-a": copy_a, "copy-b": copy_b, "neither": neither, "kill": kill, "no-picture": basic, "update-in": update_in, "update-after": update_after,
+PARTS = {"stop-time": stop_time, "stop-answers": stop_answers, "stop-a": stop_a, "stop-b": stop_b, "stop-c": stop_c, "stop-d": stop_d, "stop-e": stop_e, "copy-a": copy_a, "copy-b": copy_b, "neither": neither, "kill": kill, "no-picture": basic, "update-in": update_in, "update-after": update_after,
          "backup-make": backup_make, "backup-check": backup_check, "crash": crash, "crash-after": crash_after, "sleep": sleep}
 
 
