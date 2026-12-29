@@ -99,7 +99,7 @@ def main():
         win.present()
         # The Home Room asks for the camera by itself: refused, although a camera is there.
         start(CAMS[0])
-        assert spin(lambda: any(((r.get("info") or {}).get("props") or {}).get("node.name") == CAMS[0] for r in nodes()), 20), "no made-up camera"
+        assert spin(lambda: any(((r.get("info") or {}).get("props") or {}).get("node.name") == CAMS[0] for r in nodes()), 120), f"no made-up camera, its program: {children[0].poll()}"   # the first start reads every media plugin
         home.load_uri(uri)
         spin(lambda: home.get_title() not in ("home", None, ""), 90)
         check("home_room_is_refused", home.get_title() == "NotAllowedError" and not in_use(CAMS[0]), home.get_title())

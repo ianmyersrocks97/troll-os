@@ -825,6 +825,24 @@ def door():
     step("look", look)
     step("fetch", fetch)
     step("technology_by_hand", lambda: by_hand("audit the tools on troll os", "technology", lambda: (False, None), 30))
+    def pages():
+        """A picture of each page behind Trollie's buttons. Alt+B goes back to the first one, Esc puts the window away."""
+        for name, key in (("ask", None), ("apps", "alt+a"), ("models", "alt+m"), ("safety", "alt+s"), ("camera", "alt+c")):
+            serial("HX_TROLL_KEY:meta_l+spc")
+            until(front("troll-home.desktop", "Ask Trollie"), 40)
+            time.sleep(3)
+            if key:
+                serial("HX_TROLL_KEY:" + key)
+            time.sleep(12)
+            serial("HX_TROLL_SHOT:trollie-" + name)
+            time.sleep(6)
+            if key:
+                serial("HX_TROLL_KEY:alt+b")
+                time.sleep(2)
+            serial("HX_TROLL_KEY:esc")
+            time.sleep(4)
+
+    step("pages", pages)
     step("no_yes", case("fine", "no"))
     step("no_password", case("fine", "yes", "esc"))
     step("held_yes", case("fine", "no", first=held))
