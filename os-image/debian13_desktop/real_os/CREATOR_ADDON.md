@@ -34,7 +34,7 @@ libraries and notices, and excludes the server. Without the ZIP, the two drawing
 remain unavailable. The vision tools use llama.cpp in the existing desktop build.
 
 On the build PC, run `python tools/troll_model_kit.py qwen gemma4 gemma26 sdxl juggernaut`
-from the repository to list the nine local files and sizes. Omit names to take a smaller set.
+from the repository to list the eight local files and sizes. Omit names to take a smaller set.
 To copy the selected models, add `--copy-to E:\TrollModels`, replacing E with the letter
 of a separate private transfer drive that supports large files. Use a new folder.
 The helper checks the copied bytes against the project pins. It never downloads or

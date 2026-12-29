@@ -6,7 +6,13 @@ downloaded or run for the first report; one trial followed (see Limits). "Found"
 
 ## Scout a project without downloading models
 
-Use **Add files** to select a Code folder under Downloads/HIVE or a project ZIP.
+Ask **Audit the tools on Troll OS** without an attachment to compare the 100
+reference operations with the coordinator's actual tool registrations. This
+checks handler identity, selected library requirements and specialist model
+records. Each row includes its current ID and a next step. A registered tool
+still needs a successful run before it can be treated as verified.
+
+For a source audit, use **Add files** to select a Code folder under Downloads/HIVE or a project ZIP.
 Say **Run a technology audit** or **What tools can we reuse here?** Review
 the selected and skipped counts before approving. Results contains the Markdown
 report for the 100 operations in the supplied historical 501 to 600 search map.
@@ -14,7 +20,12 @@ Those numbers refer to that document. The current catalog can assign other
 numbers to the same operations. For a named search try **Scout this project
 for SQLite**. This lists matching file locations without quoting the source.
 
-The scan reads the selected UTF-8 source and supported package manifests offline.
+The scan reads selected UTF-8 source and supported package manifests offline.
+To compare several roots, put one folder per project inside a single source ZIP.
+Explicit ZIPs can also include README.md, pins.yaml, package metadata, catalogs,
+recipes, receipt metadata and model cache manifests. These are clues only.
+A receipt in an attachment can be stale, copied or fabricated. It cannot promote
+a result to Verified. Check its revision, environment and output separately.
 It does not execute the project, import code, load weights, or replace a saved
 code map. Keep snapshots under 1,000 files, 512 KiB each and 8 MiB total.
 Remove secrets before selecting a project. The filter is a precaution. Hidden

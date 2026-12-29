@@ -121,3 +121,17 @@ def test_steady_noise_and_short_request():
     assert not pack.draft_text("[Music]")
     assert not pack.draft_text("Thanks for watching.")
     assert pack.draft_text("Don't send 18 red roses.") == "Don't send 18 red roses."
+
+
+def test_continuous_modulated_audio_and_silent_preflight(monkeypatch):
+    import io
+    import numpy as np
+    from types import SimpleNamespace
+    t = np.arange(16000) / 16000
+    voice = 2000 * (np.sin(t*1500) + .6*np.sin(t*3100) + .4*np.sin(t*4700))
+    assert pack.speech_in((voice * (1 + .3*np.cos(24*t))).astype("<i2").tobytes())
+    assert not pack.draft_text("[Music] [Music]")
+    assert not pack.draft_text("[BLANK_AUDIO].")
+    monkeypatch.setattr(pack.sys, "stdin", SimpleNamespace(buffer=io.BytesIO(bytes(16000))))
+    monkeypatch.setattr(pack, "present", lambda: pytest.fail("silence touched model storage"))
+    pack.main()

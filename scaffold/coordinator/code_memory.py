@@ -57,13 +57,13 @@ def unpack(files, *, with_counts=False, technology=False):
             raise ActionError(_INVALID)
         seen.add(name.casefold())
 
-    def add(name, data):
+    def add(name, data, *, metadata=False):
         nonlocal total, skipped
         reserve(name)
         total += len(data)
         if total > scope.MAX_BYTES or len(data) > scope.MAX_FILE:
             raise ActionError(_LIMIT)
-        if not scope.allowed_path(name, technology=technology) or not scope.safe_source(data):
+        if not (metadata or scope.allowed_path(name, technology=technology)) or not scope.safe_source(data):
             skipped += 1
             return
         if len(result) >= scope.MAX_FILES:
@@ -96,7 +96,8 @@ def unpack(files, *, with_counts=False, technology=False):
                         continue
                     if mode not in (0, stat.S_IFREG):
                         raise ActionError(_INVALID)
-                    if not scope.allowed_path(entry.filename, technology=technology):
+                    metadata = technology and scope.audit_metadata(entry.filename)
+                    if not metadata and not scope.allowed_path(entry.filename, technology=technology):
                         reserve(entry.filename)
                         skipped += 1
                         continue
@@ -109,7 +110,7 @@ def unpack(files, *, with_counts=False, technology=False):
                     if entry.file_size > scope.MAX_FILE:
                         raise ActionError(_LIMIT)
                     with z.open(entry) as src:
-                        add(entry.filename, src.read(scope.MAX_FILE + 1))
+                        add(entry.filename, src.read(scope.MAX_FILE + 1), metadata=metadata)
         except ActionError:
             raise
         except Exception:
@@ -316,6 +317,13 @@ def prepare(text, body, *, code_match=None, claimed=None):
     s = " ".join(without_aside(text).strip(" .?!").split())
     mode = term = ""
     raw = body.get("input_files")
+    if re.fullmatch(r"(?:audit (?:the )?(?:tools|technologies) (?:on|in) troll ?os"
+                    r"|(?:run |do )?(?:a |the )?(?:tech|technology) audit (?:of|on) troll ?os"
+                    r"|what (?:tools|technologies) (?:are installed|are built in|do i have) (?:on|in) troll ?os)", s, re.I):
+        if raw:
+            raise RequestHint("Remove attachments to audit Troll OS, or say Run a technology audit to check the attached project.")
+        return {"action": "code_memory", "version": 1, "params": {
+            "mode": "technology", "installed": True, "files": [], "term": ""}}
     audit = _AUDIT.fullmatch(s)
     search = _SCOUT_TERM.fullmatch(s) if not audit else None
     if audit or (search and len(search[1]) <= 72 and not re.search(r"\b(?:and|then|or|instead|but)\b", search[1], re.I)):
@@ -382,8 +390,11 @@ def prepare(text, body, *, code_match=None, claimed=None):
 
 def describe(p):
     if p["mode"] == "technology":
+        if p.get("installed"):
+            return ("Technology Scout: compare 100 reference operations with the installed Troll OS registry, "
+                    "local dependencies and kept model records. Save a report. No tools run or files changed outside Results.")
         what = "search for the named technology in" if p["term"] else "check 100 reference operations against"
-        return (f"Technology Scout: {what} {p['count']} local source and manifest files. "
+        return (f"Technology Scout: {what} {p['count']} local source and metadata files. "
                 f"{p['skipped']} skipped. Save an offline report. No execution, downloads or code map changes.")
     msg = _VERBS[p["mode"]]
     if p["mode"] == "forget":
@@ -407,7 +418,7 @@ def snapshot(ts, pid):
 def bind(jobs, pid, p):
     with closing(jobs.factory()) as ts:
         prior = snapshot(ts, pid)
-    if not prior and (not p["files"] or p["mode"] == "changes"):
+    if p["mode"] != "technology" and not prior and (not p["files"] or p["mode"] == "changes"):
         raise RequestHint("No project is mapped in this profile yet. " + _PICK)
     p["previous"] = prior.get("version")
 
@@ -494,7 +505,10 @@ def run(p, out, stop, state):
     previous = state["prior"]
     if previous.get("version") != p["previous"]:
         raise ActionError("The saved project changed. Ask again.")
-    if p["mode"] == "technology":
+    if p["mode"] == "technology" and p.get("installed"):
+        from scaffold.scout.technology import installed_report
+        text = installed_report(stop)
+    elif p["mode"] == "technology":
         from scaffold.scout.technology import audit
         _check(stop)
         files, skipped = unpack(p["files"], technology=True, with_counts=True)

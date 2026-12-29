@@ -200,7 +200,7 @@ def test_auto_placement_uses_the_fit_budget_without_forcing_layers(tmp_path, mon
     assert s._start(model(file="local.gguf", _trial_slots=1, _trial_auto_fit=True), "card", "Vulkan0", s.ends, None)
     assert "-ngl" not in seen and seen[seen.index("--fit") + 1] == "on"
     assert seen[seen.index("--fit-ctx") + 1] == "4096"
-    assert seen[seen.index("--fit-target") + 1] == "2048"
+    assert seen[seen.index("--fit-target") + 1] == "2560"
 
 
 @pytest.mark.parametrize("n, seconds", [(401, 600), (415, 1200), (419, 1200), (420, 1200)])

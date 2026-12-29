@@ -225,3 +225,35 @@ def test_zip_audit_keeps_source_ahead_of_optional_manifests(monkeypatch):
     assert cm.unpack(files, technology=True, with_counts=True) == ({"main.py": b"x = 42"}, 2)
     with pytest.raises(RequestHint, match="technology audit"):
         cm.prepare("Map this folder", {"input_files": upload({"package.json": "{}"})})
+
+
+def test_installed_audit_needs_confirmation_and_no_attached_project(client, monkeypatch):
+    from scaffold.scout import technology
+    calls = []
+    original = technology.installed_report
+
+    def counted(stop):
+        calls.append(True)
+        return original(stop)
+
+    monkeypatch.setattr(technology, "installed_report", counted)
+    post = "/api/comp/intent/"
+    plan = client.post(post + "plan", headers=USER, json={"text": "Audit the tools on Troll OS"}).json()
+    assert plan["status"] == "planned" and plan["requires_approval"] and not calls, plan
+    approved = client.post(post + "confirm", headers=USER, json={
+        "proposal_id": plan["t2_proposal"]["id"], "input_modality": "keyboard", "plan_sha256": plan["plan_sha256"]})
+    tid = approved.json()["task_id"]
+    task = _wait(client, tid)["task"]
+    assert task["state"] == "done" and len(calls) == 1, task
+    report = client.get(post + "jobs/" + tid + "/output", headers=USER).text
+    assert "Verified 0" in report and "HIVE-621" in report and "HIVE-720" in report
+    with pytest.raises(RequestHint, match="Remove attachments"):
+        cm.prepare("Run a technology audit on Troll OS", {"input_files": upload({"main.py":"pass"})})
+
+
+def test_only_explicit_audit_reads_selected_zip_metadata():
+    raw = upload({"a/pkg.dist-info/METADATA": "Name: scipy\nVersion: 2.3.4", "b/receipts/pass.json": '{"ok":true}',
+                  "a/main.py": "pass", "c/personal.json": "private", "b/receipts/key.json": "private",
+                  "b/receipts/s.json": 'password="private"'})
+    assert sorted(cm.unpack(raw, technology=True)) == ["a/main.py", "a/pkg.dist-info/METADATA", "b/receipts/pass.json"]
+    assert list(cm.unpack(raw)) == ["a/main.py"]

@@ -161,6 +161,8 @@ class NativeIntent:
 
     def __init__(self):
         self.closed = threading.Event()
+        self._speech_lock = threading.Lock()
+        self._speech_socket = None
         self.shortcuts = Shortcuts()
         self._store = TokenStore(READY_FILE)
         self._token = None
@@ -174,6 +176,12 @@ class NativeIntent:
 
     def close(self):
         self.closed.set()
+        with self._speech_lock:
+            if self._speech_socket is not None:
+                try:
+                    self._speech_socket.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
         self.shortcuts.clear()
         self._review = None
         self._pending = None
@@ -208,7 +216,17 @@ class NativeIntent:
                 raise IntentError("Shorten the request to fit the local planner.")
             headers["Content-Type"] = "application/json"
         conn = UnixHTTPConnection(COORD_SOCK, timeout=210 if path == _SPEECH else 600 if path == "/api/comp/intent/plan" else 30 if body else 5)  # a big local model first has to load
+        speech_socket = None
         try:
+            if path == _SPEECH:
+                # Connect before registering so a concurrent close never misses a live socket.
+                conn.connect()
+                with self._speech_lock:
+                    if self.closed.is_set():
+                        raise SessionChanged(_CHANGED)
+                    if self._speech_socket is not None:
+                        raise CaptureError("Dictation is busy. Wait for the current draft or close it.")
+                    self._speech_socket = speech_socket = conn.sock
             conn.request("POST" if body is not None else "GET", path, body=data, headers=headers)
             resp = conn.getresponse()
             if resp.status in (401, 403, 409):
@@ -223,7 +241,11 @@ class NativeIntent:
                 raise IntentError("The request does not fit these inputs. Check the files and the requested action.")
             if path == "/api/comp/intent/plan" and resp.status == 400 and body and "parent_task_id" in body:
                 raise ChangeDeclined("Describe one change, or choose Start fresh for a new request.")
-            if path == _SPEECH and resp.status in (400, 503):
+            if path == _SPEECH and resp.status == 503:
+                if b"recognizer is busy" in resp.read(1024):
+                    raise CaptureError("Dictation is busy. Wait for the current draft or close it.")
+                raise CaptureError("Offline dictation is unavailable. Check the voice pack or type your request.")
+            if path == _SPEECH and resp.status == 400:
                 raise CaptureError("I couldn't get a clear transcript. Try again or type your request.")
             if resp.status != 200:
                 raise IntentError(f"Trollie could not complete the request (HTTP {resp.status}). Check your tasks.")
@@ -237,6 +259,10 @@ class NativeIntent:
                 raise IntentError("The local reply is incomplete. Check your tasks.")
             return row
         finally:
+            if path == _SPEECH:
+                with self._speech_lock:
+                    if self._speech_socket is speech_socket:
+                        self._speech_socket = None
             conn.close()
 
     def check(self):

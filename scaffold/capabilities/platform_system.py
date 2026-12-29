@@ -252,6 +252,8 @@ def _isolated(data, root):
     if not linux and data != {"check":"isolated-python"}:
         raise ValueError("Only the built-in interpreter self-test may be run.")
     boundary = _linux_boundary(root) if linux else None
+    if linux and boundary["coordinator_confined"] is not True:
+        raise Blocked("Isolation check failed. The Linux coordinator is not confined.")
     code = ("import sys,json,os; print(json.dumps({'isolated':sys.flags.isolated,'no_site':sys.flags.no_site,"
             "'safe_imports': '' not in sys.path,'empty_working_dir':not os.listdir('.'),'version':list(sys.version_info[:3])}))")
     with tempfile.TemporaryDirectory(dir=root,prefix=".probe-") as folder:
@@ -404,6 +406,8 @@ def verify(n, data, body, files, root):
                     "version":list(sys.version_info[:3])}
         if data["check"] == "linux-isolation":
             expected["linux"] = _linux_boundary(root)
+            if expected["linux"]["coordinator_confined"] is not True:
+                return False
         return tag(body) == tag(expected)
     if n==232:
         return platform_wsl.verify(data,body,files)

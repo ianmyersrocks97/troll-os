@@ -157,7 +157,7 @@ def _kind(path):
         return "reference"
     if re.search(r"(?:^|/)(?:receipts?|evidence)/", path):
         return "receipt"
-    if _DECLARED.fullmatch(name):
+    if _DECLARED.fullmatch(name) or name in ("pnpm-lock.yaml", "pipfile", "go.sum", "build.gradle", "build.gradle.kts", "pubspec.yaml", "gemfile"):
         return "manifest"
     if name in ("metadata", "pkg-info") and path.endswith((".dist-info/metadata", ".egg-info/pkg-info")):
         return "package metadata"
@@ -291,7 +291,7 @@ def audit(files: dict[str, bytes], stop, skipped: int = 0) -> str:
                 continue
             if n in _KEPT and "connected.ask(" in code:
                 key = _KEPT[n]
-                token = f'{key}: "' if n != 597 else "tool(717, rebuild,"
+                token = f'{key}: ("' if n != 597 else "tool(717, rebuild,"
                 if name.endswith(("/kept_images.py", "/kept_specialists.py", "/kept_text.py", "/table_reader.py")) and token in code:
                     add(n, _Hit(path, _number(code, code.index(token)), "Scout", f"Tool {key}, model unknown"), 3)
             called = None
@@ -385,3 +385,82 @@ def _report(hits, available, adapters, counts, skipped, incomplete, input_bytes)
               f"Confirm missing connections for the {totals['Partial']} partial rows. "
               "Receipt freshness, conflicting results and runtime feature flags remain unchecked."]
     return "\n".join(lines) + "\n"
+
+
+# Reference numbers are deliberately separate from the shipping registry.
+_SPECIAL_MODULE = {**dict.fromkeys((663, 665, 670, 718, 719), "kept_specialists"),
+                   **dict.fromkeys((664, 668, 669, 720), "kept_text"),
+                   **dict.fromkeys((666, 667, 716), "kept_images"), 717: "table_reader"}
+_LIMITED = {629: "Conflict preview only. Application is missing.",
+            656: "Element clicks simulate taps. Test real touch events.",
+            657: "Fixture dates change. Test a real browser time zone.",
+            660: "Fixture CSS changes. Test the actual theme preference."}
+
+
+def _registered(tool, live, module, symbol):
+    """Refuse drift in the historic crosswalk. Do not call a tool or a fixture."""
+    import functools
+    import inspect
+    if tool is None or tool.number != live:
+        return None
+    fn = tool.run
+    if live in _SPECIAL_MODULE:
+        module = _SPECIAL_MODULE[live]
+        if live == 717:
+            symbol = "rebuild"
+        else:
+            if not isinstance(fn, functools.partial) or len(fn.args) != 2 or fn.args[0] != live:
+                return None
+            fn, symbol = fn.args[1], "_run"
+    fn = inspect.unwrap(fn)
+    if (not inspect.isfunction(fn) or fn.__name__ != symbol
+            or fn.__module__ != "scaffold.capabilities." + module):
+        return None
+    return f"scaffold/capabilities/{module}.py:{fn.__code__.co_firstlineno} {symbol}"
+
+
+def installed_report(stop):
+    """Read the coordinator's own registry and setup records. Never scan the user's disk."""
+    import sys
+    from scaffold.capabilities import libraries, operations
+    from scaffold.scout import connected, needs
+
+    totals, rows = Counter(), []
+    for n, label, family, _, _, module, symbol in _RULES:
+        if stop():
+            raise InterruptedError
+        live = n + 120
+        key = f"HIVE-{live}"
+        ref = _registered(operations.OPERATIONS.get(key), live, module, symbol)
+        status, availability, step = "Unknown", "Unknown", "Check the catalog and adapter mapping."
+        if ref:
+            status, availability, step = "Wired", "Registered", f"Run an example of {key}"
+            if live in _SPECIAL_MODULE:
+                listed = connected.listed(key)
+                if listed is True:
+                    availability = "Kept model listed"
+                else:
+                    status = "Partial"
+                    availability = "No usable entry found" if listed is False else "Scout offline"
+                    step = needs.search_prompt(key) if listed is False else "Open Model Scout and check its status."
+            elif live in libraries.NEEDS:
+                if reason := libraries.missing(live):
+                    status, availability, step = "Partial", "Dependency missing", reason
+                else:
+                    availability = libraries.NEEDS[live][1] + " module located"
+            if live in _LIMITED and (live == 629 or sys.platform.startswith("linux")):
+                status, step = "Partial", _LIMITED[live]
+        totals[status] += 1
+        cite = f"{key} / " + (chr(96) + ref + chr(96) if ref else "unconfirmed mapping")
+        rows.append(f"| HIVE-{n} | {label} | {family} | {availability} | {status} | {cite} | {step} |")
+    return "\n".join([
+        "# HIVE technology audit 501-600", "",
+        f"Installed registry on {sys.platform}. 100 operations. Wired {totals['Wired']}, "
+        f"Partial {totals['Partial']}, Unknown {totals['Unknown']}, Verified 0.",
+        "Use the live ID under Evidence. The first column belongs to the historical reference.",
+        "Wired means the expected callable is registered. The setup check covers selected Python "
+        "dependencies and kept specialist records only. A listed model may still fail validation.",
+        "No tool, model, download or project scan ran. No matching runtime receipts were checked. "
+        "Revision, cache use and cost are unknown. To inspect source, attach a project and say Run a technology audit.",
+        "", "| ID | Operation | Technology or equivalent | Availability | Integration | Evidence | Smallest remaining step |",
+        "|---|---|---|---|---|---|---|", *rows, ""])

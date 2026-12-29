@@ -488,4 +488,6 @@ def test_native_linux_probe_is_explicit_and_bound_to_its_observations(tmp_path, 
     assert read(tmp_path, "result.json")["linux"] == original
     assert not tool.verify({"check": "isolated-python"}, result, tmp_path)
     original["coordinator_confined"] = False
+    with pytest.raises(Blocked, match="not confined"):
+        tool.run(data, tmp_path)
     assert not tool.verify(data, result, tmp_path)

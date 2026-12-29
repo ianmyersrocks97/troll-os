@@ -74,12 +74,24 @@ def speech_in(pcm):
     x = np.frombuffer(pcm, "<i2", count=frames * 320).reshape(frames, 320).astype(float)
     level = np.sqrt((x * x).mean(axis=1)) + 1
     loud = np.partition(level, -5)[-5]
-    return bool(loud >= 40 and loud >= 2 * np.percentile(level, 10))
+    if loud < 40:
+        return False
+    if loud >= 2 * np.percentile(level, 10):
+        return True
+    # A tightly trimmed word may have no silence. Keep changing sounds, but
+    # reject a stationary tone or flat, steady hiss before loading the model.
+    power = np.abs(np.fft.rfft(x * np.hanning(320), axis=1)) ** 2
+    fraction = power / (power.sum(axis=1, keepdims=True) + 1)
+    concentrated = np.partition(fraction, -3, axis=1)[:, -3:].sum(axis=1)
+    if np.median(concentrated) > .97:
+        return False
+    return bool(np.percentile(level, 90) > 1.20 * np.percentile(level, 10)
+                or np.percentile(concentrated, 75) > .35)
 
 
 def draft_text(text):
     # Reject subtitle artifacts, never turn them into a command.
-    if re.fullmatch(r"\s*(?:\[[^\]]*\]|\([^)]*\)|(?:thank you|thanks) for watching[.!]?)\s*", text, re.I):
+    if re.fullmatch(r"\s*(?:(?:\[[^\]]*\]|\([^)]*\)|(?:thank you|thanks) for watching)[.!]?\s*)+", text, re.I):
         return ""
     return text.strip()
 
@@ -87,8 +99,6 @@ def draft_text(text):
 def decode(pcm, directory):
     import ctranslate2 as ct
     from tokenizers import Tokenizer
-    if not speech_in(pcm):
-        return ""
     x = features(pcm)
     if x is None:
         return ""
@@ -105,6 +115,11 @@ def decode(pcm, directory):
 
 
 def main():
+    pcm = sys.stdin.buffer.read(960001)
+    if not 0 < len(pcm) <= 960000 or len(pcm) % 2:
+        raise ValueError("Expected up to 30 seconds of PCM16")
+    if not speech_in(pcm):
+        return
     if not present() or PACK.resolve() != PACK or RUNTIME.resolve() != RUNTIME:
         raise ValueError("Missing private English dictation")
     if {file.name for file in PACK.iterdir()} != set(FILES):
@@ -112,7 +127,7 @@ def main():
     for name, pin in FILES.items():
         checked(PACK / name, pin, installed=True)
     sys.path.insert(0, str(RUNTIME))
-    text = decode(sys.stdin.buffer.read(960001), PACK)
+    text = decode(pcm, PACK)
     sys.stdout.buffer.write(text.encode("utf8"))
 
 

@@ -101,3 +101,21 @@ def test_matching_model_class_cannot_prove_checkpoint_and_duplicates_are_flagged
 def test_timeout_is_unknown(monkeypatch):
     monkeypatch.setattr(tech, "_SECONDS", -1)
     assert rows({"x.py": b"nx.find_cycle(g)"})[501][4] == "Unknown"
+
+
+def test_installed_uses_real_registry_and_rejects_changed_adapter(monkeypatch):
+    from scaffold.capabilities import operations
+    from scaffold.scout import connected
+    monkeypatch.setattr(connected, "listed", lambda k: k == "HIVE-717")
+    monkeypatch.setattr(operations, "OPERATIONS", {**operations.OPERATIONS, "HIVE-621": operations.OPERATIONS["HIVE-622"]})
+    result = tech.installed_report(lambda: False)
+    table = {int(r[7:10]): r for r in result.splitlines() if r.startswith("| HIVE-")}
+    assert list(table) == list(range(501, 601))
+    assert "| Unknown |" in table[501] and "unconfirmed mapping" in table[501]
+    assert "| Wired | HIVE-622" in table[502]
+    assert "| Partial | HIVE-629" in table[509]
+    assert "Find a model for" in table[544]
+    assert "Kept model listed" in table[597]
+    assert "Verified 0" in result
+    with pytest.raises(InterruptedError):
+        tech.installed_report(lambda: True)

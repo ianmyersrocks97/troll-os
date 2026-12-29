@@ -17,6 +17,13 @@ def serve(desk):
     _desk = desk
 
 
+def listed(need):
+    """Metadata only. No hashing or loading weights during a technology inventory."""
+    if need not in CONNECTED or _desk is None:
+        return None
+    return _desk.in_use(need) is not None
+
+
 def missing(need):
     """Why a connected ability cannot run right now, or None. Looked up each time, never remembered."""
     if need not in CONNECTED:

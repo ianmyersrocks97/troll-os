@@ -225,7 +225,7 @@ class Service:
                 # Let llama.cpp select the layers, keeping the context and
                 # the graphics reserve. Do not force all layers onto the card.
                 from scaffold.v4_governance.vram_broker import WATERMARK_MIB
-                placement = ["--device", device, "--fit", "on", "--fit-target", str(WATERMARK_MIB), "--fit-ctx", "4096"]
+                placement = ["--device", device, "--fit", "on", "--fit-target", str(WATERMARK_MIB + 512), "--fit-ctx", "4096"]
         words = [self.program, "--host", str(sock), "-m", row["file"], "--alias", row["id"], "--offline", "--no-ui", "--no-slots",
                  "-c", "4096", "-np", str(row.get("_trial_slots", 1)), "--cache-ram", "0", "-lv", "1",
                  "-t", str(max(1, (os.cpu_count() or 2) // 2)), "--poll", "0",   # half the threads and no spinning: the PC stays usable

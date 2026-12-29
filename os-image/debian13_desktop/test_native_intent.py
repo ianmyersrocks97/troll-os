@@ -59,6 +59,9 @@ def api(monkeypatch):
         def __init__(self, path, timeout):
             assert path == COORD_SOCK and timeout > 0
 
+        def connect(self):
+            self.sock = SimpleNamespace(shutdown=lambda how: setattr(state, "shutdown", how))
+
         def request(self, method, path, body, headers):
             assert headers["X-HG-Token"] == state.token
             assert "Origin" not in headers and "X-HG-Actor" not in headers
@@ -622,3 +625,20 @@ def test_code_answer_is_plain_local_and_profile_checked(monkeypatch):
     intent.check = switched
     with pytest.raises(native.SessionChanged):
         NativeIntent._code_answer(intent, result, task)
+
+
+def test_close_disconnects_dictation_and_busy_is_distinct(api):
+    client = api.client
+    client._token = api.token
+    api.replies[native._SPEECH] = (503, {"detail": "The local speech recognizer is busy. Try again shortly."})
+    with pytest.raises(native.CaptureError, match="busy"):
+        client._exchange(native._SPEECH, {"mode":"draft"})
+    assert client._speech_socket is None
+    def closing(*args):
+        client.close()
+        assert api.shutdown == native.socket.SHUT_RDWR
+        return 409, {}
+    api.replies[native._SPEECH] = closing
+    with pytest.raises(native.SessionChanged):
+        client._exchange(native._SPEECH, {"mode":"draft"})
+    assert client._speech_socket is None

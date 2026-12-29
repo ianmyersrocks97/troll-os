@@ -729,3 +729,19 @@ def test_depth_requires_marked_points():
     assert not checks.right("depth", {}, [9, 2])
     assert not checks.right("depth", {"points": []}, [])
     assert checks.right("depth", {"points": [[1, 2], [3, 4]]}, [9, 2])
+
+
+def test_same_chat_weights_under_different_repository_names(desk):
+    first = {"check": "chat", "repo": "a/chat", "files": [{"hash": "sha256:" + "1"*64}]}
+    second = dict(first, repo="b/mirror")
+    assert desk._shared({"active": [first,second]}, first)
+    second["files"] = [{"hash": "sha256:" + "2"*64}]
+    assert not desk._shared({"active": [first,second]}, first)
+
+
+def test_targeted_search_does_not_remove_chat_gap(desk, site, monkeypatch):
+    monkeypatch.setattr(needs, "every", lambda: needs.missing() + [needs.CHAT])
+    desk.look(target="HIVE-664")
+    listed = {row["id"]: row["found"] for row in desk.status()["needs"]}
+    assert needs.CHAT.id in listed and listed[needs.CHAT.id] is None
+    assert listed["HIVE-664"] is not None

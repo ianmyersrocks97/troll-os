@@ -427,10 +427,9 @@ class Scout:
                 "size": screen.size(c["bytes"]), "licence": c["licence"], "adds": c["adds"], "claims": c["claims"],
                 "based_on": c["based_on"], "obstacle": self.obstacle(wanted[c["need"]], c),
             } for number, c in enumerate(found["candidates"], 1)]
-        wanted = found["needs"] if found else [{"id": n.id, "title": n.title} for n in needs.every()]
-        listed = {n["id"] for n in wanted}   # an ability that had its model during the search may have lost it since
-        wanted = wanted + [{"id": n.id, "title": n.title} for n in needs.missing()
-                           if n.id in connected.CONNECTED and n.id not in listed]
+        # Numbered candidates belong to the last approved search only. Still show all current gaps.
+        listed = {n["id"] for n in found["needs"]} if found else set()
+        wanted = [{"id": n.id, "title": n.title} for n in needs.every()]
         for need in wanted:
             if need["id"] in served:
                 continue   # no longer a gap
@@ -547,6 +546,10 @@ class Scout:
 
     def _shared(self, kept, entry):
         """An exact download may serve several trials, including a previous choice."""
+        if entry["check"] == "chat":
+            return any(other is not entry and other["check"] == "chat"
+                       and self._chat_id(other) == self._chat_id(entry)
+                       for stack in kept.values() for other in stack)
         place = self._place("models", entry)
         return any(other is not entry and self._place("models", other) == place
                    for stack in kept.values() for other in stack)
