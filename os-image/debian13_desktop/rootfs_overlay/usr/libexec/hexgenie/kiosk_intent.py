@@ -117,7 +117,7 @@ def _plan_result(row: dict, profile: str) -> Outcome:
     if (steps != row.get("steps") or steps != payload.get("steps") or
             not all(isinstance(s, str) and draft(s).strip() for s in steps)):
         raise IntentError(_INVALID)
-    return Outcome("\n".join(f"{i}. {s}" for i, s in enumerate(steps, 1)), Review(pid, digest, tuple(steps)))
+    return Outcome("\n".join(f"{i}. {s}".replace(" Details: ", "\nDetails: ") for i, s in enumerate(steps, 1)), Review(pid, digest, tuple(steps)))
 
 
 def _job_result(row: dict, profile: str, digest: str, expected: str | None = None, *, version=None) -> Outcome:
@@ -145,7 +145,7 @@ def _job_result(row: dict, profile: str, digest: str, expected: str | None = Non
     message = row.get("message")
     if isinstance(message, str) and message:
         lines.append(message)
-    if state == "failed" and isinstance(run.get("error"), str):
+    if state == "failed" and isinstance(run.get("error"), str) and run["error"] != message:
         lines.append(run["error"])
     if state == "done":
         for output in task.get("outputs") or ():

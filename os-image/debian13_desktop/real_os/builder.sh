@@ -25,6 +25,38 @@ nothing() {
 no_update_key() {
   nothing "the image trusts an update certificate, but no release key is approved" -rlE -e '-----BEGIN ([A-Z]+ )*CERTIFICATE-----' -e '^[[:space:]]*(path|directory)[[:space:]]*=' "$1/etc/rauc"
 }
+# Every service that a package wants on is on, switched off on purpose (masked), or named here. The first start switches nothing
+# on by itself (00-troll.preset), so a service nobody named would be off without a word. That is how printing was lost once.
+#   Started by the first program that asks for it (D-Bus):  accounts-daemon power-profiles-daemon udisks2 upower wpa_supplicant
+#   cups.service:       cups.socket starts it when something wants to print, cups.path when saved work is waiting
+#   e2scrub_all:        checks ext4 on LVM only, and Troll OS has no LVM
+#   grub-common:        clears a GRUB setting that our own menu does not use
+#   netavark-*, podman-*: container network helper, automatic updates and restarts. Containers start only when asked
+#   seatd:              for the kiosk image; GNOME gets the screen from logind
+#   time-wait-sync:     would hold the start until the clock is set, which never happens offline
+LEFT_OFF="accounts-daemon.service power-profiles-daemon.service udisks2.service upower.service wpa_supplicant.service cups.service
+ e2scrub_all.timer grub-common.service netavark-dhcp-proxy.service netavark-dhcp-proxy.socket netavark-firewalld-reload.service
+ podman-auto-update.service podman-auto-update.timer podman-clean-transient.service podman-restart.service seatd.service
+ systemd-time-wait-sync.service"
+MUST_BE_ON="NetworkManager.service NetworkManager-dispatcher.service bluetooth.service nftables.service systemd-timesyncd.service
+ fstrim.timer apparmor.service cups.socket cups.path nvidia-persistenced.service hexgenie-apparmor-load.service
+ hexgenie-coordinator.service hexgenie-host-policy.service troll-health.service troll-door.service troll-door.path
+ troll-accounts.service troll-spare.service troll-scout.socket troll-resolvers.path troll-models.socket troll-models-keep.socket
+ troll-stop.socket troll-stop.service troll-stop-keys.service troll-watch.service troll-graphics.service troll-ai.target
+ troll-backup.timer troll-modules.service troll-update-result.service troll-evidence.service troll-sleep.service
+ troll-safety.socket systemd-pstore.service"
+services_decided() {
+  local at="$1/etc/systemd/system" wants="$1/var/lib/systemd/deb-systemd-helper-enabled" f u n=0
+  for f in "$wants"/*.dsh-also; do
+    [ -f "$f" ] || { echo "the list of what packages want on could not be read"; return 1; }
+    n=$((n + 1)); u=$(basename "$f" .dsh-also)
+    case " $(echo $LEFT_OFF) " in *" $u "*) continue;; esac
+    [ -n "$(find "$at" -type l \( -name "$u" -o -lname "*/$u" \))" ] || { echo "$u: its package wants it on, it is off, and nobody decided that"; return 1; }
+  done
+  for u in $MUST_BE_ON; do
+    [ -n "$(find "$at" -mindepth 1 -type l -lname "*/$u" ! -lname /dev/null)" ] && [ ! "$at/$u" -ef /dev/null ] || { echo "$u is not switched on"; return 1; }
+  done
+}
 no_private_key() {
   nothing "a private key is in the image" -ralE -e '-----BEGIN ([A-Z]+ )*PRIVATE KEY-----[[:space:]]*$' "$1/etc" "$1/usr/lib/hexgenie" "$1/usr/libexec" "$1/var/lib" "$1/root"
 }
@@ -134,11 +166,13 @@ chroot /t systemctl disable hexgenie-sway.service 2>/dev/null || true
 chroot /t systemctl enable NetworkManager.service bluetooth.service nftables.service systemd-timesyncd.service gdm3.service \
   hexgenie-apparmor-load.service hexgenie-coordinator.service hexgenie-host-policy.service troll-health.service \
   troll-door.service troll-door.path troll-accounts.service troll-spare.service troll-scout.socket \
-  troll-resolvers.path troll-models.socket troll-models-keep.socket
+  troll-resolvers.path cups.socket cups.path apparmor.service nvidia-persistenced.service \
+  troll-models.socket troll-models-keep.socket
 # Safety: STOP, the running watchdog, the basic screen, backups, updates, what went wrong, sleep (lane S).
 chroot /t systemctl enable troll-stop.socket troll-stop.service troll-stop-keys.service troll-watch.service troll-graphics.service \
   troll-ai.target troll-backup.timer troll-modules.service troll-update-result.service troll-evidence.service troll-sleep.service \
   troll-safety.socket systemd-pstore.service
+services_decided /t > /tmp/log
 # Trollie opens after login, for every person. GNOME runs underneath.
 chroot /t systemctl --global enable troll-home.service troll-open.socket
 chroot /t dconf update

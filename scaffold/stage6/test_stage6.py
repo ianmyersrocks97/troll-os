@@ -10,7 +10,7 @@ import pytest
 
 from scaffold.stage6 import (
     CoverStore, DailyPlanner, MealPlanner, MomResourceCatalog, ProfileManager, ProjectPlanner,
-    UnsafePathError, confine, private_leak_check, validate_cover_spec,
+    UnsafePathError, confine, save_new, private_leak_check, validate_cover_spec,
 )
 from scaffold.stage6.covers import BUILTIN_COVERS, cover_digest
 
@@ -685,8 +685,35 @@ def test_a_power_cut_never_leaves_an_empty_profile_key(tmp_path, monkeypatch):
     ProfileManager(tmp_path).close()
     kept = key.read_bytes()
     assert len(kept) == 32 and list(tmp_path.glob("*.keymat")) == [key]
-    from scaffold.stage6.profiles import _save_new_key
     with pytest.raises(FileExistsError):   # another process was first
-        _save_new_key(key, b"x" * 32)
+        save_new(key, b"x" * 32)
     ProfileManager(tmp_path).close()
     assert key.read_bytes() == kept and list(tmp_path.glob("*.keymat")) == [key]
+
+
+@pytest.mark.parametrize("kind", ["harmonia", "comms"])
+def test_a_power_cut_never_leaves_half_a_vault(tmp_path, monkeypatch, kind):
+    """The vault file holds the only key to a person's data, so it is whole on the drive before anything is locked with it."""
+    from scaffold.harmonia.schema import unlock_vault, vault_path
+    from scaffold.stage6.comms_vault import comms_vault_path, unlock_comms_vault
+    db, real = tmp_path / "x.sqlite", os.fsync
+    vault = vault_path(db) if kind == "harmonia" else comms_vault_path(db)
+    if kind == "harmonia":
+        unlock = lambda word: unlock_vault(db, word, None)
+    else:
+        unlock = lambda word: unlock_comms_vault(db, "kim", passphrase=word, kdf_iterations=1)[0]
+
+    def cut(fd):
+        assert not vault.exists()
+        raise OSError("the power went off")
+    monkeypatch.setattr(os, "fsync", cut)
+    with pytest.raises(OSError, match="power"):
+        unlock("open sesame")
+    assert not list(tmp_path.iterdir())
+    monkeypatch.setattr(os, "fsync", real)
+    key = unlock("open sesame")
+    assert unlock("open sesame") == key and list(tmp_path.iterdir()) == [vault]
+    # Two at once: the second one takes the key of the first, it never replaces it.
+    there = type(vault).exists
+    monkeypatch.setattr(type(vault), "exists", lambda p, **k: p != vault and there(p, **k))
+    assert unlock("open sesame") == key

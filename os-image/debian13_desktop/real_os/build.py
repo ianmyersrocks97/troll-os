@@ -963,6 +963,21 @@ def prove(what):
     return report(what, checks, runs, firmware=fw, graphics_card="NOT_RUN: no card in a VM", live_search=live)
 
 
+def service_checks(d):
+    s = d.get("services") or {}
+    holds = dict(r for r in s.get("apparmor") or [] if isinstance(r, list))
+    return {
+        "printing_starts_when_asked": s.get("cups_before") == ["active", "active", "inactive"] and worked(s.get("lpstat"))
+        and "scheduler is running" in s["lpstat"]["says"] and s.get("cups_after") == "active",
+        "printing_is_held_by_apparmor": (s.get("apparmor") or [""])[0] == "active" and s.get("cups_held_by") == "/usr/sbin/cupsd (enforce)"
+        and holds.get("/usr/sbin/cupsd") == holds.get("hexgenie-coordinator") == "enforce",
+        "printers_page_opens": "Proof-Printer" in val(s, "queue")[1]
+        and any(w.get("has-focus") and w.get("app-id") == "org.gnome.Settings.desktop" for w in s.get("printers_page") or []),
+        "wifi_helper_wakes_up": s.get("wifi_card") == [0, ""] and "wifi:disconnected" in str(s.get("wifi")) and s.get("wifi_after") == "active",
+        "helpers_start_when_asked": len(s.get("on_call") or {}) == 5 and all(row == [0, "active"] for row in s["on_call"].values()),
+    }
+
+
 def boot_checks(runs, unchanged):
     P = [r["proof"] or {} for r in runs]
     return {
@@ -984,6 +999,7 @@ def boot_checks(runs, unchanged):
         **{k: all(home_checks(d)[k] for d in P) for k in home_checks({})},
         **update_checks(P),
         **door_checks(P[0]),
+        **service_checks(P[0]),
         "nvidia_files_match": all(val(d, "nvidia_files") == [0, "620.70.10\n620.70.10"] for d in P),
     }
 

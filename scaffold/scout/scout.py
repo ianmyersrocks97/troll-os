@@ -497,10 +497,11 @@ class Scout:
             return {"say": f"{c['repo']}: {why}"}
         waiting = self._waiting()
         return self._params("try", (
-            f"Download {door.exactly(c['repo'], c['revision'], c['files'])} ({screen.size(c['bytes'])}, licence "
+            f"Download {c['repo']} ({screen.size(c['bytes'])}, licence "
             f"{c['licence']}) into quarantine, check every file, and test it offline for “{need['title']}”. It is not put to use."
             + (" Troll OS asks for your password before it downloads." if self.service else "")
-            + (f" This deletes {waiting['repo']}, which you tried and did not keep." if waiting else "")),
+            + (f" This deletes {waiting['repo']}, which you tried and did not keep." if waiting else "")
+            + door.DETAILS + door.exactly(c["repo"], c["revision"], c["files"])),
             number=number, yes=door.yes_for(c["repo"], c["revision"], c["files"]))
 
     def _plan_keep(self, _):
@@ -528,7 +529,9 @@ class Scout:
             text = getattr(self, "_do_" + params["do"])(params, stop)
         finally:
             self.lock.release()
-        path = Path(out) / f"model-scout-{params['do']}.md"
+        # The window shows only this name when the job is done, so it says how the test ended.
+        ended = {"try": "-passed" if "\nPASS. " in text else "-did-not-pass"}.get(params["do"], "")
+        path = Path(out) / f"model-scout-{params['do']}{ended}.md"
         path.write_text(text + "\n", encoding="utf-8")
         return path
 
