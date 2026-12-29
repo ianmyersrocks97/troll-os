@@ -70,8 +70,15 @@ try {
   await panel.waitFor({state:'hidden'})
   await page.keyboard.press('F7')
   await hit(panel.locator('[data-gore-panel] summary'))
+  const actors=panel.locator('[data-gore=actors]')
+  assert.equal(await actors.getAttribute('aria-pressed'),'false')
+  await hit(actors)
+  await panel.locator('[data-gore=actors][aria-pressed=true]').waitFor()
+  result.actorMode=await panel.locator('[data-gore-status]').textContent()
+  assert.equal(result.actorMode,'Monsters & NPCs')
   await hit(panel.locator('[data-gore=spawn]'))
   await panel.locator('[data-gore-status]').filter({hasText:/^Ready$/}).waitFor()
+  assert.equal(await actors.getAttribute('aria-pressed'),'false')
   result.actionsFit=await panel.evaluate(node=>{
     const bottom=node.getBoundingClientRect().bottom,top=node.querySelector('.heading').getBoundingClientRect().bottom
     return Array.from(node.querySelectorAll('.gore-actions button')).filter(button=>{

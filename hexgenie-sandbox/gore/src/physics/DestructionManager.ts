@@ -219,6 +219,7 @@ export class DestructionManager {
   add(owner:string,mesh:any,away:any,force:number,prepared?:{collider:any,style:FragmentStyle}) {
     const {T,world,rapier}=this
     const bytes=prepared ? 0 : bytesFor(mesh.geometry)
+    if(bytes>MAX_FRAGMENT_BYTES) throw new RangeError('Fragment exceeds geometry budget')
     while(this.pieces.length>=this.maxPieces || this.retainedBytes+bytes>MAX_FRAGMENT_BYTES)
       this.recycle()
     const style=prepared?.style ?? this.createStyle(Array.isArray(mesh.material) ? mesh.material : [mesh.material])

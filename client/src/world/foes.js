@@ -6,6 +6,7 @@ const REACH = 3.4, BOSS_REACH = 8.5, BODY = 5, KRAKEN = 12
 export function createFoes({scene, titans, lean, onSay, onHurt, onBeaten, burst}) {
   const box = new THREE.BoxGeometry(1, 1, 1), mobs = new Map(), v = new THREE.Vector3()
   let boss = null, coming = false, wanted = false, visible = true
+  let onGoreHit = null
   const mob = bot => {
     const n = 34, mesh = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({color: '#ff3b5c', emissive: '#ff2a50', emissiveIntensity: .7, roughness: .4}), n), cells = Array.from({length: n}, () => new THREE.Vector3((Math.random() - .5) * .9, Math.random() * 1.2, (Math.random() - .5) * .9))
     mesh.castShadow = !lean; mesh.frustumCulled = false; scene.add(mesh)
@@ -15,6 +16,7 @@ export function createFoes({scene, titans, lean, onSay, onHurt, onBeaten, burst}
   const o = new THREE.Object3D()
   return {
     get boss() { return boss }, mobs,
+    setGoreHit(handler) { onGoreHit = handler },
     /** What can be aimed at. */
     list: () => [...mobs.values(), ...(boss && boss.hp > 0 ? [boss.spot] : [])],
     near: p => [...mobs.values()].some(m => Math.hypot(m.x - p.x, m.z - p.z) < 6) || !!boss && boss.hp > 0 && Math.hypot(boss.spot.x - p.x, boss.spot.z - p.z) < 22,
@@ -37,8 +39,26 @@ export function createFoes({scene, titans, lean, onSay, onHurt, onBeaten, burst}
     strike(p, f) {
       let best = null
       for (const m of mobs.values()) { v.set(m.x - p.x, m.y - p.y, m.z - p.z); const d = v.length(); if (d < REACH && v.normalize().dot(f) > .8 && (!best || d < best.d)) best = {d, m} }
-      if (best) { const m = best.m; m.hp--; m.hurt = 1; burst(v.set(m.x, m.y, m.z), '#ff8a9c', 26, 3); if (m.hp <= 0) { gone(m); m.bot.broken = true; onBeaten('glitch', m.bot) } return true }
-      if (boss && boss.hp > 0) { const s = boss.spot, dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz); if (d < BOSS_REACH && (dx * f.x + dz * f.z) / (d * Math.hypot(f.x, f.z) || 1) > .6) { boss.hp--; boss.t.now.hurt = 1; burst(v.set(p.x + f.x * (d - 1.5), p.y + f.y * 2 + .3, p.z + f.z * (d - 1.5)), '#ffd0da', 34, 4); if (boss.hp <= 0) onBeaten('boss'); return true } }
+      if (best) {
+        const m = best.m
+        m.hp--; m.hurt = 1
+        burst(v.set(m.x, m.y, m.z), '#ff8a9c', 26, 3)
+        const killed = m.hp <= 0
+        onGoreHit?.(m, killed)
+        if (killed) { gone(m); m.bot.broken = true; onBeaten('glitch', m.bot) }
+        return true
+      }
+      if (boss && boss.hp > 0) {
+        const s = boss.spot, dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz)
+        if (d < BOSS_REACH && (dx * f.x + dz * f.z) / (d * Math.hypot(f.x, f.z) || 1) > .6) {
+          boss.hp--; boss.t.now.hurt = 1
+          burst(v.set(p.x + f.x * (d - 1.5), p.y + f.y * 2 + .3, p.z + f.z * (d - 1.5)), '#ffd0da', 34, 4)
+          const killed = boss.hp <= 0
+          onGoreHit?.(boss, killed)
+          if (killed) onBeaten('boss')
+          return true
+        }
+      }
       return false
     },
     /** dt is already the slowed time. */

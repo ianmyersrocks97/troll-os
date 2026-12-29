@@ -12,7 +12,12 @@ Open [Box World](http://127.0.0.1:8765/?sandbox=1) from the local release, or op
 
 The five buttons are exclusive. Clouds, the wizard tools, finger spells, impact frames and Flash-step have independent switches. They start off in Box World. The camera requires **Track hand**. Your Box World look, per-material overrides, type settings and pixel tuning survive a reload. Gameplay, camera use and the dummy do not restart automatically.
 
-**Gore physics** is a separate Box World function. Expand it and choose **Spawn dummy** to load the offline Rapier package and opt in to local HIVE impacts. Aim at it and press **C** to punch or **E** to slice. A three-hit combo shatters the target. You can also use Slice, Tear, Fracture, Carve or Splatter from the panel. Use **New dummy** after a cut. With the camera enabled, pinch or grip a limb and pull away. **Clear & stop**, **All off**, or leaving Box World releases the simulation and relay subscription. The practice target is temporary. The function never registers your existing world objects for destruction.
+**Gore physics** loads the offline Rapier package on demand. Pick one of two targets in Box World.
+
+- **Monsters & NPCs** follows combat across biomes. Hits splatter and defeats or knockouts break the character into moving pieces. Punch with **C** or cast a spell. Aim at a nearby character and press **E** to slice. Crew keep **E** for jobs, so use the panel's **Slice** button on them. Aim and use **Tear**, **Fracture**, **Carve** or **Splatter** for the other effects. These manual effects are temporary and leave HP, work assignments and saves alone. Tracked hands can pinch a limb and pull it away. Character hits stay local.
+- **Spawn dummy** starts practice with the HIVE relay. Punch with **C**, slice with **E**, use the same five effects or pull a limb with a tracked hand. A three-hit combo shatters the target. Use **New dummy** after a cut.
+
+Switching targets, **Clear & stop**, **All off** or leaving Box World releases the previous simulation. Live meshes and skeletons remain owned by the game. The simulation partitions a copy of the current pose, with a size-matched fallback for loading or especially dense models. Physics uses one local ground plane. Moving the action to another area or elevation clears earlier debris and puddles.
 
 **New dummy** at the same spot retires the broken target and its fragments. The floor stains, prepared shapes and HIVE subscription stay active until you move the practice spot or clear the effect.
 

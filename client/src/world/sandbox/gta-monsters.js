@@ -177,6 +177,7 @@ export function createGtaMonsters({
   const matCache = new Map()
   const fallbackGeos = []
   const active = []
+  let onGoreHit = null
   let heat = 0
   let stars = 0
   let quietTimer = 0
@@ -298,18 +299,20 @@ export function createGtaMonsters({
     m.vy = Math.max(m.vy, lift * massFactor)
     hitPos.set(m.x, m.y + m.arch.height * 0.55, m.z)
     burst?.(hitPos, m.hp <= 0 ? '#ffd08a' : m.arch.color, m.hp <= 0 ? 44 : 22, m.hp <= 0 ? 5.5 : 3.4)
-    if (m.hp <= 0) {
+    const killed = m.hp <= 0
+    if (killed) {
       m.dying = true
       m.dieT = 0
-      onMonsterDefeated?.(m)
-      return true
     }
-    return false
+    onGoreHit?.(m, killed)
+    if (killed) onMonsterDefeated?.(m)
+    return killed
   }
 
   return {
     group,
     active,
+    setGoreHit(handler) { onGoreHit = handler },
     get heat() { return heat },
     get stars() { return stars },
     get tier() { return wantedTierForHeat(heat) },

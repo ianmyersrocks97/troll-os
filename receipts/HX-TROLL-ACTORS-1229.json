@@ -1,0 +1,81 @@
+{
+  "work_id": "HX-TROLL-ACTORS-1229",
+  "lane": "BUILD",
+  "executor": {
+    "builder": "gpt-6.3-astra",
+    "verifier": "Node tests and Chrome/WebGL2 on Box World",
+    "class": "A"
+  },
+  "disposition": "EXTEND",
+  "status": "PASS",
+  "source_commit": "e73774bcf3cadc3bd935156128a624c1dc464d06",
+  "pins_ref": "pins.yaml@921b1f7ce82d524350012bac20f1447350dd7d247f0f61c677f1c82e3f7a3e6e",
+  "release_base": {
+    "branch": "hx/f21-w1-1220",
+    "commit": "0aeb5c5901bfbeea63f8dec762a9d83ad7ba3066",
+    "url": "http://127.0.0.1:8765/?sandbox=1"
+  },
+  "installed_commit": "1a9e5f297d3fd61f49c6e80dd69ef81746a18d2f",
+  "changed_paths": [
+    "client/README.md",
+    "client/src/world/foes.js",
+    "client/src/world/main.js",
+    "client/src/world/sandbox/city-citizens.js",
+    "client/src/world/sandbox/coaches.js",
+    "client/src/world/sandbox/gta-monsters.js",
+    "client/src/world/suite/README.md",
+    "client/src/world/suite/controls.js",
+    "client/src/world/suite/gore-host.js",
+    "client/src/world/suite/actor-gore.js",
+    "client/src/world/suite/actor-parts.js",
+    "client/src/world/suite/optional/gore-lock.json",
+    "client/src/world/suite/optional/gore-runtime.js.gz",
+    "client/test/actor-gore.e2e.mjs",
+    "client/test/actor-hits.test.js",
+    "client/test/box-release.e2e.mjs",
+    "hexgenie-sandbox/gore/src/index.ts",
+    "hexgenie-sandbox/gore/src/physics/DestructionManager.ts"
+  ],
+  "artifacts": [
+    {
+      "path": "client/WorldTree.local.html",
+      "sha256": "657f3591aab871a9c285e9109be5bb76de2499b51fda0b5b3374e89f76371577"
+    },
+    {
+      "path": "D:/outputs/troll-os-actors-1229/rollback/WorldTree.local.html",
+      "sha256": "ecc404a9e6afb861abbd3bd9f4ae5319e7bfce7e8ba5a6a476e8612aa2c13eb5"
+    }
+  ],
+  "inspect_log": "D:/outputs/troll-os-actors-1229/live/actor-gore.json",
+  "routes_used": [
+    "Codex gpt-6.3-astra",
+    "Codex gpt-6.2-sol"
+  ],
+  "usage": {
+    "input_tokens": null,
+    "output_tokens": null,
+    "paid_usd": null,
+    "gpu_minutes": null,
+    "wall_minutes": null
+  },
+  "unknowns": [
+    "Subscription (not metered per call). Aggregate provider token counts and dedicated wall and GPU durations unavailable.",
+    "Chrome touch emulation and synthetic landmarks only. No physical phone or webcam exercised.",
+    "Skinned poses use a copy. Very dense or loading rigs use fitted fallback geometry. One local physics plane clears on large terrain changes."
+  ],
+  "blocker": null,
+  "next_action": "Refresh Box World and choose Effects > Gore physics > Monsters & NPCs.",
+  "checks": [
+    "178 client tests and six Gore package tests passed. Includes Glitch and Kraken hit and disposal callbacks.",
+    "Box World loaded the local opt-in runtime, both visible slice halves, the other four effects, pinch/pull/release, 46 monster defeats and NPC reset checks, with no local actor hits sent to HIVE.",
+    "Production Box World HTML rebuilt byte-for-byte. No changes to Haunt.",
+    "Live Glitch and Socket Kraken defeat checks both produced physics fragments. An isolated fixture worker had no job to retry.",
+    "Live desktop and emulated touch checks passed through direct load, F7, switching between the two physics targets, all five looks, refresh and lobby entry. No camera access requested."
+  ],
+  "reports": [
+    "D:/outputs/troll-os-actors-1229/live/actor-gore.json",
+    "D:/outputs/troll-os-actors-1229/live/actor-slice.png",
+    "D:/outputs/troll-os-actors-1229/live-desktop/release.json",
+    "D:/outputs/troll-os-actors-1229/live-touch/release.json"
+  ]
+}

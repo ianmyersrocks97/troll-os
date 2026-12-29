@@ -88,6 +88,7 @@ export function createCityCitizens({
   const specs = lean ? CITY_CITIZEN_SPECS.slice(0, 7) : CITY_CITIZEN_SPECS
   const agents = []
   let round = 0
+  let onGoreHit = null
   const v = new THREE.Vector3()
   const hitPos = new THREE.Vector3()
 
@@ -196,6 +197,7 @@ export function createCityCitizens({
     hitPos.set(a.x, a.y + 1.15, a.z)
     burst?.(hitPos, ko ? '#ff9c6e' : '#ffe69a', ko ? 28 : 16, ko ? 4.2 : 2.8)
     alertNearby(a.x, a.z, isSpell ? 22 : 13)
+    onGoreHit?.(a, ko)
     return ko
   }
 
@@ -221,6 +223,7 @@ export function createCityCitizens({
   return {
     group,
     agents,
+    setGoreHit(handler) { onGoreHit = handler },
     setBiome,
     /** Punch cone check from player eye/origin along forward vector. */
     punch(origin, forward, {reach = 4.2, damage = 1, force = 7.5, combo = 1} = {}) {
