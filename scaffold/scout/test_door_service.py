@@ -29,7 +29,8 @@ SEARCH = {"asked": True, "do": "search", "items": [{"words": "ner", "task": "", 
 
 
 def yes(**other):
-    return f"Download {door.exactly(**{**ITEM, **other})} (1 KB, licence MIT) into quarantine."
+    one = {**ITEM, **other}
+    return f"Download {one['repo']} (1 KB, licence MIT) into quarantine.{door.DETAILS}{door.exactly(**one)}"
 
 
 class Desk:

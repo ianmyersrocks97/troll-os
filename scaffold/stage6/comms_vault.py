@@ -42,7 +42,7 @@ from typing import Any, Callable, Iterable
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from . import UnsafePathError, _is_link, check_path_text, confine
+from . import UnsafePathError, _is_link, check_path_text, confine, save_new
 from .planning import DailyPlanner
 from .side_tasks_and_drafts import (
     ACCOUNTS_ENABLED,
@@ -249,10 +249,11 @@ def unlock_comms_vault(
             "pass": _wrap_master(master, passphrase, pid, iters),
             "recovery": _wrap_master(master, eff_recovery, pid, iters),
         }
-        tmp = _reject_links(vp.with_name(vp.name + ".tmp"))
-        tmp.write_text(json.dumps(doc, indent=2), encoding="utf-8")
-        os.replace(tmp, vp)
-        return master, eff_recovery, True
+        try:
+            save_new(vp, json.dumps(doc, indent=2).encode("utf-8"))
+            return master, eff_recovery, True
+        except FileExistsError:
+            pass   # another process made the vault first: unlock that one
 
     try:
         doc = json.loads(vp.read_text(encoding="utf-8"))

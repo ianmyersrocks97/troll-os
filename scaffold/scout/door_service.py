@@ -34,8 +34,8 @@ YES_SECONDS, IDLE_SECONDS, MAX_LINE = 600, 900, 1 << 20
 PASSWORD_SECONDS = 170          # Trollie's window waits 180
 SO_PEERPIDFD = 77               # the caller's process itself, not a number another process could get later
 OWNER = "/var/lib/troll-os/owner.json"   # troll_owner.py, in the system's own programs
-DOWNLOAD = re.compile(r"Download (?P<model>[A-Za-z0-9._/-]{3,193}) at revision [0-9a-f]{40}, exactly (?P<size>[0-9,]{1,19}) bytes, "
-                      r"SHA-256 [0-9a-f]{64}(?:, [0-9a-f]{64})*, file list [0-9a-f]{24} \(.{1,900}", re.S)
+DOWNLOAD = re.compile(r"Download (?P<model>[A-Za-z0-9._/-]{3,193}) \(.{1,900}" + door.DETAILS + r"(?P=model) at revision [0-9a-f]{40}, "
+                      r"exactly (?P<size>[0-9,]{1,19}) bytes, SHA-256 [0-9a-f]{64}(?:, [0-9a-f]{64})*, file list [0-9a-f]{24}", re.S)
 BROKEN = {"ok": False, "error": "The download service could not do that. Nothing was kept."}
 
 
@@ -159,12 +159,12 @@ class Service:
             return True
 
     def _agreed(self, words, use_up):
-        """The owner's yes that starts with these words, if there is one and they are still at the unlocked screen."""
+        """The owner's yes that is these words or ends with them, if there is one and they are still at the unlocked screen."""
         uid = self.owner()
         session = None if uid is None else self.desk.here(uid)
         with self.lock:
             now = time.monotonic()
-            text = next((t for t, y in self.yes.items() if t.startswith(words) and y[0] > now and session and y[1:] == (uid, session)), None)
+            text = next((t for t, y in self.yes.items() if t.endswith(words) and y[0] > now and session and y[1:] == (uid, session)), None)
             if text and use_up:
                 del self.yes[text]
             return text is not None
@@ -182,7 +182,7 @@ class Service:
             raise door.Refused("The download service does not do that.")
         repo, revision, files = (items[0][k] for k in ("repo", "revision", "files"))
         door.Door._names(repo, revision)
-        if not self._agreed("Download " + door.exactly(repo, revision, files) + " (", True):
+        if not self._agreed(door.DETAILS + door.exactly(repo, revision, files), True):
             raise door.Refused("You did not approve exactly this model, revision, size and SHA-256 in Trollie's window. "
                                "Nothing was downloaded.")
         name = door.yes_for(repo, revision, files)

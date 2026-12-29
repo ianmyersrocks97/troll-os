@@ -851,6 +851,40 @@ def end(r):
     sh("systemctl poweroff")
 
 
+# ---- services that start only when somebody needs them
+ON_CALL = {"org.freedesktop.Accounts": "accounts-daemon", "org.freedesktop.UPower.PowerProfiles": "power-profiles-daemon",
+           "org.freedesktop.UDisks2": "udisks2", "org.freedesktop.UPower": "upower", "fi.w1.wpa_supplicant1": "wpa_supplicant"}
+
+
+def services():
+    active = lambda name: sh("systemctl is-active " + name)[1]
+    s = {"cups_before": [active("cups.socket"), active("cups.path"), active("cups.service")]}
+    s["lpstat"] = tried(["lpstat", "-r"], PERSON)
+    s["cups_after"] = active("cups.service")
+    s["cups_held_by"] = sh("cat /proc/$(systemctl show -P MainPID cups.service)/attr/current")[1]
+    s["apparmor"] = [active("apparmor.service"), *sorted(set(re.findall(r"(?m)^(\S*(?:cupsd|hexgenie-\w+|unix-chkpwd)) \((\w+)\)$",
+                                                                       Path("/sys/kernel/security/apparmor/profiles").read_text())))]
+    # A queue with no printer behind it, so GNOME's own page has something to show. Nothing is printed.
+    s["queue"] = sh("lpadmin -p Proof-Printer -E -v socket://127.0.0.1:9 -m raw; lpstat -p Proof-Printer")
+    person("systemd-run", "--user", "--collect", "gnome-control-center", "printers")
+    s["printers_page"] = until(front("org.gnome.Settings.desktop"), 60)
+    time.sleep(8)
+    serial("HX_TROLL_SHOT:printers")
+    time.sleep(5)
+    person("pkill", "-u", str(UID), "-f", "gnome-control-center")
+    serial("HX_TROLL_KEY:meta_l+home")
+    s["queue_gone"] = sh("lpadmin -x Proof-Printer; lpstat -p")
+    # A pretend Wi-Fi card: the network manager itself has to wake the Wi-Fi helper. Without it the card stays "unavailable".
+    s["wifi_before"] = active("wpa_supplicant")
+    s["wifi_card"] = sh("modprobe mac80211_hwsim radios=1")
+    wifi = lambda: sh("nmcli -t -f TYPE,STATE device")[1]
+    s["wifi"] = until(lambda: ("wifi:disconnected" in (w := wifi()), w), 60)
+    s["wifi_after"] = active("wpa_supplicant")
+    s["on_call"] = {u: [tried(["busctl", "call", name, "/", "org.freedesktop.DBus.Peer", "Ping"])["code"], active(u)] for name, u in ON_CALL.items()}
+    sh("modprobe -r mac80211_hwsim")
+    return s
+
+
 def main():
     sh("dmesg -n 1")   # a kernel line in the middle of HX_TROLL_KEY would lose the key; the journal keeps them all
     time.sleep(12)
@@ -881,6 +915,8 @@ def main():
     r["nvidia_load"] = sh("modprobe nvidia; dmesg | grep -i nvidia | tail -4")
     r["home"] = home()
     r["update"] = update(not r["kept_from_last_start"])
+    if not r["kept_from_last_start"]:
+        r["services"] = services()
     r["storage"] = sh("lsblk -dnro TYPE \"$(findmnt -no SOURCE /state)\"; df -B1 --output=size /state | tail -1; "
                       "lsblk -dnro FSTYPE $(findmnt -no SOURCE /boot | sed 's/2$/5/'); ls /boot/first-start 2>&1")
     # Filling the second slot is slow on purpose. Wait for it, then report how GRUB would choose next time.

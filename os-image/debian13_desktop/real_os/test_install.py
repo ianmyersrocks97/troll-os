@@ -673,6 +673,37 @@ class Rules(unittest.TestCase):
         self.assertIn("\nno_update_key /t > /tmp/log\n", text)
         self.assertNotIn("certs", text + (HERE / "build.py").read_text("utf8"), "no test certificate goes into any image")
 
+    @unittest.skipUnless(LINUX, "bash")
+    def test_no_service_is_off_without_a_decision(self):
+        """28 Dec 2026: printing was installed and never started, because nothing had switched it on."""
+        text = (HERE / "builder.sh").read_text("utf8")
+        body = re.search(r'(?ms)^LEFT_OFF=".*?^services_decided\(\) \{.*?^\}', text)[0]
+        self.assertRegex(text, r"(?s)systemctl enable NetworkManager.*\nservices_decided /t > /tmp/log\n")
+        on = re.search(r'MUST_BE_ON="(.*?)"', body, re.S)[1].split()
+        with tempfile.TemporaryDirectory() as t:
+            etc, wants = Path(t, "etc/systemd/system"), Path(t, "var/lib/systemd/deb-systemd-helper-enabled")
+            def check(change=lambda: None):
+                shutil.rmtree(t + "/etc", True); shutil.rmtree(t + "/var", True)
+                (etc / "x.wants").mkdir(parents=True); wants.mkdir(parents=True)
+                for u in on:
+                    (etc / "x.wants" / u).symlink_to("/usr/lib/systemd/system/" + u)
+                for u in ("cups.socket", "cups.service", "udisks2.service", "off.service", "NetworkManager-dispatcher.service"):
+                    (wants / (u + ".dsh-also")).touch()
+                (etc / "off.service").symlink_to("/dev/null")
+                (etc / "x.wants/NetworkManager-dispatcher.service").rename(etc / "dbus-org.nm-dispatcher.service")
+                change()
+                r = subprocess.run(["bash", "-euo", "pipefail", "-c", body + '\nservices_decided "$1"', "x", t], capture_output=True, text=True)
+                return r.returncode, r.stdout
+            self.assertEqual(check(), (0, ""))
+            for change, words in ((lambda: (etc / "x.wants/cups.socket").unlink(), "cups.socket: its package wants"),
+                                  (lambda: (etc / "x.wants/troll-door.path").unlink(), "troll-door.path is not"),
+                                  (lambda: (etc / "troll-door.path").symlink_to("/dev/null"), "troll-door.path is not"),
+                                  (lambda: (wants / "new.service.dsh-also").touch(), "new.service: its package wants"),
+                                  (lambda: shutil.rmtree(wants), "could not be read")):
+                code, said = check(change)
+                self.assertNotEqual(code, 0)
+                self.assertIn(words, said)
+
     def test_every_program_can_be_read_by_python(self):
         """One byte in a Windows encoding once kept the whole proof from starting."""
         for f in [*HERE.rglob("*.py"), *(HERE.parent / "rootfs_overlay").rglob("*.py")]:

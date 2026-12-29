@@ -90,6 +90,9 @@ def yes_for(repo, revision, files):
     return hashlib.sha256(json.dumps(exact, separators=(",", ":")).encode()).hexdigest()
 
 
+DETAILS = " Details: "   # plain words first; the long numbers that name one download come last, and the window gives them a line
+
+
 def exactly(repo, revision, files):
     """The words that name one download on the approval card. The download service looks for them in what the owner
     approved, so they hold everything: model, revision, size, the weights' SHA-256, and a code over the whole file list."""

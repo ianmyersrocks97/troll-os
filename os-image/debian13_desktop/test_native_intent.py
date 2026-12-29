@@ -316,6 +316,8 @@ def test_unfinished_job_displays_true_result_instead_of_unknown(api, state):
     assert result.state == state and result.pending_id is None
     if state == "failed":
         assert "Aborted." in result.message
+        row["message"] = "Aborted."   # the same words twice are shown once
+        assert api.client.confirm(api.client.plan("a note").review, "pointer").message.count("Aborted.") == 1
 
 
 def test_guided_recording_loses_permission_when_the_pack_disappears(api, monkeypatch):

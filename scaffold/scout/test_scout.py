@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import re
 import subprocess
 import sys
 import time
@@ -23,6 +24,7 @@ from scaffold.capabilities.onnx_tuning import _field
 from scaffold.creative.design import ActionError
 from scaffold.learning.recursive_loop import Signer
 from scaffold.scout import checks, door, needs, runner, scout, screen
+from scaffold.scout.door_service import DOWNLOAD
 
 HANDSFREE_LEVEL = "H1"
 THIRTEEN = [f"HIVE-{n}" for n in (*range(663, 671), *range(716, 721))]
@@ -154,7 +156,14 @@ def do(desk, text):
     """The owner says it and approves exactly the plan that was shown."""
     planned = desk.plan(text)
     assert "params" in planned, planned
-    return desk.run(planned["params"], desk.out, lambda: False).read_text(encoding="utf-8")
+    label = planned["params"]["label"]
+    if label.startswith("Download "):   # plain words first, the long numbers last and exactly as the download service checks them
+        assert re.search("[0-9a-f]{40}", label.partition(door.DETAILS)[0]) is None and DOWNLOAD.fullmatch(label)
+    made = desk.run(planned["params"], desk.out, lambda: False)
+    text = made.read_text(encoding="utf-8")
+    if text.startswith("# Trial"):
+        assert made.name == f"model-scout-try-{'passed' if 'PASS. ' in text else 'did-not-pass'}.md"
+    return text
 
 
 def looked(desk, site, files=None, **facts):

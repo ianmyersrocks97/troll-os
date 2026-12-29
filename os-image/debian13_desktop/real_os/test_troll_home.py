@@ -551,6 +551,22 @@ class Verdict(unittest.TestCase):
             bad = copy.deepcopy(good); bad["door"]["sealed"][part]["0"] = "ENOENT"
             self.assertEqual(failed(bad), ["service_is_sealed"], "without a working control a refusal proves nothing")
 
+    def test_services_on_call_verdict(self):
+        from build import service_checks
+        good = {"cups_before": ["active", "active", "inactive"], "lpstat": tried(0, "scheduler is running"), "cups_after": "active",
+                "cups_held_by": "/usr/sbin/cupsd (enforce)", "apparmor": ["active", ["/usr/sbin/cupsd", "enforce"], ["hexgenie-coordinator", "enforce"]],
+                "queue": [0, "printer Proof-Printer is idle."], "printers_page": [{"app-id": "org.gnome.Settings.desktop", "has-focus": True}],
+                "wifi_card": [0, ""], "wifi": "ethernet:connected\nwifi:disconnected", "wifi_after": "active",
+                "on_call": {u: [0, "active"] for u in "abcde"}}
+        failed = lambda s: [k for k, v in service_checks({"services": s}).items() if not v]
+        self.assertEqual(failed(good), [])
+        self.assertEqual(len(failed(None)), 5)
+        for name, change in (("printing_starts_when_asked", {"cups_before": ["inactive", "inactive", "inactive"]}),
+                             ("printing_starts_when_asked", {"lpstat": tried(1, "scheduler is not running")}),
+                             ("printing_is_held_by_apparmor", {"cups_held_by": "unconfined"}), ("printers_page_opens", {"queue": [1, ""]}),
+                             ("wifi_helper_wakes_up", {"wifi": "wifi:unavailable"}), ("helpers_start_when_asked", {"on_call": {"a": [0, "active"]}})):
+            self.assertEqual(failed({**good, **change}), [name])
+
     def test_only_a_try_that_ran_counts_as_a_refusal(self):
         from build import refused, worked
         self.assertTrue(refused(tried(1, "Permission denied"), (1,), "Permission denied"))
