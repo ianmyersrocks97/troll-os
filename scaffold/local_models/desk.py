@@ -231,10 +231,11 @@ class Models:
             return False
 
     def settle(self, what, ident):
-        """what: "kept" or "drop"."""
+        """what: "kept" or "drop". The keeper's whole answer."""
         said = self._keep({what: ident})
         if not said["ok"]:
             raise ValueError(said["error"])
+        return said
 
     def trial(self, ident, stop):
         """The fixed questions, as the comparator's rows. ident: this model and no other."""

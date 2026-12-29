@@ -181,11 +181,10 @@ class Service:
     def kept(self, ident):
         return ident in self.here
 
-    holds = kept
-
     def settle(self, what, ident):
         self.did.append(what)
         (self.here.add if what == "kept" else self.here.discard)(ident)
+        return {"ok": True, **({"gone": True} if what == "drop" else {})}
 
     def trial(self, ident, stop):
         return [{"case_id": c[0], "passed": self.right, "must": False, "latency_s": .1} for c in desk.CASES]
@@ -219,8 +218,10 @@ def test_the_scouts_whole_road(tmp_path, monkeypatch, right):
     assert "I can answer with it from now on" in do("keep it")
     assert s.in_use("MODEL-CHAT")["repo"] == REPO and s.status()["in_use"][0]["connected"]
 
-    for broken in ({"settle": lambda *a: (_ for _ in ()).throw(ValueError("read-only"))}, {"settle": lambda *a: None}, {"holds": lambda i: (_ for _ in ()).throw(OSError())}):
-        s.models.__dict__.update(broken)       # the keeper refuses, does nothing, or nobody answers: never called gone
+    for broken in ({"settle": lambda *a: (_ for _ in ()).throw(ValueError("read-only"))}, {"settle": lambda *a: None}, {"settle": lambda *a: {"ok": True}},
+                   {"settle": lambda *a: (_ for _ in ()).throw(OSError())}):
+        s.models.__dict__.update(broken)       # the keeper refuses, says nothing clear, or nobody answers: never called gone
+        s.models.here.clear()                  # and the list does not show it any more, which says nothing about the file
         assert "still on this device" in do("remove that model") and s.in_use("MODEL-CHAT") is None
         for k in broken:
             del s.models.__dict__[k]

@@ -477,9 +477,9 @@ class Whole(unittest.TestCase):
             self.assertFalse(self.tell({"take": {**item, **bad}})[0]["ok"], bad)
         self.assertFalse(self.tell({"add": "x"}, self.made / "chat.gguf")[0]["ok"], "the core cannot add a file of its own")
         self.tell({"stop": True})
-        self.assertIn("stopped", self.tell({"take": item})[0]["error"])
+        self.assertIn("STOP is on", self.tell({"take": item})[0]["error"])
         self.keeper(core=ME, owner=-1)
-        self.assertIn("stopped", self.tell({"take": item})[0]["error"], "still stopped after a restart")
+        self.assertIn("STOP is on", self.tell({"take": item})[0]["error"], "still stopped after a restart")
         self.tell({"clear": True})
         name = self.tell({"take": item})[0]["id"]
         self.assertEqual(self.tell({"list": True})[0]["models"], [], "on trial, not in use")
@@ -491,6 +491,31 @@ class Whole(unittest.TestCase):
         self.assertTrue(self.tell({"drop": name})[0]["ok"])
         mine = self.put("embed")
         self.assertIn("only you", self.tell({"drop": mine})[0]["error"])
+
+    def test_gone_means_the_file_itself(self):
+        k = self.keeper(core=ME)
+        folder, name, real = self.t / "models", "a" * 24, os.unlink
+        def put(size=5, **row):
+            (folder / f"{name}.gguf").write_bytes(b"model")
+            (folder / f"{name}.json").write_text(json.dumps({"format": "gguf", "size": size, "sha256": "a" * 64, "kind": "chat", "name": "x", "from": "scout", "state": "kept", **row}))
+        def stuck(p, *a, **kw):
+            if str(p).endswith(".gguf"):
+                raise PermissionError(1, "no")
+            return real(p, *a, **kw)
+        for size in (5, 9):                                             # a whole one, and a cut one that no list shows
+            put(size)
+            with patch.object(keep.os, "unlink", stuck):
+                for _ in range(2):
+                    self.assertFalse(self.tell({"drop": name})[0]["ok"]); self.assertTrue((folder / f"{name}.gguf").exists())
+            self.assertEqual(any(r["id"] == name for r in keep.models(folder)), size == 5, "it stays on the list, to try again")
+            self.assertEqual(self.tell({"drop": name})[0], {"ok": True, "gone": True}); self.assertEqual(list(folder.glob(name + "*")), [])
+            self.assertEqual(self.tell({"drop": name})[0], {"ok": True, "gone": True}, "twice")
+        put(); (folder / f"{name}.json").unlink()                       # what an older version left
+        self.assertTrue(self.tell({"drop": name})[0]["gone"]); self.assertFalse((folder / f"{name}.gguf").exists())
+        put(9, **{"from": "owner"})
+        self.assertIn("only you", self.tell({"drop": name})[0]["error"]); self.assertTrue((folder / f"{name}.gguf").exists())
+        for bad in ("../x", None, "A" * 24):
+            self.assertFalse(self.tell({"drop": bad})[0]["ok"])
 
     @unittest.skipUnless(os.environ.get("HX_MODELS_PAGE"), "needs GTK 3 and a display; HX_MODELS_PAGE=picture.png")
     def test_the_models_page(self):
