@@ -539,6 +539,20 @@ def create_app(
         await asyncio.to_thread(_restore_voice_lock)
         if host_policy.required():
             await asyncio.to_thread(hosted.restore)
+        mark = _native_stop.marker_for(state_root)
+        left = mark and mark.with_name("STOP.left")     # the owner cleared STOP while this program was broken (troll-stop.py free)
+        if mark is not None and (_hardware_stop() or left.exists()):
+            # Troll OS ends this program at every STOP. The one that begins under the mark puts everything in order that the old one
+            # had under way (runs, approvals, safe mode), before it takes up or answers anything. The mark itself fences all work.
+            # It tells nobody: this STOP is known, and a core that keeps dying must not press it again and again.
+            try:
+                done = await asyncio.to_thread(_execute_global_stop, new=False)
+                if done.get("stop_latched"):
+                    left.unlink(missing_ok=True)
+            except Exception as exc:  # noqa: BLE001
+                logging.getLogger(__name__).error("STOP was not put in order at the start: %s", type(exc).__name__)
+            if left.exists() and not _hardware_stop():
+                raise RuntimeError("STOP could not be taken over")       # nothing would fence the old work
         if use_dbos and photo_workflow.HAS_DBOS:
             photo_workflow.init_dbos(state_root)
             # Recover any unfinished DBOS workflows without duplicating completed items.
@@ -3178,9 +3192,9 @@ def create_app(
             except Exception as exc:  # noqa: BLE001
                 logging.getLogger(__name__).warning("model service still stopped: %s", type(exc).__name__)
 
-    def _complete_stop_stages(reason: str, *, pause_tasks: bool = True, still_working: bool = False) -> dict[str, Any]:
+    def _complete_stop_stages(reason: str, *, pause_tasks: bool = True, still_working: bool = False, new: bool = True) -> dict[str, Any]:
         # Every STOP comes through here: what runs outside this process ends too. A STOP it did not confirm is incomplete.
-        unconfirmed = _native_stop.tell_system(_native_stop.marker_for(state_root))
+        unconfirmed = _native_stop.tell_system(_native_stop.marker_for(state_root)) if new else None
         pause_errs: list[str] = [unconfirmed] if unconfirmed else []
         if local_models:   # first: an answer ends at once and the graphics card is free
             try:
@@ -3228,8 +3242,9 @@ def create_app(
         }
         all_errors = [*pause_errs, *sensor_errs, *vault_errs, *phone_errs]
         incomplete = bool(all_errors)
-        _native_stop.finish(_native_stop.marker_for(state_root), confirmed=not unconfirmed,
-                            ended=not still_working and all_errors == ([unconfirmed] if unconfirmed else []))
+        if new:
+            _native_stop.finish(_native_stop.marker_for(state_root), confirmed=not unconfirmed,
+                                ended=not still_working and all_errors == ([unconfirmed] if unconfirmed else []))
         return {
             "paused_tasks": paused,
             "sensors": sensor_res,
@@ -3239,8 +3254,9 @@ def create_app(
             "errors": all_errors,
         }
 
-    def _execute_global_stop() -> dict[str, Any]:
-        _native_stop.begin(_native_stop.marker_for(state_root))  # first: no lock, no drive
+    def _execute_global_stop(new: bool = True) -> dict[str, Any]:
+        if new:
+            _native_stop.begin(_native_stop.marker_for(state_root))  # first: no lock, no drive
         with _stop_health_lock:
             _stop_pending_state["in_flight_stops"] = int(_stop_pending_state["in_flight_stops"]) + 1
         _stop_dec = False
@@ -3368,7 +3384,7 @@ def create_app(
                         next_unresolved = _normalize_drain_items([*carried_drains, *unpersisted])
                         for de in next_unresolved:
                             sm_errs.append(f"safe_mode_drain[{de['lease_id']}]: {de['error']}")
-                stages = _complete_stop_stages("global_stop", pause_tasks=do_stop_failed, still_working=bool(pause_errs))
+                stages = _complete_stop_stages("global_stop", pause_tasks=do_stop_failed, still_working=bool(pause_errs), new=new)
                 sh_errs = list(dict.fromkeys([*meta["errs"], *([marker_err] if marker_err else [])]))
                 s_map = {
                     "membrane": mem_errs,

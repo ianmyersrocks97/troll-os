@@ -1,5 +1,7 @@
 """The Safety page and the service behind it (lane S). Needs Linux; no root, no desktop: the window toolkit is a stand-in.
 python3 -B -m unittest test_safety_page"""
+import contextlib
+import io
 import json
 import os
 import socket
@@ -77,6 +79,23 @@ class Words(unittest.TestCase):
                 for w in never:
                     self.assertNotIn(w, text)
 
+    def test_when_the_ai_does_not_come_back_the_page_says_so_and_has_a_way_out(self):
+        on = {**GOOD, "stopped": True, "stop_confirmed": True, "stop_complete": True, "stop_durable": True, "stop_ended": True}
+        text, buttons = page({**on, "stop_back": False, "stop_late": False})["STOP is on"]
+        self.assertIn("starting again", text); self.assertEqual(buttons, {})
+        text, buttons = page({**on, "stop_back": False, "stop_late": True})["STOP is on"]
+        for words in ("DID NOT COME BACK", "files are fine", "your password", "restart the PC", "drive is full", "rescue screen", "put a backup back"):
+            self.assertIn(words, text)
+        self.assertEqual(buttons, {"Clear STOP without the AI": {"do": "clear-stop-alone"}})
+        text, buttons = page({**on, "stop_back": True, "stop_late": True})["STOP is on"]          # it answers, but its database may be broken
+        self.assertIn("If that does not work, use the button", text); self.assertEqual(list(buttons), ["Clear STOP without the AI"])
+        self.assertEqual(page({**on, "stop_complete": False, "stop_ended": False, "stop_back": False, "stop_late": True})["STOP is on"][1], {}, "not before it is complete")
+
+    def test_a_core_that_dies_every_few_seconds_is_not_back(self):
+        for said, lived, age, want in ((OSError(), True, 999, False), ((500, {}), True, 999, False), ((200, {"ok": True}), False, 999, False), ((200, {"ok": True}), True, 999, True), ((200, {"ok": True}), False, 20, True)):
+            with self.subTest(said=said, lived=lived), mock.patch.multiple(safe, core=MagicMock(side_effect=[said]), older=lambda *_: lived, now=lambda: 0.0, part=MagicMock()):
+                self.assertIs(door.core_back(age), want)
+
     def test_a_sign_of_stop_that_nobody_confirms_promises_nothing(self):
         """A drive that only did not answer in time counts as STOP too. Then nobody ends anything."""
         text = page({**GOOD, "stopped": True, "stop_ended": True, "stop_durable": True})["STOP is not confirmed"][0]
@@ -97,7 +116,7 @@ class Words(unittest.TestCase):
         self.assertNotIn("Install version 5", page(but("update", on=True, ready=False, checked="5"))["Updates"][1])
         self.assertIn("Install version 5", page(but("update", on=True, ready=True, checked="5"))["Updates"][1])
         known = {b["do"] for s in (GOOD, but("backup", set_up=False), but("backup", key_confirmed=False), but("update", on=True, ready=True, checked="5"), but("graphics", basic=True), but("help", on=True))
-                 for _, buttons in page(s).values() for b in buttons.values()} | {"backup-setup", "backup-written", "state", "clear-stop"}   # the last one is for the Ask window
+                 for _, buttons in page(s).values() for b in buttons.values()} | {"backup-setup", "backup-written", "state", "clear-stop", "clear-stop-alone"}   # clear-stop is for the Ask window
         self.assertEqual(known, set(door.CAN))
 
 
@@ -203,13 +222,20 @@ class Service(unittest.TestCase):
         t = tempfile.TemporaryDirectory(prefix="hx-lane-s-"); self.addCleanup(t.cleanup)
         self.dir = Path(t.name)
         self.calls = []
-        for thing, new in ((safe, {"STATE": self.dir, "stopped": lambda: False, "LOCKS": self.dir / "locks", "run": lambda *a, **k: self.calls.append(self.bare(a)) or (0, ""), "ask_stop": lambda word: {"id": "n1", "stopped": False}}),
+        for thing, new in ((safe, {"STATE": self.dir, "stopped": lambda: False, "LOCKS": self.dir / "locks", "run": self.runs, "ask_stop": lambda word: {"id": "n1", "stopped": False}}),
                            (door, {"NOW": self.dir / "backup/now"}), (os, {"fsync": lambda fd: None})):
             p = mock.patch.multiple(thing, **new); p.start(); self.addCleanup(p.stop)
         (self.dir / "backup").mkdir()
         self.peer = MagicMock(uid=os.getuid())
         self.peer.is_owner_here.return_value = True
         self.peer.password.return_value = True
+
+    def runs(self, *argv, **kw):
+        self.calls.append(argv := self.bare(argv)); said = io.StringIO()
+        if argv[0] == "write":
+            with contextlib.redirect_stdout(said):
+                door.write(*argv[1:])
+        return 0, said.getvalue()
 
     def bare(self, argv):
         """What runs in the slice, without the program around it."""
@@ -256,6 +282,8 @@ class Service(unittest.TestCase):
             self.assertIn("proper choice", self.say(do="backup-written", key="x")["why"], "an answer to no question")
         self.assertFalse(door.NOW.exists() or start in self.calls)
         def confirm(*a, **k):
+            if self.bare(a)[0] == "write":
+                return self.runs(*a)
             self.calls.append(self.bare(a) + [k.get("input")])
             config.write_text('{"recovery": {"confirmed": true, "waiting": false}}')
             return 0, '{"ok": true, "name": "Key 1, d", "removing": false}'

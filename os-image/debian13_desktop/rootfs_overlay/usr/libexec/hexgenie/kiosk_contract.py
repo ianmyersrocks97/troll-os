@@ -92,6 +92,9 @@ def there(paths, wait=2):
     return said[0] if said else True
 
 
+STOP_WORDS = "STOP is on. The AI restarts after STOP, which can take a minute, and it stays stopped."
+
+
 def stop_marked(hardware=HARDWARE_STOP):
     """The marks in memory first, because the drive may be dead."""
     disk, memory = (hardware, *MORE_STOP_MARKS[:2]), MORE_STOP_MARKS[2:]

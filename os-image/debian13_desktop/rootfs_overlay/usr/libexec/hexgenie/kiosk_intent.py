@@ -227,7 +227,8 @@ class NativeIntent:
             if len(data) > {_SPEECH: 700000, _COMPOSE: 44 << 20}.get(path, 8192):
                 raise IntentError("Shorten the request to fit the local planner.")
             headers["Content-Type"] = "application/json"
-        conn = UnixHTTPConnection(COORD_SOCK, timeout=210 if path == _SPEECH else 600 if path == "/api/comp/intent/plan" else 30 if body else 5)  # a big local model first has to load
+        conn = UnixHTTPConnection(COORD_SOCK, timeout=210 if path == _SPEECH else 600 if path == "/api/comp/intent/plan" else 170 if path == _RELEASE else 30 if body else 5)
+        # A big local model first has to load. A slow drive can hold up the end of STOP, and a clear that is given up halfway puts STOP back.
         speech_socket = None
         try:
             if path == _SPEECH:
@@ -366,9 +367,15 @@ class NativeIntent:
                                   "Then look at Safety in Trollie before you start any work. If STOP is off, press it again.") from None
             if row.get("ok") is not True:
                 raise IntentError(str(row.get("why") or "STOP was not cleared."))
-            yield
             try:
-                line.settimeout(5)
+                yield
+            except OSError:
+                raise IntentError("The AI did not answer, so I couldn't verify that STOP was cleared. Close this window, wait a minute and open Trollie again. "
+                                  "If STOP is still on, clear it again. If that fails too, Safety in Trollie can clear STOP without the AI.") from None
+            if row.get("off") is True:       # only the core was still stopped
+                return
+            try:
+                line.settimeout(30)
                 done = line.recv(16) == b"cleared\n"
             except OSError:
                 done = False

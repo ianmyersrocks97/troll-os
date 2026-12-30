@@ -1,6 +1,7 @@
 #!/usr/bin/python3 -IB
 """STOP without the STOP service: when that one is missing or hangs, a mark alone still ends what is running. As long as one of
-the marks is there nothing in troll-ai.slice stays alive, and an AI core that does not confirm STOP in time is ended as well.
+the marks is there nothing in troll-ai.slice stays alive, and seconds later no AI core from before those marks does either. Systemd starts
+the core again, and it begins stopped. Nobody asks it anything: when a process began is a fact (troll_safe.older).
 It only ever ends things. STOP is cleared by troll-stop.py alone.
 
 It must also work when the drive is dead, so it runs from the start of the PC, keeps itself in memory, and its loop touches nothing
@@ -8,11 +9,10 @@ but memory: the marks in /run, the control groups, and a pipe. Everything that c
 process that needs nothing from the drive to begin. There is one of each kind at a time. One that hangs stops nobody:
   look    which marks are on the drive. It is asked each time anew, because STOP may just have been cleared
   write   puts STOP on the drive, both marks. Tried again until it is there
-  ask     tells the AI core to stop. No yes in CORE_SECONDS, and the core is ended by the kernel
-The marks in memory (the STOP keys', the core's) go away only when both others are on the drive and the core has stopped.
+The marks in memory (the STOP keys', the core's) go away only when both others are on the drive and the core from before is gone.
 
 The rule is the one of troll-stop.py: only a pair of marks that was there before it was settled on the drive, and is still there, counts
-as saved. When STOP is off everything about it is forgotten, and its helpers are ended. They also end with this process.
+as saved. When STOP is off everything about it is forgotten, and its helper is ended. They also end with this process.
 A sign of life goes to systemd with every turn of the loop."""
 import ctypes
 import os
@@ -25,7 +25,6 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import http.client  # noqa: F401 - safe.core() needs it, and there may be no drive to read it from later
 import troll_safe as safe
 from troll_safe import there
 
@@ -101,20 +100,16 @@ class Guard:
         self.memory = self.now, self.keys = at(safe.CORE_NOW), at(safe.KEYS_NOW)
         self.who = None if root else pwd.getpwnam("hexgenie")
         self.kids = {}                    # what: its process
-        self.void = set()                 # those of kids whose word counts for nothing any more
+        self.void = set()                 # those of kids whose word counts for nothing any more (write)
         self.done = {}                    # what: its exit code, until the loop has looked at it
         self.next = {}                    # what: not before
         self.seen = (NO,) * 3             # what the drive said last: own, core, pending
         self.asked = self.look = None     # the pipes to and from the one that looks
         self.marks = self.before = (NO, NO)       # those in memory (the core's, the keys'): now, and when the drive was last asked
         self.safe = self.writing = None   # the pair on the drive that is settled, and the one that is being settled
-        self.forget_core()
+        self.about = NO, NO               # the pair that since is about
+        self.since, self.deadline = None, 0       # a core from before this moment has to end, by then
         self.quiet = False
-
-    def forget_core(self):
-        self.deadline = None              # until when the core has time. 0: it has stopped
-        self.heard = set()                # the marks that is about
-        self.telling = False              # it must be told. If not, it is only waited for
 
     # ---- the helpers. What they do can hang. Each one ends with this process or when it is done.
     def helper(self, what, do, keep=()):
@@ -191,9 +186,6 @@ class Guard:
         settle(self.core, lambda: any(map(there, self.memory)))
         return True
 
-    def ask(self):
-        return safe.core("POST", "/api/stop", b"{}", timeout=CORE_SECONDS - 1)[0] == 200
-
     # ---- what the loop does. Nothing here waits.
     def end_what_runs(self):
         if there(self.root + str(safe.INSTALLING)):
@@ -201,44 +193,34 @@ class Guard:
         if runs(self.root + SLICE):
             kill(self.root + SLICE)
 
-    def end_core(self, done):
-        """The keys' mark, and the core's own on the drive while root's is missing: it may not know of that STOP. Its mark in memory: it
-        does, and says that it is done by taking it away."""
-        now, keys = self.marks
-        news = {m for m in (keys, self.seen[1] if self.seen[0] == NO else NO) if m != NO} - self.heard
-        if news or now != NO and now not in self.heard:
-            self.heard |= news | {now}
-            if not self.deadline:
-                self.deadline = time.monotonic() + CORE_SECONDS
-            if news:
-                self.telling = True
-                self.drop("ask"); done.pop("ask", None)       # that was about another STOP
-        if not self.deadline:
-            return
-        if self.telling and "ask" not in done:
-            self.helper("ask", self.ask)
-        if done.get("ask") == 0 or not self.telling and now == NO:
-            self.deadline, self.telling = 0, False
-        elif ("ask" in done or time.monotonic() >= self.deadline) and kill(self.root + CORE_GROUP):      # it said no, or nothing
-            self.deadline, self.telling = 0, False
-            self.drop("ask")
-            say("The AI core did not confirm STOP. It was ended.")
+    def end_core(self):
+        """True: the core that runs began after this STOP and its marks on the drive, or none runs. Whether this program saw the marks come
+        makes no difference. The core's mark in memory is no news: the core that begins under STOP makes it too."""
+        now, pair = safe.now(), self.seen[:2]
+        if self.since is None or any(m not in (NO, was) for m, was in zip(pair, self.about)):
+            self.since = now
+            if now >= self.deadline:                          # a mark that comes later does not give it more time
+                self.deadline = now + CORE_SECONDS
+        self.about = pair
+        if not safe.older(self.root + CORE_GROUP, self.since):
+            return True
+        if now >= self.deadline and kill(self.root + CORE_GROUP):
+            say("The AI core from before STOP was still there. It was ended.")
+        return False
 
     def turn(self, fresh):
         """fresh: the drive has just answered. Only then does a mark there count, because STOP may have been cleared since."""
         self.ended()
         self.marks = tuple(map(safe.which, self.memory))
         if {*self.marks, *self.seen} == {NO}:
-            self.quiet, self.safe = False, None
-            self.forget_core()
-            for what in ("write", "ask"):
-                self.drop(what); self.done.pop(what, None)
+            self.quiet, self.safe, self.since, self.deadline, self.about = False, None, None, 0, (NO, NO)
+            self.drop("write"); self.done.pop("write", None)
             return
         if self.marks == (NO, NO) and not fresh:
             return
         done, self.done = self.done, {}
         self.end_what_runs()
-        self.end_core(done)
+        settled = self.end_core()
         pair = self.seen[:2]
         if done.get("write") == 0:
             self.safe = self.writing
@@ -248,7 +230,7 @@ class Guard:
         if pair != self.safe or NO in pair and self.marks != (NO, NO):
             if self.helper("write", self.write):
                 self.writing = pair
-        elif fresh and self.deadline == 0 and NO not in pair:
+        elif fresh and settled and NO not in pair:
             for p, was in zip(self.memory, self.before):       # there before the drive was asked, and the pair was still there after that
                 if was != NO and safe.which(p) == was:
                     try:

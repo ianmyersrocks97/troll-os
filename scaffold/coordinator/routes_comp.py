@@ -291,7 +291,7 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
 
     jobs = IntentJobs(ctx.get("open_tasks") or _new_tasks, _is_stale_or_blocked, _commit_guard,
                       ctx.get("intent_changed", lambda: None), ctx.get("tuner"))
-    jobs.recover()
+    jobs.recover(stopped=ctx["is_stopped"]())
     if ctx.get("register_intent_jobs"):
         ctx["register_intent_jobs"](jobs)
 

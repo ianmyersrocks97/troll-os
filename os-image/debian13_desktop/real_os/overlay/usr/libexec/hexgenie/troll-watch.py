@@ -75,8 +75,14 @@ class Watch:
 
 # ---- the four parts ------------------------------------------------------------------------------------------------
 def core():
-    code, row = safe.core("GET", "/api/health", timeout=10, headers=(("X-HG-Stop-Status", "epoch"),))
-    return OK if code == 200 and row.get("ok") is True else "wrong answer"
+    try:
+        code, row = safe.core("GET", "/api/health", timeout=10, headers=(("X-HG-Stop-Status", "epoch"),))
+        return OK if code == 200 and row.get("ok") is True else "wrong answer"
+    except (OSError, ValueError):
+        age = safe.ask_stop("state").get("age")
+        if type(age) is int and age < safe.CORE_BACK:
+            return IDLE                      # STOP has just ended it, and it needs a moment to begin again
+        raise
 
 
 def restart(unit):

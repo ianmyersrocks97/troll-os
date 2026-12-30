@@ -56,6 +56,24 @@ def opener(line, path):
             return json.loads(f.readline(1 << 20))
 
 
+def stop_line(Gtk, win):
+    """A line above the room for as long as STOP is on. It needs no AI core, which is away just then. The desktop shows no message over a full screen."""
+    from kiosk_contract import STOP_WORDS, stop_marked
+    line = Gtk.Label(label=STOP_WORDS + " Choose Safety in Ask Trollie to see whether everything has ended.")
+    line.set_line_wrap(True)
+    line.set_no_show_all(True)
+    box = win.get_child()
+    box.pack_start(line, False, False, 6)
+    box.reorder_child(line, 0)
+
+    def look():
+        line.set_visible(stop_marked())
+        return True
+
+    look()
+    return look
+
+
 DOOR = "/run/troll-scout/door.sock"
 
 
@@ -236,6 +254,7 @@ def main():
         win, view, load = build(*args, **kw)
         win.maximize()  # what is left when the kiosk leaves full screen to show Ask Trollie
         win.set_icon_name("troll-os")
+        GLib.timeout_add_seconds(1, stop_line(args[0], win))
         senses[:] = [troll_senses.Senses(view, runtime, os.environ["STATE_DIRECTORY"], pages=(kiosk.URI, kiosk.FALLBACK_URI))]
 
         def alive():   # the running watchdog (troll-watch.py) reads when this window last did anything
