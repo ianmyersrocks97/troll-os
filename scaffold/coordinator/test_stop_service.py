@@ -209,6 +209,81 @@ def test_a_stop_that_was_cleared_without_the_core_still_counts_for_it(pc, monkey
         assert latched(client) is True
 
 
+@pytest.mark.parametrize("when", ("before it starts", "at the write"))
+def test_a_stop_that_is_cleared_while_the_core_begins_is_not_published(pc, monkeypatch, when):
+    """The core found STOP when it was built. The owner clears it without the core before the core has written that it is stopped."""
+    import os
+    mark, left, seen, real = pc / "STOP", pc / "STOP.left", [], os.replace
+    monkeypatch.setattr(os, "replace", lambda a, b: seen.append(os.path.basename(str(b))) or real(a, b))
+    mark.touch()
+    made = app(pc)
+    def free():
+        with native_stop._guard(mark):                                  # as troll-stop.py does
+            (pc / "state/stop_pending.json").unlink(missing_ok=True)
+            real(mark, left)
+    if when == "before it starts":
+        free()
+    else:
+        import tempfile
+        monkeypatch.setattr(tempfile, "mkstemp", lambda *a, real=tempfile.mkstemp, **k: (k.get("prefix") == "stop_pending." and mark.exists() and free(), real(*a, **k))[1])
+    with TestClient(made, base_url="http://127.0.0.1:8765", headers=AUTH) as client:
+        assert native_stop_of(client)["latched"] is True and left.exists() and not mark.exists()
+        assert "stop_pending.json" not in seen and "stop_left.json" in seen
+
+
+def test_a_core_that_outlives_a_clear_without_it_keeps_its_own_clear_to_itself(pc, monkeypatch):
+    """The kernel could not end it. Its STOP is cleared later, and nothing outside may take that for a new one."""
+    import os
+    (pc / "STOP").touch()
+    monkeypatch.setattr(native_stop, "_ask", lambda *a: {"ok": True})
+    with TestClient(app(pc), base_url="http://127.0.0.1:8765", headers=AUTH) as client:
+        seen, real = [], os.replace
+        monkeypatch.setattr(os, "replace", lambda a, b: seen.append(os.path.basename(str(b))) or real(a, b))
+        real(pc / "STOP", pc / "STOP.left")
+        assert clear(client, pc / "STOP").status_code == 200
+        assert "stop_pending.json" not in seen and "stop_left.json" in seen and not (pc / "STOP.left").exists()
+
+
+def test_the_yes_is_asked_for_right_before_the_mark_goes(pc, monkeypatch):
+    """Everything that can take long is done by then: the database is open and locked for the release. A yes that has ended meanwhile is no yes."""
+    from scaffold.harmonia.membrane import Membrane
+    over, did = [], []
+    monkeypatch.setattr(native_stop, "_ask", lambda path, word, patience: did.append(("asked", patience)) or {"ok": not over})
+    monkeypatch.setattr(native_stop, "retire", lambda *a, real=native_stop.retire: did.append("retired") or real(*a))
+    (pc / "STOP.left").touch()
+    with TestClient(app(pc), base_url="http://127.0.0.1:8765", headers=AUTH) as client:
+        with monkeypatch.context() as slow:
+            slow.setattr(Membrane, "clear_stop", lambda self, *a, real=Membrane.clear_stop, **k: over.append("locked") or real(self, *a, **k))
+            assert clear(client, pc / "STOP").status_code == 503 and native_stop_of(client)["latched"] is True and (pc / "STOP.left").exists()
+        assert did == [("asked", 2)]
+        over.clear(); did.clear()
+        assert clear(client, pc / "STOP").status_code == 200 and did == [("asked", 2), "retired"]
+
+
+@pytest.mark.parametrize("what", ("the sign", "the note", "the folder"))
+def test_a_clear_that_leaves_its_sign_is_no_clear(pc, monkeypatch, what):
+    """STOP.left or the note stays, or nobody knows whether their end is on the drive: STOP would be back after the next start."""
+    monkeypatch.setattr(native_stop, "_ask", lambda *a: {"ok": True})
+    left, note, synced = pc / "STOP.left", pc / "state/stop_left.json", []
+    left.touch()
+    with TestClient(app(pc), base_url="http://127.0.0.1:8765", headers=AUTH) as client:
+        with monkeypatch.context() as broken:
+            if what == "the folder":
+                broken.setattr(native_stop, "sync", lambda folder: (_ for _ in ()).throw(OSError(5, "io")), raising=False)
+                broken.setattr(native_stop, "restore", lambda path: path.touch())
+            else:
+                from pathlib import Path
+                bad, real = {"the sign": left, "the note": note}[what], Path.unlink
+                note.exists() or note.write_text("{}")
+                broken.setattr(Path, "unlink", lambda self, **k: (_ for _ in ()).throw(OSError(30, "read-only")) if self == bad and k else real(self, **k))
+            reply = clear(client, pc / "STOP")
+            assert reply.status_code == 503 and "not complete" in reply.text, reply.text
+            assert native_stop_of(client)["latched"] is True and left.exists()
+        monkeypatch.setattr(native_stop, "sync", lambda folder: synced.append(folder), raising=False)
+        assert clear(client, pc / "STOP").status_code == 200 and native_stop_of(client)["latched"] is False
+        assert not left.exists() and not note.exists() and synced == [pc]
+
+
 @pytest.mark.parametrize("path, body", (("/api/stop", {}), ("/api/voice/barge-in", {}), ("/api/harmonia/override", {"kind": "stop"})))
 def test_a_new_stop_is_for_the_whole_pc_again(pc, monkeypatch, path, body):
     """Only the core was still stopped. STOP is pressed in Trollie, and everything outside has to see it before the first work on it."""

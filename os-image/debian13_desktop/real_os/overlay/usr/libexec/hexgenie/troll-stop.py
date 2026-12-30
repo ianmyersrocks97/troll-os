@@ -26,7 +26,9 @@
   state   what is going on, for the tests and the Safety page.
 
 When this service is missing or hangs, troll-stop-fallback.py ends the slice as soon as one of the marks is there, and seconds later the
-core from before them too. A press of the keys that it had to look after is seen here by the mark it renames, and ends every older yes.
+core from before them too. A press of the keys that this service did not answer is OUTSTANDING while its mark is there: STOP in
+/run/troll-stop-keys, or STOP.saved, which that program makes of it when both marks are on the drive. Only this service takes STOP.saved
+away, while STOP is on, after it ended every older yes. Nothing is cleared or started over a press that is outstanding.
 
 Nothing else is ever ended here: the person's own apps and OBS are not in the slice."""
 import errno
@@ -176,10 +178,10 @@ def sync(path):
 
 
 class Stop:
-    def __init__(self, pc, latch=safe.LATCH, core_latch=safe.CORE_LATCH, pending=safe.CORE_PENDING, clock=time.monotonic, keyed=safe.KEYS_NOW, core_now=safe.CORE_NOW):
+    def __init__(self, pc, latch=safe.LATCH, core_latch=safe.CORE_LATCH, pending=safe.CORE_PENDING, clock=safe.now, keyed=safe.KEYS_NOW, core_now=safe.CORE_NOW):
         self.pc, self.latch, self.core_latch, self.pending, self.clock, self.keyed = pc, latch, core_latch, pending, clock, keyed
         self.may_clear, self.holder, self.session, self.last, self.id = 0, None, None, None, os.urandom(8).hex()
-        self.review, self.last_key = None, safe.which(f"{keyed}.saved")     # what a yes that was not used yet is about; the last press the guard looked after
+        self.review = None                       # what a yes that was not used yet is about
         self.core_now = core_now                 # the core is at its own STOP, or could not write it down
         self.known = None                        # the two marks this service looked after itself. last["problems"]: what is wrong with them
         self.telling = None                      # (the program that is telling systemd, until when)
@@ -261,12 +263,14 @@ class Stop:
             os.close(os.open(self.latch, os.O_WRONLY | os.O_CREAT, 0o644))   # full drive: the name alone is enough
             sync(self.latch.parent)
 
+    def outstanding(self):
+        """The keys were pressed and this service did not answer. Three looks, because the guard renames it to and fro."""
+        return any(os.path.lexists(p) for p in (self.keyed, f"{self.keyed}.saved", self.keyed))
+
     def heard(self):
-        """A press of the keys that this service did not answer: the mark in memory, or what the guard made of it when that STOP was on the
-        drive. A yes from before is not for it. In this order, so that none is missed while the guard renames it."""
-        there, last = os.path.lexists(self.keyed), safe.which(f"{self.keyed}.saved")
-        if there or last != self.last_key:
-            self.last_key, self.id = last, os.urandom(8).hex()
+        """A yes from before that press is not for it."""
+        if self.outstanding():
+            self.id = os.urandom(8).hex()
             self.revoke()
 
     def free(self, which, session):
@@ -278,8 +282,7 @@ class Stop:
         except (OSError, KeyError) as exc:       # root's own mark is still there, so STOP is still on
             print("STOP could not be cleared:", type(exc).__name__, flush=True)
             return False
-        self.cleared()
-        return True
+        return self.cleared()
 
     def permit(self, which, session, line=None, review=""):
         now = self.state()
@@ -320,6 +323,15 @@ class Stop:
         mine, cores = (m != (0, 0) for m in pair)
         if self.may_clear and self.clock() >= self.may_clear:
             self.revoke()
+        if self.outstanding():
+            if not (mine and cores):         # it came while STOP was being cleared, or was off
+                return self.press("keys")
+            if pair == self.known:           # it is part of this STOP, and heard() has ended every yes from before
+                self.revoke()
+                try:
+                    os.unlink(f"{self.keyed}.saved")
+                except FileNotFoundError:
+                    pass
         if mine and not cores and self.known and pair[0] == self.known[0] and self.may_clear and (pending or self.pc.owner_here(self.session)):
             if pending:
                 return                       # the core is still putting its own things in order
@@ -334,17 +346,23 @@ class Stop:
             self.keep_down()
 
     def cleared(self):
-        os.unlink(self.latch)
-        self.last = self.known = self.since = None
-        try:
-            sync(self.latch.parent)
-        except OSError:
-            pass                                 # then it can be back after a power cut, and that is the safe side
+        """The core's mark is gone already. False: the keys were pressed meanwhile, so it is STOP again and nothing starts."""
+        if not self.outstanding():
+            os.unlink(self.latch)
+            self.last = self.known = self.since = None
+            try:
+                sync(self.latch.parent)
+            except OSError:
+                pass                             # then it can be back after a power cut, and that is the safe side
+            self.pc.say(False)
+        if self.outstanding():
+            self.press("keys")
+            return False
         self.id = os.urandom(8).hex()
         self.revoke(b"cleared\n")
-        self.pc.say(False)
         self.pc.start_ai()
         safe.tell("HX_TROLL_STOP_CLEARED:")
+        return True
 
     def keep_down(self):
         if self.clock() >= self.core_end and self.old_core():
@@ -358,7 +376,7 @@ class Stop:
     def state(self):
         self.heard()                             # the number that is given out is for a STOP after the last press
         marks = [os.path.lexists(self.latch), os.path.lexists(self.core_latch)]
-        keyed = os.path.lexists(self.keyed)      # the keys got no whole answer: troll-stop-fallback.py takes it away when all is on the drive
+        keyed = self.outstanding()
         keyed = keyed or os.path.lexists(self.core_now)
         on = any(marks) or bool(self.unwritten()) or os.path.lexists(self.pending) or keyed
         running = self.pc.ai_alive()

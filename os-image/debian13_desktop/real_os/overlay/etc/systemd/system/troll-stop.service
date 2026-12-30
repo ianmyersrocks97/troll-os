@@ -26,7 +26,7 @@ NoNewPrivileges=true
 PrivateNetwork=true
 RestrictAddressFamilies=AF_UNIX
 ProtectSystem=strict
-ReadWritePaths=/var/lib/troll-os /var/lib/hexgenie /sys/fs/cgroup /run/troll-stop
+ReadWritePaths=/var/lib/troll-os /var/lib/hexgenie /sys/fs/cgroup /run/troll-stop -/run/troll-stop-keys
 StateDirectory=troll-os
 # Its words for the desktop.
 RuntimeDirectory=troll-safety

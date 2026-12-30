@@ -333,8 +333,8 @@ def core_back(age):
 
 def hold(peer, line, stop, seconds=180):
     """The yes ends with the window that asked, with a locked screen or another session in front, and after three minutes. "cleared": it was used."""
-    end = time.monotonic() + seconds
-    while time.monotonic() < end:
+    end = safe.now() + seconds
+    while safe.now() < end:
         ready = select.select([line, stop], [], [], 0.3)[0]
         if stop in ready:
             if stop.recv(16) == b"cleared\n":

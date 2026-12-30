@@ -560,8 +560,10 @@ def create_app(
                 logging.getLogger(__name__).error("STOP was not put in order at the start: %s", type(exc).__name__)
             finally:
                 _taking_over = False
-            if done.get("stop_latched") and _hardware_stop():
-                _stop_left_is_over()
+            if done.get("stop_latched"):
+                with contextlib.suppress(OSError), _native_stop._guard(mark, 1.0):      # it can be cleared without this program right now
+                    if os.path.lexists(mark):
+                        _stop_left_is_over()
             if not done.get("stop_latched") and not _hardware_stop():
                 raise RuntimeError("STOP could not be taken over")       # nothing would fence the old work
         if use_dbos and photo_workflow.HAS_DBOS:
@@ -650,15 +652,30 @@ def create_app(
                         or _stop_mark is not None and _native_stop.in_memory())
 
     def _stop_left_is_over() -> None:
-        """It was cleared, or a new STOP for the whole PC takes its place. If the drive refuses, the next start is stopped again."""
+        """It was cleared, or a new STOP for the whole PC takes its place. OSError: the drive refused, so the next start is stopped again."""
         nonlocal _stop_pending_path
+        if _stop_left and (os.path.lexists(_stop_left) or os.path.lexists(_stop_left_path)):
+            _stop_left_path.unlink(missing_ok=True)
+            _stop_left.unlink(missing_ok=True)
+            try:
+                _native_stop.sync(_stop_left.parent)
+            except OSError:
+                _native_stop.restore(_stop_left)
+                raise
         _stop_pending_path = _stop_public_path
-        if _stop_left:
-            for path in (_stop_left_path, _stop_left):
-                try:
-                    path.unlink(missing_ok=True)
-                except OSError as exc:
-                    logging.getLogger(__name__).error("%s stays: %s", path.name, type(exc).__name__)
+
+    @contextlib.contextmanager
+    def _noted_at(reason: str):
+        """The name for a note, chosen when it gets it, with the lock of whoever clears STOP without this program (troll-stop.py). While only
+        this program is stopped, a takeover and a clear are its own business."""
+        nonlocal _stop_pending_path
+        if not _stop_left or not (_taking_over or reason == "clearing_stop"):
+            yield _stop_pending_path
+            return
+        with _native_stop._guard(_stop_mark, 1.0):
+            if os.path.lexists(_stop_left) and not os.path.lexists(_stop_mark):
+                _stop_pending_path = _stop_left_path
+            yield _stop_pending_path
 
     def _reject_non_finite_json(val: str) -> Any:
         raise ValueError(f"non-finite JSON constant: {val}")
@@ -1362,7 +1379,8 @@ def create_app(
                     fh.write(payload)
                     fh.flush()
                     os.fsync(fh.fileno())
-                os.replace(tmp, _stop_pending_path)
+                with _noted_at(reason) as path:
+                    os.replace(tmp, path)
             except BaseException:
                 try:
                     os.unlink(tmp)
@@ -1374,7 +1392,7 @@ def create_app(
             last_exc = exc
         try:
             _stop_pending_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(_stop_pending_path, "w", encoding="utf-8") as fh:
+            with _noted_at(reason) as path, open(path, "w", encoding="utf-8") as fh:
                 fh.write(payload)
                 fh.flush()
                 os.fsync(fh.fileno())
@@ -1467,7 +1485,8 @@ def create_app(
                 entry_token=entry_token,
             )
             if anew and not marker_err:
-                _stop_left_is_over()
+                with contextlib.suppress(OSError):
+                    _stop_left_is_over()
             if marker_err and is_stop:
                 hm = _read_health_meta_locked()
                 if hm["err"] is None:
@@ -4222,15 +4241,12 @@ def create_app(
                 # Opening databases, taking the marker lock and retiring the review all
                 # happen off the event loop. No I/O runs under check_epoch's gate.
                 check_epoch()
-                native_stop.has_yes(approval)
                 latch = open_membrane()
                 try:
-                    out = native_stop.release(native_stop.marker_for(state_root), approval, latch,
-                                              SimpleNamespace(exit_safe_mode=exit_reviewed,
-                                                              enter_safe_mode=_get_v4_safe_mode().enter_safe_mode),
-                                              check_epoch)
-                    _stop_left_is_over()
-                    return out
+                    return native_stop.release(native_stop.marker_for(state_root), approval, latch,
+                                               SimpleNamespace(exit_safe_mode=exit_reviewed,
+                                                               enter_safe_mode=_get_v4_safe_mode().enter_safe_mode),
+                                               check_epoch, _stop_left_is_over)
                 finally:
                     latch.close()
 
@@ -4242,7 +4258,7 @@ def create_app(
             except PermissionError:
                 raise HTTPException(403, "Only the user can release Stop.") from None
             except OSError:
-                raise HTTPException(503, "Could not verify release. Stop remains active.") from None
+                raise HTTPException(503, "The clear is not complete. Stop remains active.") from None
             await asyncio.to_thread(_release_local_models, start_stop_epoch)
             hub.publish({"type": "override", "kind": "clear_stop", "control_state": cs})
             return {"ok": True, "stop_latched": cs["stop_latched"], "control_state": cs, "safe_mode": sm_res}
