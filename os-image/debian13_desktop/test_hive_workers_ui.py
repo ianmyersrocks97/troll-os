@@ -19,6 +19,7 @@ def page(api, monkeypatch, tmp_path):
     class Ask:
         def __init__(self, Gtk, GLib, parent):
             self._gtk, self._intent, self._profiles = Gtk, api.client, MagicMock()
+            self._stopped = False
             self._stack = MagicMock()
             self._stack.get_visible_child_name.return_value = "ask"
             self._stack.set_visible_child_name.side_effect = lambda name: setattr(self._stack.get_visible_child_name, "return_value", name)
@@ -27,9 +28,17 @@ def page(api, monkeypatch, tmp_path):
         def _app_review(self, request, modality):
             return False
 
-    gtk = MagicMock()
-    gtk.Button.side_effect = lambda **kwargs: MagicMock()
+    gtk, buttons = MagicMock(), {}
+    def make_button(label, **kwargs):
+        button = buttons[label] = MagicMock()
+        button.get_visible.return_value = True
+        button.set_visible.side_effect = lambda value: setattr(button.get_visible, "return_value", value)
+        button.set_sensitive.side_effect = lambda value: setattr(button.get_sensitive, "return_value", value)
+        return button
+    gtk.Button.side_effect = make_button
+    gtk.Label.side_effect = lambda **kwargs: MagicMock()
     dialog = troll_models_ui.with_models(Ask)(gtk, None, None)
+    dialog.buttons = buttons
     monkeypatch.setattr(troll_models_ui, "threading", SimpleNamespace(Thread=lambda target, **kw: SimpleNamespace(start=target)))
     api.replies["/api/health"] = (200, {"native_stop": {
         "hardware": False, "latched": False, "profile_generation": api.generation,
@@ -98,3 +107,64 @@ def test_home_room_cannot_read_or_run_hive():
     for action in ("enable", "run", "disable", "clear"):
         with pytest.raises(ProtocolError):
             authorize_coord("POST", PATH + "/" + action, {})
+
+
+@pytest.mark.parametrize("hardware", [False, True])
+def test_fresh_stopped_dialog_can_only_forget_or_disable(page, api, tmp_path, monkeypatch, hardware):
+    import troll_models_ui
+    monkeypatch.setattr(troll_models_ui, "keeper", lambda _: {"ok": True, "now": {"stopped": True}, "models": []})
+    if hardware:
+        (tmp_path / "STOP").touch()
+    stop = api.replies["/api/health"][1]["native_stop"]
+    stop.update(hardware=hardware, latched=True)
+    page._stopped = api.client.status()[1] is not None
+    assert page._stopped
+    off = api.replies[PATH][1]
+    api.replies[PATH] = (200, dict(off, enabled=True, message="Queued for review."))
+    api.replies[PATH + "/disable"] = api.replies[PATH + "/clear"] = (200, off)
+    for label in ("_Models", "_HIVE"):
+        page.buttons[label].connect.call_args.args[1]()
+    assert page._stack.get_visible_child_name() == "hive"
+    assert ("GET", PATH, None) in api.calls and not writes(api)
+    assert "STOP is on" in page._hive_note.set_text.call_args.args[0]
+    assert page._hive_controls["disable"].get_sensitive()
+    assert not page._hive_controls["run"].get_sensitive()
+    click(page, "disable")
+    assert not page._hive_controls["enable"].get_sensitive()
+    assert page._hive_controls["clear"].get_sensitive()
+    page._sure = MagicMock(return_value=True)
+    click(page, "clear")
+    for action in ("run", "enable"):
+        click(page, action)  # attempt even with the button disabled
+    assert [path for _, path, _ in writes(api)] == [PATH + "/disable", PATH + "/clear"]
+    assert api.client.status()[1] is not None and (tmp_path / "STOP").exists() == hardware
+
+
+def test_hive_errors_are_specific_and_refresh_recovers(page, api):
+    def away(*_):
+        raise ConnectionRefusedError("socket private detail")
+    available = api.replies[PATH]
+    api.replies[PATH] = away
+    page._show_hive()
+    note = page._hive_note.set_text.call_args.args[0]
+    assert "core" in note and "adult" not in note and "socket" not in note
+    api.replies[PATH] = available
+    click(page, "")
+    assert page._hive_controls["enable"].get_sensitive()
+    api.profiles[0]["kind"] = "child"
+    click(page, "")
+    assert "adult" in page._hive_note.set_text.call_args.args[0]
+    assert not writes(api)
+
+
+def test_refresh_and_run_keep_focus_on_the_button_used(page, api):
+    on = dict(api.replies[PATH][1], enabled=True, message="Queued.")
+    api.replies[PATH] = api.replies[PATH + "/run"] = 200, on
+    page._show_hive()
+    page._hive_back.grab_focus.reset_mock()
+    for action in ("", "run"):
+        button = page._hive_controls[action]
+        button.grab_focus.reset_mock()
+        click(page, action)
+        button.grab_focus.assert_called_once()
+    page._hive_back.grab_focus.assert_not_called()

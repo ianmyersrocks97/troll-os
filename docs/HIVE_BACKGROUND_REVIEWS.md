@@ -1,10 +1,10 @@
 # HIVE reviews on Troll OS
 
-Open **Ask Trollie → Models → HIVE**, or type **HIVE** in Ask Trollie. Use an adult profile. Turn on HIVE to start gathering evidence for that profile. Turn it off to stop collecting and reviewing. **Clear history** forgets the review evidence and briefing after confirmation. It leaves ordinary task history alone.
+Open **Ask Trollie → Models → HIVE**, or type **HIVE** in Ask Trollie. Use an adult profile. Turn on HIVE to start gathering evidence for that profile. Turn it off to stop collecting and reviewing. **Clear history** forgets the review evidence and briefing after confirmation. It leaves ordinary task history alone. Earlier backups can still contain these records after clearing or expiry.
 
 ## What runs
 
-This extends the existing HIVE Store, sleep cycle and quiet maintenance clock. The core records the registered tool ID, a timestamp and a fixed outcome (blocked or error) when an approved local creator job fails. Cancellations and interrupted jobs discovered at startup are excluded because neither proves the tool failed. No prompts, file names, answers or error text are copied. Each profile retains at most 128 events. The review excludes anything older than seven days. An hourly sweep on the running clock expires inactive profiles too.
+This extends the existing HIVE Store, sleep cycle and quiet maintenance clock. The core records the registered tool ID, a timestamp and a fixed outcome (blocked, failed or cleanup unconfirmed) when an approved local creator job fails. Cancellations and interrupted jobs discovered at startup are excluded because neither proves the tool failed. No prompts, file names, answers or error text are copied. Each profile retains at most 128 events. The review excludes anything older than seven days. An hourly sweep on the running clock expires inactive profiles too.
 
 After the startup beat, the coordinator checks for new work each minute. Voice, a local job, a game, OBS, paused self-tuning or STOP can postpone work. A review uses the existing light sleep, deep sleep, guardrail draft and briefing code on a disposable copy of the evidence. It shows up to five recurring issues, with at most eight examples per issue used for consolidation. Suggestions do not change policy, models or tools. **Run when quiet** queues a fresh review even without new events. **Refresh** shows the latest result.
 

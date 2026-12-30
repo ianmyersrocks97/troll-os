@@ -1,5 +1,6 @@
 """Owner -> approved job -> HIVE -> private briefing through the actual coordinator."""
 import threading
+import sqlite3
 import time
 from contextlib import closing
 
@@ -13,6 +14,86 @@ from scaffold.creative import rose_studio
 from scaffold.learning import hive_cycle, self_tune
 
 URL = "/api/self-tune/hive"
+
+
+def test_review_clock_reason(start):
+    with start() as c:
+        act(c, "enable")
+        act(c, "run")
+        tuner = c.app.state.tuner
+        workers = c.app.state.hive_workers
+        assert c.post("/api/self-tune/pause", headers=USER).is_success
+        assert "resume self tuning" in read(c)["message"]
+        assert c.post("/api/self-tune/resume", headers=USER).is_success
+        workers.last_beat = time.monotonic() - 240
+        assert "restart" in read(c)["message"].lower()
+        # close wakes the loop. Hold its lock so it cannot reacquire the lease before we read.
+        with tuner._lock:
+            tuner.close()
+            workers.last_beat = time.monotonic()
+            assert "clock" in read(c)["message"].lower()
+
+
+def test_review_bad_json_isolated(start):
+    with start() as c:
+        workers = c.app.state.hive_workers
+        act(c, "enable")
+        act(c, "run")
+        with closing(workers.tasks()) as ts:
+            ts.store.db.execute("INSERT INTO kv(key,value) VALUES(?,?)", (PREFIX + "unrelated", "{"))
+        workers.tick()
+        assert read(c)["last_run"]
+        with closing(workers.tasks()) as ts:
+            assert not ts.store.get(PREFIX + "unrelated")
+
+
+def test_review_transaction_rollback_is_never_silent(start, monkeypatch):
+    with start() as c:
+        workers = c.app.state.hive_workers
+        act(c, "enable")
+        _, pid = workers.profile()
+        with closing(workers.tasks()) as ts:
+            def disk_full(*args):
+                ts.store.db.rollback()
+                raise sqlite3.OperationalError("disk full")
+            ts.store.db.execute("BEGIN IMMEDIATE")
+            monkeypatch.setattr(ts.store, "set", disk_full)
+            with pytest.raises(sqlite3.OperationalError):
+                record_failure(ts.store, pid, "rose", "error")
+
+
+def test_review_hardware_stop_allows_only_disable_and_forget(start, tmp_path, monkeypatch):
+    from scaffold.coordinator import native_stop
+    with start() as c:
+        act(c, "enable")
+        marker = tmp_path / "STOP"
+        marker.write_bytes(b"")
+        monkeypatch.setattr(native_stop, "marker_for", lambda root: marker)
+        assert not act(c, "disable")["enabled"]
+        assert not act(c, "clear")["pending"]
+        for action in ("enable", "run"):
+            assert c.post(URL + "/" + action, headers=USER, json=epoch(c)).status_code == 423
+        assert marker.exists()
+
+
+def test_review_job_category_and_real_text_action(start, monkeypatch):
+    from scaffold.capabilities.core import RecoveryRequired
+    from scaffold.coordinator import genie_actions
+
+    def fault(*args, **kwargs):
+        raise RecoveryRequired("never recorded")
+
+    with start() as c:
+        act(c, "enable")
+        monkeypatch.setattr(rose_studio, "create", fault)
+        assert _wait(c, _start(c))["task"]["state"] == "failed"
+        monkeypatch.setattr(genie_actions, "_desk", fault)
+        assert _wait(c, _start(c, "Summarize this note: Water the plants."))["task"]["state"] == "failed"
+        workers = c.app.state.hive_workers
+        _, pid = workers.profile()
+        with closing(workers.tasks()) as ts:
+            facts = ts.store.get(PREFIX + pid)["facts"]
+            assert [f[1:] for f in facts] == [["rose", "cleanup"], ["summarize_note", "cleanup"]]
 
 
 def read(c):
@@ -47,6 +128,7 @@ def test_real_job_failure_to_private_briefing_and_restart(start, monkeypatch):
         assert read(c)["pending"] == 2
     with start() as c:
         workers = c.app.state.hive_workers
+        c.app.state.tuner.tick()
         monkeypatch.setattr(self_tune, "why_wait", lambda voice: "OBS is open")
         workers.tick()
         assert "OBS" in read(c)["message"]
@@ -91,6 +173,7 @@ def test_local_unreadable_photo_reaches_hive_without_a_model(start):
         c.app.state.hive_workers.tick()
         result = read(c)
         assert "HIVE-242" in result["drafts"][0], result
+        assert "another copy" in result["drafts"][0], result
         assert "broken.png" not in str(result)
 
 
@@ -188,6 +271,7 @@ def test_no_late_result_or_duplicate_after_interruption(start, monkeypatch, inte
 
 def test_bounded_retention_and_retry(start, monkeypatch):
     with start() as c:
+        c.app.state.tuner.tick()
         workers = c.app.state.hive_workers
         act(c, "enable")
         _, pid = workers.profile()

@@ -2069,7 +2069,8 @@ def create_app(
                 # as an independent Stop even when the socket notification failed.
                 if (_hardware_stop() and request.method not in ("GET", "HEAD", "OPTIONS")
                         and p not in ("/api/stop", "/api/voice/barge-in", "/api/v4/sensors/kill",
-                                      "/api/system/clear-stop", "/api/profiles/switch", "/api/profiles/guest/exit")
+                                      "/api/system/clear-stop", "/api/profiles/switch", "/api/profiles/guest/exit",
+                                      "/api/self-tune/hive/disable", "/api/self-tune/hive/clear")
                         and not re.fullmatch(r"/api/comp/intent/jobs/genie-[0-9a-f]{32}/cancel", p)):
                     raise HTTPException(423, "STOP is on. Clear STOP first.")
                 if p == "/api/tasks" and request.method == "POST" and await asyncio.to_thread(_comp_is_stopped):
@@ -10345,7 +10346,14 @@ def create_app(
             return "a local job is running"
         return _tuning_wait()
 
-    hive_workers = HiveWorkers(open_tasks, _hive_profile, _f17_gates, _hive_wait, _comp_is_stopped)
+    def _hive_clock_status():
+        if tuner.paused:
+            return "Self-tuning is paused. Say “resume self tuning” to let HIVE run."
+        if not tuner._file or tuning._stop.is_set():
+            return "Waiting for the review clock. If this persists, close other sessions and restart Troll OS."
+        return None
+
+    hive_workers = HiveWorkers(open_tasks, _hive_profile, _f17_gates, _hive_wait, _comp_is_stopped, _hive_clock_status)
     app.state.hive_workers = hive_workers
     app.include_router(hive_workers.router(_tuning_owner, _read_json_dict))
 

@@ -18,16 +18,20 @@ DATA_CLASS_MAX = "P0"
 KEEP = 7 * 86400
 LIMIT = 128
 PREFIX = "idle-review/"
+REASONS = ("error", "blocked", "cleanup")
 LOG = logging.getLogger(__name__)
 
 
 def _read(store, pid):
-    row = store.get(PREFIX + pid, {})
+    try:
+        row = store.get(PREFIX + pid, {})
+    except ValueError:
+        row = None  # isolate invalid JSON just like a damaged row below
     cutoff = time.time() - KEEP
     facts = row.get("facts", []) if isinstance(row, dict) else None
     if (not isinstance(facts, list) or len(facts) > LIMIT or type(row.get("enabled", False)) is not bool
             or any(not isinstance(f, list) or len(f) != 3 or type(f[0]) not in (int, float)
-                   or not isinstance(f[1], str) or f[2] not in ("error", "blocked") for f in facts)):
+                   or not isinstance(f[1], str) or f[2] not in REASONS for f in facts)):
         LOG.warning("Discarded invalid HIVE review state")
         store.set(PREFIX + pid, {})
         return {}
@@ -41,7 +45,7 @@ def _read(store, pid):
 def record_failure(store, pid, tool, reason):
     """Part of the terminal job transaction. Never pass the recipe, goal, output or error text."""
     try:
-        if reason not in ("blocked", "error") or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}", tool):
+        if reason not in REASONS or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}", tool):
             return
         row = _read(store, pid)
         if row.get("enabled"):
@@ -51,11 +55,13 @@ def record_failure(store, pid, tool, reason):
                 row = {"enabled": True, "facts": facts[-LIMIT:]}
             store.set(PREFIX + pid, row)
     except Exception as exc:
+        if not store.db.in_transaction:
+            raise  # SQLite may already have rolled back the job's terminal transition.
         LOG.warning("HIVE missed a failure category (%s)", type(exc).__name__)
 
 
 class HiveWorkers:
-    def __init__(self, tasks, profile, gates, busy, stopped):
+    def __init__(self, tasks, profile, gates, busy, stopped, clock_status=lambda: None):
         self.tasks, self.profile, self.gates = tasks, profile, gates
         self.busy, self.stopped = busy, stopped
         self._single = threading.Lock()
@@ -64,6 +70,8 @@ class HiveWorkers:
         self.notice = {}
         self.retry = {}
         self.next_purge = 0.
+        self.clock_status = clock_status
+        self.last_beat = time.monotonic()
 
     @contextmanager
     def guard(self, ticket):
@@ -97,10 +105,11 @@ class HiveWorkers:
                 message = "HIVE is off."
             elif running:
                 message = "Reviewing recent failures."
-            elif notice := self.notice.get(pid):
-                message = notice
             elif pending or row.get("requested"):
-                message = "Queued for the next quiet minute."
+                message = self.clock_status()
+                if not message and time.monotonic() - self.last_beat > 180:
+                    message = "The review clock has stopped responding. Restart Troll OS to try again."
+                message = message or self.notice.get(pid) or "Queued for the next quiet minute."
             else:
                 message = "HIVE is on. No new failures to review."
             last = row.get("last", 0)
@@ -135,6 +144,7 @@ class HiveWorkers:
         return router
 
     def tick(self):
+        self.last_beat = time.monotonic()
         if not self._single.acquire(False):
             return
         try:

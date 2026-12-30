@@ -29,6 +29,8 @@ _SPEECH = "/api/voice/utterance"
 _PRIVATE_ENGINE = "whisper-small.en-cpu"
 _COMPOSE = "/api/comp/intent/compose"
 _RELEASE = "/api/system/clear-stop"
+_HIVE = "/api/self-tune/hive"
+_HIVE_REDUCE = (_HIVE + "/disable", _HIVE + "/clear")
 _CHANGED = "The active profile or session changed. Reopen Trollie."
 _INVALID = "Trollie could not verify the local plan. No action was approved."
 
@@ -212,7 +214,7 @@ class NativeIntent:
     def dismiss_review(self):
         self._review = None
 
-    def _exchange(self, path, body=None, *, stop_status=False):
+    def _exchange(self, path, body=None, *, stop_status=False, hive_stop=None):
         if self.closed.is_set() or not self._token:
             raise SessionChanged(_CHANGED)
         data = None
@@ -221,7 +223,11 @@ class NativeIntent:
             headers["X-HG-Stop-Status"] = "epoch" if stop_status == "epoch" else "1"
         if body is not None:
             recovery = path == "/api/profiles/switch" and set(body) == {"profile_id", "native_recovery"}
-            if path != _RELEASE and not recovery and stop_marked(HARDWARE_STOP):
+            # These two owner actions can only turn off reviews or discard records. Never release STOP here.
+            reduce_hive = (path in _HIVE_REDUCE and isinstance(hive_stop, StopReview)
+                           and self.profile_kind == "adult" and hive_stop.profile_generation == self._generation
+                           and body == {"profile_generation": self._generation, "stop_generation": hive_stop.stop_generation})
+            if path != _RELEASE and not recovery and not reduce_hive and stop_marked(HARDWARE_STOP):
                 raise IntentError("Hardware STOP is active. No request was sent.")
             data = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
             if len(data) > {_SPEECH: 700000, _COMPOSE: 44 << 20}.get(path, 8192):
@@ -332,6 +338,31 @@ class NativeIntent:
         if self._opening_epoch is None:
             self._opening_epoch = epoch
         return row.get("speech_input") or {}, None
+
+    def hive(self, action, stopped):
+        """A newly opened STOP dialog may read, turn off and forget. An older open dialog stays revoked."""
+        if action not in ("", "enable", "run", "disable", "clear"):
+            raise IntentError("Unknown HIVE control.")
+        path = _HIVE + "/" + action if action else _HIVE
+        if stopped and action and path not in _HIVE_REDUCE:
+            raise IntentError("STOP is on. HIVE cannot start.")
+
+        def check():
+            if stopped:
+                _, stop = self.status()
+                if stop is None:
+                    raise SessionChanged(_CHANGED)
+                return stop.stop_generation, stop
+            return self.status(live_epoch=True), None
+
+        epoch, stop = check()
+        if self.profile_kind != "adult":
+            raise IntentError("Switch to an adult profile to review HIVE.")
+        ticket = {"profile_generation": self._generation, "stop_generation": epoch}
+        reply = self._exchange(path, ticket, hive_stop=stop) if action else self._exchange(path)
+        if check() != (epoch, stop):
+            raise SessionChanged(_CHANGED)
+        return reply
 
     def review_stop(self):
         self._review = None
