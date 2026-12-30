@@ -108,7 +108,7 @@ class HiveWorkers:
             elif pending or row.get("requested"):
                 message = self.clock_status()
                 if not message and time.monotonic() - self.last_beat > 180:
-                    message = "The review clock has stopped responding. Restart Troll OS to try again."
+                    message = "The review clock has stopped responding. Restart Troll OS. If this comes back, self-tuning needs repair."
                 message = message or self.notice.get(pid) or "Queued for the next quiet minute."
             else:
                 message = "HIVE is on. No new failures to review."
@@ -143,8 +143,11 @@ class HiveWorkers:
 
         return router
 
-    def tick(self):
+    def beat(self):
         self.last_beat = time.monotonic()
+
+    def tick(self):
+        self.beat()
         if not self._single.acquire(False):
             return
         try:
@@ -180,7 +183,8 @@ class HiveWorkers:
         if not row.get("requested") and len(facts) == row.get("processed", 0):
             return
         if reason := self.busy():
-            self.notice[pid] = "Waiting because " + reason + "."
+            self.notice[pid] = "Waiting because " + reason + "." + (
+                " If this stays, log out and in again." if "cannot tell" in reason else "")
             return
         self.running = pid
         deadline = time.monotonic() + 30

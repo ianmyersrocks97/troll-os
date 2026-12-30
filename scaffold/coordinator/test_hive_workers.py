@@ -34,6 +34,19 @@ def test_review_clock_reason(start):
             assert "clock" in read(c)["message"].lower()
 
 
+def test_a_long_pause_is_not_a_dead_clock(start, monkeypatch):
+    beats = []
+    monkeypatch.setattr(self_tune.SelfTuner, "run", lambda self, stop, extra, **kw: beats.append(extra))
+    with start() as c:
+        act(c, "enable")
+        act(c, "run")
+        assert c.post("/api/self-tune/pause", headers=USER).is_success
+        c.app.state.hive_workers.last_beat = time.monotonic() - 240
+        beats[0](2)   # one real quiet beat, still paused
+        assert c.post("/api/self-tune/resume", headers=USER).is_success
+        assert "restart" not in read(c)["message"].lower()
+
+
 def test_review_bad_json_isolated(start):
     with start() as c:
         workers = c.app.state.hive_workers

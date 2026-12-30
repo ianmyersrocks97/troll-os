@@ -240,6 +240,7 @@ def create_app(
 
     def _quiet_beat(beat):
         upkeep(beat)
+        hive_workers.beat()  # the clock also beats while tuning is paused
         if beat > 1 and tuner._file and not tuner.paused:  # skip startup, only the process holding the tuning lease
             hive_workers.tick()
 
