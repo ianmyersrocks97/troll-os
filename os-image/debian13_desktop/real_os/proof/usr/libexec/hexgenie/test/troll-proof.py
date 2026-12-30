@@ -584,13 +584,14 @@ def dialog():
 
 
 def password(how="type", shot=None, asks="wants to download"):
-    """Read the password window, then type the password or press Esc, on the real keyboard."""
+    """Read the password window, then type the password or press Esc, on the real keyboard. how: "none" leaves it to somebody else."""
     words = until(lambda: (asks in (w := dialog()), w), 60)
     time.sleep(2)
     if shot:
         serial("HX_TROLL_SHOT:" + shot)
         time.sleep(5)
-    serial("HX_TROLL_KEY:" + (" ".join(SECRET) + " ret" if how == "type" else "esc"))
+    if how != "none":
+        serial("HX_TROLL_KEY:" + (" ".join(SECRET) + " ret" if how == "type" else "esc"))
     until(lambda: (asks not in dialog(), 1), 40)
     return re.sub(r"\s+", " ", words)[:500]
 

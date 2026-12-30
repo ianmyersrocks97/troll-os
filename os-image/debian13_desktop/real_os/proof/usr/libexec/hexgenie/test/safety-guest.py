@@ -411,87 +411,196 @@ def healthy():
     return safe.core("GET", "/api/health")[1].get("ok") is True
 
 
-def pressed_and_down(pid):
-    serial("HX_TROLL_KEY:meta_l+esc")
-    return until(lambda: marks() == [True, True] and not os.path.exists(f"/proc/{pid}"), 90)
-
-
 def fresh_job(name):
     ok = job(name) == 0 and until(lambda: active(name), 30)
     return pid_of(name) if ok else 0
 
 
-def stop_load():
-    """STOP and its end while the drive is as busy as it can be. A slow core, a core that is away, and a locked screen."""
-    ready(); awake()
-    locked = lambda: safe.seat().get("LockedHint")
-    core_unit, row = "hexgenie-coordinator.service", {}
-    R["spare_copy_writes"] = copying()
+CORE_UNIT = "hexgenie-coordinator.service"
+locked = lambda: safe.seat().get("LockedHint")
+whole = lambda: safe.ask_stop("state").get("complete") is True
+off = lambda: not any(p and os.path.lexists(p) for p in SIGNS.values())
+
+
+def pressed(pid, how=lambda: serial("HX_TROLL_KEY:meta_l+esc"), core=True):
+    """STOP, and after how many seconds each thing was so."""
+    old, begin, out = pid_of(CORE_UNIT), time.monotonic(), {"load": pressure()}
+    how()
+    waits = {"job_gone": (lambda: not os.path.exists(f"/proc/{pid}"), 90), "complete": (whole, 300)}
+    if core:
+        waits["core_answers"] = lambda: pid_of(CORE_UNIT) not in (0, old) and healthy(), 600
+    for name, (so, most) in waits.items():
+        out[name] = round(time.monotonic() - begin, 1) if pid and until(so, most) else None
+    return {**out, "marks": marks(), "lock": locked()}
+
+
+def cleared(how=lambda: tp.ask_trollie("clear stop"), most=300):
+    """[the answer, seconds], and whether every sign of STOP is gone."""
+    row = {"lock": locked(), "load": pressure(), "answer": answers_in(how)}
+    return {**row, "off": until(off, most), "signs": sorted(k for k, p in SIGNS.items() if p and os.path.lexists(p))}
+
+
+def slow_core(percent):
+    sh(f"systemctl set-property --runtime {CORE_UNIT} CPUQuota={percent}")
+
+
+def load_on():
     writes = "for n in 1 2 3 4; do (while :; do dd if=/dev/urandom of=/var/tmp/hx-load.$n bs=1M count=200 conv=fsync 2>/dev/null; done) & done; wait"
-    R["load_runs"] = safe.run("systemd-run", "--unit", "hx-load", "--collect", "sh", "-c", writes)[0] == 0
+    return safe.run("systemd-run", "--unit", "hx-load", "--collect", "sh", "-c", writes)[0] == 0
+
+
+def load_off():
+    sh("systemctl stop hx-load; rm -f /var/tmp/hx-load.*", 300)
+
+
+def by_window():
+    """Ask Trollie, as a person does it: the window, Enter, the password. A picture every ten seconds."""
+    over = threading.Event()
+    def film():
+        for n in range(20):
+            if over.wait(10): return
+            look("clearing-" + "abcdefghijklmnopqrst"[n])
+    serial("HX_TROLL_KEY:meta_l+spc"); tp.until(tp.front("troll-home.desktop", "Ask Trollie"), 60); time.sleep(4)
+    look("stop-in-ask-trollie"); time.sleep(3)
+    serial("HX_TROLL_KEY:c l e a r spc s t o p ret"); time.sleep(5)
+    look("clear-asks"); time.sleep(3)
+    if "Clear STOP" not in tp.dialog():
+        serial("HX_TROLL_KEY:ret")
+    threading.Thread(target=film, daemon=True).start()
+    try:
+        words = tp.password(asks="Clear STOP")
+        return {"window": words, "off": until(off, 240)}
+    finally:
+        over.set()
+
+
+def stop_load():
+    """The points 1 to 6 and 10 of the STOP list: a backup and four writers keep the drive busy, then a quiet PC."""
+    ready(); awake()
+    def heavy():
+        key = backup_place()
+        big = Path("/home/trolltest/heavy.bin"); sh(f"dd if=/dev/urandom of={big} bs=1M count=3000; chown trolltest: {big}", 900)
+        return len(key or "") > 20
+    R["backup_place"] = step("heavy", heavy)
+    R["load_runs"], seen = load_on(), Watched()
     R["job_started"] = job() == 0 and until(lambda: active("hx-ai-job"), 30)
-    time.sleep(30)
-    R["pressure"], R["lock_before"] = pressure(), locked()
-    seen = Watched()
-    # 1. The key, and the screen while the core is away.
-    first, away = pid_of(core_unit), time.monotonic()
+    sh("systemctl start --no-block troll-backup.service"); time.sleep(40)
+    R["backup_was_running"] = sh("systemctl is-active troll-backup.service")[1] in ("active", "activating")
+    R["lock_before"], R["pressure"] = locked(), pressure()
+    # 1 and 2. The key during a backup, with a busy drive.
+    begin, first = time.monotonic(), pid_of(CORE_UNIT)
     step("timed", timed_stop)
     look("stop-pressed")
-    R["clear_at_once"] = answers_in(lambda: door(do="clear-stop")) if safe.ask_stop("state").get("complete") is not True else "it was complete already"
-    R["clear_without_the_core"] = answers_in(lambda: tp.ask_trollie("clear stop", how="esc")) if not step("core_up_already", healthy) is True else "the core was back already"
-    look("core-away")
-    R["core_new"] = until(lambda: pid_of(core_unit) not in (0, first) and healthy(), 600)
-    R["core_away_seconds"] = round(time.monotonic() - away, 1)
-    look("core-back")
-    R["whole_before_clear"] = until(lambda: safe.ask_stop("state").get("complete") is True, 120)
-    # 2. Cleared by a core that gets a tenth of one processor. Then three minutes in which nothing may bring STOP back.
-    sh(f"systemctl set-property --runtime {core_unit} CPUQuota=10%")
-    R["health_when_slow"], R["lock_at_clear"] = answers_in(healthy), locked()
-    R["clear_slow_core"] = answers_in(lambda: tp.ask_trollie("clear stop"))
-    R["cleared"] = until(lambda: not seen.rows[-1][1], 200)
-    sh(f"systemctl set-property --runtime {core_unit} CPUQuota=")
+    R["notice"], R["backup_ended"] = (safe.NOTICES / "stop.json").exists(), until(lambda: not active("troll-backup.service"), 20)
+    R["clear_at_once"] = answers_in(lambda: door(do="clear-stop")) if not whole() else "it was complete already"
+    R["busy_complete"] = until(whole, 300) and round(time.monotonic() - begin, 1)
+    R["busy_core"] = until(lambda: pid_of(CORE_UNIT) not in (0, first) and healthy(), 600) and round(time.monotonic() - begin, 1)
+    look("core-back"); time.sleep(3)
+    # 3 and 4. Cleared by the window on a busy PC. After that nothing may bring STOP back for four minutes.
+    R["clear_by_window"] = cleared(by_window)
+    if not R["clear_by_window"]["off"]:
+        R["clear_the_other_way"] = cleared()
     quiet, pid = time.monotonic() + 2, fresh_job("hx-ai-two")
-    time.sleep(200)
-    R["came_back_in_three_minutes"], R["job_two_lives"] = seen.since(quiet), pid > 0 and os.path.exists(f"/proc/{pid}")
-    look("after-three-minutes")
-    # 3. The core does not come back: the owner ends STOP without it. When it is back it still holds its own STOP, until that is cleared too.
-    R["pressed_again"] = pressed_and_down(pid)
-    sh(f"systemctl stop {core_unit}", 120)
-    R["whole_without_a_core"] = until(lambda: safe.ask_stop("state").get("complete") is True, 120)
-    def alone():
-        typed = {}
-        t = threading.Thread(target=lambda: typed.update(window=tp.password(asks="Clear STOP")), daemon=True); t.start()
-        got = door(do="clear-stop-alone"); t.join(120)
-        return {**got, **typed}
-    R["clear_alone"] = answers_in(alone)
-    R["alone_marks"] = marks()
-    sh(f"systemctl start {core_unit}", 180)
-    R["core_back_again"] = until(healthy, 600)
-    R["core_begins"] = step("core_begins_with", lambda: {"signs": seen.rows[-1][1], "door": {k: v for k, v in door(do="state").items() if k.startswith("stop")}})
-    look("core-back-after-alone")
-    R["clear_its_own"] = answers_in(lambda: tp.ask_trollie("clear stop"))
-    pid = fresh_job("hx-ai-three")
-    R["works_after_alone"] = pid > 0 and until(lambda: not seen.rows[-1][1], 60)
-    # 4. The same key on a locked screen. It counts, but nobody can clear it there.
-    sh(f"loginctl lock-session {safe.seat().get('Id')}")
-    R["locked"] = until(lambda: locked() == "yes", 30)
-    time.sleep(5)
-    R["locked_stop_works"] = pressed_and_down(pid)
-    look("stop-while-locked")
+    time.sleep(250)
+    R["came_back"], R["job_two_lives"] = seen.since(quiet), pid > 0 and os.path.exists(f"/proc/{pid}")
+    look("four-minutes-later")
+    # 5. A new press during a slow clear.
+    R["press_before_slow_clear"] = pressed(pid)
+    slow_core("10%")
+    def and_again():
+        tp.until(lambda: ("Clear STOP" in (w := tp.dialog()), w), 120); tp.until(lambda: ("Clear STOP" not in tp.dialog(), 1), 60)
+        R["pressed_during_the_clear"] = not off()
+        serial("HX_TROLL_KEY:meta_l+esc")
+    t = threading.Thread(target=and_again, daemon=True); t.start()
+    R["clear_with_a_new_press"] = answers_in(lambda: tp.ask_trollie("clear stop")); t.join(200)
+    slow_core("")
+    R["new_press_is_whole"] = until(whole, 300); time.sleep(30)
+    R["new_press_stays"] = marks()
     until(healthy, 600)
-    R["clear_while_locked"] = answers_in(lambda: door(do="clear-stop"))
-    R["locked_marks"], R["still_locked"] = marks(), locked()
+    R["clear_five"] = cleared()
+    load_off(); time.sleep(30)
+    # 2 again, on a quiet PC. Then 6: the screen is locked while the password is asked.
+    R["quiet_press"] = pressed(fresh_job("hx-ai-three"))
+    def lock():
+        tp.until(lambda: ("Clear STOP" in (w := tp.dialog()), w), 120); time.sleep(2)
+        sh(f"loginctl lock-session {safe.seat().get('Id')}"); R["locked"] = until(lambda: locked() == "yes", 30)
+    t = threading.Thread(target=lock, daemon=True); t.start()
+    R["clear_while_locked"] = answers_in(lambda: tp.ask_trollie("clear stop", how="none")); t.join(200)
+    R["door_while_locked"], R["still_locked"], R["locked_marks"] = door(do="clear-stop"), locked(), marks()
+    look("locked"); time.sleep(3)
     sh(f"loginctl unlock-session {safe.seat().get('Id')}")
-    R["unlocked"] = until(lambda: locked() == "no", 30)
-    until(lambda: safe.ask_stop("state").get("complete") is True, 120)
-    time.sleep(5)
-    R["clear_after_unlock"] = answers_in(lambda: tp.ask_trollie("clear stop"))
-    R["cleared_after_unlock"] = until(lambda: not seen.rows[-1][1], 200)
-    look("unlocked-and-cleared")
-    R["pressure_at_the_end"], R["load_still_runs"] = pressure(), active("hx-load")
+    R["unlocked"] = until(lambda: locked() == "no", 30); time.sleep(8)
+    look("unlocked"); time.sleep(3)
+    R["clear_after_unlock"] = cleared()
+    # 10. STOP from Trollie's side, through the core.
+    R["press_in_trollie"] = pressed(fresh_job("hx-ai-four"), lambda: safe.core("POST", "/api/stop", b"{}", timeout=120))
+    R["clear_ten"] = cleared()
     seen.over.set()
-    R["signs"], R["writers"] = seen.rows[-80:], step("who", seen.writers)[-120:]
-    sh("systemctl stop hx-load; rm -f /var/tmp/hx-load.*", 120)
+    R["signs"], R["writers"] = seen.rows[-120:], step("who", seen.writers)[-160:]
+
+
+def stop_core():
+    """The points 7 and 8: a core that does not come back, in three ways, and one that was repaired. It ends with STOP on, and the host pulls the plug."""
+    ready(); awake()
+    drop = Path(f"/run/systemd/system/{CORE_UNIT}.d/zz-hx-broken.conf"); drop.parent.mkdir(parents=True, exist_ok=True)
+    data, full = safe.CORE_LATCH.parent / "coordinator/hive.sqlite3", Path("/var/lib/hexgenie/hx-full")
+    reset = f"systemctl daemon-reload; systemctl reset-failed {CORE_UNIT}; systemctl restart --no-block {CORE_UNIT}"
+    def dies(on):
+        if on: drop.write_text("[Service]\nExecStart=\nExecStart=/bin/sh -c 'sleep 3; exit 1'\n")
+        else: drop.unlink()
+        sh(reset, 120)
+    def database(on):
+        sh(f"systemctl stop {CORE_UNIT}", 120)
+        if on: os.replace(data, f"{data}.hx-good"); data.write_bytes(b"not a database, " * 4096); shutil.chown(data, "hexgenie", "hexgenie")
+        else: os.replace(f"{data}.hx-good", data)
+        for end in ("-wal", "-shm"):
+            (at := Path(f"{data}{end}")).exists() and at.unlink()
+        sh(reset, 120)
+    def no_room(on):
+        if on: sh(f"fallocate -l $(( $(stat -f -c '%a*%S' {full.parent}) - 4096 )) {full}; dd if=/dev/zero of={full.parent}/hx-rest bs=4k 2>/dev/null; dd if=/dev/zero of={full.parent}/hx-more bs=1k 2>/dev/null", 600)
+        else: sh(f"rm -f {full} {full.parent}/hx-rest {full.parent}/hx-more", 120)
+        sh(reset, 120)
+    for name, broken in (("dies", dies), ("database", database), ("full", no_room)):
+        row = R[name] = {}
+        try:
+            pid = fresh_job("hx-ai-" + name)
+            row["core_before"] = pid > 0 and healthy()
+            broken(True)
+            if name == "full": row["free"] = shutil.disk_usage(full.parent).free
+            time.sleep(20)
+            row["press"] = pressed(pid, core=False)
+            time.sleep(200)
+            row["still_complete"], row["core_answers"] = whole(), step("core_now", healthy) is True
+            row["door"] = {k: v for k, v in door(do="state").items() if k.startswith("stop")}
+            serial("HX_TROLL_KEY:meta_l+spc"); tp.until(tp.front("troll-home.desktop", "Ask Trollie"), 60); time.sleep(4)
+            serial("HX_TROLL_KEY:alt+s"); time.sleep(10); look("safety-" + name); time.sleep(4); serial("HX_TROLL_KEY:esc"); time.sleep(3)
+            def alone():
+                typed = {}
+                t = threading.Thread(target=lambda: typed.update(window=tp.password(asks="Clear STOP")), daemon=True); t.start()
+                got = door(do="clear-stop-alone"); t.join(120)
+                return {**got, **typed}
+            row["clear_alone"] = answers_in(alone)
+            time.sleep(60)
+            row["marks_a_minute_later"], row["left"] = marks(), os.path.lexists(f"{safe.CORE_LATCH}.left")
+            row["job_works_without_a_core"] = fresh_job("hx-ai-alone-" + name) > 0
+        except Exception as exc:
+            row["broken"] = repr(exc)[:300]
+        finally:
+            broken(False)
+        row["core_back"] = until(healthy, 600)
+        time.sleep(5)
+        row["repaired"] = {"stopped": step("door_now", lambda: door(do="state")).get("stopped"), "marks": marks(), "left": os.path.lexists(f"{safe.CORE_LATCH}.left")}
+        row["clear"] = cleared()
+        row["works_again"] = fresh_job("hx-ai-again-" + name) > 0
+        sh("systemctl stop 'hx-ai-*'")
+    R["last_press"] = pressed(fresh_job("hx-ai-last"))
+
+
+def stop_still():
+    """9. After a plug that was pulled, and after a normal restart."""
+    ready()
+    R["whole"], R["marks"] = until(whole, 120), marks()
+    R["nothing_begins"] = job() != 0 and not active("hx-ai-job")
 
 
 # ---- HIVE looks at failures by itself -------------------------------------------------------------------------------
@@ -840,6 +949,22 @@ def backed(start):
     return row
 
 
+def backup_place():
+    """Backups go to the drive the host attached. Returns the key."""
+    tool = str(safe.HERE / "troll-backup.py")
+    drives = json.loads(safe.run(tool, "drives", timeout=300)[1].splitlines()[-1])["drives"]
+    R["drives"] = drives
+    mine = [d for d in drives if "PROOFBACKUP" in d["name"] and not d["problem"]]
+    R["one_place"] = len(mine) == 1
+    got = json.loads(safe.run(tool, "setup", mine[0]["uuid"], "", timeout=900)[1].splitlines()[-1])
+    R["key"] = got.get("recovery_key")                             # a throwaway key of a virtual PC
+    paper = lambda key: json.loads(safe.run(tool, "confirm", "--new", timeout=900, input=key + "\n")[1].splitlines()[-1])
+    R["waits_for_the_paper"] = safe.run(tool, "now", timeout=900)
+    R["not_the_paper"] = paper(R["key"][:-1] + ("2" if R["key"][-1] != "2" else "3"))
+    R["paper"] = paper(R["key"])
+    return R["key"]
+
+
 def backup_make():
     ready()
     R["who_made"] = sh("useradd -M -d /nonexistent -s /usr/sbin/nologin -p '$6$hx$' hxwho", 600)[0] == 0
@@ -857,16 +982,7 @@ def backup_make():
             time.sleep(0.4)                                        # a moment without a change, or no copy can be known to be good
     threading.Thread(target=writer, daemon=True).start()
     tool = str(safe.HERE / "troll-backup.py")
-    drives = json.loads(safe.run(tool, "drives", timeout=300)[1].splitlines()[-1])["drives"]
-    R["drives"] = drives
-    mine = [d for d in drives if "PROOFBACKUP" in d["name"] and not d["problem"]]
-    R["one_place"] = len(mine) == 1
-    got = json.loads(safe.run(tool, "setup", mine[0]["uuid"], "", timeout=900)[1].splitlines()[-1])
-    R["key"] = got.get("recovery_key")                             # a throwaway key of a virtual PC
-    paper = lambda key: json.loads(safe.run(tool, "confirm", "--new", timeout=900, input=key + "\n")[1].splitlines()[-1])
-    R["waits_for_the_paper"] = safe.run(tool, "now", timeout=900)
-    R["not_the_paper"] = paper(R["key"][:-1] + ("2" if R["key"][-1] != "2" else "3"))
-    R["paper"] = paper(R["key"])
+    backup_place()
     R["by_service"] = backed(lambda: safe.run("systemctl", "start", "--no-block", "troll-backup.service"))      # as the timer does
     R["by_page"] = backed(lambda: door(do="backup-now"))                                                      # "Back up now"
     R["run"] = safe.run(tool, "now", timeout=3000)
@@ -937,7 +1053,7 @@ def sleep():
     R["stop_works"] = until(lambda: all(marks()) and not active("hx-ai-job"), 60)
 
 
-PARTS = {"stop-load": stop_load, "hive": hive_reviews, "stop-time": stop_time, "stop-answers": stop_answers, "stop-a": stop_a, "stop-b": stop_b, "stop-c": stop_c, "stop-d": stop_d, "stop-e": stop_e, "copy-a": copy_a, "copy-b": copy_b, "neither": neither, "kill": kill, "no-picture": basic, "update-in": update_in, "update-after": update_after,
+PARTS = {"stop-load": stop_load, "stop-core": stop_core, "stop-still": stop_still, "hive": hive_reviews, "stop-time": stop_time, "stop-answers": stop_answers, "stop-a": stop_a, "stop-b": stop_b, "stop-c": stop_c, "stop-d": stop_d, "stop-e": stop_e, "copy-a": copy_a, "copy-b": copy_b, "neither": neither, "kill": kill, "no-picture": basic, "update-in": update_in, "update-after": update_after,
          "backup-make": backup_make, "backup-check": backup_check, "crash": crash, "crash-after": crash_after, "sleep": sleep}
 
 
@@ -957,7 +1073,7 @@ def main():
     except Exception as exc:
         R["broken"] = repr(exc)[:300]
     serial("HX_SAFETY:" + json.dumps(R))
-    if word not in ("stop-a", "stop-c", "copy-a", "backup-make"):  # there the host pulls the plug
+    if word not in ("stop-a", "stop-c", "stop-core", "copy-a", "backup-make"):  # there the host pulls the plug
         time.sleep(5); sh("systemctl poweroff")
     return 0
 
