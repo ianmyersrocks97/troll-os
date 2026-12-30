@@ -297,7 +297,7 @@ class Rescue(Folder):
         self.assertFalse({"JUNK", "HX_KVER_B"} & new.keys())
         self.assertEqual(rescue.menu_memory({"ORDER": "rm -rf"}, {"A": None, "B": "1"})["ORDER"], "A B")
 
-    @unittest.skipUnless((shutil.which("grub-editenv") or TOOLS) and shutil.which("mkfs.ext4") and shutil.which("e2fsck"), "needs grub-editenv (or HX_INSTALL_TOOLS) and e2fsprogs")
+    @unittest.skipUnless((shutil.which("grub-editenv") or TOOLS and os.path.isfile(TOOLS + "/run-debian")) and shutil.which("mkfs.ext4") and shutil.which("e2fsck"), "needs grub-editenv (or HX_INSTALL_TOOLS with run-debian) and e2fsprogs")
     def test_repairs_a_broken_start_on_drive_files(self):
         """The real e2fsck and grub-editenv; only the mounting is replaced, because that needs root."""
         root, parts, places = self.dir / "root", {}, {}

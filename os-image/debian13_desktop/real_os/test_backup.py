@@ -1081,6 +1081,8 @@ class Real(unittest.TestCase):
 
     def test_the_owners_own_rights_behind_the_walls_of_the_service(self):
         """Files of three accounts, everything but the service's own folders read-only, and only the unit's own rights."""
+        if not all(p.stat().st_mode & 0o001 for p in LIB.parents):       # the copy is made by a program that runs as another account
+            self.skipTest("other accounts cannot read the folder these files are in: run it from another one")
         text = (HERE / "overlay/etc/systemd/system/troll-backup.service").read_text()
         caps = re.search(r"(?m)^CapabilityBoundingSet=(.*)$", text)[1].split()
         self.in_a_space_of_its_own("other-accounts", then=["setpriv", "--no-new-privs", "--inh-caps=-all", "--bounding-set=-all," + ",".join("+" + c.removeprefix("CAP_").lower() for c in caps)])
