@@ -10,7 +10,8 @@ process that needs nothing from the drive to begin. There is one of each kind at
   look    which marks are on the drive. It is asked each time anew, because STOP may just have been cleared
   write   puts STOP on the drive, both marks. Tried again until it is there
 The marks in memory (the STOP keys', the core's) go away only when both others are on the drive and the core from before is gone. The keys'
-is renamed (.saved): it can be a press that only this program knows of, and by that troll-stop.py sees it too, and no older yes clears it.
+is renamed (.saved): it can be a press that only this program knows of, and troll-stop.py takes it away when it has seen it. If it is still
+there when a mark is gone, STOP was cleared over that press. Then it gets its name back, and is a new STOP.
 
 The rule is the one of troll-stop.py: only a pair of marks that was there before it was settled on the drive, and is still there, counts
 as saved. When STOP is off everything about it is forgotten, and its helper is ended. They also end with this process.
@@ -212,6 +213,11 @@ class Guard:
     def turn(self, fresh):
         """fresh: the drive has just answered. Only then does a mark there count, because STOP may have been cleared since."""
         self.ended()
+        if fresh and NO in self.seen[:2]:
+            try:
+                os.rename(self.keys + ".saved", self.keys)
+            except OSError:
+                pass
         self.marks = tuple(map(safe.which, self.memory))
         if {*self.marks, *self.seen} == {NO}:
             self.quiet, self.safe, self.since, self.deadline, self.about = False, None, None, 0, (NO, NO)

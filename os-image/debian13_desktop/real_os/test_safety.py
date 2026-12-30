@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+import select
 import signal
 import socket
 import shutil
@@ -644,6 +645,18 @@ class CoreTellsStop(StopFolder):
             self.native.settle(self.dir / "gone/STOP", True)
 
 
+class ThreeMinutes(StopFolder):
+    def test_they_go_on_while_the_pc_sleeps(self):
+        """The yes is over then, in the STOP service and in the Safety service."""
+        self.stop = stop.Stop(self.pc, self.own, self.cores, self.pend, keyed=self.dir / "keys-STOP", core_now=self.dir / "now")
+        self.stop.press("keys"); self.assertTrue(self.whole()); self.assertTrue(self.stop.permit(self.stop.id, "s1", None, "r"))
+        real = time.clock_gettime
+        with mock.patch.object(time, "clock_gettime", lambda which: real(which) + (stop.CLEAR_SECONDS + 1) * (which == time.CLOCK_BOOTTIME)):
+            self.assertFalse(self.stop.use("r"))
+        with mock.patch.object(time, "clock_gettime", side_effect=[0.0, 181.0]), mock.patch.object(select, "select", side_effect=AssertionError("it goes on")):
+            safe.part("troll-safety").hold(mock.Mock(), None, None)
+
+
 class OwnersYes(StopFolder):
     """Trollie's window, the Safety service and the STOP service together, over real sockets. Only the password window is replaced."""
     def setUp(self):
@@ -803,8 +816,8 @@ class OwnersYes(StopFolder):
                 confirm(locked)
                 def pressed():
                     self.stop.keyed.touch(); refused(sent[-1]); self.stop.keyed.unlink(); return True
+                self.assertEqual(self.stop.state()["stopped"], not off)
                 confirm(pressed); self.answer = False; sent.clear(); confirm(lambda: True); self.assertEqual(sent, [], "without the password the core is not asked"); self.answer = True
-        self.assertFalse(self.stop.state()["stopped"])
 
     def test_the_safe_screen_says_how(self):
         with self.assertRaisesRegex(self.kiosk.IntentError, "log in as usual"), self.kiosk.NativeIntent._owners_yes("", self.paths[0], str(self.dir / "closed")):
@@ -1309,6 +1322,100 @@ it.safe.which = lambda p: which(p) if os.getpid() == main or "/var/" not in p or
                     m.unlink(missing_ok=True)
                 turn(True)
 
+    def test_a_press_that_stop_was_cleared_over_is_a_new_stop_without_the_service_too(self):
+        it, guard, begun, turn = self.by_hand(); own, core, _, _, keyed = self.marks(); saved = Path(f"{keyed}.saved")
+        own.touch(); core.touch(); saved.touch(); turn(True); self.assertFalse(keyed.exists(), "STOP is on, and that is for troll-stop.py to look after")
+        core.unlink(); own.unlink(); turn(); self.assertFalse(keyed.exists(), "only what the drive says now counts")
+        turn(True); self.assertTrue(keyed.exists() and not saved.exists()); self.assertIn("write", begun)
+        self.assertRegex((UNITS / "troll-stop.service").read_text(), r"\nReadWritePaths=.* -/run/troll-stop-keys\n", "or it cannot take the mark away")
+
+    def test_a_press_at_any_moment_of_a_clear_wins(self):
+        """Every line of both ways to clear, one after the other. The keys are pressed right there and the STOP service loses the word. The guard
+        looks at the drive there or later, and does its part there or later, or the STOP service dies there or later and begins again. In the
+        end it is STOP, nothing runs, and nothing was started if the press came before STOP was off."""
+        it, guard, begun, turn = self.by_hand(); own, core, pending, now, keyed = self.marks(); saved = Path(f"{keyed}.saved"); left = Path(f"{core}.left")
+        class Dies(BaseException):
+            pass
+        class Pc(FakePc):
+            def start_ai(pc):
+                pc.did.append("start_ai"); pc.alive = not any(m.exists() for m in (own, core, keyed))       # as the slice does
+        def look():
+            guard.before = tuple(map(safe.which, guard.memory)); guard.seen = tuple(it.MARK.iter_unpack(guard.on_the_drive()))
+        def run(how, at):
+            """at: {line: what happens before it}. Returns how many lines it has, and what went wrong."""
+            for m in (*self.marks(), saved, left):
+                m.unlink(missing_ok=True)
+            turn(True); pc = Pc(core); clock = [1000.0]; new = lambda: stop.Stop(pc, own, core, pending, clock=lambda: clock[0], keyed=keyed, core_now=now)
+            service = new(); service.press("keys"); [service.tick() for _ in range(3)]
+            for _ in range(3):
+                turn(True, write=0); look()
+            self.assertTrue(service.state()["complete"] and guard.safe == service.pair()); service.since -= safe.CORE_BACK; pc.did.clear()
+            if how == "with the core":
+                self.assertTrue(service.permit(service.id, "s1", None, "r"))
+            n, early, code = [0], [None], stop.Stop.tick.__code__.co_filename
+            def line():
+                for what in at.get(n[0], ()):
+                    if what == "press":
+                        early[0] = own.exists(); keyed.touch()
+                    elif what == "look":
+                        look()
+                    elif what == "turn":
+                        guard.turn(True)
+                    else:
+                        n[0] += 1; raise Dies()
+                n[0] += 1
+            def trace(frame, event, arg):
+                if frame.f_code.co_filename != code:
+                    return None
+                if event == "line":
+                    line()
+                return trace
+            before = sys.gettrace(); sys.settrace(trace)
+            try:
+                if how == "with the core":
+                    if service.use("r"):
+                        line(); core.unlink()
+                    line(); service.tick()
+                else:
+                    service.free(service.id, "s1")
+                line()
+            except Dies:
+                sys.settrace(None); service = new()
+            finally:
+                sys.settrace(before)
+            lines = n[0]
+            for k in sorted(k for k in at if k >= lines):                    # what was to come after it died
+                n[0] = k
+                try:
+                    line()
+                except Dies:
+                    service = new()
+            for _ in range(3):
+                service.tick(); turn(True); look(); turn(True, write=0); clock[0] += 10
+            [service.tick() for _ in range(2)]
+            if not any("press" in w for w in at.values()):
+                return lines, None if (own.exists(), pc.alive, keyed.exists() or saved.exists()) == (False, True, False) else "it was not cleared"
+            wrong = [w for w, bad in (("STOP is off", not (own.exists() and core.exists())), ("something runs", pc.alive), ("it was started", early[0] and "start_ai" in pc.did),
+                                      ("the press is never done with", not service.state()["complete"])) if bad]
+            return lines, ", ".join(wrong) or None
+        def plan(*steps):
+            at = {}
+            for k, what in steps:
+                at.setdefault(k, []).append(what)
+            return at
+        for how in ("with the core", "without the core"):
+            n, wrong = run(how, {}); self.assertIsNone(wrong, how); self.assertGreater(n, 30); bad, runs = [], 0
+            for i in range(n):
+                for j in range(i, n + 1):
+                    for steps in (((i, "press"), (j, "look"), (j, "turn")), ((i, "press"), (i, "look"), (j, "turn")), ((i, "press"), (i, "look"), (i, "turn"), (j, "dies")),
+                                  ((i, "press"), (j, "dies")), ((i, "dies"), (n + 1, "press"), (n + 1, "look"), (n + 2, "turn")) if j == i else ()):
+                        if steps:
+                            runs += 1; wrong = run(how, plan(*steps))[1]
+                            if wrong:
+                                bad.append((wrong, steps))
+            with self.subTest(how):
+                self.assertEqual((len(bad), bad[:3]), (0, []), f"of {runs}")
+
     def test_it_goes_on_when_no_helper_can_be_begun(self):
         own, _, _, _, keyed = self.marks(); keyed.touch()
         p = self.begin("""fork, end = os.fork, time.monotonic() + 4
@@ -1350,7 +1457,7 @@ os.fork = no""")
         a, b = self.begin(), self.begin()
         self.assertTrue(self.until(lambda: own.exists() and core.exists() and not keyed.exists()))
         self.assertTrue(self.until(lambda: self.job.poll() is not None))
-        core.unlink(); own.unlink(); time.sleep(2.5)                        # cleared
+        Path(f"{keyed}.saved").unlink(); core.unlink(); own.unlink(); time.sleep(2.5)     # cleared, and troll-stop.py had seen the press
         self.assertEqual([m.exists() for m in self.marks()], [False] * 5); self.assertEqual((a.poll(), b.poll()), (None, None))
         self.assertTrue(self.another_job_lives(), "after STOP was cleared nothing is ended")
         self.assertIn("\nKillMode=process\n", (UNITS / "troll-stop-fallback.service").read_text(), "a writer that hangs holds up no new start")
@@ -1370,7 +1477,7 @@ os.fork = no""")
                 self.assertTrue(self.until(own.exists), "it would not survive a power cut")
                 self.assertTrue(self.until(lambda: not keyed.exists() and not now.exists(), 40))
                 self.assertEqual(core.exists(), mark in (core, now, keyed), "the core's mark is made only for a mark in memory: it may be clearing just now")
-                for m in (now, core, pending, own):
+                for m in (Path(f"{keyed}.saved"), now, core, pending, own):         # troll-stop.py has seen the press before it is cleared
                     m.unlink(missing_ok=True)
                 time.sleep(1.5)
                 self.assertFalse(own.exists() or core.exists(), "it never puts a STOP back that was cleared")

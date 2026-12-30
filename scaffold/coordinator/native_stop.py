@@ -13,6 +13,7 @@ from pathlib import Path
 import stat
 import sys
 import threading
+import time
 
 
 class StaleStop(Exception):
@@ -39,18 +40,27 @@ def stamp(path: Path | None) -> str | None:
 
 
 @contextmanager
-def _guard(path):
+def _guard(path, patience=0.0):
+    """patience: how long to wait for whoever makes or takes away a mark right now. It takes them one rename."""
     if path is None:
         yield
         return
     fd = os.open(path.with_name("STOP.guard"), os.O_WRONLY | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
     try:
-        if os.name == "posix":
-            import fcntl
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        else:  # Disposable Windows test roots only. marker_for() never enables a Windows production path.
-            import msvcrt
-            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        end = time.monotonic() + patience
+        while True:
+            try:
+                if os.name == "posix":
+                    import fcntl
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                else:  # Disposable Windows test roots only. marker_for() never enables a Windows production path.
+                    import msvcrt
+                    msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                break
+            except OSError:
+                if time.monotonic() >= end:
+                    raise
+                time.sleep(0.001)
         yield
     finally:
         os.close(fd)
@@ -110,7 +120,6 @@ def _ask(path: str, word: bytes, patience: float) -> dict:
     """One word to the STOP service, and its answer. OSError or ValueError: there was none."""
     import json
     import socket
-    import time
     end, raw = time.monotonic() + patience, b""
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as line:
         line.settimeout(patience)
@@ -127,8 +136,9 @@ def _ask(path: str, word: bytes, patience: float) -> dict:
 
 def has_yes(review: dict) -> None:
     """On Troll OS a STOP of this program ends only with the owner's password, also when STOP is off for everything else. The STOP
-    service holds that yes (troll-stop.py). It is for this very review and works once. OSError: there is none. The sealed image has
-    no such service, and there the review in its own window is enough."""
+    service holds that yes (troll-stop.py). It is for this very review and works once. OSError: there is none. It is asked while the
+    database is locked for the release, so not for long. That service never waits for this program. The sealed image has no such
+    service, and there the review in its own window is enough."""
     path = os.environ.get("HEXGENIE_STOP_SERVICE")
     if not path:
         return
@@ -136,7 +146,7 @@ def has_yes(review: dict) -> None:
     import json
     name = hashlib.sha256(json.dumps(review, sort_keys=True).encode()).hexdigest()[:32]       # as in kiosk_intent.py
     try:
-        yes = _ask(path, b"use " + name.encode(), 10).get("ok") is True
+        yes = _ask(path, b"use " + name.encode(), 2).get("ok") is True
     except (ValueError, AttributeError):
         yes = False
     if not yes:
@@ -211,16 +221,22 @@ def restore(path):
         os.fsync(fd)
     finally:
         os.close(fd)
+    sync(path.parent)
+
+
+def sync(folder):
+    """The names in it are on the drive."""
     if os.name == "posix":
-        fd = os.open(path.parent, os.O_RDONLY)
+        fd = os.open(folder, os.O_RDONLY)
         try:
             os.fsync(fd)
         finally:
             os.close(fd)
 
 
-def release(path, review, membrane, safe_mode, check_epoch):
-    """Retire one reviewed marker and latch. Never hold a motion/profile lock for I/O."""
+def release(path, review, membrane, safe_mode, check_epoch, last=lambda: None):
+    """Retire one reviewed marker and latch. Never hold a motion/profile lock for I/O. last: what else has to be gone. If it fails, STOP is
+    latched again."""
     before = membrane.control_state()
     expected = review["hardware_stamp"]
     generation = review["control_generation"]
@@ -234,6 +250,7 @@ def release(path, review, membrane, safe_mode, check_epoch):
         if read_generation != generation:
             raise StaleStop()
         check_epoch()
+        has_yes(review)
         retired = retire(path, expected)
         check_epoch()
         validated = True
@@ -248,6 +265,7 @@ def release(path, review, membrane, safe_mode, check_epoch):
         check_epoch()
         if membrane.control_state()["stop_latched"] or stamp(path) is not None:
             raise StaleStop()
+        last()
         return cs, safety
     except BaseException:
         try:
