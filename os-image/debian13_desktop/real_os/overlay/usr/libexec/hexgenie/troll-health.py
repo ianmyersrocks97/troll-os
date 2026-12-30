@@ -93,39 +93,23 @@ GRAPHICAL = ("x11", "wayland")
 GRACE = 30          # seconds a screen gets to draw again after the monitor or the console came back
 
 
-def covered():
-    """The program behind a text console, or None. Somebody switched to that console, and a login screen, desktop or safe screen
-    that lasts is alive behind it. It cannot be judged from there. With nothing alive behind it, a text console in front means that nothing draws."""
+def on_console():
+    """Somebody switched to a text console (Ctrl+Alt+F3 or higher), logged in there or not. The login screen ends itself a moment later
+    (GDM), so what still runs behind it says nothing. Only a person gets there: the start and the login screen use console 1, the first
+    desktop 2, and there a text console may just as well mean that nothing draws. So 1 and 2 do not count."""
     try:
-        row = safe.seat()
-        if row.get("Active") == "yes" and row.get("Type") in GRAPHICAL:
-            return None
-        lasts = lambda name, owner: next((p for p in out("pgrep", "-x", "-U", str(owner), name).split() if started(int(p)) >= 10), None)
-        front = open("/sys/class/tty/tty0/active").read().strip().replace("tty", "vt")
-        servers = holding("Xorg", "/dev/fb0")
-        if any(front in words(x, "cmdline") for x in servers):
-            return None
-        for x in servers:                # the safe screen is no session of logind
-            if pid := lasts("sway", os.stat(f"/proc/{x}").st_uid):
-                return pid
-        for name in [r.split()[0] for r in safe.run("loginctl", "list-sessions", "--no-legend", timeout=10)[1].splitlines() if r.split()]:
-            text = safe.run("loginctl", "show-session", name, "-p", "User", "-p", "Type", "-p", "Seat", "-p", "State", timeout=10)[1]
-            row = dict(r.split("=", 1) for r in text.splitlines() if "=" in r)
-            if row.get("Type") in GRAPHICAL and row.get("Seat") == "seat0" and row.get("State") == "online" and (pid := lasts("gnome-shell", row["User"])):
-                return pid
-    except Exception:                    # something ended while we looked
-        pass
-    return None
+        front = open("/sys/class/tty/tty0/active").read().strip()
+        return int(front[3:]) >= 3 and safe.seat().get("Type") not in GRAPHICAL and safe.run("systemctl", "is-active", f"getty@{front}.service", f"autovt@{front}.service", timeout=10)[0] == 0
+    except Exception:                    # not known
+        return False
 
 
 def picture(shown, seconds):
     """yes: it was seen once, and that stays so for this start. no: it was not, although it could have been seen all the time at the
     end. unknown: no monitor was connected or a text console was in front, at the end or just before it, so nobody can tell."""
-    hidden, behind = [float("-inf")], set()
+    hidden = [float("-inf")]
     def look_first():
-        if pid := covered():
-            behind.add(pid)              # the login screen and then the desktop. A third one means that they fail and start again
-        if connected() is False or pid and len(behind) <= 2:
+        if connected() is False or on_console():
             hidden[0] = time.monotonic()
     def look():
         look_first()

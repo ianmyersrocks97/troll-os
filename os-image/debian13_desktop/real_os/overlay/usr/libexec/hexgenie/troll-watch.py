@@ -120,8 +120,8 @@ class Desktop:
         if safe.run("systemctl", "is-active", "display-manager.service", timeout=10)[1] == "inactive":
             return IDLE                      # the safe screen, or a start without a desktop
         uid, row = self.front()
-        if row.get("Type") == "tty":
-            return IDLE                      # someone works on a text console
+        if row.get("Type") == "tty" or self.health.on_console():
+            return IDLE                      # someone works on a text console, or is about to log in there
         if not self.health.shell_drawing():
             return "gone"
         if uid is None:

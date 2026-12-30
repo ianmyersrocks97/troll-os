@@ -1829,10 +1829,10 @@ class Watching(Folder):
         self.looks(w, 1)
         self.assertIn("ValueError", w.parts[0].state)
 
-    def desktop(self, drawing=True, row=None, answers=0, said=None, dm="active", obs=False):
+    def desktop(self, drawing=True, row=None, answers=0, said=None, dm="active", obs=False, console=False):
         me = os.getuid()
         front = lambda: (me if row is None else None, row or {"Class": "user", "Type": "wayland"})
-        d = watch.Desktop(mock.Mock(shell_drawing=lambda: drawing), lambda: obs, front, lambda kind, about: self.facts.append(kind))
+        d = watch.Desktop(mock.Mock(shell_drawing=lambda: drawing, on_console=lambda: console), lambda: obs, front, lambda kind, about: self.facts.append(kind))
         with mock.patch.object(safe, "run", lambda *a, **k: (0, dm)), mock.patch.object(watch, "as_person", lambda *a, **k: (answers, "")), \
                 mock.patch.object(safe, "desktop", lambda uid: said or {}):
             return d, d.check()
@@ -1846,6 +1846,8 @@ class Watching(Folder):
         self.assertEqual(self.desktop(dm="inactive")[1], watch.IDLE)
         self.assertEqual(self.desktop(dm="failed", drawing=False)[1], "gone")
         self.assertEqual(self.desktop(row={"Type": "tty"}, drawing=False)[1], watch.IDLE)
+        self.assertEqual(self.desktop(row={"LockedHint": ""}, drawing=False)[1], "gone")
+        self.assertEqual(self.desktop(row={"LockedHint": ""}, drawing=False, console=True)[1], watch.IDLE, "a text console, not logged in yet: the login screen ended itself")
         self.assertEqual(self.desktop(row={"Class": "greeter"})[1], "ok")
 
     def test_obs_is_never_ended_for_a_picture(self):
@@ -1924,9 +1926,10 @@ class Picture(Folder):
                   mock.patch.object(h.safe, "seat", lambda: self.seat),
                   mock.patch.object(h, "open", lambda p, *a, **k: io.StringIO(self.vt + "\n") if p == "/sys/class/tty/tty0/active" else open(p, *a, **k), create=True)):
             p.start(); self.addCleanup(p.stop)
-        self.sessions = {}
+        self.getty = None                # the console where one waits for a login
         def run(*a, **k):
-            return 0, "".join(f"{n} x\n" for n in self.sessions) if a[1] == "list-sessions" else "\n".join(f"{k}={v}" for k, v in self.sessions[a[2]].items())
+            self.assertEqual(a[:2], ("systemctl", "is-active"))
+            return (0, "active") if f"getty@{self.getty}.service" in a else (3, "inactive")
         p = mock.patch.object(h.safe, "run", run); p.start(); self.addCleanup(p.stop)
         self.age, self.seat = 99, {"Type": "x11", "Active": "yes", "User": str(os.getuid())}
 
@@ -2024,50 +2027,15 @@ class Picture(Folder):
                 return self.h.picture(lambda: False, 120)
         self.assertEqual([seen(g) for g in ((), (0, 2, 4), (90,), (100,), (118,), (120,))], ["no", "no", "no", "unknown", "unknown", "unknown"])
 
-    def test_a_text_console_in_front_of_a_living_screen_proves_nothing(self):
-        """29 Dec 2026, Codex: Ctrl+Alt+F3 before the first look, and a healthy PC was put on the basic screen."""
-        h, me = self.h, str(os.getuid())
-        self.status, self.vt = {"card1": True}, "tty3"
-        behind = {"c1": {"User": me, "Type": "wayland", "Seat": "seat0", "State": "online"}}
-        ask = lambda: h.picture(h.shell_shown, 0)
-        for seat in ({}, {"Type": "tty", "Active": "yes", "User": "1"}, {"Type": "tty", "Active": "yes", "User": me}):
-            with self.subTest(seat), mock.patch.object(self, "seat", seat):
-                self.sessions = behind
-                self.assertEqual(ask(), "no", "a session with no desktop in it")
-                desktop = self.runs("gnome-shell", holding=self.card)
-                self.assertEqual(ask(), "unknown")
-                with mock.patch.object(self, "age", 9):
-                    self.assertEqual(ask(), "no", "it fails and starts again")
-                for bad in ({"Type": "tty"}, {"State": "closing"}, {"Seat": ""}):
-                    self.sessions = {"c1": {**behind["c1"], **bad}}
-                    self.assertEqual(ask(), "no", bad)
-                desktop.kill(); desktop.wait()
-        self.sessions = {**behind, "2": {**behind["c1"], "State": "active"}}
-        self.runs("gnome-shell")
-        self.assertEqual(ask(), "no", "a desktop is in front and does not draw, whatever is behind it")
-
-    def test_what_fails_again_and_again_behind_a_text_console_is_broken(self):
-        """29 Dec 2026, Codex: each new one lasted 12 seconds, and that kept a broken version on trial for ever."""
-        now = [0]
-        def seen(pid, wait):
-            now[0] = 0
-            with mock.patch.multiple(self.h, connected=lambda *a: True, covered=pid), mock.patch.object(self.h.time, "monotonic", lambda: now[0]), \
-                 mock.patch.object(self.h.time, "sleep", lambda s: now.__setitem__(0, now[0] + s)):
-                return self.h.picture(lambda: False, wait)
-        for wait in (120, 240, 600):
-            self.assertEqual(seen(lambda: str(now[0] // 14) if now[0] % 14 in (10, 11) else None, wait), "no", wait)
-            self.assertEqual(seen(lambda: "7", wait), "unknown", wait)
-            self.assertEqual(seen(lambda: "7" if now[0] < 40 else "8", wait), "unknown", "the login screen, then the desktop")
-
-    def test_a_text_console_in_front_of_the_safe_screen(self):
-        self.vt, self.seat, self.window = "tty7", {}, False
+    def test_a_text_console_that_somebody_opened_proves_nothing(self):
+        """30 Dec 2026, virtual PC: Ctrl+Alt+F3 before the first look. The login screen ended itself, and a healthy PC went to the basic screen."""
         ask = lambda: self.h.picture(lambda: False, 0)
-        self.x("vt7", "/run/troll-screen/key")
-        with mock.patch.object(self, "vt", "tty1"):
-            self.assertEqual(ask(), "no", "only an X server")
-            self.runs("sway")
-            self.assertEqual(ask(), "unknown")
-        self.assertEqual(ask(), "no", "it is in front and shows nothing")
+        self.status, self.getty = {"card1": True}, "tty3"
+        text = {"Type": "tty", "Active": "yes", "User": "1"}
+        for vt, getty, seat, want in (("tty3", "tty3", {}, "unknown"), ("tty3", "tty3", text, "unknown"), ("tty6", "tty6", {}, "unknown"),
+                                      ("tty1", "tty1", {}, "no"), ("tty2", "tty2", {}, "no"), ("tty3", "tty6", {}, "no"), ("tty3", "tty3", self.seat, "no"), ("", "", {}, "no")):
+            with self.subTest((vt, getty, seat)), mock.patch.multiple(self, vt=vt, getty=getty, seat=seat):
+                self.assertEqual(ask(), want)
 
     def test_a_descriptor_that_closes_does_not_hide_the_next_one(self):
         server = self.x()
