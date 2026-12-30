@@ -331,6 +331,291 @@ def stop_e():
     R["and_is_whole_at_the_end"] = until(lambda: safe.ask_stop("state").get("complete") is True and marks() == [True, True], 120)
 
 
+# ---- STOP on a PC that is busy --------------------------------------------------------------------------------------
+SIGNS = {"own": safe.LATCH, "core": safe.CORE_LATCH, "pending": safe.CORE_PENDING, "core_now": getattr(safe, "CORE_NOW", None), "keys_now": getattr(safe, "KEYS_NOW", None)}
+PROBES = {"hx_open": ("do_sys_openat2 name=+0($arg2):ustring flags=+0($arg3):x64", '(name ~ "*STOP*" || name ~ "*stop_pending*") && flags & 0x40'),
+          "hx_move": ("do_renameat2 from=+0(+0($arg2)):string name=+0(+0($arg4)):string", 'name ~ "*STOP*" || name ~ "*stop_pending*" || from ~ "*STOP*"'),
+          "hx_gone": ("do_unlinkat name=+0(+0($arg2)):string", 'name ~ "*STOP*" || name ~ "*stop_pending*"')}
+
+
+class Watched:
+    """Which signs of STOP come and go, and which program made or took each one: from the kernel, in a trace buffer of its own."""
+
+    def __init__(self):
+        self.began, self.rows, self.over = time.monotonic(), [], threading.Event()
+        self.at = TRACE / "instances/hx-stop"
+        self.at.mkdir(exist_ok=True); (self.at / "trace_clock").write_text("mono")
+        for name, (what, only) in PROBES.items():
+            if not (TRACE / "events/kprobes" / name).exists():
+                with open(TRACE / "kprobe_events", "a") as f:
+                    f.write(f"p:{name} {what}\n")
+            (self.at / "events/kprobes" / name / "filter").write_text(only)
+            (self.at / "events/kprobes" / name / "enable").write_text("1")
+        threading.Thread(target=self.look, daemon=True).start()
+
+    def look(self):
+        was = None
+        while not self.over.is_set():
+            now = sorted(k for k, p in SIGNS.items() if p and os.path.lexists(p))
+            if now != was:
+                self.rows.append([round(time.monotonic() - self.began, 2), now]); was = now
+            time.sleep(0.05)
+
+    def writers(self):
+        return writers((self.at / "trace").read_text().splitlines(), self.began)
+
+    def since(self, moment):
+        """Every sign that was there at any time after that moment."""
+        rows = [[t, now] for t, now in self.rows if t >= moment - self.began]
+        before = [now for t, now in self.rows if t < moment - self.began][-1:]
+        return sorted({k for now in before + [now for _, now in rows] for k in now})
+
+
+def writers(rows, began):
+    """[seconds, what, the program, the file] from the kernel's lines."""
+    out = []
+    for row in rows:
+        m = re.match(r"\s*(.+)-(\d+)\s+\[\d+\]\s+\S+\s+(\d+\.\d+): hx_(\w+): ", row)
+        if m:
+            out.append([round(float(m[3]) - began, 2), {"open": "made", "move": "renamed", "gone": "removed"}[m[4]], m[1].strip(), (re.findall(r' name="([^"]*)"', row) or ["?"])[0]])
+    return out
+
+
+def awake():
+    """A key now and then: the desktop locks itself after a quarter of an hour, and a locked one refuses the owner."""
+    def tap():
+        while True:
+            serial("HX_TROLL_KEY:shift"); time.sleep(240)
+    threading.Thread(target=tap, daemon=True).start()
+
+
+def look(name):
+    serial("HX_TROLL_SHOT:" + name)
+
+
+def pressure():
+    return {"io": Path("/proc/pressure/io").read_text().splitlines()[0], "load": Path("/proc/loadavg").read_text().split()[:3]}
+
+
+def answers_in(work):
+    """[what came back, after how many seconds]"""
+    begin = time.monotonic()
+    try:
+        got = work()
+    except Exception as exc:
+        got = {"broken": repr(exc)[:300]}
+    return [got, round(time.monotonic() - begin, 1)]
+
+
+def healthy():
+    return safe.core("GET", "/api/health")[1].get("ok") is True
+
+
+def pressed_and_down(pid):
+    serial("HX_TROLL_KEY:meta_l+esc")
+    return until(lambda: marks() == [True, True] and not os.path.exists(f"/proc/{pid}"), 90)
+
+
+def fresh_job(name):
+    ok = job(name) == 0 and until(lambda: active(name), 30)
+    return pid_of(name) if ok else 0
+
+
+def stop_load():
+    """STOP and its end while the drive is as busy as it can be. A slow core, a core that is away, and a locked screen."""
+    ready(); awake()
+    locked = lambda: safe.seat().get("LockedHint")
+    core_unit, row = "hexgenie-coordinator.service", {}
+    R["spare_copy_writes"] = copying()
+    writes = "for n in 1 2 3 4; do (while :; do dd if=/dev/urandom of=/var/tmp/hx-load.$n bs=1M count=200 conv=fsync 2>/dev/null; done) & done; wait"
+    R["load_runs"] = safe.run("systemd-run", "--unit", "hx-load", "--collect", "sh", "-c", writes)[0] == 0
+    R["job_started"] = job() == 0 and until(lambda: active("hx-ai-job"), 30)
+    time.sleep(30)
+    R["pressure"], R["lock_before"] = pressure(), locked()
+    seen = Watched()
+    # 1. The key, and the screen while the core is away.
+    first, away = pid_of(core_unit), time.monotonic()
+    step("timed", timed_stop)
+    look("stop-pressed")
+    R["clear_at_once"] = answers_in(lambda: door(do="clear-stop")) if safe.ask_stop("state").get("complete") is not True else "it was complete already"
+    R["clear_without_the_core"] = answers_in(lambda: tp.ask_trollie("clear stop", how="esc")) if not step("core_up_already", healthy) is True else "the core was back already"
+    look("core-away")
+    R["core_new"] = until(lambda: pid_of(core_unit) not in (0, first) and healthy(), 600)
+    R["core_away_seconds"] = round(time.monotonic() - away, 1)
+    look("core-back")
+    R["whole_before_clear"] = until(lambda: safe.ask_stop("state").get("complete") is True, 120)
+    # 2. Cleared by a core that gets a tenth of one processor. Then three minutes in which nothing may bring STOP back.
+    sh(f"systemctl set-property --runtime {core_unit} CPUQuota=10%")
+    R["health_when_slow"], R["lock_at_clear"] = answers_in(healthy), locked()
+    R["clear_slow_core"] = answers_in(lambda: tp.ask_trollie("clear stop"))
+    R["cleared"] = until(lambda: not seen.rows[-1][1], 200)
+    sh(f"systemctl set-property --runtime {core_unit} CPUQuota=")
+    quiet, pid = time.monotonic() + 2, fresh_job("hx-ai-two")
+    time.sleep(200)
+    R["came_back_in_three_minutes"], R["job_two_lives"] = seen.since(quiet), pid > 0 and os.path.exists(f"/proc/{pid}")
+    look("after-three-minutes")
+    # 3. The core does not come back: the owner ends STOP without it. When it is back it still holds its own STOP, until that is cleared too.
+    R["pressed_again"] = pressed_and_down(pid)
+    sh(f"systemctl stop {core_unit}", 120)
+    R["whole_without_a_core"] = until(lambda: safe.ask_stop("state").get("complete") is True, 120)
+    def alone():
+        typed = {}
+        t = threading.Thread(target=lambda: typed.update(window=tp.password(asks="Clear STOP")), daemon=True); t.start()
+        got = door(do="clear-stop-alone"); t.join(120)
+        return {**got, **typed}
+    R["clear_alone"] = answers_in(alone)
+    R["alone_marks"] = marks()
+    sh(f"systemctl start {core_unit}", 180)
+    R["core_back_again"] = until(healthy, 600)
+    R["core_begins"] = step("core_begins_with", lambda: {"signs": seen.rows[-1][1], "door": {k: v for k, v in door(do="state").items() if k.startswith("stop")}})
+    look("core-back-after-alone")
+    R["clear_its_own"] = answers_in(lambda: tp.ask_trollie("clear stop"))
+    pid = fresh_job("hx-ai-three")
+    R["works_after_alone"] = pid > 0 and until(lambda: not seen.rows[-1][1], 60)
+    # 4. The same key on a locked screen. It counts, but nobody can clear it there.
+    sh(f"loginctl lock-session {safe.seat().get('Id')}")
+    R["locked"] = until(lambda: locked() == "yes", 30)
+    time.sleep(5)
+    R["locked_stop_works"] = pressed_and_down(pid)
+    look("stop-while-locked")
+    until(healthy, 600)
+    R["clear_while_locked"] = answers_in(lambda: door(do="clear-stop"))
+    R["locked_marks"], R["still_locked"] = marks(), locked()
+    sh(f"loginctl unlock-session {safe.seat().get('Id')}")
+    R["unlocked"] = until(lambda: locked() == "no", 30)
+    until(lambda: safe.ask_stop("state").get("complete") is True, 120)
+    time.sleep(5)
+    R["clear_after_unlock"] = answers_in(lambda: tp.ask_trollie("clear stop"))
+    R["cleared_after_unlock"] = until(lambda: not seen.rows[-1][1], 200)
+    look("unlocked-and-cleared")
+    R["pressure_at_the_end"], R["load_still_runs"] = pressure(), active("hx-load")
+    seen.over.set()
+    R["signs"], R["writers"] = seen.rows[-80:], step("who", seen.writers)[-120:]
+    sh("systemctl stop hx-load; rm -f /var/tmp/hx-load.*", 120)
+
+
+# ---- HIVE looks at failures by itself -------------------------------------------------------------------------------
+HIVE = """
+import json, sys, time
+sys.path.insert(0, "/usr/libexec/hexgenie")
+from kiosk_intent import NativeIntent
+n = NativeIntent(); n.status()
+at = "/api/self-tune/hive"
+def look(): return n._exchange(at)
+def act(verb):
+    epoch = n.status(live_epoch=True)
+    return n._exchange(at + "/" + verb, {"profile_generation": n._generation, "stop_generation": epoch})
+def broken():
+    plan = n._exchange("/api/comp/intent/compose", {"text": "Resize this photo to 40 by 32", "input_files": [{"name": "broken.png", "b64": "bm90IGFuIGltYWdl"}]})
+    got = n._exchange("/api/comp/intent/confirm", {"proposal_id": plan["t2_proposal"]["id"], "plan_sha256": plan["plan_sha256"], "input_modality": "keyboard"})
+    begin = time.monotonic()
+    while (task := n._exchange("/api/comp/intent/jobs/" + got["task_id"])["task"])["state"] in ("queued", "running") and time.monotonic() - begin < 120:
+        time.sleep(0.5)
+    return {"model_calls": plan["model_calls"], "state": task["state"], "seconds": round(time.monotonic() - begin, 1)}
+def reviewing():
+    end = time.monotonic() + 200
+    while time.monotonic() < end:
+        row = look()
+        if row["running"] or not row["pending"] and row["last_run"] != sys.argv[2]:
+            return row
+        time.sleep(0.02)
+    return row
+word = sys.argv[1]
+print(json.dumps({"look": look, "broken": broken, "reviewing": reviewing}.get(word, lambda: act(word))()))
+"""
+
+
+def hive(word="look", *more, t=300):
+    p = subprocess.run([*tp.AS, "python3", "-Bc", HIVE, word, *more], capture_output=True, text=True, timeout=t)
+    return json.loads(p.stdout) if p.returncode == 0 else {"error": p.stderr[-500:]}
+
+
+def core_tree():
+    """Every program inside the core's service and in the AI slice, by its command line."""
+    out = []
+    for group in ("/sys/fs/cgroup/system.slice/hexgenie-coordinator.service", "/sys/fs/cgroup/troll.slice/troll-ai.slice"):
+        for f in Path(group).rglob("cgroup.procs"):
+            out += [Path(f"/proc/{p}/cmdline").read_bytes().replace(b"\0", b" ").decode("utf8", "replace")[:160].strip() for p in f.read_text().split() if os.path.exists(f"/proc/{p}")]
+    return sorted(set(out))
+
+
+def hive_reviews():
+    ready(); awake()
+    unit, scratch = "hexgenie-coordinator.service", Path("/run/hexgenie/hive-review")
+    st = scratch.stat()
+    R["scratch"] = {"mode": oct(st.st_mode & 0o7777), "owner": st.st_uid == os.stat("/var/lib/hexgenie").st_uid, "empty": not list(scratch.iterdir())}
+    R["group"] = Path(f"/proc/{pid_of(unit)}/cgroup").read_text().strip()
+    R["at_first"], R["before"] = step("first_look", hive), core_tree()
+    R["on"] = hive("enable")
+    R["failed"] = [hive("broken"), hive("broken")]
+    R["waiting"] = hive()
+    programs = set()
+    def note():
+        while "reviewed" not in R:
+            programs.update(core_tree()); time.sleep(0.2)
+    threading.Thread(target=note, daemon=True).start()
+    until(lambda: hive().get("processed") == 2, 400)
+    R["reviewed"] = hive()
+    time.sleep(150)                                                # two more quiet beats
+    R["same_later"] = hive()
+    R["new_programs"] = sorted(programs - set(R["before"]))
+    # Her page, by keyboard.
+    serial("HX_TROLL_KEY:meta_l+spc"); tp.until(tp.front("troll-home.desktop", "Ask Trollie"), 40); time.sleep(3)
+    serial("HX_TROLL_KEY:h i v e ret"); time.sleep(8); look("hive-page"); time.sleep(4)
+    serial("HX_TROLL_KEY:esc"); time.sleep(3)
+    # STOP in the middle of one. The core gets little time, so there is a middle.
+    sh(f"systemctl set-property --runtime {unit} CPUQuota=15%")
+    R["asked_for_another"] = hive("run")
+    caught = hive("reviewing", R["same_later"].get("last_run", ""))
+    R["caught_in_the_middle"], pid = caught.get("running") is True, pid_of(unit)
+    R["stop"] = safe.ask_stop("stop")
+    R["down"] = until(lambda: marks() == [True, True] and not os.path.exists(f"/proc/{pid}"), 60)
+    sh(f"systemctl set-property --runtime {unit} CPUQuota=")
+    until(healthy, 600); time.sleep(130)
+    R["under_stop"] = {"scratch": [p.name for p in scratch.iterdir()], "row": stored()}
+    until(lambda: safe.ask_stop("state").get("complete") is True, 60)
+    R["clear"] = tp.ask_trollie("clear stop")
+    was = R["same_later"].get("last_run")
+    until(lambda: (r := hive()).get("last_run") not in (None, was) and not r.get("pending"), 400)
+    R["after_stop"] = hive()
+    # The same with a core that just dies.
+    hive("run"); sh(f"systemctl set-property --runtime {unit} CPUQuota=15%")
+    caught = hive("reviewing", R["after_stop"].get("last_run", ""))
+    R["caught_before_the_crash"] = caught.get("running") is True
+    os.kill(pid_of(unit), signal.SIGKILL)
+    sh(f"systemctl set-property --runtime {unit} CPUQuota=")
+    time.sleep(5); until(healthy, 600)
+    until(lambda: (r := hive()).get("last_run") not in (None, R["after_stop"].get("last_run")) and "Queued" not in r.get("message", "Queued"), 400)
+    R["after_crash"], R["scratch_at_end"] = hive(), [p.name for p in scratch.iterdir()]
+    # Another adult has nothing on, and a child sees nothing.
+    def others():
+        first, out = tp.core("GET", "/api/profiles")["active_profile"]["id"], {}
+        for kind in ("adult", "child"):
+            pid = tp.core("POST", "/api/profiles", {"kind": kind, "name": "HX " + kind})["profile"]["id"]
+            tp.core("POST", "/api/profiles/switch", {"profile_id": pid})
+            out[kind] = hive()
+            out[kind + "_core"] = answers_in(lambda: tp.core("GET", "/api/self-tune/hive"))[0]
+            tp.core("POST", "/api/profiles/switch", {"profile_id": first})
+        return out
+    step("others", others)
+    R["forgotten"], R["off"] = hive("clear"), hive("disable")
+    sh(f"systemctl restart {unit}", 180); until(healthy, 600)
+    R["after_restart"] = hive()
+
+
+def stored():
+    """The rows about HIVE in the core's own database: under STOP nobody may ask the core for them. Read from a copy."""
+    out = []
+    for p in Path("/var/lib/hexgenie").rglob("*.sqlite*"):
+        if p.name.endswith((".sqlite", ".sqlite3")):
+            try:
+                with sqlite3.connect(f"file:{p}?mode=ro", uri=True) as db:
+                    out += [json.loads(v) for v, in db.execute("select value from kv where key glob 'idle-review/*'")]
+            except sqlite3.Error:
+                pass
+    return [{k: r.get(k) for k in ("enabled", "last", "requested", "processed")} | {"facts": len(r.get("facts", []))} for r in out]
+
+
 # ---- copying from Windows ------------------------------------------------------------------------------------------
 INBOX = Path("/home/trolltest/From Windows")
 
@@ -349,7 +634,10 @@ def copy_a():
     (src / "large.iso").touch(); os.truncate(src / "large.iso", 6 << 30)
     sh(f"chown -hR trolltest: '{INBOX}' {src} {precious}")
     tool = ["env", "HOME=/home/trolltest", "/usr/libexec/hexgenie/troll-copy.py"]
-    R["copied"] = [tp.tried([*tool, str(src / n)], tp.PERSON) for n in ("photo.jpg", "notes.txt")]
+    def timed(name):                                               # each waits until the drive has it, and the drive may be busy with the spare copy
+        got, seconds = answers_in(lambda: tp.tried([*tool, str(src / name)], tp.PERSON, t=600))
+        return {**got, "seconds": seconds}
+    R["copied"] = [timed(n) for n in ("photo.jpg", "notes.txt")]
     two = [threading.Thread(target=lambda: R.setdefault("at_once", []).append(tp.tried([*tool, str(src / "both.bin")], tp.PERSON, t=300))) for _ in range(2)]
     [t.start() for t in two]; [t.join() for t in two]
     R["precious_kept"] = precious.read_text() == "precious"
@@ -649,7 +937,7 @@ def sleep():
     R["stop_works"] = until(lambda: all(marks()) and not active("hx-ai-job"), 60)
 
 
-PARTS = {"stop-time": stop_time, "stop-answers": stop_answers, "stop-a": stop_a, "stop-b": stop_b, "stop-c": stop_c, "stop-d": stop_d, "stop-e": stop_e, "copy-a": copy_a, "copy-b": copy_b, "neither": neither, "kill": kill, "no-picture": basic, "update-in": update_in, "update-after": update_after,
+PARTS = {"stop-load": stop_load, "hive": hive_reviews, "stop-time": stop_time, "stop-answers": stop_answers, "stop-a": stop_a, "stop-b": stop_b, "stop-c": stop_c, "stop-d": stop_d, "stop-e": stop_e, "copy-a": copy_a, "copy-b": copy_b, "neither": neither, "kill": kill, "no-picture": basic, "update-in": update_in, "update-after": update_after,
          "backup-make": backup_make, "backup-check": backup_check, "crash": crash, "crash-after": crash_after, "sleep": sleep}
 
 

@@ -133,6 +133,15 @@ class CanFail(unittest.TestCase):
         self.assertEqual(tool["traced"](rows, 77), {"kill_sent": 50.25, "process_gone": 51.5})
         self.assertEqual(tool["traced"](rows, 7), {})
 
+    def test_who_made_a_mark_comes_from_the_kernel(self):
+        tool = {"re": re}
+        exec(GUEST[GUEST.index("def writers(rows, began):"):GUEST.index("def awake():")], tool)
+        rows = ['# tracer: nop', ' troll-stop.py-812     [001] ...1.   107.250000: hx_open: (do_sys_openat2+0x0/0x100) name="/var/lib/troll-os/STOP" flags=0x80241',
+                '  python3 -B x-9 [000] .....   108.5: hx_move: (do_renameat2+0x0/0x5) from="/var/lib/hexgenie/STOP.ab" name="/var/lib/hexgenie/STOP"',
+                ' troll-stop.py-812 [001] ..... 109.000000: hx_gone: (do_unlinkat+0x0/0x1) name="/var/lib/troll-os/STOP"']
+        self.assertEqual(tool["writers"](rows, 100), [[7.25, "made", "troll-stop.py", "/var/lib/troll-os/STOP"], [8.5, "renamed", "python3 -B x", "/var/lib/hexgenie/STOP"],
+                                                       [9.0, "removed", "troll-stop.py", "/var/lib/troll-os/STOP"]])
+
     def test_the_key_brings_its_own_time(self):
         import os
         import struct

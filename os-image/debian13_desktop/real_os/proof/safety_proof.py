@@ -1,7 +1,7 @@
 """Virtual PC proof of the safety work (lane S). It needs the proof image:  python3 build.py build --proof
 
   python3 proof/safety_proof.py            every part, in this order
-  python3 proof/safety_proof.py stop kill  only these:  stop stop-time stop-answers stop-broken stop-hangs copy kill graphics no-copy update-back update backup evidence sleep
+  python3 proof/safety_proof.py stop kill  only these:  stop stop-time stop-load stop-answers stop-broken stop-hangs hive copy kill graphics no-copy update-back update backup evidence sleep
 
 One virtual PC at a time, on throwaway layers in build.py's own work folder. A part passes only when every fact is there and
 right. A time limit, a missing tool, a step that broke or a start that never came is a failure, never a pass. Every "it was
@@ -49,7 +49,7 @@ def boot(name, target, other, word="", *, until=None, seconds=3600, second=None,
     for old in (".log", ".ppm"):
         (WORK / (name + old)).unlink(missing_ok=True)
     pc, serial, mon = B.turn_on(name, target, other, cut=cut is not None or None, smbios=f"troll-safety={word}" if word else None, second=second)
-    begin, asked, pressed, log, ended = time.monotonic(), 0, 0, "", None
+    begin, asked, pressed, kept, log, ended = time.monotonic(), 0, 0, 0, "", None
     def press(text, wait=0.4):
         for k in B.keys(text):
             B.qmp(mon, k); time.sleep(wait)
@@ -71,6 +71,10 @@ def boot(name, target, other, word="", *, until=None, seconds=3600, second=None,
                 for line in lines[pressed:]:
                     press(line)
                 pressed = len(lines)
+                looks = re.findall(r"(?m)^HX_TROLL_SHOT:([a-z-]+)\r?$", log)
+                for page in looks[kept:]:
+                    B.qmp(mon, {"execute": "screendump", "arguments": {"filename": str(WORK / f"{name}-{page}.png"), "format": "png"}})
+                kept = len(looks)
                 if act:
                     act(log, press, mon)
         if pc.poll() is None:
@@ -159,6 +163,48 @@ def stop_hangs(t, other):
     return {**true(a, *UP, "job_started", "no_stop_before", "keys_end_the_job", "it_still_hung", "refused_while_it_hangs", "then_it_is_whole", "works_again",
                    "folder_takes_nothing", "core_works_before", "unwritten_one_ends_the_job", "and_what_the_core_does", "unwritten_one_is_kept_in_memory", "then_it_is_written_down", "works_a_third_time",
                    "unfinished_one_blocks_the_person", "job2_still_there", "unfinished_one_ends_the_job", "and_is_whole_at_the_end"), **password_needed(a)}, [a]
+
+
+def stop_load(t, other):
+    """STOP with a drive that is busy all the time. What ends must end quickly. What is written may take as long as the drive does."""
+    a = boot("load1", t, other, "stop-load", seconds=7200)
+    f = a["facts"]
+    each = (f.get("timed") or {}).get("each") or {}
+    said = lambda k: (f.get(k) or [{}])[0] if isinstance(f.get(k), list) else {}
+    good = lambda k: "STOP cleared" in str(said(k).get("then")) and "Clear STOP" in str(said(k).get("window"))
+    quick = lambda k: type(each.get(k)) in (int, float) and 0 <= each[k] < 15
+    begins = f.get("core_begins") or {}
+    return {**true(a, *UP, "load_runs", "job_started", "core_new", "whole_before_clear", "cleared", "job_two_lives", "pressed_again", "whole_without_a_core", "core_back_again", "works_after_alone",
+                   "locked", "locked_stop_works", "unlocked", "cleared_after_unlock", "load_still_runs"),
+            "unlocked_when_it_mattered": f.get("lock_before") == f.get("lock_at_clear") == "no", "ended_quickly": quick("kill_sent") and quick("process_gone"),
+            "every_step_came": in_seconds({k: min(v, 14) if type(v) in (int, float) else v for k, v in each.items()}),
+            "too_early_is_a_no": f.get("clear_at_once") == "it was complete already" or said("clear_at_once").get("ok") is False and "not finished yet" in str(said("clear_at_once").get("why")),
+            "a_slow_core_can_clear": good("clear_slow_core"), "stop_does_not_come_back": f.get("came_back_in_three_minutes") == [],
+            "clears_without_a_core": said("clear_alone").get("ok") is True and "STOP is off" in str(said("clear_alone").get("say")) and f.get("alone_marks") == [False, False],
+            "the_core_begins_stopped": "core" in (begins.get("signs") or []) or (begins.get("door") or {}).get("stopped") is True, "then_its_own_goes_too": good("clear_its_own"),
+            "locked_cannot_clear": said("clear_while_locked").get("ok") is False and "unlocked screen" in str(said("clear_while_locked").get("why")) and f.get("locked_marks") == [True, True] and f.get("still_locked") == "yes",
+            "the_writers_are_known": isinstance(w := f.get("writers"), list) and len({r[3].rsplit("/", 1)[-1].partition(".")[0] for r in w if isinstance(r, list) and "STOP" in str(r[-1])}) > 0}, [a]
+
+
+def hive(t, other):
+    """HIVE looks at two real failures, once, and changes nothing. STOP and a crash in the middle leave nothing half done."""
+    a = boot("hive1", t, other, "hive", seconds=7200)
+    f = a["facts"]
+    g = lambda k: f.get(k) if isinstance(f.get(k), dict) else {}
+    failed, one_note = f.get("failed") or [], lambda k: len(g(k).get("drafts") or []) == 1 and "HIVE-242" in str(g(k)["drafts"]) and g(k).get("processed") == 2 and g(k).get("pending") == 0
+    under = g("under_stop").get("row") or [{}]
+    others = g("others")
+    return {**true(a, *UP, "caught_in_the_middle", "down", "caught_before_the_crash"),
+            "own_private_folder": f.get("scratch") == {"mode": "0o700", "owner": True, "empty": True}, "off_at_first": g("at_first").get("enabled") is False, "can_be_switched_on": g("on").get("enabled") is True,
+            "two_real_failures": len(failed) == 2 and all(r.get("state") == "failed" and r.get("model_calls") == 0 for r in failed), "both_are_waiting": g("waiting").get("pending") == 2 or g("waiting").get("processed") == 2,
+            "one_suggestion": one_note("reviewed") and bool(g("reviewed").get("last_run")), "no_file_name_in_it": bool(g("reviewed").get("last_run")) and "broken.png" not in json.dumps(f["reviewed"]),
+            "not_done_twice": bool(g("same_later")) and g("same_later").get("last_run") == g("reviewed").get("last_run") is not None, "no_new_program": f.get("new_programs") == [],
+            "nothing_under_stop": f.get("under_stop") is not None and g("under_stop").get("scratch") == [] and type(under[0].get("last")) in (int, float) and under[0].get("requested") is True,
+            "stop_was_cleared": "STOP cleared" in str(g("clear").get("then")),
+            "one_result_after_stop": one_note("after_stop") and g("after_stop").get("last_run") != g("same_later").get("last_run"), "one_result_after_a_crash": one_note("after_crash") and g("after_crash").get("last_run") != g("after_stop").get("last_run"),
+            "nothing_left_over": f.get("scratch_at_end") == [], "another_adult_is_off": others.get("adult", {}).get("enabled") is False and not others["adult"].get("drafts"),
+            "a_child_sees_nothing": "error" in (others.get("child") or {}) and "403" in str(others.get("child_core")),
+            "forgotten_and_off_after_a_restart": g("after_restart").get("enabled") is False and not g("after_restart").get("drafts") and not g("after_restart").get("last_run") and "message" in g("after_restart")}, [a]
 
 
 def copy(t, other):
@@ -380,7 +426,7 @@ def sleep(t, other):
     return {**true(a, *UP, "job", "slept", "job_gone", "not_stopped", "same_start", "core_answers", "download_door_open", "new_work", "stop_works"), "was_really_asleep": woken[0]}, [a]
 
 
-PARTS = {"stop": stop, "stop-time": stop_time, "stop-answers": stop_answers, "stop-broken": stop_broken, "stop-hangs": stop_hangs, "copy": copy, "kill": kill, "graphics": graphics, "no-copy": no_copy, "update-back": lambda t, o: update(t, o, True), "update": update, "backup": backup, "evidence": evidence, "sleep": sleep}
+PARTS = {"stop": stop, "stop-time": stop_time, "stop-load": stop_load, "hive": hive, "stop-answers": stop_answers, "stop-broken": stop_broken, "stop-hangs": stop_hangs, "copy": copy, "kill": kill, "graphics": graphics, "no-copy": no_copy, "update-back": lambda t, o: update(t, o, True), "update": update, "backup": backup, "evidence": evidence, "sleep": sleep}
 
 
 def main(names):
