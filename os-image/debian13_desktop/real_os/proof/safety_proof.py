@@ -309,6 +309,12 @@ def cut_restore(name, pc, other, second, key, first_cut, undo):
             "then_it_ended_well": [row.get("ok") for row in runs[-1]["rescue"]] == [True]}, runs
 
 
+def own_identity(old, rows):
+    """A restored PC is still itself: the backup leaves the old PC's machine id out, so two PCs never share one."""
+    new = {r["facts"].get("machine") for r in rows}
+    return len(new) == 1 and all(isinstance(m, str) and len(m) == 32 for m in (*new, old.get("machine"))) and old["machine"] not in new
+
+
 def backup(t, other):
     raw, drive = WORK / "backup.raw", WORK / "backup.qcow2"
     for p in (raw, drive):
@@ -351,7 +357,7 @@ def backup(t, other):
             **{"finish_" + k: v for k, v in on.items()}, "finished_is_the_backup": same(on_after, []), **{"undo_" + k: v for k, v in off.items()}, "undone_is_as_before": same(off_after, EVERY_PART),
             "new_pc_was_empty": b["ended"] == "seen", "wrong_key_refused": said[:1] == [False], "right_key_restores": said[1:2] == [True], "files_copied_off": said[2:3] == [True],
             "report_written": said[3:4] == [True], "start_repaired": said[4:5] == [True] and (d["health"] or {}).get("pass") is True,
-            "same_files_to_the_last_byte": isinstance(f.get("hash"), str) and len(f["hash"]) == 64 and g.get("hash") == f["hash"], "same_pc_identity": isinstance(f.get("machine"), str) and len(f["machine"]) == 32 and g.get("machine") == f["machine"],
+            "same_files_to_the_last_byte": isinstance(f.get("hash"), str) and len(f["hash"]) == 64 and g.get("hash") == f["hash"], "new_pc_keeps_its_own_identity": own_identity(f, [d, on_after, off_after]),
             **{"new_" + k: v for k, v in true(d, "core_up", "owner").items()}, "live_database_whole": data.get("check") == "ok" and data.get("whole") is True and data.get("rows", 0) > 0,
             "on_the_other_drive": g.get("off_drive") == {"copied_off": True, "report": 1}}, [a, b, c, d, *e, on_after, *g_, off_after]
 

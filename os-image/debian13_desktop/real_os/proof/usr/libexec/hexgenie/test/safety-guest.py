@@ -523,7 +523,7 @@ def picture_of(root):
 def accounts():
     """Who this PC belongs to and how they log in: every line of the person, one more account, and the owner's note."""
     lines = [r for f in ("/etc/passwd", "/etc/shadow", "/etc/group") for r in Path(f).read_text().splitlines() if r.startswith(("trolltest:", "hxwho:"))]
-    return hashlib.sha256(json.dumps([lines, safe.load(safe.STATE / "owner.json"), Path("/etc/machine-id").read_text()]).encode()).hexdigest()
+    return hashlib.sha256(json.dumps([lines, safe.load(safe.STATE / "owner.json")]).encode()).hexdigest()
 
 
 NEWER = {"home": Path("/home/trolltest/newer-than-the-backup.txt"), "hexgenie": Path("/var/lib/hexgenie/hx-newer"), "var": Path("/var/lib/hx-newer")}

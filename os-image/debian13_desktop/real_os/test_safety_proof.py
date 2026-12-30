@@ -100,6 +100,14 @@ class CanFail(unittest.TestCase):
             for wrong in (swapped, other_path, lost, somebody_else, two_places, mixed_up):
                 self.assertFalse(run(undo, wrong=wrong), (undo, wrong.__name__))
 
+    def test_a_restored_pc_is_still_itself(self):
+        pc = lambda *ids: [{"facts": {"machine": i}} for i in ids]
+        old, new = {"machine": "a" * 32}, "b" * 32
+        self.assertTrue(sp.own_identity(old, pc(new, new)))
+        for rows in (pc("a" * 32), pc(new, "c" * 32), pc(new, None), pc(None), []):
+            self.assertFalse(sp.own_identity(old, rows), rows)
+        self.assertFalse(sp.own_identity({}, pc(new)))
+
     def test_silence_is_not_a_refusal(self):
         row = lambda **k: {"facts": {"x": k}}
         self.assertTrue(sp.refused(row(ran=True, code=0, says='{"ok": false}'), "x"))
