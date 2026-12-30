@@ -1,0 +1,3 @@
+# Only on the basic screen: X draws on the firmware's picture as the person at the screen, or as the login screen's own account.
+# logind gives and takes this with the seat, as it does for a graphics card. Nobody joins a group. Before 73-seat-late.rules.
+SUBSYSTEM=="graphics", KERNEL=="fb0", IMPORT{cmdline}="troll.graphics", ENV{troll.graphics}=="basic", TAG+="uaccess"

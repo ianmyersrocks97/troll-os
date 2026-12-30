@@ -1,6 +1,7 @@
 #!/usr/bin/python3 -IB
 """Approve this system copy only when a login or desktop is really drawing and the sealed AI core answers.
 Being offline is not a failure: a dead router must never make the PC throw away a good update."""
+import glob
 import http.client
 import json
 import os
@@ -8,21 +9,48 @@ import re
 import socket
 import subprocess
 import time
+from pathlib import Path
 
 
 def out(*argv):
     return subprocess.run(argv, capture_output=True, text=True, timeout=30).stdout.strip()
 
 
-def shell_drawing():
-    # gnome-shell must exist and hold a screen device open, so an empty session cannot count as healthy.
-    for pid in out("pgrep", "-x", "gnome-shell").split():
+def holds(name, device):
+    """A program of this name has the device open."""
+    for pid in out("pgrep", "-x", name).split():
         try:
-            if any(os.readlink(f"/proc/{pid}/fd/{f}").startswith("/dev/dri/card") for f in os.listdir(f"/proc/{pid}/fd")):
+            if any(os.readlink(f"/proc/{pid}/fd/{f}").startswith(device) for f in os.listdir(f"/proc/{pid}/fd")):
                 return True
         except OSError:
             continue
     return False
+
+
+def age(name):
+    """Seconds since the oldest program of this name began, 0 when there is none."""
+    ages = out("ps", "-C", name, "-o", "etimes=").split()
+    return max(map(int, ages), default=0)
+
+
+def through_x(name):
+    """It draws on the firmware's picture (troll-graphics.py): X has that open, and what draws has lasted. Whatever cannot use its
+    X server ends at once and is started again and again."""
+    return holds("Xorg", "/dev/fb0") and age(name) >= 10
+
+
+def shell_drawing():
+    # gnome-shell must exist and hold a screen device open, so an empty session cannot count as healthy.
+    return holds("gnome-shell", "/dev/dri/card") or through_x("gnome-shell")
+
+
+def connected():
+    return any(Path(s).read_text().strip() == "connected" for s in glob.glob("/sys/class/drm/card*-*/status"))
+
+
+def safe_drawing():
+    """The safe screen. Sway also runs with no screen at all and calls that a success, so its running says nothing."""
+    return through_x("sway") or connected() and holds("sway", "/dev/dri/card")
 
 
 def core_answers():

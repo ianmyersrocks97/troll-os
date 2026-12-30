@@ -510,9 +510,18 @@ class FirstStart(unittest.TestCase):
         (self.r / "root/state/restore.json").unlink()
         self.assertEqual((self.run_it().returncode, self.marks), (0, []))
 
+    def test_only_a_start_past_the_storage_can_be_a_fault_of_the_screen(self):
+        env = lambda: self.tool("grub-editenv", self.r / "boot-disk/grub/grubenv", "list")
+        for cut in ("  sync\n  open_boot", "remember \"HX_DRAWN=early\""):                # in first setup, and right before the mark
+            self.run_it("2", edit=lambda s: s.replace(cut, "  kill -9 $$\n" + cut))
+            self.assertNotIn("HX_DRAWN", env(), cut)
+        (self.r / "boot-disk/first-start").touch()
+        self.assertEqual(self.run_it("2").returncode, 0)
+        self.assertIn("HX_DRAWN=early\n", env())
+
     def test_flag_goes_before_first_use(self):
         self.run_it("2")
-        self.assertLess(self.calls.rindex("umount"), self.calls.index(f" {self.r}/root/state\n"))
+        self.assertLess(self.calls[:self.calls.index("HX_DRAWN=early")].rindex("umount"), self.calls.index(f" {self.r}/root/state\n"))
         (self.r / "boot-disk/first-start").touch()
         p = self.run_it("2", edit=lambda s: s.replace('rm "$boot/first-start"', "false"))
         self.assertIn("PANIC", p.stdout)
@@ -797,6 +806,125 @@ class Choice(unittest.TestCase):
                           (dict(slots(1, 1, 0, 0), HX_DRAWN=1), ["0", "00"]), (dict(slots(1, 1, 0, 0), HX_DRAWN=0), ["0", "00basicbasic"]),
                           (dict(slots(1, 1, 1, 0), HX_DRAWN=0), ["1", "0", "11"])):
             self.assertEqual([w for w in self.choose(**env) if w != "none"], want, env)
+
+
+@unittest.skipUnless(LINUX, "needs Linux")
+class Ladder(unittest.TestCase):
+    """Start after start: the shipped menu's own lines, and the shipped decision about the picture (troll-graphics.py)."""
+    KEYS = "ORDER A_OK B_OK A_TRY B_TRY HX_GFX_A HX_GFX_B HX_NEXT HX_DRAWN HX_EARLY HX_TRIED".split()
+    ONE, TWO = dict(ORDER="A B", A_OK="1"), dict(ORDER="A B", A_OK="1", B_OK="1")
+    # How a start can end. early: hang, crash or cut before the desktop was due. due: the same after that. dark: it runs and shows nothing.
+    BAD = ("early", "due", "dark")
+    known = {}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.graphics = module(LIB / "troll-graphics.py")
+        text = (OVERLAY / "boot/grub/grub.cfg").read_text("utf8")
+        part = text[text.index('set ORDER="A B"'):text.index("# Always the disk")]
+        part = re.sub(r"(?m)^(\s*|.*then )set ", r"\1", part)
+        cls.menu = re.sub(r"(?m)^load_env.*$", 'eval "$MEMORY"', part) + '\nfor k in $KEYS; do eval "echo \\"$k=\\${$k-}\\""; done; echo "$default ${hxdark-}"'
+
+    def grub(self, env, saves=True):
+        """(what starts, whether the rescue screen says why, the memory afterwards)"""
+        at = (tuple(sorted(env.items())), saves)
+        if at not in self.known:
+            p = subprocess.run(["sh", "-uc", self.menu.replace("save_env", ": " if saves else "false")], capture_output=True, text=True, check=True,
+                               env={"PATH": os.environ["PATH"], "KEYS": " ".join(self.KEYS), "MEMORY": "; ".join(f"{k}='{v}'" for k, v in env.items())})
+            rows = p.stdout.splitlines()
+            new = {k: v for k, _, v in (r.partition("=") for r in rows[-len(self.KEYS) - 1:-1])}
+            self.known[at] = rows[-1].split()[0], "troll.dark" in rows[-1], new if saves else dict(env)
+        what, dark, new = self.known[at]
+        return what, dark, dict(new)
+
+    def start(self, env, end, saves=True):
+        """One start that ends like this: (what started, the memory afterwards)."""
+        what, _, new = self.grub(env, saves)
+        slot = "B" if what in ("1", "3") else "A"
+        if what == "rescue":
+            new.update({f"{slot}_TRY": "0"}, HX_DRAWN="", HX_EARLY="", HX_TRIED="")          # its own menu entry does that
+        elif what != "stop" and end != "question":                                          # question: before the storage was open
+            new["HX_DRAWN"] = {"early": "early", "due": "0"}.get(end, "0")
+            if end in ("dark", "drew"):
+                basic = what in "01" and new["HX_GFX_" + slot] == "basic"
+                changes, _, again = self.graphics.decide(slot, end == "drew", basic, True, True, False, False, False, *[True] * (what in "23"))
+                new.update(c.split("=", 1) for c in changes)
+                self.assertTrue(again or end == "drew")
+                if end == "drew" and what in "01":
+                    new[slot + "_TRY"] = "0"                                                # the start check approves it
+        return what, new
+
+    def way(self, env, *ends):
+        went = []
+        for end in ends:
+            what, env = self.start(env, end)
+            went.append(what + ("b" if what in "01" and env[f"HX_GFX_{'AB'[int(what)]}"] == "basic" and end != "dark" else ""))
+        return went, env
+
+    def test_one_step_down_each_time_and_then_it_waits(self):
+        for end in ("dark", "due"):
+            went, env = self.way(self.ONE, *[end] * 4)
+            self.assertEqual([w[0] for w in went], ["0", "0", "2", "r"], end)
+        self.assertEqual(self.grub(self.way(self.ONE, *["dark"] * 3)[1])[:2], ("rescue", True), "and the rescue screen says why")
+        self.assertEqual(self.grub(dict(self.ONE, HX_NEXT="rescue"))[:2], ("rescue", False), "asked for something else: no word about the screen")
+
+    def test_every_order_of_faults_ends_at_the_rescue_screen(self):
+        """From every memory that any order of cuts, faults, pictures and wishes can leave: whatever goes wrong next, start after start,
+        the rescue screen comes. So there is no circle."""
+        for first in (self.ONE, self.TWO):
+            seen, todo = {}, [{**dict.fromkeys(self.KEYS, ""), "B_OK": "0", "A_TRY": "0", "B_TRY": "0", **first}]
+            while todo:
+                env = todo.pop()
+                key = tuple(sorted(env.items()))
+                if key in seen:
+                    continue
+                seen[key] = nxt = {}
+                for end in (*self.BAD, "drew", "question"):
+                    nxt[end] = self.start(env, end)
+                    todo.append(nxt[end][1])
+                todo += [{**env, "HX_NEXT": "safe"}, {**env, "HX_GFX_A": "basic"}, {**env, "HX_GFX_A": ""}]           # the person's own choices
+            longest = {}
+            def steps(key, path=()):
+                self.assertNotIn(key, path, "a circle")
+                if key not in longest:
+                    longest[key] = max(1 if what == "rescue" else 1 + steps(tuple(sorted(new.items())), (*path, key))
+                                       for what, new in (seen[key][end] for end in self.BAD))
+                return longest[key]
+            worst = max(steps(k) for k in seen)
+            print(f"{len(seen)} memories, at most {worst} starts to the rescue screen", file=sys.stderr)
+            self.assertGreater(len(seen), 50)
+            self.assertLessEqual(worst, 9)
+
+    def test_a_cut_before_the_desktop_was_due_is_no_fault_of_the_screen(self):
+        went, env = self.way(self.ONE, *["question"] * 5, "drew")
+        self.assertEqual((set(went), env["HX_GFX_A"], env["HX_GFX_B"]), ({"0"}, "", ""), "first setup, cut again and again")
+        self.assertEqual(self.way(self.ONE, "early", "drew", "early", "drew", "early", "drew")[1]["HX_GFX_A"], "", "one cut now and then")
+        self.assertEqual(self.way(self.ONE, "early", "question", "question")[1]["HX_GFX_A"], "")
+        self.assertEqual(self.way(self.ONE, "early", "early", "drew")[1]["HX_GFX_A"], "basic", "a driver that hangs the start twice")
+        self.assertEqual(self.way(self.ONE, "due", "drew")[1]["HX_GFX_A"], "basic", "and one that hangs when the desktop starts")
+
+    def test_two_real_power_cuts_and_the_way_back(self):
+        went, env = self.way(self.ONE, "early", "early", "drew")
+        self.assertEqual((went, env["HX_GFX_A"]), (["0", "0", "0b"], "basic"))
+        page = module(LIB / "troll-safety.py")
+        def write(*pairs): env.update(p.split("=", 1) for p in pairs)
+        with mock.patch.multiple(page.safe, set_grub_env=write, slot=lambda: "A", notice=lambda *a: None):
+            page.graphics_card(None, None)                                                   # "Try the graphics card again"
+        went, env = self.way(env, "drew", "drew")
+        self.assertEqual((went, env["HX_GFX_A"], env["HX_EARLY"]), (["0", "0"], "", ""))
+
+    def test_a_memory_that_cannot_be_written(self):
+        for end in self.BAD:
+            what, env = self.start(self.ONE, end)
+            self.assertEqual(self.grub(env, saves=False)[:2], ("rescue", True), end)
+        for env in (self.ONE, dict(self.ONE, HX_DRAWN="1")):
+            self.assertEqual(self.grub(env, saves=False)[0], "0", "a PC that worked still starts")
+        self.assertEqual(self.grub({}, saves=False)[0], "stop")
+
+    def test_it_all_fits(self):
+        full = dict(ORDER="A B", HX_NEXT="rescue", HX_GFX_A="basic", HX_GFX_B="basic", HX_DRAWN="early", HX_TRIED="Abasic",
+                    HX_KVER_A="6.12.121+deb13-amd64" * 2, HX_KVER_B="6.12.121+deb13-amd64" * 2, **dict.fromkeys(("A_OK", "B_OK", "A_TRY", "B_TRY", "HX_EARLY"), "1"))
+        self.assertLess(sum(len(k) + len(v) + 2 for k, v in full.items()) + 80, 1024)
 
 
 @unittest.skipUnless(LINUX and TOOLS, "needs HX_INSTALL_TOOLS")
