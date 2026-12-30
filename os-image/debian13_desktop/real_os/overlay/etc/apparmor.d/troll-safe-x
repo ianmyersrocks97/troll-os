@@ -25,6 +25,8 @@ profile troll-safe-x flags=(attach_disconnected) {
   /dev/fb0 rw,
   /dev/input/{,event*} rw,
   /dev/tty7 rw,
+  # Sway hands over its picture in this memory. Whoever takes a file from another program needs a rule for it too.
+  owner /dev/shm/wlroots-* rw,
 
   owner /run/troll-screen/{,key,key.new} rw,
   owner /tmp/.X11-unix/{,X0} rw,

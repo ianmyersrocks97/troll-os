@@ -581,6 +581,10 @@ class Spare(unittest.TestCase):
         self.assertEqual((self.env.stat().st_ino, self.env.stat().st_size), (inode, 1024), "written in place, where GRUB looks")
         self.assertEqual(self.spare.read_env(self.env)["ORDER"], "A B")
         self.assertEqual(self.fill()["wrote_mib"], 0, "only differences are written, so a cut copy continues")
+        self.spare.set_env("HX_PRE_A=x", "HX_PRE_B=xxx", "HX_EARLY_B=1", "HX_GFX_B=basic", env=self.env)
+        self.fill()
+        e = self.spare.read_env(self.env)
+        self.assertEqual([e.get(k, "") for k in ("HX_PRE_A", "HX_PRE_B", "HX_EARLY_B", "HX_GFX_B")], ["x", "", "", ""], "that was about the old content")
 
     def test_not_ready_until_checked(self):
         real = self.spare.copy
@@ -632,16 +636,13 @@ class Rules(unittest.TestCase):
     def test_restart_into_the_other_copy(self):
         f = module(LIB / "troll-health.py").should_restart
         ready = {"B_OK": "1", "B_TRY": "0", "A_OK": "1", "A_TRY": "1"}
-        with mock.patch.dict(f.__globals__, unplugged=lambda: False):
-            self.assertTrue(f("A", ready, None))
-            for person in ("screen", "text"):
-                self.assertFalse(f("A", ready, person), "someone may have open work, whatever a check says")
-            for env in ({**ready, "B_OK": "0"}, {**ready, "B_TRY": "1"}, {}):
-                self.assertFalse(f("A", env, None), env)
-            self.assertFalse(f("B", ready, None), "both failed: stop, do not go round and round")
-            self.assertFalse(f("", ready, None))
-        with mock.patch.dict(f.__globals__, unplugged=lambda: True):
-            self.assertFalse(f("A", ready, None), "no screen is switched on: the other copy cannot show more")
+        self.assertTrue(f("A", ready, None))
+        for person in ("screen", "text"):
+            self.assertFalse(f("A", ready, person), "someone may have open work, whatever a check says")
+        for env in ({**ready, "B_OK": "0"}, {**ready, "B_TRY": "1"}, {**ready, "HX_PRE_B": "xxx"}, {}):
+            self.assertFalse(f("A", env, None), env)
+        self.assertFalse(f("B", ready, None), "both failed: stop, do not go round and round")
+        self.assertFalse(f("", ready, None))
 
     def test_half_made_account(self):
         accounts = module(LIB / "troll-accounts.py")
@@ -801,7 +802,7 @@ class Rules(unittest.TestCase):
 
 class Grub:
     """The shipped menu, its functions and its entries, run by a shell. "set X=" is written "X=", and what only GRUB has is pretended:
-    a kernel that can be read or not, and a memory that can be written or not. It keeps only what save_env names, as GRUB does."""
+    a kernel (broken="3") or its start-up files (broken="i3") that cannot be read, and a memory that can be written or not. It keeps only what save_env names, as GRUB does."""
     KEYS = "ORDER A_OK B_OK A_TRY B_TRY HX_GFX_A HX_GFX_B HX_NEXT HX_DRAWN HX_TRIED HX_PRE_A HX_PRE_B HX_EARLY_A HX_EARLY_B".split()
     PRETEND = r"""
 load_env() { . "$1"; }
@@ -814,11 +815,12 @@ regexp() {   # without another program, because this runs very often. A pattern 
   esac; }
 probe() { eval "${1#--set=}=id"; }
 sleep() { :; }
-reboot() { :; }
+reboot() { loaded=; }
 halt() { :; }
-linux() { case "$1" in *gpt[$BROKEN]/*) return 1 ;; esac; loaded="$*"; }
-initrd() { [ -n "$loaded" ] || return 1; }
-root=hd0,gpt1 fallback= timeout=3 loaded= WRITES=0
+linux() { case "$1" in *gpt[$NOKERNEL]/*) return 1 ;; esac; loaded="$*"; whole=no; }
+initrd() { case "$1" in *gpt[$NOINITRD]/*) return 1 ;; esac; [ -n "$loaded" ] || return 1; whole=yes; }
+case "$BROKEN" in i*) NOKERNEL=x NOINITRD=${BROKEN#i} ;; *) NOKERNEL=$BROKEN NOINITRD=x ;; esac
+root=hd0,gpt1 fallback= timeout=3 loaded= whole= WRITES=0
 """
 
     def __init__(self):
@@ -837,10 +839,10 @@ root=hd0,gpt1 fallback= timeout=3 loaded= WRITES=0
 echo "MENU default=$default fallback=$fallback timeout=$timeout"; echo "TITLES $titles"
 one=$CHOICE; [ -n "$one" ] || { [ "$timeout" = -1 ] || one=$default; }
 if [ -n "$one" ]; then
-  entry_$one || :
-  [ -n "$loaded" ] || [ -n "$CHOICE" ] || [ -z "${fallback-}" ] || { entry_$fallback || :; }
+  entry_$one || loaded=            # GRUB starts what is loaded, whole or not, unless the last command of the line failed
+  [ -n "$loaded" ] || [ -n "$CHOICE" ] || [ -z "${fallback-}" ] || { entry_$fallback || loaded=; }
 fi
-echo "TIMEOUT $timeout"; echo "LOADED $loaded"
+echo "TIMEOUT $timeout"; echo "LOADED $loaded"; echo "WHOLE $whole"
 """
         self.known = {}
 
@@ -869,7 +871,7 @@ echo "TIMEOUT $timeout"; echo "LOADED $loaded"
             slot = re.search(r"rauc\.slot=([AB])", kernel)
             mode = "rescue" if "troll.rescue" in kernel else "safe" if "wants=hexgenie-sway" in kernel else "basic" if "troll.graphics=basic" in kernel else ""
             menu = re.search(r"(?m)^MENU default=(.*) fallback=(.*) timeout=(.*)$", text)
-            self.known[key] = dict(starts=(slot[1] + mode) if slot else None, default=menu[1], fallback=menu[2], waits=re.search(r"(?m)^TIMEOUT (.*)$", text)[1] == "-1", after=after, kernel=kernel, text=text,
+            self.known[key] = dict(starts=(slot[1] + mode + ("" if "\nWHOLE yes" in text else " without its start-up files")) if slot else None, default=menu[1], fallback=menu[2], waits=re.search(r"(?m)^TIMEOUT (.*)$", text)[1] == "-1", after=after, kernel=kernel, text=text,
                                    titles=dict(x.split(":", 1) for x in re.search(r"(?m)^TITLES (.*)$", text)[1].split("|") if x), lines=re.findall(r"HX_GRUB: .*", text))
 
     def __call__(self, env, choice="", saves="yes", broken="x"):
@@ -930,17 +932,32 @@ class Choice(unittest.TestCase):
             for choice in set("012345") - set(lines):
                 self.assertNotIn("not complete", self.grub(env, choice)["titles"][choice])
 
-    def test_a_kernel_that_cannot_be_read(self):
+    def test_a_kernel_or_its_start_up_files_cannot_be_read(self):
         """The other copy starts with the same screen. It is counted like any other start, so there is no circle."""
         for env, broken, want in ((slots(1, 0, 1, 0), 3, "B"), (slots(1, 0, 1, 0, HX_NEXT="safe"), 3, "Bsafe"), (slots(1, 0, 1, 0, HX_GFX_A="basic"), 3, "Bbasic"),
                                   (slots(1, 0, 1, 0, ORDER="B A"), 4, "A"), (slots(1, 0, 1, 0, ORDER="B A", HX_NEXT="safe"), 4, "Asafe"),
                                   (slots(1, 0, 1, 0, ORDER="B A", HX_GFX_B="basic"), 4, "Abasic"), (slots(1, 0, 1, 0, HX_NEXT="rescue"), 3, "Brescue"),
                                   (slots(1, 0, 1, 0, ORDER="B A", HX_NEXT="rescue"), 4, "Arescue"),
                                   (slots(1, 0, 0, 0), 3, None), (slots(1, 0, 0, 0, HX_NEXT="safe"), 3, None), (slots(1, 0, 1, 0, HX_PRE_B="xxx"), 3, None)):
-            got = self.grub(env, broken=broken)
-            self.assertEqual(got["starts"], want, (env, broken))
-            if want and not want.endswith("rescue"):
-                self.assertEqual(got["after"]["HX_TRIED"], want, env)
+            for broken in (broken, f"i{broken}"):
+                got = self.grub(env, broken=broken)
+                self.assertEqual(got["starts"], want, (env, broken))
+                if want:
+                    self.assertEqual(got["after"]["HX_TRIED"], want, env)
+
+    def test_rescue_never_starts_a_copy_that_is_not_complete(self):
+        """29 Dec 2026, Codex: the rescue line took a half-written copy when the good one could not be read, and wrote down the good one."""
+        both = slots(1, 0, 1, 0, HX_NEXT="rescue")
+        for env, bad in ((slots(1, 0, 0, 0, HX_NEXT="rescue"), 3), (slots(0, 0, 1, 0, HX_NEXT="rescue"), 4), (both, 34), (dict(both, ORDER="B A"), 34)):
+            for broken in (bad, f"i{bad}"):
+                for choice in ("", "rescue"):
+                    got = self.grub(env, choice, broken=broken)
+                    self.assertEqual((got["starts"], got["after"]["HX_DRAWN"]), (None, "start"), (env, broken))
+                    self.assertIn("USB drive", got["text"].split("TITLES")[1].split("\n", 1)[1])
+                    self.assertNotIn("Choose another line", got["text"], "the person asked for no other line")
+                    self.assertTrue(self.grub(got["after"])["waits"], "back in the menu nothing starts by itself")
+        for broken in (3, "i3"):
+            self.assertIsNone(self.grub(both, saves=3, broken=broken)["starts"], "the other copy could not be written down")
 
 
 @unittest.skipUnless(LINUX, "needs Linux")
@@ -1046,7 +1063,9 @@ class Ladder(unittest.TestCase):
                         path.pop(at, None)
             print(f"{first['ORDER']}, B_OK={plain['B_OK']}: {len(seen)} memories, at most {max(longest.values())} starts to the rescue screen", file=sys.stderr)
             self.assertGreater(len(seen), 50)
-            self.assertLessEqual(max(longest.values()), 40)             # the worst mix of faults there is. The same fault again and again: at most 7
+            self.assertLessEqual(max(longest.values()), 40)             # the worst mix of faults there is
+            for end in self.BAD:                                        # the same fault again and again: at most 8
+                self.assertTrue(any(s.endswith("rescue") for s in self.way(first, *[end] * 8)[0]), end)
 
     def test_a_start_that_dies_before_the_storage(self):
         """Three in a row for each copy, then the other one, then rescue. The screen is not blamed for it."""
@@ -1101,6 +1120,14 @@ class Ladder(unittest.TestCase):
         self.assertEqual(self.way(env, "dark", "drew", fresh=True)[1]["HX_GFX_A"], "")
         self.assertEqual(self.way(dict(env, A_OK="0"), "dark", "drew", fresh=True)[0], ["B", "Bbasic"])
         self.assertEqual(self.way(dict(env, A_TRY="1"), "dark", "drew", fresh=True)[0], ["B", "Bbasic"], "the old one did not start either")
+
+    def test_new_content_does_not_inherit_what_the_old_did(self):
+        """29 Dec 2026, Codex: a copy given up on was never started again, not even with a new version in it."""
+        env = dict(self.SWAPPED, HX_PRE_B="xxx", HX_EARLY_B="1", HX_GFX_B="basic")
+        self.assertEqual(self.grub(env)["starts"], "A")
+        env.update(p.split("=", 1) for p in module(LIB / "troll-spare.py").forgotten("B"))
+        self.assertEqual(self.way(env, "early", "drew"), (["B", "A"], mock.ANY))
+        self.assertEqual(self.grub(env)["starts"], "B")
 
     def test_a_memory_that_cannot_be_written(self):
         for env in (self.ONE, self.TWO, self.SWAPPED, dict(self.ONE, HX_DRAWN="1"), self.end(self.grub(self.ONE), "due"), dict(self.ONE, HX_NEXT="safe"), dict(self.ONE, HX_NEXT="rescue")):

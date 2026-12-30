@@ -263,6 +263,9 @@ if [ -f /payload/proof ]; then
 else
   nobody_yet /t > /tmp/log
 fi
+# The kiosk's profile stays as it is. Only this image's copy also reads what the safe screen needs (local/hexgenie-sway).
+sed -i '0,/^  include <abstractions\/base>$/s//&\n  include if exists <local\/hexgenie-sway>/' /t/etc/apparmor.d/hexgenie-sway
+[ "$(grep -c '^  include if exists <local/hexgenie-sway>$' /t/etc/apparmor.d/hexgenie-sway)" = 1 ]
 chroot /t apparmor_parser -Q -K /etc/apparmor.d/hexgenie-coordinator /etc/apparmor.d/hexgenie-sway /etc/apparmor.d/hexgenie-hosted /etc/apparmor.d/troll-safe-x /etc/apparmor.d/troll-safe-words
 
 step initramfs

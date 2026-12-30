@@ -27,7 +27,7 @@ UPDATE = safe.STATE / "update.json"
 BASIC = Path("/usr/share/troll-os/basic")
 # The way back comes first: a notification shows one line until it is opened. These words are also on the Safety page, and in a
 # normal start they are about the next one.
-BACK = "To go back: Trollie, Safety,  Try the graphics card again . "
+BACK = "To go back: Trollie, Safety, Try the graphics card again. "
 SAY = {
     "unsigned": "To go back: open Terminal, type  sudo troll-sign  and follow the steps. Secure Boot is on in this PC, and the NVIDIA driver is not "
                 "signed with your own key yet.",
@@ -135,20 +135,24 @@ def main():
     if sys.argv[1:] == ["due"]:
         return due(basic and not last)
     health, slot = safe.part("troll-health"), safe.slot()
-    drew = health.wait(health.safe_shown if last else health.shell_shown, health.patience(120, time.monotonic()))
+    seen = health.picture(health.safe_shown if last else health.shell_shown, health.patience(120, time.monotonic()))
     card, driver = nvidia_card(), os.path.exists("/proc/driver/nvidia/version")
     update = safe.load(UPDATE)
     # Who logged in at the login screen has seen it, whatever the check says. The automatic login saw nothing and has no open work.
-    person = None if drew else health.people()
-    drew = drew or person == "screen"
-    dark = not drew and not last and health.unplugged()
+    person = None if seen == "yes" else health.people()
+    seen = "yes" if person == "screen" else seen
+    drew, dark = seen == "yes", seen == "unknown"
+    try:
+        safe.save(health.PICTURE, {"picture": seen})
+    except Exception as exc:             # then troll-health.py looks for itself
+        print("what was seen could not be written down:", type(exc).__name__, flush=True)
     try:
         fresh = update.get("state") == "trying" and update.get("slot") == slot and health.other_ready(slot, safe.grub_env())
     except Exception:
         fresh = False
     env, why, again = decide(slot, drew, basic, card, driver, secure_boot(), fresh, person, last)
-    if dark:                             # no screen is switched on. That says nothing about this copy or its driver
-        env, why, again = [f"{slot}_TRY=0", "HX_DRAWN="], None, False
+    if dark:                             # no monitor is connected. That says nothing about this copy or its driver
+        env, why, again = ["HX_DRAWN="], None, False       # its try is given back by troll-health.py, when the rest works
     said = safe.load(WHY)
     if env:
         try:
@@ -178,7 +182,7 @@ def main():
             except Exception as exc:
                 print("why could not be written down:", type(exc).__name__, flush=True)
         safe.notice("graphics", "Basic screen" if basic else "The next start uses the basic screen", text(key, basic))
-    safe.tell("HX_TROLL_GRAPHICS:" + json.dumps({"slot": slot, "drew": drew, "basic": basic, "safe": last, "no_screen_on": dark, "nvidia_card": card, "driver": driver,
+    safe.tell("HX_TROLL_GRAPHICS:" + json.dumps({"slot": slot, "drew": drew, "basic": basic, "safe": last, "no_screen_on": dark, "connectors": health.connectors(), "nvidia_card": card, "driver": driver,
                                                  "changed": env, "why": why, "restarting": again}))
     if again:
         safe.run("systemctl", "reboot")

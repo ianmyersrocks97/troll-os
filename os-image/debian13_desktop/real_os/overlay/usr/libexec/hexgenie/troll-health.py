@@ -20,8 +20,8 @@ def out(*argv):
     return subprocess.run(argv, capture_output=True, text=True, timeout=30).stdout.strip()
 
 
-def holding(name, device):
-    """The programs of this name that have the device open."""
+def opened(name, device):
+    """(program, device file) for every device file of this kind that a program of this name has open."""
     for pid in out("pgrep", "-x", name).split():
         try:
             fds = os.listdir(f"/proc/{pid}/fd")
@@ -29,15 +29,20 @@ def holding(name, device):
             continue
         for f in fds:
             try:
-                if os.readlink(f"/proc/{pid}/fd/{f}").startswith(device):
-                    yield int(pid)
-                    break
+                at = os.readlink(f"/proc/{pid}/fd/{f}")
             except OSError:              # closed while we looked. The next one may be it
                 continue
+            if at.startswith(device):
+                yield int(pid), at
+
+
+def holding(name, device):
+    """The programs of this name that have the device open."""
+    return list(dict.fromkeys(pid for pid, _ in opened(name, device)))
 
 
 def holds(name, device):
-    return any(True for _ in holding(name, device))
+    return bool(holding(name, device))
 
 
 def shell_drawing():
@@ -46,21 +51,54 @@ def shell_drawing():
 
 
 # ---- is there a picture? Only asked when a start is judged ----
-def connected():
-    """A screen is plugged in and on."""
-    for path in glob.glob("/sys/class/drm/card*-*/status"):
+PICTURE = "/run/troll-safety/picture.json"       # what troll-graphics.py found. One answer for the whole start
+
+
+def connectors(card="card*", at="/sys/class/drm"):
+    """What the driver says about each place on this card where a screen can be plugged in."""
+    rows = []
+    for path in sorted(glob.glob(f"{at}/{card}-*/status")):
+        row = {"name": path.split("/")[-2]}
+        for what in ("status", "enabled", "dpms"):
+            try:
+                with open(os.path.join(os.path.dirname(path), what)) as f:
+                    row[what] = f.read().strip()
+            except OSError:
+                row[what] = None
+        rows.append(row)
+    return rows
+
+
+def connected(card="card*"):
+    """A screen is plugged in and on. None: there is nowhere to plug one in, so no graphics driver runs."""
+    rows = connectors(card)
+    return any(r["status"] == "connected" for r in rows) if rows else None
+
+
+def on_card(name, owner=None):
+    """This program (of this account) has a graphics card open, and a screen is plugged into that same card.
+    This is where it ends, on purpose. A desktop that has the card and shows only black passes. "enabled" and "dpms" would say more, but
+    nobody has seen what the NVIDIA driver answers there, and a wrong no would take a good version away from a healthy PC. So they
+    are only written to the log (troll-graphics.py). The person's way out of a black desktop is the start menu."""
+    for pid, device in opened(name, "/dev/dri/card"):
         try:
-            with open(path) as f:
-                if f.read().strip() == "connected":
-                    return True
-        except OSError:
+            if (owner is None or os.stat(f"/proc/{pid}").st_uid == owner) and connected(os.path.basename(device)):
+                return True
+        except OSError:                  # it ended while we looked
             continue
     return False
 
 
-def unplugged():
-    """The desktop runs on a graphics card and no screen is on. Nobody can see it, and no other start could change that."""
-    return holds("gnome-shell", "/dev/dri/card") and not connected()
+def picture(shown, seconds):
+    """yes: it was seen once, and that stays so for this start. unknown: no monitor is connected, so nobody can tell. no: neither.
+    The monitor is looked at before and after the last look at the picture: one that comes or goes in between proves nothing."""
+    before = []
+    def look():
+        before[:] = [connected()]
+        return shown()
+    if wait(look, seconds):
+        return "yes"
+    return "unknown" if False in (*before, connected()) else "no"
 
 
 def started(pid):
@@ -108,18 +146,25 @@ def window(display, key):
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
 
 
-def one_colour(fb="/dev/fb0", at="/sys/class/graphics/fb0"):
-    """Every eighth line of the picture itself. A mouse pointer on an empty screen is no picture either."""
+def one_colour(fb="/dev/fb0", at="/sys/class/graphics/fb0", pointer=128):
+    """Every eighth line of the picture itself. A mouse pointer on an empty screen is no picture either, so what is not the background
+    must not all fit into one small square. How much of it there is does not matter: a login screen on a very large screen is
+    nearly empty, but it has the clock at the top and the names in the middle."""
     def of(name):
         with open(f"{at}/{name}") as f:
             return f.read().strip()
     (width, height), deep, line = map(int, of("virtual_size").split(",")), int(of("bits_per_pixel")) // 8, int(of("stride"))
-    seen = collections.Counter()
+    seen, rows = collections.Counter(), []
     with open(fb, "rb", buffering=0) as f:
         for y in range(0, height, 8):
             row = os.pread(f.fileno(), width * deep, y * line)
-            seen.update(row[i:i + min(deep, 3)] for i in range(0, len(row), deep))
-    return not seen or seen.most_common(1)[0][1] > sum(seen.values()) * 0.999
+            rows.append([row[i:i + min(deep, 3)] for i in range(0, len(row), deep)])
+            seen.update(rows[-1])
+    if not seen:
+        return True
+    ground = seen.most_common(1)[0][0]
+    at = [(x, y * 8) for y, row in enumerate(rows) for x, colour in enumerate(row) if colour != ground]
+    return not at or all(max(v) - min(v) < pointer for v in zip(*at))
 
 
 def through_x(name, owner, display=None, key=None):
@@ -140,16 +185,17 @@ def through_x(name, owner, display=None, key=None):
 
 def shell_shown():
     """The login screen or a desktop can be seen. The basic screen has no graphics card and draws through X (troll-graphics.py)."""
-    if holds("gnome-shell", "/dev/dri/card"):
-        return connected()
-    row = safe.seat()
-    return row.get("Type") == "x11" and row.get("Active") == "yes" and through_x("gnome-shell", int(row["User"]))
+    row = safe.seat()                    # the login screen or a person, whoever is in front
+    if row.get("Active") != "yes":
+        return False
+    owner = int(row["User"])
+    return on_card("gnome-shell", owner) or row.get("Type") == "x11" and through_x("gnome-shell", owner)
 
 
 def safe_shown():
     """The safe screen. Sway also runs with no screen at all and calls that a success, so its running says nothing."""
-    if holds("sway", "/dev/dri/card"):
-        return connected()
+    if on_card("sway"):
+        return True
     at = "/run/troll-screen"
     return through_x("sway", os.stat(at).st_uid, f"unix:{at}/x/X0", at + "/key")
 
@@ -213,22 +259,34 @@ def patience(least, uptime):
 
 
 def other_ready(slot, env):
-    """The other copy is approved and not tried yet."""
+    """The start menu would take the other copy (grub.cfg): approved, not tried yet, and not given up on."""
     other = {"A": "B", "B": "A"}.get(slot)
-    return env.get(f"{other}_OK") == "1" and env.get(f"{other}_TRY") == "0"
+    return env.get(f"{other}_OK") == "1" and env.get(f"{other}_TRY") == "0" and env.get(f"HX_PRE_{other}") != "xxx"
 
 
 def should_restart(slot, env, person):
-    """Start the other copy now, but only if it is ready to be tried and nobody can lose open work, whatever a check says. With no
-    screen switched on the other copy cannot show more."""
-    return other_ready(slot, env) and not person and not unplugged()
+    """Start the other copy now, but only if it is ready to be tried and nobody can lose open work, whatever a check says."""
+    return other_ready(slot, env) and not person
+
+
+def verdict(checks):
+    """good, bad, or later: all is well, only no monitor was connected. That blames nothing and approves nothing: the next start
+    tries this same version again."""
+    if not all(v for k, v in checks.items() if k != "screen"):
+        return "bad"
+    return {"yes": "good", "unknown": "later"}.get(checks["screen"], "bad")
 
 
 def main():
     up = time.monotonic()  # counts from the moment the PC started
-    checks = {"screen": wait(shell_shown, patience(120, up)) or people() == "screen", "ai_core": wait(core_answers, patience(180, up)), "ai_core_sealed": wait(core_sealed, 10),
+    # troll-graphics.py has just decided it. Only when it could not is it asked here. Who logged in at the login screen has seen it.
+    screen = safe.load(PICTURE).get("picture") or picture(shell_shown, patience(120, up))
+    if screen != "yes" and people() == "screen":
+        screen = "yes"
+    checks = {"screen": screen, "ai_core": wait(core_answers, patience(180, up)), "ai_core_sealed": wait(core_sealed, 10),
               "firewall": "policy drop" in out("nft", "list", "chain", "inet", "troll_firewall", "input"), "own_drive": boot_is_ours()}
-    good = all(checks.values())
+    found = verdict(checks)
+    good = found == "good"
     if good:
         good = subprocess.run(["rauc", "status", "mark-good"], capture_output=True, timeout=60).returncode == 0
         # GRUB does not read ext4's journal. Freezing for a moment settles the change where GRUB will find it.
@@ -241,7 +299,10 @@ def main():
             tty.write("\n" + line + "\n")
     except OSError:
         pass
-    if not good and checks["own_drive"]:
+    if found == "later":
+        print("No monitor was connected, so this version is not judged. The next start tries it again.", flush=True)
+        safe.set_grub_env(f"{slot}_TRY=0")
+    elif not good and checks["own_drive"]:
         env = dict(r.split("=", 1) for r in out("grub-editenv", "/boot/grub/grubenv", "list").splitlines() if "=" in r)
         if should_restart(slot, env, people()):
             print("This copy did not start properly. Restarting into the other one.", flush=True)

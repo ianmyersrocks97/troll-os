@@ -28,4 +28,7 @@ profile troll-safe-words flags=(attach_disconnected) {
   /var/lib/hexgenie/coordinator/{,stop_pending.json} r,
   /run/hexgenie/{,STOP} r,
   /run/troll-stop-keys/{,STOP} r,
+
+  # Not needed, and refused without a line in the log for each file at every start.
+  deny /var/lib/hexgenie/.cache/fontconfig/** r,
 }

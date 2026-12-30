@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -IB
 """The lines above the safe screen (troll-safe-words.service). Two stay until the person closes them. A third is there for as long
-as STOP is on, because the page below cannot show the STOP of the keys. It only looks at the marks and changes nothing."""
+as any mark of STOP is, because the page below cannot show the STOP of the keys. It only looks at the marks and changes nothing."""
 import os
 import subprocess
 import sys
@@ -13,32 +13,32 @@ import troll_safe as safe
 AT = "/run/troll-screen"
 LINES = ("To leave: press the PC's power button once, then start the PC again. If it stays dark then, wait: this screen comes back.",
          "Safe screen: you chose it, or the other screens showed nothing. It is slow. Local AI models and model downloads are off.")
-STOP = {"on": "STOP is on. All AI work ends and stays off. To turn STOP off: start the PC normally, sign in, and clear STOP in Trollie.",
-        "unknown": "I cannot check whether STOP is on, so do not count on it. The STOP keys, Super and Escape together, still work."}
+# "on" needs the STOP service's own mark on the drive. Every other mark can be there while work still runs and nothing is saved.
+STOP = {"on": "STOP is on. It stays on after a restart. To turn it off: start the PC normally, sign in, and clear STOP in Trollie.",
+        "pressed": "STOP was pressed. I cannot confirm yet that all AI work has stopped.",
+        "unknown": "I cannot check STOP. Press Super and Escape to be sure."}
 
 
-def look(marks):
-    """on: one of the marks is there. unknown: none was seen, but not all could be looked at."""
-    said = "off"
+def look(marks, own, said):
+    """Adds what each mark says. One that is not there says nothing, one that cannot be looked at is not known."""
     for path in marks:
         try:
             os.lstat(path)
-            return "on"
-        except (FileNotFoundError, NotADirectoryError):
+            said.append("on" if path == own else "pressed")
+        except FileNotFoundError:
             continue
         except OSError:
-            said = "unknown"
-    return said
+            said.append("unknown")
 
 
-def stop(marks=safe.MARKS, wait=2):
-    """In a thread, because a broken drive can hold up whoever looks. The marks in memory come first."""
+def stop(marks=safe.MARKS, own=safe.LATCH, wait=2):
+    """In a thread, because a broken drive can hold up whoever looks. The marks in memory come first, so they are known by then."""
     said = []
-    threading.Thread(target=lambda: said.append(look(sorted(marks, key=lambda p: not str(p).startswith("/run/")))), daemon=True).start()
-    end = time.monotonic() + wait
-    while not said and time.monotonic() < end:
-        time.sleep(0.05)
-    return said[0] if said else "unknown"
+    t = threading.Thread(target=look, args=(sorted(marks, key=lambda p: not str(p).startswith("/run/")), own, said), daemon=True)
+    t.start(); t.join(wait)
+    if t.is_alive():
+        said.append("unknown")
+    return next((s for s in STOP if s in said), "off")
 
 
 def line(text, kind="warning"):

@@ -89,6 +89,11 @@ def kernel_too(slot, other, env):
     return f"HX_KVER_{other}=" + kernel if (kernel := env.get("HX_KVER_" + slot)) else None
 
 
+def forgotten(slot):
+    """What the start menu remembers about how this copy's old content started (grub.cfg). For new content it is not true."""
+    return [f"HX_PRE_{slot}=", f"HX_EARLY_{slot}=", f"HX_GFX_{slot}="]
+
+
 def fill(slot, src, dst, env=ENV):
     """src and dst are open files. Returns what happened."""
     other = "BA"["AB".index(slot)]
@@ -100,7 +105,7 @@ def fill(slot, src, dst, env=ENV):
     if not same(src, dst, total):
         raise ValueError("the second copy does not match, it stays switched off")
     kernel = kernel_too(slot, other, read_env(env))
-    set_env(*([kernel] if kernel else []), f"{other}_OK=1", f"{other}_TRY=0", env=env)
+    set_env(*([kernel] if kernel else []), *forgotten(other), f"{other}_OK=1", f"{other}_TRY=0", env=env)
     return {"pass": True, "from": slot, "wrote_mib": wrote >> 20}
 
 

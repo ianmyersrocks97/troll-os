@@ -1657,6 +1657,13 @@ class Graphics(Folder):
         self.assertEqual(go(drew=False, basic=True), (["HX_NEXT=safe"], "dark", True))
         self.assertEqual({r for r in (go(drew=False)[1], go(driver=False)[1], go(driver=False, secure=True)[1])} - graphics.SAY.keys(), set())
 
+    def test_a_new_version_starts_with_a_clean_record(self):
+        update = safe.part("troll-update")
+        with mock.patch.multiple(update.safe, slot=lambda: "A", run=lambda *a, **k: (0, ""), set_grub_env=mock.DEFAULT, notice=mock.DEFAULT) as m, mock.patch.object(update, "say"):
+            update.activate({"slot": "B", "kernel": "6.12", "version": "202701010000"})
+        self.assertLessEqual({"HX_PRE_B=", "HX_EARLY_B=", "HX_GFX_B="}, set(m["set_grub_env"].call_args_list[0][0]))
+        self.assertEqual(m["set_grub_env"].call_args_list[-1][0], ("B_TRY=0",), "only then it may start")
+
     def test_the_copy_that_comes_next(self):
         env = dict(ORDER="A B", A_OK="1", B_OK="1", A_TRY="0", B_TRY="0")
         for more, want in (({}, "A"), ({"ORDER": "B A"}, "B"), ({"A_TRY": "1"}, "B"), ({"A_TRY": "1", "B_TRY": "1"}, "A"), ({"A_OK": "0"}, "B"), ({"HX_PRE_A": "xxx"}, "B"),
@@ -1684,20 +1691,19 @@ class Picture(Folder):
         super().setUp()
         self.h = h = safe.part("troll-health")
         self.fb = self.dir / "fb0"; self.fb.write_text("")
-        self.key, self.vt, self.window, self.flat, self.dri, self.status = str(self.dir / "key"), "tty2", True, False, False, []
+        self.card = self.dir / "card1"; self.card.write_text("")
+        self.key, self.vt, self.window, self.flat, self.status = str(self.dir / "key"), "tty2", True, False, {}
+        device = {str(self.fb): "/dev/fb0", str(self.card): "/dev/dri/card1"}
         link = os.readlink
         self.asked = []
         def window(display, key):
             self.asked.append((display, key)); return self.window
-        for p in (mock.patch.object(h.os, "readlink", lambda p: "/dev/fb0" if link(p) == str(self.fb) else link(p)), mock.patch.object(h, "window", window),
-                  mock.patch.object(h, "one_colour", lambda: self.flat), mock.patch.object(h, "started", lambda pid: self.age), mock.patch.object(h, "connected", lambda: "connected" in self.status),
-                  mock.patch.object(h, "holds", self.holds), mock.patch.object(h.safe, "seat", lambda: self.seat),
+        for p in (mock.patch.object(h.os, "readlink", lambda p: device.get(link(p), link(p))), mock.patch.object(h, "window", window),
+                  mock.patch.object(h, "one_colour", lambda: self.flat), mock.patch.object(h, "started", lambda pid: self.age), mock.patch.object(h, "connected", lambda card="card*": any(on for name, on in self.status.items() if card in ("card*", name)) if self.status else None),
+                  mock.patch.object(h.safe, "seat", lambda: self.seat),
                   mock.patch.object(h, "open", lambda p, *a, **k: io.StringIO(self.vt + "\n") if p == "/sys/class/tty/tty0/active" else open(p, *a, **k), create=True)):
             p.start(); self.addCleanup(p.stop)
         self.age, self.seat = 99, {"Type": "x11", "Active": "yes", "User": str(os.getuid())}
-
-    def holds(self, name, device):
-        return self.dri if device == "/dev/dri/card" else any(True for _ in self.h.holding(name, device))
 
     def runs(self, name, *args, holding=None, **env):
         """A program with this name, these words and this environment. It does nothing."""
@@ -1749,11 +1755,39 @@ class Picture(Folder):
             server.kill(); server.wait()
             self.assertFalse(self.h.safe_shown())
 
-    def test_a_graphics_card_needs_a_screen_that_is_on(self):
-        self.dri = True
-        for status, want in ((["connected"], True), (["disconnected"], False)):
-            self.status = status
-            self.assertEqual((self.h.shell_shown(), self.h.safe_shown(), self.h.shell_drawing(), self.h.unplugged()), (want, want, True, not want), status)
+    def test_a_graphics_card_needs_a_screen_on_that_card_and_a_session_in_front(self):
+        self.seat["Type"] = "wayland"
+        self.runs("gnome-shell", holding=self.card); self.runs("sway", holding=self.card)
+        real = os.stat
+        with mock.patch.object(self.h.os, "stat", lambda p, **k: real(self.dir if p == "/run/troll-screen" else p, **k)):
+            for status, want in (({"card1": True}, True), ({"card0": False, "card1": True}, True), ({"card1": False}, False), ({"card0": True, "card1": False}, False), ({"card0": True}, False)):
+                self.status = status
+                self.assertEqual((self.h.shell_shown(), self.h.safe_shown(), self.h.shell_drawing()), (want, want, True), status)
+        self.status = {"card1": True}
+        for bad in ({"User": "1"}, {"Active": "no"}, None):
+            with mock.patch.object(self, "seat", {**self.seat, **bad} if bad else {}):
+                self.assertFalse(self.h.shell_shown(), bad)
+        self.assertTrue(self.h.shell_shown())
+
+    def test_what_the_driver_says_about_its_screens(self):
+        h = safe.part("troll-health")
+        self.assertIsNone(h.connected("card7"))
+        for name, status in (("card1-DP-1", "connected"), ("card1-HDMI-A-1", "disconnected"), ("card10-DP-1", "disconnected"), ("card1", None)):
+            (self.dir / "drm" / name).mkdir(parents=True)
+            if status:
+                (self.dir / "drm" / name / "status").write_text(status + "\n")
+        (self.dir / "drm/card1-DP-1/enabled").write_text("disabled\n")
+        at = str(self.dir / "drm")
+        self.assertEqual(h.connectors("card1", at), [{"name": "card1-DP-1", "status": "connected", "enabled": "disabled", "dpms": None}, {"name": "card1-HDMI-A-1", "status": "disconnected", "enabled": None, "dpms": None}])
+        with mock.patch.object(h, "connectors", lambda card, real=h.connectors: real(card, at)):
+            self.assertEqual((h.connected(), h.connected("card1"), h.connected("card10"), h.connected("card2")), (True, True, False, None), "enabled is only for the log")
+
+    def test_one_answer_for_a_start(self):
+        """29 Dec 2026, Codex: a monitor that went away between two looks cost a good new version."""
+        for shown, screens, want in ((True, [False], "yes"), (False, [False, False], "unknown"), (False, [True, False], "unknown"), (False, [False, True], "unknown"), (False, [True, True], "no"),
+                                     (False, [None, None], "no")):
+            with mock.patch.object(self.h, "connected", mock.Mock(side_effect=screens)):
+                self.assertEqual(self.h.picture(lambda: shown, 0), want, (shown, screens))
 
     def test_a_descriptor_that_closes_does_not_hide_the_next_one(self):
         server = self.x()
@@ -1774,8 +1808,18 @@ class Picture(Folder):
         for n in range(64):                                                                     # the fourth byte is no colour
             flat[n * 4 + 3] = n
         self.assertTrue(look(flat))
-        flat[256 * 8:256 * 8 + 40] = b"\xff\xff\xff\x00" * 10
-        self.assertFalse(look(flat))
+        (at / "virtual_size").write_text("3840,2160\n"); (at / "stride").write_text("15424\n")   # a nearly empty login screen on 4K, with lines longer than the picture
+        big = bytearray(b"\x20\x30\x40\x00" * 3856 * 2160)
+        def square(x, y, n):
+            for row in range(y, y + n):
+                big[row * 15424 + x * 4:row * 15424 + (x + n) * 4] = b"\xff\xff\xff\x00" * n
+        for row in range(2160):
+            big[row * 15424 + 15360:(row + 1) * 15424] = b"\xff" * 64
+        self.assertTrue(look(big), "what is behind the end of a line is no picture")
+        square(1900, 1000, 64)
+        self.assertTrue(look(big), "only the mouse pointer")
+        square(1910, 8, 16)
+        self.assertFalse(look(big), "and a clock")
 
     def test_who_is_a_person(self):
         rows = {}
@@ -1789,6 +1833,46 @@ class Picture(Folder):
                 self.assertEqual(self.h.people(), want, all_)
         with mock.patch.object(self.h.safe, "run", lambda *a, **k: (1, "")), mock.patch.object(self.h.os, "listdir", lambda p: ["0", "1000"]):
             self.assertEqual(self.h.people(), "text", "not known is not nobody")
+
+
+class StartCheck(Folder):
+    """main() of troll-health.py after troll-graphics.py has written down what it saw."""
+    def go(self, seen, core=True, person=None, other="1"):
+        """(written for GRUB, approved, restarted)."""
+        h, env, ran = safe.part("troll-health"), [], []
+        (self.dir / "picture.json").write_text(json.dumps({"picture": seen} if seen else {}))
+        def out(*argv):
+            return {"nft": "policy drop", "grub-editenv": f"A_OK=1\nA_TRY=1\nB_OK={other}\nB_TRY=0"}.get(argv[0], "")
+        def run(argv, **k):
+            ran.append(argv); return mock.Mock(returncode=0)
+        def read(p, *a, **k):
+            if p == "/dev/ttyS0": raise OSError
+            return io.StringIO("ro rauc.slot=A") if p == "/proc/cmdline" else open(p, *a, **k)
+        with mock.patch.multiple(h, PICTURE=self.dir / "picture.json", create=True), \
+             mock.patch.multiple(h, out=out, patience=lambda *a: 0, core_answers=lambda: core, core_sealed=lambda: True, boot_is_ours=lambda: True, people=lambda: person, connected=lambda *a: self.monitor,
+                                 shell_shown=lambda: self.looked.append(1), wait=lambda f, s: bool(f())), \
+             mock.patch.object(h, "open", read, create=True), mock.patch.object(h.subprocess, "run", run), mock.patch.object(h.safe, "set_grub_env", lambda *p: env.extend(p)), \
+             contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit):
+            h.main()
+        return env, ["rauc", "status", "mark-good"] in ran, ["systemctl", "reboot"] in ran
+
+    def test_what_was_seen_once_is_the_answer(self):
+        self.looked, self.monitor = [], False
+        self.assertEqual(self.go("yes"), ([], True, False), "the monitor went away afterwards")
+        self.assertEqual(self.go("unknown"), (["A_TRY=0"], False, False), "nobody could see it: the same version is tried again")
+        self.monitor = True
+        self.assertEqual(self.go("unknown"), (["A_TRY=0"], False, False), "it came back")
+        self.assertEqual(self.go("no"), ([], False, True))
+        self.assertEqual(self.go("no", other="0"), ([], False, False))
+        self.assertEqual(self.looked, [], "nothing is looked at again")
+        for seen in ("yes", "unknown", "no"):
+            self.assertEqual(self.go(seen, core=False), ([], False, True), "a broken AI core counts by itself")
+            self.assertEqual(self.go(seen, core=False, person="text"), ([], False, False))
+        for seen in ("unknown", "no"):
+            self.assertEqual(self.go(seen, person="screen"), ([], True, False), "who logged in has seen it")
+        self.assertEqual(self.looked, [])
+        self.assertEqual(self.go(None), ([], False, True), "troll-graphics.py left no answer")
+        self.assertEqual(self.looked, [1])
 
 
 class BasicScreen(Folder):
@@ -1811,7 +1895,7 @@ class BasicScreen(Folder):
         def write(*p):
             if not writes: raise OSError
             env.extend(p)
-        health = mock.Mock(wait=lambda f, *a: f(), patience=lambda *a: 0, safe_shown=lambda: drew, shell_shown=lambda: drew, people=lambda: person, unplugged=lambda: unplugged,
+        health = mock.Mock(picture=lambda f, *a: "yes" if drew else "unknown" if unplugged else "no", PICTURE=self.dir / "picture.json", connectors=lambda: [], people=lambda: person,
                            other_ready=safe.part("troll-health").other_ready)
         real = Path.read_text
         read = lambda p, *a, **k: line if str(p) == "/proc/cmdline" else real(p, *a, **k)
@@ -1833,10 +1917,16 @@ class BasicScreen(Folder):
             self.assertEqual(self.go(line, False, person="text")[1], [], "somebody works on a text console")
         self.assertEqual(self.go(self.BASIC, False, person="screen")[:2], (["HX_DRAWN=1", "HX_PRE_A="], []), "who logged in at the login screen has seen it")
 
-    def test_no_screen_switched_on_blames_nothing(self):
+    def test_no_monitor_blames_nothing(self):
         for line in ("ro", self.BASIC):
             env, ran, _, last = self.go(line, False, unplugged=True)
-            self.assertEqual((env, ran, last), (["A_TRY=0", "HX_DRAWN="], [], []), line)
+            self.assertEqual((env, ran, last), (["HX_DRAWN="], [], []), line)
+
+    def test_what_was_seen_is_written_down_for_the_start_check(self):
+        for want, how in (("yes", dict(drew=True)), ("yes", dict(drew=False, person="screen")), ("unknown", dict(drew=False, unplugged=True)), ("no", dict(drew=False))):
+            self.go("ro", **how)
+            self.assertEqual(safe.load(self.dir / "picture.json"), {"picture": want})
+        self.assertRegex((UNITS / "troll-graphics.service").read_text(), r"(?m)^Before=troll-health\.service$")
 
     def test_a_new_version_goes_back_only_to_a_copy_that_can_start(self):
         trial = {"state": "trying", "slot": "A"}
@@ -1856,6 +1946,7 @@ class BasicScreen(Folder):
         self.go("ro", False)
         said = self.go(self.BASIC, True, known=basic)[2][0][2]
         self.assertTrue(said.startswith("To go back") and "showed no picture" in said and "local AI models, model downloads, self-tuning and HIVE reviews are off" in said, said)
+        self.assertTrue(said.startswith("To go back: Trollie, Safety, Try the graphics card again. The last"), said)
         self.assertEqual(said, graphics.text(safe.load(self.dir / "why.json")["why"], True), "the Safety page has the same words, whole")
         env, _, told, _ = self.go("ro", True, known=basic)                                      # a normal start that only plans the basic screen
         self.assertEqual(told[0][1], "The next start uses the basic screen")
@@ -1956,32 +2047,62 @@ class BasicScreen(Folder):
     def test_the_kiosk_profile_is_everybodys_and_stays_as_it_was(self):
         text = (HERE.parent / "rootfs_overlay/etc/apparmor.d/hexgenie-sway").read_text("utf8")
         self.assertNotRegex(text, "fb0|/dev/input|local/|X0|xkm|/dev/shm/sway")
-        self.assertFalse((HERE / "overlay/etc/apparmor.d/local/hexgenie-sway").exists())
         for name in ("troll-safe-x", "troll-safe-words"):
             text = (HERE / "overlay/etc/apparmor.d" / name).read_text("utf8")
             self.assertNotRegex(text, r"(?m)^\s*(owner )?(/\*\*|/tmp/\*\*|/dev/\*\*|/dev/shm/\*\*|/run/\*\*|/var/lib/hexgenie/\*\*) ")
-        self.assertRegex(text, r"(?m)^  owner /dev/shm/sway-\* rwk,$")
+
+    def test_both_sides_may_hold_the_memory_a_picture_is_handed_over_in(self):
+        """29 Dec 2026, virtual PC: black. AppArmor also asks whoever is given an open file. WSL does not enforce it, so this reads the rules."""
+        own = HERE / "overlay/etc/apparmor.d"
+        shipped = (HERE.parent / "rootfs_overlay/etc/apparmor.d/hexgenie-sway").read_text("utf8")
+        line = re.search(r"(?m)^sed -i (?=.*local.*/t/etc/apparmor\.d/hexgenie-sway$)(.*) /t/etc", (HERE / "builder.sh").read_text("utf8"))[1]
+        image = subprocess.run(["sh", "-c", "sed " + line], input=shipped, capture_output=True, text=True, check=True).stdout
+        added = "  include if exists <local/hexgenie-sway>\n"
+        self.assertEqual((image.count(added), image.replace(added, "")), (1, shipped), "one line, and nothing else")
+        self.assertLess(image.index("profile hexgenie-sway "), image.index(added)); self.assertLess(image.index(added), image.index("profile bwrap "))
+        local = [r for r in (own / "local/hexgenie-sway").read_text("utf8").splitlines() if r and r[0] != "#"]
+        self.assertEqual(local, ["owner /dev/shm/sway-* rw,"], "narrow")
+        rules = lambda text: re.findall(r"(?m)^ *owner (/dev/shm/\S+) (\w+),$", text)
+        sway = rules(image) + rules("\n".join(local))
+        for memory, giver, taker in (("/dev/shm/wlroots-*", sway, rules((own / "troll-safe-x").read_text("utf8"))), ("/dev/shm/sway-*", rules((own / "troll-safe-words").read_text("utf8")), sway)):
+            for side in (giver, taker):
+                self.assertLessEqual({"r", "w"}, set(dict(side).get(memory, "")), memory)
 
     def test_the_words_know_whether_stop_is_on(self):
         w, a, b = safe.part("troll-safe-words"), self.dir / "a", self.dir / "b"
-        self.assertEqual(w.stop((a, b)), "off")
+        self.assertEqual(w.stop((a, b), a), "off")
         b.touch()
-        self.assertEqual(w.stop((a, b)), "on")
+        self.assertEqual(w.stop((a, b), a), "pressed", "not the STOP service's own mark")
+        a.touch()
+        self.assertEqual(w.stop((a, b), a), "on")
+        a.unlink(); b.unlink()
+        self.assertEqual(w.stop((b / "x", a), a), "off", "no such folder")
+        b.touch()
+        self.assertEqual(w.stop((b / "x",), a), "unknown", "a file where the folder should be")
         b.unlink()
+        self.assertEqual(w.stop.__defaults__[:2], (safe.MARKS, safe.LATCH))
         real = os.lstat
         def refuse(p):
             if p == a: raise PermissionError
             return real(p)
         with mock.patch.object(w.os, "lstat", refuse):
-            self.assertEqual(w.stop((a, b)), "unknown", "not nothing")
+            self.assertEqual(w.stop((a, b), a), "unknown", "not nothing")
             b.touch()
-            self.assertEqual(w.stop((a, b)), "on")
-        with mock.patch.object(w.os, "lstat", lambda p: time.sleep(5)):
-            self.assertEqual(w.stop((a,), 0.2), "unknown", "the drive does not answer")
-        self.assertEqual(set(w.STOP), {"on", "unknown"})
+            self.assertEqual(w.stop((a, b), a), "pressed")
+        with mock.patch.object(w.os, "lstat", lambda p: str(p).startswith("/run/") or time.sleep(5)):
+            self.assertEqual(w.stop((a,), a, 0.2), "unknown", "the drive does not answer")
+            self.assertEqual(w.stop((a, Path("/run/x")), a, 0.2), "pressed", "what is known does not wait for the drive")
         profile = (HERE / "overlay/etc/apparmor.d/troll-safe-words").read_text()
         for mark in safe.MARKS:                                                                 # it may look at every one
             self.assertRegex(profile, rf"(?m)^  {mark.parent}/\{{,{mark.name}\}} r,$")
+
+    def test_the_words_about_stop_promise_only_what_is_known(self):
+        w = safe.part("troll-safe-words")
+        self.assertEqual(set(w.STOP), {"on", "pressed", "unknown"})
+        self.assertEqual(w.STOP["pressed"], "STOP was pressed. I cannot confirm yet that all AI work has stopped.")
+        self.assertEqual(w.STOP["unknown"], "I cannot check STOP. Press Super and Escape to be sure.")
+        self.assertTrue(w.STOP["on"].startswith("STOP is on. "))
+        self.assertEqual([k for k, text in w.STOP.items() if "restart" in text or "STOP is on" in text], ["on"], "only with the mark on the drive")
 
 
 class Facts(Folder):
