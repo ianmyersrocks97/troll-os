@@ -146,6 +146,40 @@ def test_no_job_begins_while_only_memory_knows_of_stop(pc, monkeypatch, name):
         assert time.monotonic() - begun < 10
 
 
+def test_until_a_clear_is_done_stop_counts_for_new_work_and_the_clear_is_no_new_stop(pc, monkeypatch):
+    """Check 11 and the virtual PC: the marks were gone, and the clear waited for the drive. New work could begin. And a look at STOP between
+    the two marks, both of the same STOP, called the clear off."""
+    monkeypatch.setattr(native_stop, "_ask", lambda path, word, patience: {"ok": True})
+    (pc / "STOP").touch(); native_stop.NOW_STOP.touch()
+    with TestClient(app(pc), base_url="http://127.0.0.1:8765", headers=AUTH) as client:
+        native_stop.NOW_STOP.touch(); native_stop_of(client)
+        codes, unlink = [], type(pc).unlink
+        def look(path, *a, **k):
+            unlink(path, *a, **k)
+            if path in (native_stop.NOW_STOP, pc / "STOP"):
+                native_stop_of(client); codes.append(client.post("/api/tasks", json={"goal": "count to ten"}).status_code)
+        monkeypatch.setattr(type(pc), "unlink", look)
+        reply = clear(client, pc / "STOP")
+        assert reply.status_code == 200, reply.text
+        assert codes[:2] == [423, 423] and not native_stop.CLEARING.exists()
+        assert native_stop_of(client)["latched"] is False
+        assert client.post("/api/tasks", json={"goal": "count to ten"}).status_code != 423
+
+
+@pytest.mark.parametrize("left", (False, True))
+def test_a_clear_that_was_cut_off_is_a_stop_again(pc, monkeypatch, left):
+    """The core was ended after its database said that STOP is off. Nothing else was on the drive yet."""
+    asked = []
+    monkeypatch.setattr(native_stop, "tell_system", lambda mark: asked.append(mark))
+    native_stop.CLEARING.touch()
+    if left:
+        (pc / "STOP.left").touch()
+    with TestClient(app(pc), base_url="http://127.0.0.1:8765", headers=AUTH) as client:
+        assert native_stop_of(client)["latched"] is True and not native_stop.CLEARING.exists()
+        assert (len(asked), (pc / "STOP").exists()) == ((0, False) if left else (1, True)), "a STOP of the core alone stays one"
+        assert client.post("/api/tasks", json={"goal": "count to ten"}).status_code == 423
+
+
 def test_a_core_that_was_ended_puts_what_it_left_in_order(pc, monkeypatch):
     """Troll OS ends the core at every STOP, in the middle of whatever it does. The next one begins under the mark: a run it finds is
     paused, a request is called stopped, and STOP is latched as if the old one had done it. Nothing of it goes on, also not after a clear."""

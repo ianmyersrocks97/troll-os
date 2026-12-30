@@ -656,7 +656,7 @@ def create_app(
         "reason": None,
     }
     _native_stop.settle(_stop_mark, _stop_pending_path is _stop_public_path and _initial_pending_exists
-                        or _stop_mark is not None and _native_stop.in_memory())
+                        or _stop_mark is not None and (_native_stop.in_memory() or _native_stop.clearing() and not os.path.lexists(_stop_left)))
 
     def _stop_left_is_over() -> None:
         """It was cleared, or a new STOP for the whole PC takes its place. OSError: the drive refused, so the next start is stopped again."""
@@ -6389,6 +6389,9 @@ def create_app(
             current = "in memory" if native_stop.in_memory() else native_stop.stamp(path)
         except (OSError, native_stop.StaleStop):
             current = "unverified"  # Unreadable, replaced or invalid files cannot authorize a release.
+        # Asked after the marks. The marks that a clear takes away one by one are no new STOP: that would call off the clear itself.
+        if native_stop.clearing():
+            return True
         with _stage6_lock:
             if current is not None and current != _seen_hardware_stop:
                 _f17_gates.close_motion("global_stop")

@@ -618,6 +618,18 @@ class CoreTellsStop(StopFolder):
                     self.assertTrue(self.own.exists() and self.mark.exists()); self.assertNotIn("start_ai", self.pc.did)
                 self.assertEqual(seen, [True, True]); self.assertFalse(self.stop.clearing.exists())
 
+    def test_a_clear_that_the_core_gave_up_during_the_look_is_no_clear(self):
+        """Check 11: the look at the marks was from before the core put its own back."""
+        self.stop.press("keys"); self.assertTrue(self.whole()); self.assertTrue(self.stop.permit(self.stop.id, "s1")); self.pc.did.clear()
+        self.cores.unlink(); self.stop.clearing.touch()
+        def gave_up(session):                                             # between the look at the marks and the one at the sign
+            if self.stop.clearing.exists():
+                self.cores.write_text("back"); self.stop.clearing.unlink()
+            return True
+        with mock.patch.object(self.pc, "owner_here", gave_up):
+            self.stop.tick()
+        self.assertTrue(self.own.exists()); self.assertTrue(self.whole()); self.assertNotIn("start_ai", self.pc.did)
+
     def test_no_service_no_word(self):
         with mock.patch.dict(os.environ, {"HEXGENIE_STOP_SERVICE": ""}):      # on Windows and in the sealed image
             self.assertIsNone(self.native.tell_system(self.mark))

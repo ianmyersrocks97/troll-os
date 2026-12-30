@@ -86,6 +86,11 @@ def in_memory() -> bool:
     return False
 
 
+def clearing() -> bool:
+    """A clear is under way, or was cut off. Until it is done STOP counts for all work here."""
+    return bool(os.environ.get("HEXGENIE_STOP_SERVICE")) and os.path.lexists(CLEARING)
+
+
 def begin(mark: Path | None) -> None:
     """The first thing of every STOP, before any lock and any drive. troll-stop-fallback.py sees this mark, ends what runs outside
     this process at once, and ends this process too if finish() has not taken the mark away a few seconds later."""
@@ -188,12 +193,16 @@ def settle(mark: Path | None, pending: bool) -> None:
     """At the start, before any work: a STOP that was cut off becomes a whole one. If it cannot be written down anywhere, the
     program does not start. With the mark there it is no news to anybody: every word about it would count as one more STOP."""
     if not pending:
+        if mark is not None and clearing():
+            CLEARING.unlink(missing_ok=True)     # the core's own STOP (STOP.left) is still there and says all of it
         return
     if mark is None or not os.path.lexists(mark):
         tell_system(mark)
     if mark is not None:
         try:
             restore(mark)        # also when no STOP service made one: clearing STOP reviews exactly this mark
+            if clearing():
+                CLEARING.unlink(missing_ok=True)
         except OSError as exc:
             raise RuntimeError("an unfinished STOP could not be written down") from exc
 
@@ -248,14 +257,15 @@ def release(path, review, membrane, safe_mode, check_epoch, last=lambda: None):
     if (generation != before["generation"] or stamp(path) != expected or
             not before["stop_latched"] and expected is None):
         raise StaleStop()
-    retired = validated = False
+    retired = validated = ours = False
 
     def validate(_latched, read_generation):
-        nonlocal retired, validated
+        nonlocal retired, validated, ours
         if read_generation != generation:
             raise StaleStop()
         check_epoch()
         has_yes(review)
+        ours = True
         retired = retire(path, expected)
         check_epoch()
         validated = True
@@ -271,13 +281,14 @@ def release(path, review, membrane, safe_mode, check_epoch, last=lambda: None):
         if membrane.control_state()["stop_latched"] or stamp(path) is not None:
             raise StaleStop()
         last()
-        if path is not None:
+        if clearing():
             CLEARING.unlink(missing_ok=True)
         return cs, safety
     except BaseException:
         try:
             if retired:
                 restore(path)
+            if ours and clearing():
                 CLEARING.unlink(missing_ok=True)     # not when the mark could not come back: then the yes runs out and STOP stays on
         finally:
             if validated:

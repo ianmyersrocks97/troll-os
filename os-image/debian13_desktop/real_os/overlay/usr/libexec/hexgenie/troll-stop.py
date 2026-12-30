@@ -340,6 +340,8 @@ class Stop:
         if mine and not cores and self.known and pair[0] == self.known[0] and self.may_clear and (pending or self.pc.owner_here(self.session)):
             if pending or os.path.lexists(self.clearing):      # clearing was there before the core's mark went, and goes last of all
                 return                       # the core is still putting its own things in order
+            if self.pair() != pair or os.path.lexists(self.pending):
+                return                       # it gave up meanwhile and put its mark back. The next look sees all of it
             self.cleared()
         elif (mine or cores) and pair != self.known:       # the safe screen's own key, troll-stop-fallback.py, or from before this service began
             if mine and not cores:
