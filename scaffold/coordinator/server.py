@@ -547,18 +547,22 @@ def create_app(
         if host_policy.required():
             await asyncio.to_thread(hosted.restore)
         mark = _native_stop.marker_for(state_root)
-        left = mark and mark.with_name("STOP.left")     # the owner cleared STOP while this program was broken (troll-stop.py free)
-        if mark is not None and (_hardware_stop() or left.exists()):
+        if mark is not None and (_hardware_stop() or _stop_left.exists()):
             # Troll OS ends this program at every STOP. The one that begins under the mark puts everything in order that the old one
             # had under way (runs, approvals, safe mode), before it takes up or answers anything. The mark itself fences all work.
             # It tells nobody: this STOP is known, and a core that keeps dying must not press it again and again.
+            # With STOP.left alone it stays that way until the clear, also over a crash.
+            nonlocal _taking_over
+            done, _taking_over = {}, True
             try:
                 done = await asyncio.to_thread(_execute_global_stop, new=False)
-                if done.get("stop_latched"):
-                    left.unlink(missing_ok=True)
             except Exception as exc:  # noqa: BLE001
                 logging.getLogger(__name__).error("STOP was not put in order at the start: %s", type(exc).__name__)
-            if left.exists() and not _hardware_stop():
+            finally:
+                _taking_over = False
+            if done.get("stop_latched") and _hardware_stop():
+                _stop_left_is_over()
+            if not done.get("stop_latched") and not _hardware_stop():
                 raise RuntimeError("STOP could not be taken over")       # nothing would fence the old work
         if use_dbos and photo_workflow.HAS_DBOS:
             photo_workflow.init_dbos(state_root)
@@ -621,7 +625,16 @@ def create_app(
     _MAX_SUP_REV = _MAX_SM_GEN * 2
     _MAX_JSON_INT = 1 << 62
     _stop_health_path = state_root / "stop_health.json"
-    _stop_pending_path = state_root / "stop_pending.json"
+    from scaffold.coordinator import native_stop as _native_stop
+    _stop_mark = _native_stop.marker_for(state_root)
+    _stop_pending_path = _stop_public_path = state_root / "stop_pending.json"
+    # STOP.left: the owner cleared STOP for the PC without this program (troll-stop.py), so only this program is still stopped, until
+    # that is cleared too. What it notes meanwhile has another name, because stop_pending.json means STOP to everything outside.
+    _stop_left, _stop_left_path = _stop_mark and _stop_mark.with_name("STOP.left"), state_root / "stop_left.json"
+    _taking_over = False
+    if _stop_left and os.path.lexists(_stop_left) and not (
+            os.path.lexists(_stop_mark) or os.path.lexists(_stop_public_path) or _native_stop.in_memory()):
+        _stop_pending_path = _stop_left_path
     try:
         _initial_pending_exists = _stop_pending_path.exists()
     except OSError:
@@ -633,9 +646,19 @@ def create_app(
         "in_flight_stops": 0,
         "reason": None,
     }
-    from scaffold.coordinator import native_stop as _native_stop
-    _stop_mark = _native_stop.marker_for(state_root)
-    _native_stop.settle(_stop_mark, _initial_pending_exists or _stop_mark is not None and _native_stop.in_memory())
+    _native_stop.settle(_stop_mark, _stop_pending_path is _stop_public_path and _initial_pending_exists
+                        or _stop_mark is not None and _native_stop.in_memory())
+
+    def _stop_left_is_over() -> None:
+        """It was cleared, or a new STOP for the whole PC takes its place. If the drive refuses, the next start is stopped again."""
+        nonlocal _stop_pending_path
+        _stop_pending_path = _stop_public_path
+        if _stop_left:
+            for path in (_stop_left_path, _stop_left):
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError as exc:
+                    logging.getLogger(__name__).error("%s stays: %s", path.name, type(exc).__name__)
 
     def _reject_non_finite_json(val: str) -> Any:
         raise ValueError(f"non-finite JSON constant: {val}")
@@ -1378,7 +1401,15 @@ def create_app(
         entry_token: str = "",
         is_stop: bool = True,
     ) -> tuple[int, str | None]:
+        nonlocal _stop_pending_path
         with _stop_health_lock:
+            anew = is_stop and not _taking_over and _stop_pending_path is not _stop_public_path
+            if anew:                # a new STOP is for the whole PC again, and it carries on what was noted
+                try:
+                    os.replace(_stop_pending_path, _stop_public_path)
+                except OSError:
+                    pass
+                _stop_pending_path = _stop_public_path
             _stop_pending_state["active"] = True
             _stop_pending_state["gen"] = int(_stop_pending_state["gen"]) + 1
             if is_stop:
@@ -1435,6 +1466,8 @@ def create_app(
                 acks_sup_ids=acks_sup_ids,
                 entry_token=entry_token,
             )
+            if anew and not marker_err:
+                _stop_left_is_over()
             if marker_err and is_stop:
                 hm = _read_health_meta_locked()
                 if hm["err"] is None:
@@ -4109,7 +4142,7 @@ def create_app(
         with _stage6_lock:
             if pm.guest_active or (pm.active_profile() or {}).get("kind") != "adult":
                 raise HTTPException(403, "An active adult user profile is required.")
-        if _hardware_stop() and "native_review" not in body:
+        if (_hardware_stop() or os.environ.get("HEXGENIE_STOP_SERVICE")) and "native_review" not in body:
             raise HTTPException(423, "Review hardware STOP in the native dialog.")
         if "native_review" in body:
             from scaffold.coordinator import native_stop
@@ -4189,12 +4222,15 @@ def create_app(
                 # Opening databases, taking the marker lock and retiring the review all
                 # happen off the event loop. No I/O runs under check_epoch's gate.
                 check_epoch()
+                native_stop.has_yes(approval)
                 latch = open_membrane()
                 try:
-                    return native_stop.release(native_stop.marker_for(state_root), approval, latch,
-                                               SimpleNamespace(exit_safe_mode=exit_reviewed,
-                                                               enter_safe_mode=_get_v4_safe_mode().enter_safe_mode),
-                                               check_epoch)
+                    out = native_stop.release(native_stop.marker_for(state_root), approval, latch,
+                                              SimpleNamespace(exit_safe_mode=exit_reviewed,
+                                                              enter_safe_mode=_get_v4_safe_mode().enter_safe_mode),
+                                              check_epoch)
+                    _stop_left_is_over()
+                    return out
                 finally:
                     latch.close()
 

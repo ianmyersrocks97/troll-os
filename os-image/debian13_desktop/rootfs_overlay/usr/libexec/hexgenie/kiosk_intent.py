@@ -379,9 +379,9 @@ class NativeIntent:
 
     @staticmethod
     @contextmanager
-    def _owners_yes(service="/run/troll-stop/sock", door="/run/troll-safety/sock"):
+    def _owners_yes(review="", service="/run/troll-stop/sock", door="/run/troll-safety/sock"):
         """On Troll OS a separate service keeps STOP on until the owner typed their password in the system's own window
-        (troll-safety.py). The yes lasts while this line is open. Without that service (the sealed image) nothing changes."""
+        (troll-safety.py). The yes lasts while this line is open, and the core asks for it: it is for this review only. Without that service (the sealed image) nothing changes."""
         if not os.path.exists(service):
             yield
             return
@@ -389,7 +389,7 @@ class NativeIntent:
             try:
                 line.settimeout(190)  # as long as somebody may take to type
                 line.connect(door)
-                line.sendall(b'{"do": "clear-stop"}\n')
+                line.sendall(json.dumps({"do": "clear-stop", "review": review}).encode() + b"\n")
                 with line.makefile("rb") as reply:
                     row = json.loads(reply.readline(4096))
             except (OSError, ValueError):
@@ -416,8 +416,9 @@ class NativeIntent:
     def _release(self, review: StopReview, modality: str):
         if self.status()[1] != review or self.profile_kind != "adult":
             raise IntentError("STOP changed. Review it again before clearing.")
-        with self._owners_yes():
-            row = self._exchange(_RELEASE, {"native_review": {**vars(review), "input_modality": modality}})
+        asked = {**vars(review), "input_modality": modality}
+        with self._owners_yes(hashlib.sha256(json.dumps(asked, sort_keys=True).encode()).hexdigest()[:32]):     # native_stop.has_yes()
+            row = self._exchange(_RELEASE, {"native_review": asked})
         self.check()
         if (row.get("ok") is not True or row.get("stop_latched") is not False or
                 (row.get("control_state") or {}).get("generation") != review.control_generation or

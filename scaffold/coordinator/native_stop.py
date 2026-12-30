@@ -106,6 +106,43 @@ def finish(mark: Path | None, confirmed: bool, ended: bool) -> None:
         pass
 
 
+def _ask(path: str, word: bytes, patience: float) -> dict:
+    """One word to the STOP service, and its answer. OSError or ValueError: there was none."""
+    import json
+    import socket
+    import time
+    end, raw = time.monotonic() + patience, b""
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as line:
+        line.settimeout(patience)
+        line.connect(path)
+        line.sendall(word + b"\n")
+        while not raw.endswith(b"\n") and len(raw) < 4096:
+            line.settimeout(max(0.01, end - time.monotonic()))
+            more = line.recv(256)
+            if not more:
+                break
+            raw += more
+    return json.loads(raw)
+
+
+def has_yes(review: dict) -> None:
+    """On Troll OS a STOP of this program ends only with the owner's password, also when STOP is off for everything else. The STOP
+    service holds that yes (troll-stop.py). It is for this very review and works once. OSError: there is none. The sealed image has
+    no such service, and there the review in its own window is enough."""
+    path = os.environ.get("HEXGENIE_STOP_SERVICE")
+    if not path:
+        return
+    import hashlib
+    import json
+    name = hashlib.sha256(json.dumps(review, sort_keys=True).encode()).hexdigest()[:32]       # as in kiosk_intent.py
+    try:
+        yes = _ask(path, b"use " + name.encode(), 10).get("ok") is True
+    except (ValueError, AttributeError):
+        yes = False
+    if not yes:
+        raise OSError("the owner has not said yes to this")
+
+
 def tell_system(mark: Path | None, patience: float = 2.0) -> str | None:
     """Troll OS ends what runs outside this process too, and keeps that over a power cut (troll-stop.py). None: it has just
     said that this STOP is on the drive and that what was running has ended. A mark that is there already says neither.
@@ -114,22 +151,8 @@ def tell_system(mark: Path | None, patience: float = 2.0) -> str | None:
     path = os.environ.get("HEXGENIE_STOP_SERVICE")
     if not path:
         return None
-    import json
-    import socket
-    import time
-    end, raw = time.monotonic() + patience, b""
     try:
-        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as line:
-            line.settimeout(patience)
-            line.connect(path)
-            line.sendall(b"stop\n")
-            while not raw.endswith(b"\n") and len(raw) < 4096:
-                line.settimeout(max(0.01, end - time.monotonic()))
-                more = line.recv(256)
-                if not more:
-                    break
-                raw += more
-        said = json.loads(raw)
+        said = _ask(path, b"stop", patience)
         if said.get("durable") is True and said.get("ended") is True:
             return None
         why = "a mark could not be written" if said.get("durable") is not True else "what it ends is still running"

@@ -13,18 +13,20 @@
           "ended": what was running in the slice when this word came is gone. Whoever asked counts on nothing less.
           One rule for all of it: this service vouches only for the very two marks that it settled on the drive itself. Any other pair,
           whoever made it, is a new STOP, and nothing about it is confirmed until all of the above was done for it.
-  permit ID SESSION   only from troll-safety.py, right after the owner typed their password in that login session. It is for the
+  permit ID SESSION [REVIEW]   only from troll-safety.py, right after the owner typed their password in that login session. It is for the
           STOP with this ID, once, for three minutes, because the drive can be slow, and it ends when that program hangs up, when the screen is locked, when another
           session comes to the front, and with the next STOP. While it lasts the
           core may take its own mark away. If the mark goes away without it, it is put back: the core cannot free itself.
+          It also counts while only the core is still stopped, because STOP was cleared without it.
+  use REVIEW          from the core, before it lets go of its own STOP: is there such a yes for this review? It gets it one time.
           Clearing gives a new ID too, so whatever was asked for before it is out of date.
           The safe screen has nobody to ask, so STOP stays on there. It never keeps anybody from logging in as usual.
-  free ID SESSION     the same yes, when the core does not come back. STOP needs no core to be complete, so it needs none to end either: both
+  free ID SESSION     the same yes, when the core did not come back in three minutes. STOP needs no core to be complete, so it needs none to end either: both
           marks are taken away here. The core's is only renamed, to STOP.left: if the core ever works again it begins stopped.
   state   what is going on, for the tests and the Safety page.
 
 When this service is missing or hangs, troll-stop-fallback.py ends the slice as soon as one of the marks is there, and seconds later the
-core from before them too.
+core from before them too. A press of the keys that it had to look after is seen here by the mark it renames, and ends every older yes.
 
 Nothing else is ever ended here: the person's own apps and OBS are not in the slice."""
 import errno
@@ -46,7 +48,7 @@ SLICE = "/sys/fs/cgroup/troll.slice/troll-ai.slice"
 CORE_GROUP = "/sys/fs/cgroup/system.slice/hexgenie-coordinator.service"
 RAUC = "/sys/fs/cgroup/system.slice/rauc.service"      # it writes the update, but D-Bus starts it, so it is not in the slice
 CLEAR_SECONDS, CORE_SECONDS, SYSTEMD_SECONDS, ROOT = 180, 4, 30, 0      # the first: longer than kiosk_intent.py waits for the core
-MAX_LINES = 16
+MAX_LINES, MAX_WORD = 16, 160
 
 
 def alive(group):
@@ -119,7 +121,7 @@ class Pc:
     def say(self, on):
         """On the desktop, for as long as STOP is on. It goes to memory, so it waits for no drive."""
         try:
-            safe.notice("stop", *(("STOP is on", "I am ending all AI work. The AI itself restarts, which can take a minute, and it stays stopped. Your own apps and files are "
+            safe.notice("stop", *(("STOP is on", "I am ending all AI work. The AI itself restarts and stays stopped. This can take a minute or two. Your own apps and files are "
                                    "not touched. To see whether everything has ended, open Trollie and choose Safety.") if on else ()))
         except OSError:
             pass                                 # nothing about STOP depends on a message
@@ -177,6 +179,7 @@ class Stop:
     def __init__(self, pc, latch=safe.LATCH, core_latch=safe.CORE_LATCH, pending=safe.CORE_PENDING, clock=time.monotonic, keyed=safe.KEYS_NOW, core_now=safe.CORE_NOW):
         self.pc, self.latch, self.core_latch, self.pending, self.clock, self.keyed = pc, latch, core_latch, pending, clock, keyed
         self.may_clear, self.holder, self.session, self.last, self.id = 0, None, None, None, os.urandom(8).hex()
+        self.review, self.last_key = None, safe.which(f"{keyed}.saved")     # what a yes that was not used yet is about; the last press the guard looked after
         self.core_now = core_now                 # the core is at its own STOP, or could not write it down
         self.known = None                        # the two marks this service looked after itself. last["problems"]: what is wrong with them
         self.telling = None                      # (the program that is telling systemd, until when)
@@ -258,11 +261,16 @@ class Stop:
             os.close(os.open(self.latch, os.O_WRONLY | os.O_CREAT, 0o644))   # full drive: the name alone is enough
             sync(self.latch.parent)
 
-    def owners(self, which, session):
-        return which == self.id and self.state()["complete"] and self.pc.owner_here(session)
+    def heard(self):
+        """A press of the keys that this service did not answer: the mark in memory, or what the guard made of it when that STOP was on the
+        drive. A yes from before is not for it. In this order, so that none is missed while the guard renames it."""
+        there, last = os.path.lexists(self.keyed), safe.which(f"{self.keyed}.saved")
+        if there or last != self.last_key:
+            self.last_key, self.id = last, os.urandom(8).hex()
+            self.revoke()
 
     def free(self, which, session):
-        if not self.owners(which, session):
+        if not self.state()["complete"] or which != self.id or safe.now() - self.since < safe.CORE_BACK or not self.pc.owner_here(session):
             return False
         self.pc.kill_core()                      # one that is just beginning may know of the marks, and it begins again without them
         try:
@@ -273,15 +281,23 @@ class Stop:
         self.cleared()
         return True
 
-    def permit(self, which, session, line=None):
-        if not self.owners(which, session):
+    def permit(self, which, session, line=None, review=""):
+        now = self.state()
+        if now["stopped"] and not now["complete"] or which != self.id or not self.pc.owner_here(session):
             return False
         self.revoke()
-        self.may_clear, self.holder, self.session = self.clock() + CLEAR_SECONDS, line, session
+        self.may_clear, self.holder, self.session, self.review = self.clock() + CLEAR_SECONDS, line, session, review
+        return True
+
+    def use(self, review):
+        self.heard()
+        if self.clock() >= self.may_clear or self.review not in ("", review) or not self.pc.owner_here(self.session):
+            return False
+        self.review = None                       # one yes, one time. The rest of it, may_clear, is for the core's mark
         return True
 
     def revoke(self, word=b""):
-        self.may_clear, line, self.holder, self.session = 0, self.holder, None, None
+        self.may_clear, line, self.holder, self.session, self.review = 0, self.holder, None, None, None
         if line:
             try:
                 line.sendall(word)
@@ -294,6 +310,7 @@ class Stop:
 
     def tick(self):
         self.told()
+        self.heard()
         if self.unwritten():                 # it counts already, but a power cut could undo it: try again
             self.last["problems"] = self.mark(False)
             if not self.unwritten():
@@ -339,15 +356,17 @@ class Stop:
             self.tell_systemd()
 
     def state(self):
+        self.heard()                             # the number that is given out is for a STOP after the last press
         marks = [os.path.lexists(self.latch), os.path.lexists(self.core_latch)]
         keyed = os.path.lexists(self.keyed)      # the keys got no whole answer: troll-stop-fallback.py takes it away when all is on the drive
         keyed = keyed or os.path.lexists(self.core_now)
         on = any(marks) or bool(self.unwritten()) or os.path.lexists(self.pending) or keyed
         running = self.pc.ai_alive()
         durable = self.saved() and not keyed
-        ended = self.last is not None and self.pair() == self.known and not keyed and self.down and not self.telling and not running and not self.old_core()
+        # Without its own mark a core that begins now is not stopped, so then this is not said.
+        ended = self.last is not None and marks[1] and self.pair() == self.known and not keyed and self.down and not self.telling and not running and not self.old_core()
         return {"stopped": on, "complete": durable and ended, "durable": durable, "ended": ended, "id": self.id,
-                "ai_running": running, "last": self.last, "age": None if self.since is None else round(safe.now() - self.since)}
+                "ai_running": running, "last": self.last, "age": None if self.since is None else int(safe.now() - self.since)}
 
 
 def may(word, peer, keys, core):
@@ -375,12 +394,12 @@ def serve(server, stop, keys, core, once=False):
                 lines[line] = [b"", time.monotonic() + 2]
                 continue
             try:
-                got = s.recv(64)
+                got = s.recv(MAX_WORD)
             except OSError:
                 got = b""
             lines[s][0] += got
             text = lines[s][0]
-            if got and b"\n" not in text and len(text) < 64:
+            if got and b"\n" not in text and len(text) < MAX_WORD:
                 continue
             del lines[s]
             try:
@@ -407,8 +426,10 @@ def answer(line, word, stop, keys, core):
         # The core cannot wait for its own end, so for the core this is about everything else. state() is about all of it.
         reply = {"ok": True, "durable": stop.saved(), "ended": not stop.pc.ai_alive() and (uid == core or not stop.old_core())}
     elif word.startswith("permit ") and uid == ROOT:
-        which, _, session = word[7:].partition(" ")
-        reply = {"ok": stop.permit(which, session, line)}
+        which, session, review = (*word[7:].split(" "), "", "")[:3]
+        reply = {"ok": stop.permit(which, session, line, review)}
+    elif word.startswith("use ") and uid == core:
+        reply = {"ok": stop.use(word[4:])}
     elif word.startswith("free ") and uid == ROOT:
         which, _, session = word[5:].partition(" ")
         reply = {"ok": stop.free(which, session)}

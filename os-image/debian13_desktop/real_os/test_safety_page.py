@@ -69,7 +69,7 @@ class Words(unittest.TestCase):
         on = {**GOOD, "stopped": True, "stop_confirmed": True}
         both = page({**on, "stop_complete": True, "stop_durable": True, "stop_ended": True})["STOP is on"][0]
         self.assertIn("still on after a restart", both); self.assertIn("Clear STOP in Trollie", both)
-        for row, words, never in (({"stop_complete": False}, ("could lose it", "cannot confirm yet that all", "look here first"), ("still on after", "has stopped, and", "restart the PC.", "Clear STOP in")),
+        for row, words, never in (({"stop_complete": False}, ("could lose it", "cannot confirm yet that all", "look here first"), ("othing new starts", "still on after", "has stopped, and", "restart the PC.", "Clear STOP in")),
                                   ({"stop_ended": True}, ("could lose it", "All AI work has stopped"), ("still on after", "restart the PC.", "Clear STOP in")),
                                   ({"stop_durable": True}, ("still on after a restart", "cannot confirm yet that all", "restart the PC"), ("could lose it", "Clear STOP in"))):
             with self.subTest(row):
@@ -84,7 +84,7 @@ class Words(unittest.TestCase):
         text, buttons = page({**on, "stop_back": False, "stop_late": False})["STOP is on"]
         self.assertIn("starting again", text); self.assertEqual(buttons, {})
         text, buttons = page({**on, "stop_back": False, "stop_late": True})["STOP is on"]
-        for words in ("DID NOT COME BACK", "files are fine", "your password", "restart the PC", "drive is full", "rescue screen", "put a backup back"):
+        for words in ("DOES NOT ANSWER", "only just begun again", "it did not come back", "files are fine", "your password", "restart the PC", "drive is full", "rescue screen", "put a backup back"):
             self.assertIn(words, text)
         self.assertEqual(buttons, {"Clear STOP without the AI": {"do": "clear-stop-alone"}})
         text, buttons = page({**on, "stop_back": True, "stop_late": True})["STOP is on"]          # it answers, but its database may be broken
@@ -100,7 +100,7 @@ class Words(unittest.TestCase):
         """A drive that only did not answer in time counts as STOP too. Then nobody ends anything."""
         text = page({**GOOD, "stopped": True, "stop_ended": True, "stop_durable": True})["STOP is not confirmed"][0]
         self.assertIn("does not confirm it", text); self.assertIn("Super+Escape again", text)
-        for never in ("Nothing new starts", "I am ending", "has stopped, and", "still on after", "Clear STOP in"):
+        for never in ("othing new starts", "I am ending", "has stopped, and", "still on after", "Clear STOP in"):
             self.assertNotIn(never, text)
 
     def test_what_stop_leaves_running_is_said(self):

@@ -40,7 +40,8 @@ def stop_text(s):
         return ("There is a sign of STOP, but the STOP service does not confirm it. So I cannot say whether everything has stopped, or whether STOP is saved. "
                 "Press Super+Escape again and look here. If this stays, restart the PC and look here first, before you start any work. If STOP is off then, press it again.")
     ended, saved = s.get("stop_ended") is True, s.get("stop_durable") is True
-    text = "All AI work has stopped, and nothing new starts." if ended else "Nothing new starts. I am ending the AI work that was running, and I cannot confirm yet that all of it has stopped."
+    text = "All AI work has stopped, and nothing new starts." if ended else ("I am ending the AI work that was running and keeping new work from "
+                                                                                 "starting. I cannot confirm yet that all of it has stopped.")
     if saved:
         text += " STOP is saved, so it is still on after a restart."
     else:
@@ -51,7 +52,7 @@ def stop_text(s):
             return text + " Clear STOP in Trollie to continue. That asks for your password." + (" If that does not work, use the button here." if s.get("stop_late") else "")
         if not s.get("stop_late"):
             return text + " The AI is starting again, stopped. That can take a few minutes. Then clear STOP in Trollie."
-        return text + ("\n\nTHE AI DID NOT COME BACK after STOP. Your desktop and your files are fine. You can clear STOP here without the AI. That asks for your password. "
+        return text + ("\n\nTHE AI DOES NOT ANSWER after STOP, or it has only just begun again. Look here again in a minute. If this stays, it did not come back.\n\nYour desktop and your files are fine. You can clear STOP here without the AI. That asks for your password. "
                        "Then downloads, models and backups work again, but not the AI.\n\nTo get the AI back, restart the PC. If that does not help, look whether the drive is full and "
                        "make room. If it still does not come back, use the rescue screen from the start menu. It can check the drive and put a backup back.")
     return text + " STOP can only be cleared when both are confirmed." + (" If this stays, restart the PC." if saved else "")

@@ -9,7 +9,8 @@ but memory: the marks in /run, the control groups, and a pipe. Everything that c
 process that needs nothing from the drive to begin. There is one of each kind at a time. One that hangs stops nobody:
   look    which marks are on the drive. It is asked each time anew, because STOP may just have been cleared
   write   puts STOP on the drive, both marks. Tried again until it is there
-The marks in memory (the STOP keys', the core's) go away only when both others are on the drive and the core from before is gone.
+The marks in memory (the STOP keys', the core's) go away only when both others are on the drive and the core from before is gone. The keys'
+is renamed (.saved): it can be a press that only this program knows of, and by that troll-stop.py sees it too, and no older yes clears it.
 
 The rule is the one of troll-stop.py: only a pair of marks that was there before it was settled on the drive, and is still there, counts
 as saved. When STOP is off everything about it is forgotten, and its helper is ended. They also end with this process.
@@ -234,7 +235,7 @@ class Guard:
             for p, was in zip(self.memory, self.before):       # there before the drive was asked, and the pair was still there after that
                 if was != NO and safe.which(p) == was:
                     try:
-                        os.unlink(p)
+                        os.rename(p, p + ".saved") if p == self.keys else os.unlink(p)
                     except OSError:
                         pass
 
