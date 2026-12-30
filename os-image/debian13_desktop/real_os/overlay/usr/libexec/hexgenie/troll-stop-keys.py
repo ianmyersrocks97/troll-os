@@ -76,8 +76,9 @@ def press(path=SOCK, tries=20, mark=MARK):
     cut does not undo it. The socket belongs to systemd, so a restart of the service loses nothing. Without both the mark stays, and
     troll-stop-fallback.py does the work, also when no drive answers."""
     for _ in range(tries):
+        left = False
         try:
-            mark.touch()
+            mark.touch(); left = True
         except OSError:
             pass                             # tried again below
         try:
@@ -86,16 +87,18 @@ def press(path=SOCK, tries=20, mark=MARK):
                 s.connect(path)
                 s.sendall(b"stop\n")
                 row = json.loads(s.recv(4096))
-                if row.get("ended") is True and row.get("durable") is True:
-                    mark.unlink(missing_ok=True)
-                    return "done"
+                done = row.get("ended") is True and row.get("durable") is True
         except (OSError, ValueError, AttributeError):
-            pass
-        try:
-            mark.touch()
+            done = False
+        if done:
+            try:
+                mark.unlink(missing_ok=True)
+            except OSError:
+                pass                         # troll-stop-fallback.py takes it away. It is no reason to press again
+            return "done"
+        if left:                             # never made twice: by now this press may be settled, and STOP cleared by its owner
             return "left for the fallback"
-        except OSError:
-            time.sleep(0.25)
+        time.sleep(0.25)
     return None
 
 

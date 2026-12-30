@@ -1,6 +1,7 @@
 """STOP, the running watchdog and the basic screen (lane S). Needs Linux; runs as a normal user in folders of its own.
 python3 -B -m unittest test_safety"""
 import contextlib
+import errno
 import http.client
 import importlib.util
 import io
@@ -1607,6 +1608,34 @@ os.fork = no""")
             begun = time.monotonic()
             self.assertIn("fallback", keys.press(path, mark=mark)); self.assertTrue(mark.exists())
             self.assertLess(time.monotonic() - begun, 5)
+
+    def test_one_press_is_one_stop(self):
+        """Check 10: a second mark, made after the service gave no answer, brought STOP back when its owner had cleared it meanwhile. And a mark
+        that could not be taken away again made 20 STOPs of one press."""
+        path, said = str(self.dir / "sock"), []
+        def serve(server, row, then):
+            with contextlib.suppress(OSError):
+                while True:
+                    line, _ = server.accept()
+                    with line:
+                        said.append(line.recv(16)); then()
+                        if row:
+                            line.sendall(json.dumps(row).encode() + b"\n")
+        def go(mark, row=None, then=lambda: None):
+            said.clear()
+            with socket.socket(socket.AF_UNIX) as server:
+                server.bind(path); server.listen(4)
+                t = threading.Thread(target=serve, args=(server, row, then)); t.start()
+                try:
+                    return keys.press(path, tries=3, mark=mark)
+                finally:
+                    server.shutdown(socket.SHUT_RDWR); t.join(); os.unlink(path)
+        mark, done = self.dir / "run/troll-stop-keys/STOP", {"ended": True, "durable": True}
+        self.assertIn("fallback", go(mark, then=mark.unlink)); self.assertFalse(mark.exists(), "settled and cleared: it stays cleared"); self.assertEqual(len(said), 1)
+        self.assertEqual(go(mock.Mock(unlink=mock.Mock(side_effect=OSError(errno.EROFS, "read-only"))), done), "done"); self.assertEqual(len(said), 1)
+        full = mock.Mock(touch=mock.Mock(side_effect=OSError(errno.ENOSPC, "full")))
+        self.assertIsNone(go(full)); self.assertEqual(len(said), 3, "with no mark and no answer it asks again")
+        self.assertEqual(go(full, done), "done"); self.assertEqual(len(said), 1)
 
     def test_the_units_look_for_every_mark(self):
         for name, word in (("troll-stop-fallback.path", "PathExists="), ("troll-ai.slice", "AssertPathExists=!"), ("troll-backup.service", "ConditionPathExists=!"), ("troll-update.service", "ConditionPathExists=!"),
