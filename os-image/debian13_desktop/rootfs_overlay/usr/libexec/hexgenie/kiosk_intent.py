@@ -15,6 +15,7 @@ import os
 import re
 import socket
 import threading
+import time
 
 from kiosk_contract import COORD_SOCK, HARDWARE_STOP, READY_FILE, stop_marked
 from kiosk_host import UnixHTTPConnection
@@ -413,16 +414,27 @@ class NativeIntent:
             if not done:
                 raise IntentError("STOP is still on for downloads, models and backups. Review it again.")
 
+    def _stop_now(self, seconds=60):
+        """After a clear: was it pressed again? The core's next answers can take long on a busy drive. Asking again changes nothing."""
+        end = time.monotonic() + seconds
+        while True:
+            try:
+                return self.status()[1]      # and it checks the profile
+            except OSError:
+                if time.monotonic() > end:
+                    raise IntentError("STOP was cleared, but the PC is too busy to check it once more. "
+                                      "Close this window and open Trollie again in a minute.") from None
+                time.sleep(1)
+
     def _release(self, review: StopReview, modality: str):
         if self.status()[1] != review or self.profile_kind != "adult":
             raise IntentError("STOP changed. Review it again before clearing.")
         asked = {**vars(review), "input_modality": modality}
         with self._owners_yes(hashlib.sha256(json.dumps(asked, sort_keys=True).encode()).hexdigest()[:32]):     # native_stop.has_yes()
             row = self._exchange(_RELEASE, {"native_review": asked})
-        self.check()
         if (row.get("ok") is not True or row.get("stop_latched") is not False or
                 (row.get("control_state") or {}).get("generation") != review.control_generation or
-                (row.get("safe_mode") or {}).get("active") is not False or self.status()[1] is not None):
+                (row.get("safe_mode") or {}).get("active") is not False or self._stop_now() is not None):
             raise IntentError("I couldn't verify that STOP was cleared. Reopen Trollie to check.")
         return Outcome("STOP cleared. No job was restarted.")
 

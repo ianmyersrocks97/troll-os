@@ -737,6 +737,22 @@ class OwnersYes(StopFolder):
             self.fail("the core was asked")
         self.assertTrue(self.own.exists() and not self.stop.may_clear)
 
+    def test_a_clear_that_worked_is_not_called_a_failure_on_a_busy_pc(self):
+        """30 Dec 2026, virtual PC: STOP was off, and the window said "The local connection failed" because the next answer came late."""
+        kiosk, review = self.kiosk, self.kiosk.StopReview(1, 2, 3, None)
+        row = {"ok": True, "stop_latched": False, "control_state": {"generation": 3}, "safe_mode": {"active": False}}
+        for answers, want in (([TimeoutError(), ConnectionResetError(), ({}, None)], None), ([({}, None)], None), ([TimeoutError(), ({}, review)], "couldn't verify"),
+                              ([TimeoutError()] * 9, "STOP was cleared, but the PC is too busy"), ([kiosk.SessionChanged("other profile")], "other profile")):
+            me, now = kiosk.NativeIntent.__new__(kiosk.NativeIntent), [0]
+            me.profile_kind = "adult"
+            with mock.patch.multiple(me, create=True, status=mock.Mock(side_effect=[({}, review), *answers]), _exchange=lambda *a, **k: row, _owners_yes=lambda *a: contextlib.nullcontext()), \
+                 mock.patch.object(kiosk.time, "sleep", lambda s: now.__setitem__(0, now[0] + 10)), mock.patch.object(kiosk.time, "monotonic", lambda: now[0]):
+                if want:
+                    with self.assertRaisesRegex(kiosk.IntentError, want):
+                        me._release(review, "keyboard")
+                else:
+                    self.assertEqual(me._release(review, "keyboard").message, "STOP cleared. No job was restarted.")
+
     def test_a_core_that_never_answers_the_clear_leaves_stop_on_and_the_owner_hears_what_to_do(self):
         with self.assertRaisesRegex(self.kiosk.IntentError, "AI did not answer.*clear it again.*Safety.*without the AI"), self.yes():
             raise TimeoutError()
