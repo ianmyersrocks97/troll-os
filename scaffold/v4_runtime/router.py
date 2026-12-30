@@ -20,6 +20,7 @@ import hashlib
 import contextlib
 import contextvars
 import json
+import math
 import re
 import threading
 import urllib.parse
@@ -172,6 +173,9 @@ class DirectRouter:
         voice_priority_check: Callable[[], bool] | None = None,
         respect_voice_priority: bool = True,
         token_counter: Callable[[str], int] | None = None,
+        max_excerpt_tokens: int | Callable[[], int] | None = None,
+        confidence_estimator: Callable[[str], float | None] | None = None,
+        use_estimated_confidence: bool = False,
     ):
         self.endpoint = validate_local_endpoint(endpoint)
         self.model = model
@@ -181,6 +185,9 @@ class DirectRouter:
         self.voice_priority_check = voice_priority_check
         self.respect_voice_priority = bool(respect_voice_priority)
         self.token_counter = token_counter
+        self._max_excerpt_tokens = max_excerpt_tokens
+        self.confidence_estimator = confidence_estimator
+        self.use_estimated_confidence = bool(use_estimated_confidence)
         self.skills: dict[str, Skill] = dict(skills or {})
         self._threshold = confidence_threshold
         self.hosted_cli = hosted_cli
@@ -206,6 +213,34 @@ class DirectRouter:
     def confidence_threshold(self) -> float:
         """A fixed number, or one read live from self-tuning."""
         return float(self._threshold() if callable(self._threshold) else self._threshold)
+
+    @property
+    def max_excerpt_tokens(self) -> int:
+        """Bounded excerpt token budget (within MAX_LOCAL_INPUT_TOKENS)."""
+        raw = self._max_excerpt_tokens() if callable(self._max_excerpt_tokens) else self._max_excerpt_tokens
+        if raw is None:
+            return 1024
+        return max(0, min(int(raw), MAX_LOCAL_INPUT_TOKENS))
+
+    def _estimate_confidence(self, text: str) -> float | None:
+        """Optional calibrated local-answer confidence in [0.0, 0.9999] from an explicit estimator only.
+
+        Watch-only `shadow_artifact` is NEVER consulted here: shadow predictions remain strictly
+        observational until promoted through frozen evaluation and a signed D10 user grant.
+        """
+        if self.confidence_estimator is not None:
+            try:
+                est = self.confidence_estimator(text)
+                if (
+                    isinstance(est, (int, float))
+                    and not isinstance(est, bool)
+                    and math.isfinite(float(est))
+                    and 0.0 <= float(est) < 1.0
+                ):
+                    return min(round(float(est), 4), 0.9999)
+            except Exception:  # noqa: BLE001
+                pass
+        return None
 
     def register_skill(self, name: str, fn: Skill) -> None:
         self.skills[name] = fn
@@ -355,25 +390,34 @@ class DirectRouter:
         response_schema: dict[str, Any] | None = None,
         schema_name: str = "hive_response",
         voice_request: bool = False,
+        excerpts: list[str] | tuple[str, ...] | None = None,
     ) -> dict[str, Any]:
         """Tier 0 skills, then Tier 1 local model (confidence >= bar), then Tier 2 only if approved."""
         action_id = action_id or uuid.uuid4().hex
         raw_pc = payload_class.strip().lower() if isinstance(payload_class, str) else payload_class
         pc = raw_pc if raw_pc in NEVER_EGRESS_CLASSES else normalize_data_class(payload_class)
 
+        effective_confidence = confidence
+        if self.use_estimated_confidence and confidence == 1.0:
+            est = self._estimate_confidence(text)
+            if est is not None:
+                effective_confidence = est
+
         # Settings are numbers and flags only; the request itself never reaches the recorder.
         with flight_recorder.span("router", settings=(self.confidence_threshold, self.timeout_s,
-                                                      bool(hosted_approved), bool(voice_request))) as flight:
+                                                      bool(hosted_approved), bool(voice_request),
+                                                      self.max_excerpt_tokens if excerpts else 0)) as flight:
             out = self._route_core(
                 text,
                 action_id=action_id,
                 pc=pc,
-                confidence=confidence,
+                confidence=effective_confidence,
                 hosted_approved=hosted_approved,
                 profile_boundaries=profile_boundaries,
                 response_schema=response_schema,
                 schema_name=schema_name,
                 voice_request=voice_request,
+                excerpts=excerpts,
             )
             flight["result"] = out["mode"]
             if flight["tool"] == "router" and out["target"] != "none":
@@ -402,6 +446,7 @@ class DirectRouter:
         response_schema: dict[str, Any] | None = None,
         schema_name: str = "hive_response",
         voice_request: bool = False,
+        excerpts: list[str] | tuple[str, ...] | None = None,
     ) -> dict[str, Any]:
         override = self._match_user_override(text)
         if override is not None:
@@ -471,6 +516,20 @@ class DirectRouter:
                               f"I answered with the built-in {name} skill, so no model ran and it cost nothing.")
                 return {**e, "result": result, "model_calls": 0}
 
+        def _pack_for_model() -> tuple[str, dict[str, Any]]:
+            if not excerpts:
+                return text, {}
+            from scaffold.v4_runtime.context_pruner import select_excerpts
+
+            pruned = select_excerpts(
+                text,
+                excerpts,
+                max_excerpt_tokens=self.max_excerpt_tokens,
+                max_total_tokens=MAX_LOCAL_INPUT_TOKENS,
+                token_counter=self.token_counter,
+            )
+            return pruned.prompt, {"context_pruning": pruned.telemetry()}
+
         if override is not None and override[1] == "local-model":
             matched_key, override_mode = override
             if confidence < self.confidence_threshold:
@@ -480,12 +539,17 @@ class DirectRouter:
                     "You can say think hosted, teach me, or skip.",
                     "below_confidence",
                 )
-            return self._ask_local(text, action_id, confidence, pc, "Your override asked", override_applied=True,
+            model_text, prune_extra = _pack_for_model()
+            return self._ask_local(model_text, action_id, confidence, pc, "Your override asked", override_applied=True,
                                    override_key=matched_key, override_mode=override_mode,
                                    response_schema=response_schema, schema_name=schema_name,
-                                   voice_request=voice_request)
+                                   voice_request=voice_request, job_text=text, **prune_extra)
 
         if hosted_approved:
+            if excerpts:
+                raise PermissionError(
+                    "Untagged local context excerpts cannot be forwarded to a hosted model without independent egress classification."
+                )
             pb = self.profile_boundaries if profile_boundaries is None else profile_boundaries
             return self._hosted(text, action_id, confidence, pc, profile_boundaries=pb)
 
@@ -497,9 +561,10 @@ class DirectRouter:
                 "below_confidence",
             )
 
-        return self._ask_local(text, action_id, confidence, pc, "I asked",
+        model_text, prune_extra = _pack_for_model()
+        return self._ask_local(model_text, action_id, confidence, pc, "I asked",
                                response_schema=response_schema, schema_name=schema_name,
-                               voice_request=voice_request)
+                               voice_request=voice_request, job_text=text, **prune_extra)
 
     @contextlib.contextmanager
     def _local_choice(self):
@@ -512,8 +577,9 @@ class DirectRouter:
     def _ask_local(self, text, action_id, confidence, pc, lead, *,
                    response_schema: dict[str, Any] | None = None,
                    schema_name: str = "hive_response",
-                   voice_request: bool = False, **extra) -> dict:
-        job = LOCAL_JOB.set(job_of(text))
+                   voice_request: bool = False,
+                   job_text: str | None = None, **extra) -> dict:
+        job = LOCAL_JOB.set(job_of(text if job_text is None else job_text))
         try:
             return self._ask_chosen(text, action_id, confidence, pc, lead,
                                     response_schema=response_schema, schema_name=schema_name,

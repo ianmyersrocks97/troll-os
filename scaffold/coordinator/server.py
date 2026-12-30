@@ -28,6 +28,7 @@ import sqlite3
 import sys
 import tempfile
 import threading
+import time
 import urllib.parse
 import uuid
 from contextlib import ExitStack, asynccontextmanager, closing
@@ -7655,16 +7656,34 @@ def create_app(
         text = body.get("text")
         if not isinstance(text, str) or not text.strip():
             raise HTTPException(status_code=400, detail="text is required")
+        raw_excerpts = body.get("excerpts")
+        excerpts: list[str] | None = None
+        if raw_excerpts is not None:
+            if not isinstance(raw_excerpts, list) or len(raw_excerpts) > 32 or any(
+                not isinstance(x, str) or len(x) > 8192 for x in raw_excerpts
+            ):
+                raise HTTPException(
+                    status_code=400,
+                    detail="excerpts must be a list of up to 32 strings (max 8192 chars each)",
+                )
+            excerpts = raw_excerpts
+        hosted_approved = bool(body.get("hosted_approved", False))
+        if excerpts and hosted_approved:
+            raise HTTPException(
+                status_code=403,
+                detail="Untagged local excerpts cannot be sent to a hosted model",
+            )
         router = _get_v4_router()
         try:
             res = router.route(
                 text,
                 payload_class=body.get("payload_class"),
                 confidence=float(body.get("confidence", 1.0)),
-                hosted_approved=bool(body.get("hosted_approved", False)),
+                hosted_approved=hosted_approved,
                 action_id=body.get("action_id"),
                 profile_boundaries=_active_profile_boundaries(),
                 voice_request=bool(body.get("voice_request", False)),
+                excerpts=excerpts,
             )
             return {"ok": True, **res}
         except PermissionError as exc:
@@ -8095,23 +8114,29 @@ def create_app(
         except (TypeError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         # Server computes the real firewall verdict; caller-supplied verdict is never trusted.
+        fw_effect = "read" if tool_name == "status" else "local_write"
+        fw_risk = 0 if tool_name == "status" else 1
         m = open_membrane()
         try:
             fw_dec = _firewall_check(
                 m,
                 actor="user",
                 tool_id=f"ruflo.{tool_name}",
-                effect_kind="read" if tool_name == "status" else "local_write",
+                effect_kind=fw_effect,
                 targets=[call_res["memory_db"]],
-                risk_tier=0 if tool_name == "status" else 1,
+                risk_tier=fw_risk,
                 data_class="P0",
                 preview_plain=f"Dry-run check for ruflo tool {tool_name[:32]}.",
             )
             server_verdict = fw_dec.verdict
         finally:
             m.close()
-        advisor = ruflo.JevAdvisor(timeout_s=0.5)
-        advice = advisor.advise({"tool": tool_name})
+        try:
+            jev_transport = ruflo.make_laya_transport(timeout_s=0.5)
+        except Exception:  # noqa: BLE001 - invalid env URL degrades safely to abstain
+            jev_transport = None
+        advisor = ruflo.JevAdvisor(timeout_s=0.5, transport_fn=jev_transport)
+        advice = advisor.advise({"tool": tool_name, "effect_kind": fw_effect, "risk_tier": fw_risk})
         verdict = ruflo.JevAdvisor.apply_advisory(server_verdict, advice)
         return {
             "ok": True,
@@ -8157,8 +8182,15 @@ def create_app(
             ).verdict
         finally:
             m.close()
-        advisor = ruflo.JevAdvisor(timeout_s=0.5)
-        verdict = advisor.apply_advisory(server_verdict, advisor.advise({"tool": "swarm_run"}))
+        try:
+            jev_transport = ruflo.make_laya_transport(timeout_s=0.5)
+        except Exception:  # noqa: BLE001 - invalid env URL degrades safely to abstain
+            jev_transport = None
+        advisor = ruflo.JevAdvisor(timeout_s=0.5, transport_fn=jev_transport)
+        verdict = advisor.apply_advisory(
+            server_verdict,
+            advisor.advise({"tool": "swarm_run", "effect_kind": "local_write", "risk_tier": 1}),
+        )
         if verdict != "ALLOW":
             raise HTTPException(status_code=403, detail=f"ruflo swarm not allowed: firewall verdict {verdict}")
 
@@ -10410,8 +10442,6 @@ def create_app(
         _require_user_actor(request, detail)
         _voice_ticket(request)  # refuses a guest
 
-    app.include_router(routes_self_tune.build_router(tuner, _tuning_owner, _read_json_dict))
-
     from scaffold.coordinator.hive_workers import HiveWorkers
 
     def _hive_profile():
@@ -10438,6 +10468,87 @@ def create_app(
     hive_workers = HiveWorkers(open_tasks, _hive_profile, _f17_gates, _hive_wait, _comp_is_stopped, _hive_clock_status)
     app.state.hive_workers = hive_workers
     app.include_router(hive_workers.router(_tuning_owner, _read_json_dict))
+
+    def _bridge_ticket() -> tuple[str, tuple[int, int], int]:
+        # Preserve the exact atomic (pid, ticket) snapshot from _hive_profile() before reading request body.
+        pid, ticket = _hive_profile()
+        return (pid, ticket, hive_workers.epoch)
+
+    def _run_cohesive_bridge(probe_services: bool, snap: tuple[str, tuple[int, int], int] | None = None) -> dict[str, Any]:
+        if not hive_workers._single.acquire(blocking=False):
+            raise HTTPException(409, "A HIVE review or self-learning bridge cycle is already running.")
+        try:
+            pid, ticket, epoch = snap if snap is not None else _bridge_ticket()
+            with hive_workers.guard(ticket):
+                with closing(open_tasks()) as ts:
+                    from scaffold.coordinator.hive_workers import _read as _hw_read
+
+                    if not _hw_read(ts.store, pid).get("enabled"):
+                        raise HTTPException(409, "HIVE review worker is disabled for this profile.")
+            busy_reason = _hive_wait()
+            if busy_reason:
+                raise HTTPException(409, f"Bridge cycle deferred: {busy_reason}.")
+            deadline = time.monotonic() + 30.0
+            revoked = [False]
+
+            def _still_valid() -> bool:
+                if revoked[0]:
+                    return False
+                ok = (
+                    epoch == hive_workers.epoch
+                    and ticket == (_f17_gates.profile_gen, _f17_gates.stop_gen)
+                    and not _comp_is_stopped()
+                    and _hive_wait() is None
+                    and time.monotonic() < deadline
+                )
+                if not ok:
+                    revoked[0] = True
+                return ok
+
+            def _waiting() -> bool:
+                if time.monotonic() >= deadline:
+                    revoked[0] = True
+                    raise TimeoutError("bridge_deadline_exceeded")
+                return not _still_valid()
+
+            def _adapter_inventory() -> dict[str, Any]:
+                return _get_v4_adapter_foundry().list_adapters()
+
+            def _shadow_status() -> dict[str, Any]:
+                rtr = _lazy.get("router")
+                art = getattr(rtr, "shadow_artifact", None) if rtr is not None else None
+                return {
+                    "attached": art is not None,
+                    "version": getattr(art, "version", None),
+                    "message": getattr(tuner, "shadow_message", ""),
+                    "logged": len(getattr(rtr, "shadow_log", ())) if rtr is not None else 0,
+                }
+
+            from scaffold.learning import improvement_bridge
+
+            result = improvement_bridge.run_cohesive_cycle(
+                probe_services=probe_services,
+                waiting=_waiting,
+                guard=_still_valid,
+                adapter_inventory_fn=_adapter_inventory,
+                learned_router_status_fn=_shadow_status,
+            )
+            if not result.get("ok") or not _still_valid():
+                raise HTTPException(409, "Self-learning bridge cycle aborted due to STOP, pause, or profile change.")
+            with hive_workers.guard(ticket):
+                return result
+        finally:
+            hive_workers._single.release()
+
+    app.include_router(
+        routes_self_tune.build_router(
+            tuner,
+            _tuning_owner,
+            _read_json_dict,
+            bridge_runner=_run_cohesive_bridge,
+            bridge_ticket_fn=_bridge_ticket,
+        )
+    )
 
     def _show_owner(request: Request) -> None:
         _require_user_actor(request, "M3: only the user can read this page")

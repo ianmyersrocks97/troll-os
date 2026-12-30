@@ -53,8 +53,11 @@ class Background:
 
 
 def build_router(tuner: SelfTuner, require_user: Callable[[Request, str], None],
-                 read_json: Callable[..., Any]) -> APIRouter:
+                 read_json: Callable[..., Any],
+                 bridge_runner: Callable[..., dict[str, Any]] | None = None,
+                 bridge_ticket_fn: Callable[[], Any] | None = None) -> APIRouter:
     router = APIRouter(prefix="/api/self-tune")
+    _fallback_bridge_lock = threading.Lock()
 
     async def act(request: Request, action: Callable[[], str]) -> dict[str, Any]:
         require_user(request, "M3: only the user can control self-tuning")
@@ -114,6 +117,41 @@ def build_router(tuner: SelfTuner, require_user: Callable[[Request, str], None],
             return {"ok": True, "message": tuner.try_next(body.get("setting"))}
         except PermissionError as exc:
             raise HTTPException(403, str(exc)) from None
+
+    @router.post("/bridge")
+    async def run_bridge(request: Request):
+        """Run one bounded, propose-only cohesive self-learning cycle (Flight -> HIVE Sleep -> Review Leads -> Obsidian)."""
+        require_user(request, "M3: only the user can trigger the self-learning bridge")
+        ticket = bridge_ticket_fn() if bridge_ticket_fn is not None else None
+        body = await read_json(request, allow_empty=True)
+        if not isinstance(body, dict) or not set(body) <= {"probe_services"}:
+            raise HTTPException(400, "Only optional boolean 'probe_services' is accepted.")
+        probe = body.get("probe_services", True)
+        if type(probe) is not bool:
+            raise HTTPException(400, "'probe_services' must be true or false.")
+        try:
+            if bridge_runner is not None:
+                if bridge_ticket_fn is not None:
+                    return await asyncio.to_thread(bridge_runner, probe, ticket)
+                return await asyncio.to_thread(bridge_runner, probe)
+            if not _fallback_bridge_lock.acquire(blocking=False):
+                raise HTTPException(409, "A self-learning bridge cycle is already running.")
+            try:
+                if tuner is not None and getattr(tuner, "paused", False):
+                    raise HTTPException(409, "Self-tuning is paused; resume before running the bridge.")
+                from scaffold.learning import improvement_bridge
+
+                return await asyncio.to_thread(
+                    improvement_bridge.run_cohesive_cycle,
+                    probe_services=probe,
+                    guard=(lambda: not getattr(tuner, "paused", False)) if tuner is not None else (lambda: True),
+                )
+            finally:
+                _fallback_bridge_lock.release()
+        except InterruptedError:
+            raise HTTPException(409, "Self-learning bridge cycle yielded to STOP, pause, or profile change.") from None
+        except TimeoutError:
+            raise HTTPException(504, "Self-learning bridge cycle exceeded its wall-clock deadline.") from None
 
     return router
 

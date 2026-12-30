@@ -46,7 +46,7 @@ models:
     cmd: >
       D:/Plans/hexGenieOS/runtime/tools/llama.cpp/b12977/llama-server.exe
       --host 127.0.0.1 --port ${PORT}
-      -m D:/Models/qwen4/Qwen4-35B-A3B-Q4_K_M.gguf
+      -m D:/Models/qwen4/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf
       --fit on --fit-target 1024 --n-cpu-moe 12 -c 32768 -np 1
       --jinja --flash-attn auto --reasoning off --no-webui --alias qwen4-35b-a3b
     ttl: 180
