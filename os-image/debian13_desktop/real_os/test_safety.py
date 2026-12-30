@@ -582,7 +582,10 @@ class CoreTellsStop(StopFolder):
         server = socket.socket(socket.AF_UNIX); self.addCleanup(server.close)
         server.bind(self.path); server.listen(4)
         if serve:
-            threading.Thread(target=run_service, args=(server, self.stop, *((-1, os.getuid()) if who == "core" else (os.getuid(), -1))), daemon=True).start()
+            t = threading.Thread(target=run_service, args=(server, self.stop, *((-1, os.getuid()) if who == "core" else (os.getuid(), -1))), daemon=True); t.start()
+            def end():                                                    # or it still writes while the folder of the test goes
+                self.stop.tick = mock.Mock(side_effect=ValueError); t.join(10)
+            self.addCleanup(end)
         return server
 
     def test_a_clear_on_a_busy_drive_does_not_bring_stop_back(self):
