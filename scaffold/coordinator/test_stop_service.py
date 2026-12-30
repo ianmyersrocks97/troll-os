@@ -260,7 +260,7 @@ def test_the_yes_is_asked_for_right_before_the_mark_goes(pc, monkeypatch):
         assert clear(client, pc / "STOP").status_code == 200 and did == [("asked", 2), "retired"]
 
 
-@pytest.mark.parametrize("what", ("the sign", "the note", "the folder"))
+@pytest.mark.parametrize("what", ("the sign", "the note", "no right to the sign", "the folder"))
 def test_a_clear_that_leaves_its_sign_is_no_clear(pc, monkeypatch, what):
     """STOP.left or the note stays, or nobody knows whether their end is on the drive: STOP would be back after the next start."""
     monkeypatch.setattr(native_stop, "_ask", lambda *a: {"ok": True})
@@ -273,9 +273,9 @@ def test_a_clear_that_leaves_its_sign_is_no_clear(pc, monkeypatch, what):
                 broken.setattr(native_stop, "restore", lambda path: path.touch())
             else:
                 from pathlib import Path
-                bad, real = {"the sign": left, "the note": note}[what], Path.unlink
+                bad, real = note if what == "the note" else left, Path.unlink
                 note.exists() or note.write_text("{}")
-                broken.setattr(Path, "unlink", lambda self, **k: (_ for _ in ()).throw(OSError(30, "read-only")) if self == bad and k else real(self, **k))
+                broken.setattr(Path, "unlink", lambda self, **k: (_ for _ in ()).throw(OSError(1 if what.startswith("no right") else 30, "refused")) if self == bad and k else real(self, **k))
             reply = clear(client, pc / "STOP")
             assert reply.status_code == 503 and "not complete" in reply.text, reply.text
             assert native_stop_of(client)["latched"] is True and left.exists()

@@ -296,6 +296,8 @@ class Stop:
         self.heard()
         if self.clock() >= self.may_clear or self.review not in ("", review) or not self.pc.owner_here(self.session):
             return False
+        if self.clock() >= self.may_clear or self.holder and select.select([self.holder], [], [], 0)[0]:
+            return False                         # that look took its time: the yes ran out, or its window is closed
         self.review = None                       # one yes, one time. The rest of it, may_clear, is for the core's mark
         return True
 
@@ -326,7 +328,8 @@ class Stop:
         if self.outstanding():
             if not (mine and cores):         # it came while STOP was being cleared, or was off
                 return self.press("keys")
-            if pair == self.known:           # it is part of this STOP, and heard() has ended every yes from before
+            if pair == self.known:           # it is part of this STOP. It can have come after heard(), with a password window open
+                self.id = os.urandom(8).hex()
                 self.revoke()
                 try:
                     os.unlink(f"{self.keyed}.saved")

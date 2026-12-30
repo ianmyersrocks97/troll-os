@@ -156,6 +156,33 @@ class StopFolder(Folder):
 
 
 class StopService(StopFolder):
+    def test_a_password_window_from_before_a_press_clears_nothing(self):
+        """The press came after tick() had listened, and the guard put it away. Nobody had said yes yet: the window was only open."""
+        for word in ("permit", "free"):
+            with self.subTest(word):
+                self.stop.press("keys"); self.assertTrue(self.whole()); self.stop.since -= safe.CORE_BACK
+                asked, saved, pair = self.stop.state()["id"], Path(f"{self.stop.keyed}.saved"), self.stop.pair
+                with mock.patch.object(self.stop, "pair", side_effect=lambda: saved.touch() or pair()):
+                    self.stop.tick()
+                saved.unlink(missing_ok=True); self.assertTrue(self.whole()); self.pc.did.clear()
+                self.assertFalse(self.stop.free(asked, "s1") if word == "free" else self.stop.permit(asked, "s1", None, "r"))
+                self.assertTrue(self.stop.state()["stopped"]); self.assertNotIn("start_ai", self.pc.did)
+
+    def test_a_yes_that_ends_while_the_screen_is_looked_at_is_over(self):
+        self.stop.press("keys"); self.assertTrue(self.whole())
+        for ends in ("nothing", "the window is closed", "three minutes"):
+            with self.subTest(ends):
+                ours, theirs = socket.socketpair(); self.addCleanup(ours.close); self.addCleanup(theirs.close)
+                self.assertTrue(self.stop.permit(self.stop.state()["id"], "s1", ours, "r"))
+                def look(session):
+                    if ends == "three minutes":
+                        self.now += stop.CLEAR_SECONDS
+                    elif ends != "nothing":
+                        theirs.close()
+                    return True
+                with mock.patch.object(self.pc, "owner_here", look):
+                    self.assertEqual(self.stop.use("r"), ends == "nothing")
+
     def test_what_runs_ends_before_anything_is_written(self):
         """The drive can hang at the very first mark. What was running is gone by then."""
         self.pc.alive, seen = True, []

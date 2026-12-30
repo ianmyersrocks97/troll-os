@@ -655,8 +655,11 @@ def create_app(
         """It was cleared, or a new STOP for the whole PC takes its place. OSError: the drive refused, so the next start is stopped again."""
         nonlocal _stop_pending_path
         if _stop_left and (os.path.lexists(_stop_left) or os.path.lexists(_stop_left_path)):
-            _stop_left_path.unlink(missing_ok=True)
-            _stop_left.unlink(missing_ok=True)
+            try:
+                _stop_left_path.unlink(missing_ok=True)
+                _stop_left.unlink(missing_ok=True)
+            except PermissionError as exc:       # the drive's no, not the person's: 503, not 403
+                raise OSError("the sign of the clear could not be removed") from exc
             try:
                 _native_stop.sync(_stop_left.parent)
             except OSError:
