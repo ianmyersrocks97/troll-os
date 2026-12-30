@@ -236,8 +236,14 @@ def create_app(
         if _lazy["router"] is not None and (state_root / "v4_episodes.sqlite").is_file():
             routes_self_tune.attach_watcher(tuner, _lazy["router"], _get_v4_episodes(), _get_v4_keys())
 
-    tuning = routes_self_tune.Background(tuner, routes_self_tune.hourly_work(
-        tuner, _tuning_wait, _watch_router, lambda: _maintenance_tick(1)))
+    upkeep = routes_self_tune.hourly_work(tuner, _tuning_wait, _watch_router, lambda: _maintenance_tick(1))
+
+    def _quiet_beat(beat):
+        upkeep(beat)
+        if beat > 1 and tuner._file and not tuner.paused:  # skip startup, only the process holding the tuning lease
+            hive_workers.tick()
+
+    tuning = routes_self_tune.Background(tuner, _quiet_beat)
 
     async def _load_feature(name: str, ticket: int):
         # Only literal local modules from the handlers below. Keep cold imports off
@@ -2077,7 +2083,8 @@ def create_app(
                 # as an independent Stop even when the socket notification failed.
                 if (_hardware_stop() and request.method not in ("GET", "HEAD", "OPTIONS")
                         and p not in ("/api/stop", "/api/voice/barge-in", "/api/v4/sensors/kill",
-                                      "/api/system/clear-stop", "/api/profiles/switch", "/api/profiles/guest/exit")
+                                      "/api/system/clear-stop", "/api/profiles/switch", "/api/profiles/guest/exit",
+                                      "/api/self-tune/hive/disable", "/api/self-tune/hive/clear")
                         and not re.fullmatch(r"/api/comp/intent/jobs/genie-[0-9a-f]{32}/cancel", p)):
                     raise HTTPException(423, "STOP is on. Clear STOP first.")
                 if p == "/api/tasks" and request.method == "POST" and await asyncio.to_thread(_comp_is_stopped):
@@ -10338,6 +10345,33 @@ def create_app(
         _voice_ticket(request)  # refuses a guest
 
     app.include_router(routes_self_tune.build_router(tuner, _tuning_owner, _read_json_dict))
+
+    from scaffold.coordinator.hive_workers import HiveWorkers
+
+    def _hive_profile():
+        with _stage6_lock:
+            pm = _get_stage6_profiles()
+            if pm.guest_active or (pm.active_profile() or {}).get("kind") != "adult":
+                raise HTTPException(403, "Switch to an adult profile to use HIVE.")
+            return _f17_gates.action_snapshot(_f17_active_profile_id)
+
+    def _hive_wait():
+        if tuning._stop.is_set() or tuner.paused:
+            return "self-tuning is paused"
+        if not getattr(app.state, "intent_jobs", None) or app.state.intent_jobs.busy():
+            return "a local job is running"
+        return _tuning_wait()
+
+    def _hive_clock_status():
+        if tuner.paused:
+            return "Self-tuning is paused. Say “resume self tuning” to let HIVE run."
+        if not tuner._file or tuning._stop.is_set():
+            return "Waiting for the review clock. If this persists, close other sessions and restart Troll OS."
+        return None
+
+    hive_workers = HiveWorkers(open_tasks, _hive_profile, _f17_gates, _hive_wait, _comp_is_stopped, _hive_clock_status)
+    app.state.hive_workers = hive_workers
+    app.include_router(hive_workers.router(_tuning_owner, _read_json_dict))
 
     def _show_owner(request: Request) -> None:
         _require_user_actor(request, "M3: only the user can read this page")

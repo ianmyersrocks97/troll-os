@@ -3,8 +3,10 @@
 never sees a folder of theirs. The copy starts only after a yes to the name, size and SHA-256.
 """
 import array
+from datetime import datetime
 import json
 import os
+import re
 import socket
 import threading
 
@@ -13,6 +15,24 @@ CHAT_SHA = "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8"
 KEEPER = "/run/troll-models/keep.sock"
 NOBODY = "The keeper of the models does not answer. Everything else keeps working."
 STOP = {"text": "stop the answer", "data_class": "P0"}   # the core's own words for it (local_models/desk.py)
+
+
+def hive_text(row, stopped):
+    state = "Off" if not row["enabled"] else "Paused" if stopped else "Running" if row["running"] else "On"
+    message = "STOP is on. You can turn HIVE off or clear its history without restarting the AI." if stopped else row["message"]
+    lines = [f"HIVE background workers  ·  {state}", message, f"Waiting for review: {row['pending']}"]
+    if row["last_run"]:
+        when = datetime.fromisoformat(row["last_run"]).astimezone().strftime("%d %b %Y, %H:%M")
+        lines.append(f"Last review: {when}  ·  Failures reviewed: {row['processed']}")
+    if row["briefing"]:
+        lines.extend(("", "Briefing", row["briefing"]))
+    if row["drafts"]:
+        lines.extend(("", "Suggestions", *("• " + draft for draft in row["drafts"])))
+    lines.extend(("", "When you turn HIVE on, it looks for repeated tool failures while this PC is quiet. "
+                  "It keeps up to 128 records on this PC for up to 7 days. Each records the tool and kind of failure, "
+                  "never your prompts. Suggestions are drafts. HIVE never applies them. "
+                  "Clearing or expiring records here leaves older backups unchanged."))
+    return "\n".join(lines)
 
 
 def size(count):
@@ -69,7 +89,7 @@ def offer_text(row):
 
 
 def with_models(base):
-    """The Ask Trollie window plus one page."""
+    """The Ask Trollie window plus Models and HIVE. The Home Room renderer cannot send these requests."""
 
     class ModelsDialog(base):
         def __init__(self, Gtk, GLib, parent, *rest):
@@ -81,12 +101,15 @@ def with_models(base):
             stop = Gtk.Button(label="_Stop", use_underline=True)
             stop.set_tooltip_text("End the answer and give the graphics card back.")
             stop.connect("clicked", lambda *_: self._stop_model())
+            hive = Gtk.Button(label="_HIVE", use_underline=True)
+            hive.set_tooltip_text("Review background work and suggestions")
+            hive.connect("clicked", lambda *_: self._show_hive())
             back = Gtk.Button(label="_Back", use_underline=True)
             back.connect("clicked", lambda *_: self._stack.set_visible_child_name("ask"))
             scroll = Gtk.ScrolledWindow()
             scroll.add(self._models_list)
             row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            for child in (back, stop, self._models_add):
+            for child in (back, stop, self._models_add, hive):
                 row.pack_start(child, False, False, 0)
             page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
             for child, grow in ((self._models_note, False), (scroll, True), (row, False)):
@@ -96,6 +119,81 @@ def with_models(base):
             button = Gtk.Button(label="_Models", use_underline=True, visible=True)
             button.connect("clicked", lambda *_: self._show_models())
             self._profiles.get_parent().pack_end(button, False, False, 0)
+            self._hive_note = Gtk.Label(xalign=0, yalign=0, wrap=True, selectable=True)
+            scroll = Gtk.ScrolledWindow()
+            scroll.add(self._hive_note)
+            self._hive_back = Gtk.Button(label="_Back", use_underline=True)
+            self._hive_back.connect("clicked", lambda *_: self._stack.set_visible_child_name(self._hive_from))
+            self._hive_controls = {}
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            row.pack_start(self._hive_back, False, False, 0)
+            for action, label in (("", "Refresh"), ("enable", "Turn on"), ("disable", "Turn off"),
+                                  ("run", "Run when quiet"), ("clear", "Clear history")):
+                button = self._hive_controls[action] = Gtk.Button(label=label, sensitive=False)
+                button.connect("clicked", lambda *_, action=action: self._show_hive(action))
+                row.pack_start(button, False, False, 0)
+            page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            page.pack_start(scroll, True, True, 0)
+            page.pack_start(row, False, False, 0)
+            page.show_all()
+            self._stack.add_named(page, "hive")
+            self._hive_busy = False
+
+        def _app_review(self, request, modality):
+            if re.fullmatch(r"(?:(?:show|open)(?: me)? )?hive(?: background workers| workers| briefing)?[.?!]?",
+                            " ".join(request.casefold().split())):
+                self._show_hive()
+                return True
+            return super()._app_review(request, modality)
+
+        def _show_hive(self, action=""):
+            if self._intent.closed.is_set():
+                return
+            entering = self._stack.get_visible_child_name() != "hive"
+            if entering:
+                if action:
+                    return
+                self._hive_from = self._stack.get_visible_child_name()
+                self._stack.set_visible_child_name("hive")
+                self._hive_back.grab_focus()
+            if self._hive_busy:
+                return
+            if action == "clear" and not self._sure("Forget the recorded HIVE failures, suggestions and briefing?", "Clear history"):
+                return
+            self._hive_busy = True
+            stopped = self._stopped
+            self._hive_note.set_text("Checking HIVE…")
+            for button in self._hive_controls.values():
+                button.set_sensitive(False)
+
+            def exchange():
+                from kiosk_intent import IntentError
+                try:
+                    return self._intent.hive(action, stopped)
+                except IntentError as exc:
+                    return {"ok": False, "error": str(exc)}
+                except Exception:
+                    return {"ok": False, "error": "The AI core did not answer. Wait a moment and refresh."}
+
+            def show(row):
+                self._hive_busy = False
+                buttons = self._hive_controls
+                buttons[""].set_sensitive(True)
+                if row.get("ok") is not True:
+                    self._hive_note.set_text("HIVE could not confirm its status. " + (row.get("error") or "Refresh to check again."))
+                else:
+                    self._hive_note.set_text(hive_text(row, stopped))
+                    buttons["enable"].set_visible(not row["enabled"])
+                    buttons["disable"].set_visible(row["enabled"])
+                    buttons["enable"].set_sensitive(not stopped and not row["enabled"])
+                    buttons["disable"].set_sensitive(row["enabled"])
+                    buttons["run"].set_sensitive(not stopped and row["enabled"] and not row["running"])
+                    buttons["clear"].set_sensitive(True)
+                if not entering and self._stack.get_visible_child_name() == "hive":
+                    used = buttons[action]
+                    (used if used.get_visible() and used.get_sensitive() else buttons[""]).grab_focus()
+
+            self._aside(exchange, show)
 
         def _aside(self, work, done):
             """work() beside the window, then done(its answer) in it."""
