@@ -294,19 +294,21 @@ HELD = []                                      # the open line to the STOP servi
 def clear_stop(peer, row, word="permit"):
     """The owner's yes, with their password, for the STOP that is on now. The STOP itself is cleared by Trollie with the AI core
     while main() holds this open. Switching STOP on never comes through here."""
-    was = safe.ask_stop("state")
-    if was.get("stopped") is False and word == "permit":
-        sure(peer, "stop")                   # it was cleared without the AI core, and now the core is back with the STOP it remembers
-        return {"off": True}
-    if not was.get("stopped"):
+    was, review = safe.ask_stop("state"), row.get("review") or "none"
+    if not isinstance(review, str) or not re.fullmatch("none|[0-9a-f]{32}", review):       # what the core will ask for (native_stop.py). "none" is no review
+        raise No("That is not a proper choice.")
+    off = was.get("stopped") is False and word == "permit"      # it was cleared without the AI core, and now the core is back with the STOP it remembers
+    if not was.get("stopped") and not off:
         raise No("STOP is not on." if was else "The STOP service does not answer, so STOP cannot be cleared now. " + UNSURE)
-    if not was.get("complete"):
+    if word == "free" and was.get("complete") and not (type(was.get("age")) is int and was["age"] >= safe.CORE_BACK):
+        raise No("The AI gets three minutes after STOP to come back. Until then clear STOP in Trollie, or wait and try again here.")
+    if not off and not was.get("complete"):
         raise No("STOP is not finished yet, so it cannot be cleared. Wait a moment. " + ("If this stays, restart the PC. STOP is saved and is still on then." if was.get("durable") is True else UNSURE))
     sure(peer, "stop")
-    got, line = safe.ask_stop(f"{word} {was.get('id')} {peer.session}", keep=True)
+    got, line = safe.ask_stop(f"{word} {was.get('id')} {peer.session}" + (f" {review}" if word == "permit" else ""), keep=True)
     if got.get("ok") is True and word == "permit":
         HELD.append(line)
-        return {}
+        return {"off": True} if off else {}
     line.close()
     if not got:
         raise No("The STOP service did not answer. Look here again to see whether STOP is still on.")

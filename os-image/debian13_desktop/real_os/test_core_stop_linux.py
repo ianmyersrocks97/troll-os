@@ -10,6 +10,7 @@ The guard is troll-stop-fallback.py with a folder in place of /. There is no STO
 """
 import base64
 import contextlib
+import importlib.util
 import io
 import json
 import os
@@ -24,6 +25,7 @@ import time
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 PYTHON = os.environ.get("HX_CORE_PYTHON", "")
@@ -49,6 +51,13 @@ if breaks == "look":
 if breaks == "sync":
     fsync = os.fsync
     os.fsync = lambda fd: time.sleep(9000) if on() else fsync(fd)
+if breaks == "takes over":                                   # it stands still right after its first note of a STOP, whatever that is called
+    replace = os.replace
+    def held(a, b):
+        replace(a, b)
+        if Path(b).name in ("stop_pending.json", "stop_left.json"):
+            (root / "noted").touch(); time.sleep(9000)
+    os.replace = held
 sys.argv = ["server", "--uds", str(root / "run/hexgenie/coordinator.sock"), "--state-dir", str(state), "--ready-file", str(root / "run/hexgenie/coordinator.json"), "--no-dbos"]
 sys.exit(server.main())
 '''
@@ -234,7 +243,34 @@ class RealCore(unittest.TestCase):
         self.assertTrue(left.exists()); db.unlink()
         for p, was in good.items():
             p.write_bytes(was)
-        self.start_core(); self.assertEqual(self.ask_for_work()[0], 423, "it begins stopped"); self.assertFalse(left.exists() or core_mark.exists())
+        self.start_core(); self.assertEqual(self.ask_for_work()[0], 423, "it begins stopped"); self.assertTrue(left.exists()); self.assertFalse(core_mark.exists())
+
+    def test_a_core_that_takes_over_a_cleared_stop_does_not_bring_it_back(self):
+        """STOP was cleared without the core. The repaired core notes that it is stopped, is held right there, and is killed. Both that look for
+        a STOP are at work all the time: the real guard, and the logic of the STOP service beside it."""
+        spec = importlib.util.spec_from_file_location("stop_service", HERE / "overlay/usr/libexec/hexgenie/troll-stop.py"); it = importlib.util.module_from_spec(spec); spec.loader.exec_module(it)
+        own, mark = self.disk; left = mark.with_name("STOP.left"); left.touch(0o600)
+        pc = mock.Mock(**{"ai_alive.return_value": False, "slice_alive.return_value": False, "core_older.return_value": False, "tell_systemd.return_value.poll.return_value": 0})
+        pc.mark_core = lambda only_if_missing=False: mark.touch(0o600)
+        service, over = it.Stop(pc, own, mark, self.dir / "var/lib/hexgenie/coordinator/stop_pending.json", keyed=self.keyed, core_now=self.now), threading.Event()
+        def ticks():
+            while not over.wait(0.1):
+                service.tick()
+        t = threading.Thread(target=ticks, daemon=True); t.start(); self.addCleanup(t.join); self.addCleanup(over.set)
+        self.log = open(self.dir / "log", "a"); self.addCleanup(self.log.close)
+        self.guard = subprocess.Popen([sys.executable, "-B", "-c", GUARD, HERE / "overlay/usr/libexec/hexgenie/troll-stop-fallback.py", self.dir, "", "/none", "/none", HERE],
+                                      stdout=self.log, stderr=self.log, start_new_session=True); self.addCleanup(self.end_guard)
+        self.assertTrue(until((self.dir / "alive").exists, 60))
+        env = {"PYTHONPATH": HERE.parents[2], "HIVE_REPO_ROOT": os.environ.get("HIVE_REPO_ROOT", ""), "HOME": self.dir, "HIVE_FLIGHT_ROOT": "off", "OTEL_SDK_DISABLED": "true", "OPENBLAS_NUM_THREADS": "1"}
+        for _ in range(2):
+            (self.dir / "noted").unlink(missing_ok=True); group = self.unit(PYTHON, "-B", "-c", CORE, self.dir, "takes over", env=env)
+            self.assertTrue(until((self.dir / "noted").exists, 240), (self.dir / "log").read_text()[-3000:]); time.sleep(3)
+            self.assertEqual([p.exists() for p in self.disk], [False] * 2, "it is no new STOP"); self.assertFalse(service.state()["stopped"])
+            subprocess.run(["systemctl", "--user", "kill", "-s", "KILL", group.rpartition("/")[2]], check=True); self.assertTrue(until(lambda: not self.runs(group), 12))
+        self.start_core(); self.assertEqual(self.ask_for_work()[0], 423, "it begins stopped"); time.sleep(3)
+        self.assertEqual([p.exists() for p in (*self.disk, left)], [False, False, True])
+        self.assertEqual(core(self.dir, "POST", "/api/stop", {})[0], 503, "its word does not reach this service here")
+        self.assertTrue(until(lambda: all(p.exists() for p in self.disk), 15), "a real new one still counts"); self.assertFalse(left.exists())
 
     def broken(self, breaks, freeze=False):
         slice_, group, _ = self.begin(breaks)

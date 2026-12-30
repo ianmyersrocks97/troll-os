@@ -92,7 +92,7 @@ def there(paths, wait=2):
     return said[0] if said else True
 
 
-STOP_WORDS = "STOP is on. The AI restarts after STOP, which can take a minute, and it stays stopped."
+STOP_WORDS = "STOP is on. The AI restarts after STOP and stays stopped. This can take a minute or two."
 
 
 def stop_marked(hardware=HARDWARE_STOP):

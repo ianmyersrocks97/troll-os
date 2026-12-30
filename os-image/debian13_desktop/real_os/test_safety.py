@@ -8,6 +8,7 @@ import os
 import re
 import signal
 import socket
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -198,6 +199,10 @@ class StopService(StopFolder):
         self.assertTrue(self.stop.permit(self.stop.id, "s1", a))
         return b
 
+    def later(self):
+        """Three minutes after this STOP, by the kernel's clock."""
+        self.stop.since -= safe.CORE_BACK
+
     def core_clears(self):
         self.cores.unlink(); self.stop.tick()
         return not self.own.exists()
@@ -362,6 +367,14 @@ class StopService(StopFolder):
             self.assertFalse(self.pc.alive, "nothing starts, although no mark says so")
         self.assertTrue(self.whole() and self.own.exists() and self.cores.exists())
 
+    def test_nothing_is_promised_while_the_cores_own_mark_is_missing(self):
+        """The core looks at its own mark and at memory, not at root's. A core that began now would not be stopped."""
+        with mock.patch.object(self.pc, "mark_core", side_effect=OSError(28, "full")):
+            self.stop.press("root"); self.pc.core = boot() + 1; self.assertFalse(self.whole())
+            self.assertTrue(self.own.exists()); self.assertFalse(self.stop.old_core(), "that the old one is gone is still known")
+            self.assertEqual([self.stop.state()[k] for k in ("stopped", "ended", "durable")], [True, False, False])
+        self.assertTrue(self.whole())
+
     def test_a_broken_drive_does_not_keep_the_jobs_alive(self):
         self.pc.alive = True
         with mock.patch.object(self.stop, "_write", side_effect=OSError(5, "io")), \
@@ -383,6 +396,7 @@ class StopService(StopFolder):
             b.settimeout(5)
             return json.loads(b.recv(4096))
 
+    @unittest.skipIf(os.geteuid() == 0, "root may say every word, so this needs an account that may not")
     def test_who_may_say_what(self):
         me = os.getuid()
         self.assertFalse(self.ask("stop")["ok"])                          # just any account
@@ -455,25 +469,30 @@ class StopService(StopFolder):
                 self.stop.press("keys"); self.assertTrue(self.whole())
                 if left:
                     self.pend.write_text("{}"); self.dies()
+                self.assertFalse(self.stop.free(self.stop.id, "s1"), "the core gets its three minutes"); self.assertTrue(self.stop.state()["complete"])
+                self.stop.since -= safe.CORE_BACK - 1; self.assertFalse(self.stop.free(self.stop.id, "s1")); self.stop.since -= 1
                 self.pc.did.clear(); self.assertTrue(self.stop.free(self.stop.id, "s1"))
                 self.assertEqual([p.exists() for p in (self.own, self.cores, self.pend, self.dir / "core-STOP.left")], [False] * 3 + [True], "the core begins stopped if it ever works")
                 self.dies(); self.assertEqual((self.stop.state()["stopped"], self.pc.did), (False, ["kill_core", "start_ai"]))
         self.stop.press("keys"); self.assertTrue(self.whole() and self.own.exists() and self.cores.exists(), "the next STOP is a whole one")
 
+    @unittest.skipIf(os.geteuid() == 0, "root may say free, so this needs an account that may not")
     def test_without_the_core_stop_ends_only_with_a_yes_that_counts(self):
         self.pc.alive = self.pc.stubborn = True; self.stop.press("keys"); self.whole(); self.assertFalse(self.stop.free(self.stop.id, "s1"), "something still runs")
-        self.pc.alive = self.pc.stubborn = False; self.assertTrue(self.whole())
+        self.pc.alive = self.pc.stubborn = False; self.assertTrue(self.whole()); self.later()
         self.assertFalse(self.stop.free("an older STOP", "s1")); self.assertFalse(self.stop.free(self.stop.id, "another login"))
         with mock.patch.object(self.pc, "clear_core", side_effect=OSError(30, "read-only")):
             self.assertFalse(self.stop.free(self.stop.id, "s1"))
-        self.assertTrue(self.whole() and self.own.exists() and self.cores.exists()); was = self.stop.id
+        self.assertTrue(self.whole() and self.own.exists() and self.cores.exists()); self.later(); was = self.stop.id
         self.assertFalse(self.ask(f"free {was} s1", core_uid=os.getuid())["ok"], "the core cannot free itself"); self.assertTrue(self.own.exists())
+        with mock.patch.object(stop, "ROOT", os.getuid()):
+            self.assertTrue(self.ask(f"free {was} s1")["ok"], "and only that was wrong with it")
 
     def test_the_desktop_says_what_happens_while_the_ai_is_away(self):
         self.assertIsNone(self.pc.said); self.pc.alive = True
         with mock.patch.object(self.stop, "_write", side_effect=lambda *a, real=self.stop._write: self.assertTrue(self.pc.said, "before the drive is touched") or real(*a)):
             self.stop.press("keys")
-        self.assertTrue(self.whole()); self.stop.free(self.stop.id, "s1"); self.assertIs(self.pc.said, False)
+        self.assertTrue(self.whole()); self.later(); self.stop.free(self.stop.id, "s1"); self.assertIs(self.pc.said, False)
         with mock.patch.object(safe, "NOTICES", self.dir / "notices"):
             pc = stop.Pc(); pc.say(True); said = json.loads((self.dir / "notices/stop.json").read_text())
             self.assertEqual(said["title"], "STOP is on"); self.assertIn("The AI itself restarts", said["text"]); pc.say(False); self.assertFalse((self.dir / "notices/stop.json").exists())
@@ -657,8 +676,8 @@ class OwnersYes(StopFolder):
         threading.Thread(target=safety, daemon=True).start()
         self.stop.press("keys"); self.assertTrue(self.until(lambda: self.stop.state()["complete"]))
 
-    def yes(self):
-        return self.kiosk.NativeIntent._owners_yes(*self.paths)
+    def yes(self, review=""):
+        return self.kiosk.NativeIntent._owners_yes(review, *self.paths)
 
     def until(self, what):
         end = time.monotonic() + 10
@@ -711,6 +730,7 @@ class OwnersYes(StopFolder):
             s.connect(self.paths[1]); s.sendall(b'{"do": "clear-stop-alone"}\n'); return json.loads(s.makefile().readline())
 
     def test_a_core_that_does_not_come_back_locks_nobody_in(self):
+        self.assertIn("three minutes", self.alone()["why"]); self.assertEqual(self.typed, []); self.stop.since -= safe.CORE_BACK
         self.answer = False; self.assertIn("no yes", self.alone()["why"]); self.assertTrue(self.own.exists())
         self.answer = True; said = self.alone(); self.assertTrue(said["ok"], said); self.assertIn("The AI itself stays stopped", said["say"])
         self.assertFalse(self.own.exists() or self.cores.exists() or self.stop.state()["stopped"]); self.assertEqual(self.typed, ["stop"] * 2)
@@ -731,7 +751,7 @@ class OwnersYes(StopFolder):
                 with mock.patch.object(self.stop, "_write", side_effect=slow):
                     self.assertEqual(keys.press(self.paths[0], mark=keyed), "left for the fallback")
                     self.assertTrue(self.until(self.own.exists))
-                keyed.unlink()                                            # the guard, once both marks are on the drive
+                keyed.rename(f"{keyed}.saved")                            # the guard, once both marks are on the drive
                 self.assertTrue(self.until(lambda: self.stop.state()["complete"]))
                 if pressed:
                     with self.assertRaises(self.kiosk.IntentError), self.yes():
@@ -744,10 +764,52 @@ class OwnersYes(StopFolder):
                     self.now += 600; self.pc.core = boot() + 1; time.sleep(1.2)
                 self.assertEqual([self.stop.state()["stopped"], self.own.exists(), self.cores.exists()], [pressed] * 3)
 
+    def test_the_core_lets_go_only_with_a_yes_for_this_very_review(self):
+        """The core asks the STOP service itself, also when STOP is off for everything else. Any program of the owner can talk to the core."""
+        native, path = loaded("native_stop", HERE.parents[2] / "scaffold/coordinator/native_stop.py"), str(self.dir / "core.sock")
+        server = socket.socket(socket.AF_UNIX); self.addCleanup(server.close); server.bind(path); server.listen()
+        def core_asks():
+            with contextlib.suppress(OSError):
+                while True:
+                    line, _ = server.accept()
+                    with line:
+                        stop.answer(line, line.recv(200).decode().strip(), self.stop, -1, os.getuid())
+        threading.Thread(target=core_asks, daemon=True).start()
+        env = mock.patch.dict(os.environ, {"HEXGENIE_STOP_SERVICE": path}); env.start(); self.addCleanup(env.stop)
+        reviews, sent = [{"profile_generation": 0, "stop_generation": n, "control_generation": n, "hardware_stamp": None, "input_modality": "keyboard"} for n in (1, 2)], []
+        def refused(review):
+            with self.assertRaises(OSError):
+                native.has_yes(review)
+        def confirm(during, review=reviews[0]):
+            """Trollie's own way through, with the core's side in place of the request to it."""
+            me = self.kiosk.NativeIntent(); fields = {k: v for k, v in review.items() if k != "input_modality"}
+            me.status, me.profile_kind, me.check = lambda: ({}, self.kiosk.StopReview(**fields)), "adult", lambda: None
+            me._exchange = lambda path, body: (sent.append(body["native_review"]), during(), (_ for _ in ()).throw(self.kiosk.IntentError("seen enough")))
+            with mock.patch.object(self.kiosk.NativeIntent, "_owners_yes", staticmethod(lambda asked: real(asked, *self.paths))), self.assertRaises(self.kiosk.IntentError):
+                me._release(self.kiosk.StopReview(**fields), "keyboard")
+            self.assertTrue(self.until(lambda: not self.stop.may_clear), "it ends with the window")
+        real = self.kiosk.NativeIntent._owners_yes
+        for off in (False, True):
+            with self.subTest(off=off):
+                if off:
+                    self.stop.since -= safe.CORE_BACK; self.assertTrue(self.stop.free(self.stop.id, "s1")); self.assertFalse(self.stop.state()["stopped"])
+                refused(reviews[0]); self.typed.clear()
+                def during():
+                    refused(reviews[1]); native.has_yes(sent[-1]); refused(sent[-1])         # another review, this one, and once more
+                    return True
+                confirm(during); self.assertEqual(self.typed, ["stop"]); self.assertEqual(sent[-1], reviews[0]); refused(reviews[0])
+                def locked():
+                    self.pc.here = None; refused(sent[-1]); self.pc.here = "s1"; return True
+                confirm(locked)
+                def pressed():
+                    self.stop.keyed.touch(); refused(sent[-1]); self.stop.keyed.unlink(); return True
+                confirm(pressed); self.answer = False; sent.clear(); confirm(lambda: True); self.assertEqual(sent, [], "without the password the core is not asked"); self.answer = True
+        self.assertFalse(self.stop.state()["stopped"])
+
     def test_the_safe_screen_says_how(self):
-        with self.assertRaisesRegex(self.kiosk.IntentError, "log in as usual"), self.kiosk.NativeIntent._owners_yes(self.paths[0], str(self.dir / "closed")):
+        with self.assertRaisesRegex(self.kiosk.IntentError, "log in as usual"), self.kiosk.NativeIntent._owners_yes("", self.paths[0], str(self.dir / "closed")):
             self.fail("the core was asked")
-        with self.kiosk.NativeIntent._owners_yes(str(self.dir / "no-service"), "/nowhere"):
+        with self.kiosk.NativeIntent._owners_yes("", str(self.dir / "no-service"), "/nowhere"):
             pass                                                          # the sealed image: as before
 
 
@@ -1068,6 +1130,7 @@ it.Guard(root).run()"""
         threading.Thread(target=self.kernel, args=(self.slice, self.job), daemon=True).start()
         return self.until(lambda: self.job.poll() is not None)
 
+    @unittest.skipIf(os.geteuid() == 0, "root may write into a folder that is read-only for everybody else")
     def test_a_drive_that_cannot_be_written_keeps_nothing_alive(self):
         """A read-only or full volume. The mark in memory stays, and is taken away only when both others are on the drive."""
         own, core, _, _, keyed = self.marks()
@@ -1220,6 +1283,31 @@ it.safe.which = lambda p: which(p) if os.getpid() == main or "/var/" not in p or
         with self.subTest("the core from before is still there"):
             guard.since = boot() + 1; working = self.another(self.CORE); look(); turn(True); self.assertTrue(keyed.exists()); working.kill(); working.wait()
         look(); turn(True); self.assertFalse(keyed.exists(), "saved, and that core is gone")
+
+    def test_a_press_that_only_the_guard_heard_wins_over_an_older_yes(self):
+        """STOP is on and saved, the owner says yes, and then the keys are pressed again. The STOP service lost that word. The mark is there
+        before the guard looks, and the pair on the drive is the same. Then the core takes its mark away."""
+        it, guard, begun, turn = self.by_hand(); own, core, pending, now, keyed = self.marks()
+        for name in ("the guard has looked after it", "the guard has not looked yet", "the core asks after it", "the yes comes after it"):
+            with self.subTest(name):
+                pc = FakePc(core); service = stop.Stop(pc, own, core, pending, keyed=keyed, core_now=now)
+                service.press("keys"); [service.tick() for _ in range(4)]; self.assertTrue(service.state()["complete"]); old = service.id
+                def look():
+                    guard.before = tuple(map(safe.which, guard.memory)); turn(True)
+                turn(True); turn(write=0); look(); self.assertEqual(guard.safe, service.pair())
+                if name != "the yes comes after it":
+                    self.assertTrue(service.permit(old, "s1"))
+                keyed.touch()
+                if name != "the guard has not looked yet":
+                    look(); self.assertFalse(keyed.exists(), "it is saved")
+                if name == "the core asks after it" and hasattr(service, "use"):
+                    self.assertFalse(service.use(""))
+                self.assertFalse(service.permit(old, "s1")); self.assertEqual(service.may_clear, 0) if name == "the yes comes after it" else None
+                core.unlink(); [service.tick() for _ in range(3)]
+                self.assertEqual([own.exists(), core.exists(), service.state()["stopped"]], [True] * 3)
+                for m in self.marks():
+                    m.unlink(missing_ok=True)
+                turn(True)
 
     def test_it_goes_on_when_no_helper_can_be_begun(self):
         own, _, _, _, keyed = self.marks(); keyed.touch()
@@ -1691,10 +1779,11 @@ class Units(unittest.TestCase):
     def test_systemd_reads_them(self):
         """Our own units have no mistakes systemd can see. Programs that only exist in the image are left out of the answer."""
         with tempfile.TemporaryDirectory(prefix="hx-lane-s-") as t:
-            env = {**os.environ, "SYSTEMD_UNIT_PATH": f"{UNITS}:/usr/lib/systemd/system"}
-            for unit in sorted(p for p in UNITS.iterdir() if p.is_file() and p.name.startswith("troll-")):
+            units = Path(t, "system"); shutil.copytree(UNITS, units, symlinks=True, copy_function=shutil.copyfile)    # plain files: on a Windows drive each one is executable
+            env = {**os.environ, "SYSTEMD_UNIT_PATH": f"{units}:/usr/lib/systemd/system"}
+            for unit in sorted(p for p in units.iterdir() if p.is_file() and p.name.startswith("troll-")):
                 r = subprocess.run(["systemd-analyze", "verify", "--man=no", "--recursive-errors=no", str(unit)], capture_output=True, text=True, env=env, timeout=120)
-                wrong = [x for x in r.stderr.splitlines() if str(UNITS) in x or "nknown" in x]
+                wrong = [x for x in r.stderr.splitlines() if str(units) in x or "nknown" in x]
                 wrong = [x for x in wrong if "is not executable" not in x and "Failed to find" not in x]
                 self.assertEqual(wrong, [], unit.name)
 

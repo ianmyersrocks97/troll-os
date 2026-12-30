@@ -91,6 +91,16 @@ def pc(tmp_path, monkeypatch):
     return tmp_path
 
 
+def native_stop_of(client):
+    return client.get("/api/health", headers={"X-HG-Stop-Status": "1"}).json()["native_stop"]
+
+
+def clear(client, mark):
+    now = native_stop_of(client)
+    review = {k: now[k] for k in ("profile_generation", "stop_generation", "control_generation")}
+    return client.post("/api/system/clear-stop", json={"native_review": {**review, "hardware_stamp": native_stop.stamp(mark), "input_modality": "keyboard"}})
+
+
 @pytest.mark.parametrize("path, body", (("/api/stop", {}), ("/api/voice/barge-in", {}), ("/api/harmonia/override", {"kind": "stop"})))
 def test_a_stop_is_in_memory_before_the_drive_is_touched(pc, monkeypatch, path, body):
     """The drive hangs in the first write of this STOP. The mark that ends everything, this core too, is there by then."""
@@ -168,9 +178,14 @@ def test_a_core_that_was_ended_puts_what_it_left_in_order(pc, monkeypatch):
 
 
 def test_a_stop_that_was_cleared_without_the_core_still_counts_for_it(pc, monkeypatch):
-    """The core was broken, so the owner cleared STOP without it. It never learned of that STOP. When it works again it begins stopped."""
+    """The core was broken, so the owner cleared STOP without it. It never learned of that STOP. When it works again it begins stopped.
+    That is its own business until it is cleared too: it never writes stop_pending.json, which would be a STOP for the whole PC."""
+    import os
     from scaffold.harmonia import membrane
-    latched = lambda client: client.get("/api/health", headers={"X-HG-Stop-Status": "1"}).json()["native_stop"]["latched"]
+    latched, seen, real = lambda client: native_stop_of(client)["latched"], [], os.replace
+    monkeypatch.setattr(os, "replace", lambda a, b: seen.append(os.path.basename(str(b))) or real(a, b))
+    asked = []
+    monkeypatch.setattr(native_stop, "_ask", lambda path, word, patience: asked.append(word) or {"ok": len(asked) > 1}, raising=False)
     (pc / "STOP.left").touch()
     with monkeypatch.context() as broken:
         broken.setattr(membrane.Membrane, "override", lambda *a, **k: (_ for _ in ()).throw(OSError(28, "full")))
@@ -178,9 +193,39 @@ def test_a_stop_that_was_cleared_without_the_core_still_counts_for_it(pc, monkey
             pass
     assert (pc / "STOP.left").exists() and not (pc / "STOP").exists() and not (pc / "run/now").exists(), "a core that dies here locks nobody in STOP"
     with TestClient(app(pc), base_url="http://127.0.0.1:8765", headers=AUTH) as client:
-        assert latched(client) is True and not (pc / "STOP.left").exists()
+        assert latched(client) is True and (pc / "STOP.left").exists(), "it is the sign until the clear"
+    (pc / "state/stop_left.json").write_text('{"pending": true, "reason": "global_stop"}')        # it was ended in the middle of that
     with TestClient(app(pc), base_url="http://127.0.0.1:8765", headers=AUTH) as client:
         assert latched(client) is True
+        assert client.post("/api/system/clear-stop", json={}).status_code == 423
+        assert clear(client, pc / "STOP").status_code == 503 and latched(client) is True, "no yes of the owner"
+        reply = clear(client, pc / "STOP")
+        assert reply.status_code == 200, reply.text
+        assert latched(client) is False and len(asked) == 2 and asked[0] == asked[1][:4] + asked[0][4:]
+        assert not (pc / "STOP.left").exists() and not (pc / "state/stop_left.json").exists()
+        assert "stop_pending.json" not in seen and "stop_left.json" in seen and not (pc / "STOP").exists()
+        assert client.post("/api/stop", json={}).status_code == 200 and "stop_pending.json" in seen
+    with TestClient(app(pc), base_url="http://127.0.0.1:8765", headers=AUTH) as client:
+        assert latched(client) is True
+
+
+@pytest.mark.parametrize("path, body", (("/api/stop", {}), ("/api/voice/barge-in", {}), ("/api/harmonia/override", {"kind": "stop"})))
+def test_a_new_stop_is_for_the_whole_pc_again(pc, monkeypatch, path, body):
+    """Only the core was still stopped. STOP is pressed in Trollie, and everything outside has to see it before the first work on it."""
+    import os
+    (pc / "STOP.left").touch()
+    with TestClient(app(pc), base_url="http://127.0.0.1:8765", headers=AUTH) as client:
+        seen, real = [], os.replace
+        monkeypatch.setattr(os, "replace", lambda a, b: seen.append((os.path.basename(str(b)), (pc / "STOP.left").exists())) or real(a, b))
+        monkeypatch.setattr(native_stop, "tell_system", lambda mark: mark.touch())
+        assert client.post(path, json=body).status_code == 200
+        assert ("stop_pending.json", True) in seen and "stop_left.json" not in dict(seen)
+        assert not (pc / "STOP.left").exists() and not (pc / "state/stop_left.json").exists()
+    (pc / "STOP").unlink(); (pc / "STOP.left").touch(); (pc / "state/stop_pending.json").write_text("{")     # the power went right there
+    asked = []
+    monkeypatch.setattr(native_stop, "tell_system", lambda mark: asked.append(mark))
+    app(pc)
+    assert len(asked) == 1 and (pc / "STOP").exists()
 
 
 def test_a_core_that_was_ended_starts_stopped(pc):
