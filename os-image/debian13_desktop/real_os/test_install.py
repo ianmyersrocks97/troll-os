@@ -815,12 +815,12 @@ regexp() {   # without another program, because this runs very often. A pattern 
   esac; }
 probe() { eval "${1#--set=}=id"; }
 sleep() { :; }
-reboot() { loaded=; }
+reboot() { loaded=; again=1; }
 halt() { :; }
 linux() { case "$1" in *gpt[$NOKERNEL]/*) return 1 ;; esac; loaded="$*"; whole=no; }
 initrd() { case "$1" in *gpt[$NOINITRD]/*) return 1 ;; esac; [ -n "$loaded" ] || return 1; whole=yes; }
 case "$BROKEN" in i*) NOKERNEL=x NOINITRD=${BROKEN#i} ;; *) NOKERNEL=$BROKEN NOINITRD=x ;; esac
-root=hd0,gpt1 fallback= timeout=3 loaded= whole= WRITES=0
+root=hd0,gpt1 again= fallback= timeout=3 loaded= whole= WRITES=0
 """
 
     def __init__(self):
@@ -839,10 +839,10 @@ root=hd0,gpt1 fallback= timeout=3 loaded= whole= WRITES=0
 echo "MENU default=$default fallback=$fallback timeout=$timeout"; echo "TITLES $titles"
 one=$CHOICE; [ -n "$one" ] || { [ "$timeout" = -1 ] || one=$default; }
 if [ -n "$one" ]; then
-  entry_$one || loaded=            # GRUB starts what is loaded, whole or not, unless the last command of the line failed
-  [ -n "$loaded" ] || [ -n "$CHOICE" ] || [ -z "${fallback-}" ] || { entry_$fallback || loaded=; }
+  entry_$one                       # GRUB starts what is loaded, whole or not, also when a command failed (seen in the virtual PC, 29 Dec 2026)
+  [ -n "$loaded$again" ] || [ -n "$CHOICE" ] || [ -z "${fallback-}" ] || entry_$fallback
 fi
-echo "TIMEOUT $timeout"; echo "LOADED $loaded"; echo "WHOLE $whole"
+echo "TIMEOUT $timeout"; echo "LOADED $loaded"; echo "WHOLE $whole"; echo "AGAIN $again"
 """
         self.known = {}
 
@@ -871,7 +871,7 @@ echo "TIMEOUT $timeout"; echo "LOADED $loaded"; echo "WHOLE $whole"
             slot = re.search(r"rauc\.slot=([AB])", kernel)
             mode = "rescue" if "troll.rescue" in kernel else "safe" if "wants=hexgenie-sway" in kernel else "basic" if "troll.graphics=basic" in kernel else ""
             menu = re.search(r"(?m)^MENU default=(.*) fallback=(.*) timeout=(.*)$", text)
-            self.known[key] = dict(starts=(slot[1] + mode + ("" if "\nWHOLE yes" in text else " without its start-up files")) if slot else None, default=menu[1], fallback=menu[2], waits=re.search(r"(?m)^TIMEOUT (.*)$", text)[1] == "-1", after=after, kernel=kernel, text=text,
+            self.known[key] = dict(starts=(slot[1] + mode + ("" if "\nWHOLE yes" in text else " without its start-up files")) if slot else None, default=menu[1], fallback=menu[2], waits=re.search(r"(?m)^TIMEOUT (.*)$", text)[1] == "-1", after=after, kernel=kernel, text=text, restarts="\nAGAIN 1" in text,
                                    titles=dict(x.split(":", 1) for x in re.search(r"(?m)^TITLES (.*)$", text)[1].split("|") if x), lines=re.findall(r"HX_GRUB: .*", text))
 
     def __call__(self, env, choice="", saves="yes", broken="x"):
@@ -939,11 +939,37 @@ class Choice(unittest.TestCase):
                                   (slots(1, 0, 1, 0, ORDER="B A", HX_GFX_B="basic"), 4, "Abasic"), (slots(1, 0, 1, 0, HX_NEXT="rescue"), 3, "Brescue"),
                                   (slots(1, 0, 1, 0, ORDER="B A", HX_NEXT="rescue"), 4, "Arescue"),
                                   (slots(1, 0, 0, 0), 3, None), (slots(1, 0, 0, 0, HX_NEXT="safe"), 3, None), (slots(1, 0, 1, 0, HX_PRE_B="xxx"), 3, None)):
-            for broken in (broken, f"i{broken}"):
+            got = self.grub(env, broken=broken)
+            self.assertEqual((got["starts"], got["restarts"]), (want, False), (env, broken))
+            if want:
+                self.assertEqual(got["after"]["HX_TRIED"], want, env)
+
+    def test_a_kernel_without_its_start_up_files_is_never_started(self):
+        """29 Dec 2026, virtual PC: a black screen for ever. The PC restarts, and by itself comes to the other copy, or to a menu that waits."""
+        def all_the_way(env, broken):
+            went = []
+            for _ in range(12):
                 got = self.grub(env, broken=broken)
-                self.assertEqual(got["starts"], want, (env, broken))
-                if want:
-                    self.assertEqual(got["after"]["HX_TRIED"], want, env)
+                if got["starts"] or got["waits"]:
+                    return len(went), got["starts"]
+                self.assertTrue(got["restarts"], env)
+                self.assertIn("cannot be read" if got["default"] != "rescue" else "could not be read", got["text"].split("TITLES")[1])
+                went.append(got["after"]["HX_TRIED"]); env = got["after"]
+            self.fail(went)
+        for env, broken, want in ((slots(1, 0, 1, 0), "i3", (1, "B")), (slots(1, 0, 1, 0, ORDER="B A"), "i4", (1, "A")), (slots(1, 0, 1, 0, HX_GFX_A="basic"), "i3", (1, "B")),
+                                  (slots(1, 0, 1, 0, HX_NEXT="safe"), "i3", (3, "Bsafe")), (slots(1, 0, 1, 0, ORDER="B A", HX_NEXT="safe"), "i4", (3, "Asafe")),
+                                  (slots(1, 0, 1, 0, HX_NEXT="rescue"), "i3", (0, "Brescue")), (slots(1, 0, 1, 0, ORDER="B A", HX_NEXT="rescue"), "i4", (0, "Arescue")),
+                                  (slots(1, 0, 0, 0), "i3", (4, None)), (slots(1, 0, 1, 0), "i34", (7, None))):
+            self.assertEqual(all_the_way(env, broken), want, (env, broken))
+        for choice in "012345":
+            for saves in ("yes", "no"):
+                got = self.grub(slots(1, 0, 1, 0), choice, saves=saves, broken="i34")
+                self.assertEqual((got["starts"], got["restarts"]), (None, True), choice)
+
+    def test_the_lines_fit_on_a_small_screen(self):
+        for env, saves in ((slots(1, 0, 0, 0), "yes"), (slots(1, 0, 0, 0), "no"), (slots(0, 0, 0, 0), "yes"), (slots(1, 0, 0, 0, HX_TRIED="Arescue", HX_DRAWN="start"), "yes")):
+            for title in self.grub(env, saves=saves)["titles"].values():
+                self.assertLessEqual(len(title), 70, title)
 
     def test_rescue_never_starts_a_copy_that_is_not_complete(self):
         """29 Dec 2026, Codex: the rescue line took a half-written copy when the good one could not be read, and wrote down the good one."""
@@ -1163,7 +1189,7 @@ class Menu(unittest.TestCase):
 
     def test_the_kernel_is_told_this_drives_own_ids(self):
         text = (OVERLAY / "boot/grub/grub.cfg").read_text("utf8")
-        linux = re.findall(r"(?m)^        linux .*$", text)
+        linux = re.findall(r"(?m)^        if linux .*; then hxfiles .*$", text)
         self.assertEqual(len(linux), 6)
         self.assertEqual(sum("$HX_BASIC" in row for row in linux), 2)
         rescue = re.findall(r"(?m)^    linux .*troll\.rescue systemd\.unit=troll-rescue\.target$", text)
