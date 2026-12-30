@@ -355,7 +355,19 @@ def sound(path):
     try:
         with contextlib.closing(sqlite3.connect(path)) as db:
             db.execute("PRAGMA trusted_schema=OFF")
-            return db.execute("PRAGMA quick_check(1)").fetchone() == ("ok",) and db.execute("PRAGMA journal_mode=DELETE").fetchone() == ("delete",)
+            own = set()
+            while True:
+                try:
+                    said = {r for r, in db.execute("PRAGMA quick_check")}
+                    break
+                except sqlite3.OperationalError as exc:   # sorted by a rule only its own program has, as every WebKit window's storage is
+                    name = str(exc).partition("no such collation sequence: ")[2]
+                    if not name or name in own or len(own) > 20:
+                        raise
+                    own.add(name); db.create_collation(name, lambda a, b: (a > b) - (a < b))
+            if own:                                       # everything else is still checked, but that order nobody here can judge
+                said = {r for r in said if not r.startswith("row not in PRIMARY KEY order")} or {"ok"}
+            return said == {"ok"} and db.execute("PRAGMA journal_mode=DELETE").fetchone() == ("delete",)
     except sqlite3.Error:
         return False                                      # damaged, or only its own program can read it
 

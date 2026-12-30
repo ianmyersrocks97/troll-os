@@ -1526,6 +1526,28 @@ class Databases(unittest.TestCase):
         self.assertTrue(copied(good, self.dir / "x.db"))
         self.assertFalse(copied(self.dir / "b.db", self.dir / "y.db"))
 
+    def test_an_order_only_its_own_program_knows_is_not_damage(self):
+        """Every WebKit window, Trollie's own too, keeps such a database (IDBKEY). It made every backup one with a gap."""
+        src = self.dir / "IndexedDB.sqlite3"
+        with contextlib.closing(sqlite3.connect(src)) as db:
+            db.create_collation("IDBKEY", lambda a, b: (a < b) - (a > b))         # backwards, so a plain compare finds it wrong
+            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("CREATE TABLE r(k TEXT COLLATE IDBKEY NOT NULL, v, id INTEGER PRIMARY KEY)"); db.execute("CREATE UNIQUE INDEX i ON r(k)")
+            db.execute("CREATE TABLE w(k TEXT COLLATE IDBKEY PRIMARY KEY, v) WITHOUT ROWID")
+            for t in "rw":
+                db.executemany(f"INSERT INTO {t}(k, v) VALUES (?, ?)", [(f"{n:04}", "x" * 500) for n in range(200)])
+            db.commit()
+            self.assertTrue(copied(src, self.dir / "open.db"))
+        time.sleep(0.1)
+        self.assertTrue(copied(src, self.dir / "shut.db"))
+        with contextlib.closing(sqlite3.connect(self.dir / "shut.db")) as db:
+            db.create_collation("IDBKEY", lambda a, b: (a < b) - (a > b))
+            self.assertEqual([db.execute(f"SELECT count(v) FROM {t}").fetchone() for t in "rw"], [(200,)] * 2)
+        raw = bytearray(src.read_bytes())
+        for page in range(4096, len(raw), 4096):                                  # any page but the first: damage is still damage
+            bad = self.dir / "bad.db"; bad.write_bytes(raw[:page] + b"\xff" * 4096 + raw[page + 4096:])
+            self.assertFalse(backup.sound(bad), page)
+
 
 class Drives(unittest.TestCase):
     def disk(self, *parts, **kw):
