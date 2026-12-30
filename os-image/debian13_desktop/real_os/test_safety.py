@@ -2030,6 +2030,19 @@ class Picture(Folder):
                 return self.h.picture(lambda: False, 120)
         self.assertEqual([seen(g) for g in ((), (0, 2, 4), (90,), (100,), (118,), (120,))], ["no", "no", "no", "unknown", "unknown", "unknown"])
 
+    def test_a_desktop_that_comes_at_the_last_moment_counts(self):
+        """30 Dec 2026, Codex: it began 115 seconds after the wait did, was 7 seconds old at the end, and a healthy PC stepped down."""
+        begins = []
+        class Seen(Exception): pass
+        def picture(shown, seconds):
+            begins.append(seconds); raise Seen
+        for main, h in ((graphics.main, None), (self.h.main, self.h)):
+            health = h or self.h
+            with mock.patch.multiple(health, picture=picture, patience=lambda least, up: least), mock.patch.object(graphics.safe, "part", lambda name: health), mock.patch.object(graphics.sys, "argv", ["x"]), \
+                 mock.patch.object(graphics.safe, "slot", lambda: "A"), mock.patch.object(health.safe, "load", lambda p: {}), self.assertRaises(Seen):
+                main()
+        self.assertEqual(begins, [120 + self.h.LASTS] * 2)
+
     def test_a_text_console_that_somebody_opened_proves_nothing(self):
         """30 Dec 2026, virtual PC: Ctrl+Alt+F3 before the first look. The login screen ended itself, and a healthy PC went to the basic screen."""
         ask = lambda: self.h.picture(lambda: False, 0)
@@ -2146,7 +2159,7 @@ class BasicScreen(Folder):
         def write(*p):
             if not writes: raise OSError
             env.extend(p)
-        health = mock.Mock(picture=lambda f, *a: "yes" if drew else "unknown" if unplugged else "no", PICTURE=self.dir / "picture.json", connectors=lambda: [], people=lambda: person,
+        health = mock.Mock(picture=lambda f, *a: "yes" if drew else "unknown" if unplugged else "no", PICTURE=self.dir / "picture.json", connectors=lambda: [], people=lambda: person, patience=lambda *a: 0, LASTS=10,
                            other_ready=safe.part("troll-health").other_ready)
         real = Path.read_text
         read = lambda p, *a, **k: line if str(p) == "/proc/cmdline" else real(p, *a, **k)
@@ -2293,7 +2306,8 @@ class BasicScreen(Folder):
         def go(*settings):
             return subprocess.run(["systemd-run", "--user", "--pipe", "--wait", "-q", *settings, sys.executable, "-c", attempt, str(t)], capture_output=True, text=True, timeout=60).stdout.split("\n")[:2]
         self.assertEqual(go(), ["REACHED", "REACHED"], "without the setting this account can")
-        self.assertEqual(go(*[f"-pInaccessiblePaths=-{t if p == '/run/troll-screen' else p}" for p in shut if p == "/run/troll-screen"]), ["refused 13", "refused 13"])
+        for said in go(*[f"-pInaccessiblePaths=-{t if p == '/run/troll-screen' else p}" for p in shut if p == "/run/troll-screen"]):
+            self.assertIn(said, ("refused 13", "refused 2"), "no permission, or not there at all: that depends on who runs systemd here")
 
     def test_the_kiosk_profile_is_everybodys_and_stays_as_it_was(self):
         text = (HERE.parent / "rootfs_overlay/etc/apparmor.d/hexgenie-sway").read_text("utf8")

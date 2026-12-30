@@ -91,7 +91,7 @@ def on_card(name, owner=None):
 
 
 GRAPHICAL = ("x11", "wayland")
-LASTS = 10          # seconds a desktop must have run. One that crashes is started again within a few
+LASTS = 10          # seconds a desktop must have run. One that crashes is started again within a few. Whoever waits for it waits this much longer
 GRACE = 30          # seconds a screen gets to draw again after the monitor or the console came back
 
 
@@ -301,7 +301,7 @@ def verdict(checks):
 def main():
     up = time.monotonic()  # counts from the moment the PC started
     # troll-graphics.py has just decided it. Only when it could not is it asked here. Who logged in at the login screen has seen it.
-    screen = safe.load(PICTURE).get("picture") or picture(shell_shown, patience(120, up))
+    screen = safe.load(PICTURE).get("picture") or picture(shell_shown, patience(120, up) + LASTS)
     if screen != "yes" and people() == "screen":
         screen = "yes"
     checks = {"screen": screen, "ai_core": wait(core_answers, patience(180, up)), "ai_core_sealed": wait(core_sealed, 10),

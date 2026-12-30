@@ -135,7 +135,7 @@ def main():
     if sys.argv[1:] == ["due"]:
         return due(basic and not last)
     health, slot = safe.part("troll-health"), safe.slot()
-    seen = health.picture(health.safe_shown if last else health.shell_shown, health.patience(120, time.monotonic()))
+    seen = health.picture(health.safe_shown if last else health.shell_shown, health.patience(120, time.monotonic()) + health.LASTS)
     card, driver = nvidia_card(), os.path.exists("/proc/driver/nvidia/version")
     update = safe.load(UPDATE)
     # Who logged in at the login screen has seen it, whatever the check says. The automatic login saw nothing and has no open work.
