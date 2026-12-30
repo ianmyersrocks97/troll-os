@@ -465,7 +465,7 @@ def load_off():
 
 
 def by_window():
-    """Ask Trollie, as a person does it: the window, Enter, the password. A picture every ten seconds."""
+    """Ask Trollie, as a person does it: the window, Review STOP, Clear STOP, the password. A picture every ten seconds."""
     over = threading.Event()
     def film():
         for n in range(20):
@@ -473,10 +473,9 @@ def by_window():
             look("clearing-" + "abcdefghijklmnopqrst"[n])
     serial("HX_TROLL_KEY:meta_l+spc"); tp.until(tp.front("troll-home.desktop", "Ask Trollie"), 60); time.sleep(4)
     look("stop-in-ask-trollie"); time.sleep(3)
-    serial("HX_TROLL_KEY:c l e a r spc s t o p ret"); time.sleep(5)
+    serial("HX_TROLL_KEY:tab ret"); time.sleep(20)              # from Close to Review STOP
     look("clear-asks"); time.sleep(3)
-    if "Clear STOP" not in tp.dialog():
-        serial("HX_TROLL_KEY:ret")
+    serial("HX_TROLL_KEY:tab ret")                               # to Clear STOP
     threading.Thread(target=film, daemon=True).start()
     try:
         words = tp.password(asks="Clear STOP")
