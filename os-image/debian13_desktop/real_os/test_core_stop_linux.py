@@ -41,6 +41,7 @@ from scaffold.capabilities.process_lease import captured
 state = root / "var/lib/hexgenie/coordinator"
 native_stop.marker_for = lambda at: state.parent / "STOP"
 native_stop.NOW_STOP, native_stop.KEYS_STOP = root / "run/hexgenie/STOP", root / "run/troll-stop-keys/STOP"
+native_stop.CLEARING = root / "run/hexgenie/STOP.clearing"
 os.environ["HEXGENIE_STOP_SERVICE"] = str(root / "run/no-service")
 code_memory.available = lambda: True
 code_memory.run = lambda params, out, stop, state: captured(["sleep", "7531"], str(root), dict(os.environ), 9000, check=stop)

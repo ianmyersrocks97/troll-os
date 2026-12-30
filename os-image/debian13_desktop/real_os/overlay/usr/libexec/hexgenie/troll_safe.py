@@ -26,6 +26,7 @@ LATCH = STATE / "STOP"                         # troll-ai.slice refuses to start
 CORE_LATCH = Path("/var/lib/hexgenie/STOP")    # the AI core's own durable mark (scaffold/coordinator/native_stop.py)
 CORE_PENDING = Path("/var/lib/hexgenie/coordinator/stop_pending.json")   # there while the core is in the middle of a STOP
 CORE_NOW = Path("/run/hexgenie/STOP")          # the core could not write its mark on the drive (native_stop.py)
+CORE_CLEARING = Path("/run/hexgenie/STOP.clearing")   # the core took its mark away and is not done with the clear yet. Not a STOP
 KEYS_NOW = Path("/run/troll-stop-keys/STOP")   # the STOP keys were pressed, and the STOP service has not said yet that all is done (troll-stop-keys.py)
 MARKS = (LATCH, CORE_LATCH, CORE_PENDING, CORE_NOW, KEYS_NOW)     # any one of them: STOP is on. Also in troll_apps.py, the units and kiosk_contract.py
 EVENTS = STATE / "events.jsonl"

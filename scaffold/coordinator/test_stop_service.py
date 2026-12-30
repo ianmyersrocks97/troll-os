@@ -85,6 +85,7 @@ def pc(tmp_path, monkeypatch):
     monkeypatch.setenv("HEXGENIE_STOP_SERVICE", "/nowhere")
     monkeypatch.setattr(native_stop, "marker_for", lambda root: tmp_path / "STOP")
     monkeypatch.setattr(native_stop, "NOW_STOP", tmp_path / "run/now")
+    monkeypatch.setattr(native_stop, "CLEARING", tmp_path / "run/clearing")
     monkeypatch.setattr(native_stop, "KEYS_STOP", tmp_path / "run/keys", raising=False)
     monkeypatch.setattr(native_stop, "_begun", 0, raising=False)
     monkeypatch.setattr(native_stop, "tell_system", lambda mark: None)

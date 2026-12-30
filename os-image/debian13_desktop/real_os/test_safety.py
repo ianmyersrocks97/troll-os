@@ -150,6 +150,7 @@ class StopFolder(Folder):
         self.pc, self.now = FakePc(self.cores), 100
         self.stop = stop.Stop(self.pc, self.own, self.cores, clock=lambda: self.now)
         self.stop.pending, self.stop.keyed, self.stop.core_now = self.pend, self.dir / "keys-STOP", self.dir / "now"
+        self.stop.clearing = self.dir / "clearing"
 
     def whole(self, turns=6):
         for _ in range(turns):
@@ -573,6 +574,7 @@ class CoreTellsStop(StopFolder):
         self.native = loaded("native_stop", HERE.parents[2] / "scaffold/coordinator/native_stop.py")
         self.path, self.mark = str(self.dir / "sock"), self.cores
         for p in (mock.patch.dict(os.environ, {"HEXGENIE_STOP_SERVICE": self.path}), mock.patch.object(self.native, "NOW_STOP", self.dir / "now", create=True),
+                  mock.patch.object(self.native, "CLEARING", self.dir / "clearing", create=True),
                   mock.patch.object(self.native, "SYSTEM_STOP", self.own, create=True)):       # the last one: this test on the code before
             p.start(); self.addCleanup(p.stop)
 
@@ -582,6 +584,39 @@ class CoreTellsStop(StopFolder):
         if serve:
             threading.Thread(target=run_service, args=(server, self.stop, *((-1, os.getuid()) if who == "core" else (os.getuid(), -1))), daemon=True).start()
         return server
+
+    def test_a_clear_on_a_busy_drive_does_not_bring_stop_back(self):
+        """30 Dec 2026, virtual PC: the core took its mark away and its note "I am clearing" reached the drive seconds later. The STOP service
+        looked in between and took the clear for done, and the note was then a new STOP."""
+        self.service(); self.stop.press("keys"); native = self.native
+        def until(what):
+            end = time.monotonic() + 10
+            while not what() and time.monotonic() < end:
+                time.sleep(0.02)
+            return what()
+        for works in (True, False):
+            with self.subTest(works=works):
+                self.assertTrue(until(lambda: self.stop.state()["complete"])); self.pc.did.clear()
+                self.assertTrue(self.stop.permit(self.stop.id, "s1")); latched, seen = [True], []
+                def begin(*, actor, validate_release):
+                    validate_release(True, 1); latched[0] = False; return {"stop_latched": False}
+                def order(*, actor):
+                    time.sleep(2.5); seen.append(self.own.exists())       # the service looks every second
+                    self.pend.touch(); time.sleep(1.5); seen.append(self.own.exists())
+                    if not works:
+                        raise OSError("the drive")
+                    self.pend.unlink()
+                core = mock.Mock(control_state=lambda: {"generation": 1, "stop_latched": latched[0]}, clear_stop=begin)
+                mode = mock.Mock(exit_safe_mode=order)
+                go = lambda: native.release(self.mark, {"hardware_stamp": native.stamp(self.mark), "control_generation": 1}, core, mode, lambda: None)
+                if works:
+                    go(); self.assertTrue(until(lambda: not self.own.exists())); time.sleep(2.5)
+                    self.assertFalse(self.stop.state()["stopped"]); self.assertEqual(self.pc.did, ["start_ai"])
+                    self.stop.press("keys")
+                else:
+                    self.assertRaises(OSError, go); time.sleep(2.5)
+                    self.assertTrue(self.own.exists() and self.mark.exists()); self.assertNotIn("start_ai", self.pc.did)
+                self.assertEqual(seen, [True, True]); self.assertFalse(self.stop.clearing.exists())
 
     def test_no_service_no_word(self):
         with mock.patch.dict(os.environ, {"HEXGENIE_STOP_SERVICE": ""}):      # on Windows and in the sealed image

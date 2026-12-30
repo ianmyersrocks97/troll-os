@@ -178,10 +178,12 @@ def sync(path):
 
 
 class Stop:
-    def __init__(self, pc, latch=safe.LATCH, core_latch=safe.CORE_LATCH, pending=safe.CORE_PENDING, clock=safe.now, keyed=safe.KEYS_NOW, core_now=safe.CORE_NOW):
+    def __init__(self, pc, latch=safe.LATCH, core_latch=safe.CORE_LATCH, pending=safe.CORE_PENDING, clock=safe.now, keyed=safe.KEYS_NOW, core_now=safe.CORE_NOW,
+                 clearing=safe.CORE_CLEARING):
         self.pc, self.latch, self.core_latch, self.pending, self.clock, self.keyed = pc, latch, core_latch, pending, clock, keyed
         self.may_clear, self.holder, self.session, self.last, self.id = 0, None, None, None, os.urandom(8).hex()
         self.review = None                       # what a yes that was not used yet is about
+        self.clearing = clearing                 # the core is in the middle of a clear
         self.core_now = core_now                 # the core is at its own STOP, or could not write it down
         self.known = None                        # the two marks this service looked after itself. last["problems"]: what is wrong with them
         self.telling = None                      # (the program that is telling systemd, until when)
@@ -336,7 +338,7 @@ class Stop:
                 except FileNotFoundError:
                     pass
         if mine and not cores and self.known and pair[0] == self.known[0] and self.may_clear and (pending or self.pc.owner_here(self.session)):
-            if pending:
+            if pending or os.path.lexists(self.clearing):      # clearing was there before the core's mark went, and goes last of all
                 return                       # the core is still putting its own things in order
             self.cleared()
         elif (mine or cores) and pair != self.known:       # the safe screen's own key, troll-stop-fallback.py, or from before this service began

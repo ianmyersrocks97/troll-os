@@ -69,6 +69,7 @@ def _guard(path, patience=0.0):
 # In memory, so they are there and can be read when the drive hangs or takes no mark.
 NOW_STOP = Path("/run/hexgenie/STOP")            # this process is at a STOP, or could not write it down
 KEYS_STOP = Path("/run/troll-stop-keys/STOP")    # the STOP keys, until the STOP service has said that all is done
+CLEARING = Path("/run/hexgenie/STOP.clearing")   # troll_safe.CORE_CLEARING: this process is in the middle of a clear. It is not a STOP
 _begun, _begun_lock = 0, threading.Lock()
 
 
@@ -203,6 +204,10 @@ def retire(path, expected):
         if stamp(path) != expected:
             raise StaleStop()
         if path is not None:
+            # First, and in memory: the mark is gone from here on, but the clear is only done when release() is. The note about it on the
+            # drive comes seconds later when that is busy, and the STOP service took the clear for done meanwhile. The late note was then a new STOP.
+            if os.environ.get("HEXGENIE_STOP_SERVICE"):
+                CLEARING.touch()
             NOW_STOP.unlink(missing_ok=True)        # the same STOP. A new one makes a new mark
         if expected is not None:
             path.unlink()
@@ -266,11 +271,14 @@ def release(path, review, membrane, safe_mode, check_epoch, last=lambda: None):
         if membrane.control_state()["stop_latched"] or stamp(path) is not None:
             raise StaleStop()
         last()
+        if path is not None:
+            CLEARING.unlink(missing_ok=True)
         return cs, safety
     except BaseException:
         try:
             if retired:
                 restore(path)
+                CLEARING.unlink(missing_ok=True)     # not when the mark could not come back: then the yes runs out and STOP stays on
         finally:
             if validated:
                 try:
