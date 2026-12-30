@@ -51,11 +51,11 @@ def test_only_recurrences_and_full_counts():
 def test_guardrail_names_and_context():
     report = run_cycle([("HIVE-242", "error"), ("sdxl-base-1.0", "cleanup"),
                         ("compare_docs", "blocked"), ("HIVE-001", "error")] * 2, ready)
-    assert "independent check" in report["briefing"]
+    assert "did not mark these jobs as finished" in report["briefing"]
     calc, photo, desk, engine = report["drafts"]
     assert "calculator (HIVE-001)" in calc
     assert "Resize a photo (HIVE-242)" in photo and "valid PNG, JPEG or WebP" in photo
-    assert "dimensions" in photo and "original is unchanged" in photo
+    assert "try another copy" in photo and "any file you chose opens" in calc
     assert "Compare the two supplied texts" in desk and "blocked" in desk and "permissions" in desk
     assert "SDXL" in engine and "cleanup" in engine and "local engine status" in engine
 
