@@ -52,17 +52,17 @@ def _suggest(tool, reason, count):
         return (f"{title} — HIVE could not confirm cleanup {count} times. Check local engine status and "
                 "confirm the desktop model is available before retrying.")
     if reason == "blocked":
-        return (f"{title} — blocked {count} times. Check that the required files, permissions "
-                "and local engine are available.")
+        return (f"{title} — blocked {count} times. Check that the required files, permissions, "
+                "free memory and local engine are available.")
     if tool == "HIVE-242":
         advice = ("Check that the original opens as a valid PNG, JPEG or WebP still up to 20 megapixels. "
-                  "If it cannot be read as a picture, try another copy. Check the resized dimensions and verify the original is unchanged.")
+                  "If it cannot be read as a picture, try another copy. When it works, check the new size.")
     elif tool in ("rose", "film", "game", "illustration"):
         advice = "Try a simpler rose. Open the new result and check that it looks right."
     elif tool in ("summarize_note", "compare_docs", "prepare_brief", "docx", "pdf"):
         advice = "Try a shorter sample. Compare the result with the original text."
     else:
-        advice = "Try simpler settings once. If that fails too, this tool may need repair."
+        advice = "Check that any file you chose opens normally, then try simpler settings once. If that fails too, this tool may need repair."
     return f"{title} — failed {count} times. No verified output was saved. {advice}"
 
 
@@ -101,7 +101,7 @@ def _guardrails(store, counts, recurring, check):
     summary = (f"{len(recurring)} recurring problems. Showing the five most frequent." if len(recurring) > 5
                else f"{len(drafts)} recurring problems need review." if len(drafts) > 1
                else "One recurring problem needs review.")
-    return drafts, summary + " HIVE suggests marking these jobs complete only after an independent check passes."
+    return drafts, summary + " Troll OS did not mark these jobs as finished."
 
 
 def run_cycle(facts: list[tuple[str, str]], waiting: Callable[[], bool]) -> dict:
