@@ -73,7 +73,13 @@ export function createLink({onData, onOpen, fetchImpl = globalThis.fetch, WS = g
       return true
     },
   }
-  const settle = (type, value) => { const i = asked.findIndex(a => a.type === type); if (i >= 0) asked.splice(i, 1)[0].done(value) }
+  const settle = (type, value) => {
+    const i = asked.findIndex(a => a.type === type)
+    if (i < 0) return
+    const request = asked.splice(i, 1)[0]
+    clearTimeout(request.deadline)
+    request.done(value)
+  }
   const schedule = () => {
     if (closed || !canConnect || timer) return
     const delay = wait
@@ -105,6 +111,23 @@ export function createLink({onData, onOpen, fetchImpl = globalThis.fetch, WS = g
     }
     return null
   }
+  // Replies carry no request ID. Once a reply goes missing, never reuse this
+  // socket for another save or load. Its close event may arrive much later.
+  function retire(s) {
+    if (!s || s !== socket) return
+    socket = null
+    goreLoopback = goreSubscribed = false
+    meta = null
+    heard = 0
+    for (const request of asked.splice(0)) {
+      clearTimeout(request.deadline)
+      request.done({ok: false, error: 'offline'})
+    }
+    if (s.readyState < 2) s.close()
+    onData(null)
+    onOpen(false)
+    schedule()
+  }
   async function dial() {
     if (closed || !canConnect || dialing || typeof WS !== 'function') return
     dialing = true
@@ -115,7 +138,12 @@ export function createLink({onData, onOpen, fetchImpl = globalThis.fetch, WS = g
       if (!url) { schedule(); return }
       const s = socket = new WS(url)
       goreLoopback = /^ws:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\//i.test(url)
-      s.onopen = () => { wait = 1000; syncGore(); onOpen(true) }
+      s.onopen = () => {
+        if (s !== socket || closed) return
+        wait = 1000
+        syncGore()
+        onOpen(true)
+      }
       s.onmessage = e => {
         if (s !== socket || closed) return
         let m
@@ -131,16 +159,7 @@ export function createLink({onData, onOpen, fetchImpl = globalThis.fetch, WS = g
         } else if (m.type === 'telemetry') { heard = performance.now(); onData(m) }
         else settle(m.type, m)
       }
-      s.onclose = () => {
-        if (s !== socket) return
-        goreSubscribed = false
-        meta = null // always refresh session token on reconnect in case the daemon restarted
-        heard = 0
-        for (const a of asked.splice(0)) a.done({ok: false, error: 'offline'})
-        onData(null)
-        onOpen(false)
-        schedule()
-      }
+      s.onclose = () => retire(s)
     } finally {
       dialing = false
     }
@@ -148,8 +167,10 @@ export function createLink({onData, onOpen, fetchImpl = globalThis.fetch, WS = g
   // A silent wire is no reading: old numbers must not look like new ones.
   const watch = setInterval(() => { if (heard && performance.now() - heard > 5000) { heard = 0; onData(null) } }, 1000)
   const ask = (type, body) => new Promise(done => {
-    if (socket?.readyState !== 1) return done({ok: false, error: 'offline'})
-    asked.push({type, done}); socket.send(JSON.stringify(body))
+    const s = socket
+    if (closed || s?.readyState !== 1) return done({ok: false, error: 'offline'})
+    asked.push({type, done, deadline: setTimeout(() => retire(s), 5000)})
+    try { s.send(JSON.stringify(body)) } catch { retire(s) }
   })
   void dial()
   return {
@@ -160,6 +181,6 @@ export function createLink({onData, onOpen, fetchImpl = globalThis.fetch, WS = g
     load: () => ask('world', {type: 'world_load'}),
     save: state => ask('world_saved', {type: 'world_save', state}),
     bots(active) { if (socket?.readyState === 1) socket.send(JSON.stringify({type: 'bots', active})) },
-    close() { closed = true; goreListeners.clear(); if (timer) { clearTimeout(timer); timer = null } clearInterval(watch); socket?.close() },
+    close() { closed = true; goreListeners.clear(); if (timer) { clearTimeout(timer); timer = null } clearInterval(watch); retire(socket) },
   }
 }
