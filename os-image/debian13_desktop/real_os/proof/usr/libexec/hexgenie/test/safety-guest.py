@@ -464,8 +464,9 @@ def load_off():
     sh("systemctl stop hx-load; rm -f /var/tmp/hx-load.*", 300)
 
 
-def by_window():
-    """Ask Trollie, as a person does it: the window, Review STOP, Clear STOP, the password. A picture every ten seconds."""
+def by_window(then=lambda: None):
+    """Ask Trollie, as a person does it: the window, Review STOP, Clear STOP, the password. A picture every ten seconds.
+    then(): right after the password was typed."""
     over = threading.Event()
     def film():
         for n in range(20):
@@ -479,7 +480,8 @@ def by_window():
     threading.Thread(target=film, daemon=True).start()
     try:
         words = tp.password(asks="Clear STOP")
-        return {"window": words, "off": until(off, 240)}
+        at = then()
+        return {"window": words, "then": at, "off": until(off, 240)}
     finally:
         over.set()
 
@@ -1079,7 +1081,147 @@ def sleep():
     R["stop_works"] = until(lambda: all(marks()) and not active("hx-ai-job"), 60)
 
 
-PARTS = {"stop-load": stop_load, "stop-core": stop_core, "stop-still": stop_still, "hive": hive_reviews, "stop-time": stop_time, "stop-answers": stop_answers, "stop-a": stop_a, "stop-b": stop_b, "stop-c": stop_c, "stop-d": stop_d, "stop-e": stop_e, "copy-a": copy_a, "copy-b": copy_b, "neither": neither, "kill": kill, "no-picture": basic, "update-in": update_in, "update-after": update_after,
+# ---- STOP and its clear on a busy PC --------------------------------------------------------------------------------
+RAN, CLEARING_AT = Path("/run/hx-ran"), Path("/run/hexgenie/STOP.clearing")
+
+
+def ai_pids():
+    out = set()
+    for unit in ("troll.slice/troll-ai.slice", "system.slice/" + CORE_UNIT):
+        for f in Path("/sys/fs/cgroup", unit).rglob("cgroup.procs"):
+            try: out |= {int(x) for x in f.read_text().split()}
+            except OSError: pass
+    return out
+
+
+def name_of(pid):
+    try: return Path(f"/proc/{pid}/cmdline").read_bytes().replace(b"\0", b" ").decode("utf8", "replace")[:70]
+    except OSError: return "gone"
+
+
+def by_trollie():
+    try: return safe.core("POST", "/api/stop", b"{}", timeout=120)[0]
+    except Exception as exc: return repr(exc)
+
+
+def press_again():
+    """STOP by the keys, until the new core answers."""
+    old, begin = pid_of(CORE_UNIT), time.monotonic()
+    serial("HX_TROLL_KEY:meta_l+esc")
+    row = {"whole": until(whole, 200), "new_core": until(lambda: pid_of(CORE_UNIT) not in (0, old) and healthy(), 400)}
+    return {**row, "seconds": round(time.monotonic() - begin, 1)}
+
+
+CLEARS = [0]
+def watched_clear(seconds=60, then=lambda: None):
+    """One clear by the window, with every change of every sign from before it until `seconds` after it. then(): right after the password.
+    On a busy PC a key can get lost before the password is asked: then nothing was cleared and it is pressed once more, which is written down."""
+    until(healthy, 300)
+    if off(): press_again()
+    tries, when = [], []
+    def yes(): when.append(int(time.time()) - 2); return then()
+    for _ in range(2):
+        seen = Watched(); row = by_window(yes); at = time.monotonic(); tries.append("Clear STOP" in str(row["window"]))
+        if tries[-1] or row["off"]: break
+        seen.over.set(); serial("HX_TROLL_KEY:esc"); time.sleep(3)
+    time.sleep(5); look("after-clear-" + "abcdefghijklmnopqrst"[CLEARS[0]]); CLEARS[0] += 1
+    until(lambda: time.monotonic() - at > seconds, seconds + 10); seen.over.set()
+    row.update(asked=tries, signs=seen.rows, still_off=off(), late=seen.since(at), clearing_left=os.path.lexists(CLEARING_AT), writers=seen.writers()[-60:])
+    if not row["still_off"]:                                      # the core's own words from the password on, and what its mark says
+        row["journal"] = sh(f"journalctl --no-pager -o short-precise -u {CORE_UNIT} -u troll-stop -u troll-stop-fallback -u troll-stop-keys --since @{when[-1] if when else int(time.time()) - 120}")[1][-6000:]
+        row["mark_says"] = step_quiet(lambda: safe.CORE_LATCH.read_text().splitlines()[:1])
+    serial("HX_TROLL_KEY:esc"); time.sleep(3)
+    return row
+
+
+def step_quiet(fn):
+    try: return fn()
+    except Exception as exc: return repr(exc)
+
+
+def heavy_file(name, count):
+    big = Path("/home/trolltest", name); return sh(f"dd if=/dev/urandom of={big} bs=1M count={count} && chown trolltest: {big}", 900)[0] == 0
+
+
+def stop_clear():
+    """Eight clears on a busy PC, one where the core is killed in the middle, and one after that."""
+    ready(); awake()
+    step("quiet_clear", lambda: watched_clear(240))
+    R["backup_place"] = step("place", lambda: len(backup_place() or "") > 20) is True and heavy_file("heavy.bin", 3000)
+    R["load_runs"] = load_on(); sh("systemctl start --no-block troll-backup.service"); time.sleep(40)
+    R["pressure"] = pressure()
+    for n in "abcdefgh": step("clear_" + n, watched_clear)
+    def dies():
+        time.sleep(1); p = pid_of(CORE_UNIT); row = {"marks": marks(), "clearing": os.path.lexists(CLEARING_AT)}; os.kill(p, signal.SIGKILL); return row
+    step("clear_core_killed", lambda: watched_clear(200, dies)); R["after_the_kill"] = [marks(), whole(), os.path.lexists(CLEARING_AT)]
+    step("clear_after_the_kill", watched_clear)
+
+
+def real_jobs(how, seconds=25):
+    """STOP on a busy PC. What begins after it: jobs with the conditions every unit of the product has, jobs without them (which are only
+    ended), the real services, and a real action of the Safety page."""
+    pid = fresh_job("hx-gap"); heavy_file("heavy2.bin", 1500); sh("systemctl start --no-block troll-backup.service")
+    busy = until(lambda: sh("systemctl is-active troll-backup.service")[1].strip() in ("active", "activating"), 30); time.sleep(6)
+    RAN.unlink(missing_ok=True); seen, before, lives, end = Watched(), ai_pids(), {}, threading.Event(); asks, nows, asked, said, workers = [], [], [], [], []
+    conditions = [x for p in map(str, safe.MARKS) for x in ("-p", f"ConditionPathExists=!{p}")]
+    wish = Path("/var/lib/troll-os/backup/now"); wished = lambda: wish.stat().st_mtime_ns if wish.exists() else None; was = wished()
+    keys = when_pressed() if how == "keys" else []
+    def look_pids():
+        while not end.is_set():
+            at, here = time.monotonic(), ai_pids()
+            for p in here - before - set(lives): lives[p] = [at, None, name_of(p)]
+            for p in lives:
+                if lives[p][1] is None and p not in here: lives[p][1] = at
+            if wished() != was and not nows: nows.append(at)
+            time.sleep(0.02)
+    def one(kind, n):
+        safe.run("systemd-run", "--unit", f"hx-{kind}-{n}", "--slice", "troll-ai.slice", "--collect", *(conditions if kind == "cond" else []),
+                 "sh", "-c", f"read u r </proc/uptime; echo {kind} {n} $u >> {RAN}; exec sleep 9000")
+    def service(unit):
+        sh("systemctl reset-failed " + unit); asked.append(unit); sh("systemctl start --no-block " + unit)
+    def act(wait):
+        time.sleep(wait); at = time.monotonic(); asks.append([at, *answers_in(lambda: door(do="backup-now"))])
+    def go(fn, *args):
+        workers.append(threading.Thread(target=fn, args=args, daemon=True)); workers[-1].start()
+    row = {"pressure": pressure(), "backup_runs": busy}
+    threading.Thread(target=look_pids, daemon=True).start(); began = time.monotonic()
+    if how == "keys": serial("HX_TROLL_KEY:meta_l+esc"); until(lambda: keys, 60)
+    else: go(lambda: said.append(by_trollie()))
+    zero = keys[0] if keys else began; n = 0
+    go(act, 0.05); go(act, 0.5)
+    while time.monotonic() - zero < seconds:
+        go(one, "cond", n); go(one, "bare", n); go(service, "troll-backup.service"); go(service, "troll-models.service"); n += 1; time.sleep(0.5)
+    for w in workers: w.join(120)
+    row["whole"] = until(whole, 120); time.sleep(2); end.set(); seen.over.set(); r = lambda t: t and round(t - zero, 2)
+    ran = [l.split() for l in RAN.read_text().splitlines()] if RAN.exists() else []
+    text = subprocess.run(["journalctl", "-b", "-o", "json", "--no-pager", "-u", "troll-backup.service", "-u", "troll-models.service", "-n", "900"], capture_output=True, text=True).stdout      # sh() would cut it
+    lines = [json.loads(l) for l in text.splitlines() if l.startswith("{")]
+    lines = [[r(int(l["__MONOTONIC_TIMESTAMP"]) / 1e6), l.get("UNIT"), str(l["MESSAGE"])[:110]] for l in lines if int(l["__MONOTONIC_TIMESTAMP"]) / 1e6 > zero]
+    row.update(pressed=bool(keys) or how != "keys", tries=n, signs=[[round(t + seen.began - zero, 2), k] for t, k in seen.rows][:12], ran={k: [round(float(u) - zero, 2) for a, _, u in ran if a == k] for k in ("cond", "bare")},
+               asked=len(asked), journal=len(lines), begun=[l for l in lines if l[2].startswith(("Starting", "Started"))], action=[[r(a), g, t] for a, g, t in sorted(asks, key=lambda x: x[0])],
+               wish_written=[r(t) for t in nows], trollie=said, job_gone=not os.path.exists(f"/proc/{pid}"), lived=[[r(a), b and round(b - a, 2), w] for a, b, w in sorted(lives.values()) if a > zero],
+               left=sh("systemctl list-units --plain --no-legend 'hx-cond*' 'hx-bare*' 'hx-gap*'")[1].splitlines())
+    return row
+
+
+def stop_gap():
+    """What still begins after STOP: by the keys, and by Trollie's own button."""
+    ready(); awake(); R["backup_place"] = step("place", lambda: len(backup_place() or "") > 20) is True and heavy_file("heavy.bin", 3000)
+    R["load_runs"] = load_on(); time.sleep(20)
+    step("by_keys", lambda: real_jobs("keys")); until(healthy, 300)
+    step("clear_keys", lambda: watched_clear(20)); until(healthy, 300)
+    step("by_trollie", lambda: real_jobs("trollie")); until(healthy, 300)
+    step("clear_trollie", lambda: watched_clear(20))
+
+
+def stop_gap_safe():
+    """The same in the safe screen."""
+    R["core_up"], R["was_off"] = until(healthy, 600), off(); time.sleep(30)
+    R["load_runs"] = load_on(); time.sleep(20)
+    step("in_safe", lambda: real_jobs("keys")); look("safe-real"); time.sleep(5)
+
+
+PARTS = {"stop-load": stop_load, "stop-clear": stop_clear, "stop-gap": stop_gap, "stop-gap-safe": stop_gap_safe, "stop-core": stop_core, "stop-still": stop_still, "hive": hive_reviews, "stop-time": stop_time, "stop-answers": stop_answers, "stop-a": stop_a, "stop-b": stop_b, "stop-c": stop_c, "stop-d": stop_d, "stop-e": stop_e, "copy-a": copy_a, "copy-b": copy_b, "neither": neither, "kill": kill, "no-picture": basic, "update-in": update_in, "update-after": update_after,
          "backup-make": backup_make, "backup-check": backup_check, "crash": crash, "crash-after": crash_after, "sleep": sleep}
 
 
@@ -1089,6 +1231,8 @@ def main():
     if sys.argv[1:] == ["picture"]:
         basic_now = "troll.graphics=basic" in Path("/proc/cmdline").read_text().split()
         return int(word == "never-picture" or word == "no-picture" and not basic_now)
+    if sys.argv[1:] == ["safe-screen"] and word not in PARTS:
+        return 0                                                   # the usual proof needs the desktop
     if not word:
         os.execv(HERE / "troll-proof.py", ["troll-proof.py"])
     if word not in PARTS:

@@ -108,6 +108,20 @@ class CanFail(unittest.TestCase):
             self.assertFalse(sp.own_identity(old, rows), rows)
         self.assertFalse(sp.own_identity({}, pc(new)))
 
+    def test_what_begins_after_stop(self):
+        """Made from a real run: a job without the product's conditions lived for 0.4 seconds, everything else was held."""
+        no = {"ok": False, "why": "STOP is on. Clear STOP first."}
+        good = {"pressed": True, "backup_runs": True, "whole": True, "job_gone": True, "tries": 49, "ran": {"cond": [], "bare": [5.95]}, "asked": 98, "journal": 30, "begun": [], "wish_written": [], "left": [],
+                "lived": [[5.99, 0.42, "sleep 9000 "], [29.21, None, "/usr/lib/systemd/systemd-executor "]], "action": [[0.34, no, 15.6], [0.79, no, 15.4]]}
+        self.assertTrue(sp.nothing_began(good))
+        for bad in ({"ran": {"cond": [1.0], "bare": []}}, {"ran": {}}, {"begun": [[1, "troll-backup.service", "Starting"]]}, {"wish_written": [1]}, {"left": ["hx-bare-1.service"]}, {"lived": [[5.9, None, "sleep 9000 "]]}, {"lived": None},
+                    {"journal": 0}, {"tries": 3}, {"pressed": False}, {"backup_runs": False}, {"job_gone": False}, {"action": []}, {"action": [[0, no, 1], [1, {"ok": True}, 1]]}, {"action": [[0, no, 1], [1, {"broken": "timeout"}, 1]]}):
+            self.assertFalse(sp.nothing_began({**good, **bad}), bad)
+        clear = {"window": "(true, 'Clear STOP')", "off": True, "still_off": True, "late": [], "clearing_left": False}
+        self.assertTrue(sp.signs_went(clear))
+        for bad in ({"window": ""}, {"off": False}, {"still_off": False}, {"late": [[3, ["core"]]]}, {"late": None}, {"clearing_left": True}):
+            self.assertFalse(sp.signs_went({**clear, **bad}), bad)
+
     def test_silence_is_not_a_refusal(self):
         row = lambda **k: {"facts": {"x": k}}
         self.assertTrue(sp.refused(row(ran=True, code=0, says='{"ok": false}'), "x"))

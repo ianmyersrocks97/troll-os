@@ -670,7 +670,7 @@ OPEN = {"choose": ["2 ret"]}
 DRIVE = {"nvme": "nvme", "usb": "usb-storage"}
 
 
-def turn_on(name, target, other, bus="nvme", cut=None, smbios=None, serial_no="TROLL1", second=None, memory=6144):
+def turn_on(name, target, other, bus="nvme", cut=None, smbios=None, serial_no="TROLL1", second=None, memory=6144, slow=""):
     """Start the pretend PC. Returns its process, its serial log and its control socket."""
     serial, mon = WORK / f"{name}.log", WORK / "qmp"
     for f in (serial, mon):
@@ -683,12 +683,12 @@ def turn_on(name, target, other, bus="nvme", cut=None, smbios=None, serial_no="T
              # the other drive comes FIRST, so "first disk" assumptions fail this test
              "-drive", f"file={other},format=raw,if=none,id=win", "-device", "ide-hd,drive=win", "-device", "qemu-xhci",
              # writethrough: what the guest was told is saved really is saved when the plug is pulled
-             "-drive", f"file={target},format=qcow2,if=none,id=os,cache={'writethrough' if cut else 'unsafe'},discard=unmap",
+             "-drive", f"file={target},format=qcow2,if=none,id=os,cache={'writethrough' if cut else 'unsafe'},discard=unmap{slow}",
              "-device", DRIVE[bus] + f",drive=os,serial={serial_no},bootindex=0",
              "-device", "VGA,xres=1280,yres=800,edid=on", "-device", "usb-kbd", "-device", "usb-tablet",
              "-netdev", "user,id=n", "-device", "e1000,netdev=n,romfile=", "-qmp", f"unix:{mon},server=on,wait=off"]
     if second:   # (file, bus, serial number): another Troll OS drive, not the one the PC is told to start from
-        argv += ["-drive", f"file={second[0]},format=qcow2,if=none,id=os2,cache=unsafe,discard=unmap", "-device", DRIVE[second[1]] + f",drive=os2,serial={second[2]}"]
+        argv += ["-drive", f"file={second[0]},format=qcow2,if=none,id=os2,cache=unsafe,discard=unmap{slow}", "-device", DRIVE[second[1]] + f",drive=os2,serial={second[2]}"]
     if smbios:
         argv += ["-smbios", "type=11,value=" + smbios]
     return subprocess.Popen(argv, env=disk.QENV, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,

@@ -1,7 +1,7 @@
 """Virtual PC proof of the safety work (lane S). It needs the proof image:  python3 build.py build --proof
 
   python3 proof/safety_proof.py            every part, in this order
-  python3 proof/safety_proof.py stop kill  only these:  stop stop-time stop-load stop-core stop-answers stop-broken stop-hangs hive copy kill graphics no-screen no-copy update-back update backup evidence sleep
+  python3 proof/safety_proof.py stop kill  only these:  stop stop-time stop-load stop-clear stop-gap stop-core stop-answers stop-broken stop-hangs hive copy kill graphics no-screen no-copy update-back update backup evidence sleep
 
 One virtual PC at a time, on throwaway layers in build.py's own work folder. A part passes only when every fact is there and
 right. A time limit, a missing tool, a step that broke or a start that never came is a failure, never a pass. Every "it was
@@ -29,6 +29,7 @@ INTO = {"choose": ["2 ret"]}                                  # storage without 
 PLACES = ("home", "hexgenie", "system/etc/upper", "system/var/upper")      # troll-backup.py's PARTS, in its order
 MOVES = 2 * len(PLACES)                                       # renames in one restore
 EVERY_PART = ["etc", "hexgenie", "home", "var"]
+SLOW = ",throttling.bps-write=60000000,throttling.iops-write=1500"      # a slow drive, so that the PC is busy and this one is not
 FAIL = {"broken": "no answer from inside"}
 
 
@@ -43,12 +44,12 @@ def query(mon, command):
     return row.get("return")
 
 
-def boot(name, target, other, word="", *, until=None, seconds=3600, second=None, act=None, cut=None, answers=INTO):
+def boot(name, target, other, word="", *, until=None, seconds=3600, second=None, act=None, cut=None, answers=INTO, slow=""):
     """One start. It ends when the PC goes off, or as soon as until(log) is true (then the plug is pulled, after `cut` s).
     act(log, press, mon) is called again and again, for what a person at the keyboard does."""
     for old in (".log", ".ppm"):
         (WORK / (name + old)).unlink(missing_ok=True)
-    pc, serial, mon = B.turn_on(name, target, other, cut=cut is not None or None, smbios=f"troll-safety={word}" if word else None, second=second)
+    pc, serial, mon = B.turn_on(name, target, other, cut=cut is not None or None, smbios=f"troll-safety={word}" if word else None, second=second, slow=slow)
     begin, asked, pressed, kept, log, ended = time.monotonic(), 0, 0, 0, "", None
     def press(text, wait=0.4):
         for k in B.keys(text):
@@ -213,6 +214,56 @@ def stop_load(t, other):
                 and f.get("still_locked") == "yes" and f.get("locked_marks") == [True, True], "unlocked_it_can": went_off(f.get("clear_after_unlock")),
             "from_trollie_too": came(f.get("press_in_trollie"), 30, "job_gone", "complete", "core_answers") and went_off(f.get("clear_ten")),
             "the_writers_are_known": isinstance(w := f.get("writers"), list) and any(isinstance(r, list) and str(r[-1]).endswith("/STOP") for r in w)}, [a]
+
+
+def signs_went(row):
+    """A clear by the window: the password was asked, every sign went, and none came back while it was watched."""
+    return isinstance(row, dict) and row.get("off") is True and row.get("still_off") is True and row.get("late") == [] and row.get("clearing_left") is False and "Clear STOP" in str(row.get("window"))
+
+
+def stop_clear(t, other):
+    """Clears on a slow, busy drive. The core is killed in the middle of one: STOP is on and whole again, and the next clear works."""
+    drive = backup_drive()
+    try:
+        a = boot("clear1", t, other, "stop-clear", second=(drive, "usb", "TROLLBACKUP"), seconds=9000, slow=SLOW)
+    finally:
+        drive.unlink(missing_ok=True)
+    f = a["facts"]
+    killed = f.get("clear_core_killed") or {}
+    return {**true(a, *UP, "backup_place", "load_runs"), "quiet_clear": signs_went(f.get("quiet_clear")), **{"busy_clear_" + n: signs_went(f.get("clear_" + n)) for n in "abcdefgh"},
+            "killed_in_the_middle": isinstance(killed.get("then"), dict) and killed["then"].get("clearing") is True, "a_cut_clear_is_a_stop": killed.get("still_off") is False and f.get("after_the_kill") == [[True, True], True, False],
+            "then_it_clears": signs_went(f.get("clear_after_the_kill"))}, [a]
+
+
+def nothing_began(row):
+    """No job with the product's conditions ran after STOP, no service began, the page said no, and what had none of them was ended."""
+    row = row if isinstance(row, dict) else {}
+    asks, lived, count = row.get("action") or [], row.get("lived"), row.get("tries")
+    return row.get("pressed") is True and row.get("backup_runs") is True and row.get("whole") is True and row.get("job_gone") is True and type(count) is int and count > 20 and (row.get("ran") or {}).get("cond") == [] and \
+        row.get("asked", 0) > count and row.get("journal", 0) > 0 and row.get("begun") == [] and row.get("wish_written") == [] and row.get("left") == [] and isinstance(lived, list) and all(b is not None and b < 2 for _, b, w in lived if "sleep" in w or "hx-ran" in w) and \
+        len(asks) == 2 and all(isinstance(a, dict) and (a.get("ok") is False or "PermissionError" in str(a)) for _, a, _ in asks)
+
+
+def safe_screen():
+    """act(): the safe screen from the start menu."""
+    done = []
+    def act(log, press, mon):
+        if not done and "HX_GRUB:" in log:
+            done.append(1); press("down down ret", 0.3)
+    return act
+
+
+def stop_gap(t, other):
+    """What still begins between the press and the end of STOP, on a slow, busy drive. The third time in the safe screen."""
+    drive = backup_drive(); second = (drive, "usb", "TROLLBACKUP")
+    try:
+        a = boot("gap1", t, other, "stop-gap", second=second, seconds=9000, slow=SLOW)
+        b = boot("gap2", t, other, "stop-gap-safe", second=second, seconds=5400, slow=SLOW, act=safe_screen())
+    finally:
+        drive.unlink(missing_ok=True)
+    f, g = a["facts"], b["facts"]
+    return {**true(a, *UP, "backup_place", "load_runs"), "by_the_keys": nothing_began(f.get("by_keys")), "clear_keys": signs_went(f.get("clear_keys")), "by_trollie": nothing_began(f.get("by_trollie")), "clear_trollie": signs_went(f.get("clear_trollie")),
+            **{"safe_" + k: v for k, v in true(b, "core_up", "was_off", "load_runs").items()}, "in_the_safe_screen": nothing_began(g.get("in_safe"))}, [a, b]
 
 
 def stop_core(t, other):
@@ -477,7 +528,7 @@ def sleep(t, other):
     return {**true(a, *UP, "job", "slept", "job_gone", "not_stopped", "same_start", "core_answers", "download_door_open", "new_work", "stop_works"), "was_really_asleep": woken[0]}, [a]
 
 
-PARTS = {"stop": stop, "stop-time": stop_time, "stop-load": stop_load, "stop-core": stop_core, "hive": hive, "stop-answers": stop_answers, "stop-broken": stop_broken, "stop-hangs": stop_hangs, "copy": copy, "kill": kill, "graphics": graphics, "no-screen": no_screen, "no-copy": no_copy, "update-back": lambda t, o: update(t, o, True), "update": update, "backup": backup, "evidence": evidence, "sleep": sleep}
+PARTS = {"stop": stop, "stop-time": stop_time, "stop-load": stop_load, "stop-clear": stop_clear, "stop-gap": stop_gap, "stop-core": stop_core, "hive": hive, "stop-answers": stop_answers, "stop-broken": stop_broken, "stop-hangs": stop_hangs, "copy": copy, "kill": kill, "graphics": graphics, "no-screen": no_screen, "no-copy": no_copy, "update-back": lambda t, o: update(t, o, True), "update": update, "backup": backup, "evidence": evidence, "sleep": sleep}
 
 
 def main(names):
