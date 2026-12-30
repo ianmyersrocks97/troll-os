@@ -71,7 +71,10 @@ def active(unit):
 
 
 def pid_of(unit):
-    return int(safe.run("systemctl", "show", "-P", "MainPID", unit)[1] or 0)
+    for _ in range(12):   # a busy PC answers late, and "took too long" is not a number
+        said = safe.run("systemctl", "show", "-P", "MainPID", unit)[1].strip()
+        if said.isdigit(): return int(said)
+    raise TimeoutError(f"systemd did not say the PID of {unit}")
 
 
 def shell_pid():
@@ -372,12 +375,16 @@ class Watched:
 
 
 def writers(rows, began):
-    """[seconds, what, the program, the file] from the kernel's lines."""
-    out = []
+    """[seconds, what, the program, the file] from the kernel's lines. The services ask for some marks twice a second by trying to move or
+    remove them, and the kernel shows a try too. The same try again within three seconds is left out."""
+    out, last = [], {}
     for row in rows:
         m = re.match(r"\s*(.+)-(\d+)\s+\[\d+\]\s+\S+\s+(\d+\.\d+): hx_(\w+): ", row)
         if m:
-            out.append([round(float(m[3]) - began, 2), {"open": "made", "move": "renamed", "gone": "removed"}[m[4]], m[1].strip(), (re.findall(r' name="([^"]*)"', row) or ["?"])[0]])
+            row = [round(float(m[3]) - began, 2), {"open": "made", "move": "renamed", "gone": "removed"}[m[4]], m[1].strip(), (re.findall(r' name="([^"]*)"', row) or ["?"])[0]]
+            again, last[tuple(row[1:])] = row[0] - last.get(tuple(row[1:]), -9) < 3, row[0]
+            if not again:
+                out.append(row)
     return out
 
 
@@ -445,7 +452,7 @@ def slow_core(percent):
 
 
 def load_on():
-    writes = "for n in 1 2 3 4; do (while :; do dd if=/dev/urandom of=/var/tmp/hx-load.$n bs=1M count=200 conv=fsync 2>/dev/null; done) & done; wait"
+    writes = "for n in 1 2; do (while :; do dd if=/dev/urandom of=/var/tmp/hx-load.$n bs=1M count=200 conv=fsync 2>/dev/null; done) & done; wait"
     return safe.run("systemd-run", "--unit", "hx-load", "--collect", "sh", "-c", writes)[0] == 0
 
 

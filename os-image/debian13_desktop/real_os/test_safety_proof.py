@@ -138,7 +138,8 @@ class CanFail(unittest.TestCase):
         exec(GUEST[GUEST.index("def writers(rows, began):"):GUEST.index("def awake():")], tool)
         rows = ['# tracer: nop', ' troll-stop.py-812     [001] ...1.   107.250000: hx_open: (do_sys_openat2+0x0/0x100) name="/var/lib/troll-os/STOP" flags=0x80241',
                 '  python3 -B x-9 [000] .....   108.5: hx_move: (do_renameat2+0x0/0x5) from="/var/lib/hexgenie/STOP.ab" name="/var/lib/hexgenie/STOP"',
-                ' troll-stop.py-812 [001] ..... 109.000000: hx_gone: (do_unlinkat+0x0/0x1) name="/var/lib/troll-os/STOP"']
+                ' troll-stop.py-812 [001] ..... 109.000000: hx_gone: (do_unlinkat+0x0/0x1) name="/var/lib/troll-os/STOP"',
+                *(f' troll-stop.py-812 [001] ..... {109 + n / 2}00000: hx_gone: (do_unlinkat+0x0/0x1) name="/var/lib/troll-os/STOP"' for n in range(1, 9))]
         self.assertEqual(tool["writers"](rows, 100), [[7.25, "made", "troll-stop.py", "/var/lib/troll-os/STOP"], [8.5, "renamed", "python3 -B x", "/var/lib/hexgenie/STOP"],
                                                        [9.0, "removed", "troll-stop.py", "/var/lib/troll-os/STOP"]])
 
