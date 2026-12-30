@@ -601,6 +601,7 @@ def stop_core():
         time.sleep(5)
         row["repaired"] = {"stopped": step("door_now", lambda: door(do="state")).get("stopped"), "marks": marks(), "left": os.path.lexists(f"{safe.CORE_LATCH}.left")}
         row["clear"] = cleared()
+        row["left_after_the_clear"] = os.path.lexists(f"{safe.CORE_LATCH}.left")
         row["works_again"] = fresh_job("hx-ai-again-" + name) > 0
         sh("systemctl stop 'hx-ai-*'")
     R["last_press"] = pressed(fresh_job("hx-ai-last"))
