@@ -2046,6 +2046,19 @@ class Picture(Folder):
         self.runs("gnome-shell")
         self.assertEqual(ask(), "no", "a desktop is in front and does not draw, whatever is behind it")
 
+    def test_what_fails_again_and_again_behind_a_text_console_is_broken(self):
+        """29 Dec 2026, Codex: each new one lasted 12 seconds, and that kept a broken version on trial for ever."""
+        now = [0]
+        def seen(pid, wait):
+            now[0] = 0
+            with mock.patch.multiple(self.h, connected=lambda *a: True, covered=pid), mock.patch.object(self.h.time, "monotonic", lambda: now[0]), \
+                 mock.patch.object(self.h.time, "sleep", lambda s: now.__setitem__(0, now[0] + s)):
+                return self.h.picture(lambda: False, wait)
+        for wait in (120, 240, 600):
+            self.assertEqual(seen(lambda: str(now[0] // 14) if now[0] % 14 in (10, 11) else None, wait), "no", wait)
+            self.assertEqual(seen(lambda: "7", wait), "unknown", wait)
+            self.assertEqual(seen(lambda: "7" if now[0] < 40 else "8", wait), "unknown", "the login screen, then the desktop")
+
     def test_a_text_console_in_front_of_the_safe_screen(self):
         self.vt, self.seat, self.window = "tty7", {}, False
         ask = lambda: self.h.picture(lambda: False, 0)
