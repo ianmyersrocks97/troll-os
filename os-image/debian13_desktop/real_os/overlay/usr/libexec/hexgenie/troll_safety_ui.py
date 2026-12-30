@@ -30,20 +30,31 @@ def day(at):
 
 # What STOP leaves alone on purpose, and what nobody outside ends for it.
 LEAVES = ("STOP leaves these running on purpose: the apps you opened yourself, OBS, and the copy of Troll OS to the spare system. "
-          "App installs, copies from Windows and the camera check for STOP themselves, so they end a moment later, and only while the desktop answers.")
+          "App installs, copies from Windows and the camera are not part of it either. They check for STOP themselves whenever they can. "
+          "I do not wait for them, and one that is stuck can miss STOP.")
 
 
 def stop_text(s):
     """Only what the STOP service itself confirmed is promised (troll-stop.py). No word about it is not a yes."""
+    if s.get("stop_confirmed") is not True:
+        return ("There is a sign of STOP, but the STOP service does not confirm it. So I cannot say whether everything has stopped, or whether STOP is saved. "
+                "Press Super+Escape again and look here. If this stays, restart the PC and look here first, before you start any work. If STOP is off then, press it again.")
     ended, saved = s.get("stop_ended") is True, s.get("stop_durable") is True
-    text = "All AI work has stopped, and nothing new starts." if ended else "Nothing new starts. I am ending the AI work that was running, and I cannot confirm yet that all of it has stopped."
+    text = "All AI work has stopped, and nothing new starts." if ended else ("I am ending the AI work that was running and keeping new work from "
+                                                                                 "starting. I cannot confirm yet that all of it has stopped.")
     if saved:
         text += " STOP is saved, so it is still on after a restart."
     else:
         text += (" I cannot confirm yet that STOP is saved on the drive. A restart or a power cut now could lose it. I keep trying. "
                  "If the PC restarts before this changes, look here first, before you start any work. If STOP is off then, press it again.")
     if saved and ended:
-        return text + " Clear STOP in Trollie to continue. That asks for your password."
+        if s.get("stop_back") is not False:
+            return text + " Clear STOP in Trollie to continue. That asks for your password." + (" If that does not work, use the button here." if s.get("stop_late") else "")
+        if not s.get("stop_late"):
+            return text + " The AI is starting again, stopped. That can take a few minutes. Then clear STOP in Trollie."
+        return text + ("\n\nTHE AI DOES NOT ANSWER after STOP, or it has only just begun again. Look here again in a minute. If this stays, it did not come back.\n\nYour desktop and your files are fine. You can clear STOP here without the AI. That asks for your password. "
+                       "Then downloads, models and backups work again, but not the AI.\n\nTo get the AI back, restart the PC. If that does not help, look whether the drive is full and "
+                       "make room. If it still does not come back, use the rescue screen from the start menu. It can check the drive and put a backup back.")
     return text + " STOP can only be cleared when both are confirmed." + (" If this stays, restart the PC." if saved else "")
 
 
@@ -51,7 +62,8 @@ def sections(s, now=None):
     """[(title, text, [(button, request)])] for the page. Every fact is from s, and what is not known is said."""
     now, out = time.time() if now is None else now, []
     if s.get("stopped"):
-        out.append(("STOP is on", stop_text(s) + "\n\n" + LEAVES, []))
+        out.append(("STOP is on" if s.get("stop_confirmed") is True else "STOP is not confirmed", stop_text(s) + "\n\n" + LEAVES,
+                    [("Clear STOP without the AI", {"do": "clear-stop-alone"})] if s.get("stop_late") and s.get("stop_complete") else []))
     else:
         out.append(("STOP", "STOP is off. Super+Escape switches it on and ends all AI work, backups, updates and remote help.\n\n" + LEAVES, []))
 
@@ -81,7 +93,9 @@ def sections(s, now=None):
         if n:
             text += f" In the newest one, {n} {'file' if n == 1 else 'files'} could not be read, so {'it is' if n == 1 else 'they are'} missing or not whole."
         if m:
-            text += (f" {m} {'database was' if m == 1 else 'databases were'} in use or damaged, so I could not make a checked copy. "
+            names = b.get("databases") or []
+            which = (": " + ", ".join(names[:3]) + (f" and {m - 3} more" if m > 3 else "")) if names else ""
+            text += (f" {m} {'database was' if m == 1 else 'databases were'} in use or damaged, or there was no room, so I could not make a checked copy{which}. "
                      "What is in the backup of them may not open. Close your programs and back up again.")
         text += {"ok": f" Once a month I read back a twelfth of what is stored. On {day(b.get('last_test'))} no damage was found in that part. The rest was not read then.", "damaged": " THE TEST FOUND DAMAGE. Use another drive soon."}.get(b.get("test"), " Nothing was read back to test the drive yet. That happens once a month, a twelfth at a time.")
         text += " AI models are not in the backup. You can download them again."
@@ -122,8 +136,10 @@ def sections(s, now=None):
         text += " Secure Boot is on, and nothing is missing for it."
     else:
         text += " Secure Boot is on and the NVIDIA driver needs your own signature. Open Terminal and type  sudo troll-sign ."
-    out.append(("Screen", text, [("Try the graphics card again", {"do": "graphics-card"}) if g["basic"] else ("Use the basic screen next time", {"do": "graphics-basic"}),
-                                 ("Use the safe screen next time", {"do": "safe-screen"})]))
+    switch = [("Try the graphics card again", {"do": "graphics-card"}) if g["basic"] else ("Use the basic screen next time", {"do": "graphics-basic"})]
+    if g.get("settled") is False:
+        text, switch = text + " This start is still being checked. When that is done, you can change the screen here. It takes a few minutes.", []
+    out.append(("Screen", text, [*switch, ("Use the safe screen next time", {"do": "safe-screen"})]))
 
     h = s["help"]
     if h["on"]:

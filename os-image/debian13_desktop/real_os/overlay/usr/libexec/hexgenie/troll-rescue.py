@@ -41,6 +41,12 @@ def systems(tree):
     return out
 
 
+def answer(question):
+    """input() writes its question to the error output, and for this screen that is the system log (troll-rescue.service)."""
+    print(question, end="", flush=True)
+    return input()
+
+
 def look():
     code, text = safe.run("lsblk", "-J", "-b", "-o", "NAME,PATH,TYPE,PARTLABEL,PARTUUID,SIZE,MODEL", timeout=30)
     if code:
@@ -104,7 +110,7 @@ def lock_all():
     """What a job, or a rescue screen that was ended, left open. False: something is still open."""
     left = [p.name for p in MAPPER.glob(OPENED + "*") if not lock(p.name)]
     if left:
-        safe.tell("HX_TROLL_RESCUE_OPEN:" + str(len(left)))
+        safe.tell("HX_TROLL_RESCUE_OPEN:" + str(len(left)), sys.stderr)
     return not left
 
 
@@ -118,7 +124,7 @@ def only_when_locked():
         print("\nTHE STORAGE WITH THE FILES IS STILL OPEN. It could not be locked again, so nothing else can be done here now.\n"
               "Whoever is at this PC could read the files. Switching the PC off locks them.")
         with contextlib.suppress(KeyboardInterrupt):
-            if input("Press Enter to try to lock it again, or type OFF to switch the PC off: ").strip().upper() == "OFF":
+            if answer("Press Enter to try to lock it again, or type OFF to switch the PC off: ").strip().upper() == "OFF":
                 switch_off()
 
 
@@ -197,7 +203,8 @@ def command_line(system, ask=getpass.getpass):
             time.sleep(3)
         else:
             raise Trouble("That password is not right. There is no command line without it.")
-    subprocess.run(["bash", "-l"], env={**os.environ, "TMOUT": "600"})
+    # Errors go to the screen too: this service's own go to the log, and bash without them on a terminal shows no prompt and never times out.
+    subprocess.run(["bash", "-l"], env={**os.environ, "TMOUT": "600"}, stderr=subprocess.STDOUT)
 
 
 @contextlib.contextmanager
@@ -355,7 +362,7 @@ def choose(rows, title):
         print(f"  {n}  {row}")
     print("  0  Go back")
     while True:
-        text = input("Type a number, then press Enter: ").strip()
+        text = answer("Type a number, then press Enter: ").strip()
         if text.isdigit() and int(text) <= len(rows):
             return int(text) - 1 if int(text) else None
 
@@ -384,7 +391,7 @@ def place_on(drive):
     n = choose(names, "There may be Windows on that drive. In which folder may new files be written? Nothing there is changed or erased.")
     if n is None:
         return None
-    yes = input(f"\nThis writes to a Windows drive, only in a new folder or file inside  {names[n]} .\nType YES to go on: ") == "YES"
+    yes = answer(f"\nThis writes to a Windows drive, only in a new folder or file inside  {names[n]} .\nType YES to go on: ") == "YES"
     return Path(DRIVE, *backup.allowed_place(drive, names[n], yes))
 
 
@@ -444,6 +451,26 @@ def bring_back(system):
         put_back_from(dev)
 
 
+def which_backup(store):
+    """The one the person chooses, or None. One with a gap is never in the first list, only behind an entry that says so."""
+    good, gaps = store.snapshots(), store.snapshots(backup.PARTIAL)
+    if not good and not gaps:
+        raise Trouble("There is no finished backup in that place.")
+    day = lambda r: r["time"][:16].replace("T", " at ")
+    if good:
+        good = good[:15]
+        n = choose([*map(day, good), *([f"Show the backups in which something is missing. The newest of those is from {day(gaps[0])}"] if gaps else [])],
+                   "Which day? The first one is the newest without a known gap.")
+        if n is None or n < len(good):
+            return n if n is None else good[n]
+    else:
+        print("\nThere is no complete backup in that place. In every one there something is missing.")
+    print("\nSOMETHING IS MISSING in each of these: files that could not be read, or a safe copy of a database that was in use. Such a database may\n"
+          "not open, or may hold a change that was only half done. Everything else in them is there.")
+    n = choose([day(r) for r in gaps[:15]], "Which day? The first one is the newest.")
+    return None if n is None else gaps[n]
+
+
 def put_back_from(dev):
     with files(dev, write=True) as at:
         if settle(at):
@@ -463,19 +490,16 @@ def put_back_from(dev):
             shutil.rmtree(work, ignore_errors=True)
             try:
                 store = backup.Store(found[n], backup.typed_key(getpass.getpass("Recovery key from your paper (nothing shows, dashes do not matter): ")), work)
-                rows = store.snapshots()
-                if not rows:
-                    raise Trouble("There is no finished backup in that place.")
-                n = choose([r["time"][:16].replace("T", " at ") for r in rows[:15]], "Which day? The first one is the newest.")
-                if n is None:
+                row = which_backup(store)
+                if row is None:
                     return
                 replace = backup.in_use(at)
-                if replace and input("\nThere are already files on this PC. They are moved aside, not deleted, and the backup takes their place.\nType REPLACE to go on: ") != "REPLACE":
+                if replace and answer("\nThere are already files on this PC. On a new PC those are only the ones Troll OS made itself. They are moved aside, not deleted, and the backup takes their place.\nType REPLACE to go on: ") != "REPLACE":
                     return print("Stopped. Nothing was changed.")
-                got = backup.restore(store, str(at), rows[n]["id"], replace)
+                got = backup.restore(store, str(at), row["id"], replace)
             finally:
                 shutil.rmtree(work, ignore_errors=True)
-    print("\nEverything from the backup of", got["from"][:10], "is back. Restart the PC and log in with the name and password from that time.\n"
+    print("\nWhat is in the backup of" if backup.PARTIAL in (row.get("tags") or ()) else "\nEverything from the backup of", got["from"][:10], "is back. Restart the PC and log in with the name and password from that time.\n"
           "Then set backups up again in Trollie, under Safety. What was here before is kept in the storage, in", os.path.basename(got["aside"]), ".")
 
 
@@ -541,6 +565,12 @@ def check_storage(system):
         check_files(dev, input)
 
 
+DARK = """
+  WHY YOU SEE THIS: the last starts showed no picture, or ended before they could.
+  Your files are fine. Restarting tries again. If this screen comes back, try another screen or cable, or  Repair the start .
+  If the PC ever hangs with nothing on the screen, hold its power button for ten seconds: that is the only way out of it."""
+
+
 def main():
     if sys.argv[1:] == ["close"]:
         lock_all()
@@ -548,13 +578,15 @@ def main():
     backup.private_mounts()
     os.makedirs(AT, 0o700, exist_ok=True)
     safe.run("udevadm", "settle", "--timeout=20")
-    safe.tell("HX_TROLL_RESCUE:ready")
+    safe.tell("HX_TROLL_RESCUE:ready", sys.stderr)
     own = Path("/run/troll-disk/rescue")
     own = own.read_text().strip() if own.is_file() else ""
-    system = None
+    system, dark = None, "troll.dark" in Path("/proc/cmdline").read_text().split()
     while True:
         only_when_locked()
         os.system("clear")
+        if dark:
+            print(DARK)
         try:
             found = look()
             if not found:
@@ -574,18 +606,18 @@ def main():
             n = choose([j[0] for j in jobs], "What do you want to do?")
             if n is not None:
                 jobs[n][1]()
-                safe.tell("HX_TROLL_RESCUE:" + json.dumps({"job": n + 1, "ok": True}))
+                safe.tell("HX_TROLL_RESCUE:" + json.dumps({"job": n + 1, "ok": True}), sys.stderr)
         except StillOpen:
-            safe.tell("HX_TROLL_RESCUE:" + json.dumps({"ok": False, "why": "StillOpen"}))
+            safe.tell("HX_TROLL_RESCUE:" + json.dumps({"ok": False, "why": "StillOpen"}), sys.stderr)
             continue
         except safe.InUse:
             print("\nAnother rescue screen is at work on the backup. Wait until it is done.")
         except (Trouble, OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
-            safe.tell("HX_TROLL_RESCUE:" + json.dumps({"ok": False, "why": type(exc).__name__}))
+            safe.tell("HX_TROLL_RESCUE:" + json.dumps({"ok": False, "why": type(exc).__name__}), sys.stderr)
             print("\n" + (str(exc) if isinstance(exc, Trouble) else f"That did not work ({type(exc).__name__}: {exc})."))
         except (KeyboardInterrupt, EOFError):
             continue
-        input("\nPress Enter to go back to the menu.")
+        answer("\nPress Enter to go back to the menu.")
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ import {FONT, bundle, godPacks, handTracking, licences, root, template, titanPac
 import {GODS} from '../scaffold/interface/genesis/arena/roster.mjs'
 import {TITANS} from '../scaffold/interface/genesis/arena/clips.mjs'
 import {LBF_TEXTURES} from '../scaffold/interface/genesis/arena/materials/lbf-shader-pack.mjs'
+import rigs from './src/world/sandbox/actor-rigs.json' with {type: 'json'}
 import life from './src/world/sandbox/life-lock.json' with {type: 'json'}
 import walkers from './src/world/sandbox/walker-lock.json' with {type: 'json'}
 import boardInventory from '../scaffold/interface/genesis/spatial/boards/inventory.json' with {type: 'json'}
@@ -45,7 +46,14 @@ function sceneBoards() {
 }
 // Coaches, enemies and adverts of the seven biomes.
 const bodiesDir = join(here, '..', 'scaffold/interface/genesis/arena/bodies'), adsDir = join(here, 'src/world/sandbox/ads')
-const biomeLife = () => [template('hands-license', readFileSync(join(bodiesDir, 'player-hands-LICENSE.txt'), 'utf8').replaceAll('\r', '')), ...Object.entries(life.bodies).map(([id, hash]) => template(id, verified(join(bodiesDir, id + '.glb'), hash))), ...Object.entries(life.ads).map(([id, hash]) => template('ad-' + id, verified(join(adsDir, id + '.jpg'), hash)))]
+function actorWeights() {
+  for (const [key, rig] of Object.entries(rigs.rigs)) {
+    const file = key.startsWith('titan-') ? join(bodiesDir,'../monsters',key.slice(6)+'.glb') : join(bodiesDir,key+'.glb')
+    verified(file,rig.sha256)
+  }
+  return template('actor-weights',verified(join(here,'src/world/sandbox/actor-weights.bin'),rigs.sha256))
+}
+const biomeLife = () => [actorWeights(),template('hands-license', readFileSync(join(bodiesDir, 'player-hands-LICENSE.txt'), 'utf8').replaceAll('\r', '')), ...Object.entries(life.bodies).map(([id, hash]) => template(id, verified(join(bodiesDir, id + '.glb'), hash))), ...Object.entries(life.ads).map(([id, hash]) => template('ad-' + id, verified(join(adsDir, id + '.jpg'), hash)))]
 // Gods who only walk in the city of their advert: no seat at the tree, no role. Made by the hive (pipelines/pantheon_3d/make_god.py).
 const walkerPacks = () => Object.entries(walkers.packs).map(([file, pin]) => template('god-' + pin.god, verified(join(here, 'src/world/sandbox/walkers', file), pin.sha256)))
 const lbfDir = join(here, '..', 'scaffold/interface/genesis/arena/materials')

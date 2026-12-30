@@ -2,6 +2,8 @@
 # the person at the screen.
 [Unit]
 Description=Troll OS model download service, waiting to be asked
+# Not on the basic and the safe screen: there a program of the person can press keys for them (troll-graphics.py).
+ConditionKernelCommandLine=!troll.graphics=basic
 
 [Socket]
 ListenStream=/run/troll-scout/door.sock

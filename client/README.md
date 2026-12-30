@@ -4,7 +4,15 @@ One page, three zoom levels over one real queue, and a base of blocks to live in
 
 ## Sandbox effects
 
-Open [Box World](http://127.0.0.1:8765/?sandbox=1), or press **H** on the World Tree. **F7** opens [Effects](src/world/suite/README.md). Standard, ASCII Multi-Scale, Ripped Paper, 3D Pixel Art and Hybrid Mask all use the same scene. Symbols combines the original engraving, six alphabets and 300 material patterns. Gameplay switches start off. **Gore physics → Spawn dummy** enables the optional practice target and local impact relay. **All off** clears it. To try the standalone village, run `node client/tools/build-spellcraft.mjs` and open `client/Spellcraft.local.html`.
+Open [Box World](http://127.0.0.1:8765/?sandbox=1), or press **H** on the World Tree. **F7** opens [Effects](src/world/suite/README.md). Standard, ASCII Multi-Scale, Ripped Paper, 3D Pixel Art and Hybrid Mask all use the same scene. Symbols starts with fine strokes shaped by light, depth and texture. Set **Material pattern mix** to zero and uncheck **Fine symbols** for the classic grid. Raising the mix enables surface patterns. Gameplay switches start off. **Gore physics → Monsters & NPCs** enables local character hits and dismemberment. **Spawn dummy** switches to the practice target and local HIVE relay. **All off** clears it. To try the standalone village, run `node client/tools/build-spellcraft.mjs` and open `client/Spellcraft.local.html`.
+
+### Creature motion and HAUNT
+
+The Sandbox loads the existing 46 enemies and 30 coach and herd bodies. Thirty-six enemies use weight transfers from HAUNT v49, including the Pack Stalker's fitted 52-joint skeleton. The remaining ten use shape-specific rigs. Training, attacks, flight, knockback and guarding follow gameplay time. A fracture takes a snapshot of the current pose. Each actor owns its skeleton even when another actor shares its geometry.
+
+To share dummy impacts with HAUNT on the same computer, start Case File, open F7 → Gore physics → Spawn dummy → Pair with HAUNT and enter the local console code. A live round enables effects. The dummy uses one relay at a time. Clear & stop or Monsters & NPCs disconnects it. The owner OS includes the Android companion for transfer to a phone. Hosting a round requires a separate running Case File host.
+
+The committed weights are enough for offline builds. After changing a source mesh, run `client/tools/fit-actors.py <path-to-Resources/Monsters>` with GameRig's Python environment. Commit the manifest and binary together. The builder verifies both the weights and the source LOD hashes. Use `node --test client/test/actor-rig.test.js` and `node client/test/actor-gore.e2e.mjs` to check the poses and fractures.
 
 ## Run it
 

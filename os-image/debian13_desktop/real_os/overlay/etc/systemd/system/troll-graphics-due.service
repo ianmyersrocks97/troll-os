@@ -1,0 +1,14 @@
+# The last moment before a screen has to come. From here on a start without a picture is a fault of the screen (HX_DRAWN=0).
+[Unit]
+Description=Troll OS: a picture is due now
+After=local-fs.target dbus.service
+Before=display-manager.service hexgenie-sway.service troll-graphics.service
+
+[Service]
+Type=oneshot
+# Once per start. The watchdog may start the desktop again later, and that says nothing about this start.
+RemainAfterExit=true
+ExecStart=/usr/libexec/hexgenie/troll-graphics.py due
+
+[Install]
+WantedBy=graphical.target

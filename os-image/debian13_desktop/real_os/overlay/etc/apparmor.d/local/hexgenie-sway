@@ -1,0 +1,3 @@
+# Only in Troll OS (real_os/builder.sh adds the line that reads this). The lines above the safe screen (troll-safe-words) hand their
+# picture to Sway in this memory, and Sway needs a rule to take it.
+owner /dev/shm/sway-* rw,

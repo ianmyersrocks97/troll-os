@@ -133,8 +133,10 @@ def install():
         raise No("This is not the version you said yes to. Nothing was installed. Look for the update again.")
     say("installing", slot=other, version=new, was=version_of())
     safe.set_grub_env(other + "_OK=0")                                              # half a copy is never started
+    safe.INSTALLING.touch()                                                         # RAUC writes outside troll-ai.slice. STOP looks for this
     if subprocess.run(["rauc", "install", str(FILE)], timeout=7200, stdin=subprocess.DEVNULL).returncode:
-        raise No("The update could not be installed. This PC keeps the version it has.")
+        raise No("The update could not be installed. This PC keeps the version it has.")   # RAUC may still be at it, so the note stays
+    safe.INSTALLING.unlink(missing_ok=True)
     safe.set_grub_env(other + "_OK=0")                                              # not yet: it is looked at first
     with tempfile.TemporaryDirectory(dir="/run") as at:
         if safe.run("mount", "-t", "ext4", "-o", "ro,nosuid,nodev,noexec", dev, at)[0]:
@@ -154,9 +156,9 @@ def install():
 
 
 def activate(row):
-    """From now on the next start is the new version."""
+    """From now on the next start is the new version. What the start menu held against the old one is not held against this one."""
     other = row["slot"]
-    safe.set_grub_env(f"HX_KVER_{other}={row['kernel']}", f"HX_KVER_{safe.slot()}={os.uname().release}", f"HX_GFX_{other}=")
+    safe.set_grub_env(f"HX_KVER_{other}={row['kernel']}", f"HX_KVER_{safe.slot()}={os.uname().release}", *safe.part("troll-spare").forgotten(other))
     if safe.run("rauc", "status", "mark-active", "other", timeout=60)[0]:
         raise No("The new version could not be chosen for the next start. This PC keeps the version it has.")
     safe.set_grub_env(other + "_TRY=0")

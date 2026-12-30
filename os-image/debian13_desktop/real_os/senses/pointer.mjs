@@ -111,3 +111,12 @@ export function createHeadPointer(T = TUNING) {
   push.centre = () => { base = sum = null; for (const f of smooth) f.reset() }
   return push
 }
+
+/** How long no picture came, looked at a few times a second. A page that froze saw no pictures either, so one look adds at most `most` ms. */
+export function createQuiet(now, most = 500) {
+  let last = now, total = 0
+  return {
+    reset() { total = 0 },
+    look(ms) { total += Math.min(Math.max(0, ms - last), most); last = ms; return total },
+  }
+}

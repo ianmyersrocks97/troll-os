@@ -1,0 +1,125 @@
+{
+  "work_id": "HX-ASCII-CLASSIC-1229",
+  "lane": "BUILD",
+  "executor": {
+    "builder": "Codex",
+    "verifier": "Claude Haiku 4.5",
+    "class": "A"
+  },
+  "disposition": "EXTEND",
+  "source_commit": "2bc8bb294e8066d5ebf08054958acea7ba909a74",
+  "reference": "f5277b368ada37c3369047243b1cae20e6e078f7",
+  "status": "PASS",
+  "pins_ref": "scaffold/interface/grid05a/city-sha256.json",
+  "changed_paths": [
+    "client/README.md",
+    "client/src/world/crew.js",
+    "client/src/world/main.js",
+    "client/src/world/panels.js",
+    "client/src/world/realms/ascii-shader.js",
+    "client/src/world/sandbox/fp-viewmodel.js",
+    "client/src/world/suite/README.md",
+    "client/src/world/suite/controls.js",
+    "client/src/world/suite/effects.js",
+    "client/src/world/suite/shaders.js",
+    "client/test/box-release.e2e.mjs",
+    "client/test/combined-symbols.e2e.mjs",
+    "client/test/effects-modes.e2e.mjs",
+    "client/test/semantic-suite.test.js",
+    "client/test/spellcraft.e2e.mjs",
+    "client/test/visual-fixture.js",
+    "client/test/visual-suite.gpu.mjs",
+    "scaffold/interface/genesis/arena/ascii/sheet.mjs",
+    "scaffold/interface/genesis/arena/ascii/structure.mjs",
+    "scaffold/interface/genesis/arena/book.mjs",
+    "scaffold/interface/genesis/arena/main.mjs",
+    "scaffold/interface/genesis/arena/post.mjs",
+    "scaffold/interface/genesis/arena/realm-ascii-shader.mjs",
+    "receipts/HX-ASCII-CLASSIC-1229.json"
+  ],
+  "artifacts": [
+    {
+      "path": "D:/outputs/troll-os-classic-1229/http.json",
+      "sha256": "b31dafc8fcf6856ac8de55b5aaf9096f9f553f68b754a41a40008b8102a6c376"
+    },
+    {
+      "path": "D:/outputs/troll-os-classic-1229/installed.json",
+      "sha256": "10b178b1e35df1cacd8158292723647a768987438a3e6a01daeba6c2778ae765"
+    },
+    {
+      "path": "D:/outputs/troll-os-classic-1229/rollback/backup.json",
+      "sha256": "33950f2a9c823e9b8d22f28c49b0383ba87a1770c16537156c758ac9616cb88f"
+    },
+    {
+      "path": "D:/outputs/troll-os-classic-1229/original.png",
+      "sha256": "913413efcd81d7a8935ec60e56a4858b39b33097155ab42226e3cb89f4b8a56b"
+    },
+    {
+      "path": "D:/outputs/troll-os-classic-1229/current.png",
+      "sha256": "cd84bcb5975749b1b1980a3a0824c02810dafcb2158c7dbd27ea296a0f068b7a"
+    },
+    {
+      "path": "D:/outputs/troll-os-classic-1229/live-desktop/release.json",
+      "sha256": "68958d4cc65c70afc903004cb6dbdeec4c6bfd6f419513caf45e101948cd3e6f"
+    },
+    {
+      "path": "D:/outputs/troll-os-classic-1229/live-desktop/sandbox.png",
+      "sha256": "228c83fc217e18516f89b7a1c039b9a542466b9fd86e6a524a529fd0841fc946"
+    },
+    {
+      "path": "D:/outputs/troll-os-classic-1229/live-touch/release.json",
+      "sha256": "7b29953f279598e0bacfda66e4a3b2dd740182451f0b5437e51c17e9d3a9a3aa"
+    },
+    {
+      "path": "D:/outputs/troll-os-classic-1229/live-touch/sandbox.png",
+      "sha256": "e9fbba39a8675d9ae65afa2c514f563d5ed5ca75b8ea441ac80d8952d9916215"
+    },
+    {
+      "path": "D:/outputs/troll-os-classic-1229/proof/live-ability/session.json",
+      "sha256": "631e30185cbb87aef1154e11db2099d731024cd3ed952839cec33abab8202069"
+    },
+    {
+      "path": "D:/outputs/troll-os-classic-1229/arena-final/combined.json",
+      "sha256": "c2a4f9c2d6a4478dac117acbeed8b5e1854b904fe1b959b9ceb75b31bd925fb8"
+    },
+    {
+      "path": "D:/outputs/troll-os-classic-1229/portable-final/graphics.json",
+      "sha256": "a8bb0b82ad3970f482a06d6edadd4351d904a7e7f025952d315dfb00ebf6d582"
+    },
+    {
+      "path": "D:/outputs/troll-os-classic-1229/spellcraft-final/hosts.json",
+      "sha256": "b7f9ff841585271f8f5c87ace74486d8fdcf61c3ff8d57e9b1b75d5282455f67"
+    },
+    {
+      "path": "D:/outputs/troll-os-classic-1229/modes-final/effects-modes.json",
+      "sha256": "ea67c56c0db7bf322b681311b2999048ca684d5a62b1fdbe8984a932455eecd0"
+    },
+    {
+      "path": "D:/outputs/troll-os-classic-1229/units-verified.log",
+      "sha256": "6fa92ead4ad4cb7ca6fca93d4d49d72f6bcfe3c2445ab6470b52394e6ff57873"
+    }
+  ],
+  "inspect_log": null,
+  "results": [
+    "187 client and arena checks passed.",
+    "Classic screen-space grid matches the original first-person depth behavior. Projected patterns are optional. Type size and pattern settings reset once.",
+    "Switching patterns back off restored the same frame. Translating camera and geometry together changed no sampled grid pixels.",
+    "Desktop and emulated touch passed on the local Box World URL. Ability Sandbox casting passed. No external release.",
+    "Separate worktree. Only ignored build outputs installed on hx/f21-w1-1220, with rollback copies."
+  ],
+  "routes_used": [
+    "Ruflo performance-engineer 0.41, opus 0.49/0.62. Low confidence. Used current Codex subscription with inexpensive Claude Haiku 4.5 review and recheck.",
+    "Review PASS after verifying generated shader assembly and RTX captures."
+  ],
+  "usage": {
+    "paid_usd": null,
+    "gpu_minutes": null,
+    "wall_minutes": null
+  },
+  "unknowns": [
+    "Subscription not metered per call. No separate resource timing or Inspect suite for this graphics change. Used the project WebGL tests.",
+    "No physical phone tested."
+  ],
+  "blocker": null,
+  "next_action": "Use this source branch for future local rebuilds until integrated."
+}

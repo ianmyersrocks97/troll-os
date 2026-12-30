@@ -7,6 +7,7 @@ import json
 import os
 import pwd
 import re
+import select
 import socket
 import struct
 import subprocess
@@ -20,6 +21,7 @@ if str(HERE) not in sys.path:
 import troll_owner
 
 STATE = troll_owner.HOME                       # /var/lib/troll-os: root writes, everyone may read what is not secret
+CORE_BACK = 180                                   # seconds. By then the AI core works again after STOP, or it does not come back
 LATCH = STATE / "STOP"                         # troll-ai.slice refuses to start while this exists
 CORE_LATCH = Path("/var/lib/hexgenie/STOP")    # the AI core's own durable mark (scaffold/coordinator/native_stop.py)
 CORE_PENDING = Path("/var/lib/hexgenie/coordinator/stop_pending.json")   # there while the core is in the middle of a STOP
@@ -72,8 +74,9 @@ def _run_until(stop, argv, end, input=None, stdin=subprocess.DEVNULL):
             return 124, "took too long"
 
 
-def tell(line):
-    print(line, flush=True)
+def tell(line, to=None):
+    """For the log and the serial line. to: where the log is, when standard output is a person's screen."""
+    print(line, file=to, flush=True)
     try:
         with open("/dev/ttyS0", "w") as tty:
             tty.write("\n" + line + "\n")
@@ -192,12 +195,53 @@ def born(pid):
     return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
 
 
+def now():
+    """The clock that born() is about. It goes on while the PC sleeps, and nobody can set it."""
+    return time.clock_gettime(time.CLOCK_BOOTTIME)
+
+
+def older(group, since):
+    """Something in this control group began before that moment. What cannot be looked at counts as older."""
+    try:
+        with open(group + "/cgroup.procs") as f:
+            for pid in f.read().split():
+                try:
+                    if int(born(pid)) / os.sysconf("SC_CLK_TCK") < since:
+                        return True
+                except (FileNotFoundError, ProcessLookupError):      # it has just ended
+                    pass
+    except FileNotFoundError:
+        return False
+    except (OSError, ValueError, IndexError):
+        return True
+    return False
+
+
+INSTALLING = Path("/run/troll-stop/installing")      # from before RAUC is told to write an update until its writer is known to be gone
+
+
 def owner_uid():
     try:
         one = troll_owner.owner()
         return one["uid"] if one and troll_owner.is_owner(one["uid"], troll_owner.now()) else None
     except OSError:
         return None
+
+
+def which(path):
+    """Which file this is, as two numbers. A mark that was taken away and made again is another one. (0, 0): there is none. (1, 1): it
+    cannot be read, and that counts as there."""
+    try:
+        s = os.lstat(path)
+        return s.st_ino, s.st_ctime_ns
+    except (FileNotFoundError, NotADirectoryError):
+        return 0, 0
+    except OSError:
+        return 1, 1
+
+
+def there(path):
+    return which(path) != (0, 0)
 
 
 class Peer:
@@ -243,7 +287,10 @@ class Peer:
             return None
 
     def is_owner_here(self, certain=False):
-        """certain: it is also known which login asks, and that one is in front. Every yes with a password needs that."""
+        """certain: it is also known which login asks, and that one is in front. Every yes with a password needs that. A program that
+        has ended asks for nothing any more, also one whose number is still there."""
+        if select.select([self.fd], [], [], 0)[0]:
+            return False
         row = seat()
         if self.uid != owner_uid() or not at_the_screen(row, self.uid) or "troll-help" in self.group:
             return False
@@ -311,6 +358,12 @@ def ask_stop(word, keep=False, path="/run/troll-stop/sock"):
         return row, line
     line.close()
     return row
+
+
+def no_stop_since(asked):
+    """STOP is off, and it was off all the time since the STOP service gave this number. No answer is a no."""
+    row = ask_stop("state")
+    return bool(asked) and row.get("id") == asked and row.get("stopped") is False
 
 
 def core_token():

@@ -111,6 +111,11 @@ export function createDistantPixelCritters({THREE, scene, ground, lean = false, 
     update(dt, cameraPos, frozen = false) {
       if (frozen) return
       for (const a of agents) {
+        a.recoil = Math.max(0,(a.recoil || 0)-dt*3.5)
+        if (a.recoil>.9 && cameraPos) {
+          const dx=a.x-cameraPos.x, dz=a.z-cameraPos.z, d=Math.hypot(dx,dz) || 1
+          a.goalX=a.homeX+dx/d*12; a.goalZ=a.homeZ+dz/d*12; a.wait=0
+        }
         let moving = false
         if (a.wait > 0) {
           a.wait -= dt
@@ -142,7 +147,7 @@ export function createDistantPixelCritters({THREE, scene, ground, lean = false, 
         }
 
         const gy = ground(a.x, a.z)
-        a.mesh.position.set(a.x, gy + a.species.h * 0.48 + (moving ? Math.abs(Math.sin(a.frameT * 1.4)) * 0.08 : 0), a.z)
+        a.mesh.position.set(a.x, gy + a.species.h * (0.48+.2*a.recoil) + (moving ? Math.abs(Math.sin(a.frameT * 1.4)) * 0.08 : 0), a.z)
         if (cameraPos) {
           a.mesh.rotation.y = Math.atan2(cameraPos.x - a.x, cameraPos.z - a.z)
         }

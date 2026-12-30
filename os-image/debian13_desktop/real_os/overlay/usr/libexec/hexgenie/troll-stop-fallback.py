@@ -1,19 +1,21 @@
 #!/usr/bin/python3 -IB
 """STOP without the STOP service: when that one is missing or hangs, a mark alone still ends what is running. As long as one of
-the marks is there nothing in troll-ai.slice stays alive, and an AI core that does not confirm STOP in time is ended as well.
+the marks is there nothing in troll-ai.slice stays alive, and seconds later no AI core from before those marks does either. Systemd starts
+the core again, and it begins stopped. Nobody asks it anything: when a process began is a fact (troll_safe.older).
 It only ever ends things. STOP is cleared by troll-stop.py alone.
 
 It must also work when the drive is dead, so it runs from the start of the PC, keeps itself in memory, and its loop touches nothing
 but memory: the marks in /run, the control groups, and a pipe. Everything that can hang is done by a helper, a copy of this
 process that needs nothing from the drive to begin. There is one of each kind at a time. One that hangs stops nobody:
-  look    are the marks on the drive there. It is asked each time anew, because STOP may just have been cleared
-  write   puts STOP on the drive, both marks, and answers when it would survive a power cut. Tried again until then
-  ask     tells the AI core to stop. No yes in CORE_SECONDS, and the core is ended by the kernel
-  system  tells systemd, which also stops what would start again
-The marks in memory (the STOP keys', the core's) go away only when both others are on the drive and the core has stopped.
+  look    which marks are on the drive. It is asked each time anew, because STOP may just have been cleared
+  write   puts STOP on the drive, both marks. Tried again until it is there
+The marks in memory (the STOP keys', the core's) go away only when both others are on the drive and the core from before is gone. The keys'
+is renamed (.saved): it can be a press that only this program knows of, and troll-stop.py takes it away when it has seen it. If it is still
+there when a mark is gone, STOP was cleared over that press. Then it gets its name back, and is a new STOP.
 
-What a helper did counts for the STOP it was begun for and for no other: a mark that was taken away and made again is another STOP.
-When STOP is off, and when this process ends, its helpers are ended. A sign of life goes to systemd with every turn of the loop."""
+The rule is the one of troll-stop.py: only a pair of marks that was there before it was settled on the drive, and is still there, counts
+as saved. When STOP is off everything about it is forgotten, and its helper is ended. They also end with this process.
+A sign of life goes to systemd with every turn of the loop."""
 import ctypes
 import os
 import pwd
@@ -25,31 +27,15 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import http.client  # noqa: F401 - safe.core() needs it, and there may be no drive to read it from later
 import troll_safe as safe
+from troll_safe import there
 
 SLICE = "/sys/fs/cgroup/troll.slice/troll-ai.slice"
 CORE_GROUP = "/sys/fs/cgroup/system.slice/hexgenie-coordinator.service"
-# RAUC writes the update for troll-update.service, but D-Bus starts it, so it is not in the slice.
-HELPS = {SLICE + "/troll-update.service": "/sys/fs/cgroup/system.slice/rauc.service"}
+RAUC = "/sys/fs/cgroup/system.slice/rauc.service"      # it writes the update, but D-Bus starts it, so it is not in the slice
 CORE_SECONDS, AGAIN, TICK = 6, 1, 0.5
 LIBC = ctypes.CDLL(None)
-MARK = struct.Struct("=QQ")
-
-
-def which(path):
-    """Which mark this is, as two numbers. (0, 0): there is none. One that cannot be read counts as there."""
-    try:
-        s = os.lstat(path)
-        return s.st_ino, s.st_ctime_ns
-    except (FileNotFoundError, NotADirectoryError):
-        return 0, 0
-    except OSError:
-        return 1, 1
-
-
-def there(path):
-    return which(path) != (0, 0)
+MARK, NO = struct.Struct("=QQ"), (0, 0)            # troll_safe.which()
 
 
 def with_parent(parent):
@@ -116,13 +102,15 @@ class Guard:
         self.memory = self.now, self.keys = at(safe.CORE_NOW), at(safe.KEYS_NOW)
         self.who = None if root else pwd.getpwnam("hexgenie")
         self.kids = {}                    # what: its process
-        self.void = set()                 # those of kids whose word counts for nothing any more
+        self.void = set()                 # those of kids whose word counts for nothing any more (write)
+        self.done = {}                    # what: its exit code, until the loop has looked at it
         self.next = {}                    # what: not before
-        self.seen = ((0, 0),) * 3         # what the drive said last: own, core, pending
+        self.seen = (NO,) * 3             # what the drive said last: own, core, pending
         self.asked = self.look = None     # the pipes to and from the one that looks
-        self.safe = self.writing = None   # which marks in memory (the core's, the keys') were there when this STOP was put on the drive
-        self.deadline = None              # until when the core has time. 0: it has stopped
-        self.told = ()                    # for which marks in memory that is
+        self.marks = self.before = (NO, NO)       # those in memory (the core's, the keys'): now, and when the drive was last asked
+        self.safe = self.writing = None   # the pair on the drive that is settled, and the one that is being settled
+        self.about = NO, NO               # the pair that since is about
+        self.since, self.deadline = None, 0       # a core from before this moment has to end, by then
         self.quiet = False
 
     # ---- the helpers. What they do can hang. Each one ends with this process or when it is done.
@@ -151,8 +139,6 @@ class Guard:
         return True
 
     def ended(self):
-        """{what: its exit code} of those that are done."""
-        done = {}
         for what, pid in list(self.kids.items()):
             got, status = os.waitpid(pid, os.WNOHANG)
             if got:
@@ -161,8 +147,7 @@ class Guard:
                 if what in self.void:
                     self.void.discard(what); del self.next[what]
                 else:
-                    done[what] = os.waitstatus_to_exitcode(status)
-        return done
+                    self.done[what] = os.waitstatus_to_exitcode(status)
 
     def drop(self, what):
         """Its STOP is over. The kernel ends it, at the latest when the drive lets go of it, and it does nothing more before that."""
@@ -171,7 +156,8 @@ class Guard:
             os.kill(self.kids[what], signal.SIGKILL)
 
     def on_the_drive(self):
-        return b"".join(MARK.pack(*which(p)) for p in (self.own, self.core, self.pending))
+        core, own, pending = map(safe.which, (self.core, self.own, self.pending))     # in this order: write() makes the core's last
+        return b"".join(MARK.pack(*m) for m in (own, core, pending))
 
     def begin_looking(self):
         if "look" in self.kids:
@@ -193,7 +179,7 @@ class Guard:
         self.waiting = False              # for its answer
 
     def write(self):
-        """In a helper. True: this STOP outlives a power cut."""
+        """In a helper. True: what was there when it began is on the drive."""
         settle(self.own, lambda: any(map(there, (self.core, self.pending, *self.memory))))
         if self.who:                      # that folder belongs to the core, so root writes nothing there
             parent = os.getppid()         # the saved account stays root's: without CAP_KILL the guard could not end this otherwise
@@ -202,96 +188,69 @@ class Guard:
         settle(self.core, lambda: any(map(there, self.memory)))
         return True
 
-    def ask(self):
-        return safe.core("POST", "/api/stop", b"{}", timeout=CORE_SECONDS - 1)[0] == 200
-
-    def system(self):
-        say("Something was still running under STOP. It was ended.")
-        if self.root:
-            return True
-        signal.alarm(10)                  # it counts on in the program that takes this one's place, so that is all there is to end
-        os.execvp("systemctl", ["systemctl", "stop", "--no-block", "troll-ai.slice"])
-
     # ---- what the loop does. Nothing here waits.
     def end_what_runs(self):
+        if there(self.root + str(safe.INSTALLING)):
+            kill(self.root + RAUC)
         if runs(self.root + SLICE):
-            for part, helps in HELPS.items():
-                if runs(self.root + part):
-                    kill(self.root + helps)
             kill(self.root + SLICE)
-            self.helper("system", self.system)
-        else:
-            self.drop("system")           # its work is done. STOP can only be cleared after this, so it never comes too late
 
-    def end_core(self, tell, wait, done):
-        """tell: it does not know of this STOP. wait: it does, and says so by taking its mark in memory away."""
-        if not tell and not wait and self.deadline in (0, None):
-            self.deadline = None
-            return
-        if self.deadline == 0 and any(m != (0, 0) and m not in self.told for m in self.marks):
-            self.deadline = None          # another press. That the core stopped before says nothing about it
-        if self.deadline is None:
-            self.deadline = time.monotonic() + CORE_SECONDS
-            self.telling = tell
-        if self.deadline == 0:
-            return
-        self.told = self.marks
-        if tell and not self.telling:     # the STOP keys, while the core was at its own STOP
-            self.telling = True
-        if self.telling:
-            if done.get("ask") == 0:
-                self.deadline = 0
-                return
-            if "ask" not in done:
-                self.helper("ask", self.ask)
-            late = "ask" in done          # it said no, or it is not there
-        else:
-            late = False
-            if not wait:
-                self.deadline = 0
-                return
-        if (late or time.monotonic() >= self.deadline) and kill(self.root + CORE_GROUP):
-            self.deadline = 0
-            self.drop("ask")
-            say("The AI core did not confirm STOP. It was ended.")
+    def end_core(self):
+        """True: the core that runs began after this STOP and its marks on the drive, or none runs. Whether this program saw the marks come
+        makes no difference. The core's mark in memory is no news: the core that begins under STOP makes it too."""
+        now, pair = safe.now(), self.seen[:2]
+        if self.since is None or any(m not in (NO, was) for m, was in zip(pair, self.about)):
+            self.since = now
+            if now >= self.deadline:                          # a mark that comes later does not give it more time
+                self.deadline = now + CORE_SECONDS
+        self.about = pair
+        if not safe.older(self.root + CORE_GROUP, self.since):
+            return True
+        if now >= self.deadline and kill(self.root + CORE_GROUP):
+            say("The AI core from before STOP was still there. It was ended.")
+        return False
 
     def turn(self, fresh):
         """fresh: the drive has just answered. Only then does a mark there count, because STOP may have been cleared since."""
-        done = self.ended()
-        self.marks = tuple(map(which, self.memory))
-        now, keys = (m != (0, 0) for m in self.marks)
-        own, core, pending = (m != (0, 0) for m in self.seen)
-        if now or keys or fresh and (own or core or pending):
-            self.end_what_runs()
-        on = now or keys or own or core or pending
-        if not on:
-            self.quiet, self.safe = False, None
-            for what in ("write", "ask", "system"):
-                self.drop(what)
+        self.ended()
+        if fresh and NO in self.seen[:2]:
+            try:
+                os.rename(self.keys + ".saved", self.keys)
+            except OSError:
+                pass
+        self.marks = tuple(map(safe.which, self.memory))
+        if {*self.marks, *self.seen} == {NO}:
+            self.quiet, self.safe, self.since, self.deadline, self.about = False, None, None, 0, (NO, NO)
+            self.drop("write"); self.done.pop("write", None)
+            return
+        if self.marks == (NO, NO) and not fresh:
+            return
+        done, self.done = self.done, {}
+        self.end_what_runs()
+        settled = self.end_core()
+        pair = self.seen[:2]
         if done.get("write") == 0:
             self.safe = self.writing
         elif "write" in done and not self.quiet:
             self.quiet = True
             say("STOP is not written down yet. It counts, and I keep trying.")
-        if fresh and not own:
-            self.safe = None
-        written = self.safe is not None and all(m == (0, 0) or m in self.safe for m in self.marks)
-        if on and not written and self.helper("write", self.write):
-            self.writing = self.marks
-        # Only the core's mark: somebody pressed STOP in the safe screen, and the STOP service has not taken it up.
-        self.end_core(keys or core and not own, now, done)
-        if written and self.deadline == 0:
-            for p, was in zip(self.memory, (now, keys)):
-                if was:
+        if pair != self.safe or NO in pair and self.marks != (NO, NO):
+            if self.helper("write", self.write):
+                self.writing = pair
+        elif fresh and settled and NO not in pair:
+            for p, was in zip(self.memory, self.before):       # there before the drive was asked, and the pair was still there after that
+                if was != NO and safe.which(p) == was:
                     try:
-                        os.unlink(p)
+                        os.rename(p, p + ".saved") if p == self.keys else os.unlink(p)
                     except OSError:
                         pass
 
     def run(self):
+        alive(b"READY=1")
         while True:
             self.begin_looking()
             if not self.waiting:
+                self.before = tuple(map(safe.which, self.memory))
                 try:
                     os.write(self.asked, b"?"); self.waiting = True
                 except OSError:
@@ -300,16 +259,13 @@ class Guard:
             if select.select([self.look], [], [], TICK)[0]:
                 got = os.read(self.look, 3 * MARK.size)
                 if len(got) == 3 * MARK.size:
-                    seen, fresh, self.waiting = tuple(MARK.iter_unpack(got)), True, False
-                    if (0, 0) != self.seen[0] != seen[0]:
-                        self.safe = self.writing = None      # taken away and made again since the last look: written down for another STOP
-                    self.seen = seen
+                    self.seen, fresh, self.waiting = tuple(MARK.iter_unpack(got)), True, False
             self.turn(fresh)
             alive()
             time.sleep(max(0, end - time.monotonic()))
 
 
-def alive(to=[]):
+def alive(word=b"WATCHDOG=1", to=[]):
     """The sign of life for systemd (WatchdogSec). It goes from memory to memory and never waits."""
     where = os.environ.get("NOTIFY_SOCKET")
     if not where:
@@ -317,7 +273,7 @@ def alive(to=[]):
     if not to:
         to.append(socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM | socket.SOCK_NONBLOCK))
     try:
-        to[0].sendto(b"WATCHDOG=1", "\0" + where[1:] if where[0] == "@" else where)
+        to[0].sendto(word, "\0" + where[1:] if where[0] == "@" else where)
     except OSError:
         pass
 

@@ -10,8 +10,8 @@ marker = "/var/lib/hexgenie/STOP"
 latched = False
 try:
     tmp = marker + "." + os.urandom(10).hex()
-    with open(tmp, "x", encoding="ascii") as stream:
-        stream.write(time.strftime("%Y-%m-%dT%H:%M:%SZ\n", time.gmtime()))
+    stream = open(tmp, "x", encoding="ascii")
+    stream.write(time.strftime("%Y-%m-%dT%H:%M:%SZ\n", time.gmtime())); stream.flush()
     guard = os.open(marker + ".guard", os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     try:
         deadline = time.monotonic() + 0.05
@@ -31,6 +31,18 @@ except OSError:
     # A filesystem fault cannot prevent the second, independent Stop signal.
     pass
 
+def saved():
+    """Only after the Coordinator was told: a drive can take its time. Without this a power cut could lose the marker.
+    About the marker that is there now. Whoever answered this STOP may have put another one in its place."""
+    try:
+        now = os.open(marker, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        os.fsync(now)
+        folder = os.open(os.path.dirname(marker), os.O_RDONLY)
+        os.fsync(folder); os.close(folder)
+        return latched and os.path.samestat(os.fstat(now), os.lstat(marker))
+    except OSError:
+        return False
+
 import http.client, json, socket, sys
 READY, SOCK = "/run/hexgenie/coordinator.json", "/run/hexgenie/coordinator.sock"
 class U(http.client.HTTPConnection):
@@ -45,9 +57,9 @@ try:
                                                         "Content-Type": "application/json"})
     r = c.getresponse()
     body = r.read()[:400].decode("utf-8", "replace")
-    print(json.dumps({"hardware_stop": "latched" if latched else "marker_error", "coordinator_status": r.status, "body": body}))
-    sys.exit(0 if latched and r.status == 200 else 2)
+    print(json.dumps({"hardware_stop": "latched" if latched else "marker_error", "coordinator_status": r.status, "body": body, "saved": (on_drive := saved())}))
+    sys.exit(0 if on_drive and r.status == 200 else 2)
 except Exception as exc:
-    print(json.dumps({"hardware_stop": "latched" if latched else "marker_error", "coordinator_error": repr(exc)}))
+    print(json.dumps({"hardware_stop": "latched" if latched else "marker_error", "coordinator_error": repr(exc), "saved": saved()}))
     sys.exit(3)
 PY

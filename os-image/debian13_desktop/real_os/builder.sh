@@ -42,7 +42,7 @@ MUST_BE_ON="NetworkManager.service NetworkManager-dispatcher.service bluetooth.s
  fstrim.timer apparmor.service cups.socket cups.path nvidia-persistenced.service hexgenie-apparmor-load.service
  hexgenie-coordinator.service hexgenie-host-policy.service troll-health.service troll-door.service troll-door.path
  troll-accounts.service troll-spare.service troll-scout.socket troll-resolvers.path troll-models.socket troll-models-keep.socket
- troll-stop.socket troll-stop.service troll-stop-fallback.path troll-stop-fallback.service troll-stop-keys.service troll-watch.service troll-graphics.service troll-ai.target
+ troll-stop.socket troll-stop.service troll-stop-fallback.path troll-stop-fallback.service troll-stop-keys.service troll-watch.service troll-graphics.service troll-graphics-due.service usr-share-glvnd-egl_vendor.d-10_nvidia.json.mount usr-share-vulkan-icd.d-nvidia_icd.json.mount troll-ai.target
  troll-backup.timer troll-modules.service troll-update-result.service troll-evidence.service troll-sleep.service
  troll-safety.socket systemd-pstore.service"
 services_decided() {
@@ -107,6 +107,7 @@ chroot /t /usr/bin/env DEBIAN_FRONTEND=noninteractive DEBCONF_NONINTERACTIVE_SEE
   $(cat /payload/names.txt) > /tmp/log 2>&1
 
 PRIVATE_MARK=/usr/share/troll-os/PRIVATE-IMAGE
+[ -f /payload/owner ] || test ! -e /t/usr/share/troll-os/games
 if [ -f /payload/owner ]; then
   step owner
   test ! -e /payload/proof
@@ -116,6 +117,10 @@ if [ -f /payload/owner ]; then
   test -s /t/usr/share/hexgenie/local-tools.lock
   test -s /t/usr/share/troll-os/gesture-lab.html
   test -s /t/usr/share/applications/troll-gesture-lab.desktop
+  test -x /t/usr/bin/firefox-esr
+  test -s /t/usr/share/applications/troll-sandbox.desktop
+  test -s /t/usr/share/applications/troll-haunt.desktop
+  (cd /t/usr/share/troll-os/games && sha256sum -c SHA256SUMS)
   test ! -e /t/etc/systemd/system/troll-proof.service
   # This stays in the image, whatever the file around it is called. release/make_release.py looks for it.
   echo 'A private image for its owner. It has parts that may not be given to anybody else.' > /t$PRIVATE_MARK
@@ -227,7 +232,8 @@ chroot /t systemctl enable NetworkManager.service bluetooth.service nftables.ser
   troll-resolvers.path cups.socket cups.path apparmor.service nvidia-persistenced.service \
   troll-models.socket troll-models-keep.socket
 # Safety: STOP, the running watchdog, the basic screen, backups, updates, what went wrong, sleep (lane S).
-chroot /t systemctl enable troll-stop.socket troll-stop.service troll-stop-fallback.path troll-stop-fallback.service troll-stop-keys.service troll-watch.service troll-graphics.service \
+chroot /t systemctl enable troll-stop.socket troll-stop.service troll-stop-fallback.path troll-stop-fallback.service troll-stop-keys.service troll-watch.service troll-graphics.service troll-graphics-due.service \
+  usr-share-glvnd-egl_vendor.d-10_nvidia.json.mount usr-share-vulkan-icd.d-nvidia_icd.json.mount \
   troll-ai.target troll-backup.timer troll-modules.service troll-update-result.service troll-evidence.service troll-sleep.service \
   troll-safety.socket systemd-pstore.service
 services_decided /t > /tmp/log
@@ -251,12 +257,16 @@ sed -i -e "s|^logo=.*|logo='/usr/share/troll-os/login-logo.png'|" -e "s|^# sleep
 [ "$(grep -cE "^(logo='/usr/share/troll-os/|sleep-inactive-ac-type='nothing')" $GREETER)" = 2 ]
 if [ -f /payload/proof ]; then
   # The password is written on the wall: this account exists in the test image only. The second person is made by the test.
-  chroot /t useradd -p '$6$trollproof$k96FwS1.OlvDm2LO8NZyDcStsmay6pEcTLAeVcanVyoQIW9THk2K/F516Ym2FcGt9ZyHjGfgP8yXPsMMk3rHo/' -M -d /home/trolltest -s /bin/bash -G video,audio trolltest
+  # Like a real person it is not in the group video: the screen and the cameras come with the seat (uaccess).
+  chroot /t useradd -p '$6$trollproof$k96FwS1.OlvDm2LO8NZyDcStsmay6pEcTLAeVcanVyoQIW9THk2K/F516Ym2FcGt9ZyHjGfgP8yXPsMMk3rHo/' -M -d /home/trolltest -s /bin/bash -G audio trolltest
   chroot /t systemctl enable troll-proof.service troll-proof-home.service
 else
   nobody_yet /t > /tmp/log
 fi
-chroot /t apparmor_parser -Q -K /etc/apparmor.d/hexgenie-coordinator /etc/apparmor.d/hexgenie-sway /etc/apparmor.d/hexgenie-hosted
+# The kiosk's profile stays as it is. Only this image's copy also reads what the safe screen needs (local/hexgenie-sway).
+sed -i '0,/^  include <abstractions\/base>$/s//&\n  include if exists <local\/hexgenie-sway>/' /t/etc/apparmor.d/hexgenie-sway
+[ "$(grep -c '^  include if exists <local/hexgenie-sway>$' /t/etc/apparmor.d/hexgenie-sway)" = 1 ]
+chroot /t apparmor_parser -Q -K /etc/apparmor.d/hexgenie-coordinator /etc/apparmor.d/hexgenie-sway /etc/apparmor.d/hexgenie-hosted /etc/apparmor.d/troll-safe-x /etc/apparmor.d/troll-safe-words
 
 step initramfs
 mount -t tmpfs tmpfs /t/var/tmp

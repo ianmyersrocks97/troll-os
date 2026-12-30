@@ -75,8 +75,14 @@ class Watch:
 
 # ---- the four parts ------------------------------------------------------------------------------------------------
 def core():
-    code, row = safe.core("GET", "/api/health", timeout=10, headers=(("X-HG-Stop-Status", "epoch"),))
-    return OK if code == 200 and row.get("ok") is True else "wrong answer"
+    try:
+        code, row = safe.core("GET", "/api/health", timeout=10, headers=(("X-HG-Stop-Status", "epoch"),))
+        return OK if code == 200 and row.get("ok") is True else "wrong answer"
+    except (OSError, ValueError):
+        age = safe.ask_stop("state").get("age")
+        if type(age) is int and age < safe.CORE_BACK:
+            return IDLE                      # STOP has just ended it, and it needs a moment to begin again
+        raise
 
 
 def restart(unit):
@@ -114,8 +120,8 @@ class Desktop:
         if safe.run("systemctl", "is-active", "display-manager.service", timeout=10)[1] == "inactive":
             return IDLE                      # the safe screen, or a start without a desktop
         uid, row = self.front()
-        if row.get("Type") == "tty":
-            return IDLE                      # someone works on a text console
+        if row.get("Type") == "tty" or self.health.on_console():
+            return IDLE                      # someone works on a text console, or is about to log in there
         if not self.health.shell_drawing():
             return "gone"
         if uid is None:

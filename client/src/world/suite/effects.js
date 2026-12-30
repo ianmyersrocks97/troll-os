@@ -1,9 +1,9 @@
-import {screenVertex, paper, ascii, hybrid, impact} from './shaders.js'
+import {screenVertex, paper, windowGlow, ascii, hybrid, impact} from './shaders.js'
 import {createClouds, cloudCompose} from './clouds.js'
 import {createStructure} from '../../../../scaffold/interface/genesis/arena/ascii/structure.mjs'
 import {createProfiles, glyphUniforms} from '../../../../scaffold/interface/genesis/arena/ascii/profiles.mjs'
 import {createPixels} from '../../../../scaffold/interface/genesis/arena/pixels/index.mjs'
-import {pressDefaults} from '../../../../scaffold/interface/genesis/arena/ascii/sheet.mjs'
+import {pressDefaults, syncRealmAtlas} from '../../../../scaffold/interface/genesis/arena/ascii/sheet.mjs'
 
 export const palettes = Object.freeze({
   parchment: ['#242534','#745051','#bd754b','#efba71','#fff2cc'],
@@ -41,15 +41,15 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
   const v = value => ({value})
   const options = {paper:false,ascii:false,clouds:false,impact:false,pixelArt:false,hybrid:false}
   const uniforms = {
-    ...pressDefaults(T), ...glyphUniforms(T), uStructuralMix:v(1),
-    asciiLayer:v(null),paperLayer:v(null),pixelLayer:v(null),crop:v(new T.Vector4()),
+    ...pressDefaults(T), ...glyphUniforms(T), uStructuralMix:v(0),
+    warmLight:v(null), asciiLayer:v(null),paperLayer:v(null),pixelLayer:v(null),crop:v(new T.Vector4()),
     keepColor:v(null),hasMarks:v(false),
     source:v(null), resolution:v(new T.Vector2()), clockTime:v(0), encodeColor:v(false),
     debugMode:v(0), ortho:v(false), nearPlane:v(.1), farPlane:v(700),
     rayScale:v(new T.Vector4()), viewUp:v(new T.Vector3()), cloudSemantics:v(false),
     skyStrips:v(true), paperShadow:v(.68), moonlight:v(false),
     zBuffer:v(null),
-    depthRange:v(depthRange), bands:v(6), fiber:v(3.5), uAsciiCell:v(new T.Vector2(8,12)),
+    depthRange:v(depthRange), bands:v(6), fiber:v(3.5),
     palette:v(Array.from({length:5},()=>new T.Vector3())),
     cloudSize:v(new T.Vector2()), cloudMap:v(null),shafts:v(null),depthFade:v(4),
     sunDirection:v(new T.Vector3(...sun).normalize()),sunUV:v(new T.Vector2()),sunVisible:v(0),
@@ -67,7 +67,7 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
     name, vertexShader:screenVertex, fragmentShader, glslVersion:T.GLSL3, defines,
     uniforms, blending:T.NoBlending, toneMapped:false, depthWrite:false, depthTest:false
   })
-  const shaders = {clouds:cloudCompose,paper,ascii,hybrid,impact}
+  const shaders = {clouds:cloudCompose,windowGlow,paper,ascii,hybrid,impact}
   function draw(material,target) {
     fs.material = material
     renderer.setRenderTarget(target)
@@ -95,6 +95,10 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
   }
   function releaseUnused() {
     if(!options.impact) nextFrame=current=0
+    if(!options.ascii && !options.hybrid) {
+      uniforms.tRealmAtlas.value?.dispose()
+      uniforms.tRealmAtlas.value=null
+    }
     if(!options.ascii && !options.hybrid && !glyphs) {
       profiles.dispose()
       uniforms.typeCases.value=uniforms.msdf.value=uniforms.patterns.value=uniforms.profiles.value=null
@@ -112,7 +116,8 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
       uniforms.zBuffer.value=uniforms.source.value=uniforms.keepColor.value=null
     }
     for(const [name,t] of chain) {
-      if(!Object.values(options).some(Boolean) || (!options.hybrid && name.endsWith('Layer'))) {
+      if(!Object.values(options).some(Boolean) || (!options.hybrid && name.endsWith('Layer')) ||
+         (name==='warmLight' && !options.ascii && !options.hybrid)) {
         t.dispose()
         chain.delete(name)
         if(uniforms[name]) uniforms[name].value=null
@@ -137,14 +142,19 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
       if(Number.isFinite(changes[key])) uniforms[key].value = clamp(changes[key],a,b)
     }
     if(Number.isFinite(changes.bands)) uniforms.bands.value = Math.round(clamp(changes.bands,5,8))
+    if(typeof changes.fineSymbols==='boolean') uniforms.uFineSymbols.value=changes.fineSymbols
     if(Number.isFinite(changes.structuralMix)) uniforms.uStructuralMix.value = clamp(changes.structuralMix,0,1)
     if(Number.isFinite(changes.cell)) {
       const size = Math.round(clamp(changes.cell,5,32))
-      uniforms.uAsciiCell.value.set(size,Math.round(1.5*size))
+      if(size!==uniforms.uAsciiCell.value.x) {
+        uniforms.tRealmAtlas.value?.dispose()
+        uniforms.tRealmAtlas.value=null
+        uniforms.uAsciiCell.value.set(size,Math.round(1.5*size))
+      }
     }
     if(Number.isFinite(changes.frames)) impactLength = Math.round(clamp(changes.frames,2,4))
     if(changes.accent) uniforms.crimson.value = changes.accent==='crimson'
-    if(Number.isInteger(changes.debug)) uniforms.debugMode.value = clamp(changes.debug,0,10)
+    if(Number.isInteger(changes.debug)) uniforms.debugMode.value = clamp(changes.debug,0,12)
     if(Array.isArray(changes.sun) && changes.sun.length===3 && changes.sun.every(Number.isFinite) && Math.hypot(...changes.sun)>.001)
       uniforms.sunDirection.value.set(...changes.sun).normalize()
   }
@@ -210,7 +220,19 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
       u.coordinates.value=g.textures[3]
       u.features.value=u.zBuffer.value=g.textures[2]
     } else if(mode!==RenderMode.STANDARD) throw Error('A material look needs the lit scene MRT')
-    if(portablePress || options.hybrid) profiles.bind(u,camera,g,u.uAsciiCell.value.x/8)
+    const projected=u.uStructuralMix.value>0
+    if(portablePress && !projected) {
+      syncRealmAtlas(T,u,u.uAsciiCell.value.x,u.uAsciiCell.value.y)
+      if(u.uFineSymbols.value) profiles.bindInk(u,camera)
+    }
+    if((portablePress && projected) || options.hybrid) profiles.bind(u,camera,g,u.uAsciiCell.value.x/8)
+    if(portablePress && !projected && u.uFineSymbols.value) {
+      // Native hosts supply their existing bloom. The village gathers
+      // only the visible luminous panes, once at one sixth resolution.
+      const t=buffer('warmLight',Math.ceil(w/6),Math.ceil(h/6))
+      renderPass('windowGlow',t)
+      u.warmLight.value=t.texture
+    }
     if(options.clouds) {
       clouds ??= createClouds(T,renderer,lean,uniforms,pass)
       clouds.render(camera,w,h,draw)
@@ -223,8 +245,10 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
         if(!pixels.resolve({frame,source:u.source.value,depth,structure:g,target:out,
           encoded:!u.encodeColor.value,inFront,keepCoverage:!!print})) throw Error('Pixel source and geometry dimensions disagree')
       } else {
-        if(!passes.has(name)) passes.set(name,pass(name,shaders[name]))
-        draw(passes.get(name),out)
+        const surface=name==='ascii' && projected
+        const key=surface?'surfaceAscii':name
+        if(!passes.has(key)) passes.set(key,pass(key,shaders[name],surface?{STRUCTURAL_ASCII:1}:{}))
+        draw(passes.get(key),out)
       }
     }
     const list=[]
@@ -279,6 +303,7 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
         impactFrame:current, frames:impactLength, palette:paletteName, bands:uniforms.bands.value,
         accent:uniforms.crimson.value?'crimson':'cyan',threshold:uniforms.threshold.value,
         skyStrips:uniforms.skyStrips.value, paperShadow:uniforms.paperShadow.value, moonlight:uniforms.moonlight.value,
+        fineSymbols:uniforms.uFineSymbols.value,
         fiber:uniforms.fiber.value, cell:uniforms.uAsciiCell.value.x, structuralMix:uniforms.uStructuralMix.value,
         debug:uniforms.debugMode.value}
     },

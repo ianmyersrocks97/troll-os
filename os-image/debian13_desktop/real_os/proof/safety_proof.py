@@ -1,7 +1,7 @@
 """Virtual PC proof of the safety work (lane S). It needs the proof image:  python3 build.py build --proof
 
   python3 proof/safety_proof.py            every part, in this order
-  python3 proof/safety_proof.py stop kill  only these:  stop stop-time stop-load stop-core stop-answers stop-broken stop-hangs hive copy kill graphics no-copy update-back update backup evidence sleep
+  python3 proof/safety_proof.py stop kill  only these:  stop stop-time stop-load stop-core stop-answers stop-broken stop-hangs hive copy kill graphics no-screen no-copy update-back update backup evidence sleep
 
 One virtual PC at a time, on throwaway layers in build.py's own work folder. A part passes only when every fact is there and
 right. A time limit, a missing tool, a step that broke or a start that never came is a failure, never a pass. Every "it was
@@ -298,6 +298,15 @@ def graphics(t, other):
             "safe_screen_starts": bool(re.search(r"default=[23]\b", e["grub"])) and e["colours"] > 50}, [a, b, c, d, e]
 
 
+def no_screen(t, other):
+    """Nothing draws, whatever is tried: normal, basic, safe, and then the rescue screen, which waits. Every start but the last ends by itself."""
+    runs = [boot(f"dark{n}", t, other, "never-picture") for n in (1, 2, 3)]
+    d = boot("dark4", t, other, "never-picture", until=lambda log: "HX_TROLL_RESCUE:ready" in log, cut=240, seconds=1800)
+    return {"each_went_on_by_itself": all(r["ended"] == "off" and (r["graphics"] or {}).get("drew") is False and r["graphics"]["restarting"] is True for r in runs),
+            "one_step_down_each_time": [(re.findall(r"default=(\S+)", r["grub"]) or [""])[0] for r in (*runs, d)] == ["0", "0", "2", "rescue"],
+            "rescue_waits": d["ended"] == "seen" and d["colours"] > 1}, [*runs, d]
+
+
 def update_file(breaks):
     """A newer version, signed with throwaway keys: the same image with a higher number, and with no desktop when it must fail."""
     keys, out, disk = WORK / "throwaway-keys", WORK / "proof.raucb", WORK / "update.raw"
@@ -468,7 +477,7 @@ def sleep(t, other):
     return {**true(a, *UP, "job", "slept", "job_gone", "not_stopped", "same_start", "core_answers", "download_door_open", "new_work", "stop_works"), "was_really_asleep": woken[0]}, [a]
 
 
-PARTS = {"stop": stop, "stop-time": stop_time, "stop-load": stop_load, "stop-core": stop_core, "hive": hive, "stop-answers": stop_answers, "stop-broken": stop_broken, "stop-hangs": stop_hangs, "copy": copy, "kill": kill, "graphics": graphics, "no-copy": no_copy, "update-back": lambda t, o: update(t, o, True), "update": update, "backup": backup, "evidence": evidence, "sleep": sleep}
+PARTS = {"stop": stop, "stop-time": stop_time, "stop-load": stop_load, "stop-core": stop_core, "hive": hive, "stop-answers": stop_answers, "stop-broken": stop_broken, "stop-hangs": stop_hangs, "copy": copy, "kill": kill, "graphics": graphics, "no-screen": no_screen, "no-copy": no_copy, "update-back": lambda t, o: update(t, o, True), "update": update, "backup": backup, "evidence": evidence, "sleep": sleep}
 
 
 def main(names):

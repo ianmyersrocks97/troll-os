@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>HAUNT · Android companion</title>
+<style>
+  :root {color-scheme:dark; background:#111315; color:#f5f1e9; font:17px/1.55 system-ui,sans-serif}
+  body {margin:0 auto; max-width:44rem; padding:clamp(1rem,5vw,3rem)}
+  header {border-bottom:1px solid #5b5b56; display:flex; justify-content:space-between; gap:1em; padding-bottom:1rem}
+  header, small, a {font:700 .82rem/1.5 monospace; letter-spacing:.07em; text-transform:uppercase}
+  header span {color:#ff876e}
+  h1 {font:900 clamp(3rem,14vw,7rem)/1 system-ui; letter-spacing:-.06em; margin:.32em 0 .15em}
+  h2 {font-size:1.35rem; margin:1.6em 0 .4em}
+  p, ol {color:#d2d0cb; margin:.6rem 0}
+  p:first-of-type {max-width:36em}
+  a {display:inline-block; background:#ff876e; color:#130e0c; padding:.9em 1.3em; margin:.9rem 0 .45rem;
+     text-decoration:none; border-radius:3px; font-size:.94rem}
+  a:hover, a:focus-visible {background:#fff4e4; outline:3px solid #ff876e; outline-offset:4px}
+  code {overflow-wrap:anywhere; font-size:.86em}
+  ol {padding-left:1.5rem}
+  li {padding-left:.4em; margin:.85em 0}
+  li::marker {font:700 1rem monospace; color:#ff876e}
+  strong, code {color:#fff4e4}
+  footer {margin-top:2em; border-top:1px solid #5b5b56; padding-top:1em; color:#b9b7b3}
+  footer code {display:block; font-size:.76rem; margin-top:.4rem}
+</style>
+<header>Troll OS &nbsp; / &nbsp; Case File <span>Private · v@version@</span></header>
+<main>
+  <h1>HAUNT</h1>
+  <p>Play on an Android phone. This copy of the game is stored on your Troll OS desktop and works with your Case File host.</p>
+  <a href="@apk@" download="@apk@">Save Android APK &nbsp; ↓</a>
+  <p><code>@apk@</code></p>
+  <h2>Set up a round</h2>
+  <ol>
+    <li>Connect your phone by USB and choose <strong>File transfer</strong>. Copy the saved APK into the phone’s Downloads folder. Open it on the phone to install or update HAUNT.</li>
+    <li>On the Windows host PC, run <strong>Start Haunt Case File.cmd</strong>. Open <code>http://localhost:3100/host</code> on that PC and start a session.</li>
+    <li>Use the same Wi-Fi for the host and phones. Scan the host’s <strong>Join QR</strong> with HAUNT. For a calibrated room, open <strong>Pair gameplay phone</strong> on the host and <strong>Pair Room</strong> in the phone lobby.</li>
+  </ol>
+  <p>Keep pairing codes private. The host runs on its own PC. This page opens no network connections.</p>
+</main>
+<footer><small>APK · SHA-256</small><code>@hash@</code></footer>
+</html>

@@ -75,12 +75,61 @@ async function checkBounds(page,selector) {
   }))
   assert.deepEqual(invalid,[],selector+' must be visible and tappable')
 }
+// Exercise the actual fine shader with controlled light, depth and rotation.
+// The same quad stays centered throughout. Read back both diagnostics and ink.
+async function fineProbe(page) {
+  const result=await page.evaluate(()=>{
+    const {T,renderer,suite}=spellcraft
+    const size=128, output=new T.WebGLRenderTarget(size,size)
+    const scene=new T.Scene(), camera=new T.OrthographicCamera(-1,1,1,-1,.05,100)
+    const paint=new T.MeshBasicMaterial(), mesh=new T.InstancedMesh(new T.PlaneGeometry(4,4),paint,1)
+    mesh.userData.symbolGrain=true
+    scene.add(mesh)
+    suite.configure({clouds:false})
+    const bytes=new Uint8Array(size*size*4)
+    function sample(id,z,angle,debug,color=0xb9b9b9) {
+      mesh.userData.semanticId=id
+      paint.color.setHex(color)
+      camera.position.z=z
+      mesh.setMatrixAt(0,new T.Matrix4().makeRotationZ(angle))
+      mesh.instanceMatrix.needsUpdate=true
+      suite.configure({debug})
+      suite.effects.render(scene,camera,output)
+      renderer.readRenderTargetPixels(output,0,0,size,size,bytes)
+      let sum=0,lo=255,hi=0
+      for(let i=0;i<bytes.length;i+=4) {
+        sum+=bytes[i]
+        lo=Math.min(lo,bytes[i+1])
+        hi=Math.max(hi,bytes[i+1])
+      }
+      return {red:sum/(size*size),spread:hi-lo,blue:bytes[2]}
+    }
+    const left=sample(1,5,-.75,12), right=sample(1,5,.75,12), far=sample(1,30,.75,12)
+    mesh.userData.symbolGrain=false
+    const wall=sample(11,5,.75,12), grass=sample(62,5,0,12), boards=sample(13,5,0,12)
+    const light=sample(11,5,0,0), shadow=sample(11,5,0,0,0x262626)
+    suite.configure({debug:0,clouds:true})
+    output.dispose();mesh.dispose();mesh.geometry.dispose();paint.dispose()
+    return {left,right,far,wall,grass,boards,light,shadow}
+  })
+  assert.ok(result.right.red-result.left.red>100,'Opposite pitches rotate the roof in opposite directions')
+  assert.ok(Math.abs(result.wall.red-127.5)<1,'Wall strokes stay upright')
+  assert.ok(result.boards.red>250,'Planks run along the front of Box World blocks')
+  assert.ok(result.grass.spread>45,'Meadow strokes fan out')
+  assert.ok(result.far.blue<result.right.blue*.8,'Distant glyphs use a smaller pitch')
+  assert.ok(result.light.red>result.shadow.red*2,'Shadow changes the rendered ink')
+  report.fine=result
+}
 async function lab(){
   const p=await open('Spellcraft',{width:1360,height:850})
   const cmd=key=>p.keyboard.press(key)
   await pause(p)
   await tick(p,3)
+  assert.equal((await state(p)).mode,'ascii')
+  assert.equal((await state(p)).fineSymbols,true)
   await snap(p,'village')
+  await fineProbe(p)
+  await tick(p)
   await checkBounds(p,'.standalone .top button, .hot button, .work button')
   assert.equal((await state(p)).impact,false)
   await hit(p,'wand')
@@ -254,13 +303,15 @@ async function box(){
   const press=()=>p.evaluate(()=>dev.stage.post.getRealmAscii())
   const rendered=()=>p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
   await rendered()
-  assert.equal((await press()).structuralActive,true,'Tree runs the shared Symbols renderer')
+  assert.equal((await press()).surfaceProjection,false,'Tree starts on the screen grid')
+  assert.equal((await press()).enabled,true)
   await p.keyboard.press('h')
   await p.waitForFunction(()=>dev.level==='base')
   await rendered()
   const flags=()=>p.evaluate(()=>dev.suite.enabled)
   assert.deepEqual(Object.entries(await flags()).filter(([,v])=>v).map(([k])=>k),['ascii'])
-  assert.equal((await press()).structuralActive,true,'Box World runs the same renderer')
+  assert.equal((await press()).surfaceProjection,false,'Box World uses the same grid')
+  assert.equal((await press()).enabled,true)
   await p.keyboard.press('p')
   await rendered()
   assert.equal((await press()).enabled,false)
@@ -275,13 +326,18 @@ async function box(){
   await rendered()
   assert.equal((await press()).structuralMix,0)
   assert.equal((await press()).enabled,true)
-  assert.equal((await flags()).ascii,true,'Zero mix uses the six Symbols alphabets in ASCII mode')
+  assert.equal((await flags()).ascii,true,'Zero mix uses screen-space Symbols in ASCII mode')
+  const fine=p.locator('[data-setting=fineSymbols]')
+  assert.equal(await fine.isChecked(),true)
+  await fine.locator('..').click()
+  assert.equal((await press()).fineSymbols,false)
   assert.equal((await press()).structuralActive,false)
   await p.locator('[data-setting=cell]').fill('9')
   assert.equal((await press()).cellWidth,9)
   await mix.fill('0.45')
   await rendered()
   assert.equal((await press()).structuralMix,.45)
+  assert.equal(await fine.isDisabled(),true)
   assert.equal((await press()).structuralActive,true)
   await p.locator('[data-setting=cell]').fill('6')
   for(const name of gameplaySwitches) await p.locator('[data-switch='+name+']').check()
@@ -325,7 +381,14 @@ async function box(){
   await p.keyboard.press('m')
   for (const id of ['here','arcane','print-on','looks']) await p.locator('#do-'+id).click()
   const patterns=p.getByRole('slider',{name:'Material patterns'})
+  const lookFine=p.getByRole('checkbox',{name:/Fine symbols at zero/})
+  await patterns.fill('0')
+  assert.equal(await lookFine.isEnabled(),true)
+  await lookFine.check()
+  assert.equal((await press()).fineSymbols,true)
+  await lookFine.uncheck()
   await patterns.fill('0.6')
+  assert.equal(await lookFine.isDisabled(),true)
   await rendered()
   assert.equal((await press()).structuralActive,true)
   assert.equal((await press()).structuralMix,.6)
@@ -351,8 +414,10 @@ async function box(){
   await p.reload({timeout:180000})
   await p.waitForFunction(()=>window.ready || window.failed,null,{timeout:120000})
   assert.equal((await press()).structuralMix,.45,'Pattern mix survives a cold reload')
+  assert.equal((await press()).fineSymbols,false,'Classic grid choice survives a cold reload')
   await p.evaluate(()=>dev.act.lookReset())
-  assert.equal((await press()).structuralMix,1)
+  assert.equal((await press()).fineSymbols,true)
+  assert.equal((await press()).structuralMix,0)
   report.box={switches:gameplaySwitches.length,flashFrom:before,flashTo:after,sharedCameraReleased:true,sharedSymbols:['tree','base','realm'],realms:realms.length,preferenceRestored:true}
   await p.close()
 }

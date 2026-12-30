@@ -4,7 +4,7 @@ import {test} from 'node:test'
 import {pathToFileURL} from 'node:url'
 import {join} from 'node:path'
 const at = pathToFileURL(join(process.env.HX_SENSES_DIR, 'pointer.mjs'))
-const {createHandPointer, createHeadPointer, readFace, TUNING} = await import(at)
+const {createHandPointer, createHeadPointer, createQuiet, readFace, TUNING} = await import(at)
 
 // A hand seen from the front, wrist at the bottom, size s. up: which of index, middle, ring, little are straight.
 function hand({x = .5, y = .5, s = .2, up = [1, 1, 1, 1], pinch = false} = {}) {
@@ -88,4 +88,13 @@ test('a tilted head reads the same as a straight one', () => {
   const straight = readFace(p), tilted = readFace(p.map(q => turn(q, .4)))
   for (const k of ['yaw', 'pitch', 'open']) assert.ok(Math.abs(straight[k] - tilted[k]) < 1e-9, k)
   assert.ok(Math.abs(straight.yaw - .1) < 1e-9)
+})
+
+test('a page that froze for 12 seconds does not say the camera is gone, and a camera without pictures still does', () => {
+  const quiet = createQuiet(0)
+  assert.ok(quiet.look(12000) <= 500)
+  quiet.reset()
+  let ms = 12000
+  while (ms < 17000) quiet.look(ms += 250)
+  assert.equal(quiet.look(ms), 5000)
 })

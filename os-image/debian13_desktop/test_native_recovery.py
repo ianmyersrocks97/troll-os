@@ -289,7 +289,7 @@ def test_child_stop_survives_restart_and_requires_fresh_adult_review(tmp_path, m
 
     def review(client):
         status = client.get("/api/health", headers={"X-HG-Stop-Status": "1"}).json()["native_stop"]
-        assert status.pop("latched") is not hardware and status.pop("hardware") is hardware
+        assert status.pop("latched") is True and status.pop("hardware") is hardware       # a start under the mark latches STOP too
         return {**status, "input_modality": "keyboard", "hardware_stamp": native_stop.stamp(marker)}
 
     switch, clear = "/api/profiles/switch", "/api/system/clear-stop"

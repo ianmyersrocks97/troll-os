@@ -93,6 +93,14 @@ def job_kind(spec):
     return safe_id(recipe["params"][name] if name else recipe["action"])
 
 
+def review_kind(spec, graph):
+    if spec.get("recipe"):
+        return job_kind(spec)
+    # The last approved node is the text action. Never store the command template.
+    name = graph["nodes"][-1]["layer3_execution"]["tool_name"]
+    return name if name in LABELS else "document"
+
+
 def result(task):
     return {"ok": task["state"] not in ("failed", "cancelled"), "task_id": task["id"],
             "message": task["message"], "task": task}
@@ -136,6 +144,10 @@ class IntentJobs:
         self._cancels = {}
         self._lock = threading.Lock()
 
+    def busy(self):
+        with self._lock:
+            return bool(self._cancels)
+
     def shutdown(self):
         with self._lock:
             for signal in self._cancels.values():
@@ -162,8 +174,8 @@ class IntentJobs:
         self.changed()
         return task
 
-    def recover(self):
-        """Single coordinator per state directory. In-flight private input never goes to disk."""
+    def recover(self, stopped=False):
+        """Single coordinator per state directory. In-flight private input never goes to disk. stopped: STOP ended the one before."""
         with closing(self.factory()) as ts:
             if not ts.store.get("intent/active"):
                 return
@@ -171,7 +183,8 @@ class IntentJobs:
                 for tid in ts.store.get("intent/active", []):
                     task = ts.store.get("task/" + tid)
                     if task and task["kind"] == "intent" and task["state"] in ACTIVE:
-                        _transition(ts, task, "failed", "Trollie restarted during this run. Review and approve it again.")
+                        _transition(ts, task, *(("cancelled", "Stopped. No file was published.") if stopped else
+                                                ("failed", "Trollie restarted during this run. Review and approve it again.")))
 
     def lookup(self, pid, tid, output=False):
         if not isinstance(tid, str) or not re.fullmatch(r"genie-[0-9a-f]{32}", tid):
@@ -296,7 +309,7 @@ class IntentJobs:
                 self.tuner.job_done(job["kind"], job["ahead"], job["arm"] if same else None, outcome,
                                     (started - job["queued"]) * 1000, (time.monotonic() - started) * 1000)
 
-    def _finish_error(self, pid, tid, state, message, *, blocked=False, recovery=False):
+    def _finish_error(self, pid, tid, state, message, *, blocked=False, recovery=False, kind=None):
         with closing(self.factory()) as ts, _tx(ts):
             task = ts.for_intents(pid).get_task(tid)
             # STOP may have recorded cancellation before the worker completed
@@ -310,6 +323,9 @@ class IntentJobs:
                     if task["state"] == "cancelled":
                         state = "cancelled"
                 _transition(ts, task, state, message)
+                if state == "failed" and kind:
+                    from .hive_workers import record_failure
+                    record_failure(ts.store, pid, kind, "cleanup" if recovery else "blocked" if blocked else "error")
             return task
 
     def _run(self, pid, tid, graph, spec, gen, signal):
@@ -391,13 +407,13 @@ class IntentJobs:
         except RecoveryRequired:
             from scaffold.gateway.creator import ERRORS
             return self._finish_error(pid, tid, "cancelled" if stop() else "failed",
-                                      ERRORS["cleanup"], blocked=True, recovery=True)
+                                      ERRORS["cleanup"], blocked=True, recovery=True, kind=review_kind(spec, graph))
         except Exception as exc:
             if stop() or isinstance(exc, HTTPException) and exc.status_code in (403, 409, 423):
                 return self._finish_error(pid, tid, "cancelled", "Stopped or profile changed. No file was published.")
             reason = (str(exc) if isinstance(exc, ActionError) else
                       f"The local engine stopped ({type(exc).__name__}). No verified output was saved.")
-            return self._finish_error(pid, tid, "failed", reason, blocked=isinstance(exc, ActionBlocked))
+            return self._finish_error(pid, tid, "failed", reason, blocked=isinstance(exc, ActionBlocked), kind=review_kind(spec, graph))
         finally:
             with self._lock:
                 self._cancels.pop(tid, None)

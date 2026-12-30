@@ -151,6 +151,8 @@ class Bundles(unittest.TestCase):
             with mock.patch.multiple(update, FILE=home / "f", APPROVED=home / "a.json", STATUS=home / "s.json", switched_on=lambda: True, version_of=lambda *_: "202612280100",
                                      config=lambda: {"system": {"compatible": "x"}}), \
                  mock.patch.multiple(update.safe, run=run, part=lambda n: fake, slot=lambda: "A", set_grub_env=mock.DEFAULT, tell=mock.DEFAULT) as m, mock.patch.object(update.subprocess, "run") as rauc:
+                note, there = home / "installing", []; update.safe.INSTALLING = note
+                rauc.side_effect = lambda *a, **k: there.append(note.exists()) or rauc.return_value
                 rauc.return_value.returncode = 1
                 for yes in (None, "202612300000"):
                     if yes:
@@ -161,7 +163,11 @@ class Bundles(unittest.TestCase):
                 update.safe.save(update.APPROVED, {"version": "202701010000"})      # and with the right yes it goes on
                 with self.assertRaisesRegex(update.No, "could not be installed"):
                     update.install()
-                rauc.assert_called_once()
+                rauc.assert_called_once(); self.assertEqual((there, note.exists()), ([True], True), "RAUC may still write, and STOP looks for this")
+                rauc.return_value.returncode = 0
+                with mock.patch.object(update.tempfile, "TemporaryDirectory", side_effect=update.No), self.assertRaises(update.No):      # what comes next needs root
+                    update.install()
+                self.assertFalse(note.exists())
 
     def test_an_install_that_breaks_says_so(self):
         for bad in (OSError("x"), ValueError("x"), subprocess.TimeoutExpired("rauc", 1)):

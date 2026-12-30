@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import signal
 import sqlite3
@@ -24,6 +25,7 @@ LIB = HERE / "overlay/usr/libexec/hexgenie"
 if sys.platform == "win32":
     raise unittest.SkipTest("needs Linux")
 sys.path.insert(0, str(LIB))
+import resource  # noqa: E402 - not on Windows
 import troll_safe as safe  # noqa: E402
 
 backup = safe.part("troll-backup")
@@ -73,6 +75,43 @@ def storage(root, fill=True):
     return root
 
 
+PROGRAM = """import os, sqlite3, sys
+path, mode, act = sys.argv[1:4]
+db = sqlite3.connect(path, isolation_level=None)
+if act == "alone": db.execute("PRAGMA locking_mode=EXCLUSIVE")
+db.execute("PRAGMA journal_mode=" + mode); db.execute("PRAGMA cache_size=5"); db.execute("CREATE TABLE IF NOT EXISTS t(half INTEGER, b BLOB)")
+db.execute("BEGIN"); db.executemany("INSERT INTO t VALUES (0, randomblob(2000))", [()] * 100); db.execute("COMMIT")
+if act == "half": db.execute("BEGIN"); db.execute("UPDATE t SET half=1, b=randomblob(2000)")
+print("ready", flush=True); sys.stdin.readline()
+if act == "crash": os.kill(os.getpid(), 9)
+if act == "half": db.execute("ROLLBACK")
+db.close()"""
+
+
+@contextlib.contextmanager
+def program(path, mode, act="open"):
+    """Another program with 100 finished rows in a database. half: and with a change to all of them that is not finished, on its way to
+    the drive already, because it is more than fits its memory."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with subprocess.Popen([sys.executable, "-c", PROGRAM, path, mode, act], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as p:
+        try:
+            assert p.stdout.readline() == "ready\n"
+            time.sleep(0.1)
+            yield p
+        finally:
+            with contextlib.suppress(BrokenPipeError):
+                p.stdin.close()
+
+
+def rows_of(path):
+    """(how many rows, how many of them half done), or None when it is no whole database"""
+    try:
+        with contextlib.closing(sqlite3.connect(path)) as db:
+            return db.execute("SELECT count(*), sum(half) FROM t").fetchone() if db.execute("PRAGMA integrity_check").fetchone() == ("ok",) else None
+    except sqlite3.Error:
+        return None
+
+
 @unittest.skipUnless(os.access(RESTIC, os.X_OK), "needs restic")
 class Real(unittest.TestCase):
     @classmethod
@@ -97,7 +136,9 @@ class Real(unittest.TestCase):
 
     @staticmethod
     def make(own, state, **kw):
-        return backup.Backup(state, own / "backup", RESTIC, **{"busy": lambda: None, "spare": MIB, **kw})
+        b = backup.Backup(state, own / "backup", RESTIC, **{"busy": lambda: None, "spare": MIB, **kw})
+        b.live = {}                                       # no overlay here: programs open the files where they are
+        return b
 
     def opened(self, key=None, repo=None, work="work2"):
         return backup.Store(repo or self.repo, backup.typed_key(self.paper) if key is None else key, self.root / work, RESTIC)
@@ -112,6 +153,7 @@ class Real(unittest.TestCase):
         new = storage(self.root / "new", fill=False)
         got = backup.restore(self.opened(key=backup.typed_key(self.paper.lower().replace("-", " "))), new, spare=MIB, say=lambda *_: None)
         want, have = tree(self.state), tree(new)
+        self.assertEqual([k for k in want if k.startswith("backup")], ["backup"], "nothing is left of the safe copies"); del want["backup"]
         left_out = {k for k in want if k.startswith(("home/sam/.cache", "home/sam/.local/share/Trash", "hexgenie/STOP", "hexgenie/memory/live.db",
                                                      "system/var/upper/lib/troll-os/signing")) or k.endswith(".gguf")}
         have = {k: v for k, v in have.items() if not k.startswith("before-restore-")}
@@ -146,7 +188,7 @@ class Real(unittest.TestCase):
         self.assertEqual([stat.S_IMODE(p.stat().st_mode) for p in self.b.own.glob("key*")], [0o600])
         self.assertEqual(stat.S_IMODE(self.b.own.stat().st_mode), 0o700)
         self.assertNotIn(self.paper, b"".join(p.read_bytes() for p in self.b.own.rglob("*") if p.is_file()).decode("latin1"))
-        self.assertFalse((self.b.own / "staging").exists())
+        self.assertFalse(self.b.staging.exists())
         self.assertEqual([p for p in (self.b.own / "work").iterdir() if p.is_file()], [], "a key was left lying about")
 
     def opens(self, repo, paper):
@@ -552,11 +594,13 @@ class Real(unittest.TestCase):
 
     def test_what_older_versions_left_is_cleaned_at_the_start(self):
         root = self.root / "old-version"
-        for p in ("var/lib/troll-os/backup/work/tmpabc", "var/lib/troll-os/backup/work/cache/keep", "state/restore-work/tmpabc", "state/home/keep"):
+        for p in ("var/lib/troll-os/backup/work/tmpabc", "var/lib/troll-os/backup/work/cache/keep", "state/restore-work/tmpabc", "state/home/keep",
+                  "state/backup/staging/db/live.db", "var/lib/troll-os/backup/staging/db/live.db"):
             (root / p).parent.mkdir(parents=True, exist_ok=True); (root / p).write_text("KEY")
         conf = HERE / "overlay/etc/tmpfiles.d/troll-backup.conf"
         for how in ([], ["--boot"]):                       # at the start only, never under a job that is running
             subprocess.run(["systemd-tmpfiles", "--remove", *how, f"--root={root}", conf], check=True)
+            self.assertEqual([(root / p / "backup/staging").exists() for p in ("state", "var/lib/troll-os")], [not how] * 2, "copies of databases, from a run that was cut")
             self.assertEqual((root / "var/lib/troll-os/backup/work/tmpabc").exists() or (root / "state/restore-work").exists(), not how)
         self.assertTrue((root / "var/lib/troll-os/backup/work/cache/keep").exists() and (root / "state/home/keep").exists())
 
@@ -638,10 +682,16 @@ class Real(unittest.TestCase):
             b.back_up(str(repo)); self.assertEqual(facts(), [10**9, now[0], "partial", 1, 0])
             closed.unlink(); now[0] += 86400
         bad = state / "home/sam/bad.sqlite"; bad.write_bytes(b"SQLite format 3\0" + os.urandom(9000)); os.utime(bad, (1, 1))
-        b.back_up(str(repo)); self.assertEqual(facts(), [10**9, now[0], "partial", 0, 1])
+        with contextlib.redirect_stdout(io.StringIO()) as log:
+            b.back_up(str(repo))
+        self.assertEqual(facts(), [10**9, now[0], "partial", 0, 1])
+        self.assertIn("1 x damaged", log.getvalue()); self.assertNotIn("bad.sqlite", log.getvalue(), "the system log is not only for its owner")
+        self.assertEqual(safe.load(b.own / "gaps.json")["databases"], ["/home/sam/bad.sqlite"]); self.assertEqual(stat.S_IMODE((b.own / "gaps.json").stat().st_mode), 0o600)
+        self.assertNotIn("bad.sqlite", b.own.with_name("backup-status.json").read_text(), "everybody here can read that")
+        self.assertEqual(backup.called("hexgenie/memory/a\n.db"), "/var/lib/hexgenie/memory/a?.db (the AI's own data)")
         self.assertEqual(b.due(), [])                                                       # it is stored, so it is not made again every hour
         bad.unlink(); now[0] += 86400
-        b.back_up(str(repo)); self.assertEqual(facts(), [now[0], now[0], "ok", 0, 0])
+        b.back_up(str(repo)); self.assertEqual(facts(), [now[0], now[0], "ok", 0, 0]); self.assertEqual(safe.load(b.own / "gaps.json")["databases"], [])
 
     def test_it_waits_for_obs_and_ends_when_told(self):
         state = storage(self.root / "busy-state")
@@ -678,12 +728,378 @@ class Real(unittest.TestCase):
         b.status(last_stored=now[0] + 27 * 86400); now[0] += 28 * 86400; self.assertEqual(b.due(), ["backup", "test"])
         b.status(last_stored=now[0] + 999999); self.assertIn("backup", b.due())
 
-    def test_full_drives(self):
-        """On real, small file systems in memory: the backup drive fills up, and the new PC is too small."""
-        r = subprocess.run(["unshare", "-Urm", "--", sys.executable, "-B", __file__, "full-drives", str(self.root / "full")], capture_output=True, text=True, timeout=600)
+    def test_a_backup_that_lacks_what_it_was_given_does_not_count(self):
+        """restic says that all is well, but something is not in it: one database, all of them, or the file that is read back."""
+        real, good, had = backup.subprocess.Popen, self.b.status(), len(self.opened().snapshots())
+        for lost in ("*/staging/db/hexgenie/memory/live.db", "*/staging/db", "*/staging/canary", "*/staging/*"):
+            with self.subTest(lost):
+                left_out = lambda argv, **kw: real([*argv, *(("--exclude", lost) if "backup" in argv else ())], **kw)
+                with mock.patch.object(backup.subprocess, "Popen", left_out), contextlib.redirect_stdout(io.StringIO()) as log, self.assertRaisesRegex(backup.Trouble, "not whole.*AI's memory"):
+                    self.b.back_up(self.repo)
+                self.assertNotIn("live.db", log.getvalue(), "the system log is not only for its owner")
+                self.assertEqual(self.b.status(), good); self.assertEqual(len(self.opened().snapshots()), had, "somebody could put it back")
+                self.assertFalse(self.b.staging.exists())
+
+    def test_a_database_with_a_strange_name_is_no_reason_to_fail(self):
+        state = storage(self.root / "names-state"); drive = self.root / "names-drive"; drive.mkdir()
+        for name in (b"Gr\xfc\xdfe \xe2\x82.db", "Grüße 'n\n\"x\".db".encode()):
+            with contextlib.closing(sqlite3.connect(os.fsencode(state) + b"/home/sam/" + name)) as db:
+                db.execute("CREATE TABLE t(n)")
+        time.sleep(0.2)
+        b = self.make(self.root / "names-own", state); b.create(str(drive), {}); b.back_up(str(drive / backup.FOLDER))
+        self.assertEqual((b.status()["result"], b.status()["databases_not_checked"]), ("ok", 0))
+
+    def test_a_backup_from_before_the_safe_copies_moved_can_be_put_back(self):
+        state = storage(self.root / "older-state"); drive = self.root / "older-drive"; drive.mkdir()
+        with contextlib.closing(sqlite3.connect(state / "hexgenie/memory/a.db")) as db:
+            db.execute("CREATE TABLE t(n)")
+        time.sleep(0.2)
+        b = self.make(self.root / "older-own", state); b.staging = b.own / "staging"      # where they were
+        paper = b.create(str(drive), {}); b.back_up(str(drive / backup.FOLDER))
+        new, said = storage(self.root / "older-new", fill=False), []
+        backup.restore(self.opened(backup.typed_key(paper), drive / backup.FOLDER), new, spare=MIB, say=said.append)
+        self.assertTrue((new / "hexgenie/memory/a.db").exists()); self.assertEqual(len(said), 1, said)
+
+    def test_it_never_copies_its_own_copies(self):
+        """The folder for them, or what an older version left, can lie in what is looked through."""
+        for n, place in enumerate(("system/var/upper/lib/troll-os/backup/staging", "hexgenie/own/staging", None)):
+            with self.subTest(place):
+                state = storage(self.root / f"walk{n}"); (state / "system/var/upper/lib/troll-os/backup/staging/db").mkdir(parents=True)
+                for p in ("hexgenie/memory/a.db", *(("system/var/upper/lib/troll-os/backup/staging/db/old.db",) if not place else ())):
+                    with contextlib.closing(sqlite3.connect(state / p)) as db:
+                        db.execute("CREATE TABLE t(n)")
+                time.sleep(0.2)
+                b = self.make(self.root / f"walk{n}-own", state); b.own.mkdir(parents=True)
+                if place:
+                    b.staging = state / place; b.staging.parent.mkdir(parents=True, exist_ok=True)
+                self.assertFalse(b.stage())
+                self.assertEqual([str(p.relative_to(b.staging)) for p in b.staging.rglob("*.db")], ["db/hexgenie/memory/a.db"])
+
+    def test_where_the_safe_copies_lie(self):
+        """Straight on the storage, for root alone, in none of the folders that are backed up, and the service may write there."""
+        b = backup.Backup(); self.assertEqual(b.staging, Path("/state/backup/staging"))
+        self.assertFalse([p for p in backup.PARTS if b.staging.is_relative_to("/state/" + p)])
+        unit = (HERE / "overlay/etc/systemd/system/troll-backup.service").read_text()
+        self.assertIn("/state/backup", next(line for line in unit.splitlines() if line.startswith("ReadWritePaths=")))
+        self.assertIn("\nd /state/backup 0711 root root -\n", (HERE / "overlay/etc/tmpfiles.d/troll-backup.conf").read_text())
+        seen, real = [], self.b.read_back
+        def look(*a):
+            seen.extend(stat.S_IMODE(os.stat(p).st_mode) for p in (self.b.staging, self.b.staging.parent)); real(*a)
+        with mock.patch.object(self.b, "read_back", look):
+            self.b.back_up(self.repo)
+        self.assertEqual(seen, [0o700, 0o711])
+
+    def test_with_the_walls_of_the_service(self):
+        """The unit's own lines, in a service of this account's systemd: it can write where it has to, and nowhere else."""
+        root = Path(tempfile.mkdtemp(prefix="hx-lane-s-", dir="/tmp")); self.addCleanup(shutil.rmtree, root, True)      # /home and /dev are never closed by this
+        state = storage(root / "state"); (state / "backup").mkdir(mode=0o700); own = root / "troll-os"; own.mkdir()
+        with contextlib.closing(sqlite3.connect(state / "hexgenie/memory/a.db")) as db:
+            db.execute("CREATE TABLE t(n)")
+        drive = Path(tempfile.mkdtemp(prefix="hx-lane-s-", dir="/dev/shm")); self.addCleanup(shutil.rmtree, drive, True)      # not in /tmp: there it is closed too, and restic then tries again for minutes
+        b = self.make(own, state); b.create(str(drive), {})
+        lines = [x for x in (HERE / "overlay/etc/systemd/system/troll-backup.service").read_text().partition("[Service]")[2].splitlines()
+                 if x.startswith(("ProtectSystem=", "ReadWritePaths=", "PrivateNetwork=", "ProtectKernel", "NoNewPrivileges=", "RestrictAddressFamilies="))]
+        self.assertGreater(len(lines), 5)
+        code = ("import sys, time; from pathlib import Path; sys.path.insert(0, sys.argv[1]); import troll_safe as safe; b = safe.part('troll-backup')\n"
+                "state, own, restic, repo = sys.argv[2:]\n"
+                "try: open(state + '/home/sam/x', 'w'); sys.exit('no walls')\nexcept OSError: pass\n"
+                "it = b.Backup(state, Path(own), restic, busy=lambda: None, spare=1 << 20); it.live = {}; it.back_up(repo); print(it.status()['result'])")
+        def run(lines):
+            lines = [x.replace("/var/lib/troll-os", str(own)).replace("/state/", str(state) + "/") for x in lines]
+            r = subprocess.run(["systemd-run", "--user", "--wait", "--pipe", "-q", "--collect", "-p", "PrivateUsers=yes", *(a for x in lines for a in ("-p", x)),
+                                sys.executable, "-B", "-c", code, LIB, state, own / "backup", RESTIC, drive / backup.FOLDER], capture_output=True, text=True, timeout=300)
+            return r.returncode, r.stdout.strip(), r.stderr
+        if subprocess.run(["systemd-run", "--user", "--wait", "-q", "true"], capture_output=True).returncode:
+            self.skipTest("no systemd for this account")
+        self.assertEqual(run(lines)[:2], (0, "ok"), run(lines))
+        ended, out, err = run([x.replace(" -/state/backup", "") for x in lines])
+        self.assertTrue(ended and "Read-only file system" in err, (out, err))
+
+    def fresh(self, name):
+        """(a storage, its backup, the folder on the drive, the paper key)"""
+        state, drive = storage(self.root / f"{name}-state"), self.root / f"{name}-drive"
+        drive.mkdir()
+        b = self.make(self.root / f"{name}-own", state)
+        paper = b.create(str(drive), {})
+        return state, b, drive / backup.FOLDER, backup.typed_key(paper)
+
+    def put_back(self, name, repo, key, said=None, newest=True):
+        """newest: whatever it lacks, as somebody can choose it. Else what a restore takes by itself."""
+        new, store = storage(self.root / f"{name}-new", fill=False), self.opened(key, repo)
+        done = [r for r in store.rows("snapshots") if r["tags"] != ["unchecked"]] if newest else []
+        backup.restore(store, new, max(done, key=lambda r: r["time"])["id"] if done else None, spare=MIB, say=said.append if said is not None else lambda *_: None)
+        return new
+
+    def test_a_copy_that_was_cut_short_never_takes_the_place_of_the_database(self):
+        """The drive takes 64 KiB and then no more, while the copy is made. From there to the restore on another PC."""
+        for mode in ("delete", "wal"):
+            with self.subTest(mode):
+                state, b, repo, key = self.fresh("short-" + mode)
+                with program(state / "hexgenie/memory/a.db", mode):
+                    real, had = b.stage, resource.getrlimit(resource.RLIMIT_FSIZE)
+                    def stage():
+                        resource.setrlimit(resource.RLIMIT_FSIZE, (64 << 10, had[1]))
+                        try:
+                            return real()
+                        finally:
+                            resource.setrlimit(resource.RLIMIT_FSIZE, had)
+                    with mock.patch.object(b, "stage", stage), contextlib.redirect_stdout(io.StringIO()):
+                        b.back_up(str(repo))
+                self.assertEqual((b.status()["result"], b.status()["databases_not_checked"]), ("partial", 1))
+                self.assertEqual(rows_of(self.put_back("short-" + mode, repo, key) / "hexgenie/memory/a.db"), (100, 0), "the whole one was in the backup too")
+
+    def test_a_piece_that_an_older_version_stored_does_not_take_its_place_either(self):
+        state, b, repo, key = self.fresh("piece")
+        with program(state / "hexgenie/memory/a.db", "delete"):
+            pass
+        real, said = b.stage, []
+        def stage():
+            bad = real(); os.truncate(b.staging / "db/hexgenie/memory/a.db", 64 << 10)
+            return bad
+        with mock.patch.object(b, "stage", stage):
+            b.back_up(str(repo))
+        self.assertEqual(rows_of(self.put_back("piece", repo, key, said) / "hexgenie/memory/a.db"), (100, 0)); self.assertIn("not whole", said[-1])
+
+    def test_nothing_half_done_is_ever_in_a_copy(self):
+        """Every way SQLite has of writing, by another program. It is copied whole as it was before the change, or it is a named gap."""
+        state, b, repo, key = self.fresh("half")
+        at, ways = state / "home/sam", [(m, "half") for m in ("delete", "persist", "memory", "wal")] + [("wal", "alone")]
+        with contextlib.ExitStack() as all_, contextlib.redirect_stdout(io.StringIO()):
+            for mode, act in ways:
+                all_.enter_context(program(at / f"{mode}-{act}.db", mode, act))
+            before = {p.name for p in at.iterdir()}
+            b.back_up(str(repo))
+            self.assertEqual({p.name for p in at.iterdir()}, before, "nothing is left beside them")
+        gaps = safe.load(b.own / "gaps.json")["databases"]
+        self.assertEqual(sorted(gaps), sorted(f"/home/sam/{m}-{a}.db" for m, a in ways if (m, a) != ("wal", "half")))
+        found = [r for r in self.opened(key, repo).rows("ls", "latest", "--recursive") if r.get("type") == "file"]
+        staged = sorted(os.path.basename(r["path"]) for r in found if "/staging/db/" in r["path"])
+        self.assertEqual(staged, ["wal-half.db"])
+        raw = {os.path.basename(r["path"]) for r in found if "/home/sam/" in r["path"] and "/staging/" not in r["path"]}
+        self.assertLessEqual({f"{m}-{a}.db" for m, a in ways} | {"delete-half.db-journal"}, raw, "the files themselves are in the backup all the same")
+        self.assertEqual(rows_of(self.put_back("half", repo, key) / "home/sam/wal-half.db"), (100, 0))
+
+    def test_every_quiet_database_is_copied(self):
+        """Open or not, after a crash too. A program that waits for its turn gets it."""
+        state, b, repo, key = self.fresh("quiet")
+        at = state / "home/sam"
+        with program(at / "crash.db", "wal", "crash"), program(at / "closed.db", "wal"), program(at / "plain.db", "delete"):
+            pass
+        self.assertTrue((at / "crash.db-wal").exists()); self.assertFalse((at / "closed.db-wal").exists())
+        with program(at / "open.db", "wal"), program(at / "open2.db", "persist"):
+            self.assertFalse(b.stage())
+            for name in ("crash", "closed", "plain", "open", "open2"):
+                self.assertEqual(rows_of(b.staging / f"db/home/sam/{name}.db"), (100, 0), name)
+        self.assertEqual({p.name for p in b.staging.parent.iterdir()}, {"staging"})
+
+    def test_a_copy_ends_when_the_drive_fills_up_or_it_takes_too_long(self):
+        state, b, repo, key = self.fresh("ends")
+        with program(state / "home/sam/a.db", "delete", "half"):
+            for why, change in (("no room", mock.patch.object(backup, "free", mock.Mock(side_effect=[10**12, *[0] * 99]))), ("too long", mock.patch.object(backup, "COPY_MOST", 0.5))):
+                with self.subTest(why), change, contextlib.redirect_stdout(io.StringIO()):
+                    begun = time.monotonic(); (_, said), = b.stage()
+                    self.assertIn(why, said); self.assertLess(time.monotonic() - begun, 5); self.assertEqual({p.name for p in b.staging.parent.iterdir()}, {"staging"})
+        self.assertEqual([p for p in Path("/proc").glob("[0-9]*/cmdline") if backup.__file__.encode() + b"\0copy" in self.said_by(p)], [], "its helper is gone")
+
+    def said_by(self, path):
+        try:
+            return path.read_bytes()
+        except OSError:
+            return b""
+
+    def test_a_backup_that_was_not_read_back_is_never_the_one_to_put_back(self):
+        """It is cut after every step, as when the drive is pulled out: from then on nothing on it answers."""
+        _, b, repo, key = self.fresh("mark")
+        good, n = b.back_up(str(repo)), 0
+        while True:
+            n += 1
+            real, left, checked = backup.Store.run, [n], []
+            def run(store, *a, **k):
+                if left[0] <= 0:
+                    raise backup.Trouble("The backup drive was taken out.")
+                got = real(store, *a, **k); left[0] -= 1
+                checked.append(a)
+                return got
+            with mock.patch.object(backup.Store, "run", run):
+                try:
+                    done = b.back_up(str(repo))
+                except backup.Trouble:
+                    done = None
+            newest = self.opened(key, repo).snapshots()[0]
+            if any("restore" in a for a in checked):
+                if newest["id"] != good:
+                    good = newest["id"]
+            self.assertEqual(newest["id"], good, f"step {n}: {checked[-1][:2]}")
+            if done and not left[0] <= 0:
+                break
+        self.assertGreater(n, 6)
+        self.assertEqual({tuple(r["tags"]) for r in self.opened(key, repo).rows("snapshots")}, {("troll",)}, "what was cut is taken off the list by the next one")
+        with mock.patch.object(backup.Path, "read_bytes", side_effect=OSError(5, "x")), self.assertRaises((OSError, backup.Trouble)):
+            b.back_up(str(repo))                          # the small file cannot be read here
+        self.assertEqual(self.opened(key, repo).snapshots()[0]["id"], good if done is None else done)
+        self.assertTrue((self.put_back("mark", repo, key) / "home/sam/secret.txt").exists())
+
+    def rescued(self, name, repo, key, *typed):
+        """The rescue screen with the real restic, and somebody who types. (what it said, the new storage)"""
+        rescue, new, out, typed = safe.part("troll-rescue"), storage(self.root / f"{name}-rescued", fill=False), io.StringIO(), iter(typed)
+        with mock.patch.multiple(rescue, DRIVE=str(Path(repo).parent), other_drive=lambda *a: {"uuid": "x"}, files=lambda dev, write=False: contextlib.nullcontext(new)), \
+             mock.patch.multiple(rescue.backup, mounted=lambda *a, **k: contextlib.nullcontext(), Store=lambda *a: backup.Store(*a, RESTIC)), \
+             mock.patch.object(rescue.getpass, "getpass", lambda q: key), mock.patch("builtins.input", lambda q="": next(typed)), contextlib.redirect_stdout(out):
+            rescue.put_back_from("/dev/x")
+        self.assertEqual(list(typed), [], "it asked for less")
+        return out.getvalue(), new
+
+    def test_rescue_puts_back_the_last_whole_one_unless_somebody_asks_for_another(self):
+        """A good backup, and then one while a program with its journal in memory was half way: only the raw file is in that, with half a change."""
+        state, b, repo, key = self.fresh("offer")
+        with program(state / "home/sam/a.db", "memory"):
+            pass
+        time.sleep(0.1); good = b.back_up(str(repo)); self.assertEqual(b.status()["result"], "ok")
+        with program(state / "home/sam/a.db", "memory", "half"), contextlib.redirect_stdout(io.StringIO()):
+            gaps = b.back_up(str(repo))
+        self.assertEqual(b.status()["result"], "partial")
+        said, new = self.rescued("offer", repo, key, "1")
+        self.assertEqual(rows_of(new / "home/sam/a.db"), (100, 0), said)
+        self.assertIn("newest without a known gap", said); self.assertRegex(said, r"\n  2  Show the backups in which something is missing"); self.assertNotIn("SOMETHING", said)
+        self.assertEqual(rows_of(self.put_back("offer", repo, key, newest=False) / "home/sam/a.db"), (100, 0), "nobody chose, so the whole one")
+        said, new = self.rescued("offer2", repo, key, "2", "1")
+        self.assertIn("SOMETHING IS MISSING", said); self.assertIn("half done", said); self.assertNotIn("Everything from the backup of", said)
+        self.assertTrue((new / "home/sam/secret.txt").exists()); self.assertNotEqual(rows_of(new / "home/sam/a.db"), (100, 0), "this one had the raw file only")
+        self.assertEqual({r["id"]: r["tags"] for r in self.opened(key, repo).rows("snapshots")}, {good: ["troll"], gaps: ["partial"]})
+
+    def test_only_backups_with_gaps(self):
+        state, b, repo, key = self.fresh("onlygaps")
+        with program(state / "home/sam/a.db", "delete", "half"), contextlib.redirect_stdout(io.StringIO()):
+            b.back_up(str(repo))
+        with self.assertRaisesRegex(backup.Trouble, "Choose one of them yourself"):
+            self.put_back("onlygaps", repo, key, newest=False)
+        said, new = self.rescued("onlygaps", repo, key, "0")
+        self.assertEqual(list((new / "home").iterdir()), [])
+        shutil.rmtree(new); said, new = self.rescued("onlygaps", repo, key, "1")
+        self.assertIn("There is no complete backup in that place", said); self.assertTrue((new / "home/sam/secret.txt").exists())
+
+    def test_many_with_gaps_never_push_out_the_last_whole_one(self):
+        _, b, repo, key = self.fresh("push")
+        store, one = b.store(str(repo)), self.root / "push-file"
+        one.write_text("x")
+        for day in range(1, 15):                          # 2 November 2026 is a Monday. The one before it is there because restic never lets go of the oldest
+            store.run("backup", "--tag", getattr(backup, "PARTIAL", "troll") if day > 2 else "troll", "--time", f"2026-11-{day:02} 12:00:00", one)
+        b.tidy(store)
+        left = {r["time"][:10]: r["tags"][0] for r in store.rows("snapshots")}
+        self.assertEqual(left.get("2026-11-02"), "troll", left); self.assertEqual(len(left), 10, "the two whole ones, the last seven days of the others, and their oldest")
+
+    def test_a_copy_whose_folder_is_gone_does_not_stop_the_rest(self):
+        """Moved away between the copy and the backup of the files, and what may stand there instead."""
+        outside = self.root / "outside"; outside.mkdir()
+        for name, instead in (("gone", lambda at: None), ("link", lambda at: at.symlink_to(outside)), ("file", lambda at: at.write_text("x")), ("folder", lambda at: (at / "a.db").mkdir(parents=True))):
+            with self.subTest(name):
+                state, b, repo, key = self.fresh("homeless-" + name)
+                for p in ("home/sam/project/a.db", "home/sam/stays.db"):
+                    with program(state / p, "delete"):
+                        pass
+                time.sleep(0.1); real, said = b.stage, []
+                def stage():
+                    bad = real(); shutil.rmtree(state / "home/sam/project"); instead(state / "home/sam/project")
+                    return bad
+                with mock.patch.object(b, "stage", stage):
+                    b.back_up(str(repo))
+                new = self.put_back("homeless-" + name, repo, key, said)
+                self.assertEqual((rows_of(new / "home/sam/stays.db"), (new / "home/sam/secret.txt").read_text()), ((100, 0), "a private sentence"))
+                kept, = new.glob("databases-from-backup-*")
+                self.assertEqual((rows_of(kept / "home/sam/project/a.db"), stat.S_IMODE(kept.stat().st_mode)), ((100, 0), 0o700)); self.assertIn(kept.name, said[-1])
+                self.assertEqual(list(outside.iterdir()), [], "the link was followed")
+
+    def test_a_cut_inside_the_last_step(self):
+        """restic makes the entry with the new tag and then removes the old one. The power goes while it does, and in between the two."""
+        _, b, repo, key = self.fresh("cut-tag")
+        b.back_up(str(repo)); real = backup.subprocess.Popen
+        entries = lambda: {p.name: p.read_bytes() for p in (repo / "snapshots").iterdir()}
+        for between in (False, True):
+            old = {r["id"] for r in self.opened(key, repo).snapshots()}
+            def popen(argv, **kw):
+                before = entries() if "tag" in argv else None
+                p = real(argv, **kw)
+                if before is not None:
+                    if between:                               # as it lies there then: the new entry, and the old one too
+                        p.wait()
+                        for name in before.keys() - entries().keys():
+                            (repo / "snapshots" / name).write_bytes(before[name])
+                    while p.poll() is None and entries().keys() == before.keys():
+                        time.sleep(0.001)
+                    p.kill(); p.wait(); p.returncode = -9
+                return p
+            with mock.patch.object(backup.subprocess, "Popen", popen), self.assertRaises(backup.Trouble):
+                b.back_up(str(repo))
+            rows = self.opened(key, repo).rows("--no-lock", "snapshots")
+            if between:
+                self.assertEqual(sorted(r["tags"][0] for r in rows if r["id"] not in old), ["troll", "unchecked"])
+            self.assertTrue((self.put_back(f"cut-tag{between}", repo, key, newest=False) / "home/sam/secret.txt").exists())
+            last = b.back_up(str(repo)); rows = self.opened(key, repo).rows("snapshots")
+            self.assertEqual({r["tags"][0] for r in rows}, {"troll"}); self.assertIn(last, {r["id"] for r in rows})
+
+    def test_nobody_else_can_read_a_copy_on_its_way_or_its_name(self):
+        """Not where root's own one lies before it is moved in, and not in the list of what is running."""
+        state, b, repo, key = self.fresh("private")
+        with program(state / "home/sam/a-private-name.db", "delete"):
+            pass
+        time.sleep(0.1); ran, moved, popen, rename = [], [], backup.subprocess.Popen, os.rename
+        def look(a, b_):
+            moved.append(stat.S_IMODE(os.stat(os.path.dirname(a)).st_mode)); rename(a, b_)
+        with mock.patch.object(backup.subprocess, "Popen", lambda argv, **kw: ran.append(argv) or popen(argv, **kw)), mock.patch.object(backup.os, "rename", look):
+            self.assertFalse(b.stage())
+        with self.subTest("where it lies"):
+            self.assertEqual(moved, [0o700])
+        with self.subTest("its name"):
+            self.assertEqual(len(ran), 1); self.assertNotIn("a-private-name", str(ran))
+
+    def test_a_very_long_list_is_read_to_its_end(self):
+        _, b, repo, key = self.fresh("long")
+        real = b.stage
+        def stage():
+            bad = real(); (b.staging / "db/x").mkdir(parents=True)
+            for n in range(14000):
+                (b.staging / f"db/x/{n:05}{'x' * 230}").touch()
+            return bad
+        with mock.patch.object(b, "stage", stage):
+            snap = b.back_up(str(repo))
+        rows = self.opened(key, repo).rows("ls", snap, "--recursive")
+        self.assertGreater(sum(len(json.dumps(r)) for r in rows if "/staging/" in r.get("path", "")), 8 << 20)
+        self.assertEqual((self.opened(key, repo).snapshots()[0]["id"], b.status()["result"]), (snap, "ok"))
+
+    def test_two_names_that_look_the_same_in_the_list(self):
+        """No UTF-8, the same length and the same size. One of them is not in the backup."""
+        for n, (one, two) in enumerate(((b"a\xff.db", b"a\xff\xff.db"), (b"a\xfe.db", b"a\xff.db"))):
+            state, b, repo, key = self.fresh(f"same{n}")
+            for name in (one, two):
+                with contextlib.closing(sqlite3.connect(os.fsencode(state) + b"/home/sam/" + name)) as db:
+                    db.execute("CREATE TABLE t(n)")
+            time.sleep(0.2); b.back_up(str(repo)); self.assertEqual(b.status()["result"], "ok")
+            real = backup.subprocess.Popen
+            left_out = lambda argv, **kw: real([*argv, *(("--exclude", b"*/staging/db/home/sam/" + one) if "backup" in argv else ())], **kw)
+            with mock.patch.object(backup.subprocess, "Popen", left_out), contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(backup.Trouble, "1 of the 3"):
+                b.back_up(str(repo))
+
+    def test_the_owners_own_rights_behind_the_walls_of_the_service(self):
+        """Files of three accounts, everything but the service's own folders read-only, and only the unit's own rights."""
+        if not all(p.stat().st_mode & 0o001 for p in LIB.parents):       # the copy is made by a program that runs as another account
+            self.skipTest("other accounts cannot read the folder these files are in: run it from another one")
+        text = (HERE / "overlay/etc/systemd/system/troll-backup.service").read_text()
+        caps = re.search(r"(?m)^CapabilityBoundingSet=(.*)$", text)[1].split()
+        self.in_a_space_of_its_own("other-accounts", then=["setpriv", "--no-new-privs", "--inh-caps=-all", "--bounding-set=-all," + ",".join("+" + c.removeprefix("CAP_").lower() for c in caps)])
+
+    def test_on_a_real_overlay_like_the_one_on_the_pc(self):
+        """/var is an overlay with its two layers on different drives. Back up, lose the storage, put it back, compare."""
+        self.in_a_space_of_its_own("on-an-overlay")
+
+    def in_a_space_of_its_own(self, word, then=()):
+        r = subprocess.run(["unshare", "-Urm", "--map-auto", "--", *then, sys.executable, "-B", __file__, word, str(self.root / word)], capture_output=True, text=True, timeout=600)
         if "Operation not permitted" in r.stderr and "unshare" in r.stderr:
             self.skipTest("no user namespaces here")
-        self.assertEqual((r.returncode, r.stdout.strip().splitlines()[-1:]), (0, ["full-drives: ok"]), r.stdout + r.stderr)
+        self.assertEqual((r.returncode, r.stdout.strip().splitlines()[-1:]), (0, [word + ": ok"]), r.stdout + r.stderr)
+
+    def test_full_drives(self):
+        """On real, small file systems in memory: the backup drive fills up, and the new PC is too small."""
+        self.in_a_space_of_its_own("full-drives")
 
 
 def all_data(run):
@@ -711,6 +1127,15 @@ def full_drives(root):
     assert len(b.store(repo).snapshots()) == 1
     (state / "home/sam/huge").unlink()
     b.back_up(str(repo))                              # the space it had taken comes back
+    # A new PC with room for everything once: 25 MiB of a database, and as much again for its checked copy.
+    with contextlib.closing(sqlite3.connect(state / "home/sam/big.db")) as db:
+        db.execute("CREATE TABLE t(half INTEGER, b BLOB)"); db.executemany("INSERT INTO t VALUES (0, zeroblob(1000000))", [()] * 25); db.commit()
+    time.sleep(0.2); b.back_up(str(repo)); assert b.status()["result"] == "ok"
+    once = root / "once"; once.mkdir()
+    subprocess.run(["mount", "-t", "tmpfs", "-o", "size=66m", "tmpfs", once], check=True)
+    storage(once / "s", fill=False)
+    backup.restore(b.store(repo), once / "s", spare=MIB, say=lambda *_: None)
+    assert rows_of(once / "s/home/sam/big.db") == (25, 0)
     tiny = root / "tiny"; tiny.mkdir()
     subprocess.run(["mount", "-t", "tmpfs", "-o", "size=4m", "tmpfs", tiny], check=True)
     storage(tiny / "s", fill=False)
@@ -720,7 +1145,177 @@ def full_drives(root):
     except backup.Trouble as exc:
         assert "enough free space" in str(exc), exc
     assert sorted(p.name for p in (tiny / "s").iterdir()) == ["hexgenie", "home", "system"]
+    # This PC's own drive really fills up while a copy is made, because something else took the room after it was counted.
+    tight = root / "tight"; tight.mkdir()
+    subprocess.run(["mount", "-t", "tmpfs", "-o", "size=30m", "tmpfs", tight], check=True)
+    state = storage(tight / "s"); at = "home/sam/a.db"
+    with contextlib.closing(sqlite3.connect(state / at)) as db:
+        db.execute("CREATE TABLE t(half INTEGER, b BLOB)"); db.executemany("INSERT INTO t VALUES (0, zeroblob(1000000))", [()] * 15); db.commit()
+    time.sleep(0.2)
+    b = Real.make(root / "tight-own", state); (root / "tight-drive").mkdir(); b.create(str(root / "tight-drive"), {}); repo = root / "tight-drive" / backup.FOLDER
+    real = b.stage
+    def stage():
+        with mock.patch.object(backup, "free", lambda path: 10**12):
+            return real()
+    b.stage = stage
+    with contextlib.redirect_stdout(io.StringIO()):
+        b.back_up(str(repo))
+    assert b.status()["databases_not_checked"] == 1 and not b.staging.exists(), b.status()
+    backup.restore(b.store(repo), storage(root / "tight-new", fill=False), b.store(repo).snapshots(backup.PARTIAL)[0]["id"], spare=MIB, say=lambda *_: None)
+    assert rows_of(root / "tight-new" / at) == (15, 0), "a piece took the place of the whole one"
     print("full-drives: ok")
+
+
+def other_accounts(root):
+    """As root, but only with the rights of the unit, and a mount of its own like ProtectSystem=strict makes."""
+    root = Path(root); root.mkdir(); os.chmod(root, 0o755)
+    for p in root.parents:
+        if os.access(p, os.W_OK) and p.stat().st_uid == 0:
+            os.chmod(p, p.stat().st_mode | 0o011)
+    os.umask(0o077)
+    state, own = root / "state", root / "own"; own.mkdir(); state.mkdir(mode=0o755)
+    os.chmod(state, 0o755); storage(state)
+    for p in ("home", "system", "system/var", "system/var/upper", "system/var/upper/lib"):
+        os.chmod(state / p, 0o755)
+    sam, core = 1000, 5001
+    def as_(uid, code, *args):
+        """What a program of that account does."""
+        r = subprocess.run([sys.executable, "-c", code, *map(str, args)], user=uid, group=uid, extra_groups=[], capture_output=True, text=True, input="\n")
+        assert r.returncode in (0, -9), r.stderr
+        return r.stdout
+    for base, dirs, files in os.walk(state / "home/sam"):
+        for p in (base, *(os.path.join(base, f) for f in files)):
+            os.chown(p, sam, sam, follow_symlinks=False)
+    for base, _, _ in os.walk(state / "hexgenie"):
+        os.chown(base, core, core)
+    as_(sam, PROGRAM, state / "home/sam/closed.db", "wal", "open"); as_(sam, PROGRAM, state / "home/sam/crash.db", "wal", "crash")
+    as_(core, PROGRAM, state / "hexgenie/memory/core.db", "wal", "crash"); as_(0, PROGRAM, state / "system/var/upper/lib/root.db", "delete", "open")
+    as_(0, PROGRAM, state / "home/sam/of-root.db", "delete", "open"); os.chmod(state / "home/sam/of-root.db", 0o644)
+    as_(core, PROGRAM, state / "hexgenie/memory/moved.db", "delete", "open"); os.rename(state / "hexgenie/memory/moved.db", state / "home/sam/of-the-core.db")
+    (state / "backup").mkdir(mode=0o711); os.chmod(state / "backup", 0o711)
+    b = Real.make(own, state)
+    drive = root / "drive"; drive.mkdir(); b.create(str(drive), {}); repo = str(drive / backup.FOLDER)
+    kept = root / "kept"; kept.mkdir()
+    for how in (["--bind", state / "backup", kept], ["--bind", state, state], ["-o", "remount,bind,ro", state], ["--bind", kept, state / "backup"]):
+        subprocess.run(["mount", *how], check=True)
+    try:
+        look_at_accounts(root, state, b, repo, sam, core)
+    finally:                                               # so that who ran this can remove it
+        for place in (state / "backup", state):
+            subprocess.run(["umount", place], stderr=subprocess.DEVNULL)
+        for base, dirs, files in os.walk(root):
+            for p in (base, *(os.path.join(base, f) for f in files)):
+                os.chown(p, 0, 0, follow_symlinks=False)
+    print("other-accounts: ok")
+
+
+def look_at_accounts(root, state, b, repo, sam, core):
+    try:
+        (state / "home/sam/x").touch(); raise SystemExit("no walls")
+    except OSError:
+        pass
+    beside = sorted(p.name for d in ("home/sam", "hexgenie/memory", "system/var/upper/lib") for p in (state / d).iterdir())
+    seen, real = {}, b.read_back
+    def look(*a):
+        for p in (b.staging / "db").rglob("*.db"):
+            st = p.stat(); seen[p.name] = st.st_uid, stat.S_IMODE(st.st_mode), rows_of(p)
+        assert [p.name for p in b.staging.parent.iterdir()] == ["staging"]
+        real(*a)
+    b.read_back = look
+    with contextlib.redirect_stdout(io.StringIO()):
+        b.back_up(repo)
+    assert safe.load(b.own / "gaps.json")["databases"] == ["/home/sam/of-the-core.db"], (safe.load(b.own / "gaps.json"), seen)
+    whole = (100, 0)
+    assert {k: (v[0], v[2]) for k, v in seen.items()} == {"closed.db": (sam, whole), "crash.db": (sam, whole), "core.db": (core, whole), "root.db": (0, whole), "of-root.db": (0, whole)}, seen
+    assert beside == sorted(p.name for d in ("home/sam", "hexgenie/memory", "system/var/upper/lib") for p in (state / d).iterdir()), "something was left beside them"
+    # Sam puts a link to the core's database in place of a file of root, right after it was looked at. What copies has only Sam's rights.
+    shelf, was = root / "shelf", backup.whose
+    subprocess.run(["umount", state / "backup"], check=True); subprocess.run(["umount", state], check=True)
+    def whose(place, path):
+        who = was(place, path)
+        if path.name == "of-root.db":
+            os.rename(path, shelf); os.symlink(state / "hexgenie/memory/core.db", path)
+        return who
+    backup.whose, src = whose, state / "home/sam/of-root.db"
+    real_lstat = os.lstat
+    backup.os.lstat = lambda p, **k: real_lstat(shelf if str(p) == str(src) and shelf.exists() else p, **k)
+    b.staging.mkdir(parents=True, exist_ok=True)
+    why = b.copy("home", src, time.monotonic() + 60)
+    assert why and not list(b.staging.rglob("*.db")), "Sam would get the core's data back from a backup"
+
+
+def on_an_overlay(root):
+    root = Path(root); root.mkdir()
+    def drive(name):
+        at = root / name; at.mkdir()
+        subprocess.run(["mount", "-t", "tmpfs", "tmpfs", at], check=True)
+        return at
+    def over(state):
+        """What the initramfs does (hexgenie-state)."""
+        subprocess.run(["mount", "-t", "overlay", "overlay", "-o", f"userxattr,lowerdir={lower},upperdir={state}/system/var/upper,workdir={state}/system/var/work", var], check=True)
+    def database(path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        db = sqlite3.connect(path, isolation_level=None)
+        db.execute("PRAGMA journal_mode=WAL"); db.execute("CREATE TABLE t(n INTEGER)"); db.execute("INSERT INTO t VALUES (7)")
+        return db                                          # open and in use, with the row in the -wal file only
+    lower, var, state = drive("system"), root / "var", storage(drive("storage"))
+    var.mkdir(); (lower / "lib/debian").mkdir(parents=True); (lower / "lib/debian/of-the-system").write_text("system")
+    over(state)
+    own = var / "lib/troll-os/backup"; own.mkdir(parents=True); (own / "f").touch()
+    assert os.stat(own).st_dev != os.stat(own / "f").st_dev, "this overlay does not have the trap, so the test says nothing"
+    (own / "f").unlink()
+    held = {p: database(at / p) for at, p in ((state, "hexgenie/memory/live.db"), (state, "home/sam/notes.sqlite"), (state / "system/var/upper", "lib/app/app.db"))}
+    (var / "lib/debian/changed").write_text("by the person")
+    time.sleep(0.2)
+    b = backup.Backup(state, own, RESTIC, busy=lambda: None, spare=MIB)
+    b.live = {"system/var/upper": var}
+    paper = b.create(str(drive("backup")), {}); repo = root / "backup" / backup.FOLDER
+    # A program that opened its database below /var, and is half way. Its locks are not seen by who comes through the storage.
+    with program(var / "lib/app/half.db", "memory", "half"), contextlib.redirect_stdout(io.StringIO()):
+        b.stage()
+        found = rows_of(b.staging / "db/system/var/upper/lib/app/half.db") if (b.staging / "db/system/var/upper/lib/app/half.db").exists() else None
+        assert found in (None, (100, 0)), f"half a change is in the copy: {found}"
+    (var / "lib/app/half.db").unlink()
+    b.back_up(str(repo)); b.back_up(str(repo))
+    row = b.status()
+    assert (row["result"], row["skipped"], row["databases_not_checked"]) == ("ok", 0, 0) and row["last_complete"], row
+    want = tree(state)
+    for db in held.values():
+        db.close()
+    subprocess.run(["umount", var], check=True); subprocess.run(["umount", state], check=True)      # the drive with all of it is lost
+    new = storage(drive("new-storage"), fill=False)
+    backup.restore(backup.Store(repo, backup.typed_key(paper), root / "work", RESTIC), new, spare=MIB, say=lambda *_: None)
+    have = tree(new)
+    for p in ("hexgenie/memory/live.db", "home/sam/notes.sqlite", "system/var/upper/lib/app/app.db"):
+        with contextlib.closing(sqlite3.connect(new / p)) as db:
+            assert db.execute("SELECT n FROM t").fetchall() == [(7,)], p
+        assert not (new / (p + "-wal")).exists()
+    same = lambda rows: {k: v for k, v in rows.items() if k.startswith(("home/", "hexgenie/", "system/var/upper/lib/debian")) and ".db" not in k and ".sqlite" not in k
+                         and not k.startswith(("home/sam/.cache", "home/sam/.local/share/Trash", "hexgenie/STOP")) and not k.endswith(".gguf")}
+    assert same(have) == same(want) and len(same(want)) > 10, (same(have), same(want))
+    over(new)
+    assert (var / "lib/debian/of-the-system").read_text() + (var / "lib/debian/changed").read_text() == "systemby the person"
+    print("on-an-overlay: ok")
+
+
+class Unexpected(unittest.TestCase):
+    """An error nobody thought of: plain words for the owner, and what it was in the system log, without anything secret."""
+    def test_it_is_in_the_log_and_the_owner_hears_of_it(self):
+        with tempfile.TemporaryDirectory(prefix="hx-lane-s-", dir=HOME) as t:
+            b = backup.Backup(t, Path(t, "own"), busy=lambda: None)
+            safe.save(b.own / "config.json", {"uuid": "x", "name": "n"})
+            for exc, words in ((FileNotFoundError(2, "No such file", "/home/sam/KEY-ON-PAPER"), "2 No such file or directory"), (KeyError("name"), "name"), (ValueError("KEY-ON-PAPER"), "left out"), (TypeError("KEY-ON-PAPER"), "left out")):
+                with self.subTest(type(exc).__name__), mock.patch("syslog.syslog") as log, mock.patch.object(safe, "NOTICES", Path(t, "notices")), \
+                        mock.patch.object(safe, "note", create=True), mock.patch.object(backup, "mounted", side_effect=exc), contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertIs(b.attempt(["backup"]), False)
+                    with mock.patch.object(backup, "locked", side_effect=exc):
+                        self.assertEqual(backup.main(["newkey"]), 1)
+                    self.assertEqual(b.status()["result"], "The backup stopped with an error.")
+                    self.assertEqual(json.loads(out.getvalue().splitlines()[-1])["why"], f"The backup stopped with an error ({type(exc).__name__}).")
+                    said = [c.args[-1] for c in log.call_args_list]; self.assertEqual(len(said), 2)
+                    for line, place in zip(said, ("attempt", "main")):
+                        self.assertIn(type(exc).__name__ + ": ", line); self.assertIn(words, line); self.assertRegex(line, rf"troll-backup\.py:\d+ {place}")
+                    self.assertNotIn("KEY-ON-PAPER", "".join(said) + out.getvalue())
 
 
 class Cut(Exception):
@@ -743,7 +1338,7 @@ class Interrupted(unittest.TestCase):
 
     class Store:
         """restic's side of it: the files of the backup, one named after each part."""
-        def snapshots(self):
+        def snapshots(self, *tags):
             return [{"id": "1", "short_id": "1", "time": "2027", "paths": ["/state/home", "/own/backup/staging"]}]
 
         def rows(self, *a):
@@ -845,6 +1440,11 @@ class Interrupted(unittest.TestCase):
         self.assertIsNone(backup.pending(self.dir))
 
 
+def copied(src, dst):
+    """The copy, by the program that makes it (Backup.copy starts it)."""
+    return subprocess.run([sys.executable, "-IB", backup.__file__, "copy"], input=json.dumps([str(src), str(dst), 1 << 30]).encode(), stdout=subprocess.DEVNULL).returncode == 0
+
+
 class Databases(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory(prefix="hx-lane-s-", dir=HOME); self.addCleanup(t.cleanup)
@@ -866,7 +1466,7 @@ class Databases(unittest.TestCase):
         t = threading.Thread(target=write); t.start()
         try:
             time.sleep(0.5)
-            good = sum(backup.copy_database(src, self.dir / f"copy{n}.db", tries=12, sleep=lambda s: time.sleep(0.07)) for n in range(5))
+            good = sum(copied(src, self.dir / f"copy{n}.db") for n in range(5))
         finally:
             go.set(); t.join()
         self.assertGreater(good, 0)
@@ -875,6 +1475,46 @@ class Databases(unittest.TestCase):
                 rows, total = db.execute("SELECT count(*), sum(b) FROM t").fetchone()
                 self.assertEqual((rows % 2, total), (0, 0))
         self.assertEqual({p.suffix for p in self.dir.glob("copy*")}, {".db"})
+
+    def test_one_that_is_written_to_all_the_time_can_be_copied(self):
+        """As the AI core writes: a -wal, and never a moment of silence."""
+        src, go, wrote = self.dir / "always.db", threading.Event(), [0]
+        with contextlib.closing(sqlite3.connect(src)) as db:
+            db.execute("PRAGMA journal_mode=WAL"); db.execute("CREATE TABLE t(a INTEGER, b BLOB)"); db.executemany("INSERT INTO t VALUES (1, randomblob(4000))", [()] * 5000); db.commit()
+        def write():
+            with contextlib.closing(sqlite3.connect(src, isolation_level=None)) as db:
+                db.execute("PRAGMA synchronous=OFF")
+                while not go.is_set():
+                    db.execute("BEGIN"); db.execute("INSERT INTO t VALUES (0, randomblob(400))"); db.execute("INSERT INTO t VALUES (0, randomblob(400))"); db.execute("COMMIT")
+                    wrote[0] += 1; time.sleep(0.004)
+        t = threading.Thread(target=write); t.start()
+        try:
+            time.sleep(0.5)
+            for n in range(8):
+                before = wrote[0]
+                self.assertTrue(copied(src, self.dir / f"copy{n}.db"), f"copy {n}")
+                with contextlib.closing(sqlite3.connect(self.dir / f"copy{n}.db")) as db:
+                    self.assertEqual(db.execute("PRAGMA integrity_check").fetchone(), ("ok",))
+                    old, new = (db.execute("SELECT count(*) FROM t WHERE a=?", (a,)).fetchone()[0] for a in (1, 0))
+                    self.assertEqual((old, new % 2), (5000, 0)); self.assertGreaterEqual(new, 2 * before, "what was finished before is in it")
+        finally:
+            go.set(); t.join()
+
+    def test_a_folder_that_a_group_may_write_to(self):
+        """The group of the account alone is no second account. With somebody else in it, it is."""
+        import grp, pwd
+        me, place = pwd.getpwuid(os.getuid()), self.dir / "shared"
+        place.mkdir(); (place / "a.db").touch(); os.chown(place, me.pw_uid, me.pw_gid); place.chmod(0o775)
+        who, other = lambda: backup.whose(str(self.dir), place / "a.db"), pwd.struct_passwd(("anna", "x", 4711, 4711, "", "/", "/bin/sh"))
+        users = pwd.getpwall()
+        self.assertEqual(who()[0], me.pw_uid)
+        with mock.patch.object(pwd, "getpwall", lambda: [*users, other]):
+            self.assertEqual(who()[0], me.pw_uid)
+            with mock.patch.object(grp, "getgrgid", lambda gid: grp.struct_group(("g", "x", gid, ["anna"]))):
+                self.assertIsNone(who())
+        with mock.patch.object(pwd, "getpwall", lambda: [*users, pwd.struct_passwd(("anna", "x", 4711, me.pw_gid, "", "/", "/bin/sh"))]):
+            self.assertIsNone(who())
+            place.chmod(0o755); self.assertEqual(who()[0], me.pw_uid)
 
     def test_what_is_not_a_good_database_is_not_called_one(self):
         good = self.dir / "a.db"
@@ -885,10 +1525,30 @@ class Databases(unittest.TestCase):
         (self.dir / "c.db").write_text("just text"); (self.dir / "d.db").symlink_to("a.db"); os.mkfifo(self.dir / "e.db")
         time.sleep(0.1)
         self.assertEqual(sorted(p.name for p in backup.databases(self.dir)), ["a.db", "b.db"])
-        self.assertTrue(backup.copy_database(good, self.dir / "x.db"))
-        self.assertEqual((self.dir / "x.db").stat().st_mtime_ns, good.stat().st_mtime_ns)
-        self.assertFalse(backup.copy_database(self.dir / "b.db", self.dir / "y.db"))
-        self.assertFalse((self.dir / "y.db").exists())
+        self.assertTrue(copied(good, self.dir / "x.db"))
+        self.assertFalse(copied(self.dir / "b.db", self.dir / "y.db"))
+
+    def test_an_order_only_its_own_program_knows_is_not_damage(self):
+        """Every WebKit window, Trollie's own too, keeps such a database (IDBKEY). It made every backup one with a gap."""
+        src = self.dir / "IndexedDB.sqlite3"
+        with contextlib.closing(sqlite3.connect(src)) as db:
+            db.create_collation("IDBKEY", lambda a, b: (a < b) - (a > b))         # backwards, so a plain compare finds it wrong
+            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("CREATE TABLE r(k TEXT COLLATE IDBKEY NOT NULL, v, id INTEGER PRIMARY KEY)"); db.execute("CREATE UNIQUE INDEX i ON r(k)")
+            db.execute("CREATE TABLE w(k TEXT COLLATE IDBKEY PRIMARY KEY, v) WITHOUT ROWID")
+            for t in "rw":
+                db.executemany(f"INSERT INTO {t}(k, v) VALUES (?, ?)", [(f"{n:04}", "x" * 500) for n in range(200)])
+            db.commit()
+            self.assertTrue(copied(src, self.dir / "open.db"))
+        time.sleep(0.1)
+        self.assertTrue(copied(src, self.dir / "shut.db"))
+        with contextlib.closing(sqlite3.connect(self.dir / "shut.db")) as db:
+            db.create_collation("IDBKEY", lambda a, b: (a < b) - (a > b))
+            self.assertEqual([db.execute(f"SELECT count(v) FROM {t}").fetchone() for t in "rw"], [(200,)] * 2)
+        raw = bytearray(src.read_bytes())
+        for page in range(4096, len(raw), 4096):                                  # any page but the first: damage is still damage
+            bad = self.dir / "bad.db"; bad.write_bytes(raw[:page] + b"\xff" * 4096 + raw[page + 4096:])
+            self.assertFalse(backup.sound(bad), page)
 
 
 class Drives(unittest.TestCase):
@@ -947,7 +1607,7 @@ class Drives(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["full-drives"]:
-        full_drives(sys.argv[2])
+    if there := {"full-drives": full_drives, "on-an-overlay": on_an_overlay, "other-accounts": other_accounts}.get("".join(sys.argv[1:2])):
+        there(sys.argv[2])
     else:
         unittest.main()

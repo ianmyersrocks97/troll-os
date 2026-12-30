@@ -24,10 +24,11 @@ MemoryMax=2G
 PrivateNetwork=true
 RestrictAddressFamilies=AF_UNIX
 ProtectSystem=strict
-ReadWritePaths=/var/lib/troll-os
+ReadWritePaths=/var/lib/troll-os -/state/backup
 PrivateTmp=true
 ProtectKernelModules=true
 ProtectKernelTunables=true
 ProtectControlGroups=true
 NoNewPrivileges=true
-CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_DAC_OVERRIDE CAP_CHOWN CAP_FOWNER CAP_SYS_ADMIN CAP_KILL
+# SETUID and SETGID: a database is opened with the rights of its owner, not of root.
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_DAC_OVERRIDE CAP_CHOWN CAP_FOWNER CAP_SYS_ADMIN CAP_KILL CAP_SETUID CAP_SETGID

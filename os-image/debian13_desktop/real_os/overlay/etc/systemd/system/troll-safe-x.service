@@ -1,0 +1,42 @@
+# The X server under the safe screen, only when the PC has no screen device: it draws on the firmware's picture (/dev/fb0).
+# Only hexgenie-sway.service starts this. Its own AppArmor profile, so nothing else gets the keyboards and /dev/fb0.
+[Unit]
+Description=Troll OS safe screen: picture without a graphics driver
+Wants=apparmor.service
+After=apparmor.service systemd-tmpfiles-setup.service
+ConditionPathExists=/dev/fb0
+ConditionKernelCommandLine=troll.graphics=basic
+# It goes when the safe screen goes.
+PartOf=hexgenie-sway.service
+
+[Service]
+Type=exec
+User=hexgenie
+Group=hexgenie
+SupplementaryGroups=video input
+# With a connected screen device Sway draws by itself.
+ExecCondition=/bin/sh -c '! grep -qsx connected /sys/class/drm/card*-*/status'
+ExecStart=/usr/libexec/hexgenie/troll-safe-x.sh
+AppArmorProfile=troll-safe-x
+# X puts the picture on a text console of its own. As its own terminal it needs no rights for that.
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+TTYPath=/dev/tty7
+TTYReset=yes
+BindPaths=/run/troll-screen/x:/tmp/.X11-unix
+ReadWritePaths=/run/troll-screen
+InaccessiblePaths=-/run/hexgenie -/var/lib/hexgenie -/home -/state -/media -/mnt
+NoNewPrivileges=true
+CapabilityBoundingSet=
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+ProtectSystem=strict
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+LockPersonality=true
+Restart=on-failure
+RestartSec=2

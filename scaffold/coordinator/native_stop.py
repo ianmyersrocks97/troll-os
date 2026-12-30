@@ -13,6 +13,7 @@ from pathlib import Path
 import stat
 import sys
 import threading
+import time
 
 
 class StaleStop(Exception):
@@ -39,18 +40,27 @@ def stamp(path: Path | None) -> str | None:
 
 
 @contextmanager
-def _guard(path):
+def _guard(path, patience=0.0):
+    """patience: how long to wait for whoever makes or takes away a mark right now. It takes them one rename."""
     if path is None:
         yield
         return
     fd = os.open(path.with_name("STOP.guard"), os.O_WRONLY | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
     try:
-        if os.name == "posix":
-            import fcntl
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        else:  # Disposable Windows test roots only. marker_for() never enables a Windows production path.
-            import msvcrt
-            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        end = time.monotonic() + patience
+        while True:
+            try:
+                if os.name == "posix":
+                    import fcntl
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                else:  # Disposable Windows test roots only. marker_for() never enables a Windows production path.
+                    import msvcrt
+                    msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                break
+            except OSError:
+                if time.monotonic() >= end:
+                    raise
+                time.sleep(0.001)
         yield
     finally:
         os.close(fd)
@@ -106,6 +116,43 @@ def finish(mark: Path | None, confirmed: bool, ended: bool) -> None:
         pass
 
 
+def _ask(path: str, word: bytes, patience: float) -> dict:
+    """One word to the STOP service, and its answer. OSError or ValueError: there was none."""
+    import json
+    import socket
+    end, raw = time.monotonic() + patience, b""
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as line:
+        line.settimeout(patience)
+        line.connect(path)
+        line.sendall(word + b"\n")
+        while not raw.endswith(b"\n") and len(raw) < 4096:
+            line.settimeout(max(0.01, end - time.monotonic()))
+            more = line.recv(256)
+            if not more:
+                break
+            raw += more
+    return json.loads(raw)
+
+
+def has_yes(review: dict) -> None:
+    """On Troll OS a STOP of this program ends only with the owner's password, also when STOP is off for everything else. The STOP
+    service holds that yes (troll-stop.py). It is for this very review and works once. OSError: there is none. It is asked while the
+    database is locked for the release, so not for long. That service never waits for this program. The sealed image has no such
+    service, and there the review in its own window is enough."""
+    path = os.environ.get("HEXGENIE_STOP_SERVICE")
+    if not path:
+        return
+    import hashlib
+    import json
+    name = hashlib.sha256(json.dumps(review, sort_keys=True).encode()).hexdigest()[:32]       # as in kiosk_intent.py
+    try:
+        yes = _ask(path, b"use " + name.encode(), 2).get("ok") is True
+    except (ValueError, AttributeError):
+        yes = False
+    if not yes:
+        raise OSError("the owner has not said yes to this")
+
+
 def tell_system(mark: Path | None, patience: float = 2.0) -> str | None:
     """Troll OS ends what runs outside this process too, and keeps that over a power cut (troll-stop.py). None: it has just
     said that this STOP is on the drive and that what was running has ended. A mark that is there already says neither.
@@ -114,22 +161,8 @@ def tell_system(mark: Path | None, patience: float = 2.0) -> str | None:
     path = os.environ.get("HEXGENIE_STOP_SERVICE")
     if not path:
         return None
-    import json
-    import socket
-    import time
-    end, raw = time.monotonic() + patience, b""
     try:
-        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as line:
-            line.settimeout(patience)
-            line.connect(path)
-            line.sendall(b"stop\n")
-            while not raw.endswith(b"\n") and len(raw) < 4096:
-                line.settimeout(max(0.01, end - time.monotonic()))
-                more = line.recv(256)
-                if not more:
-                    break
-                raw += more
-        said = json.loads(raw)
+        said = _ask(path, b"stop", patience)
         if said.get("durable") is True and said.get("ended") is True:
             return None
         why = "a mark could not be written" if said.get("durable") is not True else "what it ends is still running"
@@ -152,10 +185,11 @@ def tell_system(mark: Path | None, patience: float = 2.0) -> str | None:
 
 def settle(mark: Path | None, pending: bool) -> None:
     """At the start, before any work: a STOP that was cut off becomes a whole one. If it cannot be written down anywhere, the
-    program does not start."""
+    program does not start. With the mark there it is no news to anybody: every word about it would count as one more STOP."""
     if not pending:
         return
-    tell_system(mark)
+    if mark is None or not os.path.lexists(mark):
+        tell_system(mark)
     if mark is not None:
         try:
             restore(mark)        # also when no STOP service made one: clearing STOP reviews exactly this mark
@@ -187,16 +221,22 @@ def restore(path):
         os.fsync(fd)
     finally:
         os.close(fd)
+    sync(path.parent)
+
+
+def sync(folder):
+    """The names in it are on the drive."""
     if os.name == "posix":
-        fd = os.open(path.parent, os.O_RDONLY)
+        fd = os.open(folder, os.O_RDONLY)
         try:
             os.fsync(fd)
         finally:
             os.close(fd)
 
 
-def release(path, review, membrane, safe_mode, check_epoch):
-    """Retire one reviewed marker and latch. Never hold a motion/profile lock for I/O."""
+def release(path, review, membrane, safe_mode, check_epoch, last=lambda: None):
+    """Retire one reviewed marker and latch. Never hold a motion/profile lock for I/O. last: what else has to be gone. If it fails, STOP is
+    latched again."""
     before = membrane.control_state()
     expected = review["hardware_stamp"]
     generation = review["control_generation"]
@@ -210,6 +250,7 @@ def release(path, review, membrane, safe_mode, check_epoch):
         if read_generation != generation:
             raise StaleStop()
         check_epoch()
+        has_yes(review)
         retired = retire(path, expected)
         check_epoch()
         validated = True
@@ -224,6 +265,7 @@ def release(path, review, membrane, safe_mode, check_epoch):
         check_epoch()
         if membrane.control_state()["stop_latched"] or stamp(path) is not None:
             raise StaleStop()
+        last()
         return cs, safety
     except BaseException:
         try:

@@ -79,7 +79,8 @@ def partition(raw, number):
 MARK = "/usr/share/troll-os/PRIVATE-IMAGE"
 PRIVATE = ("/usr/share/troll-os/gesture-lab.html", "/usr/share/hexgenie/local-tools.lock", "/usr/share/hexgenie/models/Qwen3-Reranker-0.6B",
            "/usr/share/hexgenie/models/whisper-base.en", "/usr/libexec/hexgenie/troll-listen", "/usr/share/hexgenie/models/faster-whisper-small.en",
-           "/usr/lib/hexgenie/private-dictation", "/usr/share/hexgenie/models/kokoro-en", "/usr/share/troll-os/private-chat")
+           "/usr/lib/hexgenie/private-dictation", "/usr/share/hexgenie/models/kokoro-en", "/usr/share/troll-os/private-chat",
+           "/usr/share/troll-os/games")
 
 
 def inside(root, path):

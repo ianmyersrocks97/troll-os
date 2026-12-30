@@ -302,6 +302,11 @@ def build(proof, owner=False):
     (vol / "models.json").write_text(json.dumps(models(owner, reranker, whisper)))
     if owner:
         from hand_lab.bundle import assets
+        from games.bundle import assets as game_assets
+        client_tree = payload_packager.git(HERE.parents[2], "rev-parse", "HEAD:client").decode().strip()
+        for path, data in game_assets(client_tree).items():
+            need(path not in rows, "duplicate owner payload path " + path)
+            rows[path] = (data, "owner-games")
         for path, data in assets(HERE.parents[2], Path(os.environ["HX_MEDIAPIPE"])).items():
             need(path not in rows, "duplicate owner payload path " + path)
             rows[path] = (data, "gesture-lab")

@@ -315,7 +315,11 @@ function lineMaterial(THREE, hex) {
 }
 
 function protectHand(root) {
-  root.traverse(mesh => { if (mesh.isMesh) mesh.userData.preserveTexture = true })
+  root.traverse(mesh => {
+    if (!mesh.isMesh) return
+    mesh.userData.preserveTexture = true
+    if (mesh.material.userData.asciiMaterialKind) mesh.material.userData.gridSymbols = true
+  })
 }
 
 /** Builds one sculpted untextured articulated first-person hand + forearm (5 multi-joint fingers, zero textures). */

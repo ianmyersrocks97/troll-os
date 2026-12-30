@@ -220,6 +220,11 @@ def create_app(
     from scaffold.coordinator import routes_self_tune
     from scaffold.learning import self_tune
 
+    try:   # Troll OS without its graphics driver (real_os/overlay/usr/libexec/hexgenie/troll-graphics.py)
+        basic_screen = "troll.graphics=basic" in Path("/proc/cmdline").read_text().split()
+    except OSError:
+        basic_screen = False
+
     def _tuning_wait() -> str | None:
         # A STOP still being written, or cut off by a crash, counts before its latch does.
         if (_stop_pending_state["active"] or _stop_pending_state["in_flight_stops"] or _stop_pending_path.exists()
@@ -227,6 +232,8 @@ def create_app(
             return "Stop is on"
         if _is_guest_active():
             return "a guest is using Troll OS"
+        if basic_screen:
+            return "Troll OS is on its basic or safe screen"
         return self_tune.why_wait(voice_ctrl.state)
 
     tuner = self_tune.SelfTuner(state_root / "self_tune", learning_signer,
@@ -236,8 +243,15 @@ def create_app(
         if _lazy["router"] is not None and (state_root / "v4_episodes.sqlite").is_file():
             routes_self_tune.attach_watcher(tuner, _lazy["router"], _get_v4_episodes(), _get_v4_keys())
 
-    tuning = routes_self_tune.Background(tuner, routes_self_tune.hourly_work(
-        tuner, _tuning_wait, _watch_router, lambda: _maintenance_tick(1)))
+    upkeep = routes_self_tune.hourly_work(tuner, _tuning_wait, _watch_router, lambda: _maintenance_tick(1))
+
+    def _quiet_beat(beat):
+        upkeep(beat)
+        hive_workers.beat()  # the clock also beats while tuning is paused
+        if beat > 1 and tuner._file and not tuner.paused:  # skip startup, only the process holding the tuning lease
+            hive_workers.tick()
+
+    tuning = routes_self_tune.Background(tuner, _quiet_beat)
 
     async def _load_feature(name: str, ticket: int):
         # Only literal local modules from the handlers below. Keep cold imports off
@@ -539,6 +553,26 @@ def create_app(
         await asyncio.to_thread(_restore_voice_lock)
         if host_policy.required():
             await asyncio.to_thread(hosted.restore)
+        mark = _native_stop.marker_for(state_root)
+        if mark is not None and (_hardware_stop() or _stop_left.exists()):
+            # Troll OS ends this program at every STOP. The one that begins under the mark puts everything in order that the old one
+            # had under way (runs, approvals, safe mode), before it takes up or answers anything. The mark itself fences all work.
+            # It tells nobody: this STOP is known, and a core that keeps dying must not press it again and again.
+            # With STOP.left alone it stays that way until the clear, also over a crash.
+            nonlocal _taking_over
+            done, _taking_over = {}, True
+            try:
+                done = await asyncio.to_thread(_execute_global_stop, new=False)
+            except Exception as exc:  # noqa: BLE001
+                logging.getLogger(__name__).error("STOP was not put in order at the start: %s", type(exc).__name__)
+            finally:
+                _taking_over = False
+            if done.get("stop_latched"):
+                with contextlib.suppress(OSError), _native_stop._guard(mark, 1.0):      # it can be cleared without this program right now
+                    if os.path.lexists(mark):
+                        _stop_left_is_over()
+            if not done.get("stop_latched") and not _hardware_stop():
+                raise RuntimeError("STOP could not be taken over")       # nothing would fence the old work
         if use_dbos and photo_workflow.HAS_DBOS:
             photo_workflow.init_dbos(state_root)
             # Recover any unfinished DBOS workflows without duplicating completed items.
@@ -600,7 +634,16 @@ def create_app(
     _MAX_SUP_REV = _MAX_SM_GEN * 2
     _MAX_JSON_INT = 1 << 62
     _stop_health_path = state_root / "stop_health.json"
-    _stop_pending_path = state_root / "stop_pending.json"
+    from scaffold.coordinator import native_stop as _native_stop
+    _stop_mark = _native_stop.marker_for(state_root)
+    _stop_pending_path = _stop_public_path = state_root / "stop_pending.json"
+    # STOP.left: the owner cleared STOP for the PC without this program (troll-stop.py), so only this program is still stopped, until
+    # that is cleared too. What it notes meanwhile has another name, because stop_pending.json means STOP to everything outside.
+    _stop_left, _stop_left_path = _stop_mark and _stop_mark.with_name("STOP.left"), state_root / "stop_left.json"
+    _taking_over = False
+    if _stop_left and os.path.lexists(_stop_left) and not (
+            os.path.lexists(_stop_mark) or os.path.lexists(_stop_public_path) or _native_stop.in_memory()):
+        _stop_pending_path = _stop_left_path
     try:
         _initial_pending_exists = _stop_pending_path.exists()
     except OSError:
@@ -612,9 +655,37 @@ def create_app(
         "in_flight_stops": 0,
         "reason": None,
     }
-    from scaffold.coordinator import native_stop as _native_stop
-    _stop_mark = _native_stop.marker_for(state_root)
-    _native_stop.settle(_stop_mark, _initial_pending_exists or _stop_mark is not None and _native_stop.in_memory())
+    _native_stop.settle(_stop_mark, _stop_pending_path is _stop_public_path and _initial_pending_exists
+                        or _stop_mark is not None and _native_stop.in_memory())
+
+    def _stop_left_is_over() -> None:
+        """It was cleared, or a new STOP for the whole PC takes its place. OSError: the drive refused, so the next start is stopped again."""
+        nonlocal _stop_pending_path
+        if _stop_left and (os.path.lexists(_stop_left) or os.path.lexists(_stop_left_path)):
+            try:
+                _stop_left_path.unlink(missing_ok=True)
+                _stop_left.unlink(missing_ok=True)
+            except PermissionError as exc:       # the drive's no, not the person's: 503, not 403
+                raise OSError("the sign of the clear could not be removed") from exc
+            try:
+                _native_stop.sync(_stop_left.parent)
+            except OSError:
+                _native_stop.restore(_stop_left)
+                raise
+        _stop_pending_path = _stop_public_path
+
+    @contextlib.contextmanager
+    def _noted_at(reason: str):
+        """The name for a note, chosen when it gets it, with the lock of whoever clears STOP without this program (troll-stop.py). While only
+        this program is stopped, a takeover and a clear are its own business."""
+        nonlocal _stop_pending_path
+        if not _stop_left or not (_taking_over or reason == "clearing_stop"):
+            yield _stop_pending_path
+            return
+        with _native_stop._guard(_stop_mark, 1.0):
+            if os.path.lexists(_stop_left) and not os.path.lexists(_stop_mark):
+                _stop_pending_path = _stop_left_path
+            yield _stop_pending_path
 
     def _reject_non_finite_json(val: str) -> Any:
         raise ValueError(f"non-finite JSON constant: {val}")
@@ -1318,7 +1389,8 @@ def create_app(
                     fh.write(payload)
                     fh.flush()
                     os.fsync(fh.fileno())
-                os.replace(tmp, _stop_pending_path)
+                with _noted_at(reason) as path:
+                    os.replace(tmp, path)
             except BaseException:
                 try:
                     os.unlink(tmp)
@@ -1330,7 +1402,7 @@ def create_app(
             last_exc = exc
         try:
             _stop_pending_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(_stop_pending_path, "w", encoding="utf-8") as fh:
+            with _noted_at(reason) as path, open(path, "w", encoding="utf-8") as fh:
                 fh.write(payload)
                 fh.flush()
                 os.fsync(fh.fileno())
@@ -1357,7 +1429,15 @@ def create_app(
         entry_token: str = "",
         is_stop: bool = True,
     ) -> tuple[int, str | None]:
+        nonlocal _stop_pending_path
         with _stop_health_lock:
+            anew = is_stop and not _taking_over and _stop_pending_path is not _stop_public_path
+            if anew:                # a new STOP is for the whole PC again, and it carries on what was noted
+                try:
+                    os.replace(_stop_pending_path, _stop_public_path)
+                except OSError:
+                    pass
+                _stop_pending_path = _stop_public_path
             _stop_pending_state["active"] = True
             _stop_pending_state["gen"] = int(_stop_pending_state["gen"]) + 1
             if is_stop:
@@ -1414,6 +1494,9 @@ def create_app(
                 acks_sup_ids=acks_sup_ids,
                 entry_token=entry_token,
             )
+            if anew and not marker_err:
+                with contextlib.suppress(OSError):
+                    _stop_left_is_over()
             if marker_err and is_stop:
                 hm = _read_health_meta_locked()
                 if hm["err"] is None:
@@ -2063,7 +2146,8 @@ def create_app(
                 # as an independent Stop even when the socket notification failed.
                 if (_hardware_stop() and request.method not in ("GET", "HEAD", "OPTIONS")
                         and p not in ("/api/stop", "/api/voice/barge-in", "/api/v4/sensors/kill",
-                                      "/api/system/clear-stop", "/api/profiles/switch", "/api/profiles/guest/exit")
+                                      "/api/system/clear-stop", "/api/profiles/switch", "/api/profiles/guest/exit",
+                                      "/api/self-tune/hive/disable", "/api/self-tune/hive/clear")
                         and not re.fullmatch(r"/api/comp/intent/jobs/genie-[0-9a-f]{32}/cancel", p)):
                     raise HTTPException(423, "STOP is on. Clear STOP first.")
                 if p == "/api/tasks" and request.method == "POST" and await asyncio.to_thread(_comp_is_stopped):
@@ -3178,9 +3262,9 @@ def create_app(
             except Exception as exc:  # noqa: BLE001
                 logging.getLogger(__name__).warning("model service still stopped: %s", type(exc).__name__)
 
-    def _complete_stop_stages(reason: str, *, pause_tasks: bool = True, still_working: bool = False) -> dict[str, Any]:
+    def _complete_stop_stages(reason: str, *, pause_tasks: bool = True, still_working: bool = False, new: bool = True) -> dict[str, Any]:
         # Every STOP comes through here: what runs outside this process ends too. A STOP it did not confirm is incomplete.
-        unconfirmed = _native_stop.tell_system(_native_stop.marker_for(state_root))
+        unconfirmed = _native_stop.tell_system(_native_stop.marker_for(state_root)) if new else None
         pause_errs: list[str] = [unconfirmed] if unconfirmed else []
         if local_models:   # first: an answer ends at once and the graphics card is free
             try:
@@ -3228,8 +3312,9 @@ def create_app(
         }
         all_errors = [*pause_errs, *sensor_errs, *vault_errs, *phone_errs]
         incomplete = bool(all_errors)
-        _native_stop.finish(_native_stop.marker_for(state_root), confirmed=not unconfirmed,
-                            ended=not still_working and all_errors == ([unconfirmed] if unconfirmed else []))
+        if new:
+            _native_stop.finish(_native_stop.marker_for(state_root), confirmed=not unconfirmed,
+                                ended=not still_working and all_errors == ([unconfirmed] if unconfirmed else []))
         return {
             "paused_tasks": paused,
             "sensors": sensor_res,
@@ -3239,8 +3324,9 @@ def create_app(
             "errors": all_errors,
         }
 
-    def _execute_global_stop() -> dict[str, Any]:
-        _native_stop.begin(_native_stop.marker_for(state_root))  # first: no lock, no drive
+    def _execute_global_stop(new: bool = True) -> dict[str, Any]:
+        if new:
+            _native_stop.begin(_native_stop.marker_for(state_root))  # first: no lock, no drive
         with _stop_health_lock:
             _stop_pending_state["in_flight_stops"] = int(_stop_pending_state["in_flight_stops"]) + 1
         _stop_dec = False
@@ -3368,7 +3454,7 @@ def create_app(
                         next_unresolved = _normalize_drain_items([*carried_drains, *unpersisted])
                         for de in next_unresolved:
                             sm_errs.append(f"safe_mode_drain[{de['lease_id']}]: {de['error']}")
-                stages = _complete_stop_stages("global_stop", pause_tasks=do_stop_failed, still_working=bool(pause_errs))
+                stages = _complete_stop_stages("global_stop", pause_tasks=do_stop_failed, still_working=bool(pause_errs), new=new)
                 sh_errs = list(dict.fromkeys([*meta["errs"], *([marker_err] if marker_err else [])]))
                 s_map = {
                     "membrane": mem_errs,
@@ -4085,7 +4171,7 @@ def create_app(
         with _stage6_lock:
             if pm.guest_active or (pm.active_profile() or {}).get("kind") != "adult":
                 raise HTTPException(403, "An active adult user profile is required.")
-        if _hardware_stop() and "native_review" not in body:
+        if (_hardware_stop() or os.environ.get("HEXGENIE_STOP_SERVICE")) and "native_review" not in body:
             raise HTTPException(423, "Review hardware STOP in the native dialog.")
         if "native_review" in body:
             from scaffold.coordinator import native_stop
@@ -4170,7 +4256,7 @@ def create_app(
                     return native_stop.release(native_stop.marker_for(state_root), approval, latch,
                                                SimpleNamespace(exit_safe_mode=exit_reviewed,
                                                                enter_safe_mode=_get_v4_safe_mode().enter_safe_mode),
-                                               check_epoch)
+                                               check_epoch, _stop_left_is_over)
                 finally:
                     latch.close()
 
@@ -4182,7 +4268,7 @@ def create_app(
             except PermissionError:
                 raise HTTPException(403, "Only the user can release Stop.") from None
             except OSError:
-                raise HTTPException(503, "Could not verify release. Stop remains active.") from None
+                raise HTTPException(503, "The clear is not complete. Stop remains active.") from None
             await asyncio.to_thread(_release_local_models, start_stop_epoch)
             hub.publish({"type": "override", "kind": "clear_stop", "control_state": cs})
             return {"ok": True, "stop_latched": cs["stop_latched"], "control_state": cs, "safe_mode": sm_res}
@@ -10322,6 +10408,33 @@ def create_app(
         _voice_ticket(request)  # refuses a guest
 
     app.include_router(routes_self_tune.build_router(tuner, _tuning_owner, _read_json_dict))
+
+    from scaffold.coordinator.hive_workers import HiveWorkers
+
+    def _hive_profile():
+        with _stage6_lock:
+            pm = _get_stage6_profiles()
+            if pm.guest_active or (pm.active_profile() or {}).get("kind") != "adult":
+                raise HTTPException(403, "Switch to an adult profile to use HIVE.")
+            return _f17_gates.action_snapshot(_f17_active_profile_id)
+
+    def _hive_wait():
+        if tuning._stop.is_set() or tuner.paused:
+            return "self-tuning is paused"
+        if not getattr(app.state, "intent_jobs", None) or app.state.intent_jobs.busy():
+            return "a local job is running"
+        return _tuning_wait()
+
+    def _hive_clock_status():
+        if tuner.paused:
+            return "Self-tuning is paused. Say “resume self tuning” to let HIVE run."
+        if not tuner._file or tuning._stop.is_set():
+            return "Waiting for the review clock. If this persists, close other sessions and restart Troll OS."
+        return None
+
+    hive_workers = HiveWorkers(open_tasks, _hive_profile, _f17_gates, _hive_wait, _comp_is_stopped, _hive_clock_status)
+    app.state.hive_workers = hive_workers
+    app.include_router(hive_workers.router(_tuning_owner, _read_json_dict))
 
     def _show_owner(request: Request) -> None:
         _require_user_actor(request, "M3: only the user can read this page")

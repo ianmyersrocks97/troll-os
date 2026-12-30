@@ -38,7 +38,7 @@ INPUTS = {
     "root.cpio.gz": "9dd0a1e9154ecd0e943992a86ca0931289581fdc25a62b5101def028c3c66bce",
     "modules.json": "62bc50fafebfb579d3df2fd564d0761ec607f6174a4993b67e05ae0713688919",
     "HexGenieOS.html": "58efd1aad24b4b6249d38a6a8599257d55891c5ad96adca14082dcab64ffe09d",
-    "hive-ai": "93523c838f2fcf64dd13b30f9db86dd30631d9fd",
+    "hive-ai": "04914bfc98610fddef6666928e63615d4792d987",
 }
 FIRMWARE = ("firmware-sof-signed", "firmware-realtek", "firmware-mediatek", "amd64-microcode")
 ROOTS = {
@@ -57,6 +57,9 @@ ROOTS = {
     "graphics": ["mesa-vulkan-drivers", "vulkan-tools", "mokutil", "nvidia-driver-libs", "nvidia-kernel-support",
                  "nvidia-smi", "firmware-nvidia-gsp", "libcuda1", "libnvcuvid1", "libnvidia-encode1", "libnvidia-ml1",
                  "nvidia-persistenced", "nvidia-suspend-common"],
+    # The basic and the safe screen: no graphics driver, so no Wayland. X draws on the picture the firmware set up
+    # (fbdev). Without xserver-xorg-legacy, so nothing here is setuid. A normal start never uses it (gdm3/daemon.conf).
+    "basic-screen": ["xserver-xorg-core", "xserver-xorg-video-fbdev", "xserver-xorg-input-libinput", "gnome-session-xsession"],
     "cameras": ["v4l-utils", "libspa-0.2-libcamera"],
     # Everyday things the desktop did not have: PDF viewer (Papers reads no PostScript, so no Ghostscript), video player
     # and its codecs, camera app, exFAT drives, and compose files for podman. Files already opens archives.
@@ -67,7 +70,8 @@ ROOTS = {
     "abilities": ["python3-onnxruntime", "python3-pypdf", "git"],
 }
 # Owner rule: no AGPL, so no Ghostscript. No compiler or automatic driver builds on the device either.
-FORBIDDEN = re.compile(r"ghostscript|libgs10.*|libgs-common|cups|dkms|.*-dkms|gcc-\d+|linux-headers.*")
+# xserver-xorg-legacy would make the X server setuid root.
+FORBIDDEN = re.compile(r"xserver-xorg-legacy|ghostscript|libgs10.*|libgs-common|cups|dkms|.*-dkms|gcc-\d+|linux-headers.*")
 
 
 def rows_of(text: str) -> dict:

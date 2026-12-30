@@ -11,5 +11,6 @@ AssertPathExists=!/var/lib/hexgenie/coordinator/stop_pending.json
 # For when neither the core nor the STOP keys could leave it on the drive or with troll-stop.py.
 AssertPathExists=!/run/hexgenie/STOP
 AssertPathExists=!/run/troll-stop-keys/STOP
-Wants=troll-stop.service
-After=troll-stop.service
+Wants=troll-stop.service troll-stop-fallback.service
+# Both, so nothing begins while only one of them could end it. If the second one does not come up, this starts all the same.
+After=troll-stop.service troll-stop-fallback.service

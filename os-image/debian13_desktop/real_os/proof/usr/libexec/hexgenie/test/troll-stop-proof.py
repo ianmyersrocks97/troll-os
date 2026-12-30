@@ -9,6 +9,7 @@ passed. A missing tool, a time limit or an error is a failed check.
 import json
 import os
 import pwd
+import select
 import signal
 import subprocess
 import sys
@@ -37,6 +38,18 @@ def until(what, seconds):
     return got
 
 
+def pinned(pid, still):
+    """A handle of exactly this process. A number alone can be 0, which means everybody around the caller, or belong to somebody else
+    by now. still(): it is asked after the handle is there, so the answer is about the same process."""
+    if type(pid) is not int or pid <= 1 or pid == os.getpid():
+        raise RuntimeError(f"no process to look at: {pid!r}")
+    fd = os.pidfd_open(pid)
+    if not still():
+        os.close(fd)
+        raise RuntimeError(f"process {pid} changed in the meantime")
+    return fd
+
+
 def answers():
     """The STOP service has no right to signal the owner's programs. It must answer them all the same."""
     owner = json.loads(Path("/var/lib/troll-os/owner.json").read_text())["name"]
@@ -51,14 +64,22 @@ def answers():
 
 
 def frozen_guard():
-    first = int(show(GUARD, "MainPID"))
-    time.sleep(40)
-    checks["a_guard_that_lives_is_left_alone"] = first > 0 and int(show(GUARD, "MainPID")) == first
-    os.kill(first, signal.SIGSTOP)
+    pid, life = lambda: int(show(GUARD, "MainPID")), lambda: int(show(GUARD, "WatchdogTimestampMonotonic"))      # its last sign of life
+    first = pid()
+    guard = pinned(first, lambda: pid() == first)
+    try:
+        time.sleep(40)
+        checks["a_guard_that_lives_is_left_alone"] = pid() == first
+        if not checks["a_guard_that_lives_is_left_alone"]:
+            return                        # another one runs now, and nothing is known about it
+        signal.pidfd_send_signal(guard, signal.SIGSTOP)
+    finally:
+        os.close(guard)
     begun = time.monotonic()
-    checks["a_frozen_guard_is_begun_anew"] = bool(until(lambda: int(show(GUARD, "MainPID")) not in (0, first), 60))
+    checks["a_frozen_guard_is_begun_anew"] = bool(until(lambda: pid() not in (0, first), 60))
     facts["guard_seconds"] = round(time.monotonic() - begun, 1)
-    checks["the_new_one_works"] = show(GUARD, "ActiveState") == "active"
+    second, seen = pid(), life()
+    checks["the_new_one_works"] = second not in (0, first) and all(until(lambda: life() > was, 10) for was in (seen, seen + 1_000_000)) and pid() == second
 
 
 def page_work():
@@ -76,12 +97,13 @@ def page_work():
                      if Path(f"/proc/{pid}/comm").read_text().strip() == "sleep"]
     pids = until(found, 30)
     checks["it_is_in_the_slice"] = len(pids or []) == 1
-    os.kill(pids[0], signal.SIGSTOP)
+    work = pinned((pids or [0])[0], lambda: found() == pids)
+    signal.pidfd_send_signal(work, signal.SIGSTOP)
     time.sleep(3)
-    checks["it_was_there_before_stop"] = os.path.exists(f"/proc/{pids[0]}") and waiting.is_alive()
+    checks["it_was_there_before_stop"] = not select.select([work], [], [], 0)[0] and waiting.is_alive()
     begun = time.monotonic()
     facts["press"] = safe.ask_stop("stop")
-    checks["stop_ended_it"] = bool(until(lambda: not os.path.exists(f"/proc/{pids[0]}"), 20))
+    checks["stop_ended_it"] = bool(select.select([work], [], [], 20)[0])
     facts["stop_seconds"] = round(time.monotonic() - begun, 1)
     waiting.join(20)
     checks["the_page_says_so"] = "STOP ended that" in out.get("no", "")

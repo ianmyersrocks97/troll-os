@@ -1,0 +1,29 @@
+# The lines above the safe screen: how to leave it, what is off, and whether STOP is on. Only hexgenie-sway.service starts this.
+[Unit]
+Description=Troll OS safe screen: words above the page
+Wants=apparmor.service
+After=apparmor.service hexgenie-sway.service systemd-tmpfiles-setup.service
+ConditionKernelCommandLine=troll.graphics=basic
+PartOf=hexgenie-sway.service
+
+[Service]
+User=hexgenie
+Group=hexgenie
+Environment=XDG_RUNTIME_DIR=/run/troll-screen
+ExecStart=/usr/libexec/hexgenie/troll-safe-words.py
+AppArmorProfile=troll-safe-words
+NoNewPrivileges=true
+CapabilityBoundingSet=
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+LockPersonality=true
+Restart=always
+RestartSec=2

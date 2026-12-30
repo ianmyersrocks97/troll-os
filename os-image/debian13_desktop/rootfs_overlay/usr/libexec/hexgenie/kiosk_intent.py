@@ -29,6 +29,8 @@ _SPEECH = "/api/voice/utterance"
 _PRIVATE_ENGINE = "whisper-small.en-cpu"
 _COMPOSE = "/api/comp/intent/compose"
 _RELEASE = "/api/system/clear-stop"
+_HIVE = "/api/self-tune/hive"
+_HIVE_REDUCE = (_HIVE + "/disable", _HIVE + "/clear")
 _CHANGED = "The active profile or session changed. Reopen Trollie."
 _INVALID = "Trollie could not verify the local plan. No action was approved."
 
@@ -212,7 +214,7 @@ class NativeIntent:
     def dismiss_review(self):
         self._review = None
 
-    def _exchange(self, path, body=None, *, stop_status=False):
+    def _exchange(self, path, body=None, *, stop_status=False, hive_stop=None):
         if self.closed.is_set() or not self._token:
             raise SessionChanged(_CHANGED)
         data = None
@@ -221,13 +223,18 @@ class NativeIntent:
             headers["X-HG-Stop-Status"] = "epoch" if stop_status == "epoch" else "1"
         if body is not None:
             recovery = path == "/api/profiles/switch" and set(body) == {"profile_id", "native_recovery"}
-            if path != _RELEASE and not recovery and stop_marked(HARDWARE_STOP):
+            # These two owner actions can only turn off reviews or discard records. Never release STOP here.
+            reduce_hive = (path in _HIVE_REDUCE and isinstance(hive_stop, StopReview)
+                           and self.profile_kind == "adult" and hive_stop.profile_generation == self._generation
+                           and body == {"profile_generation": self._generation, "stop_generation": hive_stop.stop_generation})
+            if path != _RELEASE and not recovery and not reduce_hive and stop_marked(HARDWARE_STOP):
                 raise IntentError("Hardware STOP is active. No request was sent.")
             data = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
             if len(data) > {_SPEECH: 700000, _COMPOSE: 44 << 20}.get(path, 8192):
                 raise IntentError("Shorten the request to fit the local planner.")
             headers["Content-Type"] = "application/json"
-        conn = UnixHTTPConnection(COORD_SOCK, timeout=210 if path == _SPEECH else 600 if path == "/api/comp/intent/plan" else 30 if body else 5)  # a big local model first has to load
+        conn = UnixHTTPConnection(COORD_SOCK, timeout=210 if path == _SPEECH else 600 if path == "/api/comp/intent/plan" else 170 if path == _RELEASE else 30 if body else 5)
+        # A big local model first has to load. A slow drive can hold up the end of STOP, and a clear that is given up halfway puts STOP back.
         speech_socket = None
         try:
             if path == _SPEECH:
@@ -333,6 +340,31 @@ class NativeIntent:
             self._opening_epoch = epoch
         return row.get("speech_input") or {}, None
 
+    def hive(self, action, stopped):
+        """A newly opened STOP dialog may read, turn off and forget. An older open dialog stays revoked."""
+        if action not in ("", "enable", "run", "disable", "clear"):
+            raise IntentError("Unknown HIVE control.")
+        path = _HIVE + "/" + action if action else _HIVE
+        if stopped and action and path not in _HIVE_REDUCE:
+            raise IntentError("STOP is on. HIVE cannot start.")
+
+        def check():
+            if stopped:
+                _, stop = self.status()
+                if stop is None:
+                    raise SessionChanged(_CHANGED)
+                return stop.stop_generation, stop
+            return self.status(live_epoch=True), None
+
+        epoch, stop = check()
+        if self.profile_kind != "adult":
+            raise IntentError("Switch to an adult profile to review HIVE.")
+        ticket = {"profile_generation": self._generation, "stop_generation": epoch}
+        reply = self._exchange(path, ticket, hive_stop=stop) if action else self._exchange(path)
+        if check() != (epoch, stop):
+            raise SessionChanged(_CHANGED)
+        return reply
+
     def review_stop(self):
         self._review = None
         _, stop = self.status()
@@ -347,9 +379,9 @@ class NativeIntent:
 
     @staticmethod
     @contextmanager
-    def _owners_yes(service="/run/troll-stop/sock", door="/run/troll-safety/sock"):
+    def _owners_yes(review="", service="/run/troll-stop/sock", door="/run/troll-safety/sock"):
         """On Troll OS a separate service keeps STOP on until the owner typed their password in the system's own window
-        (troll-safety.py). The yes lasts while this line is open. Without that service (the sealed image) nothing changes."""
+        (troll-safety.py). The yes lasts while this line is open, and the core asks for it: it is for this review only. Without that service (the sealed image) nothing changes."""
         if not os.path.exists(service):
             yield
             return
@@ -357,7 +389,7 @@ class NativeIntent:
             try:
                 line.settimeout(190)  # as long as somebody may take to type
                 line.connect(door)
-                line.sendall(b'{"do": "clear-stop"}\n')
+                line.sendall(json.dumps({"do": "clear-stop", "review": review}).encode() + b"\n")
                 with line.makefile("rb") as reply:
                     row = json.loads(reply.readline(4096))
             except (OSError, ValueError):
@@ -366,9 +398,15 @@ class NativeIntent:
                                   "Then look at Safety in Trollie before you start any work. If STOP is off, press it again.") from None
             if row.get("ok") is not True:
                 raise IntentError(str(row.get("why") or "STOP was not cleared."))
-            yield
             try:
-                line.settimeout(5)
+                yield
+            except OSError:
+                raise IntentError("The AI did not answer, so I couldn't verify that STOP was cleared. Close this window, wait a minute and open Trollie again. "
+                                  "If STOP is still on, clear it again. If that fails too, Safety in Trollie can clear STOP without the AI.") from None
+            if row.get("off") is True:       # only the core was still stopped
+                return
+            try:
+                line.settimeout(30)
                 done = line.recv(16) == b"cleared\n"
             except OSError:
                 done = False
@@ -378,8 +416,9 @@ class NativeIntent:
     def _release(self, review: StopReview, modality: str):
         if self.status()[1] != review or self.profile_kind != "adult":
             raise IntentError("STOP changed. Review it again before clearing.")
-        with self._owners_yes():
-            row = self._exchange(_RELEASE, {"native_review": {**vars(review), "input_modality": modality}})
+        asked = {**vars(review), "input_modality": modality}
+        with self._owners_yes(hashlib.sha256(json.dumps(asked, sort_keys=True).encode()).hexdigest()[:32]):     # native_stop.has_yes()
+            row = self._exchange(_RELEASE, {"native_review": asked})
         self.check()
         if (row.get("ok") is not True or row.get("stop_latched") is not False or
                 (row.get("control_state") or {}).get("generation") != review.control_generation or
