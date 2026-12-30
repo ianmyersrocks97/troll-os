@@ -1,6 +1,8 @@
 """STOP, the running watchdog and the basic screen (lane S). Needs Linux; runs as a normal user in folders of its own.
 python3 -B -m unittest test_safety"""
 import contextlib
+import errno
+import http.client
 import importlib.util
 import io
 import json
@@ -148,6 +150,7 @@ class StopFolder(Folder):
         self.pc, self.now = FakePc(self.cores), 100
         self.stop = stop.Stop(self.pc, self.own, self.cores, clock=lambda: self.now)
         self.stop.pending, self.stop.keyed, self.stop.core_now = self.pend, self.dir / "keys-STOP", self.dir / "now"
+        self.stop.clearing = self.dir / "clearing"
 
     def whole(self, turns=6):
         for _ in range(turns):
@@ -571,6 +574,7 @@ class CoreTellsStop(StopFolder):
         self.native = loaded("native_stop", HERE.parents[2] / "scaffold/coordinator/native_stop.py")
         self.path, self.mark = str(self.dir / "sock"), self.cores
         for p in (mock.patch.dict(os.environ, {"HEXGENIE_STOP_SERVICE": self.path}), mock.patch.object(self.native, "NOW_STOP", self.dir / "now", create=True),
+                  mock.patch.object(self.native, "CLEARING", self.dir / "clearing", create=True),
                   mock.patch.object(self.native, "SYSTEM_STOP", self.own, create=True)):       # the last one: this test on the code before
             p.start(); self.addCleanup(p.stop)
 
@@ -578,8 +582,57 @@ class CoreTellsStop(StopFolder):
         server = socket.socket(socket.AF_UNIX); self.addCleanup(server.close)
         server.bind(self.path); server.listen(4)
         if serve:
-            threading.Thread(target=run_service, args=(server, self.stop, *((-1, os.getuid()) if who == "core" else (os.getuid(), -1))), daemon=True).start()
+            t = threading.Thread(target=run_service, args=(server, self.stop, *((-1, os.getuid()) if who == "core" else (os.getuid(), -1))), daemon=True); t.start()
+            def end():                                                    # or it still writes while the folder of the test goes
+                self.stop.tick = mock.Mock(side_effect=ValueError); t.join(10)
+            self.addCleanup(end)
         return server
+
+    def test_a_clear_on_a_busy_drive_does_not_bring_stop_back(self):
+        """30 Dec 2026, virtual PC: the core took its mark away and its note "I am clearing" reached the drive seconds later. The STOP service
+        looked in between and took the clear for done, and the note was then a new STOP."""
+        self.service(); self.stop.press("keys"); native = self.native
+        def until(what):
+            end = time.monotonic() + 10
+            while not what() and time.monotonic() < end:
+                time.sleep(0.02)
+            return what()
+        for works in (True, False):
+            with self.subTest(works=works):
+                self.assertTrue(until(lambda: self.stop.state()["complete"])); self.pc.did.clear()
+                self.assertTrue(self.stop.permit(self.stop.id, "s1")); latched, seen = [True], []
+                def begin(*, actor, validate_release):
+                    validate_release(True, 1); latched[0] = False; return {"stop_latched": False}
+                def order(*, actor):
+                    time.sleep(2.5); seen.append(self.own.exists())       # the service looks every second
+                    self.pend.touch(); time.sleep(1.5); seen.append(self.own.exists())
+                    if not works:
+                        raise OSError("the drive")
+                    self.pend.unlink()
+                core = mock.Mock(control_state=lambda: {"generation": 1, "stop_latched": latched[0]}, clear_stop=begin)
+                mode = mock.Mock(exit_safe_mode=order)
+                go = lambda: native.release(self.mark, {"hardware_stamp": native.stamp(self.mark), "control_generation": 1}, core, mode, lambda: None)
+                if works:
+                    go(); self.assertTrue(until(lambda: not self.own.exists())); time.sleep(2.5)
+                    self.assertFalse(self.stop.state()["stopped"]); self.assertEqual(self.pc.did, ["start_ai"])
+                    self.stop.press("keys")
+                else:
+                    self.assertRaises(OSError, go); time.sleep(2.5)
+                    self.assertTrue(self.own.exists() and self.mark.exists()); self.assertNotIn("start_ai", self.pc.did)
+                    self.assertTrue(until(lambda: self.stop.state()["complete"]))      # the service has nothing left to write
+                self.assertEqual(seen, [True, True]); self.assertFalse(self.stop.clearing.exists())
+
+    def test_a_clear_that_the_core_gave_up_during_the_look_is_no_clear(self):
+        """Check 11: the look at the marks was from before the core put its own back."""
+        self.stop.press("keys"); self.assertTrue(self.whole()); self.assertTrue(self.stop.permit(self.stop.id, "s1")); self.pc.did.clear()
+        self.cores.unlink(); self.stop.clearing.touch()
+        def gave_up(session):                                             # between the look at the marks and the one at the sign
+            if self.stop.clearing.exists():
+                self.cores.write_text("back"); self.stop.clearing.unlink()
+            return True
+        with mock.patch.object(self.pc, "owner_here", gave_up):
+            self.stop.tick()
+        self.assertTrue(self.own.exists()); self.assertTrue(self.whole()); self.assertNotIn("start_ai", self.pc.did)
 
     def test_no_service_no_word(self):
         with mock.patch.dict(os.environ, {"HEXGENIE_STOP_SERVICE": ""}):      # on Windows and in the sealed image
@@ -736,6 +789,23 @@ class OwnersYes(StopFolder):
         with self.assertRaisesRegex(self.kiosk.IntentError, "no yes with your password"), self.yes():
             self.fail("the core was asked")
         self.assertTrue(self.own.exists() and not self.stop.may_clear)
+
+    def test_a_clear_that_worked_is_not_called_a_failure_on_a_busy_pc(self):
+        """30 Dec 2026, virtual PC: STOP was off, and the window said "The local connection failed" because the next answer came late."""
+        kiosk, review = self.kiosk, self.kiosk.StopReview(1, 2, 3, None)
+        row = {"ok": True, "stop_latched": False, "control_state": {"generation": 3}, "safe_mode": {"active": False}}
+        for answers, want in (([TimeoutError(), ConnectionResetError(), json.JSONDecodeError("cut off", "{", 1), http.client.IncompleteRead(b"{"), ({}, None)], None), ([({}, None)], None), ([TimeoutError(), ({}, review)], "couldn't verify"),
+                              ([TimeoutError()] * 9, "STOP was cleared, but the PC is too busy"), ([kiosk.SessionChanged("other profile")], "other profile"), ([TimeoutError()] * 9, "pressed again and is on")):
+            me, now = kiosk.NativeIntent.__new__(kiosk.NativeIntent), [0]
+            me.profile_kind = "adult"
+            with mock.patch.multiple(me, create=True, status=mock.Mock(side_effect=[({}, review), *answers]), _exchange=lambda *a, **k: row, _owners_yes=lambda *a: contextlib.nullcontext()), \
+                 mock.patch.object(kiosk, "stop_marked", lambda *a: want == "pressed again and is on"), \
+                 mock.patch.object(kiosk.time, "sleep", lambda s: now.__setitem__(0, now[0] + 10)), mock.patch.object(kiosk.time, "monotonic", lambda: now[0]):
+                if want:
+                    with self.assertRaisesRegex(kiosk.IntentError, want):
+                        me._release(review, "keyboard")
+                else:
+                    self.assertEqual(me._release(review, "keyboard").message, "STOP cleared. No job was restarted.")
 
     def test_a_core_that_never_answers_the_clear_leaves_stop_on_and_the_owner_hears_what_to_do(self):
         with self.assertRaisesRegex(self.kiosk.IntentError, "AI did not answer.*clear it again.*Safety.*without the AI"), self.yes():
@@ -1571,23 +1641,52 @@ os.fork = no""")
 
     def test_a_silent_or_missing_service_gets_the_keys_to_leave_a_mark(self):
         mark, path = self.dir / "run/troll-stop-keys/STOP", str(self.dir / "sock")
-        self.assertIn("fallback", keys.press(path, mark=mark)); self.assertTrue(mark.exists()); mark.unlink()
+        self.assertIn("fallback", keys.press(path, mark=mark)); self.assertTrue(mark.exists()); mark.unlink(); there = []
         for row, whole in (({"ended": True}, False), ({"durable": True}, False), ({"ended": True, "durable": False}, False), ({"ended": False, "durable": True}, False),
                            ({"ended": True, "durable": True}, True)):
             def one(server):
                 line, _ = server.accept()
                 with line:
-                    line.recv(16); line.sendall(json.dumps({"ok": True, **row}).encode() + b"\n")
+                    line.recv(16); there.append(mark.exists()); line.sendall(json.dumps({"ok": True, **row}).encode() + b"\n")
             with self.subTest(row), socket.socket(socket.AF_UNIX) as server:
                 server.bind(path); server.listen(1)
                 t = threading.Thread(target=one, args=(server,)); t.start()
                 self.assertEqual(keys.press(path, mark=mark) == "done", whole); self.assertEqual(mark.exists(), not whole)
                 t.join(); mark.unlink(missing_ok=True); os.unlink(path)
+        self.assertEqual(there, [True] * 5, "30 Dec 2026, virtual PC: new AI jobs began for seconds, until the drive had the marks")
         with socket.socket(socket.AF_UNIX) as server:                     # it is there, takes the word and hangs
             server.bind(path); server.listen(4)
             begun = time.monotonic()
             self.assertIn("fallback", keys.press(path, mark=mark)); self.assertTrue(mark.exists())
             self.assertLess(time.monotonic() - begun, 5)
+
+    def test_one_press_is_one_stop(self):
+        """Check 10: a second mark, made after the service gave no answer, brought STOP back when its owner had cleared it meanwhile. And a mark
+        that could not be taken away again made 20 STOPs of one press."""
+        path, said = str(self.dir / "sock"), []
+        def serve(server, row, then):
+            with contextlib.suppress(OSError):
+                while True:
+                    line, _ = server.accept()
+                    with line:
+                        said.append(line.recv(16)); then()
+                        if row:
+                            line.sendall(json.dumps(row).encode() + b"\n")
+        def go(mark, row=None, then=lambda: None):
+            said.clear()
+            with socket.socket(socket.AF_UNIX) as server:
+                server.bind(path); server.listen(4)
+                t = threading.Thread(target=serve, args=(server, row, then)); t.start()
+                try:
+                    return keys.press(path, tries=3, mark=mark)
+                finally:
+                    server.shutdown(socket.SHUT_RDWR); t.join(); os.unlink(path)
+        mark, done = self.dir / "run/troll-stop-keys/STOP", {"ended": True, "durable": True}
+        self.assertIn("fallback", go(mark, then=mark.unlink)); self.assertFalse(mark.exists(), "settled and cleared: it stays cleared"); self.assertEqual(len(said), 1)
+        self.assertEqual(go(mock.Mock(unlink=mock.Mock(side_effect=OSError(errno.EROFS, "read-only"))), done), "done"); self.assertEqual(len(said), 1)
+        full = mock.Mock(touch=mock.Mock(side_effect=OSError(errno.ENOSPC, "full")))
+        self.assertIsNone(go(full)); self.assertEqual(len(said), 3, "with no mark and no answer it asks again")
+        self.assertEqual(go(full, done), "done"); self.assertEqual(len(said), 1)
 
     def test_the_units_look_for_every_mark(self):
         for name, word in (("troll-stop-fallback.path", "PathExists="), ("troll-ai.slice", "AssertPathExists=!"), ("troll-backup.service", "ConditionPathExists=!"), ("troll-update.service", "ConditionPathExists=!"),
