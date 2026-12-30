@@ -203,3 +203,36 @@ test('Block update ranges follow visible prefixes through replace, growth, shrin
   assert.equal(trace().instanceId,0)
   assert.equal(big.geometry.getAttribute('aKind').array[0],10)
 })
+
+test('Clearing an undrawn edit skips all render layers and keeps the next block pickable',()=>{
+  const room=createRoom(),blocks=createBlocks({room,lean:false})
+  blocks.build()
+  const mesh=blocks.group.children[0]
+  const camera=new T.PerspectiveCamera()
+  mesh.layers.enable(5)
+  const active=mesh.layers.mask
+  const fill=()=>room.run({cmd:'block.set',x:3,y:12,z:14,block:'glow'})
+  fill()
+  blocks.build()
+  const attributes=[mesh.instanceMatrix,mesh.instanceColor,mesh.geometry.getAttribute('aKind')]
+  assert(attributes.every(a=>a.updateRanges.length===1))
+  room.blocks.fill(0)
+  blocks.build()
+  blocks.build()
+  assert.equal(mesh.count,0)
+  assert.equal(mesh.layers.mask,0)
+  assert(attributes.every(a=>a.updateRanges.length===0))
+  assert.equal(blocks.lanterns.length,0)
+  // Populate the normal pick cache while empty. It must see the first new
+  // block immediately, without a camera move or an explicit invalidation.
+  const targets=createWizardTargets(T,blocks.group,camera,false)
+  const trace=()=>targets.trace(new T.Vector3(3.5,16,14.5),new T.Vector3(0,-1,0),7)
+  assert.equal(trace(),null)
+  fill()
+  blocks.build()
+  assert.equal(mesh.layers.mask,active)
+  assert.equal(mesh.count,1)
+  assert.equal(trace()?.instanceId,0)
+  assert.equal(blocks.lanterns.length,1)
+  for(const a of attributes)assert.deepEqual(a.updateRanges,[{start:0,count:a.itemSize}])
+})
