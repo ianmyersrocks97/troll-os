@@ -76,13 +76,14 @@ def connected(card="card*"):
 
 
 def on_card(name, owner=None):
-    """This program (of this account) has a graphics card open, and a screen is plugged into that same card.
+    """This program (of this account) has a graphics card open and has lasted, and a screen is plugged into that same card.
+    A desktop that crashes opens the card too, again and again, for a moment each time.
     This is where it ends, on purpose. A desktop that has the card and shows only black passes. "enabled" and "dpms" would say more, but
     nobody has seen what the NVIDIA driver answers there, and a wrong no would take a good version away from a healthy PC. So they
     are only written to the log (troll-graphics.py). The person's way out of a black desktop is the start menu."""
     for pid, device in opened(name, "/dev/dri/card"):
         try:
-            if (owner is None or os.stat(f"/proc/{pid}").st_uid == owner) and connected(os.path.basename(device)):
+            if (owner is None or os.stat(f"/proc/{pid}").st_uid == owner) and started(pid) >= LASTS and connected(os.path.basename(device)):
                 return True
         except OSError:                  # it ended while we looked
             continue
@@ -90,12 +91,13 @@ def on_card(name, owner=None):
 
 
 GRAPHICAL = ("x11", "wayland")
+LASTS = 10          # seconds a desktop must have run. One that crashes is started again within a few
 GRACE = 30          # seconds a screen gets to draw again after the monitor or the console came back
 
 
 def on_console():
-    """Somebody switched to a text console (Ctrl+Alt+F3 or higher), logged in there or not. The login screen ends itself a moment later
-    (GDM), so what still runs behind it says nothing. Only a person gets there: the start and the login screen use console 1, the first
+    """Somebody switched to a text console (Ctrl+Alt+F3 or higher), logged in there or not. A login screen that was still
+    starting is gone then, one that was drawn stays: what runs behind the console says nothing. Only a person gets there: the start and the login screen use console 1, the first
     desktop 2, and there a text console may just as well mean that nothing draws. So 1 and 2 do not count."""
     try:
         front = open("/sys/class/tty/tty0/active").read().strip()
@@ -197,7 +199,7 @@ def through_x(name, owner, display=None, key=None):
             continue
         for pid in map(int, out("pgrep", "-x", "-U", str(owner), name).split()):
             env = dict(w.split("=", 1) for w in words(pid, "environ") if "=" in w)
-            if started(pid) >= 10 and (key or env.get("XAUTHORITY")) == argv[argv.index("-auth") + 1]:
+            if started(pid) >= LASTS and (key or env.get("XAUTHORITY")) == argv[argv.index("-auth") + 1]:
                 return window(display or env.get("DISPLAY", ""), key or env["XAUTHORITY"]) and not one_colour()
     return False
 

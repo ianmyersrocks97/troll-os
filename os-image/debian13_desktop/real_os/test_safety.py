@@ -1996,6 +1996,9 @@ class Picture(Folder):
             with mock.patch.object(self, "seat", {**self.seat, **bad} if bad else {}):
                 self.assertFalse(self.h.shell_shown(), bad)
         self.assertTrue(self.h.shell_shown())
+        with mock.patch.object(self, "age", 9):                                                 # 30 Dec 2026, virtual PC: a desktop that crashed twice a second was approved
+            self.assertEqual((self.h.shell_shown(), self.h.shell_drawing(), self.h.picture(self.h.shell_shown, 0)), (False, True, "no"))
+        self.assertEqual(self.h.picture(self.h.shell_shown, 0), "yes")
 
     def test_what_the_driver_says_about_its_screens(self):
         h = safe.part("troll-health")
