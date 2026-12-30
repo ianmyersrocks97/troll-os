@@ -13,7 +13,7 @@ The service stays in the core's slice. No extra daemon, goal execution, model, d
 ## Combined image checks
 
 1. Boot offline. Check that the coordinator is in the AI slice and owns its private runtime directory at `/run/hexgenie/hive-review`. Open the HIVE page in Trollie. Confirm the initial state is off.
-2. Enable it on one adult profile. Submit two approved local jobs with a reproducible tool failure on a disposable test account. Record the tool and reason category. A failure in planning before approval does not qualify.
+2. Enable it on a disposable adult test profile. Use a file called `broken.png` containing only the 12 ASCII bytes `not an image`. Attach it to “Resize this photo to 40 by 32” and approve by keyboard. Repeat with a new approval. Both HIVE-242 jobs should reach failed with zero model calls. A planning refusal does not qualify. The exact compose and confirm calls are in `test_local_unreadable_photo_reaches_hive_without_a_model`.
 3. Leave the desktop quiet with self-tuning active. Refresh after the second beat. Check the count, timestamp and one suggestion for the repeated failure. Check that another quiet beat does not change the timestamp. Verify the other adult profile remains off and a guest or child cannot see the briefing.
 4. Request another review. Interrupt during processing via STOP. Verify the fresh core under STOP does no review work. After a deliberate clear, expect one published result and an empty scratch directory. Repeat with an unexpected core restart. Record a missed interruption window as untested.
 5. Clear history, turn off, restart and confirm the cleared state. Confirm neither the HIVE supervisor nor any model or external process was launched by the review.

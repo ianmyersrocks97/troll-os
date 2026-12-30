@@ -65,6 +65,35 @@ def test_real_job_failure_to_private_briefing_and_restart(start, monkeypatch):
         assert not read(c)["enabled"] and not read(c)["last_run"]
 
 
+def test_local_unreadable_photo_reaches_hive_without_a_model(start):
+    with start() as c:
+        act(c, "enable")
+        for _ in range(2):
+            plan = c.post("/api/comp/intent/compose", headers=USER, json={
+                "text": "Resize this photo to 40 by 32",
+                "input_files": [{"name": "broken.png", "b64": "bm90IGFuIGltYWdl"}],
+            })
+            assert plan.is_success, plan.text
+            data = plan.json()
+            assert data["model_calls"] == 0
+            receipt = c.post("/api/comp/intent/confirm", headers=USER, json={
+                "proposal_id": data["t2_proposal"]["id"], "plan_sha256": data["plan_sha256"],
+                "input_modality": "keyboard",
+            })
+            assert receipt.is_success, receipt.text
+            url = "/api/comp/intent/jobs/" + receipt.json()["task_id"]
+            deadline = time.monotonic() + 120  # cold image decoders on the shared build drive
+            while (task := c.get(url, headers=USER).json()["task"])["state"] in ("queued", "running"):
+                assert time.monotonic() < deadline, task
+                time.sleep(.25)
+            assert task["state"] == "failed", task
+        assert read(c)["pending"] == 2
+        c.app.state.hive_workers.tick()
+        result = read(c)
+        assert "HIVE-242" in result["drafts"][0], result
+        assert "broken.png" not in str(result)
+
+
 def test_existing_background_clock_picks_up_work_without_manual_tick(start, monkeypatch):
     monkeypatch.setitem(self_tune.SelfTuner.run.__kwdefaults__, "first", .2)
     monkeypatch.setitem(self_tune.SelfTuner.run.__kwdefaults__, "every", .3)
