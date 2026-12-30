@@ -347,7 +347,7 @@ class Watched:
         self.at.mkdir(exist_ok=True); (self.at / "trace_clock").write_text("mono")
         for name, (what, only) in PROBES.items():
             if not (TRACE / "events/kprobes" / name).exists():
-                with open(TRACE / "kprobe_events", "a") as f:
+                with open(os.open(TRACE / "kprobe_events", os.O_WRONLY | os.O_APPEND), "w") as f:   # not "a": that seeks, and the kernel refuses it
                     f.write(f"p:{name} {what}\n")
             (self.at / "events/kprobes" / name / "filter").write_text(only)
             (self.at / "events/kprobes" / name / "enable").write_text("1")
